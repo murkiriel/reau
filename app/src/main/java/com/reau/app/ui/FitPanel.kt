@@ -49,6 +49,7 @@ import com.reau.app.aa.AaVideo
 import com.reau.app.settings.Fit
 import com.reau.app.dash.nav.DrivingSide
 import com.reau.app.settings.FitParams
+import com.reau.app.settings.FixedCrop
 import com.reau.app.settings.LeftHandNavFit
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.FineStepper
@@ -81,13 +82,17 @@ import com.reau.app.video.StatsOverlay
  * step is seen as it is taken. The density and the margins asked of Android Auto (on the same screen where Android Auto
  * is touched) are one for the menu and the apps; then the two tabs (the navigation apps and the rest, the menu with them), the mode, the fine and coarse counters, what is
  * wrong with the fit and the rectangles it gives. The way back to the default ("Voltar ao padrão", asked first) is at the top, under the section's label, in sight
- * at once (it was at the foot of the steps, where a wrong fit was hard to undo). Under it, the fit assistant ([FitAssistantCard]): open by itself only on a phone that
+ * at once (it was at the foot of the steps, where a wrong fit was hard to undo). Over the tabs, "Trocar o recorte automaticamente" ([AutoCropChoice]): off, the
+ * tabs choose the one crop of every screen ([REauSettings.fixedCrop]) and no longer follow the screen. Under it, the fit assistant ([FitAssistantCard]): open by itself only on a phone that
  * never saved a fit ([assistant]), and otherwise behind its quiet button.
  */
 @Composable
 internal fun FitPanel(s: REauSettings, change: (REauSettings) -> Unit, screen: AaScreen = AaScreen.APPS, assistant: FitAssistantAsk = FitAssistantAsk()) {
     // Which screen Android Auto shows is read from the picture (the little neural net, PictureLook).
-    var tab by remember(screen) { mutableStateOf(FitTab.opening(screen)) }
+    var looked by remember(screen) { mutableStateOf(FitTab.opening(screen)) }
+    // With the automatic crop off the tab is the rider's one crop: a tap saves it, and it opens there again.
+    val tab = if (s.autoCrop) looked else FitTab.of(s.fixedCrop)
+    val onTab = { to: FitTab -> if (s.autoCrop) looked = to else change(s.copy(fixedCrop = to.crop)) }
     var asking by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     // Read once, when the screen opens: saving a counter of the assistant ends the wait, and must not close it in the rider's hands.
@@ -110,7 +115,7 @@ internal fun FitPanel(s: REauSettings, change: (REauSettings) -> Unit, screen: A
             } else {
                 GhostButton(R.drawable.ic_ms_tune, stringResource(R.string.fit_assistant_open), "fit_assistant_open", { assisting = true })
             }
-            Column(verticalArrangement = Arrangement.spacedBy(BLOCK_GAP)) { FitBlocks(tab, { tab = it }, s, change) }
+            Column(verticalArrangement = Arrangement.spacedBy(BLOCK_GAP)) { FitBlocks(tab, onTab, s, change) }
         }
         // The info ring's switch, over the stats text's: in a release build, where there is no stats text, it ends the panel.
         InfoRingSection(s, change)
@@ -125,12 +130,15 @@ internal fun FitPanel(s: REauSettings, change: (REauSettings) -> Unit, screen: A
 }
 
 /** The tabs of the fit, one per kind of screen Android Auto shows (the navigation apps, and all the rest); the one shown now opens first. */
-internal enum class FitTab(val tag: String) {
-    NAV("fit_tab_nav"),
-    APPS("fit_tab_apps"),
+internal enum class FitTab(val tag: String, val crop: FixedCrop) {
+    NAV("fit_tab_nav", FixedCrop.NAV),
+    APPS("fit_tab_apps", FixedCrop.APPS),
     ;
 
     companion object {
+        /** The tab of the one crop chosen with the automatic crop off. */
+        fun of(crop: FixedCrop): FitTab = entries.first { it.crop == crop }
+
         /** The tab the fit opens on: that of the screen shown now; the apps' with none known. */
         fun opening(screen: AaScreen): FitTab = when {
             screen == AaScreen.NAV -> NAV
@@ -180,15 +188,28 @@ private fun FitResetDialog(tab: FitTab, onCancel: () -> Unit, onReset: () -> Uni
 private fun FitBlocks(tab: FitTab, onTab: (FitTab) -> Unit, s: REauSettings, change: (REauSettings) -> Unit) {
     DensityChoice(s, change)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        AutoCropChoice(s, change)
         TabRail(
             listOf(
-                TabOption(stringResource(R.string.tab_nav), stringResource(R.string.tab_nav_sub), FitTab.NAV.tag),
-                TabOption(stringResource(R.string.tab_apps), stringResource(R.string.tab_apps_sub), FitTab.APPS.tag),
+                TabOption(stringResource(R.string.tab_nav), stringResource(R.string.tab_nav_sub).takeIf { s.autoCrop }, FitTab.NAV.tag),
+                TabOption(stringResource(R.string.tab_apps), stringResource(R.string.tab_apps_sub).takeIf { s.autoCrop }, FitTab.APPS.tag),
             ),
             tab.ordinal, { onTab(FitTab.entries[it]) },
         )
     }
     TabFit(tab, s, change)
+}
+
+/** "Trocar o recorte automaticamente" (the little neural net on or off), in a card of its own over the tabs (tag `auto_crop`). */
+@Composable
+private fun AutoCropChoice(s: REauSettings, change: (REauSettings) -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainer)) {
+        SwitchRow(
+            stringResource(R.string.auto_crop_title), s.autoCrop, { change(s.copy(autoCrop = it)) }, "auto_crop",
+            sub = stringResource(if (s.autoCrop) R.string.auto_crop_on_sub else R.string.auto_crop_off_sub),
+            info = Info(stringResource(R.string.auto_crop_title), stringResource(R.string.auto_crop_info)),
+        )
+    }
 }
 
 /** The Android Auto DPI: one of [REauSettings.DENSITIES] as segments under the title, in a card of its own (tags `density`, `density_180`...). */

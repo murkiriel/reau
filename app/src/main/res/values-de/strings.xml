@@ -719,6 +719,11 @@
     <string name="fit_assistant_step">Schritt %1$d von %2$d</string>
     <string name="fit_assistant_start_text">Auf verschiedenen Handys zeichnet Android Auto den Manöverpfeil und die Geschwindigkeit eventuell an anderer Stelle. Öffne bei eingeschalteter Projektion Waze oder Maps in Android Auto und starte eine Route. Im Bild oben ist der klare Teil das, was das Glas des Dashboards erreicht. Start schaltet die Maske ein, falls sie aus ist.</string>
     <string name="fit_assistant_no_nav">Android Auto zeigt gerade keine Navigation: Öffne darin Waze oder Maps, um es zu prüfen.</string>
+    <string name="auto_crop_title">Ausschnitt automatisch wechseln</string>
+    <string name="auto_crop_on_sub">REau erkennt den Bildschirm und wählt den Ausschnitt</string>
+    <string name="auto_crop_off_sub">Der unten gewählte Ausschnitt gilt für alle Bildschirme</string>
+    <string name="auto_crop_info">Ein kleines neuronales Netz, das nur auf dem Handy läuft, erkennt, ob Android Auto die Karte oder einen anderen Bildschirm zeigt, und wechselt den Ausschnitt. Ausgeschaltet arbeitet es nicht mehr: Der unten markierte Ausschnitt gilt für alles, die Taste für Karte und Musik wechselt bei jedem Druck zwischen beiden, und REau merkt nicht mehr, wann Spotify vorne ist. Ring, Zoom und Joystick-Tasten arbeiten wie bei der Navigation, und REau entfernt den Fokus von Android Auto nicht mehr von selbst.</string>
+    <string name="fit_assistant_pick_nav">Der Assistent stellt den Ausschnitt der Navigation ein: Wähle unten den Tab Navigation, um ihn zu sehen.</string>
     <string name="fit_assistant_density">Die Werksanpassung wurde bei DPI %2$d gemessen. Deine liegt bei %1$d, daher braucht sie eher eine Anpassung.</string>
     <string name="fit_assistant_maneuver_text">Sind der Manöverpfeil und die Entfernung dazu im klaren Teil des Bildes oben ganz zu sehen?</string>
     <string name="fit_assistant_speed_text">Ist die Geschwindigkeit im klaren Teil des Bildes oben ganz zu sehen? Zeigt deine Navigations-App die Geschwindigkeit nicht, antworte mit Ja.</string>

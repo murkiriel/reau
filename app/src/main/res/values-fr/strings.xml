@@ -722,6 +722,11 @@
     <string name="fit_assistant_step">Étape %1$d sur %2$d</string>
     <string name="fit_assistant_start_text">Sur des téléphones différents, Android Auto peut dessiner la flèche de manœuvre et la vitesse ailleurs. Projection activée, ouvrez Waze ou Maps dans Android Auto et lancez un itinéraire. Dans l\'image ci-dessus, la partie claire est ce qui atteint la vitre du tableau de bord. Démarrer active le Masque, s\'il est désactivé.</string>
     <string name="fit_assistant_no_nav">Android Auto n\'affiche pas la navigation en ce moment : ouvrez-y Waze ou Maps pour vérifier.</string>
+    <string name="auto_crop_title">Changer de recadrage automatiquement</string>
+    <string name="auto_crop_on_sub">REau reconnaît l\'écran et choisit le recadrage</string>
+    <string name="auto_crop_off_sub">Le recadrage choisi ci-dessous vaut pour tous les écrans</string>
+    <string name="auto_crop_info">Un petit réseau de neurones, qui tourne seulement sur le téléphone, reconnaît si Android Auto affiche la carte ou un autre écran et change de recadrage. Désactivé, il ne travaille plus : le recadrage sélectionné ci-dessous vaut pour tout, le bouton carte et musique alterne à chaque appui et REau ne remarque plus quand Spotify est au premier plan. L\'anneau, le zoom et les boutons du joystick fonctionnent comme en navigation, et REau ne retire plus tout seul le focus d\'Android Auto.</string>
+    <string name="fit_assistant_pick_nav">L\'assistant règle le recadrage de la navigation : sélectionnez l\'onglet Navigation, ci-dessous, pour le voir.</string>
     <string name="fit_assistant_density">L\'ajustement d\'usine a été mesuré à DPI %2$d. Le vôtre est à %1$d, il a donc plus de chances d\'avoir besoin d\'être ajusté.</string>
     <string name="fit_assistant_maneuver_text">La flèche de manœuvre et la distance s\'affichent-elles entières dans la partie claire de l\'image ci-dessus ?</string>
     <string name="fit_assistant_speed_text">La vitesse s\'affiche-t-elle entière dans la partie claire de l\'image ci-dessus ? Si votre appli de navigation n\'affiche pas la vitesse, répondez oui.</string>

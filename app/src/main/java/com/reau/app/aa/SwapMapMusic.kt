@@ -15,12 +15,17 @@ import com.reau.app.video.ScreenNet
  * looks to settle (two of a map, three of anything else, after a wait the keys start), so a second tap right after the first, before the picture changed,
  * sends the same key again, which opens what is already opening and does no harm.
  *
+ * With the automatic crop off ([inTurn]) nothing reads the picture, so what is in front is not known: a tap goes to the other of the last of the
+ * MEDIA and NAVIGATION keys sent by any path ([lastSent], the swap's own keys too), the music first.
+ *
  * Pure: what is in front is given ([screen], [app]) and so is the log, so the JVM tests run it with no phone.
  */
 class SwapMapMusic(
     private val screen: () -> AaScreen,
     private val app: () -> AaApp,
     private val log: (String) -> Unit,
+    private val inTurn: () -> Boolean = { false },
+    private val lastSent: () -> Int? = { null },
 ) {
     /** Where a tap goes: the music app or the navigation app. */
     enum class Target(val keycode: Int, val echo: EchoLabel) {
@@ -34,11 +39,20 @@ class SwapMapMusic(
 
     /** One tap: the key to send for what is in front now, and a line in the log (the screen the net named and where it goes; never an app's or a song's name). */
     fun resolve(): AaCommand.Key {
+        if (inTurn()) return next()
         val front = seen(screen(), app())
         val target = targetFor(front)
         lastTarget = target
         log(logLine(front, target))
         return AaCommand.Key(target.keycode)
+    }
+
+    /** A tap with nothing to go by: the other destination from the last one. */
+    private fun next(): AaCommand.Key {
+        val target = if (lastSent() == Target.MUSIC.keycode) Target.MAP else Target.MUSIC
+        val named = target.name.lowercase()
+        log("joystick swap: automatic crop off, in turn -> $named")
+        return AaCommand.Key(target.also { lastTarget = it }.keycode)
     }
 
     companion object {

@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import com.reau.app.R
 import com.reau.app.aa.AaScreen
 import com.reau.app.settings.Fit
 import com.reau.app.settings.FitDefaults
@@ -69,6 +70,16 @@ internal object FitAssistant {
 
     /** Whether Android Auto shows a navigation app now, which is the screen the assistant's questions are about. */
     fun navigationShown(screen: AaScreen): Boolean = screen == AaScreen.NAV
+
+    /**
+     * The line that says the navigation's crop is not in sight, or null when it is. With the automatic crop off REau does not know what Android
+     * Auto shows: the crop in sight is the tab marked, so the rider is told to mark "Navegação".
+     */
+    fun navigationNote(s: REauSettings, screen: AaScreen): Int? = when {
+        navigationShown(s.cropScreen(screen)) -> null
+        s.autoCrop -> R.string.fit_assistant_no_nav
+        else -> R.string.fit_assistant_pick_nav
+    }
 
     /** Whether the factory fit was measured at the density [s] asks of Android Auto ([FitDefaults]); with another, the rider is told. */
     fun densityMeasured(s: REauSettings): Boolean = FitDefaults.measured(s.density) != null

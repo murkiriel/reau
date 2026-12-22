@@ -731,6 +731,11 @@
     <string name="fit_assistant_step">Paso %1$d de %2$d</string>
     <string name="fit_assistant_start_text">En teléfonos distintos Android Auto puede dibujar la flecha de la maniobra y la velocidad en otro lugar. Con la proyección encendida, abre Waze o Maps en Android Auto y empieza una ruta. En la imagen de arriba, la parte clara es lo que llega al cristal del tablero. Empezar enciende la Máscara, si está apagada.</string>
     <string name="fit_assistant_no_nav">Android Auto no está mostrando la navegación ahora: abre Waze o Maps en él para comprobar.</string>
+    <string name="auto_crop_title">Cambiar el recorte automáticamente</string>
+    <string name="auto_crop_on_sub">REau reconoce la pantalla y elige el recorte</string>
+    <string name="auto_crop_off_sub">El recorte elegido abajo vale para todas las pantallas</string>
+    <string name="auto_crop_info">Una red neuronal pequeña, que funciona solo en el teléfono, reconoce si Android Auto muestra el mapa u otra pantalla y cambia el recorte. Desactivada, deja de trabajar: el recorte marcado abajo vale para todo, el botón de alternar entre mapa y música pasa a alternar con cada toque y REau deja de notar cuando Spotify está delante. El anillo, el zoom y los botones del joystick funcionan como en la navegación, y REau ya no quita el foco de Android Auto por su cuenta.</string>
+    <string name="fit_assistant_pick_nav">El asistente ajusta el recorte de la navegación: marca la pestaña Navegación, abajo, para verlo.</string>
     <string name="fit_assistant_density">El ajuste de fábrica se midió con el DPI %2$d. El tuyo está en %1$d, así que es más probable que necesite ajuste.</string>
     <string name="fit_assistant_maneuver_text">¿La flecha de la maniobra y la distancia hasta ella se ven enteras en la parte clara de la imagen de arriba?</string>
     <string name="fit_assistant_speed_text">¿La velocidad se ve entera en la parte clara de la imagen de arriba? Si tu app de navegación no muestra la velocidad, responde sí.</string>

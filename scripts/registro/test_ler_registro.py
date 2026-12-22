@@ -1472,6 +1472,26 @@ class RegrasNovas(unittest.TestCase):
     def test_sem_eventos_aa_screen_nao_ha_linha_de_tela_por_tempo(self):
         self.assertNotIn("tela por tempo", self.tempo(BOA))
 
+    def test_com_o_recorte_automatico_desligado_a_tela_anterior_nao_se_estende_e_o_tempo_sai_como_recorte_unico(self):
+        texto = projecao(
+            self.tela("10:00:00.000", "automatic crop on, the picture says the screen"),
+            self.tela("10:01:00.000", "apps (by the picture: an app, from nav)"),
+            self.tela("10:02:00.000", "automatic crop off, one crop for every screen: nav"),
+            self.tela("10:08:00.000", "automatic crop on, the picture says the screen"),
+            self.tela("10:08:30.000", "nav (by the picture: a map, from unknown)"))
+        linha_telas = [x for x in self.tempo(texto).splitlines() if "tela por tempo" in x]
+        self.assertEqual(1, len(linha_telas), linha_telas)
+        self.assertIn("recorte único (automático desligado) 6 min 00 s (80%)", linha_telas[0])
+        self.assertIn("apps 1 min 00 s (13%)", linha_telas[0])
+        self.assertIn("mapa 30,0 s (7%)", linha_telas[0].replace("30 s", "30,0 s"))
+        sem_alarme = [x for x in self.problemas(texto) if 'tela "apps"' in x]
+        self.assertEqual([], sem_alarme)
+
+    def test_sem_leituras_da_imagem_o_classificador_nao_alarma(self):
+        texto = projecao(self.tela("10:00:02.000", "automatic crop off, one crop for every screen: apps"),
+                         linha("10:00:10.000", "stream", "video fps target=6 sent=6.0 (30frames/5.0s) look=0"))
+        self.assertEqual([], [x for x in self.problemas(texto) if "classificador" in x])
+
     # 6. apps por mais de 2 min com a rota ativa e sem tecla
 
     NAV = [linha(f"10:{3 + i:02d}:00.000", "aa", "[AA] Nav: position step=30m time=none destination=5400m") for i in range(4)]

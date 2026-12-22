@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reau.app.settings.Fit
+import com.reau.app.settings.FixedCrop
 import com.reau.app.settings.PlanSettings
 import com.reau.app.settings.REauSettings
 import com.reau.app.video.PhonePreview
@@ -179,6 +182,24 @@ class AndroidAutoScreenFitTest {
         confirmReset()
         assertEquals("the reset of a tab is that tab's only", REauSettings.DEFAULT_NAV_FIT, settings.navFit)
         assertEquals(apps, settings.appsFit)
+    }
+
+    // ── "Trocar o recorte automaticamente" ───────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun withTheAutomaticCropOffTheTabsChooseTheOneCropAndItIsKeptOpen() {
+        val (nav, apps) = settings.navFit to settings.appsFit
+        compose.onNodeWithTag("auto_crop").performScrollTo().assertIsDisplayed().assertIsOn()
+        tap("auto_crop")
+        assertEquals(false, settings.autoCrop)
+        compose.onNodeWithTag("auto_crop").assertIsOff()
+        compose.onNodeWithTag("fit_tab_nav").performScrollTo().assertIsSelected()
+        tap("fit_tab_apps")
+        assertEquals(FixedCrop.APPS, settings.fixedCrop)
+        compose.onNodeWithTag("fit_tab_apps").assertIsSelected()
+        tap("auto_crop")
+        assertEquals(true, settings.autoCrop)
+        assertEquals("neither crop is touched", nav to apps, settings.navFit to settings.appsFit)
     }
 
     // ── the zoom and the black bands have no counters any more ───────────────────────────────────────────────

@@ -299,7 +299,9 @@ CARGA_ESFRIA_S = 600.0
 USO_BURACO_S = 900.0
 # The screen of Android Auto, by time (`aa-screen: apps (by the picture: …)`, `… confirmed by the picture`) and the rider's keys on the dash.
 TELA_AA = re.compile(r"^aa-screen: (nav|menu|apps)\b")
-TELA_NOME = {"nav": "mapa", "menu": "menu", "apps": "apps"}
+TELA_NOME = {"nav": "mapa", "menu": "menu", "apps": "apps", "fixo": "recorte único (automático desligado)"}
+# "Trocar o recorte sozinho" (22/12/2026): com ele desligado o app não lê a imagem, e a tela deixa de ser conhecida até ele ser ligado de novo (`automatic crop on, …`).
+RECORTE_AUTOMATICO = re.compile(r"^aa-screen: automatic crop (on|off)\b")
 TECLA_DO_PAINEL = re.compile(r"^button \w+ ")
 TECLA_AVISO = "the dash's notice, ignored"
 TOQUE_NO_CELULAR = "touch down sent to Android Auto"  # the rider's finger on the phone's preview: input as well
@@ -1828,10 +1830,21 @@ def _quadros_chave_altos(bloco):
             f"(o esperado é 1 por segundo, no máximo {str(QUADROS_CHAVE_6FPS_MAX).replace('.', ',')}); o codificador conta o intervalo em quadros do fpsHint"]
 
 
+def _marca_de_tela(x):
+    """A tela que a linha `aa-screen:` `x` diz: nav, menu, apps, fixo (o automático desligado), "" (religado: não se sabe até a imagem dizer) ou None (não diz tela)."""
+    if x.etiqueta != "aa-screen":
+        return None
+    m = TELA_AA.match(x.texto)
+    if m:
+        return m.group(1)
+    m = RECORTE_AUTOMATICO.match(x.texto)
+    return None if not m else "fixo" if m.group(1) == "off" else ""
+
+
 def _telas(bloco):
     """As telas do Android Auto da projeção, de cada linha `aa-screen: nav|menu|apps …` (a troca ou a confirmação) até a próxima
     troca ou o fim da projeção: [(tela, primeira linha, fim em s)]. A mesma tela confirmada de novo continua a mesma. Vazio sem nenhuma."""
-    marcas = [(x, m.group(1)) for x in bloco if x.etiqueta == "aa-screen" for m in [TELA_AA.match(x.texto)] if m]
+    marcas = [(x, tela) for x in bloco for tela in [_marca_de_tela(x)] if tela is not None]
     segmentos = []
     for x, tela in marcas:
         if segmentos and segmentos[-1][0] == tela:
@@ -1849,7 +1862,8 @@ def _tela_por_tempo(bloco):
     """`tela por tempo: mapa 12 min 03 s (60%), menu 3 min 00 s (15%), apps 5 min 00 s (25%)`; vazio sem eventos `aa-screen`."""
     soma = {}
     for tela, x, ate in _telas(bloco):
-        soma[tela] = soma.get(tela, 0.0) + tempo.dif(ate, x.segundos)
+        if tela:
+            soma[tela] = soma.get(tela, 0.0) + tempo.dif(ate, x.segundos)
     total = sum(soma.values())
     if total <= 0:
         return ""
@@ -2863,7 +2877,8 @@ def _cartoes_de_chamada(bloco):
             continue
         fim = next((y for y in bloco[k + 1:] if fim_texto in y.texto), None) or bloco[-1]
         dur = tempo.dif(fim.segundos, x.segundos)
-        tela = next((TELA_NOME[m.group(1)] for y in reversed(bloco[:k]) if y.etiqueta == "aa-screen" for m in [TELA_AA.match(y.texto)] if m), None)
+        marca = next((t for y in reversed(bloco[:k]) for t in [_marca_de_tela(y)] if t is not None), None)
+        tela = TELA_NOME.get(marca) if marca else None
         partes = [f"{tipo} {tempo.dec(dur)} s ({x.hora[:8]} → {fim.hora[:8]})", f"tela {tela or 'sem dado'}"]
         vel = _velocidades(bloco, x.segundos, fim.segundos) or _velocidades(bloco, x.segundos - 15, x.segundos)
         if vel:

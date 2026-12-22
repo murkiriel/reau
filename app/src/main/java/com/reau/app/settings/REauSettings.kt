@@ -71,6 +71,14 @@ data class REauSettings(
     /** The apps' black bands over the dash's frame ([FrameFit.Cover]). */
     val cover: FrameFit.Cover = FrameFit.Cover.NONE,
     /**
+     * "Trocar o recorte automaticamente": the picture says which screen Android Auto shows (the little neural net, [com.reau.app.video.PictureLook]) and each
+     * kind takes its own crop. On by default. Off, nothing reads the picture, [fixedCrop] is every screen's crop and the rest takes the map; both crops are kept. Taken at once with
+     * the projection on ([com.reau.app.service.LiveTuning.Step.AUTO_CROP]).
+     */
+    val autoCrop: Boolean = true,
+    /** The one crop with [autoCrop] off: the tab marked on the fit. */
+    val fixedCrop: FixedCrop = FixedCrop.NAV,
+    /**
      * The video's pace, the rider's only choice about it ([VideoPace]): Original (A 4 fps / B 2, the factory pace, [DEFAULT_VIDEO_PACE]) or REau (A 6 / B 3, the smoother one). A normal
      * setting in a debug and in a release build, taken at once with the projection on ([com.reau.app.service.LiveTuning.Step.NEW_STREAM]). Only the default is Original
      * (21/11/2026: the dash froze on the bike right after a burst of keyframes, probably from the load on it, and there is no definitive fix yet); whoever saved a pace keeps it.
@@ -442,12 +450,22 @@ data class REauSettings(
 
     /**
      * The mapping for the screen Android Auto shows (com.reau.app.aa.AaScreens): two crops only, the navigation apps' (Waze, Google Maps)
-     * and the rest's (the app menu and every other app, and a screen not known yet).
+     * and the rest's (the app menu and every other app, and a screen not known yet). With the automatic crop off ([autoCrop]) the screen does not
+     * count for the crop: the rider's one ([fixedCrop]) is every screen's.
      */
-    fun mappingFor(screen: com.reau.app.aa.AaScreen): FrameFit.Mapping = when (screen) {
+    fun mappingFor(screen: com.reau.app.aa.AaScreen): FrameFit.Mapping = when (cropScreen(screen)) {
         com.reau.app.aa.AaScreen.NAV -> navMapping
         else -> mapping
     }
+
+    /** The screen everything but the crop takes Android Auto for with the automatic crop off ([autoCrop]): the map, so the ring, the joystick and the rest work as there; null with it on. */
+    val pinnedScreen: com.reau.app.aa.AaScreen? get() = if (autoCrop) null else com.reau.app.aa.AaScreen.NAV
+
+    /** The screen whose crop is shown while the watch says [seen]: the chosen one ([fixedCrop]) with the automatic crop off. The crop, the mask and the fit's tab only. */
+    fun cropScreen(seen: com.reau.app.aa.AaScreen): com.reau.app.aa.AaScreen = if (autoCrop) seen else fixedCrop.screen
+
+    /** Whether the touch that takes Android Auto's focus away may go with the watch saying [seen]: on the map, and never with the automatic crop off, when the map is only assumed. */
+    fun clearsFocusOn(seen: com.reau.app.aa.AaScreen): Boolean = autoCrop && seen == com.reau.app.aa.AaScreen.NAV
 
     /**
      * Whether Android Auto is told REau takes its sound: with any mode that is not the phone only, whatever the browser switch says. The

@@ -722,6 +722,11 @@
     <string name="fit_assistant_step">Passo %1$d di %2$d</string>
     <string name="fit_assistant_start_text">Su telefoni diversi Android Auto può disegnare la freccia della manovra e la velocità in un altro punto. Con la proiezione attiva, apri Waze o Maps in Android Auto e avvia un percorso. Nell\'immagine qui sopra, la parte chiara è ciò che arriva al vetro del cruscotto. Avvia accende la Maschera, se è spenta.</string>
     <string name="fit_assistant_no_nav">Android Auto non sta mostrando la navigazione ora: aprici Waze o Maps per controllare.</string>
+    <string name="auto_crop_title">Cambio automatico del ritaglio</string>
+    <string name="auto_crop_on_sub">REau riconosce la schermata e sceglie il ritaglio</string>
+    <string name="auto_crop_off_sub">Il ritaglio scelto sotto vale per tutte le schermate</string>
+    <string name="auto_crop_info">Una piccola rete neurale, che gira solo sul telefono, riconosce se Android Auto mostra la mappa o un\'altra schermata e cambia il ritaglio. Disattivata, smette di lavorare: il ritaglio selezionato sotto vale per tutto, il pulsante per alternare mappa e musica passa dall\'una all\'altra a ogni pressione e REau non si accorge più di quando Spotify è in primo piano. L\'anello, lo zoom e i pulsanti del joystick funzionano come nella navigazione, e REau non toglie più da solo il focus di Android Auto.</string>
+    <string name="fit_assistant_pick_nav">L\'assistente regola il ritaglio della navigazione: seleziona la scheda Navigazione, qui sotto, per vederlo.</string>
     <string name="fit_assistant_density">L\'adattamento di fabbrica è stato misurato a DPI %2$d. Il tuo è a %1$d, quindi è più probabile che serva regolarlo.</string>
     <string name="fit_assistant_maneuver_text">La freccia della manovra e la distanza si vedono intere nella parte chiara dell\'immagine qui sopra?</string>
     <string name="fit_assistant_speed_text">La velocità si vede intera nella parte chiara dell\'immagine qui sopra? Se la tua app di navigazione non mostra la velocità, rispondi di sì.</string>

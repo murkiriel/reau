@@ -351,6 +351,8 @@ internal class LiveSides(
         screen = { com.reau.app.aa.AaScreens.watch.screen.value },
         app = { com.reau.app.aa.AaScreens.watch.app.value },
         log = { RideDiagnostics.log("dash", it) },
+        inTurn = { tuned?.autoCrop == false },
+        lastSent = { com.reau.app.aa.AaScreens.lastAppKey },
     )
 
     // The phone's real state in the heartbeat while the rider's switch is on; `tuned` is read at each beat.
@@ -510,9 +512,8 @@ internal class LiveSides(
     private fun inStreamArea(settings: REauSettings): REauSettings = fallbackArea?.let { settings.copy(videoFrame = it.id) } ?: settings
 
     /** The fit [settings] ask for [screen], made for the area the stream really runs in. */
-    private fun fitOf(settings: REauSettings, screen: com.reau.app.aa.AaScreen = com.reau.app.aa.AaScreens.watch.screen.value): FrameFit.Mapping =
+    private fun fitOf(settings: REauSettings, screen: com.reau.app.aa.AaScreen = com.reau.app.aa.AaScreens.cropScreen()): FrameFit.Mapping =
         inStreamArea(settings).mappingFor(screen)
-    @Volatile private var pendingMapping: FrameFit.Mapping? = null
     private val live = Live()
 
     /** A finger on the preview screen, scaled into the video and sent to Android Auto as a touch. */
@@ -635,7 +636,9 @@ internal class LiveSides(
     // The map's zoom from the joystick, over the fit last asked for (every remap goes through it); each change is kept and the next
     // projection starts from it.
     private val liveZoom = com.reau.app.video.LiveZoom(setup.zoomMemory)
-    @Volatile private var lastFit: FrameFit.Mapping? = null
+    private val shown = ShownFit(liveZoom, { com.reau.app.aa.AaScreens.watch.screen.value }, com.reau.app.aa.AaScreens.cropHeld) {
+        if (!compositor.setMapping(it)) RideDiagnostics.warn("projection", "the new fit was refused, the picture stays as it was: $it")
+    }
 
     // The web server and what it needs: declared before the init block for the same reason as above.
     @Volatile private var web: com.reau.app.web.WebBridge? = null
@@ -666,7 +669,7 @@ internal class LiveSides(
             started = compositor.start(com.reau.app.aa.AaVideo.WIDTH, com.reau.app.aa.AaVideo.HEIGHT, setup.video.frame)
             val surface = compositor.inputSurface.takeIf { started }
             setup.mapping?.let {
-                lastFit = it
+                shown.startedWith(it)
                 if (started && !compositor.setMapping(it)) RideDiagnostics.warn("projection", "the saved fit was refused, the dome is filled: $it")
             }
             drivingSide.refresh()
@@ -833,11 +836,11 @@ internal class LiveSides(
             session.infoTitle.enabled = setup.settings.infoRing && setup.settings.infoTitle
             session.ringStepMemory = setup.ringStep
             session.ringStep = setup.ringStep?.step ?: 0
+            // Before the rings are told the screen: with the automatic crop off it is the rider's one, from the start.
+            followAutoCrop(setup.settings)
             session.ringFollowsScreen(com.reau.app.aa.AaScreens.watch.screen.value)
-            // What the picture looks like says the screen where the displays did not (a select that opened Waze, say).
-            compositor.onLook = { look ->
-                com.reau.app.aa.AaScreens.watch.look(look, android.os.SystemClock.elapsedRealtime(), com.reau.app.aa.AaApp.of(compositor.lookedScreen))
-            }
+            // The screen may have been taken just now, before the follower's first look at it: the kept zoom counts from the start.
+            if (started && card == null) shown.again()
         }
         // The music mode (Spotify in front and playing): fed by every change of the screen, the app and the media status, so the moment the music
         // stopped is exact; the joystick asks it at each press. Its switching on and off go to the ride log, with the reason.
@@ -938,9 +941,33 @@ internal class LiveSides(
         }
         // Behind its switch, and only with Android Auto told of a touch screen.
         if (setup.card == null && setup.aaConfig.touch && setup.settings?.clearAaFocus == true) {
-            val onNavigation = { com.reau.app.aa.AaScreens.watch.screen.value == com.reau.app.aa.AaScreen.NAV }
+            // With the automatic crop off REau does not know the map is in front, and the touch would fall on anything.
+            val onNavigation = { tuned?.clearsFocusOn(com.reau.app.aa.AaScreens.watch.screen.value) == true }
             clearFocusWhenIdle(scope, focus, setup.focusIdleMs, onNavigation) { receiver?.sendInput(it) }
         }
+    }
+
+    /**
+     * "Trocar o recorte automaticamente" ([REauSettings.autoCrop]): off, the screen watch takes the map for everything and nothing reads the
+     * picture (no listener: no shrunk read-back, no net); on, a listener of the looks made now, so a look of before the switch is dropped.
+     */
+    private fun followAutoCrop(settings: REauSettings) {
+        val watch = com.reau.app.aa.AaScreens.watch
+        // A projection with no Android Auto (the wallpaper) has no end that would take the pin back.
+        if (setup.card == null) watch.pin(settings.pinnedScreen)
+        if (!settings.autoCrop) com.reau.app.aa.AaScreens.cropHeld.value = null
+        compositor.onLook = if (settings.autoCrop) pictureLooks(watch.epoch) else null
+    }
+
+    /** What the picture looks like says the screen where the displays did not (a select that opened Waze, say). */
+    private fun pictureLooks(since: Int): (com.reau.app.video.PictureLook.Kind) -> Unit = { look ->
+        com.reau.app.aa.AaScreens.watch.look(look, android.os.SystemClock.elapsedRealtime(), com.reau.app.aa.AaApp.of(compositor.lookedScreen), since)
+    }
+
+    /** The ride log's line of the automatic crop: at the start of each projection and at each change. */
+    private fun sayAutoCrop(settings: REauSettings) {
+        val one = settings.fixedCrop.takeUnless { settings.autoCrop }?.let { "off, one crop for every screen: ${it.name.lowercase()}" }
+        RideDiagnostics.log("aa-screen", "aa-screen: automatic crop ${one ?: "on, the picture says the screen"}")
     }
 
     /**
@@ -1011,6 +1038,12 @@ internal class LiveSides(
         compositor.awaitNewPicture()
         com.reau.app.aa.AaScreens.projectionStarting()
         running.start()
+        // The end of the projection before took the rider's one screen with it ([com.reau.app.aa.AaScreens.projection]).
+        tuned?.let {
+            com.reau.app.aa.AaScreens.watch.pin(it.pinnedScreen)
+            if (!it.autoCrop) shown.again()
+            sayAutoCrop(it)
+        }
     }
 
     override fun stopAndroidAuto() {
@@ -1082,9 +1115,7 @@ internal class LiveSides(
 
     override fun remap(mapping: FrameFit.Mapping) {
         if (setup.card != null || !started) return
-        lastFit = mapping
-        val shown = liveZoom.applyFor(com.reau.app.aa.AaScreens.watch.screen.value, mapping)
-        if (!compositor.setMapping(shown)) RideDiagnostics.warn("projection", "the new fit was refused, the picture stays as it was: $shown")
+        shown.remap(mapping)
     }
 
     /** The joystick's zoom is for the navigation apps: on the menu or another app a step is not taken (the log says so). */
@@ -1101,7 +1132,7 @@ internal class LiveSides(
         val changed = liveZoom.undoLast()
         val why = "it came with a press of the centre"
         RideDiagnostics.log("projection", "joystick zoom ${liveZoom.percent}% (" + (if (changed) "the step taken back: $why" else "nothing to take back") + ")")
-        if (changed) lastFit?.let(::remap)
+        if (changed) shown.again()
     }
 
     /** The joystick's zoom, one step: the picture sent to the dash a step nearer or farther, its bottom edge kept. */
@@ -1109,7 +1140,7 @@ internal class LiveSides(
         if (!zoomHere("step")) return
         val changed = liveZoom.step(step)
         RideDiagnostics.log("projection", "joystick zoom ${liveZoom.percent}%" + if (changed) "" else " (the end, no change)")
-        if (changed) lastFit?.let(::remap)
+        if (changed) shown.again()
     }
 
     /**
@@ -1574,7 +1605,14 @@ internal class LiveSides(
             tuned = settings
             val steps = LiveTuning.steps(before, settings)
             if (steps.isNotEmpty()) RideDiagnostics.log("projection", "settings changed while running: ${steps.joinToString()}")
-            if (LiveTuning.Step.REFIT in steps) remap(fitOf(settings))
+            // Before the fit: the new one is made for the screen in force from now.
+            if (LiveTuning.Step.AUTO_CROP in steps) {
+                // On again: the crop on the glass stays until the picture says the screen, not the apps' for a screen not known yet.
+                if (settings.autoCrop) com.reau.app.aa.AaScreens.cropHeld.value = before.fixedCrop.screen
+                followAutoCrop(settings)
+                sayAutoCrop(settings)
+            }
+            if (LiveTuning.Step.REFIT in steps) shown.changed(fitOf(settings))
             // A burst of changes opens one session, [SessionSettle.IN_USE_MS] after the last, with its values.
             if (LiveTuning.Step.NEW_ANDROID_AUTO_SESSION in steps) {
                 sessionSettle.offer {
@@ -1626,7 +1664,8 @@ internal class LiveSides(
             val config = LiveTuning.sessionConfig(aaConfig, settings)
             soundHeard.clear()
             aaConfig = config
-            pendingMapping = fitOf(settings)
+            // From the settings of now: the switch or the tab may have changed while the session settled.
+            shown.await(fitOf(tuned ?: settings))
             receiver?.reconfigure(config)
         }
 
@@ -1635,10 +1674,9 @@ internal class LiveSides(
 
         /** Android Auto's new session is up: the compositor takes its picture's size and the fit made for it. */
         fun applyPendingFit() {
-            val mapping = pendingMapping ?: return
-            pendingMapping = null
+            val mapping = shown.takeAwaited() ?: return
             compositor.setSource(com.reau.app.aa.AaVideo.WIDTH, com.reau.app.aa.AaVideo.HEIGHT)
-            remap(mapping)
+            if (setup.card == null && started) shown.changed(mapping)
         }
 
         /** The pace: the stream to the dash starts again with it (a keyframe first), the dash staying connected. */

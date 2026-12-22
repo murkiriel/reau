@@ -294,6 +294,8 @@ class SettingsStore(
             menuFit = menuFitOr(defaults.menuFit ?: defaults.appsFit, defaults.menuFit != null),
             menuFitKept = menuFitOr(defaults.menuFitKept, on = null) ?: defaults.menuFitKept,
             navFit = ownFit(NAV_KEYS, defaults.navFit),
+            autoCrop = prefs.getBoolean(KEY_AUTO_CROP, defaults.autoCrop),
+            fixedCrop = enumOr(prefs.getString(KEY_FIXED_CROP, null), defaults.fixedCrop),
             // The pace, the ceiling and the picture of the video are fixed ([REauSettings.sanitized]): the keys older builds stored (video_fps, video_cap_bps, video_frame,
             // video_profile, video_pace_fps, experiment_fps63, fps_ceiling, stream_bitrate) are neither read nor written, and are left in the file.
             // An unknown or missing name is REau's pace.
@@ -513,6 +515,8 @@ class SettingsStore(
             putBoolean(KEY_DASH_PHONE_STATUS, s.dashPhoneStatus)
             putBoolean(KEY_DASH_ALBUM_ART, s.dashAlbumArt)
             putBoolean(KEY_MANEUVER_RING, s.maneuverRing)
+            putBoolean(KEY_AUTO_CROP, s.autoCrop)
+            putString(KEY_FIXED_CROP, s.fixedCrop.name)
             putBoolean(KEY_DASH_WEATHER, s.dashWeather)
             putBoolean(KEY_INFO_RING, s.infoRing)
             putInt(KEY_INFO_RING_DATA, s.infoRingData)
@@ -648,6 +652,8 @@ class SettingsStore(
         private const val KEY_DASH_PHONE_STATUS = "dash_phone_status"
         private const val KEY_DASH_ALBUM_ART = "dash_album_art"
         private const val KEY_MANEUVER_RING = "maneuver_ring"
+        private const val KEY_AUTO_CROP = "autoCrop"
+        private const val KEY_FIXED_CROP = "fixedCrop"
         private const val KEY_DASH_WEATHER = "dash_weather"
         private const val KEY_INFO_RING = "info_ring"
         private const val KEY_INFO_RING_DATA = "info_ring_data"

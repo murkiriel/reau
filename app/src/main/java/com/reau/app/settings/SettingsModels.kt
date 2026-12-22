@@ -81,3 +81,9 @@ data class FitParams(
     /** Black bands over the dash's frame, in dash pixels, to hide what the rider does not want to see. */
     val cover: FrameFit.Cover = FrameFit.Cover.NONE,
 )
+
+/** The one crop of every screen with the automatic crop off ([REauSettings.autoCrop]): the navigation apps' or the rest's, of the [screen] it is. */
+enum class FixedCrop(val screen: com.reau.app.aa.AaScreen) {
+    NAV(com.reau.app.aa.AaScreen.NAV),
+    APPS(com.reau.app.aa.AaScreen.APPS),
+}
