@@ -1928,6 +1928,8 @@ MUTATIONS = [
      ' <a href="pod.html">Panduan Tripper Pod</a>.', '', ["SiteIntegrityTest"]),
     ('Site Pod: trocar de idioma deixa as figuras no idioma anterior', 'docs/assets/site.js',
      ",'src','width','height'];", '];', ["SiteIntegrityTest"]),
+    ('Site Pod: trocar de idioma deixa os capítulos do vídeo nos pontos do idioma anterior', 'docs/assets/site.js',
+     "'data-t',", '', ["SiteIntegrityTest"]),
     # O wallpaper no FAQ (botão na tela inicial) e o endereço e o idioma que cada página diz de si, 22/12/2026 (SiteIntegrityTest).
     ('Site wallpaper: o FAQ em alemão volta a mandar aos Ajustes', 'docs/de/faq.html',
      'Die Schaltfläche „Hintergrundbild“, ebenfalls auf dem Startbildschirm, öffnet den Bildschirm, auf dem du ein eigenes Foto hinzufügst,', 'In Einstellungen → Hintergrundbild fügst du ein eigenes Foto hinzu,', ["SiteIntegrityTest"]),

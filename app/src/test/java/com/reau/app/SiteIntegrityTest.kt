@@ -513,6 +513,7 @@ class SiteIntegrityTest {
     fun `the script of the site knows the ten languages and keeps the English subtitles for a language with none`() {
         val js = File(docs, "assets/site.js").readText()
         assertTrue("the ten, in order", "var LANGS=['pt','en','es','it','de','fr','hi','th','id','ko'],LRE='(pt|en|es|it|de|fr|hi|th|id|ko)';" in js)
+        assertTrue("a chapter's button goes to the point of the new language's video", Regex("""KEEP=\[[^]]*'data-t'""").containsMatchIn(js))
         assertTrue("a picture of the page's language is swapped with its size, not only its text", Regex("""KEEP=\[[^]]*'src','width','height']""").containsMatchIn(js))
         assertTrue("an unknown language is Portuguese, the site's first", "function known(g){return LANGS.indexOf(g)>-1?g:'pt';}" in js)
         assertTrue("the subtitle of a language with none is the English one", "===l;})?l:'en';" in js)

@@ -8,7 +8,7 @@ var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('cont
 paint();
 if(b)b.addEventListener('click',function(){var n=cur()==='light'?'dark':'light';if(n==='light')r.setAttribute('data-theme','light');else r.removeAttribute('data-theme');try{localStorage.setItem('reau-theme',n);}catch(e){}paint();});
 // ---- troca de idioma sem recarregar: busca a página do outro idioma e troca só os textos (o vídeo em reprodução não é recriado)
-var cache={};var KEEP=['alt','title','aria-label','placeholder','href','hreflang','lang','aria-current','src','width','height'];
+var cache={};var KEEP=['alt','title','aria-label','placeholder','href','hreflang','lang','aria-current','data-t','src','width','height'];
 var LANGS=['pt','en','es','it','de','fr','hi','th','id','ko'],LRE='(pt|en|es|it|de|fr|hi|th|id|ko)';
 function known(g){return LANGS.indexOf(g)>-1?g:'pt';}
 function curLang(){return known((r.getAttribute('lang')||'').slice(0,2));}
