@@ -71,11 +71,11 @@ class SiteSingleAppTest {
 
     /** The only phrases that may carry one of the forbidden words: history, never a step of today. */
     private val allowed: Map<String, List<String>> = mapOf(
-        "pt" to listOf("antiga REau Lite", "Lite antiga", "a Lite tinha o pacote", "serviço de acessibilidade que as versões anteriores usavam", "configurações de Acessibilidade do Android"),
+        "pt" to listOf("antigo REau Lite", "Lite antigo", "o Lite tinha o pacote", "serviço de acessibilidade que as versões anteriores usavam", "configurações de Acessibilidade do Android"),
         "en" to listOf("old REau Lite", "old Lite", "the Lite had the package", "accessibility service that earlier versions used", "Android’s Accessibility settings"),
-        "es" to listOf("antigua REau Lite", "Lite antigua", "la Lite tenía el paquete", "servicio de accesibilidad que usaban las versiones anteriores", "ajustes de Accesibilidad de Android"),
+        "es" to listOf("antiguo REau Lite", "Lite antiguo", "el Lite tenía el paquete", "servicio de accesibilidad que usaban las versiones anteriores", "ajustes de Accesibilidad de Android"),
         "it" to listOf("vecchio REau Lite", "vecchio Lite", "il Lite aveva il pacchetto", "servizio di accessibilità usato dalle versioni precedenti", "impostazioni di Accessibilità di Android"),
-        "de" to listOf("alten REau Lite", "alte REau Lite", "alte Lite", "das Lite hatte das Paket", "Bedienungshilfen-Dienst, den frühere Versionen nutzten", "Bedienungshilfen von Android"),
+        "de" to listOf("alten REau Lite", "alten Lite", "alte Lite", "der Lite hatte das Paket", "Bedienungshilfen-Dienst, den frühere Versionen nutzten", "Bedienungshilfen von Android"),
         "fr" to listOf("ancien REau Lite", "ancien Lite", "le Lite avait le paquet", "service d’accessibilité utilisé par les versions précédentes", "réglages d’Accessibilité d’Android"),
         "hi" to listOf("पुराने REau Lite", "पुराना REau Lite", "पुराना Lite", "Lite का पैकेज", "एक्सेसिबिलिटी सेवा", "एक्सेसिबिलिटी सेटिंग्स"),
         "th" to listOf("REau Lite เวอร์ชันเก่า", "Lite เดิม", "Lite ใช้แพ็กเกจ", "บริการการช่วยเหลือพิเศษ", "การตั้งค่าการช่วยเหลือพิเศษ"),

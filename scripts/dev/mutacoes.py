@@ -1844,12 +1844,12 @@ MUTATIONS = [
     ("Site: a página de privacidade em espanhol some do sitemap", "docs/sitemap.xml",
      "<url><loc>https://murkiriel.github.io/reau/es/privacy.html</loc><lastmod>2026-12-22</lastmod></url>", "", ["SiteIntegrityTest"]),
     ("Site: a data da FAQ em inglês fica para trás", "docs/en/faq.html",
-     "Guide of 28 Oct 2026, updated on 22 Dec 2026 for REau 0.4.1.</p>", "Guide of 28 Oct 2026, updated on 3 Nov 2026 for REau 0.4.1.</p>", ["SiteIntegrityTest"]),
+     "Guide of 28 Oct 2026, updated on 22 Dec 2026 for REau 0.5.0.</p>", "Guide of 28 Oct 2026, updated on 3 Nov 2026 for REau 0.5.0.</p>", ["SiteIntegrityTest"]),
     # O site nas nove línguas (SiteIntegrityTest, 16/12/2026).
     ("Site nove línguas: a página de privacidade em italiano some do sitemap", "docs/sitemap.xml",
      "<url><loc>https://murkiriel.github.io/reau/it/privacy.html</loc><lastmod>2026-12-22</lastmod></url>", "", ["SiteIntegrityTest"]),
     ("Site nove línguas: a data da FAQ em tailandês fica para trás", "docs/th/faq.html",
-     "อัปเดตเมื่อ 22 ธ.ค. 2026 สำหรับ REau 0.4.1</p>", "อัปเดตเมื่อ 3 พ.ย. 2026 สำหรับ REau 0.4.1</p>", ["SiteIntegrityTest"]),
+     "อัปเดตเมื่อ 22 ธ.ค. 2026 สำหรับ REau 0.5.0</p>", "อัปเดตเมื่อ 3 พ.ย. 2026 สำหรับ REau 0.5.0</p>", ["SiteIntegrityTest"]),
     # O FAQ de 17/12/2026: seção de problemas por sintoma, motos, links do APK e o servidor que fica ligado até reiniciar (SiteIntegrityTest).
     ("Site FAQ: a lista de motos perde a Guerrilla em alemão", "docs/de/faq.html",
      "Himalayan 450, Guerrilla 450, Bear 650, Hunter 350", "Himalayan 450, Bear 650, Hunter 350", ["SiteIntegrityTest"]),
@@ -1998,7 +1998,7 @@ MUTATIONS = [
      'Open-Meteo è in Europa e GitHub negli Stati Uniti.', 'Open-Meteo è in Europa e GitHub altrove.', ['AboutDataTextTest']),
     # O site descreve o app único, com aviso nas imagens e nos vídeos antigos e legendas em três línguas (SiteSingleAppTest, 15/11/2026).
     ("Site: o teste do app único aceita a Lite fora da lista", "app/src/test/java/com/reau/app/SiteSingleAppTest.kt",
-     '"pt" to listOf("antiga REau Lite",', '"pt" to listOf("Lite", "antiga REau Lite",', ["SiteSingleAppTest"]),
+     '"pt" to listOf("antigo REau Lite",', '"pt" to listOf("Lite", "antigo REau Lite",', ["SiteSingleAppTest"]),
     ("Site: o teste do app único deixa de procurar a Lite", "app/src/test/java/com/reau/app/SiteSingleAppTest.kt",
      'Regex("""\\bLite\\b"""), Regex("""\\bCompleta\\b"""), Regex("""acessibilidade"""',
      'Regex("""\\bLitx\\b"""), Regex("""\\bCompleta\\b"""), Regex("""acessibilidade"""', ["SiteSingleAppTest"]),

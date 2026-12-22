@@ -623,7 +623,7 @@ English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md
 - El contraste del botón de la máscara en el tema claro, y el navegador mostraba una imagen congelada cuando nada cambiaba
   en la pantalla de Android Auto (ahora se vuelve a dibujar).
 - Encender el interruptor del sonido ya no reinicia Android Auto, un tropiezo en el sonido ya no tira el
-  navegador, y el sonido de Android Auto dejó de recapturarse desde la propia REau en un bucle.
+  navegador, y el sonido de Android Auto dejó de recapturarse desde el propio REau en un bucle.
 
 ## 2026-10-13
 
