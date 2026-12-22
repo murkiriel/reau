@@ -95,9 +95,10 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
                     bar = { modifier -> PodBar(modifier, edge, pads, back) },
                     picture = { modifier -> PodSurface(modifier) { w, h -> surface = w to h } },
                 )
-                // The tip of the first openings: a small card of its own size beside the bar, nothing over the picture otherwise.
-                PodScreenNotices(edge, barDp, pads, disobeyed)
-                PodKeyboardHint(edge, barDp, pads)
+                val notice = rememberPodNotice(disobeyed)
+                PodScreenNotices(edge, barDp, pads, notice)
+                // The tip of the first openings: a small card of its own size beside the bar, nothing over the picture otherwise. It waits while a notice is up.
+                PodKeyboardHint(edge, barDp, pads, waits = notice != null)
                 if (back.asking) BackQuestion(back)
             }
         }

@@ -27,9 +27,9 @@ class PodKeyboardHintGuardsTest {
         val inLayoutCall = screen.substringAfter("BarLayout(\n                    edge, barDp, pads,").substringBefore("\n                )")
         assertFalse("nor in its slots", "Hint" in inLayoutCall)
         // It is drawn after the layout, once, in the screen's own box.
-        assertEquals(1, Regex("""PodKeyboardHint\(edge, barDp, pads\)""").findAll(screen).count())
-        assertTrue(screen.indexOf("PodKeyboardHint(edge, barDp, pads)") > screen.indexOf("\n                )\n"))
-        assertTrue("PodKeyboardHint(edge, barDp, pads)\n                if (back.asking) BackQuestion(back)" in screen)
+        assertEquals(1, Regex("""PodKeyboardHint\(edge, barDp, pads, """).findAll(screen).count())
+        assertTrue(screen.indexOf("PodKeyboardHint(edge, barDp, pads, ") > screen.indexOf("\n                )\n"))
+        assertTrue("PodKeyboardHint(edge, barDp, pads, waits = notice != null)\n                if (back.asking) BackQuestion(back)" in screen)
         // The geometry files are untouched by the tip.
         assertFalse("Hint" in kotlin("ui/PodBarGeometry.kt"))
         assertFalse("Hint" in kotlin("ui/PodScreenWindow.kt"))
@@ -48,7 +48,7 @@ class PodKeyboardHintGuardsTest {
         assertTrue("a width cap, so it is a card and not a bar", "widthIn(max = 320.dp)" in body)
         // Only the card itself is clickable, and it shows only while it is meant to.
         assertEquals(1, Regex("""\.clickable\(""").findAll(hint).count())
-        assertTrue("if (show) {" in body)
+        assertTrue("if (up) {" in body)
         assertTrue("it lies beyond the bar's whole box, system bar's room included, never over the bar", "val room = barRoom(edge, thickness, pads) + GAP" in body)
         assertTrue("under the bar at its top edge, and at the picture's top (where Android Auto's keyboard never is) at the bottom edge", "PodOrientation.BarEdge.TOP -> Modifier.align(Alignment.TopCenter).padding(top = room)" in body && "PodOrientation.BarEdge.BOTTOM -> Modifier.align(Alignment.TopCenter).padding(top = pads.top + GAP)" in body)
         assertFalse("never at the bottom, where the keyboard's last row is", "Alignment.Bottom" in body)

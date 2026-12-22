@@ -78,6 +78,25 @@ class PodRouteTest {
     }
 
     @Test
+    fun `after the arrival nothing is waited for, until a route goes on`() {
+        val rig = ready()
+        val arrive = NavGuidance(active = true, maneuverType = 39, distanceToManeuverMeters = 10, distanceRemainingMeters = 10)
+        rig.drive.onGuidance(arrive)
+        assertEquals(PodRoute.ARROWS, rig.said.last())
+        for (after in listOf(arrive.copy(distanceToManeuverMeters = -1), NavGuidance(active = true))) {
+            rig.drive.onGuidance(after)
+            rig.run(2_000)
+            assertEquals("$after", PodRoute.NONE, rig.said.last())
+        }
+        rig.drive.onGuidance(left(-1))
+        assertEquals("another maneuver: the route goes on", PodRoute.WAITING_DISTANCE, rig.said.last())
+        rig.drive.onGuidance(arrive)
+        rig.drive.onGuidance(NavGuidance.INACTIVE)
+        rig.drive.onGuidance(arrive.copy(distanceToManeuverMeters = -1))
+        assertEquals("a new route after the end of the last waits, whatever it says first", PodRoute.WAITING_DISTANCE, rig.said.last())
+    }
+
+    @Test
     fun `the headline says arrows going only when they are`() {
         assertEquals(R.string.headline_pod_idle, ScreenText.headline(Headline.POD_READY, PodRoute.NONE))
         assertEquals(R.string.headline_pod_waiting, ScreenText.headline(Headline.POD_READY, PodRoute.WAITING_DISTANCE))

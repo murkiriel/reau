@@ -144,6 +144,8 @@ class PodNavAdapter(
             nextOn = false
             routeEnded = true
         }
+        // The route's end took what it needed of the arrival: a later route with no distance yet waits like any other.
+        if (!guidance.active) arrived = false
         last = guidance
         val screen = decide(guidance, now)
         // A navigation screen made of a guidance that says its distance (a recalculation is no navigation screen).
@@ -176,8 +178,15 @@ class PodNavAdapter(
     /** What the phone says of the route when [screen] is what the last guidance gave: it changes nothing of what the Pod gets. */
     fun routeOf(screen: PodScreen): PodRoute = when {
         screen is PodScreen.Nav -> PodRoute.ARROWS
-        last.active && !last.rerouting -> PodRoute.WAITING_DISTANCE
+        last.active && !last.rerouting && !stillArriving() -> PodRoute.WAITING_DISTANCE
         else -> PodRoute.NONE
+    }
+
+    /** Whether the rider got there and the last guidance is still that arrival (or names no maneuver): no distance is waited for. A route that goes on to another maneuver does wait. */
+    private fun stillArriving(): Boolean {
+        if (!arrived) return false
+        val icon = PodManeuverMap.iconFor(last.maneuverType, last.roundaboutExitNumber, options().drivingSide)
+        return icon == null || icon in ARRIVAL_ICONS
     }
 
     /** The screen for the last guidance at the time now (for the holds that end with time). */

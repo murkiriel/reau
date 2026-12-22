@@ -25,6 +25,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.data.RideDiagnostics
@@ -221,39 +222,50 @@ internal fun PodWindowWhile(orientation: PodOrientation, onDisobeyed: (Boolean) 
 @Composable
 private fun PodRotationWatch(orientation: PodOrientation, hold: PodScreenHold?, activity: Activity?, view: android.view.View, onDisobeyed: (Boolean) -> Unit) {
     val tell by rememberUpdatedState(onDisobeyed)
-    val guard = remember(orientation) { PodRotationGuard() }
-    LaunchedEffect(orientation, hold) {
-        // The position asked and what the display says of it, once, in the log (and the line of a position the system ignored, when it did).
-        delay(PodOrientation.IGNORED_MS)
-        val first = readRotation(view)
-        RideDiagnostics.log(
-            "pod",
-            "pod screen: position ${orientation.degrees} degrees asked (display rotation ${orientation.displayRotation}), " +
-                "the display service says rotation $first, the activity's view says ${view.display?.rotation}",
-        )
-        PodRotationCheck.line(orientation, first)?.let { RideDiagnostics.log("pod", it) }
-        // Looked at again while the screen is open (split screen or a floating window may come later); only the guard's few requests are ever made.
-        var said = PodRotationGuard.Verdict.OBEYED
-        while (true) {
-            if (hold?.held == true) {
-                val rotation = readRotation(view)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val watcher = remember(orientation) { PodRotationWatcher(SystemClock::elapsedRealtime) }
+    LaunchedEffect(orientation, hold, lifecycle) {
+        var said: PodRotationGuard.Verdict? = null
+        // Only with REau in front; each return to it is a lock put again, with the display's time to turn.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            watcher.locked()
+            while (true) {
+                delay(PodRotationWatcher.LOOK_MS)
+                if (hold?.held != true) continue
                 val shared = activity?.isInMultiWindowMode == true
-                val verdict = guard.look(orientation, rotation, shared)
+                val verdict = watcher.look(orientation, readLandscape(view), shared) ?: continue
+                val rotation = readRotation(view)
+                if (said == null) {
+                    // The position asked and what the display says of it, once, in the log (and the line of a rotation that is not the one asked).
+                    RideDiagnostics.log(
+                        "pod",
+                        "pod screen: position ${orientation.degrees} degrees asked (display rotation ${orientation.displayRotation}), " +
+                            "the display service says rotation $rotation, the activity's view says ${view.display?.rotation}",
+                    )
+                    PodRotationCheck.line(orientation, rotation)?.let { RideDiagnostics.log("pod", it) }
+                }
                 if (verdict == PodRotationGuard.Verdict.ASK_AGAIN) hold.reask()
-                if (verdict != said || verdict == PodRotationGuard.Verdict.ASK_AGAIN) {
+                if (verdict != (said ?: PodRotationGuard.Verdict.OBEYED) || verdict == PodRotationGuard.Verdict.ASK_AGAIN) {
                     RideDiagnostics.log(
                         "pod",
                         "pod screen: position ${orientation.degrees} degrees, rotation $rotation, shared screen $shared: " +
-                            "${verdict.name.lowercase()} (asked again ${guard.asks} of ${PodRotationGuard.MAX_ASKS})",
+                            "${verdict.name.lowercase()} (asked again ${watcher.asks} of ${PodRotationGuard.MAX_ASKS})",
                     )
                 }
                 said = verdict
                 tell(verdict != PodRotationGuard.Verdict.OBEYED)
             }
-            delay(PodOrientation.IGNORED_MS)
         }
     }
 }
+
+/** Whether the display the view's window is on is shown on its side now, from its real size (the whole display, whatever share of it the window has); null when none says. */
+@Suppress("DEPRECATION") // the display's real size, the one way on every Android version REau runs on
+private fun readLandscape(view: android.view.View): Boolean? = runCatching {
+    val size = android.graphics.Point()
+    view.context.applicationContext.getSystemService(DisplayManager::class.java)?.getDisplay(displayIdOf(view))?.getRealSize(size)
+    PodRotationGuard.landscapeOf(size.x, size.y)
+}.getOrNull()
 
 /**
  * When the real surface is not the area the margin was made for, the real one is kept for the next Ligar and the log says so ([PodAreaCheck]). The surface is the window less the bar's own thickness, whatever

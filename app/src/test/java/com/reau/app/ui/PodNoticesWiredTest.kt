@@ -1,6 +1,8 @@
 package com.reau.app.ui
 
 import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -16,26 +18,36 @@ class PodNoticesWiredTest {
     fun `the full screen watches the position, asks again and shows the notices`() {
         has(
             "ui/PodAndroidAutoScreen.kt",
-            "PodWindowWhile(orientation) { disobeyed = it }", "PodScreenNotices(edge, barDp, pads, disobeyed)",
+            "PodWindowWhile(orientation) { disobeyed = it }", "val notice = rememberPodNotice(disobeyed)", "PodScreenNotices(edge, barDp, pads, notice)",
+            "PodKeyboardHint(edge, barDp, pads, waits = notice != null)",
         )
         has(
             "ui/PodScreenWindow.kt",
-            "if (hold?.held == true) {", "val shared = activity?.isInMultiWindowMode == true", "val verdict = guard.look(orientation, rotation, shared)",
+            "lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {\n            watcher.locked()", "if (hold?.held != true) continue", "PodRotationGuard.landscapeOf(size.x, size.y)",
+            "val shared = activity?.isInMultiWindowMode == true", "val verdict = watcher.look(orientation, readLandscape(view), shared) ?: continue",
             "if (verdict == PodRotationGuard.Verdict.ASK_AGAIN) hold.reask()", "tell(verdict != PodRotationGuard.Verdict.OBEYED)", "PodRotationWatch(orientation, hold, activity, view, onDisobeyed)",
         )
     }
 
     @Test
-    fun `the notices are the ignored position, the reserve picture and the wait for the distance`() {
+    fun `each notice closes by its button, and only the button takes a touch of the card`() {
         has(
             "ui/PodNotices.kt",
-            "if (disobeyed && !rotationClosed) Notice(stringResource(R.string.pod_rotation_ignored)",
-            "plan?.takeIf { it.fallback && !fallbackClosed }?.let { Notice(fallbackText(it)",
-            "if (route == PodRoute.WAITING_DISTANCE) Notice(stringResource(R.string.headline_pod_waiting)",
+            "PodNoticeShown(stringResource(R.string.pod_rotation_ignored), \"pod_screen_rotation\") { rotationClosed = true }",
+            "PodNoticeShown(fallbackText(it), \"pod_screen_fallback\") { fallbackClosed = true }",
+            "PodNoticeShown(stringResource(R.string.headline_pod_waiting), \"pod_screen_waiting\", null)",
+            "podNotice(disobeyed, rotationClosed, plan?.fallback == true, fallbackClosed, route, projection.pod)",
+            "notice.close?.let { close -> TextButton(close,",
             "return if (plan.orientation.landscape) said else said + \" \" + stringResource(R.string.pod_fallback_turn)",
             "val shown = plan?.takeIf { it.fallback } ?: return",
-            ".then(if (onClose != null) Modifier.countsAsTouch() else Modifier)",
+            "BasicText(\n            notice.text, Modifier.weight(1f, fill = false),", "autoSize = TextAutoSize.StepBased(",
         )
+        val card = main("ui/PodNotices.kt").substringAfter("internal fun BoxScope.PodScreenNotices(")
+        for (never in listOf("countsAsTouch()", "clickable", "pointerInput", "verticalScroll", "Surface(", "Card(")) {
+            assertFalse("the card takes the touch: $never", never in card)
+        }
+        assertEquals("both new notices are said politely", 2, Regex("""liveRegion = LiveRegionMode\.Polite""").findAll(main("ui/PodNotices.kt")).count())
+        has("ui/PodKeyboardHint.kt", "val up = podHintUp(show, waits)", "if (up && !counted)", "LaunchedEffect(up) {", "if (up) {\n        val room")
     }
 
     @Test

@@ -43,7 +43,7 @@ import kotlinx.coroutines.delay
  * It goes by itself after [PodHintStore.SHOWN_MS], or on a tap on it (which opens the help on the keyboard's question); "Got it" turns it off for good.
  */
 @Composable
-internal fun BoxScope.PodKeyboardHint(edge: PodOrientation.BarEdge, thickness: Dp, pads: BarPads) {
+internal fun BoxScope.PodKeyboardHint(edge: PodOrientation.BarEdge, thickness: Dp, pads: BarPads, waits: Boolean) {
     val context = LocalContext.current
     val store = remember { PodHintStore.open(context) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -59,19 +59,21 @@ internal fun BoxScope.PodKeyboardHint(edge: PodOrientation.BarEdge, thickness: D
             store.count()
         }
     }
-    LaunchedEffect(show, counted) {
-        if (show && !counted) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+    // With a notice on the screen ([waits]) the tip is not drawn and neither of its times runs: no turn is spent on it.
+    val up = podHintUp(show, waits)
+    LaunchedEffect(up, counted) {
+        if (up && !counted) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             delay(PodHintStore.SEEN_MS)
             seen()
         }
     }
-    LaunchedEffect(show) {
-        if (show) {
+    LaunchedEffect(up) {
+        if (up) {
             delay(PodHintStore.SHOWN_MS)
             show = false
         }
     }
-    if (show) {
+    if (up) {
         val room = barRoom(edge, thickness, pads) + GAP
         // At the top of the picture whatever the edge: Android Auto's keyboard rises from the picture's bottom (with the bar at the bottom too, in the upside-down position), so the top is the end it never covers.
         // At the top edge the tip is under the bar; at the bottom edge it is under the system's top bar, if one shows. With the phone on its side (the bar at the left or the right) it is at the top CENTRE of
@@ -97,6 +99,9 @@ internal fun BoxScope.PodKeyboardHint(edge: PodOrientation.BarEdge, thickness: D
     }
     if (help) HelpSheet(HelpScreenId.AA_SCREEN, pod = true, only = "destination_pod") { help = false }
 }
+
+/** Whether the tip is on the screen: it has its turn ([show]) and no notice is up ([waits]). */
+internal fun podHintUp(show: Boolean, waits: Boolean): Boolean = show && !waits
 
 private val GAP = 8.dp
 private const val INK = 0xFFECE7DDL
