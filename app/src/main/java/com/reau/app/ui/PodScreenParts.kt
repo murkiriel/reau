@@ -77,6 +77,6 @@ internal object PodRotationCheck {
         rotation == asked.displayRotation -> null
         else ->
             "pod screen: asked ${asked.degrees} degrees (rotation ${asked.displayRotation}) but the system is at rotation $rotation: " +
-                "the phone's maker ignored it"
+                "ignored, or this display counts its rotations another way"
     }
 }
