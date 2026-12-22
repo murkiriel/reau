@@ -227,6 +227,11 @@ class PodNavAdapterTest {
     }
 
     @Test
+    fun `the small arrow shows when the first distance of the route is 0 m`() {
+        assertEquals(0x14, nav(guidance(meters = 0, next = 7)).next)
+    }
+
+    @Test
     fun `no maneuver after the next is no small arrow`() {
         assertEquals(PodScreen.NO_NEXT, nav(guidance(meters = 100, next = -1)).next)
         assertEquals(PodScreen.NO_NEXT, nav(guidance(meters = 100, next = 0)).next)
