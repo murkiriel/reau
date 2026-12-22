@@ -29,6 +29,7 @@ class PodManeuverMapTest {
         29 to 0x1B,
         36 to 0x09,
         37 to 0x3E, 38 to 0x3F,
+        47 to 0x3E, 48 to 0x3E, 49 to 0x3F, 50 to 0x3F,
         39 to 0x00, 40 to 0x00, 41 to 0x01, 42 to 0x02,
     )
 
@@ -59,7 +60,7 @@ class PodManeuverMapTest {
 
     @Test
     fun `the types with no icon are null, the known unknown and everything out of range`() {
-        for (type in listOf(0, 43, 44, 45, 46, 100, 255, 1000, -1, -100, Int.MIN_VALUE, Int.MAX_VALUE)) {
+        for (type in listOf(0, 51, 100, 255, 1000, -1, -100, Int.MIN_VALUE, Int.MAX_VALUE)) {
             assertNull("type $type", PodManeuverMap.iconFor(type))
             assertNull("type $type as the small arrow", PodManeuverMap.nextIconFor(type))
             assertFalse("type $type", PodManeuverMap.knows(type))
@@ -67,10 +68,10 @@ class PodManeuverMapTest {
     }
 
     @Test
-    fun `every type from 0 to 45 is either in the table, a roundabout or without an icon`() {
-        for (type in 0..45) {
+    fun `every type from 0 to 51 is either in the table, a roundabout or without an icon`() {
+        for (type in 0..51) {
             val icon = PodManeuverMap.iconFor(type)
-            val roundabout = type in 30..35
+            val roundabout = type in 30..35 || type in 43..46
             if (type in table) assertEquals(table[type], icon) else if (roundabout) assertTrue(icon != null) else assertNull("type $type", icon)
             assertEquals("knows $type", icon != null, PodManeuverMap.knows(type))
         }
@@ -78,7 +79,7 @@ class PodManeuverMapTest {
 
     @Test
     fun `an icon is a byte`() {
-        for (type in 0..45) for (exit in -2..12) {
+        for (type in 0..51) for (exit in -2..12) {
             PodManeuverMap.iconFor(type, exit)?.let { assertTrue("type $type exit $exit", it in 0..0xFE) }
         }
     }
@@ -92,6 +93,14 @@ class PodManeuverMapTest {
             assertEquals(0x31 + exit, PodManeuverMap.iconFor(35, exit))
             assertEquals(0x0A + exit, PodManeuverMap.iconFor(32, exit))
             assertEquals(0x0A + exit, PodManeuverMap.iconFor(33, exit))
+        }
+    }
+
+    @Test
+    fun `the roundabouts entered or left with no exit are the plain circle in the direction said, whatever the side of the road`() {
+        for (side in DrivingSide.entries) {
+            for (type in 43..44) assertEquals("type $type", PodManeuverMap.ROUNDABOUT_CW, PodManeuverMap.iconFor(type, 0, side))
+            for (type in 45..46) assertEquals("type $type", PodManeuverMap.ROUNDABOUT_CCW, PodManeuverMap.iconFor(type, 0, side))
         }
     }
 
@@ -143,7 +152,7 @@ class PodManeuverMapTest {
         // As the big icon keep stays the mirrored branches, and the generic ones are never a big icon.
         assertEquals(0x28, PodManeuverMap.iconFor(3))
         assertEquals(0x27, PodManeuverMap.iconFor(4))
-        for (type in 0..45) assertFalse("type $type", PodManeuverMap.iconFor(type) in setOf(0x2B, 0x2C))
+        for (type in 0..51) assertFalse("type $type", PodManeuverMap.iconFor(type) in setOf(0x2B, 0x2C))
     }
 
     @Test
@@ -170,6 +179,6 @@ class PodManeuverMapTest {
     @Test
     fun `no maneuver icon is a status icon`() {
         val status = setOf(0x1C, 0x42, 0x44, 0xFF)
-        for (type in 0..45) for (exit in 0..9) assertFalse("type $type", PodManeuverMap.iconFor(type, exit) in status)
+        for (type in 0..51) for (exit in 0..9) assertFalse("type $type", PodManeuverMap.iconFor(type, exit) in status)
     }
 }

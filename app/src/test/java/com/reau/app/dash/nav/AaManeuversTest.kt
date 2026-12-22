@@ -148,8 +148,18 @@ class AaManeuversTest {
     }
 
     @Test
+    fun `the types past 42 are the roundabouts with no exit, in the direction said, and the ferries`() {
+        for (side in DrivingSide.entries) {
+            for (type in 43..44) assertEquals(DashManeuverGlyphs.roundabout(0, clockwise = true), AaManeuvers.glyphFor(type, 0, drivingSide = side))
+            for (type in 45..46) assertEquals(DashManeuverGlyphs.roundabout(0, clockwise = false), AaManeuvers.glyphFor(type, 0, drivingSide = side))
+        }
+        for (type in 47..48) assertEquals(glyph(37), glyph(type))
+        for (type in 49..50) assertEquals(glyph(38), glyph(type))
+    }
+
+    @Test
     fun `an unknown maneuver hides the bubble`() {
-        for (type in listOf(0, -1, 43, 99)) assertEquals("type $type", DashManeuverGlyphs.HIDDEN_BUBBLE, glyph(type))
+        for (type in listOf(0, -1, 51, 99)) assertEquals("type $type", DashManeuverGlyphs.HIDDEN_BUBBLE, glyph(type))
     }
 
     @Test
@@ -305,12 +315,13 @@ class AaManeuversTest {
     // ── which numbers REau draws (for the resumo's `maneuvers unknown=`) ──
 
     @Test
-    fun `knowsType says yes to every number that has a glyph of its own and no to the rest, 45 and 0 among them`() {
+    fun `knowsType says yes to every number that has a glyph of its own and no to the rest, 0 and 51 among them`() {
         for (type in listOf(1, 2, 3, 4, 5, 8, 10, 11, 12, 13, 18, 19, 20, 21, 24, 25, 26, 27, 28, 29, 36, 37, 38, 39, 40, 41, 42)) {
             assertTrue("type $type", AaManeuvers.knowsType(type))
         }
-        for (type in 30..35) assertTrue("roundabout $type", AaManeuvers.knowsType(type))
-        for (type in listOf(-1, 0, 43, 44, 45, 46, 99)) assertEquals("type $type", false, AaManeuvers.knowsType(type))
+        for (type in 47..50) assertTrue("ferry $type", AaManeuvers.knowsType(type))
+        for (type in (30..35) + (43..46)) assertTrue("roundabout $type", AaManeuvers.knowsType(type))
+        for (type in listOf(-1, 0, 51, 99)) assertEquals("type $type", false, AaManeuvers.knowsType(type))
     }
 
     /** knowsType and glyphFor must not drift apart: a number is known exactly when it is not the hidden bubble. */

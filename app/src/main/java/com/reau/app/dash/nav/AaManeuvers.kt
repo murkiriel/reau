@@ -70,25 +70,27 @@ object AaManeuvers {
         put(28, DashManeuverGlyphs.codeFor(ManeuverType.MERGE_RIGHT))
         put(37, FERRY)
         put(38, RAIL)
+        for (t in 47..48) put(t, FERRY) // the ferries by side
+        for (t in 49..50) put(t, RAIL)
         put(39, DashManeuverGlyphs.ARRIVE)
         put(40, DashManeuverGlyphs.ARRIVE)
         put(41, DashManeuverGlyphs.ARRIVE_LEFT)
         put(42, DashManeuverGlyphs.ARRIVE_RIGHT)
     }
-    // Android Auto says the direction of a roundabout in 32..35; 30 and 31 (enter, exit) do not, and follow the driving side.
-    private val ROUNDABOUT_CCW = setOf(34, 35)
-    private val ROUNDABOUT_CW = setOf(32, 33)
+    // Android Auto says the direction of a roundabout in 32..35 and, with no exit, in 43..46 (entered, left); 30 and 31 (enter, exit) do not, and follow the driving side.
+    private val ROUNDABOUT_CCW = setOf(34, 35, 45, 46)
+    private val ROUNDABOUT_CW = setOf(32, 33, 43, 44)
     private val ROUNDABOUT_NO_DIRECTION = setOf(30, 31)
 
     /**
      * Whether [navigationType] is one this class draws as something: a number of [BY_TYPE] or a roundabout's. The others (the unknown 0 of a
-     * stretch with no turn ahead, 45 seen at the end of a route, 43, 44...) end in the hidden bubble.
+     * stretch with no turn ahead, 51 on) end in the hidden bubble.
      */
     fun knowsType(navigationType: Int): Boolean = navigationType in BY_TYPE || navigationType in ROUNDABOUT_CCW || navigationType in ROUNDABOUT_CW ||
             navigationType in ROUNDABOUT_NO_DIRECTION
 
     /**
-     * The glyph for one Android Auto maneuver number. A roundabout whose direction Android Auto states (32..35) keeps it whatever [drivingSide] is;
+     * The glyph for one Android Auto maneuver number. A roundabout whose direction Android Auto states (32..35, 43..46) keeps it whatever [drivingSide] is;
      * only the ones it does not state (30 and 31) go round the way [drivingSide] says (clockwise in left-hand traffic).
      */
     fun glyphFor(

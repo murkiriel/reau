@@ -290,6 +290,27 @@ class AapControlNavigationTest {
         )
     }
 
+    /** A state whose first maneuver (and the one after) has [type] by its number, as the wire carries one the generated class does not know. */
+    private fun stateByNumber(type: Int) {
+        fun step() = NavigationStatus.NavigationStep.newBuilder()
+            .setManeuver(NavigationStatus.NavigationManeuver.parseFrom(byteArrayOf(0x08, type.toByte()))).buildPartial()
+        on(NavigationStatus.MsgType.INSTRUMENT_CLUSTER_NAVIGATION_STATE_VALUE, NavigationStatus.NavigationState.newBuilder().addSteps(step()).addSteps(step()).buildPartial())
+    }
+
+    @Test
+    fun `the maneuver types past the generated class are read by their number`() {
+        for (type in (1..50)) {
+            stateByNumber(type)
+            assertEquals(type, seen.last().maneuverType)
+            assertEquals("the one after", type, seen.last().nextManeuverType)
+        }
+        for (type in listOf(51, 99, 0)) {
+            stateByNumber(43)
+            stateByNumber(type)
+            assertEquals("type $type is unknown", 0, seen.last().maneuverType)
+        }
+    }
+
     private fun shownOnly(text: String?) {
         val distance = NavigationStatus.NavigationDistance.newBuilder()
         text?.let { distance.setDisplayValue(it).setDisplayUnits(NavigationStatus.NavigationDistance.DistanceUnits.METERS) }

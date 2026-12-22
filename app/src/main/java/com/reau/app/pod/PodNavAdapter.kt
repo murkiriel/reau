@@ -76,7 +76,7 @@ data class PodNavOptions(
  *   - After a distance was seen in this route: the same maneuver (the same icon as the last screen with a distance) keeps the last known distance, and another maneuver sends no new
  *     frame, so the pod stays on the previous screen, which the session repeats each second (so the pod's watchdog of about 5 s keeps being fed). Both end after [HOLD_MS] with no
  *     distance, so a stale arrow or distance never stays for ever: the pod's clock or compass comes then.
- * - A maneuver with a distance and no icon (unknown, 43 to 45): the last icon drawn is held for [HOLD_MS]; after that the unknown icon, so an arrow that is not true never stays for ever.
+ * - A maneuver with a distance and no icon (unknown, 51 on): the last icon drawn is held for [HOLD_MS]; after that the unknown icon, so an arrow that is not true never stays for ever.
  * - A route that has just ended (or that Android Auto says "inactive" about, which is how a recalculation reaches us): the status screen for [WAIT_MS],
  *   then the compass if there is a heading, else the pod's clock. Not after an arrival (the last screen was an arrival maneuver [ARRIVED_M] or less away): the rider
  *   got there, nothing is being recalculated, so the compass or the clock comes at once, with no status screen.

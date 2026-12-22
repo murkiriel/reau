@@ -8,8 +8,8 @@
 // 725a541. Changes: package; the snapshots go to the [onGuidance] function given to the class instead of MOTO-HUB's
 // process-wide AaNavigationGuidance object (its Snapshot is NavGuidance.kt here); detekt suppressions (the file keeps
 // its origin's name, the dispatcher its origin's length). The parsing of the messages and the legacy-turn table are
-// unchanged but for two things: the legacy roundabout follows the driving side (it was always clockwise), and a
-// distance shown as zero with no meters is 0 (it kept the one before).
+// unchanged but for three things: the legacy roundabout follows the driving side (it was always clockwise); a
+// distance shown as zero with no meters is 0 (it kept the one before); the types 43 to 50 are read.
 // The two "Nav:" log lines no longer write the street name.
 @file:Suppress("MatchingDeclarationName")
 
@@ -91,15 +91,15 @@ internal class AapControlNavigation(private val onGuidance: (NavGuidance) -> Uni
                 val after = state.stepsList.getOrNull(1)?.takeIf { it.hasManeuver() }?.maneuver
                 val road = step.takeIf { it.hasRoad() }?.road?.name.orEmpty()
                     .ifBlank { step.takeIf { it.hasCue() }?.cue?.alternateTextList?.firstOrNull().orEmpty() }
-                AaLog.i("Nav: state steps=%d maneuver=%s", state.stepsCount, maneuver?.type)
+                AaLog.i("Nav: state steps=%d maneuver=%s", state.stepsCount, maneuver?.let { if (it.hasType()) it.type else typeOf(it) })
                 publish(
                     current.copy(
                         active = true,
-                        maneuverType = maneuver?.type?.number ?: current.maneuverType,
+                        maneuverType = maneuver?.let(::typeOf) ?: current.maneuverType,
                         roundaboutExitNumber = maneuver
                             ?.takeIf { it.hasRoundaboutExitNumber() }?.roundaboutExitNumber ?: 0,
                         road = road.ifBlank { current.road },
-                        nextManeuverType = after?.type?.number ?: -1,
+                        nextManeuverType = after?.let(::typeOf) ?: -1,
                         nextRoundaboutExit = after?.takeIf { it.hasRoundaboutExitNumber() }?.roundaboutExitNumber ?: 0,
                     )
                 )
@@ -270,6 +270,19 @@ internal class AapControlNavigation(private val onGuidance: (NavGuidance) -> Uni
             val left = destination?.takeIf { it.hasTimeToArrivalSeconds() }?.let { " arrival=${it.timeToArrivalSeconds}s" }.orEmpty()
             val clock = destination?.takeIf { it.hasEstimatedTimeAtArrival() }?.let { " eta=${it.estimatedTimeAtArrival}" }.orEmpty()
             return "step=$stepText time=$time destination=$destinationText$left$clock"
+        }
+
+        private val NEWER_TYPES = 43..50
+
+        /**
+         * The number of [maneuver]'s type. The generated class ends at 42; Android Auto also sends the ones the Android for Cars library added after it (43 to 46, the roundabouts entered or
+         * left with no exit said; 47 to 50, the ferries by side: Waze sent a 43 on 22/12/2026), which the parser keeps apart as an unknown value. Any other unknown is 0, as ever.
+         */
+        internal fun typeOf(maneuver: NavigationStatus.NavigationManeuver): Int = if (maneuver.hasType()) {
+            maneuver.type.number
+        } else {
+            maneuver.unknownFields.getField(NavigationStatus.NavigationManeuver.TYPE_FIELD_NUMBER).varintList.lastOrNull()
+                ?.takeIf { it in NEWER_TYPES }?.toInt() ?: NavigationType.UNKNOWN.number
         }
 
         /**

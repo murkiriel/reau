@@ -6097,7 +6097,7 @@ MUTATIONS += [
      "navigationType in ROUNDABOUT_NO_DIRECTION -> DashManeuverGlyphs.roundabout(roundaboutExit, drivingSide.roundaboutClockwise)",
      "navigationType in ROUNDABOUT_NO_DIRECTION -> DashManeuverGlyphs.roundabout(roundaboutExit, clockwise = false)", ["AaManeuversTest"]),
     ("P32M lado: os tipos 30 e 31 voltam a ser anti-horários explícitos", MAIN + "dash/nav/AaManeuvers.kt",
-     "private val ROUNDABOUT_CCW = setOf(34, 35)", "private val ROUNDABOUT_CCW = setOf(30, 31, 34, 35)", ["AaManeuversTest"]),
+     "private val ROUNDABOUT_CCW = setOf(34, 35, 45, 46)", "private val ROUNDABOUT_CCW = setOf(30, 31, 34, 35, 45, 46)", ["AaManeuversTest"]),
     ("P32M lado: o lado sobrescreve o anti-horário explícito do Android Auto", MAIN + "dash/nav/AaManeuvers.kt",
      "navigationType in ROUNDABOUT_CCW -> DashManeuverGlyphs.roundabout(roundaboutExit, clockwise = false)",
      "navigationType in ROUNDABOUT_CCW -> DashManeuverGlyphs.roundabout(roundaboutExit, drivingSide.roundaboutClockwise)", ["AaManeuversTest"]),
@@ -12949,7 +12949,7 @@ MUTATIONS += [
     ("Pod E0: a chegada à esquerda e à direita trocadas", POD + "PodManeuverMap.kt",
      "41 to ARRIVE_LEFT, 42 to ARRIVE_RIGHT,", "41 to ARRIVE_RIGHT, 42 to ARRIVE_LEFT,", ["PodManeuverMapTest"]),
     ("Pod E0: a rotatória no sentido horário é a anti-horária", POD + "PodManeuverMap.kt",
-     "private val ROUNDABOUT_CLOCKWISE = setOf(32, 33)", "private val ROUNDABOUT_CLOCKWISE = setOf(34, 35)", ["PodManeuverMapTest"]),
+     "private val ROUNDABOUT_CLOCKWISE = setOf(32, 33, 43, 44)", "private val ROUNDABOUT_CLOCKWISE = setOf(34, 35, 45, 46)", ["PodManeuverMapTest"]),
     ("Pod E0: a rotatória sem sentido gira ao contrário do trânsito", POD + "PodManeuverMap.kt",
      "roundabout(roundaboutExit, drivingSide.roundaboutClockwise)", "roundabout(roundaboutExit, !drivingSide.roundaboutClockwise)", ["PodManeuverMapTest"]),
     ("Pod E0: a saída da rotatória vai a 10", POD + "PodManeuverMap.kt",
@@ -16555,6 +16555,13 @@ MUTATIONS += [
 NAVSTATUS = MAIN + "aa/AapNavigationStatus.kt"
 ROUTELINE = MAIN + "service/CallRouteLine.kt"
 MUTATIONS += [
+    ("Tipos 43 a 50 22/12: o número novo é descartado", NAVSTATUS, "?.takeIf { it in NEWER_TYPES }?.toInt()", "?.takeIf { false }?.toInt()", ["AapControlNavigationTest"]),
+    ("Tipos 43 a 50 22/12: qualquer número desconhecido passa", NAVSTATUS, "?.takeIf { it in NEWER_TYPES }", "", ["AapControlNavigationTest"]),
+    ("Tipos 43 a 50 22/12: a manobra seguinte não os lê", NAVSTATUS, "after?.let(::typeOf)", "after?.type?.number", ["AapControlNavigationTest"]),
+    ("Tipos 43 a 50 22/12: o Pod não desenha a rotatória sem saída", MAIN + "pod/PodManeuverMap.kt", "setOf(32, 33, 43, 44)", "setOf(32, 33)", ["PodManeuverMapTest"]),
+    ("Tipos 43 a 50 22/12: o painel não desenha a rotatória sem saída", MAIN + "dash/nav/AaManeuvers.kt", "setOf(32, 33, 43, 44)", "setOf(32, 33)", ["AaManeuversTest"]),
+    ("Tipos 43 a 50 22/12: o painel gira a rotatória ao contrário", MAIN + "dash/nav/AaManeuvers.kt", "setOf(34, 35, 45, 46)", "setOf(34, 35, 43, 44)", ["AaManeuversTest"]),
+    ("Tipos 43 a 50 22/12: as balsas por lado não têm desenho no painel", MAIN + "dash/nav/AaManeuvers.kt", "        for (t in 47..48) put(t, FERRY) // the ferries by side\n", "", ["AaManeuversTest"]),
     ("Zero metros 22/12: na manobra fica a distância de antes", NAVSTATUS,
      "it.digitToInt() != 0 } } -> 0", "it.digitToInt() != 0 } } -> null", ["AapControlNavigationTest"]),
     ("Zero metros 22/12: a partida sem distância vira 0 m", NAVSTATUS,

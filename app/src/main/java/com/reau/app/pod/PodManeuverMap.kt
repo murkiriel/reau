@@ -3,7 +3,7 @@ package com.reau.app.pod
 import com.reau.app.dash.nav.DrivingSide
 
 /**
- * Android Auto's maneuver types (NavigationManeuver.NavigationType, 0 to 42) as the pod's icon codes, the byte 2 of the navigation frame.
+ * Android Auto's maneuver types (NavigationManeuver.NavigationType, 0 to 42, and the 43 to 50 that came after) as the pod's icon codes, the byte 2 of the navigation frame.
  * The table of icon codes follows the protocol document of WazeTripper (Apache-2.0, see the NOTICE); no code of that project is copied.
  *
  * The pod draws its own fixed glyphs. Seen drawn on real pods: the turns 0x14 to 0x19, the forks 0x05 and 0x06, the ramps off 0x07, 0x2D and 0x2E, keep
@@ -14,10 +14,10 @@ import com.reau.app.dash.nav.DrivingSide
  * - A merge with no side (29) is the merge Y (0x1B), which the pod draws and which is seen on the wire.
  * - Turns by sharpness and side, forks, merges (the side is the side the rider moves to), ramps, the slight ramp off, arrivals, ferries.
  * - Roundabouts: counter-clockwise is 0x31 plus the exit, clockwise 0x0A plus the exit (the exit 1 to 9; 0 is the plain circle, more than 9 is 9). The
- *   direction Android Auto states (32..35) is kept; the types that do not state it (30, 31) follow the side of the road.
+ *   direction Android Auto states (32..35, and 43..46 with no exit) is kept; the types that do not state it (30, 31) follow the side of the road.
  * - Keep left/right (3, 4) is 0x28/0x27 as the big icon. As the small arrow it is the slight turn 0x18/0x19 (what is seen on the wire);
  *   the generic 0x2B/0x2C are an experiment for the bench ([nextIconFor] with `genericKeep`).
- * - Nothing for 0 (unknown) and 43 to 45: [iconFor] is null and the screen keeps what it had ([PodNavAdapter]).
+ * - Nothing for 0 (unknown) and 51 on: [iconFor] is null and the screen keeps what it had ([PodNavAdapter]).
  */
 object PodManeuverMap {
     const val ARRIVE = 0x00
@@ -84,11 +84,12 @@ object PodManeuverMap {
         29 to MERGE_UNSIDED,
         36 to STRAIGHT,
         37 to FERRY, 38 to RAIL,
+        47 to FERRY, 48 to FERRY, 49 to RAIL, 50 to RAIL,
         39 to ARRIVE, 40 to ARRIVE, 41 to ARRIVE_LEFT, 42 to ARRIVE_RIGHT,
     )
 
-    private val ROUNDABOUT_CLOCKWISE = setOf(32, 33)
-    private val ROUNDABOUT_COUNTER = setOf(34, 35)
+    private val ROUNDABOUT_CLOCKWISE = setOf(32, 33, 43, 44)
+    private val ROUNDABOUT_COUNTER = setOf(34, 35, 45, 46)
     private val ROUNDABOUT_NO_DIRECTION = setOf(30, 31)
 
     /** Whether [type] is one of the types that has an icon. */

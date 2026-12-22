@@ -13,7 +13,7 @@ import java.util.TreeMap
  * other number). [ProjectionSummary] holds the one of the running projection, for the parts that feed it.
  *
  * Since 11/11/2026 the line ends with what the rest of it could not say: `buttons unknown=N (0x31=2 0x20=1)`, the dash's button codes REau has no
- * meaning for ([com.reau.app.aa.JoystickMap.knowsCode]); `maneuvers unknown=N (45=4)`, Android Auto's maneuver numbers with no glyph of their own
+ * meaning for ([com.reau.app.aa.JoystickMap.knowsCode]); `maneuvers unknown=N (51=4)`, Android Auto's maneuver numbers with no glyph of their own
  * ([com.reau.app.dash.nav.AaManeuvers.knowsType]; counted when the number changes to one, not at each second it stays); and `no image=1m38s`, the
  * time the dash was left without the picture in all, from the last packet of the dash before each loss to the stream starting again
  * ([com.reau.app.dash.ImageGapClock.totalMs]), plus, since 15/12/2026, the time the video's way out stood still with the dash alive ([com.reau.app.stream.OutputWatch]; then `output stalled=24s` follows). Only log: nothing is done differently for them.

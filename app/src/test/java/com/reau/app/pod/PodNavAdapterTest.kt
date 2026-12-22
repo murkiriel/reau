@@ -372,7 +372,7 @@ class PodNavAdapterTest {
     fun `the hold ends with the clock even when no guidance comes`() {
         nav(guidance(type = 8))
         now += 1_000
-        adapter.screen(guidance(type = 45))
+        adapter.screen(guidance(type = 51))
         now += 9_000
         assertEquals(0x15, (adapter.refresh() as PodScreen.Nav).icon)
         now += 1
@@ -385,7 +385,7 @@ class PodNavAdapterTest {
         now += 9_000
         nav(guidance(type = 7))
         now += 9_000
-        assertEquals(0x14, nav(guidance(type = 43)).icon)
+        assertEquals(0x14, nav(guidance(type = 51)).icon)
     }
 
     @Test
@@ -415,7 +415,7 @@ class PodNavAdapterTest {
     @Test
     fun `an unknown maneuver type with no distance is no maneuver either`() {
         assertEquals(PodScreen.Clock, adapter.screen(NavGuidance(active = true, maneuverType = 0)))
-        assertEquals(PodScreen.Clock, adapter.screen(NavGuidance(active = true, maneuverType = 44)))
+        assertEquals(PodScreen.Clock, adapter.screen(NavGuidance(active = true, maneuverType = 51)))
     }
 
     @Test
@@ -842,8 +842,8 @@ class PodNavAdapterTest {
     // ---- The driving side, per type ----
 
     @Test
-    fun `every type 0 to 45 gives a screen and the icon of the table`() {
-        for (type in 0..45) {
+    fun `every type 0 to 51 gives a screen and the icon of the table`() {
+        for (type in 0..51) {
             val s = nav(guidance(type = type, exit = 2))
             val icon = PodManeuverMap.iconFor(type, 2)
             if (icon != null) assertEquals("type $type", icon, s.icon)
