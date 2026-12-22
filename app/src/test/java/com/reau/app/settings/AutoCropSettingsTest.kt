@@ -100,7 +100,7 @@ class AutoCropSettingsTest {
 
     @Test
     fun `the ride log says both, at the start and at each change`() {
-        assertTrue(" autoCrop=true barMap=${com.reau.app.BuildConfig.DEBUG} fixedCrop=NAV " in SettingsInUse.line(REauSettings()) + " ")
+        assertTrue(" autoCrop=true barMap=false fixedCrop=NAV " in SettingsInUse.line(REauSettings()) + " ")
         assertTrue(" autoCrop=false barMap=false fixedCrop=APPS " in SettingsInUse.line(REauSettings(autoCrop = false, barMap = false, fixedCrop = FixedCrop.APPS)) + " ")
         assertEquals(listOf("autoCrop: true -> false"), REauSettings().changesTo(REauSettings(autoCrop = false)))
     }

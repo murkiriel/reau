@@ -78,10 +78,10 @@ data class REauSettings(
     val autoCrop: Boolean = true,
     /**
      * "Reconhecer o mapa pela barra do Android Auto": with [autoCrop] on, the colour of Android Auto's side bar says map or not map when it is recognised
-     * ([com.reau.app.video.BarLook]). In the group "Avançado" ([Advanced]): on by default in the Dev build, hidden in a release, where what is used is
+     * ([com.reau.app.video.BarLook]). In the group "Avançado" ([Advanced]): shown in the Dev build and off there too until switched on, hidden in a release, where what is used is
      * [barMapInUse], off whatever is stored.
      */
-    val barMap: Boolean = Advanced.onByDefault(),
+    val barMap: Boolean = false,
     /** The one crop with [autoCrop] off: the tab marked on the fit. */
     val fixedCrop: FixedCrop = FixedCrop.NAV,
     /**
@@ -655,13 +655,12 @@ data class REauSettings(
 
     companion object {
         /**
-         * The settings a build starts with, as a missing key reads them: the seven keys of the group "Avançado" that depend on the build ([Advanced.onByDefault])
+         * The settings a build starts with, as a missing key reads them: the six keys of the group "Avançado" that depend on the build ([Advanced.onByDefault])
          * are all on in the Dev build and all off in a release; the rest is the same in both. `REauSettings()` is this for the build the code runs in.
          */
         fun defaultsOf(debugBuild: Boolean): REauSettings = Advanced.onByDefault(debugBuild).let { on ->
             REauSettings(
                 resumeAfterKill = on, quietReaction = on, strongerVideo = on, containBigFrames = on, reactToStalledOutput = on, googleHeadUnit = on,
-                barMap = on,
             )
         }
 

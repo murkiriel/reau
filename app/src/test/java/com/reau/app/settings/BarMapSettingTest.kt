@@ -9,13 +9,15 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** "Reconhecer o mapa pela barra do Android Auto": the Dev build's, on there; never in a release, whatever a file stored. */
+/** "Reconhecer o mapa pela barra do Android Auto": the Dev build's, off until switched on; never in a release, whatever a file stored. */
 class BarMapSettingTest {
     private fun prefs(stored: Boolean? = null) = KeystoreBackedPrefsTest.FakePrefs().also { p -> stored?.let { p.edit().putBoolean("bar_map", it).apply() } }
 
     @Test
-    fun `on in the Dev build and off in a release, which keeps it off whatever was stored`() {
-        assertTrue(SettingsStore(prefs(), debugBuild = true).load().barMap)
+    fun `starts off, the Dev build keeps the choice and a release keeps it off whatever was stored`() {
+        assertFalse(SettingsStore(prefs(), debugBuild = true).load().barMap)
+        assertFalse(REauSettings.defaultsOf(debugBuild = true).barMap)
+        assertTrue(SettingsStore(prefs(true), debugBuild = true).load().barMap)
         assertFalse(SettingsStore(prefs(), debugBuild = false).load().barMap)
         assertFalse(SettingsStore(prefs(true), debugBuild = false).load().barMap)
         assertFalse(SettingsStore(prefs(false), debugBuild = true).load().barMap)

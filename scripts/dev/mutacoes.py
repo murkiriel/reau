@@ -5690,6 +5690,8 @@ MUTATIONS = [
     ('Barra 18.3: sem ritmo de um por segundo', 'app/src/main/java/com/reau/app/video/BarAudit.kt',
      'if (nowMs - lastAtMs < gapMs || inMinute >= perMinute) {',
      'if (inMinute >= perMinute) {', ['BarJudgeTest']),
+    ('Barra 18.3: a chave nasce ligada', 'app/src/main/java/com/reau/app/settings/REauSettings.kt',
+     'val barMap: Boolean = false,', 'val barMap: Boolean = true,', ['BarMapSettingTest']),
     ('Barra 18.3: a publicada usa a barra', 'app/src/main/java/com/reau/app/settings/REauSettings.kt',
      'fun barMapInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && barMap',
      'fun barMapInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = barMap', ['BarMapSettingTest']),
