@@ -42,6 +42,20 @@ class BarMapSettingTest {
     }
 
     @Test
+    fun `the crop's readers take the crop, and the joystick's, the music's and the focus clearer's the screen`() {
+        val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
+        val watch = "com.reau.app.aa.AaScreens.watch"
+        for (crop in listOf("settings.mappingFor($watch.crop.value)", "ShownFit(liveZoom, { $watch.crop.value }", "$watch.crop.drop(1)")) {
+            assertTrue(crop, crop in sides)
+        }
+        assertEquals(2, sides.split("session.ringFollowsScreen($watch.crop.value)").size - 1)
+        assertTrue("val screen = $watch.crop.value\n        if (com.reau.app.video.LiveZoom" in sides)
+        for (net in listOf("screen = { $watch.screen.value }", "clearsFocusOn($watch.screen.value)", "LightScreen.wanted($watch.screen.value)")) {
+            assertTrue(net, net in sides)
+        }
+    }
+
+    @Test
     fun `the service switches the judge with both keys, at the start and on a change`() {
         val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
         assertTrue("compositor.barJudge.on = settings.autoCrop && settings.barMapInUse()" in sides)
@@ -49,6 +63,8 @@ class BarMapSettingTest {
         assertTrue(sides.substringAfter("private fun followAutoCrop(").substringBefore("\n    }\n").contains("followBarMap(settings)"))
         val compositor = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
         assertTrue("barJudge.judge(pixels, it, PictureLook.bestKind(lookResult), sourceW, sourceH)" in compositor)
-        assertTrue("listener(joined ?: return)" in compositor)
+        assertTrue("listener(kind ?: return)" in compositor)
+        assertTrue("since, judge.said, judge.appsByBar)" in sides)
+        assertTrue("if (!compositor.barJudge.on) com.reau.app.aa.AaScreens.watch.barOff()" in sides)
     }
 }

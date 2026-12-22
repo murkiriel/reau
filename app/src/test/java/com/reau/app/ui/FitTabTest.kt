@@ -60,7 +60,7 @@ class FitTabTest {
     @Test
     fun `the Android Auto screen is given the screen in force`() {
         val main = File("src/main/java/com/reau/app/MainActivity.kt").readText()
-        assertTrue("val seen = com.reau.app.aa.AaScreens.watch.screen.collectAsStateWithLifecycle().value" in main)
+        assertTrue("val seen = com.reau.app.aa.AaScreens.watch.crop.collectAsStateWithLifecycle().value" in main)
         assertTrue("val screen = settings.cropScreen(if (seen == com.reau.app.aa.AaScreen.UNKNOWN) held ?: seen else seen)" in main)
         val panel = File("src/main/java/com/reau/app/ui/FitPanel.kt").readText()
         for (sub in listOf("tab_nav_sub", "tab_apps_sub")) assertTrue("no subtitle with it off: $sub", "stringResource(R.string.$sub).takeIf { s.autoCrop }" in panel)

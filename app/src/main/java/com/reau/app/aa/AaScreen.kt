@@ -24,7 +24,7 @@ object AaScreens {
     val cropHeld = MutableStateFlow<AaScreen?>(null)
 
     /** The screen whose crop is on the glass: the one shown, or, while it is not known yet, the one held ([cropHeld]). */
-    fun cropScreen(): AaScreen = watch.screen.value.let { if (it == AaScreen.UNKNOWN) cropHeld.value ?: it else it }
+    fun cropScreen(): AaScreen = watch.crop.value.let { if (it == AaScreen.UNKNOWN) cropHeld.value ?: it else it }
 
     /** An input was sent to Android Auto (AaReceiver.sendInput). */
     fun inputSent() {
@@ -107,10 +107,26 @@ object AaScreens {
  *
  * The app in front ([app]: Spotify, another app, none for the map and the menu, or unknown) is said by the same looks, with the same waits, on the side: the screen
  * never reads it (Spotify and the other apps are both [AaScreen.APPS], with the same crop), and it only appears in the ride log.
+ *
+ * [screen], [app] and [appsPending] are the net's and the keys' alone, and whatever the joystick, the music mode and the focus clearer decide goes by them. The
+ * picture on the glass goes by [crop]: the same as [screen], unless the side bar has a say ([com.reau.app.video.BarLook]); then a second watch, fed the same keys
+ * and the looks as the bar left them, says it.
  */
+@Suppress("TooManyFunctions") // one entry per input and per look, the same for the screen and, while the side bar has a say, for the crop's watch
 class AaScreenWatch(private val say: (String) -> Unit) {
     private val current = MutableStateFlow(AaScreen.UNKNOWN)
     val screen: StateFlow<AaScreen> = current.asStateFlow()
+
+    private val cropped = MutableStateFlow(AaScreen.UNKNOWN)
+
+    /** The screen whose crop, rings and zoom are on the glass: [screen], or what the side bar's watch says while it has a say. */
+    val crop: StateFlow<AaScreen> = cropped.asStateFlow()
+
+    // The watch of the crop while the side bar has a say (null otherwise): a copy of this one, made at the bar's first word.
+    private var byBar: AaScreenWatch? = null
+
+    // When the net last called the picture the menu (or the Home key opened it): how long the bar's watch holds the menu against an app of the bar's word.
+    private var menuSeenMs = 0L
 
     // Which app is in front, said by the same looks and the same waits as the screen (it changes nothing in the screen): [AaApp].
     private val currentApp = MutableStateFlow(AaApp.UNKNOWN)
@@ -157,6 +173,7 @@ class AaScreenWatch(private val say: (String) -> Unit) {
     @Synchronized
     fun pin(screen: AaScreen?) {
         if (screen == pinned) return
+        byBar = null
         pinned = screen
         epoch++
         reset()
@@ -166,6 +183,8 @@ class AaScreenWatch(private val say: (String) -> Unit) {
     /** Forgets the screen shown and everything waiting: the projection ended, the next session knows nothing yet. */
     @Synchronized
     fun reset() {
+        byBar = null
+        menuSeenMs = 0L
         picture.reset()
         lastKind = null
         firstLookMs = 0L
@@ -179,6 +198,18 @@ class AaScreenWatch(private val say: (String) -> Unit) {
             AaScreen.NAV -> AaApp.NONE
             else -> AaApp.OTHER
         }
+        publishCrop()
+    }
+
+    /** The side bar has no say any more (its switch off): the crop is [screen]'s again at once. */
+    @Synchronized
+    fun barOff() {
+        byBar = null
+        publishCrop()
+    }
+
+    private fun publishCrop() {
+        cropped.value = byBar?.current?.value ?: current.value
     }
 
     /**
@@ -193,6 +224,12 @@ class AaScreenWatch(private val say: (String) -> Unit) {
     @Synchronized
     fun selectSent(nowMs: Long = 0L, rail: AaRail.Slot? = null) {
         if (pinned != null) return
+        byBar?.selectSent(nowMs, rail)
+        select(nowMs, rail)
+        publishCrop()
+    }
+
+    private fun select(nowMs: Long, rail: AaRail.Slot?) {
         if (current.value != if (rail != null) AaScreen.APPS else AaScreen.MENU) return
         if (rail == AaRail.Slot.MEDIA && lastKind != PictureLook.Kind.MAP) return
         appKeyMs = APP_KEY_NONE
@@ -212,6 +249,13 @@ class AaScreenWatch(private val say: (String) -> Unit) {
     @Synchronized
     fun homeSent(nowMs: Long = 0L) {
         if (pinned != null) return
+        menuSeenMs = nowMs
+        byBar?.homeSent(nowMs)
+        home(nowMs)
+        publishCrop()
+    }
+
+    private fun home(nowMs: Long) {
         // The map stays on the screen for a moment after the key: looks of it are no news (25/10/2026: the crop went back to the
         // navigation's for 1.5 s after each Home key, from two looks of the map that was still leaving).
         picture.holdMaps(nowMs + PictureGate.SETTLE_MS)
@@ -232,6 +276,7 @@ class AaScreenWatch(private val say: (String) -> Unit) {
     @Synchronized
     fun navSent(nowMs: Long = 0L) {
         if (pinned != null) return
+        byBar?.navSent(nowMs)
         appKeyMs = APP_KEY_NONE
         if (current.value == AaScreen.NAV) return
         picture.arm(nowMs + PictureGate.SETTLE_MS)
@@ -251,6 +296,7 @@ class AaScreenWatch(private val say: (String) -> Unit) {
     @Synchronized
     fun appSent(nowMs: Long = 0L, what: String = "Media") {
         if (pinned != null) return
+        byBar?.appSent(nowMs, what)
         val settled = nowMs + PictureGate.SETTLE_MS
         picture.holdMaps(settled)
         picture.arm(settled)
@@ -269,13 +315,49 @@ class AaScreenWatch(private val say: (String) -> Unit) {
      * session are not read (a loading screen is no screen). Each change, and the first look that agrees with the screen, is said with what it saw.
      * [seen]: which app the net called the picture when it is an app's ([AaApp.of]); it only tells [app], the screen does not read it.
      * [since]: the [epoch] its listener was made in; a look of an earlier one is dropped, as every look is with the automatic crop off ([pin]).
-     * [appsByBar]: the look is an app's only because the side bar said the screen is not the map ([com.reau.app.video.BarLook]). The bar does not tell the
-     * menu from an app, and the net often reads the menu as a map, so over the menu such a look is an unsure one.
+     * [bar]: the same look as the side bar left it ([com.reau.app.video.BarLook.join]), for [crop] alone; null while the bar has no say. [appsByBar]: [bar] is an
+     * app's only because the bar said the screen is not the map. The bar does not tell the menu from an app, and the net often reads the menu as a map, so over
+     * the menu such a look is an unsure one until [BAR_MENU_HOLD_MS] have passed since the net itself last saw the menu.
      */
     @Synchronized
-    fun look(told: PictureLook.Kind, nowMs: Long, seen: AaApp = AaApp.UNKNOWN, since: Int = epoch, appsByBar: Boolean = false): AaScreen? {
+    @Suppress("LongParameterList") // one look: what the net said, when, of which app and listener, and what the side bar made of it
+    fun look(
+        told: PictureLook.Kind,
+        nowMs: Long,
+        seen: AaApp = AaApp.UNKNOWN,
+        since: Int = epoch,
+        bar: PictureLook.Kind? = null,
+        appsByBar: Boolean = false,
+    ): AaScreen? {
         if (pinned != null || since != epoch) return null
-        val kind = if (appsByBar && current.value == AaScreen.MENU) PictureLook.Kind.UNSURE else told
+        if (told == PictureLook.Kind.MENU) menuSeenMs = nowMs
+        if (bar == null) {
+            byBar = null
+        } else {
+            val other = byBar ?: copy().also { byBar = it }
+            val held = appsByBar && other.current.value == AaScreen.MENU && nowMs - menuSeenMs < BAR_MENU_HOLD_MS
+            other.look(if (held) PictureLook.Kind.UNSURE else bar, nowMs, seen)
+        }
+        val to = netLook(told, nowMs, seen)
+        publishCrop()
+        return to
+    }
+
+    /** A watch in this one's state, for the crop to go its own way from here on. */
+    private fun copy(): AaScreenWatch {
+        val twin = AaScreenWatch { if (!it.startsWith("aa-screen: app ")) say(it.replaceFirst("aa-screen: ", "aa-screen: bar's crop: ")) }
+        twin.current.value = current.value
+        twin.pendingApps.value = pendingApps.value
+        twin.picture.copyFrom(picture)
+        twin.lastKind = lastKind
+        twin.firstLookMs = firstLookMs
+        twin.listening = listening
+        twin.appKeyMs = appKeyMs
+        twin.appKeyWhat = appKeyWhat
+        return twin
+    }
+
+    private fun netLook(kind: PictureLook.Kind, nowMs: Long, seen: AaApp): AaScreen? {
         lastKind = kind
         if (firstLookMs == 0L) firstLookMs = nowMs
         if (!listening) {
@@ -347,6 +429,9 @@ class AaScreenWatch(private val say: (String) -> Unit) {
     private companion object {
         const val FIRST_LOOKS_MS = 3_000L
         const val APP_KEY_NONE = -1L
+
+        /** Chosen on the study's design sessions: the menus the net reads as maps are left long before this. */
+        const val BAR_MENU_HOLD_MS = 10_000L
     }
 }
 
@@ -379,6 +464,16 @@ internal class PictureGate {
     fun holdMaps(untilMs: Long) {
         mapsFromMs = untilMs
         restart()
+    }
+
+    /** The waits and the counts of [other]. */
+    fun copyFrom(other: PictureGate) {
+        fromMs = other.fromMs
+        mapsFromMs = other.mapsFromMs
+        maps = other.maps
+        menus = other.menus
+        apps = other.apps
+        confirmed = other.confirmed
     }
 
     /** A new session: the waits of the last one and the looks counted are forgotten. */

@@ -790,11 +790,11 @@ class DashCompositor(private val log: (String) -> Unit) {
         val startNs = System.nanoTime()
         val pixels = runCatching { gl.look() }.getOrNull()
         val kind = pixels?.let { PictureLook.of(it, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, lookResult) }
-        val joined = kind?.let { barJudge.judge(pixels, it, PictureLook.bestKind(lookResult), sourceW, sourceH) }
+        kind?.let { barJudge.judge(pixels, it, PictureLook.bestKind(lookResult), sourceW, sourceH) }
         lookClock.add(System.nanoTime() - startNs)
         // Debug build only: the net's class and p when the picture changes or the net is not sure, to audit what the offline replica cannot reproduce.
         if (kind != null && auditLooks) lookAudit.line(kind, lookResult.confidence, now, PictureLook.bestKind(lookResult))?.let(log)
-        listener(joined ?: return)
+        listener(kind ?: return)
     }
 
     /**

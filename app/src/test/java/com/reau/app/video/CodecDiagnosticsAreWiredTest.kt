@@ -85,7 +85,7 @@ class CodecDiagnosticsAreWiredTest {
         assertTrue(callback.contains("latchClock.add("))
         val look = compositor.substringAfter("private fun takeLook()").substringBefore("fun busyMs()")
         assertTrue(look.contains("lookClock.add("))
-        assertTrue("the look's timing is outside the draw", look.indexOf("lookClock.add(") < look.indexOf("listener(joined"))
+        assertTrue("the look's timing is outside the draw", look.indexOf("lookClock.add(") < look.indexOf("listener(kind"))
         val draw = compositor.substringAfter("private fun drawAndPost").substringBefore("private val webIdle")
         assertTrue(draw.contains("composeClock.add(composedNs)"))
         assertFalse("the compose does not count the look", draw.contains("lookClock"))

@@ -24,7 +24,7 @@ class AutoCropIsWiredTest {
         assertTrue(follow, "compositor.onLook = if (settings.autoCrop) pictureLooks(watch.epoch) else null" in follow)
         assertTrue("pinned before the listener takes the count", follow.indexOf("watch.pin(") < follow.indexOf("watch.epoch"))
         assertEquals("no other place listens", 1, Regex("""compositor\.onLook =""").findAll(sides).count())
-        assertTrue("com.reau.app.aa.AaApp.of(compositor.lookedScreen), since, compositor.barJudge.appsByBar)" in sides)
+        assertTrue("com.reau.app.aa.AaApp.of(compositor.lookedScreen), since, judge.said, judge.appsByBar)" in sides)
     }
 
     @Test

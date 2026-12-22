@@ -13,7 +13,10 @@ class BarJudgeTest {
     private val said = mutableListOf<String>()
     private val judge = BarJudge({ said += it }) { 10_000L }
 
-    private fun look(rgba: ByteArray, net: PictureLook.Kind, best: PictureLook.Kind? = net, w: Int = 800, h: Int = 480) = judge.judge(rgba, net, best, w, h)
+    private fun look(rgba: ByteArray, net: PictureLook.Kind, best: PictureLook.Kind? = net, w: Int = 800, h: Int = 480): PictureLook.Kind {
+        judge.judge(rgba, net, best, w, h)
+        return judge.said ?: net
+    }
 
     @Test
     fun `off, every look is the net's, whatever the bar would say, and nothing is written`() {
@@ -21,6 +24,7 @@ class BarJudgeTest {
             for (net in PictureLook.Kind.entries) {
                 assertEquals(net, look(frame(colour), net))
                 assertFalse(judge.appsByBar)
+                assertNull(judge.said)
             }
         }
         assertEquals(emptyList<String>(), said)
@@ -35,8 +39,12 @@ class BarJudgeTest {
         assertFalse("the net said so too", judge.appsByBar)
         assertEquals(PictureLook.Kind.MAP, look(frame(DAY_MAP), PictureLook.Kind.APPS))
         assertFalse(judge.appsByBar)
+        assertEquals(PictureLook.Kind.APPS, look(frame(DAY_APP), PictureLook.Kind.MAP))
+        assertTrue(judge.appsByBar)
         judge.on = false
         assertEquals(PictureLook.Kind.MAP, look(frame(DAY_APP), PictureLook.Kind.MAP))
+        assertFalse("the switch off forgets the last look's word", judge.appsByBar)
+        assertNull(judge.said)
     }
 
     @Test
@@ -69,5 +77,13 @@ class BarJudgeTest {
         assertEquals("twenty in the minute", 18, minute)
         val later = (60 until 200).count { line(100_000L + it * 1_000L) != null }
         assertEquals("thirty in all", 10, later)
+    }
+
+    @Test
+    fun `the limit of a ride's lines`() {
+        val audit = BarAudit()
+        val bar = BarLook.Result(BarLook.Answer.MAP, 255, 255, 255, atRight = true, found = true)
+        val written = (0 until 2_000).count { audit.line(bar, PictureLook.Kind.UNSURE, null, PictureLook.Kind.MAP, 100_000L + it * 4_000L) != null }
+        assertEquals(500, written)
     }
 }

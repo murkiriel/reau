@@ -1079,7 +1079,7 @@ internal fun AndroidAutoFromSettings(settings: REauSettings, save: (REauSettings
     if (pod) return com.reau.app.ui.PodAndroidAutoScreen(onBack, settings.podOrientation)
     // The screen whose crop is shown (with the automatic crop off, the rider's one; just switched on again, the one held until the picture reads);
     // the mask shows its fit, the fit opens on its tab
-    val seen = com.reau.app.aa.AaScreens.watch.screen.collectAsStateWithLifecycle().value
+    val seen = com.reau.app.aa.AaScreens.watch.crop.collectAsStateWithLifecycle().value
     val held = com.reau.app.aa.AaScreens.cropHeld.collectAsStateWithLifecycle().value
     val screen = settings.cropScreen(if (seen == com.reau.app.aa.AaScreen.UNKNOWN) held ?: seen else seen)
     // The fit assistant opens by itself only on a phone that never saved a fit; asked once, as the screen opens.
