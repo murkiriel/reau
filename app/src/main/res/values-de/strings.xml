@@ -721,9 +721,9 @@
     <string name="fit_assistant_no_nav">Android Auto zeigt gerade keine Navigation: Öffne darin Waze oder Maps, um es zu prüfen.</string>
     <string name="auto_crop_title">Ausschnitt automatisch wechseln</string>
     <string name="auto_crop_on_sub">REau erkennt den Bildschirm und wählt den Ausschnitt</string>
-    <string name="auto_crop_off_sub">Der Ausschnitt des im Android-Auto-Bildschirm markierten Reiters gilt für alle Bildschirme</string>
-    <string name="auto_crop_off_note">Der Ausschnitt des markierten Reiters gilt für alle Bildschirme. Automatisch wechseln: Einstellungen → Erweitert.</string>
-    <string name="auto_crop_info">Ein kleines neuronales Netz, das nur auf dem Handy läuft, erkennt, ob Android Auto die Karte oder einen anderen Bildschirm zeigt, und wechselt den Ausschnitt. Ausgeschaltet arbeitet es nicht mehr: Der Ausschnitt des im Android-Auto-Bildschirm markierten Reiters gilt für alles, die Taste für Karte und Musik wechselt bei jedem Druck zwischen beiden, und REau merkt nicht mehr, wann Spotify vorne ist. Ring, Zoom und Joystick-Tasten arbeiten wie bei der Navigation, und REau entfernt den Fokus von Android Auto nicht mehr von selbst.</string>
+    <string name="auto_crop_off_sub">Der Ausschnitt des Reiters, der auf dem Android-Auto-Bildschirm markiert ist, gilt für alle Bildschirme</string>
+    <string name="auto_crop_off_note">Der Ausschnitt des markierten Reiters gilt für alle Bildschirme. Damit REau den Ausschnitt wieder selbst wechselt, geh zu Einstellungen → Erweitert.</string>
+    <string name="auto_crop_info">Ein kleines neuronales Netz, das nur auf dem Handy läuft, erkennt, ob Android Auto die Karte oder einen anderen Bildschirm zeigt, und wechselt den Ausschnitt. Ausgeschaltet arbeitet es nicht mehr: Der Ausschnitt des Reiters, der auf dem Android-Auto-Bildschirm markiert ist, gilt für alles, die Taste für Karte und Musik wechselt bei jedem Druck zwischen beiden, und REau merkt nicht mehr, wann Spotify vorne ist. Ring, Zoom und Joystick-Tasten arbeiten wie bei der Navigation, und REau entfernt den Fokus von Android Auto nicht mehr von selbst.</string>
     <string name="fit_assistant_pick_nav">Der Assistent stellt den Ausschnitt der Navigation ein: Wähle unten den Tab Navigation, um ihn zu sehen.</string>
     <string name="fit_assistant_density">Die Werksanpassung wurde bei DPI %2$d gemessen. Deine liegt bei %1$d, daher braucht sie eher eine Anpassung.</string>
     <string name="fit_assistant_maneuver_text">Sind der Manöverpfeil und die Entfernung dazu im klaren Teil des Bildes oben ganz zu sehen?</string>
@@ -1206,7 +1206,7 @@
     <string name="keepalive_open_failed">Die Einstellungen des Handys ließen sich nicht öffnen. Öffne Einstellungen, dann Apps, dann REau und folge den Schritten von dort.</string>
     <string name="group_screen_keep">Handy-Kompatibilität</string>
     <string name="group_advanced">Erweitert</string>
-    <string name="advanced_sub">Identität bei Android Auto und Tests</string>
+    <string name="advanced_sub">Identität bei Android Auto, Ausschnitt und Tests</string>
     <string name="google_head_unit_title">Als Desktop Head Unit von Google auftreten</string>
     <string name="google_head_unit_sub">Ändert den Namen, unter dem sich REau bei Android Auto meldet</string>
     <string name="google_head_unit">Standardmäßig meldet sich REau bei Android Auto unter seinem eigenen Namen. Eingeschaltet meldet er sich als Desktop Head Unit, der Head-Unit-Emulator von Google, wodurch Android Auto auch Apps zeigen kann, die nicht aus dem Play Store stammen; unter dem Namen von REau erscheinen sie nur, wenn du in den Entwicklereinstellungen von Android Auto „Unbekannte Quellen“ einschaltest. Beim ersten Mal mit jedem Namen kann Android Auto am Handy erneut nach den Berechtigungen fragen, und es gilt ab dem nächsten Einschalten.</string>

@@ -725,7 +725,7 @@
     <string name="auto_crop_title">Changer de recadrage automatiquement</string>
     <string name="auto_crop_on_sub">REau reconnaît l\'écran et choisit le recadrage</string>
     <string name="auto_crop_off_sub">Le recadrage de l\'onglet sélectionné sur l\'Écran d\'Android Auto vaut pour tous les écrans</string>
-    <string name="auto_crop_off_note">Le recadrage de l\'onglet sélectionné vaut pour tous les écrans. Pour le changement automatique : Réglages → Avancé.</string>
+    <string name="auto_crop_off_note">Le recadrage de l\'onglet sélectionné vaut pour tous les écrans. Pour que REau change à nouveau de recadrage tout seul, allez dans Réglages → Avancé.</string>
     <string name="auto_crop_info">Un petit réseau de neurones, qui tourne seulement sur le téléphone, reconnaît si Android Auto affiche la carte ou un autre écran et change de recadrage. Désactivé, il ne travaille plus : le recadrage de l\'onglet sélectionné sur l\'Écran d\'Android Auto vaut pour tout, le bouton carte et musique alterne à chaque appui et REau ne remarque plus quand Spotify est au premier plan. L\'anneau, le zoom et les boutons du joystick fonctionnent comme en navigation, et REau ne retire plus tout seul le focus d\'Android Auto.</string>
     <string name="fit_assistant_pick_nav">L\'assistant règle le recadrage de la navigation : sélectionnez l\'onglet Navigation, ci-dessous, pour le voir.</string>
     <string name="fit_assistant_density">L\'ajustement d\'usine a été mesuré à DPI %2$d. Le vôtre est à %1$d, il a donc plus de chances d\'avoir besoin d\'être ajusté.</string>
@@ -1210,7 +1210,7 @@
     <string name="keepalive_open_failed">Impossible d\'ouvrir les paramètres du téléphone. Ouvrez Paramètres, puis Applications, puis REau, et suivez les étapes à partir de là.</string>
     <string name="group_screen_keep">Compatibilité du téléphone</string>
     <string name="group_advanced">Avancé</string>
-    <string name="advanced_sub">Identité sur Android Auto et tests</string>
+    <string name="advanced_sub">Identité sur Android Auto, recadrage et tests</string>
     <string name="google_head_unit_title">Se présenter comme le Desktop Head Unit de Google</string>
     <string name="google_head_unit_sub">Change le nom sous lequel REau se présente à Android Auto</string>
     <string name="google_head_unit">Par défaut, REau se présente à Android Auto sous son propre nom. Activé, il se présente comme le Desktop Head Unit, l\'émulateur d\'unité principale de Google, ce qui peut faire afficher à Android Auto les applis installées hors du Play Store ; sous le nom de REau, elles n\'apparaissent que si vous activez « Sources inconnues » dans les paramètres développeur d\'Android Auto. La première fois avec chaque nom, Android Auto peut redemander les autorisations sur le téléphone, et cela s\'applique dès la prochaine activation.</string>

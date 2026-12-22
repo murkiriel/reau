@@ -724,8 +724,8 @@
     <string name="fit_assistant_no_nav">Android Auto non sta mostrando la navigazione ora: aprici Waze o Maps per controllare.</string>
     <string name="auto_crop_title">Cambio automatico del ritaglio</string>
     <string name="auto_crop_on_sub">REau riconosce la schermata e sceglie il ritaglio</string>
-    <string name="auto_crop_off_sub">Per tutte le schermate vale il ritaglio della scheda selezionata nello Schermo di Android Auto</string>
-    <string name="auto_crop_off_note">Il ritaglio della scheda selezionata vale per tutte le schermate. Per il cambio automatico, vai in Impostazioni → Avanzate.</string>
+    <string name="auto_crop_off_sub">Il ritaglio della scheda selezionata nello Schermo di Android Auto vale per tutte le schermate</string>
+    <string name="auto_crop_off_note">Il ritaglio della scheda selezionata vale per tutte le schermate. Perché REau torni a cambiarlo da solo, vai in Impostazioni → Avanzate.</string>
     <string name="auto_crop_info">Una piccola rete neurale, che gira solo sul telefono, riconosce se Android Auto mostra la mappa o un\'altra schermata e cambia il ritaglio. Disattivata, smette di lavorare: il ritaglio della scheda selezionata nello Schermo di Android Auto vale per tutto, il pulsante per alternare mappa e musica passa dall\'una all\'altra a ogni pressione e REau non si accorge più di quando Spotify è in primo piano. L\'anello, lo zoom e i pulsanti del joystick funzionano come nella navigazione, e REau non toglie più da solo il focus di Android Auto.</string>
     <string name="fit_assistant_pick_nav">L\'assistente regola il ritaglio della navigazione: seleziona la scheda Navigazione, qui sotto, per vederlo.</string>
     <string name="fit_assistant_density">L\'adattamento di fabbrica è stato misurato a DPI %2$d. Il tuo è a %1$d, quindi è più probabile che serva regolarlo.</string>
@@ -1210,7 +1210,7 @@
     <string name="keepalive_open_failed">Impossibile aprire le impostazioni del telefono. Apri Impostazioni, poi App, poi REau, e segui i passi da lì.</string>
     <string name="group_screen_keep">Compatibilità del telefono</string>
     <string name="group_advanced">Avanzate</string>
-    <string name="advanced_sub">Identità su Android Auto e prove</string>
+    <string name="advanced_sub">Identità su Android Auto, ritaglio e prove</string>
     <string name="google_head_unit_title">Presentarsi come Desktop Head Unit di Google</string>
     <string name="google_head_unit_sub">Cambia il nome con cui REau si presenta ad Android Auto</string>
     <string name="google_head_unit">Per impostazione predefinita REau si presenta ad Android Auto con il proprio nome. Attiva, si presenta come il Desktop Head Unit, l\'emulatore di unità principale di Google, e questo può far mostrare ad Android Auto le app installate fuori dal Play Store; con il nome di REau compaiono solo se attivi «Origini sconosciute» nelle impostazioni sviluppatore di Android Auto. La prima volta con ciascun nome Android Auto può chiedere di nuovo le autorizzazioni sul telefono, e vale dalla prossima attivazione.</string>

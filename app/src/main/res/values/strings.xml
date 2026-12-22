@@ -775,7 +775,7 @@
     <string name="auto_crop_title">Switch the crop automatically</string>
     <string name="auto_crop_on_sub">REau recognizes the screen and picks the crop</string>
     <string name="auto_crop_off_sub">The crop of the tab selected on the Android Auto screen applies to every screen</string>
-    <string name="auto_crop_off_note">The crop of the selected tab applies to every screen. To switch automatically again, go to Settings → Advanced.</string>
+    <string name="auto_crop_off_note">The crop of the selected tab applies to every screen. To let REau switch the crop by itself again, go to Settings → Advanced.</string>
     <string name="auto_crop_info">A small neural network, running only on the phone, tells whether Android Auto shows the map or another screen and switches the crop. When off, it does not run: the crop of the tab selected on the Android Auto screen applies to everything, the joystick’s map and music button switches between the two at each press, and REau no longer notices when Spotify is in front. The ring, the zoom and the joystick buttons work as they do in navigation, and REau no longer removes Android Auto’s focus by itself.</string>
     <string name="fit_assistant_pick_nav">The assistant adjusts the navigation’s crop: select the Navigation tab, below, to see it.</string>
     <string name="fit_assistant_density">The factory fit was measured at DPI %2$d. Yours is at %1$d, so it is more likely to need adjusting.</string>
@@ -1277,7 +1277,7 @@
     <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep; the pause is on ui/ScreenLockScreen. -->
     <string name="group_screen_keep">Phone compatibility</string>
     <string name="group_advanced">Advanced</string>
-    <string name="advanced_sub">Identity on Android Auto and tests</string>
+    <string name="advanced_sub">Identity on Android Auto, crop and tests</string>
     <string name="google_head_unit_title">Present as Google’s Desktop Head Unit</string>
     <string name="google_head_unit_sub">Changes the name REau gives Android Auto</string>
     <string name="google_head_unit">By default REau presents itself to Android Auto under its own name. Turned on, it presents itself as the Desktop Head Unit, Google’s head unit emulator, which may make Android Auto show apps installed from outside the Play Store; under REau’s name they only appear if you turn on “Unknown sources” in Android Auto’s developer settings. The first time with each name Android Auto may ask for the phone’s permissions again, and it counts from the next time you turn on.</string>

@@ -711,7 +711,7 @@
     <string name="auto_crop_title">สลับการครอปอัตโนมัติ</string>
     <string name="auto_crop_on_sub">REau รู้ว่าเป็นหน้าจอใด แล้วเลือกการครอปให้</string>
     <string name="auto_crop_off_sub">การครอปของแท็บที่เลือกในหน้าจอ Android Auto ใช้กับทุกหน้าจอ</string>
-    <string name="auto_crop_off_note">การครอปของแท็บที่เลือกใช้กับทุกหน้าจอ หากต้องการให้สลับอัตโนมัติอีก ไปที่ การตั้งค่า → ขั้นสูง</string>
+    <string name="auto_crop_off_note">การครอปของแท็บที่เลือกใช้กับทุกหน้าจอ หากต้องการให้ REau สลับการครอปเองอีกครั้ง ไปที่ การตั้งค่า → ขั้นสูง</string>
     <string name="auto_crop_info">โครงข่ายประสาทขนาดเล็กซึ่งทำงานบนโทรศัพท์เท่านั้น จะรู้ว่า Android Auto แสดงแผนที่หรือหน้าจออื่น แล้วสลับการครอป เมื่อปิด ส่วนนี้จะไม่ทำงาน: การครอปของแท็บที่เลือกในหน้าจอ Android Auto ใช้กับทุกอย่าง ปุ่มสลับแผนที่และเพลงจะสลับไปมาทุกครั้งที่กด และ REau จะไม่รู้อีกต่อไปว่า Spotify อยู่ด้านหน้า วงแหวน การซูม และปุ่มจอยสติ๊กทำงานเหมือนตอนนำทาง และ REau จะไม่เอาโฟกัสของ Android Auto ออกเองอีก</string>
     <string name="fit_assistant_pick_nav">ตัวช่วยปรับภาพจะปรับการครอปของการนำทาง: เลือกแท็บการนำทางด้านล่างเพื่อดู</string>
     <string name="fit_assistant_density">ค่าจากโรงงานวัดที่ DPI %2$d ของคุณอยู่ที่ %1$d จึงมีโอกาสต้องปรับมากกว่า</string>
@@ -1184,7 +1184,7 @@
     <string name="keepalive_open_failed">เปิดการตั้งค่าของโทรศัพท์ไม่ได้ ให้เปิดการตั้งค่า ไปที่แอป แล้วเลือก REau และทำตามขั้นตอนจากตรงนั้น</string>
     <string name="group_screen_keep">ความเข้ากันได้ของโทรศัพท์</string>
     <string name="group_advanced">ขั้นสูง</string>
-    <string name="advanced_sub">ตัวตนบน Android Auto และการทดสอบ</string>
+    <string name="advanced_sub">ตัวตนบน Android Auto การครอป และการทดสอบ</string>
     <string name="google_head_unit_title">แนะนำตัวเป็น Desktop Head Unit ของ Google</string>
     <string name="google_head_unit_sub">เปลี่ยนชื่อที่ REau ใช้แนะนำตัวกับ Android Auto</string>
     <string name="google_head_unit">โดยค่าเริ่มต้น REau แนะนำตัวกับ Android Auto ด้วยชื่อของตัวเอง เมื่อเปิด REau จะแนะนำตัวเป็น Desktop Head Unit ตัวจำลองเฮดยูนิตของ Google ซึ่งอาจทำให้ Android Auto แสดงแอปที่ติดตั้งจากนอก Play Store ส่วนเมื่อใช้ชื่อของ REau แอปเหล่านั้นจะแสดงก็ต่อเมื่อคุณเปิด “แหล่งที่มาที่ไม่รู้จัก” ในการตั้งค่านักพัฒนาซอฟต์แวร์ของ Android Auto ครั้งแรกที่ใช้แต่ละชื่อ Android Auto อาจขอสิทธิ์บนโทรศัพท์อีกครั้ง และมีผลตั้งแต่การเปิดครั้งถัดไป</string>

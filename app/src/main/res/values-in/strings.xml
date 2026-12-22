@@ -719,7 +719,7 @@
     <string name="auto_crop_title">Pangkasan berganti otomatis</string>
     <string name="auto_crop_on_sub">REau mengenali layar dan memilih pangkasannya</string>
     <string name="auto_crop_off_sub">Pangkasan dari tab yang dipilih di Layar Android Auto berlaku untuk semua layar</string>
-    <string name="auto_crop_off_note">Pangkasan dari tab yang dipilih berlaku untuk semua layar. Agar berganti otomatis lagi, buka Setelan → Lanjutan.</string>
+    <string name="auto_crop_off_note">Pangkasan dari tab yang dipilih berlaku untuk semua layar. Agar REau kembali mengganti pangkasan secara otomatis, buka Setelan → Lanjutan.</string>
     <string name="auto_crop_info">Jaringan saraf kecil yang hanya berjalan di ponsel mengenali apakah Android Auto menampilkan peta atau layar lain, lalu mengganti pangkasan. Jika dimatikan, jaringan ini tidak berjalan: pangkasan dari tab yang dipilih di Layar Android Auto berlaku untuk semuanya, tombol peta dan musik beralih antara keduanya setiap kali ditekan, dan REau tidak lagi tahu kapan Spotify ada di depan. Cincin, zoom, dan tombol joystick bekerja seperti pada navigasi, dan REau tidak lagi menghapus fokus Android Auto dengan sendirinya.</string>
     <string name="fit_assistant_pick_nav">Asisten penyesuaian mengatur pangkasan navigasi: pilih tab Navigasi di bawah untuk melihatnya.</string>
     <string name="fit_assistant_density">Penyesuaian pabrik diukur pada DPI %2$d. Milik Anda %1$d, jadi lebih mungkin perlu disesuaikan.</string>
@@ -1202,7 +1202,7 @@
     <string name="keepalive_open_failed">Setelan ponsel tidak bisa dibuka. Buka Setelan, lalu Aplikasi, lalu REau, dan ikuti langkahnya dari sana.</string>
     <string name="group_screen_keep">Kompatibilitas ponsel</string>
     <string name="group_advanced">Lanjutan</string>
-    <string name="advanced_sub">Identitas di Android Auto dan uji coba</string>
+    <string name="advanced_sub">Identitas di Android Auto, pangkasan, dan uji coba</string>
     <string name="google_head_unit_title">Tampil sebagai Desktop Head Unit milik Google</string>
     <string name="google_head_unit_sub">Mengubah nama yang disampaikan REau ke Android Auto</string>
     <string name="google_head_unit">Secara default REau memperkenalkan diri ke Android Auto dengan namanya sendiri. Saat aktif, REau tampil sebagai Desktop Head Unit, emulator unit utama dari Google, yang dapat membuat Android Auto menampilkan aplikasi yang dipasang dari luar Play Store; dengan nama REau, aplikasi itu hanya muncul jika Anda mengaktifkan “Sumber tidak dikenal” di setelan developer Android Auto. Saat pertama kali memakai tiap nama, Android Auto dapat meminta izin di ponsel lagi, dan ini berlaku saat Anda mengaktifkan berikutnya.</string>
