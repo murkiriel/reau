@@ -72,6 +72,12 @@ aparecem).
 - **A chave "Anunciar como moto" e o grupo "Android Auto" dos Ajustes acabaram** (existiam na 0.4.1). O REau sempre se anuncia ao Android Auto como moto; quem tinha "Anunciar como moto" desligada na 0.4.1 agora se anuncia como moto também.
 
 ### Corrigido
+- **Tripper Pod: o Android Auto na tela cheia agora acompanha o dia e a noite.** Ele nunca era avisado, e o mapa podia ficar no visual de dia; agora segue o mesmo ajuste de tema do mapa usado no painel.
+- **O aviso de bateria fraca também vem com o cabo ligado, quando a bateria continua caindo.** Um cabo ou carregador fraco parecia estar carregando, e nada era dito. Nesse caso o texto pede para conferir o cabo e o carregador.
+- **Os avisos falados saem em inglês quando o celular não tem voz para o idioma do app,** em vez de ficarem mudos.
+- **O painel cujo Wi-Fi some depois de conectar tem uma mensagem própria.** Ela dizia "não encontrado por perto"; agora diz que o Wi-Fi sumiu e pede para conferir se a moto continua ligada.
+- **O cartão de chamada só oferece "Atender", "Recusar" e "Encerrar" quando o joystick está configurado para isso.** Sem a permissão de telefone, ou com a chave desligada, ele mostra "Chamada recebida" ou o tempo da chamada.
+- **O anel de informações diz que está chovendo quando a chuva do quarto de hora atual já começou,** em vez de anunciá-la como chuva por vir.
 - **A distância chega a 0 na manobra, no painel e no Tripper Pod.** O Android Auto mostra "0 m" nessa hora, mas não manda o número, e o REau ficava com o anterior (50 m, por exemplo) até a manobra seguinte.
 - **Os tipos mais novos de rotatória e as balsas por lado agora têm desenho, no painel e no Tripper Pod.** O Android Auto tem tipos de manobra mais novos (entrar ou sair de uma rotatória, e balsas à esquerda ou à direita) que o REau não conhecia: o painel continuava com a seta anterior (ou em frente), e o Tripper Pod ficava com ela alguns segundos e depois sem nenhuma. A rotatória agora é desenhada no sentido que o Android Auto diz, com o número da saída quando ele diz um, e a balsa usa o mesmo desenho de antes.
 - **Nada fica cortado com a letra do sistema grande.** Na Tela do Android Auto o título não quebra mais uma palavra ao meio; botões longos ("Voltar ao padrão" em alemão e espanhol) passam para uma segunda linha; os contadores mantêm a unidade; e os nomes sob os wallpapers usam duas linhas.

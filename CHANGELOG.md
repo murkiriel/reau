@@ -71,6 +71,12 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 - **The "Announce as a motorcycle" switch and the "Android Auto" group of Settings are gone** (they existed in 0.4.1). REau always announces itself to Android Auto as a motorcycle; whoever had "Announce as a motorcycle" off in 0.4.1 now announces as a motorcycle too.
 
 ### Fixed
+- **Tripper Pod: Android Auto on the full screen now follows day and night.** It was never told, so its map could stay in the day look; it now follows the same map theme setting as the dash.
+- **The low-battery warning also comes with the cable in, when the battery keeps falling.** A weak cable or charger looked like charging, and nothing was said. The words then ask you to check the cable and the charger.
+- **Spoken alerts are said in English when the phone has no voice for the app's language,** instead of staying silent.
+- **A dash whose Wi-Fi goes away after connecting has its own message.** It said "not found nearby"; it now says the Wi-Fi went away and asks you to check that the motorcycle is still on.
+- **The call card only offers "Answer", "Decline" and "End" when the joystick is set up to do them.** Without the phone permission, or with the switch off, it says "Incoming call" or the time of the call.
+- **The info ring says it is raining when the rain of the current quarter of an hour has begun,** instead of announcing it as still to come.
 - **The distance reaches 0 at the maneuver, on the dash and on the Tripper Pod.** Android Auto shows "0 m" there but leaves the number out, and REau kept the one before (50 m, for instance) until the next maneuver.
 - **Newer roundabout types and ferries by side now have their drawing, on the panel and on the Tripper Pod.** Android Auto has newer maneuver types (entering or leaving a roundabout, and ferries to the left or right) that REau did not know: the panel kept the previous arrow (or straight on), and the Tripper Pod kept it for a few seconds and then went without. The roundabout is now drawn in the direction Android Auto says, with the exit number when it says one, and the ferry is the same drawing as before.
 - **Nothing is cut with a big system font.** On the Android Auto screen the title no longer breaks a word in two; long buttons ("Reset to default" in German and Spanish) go on to a second line; the counters keep their unit; and the names under the wallpapers take two lines.

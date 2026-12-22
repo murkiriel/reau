@@ -34,6 +34,7 @@
     <string name="notif_text_phone_hot">휴대전화가 뜨겁습니다(%1$d °C). 느려지지 않도록 햇빛이나 닫힌 주머니에서 꺼내거나 충전기를 뽑으세요</string>
     <string name="notif_title_battery_low">배터리 부족</string>
     <string name="notif_text_battery_low">배터리 %1$d%% — 주행 중에 휴대전화가 꺼질 수 있습니다. 충전기를 연결하세요.</string>
+    <string name="notif_text_battery_low_plugged">배터리 %1$d%%, 충전기를 연결했는데도 계속 줄고 있습니다 — 주행 중에 휴대전화가 꺼질 수 있습니다. 케이블과 충전기를 확인하세요.</string>
     <string name="notif_title_wifi_off">휴대전화 Wi-Fi 꺼짐</string>
     <string name="notif_text_wifi_off">휴대전화 Wi-Fi가 꺼져 있습니다. 계기판에 연결하려면 Wi-Fi를 켜세요</string>
     <string name="notif_title_bind_refused">Android가 계기판 네트워크를 거부합니다</string>
@@ -1020,6 +1021,7 @@
     <string name="voice_wifi_off">휴대전화 Wi-Fi가 꺼져 있습니다.</string>
     <string name="voice_app_back">REau가 돌아왔습니다.</string>
     <string name="voice_battery_low">배터리가 부족합니다. 충전기를 연결하세요.</string>
+    <string name="voice_battery_low_plugged">배터리가 부족하고 계속 줄고 있습니다. 케이블과 충전기를 확인하세요.</string>
     <string name="voice_pod_lost">Pod 연결이 끊겼습니다. 켜져 있는지 확인하세요.</string>
     <string name="echo_wheel_previous">이전 항목</string>
     <string name="echo_wheel_next">다음 항목</string>
@@ -1062,6 +1064,7 @@
     <string name="call_card_ringing">수신 전화</string>
     <string name="battery_pill_level">배터리 %1$d %%</string>
     <string name="battery_pill_hint">충전기를 연결하세요</string>
+    <string name="battery_pill_hint_plugged">충전기를 확인하세요</string>
     <string name="echo_media_mode">미디어 모드</string>
     <string name="echo_exit_navigation">내비게이션 종료</string>
     <string name="action_echo_title">계기판에 동작 이름 표시</string>

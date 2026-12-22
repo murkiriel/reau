@@ -34,6 +34,7 @@
     <string name="notif_text_phone_hot">El teléfono está caliente (%1$d °C). Sácalo del sol o del bolsillo cerrado, o desconecta el cargador, para que no reduzca el rendimiento</string>
     <string name="notif_title_battery_low">Batería baja</string>
     <string name="notif_text_battery_low">Batería al %1$d%% — el teléfono puede apagarse durante el viaje. Conecta el cargador.</string>
+    <string name="notif_text_battery_low_plugged">Batería al %1$d%% y bajando, incluso con el cargador conectado — el teléfono puede apagarse durante el viaje. Revisa el cable y el cargador.</string>
     <string name="notif_title_wifi_off">Wi-Fi del teléfono apagado</string>
     <string name="notif_text_wifi_off">Wi-Fi del teléfono apagado: enciende el Wi-Fi para conectar al tablero</string>
     <string name="notif_title_bind_refused">Android rechaza la red del tablero</string>
@@ -1048,6 +1049,7 @@
     <string name="voice_wifi_off">Wi-Fi del teléfono apagado.</string>
     <string name="voice_app_back">REau volvió.</string>
     <string name="voice_battery_low">Batería baja. Conecta el cargador.</string>
+    <string name="voice_battery_low_plugged">Batería baja y sigue bajando. Revisa el cable y el cargador.</string>
     <string name="voice_pod_lost">Pod perdido. Revisa que esté encendido.</string>
     <!-- El eco de la acción y la leyenda del joystick: los mismos nombres cortos (hasta 19 caracteres, Latin-1, como el tablero lee el nombre de la calle) en la franja dorada y en el video del tablero -->
     <string name="echo_wheel_previous">Elemento anterior</string>
@@ -1093,6 +1095,7 @@
     <string name="call_card_ringing">Llamada entrante</string>
     <string name="battery_pill_level">Batería %1$d %%</string>
     <string name="battery_pill_hint">Conecta el cargador</string>
+    <string name="battery_pill_hint_plugged">Revisa el cargador</string>
     <string name="echo_media_mode">Modo multimedia</string>
     <string name="echo_exit_navigation">Salir de navegación</string>
     <string name="action_echo_title">Nombre de la acción en el tablero</string>

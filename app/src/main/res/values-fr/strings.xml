@@ -34,6 +34,7 @@
     <string name="notif_text_phone_hot">Le téléphone est chaud (%1$d °C). Sortez-le du soleil ou d\'une poche fermée, ou débranchez le chargeur, pour qu\'il ne ralentisse pas</string>
     <string name="notif_title_battery_low">Batterie faible</string>
     <string name="notif_text_battery_low">Batterie à %1$d%% — le téléphone peut s\'éteindre pendant le trajet. Branchez le chargeur.</string>
+    <string name="notif_text_battery_low_plugged">Batterie à %1$d%% et en baisse, même avec le chargeur branché — le téléphone peut s\'éteindre pendant le trajet. Vérifiez le câble et le chargeur.</string>
     <string name="notif_title_wifi_off">Wi-Fi du téléphone désactivé</string>
     <string name="notif_text_wifi_off">Le Wi-Fi du téléphone est désactivé : activez-le pour vous connecter au tableau de bord</string>
     <string name="notif_title_bind_refused">Android refuse le réseau du tableau de bord</string>
@@ -1028,6 +1029,7 @@
     <string name="voice_wifi_off">Le Wi-Fi du téléphone est désactivé.</string>
     <string name="voice_app_back">REau est de retour.</string>
     <string name="voice_battery_low">Batterie faible. Branchez le chargeur.</string>
+    <string name="voice_battery_low_plugged">Batterie faible et toujours en baisse. Vérifiez le câble et le chargeur.</string>
     <string name="voice_pod_lost">Pod perdu. Vérifiez qu\'il est allumé.</string>
     <string name="echo_wheel_previous">Élément précédent</string>
     <string name="echo_wheel_next">Élément suivant</string>
@@ -1070,6 +1072,7 @@
     <string name="call_card_ringing">Appel entrant</string>
     <string name="battery_pill_level">Batterie %1$d %%</string>
     <string name="battery_pill_hint">Branchez le chargeur</string>
+    <string name="battery_pill_hint_plugged">Vérifiez le chargeur</string>
     <string name="echo_media_mode">Mode média</string>
     <string name="echo_exit_navigation">Quitter le guidage</string>
     <string name="action_echo_title">Nom de l\'action sur le tableau de bord</string>

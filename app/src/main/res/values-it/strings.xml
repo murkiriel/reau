@@ -34,6 +34,7 @@
     <string name="notif_text_phone_hot">Il telefono è caldo (%1$d °C). Toglilo dal sole o da una tasca chiusa, oppure scollega il caricabatterie, così non rallenta</string>
     <string name="notif_title_battery_low">Batteria scarica</string>
     <string name="notif_text_battery_low">Batteria al %1$d%% — il telefono potrebbe spegnersi durante il giro. Collega il caricabatterie.</string>
+    <string name="notif_text_battery_low_plugged">Batteria al %1$d%% e in calo, anche con il caricabatterie collegato — il telefono potrebbe spegnersi durante il giro. Controlla il cavo e il caricabatterie.</string>
     <string name="notif_title_wifi_off">Wi-Fi del telefono spento</string>
     <string name="notif_text_wifi_off">Il Wi-Fi del telefono è spento: attivalo per collegarti al cruscotto</string>
     <string name="notif_title_bind_refused">Android rifiuta la rete del cruscotto</string>
@@ -1028,6 +1029,7 @@
     <string name="voice_wifi_off">Wi-Fi del telefono spento.</string>
     <string name="voice_app_back">REau è tornato.</string>
     <string name="voice_battery_low">Batteria scarica. Collega il caricabatterie.</string>
+    <string name="voice_battery_low_plugged">Batteria scarica e ancora in calo. Controlla il cavo e il caricabatterie.</string>
     <string name="voice_pod_lost">Pod perso. Controlla che sia acceso.</string>
     <string name="echo_wheel_previous">Elemento precedente</string>
     <string name="echo_wheel_next">Elemento successivo</string>
@@ -1070,6 +1072,7 @@
     <string name="call_card_ringing">Chiamata in arrivo</string>
     <string name="battery_pill_level">Batteria %1$d %%</string>
     <string name="battery_pill_hint">Collega il caricabatterie</string>
+    <string name="battery_pill_hint_plugged">Controlla il caricabatterie</string>
     <string name="echo_media_mode">Modalità media</string>
     <string name="echo_exit_navigation">Esci dal percorso</string>
     <string name="action_echo_title">Nome dell\'azione sul cruscotto</string>

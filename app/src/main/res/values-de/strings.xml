@@ -34,6 +34,7 @@
     <string name="notif_text_phone_hot">Das Handy ist heiß (%1$d °C). Nimm es aus der Sonne oder einer geschlossenen Tasche oder zieh das Ladegerät ab, damit es nicht langsamer wird</string>
     <string name="notif_title_battery_low">Akku schwach</string>
     <string name="notif_text_battery_low">Akku bei %1$d%% — das Handy kann sich während der Fahrt abschalten. Schließe das Ladegerät an.</string>
+    <string name="notif_text_battery_low_plugged">Akku bei %1$d%% und sinkt weiter, trotz angeschlossenem Ladegerät — das Handy kann sich während der Fahrt abschalten. Prüfe Kabel und Ladegerät.</string>
     <string name="notif_title_wifi_off">WLAN des Handys ist aus</string>
     <string name="notif_text_wifi_off">WLAN des Handys ist aus: Schalte WLAN ein, um dich mit dem Dashboard zu verbinden</string>
     <string name="notif_title_bind_refused">Android lehnt das Netz des Dashboards ab</string>
@@ -1024,6 +1025,7 @@
     <string name="voice_wifi_off">WLAN des Handys ist aus.</string>
     <string name="voice_app_back">REau ist wieder da.</string>
     <string name="voice_battery_low">Akku schwach. Schließe das Ladegerät an.</string>
+    <string name="voice_battery_low_plugged">Akku schwach und sinkt weiter. Prüfe Kabel und Ladegerät.</string>
     <string name="voice_pod_lost">Pod verloren. Prüfe, ob er eingeschaltet ist.</string>
     <string name="echo_wheel_previous">Vorheriger Eintrag</string>
     <string name="echo_wheel_next">Nächster Eintrag</string>
@@ -1066,6 +1068,7 @@
     <string name="call_card_ringing">Eingehender Anruf</string>
     <string name="battery_pill_level">Akku %1$d %%</string>
     <string name="battery_pill_hint">Ladegerät anschließen</string>
+    <string name="battery_pill_hint_plugged">Ladegerät prüfen</string>
     <string name="echo_media_mode">Medienmodus</string>
     <string name="echo_exit_navigation">Navigation beenden</string>
     <string name="action_echo_title">Aktionsname auf dem Dashboard</string>

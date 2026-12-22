@@ -34,6 +34,7 @@
     <string name="notif_text_phone_hot">Ponsel panas (%1$d °C). Keluarkan dari sinar matahari atau saku tertutup, atau cabut pengisi daya, agar tidak melambat</string>
     <string name="notif_title_battery_low">Baterai lemah</string>
     <string name="notif_text_battery_low">Baterai %1$d%% — ponsel bisa mati saat berkendara. Pasang pengisi daya.</string>
+    <string name="notif_text_battery_low_plugged">Baterai %1$d%% dan terus turun, meski pengisi daya terpasang — ponsel bisa mati saat berkendara. Periksa kabel dan pengisi daya.</string>
     <string name="notif_title_wifi_off">Wi-Fi ponsel mati</string>
     <string name="notif_text_wifi_off">Wi-Fi ponsel mati: aktifkan Wi-Fi untuk menyambung ke dasbor</string>
     <string name="notif_title_bind_refused">Android menolak jaringan dasbor</string>
@@ -1020,6 +1021,7 @@
     <string name="voice_wifi_off">Wi-Fi ponsel mati.</string>
     <string name="voice_app_back">REau sudah kembali.</string>
     <string name="voice_battery_low">Baterai lemah. Pasang pengisi daya.</string>
+    <string name="voice_battery_low_plugged">Baterai lemah dan terus turun. Periksa kabel dan pengisi daya.</string>
     <string name="voice_pod_lost">Pod terputus. Periksa apakah menyala.</string>
     <string name="echo_wheel_previous">Item sebelumnya</string>
     <string name="echo_wheel_next">Item berikutnya</string>
@@ -1062,6 +1064,7 @@
     <string name="call_card_ringing">Panggilan masuk</string>
     <string name="battery_pill_level">Baterai %1$d %%</string>
     <string name="battery_pill_hint">Pasang pengisi daya</string>
+    <string name="battery_pill_hint_plugged">Periksa pengisi daya</string>
     <string name="echo_media_mode">Mode media</string>
     <string name="echo_exit_navigation">Keluar navigasi</string>
     <string name="action_echo_title">Nama aksi di dasbor</string>

@@ -33,6 +33,7 @@
     <string name="notif_text_phone_hot">โทรศัพท์ร้อน (%1$d °C) นำออกจากแดดหรือกระเป๋าที่ปิดมิดชิด หรือถอดสายชาร์จ เพื่อไม่ให้เครื่องช้าลง</string>
     <string name="notif_title_battery_low">แบตเตอรี่ใกล้หมด</string>
     <string name="notif_text_battery_low">แบตเตอรี่เหลือ %1$d%% — โทรศัพท์อาจดับระหว่างขี่ เสียบสายชาร์จ</string>
+    <string name="notif_text_battery_low_plugged">แบตเตอรี่เหลือ %1$d%% และยังลดลง แม้เสียบสายชาร์จอยู่ — โทรศัพท์อาจดับระหว่างขี่ ตรวจสอบสายและที่ชาร์จ</string>
     <string name="notif_title_wifi_off">Wi-Fi ของโทรศัพท์ปิดอยู่</string>
     <string name="notif_text_wifi_off">Wi-Fi ของโทรศัพท์ปิดอยู่: เปิด Wi-Fi เพื่อเชื่อมต่อกับหน้าปัด</string>
     <string name="notif_title_bind_refused">Android ปฏิเสธเครือข่ายของหน้าปัด</string>
@@ -1003,6 +1004,7 @@
     <string name="voice_wifi_off">Wi-Fi ของโทรศัพท์ปิดอยู่</string>
     <string name="voice_app_back">REau กลับมาแล้ว</string>
     <string name="voice_battery_low">แบตเตอรี่ใกล้หมด เสียบสายชาร์จ</string>
+    <string name="voice_battery_low_plugged">แบตเตอรี่ใกล้หมดและยังลดลง ตรวจสอบสายและที่ชาร์จ</string>
     <string name="voice_pod_lost">Pod ขาดหาย ตรวจสอบว่าเปิดอยู่</string>
     <string name="echo_wheel_previous">รายการก่อนหน้า</string>
     <string name="echo_wheel_next">รายการถัดไป</string>
@@ -1045,6 +1047,7 @@
     <string name="call_card_ringing">สายเรียกเข้า</string>
     <string name="battery_pill_level">แบตเตอรี่ %1$d %%</string>
     <string name="battery_pill_hint">เสียบสายชาร์จ</string>
+    <string name="battery_pill_hint_plugged">ตรวจสอบที่ชาร์จ</string>
     <string name="echo_media_mode">โหมดมีเดีย</string>
     <string name="echo_exit_navigation">ออกจากการนำทาง</string>
     <string name="action_echo_title">ชื่อคำสั่งบนหน้าปัด</string>
