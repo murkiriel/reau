@@ -352,9 +352,9 @@ internal class PodSides(
         handler.post { watchedChanged(force = true) }
         dialNumber = AaDialNow.started { receiver.dialSoon() }
         // The Bluetooth sound for the ride log (where the music and the voice go, a helmet's link coming and going): it only observes, kinds and numbers, never a device's name or address.
-        audioDeviceWatch.start()
         // Posted before the start, so a session has day or night when its night sensor begins.
         handler.post { nightWatch.start() }
+        audioDeviceWatch.start()
         receiver.start()
     }
 

@@ -36,7 +36,7 @@ class Revisao35IsWiredTest {
         assertTrue(look, "val told = runCatching { resumeBook.batteryTold() }.getOrDefault(false)" in look)
         assertTrue(look, "val low = BatteryLowWatch(alreadyTold = told)" in look)
         val warn = service.between("private fun warnIfBatteryLow", "/**")
-        val shown = warn.indexOf("ProjectionNotification.showBatteryLow(this, pct)")
+        val shown = warn.indexOf("ProjectionNotification.showBatteryLow(this, pct, plugged)")
         val recorded = warn.indexOf("runCatching { resumeBook.recordBatteryTold() }")
         assertTrue(warn, shown >= 0 && recorded > shown)
         val release = service.between("override fun release() {", "override fun startAndroidAuto()")

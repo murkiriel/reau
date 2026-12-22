@@ -34,6 +34,7 @@
     <string name="notif_text_phone_hot">O celular está quente (%1$d °C). Tire-o do sol ou do bolso fechado, ou desligue o carregador, para ele não reduzir o desempenho</string>
     <string name="notif_title_battery_low">Bateria baixa</string>
     <string name="notif_text_battery_low">Bateria em %1$d%% — o celular pode desligar durante a viagem. Ligue o carregador.</string>
+    <string name="notif_text_battery_low_plugged">Bateria em %1$d%% e caindo, mesmo com o carregador ligado — o celular pode desligar durante a viagem. Confira o cabo e o carregador.</string>
     <string name="notif_title_wifi_off">Wi-Fi do celular desligado</string>
     <string name="notif_text_wifi_off">Wi-Fi do celular desligado: ligue o Wi-Fi para conectar ao painel</string>
     <string name="notif_title_bind_refused">O Android está recusando a rede do painel</string>
@@ -1046,6 +1047,7 @@
     <string name="voice_wifi_off">Wi-Fi do celular desligado.</string>
     <string name="voice_app_back">O REau voltou.</string>
     <string name="voice_battery_low">Bateria baixa. Ligue o carregador.</string>
+    <string name="voice_battery_low_plugged">Bateria baixa e ainda caindo. Confira o cabo e o carregador.</string>
     <string name="voice_pod_lost">Pod perdido. Confira se ele está ligado.</string>
     <!-- O eco da ação e a legenda do joystick: os mesmos nomes curtos (até 19 caracteres, Latin-1, como o painel lê o nome da rua) na faixa dourada e no vídeo do painel -->
     <string name="echo_wheel_previous">Item anterior</string>
@@ -1090,6 +1092,7 @@
     <string name="call_card_missed">Chamada perdida</string>
     <string name="battery_pill_level">Bateria %1$d %%</string>
     <string name="battery_pill_hint">Ligue o carregador</string>
+    <string name="battery_pill_hint_plugged">Confira o carregador</string>
     <string name="echo_media_mode">Modo mídia</string>
     <string name="echo_exit_navigation">Sair da navegação</string>
     <string name="action_echo_title">Nome da ação no painel</string>

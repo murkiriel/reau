@@ -611,8 +611,11 @@ internal class LiveSides(
         },
     )
 
-    override fun showBatteryLow(pct: Int): Boolean = batteryPill.request(
-        com.reau.app.dash.CallCards.batteryNotice(appContext.getString(R.string.battery_pill_level, pct), appContext.getString(R.string.battery_pill_hint)),
+    override fun showBatteryLow(pct: Int, plugged: Boolean): Boolean = batteryPill.request(
+        com.reau.app.dash.CallCards.batteryNotice(
+            appContext.getString(R.string.battery_pill_level, pct),
+            appContext.getString(if (plugged) R.string.battery_pill_hint_plugged else R.string.battery_pill_hint),
+        ),
     )
 
     override fun stopBatteryLow() = batteryPill.stop()

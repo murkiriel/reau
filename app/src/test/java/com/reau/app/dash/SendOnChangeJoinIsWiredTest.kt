@@ -33,7 +33,7 @@ class SendOnChangeJoinIsWiredTest {
     @Test
     fun `the low battery's notice is the phone's notification and the pill and the ride log, nothing goes to the dash on its own`() {
         val warn = code("service/ProjectionService.kt").between("private fun warnIfBatteryLow(", "private fun endBatteryPill()")
-        assertTrue(warn, "ProjectionNotification.showBatteryLow(this, pct)" in warn && "sides?.showBatteryLow(pct)" in warn)
+        assertTrue(warn, "ProjectionNotification.showBatteryLow(this, pct, plugged)" in warn && "sides?.showBatteryLow(pct, plugged)" in warn)
         assertFalse("no command of the dash: $warn", "DashCommands" in warn || "session" in warn)
     }
 

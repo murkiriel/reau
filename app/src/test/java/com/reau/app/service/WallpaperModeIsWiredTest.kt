@@ -40,7 +40,7 @@ class WallpaperModeIsWiredTest {
 
     @Test
     fun `the low battery's pill is not held back by it`() {
-        val pill = live.between("override fun showBatteryLow(pct: Int): Boolean =", "override fun stopBatteryLow()")
+        val pill = live.between("override fun showBatteryLow(pct: Int, plugged: Boolean): Boolean =", "override fun stopBatteryLow()")
         assertFalse(pill, "wallpaper" in pill)
         assertTrue(live, "show = compositor::setCallCard" in live)
     }

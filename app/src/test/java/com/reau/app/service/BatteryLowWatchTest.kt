@@ -49,8 +49,8 @@ class BatteryLowWatchTest {
     @Test
     fun `with the charger in it says nothing, and it is still armed for the charger going out`() {
         val watch = BatteryLowWatch()
-        assertEquals(listOf(false, false, false), watch.run(5 to true, 4 to true, 3 to true))
-        assertTrue("the charger out at 3 %", watch.offer(3, false))
+        assertEquals(listOf(false, false, false), watch.run(3 to true, 4 to true, 5 to true))
+        assertTrue("the charger out at 5 %", watch.offer(5, false))
     }
 
     @Test
@@ -331,5 +331,65 @@ class BatteryLowWatchTest {
         assertFalse(w.takeRearmed())
         w.offer(30, false)
         assertTrue(w.takeRearmed())
+    }
+
+    // ── the cable in and the battery still falling: a weak cable or charger ──
+
+    @Test
+    fun `with the cable in, a real fall of 2 points under the limit tells once`() {
+        assertEquals(2, BatteryLowWatch.FALL_PCT)
+        val w = BatteryLowWatch()
+        assertEquals("one point is the gauge's wobble", listOf(false, false, false), w.run(14 to true, 13 to true, 13 to true))
+        assertTrue(w.offer(12, true))
+        assertEquals("once", listOf(false, false), w.run(9 to true, 5 to true))
+    }
+
+    @Test
+    fun `a fall that starts above the limit is told when it reaches it`() {
+        val w = BatteryLowWatch()
+        assertEquals(listOf(false, false, false, true), w.run(19 to true, 17 to true, 16 to true, 15 to true))
+    }
+
+    @Test
+    fun `a phone that charges, holds or wobbles with the cable in is told nothing and has no pill`() {
+        for (levels in listOf(listOf(5, 6, 8, 11, 15), listOf(10, 10, 10, 10), listOf(12, 13, 12, 13, 12), listOf(9, 10, 9, 10, 11, 10))) {
+            val w = BatteryLowWatch()
+            for (pct in levels) {
+                assertFalse("$levels at $pct", w.offer(pct, true))
+                assertEquals("$levels at $pct", none, w.pillStep(true))
+            }
+        }
+    }
+
+    @Test
+    fun `the fall is from the highest since the cable went in`() {
+        val w = BatteryLowWatch()
+        assertEquals(listOf(false, false, false), w.run(8 to true, 12 to true, 11 to true))
+        assertTrue("12 to 10", w.offer(10, true))
+    }
+
+    @Test
+    fun `the cable out forgets what was seen with it in, and unknown looks change nothing`() {
+        val w = BatteryLowWatch(alreadyTold = true)
+        w.run(14 to true, 18 to false, 12 to true)
+        assertFalse("the 14 of before is forgotten: nothing low with the new cable", w.lowNow)
+        val x = BatteryLowWatch()
+        assertEquals(listOf(false, false, false, false), x.run(14 to true, null to true, -1 to true, 9 to null))
+        assertTrue(x.offer(12, true))
+    }
+
+    @Test
+    fun `with the cable in the pill alternates only while the battery falls, and no second notice comes after one with it out`() {
+        val w = BatteryLowWatch()
+        assertTrue(w.offer(14, false))
+        assertEquals(start, w.pillStep(true))
+        assertEquals("the cable in: nothing known against it yet", BatteryLowWatch.PillStep.STOP_CHARGER, w.look(14, true))
+        assertEquals(none, w.look(13, true))
+        assertFalse(w.offer(12, true))
+        assertEquals("falling: it alternates again", start, w.pillStep(true))
+        assertEquals("one point up is not a recovery", keep, w.look(13, true))
+        assertEquals("two are", BatteryLowWatch.PillStep.STOP_CHARGER, w.look(14, true))
+        assertEquals(none, w.look(13, true))
+        assertEquals("falling again from the 14", start, w.look(12, true))
     }
 }

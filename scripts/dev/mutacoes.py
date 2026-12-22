@@ -6789,18 +6789,18 @@ MUTATIONS += [
     ("plano35/E Bateria fraca: o limite de 15 % vira 5 %", MAIN + "service/BatteryLowWatch.kt",
      "const val LOW_PCT = 15", "const val LOW_PCT = 5", ["BatteryLowWatchTest"]),
     ("plano35/E Bateria fraca: o aviso sai também com o carregador ligado", MAIN + "service/BatteryLowWatch.kt",
-     "batteryPct in 0..lowPct && charging == false", "batteryPct in 0..lowPct && charging != null", ["BatteryLowWatchTest"]),
+     "batteryPct in 0..lowPct && losing(charging)", "batteryPct in 0..lowPct && charging != null", ["BatteryLowWatchTest"]),
     ("plano35/E Bateria fraca: o aviso sai de novo na mesma projeção (o aviso dado não é lembrado)", MAIN + "service/BatteryLowWatch.kt",
      "            told = true\n", "            told = false\n", ["BatteryLowWatchTest"]),
     ("plano35/E Bateria fraca: a leitura desconhecida (-1) conta como bateria fraca", MAIN + "service/BatteryLowWatch.kt",
      "batteryPct != null && batteryPct in 0..lowPct", "batteryPct != null && batteryPct <= lowPct", ["BatteryLowWatchTest"]),
     ("plano35/E Bateria fraca: a notificação no celular não é postada pelo serviço (fiação removida)", MAIN + "service/ProjectionService.kt",
-     "val shown = ProjectionNotification.showBatteryLow(this, pct)", "val shown = false", ["BatteryLowIsWiredTest"]),
+     "val shown = ProjectionNotification.showBatteryLow(this, pct, plugged)", "val shown = false", ["BatteryLowIsWiredTest"]),
     ("plano35/E Bateria fraca: o serviço não pede a pílula ao painel", MAIN + "service/ProjectionService.kt",
-     "val onDash = step.asks && sides?.showBatteryLow(pct) == true", "val onDash = false", ["BatteryLowIsWiredTest"]),
+     "val onDash = step.asks && sides?.showBatteryLow(pct, plugged) == true", "val onDash = false", ["BatteryLowIsWiredTest"]),
     ("plano35/E Bateria fraca: a notificação sai mesmo com as notificações do app desligadas", MAIN + "service/ProjectionNotification.kt",
-     "if (!manager.areNotificationsEnabled()) return false\n        createAlertChannel(context)\n        val open = PendingIntent.getActivity(\n            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,\n        )\n        val text = context.getString(R.string.notif_text_battery_low, pct)",
-     "createAlertChannel(context)\n        val open = PendingIntent.getActivity(\n            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,\n        )\n        val text = context.getString(R.string.notif_text_battery_low, pct)",
+     "if (!manager.areNotificationsEnabled()) return false\n        createAlertChannel(context)\n        val open = PendingIntent.getActivity(\n            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,\n        )\n        val text = context.getString(if (plugged) R.string.notif_text_battery_low_plugged else R.string.notif_text_battery_low, pct)",
+     "createAlertChannel(context)\n        val open = PendingIntent.getActivity(\n            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,\n        )\n        val text = context.getString(if (plugged) R.string.notif_text_battery_low_plugged else R.string.notif_text_battery_low, pct)",
      ["BatteryLowIsWiredTest"]),
     ("plano35/E Pílula da bateria: nunca aparece no painel", MAIN + "dash/BatteryPill.kt",
      "                    out = waiting\n", "                    out = call\n", ["BatteryPillTest"]),
@@ -6837,7 +6837,7 @@ MUTATIONS += [
     ("dono/pilula Pílula da bateria: o pare não tira a pílula (ela segue alternando com o carregador ligado)", MAIN + "dash/BatteryPill.kt",
      "    fun stop() {\n        forget()\n        refresh()\n", "    fun stop() {\n        refresh()\n", ["BatteryPillTest"]),
     ("dono/pilula Bateria fraca: o carregador ligado não para a alternância", MAIN + "service/BatteryLowWatch.kt",
-     "            charging == true -> {\n                low = false\n", "            charging == true -> {\n", ["BatteryLowWatchTest"]),
+     "            charging == true && !draining -> {\n                low = false\n", "            charging == true && !draining -> {\n", ["BatteryLowWatchTest"]),
     ("dono/pilula Bateria fraca: a bateria acima do limite não para a alternância", MAIN + "service/BatteryLowWatch.kt",
      "level != null && level >= rearmPct -> {", "level != null && level > 100 -> {", ["BatteryLowWatchTest"]),
     ("dono/pilula Bateria fraca: o painel caído não para a alternância (a conta correria sem ninguém olhando)", MAIN + "service/BatteryLowWatch.kt",
@@ -10701,7 +10701,7 @@ MUTATIONS += [
     ("R13 Bateria baixa: o serviço não apaga a marca do aviso dado quando rearma", MAIN + "service/ProjectionService.kt",
      "runCatching { resumeBook.clearBatteryTold() }", "Unit", ["BatteryLowIsWiredTest"]),
     ("R13 Bateria baixa: o aviso não é falado no fone", MAIN + "service/ProjectionService.kt",
-     "RiderVoice.speak(VoiceCue.BATTERY_LOW)", "Unit", ["BatteryLowIsWiredTest"]),
+     "RiderVoice.speak(if (plugged) VoiceCue.BATTERY_LOW_PLUGGED else VoiceCue.BATTERY_LOW)", "Unit", ["BatteryLowIsWiredTest"]),
     ("R13 Bateria baixa: a marca do aviso dado continua depois do rearme", MAIN + "service/ProjectionResumeBook.kt",
      "if (prefs.contains(BATTERY_TOLD)) prefs.edit(commit = true) { remove(BATTERY_TOLD) }", "if (prefs.contains(BATTERY_TOLD)) prefs.edit(commit = true) { }", ["ProjectionResumeBookTest"]),
     ("R13 Bateria baixa: a voz da bateria baixa fala a frase do app que voltou", MAIN + "service/RiderVoice.kt",
@@ -10803,7 +10803,7 @@ MUTATIONS += [
     ("papel Por cima: o anel de informações vai ao vídeo do wallpaper", MAIN + "service/LiveSides.kt",
      "WallpaperOverlays.infoRing(wallpaper, InfoRingFeed.ringDrawn(tuned?.infoRing == true, tuned?.infoTitle == true))", "InfoRingFeed.ringDrawn(tuned?.infoRing == true, tuned?.infoTitle == true)", ["WallpaperModeIsWiredTest"]),
     ("papel Por cima: o aviso de bateria baixa some no wallpaper", MAIN + "service/LiveSides.kt",
-     "override fun showBatteryLow(pct: Int): Boolean = batteryPill.request(", "override fun showBatteryLow(pct: Int): Boolean = !wallpaper && batteryPill.request(", ["WallpaperModeIsWiredTest"]),
+     "override fun showBatteryLow(pct: Int, plugged: Boolean): Boolean = batteryPill.request(", "override fun showBatteryLow(pct: Int, plugged: Boolean): Boolean = !wallpaper && batteryPill.request(", ["WallpaperModeIsWiredTest"]),
     ("papel Por cima: o anel de manobras vai ao painel com a chave ligada", MAIN + "dash/DashSession.kt",
      "private val ringOn: Boolean get() = !wallpaperMode && ringChosen", "private val ringOn: Boolean get() = ringChosen", ["DashSessionWallpaperModeTest"]),
     ("papel Por cima: o toque do joystick traz o anel de volta no wallpaper", MAIN + "dash/DashSession.kt",
@@ -11147,9 +11147,9 @@ MUTATIONS += [
     ("bateria-tela pílula: só some aos 21 %, a margem passa de 20", MAIN + "service/BatteryLowWatch.kt",
      "level != null && level >= rearmPct -> {", "level != null && level > rearmPct -> {", ["BatteryLowWatchTest"]),
     ("bateria-tela pílula: a margem de 16 a 19 % liga a pílula que não estava", MAIN + "service/BatteryLowWatch.kt",
-     "level != null && level <= lowPct && charging == false -> low = true", "level != null && level < rearmPct && charging == false -> low = true", ["BatteryLowWatchTest"]),
+     "level != null && level <= lowPct && losing(charging) -> low = true", "level != null && level < rearmPct && losing(charging) -> low = true", ["BatteryLowWatchTest"]),
     ("bateria-tela pílula: aos 15 % exatos ela não liga", MAIN + "service/BatteryLowWatch.kt",
-     "level != null && level <= lowPct && charging == false -> low = true", "level != null && level < lowPct && charging == false -> low = true", ["BatteryLowWatchTest"]),
+     "level != null && level <= lowPct && losing(charging) -> low = true", "level != null && level < lowPct && losing(charging) -> low = true", ["BatteryLowWatchTest"]),
     ("bateria-tela pílula: subir a 20 % não a desliga", MAIN + "service/BatteryLowWatch.kt",
      "            level != null && level >= rearmPct -> {\n                low = false\n", "            level != null && level >= rearmPct -> {\n", ["BatteryLowWatchTest"]),
     ("bateria-tela pílula: a pílula usa um limite de rearme só dela", MAIN + "service/BatteryLowWatch.kt",
@@ -18988,6 +18988,28 @@ MUTATIONS += [
     (_PN + "o ajuste trocado não é ouvido", _PNS, "                nightWatch.now()\n", "", _PNT),
     (_PN + "o receptor não é avisado", _PNS, "receiver.setNight(isNight)", "Unit", _PNT),
     (_PN + "vale a resposta guardada de um minuto", _PNS, "night = { nightAfresh() },", "night = { isNight() },", _PNT),
+]
+
+# Bateria fraca com o cabo ligado.
+_BC = "seis-a/Bateria no cabo: "
+_BCW = MAIN + "service/BatteryLowWatch.kt"
+_BCS = MAIN + "service/ProjectionService.kt"
+_BCT = ["BatteryLowWatchTest"]
+_BCI = ["BatteryLowIsWiredTest"]
+MUTATIONS += [
+    (_BC + "com o cabo ligado nunca avisa", _BCW, "charging == false || charging == true && draining", "charging == false", _BCT),
+    (_BC + "avisa com o cabo mesmo sem cair", _BCW, "charging == false || charging == true && draining", "charging != null", _BCT),
+    (_BC + "um ponto já é queda", _BCW, "const val FALL_PCT = 2", "const val FALL_PCT = 1", _BCT),
+    (_BC + "a queda é contada do nível da hora em que o cabo entrou", _BCW, "else maxOf(mark, level)", "else mark", _BCT),
+    (_BC + "o cabo tirado não esquece", _BCW, "            cableMark = null\n", "", _BCT),
+    (_BC + "a queda nunca acaba", _BCW, "if (turned) draining = !draining", "if (turned) draining = true", _BCT),
+    (_BC + "a pílula sai com o cabo mesmo caindo", _BCW, "charging == true && !draining -> {", "charging == true -> {", _BCT),
+    (_BC + "o serviço não sabe do cabo", _BCS, "val plugged = state.charging == true", "val plugged = false", _BCI),
+    (_BC + "a voz manda ligar o que está ligado", _BCS, "if (plugged) VoiceCue.BATTERY_LOW_PLUGGED else VoiceCue.BATTERY_LOW", "VoiceCue.BATTERY_LOW", _BCI),
+    (_BC + "o aviso do celular manda ligar o que está ligado", MAIN + "service/ProjectionNotification.kt",
+     "if (plugged) R.string.notif_text_battery_low_plugged else R.string.notif_text_battery_low", "R.string.notif_text_battery_low", _BCI),
+    (_BC + "a pílula manda ligar o que está ligado", MAIN + "service/LiveSides.kt",
+     "if (plugged) R.string.battery_pill_hint_plugged else R.string.battery_pill_hint", "R.string.battery_pill_hint", _BCI),
 ]
 
 if __name__ == "__main__":

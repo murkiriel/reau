@@ -22,13 +22,13 @@ class BatteryLowIsWiredTest {
         val warn = service.substringAfter("private fun warnIfBatteryLow").substringBefore("/**")
         assertTrue(warn, "val due = low.offer(pct, state.charging)" in warn && "val step = low.pillStep(dashUp)" in warn)
         assertTrue(warn, "if (due) {" in warn)
-        assertTrue("the voice says it with the notice", warn.indexOf("ProjectionNotification.showBatteryLow(this, pct)") in 0 until warn.indexOf("RiderVoice.speak(VoiceCue.BATTERY_LOW)"))
+        assertTrue("the voice says it with the notice", warn.indexOf("ProjectionNotification.showBatteryLow(this, pct, plugged)") in 0 until warn.indexOf("RiderVoice.speak(if (plugged) VoiceCue.BATTERY_LOW_PLUGGED else VoiceCue.BATTERY_LOW)"))
         assertTrue("armed again: the ride's mark is cleared", "if (low.takeRearmed()) {" in warn && "resumeBook.clearBatteryTold()" in warn)
-        assertTrue(warn, "ProjectionNotification.showBatteryLow(this, pct)" in warn)
-        assertTrue(warn, "val onDash = step.asks && sides?.showBatteryLow(pct) == true" in warn)
+        assertTrue(warn, "ProjectionNotification.showBatteryLow(this, pct, plugged)" in warn)
+        assertTrue(warn, "val onDash = step.asks && sides?.showBatteryLow(pct, plugged) == true" in warn)
         assertTrue(warn, "if (step.stops) {" in warn && "sides?.stopBatteryLow()" in warn)
         assertTrue(warn, "battery pill alternation stops at \$pct%: \${step.reason}" in warn)
-        assertTrue("the ride log says the level", "RideDiagnostics.warn(\n                \"battery\"," in warn && "battery at \$pct% with no charger" in warn)
+        assertTrue("the ride log says the level", "RideDiagnostics.warn(\n                \"battery\"," in warn && "battery at \$pct% \${if (plugged) \"and falling with the charger in\" else \"with no charger\"}" in warn)
     }
 
     @Test
@@ -74,19 +74,33 @@ class BatteryLowIsWiredTest {
     }
 
     @Test
+    fun `with the cable in the notice, the voice and the pill say their own words, and the words are in English and Portuguese`() {
+        val warn = source("service/ProjectionService.kt").substringAfter("private fun warnIfBatteryLow").substringBefore("/**")
+        assertTrue(warn, "val plugged = state.charging == true" in warn)
+        assertTrue(warn, "if (plugged) VoiceCue.BATTERY_LOW_PLUGGED else VoiceCue.BATTERY_LOW" in warn)
+        assertTrue("if (plugged) R.string.notif_text_battery_low_plugged else R.string.notif_text_battery_low" in source("service/ProjectionNotification.kt"))
+        assertTrue("if (plugged) R.string.battery_pill_hint_plugged else R.string.battery_pill_hint" in source("service/LiveSides.kt"))
+        for (dir in listOf("values", "values-pt")) {
+            val text = strings(dir)
+            assertTrue(dir, Regex("""name="notif_text_battery_low_plugged">[^<]*%1\${'$'}d%%""").containsMatchIn(text))
+            assertTrue(dir, "name=\"voice_battery_low_plugged\">" in text && "name=\"battery_pill_hint_plugged\">" in text)
+        }
+    }
+
+    @Test
     fun `the live sides put the pill between the call card's feed and the compositor, tell it the volume card, and release it`() {
         val live = source("service/LiveSides.kt")
         val pill = live.substringAfter("private val batteryPill = com.reau.app.dash.BatteryPill(").substringBefore("private fun callCardSwitch(")
         assertTrue(pill, "show = compositor::setCallCard" in pill)
         assertTrue(pill, "scope, ::callCardShown," in pill && "batteryPill.callChanged(WallpaperOverlays.drawn(wallpaper, notice))" in pill)
-        assertTrue(pill, "override fun showBatteryLow(pct: Int): Boolean = batteryPill.request(" in pill)
+        assertTrue(pill, "override fun showBatteryLow(pct: Int, plugged: Boolean): Boolean = batteryPill.request(" in pill)
         assertTrue(pill, "override fun stopBatteryLow() = batteryPill.stop()" in pill)
         assertTrue(pill, "R.string.battery_pill_level, pct" in pill && "R.string.battery_pill_hint" in pill)
         val volume = live.substringAfter("private fun volumeCardChanged() {").substringBefore("}\n")
         assertTrue(volume, "compositor.setVolumeCard(showing)" in volume && "batteryPill.volumeChanged(showing != null)" in volume)
         assertTrue("\"battery pill\" to { batteryPill.drop() }" in live)
         assertEquals("the compositor is given the call card's slot by the pill alone", 1, Regex("""compositor::setCallCard""").findAll(live).count())
-        assertTrue("the sides' answer is false without video", "fun showBatteryLow(pct: Int): Boolean = false" in source("service/ProjectionService.kt"))
+        assertTrue("the sides' answer is false without video", "fun showBatteryLow(pct: Int, plugged: Boolean): Boolean = false" in source("service/ProjectionService.kt"))
         assertTrue("and without video there is nothing to take off", "fun stopBatteryLow() = Unit" in source("service/ProjectionService.kt"))
     }
 

@@ -86,11 +86,11 @@ interface ProjectionSides {
     fun answerPanelPicture(returned: Boolean) = Unit
 
     /**
-     * The battery is at [pct] percent with no charger ([BatteryLowWatch]): the dash's video alternates the pill of the low battery, a minute on and a minute out, after a call
+     * The battery is at [pct] percent and falling, with no charger or with one that does not keep up ([plugged]; [BatteryLowWatch]): the dash's video alternates the pill of the low battery, a minute on and a minute out, after a call
      * or the volume card if one shows (the owner's decision of 26/11/2026; it was 5 s once). Asked at each look while it holds: the first starts the alternation, the next ones
      * only change the level in its words. True when the pill was taken; false when these sides have no video to show it on.
      */
-    fun showBatteryLow(pct: Int): Boolean = false
+    fun showBatteryLow(pct: Int, plugged: Boolean): Boolean = false
 
     /** The alternation of [showBatteryLow] ends (the charger came in, the battery went up, the dash went, the projection ended): the pill is taken off the video at once. */
     fun stopBatteryLow() = Unit
@@ -1121,7 +1121,7 @@ class ProjectionService : Service() {
     }
 
     /**
-     * The rider's notice that the battery is nearly out with no charger ([BatteryLowWatch]), once per fall (armed again after a rise to 20 %), and its line in the ride log: the level, and
+     * The rider's notice that the battery is nearly out, with no charger or falling with one in ([BatteryLowWatch]), once per fall (armed again after a rise to 20 %), and its line in the ride log: the level, and
      * whether the notice was posted or the rider has the app's notifications off (26/11/2026; the ride of 25/11 went from 12 % to 4 % in 2 minutes). The dash's pill is
      * another thing and has its own life: it alternates (a minute on, a minute out) at each look while the battery is low with no charger and the dash is up, and it
      * stops, said in the log, when the charger came in, the battery rose to 20 % (the notice's own margin) or the dash went; with the notice told already (a resumed ride) it still starts.
@@ -1136,16 +1136,18 @@ class ProjectionService : Service() {
             RideDiagnostics.log("battery", "battery back at $pct% (at or over ${BatteryLowWatch.REARM_PCT}%): a new low-battery notice is possible")
         }
         val step = low.pillStep(dashUp)
-        val onDash = step.asks && sides?.showBatteryLow(pct) == true
+        // With the cable in the words are others: "plug in the charger" would be wrong.
+        val plugged = state.charging == true
+        val onDash = step.asks && sides?.showBatteryLow(pct, plugged) == true
         if (due) {
-            val shown = ProjectionNotification.showBatteryLow(this, pct)
+            val shown = ProjectionNotification.showBatteryLow(this, pct, plugged)
             runCatching { resumeBook.recordBatteryTold() }
             // The same notice in the rider's headset when the spoken alerts are on (the switch is read by the voice itself); the notice is shown whatever happens there.
-            RiderVoice.speak(VoiceCue.BATTERY_LOW)
+            RiderVoice.speak(if (plugged) VoiceCue.BATTERY_LOW_PLUGGED else VoiceCue.BATTERY_LOW)
             val pill = if (onDash) "asked" else if (low.lowNow && !dashUp) "waiting for the dash" else "none"
             RideDiagnostics.warn(
                 "battery",
-                "battery at $pct% with no charger (at or under ${BatteryLowWatch.LOW_PCT}%): rider told the phone may shut down " +
+                "battery at $pct% ${if (plugged) "and falling with the charger in" else "with no charger"} (at or under ${BatteryLowWatch.LOW_PCT}%): rider told the phone may shut down " +
                     "(phone notice: ${if (shown) "shown" else "not shown, the app's notifications are off"}; dash pill: $pill)",
             )
         } else if (step == BatteryLowWatch.PillStep.START && onDash) {

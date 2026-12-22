@@ -414,20 +414,20 @@ object ProjectionNotification {
     }
 
     /**
-     * Told once per fall (armed again after a rise to 20 %) when the phone's battery is at [pct] percent with no charger ([BatteryLowWatch]), in the alert channel so it is heard with the
+     * Told once per fall (armed again after a rise to 20 %) when the phone's battery is at [pct] percent with no charger, or falling with one that does not keep up ([plugged]; [BatteryLowWatch]), in the alert channel so it is heard with the
      * screen off in a pocket (the ride of 25/11/2026 went from 12 % to 4 % in 2 minutes and the phone shut REau down). Nothing is posted when the rider has
      * the app's notifications off (Android 13 and later: no POST_NOTIFICATIONS); the answer says whether it was posted, for the ride log. It stays while the
      * projection runs (a resume after a death by the system keeps it, and does not post it again); [clearBatteryLow] takes it away when the projection ends, so a
      * notice about a ride that is over (and a phone that may be charging by now) is not left in the bar (26/11/2026).
      */
-    fun showBatteryLow(context: Context, pct: Int): Boolean {
+    fun showBatteryLow(context: Context, pct: Int, plugged: Boolean): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java)
         if (!manager.areNotificationsEnabled()) return false
         createAlertChannel(context)
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
         )
-        val text = context.getString(R.string.notif_text_battery_low, pct)
+        val text = context.getString(if (plugged) R.string.notif_text_battery_low_plugged else R.string.notif_text_battery_low, pct)
         val notification = Notification.Builder(context, ALERT_CHANNEL_ID)
             .setContentTitle(context.getString(R.string.notif_title_battery_low))
             .setContentText(text)
