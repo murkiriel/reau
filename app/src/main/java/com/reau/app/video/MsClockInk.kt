@@ -43,8 +43,8 @@ class MsClockInk {
             canvas.drawText(text, left + width * scale / 2f, top + height * scale / 2f - (paint.ascent() + paint.descent()) / 2f, paint)
         }
 
-        /** The compositor's clock layer, inking on [gl]. */
-        internal fun layer(gl: CompositorGl): MsClockLayer {
+        /** The compositor's clock layer, inking on [gl]; a failure goes to [log]. */
+        internal fun layer(gl: CompositorGl, log: (String) -> Unit): MsClockLayer {
             val ink = MsClockInk()
             return MsClockLayer(
                 paint = { text, look ->
@@ -52,6 +52,7 @@ class MsClockInk {
                     gl.drawClock(look.x, look.y)
                 },
                 drop = ink::release,
+                failed = { log("compositor: the millisecond clock failed and is off: $it") },
             )
         }
     }

@@ -157,7 +157,7 @@ class DashCompositor(private val log: (String) -> Unit) {
     private val frameBusy = FrameBusy(SystemClock::uptimeMillis)
     private var overlay = StatsOverlay()
     private var overlayText = StatsOverlay.latest
-    private val msClock = MsClockInk.layer(gl)
+    private val msClock = MsClockInk.layer(gl, log)
     private var buttonOverlay = ButtonOverlay()
     private var buttonText: ButtonText? = null
 
@@ -808,7 +808,7 @@ class DashCompositor(private val log: (String) -> Unit) {
     /**
      * The FPS test card on at [rate] frames a second, or off (0). Set by the video loop (it follows the rider's switch, the pace chosen and the heat's ceiling). While it is on every tick of the
      * clock draws a NEW frame, the numbered card ([FpsTestCard]) instead of Android Auto's picture, whether Android Auto sent a picture or not, and nothing is drawn outside the ticks (no burst,
-     * no redraw for the ring or the legend), so the frames go out at the pace and no other. The two texts of the debug settings stay over the card. Taken on the GL thread; going on starts the
+     * no redraw for the ring or the legend), so the frames go out at the pace and no other. The two texts of the debug settings and the millisecond clock stay over the card. Taken on the GL thread; going on starts the
      * count again at 0, and each switch is a line in the log.
      */
     fun setFpsTest(rate: Int) {

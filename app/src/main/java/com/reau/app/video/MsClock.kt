@@ -11,8 +11,8 @@ import java.util.TimeZone
  *
  * **What it does not measure:** anything before the compositor (Android Auto drawing the map, the link to Android Auto and its decoder: the map under the clock
  * may be older than the clock says), nor the time from a touch or a button to the picture. A frame stays on the dash until the next one, so a reading taken at
- * any instant also carries the age of that frame (up to one frame interval, 250 ms when the picture stands still): read it at the instant the number on the dash
- * changes, or keep the smallest of several readings. The phone's screen and the camera add about one of their own frames of error. The changing digits also give
+ * any instant also carries the age of that frame, up to one frame interval: with the picture standing still that is twice the moving one, about a third of a second
+ * at 6 fps, half a second at 4 and a whole second at 2. Read it at the instant the number on the dash changes, or keep the smallest of several readings. The phone's screen and the camera add about one of their own frames of error. The changing digits also give
  * the encoder a little more to send than a still picture would.
  */
 object MsClock {
@@ -48,11 +48,13 @@ object MsClock {
 /**
  * The clock's place in the compositor's frame (its thread only). Off, [draw] returns at once: no time is read, nothing is drawn and the frame is what it was.
  * On, every frame drawn, new or repeated, is stamped with the time it is drawn at. The pace is left as it is: a repeated frame is composed again anyway, so it
- * carries a new time, and drawing more often than usual would change the very delay being measured (and could pass the frame ceiling).
+ * carries a new time, and drawing more often than usual would change the very delay being measured (and could pass the frame ceiling). A clock that fails to draw
+ * goes off and says so ([failed]); the video goes on without it.
  */
 class MsClockLayer(
     private val paint: (String, MsClockOverlay) -> Unit,
     private val drop: () -> Unit,
+    private val failed: (Throwable) -> Unit = {},
     private val time: () -> Long = MsClock::now,
 ) {
     var look = MsClockOverlay()
@@ -68,6 +70,11 @@ class MsClockLayer(
     }
 
     fun draw() {
-        if (look.on) paint(MsClock.text(time()), look)
+        if (!look.on) return
+        runCatching { paint(MsClock.text(time()), look) }.onFailure {
+            look = look.copy(on = false)
+            drop()
+            failed(it)
+        }
     }
 }

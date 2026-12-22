@@ -18,7 +18,8 @@ data class MsClockOverlay(
         val Y = StatsOverlay.Y
         val SIZE = StatsOverlay.SIZE
 
-        // Centred, under the two other texts at their default places, well inside the round glass.
+        // Centred, under the two other texts at their default places, well inside the round glass. There it hides the top of the "picture stuck" badge, on purpose: smaller
+        // digits would be hard to read in a film, and a delay is not measured on a stuck picture.
         const val DEFAULT_X = 154
         const val DEFAULT_Y = 224
         const val DEFAULT_SIZE = 28

@@ -1,6 +1,7 @@
 package com.reau.app.video
 
 import com.reau.app.data.KeystoreBackedPrefsTest
+import com.reau.app.service.LiveTuning
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
 import java.io.File
@@ -103,6 +104,28 @@ class MsClockTest {
         layer.draw()
         assertEquals(2, painted.size)
         assertEquals(1, drops)
+    }
+
+    @Test
+    fun `a clock that fails to draw goes off, says so once and never stops the frame`() {
+        var tries = 0
+        var drops = 0
+        val failures = mutableListOf<String?>()
+        val layer = MsClockLayer({ _, _ -> tries++; error("no memory") }, { drops++ }, { failures += it.message }) { 0L }
+        layer.set(MsClockOverlay(on = true))
+        repeat(3) { layer.draw() }
+        assertFalse(layer.look.on)
+        assertEquals(listOf(1, 1), listOf(tries, drops))
+        assertEquals(listOf<String?>("no memory"), failures)
+    }
+
+    @Test
+    fun `the switch, the place and the size reach the running video, and nothing else is restarted`() {
+        val on = REauSettings(msClock = true)
+        val step = setOf(LiveTuning.Step.STATS_OVERLAY)
+        assertEquals(step, LiveTuning.steps(REauSettings(), on))
+        assertEquals(step, LiveTuning.steps(on, REauSettings()))
+        for (moved in listOf(on.copy(msClockX = 10), on.copy(msClockY = 10), on.copy(msClockSize = 40))) assertEquals(step, LiveTuning.steps(on, moved))
     }
 
     @Test
