@@ -71,7 +71,7 @@ class HelpByPanelTest {
         val words = mapOf(
             "values" to listOf("top right", "phone’s keyboard", "comes back by itself"),
             "values-pt" to listOf("canto superior direito", "teclado do celular", "volta sozinha"),
-            "values-es" to listOf("arriba a la derecha", "teclado del celular", "vuelve sola"),
+            "values-es" to listOf("arriba a la derecha", "teclado del teléfono", "vuelve sola"),
             "values-hi" to listOf("ऊपर दाएँ कोने", "फ़ोन का कीबोर्ड", "अपने आप लौट"),
             "values-it" to listOf("in alto a destra", "tastiera del telefono", "torna da solo"),
             "values-th" to listOf("มุมขวาบน", "แป้นพิมพ์ของโทรศัพท์", "กลับสู่หน้าจอเต็มเอง"),

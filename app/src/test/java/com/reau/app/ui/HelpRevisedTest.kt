@@ -93,7 +93,7 @@ class HelpRevisedTest {
     @Test
     fun `the first step of the head unit server says it lasts until the phone restarts, in each language`() {
         val said = mapOf(
-            "pt" to "vale até reiniciar o celular", "en" to "until the phone restarts", "es" to "hasta reiniciar el celular", "it" to "fino al riavvio del telefono", "de" to "bis zum Neustart des Handys",
+            "pt" to "vale até reiniciar o celular", "en" to "until the phone restarts", "es" to "hasta reiniciar el teléfono", "it" to "fino al riavvio del telefono", "de" to "bis zum Neustart des Handys",
             "fr" to "jusqu\\'au redémarrage du téléphone", "hi" to "रीस्टार्ट होने तक", "th" to "จนกว่าจะรีสตาร์ตโทรศัพท์", "id" to "sampai ponsel dimulai ulang", "ko" to "휴대전화를 다시 시작할 때까지",
         )
         for ((language, phrase) in said) assertTrue("$language: ${text(language, "first_steps_2")}", text(language, "first_steps_2").contains(phrase))

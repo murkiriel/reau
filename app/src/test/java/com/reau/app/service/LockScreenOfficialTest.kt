@@ -123,7 +123,7 @@ class LockScreenOfficialTest {
         assertEquals("Guarde no bolso que a tela apagará", string("values-pt", "lock_hint_pocket"))
         assertEquals("Do not use the phone’s lock button", string("values", "lock_hint_power"))
         assertEquals("Put it in your pocket and the screen will go off", string("values", "lock_hint_pocket"))
-        assertEquals("No uses el botón de bloqueo del celular", string("values-es", "lock_hint_power"))
+        assertEquals("No uses el botón de bloqueo del teléfono", string("values-es", "lock_hint_power"))
         assertEquals("Guárdalo en el bolsillo y la pantalla se apagará", string("values-es", "lock_hint_pocket"))
         for (key in listOf("lock_hint_power", "lock_hint_pocket")) {
             assertTrue(key, string("values-hi", key).let { it.isNotBlank() && it.length <= 60 && it != string("values", key) })

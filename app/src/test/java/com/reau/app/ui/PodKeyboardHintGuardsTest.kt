@@ -77,7 +77,7 @@ class PodKeyboardHintGuardsTest {
         val words = mapOf(
             "values" to listOf("Small keys?", "box and an arrow", "phone’s keyboard"),
             "values-pt" to listOf("Teclas pequenas?", "caixa com seta", "teclado do celular"),
-            "values-es" to listOf("¿Teclas pequeñas?", "caja y una flecha", "teclado del celular"),
+            "values-es" to listOf("¿Teclas pequeñas?", "caja y una flecha", "teclado del teléfono"),
             "values-hi" to listOf("छोटी हैं?", "बॉक्स और तीर", "फ़ोन का कीबोर्ड"),
             "values-it" to listOf("Tasti piccoli?", "riquadro e una freccia", "tastiera del telefono"),
             "values-th" to listOf("ปุ่มเล็กไป?", "กล่องกับลูกศร", "แป้นพิมพ์ของโทรศัพท์"),

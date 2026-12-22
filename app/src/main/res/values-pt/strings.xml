@@ -464,7 +464,7 @@
     </plurals>
     <string name="tile_data">Seus dados</string>
     <string name="tile_data_sub">O que sai e fica</string>
-    <string name="tile_card_sub">Imagem do painel</string>
+    <string name="tile_card_sub">Imagem para o painel</string>
     <string name="reason_stopped">Ligue a projeção</string>
     <string name="reason_waiting">Esperando a imagem</string>
     <string name="reason_card">Fora do modo wallpaper</string>

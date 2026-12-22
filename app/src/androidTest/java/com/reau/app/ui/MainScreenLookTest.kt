@@ -154,7 +154,7 @@ class MainScreenLookTest {
     @Test
     fun theWallpaperShortcutOpensItsScreen() {
         show(MainUiState(Projection()))
-        tileSub("open_wallpaper", "Imagem do painel")
+        tileSub("open_wallpaper", "Imagem para o painel")
         tile("open_wallpaper").performClick()
         assertEquals(listOf("wallpaper"), opened)
     }
