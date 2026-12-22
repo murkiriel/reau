@@ -160,6 +160,7 @@
 
     <!-- Dash Wi-Fi errors (DashWifiManager). -->
     <string name="dash_err_ssid_not_found">Dash Wi-Fi \'%1$s\' not found nearby — check that it’s on and in range</string>
+    <string name="dash_err_dash_gone">The dash Wi-Fi \'%1$s\' went away after connecting — check that the motorcycle is still on</string>
     <string name="dash_err_auth_failed">The dash Wi-Fi \'%1$s\' is in range, but Android did not finish joining it (the phone may be slow to join with the screen off, the Android prompt may have been declined, or the password may be wrong). REau tries again by itself</string>
     <string name="dash_err_not_found_or_password">Couldn’t connect to \'%1$s\' — network not found or wrong password</string>
     <string name="dash_err_dash_stuck">The dash Wi-Fi \'%1$s\' is refusing the connection. If the password is still the dash’s default one, the dash has frozen: turn the motorcycle off with the ignition key, wait about 20 seconds and turn it back on; REau keeps trying on its own</string>

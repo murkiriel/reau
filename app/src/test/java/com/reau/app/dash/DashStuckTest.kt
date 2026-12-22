@@ -1,5 +1,6 @@
 package com.reau.app.dash
 
+import com.reau.app.R
 import com.reau.app.dash.JoinRules.Refusal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,8 +44,9 @@ class DashStuckTest {
     }
 
     @Test
-    fun `the rider reads the same words for a dash that went away as for one never found`() {
-        assertEquals(Refusal.NOT_FOUND.message("RE_AB12_345678"), Refusal.GONE_AFTER_JOIN.message("RE_AB12_345678"))
+    fun `the rider reads that the dash went away after connecting, and a dash never found keeps its own words`() {
+        assertEquals(R.string.dash_err_dash_gone, Refusal.GONE_AFTER_JOIN.message("RE_AB12_345678").first)
+        assertEquals(R.string.dash_err_ssid_not_found, Refusal.NOT_FOUND.message("RE_AB12_345678").first)
     }
 
     @Test

@@ -158,6 +158,7 @@
 
     <!-- Dash Wi-Fi errors (DashWifiManager). -->
     <string name="dash_err_ssid_not_found">Wi‑Fi do painel \'%1$s\' não encontrado por perto — confira se está ligado e ao alcance</string>
+    <string name="dash_err_dash_gone">O Wi‑Fi do painel \'%1$s\' sumiu depois de ter conectado — confira se a moto continua ligada</string>
     <string name="dash_err_auth_failed">O Wi‑Fi do painel \'%1$s\' está ao alcance, mas o Android não terminou de entrar nele (com a tela apagada o celular pode demorar a entrar, a janela do Android pode ter sido recusada ou a senha pode estar errada). O REau tenta de novo sozinho</string>
     <string name="dash_err_not_found_or_password">Não deu pra conectar em \'%1$s\' — rede não encontrada ou senha errada</string>
     <string name="dash_err_dash_stuck">O Wi‑Fi do painel \'%1$s\' está recusando a conexão. Se a senha ainda é a senha padrão do painel, ele travou: desligue a moto pela chave, espere uns 20 segundos e ligue de novo; o REau volta a tentar sozinho</string>

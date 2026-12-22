@@ -19029,6 +19029,14 @@ MUTATIONS += [
      "englishString(this, VoiceWords.of(cue))", "getString(VoiceWords.of(cue))", _VIT),
     (_VI + "idioma que falta conta como presente", _VIA, "language != TextToSpeech.LANG_MISSING_DATA && ", "", _VIT),
 ]
+# Painel que some depois de conectar (22/12/2026): a recusa tem palavras próprias.
+MUTATIONS += [
+    ("Painel sumiu: diz outra vez que não foi encontrado por perto", MAIN + "dash/JoinRefusal.kt",
+     "GONE_AFTER_JOIN(com.reau.app.R.string.dash_err_dash_gone)", "GONE_AFTER_JOIN(com.reau.app.R.string.dash_err_ssid_not_found)", ["DashStuckTest", "DashNameInLogsTest"]),
+    ("Painel sumiu: o nunca encontrado também diz que sumiu", MAIN + "dash/JoinRefusal.kt",
+     "NOT_FOUND(com.reau.app.R.string.dash_err_ssid_not_found)", "NOT_FOUND(com.reau.app.R.string.dash_err_dash_gone)", ["DashStuckTest", "DashNameInLogsTest"]),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

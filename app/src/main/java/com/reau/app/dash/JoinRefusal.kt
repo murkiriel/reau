@@ -17,9 +17,8 @@ internal object JoinRules {
     /** Why a first request for the dash's network failed, as far as REau can tell (DashStuckTest). */
     enum class Refusal(private val words: Int) {
         NOT_FOUND(com.reau.app.R.string.dash_err_ssid_not_found),
-        // The dash was on this bike network a moment ago and the scan no longer sees it. The rider is told the same
-        // words as NOT_FOUND; only the log tells them apart.
-        GONE_AFTER_JOIN(com.reau.app.R.string.dash_err_ssid_not_found),
+        // The dash was on this bike network a moment ago and the scan no longer sees it: its words say it went away, not that it never came.
+        GONE_AFTER_JOIN(com.reau.app.R.string.dash_err_dash_gone),
         SEEN_NOT_JOINED(com.reau.app.R.string.dash_err_auth_failed),
         UNKNOWN(com.reau.app.R.string.dash_err_not_found_or_password),
         // Evaluated only in the "initial connect" branch of onUnavailable and shown on the screen. A dash that hangs in the middle of a ride (the

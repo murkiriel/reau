@@ -32,7 +32,7 @@ class DashNameInLogsTest {
     fun `each Wi-Fi refusal keeps its own words and carries the name masked`() {
         val words = mapOf(
             JoinRules.Refusal.NOT_FOUND to R.string.dash_err_ssid_not_found,
-            JoinRules.Refusal.GONE_AFTER_JOIN to R.string.dash_err_ssid_not_found,
+            JoinRules.Refusal.GONE_AFTER_JOIN to R.string.dash_err_dash_gone,
             JoinRules.Refusal.SEEN_NOT_JOINED to R.string.dash_err_auth_failed,
             JoinRules.Refusal.UNKNOWN to R.string.dash_err_not_found_or_password,
             JoinRules.Refusal.DASH_STUCK to R.string.dash_err_dash_stuck,
