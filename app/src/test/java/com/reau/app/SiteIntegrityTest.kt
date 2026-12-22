@@ -488,11 +488,13 @@ class SiteIntegrityTest {
             assertFalse("$language: no picture left in a comment", "<!--" in page)
             assertTrue("$language: the home page leads to it", "href=\"pod.html\"" in File(docs, "$language/index.html").readText().substringAfter("<h2 id=\"pod\">").substringBefore("</p>"))
             assertTrue("$language: section 17 leads to it", "href=\"pod.html\"" in File(docs, "$language/faq.html").readText().substringAfter("<h2>17. Tripper Pod</h2>").substringBefore("</div>"))
-            val words = said(page)
+            // What to tap is in bold; the captions of the pictures repeat some of the names, so the whole page would hide a wrong one in the steps.
+            val words = said(Regex("""<strong>.*?</strong>""").findAll(page).joinToString(" | ") { it.value })
             for (key in listOf(
-                "panel_ask_title", "panel_ask_continue_pod", "group_panel_type", "panel_type_title", "pod_orientation_title", "pod_landscape_size_title", "pod_landscape_size_large", "pod_landscape_size_larger",
+                "panel_ask_title", "panel_ask_continue_pod", "group_panel_type", "panel_type_title", "pod_orientation_title", "pod_landscape_size_title",
                 "warn_pod_pin_title", "tile_aa_screen", "tile_wifi", "pod_back_title", "pod_back_allow", "pod_screen_back_title", "group_on_pod", "caller_title_pod", "group_voice",
             )) assertTrue("$language: names $key as the app does", said(uiString(language, key)) in words)
+            for (key in listOf("pod_landscape_size_large", "pod_landscape_size_larger")) assertTrue("$language: names $key as the app does", said(uiString(language, key)) in said(page))
             val suffix = if (language == "pt") "" else "_$language"
             val pictures = Regex("""<figure><a class="zoom" href="../assets/img/([^"]+)"><img width="(\d+)" height="(\d+)" src="../assets/img/([^"]+)" alt="[^"]+" loading="lazy"></a><figcaption>([^<]+)</figcaption></figure>""")
                 .findAll(page).map { it.groupValues }.toList()
