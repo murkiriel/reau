@@ -13566,7 +13566,7 @@ MUTATIONS += [
     ("Pod E3: o servidor local aceita só um tipo de escrita", MAIN + "pod/AndroidPodTransport.kt",
      "PodGatt.SERVER_PROPERTIES, BluetoothGattCharacteristic.PERMISSION_WRITE", "PodGatt.PROPERTY_WRITE, BluetoothGattCharacteristic.PERMISSION_WRITE", WIRED),
     ("Pod E3: a falha de permissão derruba o aplicativo", MAIN + "pod/AndroidPodTransport.kt",
-     "        } catch (e: SecurityException) {\n            say(\"$what: the system refused (${e.javaClass.simpleName})\")\n            null\n        }", "        } finally {\n        }", WIRED),
+     "        } catch (e: SecurityException) {\n            say(\"$what: the system refused (${e.javaClass.simpleName})\")\n            null\n        }", "        } catch (e: SecurityException) {\n            throw e\n        }", WIRED),
     ("Pod E3: a linha de busca diz o endereço", MAIN + "pod/AndroidPodTransport.kt",
      'say("scan: a pod was found")', 'say("scan: a pod was found at ${found?.address}")', WIRED),
     ("Pod E3: o Pod achado não é lembrado", MAIN + "pod/AndroidPodTransport.kt",

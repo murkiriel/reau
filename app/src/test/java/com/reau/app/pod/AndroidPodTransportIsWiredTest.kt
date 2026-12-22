@@ -32,6 +32,13 @@ class AndroidPodTransportIsWiredTest {
         val secure = source.substringAfter("private fun <T> secure(").substringBefore("private fun post(")
         assertTrue("the scanner throws it with Bluetooth off", "catch (e: IllegalStateException)" in secure)
         assertTrue("a permission taken back", "catch (e: SecurityException)" in secure)
+        val refusals = secure.split("} catch (e: ").drop(1).map { it.substringBefore("\n        }").trimEnd() }
+        assertEquals("both are caught", 2, refusals.size)
+        for (refusal in refusals) {
+            assertTrue("the refusal is said: $refusal", "say(\"" in refusal)
+            assertEquals("and nothing is given back or thrown again: $refusal", "null", refusal.lines().last().trim())
+            assertFalse("a refusal thrown again is a crash: $refusal", "throw" in refusal.lines().filterNot { it.trimStart().startsWith("//") }.joinToString("\n"))
+        }
         for (call in listOf("adapter?.bluetoothLeScanner }", "scanner.startScan(filters, settings, callback) }", "adapter?.bluetoothLeScanner?.stopScan(callback) }")) {
             has("secure(\"scan\") { $call")
         }
