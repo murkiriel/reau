@@ -56,8 +56,8 @@ data class WallpaperGalleryState(
     /** Only [id] marked (the rider chose that picture to be the wallpaper), and looked at. */
     fun onlyMarked(id: String): WallpaperGalleryState = copy(marked = setOf(id), focus = id)
 
-    /** No picture marked: the wallpaper goes back to the default one. The pictures stay in the gallery. */
-    fun unmarkedAll(): WallpaperGalleryState = copy(marked = emptySet())
+    /** No picture marked nor looked at: the wallpaper goes back to the default one, and the preview shows it. The pictures stay in the gallery. */
+    fun unmarkedAll(): WallpaperGalleryState = copy(marked = emptySet(), focus = null)
 
     fun focused(id: String): WallpaperGalleryState = copy(focus = id)
 

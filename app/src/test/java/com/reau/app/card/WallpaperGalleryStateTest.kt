@@ -87,7 +87,8 @@ class WallpaperGalleryStateTest {
         val state = WallpaperGalleryState(users = listOf("u1"), marked = setOf("u1"), focus = "u1").unmarkedAll()
         assertTrue(state.marked.isEmpty())
         assertEquals(listOf("u1"), state.users)
-        assertEquals("u1", state.focus)
+        assertNull("the preview shows the default picture, not the last one looked at (22/12/2026)", state.focus)
+        assertNull("and so when the app opens again", WallpaperGalleryState.parse(state.serialized()).focus)
     }
 
     @Test

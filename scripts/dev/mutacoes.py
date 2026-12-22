@@ -11876,6 +11876,8 @@ FC = MAIN + "card/FrameCache.kt"
 IN = MAIN + "card/WallpaperIntake.kt"
 LS = MAIN + "service/LiveSides.kt"
 MUTATIONS += [
+    ("Galeria 22/12: voltar ao padrão deixa a última foto olhada na prévia", GS,
+     "copy(marked = emptySet(), focus = null)", "copy(marked = emptySet())", ["WallpaperGalleryStateTest"]),
     ("selo Galeria: o número do slide aparece com uma marcada só", GS,
      "return if (slides.size >= 2) slides.indexOf(id)", "return if (slides.size >= 1) slides.indexOf(id)", ["WallpaperGalleryStateTest"]),
     ("selo Galeria: o número do slide sai na ordem em que se marcou e não na da galeria", GS,
