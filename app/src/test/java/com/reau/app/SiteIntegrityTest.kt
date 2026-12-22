@@ -433,11 +433,48 @@ class SiteIntegrityTest {
         }
     }
 
+    /**
+     * The Tripper Pod's own page (pod.html): led to from the home page and from section 17 of the questions, with no test mark and no word of the test build, with the app's own names for what it tells to
+     * tap, and with its four pictures: the choice of the panel, the permission and the settings in the page's language, and the one full screen, whose map is in Portuguese (the other nine languages say it).
+     */
+    @Test
+    fun `the page of the Tripper Pod has no test mark, uses the app's words and shows its four pictures, in the ten languages`() {
+        val inPortuguese = mapOf(
+            "en" to "in Portuguese", "es" to "en portugués", "it" to "in portoghese", "de" to "auf Portugiesisch", "fr" to "en portugais", "hi" to "पुर्तगाली", "th" to "ภาษาโปรตุเกส", "id" to "berbahasa Portugis",
+            "ko" to "포르투갈어",
+        )
+        for (language in languages) {
+            val page = File(docs, "$language/pod.html").readText()
+            assertTrue("$language: the title has no test mark", "<title>Tripper Pod · REau</title>" in page && "<h1>Tripper Pod</h1>" in page)
+            assertFalse("$language: the Pod is in the published app", "REau Dev" in page || "install.html#dev" in page)
+            assertTrue("$language: since 0.5.0", "0.5.0" in page.substringAfter("id=\"desde\"").substringBefore("</div>"))
+            assertFalse("$language: no picture left in a comment", "<!--" in page)
+            assertTrue("$language: the home page leads to it", "href=\"pod.html\"" in File(docs, "$language/index.html").readText().substringAfter("<h2 id=\"pod\">").substringBefore("</p>"))
+            assertTrue("$language: section 17 leads to it", "href=\"pod.html\"" in File(docs, "$language/faq.html").readText().substringAfter("<h2>17. Tripper Pod</h2>").substringBefore("</div>"))
+            val words = said(page)
+            for (key in listOf(
+                "panel_ask_title", "panel_ask_continue_pod", "group_panel_type", "panel_type_title", "pod_orientation_title", "pod_landscape_size_title", "pod_landscape_size_large", "pod_landscape_size_larger",
+                "warn_pod_pin_title", "tile_aa_screen", "tile_wifi", "pod_back_title", "pod_back_allow", "pod_screen_back_title", "group_on_pod", "caller_title_pod", "group_voice",
+            )) assertTrue("$language: names $key as the app does", said(uiString(language, key)) in words)
+            val suffix = if (language == "pt") "" else "_$language"
+            val pictures = Regex("""<figure><a class="zoom" href="../assets/img/([^"]+)"><img width="(\d+)" height="(\d+)" src="../assets/img/([^"]+)" alt="[^"]+" loading="lazy"></a><figcaption>([^<]+)</figcaption></figure>""")
+                .findAll(page).map { it.groupValues }.toList()
+            assertEquals("$language: the four pictures", listOf("pod_panel_choice$suffix.jpg", "pod_nearby$suffix.jpg", "pod_fullscreen.jpg", "pod_settings$suffix.jpg"), pictures.map { it[4] })
+            for (picture in pictures) {
+                assertEquals("$language: ${picture[4]} opens itself", picture[4], picture[1])
+                val image = javax.imageio.ImageIO.read(File(docs, "assets/img/${picture[4]}"))
+                assertEquals("$language: ${picture[4]}: its size", "${image.width}x${image.height}", "${picture[2]}x${picture[3]}")
+            }
+            if (language != "pt") assertTrue("$language: the full screen's caption says it is in Portuguese", inPortuguese.getValue(language) in pictures[2][5])
+        }
+    }
+
     /** The script that swaps the language of the page without a reload knows the ten, and a language with no subtitle of its own in the player keeps the English one. */
     @Test
     fun `the script of the site knows the ten languages and keeps the English subtitles for a language with none`() {
         val js = File(docs, "assets/site.js").readText()
         assertTrue("the ten, in order", "var LANGS=['pt','en','es','it','de','fr','hi','th','id','ko'],LRE='(pt|en|es|it|de|fr|hi|th|id|ko)';" in js)
+        assertTrue("a picture of the page's language is swapped with its size, not only its text", Regex("""KEEP=\[[^]]*'src','width','height']""").containsMatchIn(js))
         assertTrue("an unknown language is Portuguese, the site's first", "function known(g){return LANGS.indexOf(g)>-1?g:'pt';}" in js)
         assertTrue("the subtitle of a language with none is the English one", "===l;})?l:'en';" in js)
         assertTrue("the label of the button that goes back to the top is in each language", Regex("""it:'[^']+',de:'[^']+',fr:'[^']+',hi:'[^']+',th:'[^']+',id:'[^']+',ko:'[^']+'""").containsMatchIn(js))
