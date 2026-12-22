@@ -28,6 +28,16 @@ class AndroidPodTransportIsWiredTest {
     }
 
     @Test
+    fun `Bluetooth switched off between the check and the call is a refusal, not a crash`() {
+        val secure = source.substringAfter("private fun <T> secure(").substringBefore("private fun post(")
+        assertTrue("the scanner throws it with Bluetooth off", "catch (e: IllegalStateException)" in secure)
+        assertTrue("a permission taken back", "catch (e: SecurityException)" in secure)
+        for (call in listOf("adapter?.bluetoothLeScanner }", "scanner.startScan(filters, settings, callback) }", "adapter?.bluetoothLeScanner?.stopScan(callback) }")) {
+            has("secure(\"scan\") { $call")
+        }
+    }
+
+    @Test
     fun `the connection is LE, with no auto-connect, and asks for no MTU, no bond and no advertising`() {
         has("device.connectGatt(appContext, false, ClientCallback(mine), BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, handler)")
         for (never in listOf("requestMtu", "createBond", "requestConnectionPriority", "setPreferredPhy", "startAdvertising", "BluetoothLeAdvertiser", "BLUETOOTH_ADVERTISE")) {

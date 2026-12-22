@@ -13468,6 +13468,8 @@ MUTATIONS += [
     ("Pod E3: o Android 11 pede as permissões do 12", MAIN + "pod/PodGatt.kt",
      "private const val ANDROID_12 = 31", "private const val ANDROID_12 = 30", GATT),
     # ---- the transport's calls ----
+    ("Pod Bluetooth 22/12: desligado no instante da busca derruba o app", MAIN + "pod/AndroidPodTransport.kt",
+     "catch (e: IllegalStateException)", "catch (e: java.io.IOException)", WIRED),
     ("Pod E3: a busca não filtra pelo serviço", MAIN + "pod/AndroidPodTransport.kt",
      "ScanFilter.Builder().setServiceUuid(ParcelUuid(PodGatt.SERVICE_UUID))\n", "ScanFilter.Builder()\n", WIRED),
     ("Pod E3: o Pod guardado não filtra a busca pelo endereço", MAIN + "pod/AndroidPodTransport.kt",

@@ -109,7 +109,7 @@ class AndroidPodTransport(
         ContextCompat.checkSelfPermission(appContext, it) == PackageManager.PERMISSION_GRANTED
     }.isEmpty()
 
-    /** Runs [call] when the permissions are there, and says (once) what stopped it; null when it did not run or a permission was taken in the meantime. */
+    /** Runs [call] when the permissions are there, and says (once) what stopped it; null when it did not run, or the permission or the Bluetooth went away in the meantime. */
     private fun <T> secure(what: String, call: () -> T): T? {
         if (!allowed()) {
             say("$what: the Bluetooth permission is missing")
@@ -119,6 +119,10 @@ class AndroidPodTransport(
             call()
         } catch (e: SecurityException) {
             say("$what: the system refused (${e.javaClass.simpleName})")
+            null
+        } catch (e: IllegalStateException) {
+            // Bluetooth switched off between the check and the call (the scanner throws this): as a refusal, and the next try finds it off.
+            say("$what: Bluetooth went off meanwhile (${e.javaClass.simpleName})")
             null
         }
     }
