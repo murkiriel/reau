@@ -18726,5 +18726,62 @@ MUTATIONS += [
 ]
 
 
+# 22/12/2026: o celular diz o que o Pod faz (pronto, esperando a distância), a posição da tela cheia trava com o REau ligado e é conferida na tela, e o quadro de reserva é avisado.
+P5R = ["PodRouteTest"]
+P5G = ["PodRotationGuardTest"]
+P5W = ["PodNoticesWiredTest"]
+_P5 = "Pod 0.5.0 22/12: "
+P5ADAPTER = MAIN + "pod/PodNavAdapter.kt"
+P5GUARD = MAIN + "ui/PodRotationGuard.kt"
+P5WINDOW = MAIN + "ui/PodScreenWindow.kt"
+P5NOTICES = MAIN + "ui/PodNotices.kt"
+P5PANEL = MAIN + "ui/PanelTypeUi.kt"
+MUTATIONS += [
+    (_P5 + "a rota sem distância passa por Pod pronto", P5ADAPTER,
+     "last.active && !last.rerouting -> PodRoute.WAITING_DISTANCE", "last.active && !last.rerouting -> PodRoute.NONE", P5R),
+    (_P5 + "o recálculo espera a distância", P5ADAPTER,
+     "last.active && !last.rerouting -> PodRoute.WAITING_DISTANCE", "last.active -> PodRoute.WAITING_DISTANCE", P5R),
+    (_P5 + "o drive não conta a rota", MAIN + "pod/PodDrive.kt",
+     "onRoute(adapter.routeOf(screen))", "Unit", P5R),
+    (_P5 + "o reinício guarda a rota anterior", MAIN + "pod/PodDrive.kt",
+     "onRoute(PodRoute.NONE)", "Unit", P5R),
+    (_P5 + "o título diz setas indo sem rota", MAIN + "ui/ScreenText.kt",
+     "PodRoute.NONE -> R.string.headline_pod_idle", "PodRoute.NONE -> R.string.headline_pod_ready", P5R),
+    (_P5 + "o título da tela inicial ignora a rota", MAIN + "ui/MainScreen.kt",
+     "ScreenText.headline(p.headline, route)", "ScreenText.headline(p.headline)", P5W),
+    (_P5 + "o PodSides não publica a rota", MAIN + "service/PodSides.kt",
+     "        onRoute = PodRouteNow::set,\n", "", P5W),
+    (_P5 + "a trava é pedida sem limite", P5GUARD,
+     "asks < limit -> Verdict.ASK_AGAIN", "asks >= 0 -> Verdict.ASK_AGAIN", P5G),
+    (_P5 + "a tela dividida passa por obedecida", P5GUARD,
+     "!multiWindow && (rotation == null", "(rotation == null", P5G),
+    (_P5 + "o pedido de novo não solta a trava antes", MAIN + "ui/PodOrientationRestorer.kt",
+     "        host.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED\n", "", P5G),
+    (_P5 + "a posição muda com o REau ligado", P5GUARD,
+     "if (projectionOn) after.copy(podOrientation = before.podOrientation) else after", "after", P5G),
+    (_P5 + "a tela cheia não pede a trava de novo", P5WINDOW,
+     "if (verdict == PodRotationGuard.Verdict.ASK_AGAIN) hold.reask()", "", P5W),
+    (_P5 + "a tela cheia não avisa a posição ignorada", P5WINDOW,
+     "tell(verdict != PodRotationGuard.Verdict.OBEYED)", "tell(false)", P5W),
+    (_P5 + "os avisos saem da tela cheia", MAIN + "ui/PodAndroidAutoScreen.kt",
+     "                PodScreenNotices(edge, barDp, pads, disobeyed)\n", "", P5W),
+    (_P5 + "a espera some da tela cheia", P5NOTICES,
+     "if (route == PodRoute.WAITING_DISTANCE)", "if (false)", P5W),
+    (_P5 + "o aviso de espera toma o toque do Android Auto", P5NOTICES,
+     ".then(if (onClose != null) Modifier.countsAsTouch() else Modifier)", ".countsAsTouch()", P5W),
+    (_P5 + "o quadro de reserva não é reconhecido", MAIN + "video/PodVideoPlan.kt",
+     "get() = size == AaVideoSize.LANDSCAPE_800X480", "get() = false", P5G),
+    (_P5 + "a tela inicial não avisa o quadro de reserva", MAIN + "ui/MainScreen.kt",
+     "                    if (p.podMode && p.phase == Phase.RUNNING) PodFallbackWarning()\n", "", P5W),
+    (_P5 + "a linha da posição não trava", P5PANEL,
+     'tag = "pod_orientation", enabled = !locked,', 'tag = "pod_orientation",', P5W),
+    (_P5 + "os botões travados ainda tocam", MAIN + "ui/components/RowParts.kt",
+     "selected = chosen, enabled = enabled, role", "selected = chosen, role", P5W),
+    (_P5 + "o MainActivity salva a posição com o REau ligado", MAIN + "MainActivity.kt",
+     "save(com.reau.app.ui.keepPodOrientation(before, after, ProjectionService.projection.value.phase != Phase.STOPPED))", "save(after)", P5W),
+    (_P5 + "o grupo do Pod não diz que não há mapa", P5PANEL,
+     "stringResource(R.string.pod_no_map)", "stringResource(R.string.panel_type_sub)", P5W),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
