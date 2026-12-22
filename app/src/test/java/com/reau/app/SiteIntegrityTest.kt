@@ -528,6 +528,8 @@ class SiteIntegrityTest {
         for (language in languages) {
             assertTrue("404: a block in $language", Regex("""<section lang="[^"]+" data-l="$language" """).containsMatchIn(notFound))
             assertTrue("404: the way back to /reau/$language/", "href=\"/reau/$language/\"" in notFound)
+            val block = notFound.substringAfter(" data-l=\"$language\" data-title=").substringBefore("</section>")
+            assertTrue("404: the button of the $language block", "<a class=\"btn p\" href=\"/reau/$language/\">" in block)
             assertTrue("home: the redirect knows $language", "'$language'" in home)
         }
         assertTrue("the whole code of the browser's language counts: Konkani (kok) is not Korean", "toLowerCase().split('-')[0]" in home && "toLowerCase().split('-')[0]" in notFound)
