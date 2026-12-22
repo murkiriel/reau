@@ -127,7 +127,7 @@ interface FocusPort {
  *
  * One phrase at a time: one asked while another is being said is dropped. A phrase whose end never comes is given up after [MAX_SPEECH_MS].
  */
-@Suppress("LongParameterList") // the switch, the words and their English, the language, the engine, the focus, the clock and the log: each is what a test replaces
+@Suppress("LongParameterList") // the switch, the words (in English too), the language, the engine, the focus, the clock, the log: a test replaces each
 class RiderVoice(
     private val enabled: () -> Boolean,
     private val words: (VoiceCue) -> String,

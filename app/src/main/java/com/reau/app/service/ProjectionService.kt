@@ -1148,7 +1148,8 @@ class ProjectionService : Service() {
             val pill = if (onDash) "asked" else if (low.lowNow && !dashUp) "waiting for the dash" else "none"
             RideDiagnostics.warn(
                 "battery",
-                "battery at $pct% ${if (plugged) "and falling with the charger in" else "with no charger"} (at or under ${BatteryLowWatch.LOW_PCT}%): rider told the phone may shut down " +
+                "battery at $pct% ${if (plugged) "and falling with the charger in" else "with no charger"} " +
+                    "(at or under ${BatteryLowWatch.LOW_PCT}%): rider told the phone may shut down " +
                     "(phone notice: ${if (shown) "shown" else "not shown, the app's notifications are off"}; dash pill: $pill)",
             )
         } else if (step == BatteryLowWatch.PillStep.START && onDash) {

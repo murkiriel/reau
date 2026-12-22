@@ -284,22 +284,10 @@ object InfoRing {
         val all = quarters(forecast)
         val past = all.lastOrNull { !it.end.isAfter(now) }
         val future = all.filter { it.end.isAfter(now) }
-        // The quarter that holds this moment: a list that begins later has none.
-        val current = future.firstOrNull()?.takeIf { !it.end.minusMinutes(QUARTER_MIN).isAfter(now) }
-        fun likely(q: Quarter): Boolean {
-            if (real) return true
-            val hour = q.end.minusMinutes(1).truncatedTo(ChronoUnit.HOURS).toString()
-            val probability = forecast.hourly.firstOrNull { it.timeIso == hour }?.precipitationProbabilityPercent
-            return probability == null || probability >= HOURLY_MIN_PROBABILITY
-        }
-        val wetNow = current?.takeIf { wet(it.mm) && likely(it) }
+        fun likely(q: Quarter): Boolean = real || likelyInItsHour(q, forecast)
+        val wetNow = wetQuarterNow(future, now, ::likely)
         val raining = wetNow != null || wet(past?.mm) || (past == null && wet(forecast.current?.precipitationMm))
-        // The first quarter that changes what is happening now, and when in it: the earliest instant, or half of what is left of it
-        // when it already began.
-        fun change(q: Quarter): Int {
-            val earliest = minutesUntil(now, q.end.minusMinutes(QUARTER_MIN))
-            return wholeMinutes(if (earliest > 0.0) earliest else minutesUntil(now, q.end) / 2.0)
-        }
+        fun change(q: Quarter): Int = minutesToChange(q, now)
         if (raining) {
             val stop = future.firstOrNull { !wet(it.mm) || !likely(it) }
             return Rain.Falling(stop?.let(::change), wetNow ?: past ?: future.firstOrNull())
@@ -307,6 +295,25 @@ object InfoRing {
         val start = future.firstOrNull { wet(it.mm) && likely(it) } ?: return Rain.None
         val inMin = change(start)
         return if (inMin <= LOOK_AHEAD_MIN) Rain.Starts(inMin, start) else Rain.None
+    }
+
+    /** The quarter that holds this moment, when it has rain ([likely] for an estimated one): a list that begins later has none. */
+    private fun wetQuarterNow(future: List<Quarter>, now: LocalDateTime, likely: (Quarter) -> Boolean): Quarter? {
+        val current = future.firstOrNull()?.takeIf { !it.end.minusMinutes(QUARTER_MIN).isAfter(now) }
+        return current?.takeIf { wet(it.mm) && likely(it) }
+    }
+
+    /** When in [q], the first quarter that changes what is happening now, the change is: the earliest instant, or half of what is left of it when it already began. */
+    private fun minutesToChange(q: Quarter, now: LocalDateTime): Int {
+        val earliest = minutesUntil(now, q.end.minusMinutes(QUARTER_MIN))
+        return wholeMinutes(if (earliest > 0.0) earliest else minutesUntil(now, q.end) / 2.0)
+    }
+
+    /** Whether the hour of [q] has rain likely enough to be said (or no probability at all): asked of the estimated quarters only. */
+    private fun likelyInItsHour(q: Quarter, forecast: PointForecast): Boolean {
+        val hour = q.end.minusMinutes(1).truncatedTo(ChronoUnit.HOURS).toString()
+        val probability = forecast.hourly.firstOrNull { it.timeIso == hour }?.precipitationProbabilityPercent
+        return probability == null || probability >= HOURLY_MIN_PROBABILITY
     }
 
     private fun rainIcon(q: Quarter?, current: CurrentWeather?, raining: Boolean): RingIcon {
