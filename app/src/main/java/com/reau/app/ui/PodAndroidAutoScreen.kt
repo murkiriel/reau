@@ -66,7 +66,8 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
     // The picture's own position while a session runs (the choice of the settings counts from the next Ligar); the settings' choice with none.
     val orientation = plan?.orientation ?: chosen
     val back = remember { PodScreenBack(onBack) }
-    PodWindowWhile(orientation)
+    var disobeyed by remember { mutableStateOf(false) }
+    PodWindowWhile(orientation) { disobeyed = it }
     DisposableEffect(Unit) {
         onDispose {
             // A finger that was down when the screen went is taken back at once, and the preview is switched off (the decoder is not touched).
@@ -95,6 +96,7 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
                     picture = { modifier -> PodSurface(modifier) { w, h -> surface = w to h } },
                 )
                 // The tip of the first openings: a small card of its own size beside the bar, nothing over the picture otherwise.
+                PodScreenNotices(edge, barDp, pads, disobeyed)
                 PodKeyboardHint(edge, barDp, pads)
                 if (back.asking) BackQuestion(back)
             }

@@ -24,6 +24,8 @@ import androidx.compose.runtime.LongState
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -109,6 +111,7 @@ fun MainScreen(
                     for (warning in warnings) {
                         Warning(warning, state, onOpenAndroidAutoSettings, extras)
                     }
+                    if (p.podMode && p.phase == Phase.RUNNING) PodFallbackWarning()
                     if (extras.firstStepsShown) FirstStepsCard(extras.onDismissFirstSteps, PodLook.podSide(p, state.podInUse))
                     if (extras.whatsNewShown) WhatsNewCard(extras.onSeeWhatsNew, extras.onDismissWhatsNew)
                     extras.updateCard?.let { UpdateAvailableCard(it, extras.onDismissUpdate) }
@@ -193,7 +196,10 @@ internal fun cardText(name: String?): String =
     if (name == null) stringResource(R.string.card_legibility) else stringResource(R.string.card_default)
 
 @Composable
-private fun headlineText(p: Projection): String = stringResource(ScreenText.headline(p.headline))
+private fun headlineText(p: Projection): String {
+    val route by com.reau.app.pod.PodRouteNow.route.collectAsStateWithLifecycle()
+    return stringResource(ScreenText.headline(p.headline, route))
+}
 
 /**
  * The headline's line, as a function (see [rememberElapsed]); a start that failed says its reason there. While the dash is lost it

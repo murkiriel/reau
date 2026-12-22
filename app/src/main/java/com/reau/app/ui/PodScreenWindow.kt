@@ -173,7 +173,7 @@ internal fun readRotation(view: android.view.View): Int? = runCatching {
  * position (some makers do with the upside-down ones): the display's rotation is looked at and the ride log says it.
  */
 @Composable
-internal fun PodWindowWhile(orientation: PodOrientation) {
+internal fun PodWindowWhile(orientation: PodOrientation, onDisobeyed: (Boolean) -> Unit = {}) {
     val view = LocalView.current
     val activity = generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
     // The activity's own window may not draw under the display's cutout when the phone is on its side (its default mode): the system then puts a letterbox over the cutout's side, an input window that covers the
@@ -211,16 +211,47 @@ internal fun PodWindowWhile(orientation: PodOrientation) {
         }
     }
     LaunchedEffect(hold, orientation) { hold?.relock(orientation.activityOrientation) }
-    LaunchedEffect(orientation) {
+    PodRotationWatch(orientation, hold, activity, view, onDisobeyed)
+}
+
+/**
+ * The position asked against the display's real rotation while the screen is open ([PodRotationGuard]): the lock asked again when the system does not follow, the ride log says it, and [onDisobeyed] is told
+ * so that the screen tells the rider.
+ */
+@Composable
+private fun PodRotationWatch(orientation: PodOrientation, hold: PodScreenHold?, activity: Activity?, view: android.view.View, onDisobeyed: (Boolean) -> Unit) {
+    val tell by rememberUpdatedState(onDisobeyed)
+    val guard = remember(orientation) { PodRotationGuard() }
+    LaunchedEffect(orientation, hold) {
         // The position asked and what the display says of it, once, in the log (and the line of a position the system ignored, when it did).
         delay(PodOrientation.IGNORED_MS)
-        val rotation = readRotation(view)
+        val first = readRotation(view)
         RideDiagnostics.log(
             "pod",
             "pod screen: position ${orientation.degrees} degrees asked (display rotation ${orientation.displayRotation}), " +
-                "the display service says rotation $rotation, the activity's view says ${view.display?.rotation}",
+                "the display service says rotation $first, the activity's view says ${view.display?.rotation}",
         )
-        PodRotationCheck.line(orientation, rotation)?.let { RideDiagnostics.log("pod", it) }
+        PodRotationCheck.line(orientation, first)?.let { RideDiagnostics.log("pod", it) }
+        // Looked at again while the screen is open (split screen or a floating window may come later); only the guard's few requests are ever made.
+        var said = PodRotationGuard.Verdict.OBEYED
+        while (true) {
+            if (hold?.held == true) {
+                val rotation = readRotation(view)
+                val shared = activity?.isInMultiWindowMode == true
+                val verdict = guard.look(orientation, rotation, shared)
+                if (verdict == PodRotationGuard.Verdict.ASK_AGAIN) hold.reask()
+                if (verdict != said || verdict == PodRotationGuard.Verdict.ASK_AGAIN) {
+                    RideDiagnostics.log(
+                        "pod",
+                        "pod screen: position ${orientation.degrees} degrees, rotation $rotation, shared screen $shared: " +
+                            "${verdict.name.lowercase()} (asked again ${guard.asks} of ${PodRotationGuard.MAX_ASKS})",
+                    )
+                }
+                said = verdict
+                tell(verdict != PodRotationGuard.Verdict.OBEYED)
+            }
+            delay(PodOrientation.IGNORED_MS)
+        }
     }
 }
 

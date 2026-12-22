@@ -139,10 +139,11 @@ fun SegmentedRow(
     now: Boolean = false,
     info: Info? = null,
     tag: String = "",
+    enabled: Boolean = true,
 ) {
     SettingRow(title, sub, now, info, null, tag, Modifier, tag, below = {
         SegmentRow {
-            options.forEachIndexed { i, (label, optionTag) -> Segment(label, i == selected, optionTag, Modifier) { onSelect(i) } }
+            options.forEachIndexed { i, (label, optionTag) -> Segment(label, i == selected, optionTag, Modifier, enabled) { onSelect(i) } }
         }
     })
 }

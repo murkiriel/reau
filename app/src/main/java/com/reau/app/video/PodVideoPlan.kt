@@ -46,6 +46,9 @@ data class PodVideo(
     /** Why the density is the one announced, in words for the log. */
     val densityReason: String = "",
 ) {
+    /** Whether this is the plan B's picture ([PodVideoPlan.landscapeFallback]): the only way the dash's landscape size is asked for the pod. */
+    val fallback: Boolean get() = size == AaVideoSize.LANDSCAPE_800X480
+
     /** The width of the frame that arrives. */
     val frameW: Int get() = if (seenW > 0 && seenH > 0) seenW else size.width
 

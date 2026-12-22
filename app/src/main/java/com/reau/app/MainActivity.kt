@@ -680,7 +680,7 @@ class MainActivity : ComponentActivity() {
     /** Saves [after], reads it back and lets everything that follows a change know; the settings now. */
     private fun saved(store: SettingsStore, before: com.reau.app.settings.REauSettings, after: com.reau.app.settings.REauSettings) =
         store.run {
-            save(after)
+            save(com.reau.app.ui.keepPodOrientation(before, after, ProjectionService.projection.value.phase != Phase.STOPPED))
             load()
         }.also { settingsChanged(before, it) }
 

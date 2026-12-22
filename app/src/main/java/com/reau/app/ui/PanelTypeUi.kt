@@ -102,6 +102,12 @@ internal fun PanelTypeGroup(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("panel_type_locked"),
                             )
                         }
+                        if (PanelChoice.podRowsShown(s)) {
+                            Text(
+                                stringResource(R.string.pod_no_map), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("pod_no_map"),
+                            )
+                        }
                         if (PanelChoice.labShown(s, debugBuild)) {
                             val lab = stringResource(R.string.tripper_pod_open_lab)
                             RowButton(RowAction(lab, "tripper_pod_lab", R.drawable.ic_ms_construction) { PodLabEntry.open(context) })
@@ -111,7 +117,7 @@ internal fun PanelTypeGroup(
             )
             }
             if (PanelChoice.podRowsShown(s)) {
-                add { PodOrientationRow(s, change) }
+                add { PodOrientationRow(s, change, locked = !enabled) }
                 // The size of Android Auto's controls counts on its side (Normal, Large, Larger) and upright (only Large, a little, with a 1080p picture): the row is drawn in both, with the upright words when upright.
                 add { PodLandscapeSizeRow(s, change) }
             }
@@ -236,10 +242,10 @@ internal fun PanelAskHost(termsAccepted: Boolean, then: (startLigar: Boolean) ->
 
 /**
  * The Pod's full-screen orientation, four fixed positions (the owner's decision of 12/12/2026): 0 degrees upright (the default), 90 on its side with the top of the phone to the left, 180 upside down, 270 on its
- * side with the top to the right. It counts from the next Ligar and is the Android Auto screen's alone; the other screens stay as they are.
+ * side with the top to the right. It counts from the next Ligar and is the Android Auto screen's alone; the other screens stay as they are. With the projection on it is [locked], as the panel's type is.
  */
 @Composable
-private fun PodOrientationRow(s: REauSettings, change: (REauSettings) -> Unit) {
+private fun PodOrientationRow(s: REauSettings, change: (REauSettings) -> Unit, locked: Boolean) {
     val subs = mapOf(
         PodOrientation.DEG_0 to R.string.pod_orientation_sub_0, PodOrientation.DEG_90 to R.string.pod_orientation_sub_90,
         PodOrientation.DEG_180 to R.string.pod_orientation_sub_180, PodOrientation.DEG_270 to R.string.pod_orientation_sub_270,
@@ -247,7 +253,9 @@ private fun PodOrientationRow(s: REauSettings, change: (REauSettings) -> Unit) {
     SegmentedRow(
         stringResource(R.string.pod_orientation_title), PodOrientation.entries.map { "${it.degrees}\u00B0" to "pod_orientation_${it.degrees}" },
         PodOrientation.entries.indexOf(s.podOrientation), { change(s.copy(podOrientation = PodOrientation.entries[it])) },
-        sub = stringResource(subs.getValue(s.podOrientation)), tag = "pod_orientation",
+        sub = stringResource(subs.getValue(s.podOrientation)) + "\n" +
+            stringResource(if (locked) R.string.pod_orientation_locked else R.string.pod_orientation_next),
+        tag = "pod_orientation", enabled = !locked,
         info = Info(stringResource(R.string.pod_orientation_title), stringResource(R.string.pod_orientation_info)),
     )
 }

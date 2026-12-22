@@ -159,6 +159,15 @@ internal class PodScreenHold(
         if (held) host.requestedOrientation = newLock
     }
 
+    /**
+     * The same lock asked again ([PodRotationGuard]): a request equal to the one the system already has changes nothing, so it is let go and put back. Nothing with another screen in front.
+     */
+    fun reask() {
+        if (!held || host.gone) return
+        host.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        host.requestedOrientation = lock
+    }
+
     /** REau is in front: the lock is put (and the position the activity had is read, the first time only). */
     fun engage() {
         if (held) return

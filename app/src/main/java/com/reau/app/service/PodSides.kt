@@ -34,6 +34,8 @@ import com.reau.app.pod.PodPreviewStats
 import com.reau.app.pod.PodPinDesk
 import com.reau.app.pod.PodProtocol
 import com.reau.app.pod.PodReadings
+import com.reau.app.pod.PodRoute
+import com.reau.app.pod.PodRouteNow
 import com.reau.app.pod.PodSession
 import com.reau.app.pod.PodState
 import com.reau.app.pod.PodStats
@@ -121,6 +123,7 @@ internal class PodSides(
         session, PodNavAdapter(clockMs, { LocalTime.now() }, options::now), clockMs,
         // A new maneuver waits a moment for its distance: the loop's next tick comes at the end of that moment, not at its own pause.
         wakeIn = { delayMs -> if (podOn) scheduleTick(delayMs) },
+        onRoute = PodRouteNow::set,
     )
     private val events = PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note, clockMs, { session.failure }, PodReadings.shared)
 
@@ -400,6 +403,7 @@ internal class PodSides(
         caseHold.cancel()
         session.stop()
         bluetoothWatch.stop()
+        PodRouteNow.set(PodRoute.NONE)
         note(events.summary(session.counters().frames - runFramesBase))
     }
 

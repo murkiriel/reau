@@ -2,6 +2,7 @@ package com.reau.app.ui
 
 import com.reau.app.R
 import com.reau.app.aa.AaLinkState
+import com.reau.app.pod.PodRoute
 import com.reau.app.service.DashLink
 import com.reau.app.service.Headline
 import com.reau.app.service.PodLink
@@ -37,6 +38,17 @@ object ScreenText {
         Headline.POD_READY -> R.string.headline_pod_ready
         Headline.POD_LOST -> R.string.headline_pod_lost
         Headline.POD_GAVE_UP -> R.string.headline_pod_gave_up
+    }
+
+    /** The headline on the screen: with the Pod ready it says what the route is doing ([PodRoute]) in place of "arrows going" when none are. */
+    fun headline(headline: Headline, route: PodRoute): Int = if (headline != Headline.POD_READY) {
+        headline(headline)
+    } else {
+        when (route) {
+            PodRoute.NONE -> R.string.headline_pod_idle
+            PodRoute.WAITING_DISTANCE -> R.string.headline_pod_waiting
+            PodRoute.ARROWS -> R.string.headline_pod_ready
+        }
     }
 
     fun androidAuto(state: AaLinkState): Int = when (state) {

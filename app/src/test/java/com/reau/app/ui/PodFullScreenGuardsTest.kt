@@ -100,7 +100,7 @@ class PodFullScreenGuardsTest {
         val ui = src("ui/PanelTypeUi.kt")
         assertTrue("PodOrientationRow" in ui)
         assertFalse("the finger's offset key is gone", "PodTouchOffsetRow" in ui || "PodZeroMetersRow" in ui)
-        assertTrue("if (PanelChoice.podRowsShown(s)) {\n                add { PodOrientationRow(s, change) }" in ui)
+        assertTrue("if (PanelChoice.podRowsShown(s)) {\n                add { PodOrientationRow(s, change, locked = !enabled) }" in ui)
         val screen = src("ui/SettingsScreen.kt")
         assertFalse("podOrientation" in screen)
     }

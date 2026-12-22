@@ -20,6 +20,8 @@ class PodDrive(
      * would wait for the loop's own pause (up to [MAX_WAIT_MS]). The default does nothing (a test ticks by itself). Before [trial] so that a trailing lambda is the trial's.
      */
     private val wakeIn: (Long) -> Unit = {},
+    /** Told what the phone is to say of the route ([PodRoute]) with each screen decided. */
+    private val onRoute: (PodRoute) -> Unit = {},
     /**
      * The guidance of a debug build's arrow test ([com.reau.app.devtools.PodArrowTrial]), shown in the place of Android Auto's while it is not null; a release's answers none, always, so nothing
      * of the test is in its path.
@@ -59,6 +61,7 @@ class PodDrive(
         real = NavGuidance.INACTIVE
         trialShown = null
         realHeld = false
+        onRoute(PodRoute.NONE)
     }
 
     /** Android Auto's guidance, as the screen of the pod: the session is asked to show it at once. */
@@ -126,6 +129,7 @@ class PodDrive(
      * once when a distance different from the held one comes, else when the time is up, and any other screen (or the same one as before the hold) ends the hold and goes at once.
      */
     private fun show(screen: PodScreen) {
+        onRoute(adapter.routeOf(screen))
         val now = clockMs()
         val before = held
         held = null

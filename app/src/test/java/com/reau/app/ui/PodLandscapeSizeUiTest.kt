@@ -14,9 +14,9 @@ class PodLandscapeSizeUiTest {
     @Test
     fun `the row follows the orientation's, in every position, in the Pod's own rows (every build)`() {
         assertTrue(
-            "if (PanelChoice.podRowsShown(s)) {\n                add { PodOrientationRow(s, change) }" in ui,
+            "if (PanelChoice.podRowsShown(s)) {\n                add { PodOrientationRow(s, change, locked = !enabled) }" in ui,
         )
-        val shown = ui.substringAfter("add { PodOrientationRow(s, change) }").substringBefore("        },\n        tag = \"group_panel_type\"")
+        val shown = ui.substringAfter("add { PodOrientationRow(s, change, locked = !enabled) }").substringBefore("        },\n        tag = \"group_panel_type\"")
         assertTrue(shown, "add { PodLandscapeSizeRow(s, change) }" in shown)
         assertFalse("not only on its side any more: Large counts upright too", "if (s.podOrientation.landscape) add { PodLandscapeSizeRow" in shown)
     }

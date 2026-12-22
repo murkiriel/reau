@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -101,15 +102,15 @@ internal fun SegmentRow(modifier: Modifier = Modifier, gap: Dp = 6.dp, content: 
 
 /** One segment: chosen, Ouro border on primaryContainer with Ouro text (Grafite in the light theme); 48 dp tall, at most two lines. */
 @Composable
-internal fun Segment(label: String, chosen: Boolean, tag: String, modifier: Modifier, onClick: () -> Unit) {
+internal fun Segment(label: String, chosen: Boolean, tag: String, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val dark = LocalREauDark.current
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(10.dp)
     val border = if (chosen) colors.primary else hairline(0.3f)
     Box(
-        modifier.heightIn(min = REauSpace.touch).clip(shape).background(if (chosen) colors.primaryContainer else Color.Transparent)
+        modifier.alpha(if (enabled) 1f else 0.5f).heightIn(min = REauSpace.touch).clip(shape).background(if (chosen) colors.primaryContainer else Color.Transparent)
             .border(if (chosen && !dark) 1.5.dp else 1.dp, border, shape)
-            .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp).testTag(tag),
+            .selectable(selected = chosen, enabled = enabled, role = Role.RadioButton, onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) {
         Text(

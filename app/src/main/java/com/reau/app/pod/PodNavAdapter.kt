@@ -173,6 +173,13 @@ class PodNavAdapter(
     /** Whether [g] is an active guidance that says no distance when none was seen in this route: nothing true to draw on a navigation screen, whatever its icon says. */
     private fun withheld(g: NavGuidance): Boolean = g.active && !g.rerouting && g.distanceToManeuverMeters < 0 && known == null
 
+    /** What the phone says of the route when [screen] is what the last guidance gave: it changes nothing of what the Pod gets. */
+    fun routeOf(screen: PodScreen): PodRoute = when {
+        screen is PodScreen.Nav -> PodRoute.ARROWS
+        last.active && !last.rerouting -> PodRoute.WAITING_DISTANCE
+        else -> PodRoute.NONE
+    }
+
     /** The screen for the last guidance at the time now (for the holds that end with time). */
     fun refresh(): PodScreen = decide(last, clockMs())
 
