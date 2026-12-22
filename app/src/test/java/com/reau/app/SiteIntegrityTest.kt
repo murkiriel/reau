@@ -433,6 +433,43 @@ class SiteIntegrityTest {
         }
     }
 
+    /** Each page says its own address (canonical and og:url, the home page of a language without the file's name) and its own language to whoever shares it (og:locale), the other nine as alternates. */
+    @Test
+    fun `the canonical and the og of every page are its own address and its own language, in the ten languages`() {
+        val locales = mapOf(
+            "pt" to "pt_BR", "en" to "en_US", "es" to "es_ES", "it" to "it_IT", "de" to "de_DE", "fr" to "fr_FR", "hi" to "hi_IN", "th" to "th_TH", "id" to "id_ID", "ko" to "ko_KR",
+        )
+        for (language in languages) for (page in pages(language)) {
+            val html = page.readText()
+            fun all(pattern: String) = Regex(pattern).findAll(html).map { it.groupValues[1] }.toList()
+            val name = "${page.relativeTo(docs)}"
+            val address = listOf("https://murkiriel.github.io/reau/$language/" + if (page.name == "index.html") "" else page.name)
+            assertEquals("$name: canonical", address, all("""<link rel="canonical" href="([^"]*)">"""))
+            assertEquals("$name: og:url", address, all("""<meta property="og:url" content="([^"]*)">"""))
+            assertEquals("$name: og:locale", listOf(locales.getValue(language)), all("""<meta property="og:locale" content="([^"]*)">"""))
+            assertEquals("$name: og:locale:alternate", (locales - language).values.sorted(), all("""<meta property="og:locale:alternate" content="([^"]*)">""").sorted())
+        }
+    }
+
+    /** The wallpaper has a button of its own on the home screen and is no longer in the Settings (s7-q8), and the glossary (s16) says it is the user's picture, with a gallery and an editor, not something for testing. */
+    @Test
+    fun `the questions page leads to the wallpaper by its button on the home screen, and the glossary does not call it a test, in the ten languages`() {
+        val glossary = mapOf(
+            "pt" to "galeria e editor", "en" to "a gallery and an editor", "es" to "galería y editor", "it" to "galleria ed editor", "de" to "Galerie und Editor", "fr" to "une galerie et un éditeur",
+            "hi" to "गैलरी और संपादक", "th" to "แกลเลอรีและตัวแก้ไข", "id" to "galeri dan editor", "ko" to "갤러리와 편집기",
+        )
+        for (language in languages) {
+            val page = said(File(docs, "$language/faq.html").readText())
+            val button = said(uiString(language, "group_card"))
+            assertFalse("$language: the wallpaper is not in the Settings", "${said(uiString(language, "settings_title"))} → $button" in page)
+            val answer = said(question(language, "s7-q8").substringAfter("</strong>"))
+            assertTrue("$language: s7-q8 names the button as the app does", Regex("[“„«] ?${Regex.escape(button)} ?[”“»]").containsMatchIn(answer))
+            val row = Regex("""<tr><td>([^<]*)</td><td>([^<]*)</td></tr>""").findAll(File(docs, "$language/faq.html").readText().substringAfter("<h2>16.").substringBefore("<h2>17."))
+                .single { said(it.groupValues[1]) == button }.groupValues[2]
+            assertTrue("$language: the glossary: $row", glossary.getValue(language) in row)
+        }
+    }
+
     /**
      * The Tripper Pod's own page (pod.html): led to from the home page and from section 17 of the questions, with no test mark and no word of the test build, with the app's own names for what it tells to
      * tap, and with its four pictures: the choice of the panel, the permission and the settings in the page's language, and the one full screen, whose map is in Portuguese (the other nine languages say it).
