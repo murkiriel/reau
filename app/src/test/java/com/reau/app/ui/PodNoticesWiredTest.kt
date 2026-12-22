@@ -23,9 +23,9 @@ class PodNoticesWiredTest {
         )
         has(
             "ui/PodScreenWindow.kt",
-            "lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {\n            watcher.locked()", "(if (hold?.held == true) watcher.look(", "PodRotationGuard.landscapeOf(size.x, size.y)",
-            "val shared = activity?.isInMultiWindowMode == true", "val verdict = watcher.look(orientation, readLandscape(view), shared) ?: continue",
-            "if (verdict == PodRotationGuard.Verdict.ASK_AGAIN) hold.reask()", "tell(verdict != PodRotationGuard.Verdict.OBEYED)", "PodRotationWatch(orientation, hold, activity, view, onDisobeyed)",
+            "lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {\n            watcher.locked()", "PodRotationGuard.landscapeOf(size.x, size.y)",
+            "val shared = activity?.isInMultiWindowMode == true", "val verdict = hold?.takeIf { it.held }?.let { watcher.look(orientation, readLandscape(view), shared) } ?: continue",
+            "if (verdict == PodRotationGuard.Verdict.ASK_AGAIN) hold?.reask()", "tell(verdict != PodRotationGuard.Verdict.OBEYED)", "PodRotationWatch(orientation, hold, activity, view, onDisobeyed)",
         )
     }
 

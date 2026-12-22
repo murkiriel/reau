@@ -232,7 +232,7 @@ private fun PodRotationWatch(orientation: PodOrientation, hold: PodScreenHold?, 
             while (true) {
                 delay(PodRotationWatcher.LOOK_MS)
                 val shared = activity?.isInMultiWindowMode == true
-                val verdict = (if (hold?.held == true) watcher.look(orientation, readLandscape(view), shared) else null) ?: continue
+                val verdict = hold?.takeIf { it.held }?.let { watcher.look(orientation, readLandscape(view), shared) } ?: continue
                 val rotation = readRotation(view)
                 if (said == null) {
                     // The position asked and what the display says of it, once, in the log (and the line of a rotation that is not the one asked).
@@ -243,7 +243,7 @@ private fun PodRotationWatch(orientation: PodOrientation, hold: PodScreenHold?, 
                     )
                     PodRotationCheck.line(orientation, rotation)?.let { RideDiagnostics.log("pod", it) }
                 }
-                if (verdict == PodRotationGuard.Verdict.ASK_AGAIN) hold.reask()
+                if (verdict == PodRotationGuard.Verdict.ASK_AGAIN) hold?.reask()
                 if (verdict != (said ?: PodRotationGuard.Verdict.OBEYED) || verdict == PodRotationGuard.Verdict.ASK_AGAIN) {
                     RideDiagnostics.log(
                         "pod",
