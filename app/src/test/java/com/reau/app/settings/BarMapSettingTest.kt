@@ -64,7 +64,7 @@ class BarMapSettingTest {
         val compositor = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
         assertTrue("barJudge.judge(pixels, it, PictureLook.bestKind(lookResult), sourceW, sourceH)" in compositor)
         assertTrue("listener(kind ?: return)" in compositor)
-        assertTrue("since, judge.said, judge.appsByBar)" in sides)
+        assertTrue("compositor.barJudge.tell(com.reau.app.aa.AaScreens.watch, " in sides)
         assertTrue("if (!compositor.barJudge.on) com.reau.app.aa.AaScreens.watch.barOff()" in sides)
     }
 }

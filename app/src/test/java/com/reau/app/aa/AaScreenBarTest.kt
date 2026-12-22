@@ -43,33 +43,72 @@ class AaScreenBarTest {
 
     @Test
     fun `whatever the bar says, the screen, the app and the wait are those of a watch with no bar`() {
-        val plain = AaScreenWatch { }
-        val barred = AaScreenWatch { }
-        val random = Random(18)
-        val kinds = PictureLook.Kind.entries
-        var clock = 1L
-        repeat(20_000) {
-            clock += random.nextLong(50, 900)
-            val key = random.nextInt(40)
-            for (w in listOf(barred, plain)) {
-                when (key) {
-                    0 -> w.homeSent(clock)
-                    1 -> w.navSent(clock)
-                    2 -> w.appSent(clock)
-                    3 -> w.selectSent(clock)
-                    4 -> w.selectSent(clock, AaRail.Slot.MEDIA)
-                    5 -> w.selectSent(clock, AaRail.Slot.NAVIGATION)
+        // The bar's answer is drawn at each step, then held for long runs (the crop's watch lives only while it has a say).
+        for (change in listOf(1, 80)) {
+            val plain = AaScreenWatch { }
+            val barred = AaScreenWatch { }
+            val random = Random(18)
+            val kinds = PictureLook.Kind.entries
+            var clock = 1L
+            var bar: PictureLook.Kind? = null
+            var apart = 0
+            repeat(20_000) {
+                clock += random.nextLong(50, 900)
+                val key = random.nextInt(40)
+                for (w in listOf(barred, plain)) {
+                    when (key) {
+                        0 -> w.homeSent(clock)
+                        1 -> w.navSent(clock)
+                        2 -> w.appSent(clock)
+                        3 -> w.selectSent(clock)
+                        4 -> w.selectSent(clock, AaRail.Slot.MEDIA)
+                        5 -> w.selectSent(clock, AaRail.Slot.NAVIGATION)
+                    }
                 }
+                assertEquals("crop after the key, step $it", plain.screen.value, plain.crop.value)
+                val net = kinds[random.nextInt(kinds.size)]
+                if (random.nextInt(change) == 0) bar = (kinds + null)[random.nextInt(kinds.size + 1)]
+                val seen = AaApp.entries[random.nextInt(AaApp.entries.size)]
+                barred.look(net, clock, seen, bar = bar, appsByBar = bar == APPS && net != APPS)
+                plain.look(net, clock, seen)
+                assertEquals("crop after the look, step $it", plain.screen.value, plain.crop.value)
+                assertEquals("step $it", plain.screen.value, barred.screen.value)
+                assertEquals("step $it", plain.app.value, barred.app.value)
+                assertEquals("step $it", plain.appsPending.value, barred.appsPending.value)
+                if (barred.crop.value != barred.screen.value) apart++
             }
-            val net = kinds[random.nextInt(kinds.size)]
-            val bar = (kinds + null)[random.nextInt(kinds.size + 1)]
-            val seen = AaApp.entries[random.nextInt(AaApp.entries.size)]
-            barred.look(net, clock, seen, bar = bar, appsByBar = bar == APPS && net != APPS)
-            plain.look(net, clock, seen)
-            assertEquals("step $it", plain.screen.value, barred.screen.value)
-            assertEquals("step $it", plain.app.value, barred.app.value)
-            assertEquals("step $it", plain.appsPending.value, barred.appsPending.value)
+            assertTrue("the crop did go its own way: $apart", apart > 1_000)
         }
+    }
+
+    @Test
+    fun `a select reaches the crop's watch at once`() {
+        looks(MENU, MENU)
+        looks(MAP, MENU)
+        assertEquals(AaScreen.NAV, watch.screen.value)
+        assertEquals(AaScreen.MENU, watch.crop.value)
+        watch.selectSent(now)
+        assertEquals("before any look", AaScreen.APPS, watch.crop.value)
+    }
+
+    @Test
+    fun `the Navigation key makes the crop's watch wait as well`() {
+        looks(APPS, APPS)
+        watch.navSent(now)
+        assertEquals(AaScreen.APPS, watch.crop.value)
+        assertTrue(lines.toString(), "aa-screen: bar's crop: waiting for a map (the Navigation key)" in lines)
+        looks(APPS, MENU, times = 3, step = 100L)
+        assertEquals("the menu still leaving is no news", AaScreen.APPS, watch.crop.value)
+    }
+
+    @Test
+    fun `the Media key makes the crop's watch wait as well`() {
+        looks(MAP, MAP)
+        watch.appSent(now)
+        assertEquals(AaScreen.NAV, watch.crop.value)
+        assertTrue(lines.toString(), "aa-screen: bar's crop: waiting for an app (the Media key)" in lines)
+        looks(MAP, APPS, times = 3, step = 100L)
+        assertEquals("nothing counts until the settle", AaScreen.NAV, watch.crop.value)
     }
 
     @Test

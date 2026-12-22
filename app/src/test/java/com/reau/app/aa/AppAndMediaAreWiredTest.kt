@@ -23,7 +23,7 @@ class AppAndMediaAreWiredTest {
     fun `the compositor's look tells the watch which app the net called the picture`() {
         val live = source("service/LiveSides.kt")
         val listener = live.between("private fun pictureLooks(", "private fun sayAutoCrop(")
-        assertTrue(listener, listener.contains("AaScreens.watch.look("))
+        assertTrue(listener, listener.contains("barJudge.tell(com.reau.app.aa.AaScreens.watch,"))
         assertTrue(listener, listener.contains("com.reau.app.aa.AaApp.of(compositor.lookedScreen)"))
     }
 

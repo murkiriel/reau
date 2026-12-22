@@ -995,8 +995,7 @@ internal class LiveSides(
     /** What the picture looks like says the screen where the displays did not (a select that opened Waze, say). */
     private fun pictureLooks(since: Int): (com.reau.app.video.PictureLook.Kind) -> Unit = { look ->
         val now = android.os.SystemClock.elapsedRealtime()
-        val judge = compositor.barJudge
-        com.reau.app.aa.AaScreens.watch.look(look, now, com.reau.app.aa.AaApp.of(compositor.lookedScreen), since, judge.said, judge.appsByBar)
+        compositor.barJudge.tell(com.reau.app.aa.AaScreens.watch, look, now, com.reau.app.aa.AaApp.of(compositor.lookedScreen), since)
     }
 
     /** The ride log's line of the automatic crop: at the start of each projection and at each change. */

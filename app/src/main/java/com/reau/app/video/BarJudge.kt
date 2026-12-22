@@ -32,4 +32,12 @@ class BarJudge(private val say: (String) -> Unit, private val now: () -> Long) {
         appsByBar = joined == PictureLook.Kind.APPS && net != PictureLook.Kind.APPS
         said = joined
     }
+
+    /**
+     * Hands the last judged look to [watch], with the bar's say only if it is still [on]. Under the watch's lock, that of
+     * [com.reau.app.aa.AaScreenWatch.barOff], which the service calls after switching off: a look judged before that brings no say back.
+     */
+    fun tell(watch: com.reau.app.aa.AaScreenWatch, net: PictureLook.Kind, nowMs: Long, seen: com.reau.app.aa.AaApp, since: Int) {
+        synchronized(watch) { watch.look(net, nowMs, seen, since, said.takeIf { on }, appsByBar) }
+    }
 }

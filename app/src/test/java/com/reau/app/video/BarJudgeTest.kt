@@ -47,6 +47,57 @@ class BarJudgeTest {
         assertNull(judge.said)
     }
 
+    private val watch = com.reau.app.aa.AaScreenWatch { }
+    private var now = 1L
+
+    private fun tell() {
+        now += 1_000L
+        judge.tell(watch, PictureLook.Kind.MAP, now, com.reau.app.aa.AaApp.UNKNOWN, watch.epoch)
+    }
+
+    /** The bar says apps over the net's maps: the crop goes apart from the screen. */
+    private fun apart() {
+        judge.on = true
+        judge.judge(frame(DAY_APP), PictureLook.Kind.MAP, PictureLook.Kind.MAP, 800, 480)
+        repeat(12) { tell() }
+        assertEquals(com.reau.app.aa.AaScreen.APPS, watch.crop.value)
+        assertEquals(com.reau.app.aa.AaScreen.NAV, watch.screen.value)
+    }
+
+    /** Two looks of an app without the bar: a third, were the bar still heard, would take the crop to the apps'. */
+    private fun twoApps() = repeat(2) {
+        now += 1_000L
+        watch.look(PictureLook.Kind.APPS, now)
+    }
+
+    @Test
+    fun `a look judged before the switch went off, and told after, brings no say back`() {
+        apart()
+        judge.on = false
+        watch.barOff()
+        twoApps()
+        tell()
+        assertEquals(com.reau.app.aa.AaScreen.NAV, watch.crop.value)
+    }
+
+    @Test
+    fun `nor one that was being told while it went off`() {
+        apart()
+        val late = Thread { tell() }
+        synchronized(watch) {
+            late.start()
+            val end = System.nanoTime() + 5_000_000_000L
+            while (late.state != Thread.State.BLOCKED && System.nanoTime() < end) Thread.sleep(1)
+            assertEquals(Thread.State.BLOCKED, late.state)
+            judge.on = false
+            watch.barOff()
+            twoApps()
+        }
+        late.join(5_000L)
+        assertFalse(late.isAlive)
+        assertEquals(com.reau.app.aa.AaScreen.NAV, watch.crop.value)
+    }
+
     @Test
     fun `a source that is not the dash's 800 by 480 is the net's alone`() {
         judge.on = true
