@@ -51,7 +51,7 @@ adb -s <emulator> pull /sdcard/Android/data/com.reau.app.dev/files/simpod/rotaA
 ```
 
 The pictures are a schematic of the display drawn from the bytes of the frame, not a photograph of a pod. The traces of the routes are made of OpenStreetMap-based routing (distances
-only, no coordinates): the messages are synthesised, not recorded from Android Auto. Their streets have made-up names ("Rua 1", "Rua 2"...).
+only, no coordinates): the messages are synthesised, not recorded from Android Auto. Their streets have made-up names ("Rua 1", "Rua 2"...). Route data derived from OpenStreetMap, © OpenStreetMap contributors (ODbL).
 
 The traces: `rotaA` (an avenue, three right turns and the arrival), `rotaB` (a dense city stretch with a recalculation), `rotaC` (close maneuvers, a roundabout with its exit number and a slight turn),
 `rotaD1` (the navigation ends 10 m from the destination), `rotaD2` (it ends 40 m from it, after a recalculation), `rotaD1b` and `rotaD2b` (the same route as `rotaD1`, ending 20 m and 30 m from the destination: the two sides of the arrival rule), and `rotaAj` and

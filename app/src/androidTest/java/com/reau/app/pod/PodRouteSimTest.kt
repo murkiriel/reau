@@ -147,7 +147,10 @@ class PodRouteSimTest {
     }
 
     private fun position(stepM: Int, stepS: Int, destM: Int, arrivalS: Long, eta: String): Pair<Int, ByteArray> {
-        fun distance(m: Int) = NavigationStatus.NavigationDistance.newBuilder().setMeters(m).buildPartial()
+        // As Android Auto sends it: a zero comes with no meters, only the "0" it shows (22/12/2026).
+        fun distance(m: Int) = NavigationStatus.NavigationDistance.newBuilder().apply {
+            if (m > 0) setMeters(m) else setDisplayValue("0").setDisplayUnits(NavigationStatus.NavigationDistance.DistanceUnits.METERS)
+        }.buildPartial()
         val step = NavigationStatus.NavigationStepDistance.newBuilder()
         if (stepM >= 0) step.setDistance(distance(stepM))
         if (stepS >= 0) step.setTimeToStepSeconds(stepS.toLong())
@@ -199,7 +202,9 @@ class PodRouteSimTest {
     fun playTheTrace() {
         val name = arguments.getString("simpodTrace")
         assumeTrue("a lab: run it with -e simpodTrace <name>", name != null)
-        val out = File(context.getExternalFilesDir(null), "simpod/${name!!.removePrefix("file:")}").apply { deleteRecursively(); mkdirs() }
+        // The folder of this name is emptied first, so the name is only a name.
+        require(Regex("(file:)?[A-Za-z0-9_-]+").matches(name!!)) { "not the name of a trace: $name" }
+        val out = File(context.getExternalFilesDir(null), "simpod/${name.removePrefix("file:")}").apply { deleteRecursively(); mkdirs() }
         val events = events(traceText(name))
 
         // The pod: ready as a paired one is, before the route starts.
@@ -246,7 +251,7 @@ class PodRouteSimTest {
             } + "\n",
         )
         File(out, "session.log").writeText(sessionLog.joinToString("\n") + "\n")
-        assertEquals("every mark has its picture", marks.size, File(out, "marks.csv").readLines().size)
+        assertEquals("every mark has its picture", marks.size, File(out, "marks.csv").takeIf { it.exists() }?.readLines().orEmpty().size)
     }
 
     private companion object {
