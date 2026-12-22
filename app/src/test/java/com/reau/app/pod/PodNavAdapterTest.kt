@@ -478,6 +478,30 @@ class PodNavAdapterTest {
     }
 
     @Test
+    fun `a departure at 0 m is a departure with no distance, and what was seen before it is not kept`() {
+        nav(guidance(type = 7, meters = 464))
+        nav(guidance(type = 1, meters = 464))
+        assertEquals(PodScreen.Status(0x1C, false), adapter.screen(guidance(type = 1, meters = 0)))
+        now += PodNavAdapter.WAIT_MS
+        assertEquals("never the distance of the route left behind", PodScreen.Clock, adapter.screen(guidance(type = 1, meters = 0)))
+        assertEquals(PodRoute.WAITING_DISTANCE, adapter.routeOf(adapter.refresh()))
+    }
+
+    @Test
+    fun `a new route's departure at 0 m, with none before, draws nothing`() {
+        assertEquals(PodScreen.Clock, adapter.screen(guidance(type = 1, meters = 0)))
+    }
+
+    @Test
+    fun `a departure with a distance is drawn, and every other maneuver at 0 m too`() {
+        assertEquals(PodDistance(40, PodUnit.METERS), nav(guidance(type = 1, meters = 40)).distance)
+        // A turn, a roundabout, and the four arrivals.
+        for (type in listOf(7, 8, 34, 39, 40, 41, 42)) {
+            assertEquals("type $type", PodDistance(0, PodUnit.METERS), nav(guidance(type = type, meters = 0)).distance)
+        }
+    }
+
+    @Test
     fun `recalculating with nothing of a maneuver is still the status screen`() {
         assertEquals(PodScreen.Status(0x1C, false), adapter.screen(NavGuidance(active = true, rerouting = true)))
     }

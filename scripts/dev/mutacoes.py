@@ -17883,9 +17883,8 @@ MUTATIONS += [
     (PPERM + "a chave da seta sem distância volta nas preferências guardadas", MAIN + "settings/SettingsStore.kt",
      "            remove(OLD_KEY_POD_ZERO_METERS)\n", "", ["PodZeroMetersTest"]),
     (PPERM + "a manobra sem distância vai ao Pod como 0 m", MAIN + "pod/PodNavAdapter.kt",
-     "    fun screen(guidance: NavGuidance): PodScreen {\n        val now = clockMs()\n",
-     "    fun screen(asked: NavGuidance): PodScreen {\n        val now = clockMs()\n"
-     "        val guidance = if (asked.active && !asked.rerouting && asked.distanceToManeuverMeters < 0) asked.copy(distanceToManeuverMeters = 0) else asked\n", ["PodZeroMetersTest"]),
+     "        val guidance = read(said)\n",
+     "        val guidance = read(said).let { if (it.active && !it.rerouting && it.distanceToManeuverMeters < 0) it.copy(distanceToManeuverMeters = 0) else it }\n", ["PodZeroMetersTest"]),
     (PPERM + "a linha de uma chave de ensaio volta ao grupo do Pod", MAIN + "ui/PanelTypeUi.kt",
      "                add { PodLandscapeSizeRow(s, change) }\n",
      "                add { PodLandscapeSizeRow(s, change) }\n                add { SwitchRow(\"x\", false, {}, \"pod_zero_meters\") }\n", ["PodFullScreenGuardsTest", "PodLandscapeSizeUiTest", "PodZeroMetersTest"]),
@@ -19122,6 +19121,17 @@ MUTATIONS += [
      "battery?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1)?.takeIf { it > 0 }", _UNT),
 ]
 
+
+# Pod, o 0 m logo depois do recálculo (22/12/2026): a partida a 0 m não é distância nenhuma.
+_P0 = "Pod 0 m do recálculo: "
+_P0F = POD + "PodNavAdapter.kt"
+_P0T = ["PodRecalculationZeroTest", "PodNavAdapterTest"]
+MUTATIONS += [
+    (_P0 + "a partida a 0 m volta a ser desenhada", _P0F, "val guidance = read(said)", "val guidance = said", _P0T),
+    (_P0 + "o 0 m de qualquer manobra deixa de valer", _P0F, "!g.active || g.maneuverType != DEPART_TYPE || ", "!g.active || ", _P0T),
+    (_P0 + "a partida com distância também some", _P0F, " || g.distanceToManeuverMeters != 0) return g", ") return g", _P0T),
+    (_P0 + "a distância da rota deixada para trás fica", _P0F, "        known = null\n        return g.copy", "        return g.copy", _P0T),
+]
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

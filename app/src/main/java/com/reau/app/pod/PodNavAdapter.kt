@@ -1,6 +1,7 @@
 package com.reau.app.pod
 
 import com.reau.app.aa.NavGuidance
+import com.reau.app.aa.proto.NavigationStatus.NavigationManeuver.NavigationType
 import com.reau.app.dash.nav.AaManeuvers
 import com.reau.app.dash.nav.DrivingSide
 import com.reau.app.dash.nav.NextManeuverGate
@@ -68,6 +69,9 @@ data class PodNavOptions(
  * - A route that is going: the maneuver's icon, its distance, the small arrow of the maneuver after the next when it is within 500 m ([NextManeuverGate],
  *   with its hysteresis, reset with each route), and the bottom line the rider chose. A distance of 0 is a distance (the turn is here, band 4).
  * - Recalculating: the status screen, whose icon is the low battery (1 to 10 %), else no data (no network), else the recalculating one.
+ * - A departure at 0 m is a departure with no distance yet: right after a recalculation (and with a route asked for over another) Google Maps shows "0" with no meters for the departure, about 1.5 s
+ *   before the first maneuver, and the receiver reads it as 0 because a count had begun. It also forgets the distances seen (what came with that departure until then was the count of the route
+ *   left behind), so the rule below applies and the pod stays on the recalculating screen. A 0 m at any other maneuver, the arrival ones included, is a distance.
  * - A distance that is not known is never drawn as 0 m (a test key that sent it as 0 m was tried on a real pod and taken out): the pod's frame cannot say "unknown" (a zero is "0 m"). It happens when the distance has not come yet (Waze sent it 16 s
  *   late; Google Maps sends none for the departure) or when it goes missing:
  *   - Before any distance was seen in this route, or after the route ended, after a recalculation or after the arrival (each of them forgets the distances seen): no navigation
@@ -124,9 +128,10 @@ class PodNavAdapter(
         arrived = false
     }
 
-    /** The screen for [guidance]: note it, then decide. */
-    fun screen(guidance: NavGuidance): PodScreen {
+    /** The screen for [said]: note it, then decide. */
+    fun screen(said: NavGuidance): PodScreen {
         val now = clockMs()
+        val guidance = read(said)
         // A position that comes alone after the route's end is no route: it is taken as the "inactive" that went before (nothing changes, the wait is not started over).
         if (strayAfterTheEnd(guidance)) return screen(NavGuidance.INACTIVE)
         forgetBefore(guidance)
@@ -149,6 +154,13 @@ class PodNavAdapter(
         // A navigation screen made of a guidance that says its distance (a recalculation is no navigation screen).
         if (screen is PodScreen.Nav && guidance.active && guidance.distanceToManeuverMeters >= 0) noteDistance(guidance, screen, now)
         return screen
+    }
+
+    /** [g] as it is taken: a departure at 0 m says no distance, and the distances seen before it are not its own. */
+    private fun read(g: NavGuidance): NavGuidance {
+        if (!g.active || g.maneuverType != DEPART_TYPE || g.distanceToManeuverMeters != 0) return g
+        known = null
+        return g.copy(distanceToManeuverMeters = -1)
     }
 
     /** The end of a route and a recalculation forget the distances seen: what comes next starts with none. */
@@ -290,6 +302,7 @@ class PodNavAdapter(
         /** The arrival maneuvers' icons, and how near the end of the route they are when the route is taken as arrived. */
         private val ARRIVAL_ICONS = setOf(PodManeuverMap.ARRIVE, PodManeuverMap.ARRIVE_LEFT, PodManeuverMap.ARRIVE_RIGHT)
         private const val ARRIVED_M = 20
+        private val DEPART_TYPE = NavigationType.DEPART.number
         private const val NEVER = -1L
         private const val NO_ICON = -1
         private const val HALF_MINUTE_S = 30L

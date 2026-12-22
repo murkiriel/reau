@@ -37,6 +37,7 @@ class PodRideReplayTest {
         )
         return when (t) {
             in 0..2 -> NavGuidance.INACTIVE
+            // The departure at 0 m is a departure with no distance yet: no frame.
             3 -> g(1, 0, next = 8)
             in 4..14 -> g(8, left(4, 1_200, 90), next = 7)
             in 15..24 -> g(7, left(15, 600, 55), next = 31, nextExit = 2)
