@@ -6911,7 +6911,7 @@ MUTATIONS += [
      "fun voiceCueFor(attempt: Int): VoiceCue? = if (attempt > 0) VoiceCue.APP_BACK else null", "fun voiceCueFor(attempt: Int): VoiceCue? = if (attempt >= 0) VoiceCue.APP_BACK else null",
      ["ProjectionResumeTest"]),
     ("fable/A8 Fala: a frase dita não deixa linha no registro", MAIN + "service/RiderVoice.kt",
-     '        if (said) log("voice: $cue said")\n', "", ["RiderVoiceTest"]),
+     '        if (said) log("voice: $cue said${why?.let { " ($it)" }.orEmpty()}")\n', "", ["RiderVoiceTest"]),
     ("fable/A8 Fala: o serviço não fala quando a projeção volta", MAIN + "service/ProjectionService.kt",
      "            ProjectionResume.voiceCueFor(resumedAttempt)?.let { RiderVoice.speak(it) }\n", "", ["ResumeVoiceIsWiredTest"]),
 ]
@@ -19010,6 +19010,24 @@ MUTATIONS += [
      "if (plugged) R.string.notif_text_battery_low_plugged else R.string.notif_text_battery_low", "R.string.notif_text_battery_low", _BCI),
     (_BC + "a pílula manda ligar o que está ligado", MAIN + "service/LiveSides.kt",
      "if (plugged) R.string.battery_pill_hint_plugged else R.string.battery_pill_hint", "R.string.battery_pill_hint", _BCI),
+]
+
+# Aviso falado sem a voz do idioma do app: em inglês.
+_VI = "seis-a/Voz em inglês: "
+_VIR = MAIN + "service/RiderVoice.kt"
+_VIA = MAIN + "service/RiderVoiceAndroid.kt"
+_VIT = ["RiderVoiceTest"]
+MUTATIONS += [
+    (_VI + "sem a voz do idioma fica mudo", _VIR, "    takes(Locale.ENGLISH) -> Phrase(english(), Locale.ENGLISH)\n", "", _VIT),
+    (_VI + "a voz inglesa lê o texto traduzido", _VIR, "Phrase(english(), Locale.ENGLISH)", "Phrase(text, Locale.ENGLISH)", _VIT),
+    (_VI + "quem tem a voz do idioma ouve inglês", _VIR, "    takes(locale) -> Phrase(text, locale)\n", "", _VIT),
+    (_VI + "sem inglês fala assim mesmo", _VIR, "    else -> null\n}", "    else -> Phrase(text, locale)\n}", _VIT),
+    (_VI + "o motor recebe o texto do app como inglês", _VIR, "{ englishWords(cue) }", "{ words(cue) }", _VIT),
+    (_VI + "o registro não diz que foi em inglês", _VIR, '${why?.let { " ($it)" }.orEmpty()}', "", _VIT),
+    (_VI + "os recursos do inglês são os do app", _VIA, "return base.createConfigurationContext(english).getString(id)", "return base.getString(id)", _VIT),
+    (_VI + "o serviço dá o texto traduzido como inglês", MAIN + "service/ProjectionService.kt",
+     "englishString(this, VoiceWords.of(cue))", "getString(VoiceWords.of(cue))", _VIT),
+    (_VI + "idioma que falta conta como presente", _VIA, "language != TextToSpeech.LANG_MISSING_DATA && ", "", _VIT),
 ]
 
 if __name__ == "__main__":

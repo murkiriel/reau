@@ -469,6 +469,7 @@ class ProjectionService : Service() {
         voice = RiderVoice(
             enabled = { SettingsStore.open(this).load().spokenAlerts },
             words = { cue -> getString(VoiceWords.of(cue)) },
+            englishWords = { cue -> englishString(this, VoiceWords.of(cue)) },
             // The language of the app: the service's resources follow the rider's choice (attachBaseContext, and the system itself from Android 13).
             locale = { resources.configuration.locales[0] },
             engineFactory = { AndroidSpeech(this) },

@@ -35,6 +35,6 @@ class ResumeVoiceIsWiredTest {
         assertTrue("enabled = { SettingsStore.open(this).load().spokenAlerts }" in service)
         assertTrue("RiderVoice.install(voice)" in service)
         val voice = File("src/main/java/com/reau/app/service/RiderVoice.kt").readText()
-        assertTrue("log(\"voice: \$cue said\")" in voice)
+        assertTrue("log(\"voice: \$cue said\${why" in voice)
     }
 }

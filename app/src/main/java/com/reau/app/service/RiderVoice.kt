@@ -86,13 +86,27 @@ object VoiceWords {
 /** The text-to-speech engine, as small as the voice needs it (the real one is [AndroidSpeech]; a test puts a false one). */
 interface SpeechEngine {
     /**
-     * Says [text] in [locale]. [done] is called exactly once, on any thread: with true when it was said to the end, with false and the reason when it could
-     * not be (the engine not ready, the language missing, an error). Never throws for those.
+     * Says [text] in [locale], or, when the voice lacks that language, [english] in English ([phraseFor]). [done] is called exactly once, on any thread: with true
+     * when it was said to the end (with a note when it was the English one), with false and the reason when it could not be (the engine not ready, no language it can say, an error).
+     * Never throws for those.
      */
-    fun speak(text: String, locale: Locale, done: (said: Boolean, why: String?) -> Unit)
+    fun speak(text: String, locale: Locale, english: () -> String, done: (said: Boolean, why: String?) -> Unit)
 
     /** Lets the engine go. */
     fun shutdown()
+}
+
+/** A phrase as the engine says it: the words and the language they are written in. */
+data class Phrase(val text: String, val locale: Locale)
+
+/**
+ * What the engine is to say: [text] in [locale] when the voice has that language, else the [english] words in English (never the app's words read by an English voice),
+ * else nothing (null). [takes] sets the engine to a language and says whether it has it; the last one it took is the one in force.
+ */
+internal fun phraseFor(text: String, locale: Locale, english: () -> String, takes: (Locale) -> Boolean): Phrase? = when {
+    takes(locale) -> Phrase(text, locale)
+    takes(Locale.ENGLISH) -> Phrase(english(), Locale.ENGLISH)
+    else -> null
 }
 
 /** The audio focus around a phrase: the music is lowered while it is said and comes back after. */
@@ -113,10 +127,11 @@ interface FocusPort {
  *
  * One phrase at a time: one asked while another is being said is dropped. A phrase whose end never comes is given up after [MAX_SPEECH_MS].
  */
-@Suppress("LongParameterList") // the switch, the words, the language, the engine, the focus, the clock and the log: each is what a test replaces
+@Suppress("LongParameterList") // the switch, the words and their English, the language, the engine, the focus, the clock and the log: each is what a test replaces
 class RiderVoice(
     private val enabled: () -> Boolean,
     private val words: (VoiceCue) -> String,
+    private val englishWords: (VoiceCue) -> String,
     private val locale: () -> Locale,
     private val engineFactory: () -> SpeechEngine,
     private val focus: FocusPort,
@@ -150,7 +165,7 @@ class RiderVoice(
         sayingSinceMs = now
         try {
             val speech = engine ?: engineFactory().also { engine = it }
-            speech.speak(words(cue), locale()) { said, why -> finished(mine, cue, decision.after, said, why) }
+            speech.speak(words(cue), locale(), { englishWords(cue) }) { said, why -> finished(mine, cue, decision.after, said, why) }
         } catch (e: Exception) {
             log("voice: $cue not said, the speech engine failed: ${e.javaClass.simpleName}")
             finished(mine, cue, decision.after, said = false, why = null)
@@ -169,7 +184,7 @@ class RiderVoice(
             log("voice: $cue not said, ${why ?: "the speech engine could not"}")
         }
         // One line for each phrase really said (26/11/2026), so the log of a ride tells that the rider was told, and not only that the app tried.
-        if (said) log("voice: $cue said")
+        if (said) log("voice: $cue said${why?.let { " ($it)" }.orEmpty()}")
     }
 
     /** The projection ended: the engine and the focus are let go, and what was said is forgotten (the next projection starts clean). */

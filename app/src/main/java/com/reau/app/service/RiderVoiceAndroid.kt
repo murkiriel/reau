@@ -1,9 +1,12 @@
 package com.reau.app.service
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.os.LocaleList
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
@@ -15,6 +18,14 @@ internal fun voiceAttributes(): AudioAttributes = AudioAttributes.Builder()
     .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
     .build()
+
+/** The English words of the string [id], whatever the app's language: what the voice says when it lacks that language. */
+@SuppressLint("AppBundleLocaleChanges") // one APK with its languages in it, as in [com.reau.app.settings.AppLanguages.wrap]
+internal fun englishString(base: Context, id: Int): String {
+    val english = Configuration(base.resources.configuration)
+    english.setLocales(LocaleList(Locale.ENGLISH))
+    return base.createConfigurationContext(english).getString(id)
+}
 
 /** The audio focus of a phrase: transient, and the others may lower their sound instead of stopping ([RiderVoice] gives it back after the phrase). */
 internal class AndroidFocus(context: Context) : FocusPort {
@@ -37,11 +48,11 @@ internal class AndroidFocus(context: Context) : FocusPort {
 
 /**
  * Android's [TextToSpeech], made at the first phrase. It takes a moment to start: the phrase asked meanwhile waits for it (one, the last), and is
- * said when the engine is ready, or reported as not said when it never is. A language the voice lacks is reported too. The engine's callbacks call
+ * said when the engine is ready, or reported as not said when it never is. With a language the voice lacks the English words are said instead, and reported when it lacks English too. The engine's callbacks call
  * [SpeechEngine.speak]'s `done` outside this object's lock: the voice's own lock is taken inside it, and the two must never be taken the other way round.
  */
 internal class AndroidSpeech(private val context: Context) : SpeechEngine {
-    private class Waiting(val text: String, val locale: Locale, val done: (Boolean, String?) -> Unit)
+    private class Waiting(val text: String, val locale: Locale, val english: () -> String, val done: (Boolean, String?) -> Unit)
 
     private val lock = Any()
     private var tts: TextToSpeech? = null
@@ -50,7 +61,7 @@ internal class AndroidSpeech(private val context: Context) : SpeechEngine {
     private var waiting: Waiting? = null
     private val ending = ConcurrentHashMap<String, (Boolean, String?) -> Unit>()
 
-    override fun speak(text: String, locale: Locale, done: (said: Boolean, why: String?) -> Unit) {
+    override fun speak(text: String, locale: Locale, english: () -> String, done: (said: Boolean, why: String?) -> Unit) {
         var refusal: String? = null
         var replaced: Waiting? = null
         var engine: TextToSpeech? = null
@@ -60,7 +71,7 @@ internal class AndroidSpeech(private val context: Context) : SpeechEngine {
                 ready -> engine = tts
                 else -> {
                     replaced = waiting
-                    waiting = Waiting(text, locale, done)
+                    waiting = Waiting(text, locale, english, done)
                     if (tts == null) tts = TextToSpeech(context.applicationContext) { status -> initialised(status) }
                 }
             }
@@ -68,7 +79,7 @@ internal class AndroidSpeech(private val context: Context) : SpeechEngine {
         }
         replaced?.done?.invoke(false, "another phrase came before the speech engine was ready")
         refusal?.let { done(false, it) }
-        engine?.let { say(it, text, locale, done) }
+        engine?.let { say(it, Waiting(text, locale, english, done)) }
     }
 
     /** The engine's answer to its start (on the main thread). */
@@ -93,18 +104,23 @@ internal class AndroidSpeech(private val context: Context) : SpeechEngine {
             e.setOnUtteranceProgressListener(progress)
         }
         refusal?.done?.invoke(false, "the speech engine is not ready")
-        toSay?.let { w -> engine?.let { say(it, w.text, w.locale, w.done) } }
+        toSay?.let { w -> engine?.let { say(it, w) } }
     }
 
-    private fun say(engine: TextToSpeech, text: String, locale: Locale, done: (Boolean, String?) -> Unit) {
-        val language = engine.setLanguage(locale)
-        if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) {
-            done(false, "the voice lacks the language ${locale.toLanguageTag()}")
+    private fun say(engine: TextToSpeech, asked: Waiting) {
+        val lacks = "the voice lacks the language ${asked.locale.toLanguageTag()}"
+        val phrase = phraseFor(asked.text, asked.locale, asked.english) { locale ->
+            val language = engine.setLanguage(locale)
+            language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED
+        }
+        if (phrase == null) {
+            asked.done(false, "$lacks, nor English")
             return
         }
         val id = UUID.randomUUID().toString()
-        ending[id] = done
-        if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) {
+        val note = "in English, $lacks".takeIf { phrase.locale != asked.locale }
+        ending[id] = { said, why -> asked.done(said, if (said) note else why) }
+        if (engine.speak(phrase.text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) {
             ending.remove(id)?.invoke(false, "the speech engine refused the phrase")
         }
     }

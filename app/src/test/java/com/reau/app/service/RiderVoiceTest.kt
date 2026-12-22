@@ -25,13 +25,15 @@ class RiderVoiceTest {
     /** Says nothing: keeps the phrase and its `done` until the test ends it. */
     private inner class FakeEngine : SpeechEngine {
         val spoken = mutableListOf<Pair<String, Locale>>()
+        val english = mutableListOf<() -> String>()
         val pending = mutableListOf<(Boolean, String?) -> Unit>()
         var shutdowns = 0
         var finishAtOnce: Pair<Boolean, String?>? = null
 
-        override fun speak(text: String, locale: Locale, done: (said: Boolean, why: String?) -> Unit) {
+        override fun speak(text: String, locale: Locale, english: () -> String, done: (said: Boolean, why: String?) -> Unit) {
             events += "speak"
             spoken += text to locale
+            this.english += english
             val answer = finishAtOnce
             if (answer != null) done(answer.first, answer.second) else pending += done
         }
@@ -60,6 +62,7 @@ class RiderVoiceTest {
     private fun voice(locale: Locale = Locale.forLanguageTag("pt-BR")) = RiderVoice(
         enabled = { switchOn },
         words = { cue -> "words of $cue" },
+        englishWords = { cue -> "english words of $cue" },
         locale = { locale },
         engineFactory = {
             made++
@@ -277,5 +280,52 @@ class RiderVoiceTest {
         v.release()
         assertEquals(0, made)
         assertEquals(listOf("abandon"), events)
+    }
+
+    // ── a voice that lacks the language of the app: the English words, in English ──
+
+    private val asked = mutableListOf<Locale>()
+    private fun pick(vararg has: Locale) = phraseFor("words", Locale.forLanguageTag("pt-BR"), { "english words" }) { asked += it; it in has }
+
+    @Test
+    fun `with the language of the app the phrase is as before, and English is not even asked for`() {
+        var read = false
+        val phrase = phraseFor("words", Locale.forLanguageTag("pt-BR"), { read = true; "english words" }) { asked += it; true }
+        assertEquals(Phrase("words", Locale.forLanguageTag("pt-BR")), phrase)
+        assertEquals(listOf(Locale.forLanguageTag("pt-BR")), asked)
+        assertFalse(read)
+    }
+
+    @Test
+    fun `without it the English words are said in English, not the app's words`() {
+        assertEquals(Phrase("english words", Locale.ENGLISH), pick(Locale.ENGLISH))
+        assertEquals("the app's first, then English, which stays set", listOf(Locale.forLanguageTag("pt-BR"), Locale.ENGLISH), asked)
+    }
+
+    @Test
+    fun `without English either nothing is said`() {
+        assertEquals(null, pick())
+    }
+
+    @Test
+    fun `the engine is given the English words of the cue, and the log says when they were the ones said`() {
+        val v = voice()
+        v.say(VoiceCue.PHONE_HOT)
+        assertEquals("english words of PHONE_HOT", engines.single().english.single()())
+        engines.single().pending.single().invoke(true, "in English, the voice lacks the language pt-BR")
+        assertEquals(listOf("voice: PHONE_HOT said (in English, the voice lacks the language pt-BR)"), log)
+    }
+
+    @Test
+    fun `the service takes the English words from the English resources, and the engine chooses by what the voice has`() {
+        val service = java.io.File("src/main/java/com/reau/app/service/ProjectionService.kt").readText()
+        assertTrue("englishWords = { cue -> englishString(this, VoiceWords.of(cue)) }," in service)
+        val android = java.io.File("src/main/java/com/reau/app/service/RiderVoiceAndroid.kt").readText()
+        assertTrue("english.setLocales(LocaleList(Locale.ENGLISH))" in android)
+        assertTrue("return base.createConfigurationContext(english).getString(id)" in android)
+        assertTrue("phraseFor(asked.text, asked.locale, asked.english)" in android)
+        assertTrue("language != TextToSpeech.LANG_MISSING_DATA && language != TextToSpeech.LANG_NOT_SUPPORTED" in android)
+        assertTrue("engine.speak(phrase.text, " in android)
+        assertTrue("toSay?.let { w -> engine?.let { say(it, w) } }" in android)
     }
 }
