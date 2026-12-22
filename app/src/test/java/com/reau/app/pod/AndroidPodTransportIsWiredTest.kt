@@ -32,12 +32,14 @@ class AndroidPodTransportIsWiredTest {
         val secure = source.substringAfter("private fun <T> secure(").substringBefore("private fun post(")
         assertTrue("the scanner throws it with Bluetooth off", "catch (e: IllegalStateException)" in secure)
         assertTrue("a permission taken back", "catch (e: SecurityException)" in secure)
-        val refusals = secure.split("} catch (e: ").drop(1).map { it.substringBefore("\n        }").trimEnd() }
+        assertTrue("the call is made inside the try", "return try {\n            call()\n        } catch (e: " in secure)
+        val refusals = secure.split("} catch (e: ").drop(1).map { it.substringBefore("\n        }") }
         assertEquals("both are caught", 2, refusals.size)
         for (refusal in refusals) {
-            assertTrue("the refusal is said: $refusal", "say(\"" in refusal)
-            assertEquals("and nothing is given back or thrown again: $refusal", "null", refusal.lines().last().trim())
-            assertFalse("a refusal thrown again is a crash: $refusal", "throw" in refusal.lines().filterNot { it.trimStart().startsWith("//") }.joinToString("\n"))
+            val body = refusal.lines().drop(1).map { it.trim() }.filterNot { it.isEmpty() || it.startsWith("//") }
+            assertEquals("a refusal is said and gives null, and nothing else: $body", 2, body.size)
+            assertTrue("the refusal is said: $body", body[0].startsWith("say(\""))
+            assertEquals("and nothing is given back or thrown again", "null", body[1])
         }
         for (call in listOf("adapter?.bluetoothLeScanner }", "scanner.startScan(filters, settings, callback) }", "adapter?.bluetoothLeScanner?.stopScan(callback) }")) {
             has("secure(\"scan\") { $call")

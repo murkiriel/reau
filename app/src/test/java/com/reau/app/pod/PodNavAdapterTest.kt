@@ -651,6 +651,17 @@ class PodNavAdapterTest {
     }
 
     @Test
+    fun `a stop on the way, with the route going on and no inactive between, leaves the arrival behind`() {
+        nav(guidance(type = 39, meters = 0))
+        now += 1_000
+        nav(guidance(type = 8, meters = 300))
+        now += 1_000
+        assertEquals("the distance after the stop is kept", PodDistance(300, PodUnit.METERS), nav(guidance(type = 8, meters = -1)).distance)
+        now += 1_000
+        assertEquals("the route is lost far from an arrival, so the wait is kept", PodScreen.Status(0x1C, false), adapter.screen(NavGuidance.INACTIVE))
+    }
+
+    @Test
     fun `a new route after an arrival, lost in its middle, waits again`() {
         nav(guidance(type = 39, meters = 0))
         adapter.screen(NavGuidance.INACTIVE)
