@@ -1072,6 +1072,8 @@
     <string name="help_maps_not_waze_text">Android Auto ไม่สลับแอปเอง ให้แตะ Waze บนภาพในหน้าจอนี้</string>
     <string name="help_destination_title">ค้นหาไม่ได้</string>
     <string name="help_destination_text">ขณะฉายภาพอยู่ Android Auto ไม่ให้พิมพ์ ให้เลือกจุดหมายใน Waze หรือ Google Maps บนโทรศัพท์ หรือพูดผ่านไมโครโฟน</string>
+    <string name="help_aa_look_title">พื้นหลังและธีมของ Android Auto</string>
+    <string name="help_aa_look_text">ในการตั้งค่าของ Android Auto อย่าใช้วอลเปเปอร์ ส่วนใน REau ให้ใช้ การตั้งค่า → ธีม → “มืด” เสมอ แล้ว REau จะแยกแต่ละหน้าจอได้ดีขึ้น</string>
     <string name="help_mask_title">หน้าจอมืด: มาสก์</string>
     <string name="help_mask_text">มาสก์จะทำให้ส่วนที่ไม่ถึงกระจกกลมของหน้าปัดมืดลง หากจะใช้ Android Auto บนโทรศัพท์ ให้ปิด “มาสก์” ที่ด้านบน</string>
     <string name="help_notifications_title">การแจ้งเตือนบนหน้าปัด</string>

@@ -1122,6 +1122,8 @@
     <string name="help_maps_not_waze_text">Android Auto no cambia de app solo: toca Waze en la imagen de esta pantalla.</string>
     <string name="help_destination_title">Buscar no funciona</string>
     <string name="help_destination_text">Con la proyección encendida, Android Auto no deja escribir. Elige el destino en Waze o en Google Maps del teléfono, o habla por el micrófono.</string>
+    <string name="help_aa_look_title">Fondo y tema de Android Auto</string>
+    <string name="help_aa_look_text">En los ajustes de Android Auto, no uses fondo de pantalla; en REau, usa siempre Ajustes → Tema → “Oscuro”. Así REau reconoce mejor cada pantalla.</string>
     <string name="help_mask_title">Pantalla oscura: la Máscara</string>
     <string name="help_mask_text">Oscurece lo que no llega al vidrio redondo del tablero. Para usar Android Auto en el teléfono, apaga la “Máscara” arriba.</string>
     <string name="help_notifications_title">Notificaciones en el tablero</string>

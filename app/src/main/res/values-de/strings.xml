@@ -1094,6 +1094,8 @@
     <string name="help_maps_not_waze_text">Android Auto wechselt die Apps nicht von selbst: Tippe auf diesem Bildschirm im Bild auf Waze.</string>
     <string name="help_destination_title">Die Suche funktioniert nicht</string>
     <string name="help_destination_text">Bei eingeschalteter Projektion lässt Android Auto keine Eingabe zu. Wähle das Ziel in Waze oder Google Maps auf dem Handy oder sprich ins Mikrofon.</string>
+    <string name="help_aa_look_title">Hintergrund und Design von Android Auto</string>
+    <string name="help_aa_look_text">Verwende in den Einstellungen von Android Auto kein Hintergrundbild und in REau immer Einstellungen → Design → „Dunkel“. So erkennt REau jeden Bildschirm besser.</string>
     <string name="help_mask_title">Dunkler Bildschirm: die Maske</string>
     <string name="help_mask_text">Sie dunkelt ab, was das runde Glas des Dashboards nicht erreicht. Um Android Auto auf dem Handy zu nutzen, schalte oben „Maske“ aus.</string>
     <string name="help_notifications_title">Benachrichtigungen auf dem Dashboard</string>

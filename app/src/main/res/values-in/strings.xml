@@ -1090,6 +1090,8 @@
     <string name="help_maps_not_waze_text">Android Auto tidak berganti aplikasi sendiri: ketuk Waze pada gambar di layar ini.</string>
     <string name="help_destination_title">Pencarian tidak berfungsi</string>
     <string name="help_destination_text">Saat proyeksi aktif, Android Auto tidak mengizinkan mengetik. Pilih tujuan di Waze atau Google Maps pada ponsel, atau ucapkan lewat mikrofon.</string>
+    <string name="help_aa_look_title">Latar dan tema Android Auto</string>
+    <string name="help_aa_look_text">Di setelan Android Auto, jangan pakai wallpaper; di REau, selalu gunakan Setelan → Tema → “Gelap”. Dengan begitu REau lebih mudah mengenali setiap layar.</string>
     <string name="help_mask_title">Layar gelap: Masker</string>
     <string name="help_mask_text">Menggelapkan bagian yang tidak sampai ke kaca bulat dasbor. Untuk memakai Android Auto di ponsel, matikan “Masker” di bagian atas.</string>
     <string name="help_notifications_title">Notifikasi di dasbor</string>

@@ -1078,6 +1078,8 @@
     <string name="help_maps_not_waze_text">Android Auto अपने आप ऐप नहीं बदलता: इस स्क्रीन की तस्वीर में Waze पर टैप करें।</string>
     <string name="help_destination_title">खोज काम नहीं करती</string>
     <string name="help_destination_text">प्रोजेक्शन चालू हो तो Android Auto टाइप करने नहीं देता। मंज़िल फ़ोन के Waze या Google Maps में चुनें, या माइक्रोफ़ोन से बोलें।</string>
+    <string name="help_aa_look_title">Android Auto का बैकग्राउंड और थीम</string>
+    <string name="help_aa_look_text">Android Auto की सेटिंग्स में कोई वॉलपेपर न लगाएँ; REau में हमेशा सेटिंग्स → थीम → “गहरी” रखें। इससे REau हर स्क्रीन को बेहतर पहचानता है।</string>
     <string name="help_mask_title">स्क्रीन गहरी: मास्क</string>
     <string name="help_mask_text">यह डैश के गोल शीशे तक न पहुँचने वाला हिस्सा गहरा करता है। फ़ोन पर Android Auto इस्तेमाल करने के लिए ऊपर “मास्क” बंद करें।</string>
     <string name="help_notifications_title">डैश पर नोटिफ़िकेशन</string>

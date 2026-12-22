@@ -43,7 +43,7 @@ class HelpQuestion(
  * The help of the app, declared in one place: the questions of each screen, each marked with the panel it is for ([HelpQuestion.serves]). The "?" of a screen opens the sheet with its
  * questions, and the Help page lists all of them, grouped by screen, from this same list (a question is written once and shows in both). In the dash mode a screen shows the common
  * questions and the dash's, in the pod mode the common ones and the pod's ([of]); the order is the order of this list. The app stays short: [MAX_PER_SCREEN] questions to a screen
- * ([MAX_PER_SCREEN_POD] in the pod mode, which has more to tell), one sentence each; what needs more goes to the site's FAQ, with a "Learn more" link to its section.
+ * ([MAX_ON_AA_SCREEN] on the Android Auto screen, [MAX_PER_SCREEN_POD] in the pod mode, which has more to tell), one sentence each; what needs more goes to the site's FAQ, with a "Learn more" link to its section.
  */
 object Help {
     /** The most questions one screen's help has in the dash mode. */
@@ -52,8 +52,15 @@ object Help {
     /** The most questions one screen's help has in the pod mode (the owner's decision of 11/12/2026: the home screen and the permissions have the pod's own on top of the common ones). */
     const val MAX_PER_SCREEN_POD = 5
 
-    /** The most questions a screen has in the mode where the pod side is [pod]. */
-    fun maxPerScreen(pod: Boolean): Int = if (pod) MAX_PER_SCREEN_POD else MAX_PER_SCREEN
+    /** The most questions the Android Auto screen has in the dash mode: one more than the others, for the background and the theme (the owner's request of 22/12/2026). */
+    const val MAX_ON_AA_SCREEN = 5
+
+    /** The most questions [screen] has in the mode where the pod side is [pod]. */
+    fun maxPerScreen(screen: HelpScreenId, pod: Boolean): Int = when {
+        pod -> MAX_PER_SCREEN_POD
+        screen == HelpScreenId.AA_SCREEN -> MAX_ON_AA_SCREEN
+        else -> MAX_PER_SCREEN
+    }
 
     /** Every question of every screen, both modes' (what [of] picks from). */
     val ALL: Map<HelpScreenId, List<HelpQuestion>> = mapOf(
@@ -77,6 +84,8 @@ object Help {
             HelpQuestion("offline_route_pod", R.string.help_offline_route_pod_title, R.string.help_offline_route_pod_text, serves = Serves.POD),
             // 14/12/2026: the pod's sound is the phone's own (the helmet by Bluetooth); the assistant listens through the helmet's headset or, without one, the phone, where the wind may disturb it.
             HelpQuestion("pod_sound", R.string.help_pod_sound_title, R.string.help_pod_sound_text, faq = "s17-q6", serves = Serves.POD),
+            // 22/12/2026: a picture behind Android Auto's menu, or a light screen, is what the reading of the screen gets wrong most; the fit follows that reading (the dash's only).
+            HelpQuestion("aa_look", R.string.help_aa_look_title, R.string.help_aa_look_text, faq = "s7-q3", serves = Serves.DASH),
             HelpQuestion("mask", R.string.help_mask_title, R.string.help_mask_text, faq = "s7-q4", serves = Serves.DASH),
             HelpQuestion("notifications", R.string.help_notifications_title, R.string.help_notifications_text,
                 podTitle = R.string.help_notifications_pod_title),

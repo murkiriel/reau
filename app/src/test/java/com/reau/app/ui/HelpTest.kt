@@ -19,7 +19,7 @@ class HelpTest {
     private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
 
     @Test
-    fun `six screens have a help, in the order the page lists them, with at most four questions each in the dash mode and five in the pod mode, and the list is the only place that declares them`() {
+    fun `six screens have a help, in the order the page lists them, with at most four questions each in the dash mode, five on the Android Auto screen, and five in the pod mode, and the list is the only place that declares them`() {
         assertEquals(
             listOf("home", "aa", "joystick", "lock", "settings", "permissions"),
             HelpScreenId.entries.map { it.tag },
@@ -27,17 +27,19 @@ class HelpTest {
         assertEquals(HelpScreenId.entries, Help.ALL.keys.toList())
         assertEquals(4, Help.MAX_PER_SCREEN)
         assertEquals("only the pod mode has the higher ceiling (the owner's D1)", 5, Help.MAX_PER_SCREEN_POD)
-        assertEquals(4, Help.maxPerScreen(pod = false))
-        assertEquals(5, Help.maxPerScreen(pod = true))
+        for (screen in HelpScreenId.entries) {
+            assertEquals("$screen", if (screen == HelpScreenId.AA_SCREEN) 5 else 4, Help.maxPerScreen(screen, pod = false))
+            assertEquals("$screen in the pod mode", 5, Help.maxPerScreen(screen, pod = true))
+        }
         for (screen in HelpScreenId.entries) {
             val questions = Help.of(screen)
             assertTrue("$screen has questions", questions.isNotEmpty())
-            assertTrue("$screen has at most ${Help.MAX_PER_SCREEN}: ${questions.size}", questions.size <= Help.MAX_PER_SCREEN)
+            assertTrue("$screen has too many: ${questions.size}", questions.size <= Help.maxPerScreen(screen, pod = false))
             assertTrue("$screen has at most ${Help.MAX_PER_SCREEN_POD} in the pod mode", Help.of(screen, pod = true).size <= Help.MAX_PER_SCREEN_POD)
         }
         val tags = Help.ALL.values.flatten().map { it.tag }
         assertEquals("a tag is not repeated", tags.distinct(), tags)
-        assertEquals("the 24 approved questions and the 8 of the pod", 32, tags.size)
+        assertEquals("the 25 approved questions and the 8 of the pod", 33, tags.size)
         val declared = Regex("""HelpQuestion\("(\w+)", R\.string\.help_(\w+)_title, R\.string\.help_(\w+)_text""").findAll(source("ui/Help.kt")).toList()
         assertEquals("one line of the list for each question", tags.size, declared.size)
         for (d in declared) assertEquals("the title and the text of ${d.groupValues[1]} are named after it", listOf(d.groupValues[1], d.groupValues[1]), listOf(d.groupValues[2], d.groupValues[3]))
@@ -69,6 +71,8 @@ class HelpTest {
             "helmet" to ("Capacete antes do REau" to "Capacete Bluetooth não conecta? Conecte-o ao celular antes de tocar em “Ligar”."),
             "maps_not_waze" to ("Maps no lugar do Waze" to "O Android Auto não troca de app sozinho: toque no Waze na imagem desta tela."),
             "destination" to ("Pesquisar não funciona" to "Com a projeção ligada o Android Auto não deixa digitar. Escolha o destino no Waze ou no Google Maps do celular, ou fale pelo microfone."),
+            // 22/12/2026, asked by the owner: no wallpaper on Android Auto, and always the dark theme.
+            "aa_look" to ("Fundo e tema do Android Auto" to "Nas configurações do Android Auto, deixe sem papel de parede; no REau, use sempre Ajustes → Tema → “Escuro”. Assim o REau reconhece melhor cada tela."),
             "mask" to ("Tela escura: a Máscara" to "Ela escurece o que não chega ao vidro redondo do painel. Para usar o Android Auto no celular, desligue a “Máscara” no alto."),
             "notifications" to ("Notificações no painel" to "Desligue as notificações nas configurações do Android Auto (atalho “Android Auto” na tela inicial)."),
             "waze_zoom" to ("Zoom estranho no Waze" to "Desligue o zoom automático do Waze. No padrão, “Pra esquerda” afasta o mapa e “Pra direita” aproxima."),

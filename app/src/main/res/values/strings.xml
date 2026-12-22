@@ -1162,6 +1162,8 @@
     <string name="help_maps_not_waze_text">Android Auto does not switch apps by itself: tap Waze on the picture on this screen.</string>
     <string name="help_destination_title">Search does not work</string>
     <string name="help_destination_text">With the projection on, Android Auto does not let you type. Choose the destination in Waze or Google Maps on the phone, or speak into the microphone.</string>
+    <string name="help_aa_look_title">Android Auto’s background and theme</string>
+    <string name="help_aa_look_text">In Android Auto’s settings, use no wallpaper; in REau, always use Settings → Theme → “Dark”. REau then tells each screen apart better.</string>
     <string name="help_mask_title">Dark screen: the Mask</string>
     <string name="help_mask_text">It darkens what does not reach the dash’s round glass. To use Android Auto on the phone, turn off “Mask” at the top.</string>
     <string name="help_notifications_title">Notifications on the dash</string>
