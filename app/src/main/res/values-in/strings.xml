@@ -718,8 +718,9 @@
     <string name="fit_assistant_no_nav">Android Auto sedang tidak menampilkan navigasi: buka Waze atau Maps di dalamnya untuk memeriksa.</string>
     <string name="auto_crop_title">Pangkasan berganti otomatis</string>
     <string name="auto_crop_on_sub">REau mengenali layar dan memilih pangkasannya</string>
-    <string name="auto_crop_off_sub">Pangkasan yang dipilih di bawah berlaku untuk semua layar</string>
-    <string name="auto_crop_info">Jaringan saraf kecil yang hanya berjalan di ponsel mengenali apakah Android Auto menampilkan peta atau layar lain, lalu mengganti pangkasan. Jika dimatikan, jaringan ini tidak berjalan: pangkasan yang dipilih di bawah berlaku untuk semuanya, tombol peta dan musik beralih antara keduanya setiap kali ditekan, dan REau tidak lagi tahu kapan Spotify ada di depan. Cincin, zoom, dan tombol joystick bekerja seperti pada navigasi, dan REau tidak lagi menghapus fokus Android Auto dengan sendirinya.</string>
+    <string name="auto_crop_off_sub">Pangkasan dari tab yang dipilih di Layar Android Auto berlaku untuk semua layar</string>
+    <string name="auto_crop_off_note">Pangkasan dari tab yang dipilih berlaku untuk semua layar. Agar berganti otomatis lagi, buka Setelan → Lanjutan.</string>
+    <string name="auto_crop_info">Jaringan saraf kecil yang hanya berjalan di ponsel mengenali apakah Android Auto menampilkan peta atau layar lain, lalu mengganti pangkasan. Jika dimatikan, jaringan ini tidak berjalan: pangkasan dari tab yang dipilih di Layar Android Auto berlaku untuk semuanya, tombol peta dan musik beralih antara keduanya setiap kali ditekan, dan REau tidak lagi tahu kapan Spotify ada di depan. Cincin, zoom, dan tombol joystick bekerja seperti pada navigasi, dan REau tidak lagi menghapus fokus Android Auto dengan sendirinya.</string>
     <string name="fit_assistant_pick_nav">Asisten penyesuaian mengatur pangkasan navigasi: pilih tab Navigasi di bawah untuk melihatnya.</string>
     <string name="fit_assistant_density">Penyesuaian pabrik diukur pada DPI %2$d. Milik Anda %1$d, jadi lebih mungkin perlu disesuaikan.</string>
     <string name="fit_assistant_maneuver_text">Apakah panah manuver dan jaraknya tampak utuh di bagian yang jernih pada gambar di atas?</string>

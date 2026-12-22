@@ -105,16 +105,22 @@ class SettingsByPanelTest {
     }
 
     @Test
-    fun `the lines of the group Avançado are all there in both modes, the dash's five dimmed in the pod mode (the identity is plain)`() {
-        val tags = listOf("present_as_google_head_unit", "stronger_video", "contain_big_frames", "resume_after_kill", "quiet_reaction", "react_stalled_output")
+    fun `the lines of the group Avançado are all there in both modes, the dash's six dimmed in the pod mode (the identity is plain)`() {
+        val tags = listOf(
+            "present_as_google_head_unit", "auto_crop", "stronger_video", "contain_big_frames",
+            "resume_after_kill", "quiet_reaction", "react_stalled_output",
+        )
         assertEquals(tags, advancedRows(s, {}, debugBuild = true, pod = false).map { it.tag })
         assertEquals(tags, advancedRows(s, {}, debugBuild = true, pod = true).map { it.tag })
         assertEquals(
-            mapOf("present_as_google_head_unit" to Serves.BOTH, "resume_after_kill" to Serves.BOTH, "quiet_reaction" to Serves.DASH, "stronger_video" to Serves.DASH,
+            mapOf("present_as_google_head_unit" to Serves.BOTH, "resume_after_kill" to Serves.BOTH, "quiet_reaction" to Serves.DASH,
+                "auto_crop" to Serves.DASH, "stronger_video" to Serves.DASH,
                 "contain_big_frames" to Serves.DASH, "react_stalled_output" to Serves.DASH),
             advancedRows(s, {}, debugBuild = true, pod = true).associate { it.tag to it.serves },
         )
-        assertEquals("a release has the identity and the two video lines, the dash's two dimmed in the pod mode", listOf("present_as_google_head_unit", "stronger_video", "contain_big_frames"), advancedRows(s, {}, debugBuild = false, pod = true).map { it.tag })
+        val release = listOf("present_as_google_head_unit", "auto_crop", "stronger_video", "contain_big_frames")
+        assertEquals("a release has the identity, the crop and the two video lines, the dash's three dimmed in the pod mode", release,
+            advancedRows(s, {}, debugBuild = false, pod = true).map { it.tag })
     }
 
     @Test

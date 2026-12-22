@@ -101,7 +101,9 @@ class InfoButtonsTest {
         o("applies_next_time"), o("map_theme"), o("use_location"), o("dash_phone_status"), o("dash_music"), o("dash_album_art"), o("dash_volume_card"), o("dash_call_card"), o("dash_maneuver_ring"), o("spoken_alerts"),
         o("answer_calls"), o("gemini"), o("actionEcho"), o("joystickLegend"),
         o("maneuver_fps_profile", "maneuver_fps_profile_locked"), o("speed_fps_profile", "speed_fps_profile_locked"),
-        o("ride_log"), o("record_video"), o("record_sessions"), o("detailed_log"), o("log_keep"), o("no_dash_stop"), o("present_as_google_head_unit"), o("resume_after_kill"), o("quiet_reaction"), o("stronger_video"), o("contain_big_frames"), o("react_stalled_output"), o("panel_type"), o("video_encoder"),
+        o("ride_log"), o("record_video"), o("record_sessions"), o("detailed_log"), o("log_keep"), o("no_dash_stop"), o("present_as_google_head_unit"),
+        o("auto_crop"), o("resume_after_kill"), o("quiet_reaction"), o("stronger_video"), o("contain_big_frames"),
+        o("react_stalled_output"), o("panel_type"), o("video_encoder"),
         o("video_pace"), o("driving_side"),
         o("lock_mode"),
     )

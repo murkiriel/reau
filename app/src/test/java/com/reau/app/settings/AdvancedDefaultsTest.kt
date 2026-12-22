@@ -8,8 +8,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The six keys of the group "Avançado" (the owner's decision of 18/12/2026) and how a build starts them: the Dev build ON, all six; a release OFF, and only three of them shown ([Advanced.RELEASE_SHOWN]); the three that a release
- * hides are off whatever a file stored, and the three it shows follow the rider's choice. What the stored value of someone who already chose is kept, and the identity's key is a new one.
+ * The six keys of the group "Avançado" (the owner's decision of 18/12/2026) and how a build starts them: the Dev build ON, all six; a release OFF, and only
+ * three of them shown ([Advanced.RELEASE_SHOWN], with the automatic crop's, which is on everywhere); the three that a release hides are off whatever a file
+ * stored, and the three it shows follow the rider's choice. What the stored value of someone who already chose is kept, and the identity's key is a new one.
  */
 class AdvancedDefaultsTest {
     private fun six(s: REauSettings) = listOf(s.googleHeadUnit, s.strongerVideo, s.containBigFrames, s.resumeAfterKill, s.quietReaction, s.reactToStalledOutput)
@@ -75,10 +76,10 @@ class AdvancedDefaultsTest {
     }
 
     @Test
-    fun `a release shows three keys and the Dev build six, and the three the release shows are the first three`() {
-        assertEquals(listOf("present_as_google_head_unit", "stronger_video", "contain_big_frames"), Advanced.shown(debugBuild = false))
-        assertEquals(6, Advanced.shown(debugBuild = true).size)
-        assertEquals(Advanced.shown(debugBuild = false), Advanced.shown(debugBuild = true).take(3))
+    fun `a release shows four keys and the Dev build seven, and the four the release shows are the first four`() {
+        assertEquals(listOf("present_as_google_head_unit", "auto_crop", "stronger_video", "contain_big_frames"), Advanced.shown(debugBuild = false))
+        assertEquals(7, Advanced.shown(debugBuild = true).size)
+        assertEquals(Advanced.shown(debugBuild = false), Advanced.shown(debugBuild = true).take(4))
         assertEquals(setOf("resume_after_kill", "quiet_reaction", "react_stalled_output"), Advanced.ALL.toSet() - Advanced.RELEASE_SHOWN.toSet())
     }
 

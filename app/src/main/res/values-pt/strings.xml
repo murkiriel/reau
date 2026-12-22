@@ -732,8 +732,9 @@
     <string name="fit_assistant_no_nav">O Android Auto não está mostrando a navegação agora: abra o Waze ou o Maps nele para conferir.</string>
     <string name="auto_crop_title">Trocar o recorte automaticamente</string>
     <string name="auto_crop_on_sub">O REau reconhece a tela e escolhe o recorte</string>
-    <string name="auto_crop_off_sub">O recorte escolhido abaixo vale para todas as telas</string>
-    <string name="auto_crop_info">Uma rede neural pequena, que roda só no celular, reconhece se o Android Auto mostra o mapa ou outra tela e troca o recorte. Desligada, ela para de trabalhar: o recorte marcado abaixo vale para tudo, o botão de trocar entre mapa e música passa a alternar a cada toque e o REau deixa de perceber quando o Spotify está na frente. O anel, o zoom e os botões do joystick funcionam como na navegação, e o REau não tira mais o foco do Android Auto sozinho.</string>
+    <string name="auto_crop_off_sub">Vale para todas as telas o recorte da aba marcada na Tela do Android Auto</string>
+    <string name="auto_crop_off_note">O recorte da aba marcada vale para todas as telas. Para voltar a trocar sozinho, vá em Ajustes → Avançado.</string>
+    <string name="auto_crop_info">Uma rede neural pequena, que roda só no celular, reconhece se o Android Auto mostra o mapa ou outra tela e troca o recorte. Desligada, ela para de trabalhar: o recorte da aba marcada na Tela do Android Auto vale para tudo, o botão de trocar entre mapa e música passa a alternar a cada toque e o REau deixa de perceber quando o Spotify está na frente. O anel, o zoom e os botões do joystick funcionam como na navegação, e o REau não tira mais o foco do Android Auto sozinho.</string>
     <string name="fit_assistant_pick_nav">O assistente ajusta o recorte da navegação: marque a aba Navegação, abaixo, para vê-lo.</string>
     <string name="fit_assistant_density">O encaixe de fábrica foi medido com o DPI %2$d. O seu está em %1$d, então é mais provável que precise de ajuste.</string>
     <string name="fit_assistant_maneuver_text">A seta da manobra e a distância até ela aparecem inteiras na parte clara da imagem acima?</string>

@@ -107,7 +107,7 @@ class AutoCropSettingsTest {
 
     @Test
     fun `the texts are in the ten languages, and the net is named only behind the (i)`() {
-        val names = listOf("auto_crop_title", "auto_crop_on_sub", "auto_crop_off_sub", "auto_crop_info", "fit_assistant_pick_nav")
+        val names = listOf("auto_crop_title", "auto_crop_on_sub", "auto_crop_off_sub", "auto_crop_off_note", "auto_crop_info", "fit_assistant_pick_nav")
         val folders = listOf("values", "values-pt", "values-es", "values-it", "values-de", "values-fr", "values-hi", "values-th", "values-in", "values-ko")
         for (folder in folders) {
             val xml = File("src/main/res/$folder/strings.xml").readText()

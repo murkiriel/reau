@@ -100,7 +100,7 @@ fun SettingsScreen(
                                 SettingsSection.JOYSTICK -> JoystickGroup(settings, change, onOpenJoystick)
                                 SettingsSection.VOICE -> VoiceGroup(settings, change)
                                 SettingsSection.VIDEO_PROFILES -> VideoProfilesGroup(settings, change)
-                                // "Avançado", folded, the last group before the debug tools: the identity and the tests (a release has three of the six keys).
+                                // "Avançado", folded, the last group before the debug tools: the identity and the tests (a release has four of the seven keys).
                                 SettingsSection.ADVANCED -> AdvancedGroup(settings, change, pod = pod)
                                 SettingsSection.DEBUG -> DebugGroup(settings, change, actions, say, pod)
                                 SettingsSection.UPDATE -> UpdateGroup(settings, change)

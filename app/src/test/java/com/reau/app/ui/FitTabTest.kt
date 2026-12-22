@@ -3,6 +3,7 @@ package com.reau.app.ui
 import com.reau.app.aa.AaScreen
 import com.reau.app.settings.FixedCrop
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -30,17 +31,30 @@ class FitTabTest {
     }
 
     @Test
-    fun `the panel opens on the saved choice, saves a tap, and shows the switch over the tabs`() {
+    fun `the panel opens on the saved choice, saves a tap, and has no switch any more`() {
         val panel = File("src/main/java/com/reau/app/ui/FitPanel.kt").readText()
         assertTrue("val tab = if (s.autoCrop) looked else FitTab.of(s.fixedCrop)" in panel)
         assertTrue("if (s.autoCrop) looked = to else change(s.copy(fixedCrop = to.crop))" in panel)
         assertTrue("FitBlocks(tab, onTab, s, change)" in panel)
+        // The switch is in the settings' group "Avançado" (22/12/2026): the screen neither draws it nor writes it.
+        for (gone in listOf("R.string.auto_crop_title", "copy(autoCrop", "\"auto_crop\"")) assertFalse(gone, gone in panel)
+    }
+
+    @Test
+    fun `only with the automatic crop off a line over the tabs says whose crop it is and where the switch is`() {
+        val panel = File("src/main/java/com/reau/app/ui/FitPanel.kt").readText()
         val blocks = panel.substringAfter("private fun FitBlocks(").substringBefore("\n}\n")
-        assertTrue(blocks, blocks.indexOf("AutoCropChoice(s, change)") in 0 until blocks.indexOf("TabRail("))
-        val card = panel.substringAfter("private fun AutoCropChoice(").substringBefore("\n}\n")
-        assertTrue(card, "s.autoCrop, { change(s.copy(autoCrop = it)) }, \"auto_crop\"" in card)
-        assertTrue(card, "if (s.autoCrop) R.string.auto_crop_on_sub else R.string.auto_crop_off_sub" in card)
-        assertTrue(card, "R.string.auto_crop_info" in card)
+        assertTrue(blocks, blocks.indexOf("if (!s.autoCrop) AutoCropOffNote()") in 0 until blocks.indexOf("TabRail("))
+        assertEquals("drawn in one place only", 2, Regex("AutoCropOffNote\\(\\)").findAll(panel).count())
+        val note = panel.substringAfter("private fun AutoCropOffNote()").substringBefore("\n}\n")
+        assertTrue(note, "stringResource(R.string.auto_crop_off_note)" in note && "testTag(\"auto_crop_off_note\")" in note)
+        // It names the place in the words of the settings and of the group.
+        for (folder in listOf("values", "values-pt", "values-es", "values-it", "values-de", "values-fr", "values-hi", "values-th", "values-in", "values-ko")) {
+            val xml = File("src/main/res/$folder/strings.xml").readText()
+            fun text(name: String) = Regex("""<string name="$name">(.*?)</string>""").find(xml)!!.groupValues[1]
+            val said = text("auto_crop_off_note")
+            assertTrue("$folder: $said", text("settings_title") in said && text("group_advanced") in said)
+        }
     }
 
     @Test

@@ -92,7 +92,7 @@ class ContainBigFramesSettingTest {
 
     @Test
     fun `the row is in the section of the test build and not in a release's, with no chip, in four languages`() {
-        assertEquals(6, advancedRows(REauSettings(), {}, debugBuild = true).size)
+        assertEquals(7, advancedRows(REauSettings(), {}, debugBuild = true).size)
         assertTrue("contain_big_frames" in advancedRows(REauSettings(), {}, debugBuild = false).map { it.tag })
         val sources = File("src/main/java/com/reau/app/ui/AdvancedSection.kt").readText()
         assertTrue(sources, "ModeRow(Advanced.CONTAIN_BIG_FRAMES, Serves.DASH) { ContainBigFrames(s, change, mode(Serves.DASH)) }" in sources)

@@ -644,8 +644,8 @@ data class REauSettings(
 
     companion object {
         /**
-         * The settings a build starts with, as a missing key reads them: the six keys of the group "Avançado" ([Advanced]) are all on in the Dev build and all off in a release; the rest is the same in both.
-         * `REauSettings()` is this for the build the code runs in.
+         * The settings a build starts with, as a missing key reads them: the six keys of the group "Avançado" that depend on the build ([Advanced.onByDefault])
+         * are all on in the Dev build and all off in a release; the rest is the same in both. `REauSettings()` is this for the build the code runs in.
          */
         fun defaultsOf(debugBuild: Boolean): REauSettings = Advanced.onByDefault(debugBuild).let { on ->
             REauSettings(

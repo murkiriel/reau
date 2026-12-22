@@ -6,8 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
@@ -189,16 +187,17 @@ class AndroidAutoScreenFitTest {
     @Test
     fun withTheAutomaticCropOffTheTabsChooseTheOneCropAndItIsKeptOpen() {
         val (nav, apps) = settings.navFit to settings.appsFit
-        compose.onNodeWithTag("auto_crop").performScrollTo().assertIsDisplayed().assertIsOn()
-        tap("auto_crop")
-        assertEquals(false, settings.autoCrop)
-        compose.onNodeWithTag("auto_crop").assertIsOff()
+        // The switch is in the settings, "Avançado": on, the screen has neither it nor the line.
+        compose.onNodeWithTag("auto_crop").assertDoesNotExist()
+        compose.onNodeWithTag("auto_crop_off_note").assertDoesNotExist()
+        settings = settings.copy(autoCrop = false)
+        compose.onNodeWithTag("auto_crop_off_note").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("fit_tab_nav").performScrollTo().assertIsSelected()
         tap("fit_tab_apps")
         assertEquals(FixedCrop.APPS, settings.fixedCrop)
         compose.onNodeWithTag("fit_tab_apps").assertIsSelected()
-        tap("auto_crop")
-        assertEquals(true, settings.autoCrop)
+        settings = settings.copy(autoCrop = true)
+        compose.onNodeWithTag("auto_crop_off_note").assertDoesNotExist()
         assertEquals("neither crop is touched", nav to apps, settings.navFit to settings.appsFit)
     }
 

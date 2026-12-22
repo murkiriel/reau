@@ -9870,7 +9870,7 @@ MUTATIONS += [
      '            resumeAfterKill = resumeAfterKillInUse(debugBuild),\n', '', ['ResumeAfterKillSettingTest']),
     ('Seções: o serviço decide o retomo pelo campo gravado e não pelo da build', MAIN + 'service/ProjectionService.kt',
      'val enabled = SettingsStore.open(this).load().resumeAfterKillInUse()', 'val enabled = SettingsStore.open(this).load().resumeAfterKill', ['ResumeAfterKillSettingTest', 'ProjectionResumeIsWiredTest']),
-    ('Seções: a release tem as seis linhas do Avançado', 'app/src/main/java/com/reau/app/ui/AdvancedSection.kt', '    val shown = Advanced.shown(debugBuild)\n', '    val shown = Advanced.ALL\n', ['AdvancedGroupTest', 'AdvancedDefaultsTest']),
+    ('Seções: a release tem todas as linhas do Avançado', 'app/src/main/java/com/reau/app/ui/AdvancedSection.kt', '    val shown = Advanced.shown(debugBuild)\n', '    val shown = Advanced.ALL\n', ['AdvancedGroupTest', 'AdvancedDefaultsTest']),
     ('Seções: o grupo Avançado sai da tela de Ajustes', 'app/src/main/java/com/reau/app/ui/SettingsScreen.kt', '                                SettingsSection.ADVANCED -> AdvancedGroup(settings, change, pod = pod)\n', '                                SettingsSection.ADVANCED -> Unit\n', ['AdvancedGroupTest', 'SettingsByPanelTest']),
     ('Seções: o codificador sai do grupo do modo de bloqueio', MAIN + 'ui/SettingsScreenKeep.kt',
      '    }, { VideoEncoderChoice(s, change) })', '    })', ['AdvancedGroupTest', 'VideoEncoderSettingTest']),
@@ -18202,12 +18202,12 @@ MUTATIONS += [
     (_AV + "visibilidade: a release mostra as seis chaves", _ADV,
      "if (debugBuild) ALL else RELEASE_SHOWN", "ALL", ["AdvancedGroupTest", "AdvancedDefaultsTest"]),
     (_AV + "visibilidade: a release mostra também o Retomar sozinho", _ADV,
-     "val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, STRONGER_VIDEO, CONTAIN_BIG_FRAMES)", "val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, STRONGER_VIDEO, CONTAIN_BIG_FRAMES, RESUME_AFTER_KILL)",
+     "val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, AUTO_CROP, STRONGER_VIDEO, CONTAIN_BIG_FRAMES)", "val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, AUTO_CROP, STRONGER_VIDEO, CONTAIN_BIG_FRAMES, RESUME_AFTER_KILL)",
      ["AdvancedGroupTest", "AdvancedDefaultsTest"]),
     (_AV + "visibilidade: a release não mostra o Conter quadros grandes", _ADV,
-     "val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, STRONGER_VIDEO, CONTAIN_BIG_FRAMES)", "val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, STRONGER_VIDEO)", ["AdvancedGroupTest", "AdvancedDefaultsTest"]),
+     "val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, AUTO_CROP, STRONGER_VIDEO, CONTAIN_BIG_FRAMES)", "val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, AUTO_CROP, STRONGER_VIDEO)", ["AdvancedGroupTest", "AdvancedDefaultsTest"]),
     (_AV + "visibilidade: o Dev perde a saída parada", _ADV,
-     "val ALL = listOf(GOOGLE_HEAD_UNIT, STRONGER_VIDEO, CONTAIN_BIG_FRAMES, RESUME_AFTER_KILL, QUIET_REACTION, REACT_STALLED_OUTPUT)", "val ALL = listOf(GOOGLE_HEAD_UNIT, STRONGER_VIDEO, CONTAIN_BIG_FRAMES, RESUME_AFTER_KILL, QUIET_REACTION)",
+     "val ALL = listOf(GOOGLE_HEAD_UNIT, AUTO_CROP, STRONGER_VIDEO, CONTAIN_BIG_FRAMES, RESUME_AFTER_KILL, QUIET_REACTION, REACT_STALLED_OUTPUT)", "val ALL = listOf(GOOGLE_HEAD_UNIT, AUTO_CROP, STRONGER_VIDEO, CONTAIN_BIG_FRAMES, RESUME_AFTER_KILL, QUIET_REACTION)",
      ["AdvancedGroupTest", "AdvancedDefaultsTest", "SettingsByPanelTest"]),
     (_AV + "visibilidade: a linha filtra pelo build errado", _ADVUI,
      "    val shown = Advanced.shown(debugBuild)\n", "    val shown = Advanced.shown(true)\n", ["AdvancedGroupTest", "AdvancedDefaultsTest"]),
@@ -18827,6 +18827,8 @@ RUSCREEN = MAIN + "aa/AaScreen.kt"
 RUSIDES = MAIN + "service/LiveSides.kt"
 RUSWAP = MAIN + "aa/SwapMapMusic.kt"
 RUPANEL = MAIN + "ui/FitPanel.kt"
+RUADVANCED = MAIN + "ui/AdvancedSection.kt"
+RUROW = MAIN + "ui/SettingsNoDashStop.kt"
 RUS = ["AutoCropSettingsTest"]
 RUP = ["AaScreenPinTest"]
 RUW = ["AutoCropIsWiredTest"]
@@ -18889,6 +18891,21 @@ MUTATIONS += [
      "awaited.updateAndGet { if (it != null) mapping else null }", "Unit", ["ShownFitTest"]),
     (_RU + "a sessão nova usa o ajuste de antes da troca", RUSIDES,
      "shown.await(fitOf(tuned ?: settings))", "shown.await(fitOf(settings))", RUW),
+    (_RU + "a linha de desligado aparece sempre", RUPANEL, "if (!s.autoCrop) AutoCropOffNote()", "AutoCropOffNote()", RUF),
+    (_RU + "a tela do Android Auto não avisa que está desligado", RUPANEL, "        if (!s.autoCrop) AutoCropOffNote()\n", "", RUF),
+    (_RU + "a chave sai do app publicado", MAIN + "settings/Advanced.kt",
+     "val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, AUTO_CROP, ", "val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, ", ["AdvancedGroupTest", "AdvancedDefaultsTest"]),
+    (_RU + "a chave não está em Avançado", RUADVANCED,
+     "        ModeRow(Advanced.AUTO_CROP, Serves.DASH) { AutoCropSwitch(s, change, mode(Serves.DASH)) },\n", "", ["AdvancedGroupTest"]),
+    (_RU + "a chave não apaga no modo Pod", RUADVANCED,
+     "AutoCropSwitch(s, change, mode(Serves.DASH))", "AutoCropSwitch(s, change)", ["AdvancedGroupTest"]),
+    (_RU + "a chave serve aos dois painéis", RUADVANCED,
+     "ModeRow(Advanced.AUTO_CROP, Serves.DASH)", "ModeRow(Advanced.AUTO_CROP, Serves.BOTH)", ["AdvancedGroupTest", "SettingsByPanelTest"]),
+    (_RU + "a chave dos Ajustes não grava", RUROW, "        change(s.copy(autoCrop = it))\n", "", ["AdvancedGroupTest"]),
+    (_RU + "a linha da chave não muda desligada", RUROW,
+     "val sub = if (s.autoCrop) R.string.auto_crop_on_sub else R.string.auto_crop_off_sub", "val sub = R.string.auto_crop_on_sub", ["AdvancedGroupTest"]),
+    (_RU + "a chave sem o selo de na hora", RUROW,
+     "s.autoCrop, Advanced.AUTO_CROP, now = true, mode = mode)", "s.autoCrop, Advanced.AUTO_CROP, mode = mode)", ["AdvancedGroupTest"]),
     (_RU + "os subtítulos das abas aparecem com ele desligado", RUPANEL,
      "stringResource(R.string.tab_apps_sub).takeIf { s.autoCrop }", "stringResource(R.string.tab_apps_sub)", RUF),
     (_RU + "a tela do Android Auto usa a tela da imagem", MAIN + "MainActivity.kt",

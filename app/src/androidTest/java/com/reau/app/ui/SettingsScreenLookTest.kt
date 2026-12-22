@@ -44,7 +44,7 @@ class SettingsScreenLookTest {
         compose.onNodeWithTag("group_advanced").performScrollTo()
         compose.onNodeWithTag("present_as_google_head_unit").assertDoesNotExist()
         compose.openAdvanced()
-        for (tag in listOf("present_as_google_head_unit", "stronger_video", "contain_big_frames")) compose.onNodeWithTag(tag).performScrollTo()
+        for (tag in listOf("present_as_google_head_unit", "auto_crop", "stronger_video", "contain_big_frames")) compose.onNodeWithTag(tag).performScrollTo()
         compose.onNodeWithTag("advanced_toggle").performScrollTo().performClick()
         compose.onNodeWithTag("present_as_google_head_unit").assertDoesNotExist()
     }

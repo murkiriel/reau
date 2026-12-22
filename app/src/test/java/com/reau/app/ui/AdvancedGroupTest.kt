@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import com.reau.app.data.KeystoreBackedPrefsTest
+import com.reau.app.service.LiveTuning
 import com.reau.app.settings.Advanced
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsInUse
@@ -25,13 +26,17 @@ class AdvancedGroupTest {
     private val hidden = listOf("resume_after_kill", "quiet_reaction", "react_stalled_output")
 
     @Test
-    fun `the Dev build shows six keys in the owner's order and a release shows only three`() {
+    fun `the Dev build shows seven keys in the owner's order and a release shows only four`() {
         val s = REauSettings()
         assertEquals(
-            listOf("present_as_google_head_unit", "stronger_video", "contain_big_frames", "resume_after_kill", "quiet_reaction", "react_stalled_output"),
+            listOf(
+                "present_as_google_head_unit", "auto_crop", "stronger_video", "contain_big_frames",
+                "resume_after_kill", "quiet_reaction", "react_stalled_output",
+            ),
             advancedRows(s, {}, debugBuild = true).map { it.tag },
         )
-        assertEquals(listOf("present_as_google_head_unit", "stronger_video", "contain_big_frames"), advancedRows(s, {}, debugBuild = false).map { it.tag })
+        val release = listOf("present_as_google_head_unit", "auto_crop", "stronger_video", "contain_big_frames")
+        assertEquals(release, advancedRows(s, {}, debugBuild = false).map { it.tag })
         assertEquals(Advanced.ALL, advancedRows(s, {}, debugBuild = true).map { it.tag })
         assertEquals(Advanced.RELEASE_SHOWN, advancedRows(s, {}, debugBuild = false).map { it.tag })
         for (tag in hidden) assertFalse("a release hides $tag", tag in advancedRows(s, {}, debugBuild = false).map { it.tag })
@@ -119,7 +124,34 @@ class AdvancedGroupTest {
     }
 
     @Test
-    fun `the ride log says the identity switch, a save keeps it under its new key, and the group's tags are the keys' names`() {
+    fun `the automatic crop's row is in every build, on, for the dash alone, with no red mark, applies at once and writes its field`() {
+        for (debug in listOf(true, false)) {
+            val rows = advancedRows(REauSettings(), {}, debugBuild = debug)
+            assertEquals("right after the identity", "auto_crop", rows[1].tag)
+            assertEquals(Serves.DASH, rows[1].serves)
+        }
+        for (debug in listOf(true, false)) assertTrue("on in every build", REauSettings.defaultsOf(debugBuild = debug).autoCrop)
+        val source = main("ui/AdvancedSection.kt")
+        assertTrue(source, "ModeRow(Advanced.AUTO_CROP, Serves.DASH) { AutoCropSwitch(s, change, mode(Serves.DASH)) }," in source)
+        val row = main("ui/SettingsNoDashStop.kt").substringAfter("internal fun AutoCropSwitch(").substringBefore("\n}\n")
+        assertTrue(row, "val sub = if (s.autoCrop) R.string.auto_crop_on_sub else R.string.auto_crop_off_sub" in row)
+        assertTrue(row, "SettingSwitch(R.string.auto_crop_title, sub, R.string.auto_crop_info, s.autoCrop, Advanced.AUTO_CROP, now = true, mode = mode)" in row)
+        assertTrue(row, "change(s.copy(autoCrop = it))" in row)
+        for (folder in folders) assertFalse(folder, ExperimentalMark.marks(string(folder, "auto_crop_title")))
+    }
+
+    @Test
+    fun `a change in the settings reaches the running projection the same way as one on the Android Auto screen`() {
+        val activity = main("MainActivity.kt")
+        assertTrue("onSettings = saveSettings," in activity)
+        val told = activity.substringAfter("private fun settingsChanged(").substringBefore("\n    }\n")
+        assertTrue(told, "LiveTuning.steps(before, after).isNotEmpty()" in told && "ProjectionService.refit(this)" in told)
+        val off = REauSettings(autoCrop = false)
+        assertTrue(LiveTuning.Step.AUTO_CROP in LiveTuning.steps(REauSettings(), off.sanitized()))
+    }
+
+    @Test
+    fun `the ride log says the identity switch, a save keeps it under its new key, and the group's tags are the keys' names (the crop's key keeps its own)`() {
         assertTrue("googleHeadUnit=${com.reau.app.BuildConfig.DEBUG}" in SettingsInUse.line(REauSettings()))
         assertTrue("googleHeadUnit=true" in SettingsInUse.line(REauSettings(googleHeadUnit = true)))
         val prefs = KeystoreBackedPrefsTest.FakePrefs()
@@ -127,6 +159,10 @@ class AdvancedGroupTest {
         assertEquals(true, prefs.map["present_as_google_head_unit"])
         SettingsStore(prefs).save(REauSettings(googleHeadUnit = false))
         assertEquals(false, prefs.map["present_as_google_head_unit"])
-        assertEquals(setOf("present_as_google_head_unit", "stronger_video", "contain_big_frames", "resume_after_kill", "quiet_reaction", "react_stalled_output"), Advanced.ALL.toSet())
+        val keys = setOf(
+            "present_as_google_head_unit", "auto_crop", "stronger_video", "contain_big_frames",
+            "resume_after_kill", "quiet_reaction", "react_stalled_output",
+        )
+        assertEquals(keys, Advanced.ALL.toSet())
     }
 }

@@ -57,6 +57,20 @@ internal fun GoogleHeadUnit(s: REauSettings, change: (REauSettings) -> Unit) {
 }
 
 /**
+ * "Trocar o recorte automaticamente" (the little neural net on or off, [REauSettings.autoCrop]): on by default in every build, in the group "Avançado"
+ * ([AdvancedGroup]) since 22/12/2026 (it was over the tabs of the fit), with no red mark. Off, the tab marked on the Android Auto screen is the one crop of
+ * every screen ([REauSettings.fixedCrop]). A running projection takes it at once ([com.reau.app.service.LiveTuning.Step.AUTO_CROP]), so the row has the "now"
+ * chip.
+ */
+@Composable
+internal fun AutoCropSwitch(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
+    val sub = if (s.autoCrop) R.string.auto_crop_on_sub else R.string.auto_crop_off_sub
+    SettingSwitch(R.string.auto_crop_title, sub, R.string.auto_crop_info, s.autoCrop, Advanced.AUTO_CROP, now = true, mode = mode) {
+        change(s.copy(autoCrop = it))
+    }
+}
+
+/**
  * The reaction to a dash that goes quiet with its Wi-Fi joined, on by default: the video held from 2 s and the session redone only after 10 s (see [REauSettings.quietReaction]).
  * An experiment of the debug build only (04/12/2026), to compare on the rides: in the group "Avançado" ([AdvancedGroup]), in red; a release has neither the row nor the reaction
  * ([REauSettings.quietReactionInUse]).

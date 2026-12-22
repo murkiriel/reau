@@ -774,8 +774,9 @@
     <string name="fit_assistant_no_nav">Android Auto is not showing the navigation now: open Waze or Maps in it to check.</string>
     <string name="auto_crop_title">Switch the crop automatically</string>
     <string name="auto_crop_on_sub">REau recognizes the screen and picks the crop</string>
-    <string name="auto_crop_off_sub">The crop chosen below applies to every screen</string>
-    <string name="auto_crop_info">A small neural network, running only on the phone, tells whether Android Auto shows the map or another screen and switches the crop. When off, it does not run: the crop selected below applies to everything, the joystick’s map and music button switches between the two at each press, and REau no longer notices when Spotify is in front. The ring, the zoom and the joystick buttons work as they do in navigation, and REau no longer removes Android Auto’s focus by itself.</string>
+    <string name="auto_crop_off_sub">The crop of the tab selected on the Android Auto screen applies to every screen</string>
+    <string name="auto_crop_off_note">The crop of the selected tab applies to every screen. To switch automatically again, go to Settings → Advanced.</string>
+    <string name="auto_crop_info">A small neural network, running only on the phone, tells whether Android Auto shows the map or another screen and switches the crop. When off, it does not run: the crop of the tab selected on the Android Auto screen applies to everything, the joystick’s map and music button switches between the two at each press, and REau no longer notices when Spotify is in front. The ring, the zoom and the joystick buttons work as they do in navigation, and REau no longer removes Android Auto’s focus by itself.</string>
     <string name="fit_assistant_pick_nav">The assistant adjusts the navigation’s crop: select the Navigation tab, below, to see it.</string>
     <string name="fit_assistant_density">The factory fit was measured at DPI %2$d. Yours is at %1$d, so it is more likely to need adjusting.</string>
     <string name="fit_assistant_maneuver_text">Do the maneuver arrow and the distance to it show whole in the clear part of the picture above?</string>
