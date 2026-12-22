@@ -4081,10 +4081,10 @@ MUTATIONS = [
     # Leva 13 (17/11/2026): o fundo desfocado nas bordas, só a parte decidível fora do GL.
     # Leva 13 (17/11/2026): o aviso de Wi-Fi do celular desligado e o aviso falado no fone.
     ("Wi-Fi desligado: um painel pronto também pede o Wi-Fi", MAIN + "service/ProjectionMachine.kt",
-     "phase == Phase.RUNNING && wifiOff && dash != DashLink.READY && !networkServer", "phase == Phase.RUNNING && wifiOff && !networkServer",
+     "phase == Phase.RUNNING && wifiOffLasted && dash != DashLink.READY && !networkServer", "phase == Phase.RUNNING && wifiOffLasted && !networkServer",
      ["ProjectionMachineWifiOffTest"]),
     ("Wi-Fi desligado: o servidor de rede também pede o Wi-Fi", MAIN + "service/ProjectionMachine.kt",
-     "phase == Phase.RUNNING && wifiOff && dash != DashLink.READY && !networkServer", "phase == Phase.RUNNING && wifiOff && dash != DashLink.READY",
+     "phase == Phase.RUNNING && wifiOffLasted && dash != DashLink.READY && !networkServer", "phase == Phase.RUNNING && wifiOffLasted && dash != DashLink.READY",
      ["ProjectionMachineWifiOffTest"]),
     ("Wi-Fi desligado: o rádio desligado não levanta a bandeira", MAIN + "service/ProjectionMachine.kt",
      "!on -> Step(state.copy(wifiOff = true), emptyList())", "!on -> Step(state, emptyList())", ["ProjectionMachineWifiOffTest"]),
@@ -19074,6 +19074,25 @@ MUTATIONS += [
      "current?.takeIf { wet(it.mm) && likely(it) }", "current?.takeIf { wet(it.mm) }", ["InfoRingTest"]),
     ("Chuva de agora: o ícone é o do quarto seco já passado", _CHUVA,
      "wetNow ?: past ?: future.firstOrNull())", "past ?: wetNow ?: future.firstOrNull())", ["InfoRingTest"]),
+]
+
+
+# Espera antes de avisar do Wi-Fi desligado (22/12/2026): o rádio que volta em poucos segundos não é dito a ninguém.
+_WE = "Wi-Fi desligado com espera: "
+_WEM = MAIN + "service/ProjectionMachine.kt"
+_WEC = MAIN + "service/ProjectionController.kt"
+_WET = ["ProjectionMachineWifiOffTest"]
+MUTATIONS += [
+    (_WE + "o aviso sai na hora", _WEM, "phase == Phase.RUNNING && wifiOffLasted && dash", "phase == Phase.RUNNING && wifiOff && dash", _WET),
+    (_WE + "a espera é de 1 s", _WEM, "const val WIFI_OFF_WAIT_MS = 5_000L", "const val WIFI_OFF_WAIT_MS = 1_000L", _WET),
+    (_WE + "a espera não é pedida", _WEM, "step.effects + ProjectionEffect.StartWifiOffWait(WIFI_OFF_WAIT_MS)", "step.effects", _WET),
+    (_WE + "o modo Pod também espera", _WEM, "before.podMode || before.wifiOff == step.state.wifiOff -> step", "before.wifiOff == step.state.wifiOff -> step", _WET),
+    (_WE + "o rádio que volta não esquece a espera vencida", _WEM, "step.state.copy(wifiOffLasted = false)", "step.state", _WET),
+    (_WE + "o rádio que volta não larga a espera", _WEM, "listOf(ProjectionEffect.CancelWifiOffWait) + step.effects", "step.effects", _WET),
+    (_WE + "o fim da espera vale com o rádio ligado", _WEM, "state.copy(wifiOffLasted = state.wifiOff)", "state.copy(wifiOffLasted = true)", _WET),
+    (_WE + "o fim da espera não vale", _WEM, "state.copy(wifiOffLasted = state.wifiOff)", "state", _WET),
+    (_WE + "a espera largada que roda atrasada vale", _WEC, "if (mine == wifiWaitNumber) submit", "if (mine >= 0) submit", _WET),
+    (_WE + "o temporizador não é chamado de volta", _WEC, "        wifiWaitCalledOff?.invoke()\n", "", _WET),
 ]
 
 

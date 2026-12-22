@@ -27,6 +27,8 @@ class ProjectionMachineRandomTest {
         add(ProjectionEvent.DashRetryDue)
         add(ProjectionEvent.BikeNetworkAvailable)
         add(ProjectionEvent.DashSighted)
+        add(ProjectionEvent.WifiRadio(true)); add(ProjectionEvent.WifiRadio(false))
+        add(ProjectionEvent.WifiOffWaitOver)
         add(ProjectionEvent.DashFirstJoin(true)); add(ProjectionEvent.DashFirstJoin(false))
         add(ProjectionEvent.NetworkServer(true)); add(ProjectionEvent.NetworkServer(false))
         add(ProjectionEvent.AndroidAutoVideo(true)); add(ProjectionEvent.AndroidAutoVideo(false))
@@ -92,6 +94,11 @@ class ProjectionMachineRandomTest {
             // and a start is taken at once after it (Desligar then Ligar, almost together)
             assertEquals(where, Phase.PREPARING, ProjectionMachine.step(done.state, ProjectionEvent.Start, 0L).state.phase)
         }
+    }
+
+    @Test
+    fun `the radio is never held as long off while it is not off`() = everySequence(16) { _, _, step, where ->
+        assertTrue(where, step.state.wifiOff || !step.state.wifiOffLasted)
     }
 
     @Test

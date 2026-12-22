@@ -130,6 +130,8 @@ data class Projection(
     val stopping: Boolean = false,
     /** The phone's Wi-Fi radio is off (as the Wi-Fi link or Android's broadcast said last); only a running projection keeps it. */
     val wifiOff: Boolean = false,
+    /** The radio has stayed off for [ProjectionMachine.WIFI_OFF_WAIT_MS]: only then is the rider told ([wifiOffAlarm]). Never true with [wifiOff] false. */
+    val wifiOffLasted: Boolean = false,
     /**
      * When the bike's Wi-Fi was said to be up while the dash was ready (a network that came under a live session: the session is lost a moment later,
      * as it was bound to the one that went), or null. Read by the drop that follows ([ProjectionMachine.NETWORK_REPLACED_MS]).
@@ -173,9 +175,10 @@ data class Projection(
 
     /**
      * The radio is off and the dash side has nothing to join with: the rider's to switch it on. Not while the dash is ready (the radio going off
-     * then shows at the drop that follows), and not with the network server on (the dash is not looked for at all).
+     * then shows at the drop that follows), and not with the network server on (the dash is not looked for at all). Not at once either: a radio that is back
+     * within [ProjectionMachine.WIFI_OFF_WAIT_MS] is told to nobody ([wifiOffLasted]).
      */
-    val wifiOffAlarm: Boolean get() = phase == Phase.RUNNING && wifiOff && dash != DashLink.READY && !networkServer && !podMode
+    val wifiOffAlarm: Boolean get() = phase == Phase.RUNNING && wifiOffLasted && dash != DashLink.READY && !networkServer && !podMode
 
     /** The rider is asked to stop and start Android Auto's head unit server: it asked for it ([aaRepair]) and still has no session. Said on the notification, the screen and the lock screen. */
     val repairAlarm: Boolean get() = phase == Phase.RUNNING && aaRepair && androidAuto != AaLinkState.ACTIVE && !card
@@ -289,6 +292,9 @@ sealed interface ProjectionEvent {
      */
     data class WifiRadio(val on: Boolean) : ProjectionEvent
 
+    /** The wait asked for by [ProjectionEffect.StartWifiOffWait] is over. */
+    data object WifiOffWaitOver : ProjectionEvent
+
     /** The pod's link is now [link] (the Tripper Pod mode; heard from nothing else); [failure] is why the session gave up, with [PodLink.GAVE_UP]. */
     data class PodChanged(val link: PodLink, val failure: PodFailure? = null) : ProjectionEvent
 
@@ -334,6 +340,12 @@ sealed interface ProjectionEffect {
     /** The wait asked for by [RetryDashIn] is not wanted any more: the dash is being tried now. */
     data object CancelDashRetry : ProjectionEffect
 
+    /** Send [ProjectionEvent.WifiOffWaitOver] after [delayMs]; a wait asked before is dropped. */
+    data class StartWifiOffWait(val delayMs: Long) : ProjectionEffect
+
+    /** The wait asked for by [StartWifiOffWait] is not wanted any more: the radio is on again, or the projection is over. */
+    data object CancelWifiOffWait : ProjectionEffect
+
     /** The projection is stopping by itself because the dash has been gone for [afterMs] (the rider's limit): say so to the rider. */
     data class NotifyNoDash(val afterMs: Long) : ProjectionEffect
 }
@@ -352,6 +364,8 @@ data class Step(val state: Projection, val effects: List<ProjectionEffect>)
  *   video meanwhile (the compositor repeats the last picture). The dash is connected again here, after a wait that
  *   doubles each time up to [MAX_DASH_RETRY_MS]; its video stops while it is away.
  * - The video to the dash runs while the dash is ready, whether Android Auto is there or not.
+ * - The phone's Wi-Fi radio going off is acted on at once ([Projection.wifiOff]), but the rider is told only if it stays off for [WIFI_OFF_WAIT_MS], counted
+ *   again from zero each time it goes off.
  * - A dash gone for the rider's limit ([NO_DASH_STOP_MS] unless the settings say otherwise; none, if they say so) stops the
  *   projection by itself, as the rider's Desligar would, and the rider is told.
  * - Reconnecting happens only while the rider has the projection on: nothing starts by itself.
@@ -375,7 +389,27 @@ object ProjectionMachine {
      */
     const val NO_DASH_STOP_MS = 20 * 60_000L
 
-    fun step(state: Projection, event: ProjectionEvent, nowMs: Long = 0L, noDashStopMs: Long = NO_DASH_STOP_MS): Step = when (event) {
+    /**
+     * How long the phone's Wi-Fi radio stays off before the rider is told. The system itself switched it off and on again in 3.3 s (ride log of
+     * 27/11/2026), and 5 of the 7 other short cycles in the logs took under 5 s; a radio that is off for good is only told 5 s later.
+     */
+    const val WIFI_OFF_WAIT_MS = 5_000L
+
+    fun step(state: Projection, event: ProjectionEvent, nowMs: Long = 0L, noDashStopMs: Long = NO_DASH_STOP_MS): Step =
+        withWifiOffWait(state, decide(state, event, nowMs, noDashStopMs))
+
+    /**
+     * The wait before the rider is told of the radio, read from the flag itself so that every way of raising or clearing [Projection.wifiOff] (the radio's
+     * broadcast, a ready dash, a stop) starts or drops it. The pod mode never tells, so it never waits.
+     */
+    private fun withWifiOffWait(before: Projection, step: Step): Step = when {
+        before.podMode || before.wifiOff == step.state.wifiOff -> step
+        step.state.wifiOff -> Step(step.state, step.effects + ProjectionEffect.StartWifiOffWait(WIFI_OFF_WAIT_MS))
+        // First among the effects: the last one of a stop stays FinishStop.
+        else -> Step(step.state.copy(wifiOffLasted = false), listOf(ProjectionEffect.CancelWifiOffWait) + step.effects)
+    }
+
+    private fun decide(state: Projection, event: ProjectionEvent, nowMs: Long, noDashStopMs: Long): Step = when (event) {
         ProjectionEvent.Start -> start(state, card = false)
         ProjectionEvent.StartCard -> start(state, card = true)
         ProjectionEvent.StartPodMode -> start(state, card = false, podMode = true)
@@ -402,6 +436,7 @@ object ProjectionMachine {
         ProjectionEvent.DashSighted -> dashSighted(state)
         is ProjectionEvent.DashFirstJoin -> Step(state.copy(dashFirstJoin = event.on && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.WifiRadio -> wifiRadio(state, event.on, nowMs)
+        ProjectionEvent.WifiOffWaitOver -> Step(state.copy(wifiOffLasted = state.wifiOff), emptyList())
         is ProjectionEvent.PodChanged -> podChanged(state, event.link, event.failure)
         is ProjectionEvent.NetworkServer -> ProjectionNetworkRule.switched(state, event.on)
         is ProjectionEvent.AndroidAutoVideo -> androidAutoVideo(state, event.silent)

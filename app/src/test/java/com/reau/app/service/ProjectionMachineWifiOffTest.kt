@@ -14,8 +14,10 @@ import org.junit.Test
  * radio comes on. Before it the projection stayed on "looking for the dash" for ever, with no word of why.
  */
 class ProjectionMachineWifiOffTest {
+    private val wait = ProjectionEffect.StartWifiOffWait(ProjectionMachine.WIFI_OFF_WAIT_MS)
+
     private fun running(dash: DashLink, wifiOff: Boolean = true) = Projection(
-        phase = Phase.RUNNING, androidAuto = AaLinkState.ACTIVE, dash = dash, wifiOff = wifiOff,
+        phase = Phase.RUNNING, androidAuto = AaLinkState.ACTIVE, dash = dash, wifiOff = wifiOff, wifiOffLasted = wifiOff,
     )
 
     // ── the rule ───────────────────────────────────────────────────────────
@@ -46,7 +48,7 @@ class ProjectionMachineWifiOffTest {
     fun `the radio off is the answer to a lost dash, not the dash lost`() {
         val lost = running(DashLink.DROPPED).copy(dashWasReady = true)
         assertEquals(Headline.WIFI_OFF, lost.headline)
-        assertEquals(Headline.DASH_LOST, lost.copy(wifiOff = false).headline)
+        assertEquals(Headline.DASH_LOST, lost.copy(wifiOff = false, wifiOffLasted = false).headline)
     }
 
     @Test
@@ -81,8 +83,9 @@ class ProjectionMachineWifiOffTest {
     fun `the radio going off raises the flag of a running projection`() {
         val step = ProjectionMachine.step(running(DashLink.DROPPED, wifiOff = false), ProjectionEvent.WifiRadio(false))
         assertTrue(step.state.wifiOff)
-        assertTrue("only the state changes", step.effects.isEmpty())
-        assertEquals(Headline.WIFI_OFF, step.state.headline)
+        assertEquals("only the wait before the rider is told", listOf(wait), step.effects)
+        assertEquals("not said yet", Headline.DASH_SEARCHING, step.state.headline)
+        assertEquals(Headline.WIFI_OFF, ProjectionMachine.step(step.state, ProjectionEvent.WifiOffWaitOver).state.headline)
     }
 
     @Test
@@ -96,7 +99,7 @@ class ProjectionMachineWifiOffTest {
     fun `the radio coming on while a dropped dash waits for its retry cuts the wait and tries the dash now`() {
         val waiting = running(DashLink.DROPPED).copy(dashRetries = 4, dashGoneAtMs = 1_000L)
         val step = ProjectionMachine.step(waiting, ProjectionEvent.WifiRadio(true), nowMs = 90_000L)
-        assertEquals(listOf(ProjectionEffect.CancelDashRetry, ProjectionEffect.StartDash), step.effects)
+        assertEquals(listOf(ProjectionEffect.CancelWifiOffWait, ProjectionEffect.CancelDashRetry, ProjectionEffect.StartDash), step.effects)
         assertEquals(DashLink.CONNECTING, step.state.dash)
         assertFalse(step.state.wifiOff)
         assertEquals("the pace of the waits starts over", 0 to null, step.state.dashRetries to step.state.dashGoneAtMs)
@@ -106,7 +109,8 @@ class ProjectionMachineWifiOffTest {
     fun `the radio on again with the dash waiting for Android Auto only clears the flag`() {
         val step = ProjectionMachine.step(running(DashLink.OFF), ProjectionEvent.WifiRadio(true))
         assertFalse(step.state.wifiOff)
-        assertTrue(step.effects.isEmpty())
+        assertFalse(step.state.wifiOffLasted)
+        assertEquals(listOf(ProjectionEffect.CancelWifiOffWait), step.effects)
     }
 
     @Test
@@ -130,6 +134,130 @@ class ProjectionMachineWifiOffTest {
         assertFalse(stopped.wifiOff)
     }
 
+    // ── the wait before the rider is told ──────────────────────────────────
+
+    private fun after(state: Projection, event: ProjectionEvent) = ProjectionMachine.step(state, event)
+
+    @Test
+    fun `a radio back before the wait is over is told to nobody, and the dash is tried at once all the same`() {
+        val off = after(running(DashLink.DROPPED, wifiOff = false), ProjectionEvent.WifiRadio(false))
+        assertTrue(off.state.wifiOff)
+        assertTrue(StateAlerts.between(running(DashLink.DROPPED, wifiOff = false), off.state).isEmpty())
+        assertFalse(MainLook.Warning.WIFI_OFF in MainLook.warnings(off.state, com.reau.app.ui.BatteryUi()))
+        val on = after(off.state, ProjectionEvent.WifiRadio(true))
+        assertEquals(DashLink.CONNECTING, on.state.dash)
+        assertTrue(ProjectionEffect.StartDash in on.effects)
+        assertTrue(ProjectionEffect.CancelWifiOffWait in on.effects)
+        assertTrue(StateAlerts.between(off.state, on.state).isEmpty())
+    }
+
+    @Test
+    fun `a radio still off when the wait is over is told once, and its coming back takes the notice away`() {
+        val off = after(running(DashLink.DROPPED, wifiOff = false), ProjectionEvent.WifiRadio(false)).state
+        val told = after(off, ProjectionEvent.WifiOffWaitOver).state
+        assertEquals(listOf(StateAlerts.Alert.WIFI_OFF_SHOW), StateAlerts.between(off, told))
+        val again = after(told, ProjectionEvent.WifiRadio(false))
+        assertTrue("off said again neither restarts the wait nor takes the notice back", again.effects.isEmpty() && again.state.wifiOffAlarm)
+        val on = after(told, ProjectionEvent.WifiRadio(true)).state
+        assertEquals(listOf(StateAlerts.Alert.WIFI_OFF_CLEAR), StateAlerts.between(told, on))
+        assertFalse(on.wifiOffLasted)
+    }
+
+    @Test
+    fun `off and on again and again counts from zero each time`() {
+        var state = running(DashLink.DROPPED, wifiOff = false)
+        repeat(3) {
+            val off = after(state, ProjectionEvent.WifiRadio(false))
+            assertEquals(listOf(wait), off.effects)
+            assertFalse(off.state.wifiOffAlarm)
+            val on = after(off.state, ProjectionEvent.WifiRadio(true))
+            assertTrue(ProjectionEffect.CancelWifiOffWait in on.effects)
+            state = on.state.copy(dash = DashLink.DROPPED)
+        }
+    }
+
+    @Test
+    fun `switching REau off during the wait drops it, and FinishStop stays last`() {
+        val off = after(running(DashLink.DROPPED, wifiOff = false), ProjectionEvent.WifiRadio(false)).state
+        val stopped = after(off, ProjectionEvent.Stop)
+        assertEquals(ProjectionEffect.CancelWifiOffWait, stopped.effects.first())
+        assertEquals(ProjectionEffect.FinishStop, stopped.effects.last())
+        assertFalse(after(stopped.state, ProjectionEvent.WifiOffWaitOver).state.wifiOffLasted)
+    }
+
+    @Test
+    fun `a dash ready during the wait drops it`() {
+        val off = after(running(DashLink.CONNECTING, wifiOff = false), ProjectionEvent.WifiRadio(false)).state
+        val ready = after(off, ProjectionEvent.DashChanged(DashLink.READY))
+        assertTrue(ProjectionEffect.CancelWifiOffWait in ready.effects)
+        assertFalse(after(ready.state, ProjectionEvent.WifiOffWaitOver).state.wifiOffLasted)
+    }
+
+    @Test
+    fun `the network server and the pod mode are still told nothing when the wait is over`() {
+        val server = after(running(DashLink.OFF, wifiOff = false).copy(networkServer = true), ProjectionEvent.WifiRadio(false)).state
+        assertFalse(after(server, ProjectionEvent.WifiOffWaitOver).state.wifiOffAlarm)
+        val pod = after(running(DashLink.OFF, wifiOff = false).copy(podMode = true), ProjectionEvent.WifiRadio(false))
+        assertTrue("the pod mode never waits", pod.effects.isEmpty())
+        assertFalse(after(pod.state, ProjectionEvent.WifiOffWaitOver).state.wifiOffAlarm)
+    }
+
+    // ── the wait carried out ───────────────────────────────────────────────
+
+    private class Timers : ProjectionController.Ports {
+        /** Each thing asked for: how long, what, and whether it was called off. */
+        val asked = ArrayList<Pair<Long, () -> Unit>>()
+        val calledOff = ArrayList<Int>()
+        override fun prepare(): String? = null
+        override fun release() = Unit
+        override fun startAndroidAuto() = Unit
+        override fun stopAndroidAuto() = Unit
+        override fun startDash() = Unit
+        override fun stopDash() = Unit
+        override fun startVideo() = Unit
+        override fun stopVideo() = Unit
+        override fun schedule(delayMs: Long, action: () -> Unit): () -> Unit {
+            val number = asked.size
+            asked += delayMs to action
+            return { calledOff += number }
+        }
+    }
+
+    @Test
+    fun `the wait is asked of the timer, and one that was called off and runs late says nothing`() {
+        val timers = Timers()
+        val controller = ProjectionController(timers)
+        controller.submit(ProjectionEvent.Start)
+        controller.submit(ProjectionEvent.WifiRadio(false))
+        assertEquals(listOf(ProjectionMachine.WIFI_OFF_WAIT_MS), timers.asked.map { it.first })
+        controller.submit(ProjectionEvent.WifiRadio(true))
+        assertEquals(listOf(0), timers.calledOff)
+        controller.submit(ProjectionEvent.WifiRadio(false))
+        timers.asked[0].second()
+        assertFalse("the first wait is not the second one's", controller.state.wifiOffAlarm)
+        timers.asked[1].second()
+        assertTrue(controller.state.wifiOffAlarm)
+    }
+
+    @Test
+    fun `switching off calls the wait off at the timer`() {
+        val timers = Timers()
+        val controller = ProjectionController(timers)
+        controller.submit(ProjectionEvent.Start)
+        controller.submit(ProjectionEvent.WifiRadio(false))
+        controller.submit(ProjectionEvent.Stop)
+        assertEquals(listOf(0), timers.calledOff)
+        controller.submit(ProjectionEvent.Start)
+        controller.submit(ProjectionEvent.WifiRadio(false))
+        timers.asked[0].second()
+        assertFalse(controller.state.wifiOffLasted)
+    }
+
+    @Test
+    fun `the wait is about five seconds`() {
+        assertEquals(5_000L, ProjectionMachine.WIFI_OFF_WAIT_MS)
+    }
+
     // ── what the rider reads and gets ──────────────────────────────────────
 
     @Test
@@ -139,7 +267,7 @@ class ProjectionMachineWifiOffTest {
         assertEquals(R.string.sub_wifi_off, MainLook.sub(state))
         assertEquals(R.string.notif_title_wifi_off to R.string.notif_text_wifi_off, ProjectionNotification.contentFor(Headline.WIFI_OFF))
         assertTrue(MainLook.Warning.WIFI_OFF in MainLook.warnings(state, com.reau.app.ui.BatteryUi()))
-        assertFalse(MainLook.Warning.WIFI_OFF in MainLook.warnings(state.copy(wifiOff = false), com.reau.app.ui.BatteryUi()))
+        assertFalse(MainLook.Warning.WIFI_OFF in MainLook.warnings(state.copy(wifiOff = false, wifiOffLasted = false), com.reau.app.ui.BatteryUi()))
         assertFalse(MainLook.Warning.WIFI_OFF in MainLook.warnings(running(DashLink.READY), com.reau.app.ui.BatteryUi()))
     }
 

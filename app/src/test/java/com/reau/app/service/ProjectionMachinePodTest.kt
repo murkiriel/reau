@@ -278,7 +278,7 @@ class ProjectionMachinePodTest {
         val dashBlack = Projection(phase = Phase.RUNNING, androidAuto = AaLinkState.ACTIVE, dash = DashLink.READY, aaNoVideo = true)
         assertTrue(dashBlack.noVideoAlarm)
         assertFalse(dashBlack.copy(podMode = true).noVideoAlarm)
-        val radioOff = Projection(phase = Phase.RUNNING, wifiOff = true)
+        val radioOff = Projection(phase = Phase.RUNNING, wifiOff = true, wifiOffLasted = true)
         assertTrue(radioOff.wifiOffAlarm)
         assertFalse(radioOff.copy(podMode = true).wifiOffAlarm)
     }

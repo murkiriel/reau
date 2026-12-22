@@ -134,7 +134,7 @@ class MainLookTest {
     @Test
     fun `with the projection on, the Wi-Fi off card is the projection's own and never twice`() {
         val fine = BatteryUi(saverOn = false, exempt = true)
-        val alarm = running(AaLinkState.ACTIVE, DashLink.DROPPED).copy(wifiOff = true)
+        val alarm = running(AaLinkState.ACTIVE, DashLink.DROPPED).copy(wifiOff = true, wifiOffLasted = true)
         assertTrue(alarm.wifiOffAlarm)
         assertEquals(listOf(Warning.WIFI_OFF), MainLook.warnings(alarm, fine, wifiRadioOff = true))
         assertEquals(listOf(Warning.WIFI_OFF), MainLook.warnings(alarm, fine, wifiRadioOff = false))

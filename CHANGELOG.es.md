@@ -71,6 +71,7 @@ English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md
 - **El interruptor "Anunciar como moto" y el grupo "Android Auto" de los Ajustes se acabaron** (existían en la 0.4.1). REau siempre se anuncia a Android Auto como moto; quien tenía "Anunciar como moto" apagado en la 0.4.1 ahora se anuncia como moto también.
 
 ### Corregido
+- **Un Wi-Fi apagado durante unos segundos ya no dispara el aviso de "Wi-Fi apagado".** Ahora REau espera 5 s antes de avisar; la reconexión con el tablero empieza tan rápido como antes.
 - **Tripper Pod: Android Auto en pantalla completa ahora sigue el día y la noche.** Nunca se le avisaba, y el mapa podía quedarse con el aspecto de día; ahora sigue el mismo ajuste de tema del mapa que el tablero.
 - **El aviso de batería baja también llega con el cable conectado, cuando la batería sigue bajando.** Un cable o cargador débil parecía estar cargando, y no se decía nada. En ese caso el texto pide revisar el cable y el cargador.
 - **Los avisos hablados se dicen en inglés cuando el teléfono no tiene voz para el idioma de la app,** en lugar de quedar en silencio.

@@ -72,6 +72,7 @@ aparecem).
 - **A chave "Anunciar como moto" e o grupo "Android Auto" dos Ajustes acabaram** (existiam na 0.4.1). O REau sempre se anuncia ao Android Auto como moto; quem tinha "Anunciar como moto" desligada na 0.4.1 agora se anuncia como moto também.
 
 ### Corrigido
+- **Um Wi-Fi desligado por poucos segundos não dispara mais o aviso de "Wi-Fi desligado".** Agora o REau espera 5 s antes de avisar; a reconexão com o painel começa tão rápido quanto antes.
 - **Tripper Pod: o Android Auto na tela cheia agora acompanha o dia e a noite.** Ele nunca era avisado, e o mapa podia ficar no visual de dia; agora segue o mesmo ajuste de tema do mapa usado no painel.
 - **O aviso de bateria fraca também vem com o cabo ligado, quando a bateria continua caindo.** Um cabo ou carregador fraco parecia estar carregando, e nada era dito. Nesse caso o texto pede para conferir o cabo e o carregador.
 - **Os avisos falados saem em inglês quando o celular não tem voz para o idioma do app,** em vez de ficarem mudos.

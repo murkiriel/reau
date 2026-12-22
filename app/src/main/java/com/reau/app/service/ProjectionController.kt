@@ -62,6 +62,10 @@ class ProjectionController(
     private var calledOff: (() -> Unit)? = null
     @Volatile private var retryNumber = 0
 
+    // The same for the wait before the rider is told that the radio is off, apart from the retry: the two wait at once.
+    private var wifiWaitCalledOff: (() -> Unit)? = null
+    @Volatile private var wifiWaitNumber = 0
+
     fun submit(event: ProjectionEvent) {
         synchronized(lock) {
             queue.addLast(event)
@@ -99,6 +103,20 @@ class ProjectionController(
                 if (grace > 0L) scheduleRetry(mine, minOf(grace, QUIET_POLL_MS)) else submit(ProjectionEvent.DashRetryDue)
             }
         }
+    }
+
+    private fun startWifiOffWait(delayMs: Long) {
+        dropWifiOffWait()
+        val mine = wifiWaitNumber
+        wifiWaitCalledOff = ports.schedule(delayMs) {
+            if (mine == wifiWaitNumber) submit(ProjectionEvent.WifiOffWaitOver)
+        }
+    }
+
+    private fun dropWifiOffWait() {
+        wifiWaitNumber++
+        wifiWaitCalledOff?.invoke()
+        wifiWaitCalledOff = null
     }
 
     // Containing a port's failure, whatever it is, is what this class is for (see its comment).
@@ -159,6 +177,8 @@ class ProjectionController(
                     calledOff = null
                     log("projection: the bike's Wi-Fi is back or the dash was seen: the dash is tried now, not when the wait ends")
                 }
+                is ProjectionEffect.StartWifiOffWait -> startWifiOffWait(effect.delayMs)
+                ProjectionEffect.CancelWifiOffWait -> dropWifiOffWait()
                 ProjectionEffect.Prepare, ProjectionEffect.FinishStop -> Unit
             }
         }
