@@ -143,7 +143,7 @@ class ProjectionMachineWifiOffTest {
         val off = after(running(DashLink.DROPPED, wifiOff = false), ProjectionEvent.WifiRadio(false))
         assertTrue(off.state.wifiOff)
         assertTrue(StateAlerts.between(running(DashLink.DROPPED, wifiOff = false), off.state).isEmpty())
-        assertFalse(MainLook.Warning.WIFI_OFF in MainLook.warnings(off.state, com.reau.app.ui.BatteryUi()))
+        assertTrue("the screen's card does not wait", MainLook.Warning.WIFI_OFF in MainLook.warnings(off.state, com.reau.app.ui.BatteryUi(), wifiRadioOff = true))
         val on = after(off.state, ProjectionEvent.WifiRadio(true))
         assertEquals(DashLink.CONNECTING, on.state.dash)
         assertTrue(ProjectionEffect.StartDash in on.effects)
@@ -251,6 +251,50 @@ class ProjectionMachineWifiOffTest {
         controller.submit(ProjectionEvent.WifiRadio(false))
         timers.asked[0].second()
         assertFalse(controller.state.wifiOffLasted)
+    }
+
+    /** A running projection with both waits under way: the retry of a dash that is [link] (the first timer) and the radio's (the second). */
+    private fun bothWaiting(timers: Timers, link: DashLink): ProjectionController {
+        val controller = ProjectionController(timers)
+        controller.submit(ProjectionEvent.Start)
+        controller.submit(ProjectionEvent.DashChanged(link))
+        controller.submit(ProjectionEvent.WifiRadio(false))
+        assertEquals(listOf(ProjectionMachine.dashRetryDelayMs(1), ProjectionMachine.WIFI_OFF_WAIT_MS), timers.asked.map { it.first })
+        assertTrue(timers.calledOff.isEmpty())
+        return controller
+    }
+
+    @Test
+    fun `the retry and the radio's wait come due each on its own, in either order`() {
+        for (order in listOf(listOf(0, 1), listOf(1, 0))) {
+            val timers = Timers()
+            val controller = bothWaiting(timers, DashLink.DROPPED)
+            order.forEach { timers.asked[it].second() }
+            assertEquals("$order", DashLink.CONNECTING, controller.state.dash)
+            assertTrue("$order", controller.state.wifiOffAlarm)
+            assertTrue("$order", timers.calledOff.isEmpty())
+        }
+    }
+
+    @Test
+    fun `calling the retry off leaves the radio's wait standing`() {
+        val timers = Timers()
+        val controller = bothWaiting(timers, DashLink.DROPPED)
+        controller.submit(ProjectionEvent.DashSighted)
+        assertEquals(listOf(0), timers.calledOff)
+        timers.asked[1].second()
+        assertTrue(controller.state.wifiOffAlarm)
+    }
+
+    @Test
+    fun `calling the radio's wait off leaves the retry standing`() {
+        // A dash taken by another app keeps its retry when the radio comes back: only the radio's wait is dropped.
+        val timers = Timers()
+        val controller = bothWaiting(timers, DashLink.TAKEN)
+        controller.submit(ProjectionEvent.WifiRadio(true))
+        assertEquals(listOf(1), timers.calledOff)
+        timers.asked[0].second()
+        assertEquals(DashLink.CONNECTING, controller.state.dash)
     }
 
     @Test

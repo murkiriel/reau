@@ -19093,6 +19093,11 @@ MUTATIONS += [
     (_WE + "o fim da espera não vale", _WEM, "state.copy(wifiOffLasted = state.wifiOff)", "state", _WET),
     (_WE + "a espera largada que roda atrasada vale", _WEC, "if (mine == wifiWaitNumber) submit", "if (mine >= 0) submit", _WET),
     (_WE + "o temporizador não é chamado de volta", _WEC, "        wifiWaitCalledOff?.invoke()\n", "", _WET),
+    (_WE + "a espera usa o contador da retentativa", _WEC,
+     "val mine = wifiWaitNumber\n        wifiWaitCalledOff = ports.schedule(delayMs) {\n            if (mine == wifiWaitNumber)",
+     "val mine = retryNumber\n        wifiWaitCalledOff = ports.schedule(delayMs) {\n            if (mine == retryNumber)", _WET),
+    (_WE + "largar a espera invalida a retentativa", _WEC, "wifiWaitNumber++", "retryNumber++", _WET),
+    (_WE + "largar a espera cancela a retentativa", _WEC, "wifiWaitCalledOff?.invoke()", "calledOff?.invoke()", _WET),
 ]
 
 
