@@ -338,7 +338,7 @@
     <string name="pod_orientation_sub_90">Miring, bagian atas ponsel di kiri</string>
     <string name="pod_orientation_sub_180">Tegak terbalik, bagian atas ponsel di bawah</string>
     <string name="pod_orientation_sub_270">Miring, bagian atas ponsel di kanan</string>
-    <string name="pod_orientation_info">Cara ponsel dipegang pada layar Android Auto yang memenuhi layar ponsel. Ini pilihan tetap: berlaku mulai \"Aktifkan\" berikutnya, dan hanya layar itu yang berputar (yang lain tetap seperti semula). Tegak meminta gambar tinggi dari Android Auto, miring meminta gambar lebar, dan opsi ukuran Android Auto di bawahnya berlaku di kedua posisi.</string>
+    <string name="pod_orientation_info">Cara ponsel dipegang saat Android Auto memenuhi layar ponsel. Ini pilihan tetap: berlaku mulai \"Aktifkan\" berikutnya, dan hanya layar itu yang berputar (yang lain tetap seperti semula). Tegak meminta gambar tinggi dari Android Auto, miring meminta gambar lebar, dan opsi ukuran Android Auto di bawahnya berlaku di kedua posisi.</string>
     <string name="pod_orientation_next">Berlaku mulai \"Aktifkan\" berikutnya.</string>
     <string name="pod_orientation_locked">Nonaktifkan REau untuk mengubah orientasi.</string>
     <string name="pod_no_map">Pod tidak menerima peta: hanya panah, jarak, dan jam.</string>

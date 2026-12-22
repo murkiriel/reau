@@ -1921,7 +1921,7 @@ MUTATIONS = [
     ('Site Pod: a legenda da tela cheia em italiano deixa de dizer que a imagem é em português', 'docs/it/pod.html',
      ' L’immagine è in portoghese: Google Maps non segue la lingua scelta per una singola app.', '', ["SiteIntegrityTest"]),
     ('Site Pod: a página do Pod em alemão chama a orientação por outro nome', 'docs/de/pod.html',
-     'Einstellungen → Anzeigetyp → Ausrichtung im Vollbild', 'Einstellungen → Anzeigetyp → Drehung', ["SiteIntegrityTest"]),
+     'Einstellungen → Anzeigetyp → Ausrichtung des Handys im Vollbild', 'Einstellungen → Anzeigetyp → Drehung', ["SiteIntegrityTest"]),
     ('Site Pod: a página inicial em tailandês perde o link da página do Pod', 'docs/th/index.html',
      '<a href="pod.html">คู่มือ Tripper Pod</a> · ', '', ["SiteIntegrityTest"]),
     ('Site Pod: o FAQ em indonésio perde o link da página do Pod', 'docs/id/faq.html',
