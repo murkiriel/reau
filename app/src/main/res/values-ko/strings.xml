@@ -1065,6 +1065,8 @@
     <string name="battery_pill_level">배터리 %1$d %%</string>
     <string name="battery_pill_hint">충전기를 연결하세요</string>
     <string name="battery_pill_hint_plugged">충전기를 확인하세요</string>
+    <string name="lock_pill_title">휴대전화 잠금 사용 중</string>
+    <string name="lock_pill_hint">정차 후 REau의 “화면 잠금”을 사용하세요</string>
     <string name="echo_media_mode">미디어 모드</string>
     <string name="echo_exit_navigation">내비게이션 종료</string>
     <string name="action_echo_title">계기판에 동작 이름 표시</string>

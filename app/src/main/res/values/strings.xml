@@ -1136,6 +1136,8 @@
     <string name="battery_pill_level">Battery %1$d %%</string>
     <string name="battery_pill_hint">Plug in the charger</string>
     <string name="battery_pill_hint_plugged">Check the charger</string>
+    <string name="lock_pill_title">Phone lock in use</string>
+    <string name="lock_pill_hint">When you stop, use “Lock the screen” in REau</string>
     <string name="echo_media_mode">Media mode</string>
     <string name="echo_exit_navigation">Exit navigation</string>
     <string name="action_echo_title">Action name on the dash</string>

@@ -73,6 +73,62 @@ object CallCardLayout {
 }
 
 /**
+ * The words of the phone lock's notice ([com.reau.app.dash.LockPill]), which are longer than the other cards': the same width, place and left edge as the call card, the title over
+ * the hint, each in one line or two, and a card as tall as they need. Nothing is ever cut: the letters shrink to their smallest and then a line still too wide is squeezed.
+ */
+object LockCardLayout {
+    const val TITLE_LETTERS = 18f
+    const val TITLE_LETTERS_MIN = 15f
+    const val HINT_LETTERS = 14f
+    const val HINT_LETTERS_MIN = 13f
+
+    /** From one baseline to the next, over the letters' size. */
+    const val LINE_GAP = 3f
+
+    /** Above the first line and under the last one's baseline. */
+    const val PAD_TOP = 7f
+    const val PAD_BOTTOM = 10f
+
+    /** A line, the size of its letters, its baseline and how much it is squeezed sideways (1: not at all). */
+    data class Line(val text: String, val letters: Float, val baseline: Float, val squeeze: Float)
+
+    data class Card(val height: Int, val title: List<Line>, val hint: List<Line>)
+
+    /** [widthOf] gives the width of a text at a size of letters, in the title's face ([bold] true) or the hint's. */
+    fun card(title: String, hint: String, widthOf: (text: String, letters: Float, bold: Boolean) -> Float): Card {
+        var y = PAD_TOP
+        fun lines(block: Pair<List<String>, Float>, bold: Boolean): List<Line> = block.first.map { text ->
+            val letters = block.second
+            y += if (y == PAD_TOP) letters else letters + LINE_GAP
+            val width = widthOf(text, letters, bold)
+            Line(text, letters, y, if (width > CallCardLayout.TEXT_MAX_W) CallCardLayout.TEXT_MAX_W / width else 1f)
+        }
+        val top = lines(fit(title, TITLE_LETTERS, TITLE_LETTERS_MIN) { t, l -> widthOf(t, l, true) }, true)
+        val bottom = lines(fit(hint, HINT_LETTERS, HINT_LETTERS_MIN) { t, l -> widthOf(t, l, false) }, false)
+        val height = maxOf(kotlin.math.ceil(y + PAD_BOTTOM).toInt(), CallCardLayout.HEIGHT)
+        return Card(height, top, bottom)
+    }
+
+    /** The biggest letters, from [biggest] down to [smallest], at which [text] goes in one line or two; at the smallest, the best two lines there are. */
+    private fun fit(text: String, biggest: Float, smallest: Float, widthOf: (String, Float) -> Float): Pair<List<String>, Float> {
+        var letters = biggest
+        while (true) {
+            val lines = wrap(text) { widthOf(it, letters) }
+            if (letters <= smallest || lines.all { widthOf(it, letters) <= CallCardLayout.TEXT_MAX_W }) return lines to letters
+            letters -= 1f
+        }
+    }
+
+    /** [text] in one line when it fits, else in the two lines, broken at a space, whose wider one is the narrowest. */
+    private fun wrap(text: String, widthOf: (String) -> Float): List<String> {
+        if (widthOf(text) <= CallCardLayout.TEXT_MAX_W) return listOf(text)
+        return text.indices.filter { text[it] == ' ' }
+            .map { listOf(text.substring(0, it), text.substring(it + 1)) }
+            .minByOrNull { two -> two.maxOf(widthOf) } ?: listOf(text)
+    }
+}
+
+/**
  * Which of the dash video's notices are drawn when more than one is on. The volume card (top, y 12 to 60) wins over the call card (y 28 to 84): while it shows
  * the call card is not drawn, and it is back when the volume card goes. The call card wins over the joystick's legend (the middle of the frame, from y 77): while there is a
  * call the legend is not drawn. Read at each frame, with what each notice holds now.

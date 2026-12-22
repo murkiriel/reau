@@ -17,13 +17,14 @@ import com.reau.app.util.MonotonicClock
  * volume card cuts it. The [OUT_MS] count runs as the clock does, call or no call: when it ends with a call up, the pill is pending and shows when the call card goes.
  *
  * Between the call card's feed and the compositor: the feed's card goes through [callChanged], and [show] is what the compositor is given (the call card, the pill, or
- * none). Whoever feeds the volume card tells [volumeChanged]. The clock and the wait ([schedule]: runs the action after the delay and gives back what cancels it) are
+ * none). Under all of them goes the notice of the phone's own lock ([under], [LockPill]), with the same wait. Whoever feeds the volume card tells [volumeChanged]. The clock and the wait ([schedule]: runs the action after the delay and gives back what cancels it) are
  * parameters, so a test moves them by hand; it has no thread of its own.
  */
 class BatteryPill(
     private val show: (CallNotice?) -> Unit,
     private val nowMs: () -> Long = MonotonicClock::nowMs,
     private val schedule: (delayMs: Long, action: () -> Unit) -> (() -> Unit) = { _, _ -> {} },
+    private val under: LockPill? = null,
 ) {
     // Non-null while the alternation runs (on the glass, out of it, or held back by a call or the volume card).
     private var pill: CallNotice? = null
@@ -68,6 +69,10 @@ class BatteryPill(
         volume = showing
         refresh()
     }
+
+    /** What [under] wants changed (its eligibility): the same look as at any other change. */
+    @Synchronized
+    fun underChanged() = refresh()
 
     /** The projection is over: the wait is cancelled and the pill forgotten, and nobody is told (there is nobody left to draw it). */
     @Synchronized
@@ -119,9 +124,14 @@ class BatteryPill(
                 onGlassSinceMs = null
             }
         }
+        val offer = under?.offer(clear = out == null && !volume)
+        wakeIn = sooner(wakeIn, offer?.wakeInMs ?: 0L)
         if (wakeIn > 0L) cancelWait = schedule(wakeIn, ::waited)
-        show(out)
+        show(out ?: offer?.notice)
     }
+
+    /** The sooner of two waits, 0 being none. */
+    private fun sooner(a: Long, b: Long): Long = if (a > 0L && b > 0L) minOf(a, b) else maxOf(a, b)
 
     companion object {
         /** How long the pill stays on the glass each time (the owner's decision of 26/11/2026: 1 minute, it was 5 s). */

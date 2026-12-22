@@ -1073,6 +1073,8 @@
     <string name="battery_pill_level">Batteria %1$d %%</string>
     <string name="battery_pill_hint">Collega il caricabatterie</string>
     <string name="battery_pill_hint_plugged">Controlla il caricabatterie</string>
+    <string name="lock_pill_title">Blocco del telefono in uso</string>
+    <string name="lock_pill_hint">Da fermo, usa “Blocca lo schermo” in REau</string>
     <string name="echo_media_mode">Modalità media</string>
     <string name="echo_exit_navigation">Esci dal percorso</string>
     <string name="action_echo_title">Nome dell\'azione sul cruscotto</string>

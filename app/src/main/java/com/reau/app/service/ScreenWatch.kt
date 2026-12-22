@@ -42,6 +42,11 @@ internal object ScreenWatch {
     /** How the lock mode's window is read (its brightness and the keep-on flag), set by the lock mode while it is on; null when there is no such window. */
     var window: (() -> LockLog.WindowReading?)? = null
 
+    /** Whether REau's own lock mode is on, for whoever reads it off the main thread. */
+    @Volatile
+    var reauLockOn = false
+        private set
+
     /** How many times the keeper lit the screen since the first source began. */
     val wakes: Long get() = trace.wakes
 
@@ -53,6 +58,7 @@ internal object ScreenWatch {
     /** [source] is on from now: the first one starts the clock and the minute's snapshot; each one writes a snapshot at once. */
     fun begin(context: Context, source: String) {
         app = context.applicationContext
+        if (source == SOURCE_LOCK) reauLockOn = true
         if (trace.begin(source, now())) said.clear()
         snapshot()
         if (ticker == null) schedule()
@@ -61,6 +67,7 @@ internal object ScreenWatch {
     /** [source] is off; the last one stops the snapshot. */
     fun end(source: String) {
         if (source == SOURCE_LOCK) window = null
+        if (source == SOURCE_LOCK) reauLockOn = false
         if (!trace.end(source)) return
         ticker?.let { main.removeCallbacks(it) }
         ticker = null

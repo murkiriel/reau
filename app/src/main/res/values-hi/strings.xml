@@ -1053,6 +1053,8 @@
     <string name="battery_pill_level">बैटरी %1$d %%</string>
     <string name="battery_pill_hint">चार्जर लगाएँ</string>
     <string name="battery_pill_hint_plugged">चार्जर देखें</string>
+    <string name="lock_pill_title">फ़ोन का लॉक चालू है</string>
+    <string name="lock_pill_hint">रुकने पर REau में “स्क्रीन लॉक करें” दबाएँ</string>
     <string name="echo_media_mode">मीडिया मोड</string>
     <string name="echo_exit_navigation">नेविगेशन से बाहर</string>
     <string name="action_echo_title">डैश पर एक्शन का नाम</string>

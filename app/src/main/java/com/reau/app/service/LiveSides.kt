@@ -600,11 +600,15 @@ internal class LiveSides(
         if (shown && log) RideDiagnostics.log("dash", step.logLine())
     }
 
+    // The notice of the phone's own lock ([com.reau.app.dash.LockPill]): what goes under the pill below. Declared before it.
+    private val lockPill = com.reau.app.dash.LockPill(log = { RideDiagnostics.log("lock-pill", it) })
+
     // The pill of the low battery ([com.reau.app.dash.BatteryPill], 26/11/2026): it takes the call card's place on the dash's video, a minute on and a minute out for as long as the
     // service asks for it (the owner's decision of 26/11/2026; it was 5 s once), and gives way to a call card and to the volume card. It sits between the call card's feed and the compositor, so what the feed says reaches the compositor through it. Declared before
     // the call card's feed, which is given its callback, and before the init block.
     private val batteryPill = com.reau.app.dash.BatteryPill(
         show = compositor::setCallCard,
+        under = lockPill,
         schedule = { delayMs, action ->
             val job = scope.launch {
                 delay(delayMs)
@@ -622,6 +626,18 @@ internal class LiveSides(
     )
 
     override fun stopBatteryLow() = batteryPill.stop()
+
+    override fun lockPill(ineligible: String?) {
+        val words = if (ineligible != null || wallpaper) null else com.reau.app.dash.CallCards.lockNotice(
+            appContext.getString(R.string.lock_pill_title),
+            appContext.getString(R.string.lock_pill_hint),
+        )
+        if (lockPill.set(words, ineligible ?: LockPillRule.DASH)) batteryPill.underChanged()
+    }
+
+    override fun endLockPill() {
+        if (lockPill.reset(LockPillRule.DASH)) batteryPill.underChanged()
+    }
 
     // The call card on the dash's video ([com.reau.app.dash.CallCards], [CallCardFeed]): follows Android Auto's word of the calls whatever the switch says; the switch only
     // decides whether it is drawn and whether the dash is still sent the call.

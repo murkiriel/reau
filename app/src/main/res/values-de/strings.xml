@@ -1069,6 +1069,8 @@
     <string name="battery_pill_level">Akku %1$d %%</string>
     <string name="battery_pill_hint">Ladegerät anschließen</string>
     <string name="battery_pill_hint_plugged">Ladegerät prüfen</string>
+    <string name="lock_pill_title">Handysperre aktiv</string>
+    <string name="lock_pill_hint">Beim Halt „Bildschirm sperren“ in REau nutzen</string>
     <string name="echo_media_mode">Medienmodus</string>
     <string name="echo_exit_navigation">Navigation beenden</string>
     <string name="action_echo_title">Aktionsname auf dem Dashboard</string>

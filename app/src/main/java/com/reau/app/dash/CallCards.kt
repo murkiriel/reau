@@ -40,8 +40,9 @@ class CallWords(
 /**
  * What the compositor draws: the [card] (with the name) and the pieces of its small line. The same notice again is not drawn again. [battery]: the pill of the low battery
  * ([BatteryPill], 26/11/2026) in the call card's place and drawing: a battery for the handset, red for the border, the level for the name, the hint for the small line.
+ * [lock]: the notice of the phone's own lock ([LockPill]), in the same place: a padlock, amber, the title for the name and the hint under it, each in up to two lines.
  */
-data class CallNotice(val card: CallCard, val spans: List<CallSpan>, val battery: Boolean = false)
+data class CallNotice(val card: CallCard, val spans: List<CallSpan>, val battery: Boolean = false, val lock: Boolean = false)
 
 /**
  * The call card's decisions, with no Android class in them so the unit tests see them. The card is REau's own pill at the top of the dash's video
@@ -100,6 +101,10 @@ object CallCards {
      */
     fun batteryNotice(level: String, hint: String): CallNotice =
         CallNotice(CallCard(CallPhase.MISSED, level), listOf(CallSpan(hint, CallRole.MISSED)), battery = true)
+
+    /** The notice of the phone's own lock ([LockPill]): [title] ("Phone lock in use") and [hint] (what to do when stopped), in the rider's language. */
+    fun lockNotice(title: String, hint: String): CallNotice =
+        CallNotice(CallCard(CallPhase.MISSED, title), listOf(CallSpan(hint, CallRole.MISSED)), lock = true)
 
     /** The small line as plain text, with the marks the card draws as shapes: "◀ Answer · Decline ▶", "On call 01:42 · ● End", "Missed call". */
     fun plain(spans: List<CallSpan>): String = spans.joinToString("") {

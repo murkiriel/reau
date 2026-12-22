@@ -1065,6 +1065,8 @@
     <string name="battery_pill_level">Baterai %1$d %%</string>
     <string name="battery_pill_hint">Pasang pengisi daya</string>
     <string name="battery_pill_hint_plugged">Periksa pengisi daya</string>
+    <string name="lock_pill_title">Kunci ponsel sedang dipakai</string>
+    <string name="lock_pill_hint">Saat berhenti, pakai “Kunci layar” di REau</string>
     <string name="echo_media_mode">Mode media</string>
     <string name="echo_exit_navigation">Keluar navigasi</string>
     <string name="action_echo_title">Nama aksi di dasbor</string>

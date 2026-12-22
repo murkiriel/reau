@@ -4,6 +4,7 @@
 // never the app. The ladder of types is there for Gemini's microphone (ForegroundTypes).
 package com.reau.app.service
 
+import android.app.KeyguardManager
 import android.Manifest
 import android.app.Service
 import android.content.Context
@@ -94,6 +95,12 @@ interface ProjectionSides {
 
     /** The alternation of [showBatteryLow] ends (the charger came in, the battery went up, the dash went, the projection ended): the pill is taken off the video at once. */
     fun stopBatteryLow() = Unit
+
+    /** Whether the rider sees the dash's notice of the phone's own lock ([com.reau.app.dash.LockPill]): [ineligible] null when so, else why not ([LockPillRule]). */
+    fun lockPill(ineligible: String?) = Unit
+
+    /** The projection ended: the notice of the phone's lock and its period are forgotten. */
+    fun endLockPill() = Unit
 
     /** The bike's Wi-Fi while the sides hold it, for the `device` line; null when none. */
     val bikeNetwork: Network? get() = null
@@ -559,6 +566,7 @@ class ProjectionService : Service() {
                 if (refitApplies(controller.state.phase)) {
                     // The switches of the screen kept lit count at once.
                     screenKeeper.sync()
+                    tryLookAtPhoneLock(controller.state)
                     val settings = SettingsStore.open(this).load()
                     log("projection: refit from the settings: ${settings.mapping}")
                     runCatching { sides?.retune(settings) }.onFailure { log("${RideDiagnostics.WARN}projection: refit failed: $it") }
@@ -973,6 +981,7 @@ class ProjectionService : Service() {
             }
             stopLookingAtTheDevice()
             endBatteryPill()
+            sides?.endLockPill()
             ProjectionNotification.clearPhoneHot(this@ProjectionService)
             // The low-battery notice is about this ride: it goes with it (26/11/2026; a resume after a death by the system is the same ride and keeps it).
             ProjectionNotification.clearBatteryLow(this@ProjectionService)
@@ -1078,6 +1087,7 @@ class ProjectionService : Service() {
                 ProjectionSummary.current.device(state.thermal, state.batteryPct)
                 warnIfHot(heat, state)
                 warnIfBatteryLow(low, state)
+                lookAtPhoneLock(controller.state)
             }
                 .onFailure { log("${RideDiagnostics.WARN}projection: reading the device state failed: $it") }
         }
@@ -1087,6 +1097,23 @@ class ProjectionService : Service() {
         val onSign: (String) -> Unit = { why -> runCatching { worker.execute { look(why) } } }
         pressureLook = onSign
         signals.attach(onSign)
+    }
+
+    /** Tells the sides whether the dash's notice of the phone's own lock is for the rider now ([LockPillRule]): at each look, and at the dash's and the settings' changes. */
+    private fun lookAtPhoneLock(state: Projection) {
+        sides?.lockPill(
+            LockPillRule.ineligible(
+                state,
+                lockMode = { SettingsStore.open(this).load().lockMode },
+                keyguardLocked = { getSystemService(KeyguardManager::class.java)?.isKeyguardLocked },
+                reauLockOn = ScreenWatch.reauLockOn,
+            ),
+        )
+    }
+
+    /** [lookAtPhoneLock] for the callers that must not fail with it. */
+    private fun tryLookAtPhoneLock(state: Projection) {
+        runCatching { lookAtPhoneLock(state) }.onFailure { log("${RideDiagnostics.WARN}projection: looking at the phone's lock failed: $it") }
     }
 
     /** The projection no longer looks at the phone: the memory signs go back to writing their own line only. */
@@ -1217,6 +1244,8 @@ class ProjectionService : Service() {
         }
         // The dash's state changed and it is not ready: a failed try of a dash that never was ready starts its absence's count again, and a screen held back for it is lit (ScreenKeeper.panelChanged).
         if (after.phase == Phase.RUNNING && before.dash != after.dash && after.dash != DashLink.READY) screenKeeper.panelChanged()
+        // The notice of the phone's own lock goes with the dash at once, without waiting for the look.
+        if (before.dash != after.dash) tryLookAtPhoneLock(after)
         // Another app holding the dash's port: told once for the episode, in the alert channel, and taken away when REau connects ([TakenNotice]).
         val running = after.phase == Phase.RUNNING
         when (taken.link(taken = running && after.dash == DashLink.TAKEN, ready = running && after.dash == DashLink.READY)) {

@@ -1048,6 +1048,8 @@
     <string name="battery_pill_level">แบตเตอรี่ %1$d %%</string>
     <string name="battery_pill_hint">เสียบสายชาร์จ</string>
     <string name="battery_pill_hint_plugged">ตรวจสอบที่ชาร์จ</string>
+    <string name="lock_pill_title">กำลังใช้ล็อกของโทรศัพท์</string>
+    <string name="lock_pill_hint">เมื่อจอดแล้ว ใช้ “ล็อกหน้าจอ” ใน REau</string>
     <string name="echo_media_mode">โหมดมีเดีย</string>
     <string name="echo_exit_navigation">ออกจากการนำทาง</string>
     <string name="action_echo_title">ชื่อคำสั่งบนหน้าปัด</string>

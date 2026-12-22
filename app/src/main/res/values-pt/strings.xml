@@ -1095,6 +1095,8 @@
     <string name="battery_pill_level">Bateria %1$d %%</string>
     <string name="battery_pill_hint">Ligue o carregador</string>
     <string name="battery_pill_hint_plugged">Confira o carregador</string>
+    <string name="lock_pill_title">Bloqueio do celular em uso</string>
+    <string name="lock_pill_hint">Ao parar, use “Bloquear a tela” no REau</string>
     <string name="echo_media_mode">Modo mídia</string>
     <string name="echo_exit_navigation">Sair da navegação</string>
     <string name="action_echo_title">Nome da ação no painel</string>
