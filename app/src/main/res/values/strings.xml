@@ -506,6 +506,7 @@
     </plurals>
     <string name="tile_data">Your data</string>
     <string name="tile_data_sub">What leaves and what stays</string>
+    <string name="tile_card_sub">Picture for the dash</string>
     <string name="reason_stopped">Turn on the projection</string>
     <string name="reason_waiting">Waiting for the picture</string>
     <string name="reason_card">Not in Wallpaper mode</string>
@@ -1357,7 +1358,7 @@
     <string name="wallpaper_example_aurora">Northern lights</string>
     <string name="wallpaper_editor_title">Adjust the wallpaper</string>
     <string name="wallpaper_editor_loading">Opening the picture…</string>
-    <string name="wallpaper_editor_unreadable">REau could not open the kept picture. Choose it again in the Settings.</string>
+    <string name="wallpaper_editor_unreadable">REau could not open the kept picture. Choose it again on the Wallpaper screen.</string>
     <string name="wallpaper_editor_canvas">Wallpaper editor. Drag to move the picture, pinch to zoom, double tap to fit it. The bright circle is what the dash shows.</string>
     <string name="wallpaper_turn">Turn 90°</string>
     <string name="wallpaper_fit_whole">Whole</string>

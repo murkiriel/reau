@@ -449,6 +449,7 @@
     </plurals>
     <string name="tile_data">आपका डेटा</string>
     <string name="tile_data_sub">क्या जाता है, क्या रहता है</string>
+    <string name="tile_card_sub">डैश की तस्वीर</string>
     <string name="reason_stopped">प्रोजेक्शन चालू करें</string>
     <string name="reason_waiting">तस्वीर का इंतज़ार</string>
     <string name="reason_card">वॉलपेपर मोड में नहीं</string>
@@ -1273,7 +1274,7 @@
     <string name="wallpaper_example_aurora">ध्रुवीय ज्योति</string>
     <string name="wallpaper_editor_title">वॉलपेपर ठीक करें</string>
     <string name="wallpaper_editor_loading">तस्वीर खुल रही है…</string>
-    <string name="wallpaper_editor_unreadable">REau रखी हुई तस्वीर नहीं खोल सका। उसे सेटिंग्स में फिर से चुनें।</string>
+    <string name="wallpaper_editor_unreadable">REau रखी हुई तस्वीर नहीं खोल सका। उसे वॉलपेपर स्क्रीन पर फिर से चुनें।</string>
     <string name="wallpaper_editor_canvas">वॉलपेपर संपादक। तस्वीर हिलाने के लिए खींचें, ज़ूम के लिए दो उँगलियों से पिंच करें, बिठाने के लिए दो बार छुएँ। चमकीला गोला वही है जो डैश दिखाता है।</string>
     <string name="wallpaper_turn">90° घुमाएँ</string>
     <string name="wallpaper_fit_whole">पूरी</string>

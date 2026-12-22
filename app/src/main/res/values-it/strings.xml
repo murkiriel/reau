@@ -458,6 +458,7 @@
     </plurals>
     <string name="tile_data">I tuoi dati</string>
     <string name="tile_data_sub">Cosa esce e cosa resta</string>
+    <string name="tile_card_sub">Immagine del cruscotto</string>
     <string name="reason_stopped">Attiva la proiezione</string>
     <string name="reason_waiting">In attesa dell\'immagine</string>
     <string name="reason_card">Non in modalità Sfondo</string>
@@ -1288,7 +1289,7 @@
     <string name="wallpaper_example_aurora">Aurora boreale</string>
     <string name="wallpaper_editor_title">Regola lo sfondo</string>
     <string name="wallpaper_editor_loading">Apertura dell\'immagine…</string>
-    <string name="wallpaper_editor_unreadable">REau non ha potuto aprire l\'immagine salvata. Sceglila di nuovo nelle Impostazioni.</string>
+    <string name="wallpaper_editor_unreadable">REau non ha potuto aprire l\'immagine salvata. Sceglila di nuovo nella schermata Sfondo.</string>
     <string name="wallpaper_editor_canvas">Editor dello sfondo. Trascina per spostare l\'immagine, pizzica per ingrandire, tocca due volte per adattarla. Il cerchio luminoso è ciò che mostra il cruscotto.</string>
     <string name="wallpaper_turn">Ruota di 90°</string>
     <string name="wallpaper_fit_whole">Intera</string>

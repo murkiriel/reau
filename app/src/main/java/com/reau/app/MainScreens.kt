@@ -21,11 +21,12 @@ import com.reau.app.ui.SettingsScreen
  * The pages over the settings that hold no setting, and the bike's Wi-Fi (from the settings or the main screen). The
  * permissions page shows the rows read at the last onResume, read again whenever REau comes back to the front.
  */
-internal enum class SettingsPage { NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, WEATHER, SERVER, HELP, KEEP_ALIVE, WALLPAPER }
+internal enum class SettingsPage { NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, WEATHER, SERVER, HELP, KEEP_ALIVE, WALLPAPER, WALLPAPER_EDITOR }
 
 /** The keys under which the main screen and the settings keep their place while another screen is over them. */
 private const val MAIN_SCREEN = "main"
 private const val SETTINGS_SCREEN = "settings"
+private const val WALLPAPER_SCREEN = "wallpaper"
 
 /** What the screens read of the projection and the stores, and what they ask the activity to do with it (one value of each, as of one composition). */
 internal data class Live(
@@ -69,6 +70,12 @@ internal class Nav(
         inSettings = false
         kept.removeState(SETTINGS_SCREEN)
     }
+
+    /** Leaves the wallpaper's screen and forgets where it was scrolled to (its editor, over it, keeps it). */
+    fun leaveWallpaper() {
+        page = SettingsPage.NONE
+        kept.removeState(WALLPAPER_SCREEN)
+    }
 }
 
 @androidx.compose.runtime.Composable
@@ -106,7 +113,7 @@ internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Compo
     }
 }
 
-/** A page of the settings open over the rest ([SettingsPage] is not NONE): the Wi-Fi, the weather, the server's screen, or one of the others. */
+/** A page open over the rest ([SettingsPage] is not NONE): the Wi-Fi, the weather, the server's screen, the wallpaper's, or one of the others. */
 @androidx.compose.runtime.Composable
 private fun PageScreen(nav: Nav, live: Live) {
     val page = nav.page
@@ -126,6 +133,9 @@ private fun PageScreen(nav: Nav, live: Live) {
             settings.dashWeather, { live.saveSettings(settings.copy(dashWeather = it)) },
             com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),
         ) { nav.page = SettingsPage.NONE }
+    } else if (page == SettingsPage.WALLPAPER) {
+        BackHandler(onBack = nav::leaveWallpaper)
+        nav.kept.SaveableStateProvider(WALLPAPER_SCREEN) { com.reau.app.ui.WallpaperScreen(settings, live.actions, nav::leaveWallpaper) }
     } else if (page == SettingsPage.SERVER) {
         // The server's screen, from its icon on the main screen.
         BackHandler { nav.page = SettingsPage.NONE }

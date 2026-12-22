@@ -452,6 +452,7 @@
     </plurals>
     <string name="tile_data">Data Anda</string>
     <string name="tile_data_sub">Apa yang keluar dan apa yang tinggal</string>
+    <string name="tile_card_sub">Gambar di dasbor</string>
     <string name="reason_stopped">Aktifkan proyeksi</string>
     <string name="reason_waiting">Menunggu gambar</string>
     <string name="reason_card">Bukan di mode Wallpaper</string>
@@ -1280,7 +1281,7 @@
     <string name="wallpaper_example_aurora">Aurora</string>
     <string name="wallpaper_editor_title">Sesuaikan wallpaper</string>
     <string name="wallpaper_editor_loading">Membuka gambar…</string>
-    <string name="wallpaper_editor_unreadable">REau tidak dapat membuka gambar yang tersimpan. Pilih lagi di Setelan.</string>
+    <string name="wallpaper_editor_unreadable">REau tidak dapat membuka gambar yang tersimpan. Pilih lagi di layar Wallpaper.</string>
     <string name="wallpaper_editor_canvas">Editor wallpaper. Seret untuk menggeser gambar, cubit untuk zoom, ketuk dua kali untuk menyesuaikan. Lingkaran terang adalah yang ditampilkan dasbor.</string>
     <string name="wallpaper_turn">Putar 90°</string>
     <string name="wallpaper_fit_whole">Utuh</string>

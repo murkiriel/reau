@@ -54,7 +54,7 @@ internal fun advancedRows(
 }
 
 /**
- * The group "Avançado", right under the wallpaper's: folded until tapped, as "Depuração" is (tag `group_advanced`, its header `advanced_toggle`), in every build. Closed it is only its title and a line;
+ * The group "Avançado", the last before "Depuração": folded until tapped, as "Depuração" is (tag `group_advanced`, its header `advanced_toggle`), in every build. Closed it is only its title and a line;
  * open, the rows of [advancedRows] and, in the pod mode ([pod]), a line that says what the dimmed ones are (`experimental_dim_note`). Whether it is open is kept across the screen's recreation ([rememberSaveable], a rotation or the process's death), and it starts closed the first time.
  */
 @Composable

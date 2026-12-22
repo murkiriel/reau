@@ -15,7 +15,7 @@ import java.io.File
 class WallpaperEditorIsWiredTest {
     private val main = File("src/main/java/com/reau/app")
     private val editor = File(main, "ui/WallpaperEditorScreen.kt").readText()
-    private val settings = File(main, "ui/SettingsScreen.kt").readText()
+    private val screen = File(main, "ui/WallpaperScreen.kt").readText()
     private val activity = File(main, "MainActivity.kt").readText()
     private val live = File(main, "service/LiveSides.kt").readText()
     private val service = File(main, "service/ProjectionService.kt").readText()
@@ -58,22 +58,23 @@ class WallpaperEditorIsWiredTest {
     }
 
     @Test
-    fun `the settings open the editor for the picture looked at, and show the gallery with the marks and the interval`() {
-        assertTrue(settings, "settingsActions.onAdjustCard" in settings && ".takeIf { looked != null }" in settings)
-        assertTrue("only the rider's own picture is removed", ".takeIf { looked != null && WallpaperGalleryState.isUserId(looked) }" in settings)
-        assertTrue(settings, "WallpaperGalleryRow(shown, gallery, settingsActions.onGalleryLook, settingsActions.onGalleryMark)" in settings)
-        assertTrue("the interval is asked only with two or more marked", "takeIf { it.marked.size >= 2 }" in settings && "SlideIntervalRow(" in settings)
-        assertTrue(activity, "onAdjustCard = { open(SettingsPage.WALLPAPER) }" in activity && "onGalleryMark = wallpaperIntake::toggle" in activity)
+    fun `the wallpaper's screen opens the editor for the picture looked at, and show the gallery with the marks and the interval`() {
+        assertTrue(screen, "settingsActions.onAdjustCard" in screen && ".takeIf { looked != null }" in screen)
+        assertTrue("only the rider's own picture is removed", ".takeIf { looked != null && WallpaperGalleryState.isUserId(looked) }" in screen)
+        assertTrue(screen, "WallpaperGalleryRow(shown, gallery, settingsActions.onGalleryLook, settingsActions.onGalleryMark)" in screen)
+        assertTrue("the interval is asked only with two or more marked", "takeIf { it.marked.size >= 2 }" in screen && "SlideIntervalRow(" in screen)
+        assertTrue(activity, "onAdjustCard = { open(SettingsPage.WALLPAPER_EDITOR) }" in activity && "onGalleryMark = wallpaperIntake::toggle" in activity)
         assertTrue(activity, "onGalleryLook = wallpaperIntake::focus" in activity && "onSlideInterval = wallpaperIntake::interval" in activity && "onGalleryDelete = wallpaperIntake::delete" in activity)
-        val page = activity.substringAfter("SettingsPage.WALLPAPER -> com.reau.app.ui.WallpaperEditorScreen(").substringBefore("SettingsPage.CREDITS")
-        assertTrue(page, "onClose = onBack" in page && "onBack()" in page)
-        assertTrue("the page's own back handler takes the editor back to the settings", "BackHandler(onBack = back)" in activity)
+        val page = activity.substringAfter("SettingsPage.WALLPAPER_EDITOR -> com.reau.app.ui.WallpaperEditorScreen(").substringBefore("SettingsPage.CREDITS")
+        assertTrue(page, "onClose = back" in page && "back()" in page)
+        assertTrue("the page's own back handler takes the editor back to the wallpaper's screen", "BackHandler(onBack = back)" in activity)
+        assertTrue(activity, "SettingsPage.WALLPAPER_EDITOR -> ({ goTo(SettingsPage.WALLPAPER) })" in activity)
     }
 
     @Test
     fun `the preview and the gallery look again by the observed number, and say it when the preview could not be made`() {
         // What makes the number move is tested as behavior (WallpaperChangesTest); what the compose code can only show is that it observes that number, and not a file's date.
-        val preview = settings.substringAfter("private fun CardPreview(").substringBefore("\n}\n")
+        val preview = screen.substringAfter("private fun CardPreview(").substringBefore("\n}\n")
         assertTrue(preview, "WallpaperChanges.version.collectAsStateWithLifecycle().value" in preview)
         assertTrue(preview, "produceState<WallpaperPreview<ImageBitmap>?>(null, image, version)" in preview)
         assertFalse("the date of the frame is not what makes the preview look again", "lastModified" in preview)

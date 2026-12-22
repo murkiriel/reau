@@ -75,7 +75,7 @@ class SettingsScreenNowTest {
         "dash_caller", "dash_music", "gemini", "aa_server_auto",
         "record_video", "record_sessions",
         "bitrate_mode", "keyframe", "maneuver_fps_profile", "speed_fps_profile",
-        "open_joystick", "card_now", "view_logs", "share", "delete",
+        "open_joystick", "view_logs", "share", "delete",
         "video_encoder", "contain_big_frames", "panel_type",
     )
 

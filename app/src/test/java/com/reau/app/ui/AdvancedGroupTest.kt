@@ -51,16 +51,16 @@ class AdvancedGroupTest {
     }
 
     @Test
-    fun `the group is right under the wallpaper's, above Depuração, in the dash mode and in the pod mode, and the experimental section is gone`() {
-        assertEquals(SettingsSection.CARD.ordinal + 1, SettingsSection.ADVANCED.ordinal)
+    fun `the group is the last before Depuração, in the dash mode and in the pod mode, and the experimental section is gone`() {
+        assertEquals(SettingsSection.VIDEO_PROFILES.ordinal + 1, SettingsSection.ADVANCED.ordinal)
         assertEquals(SettingsSection.DEBUG.ordinal, SettingsSection.ADVANCED.ordinal + 1)
         assertEquals(Serves.BOTH, SettingsSection.ADVANCED.serves)
         for (pod in listOf(false, true)) assertTrue(SettingsSection.ADVANCED in SettingsSection.of(pod))
-        assertEquals(SettingsSection.CARD, SettingsSection.of(false)[SettingsSection.of(false).indexOf(SettingsSection.ADVANCED) - 1])
+        assertEquals(SettingsSection.VIDEO_PROFILES, SettingsSection.of(false)[SettingsSection.of(false).indexOf(SettingsSection.ADVANCED) - 1])
         assertEquals(SettingsSection.DEBUG, SettingsSection.of(false)[SettingsSection.of(false).indexOf(SettingsSection.ADVANCED) + 1])
         assertEquals("no section is called Experimental any more", emptyList<String>(), SettingsSection.entries.map { it.name }.filter { "EXPERIMENTAL" in it })
         val screen = main("ui/SettingsScreen.kt")
-        val order = listOf("CardGroup(settings, change, actions)", "AdvancedGroup(settings, change, pod = pod)", "DebugGroup(")
+        val order = listOf("VideoProfilesGroup(settings, change)", "AdvancedGroup(settings, change, pod = pod)", "DebugGroup(")
         val at = order.map { screen.indexOf("-> $it") }
         assertTrue("$at", at.all { it >= 0 } && at == at.sorted())
         assertFalse(screen, "ExperimentalGroup" in screen)

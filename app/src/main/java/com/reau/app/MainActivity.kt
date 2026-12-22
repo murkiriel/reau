@@ -436,6 +436,7 @@ class MainActivity : ComponentActivity() {
                 onOpenPermissions = { nav.page = SettingsPage.PERMISSIONS }, onOpenAboutData = { nav.page = SettingsPage.ABOUT_DATA },
                 onOpenWifi = { live.reload(); nav.page = SettingsPage.WIFI },
                 onOpenWeather = { nav.page = SettingsPage.WEATHER },
+                onOpenWallpaper = { live.reload(); nav.page = SettingsPage.WALLPAPER },
                 onOpenServer = { nav.page = SettingsPage.SERVER },
                 // The lock mode's screen goes over this one in another view while this one stays composed: the heart's beat waits for it to leave.
                 onOpenHelp = { nav.page = SettingsPage.HELP }, screenCovered = lockMode.active,
@@ -478,7 +479,7 @@ class MainActivity : ComponentActivity() {
         onBack = onBack, onForgetPod = { com.reau.app.service.PodForgetAction.run(this) }, onAllowPodBack = podBackHost::allow,
         onPickCardImage = { pickCardImage.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         onCardReset = wallpaperIntake::reset,
-        onAdjustCard = { open(SettingsPage.WALLPAPER) },
+        onAdjustCard = { open(SettingsPage.WALLPAPER_EDITOR) },
         onGalleryLook = wallpaperIntake::focus,
         onGalleryMark = wallpaperIntake::toggle,
         onGalleryDelete = wallpaperIntake::delete,
@@ -986,18 +987,23 @@ internal fun SettingsPageFromSettings(
     onBack: () -> Unit,
 ) {
     // The credits and the terms are opened from "O REau e os seus dados": back goes to it, not to the main screen.
-    val back = if (page == SettingsPage.CREDITS || page == SettingsPage.TERMS) ({ goTo(SettingsPage.ABOUT_DATA) }) else onBack
+    // The wallpaper's editor is opened from the wallpaper's screen: back goes to it.
+    val back = when (page) {
+        SettingsPage.CREDITS, SettingsPage.TERMS -> ({ goTo(SettingsPage.ABOUT_DATA) })
+        SettingsPage.WALLPAPER_EDITOR -> ({ goTo(SettingsPage.WALLPAPER) })
+        else -> onBack
+    }
     BackHandler(onBack = back)
     when (page) {
         SettingsPage.ABOUT_DATA -> com.reau.app.ui.AboutDataScreen(
             onBack, onOpenCredits = { goTo(SettingsPage.CREDITS) }, onOpenTerms = { goTo(SettingsPage.TERMS) },
         )
         SettingsPage.HELP -> com.reau.app.ui.HelpScreen(onBack, pod)
-        // The wallpaper's editor, full screen over the settings: leaving it (saved or not) goes back to them.
-        SettingsPage.WALLPAPER -> com.reau.app.ui.WallpaperEditorScreen(
-            onClose = onBack,
+        // The wallpaper's editor, full screen over the wallpaper's screen: leaving it (saved or not) goes back to it.
+        SettingsPage.WALLPAPER_EDITOR -> com.reau.app.ui.WallpaperEditorScreen(
+            onClose = back,
             onSaved = { reach ->
-                onBack()
+                back()
                 android.widget.Toast.makeText(activity, com.reau.app.ui.WallpaperSavedText.of(reach), android.widget.Toast.LENGTH_LONG).show()
             },
         )

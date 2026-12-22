@@ -33,7 +33,7 @@ class SettingsScreenLookTest {
     @Test
     fun theGroupsAreThereInTheirOrder() {
         // No Android Auto group: the server switch it held is gone.
-        for (tag in listOf("group_screen_keep", "group_map", "group_on_dash", "group_joystick") + listOf("group_video_profiles", "group_card", "group_advanced", "debug")) {
+        for (tag in listOf("group_screen_keep", "group_map", "group_on_dash", "group_joystick") + listOf("group_video_profiles", "group_advanced", "debug")) {
             compose.onNodeWithTag(tag).performScrollTo()
         }
         compose.onNodeWithTag("open_credits").assertDoesNotExist() // the credits and the terms are under "O REau e os seus dados" now

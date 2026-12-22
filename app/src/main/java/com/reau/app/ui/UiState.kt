@@ -116,6 +116,8 @@ data class MainExtras(
     val onOpenWifi: () -> Unit = {},
     /** The weather's own screen, from its shortcut. */
     val onOpenWeather: () -> Unit = {},
+    /** The wallpaper's own screen, from its shortcut (the dash mode's only). */
+    val onOpenWallpaper: () -> Unit = {},
     /** The network server's screen, from its icon. */
     val onOpenServer: () -> Unit = {},
     /** The Help page, from the lightbulb in the main screen's bar. */

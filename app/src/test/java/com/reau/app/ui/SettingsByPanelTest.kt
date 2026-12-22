@@ -27,7 +27,7 @@ class SettingsByPanelTest {
         assertEquals(
             listOf(
                 SettingsSection.NOW_STRIP, SettingsSection.PANEL_TYPE, SettingsSection.SCREEN_KEEP, SettingsSection.LANGUAGE, SettingsSection.MAP,
-                SettingsSection.ON_DASH, SettingsSection.JOYSTICK, SettingsSection.VIDEO_PROFILES, SettingsSection.CARD, SettingsSection.ADVANCED, SettingsSection.DEBUG,
+                SettingsSection.ON_DASH, SettingsSection.JOYSTICK, SettingsSection.VIDEO_PROFILES, SettingsSection.ADVANCED, SettingsSection.DEBUG,
                 SettingsSection.UPDATE,
             ),
             SettingsSection.of(pod = false),
@@ -62,7 +62,7 @@ class SettingsByPanelTest {
         val calls = listOf(
             "NowStrip(pod)", "PanelTypeGroup(settings, change, projectionOn)", "ScreenKeepGroup(settings, change)",
             "LanguageGroup(actions.onLanguage)", "MapGroup(settings, change)", "OnDashGroup(settings, change, pod)", "JoystickGroup(settings, change, onOpenJoystick)",
-            "VoiceGroup(settings, change)", "VideoProfilesGroup(settings, change)", "CardGroup(settings, change, actions)", "AdvancedGroup(settings, change, pod = pod)",
+            "VoiceGroup(settings, change)", "VideoProfilesGroup(settings, change)", "AdvancedGroup(settings, change, pod = pod)",
             "DebugGroup(settings, change, actions, say, pod)", "UpdateGroup(settings, change)",
         )
         val at = calls.map { screen.indexOf("-> $it") }

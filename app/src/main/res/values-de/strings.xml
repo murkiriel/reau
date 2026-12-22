@@ -455,6 +455,7 @@
     </plurals>
     <string name="tile_data">Deine Daten</string>
     <string name="tile_data_sub">Was geht und was bleibt</string>
+    <string name="tile_card_sub">Bild fürs Dashboard</string>
     <string name="reason_stopped">Projektion einschalten</string>
     <string name="reason_waiting">Warten auf das Bild</string>
     <string name="reason_card">Nicht im Hintergrundbild-Modus</string>
@@ -1284,7 +1285,7 @@
     <string name="wallpaper_example_aurora">Nordlichter</string>
     <string name="wallpaper_editor_title">Hintergrundbild anpassen</string>
     <string name="wallpaper_editor_loading">Bild wird geöffnet…</string>
-    <string name="wallpaper_editor_unreadable">REau konnte das gespeicherte Bild nicht öffnen. Wähle es in den Einstellungen erneut aus.</string>
+    <string name="wallpaper_editor_unreadable">REau konnte das gespeicherte Bild nicht öffnen. Wähle es auf dem Bildschirm „Hintergrundbild“ erneut aus.</string>
     <string name="wallpaper_editor_canvas">Hintergrundbild-Editor. Ziehe, um das Bild zu verschieben, zoome mit zwei Fingern, tippe doppelt, um es einzupassen. Der helle Kreis ist das, was das Dashboard zeigt.</string>
     <string name="wallpaper_turn">Um 90° drehen</string>
     <string name="wallpaper_fit_whole">Ganz</string>

@@ -446,6 +446,7 @@
     </plurals>
     <string name="tile_data">ข้อมูลของคุณ</string>
     <string name="tile_data_sub">อะไรส่งออกไป และอะไรเก็บไว้</string>
+    <string name="tile_card_sub">ภาพบนหน้าปัด</string>
     <string name="reason_stopped">เปิดการฉายภาพ</string>
     <string name="reason_waiting">รอภาพ</string>
     <string name="reason_card">ไม่ได้อยู่ในโหมดวอลเปเปอร์</string>
@@ -1261,7 +1262,7 @@
     <string name="wallpaper_example_aurora">แสงเหนือ</string>
     <string name="wallpaper_editor_title">ปรับวอลเปเปอร์</string>
     <string name="wallpaper_editor_loading">กำลังเปิดภาพ…</string>
-    <string name="wallpaper_editor_unreadable">REau เปิดภาพที่เก็บไว้ไม่ได้ เลือกภาพอีกครั้งในการตั้งค่า</string>
+    <string name="wallpaper_editor_unreadable">REau เปิดภาพที่เก็บไว้ไม่ได้ เลือกภาพอีกครั้งในหน้าจอวอลเปเปอร์</string>
     <string name="wallpaper_editor_canvas">ตัวแก้ไขวอลเปเปอร์ ลากเพื่อย้ายภาพ บีบนิ้วเพื่อซูม แตะสองครั้งเพื่อปรับให้พอดี วงกลมสว่างคือส่วนที่หน้าปัดแสดง</string>
     <string name="wallpaper_turn">หมุน 90°</string>
     <string name="wallpaper_fit_whole">ทั้งภาพ</string>

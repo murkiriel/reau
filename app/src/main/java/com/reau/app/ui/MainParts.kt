@@ -144,7 +144,7 @@ private fun ServerWarning(aaInstalled: Boolean, aaUpdated: Boolean, onOpenAndroi
     )
 }
 
-/** The six shortcuts, two to a line; the Android Auto screen says why when it cannot open ([say], a Snackbar). */
+/** The shortcuts, two to a line; the Android Auto screen says why when it cannot open ([say], a Snackbar). */
 @Composable
 internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit, onOpenSettings: () -> Unit, extras: MainExtras, say: (String) -> Unit) {
     val unavailable = MainLook.screenUnavailable(state.projection)?.let { stringResource(it) }
@@ -159,15 +159,17 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
     val wifi = podData?.sub ?: SsidMask.of(state.dashName).ifEmpty { stringResource(R.string.tile_wifi_none) }
     val aaSub = stringResource(if (state.androidAutoInstalled) R.string.tile_aa_sub else R.string.tile_aa_sub_missing)
     val weather = weatherSub(state.weatherOn)
+    // The wallpaper's shortcut is the dash's only, so its words count only there.
+    val wallpaper = if (podData == null) listOf(stringResource(R.string.group_card) to stringResource(R.string.tile_card_sub)) else emptyList()
     val titles = listOf(
         screenTitle, stringResource(R.string.tile_wifi), stringResource(R.string.tile_aa), stringResource(R.string.action_settings),
         stringResource(R.string.tile_permissions), stringResource(R.string.tile_data), stringResource(R.string.tile_weather),
-    )
+    ) + wallpaper.map { it.first }
     val subtitles = listOf(
         stringResource(if (podData != null) R.string.tile_aa_screen_sub_pod else R.string.tile_aa_screen_sub), unavailable ?: "", wifi, aaSub,
         stringResource(if (podData != null) R.string.tile_settings_sub_pod else R.string.tile_settings_sub), permissions,
         stringResource(R.string.tile_data_sub), weather,
-    )
+    ) + wallpaper.map { it.second }
     // Two to a line while the longest word, measured as the tiles draw it, fits in a tile's room; else one to a line, so no word is broken in the middle.
     BoxWithConstraints {
         val density = LocalDensity.current

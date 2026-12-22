@@ -452,6 +452,7 @@
     </plurals>
     <string name="tile_data">내 데이터</string>
     <string name="tile_data_sub">나가는 것과 남는 것</string>
+    <string name="tile_card_sub">계기판 사진</string>
     <string name="reason_stopped">프로젝션을 켜세요</string>
     <string name="reason_waiting">화면을 기다리는 중</string>
     <string name="reason_card">배경화면 모드에서는 사용 불가</string>
@@ -1280,7 +1281,7 @@
     <string name="wallpaper_example_aurora">오로라</string>
     <string name="wallpaper_editor_title">배경화면 조정</string>
     <string name="wallpaper_editor_loading">사진을 여는 중…</string>
-    <string name="wallpaper_editor_unreadable">REau가 보관된 사진을 열 수 없습니다. 설정에서 다시 선택하세요.</string>
+    <string name="wallpaper_editor_unreadable">REau가 보관된 사진을 열 수 없습니다. 배경화면 메뉴에서 다시 선택하세요.</string>
     <string name="wallpaper_editor_canvas">배경화면 편집기. 드래그해 사진을 옮기고, 손가락을 모으거나 벌려 확대/축소하고, 두 번 탭해 맞춥니다. 밝은 원이 계기판에 표시되는 부분입니다.</string>
     <string name="wallpaper_turn">90° 회전</string>
     <string name="wallpaper_fit_whole">전체</string>

@@ -20,20 +20,28 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The card section of the settings: which picture the card button sends, picking one, going back. */
+/** The wallpaper's screen: which picture the card button sends, picking one, going back. */
 @RunWith(AndroidJUnit4::class)
-class SettingsScreenCardTest {
+class WallpaperScreenTest {
     @get:Rule val compose = createComposeRule()
 
     // The first defaults (no picture picked); the app's default card is the built-in wallpaper (the road at dusk).
     private var settings by mutableStateOf(PlanSettings.PLAN)
     private var picks = 0
+    private var backs = 0
 
     @Before
     fun setUp() {
         compose.setContent {
-            SettingsScreen(settings, SettingsActions({ settings = it }, {}, {}, {}, onPickCardImage = { picks++ }))
+            WallpaperScreen(settings, SettingsActions({ settings = it }, {}, {}, {}, onPickCardImage = { picks++ })) { backs++ }
         }
+    }
+
+    @Test
+    fun theScreenHasItsTitleAndBackLeaves() {
+        compose.onNodeWithTag("wallpaper_title").assertTextContains("Wallpaper")
+        compose.onNodeWithTag("back").performClick()
+        assertEquals(1, backs)
     }
 
     @Test

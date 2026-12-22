@@ -24,7 +24,7 @@ internal fun List<ModeRow>.forMode(pod: Boolean): List<ModeRow> = filter { it.se
 
 /**
  * The groups of the settings, in the order the screen draws them, each with the panel it is for. In the dash mode the list is the one the screen always had; in the pod mode the groups
- * only the dash has are not there ("Compatibilidade do celular", Joystick, the video's profiles, the wallpaper). The voice's group ([VOICE]) is the pod's
+ * only the dash has are not there ("Compatibilidade do celular", Joystick, the video's profiles). The voice's group ([VOICE]) is the pod's
  * (the pod's session passes the voice to Android Auto behind the same switch as the dash's, 14/12/2026): in the dash mode the same switch is in the joystick's group. A group that is there may still have only the lines that serve its panel ([ModeRow]).
  */
 internal enum class SettingsSection(val serves: Serves) {
@@ -37,7 +37,6 @@ internal enum class SettingsSection(val serves: Serves) {
     JOYSTICK(Serves.DASH),
     VOICE(Serves.POD),
     VIDEO_PROFILES(Serves.DASH),
-    CARD(Serves.DASH),
     ADVANCED(Serves.BOTH),
     DEBUG(Serves.BOTH),
     UPDATE(Serves.BOTH);

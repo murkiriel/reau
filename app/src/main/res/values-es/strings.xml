@@ -465,6 +465,7 @@
     </plurals>
     <string name="tile_data">Tus datos</string>
     <string name="tile_data_sub">Qué sale y qué se queda</string>
+    <string name="tile_card_sub">Imagen del tablero</string>
     <string name="reason_stopped">Enciende la proyección</string>
     <string name="reason_waiting">Esperando la imagen</string>
     <string name="reason_card">No está en modo Fondo</string>
@@ -1316,7 +1317,7 @@
     <string name="wallpaper_example_aurora">Aurora boreal</string>
     <string name="wallpaper_editor_title">Ajustar el fondo</string>
     <string name="wallpaper_editor_loading">Abriendo la imagen…</string>
-    <string name="wallpaper_editor_unreadable">REau no pudo abrir la imagen guardada. Elíjala de nuevo en los Ajustes.</string>
+    <string name="wallpaper_editor_unreadable">REau no pudo abrir la imagen guardada. Elíjala de nuevo en la pantalla Fondo.</string>
     <string name="wallpaper_editor_canvas">Editor del fondo. Arrastre para mover la imagen, junte los dedos para hacer zoom y toque dos veces para encajarla. El círculo claro es lo que muestra el tablero.</string>
     <string name="wallpaper_turn">Girar 90°</string>
     <string name="wallpaper_fit_whole">Entera</string>

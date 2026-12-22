@@ -464,6 +464,7 @@
     </plurals>
     <string name="tile_data">Seus dados</string>
     <string name="tile_data_sub">O que sai e fica</string>
+    <string name="tile_card_sub">Imagem do painel</string>
     <string name="reason_stopped">Ligue a projeção</string>
     <string name="reason_waiting">Esperando a imagem</string>
     <string name="reason_card">Fora do modo wallpaper</string>
@@ -1315,7 +1316,7 @@
     <string name="wallpaper_example_aurora">Aurora boreal</string>
     <string name="wallpaper_editor_title">Ajustar o wallpaper</string>
     <string name="wallpaper_editor_loading">Abrindo a imagem…</string>
-    <string name="wallpaper_editor_unreadable">O REau não conseguiu abrir a imagem guardada. Escolha-a de novo nos Ajustes.</string>
+    <string name="wallpaper_editor_unreadable">O REau não conseguiu abrir a imagem guardada. Escolha-a de novo na tela Wallpaper.</string>
     <string name="wallpaper_editor_canvas">Editor do wallpaper. Arraste para mover a imagem, faça o gesto de pinça para dar zoom e toque duas vezes para encaixar. O círculo claro é o que o painel mostra.</string>
     <string name="wallpaper_turn">Girar 90°</string>
     <string name="wallpaper_fit_whole">Inteira</string>

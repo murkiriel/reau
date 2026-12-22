@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.ui.components.ShortcutTile
 
-/** The six shortcuts' rows. */
+/** The shortcuts' rows: eight in the dash mode, seven in the pod mode, "Seus dados" the last one. */
 @Composable
 @Suppress("LongParameterList")
 internal fun ShortcutRows(
@@ -56,20 +56,32 @@ internal fun ShortcutRows(
             tag = "open_settings",
         )
     })
+    // The wallpaper is the dash's only (the pod gets no picture): in the pod mode the weather takes its place and "Seus dados" is alone on the last line.
     TileRow(single, {
         ShortcutTile(R.drawable.ic_ms_shield, stringResource(R.string.tile_permissions), permissions, extras.onOpenPermissions, it, tag = "open_permissions")
-    }, {
-        ShortcutTile(
-            R.drawable.ic_ms_lock, stringResource(R.string.tile_data), stringResource(R.string.tile_data_sub), extras.onOpenAboutData, it,
-            tag = "open_about_data",
-        )
-    })
-    TileRow(single, {
-        ShortcutTile(
-            R.drawable.ic_ms_weather, stringResource(R.string.tile_weather), weather, extras.onOpenWeather, it,
-            tag = "tile_weather",
-        )
-    }, null)
+    }, { if (pod) WeatherTile(weather, extras, it) else WallpaperTile(extras, it) })
+    TileRow(single, { if (pod) DataTile(extras, it) else WeatherTile(weather, extras, it) }, if (pod) null else { m -> DataTile(extras, m) })
+}
+
+@Composable
+private fun WallpaperTile(extras: MainExtras, modifier: Modifier) {
+    ShortcutTile(
+        R.drawable.ic_ms_image, stringResource(R.string.group_card), stringResource(R.string.tile_card_sub), extras.onOpenWallpaper, modifier,
+        tag = "open_wallpaper",
+    )
+}
+
+@Composable
+private fun WeatherTile(weather: String, extras: MainExtras, modifier: Modifier) {
+    ShortcutTile(R.drawable.ic_ms_weather, stringResource(R.string.tile_weather), weather, extras.onOpenWeather, modifier, tag = "tile_weather")
+}
+
+@Composable
+private fun DataTile(extras: MainExtras, modifier: Modifier) {
+    ShortcutTile(
+        R.drawable.ic_ms_lock, stringResource(R.string.tile_data), stringResource(R.string.tile_data_sub), extras.onOpenAboutData, modifier,
+        tag = "open_about_data",
+    )
 }
 
 /** Two shortcuts side by side, of the same height; or one to a line with [single]. */

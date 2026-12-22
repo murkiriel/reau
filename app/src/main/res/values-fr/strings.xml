@@ -458,6 +458,7 @@
     </plurals>
     <string name="tile_data">Vos données</string>
     <string name="tile_data_sub">Ce qui sort et ce qui reste</string>
+    <string name="tile_card_sub">Image du tableau de bord</string>
     <string name="reason_stopped">Activez la projection</string>
     <string name="reason_waiting">En attente de l\'image</string>
     <string name="reason_card">Pas en mode Fond d\'écran</string>
@@ -1288,7 +1289,7 @@
     <string name="wallpaper_example_aurora">Aurores boréales</string>
     <string name="wallpaper_editor_title">Ajuster le fond d\'écran</string>
     <string name="wallpaper_editor_loading">Ouverture de l\'image…</string>
-    <string name="wallpaper_editor_unreadable">REau n\'a pas pu ouvrir l\'image enregistrée. Choisissez-la de nouveau dans les Réglages.</string>
+    <string name="wallpaper_editor_unreadable">REau n\'a pas pu ouvrir l\'image enregistrée. Choisissez-la de nouveau dans l\'écran Fond d\'écran.</string>
     <string name="wallpaper_editor_canvas">Éditeur de fond d\'écran. Faites glisser pour déplacer l\'image, pincez pour zoomer, touchez deux fois pour l\'ajuster. Le cercle clair est ce que montre le tableau de bord.</string>
     <string name="wallpaper_turn">Pivoter de 90°</string>
     <string name="wallpaper_fit_whole">Entière</string>

@@ -38,11 +38,11 @@ class PodModeAjustesAjudaTest {
     fun theDashModeHasEveryGroupItAlwaysHad() {
         settings(pod = false)
         there(
-            "group_screen_keep", "group_language", "group_map", "group_on_dash", "group_joystick", "group_video_profiles", "group_card", "group_advanced", "debug",
+            "group_screen_keep", "group_language", "group_map", "group_on_dash", "group_joystick", "group_video_profiles", "group_advanced", "debug",
         )
         there("lock_mode", "video_encoder", "dash_phone_status", "dash_music", "dash_album_art", "dash_maneuver_ring", "dash_volume_card", "dash_call_card", "no_dash_stop", "spoken_alerts")
         there("open_joystick", "answer_calls", "gemini", "actionEcho", "joystickLegend", "video_pace", "profile_a_locked")
-        gone("group_voice", "group_on_pod", "experimental_dim_note")
+        gone("group_voice", "group_on_pod", "experimental_dim_note", "group_card", "card_now")
         compose.openAdvanced()
         compose.onNodeWithTag("quiet_reaction").performScrollTo().assertIsEnabled()
         compose.onNodeWithTag("help_settings").assertIsDisplayed()

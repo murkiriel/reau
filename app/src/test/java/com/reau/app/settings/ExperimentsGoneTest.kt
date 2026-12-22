@@ -125,7 +125,7 @@ class ExperimentsGoneTest {
         // every group the screen draws has rows: none is given an empty list
         assertFalse(Regex("""SettingsGroup\([^\n]*(emptyList|listOf\(\))""").containsMatchIn(ui))
         assertTrue("the groups left, in the order of the screen",
-            listOf("MapGroup", "OnDashGroup", "JoystickGroup", "VideoProfilesGroup", "CardGroup", "DebugGroup", "UpdateGroup")
+            listOf("MapGroup", "OnDashGroup", "JoystickGroup", "VideoProfilesGroup", "DebugGroup", "UpdateGroup")
                 .map { screen.indexOf("$it(") }.let { at -> at.all { it >= 0 } && at == at.sorted() },
         )
     }
