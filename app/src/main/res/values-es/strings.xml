@@ -539,6 +539,8 @@
     <string name="stats_title">FPS y bitrate sobre el video</string>
     <string name="stats_overlay">Dibuja los cuadros por segundo y el bitrate de los últimos 5 s sobre el video del tablero, en rojo con contorno negro (por ejemplo \"3.8 fps  187 kbps\"). Cuando está activado, aquí aparecen la posición (X e Y) y el tamaño del texto. Es para pruebas y solo de la versión de prueba: se aplica de inmediato con la proyección encendida, y el texto queda sobre el mapa.</string>
     <string name="section_stats">FPS y bitrate sobre el video</string>
+    <string name="ms_clock_title">Medición de retraso en el video</string>
+    <string name="ms_clock">Escribe la hora, con milisegundos, sobre el video del tablero y muestra la misma hora en vivo en esta pantalla. Filma el teléfono y el tablero juntos y compara las horas. Léelas en el instante en que cambia el número del tablero.</string>
     <string name="button_title">Código de botón sobre el video</string>
     <string name="button_overlay">Dibuja sobre el video del tablero el código del último botón que envió el tablero (por ejemplo \"0x05  PlayPause\") y, más pequeño, lo que REau hizo con él, en naranja con contorno negro. El texto se queda hasta que se pulse otro botón; activado, aquí aparecen la posición (X e Y) y el tamaño. Es para pruebas y solo de la versión de prueba: se aplica de inmediato y el texto queda sobre el mapa.</string>
     <string name="section_button">Código de botón sobre el video</string>

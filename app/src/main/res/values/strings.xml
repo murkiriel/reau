@@ -580,6 +580,8 @@
     <string name="stats_title">FPS and bitrate on the video</string>
     <string name="stats_overlay">Draws the frames per second and the bitrate of the last 5 s over the dash video, in red with a black outline (such as \"3.8 fps  187 kbps\"). When on, the position (X and Y) and the text size appear here. For testing and only in the test version: it applies right away with the projection on, and the text sits over the map.</string>
     <string name="section_stats">FPS and bitrate on the video</string>
+    <string name="ms_clock_title">Delay measurement on the video</string>
+    <string name="ms_clock">Writes the time, to the millisecond, over the dash video and shows the same time live on this screen. Film the phone and the dash together and compare the times. Read them at the moment the number on the dash changes.</string>
     <string name="button_title">Button code on the video</string>
     <string name="button_overlay">Draws the code of the last button the dash sent (such as \"0x05  PlayPause\") and, smaller, what REau did with it, over the dash video in orange with a black outline. The text stays until another button is pressed; when on, the position (X and Y) and the size appear here. For testing and only in the test version: it applies right away and sits over the map.</string>
     <string name="section_button">Button code on the video</string>

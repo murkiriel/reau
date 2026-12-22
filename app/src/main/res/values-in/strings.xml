@@ -525,6 +525,8 @@
     <string name="stats_title">FPS dan bitrate di video</string>
     <string name="stats_overlay">Menggambar frame per detik dan bitrate 5 detik terakhir di atas video dasbor, berwarna merah dengan garis tepi hitam (seperti \"3.8 fps  187 kbps\"). Saat aktif, posisi (X dan Y) dan ukuran teks muncul di sini. Untuk pengujian dan hanya di versi uji: langsung berlaku saat proyeksi aktif, dan teks berada di atas peta.</string>
     <string name="section_stats">FPS dan bitrate di video</string>
+    <string name="ms_clock_title">Pengukuran jeda di video</string>
+    <string name="ms_clock">Menulis waktu, hingga milidetik, di atas video dasbor dan menampilkan waktu yang sama secara langsung di layar ini. Rekam ponsel dan dasbor bersamaan lalu bandingkan waktunya. Baca pada saat angka di dasbor berubah.</string>
     <string name="button_title">Kode tombol di video</string>
     <string name="button_overlay">Menggambar kode tombol terakhir yang dikirim dasbor (seperti \"0x05  PlayPause\") dan, lebih kecil, apa yang dilakukan REau dengannya, di atas video dasbor berwarna oranye dengan garis tepi hitam. Teks bertahan sampai tombol lain ditekan; saat aktif, posisi (X dan Y) dan ukuran muncul di sini. Untuk pengujian dan hanya di versi uji: langsung berlaku dan berada di atas peta.</string>
     <string name="section_button">Kode tombol di video</string>

@@ -538,6 +538,8 @@
     <string name="stats_title">FPS e taxa do vídeo</string>
     <string name="stats_overlay">Escreve no vídeo do painel os quadros por segundo e a taxa do vídeo dos últimos 5 s, em vermelho com borda preta (por exemplo \"3.8 fps  187 kbps\"). Ligada, mostra aqui o lugar (X e Y) e o tamanho do texto. É para teste e só da versão de teste: vale na hora, com a projeção ligada, e o texto fica sobre o mapa.</string>
     <string name="section_stats">FPS e taxa do vídeo</string>
+    <string name="ms_clock_title">Medição de atraso no vídeo</string>
+    <string name="ms_clock">Escreve a hora, com milissegundos, no vídeo do painel e mostra a mesma hora ao vivo nesta tela. Filme o celular e o painel juntos e compare as horas. Leia no instante em que o número do painel muda.</string>
     <string name="button_title">Código do botão no vídeo</string>
     <string name="button_overlay">Escreve no vídeo do painel o código do último botão que o painel mandou (por exemplo \"0x05  PlayPause\") e, menor, o que o REau fez com ele, em laranja com borda preta. O texto fica até outro botão ser apertado; ligada, a posição (X e Y) e o tamanho aparecem aqui. É para teste e só da versão de teste: vale na hora e o texto fica sobre o mapa.</string>
     <string name="section_button">Código do botão no vídeo</string>

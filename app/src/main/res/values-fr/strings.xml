@@ -531,6 +531,8 @@
     <string name="stats_title">IPS et débit sur la vidéo</string>
     <string name="stats_overlay">Dessine les images par seconde et le débit des 5 dernières secondes sur la vidéo du tableau de bord, en rouge avec un contour noir (comme \"3.8 fps  187 kbps\"). Activé, la position (X et Y) et la taille du texte apparaissent ici. Pour les essais et seulement dans la version de test : s\'applique tout de suite projection activée, et le texte se place sur la carte.</string>
     <string name="section_stats">IPS et débit sur la vidéo</string>
+    <string name="ms_clock_title">Mesure du retard sur la vidéo</string>
+    <string name="ms_clock">Écrit l\'heure, à la milliseconde, sur la vidéo du tableau de bord et affiche la même heure en direct sur cet écran. Filmez le téléphone et le tableau de bord ensemble et comparez les heures. Lisez-les à l\'instant où le nombre du tableau de bord change.</string>
     <string name="button_title">Code de bouton sur la vidéo</string>
     <string name="button_overlay">Dessine le code du dernier bouton envoyé par le tableau de bord (comme \"0x05  PlayPause\") et, plus petit, ce que REau en a fait, sur la vidéo du tableau de bord en orange avec un contour noir. Le texte reste jusqu\'à ce qu\'un autre bouton soit pressé ; activé, la position (X et Y) et la taille apparaissent ici. Pour les essais et seulement dans la version de test : s\'applique tout de suite et se place sur la carte.</string>
     <string name="section_button">Code de bouton sur la vidéo</string>

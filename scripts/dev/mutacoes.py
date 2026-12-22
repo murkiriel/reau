@@ -18690,5 +18690,36 @@ MUTATIONS += [
 ]
 
 
+# 22/12/2026: relógio com milissegundos sobre o vídeo, só no build de depuração, para medir o atraso.
+_MC = "Relógio com ms: "
+MCT = ["MsClockTest"]
+MCSET = MAIN + "settings/REauSettings.kt"
+MCSTORE = MAIN + "settings/SettingsStore.kt"
+MCLOCK = MAIN + "video/MsClock.kt"
+MCCOMP = MAIN + "video/DashCompositor.kt"
+MUTATIONS += [
+    (_MC + "nasce ligado", MCSET, "    val msClock: Boolean = false,\n    val msClockX", "    val msClock: Boolean = true,\n    val msClockX", MCT),
+    (_MC + "a release usa a preferência gravada", MCSET, "Boolean = debugBuild && msClock", "Boolean = msClock", MCT),
+    (_MC + "a release não apaga a preferência ao ler", MCSET, "            msClock = msClockInUse(debugBuild),\n", "", MCT),
+    (_MC + "o vídeo não passa pela guarda do build", MCSET, "MsClockOverlay(msClockInUse(), ", "MsClockOverlay(msClock, ", MCT),
+    (_MC + "a escolha não é lida", MCSTORE, "            msClock = prefs.getBoolean(KEY_MS_CLOCK, defaults.msClock),\n", "", MCT),
+    (_MC + "a escolha não é gravada", MCSTORE, "            putBoolean(KEY_MS_CLOCK, s.msClock)\n", "", MCT),
+    (_MC + "o lugar não é gravado", MCSTORE, "            putInt(KEY_MS_CLOCK_Y, s.msClockY)\n", "", MCT),
+    (_MC + "o tamanho fora da faixa passa", MCSET, "msClockSize = msClockSize.coerceIn(MsClockOverlay.SIZE),", "msClockSize = msClockSize,", MCT),
+    (_MC + "desligado também lê a hora e desenha", MCLOCK, "if (look.on) paint(", "paint(", MCT),
+    (_MC + "desligar não solta a imagem", MCLOCK, "        if (!wanted.on) drop()\n", "", MCT),
+    (_MC + "o lugar novo só vale ao religar", MCLOCK, "        look = wanted\n        if (!changed) return null\n", "        if (!changed) return null\n        look = wanted\n", MCT),
+    (_MC + "os milissegundos sem os zeros", MCLOCK, "put(day % MS_PER_SECOND, 3)", "put(day % MS_PER_SECOND, 1)", MCT),
+    (_MC + "a hora sem o fuso", MCLOCK, "floorMod(atMs + zone.getOffset(atMs), MS_PER_DAY)", "floorMod(atMs, MS_PER_DAY)", MCT),
+    (_MC + "o compositor não liga o relógio", MCCOMP, "        msClock.set(overlay.clock)?.let(log)\n", "", MCT),
+    (_MC + "o quadro sai sem o relógio", MCCOMP, "        msClock.draw()\n", "", MCT),
+    (_MC + "o celular não mostra a hora", MAIN + "ui/AndroidAutoScreen.kt", "if (stats?.clock?.on == true)", "if (stats?.clock?.on == false)", MCT),
+    (_MC + "o celular para no primeiro instante", MAIN + "ui/components/MsClockPreview.kt", "while (true) withFrameMillis", "withFrameMillis", MCT),
+    (_MC + "a chave aparece na release", MAIN + "ui/MsClockSection.kt", "    if (!debugBuild) return\n", "", MCT),
+    (_MC + "a chave some da Tela do Android Auto", MAIN + "ui/FitPanel.kt", "            MsClockSection(s, change)\n", "", MCT),
+    (_MC + "o botão volta a cobrir o FPS no lugar padrão", MAIN + "video/ButtonOverlay.kt", "const val DEFAULT_Y = 120", "const val DEFAULT_Y = 96", MCT),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

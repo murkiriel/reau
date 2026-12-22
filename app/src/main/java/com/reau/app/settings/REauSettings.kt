@@ -13,6 +13,7 @@ import com.reau.app.video.PodLandscapeSize
 import com.reau.app.video.PodOrientation
 import com.reau.app.video.PodVideoPlan
 import com.reau.app.video.RectPx
+import com.reau.app.video.MsClockOverlay
 import com.reau.app.video.StatsOverlay
 
 /**
@@ -289,6 +290,11 @@ data class REauSettings(
     val fpsTestCard: Boolean = false,
     /** The pace of the test card while it is on, one of [FPS_TEST_CARD_RATES] ([sanitized] brings it to the nearest); it does not touch the pace of the normal video. */
     val fpsTestCardFps: Int = DEFAULT_FPS_TEST_CARD_FPS,
+    /** The millisecond clock on the dash's video and on the phone, to measure the delay ([com.reau.app.video.MsClock]); off by default, a debug build's only ([msClockInUse]). Its place and size as the two texts above. */
+    val msClock: Boolean = false,
+    val msClockX: Int = MsClockOverlay.DEFAULT_X,
+    val msClockY: Int = MsClockOverlay.DEFAULT_Y,
+    val msClockSize: Int = MsClockOverlay.DEFAULT_SIZE,
     /**
      * The dash's heartbeat carries the phone's real battery, charging, GPS
      * and cell signal ([com.reau.app.service.PhoneStatusReader]) instead of the capture's 62 % and always-on GPS and
@@ -400,7 +406,10 @@ data class REauSettings(
     fun videoProfiles(): VideoProfiles = VideoProfiles.of(videoPace, strongerVideoInUse())
 
     /** The stats text as the compositor takes it: never on a release build, whatever a phone saved (its switch is a debug build's only). */
-    val overlay: StatsOverlay get() = StatsOverlay(statsOverlay && com.reau.app.BuildConfig.DEBUG, statsX, statsY, statsSize)
+    val overlay: StatsOverlay get() = StatsOverlay(statsOverlay && com.reau.app.BuildConfig.DEBUG, statsX, statsY, statsSize, clock = MsClockOverlay(msClockInUse(), msClockX, msClockY, msClockSize))
+
+    /** Whether the millisecond clock is drawn: never in a release, whatever a file stored. */
+    fun msClockInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && msClock
 
     /** The last-button text on the dash's video: debug builds only, like [overlay]. */
     val buttonLook: ButtonOverlay get() = ButtonOverlay(buttonOverlay && com.reau.app.BuildConfig.DEBUG, buttonX, buttonY, buttonSize)
@@ -546,6 +555,7 @@ data class REauSettings(
             // The test card is a debug build's too, and its pace is one of the offered.
             fpsTestCard = fpsTestCard && debugBuild,
             fpsTestCardFps = nearestFpsTestRate(fpsTestCardFps),
+            msClock = msClockInUse(debugBuild),
             // "Retomar sozinho" belongs to the debug build only: a release reads, logs and stores it off.
             resumeAfterKill = resumeAfterKillInUse(debugBuild),
             // The reaction to a quiet dash is a debug build's too: a release reads, logs and stores it off.
@@ -578,6 +588,9 @@ data class REauSettings(
             statsX = statsX.coerceIn(StatsOverlay.X),
             statsY = statsY.coerceIn(StatsOverlay.Y),
             statsSize = statsSize.coerceIn(StatsOverlay.SIZE),
+            msClockX = msClockX.coerceIn(MsClockOverlay.X),
+            msClockY = msClockY.coerceIn(MsClockOverlay.Y),
+            msClockSize = msClockSize.coerceIn(MsClockOverlay.SIZE),
             buttonX = buttonX.coerceIn(ButtonOverlay.X),
             buttonY = buttonY.coerceIn(ButtonOverlay.Y),
             buttonSize = buttonSize.coerceIn(ButtonOverlay.SIZE),

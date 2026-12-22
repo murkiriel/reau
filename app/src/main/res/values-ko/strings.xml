@@ -525,6 +525,8 @@
     <string name="stats_title">영상에 FPS와 비트레이트 표시</string>
     <string name="stats_overlay">계기판 영상 위에 최근 5초의 초당 프레임 수와 비트레이트를 검은 테두리의 빨간색으로 그립니다(예: \"3.8 fps  187 kbps\"). 켜면 위치(X와 Y)와 글자 크기가 여기에 나타납니다. 테스트용이며 테스트 버전에서만 제공되고, 프로젝션이 켜져 있어도 바로 적용되며 글자는 지도 위에 놓입니다.</string>
     <string name="section_stats">영상에 FPS와 비트레이트 표시</string>
+    <string name="ms_clock_title">영상으로 지연 측정</string>
+    <string name="ms_clock">계기판 영상 위에 밀리초까지의 시각을 쓰고, 같은 시각을 이 화면에 실시간으로 표시합니다. 휴대전화와 계기판을 함께 촬영해 두 시각을 비교하세요. 계기판의 숫자가 바뀌는 순간에 읽으세요.</string>
     <string name="button_title">영상에 버튼 코드 표시</string>
     <string name="button_overlay">계기판이 마지막으로 보낸 버튼의 코드(예: \"0x05  PlayPause\")와, 더 작게, REau가 그것으로 한 일을 계기판 영상 위에 검은 테두리의 주황색으로 그립니다. 글자는 다른 버튼을 누를 때까지 남으며, 켜면 위치(X와 Y)와 크기가 여기에 나타납니다. 테스트용이며 테스트 버전에서만 제공되고, 바로 적용되며 지도 위에 놓입니다.</string>
     <string name="section_button">영상에 버튼 코드 표시</string>

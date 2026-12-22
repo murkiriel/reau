@@ -157,6 +157,7 @@ class DashCompositor(private val log: (String) -> Unit) {
     private val frameBusy = FrameBusy(SystemClock::uptimeMillis)
     private var overlay = StatsOverlay()
     private var overlayText = StatsOverlay.latest
+    private val msClock = MsClockInk.layer(gl)
     private var buttonOverlay = ButtonOverlay()
     private var buttonText: ButtonText? = null
 
@@ -434,6 +435,7 @@ class DashCompositor(private val log: (String) -> Unit) {
     fun setOverlay(overlay: StatsOverlay) = onGlThread(wait = false) {
         this.overlay = overlay
         rebuildOverlay()
+        msClock.set(overlay.clock)?.let(log)
     }
 
     /** What the text says now (the stream's measured rate and bitrate); a new picture of it only while it is on. */
@@ -886,6 +888,8 @@ class DashCompositor(private val log: (String) -> Unit) {
             if (buttonOverlay.on) gl.drawButton(buttonOverlay.x, buttonOverlay.y)
             drawNotices()
         }
+        // Over everything, on the dash's output only, stamped as late as possible before the frame is posted.
+        msClock.draw()
 
         val clock = CompositorRules.advance(lastStampMs, ptsMs, sinceLastFrameMs, pace.clockSlowPercent)
         ptsMs = clock.ptsMs

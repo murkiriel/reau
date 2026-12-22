@@ -531,6 +531,8 @@
     <string name="stats_title">FPS e bitrate sul video</string>
     <string name="stats_overlay">Disegna i fotogrammi al secondo e il bitrate degli ultimi 5 s sul video del cruscotto, in rosso con contorno nero (per esempio \"3.8 fps  187 kbps\"). Quando è attivo, qui compaiono la posizione (X e Y) e la dimensione del testo. Per le prove e solo nella versione di prova: vale subito con la proiezione attiva, e il testo sta sopra la mappa.</string>
     <string name="section_stats">FPS e bitrate sul video</string>
+    <string name="ms_clock_title">Misura del ritardo sul video</string>
+    <string name="ms_clock">Scrive l\'ora, con i millisecondi, sul video del cruscotto e mostra la stessa ora dal vivo su questo schermo. Filma telefono e cruscotto insieme e confronta le ore. Leggile nell\'istante in cui cambia il numero sul cruscotto.</string>
     <string name="button_title">Codice del pulsante sul video</string>
     <string name="button_overlay">Disegna il codice dell\'ultimo pulsante inviato dal cruscotto (per esempio \"0x05  PlayPause\") e, più piccolo, ciò che REau ne ha fatto, sul video del cruscotto in arancione con contorno nero. Il testo resta finché non si preme un altro pulsante; quando è attivo, qui compaiono la posizione (X e Y) e la dimensione. Per le prove e solo nella versione di prova: vale subito e sta sopra la mappa.</string>
     <string name="section_button">Codice del pulsante sul video</string>

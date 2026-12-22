@@ -99,6 +99,10 @@ internal class CompositorGl {
     private var testTexture = 0
     private var testW = 0
     private var testH = 0
+    // The millisecond clock (MsClockInk): a texture made only when the clock is first drawn, so with it off nothing here changes.
+    private var clockTexture = 0
+    private var clockW = 0
+    private var clockH = 0
     private val overlayQuad: FloatBuffer = ByteBuffer.allocateDirect(4 * 4 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
     private var inputSurface: Surface? = null
     private val texMatrix = FloatArray(16)
@@ -349,6 +353,33 @@ internal class CompositorGl {
             testH = bitmap.height
         }
     }
+
+    /** The picture of the millisecond clock ([MsClockInk.render]), written again for every frame that carries it. Drawn by [drawClock]. */
+    fun setClock(bitmap: Bitmap) {
+        if (overlayProgram == 0) initOverlay()
+        if (clockTexture == 0) {
+            val ids = IntArray(1)
+            GLES20.glGenTextures(1, ids, 0)
+            clockTexture = ids[0]
+            clockW = 0
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, clockTexture)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        }
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, clockTexture)
+        if (clockW == bitmap.width && clockH == bitmap.height) {
+            GLUtils.texSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, bitmap)
+        } else {
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+            clockW = bitmap.width
+            clockH = bitmap.height
+        }
+    }
+
+    /** Lays the millisecond clock with its box's top-left corner at ([x], [y]), as [drawOverlay] does. Nothing without a picture from [setClock]. */
+    fun drawClock(x: Int, y: Int) = drawQuad(clockTexture, clockW, clockH, x, y)
 
     private fun initOverlay() {
         val vs = """

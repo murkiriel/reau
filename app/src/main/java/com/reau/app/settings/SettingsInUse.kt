@@ -39,6 +39,8 @@ object SettingsInUse {
         "podDensity", "podResolution", "podOrientation", "podLandscapeSize",
         // The daily update check says itself in the log each time it runs ([com.reau.app.update.UpdateNotice.logLine]).
         "updateNotice",
+        // The millisecond clock says itself in the log when it goes on or off (the compositor's line).
+        "msClock", "msClockX", "msClockY", "msClockSize",
         // Not a setting: the line says it after the encoder (`videoEncoder=SOFTWARE (default: MediaTek)`).
         "videoEncoderMediaTekDefault",
     )

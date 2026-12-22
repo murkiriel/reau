@@ -358,6 +358,10 @@ class SettingsStore(
             buttonSize = prefs.getInt(KEY_BUTTON_SIZE, defaults.buttonSize),
             fpsTestCard = prefs.getBoolean(KEY_FPS_TEST_CARD, defaults.fpsTestCard),
             fpsTestCardFps = prefs.getInt(KEY_FPS_TEST_CARD_FPS, defaults.fpsTestCardFps),
+            msClock = prefs.getBoolean(KEY_MS_CLOCK, defaults.msClock),
+            msClockX = prefs.getInt(KEY_MS_CLOCK_X, defaults.msClockX),
+            msClockY = prefs.getInt(KEY_MS_CLOCK_Y, defaults.msClockY),
+            msClockSize = prefs.getInt(KEY_MS_CLOCK_SIZE, defaults.msClockSize),
             dashPhoneStatus = prefs.getBoolean(KEY_DASH_PHONE_STATUS, defaults.dashPhoneStatus),
             dashAlbumArt = prefs.getBoolean(KEY_DASH_ALBUM_ART, defaults.dashAlbumArt),
             maneuverRing = prefs.getBoolean(KEY_MANEUVER_RING, defaults.maneuverRing),
@@ -502,6 +506,10 @@ class SettingsStore(
             putInt(KEY_BUTTON_SIZE, s.buttonSize)
             putBoolean(KEY_FPS_TEST_CARD, s.fpsTestCard)
             putInt(KEY_FPS_TEST_CARD_FPS, s.fpsTestCardFps)
+            putBoolean(KEY_MS_CLOCK, s.msClock)
+            putInt(KEY_MS_CLOCK_X, s.msClockX)
+            putInt(KEY_MS_CLOCK_Y, s.msClockY)
+            putInt(KEY_MS_CLOCK_SIZE, s.msClockSize)
             putBoolean(KEY_DASH_PHONE_STATUS, s.dashPhoneStatus)
             putBoolean(KEY_DASH_ALBUM_ART, s.dashAlbumArt)
             putBoolean(KEY_MANEUVER_RING, s.maneuverRing)
@@ -633,6 +641,10 @@ class SettingsStore(
         private const val KEY_BUTTON_SIZE = "button_size"
         private const val KEY_FPS_TEST_CARD = "fps_test_card"
         private const val KEY_FPS_TEST_CARD_FPS = "fps_test_card_fps"
+        private const val KEY_MS_CLOCK = "ms_clock"
+        private const val KEY_MS_CLOCK_X = "ms_clock_x"
+        private const val KEY_MS_CLOCK_Y = "ms_clock_y"
+        private const val KEY_MS_CLOCK_SIZE = "ms_clock_size"
         private const val KEY_DASH_PHONE_STATUS = "dash_phone_status"
         private const val KEY_DASH_ALBUM_ART = "dash_album_art"
         private const val KEY_MANEUVER_RING = "maneuver_ring"

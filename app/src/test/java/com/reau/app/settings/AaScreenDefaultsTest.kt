@@ -45,7 +45,7 @@ class AaScreenDefaultsTest {
         "menuFitKept" to FitParams(Fit.WHOLE_VISIBLE, 90, 32, 20, 20, 0, 100, none),
         "dashMask" to true,
         "statsOverlay" to false, "statsX" to 160, "statsY" to 44, "statsSize" to 22,
-        "buttonOverlay" to false, "buttonX" to 170, "buttonY" to 96, "buttonSize" to 32,
+        "buttonOverlay" to false, "buttonX" to 170, "buttonY" to 120, "buttonSize" to 32,
         "fpsTestCard" to false, "fpsTestCardFps" to 6,
         "maneuverRing" to false,
         // 21/11/2026 (the owner's phone's settings): the ring on, with every card (2047), written in the title; it was off, with the rain, the wind and the thunder (7, 12/11/2026)
@@ -73,7 +73,7 @@ class AaScreenDefaultsTest {
     @Test
     fun `the stats and button numbers are the overlays' own defaults, and the apps' reset goes back to the owner's fit`() {
         assertEquals(listOf(160, 44, 22), listOf(StatsOverlay.DEFAULT_X, StatsOverlay.DEFAULT_Y, StatsOverlay.DEFAULT_SIZE))
-        assertEquals(listOf(170, 96, 32), listOf(ButtonOverlay.DEFAULT_X, ButtonOverlay.DEFAULT_Y, ButtonOverlay.DEFAULT_SIZE))
+        assertEquals(listOf(170, 120, 32), listOf(ButtonOverlay.DEFAULT_X, ButtonOverlay.DEFAULT_Y, ButtonOverlay.DEFAULT_SIZE))
         val changed = REauSettings().withAppsFit(REauSettings().appsFit.copy(cropPercent = 80, cropX = 5, cropY = 5))
         assertEquals(REauSettings().appsFit, REauSettings().withAppsFit(changed.appsFit.copy(cropPercent = 64, cropX = -34, cropY = 54)).appsFit)
     }

@@ -116,6 +116,7 @@ internal fun FitPanel(s: REauSettings, change: (REauSettings) -> Unit, screen: A
         InfoRingSection(s, change)
         // The stats text and its switch (here, not in the debug settings), on a debug build only.
         if (com.reau.app.BuildConfig.DEBUG) {
+            MsClockSection(s, change)
             StatsSection(s, change)
             ButtonSection(s, change)
             FpsTestCardSection(s, change)

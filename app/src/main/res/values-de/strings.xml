@@ -528,6 +528,8 @@
     <string name="stats_title">FPS und Bitrate im Video</string>
     <string name="stats_overlay">Zeichnet die Bilder pro Sekunde und die Bitrate der letzten 5 s über das Dashboard-Video, in Rot mit schwarzer Kontur (etwa \"3.8 fps  187 kbps\"). Ist es an, erscheinen hier die Position (X und Y) und die Textgröße. Zum Testen und nur in der Testversion: Es gilt sofort bei eingeschalteter Projektion, und der Text liegt über der Karte.</string>
     <string name="section_stats">FPS und Bitrate im Video</string>
+    <string name="ms_clock_title">Verzögerungsmessung im Video</string>
+    <string name="ms_clock">Schreibt die Uhrzeit mit Millisekunden über das Dashboard-Video und zeigt dieselbe Zeit live auf diesem Bildschirm. Filme Telefon und Dashboard zusammen und vergleiche die Zeiten. Lies sie in dem Moment ab, in dem sich die Zahl auf dem Dashboard ändert.</string>
     <string name="button_title">Tastencode im Video</string>
     <string name="button_overlay">Zeichnet den Code der zuletzt vom Dashboard gesendeten Taste (etwa \"0x05  PlayPause\") und, kleiner, was REau damit getan hat, in Orange mit schwarzer Kontur über das Dashboard-Video. Der Text bleibt, bis eine andere Taste gedrückt wird; ist es an, erscheinen hier die Position (X und Y) und die Größe. Zum Testen und nur in der Testversion: Es gilt sofort und liegt über der Karte.</string>
     <string name="section_button">Tastencode im Video</string>

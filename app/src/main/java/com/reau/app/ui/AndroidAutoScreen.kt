@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.reau.app.R
 import com.reau.app.ui.components.ButtonOverlayPreview
+import com.reau.app.ui.components.MsClockPreview
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.PanelMaskOverlay
 import com.reau.app.ui.components.REauTopBar
@@ -146,6 +147,8 @@ private fun ColumnScope.PictureBox(
             // The last-button text likewise: the last press, or a sample before any.
             if (button?.on == true) ButtonOverlayPreview(mask, button, Modifier.matchParentSize().testTag("aa_screen_button"))
         }
+        // The millisecond clock, full screen too: the phone's side of the delay measurement.
+        if (stats?.clock?.on == true) MsClockPreview(mask.takeUnless { full }, stats.clock, Modifier.matchParentSize().testTag("aa_screen_clock"))
     }
 }
 
