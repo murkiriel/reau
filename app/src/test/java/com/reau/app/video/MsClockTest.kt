@@ -134,7 +134,7 @@ class MsClockTest {
         assertTrue("paint(MsClock.text(time()), look)" in source("video/MsClock.kt"))
         assertFalse("the ink's layer keeps the default source", "time =" in source("video/MsClockInk.kt"))
         val phone = source("ui/components/MsClockPreview.kt")
-        assertTrue("withFrameMillis { text = MsClock.text(MsClock.now()) }" in phone)
+        assertTrue("every frame of the phone, not only the first", "while (true) withFrameMillis { text = MsClock.text(MsClock.now()) }" in phone)
         assertTrue("MsClockInk.draw(" in phone)
         assertTrue("if (stats?.clock?.on == true) MsClockPreview(mask.takeUnless { full }" in source("ui/AndroidAutoScreen.kt"))
     }
