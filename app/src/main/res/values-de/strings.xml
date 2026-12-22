@@ -346,7 +346,7 @@
     <string name="pod_no_map">Der Pod bekommt keine Karte: nur Pfeile, Entfernungen und die Uhr.</string>
     <string name="headline_pod_idle">Pod bereit</string>
     <string name="headline_pod_waiting">Route aktiv, Warten auf die Entfernung</string>
-    <string name="pod_rotation_ignored">Das Handy hat die gewählte Ausrichtung nicht übernommen. Schließe den geteilten Bildschirm oder das schwebende Fenster und öffne diesen Bildschirm erneut.</string>
+    <string name="pod_rotation_ignored">Das Handy hat die gewählte Ausrichtung nicht übernommen. Falls ein geteilter Bildschirm oder ein schwebendes Fenster aktiv ist, schließe es und öffne diesen Bildschirm erneut.</string>
     <string name="pod_fallback_title">Kleineres Bild im Querformat</string>
     <string name="pod_fallback_text">Android Auto hat kein Bild in der angeforderten Größe geschickt, deshalb ist REau zu einem kleineren Bild im Querformat gewechselt. Für einen neuen Versuch schalte REau aus und wieder ein.</string>
     <string name="pod_fallback_turn">Passiert es noch einmal, schalte REau aus und wähle in den Einstellungen 90\u00B0 oder 270\u00B0.</string>

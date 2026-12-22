@@ -340,7 +340,7 @@
     <string name="pod_no_map">Pod ไม่ได้รับแผนที่ มีเพียงลูกศร ระยะทาง และนาฬิกา</string>
     <string name="headline_pod_idle">Pod พร้อมแล้ว</string>
     <string name="headline_pod_waiting">กำลังนำทาง รอข้อมูลระยะทาง</string>
-    <string name="pod_rotation_ignored">โทรศัพท์ไม่ได้ทำตามการวางแนวที่เลือก ปิดการแบ่งหน้าจอหรือหน้าต่างลอย แล้วเปิดหน้าจอนี้อีกครั้ง</string>
+    <string name="pod_rotation_ignored">โทรศัพท์ไม่ได้ทำตามการวางแนวที่เลือก หากเปิดการแบ่งหน้าจอหรือหน้าต่างลอยอยู่ ให้ปิดก่อน แล้วเปิดหน้าจอนี้อีกครั้ง</string>
     <string name="pod_fallback_title">ภาพแนวนอนที่เล็กลง</string>
     <string name="pod_fallback_text">Android Auto ไม่ได้ส่งภาพในขนาดที่ขอ REau จึงเปลี่ยนไปใช้ภาพแนวนอนที่เล็กกว่า หากต้องการลองใหม่ ให้ปิดแล้วเปิด REau อีกครั้ง</string>
     <string name="pod_fallback_turn">หากเกิดขึ้นอีก ให้ปิด REau แล้วเลือก 90\u00B0 หรือ 270\u00B0 ในการตั้งค่า</string>

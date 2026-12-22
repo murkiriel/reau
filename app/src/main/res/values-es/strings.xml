@@ -353,7 +353,7 @@
     <string name="pod_no_map">El Pod no recibe mapa: solo flechas, distancias y el reloj.</string>
     <string name="headline_pod_idle">Pod listo</string>
     <string name="headline_pod_waiting">Ruta activa, esperando la distancia</string>
-    <string name="pod_rotation_ignored">El teléfono no siguió la orientación elegida. Cierra la pantalla dividida o la ventana flotante y vuelve a abrir esta pantalla.</string>
+    <string name="pod_rotation_ignored">El teléfono no siguió la orientación elegida. Si hay pantalla dividida o una ventana flotante, ciérrala y vuelve a abrir esta pantalla.</string>
     <string name="pod_fallback_title">Imagen más pequeña, en horizontal</string>
     <string name="pod_fallback_text">Android Auto no envió imagen del tamaño pedido, así que REau pasó a una más pequeña, en horizontal. Para volver a intentarlo, apaga y enciende REau.</string>
     <string name="pod_fallback_turn">Si vuelve a pasar, apaga REau y elige 90\u00B0 o 270\u00B0 en Ajustes.</string>

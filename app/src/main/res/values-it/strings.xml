@@ -348,7 +348,7 @@
     <string name="pod_no_map">Il Pod non riceve la mappa: solo frecce, distanze e l\'orologio.</string>
     <string name="headline_pod_idle">Pod pronto</string>
     <string name="headline_pod_waiting">Percorso attivo, in attesa della distanza</string>
-    <string name="pod_rotation_ignored">Il telefono non ha seguito l\'orientamento scelto. Chiudi lo schermo diviso o la finestra mobile e riapri questa schermata.</string>
+    <string name="pod_rotation_ignored">Il telefono non ha seguito l\'orientamento scelto. Se c\'è lo schermo diviso o una finestra mobile, chiudi e riapri questa schermata.</string>
     <string name="pod_fallback_title">Immagine più piccola, in orizzontale</string>
     <string name="pod_fallback_text">Android Auto non ha inviato l\'immagine nella dimensione richiesta, quindi REau è passato a una più piccola, in orizzontale. Per riprovare, disattiva e riattiva REau.</string>
     <string name="pod_fallback_turn">Se succede di nuovo, disattiva REau e scegli 90\u00B0 o 270\u00B0 nelle Impostazioni.</string>

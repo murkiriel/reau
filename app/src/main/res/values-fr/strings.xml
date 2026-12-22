@@ -348,7 +348,7 @@
     <string name="pod_no_map">Le Pod ne reçoit pas de carte : seulement les flèches, les distances et l\'horloge.</string>
     <string name="headline_pod_idle">Pod prêt</string>
     <string name="headline_pod_waiting">Itinéraire actif, en attente de la distance</string>
-    <string name="pod_rotation_ignored">Le téléphone n\'a pas suivi l\'orientation choisie. Fermez l\'écran partagé ou la fenêtre flottante et rouvrez cet écran.</string>
+    <string name="pod_rotation_ignored">Le téléphone n\'a pas suivi l\'orientation choisie. Si l\'écran partagé ou une fenêtre flottante est actif, fermez-le et rouvrez cet écran.</string>
     <string name="pod_fallback_title">Image plus petite, à l\'horizontale</string>
     <string name="pod_fallback_text">Android Auto n\'a pas envoyé d\'image à la taille demandée, REau est donc passé à une image plus petite, à l\'horizontale. Pour réessayer, désactivez puis activez REau.</string>
     <string name="pod_fallback_turn">Si cela se reproduit, désactivez REau et choisissez 90\u00B0 ou 270\u00B0 dans les Réglages.</string>

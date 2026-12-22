@@ -394,7 +394,7 @@
     <string name="pod_no_map">The Pod gets no map: only arrows, distances and the clock.</string>
     <string name="headline_pod_idle">Pod ready</string>
     <string name="headline_pod_waiting">Route on, waiting for the distance</string>
-    <string name="pod_rotation_ignored">The phone did not follow the chosen orientation. Close split screen or the floating window and open this screen again.</string>
+    <string name="pod_rotation_ignored">The phone did not follow the chosen orientation. If split screen or a floating window is on, close it and open this screen again.</string>
     <string name="pod_fallback_title">Smaller picture, on its side</string>
     <string name="pod_fallback_text">Android Auto sent no picture in the size asked, so REau switched to a smaller, landscape one. To try again, turn REau off and on.</string>
     <string name="pod_fallback_turn">If it happens again, turn REau off and choose 90\u00B0 or 270\u00B0 in the Settings.</string>

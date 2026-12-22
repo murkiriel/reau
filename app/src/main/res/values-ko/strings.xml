@@ -344,7 +344,7 @@
     <string name="pod_no_map">Pod에는 지도가 전송되지 않습니다. 화살표, 거리, 시계만 표시됩니다.</string>
     <string name="headline_pod_idle">Pod 준비됨</string>
     <string name="headline_pod_waiting">경로 안내 중, 거리 정보 기다리는 중</string>
-    <string name="pod_rotation_ignored">휴대전화가 선택한 방향을 따르지 않았습니다. 분할 화면이나 플로팅 창을 닫고 이 화면을 다시 여세요.</string>
+    <string name="pod_rotation_ignored">휴대전화가 선택한 방향을 따르지 않았습니다. 분할 화면이나 플로팅 창이 켜져 있으면 닫고 이 화면을 다시 여세요.</string>
     <string name="pod_fallback_title">더 작은 가로 영상</string>
     <string name="pod_fallback_text">Android Auto가 요청한 크기의 영상을 보내지 않아 REau가 더 작은 가로 영상으로 바꿨습니다. 다시 시도하려면 REau를 껐다 켜세요.</string>
     <string name="pod_fallback_turn">같은 일이 또 생기면 REau를 끄고 설정에서 90\u00B0 또는 270\u00B0를 고르세요.</string>

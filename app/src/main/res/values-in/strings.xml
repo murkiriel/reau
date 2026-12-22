@@ -344,7 +344,7 @@
     <string name="pod_no_map">Pod tidak menerima peta: hanya panah, jarak, dan jam.</string>
     <string name="headline_pod_idle">Pod siap</string>
     <string name="headline_pod_waiting">Rute aktif, menunggu jarak</string>
-    <string name="pod_rotation_ignored">Ponsel tidak mengikuti orientasi yang dipilih. Tutup layar terpisah atau jendela mengambang, lalu buka layar ini lagi.</string>
+    <string name="pod_rotation_ignored">Ponsel tidak mengikuti orientasi yang dipilih. Jika layar terpisah atau jendela mengambang sedang aktif, tutup lalu buka layar ini lagi.</string>
     <string name="pod_fallback_title">Gambar lebih kecil, mendatar</string>
     <string name="pod_fallback_text">Android Auto tidak mengirim gambar dalam ukuran yang diminta, jadi REau beralih ke gambar mendatar yang lebih kecil. Untuk mencoba lagi, nonaktifkan lalu aktifkan REau.</string>
     <string name="pod_fallback_turn">Jika terjadi lagi, nonaktifkan REau dan pilih 90\u00B0 atau 270\u00B0 di Setelan.</string>

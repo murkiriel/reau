@@ -342,7 +342,7 @@
     <string name="pod_no_map">Pod को मैप नहीं मिलता: सिर्फ़ तीर, दूरियाँ और घड़ी।</string>
     <string name="headline_pod_idle">Pod तैयार है</string>
     <string name="headline_pod_waiting">रूट चालू है, दूरी का इंतज़ार</string>
-    <string name="pod_rotation_ignored">फ़ोन ने चुना हुआ रुख़ नहीं अपनाया। स्प्लिट स्क्रीन या फ़्लोटिंग विंडो बंद करें और यह स्क्रीन फिर से खोलें।</string>
+    <string name="pod_rotation_ignored">फ़ोन ने चुना हुआ रुख़ नहीं अपनाया। अगर स्प्लिट स्क्रीन या फ़्लोटिंग विंडो चालू हो, तो उसे बंद करें और यह स्क्रीन फिर से खोलें।</string>
     <string name="pod_fallback_title">छोटी, आड़ी तस्वीर</string>
     <string name="pod_fallback_text">Android Auto ने माँगे गए आकार में तस्वीर नहीं भेजी, इसलिए REau छोटी, आड़ी तस्वीर पर चला गया। फिर से कोशिश करने के लिए REau बंद करके चालू करें।</string>
     <string name="pod_fallback_turn">फिर ऐसा हो तो REau बंद करें और सेटिंग्स में 90\u00B0 या 270\u00B0 चुनें।</string>
