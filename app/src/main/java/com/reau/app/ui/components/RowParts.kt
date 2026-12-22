@@ -108,9 +108,11 @@ internal fun Segment(label: String, chosen: Boolean, tag: String, modifier: Modi
     val shape = RoundedCornerShape(10.dp)
     val border = if (chosen) colors.primary else hairline(0.3f)
     Box(
-        modifier.alpha(if (enabled) 1f else 0.5f).heightIn(min = REauSpace.touch).clip(shape).background(if (chosen) colors.primaryContainer else Color.Transparent)
+        modifier.alpha(if (enabled) 1f else 0.5f).heightIn(min = REauSpace.touch).clip(shape)
+            .background(if (chosen) colors.primaryContainer else Color.Transparent)
             .border(if (chosen && !dark) 1.5.dp else 1.dp, border, shape)
-            .selectable(selected = chosen, enabled = enabled, role = Role.RadioButton, onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp).testTag(tag),
+            .selectable(selected = chosen, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) {
         Text(

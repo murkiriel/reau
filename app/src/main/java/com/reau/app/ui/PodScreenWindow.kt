@@ -231,9 +231,8 @@ private fun PodRotationWatch(orientation: PodOrientation, hold: PodScreenHold?, 
             watcher.locked()
             while (true) {
                 delay(PodRotationWatcher.LOOK_MS)
-                if (hold?.held != true) continue
                 val shared = activity?.isInMultiWindowMode == true
-                val verdict = watcher.look(orientation, readLandscape(view), shared) ?: continue
+                val verdict = (if (hold?.held == true) watcher.look(orientation, readLandscape(view), shared) else null) ?: continue
                 val rotation = readRotation(view)
                 if (said == null) {
                     // The position asked and what the display says of it, once, in the log (and the line of a rotation that is not the one asked).

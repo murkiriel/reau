@@ -58,7 +58,8 @@ internal fun PodFallbackWarning() {
     val shown = plan?.takeIf { it.fallback } ?: return
     Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         WarningCard(
-            StatusKind.CONNECTING, R.drawable.ic_ms_error, stringResource(R.string.pod_fallback_title), fallbackText(shown), null, null, tag = "pod_fallback_warning",
+            StatusKind.CONNECTING, R.drawable.ic_ms_error, stringResource(R.string.pod_fallback_title), fallbackText(shown), null, null,
+            tag = "pod_fallback_warning",
         )
     }
 }
@@ -71,7 +72,9 @@ internal enum class PodNotice { ROTATION, FALLBACK, WAITING }
  * something only while the Pod is [PodLink.READY] (with it lost or asking for its PIN the Pod is not waiting for a distance) and goes away by itself.
  */
 @Suppress("LongParameterList") // the two notices with their closing, and the route with the Pod's link
-internal fun podNotice(disobeyed: Boolean, rotationClosed: Boolean, fallback: Boolean, fallbackClosed: Boolean, route: PodRoute, pod: PodLink): PodNotice? = when {
+internal fun podNotice(
+    disobeyed: Boolean, rotationClosed: Boolean, fallback: Boolean, fallbackClosed: Boolean, route: PodRoute, pod: PodLink,
+): PodNotice? = when {
     disobeyed && !rotationClosed -> PodNotice.ROTATION
     fallback && !fallbackClosed -> PodNotice.FALLBACK
     route == PodRoute.WAITING_DISTANCE && pod == PodLink.READY -> PodNotice.WAITING

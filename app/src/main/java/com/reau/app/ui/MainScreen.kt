@@ -108,9 +108,7 @@ fun MainScreen(
                         MainLook.alertWarnings(state.alertLevel) +
                         MainLook.systemClosedWarnings(state.systemClosedAtMs != null) +
                         MainLook.keepAliveWarnings(state.keepAliveDue, state.systemClosedAtMs != null)
-                    for (warning in warnings) {
-                        Warning(warning, state, onOpenAndroidAutoSettings, extras)
-                    }
+                    for (warning in warnings) Warning(warning, state, onOpenAndroidAutoSettings, extras)
                     if (p.podMode && p.phase == Phase.RUNNING) PodFallbackWarning()
                     if (extras.firstStepsShown) FirstStepsCard(extras.onDismissFirstSteps, PodLook.podSide(p, state.podInUse))
                     if (extras.whatsNewShown) WhatsNewCard(extras.onSeeWhatsNew, extras.onDismissWhatsNew)

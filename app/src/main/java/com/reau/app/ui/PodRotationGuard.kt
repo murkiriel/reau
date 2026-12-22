@@ -36,7 +36,8 @@ internal class PodRotationGuard(private val limit: Int = MAX_ASKS) {
     companion object {
         const val MAX_ASKS = 2
 
-        fun agrees(asked: PodOrientation, landscape: Boolean?, multiWindow: Boolean): Boolean = !multiWindow && (landscape == null || landscape == asked.landscape)
+        fun agrees(asked: PodOrientation, landscape: Boolean?, multiWindow: Boolean): Boolean =
+            !multiWindow && (landscape == null || landscape == asked.landscape)
 
         /** Whether a display of [width]x[height] pixels, as it is shown now, is on its side; null when the size says nothing. */
         fun landscapeOf(width: Int, height: Int): Boolean? = if (width <= 0 || height <= 0 || width == height) null else width > height

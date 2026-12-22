@@ -414,7 +414,10 @@ data class REauSettings(
     fun videoProfiles(): VideoProfiles = VideoProfiles.of(videoPace, strongerVideoInUse())
 
     /** The stats text as the compositor takes it: never on a release build, whatever a phone saved (its switch is a debug build's only). */
-    val overlay: StatsOverlay get() = StatsOverlay(statsOverlay && com.reau.app.BuildConfig.DEBUG, statsX, statsY, statsSize, clock = MsClockOverlay(msClockInUse(), msClockX, msClockY, msClockSize))
+    val overlay: StatsOverlay get() = StatsOverlay(
+        statsOverlay && com.reau.app.BuildConfig.DEBUG, statsX, statsY, statsSize,
+        clock = MsClockOverlay(msClockInUse(), msClockX, msClockY, msClockSize),
+    )
 
     /** Whether the millisecond clock is drawn: never in a release, whatever a file stored. */
     fun msClockInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && msClock

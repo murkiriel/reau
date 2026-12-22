@@ -129,9 +129,7 @@ class PodNavAdapter(
         val now = clockMs()
         // A position that comes alone after the route's end is no route: it is taken as the "inactive" that went before (nothing changes, the wait is not started over).
         if (strayAfterTheEnd(guidance)) return screen(NavGuidance.INACTIVE)
-        // The end of a route and a recalculation forget the distances seen: what comes next starts with none.
-        if (!guidance.active || guidance.rerouting) known = null
-        if (guidance.active && guidance.rerouting) arrived = false
+        forgetBefore(guidance)
         if (guidance.active && !withheld(guidance)) {
             routeGoing = true
             inactiveSinceMs = NEVER
@@ -151,6 +149,12 @@ class PodNavAdapter(
         // A navigation screen made of a guidance that says its distance (a recalculation is no navigation screen).
         if (screen is PodScreen.Nav && guidance.active && guidance.distanceToManeuverMeters >= 0) noteDistance(guidance, screen, now)
         return screen
+    }
+
+    /** The end of a route and a recalculation forget the distances seen: what comes next starts with none. */
+    private fun forgetBefore(g: NavGuidance) {
+        if (!g.active || g.rerouting) known = null
+        if (g.active && g.rerouting) arrived = false
     }
 
     /**
