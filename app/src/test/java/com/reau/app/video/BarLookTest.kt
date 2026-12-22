@@ -3,6 +3,7 @@ package com.reau.app.video
 import com.reau.app.video.BarFrames.DAY_APP
 import com.reau.app.video.BarFrames.DAY_MAP
 import com.reau.app.video.BarFrames.DAY_STAR
+import com.reau.app.video.BarFrames.GREY_STAR
 import com.reau.app.video.BarFrames.NIGHT_APP
 import com.reau.app.video.BarFrames.NIGHT_MAP
 import com.reau.app.video.BarFrames.NIGHT_STAR
@@ -60,6 +61,33 @@ class BarLookTest {
         }
         val grey = listOf(Triple(3, 35, 0xC0C0C0), Triple(4, 35, 0xC0C0C0))
         assertEquals("a white icon there is no star", Answer.UNKNOWN, read(frame(0x000000, star = grey)))
+    }
+
+    @Test
+    fun `the grey star counts on the day's grey of an app only, at either side`() {
+        for (right in listOf(true, false)) {
+            val into = BarLook.Result()
+            assertEquals(Answer.NOT_MAP, read(frame(DAY_APP, right, GREY_STAR), into))
+            assertTrue(into.found)
+            assertEquals(right, into.atRight)
+        }
+        for (colour in listOf(DAY_MAP, NIGHT_MAP, NIGHT_APP, 0xE0E0E0, 0xF6F6F6)) {
+            val into = BarLook.Result()
+            assertEquals(Answer.UNKNOWN, read(frame(colour, star = GREY_STAR), into))
+            assertFalse(into.found)
+        }
+    }
+
+    @Test
+    fun `the grey star is its six cells, grey and darker than the bar, the middle ones much darker, and nothing that wide`() {
+        fun with(x: Int, y: Int, colour: Int) = read(frame(DAY_APP, star = GREY_STAR.filterNot { it.first == x && it.second == y } + Triple(x, y, colour)))
+        for (x in 3..4) {
+            for (y in 34..36) assertEquals("without $x,$y", Answer.UNKNOWN, with(x, y, DAY_APP))
+            assertEquals("a middle too light", Answer.UNKNOWN, with(x, 35, 0xD4D4D4))
+            assertEquals("a tinted tip", Answer.UNKNOWN, with(x, 34, 0xE0C8C8))
+        }
+        assertEquals("dark at the left flank: an icon, not a star", Answer.UNKNOWN, with(2, 35, 0xA0A0A0))
+        assertEquals("dark at the right flank", Answer.UNKNOWN, with(5, 35, 0xA0A0A0))
     }
 
     @Test

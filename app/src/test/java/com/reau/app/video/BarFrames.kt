@@ -18,6 +18,12 @@ internal object BarFrames {
         Triple(3, 34, 0x291C1C), Triple(4, 34, 0x422732), Triple(3, 35, 0x878755), Triple(4, 35, 0x377BD9), Triple(3, 36, 0x17291B),
     )
 
+    /** The grey star of an assistant not ready, by day, with the cell at each side of its middle. */
+    val GREY_STAR = listOf(
+        Triple(3, 34, 0xE0E3E2), Triple(4, 34, 0xD7D9D7), Triple(2, 35, 0xE9EBE9), Triple(3, 35, 0xB0B3B1), Triple(4, 35, 0xA8ABA9), Triple(5, 35, 0xE4E6E6),
+        Triple(3, 36, 0xE1E3E2), Triple(4, 36, 0xD6D8D8),
+    )
+
     fun put(rgba: ByteArray, x: Int, y: Int, colour: Int) {
         val at = (y * PictureLook.SAMPLE_W + x) * 4
         rgba[at] = (colour shr 16).toByte()

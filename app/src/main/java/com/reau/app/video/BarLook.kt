@@ -11,7 +11,8 @@ import kotlin.math.min
  *
  * The colour alone is not enough: the solid black bar of the layouts before has nearly the colour of the night map. So the answer is [Answer.UNKNOWN] unless
  * all of these hold:
- * - the four colours of the assistant's star are where the bar has it, at the right or at the left (the older layouts have no coloured star there);
+ * - the four colours of the assistant's star are where the bar has it, at the right or at the left (the older layouts have no coloured star there), or, on the
+ *   day's grey of an app only, the grey star Android Auto draws while the assistant is not ready (seen over an app and over a call's card);
  * - the gaps of the bar between its icons are one flat colour;
  * - that colour is one of the four known, with a gap between a map's and an app's;
  * - the rest of the picture is not one flat colour (a loading or a blank screen).
@@ -64,9 +65,29 @@ object BarLook {
     /** The star at one of the sides and the gaps of the bar there one flat colour, which goes into [into]. */
     private fun findBar(rgba: ByteArray, into: Result): Boolean {
         into.atRight = hasStar(rgba, RIGHT)
-        val base = if (into.atRight) RIGHT else LEFT
-        into.found = (into.atRight || hasStar(rgba, LEFT)) && flatGaps(rgba, base, into)
+        into.found = if (into.atRight || hasStar(rgba, LEFT)) {
+            flatGaps(rgba, if (into.atRight) RIGHT else LEFT, into)
+        } else {
+            into.atRight = greyBar(rgba, RIGHT, into)
+            into.atRight || greyBar(rgba, LEFT, into)
+        }
         return into.found
+    }
+
+    /** The bar with its star grey: the gaps the day's grey of an app, and the star's six cells greys darker than them, the middle ones much darker. */
+    private fun greyBar(rgba: ByteArray, base: Int, into: Result): Boolean {
+        val dayApp = flatGaps(rgba, base, into) && into.red >= DAY_APP_FROM && colourSays(into.red, into.green, into.blue) == Answer.NOT_MAP
+        val bar = into.red + into.green + into.blue
+        fun darker(x: Int, y: Int, by: Int): Boolean {
+            val r = at(rgba, x, y, 0)
+            val g = at(rgba, x, y, 1)
+            val b = at(rgba, x, y, 2)
+            return max(r, max(g, b)) - min(r, min(g, b)) <= MAX_TINT && bar - (r + g + b) >= by * CHANNELS
+        }
+        val left = base + STAR_X
+        return dayApp &&
+            (left..left + 1).all { darker(it, STAR_Y - 1, GREY_TIP) && darker(it, STAR_Y, GREY_BODY) && darker(it, STAR_Y + 1, GREY_TIP) } &&
+            !darker(left - 1, STAR_Y, GREY_BODY) && !darker(left + 2, STAR_Y, GREY_BODY)
     }
 
     /** The four colours of the assistant's star, [base] columns from the left: yellow at its left, blue at its right, red above and green below. */
@@ -83,9 +104,17 @@ object BarLook {
 
     /** The colour of the bar's gaps (the median of their cells) into [into]; false when too few of them are near it (not a bar, or something over it). */
     private fun flatGaps(rgba: ByteArray, base: Int, into: Result): Boolean {
-        into.red = gapMedian(rgba, base, 0)
-        into.green = gapMedian(rgba, base, 1)
-        into.blue = gapMedian(rgba, base, 2)
+        fun median(channel: Int): Int {
+            var n = 0
+            for (row in GAP_ROWS) {
+                for (x in base + 1..base + GAP_COLUMNS) gap[n++] = at(rgba, x, row, channel)
+            }
+            gap.sort()
+            return gap[n / 2]
+        }
+        into.red = median(0)
+        into.green = median(1)
+        into.blue = median(2)
         middle[0] = into.red
         middle[1] = into.green
         middle[2] = into.blue
@@ -99,15 +128,6 @@ object BarLook {
     }
 
     private val gap = IntArray(GAP_ROW_COUNT * GAP_COLUMNS)
-
-    private fun gapMedian(rgba: ByteArray, base: Int, channel: Int): Int {
-        var n = 0
-        for (row in GAP_ROWS) {
-            for (x in base + 1..base + GAP_COLUMNS) gap[n++] = at(rgba, x, row, channel)
-        }
-        gap.sort()
-        return gap[n / 2]
-    }
 
     private fun colourSays(r: Int, g: Int, b: Int): Answer {
         val low = min(r, min(g, b))
@@ -167,6 +187,11 @@ object BarLook {
 
     /** Every one of the four colour differences of the star: the older layouts measured 1 at most, the 18.3 one 14 at least. */
     private const val STAR_MARGIN = 8
+
+    // The grey star by channel under the bar's grey: its tips measured 11 to 22, its middle 60 to 67.
+    private const val GREY_TIP = 8
+    private const val GREY_BODY = 30
+    private const val CHANNELS = 3
 
     // Rows with no icon of the bar: under the status and between the last shortcut, the grid's button and the star.
     private val GAP_ROWS = intArrayOf(12, 26, 31, 32, 33)
