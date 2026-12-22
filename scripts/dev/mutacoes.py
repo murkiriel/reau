@@ -19059,5 +19059,23 @@ MUTATIONS += [
 ]
 
 
+# Chuva de agora (22/12/2026): o quarto de hora que contém o instante vale como agora, mesmo com um quarto já passado na resposta.
+_CHUVA = MAIN + "weather/InfoRing.kt"
+MUTATIONS += [
+    ("Chuva de agora: o quarto de agora volta a ser ignorado", _CHUVA,
+     "val raining = wetNow != null || wet(past?.mm)", "val raining = wet(past?.mm)", ["InfoRingTest"]),
+    ("Chuva de agora: um quarto que ainda não começou vale como agora", _CHUVA,
+     "future.firstOrNull()?.takeIf { !it.end.minusMinutes(QUARTER_MIN).isAfter(now) }", "future.firstOrNull()", ["InfoRingTest"]),
+    ("Chuva de agora: o instante do começo do quarto fica de fora", _CHUVA,
+     "takeIf { !it.end.minusMinutes(QUARTER_MIN).isAfter(now) }", "takeIf { it.end.minusMinutes(QUARTER_MIN).isBefore(now) }", ["InfoRingTest"]),
+    ("Chuva de agora: o quarto seco de agora vale como chuva", _CHUVA,
+     "current?.takeIf { wet(it.mm) && likely(it) }", "current?.takeIf { likely(it) }", ["InfoRingTest"]),
+    ("Chuva de agora: o quarto de agora improvável vale assim mesmo", _CHUVA,
+     "current?.takeIf { wet(it.mm) && likely(it) }", "current?.takeIf { wet(it.mm) }", ["InfoRingTest"]),
+    ("Chuva de agora: o ícone é o do quarto seco já passado", _CHUVA,
+     "wetNow ?: past ?: future.firstOrNull())", "past ?: wetNow ?: future.firstOrNull())", ["InfoRingTest"]),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

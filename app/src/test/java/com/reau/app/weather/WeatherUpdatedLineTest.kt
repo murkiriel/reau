@@ -46,9 +46,9 @@ class WeatherUpdatedLineTest {
 
     @Test
     fun `rain on the way is the soon page with its minutes`() {
-        val minutely = listOf(quarter("12:30", 0.0), quarter("12:45", 0.4))
+        val minutely = listOf(quarter("12:30", 0.0), quarter("12:45", 0.0), quarter("13:00", 0.4))
         // The icon of rain that has not begun is not the current code's: drizzle now does not make it a drizzle to come.
-        assertTrue(line(snapshot(current(53, 0.0), minutely)).endsWith("ring rain page=RAIN_SOON(RAIN) in 7 min"))
+        assertTrue(line(snapshot(current(53, 0.0), minutely)).endsWith("ring rain page=RAIN_SOON(RAIN) in 13 min"))
     }
 
     @Test
@@ -59,13 +59,13 @@ class WeatherUpdatedLineTest {
 
     @Test
     fun `a place with no real quarters only counts the rain the hour makes likely`() {
-        val minutely = listOf(quarter("12:30", 0.0), quarter("12:45", 0.4))
+        val minutely = listOf(quarter("12:30", 0.0), quarter("12:45", 0.0), quarter("13:00", 0.4))
         val unlikely = PointForecast(
             current(3, 0.0), listOf(HourlyWeather("2026-10-26T12:00", 20.0, 0, 3, null)), emptyList(), minutely, utcOffsetSeconds = 0,
         )
         val snapshot = WeatherKeeper.Snapshot(unlikely, nowMs, monoAtMs = 1L)
         assertTrue(WeatherUpdatedLine.of(snapshot, realQuarters = false, nowMs = nowMs, monoNowMs = 1L).endsWith("ring rain page=none"))
-        assertTrue(WeatherUpdatedLine.of(snapshot, realQuarters = true, nowMs = nowMs, monoNowMs = 1L).endsWith("RAIN_SOON(RAIN) in 7 min"))
+        assertTrue(WeatherUpdatedLine.of(snapshot, realQuarters = true, nowMs = nowMs, monoNowMs = 1L).endsWith("RAIN_SOON(RAIN) in 13 min"))
     }
 
     @Test
