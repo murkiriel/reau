@@ -723,6 +723,9 @@
     <string name="auto_crop_off_sub">Android Auto 화면에서 선택한 탭의 자르기가 모든 화면에 적용됩니다</string>
     <string name="auto_crop_off_note">선택한 탭의 자르기가 모든 화면에 적용됩니다. REau가 다시 자르기를 알아서 전환하게 하려면 설정 → 고급으로 가세요.</string>
     <string name="auto_crop_info">휴대전화에서만 작동하는 작은 신경망이 Android Auto가 지도를 보여 주는지 다른 화면인지 알아보고 자르기를 바꿉니다. 끄면 신경망은 작동을 멈춥니다. Android Auto 화면에서 선택한 탭의 자르기가 모든 화면에 적용되고, 지도·음악 전환 버튼은 누를 때마다 지도와 음악을 번갈아 열며, REau는 Spotify가 앞에 있는지 더는 알지 못합니다. 링, 확대/축소, 조이스틱 버튼은 내비게이션 화면에서처럼 작동하며, REau는 더 이상 Android Auto의 포커스를 알아서 없애지 않습니다.</string>
+    <string name="bar_map_title">Android Auto 막대로 지도 알아보기</string>
+    <string name="bar_map_sub">옆 막대의 색으로 화면이 지도인지 알 수 있습니다</string>
+    <string name="bar_map_info">Android Auto 18.3에서는 지도와 다른 화면에서 옆 막대의 색이 다릅니다. 켜면 REau가 막대를 알아볼 때 그 색으로 자르기를 고르고, 알아보지 못하면 아무것도 바뀌지 않습니다. “자르기 자동 전환”이 켜져 있을 때만 작동합니다.</string>
     <string name="fit_assistant_pick_nav">도우미는 내비게이션 자르기를 조정합니다. 보려면 아래에서 내비게이션 탭을 선택하세요.</string>
     <string name="fit_assistant_density">공장 설정 맞춤은 DPI %2$d에서 측정되었습니다. 현재 값은 %1$d이므로 조정이 필요할 가능성이 더 큽니다.</string>
     <string name="fit_assistant_maneuver_text">회전 화살표와 거기까지의 거리가 위 화면의 밝은 부분에 온전히 보이나요?</string>

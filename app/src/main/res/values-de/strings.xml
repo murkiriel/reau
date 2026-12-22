@@ -726,6 +726,9 @@
     <string name="auto_crop_off_sub">Der Ausschnitt des Reiters, der auf dem Android-Auto-Bildschirm markiert ist, gilt für alle Bildschirme</string>
     <string name="auto_crop_off_note">Der Ausschnitt des markierten Reiters gilt für alle Bildschirme. Damit REau den Ausschnitt wieder selbst wechselt, geh zu Einstellungen → Erweitert.</string>
     <string name="auto_crop_info">Ein kleines neuronales Netz, das nur auf dem Handy läuft, erkennt, ob Android Auto die Karte oder einen anderen Bildschirm zeigt, und wechselt den Ausschnitt. Ausgeschaltet arbeitet es nicht mehr: Der Ausschnitt des Reiters, der auf dem Android-Auto-Bildschirm markiert ist, gilt für alles, die Taste für Karte und Musik wechselt bei jedem Druck zwischen beiden, und REau merkt nicht mehr, wann Spotify vorne ist. Ring, Zoom und Joystick-Tasten arbeiten wie bei der Navigation, und REau entfernt den Fokus von Android Auto nicht mehr von selbst.</string>
+    <string name="bar_map_title">Karte an der Leiste von Android Auto erkennen</string>
+    <string name="bar_map_sub">Die Farbe der Seitenleiste verrät, ob der Bildschirm die Karte ist</string>
+    <string name="bar_map_info">In Android Auto 18.3 ändert sich die Farbe der Seitenleiste zwischen der Karte und den anderen Bildschirmen. Eingeschaltet wählt REau damit den Ausschnitt, wenn er die Leiste erkennt; erkennt er sie nicht, ändert sich nichts. Wirkt nur, wenn „Ausschnitt automatisch wechseln“ eingeschaltet ist.</string>
     <string name="fit_assistant_pick_nav">Der Assistent stellt den Ausschnitt der Navigation ein: Wähle unten den Tab Navigation, um ihn zu sehen.</string>
     <string name="fit_assistant_density">Die Werksanpassung wurde bei DPI %2$d gemessen. Deine liegt bei %1$d, daher braucht sie eher eine Anpassung.</string>
     <string name="fit_assistant_maneuver_text">Sind der Manöverpfeil und die Entfernung dazu im klaren Teil des Bildes oben ganz zu sehen?</string>
