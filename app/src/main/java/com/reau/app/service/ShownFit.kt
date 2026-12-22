@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * What the compositor is given of the fit asked for ([remap]): the joystick's zoom over it on the map. While [held] (the automatic crop just
- * switched on again, [com.reau.app.aa.AaScreens.cropHeld]) and the picture has not said the screen, only the rider's own change of that crop ([changed]). The
+ * switched on again, [com.reau.app.aa.AaScreens.cropHeld]) and the picture has not said the screen, only the fit made for that crop ([changed], [arrived]). The
  * fit that waits for Android Auto's new session is here too ([await]), so a change made meanwhile is not undone by it ([changed]).
  */
 internal class ShownFit(
@@ -29,8 +29,12 @@ internal class ShownFit(
     }
 
     fun remap(mapping: FrameFit.Mapping) {
-        if (waiting()) return
-        held.value = null
+        val crop = held.value
+        if (crop != null) {
+            if (screen() == AaScreen.UNKNOWN) return
+            // Only the hold seen here: one set meanwhile by the switch, on another thread, is not lost.
+            held.compareAndSet(crop, null)
+        }
         last = mapping
         place(zoom.applyFor(screen(), mapping))
     }
@@ -46,11 +50,18 @@ internal class ShownFit(
     }
 
     /**
-     * The rider changed the fit, or a new session brought its own: placed now, and it is also what a session on its way gets. While the crop is held,
-     * [mapping] is that crop's ([com.reau.app.aa.AaScreens.cropScreen]) and the zoom stays over it, as with the automatic crop off.
+     * The rider changed the fit: placed now ([arrived]), and it is also what a session on its way gets.
      */
     fun changed(mapping: FrameFit.Mapping) {
         awaited.updateAndGet { if (it != null) mapping else null }
+        arrived(mapping)
+    }
+
+    /**
+     * The fit of the session now up ([takeAwaited]), placed: one left meanwhile for yet another session stays for it. While the crop is held, [mapping] is that
+     * crop's ([com.reau.app.aa.AaScreens.cropScreen]) and the zoom stays over it, as with the automatic crop off.
+     */
+    fun arrived(mapping: FrameFit.Mapping) {
         if (!waiting()) return remap(mapping)
         last = mapping
         place(zoom.applyFor(AaScreen.NAV, mapping))

@@ -1676,7 +1676,7 @@ internal class LiveSides(
         fun applyPendingFit() {
             val mapping = shown.takeAwaited() ?: return
             compositor.setSource(com.reau.app.aa.AaVideo.WIDTH, com.reau.app.aa.AaVideo.HEIGHT)
-            if (setup.card == null && started) shown.changed(mapping)
+            if (setup.card == null && started) shown.arrived(mapping)
         }
 
         /** The pace: the stream to the dash starts again with it (a keyframe first), the dash staying connected. */

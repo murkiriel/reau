@@ -11,6 +11,7 @@ import com.reau.app.video.FrameFit
 import com.reau.app.video.LiveZoom
 import com.reau.app.video.PictureLook
 import com.reau.app.video.ZoomMemory
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -100,5 +101,31 @@ class ShownFitTest {
         assertNull("once", shown.takeAwaited())
         shown.changed(settings.mapping)
         assertNull("with none waiting a change makes none wait", shown.takeAwaited())
+    }
+
+    @Test
+    fun `the fit of the session now up does not replace the one left for the next session`() {
+        shown.await(settings.navMapping)
+        val first = checkNotNull(shown.takeAwaited())
+        // Another session was asked for before the first one's fit was placed.
+        shown.await(settings.mapping)
+        shown.arrived(first)
+        assertEquals("placed", listOf(settings.navMapping), placed)
+        assertEquals("the next session's own", settings.mapping, shown.takeAwaited())
+    }
+
+    /** The hold of another thread, set right after this one was read as none. */
+    @OptIn(ExperimentalForInheritanceCoroutinesApi::class)
+    private class SetAfterTheRead(private val real: MutableStateFlow<AaScreen?>) : MutableStateFlow<AaScreen?> by real {
+        override var value: AaScreen?
+            get() = real.value.also { real.value = AaScreen.NAV }
+            set(to) { real.value = to }
+    }
+
+    @Test
+    fun `a hold set by the switch while a fit is being placed is not lost`() {
+        ShownFit(zoom, { watch.screen.value }, SetAfterTheRead(held)) { placed += it }.remap(settings.mapping)
+        assertEquals(1, placed.size)
+        assertEquals(AaScreen.NAV, held.value)
     }
 }

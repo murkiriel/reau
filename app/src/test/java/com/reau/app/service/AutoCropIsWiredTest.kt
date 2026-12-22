@@ -52,7 +52,7 @@ class AutoCropIsWiredTest {
         assertTrue("lastSent = { com.reau.app.aa.AaScreens.lastAppKey }," in sides)
         assertTrue("shown.await(fitOf(tuned ?: settings))" in sides)
         assertTrue("val mapping = shown.takeAwaited() ?: return" in sides)
-        assertTrue("a session that comes while the crop is held is fitted too", "if (setup.card == null && started) shown.changed(mapping)" in sides)
+        assertTrue("a session that comes while the crop is held is fitted too", "if (setup.card == null && started) shown.arrived(mapping)" in sides)
         assertTrue("the fit is the crop on the glass's", "AaScreens.cropScreen()): FrameFit.Mapping" in sides)
     }
 
