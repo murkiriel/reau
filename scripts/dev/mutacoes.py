@@ -16555,6 +16555,14 @@ MUTATIONS += [
 NAVSTATUS = MAIN + "aa/AapNavigationStatus.kt"
 ROUTELINE = MAIN + "service/CallRouteLine.kt"
 MUTATIONS += [
+    ("Zero metros 22/12: na manobra fica a distância de antes", NAVSTATUS,
+     "it.digitToInt() != 0 } } -> 0", "it.digitToInt() != 0 } } -> null", ["AapControlNavigationTest"]),
+    ("Zero metros 22/12: a partida sem distância vira 0 m", NAVSTATUS,
+     "before >= 0 && distance.displayValue", "distance.displayValue", ["AapControlNavigationTest"]),
+    ("Zero metros 22/12: um texto que não é zero vira 0 m", NAVSTATUS,
+     " && shown.none { it.isDigit() && it.digitToInt() != 0 }", "", ["AapControlNavigationTest"]),
+    ("Zero metros 22/12: um texto sem número vira 0 m", NAVSTATUS,
+     "shown.any(Char::isDigit) && ", "", ["AapControlNavigationTest"]),
     ("Registro de distância e áudio da chamada: a distância com metros não diz o texto mostrado", NAVSTATUS,
      'distance.hasMeters() -> "${distance.meters}m" + if (shown.isEmpty()) "" else " (shown $shown)"', 'distance.hasMeters() -> "${distance.meters}m"', ["AapControlNavigationTest"]),
     ("Registro de distância e áudio da chamada: a distância só com texto não diz o texto mostrado", NAVSTATUS,

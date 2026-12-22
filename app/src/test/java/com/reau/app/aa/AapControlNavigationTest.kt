@@ -290,6 +290,46 @@ class AapControlNavigationTest {
         )
     }
 
+    private fun shownOnly(text: String?) {
+        val distance = NavigationStatus.NavigationDistance.newBuilder()
+        text?.let { distance.setDisplayValue(it).setDisplayUnits(NavigationStatus.NavigationDistance.DistanceUnits.METERS) }
+        on(
+            NavigationStatus.MsgType.INSTRUMENT_CLUSTER_NAVIGATION_CURRENT_POSITION_VALUE,
+            NavigationStatus.NavigationCurrentPosition.newBuilder()
+                .setStepDistance(NavigationStatus.NavigationStepDistance.newBuilder().setDistance(distance.buildPartial()).buildPartial()).buildPartial(),
+        )
+    }
+
+    @Test
+    fun `at the maneuver Android Auto shows 0 with no meters, and the distance is 0, not the one before`() {
+        for (zero in listOf("0", "0.0", "0,0", "\u0966")) {
+            state(NavigationType.TURN_NORMAL_LEFT)
+            position(50, 3_200)
+            shownOnly(zero)
+            assertEquals("shown $zero", 0, seen.last().distanceToManeuverMeters)
+            assertEquals("the rest stays", 3_200, seen.last().distanceRemainingMeters)
+        }
+        position(150, 3_100)
+        assertEquals("the next maneuver counts as ever", 150, seen.last().distanceToManeuverMeters)
+    }
+
+    @Test
+    fun `with no meters and no zero shown the distance before stays`() {
+        position(50, 3_200)
+        for (text in listOf("0.2", "10", "", "-", null)) {
+            shownOnly(text)
+            assertEquals("shown $text", 50, seen.last().distanceToManeuverMeters)
+        }
+    }
+
+    @Test
+    fun `a departure with no distance yet is not at 0 m`() {
+        status(NavigationStatusEnum.ACTIVE)
+        state(NavigationType.DEPART)
+        shownOnly("0")
+        assertEquals(-1, seen.last().distanceToManeuverMeters)
+    }
+
     private companion object {
         /** Channel, flags, two length bytes and the two type bytes. */
         const val HEADER = 6

@@ -8,7 +8,8 @@
 // 725a541. Changes: package; the snapshots go to the [onGuidance] function given to the class instead of MOTO-HUB's
 // process-wide AaNavigationGuidance object (its Snapshot is NavGuidance.kt here); detekt suppressions (the file keeps
 // its origin's name, the dispatcher its origin's length). The parsing of the messages and the legacy-turn table are
-// unchanged but for one thing: the legacy roundabout follows the driving side (it was always clockwise).
+// unchanged but for two things: the legacy roundabout follows the driving side (it was always clockwise), and a
+// distance shown as zero with no meters is 0 (it kept the one before).
 // The two "Nav:" log lines no longer write the street name.
 @file:Suppress("MatchingDeclarationName")
 
@@ -112,8 +113,8 @@ internal class AapControlNavigation(private val onGuidance: (NavGuidance) -> Uni
                     current.copy(
                         active = true,
                         distanceToManeuverMeters = stepDistance
-                            ?.takeIf { it.hasDistance() && it.distance.hasMeters() }
-                            ?.distance?.meters ?: current.distanceToManeuverMeters,
+                            ?.takeIf { it.hasDistance() }
+                            ?.let { metersToStep(it.distance, current.distanceToManeuverMeters) } ?: current.distanceToManeuverMeters,
                         timeToManeuverSeconds = stepDistance
                             ?.takeIf { it.hasTimeToStepSeconds() }
                             ?.timeToStepSeconds?.toInt() ?: current.timeToManeuverSeconds,
@@ -269,6 +270,16 @@ internal class AapControlNavigation(private val onGuidance: (NavGuidance) -> Uni
             val left = destination?.takeIf { it.hasTimeToArrivalSeconds() }?.let { " arrival=${it.timeToArrivalSeconds}s" }.orEmpty()
             val clock = destination?.takeIf { it.hasEstimatedTimeAtArrival() }?.let { " eta=${it.estimatedTimeAtArrival}" }.orEmpty()
             return "step=$stepText time=$time destination=$destinationText$left$clock"
+        }
+
+        /**
+         * The meters to the maneuver [distance] says; null when it says none. Android Auto leaves the number out when it is zero and only shows "0 m" (22/12/2026: in the rides no
+         * message ever carried a zero): that is a 0, but only for a count that had begun ([before]) - a departure, which has no distance yet, comes with no meters too.
+         */
+        internal fun metersToStep(distance: NavigationStatus.NavigationDistance, before: Int): Int? = when {
+            distance.hasMeters() -> distance.meters
+            before >= 0 && distance.displayValue.let { shown -> shown.any(Char::isDigit) && shown.none { it.isDigit() && it.digitToInt() != 0 } } -> 0
+            else -> null
         }
 
         /** The text Android Auto shows for a distance ("0.2 km", "100 m"): its display value, short, and the unit when it says one; empty when it says neither. */
