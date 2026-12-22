@@ -148,6 +148,7 @@
     <string name="answer_calls">รับสายด้วยจอยสติ๊ก ในทั้งสองโหมดของหน้าปัด: ขณะโทรศัพท์ดัง ซ้ายคือรับสาย ขวาหรือกลางคือปฏิเสธ ระหว่างสนทนา กลางคือวางสาย ใช้ได้กับ WhatsApp และแอปเสียงอื่น ๆ ผ่าน Android Auto ด้วย เปิดไว้เป็นค่าเริ่มต้น แต่จะทำงานเมื่อให้สิทธิ์โทรศัพท์แล้วเท่านั้น (ทางลัดสิทธิ์)</string>
     <string name="detailed_log">บันทึกแบบละเอียด: ทุกแพ็กเก็ตของหน้าปัดและทุกข้อความของ Android Auto ในบันทึก (ไฟล์ใหญ่กว่ามาก ไม่รวมข้อความการ์ดเส้นทาง) จะบันทึกเฉพาะเมื่อเปิดบันทึกการวินิจฉัยอยู่</string>
     <string name="dash_err_ssid_not_found">ไม่พบ Wi-Fi ของหน้าปัด \'%1$s\' ในบริเวณใกล้เคียง — ตรวจสอบว่าเปิดอยู่และอยู่ในระยะ</string>
+    <string name="dash_err_dash_gone">Wi-Fi ของหน้าปัด \'%1$s\' หายไปหลังจากเชื่อมต่อแล้ว — ตรวจสอบว่ามอเตอร์ไซค์ยังเปิดอยู่</string>
     <string name="dash_err_auth_failed">Wi-Fi ของหน้าปัด \'%1$s\' อยู่ในระยะ แต่ Android เชื่อมต่อไม่สำเร็จ (โทรศัพท์อาจเชื่อมต่อช้าเมื่อปิดหน้าจอ อาจกดปฏิเสธข้อความของ Android หรือรหัสผ่านอาจผิด) REau ลองใหม่เอง</string>
     <string name="dash_err_not_found_or_password">เชื่อมต่อ \'%1$s\' ไม่ได้ — ไม่พบเครือข่ายหรือรหัสผ่านผิด</string>
     <string name="dash_err_dash_stuck">Wi-Fi ของหน้าปัด \'%1$s\' ปฏิเสธการเชื่อมต่อ หากรหัสผ่านยังเป็นค่าเริ่มต้นของหน้าปัด แสดงว่าหน้าปัดค้าง: ปิดสวิตช์กุญแจมอเตอร์ไซค์ รอประมาณ 20 วินาที แล้วเปิดใหม่ REau จะลองต่อเอง</string>
@@ -1041,6 +1042,7 @@
     <string name="call_card_calling">กำลังโทร…</string>
     <string name="call_card_ended">จบสาย · %1$s</string>
     <string name="call_card_missed">สายที่ไม่ได้รับ</string>
+    <string name="call_card_ringing">สายเรียกเข้า</string>
     <string name="battery_pill_level">แบตเตอรี่ %1$d %%</string>
     <string name="battery_pill_hint">เสียบสายชาร์จ</string>
     <string name="echo_media_mode">โหมดมีเดีย</string>

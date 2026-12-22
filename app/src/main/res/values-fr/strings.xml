@@ -154,6 +154,7 @@
     <string name="detailed_log">Journal détaillé : chaque paquet du tableau de bord et chaque message d\'Android Auto dans le journal (fichier bien plus gros ; sans le texte de la carte d\'itinéraire). Il n\'enregistre que lorsque le journal de diagnostic est activé.</string>
 
     <string name="dash_err_ssid_not_found">Wi-Fi du tableau de bord \'%1$s\' introuvable à proximité — vérifiez qu\'il est allumé et à portée</string>
+    <string name="dash_err_dash_gone">Le Wi-Fi du tableau de bord \'%1$s\' a disparu après la connexion — vérifiez que la moto est toujours allumée</string>
     <string name="dash_err_auth_failed">Le Wi-Fi du tableau de bord \'%1$s\' est à portée, mais Android n\'a pas fini de s\'y connecter (le téléphone peut être lent à se connecter écran éteint, la demande d\'Android a pu être refusée, ou le mot de passe peut être erroné). REau réessaie tout seul</string>
     <string name="dash_err_not_found_or_password">Connexion à \'%1$s\' impossible — réseau introuvable ou mot de passe erroné</string>
     <string name="dash_err_dash_stuck">Le Wi-Fi du tableau de bord \'%1$s\' refuse la connexion. Si le mot de passe est encore celui par défaut du tableau de bord, celui-ci s\'est figé : coupez le contact de la moto avec la clé, attendez environ 20 secondes et remettez-le ; REau continue d\'essayer tout seul</string>
@@ -1066,6 +1067,7 @@
     <string name="call_card_calling">Appel en cours…</string>
     <string name="call_card_ended">Terminé · %1$s</string>
     <string name="call_card_missed">Appel manqué</string>
+    <string name="call_card_ringing">Appel entrant</string>
     <string name="battery_pill_level">Batterie %1$d %%</string>
     <string name="battery_pill_hint">Branchez le chargeur</string>
     <string name="echo_media_mode">Mode média</string>

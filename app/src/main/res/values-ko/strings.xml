@@ -152,6 +152,7 @@
     <string name="detailed_log">상세 로그: 계기판의 모든 패킷과 Android Auto의 모든 메시지를 로그에 기록합니다(파일이 훨씬 커지며, 경로 카드의 텍스트는 제외). 진단 로그가 켜져 있을 때만 기록됩니다.</string>
 
     <string name="dash_err_ssid_not_found">계기판 Wi-Fi \'%1$s\'을(를) 근처에서 찾을 수 없습니다 — 켜져 있고 범위 안에 있는지 확인하세요</string>
+    <string name="dash_err_dash_gone">계기판 Wi-Fi \'%1$s\'이(가) 연결된 뒤 사라졌습니다 — 오토바이가 아직 켜져 있는지 확인하세요</string>
     <string name="dash_err_auth_failed">계기판 Wi-Fi \'%1$s\'이(가) 범위 안에 있지만 Android가 연결을 마치지 못했습니다(화면이 꺼져 있어 연결이 느리거나, Android의 요청을 거부했거나, 비밀번호가 틀렸을 수 있습니다). REau가 알아서 다시 시도합니다</string>
     <string name="dash_err_not_found_or_password">\'%1$s\'에 연결할 수 없습니다 — 네트워크를 찾을 수 없거나 비밀번호가 틀렸습니다</string>
     <string name="dash_err_dash_stuck">계기판 Wi-Fi \'%1$s\'이(가) 연결을 거부합니다. 비밀번호가 계기판의 기본값 그대로라면 계기판이 멈춘 것입니다. 키로 오토바이 시동을 끄고 20초쯤 기다렸다가 다시 켜세요. REau는 알아서 계속 시도합니다</string>
@@ -1058,6 +1059,7 @@
     <string name="call_card_calling">전화 거는 중…</string>
     <string name="call_card_ended">종료됨 · %1$s</string>
     <string name="call_card_missed">부재중 전화</string>
+    <string name="call_card_ringing">수신 전화</string>
     <string name="battery_pill_level">배터리 %1$d %%</string>
     <string name="battery_pill_hint">충전기를 연결하세요</string>
     <string name="echo_media_mode">미디어 모드</string>

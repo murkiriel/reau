@@ -152,6 +152,7 @@
     <string name="detailed_log">Log terperinci: setiap paket dasbor dan setiap pesan Android Auto masuk ke log (file jauh lebih besar; tanpa teks kartu rute). Hanya merekam saat log diagnostik aktif.</string>
 
     <string name="dash_err_ssid_not_found">Wi-Fi dasbor \'%1$s\' tidak ditemukan di sekitar — periksa apakah menyala dan dalam jangkauan</string>
+    <string name="dash_err_dash_gone">Wi-Fi dasbor \'%1$s\' menghilang setelah tersambung — periksa apakah motor masih menyala</string>
     <string name="dash_err_auth_failed">Wi-Fi dasbor \'%1$s\' dalam jangkauan, tetapi Android tidak menyelesaikan penyambungan (ponsel mungkin lambat menyambung saat layar mati, permintaan Android mungkin ditolak, atau kata sandinya salah). REau mencoba lagi sendiri</string>
     <string name="dash_err_not_found_or_password">Tidak dapat menyambung ke \'%1$s\' — jaringan tidak ditemukan atau kata sandi salah</string>
     <string name="dash_err_dash_stuck">Wi-Fi dasbor \'%1$s\' menolak sambungan. Jika kata sandinya masih bawaan dasbor, berarti dasbor macet: matikan motor dengan kunci kontak, tunggu sekitar 20 detik, lalu nyalakan lagi; REau terus mencoba sendiri</string>
@@ -1058,6 +1059,7 @@
     <string name="call_card_calling">Memanggil…</string>
     <string name="call_card_ended">Berakhir · %1$s</string>
     <string name="call_card_missed">Panggilan tak terjawab</string>
+    <string name="call_card_ringing">Panggilan masuk</string>
     <string name="battery_pill_level">Baterai %1$d %%</string>
     <string name="battery_pill_hint">Pasang pengisi daya</string>
     <string name="echo_media_mode">Mode media</string>

@@ -154,6 +154,7 @@
     <string name="detailed_log">Registro dettagliato: ogni pacchetto del cruscotto e ogni messaggio di Android Auto nel registro (file molto più grande; senza il testo della scheda del percorso). Registra solo mentre il registro diagnostico è attivo.</string>
 
     <string name="dash_err_ssid_not_found">Wi-Fi del cruscotto \'%1$s\' non trovato nelle vicinanze — controlla che sia acceso e a portata</string>
+    <string name="dash_err_dash_gone">Il Wi-Fi del cruscotto \'%1$s\' è sparito dopo la connessione — controlla che la moto sia ancora accesa</string>
     <string name="dash_err_auth_failed">Il Wi-Fi del cruscotto \'%1$s\' è a portata, ma Android non ha finito di collegarsi (il telefono può essere lento a collegarsi a schermo spento, la richiesta di Android può essere stata rifiutata o la password può essere sbagliata). REau riprova da solo</string>
     <string name="dash_err_not_found_or_password">Impossibile collegarsi a \'%1$s\' — rete non trovata o password sbagliata</string>
     <string name="dash_err_dash_stuck">Il Wi-Fi del cruscotto \'%1$s\' rifiuta la connessione. Se la password è ancora quella predefinita del cruscotto, il cruscotto si è bloccato: spegni la moto con la chiave, aspetta circa 20 secondi e riaccendila; REau continua a riprovare da solo</string>
@@ -1066,6 +1067,7 @@
     <string name="call_card_calling">Chiamata in corso…</string>
     <string name="call_card_ended">Terminata · %1$s</string>
     <string name="call_card_missed">Chiamata persa</string>
+    <string name="call_card_ringing">Chiamata in arrivo</string>
     <string name="battery_pill_level">Batteria %1$d %%</string>
     <string name="battery_pill_hint">Collega il caricabatterie</string>
     <string name="echo_media_mode">Modalità media</string>

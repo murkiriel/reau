@@ -153,6 +153,7 @@
     <string name="detailed_log">Detailliertes Protokoll: jedes Dashboard-Paket und jede Android-Auto-Nachricht im Protokoll (viel größere Datei; ohne den Text der Routenkarte). Es zeichnet nur auf, solange das Diagnoseprotokoll an ist.</string>
 
     <string name="dash_err_ssid_not_found">WLAN des Dashboards \'%1$s\' nicht in der Nähe gefunden – prüfe, ob es an und in Reichweite ist</string>
+    <string name="dash_err_dash_gone">Das WLAN des Dashboards \'%1$s\' ist nach dem Verbinden verschwunden – prüfe, ob das Motorrad noch an ist</string>
     <string name="dash_err_auth_failed">Das WLAN des Dashboards \'%1$s\' ist in Reichweite, aber Android hat die Verbindung nicht abgeschlossen (das Handy ist bei ausgeschaltetem Bildschirm vielleicht langsam, die Android-Abfrage wurde vielleicht abgelehnt, oder das Passwort ist falsch). REau versucht es von selbst erneut</string>
     <string name="dash_err_not_found_or_password">Verbindung zu \'%1$s\' nicht möglich – Netzwerk nicht gefunden oder falsches Passwort</string>
     <string name="dash_err_dash_stuck">Das WLAN des Dashboards \'%1$s\' verweigert die Verbindung. Ist das Passwort noch das Standardpasswort des Dashboards, hat sich das Dashboard aufgehängt: Schalte das Motorrad mit dem Zündschlüssel aus, warte etwa 20 Sekunden und schalte es wieder ein; REau versucht es weiter von selbst</string>
@@ -1062,6 +1063,7 @@
     <string name="call_card_calling">Ruft an…</string>
     <string name="call_card_ended">Beendet · %1$s</string>
     <string name="call_card_missed">Verpasster Anruf</string>
+    <string name="call_card_ringing">Eingehender Anruf</string>
     <string name="battery_pill_level">Akku %1$d %%</string>
     <string name="battery_pill_hint">Ladegerät anschließen</string>
     <string name="echo_media_mode">Medienmodus</string>

@@ -149,6 +149,7 @@
     <string name="answer_calls">जॉयस्टिक से कॉल उठाएँ, डैश के दोनों मोड में: फ़ोन बजने पर बायाँ कॉल उठाता है और दायाँ या बीच वाला काट देता है; कॉल के दौरान बीच वाला कॉल खत्म करता है। यह Android Auto के ज़रिए WhatsApp और दूसरे वॉइस ऐप के लिए भी काम करता है। डिफ़ॉल्ट रूप से चालू है, पर फ़ोन की अनुमतियाँ मिलने के बाद ही काम करता है (अनुमतियाँ शॉर्टकट)।</string>
     <string name="detailed_log">विस्तृत लॉग: लॉग में डैश का हर पैकेट और Android Auto का हर संदेश (फ़ाइल बहुत बड़ी होती है; रूट कार्ड के टेक्स्ट के बिना)। यह तभी रिकॉर्ड करता है जब डायग्नोस्टिक लॉग चालू हो।</string>
     <string name="dash_err_ssid_not_found">डैश का वाई-फ़ाई \'%1$s\' आस-पास नहीं मिला — देखें कि वह चालू है और पास में है</string>
+    <string name="dash_err_dash_gone">डैश का वाई-फ़ाई \'%1$s\' कनेक्ट होने के बाद गायब हो गया — देखें कि बाइक अब भी चालू है</string>
     <string name="dash_err_auth_failed">डैश का वाई-फ़ाई \'%1$s\' पास में है, पर Android उससे जुड़ना पूरा नहीं कर सका (स्क्रीन बंद होने पर फ़ोन जुड़ने में धीमा हो सकता है, Android का डायलॉग ठुकराया गया हो सकता है, या पासवर्ड गलत हो सकता है)। REau अपने आप फिर कोशिश करता है</string>
     <string name="dash_err_not_found_or_password">\'%1$s\' से जुड़ नहीं सका — नेटवर्क नहीं मिला या पासवर्ड गलत है</string>
     <string name="dash_err_dash_stuck">डैश का वाई-फ़ाई \'%1$s\' कनेक्शन ठुकरा रहा है। अगर पासवर्ड अब भी डैश का डिफ़ॉल्ट है, तो डैश अटक गया है: चाबी से बाइक बंद करें, करीब 20 सेकंड रुकें और फिर चालू करें; REau अपने आप कोशिश करता रहता है</string>
@@ -1046,6 +1047,7 @@
     <string name="call_card_calling">कॉल हो रहा है…</string>
     <string name="call_card_ended">खत्म · %1$s</string>
     <string name="call_card_missed">मिस्ड कॉल</string>
+    <string name="call_card_ringing">इनकमिंग कॉल</string>
     <string name="battery_pill_level">बैटरी %1$d %%</string>
     <string name="battery_pill_hint">चार्जर लगाएँ</string>
     <string name="echo_media_mode">मीडिया मोड</string>

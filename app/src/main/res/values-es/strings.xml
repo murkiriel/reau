@@ -157,6 +157,7 @@
 
     <!-- Dash Wi-Fi errors (DashWifiManager). -->
     <string name="dash_err_ssid_not_found">No se encontró cerca el Wi-Fi del tablero \'%1$s\' — revisa que esté encendido y al alcance</string>
+    <string name="dash_err_dash_gone">El Wi-Fi del tablero \'%1$s\' desapareció después de conectarse — revisa que la moto siga encendida</string>
     <string name="dash_err_auth_failed">El Wi-Fi del tablero \'%1$s\' está al alcance, pero Android no terminó de unirse a él (el teléfono puede tardar en unirse con la pantalla apagada, puede que se haya rechazado el aviso de Android o que la contraseña sea incorrecta). REau lo intenta de nuevo solo</string>
     <string name="dash_err_not_found_or_password">No se pudo conectar a \'%1$s\' — red no encontrada o contraseña incorrecta</string>
     <string name="dash_err_dash_stuck">El Wi-Fi del tablero \'%1$s\' rechaza la conexión. Si la contraseña sigue siendo la de fábrica del tablero, el tablero se congeló: apaga la moto con la llave, espera unos 20 segundos y vuelve a encenderla; REau sigue intentando solo</string>
@@ -1089,6 +1090,7 @@
     <string name="call_card_calling">Llamando…</string>
     <string name="call_card_ended">Finalizada · %1$s</string>
     <string name="call_card_missed">Llamada perdida</string>
+    <string name="call_card_ringing">Llamada entrante</string>
     <string name="battery_pill_level">Batería %1$d %%</string>
     <string name="battery_pill_hint">Conecta el cargador</string>
     <string name="echo_media_mode">Modo multimedia</string>
