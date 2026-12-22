@@ -184,7 +184,9 @@ class OutputWatchReactionTest {
 
     @Test
     fun `the reaction is called after the watch's lock is let go, so ending the stream from it can close the watch`() {
-        var closed = false
+        // Kept from the wait itself: the watch swallows what the reaction throws, and once the reaction returns the lock is free and the close ends anyway,
+        // so a flag set by that thread would not tell the two apart.
+        var closedInTime = false
         lateinit var w: OutputWatch
         w = OutputWatch(
             clockMs = { now }, panelHeardAgoMs = { heardAgo }, stacks = { "s" }, write = { lines += it },
@@ -192,15 +194,15 @@ class OutputWatchReactionTest {
                 act = {
                     // What ending the stream does from another thread: it closes the watch, which takes the lock.
                     val done = CountDownLatch(1)
-                    thread { w.close(); closed = true; done.countDown() }
-                    assertTrue("the close waited for the lock the reaction held", done.await(3, TimeUnit.SECONDS))
+                    thread { w.close(); done.countDown() }
+                    closedInTime = done.await(3, TimeUnit.SECONDS)
                 },
                 throttle = OutputWatch.Throttle(),
             ),
         )
         stuckSince(w, 10_000)
         lookEvery(w, 12_000, 16_000)
-        assertTrue(closed)
+        assertTrue("the close waited for the lock the reaction held", closedInTime)
     }
 
     @Test
