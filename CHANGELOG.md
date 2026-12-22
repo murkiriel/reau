@@ -71,6 +71,7 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 - **The "Announce as a motorcycle" switch and the "Android Auto" group of Settings are gone** (they existed in 0.4.1). REau always announces itself to Android Auto as a motorcycle; whoever had "Announce as a motorcycle" off in 0.4.1 now announces as a motorcycle too.
 
 ### Fixed
+- **The shared logs now write the battery voltage in the right unit on phones that report it in volts, and the current too while unplugged on phones that report it in milliamps.** Nothing else changes on screen.
 - **A Wi-Fi that is off for a few seconds no longer sets off the "Wi-Fi is off" warning.** REau now waits 5 s before telling you; the reconnection to the dash starts as fast as before.
 - **Tripper Pod: Android Auto on the full screen now follows day and night.** It was never told, so its map could stay in the day look; it now follows the same map theme setting as the dash.
 - **The low-battery warning also comes with the cable in, when the battery keeps falling.** A weak cable or charger looked like charging, and nothing was said. The words then ask you to check the cable and the charger.

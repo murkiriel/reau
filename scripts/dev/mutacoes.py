@@ -3978,7 +3978,7 @@ MUTATIONS = [
     ("Carga do celular: a divisão de µAh em mAh sai por outro número", MAIN + "data/PowerReadings.kt",
      "else (microAmpHours / MICRO_PER_MILLI).toInt()", "else (microAmpHours / 100L).toInt()", ["PowerReadingsTest"]),
     ("Corrente do celular: o Int.MIN_VALUE do aparelho que não sabe vira um número", MAIN + "data/PowerReadings.kt",
-     "fun currentMa(microAmps: Int): Int? = if (microAmps == Int.MIN_VALUE) null else currentMa(microAmps.toLong())", "fun currentMa(microAmps: Int): Int? = currentMa(microAmps.toLong())",
+     "raw == Int.MIN_VALUE -> null\n        unplugged", "unplugged",
      ["PowerReadingsTest"]),
     ("Carga do celular: o Int.MIN_VALUE do aparelho que não sabe vira um número", MAIN + "data/PowerReadings.kt",
      "fun chargeMah(microAmpHours: Int): Int? = if (microAmpHours == Int.MIN_VALUE) null else chargeMah(microAmpHours.toLong())", "fun chargeMah(microAmpHours: Int): Int? = chargeMah(microAmpHours.toLong())",
@@ -19093,6 +19093,28 @@ MUTATIONS += [
     (_WE + "o fim da espera não vale", _WEM, "state.copy(wifiOffLasted = state.wifiOff)", "state", _WET),
     (_WE + "a espera largada que roda atrasada vale", _WEC, "if (mine == wifiWaitNumber) submit", "if (mine >= 0) submit", _WET),
     (_WE + "o temporizador não é chamado de volta", _WEC, "        wifiWaitCalledOff?.invoke()\n", "", _WET),
+]
+
+
+# Unidades da bateria (22/12/2026): a tensão em V inteiros e a corrente em mA de alguns celulares.
+_UN = "Unidades da bateria: "
+_UNP = MAIN + "data/PowerReadings.kt"
+_UNR = MAIN + "service/DeviceStateReader.kt"
+_UNT = ["PowerReadingsTest"]
+MUTATIONS += [
+    (_UN + "os volts inteiros ficam como vieram", _UNP, "raw <= MAX_WHOLE_VOLTS -> raw * MV_PER_V", "raw <= MAX_WHOLE_VOLTS -> raw", _UNT),
+    (_UN + "os milivolts também são multiplicados", _UNP, "raw <= MAX_WHOLE_VOLTS -> raw * MV_PER_V", "raw > 0 -> raw * MV_PER_V", _UNT),
+    (_UN + "20 V já não é volt", _UNP, "raw <= MAX_WHOLE_VOLTS ->", "raw < MAX_WHOLE_VOLTS ->", _UNT),
+    (_UN + "tensão 0 vira número", _UNP, "raw <= 0 -> null", "raw < 0 -> null", _UNT),
+    (_UN + "com o cabo também vale mA", _UNP, "unplugged && kotlin.math.abs(raw)", "kotlin.math.abs(raw)", _UNT),
+    (_UN + "a corrente negativa não é reconhecida", _UNP, "kotlin.math.abs(raw) in MIN_RAW_MA..MAX_RAW_MA", "raw in MIN_RAW_MA..MAX_RAW_MA", _UNT),
+    (_UN + "quase zero vira mA", _UNP, "private const val MIN_RAW_MA = 20", "private const val MIN_RAW_MA = 1", _UNT),
+    (_UN + "microampères de 50 mA viram 50 A", _UNP, "private const val MAX_RAW_MA = 10_000", "private const val MAX_RAW_MA = 100_000", _UNT),
+    (_UN + "o leitor não diz que o cabo está fora", _UNR, "unplugged = charging == false", "unplugged = false", _UNT),
+    (_UN + "o leitor diz sem cabo quando não sabe", _UNR, "unplugged = charging == false", "unplugged = charging != true", _UNT),
+    (_UN + "o leitor não converte a tensão", _UNR,
+     "battery?.let { PowerReadings.voltageMv(it.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1)) }",
+     "battery?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1)?.takeIf { it > 0 }", _UNT),
 ]
 
 

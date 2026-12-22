@@ -4,12 +4,37 @@ package com.reau.app.data
  * What the `device …` line says of the battery's current and charge, from the raw numbers Android's BatteryManager gives. A phone
  * that cannot say a value answers `Int.MIN_VALUE` (or `Long.MIN_VALUE`), and one without a charge counter answers 0: those are null here,
  * written as `-` in the line, never a made-up number. The sign of the current is kept as the phone gives it (it varies by maker).
+ *
+ * Android documents the voltage in mV and the current in µA, but some phones answer in V and in mA (ride logs of 11 and 12/2026). They are told apart
+ * by the size of the number, never by the model, and only where one unit cannot be the other; anything else is read as documented.
  */
 object PowerReadings {
     private const val MICRO_PER_MILLI = 1000L
 
-    /** `BATTERY_PROPERTY_CURRENT_NOW` (µA) in mA, or null when the phone could not say. */
-    fun currentMa(microAmps: Int): Int? = if (microAmps == Int.MIN_VALUE) null else currentMa(microAmps.toLong())
+    // A battery is some thousands of mV: a number this small is whole volts.
+    private const val MAX_WHOLE_VOLTS = 20
+    private const val MV_PER_V = 1000
+
+    // Unplugged and projecting, a phone draws far more than 10 mA (the least in the logs was 93 mA), so a number in this range cannot be µA; read as mA it is 20 mA to 10 A.
+    private const val MIN_RAW_MA = 20
+    private const val MAX_RAW_MA = 10_000
+
+    /** `EXTRA_VOLTAGE` in mV, or null when the phone could not say (0 or less). The whole volts some phones give stay whole: 4 V is 4000 mV. */
+    fun voltageMv(raw: Int): Int? = when {
+        raw <= 0 -> null
+        raw <= MAX_WHOLE_VOLTS -> raw * MV_PER_V
+        else -> raw
+    }
+
+    /**
+     * `BATTERY_PROPERTY_CURRENT_NOW` in mA, or null when the phone could not say. It is µA, except that with the phone [unplugged] a number too small to be µA
+     * and right for mA is mA. Plugged in (or not known) the current may really be next to nothing, so nothing is told apart there.
+     */
+    fun currentMa(raw: Int, unplugged: Boolean = false): Int? = when {
+        raw == Int.MIN_VALUE -> null
+        unplugged && kotlin.math.abs(raw) in MIN_RAW_MA..MAX_RAW_MA -> raw
+        else -> currentMa(raw.toLong())
+    }
 
     fun currentMa(microAmps: Long): Int? = if (microAmps == Long.MIN_VALUE) null else (microAmps / MICRO_PER_MILLI).toInt()
 

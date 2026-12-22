@@ -43,6 +43,46 @@ class PowerReadingsTest {
     }
 
     @Test
+    fun `a voltage given in whole volts is told as millivolts, and one in millivolts is untouched`() {
+        assertEquals(3000, PowerReadings.voltageMv(3))
+        assertEquals(4000, PowerReadings.voltageMv(4))
+        assertEquals(1000, PowerReadings.voltageMv(1))
+        assertEquals(20_000, PowerReadings.voltageMv(20))
+        for (raw in listOf(21, 2_500, 3005, 4123, 4590, 8_800)) assertEquals(raw, PowerReadings.voltageMv(raw))
+        assertNull(PowerReadings.voltageMv(0))
+        assertNull(PowerReadings.voltageMv(-1))
+        assertTrue(base.copy(batteryMv = PowerReadings.voltageMv(4)).line(), " volt=4.000V " in base.copy(batteryMv = PowerReadings.voltageMv(4)).line())
+    }
+
+    @Test
+    fun `unplugged, a current too small for microamps is milliamps, with its sign`() {
+        for (raw in listOf(20, 93, 720, -480, 9_999, 10_000, -10_000)) assertEquals(raw, PowerReadings.currentMa(raw, unplugged = true))
+    }
+
+    @Test
+    fun `unplugged, the microamps of a phone that gives them are read as before`() {
+        assertEquals(-93, PowerReadings.currentMa(-93_000, unplugged = true))
+        assertEquals(850, PowerReadings.currentMa(850_123, unplugged = true))
+        assertEquals("just past the range", 10, PowerReadings.currentMa(10_001, unplugged = true))
+        assertEquals("next to nothing is not told apart", 0, PowerReadings.currentMa(19, unplugged = true))
+        assertEquals(0, PowerReadings.currentMa(0, unplugged = true))
+        assertNull(PowerReadings.currentMa(Int.MIN_VALUE, unplugged = true))
+    }
+
+    @Test
+    fun `plugged in or not known, a small current may be real and is read as microamps`() {
+        for (raw in listOf(20, 720, -480, 5_000, 10_000)) assertEquals(raw / 1000, PowerReadings.currentMa(raw))
+        assertEquals(5, PowerReadings.currentMa(5_000, unplugged = false))
+    }
+
+    @Test
+    fun `the reader gives the units rule the phone's answers and the cable`() {
+        val reader = java.io.File("src/main/java/com/reau/app/service/DeviceStateReader.kt").readText()
+        assertTrue("PowerReadings.voltageMv(it.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1))" in reader)
+        assertTrue("BATTERY_PROPERTY_CURRENT_NOW), unplugged = charging == false)" in reader)
+    }
+
+    @Test
     fun `the new fields are written after the power parts and before the memory, and what is null is a dash`() {
         val said = base.copy(currentMa = -310, chargeMah = 2840, cpuPct = 35).line()
         assertTrue(said, " temp=31.5C volt=4.123V thermal=light current=-310mA charge=2840mAh cpu=35% mem=45/512MB " in said)
