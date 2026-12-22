@@ -38,3 +38,21 @@ only if it was off, battery saver off only if it was off, the battery exemption 
 back. A run that dies leaves the copy; `TestStateStarter` (a provider of the debug build, first in the process) puts it back when the next process starts, before
 `Application.onCreate` reads a setting, whether that process is a new run or the rider opening the app. For the run, the debug build's "pretend to be another
 maker" choice is off; it comes back with the copy.
+
+## The Tripper Pod route lab (`pod/PodRouteSimTest`)
+
+Not a gate: it does nothing unless it is given `-e simpodTrace <name>`. It plays a route (a trace of the navigation messages of Android Auto, in real time; `assets/simpod/*.trace`, or
+`file:<name>` for `<external files dir>/simpod/<name>.trace`) through the real receiver (a fake Android Auto speaks the real protocol to it) and the pod's own pipeline, with a fake
+pod in the process and no radio, and writes what the pod was shown (`frames.csv`, `guidance.csv` and one picture of the display for each `mark`) to `<external files dir>/simpod/<name>/`:
+
+```
+adb -s <emulator> shell am instrument -w -e simpodTrace rotaA -e class com.reau.app.pod.PodRouteSimTest com.reau.app.dev.test/com.reau.app.KeepAppStateRunner
+adb -s <emulator> pull /sdcard/Android/data/com.reau.app.dev/files/simpod/rotaA
+```
+
+The pictures are a schematic of the display drawn from the bytes of the frame, not a photograph of a pod. The traces of the routes are made of OpenStreetMap-based routing (distances
+only, no coordinates): the messages are synthesised, not recorded from Android Auto. Their streets have made-up names ("Rua 1", "Rua 2"...).
+
+The traces: `rotaA` (an avenue, three right turns and the arrival), `rotaB` (a dense city stretch with a recalculation), `rotaC` (close maneuvers, a roundabout with its exit number and a slight turn),
+`rotaD1` (the navigation ends 10 m from the destination), `rotaD2` (it ends 40 m from it, after a recalculation), `rotaD1b` and `rotaD2b` (the same route as `rotaD1`, ending 20 m and 30 m from the destination: the two sides of the arrival rule), and `rotaAj` and
+`rotaBj` (the first two again). In `rotaC`, `rotaD1`, `rotaD2`, `rotaD1b`, `rotaD2b`, `rotaAj` and `rotaBj` the distance of a new maneuver comes 40 to 100 ms after its type, as in real rides; `rotaA` and `rotaB` send the two together.
