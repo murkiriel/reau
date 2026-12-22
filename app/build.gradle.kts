@@ -308,6 +308,8 @@ tasks.withType<Test>().configureEach {
             exclude("**/build/**", "**/.gradle/**", "**/.git/**", "emu_out/**", "**/__pycache__/**", "local.properties", "**/node_modules/**")
         },
     ).withPropertyName("projectFilesTheTestsRead").withPathSensitivity(PathSensitivity.RELATIVE)
+    // The site's tests also read its script, styles, subtitles and pictures: a change of site.js alone was "up to date".
+    inputs.files(rootProject.fileTree("docs")).withPropertyName("siteFilesTheTestsRead").withPathSensitivity(PathSensitivity.RELATIVE)
     // WrapperJarTest reads the wrapper's jar, which no pattern above covers.
     inputs.file(rootProject.file("gradle/wrapper/gradle-wrapper.jar")).withPropertyName("wrapperJarTheTestsRead")
     testLogging {
