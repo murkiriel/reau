@@ -133,14 +133,14 @@ class HelpTest {
         val docs = File("../docs").takeIf { it.isDirectory } ?: File("docs")
         val anchors = Help.ALL.values.flatten().mapNotNull { it.faq }
         assertTrue("some questions have a longer answer on the site", anchors.size >= 10)
-        for (language in listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id")) {
+        for (language in listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id", "ko")) {
             val page = File(docs, "$language/faq.html").readText()
             for (anchor in anchors) assertTrue("$language/faq.html has id=\"$anchor\"", page.contains("id=\"$anchor\""))
         }
     }
 
     @Test
-    fun `the links of the site follow the app's language, each of the nine having its own pages`() {
+    fun `the links of the site follow the app's language, each of the ten having its own pages`() {
         assertEquals("https://murkiriel.github.io/reau/pt/faq.html", HelpLinks.faqUrl("pt"))
         assertEquals("https://murkiriel.github.io/reau/en/faq.html", HelpLinks.faqUrl("en"))
         assertEquals("https://murkiriel.github.io/reau/es/faq.html", HelpLinks.faqUrl("es"))
@@ -160,12 +160,12 @@ class HelpTest {
         assertEquals("https://murkiriel.github.io/reau/id/faq.html#s6-q4", HelpLinks.faqUrl("in", "s6-q4"))
         assertEquals("a region and a case do not matter", "pt", HelpLinks.siteLanguage("PT-br"))
         assertEquals("an underscore does as well", "pt", HelpLinks.siteLanguage("pt_BR"))
-        for (other in listOf("ina", "inh", "ita", "dee", "fra", "ptx")) assertEquals("the whole code is compared, not its first two letters: $other", "en", HelpLinks.siteLanguage(other))
+        for (other in listOf("ina", "inh", "ita", "dee", "fra", "ptx", "kok")) assertEquals("the whole code is compared, not its first two letters: $other", "en", HelpLinks.siteLanguage(other))
         assertEquals("a language the app does not have goes to English", "en", HelpLinks.siteLanguage("ja"))
         assertEquals("https://murkiriel.github.io/reau/en/faq.html", HelpLinks.faqUrl("ja"))
-        // Korean is a language of the app whose pages of the site are still to come (19/12/2026): until then its links go to the English pages.
-        assertEquals("en", HelpLinks.siteLanguage("ko"))
-        assertEquals("https://murkiriel.github.io/reau/en/install.html", HelpLinks.installUrl("ko-KR"))
+        assertEquals("ko", HelpLinks.siteLanguage("ko"))
+        assertEquals("https://murkiriel.github.io/reau/ko/install.html", HelpLinks.installUrl("ko-KR"))
+        assertEquals("https://murkiriel.github.io/reau/ko/faq.html#s6-q4", HelpLinks.faqUrl("ko", "s6-q4"))
         assertEquals("en", HelpLinks.siteLanguage(""))
         assertEquals("a section is an anchor of the page", "https://murkiriel.github.io/reau/es/faq.html#s6-q4", HelpLinks.faqUrl("es", "s6-q4"))
     }

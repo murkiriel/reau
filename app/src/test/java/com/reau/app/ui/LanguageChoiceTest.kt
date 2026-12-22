@@ -128,10 +128,10 @@ class LanguageChoiceTest {
     }
 
     @Test
-    fun `the privacy pages link the terms of every language, the Italian, the German, the French, the Hindi, the Thai and the Indonesian ones too`() {
-        for (page in listOf("en", "pt", "es", "it", "de", "fr", "hi", "th", "id").map { "docs/$it/privacy.html" }) {
+    fun `the privacy pages link the terms of every language, the Italian, the German, the French, the Hindi, the Thai, the Indonesian and the Korean ones too`() {
+        for (page in listOf("en", "pt", "es", "it", "de", "fr", "hi", "th", "id", "ko").map { "docs/$it/privacy.html" }) {
             val html = File("../$page").readText()
-            for (file in listOf("TERMS_OF_USE.md", "TERMS_OF_USE.pt-br.md", "TERMS_OF_USE.es.md", "TERMS_OF_USE.it.md", "TERMS_OF_USE.de.md", "TERMS_OF_USE.fr.md", "TERMS_OF_USE.hi.md", "TERMS_OF_USE.th.md", "TERMS_OF_USE.id.md")) {
+            for (file in listOf("TERMS_OF_USE.md", "TERMS_OF_USE.pt-br.md", "TERMS_OF_USE.es.md", "TERMS_OF_USE.it.md", "TERMS_OF_USE.de.md", "TERMS_OF_USE.fr.md", "TERMS_OF_USE.hi.md", "TERMS_OF_USE.th.md", "TERMS_OF_USE.id.md", "TERMS_OF_USE.ko.md")) {
                 assertTrue("$page does not link $file", "main/$file\"" in html)
             }
             // Each link is written in the language of its text, as the others are.
@@ -140,6 +140,7 @@ class LanguageChoiceTest {
             assertTrue(page, "TERMS_OF_USE.de.md\">Nutzungsbedingungen (Deutsch)</a>" in html)
             assertTrue(page, "TERMS_OF_USE.fr.md\">Conditions d’utilisation (français)</a>" in html)
             assertTrue(page, "TERMS_OF_USE.id.md\">Ketentuan penggunaan (Bahasa Indonesia)</a>" in html)
+            assertTrue(page, "TERMS_OF_USE.ko.md\">이용 약관 (한국어)</a>" in html)
         }
     }
 }

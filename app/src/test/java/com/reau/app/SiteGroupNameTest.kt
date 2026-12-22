@@ -8,18 +8,18 @@ import org.junit.Test
 
 /**
  * The settings group of the dash is called, in the site's FAQ and privacy pages, what the app calls it (`group_on_dash`; 17/12/2026 it became "No Dash", "On the Dash", "En el Dash", "Dash पर" and
- * "บน Dash", the name of the home screen's side). In each of the nine languages the FAQ names the group nine times ("Ajustes → No Dash", "Ajustes, No Dash, ...") and the privacy page once, always with
+ * "บน Dash", the name of the home screen's side). In each of the ten languages the FAQ names the group nine times ("Ajustes → No Dash", "Ajustes, No Dash, ...") and the privacy page once, always with
  * the app's own value, and none of the old names follows the word for the settings.
  */
 class SiteGroupNameTest {
     private val root = listOf(File(".."), File(".")).first { File(it, "gradle/wrapper").isDirectory }
     private val settingsWord = mapOf(
         "pt" to "Ajustes", "en" to "Settings", "es" to "Ajustes", "hi" to "सेटिंग्स", "th" to "การตั้งค่า",
-        "de" to "Einstellungen", "fr" to "Réglages", "id" to "Setelan", "it" to "Impostazioni",
+        "de" to "Einstellungen", "fr" to "Réglages", "id" to "Setelan", "it" to "Impostazioni", "ko" to "설정",
     )
     private val resources = mapOf(
         "pt" to "values-pt", "en" to "values", "es" to "values-es", "hi" to "values-hi", "th" to "values-th",
-        "de" to "values-de", "fr" to "values-fr", "id" to "values-in", "it" to "values-it",
+        "de" to "values-de", "fr" to "values-fr", "id" to "values-in", "it" to "values-it", "ko" to "values-ko",
     )
     private val oldNames = mapOf(
         "pt" to "No painel", "en" to "On the dash", "es" to "En el tablero", "hi" to "डैश पर", "th" to "บนหน้าปัด",

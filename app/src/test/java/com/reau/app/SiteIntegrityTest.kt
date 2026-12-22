@@ -7,28 +7,28 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The site (docs/) holds together in its nine languages (the three that were first, and the six of the app that came after): the same pages, the same questions under the same ids, no link to a page, a file
+ * The site (docs/) holds together in its ten languages (the three that were first, and the seven of the app that came after, Korean the last): the same pages, the same questions under the same ids, no link to a page, a file
  * or an anchor that is not there, every picture with its text, each page saying its own language, and the sitemap listing every page.
  * Read from the files, as [SpanishDocsTest] does; what the pages say is not judged here.
  */
 class SiteIntegrityTest {
     private val root = listOf(File(".."), File(".")).first { File(it, "gradle/wrapper").isDirectory }
     private val docs = File(root, "docs")
-    private val languages = listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id")
+    private val languages = listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id", "ko")
     private val firstThree = listOf("pt", "en", "es")
     private fun pages(language: String) = File(docs, language).listFiles { f -> f.extension == "html" }!!.sortedBy { it.name }
     private val all: List<File> get() = languages.flatMap(::pages) + File(docs, "index.html")
     private fun ids(html: String) = Regex("""\sid="([^"]+)"""").findAll(html).map { it.groupValues[1] }.toList()
 
     @Test
-    fun `the nine languages have the same pages`() {
+    fun `the ten languages have the same pages`() {
         val names = languages.associateWith { pages(it).map(File::getName) }
         for (language in languages) assertEquals(language, names.getValue("pt"), names.getValue(language))
         assertTrue("some pages", names.getValue("pt").size >= 4)
     }
 
     @Test
-    fun `every page has the same ids, in the same order, in the nine languages, and none twice`() {
+    fun `every page has the same ids, in the same order, in the ten languages, and none twice`() {
         for (page in pages("pt").map(File::getName)) {
             val byLanguage = languages.associateWith { ids(File(docs, "$it/$page").readText()) }
             for (language in languages) assertEquals("$page: $language", byLanguage.getValue("pt"), byLanguage.getValue(language))
@@ -62,7 +62,7 @@ class SiteIntegrityTest {
             val bare = Regex("""<img\b[^>]*>""").findAll(html).map { it.value }.filterNot { Regex("""\salt="""").containsMatchIn(it) }.toList()
             assertEquals("${page.relativeTo(docs)}: pictures with no alt", emptyList<String>(), bare)
         }
-        val said = mapOf("pt" to "pt-BR", "en" to "en", "es" to "es", "it" to "it", "de" to "de", "fr" to "fr", "hi" to "hi", "th" to "th", "id" to "id")
+        val said = mapOf("pt" to "pt-BR", "en" to "en", "es" to "es", "it" to "it", "de" to "de", "fr" to "fr", "hi" to "hi", "th" to "th", "id" to "id", "ko" to "ko")
         for (language in languages) for (page in pages(language)) {
             val lang = Regex("""<html[^>]*\slang="([^"]+)"""").find(page.readText())?.groupValues?.get(1)
             assertEquals("${page.relativeTo(docs)}", said.getValue(language), lang)
@@ -70,7 +70,7 @@ class SiteIntegrityTest {
     }
 
     @Test
-    fun `the sitemap lists every page of the nine languages once, and no page that is not there`() {
+    fun `the sitemap lists every page of the ten languages once, and no page that is not there`() {
         val listed = Regex("""<loc>https://murkiriel\.github\.io/reau/([^<]*)</loc>""").findAll(File(docs, "sitemap.xml").readText())
             .map { it.groupValues[1] }.toList()
         val expected = listOf("") + languages.flatMap { language -> pages(language).map { "$language/" + if (it.name == "index.html") "" else it.name } }
@@ -78,11 +78,12 @@ class SiteIntegrityTest {
     }
 
     @Test
-    fun `the questions page says when it was last brought up to date, the same day in the nine languages`() {
+    fun `the questions page says when it was last brought up to date, the same day in the ten languages`() {
         val days = mapOf(
             "pt" to Regex("""atualizado em (\d{2})/(\d{2})/2026"""), "en" to Regex("""updated on (\d{1,2}) (\w{3}) 2026"""), "es" to Regex("""actualizada el (\d{1,2}) (\w{3}) 2026"""),
             "it" to Regex("""aggiornata il (\d{1,2}) dic 2026"""), "de" to Regex("""aktualisiert am (\d{1,2})\. Dez\. 2026"""), "fr" to Regex("""mis à jour le (\d{1,2}) déc\. 2026"""),
             "hi" to Regex("""(\d{1,2}) दिसंबर 2026 को अपडेट"""), "th" to Regex("""อัปเดตเมื่อ (\d{1,2}) ธ\.ค\. 2026"""), "id" to Regex("""diperbarui pada (\d{1,2}) Des 2026"""),
+            "ko" to Regex("""2026년 12월 (\d{1,2})일에 업데이트"""),
         )
         // The page says it three times (its description twice, for search engines, and its opening line): the three must agree.
         val day = days.mapValues { (language, pattern) ->
@@ -97,10 +98,10 @@ class SiteIntegrityTest {
 
     /**
      * The "common problems, by symptom" section (s18) is in the index and in the page, with its eight questions (the Xiaomi-family brands that close REau with the screen off, the map that freezes
-     * while the arrow lives, mobile data that stops, many Wi-Fi networks, the cable or Bluetooth that Android Auto asks for, another dash app, the switch between Waze and Maps, and the Bluetooth helmet that has to be connected before "Turn on"), in the nine languages.
+     * while the arrow lives, mobile data that stops, many Wi-Fi networks, the cable or Bluetooth that Android Auto asks for, another dash app, the switch between Waze and Maps, and the Bluetooth helmet that has to be connected before "Turn on"), in the ten languages.
      */
     @Test
-    fun `the questions page has the section of common problems by symptom, with its eight questions and its place in the index, in the nine languages`() {
+    fun `the questions page has the section of common problems by symptom, with its eight questions and its place in the index, in the ten languages`() {
         for (language in languages) {
             val page = File(docs, "$language/faq.html").readText()
             assertTrue("$language: the index entry", Regex("""<li><a href="#s18">18\. [^<]+</a></li>""").containsMatchIn(page))
@@ -125,10 +126,10 @@ class SiteIntegrityTest {
      * mobile data (q3), the 2.4 GHz band (q4), the cable, Bluetooth and the Tripper Dash (q5), the app's own warning "another app has the dash" (q6), Waze and Google Maps (q7) and the helmet connected before the Turn on (q8).
      */
     @Test
-    fun `every question of the section of common problems says what it is about, in the nine languages`() {
+    fun `every question of the section of common problems says what it is about, in the ten languages`() {
         val mobileData = mapOf(
             "pt" to "dados móveis", "en" to "mobile data", "es" to "datos móviles", "it" to "dati mobili", "de" to "mobilen Daten",
-            "fr" to "données mobiles", "hi" to "मोबाइल डेटा", "th" to "ข้อมูลมือถือ", "id" to "data seluler",
+            "fr" to "données mobiles", "hi" to "मोबाइल डेटा", "th" to "ข้อมูลมือถือ", "id" to "data seluler", "ko" to "모바일 데이터",
         )
         for (language in languages) {
             fun body(n: Int) = said(question(language, "s18-q$n").substringAfter("</h3>"))
@@ -138,7 +139,7 @@ class SiteIntegrityTest {
             assertTrue("$language: s18-q2 names the video encoder as the app does", said(uiString(language, "video_encoder_title")) in q2)
             assertTrue("$language: s18-q2 names the maneuver ring as the app does", said(uiString(language, "ring_title")) in q2)
             assertTrue("$language: s18-q2 says the ring is only on Waze and Google Maps by default", "Waze" in q2 && "Google Maps" in q2)
-            assertFalse("$language: s18-q2 calls the ring a balloon", Regex("balloon|balão|globo|fumetto|Ballon|balon|बुलबुले|บอลลูน|bulle", RegexOption.IGNORE_CASE).containsMatchIn(q2))
+            assertFalse("$language: s18-q2 calls the ring a balloon", Regex("balloon|balão|globo|fumetto|Ballon|balon|बुलबुले|บอลลูน|bulle|풍선|버블", RegexOption.IGNORE_CASE).containsMatchIn(q2))
             assertTrue("$language: the opening of s18-q3 is about mobile data", mobileData.getValue(language) in opening(3))
             assertTrue("$language: s18-q4 is about 2.4 GHz", Regex("2[.,]4[ -]GHz").containsMatchIn(body(4)))
             assertTrue("$language: s18-q5 names Bluetooth and the Tripper Dash", "Bluetooth" in body(5) && "Tripper Dash" in body(5))
@@ -162,7 +163,7 @@ class SiteIntegrityTest {
     }
 
     /**
-     * Where the APK is: the Releases page (the newest Release, its Assets) and the fixed link of REau Dev, in the questions of the nine languages. The fixed link `releases/latest/download/REau.apk` is not
+     * Where the APK is: the Releases page (the newest Release, its Assets) and the fixed link of REau Dev, in the questions of the ten languages. The fixed link `releases/latest/download/REau.apk` is not
      * promised before a Release has it (CHANGELOG: it works from the next one on), so no language says it.
      */
     @Test
@@ -186,7 +187,7 @@ class SiteIntegrityTest {
 
     /**
      * The Android Auto server, once turned on by hand, stays on until the phone restarts (the owner's decision of 17/12/2026): the two titles that said "by hand every time" and "why it is not left on" are gone from
-     * the nine languages, and the questions say how long it stays on.
+     * the ten languages, and the questions say how long it stays on.
      */
     @Test
     fun `no language says any more that the Android Auto server is turned on by hand every time`() {
@@ -200,6 +201,7 @@ class SiteIntegrityTest {
             "hi" to listOf("हर बार हाथ से", "सर्वर हर समय चालू क्यों नहीं छोड़ा जाता?"),
             "th" to listOf("ด้วยตนเองทุกครั้ง", "ทำไมไม่เปิดเซิร์ฟเวอร์ทิ้งไว้ตลอด"),
             "id" to listOf("secara manual setiap kali", "Mengapa server tidak dibiarkan menyala terus?"),
+            "ko" to listOf("매번 직접", "왜 서버를 항상 켜 두지 않나요?"),
         )
         for (language in languages) {
             val page = File(docs, "$language/faq.html").readText()
@@ -213,7 +215,7 @@ class SiteIntegrityTest {
      * says any more that the server turns off when the session ends or has to be turned on at each use; each says it stays on until the phone restarts (or Android Auto updates).
      */
     @Test
-    fun `the home page, the server warning and the question about how long it stays on say the server stays on until the phone restarts, in the nine languages`() {
+    fun `the home page, the server warning and the question about how long it stays on say the server stays on until the phone restarts, in the ten languages`() {
         val oldWords = mapOf(
             "pt" to listOf("a cada vez", "desliga quando a sessão termina"),
             "en" to listOf("every time", "turns off when the session ends"),
@@ -224,22 +226,23 @@ class SiteIntegrityTest {
             "hi" to listOf("हर बार", "सत्र ख़त्म होने पर", "सत्र खत्म होने पर"),
             "th" to listOf("ทุกครั้ง", "เมื่อสิ้นสุดเซสชัน", "เมื่อเซสชันสิ้นสุด"),
             "id" to listOf("setiap kali", "saat sesi berakhir"),
+            "ko" to listOf("매번", "때마다", "세션이 끝나면"),
         )
         val untilRestart = mapOf(
             "pt" to "até o celular reiniciar", "en" to "until the phone restarts", "es" to "hasta que el teléfono se reinicie",
             "it" to "fino al riavvio del telefono", "de" to "bis das Handy neu startet", "fr" to "jusqu'au redémarrage du téléphone",
-            "hi" to "फ़ोन रीस्टार्ट होने तक", "th" to "จนกว่าโทรศัพท์จะรีสตาร์ต", "id" to "sampai ponsel dimulai ulang",
+            "hi" to "फ़ोन रीस्टार्ट होने तक", "th" to "จนกว่าโทรศัพท์จะรีสตาร์ต", "id" to "sampai ponsel dimulai ulang", "ko" to "휴대전화를 다시 시작할 때까지",
         )
         // The second condition, the one that turns the server off besides the restart: Android Auto updating (the phrase is the same in the warning and in s4-q7).
         val untilUpdate = mapOf(
             "pt" to "Android Auto ser atualizado", "en" to "Android Auto updates", "es" to "Android Auto se actualice", "it" to "aggiornamento di Android Auto", "de" to "Android Auto aktualisiert wird",
-            "fr" to "mise à jour d'Android Auto", "hi" to "Android Auto अपडेट होने", "th" to "Android Auto จะอัปเดต", "id" to "Android Auto diperbarui",
+            "fr" to "mise à jour d'Android Auto", "hi" to "Android Auto अपडेट होने", "th" to "Android Auto จะอัปเดต", "id" to "Android Auto diperbarui", "ko" to "Android Auto가 업데이트될 때까지",
         )
         // The home page's phrase has its own wording (it is a parenthesis inside a sentence): the same ending, the same meaning.
         val homeUntil = mapOf(
             "pt" to "até o celular reiniciar", "en" to "until the phone restarts", "es" to "hasta que el teléfono se reinicie",
             "it" to "fino al riavvio del telefono", "de" to "bis das Handy neu startet", "fr" to "jusqu'au redémarrage du téléphone",
-            "hi" to "फ़ोन रीस्टार्ट होने", "th" to "จนกว่าโทรศัพท์จะรีสตาร์ต", "id" to "sampai ponsel dimulai ulang",
+            "hi" to "फ़ोन रीस्टार्ट होने", "th" to "จนกว่าโทรศัพท์จะรีสตาร์ต", "id" to "sampai ponsel dimulai ulang", "ko" to "휴대전화를 다시 시작하거나 Android Auto가 업데이트될 때까지",
         )
         for (language in languages) {
             val home = said(File(docs, "$language/index.html").readText().substringAfter("<code>com.reau.app</code>").substringBefore("</p>"))
@@ -264,6 +267,7 @@ class SiteIntegrityTest {
             "pt" to Regex("""atualizado em (\d{2})/12/2026"""), "en" to Regex("""updated on (\d{1,2}) Dec 2026"""), "es" to Regex("""actualizada el (\d{1,2}) dic 2026"""),
             "it" to Regex("""aggiornata il (\d{1,2}) dic 2026"""), "de" to Regex("""aktualisiert am (\d{1,2})\. Dez\. 2026"""), "fr" to Regex("""mis à jour le (\d{1,2}) déc\. 2026"""),
             "hi" to Regex("""(\d{1,2}) दिसंबर 2026 को अपडेट"""), "th" to Regex("""อัปเดตเมื่อ (\d{1,2}) ธ\.ค\. 2026"""), "id" to Regex("""diperbarui pada (\d{1,2}) Des 2026"""),
+            "ko" to Regex("""2026년 12월 (\d{1,2})일에 업데이트"""),
         )
         for (language in languages) {
             val day = days.getValue(language).find(File(docs, "$language/faq.html").readText())?.groupValues?.get(1)?.toInt() ?: error("$language: no date")
@@ -277,11 +281,11 @@ class SiteIntegrityTest {
      * without guidance ([com.reau.app.dash.RouteHold.NEW_GUIDANCE_AFTER_MS]); so "start the route again" alone is not the advice, and the test version's recover button is named as the app names it.
      */
     @Test
-    fun `the way back from the dash's Exit navigation says to wait more than 10 seconds, and names the recover button of the test version, in the nine languages`() {
+    fun `the way back from the dash's Exit navigation says to wait more than 10 seconds, and names the recover button of the test version, in the ten languages`() {
         assertEquals("the number the page says", 10_000L, com.reau.app.dash.RouteHold.NEW_GUIDANCE_AFTER_MS)
         val tenSeconds = mapOf(
             "pt" to "mais de 10 segundos", "en" to "more than 10 seconds", "es" to "más de 10 segundos", "it" to "più di 10 secondi", "de" to "mehr als 10 Sekunden",
-            "fr" to "plus de 10 secondes", "hi" to "10 सेकंड से ज़्यादा", "th" to "นานกว่า 10 วินาที", "id" to "lebih dari 10 detik",
+            "fr" to "plus de 10 secondes", "hi" to "10 सेकंड से ज़्यादा", "th" to "นานกว่า 10 วินาที", "id" to "lebih dari 10 detik", "ko" to "10초 넘게",
         )
         for (language in languages) {
             val q = said(question(language, "s8-q1"))
@@ -300,7 +304,7 @@ class SiteIntegrityTest {
      * phrases are kept here whole, so rewording one in a single language, or in a single page, is seen.
      */
     @Test
-    fun `the AGPL sentences are on the install page, the home page and every footer, in the nine languages`() {
+    fun `the AGPL sentences are on the install page, the home page and every footer, in the ten languages`() {
         val install = mapOf(
             "en" to "They are the exact source code of the APK in the same Release (the tag of that version in the repository), as the AGPL-3.0 license asks",
             "pt" to "Eles são o código-fonte exato do APK da mesma Release (a etiqueta, ou tag, dessa versão no repositório), como a licença AGPL-3.0 pede",
@@ -311,6 +315,7 @@ class SiteIntegrityTest {
             "hi" to "वे उसी रिलीज़ के APK का सटीक सोर्स कोड हैं (रिपॉज़िटरी में उस वर्शन का टैग), जैसा AGPL-3.0 लाइसेंस माँगता है",
             "th" to "ทั้งสองเป็นซอร์สโค้ดที่ตรงกับ APK ในรีลีสเดียวกันทุกประการ (แท็กของเวอร์ชันนั้นในรีโพซิทอรี) ตามที่สัญญาอนุญาต AGPL-3.0 กำหนด",
             "id" to "Keduanya adalah kode sumber persis dari APK pada Release yang sama (tag versi itu di repositori), seperti yang diminta lisensi AGPL-3.0",
+            "ko" to "AGPL-3.0 라이선스가 요구하는 대로, 같은 Release에 있는 APK의 정확한 소스 코드(저장소에서 그 버전의 태그)입니다",
         )
         val home = mapOf(
             "en" to "Each APK published on the Releases page comes with its exact source code: the “Source code” items of the same Release (the tag of that version).",
@@ -322,6 +327,7 @@ class SiteIntegrityTest {
             "hi" to "रिलीज़ पेज पर प्रकाशित हर APK अपने सटीक सोर्स कोड के साथ आता है: उसी रिलीज़ के “Source code” आइटम (उस वर्शन का टैग)।",
             "th" to "APK ทุกไฟล์ที่เผยแพร่ในหน้ารีลีสมาพร้อมซอร์สโค้ดที่ตรงกันทุกประการ: รายการ “Source code” ของรีลีสเดียวกัน (แท็กของเวอร์ชันนั้น)",
             "id" to "Setiap APK yang dipublikasikan di halaman Releases dilengkapi kode sumber persisnya: item “Source code” pada Release yang sama (tag versi itu).",
+            "ko" to "Releases 페이지에 게시된 각 APK에는 정확히 그에 해당하는 소스 코드가 함께 있습니다. 같은 Release의 “Source code” 항목(그 버전의 태그)입니다.",
         )
         val footer = mapOf(
             "en" to "Free software under the AGPL-3.0 license.",
@@ -333,6 +339,7 @@ class SiteIntegrityTest {
             "hi" to "AGPL-3.0 लाइसेंस के तहत मुक्त सॉफ़्टवेयर।",
             "th" to "ซอฟต์แวร์เสรีภายใต้สัญญาอนุญาต AGPL-3.0",
             "id" to "Perangkat lunak bebas berlisensi AGPL-3.0.",
+            "ko" to "AGPL-3.0 라이선스를 따르는 자유 소프트웨어입니다.",
         )
         for (language in languages) {
             assertTrue("$language/install.html: the exact-source sentence", install.getValue(language) in text(File(docs, "$language/install.html")))
@@ -341,7 +348,7 @@ class SiteIntegrityTest {
                 assertTrue("${page.relativeTo(docs)}: the footer names the license", footer.getValue(language) in text(page))
             }
         }
-        // The page for an address that is not there says it in the nine languages at once.
+        // The page for an address that is not there says it in the ten languages at once.
         val notFound = text(File(docs, "404.html"))
         for (language in languages) assertTrue("404.html: the footer in $language", footer.getValue(language) in notFound)
     }
@@ -351,11 +358,11 @@ class SiteIntegrityTest {
     private fun tagCountsWithoutTracks(file: File) = tagCounts(file) - "track"
 
     /**
-     * The six pages of each language that came after the three are the English page translated, with the same tags: the only addition is the note that the translation has not been read by a native speaker
+     * The pages of each of the seven languages that came after the three are the English page translated, with the same tags: the only addition is the note that the translation has not been read by a native speaker
      * (a paragraph). The pictures are the English ones, and so are the videos' tags: only the subtitle tracks, which are the language's own, are left out of the count (SiteSingleAppTest keeps them).
      */
     @Test
-    fun `the pages of the six newer languages have the English page's tags, and a note that the translation is not reviewed`() {
+    fun `the pages of the seven newer languages have the English page's tags, and a note that the translation is not reviewed`() {
         for (language in languages - firstThree) for (page in pages("en")) {
             val own = File(docs, "$language/${page.name}")
             val expected = tagCountsWithoutTracks(page).toMutableMap().also { it["p"] = it.getValue("p") + 1 }
@@ -365,8 +372,8 @@ class SiteIntegrityTest {
     }
 
     @Test
-    fun `every page links its twin in each of the nine languages, in the same order, and says its own language was chosen`() {
-        val order = listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id")
+    fun `every page links its twin in each of the ten languages, in the same order, and says its own language was chosen`() {
+        val order = listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id", "ko")
         assertEquals(order, languages)
         for (language in languages) for (page in pages(language)) {
             val html = page.readText()
@@ -378,7 +385,7 @@ class SiteIntegrityTest {
     }
 
     @Test
-    fun `the hreflang of every page lists the nine pages, each as the page itself does, and the home page as the default`() {
+    fun `the hreflang of every page lists the ten pages, each as the page itself does, and the home page as the default`() {
         for (language in languages) for (page in pages(language)) {
             val html = page.readText()
             val alternates = Regex("""<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">""").findAll(html).associate { it.groupValues[1] to it.groupValues[2] }
@@ -426,19 +433,19 @@ class SiteIntegrityTest {
         }
     }
 
-    /** The script that swaps the language of the page without a reload knows the nine, and a language with no subtitle of its own in the player keeps the English one. */
+    /** The script that swaps the language of the page without a reload knows the ten, and a language with no subtitle of its own in the player keeps the English one. */
     @Test
-    fun `the script of the site knows the nine languages and keeps the English subtitles for a language with none`() {
+    fun `the script of the site knows the ten languages and keeps the English subtitles for a language with none`() {
         val js = File(docs, "assets/site.js").readText()
-        assertTrue("the nine, in order", "var LANGS=['pt','en','es','it','de','fr','hi','th','id'],LRE='(pt|en|es|it|de|fr|hi|th|id)';" in js)
+        assertTrue("the ten, in order", "var LANGS=['pt','en','es','it','de','fr','hi','th','id','ko'],LRE='(pt|en|es|it|de|fr|hi|th|id|ko)';" in js)
         assertTrue("an unknown language is Portuguese, the site's first", "function known(g){return LANGS.indexOf(g)>-1?g:'pt';}" in js)
         assertTrue("the subtitle of a language with none is the English one", "===l;})?l:'en';" in js)
-        assertTrue("the label of the button that goes back to the top is in each language", Regex("""it:'[^']+',de:'[^']+',fr:'[^']+',hi:'[^']+',th:'[^']+',id:'[^']+'""").containsMatchIn(js))
+        assertTrue("the label of the button that goes back to the top is in each language", Regex("""it:'[^']+',de:'[^']+',fr:'[^']+',hi:'[^']+',th:'[^']+',id:'[^']+',ko:'[^']+'""").containsMatchIn(js))
     }
 
-    /** The page for an address that is not there, and the home page that sends to a language, know the nine as well. */
+    /** The page for an address that is not there, and the home page that sends to a language, know the ten as well. */
     @Test
-    fun `the 404 page and the home page name the nine languages`() {
+    fun `the 404 page and the home page name the ten languages`() {
         val notFound = File(docs, "404.html").readText()
         val home = File(docs, "index.html").readText()
         for (language in languages) {
@@ -446,6 +453,7 @@ class SiteIntegrityTest {
             assertTrue("404: the way back to /reau/$language/", "href=\"/reau/$language/\"" in notFound)
             assertTrue("home: the redirect knows $language", "'$language'" in home)
         }
+        assertTrue("the whole code of the browser's language counts: Konkani (kok) is not Korean", "toLowerCase().split('-')[0]" in home && "toLowerCase().split('-')[0]" in notFound)
         assertTrue("an Indonesian browser can say \"in\"", "if(l==='in')l='id';" in home && "if(n==='in')n='id';" in notFound)
     }
 }

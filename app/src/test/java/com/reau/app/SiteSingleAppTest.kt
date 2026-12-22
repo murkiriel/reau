@@ -14,7 +14,7 @@ import org.junit.Test
  *
  * The three videos (installation, problems, everyday use) were remade for 0.3.0, one narrated file per language (`video.pt.mp4`, `.en.mp4`,
  * `.es.mp4`; French, Italian and Hindi came on 17/12/2026), so no video says it is from an earlier version any more; the pictures were all redone for 0.4.1 (01/12/2026), so none does either. Each narrated video has its own subtitles and
- * the subtitles of other languages on the same timing, and each install page offers the video of its own language, with its own subtitles first and chosen; German, Thai and Indonesian have no narration of their own: their pages show
+ * the subtitles of other languages on the same timing, and each install page offers the video of its own language, with its own subtitles first and chosen; German, Thai, Indonesian and Korean have no narration of their own: their pages show
  * the English video with the subtitles of their language first and chosen. The chapters of each player start where a scene of the narration starts.
  * Read from the files, as [SiteIntegrityTest] does.
  */
@@ -24,19 +24,19 @@ class SiteSingleAppTest {
     /** The languages of the narrated videos, and so of the files `video.<language>.mp4`. */
     private val narrations = listOf("pt", "en", "es", "fr", "it", "hi")
 
-    /** The nine languages of the site, in the order of the switcher: German, Thai and Indonesian use the English video. */
-    private val languages = listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id")
+    /** The ten languages of the site, in the order of the switcher: German, Thai, Indonesian and Korean use the English video. */
+    private val languages = listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id", "ko")
 
     /** The subtitles each narrated video carries besides its own (`video.<narration>.<language>.vtt`), and no others. */
     private val otherSubtitles = mapOf(
-        "pt" to listOf("en", "es"), "en" to listOf("pt", "es", "de", "th", "id"), "es" to listOf("pt", "en"),
+        "pt" to listOf("en", "es"), "en" to listOf("pt", "es", "de", "th", "id", "ko"), "es" to listOf("pt", "en"),
         "fr" to listOf("en", "pt", "es"), "it" to listOf("en", "pt", "es"), "hi" to listOf("en", "pt", "es"),
     )
 
     /** The name of each language in its own words, as the player's subtitle menu and the language switcher write it. */
     private val endonyms = mapOf(
         "pt" to "Português", "en" to "English", "es" to "Español", "fr" to "Français", "it" to "Italiano",
-        "hi" to "हिन्दी", "de" to "Deutsch", "th" to "ไทย", "id" to "Bahasa Indonesia",
+        "hi" to "हिन्दी", "de" to "Deutsch", "th" to "ไทย", "id" to "Bahasa Indonesia", "ko" to "한국어",
     )
 
     /** What each install page offers: the narration of its video and the subtitle languages in the player, the first one chosen. */
@@ -44,6 +44,7 @@ class SiteSingleAppTest {
         "pt" to ("pt" to listOf("pt", "en", "es")), "en" to ("en" to listOf("en", "pt", "es")), "es" to ("es" to listOf("es", "pt", "en")),
         "fr" to ("fr" to listOf("fr", "en", "pt", "es")), "it" to ("it" to listOf("it", "en", "pt", "es")), "hi" to ("hi" to listOf("hi", "en", "pt", "es")),
         "de" to ("en" to listOf("de", "en", "pt", "es")), "th" to ("en" to listOf("th", "en", "pt", "es")), "id" to ("en" to listOf("id", "en", "pt", "es")),
+        "ko" to ("en" to listOf("ko", "en", "pt", "es")),
     )
     private val videos = listOf("instalacao", "problemas", "uso")
     private fun pages(language: String) = File(docs, language).listFiles { f -> f.extension == "html" }!!.sortedBy { it.name }
@@ -65,6 +66,7 @@ class SiteSingleAppTest {
         "hi" to listOf(Regex("""\bLite\b"""), Regex("""एक्सेसिबिलिटी""")),
         "th" to listOf(Regex("""\bLite\b"""), Regex("""การช่วยเหลือพิเศษ""")),
         "id" to listOf(Regex("""\bLite\b"""), Regex("""aksesibilitas""", RegexOption.IGNORE_CASE)),
+        "ko" to listOf(Regex("""\bLite\b|Lite(?=[가-힣])"""), Regex("""접근성""")),
     )
 
     /** The only phrases that may carry one of the forbidden words: history, never a step of today. */
@@ -78,6 +80,7 @@ class SiteSingleAppTest {
         "hi" to listOf("पुराने REau Lite", "पुराना REau Lite", "पुराना Lite", "Lite का पैकेज", "एक्सेसिबिलिटी सेवा", "एक्सेसिबिलिटी सेटिंग्स"),
         "th" to listOf("REau Lite เวอร์ชันเก่า", "Lite เดิม", "Lite ใช้แพ็กเกจ", "บริการการช่วยเหลือพิเศษ", "การตั้งค่าการช่วยเหลือพิเศษ"),
         "id" to listOf("REau Lite yang lama", "Lite yang lama", "Lite memakai paket", "Layanan aksesibilitas yang dipakai versi sebelumnya", "layanan aksesibilitas yang dipakai versi sebelumnya", "setelan Aksesibilitas Android"),
+        "ko" to listOf("예전 REau Lite", "예전 Lite", "Lite의 패키지는", "이전 버전이 쓰던 접근성 서비스", "Android의 접근성 설정"),
     )
 
     private fun offenders(language: String, html: String): List<String> {
@@ -116,6 +119,7 @@ class SiteSingleAppTest {
             "hi" to listOf("Lite संस्करण चुनें", "एक्सेसिबिलिटी चालू करें"),
             "th" to listOf("เลือกรุ่น Lite", "เปิดการช่วยเหลือพิเศษ"),
             "id" to listOf("Pilih edisi Lite", "Aktifkan aksesibilitas"),
+            "ko" to listOf("Lite 에디션을 선택하세요", "Lite를 선택하세요", "접근성을 켜세요"),
         )
         for (language in languages) {
             for (sample in old.getValue(language)) assertTrue("$language: $sample", offenders(language, sample).isNotEmpty())
@@ -196,19 +200,20 @@ class SiteSingleAppTest {
     @Test
     fun `each install page says in what language its videos are spoken and which subtitles are on, and none says there are no videos yet`() {
         val said = mapOf(
-            "pt" to "Cada página tem a narração no seu idioma (português do Brasil, inglês, espanhol, francês, italiano ou hindi; alemão, tailandês e indonésio usam a narração em inglês)",
-            "en" to "Each page has the narration in its own language (Brazilian Portuguese, English, Spanish, French, Italian or Hindi; German, Thai and Indonesian use the English narration)",
-            "es" to "Cada página tiene la narración en su propio idioma (portugués de Brasil, inglés, español, francés, italiano o hindi; alemán, tailandés e indonesio usan la narración en inglés)",
+            "pt" to "Cada página tem a narração no seu idioma (português do Brasil, inglês, espanhol, francês, italiano ou hindi; alemão, tailandês, indonésio e coreano usam a narração em inglês)",
+            "en" to "Each page has the narration in its own language (Brazilian Portuguese, English, Spanish, French, Italian or Hindi; German, Thai, Indonesian and Korean use the English narration)",
+            "es" to "Cada página tiene la narración en su propio idioma (portugués de Brasil, inglés, español, francés, italiano o hindi; alemán, tailandés, indonesio y coreano usan la narración en inglés)",
             "fr" to "Elles sont narrées en français, avec les sous-titres français activés par défaut",
             "it" to "Sono narrati in italiano, con i sottotitoli in italiano attivi per impostazione predefinita",
             "hi" to "उनकी आवाज़ हिन्दी में है, और हिन्दी सबटाइटल डिफ़ॉल्ट रूप से चालू हैं",
             "de" to "Sie sind auf Englisch gesprochen, mit deutschen Untertiteln, die standardmäßig eingeschaltet sind",
             "th" to "บรรยายเป็นภาษาอังกฤษ และเปิดคำบรรยายภาษาไทยไว้เป็นค่าเริ่มต้น",
             "id" to "Video dinarasikan dalam bahasa Inggris, dengan subtitel bahasa Indonesia yang aktif secara bawaan",
+            "ko" to "동영상은 영어로 해설되며, 한국어 자막이 기본으로 켜져 있습니다",
         )
         val notYet = mapOf(
             "de" to "noch keine Videos", "fr" to "pas encore de vidéos", "it" to "non ci sono ancora video",
-            "hi" to "अभी वीडियो नहीं", "th" to "ยังไม่มีวิดีโอ", "id" to "belum ada video",
+            "hi" to "अभी वीडियो नहीं", "th" to "ยังไม่มีวิดีโอ", "id" to "belum ada video", "ko" to "아직 동영상이 없습니다",
         )
         for (language in languages) {
             val html = File(docs, "$language/install.html").readText()

@@ -7,21 +7,21 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The install page (17/12/2026) is direct, in the nine languages: one short line and the button to the newest Release first, the installation video right below it (with the note about the
+ * The install page (17/12/2026) is direct, in the ten languages: one short line and the button to the newest Release first, the installation video right below it (with the note about the
  * narration and the subtitles under it), "Which APK to download" in two lines, the written summary ("Prefer to read?"), the videos of problems and of everyday use, and the check of the APK
  * (the fingerprint) at the very end. No mention of the test build, REau Dev, before the summary. Read from the files, as [SiteIntegrityTest] does.
  */
 class SiteInstallOrderTest {
     private val root = listOf(File(".."), File(".")).first { File(it, "gradle/wrapper").isDirectory }
     private val docs = File(root, "docs")
-    private val languages = listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id")
+    private val languages = listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id", "ko")
 
     /** The Release page, not the direct file link, which only works once a Release carries REau.apk (the newest, v0.4.1, has only REau-0.4.1.apk): every download button of the site and of the READMEs goes here. */
     private val releasePage = "https://github.com/Murkiriel/reau/releases/latest"
 
     private val prefer = mapOf(
         "pt" to "Prefere ler? ", "en" to "Prefer to read? ", "es" to "¿Prefieres leer? ", "it" to "Preferisci leggere? ", "de" to "Lieber lesen? ",
-        "fr" to "Vous préférez lire ? ", "hi" to "पढ़ना पसंद करेंगे? ", "th" to "ชอบอ่านมากกว่าไหม? ", "id" to "Lebih suka membaca? ",
+        "fr" to "Vous préférez lire ? ", "hi" to "पढ़ना पसंद करेंगे? ", "th" to "ชอบอ่านมากกว่าไหม? ", "id" to "Lebih suka membaca? ", "ko" to "읽는 편이 좋으신가요? ",
     )
 
     private fun main(language: String) = File(docs, "$language/install.html").readText().substringAfter("<main id=\"c\">").substringBefore("</main>")
@@ -97,7 +97,7 @@ class SiteInstallOrderTest {
         }
     }
 
-    /** The file downloaded from the Release is REau-<version>.apk, so the commands of the check name it that way (the bare REau.apk is not what the reader has), in the nine languages. */
+    /** The file downloaded from the Release is REau-<version>.apk, so the commands of the check name it that way (the bare REau.apk is not what the reader has), in the ten languages. */
     @Test
     fun `the commands of the check of the APK name the downloaded file with its version, never the bare REau dot apk`() {
         for (language in languages) {
@@ -125,6 +125,7 @@ class SiteInstallOrderTest {
             "hi" to "रिलीज़ पेज से APK (<code>REau-&lt;version&gt;.apk</code>) डाउनलोड करके इंस्टॉल करें; नया वर्शन पुराने के ऊपर इंस्टॉल होता है और सेटिंग्स बनाए रखता है।",
             "th" to "ดาวน์โหลดและติดตั้ง APK (<code>REau-&lt;version&gt;.apk</code>) จากหน้ารีลีส เวอร์ชันใหม่ติดตั้งทับของเดิมและเก็บการตั้งค่าไว้",
             "id" to "Unduh dan pasang APK (<code>REau-&lt;version&gt;.apk</code>) dari halaman Releases; versi baru dipasang di atas yang lama dan mempertahankan setelan.",
+            "ko" to "Releases 페이지에서 APK(<code>REau-&lt;version&gt;.apk</code>)를 내려받아 설치합니다. 새 버전은 이전 버전 위에 설치되며 설정이 유지됩니다.",
         )
         for (language in languages) {
             val first = main(language).substringAfter("<h2 id=\"resumo\">").substringAfter("<ol><li>").substringBefore("</li>")
@@ -132,7 +133,7 @@ class SiteInstallOrderTest {
         }
     }
 
-    /** Every download button points at the Release page, in the home page of the nine languages and in the three READMEs, and no page promises the direct file link. */
+    /** Every download button points at the Release page, in the home page of the ten languages and in the three READMEs, and no page promises the direct file link. */
     @Test
     fun `the download buttons of the home pages and of the READMEs open the Release page, and no page promises the direct file link`() {
         for (language in languages) {

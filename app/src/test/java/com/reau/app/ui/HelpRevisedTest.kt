@@ -7,14 +7,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The review of the app's help and tips (17/12/2026): what it found wrong, out of date or hard to read is fixed by this test, one fact at a time, in the nine languages where the fact is not
+ * The review of the app's help and tips (17/12/2026): what it found wrong, out of date or hard to read is fixed by this test, one fact at a time, in the ten languages where the fact is not
  * only a way of saying. The list of questions, the Portuguese words and the quoted names are [HelpTest]'s; the links to the FAQ are checked there too (every anchor exists in each page).
  */
 class HelpRevisedTest {
     private val src = File("src/main")
     private val docs = File("../docs").takeIf { it.isDirectory } ?: File("docs")
     private val folders = mapOf(
-        "pt" to "values-pt", "en" to "values", "es" to "values-es", "it" to "values-it", "de" to "values-de", "fr" to "values-fr", "hi" to "values-hi", "th" to "values-th", "id" to "values-in",
+        "pt" to "values-pt", "en" to "values", "es" to "values-es", "it" to "values-it", "de" to "values-de", "fr" to "values-fr", "hi" to "values-hi", "th" to "values-th", "id" to "values-in", "ko" to "values-ko",
     )
 
     private fun text(language: String, name: String): String =
@@ -60,7 +60,7 @@ class HelpRevisedTest {
     fun `the permissions' help says to tap a line for its reason, not that each line already shows it`() {
         val old = mapOf(
             "pt" to "Cada linha diz o motivo", "en" to "Each line gives the reason", "es" to "Cada línea dice el motivo", "it" to "Ogni riga dà il motivo", "de" to "Jede Zeile nennt den Grund",
-            "fr" to "Chaque ligne donne la raison", "hi" to "हर पंक्ति कारण बताती है", "th" to "แต่ละบรรทัดบอกเหตุผล", "id" to "Setiap baris memberi alasannya",
+            "fr" to "Chaque ligne donne la raison", "hi" to "हर पंक्ति कारण बताती है", "th" to "แต่ละบรรทัดบอกเหตุผล", "id" to "Setiap baris memberi alasannya", "ko" to "각 줄에 이유가 나옵니다",
         )
         for ((language, said) in old) for (key in listOf("help_why_each_text", "help_why_each_pod_text")) assertFalse("$language/$key", text(language, key).contains(said))
         assertTrue(text("pt", "help_why_each_text").startsWith("Toque numa linha para ver o motivo."))
@@ -83,7 +83,7 @@ class HelpRevisedTest {
     fun `the profile text says the video profile changes by the maneuver and by the speed, with an active route`() {
         val key = mapOf(
             "pt" to listOf("manobra", "velocidade"), "en" to listOf("maneuver", "speed"), "es" to listOf("maniobra", "velocidad"), "it" to listOf("manovra", "velocità"), "de" to listOf("Manöver", "Geschwindigkeit"),
-            "fr" to listOf("manœuvre", "vitesse"), "hi" to listOf("मोड़", "रफ़्तार"), "th" to listOf("การเลี้ยว", "ความเร็ว"), "id" to listOf("manuver", "kecepatan"),
+            "fr" to listOf("manœuvre", "vitesse"), "hi" to listOf("मोड़", "रफ़्तार"), "th" to listOf("การเลี้ยว", "ความเร็ว"), "id" to listOf("manuver", "kecepatan"), "ko" to listOf("회전 지점", "속도"),
         )
         for ((language, words) in key) for (w in words) assertTrue("$language: $w", text(language, "help_profile_text").contains(w))
         // What decides it in the app: the distance to the next maneuver and the speed of the route (the two switches' own texts).
@@ -94,7 +94,7 @@ class HelpRevisedTest {
     fun `the first step of the head unit server says it lasts until the phone restarts, in each language`() {
         val said = mapOf(
             "pt" to "vale até reiniciar o celular", "en" to "until the phone restarts", "es" to "hasta reiniciar el celular", "it" to "fino al riavvio del telefono", "de" to "bis zum Neustart des Handys",
-            "fr" to "jusqu\\'au redémarrage du téléphone", "hi" to "रीस्टार्ट होने तक", "th" to "จนกว่าจะรีสตาร์ตโทรศัพท์", "id" to "sampai ponsel dimulai ulang",
+            "fr" to "jusqu\\'au redémarrage du téléphone", "hi" to "रीस्टार्ट होने तक", "th" to "จนกว่าจะรีสตาร์ตโทรศัพท์", "id" to "sampai ponsel dimulai ulang", "ko" to "휴대전화를 다시 시작할 때까지",
         )
         for ((language, phrase) in said) assertTrue("$language: ${text(language, "first_steps_2")}", text(language, "first_steps_2").contains(phrase))
     }
@@ -102,7 +102,7 @@ class HelpRevisedTest {
     @Test
     fun `the music card is said to need a button of the map mode too, in the info and in the FAQ of each language`() {
         val infoPhrase = mapOf(
-            "pt" to "Modo mapa", "en" to "Map mode", "es" to "Modo mapa", "it" to "Mappa", "de" to "Kartenmodus", "fr" to "Mode carte", "hi" to "मैप मोड", "th" to "โหมดแผนที่", "id" to "Mode peta",
+            "pt" to "Modo mapa", "en" to "Map mode", "es" to "Modo mapa", "it" to "Mappa", "de" to "Kartenmodus", "fr" to "Mode carte", "hi" to "मैप मोड", "th" to "โหมดแผนที่", "id" to "Mode peta", "ko" to "지도 모드",
         )
         for ((language, phrase) in infoPhrase) assertTrue("$language/dash_music", text(language, "dash_music").contains(phrase))
         // The FAQ says "modalità mappa" in Italian, where the app's joystick page calls the mode just "Mappa".
@@ -142,7 +142,7 @@ class HelpRevisedTest {
             assertTrue("$language: the reset button is the app's own, by name", answer.contains(text(language, "fit_reset").replace("\\'", "’")))
         }
         val side = mapOf(
-            "pt" to "borda esquerda", "en" to "left edge", "es" to "borde izquierdo", "it" to "bordo sinistro", "de" to "linken Rand", "fr" to "bord gauche", "hi" to "बाएँ किनारे", "th" to "ขอบซ้าย", "id" to "tepi kiri",
+            "pt" to "borda esquerda", "en" to "left edge", "es" to "borde izquierdo", "it" to "bordo sinistro", "de" to "linken Rand", "fr" to "bord gauche", "hi" to "बाएँ किनारे", "th" to "ขอบซ้าย", "id" to "tepi kiri", "ko" to "왼쪽 가장자리",
         )
         for ((language, phrase) in side) assertTrue("$language: driving_side_info", text(language, "driving_side_info").contains(phrase))
     }
@@ -153,7 +153,7 @@ class HelpRevisedTest {
             val label = text(language, "side_label_dash").uppercase()
             assertTrue("$language: <strong>$label</strong>", faq(language, "s5-q1").contains("<strong>$label</strong>"))
             val step = faq(language, "s17-q2")
-            assertFalse("$language: it no longer says the question comes at the first Turn on", Regex("""(first|primeiro|primer|primo|ersten|premier|पहली बार|ครั้งแรก|pertama)[^<]{0,12}<strong>(Turn on|Ligar|Encender|Attiva|Einschalten|Activer|चालू करें|เปิด|Aktifkan)</strong>[^.]{0,40}(clean|limpa|limpia|pulita|sauberen|propre|नई|ใหม่|bersih)""").containsMatchIn(step))
+            assertFalse("$language: it no longer says the question comes at the first Turn on", Regex("""(first|primeiro|primer|primo|ersten|premier|पहली बार|ครั้งแรก|pertama|처음)[^<]{0,12}<strong>(Turn on|Ligar|Encender|Attiva|Einschalten|Activer|चालू करें|เปิด|Aktifkan|켜기)</strong>[^.]{0,40}(clean|limpa|limpia|pulita|sauberen|propre|नई|ใหม่|bersih|새로)""").containsMatchIn(step))
         }
         assertTrue(faq("pt", "s17-q2").contains("logo depois dos termos"))
         assertTrue(faq("en", "s17-q2").contains("right after the terms"))
@@ -175,7 +175,7 @@ class HelpRevisedTest {
     @Test
     fun `the intro does not say that every screen has the question mark, and the info of the maneuver ring and the encoder say what they do`() {
         val each = mapOf(
-            "pt" to "cada tela", "en" to "each screen", "es" to "cada pantalla", "it" to "ogni schermata", "de" to "jedem Bildschirm", "fr" to "chaque écran", "hi" to "हर स्क्रीन", "th" to "แต่ละหน้าจอ", "id" to "setiap layar",
+            "pt" to "cada tela", "en" to "each screen", "es" to "cada pantalla", "it" to "ogni schermata", "de" to "jedem Bildschirm", "fr" to "chaque écran", "hi" to "हर स्क्रीन", "th" to "แต่ละหน้าจอ", "id" to "setiap layar", "ko" to "각 화면",
         )
         for ((language, said) in each) assertFalse("$language: help_intro", text(language, "help_intro").contains(said))
         val place = text("pt", "info_ring_place_info")
@@ -204,7 +204,7 @@ class HelpRevisedTest {
     fun `the fixed buttons' text says the picture comes back on a new route or when the bike is turned on again, not only on a new route, in each language`() {
         val again = mapOf(
             "pt" to "ao religar a moto", "en" to "when the bike is turned on again", "es" to "al volver a encender la moto", "it" to "riaccendendo la moto", "de" to "beim erneuten Einschalten des Motorrads",
-            "fr" to "en rallumant la moto", "hi" to "बाइक फिर चालू करने पर", "th" to "เปิดมอเตอร์ไซค์อีกครั้ง", "id" to "motor dinyalakan lagi",
+            "fr" to "en rallumant la moto", "hi" to "बाइक फिर चालू करने पर", "th" to "เปิดมอเตอร์ไซค์อีกครั้ง", "id" to "motor dinyalakan lagi", "ko" to "오토바이를 다시 켤 때",
         )
         for ((language, phrase) in again) assertTrue("$language: ${text(language, "help_fixed_buttons_text")}", text(language, "help_fixed_buttons_text").contains(phrase))
         assertFalse("pt: the old line, too strict", text("pt", "help_fixed_buttons_text").contains("só volta"))
@@ -213,11 +213,11 @@ class HelpRevisedTest {
     @Test
     fun `no questions page calls the default wallpaper a test grid, the reset brings back the road at dusk, in each language`() {
         val grid = mapOf(
-            "pt" to "grade de teste", "en" to "test grid", "es" to "cuadrícula de prueba", "it" to "griglia di prova", "de" to "Testgitter", "fr" to "grille de test", "hi" to "टेस्ट ग्रिड", "th" to "ตารางทดสอบ", "id" to "kisi uji",
+            "pt" to "grade de teste", "en" to "test grid", "es" to "cuadrícula de prueba", "it" to "griglia di prova", "de" to "Testgitter", "fr" to "grille de test", "hi" to "टेस्ट ग्रिड", "th" to "ตารางทดสอบ", "id" to "kisi uji", "ko" to "테스트 격자",
         )
         val road = mapOf(
             "pt" to "estrada ao entardecer", "en" to "road at dusk", "es" to "carretera al atardecer", "it" to "strada al tramonto", "de" to "Straße bei Sonnenuntergang", "fr" to "route au crépuscule",
-            "hi" to "शाम की सड़क", "th" to "ถนนยามเย็น", "id" to "jalan saat senja",
+            "hi" to "शाम की सड़क", "th" to "ถนนยามเย็น", "id" to "jalan saat senja", "ko" to "해 질 녘의 도로",
         )
         for (language in folders.keys) {
             val page = File(docs, "$language/faq.html").readText()

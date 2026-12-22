@@ -1842,14 +1842,14 @@ MUTATIONS = [
     # Dia e noite com memória (chave experimental, desligada por padrão).
     # O site nas três línguas (SiteIntegrityTest).
     ("Site: a página de privacidade em espanhol some do sitemap", "docs/sitemap.xml",
-     "<url><loc>https://murkiriel.github.io/reau/es/privacy.html</loc><lastmod>2026-12-17</lastmod></url>", "", ["SiteIntegrityTest"]),
+     "<url><loc>https://murkiriel.github.io/reau/es/privacy.html</loc><lastmod>2026-12-22</lastmod></url>", "", ["SiteIntegrityTest"]),
     ("Site: a data da FAQ em inglês fica para trás", "docs/en/faq.html",
-     "Guide of 28 Oct 2026, updated on 18 Dec 2026 for REau 0.4.1.</p>", "Guide of 28 Oct 2026, updated on 3 Nov 2026 for REau 0.4.1.</p>", ["SiteIntegrityTest"]),
+     "Guide of 28 Oct 2026, updated on 22 Dec 2026 for REau 0.4.1.</p>", "Guide of 28 Oct 2026, updated on 3 Nov 2026 for REau 0.4.1.</p>", ["SiteIntegrityTest"]),
     # O site nas nove línguas (SiteIntegrityTest, 16/12/2026).
     ("Site nove línguas: a página de privacidade em italiano some do sitemap", "docs/sitemap.xml",
-     "<url><loc>https://murkiriel.github.io/reau/it/privacy.html</loc><lastmod>2026-12-17</lastmod></url>", "", ["SiteIntegrityTest"]),
+     "<url><loc>https://murkiriel.github.io/reau/it/privacy.html</loc><lastmod>2026-12-22</lastmod></url>", "", ["SiteIntegrityTest"]),
     ("Site nove línguas: a data da FAQ em tailandês fica para trás", "docs/th/faq.html",
-     "อัปเดตเมื่อ 18 ธ.ค. 2026 สำหรับ REau 0.4.1</p>", "อัปเดตเมื่อ 3 พ.ย. 2026 สำหรับ REau 0.4.1</p>", ["SiteIntegrityTest"]),
+     "อัปเดตเมื่อ 22 ธ.ค. 2026 สำหรับ REau 0.4.1</p>", "อัปเดตเมื่อ 3 พ.ย. 2026 สำหรับ REau 0.4.1</p>", ["SiteIntegrityTest"]),
     # O FAQ de 17/12/2026: seção de problemas por sintoma, motos, links do APK e o servidor que fica ligado até reiniciar (SiteIntegrityTest).
     ("Site FAQ: a lista de motos perde a Guerrilla em alemão", "docs/de/faq.html",
      "Himalayan 450, Guerrilla 450, Bear 650, Hunter 350", "Himalayan 450, Bear 650, Hunter 350", ["SiteIntegrityTest"]),
@@ -1878,7 +1878,7 @@ MUTATIONS = [
     ("Site nove línguas: a página inicial da raiz não leva ao indonésio", "docs/index.html",
      '<a class="btn p" href="id/">Bahasa Indonesia</a>', "", ["SiteIntegrityTest"]),
     ("Site nove línguas: o site.js não conhece o indonésio", "docs/assets/site.js",
-     "var LANGS=['pt','en','es','it','de','fr','hi','th','id'],LRE='(pt|en|es|it|de|fr|hi|th|id)';", "var LANGS=['pt','en','es','it','de','fr','hi','th'],LRE='(pt|en|es|it|de|fr|hi|th)';", ["SiteIntegrityTest"]),
+     "var LANGS=['pt','en','es','it','de','fr','hi','th','id','ko'],LRE='(pt|en|es|it|de|fr|hi|th|id|ko)';", "var LANGS=['pt','en','es','it','de','fr','hi','th','ko'],LRE='(pt|en|es|it|de|fr|hi|th|ko)';", ["SiteIntegrityTest"]),
     ("Site nove línguas: o site.js tira a legenda em inglês de um idioma que não tem legenda", "docs/assets/site.js",
      "===l;})?l:'en';", "===l;})?l:l;", ["SiteIntegrityTest"]),
     ("Site Pod: o FAQ em inglês perde o link da versão de teste, só para as ferramentas de teste do Pod", "docs/en/faq.html",
@@ -1945,7 +1945,7 @@ MUTATIONS = [
     ('Site motos: o inglês perde o link da seção 17 na lista de motos', 'docs/en/faq.html',
      'see <a href="#s17">section 17</a>.', 'see section 17.', ['SiteIntegrityTest']),
     ('Site data: a data da FAQ em espanhol no sitemap fica um dia para trás', 'docs/sitemap.xml',
-     '<url><loc>https://murkiriel.github.io/reau/es/faq.html</loc><lastmod>2026-12-18</lastmod></url>', '<url><loc>https://murkiriel.github.io/reau/es/faq.html</loc><lastmod>2026-12-16</lastmod></url>', ['SiteIntegrityTest']),
+     '<url><loc>https://murkiriel.github.io/reau/es/faq.html</loc><lastmod>2026-12-22</lastmod></url>', '<url><loc>https://murkiriel.github.io/reau/es/faq.html</loc><lastmod>2026-12-16</lastmod></url>', ['SiteIntegrityTest']),
     ('Site dados: o texto dos serviços na internet em português volta a dizer fora do Brasil', 'app/src/main/res/values-pt/strings.xml',
      'vão ao Open-Meteo, na Europa;', 'vão ao Open-Meteo, na Europa, fora do Brasil;', ['AboutDataTextTest']),
     ('Site dados: o título dos serviços na internet em alemão volta a dizer Ausland', 'app/src/main/res/values-de/strings.xml',
@@ -17253,7 +17253,7 @@ MUTATIONS += [
      '<li><a href="https://github.com/Murkiriel/reau/blob/main/TERMS_OF_USE.id.md">Ketentuan penggunaan (Bahasa Indonesia)</a></li>', '', ESCOLHA),
 ]
 
-# Coreano (19/12/2026): o décimo idioma, o último da lista. O site em coreano ainda não existe: os links de ajuda caem no inglês.
+# Coreano (19/12/2026): o décimo idioma, o último da lista. O site em coreano existe desde 22/12/2026 (docs/ko), com as legendas dos vídeos em inglês.
 KO_RES = "app/src/main/res/"
 COREANO = ["AppLanguagesTest"]
 COREANO_TEXTOS = ["StringsParityTest"]
@@ -17309,8 +17309,28 @@ MUTATIONS += [
      "        <item>북</item>\n", "        <item>N</item>\n", COREANO_TEXTOS),
     ("Coreano: o aviso de que ninguém nativo revisou some", KO_RES + "values-ko/strings_language.xml",
      "<!-- 원어민 검수를 거치지 않은 번역입니다 (19/12/2026). -->\n", "", COREANO_TEXTOS),
-    ("Coreano: os links de ajuda do coreano vão a páginas do site que ainda não existem", MAIN + "ui/Help.kt",
-     '        "in", "id" -> "id"\n', '        "in", "id" -> "id"\n        "ko" -> "ko"\n', ["HelpTest"]),
+    ("Coreano: os links de ajuda do coreano voltam às páginas em inglês do site", MAIN + "ui/Help.kt",
+     '        "ko" -> "ko"\n', '', ["HelpTest"]),
+    ("Coreano: a página de privacidade perde o link dos termos em coreano", "docs/en/privacy.html",
+     '<li><a href="https://github.com/Murkiriel/reau/blob/main/TERMS_OF_USE.ko.md">이용 약관 (한국어)</a></li>', '', ["LanguageChoiceTest"]),
+    ("Coreano no site: a página de privacidade em coreano some do sitemap", "docs/sitemap.xml",
+     "<url><loc>https://murkiriel.github.io/reau/ko/privacy.html</loc><lastmod>2026-12-22</lastmod></url>", "", ["SiteIntegrityTest"]),
+    ("Coreano no site: a página em português perde o coreano do seletor", "docs/pt/faq.html",
+     '<a href="../ko/faq.html" hreflang="ko"', '<a href="../id/faq.html" hreflang="ko"', ["SiteIntegrityTest"]),
+    ("Coreano no site: a página em inglês perde o hreflang do coreano", "docs/en/index.html",
+     '<link rel="alternate" hreflang="ko" href="https://murkiriel.github.io/reau/ko/">', "", ["SiteIntegrityTest"]),
+    ("Coreano no site: a página inicial em coreano perde a nota da tradução", "docs/ko/index.html",
+     '<p class="note-small" style="color:var(--muted)">이 번역은', "<p>이 번역은", ["SiteIntegrityTest"]),
+    ("Coreano no site: a página em coreano não deixa a legenda coreana como a escolhida", "docs/ko/install.html",
+     'src="../videos/uso.en.ko.vtt" srclang="ko" label="한국어" default>', 'src="../videos/uso.en.ko.vtt" srclang="ko" label="한국어">', ["SiteSingleAppTest"]),
+    ("Coreano no site: a legenda coreana do vídeo em inglês tem outro tempo que a narração", "docs/videos/problemas.en.ko.vtt",
+     "00:00:00.000 -->", "00:00:00.500 -->", ["SiteSingleAppTest"]),
+    ("Coreano no site: a raiz toma o concani (kok) por coreano", "docs/index.html",
+     "toLowerCase().split('-')[0]", "toLowerCase().slice(0,2)", ["SiteIntegrityTest"]),
+    ("Coreano no site: a 404 não conhece o coreano", "docs/404.html",
+     '<a class="btn p" href="/reau/ko/">', '<a class="btn p" href="/reau/">', ["SiteIntegrityTest"]),
+    ("Coreano no site: o FAQ em coreano chama o grupo do painel de outro nome", "docs/ko/faq.html",
+     "설정, 계기판 표시", "설정, 계기판에서", ["SiteGroupNameTest"]),
     ("Coreano: o item de ligar o servidor volta ao nome em inglês do Android Auto", KO_RES + "values-ko/strings.xml",
      '<string name="notif_text_server_off">Android Auto의 개발자 설정에서 \\"헤드 유닛 서버 시작\\"을 켜세요</string>', '<string name="notif_text_server_off">Android Auto의 개발자 설정에서 \\"Start head unit server\\"를 켜세요</string>', ["UnresponsiveCardTest"]),
     ("Coreano: o cartão do reparo avisa contra o item errado com o nome em inglês", KO_RES + "values-ko/strings.xml",
