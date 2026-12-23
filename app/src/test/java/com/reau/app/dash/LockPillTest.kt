@@ -370,10 +370,16 @@ class LockPillTest {
     @Test
     fun `in the wallpaper mode nothing is eligible and nothing is read`() {
         val wall = LockPillGate(lock, true, { words }, { queue += it }, { pill.underChanged() })
-        wall.look { error("read") }
+        var reads = 0
+        wall.look {
+            reads++
+            null
+        }
         pass(100_000)
         assertNull(glass)
         assertNull(waitAt)
+        assertTrue(log.isEmpty())
+        assertEquals(0, reads)
     }
 
     @Test

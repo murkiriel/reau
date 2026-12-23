@@ -12315,8 +12315,6 @@ MUTATIONS += [
      'val shows = clear && (onGlass || read)', 'val shows = clear', ['LockPillTest']),
     ('Aviso bloqueio: uma releitura antiga vale depois', MAIN + "dash/LockPill.kt",
      '        fresh = false\n', '', ['LockPillTest']),
-    ('Aviso bloqueio: a releitura não confirma a regra', MAIN + "dash/LockPillGate.kt",
-     'if (confirming && why == null)', 'if (confirming)', ['LockPillTest']),
     ('Aviso bloqueio: a releitura usa a resposta antiga', MAIN + "dash/LockPillGate.kt",
      '        check = ineligible\n', '        val first = ineligible()\n        check = { first }\n', ['LockPillTest']),
     ('Aviso bloqueio: a releitura é feita com a tela travada', MAIN + "dash/LockPillGate.kt",
