@@ -44,6 +44,10 @@
         <item quantity="one">Das Dashboard war %1$d Minute lang weg, deshalb hat REau angehalten. Schalte es wieder ein, wenn das Motorrad an ist</item>
         <item quantity="other">Das Dashboard war %1$d Minuten lang weg, deshalb hat REau angehalten. Schalte es wieder ein, wenn das Motorrad an ist</item>
     </plurals>
+    <plurals name="notif_text_no_pod_stopped">
+        <item quantity="one">REau war %1$d Minute lang ohne Tripper Pod und ohne Zeichen von dir, deshalb hat er angehalten. Schalte ihn wieder ein, wenn du fährst</item>
+        <item quantity="other">REau war %1$d Minuten lang ohne Tripper Pod und ohne Zeichen von dir, deshalb hat er angehalten. Schalte ihn wieder ein, wenn du fährst</item>
+    </plurals>
     <string name="notif_title_dash_searching">Suche nach dem Dashboard</string>
     <string name="notif_text_dash_searching">REau versucht, sich mit dem WLAN des Dashboards zu verbinden</string>
     <string name="notif_text_dash_join_ask">Android fragt eventuell, ob es sich mit dem Dashboard verbinden soll: Tippe auf Verbinden</string>
@@ -304,9 +308,13 @@
     </plurals>
     <string name="log_keep_never">Nie</string>
     <string name="no_dash_stop_title">Ohne Dashboard von selbst ausschalten</string>
+    <string name="no_dash_stop_title_pod">Ohne Pod von selbst ausschalten</string>
     <string name="no_dash_stop_sub">Bleibt das Dashboard so lange weg (Motorrad ausgeschaltet und vergessen), hält die Projektion an, und eine Benachrichtigung sagt es</string>
+    <string name="no_dash_stop_sub_pod">Bleibt der Pod so lange ohne Zeichen von dir weg, hält die Projektion an, und eine Benachrichtigung sagt es. Zeigt er seine Uhr (keine Route), wartet sie mindestens 60 Minuten</string>
     <string name="no_dash_stop_sub_never">Die Projektion sucht weiter nach dem Dashboard, bis du sie ausschaltest: Das hält das Handy beschäftigt und verbraucht Akku</string>
+    <string name="no_dash_stop_sub_never_pod">Die Projektion bleibt an, bis du sie ausschaltest: Das hält das Handy beschäftigt und verbraucht Akku</string>
     <string name="no_dash_stop_info">Wenn das WLAN des Dashboards verschwindet und nicht zurückkommt (das Motorrad wurde ausgeschaltet), sucht REau weiter danach, mit Android Auto, dem Video und den Sperren des Handys aktiv, bis du auf Ausschalten tippst. Bei gewählter Zeit schaltet sich die Projektion nach dieser Zeit ohne Dashboard von selbst aus, wie es der Button Ausschalten täte, und eine Benachrichtigung nennt den Grund. Die Zählung beginnt neu, sobald das Dashboard zurückkommt; \"Keine Grenze\" sucht weiter, bis du auf Ausschalten tippst.</string>
+    <string name="no_dash_stop_info_pod">Wenn der Pod verschwindet (das Motorrad wurde ausgeschaltet), sucht REau weiter nach ihm, mit Android Auto und den Sperren des Handys aktiv. Bei gewählter Zeit schaltet sich die Projektion nach dieser Zeit ohne Pod und ohne Zeichen von dir von selbst aus, wie es der Button Ausschalten täte, und eine Benachrichtigung nennt den Grund. Ein Tippen in REau, Fahrt auf einer Route und ein Anruf starten die Zählung neu, ebenso die Rückkehr des Pods. Ohne Route wechselt der Pod zu seiner Uhr, auch bei eingeschaltetem Motorrad: Dann wartet REau mindestens 60 Minuten. \"Keine Grenze\" schaltet nie von selbst aus.</string>
     <string name="no_dash_stop_minutes">%1$d Min.</string>
     <string name="no_dash_stop_never">Keine Grenze</string>
     <string name="resume_after_kill_title">Auto-Fortsetzen (experimentell)</string>

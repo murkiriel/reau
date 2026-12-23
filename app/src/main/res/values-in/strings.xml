@@ -43,6 +43,9 @@
     <plurals name="notif_text_no_dash_stopped">
         <item quantity="other">Dasbor hilang selama %1$d menit, sehingga REau berhenti. Aktifkan lagi saat motor menyala</item>
     </plurals>
+    <plurals name="notif_text_no_pod_stopped">
+        <item quantity="other">REau berjalan tanpa Tripper Pod dan tanpa tanda dari Anda selama %1$d menit, sehingga berhenti. Aktifkan lagi saat Anda berkendara</item>
+    </plurals>
     <string name="notif_title_dash_searching">Mencari dasbor</string>
     <string name="notif_text_dash_searching">Mencoba menyambung ke Wi-Fi dasbor</string>
     <string name="notif_text_dash_join_ask">Android mungkin meminta untuk menyambung ke dasbor: ketuk Sambungkan</string>
@@ -302,9 +305,13 @@
     </plurals>
     <string name="log_keep_never">Tidak pernah</string>
     <string name="no_dash_stop_title">Nonaktif sendiri tanpa dasbor</string>
+    <string name="no_dash_stop_title_pod">Nonaktif sendiri tanpa Pod</string>
     <string name="no_dash_stop_sub">Jika dasbor menghilang selama waktu ini (motor dimatikan dan terlupakan), proyeksi berhenti dan sebuah notifikasi memberitahunya</string>
+    <string name="no_dash_stop_sub_pod">Jika Pod menghilang selama waktu ini tanpa tanda dari Anda, proyeksi berhenti dan sebuah notifikasi memberitahunya. Saat Pod menampilkan jam (tanpa rute), tunggunya minimal 60 menit</string>
     <string name="no_dash_stop_sub_never">Proyeksi terus mencari dasbor sampai Anda menonaktifkannya: ini membuat ponsel sibuk dan menguras baterai</string>
+    <string name="no_dash_stop_sub_never_pod">Proyeksi tetap aktif sampai Anda menonaktifkannya: ini membuat ponsel sibuk dan menguras baterai</string>
     <string name="no_dash_stop_info">Saat Wi-Fi dasbor hilang dan tidak kembali (motor sudah dimatikan), REau terus mencarinya, dengan Android Auto, video, dan kunci ponsel tetap aktif, sampai Anda mengetuk Nonaktifkan. Jika Anda memilih waktu, proyeksi menonaktifkan dirinya sendiri setelah waktu itu tanpa dasbor, seperti yang dilakukan tombol Nonaktifkan, dan sebuah notifikasi menjelaskan alasannya. Hitungan mulai lagi setiap kali dasbor kembali; \"Tanpa batas\" terus mencari sampai Anda mengetuk Nonaktifkan.</string>
+    <string name="no_dash_stop_info_pod">Saat Pod menghilang (motor sudah dimatikan), REau terus mencarinya, dengan Android Auto dan kunci ponsel tetap aktif. Jika Anda memilih waktu, proyeksi menonaktifkan dirinya sendiri setelah waktu itu tanpa Pod dan tanpa tanda dari Anda, seperti yang dilakukan tombol Nonaktifkan, dan sebuah notifikasi menjelaskan alasannya. Sentuhan di REau, rute yang sedang ditempuh, dan panggilan memulai lagi hitungan, begitu juga saat Pod kembali. Tanpa rute, Pod beralih ke jamnya, meskipun motor menyala: saat itu REau menunggu minimal 60 menit. \"Tanpa batas\" tidak pernah nonaktif sendiri.</string>
     <string name="no_dash_stop_minutes">%1$d mnt</string>
     <string name="no_dash_stop_never">Tanpa batas</string>
     <string name="resume_after_kill_title">Lanjut sendiri (eksperimental)</string>

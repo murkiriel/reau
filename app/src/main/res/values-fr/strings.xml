@@ -45,6 +45,11 @@
         <item quantity="many">Le tableau de bord a disparu pendant %1$d de minutes, alors REau s\'est arrêté. Réactivez-le quand la moto est allumée</item>
         <item quantity="other">Le tableau de bord a disparu pendant %1$d minutes, alors REau s\'est arrêté. Réactivez-le quand la moto est allumée</item>
     </plurals>
+    <plurals name="notif_text_no_pod_stopped">
+        <item quantity="one">REau est resté %1$d minute sans le Tripper Pod ni signe de votre part, alors il s\'est arrêté. Réactivez-le quand vous reprendrez la route</item>
+        <item quantity="many">REau est resté %1$d de minutes sans le Tripper Pod ni signe de votre part, alors il s\'est arrêté. Réactivez-le quand vous reprendrez la route</item>
+        <item quantity="other">REau est resté %1$d minutes sans le Tripper Pod ni signe de votre part, alors il s\'est arrêté. Réactivez-le quand vous reprendrez la route</item>
+    </plurals>
     <string name="notif_title_dash_searching">Recherche du tableau de bord</string>
     <string name="notif_text_dash_searching">Tentative de connexion au Wi-Fi du tableau de bord</string>
     <string name="notif_text_dash_join_ask">Android peut demander de se connecter au tableau de bord : touchez Se connecter</string>
@@ -306,9 +311,13 @@
     </plurals>
     <string name="log_keep_never">Jamais</string>
     <string name="no_dash_stop_title">Se désactiver seul sans le tableau de bord</string>
+    <string name="no_dash_stop_title_pod">Se désactiver seul sans le Pod</string>
     <string name="no_dash_stop_sub">Si le tableau de bord reste absent aussi longtemps (moto éteinte et oubliée), la projection s\'arrête et une notification le dit</string>
+    <string name="no_dash_stop_sub_pod">Si le Pod reste absent aussi longtemps sans signe de votre part, la projection s\'arrête et une notification le dit. Avec le Pod sur son horloge (sans itinéraire), elle attend au moins 60 min</string>
     <string name="no_dash_stop_sub_never">La projection cherche le tableau de bord jusqu\'à ce que vous la désactiviez : cela occupe le téléphone et vide la batterie</string>
+    <string name="no_dash_stop_sub_never_pod">La projection reste active jusqu\'à ce que vous la désactiviez : cela occupe le téléphone et vide la batterie</string>
     <string name="no_dash_stop_info">Quand le Wi-Fi du tableau de bord disparaît et ne revient pas (la moto a été éteinte), REau continue de le chercher, avec Android Auto, la vidéo et les verrous du téléphone maintenus, jusqu\'à ce que vous touchiez Désactiver. Si vous choisissez une durée, la projection se désactive seule après ce temps sans le tableau de bord, comme le ferait le bouton Désactiver, et une notification en donne la raison. Le décompte repart chaque fois que le tableau de bord revient ; \"Aucune limite\" continue de le chercher jusqu\'à ce que vous touchiez Désactiver.</string>
+    <string name="no_dash_stop_info_pod">Quand le Pod disparaît (la moto a été éteinte), REau continue de le chercher, avec Android Auto et les verrous du téléphone maintenus. Si vous choisissez une durée, la projection se désactive seule après ce temps sans le Pod ni signe de votre part, comme le ferait le bouton Désactiver, et une notification dit pourquoi. Un appui dans REau, un itinéraire qui avance ou un appel relance le décompte, tout comme le retour du Pod. Sans itinéraire, le Pod passe à son horloge, même avec la moto allumée : REau attend alors au moins 60 min. \"Aucune limite\" ne se désactive jamais seul.</string>
     <string name="no_dash_stop_minutes">%1$d min</string>
     <string name="no_dash_stop_never">Aucune limite</string>
     <string name="resume_after_kill_title">Reprendre seul (expérimental)</string>

@@ -45,6 +45,11 @@
         <item quantity="many">Il cruscotto è sparito per %1$d di minuti, quindi REau si è fermato. Riattivalo quando la moto è accesa</item>
         <item quantity="other">Il cruscotto è sparito per %1$d minuti, quindi REau si è fermato. Riattivalo quando la moto è accesa</item>
     </plurals>
+    <plurals name="notif_text_no_pod_stopped">
+        <item quantity="one">REau è rimasto %1$d minuto senza il Tripper Pod e senza alcun tuo segnale, quindi si è fermato. Riattivalo quando torni in sella</item>
+        <item quantity="many">REau è rimasto %1$d di minuti senza il Tripper Pod e senza alcun tuo segnale, quindi si è fermato. Riattivalo quando torni in sella</item>
+        <item quantity="other">REau è rimasto %1$d minuti senza il Tripper Pod e senza alcun tuo segnale, quindi si è fermato. Riattivalo quando torni in sella</item>
+    </plurals>
     <string name="notif_title_dash_searching">Ricerca del cruscotto</string>
     <string name="notif_text_dash_searching">Provo a collegarmi al Wi-Fi del cruscotto</string>
     <string name="notif_text_dash_join_ask">Android potrebbe chiedere di collegarsi al cruscotto: tocca Connetti</string>
@@ -306,9 +311,13 @@
     </plurals>
     <string name="log_keep_never">Mai</string>
     <string name="no_dash_stop_title">Disattiva da solo senza il cruscotto</string>
+    <string name="no_dash_stop_title_pod">Disattiva da solo senza il Pod</string>
     <string name="no_dash_stop_sub">Se il cruscotto resta assente per questo tempo (moto spenta e dimenticata), la proiezione si ferma e una notifica lo dice</string>
+    <string name="no_dash_stop_sub_pod">Se il Pod resta assente per questo tempo senza alcun tuo segnale, la proiezione si ferma e una notifica lo dice. Con il Pod sull\'orologio (nessun percorso), aspetta almeno 60 min</string>
     <string name="no_dash_stop_sub_never">La proiezione continua a cercare il cruscotto finché non la disattivi: tiene il telefono occupato e consuma batteria</string>
+    <string name="no_dash_stop_sub_never_pod">La proiezione resta attiva finché non la disattivi: tiene il telefono occupato e consuma batteria</string>
     <string name="no_dash_stop_info">Quando il Wi-Fi del cruscotto sparisce e non torna (la moto è stata spenta), REau continua a cercarlo, con Android Auto, il video e i blocchi del telefono attivi, finché non tocchi Disattiva. Se scegli un tempo, la proiezione si disattiva da sola dopo quel tempo senza il cruscotto, come farebbe il pulsante Disattiva, e una notifica ne spiega il motivo. Il conteggio riparte ogni volta che il cruscotto torna; \"Nessun limite\" continua a cercarlo finché non tocchi Disattiva.</string>
+    <string name="no_dash_stop_info_pod">Quando il Pod sparisce (la moto è stata spenta), REau continua a cercarlo, con Android Auto e i blocchi del telefono attivi. Se scegli un tempo, la proiezione si disattiva da sola dopo quel tempo senza il Pod e senza alcun tuo segnale, come farebbe il pulsante Disattiva, e una notifica ne spiega il motivo. Un tocco su REau, un percorso che avanza e una chiamata fanno ripartire il conteggio, e così il ritorno del Pod. Senza percorso il Pod passa all\'orologio, anche con la moto accesa: in quel caso REau aspetta almeno 60 min. \"Nessun limite\" non si disattiva mai da solo.</string>
     <string name="no_dash_stop_minutes">%1$d min</string>
     <string name="no_dash_stop_never">Nessun limite</string>
     <string name="resume_after_kill_title">Riprendi da solo (sperimentale)</string>

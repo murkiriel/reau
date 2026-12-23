@@ -47,6 +47,10 @@
         <item quantity="one">The dash was gone for %1$d minute, so REau stopped. Turn it on again when the bike is on</item>
         <item quantity="other">The dash was gone for %1$d minutes, so REau stopped. Turn it on again when the bike is on</item>
     </plurals>
+    <plurals name="notif_text_no_pod_stopped">
+        <item quantity="one">REau had no Tripper Pod and no sign of you for %1$d minute, so it stopped. Turn it on again when you ride</item>
+        <item quantity="other">REau had no Tripper Pod and no sign of you for %1$d minutes, so it stopped. Turn it on again when you ride</item>
+    </plurals>
     <string name="notif_title_dash_searching">Looking for the dash</string>
     <string name="notif_text_dash_searching">Trying to join the dash’s Wi-Fi</string>
     <string name="notif_text_dash_join_ask">Android may ask to connect to the dash: tap Connect</string>
@@ -352,9 +356,13 @@
     </plurals>
     <string name="log_keep_never">Never</string>
     <string name="no_dash_stop_title">Turn off by itself without the dash</string>
+    <string name="no_dash_stop_title_pod">Turn off by itself without the Pod</string>
     <string name="no_dash_stop_sub">If the dash stays gone this long (the bike switched off and forgotten), the projection stops and a notification says so</string>
+    <string name="no_dash_stop_sub_pod">If the Pod stays gone this long with no sign of you, the projection stops and a notification says so. With the Pod on its clock (no route), it waits at least 60 min</string>
     <string name="no_dash_stop_sub_never">The projection keeps asking for the dash until you turn it off: that keeps the phone busy and drains the battery</string>
+    <string name="no_dash_stop_sub_never_pod">The projection stays on until you turn it off: that keeps the phone busy and drains the battery</string>
     <string name="no_dash_stop_info">When the dash’s Wi-Fi goes away and does not come back (the bike was switched off), REau keeps asking for it, with Android Auto, the video and the phone’s locks held, until you tap Turn off. If you pick a time, the projection turns itself off after that long without the dash, as the Turn off button would, and a notification says why. The count starts again whenever the dash comes back; \"No limit\" keeps asking until you tap Turn off.</string>
+    <string name="no_dash_stop_info_pod">When the Pod goes away (the bike was switched off), REau keeps looking for it, with Android Auto and the phone’s locks held. If you pick a time, the projection turns itself off after that long without the Pod and without a sign of you, as the Turn off button would, and a notification says why. A touch on REau, a route that is moving and a call start the count again, and so does the Pod coming back. With no route the Pod goes to its clock, even with the bike on: then REau waits at least 60 min. \"No limit\" never turns off by itself.</string>
     <string name="no_dash_stop_minutes">%1$d min</string>
     <string name="no_dash_stop_never">No limit</string>
     <string name="resume_after_kill_title">Resume by itself (experimental)</string>

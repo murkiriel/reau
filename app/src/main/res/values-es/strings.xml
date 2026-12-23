@@ -45,6 +45,11 @@
         <item quantity="many">El tablero no apareció durante %1$d de minutos, así que REau se detuvo. Vuelve a encender la proyección cuando enciendas la moto</item>
         <item quantity="other">El tablero no apareció durante %1$d minutos, así que REau se detuvo. Vuelve a encender la proyección cuando enciendas la moto</item>
     </plurals>
+    <plurals name="notif_text_no_pod_stopped">
+        <item quantity="one">REau estuvo %1$d minuto sin el Tripper Pod y sin ninguna señal tuya, así que se detuvo. Vuelve a encenderlo cuando salgas a rodar</item>
+        <item quantity="many">REau estuvo %1$d de minutos sin el Tripper Pod y sin ninguna señal tuya, así que se detuvo. Vuelve a encenderlo cuando salgas a rodar</item>
+        <item quantity="other">REau estuvo %1$d minutos sin el Tripper Pod y sin ninguna señal tuya, así que se detuvo. Vuelve a encenderlo cuando salgas a rodar</item>
+    </plurals>
     <string name="notif_title_dash_searching">Buscando el tablero</string>
     <string name="notif_text_dash_searching">Intentando unirse al Wi-Fi del tablero</string>
     <string name="notif_text_dash_join_ask">Android puede pedir conectarse al tablero: toca Conectar</string>
@@ -311,9 +316,13 @@
     </plurals>
     <string name="log_keep_never">Nunca</string>
     <string name="no_dash_stop_title">Apagarse solo sin el tablero</string>
+    <string name="no_dash_stop_title_pod">Apagarse solo sin el Pod</string>
     <string name="no_dash_stop_sub">Si el tablero falta tanto tiempo (la moto se apagó y se olvidó), la proyección se detiene y una notificación lo avisa</string>
+    <string name="no_dash_stop_sub_pod">Si el Pod falta tanto tiempo sin ninguna señal tuya, la proyección se detiene y una notificación lo avisa. Con el Pod en su reloj (sin ruta), espera al menos 60 min</string>
     <string name="no_dash_stop_sub_never">La proyección sigue pidiendo el tablero hasta que la apagues: eso mantiene ocupado el teléfono y gasta batería</string>
+    <string name="no_dash_stop_sub_never_pod">La proyección sigue encendida hasta que la apagues: eso mantiene ocupado el teléfono y gasta batería</string>
     <string name="no_dash_stop_info">Cuando el Wi-Fi del tablero desaparece y no vuelve (la moto se apagó), REau sigue pidiéndolo, con Android Auto, el video y los bloqueos del teléfono activos, hasta que toques Apagar. Si eliges un tiempo, la proyección se apaga sola tras ese tiempo sin el tablero, como lo haría el botón Apagar, y una notificación dice por qué. La cuenta empieza de nuevo cada vez que el tablero vuelve; \"Sin límite\" sigue pidiéndolo hasta que toques Apagar.</string>
+    <string name="no_dash_stop_info_pod">Cuando el Pod desaparece (la moto se apagó), REau sigue buscándolo, con Android Auto y los bloqueos del teléfono activos. Si eliges un tiempo, la proyección se apaga sola tras ese tiempo sin el Pod y sin ninguna señal tuya, como lo haría el botón Apagar, y una notificación dice por qué. Un toque en REau, una ruta que avanza y una llamada reinician la cuenta, igual que la vuelta del Pod. Sin ruta, el Pod pasa a su reloj, incluso con la moto encendida: en ese caso REau espera al menos 60 min. \"Sin límite\" nunca se apaga solo.</string>
     <string name="no_dash_stop_minutes">%1$d min</string>
     <string name="no_dash_stop_never">Sin límite</string>
     <string name="resume_after_kill_title">Retomar solo (experimental)</string>
