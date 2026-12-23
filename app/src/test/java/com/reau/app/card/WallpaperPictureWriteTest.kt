@@ -44,6 +44,15 @@ class WallpaperPictureWriteTest {
     }
 
     @Test
+    fun `a folder that cannot be made is a phone with no room, and the source is not opened`() {
+        File(tmp.root, "file").writeText("in the way")
+        var opened = false
+        val outcome = WallpaperStore(File(tmp.root, "file/u1"), imaging(goes, goes)).import({ opened = true; ByteArrayInputStream(byteArrayOf(1)) })
+        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.NO_ROOM), outcome)
+        assertFalse(opened)
+    }
+
+    @Test
     fun `written whole, it is the rider's own`() {
         assertEquals(com.reau.app.settings.REauSettings.OWN_CARD, taken("d", imaging(goes, goes))?.cardImage)
     }

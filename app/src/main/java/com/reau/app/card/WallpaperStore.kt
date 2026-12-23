@@ -128,6 +128,8 @@ class WallpaperStore(
         val frame = folder.temp(FRAME + TEMP)
         return try {
             dir.mkdirs()
+            // The app's own folder that cannot be made is the phone's room, not the picture (the file inside it would only say it was not found).
+            if (!dir.isDirectory) throw WallpaperFailure(WallpaperProblem.NO_ROOM)
             val bytes = copyLimited(open() ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE), incoming)
             val info = imaging.keepOriginal(incoming, original)
             imaging.drawFrame(original, frame, WallpaperParams.DEFAULT)

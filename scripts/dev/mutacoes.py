@@ -19538,6 +19538,7 @@ MUTATIONS += [
     (_GS + "o endereço que não responde é tentado para sempre", MAIN + "card/WallpaperMigration.kt", "outcome.problem in FOR_GOOD || lastTry() ->", "outcome.problem in FOR_GOOD ->", ["WallpaperMigrationTest"]),
     (_GS + "cada volta da tela gasta uma tentativa", MAIN + "card/WallpaperMigration.kt", "        if (!counted.compareAndSet(false, true)) return false\n", "", ["WallpaperMigrationTest"]),
     (_GS + "as tentativas não são guardadas", MAIN + "card/WallpaperMigration.kt", "        prefs.edit { putInt(KEY_TRIES, tries) }\n", "", ["WallpaperMigrationTest"]),
+    (_GS + "a pasta que não se cria vira imagem ilegível", MAIN + "card/WallpaperStore.kt", "            if (!dir.isDirectory) throw WallpaperFailure(WallpaperProblem.NO_ROOM)\n", "", ["WallpaperPictureWriteTest"]),
     (_GS + "remover não libera espaço quando o estado não grava", GF, "        discard(id)\n        try {\n            keep(kept)\n", "        try {\n            keep(kept)\n            discard(id)\n", _GST),
     (_GS + "remover cai", GF, "        try {\n            keep(kept)\n        } catch (e: IOException) {", "        try {\n            keep(kept)\n        } catch (e: java.util.zip.ZipException) {", _GST),
     (_GS + "a galeria aponta para uma imagem removida", GF, "isUserId(it) && dirOf(it).isDirectory }", "isUserId(it) }", _GST),
