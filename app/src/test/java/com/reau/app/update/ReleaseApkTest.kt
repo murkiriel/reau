@@ -63,6 +63,49 @@ class ReleaseApkTest {
         assertEquals("https://github.com/Murkiriel/reau/releases", UpdateCard.safePage("https://github.com/Mur\u212Airiel/reau/releases/tag/v0.5.0"))
     }
 
+    @Test
+    fun `a page of the project is https, github dot com and this repository, however the owner and repository are written`() {
+        for (page in listOf(
+            "https://github.com/Murkiriel/reau/releases/tag/v0.5.0",
+            "https://github.com/murkiriel/reau/releases/tag/v0.5.0",
+            "https://github.com/MurKiriel/REau/releases/tag/v0.5.0",
+            "https://github.com/murkiriel/reau/releases/tag/dev-build",
+            "https://github.com/murkiriel/reau/releases",
+        )) {
+            assertTrue(page, ReleaseApk.isOwn(page))
+            assertEquals(page, UpdateCard.safePage(page))
+        }
+    }
+
+    @Test
+    fun `a look-alike or an address a browser would take elsewhere is not the project's page`() {
+        val project = "https://github.com/murkiriel/reau/"
+        for (page in listOf(
+            "http://github.com/murkiriel/reau/releases",
+            "https://www.github.com/murkiriel/reau/releases",
+            "https://github.com.evil.example/murkiriel/reau/releases",
+            "https://github.com@evil.example/murkiriel/reau/releases",
+            "https://evil.example/https://github.com/murkiriel/reau/releases",
+            "https://github.co/murkiriel/reau/releases",
+            "https://github.com:8443/murkiriel/reau/releases",
+            "https://github.com//murkiriel/reau/releases",
+            "https://github.com/murkiriel/reau-evil/releases",
+            "https://github.com/murkiriel-evil/reau/releases",
+            "https://github.com/evil/reau/releases",
+            "https://github.com/murk\u0131riel/reau/releases",
+            "https://github.com/murkiriel/reau",
+            project + "../../evil/app/releases",
+            project + "releases/%2e%2e/%2E%2E/evil",
+            project + "releases/.%2E/.%2e/evil",
+            project + "..\\..\\evil",
+            project + ".\t./.\n./evil",
+            project + "releases/tag/v0.5.0 https://evil.example",
+        )) {
+            assertFalse(page, ReleaseApk.isOwn(page))
+            assertEquals(page, "https://github.com/Murkiriel/reau/releases", UpdateCard.safePage(page))
+        }
+    }
+
     // ── the published app's choice ──
 
     @Test

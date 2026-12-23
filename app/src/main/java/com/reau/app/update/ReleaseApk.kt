@@ -22,12 +22,17 @@ internal object ReleaseApk {
      * Whether [url] starts with [prefix], one of the project's own addresses: `https://github.com/` exactly, and the owner and the repository after it in any case (GitHub ignores
      * their case, and since December 2026 it answers `murkiriel/reau`: a page and an APK under it are the project's own as much as under `Murkiriel/reau`). Only ASCII counts there, so a
      * look-alike letter of another alphabet whose lower case is an ASCII one (the Kelvin sign for `k`) never passes for it.
+     * What follows the prefix may not lead out of the repository in the browser that opens it: no `..` (written or as `%2e`, with `/` or a backslash, which a browser reads as `/`), and no space,
+     * control or non-ASCII character (a browser drops a tab or a line break, which would join two dots).
      */
     fun isOwn(url: String, prefix: String = ReleaseCheck.RELEASES_PREFIX): Boolean {
         if (!prefix.startsWith(GITHUB) || !url.startsWith(GITHUB) || url.length < prefix.length) return false
         val path = url.substring(GITHUB.length, prefix.length)
-        return path.all { it.code < ASCII_END } && path.equals(prefix.substring(GITHUB.length), ignoreCase = true)
+        return path.all { it.code < ASCII_END } && path.equals(prefix.substring(GITHUB.length), ignoreCase = true) && staysThere(url.substring(prefix.length))
     }
+
+    private fun staysThere(rest: String): Boolean =
+        rest.all { it in '!'..'~' } && ".." !in rest && !rest.contains("%2e", ignoreCase = true)
 
     private const val GITHUB = "https://github.com/"
     private const val ASCII_END = 128

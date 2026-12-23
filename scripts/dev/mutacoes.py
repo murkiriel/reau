@@ -19613,5 +19613,14 @@ MUTATIONS += [
      "    init { handler.post { audioDeviceWatch.stop() } }\n", ["LiveSidesInitOrderTest"]),
 ]
 
+# 23/12/2026: what follows the project's prefix may not take the browser to another repository.
+_PG = MAIN + "update/ReleaseApk.kt"
+MUTATIONS += [
+    ("dono/caminho: duas voltas saem do repositório", _PG, '&& ".." !in rest && !rest', "&& !rest", ["ReleaseApkTest"]),
+    ("dono/caminho: o ponto codificado sai do repositório", _PG, ' && !rest.contains("%2e", ignoreCase = true)', "", ["ReleaseApkTest"]),
+    ("dono/caminho: tabulação e espaço passam", _PG, "rest.all { it in '!'..'~' } && ", "", ["ReleaseApkTest"]),
+    ("dono/caminho: o resto do endereço não é olhado", _PG, " && staysThere(url.substring(prefix.length))", "", ["ReleaseApkTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
