@@ -116,7 +116,7 @@ internal class PodSides(
         drivingSide = drivingSide::side,
         night = ::isNight,
         is24Hour = { DateFormat.is24HourFormat(appContext) },
-        imperial = { NavUnits.imperial(null, region) },
+        imperial = { NavUnits.podImperial(tuned.podDistanceUnit, region) },
         noNetwork = noNetwork::without,
         battery = ::batteryNow,
     )
@@ -387,6 +387,7 @@ internal class PodSides(
         com.reau.app.devtools.PodFaultInjection.reset()
         NavMotion.shared.reset()
         note("the pod mode is on: the pod takes the dash's place, and Android Auto's picture goes nowhere (${store.describe()})")
+        note(NavUnits.podLine(tuned.podDistanceUnit, region))
         // A missing Bluetooth permission is said once by the first scan ([PodGatt.ScanBlockNote]), with the cause apart from a Bluetooth that is off.
         handler.post {
             // Sides are used for run after run: nothing of the last one (a ringing call, a route, its counts) is in this one.
@@ -428,6 +429,11 @@ internal class PodSides(
         // The network server's switches count at once, as in the dash's mode; its sound switch is not the pod's (no sound goes to the browser).
         if (before.webView != settings.webView || before.webTouch != settings.webTouch) web?.apply(settings.webView, settings.webTouch)
         if (before.webView != settings.webView) handler.post { watchedChanged() }
+        // The unit of the pod's distances is read at each screen: the next tick has it.
+        if (before.podDistanceUnit != settings.podDistanceUnit) {
+            note(NavUnits.podLine(tuned.podDistanceUnit, region))
+            wakeTick()
+        }
         // The map theme or the location switch counts at once, as in the dash's mode: the pod's screens and Android Auto.
         if (LiveTuning.Step.NIGHT_NOW in LiveTuning.steps(before, settings)) {
             handler.post {

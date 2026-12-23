@@ -113,7 +113,13 @@ class PodNavAdapter(
     /** Whether the last screen with a distance was an arrival maneuver [ARRIVED_M] or less away: the route's end that follows is the rider's arrival, not a lost route. */
     private var arrived = false
 
-    private class Known(val icon: Int, val meters: Int, val atMs: Long, val screen: PodScreen.Nav)
+    private class Known(val icon: Int, val meters: Int, val total: Int, val atMs: Long, val screen: PodScreen.Nav) {
+        /** The screen as it was sent, its distances in the unit of now: the rider may have changed it since. */
+        fun screen(imperial: Boolean): PodScreen.Nav = screen.copy(
+            distance = PodProtocol.distanceOf(meters, imperial),
+            bottom = if (screen.bottom is PodBottom.Total) PodBottom.Total(PodProtocol.distanceOf(total, imperial)) else screen.bottom,
+        )
+    }
 
     /** Forgets the route and everything held of it (a new ride with the same adapter). */
     fun reset() {
@@ -185,7 +191,7 @@ class PodNavAdapter(
     /** A distance was shown: it is what a later guidance with none keeps, unless this was the arrival (the next route starts with none). */
     private fun noteDistance(g: NavGuidance, screen: PodScreen.Nav, now: Long) {
         arrived = screen.icon in ARRIVAL_ICONS && g.distanceToManeuverMeters <= ARRIVED_M
-        known = if (arrived) null else Known(screen.icon, g.distanceToManeuverMeters, now, screen)
+        known = if (arrived) null else Known(screen.icon, g.distanceToManeuverMeters, g.distanceRemainingMeters, now, screen)
     }
 
     /** Whether [g] is an active guidance that says no distance when none was seen in this route: nothing true to draw on a navigation screen, whatever its icon says. */
@@ -234,7 +240,7 @@ class PodNavAdapter(
      */
     private fun keptScreen(g: NavGuidance, now: Long, o: PodNavOptions): PodScreen.Nav? {
         val k = known?.takeIf { now - it.atMs <= HOLD_MS } ?: return null
-        return if (iconOf(g, now, o) == k.icon) navScreen(g, now, o, k.meters) else k.screen
+        return if (iconOf(g, now, o) == k.icon) navScreen(g, now, o, k.meters) else k.screen(o.imperial)
     }
 
     private fun waitingIcon(o: PodNavOptions): Int = when {

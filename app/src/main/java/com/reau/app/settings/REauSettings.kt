@@ -54,6 +54,8 @@ data class REauSettings(
      * larger (20 % over, fewer apps in the bar) count, with the 1080 frame, [PodLandscapeSize.uprightLarge]). It counts from the next Ligar; a [podDensity] of the rider's own wins over it. Apart from [density].
      */
     val podLandscapeSize: PodLandscapeSize = PodLandscapeSize.DEFAULT,
+    /** The unit of the distances on the Tripper Pod ([PodDistanceUnit]); read at each screen of the pod, so a change counts at once. The dash has its own, which it tells. */
+    val podDistanceUnit: PodDistanceUnit = PodDistanceUnit.AUTO,
     val marginW: Int = 0,
     val marginH: Int = 0,
     val fit: Fit = Fit.WHOLE_VISIBLE,

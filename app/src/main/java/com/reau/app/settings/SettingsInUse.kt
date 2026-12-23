@@ -37,6 +37,8 @@ object SettingsInUse {
         "buttonX", "buttonY", "buttonSize", "joystick",
         // The Tripper Pod's own density and size option are said by the pod's line of the video asked of Android Auto, not by the dash's line.
         "podDensity", "podResolution", "podOrientation", "podLandscapeSize",
+        // Its unit is said by the pod's own line ([com.reau.app.dash.nav.NavUnits.podLine]).
+        "podDistanceUnit",
         // The daily update check says itself in the log each time it runs ([com.reau.app.update.UpdateNotice.logLine]).
         "updateNotice",
         // The millisecond clock says itself in the log when it goes on or off (the compositor's line).

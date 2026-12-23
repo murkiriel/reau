@@ -361,6 +361,10 @@
     <string name="pod_landscape_size_sub_large_upright">키와 버튼이 더 크고, 앱 바 전체 표시(1080p 영상)</string>
     <string name="pod_landscape_size_sub_larger_upright">더욱 크고, 바의 앱이 줄며 나머지는 그리드에 표시(1080p 영상)</string>
     <string name="pod_landscape_size_info">Android Auto의 키와 버튼 크기입니다. 크게 할수록 키와 버튼이 커지고 사이드 바의 앱이 줄어들며(나머지는 앱 그리드에 있습니다), 세로에서는 1080p 영상일 때만 적용되어 크게는 최대 16 %, 더 크게는 최대 20 %까지이고, 크게는 앱 바 전체를 유지합니다. Android Auto에 크기를 알리는 다음 \"켜기\"부터 적용됩니다.</string>
+    <string name="pod_unit_title">거리 단위</string>
+    <string name="pod_unit_auto">자동</string>
+    <string name="pod_unit_sub">Pod에 표시됩니다. 자동은 휴대전화의 지역을 따릅니다.</string>
+    <string name="pod_unit_info">Pod에 표시되는 거리(회전 지점까지, 경로 끝까지)의 단위입니다. 자동은 휴대전화 언어의 지역을 따르며, 예를 들어 영어(미국)이면 마일입니다. 킬로미터는 미터와 킬로미터로, 마일은 피트와 마일로 표시합니다.</string>
     <string name="pod_screen_back_title">REau로 돌아갈까요?</string>
     <string name="pod_screen_back_text">Android Auto 화면이 닫힙니다. 화살표는 계속 Pod으로 전송됩니다.</string>
     <string name="pod_screen_back_yes">돌아가기</string>

@@ -51,6 +51,7 @@ import com.reau.app.R
 import com.reau.app.settings.PanelChoice
 import com.reau.app.settings.PanelQuestionStore
 import com.reau.app.settings.PanelType
+import com.reau.app.settings.PodDistanceUnit
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.Info
 import com.reau.app.ui.components.RowAction
@@ -120,6 +121,7 @@ internal fun PanelTypeGroup(
                 add { PodOrientationRow(s, change, locked = !enabled) }
                 // The size of Android Auto's controls counts on its side (Normal, Large, Larger) and upright (only Large, a little, with a 1080p picture): the row is drawn in both, with the upright words when upright.
                 add { PodLandscapeSizeRow(s, change) }
+                add { PodDistanceUnitRow(s, change) }
             }
         },
         tag = "group_panel_type",
@@ -284,5 +286,20 @@ private fun PodLandscapeSizeRow(s: REauSettings, change: (REauSettings) -> Unit)
         sizes.indexOf(s.podLandscapeSize), { change(s.copy(podLandscapeSize = sizes[it])) },
         sub = stringResource(uprightSubs.takeIf { upright }?.get(s.podLandscapeSize) ?: subs.getValue(s.podLandscapeSize)), tag = "pod_landscape_size",
         info = Info(stringResource(R.string.pod_landscape_size_title), stringResource(R.string.pod_landscape_size_info)),
+    )
+}
+
+/** The unit of the distances on the Pod ([PodDistanceUnit]): by the phone's region, kilometres or miles, as three segments. Taken at once with the projection on. */
+@Composable
+private fun PodDistanceUnitRow(s: REauSettings, change: (REauSettings) -> Unit) {
+    val names = mapOf(
+        PodDistanceUnit.AUTO to R.string.pod_unit_auto, PodDistanceUnit.KILOMETERS to R.string.bike_km, PodDistanceUnit.MILES to R.string.bike_miles,
+    )
+    val units = PodDistanceUnit.entries
+    SegmentedRow(
+        stringResource(R.string.pod_unit_title), units.map { stringResource(names.getValue(it)) to "pod_unit_${it.name.lowercase()}" },
+        units.indexOf(s.podDistanceUnit), { change(s.copy(podDistanceUnit = units[it])) },
+        sub = stringResource(R.string.pod_unit_sub), now = true, tag = "pod_unit",
+        info = Info(stringResource(R.string.pod_unit_title), stringResource(R.string.pod_unit_info)),
     )
 }

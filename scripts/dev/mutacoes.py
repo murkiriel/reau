@@ -14534,9 +14534,9 @@ MUTATIONS += [
     ('Pod fix7: a distância guardada dura um instante a mais', PODNAV,
      'val k = known?.takeIf { now - it.atMs <= HOLD_MS } ?: return null', 'val k = known?.takeIf { now - it.atMs <= HOLD_MS + 1 } ?: return null', PODNAVT),
     ('Pod fix7: a distância conhecida não é guardada', PODNAV,
-     'known = if (arrived) null else Known(screen.icon, g.distanceToManeuverMeters, now, screen)', 'known = null', PODNAVT),
+     'known = if (arrived) null else Known(screen.icon, g.distanceToManeuverMeters, g.distanceRemainingMeters, now, screen)', 'known = null', PODNAVT),
     ('Pod fix7: a distância guardada é a de zero', PODNAV,
-     'known = if (arrived) null else Known(screen.icon, g.distanceToManeuverMeters, now, screen)', 'known = if (arrived) null else Known(screen.icon, 0, now, screen)', PODNAVT),
+     'known = if (arrived) null else Known(screen.icon, g.distanceToManeuverMeters, g.distanceRemainingMeters, now, screen)', 'known = if (arrived) null else Known(screen.icon, 0, g.distanceRemainingMeters, now, screen)', PODNAVT),
     ('Pod fix7: a distância desconhecida não é guardada só depois de uma conhecida', PODNAV,
      'if (screen is PodScreen.Nav && guidance.active && guidance.distanceToManeuverMeters >= 0) noteDistance', 'if (screen is PodScreen.Nav && guidance.active) noteDistance', PODNAVT),
     ('Pod fix7: a guia sem distância continua rota que anda', PODNAV,
@@ -19620,6 +19620,27 @@ MUTATIONS += [
     ("dono/caminho: o ponto codificado sai do repositório", _PG, ' && !rest.contains("%2e", ignoreCase = true)', "", ["ReleaseApkTest"]),
     ("dono/caminho: tabulação e espaço passam", _PG, "rest.all { it in '!'..'~' } && ", "", ["ReleaseApkTest"]),
     ("dono/caminho: o resto do endereço não é olhado", _PG, " && staysThere(url.substring(prefix.length))", "", ["ReleaseApkTest"]),
+]
+
+# Pod, a unidade das distâncias (23/12/2026): automática pela região, ou a escolhida, em tudo o que vai ao Pod.
+_PU = "Pod unidade: "
+_PUT = ["PodDistanceUnitTest"]
+MUTATIONS += [
+    (_PU + "o Automático é sempre em quilômetros", MAIN + "dash/nav/NavUnits.kt", "PodDistanceUnit.AUTO -> imperial(null, region)", "PodDistanceUnit.AUTO -> false", _PUT),
+    (_PU + "Quilômetros segue a região", MAIN + "dash/nav/NavUnits.kt", "PodDistanceUnit.KILOMETERS -> false", "PodDistanceUnit.KILOMETERS -> imperial(null, region)", _PUT),
+    (_PU + "Milhas segue a região", MAIN + "dash/nav/NavUnits.kt", "PodDistanceUnit.MILES -> true", "PodDistanceUnit.MILES -> imperial(null, region)", _PUT),
+    (_PU + "nasce em milhas", MAIN + "settings/REauSettings.kt", "val podDistanceUnit: PodDistanceUnit = PodDistanceUnit.AUTO", "val podDistanceUnit: PodDistanceUnit = PodDistanceUnit.MILES", _PUT),
+    (_PU + "a escolha não é guardada", MAIN + "settings/SettingsStore.kt", "            putString(KEY_POD_DISTANCE_UNIT, s.podDistanceUnit.name)\n", "", _PUT),
+    (_PU + "a escolha guardada não é lida", MAIN + "settings/SettingsStore.kt",
+     "podDistanceUnit = enumOr(prefs.getString(KEY_POD_DISTANCE_UNIT, null), defaults.podDistanceUnit),", "podDistanceUnit = defaults.podDistanceUnit,", _PUT),
+    (_PU + "o Pod não lê a escolha", MAIN + "service/PodSides.kt", "NavUnits.podImperial(tuned.podDistanceUnit, region) },", "NavUnits.imperial(null, region) },", _PUT),
+    (_PU + "a troca não é dita no registro do Pod", MAIN + "service/PodSides.kt", "if (before.podDistanceUnit != settings.podDistanceUnit) {", "if (false) {", _PUT),
+    (_PU + "a tela mantida fica com a distância da unidade velha", POD + "PodNavAdapter.kt", "distance = PodProtocol.distanceOf(meters, imperial),", "distance = screen.distance,", _PUT),
+    (_PU + "a tela mantida fica com o total da unidade velha", POD + "PodNavAdapter.kt",
+     "bottom = if (screen.bottom is PodBottom.Total) PodBottom.Total(PodProtocol.distanceOf(total, imperial)) else screen.bottom,", "bottom = screen.bottom,", _PUT),
+    (_PU + "o total da rota não segue a unidade", POD + "PodNavAdapter.kt", "PodProtocol.distanceOf(g.distanceRemainingMeters, o.imperial)", "PodProtocol.distanceOf(g.distanceRemainingMeters)", _PUT),
+    (_PU + "a linha aparece com o Dash", MAIN + "ui/PanelTypeUi.kt",
+     "                add { PodDistanceUnitRow(s, change) }\n            }\n", "            }\n            add { PodDistanceUnitRow(s, change) }\n", _PUT),
 ]
 
 if __name__ == "__main__":

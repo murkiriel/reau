@@ -411,6 +411,10 @@
     <string name="pod_landscape_size_sub_large_upright">Larger keys and buttons, the whole app bar (1080p picture)</string>
     <string name="pod_landscape_size_sub_larger_upright">Larger still, fewer apps in the bar, the others in the grid (1080p picture)</string>
     <string name="pod_landscape_size_info">How large Android Auto\'s keys and buttons are. Larger means larger keys and buttons and fewer apps in the side bar (the others are in the app grid); upright it only counts with a 1080p picture, by at most 16 % with Large and 20 % with Larger, and Large keeps the whole app bar. From the next \"Turn on\", when Android Auto is told the size.</string>
+    <string name="pod_unit_title">Distance unit</string>
+    <string name="pod_unit_auto">Automatic</string>
+    <string name="pod_unit_sub">On the Pod. Automatic uses the phone’s region.</string>
+    <string name="pod_unit_info">The unit of the distances the Pod shows, to the maneuver and to the end of the route. Automatic uses the region of the phone’s language: with English (United States), for example, it is miles. Kilometers shows meters and kilometers; Miles shows feet and miles.</string>
     <string name="pod_screen_back_title">Back to REau?</string>
     <string name="pod_screen_back_text">The Android Auto screen closes. The arrows keep going to the Pod.</string>
     <string name="pod_screen_back_yes">Back</string>

@@ -283,6 +283,7 @@ class SettingsStore(
             podResolution = prefs.getInt(KEY_POD_RESOLUTION, defaults.podResolution),
             podOrientation = PodOrientation.ofDegrees(prefs.getInt(KEY_POD_ORIENTATION, defaults.podOrientation.degrees)),
             podLandscapeSize = enumOr(prefs.getString(KEY_POD_LANDSCAPE_SIZE, null), defaults.podLandscapeSize),
+            podDistanceUnit = enumOr(prefs.getString(KEY_POD_DISTANCE_UNIT, null), defaults.podDistanceUnit),
             marginW = prefs.getInt(KEY_MARGIN_W, defaults.marginW),
             marginH = prefs.getInt(KEY_MARGIN_H, defaults.marginH),
             fit = fitOr(prefs.getString(KEY_FIT, null), defaults.fit),
@@ -428,6 +429,7 @@ class SettingsStore(
             putInt(KEY_POD_RESOLUTION, s.podResolution)
             putInt(KEY_POD_ORIENTATION, s.podOrientation.degrees)
             putString(KEY_POD_LANDSCAPE_SIZE, s.podLandscapeSize.name)
+            putString(KEY_POD_DISTANCE_UNIT, s.podDistanceUnit.name)
             putInt(KEY_MARGIN_W, s.marginW)
             putInt(KEY_MARGIN_H, s.marginH)
             putString(KEY_FIT, s.fit.name)
@@ -555,6 +557,7 @@ class SettingsStore(
         private const val KEY_POD_RESOLUTION = "pod_resolution"
         private const val KEY_POD_ORIENTATION = "pod_orientation"
         private const val KEY_POD_LANDSCAPE_SIZE = "pod_landscape_size"
+        private const val KEY_POD_DISTANCE_UNIT = "pod_distance_unit"
         private const val KEY_VIDEO_PACE = "video_pace_mode"
         private const val KEY_MARGIN_W = "margin_w"
         private const val KEY_MARGIN_H = "margin_h"

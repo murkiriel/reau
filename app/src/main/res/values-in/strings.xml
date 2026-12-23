@@ -361,6 +361,10 @@
     <string name="pod_landscape_size_sub_large_upright">Tombol dan tuts lebih besar, bilah aplikasi utuh (gambar 1080p)</string>
     <string name="pod_landscape_size_sub_larger_upright">Lebih besar lagi, aplikasi di bilah lebih sedikit, sisanya di kisi (gambar 1080p)</string>
     <string name="pod_landscape_size_info">Seberapa besar tombol dan tuts Android Auto. Lebih besar berarti tombol dan tuts lebih besar dan lebih sedikit aplikasi di bilah samping (sisanya ada di kisi aplikasi); saat tegak hanya berlaku dengan gambar 1080p, maksimal 16 % untuk Besar dan 20 % untuk Lebih besar, dan Besar menjaga bilah aplikasi tetap utuh. Mulai \"Aktifkan\" berikutnya, saat ukurannya disampaikan ke Android Auto.</string>
+    <string name="pod_unit_title">Satuan jarak</string>
+    <string name="pod_unit_auto">Otomatis</string>
+    <string name="pod_unit_sub">Di Pod. Otomatis memakai wilayah ponsel.</string>
+    <string name="pod_unit_info">Satuan jarak yang ditampilkan Pod, sampai manuver dan sampai akhir rute. Otomatis memakai wilayah dari bahasa ponsel: dengan Inggris (Amerika Serikat), misalnya, satuannya mil. Kilometer menampilkan meter dan kilometer; Mil menampilkan kaki dan mil.</string>
     <string name="pod_screen_back_title">Kembali ke REau?</string>
     <string name="pod_screen_back_text">Layar Android Auto menutup. Panah tetap dikirim ke Pod.</string>
     <string name="pod_screen_back_yes">Kembali</string>

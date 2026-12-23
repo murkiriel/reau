@@ -52,6 +52,20 @@ enum class DrivingSideMode {
     LEFT_HAND,
 }
 
+/**
+ * The unit of the distances the Tripper Pod shows, to the maneuver and to the end of the route (the pod does not say its own, as the dash does). Read at each screen, so a change counts at once.
+ */
+enum class PodDistanceUnit {
+    /** By the phone's region ([com.reau.app.dash.nav.NavUnits.phoneRegion]). The default. */
+    AUTO,
+
+    /** Metres and kilometres, whatever the region says. */
+    KILOMETERS,
+
+    /** Feet and miles, whatever the region says. */
+    MILES,
+}
+
 /** Waze's map theme, through Android Auto's night sensor (service/DayNight.kt). */
 enum class MapTheme {
     /** By the sun where the phone is. */
