@@ -127,9 +127,7 @@ class WallpaperStore(
         val original = folder.temp(ORIGINAL + TEMP)
         val frame = folder.temp(FRAME + TEMP)
         return try {
-            dir.mkdirs()
-            // The app's own folder that cannot be made is the phone's room, not the picture (the file inside it would only say it was not found).
-            if (!dir.isDirectory) throw WallpaperFailure(WallpaperProblem.NO_ROOM)
+            makeFolder()
             val bytes = copyLimited(open() ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE), incoming)
             val info = imaging.keepOriginal(incoming, original)
             imaging.drawFrame(original, frame, WallpaperParams.DEFAULT)
@@ -149,6 +147,12 @@ class WallpaperStore(
         } finally {
             listOf(incoming, original, frame).forEach(folder::drop)
         }
+    }
+
+    // The app's own folder that cannot be made is the phone's room, not the picture (the file inside it would only say it was not found).
+    private fun makeFolder() {
+        dir.mkdirs()
+        if (!dir.isDirectory) throw WallpaperFailure(WallpaperProblem.NO_ROOM)
     }
 
     // The files of [choice] take their place only if it is still the latest choice made: one that was passed by while it was being read leaves the later one's frame alone.

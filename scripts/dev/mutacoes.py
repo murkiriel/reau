@@ -19538,7 +19538,7 @@ MUTATIONS += [
     (_GS + "o endereço que não responde é tentado para sempre", MAIN + "card/WallpaperMigration.kt", "outcome.problem in FOR_GOOD || lastTry() ->", "outcome.problem in FOR_GOOD ->", ["WallpaperMigrationTest"]),
     (_GS + "cada volta da tela gasta uma tentativa", MAIN + "card/WallpaperMigration.kt", "        if (!counted.compareAndSet(false, true)) return false\n", "", ["WallpaperMigrationTest"]),
     (_GS + "as tentativas não são guardadas", MAIN + "card/WallpaperMigration.kt", "        prefs.edit { putInt(KEY_TRIES, tries) }\n", "", ["WallpaperMigrationTest"]),
-    (_GS + "a pasta que não se cria vira imagem ilegível", MAIN + "card/WallpaperStore.kt", "            if (!dir.isDirectory) throw WallpaperFailure(WallpaperProblem.NO_ROOM)\n", "", ["WallpaperPictureWriteTest"]),
+    (_GS + "a pasta que não se cria vira imagem ilegível", MAIN + "card/WallpaperStore.kt", "        if (!dir.isDirectory) throw WallpaperFailure(WallpaperProblem.NO_ROOM)\n", "", ["WallpaperPictureWriteTest"]),
     (_GS + "a rotação começa outra migração", MAIN + "card/WallpaperMigration.kt", "        if (!mine) return\n", "", ["WallpaperMigrationTest"]),
     (_GS + "a tela girada não sabe que a migração acabou", MAIN + "card/WallpaperMigration.kt", "            waiting.forEach { it() }\n", "", ["WallpaperMigrationTest"]),
     (_GS + "a trava da migração não abre", MAIN + "card/WallpaperMigration.kt", "                running = false\n", "", ["WallpaperMigrationTest"]),
