@@ -60,9 +60,11 @@ class PodDistanceUnitTest {
     }
 
     @Test
-    fun `a change with the projection on restarts nothing, and the pod's sides read the live setting at each screen`() {
-        for (unit in PodDistanceUnit.entries) {
-            assertEquals(emptySet<LiveTuning.Step>(), LiveTuning.steps(REauSettings(), REauSettings(podDistanceUnit = unit)))
+    fun `a change is taken to a running projection, for which nothing is redone, and the pod's sides read the live setting at each screen`() {
+        for (before in PodDistanceUnit.entries) for (after in PodDistanceUnit.entries) {
+            val (old, new) = REauSettings(podDistanceUnit = before) to REauSettings(podDistanceUnit = after)
+            assertEquals("$before to $after: the service is told of a change and of nothing else", before != after, LiveTuning.reachesProjection(old, new))
+            assertEquals("no new session, stream or picture", emptySet<LiveTuning.Step>(), LiveTuning.steps(old, new))
         }
         val sides = code("service/PodSides.kt")
         assertTrue("imperial = { NavUnits.podImperial(tuned.podDistanceUnit, region) }," in sides)
@@ -103,8 +105,8 @@ class PodDistanceUnitTest {
     @Test
     fun `the row is the pod's alone, has the three choices and says it counts at once`() {
         val ui = code("ui/PanelTypeUi.kt")
-        val group = ui.substringAfter("if (PanelChoice.podRowsShown(s)) {\n                add {").substringBefore("        },\n        tag = \"group_panel_type\"")
-        assertTrue(group, "add { PodDistanceUnitRow(s, change) }" in group)
+        val rows = ui.substringAfter("            if (PanelChoice.podRowsShown(s)) {\n                add {").substringBefore("\n            }\n")
+        assertTrue("inside the block of the pod's rows: $rows", "add { PodDistanceUnitRow(s, change) }" in rows)
         assertEquals("the call and the row", 2, Regex("""PodDistanceUnitRow\(""").findAll(ui).count())
         val row = ui.substringAfter("private fun PodDistanceUnitRow(").substringBefore("\n}\n")
         for (part in listOf(

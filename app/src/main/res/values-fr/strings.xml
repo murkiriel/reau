@@ -365,10 +365,10 @@
     <string name="pod_landscape_size_sub_large_upright">Touches et boutons plus grands, barre d\'applis entière (image 1080p)</string>
     <string name="pod_landscape_size_sub_larger_upright">Encore plus grands, moins d\'applis dans la barre, les autres dans la grille (image 1080p)</string>
     <string name="pod_landscape_size_info">La taille des touches et des boutons d\'Android Auto. Plus grande signifie des touches et des boutons plus grands et moins d\'applis dans la barre latérale (les autres sont dans la grille des applis) ; à la verticale, cela ne vaut qu\'avec une image en 1080p, jusqu\'à 16 % pour Grande et 20 % pour Plus grande, et Grande garde la barre d\'applis entière. Dès le prochain \"Activer\", quand la taille est communiquée à Android Auto.</string>
-    <string name="pod_unit_title">Unité des distances</string>
+    <string name="pod_unit_title">Unité de distance</string>
     <string name="pod_unit_auto">Automatique</string>
     <string name="pod_unit_sub">Sur le Pod. Automatique utilise la région du téléphone.</string>
-    <string name="pod_unit_info">L\'unité des distances affichées par le Pod, jusqu\'à la manœuvre et jusqu\'à la fin de l\'itinéraire. Automatique utilise la région de la langue du téléphone : avec anglais (États-Unis), par exemple, ce sont des miles. Kilomètres affiche des mètres et des kilomètres ; Miles affiche des pieds et des miles.</string>
+    <string name="pod_unit_info">L\'unité des distances affichées par le Pod, jusqu\'à la manœuvre et jusqu\'à la fin de l\'itinéraire. Automatique utilise la région de la langue du téléphone : avec l\'anglais (États-Unis), par exemple, ce sont des miles. Kilomètres affiche des mètres et des kilomètres ; Miles affiche des pieds et des miles.</string>
     <string name="pod_screen_back_title">Revenir à REau ?</string>
     <string name="pod_screen_back_text">L\'écran d\'Android Auto se ferme. Les flèches continuent d\'aller au Pod.</string>
     <string name="pod_screen_back_yes">Revenir</string>

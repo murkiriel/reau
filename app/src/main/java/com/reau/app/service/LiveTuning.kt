@@ -71,6 +71,13 @@ object LiveTuning {
         audio = settings.audioSinks,
     )
 
+    /**
+     * Whether a running projection has to be told of the change ([ProjectionService.refit]): what has a step, and what its sides or the service only read from the settings they were last given,
+     * with nothing to redo: the lock mode and the unit of the Tripper Pod's distances.
+     */
+    fun reachesProjection(before: REauSettings, after: REauSettings): Boolean =
+        steps(before, after).isNotEmpty() || before.lockMode != after.lockMode || before.podDistanceUnit != after.podDistanceUnit
+
     @Suppress("CyclomaticComplexMethod") // one line per step, each a plain comparison
     fun steps(before: REauSettings, after: REauSettings): Set<Step> = buildSet {
         // What Android Auto was told when its session began: the density, the margins and whether REau takes its sound.

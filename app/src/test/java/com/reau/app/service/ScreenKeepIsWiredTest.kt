@@ -34,8 +34,9 @@ class ScreenKeepIsWiredTest {
     @Test
     fun `a change of the one switch reaches a running projection`() {
         val main = source("MainActivity.kt")
-        val refit = main.substringAfter("val refit = LiveTuning.steps(before, after).isNotEmpty()").substringBefore("if (after.useLocation")
-        assertTrue(refit, "after.lockMode != before.lockMode" in refit)
+        assertTrue("val refit = LiveTuning.reachesProjection(before, after)\n" in main)
+        val off = com.reau.app.settings.REauSettings(lockMode = false)
+        assertTrue(LiveTuning.reachesProjection(off, off.copy(lockMode = true)) && LiveTuning.reachesProjection(off.copy(lockMode = true), off))
     }
 
     @Test

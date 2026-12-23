@@ -145,7 +145,7 @@ class AdvancedGroupTest {
         val activity = main("MainActivity.kt")
         assertTrue("onSettings = saveSettings," in activity)
         val told = activity.substringAfter("private fun settingsChanged(").substringBefore("\n    }\n")
-        assertTrue(told, "LiveTuning.steps(before, after).isNotEmpty()" in told && "ProjectionService.refit(this)" in told)
+        assertTrue(told, "val refit = LiveTuning.reachesProjection(before, after)\n" in told && "ProjectionService.refit(this)" in told)
         val off = REauSettings(autoCrop = false)
         assertTrue(LiveTuning.Step.AUTO_CROP in LiveTuning.steps(REauSettings(), off.sanitized()))
     }

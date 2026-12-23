@@ -369,7 +369,7 @@
     <string name="pod_landscape_size_sub_large_upright">Teclas e botões maiores, barra de apps inteira (imagem 1080p)</string>
     <string name="pod_landscape_size_sub_larger_upright">Maior ainda, menos apps na barra, os outros na grade (imagem 1080p)</string>
     <string name="pod_landscape_size_info">Quanto medem as teclas e os botões do Android Auto. Maior quer dizer teclas e botões maiores e menos apps na barra lateral (os outros ficam na grade de apps); em pé só vale com a imagem em 1080p, em até 16 % para o Grande e 20 % para o Maior, e o Grande mantém a barra de apps inteira. A partir do próximo Ligar, quando o Android Auto recebe o tamanho.</string>
-    <string name="pod_unit_title">Unidade das distâncias</string>
+    <string name="pod_unit_title">Unidade de distância</string>
     <string name="pod_unit_auto">Automático</string>
     <string name="pod_unit_sub">No Pod. O Automático usa a região do celular.</string>
     <string name="pod_unit_info">A unidade das distâncias que o Pod mostra, até a manobra e até o fim da rota. O Automático usa a região do idioma do celular: com inglês (Estados Unidos), por exemplo, são milhas. Quilômetros mostra metros e quilômetros; Milhas mostra pés e milhas.</string>

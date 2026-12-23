@@ -663,9 +663,7 @@ class MainActivity : ComponentActivity() {
         if (after.logKeepDays != before.logKeepDays) thread(name = "log-age") { RideDiagnostics.applyKeepDays(after.logKeepDays) }
         // A running projection takes a new fit at once, to adjust it looking at the dash; so does every video
         // setting (LiveTuning).
-        val refit = LiveTuning.steps(before, after).isNotEmpty() ||
-            // "Modo de bloqueio do REau": a running projection takes the switch at once.
-            after.lockMode != before.lockMode
+        val refit = LiveTuning.reachesProjection(before, after)
         idleWatch.setSwitch(after.lockMode)
         // The lock mode's notice follows the switch: how it works the first time it is turned on, and a turning off after the automatic turning on is kept.
         runCatching { com.reau.app.data.LockModeNotice.switched(this, before.lockMode, after.lockMode, com.reau.app.ui.KeepAliveGuide.lockListed()) }

@@ -364,7 +364,7 @@
     <string name="pod_unit_title">Satuan jarak</string>
     <string name="pod_unit_auto">Otomatis</string>
     <string name="pod_unit_sub">Di Pod. Otomatis memakai wilayah ponsel.</string>
-    <string name="pod_unit_info">Satuan jarak yang ditampilkan Pod, sampai manuver dan sampai akhir rute. Otomatis memakai wilayah dari bahasa ponsel: dengan Inggris (Amerika Serikat), misalnya, satuannya mil. Kilometer menampilkan meter dan kilometer; Mil menampilkan kaki dan mil.</string>
+    <string name="pod_unit_info">Satuan jarak yang ditampilkan Pod, sampai manuver dan sampai akhir rute. Otomatis memakai wilayah dari bahasa ponsel: dengan bahasa Inggris (Amerika Serikat), misalnya, satuannya mil. Kilometer menampilkan meter dan kilometer; Mil menampilkan kaki dan mil.</string>
     <string name="pod_screen_back_title">Kembali ke REau?</string>
     <string name="pod_screen_back_text">Layar Android Auto menutup. Panah tetap dikirim ke Pod.</string>
     <string name="pod_screen_back_yes">Kembali</string>

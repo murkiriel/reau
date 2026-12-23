@@ -5,6 +5,8 @@ import com.reau.app.settings.Fit
 import com.reau.app.settings.MapTheme
 import com.reau.app.settings.REauSettings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -105,6 +107,15 @@ class LiveTuningTest {
             LiveTuning.steps(before, before.copy(moveX = 5, fpsCeiling = before.fpsCeiling + 1, mapTheme = MapTheme.DAY)),
         )
         assertEquals(emptySet<Step>(), LiveTuning.steps(before, before.copy(detailedLog = true, answerCalls = !before.answerCalls)))
+    }
+
+    @Test
+    fun `a running projection is told of what has a step, of the lock mode and of the pod's unit, and not of the rest`() {
+        assertTrue(LiveTuning.reachesProjection(before, before.copy(density = 240)))
+        assertTrue(LiveTuning.reachesProjection(before, before.copy(lockMode = !before.lockMode)))
+        assertTrue(LiveTuning.reachesProjection(before, before.copy(podDistanceUnit = com.reau.app.settings.PodDistanceUnit.MILES)))
+        assertFalse(LiveTuning.reachesProjection(before, before.copy()))
+        assertFalse(LiveTuning.reachesProjection(before, before.copy(detailedLog = !before.detailedLog)))
     }
 
     @Test
