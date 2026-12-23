@@ -143,12 +143,14 @@ class AndroidPodTransportIsWiredTest {
         for (text in said) assertFalse("a line that may say the address: $text", Regex("""address|\bmac\b|\bdevice\b|getRemote|\.name\b""", RegexOption.IGNORE_CASE).containsMatchIn(text))
         val uses = source.lines().filter { ".address" in it && !it.trimStart().startsWith("*") }.map { it.trim() }
         assertEquals(
-            "the address is read four times: to filter the scan for the pod kept, as the key of a scan result (never said), to reject a device that is not a pod, and to keep the one found",
+            "the address is read six times: to filter the scan for the pod kept, as the key of a scan result (never said), to keep the one that proved to be the pod, to send a candidate to the end of the line and to say which is being tried, and to reject a device that is not a pod",
             listOf(
                 "store.address?.let { filter.setDeviceAddress(it) }",
                 "val key = device.address",
+                "store.remember(device.address)",
+                "picker.failed(device.address, atPin)",
+                "picker.trying(device.address)",
                 "picker.reject(g.device.address)",
-                "store.remember(g.device.address)",
             ),
             uses,
         )
@@ -199,6 +201,21 @@ class AndroidPodTransportIsWiredTest {
     fun `a device that is not a pod is closed with a clear note and not taken again`() {
         has("picker.reject(g.device.address)")
         has("refuse(\"not a pod: the characteristic takes")
-        assertTrue("it is judged before the pod is kept", source.indexOf("not a pod") < source.indexOf("store.remember(g.device.address)"))
+        assertEquals("the pod is kept in one place, when the session says it proved to be it", 1, Regex("""store\.remember\(""").findAll(source).count())
+    }
+
+    @Test
+    fun `a candidate is kept only by confirmPod and forgotten by podFailed, and a pod already kept is touched by neither`() {
+        has("override val podKept: Boolean get() = store.hasPod")
+        val confirm = source.substringAfter("override fun confirmPod() {").substringBefore("\n    }")
+        assertTrue(confirm, "if (podKept) return" in confirm && "val device = tried ?: return" in confirm && "store.remember(device.address)" in confirm)
+        assertFalse("done before it returns: the pairing is kept right after it", "post" in confirm)
+        has("override fun podFailed(atPin: Boolean) = post { doPodFailed(atPin) }")
+        val failed = source.substringAfter("private fun doPodFailed(atPin: Boolean) {").substringBefore("\n    }")
+        assertTrue(failed, failed.indexOf("if (podKept) return") in 0 until failed.indexOf("picker.failed(device.address, atPin)"))
+        for (line in listOf("tried = null", "found = null", "foundAtMs = null")) assertTrue(line, line in failed)
+        has("override fun newSearch() = post { picker.newSearch() }")
+        has("        tried = device\n        picker.trying(device.address)\n")
+        has("@Volatile private var tried: BluetoothDevice? = null")
     }
 }

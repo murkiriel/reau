@@ -51,6 +51,24 @@ interface PodTransport {
     /** Whether a scan found a pod recently (30 s or less), so that [connect] has a device to go to; an older result is not one (the pod advertises for about 30 s after the ignition). */
     val hasKnownPod: Boolean
 
+    /**
+     * Whether a pod is kept from before (or was proved in this run): the scan then looks for that one alone. While none is, the device connected to is only a candidate, whose address is kept
+     * nowhere until [confirmPod]; a transport that keeps nothing says true.
+     */
+    val podKept: Boolean get() = true
+
+    /** The device connected to is the pod (it took the PIN it shows): from now on it is the pod kept. Done before it returns. Nothing changes when a pod is kept already. */
+    fun confirmPod() {}
+
+    /**
+     * The candidate connected to (or that did not come up) proved nothing: it is forgotten and goes to the end of the line of this search. [atPin]: its PIN was refused or never typed, so it is
+     * not taken again before another device was tried. Nothing changes when a pod is kept.
+     */
+    fun podFailed(atPin: Boolean) {}
+
+    /** The rider started a search: the line of candidates starts from zero. */
+    fun newSearch() {}
+
     /** Starts a scan for the devices that offer the pod's service. Results arrive as [Listener.onPodFound]. */
     fun startScan()
 

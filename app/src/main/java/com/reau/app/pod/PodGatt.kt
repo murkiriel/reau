@@ -94,53 +94,94 @@ object PodGatt {
     /**
      * Chooses the device of one scan window among those that offer the pod's service (the scan's filter already did that): nothing is thrown away because of its name. One named as a pod is
      * ("RE_DISP", any case) is taken at once; the others only when none of those showed within [OTHERS_GRACE_MS] of the first of them ([chosen] says). A device [reject]ed (it
-     * turned out not to be a pod) is never taken again. [D] is the platform's device; [key] tells one device from another and is never said anywhere.
+     * turned out not to be a pod) is never taken again. One that [failed] before it proved to be the pod waits those seconds too, whatever its name, and goes behind: first the ones whose PIN did not
+     * fail, among them the ones named as a pod, among them the ones that dropped fewer links, then the first seen. After a PIN that failed, that device is not taken at all until another one is being
+     * tried ([trying]). [D] is the platform's device; [key] tells one device from another and is never said anywhere.
      */
     class ScanPicker<D : Any> {
         /** A device taken: its [key] and the [device]. */
         class Pick<D>(val key: String, val device: D)
 
+        private class Seen<D>(val device: D, val named: Boolean)
+
         private var preferred: Pick<D>? = null
-        private val others = LinkedHashMap<String, D>()
+
+        /** What the window saw that is not taken at once: the devices not named as a pod, and those that failed. */
+        private val waiting = LinkedHashMap<String, Seen<D>>()
         private val rejected = HashSet<String>()
-        private var firstOtherAtMs: Long? = null
+        private var firstWaitingAtMs: Long? = null
+
+        /** What failed in this search: the links dropped and the PINs not taken, by device. */
+        private val drops = HashMap<String, Int>()
+        private val pinFails = HashMap<String, Int>()
+        private var passOverPinFails = false
 
         /** How many devices other than a pod named as one a window has seen (a count only: no name is kept). */
-        val othersSeen: Int get() = others.size
+        val othersSeen: Int get() = waiting.values.count { !it.named }
 
-        /** Forgets what the last window saw (not what was rejected). */
+        /** Forgets what the last window saw (not what was rejected, nor what failed). */
         fun newWindow() {
             preferred = null
-            others.clear()
-            firstOtherAtMs = null
+            waiting.clear()
+            firstWaitingAtMs = null
+        }
+
+        /** The rider started a new search: nothing has failed in it. */
+        fun newSearch() {
+            drops.clear()
+            pinFails.clear()
+            passOverPinFails = false
         }
 
         /** A device is never taken again. */
         fun reject(key: String) {
             rejected += key
-            if (preferred?.key == key) preferred = null
-            others.remove(key)
+            forgetSeen(key)
         }
 
-        /** A result of the scan. True when it is the first device of the window that is not named as a pod (the moment the wait for one that is begins). */
+        /** A device did not prove to be the pod: its PIN was refused or never typed ([atPin]), or its link did not come up or dropped before that. */
+        fun failed(key: String, atPin: Boolean) {
+            val counts = if (atPin) pinFails else drops
+            counts[key] = (counts[key] ?: 0) + 1
+            if (atPin) passOverPinFails = true
+            forgetSeen(key)
+        }
+
+        /** The device [key] is being tried: when it is another one than those whose PIN failed, these are in the line again. */
+        fun trying(key: String) {
+            if (key !in pinFails) passOverPinFails = false
+        }
+
+        private fun forgetSeen(key: String) {
+            if (preferred?.key == key) preferred = null
+            waiting.remove(key)
+        }
+
+        /** A result of the scan. True when it is the first device of the window that is not taken at once (the moment the wait for one that is begins). */
         fun offer(key: String, name: String?, device: D, nowMs: Long): Boolean {
             if (key in rejected) return false
-            if (isPreferredName(name)) {
+            val named = isPreferredName(name)
+            if (named && key !in drops && key !in pinFails) {
                 if (preferred == null) preferred = Pick(key, device)
                 return false
             }
-            val first = firstOtherAtMs == null
-            if (first) firstOtherAtMs = nowMs
-            others.getOrPut(key) { device }
+            val first = firstWaitingAtMs == null
+            if (first) firstWaitingAtMs = nowMs
+            waiting.getOrPut(key) { Seen(device, named) }
             return first
         }
 
-        /** The device taken at [nowMs]: the one named as a pod, else the first other once [OTHERS_GRACE_MS] has passed since the first of them; null while there is none to take. */
+        /** The device taken at [nowMs]: the one named as a pod, else the first in line once [OTHERS_GRACE_MS] has passed since the first of them; null while there is none to take. */
         fun chosen(nowMs: Long): Pick<D>? {
-            val first = firstOtherAtMs
+            val first = firstWaitingAtMs
             val waited = first != null && nowMs - first >= OTHERS_GRACE_MS
-            return preferred ?: if (waited) others.entries.firstOrNull()?.let { Pick(it.key, it.value) } else null
+            return preferred ?: if (waited) firstInLine() else null
         }
+
+        private fun firstInLine(): Pick<D>? = waiting.entries
+            .filterNot { passOverPinFails && it.key in pinFails }
+            .minWithOrNull(compareBy({ pinFails[it.key] ?: 0 }, { !it.value.named }, { drops[it.key] ?: 0 }))
+            ?.let { Pick(it.key, it.value.device) }
     }
 
     /** Whether a write that reached the phone's local server is answered with success: to the pod's characteristic, whole (not prepared, from the start of the value). Ready or not. */

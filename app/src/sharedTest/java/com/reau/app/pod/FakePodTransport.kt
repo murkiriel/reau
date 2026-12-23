@@ -52,6 +52,11 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
     /** When set, the pod ends each link this long after it came up (a pod that cannot hold a handshake). */
     var dropAfterLinkMs: Long? = null
 
+    /** What [confirmPod] does (nothing: this one keeps no pod). */
+    var onConfirm: () -> Unit = {}
+
+    override fun confirmPod() = onConfirm()
+
     /** The virtual time of each [connect] and each [startScan]. */
     val connectAts = ArrayList<Long>()
     val scanAts = ArrayList<Long>()

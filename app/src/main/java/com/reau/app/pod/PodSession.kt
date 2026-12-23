@@ -60,6 +60,9 @@ enum class PodFailure { NOT_FOUND, PIN_REFUSED, PIN_TIMEOUT }
  *    3 s the session goes on anyway, but that is a presumption, not a pairing ([Events.onPaired] with `confirmed = false`, [pairingPresumed] true, [paired]
  *    false): whoever keeps the pairing across runs should keep it only when confirmed, so that the next connection without a confirmation asks for the PIN
  *    again (`21 01`). The rider has 2 minutes for the PIN. While it waits, a version ping goes out every 2 s.
+ *    While no pod is kept ([PodTransport.podKept]) the device connected to is a candidate: only `20 01` makes it the pod kept ([PodTransport.confirmPod]). One whose link ends before that is
+ *    forgotten and goes behind the others of this search ([PodTransport.podFailed]); one whose PIN fails gives its place to any other device that shows in the next scan window, and the session
+ *    gives up only when none does.
  * 3. READY: the screen asked for ([show]) is written at once if it is news and again every second whatever it is (the pod drops the link some 5 s after
  *    the last one). While a call rings ([setCallRinging]) only `40 05` goes, every second, and the screen waits; when the call ends the screen goes again at
  *    once. No screen ([PodScreen.Clock]) means nothing is sent: the pod ends the link by itself and is on its clock again; the session then waits
@@ -159,6 +162,9 @@ class PodSession(
     private var retryAtMs = NEVER
     private var failures = 0
 
+    /** Why the PIN of a candidate failed, while the scan that follows looks for another device; null at any other time. */
+    private var pinFailure: PodFailure? = null
+
     /** When [PodState.BLUETOOTH_OFF] looks at the Bluetooth by itself next, and whether it began from a ready link with no screen wanted ([bluetoothChanged]). */
     private var bluetoothPollAtMs = NEVER
     private var offToStandby = false
@@ -197,6 +203,8 @@ class PodSession(
         failure = null
         failures = 0
         preferScan = false
+        pinFailure = null
+        transport.newSearch()
         searchStartMs = now
         beginSearch(now)
     }
@@ -364,6 +372,7 @@ class PodSession(
         if (state != PodState.SCANNING) return
         transport.stopScan()
         scanning = false
+        pinFailure = null
         connectDeadlineMs = readClock() + CONNECT_TIMEOUT_MS
         setState(PodState.CONNECTING)
         transport.connect()
@@ -508,6 +517,8 @@ class PodSession(
             transport.stopScan()
             scanning = false
             scanResumeMs = now + SCAN_PAUSE_MS
+            // No other device showed in the window after a candidate's PIN failed: the end the search always had.
+            pinFailure?.let(::giveUp)
         } else if (!scanning && now >= scanResumeMs) {
             scanning = true
             scanStartMs = now
@@ -517,13 +528,37 @@ class PodSession(
 
     private fun giveUp(why: PodFailure) {
         failure = why
+        pinFailure = null
         transport.disconnect()
         reset()
         setState(PodState.GAVE_UP)
         log("pod: gave up ($why)")
     }
 
+    /**
+     * The PIN was refused three times or never typed. The pod kept: the session gives up. A candidate (no pod is kept) may be another device than the rider's, whose PIN nobody can read: it is forgotten
+     * and one scan window looks for another one; with none, the session gives up for the same reason.
+     */
+    private fun pinFailed(now: Long, why: PodFailure) {
+        if (transport.podKept) return giveUp(why)
+        log("pod: the PIN of a device not known failed ($why), looking for another one")
+        transport.podFailed(atPin = true)
+        transport.disconnect()
+        reset()
+        preferScan = true
+        pinFailure = why
+        beginSearch(now)
+    }
+
+    /** A link that ended before the handshake did: a candidate gives its place to the next one, found by a scan. */
+    private fun candidateDropped() {
+        if (transport.podKept) return
+        transport.podFailed(atPin = false)
+        preferScan = true
+    }
+
     private fun connectFailed(now: Long, cause: PodDropCause) {
+        candidateDropped()
         transport.disconnect()
         preferScan = true
         failures++
@@ -541,6 +576,7 @@ class PodSession(
             }
         } else {
             failures++
+            candidateDropped()
         }
         scheduleRetry(now, cause)
     }
@@ -557,7 +593,12 @@ class PodSession(
         transport.disconnect()
         val wasReady = state == PodState.READY
         reset()
-        if (wasReady) searchStartMs = now else failures++
+        if (wasReady) {
+            searchStartMs = now
+        } else {
+            failures++
+            candidateDropped()
+        }
         scheduleRetry(now, PodDropCause.LOCAL)
     }
 
@@ -584,7 +625,7 @@ class PodSession(
         watchdog(now)
         if (state != PodState.PIN_NEEDED) return
         if (now >= pinDeadlineMs) {
-            giveUp(PodFailure.PIN_TIMEOUT)
+            pinFailed(now, PodFailure.PIN_TIMEOUT)
         } else if (pinSentMs != NEVER && now - pinSentMs >= PIN_REPLY_MS) {
             log("pod: no answer to the PIN, going on without a confirmation")
             pinAccepted(now, confirmed = false)
@@ -602,7 +643,7 @@ class PodSession(
         pinTries++
         pinSentMs = NEVER
         if (pinTries >= MAX_PIN_TRIES) {
-            giveUp(PodFailure.PIN_REFUSED)
+            pinFailed(now, PodFailure.PIN_REFUSED)
         } else {
             pinDeadlineMs = now + PIN_WAIT_MS
             log("pod: PIN refused")
@@ -618,6 +659,8 @@ class PodSession(
         steps.clear()
         addTail(now)
         setState(PodState.HANDSHAKE)
+        // Before the event: whoever hears it keeps the pairing of the pod that is kept.
+        if (confirmed) transport.confirmPod()
         events?.onPaired(confirmed)
     }
 

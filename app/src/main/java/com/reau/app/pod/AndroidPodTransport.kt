@@ -89,6 +89,9 @@ class AndroidPodTransport(
     private var pendingDevice: BluetoothDevice? = null
     @Volatile private var serverReady = false
     private var foundTold = false
+
+    /** The device last connected to: until it proves to be the pod ([confirmPod]) its address is only here. */
+    @Volatile private var tried: BluetoothDevice? = null
     @Volatile private var gatt: BluetoothGatt? = null
     @Volatile private var characteristic: BluetoothGattCharacteristic? = null
     @Volatile private var writeKind: PodWriteKind? = null
@@ -200,6 +203,31 @@ class AndroidPodTransport(
         secure("scan") { adapter?.bluetoothLeScanner?.stopScan(callback) }
     }
 
+    // ---- The candidate ----
+
+    override val podKept: Boolean get() = store.hasPod
+
+    override fun newSearch() = post { picker.newSearch() }
+
+    override fun confirmPod() {
+        if (podKept) return
+        val device = tried ?: return
+        store.remember(device.address)
+        say("the pod took the PIN: it is the pod kept from now on")
+    }
+
+    override fun podFailed(atPin: Boolean) = post { doPodFailed(atPin) }
+
+    private fun doPodFailed(atPin: Boolean) {
+        if (podKept) return
+        val device = tried ?: return
+        picker.failed(device.address, atPin)
+        tried = null
+        found = null
+        foundAtMs = null
+        say(if (atPin) "candidate: its PIN failed, the search goes on without it" else "candidate: its link failed, the search goes on, the others first")
+    }
+
     // ---- The connection ----
 
     override fun connect() = post { doConnect() }
@@ -213,6 +241,8 @@ class AndroidPodTransport(
             return
         }
         release()
+        tried = device
+        picker.trying(device.address)
         val mine = ++generation
         phoneAsked = false
         ready = false
@@ -362,7 +392,6 @@ class AndroidPodTransport(
         }
         characteristic = own
         writeKind = kind
-        store.remember(g.device.address)
         val descriptors = own.descriptors.map { it.uuid }
         say("services: found; the characteristic takes ${PodGatt.describeProperties(own.properties)}, write $kind")
         observer?.onCharacteristic(own.properties, kind, descriptors)

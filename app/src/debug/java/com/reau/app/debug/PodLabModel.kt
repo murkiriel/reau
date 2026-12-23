@@ -173,6 +173,7 @@ class PodLabModel(
 
     /** The pod took the PIN: the store keeps it as paired, and the screen says so. */
     private fun paired() {
+        transport.confirmPod()
         store.markPaired()
         flow.update { it.copy(known = store.describe(), kept = store.hasPod) }
         note("paired: the pod took the PIN")

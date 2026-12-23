@@ -53,6 +53,13 @@ class PodLabModelTest {
     }
 
     @Test
+    fun `a pod not kept yet is kept by the transport first, then as paired`() {
+        fake.onConfirm = { store.remember(mac) }
+        model.onRx(PodRxPath.SERVER, PodProtocol.seal(byteArrayOf(0x20, 1)))
+        assertEquals("a pod (paired)", store.describe())
+    }
+
+    @Test
     fun `a PIN the pod refused, or any other answer, does not pair`() {
         store.remember(mac)
         model.onRx(PodRxPath.SERVER, PodProtocol.seal(byteArrayOf(0x20, 0)))

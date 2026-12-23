@@ -13557,7 +13557,7 @@ MUTATIONS += [
     ("Pod E2: o ping de espera do PIN some", PODS,
      "            writer.queue(PodProtocol.pingVersion())\n        }\n    }\n\n    private fun onAuth", "        }\n    }\n\n    private fun onAuth", ["PodSessionHandshakeTest"]),
     ("Pod E2: o tempo do PIN termina sem desistir", PODS,
-     "        if (now >= pinDeadlineMs) {\n            giveUp(PodFailure.PIN_TIMEOUT)", "        if (false) {\n            giveUp(PodFailure.PIN_TIMEOUT)", ["PodSessionHandshakeTest"]),
+     "        if (now >= pinDeadlineMs) {\n            pinFailed(now, PodFailure.PIN_TIMEOUT)", "        if (false) {\n            pinFailed(now, PodFailure.PIN_TIMEOUT)", ["PodSessionHandshakeTest"]),
     ("Pod E2: o PIN sem resposta não vale", PODS,
      "} else if (pinSentMs != NEVER && now - pinSentMs >= PIN_REPLY_MS) {", "} else if (false) {", ["PodSessionHandshakeTest"]),
     ("Pod E2: o aceite do PIN vale sem PIN enviado", PODS,
@@ -13569,7 +13569,7 @@ MUTATIONS += [
     ("Pod E2: o pod não fica pareado", PODS,
      "        paired = confirmed\n        pairingPresumed = !confirmed\n", "        pairingPresumed = !confirmed\n", ["PodSessionHandshakeTest"]),
     ("Pod E2: o pareamento não é dito", PODS,
-     "        setState(PodState.HANDSHAKE)\n        events?.onPaired(confirmed)", "        setState(PodState.HANDSHAKE)", ["PodSessionHandshakeTest"]),
+     "        events?.onPaired(confirmed)\n", "", ["PodSessionHandshakeTest"]),
     ("Pod E2: o pod pronto sem chamada nem tela não fica pronto", PODS,
      "        if (ringing) queueCall(now) else offerScreen()\n    }", "        offerScreen()\n    }", ["PodSessionRunTest"]),
     ("Pod E2: o vigia não corta uma escrita parada", PODS,
@@ -13876,7 +13876,7 @@ MUTATIONS += [
     ("Pod E3 revisão: um nome que não é o do Pod é preferido", MAIN + "pod/PodGatt.kt",
      "name != null && name.startsWith(PREFERRED_NAME, ignoreCase = true)", "name != null && name.isNotEmpty()", GATT),
     ("Pod E3 revisão: o aparelho de outro nome é jogado fora", MAIN + "pod/PodGatt.kt",
-     "            others.getOrPut(key) { device }\n", "", GATT),
+     "            waiting.getOrPut(key) { Seen(device, named) }\n", "", GATT),
     ("Pod E3 revisão: os outros não esperam o Pod de nome certo", MAIN + "pod/PodGatt.kt",
      "const val OTHERS_GRACE_MS = 3_000L", "const val OTHERS_GRACE_MS = 0L", GATT),
     ("Pod E3 revisão: o outro vale mesmo com um Pod de nome certo à vista", MAIN + "pod/PodGatt.kt",
@@ -13884,7 +13884,7 @@ MUTATIONS += [
     ("Pod E3 revisão: o aparelho recusado volta a ser tomado", MAIN + "pod/PodGatt.kt",
      "            if (key in rejected) return false\n", "", GATT),
     ("Pod E3 revisão: a recusa vale só na janela", MAIN + "pod/PodGatt.kt",
-     "            preferred = null\n            others.clear()\n            firstOtherAtMs = null\n", "            preferred = null\n            others.clear()\n            firstOtherAtMs = null\n            rejected.clear()\n", GATT),
+     "            preferred = null\n            waiting.clear()\n            firstWaitingAtMs = null\n", "            preferred = null\n            waiting.clear()\n            firstWaitingAtMs = null\n            rejected.clear()\n", GATT),
     ("Pod E3 revisão: a característica sem escrita sem resposta vale", MAIN + "pod/PodGatt.kt",
      "fun isPodCharacteristic(properties: Int): Boolean = properties and PROPERTY_WRITE_NO_RESPONSE != 0", "fun isPodCharacteristic(properties: Int): Boolean = true", GATT),
     ("Pod E3 revisão: o aparelho que não é Pod não é recusado", MAIN + "pod/AndroidPodTransport.kt",
@@ -13950,7 +13950,7 @@ MUTATIONS += [
     ("Pod E3: a linha de busca diz o endereço", MAIN + "pod/AndroidPodTransport.kt",
      'say("scan: a pod was found")', 'say("scan: a pod was found at ${found?.address}")', WIRED),
     ("Pod E3: o Pod achado não é lembrado", MAIN + "pod/AndroidPodTransport.kt",
-     "        store.remember(g.device.address)\n", "", WIRED),
+     "        store.remember(device.address)\n", "", WIRED),
     ("Pod E3: o endereço vai para o registro", MAIN + "pod/AndroidPodTransport.kt",
      "    private fun say(text: String) {\n        note(text)", "    private fun say(text: String) {\n        android.util.Log.d(\"pod\", store.address ?: text)\n        note(text)", WIRED),
     # ---- the store ----
@@ -19641,6 +19641,35 @@ MUTATIONS += [
     (_PU + "o total da rota não segue a unidade", POD + "PodNavAdapter.kt", "PodProtocol.distanceOf(g.distanceRemainingMeters, o.imperial)", "PodProtocol.distanceOf(g.distanceRemainingMeters)", _PUT),
     (_PU + "a linha aparece com o Dash", MAIN + "ui/PanelTypeUi.kt",
      "                add { PodDistanceUnitRow(s, change) }\n            }\n", "            }\n            add { PodDistanceUnitRow(s, change) }\n", _PUT),
+]
+
+# Pod, o primeiro pareamento (23/12/2026): o endereço só é guardado com o PIN aceito, e o candidato que falha vai para o fim da fila.
+_PP = "Pod candidato: "
+_PPS = POD + "PodSession.kt"
+_PPG = POD + "PodGatt.kt"
+_PPA = POD + "AndroidPodTransport.kt"
+_PPT = ["PodFirstPairingTest"]
+MUTATIONS += [
+    (_PP + "o Pod que aceitou o PIN não é guardado", _PPS, "if (confirmed) transport.confirmPod()", "if (!confirmed) transport.confirmPod()", _PPT),
+    (_PP + "o PIN sem resposta também guarda", _PPS, "if (confirmed) transport.confirmPod()", "transport.confirmPod()", _PPT),
+    (_PP + "o PIN que falha encerra a busca do candidato", _PPS, "if (transport.podKept) return giveUp(why)", "return giveUp(why)", _PPT),
+    (_PP + "o PIN que falha não encerra a do Pod guardado", _PPS, "if (transport.podKept) return giveUp(why)", "", _PPT),
+    (_PP + "o candidato que falhou no PIN não é esquecido", _PPS, "        transport.podFailed(atPin = true)\n", "", _PPT),
+    (_PP + "a falha do PIN conta como queda", _PPS, "transport.podFailed(atPin = true)", "transport.podFailed(atPin = false)", _PPT),
+    (_PP + "o candidato que cai não é esquecido", _PPS, "        transport.podFailed(atPin = false)\n", "", _PPT),
+    (_PP + "sem outro aparelho a busca não termina", _PPS, "            pinFailure?.let(::giveUp)\n", "", _PPT),
+    (_PP + "o novo Ligar guarda as falhas do anterior", _PPS, "        transport.newSearch()\n", "", _PPT),
+    (_PP + "a queda tira a preferência do RE_DISP", _PPG, "{ pinFails[it.key] ?: 0 }, { !it.value.named }, { drops[it.key] ?: 0 }", "{ pinFails[it.key] ?: 0 }, { drops[it.key] ?: 0 }, { !it.value.named }", _PPT),
+    (_PP + "o nome vale mais que o PIN que falhou", _PPG, "{ pinFails[it.key] ?: 0 }, { !it.value.named }, ", "{ !it.value.named }, { pinFails[it.key] ?: 0 }, ", _PPT),
+    (_PP + "a fila não conta as quedas", _PPG, ", { drops[it.key] ?: 0 }))", "))", _PPT),
+    (_PP + "o que falhou no PIN volta logo", _PPG, "if (atPin) passOverPinFails = true", "", _PPT),
+    (_PP + "o que falhou no PIN nunca mais volta", _PPG, "if (key !in pinFails) passOverPinFails = false", "", _PPT),
+    (_PP + "o RE_DISP que caiu é tomado sem esperar os outros", _PPG, "if (named && key !in drops && key !in pinFails) {", "if (named && key !in pinFails) {", _PPT),
+    (_PP + "o endereço é guardado antes do PIN", _PPA, "        characteristic = own\n", "        characteristic = own\n        store.remember(g.device.address)\n", WIRED),
+    (_PP + "o Pod guardado também vai para o fim da fila", _PPA, "        if (podKept) return\n        val device = tried ?: return\n        picker.failed", "        val device = tried ?: return\n        picker.failed", WIRED),
+    (_PP + "o aparelho que falhou continua achado", _PPA, "        tried = null\n        found = null\n        foundAtMs = null\n        say", "        tried = null\n        say", WIRED),
+    (_PP + "o Pod é guardado depois, fora de hora", _PPA, "        store.remember(device.address)\n", "        post { store.remember(device.address) }\n", WIRED),
+    (_PP + "o laboratório não guarda o Pod que aceitou o PIN", DEBUG + "PodLabModel.kt", "        transport.confirmPod()\n", "", LAB),
 ]
 
 if __name__ == "__main__":
