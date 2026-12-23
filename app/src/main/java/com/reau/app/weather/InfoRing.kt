@@ -67,9 +67,10 @@ enum class RingData(val bit: Int) {
 /**
  * The rider's choices for the ring: which [data] it may say (a mask of [RingData] bits), whether it is a [carousel] that turns from
  * one page to the next every [seconds], or stays on the most urgent one (with danger pages, on the most urgent danger page and, one turn in six, on
- * the most urgent of the others: [InfoRingRotation]).
+ * the most urgent of the others: [InfoRingRotation]). [weather] is "Clima no painel", the one switch of the weather: off, the ring and the title have none, even
+ * with one still kept (the pod mode's Clima screen fetches one), and the phone's own cards stay.
  */
-data class RingOptions(val data: Int = RingData.ALL, val carousel: Boolean = true, val seconds: Int = DEFAULT_SECONDS) {
+data class RingOptions(val data: Int = RingData.ALL, val carousel: Boolean = true, val seconds: Int = DEFAULT_SECONDS, val weather: Boolean = true) {
     val periodMs: Long get() = seconds.coerceIn(SECONDS) * MS_PER_SECOND
 
     companion object {
@@ -614,7 +615,7 @@ object InfoRing {
         options: RingOptions = RingOptions(),
         phone: PhoneReadings = PhoneReadings(),
     ): RingFrame? {
-        val look = look(snapshot, wallNowMs, monoNowMs, place, units, words, phone)
+        val look = look(snapshot.takeIf { options.weather }, wallNowMs, monoNowMs, place, units, words, phone)
         val pages = look.pages.filter { RingData.shown(options.data, RingData.of(it.kind)) }
         val page = rotation.pick(pages, atMs, options.carousel, options.periodMs) ?: return null
         return RingFrame(page, stale = look.now != null && look.ageMs != null && look.ageMs > STALE_MS, night = night)
@@ -636,7 +637,7 @@ object InfoRing {
         options: RingOptions = RingOptions(),
         phone: PhoneReadings = PhoneReadings(),
     ): List<RingPage> =
-        look(snapshot, wallNowMs, monoNowMs, place, units, words, phone).pages
+        look(snapshot.takeIf { options.weather }, wallNowMs, monoNowMs, place, units, words, phone).pages
             .filter { it.kind in InfoRingTitle.KINDS && RingData.shown(options.data, RingData.of(it.kind)) }
 }
 

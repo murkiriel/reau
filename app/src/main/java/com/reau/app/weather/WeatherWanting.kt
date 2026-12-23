@@ -3,7 +3,7 @@ package com.reau.app.weather
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Whether the weather is wanted (13/12/2026): the settings say so (the dash's switch "Clima no painel" or the info ring), or a pod mode's Clima screen is open. The pod has no switch that wants the weather,
+ * Whether the weather is wanted (13/12/2026): the settings say so (the dash's switch "Clima no painel", the one switch of the weather), or a pod mode's Clima screen is open. The pod has no switch that wants the weather,
  * so its screen asks for it while it is shown ([shown]); the dash mode never counts here, and the keeper behaves as it always did.
  */
 internal object WeatherWanting {

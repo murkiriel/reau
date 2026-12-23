@@ -341,8 +341,8 @@ data class REauSettings(
      * The info ring on the dash's video, on the right where the dash draws nothing (rain, wind, storms, UV, air quality, the sun and
      * the day's temperatures, [com.reau.app.weather.InfoRing]). On by default since 21/11/2026 (the owner's phone's settings made the defaults),
      * written in the title ([infoTitle]) so the video is left alone; from 30/10/2026 it was the rider's to switch on, because drawn on the video
-     * it covers Waze's speed limit and speed (it was on from 28/10/2026). On, it has nothing to show until the location is
-     * known: it asks the internet for the weather, as "Clima no painel" does, which it does not need on: the ring asks for the weather by itself.
+     * it covers Waze's speed limit and speed (it was on from 28/10/2026). Its weather is that of "Clima no painel" ([dashWeather]): with that off, or
+     * until the location is known, it has only the phone's own cards (battery, signal, GPS) to show.
      */
     val infoRing: Boolean = true,
     /**
@@ -453,12 +453,12 @@ data class REauSettings(
     val content: RectPx get() = AaMargins(marginW, marginH).contentRect(AaVideo.WIDTH, AaVideo.HEIGHT)
 
 
-    /** The weather is fetched and kept for the dash's temperature and icon ([dashWeather]) or for the info ring ([infoRing]). */
-    val weatherWanted: Boolean get() = dashWeather || infoRing
+    /** The weather is fetched, kept and used only with "Clima no painel" ([dashWeather]), the one switch of all of it: the dash, the info ring and the default wallpaper (the owner, 23/12/2026). */
+    val weatherWanted: Boolean get() = dashWeather
 
     /** The rider's choices for the info ring, in the form its rules take. */
     val infoRingOptions: com.reau.app.weather.RingOptions
-        get() = com.reau.app.weather.RingOptions(infoRingData, infoRingCarousel, infoRingSeconds)
+        get() = com.reau.app.weather.RingOptions(infoRingData, infoRingCarousel, infoRingSeconds, weather = weatherWanted)
 
     /** The navigation apps' mapping: their own fit. */
     val navMapping: FrameFit.Mapping get() = mappingOf(navFit)

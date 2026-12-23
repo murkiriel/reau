@@ -164,7 +164,7 @@ object WeatherKeeper {
     /**
      * Fetches when the weather kept is older than [maxAgeMs] ([REFRESH_MS]; [OPEN_GAP_MS] when REau was just opened) or from
      * another place, after asking Android for a current place ([WeatherPlaceStep]: [PlaceNow], at most once in [PlaceAskPacing.GAP_MS], and only when a fetch is
-     * about to go out or there is no place at all). With "Clima no painel" and the info ring both off it does nothing at all: never a request, never a trace. With "Usar a
+     * about to go out or there is no place at all). With "Clima no painel" off (and no pod screen of the weather open) it does nothing at all: never a request, never a trace. With "Usar a
      * localização" off, or no place learned yet (or the location permission revoked: [SunPlace.saved] gives none), it says so ([why]) and fetches nothing.
      * After a request that failed it waits longer each time ([WeatherBackoff]: 1, 2, 4, 8, then 15 minutes) when [respectBackoff] is set, as the
      * projection's minute-by-minute look sets it; opening REau or its Clima screen asks at once, and its failure counts too.

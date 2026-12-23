@@ -235,7 +235,7 @@ private fun TabFit(tab: FitTab, s: REauSettings, change: (REauSettings) -> Unit)
 
 /**
  * The info ring on the dash's video ([com.reau.app.weather.InfoRing]): one switch, in a card of its own over the stats text's. With it
- * on and "Usar a localização" off a line says what it needs. Switching it off with "Clima no painel" off too deletes the weather kept.
+ * on and "Usar a localização" off a line says what it needs, and another when "Clima no painel", where its weather comes from, is off.
  */
 @Composable
 private fun InfoRingSection(s: REauSettings, change: (REauSettings) -> Unit) {
@@ -246,14 +246,18 @@ private fun InfoRingSection(s: REauSettings, change: (REauSettings) -> Unit) {
         Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)) {
             SwitchRow(
                 stringResource(R.string.info_ring_title), s.infoRing,
-                { on ->
-                    change(s.copy(infoRing = on))
-                    if (!on && !s.dashWeather) com.reau.app.weather.WeatherKeeper.clear(context)
-                },
+                { on -> change(s.copy(infoRing = on)) },
                 "info_ring", sub = stringResource(R.string.info_ring_sub),
                 info = Info(stringResource(R.string.info_ring_title), stringResource(R.string.info_ring_info)),
             )
-            if (s.infoRing && !s.useLocation) {
+            if (s.infoRing && !s.dashWeather) {
+                Text(
+                    stringResource(R.string.info_ring_needs_weather),
+                    Modifier.padding(CARD_PADDING).testTag("info_ring_needs_weather"),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (s.infoRing && s.dashWeather && !s.useLocation) {
                 Text(
                     stringResource(R.string.info_ring_needs_location),
                     Modifier.padding(CARD_PADDING).testTag("info_ring_needs_location"),

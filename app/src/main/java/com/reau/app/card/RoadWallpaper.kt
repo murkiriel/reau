@@ -104,7 +104,7 @@ object RoadWallpaper {
         return versions[Math.floorMod(hours + Math.floorDiv(hours, HOURS_PER_DAY), versions.size)]
     }
 
-    /** The picture for this moment, by the rider's settings: [ORIGINAL] with both switches of the weather off, and the place only with "Usar a localização" (and the permission). */
+    /** The picture for this moment, by the rider's settings: [ORIGINAL] with "Clima no painel" off, and the place only with "Usar a localização" (and the permission). */
     fun now(context: Context, nowMs: Long = System.currentTimeMillis()): String {
         val settings = SettingsStore.open(context).load()
         if (!settings.weatherWanted) return ORIGINAL

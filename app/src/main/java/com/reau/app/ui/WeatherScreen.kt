@@ -159,8 +159,8 @@ private fun WeatherSwitch(enabled: Boolean, onToggle: (Boolean) -> Unit) {
         stringResource(R.string.weather_title), enabled,
         {
             onToggle(it)
-            // The info ring (its own switch, on the Android Auto screen) keeps using the weather kept.
-            if (!it && !SettingsStore.open(context).load().infoRing) WeatherKeeper.clear(context)
+            // The one switch of the weather: the info ring and the default wallpaper have none either with it off.
+            if (!it) WeatherKeeper.clear(context)
         },
         "dash_weather", sub = stringResource(R.string.weather_sub),
         info = Info(stringResource(R.string.weather_title), stringResource(R.string.weather_info)),

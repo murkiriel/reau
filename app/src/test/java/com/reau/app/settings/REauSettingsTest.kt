@@ -274,6 +274,7 @@ class REauSettingsTest {
         assertEquals(true, d.infoRingCarousel)
         assertEquals(7, d.infoRingSeconds)
         assertEquals(com.reau.app.weather.RingOptions(data = com.reau.app.weather.RingData.ALL), d.infoRingOptions)
+        assertEquals("the ring has no weather with \"Clima no painel\" off", false, d.copy(dashWeather = false).infoRingOptions.weather)
         val prefs = KeystoreBackedPrefsTest.FakePrefs()
         SettingsStore(prefs, debugBuild = false).save(REauSettings.defaultsOf(debugBuild = false).copy(infoRingData = 0b1010, infoRingCarousel = false, infoRingSeconds = 12, infoRingInPlace = true))
         val back = SettingsStore(prefs, debugBuild = false).load()
@@ -323,13 +324,13 @@ class REauSettingsTest {
         assertEquals(0, REauSettings.defaultsOf(debugBuild = false).copy(infoRingData = 0).sanitized().infoRingData)
     }
 
-    /** The weather is kept and fetched for the dash's temperature or for the info ring, and for nothing else. */
+    /** "Clima no painel" is the one switch of the weather: the info ring's own never asks for it (the owner, 23/12/2026). */
     @Test
-    fun `the weather is wanted by the weather switch or by the info ring`() {
+    fun `the weather is wanted by the weather switch alone, whatever the info ring says`() {
         assertEquals("both are on by default", true, REauSettings.defaultsOf(debugBuild = false).weatherWanted)
         assertEquals(false, REauSettings.defaultsOf(debugBuild = false).copy(dashWeather = false, infoRing = false).weatherWanted)
         assertEquals(true, REauSettings.defaultsOf(debugBuild = false).copy(dashWeather = true, infoRing = false).weatherWanted)
-        assertEquals(true, REauSettings.defaultsOf(debugBuild = false).copy(infoRing = true, dashWeather = false).weatherWanted)
+        assertEquals(false, REauSettings.defaultsOf(debugBuild = false).copy(infoRing = true, dashWeather = false).weatherWanted)
         assertEquals(true, REauSettings.defaultsOf(debugBuild = false).copy(dashWeather = true, infoRing = true).weatherWanted)
     }
 

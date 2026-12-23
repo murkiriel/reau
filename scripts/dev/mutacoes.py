@@ -323,7 +323,7 @@ MUTATIONS = [
     ("InfoRingRotation: uma página de perigo nova não aparece na hora", MAIN + "weather/InfoRing.kt",
      "        if (now != kinds) {\n            kinds = now\n            sinceMs = nowMs\n        }", "        kinds = now", ["InfoRingTest"]),
     ("REauSettings: o clima não é pedido só pelo anel", MAIN + "settings/REauSettings.kt",
-     "val weatherWanted: Boolean get() = dashWeather || infoRing", "val weatherWanted: Boolean get() = dashWeather", ["REauSettingsTest"]),
+     "val weatherWanted: Boolean get() = dashWeather\n", "val weatherWanted: Boolean get() = dashWeather || infoRing\n", ["REauSettingsTest"]),
     ("LiveTuning: ligar o anel de informações não vale na hora", MAIN + "service/LiveTuning.kt",
      "before.dashWeather != after.dashWeather || before.infoRing != after.infoRing ||", "before.dashWeather != after.dashWeather ||",
      ["LiveTuningTest"]),
@@ -19809,6 +19809,16 @@ MUTATIONS += [
     ("Estrada: o cartão de leitura toma o lugar da estrada", MAIN + "service/LiveSides.kt", "pictures.drop(1).dropLast(1)", "pictures.drop(1)", _RWW),
     ("Estrada: a troca conta o minuto do pôr do sol", _RW, "epochMs - Math.floorMod(epochMs, LOOK_MS)", "epochMs", _RWT),
     ("Estrada: sem a imagem não há a original de reserva", MAIN + "card/CardPainter.kt", "val wallpaper = asset ?: BitmapFactory.decodeResource(", "val wallpaper = BitmapFactory.decodeResource(", _RWW),
+]
+
+# 23/12/2026: "Clima no painel" é a única chave do clima (dono); desligada, o anel e o título ficam só com os cartões do celular.
+_CL = MAIN + "weather/InfoRing.kt"
+MUTATIONS += [
+    ("Clima único: o anel usa o clima guardado com a chave desligada", _CL, "val look = look(snapshot.takeIf { options.weather }, ", "val look = look(snapshot, ", ["InfoRingTest"]),
+    ("Clima único: o título usa o clima guardado com a chave desligada", _CL, "        look(snapshot.takeIf { options.weather }, wallNowMs, monoNowMs, place, units, words, phone).pages", "        look(snapshot, wallNowMs, monoNowMs, place, units, words, phone).pages", ["InfoRingTest"]),
+    ("Clima único: os ajustes não dizem ao anel que o clima está desligado", MAIN + "settings/REauSettings.kt", "infoRingSeconds, weather = weatherWanted)", "infoRingSeconds)", ["REauSettingsTest"]),
+    ("Clima único: desligar o clima com o anel ligado guarda o clima", MAIN + "ui/WeatherScreen.kt", "if (!it) WeatherKeeper.clear(context)", "if (!it && !SettingsStore.open(context).load().infoRing) WeatherKeeper.clear(context)", ["InfoRingFeedTest"]),
+    ("Clima único: o anel não diz por que está sem clima", MAIN + "ui/FitPanel.kt", "if (s.infoRing && !s.dashWeather) {", "if (false) {", ["InfoRingFeedTest"]),
 ]
 
 if __name__ == "__main__":

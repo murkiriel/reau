@@ -616,7 +616,8 @@
     <string name="section_info_ring">Info ring on the dash</string>
     <string name="info_ring_title">Info ring</string>
     <string name="info_ring_sub">Every card on by default (rain, wind, storms, UV, air, sun, temperatures, phone status), in the dash’s title; you untick the ones you do not want</string>
-    <string name="info_ring_info">Draws a ring on the right of the dash’s picture, where the dash draws nothing, with one thing at a time that matters on the road: the weather (rain, wind, storms, UV, air quality, sun, temperatures) and the phone’s battery, signal and GPS. The dash’s “Down” button in map mode shows and hides it; a dashed outline means an old forecast. It asks Open-Meteo for the weather every 10 minutes, from the rounded place of \"Use location\"; off, nothing is asked or kept, unless \"Weather on the dash\" is on.</string>
+    <string name="info_ring_info">Draws a ring on the right of the dash’s picture, where the dash draws nothing, with one thing at a time that matters on the road: the weather (rain, wind, storms, UV, air quality, sun, temperatures) and the phone’s battery, signal and GPS. The dash’s “Down” button in map mode shows and hides it; a dashed outline means an old forecast. The weather is the one of \"Weather on the dash\" (Weather screen); with that off, only the phone’s cards are left.</string>
+    <string name="info_ring_needs_weather">With \"Weather on the dash\" off (Weather screen), only the phone’s cards show: battery, signal and GPS.</string>
     <string name="info_ring_needs_location">Needs \"Use location\" on (Settings \u2192 Theme) and an internet connection on the phone.</string>
     <string name="info_ring_place_title">In the maneuver ring’s place</string>
     <string name="info_ring_place_sub">On the left, where the dash draws the maneuvers. The two take turns</string>
@@ -973,7 +974,7 @@
     <string name="tile_weather_failed">No answer</string>
     <string name="weather_title">Weather on the dash</string>
     <string name="weather_sub">Temperature and weather icon, over the internet</string>
-    <string name="weather_info">When on, REau asks the Open-Meteo service when you open REau and every 10 minutes, and sends the dash the current temperature and an icon (sun, cloudy, rain, storm or snow); off, the dash gets none and the stored weather is deleted. It needs \"Use location\" on and internet; with no internet the last weather is used for up to 3 hours. The temperature in the dash’s top bar still comes from the bike’s own thermometer; what you see here is the weather service’s.</string>
+    <string name="weather_info">When on, REau asks the Open-Meteo service when you open REau and every 10 minutes, and sends the dash the current temperature and an icon (sun, cloudy, rain, storm or snow); off, the dash and the info ring get none, the default wallpaper no longer changes and the stored weather is deleted. It needs \"Use location\" on and internet; with no internet the last weather is used for up to 3 hours. The temperature in the dash’s top bar still comes from the bike’s own thermometer; what you see here is the weather service’s.</string>
     <string name="weather_state_title">Status</string>
     <string name="weather_state_no_place">No location: allow Android’s location permission, keep \"Use location\" on (Settings → Theme) and open REau once</string>
     <string name="weather_state_no_network">No internet on the phone right now; the last weather is used for up to 3 hours</string>

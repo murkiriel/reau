@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The pod mode's Clima screen (13/12/2026): the pod has no switch that wants the weather ("Clima no painel" is the dash's), so with the switch and the info ring both off the screen waited for
+ * The pod mode's Clima screen (13/12/2026): the pod has no switch that wants the weather ("Clima no painel" is the dash's), so with that switch off the screen waited for
  * ever at "Buscando o clima". While a pod mode's Clima screen is shown the keeper wants the weather; the dash mode never asks this, and the keeper behaves as it always did.
  */
 class WeatherPodScreenTest {
@@ -22,10 +22,10 @@ class WeatherPodScreenTest {
     }
 
     @Test
-    fun `the settings' own rule is what it was, with the switch and the ring`() {
+    fun `the settings' own rule is the weather's switch, whatever the ring says`() {
         assertFalse(REauSettings(dashWeather = false, infoRing = false).weatherWanted)
         assertTrue(REauSettings(dashWeather = true, infoRing = false).weatherWanted)
-        assertTrue(REauSettings(dashWeather = false, infoRing = true).weatherWanted)
+        assertFalse(REauSettings(dashWeather = false, infoRing = true).weatherWanted)
     }
 
     @Test

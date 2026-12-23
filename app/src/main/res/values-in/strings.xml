@@ -560,7 +560,8 @@
     <string name="section_info_ring">Cincin info di dasbor</string>
     <string name="info_ring_title">Cincin info</string>
     <string name="info_ring_sub">Setiap kartu aktif secara default (hujan, angin, badai, UV, udara, matahari, suhu, status ponsel), di judul dasbor; hapus centang pada yang tidak Anda inginkan</string>
-    <string name="info_ring_info">Menggambar cincin di sisi kanan gambar dasbor, tempat dasbor tidak menggambar apa pun, dengan satu hal sekali waktu yang penting di jalan: cuaca (hujan, angin, badai, UV, kualitas udara, matahari, suhu) serta baterai, sinyal, dan GPS ponsel. Tombol “Bawah” dasbor di mode peta menampilkan dan menyembunyikannya; garis tepi putus-putus berarti prakiraan lama. Meminta cuaca ke Open-Meteo setiap 10 menit, dari tempat yang dibulatkan dari \"Gunakan lokasi\"; saat mati, tidak ada yang diminta atau disimpan, kecuali \"Cuaca di dasbor\" aktif.</string>
+    <string name="info_ring_info">Menggambar cincin di sisi kanan gambar dasbor, tempat dasbor tidak menggambar apa pun, dengan satu hal sekali waktu yang penting di jalan: cuaca (hujan, angin, badai, UV, kualitas udara, matahari, suhu) serta baterai, sinyal, dan GPS ponsel. Tombol “Bawah” dasbor di mode peta menampilkan dan menyembunyikannya; garis tepi putus-putus berarti prakiraan lama. Cuacanya berasal dari \"Cuaca di dasbor\" (layar Cuaca); jika itu mati, hanya kartu ponsel yang tersisa.</string>
+    <string name="info_ring_needs_weather">Jika \"Cuaca di dasbor\" mati (layar Cuaca), hanya kartu ponsel yang tampil: baterai, sinyal, dan GPS.</string>
     <string name="info_ring_needs_location">Memerlukan \"Gunakan lokasi\" aktif (Setelan \u2192 Tema) dan koneksi internet di ponsel.</string>
     <string name="info_ring_place_title">Di tempat cincin manuver</string>
     <string name="info_ring_place_sub">Di kiri, tempat dasbor menggambar manuver. Keduanya bergantian</string>
@@ -906,7 +907,7 @@
     <string name="tile_weather_failed">Tidak ada jawaban</string>
     <string name="weather_title">Cuaca di dasbor</string>
     <string name="weather_sub">Suhu dan ikon cuaca, lewat internet</string>
-    <string name="weather_info">Saat aktif, REau meminta layanan Open-Meteo saat Anda membuka REau dan setiap 10 menit, lalu mengirim ke dasbor suhu saat ini dan sebuah ikon (cerah, berawan, hujan, badai, atau salju); saat mati, dasbor tidak menerima apa pun dan cuaca tersimpan dihapus. Memerlukan \"Gunakan lokasi\" aktif dan internet; tanpa internet, cuaca terakhir dipakai hingga 3 jam. Suhu di bilah atas dasbor tetap berasal dari termometer motor sendiri; yang Anda lihat di sini adalah dari layanan cuaca.</string>
+    <string name="weather_info">Saat aktif, REau meminta layanan Open-Meteo saat Anda membuka REau dan setiap 10 menit, lalu mengirim ke dasbor suhu saat ini dan sebuah ikon (cerah, berawan, hujan, badai, atau salju); saat mati, dasbor dan cincin info tidak menerima cuaca, wallpaper default tidak lagi berganti, dan cuaca tersimpan dihapus. Memerlukan \"Gunakan lokasi\" aktif dan internet; tanpa internet, cuaca terakhir dipakai hingga 3 jam. Suhu di bilah atas dasbor tetap berasal dari termometer motor sendiri; yang Anda lihat di sini adalah dari layanan cuaca.</string>
     <string name="weather_state_title">Status</string>
     <string name="weather_state_no_place">Tanpa lokasi: izinkan izin lokasi Android, biarkan \"Gunakan lokasi\" aktif (Setelan → Tema) dan buka REau sekali</string>
     <string name="weather_state_no_network">Saat ini tidak ada internet di ponsel; cuaca terakhir dipakai hingga 3 jam</string>

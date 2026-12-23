@@ -431,6 +431,21 @@ class InfoRingTest {
     }
 
     @Test
+    fun `with the weather's switch off a forecast still kept is not said, and the phone's cards are`() {
+        val battery = PhoneReadings(battery = BatteryDetail(55, charging = false, saver = false))
+        fun kind(weather: Boolean, phone: PhoneReadings) = InfoRing.frame(
+            snapshot(), InfoRingRotation(), nowMs, 0L, DayNight.Place(-23.5, -46.6), false, WeatherUnits(), words, 0L, RingOptions(weather = weather), phone,
+        )?.page?.kind
+        assertNotNull(kind(weather = true, PhoneReadings()))
+        assertNull(kind(weather = false, PhoneReadings()))
+        assertEquals(RingKind.BATTERY, kind(weather = false, battery))
+        fun title(weather: Boolean) =
+            InfoRing.titlePages(snapshot(), nowMs, 0L, DayNight.Place(-23.5, -46.6), WeatherUnits(), words, RingOptions(weather = weather), battery).map { it.kind }
+        assertTrue(title(weather = true).size > 1)
+        assertEquals(listOf(RingKind.BATTERY), title(weather = false))
+    }
+
+    @Test
     fun `a forecast older than half an hour is marked old`() {
         val halfHour = 30 * 60_000L
         assertEquals(false, frame(snapshot(), wall = nowMs + halfHour)?.stale)
