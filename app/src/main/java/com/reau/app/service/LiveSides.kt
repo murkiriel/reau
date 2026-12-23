@@ -687,6 +687,34 @@ internal class LiveSides(
     /** Where the call's sound goes, one line at each change: read off the Android Auto link's loop, which never waits for the audio service. */
     private val callRouteLine = CallRouteLine(scope, { com.reau.app.phone.CallAudioRoute.describe(appContext) }) { RideDiagnostics.log("call", it) }
 
+    // What the coroutines launched by the init block read, declared before it: below it they could still be null when a coroutine got there.
+    // The thermal status the video loop's ceiling follows: Android's own (the battery's heat as a second source was tried behind a switch and never acted).
+    private val thermalStatus: () -> Int = { setup.thermalStatus() }
+
+    /** The bike's speed (from the route) and Wi-Fi now, for the stream's 5 s line. */
+    private val linkSample: () -> com.reau.app.stream.LinkSample = {
+        val wifi = DeviceStateReader.bikeWifi(appContext, linkUp.bikeNetwork)
+        com.reau.app.stream.LinkSample(navSpeed.kmhAt(android.os.SystemClock.elapsedRealtime()), wifi?.dbm, wifi?.mbps)
+    }
+
+    /** The maneuver distance and the route's own speed now, for [com.reau.app.stream.StreamGovernor]'s
+     *  live override — both null together without an active route (same feed as [linkSample]'s speed). */
+    private val navSample: () -> com.reau.app.stream.StreamGovernor.NavSample = {
+        val s = tuned
+        val g = guidanceNow
+        com.reau.app.stream.StreamGovernor.NavSample(
+            maneuverProfileEnabled = s?.maneuverFpsProfile == true,
+            speedProfileEnabled = s?.speedFpsProfile == true,
+            distanceToManeuverMeters = g.distanceToManeuverMeters.takeIf { g.active && it >= 0 },
+            // The route's own estimate (the GPS speed as a source was tried behind a switch and never ran with a route).
+            speedKmh = navSpeed.kmhAt(android.os.SystemClock.elapsedRealtime()),
+            mode = s?.navProfileMode ?: com.reau.app.dash.NavProfileMode.PESSIMISTA,
+        )
+    }
+
+    /** What the maneuver ring last did (see [DashSession.onRingChange]); written under every text of the last button. */
+    @Volatile private var ringNote = ""
+
     init {
         // Before anything of the dash runs: the wallpaper mode never sends the dash's maneuver ring.
         session.wallpaperMode = wallpaper
@@ -1069,9 +1097,6 @@ internal class LiveSides(
         volumeEcho = com.reau.app.dash.VolumeCards.titleEcho(volumeCard.enabled) { ActionEchoText.volume(ProtocolText.context(words), change) }
         session.sendStatusNow()
     }
-
-    /** What the maneuver ring last did (see [DashSession.onRingChange]); written under every text of the last button. */
-    @Volatile private var ringNote = ""
 
     private fun showButton(text: com.reau.app.video.ButtonText) {
         val shown = text.copy(note = ringNote)
@@ -1609,31 +1634,6 @@ internal class LiveSides(
             ),
         ) { name, e -> RideDiagnostics.warn("projection", "release: $name failed: ${com.reau.app.util.FailureText.of(e)}") }
         if (failed > 0) RideDiagnostics.warn("projection", "release: $failed step(s) failed, the others were carried out")
-    }
-
-
-    // The thermal status the video loop's ceiling follows: Android's own (the battery's heat as a second source was tried behind a switch and never acted).
-    private val thermalStatus: () -> Int = { setup.thermalStatus() }
-
-    /** The bike's speed (from the route) and Wi-Fi now, for the stream's 5 s line. */
-    private val linkSample: () -> com.reau.app.stream.LinkSample = {
-        val wifi = DeviceStateReader.bikeWifi(appContext, linkUp.bikeNetwork)
-        com.reau.app.stream.LinkSample(navSpeed.kmhAt(android.os.SystemClock.elapsedRealtime()), wifi?.dbm, wifi?.mbps)
-    }
-
-    /** The maneuver distance and the route's own speed now, for [com.reau.app.stream.StreamGovernor]'s
-     *  live override — both null together without an active route (same feed as [linkSample]'s speed). */
-    private val navSample: () -> com.reau.app.stream.StreamGovernor.NavSample = {
-        val s = tuned
-        val g = guidanceNow
-        com.reau.app.stream.StreamGovernor.NavSample(
-            maneuverProfileEnabled = s?.maneuverFpsProfile == true,
-            speedProfileEnabled = s?.speedFpsProfile == true,
-            distanceToManeuverMeters = g.distanceToManeuverMeters.takeIf { g.active && it >= 0 },
-            // The route's own estimate (the GPS speed as a source was tried behind a switch and never ran with a route).
-            speedKmh = navSpeed.kmhAt(android.os.SystemClock.elapsedRealtime()),
-            mode = s?.navProfileMode ?: com.reau.app.dash.NavProfileMode.PESSIMISTA,
-        )
     }
 
     /** The settings changed while running, and the video loop made with the latest of them. */
