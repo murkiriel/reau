@@ -16,7 +16,7 @@ import java.io.IOException
  * gallery, [WallpaperStore]) and only when that worked is it kept and marked, so the one that was there stays if it did not and the rider is told why ([WallpaperNotice]); a picture of the gallery
  * is marked or not, looked at, removed; the slides' interval is chosen. Whatever changes, the wallpaper on the dash is drawn again at once ([ProjectionService.redrawCard]) and [changed] says the screen
  * is to read the settings again (what the gallery shows is read again by itself, [WallpaperChanges]). A gallery whose file cannot be written (a phone with no room left) keeps everything as it was,
- * marks and settings alike, and the rider is told ([WallpaperProblem.NO_ROOM]); the app never falls for it ([writtenOrNull]).
+ * marks and settings alike, and the rider is told ([WallpaperProblem.NO_ROOM] for a picture, [WallpaperProblem.CHANGE_NOT_SAVED] for the rest); the app never falls for it ([writtenOrNull]).
  */
 @Suppress("TooManyFunctions") // one small entry per thing the rider does with the gallery (pick, mark, look, remove, interval, reset) and one per step of each
 class WallpaperIntake(
@@ -112,7 +112,7 @@ class WallpaperIntake(
 
     /** A change of the gallery could not be written: nothing of it was made, the rider is told and the screen reads again what is there. */
     private fun refused() {
-        WallpaperNotice.raise(WallpaperProblem.NO_ROOM)
+        WallpaperNotice.raise(WallpaperProblem.CHANGE_NOT_SAVED)
         changed()
     }
 
@@ -153,7 +153,7 @@ class WallpaperIntake(
         scope.launch {
             // The screen has saved the default picture already: with the marks still there, the setting goes back to them ([settle]).
             if (writtenOrNull { gallery.update { it.unmarkedAll() } } == null) {
-                WallpaperNotice.raise(WallpaperProblem.NO_ROOM)
+                WallpaperNotice.raise(WallpaperProblem.CHANGE_NOT_SAVED)
                 return@launch settle(gallery.state())
             }
             ProjectionService.redrawCard(context)

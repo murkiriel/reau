@@ -1297,6 +1297,7 @@
     <string name="wallpaper_problem_unsupported">REau konnte dieses Bild nicht öffnen: Dieses Handy akzeptiert sein Format nicht, oder die Datei ist beschädigt. Wähle ein anderes.</string>
     <string name="wallpaper_problem_too_big">Dieses Bild ist zu groß, als dass REau es öffnen könnte. Wähle ein kleineres.</string>
     <string name="wallpaper_problem_no_room">Auf dem Handy ist nicht genug Platz, um eine Kopie dieses Bildes zu behalten.</string>
+    <string name="wallpaper_problem_change_not_saved">Die Änderung konnte nicht gespeichert werden: Auf dem Handy fehlt Speicherplatz.</string>
     <string name="wallpaper_problem_missing">Das für das Hintergrundbild gewählte Bild ist nicht mehr auf dem Handy. Das Dashboard zeigt das Standardbild. Wähle es erneut aus.</string>
     <string name="wallpaper_problem_old_picture">Das Bild, das du in einer früheren Version gewählt hast, ließ sich nicht in die Kopie übernehmen, die REau jetzt behält. Das Dashboard zeigt das Standardbild. Wähle es erneut aus.</string>
     <string name="wallpaper_problem_draw_failed">REau konnte das gewählte Bild nicht zeichnen. Das Dashboard zeigt das Standardbild.</string>

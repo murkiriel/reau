@@ -22,6 +22,9 @@ enum class WallpaperProblem {
     /** The phone has no room to keep the copy. */
     NO_ROOM,
 
+    /** The phone has no room to write what the rider changed in the gallery (a mark, the interval, the going back to the default): nothing changed. */
+    CHANGE_NOT_SAVED,
+
     /** The kept copy is not there when the wallpaper turns on. */
     MISSING,
 

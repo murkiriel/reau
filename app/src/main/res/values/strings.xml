@@ -1370,6 +1370,7 @@
     <string name="wallpaper_problem_unsupported">REau could not open that picture: this phone does not accept its format, or the file is damaged. Choose another one.</string>
     <string name="wallpaper_problem_too_big">That picture is too large for REau to open. Choose a smaller one.</string>
     <string name="wallpaper_problem_no_room">There is not enough room on the phone to keep a copy of that picture.</string>
+    <string name="wallpaper_problem_change_not_saved">The change could not be saved: there is no room left on the phone.</string>
     <string name="wallpaper_problem_missing">The picture chosen for the wallpaper is no longer on the phone. The dash shows the default picture. Choose it again.</string>
     <string name="wallpaper_problem_old_picture">The picture you chose in an earlier version could not be carried over to the copy REau keeps now. The dash shows the default picture. Choose it again.</string>
     <string name="wallpaper_problem_draw_failed">REau could not draw the chosen picture. The dash shows the default picture.</string>

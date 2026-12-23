@@ -1274,6 +1274,7 @@
     <string name="wallpaper_problem_unsupported">REau เปิดภาพนั้นไม่ได้: โทรศัพท์เครื่องนี้ไม่รองรับรูปแบบของภาพ หรือไฟล์เสียหาย เลือกภาพอื่น</string>
     <string name="wallpaper_problem_too_big">ภาพนั้นใหญ่เกินกว่าที่ REau จะเปิดได้ เลือกภาพที่เล็กกว่า</string>
     <string name="wallpaper_problem_no_room">พื้นที่ในโทรศัพท์ไม่พอสำหรับเก็บสำเนาของภาพนั้น</string>
+    <string name="wallpaper_problem_change_not_saved">บันทึกการเปลี่ยนแปลงไม่ได้ เพราะพื้นที่ในโทรศัพท์ไม่พอ</string>
     <string name="wallpaper_problem_missing">ภาพที่เลือกเป็นวอลเปเปอร์ไม่อยู่ในโทรศัพท์แล้ว หน้าปัดแสดงภาพเริ่มต้น เลือกภาพอีกครั้ง</string>
     <string name="wallpaper_problem_old_picture">ภาพที่คุณเลือกไว้ในเวอร์ชันก่อนหน้าย้ายมาเป็นสำเนาที่ REau เก็บอยู่ตอนนี้ไม่ได้ หน้าปัดแสดงภาพเริ่มต้น เลือกภาพอีกครั้ง</string>
     <string name="wallpaper_problem_draw_failed">REau วาดภาพที่เลือกไม่ได้ หน้าปัดแสดงภาพเริ่มต้น</string>

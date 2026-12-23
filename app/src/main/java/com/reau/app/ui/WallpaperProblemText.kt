@@ -17,6 +17,7 @@ object WallpaperProblemText {
         WallpaperProblem.UNSUPPORTED -> R.string.wallpaper_problem_unsupported
         WallpaperProblem.TOO_BIG -> R.string.wallpaper_problem_too_big
         WallpaperProblem.NO_ROOM -> R.string.wallpaper_problem_no_room
+        WallpaperProblem.CHANGE_NOT_SAVED -> R.string.wallpaper_problem_change_not_saved
         WallpaperProblem.MISSING -> R.string.wallpaper_problem_missing
         WallpaperProblem.OLD_PICTURE -> R.string.wallpaper_problem_old_picture
         WallpaperProblem.DRAW_FAILED -> R.string.wallpaper_problem_draw_failed

@@ -74,7 +74,7 @@ class WallpaperIntakeFullPhoneTest {
     fun over() = WallpaperNotice.clear()
 
     /** [act] with the phone full: nothing thrown, the gallery and the settings as they were, the pictures there, the notice up. */
-    private fun changesNothing(act: () -> Unit) {
+    private fun changesNothing(said: WallpaperProblem = WallpaperProblem.CHANGE_NOT_SAVED, act: () -> Unit) {
         val marks = gallery.state()
         val card = settings.load().cardImage
         full()
@@ -83,11 +83,11 @@ class WallpaperIntakeFullPhoneTest {
         assertEquals(marks, gallery.state())
         assertEquals(card, settings.load().cardImage)
         for (id in listOf("u1", "u2")) assertTrue(id, gallery.store(id).hasPicture())
-        assertEquals(WallpaperProblem.NO_ROOM, WallpaperNotice.problem.value)
+        assertEquals(said, WallpaperNotice.problem.value)
     }
 
     @Test
-    fun `a name that cannot be reserved is a picture not kept, and the source is not even opened`() = changesNothing {
+    fun `a name that cannot be reserved is a picture not kept, and the source is not even opened`() = changesNothing(WallpaperProblem.NO_ROOM) {
         var opened = false
         val outcome = intake.take { opened = true; null }
         assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.NO_ROOM), outcome)

@@ -1301,6 +1301,7 @@
     <string name="wallpaper_problem_unsupported">REau n\'a pas pu ouvrir cette image : ce téléphone n\'accepte pas son format, ou le fichier est endommagé. Choisissez-en une autre.</string>
     <string name="wallpaper_problem_too_big">Cette image est trop grande pour que REau l\'ouvre. Choisissez-en une plus petite.</string>
     <string name="wallpaper_problem_no_room">Il n\'y a pas assez de place sur le téléphone pour garder une copie de cette image.</string>
+    <string name="wallpaper_problem_change_not_saved">La modification n\'a pas pu être enregistrée : il manque de la place sur le téléphone.</string>
     <string name="wallpaper_problem_missing">L\'image choisie pour le fond d\'écran n\'est plus sur le téléphone. Le tableau de bord affiche l\'image par défaut. Choisissez-la de nouveau.</string>
     <string name="wallpaper_problem_old_picture">L\'image que vous aviez choisie dans une version antérieure n\'a pas pu être reportée dans la copie que REau garde maintenant. Le tableau de bord affiche l\'image par défaut. Choisissez-la de nouveau.</string>
     <string name="wallpaper_problem_draw_failed">REau n\'a pas pu dessiner l\'image choisie. Le tableau de bord affiche l\'image par défaut.</string>

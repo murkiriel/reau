@@ -1293,6 +1293,7 @@
     <string name="wallpaper_problem_unsupported">REau가 그 사진을 열 수 없습니다. 이 휴대전화가 지원하지 않는 형식이거나 파일이 손상되었습니다. 다른 사진을 선택하세요.</string>
     <string name="wallpaper_problem_too_big">그 사진은 너무 커서 REau가 열 수 없습니다. 더 작은 사진을 선택하세요.</string>
     <string name="wallpaper_problem_no_room">그 사진의 사본을 보관할 공간이 휴대전화에 부족합니다.</string>
+    <string name="wallpaper_problem_change_not_saved">변경 사항을 저장할 수 없습니다. 휴대전화의 저장 공간이 부족합니다.</string>
     <string name="wallpaper_problem_missing">배경화면으로 선택한 사진이 더 이상 휴대전화에 없습니다. 계기판에는 기본 사진이 표시됩니다. 다시 선택하세요.</string>
     <string name="wallpaper_problem_old_picture">이전 버전에서 선택한 사진을 REau가 지금 보관하는 사본으로 옮길 수 없었습니다. 계기판에는 기본 사진이 표시됩니다. 다시 선택하세요.</string>
     <string name="wallpaper_problem_draw_failed">REau가 선택한 사진을 그릴 수 없습니다. 계기판에는 기본 사진이 표시됩니다.</string>

@@ -1286,6 +1286,7 @@
     <string name="wallpaper_problem_unsupported">REau वह तस्वीर नहीं खोल सका: इस फ़ोन में उसका फ़ॉर्मैट नहीं चलता या फ़ाइल ख़राब है। कोई दूसरी चुनें।</string>
     <string name="wallpaper_problem_too_big">वह तस्वीर इतनी बड़ी है कि REau उसे नहीं खोल सकता। कोई छोटी चुनें।</string>
     <string name="wallpaper_problem_no_room">फ़ोन में उस तस्वीर की कॉपी रखने की जगह नहीं है।</string>
+    <string name="wallpaper_problem_change_not_saved">बदलाव सेव नहीं हो सका: फ़ोन में जगह नहीं है।</string>
     <string name="wallpaper_problem_missing">वॉलपेपर के लिए चुनी हुई तस्वीर अब फ़ोन में नहीं है। डैश डिफ़ॉल्ट तस्वीर दिखा रहा है। उसे फिर से चुनें।</string>
     <string name="wallpaper_problem_old_picture">पिछले वर्शन में चुनी हुई तस्वीर REau की अपनी कॉपी में नहीं आ सकी। डैश डिफ़ॉल्ट तस्वीर दिखा रहा है। उसे फिर से चुनें।</string>
     <string name="wallpaper_problem_draw_failed">REau चुनी हुई तस्वीर बना नहीं सका। डैश डिफ़ॉल्ट तस्वीर दिखा रहा है।</string>
