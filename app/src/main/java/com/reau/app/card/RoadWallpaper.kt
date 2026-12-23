@@ -106,7 +106,7 @@ object RoadWallpaper {
         val settings = SettingsStore.open(context).load()
         val condition = if (settings.weatherWanted) {
             WeatherKeeper.attach(context)
-            WeatherKeeper.conditionNow(nowMs)
+            WeatherKeeper.snapshot.value?.condition(nowMs)
         } else {
             null
         }

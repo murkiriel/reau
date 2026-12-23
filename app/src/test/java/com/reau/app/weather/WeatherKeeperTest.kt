@@ -21,11 +21,10 @@ class WeatherKeeperTest {
     @Test
     fun `the sky for the wallpaper is the current one, while the weather is not too old`() {
         val fetched = snapshot(now(63))
-        assertEquals(WeatherCondition.RAIN, WeatherKeeper.conditionNow(fetched, 2_000L))
-        assertEquals(WeatherCondition.RAIN, WeatherKeeper.conditionNow(fetched, 1_000L + WeatherKeeper.USABLE_MS))
-        assertNull(WeatherKeeper.conditionNow(fetched, 1_001L + WeatherKeeper.USABLE_MS))
-        assertNull(WeatherKeeper.conditionNow(null, 2_000L))
-        assertNull(WeatherKeeper.conditionNow(snapshot(null), 2_000L))
+        assertEquals(WeatherCondition.RAIN, fetched.condition(2_000L))
+        assertEquals(WeatherCondition.RAIN, fetched.condition(1_000L + WeatherKeeper.USABLE_MS))
+        assertNull(fetched.condition(1_001L + WeatherKeeper.USABLE_MS))
+        assertNull(snapshot(null).condition(2_000L))
     }
 
     @Test

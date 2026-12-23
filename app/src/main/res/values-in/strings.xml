@@ -542,7 +542,7 @@
     <string name="speed_fps_title">Profil menurut kecepatan</string>
     <string name="speed_profile_info">Memilih profil video menurut kecepatan di rute: sampai sekitar 55 km/jam, A; mulai sekitar 65 km/jam, B; di antaranya tetap seperti sebelumnya. Hanya menentukan saat rute aktif. Jika profil manuver meminta B, B yang menang.</string>
     <string name="card_title">Gambar dasbor</string>
-    <string name="card_info">Wallpaper adalah gambar diam yang ditampilkan dasbor sebagai ganti Android Auto. Tambahkan foto Anda atau pilih dari galeri, lalu \"Sesuaikan gambar\" untuk menggeser, memperbesar, dan memutarnya; tandai satu gambar untuk menetapkannya di dasbor, atau dua atau lebih agar bergantian. Semuanya tetap di ponsel, \"Kembalikan ke default\" menghapus semua tanda, dan dengan wallpaper aktif perubahan langsung sampai ke dasbor. Jika tidak ada yang ditandai, dasbor menampilkan jalan REau, yang mengikuti waktu dan cuaca di tempat Anda.</string>
+    <string name="card_info">Wallpaper adalah gambar diam yang ditampilkan dasbor sebagai ganti Android Auto. Tambahkan foto Anda atau pilih dari galeri, lalu \"Sesuaikan gambar\" untuk menggeser, memperbesar, dan memutarnya; tandai satu gambar untuk menetapkannya di dasbor, atau dua atau lebih agar bergantian. Semuanya tetap di ponsel, \"Kembalikan ke default\" menghapus semua tanda dan mengembalikan jalan REau, yang mengikuti waktu dan cuaca di tempat Anda, dan dengan wallpaper aktif perubahan langsung sampai ke dasbor.</string>
     <string name="debug_title">Debug</string>
     <string name="debug_sub">Log dan rekaman</string>
     <string name="stats_title">FPS dan bitrate di video</string>

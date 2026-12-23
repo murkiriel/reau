@@ -306,7 +306,7 @@
     <string name="credits_dash">Painel Tripper</string>
     <string name="credits_libraries">Bibliotecas e fontes</string>
     <string name="permissions_ask_all_note">Pede de uma vez as que o Android pergunta; a bateria tem o botão na própria linha. Se o Android não mostrar o pedido (você recusou antes), use \"Abrir as permissões do REau no Android\".</string>
-    <string name="use_location">Ligada por padrão, mas só funciona com a permissão de localização liberada. O REau lê, ao abrir, a última posição que o Android tem e, com o clima ligado, pede uma atual antes de atualizá-lo (cerca de 10 em 10 minutos durante a projeção), para o tema pelo sol, o wallpaper padrão e o clima; arredondada a uns 11 km, ela só sai do celular para o serviço de clima, nunca vai ao registro e é esquecida ao desligar isto. Ela também deixa o REau ver as redes Wi-Fi para achar o painel, sem ler a posição; o Android pode mostrar o ícone.</string>
+    <string name="use_location">Ligada por padrão, mas só funciona com a permissão de localização liberada. O REau lê, ao abrir, a última posição que o Android tem e, com o clima ligado, pede uma atual antes de atualizá-lo (cerca de 10 em 10 minutos projetando), para o tema pelo sol, o wallpaper e o clima; arredondada a uns 11 km, ela só sai do celular para o serviço de clima, nunca vai ao registro e é esquecida ao desligar isto. Ela também deixa o REau ver as redes Wi-Fi para achar o painel, sem ler a posição; o Android pode mostrar o ícone.</string>
     <string name="log_keep_days">Apaga sozinho o registro e as gravações mais velhos que o prazo escolhido (vale na hora ao escolher e, de novo, ao abrir o app e a cada arquivo novo). Passando de %1$d MB, os registros mais antigos saem primeiro, qualquer que seja o prazo; as gravações têm o teto delas, de %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d dia</item>
@@ -557,7 +557,7 @@
     <string name="speed_fps_title">Perfil por velocidade</string>
     <string name="speed_profile_info">Escolhe o perfil de vídeo pela velocidade da rota: até uns 55 km/h vale o A; a partir de uns 65 km/h, o B; entre os dois fica o que já estava. Só decide com uma rota ativa. Se o perfil por manobra pedir o B, o B vale.</string>
     <string name="card_title">Imagem para o painel</string>
-    <string name="card_info">O wallpaper é uma imagem parada que o painel mostra no lugar do Android Auto. Adicione uma foto sua ou escolha uma da galeria e use \"Ajustar a imagem\" para mover, dar zoom e girar; marque uma imagem para fixá-la no painel, ou duas ou mais para que se revezem no intervalo escolhido. Tudo fica no celular, \"Voltar ao padrão\" desmarca todas, e com o wallpaper ligado uma mudança chega ao painel na hora. Sem nenhuma marcada, o painel mostra a estrada REau, que acompanha a hora do dia e o clima de onde você está.</string>
+    <string name="card_info">O wallpaper é uma imagem parada que o painel mostra no lugar do Android Auto. Adicione uma foto sua ou escolha uma da galeria e use \"Ajustar a imagem\" para mover, dar zoom e girar; marque uma imagem para fixá-la no painel, ou duas ou mais para que se revezem no intervalo escolhido. Tudo fica no celular, \"Voltar ao padrão\" desmarca todas e traz de volta a estrada REau, que acompanha a hora do dia e o seu clima, e com o wallpaper ligado uma mudança chega ao painel na hora.</string>
     <string name="debug_title">Depuração</string>
     <string name="debug_sub">Registros e gravações</string>
     <string name="stats_title">FPS e taxa do vídeo</string>

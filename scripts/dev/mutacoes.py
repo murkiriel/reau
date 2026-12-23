@@ -19804,7 +19804,7 @@ MUTATIONS += [
     ("Estrada: a hora é a de Greenwich", _RW, "Math.floorDiv(epochMs + utcOffsetMs, HOUR_MS)", "Math.floorDiv(epochMs, HOUR_MS)", _RWT),
     ("Estrada: a original é procurada nos arquivos", _RW, "if (name == ORIGINAL) null else", "if (false) null else", _RWT),
     ("Estrada: o clima é usado com as chaves dele desligadas", _RW, "if (settings.weatherWanted) {", "if (true) {", _RWW),
-    ("Estrada: o clima velho ainda vale", MAIN + "weather/WeatherKeeper.kt", "snapshot?.takeIf { it.ageMs(nowMs, monoNowMs) <= USABLE_MS }?.forecast?.current?.let", "snapshot?.forecast?.current?.let", ["WeatherKeeperTest"]),
+    ("Estrada: o clima velho ainda vale", MAIN + "weather/WeatherKeeper.kt", "forecast.current?.takeIf { ageMs(wallNowMs, monoNowMs) <= USABLE_MS }?.let", "forecast.current?.let", ["WeatherKeeperTest"]),
     ("Estrada: o laço dorme até a galeria mudar", MAIN + "card/WallpaperSlides.kt", "        road -> Pause.ROAD_TICK\n", "", ["WallpaperSlideLoopTest"]),
     ("Estrada: a estrada passa na frente dos slides", MAIN + "card/WallpaperSlides.kt", "        marked == null || marked >= 2 -> Pause.ONE_TICK\n        road -> Pause.ROAD_TICK\n", "        road -> Pause.ROAD_TICK\n        marked == null || marked >= 2 -> Pause.ONE_TICK\n", ["WallpaperSlideLoopTest"]),
     ("Estrada: a troca não é desenhada", MAIN + "service/LiveSides.kt", "WallpaperSlideLoop.needsDraw(it.road, drawnRoad) && changeRoad()", "false", _RWW),
