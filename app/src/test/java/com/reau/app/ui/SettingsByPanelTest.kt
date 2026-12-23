@@ -118,8 +118,8 @@ class SettingsByPanelTest {
                 "contain_big_frames" to Serves.DASH, "react_stalled_output" to Serves.DASH),
             advancedRows(s, {}, debugBuild = true, pod = true).associate { it.tag to it.serves },
         )
-        val release = listOf("present_as_google_head_unit", "auto_crop", "stronger_video", "contain_big_frames")
-        assertEquals("a release has the identity, the crop and the two video lines, the dash's three dimmed in the pod mode", release,
+        val release = listOf("present_as_google_head_unit", "auto_crop", "bar_map", "stronger_video", "contain_big_frames")
+        assertEquals("a release has the identity, the crop, the bar and the two video lines, the dash's four dimmed in the pod mode", release,
             advancedRows(s, {}, debugBuild = false, pod = true).map { it.tag })
     }
 

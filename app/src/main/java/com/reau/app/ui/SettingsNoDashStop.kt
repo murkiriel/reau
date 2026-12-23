@@ -71,8 +71,8 @@ internal fun AutoCropSwitch(s: REauSettings, change: (REauSettings) -> Unit, mod
 }
 
 /**
- * "Reconhecer o mapa pela barra do Android Auto" ([REauSettings.barMap]): the Dev build's, off until switched on, in the group "Avançado" ([AdvancedGroup]). It acts
- * only with "Trocar o recorte automaticamente" on. A running projection takes it from the next look, so the row has the "now" chip.
+ * "Reconhecer o mapa pela barra do Android Auto" ([REauSettings.barMap]): on by default in every build, in the group "Avançado" ([AdvancedGroup]). It acts
+ * only with "Trocar o recorte automaticamente" on and Android Auto 18.3 or newer. A running projection takes it from the next look, so the row has the "now" chip.
  */
 @Composable
 internal fun BarMapSwitch(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {

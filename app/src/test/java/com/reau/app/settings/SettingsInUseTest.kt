@@ -25,7 +25,7 @@ class SettingsInUseTest {
     fun `the line of the default settings says the ones that change a ride, in the order of the settings (the ring, its cards and the title on, the legend off since 21-11-2026, the joystick profile since R32)`() {
         assertEquals(
             "settings in use: density=${fields.getValue("density")} marginW=0 marginH=0 fit=WHOLE_VISIBLE cropPercent=${fields.getValue("cropPercent")} " +
-                "autoCrop=true barMap=false fixedCrop=NAV " +
+                "autoCrop=true barMap=true fixedCrop=NAV " +
                 "videoPace=ORIGINAL fpsCeiling=${fields.getValue("fpsCeiling")} streamBitrateBps=${fields.getValue("streamBitrateBps")} bitrateMode=CBR " +
                 "keyframeSec=${fields.getValue("keyframeSec")} clockSlowPercent=0 " +
                 "recordVideo=${com.reau.app.BuildConfig.DEBUG} recordSessions=${com.reau.app.BuildConfig.DEBUG} cardImage=default mapTheme=AUTO drivingSideMode=AUTO maneuverData=true maneuverFpsProfile=true " +

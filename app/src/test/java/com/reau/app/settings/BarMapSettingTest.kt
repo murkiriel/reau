@@ -9,31 +9,41 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** "Reconhecer o mapa pela barra do Android Auto": the Dev build's, off until switched on; never in a release, whatever a file stored. */
+/** "Reconhecer o mapa pela barra do Android Auto": on by default and shown in every build. */
 class BarMapSettingTest {
-    private fun prefs(stored: Boolean? = null) = KeystoreBackedPrefsTest.FakePrefs().also { p -> stored?.let { p.edit().putBoolean("bar_map", it).apply() } }
+    private fun prefs(key: String = "barMapOn", stored: Boolean? = null) = KeystoreBackedPrefsTest.FakePrefs().also { p -> stored?.let { p.edit().putBoolean(key, it).apply() } }
 
     @Test
-    fun `starts off, the Dev build keeps the choice and a release keeps it off whatever was stored`() {
-        assertFalse(SettingsStore(prefs(), debugBuild = true).load().barMap)
-        assertFalse(REauSettings.defaultsOf(debugBuild = true).barMap)
-        assertTrue(SettingsStore(prefs(true), debugBuild = true).load().barMap)
-        assertFalse(SettingsStore(prefs(), debugBuild = false).load().barMap)
-        assertFalse(SettingsStore(prefs(true), debugBuild = false).load().barMap)
-        assertFalse(SettingsStore(prefs(false), debugBuild = true).load().barMap)
-        assertFalse(REauSettings(barMap = true).barMapInUse(debugBuild = false))
-        assertTrue(REauSettings(barMap = true).barMapInUse(debugBuild = true))
-        assertFalse(REauSettings(barMap = false).barMapInUse(debugBuild = true))
-        val saved = prefs()
-        SettingsStore(saved, debugBuild = false).save(REauSettings(barMap = true))
-        assertEquals(false, saved.map["bar_map"])
+    fun `starts on in both builds, and both keep the rider's choice`() {
+        for (debug in listOf(true, false)) {
+            assertTrue(SettingsStore(prefs(), debugBuild = debug).load().barMap)
+            assertTrue(REauSettings.defaultsOf(debugBuild = debug).barMap)
+            assertFalse(SettingsStore(prefs(stored = false), debugBuild = debug).load().barMap)
+            assertTrue(SettingsStore(prefs(stored = true), debugBuild = debug).load().barMap)
+            val saved = prefs()
+            SettingsStore(saved, debugBuild = debug).save(REauSettings(barMap = false))
+            assertEquals(false, saved.map["barMapOn"])
+        }
+        assertTrue(REauSettings(barMap = true).barMapInUse())
+        assertFalse(REauSettings(barMap = false).barMapInUse())
+        StoredKey.assertKeptUnder("barMapOn", { REauSettings(barMap = it) }, { it.barMap })
     }
 
     @Test
-    fun `its row is the Dev build's, right under the crop's, and the ride log says it`() {
-        assertEquals("bar_map", advancedRows(REauSettings(), {}, debugBuild = true)[2].tag)
-        assertFalse("bar_map" in advancedRows(REauSettings(), {}, debugBuild = false).map { it.tag })
-        assertTrue("barMap=true" in SettingsInUse.line(REauSettings(barMap = true)))
+    fun `what the old key stored, off by every save of a build where nobody chose, is not read`() {
+        for (debug in listOf(true, false)) {
+            val old = prefs("bar_map", false)
+            val loaded = SettingsStore(old, debugBuild = debug).load()
+            assertTrue(loaded.barMap)
+            SettingsStore(old, debugBuild = debug).save(loaded)
+            assertEquals(true, old.map["barMapOn"])
+        }
+    }
+
+    @Test
+    fun `its row is in every build, right under the crop's, and the ride log says it`() {
+        for (debug in listOf(true, false)) assertEquals("bar_map", advancedRows(REauSettings(), {}, debugBuild = debug)[2].tag)
+        assertTrue("barMap=true" in SettingsInUse.line(REauSettings()))
     }
 
     @Test
@@ -58,13 +68,28 @@ class BarMapSettingTest {
     @Test
     fun `the service switches the judge with both keys, at the start and on a change`() {
         val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
-        assertTrue("compositor.barJudge.on = settings.autoCrop && settings.barMapInUse()" in sides)
-        assertTrue("if (LiveTuning.Step.BAR_MAP in steps) followBarMap(settings)" in sides)
+        assertTrue("compositor.barJudge.on = barChoice.on(settings.autoCrop, settings.barMapInUse())" in sides)
+        assertTrue(Regex("""if \(LiveTuning\.Step\.BAR_MAP in steps\) \{\s+followBarMap\(settings\)\s+sayBarMap\(settings\)""").containsMatchIn(sides))
         assertTrue(sides.substringAfter("private fun followAutoCrop(").substringBefore("\n    }\n").contains("followBarMap(settings)"))
         val compositor = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
         assertTrue("barJudge.judge(pixels, it, PictureLook.bestKind(lookResult), sourceW, sourceH)" in compositor)
+        assertTrue("PictureLook.of(it, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, lookResult, barJudge.reads(sourceW, sourceH))" in compositor)
         assertTrue("listener(kind ?: return)" in compositor)
         assertTrue("compositor.barJudge.tell(com.reau.app.aa.AaScreens.watch, " in sides)
         assertTrue("if (!compositor.barJudge.on) com.reau.app.aa.AaScreens.watch.barOff()" in sides)
+    }
+
+    @Test
+    fun `the version is read before a projection's first look and at each Android Auto session, never at a look`() {
+        val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
+        val start = sides.substringAfter("override fun startAndroidAuto() {").substringBefore("\n    }\n")
+        val read = start.indexOf("barChoice.read()\n        tuned?.let(::followBarMap)")
+        assertTrue(start, read >= 0 && read < start.indexOf("compositor.awaitNewPicture()"))
+        assertTrue(Regex("""if \(state == AaLinkState\.ACTIVE\) \{\s+live\.applyPendingFit\(\)\s+barSession\(\)""").containsMatchIn(sides))
+        val session = sides.substringAfter("private fun barSession() {").substringBefore("\n    }\n")
+        assertTrue(session, Regex("""barChoice\.read\(\)\s+tuned\?\.let \{\s+followBarMap\(it\)\s+sayBarMap\(it\)""").containsMatchIn(session))
+        assertEquals("read at those two places only", 2, sides.split("barChoice.read()").size - 1)
+        assertTrue("RideDiagnostics.log(\"aa-screen\", barChoice.line(settings.autoCrop, settings.barMapInUse()))" in sides)
+        assertFalse("installedVersion" in File("src/main/java/com/reau/app/video/DashCompositor.kt").readText())
     }
 }

@@ -789,7 +789,7 @@ class DashCompositor(private val log: (String) -> Unit) {
         // What a look costs, counted apart from the compose: the read-back of the shrunk picture and the classifier, not the listener.
         val startNs = System.nanoTime()
         val pixels = runCatching { gl.look() }.getOrNull()
-        val kind = pixels?.let { PictureLook.of(it, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, lookResult) }
+        val kind = pixels?.let { PictureLook.of(it, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, lookResult, barJudge.reads(sourceW, sourceH)) }
         kind?.let { barJudge.judge(pixels, it, PictureLook.bestKind(lookResult), sourceW, sourceH) }
         lookClock.add(System.nanoTime() - startNs)
         // Debug build only: the net's class and p when the picture changes or the net is not sure, to audit what the offline replica cannot reproduce.

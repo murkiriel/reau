@@ -78,10 +78,10 @@ data class REauSettings(
     val autoCrop: Boolean = true,
     /**
      * "Reconhecer o mapa pela barra do Android Auto": with [autoCrop] on, the colour of Android Auto's side bar says map or not map when it is recognised
-     * ([com.reau.app.video.BarLook]). In the group "Avançado" ([Advanced]): shown in the Dev build and off there too until switched on, hidden in a release, where what is used is
-     * [barMapInUse], off whatever is stored.
+     * ([com.reau.app.video.BarLook]) and the net made for it reads the picture ([com.reau.app.video.ScreenNetBar]). In the group "Avançado" ([Advanced]), shown and
+     * on in every build; it acts only with Android Auto 18.3 or newer ([com.reau.app.video.BarChoice]).
      */
-    val barMap: Boolean = false,
+    val barMap: Boolean = true,
     /** The one crop with [autoCrop] off: the tab marked on the fit. */
     val fixedCrop: FixedCrop = FixedCrop.NAV,
     /**
@@ -395,8 +395,8 @@ data class REauSettings(
     val frameSize: DashConfig.FrameSize
         get() = if (videoFrame == DashConfig.VIDEO_FRAME.id) DashConfig.VIDEO_FRAME else DashConfig.FULL_FRAME
 
-    /** Whether the side bar's word is taken: the rider's choice ([barMap]) in a debug build, where the row is; never in a release. */
-    fun barMapInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && barMap
+    /** Whether the rider lets the side bar have its say ([barMap]), in every build; Android Auto's version has the last word ([com.reau.app.video.BarChoice]). */
+    fun barMapInUse(): Boolean = barMap
 
     /**
      * Whether the projection resumes by itself after the system ended the app: the rider's choice ([resumeAfterKill]) in a debug build, where the row is (the group "Avançado");
@@ -586,8 +586,6 @@ data class REauSettings(
             fpsTestCard = fpsTestCard && debugBuild,
             fpsTestCardFps = nearestFpsTestRate(fpsTestCardFps),
             msClock = msClockInUse(debugBuild),
-            // "Reconhecer o mapa pela barra do Android Auto" is a debug build's: a release reads, logs and stores it off.
-            barMap = barMapInUse(debugBuild),
             // "Retomar sozinho" belongs to the debug build only: a release reads, logs and stores it off.
             resumeAfterKill = resumeAfterKillInUse(debugBuild),
             // The reaction to a quiet dash is a debug build's too: a release reads, logs and stores it off.

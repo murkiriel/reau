@@ -23,10 +23,10 @@ class AdvancedGroupTest {
     private fun string(folder: String, name: String) =
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
     private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
-    private val hidden = listOf("bar_map", "resume_after_kill", "quiet_reaction", "react_stalled_output")
+    private val hidden = listOf("resume_after_kill", "quiet_reaction", "react_stalled_output")
 
     @Test
-    fun `the Dev build shows eight keys in the owner's order and a release shows only four`() {
+    fun `the Dev build shows eight keys in the owner's order and a release shows only five`() {
         val s = REauSettings()
         assertEquals(
             listOf(
@@ -35,7 +35,7 @@ class AdvancedGroupTest {
             ),
             advancedRows(s, {}, debugBuild = true).map { it.tag },
         )
-        val release = listOf("present_as_google_head_unit", "auto_crop", "stronger_video", "contain_big_frames")
+        val release = listOf("present_as_google_head_unit", "auto_crop", "bar_map", "stronger_video", "contain_big_frames")
         assertEquals(release, advancedRows(s, {}, debugBuild = false).map { it.tag })
         assertEquals(Advanced.ALL, advancedRows(s, {}, debugBuild = true).map { it.tag })
         assertEquals(Advanced.RELEASE_SHOWN, advancedRows(s, {}, debugBuild = false).map { it.tag })

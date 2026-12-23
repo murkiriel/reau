@@ -31,7 +31,7 @@ class AppAndMediaAreWiredTest {
     fun `the compositor hands out the class of the look it has just taken`() {
         val compositor = source("video/DashCompositor.kt")
         assertTrue(compositor.contains("val lookedScreen: ScreenNet.Screen get() = lookResult.screen"))
-        assertTrue("the look fills the same result", compositor.contains("PictureLook.of(it, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, lookResult)"))
+        assertTrue("the look fills the same result", compositor.contains("PictureLook.of(it, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, lookResult, barJudge.reads(sourceW, sourceH))"))
     }
 
     @Test

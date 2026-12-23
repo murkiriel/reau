@@ -740,7 +740,10 @@ internal class LiveSides(
             })
             receiver = surface?.let {
                 AaReceiver(context, setup.aaConfig, it, { state ->
-                    if (state == AaLinkState.ACTIVE) live.applyPendingFit()
+                    if (state == AaLinkState.ACTIVE) {
+                        live.applyPendingFit()
+                        barSession()
+                    }
                     report(ProjectionEvent.AndroidAutoChanged(state))
                     web?.androidAutoChanged(state == AaLinkState.ACTIVE)
                 }, options)
@@ -986,9 +989,26 @@ internal class LiveSides(
         compositor.onLook = if (settings.autoCrop) pictureLooks(watch.epoch) else null
     }
 
-    /** "Reconhecer o mapa pela barra do Android Auto" ([REauSettings.barMap]): nothing of it acts with the automatic crop off. */
+    // Whether Android Auto's version lets the side bar and its net read this session.
+    private val barChoice = com.reau.app.video.BarChoice { com.reau.app.aa.AndroidAuto.installedVersion(context) }
+
+    /** An Android Auto session is up: its version is read again, as it updates itself, and the ride log says which net reads. */
+    private fun barSession() {
+        barChoice.read()
+        tuned?.let {
+            followBarMap(it)
+            sayBarMap(it)
+        }
+    }
+
+    private fun sayBarMap(settings: REauSettings) = RideDiagnostics.log("aa-screen", barChoice.line(settings.autoCrop, settings.barMapInUse()))
+
+    /**
+     * "Reconhecer o mapa pela barra do Android Auto" ([REauSettings.barMap]): nothing of it acts with the automatic crop off, nor with an Android Auto under
+     * 18.3 ([com.reau.app.video.BarChoice]).
+     */
     private fun followBarMap(settings: REauSettings) {
-        compositor.barJudge.on = settings.autoCrop && settings.barMapInUse()
+        compositor.barJudge.on = barChoice.on(settings.autoCrop, settings.barMapInUse())
         if (!compositor.barJudge.on) com.reau.app.aa.AaScreens.watch.barOff()
     }
 
@@ -1067,6 +1087,9 @@ internal class LiveSides(
         if (card != null) return showCard(card)
         val running = receiver ?: return
         dialNumber = AaDialNow.started { running.dialSoon() }
+        // Before the first look: an Android Auto updated since the last projection changes what reads it.
+        barChoice.read()
+        tuned?.let(::followBarMap)
         // The first moments of the screen watch count from this projection's first picture, not from a look at the old one the compositor still holds:
         // the gate is shut and the watch forgotten before Android Auto's decoder can draw (in this order, and both before start).
         compositor.awaitNewPicture()
@@ -1646,7 +1669,10 @@ internal class LiveSides(
                 followAutoCrop(settings)
                 sayAutoCrop(settings)
             }
-            if (LiveTuning.Step.BAR_MAP in steps) followBarMap(settings)
+            if (LiveTuning.Step.BAR_MAP in steps) {
+                followBarMap(settings)
+                sayBarMap(settings)
+            }
             if (LiveTuning.Step.REFIT in steps) shown.changed(fitOf(settings))
             // A burst of changes opens one session, [SessionSettle.IN_USE_MS] after the last, with its values.
             if (LiveTuning.Step.NEW_ANDROID_AUTO_SESSION in steps) {

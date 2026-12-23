@@ -108,6 +108,14 @@ class BarJudgeTest {
     }
 
     @Test
+    fun `the net made for the bar reads only while the bar has a say`() {
+        assertFalse(judge.reads(800, 480))
+        judge.on = true
+        assertTrue(judge.reads(800, 480))
+        for ((w, h) in listOf(1080 to 1920, 1280 to 720, 800 to 481, 801 to 480)) assertFalse("$w x $h", judge.reads(w, h))
+    }
+
+    @Test
     fun `a look where they differ is written with both answers and the colour, and one where they agree is not`() {
         judge.on = true
         look(frame(DAY_APP), PictureLook.Kind.APPS)

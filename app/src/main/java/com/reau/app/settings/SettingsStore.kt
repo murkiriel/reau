@@ -655,7 +655,10 @@ class SettingsStore(
         private const val KEY_DASH_ALBUM_ART = "dash_album_art"
         private const val KEY_MANEUVER_RING = "maneuver_ring"
         private const val KEY_AUTO_CROP = "autoCrop"
-        private const val KEY_BAR_MAP = "bar_map"
+        /**
+         * A name of its own: under `bar_map` the builds where the switch started off stored `false` with every save, chosen or not, so that key is left in the file and not read.
+         */
+        private const val KEY_BAR_MAP = "barMapOn"
         private const val KEY_FIXED_CROP = "fixedCrop"
         private const val KEY_DASH_WEATHER = "dash_weather"
         private const val KEY_INFO_RING = "info_ring"

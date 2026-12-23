@@ -33,8 +33,8 @@ import com.reau.app.ui.components.hairline
  * The rows of the group "Avançado" ([AdvancedGroup]), in the order the owner gave (18/12/2026): the Google head unit identity ([GoogleHeadUnit]), "Trocar o
  * recorte automaticamente" ([AutoCropSwitch], 22/12/2026), "Reconhecer o mapa pela barra do Android Auto" ([BarMapSwitch]), "Vídeo mais forte"
  * ([StrongerVideo]), "Conter quadros grandes" ([ContainBigFrames]), "Retomar sozinho" ([ResumeAfterKill]), "Reação ao painel mudo" ([QuietReaction]) and
- * "Reagir à saída de vídeo parada" ([ReactToStalledOutput]). A release shows only four ([Advanced.RELEASE_SHOWN]); the bar's row and the last three are not
- * there, and what they do is off whatever a file stored ([REauSettings.barMapInUse], [REauSettings.resumeAfterKillInUse] and its two sisters). The two video rows of a release keep their "(experimental)" mark in red
+ * "Reagir à saída de vídeo parada" ([ReactToStalledOutput]). A release shows only five ([Advanced.RELEASE_SHOWN]); the last three are not
+ * there, and what they do is off whatever a file stored ([REauSettings.resumeAfterKillInUse] and its two sisters). The two video rows of a release keep their "(experimental)" mark in red
  * ([ExperimentalMark]); the identity's row and the crop's have none. In the pod mode ([pod]) the ones that serve both panels (the identity, "Retomar sozinho")
  * are as they are ("Retomar sozinho" says so in its line) and the dash's own are dimmed ([ExperimentalMode]); the identity's line is never replaced.
  */

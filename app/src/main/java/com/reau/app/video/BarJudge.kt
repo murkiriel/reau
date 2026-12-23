@@ -1,8 +1,9 @@
 package com.reau.app.video
 
 /**
- * The bar's word over the net's answer of each look ([BarLook]), when it is [on] ("Reconhecer o mapa pela barra do Android Auto"). Off, or with a source
- * that is not the dash's 800×480, every look is the net's answer untouched and the bar is not read. Driven by the compositor's thread.
+ * The bar's word over the net's answer of each look ([BarLook]), when it is [on] ([BarChoice]: its switch and Android Auto 18.3 or newer). Off, or with a
+ * source that is not the dash's 800×480, every look is the net's answer untouched, the bar is not read and the net is [ScreenNet] ([reads]). Driven by the
+ * compositor's thread.
  */
 class BarJudge(private val say: (String) -> Unit, private val now: () -> Long) {
     @Volatile var on = false
@@ -18,6 +19,9 @@ class BarJudge(private val say: (String) -> Unit, private val now: () -> Long) {
     private val result = BarLook.Result()
     private val audit = BarAudit()
 
+    /** Whether the bar has a say over a source of [sourceW]×[sourceH]: the net made for it reads then ([ScreenNetBar]). */
+    fun reads(sourceW: Int, sourceH: Int): Boolean = on && sourceW == com.reau.app.aa.AaVideo.WIDTH && sourceH == com.reau.app.aa.AaVideo.HEIGHT
+
     /**
      * Judges the look of [rgba] that the net read as [net] (with [best] the class it put first), the source being [sourceW]×[sourceH]: [said] and [appsByBar]
      * are this look's after it. Where the two differ, a line for the ride log is said, at its pace ([BarAudit]).
@@ -25,7 +29,7 @@ class BarJudge(private val say: (String) -> Unit, private val now: () -> Long) {
     fun judge(rgba: ByteArray, net: PictureLook.Kind, best: PictureLook.Kind?, sourceW: Int, sourceH: Int) {
         appsByBar = false
         said = null
-        if (!on || sourceW != com.reau.app.aa.AaVideo.WIDTH || sourceH != com.reau.app.aa.AaVideo.HEIGHT) return
+        if (!reads(sourceW, sourceH)) return
         val bar = BarLook.read(rgba, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, result)
         val joined = BarLook.join(bar, net, best)
         audit.line(result, net, best, joined, now())?.let(say)
