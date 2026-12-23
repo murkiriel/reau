@@ -19599,5 +19599,18 @@ MUTATIONS += [
     ("Compress sem espaço: a exceção do arquivo perde o nome", _CW, "throw WallpaperFailure(WallpaperProblem.NO_ROOM, e)", "throw IllegalStateException(e)", _CWT),
 ]
 
+# 23/12/2026: the init-order test follows the lambdas and inner classes made by the sides' constructors.
+MUTATIONS += [
+    ("Ordem de construção: uma corrotina lê a nota do anel antes de ela existir", MAIN + "service/LiveSides.kt",
+     "    // What the coroutines launched by the init block read, declared before it: below it they could still be null when a coroutine got there.\n",
+     "    init { scope.launch { ringNote.length } }\n", ["LiveSidesInitOrderTest"]),
+    ("Ordem de construção: uma corrotina chega pela classe interna ao que ainda não existe", MAIN + "service/LiveSides.kt",
+     "    /** The bike's speed (from the route) and Wi-Fi now, for the stream's 5 s line. */\n",
+     "    init { scope.launch { live.newLoop() } }\n", ["LiveSidesInitOrderTest"]),
+    ("Ordem de construção: no Pod um lambda lê o vigia do áudio antes de ele existir", MAIN + "service/PodSides.kt",
+     "    /** Whether the session was started and not yet ended; only the handler's thread reads and writes it. */\n",
+     "    init { handler.post { audioDeviceWatch.stop() } }\n", ["LiveSidesInitOrderTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
