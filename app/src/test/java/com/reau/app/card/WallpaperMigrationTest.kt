@@ -3,6 +3,7 @@ package com.reau.app.card
 import com.reau.app.settings.REauSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WallpaperMigrationTest {
@@ -61,6 +62,29 @@ class WallpaperMigrationTest {
         assertEquals(WallpaperProblem.NO_ROOM, told.toTell(WallpaperProblem.NO_ROOM))
         assertNull(told.toTell(WallpaperProblem.NO_ROOM))
         repeat(2) { assertEquals(WallpaperProblem.OLD_PICTURE, told.toTell(WallpaperProblem.OLD_PICTURE)) }
+    }
+
+    @Test
+    fun `a screen turned while the picture is being taken does not take it again, and is told at the end`() {
+        val gate = WallpaperMigrationGate()
+        val events = mutableListOf<String>()
+        gate.once({ events += "first told by the gate" }) {
+            events += "taken"
+            gate.once({ events += "second told" }) { events += "taken again" }
+            events += "ended"
+        }
+        assertEquals(listOf("taken", "ended", "second told"), events)
+        gate.once({}) { events += "another opening" }
+        assertEquals("another opening", events.last())
+    }
+
+    @Test
+    fun `a carrying over that falls does not close the gate for ever`() {
+        val gate = WallpaperMigrationGate()
+        assertTrue(runCatching { gate.once({}) { error("fell") } }.isFailure)
+        var ran = false
+        gate.once({}) { ran = true }
+        assertTrue(ran)
     }
 
     @Test

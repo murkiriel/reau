@@ -67,3 +67,29 @@ class WallpaperMigrationTold(private val prefs: SharedPreferences, private val c
         fun open(context: Context) = WallpaperMigrationTold(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE), countedInThisRun)
     }
 }
+
+/** One carrying over at a time in the app, whichever screen asks: one that asks while another runs is turned away and told when that one is done, so it reads the settings again. */
+class WallpaperMigrationGate {
+    private var running = false
+    private val turnedAway = mutableListOf<() -> Unit>()
+
+    /** Runs [work], or, with another running, only keeps [done] to be called at its end. */
+    fun once(done: () -> Unit, work: () -> Unit) {
+        val mine = synchronized(this) { (!running).also { if (it) running = true else turnedAway += done } }
+        if (!mine) return
+        try {
+            work()
+        } finally {
+            val waiting = synchronized(this) {
+                running = false
+                turnedAway.toList().also { turnedAway.clear() }
+            }
+            waiting.forEach { it() }
+        }
+    }
+
+    companion object {
+        /** The one of this run of the app: every screen's intake goes by it. */
+        val ofThisRun = WallpaperMigrationGate()
+    }
+}

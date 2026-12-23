@@ -97,6 +97,14 @@ class WallpaperModeIsWiredTest {
     }
 
     @Test
+    fun `every screen's carrying over goes by the one gate of the app`() {
+        val intake = File(main, "card/WallpaperIntake.kt").readText()
+        assertTrue("private val gate: WallpaperMigrationGate = WallpaperMigrationGate.ofThisRun," in intake)
+        assertTrue("scope.launch { gate.once(changed) { migrateNow() } }" in intake)
+        assertEquals("nothing else runs it", 2, Regex("migrateNow\\(\\)").findAll(intake).count())
+    }
+
+    @Test
     fun `a frame found damaged is drawn again from the original once`() {
         assertTrue(painter, "store.rebuildFrame(force = true)" in painter)
     }

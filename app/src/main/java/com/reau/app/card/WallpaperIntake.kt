@@ -23,6 +23,7 @@ class WallpaperIntake(
     private val context: Context,
     private val scope: CoroutineScope,
     private val galleryOf: () -> WallpaperGallery = { WallpaperImaging.galleryOf(context) },
+    private val gate: WallpaperMigrationGate = WallpaperMigrationGate.ofThisRun,
     private val changed: () -> Unit,
 ) {
     private val gallery get() = galleryOf()
@@ -129,27 +130,30 @@ class WallpaperIntake(
     /**
      * A picture chosen before the copy was kept is taken once, if its address still opens; else the default one is back and the rider is told ([WallpaperMigration]). A picture of an earlier
      * version kept as a single copy is moved into the gallery by the gallery itself, when it is first read here; with the default picture chosen no picture stays marked.
+     * One at a time: a screen turned while the picture is being taken does not take it a second time, and is told when it is done ([WallpaperMigrationGate]).
      */
     fun migrate() {
-        scope.launch {
-            val settings = SettingsStore.open(context)
-            val gallery = gallery
-            val before = settings.load().cardImage
-            if (before == REauSettings.DEFAULT_CARD && gallery.state().marked.isNotEmpty()) writtenOrNull { gallery.update { it.unmarkedAll() } }
-            val told = WallpaperMigrationTold.open(context)
-            val result = WallpaperMigration.run(before, told::lastTry) { address -> take { context.contentResolver.openInputStream(address.toUri()) } } ?: return@launch
-            // Read again: the rider may have changed other settings while the picture was being taken.
-            val fresh = settings.load()
-            if (fresh.cardImage == before) settings.save(fresh.copy(cardImage = result.cardImage))
-            told.toTell(result.problem)?.let(WallpaperNotice::raise)
-            val said = when {
-                result.problem != null -> "could not be carried over: ${result.problem}"
-                result.cardImage == before -> "could not be read now, another opening tries again"
-                else -> "was carried over to the copy"
-            }
-            RideDiagnostics.log("wallpaper", "the picture of an earlier version $said")
-            changed()
+        scope.launch { gate.once(changed) { migrateNow() } }
+    }
+
+    private fun migrateNow() {
+        val settings = SettingsStore.open(context)
+        val gallery = gallery
+        val before = settings.load().cardImage
+        if (before == REauSettings.DEFAULT_CARD && gallery.state().marked.isNotEmpty()) writtenOrNull { gallery.update { it.unmarkedAll() } }
+        val told = WallpaperMigrationTold.open(context)
+        val result = WallpaperMigration.run(before, told::lastTry) { address -> take { context.contentResolver.openInputStream(address.toUri()) } } ?: return
+        // Read again: the rider may have changed other settings while the picture was being taken.
+        val fresh = settings.load()
+        if (fresh.cardImage == before) settings.save(fresh.copy(cardImage = result.cardImage))
+        told.toTell(result.problem)?.let(WallpaperNotice::raise)
+        val said = when {
+            result.problem != null -> "could not be carried over: ${result.problem}"
+            result.cardImage == before -> "could not be read now, another opening tries again"
+            else -> "was carried over to the copy"
         }
+        RideDiagnostics.log("wallpaper", "the picture of an earlier version $said")
+        changed()
     }
 
     /** "Voltar ao padrão": no picture of the gallery is marked (the pictures stay in it, the rider removes them one by one) and what was said goes with it. */
