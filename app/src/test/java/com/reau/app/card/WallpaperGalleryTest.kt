@@ -181,6 +181,36 @@ class WallpaperGalleryTest {
     }
 
     @Test
+    fun `an empty folder, or one with none of the picture's files, is not a picture`() {
+        val gallery = gallery()
+        val one = take(gallery, "one")
+        val two = take(gallery, "two")
+        val three = take(gallery, "three")
+        gallery.dirOf(one).listFiles()!!.forEach { it.delete() }
+        File(gallery.dirOf(two), WallpaperStore.ORIGINAL).delete()
+        File(gallery.dirOf(three), WallpaperStore.FRAME).delete()
+        assertEquals("a frame or an original is a picture still", listOf(three, two), gallery.state().users)
+        gallery.dirOf(two).listFiles()!!.forEach { it.delete() }
+        File(gallery.dirOf(two), WallpaperStore.PARAMS).writeText("v1;zoom=2.0;cx=0.5;cy=0.5;turns=0")
+        assertEquals("the framing alone is not one", listOf(three), gallery.state().users)
+    }
+
+    @Test
+    fun `a removal is written before the files go`() {
+        val gallery = gallery()
+        val one = take(gallery, "one")
+        val two = take(gallery, "two")
+        var listed: Boolean? = null
+        val watched = WallpaperGallery(root, examples) { dir ->
+            if (dir.name == two) listed = two in File(root, "gallery.txt").readText()
+            WallpaperStore(dir, imaging)
+        }
+        watched.delete(two)
+        assertEquals("the files are asked for with the picture already out", false, listed)
+        assertEquals(listOf(one), gallery.state().users)
+    }
+
+    @Test
     fun `a folder with a gallery file is not migrated again, and one with no picture is not either`() {
         val gallery = gallery()
         gallery.update { it.toggled("x_a") }

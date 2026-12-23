@@ -59,32 +59,40 @@ class WallpaperGallery(
     }
 
     /**
-     * The rider's own picture [id] is gone from the gallery and from the phone. The examples are not removed (they are the app's own). Its files go first, so a removal also makes room on a full
-     * phone, and the gallery is written after; if even then it cannot be, the picture is out all the same: what is read never has a picture with no folder ([read]).
+     * The rider's own picture [id] is gone from the gallery and from the phone. The examples are not removed (they are the app's own). The gallery is written first, so an app that ends in the middle
+     * leaves files nothing reads and not a picture without them. On a full phone the files go and make the room, and it is written after; if even then it cannot be, the picture is out all the
+     * same: what is read never has a picture with no files ([read]).
      */
     fun delete(id: String): WallpaperGalleryState = synchronized(LOCK) {
         require(WallpaperGalleryState.isUserId(id)) { "only a picture of the rider's own is deleted" }
         val kept = read().without(id).checked(examples)
+        val written = tryKeep(kept)
         discard(id)
-        try {
-            keep(kept)
-        } catch (e: IOException) {
-            log("wallpaper: a picture was removed and the gallery could not be written yet (${e.javaClass.simpleName})")
-        }
+        if (!written) tryKeep(kept)
         kept
+    }
+
+    private fun tryKeep(state: WallpaperGalleryState): Boolean = try {
+        keep(state)
+        true
+    } catch (e: IOException) {
+        log("wallpaper: a picture is being removed and the gallery could not be written yet (${e.javaClass.simpleName})")
+        false
     }
 
     private fun read(): WallpaperGalleryState {
         migrate()
         val text = runCatching { stateFile.takeIf { it.isFile }?.readText() }.getOrNull()
         val written = WallpaperGalleryState.parse(text)
-        // A picture whose folder is gone (removed when the file could not be written, [delete]) is not in the gallery.
-        val state = written.copy(users = written.users.filter { WallpaperGalleryState.isUserId(it) && dirOf(it).isDirectory }).checked(examples)
+        // A picture whose files are gone (removed when the file could not be written, [delete], or by an app that ended in the middle) is not in the gallery.
+        val state = written.copy(users = written.users.filter { WallpaperGalleryState.isUserId(it) && hasFiles(it) }).checked(examples)
         // A name is never given twice: the folders that are there count, even when the file that counted them is gone or did not read.
         val highest = runCatching { File(root, IMAGES).list().orEmpty() }.getOrDefault(emptyArray()).filter(WallpaperGalleryState::isUserId)
             .maxOfOrNull { it.removePrefix(WallpaperGalleryState.USER_PREFIX).toInt() } ?: 0
         return if (state.nextUser > highest) state else state.copy(nextUser = highest + 1)
     }
+
+    private fun hasFiles(id: String): Boolean = listOf(WallpaperStore.ORIGINAL, WallpaperStore.FRAME).any { File(dirOf(id), it).length() > 0L }
 
     // A change of the rider's. While a single picture of an earlier version is still to be moved ([migrate] failed just now), nothing is written: `gallery.txt` is what says the move is done, and
     // that picture is the only copy there is.
