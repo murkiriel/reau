@@ -19,6 +19,16 @@ class WeatherKeeperTest {
         WeatherKeeper.Snapshot(PointForecast(current, emptyList(), emptyList()), at)
 
     @Test
+    fun `the sky for the wallpaper is the current one, while the weather is not too old`() {
+        val fetched = snapshot(now(63))
+        assertEquals(WeatherCondition.RAIN, WeatherKeeper.conditionNow(fetched, 2_000L))
+        assertEquals(WeatherCondition.RAIN, WeatherKeeper.conditionNow(fetched, 1_000L + WeatherKeeper.USABLE_MS))
+        assertNull(WeatherKeeper.conditionNow(fetched, 1_001L + WeatherKeeper.USABLE_MS))
+        assertNull(WeatherKeeper.conditionNow(null, 2_000L))
+        assertNull(WeatherKeeper.conditionNow(snapshot(null), 2_000L))
+    }
+
+    @Test
     fun `the WMO codes become what the dash can draw`() {
         val icons = mapOf(0 to 5, 1 to 5, 2 to 5, 3 to 1, 45 to 1, 51 to 3, 63 to 3, 81 to 3, 71 to 4, 86 to 4, 95 to 2, 99 to 2)
         icons.forEach { (code, icon) -> assertEquals("code $code", icon, WeatherCondition.forCode(code).dashIcon) }

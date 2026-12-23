@@ -300,7 +300,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Bibliotheken und Schriften</string>
     <string name="permissions_ask_all_note">Fragt auf einmal die Berechtigungen ab, die Android abfragt; der Akku hat in seiner Zeile einen eigenen Button. Zeigt Android die Anfrage nicht (du hast früher abgelehnt), nutze \"Berechtigungen von REau in Android öffnen\".</string>
-    <string name="use_location">Standardmäßig an, wirkt aber erst, wenn die Standortberechtigung von Android erteilt ist. REau liest die letzte Position, die Android hat, wenn du ihn öffnest, und fragt bei eingeschaltetem Wetter eine aktuelle ab, bevor er sie aktualisiert (etwa alle 10 Minuten während der Projektion), für das Sonnen-Design und das Wetter; auf etwa 11 km gerundet verlässt sie das Handy nur zum Wetterdienst, kommt nie ins Protokoll und wird vergessen, wenn dies aus ist. Diese Berechtigung lässt REau auch WLAN-Netzwerke sehen, um das Dashboard zu finden, ohne deine Position zu lesen; Android zeigt eventuell das Standortsymbol.</string>
+    <string name="use_location">Standardmäßig an, wirkt aber erst, wenn die Standortberechtigung von Android erteilt ist. REau liest die letzte Position, die Android hat, wenn du ihn öffnest, und fragt bei eingeschaltetem Wetter eine aktuelle ab, bevor er sie aktualisiert (etwa alle 10 Minuten während der Projektion), für das Sonnen-Design, das Standard-Hintergrundbild und das Wetter; auf etwa 11 km gerundet verlässt sie das Handy nur zum Wetterdienst, kommt nie ins Protokoll und wird vergessen, wenn dies aus ist. Diese Berechtigung lässt REau auch WLAN-Netzwerke sehen, um das Dashboard zu finden, ohne deine Position zu lesen; Android zeigt eventuell das Standortsymbol.</string>
     <string name="log_keep_days">Löscht automatisch das Protokoll und die Aufnahmen, die älter als die gewählte Zeit sind (gilt sofort bei der Auswahl und erneut beim Öffnen der App und mit jeder neuen Datei). Ab %1$d MB gehen die ältesten Protokolle zuerst, egal was du wählst; Aufnahmen haben ihre eigene Obergrenze, %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d Tag</item>
@@ -505,7 +505,7 @@
     <string name="ssid_full_sub">So, wie er in der WLAN-Liste des Handys steht, zum Beispiel RE_AB12_345678</string>
     <string name="auto_join_title">Automatisch mit WLAN verbinden</string>
     <string name="use_location_title">Standort verwenden</string>
-    <string name="use_location_sub">Deine Position, für das Design nach der Sonne</string>
+    <string name="use_location_sub">Deine Position, für das Design nach der Sonne und das Hintergrundbild</string>
     <string name="map_theme_title">Design</string>
     <string name="map_theme_sub_auto">Tagsüber hell, nachts dunkel, nach der Sonne</string>
     <string name="map_theme_sub_day">Immer hell</string>
@@ -546,7 +546,7 @@
     <string name="speed_fps_title">Profil nach Geschwindigkeit</string>
     <string name="speed_profile_info">Wählt das Videoprofil nach der Geschwindigkeit auf der Route: bis etwa 55 km/h A; ab etwa 65 km/h B; dazwischen bleibt es, wie es war. Es entscheidet nur, solange eine Route aktiv ist. Verlangt das Manöverprofil B, gewinnt B.</string>
     <string name="card_title">Dashboard-Bild</string>
-    <string name="card_info">Das Hintergrundbild ist ein Standbild, das auf dem Dashboard anstelle von Android Auto erscheint. Füge ein eigenes Foto hinzu oder wähle eines aus der Galerie, dann verschiebst, zoomst und drehst du es mit \"Bild anpassen\"; markiere ein Bild, um es auf dem Dashboard zu behalten, oder zwei oder mehr, damit sie sich abwechseln. Alles bleibt auf dem Handy, \"Auf Standard zurücksetzen\" hebt alle Markierungen auf, und bei eingeschaltetem Hintergrundbild kommt eine Änderung sofort am Dashboard an.</string>
+    <string name="card_info">Das Hintergrundbild ist ein Standbild, das auf dem Dashboard anstelle von Android Auto erscheint. Füge ein eigenes Foto hinzu oder wähle eines aus der Galerie, dann verschiebst, zoomst und drehst du es mit \"Bild anpassen\"; markiere ein Bild, um es auf dem Dashboard zu behalten, oder zwei oder mehr, damit sie sich abwechseln. Alles bleibt auf dem Handy, \"Auf Standard zurücksetzen\" hebt alle Markierungen auf, und bei eingeschaltetem Hintergrundbild kommt eine Änderung sofort am Dashboard an. Ist keines markiert, zeigt das Dashboard die REau-Straße, die sich nach der Tageszeit und dem Wetter an deinem Ort richtet.</string>
     <string name="debug_title">Debug</string>
     <string name="debug_sub">Protokolle und Aufnahmen</string>
     <string name="stats_title">FPS und Bitrate im Video</string>

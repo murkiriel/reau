@@ -298,7 +298,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Pustaka dan font</string>
     <string name="permissions_ask_all_note">Meminta sekaligus izin yang diminta Android; baterai punya tombol sendiri di barisnya. Jika Android tidak menampilkan permintaan (Anda pernah menolak), gunakan \"Buka izin REau di Android\".</string>
-    <string name="use_location">Aktif secara default, tetapi baru berfungsi setelah izin lokasi Android diberikan. REau membaca posisi terakhir yang dimiliki Android saat Anda membukanya dan, dengan cuaca aktif, meminta posisi terkini sebelum memperbaruinya (sekitar setiap 10 menit saat memproyeksikan), untuk tema matahari dan cuaca; dibulatkan ke sekitar 11 km, posisi hanya keluar dari ponsel untuk layanan cuaca, tidak pernah masuk ke log, dan dilupakan saat ini dimatikan. Izin itu juga memungkinkan REau melihat jaringan Wi-Fi untuk menemukan dasbor, tanpa membaca posisi Anda; Android mungkin menampilkan ikon lokasi.</string>
+    <string name="use_location">Aktif secara default, tetapi baru berfungsi setelah izin lokasi Android diberikan. REau membaca posisi terakhir yang dimiliki Android saat Anda membukanya dan, dengan cuaca aktif, meminta posisi terkini sebelum memperbaruinya (sekitar setiap 10 menit saat memproyeksikan), untuk tema matahari, wallpaper bawaan, dan cuaca; dibulatkan ke sekitar 11 km, posisi hanya keluar dari ponsel untuk layanan cuaca, tidak pernah masuk ke log, dan dilupakan saat ini dimatikan. Izin itu juga memungkinkan REau melihat jaringan Wi-Fi untuk menemukan dasbor, tanpa membaca posisi Anda; Android mungkin menampilkan ikon lokasi.</string>
     <string name="log_keep_days">Menghapus otomatis log dan rekaman yang lebih lama dari waktu yang dipilih (berlaku langsung saat Anda memilih, dan lagi saat membuka aplikasi dan setiap file baru). Di atas %1$d MB, log tertua dihapus lebih dulu apa pun pilihan Anda; rekaman punya batas sendiri, %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="other">%1$d hari</item>
@@ -501,7 +501,7 @@
     <string name="ssid_full_sub">Seperti yang tampil di daftar Wi-Fi ponsel, misalnya RE_AB12_345678</string>
     <string name="auto_join_title">Sambung ke Wi-Fi otomatis</string>
     <string name="use_location_title">Gunakan lokasi</string>
-    <string name="use_location_sub">Posisi Anda, untuk tema menurut matahari</string>
+    <string name="use_location_sub">Posisi Anda, untuk tema menurut matahari dan wallpaper</string>
     <string name="map_theme_title">Tema</string>
     <string name="map_theme_sub_auto">Terang di siang hari, gelap di malam hari, menurut matahari</string>
     <string name="map_theme_sub_day">Selalu terang</string>
@@ -542,7 +542,7 @@
     <string name="speed_fps_title">Profil menurut kecepatan</string>
     <string name="speed_profile_info">Memilih profil video menurut kecepatan di rute: sampai sekitar 55 km/jam, A; mulai sekitar 65 km/jam, B; di antaranya tetap seperti sebelumnya. Hanya menentukan saat rute aktif. Jika profil manuver meminta B, B yang menang.</string>
     <string name="card_title">Gambar dasbor</string>
-    <string name="card_info">Wallpaper adalah gambar diam yang ditampilkan dasbor sebagai ganti Android Auto. Tambahkan foto Anda atau pilih dari galeri, lalu \"Sesuaikan gambar\" untuk menggeser, memperbesar, dan memutarnya; tandai satu gambar untuk menetapkannya di dasbor, atau dua atau lebih agar bergantian. Semuanya tetap di ponsel, \"Kembalikan ke default\" menghapus semua tanda, dan dengan wallpaper aktif perubahan langsung sampai ke dasbor.</string>
+    <string name="card_info">Wallpaper adalah gambar diam yang ditampilkan dasbor sebagai ganti Android Auto. Tambahkan foto Anda atau pilih dari galeri, lalu \"Sesuaikan gambar\" untuk menggeser, memperbesar, dan memutarnya; tandai satu gambar untuk menetapkannya di dasbor, atau dua atau lebih agar bergantian. Semuanya tetap di ponsel, \"Kembalikan ke default\" menghapus semua tanda, dan dengan wallpaper aktif perubahan langsung sampai ke dasbor. Jika tidak ada yang ditandai, dasbor menampilkan jalan REau, yang mengikuti waktu dan cuaca di tempat Anda.</string>
     <string name="debug_title">Debug</string>
     <string name="debug_sub">Log dan rekaman</string>
     <string name="stats_title">FPS dan bitrate di video</string>

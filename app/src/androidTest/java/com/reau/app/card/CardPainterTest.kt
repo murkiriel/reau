@@ -44,6 +44,18 @@ class CardPainterTest {
         }
     }
 
+    /** Every road of the default wallpaper opens on the phone, is the dash's frame and is light enough for its video. */
+    @Test
+    fun everyRoadOpensAndIsLight() {
+        val names = RoadMoment.entries.flatMap { m -> RoadSky.entries.flatMap { s -> RoadWallpaper.versions(m, s) } }.toSet()
+        for (name in names) {
+            val bitmap = CardPainter.defaultPicture(context, name)
+            assertEquals(name, DashGlass.FRAME_W to DashGlass.FRAME_H, bitmap.width to bitmap.height)
+            assertTrue(name, WallpaperPixels.estimateBytes(WallpaperImaging.photoOf(bitmap).argb) < WallpaperPixels.CEILING_BYTES)
+            RoadWallpaper.asset(name)?.let { path -> context.assets.open(path).use { assertTrue(name, it.read() >= 0) } }
+        }
+    }
+
     @Test
     fun theControlPointsHaveTheirColours() {
         val bitmap = CardPainter.legibility()

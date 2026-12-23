@@ -16,6 +16,13 @@ class WallpaperSlideLoopTest {
     }
 
     @Test
+    fun `with none marked the default road is looked at again after a while, and marked pictures come before it`() {
+        assertEquals(WallpaperSlideLoop.Pause.ROAD_TICK, WallpaperSlideLoop.pauseAfter(0, road = true))
+        assertEquals(WallpaperSlideLoop.Pause.ONE_TICK, WallpaperSlideLoop.pauseAfter(2, road = true))
+        assertEquals(WallpaperSlideLoop.Pause.ONE_TICK, WallpaperSlideLoop.pauseAfter(null, road = true))
+    }
+
+    @Test
     fun `a round that failed and knows nothing is looked at again at the next tick, never asleep until the gallery changes`() {
         assertEquals(WallpaperSlideLoop.Pause.ONE_TICK, WallpaperSlideLoop.pauseAfter(null))
     }

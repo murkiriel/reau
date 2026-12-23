@@ -64,7 +64,7 @@ O REau não desenha mapa próprio: ele repete no painel o que o app de navegaç�
 - 🎵 **Música e chamadas**: música, artista e botões no painel; atender e desligar pelo joystick.
 - 🕹️ **Joystick do guidão** para o mapa, o menu, a música, as chamadas e o Gemini, com três perfis prontos.
 - 🌦️ **Anel de informações**: chuva, vento, UV, qualidade do ar, o sol, bateria, sinal e GPS.
-- 🖼️ **Wallpaper**: as suas fotos no painel, uma fixa ou várias se revezando, com um editor feito para o vidro redondo.
+- 🖼️ **Wallpaper**: as suas fotos no painel, uma fixa ou várias se revezando, com um editor feito para o vidro redondo; ou a estrada REau, que acompanha a hora do dia e o clima.
 - 🔒 **Modo de bloqueio próprio**, para o celular ir no bolso com a tela apagada.
 - ❓ **Ajuda nas telas principais**, no "?".
 - 🌐 **10 idiomas**: português, inglês, espanhol, italiano, alemão, francês, hindi, tailandês, indonésio e coreano.

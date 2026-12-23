@@ -157,6 +157,12 @@ object WeatherKeeper {
         return DashCommands.Weather(now.temperatureC.roundToInt(), icon)
     }
 
+    /** What the sky is by the weather kept, for the default wallpaper; null with none usable ([USABLE_MS]) or no current reading. */
+    fun conditionNow(nowMs: Long = System.currentTimeMillis()): WeatherCondition? = conditionNow(snapshotState.value, nowMs)
+
+    internal fun conditionNow(snapshot: Snapshot?, nowMs: Long, monoNowMs: Long = MonotonicClock.nowMs()): WeatherCondition? =
+        snapshot?.takeIf { it.ageMs(nowMs, monoNowMs) <= USABLE_MS }?.forecast?.current?.let { WeatherCondition.forCode(it.weatherCode) }
+
     /**
      * Fetches when the weather kept is older than [maxAgeMs] ([REFRESH_MS]; [OPEN_GAP_MS] when REau was just opened) or from
      * another place, after asking Android for a current place ([WeatherPlaceStep]: [PlaceNow], at most once in [PlaceAskPacing.GAP_MS], and only when a fetch is

@@ -302,7 +302,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Librerie e caratteri</string>
     <string name="permissions_ask_all_note">Chiede in una volta le autorizzazioni che Android richiede; la batteria ha un pulsante suo nella sua riga. Se Android non mostra la richiesta (l\'hai rifiutata prima), usa \"Apri le autorizzazioni di REau in Android\".</string>
-    <string name="use_location">Attiva di default, ma funziona solo dopo aver concesso l\'autorizzazione alla posizione di Android. REau legge l\'ultima posizione che Android ha quando lo apri e, con il meteo attivo, ne chiede una attuale prima di aggiornarlo (circa ogni 10 minuti durante la proiezione), per il tema col sole e per il meteo; arrotondata a circa 11 km, lascia il telefono solo verso il servizio meteo, non va mai nel registro e viene dimenticata quando questa opzione è spenta. Quell\'autorizzazione permette inoltre a REau di vedere le reti Wi-Fi per trovare il cruscotto, senza leggere la tua posizione; Android può mostrare l\'icona della posizione.</string>
+    <string name="use_location">Attiva di default, ma funziona solo dopo aver concesso l\'autorizzazione alla posizione di Android. REau legge l\'ultima posizione che Android ha quando lo apri e, con il meteo attivo, ne chiede una attuale prima di aggiornarlo (circa ogni 10 minuti durante la proiezione), per il tema col sole, lo sfondo predefinito e il meteo; arrotondata a circa 11 km, lascia il telefono solo verso il servizio meteo, non va mai nel registro e viene dimenticata quando questa opzione è spenta. Quell\'autorizzazione permette inoltre a REau di vedere le reti Wi-Fi per trovare il cruscotto, senza leggere la tua posizione; Android può mostrare l\'icona della posizione.</string>
     <string name="log_keep_days">Elimina automaticamente il registro e le registrazioni più vecchi del tempo scelto (vale subito quando scegli, e di nuovo quando apri l\'app e a ogni nuovo file). Oltre %1$d MB, i registri più vecchi vanno via per primi qualunque sia la scelta; le registrazioni hanno un limite loro, %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d giorno</item>
@@ -509,7 +509,7 @@
     <string name="ssid_full_sub">Come appare nell\'elenco Wi-Fi del telefono, per esempio RE_AB12_345678</string>
     <string name="auto_join_title">Collegati al Wi-Fi in automatico</string>
     <string name="use_location_title">Usa la posizione</string>
-    <string name="use_location_sub">La tua posizione, per il tema col sole</string>
+    <string name="use_location_sub">La tua posizione, per il tema col sole e lo sfondo</string>
     <string name="map_theme_title">Tema</string>
     <string name="map_theme_sub_auto">Chiaro di giorno, scuro di notte, col sole</string>
     <string name="map_theme_sub_day">Sempre chiaro</string>
@@ -550,7 +550,7 @@
     <string name="speed_fps_title">Profilo per velocità</string>
     <string name="speed_profile_info">Sceglie il profilo video dalla velocità del percorso: fino a circa 55 km/h, A; da circa 65 km/h, B; in mezzo resta com\'era. Decide solo con un percorso attivo. Se il profilo per manovra chiede B, vince B.</string>
     <string name="card_title">Immagine del cruscotto</string>
-    <string name="card_info">Lo sfondo è un\'immagine fissa che il cruscotto mostra al posto di Android Auto. Aggiungi una tua foto o sceglila dalla galleria, poi \"Regola l\'immagine\" per spostarla, ingrandirla e ruotarla; segnane una per tenerla sul cruscotto, o due o più per farle alternare. Tutto resta sul telefono, \"Ripristina predefinito\" le deseleziona tutte e, con lo sfondo attivo, una modifica arriva subito al cruscotto.</string>
+    <string name="card_info">Lo sfondo è un\'immagine fissa che il cruscotto mostra al posto di Android Auto. Aggiungi una tua foto o sceglila dalla galleria, poi \"Regola l\'immagine\" per spostarla, ingrandirla e ruotarla; segnane una per tenerla sul cruscotto, o due o più per farle alternare. Tutto resta sul telefono, \"Ripristina predefinito\" le deseleziona tutte e, con lo sfondo attivo, una modifica arriva subito al cruscotto. Se non ne segni nessuna, il cruscotto mostra la strada REau, che segue l\'ora del giorno e il meteo del luogo in cui ti trovi.</string>
     <string name="debug_title">Debug</string>
     <string name="debug_sub">Registri e registrazioni</string>
     <string name="stats_title">FPS e bitrate sul video</string>

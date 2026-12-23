@@ -64,7 +64,7 @@ REau draws no map of its own: it repeats on the dash what the navigation app (Wa
 - 🎵 **Music and calls**: song, artist and buttons on the dash; answer and hang up with the joystick.
 - 🕹️ **Handlebar joystick** for the map, the menu, music, calls and Gemini, with three ready-made profiles.
 - 🌦️ **Info ring**: rain, wind, UV, air quality, the sun, battery, signal and GPS.
-- 🖼️ **Wallpaper**: your photos on the dash, one fixed or several taking turns, with an editor made for the round glass.
+- 🖼️ **Wallpaper**: your photos on the dash, one fixed or several taking turns, with an editor made for the round glass; or the REau road, which follows the time of day and the weather.
 - 🔒 **Lock mode of its own**, so the phone can ride in the pocket with the screen off.
 - ❓ **Help on the main screens**, in the "?".
 - 🌐 **10 languages**: English, Portuguese, Spanish, Italian, German, French, Hindi, Thai, Indonesian and Korean.

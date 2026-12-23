@@ -117,9 +117,13 @@ object CardPainter {
         return kind?.let { of(it, context, store) }
     }
 
-    /** The default wallpaper built in (the road at dusk; the resource keeps the old grid's name), placed on the frame as any picture of the rider's would be (it is made for the frame's own size, so it fills it). */
-    fun defaultPicture(context: Context): Bitmap {
-        val wallpaper = BitmapFactory.decodeResource(context.resources, R.drawable.grade_medicao, BitmapFactory.Options().apply { inScaled = false })
+    /**
+     * The default wallpaper built in: the REau road as [RoadWallpaper] has it now, placed on the frame as any picture of the rider's would be (it is made for the frame's own size, so it fills it). A
+     * road that cannot be read is the one at dusk, which is a resource (it keeps the old grid's name).
+     */
+    fun defaultPicture(context: Context, road: String = RoadWallpaper.now(context)): Bitmap {
+        val asset = RoadWallpaper.asset(road)?.let { path -> runCatching { context.assets.open(path).use(BitmapFactory::decodeStream) }.getOrNull() }
+        val wallpaper = asset ?: BitmapFactory.decodeResource(context.resources, R.drawable.grade_medicao, BitmapFactory.Options().apply { inScaled = false })
             ?: throw WallpaperFailure(WallpaperProblem.DRAW_FAILED)
         return picture(wallpaper)
     }

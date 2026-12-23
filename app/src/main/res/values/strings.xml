@@ -348,7 +348,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Libraries and fonts</string>
     <string name="permissions_ask_all_note">Asks at once for the permissions Android prompts for; battery has its own button on its row. If Android doesn’t show the request (you declined before), use \"Open REau’s permissions in Android\".</string>
-    <string name="use_location">On by default, but it only works once Android’s location permission is granted. REau reads the last position Android has when you open it and, with the weather on, asks for a current one before updating it (about every 10 minutes while projecting), for the sun theme and the weather; rounded to about 11 km, it only leaves the phone for the weather service, never goes to the log, and is forgotten when this is off. That permission also lets REau see Wi-Fi networks to find the dash, without reading your position; Android may show the location icon.</string>
+    <string name="use_location">On by default, but it only works once Android’s location permission is granted. REau reads the last position Android has when you open it and, with the weather on, asks for a current one before updating it (about every 10 minutes while projecting), for the sun theme, the default wallpaper and the weather; rounded to about 11 km, it only leaves the phone for the weather service, never goes to the log, and is forgotten when this is off. That permission also lets REau see Wi-Fi networks to find the dash, without reading your position; Android may show the location icon.</string>
     <string name="log_keep_days">Automatically deletes the log and recordings older than the chosen time (applies right away when you choose, and again when you open the app and with each new file). Past %1$d MB, the oldest logs go first whatever you choose; recordings have their own ceiling, %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d day</item>
@@ -557,7 +557,7 @@
     <string name="ssid_full_sub">As it appears in the phone’s Wi-Fi list, for example RE_AB12_345678</string>
     <string name="auto_join_title">Join Wi-Fi automatically</string>
     <string name="use_location_title">Use location</string>
-    <string name="use_location_sub">Your position, for the sun-based theme</string>
+    <string name="use_location_sub">Your position, for the sun-based theme and the wallpaper</string>
     <string name="map_theme_title">Theme</string>
     <string name="map_theme_sub_auto">Light by day, dark at night, by the sun</string>
     <string name="map_theme_sub_day">Always light</string>
@@ -598,7 +598,7 @@
     <string name="speed_fps_title">Profile by speed</string>
     <string name="speed_profile_info">Picks the video profile by the route’s speed: up to about 55 km/h, A; from about 65 km/h, B; in between it stays as it was. It only decides while a route is active. If the maneuver profile asks for B, B wins.</string>
     <string name="card_title">Dash image</string>
-    <string name="card_info">The wallpaper is a still picture the dash shows in place of Android Auto. Add a photo of yours or pick one from the gallery, then \"Adjust the picture\" to move, zoom and turn it; mark one picture to keep it on the dash, or two or more to make them take turns. Everything stays on the phone, \"Reset to default\" unmarks them all, and with the wallpaper on a change reaches the dash at once.</string>
+    <string name="card_info">The wallpaper is a still picture the dash shows in place of Android Auto. Add a photo of yours or pick one from the gallery, then \"Adjust the picture\" to move, zoom and turn it; mark one picture to keep it on the dash, or two or more to make them take turns. Everything stays on the phone, \"Reset to default\" unmarks them all, and with the wallpaper on a change reaches the dash at once. With none marked, the dash shows the REau road, which follows the time of day and the weather where you are.</string>
     <string name="debug_title">Debug</string>
     <string name="debug_sub">Logs and recordings</string>
     <string name="stats_title">FPS and bitrate on the video</string>

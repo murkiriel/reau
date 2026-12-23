@@ -83,12 +83,19 @@ object WallpaperSlideLoop {
         /** One tick of the clock: two or more pictures are marked, so the time to the next one is being counted. */
         ONE_TICK,
 
+        /** Until the gallery changes or a while has passed: none is marked and the dash has the default road, which follows the sun and the weather ([RoadWallpaper]). */
+        ROAD_TICK,
+
         /** Until the gallery changes: with fewer than two marked there is no clock to look at (a round that failed, with nothing known, is looked at again at the next tick). */
         UNTIL_GALLERY_CHANGES,
     }
 
-    /** The pause after a round that left [marked] pictures in play (null: the round failed and nothing is known). */
-    fun pauseAfter(marked: Int?): Pause = if (marked != null && marked < 2) Pause.UNTIL_GALLERY_CHANGES else Pause.ONE_TICK
+    /** The pause after a round that left [marked] pictures in play (null: the round failed and nothing is known), [road] saying whether the default road is what the dash has. */
+    fun pauseAfter(marked: Int?, road: Boolean = false): Pause = when {
+        marked == null || marked >= 2 -> Pause.ONE_TICK
+        road -> Pause.ROAD_TICK
+        else -> Pause.UNTIL_GALLERY_CHANGES
+    }
 
     /** Whether the picture [current] has to be drawn now: there is one, and it is not the one drawn last ([drawn]). */
     fun needsDraw(current: String?, drawn: String?): Boolean = current != null && current != drawn

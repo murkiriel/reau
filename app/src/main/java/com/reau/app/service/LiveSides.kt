@@ -22,6 +22,7 @@ import com.reau.app.aa.NavGuidance
 import com.reau.app.card.CardChoice
 import com.reau.app.card.CardPainter
 import com.reau.app.card.CardShow
+import com.reau.app.card.RoadWallpaper
 import com.reau.app.card.WallpaperChanges
 import com.reau.app.card.WallpaperExamples
 import com.reau.app.card.WallpaperFailure
@@ -68,6 +69,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 /**
@@ -1232,6 +1234,8 @@ internal class LiveSides(
             cardFailed(R.string.problem_compositor, "the card has no surface to be drawn on")
             return
         }
+        // Read before the drawing: a road that changes in between is drawn again at the next look, never missed.
+        val road = roadNow()
         when (val shown = drawCardTries(surface, card, setup.cardFallbacks)) {
             is CardShow.Result.Drawn -> {
                 // The first picture is on: with two or more marked, the slides go on from it. A picture that came after others says why they did not (and the clock does not say it again
@@ -1239,6 +1243,7 @@ internal class LiveSides(
                 synchronized(slideLock) {
                     val slide = currentSlide()
                     drawnSlide = slide.id
+                    drawnRoad = road
                     raiseNoted(slide, shown.problem)
                 }
                 report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))
@@ -1267,10 +1272,12 @@ internal class LiveSides(
         return synchronized(slideLock) {
             val now = currentSlide()
             val slide = now.id
+            val road = roadNow()
             val pictures = Setup.cardPictures(appContext, slide)
             when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
                 is CardShow.Result.Drawn -> true.also {
                     drawnSlide = slide
+                    drawnRoad = road
                     raiseNoted(now, shown.problem)
                 }
                 is CardShow.Result.NothingDrawn -> {
@@ -1286,6 +1293,9 @@ internal class LiveSides(
     private val slideshow = WallpaperSlideshow()
     private val slideLock = Any()
     private var drawnSlide: String? = null
+
+    /** The default road drawn last ([RoadWallpaper]), under [slideLock]; null when the picture is another. */
+    private var drawnRoad: String? = null
     private var slideJob: Job? = null
     private val slideNotice = WallpaperNoticeEpisode()
     private val slideFailures = WallpaperSlideLoop.Failures()
@@ -1297,6 +1307,12 @@ internal class LiveSides(
         val now = android.os.SystemClock.elapsedRealtime()
         return Slides(slideshow.tick(ids, state.interval.ms, now, showing = loops.loop != null), ids)
     }
+
+    /** The default road the dash is to have now; null when a picture is marked or the card is the legibility one. */
+    private fun roadNow(): String? = runCatching {
+        val another = WallpaperImaging.galleryOf(appContext).playlist().isNotEmpty() || SettingsStore.open(appContext).load().cardImage == null
+        if (another) null else RoadWallpaper.now(appContext)
+    }.getOrNull()
 
     /**
      * The problem of a picture drawn for the rider's own act (the first picture, or the redraw after a change of theirs) is told at once, as it was, and noted for its slide: when the clock comes round to that
@@ -1326,7 +1342,8 @@ internal class LiveSides(
                 val told = slideFailures.told(com.reau.app.util.FailureText.of(it))
                 if (told != null) RideDiagnostics.warn("projection", "a step of the wallpaper's slides failed: $told")
             }.onSuccess { slideFailures.recovered() }.getOrNull()
-            when (WallpaperSlideLoop.pauseAfter(now?.ids?.size)) {
+            when (WallpaperSlideLoop.pauseAfter(now?.ids?.size, road = synchronized(slideLock) { drawnRoad } != null)) {
+                WallpaperSlideLoop.Pause.ROAD_TICK -> withTimeoutOrNull(ROAD_TICK_MS) { WallpaperChanges.version.first { it != seen } }
                 WallpaperSlideLoop.Pause.UNTIL_GALLERY_CHANGES -> WallpaperChanges.version.first { it != seen }
                 WallpaperSlideLoop.Pause.ONE_TICK -> delay(SLIDE_TICK_MS)
             }
@@ -1336,7 +1353,12 @@ internal class LiveSides(
     private fun slideStep(gallery: WallpaperGallery): Slides {
         var changed = false
         val now = synchronized(slideLock) {
-            currentSlide().also { if (it.id != null && WallpaperSlideLoop.needsDraw(it.id, drawnSlide)) changed = changeSlide(it.id, it.ids) }
+            currentSlide().also {
+                if (it.id != null && WallpaperSlideLoop.needsDraw(it.id, drawnSlide)) changed = changeSlide(it.id, it.ids)
+                val road = roadNow()
+                if (WallpaperSlideLoop.needsDraw(road, drawnRoad)) changed = changeRoad()
+                drawnRoad = road
+            }
         }
         // The whole new picture goes out as a keyframe (09/12/2026): left to the encoder it came out as a P frame of a median 28 kB and up to 78 kB (the keyframe of this wallpaper is a median 17.7 kB),
         // and past the cap that only the keyframes are measured against. Asked after the draw, so the frame that answers is the new picture; the same asking as a restart's or the focus's
@@ -1361,6 +1383,19 @@ internal class LiveSides(
             }
             is CardShow.Result.NothingDrawn -> {
                 RideDiagnostics.warn("projection", "the wallpaper's next slide could not be drawn: ${shown.problem}")
+                false
+            }
+        }
+    }
+
+    /** The default road changed with the sun, the hour or the weather: drawn as a change of slide is. The log never says which road it is (with the time, the sun would tell where the phone is). */
+    private fun changeRoad(): Boolean {
+        val surface = compositor.inputSurface.takeIf { started } ?: return false
+        val pictures = Setup.cardPictures(appContext)
+        return when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
+            is CardShow.Result.Drawn -> true.also { RideDiagnostics.log("projection", "the default wallpaper changed with the time of day or the weather") }
+            is CardShow.Result.NothingDrawn -> {
+                RideDiagnostics.warn("projection", "the default wallpaper's next picture could not be drawn: ${shown.problem}")
                 false
             }
         }
@@ -1851,6 +1886,9 @@ private const val CARD_TRY_MS = 4_000L
 
 /** How often the clock of the wallpaper's slides is looked at while there are two or more of them. */
 private const val SLIDE_TICK_MS = 1_000L
+
+/** How often the default road is looked at: the sun and the weather move slowly, and half a minute late is not seen. */
+private const val ROAD_TICK_MS = 30_000L
 
 /** The reason a change of slide gives for its keyframe, in the ride log and in the window's list of who asked. */
 private const val SLIDE_KEYFRAME_REASON = "slide change"

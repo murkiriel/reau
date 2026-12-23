@@ -123,7 +123,7 @@ class WallpaperModeIsWiredTest {
         assertTrue(slides, "slideshow.tick(ids, state.interval.ms, now, showing = loops.loop != null)" in slides)
         val show = live.between("private fun showCard(card: () -> Bitmap) {", "/** One picture of the card on the compositor's input")
         val first = show.substringBefore("override fun redrawCard")
-        assertTrue(first, "synchronized(slideLock) {\n                    val slide = currentSlide()\n                    drawnSlide = slide.id\n                    raiseNoted(slide, shown.problem)\n                }" in first)
+        assertTrue(first, "synchronized(slideLock) {\n                    val slide = currentSlide()\n                    drawnSlide = slide.id\n                    drawnRoad = road\n                    raiseNoted(slide, shown.problem)\n                }" in first)
         assertTrue(first, "                startSlides()\n" in first)
         assertEquals("the clock is started once, by the first picture that was drawn", 1, Regex("startSlides\\(\\)").findAll(first).count())
         assertTrue("the first picture is drawn before the clock begins", first.indexOf("report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))") < first.indexOf("startSlides()"))
@@ -134,7 +134,7 @@ class WallpaperModeIsWiredTest {
         assertTrue("the request comes after the draw", step.indexOf("changeSlide(it.id, it.ids)") < step.indexOf("requestKeyframe"))
         assertTrue("the request is asked outside the lock of the drawing", step.indexOf("requestKeyframe") > step.indexOf("}\n        // The whole new picture"))
         assertTrue(live, "private const val SLIDE_KEYFRAME_REASON = \"slide change\"" in live)
-        val change = slides.substringAfter("private fun changeSlide(").substringBefore("// One picture at a time")
+        val change = slides.substringAfter("private fun changeSlide(").substringBefore("private fun changeRoad(")
         assertTrue("only a picture that was drawn counts as a change", "is CardShow.Result.Drawn -> {" in change && "true\n            }" in change && "false\n            }" in change)
         assertFalse("the rider's edit asks for no keyframe", "requestKeyframe" in live.between("override fun redrawCard(): Boolean {", "// The slides of the wallpaper:"))
         assertTrue("the change is dry: one picture, drawn once", "drawCardTries(surface, pictures.first(), pictures.drop(1))" in slides.substringAfter("private fun changeSlide("))
@@ -146,7 +146,7 @@ class WallpaperModeIsWiredTest {
         assertTrue(loop, "slideshow.upcoming(now.ids)?.let { next -> runCatching { CardPainter.own(gallery.store(next)) } }" in loop)
         assertTrue(loop, "synchronized(slideLock) {" in loop)
         // What the pause is and which failure is said is behavior (WallpaperSlideLoopTest); here only that the loop asks it.
-        assertTrue("the loop sleeps until the gallery changes or ticks, as the pause says", "when (WallpaperSlideLoop.pauseAfter(now?.ids?.size)) {" in loop && "UNTIL_GALLERY_CHANGES -> WallpaperChanges.version.first { it != seen }" in loop && "ONE_TICK -> delay(SLIDE_TICK_MS)" in loop)
+        assertTrue("the loop sleeps until the gallery changes or ticks, as the pause says", "when (WallpaperSlideLoop.pauseAfter(now?.ids?.size, road = synchronized(slideLock) { drawnRoad } != null)) {" in loop && "UNTIL_GALLERY_CHANGES -> WallpaperChanges.version.first { it != seen }" in loop && "ONE_TICK -> delay(SLIDE_TICK_MS)" in loop)
         assertTrue("a step that fails is said in the log, once while it lasts, and the clock goes on", "val now = runCatching { slideStep(gallery) }.onFailure {" in loop && "a step of the wallpaper's slides failed" in loop)
         assertTrue("the failure goes through the dedupe, and a step that went well ends it", "val told = slideFailures.told(" in loop && "if (told != null) RideDiagnostics.warn(" in loop && ".onSuccess { slideFailures.recovered() }" in loop)
         assertTrue("a slide is drawn only when the loop's rule says so", "WallpaperSlideLoop.needsDraw(it.id, drawnSlide)" in live)
@@ -168,5 +168,37 @@ class WallpaperModeIsWiredTest {
     fun `a frame kept in memory is the one of the file as it is now, and the preview is the picture looked at`() {
         assertTrue(painter, "frames.get(file.path, \"${'$'}{file.lastModified()}:${'$'}{file.length()}\") {" in painter)
         assertTrue(painter, "if (looked != null) return own(looked)" in painter)
+    }
+
+    @Test
+    fun `the default road is drawn again when it changes, as a slide is, and only while it is the picture of the dash`() {
+        val step = live.between("private fun slideStep(gallery: WallpaperGallery): Slides {", "/** The dash is given the gallery's picture")
+        assertTrue(step, "if (WallpaperSlideLoop.needsDraw(road, drawnRoad)) changed = changeRoad()\n                drawnRoad = road\n" in step)
+        val now = live.between("private fun roadNow(): String? = runCatching {", "}.getOrNull()")
+        assertTrue(now, "playlist().isNotEmpty() || SettingsStore.open(appContext).load().cardImage == null" in now && "if (another) null else RoadWallpaper.now(appContext)" in now)
+        val loop = live.between("private suspend fun runSlides() {", "private fun slideStep(")
+        assertTrue(loop, "ROAD_TICK -> withTimeoutOrNull(ROAD_TICK_MS) { WallpaperChanges.version.first { it != seen } }" in loop)
+        // The road is read before each drawing, so that one that changes meanwhile is drawn at the next look.
+        for ((start, draw) in listOf("private fun showCard(card: () -> Bitmap) {" to "drawCardTries(", "override fun redrawCard(): Boolean {" to "Setup.cardPictures(")) {
+            val body = live.between(start, "\n    }\n")
+            assertTrue(start, body.indexOf("val road = roadNow()") in 0 until body.indexOf(draw) && "drawnRoad = road\n" in body)
+        }
+    }
+
+    @Test
+    fun `the log never says which road it is, for the sun and the time together tell the place`() {
+        val change = live.between("private fun changeRoad(): Boolean {", "\n    }\n")
+        for (line in change.lines().filter { "RideDiagnostics" in it }) assertFalse(line, "road" in line.lowercase() || "RoadWallpaper" in line)
+        assertFalse("RideDiagnostics" in File(main, "card/RoadWallpaper.kt").readText())
+    }
+
+    @Test
+    fun `the default picture is the road of now, or the one at dusk when it cannot be read`() {
+        assertTrue(painter, "fun defaultPicture(context: Context, road: String = RoadWallpaper.now(context)): Bitmap {" in painter)
+        assertTrue(painter, "runCatching { context.assets.open(path).use(BitmapFactory::decodeStream) }.getOrNull()" in painter)
+        assertTrue(painter, "val wallpaper = asset ?: BitmapFactory.decodeResource(context.resources, R.drawable.grade_medicao" in painter)
+        val road = File(main, "card/RoadWallpaper.kt").readText().substringAfter("fun now(context: Context")
+        assertTrue("the place only with the switch and the permission", "pick(SunPlace.saved(context, settings.useLocation), condition, nowMs," in road)
+        assertTrue("the weather only when it is wanted", "if (settings.weatherWanted) {" in road && "WeatherKeeper.attach(context)" in road)
     }
 }

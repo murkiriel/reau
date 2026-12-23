@@ -12274,7 +12274,7 @@ MUTATIONS += [
     ("papel3 Slides: a troca pede quadro-chave mesmo sem a imagem desenhada", LS,
      "        if (changed) loops.loop?.requestKeyframe(SLIDE_KEYFRAME_REASON)\n", "        if (true) loops.loop?.requestKeyframe(SLIDE_KEYFRAME_REASON)\n", ["WallpaperModeIsWiredTest"]),
     ("papel3 Slides: a troca com a imagem que falhou conta como desenhada", LS,
-     "                false\n            }\n        }\n    }\n", "                true\n            }\n        }\n    }\n", ["WallpaperModeIsWiredTest"]),
+     "next slide could not be drawn: ${shown.problem}\")\n                false\n", "next slide could not be drawn: ${shown.problem}\")\n                true\n", ["WallpaperModeIsWiredTest"]),
     ("papel3 Slides: a edição ao vivo da imagem também pede quadro-chave", LS,
      "                is CardShow.Result.Drawn -> true.also {\n                    drawnSlide = slide\n", "                is CardShow.Result.Drawn -> true.also {\n                    drawnSlide = slide\n                    loops.loop?.requestKeyframe(\"edit\")\n", ["WallpaperModeIsWiredTest"]),
     ("papel3 Slides: o quadro-chave da troca perde o seu nome na lista de quem pediu", LS,
@@ -12955,9 +12955,9 @@ MUTATIONS += [
     ("papel5 Laço: uma falha diferente da anterior não é dita", SL,
      "if (failure == last) null else", "if (last != null) null else", ["WallpaperSlideLoopTest"]),
     ("papel5 Laço: um passo que falhou, sem saber nada, dorme até a galeria mudar", SL,
-     "if (marked != null && marked < 2) Pause.UNTIL_GALLERY_CHANGES", "if (marked == null || marked < 2) Pause.UNTIL_GALLERY_CHANGES", ["WallpaperSlideLoopTest"]),
+     "marked == null || marked >= 2 -> Pause.ONE_TICK", "marked != null && marked >= 2 -> Pause.ONE_TICK", ["WallpaperSlideLoopTest"]),
     ("papel5 Laço: com duas imagens marcadas o laço dorme até a galeria mudar", SL,
-     "if (marked != null && marked < 2) Pause.UNTIL_GALLERY_CHANGES", "if (marked != null && marked < 3) Pause.UNTIL_GALLERY_CHANGES", ["WallpaperSlideLoopTest"]),
+     "marked == null || marked >= 2 -> Pause.ONE_TICK", "marked == null || marked >= 3 -> Pause.ONE_TICK", ["WallpaperSlideLoopTest"]),
     ("papel5 Laço: a imagem que já está no ar é desenhada de novo", SL,
      "current != null && current != drawn", "current != null", ["WallpaperSlideLoopTest"]),
     ("papel5 Laço: o serviço diz a falha do passo sem passar pelo dedupe", LS,
@@ -19782,6 +19782,34 @@ MUTATIONS += [
      "if (pod) R.string.no_dash_stop_title_pod else R.string.no_dash_stop_title", "R.string.no_dash_stop_title", _PTX),
     ("Pod textos: o (i) do painel no modo Pod", MAIN + "ui/SettingsNoDashStop.kt",
      "if (pod) R.string.no_dash_stop_info_pod else R.string.no_dash_stop_info", "R.string.no_dash_stop_info", _PTX),
+]
+
+# Wallpaper que segue o sol, a hora e o clima (23/12/2026).
+_RW = MAIN + "card/RoadWallpaper.kt"
+_RWT = ["RoadWallpaperTest"]
+_RWW = ["WallpaperModeIsWiredTest"]
+MUTATIONS += [
+    ("Estrada: sem posição escolhe pelo clima", _RW, "if (place == null) return ORIGINAL", "if (place == null) return versions(RoadMoment.SUNSET, sky(condition)).first()", _RWT),
+    ("Estrada: o amanhecer começa com o sol no horizonte", _RW, "DAWN_FROM = -6.0", "DAWN_FROM = 0.0", _RWT),
+    ("Estrada: o sol baixo acaba em 6 graus", _RW, "LOW_SUN = 8.0", "LOW_SUN = 6.0", _RWT),
+    ("Estrada: o fim de tarde vai além do horizonte", _RW, "SET = -0.8", "SET = -3.0", _RWT),
+    ("Estrada: o anoitecer acaba no crepúsculo civil", _RW, "DUSK_UNTIL = -12.0", "DUSK_UNTIL = -6.0", _RWT),
+    ("Estrada: o meio-dia começa cedo demais", _RW, "MIDDAY_SHARE = 0.8", "MIDDAY_SHARE = 0.6", _RWT),
+    ("Estrada: o sol sobe e desce trocados", _RW, "val rising = height(epochMs + STEP_MS) > now", "val rising = height(epochMs + STEP_MS) < now", _RWT),
+    ("Estrada: o meio-dia é contra 90 graus e não o alto do dia", _RW, "(epochMs - DAY_MS / 2..epochMs + DAY_MS / 2 step SCAN_MS).maxOf(::height)", "90.0", _RWT),
+    ("Estrada: a garoa é céu limpo", _RW, "WeatherCondition.DRIZZLE, WeatherCondition.RAIN -> RoadSky.RAIN", "WeatherCondition.DRIZZLE -> RoadSky.CLEAR\n        WeatherCondition.RAIN -> RoadSky.RAIN", _RWT),
+    ("Estrada: a cena que já tem o céu aponta um arquivo que não há", _RW, 'if (it.endsWith(\'=\')) "${it.dropLast(1)}-${RoadSky.CLEAR.key}"', 'if (it.endsWith(\'=\')) "${it.dropLast(1)}-${sky.key}"', _RWT),
+    ("Estrada: as versões não se revezam na hora", _RW, "Math.floorMod(hours + Math.floorDiv(hours, HOURS_PER_DAY), versions.size)", "0", _RWT),
+    ("Estrada: o dia não muda a versão", _RW, "hours + Math.floorDiv(hours, HOURS_PER_DAY)", "hours", _RWT),
+    ("Estrada: a hora é a de Greenwich", _RW, "Math.floorDiv(epochMs + utcOffsetMs, HOUR_MS)", "Math.floorDiv(epochMs, HOUR_MS)", _RWT),
+    ("Estrada: a original é procurada nos arquivos", _RW, "if (name == ORIGINAL) null else", "if (false) null else", _RWT),
+    ("Estrada: o clima é usado com as chaves dele desligadas", _RW, "if (settings.weatherWanted) {", "if (true) {", _RWW),
+    ("Estrada: o clima velho ainda vale", MAIN + "weather/WeatherKeeper.kt", "snapshot?.takeIf { it.ageMs(nowMs, monoNowMs) <= USABLE_MS }?.forecast?.current?.let", "snapshot?.forecast?.current?.let", ["WeatherKeeperTest"]),
+    ("Estrada: o laço dorme até a galeria mudar", MAIN + "card/WallpaperSlides.kt", "        road -> Pause.ROAD_TICK\n", "", ["WallpaperSlideLoopTest"]),
+    ("Estrada: a estrada passa na frente dos slides", MAIN + "card/WallpaperSlides.kt", "        marked == null || marked >= 2 -> Pause.ONE_TICK\n        road -> Pause.ROAD_TICK\n", "        road -> Pause.ROAD_TICK\n        marked == null || marked >= 2 -> Pause.ONE_TICK\n", ["WallpaperSlideLoopTest"]),
+    ("Estrada: a troca não é desenhada", MAIN + "service/LiveSides.kt", "if (WallpaperSlideLoop.needsDraw(road, drawnRoad)) changed = changeRoad()\n", "", _RWW),
+    ("Estrada: a troca vale com imagem marcada", MAIN + "service/LiveSides.kt", "if (another) null else RoadWallpaper.now(appContext)", "RoadWallpaper.now(appContext)", _RWW),
+    ("Estrada: sem a imagem não há a original de reserva", MAIN + "card/CardPainter.kt", "val wallpaper = asset ?: BitmapFactory.decodeResource(", "val wallpaper = BitmapFactory.decodeResource(", _RWW),
 ]
 
 if __name__ == "__main__":

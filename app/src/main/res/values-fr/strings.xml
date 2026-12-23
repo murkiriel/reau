@@ -302,7 +302,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Bibliothèques et polices</string>
     <string name="permissions_ask_all_note">Demande en une fois les autorisations qu\'Android réclame ; la batterie a son propre bouton sur sa ligne. Si Android n\'affiche pas la demande (vous avez refusé avant), utilisez \"Ouvrir les autorisations de REau dans Android\".</string>
-    <string name="use_location">Activé par défaut, mais ne fonctionne qu\'une fois l\'autorisation de position d\'Android accordée. REau lit la dernière position qu\'Android a quand vous l\'ouvrez et, météo activée, en demande une actuelle avant de la mettre à jour (environ toutes les 10 minutes pendant la projection), pour le thème du soleil et la météo ; arrondie à environ 11 km, elle ne quitte le téléphone que pour le service météo, n\'entre jamais dans le journal et est oubliée quand ce réglage est désactivé. Cette autorisation permet aussi à REau de voir les réseaux Wi-Fi pour trouver le tableau de bord, sans lire votre position ; Android peut afficher l\'icône de position.</string>
+    <string name="use_location">Activé par défaut, mais ne fonctionne qu\'une fois l\'autorisation de position d\'Android accordée. REau lit la dernière position qu\'Android a quand vous l\'ouvrez et, météo activée, en demande une actuelle avant de la mettre à jour (environ toutes les 10 minutes pendant la projection), pour le thème du soleil, le fond d\'écran par défaut et la météo ; arrondie à environ 11 km, elle ne quitte le téléphone que pour le service météo, n\'entre jamais dans le journal et est oubliée quand ce réglage est désactivé. Cette autorisation permet aussi à REau de voir les réseaux Wi-Fi pour trouver le tableau de bord, sans lire votre position ; Android peut afficher l\'icône de position.</string>
     <string name="log_keep_days">Supprime automatiquement le journal et les enregistrements plus anciens que la durée choisie (s\'applique tout de suite au choix, puis à l\'ouverture de l\'appli et à chaque nouveau fichier). Au-delà de %1$d Mo, les journaux les plus anciens partent d\'abord, quoi que vous choisissiez ; les enregistrements ont leur propre plafond, %2$d Mo.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d jour</item>
@@ -509,7 +509,7 @@
     <string name="ssid_full_sub">Tel qu\'il apparaît dans la liste Wi-Fi du téléphone, par exemple RE_AB12_345678</string>
     <string name="auto_join_title">Se connecter automatiquement au Wi-Fi</string>
     <string name="use_location_title">Utiliser la position</string>
-    <string name="use_location_sub">Votre position, pour le thème selon le soleil</string>
+    <string name="use_location_sub">Votre position, pour le thème selon le soleil et le fond d\'écran</string>
     <string name="map_theme_title">Thème</string>
     <string name="map_theme_sub_auto">Clair le jour, sombre la nuit, selon le soleil</string>
     <string name="map_theme_sub_day">Toujours clair</string>
@@ -550,7 +550,7 @@
     <string name="speed_fps_title">Profil selon la vitesse</string>
     <string name="speed_profile_info">Choisit le profil vidéo selon la vitesse sur l\'itinéraire : jusqu\'à environ 55 km/h, A ; à partir d\'environ 65 km/h, B ; entre les deux, il reste comme il était. Ne décide que lorsqu\'un itinéraire est actif. Si le profil selon la manœuvre demande B, B l\'emporte.</string>
     <string name="card_title">Image du tableau de bord</string>
-    <string name="card_info">Le fond d\'écran est une image fixe que le tableau de bord affiche à la place d\'Android Auto. Ajoutez une photo à vous ou choisissez-en une dans la galerie, puis \"Ajuster l\'image\" pour la déplacer, la zoomer et la tourner ; cochez une image pour la garder sur le tableau de bord, ou deux ou plus pour qu\'elles alternent. Tout reste sur le téléphone, \"Rétablir par défaut\" les décoche toutes, et avec le fond d\'écran activé un changement arrive tout de suite sur le tableau de bord.</string>
+    <string name="card_info">Le fond d\'écran est une image fixe que le tableau de bord affiche à la place d\'Android Auto. Ajoutez une photo à vous ou choisissez-en une dans la galerie, puis \"Ajuster l\'image\" pour la déplacer, la zoomer et la tourner ; cochez une image pour la garder sur le tableau de bord, ou deux ou plus pour qu\'elles alternent. Tout reste sur le téléphone, \"Rétablir par défaut\" les décoche toutes, et avec le fond d\'écran activé un changement arrive tout de suite sur le tableau de bord. Si aucune n\'est cochée, le tableau de bord affiche la route REau, qui suit l\'heure du jour et la météo du lieu où vous êtes.</string>
     <string name="debug_title">Débogage</string>
     <string name="debug_sub">Journaux et enregistrements</string>
     <string name="stats_title">IPS et débit sur la vidéo</string>
