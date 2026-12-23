@@ -1,5 +1,7 @@
 package com.reau.app.video
 
+import com.reau.app.settings.REauSettings
+
 /**
  * Whether the side bar has its say in this Android Auto session, and with it who reads the picture ([BarJudge.on]): only with "Trocar o recorte
  * automaticamente" and "Reconhecer o mapa pela barra do Android Auto" on, and Android Auto 18.3 or newer installed ([hasSideBar]). Otherwise the
@@ -16,6 +18,19 @@ class BarChoice(private val installed: () -> String?) {
 
     /** Whether the bar and its net read, with the switches as they are and the version last [read]. */
     fun on(autoCrop: Boolean, chosen: Boolean): Boolean = autoCrop && chosen && hasSideBar(version)
+
+    /**
+     * The switches in force reach the judge ([judge]; [barOff] when the bar has no say) and, with [say], the ride log gets the session's line. Followed from the service's thread and from Android
+     * Auto's: one at a time, the settings ([settings]; none, nothing happens) read inside, so a caller that waited its turn does not put back what was in force before.
+     */
+    @Synchronized
+    fun follow(settings: () -> REauSettings?, judge: (Boolean) -> Unit, barOff: () -> Unit, say: ((String) -> Unit)?) {
+        val now = settings() ?: return
+        val reads = on(now.autoCrop, now.barMapInUse())
+        judge(reads)
+        if (!reads) barOff()
+        say?.invoke(line(now.autoCrop, now.barMapInUse()))
+    }
 
     /** The ride log's line of a session: the version, which net reads and whether the bar has a say, with why not. */
     fun line(autoCrop: Boolean, chosen: Boolean): String {

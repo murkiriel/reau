@@ -508,9 +508,6 @@ internal class LiveSides(
     // Whether Android Auto's version lets the side bar and its net read this session. Declared before the init block, which follows the bar.
     private val barChoice = com.reau.app.video.BarChoice { com.reau.app.aa.AndroidAuto.installedVersion(context) }
 
-    // The service's thread and the receiver's both follow the bar: one at a time, each with the settings in force.
-    private val barLock = Any()
-
     /**
      * The area the stream really runs in when it is not the one the settings ask for: no encoder took the 528x304 and the loop fell back to the dash's 526x300
      * ([VideoLoop.frame]). The fits are then made for it, as the dash's own are ([fitOf]); null while the stream runs in the area of the settings.
@@ -1033,12 +1030,12 @@ internal class LiveSides(
      * "Reconhecer o mapa pela barra do Android Auto" ([REauSettings.barMap]): nothing of it acts with the automatic crop off, nor with an Android Auto under
      * 18.3 ([com.reau.app.video.BarChoice]). [say]: the ride log gets the session's line.
      */
-    private fun followBarMap(say: Boolean = false): Unit = synchronized(barLock) {
-        val settings = tuned ?: return
-        compositor.barJudge.on = barChoice.on(settings.autoCrop, settings.barMapInUse())
-        if (!compositor.barJudge.on) com.reau.app.aa.AaScreens.watch.barOff()
-        if (say) RideDiagnostics.log("aa-screen", barChoice.line(settings.autoCrop, settings.barMapInUse()))
-    }
+    private fun followBarMap(say: Boolean = false) = barChoice.follow(
+        settings = { tuned },
+        judge = { compositor.barJudge.on = it },
+        barOff = { com.reau.app.aa.AaScreens.watch.barOff() },
+        say = { line: String -> RideDiagnostics.log("aa-screen", line) }.takeIf { say },
+    )
 
     /** What the picture looks like says the screen where the displays did not (a select that opened Waze, say). */
     private fun pictureLooks(since: Int): (com.reau.app.video.PictureLook.Kind) -> Unit = { look ->

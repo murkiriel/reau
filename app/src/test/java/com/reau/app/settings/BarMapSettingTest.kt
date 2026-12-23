@@ -65,10 +65,11 @@ class BarMapSettingTest {
         }
     }
 
+    // The two tests below read the source: LiveSides cannot be built on the JVM, so they only say that each call is where it belongs. What the calls do is BarChoiceTest's.
     @Test
     fun `the service switches the judge with both keys, at the start and on a change`() {
         val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
-        assertTrue("compositor.barJudge.on = barChoice.on(settings.autoCrop, settings.barMapInUse())" in sides)
+        assertTrue("judge = { compositor.barJudge.on = it }," in sides)
         assertTrue("if (LiveTuning.Step.BAR_MAP in steps) followBarMap(say = true)" in sides)
         assertTrue(sides.substringAfter("private fun followAutoCrop(").substringBefore("\n    }\n").contains("followBarMap()"))
         val compositor = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
@@ -76,7 +77,7 @@ class BarMapSettingTest {
         assertFalse("no look goes around the judge", "PictureLook.of(" in compositor)
         assertTrue("listener(kind ?: return)" in compositor)
         assertTrue("compositor.barJudge.tell(com.reau.app.aa.AaScreens.watch, " in sides)
-        assertTrue("if (!compositor.barJudge.on) com.reau.app.aa.AaScreens.watch.barOff()" in sides)
+        assertTrue("barOff = { com.reau.app.aa.AaScreens.watch.barOff() }," in sides)
     }
 
     @Test
@@ -88,9 +89,9 @@ class BarMapSettingTest {
         assertTrue(Regex("""if \(state == AaLinkState\.ACTIVE\) \{\s+live\.applyPendingFit\(\)\s+barSession\(\)""").containsMatchIn(sides))
         val session = sides.substringAfter("private fun barSession() {").substringBefore("\n    }\n")
         assertTrue(session, Regex("""barChoice\.read\(\)\s+followBarMap\(say = true\)""").containsMatchIn(session))
-        assertTrue("one at a time, the settings read inside", "private fun followBarMap(say: Boolean = false): Unit = synchronized(barLock) {\n        val settings = tuned ?: return\n" in sides)
+        assertTrue("the settings are read by the follower, in its turn", "settings = { tuned }," in sides)
         assertEquals("read at those two places only", 2, sides.split("barChoice.read()").size - 1)
-        assertTrue("if (say) RideDiagnostics.log(\"aa-screen\", barChoice.line(settings.autoCrop, settings.barMapInUse()))" in sides)
+        assertTrue("say = { line: String -> RideDiagnostics.log(\"aa-screen\", line) }.takeIf { say }," in sides)
         assertFalse("installedVersion" in File("src/main/java/com/reau/app/video/DashCompositor.kt").readText())
     }
 }
