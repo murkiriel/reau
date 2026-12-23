@@ -1074,7 +1074,7 @@
     <string name="battery_pill_hint">Branchez le chargeur</string>
     <string name="battery_pill_hint_plugged">Vérifiez le chargeur</string>
     <string name="lock_pill_title">Verrouillage du téléphone actif</string>
-    <string name="lock_pill_hint">À l\'arrêt, utilisez « Verrouiller l\'écran » dans REau</string>
+    <string name="lock_pill_hint">À l\'arrêt, utilisez « Verrouiller l\'écran » dans REau</string>
     <string name="echo_media_mode">Mode média</string>
     <string name="echo_exit_navigation">Quitter le guidage</string>
     <string name="action_echo_title">Nom de l\'action sur le tableau de bord</string>
