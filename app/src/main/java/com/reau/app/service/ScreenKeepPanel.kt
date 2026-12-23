@@ -3,7 +3,7 @@ package com.reau.app.service
 import com.reau.app.util.MonotonicClock
 
 /**
- * The dash's absence as [ScreenKeepPolicy] needs it, with no Android in it: how long the dash has been away and how long that may last before the screen is no longer lit
+ * The dash's absence (in the pod mode, the Tripper Pod's) as [ScreenKeepPolicy] needs it, with no Android in it: how long it has been away and how long that may last before the screen is no longer lit
  * again (a bike switched off with the projection left on would otherwise light it for hours: a ride of 05/12, 76 minutes, 394 lights, the battery from 67 % to 30 %).
  */
 internal object ScreenKeepPanel {
@@ -32,10 +32,13 @@ internal object ScreenKeepPanel {
      * dash never became ready in this projection: the bike was never switched on) the absence counts from the light's own beginning, [sinceStartMs] ago, so that case suspends the
      * light as well. A dash that HAS been ready in this projection and has no drop instant (the bike's network came back and the dash is being tried again: the machine clears the instant)
      * has no absence to count: the start of the light is no measure for it, so the light goes on until a failed try sets the instant again. [nowMs] is on the clock of
-     * [Projection.dashGoneAtMs]. A projection that is not running, or that is the network server or the pod mode (no dash is looked for), has no absence.
+     * [Projection.dashGoneAtMs]. A projection that is not running, or that is the network server (no dash is looked for), has no absence. In the pod mode the absence is the Pod's,
+     * by [PodAway.goneMs]: since its link was lost, or since the light's beginning for a Pod never linked, and from the last sign of the rider ([riderSignMs]), which the other modes do not read.
      */
-    fun absentMs(state: Projection, nowMs: Long, sinceStartMs: Long): Long? = when {
-        state.phase != Phase.RUNNING || state.networkServer || state.podMode || state.dash == DashLink.READY -> null
+    fun absentMs(state: Projection, nowMs: Long, sinceStartMs: Long, riderSignMs: Long? = null): Long? = when {
+        state.phase != Phase.RUNNING || state.networkServer -> null
+        state.podMode -> PodAway.goneMs(state, nowMs, originMs = nowMs - sinceStartMs.coerceAtLeast(0L), riderSignMs = riderSignMs)
+        state.dash == DashLink.READY -> null
         state.dashGoneAtMs != null -> (nowMs - state.dashGoneAtMs).coerceAtLeast(0L)
         state.dashWasReady -> null
         else -> sinceStartMs.coerceAtLeast(0L)
@@ -90,8 +93,8 @@ internal object ScreenKeepPanel {
         }
     }
 
-    /** How long the dash has been away, on the clock the projection's machine stamps its drop with ([MonotonicClock]); [sinceStartMs] as in [absentMs]. */
-    fun absentNowMs(state: Projection, sinceStartMs: Long, nowMs: Long = MonotonicClock.nowMs()): Long? = absentMs(state, nowMs, sinceStartMs)
+    /** How long the dash has been away, on the clock the projection's machine stamps its drop with ([MonotonicClock]); [sinceStartMs] and [riderSignMs] as in [absentMs]. */
+    fun absentNowMs(state: Projection, sinceStartMs: Long, nowMs: Long = MonotonicClock.nowMs(), riderSignMs: Long? = null): Long? = absentMs(state, nowMs, sinceStartMs, riderSignMs)
 
     private const val MS_PER_SECOND = 1_000L
 }

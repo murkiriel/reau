@@ -168,10 +168,11 @@ class PodMainLookTest {
     }
 
     @Test
-    fun `the lock screen and the screen kept lit take the pod mode for what it is - no dash to reconnect to, none away`() {
+    fun `the lock screen takes the pod mode as no dash to reconnect to, and the screen kept lit counts the pod's absence`() {
         assertEquals(ScreenLock.Seal.NONE, ScreenLock.seal(pod(PodLink.READY)))
         assertEquals(ScreenLock.Seal.RECONNECTING, ScreenLock.seal(Projection(phase = Phase.RUNNING, dash = DashLink.CONNECTING)))
-        assertNull(ScreenKeepPanel.absentMs(pod(PodLink.SCANNING), nowMs = 100_000L, sinceStartMs = 3_600_000L))
+        assertNotNull(ScreenKeepPanel.absentMs(pod(PodLink.SCANNING), nowMs = 100_000L, sinceStartMs = 3_600_000L))
+        assertNull(ScreenKeepPanel.absentMs(pod(PodLink.READY), nowMs = 100_000L, sinceStartMs = 3_600_000L))
         assertNotNull(ScreenKeepPanel.absentMs(Projection(phase = Phase.RUNNING, dash = DashLink.CONNECTING), nowMs = 100_000L, sinceStartMs = 3_600_000L))
     }
 

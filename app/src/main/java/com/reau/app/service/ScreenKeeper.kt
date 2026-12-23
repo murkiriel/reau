@@ -40,7 +40,7 @@ import com.reau.app.settings.REauSettings
 internal class ScreenKeeper(
     context: Context,
     private val settings: () -> REauSettings,
-    /** How long the dash has been away ([ScreenKeepPanel.absentMs]) given how long the function has been on, or null when it is there: on the projection's clock, which is not [now]'s. */
+    /** How long the dash (the Pod, in the pod mode) has been away ([ScreenKeepPanel.absentMs]) given how long the function has been on, or null when it is there: on the projection's clock, which is not [now]'s. */
     panelAbsentMs: (sinceStartMs: Long) -> Long? = { null },
     private val log: (String) -> Unit = { com.reau.app.data.RideDiagnostics.log(ScreenKeepPolicy.TAG, it) },
     private val now: () -> Long = SystemClock::elapsedRealtime,
@@ -233,7 +233,7 @@ internal class ScreenKeeper(
     }
 
     /**
-     * The dash is back: a screen that went off while it was away was not lit ([ScreenKeepPolicy.WHY_NO_PANEL]) and is lit now, once. Called from any thread; a screen that is on, or
+     * The dash (the Pod) is back: a screen that went off while it was away was not lit ([ScreenKeepPolicy.WHY_NO_PANEL]) and is lit now, once. Called from any thread; a screen that is on, or
      * that was lit as usual, is left alone.
      */
     fun panelBack() {

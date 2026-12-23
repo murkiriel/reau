@@ -1,5 +1,6 @@
 package com.reau.app.service
 
+import com.reau.app.pod.PodFailure
 import com.reau.app.pod.PodState
 
 /** The pod session's states as the links the machine knows ([PodLink]). */
@@ -18,4 +19,8 @@ internal object PodLinks {
         PodState.GAVE_UP -> PodLink.GAVE_UP
         PodState.BLUETOOTH_OFF -> PodLink.BLUETOOTH_OFF
     }
+
+    /** [state] as the machine is told it: the link it is ([of]), why it gave up, and whether the ready one is in fact no link at all. */
+    fun change(state: PodState, failure: PodFailure?): ProjectionEvent.PodChanged =
+        ProjectionEvent.PodChanged(of(state), failure.takeIf { state == PodState.GAVE_UP }, onClock = state == PodState.STANDBY)
 }

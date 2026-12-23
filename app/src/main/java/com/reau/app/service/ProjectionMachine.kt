@@ -146,6 +146,11 @@ data class Projection(
     val podMode: Boolean = false,
     /** The pod's link, in [podMode] only. */
     val pod: PodLink = PodLink.OFF,
+    /**
+     * When the Pod's link was last lost, in [podMode] only: null while it is linked, and before it ever was. A Pod that ended the link to go back to its clock is lost too, though [pod] stays
+     * [PodLink.READY] ([ProjectionEvent.PodChanged.onClock]). The tries to get it back keep the first instant.
+     */
+    val podLostAtMs: Long? = null,
     /** The pod was ready at least once since this start: only then does a link that fell mean it was lost. */
     val podWasReady: Boolean = false,
     /** Why the pod's session gave up, while [pod] is [PodLink.GAVE_UP] (the line under the headline says it); null otherwise. */
@@ -157,6 +162,9 @@ data class Projection(
     /** The silence is no passing thing: the plan B is in force, or the session has been silent for long ([ProjectionEvent.PodVideoSure]); cleared with the silence. */
     val podVideoSure: Boolean = false,
 ) {
+    /** A running pod mode with a link to the Pod that is up: ready, and not ended for the Pod's clock. */
+    val podLinked: Boolean get() = phase == Phase.RUNNING && podMode && pod == PodLink.READY && podLostAtMs == null
+
     /** Both sides up: Android Auto's picture goes to the dash. */
     val streaming: Boolean get() = phase == Phase.RUNNING && androidAuto == AaLinkState.ACTIVE && dash == DashLink.READY
 
@@ -295,8 +303,11 @@ sealed interface ProjectionEvent {
     /** The wait asked for by [ProjectionEffect.StartWifiOffWait] is over. */
     data object WifiOffWaitOver : ProjectionEvent
 
-    /** The pod's link is now [link] (the Tripper Pod mode; heard from nothing else); [failure] is why the session gave up, with [PodLink.GAVE_UP]. */
-    data class PodChanged(val link: PodLink, val failure: PodFailure? = null) : ProjectionEvent
+    /**
+     * The pod's link is now [link] (the Tripper Pod mode; heard from nothing else); [failure] is why the session gave up, with [PodLink.GAVE_UP]. [onClock]: a [PodLink.READY] with no link,
+     * the Pod having ended it to go back to its clock ([com.reau.app.pod.PodState.STANDBY]).
+     */
+    data class PodChanged(val link: PodLink, val failure: PodFailure? = null, val onClock: Boolean = false) : ProjectionEvent
 
     /** The network server was switched on or off while the projection runs. */
     data class NetworkServer(val on: Boolean) : ProjectionEvent
@@ -437,7 +448,7 @@ object ProjectionMachine {
         is ProjectionEvent.DashFirstJoin -> Step(state.copy(dashFirstJoin = event.on && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.WifiRadio -> wifiRadio(state, event.on, nowMs)
         ProjectionEvent.WifiOffWaitOver -> Step(state.copy(wifiOffLasted = state.wifiOff), emptyList())
-        is ProjectionEvent.PodChanged -> podChanged(state, event.link, event.failure)
+        is ProjectionEvent.PodChanged -> podChanged(state, event, nowMs)
         is ProjectionEvent.NetworkServer -> ProjectionNetworkRule.switched(state, event.on)
         is ProjectionEvent.AndroidAutoVideo -> androidAutoVideo(state, event.silent)
         is ProjectionEvent.PodWatched -> podWatched(state, event.watched)
@@ -586,13 +597,16 @@ object ProjectionMachine {
     }
 
     /** The pod's link changed; only a running pod mode hears it. A link that is ready counts as having been (a later drop is a loss, not a search). */
-    private fun podChanged(state: Projection, link: PodLink, failure: PodFailure?): Step {
-        val why = failure.takeIf { link == PodLink.GAVE_UP }
-        val unchanged = link == state.pod && why == state.podFailure
+    private fun podChanged(state: Projection, event: ProjectionEvent.PodChanged, nowMs: Long): Step {
+        val link = event.link
+        val why = event.failure.takeIf { link == PodLink.GAVE_UP }
+        val up = link == PodLink.READY && !event.onClock
+        val lostAt = if (up) null else state.podLostAtMs ?: nowMs.takeIf { state.podWasReady || link == PodLink.READY }
+        val unchanged = link == state.pod && why == state.podFailure && lostAt == state.podLostAtMs
         return if (state.phase != Phase.RUNNING || !state.podMode || unchanged) {
             Step(state, emptyList())
         } else {
-            Step(state.copy(pod = link, podWasReady = state.podWasReady || link == PodLink.READY, podFailure = why), emptyList())
+            Step(state.copy(pod = link, podWasReady = state.podWasReady || link == PodLink.READY, podFailure = why, podLostAtMs = lostAt), emptyList())
         }
     }
 

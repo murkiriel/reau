@@ -214,7 +214,7 @@ internal class PodSides(
     /** A debug build's simulated case ([com.reau.app.devtools.PodFaultInjection]): the machine is told the fake state, and the session's real one after [com.reau.app.devtools.PodFaultInjection.HOLD_MS]. */
     private val caseHold = PodCaseHold(
         report = report,
-        real = { ProjectionEvent.PodChanged(PodLinks.of(session.state), session.failure.takeIf { session.state == PodState.GAVE_UP }) },
+        real = { PodLinks.change(session.state, session.failure) },
         schedule = { delayMs, action ->
             val run = Runnable(action)
             handler.postDelayed(run, delayMs)
@@ -300,6 +300,8 @@ internal class PodSides(
             onNavigation = { guidance ->
                 // The route's speed says whether the bike moves, for the "Pod lost" phrase ([NavMotion]).
                 NavMotion.shared.onGuidance(guidance)
+                // A route that moves says the rider is there, whatever the Pod says ([PodAway]).
+                PodRiderSigns.shared.guidance(guidance)
                 handler.post { drive.onGuidance(guidance) }
             },
             onCaller = { caller -> handler.post { drive.onCaller(caller) } },

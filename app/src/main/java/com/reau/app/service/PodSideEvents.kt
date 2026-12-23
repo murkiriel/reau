@@ -51,7 +51,7 @@ internal class PodSideEvents(
         log("state $last -> $state")
         last = state
         if (state != PodState.PIN_NEEDED) desk.close()
-        report(ProjectionEvent.PodChanged(PodLinks.of(state), failure().takeIf { state == PodState.GAVE_UP }))
+        report(PodLinks.change(state, failure()))
         wake()
     }
 

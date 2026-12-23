@@ -316,7 +316,7 @@ class MainActivity : ComponentActivity() {
         // A touch inside a dialog or a sheet (a window of its own, it never reaches onUserInteraction) restarts the idle count too (countsAsTouch).
         androidx.compose.runtime.CompositionLocalProvider(
             com.reau.app.ui.theme.LocalREauNight provides rememberNight(this, settings),
-            com.reau.app.ui.LocalUserTouch provides idleWatch::touched,
+            com.reau.app.ui.LocalUserTouch provides ::riderTouched,
         ) {
             // "How it works" of the lock mode on a phone of the makers' list: only with the state that shows the "Bloquear a tela" button (ScreenLock.buttonShown).
             FollowLockHow(com.reau.app.service.ScreenLock.buttonShown(settings.lockMode, projection.phase, projection.dash), termsAccepted, settings.lockMode)
@@ -783,10 +783,16 @@ class MainActivity : ComponentActivity() {
         lockOver.focusChanged(hasFocus)
     }
 
+    // A touch on the app, on a window or a dialog of it: the idle count begins again, and it says the rider is there ([com.reau.app.service.PodAway]).
+    private fun riderTouched() {
+        idleWatch.touched()
+        com.reau.app.service.PodRiderSigns.shared.touched()
+    }
+
     // Any touch of the rider on the window restarts the idle count.
     override fun onUserInteraction() {
         super.onUserInteraction()
-        idleWatch.touched()
+        riderTouched()
     }
 
     // The app leaving the front (Home, another app, the screen going off) ends the lock mode.

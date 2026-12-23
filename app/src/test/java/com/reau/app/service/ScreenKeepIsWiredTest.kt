@@ -18,7 +18,7 @@ class ScreenKeepIsWiredTest {
         val service = source("service/ProjectionService.kt")
         assertTrue("screenKeeper = ScreenKeeper(" in service && "{ SettingsStore.open(this).load() }," in service)
         // The dash's absence is read from the controller's state, and the dash coming back lights a screen that went off while it was away.
-        assertTrue("the absence is read from the controller's state on the projection's clock (ScreenKeepPanel.absentNowMs)", "ScreenKeepPanel.absentNowMs(controller.state, sinceStart)" in service)
+        assertTrue("the absence is read from the controller's state on the projection's clock (ScreenKeepPanel.absentNowMs)", "val state = controller.state" in service && "ScreenKeepPanel.absentNowMs(state, sinceStart, " in service)
         val back = service.substringAfter("StateAlerts.Alert.DASH_BACK ->").substringBefore("StateAlerts.Alert.AA_REPAIR_SHOW")
         assertTrue(back, "screenKeeper.panelBack()" in back && "RiderVoice.speak(VoiceCue.DASH_BACK)" in back)
         assertTrue("the screen is lit before the voice speaks: a failure of the voice cannot keep it dark", back.indexOf("screenKeeper.panelBack()") < back.indexOf("RiderVoice.speak"))

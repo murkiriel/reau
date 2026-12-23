@@ -465,7 +465,11 @@ class ProjectionService : Service() {
         RideDiagnostics.init(this)
         screenKeeper = ScreenKeeper(
             this, { SettingsStore.open(this).load() },
-            panelAbsentMs = { sinceStart -> ScreenKeepPanel.absentNowMs(controller.state, sinceStart) },
+            panelAbsentMs = { sinceStart ->
+                val state = controller.state
+                // The signs of the rider are read in the pod mode only: the dash's absence does not ask for them.
+                ScreenKeepPanel.absentNowMs(state, sinceStart, riderSignMs = if (state.podMode) PodRiderSigns.shared.look(this) else null)
+            },
         )
         worker = Executors.newSingleThreadScheduledExecutor { Thread(it, "projection") }
         pacer = HeadlinePacer(
@@ -1249,6 +1253,8 @@ class ProjectionService : Service() {
                 StateAlerts.Alert.AA_REPAIR_CLEAR -> ProjectionNotification.clearAaRepair(this)
             }
         }
+        // The Pod is linked again (never true outside the pod mode): a screen held back while it was away is lit, as when the dash is back.
+        if (after.podLinked && !before.podLinked) screenKeeper.panelBack()
         // The dash's state changed and it is not ready: a failed try of a dash that never was ready starts its absence's count again, and a screen held back for it is lit (ScreenKeeper.panelChanged).
         if (after.phase == Phase.RUNNING && before.dash != after.dash && after.dash != DashLink.READY) screenKeeper.panelChanged()
         // The notice of the phone's own lock goes with the dash at once, without waiting for the look.
