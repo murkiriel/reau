@@ -88,7 +88,7 @@ class WallpaperStore(
 
         // The temporary files nobody is using: the live names are left alone.
         fun sweep() {
-            dir.list()?.filter { ".tmp." in it && it !in live }?.forEach { File(dir, it).delete() }
+            dir.list()?.filter { isTemporary(it) && it !in live }?.forEach { File(dir, it).delete() }
         }
     }
 
@@ -365,6 +365,9 @@ class WallpaperStore(
         private const val STATE_GONE = 2
         private const val INCOMING = "incoming.tmp"
         private const val TEMP = ".tmp"
+
+        /** Whether [name] is a temporary file of a taking or of an edit. */
+        fun isTemporary(name: String): Boolean = "$TEMP." in name
         private const val NS_PER_MS = 1_000_000L
     }
 }

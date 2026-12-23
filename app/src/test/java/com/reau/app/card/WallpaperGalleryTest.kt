@@ -195,9 +195,27 @@ class WallpaperGalleryTest {
         assertEquals("the framing alone is not one", listOf(three), gallery.state().users)
     }
 
-    private fun leftover(name: String) = File(root, "img/$name").also {
+    private fun leftover(name: String, file: String = WallpaperStore.ORIGINAL) = File(root, "img/$name").also {
         it.mkdirs()
-        File(it, WallpaperStore.ORIGINAL).writeText("left behind")
+        File(it, file).writeText("left behind")
+    }
+
+    @Test
+    fun `the list is lost, the rider does something else and the app opens again, and the old pictures are still on the phone`() {
+        // Folders of an earlier run of the app, each with a picture (whole, only the copy, only the frame), and a list that went away.
+        leftover("u1")
+        leftover("u1", WallpaperStore.FRAME)
+        leftover("u2")
+        leftover("u3", WallpaperStore.FRAME)
+        val temporary = File(leftover("u2"), "incoming.tmp.4").also { it.writeText("half") }
+        assertFalse(File(root, "gallery.txt").exists())
+        // The rider marks an example: a new list, whole, that knows none of them.
+        gallery().update { it.toggled("x_a") }
+        assertTrue(gallery().state().users.isEmpty())
+        gallery().sweep()
+        for (left in listOf("u1/original.jpg", "u1/frame.png", "u2/original.jpg", "u3/frame.png")) assertTrue(left, File(root, "img/$left").isFile)
+        assertFalse("only what a taking left half done goes", temporary.exists())
+        assertEquals("and none of their names is given again", "u4", gallery().reserve())
     }
 
     @Test
@@ -205,12 +223,14 @@ class WallpaperGalleryTest {
         val gallery = gallery()
         val one = take(gallery, "one")
         val two = take(gallery, "two")
-        val orphan = leftover("u9")
-        val kept = listOf(leftover("x_a"), leftover("other"))
+        val orphan = leftover("u9", "incoming.tmp.1")
+        val framing = leftover("u8", WallpaperStore.PARAMS)
+        val kept = listOf(leftover("x_a", WallpaperStore.PARAMS), leftover("other", WallpaperStore.PARAMS))
         val before = gallery.state()
         gallery.sweep()
-        assertFalse(orphan.exists())
-        for (folder in kept + gallery.dirOf(one) + gallery.dirOf(two)) assertTrue(folder.name, File(folder, WallpaperStore.ORIGINAL).isFile)
+        assertFalse(orphan.exists() || framing.exists())
+        for (folder in kept) assertTrue(folder.name, File(folder, WallpaperStore.PARAMS).isFile)
+        for (id in listOf(one, two)) assertTrue(id, gallery.store(id).originalFile.isFile)
         assertEquals(before.users to before.marked, gallery.state().let { it.users to it.marked })
     }
 
@@ -231,9 +251,10 @@ class WallpaperGalleryTest {
     fun `with no list, or one cut anywhere, no picture is swept`() {
         // Folders of an earlier run of the app: none of them was given in this one.
         val names = listOf("u12", "u2", "u1")
-        names.forEach(::leftover)
+        // Not even folders with no picture, the only ones a whole list would let go.
+        names.forEach { leftover(it, WallpaperStore.PARAMS) }
         val file = File(root, "gallery.txt")
-        fun allThere() = names.all { File(root, "img/$it/${WallpaperStore.ORIGINAL}").isFile }
+        fun allThere() = names.all { File(root, "img/$it/${WallpaperStore.PARAMS}").isFile }
         gallery().sweep()
         assertTrue("no list", allThere())
         val whole = WallpaperGalleryState(users = names, marked = setOf("u2"), focus = "u2", nextUser = 13).checked(examples).serialized()
@@ -250,6 +271,12 @@ class WallpaperGalleryTest {
         file.writeText(whole)
         gallery().sweep()
         assertTrue("the whole list", allThere())
+    }
+
+    @Test
+    fun `the list is changed in one move`() {
+        val write = File("src/main/java/com/reau/app/card/WallpaperGallery.kt").readText().substringAfter("private fun write(").substringBefore("\n    }\n")
+        assertTrue(write, write.indexOf("StandardCopyOption.ATOMIC_MOVE)") in 0 until write.indexOf("catch (_: AtomicMoveNotSupportedException)"))
     }
 
     @Test

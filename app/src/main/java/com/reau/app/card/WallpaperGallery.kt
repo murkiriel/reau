@@ -2,6 +2,7 @@ package com.reau.app.card
 
 import java.io.File
 import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
@@ -82,8 +83,9 @@ class WallpaperGallery(
     }
 
     /**
-     * The folders of the rider's own pictures that the gallery does not list are gone: what an app that ended in the middle of a taking or of a removal left behind. Never one taken in this run of
-     * the app (it may be still on its way, [reserve]), and nothing at all unless `gallery.txt` is there and reads whole, exactly as it is written: a list in doubt removes no picture.
+     * What an app that ended in the middle of a taking or of a removal left behind goes: of the folders of the rider's own pictures that the gallery does not list, the ones with no picture in them,
+     * and the temporary files of the others. A folder with a picture is never removed, listed or not: a list that was lost and begun again does not know the pictures of before. Nor is anything of
+     * one taken in this run of the app touched (it may be still on its way, [reserve]), and nothing at all unless `gallery.txt` is there and reads whole, exactly as it is written.
      */
     fun sweep() = synchronized(LOCK) {
         val text = runCatching { stateFile.readText() }.getOrNull().orEmpty()
@@ -91,8 +93,10 @@ class WallpaperGallery(
         if (written.serialized() == text) {
             val left = File(root, IMAGES).listFiles().orEmpty()
                 .filter { WallpaperGalleryState.isUserId(it.name) && it.name !in written.users && it.absolutePath !in takenHere }
-            left.forEach { it.deleteRecursively() }
-            if (left.isNotEmpty()) log("wallpaper: ${left.size} folder(s) of no picture were removed")
+            val (pictures, empty) = left.partition { dir -> listOf(WallpaperStore.ORIGINAL, WallpaperStore.FRAME).any { File(dir, it).exists() } }
+            pictures.forEach { dir -> dir.listFiles().orEmpty().filter { WallpaperStore.isTemporary(it.name) }.forEach { it.delete() } }
+            empty.forEach { it.deleteRecursively() }
+            if (left.isNotEmpty()) log("wallpaper: ${empty.size} folder(s) of no picture were removed, ${pictures.size} with a picture not in the list stay")
         }
     }
 
@@ -123,7 +127,12 @@ class WallpaperGallery(
         root.mkdirs()
         val temp = File(root, "$STATE.tmp")
         temp.writeText(state.serialized())
-        Files.move(temp.toPath(), stateFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        // At once: the list is the old one or the new one, with no moment without any (the plain move takes the old one away first).
+        try {
+            Files.move(temp.toPath(), stateFile.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        } catch (_: AtomicMoveNotSupportedException) {
+            Files.move(temp.toPath(), stateFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
         WallpaperChanges.bump()
     }
 
