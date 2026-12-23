@@ -139,6 +139,7 @@ class WallpaperIntake(
     private fun migrateNow() {
         val settings = SettingsStore.open(context)
         val gallery = gallery
+        gallery.sweep()
         val before = settings.load().cardImage
         if (before == REauSettings.DEFAULT_CARD && gallery.state().marked.isNotEmpty()) writtenOrNull { gallery.update { it.unmarkedAll() } }
         val told = WallpaperMigrationTold.open(context)

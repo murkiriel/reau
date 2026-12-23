@@ -45,6 +45,7 @@ class WallpaperGallery(
     fun reserve(): String = synchronized(LOCK) {
         val (counted, id) = read().reserved()
         keep(counted)
+        takenHere += dirOf(id).absolutePath
         id
     }
 
@@ -78,6 +79,21 @@ class WallpaperGallery(
     } catch (e: IOException) {
         log("wallpaper: a picture is being removed and the gallery could not be written yet (${e.javaClass.simpleName})")
         false
+    }
+
+    /**
+     * The folders of the rider's own pictures that the gallery does not list are gone: what an app that ended in the middle of a taking or of a removal left behind. Never one taken in this run of
+     * the app (it may be still on its way, [reserve]), and nothing at all unless `gallery.txt` is there and reads whole, exactly as it is written: a list in doubt removes no picture.
+     */
+    fun sweep() = synchronized(LOCK) {
+        val text = runCatching { stateFile.readText() }.getOrNull().orEmpty()
+        val written = WallpaperGalleryState.parse(text)
+        if (written.serialized() == text) {
+            val left = File(root, IMAGES).listFiles().orEmpty()
+                .filter { WallpaperGalleryState.isUserId(it.name) && it.name !in written.users && it.absolutePath !in takenHere }
+            left.forEach { it.deleteRecursively() }
+            if (left.isNotEmpty()) log("wallpaper: ${left.size} folder(s) of no picture were removed")
+        }
     }
 
     private fun read(): WallpaperGalleryState {
@@ -139,5 +155,8 @@ class WallpaperGallery(
         private const val STATE = "gallery.txt"
         private const val IMAGES = "img"
         private val LOCK = Any()
+
+        /** The folders given in this run of the app ([reserve]); only under [LOCK]. */
+        private val takenHere = HashSet<String>()
     }
 }

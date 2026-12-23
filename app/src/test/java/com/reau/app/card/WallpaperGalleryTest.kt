@@ -195,6 +195,63 @@ class WallpaperGalleryTest {
         assertEquals("the framing alone is not one", listOf(three), gallery.state().users)
     }
 
+    private fun leftover(name: String) = File(root, "img/$name").also {
+        it.mkdirs()
+        File(it, WallpaperStore.ORIGINAL).writeText("left behind")
+    }
+
+    @Test
+    fun `what an app that ended in the middle left behind is swept, and no picture of the list, no example and no other file is`() {
+        val gallery = gallery()
+        val one = take(gallery, "one")
+        val two = take(gallery, "two")
+        val orphan = leftover("u9")
+        val kept = listOf(leftover("x_a"), leftover("other"))
+        val before = gallery.state()
+        gallery.sweep()
+        assertFalse(orphan.exists())
+        for (folder in kept + gallery.dirOf(one) + gallery.dirOf(two)) assertTrue(folder.name, File(folder, WallpaperStore.ORIGINAL).isFile)
+        assertEquals(before.users to before.marked, gallery.state().let { it.users to it.marked })
+    }
+
+    @Test
+    fun `a picture being taken now is never swept, not even by another opening of the app's screen`() {
+        val gallery = gallery()
+        take(gallery, "one")
+        val id = gallery.reserve()
+        val outcome = gallery.store(id).import({ gallery().sweep(); photo("two")() })
+        gallery().sweep()
+        assertEquals(WallpaperStore.Outcome.Done, outcome)
+        gallery.adopt(id)
+        assertEquals("original of two", gallery.store(id).originalFile.readText())
+        assertTrue(id in gallery.state().users)
+    }
+
+    @Test
+    fun `with no list, or one cut anywhere, no picture is swept`() {
+        // Folders of an earlier run of the app: none of them was given in this one.
+        val names = listOf("u12", "u2", "u1")
+        names.forEach(::leftover)
+        val file = File(root, "gallery.txt")
+        fun allThere() = names.all { File(root, "img/$it/${WallpaperStore.ORIGINAL}").isFile }
+        gallery().sweep()
+        assertTrue("no list", allThere())
+        val whole = WallpaperGalleryState(users = names, marked = setOf("u2"), focus = "u2", nextUser = 13).checked(examples).serialized()
+        for (cut in whole.indices) {
+            file.writeText(whole.substring(0, cut))
+            gallery().sweep()
+            assertTrue("cut at $cut", allThere())
+        }
+        for (bad in listOf("\u0000garbage", whole.replace("gallery-v1", "gallery-v2"), whole.replace("u12,", "u12?,"), "$whole\nmore=1")) {
+            file.writeText(bad)
+            gallery().sweep()
+            assertTrue(bad, allThere())
+        }
+        file.writeText(whole)
+        gallery().sweep()
+        assertTrue("the whole list", allThere())
+    }
+
     @Test
     fun `a removal is written before the files go`() {
         val gallery = gallery()

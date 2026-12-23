@@ -188,6 +188,14 @@ class WallpaperIntakeFullPhoneTest {
     }
 
     @Test
+    fun `the opening of the app sweeps what was left behind`() {
+        val orphan = File(root, "img/u9").also { it.mkdirs() }
+        intake.migrate()
+        assertFalse(orphan.exists())
+        assertEquals(listOf("u2", "u1"), gallery.state().users)
+    }
+
+    @Test
     fun `with room every act goes through as always`() {
         intake.toggle("u1")
         assertEquals(setOf("u1", "u2"), gallery.state().marked)
