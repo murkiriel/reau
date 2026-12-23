@@ -140,7 +140,7 @@ class WallpaperIntake(
             // Read again: the rider may have changed other settings while the picture was being taken.
             val fresh = settings.load()
             if (fresh.cardImage == before) settings.save(fresh.copy(cardImage = result.cardImage))
-            result.problem?.let(WallpaperNotice::raise)
+            WallpaperMigrationTold.open(context).toTell(result.problem)?.let(WallpaperNotice::raise)
             val said = if (result.problem == null) "was carried over to the copy" else "could not be carried over: ${result.problem}"
             RideDiagnostics.log("wallpaper", "the picture of an earlier version $said")
             changed()

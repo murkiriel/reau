@@ -37,11 +37,10 @@ class CardChoiceTest {
     }
 
     @Test
-    fun `an address of an earlier version is never read by the ride, it is said and the default wallpaper goes in its place`() {
+    fun `an address of an earlier version is never read by the ride, and the default wallpaper goes in its place with nothing to choose again`() {
         for (old in listOf("content://media/external/images/media/42", "file:///sdcard/Download/grade.png", "anything else")) {
             val tries = CardChoice.tries(old, ownKept = true)
-            assertEquals(old, CardTry(null, WallpaperProblem.OLD_PICTURE), tries.first())
-            assertEquals(old, listOf(CardKind.DEFAULT, CardKind.LEGIBILITY), tries.drop(1).map { it.kind })
+            assertEquals(old, listOf(CardTry(CardKind.DEFAULT), CardTry(CardKind.LEGIBILITY)), tries)
         }
     }
 

@@ -31,6 +31,15 @@ class WallpaperMigrationTest {
     }
 
     @Test
+    fun `a lack of room is told once, and how the carrying over ends is always told`() {
+        val told = WallpaperMigrationTold(com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs())
+        assertNull(told.toTell(null))
+        assertEquals(WallpaperProblem.NO_ROOM, told.toTell(WallpaperProblem.NO_ROOM))
+        assertNull(told.toTell(WallpaperProblem.NO_ROOM))
+        repeat(2) { assertEquals(WallpaperProblem.OLD_PICTURE, told.toTell(WallpaperProblem.OLD_PICTURE)) }
+    }
+
+    @Test
     fun `a choice made meanwhile leaves nothing to carry over or to tell`() {
         assertNull(WallpaperMigration.run(old) { WallpaperStore.Outcome.Superseded })
     }

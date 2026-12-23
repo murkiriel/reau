@@ -18,7 +18,7 @@ object CardChoice {
 
     /**
      * The pictures to try for [cardImage], in order, [ownKept] saying whether the kept copy is there (or can be drawn again): the rider's own, else the default wallpaper, else the legibility
-     * card, which is only a drawing and needs nothing. A picture that cannot be had is the first entry, with its reason, so that it is said and the next one is sent.
+     * card, which is only a drawing and needs nothing. The rider's own that cannot be had is the first entry, with its reason, so that it is said and the next one is sent.
      */
     fun tries(cardImage: String?, ownKept: Boolean): List<CardTry> {
         val fallbacks = listOf(CardTry(CardKind.DEFAULT), CardTry(CardKind.LEGIBILITY))
@@ -26,7 +26,8 @@ object CardChoice {
             cardImage == null -> listOf(CardTry(CardKind.LEGIBILITY))
             cardImage == REauSettings.DEFAULT_CARD -> fallbacks
             cardImage == REauSettings.OWN_CARD -> (if (ownKept) listOf(CardTry(CardKind.OWN)) else listOf(CardTry(null, WallpaperProblem.MISSING))) + fallbacks
-            else -> listOf(CardTry(null, WallpaperProblem.OLD_PICTURE)) + fallbacks
+            // An address still to be carried over: the opening of the app tries it, again if need be, and is what tells the rider ([WallpaperMigration]); here there is nothing to choose again.
+            else -> fallbacks
         }
     }
 }

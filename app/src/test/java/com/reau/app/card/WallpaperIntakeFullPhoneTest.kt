@@ -176,10 +176,15 @@ class WallpaperIntakeFullPhoneTest {
         val old = "content://media/external/images/media/7"
         cardImage(old)
         full()
-        repeat(2) { intake.migrate() }
+        intake.migrate()
+        assertEquals(WallpaperProblem.NO_ROOM, WallpaperNotice.problem.value)
+        // Dismissed, it does not come back for the same reason: not at a rotation, nor at another opening of the app.
+        WallpaperNotice.clear()
+        intake.migrate()
+        WallpaperIntake(context, scope, { gallery }) { told++ }.migrate()
+        assertNull(WallpaperNotice.problem.value)
         assertEquals(emptyList<Throwable>(), fallen)
         assertEquals(old, settings.load().cardImage)
-        assertEquals(WallpaperProblem.NO_ROOM, WallpaperNotice.problem.value)
     }
 
     @Test

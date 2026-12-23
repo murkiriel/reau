@@ -131,8 +131,7 @@ class CardSetupTest {
     @Test
     fun anAddressOfAnEarlierVersionIsNotReadAndTheDefaultWallpaperIsSentInItsPlace() {
         SettingsStore.open(context).save(REauSettings(cardImage = Uri.fromFile(file).toString()))
-        val failure = runCatching { LiveSides.Setup.forCard(context).card!!.invoke() }.exceptionOrNull()
-        assertEquals(WallpaperProblem.OLD_PICTURE, (failure as WallpaperFailure).problem)
+        assertTrue("the first try is drawn: nothing is told", runCatching { LiveSides.Setup.forCard(context).card!!.invoke() }.isSuccess)
         assertEquals(526 to 300, firstDrawn().let { it.width to it.height })
     }
 
