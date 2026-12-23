@@ -281,7 +281,7 @@ internal fun onDashRows(s: REauSettings, change: (REauSettings) -> Unit, pod: Bo
     },
     // The side of the road, for the arrows Android Auto gives no direction or side to (a roundabout without one, a U-turn): automatic or chosen.
     ModeRow("driving_side", Serves.BOTH) { DrivingSideChoice(s, change) },
-    ModeRow("no_dash_stop", Serves.BOTH) { NoDashStop(s, change) },
+    ModeRow("no_dash_stop", Serves.BOTH) { NoDashStop(s, change, pod) },
     // The notices said in the headset: off by default; read at each phrase, so it counts at once.
     ModeRow("spoken_alerts", Serves.BOTH) {
         SettingSwitch(

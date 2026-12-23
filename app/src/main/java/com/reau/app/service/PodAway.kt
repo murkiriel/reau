@@ -46,13 +46,20 @@ internal object PodAway {
      * being lit ([screenLimitMs] of the rider's [noDashStopMinutes]; never, 0, is the dash's long one). With no projection running (before Ligar, or after it turned itself off) the count is from
      * [openedAtMs], when the screen was opened, and from the last sign of the rider all the same.
      */
-    fun holdsScreen(state: Projection, nowMs: Long, openedAtMs: Long, riderSignMs: Long?, noDashStopMinutes: Int): Boolean {
+    fun holdsScreen(
+        state: Projection,
+        nowMs: Long,
+        openedAtMs: Long,
+        riderSignMs: Long?,
+        noDashStopMinutes: Int,
+    ): Boolean {
         if (state.podLinked) return true
         val gone = goneMs(state, nowMs, originMs = state.podRunAtMs, riderSignMs = riderSignMs) ?: since(nowMs, openedAtMs, riderSignMs)
         return gone < screenLimitMs(state.podOnClock, noDashStopMinutes)
     }
 
-    private fun since(nowMs: Long, fromMs: Long, riderSignMs: Long?): Long = (nowMs - if (riderSignMs == null) fromMs else maxOf(fromMs, riderSignMs)).coerceAtLeast(0L)
+    private fun since(nowMs: Long, fromMs: Long, riderSignMs: Long?): Long =
+        (nowMs - if (riderSignMs == null) fromMs else maxOf(fromMs, riderSignMs)).coerceAtLeast(0L)
 }
 
 /**
@@ -60,7 +67,7 @@ internal object PodAway {
  * - A touch on any screen or dialog of REau ([touched]).
  * - An active route that starts, or whose maneuver or distance (to the maneuver, or in all) changes ([guidance]). The time of arrival and the time left change by themselves with the bike
  *   standing, and are no sign. Android Auto's last guidance stays "active" for as long as nothing else is said, so a route forgotten on a parked bike holds nothing after the limit.
- * - A call: ringing, or going on ([call]), looked at each time the rule is asked. No speed of its own: the only one the app has without a permission is worked out from the route's distance.
+ * - A call: ringing, or going on ([call], looked at each time the rule is asked; [caller], told at once by Android Auto). No speed of its own: the only one the app has without a permission is worked out from the route's distance.
  */
 internal class PodRiderSigns(private val clockMs: () -> Long = MonotonicClock::nowMs) {
     @Volatile private var lastMs: Long? = null
@@ -74,8 +81,10 @@ internal class PodRiderSigns(private val clockMs: () -> Long = MonotonicClock::n
     fun guidance(guidance: NavGuidance) {
         val before = route
         route = guidance
-        if (guidance.active && (before == null || !before.active || moved(before, guidance))) touched()
+        if (guidance.active && startedOrMoved(before, guidance)) touched()
     }
+
+    private fun startedOrMoved(before: NavGuidance?, now: NavGuidance): Boolean = before == null || !before.active || moved(before, now)
 
     private fun moved(before: NavGuidance, now: NavGuidance): Boolean =
         now.maneuverType != before.maneuverType || now.roundaboutExitNumber != before.roundaboutExitNumber ||
@@ -84,6 +93,15 @@ internal class PodRiderSigns(private val clockMs: () -> Long = MonotonicClock::n
 
     fun call(on: Boolean) {
         if (on) touched()
+    }
+
+    private var callerUp = false
+
+    /** The call Android Auto tells of, marked as it comes and as it goes: one that begins and ends between two looks still counts, from its end. */
+    @Synchronized
+    fun caller(present: Boolean) {
+        if (present || callerUp) touched()
+        callerUp = present
     }
 
     /** The last sign, after looking at the call ([onCall]). */

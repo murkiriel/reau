@@ -282,9 +282,10 @@ class PodScreenKeepTest {
         assertTrue("riderSignMs = if (state.podMode) PodRiderSigns.shared.look(this) else null" in service)
         assertTrue("PodRiderSigns.shared.guidance(guidance)" in main.resolve("service/PodSides.kt").readText())
         val activity = main.resolve("MainActivity.kt").readText()
-        assertTrue("PodRiderSigns.shared.touched()" in activity.substringAfter("private fun riderTouched()").substringBefore("}"))
+        val watch = main.resolve("ui/IdleLockWatch.kt").readText()
+        assertTrue("PodRiderSigns.shared.touched()" in watch.substringAfter("fun IdleLockWatch.riderTouched()").substringBefore("}"))
         assertTrue("riderTouched()" in activity.substringAfter("override fun onUserInteraction()").substringBefore("}"))
-        assertTrue("LocalUserTouch provides ::riderTouched" in activity)
+        assertTrue("LocalUserTouch provides idleWatch::riderTouched" in activity)
     }
 
     @Test

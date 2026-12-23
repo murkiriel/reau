@@ -465,11 +465,7 @@ class ProjectionService : Service() {
         RideDiagnostics.init(this)
         screenKeeper = ScreenKeeper(
             this, { SettingsStore.open(this).load() },
-            panelAbsentMs = { sinceStart ->
-                val state = controller.state
-                // The signs of the rider are read in the pod mode only: the dash's absence does not ask for them.
-                ScreenKeepPanel.absentNowMs(state, sinceStart, riderSignMs = if (state.podMode) PodRiderSigns.shared.look(this) else null)
-            },
+            panelAbsentMs = ::panelAbsentMs,
             podOnClock = { controller.state.podOnClock },
         )
         worker = Executors.newSingleThreadScheduledExecutor { Thread(it, "projection") }
@@ -493,23 +489,14 @@ class ProjectionService : Service() {
         )
         RiderVoice.install(voice)
         podLost = PodLostWatch(::scheduleOnWorker, { RiderVoice.speak(VoiceCue.POD_LOST) }, NavMotion.shared::movingRecently) { log(it) }
-        // A dash that keeps going quiet with its Wi-Fi up (SilentDash): the rider is told, in the alert channel, and the notice goes when it is talking again.
-        val silentNotice: (Boolean) -> Unit = { tell ->
-            if (tell) {
-                log("projection: the dash has gone quiet in session after session with its Wi-Fi up: the rider is told")
-                ProjectionNotification.showDashSilent(this)
-            } else {
-                ProjectionNotification.clearDashSilent(this)
-            }
-        }
-        silentNoticeMine = silentNotice
-        com.reau.app.dash.SilentDash.shared.notice = silentNotice
+        watchTheQuietDash()
         // The settings are decoded once (the Keystore, the file) and kept; read here, on the worker, the tap on Ligar finds
         // them warm when goForeground() reads them on the main thread.
         worker.execute { runCatching { SettingsStore.open(this).load() } }
         controller = ProjectionController(
             Ports(), ::log,
             onNoDashStop = { minutes -> ProjectionNotification.showStoppedNoDash(this, minutes) },
+            onNoPodStop = { minutes -> ProjectionNotification.showStoppedNoDash(this, minutes, pod = true) },
             noDashStopMs = { SettingsStore.open(this).load().noDashStopMinutes * MS_PER_MINUTE },
             quietGraceMs = { com.reau.app.dash.QuietGrace.shared.remainingMs() },
             riderSignMs = { PodRiderSigns.shared.look(this) },
@@ -531,6 +518,27 @@ class ProjectionService : Service() {
                 }
             },
         )
+    }
+
+    private fun watchTheQuietDash() {
+        // A dash that keeps going quiet with its Wi-Fi up (SilentDash): the rider is told, in the alert channel, and the notice goes when it is talking again.
+        val silentNotice: (Boolean) -> Unit = { tell ->
+            if (tell) {
+                log("projection: the dash has gone quiet in session after session with its Wi-Fi up: the rider is told")
+                ProjectionNotification.showDashSilent(this)
+            } else {
+                ProjectionNotification.clearDashSilent(this)
+            }
+        }
+        silentNoticeMine = silentNotice
+        com.reau.app.dash.SilentDash.shared.notice = silentNotice
+    }
+
+    /** How long the dash (the Pod) has been away, for the screen kept lit ([ScreenKeepPanel.absentMs]). */
+    private fun panelAbsentMs(sinceStart: Long): Long? {
+        val state = controller.state
+        // The signs of the rider are read in the pod mode only: the dash's absence does not ask for them.
+        return ScreenKeepPanel.absentNowMs(state, sinceStart, riderSignMs = if (state.podMode) PodRiderSigns.shared.look(this) else null)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int =

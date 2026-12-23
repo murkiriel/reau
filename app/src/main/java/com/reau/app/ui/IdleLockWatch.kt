@@ -128,3 +128,9 @@ internal class IdleLockWatch(private val activity: ComponentActivity, private va
         const val SOURCE = "idle"
     }
 }
+
+/** A touch on the app, on a window or a dialog of it: the idle count begins again, and it says the rider is there ([com.reau.app.service.PodAway]). */
+internal fun IdleLockWatch.riderTouched() {
+    touched()
+    com.reau.app.service.PodRiderSigns.shared.touched()
+}

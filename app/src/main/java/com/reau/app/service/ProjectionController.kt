@@ -21,6 +21,8 @@ class ProjectionController(
     private val clock: () -> Long = MonotonicClock::nowMs,
     /** The projection is stopping by itself after the dash stayed gone for too long: tell the rider, with the minutes it waited. */
     private val onNoDashStop: (minutes: Int) -> Unit = {},
+    /** The same for the Tripper Pod mode, with the Pod gone that long. */
+    private val onNoPodStop: (minutes: Int) -> Unit = {},
     /** How long a gone dash is waited for, in milliseconds, read when a retry falls due (the rider's setting); 0 is as long as it takes. */
     private val noDashStopMs: () -> Long = { ProjectionMachine.NO_DASH_STOP_MS },
     /** How long the app still stays out of a quiet dash's way ([com.reau.app.dash.QuietGrace], a test build's): no connection before it is over; 0: none. */
@@ -164,17 +166,8 @@ class ProjectionController(
                     lookAtThePodLater(++podLookNumber)
                     ports.startPod()
                 }
-                ProjectionEffect.StopPod -> {
-                    podLookNumber++
-                    podLookCalledOff?.invoke()
-                    podLookCalledOff = null
-                    ports.stopPod()
-                }
-                is ProjectionEffect.NotifyNoDash -> {
-                    val minutes = (effect.afterMs / 60_000).toInt()
-                    log("projection: no ${if (effect.pod) "Tripper Pod" else "dash"} for $minutes min, stopping by itself")
-                    onNoDashStop(minutes)
-                }
+                ProjectionEffect.StopPod -> letThePodGo()
+                is ProjectionEffect.NotifyNoDash -> notifyNoDash(effect)
                 ProjectionEffect.StartVideo -> ports.startVideo()
                 ProjectionEffect.StopVideo -> ports.stopVideo()
                 is ProjectionEffect.RetryDashIn -> {
@@ -206,6 +199,19 @@ class ProjectionController(
                 ProjectionEffect.Prepare, ProjectionEffect.FinishStop -> Unit
             }
         }
+    }
+
+    private fun letThePodGo() {
+        podLookNumber++
+        podLookCalledOff?.invoke()
+        podLookCalledOff = null
+        ports.stopPod()
+    }
+
+    private fun notifyNoDash(effect: ProjectionEffect.NotifyNoDash) {
+        val minutes = (effect.afterMs / 60_000).toInt()
+        log("projection: no ${if (effect.pod) "Tripper Pod" else "dash"} for $minutes min, stopping by itself")
+        if (effect.pod) onNoPodStop(minutes) else onNoDashStop(minutes)
     }
 
     @Suppress("TooGenericExceptionCaught") // as in carryOut

@@ -94,7 +94,8 @@ internal object ScreenKeepPanel {
     }
 
     /** How long the dash has been away, on the clock the projection's machine stamps its drop with ([MonotonicClock]); [sinceStartMs] and [riderSignMs] as in [absentMs]. */
-    fun absentNowMs(state: Projection, sinceStartMs: Long, nowMs: Long = MonotonicClock.nowMs(), riderSignMs: Long? = null): Long? = absentMs(state, nowMs, sinceStartMs, riderSignMs)
+    fun absentNowMs(state: Projection, sinceStartMs: Long, nowMs: Long = MonotonicClock.nowMs(), riderSignMs: Long? = null): Long? =
+        absentMs(state, nowMs, sinceStartMs, riderSignMs)
 
     private const val MS_PER_SECOND = 1_000L
 }

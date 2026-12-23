@@ -304,7 +304,11 @@ internal class PodSides(
                 PodRiderSigns.shared.guidance(guidance)
                 handler.post { drive.onGuidance(guidance) }
             },
-            onCaller = { caller -> handler.post { drive.onCaller(caller) } },
+            onCaller = { caller ->
+                // Marked here and now: a whole call can pass between two looks at the Pod ([PodAway]).
+                PodRiderSigns.shared.caller(caller != null)
+                handler.post { drive.onCaller(caller) }
+            },
             onRepair = { needed -> report(ProjectionEvent.AndroidAutoRepair(needed)) },
             onVideoSize = { width, height -> handler.post { sizeSeen(width, height) } },
             onVideoSilent = { silent ->

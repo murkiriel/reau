@@ -5388,7 +5388,7 @@ MUTATIONS = [
     ("UserTouch: a folha de escolha deixa de contar o toque", MAIN + "ui/components/Sheets.kt",
      "modifier = Modifier.countsAsTouch().testTag(tag),", "modifier = Modifier.testTag(tag),", ["IdleTouchIsWiredTest"]),
     ("UserTouch: a MainActivity provê um toque que não faz nada", MAIN + "MainActivity.kt",
-     'com.reau.app.ui.LocalUserTouch provides ::riderTouched,', 'com.reau.app.ui.LocalUserTouch provides {},', ["IdleTouchIsWiredTest"]),
+     'com.reau.app.ui.LocalUserTouch provides idleWatch::riderTouched,', 'com.reau.app.ui.LocalUserTouch provides {},', ["IdleTouchIsWiredTest"]),
     ("UserTouch: o modificador consome o dedo e os botões do diálogo morrem", MAIN + "ui/UserTouch.kt",
      "            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)\n", "            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).consume()\n", ["IdleTouchIsWiredTest"]),
     ("UserTouch: o modificador lê o dedo depois dos botões (passada principal)", MAIN + "ui/UserTouch.kt",
@@ -14058,7 +14058,7 @@ MUTATIONS += [
     ('Pod E4: o efeito de começar o Pod para o Pod', MAIN + 'service/ProjectionController.kt',
      '                    ports.startPod()\n', '                    ports.stopPod()\n', PODCONTROLLER),
     ('Pod E4: o efeito de parar o Pod não é feito', MAIN + 'service/ProjectionController.kt',
-     '                    ports.stopPod()\n                }', '                }', PODCONTROLLER),
+     '        podLookCalledOff = null\n        ports.stopPod()\n', '        podLookCalledOff = null\n', PODCONTROLLER),
     ('Pod E4: o modo cartão pode estar no modo Pod', MAIN + 'service/SidesChoice.kt',
      '!card && com.reau.app.settings.PanelChoice.enabled(debugBuild) && settings()', 'com.reau.app.settings.PanelChoice.enabled(debugBuild) && settings()', PODCHOICE),
     ('Pod E4: a chave desligada é o modo Pod', MAIN + 'service/SidesChoice.kt',
@@ -14100,7 +14100,7 @@ MUTATIONS += [
     ('Pod E4: a orientação do Android Auto não chega ao Pod', MAIN + 'service/PodSides.kt',
      '                handler.post { drive.onGuidance(guidance) }\n', '', PODSIDESTEST),
     ('Pod E4: a chamada não chega ao Pod', MAIN + 'service/PodSides.kt',
-     'onCaller = { caller -> handler.post { drive.onCaller(caller) } },', '', PODSIDESTEST),
+     '                handler.post { drive.onCaller(caller) }\n', '', PODSIDESTEST),
     ('Pod E4: a orientação chega ao Pod fora da thread do transporte', MAIN + 'service/PodSides.kt',
      'handler.post { drive.onGuidance(guidance) }', 'drive.onGuidance(guidance)', PODSIDESTEST),
     ('Pod E4: o transporte do Pod trabalha em outra thread', MAIN + 'service/PodSides.kt',
@@ -19694,14 +19694,16 @@ MUTATIONS += [
     ("Pod ausente: cada tentativa de reconexão reinicia a conta", _PAM, "state.podLostAtMs ?: nowMs.takeIf", "nowMs.takeIf", _PAT),
     ("Pod ausente: a entrada no relógio não muda o estado", _PAM, "why == state.podFailure && lostAt == state.podLostAtMs", "why == state.podFailure", _PAT),
     ("Pod ausente: o STANDBY não é dito como sem ligação", MAIN + "service/PodLinks.kt", "onClock = state == PodState.STANDBY", "onClock = false", _PAT),
-    ("Sinais do piloto: o fim da rota conta como sinal", _PA, 'if (guidance.active && (before == null', 'if ((before == null', _PAT),
+    ("Sinais do piloto: o fim da rota conta como sinal", _PA,
+     'if (guidance.active && startedOrMoved', 'if (startedOrMoved', _PAT),
     ("Sinais do piloto: sem chamada também conta", _PA, "if (on) touched()", "touched()", _PAT),
     ("Sinais do piloto: a chamada tocando não conta", _PA, "audioMode == AudioManager.MODE_RINGTONE || ", "", _PAT),
     ("Sinais do piloto: a chamada de aplicativo não conta", _PA, " || audioMode == AudioManager.MODE_IN_COMMUNICATION", "", _PAT),
     ("Pod ausente: o Pod que volta não reacende a tela", MAIN + "service/ProjectionService.kt",
      "if (after.podLinked && !before.podLinked) screenKeeper.panelBack()", "", _PAT),
     ("Sinais do piloto: a rota do Android Auto não é ouvida", MAIN + "service/PodSides.kt", "PodRiderSigns.shared.guidance(guidance)", "Unit", _PAT + ["PodSidesTest"]),
-    ("Sinais do piloto: o toque na tela não é ouvido", MAIN + "MainActivity.kt", "com.reau.app.service.PodRiderSigns.shared.touched()", "Unit", _PAT),
+    ("Sinais do piloto: o toque na tela não é ouvido", MAIN + "ui/IdleLockWatch.kt",
+     "com.reau.app.service.PodRiderSigns.shared.touched()", "Unit", _PAT),
 ]
 
 # Tripper Pod (23/12/2026): o "Desligar sozinho" também no modo Pod.
@@ -19751,13 +19753,35 @@ MUTATIONS += [
     ("Pod voltando: adia sem teto", _PAM, "PodAway.comingBack(state.pod) && gone < limitMs + PodAway.COMING_BACK_MS", "PodAway.comingBack(state.pod)", _PCK),
     ("Pod voltando: o PIN não conta", _PA, " || link == PodLink.PIN_NEEDED", "", _PCK),
     ("Pod voltando: a conexão não conta", _PA, "link == PodLink.CONNECTING || ", "", _PCK),
-    ("Rota: os tempos também são sinal", _PA, "before == null || !before.active || moved(before, guidance)", "before != guidance", _PCK),
-    ("Rota: o começo não é sinal", _PA, "before == null || !before.active || moved(before, guidance)", "before != null && moved(before, guidance)", _PCK),
+    ("Rota: os tempos também são sinal", _PA,
+     'before == null || !before.active || moved(before, now)', 'before != now', _PCK),
+    ("Rota: o começo não é sinal", _PA,
+     'before == null || !before.active || moved(before, now)', 'before != null && moved(before, now)', _PCK),
+    ("Chamada: o Android Auto não marca o sinal na hora", MAIN + "service/PodSides.kt",
+     '                PodRiderSigns.shared.caller(caller != null)\n', '', ["PodSidesTest"]),
+    ("Chamada: o fim não marca o sinal", MAIN + "service/PodAway.kt",
+     'if (present || callerUp) touched()', 'if (present) touched()', ["PodAutoOffTest"]),
+    ("Chamada: a marca do Android Auto não vale nada", MAIN + "service/PodAway.kt",
+     'if (present || callerUp) touched()', 'if (false) touched()', ["PodAutoOffTest"]),
     ("Rota: a manobra não é sinal", _PA, "now.maneuverType != before.maneuverType || ", "", _PCK),
     ("Rota: a saída da rotatória não é sinal", _PA, " || now.roundaboutExitNumber != before.roundaboutExitNumber", "", _PCK),
     ("Rota: a distância à manobra não é sinal", _PA, "now.distanceToManeuverMeters >= 0 && now.distanceToManeuverMeters != before.distanceToManeuverMeters ||", "", _PCK),
     ("Rota: a distância total não é sinal", _PA, "now.distanceRemainingMeters >= 0 && now.distanceRemainingMeters != before.distanceRemainingMeters", "false", _PCK),
     ("Rota: distância desconhecida conta", _PA, "now.distanceToManeuverMeters >= 0 && ", "", _PCK),
+]
+
+# Tripper Pod (23/12/2026): o ajuste e a notificação com as palavras do Pod.
+_PTX = ["PodAutoOffTest"]
+MUTATIONS += [
+    ("Pod textos: o aviso do Pod sai como o do painel", _PAC, "if (effect.pod) onNoPodStop(minutes) else onNoDashStop(minutes)", "onNoDashStop(minutes)", _PTX),
+    ("Pod textos: a notificação usa o plural do painel", MAIN + "service/ProjectionNotification.kt",
+     "if (pod) R.plurals.notif_text_no_pod_stopped else", "if (false) R.plurals.notif_text_no_pod_stopped else", _PTX),
+    ("Pod textos: o serviço não diz que é o Pod", MAIN + "service/ProjectionService.kt", "showStoppedNoDash(this, minutes, pod = true)", "showStoppedNoDash(this, minutes)", _PTX),
+    ("Pod textos: o ajuste não sabe do modo", MAIN + "ui/SettingsScreen.kt", "NoDashStop(s, change, pod) }", "NoDashStop(s, change) }", _PTX),
+    ("Pod textos: o título do painel no modo Pod", MAIN + "ui/SettingsNoDashStop.kt",
+     "if (pod) R.string.no_dash_stop_title_pod else R.string.no_dash_stop_title", "R.string.no_dash_stop_title", _PTX),
+    ("Pod textos: o (i) do painel no modo Pod", MAIN + "ui/SettingsNoDashStop.kt",
+     "if (pod) R.string.no_dash_stop_info_pod else R.string.no_dash_stop_info", "R.string.no_dash_stop_info", _PTX),
 ]
 
 if __name__ == "__main__":

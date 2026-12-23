@@ -198,15 +198,16 @@ object ProjectionNotification {
         context.getSystemService(NotificationManager::class.java).cancel(ID_PICTURE_QUESTION)
     }
 
-    /** Told once, apart from the ongoing one (which goes with the service): the projection stopped because the dash stayed gone. */
-    fun showStoppedNoDash(context: Context, minutes: Int) {
+    /** Told once, apart from the ongoing one (which goes with the service): the projection stopped because the dash (with [pod], the Tripper Pod) stayed gone. */
+    fun showStoppedNoDash(context: Context, minutes: Int, pod: Boolean = false) {
         createChannel(context)
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
         )
+        val words = if (pod) R.plurals.notif_text_no_pod_stopped else R.plurals.notif_text_no_dash_stopped
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setContentTitle(context.getString(R.string.notif_title_no_dash_stopped))
-            .setContentText(context.resources.getQuantityString(R.plurals.notif_text_no_dash_stopped, minutes, minutes))
+            .setContentText(context.resources.getQuantityString(words, minutes, minutes))
             .setSmallIcon(R.drawable.ic_stat_reau)
             .setContentIntent(open)
             .setAutoCancel(true)

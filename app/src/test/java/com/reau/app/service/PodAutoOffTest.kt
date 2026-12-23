@@ -21,6 +21,7 @@ class PodAutoOffTest {
         val signs = PodRiderSigns { rig.clock.nowMs }
         var onCall = false
         val told = ArrayList<Int>()
+        val toldOfTheDash = ArrayList<Int>()
         var stoppedAtMs: Long? = null
         private val timers = ArrayList<Pair<Long, () -> Unit>>()
         private val ports = object : ProjectionController.Ports {
@@ -42,7 +43,7 @@ class PodAutoOffTest {
         }
         val controller: ProjectionController = ProjectionController(
             ports, {}, onChange = { if (it.phase == Phase.STOPPED && stoppedAtMs == null) stoppedAtMs = rig.clock.nowMs },
-            clock = { rig.clock.nowMs }, onNoDashStop = { told += it }, noDashStopMs = { minutes * MINUTE }, riderSignMs = { signs.look(onCall) },
+            clock = { rig.clock.nowMs }, onNoDashStop = { toldOfTheDash += it }, onNoPodStop = { told += it }, noDashStopMs = { minutes * MINUTE }, riderSignMs = { signs.look(onCall) },
         )
         val running get() = controller.state.phase == Phase.RUNNING
 
@@ -82,6 +83,7 @@ class PodAutoOffTest {
     /** It stopped, told with the rider's minutes, between [fromMs] + the time and one look after it. */
     private fun Ride.assertStopped(minutes: Int, fromMs: Long) {
         assertEquals(listOf(minutes), told)
+        assertTrue("told as the Pod's, not the dash's", toldOfTheDash.isEmpty())
         assertEquals(Phase.STOPPED, controller.state.phase)
         val at = checkNotNull(stoppedAtMs)
         assertTrue("$at from $fromMs", at - fromMs in minutes * MINUTE..minutes * MINUTE + LOOK)
@@ -190,6 +192,43 @@ class PodAutoOffTest {
     }
 
     @Test
+    fun `a whole call between two looks, then a Pod that does not come back, counts from the call's end`() {
+        val ride = Ride(minutes = 5)
+        ride.run(5_000L)
+        assertTrue(ride.rig.runUntil { ride.rig.session.state == PodState.STANDBY })
+        ride.rig.pod.advertising = false
+        ride.run(40 * MINUTE)
+        ride.signs.caller(true)
+        ride.rig.session.setCallRinging(true)
+        ride.run(10_000L)
+        ride.signs.caller(false)
+        val hungUp = ride.rig.clock.nowMs
+        ride.rig.session.setCallRinging(false)
+        assertEquals("the call took the Pod off its clock", false, ride.controller.state.podOnClock)
+        ride.run(4 * MINUTE)
+        assertTrue(ride.running)
+        ride.run(3 * MINUTE)
+        assertEquals(listOf(5), ride.told)
+        assertTrue(checkNotNull(ride.stoppedAtMs) - hungUp in 5 * MINUTE..5 * MINUTE + PodAway.COMING_BACK_MS + LOOK)
+    }
+
+    @Test
+    fun `the call Android Auto tells of is a sign as it comes and as it goes, and no call is none`() {
+        var now = 1_000L
+        val signs = PodRiderSigns { now }
+        signs.caller(false)
+        assertNull(signs.look(false))
+        signs.caller(true)
+        assertEquals(1_000L, signs.look(false))
+        now = 9_000L
+        signs.caller(false)
+        assertEquals(9_000L, signs.look(false))
+        now = 20_000L
+        signs.caller(false)
+        assertEquals(9_000L, signs.look(false))
+    }
+
+    @Test
     fun `a pod that falls and comes back many times counts each absence from its own loss`() {
         val ride = Ride(minutes = 5)
         ride.linkWithScreen()
@@ -257,6 +296,27 @@ class PodAutoOffTest {
             val step = ProjectionMachine.step(state, ProjectionEvent.PodAwayDue(null), nowMs = 100 * 60 * MINUTE, noDashStopMs = MINUTE)
             assertEquals(state, step.state)
             assertTrue(step.effects.isEmpty())
+        }
+    }
+
+    @Test
+    fun `the Pod mode says the Pod's words, in the setting and in the notification, and every language has them`() {
+        val main = java.io.File("src/main/java/com/reau/app")
+        val row = main.resolve("ui/SettingsNoDashStop.kt").readText()
+        for (key in listOf("title", "sub", "sub_never", "info")) {
+            assertTrue(key, "if (pod) R.string.no_dash_stop_${key}_pod else R.string.no_dash_stop_$key)" in row ||
+                "if (pod) R.string.no_dash_stop_${key}_pod else R.string.no_dash_stop_$key\n" in row)
+        }
+        assertTrue("NoDashStop(s, change, pod) }" in main.resolve("ui/SettingsScreen.kt").readText())
+        assertTrue("if (pod) R.plurals.notif_text_no_pod_stopped else R.plurals.notif_text_no_dash_stopped" in main.resolve("service/ProjectionNotification.kt").readText())
+        assertTrue("showStoppedNoDash(this, minutes, pod = true)" in main.resolve("service/ProjectionService.kt").readText())
+        val folders = java.io.File("src/main/res").listFiles()!!.filter { it.name.startsWith("values") && it.resolve("strings.xml").exists() }
+            .filter { "name=\"no_dash_stop_title\"" in it.resolve("strings.xml").readText() }
+        assertEquals(10, folders.size)
+        for (folder in folders) {
+            val xml = folder.resolve("strings.xml").readText()
+            for (name in listOf("title", "sub", "sub_never", "info")) assertTrue("${folder.name} $name", "name=\"no_dash_stop_${name}_pod\">" in xml)
+            assertTrue(folder.name, "<plurals name=\"notif_text_no_pod_stopped\">" in xml)
         }
     }
 

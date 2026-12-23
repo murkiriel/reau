@@ -15,16 +15,21 @@ import com.reau.app.ui.components.SwitchRow
 
 /** How long the projection waits for a dash (in the pod mode, a Tripper Pod) that is gone before it turns itself off (5, 10, 20 minutes, or never). */
 @Composable
-internal fun NoDashStop(s: REauSettings, change: (REauSettings) -> Unit) {
+internal fun NoDashStop(s: REauSettings, change: (REauSettings) -> Unit, pod: Boolean = false) {
     val options = REauSettings.NO_DASH_STOP_MINUTES.map { minutes ->
         val label = if (minutes == 0) stringResource(R.string.no_dash_stop_never) else stringResource(R.string.no_dash_stop_minutes, minutes)
         label to "no_dash_stop_$minutes"
     }
+    // The Tripper Pod mode has its own words: there is no dash to be without, and a Pod on its clock is given longer.
+    val title = stringResource(if (pod) R.string.no_dash_stop_title_pod else R.string.no_dash_stop_title)
+    val never = if (pod) R.string.no_dash_stop_sub_never_pod else R.string.no_dash_stop_sub_never
+    val some = if (pod) R.string.no_dash_stop_sub_pod else R.string.no_dash_stop_sub
+    val info = stringResource(if (pod) R.string.no_dash_stop_info_pod else R.string.no_dash_stop_info)
     SegmentedRow(
-        stringResource(R.string.no_dash_stop_title), options, REauSettings.NO_DASH_STOP_MINUTES.indexOf(s.noDashStopMinutes),
+        title, options, REauSettings.NO_DASH_STOP_MINUTES.indexOf(s.noDashStopMinutes),
         { change(s.copy(noDashStopMinutes = REauSettings.NO_DASH_STOP_MINUTES[it])) },
-        sub = stringResource(if (s.noDashStopMinutes == 0) R.string.no_dash_stop_sub_never else R.string.no_dash_stop_sub),
-        now = true, info = Info(stringResource(R.string.no_dash_stop_title), stringResource(R.string.no_dash_stop_info)), tag = "no_dash_stop",
+        sub = stringResource(if (s.noDashStopMinutes == 0) never else some),
+        now = true, info = Info(title, info), tag = "no_dash_stop",
     )
 }
 

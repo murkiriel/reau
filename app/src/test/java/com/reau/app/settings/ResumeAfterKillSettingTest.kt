@@ -93,7 +93,7 @@ class ResumeAfterKillSettingTest {
     @Test
     fun `the switch is a row of the group Avançado, with the time without the dash left in the group on the dash, and applies at once`() {
         val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
-        assertTrue(screen, "{ NoDashStop(s, change) }," in screen)
+        assertTrue(screen, "{ NoDashStop(s, change, pod) }," in screen)
         assertFalse("it left the group on the dash", "ResumeAfterKill(" in screen)
         val experimental = File("src/main/java/com/reau/app/ui/AdvancedSection.kt").readText()
         assertTrue(experimental, "ModeRow(Advanced.RESUME_AFTER_KILL, Serves.BOTH) { ResumeAfterKill(s, change, mode(Serves.BOTH)) }" in experimental && "val shown = Advanced.shown(debugBuild)" in experimental)

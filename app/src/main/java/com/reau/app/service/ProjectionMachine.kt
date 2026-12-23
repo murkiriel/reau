@@ -531,7 +531,8 @@ object ProjectionMachine {
             val running = state.copy(phase = Phase.RUNNING, androidAuto = AaLinkState.CONNECTING)
             if (state.podMode) {
                 // The pod takes the dash's place: Android Auto runs (it needs its head unit alive) and the link to the pod begins; no dash, no picture.
-                Step(running.copy(dash = DashLink.OFF, pod = PodLink.SCANNING, podRunAtMs = nowMs), listOf(ProjectionEffect.StartAndroidAuto, ProjectionEffect.StartPod))
+                val searching = running.copy(dash = DashLink.OFF, pod = PodLink.SCANNING, podRunAtMs = nowMs)
+                Step(searching, listOf(ProjectionEffect.StartAndroidAuto, ProjectionEffect.StartPod))
             } else if (state.networkServer) {
                 // The browser's server is on: Android Auto is for the browser and the dash is not looked for (switched off, it is: see ProjectionNetworkRule).
                 Step(running.copy(dash = DashLink.OFF), listOf(ProjectionEffect.StartAndroidAuto))
@@ -628,9 +629,12 @@ object ProjectionMachine {
         val limitMs = PodAway.stopLimitMs(state.podOnClock, settingMs)
         val gone = PodAway.goneMs(state, nowMs, originMs = state.podRunAtMs, riderSignMs = riderSignMs)
         if (gone == null || limitMs <= 0 || gone < limitMs) return Step(state, emptyList())
-        if (PodAway.comingBack(state.pod) && gone < limitMs + PodAway.COMING_BACK_MS) return Step(state, emptyList())
-        val stopped = stop(state)
-        return Step(stopped.state, listOf(ProjectionEffect.NotifyNoDash(limitMs, pod = true)) + stopped.effects)
+        return if (PodAway.comingBack(state.pod) && gone < limitMs + PodAway.COMING_BACK_MS) {
+            Step(state, emptyList())
+        } else {
+            val stopped = stop(state)
+            Step(stopped.state, listOf(ProjectionEffect.NotifyNoDash(limitMs, pod = true)) + stopped.effects)
+        }
     }
 
     /** A try held back ([ProjectionEvent.DashHeld]): connecting becomes dropped again, the retry is asked for with the wait of the tries so far, and no try is added. */
