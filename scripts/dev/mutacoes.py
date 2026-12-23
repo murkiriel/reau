@@ -19564,7 +19564,7 @@ MUTATIONS += [
     (_ES + "a migração vencida é dita como feita", _GSF, "            id !in after.users -> WallpaperStore.Outcome.Superseded\n", "", _EST),
     (_ES + "a falha da migração troca o ajuste do piloto", _GSF, "(fresh.cardImage == before).also { if (it) settings", "(fresh.cardImage == before).also { settings", _EST),
     (_ES + "a falha da migração avisa quem já escolheu outra", _GSF, "        if (!still) return\n", "", _EST),
-    (_GS + "remover não grava depois de liberar o espaço", GF, "        if (!written) tryKeep(kept)\n", "", _GST),
+    (_GS + "remover não grava depois de liberar o espaço", GF, "        if (!written) tryKeep(kept)\n", "", ["WallpaperGalleryTest"]),
     (_GS + "remover apaga os arquivos antes de gravar", GF, "        val written = tryKeep(kept)\n        discard(id)\n", "        discard(id)\n        val written = tryKeep(kept)\n", ["WallpaperGalleryTest"]),
     (_GS + "remover cai", GF, "    } catch (e: IOException) {\n        log(\"wallpaper: a picture is being", "    } catch (e: java.util.zip.ZipException) {\n        log(\"wallpaper: a picture is being", _GST),
     (_GS + "a pasta sem os arquivos conta como imagem", GF, "isUserId(it) && hasFiles(it) }", "isUserId(it) && dirOf(it).isDirectory }", ["WallpaperGalleryTest"]),

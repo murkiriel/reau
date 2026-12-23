@@ -274,6 +274,18 @@ class WallpaperGalleryTest {
     }
 
     @Test
+    fun `a removal that could not be written is written with the room its files gave back`() {
+        val one = take(gallery(), "one")
+        val two = take(gallery(), "two")
+        val block = File(root, "gallery.txt.tmp").also { it.mkdirs() }
+        // The phone is full until the files of the picture go.
+        val gallery = WallpaperGallery(root, examples) { dir -> WallpaperStore(dir, imaging).also { block.delete() } }
+        gallery.delete(two)
+        assertTrue("written on the disk, not only left out when read", "users=$one\n" in File(root, "gallery.txt").readText())
+        assertFalse(gallery.dirOf(two).exists())
+    }
+
+    @Test
     fun `the list is changed in one move`() {
         val write = File("src/main/java/com/reau/app/card/WallpaperGallery.kt").readText().substringAfter("private fun write(").substringBefore("\n    }\n")
         assertTrue(write, write.indexOf("StandardCopyOption.ATOMIC_MOVE)") in 0 until write.indexOf("catch (_: AtomicMoveNotSupportedException)"))
