@@ -24,6 +24,7 @@ class WallpaperIntake(
     private val scope: CoroutineScope,
     private val galleryOf: () -> WallpaperGallery = { WallpaperImaging.galleryOf(context) },
     private val gate: WallpaperMigrationGate = WallpaperMigrationGate.ofThisRun,
+    private val openOld: (address: String) -> java.io.InputStream? = { context.contentResolver.openInputStream(it.toUri()) },
     private val changed: () -> Unit,
 ) {
     private val gallery get() = galleryOf()
@@ -39,13 +40,19 @@ class WallpaperIntake(
         }
     }
 
-    /** The picture [open] gives, taken into a folder of the gallery of its own: kept and marked if it worked, thrown away if not. */
-    internal fun take(open: () -> java.io.InputStream?): WallpaperStore.Outcome {
+    /** The picture [open] gives, taken into a folder of the gallery of its own: kept and marked if it worked and it is still [wanted], thrown away if not. */
+    internal fun take(wanted: (WallpaperGalleryState) -> Boolean = { true }, open: () -> java.io.InputStream?): WallpaperStore.Outcome {
         val gallery = gallery
         val noRoom = WallpaperStore.Outcome.Failed(WallpaperProblem.NO_ROOM)
         val id = writtenOrNull { gallery.reserve() } ?: return noRoom
         val outcome = WallpaperPick.importBounded(gallery.store(id), IMPORT_MS, open)
-        val kept = if (outcome == WallpaperStore.Outcome.Done && writtenOrNull { gallery.adopt(id) } == null) noRoom else outcome
+        val after = if (outcome == WallpaperStore.Outcome.Done) writtenOrNull { gallery.adopt(id, wanted) } else null
+        val kept = when {
+            outcome != WallpaperStore.Outcome.Done -> outcome
+            after == null -> noRoom
+            id !in after.users -> WallpaperStore.Outcome.Superseded
+            else -> outcome
+        }
         if (kept != WallpaperStore.Outcome.Done) gallery.discard(id)
         return kept
     }
@@ -55,9 +62,10 @@ class WallpaperIntake(
         // A later choice was made while this one was read: it speaks for itself, and nothing here touches the settings or the notice.
         if (outcome == WallpaperStore.Outcome.Superseded) return
         val settings = SettingsStore.open(context)
-        val now = settings.load()
-        val applied = WallpaperPick.applied(outcome, now.cardImage)
-        if (applied.cardImage != now.cardImage) settings.save(now.copy(cardImage = applied.cardImage))
+        val applied = synchronized(CARD_LOCK) {
+            val now = settings.load()
+            WallpaperPick.applied(outcome, now.cardImage).also { if (it.cardImage != now.cardImage) settings.save(now.copy(cardImage = it.cardImage)) }
+        }
         applied.problem?.let(WallpaperNotice::raise) ?: WallpaperNotice.clear()
         if (outcome == WallpaperStore.Outcome.Done) ProjectionService.redrawCard(context)
         changed()
@@ -120,9 +128,11 @@ class WallpaperIntake(
     /** The gallery [after] a change reaches the settings and the dash. */
     private fun settle(after: WallpaperGalleryState) {
         val settings = SettingsStore.open(context)
-        val now = settings.load()
-        val next = cardImageFor(after.marked.isNotEmpty(), now.cardImage)
-        if (next != now.cardImage) settings.save(now.copy(cardImage = next))
+        synchronized(CARD_LOCK) {
+            val now = settings.load()
+            val next = cardImageFor(after.marked.isNotEmpty(), now.cardImage)
+            if (next != now.cardImage) settings.save(now.copy(cardImage = next))
+        }
         ProjectionService.redrawCard(context)
         changed()
     }
@@ -130,6 +140,7 @@ class WallpaperIntake(
     /**
      * A picture chosen before the copy was kept is taken once, if its address still opens; else the default one is back and the rider is told ([WallpaperMigration]). A picture of an earlier
      * version kept as a single copy is moved into the gallery by the gallery itself, when it is first read here; with the default picture chosen no picture stays marked.
+     * What the rider picks, marks or resets while the picture is being read wins: the picture that comes later is not marked and the setting stays his.
      * One at a time: a screen turned while the picture is being taken does not take it a second time, and is told when it is done ([WallpaperMigrationGate]).
      */
     fun migrate() {
@@ -143,10 +154,15 @@ class WallpaperIntake(
         val before = settings.load().cardImage
         if (before == REauSettings.DEFAULT_CARD && gallery.state().marked.isNotEmpty()) writtenOrNull { gallery.update { it.unmarkedAll() } }
         val told = WallpaperMigrationTold.open(context)
-        val result = WallpaperMigration.run(before, told::lastTry) { address -> take { context.contentResolver.openInputStream(address.toUri()) } } ?: return
-        // Read again: the rider may have changed other settings while the picture was being taken.
-        val fresh = settings.load()
-        if (fresh.cardImage == before) settings.save(fresh.copy(cardImage = result.cardImage))
+        val marks = gallery.state().marked
+        val untouched = { state: WallpaperGalleryState -> state.marked == marks && settings.load().cardImage == before }
+        val result = WallpaperMigration.run(before, told::lastTry) { address -> take(untouched) { openOld(address) } } ?: return
+        // Read again: the rider may have changed other settings while the picture was being taken; this one, and then it is his and there is nothing to tell.
+        val still = synchronized(CARD_LOCK) {
+            val fresh = settings.load()
+            (fresh.cardImage == before).also { if (it) settings.save(fresh.copy(cardImage = result.cardImage)) }
+        }
+        if (!still) return
         told.toTell(result.problem)?.let(WallpaperNotice::raise)
         val said = when {
             result.problem != null -> "could not be carried over: ${result.problem}"
@@ -173,6 +189,9 @@ class WallpaperIntake(
     private companion object {
         /** The longest the system's picker answer is waited for while it is copied and decoded; a provider (a cloud gallery) that stalls ends the choice there. */
         const val IMPORT_MS = 60_000L
+
+        /** Reading and writing the setting of the picture, one at a time: the end of a carrying over never writes over a mark just made. */
+        val CARD_LOCK = Any()
     }
 }
 

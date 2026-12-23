@@ -11124,7 +11124,7 @@ MUTATIONS += [
     ("papel Revisão S1: a escolha lenta passa por cima da mais nova ao estourar o tempo", MAIN + "card/WallpaperPick.kt",
      "if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.supersede(choice)", "if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.beginChoice()", ["WallpaperPickTest"]),
     ("papel Revisão S2: a migração não passa pelo limite que dá a escolha lenta como passada", MAIN + "card/WallpaperIntake.kt",
-     "address -> take { context.contentResolver.openInputStream(address.toUri()) }", "address -> WallpaperPick.bounded(IMPORT_MS) { gallery.store(\"u1\").import({ context.contentResolver.openInputStream(address.toUri()) }) }", ["WallpaperModeIsWiredTest"]),
+     "address -> take(untouched) { openOld(address) }", "address -> WallpaperPick.bounded(IMPORT_MS) { gallery.store(\"u1\").import({ openOld(address) }) }", ["WallpaperModeIsWiredTest"]),
     ("papel Revisão N2: a tela não manda passar pela escolha lenta", MAIN + "card/WallpaperIntake.kt",
      "WallpaperPick.importBounded(gallery.store(id), IMPORT_MS, open)", "WallpaperPick.bounded(IMPORT_MS) { gallery.store(id).import(open) }", ["WallpaperModeIsWiredTest"]),
     ("papel Revisão N2: a escolha passada por outra escreve nas configurações", MAIN + "card/WallpaperIntake.kt",
@@ -11851,7 +11851,7 @@ MUTATIONS += [
     ("papel2 Agora: o desenho ao vivo vale fora do modo wallpaper", MAIN + "service/LiveSides.kt",
      "    override fun redrawCard(): Boolean {\n        if (!wallpaper) return false\n", "    override fun redrawCard(): Boolean {\n", ["WallpaperEditorIsWiredTest"]),
     ("papel2 Agora: a marca da galeria não vai ao painel que está ligado", MAIN + "card/WallpaperIntake.kt",
-     "        if (next != now.cardImage) settings.save(now.copy(cardImage = next))\n        ProjectionService.redrawCard(context)\n", "        if (next != now.cardImage) settings.save(now.copy(cardImage = next))\n", ["WallpaperExamplesTest", "WallpaperEditorIsWiredTest"]),
+     "            if (next != now.cardImage) settings.save(now.copy(cardImage = next))\n        }\n        ProjectionService.redrawCard(context)\n", "            if (next != now.cardImage) settings.save(now.copy(cardImage = next))\n        }\n", ["WallpaperExamplesTest", "WallpaperEditorIsWiredTest"]),
     ("papel2 Agora: o editor salva e não manda ao painel", MAIN + "card/WallpaperEditing.kt",
      "{ ProjectionService.redrawCard(context) }", "{ false }", ["WallpaperEditorIsWiredTest"]),
     ("papel2 Editor: a tela do wallpaper oferece ajustar sem imagem olhada", MAIN + "ui/WallpaperScreen.kt",
@@ -12215,9 +12215,9 @@ MUTATIONS += [
     ("papel3 Galeria: a migração roda de novo com a galeria já feita", GF,
      "        if (!singlePending()) return\n", "        if (File(root, WallpaperStore.ORIGINAL).length() == 0L) return\n", ["WallpaperGalleryTest"]),
     ("papel3 Galeria: a imagem recebida não vira a única marcada", GF,
-     "update { it.adopted(id) }", "update { it.withUser(id).toggled(id) }", ["WallpaperGalleryTest"]),
+     "if (wanted(it)) it.adopted(id) else it", "it.withUser(id).toggled(id)", ["WallpaperGalleryTest"]),
     ("papel3 Galeria: a imagem recebida com slides não entra neles", GF,
-     "update { it.adopted(id) }", "update { it.withUser(id).onlyMarked(id) }", ["WallpaperGalleryTest"]),
+     "if (wanted(it)) it.adopted(id) else it", "it.withUser(id).onlyMarked(id)", ["WallpaperGalleryTest"]),
     ("papel3 Galeria: com uma só marcada a imagem recebida entra nos slides em vez de trocar a fixa", GS,
      "if (it.marked.size >= 2) it.copy(", "if (it.marked.size >= 1) it.copy(", ["WallpaperGalleryStateTest", "WallpaperGalleryTest"]),
     ("papel3 Galeria: com duas marcadas a imagem recebida troca os slides", GS,
@@ -19517,11 +19517,13 @@ MUTATIONS += [
 _GS = "Galeria sem espaço: "
 _GSF = MAIN + "card/WallpaperIntake.kt"
 _GST = ["WallpaperIntakeFullPhoneTest"]
+_ES = "Escolha durante a migração: "
+_EST = ["WallpaperMigrationChoiceTest"]
 MUTATIONS += [
     (_GS + "a falha do disco escapa", _GSF, "} catch (e: IOException) {", "} catch (e: java.util.zip.ZipException) {", _GST),
     (_GS + "o cancelamento é engolido", _GSF, "} catch (e: IOException) {", "} catch (e: Exception) {", _GST),
     (_GS + "reservar o nome cai", _GSF, "writtenOrNull { gallery.reserve() } ?: return noRoom", "gallery.reserve()", _GST),
-    (_GS + "pôr na galeria cai", _GSF, "writtenOrNull { gallery.adopt(id) } == null", "gallery.adopt(id) == null", _GST),
+    (_GS + "pôr na galeria cai", _GSF, "writtenOrNull { gallery.adopt(id, wanted) }", "gallery.adopt(id, wanted)", _GST),
     (_GS + "a foto que não entrou é dita como guardada", _GSF, "        return kept\n", "        return outcome\n", _GST),
     (_GS + "a pasta da foto que não entrou fica", _GSF, "        if (kept != WallpaperStore.Outcome.Done) gallery.discard(id)\n", "", _GST),
     (_GS + "marcar cai", _GSF, "writtenOrNull { gallery.update { it.toggled(entry) } } ?: return@launch refused()", "gallery.update { it.toggled(entry) }", _GST),
@@ -19556,6 +19558,12 @@ MUTATIONS += [
     (_GS + "a abertura do app não limpa", _GSF, "        gallery.sweep()\n", "", _GST),
     (_GS + "a cópia única que não se lê prende a galeria", GF, "            if (runCatching { original.readBytes() }.isFailure) original.renameTo(", "            if (false) original.renameTo(", ["WallpaperGalleryTest"]),
     (_GS + "a cópia única que se lê é posta de lado", GF, "            if (runCatching { original.readBytes() }.isFailure) original.renameTo(", "            original.renameTo(", ["WallpaperGalleryTest"]),
+    (_ES + "a imagem antiga toma o lugar da escolhida no meio", GF, "if (wanted(it)) it.adopted(id) else it", "it.adopted(id)", _EST),
+    (_ES + "a marca feita no meio não conta", _GSF, "state.marked == marks && settings.load().cardImage == before", "settings.load().cardImage == before", _EST),
+    (_ES + "o padrão pedido no meio não conta", _GSF, "state.marked == marks && settings.load().cardImage == before", "state.marked == marks", _EST),
+    (_ES + "a migração vencida é dita como feita", _GSF, "            id !in after.users -> WallpaperStore.Outcome.Superseded\n", "", _EST),
+    (_ES + "a falha da migração troca o ajuste do piloto", _GSF, "(fresh.cardImage == before).also { if (it) settings", "(fresh.cardImage == before).also { settings", _EST),
+    (_ES + "a falha da migração avisa quem já escolheu outra", _GSF, "        if (!still) return\n", "", _EST),
     (_GS + "remover não grava depois de liberar o espaço", GF, "        if (!written) tryKeep(kept)\n", "", _GST),
     (_GS + "remover apaga os arquivos antes de gravar", GF, "        val written = tryKeep(kept)\n        discard(id)\n", "        discard(id)\n        val written = tryKeep(kept)\n", ["WallpaperGalleryTest"]),
     (_GS + "remover cai", GF, "    } catch (e: IOException) {\n        log(\"wallpaper: a picture is being", "    } catch (e: java.util.zip.ZipException) {\n        log(\"wallpaper: a picture is being", _GST),

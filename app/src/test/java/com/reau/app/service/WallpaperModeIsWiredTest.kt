@@ -89,7 +89,7 @@ class WallpaperModeIsWiredTest {
         val intake = File(main, "card/WallpaperIntake.kt").readText()
         assertEquals("a photo taken and an example kept both give up a slow provider's choice", 2, Regex("WallpaperPick.importBounded\\(").findAll(intake).count())
         assertFalse(intake, "store.import" in intake || ".import {" in intake)
-        assertTrue("the carrying over of an old address goes through the same taking", "WallpaperMigration.run(before, told::lastTry) { address -> take {" in intake)
+        assertTrue("the carrying over of an old address goes through the same taking", "WallpaperMigration.run(before, told::lastTry) { address -> take(untouched) {" in intake)
         val guard = "if (outcome == WallpaperStore.Outcome.Superseded) return"
         val after = intake.substringAfter("private fun afterTaking(").substringBefore("/**")
         assertTrue(after, guard in after && "settings.save" in after && after.indexOf(guard) < after.indexOf("settings.save"))

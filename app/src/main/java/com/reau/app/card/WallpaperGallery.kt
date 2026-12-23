@@ -50,8 +50,9 @@ class WallpaperGallery(
         id
     }
 
-    /** The picture [id], taken into its folder, is now in the gallery and the one looked at: the only one marked, or one more of the slides if two or more were marked ([WallpaperGalleryState.adopted]). */
-    fun adopt(id: String): WallpaperGalleryState = update { it.adopted(id) }
+    /** The picture [id], taken into its folder, is now in the gallery and the one looked at: the only one marked, or one more of the slides if two or more were marked ([WallpaperGalleryState.adopted]).
+     * [wanted], asked of the gallery as it is at that very moment, says whether it still is to be: if not, the picture is not in it and nothing changes. */
+    fun adopt(id: String, wanted: (WallpaperGalleryState) -> Boolean = { true }): WallpaperGalleryState = update { if (wanted(it)) it.adopted(id) else it }
 
     /** What came of a picture that was not taken: its folder goes (nothing of a failed choice stays on the phone). */
     fun discard(id: String) {

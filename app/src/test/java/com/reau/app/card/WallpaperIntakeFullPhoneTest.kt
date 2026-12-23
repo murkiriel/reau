@@ -64,8 +64,8 @@ class WallpaperIntakeFullPhoneTest {
     @Before
     fun twoPhotos() {
         WallpaperNotice.clear()
-        assertEquals(WallpaperStore.Outcome.Done, intake.take(photo("one")))
-        assertEquals(WallpaperStore.Outcome.Done, intake.take(photo("two")))
+        assertEquals(WallpaperStore.Outcome.Done, intake.take(open = photo("one")))
+        assertEquals(WallpaperStore.Outcome.Done, intake.take(open = photo("two")))
         cardImage(REauSettings.OWN_CARD)
         assertEquals(setOf("u2"), gallery.state().marked)
     }
