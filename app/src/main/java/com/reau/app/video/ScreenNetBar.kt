@@ -7,8 +7,8 @@ import kotlin.math.exp
 import kotlin.math.tanh
 
 /**
- * The second reading of Android Auto's picture, used only while the side bar has its say (Android Auto 18.3 or newer and its switch on, [BarChoice]); otherwise
- * [ScreenNet] reads, as always. Same input (the 64x40 copy), same answers ([ScreenNet.Result]) and same decision rule (black gate, confidence of 0.9); what changes is
+ * The second reading of Android Auto's picture, asked only where the side bar says the screen is not a map (Android Auto 18.3 or newer and its switch on,
+ * [BarJudge]); everywhere else [ScreenNet] reads, as always. Same input (the 64x40 copy), same answers ([ScreenNet.Result]) and same decision rule (black gate, confidence of 0.9); what changes is
  * the net: 257 inputs (the 132 of [ScreenNet], 9 of the structure of an icon grid and 116 of fine edge energy), 24 tanh units, 4 outputs, 6292 weights.
  * Generated from the trained model: the tables at the end are not edited by hand, and [ScreenNetBarTest] holds them against an independent reference.
  * Not thread-safe (work buffers are reused): call it from one thread (the compositor's).

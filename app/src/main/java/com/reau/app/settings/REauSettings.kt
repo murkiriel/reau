@@ -78,7 +78,7 @@ data class REauSettings(
     val autoCrop: Boolean = true,
     /**
      * "Reconhecer o mapa pela barra do Android Auto": with [autoCrop] on, the colour of Android Auto's side bar says map or not map when it is recognised
-     * ([com.reau.app.video.BarLook]) and the net made for it reads the picture ([com.reau.app.video.ScreenNetBar]). In the group "Avançado" ([Advanced]), shown and
+     * ([com.reau.app.video.BarLook]), and a net made for it reads where it says not a map ([com.reau.app.video.BarJudge]). In the group "Avançado" ([Advanced]), shown and
      * on in every build; it acts only with Android Auto 18.3 or newer ([com.reau.app.video.BarChoice]).
      */
     val barMap: Boolean = true,

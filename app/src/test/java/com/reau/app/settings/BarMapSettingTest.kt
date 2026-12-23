@@ -69,11 +69,11 @@ class BarMapSettingTest {
     fun `the service switches the judge with both keys, at the start and on a change`() {
         val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
         assertTrue("compositor.barJudge.on = barChoice.on(settings.autoCrop, settings.barMapInUse())" in sides)
-        assertTrue(Regex("""if \(LiveTuning\.Step\.BAR_MAP in steps\) \{\s+followBarMap\(settings\)\s+sayBarMap\(settings\)""").containsMatchIn(sides))
-        assertTrue(sides.substringAfter("private fun followAutoCrop(").substringBefore("\n    }\n").contains("followBarMap(settings)"))
+        assertTrue("if (LiveTuning.Step.BAR_MAP in steps) followBarMap(say = true)" in sides)
+        assertTrue(sides.substringAfter("private fun followAutoCrop(").substringBefore("\n    }\n").contains("followBarMap()"))
         val compositor = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
-        assertTrue("barJudge.judge(pixels, it, PictureLook.bestKind(lookResult), sourceW, sourceH)" in compositor)
-        assertTrue("PictureLook.of(it, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, lookResult, barJudge.reads(sourceW, sourceH))" in compositor)
+        assertTrue("barJudge.look(it, sourceW, sourceH, lookResult)" in compositor)
+        assertFalse("no look goes around the judge", "PictureLook.of(" in compositor)
         assertTrue("listener(kind ?: return)" in compositor)
         assertTrue("compositor.barJudge.tell(com.reau.app.aa.AaScreens.watch, " in sides)
         assertTrue("if (!compositor.barJudge.on) com.reau.app.aa.AaScreens.watch.barOff()" in sides)
@@ -83,13 +83,14 @@ class BarMapSettingTest {
     fun `the version is read before a projection's first look and at each Android Auto session, never at a look`() {
         val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
         val start = sides.substringAfter("override fun startAndroidAuto() {").substringBefore("\n    }\n")
-        val read = start.indexOf("barChoice.read()\n        tuned?.let(::followBarMap)")
+        val read = start.indexOf("barChoice.read()\n        followBarMap()")
         assertTrue(start, read >= 0 && read < start.indexOf("compositor.awaitNewPicture()"))
         assertTrue(Regex("""if \(state == AaLinkState\.ACTIVE\) \{\s+live\.applyPendingFit\(\)\s+barSession\(\)""").containsMatchIn(sides))
         val session = sides.substringAfter("private fun barSession() {").substringBefore("\n    }\n")
-        assertTrue(session, Regex("""barChoice\.read\(\)\s+tuned\?\.let \{\s+followBarMap\(it\)\s+sayBarMap\(it\)""").containsMatchIn(session))
+        assertTrue(session, Regex("""barChoice\.read\(\)\s+followBarMap\(say = true\)""").containsMatchIn(session))
+        assertTrue("one at a time, the settings read inside", "private fun followBarMap(say: Boolean = false): Unit = synchronized(barLock) {\n        val settings = tuned ?: return\n" in sides)
         assertEquals("read at those two places only", 2, sides.split("barChoice.read()").size - 1)
-        assertTrue("RideDiagnostics.log(\"aa-screen\", barChoice.line(settings.autoCrop, settings.barMapInUse()))" in sides)
+        assertTrue("if (say) RideDiagnostics.log(\"aa-screen\", barChoice.line(settings.autoCrop, settings.barMapInUse()))" in sides)
         assertFalse("installedVersion" in File("src/main/java/com/reau/app/video/DashCompositor.kt").readText())
     }
 }

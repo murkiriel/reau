@@ -61,7 +61,7 @@ class BarChoiceTest {
     fun `the session's line says the version, the net and whether the bar has a say`() {
         choice.read()
         assertEquals(
-            "aa-screen: Android Auto 18.3.1, the net made for the side bar (${ScreenNetBar.MODEL}) reads the picture, the side bar has a say",
+            "aa-screen: Android Auto 18.3.1, the side bar has a say (where it says not a map, its net ${ScreenNetBar.MODEL} reads; where it is not recognised, the net of before)",
             choice.line(autoCrop = true, chosen = true),
         )
         assertEquals(

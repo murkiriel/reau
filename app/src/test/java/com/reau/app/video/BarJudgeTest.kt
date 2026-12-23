@@ -2,6 +2,9 @@ package com.reau.app.video
 
 import com.reau.app.video.BarFrames.DAY_APP
 import com.reau.app.video.BarFrames.DAY_MAP
+import com.reau.app.video.BarFrames.NIGHT_APP
+import com.reau.app.video.BarFrames.NIGHT_MAP
+import com.reau.app.video.BarFrames.NIGHT_STAR
 import com.reau.app.video.BarFrames.frame
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,38 +16,106 @@ class BarJudgeTest {
     private val said = mutableListOf<String>()
     private val judge = BarJudge({ said += it }) { 10_000L }
 
-    private fun look(rgba: ByteArray, net: PictureLook.Kind, best: PictureLook.Kind? = net, w: Int = 800, h: Int = 480): PictureLook.Kind {
-        judge.judge(rgba, net, best, w, h)
-        return judge.said ?: net
+    private val into = ScreenNet.Result()
+
+    private fun look(rgba: ByteArray, w: Int = 800, h: Int = 480): PictureLook.Kind = judge.look(rgba, w, h, into)
+
+    /** What [net] alone says of [rgba]. */
+    private fun alone(rgba: ByteArray, barNet: Boolean = false) =
+        ScreenNet.Result().let { r -> PictureLook.of(rgba, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, r, barNet) to r }
+
+    private fun assertRead(rgba: ByteArray, barNet: Boolean = false) {
+        val (kind, result) = alone(rgba, barNet)
+        assertEquals(kind, look(rgba))
+        assertEquals(result.screen, into.screen)
+        assertEquals(result.best, into.best)
+        assertEquals(result.confidence, into.confidence)
     }
 
+    /** A bar of no known colour: found, and unknown. */
+    private val unknownBar get() = frame(0x808080)
+
     @Test
-    fun `off, every look is the net's, whatever the bar would say, and nothing is written`() {
-        for (colour in listOf(DAY_MAP, DAY_APP)) {
-            for (net in PictureLook.Kind.entries) {
-                assertEquals(net, look(frame(colour), net))
-                assertFalse(judge.appsByBar)
-                assertNull(judge.said)
-            }
+    fun `off, every look is the net of before's, whatever the bar would say, and nothing is written`() {
+        for (colour in listOf(DAY_MAP, DAY_APP, 0x808080)) {
+            assertRead(frame(colour))
+            assertEquals(BarJudge.Reader.NET, judge.reader)
+            assertFalse(judge.appsByBar)
+            assertNull(judge.said)
         }
         assertEquals(emptyList<String>(), said)
     }
 
     @Test
-    fun `on, the bar has the last word, and an app on its word alone is said to be so`() {
+    fun `the bar's map is the map for everything, whatever either net would say`() {
         judge.on = true
-        assertEquals(PictureLook.Kind.APPS, look(frame(DAY_APP), PictureLook.Kind.MAP))
-        assertTrue(judge.appsByBar)
-        assertEquals(PictureLook.Kind.APPS, look(frame(DAY_APP), PictureLook.Kind.APPS))
-        assertFalse("the net said so too", judge.appsByBar)
-        assertEquals(PictureLook.Kind.MAP, look(frame(DAY_MAP), PictureLook.Kind.APPS))
-        assertFalse(judge.appsByBar)
-        assertEquals(PictureLook.Kind.APPS, look(frame(DAY_APP), PictureLook.Kind.MAP))
-        assertTrue(judge.appsByBar)
+        for (rgba in listOf(frame(DAY_MAP), frame(NIGHT_MAP, star = NIGHT_STAR), frame(DAY_MAP, right = false))) {
+            into.screen = ScreenNet.Screen.SPOTIFY
+            assertEquals(PictureLook.Kind.MAP, look(rgba))
+            assertEquals(ScreenNet.Screen.NAV, into.screen)
+            assertEquals(ScreenNet.Screen.NAV, into.best)
+            assertEquals(1f, into.confidence)
+            assertEquals(BarJudge.Reader.BAR, judge.reader)
+            assertEquals(PictureLook.Kind.MAP, judge.said)
+            assertFalse(judge.appsByBar)
+        }
+    }
+
+    @Test
+    fun `the bar's not a map asks its own net, whose map is not sure, and the crop takes the apps unless the menu`() {
+        judge.on = true
+        for (rgba in listOf(frame(DAY_APP), frame(NIGHT_APP, star = NIGHT_STAR), frame(DAY_APP, right = false))) {
+            val (kind, result) = alone(rgba, barNet = true)
+            val taken = look(rgba)
+            assertEquals(if (kind == PictureLook.Kind.MAP) PictureLook.Kind.UNSURE else kind, taken)
+            assertEquals(if (result.screen == ScreenNet.Screen.NAV) ScreenNet.Screen.UNSURE else result.screen, into.screen)
+            assertEquals(result.confidence, into.confidence)
+            assertEquals(BarJudge.Reader.BAR_NET, judge.reader)
+            assertEquals(BarLook.join(BarLook.Answer.NOT_MAP, taken, PictureLook.bestKind(into)), judge.said)
+            assertEquals(judge.said == PictureLook.Kind.APPS && taken != PictureLook.Kind.APPS, judge.appsByBar)
+        }
+    }
+
+    @Test
+    fun `a map of the bar's net is taken out, sure or leaning, and every other class stays`() {
+        for (screen in ScreenNet.Screen.entries) {
+            for (best in ScreenNet.Screen.entries) {
+                val r = ScreenNet.Result(screen, 0.5f, best)
+                val kind = when (screen) {
+                    ScreenNet.Screen.NAV -> PictureLook.Kind.MAP
+                    ScreenNet.Screen.MENU -> PictureLook.Kind.MENU
+                    ScreenNet.Screen.UNSURE -> PictureLook.Kind.UNSURE
+                    else -> PictureLook.Kind.APPS
+                }
+                val taken = judge.notAMap(kind, r)
+                assertEquals(if (kind == PictureLook.Kind.MAP) PictureLook.Kind.UNSURE else kind, taken)
+                assertEquals(if (screen == ScreenNet.Screen.NAV) ScreenNet.Screen.UNSURE else screen, r.screen)
+                assertEquals(if (best == ScreenNet.Screen.NAV) ScreenNet.Screen.UNSURE else best, r.best)
+            }
+        }
+    }
+
+    @Test
+    fun `a bar not recognised is the net of before's look, untouched`() {
+        judge.on = true
+        for (rgba in listOf(unknownBar, frame(DAY_APP, star = emptyList()), frame(DAY_MAP, picture = ByteArray(10240)))) {
+            assertRead(rgba)
+            assertEquals(BarJudge.Reader.BAR_UNKNOWN, judge.reader)
+            assertEquals(alone(rgba).first, judge.said)
+            assertFalse(judge.appsByBar)
+        }
+        assertEquals(emptyList<String>(), said)
+    }
+
+    @Test
+    fun `the switch off forgets the last look's word`() {
+        judge.on = true
+        look(frame(DAY_APP))
         judge.on = false
-        assertEquals(PictureLook.Kind.MAP, look(frame(DAY_APP), PictureLook.Kind.MAP))
-        assertFalse("the switch off forgets the last look's word", judge.appsByBar)
+        assertRead(frame(DAY_APP))
+        assertFalse(judge.appsByBar)
         assertNull(judge.said)
+        assertEquals(BarJudge.Reader.NET, judge.reader)
     }
 
     private val watch = com.reau.app.aa.AaScreenWatch { }
@@ -58,7 +129,8 @@ class BarJudgeTest {
     /** The bar says apps over the net's maps: the crop goes apart from the screen. */
     private fun apart() {
         judge.on = true
-        judge.judge(frame(DAY_APP), PictureLook.Kind.MAP, PictureLook.Kind.MAP, 800, 480)
+        // A blank app: whatever its net says of it, the crop is the apps'.
+        judge.look(frame(DAY_APP), 800, 480, into)
         repeat(12) { tell() }
         assertEquals(com.reau.app.aa.AaScreen.APPS, watch.crop.value)
         assertEquals(com.reau.app.aa.AaScreen.NAV, watch.screen.value)
@@ -99,29 +171,17 @@ class BarJudgeTest {
     }
 
     @Test
-    fun `a source that is not the dash's 800 by 480 is the net's alone`() {
+    fun `a source that is not the dash's 800 by 480 is the net of before's alone`() {
         judge.on = true
-        for ((w, h) in listOf(1080 to 1920, 1920 to 1080, 1280 to 720, 800 to 481)) {
-            assertEquals("$w x $h", PictureLook.Kind.MAP, look(frame(DAY_APP), PictureLook.Kind.MAP, w = w, h = h))
+        for ((w, h) in listOf(1080 to 1920, 1920 to 1080, 1280 to 720, 800 to 481, 801 to 480)) {
+            assertFalse("$w x $h", judge.reads(w, h))
+            look(frame(DAY_MAP), w, h)
+            assertEquals(BarJudge.Reader.NET, judge.reader)
+            assertNull(judge.said)
         }
-        assertEquals(emptyList<String>(), said)
-    }
-
-    @Test
-    fun `the net made for the bar reads only while the bar has a say`() {
-        assertFalse(judge.reads(800, 480))
-        judge.on = true
         assertTrue(judge.reads(800, 480))
-        for ((w, h) in listOf(1080 to 1920, 1280 to 720, 800 to 481, 801 to 480)) assertFalse("$w x $h", judge.reads(w, h))
-    }
-
-    @Test
-    fun `a look where they differ is written with both answers and the colour, and one where they agree is not`() {
-        judge.on = true
-        look(frame(DAY_APP), PictureLook.Kind.APPS)
-        assertEquals(emptyList<String>(), said)
-        look(frame(DAY_APP), PictureLook.Kind.MAP)
-        assertEquals(listOf("bar look: bar NOT_MAP (right, 236,238,237), net MAP (best MAP), taken APPS"), said)
+        judge.on = false
+        assertFalse(judge.reads(800, 480))
     }
 
     @Test

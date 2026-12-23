@@ -69,8 +69,8 @@ class DiagnosticLinesAreWiredTest {
     fun `the net's class and p are written only in the debug build and never before the listener is told`() {
         assertTrue(compositor.contains("var auditLooks: Boolean = com.reau.app.BuildConfig.DEBUG"))
         val take = compositor.substringAfter("private fun takeLook()")
-        assertTrue(take.contains("PictureLook.of(it, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, lookResult, barJudge.reads(sourceW, sourceH))"))
-        assertTrue(take.contains("if (kind != null && auditLooks) lookAudit.line(kind, lookResult.confidence, now, PictureLook.bestKind(lookResult))?.let(log)"))
+        assertTrue(take.contains("barJudge.look(it, sourceW, sourceH, lookResult)"))
+        assertTrue(take.contains("if (kind != null && auditLooks) lookAudit.line(kind, lookResult.confidence, now, PictureLook.bestKind(lookResult), barJudge.reader.label)?.let(log)"))
         assertTrue(take.indexOf("lookAudit.line") < take.indexOf("listener(kind ?: return)"))
     }
 

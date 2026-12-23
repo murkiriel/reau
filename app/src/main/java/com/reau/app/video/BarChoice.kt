@@ -1,7 +1,7 @@
 package com.reau.app.video
 
 /**
- * Whether the side bar has its say in this Android Auto session, and with it the net that reads the picture ([BarJudge.on]): only with "Trocar o recorte
+ * Whether the side bar has its say in this Android Auto session, and with it who reads the picture ([BarJudge.on]): only with "Trocar o recorte
  * automaticamente" and "Reconhecer o mapa pela barra do Android Auto" on, and Android Auto 18.3 or newer installed ([hasSideBar]). Otherwise the
  * picture is read by [ScreenNet] alone, as before the bar. Android Auto updates itself, so its version is read at each session ([read]), never at a look; the
  * rider's switches count at once ([on]). [installed] is the phone's answer; one that throws is an unknown version.
@@ -22,7 +22,8 @@ class BarChoice(private val installed: () -> String?) {
         val said = version?.take(VERSION_CHARS) ?: "unknown"
         val how = when {
             !autoCrop -> "the picture is not read (automatic crop off), the side bar has no say"
-            on(autoCrop, chosen) -> "the net made for the side bar (${ScreenNetBar.MODEL}) reads the picture, the side bar has a say"
+            on(autoCrop, chosen) ->
+                "the side bar has a say (where it says not a map, its net ${ScreenNetBar.MODEL} reads; where it is not recognised, the net of before)"
             else -> "the net of before reads the picture, the side bar has no say (${if (chosen) "Android Auto under 18.3 or unknown" else "switched off"})"
         }
         return "aa-screen: Android Auto $said, $how"
