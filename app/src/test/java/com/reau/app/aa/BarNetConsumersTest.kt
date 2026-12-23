@@ -21,16 +21,29 @@ import org.junit.Test
 class BarNetConsumersTest {
     private var now = 1_000L
     private val watch = AaScreenWatch { }
-    private val judge = BarJudge({ }) { now }.apply { on = true }
+    /** What the bar's net answers in the tests of its branch. */
+    private var named = ScreenNet.Screen.UNSURE
+    private val judge = BarJudge({ }, { now }).apply { on = true }
+    private val injected = BarJudge({ }, { now }, { _, into ->
+        into.screen = named
+        into.best = named
+        into.confidence = 0.95f
+        when (named) {
+            ScreenNet.Screen.NAV -> PictureLook.Kind.MAP
+            ScreenNet.Screen.MENU -> PictureLook.Kind.MENU
+            ScreenNet.Screen.UNSURE -> PictureLook.Kind.UNSURE
+            else -> PictureLook.Kind.APPS
+        }
+    }).apply { on = true }
     private val result = ScreenNet.Result()
     private val swap = SwapMapMusic({ watch.screen.value }, { watch.app.value }, { })
     private val music = MusicMode()
     private val playing = MediaNow(playing = true, source = "Spotify")
 
-    private fun look(rgba: ByteArray, times: Int) = repeat(times) {
+    private fun look(rgba: ByteArray, times: Int, by: BarJudge = judge) = repeat(times) {
         now += 1_000L
-        val kind = judge.look(rgba, 800, 480, result)
-        judge.tell(watch, kind, now, AaApp.of(result.screen), watch.epoch)
+        val kind = by.look(rgba, 800, 480, result)
+        by.tell(watch, kind, now, AaApp.of(result.screen), watch.epoch)
     }
 
     private fun musicOn(): Boolean {
@@ -71,25 +84,30 @@ class BarNetConsumersTest {
         assertEquals(ServiceDiscoveryResponse.KEY_MEDIA, swapsTo())
     }
 
+    private class Want(val named: ScreenNet.Screen, val screen: AaScreen, val crop: AaScreen, val swaps: Int, val music: Boolean)
+
     @Test
     fun `with the bar saying not a map, the screen is never the map's, and the crop leaves the map`() {
-        for (picture in others()) {
+        val navigation = ServiceDiscoveryResponse.KEY_NAVIGATION
+        val media = ServiceDiscoveryResponse.KEY_MEDIA
+        val cases = listOf(
+            Want(ScreenNet.Screen.MENU, AaScreen.MENU, AaScreen.MENU, navigation, false),
+            Want(ScreenNet.Screen.SPOTIFY, AaScreen.APPS, AaScreen.APPS, navigation, true),
+            Want(ScreenNet.Screen.OTHER, AaScreen.APPS, AaScreen.APPS, navigation, false),
+            // Not sure, a map of its included: the screen stays what it was, and the crop goes to the apps on the bar's word.
+            Want(ScreenNet.Screen.UNSURE, AaScreen.NAV, AaScreen.APPS, media, false),
+            Want(ScreenNet.Screen.NAV, AaScreen.NAV, AaScreen.APPS, media, false),
+        )
+        for (want in cases) {
             watch.reset()
-            look(frame(DAY_MAP), 8)
-            val rgba = frame(DAY_APP, picture = picture)
-            look(rgba, 12)
-            assertEquals(BarJudge.Reader.BAR_NET, judge.reader)
-            assertTrue("the crop", watch.crop.value == AaScreen.APPS || watch.crop.value == AaScreen.MENU)
-            // The screen: what the bar's net names, or, not sure (a map of its included), what it was.
-            val expected = when (result.screen) {
-                ScreenNet.Screen.MENU -> AaScreen.MENU
-                ScreenNet.Screen.SPOTIFY, ScreenNet.Screen.OTHER -> AaScreen.APPS
-                ScreenNet.Screen.UNSURE -> AaScreen.NAV
-                ScreenNet.Screen.NAV -> error("a map with the bar saying not a map")
-            }
-            assertEquals(expected, watch.screen.value)
-            assertEquals(if (expected == AaScreen.NAV) ServiceDiscoveryResponse.KEY_MEDIA else ServiceDiscoveryResponse.KEY_NAVIGATION, swapsTo())
-            assertEquals(result.screen == ScreenNet.Screen.SPOTIFY, musicOn())
+            look(frame(DAY_MAP), 8, injected)
+            named = want.named
+            look(frame(DAY_APP), 12, injected)
+            val name = "the net says ${want.named}"
+            assertEquals(name, want.screen, watch.screen.value)
+            assertEquals(name, want.crop, watch.crop.value)
+            assertEquals(name, want.swaps, swapsTo())
+            assertEquals(name, want.music, musicOn())
         }
     }
 

@@ -8,12 +8,20 @@ package com.reau.app.video
  * - with the bar not recognised, [ScreenNet] reads as with no bar at all.
  * The decision goes into the caller's [ScreenNet.Result], from where its readers take it. Driven by the compositor's thread.
  */
-class BarJudge(private val say: (String) -> Unit, private val now: () -> Long) {
+class BarJudge(
+    private val say: (String) -> Unit,
+    private val now: () -> Long,
+    /** The net made for the bar's "not a map"; a test puts its own, so as not to hang on the weights. */
+    private val barNet: (ByteArray, ScreenNet.Result) -> PictureLook.Kind = { rgba, into ->
+        PictureLook.of(rgba, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, into, barNet = true)
+    },
+) {
     /** Which reading decided the last look; [NET] alone has no say of the bar, and so no [label] in the ride log. */
     enum class Reader(val label: String?) {
         NET(null),
         BAR("read by the side bar"),
         BAR_NET("read by the side bar's net"),
+        BAR_NET_NAV("read by the side bar's net, its NAV put aside"),
         BAR_UNKNOWN("side bar not recognised, read by the net of before"),
     }
 
@@ -34,7 +42,7 @@ class BarJudge(private val say: (String) -> Unit, private val now: () -> Long) {
     private val result = BarLook.Result()
     private val audit = BarAudit()
 
-    /** Whether the bar has a say over a source of [sourceW]×[sourceH]: the net made for it reads then ([ScreenNetBar]). */
+    /** Whether the bar has a say over a source of [sourceW]×[sourceH]. */
     fun reads(sourceW: Int, sourceH: Int): Boolean = on && sourceW == com.reau.app.aa.AaVideo.WIDTH && sourceH == com.reau.app.aa.AaVideo.HEIGHT
 
     /**
@@ -74,13 +82,16 @@ class BarJudge(private val say: (String) -> Unit, private val now: () -> Long) {
 
     private fun barsNet(rgba: ByteArray, into: ScreenNet.Result): PictureLook.Kind {
         reader = Reader.BAR_NET
-        return notAMap(PictureLook.of(rgba, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, into, barNet = true), into)
+        return notAMap(barNet(rgba, into), into)
     }
 
     /** What the bar's net said ([kind], [into]) with the bar saying it is not a map: a map, sure or leaning, is taken out of it. */
     internal fun notAMap(kind: PictureLook.Kind, into: ScreenNet.Result): PictureLook.Kind {
         if (into.best == ScreenNet.Screen.NAV) into.best = ScreenNet.Screen.UNSURE
-        if (into.screen == ScreenNet.Screen.NAV) into.screen = ScreenNet.Screen.UNSURE
+        if (into.screen == ScreenNet.Screen.NAV) {
+            into.screen = ScreenNet.Screen.UNSURE
+            reader = Reader.BAR_NET_NAV
+        }
         return if (kind == PictureLook.Kind.MAP) PictureLook.Kind.UNSURE else kind
     }
 

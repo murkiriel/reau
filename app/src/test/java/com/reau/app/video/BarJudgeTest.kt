@@ -14,7 +14,7 @@ import org.junit.Test
 
 class BarJudgeTest {
     private val said = mutableListOf<String>()
-    private val judge = BarJudge({ said += it }) { 10_000L }
+    private val judge = BarJudge({ said += it }, { 10_000L })
 
     private val into = ScreenNet.Result()
 
@@ -70,10 +70,63 @@ class BarJudgeTest {
             assertEquals(if (kind == PictureLook.Kind.MAP) PictureLook.Kind.UNSURE else kind, taken)
             assertEquals(if (result.screen == ScreenNet.Screen.NAV) ScreenNet.Screen.UNSURE else result.screen, into.screen)
             assertEquals(result.confidence, into.confidence)
-            assertEquals(BarJudge.Reader.BAR_NET, judge.reader)
+            assertEquals(if (result.screen == ScreenNet.Screen.NAV) BarJudge.Reader.BAR_NET_NAV else BarJudge.Reader.BAR_NET, judge.reader)
             assertEquals(BarLook.join(BarLook.Answer.NOT_MAP, taken, PictureLook.bestKind(into)), judge.said)
             assertEquals(judge.said == PictureLook.Kind.APPS && taken != PictureLook.Kind.APPS, judge.appsByBar)
         }
+    }
+
+    /** A judge whose bar's net answers [screen], leaning to [best]: the rule around it, whatever the weights. */
+    private fun answering(screen: ScreenNet.Screen, best: ScreenNet.Screen) = BarJudge({ said += it }, { 10_000L }, { _, into ->
+        into.screen = screen
+        into.best = best
+        into.confidence = 0.95f
+        when (screen) {
+            ScreenNet.Screen.NAV -> PictureLook.Kind.MAP
+            ScreenNet.Screen.MENU -> PictureLook.Kind.MENU
+            ScreenNet.Screen.UNSURE -> PictureLook.Kind.UNSURE
+            else -> PictureLook.Kind.APPS
+        }
+    }).apply { on = true }
+
+    private class Want(val screen: ScreenNet.Screen, val best: ScreenNet.Screen, val kind: PictureLook.Kind, val crop: PictureLook.Kind, val byBar: Boolean)
+
+    @Test
+    fun `where the bar says not a map, its net's map is taken out and the crop goes to the apps on the bar's word`() {
+        val apps = PictureLook.Kind.APPS
+        val unsure = PictureLook.Kind.UNSURE
+        val menu = PictureLook.Kind.MENU
+        val cases = listOf(
+            Want(ScreenNet.Screen.NAV, ScreenNet.Screen.NAV, unsure, apps, true),
+            Want(ScreenNet.Screen.UNSURE, ScreenNet.Screen.NAV, unsure, apps, true),
+            Want(ScreenNet.Screen.UNSURE, ScreenNet.Screen.SPOTIFY, unsure, apps, true),
+            Want(ScreenNet.Screen.UNSURE, ScreenNet.Screen.MENU, unsure, unsure, false),
+            Want(ScreenNet.Screen.MENU, ScreenNet.Screen.MENU, menu, menu, false),
+            Want(ScreenNet.Screen.SPOTIFY, ScreenNet.Screen.SPOTIFY, apps, apps, false),
+            Want(ScreenNet.Screen.OTHER, ScreenNet.Screen.OTHER, apps, apps, false),
+        )
+        for (want in cases) {
+            val injected = answering(want.screen, want.best)
+            val name = "${want.screen} leaning ${want.best}"
+            assertEquals(name, want.kind, injected.look(frame(DAY_APP), 800, 480, into))
+            assertEquals(name, if (want.screen == ScreenNet.Screen.NAV) ScreenNet.Screen.UNSURE else want.screen, into.screen)
+            assertEquals(name, if (want.best == ScreenNet.Screen.NAV) ScreenNet.Screen.UNSURE else want.best, into.best)
+            assertEquals(name, 0.95f, into.confidence)
+            assertEquals(name, want.crop, injected.said)
+            assertEquals(name, want.byBar, injected.appsByBar)
+            val reader = if (want.screen == ScreenNet.Screen.NAV) BarJudge.Reader.BAR_NET_NAV else BarJudge.Reader.BAR_NET
+            assertEquals(name, reader, injected.reader)
+        }
+    }
+
+    @Test
+    fun `an app on the bar's word alone is its own look's only`() {
+        val injected = answering(ScreenNet.Screen.UNSURE, ScreenNet.Screen.UNSURE)
+        injected.look(frame(DAY_APP), 800, 480, into)
+        assertTrue(injected.appsByBar)
+        injected.look(frame(DAY_APP), 1280, 720, into)
+        assertFalse(injected.appsByBar)
+        assertNull(injected.said)
     }
 
     @Test
