@@ -5771,6 +5771,8 @@ MUTATIONS = [
     ('Rede da barra: a chave mudada não é dita', 'app/src/main/java/com/reau/app/service/LiveSides.kt',
      'if (LiveTuning.Step.BAR_MAP in steps) followBarMap(say = true)',
      'if (LiveTuning.Step.BAR_MAP in steps) followBarMap()', ['BarMapSettingTest']),
+    ('Rede da barra: a trava da barra é lida no init antes de existir', 'app/src/main/java/com/reau/app/service/LiveSides.kt',
+     '    private val barLock = Any()\n', '    private val barLock get() = slideLock\n', ['LiveSidesInitOrderTest']),
     ('Barra 18.3: sem a estrela a cor basta', 'app/src/main/java/com/reau/app/video/BarLook.kt',
      'into.found = if (into.atRight || hasStar(rgba, LEFT)) {',
      'into.found = if (true) {', ['BarLookTest']),

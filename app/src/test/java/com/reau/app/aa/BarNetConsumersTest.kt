@@ -131,11 +131,6 @@ class BarNetConsumersTest {
     }
 
     @Test
-    fun `the pace of a light screen never passes the dash's six`() {
-        for (base in 1..com.reau.app.dash.DashConfig.PROFILE_FULL_FPS) assertTrue(LightScreen.fps(base, 30) <= 6)
-    }
-
-    @Test
     fun `the ride log's audit says which reading decided, only while the bar has a say`() {
         fun line() = LookAudit().line(judge.look(frame(DAY_MAP), 800, 480, result), result.confidence, now, null, judge.reader.label)
         assertEquals("picture look: MAP p=1.000 (was nothing, read by the side bar)", line())

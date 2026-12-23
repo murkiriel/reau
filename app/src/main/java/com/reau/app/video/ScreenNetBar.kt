@@ -11,7 +11,8 @@ import kotlin.math.tanh
  * [BarJudge]); everywhere else [ScreenNet] reads, as always. Same input (the 64x40 copy), same answers ([ScreenNet.Result]) and same decision rule (black gate, confidence of 0.9); what changes is
  * the net: 257 inputs (the 132 of [ScreenNet], 9 of the structure of an icon grid and 116 of fine edge energy), 24 tanh units, 4 outputs, 6292 weights.
  * Generated from the trained model: the tables at the end are not edited by hand, and [ScreenNetBarTest] holds them against an independent reference.
- * Not thread-safe (work buffers are reused): call it from one thread (the compositor's).
+ * [classify] is synchronized, as its work buffers are reused; [lastLogits] reads them outside the lock and is for the tests. The app calls it from the
+ * compositor's thread.
  */
 @Suppress("MagicNumber", "LargeClass", "LongMethod", "TooManyFunctions")
 object ScreenNetBar {

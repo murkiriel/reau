@@ -505,6 +505,12 @@ internal class LiveSides(
     @Volatile private var aaConfig: AaConfig = setup.aaConfig
     @Volatile private var videoSettings: VideoLoop.Settings = setup.video
 
+    // Whether Android Auto's version lets the side bar and its net read this session. Declared before the init block, which follows the bar.
+    private val barChoice = com.reau.app.video.BarChoice { com.reau.app.aa.AndroidAuto.installedVersion(context) }
+
+    // The service's thread and the receiver's both follow the bar: one at a time, each with the settings in force.
+    private val barLock = Any()
+
     /**
      * The area the stream really runs in when it is not the one the settings ask for: no encoder took the 528x304 and the loop fell back to the dash's 526x300
      * ([VideoLoop.frame]). The fits are then made for it, as the dash's own are ([fitOf]); null while the stream runs in the area of the settings.
@@ -988,12 +994,6 @@ internal class LiveSides(
         followBarMap()
         compositor.onLook = if (settings.autoCrop) pictureLooks(watch.epoch) else null
     }
-
-    // Whether Android Auto's version lets the side bar and its net read this session.
-    private val barChoice = com.reau.app.video.BarChoice { com.reau.app.aa.AndroidAuto.installedVersion(context) }
-
-    // The service's thread and the receiver's both follow the bar: one at a time, each with the settings in force.
-    private val barLock = Any()
 
     /** An Android Auto session is up: its version is read again, as it updates itself, and the ride log says which net reads. */
     private fun barSession() {
