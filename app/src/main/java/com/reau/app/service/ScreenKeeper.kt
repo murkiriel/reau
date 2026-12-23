@@ -42,6 +42,8 @@ internal class ScreenKeeper(
     private val settings: () -> REauSettings,
     /** How long the dash (the Pod, in the pod mode) has been away ([ScreenKeepPanel.absentMs]) given how long the function has been on, or null when it is there: on the projection's clock, which is not [now]'s. */
     panelAbsentMs: (sinceStartMs: Long) -> Long? = { null },
+    /** The pod mode with the Pod on its clock ([Projection.podOnClock]): its absence has a longer limit ([PodAway.screenLimitMs]). */
+    private val podOnClock: () -> Boolean = { false },
     private val log: (String) -> Unit = { com.reau.app.data.RideDiagnostics.log(ScreenKeepPolicy.TAG, it) },
     private val now: () -> Long = SystemClock::elapsedRealtime,
 ) {
@@ -252,7 +254,7 @@ internal class ScreenKeeper(
         }
     }
 
-    private fun panelLimitMs() = ScreenKeepPanel.limitMs(settings().noDashStopMinutes)
+    private fun panelLimitMs() = PodAway.screenLimitMs(podOnClock(), settings().noDashStopMinutes)
 
     /** Whether the display that is off now is off because REau's proximity lock holds it so ([ScreenKeepPolicy.proximityCovers], read from [ProximityLock] and from the phone's interactive state). */
     private fun proximityNow(): Boolean =

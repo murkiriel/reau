@@ -147,7 +147,7 @@ data class REauSettings(
     /**
      * The projection turns itself off after the dash has been gone for this many minutes (the bike switched off and forgotten):
      * one of [NO_DASH_STOP_MINUTES]; 0 is never. 20 by default. Read when a retry comes due, so a change counts from the next one. In the Tripper Pod mode the same time counts for a
-     * Pod that is gone with no sign of the rider ([com.reau.app.service.PodAway]), read at each look.
+     * Pod that is gone with no sign of the rider ([com.reau.app.service.PodAway]), read at each look; a Pod on its clock (no route) is given at least 60 minutes.
      */
     val noDashStopMinutes: Int = DEFAULT_NO_DASH_STOP_MINUTES,
     /**

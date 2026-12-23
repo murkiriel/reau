@@ -470,6 +470,7 @@ class ProjectionService : Service() {
                 // The signs of the rider are read in the pod mode only: the dash's absence does not ask for them.
                 ScreenKeepPanel.absentNowMs(state, sinceStart, riderSignMs = if (state.podMode) PodRiderSigns.shared.look(this) else null)
             },
+            podOnClock = { controller.state.podOnClock },
         )
         worker = Executors.newSingleThreadScheduledExecutor { Thread(it, "projection") }
         pacer = HeadlinePacer(

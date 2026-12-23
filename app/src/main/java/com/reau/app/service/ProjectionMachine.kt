@@ -167,6 +167,9 @@ data class Projection(
     /** A running pod mode with a link to the Pod that is up: ready, and not ended for the Pod's clock. */
     val podLinked: Boolean get() = phase == Phase.RUNNING && podMode && pod == PodLink.READY && podLostAtMs == null
 
+    /** The Pod ended its link to go back to its clock: the one [PodLink.READY] with no link. */
+    val podOnClock: Boolean get() = podMode && pod == PodLink.READY && podLostAtMs != null
+
     /** Both sides up: Android Auto's picture goes to the dash. */
     val streaming: Boolean get() = phase == Phase.RUNNING && androidAuto == AaLinkState.ACTIVE && dash == DashLink.READY
 
@@ -617,12 +620,15 @@ object ProjectionMachine {
     }
 
     /**
-     * The Pod's turn off by itself: a Pod gone, with no sign of the rider, for the rider's [limitMs] ([PodAway.goneMs]; 0 or less is never) stops the projection by the same way, and with
-     * the same notice, as a dash gone that long ([dashRetryDue]).
+     * The Pod's turn off by itself: a Pod gone, with no sign of the rider, for the rider's [settingMs] ([PodAway.goneMs]; 0 or less is never; longer for a Pod on its clock,
+     * [PodAway.stopLimitMs]) stops the projection by the same way, and with the same notice, as a dash gone that long ([dashRetryDue]). A Pod on its way back ([PodAway.comingBack]) is
+     * left to the next look, for [PodAway.COMING_BACK_MS] past the limit at most, so a search stuck there does not hold the projection for ever.
      */
-    private fun podAwayDue(state: Projection, riderSignMs: Long?, nowMs: Long, limitMs: Long): Step {
+    private fun podAwayDue(state: Projection, riderSignMs: Long?, nowMs: Long, settingMs: Long): Step {
+        val limitMs = PodAway.stopLimitMs(state.podOnClock, settingMs)
         val gone = PodAway.goneMs(state, nowMs, originMs = state.podRunAtMs, riderSignMs = riderSignMs)
         if (gone == null || limitMs <= 0 || gone < limitMs) return Step(state, emptyList())
+        if (PodAway.comingBack(state.pod) && gone < limitMs + PodAway.COMING_BACK_MS) return Step(state, emptyList())
         val stopped = stop(state)
         return Step(stopped.state, listOf(ProjectionEffect.NotifyNoDash(limitMs, pod = true)) + stopped.effects)
     }

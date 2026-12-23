@@ -89,16 +89,69 @@ class PodAutoOffTest {
     }
 
     @Test
-    fun `forgotten in the garage, the pod on its clock and the ignition off, it turns itself off`() {
-        val ride = Ride()
+    fun `forgotten in the garage, the pod on its clock and the ignition off, it turns itself off after an hour, whatever shorter time was picked`() {
+        for (minutes in listOf(5, 10, 20)) {
+            val ride = Ride(minutes)
+            ride.run(5_000L)
+            assertTrue(ride.rig.runUntil { ride.rig.session.state == PodState.STANDBY })
+            val lost = checkNotNull(ride.controller.state.podLostAtMs)
+            ride.rig.pod.advertising = false
+            ride.run(59 * MINUTE)
+            assertTrue("$minutes", ride.running)
+            ride.run(2 * MINUTE)
+            ride.assertStopped(60, lost)
+        }
+    }
+
+    @Test
+    fun `from the clock to lost - a route starts and the pod does not come back - the rider's time counts from the route's start`() {
+        val ride = Ride(minutes = 5)
         ride.run(5_000L)
         assertTrue(ride.rig.runUntil { ride.rig.session.state == PodState.STANDBY })
-        val lost = checkNotNull(ride.controller.state.podLostAtMs)
         ride.rig.pod.advertising = false
-        ride.run(19 * MINUTE)
+        ride.run(40 * MINUTE)
+        val start = ride.rig.clock.nowMs
+        ride.signs.guidance(NavGuidance(active = true, distanceToManeuverMeters = 500))
+        ride.rig.session.show(PodScreen.Compass(PodCompass.N, false))
+        ride.run(4 * MINUTE)
         assertTrue(ride.running)
+        assertEquals(false, ride.controller.state.podOnClock)
+        // It may be found connecting at the look that reaches the time: put off for that look, no more.
         ride.run(2 * MINUTE)
-        ride.assertStopped(20, lost)
+        assertEquals(listOf(5), ride.told)
+        assertTrue(checkNotNull(ride.stoppedAtMs) - start in 5 * MINUTE..5 * MINUTE + PodAway.COMING_BACK_MS + LOOK)
+    }
+
+    private val lost = 1_000_000L
+    private val away = Projection(phase = Phase.RUNNING, podMode = true, pod = PodLink.DROPPED, podWasReady = true, podLostAtMs = lost)
+
+    private fun stops(state: Projection, goneMs: Long, settingMin: Long) =
+        ProjectionMachine.step(state, ProjectionEvent.PodAwayDue(null), nowMs = lost + goneMs, noDashStopMs = settingMin * MINUTE).state.phase == Phase.STOPPED
+
+    @Test
+    fun `the machine stops at the exact time, on the clock at the longer of the rider's and an hour, never staying never`() {
+        val onClock = away.copy(pod = PodLink.READY)
+        for (setting in listOf(5L, 10L, 20L)) {
+            assertEquals(false, stops(away, setting * MINUTE - 1, setting))
+            assertTrue(stops(away, setting * MINUTE, setting))
+            assertEquals(false, stops(onClock, 60 * MINUTE - 1, setting))
+            assertTrue(stops(onClock, 60 * MINUTE, setting))
+        }
+        assertEquals("a longer time than the hour is kept", false, stops(onClock, 90 * MINUTE - 1, 90))
+        assertTrue(stops(onClock, 90 * MINUTE, 90))
+        assertEquals(false, stops(away, 24 * 60 * MINUTE, 0))
+        assertEquals(false, stops(onClock, 24 * 60 * MINUTE, 0))
+    }
+
+    @Test
+    fun `a pod on its way back puts it off, for five minutes past the time at most`() {
+        for (link in listOf(PodLink.CONNECTING, PodLink.PIN_NEEDED)) {
+            val back = away.copy(pod = link)
+            assertEquals("$link", false, stops(back, 20 * MINUTE, 20))
+            assertEquals("$link", false, stops(back, 25 * MINUTE - 1, 20))
+            assertTrue("$link: stuck there", stops(back, 25 * MINUTE, 20))
+        }
+        for (link in listOf(PodLink.SCANNING, PodLink.DROPPED, PodLink.GAVE_UP, PodLink.BLUETOOTH_OFF)) assertTrue("$link", stops(away.copy(pod = link), 20 * MINUTE, 20))
     }
 
     @Test

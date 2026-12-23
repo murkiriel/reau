@@ -39,7 +39,10 @@ class PodScreenHoldAwayTest {
     @Test
     fun `the pod on its clock is away, a pod never linked counts from the run, and with no projection from the screen's opening`() {
         val onClock = away.copy(pod = PodLink.READY)
-        assertFalse(holds(onClock, 100_000L + short))
+        for (minutes in listOf(5, 10, 20, 0)) {
+            assertTrue(holds(onClock, 100_000L + 30 * 60_000L - 1, minutes = minutes))
+            assertFalse(holds(onClock, 100_000L + 30 * 60_000L, minutes = minutes))
+        }
         val never = away.copy(podLostAtMs = null, podWasReady = false, pod = PodLink.SCANNING)
         assertTrue(holds(never, 1_000L + short - 1))
         assertFalse(holds(never, 1_000L + short))

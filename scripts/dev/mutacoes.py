@@ -10624,7 +10624,7 @@ MUTATIONS += [
     ('ScreenKeeper: a decisão não é contada na retenção', MAIN + 'service/ScreenKeeper.kt',
      '        panel.decided(why, absent)?.let(log)\n', '', ['ScreenKeepIsWiredTest']),
     ('ScreenKeeper: o limite da ausência não segue o ajuste', MAIN + 'service/ScreenKeeper.kt',
-     'private fun panelLimitMs() = ScreenKeepPanel.limitMs(settings().noDashStopMinutes)', 'private fun panelLimitMs() = ScreenKeepPanel.SHORT_MS', ['ScreenKeepIsWiredTest']),
+     'private fun panelLimitMs() = PodAway.screenLimitMs(podOnClock(), settings().noDashStopMinutes)', 'private fun panelLimitMs() = ScreenKeepPanel.SHORT_MS', ['ScreenKeepIsWiredTest']),
     ('ScreenKeeper: a ausência é medida no relógio do celular ligado', MAIN + 'service/ProjectionService.kt',
      'ScreenKeepPanel.absentNowMs(state, sinceStart, riderSignMs = if (state.podMode) PodRiderSigns.shared.look(this) else null)', 'ScreenKeepPanel.absentMs(state, android.os.SystemClock.elapsedRealtime(), sinceStart)', ['ScreenKeepIsWiredTest']),
     ('ScreenKeeper: a ausência é medida no relógio de parede', MAIN + 'service/ProjectionService.kt',
@@ -19678,15 +19678,15 @@ _PAM = MAIN + "service/ProjectionMachine.kt"
 _PAT = ["PodScreenKeepTest"]
 MUTATIONS += [
     ("Pod ausente: o Pod ligado também conta como ausente", _PA, " || state.podLinked) return null", ") return null", _PAT),
-    ("Pod ausente: a conta ignora o instante da perda", _PA, "val from = state.podLostAtMs ?: originMs", "val from = originMs", _PAT),
-    ("Pod ausente: os sinais do piloto não reiniciam a conta", _PA, "else maxOf(from, riderSignMs)", "else from", _PAT),
+    ("Pod ausente: a conta ignora o instante da perda", _PA, 'return since(nowMs, state.podLostAtMs ?: originMs, riderSignMs)', 'return since(nowMs, originMs, riderSignMs)', _PAT),
+    ("Pod ausente: os sinais do piloto não reiniciam a conta", _PA, 'else maxOf(fromMs, riderSignMs)', 'else fromMs', _PAT),
     ("Pod ausente: a tela volta a ser reacesa sem limite no modo Pod", MAIN + "service/ScreenKeepPanel.kt",
      "state.podMode -> PodAway.goneMs(state, nowMs, originMs = nowMs - sinceStartMs.coerceAtLeast(0L), riderSignMs = riderSignMs)", "state.podMode -> null", _PAT),
     ("Pod ausente: o Pod no relógio dele conta como ligado", _PAM, "val up = link == PodLink.READY && !event.onClock", "val up = link == PodLink.READY", _PAT),
     ("Pod ausente: cada tentativa de reconexão reinicia a conta", _PAM, "state.podLostAtMs ?: nowMs.takeIf", "nowMs.takeIf", _PAT),
     ("Pod ausente: a entrada no relógio não muda o estado", _PAM, "why == state.podFailure && lostAt == state.podLostAtMs", "why == state.podFailure", _PAT),
     ("Pod ausente: o STANDBY não é dito como sem ligação", MAIN + "service/PodLinks.kt", "onClock = state == PodState.STANDBY", "onClock = false", _PAT),
-    ("Sinais do piloto: o fim da rota conta como sinal", _PA, "if (guidance.active) touched()", "touched()", _PAT),
+    ("Sinais do piloto: o fim da rota conta como sinal", _PA, 'if (guidance.active && (before == null', 'if ((before == null', _PAT),
     ("Sinais do piloto: sem chamada também conta", _PA, "if (on) touched()", "touched()", _PAT),
     ("Sinais do piloto: a chamada tocando não conta", _PA, "audioMode == AudioManager.MODE_RINGTONE || ", "", _PAT),
     ("Sinais do piloto: a chamada de aplicativo não conta", _PA, " || audioMode == AudioManager.MODE_IN_COMMUNICATION", "", _PAT),
@@ -19717,12 +19717,39 @@ _PHT = ["PodScreenHoldAwayTest"]
 _PHS = MAIN + "ui/PodAndroidAutoScreen.kt"
 MUTATIONS += [
     ("Pod tela cheia: com o Pod ligado também solta", _PA, "if (state.podLinked) return true\n", "", _PHT),
-    ("Pod tela cheia: nunca solta", _PA, "return gone < ScreenKeepPanel.limitMs(noDashStopMinutes)", "return true", _PHT),
+    ("Pod tela cheia: nunca solta", _PA, 'return gone < screenLimitMs(state.podOnClock, noDashStopMinutes)', 'return true', _PHT),
     ("Pod tela cheia: sem projeção segura para sempre", _PA, "?: since(nowMs, openedAtMs, riderSignMs)", "?: 0L", _PHT),
     ("Pod tela cheia: o Pod no relógio dele conta como ligado", MAIN + "service/ProjectionMachine.kt",
      "pod == PodLink.READY && podLostAtMs == null", "pod == PodLink.READY", _PHT),
     ("Pod tela cheia: a tela não recebe a regra", _PHS, "update = { it.keepScreenOn = holdsScreen },", "", _PHT),
     ("Pod tela cheia: a regra é vista uma vez só", _PHS, "delay(HOLD_LOOK_MS)", "break", _PHT),
+]
+
+# Tripper Pod (23/12/2026): o Pod no relógio tem prazos longos; da rota só conta o começo, a manobra e a distância; o Pod voltando adia o desligar.
+_PCK = ["PodScreenKeepTest", "PodAutoOffTest", "PodScreenHoldAwayTest"]
+MUTATIONS += [
+    ("Pod no relógio: a tela com o prazo curto", _PA, "if (onClock) ON_CLOCK_SCREEN_MS else", "if (false) ON_CLOCK_SCREEN_MS else", _PCK),
+    ("Pod no relógio: a tela com 60 min", _PA, "const val ON_CLOCK_SCREEN_MS = 30 * 60_000L", "const val ON_CLOCK_SCREEN_MS = 60 * 60_000L", _PCK),
+    ("Pod no relógio: o desligar com o prazo do piloto", _PA, "if (onClock && settingMs > 0) maxOf(settingMs, ON_CLOCK_STOP_MS) else settingMs", "settingMs", _PCK),
+    ("Pod no relógio: o desligar em uma hora mesmo com o ajuste maior", _PA, "maxOf(settingMs, ON_CLOCK_STOP_MS)", "ON_CLOCK_STOP_MS", _PCK),
+    ("Pod no relógio: nunca vira uma hora", _PA, "if (onClock && settingMs > 0)", "if (onClock)", _PCK),
+    ("Pod no relógio: o Pod perdido também é relógio", _PAM, "pod == PodLink.READY && podLostAtMs != null", "podLostAtMs != null", _PCK),
+    ("Pod no relógio: a máquina não usa o prazo longo", _PAM, "PodAway.stopLimitMs(state.podOnClock, settingMs)", "settingMs", _PCK),
+    ("Pod no relógio: a tela cheia com o prazo curto", _PA, "screenLimitMs(state.podOnClock, noDashStopMinutes)", "ScreenKeepPanel.limitMs(noDashStopMinutes)", _PCK),
+    ("Pod no relógio: o ScreenKeeper não pergunta", MAIN + "service/ScreenKeeper.kt",
+     "PodAway.screenLimitMs(podOnClock(), settings().noDashStopMinutes)", "PodAway.screenLimitMs(false, settings().noDashStopMinutes)", _PCK),
+    ("Pod no relógio: o serviço não diz", MAIN + "service/ProjectionService.kt", "podOnClock = { controller.state.podOnClock },", "", _PCK),
+    ("Pod voltando: não adia", _PA, "const val COMING_BACK_MS = 5 * 60_000L", "const val COMING_BACK_MS = 0L", _PCK),
+    ("Pod voltando: adia sem teto", _PAM, "PodAway.comingBack(state.pod) && gone < limitMs + PodAway.COMING_BACK_MS", "PodAway.comingBack(state.pod)", _PCK),
+    ("Pod voltando: o PIN não conta", _PA, " || link == PodLink.PIN_NEEDED", "", _PCK),
+    ("Pod voltando: a conexão não conta", _PA, "link == PodLink.CONNECTING || ", "", _PCK),
+    ("Rota: os tempos também são sinal", _PA, "before == null || !before.active || moved(before, guidance)", "before != guidance", _PCK),
+    ("Rota: o começo não é sinal", _PA, "before == null || !before.active || moved(before, guidance)", "before != null && moved(before, guidance)", _PCK),
+    ("Rota: a manobra não é sinal", _PA, "now.maneuverType != before.maneuverType || ", "", _PCK),
+    ("Rota: a saída da rotatória não é sinal", _PA, " || now.roundaboutExitNumber != before.roundaboutExitNumber", "", _PCK),
+    ("Rota: a distância à manobra não é sinal", _PA, "now.distanceToManeuverMeters >= 0 && now.distanceToManeuverMeters != before.distanceToManeuverMeters ||", "", _PCK),
+    ("Rota: a distância total não é sinal", _PA, "now.distanceRemainingMeters >= 0 && now.distanceRemainingMeters != before.distanceRemainingMeters", "false", _PCK),
+    ("Rota: distância desconhecida conta", _PA, "now.distanceToManeuverMeters >= 0 && ", "", _PCK),
 ]
 
 if __name__ == "__main__":

@@ -313,7 +313,7 @@ class ScreenKeepIsWiredTest {
         val on = keeper.substringAfter("private fun screenOn()").substringBefore("/** The decision, and the light")
         assertTrue(on, "lock?.takeIf { it.isHeld }?.release()" in on)
         val ask = keeper.substringAfter("private fun ask(")
-        assertTrue("ScreenKeepPolicy.why(" in ask && "ScreenKeepFront.paused, proximityNow(), absent," in ask && "panel.absence(panelLimitMs())" in ask && "ScreenKeepPanel.limitMs(settings().noDashStopMinutes)" in keeper)
+        assertTrue("ScreenKeepPolicy.why(" in ask && "ScreenKeepFront.paused, proximityNow(), absent," in ask && "panel.absence(panelLimitMs())" in ask && "PodAway.screenLimitMs(podOnClock(), settings().noDashStopMinutes)" in keeper)
         assertTrue("ScreenKeepFront.clearPause()" in keeper.substringAfter("private fun turnOff()").substringBefore("val heard"))
         val over = source("ui/LockOverHost.kt")
         val pause = over.substringAfter("fun pauseByRider()").substringBefore("private fun locked()")
