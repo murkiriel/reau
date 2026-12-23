@@ -861,7 +861,7 @@
     <string name="permissions_count">%1$d/%2$d</string>
 
     <!-- The redesign's "O REau e os seus dados". -->
-    <string name="about_summary_internet">Uses the internet only for weather (on the dash or in the info ring), once the location is allowed, and to check for a new version, when you tap or once a day.</string>
+    <string name="about_summary_internet">Uses the internet only for weather, once the location is allowed, and to check for a new version, when you tap or once a day.</string>
     <string name="about_summary_dash">Sends data only to your motorcycle’s dash (and, if you turn on the network server, to your local network).</string>
     <string name="about_summary_log">The log stays on the phone, without your location.</string>
     <string name="about_open_all">Expand all</string>

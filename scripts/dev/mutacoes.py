@@ -322,7 +322,7 @@ MUTATIONS = [
      "val dry = rain is Rain.None && !isPrecipitating(icon) && forecast.minutely.isNotEmpty()", "val dry = true", ["InfoRingTest"]),
     ("InfoRingRotation: uma página de perigo nova não aparece na hora", MAIN + "weather/InfoRing.kt",
      "        if (now != kinds) {\n            kinds = now\n            sinceMs = nowMs\n        }", "        kinds = now", ["InfoRingTest"]),
-    ("REauSettings: o clima não é pedido só pelo anel", MAIN + "settings/REauSettings.kt",
+    ("REauSettings: o anel sozinho volta a pedir o clima", MAIN + "settings/REauSettings.kt",
      "val weatherWanted: Boolean get() = dashWeather\n", "val weatherWanted: Boolean get() = dashWeather || infoRing\n", ["REauSettingsTest"]),
     ("LiveTuning: ligar o anel de informações não vale na hora", MAIN + "service/LiveTuning.kt",
      "before.dashWeather != after.dashWeather || before.infoRing != after.infoRing ||", "before.dashWeather != after.dashWeather ||",
@@ -19817,6 +19817,8 @@ MUTATIONS += [
     ("Clima único: o anel usa o clima guardado com a chave desligada", _CL, "val look = look(snapshot.takeIf { options.weather }, ", "val look = look(snapshot, ", ["InfoRingTest"]),
     ("Clima único: o título usa o clima guardado com a chave desligada", _CL, "        look(snapshot.takeIf { options.weather }, wallNowMs, monoNowMs, place, units, words, phone).pages", "        look(snapshot, wallNowMs, monoNowMs, place, units, words, phone).pages", ["InfoRingTest"]),
     ("Clima único: os ajustes não dizem ao anel que o clima está desligado", MAIN + "settings/REauSettings.kt", "infoRingSeconds, weather = weatherWanted)", "infoRingSeconds)", ["REauSettingsTest"]),
+    ("Clima único: a previsão guardada fica depois de atualizar", MAIN + "ScreenTheme.kt", "        if (thenWeather && forgetsWeather(settings)) com.reau.app.weather.WeatherKeeper.clear(context)\n", "", ["InfoRingFeedTest"]),
+    ("Clima único: abrir o REau apaga o clima do Pod", MAIN + "weather/WeatherWanting.kt", "= !pod && !of(settingsWant, podScreens)", "= !of(settingsWant, podScreens)", ["InfoRingFeedTest"]),
     ("Clima único: desligar o clima com o anel ligado guarda o clima", MAIN + "ui/WeatherScreen.kt", "if (!it) WeatherKeeper.clear(context)", "if (!it && !SettingsStore.open(context).load().infoRing) WeatherKeeper.clear(context)", ["InfoRingFeedTest"]),
     ("Clima único: o anel não diz por que está sem clima", MAIN + "ui/FitPanel.kt", "if (s.infoRing && !s.dashWeather) {", "if (false) {", ["InfoRingFeedTest"]),
 ]

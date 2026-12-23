@@ -800,7 +800,7 @@
     <string name="permissions_ask_all_n">Minta yang kurang (%1$d)</string>
     <string name="permissions_count">%1$d/%2$d</string>
 
-    <string name="about_summary_internet">Memakai internet hanya untuk cuaca (di dasbor atau di cincin info), setelah lokasi diizinkan, dan untuk memeriksa versi baru, saat Anda mengetuk atau sekali sehari.</string>
+    <string name="about_summary_internet">Memakai internet hanya untuk cuaca, setelah lokasi diizinkan, dan untuk memeriksa versi baru, saat Anda mengetuk atau sekali sehari.</string>
     <string name="about_summary_dash">Mengirim data hanya ke dasbor motor Anda (dan, jika Anda mengaktifkan server jaringan, ke jaringan lokal Anda).</string>
     <string name="about_summary_log">Log tetap di ponsel, tanpa lokasi Anda.</string>
     <string name="about_open_all">Perluas semua</string>

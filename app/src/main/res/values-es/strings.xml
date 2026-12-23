@@ -821,7 +821,7 @@
     <string name="permissions_count">%1$d/%2$d</string>
 
     <!-- The redesign's "O REau e os seus dados". -->
-    <string name="about_summary_internet">Usa internet solo para el clima (en el tablero o en el anillo de información), cuando se concede la ubicación, y para buscar una versión nueva, al tocar o una vez al día.</string>
+    <string name="about_summary_internet">Usa internet solo para el clima, cuando se concede la ubicación, y para buscar una versión nueva, al tocar o una vez al día.</string>
     <string name="about_summary_dash">Envía datos solo al tablero de tu moto (y, si activas el servidor de red, a tu red local).</string>
     <string name="about_summary_log">El registro se queda en el teléfono, sin tu ubicación.</string>
     <string name="about_open_all">Expandir todo</string>

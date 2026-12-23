@@ -804,7 +804,7 @@
     <string name="permissions_ask_all_n">Fehlende anfragen (%1$d)</string>
     <string name="permissions_count">%1$d/%2$d</string>
 
-    <string name="about_summary_internet">Nutzt das Internet nur für das Wetter (auf dem Dashboard oder im Info-Ring), sobald der Standort erlaubt ist, und für die Prüfung auf eine neue Version, auf Tippen oder einmal am Tag.</string>
+    <string name="about_summary_internet">Nutzt das Internet nur für das Wetter, sobald der Standort erlaubt ist, und für die Prüfung auf eine neue Version, auf Tippen oder einmal am Tag.</string>
     <string name="about_summary_dash">Sendet Daten nur an das Dashboard deines Motorrads (und, wenn du den Netzwerkserver einschaltest, an dein lokales Netzwerk).</string>
     <string name="about_summary_log">Das Protokoll bleibt auf dem Handy, ohne deinen Standort.</string>
     <string name="about_open_all">Alle aufklappen</string>

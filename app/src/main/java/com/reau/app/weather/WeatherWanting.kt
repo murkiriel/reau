@@ -22,4 +22,10 @@ internal object WeatherWanting {
 
     /** The rule on its own, for the JVM tests. */
     fun of(settingsWant: Boolean, podScreens: Int): Boolean = settingsWant || podScreens > 0
+
+    /**
+     * Whether opening REau forgets the weather kept: the settings want none, so what an earlier version kept for the info ring alone goes away. Never with the [pod], which has
+     * no such switch and whose Clima screen asks by itself.
+     */
+    fun forgets(settingsWant: Boolean, pod: Boolean, podScreens: Int = screens.get()): Boolean = !pod && !of(settingsWant, podScreens)
 }

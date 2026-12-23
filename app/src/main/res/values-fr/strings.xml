@@ -808,7 +808,7 @@
     <string name="permissions_ask_all_n">Demander celles qui manquent (%1$d)</string>
     <string name="permissions_count">%1$d/%2$d</string>
 
-    <string name="about_summary_internet">N\'utilise internet que pour la météo (sur le tableau de bord ou dans l\'anneau d\'infos), une fois la position autorisée, et pour vérifier s\'il existe une nouvelle version, sur un appui ou une fois par jour.</string>
+    <string name="about_summary_internet">N\'utilise internet que pour la météo, une fois la position autorisée, et pour vérifier s\'il existe une nouvelle version, sur un appui ou une fois par jour.</string>
     <string name="about_summary_dash">N\'envoie des données qu\'au tableau de bord de votre moto (et, si vous activez le serveur réseau, à votre réseau local).</string>
     <string name="about_summary_log">Le journal reste sur le téléphone, sans votre position.</string>
     <string name="about_open_all">Tout développer</string>

@@ -239,7 +239,6 @@ private fun TabFit(tab: FitTab, s: REauSettings, change: (REauSettings) -> Unit)
  */
 @Composable
 private fun InfoRingSection(s: REauSettings, change: (REauSettings) -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
     val shape = MaterialTheme.shapes.medium
     Column(verticalArrangement = Arrangement.spacedBy(LABEL_GAP)) {
         GroupLabel(null, stringResource(R.string.section_info_ring))
@@ -257,7 +256,7 @@ private fun InfoRingSection(s: REauSettings, change: (REauSettings) -> Unit) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (s.infoRing && s.dashWeather && !s.useLocation) {
+            if (s.infoRing && !s.useLocation) {
                 Text(
                     stringResource(R.string.info_ring_needs_location),
                     Modifier.padding(CARD_PADDING).testTag("info_ring_needs_location"),

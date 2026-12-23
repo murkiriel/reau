@@ -800,7 +800,7 @@
     <string name="permissions_ask_all_n">부족한 권한 요청(%1$d)</string>
     <string name="permissions_count">%1$d/%2$d</string>
 
-    <string name="about_summary_internet">인터넷은 위치가 허용된 경우 날씨(계기판 또는 정보 링)에만, 그리고 탭할 때나 하루 한 번 새 버전을 확인하는 데만 사용합니다.</string>
+    <string name="about_summary_internet">인터넷은 위치가 허용된 경우 날씨에만, 그리고 탭할 때나 하루 한 번 새 버전을 확인하는 데만 사용합니다.</string>
     <string name="about_summary_dash">데이터는 내 오토바이의 계기판으로만 보냅니다(네트워크 서버를 켜면 내 로컬 네트워크로도 보냅니다).</string>
     <string name="about_summary_log">로그는 위치 없이 휴대전화에 남습니다.</string>
     <string name="about_open_all">모두 펼치기</string>

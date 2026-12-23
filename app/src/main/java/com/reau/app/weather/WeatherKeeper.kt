@@ -28,7 +28,7 @@ import kotlin.math.roundToInt
 /**
  * The weather for the dash, from Open-Meteo (free, no key, no account).
  *
- * Only while the rider's switch "Clima no painel" or the info ring is on (the first is on by default, the ring is off) and "Usar a localização" has given a place. What leaves the phone:
+ * Only while the rider's switch "Clima no painel" is on (it is by default; the info ring and the default wallpaper follow it) and "Usar a localização" has given a place. What leaves the phone:
  * the request, with the place rounded to a tenth of a degree (about 11 km), to api.open-meteo.com (the place asked of Android just before each
  * fetch, [PlaceNow]; the one kept when none comes); the answer is kept on the phone ([Snapshot]). Never in the ride log: no place, no temperature of the place, only that an update happened or why not.
  */

@@ -793,7 +793,7 @@
     <string name="call_note_nothing_ringing">घंटी बजते समय ऊपर और नीचे कुछ नहीं करते, इसलिए गलती से हुआ टैप न वॉल्यूम बदलता है, न पेज हिलाता है।</string>
     <string name="permissions_ask_all_n">बाकी की अनुमति माँगें (%1$d)</string>
     <string name="permissions_count">%1$d/%2$d</string>
-    <string name="about_summary_internet">इंटरनेट का इस्तेमाल सिर्फ़ मौसम के लिए करता है (डैश पर या इन्फ़ो रिंग में), लोकेशन की अनुमति मिलने के बाद, और नया वर्शन जाँचने के लिए, जब आप टैप करें या दिन में एक बार।</string>
+    <string name="about_summary_internet">इंटरनेट का इस्तेमाल सिर्फ़ मौसम के लिए करता है, लोकेशन की अनुमति मिलने के बाद, और नया वर्शन जाँचने के लिए, जब आप टैप करें या दिन में एक बार।</string>
     <string name="about_summary_dash">डेटा सिर्फ़ आपकी बाइक के डैश को भेजता है (और, अगर आप नेटवर्क सर्वर चालू करें, तो आपके लोकल नेटवर्क को)।</string>
     <string name="about_summary_log">लॉग फ़ोन पर ही रहता है, आपकी लोकेशन के बिना।</string>
     <string name="about_open_all">सब खोलें</string>
