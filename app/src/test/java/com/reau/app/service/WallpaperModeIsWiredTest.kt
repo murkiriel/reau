@@ -204,6 +204,6 @@ class WallpaperModeIsWiredTest {
         assertTrue(painter, "val wallpaper = asset ?: BitmapFactory.decodeResource(context.resources, R.drawable.grade_medicao" in painter)
         val road = File(main, "card/RoadWallpaper.kt").readText().substringAfter("fun now(context: Context")
         assertTrue("the place only with the switch and the permission", "pick(SunPlace.saved(context, settings.useLocation), condition, nowMs," in road)
-        assertTrue("the weather only when it is wanted", "if (settings.weatherWanted) {" in road && "WeatherKeeper.attach(context)" in road)
+        assertTrue("with the weather off it is the original, before anything else", "load()\n        if (!settings.weatherWanted) return ORIGINAL\n        WeatherKeeper.attach(context)\n" in road)
     }
 }

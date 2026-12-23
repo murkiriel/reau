@@ -17,10 +17,10 @@ enum class RoadSky(val key: String) { CLEAR("clear"), PARTLY("partly"), CLOUDY("
 /**
  * The default wallpaper: the REau road as it is where the phone is, chosen among the pictures built in. The sun's height at the kept place ([SunPlace], rounded) says the part of the day, so long and
  * short days and both hemispheres come out right; the weather REau already has says the sky (a clear one with none that is recent); and the versions of one scene take turns, one each hour. With
- * no place there is no sun to go by: the road is [ORIGINAL], the one at dusk, always.
+ * no place, or with the weather off, the road is [ORIGINAL], the one at dusk, always.
  */
 object RoadWallpaper {
-    /** The road of the first versions: what the dash has with no place known, and the one picture that is a resource and not an asset. */
+    /** The road of the first versions: what the dash has with no place known or with the weather off, and the one picture that is a resource and not an asset. */
     const val ORIGINAL = "5a-clear"
 
     private const val FOLDER = "road"
@@ -34,8 +34,11 @@ object RoadWallpaper {
     /** How often the day is looked at for the sun's highest point: it may be missed by some two degrees where the sun goes overhead, which only moves the midday by a few minutes. */
     private const val SCAN_MS = 20 * 60_000L
 
-    /** The sun is looked at on the quarters of the hour: the times the picture changes at, which a ride log lets one see, do not give away the minute of the sunset and so the place. */
-    private const val LOOK_MS = 15 * 60_000L
+    /**
+     * The sun is looked at every ten minutes, as often as the weather is fetched ([WeatherKeeper.REFRESH_MS]), and on the clock's own tens: the times the picture changes at, which a ride log lets one
+     * see, do not give away the minute of the sunset and so the place.
+     */
+    private const val LOOK_MS = WeatherKeeper.REFRESH_MS
 
     // Degrees over the horizon: civil twilight begins the dawn, the low sun is a sunrise or a sunset up to LOW_SUN, the rim touches the horizon at SET, and nautical twilight ends the dusk.
     private const val DAWN_FROM = -6.0
@@ -101,15 +104,12 @@ object RoadWallpaper {
         return versions[Math.floorMod(hours + Math.floorDiv(hours, HOURS_PER_DAY), versions.size)]
     }
 
-    /** The picture for this moment, by the rider's settings: the place only with "Usar a localização" (and the permission) and the weather only with a switch of it on. */
+    /** The picture for this moment, by the rider's settings: [ORIGINAL] with both switches of the weather off, and the place only with "Usar a localização" (and the permission). */
     fun now(context: Context, nowMs: Long = System.currentTimeMillis()): String {
         val settings = SettingsStore.open(context).load()
-        val condition = if (settings.weatherWanted) {
-            WeatherKeeper.attach(context)
-            WeatherKeeper.snapshot.value?.condition(nowMs)
-        } else {
-            null
-        }
+        if (!settings.weatherWanted) return ORIGINAL
+        WeatherKeeper.attach(context)
+        val condition = WeatherKeeper.snapshot.value?.condition(nowMs)
         return pick(SunPlace.saved(context, settings.useLocation), condition, nowMs, java.util.TimeZone.getDefault().getOffset(nowMs).toLong())
     }
 
