@@ -148,6 +148,8 @@ class WallpaperGallery(
         } catch (e: IOException) {
             // The old files are whole until gallery.txt is written; the gallery is empty until the next read tries again.
             log("wallpaper: the picture of an earlier version could not be moved into the gallery (${e.javaClass.simpleName})")
+            // Not for want of room: the picture itself does not read any more. It is put aside (not removed), so the gallery goes on without it.
+            if (runCatching { original.readBytes() }.isFailure) original.renameTo(File(root, "${WallpaperStore.ORIGINAL}.unread"))
         }
     }
 

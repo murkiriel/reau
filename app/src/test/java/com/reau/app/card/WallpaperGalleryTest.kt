@@ -268,6 +268,18 @@ class WallpaperGalleryTest {
     }
 
     @Test
+    fun `a single picture that does not read is put aside and does not hold the gallery for ever`() {
+        root.mkdirs()
+        val original = File(root, WallpaperStore.ORIGINAL).also { it.writeText("original of old") }
+        org.junit.Assume.assumeTrue(original.setReadable(false) && !original.canRead())
+        val gallery = gallery()
+        gallery.update { it.toggled("x_a") }
+        assertEquals(setOf("x_a"), gallery.state().marked)
+        assertFalse(original.exists())
+        assertTrue("nothing is removed", File(root, "${WallpaperStore.ORIGINAL}.unread").isFile)
+    }
+
+    @Test
     fun `a folder with a gallery file is not migrated again, and one with no picture is not either`() {
         val gallery = gallery()
         gallery.update { it.toggled("x_a") }

@@ -19549,6 +19549,8 @@ MUTATIONS += [
     (_GS + "a limpeza roda sem lista", GF, "if (written.serialized() == text) {", "if (written.serialized() == text || !stateFile.isFile) {", ["WallpaperGalleryTest"]),
     (_GS + "a limpeza leva os exemplos", GF, ".filter { WallpaperGalleryState.isUserId(it.name) && it.name", ".filter { it.name", ["WallpaperGalleryTest"]),
     (_GS + "a abertura do app não limpa", _GSF, "        gallery.sweep()\n", "", _GST),
+    (_GS + "a cópia única que não se lê prende a galeria", GF, "            if (runCatching { original.readBytes() }.isFailure) original.renameTo(", "            if (false) original.renameTo(", ["WallpaperGalleryTest"]),
+    (_GS + "a cópia única que se lê é posta de lado", GF, "            if (runCatching { original.readBytes() }.isFailure) original.renameTo(", "            original.renameTo(", ["WallpaperGalleryTest"]),
     (_GS + "remover não grava depois de liberar o espaço", GF, "        if (!written) tryKeep(kept)\n", "", _GST),
     (_GS + "remover apaga os arquivos antes de gravar", GF, "        val written = tryKeep(kept)\n        discard(id)\n", "        discard(id)\n        val written = tryKeep(kept)\n", ["WallpaperGalleryTest"]),
     (_GS + "remover cai", GF, "    } catch (e: IOException) {\n        log(\"wallpaper: a picture is being", "    } catch (e: java.util.zip.ZipException) {\n        log(\"wallpaper: a picture is being", _GST),
