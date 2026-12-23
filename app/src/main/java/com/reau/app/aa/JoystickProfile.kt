@@ -24,6 +24,12 @@ enum class JoystickProfile(val preset: String) {
     /** Whether [page] (the text saved as the joystick page) reads the same as this profile's preset: the page the profile writes, with nothing changed since. */
     fun matches(page: String): Boolean = JoystickBindings.decode(page).encode() == JoystickBindings.decode(preset).encode()
 
+    /**
+     * Whether picking this profile in the list, with [current] in use, saves its page over the rider's: only another profile does. The one already in use changes nothing (his own buttons
+     * would go with no question asked); "Reset to default" is what brings its preset back.
+     */
+    fun replaces(current: JoystickProfile): Boolean = this != current
+
     companion object {
         /** The profile of a saved [name]; none saved, or one this version does not know (a newer build's), is [FULL]: today's page. */
         fun of(name: String?): JoystickProfile = entries.firstOrNull { it.name == name } ?: FULL

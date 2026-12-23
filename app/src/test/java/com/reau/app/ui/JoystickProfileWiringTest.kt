@@ -31,6 +31,11 @@ class JoystickProfileWiringTest {
     fun `picking a profile saves its page and the profile together and says so, and nothing else saves a profile`() {
         assertTrue(screen, screen.contains("onSettings(settings.copy(joystick = all[it].preset, joystickProfile = all[it]))"))
         assertTrue("the short notice", screen.contains("snackbar.showSnackbar(appliedText.format(profileNames.getValue(all[it])))"))
+        val pick = screen.substringAfter("val all = JoystickProfile.entries").substringBefore("{ choosingProfile = false },")
+        assertTrue("the profile in use closes the list and nothing else", "choosingProfile = false\n" in pick.substringBefore("if (all[it].replaces(profile)) {"))
+        val guarded = pick.substringAfter("if (all[it].replaces(profile)) {", "").substringBefore("\n                    }\n")
+        assertTrue(pick, "onSettings(" in guarded && "showSnackbar(" in guarded)
+        assertEquals("nothing is saved outside the guard", 1, Regex("onSettings\\(").findAll(pick).count())
         assertEquals("only the page's own list writes the profile", 1, Regex("joystickProfile = ").findAll(screen).count())
         for (file in File(src, "java").walkTopDown().filter { it.isFile && it.extension == "kt" && it.name != "JoystickScreen.kt" }) {
             assertFalse("${file.name} chooses a profile outside the joystick page", file.readText().contains("copy(joystickProfile") || file.readText().contains("joystickProfile = JoystickProfile"))

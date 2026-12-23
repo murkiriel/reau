@@ -263,4 +263,11 @@ class JoystickProfileTest {
             JoystickProfile.MAP_ONLY_MEDIA.preset,
         )
     }
+
+    @Test
+    fun `picking the profile in use saves nothing, and picking another one saves its page`() {
+        for (current in JoystickProfile.entries) {
+            for (picked in JoystickProfile.entries) assertEquals("$picked with $current in use", picked != current, picked.replaces(current))
+        }
+    }
 }

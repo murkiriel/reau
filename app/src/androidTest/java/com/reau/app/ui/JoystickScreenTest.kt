@@ -243,6 +243,17 @@ class JoystickScreenTest {
     }
 
     @Test
+    fun pickingTheProfileInUseKeepsTheRidersPageAndSaysNothing() {
+        settings = settings.copy(joystick = "media.center.once=HOME")
+        val before = settings
+        compose.onNodeWithTag("joystick_profile").performClick()
+        compose.onNodeWithTag("profile_FULL").performClick()
+        assertEquals(before, settings)
+        compose.onNodeWithTag("profile_FULL").assertDoesNotExist()
+        compose.onAllNodesWithText("aplicado", substring = true).assertCountEquals(0)
+    }
+
+    @Test
     fun backToTheDefaultsSavesThePresetOfTheProfileInUse() {
         settings = settings.copy(joystickProfile = com.reau.app.aa.JoystickProfile.MAP_AND_MUSIC, joystick = "media.center.once=HOME")
         compose.onNodeWithTag("reset_joystick").performScrollTo().performClick()

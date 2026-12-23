@@ -142,9 +142,11 @@ fun JoystickScreen(settings: REauSettings, onSettings: (REauSettings) -> Unit, o
                 all.map { profileNames.getValue(it) to "profile_${it.name}" }, all.indexOf(profile),
                 {
                     choosingProfile = false
-                    // The profile's preset is saved as the page, whatever the rider had changed: a short notice says so.
-                    onSettings(settings.copy(joystick = all[it].preset, joystickProfile = all[it]))
-                    scope.launch { snackbar.showSnackbar(appliedText.format(profileNames.getValue(all[it]))) }
+                    // Another profile's preset is saved as the page, whatever the rider had changed: a short notice says so. The profile in use only closes the list.
+                    if (all[it].replaces(profile)) {
+                        onSettings(settings.copy(joystick = all[it].preset, joystickProfile = all[it]))
+                        scope.launch { snackbar.showSnackbar(appliedText.format(profileNames.getValue(all[it]))) }
+                    }
                 },
                 { choosingProfile = false },
             )
