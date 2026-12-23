@@ -1,32 +1,32 @@
 package com.reau.app.video
 
-/** What an independent reference in Python gives for [ScreenNetBar] (model 60af1f19c462) on the synthetic pictures of its test: the logits and the confidence as float bits, the class as its ordinal. Generated with the tables. */
+/** What an independent reference in Python gives for [ScreenNetBar] (model 077cc2475084) on the synthetic pictures of its test: the logits and the confidence as float bits, the class as its ordinal. Generated with the tables. */
 internal object ScreenNetBarVectors {
-    const val MODEL = "60af1f19c462"
+    const val MODEL = "077cc2475084"
 
     class Row(val name: String, val logits: IntArray, val screen: Int, val confidence: Int)
 
     val rows = listOf(
-        Row("app:black", intArrayOf(1078548542, -1079142407, -1069665163, 1067934901), 4, 0),
-        Row("app:white", intArrayOf(1057149173, -1072060498, -1072632414, 1078073659), 3, 1063972348),
-        Row("app:gray46", intArrayOf(-1099530158, -1067117006, 1059176592, 1074354243), 4, 1061332571),
-        Row("app:noise", intArrayOf(1068577148, 1083256978, 1061472059, -1063509749), 1, 1064315988),
-        Row("app:gradient", intArrayOf(1079089566, 1079535790, -1083163102, -1064869830), 4, 1057346693),
-        Row("app:blackbars", intArrayOf(-1070598012, -1078263872, 1083874119, 1052590678), 2, 1065123179),
-        Row("app:darkoverwhite", intArrayOf(1076114189, -1088777802, -1064557725, 1078402766), 4, 1059033108),
-        Row("app:whiteoverdark", intArrayOf(-1067153258, 1057128624, -1077409228, 1082962305), 3, 1064969016),
-        Row("app:gray63edge", intArrayOf(1014586656, -1065468286, 1076292850, 1066245551), 4, 1061492448),
-        Row("app:darktop48", intArrayOf(1058862415, -1064663478, -1141684233, 1076171990), 4, 1062370385),
-        Row("app:menugrid", intArrayOf(-1066389314, 1089372957, -1072305726, 1059892878), 1, 1065332995),
-        Row("app:spotifylike", intArrayOf(-1103576855, -1072030536, 1086753798, -1067992995), 2, 1065320767),
-        Row("app:leanstoother", intArrayOf(-1073377739, -1067459407, 1082292947, 1063524874), 2, 1064647153),
-        Row("app:gray106edge", intArrayOf(-1075730264, -1071339687, 1080944101, 1062712189), 2, 1064366856),
-        Row("pretos2355", intArrayOf(1075153297, -1092779393, -1076459000, 1058650930), 4, 1061922782),
-        Row("pretos2356", intArrayOf(1076101966, -1087383304, -1077245986, 1057339391), 4, 0),
-        Row("listras_x12", intArrayOf(1074922397, 1055944373, 1071109416, -1065328589), 4, 1058349484),
-        Row("listras_y12", intArrayOf(-1069231498, -1066981824, 1075395277, 1079023111), 4, 1060358687),
-        Row("xadrez", intArrayOf(-1075378177, 1081998486, 1080513401, -1063106271), 4, 1058415709),
-        Row("grade13x9", intArrayOf(-1061323305, 1087096489, 1049706788, 1070202226), 1, 1065177312),
-        Row("grade20x12", intArrayOf(-1062789642, 1085436410, 1065635274, 1063604891), 1, 1065025261),
+        Row("app:black", intArrayOf(1083048817, -1082481420, -1067662908, 1065915912), 4, 0),
+        Row("app:white", intArrayOf(1051120273, -1068087426, -1082063805, 1075406209), 4, 1063008338),
+        Row("app:gray46", intArrayOf(-1082937590, -1068434377, 1070687256, 1074695832), 4, 1059067151),
+        Row("app:noise", intArrayOf(1038091808, 1084361926, 982503552, -1063856609), 1, 1065130821),
+        Row("app:gradient", intArrayOf(1075750523, 1080260169, -1096705645, -1063864885), 4, 1060890845),
+        Row("app:blackbars", intArrayOf(-1068171056, -1066245050, 1085121165, 1058168140), 2, 1065219208),
+        Row("app:darkoverwhite", intArrayOf(1083261467, -1088306892, -1061171101, 1074536814), 0, 1063812850),
+        Row("app:whiteoverdark", intArrayOf(-1068101740, 1067057755, -1071248452, 1082301254), 3, 1064432147),
+        Row("app:gray63edge", intArrayOf(-1081759272, -1066832242, 1080455273, 1067668053), 2, 1063715990),
+        Row("app:darktop48", intArrayOf(1055748049, -1067441102, 1059236059, 1076269144), 4, 1061892537),
+        Row("app:menugrid", intArrayOf(-1067427688, 1089515799, -1093611572, -1078753963), 1, 1065344674),
+        Row("app:spotifylike", intArrayOf(-1071259847, -1068245890, 1087682923, -1090266017), 2, 1065337805),
+        Row("app:leanstoother", intArrayOf(-1070651732, -1065251567, 1084240651, 1062997155), 2, 1065083033),
+        Row("app:gray106edge", intArrayOf(-1080264049, -1064852506, 1083711982, 1049851978), 2, 1065119073),
+        Row("pretos2355", intArrayOf(1074192044, 1014470576, -1101443762, -1082002695), 4, 1061830517),
+        Row("pretos2356", intArrayOf(1074656218, -1106600611, -1105696796, -1081802842), 4, 0),
+        Row("listras_x12", intArrayOf(1076610062, 1069618967, 1062453958, -1063454299), 4, 1060024745),
+        Row("listras_y12", intArrayOf(-1069620636, -1066099475, 1076635582, 1076209823), 4, 1057367257),
+        Row("xadrez", intArrayOf(-1064996516, 1086732922, 1067358914, -1070502450), 1, 1065233228),
+        Row("grade13x9", intArrayOf(-1061677343, 1087281063, 1067120213, 1061327297), 1, 1065209563),
+        Row("grade20x12", intArrayOf(-1062306928, 1085447774, 1042318673, 1066397128), 1, 1065088789),
     )
 }
