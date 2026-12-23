@@ -183,7 +183,7 @@ class SettingsByPanelTest {
     @Test
     fun `the dash's DPI is in the fit panel, which the pod mode never draws, and the pod has its own density`() {
         val activity = File(src, "java/com/reau/app/MainActivity.kt").readText()
-        assertTrue("the pod's Android Auto screen is its own, with no fit panel", activity.contains("if (pod) return com.reau.app.ui.PodAndroidAutoScreen(onBack, settings.podOrientation)"))
+        assertTrue("the pod's Android Auto screen is its own, with no fit panel", activity.contains("if (pod) return com.reau.app.ui.PodAndroidAutoScreen(onBack, settings.podOrientation, settings.noDashStopMinutes)"))
         assertTrue(File(src, "java/com/reau/app/ui/FitPanel.kt").readText().contains("private fun DensityChoice("))
         assertFalse("the pod's screen does not draw the fit", File(src, "java/com/reau/app/ui/PodAndroidAutoScreen.kt").readText().contains("FitPanel"))
         assertTrue("the pod's density is its own setting", REauSettings::class.java.declaredFields.any { it.name == "podDensity" })

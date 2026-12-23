@@ -39,7 +39,7 @@ class PodFullScreenGuardsTest {
             "stats = if (dash) settings.overlay else null,",
             "button = if (dash) settings.buttonLook else null,",
         )) assertTrue("the dash's entry changed: $line", line in activity)
-        assertTrue("the pod's own screen is chosen first and leaves the dash's alone", "if (pod) return com.reau.app.ui.PodAndroidAutoScreen(onBack, settings.podOrientation)" in activity)
+        assertTrue("the pod's own screen is chosen first and leaves the dash's alone", "if (pod) return com.reau.app.ui.PodAndroidAutoScreen(onBack, settings.podOrientation, settings.noDashStopMinutes)" in activity)
         assertTrue("the pod side is the one the main screen shows", "PodLook.podSide(live.projection, live.settings.tripperPodInUse())" in src("MainScreens.kt"))
     }
 

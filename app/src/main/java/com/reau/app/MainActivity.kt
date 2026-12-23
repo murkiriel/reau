@@ -1080,7 +1080,7 @@ private object PermissionRows {
 @androidx.compose.runtime.Composable
 internal fun AndroidAutoFromSettings(settings: REauSettings, save: (REauSettings) -> Unit, store: SettingsStore, pod: Boolean, onBack: () -> Unit) {
     // The Tripper Pod's screen is its own: Android Auto's picture to the phone's edges with a thin bar, nothing of the dash's mask, fit or overlays.
-    if (pod) return com.reau.app.ui.PodAndroidAutoScreen(onBack, settings.podOrientation)
+    if (pod) return com.reau.app.ui.PodAndroidAutoScreen(onBack, settings.podOrientation, settings.noDashStopMinutes)
     // The screen whose crop is shown (with the automatic crop off, the rider's one; just switched on again, the one held until the picture reads);
     // the mask shows its fit, the fit opens on its tab
     val seen = com.reau.app.aa.AaScreens.watch.crop.collectAsStateWithLifecycle().value

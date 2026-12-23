@@ -20,7 +20,7 @@ class PodKeyboardHintGuardsTest {
         val screen = kotlin("ui/PodAndroidAutoScreen.kt")
         // The layout of the picture and the bar is as it was.
         assertTrue("BarLayout(\n                    edge, barDp, pads," in screen)
-        assertTrue("picture = { modifier -> PodSurface(modifier) { w, h -> surface = w to h } }," in screen)
+        assertTrue("picture = { modifier -> PodSurface(modifier, holdsScreen) { w, h -> surface = w to h } }," in screen)
         assertTrue("picture(Modifier.fillMaxSize().padding(pictureGap(edge, thickness)))" in screen)
         val layout = screen.substringAfter("internal fun BarLayout(").substringBefore("\n}\n")
         assertFalse("the tip is not in the layout", "Hint" in layout)

@@ -19712,5 +19712,18 @@ MUTATIONS += [
     ("Pod desliga: o ajuste some do modo Pod", MAIN + "ui/SettingsScreen.kt", 'ModeRow("no_dash_stop", Serves.BOTH)', 'ModeRow("no_dash_stop", Serves.DASH)', ["SettingsByPanelTest"]),
 ]
 
+# Tripper Pod (23/12/2026): a tela cheia solta a tela com o Pod ausente por muito tempo.
+_PHT = ["PodScreenHoldAwayTest"]
+_PHS = MAIN + "ui/PodAndroidAutoScreen.kt"
+MUTATIONS += [
+    ("Pod tela cheia: com o Pod ligado também solta", _PA, "if (state.podLinked) return true\n", "", _PHT),
+    ("Pod tela cheia: nunca solta", _PA, "return gone < ScreenKeepPanel.limitMs(noDashStopMinutes)", "return true", _PHT),
+    ("Pod tela cheia: sem projeção segura para sempre", _PA, "?: since(nowMs, openedAtMs, riderSignMs)", "?: 0L", _PHT),
+    ("Pod tela cheia: o Pod no relógio dele conta como ligado", MAIN + "service/ProjectionMachine.kt",
+     "pod == PodLink.READY && podLostAtMs == null", "pod == PodLink.READY", _PHT),
+    ("Pod tela cheia: a tela não recebe a regra", _PHS, "update = { it.keepScreenOn = holdsScreen },", "", _PHT),
+    ("Pod tela cheia: a regra é vista uma vez só", _PHS, "delay(HOLD_LOOK_MS)", "break", _PHT),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

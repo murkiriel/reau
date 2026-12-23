@@ -24,13 +24,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -45,12 +47,18 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
 import com.reau.app.aa.PodTouch
+import com.reau.app.service.PodAway
+import com.reau.app.service.PodRiderSigns
+import com.reau.app.service.ProjectionService
+import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.theme.Grafite
+import com.reau.app.util.MonotonicClock
 import com.reau.app.video.PhonePreview
 import com.reau.app.video.PodOrientation
 import com.reau.app.video.PodVideoNow
 import com.reau.app.video.PodVideoPlan
+import kotlinx.coroutines.delay
 
 /**
  * The "Tela do Android Auto" of the Tripper Pod mode (the owner's decisions of 12/12/2026): Android Auto's picture fills the whole phone, to its edges and under the camera's cutout, with only one thin bar
@@ -61,7 +69,8 @@ import com.reau.app.video.PodVideoPlan
  * screen going off and Android Auto's own keyboard covering it never stop the decoder or let go of the video focus; the dash is not part of this mode.
  */
 @Composable
-fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
+fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation, noDashStopMinutes: Int = REauSettings().noDashStopMinutes) {
+    val holdsScreen = rememberPodScreenHold(noDashStopMinutes)
     val plan by PodVideoNow.video.collectAsStateWithLifecycle()
     // The picture's own position while a session runs (the choice of the settings counts from the next Ligar); the settings' choice with none.
     val orientation = plan?.orientation ?: chosen
@@ -93,7 +102,7 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
                 BarLayout(
                     edge, barDp, pads,
                     bar = { modifier -> PodBar(modifier, edge, pads, back) },
-                    picture = { modifier -> PodSurface(modifier) { w, h -> surface = w to h } },
+                    picture = { modifier -> PodSurface(modifier, holdsScreen) { w, h -> surface = w to h } },
                 )
                 val notice = rememberPodNotice(disobeyed)
                 PodScreenNotices(edge, barDp, pads, notice)
@@ -206,9 +215,27 @@ private fun BackQuestion(back: PodScreenBack) {
     )
 }
 
-/** The picture's surface: it shows the compositor's picture, is held lit, and every finger on it goes to Android Auto. [onSize] is told its size as it changes. */
+/** How often the full screen looks at whether it still holds the display on: a touch or a Pod that comes back holds it again within this. */
+private const val HOLD_LOOK_MS = 1_000L
+
+/** Whether the full screen holds the display on now ([PodAway.holdsScreen]), looked at again every [HOLD_LOOK_MS]. */
 @Composable
-private fun PodSurface(modifier: Modifier, onSize: (Int, Int) -> Unit) {
+private fun rememberPodScreenHold(noDashStopMinutes: Int): Boolean {
+    val context = LocalContext.current.applicationContext
+    val projection by ProjectionService.projection.collectAsStateWithLifecycle()
+    val openedAt = remember { MonotonicClock.nowMs() }
+    val holds by produceState(true, projection, noDashStopMinutes) {
+        while (true) {
+            value = PodAway.holdsScreen(projection, MonotonicClock.nowMs(), openedAt, PodRiderSigns.shared.look(context), noDashStopMinutes)
+            delay(HOLD_LOOK_MS)
+        }
+    }
+    return holds
+}
+
+/** The picture's surface: it shows the compositor's picture, is held lit while [holdsScreen], and every finger on it goes to Android Auto. [onSize] is told its size as it changes. */
+@Composable
+private fun PodSurface(modifier: Modifier, holdsScreen: Boolean, onSize: (Int, Int) -> Unit) {
     AndroidView(
         factory = { context ->
             PodPictureView(context).apply {
@@ -232,6 +259,8 @@ private fun PodSurface(modifier: Modifier, onSize: (Int, Int) -> Unit) {
                 }
             }
         },
+        // Let go while the Pod has been gone for long with no sign of the rider, so the phone's own timeout turns the screen off.
+        update = { it.keepScreenOn = holdsScreen },
         modifier = modifier.testTag("pod_screen_picture"),
     )
 }

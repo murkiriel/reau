@@ -7,7 +7,7 @@ import com.reau.app.util.MonotonicClock
 
 /**
  * How long the Tripper Pod has been away with nothing saying that the rider is there, with no Android in it: the one rule of the pod mode for whatever stops because the bike looks switched off
- * (the screen lit again, [ScreenKeepPanel.absentMs]). A Pod that is away is not yet a bike that is off (its battery may be flat, or it may be on its own clock with no route, its link ended:
+ * (the screen lit again, [ScreenKeepPanel.absentMs]; the turn off by itself, [ProjectionMachine]; the full screen holding the display on, [holdsScreen]). A Pod that is away is not yet a bike that is off (its battery may be flat, or it may be on its own clock with no route, its link ended:
  * [Projection.podLinked]) while the rider rides with the map on the phone, so the count starts again at every sign of the rider ([PodRiderSigns]: a touch on REau, a route that moves, a call).
  */
 internal object PodAway {
@@ -17,9 +17,21 @@ internal object PodAway {
      */
     fun goneMs(state: Projection, nowMs: Long, originMs: Long, riderSignMs: Long?): Long? {
         if (state.phase != Phase.RUNNING || !state.podMode || state.podLinked) return null
-        val from = state.podLostAtMs ?: originMs
-        return (nowMs - if (riderSignMs == null) from else maxOf(from, riderSignMs)).coerceAtLeast(0L)
+        return since(nowMs, state.podLostAtMs ?: originMs, riderSignMs)
     }
+
+    /**
+     * Whether the Pod's full screen still holds the phone's screen on: always with the Pod linked; else until it has been gone, with no sign of the rider, for the time that stops the screen
+     * being lit ([ScreenKeepPanel.limitMs] of the rider's [noDashStopMinutes]; never, 0, is its long one). With no projection running (before Ligar, or after it turned itself off) the count is from
+     * [openedAtMs], when the screen was opened, and from the last sign of the rider all the same.
+     */
+    fun holdsScreen(state: Projection, nowMs: Long, openedAtMs: Long, riderSignMs: Long?, noDashStopMinutes: Int): Boolean {
+        if (state.podLinked) return true
+        val gone = goneMs(state, nowMs, originMs = state.podRunAtMs, riderSignMs = riderSignMs) ?: since(nowMs, openedAtMs, riderSignMs)
+        return gone < ScreenKeepPanel.limitMs(noDashStopMinutes)
+    }
+
+    private fun since(nowMs: Long, fromMs: Long, riderSignMs: Long?): Long = (nowMs - if (riderSignMs == null) fromMs else maxOf(fromMs, riderSignMs)).coerceAtLeast(0L)
 }
 
 /**
