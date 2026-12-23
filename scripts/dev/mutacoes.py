@@ -11014,9 +11014,9 @@ MUTATIONS += [
     ("papel Escolha: sem imagem escolhida o passeio tenta a grade", MAIN + "card/CardChoice.kt",
      "cardImage == null -> listOf(CardTry(CardKind.LEGIBILITY))", "cardImage == null -> fallbacks", ["CardChoiceTest"]),
     ("papel Migração: o endereço que não abre deixa o endereço antigo", MAIN + "card/WallpaperMigration.kt",
-     "is WallpaperStore.Outcome.Failed -> Result(REauSettings.DEFAULT_CARD, WallpaperProblem.OLD_PICTURE)", "is WallpaperStore.Outcome.Failed -> Result(cardImage, WallpaperProblem.OLD_PICTURE)", ["WallpaperMigrationTest"]),
+     "else -> Result(REauSettings.DEFAULT_CARD, WallpaperProblem.OLD_PICTURE)", "else -> Result(cardImage, WallpaperProblem.OLD_PICTURE)", ["WallpaperMigrationTest"]),
     ("papel Migração: o endereço que não abre não avisa", MAIN + "card/WallpaperMigration.kt",
-     "is WallpaperStore.Outcome.Failed -> Result(REauSettings.DEFAULT_CARD, WallpaperProblem.OLD_PICTURE)", "is WallpaperStore.Outcome.Failed -> Result(REauSettings.DEFAULT_CARD, null)", ["WallpaperMigrationTest"]),
+     "else -> Result(REauSettings.DEFAULT_CARD, WallpaperProblem.OLD_PICTURE)", "else -> Result(REauSettings.DEFAULT_CARD, null)", ["WallpaperMigrationTest"]),
     ("papel Migração: o endereço que abre não vira a cópia", MAIN + "card/WallpaperMigration.kt",
      "WallpaperStore.Outcome.Done -> Result(REauSettings.OWN_CARD, null)", "WallpaperStore.Outcome.Done -> Result(cardImage, null)", ["WallpaperMigrationTest"]),
     ("papel Migração: o que não precisa de migração é aberto", MAIN + "card/WallpaperMigration.kt",
@@ -12255,7 +12255,7 @@ MUTATIONS += [
     ("papel3 Galeria: o exemplo é copiado de novo a cada marca", IN,
      "        if (store.hasPicture()) return true\n", "", ["WallpaperExamplesTest"]),
     ("papel3 Galeria: o padrão escolhido deixa as imagens marcadas", IN,
-     "if (before == REauSettings.DEFAULT_CARD && gallery.state().marked.isNotEmpty()) gallery.update { it.unmarkedAll() }", "gallery.state()", ["WallpaperEditorIsWiredTest"]),
+     "if (before == REauSettings.DEFAULT_CARD && gallery.state().marked.isNotEmpty()) writtenOrNull { gallery.update { it.unmarkedAll() } }", "gallery.state()", ["WallpaperEditorIsWiredTest"]),
     ("papel3 Galeria: tocar na miniatura não a põe à vista", MAIN + "MainActivity.kt",
      "onGalleryLook = wallpaperIntake::focus,", "onGalleryLook = {},", ["WallpaperEditorIsWiredTest"]),
     ("papel3 Galeria: o intervalo aparece com uma só marcada", MAIN + "ui/WallpaperScreen.kt",
@@ -19509,6 +19509,32 @@ MUTATIONS += [
     (_P0 + "o 0 m de qualquer manobra deixa de valer", _P0F, "!g.active || g.maneuverType != DEPART_TYPE || ", "!g.active || ", _P0T),
     (_P0 + "a partida com distância também some", _P0F, " || g.distanceToManeuverMeters != 0) return g", ") return g", _P0T),
     (_P0 + "a distância da rota deixada para trás fica", _P0F, "        known = null\n        return g.copy", "        return g.copy", _P0T),
+]
+
+# Galeria sem espaço (23/12/2026): o arquivo da galeria que não se grava não derruba o app nem muda marca ou ajuste pela metade.
+_GS = "Galeria sem espaço: "
+_GSF = MAIN + "card/WallpaperIntake.kt"
+_GST = ["WallpaperIntakeFullPhoneTest"]
+MUTATIONS += [
+    (_GS + "a falha do disco escapa", _GSF, "} catch (e: IOException) {", "} catch (e: java.util.zip.ZipException) {", _GST),
+    (_GS + "o cancelamento é engolido", _GSF, "} catch (e: IOException) {", "} catch (e: Exception) {", _GST),
+    (_GS + "reservar o nome cai", _GSF, "writtenOrNull { gallery.reserve() } ?: return noRoom", "gallery.reserve()", _GST),
+    (_GS + "pôr na galeria cai", _GSF, "writtenOrNull { gallery.adopt(id) } == null", "gallery.adopt(id) == null", _GST),
+    (_GS + "a foto que não entrou é dita como guardada", _GSF, "        return kept\n", "        return outcome\n", _GST),
+    (_GS + "a pasta da foto que não entrou fica", _GSF, "        if (kept != WallpaperStore.Outcome.Done) gallery.discard(id)\n", "", _GST),
+    (_GS + "marcar cai", _GSF, "writtenOrNull { gallery.update { it.toggled(entry) } } ?: return@launch refused()", "gallery.update { it.toggled(entry) }", _GST),
+    (_GS + "olhar cai", _GSF, "writtenOrNull { gallery.update { it.focused(entry) } } ?: return@launch refused()", "gallery.update { it.focused(entry) }", _GST),
+    (_GS + "remover cai", _GSF, "writtenOrNull { gallery.delete(entry) } ?: return@launch refused()", "gallery.delete(entry)", _GST),
+    (_GS + "o intervalo cai", _GSF, "writtenOrNull { gallery.update { it.withInterval(interval) } } ?: return@launch refused()", "gallery.update { it.withInterval(interval) }", _GST),
+    (_GS + "a abertura do app cai", _GSF, "isNotEmpty()) writtenOrNull { gallery.update { it.unmarkedAll() } }", "isNotEmpty()) gallery.update { it.unmarkedAll() }", _GST),
+    (_GS + "a recusa não avisa", _GSF, "    private fun refused() {\n        WallpaperNotice.raise(WallpaperProblem.NO_ROOM)\n", "    private fun refused() {\n", _GST),
+    (_GS + "a recusa não manda a tela ler de novo", _GSF, "raise(WallpaperProblem.NO_ROOM)\n        changed()\n", "raise(WallpaperProblem.NO_ROOM)\n", _GST),
+    (_GS + "voltar ao padrão deixa o ajuste sem as marcas", _GSF, "return@launch settle(gallery.state())", "return@launch", _GST),
+    (_GS + "voltar ao padrão não avisa", _GSF, "                WallpaperNotice.raise(WallpaperProblem.NO_ROOM)\n", "", _GST),
+    (_GS + "a passagem da imagem antiga perde o endereço", MAIN + "card/WallpaperMigration.kt",
+     "                WallpaperProblem.NO_ROOM -> Result(cardImage, outcome.problem)\n", "", ["WallpaperMigrationTest", "WallpaperIntakeFullPhoneTest"]),
+    (_GS + "o disco cheio ao criar o arquivo é dito como ilegível", MAIN + "card/WallpaperProblem.kt",
+     "        error is OutOfMemoryError ->", "        error is java.io.FileNotFoundException -> WallpaperProblem.NOT_READABLE\n        error is OutOfMemoryError ->", ["WallpaperProblemsTest"]),
 ]
 
 if __name__ == "__main__":

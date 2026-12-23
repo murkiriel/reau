@@ -1,6 +1,5 @@
 package com.reau.app.card
 
-import java.io.FileNotFoundException
 import java.io.IOException
 
 /**
@@ -47,8 +46,8 @@ object WallpaperProblems {
     fun ofChoosing(error: Throwable): WallpaperProblem = when {
         error is WallpaperFailure -> error.problem
         error is SecurityException -> WallpaperProblem.NO_ACCESS
-        error is FileNotFoundException -> WallpaperProblem.NOT_READABLE
         error is OutOfMemoryError -> WallpaperProblem.TOO_BIG
+        // Before any other word on the file: a full disk may also be said by a file that could not be created (FileNotFoundException).
         error is IOException && error.message.orEmpty().contains(NO_SPACE, ignoreCase = true) -> WallpaperProblem.NO_ROOM
         else -> WallpaperProblem.NOT_READABLE
     }

@@ -25,6 +25,12 @@ class WallpaperMigrationTest {
     }
 
     @Test
+    fun `a phone with no room keeps the address for the next opening and says there is no room`() {
+        val result = WallpaperMigration.run(old) { WallpaperStore.Outcome.Failed(WallpaperProblem.NO_ROOM) }
+        assertEquals(WallpaperMigration.Result(old, WallpaperProblem.NO_ROOM), result)
+    }
+
+    @Test
     fun `a choice made meanwhile leaves nothing to carry over or to tell`() {
         assertNull(WallpaperMigration.run(old) { WallpaperStore.Outcome.Superseded })
     }

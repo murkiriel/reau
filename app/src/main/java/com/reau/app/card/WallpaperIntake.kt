@@ -9,16 +9,23 @@ import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 /**
  * What the rider does with the wallpaper's gallery, at the moment he does it, off the main thread: the picture the system's picker gave is copied into the app's own folder (a new picture of the
  * gallery, [WallpaperStore]) and only when that worked is it kept and marked, so the one that was there stays if it did not and the rider is told why ([WallpaperNotice]); a picture of the gallery
  * is marked or not, looked at, removed; the slides' interval is chosen. Whatever changes, the wallpaper on the dash is drawn again at once ([ProjectionService.redrawCard]) and [changed] says the screen
- * is to read the settings again (what the gallery shows is read again by itself, [WallpaperChanges]).
+ * is to read the settings again (what the gallery shows is read again by itself, [WallpaperChanges]). A gallery whose file cannot be written (a phone with no room left) keeps everything as it was,
+ * marks and settings alike, and the rider is told ([WallpaperProblem.NO_ROOM]); the app never falls for it ([writtenOrNull]).
  */
 @Suppress("TooManyFunctions") // one small entry per thing the rider does with the gallery (pick, mark, look, remove, interval, reset) and one per step of each
-class WallpaperIntake(private val context: Context, private val scope: CoroutineScope, private val changed: () -> Unit) {
-    private val gallery get() = WallpaperImaging.galleryOf(context)
+class WallpaperIntake(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val galleryOf: () -> WallpaperGallery = { WallpaperImaging.galleryOf(context) },
+    private val changed: () -> Unit,
+) {
+    private val gallery get() = galleryOf()
 
     /**
      * The picture at [uri], a picker's answer, taken now as a new picture of the gallery and the one looked at ([WallpaperGalleryState.adopted]): with none or one picture marked it is the only
@@ -32,12 +39,14 @@ class WallpaperIntake(private val context: Context, private val scope: Coroutine
     }
 
     /** The picture [open] gives, taken into a folder of the gallery of its own: kept and marked if it worked, thrown away if not. */
-    private fun take(open: () -> java.io.InputStream?): WallpaperStore.Outcome {
+    internal fun take(open: () -> java.io.InputStream?): WallpaperStore.Outcome {
         val gallery = gallery
-        val id = gallery.reserve()
+        val noRoom = WallpaperStore.Outcome.Failed(WallpaperProblem.NO_ROOM)
+        val id = writtenOrNull { gallery.reserve() } ?: return noRoom
         val outcome = WallpaperPick.importBounded(gallery.store(id), IMPORT_MS, open)
-        if (outcome == WallpaperStore.Outcome.Done) gallery.adopt(id) else gallery.discard(id)
-        return outcome
+        val kept = if (outcome == WallpaperStore.Outcome.Done && writtenOrNull { gallery.adopt(id) } == null) noRoom else outcome
+        if (kept != WallpaperStore.Outcome.Done) gallery.discard(id)
+        return kept
     }
 
     /** What the settings and the screen become after a picture was taken ([WallpaperPick.applied]); with the wallpaper on the dash, the new picture goes there now. */
@@ -76,29 +85,35 @@ class WallpaperIntake(private val context: Context, private val scope: Coroutine
             val gallery = gallery
             if (entry !in gallery.state().marked && !kept(entry)) return@launch changed()
             WallpaperNotice.clear()
-            settle(gallery.update { it.toggled(entry) })
+            settle(writtenOrNull { gallery.update { it.toggled(entry) } } ?: return@launch refused())
         }
     }
 
     /** The rider looked at [entry]: the preview shows it and "Ajustar a imagem" is for it. */
     fun focus(entry: String) {
         scope.launch {
-            if (kept(entry)) gallery.update { it.focused(entry) }
+            if (kept(entry)) writtenOrNull { gallery.update { it.focused(entry) } } ?: return@launch refused()
             changed()
         }
     }
 
     /** The rider's own picture [entry] is removed from the gallery and from the phone. */
     fun delete(entry: String) {
-        scope.launch { settle(gallery.delete(entry)) }
+        scope.launch { settle(writtenOrNull { gallery.delete(entry) } ?: return@launch refused()) }
     }
 
     /** The slides' [interval]: the dash reads it by itself the next time it looks at the gallery. */
     fun interval(interval: SlideInterval) {
         scope.launch {
-            gallery.update { it.withInterval(interval) }
+            writtenOrNull { gallery.update { it.withInterval(interval) } } ?: return@launch refused()
             changed()
         }
+    }
+
+    /** A change of the gallery could not be written: nothing of it was made, the rider is told and the screen reads again what is there. */
+    private fun refused() {
+        WallpaperNotice.raise(WallpaperProblem.NO_ROOM)
+        changed()
     }
 
     /** The gallery [after] a change reaches the settings and the dash. */
@@ -120,7 +135,7 @@ class WallpaperIntake(private val context: Context, private val scope: Coroutine
             val settings = SettingsStore.open(context)
             val gallery = gallery
             val before = settings.load().cardImage
-            if (before == REauSettings.DEFAULT_CARD && gallery.state().marked.isNotEmpty()) gallery.update { it.unmarkedAll() }
+            if (before == REauSettings.DEFAULT_CARD && gallery.state().marked.isNotEmpty()) writtenOrNull { gallery.update { it.unmarkedAll() } }
             val result = WallpaperMigration.run(before) { address -> take { context.contentResolver.openInputStream(address.toUri()) } } ?: return@launch
             // Read again: the rider may have changed other settings while the picture was being taken.
             val fresh = settings.load()
@@ -136,7 +151,11 @@ class WallpaperIntake(private val context: Context, private val scope: Coroutine
     fun reset() {
         WallpaperNotice.clear()
         scope.launch {
-            gallery.update { it.unmarkedAll() }
+            // The screen has saved the default picture already: with the marks still there, the setting goes back to them ([settle]).
+            if (writtenOrNull { gallery.update { it.unmarkedAll() } } == null) {
+                WallpaperNotice.raise(WallpaperProblem.NO_ROOM)
+                return@launch settle(gallery.state())
+            }
             ProjectionService.redrawCard(context)
         }
     }
@@ -145,4 +164,12 @@ class WallpaperIntake(private val context: Context, private val scope: Coroutine
         /** The longest the system's picker answer is waited for while it is copied and decoded; a provider (a cloud gallery) that stalls ends the choice there. */
         const val IMPORT_MS = 60_000L
     }
+}
+
+/** What [change] of the gallery's file gives, or null when the file could not be written: the gallery is then as it was ([WallpaperGallery.update]: all of it or nothing). Only a failure of the disk is taken here. */
+internal fun <T : Any> writtenOrNull(change: () -> T): T? = try {
+    change()
+} catch (e: IOException) {
+    RideDiagnostics.log("wallpaper", "the gallery could not be written, nothing changed (${e.javaClass.simpleName})")
+    null
 }

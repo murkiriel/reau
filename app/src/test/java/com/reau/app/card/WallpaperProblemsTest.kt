@@ -16,6 +16,7 @@ class WallpaperProblemsTest {
         assertEquals(WallpaperProblem.TOO_BIG, WallpaperProblems.ofChoosing(OutOfMemoryError()))
         assertEquals(WallpaperProblem.NO_ROOM, WallpaperProblems.ofChoosing(IOException("write failed: ENOSPC (No space left on device)")))
         assertEquals(WallpaperProblem.NO_ROOM, WallpaperProblems.ofChoosing(IOException("NO SPACE LEFT")))
+        assertEquals(WallpaperProblem.NO_ROOM, WallpaperProblems.ofChoosing(FileNotFoundException("img/u1/incoming.tmp.1: open failed: ENOSPC (No space left on device)")))
     }
 
     @Test
