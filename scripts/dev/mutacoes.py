@@ -11326,13 +11326,9 @@ OFFLINE_VAR = "REAU_GRADLE_OFFLINE"
 # o que o cartão, o aviso e a linha dos Ajustes abrem.
 MUTATIONS += [
     ("download/apk: o endereço de uma tag sem forma vale", MAIN + "update/ReleaseApk.kt",
-     'val tagOk = SAFE_TAG.matches(wanted) && ".." !in wanted', "val tagOk = true", ["ReleaseApkTest"]),
-    ("download/apk: a tag com duas voltas seguidas vale", MAIN + "update/ReleaseApk.kt",
-     'val tagOk = SAFE_TAG.matches(wanted) && ".." !in wanted', "val tagOk = SAFE_TAG.matches(wanted)", ["ReleaseApkTest"]),
+     'val tagOk = SAFE_TAG.matches(wanted)', "val tagOk = true", ["ReleaseApkTest"]),
     ("download/apk: o nome do arquivo pode ter pasta, consulta ou qualquer coisa", MAIN + "update/ReleaseApk.kt",
-     'tagOk && APK_NAME.matches(name) && ".." !in name', 'tagOk && ".." !in name', ["ReleaseApkTest"]),
-    ("download/apk: o nome com duas voltas seguidas vale", MAIN + "update/ReleaseApk.kt",
-     'tagOk && APK_NAME.matches(name) && ".." !in name', "tagOk && APK_NAME.matches(name)", ["ReleaseApkTest"]),
+     'tagOk && APK_NAME.matches(name)', 'tagOk', ["ReleaseApkTest"]),
     ("download/apk: qualquer endereço do GitHub vale e não só o do repositório do projeto", MAIN + "update/ReleaseApk.kt",
      'const val DOWNLOAD_PREFIX = ReleaseCheck.RELEASES_PREFIX + "releases/download/"', 'const val DOWNLOAD_PREFIX = "https://github.com/"', ["ReleaseApkTest"]),
     ("download/apk: o endereço pode ser de qualquer lugar do repositório e não só de releases/download", MAIN + "update/ReleaseApk.kt",

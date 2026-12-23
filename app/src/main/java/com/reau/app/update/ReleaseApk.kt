@@ -73,8 +73,9 @@ internal object ReleaseApk {
         // Under the very tag: an address without it (`.../download/REau.apk`) or under another one is not this release's.
         val rest = whole.takeIf { isOwn(it, DOWNLOAD_PREFIX) }?.substring(DOWNLOAD_PREFIX.length)?.takeIf { it.startsWith("$wanted/") } ?: return null
         val name = rest.substring(wanted.length + 1)
-        val tagOk = SAFE_TAG.matches(wanted) && ".." !in wanted
-        return whole.takeIf { tagOk && APK_NAME.matches(name) && ".." !in name }
+        // Two dots in a row, in the tag or in the name, were already refused by [isOwn], which looks at all that follows the prefix.
+        val tagOk = SAFE_TAG.matches(wanted)
+        return whole.takeIf { tagOk && APK_NAME.matches(name) }
     }
 
     /**
