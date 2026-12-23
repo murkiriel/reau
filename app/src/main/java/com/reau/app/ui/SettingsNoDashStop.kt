@@ -13,7 +13,7 @@ import com.reau.app.ui.components.RowButton
 import com.reau.app.ui.components.SegmentedRow
 import com.reau.app.ui.components.SwitchRow
 
-/** How long the projection waits for a dash that is gone before it turns itself off (5, 10, 20 minutes, or never). */
+/** How long the projection waits for a dash (in the pod mode, a Tripper Pod) that is gone before it turns itself off (5, 10, 20 minutes, or never). */
 @Composable
 internal fun NoDashStop(s: REauSettings, change: (REauSettings) -> Unit) {
     val options = REauSettings.NO_DASH_STOP_MINUTES.map { minutes ->

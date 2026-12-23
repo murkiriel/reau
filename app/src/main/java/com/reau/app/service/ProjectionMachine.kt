@@ -146,6 +146,8 @@ data class Projection(
     val podMode: Boolean = false,
     /** The pod's link, in [podMode] only. */
     val pod: PodLink = PodLink.OFF,
+    /** When the pod mode went [Phase.RUNNING]: what the absence of a Pod never linked counts from, for the turn off by itself. */
+    val podRunAtMs: Long = 0L,
     /**
      * When the Pod's link was last lost, in [podMode] only: null while it is linked, and before it ever was. A Pod that ended the link to go back to its clock is lost too, though [pod] stays
      * [PodLink.READY] ([ProjectionEvent.PodChanged.onClock]). The tries to get it back keep the first instant.
@@ -309,6 +311,9 @@ sealed interface ProjectionEvent {
      */
     data class PodChanged(val link: PodLink, val failure: PodFailure? = null, val onClock: Boolean = false) : ProjectionEvent
 
+    /** A look at whether the Pod has been gone too long (the Tripper Pod mode); [riderSignMs]: the last sign of the rider ([PodRiderSigns]), null with none. */
+    data class PodAwayDue(val riderSignMs: Long?) : ProjectionEvent
+
     /** The network server was switched on or off while the projection runs. */
     data class NetworkServer(val on: Boolean) : ProjectionEvent
 
@@ -358,7 +363,7 @@ sealed interface ProjectionEffect {
     data object CancelWifiOffWait : ProjectionEffect
 
     /** The projection is stopping by itself because the dash has been gone for [afterMs] (the rider's limit): say so to the rider. */
-    data class NotifyNoDash(val afterMs: Long) : ProjectionEffect
+    data class NotifyNoDash(val afterMs: Long, val pod: Boolean = false) : ProjectionEffect
 }
 
 data class Step(val state: Projection, val effects: List<ProjectionEffect>)
@@ -424,7 +429,7 @@ object ProjectionMachine {
         ProjectionEvent.Start -> start(state, card = false)
         ProjectionEvent.StartCard -> start(state, card = true)
         ProjectionEvent.StartPodMode -> start(state, card = false, podMode = true)
-        ProjectionEvent.Prepared -> prepared(state)
+        ProjectionEvent.Prepared -> prepared(state, nowMs)
         is ProjectionEvent.PrepareFailed -> prepareFailed(state, event.reason)
         ProjectionEvent.Stop -> stop(state)
         is ProjectionEvent.CardFailed -> cardFailed(state, event.reason)
@@ -449,6 +454,7 @@ object ProjectionMachine {
         is ProjectionEvent.WifiRadio -> wifiRadio(state, event.on, nowMs)
         ProjectionEvent.WifiOffWaitOver -> Step(state.copy(wifiOffLasted = state.wifiOff), emptyList())
         is ProjectionEvent.PodChanged -> podChanged(state, event, nowMs)
+        is ProjectionEvent.PodAwayDue -> podAwayDue(state, event.riderSignMs, nowMs, noDashStopMs)
         is ProjectionEvent.NetworkServer -> ProjectionNetworkRule.switched(state, event.on)
         is ProjectionEvent.AndroidAutoVideo -> androidAutoVideo(state, event.silent)
         is ProjectionEvent.PodWatched -> podWatched(state, event.watched)
@@ -515,14 +521,14 @@ object ProjectionMachine {
             Step(Projection(phase = Phase.PREPARING, card = card, podMode = podMode), listOf(ProjectionEffect.Prepare))
         }
 
-    private fun prepared(state: Projection): Step =
+    private fun prepared(state: Projection, nowMs: Long): Step =
         if (state.phase != Phase.PREPARING) {
             Step(state, emptyList())
         } else {
             val running = state.copy(phase = Phase.RUNNING, androidAuto = AaLinkState.CONNECTING)
             if (state.podMode) {
                 // The pod takes the dash's place: Android Auto runs (it needs its head unit alive) and the link to the pod begins; no dash, no picture.
-                Step(running.copy(dash = DashLink.OFF, pod = PodLink.SCANNING), listOf(ProjectionEffect.StartAndroidAuto, ProjectionEffect.StartPod))
+                Step(running.copy(dash = DashLink.OFF, pod = PodLink.SCANNING, podRunAtMs = nowMs), listOf(ProjectionEffect.StartAndroidAuto, ProjectionEffect.StartPod))
             } else if (state.networkServer) {
                 // The browser's server is on: Android Auto is for the browser and the dash is not looked for (switched off, it is: see ProjectionNetworkRule).
                 Step(running.copy(dash = DashLink.OFF), listOf(ProjectionEffect.StartAndroidAuto))
@@ -608,6 +614,17 @@ object ProjectionMachine {
         } else {
             Step(state.copy(pod = link, podWasReady = state.podWasReady || link == PodLink.READY, podFailure = why, podLostAtMs = lostAt), emptyList())
         }
+    }
+
+    /**
+     * The Pod's turn off by itself: a Pod gone, with no sign of the rider, for the rider's [limitMs] ([PodAway.goneMs]; 0 or less is never) stops the projection by the same way, and with
+     * the same notice, as a dash gone that long ([dashRetryDue]).
+     */
+    private fun podAwayDue(state: Projection, riderSignMs: Long?, nowMs: Long, limitMs: Long): Step {
+        val gone = PodAway.goneMs(state, nowMs, originMs = state.podRunAtMs, riderSignMs = riderSignMs)
+        if (gone == null || limitMs <= 0 || gone < limitMs) return Step(state, emptyList())
+        val stopped = stop(state)
+        return Step(stopped.state, listOf(ProjectionEffect.NotifyNoDash(limitMs, pod = true)) + stopped.effects)
     }
 
     /** A try held back ([ProjectionEvent.DashHeld]): connecting becomes dropped again, the retry is asked for with the wait of the tries so far, and no try is added. */

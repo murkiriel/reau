@@ -25,6 +25,8 @@ class ProjectionController(
     private val noDashStopMs: () -> Long = { ProjectionMachine.NO_DASH_STOP_MS },
     /** How long the app still stays out of a quiet dash's way ([com.reau.app.dash.QuietGrace], a test build's): no connection before it is over; 0: none. */
     private val quietGraceMs: () -> Long = { 0L },
+    /** The last sign of the rider ([PodRiderSigns]), read at each look at a Pod that is gone. */
+    private val riderSignMs: () -> Long? = { null },
 ) {
     /** What the effects do. The service implements them; a test records them. */
     @Suppress("TooManyFunctions") // one per effect, and the pod mode's two have empty defaults
@@ -66,6 +68,10 @@ class ProjectionController(
     private var wifiWaitCalledOff: (() -> Unit)? = null
     @Volatile private var wifiWaitNumber = 0
 
+    // The periodic look at a Pod that is gone, in the pod mode only: what calls it off, and which chain it is, so that an old one finds it is not the current one.
+    private var podLookCalledOff: (() -> Unit)? = null
+    @Volatile private var podLookNumber = 0
+
     fun submit(event: ProjectionEvent) {
         synchronized(lock) {
             queue.addLast(event)
@@ -101,6 +107,15 @@ class ProjectionController(
             if (mine == retryNumber) {
                 val grace = quietGraceMs()
                 if (grace > 0L) scheduleRetry(mine, minOf(grace, QUIET_POLL_MS)) else submit(ProjectionEvent.DashRetryDue)
+            }
+        }
+    }
+
+    private fun lookAtThePodLater(mine: Int) {
+        podLookCalledOff = ports.schedule(POD_LOOK_MS) {
+            if (mine == podLookNumber) {
+                submit(ProjectionEvent.PodAwayDue(runCatching(riderSignMs).getOrNull()))
+                if (mine == podLookNumber) lookAtThePodLater(mine)
             }
         }
     }
@@ -144,11 +159,20 @@ class ProjectionController(
                 ProjectionEffect.StopAndroidAuto -> ports.stopAndroidAuto()
                 ProjectionEffect.StartDash -> ports.startDash()
                 ProjectionEffect.StopDash -> ports.stopDash()
-                ProjectionEffect.StartPod -> ports.startPod()
-                ProjectionEffect.StopPod -> ports.stopPod()
+                // The look is set first: a pod that fails to start is a pod that is gone all the same.
+                ProjectionEffect.StartPod -> {
+                    lookAtThePodLater(++podLookNumber)
+                    ports.startPod()
+                }
+                ProjectionEffect.StopPod -> {
+                    podLookNumber++
+                    podLookCalledOff?.invoke()
+                    podLookCalledOff = null
+                    ports.stopPod()
+                }
                 is ProjectionEffect.NotifyNoDash -> {
                     val minutes = (effect.afterMs / 60_000).toInt()
-                    log("projection: no dash for $minutes min, stopping by itself")
+                    log("projection: no ${if (effect.pod) "Tripper Pod" else "dash"} for $minutes min, stopping by itself")
                     onNoDashStop(minutes)
                 }
                 ProjectionEffect.StartVideo -> ports.startVideo()
@@ -193,9 +217,9 @@ class ProjectionController(
         }
     }
 
-    /** The limit is looked up only for the event that uses it (a retry coming due), so the settings are not read at every event. */
+    /** The limit is looked up only for the events that use it (a retry coming due, a look at the Pod), so the settings are not read at every event. */
     private fun limitFor(event: ProjectionEvent): Long {
-        if (event != ProjectionEvent.DashRetryDue) return ProjectionMachine.NO_DASH_STOP_MS
+        if (event != ProjectionEvent.DashRetryDue && event !is ProjectionEvent.PodAwayDue) return ProjectionMachine.NO_DASH_STOP_MS
         return runCatching(noDashStopMs).getOrDefault(ProjectionMachine.NO_DASH_STOP_MS)
     }
 
@@ -208,6 +232,9 @@ class ProjectionController(
 
         /** The steps in which the wait for a quiet dash is looked at again ([com.reau.app.dash.QuietGrace.POLL_MS]). */
         private const val QUIET_POLL_MS = com.reau.app.dash.QuietGrace.POLL_MS
+
+        /** How often the pod mode looks at whether the Pod has been gone too long: the turn off comes at most this much after the rider's time. */
+        const val POD_LOOK_MS = 30_000L
 
         /** [delayMs] as the machine asked, cut to [VISIBLE_RETRY_MS] when the dash is in the scan and refusing. */
         fun retryWait(delayMs: Long, dashVisible: Boolean): Long =

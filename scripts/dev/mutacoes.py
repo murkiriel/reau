@@ -14007,9 +14007,9 @@ MUTATIONS += [
     ('Pod E4: a partida do modo Pod não começa o Pod', MAIN + 'service/ProjectionMachine.kt',
      'listOf(ProjectionEffect.StartAndroidAuto, ProjectionEffect.StartPod))', 'listOf(ProjectionEffect.StartAndroidAuto))', PODMACHINE),
     ('Pod E4: a partida do modo Pod começa com o Pod desligado', MAIN + 'service/ProjectionMachine.kt',
-     'dash = DashLink.OFF, pod = PodLink.SCANNING)', 'dash = DashLink.OFF, pod = PodLink.OFF)', PODMACHINE),
+     'dash = DashLink.OFF, pod = PodLink.SCANNING, podRunAtMs', 'dash = DashLink.OFF, pod = PodLink.OFF, podRunAtMs', PODMACHINE),
     ('Pod E4: a partida do modo Pod também liga o servidor de rede', MAIN + 'service/ProjectionMachine.kt',
-     'dash = DashLink.OFF, pod = PodLink.SCANNING)', 'dash = DashLink.OFF, networkServer = true, pod = PodLink.SCANNING)', PODMACHINE),
+     'dash = DashLink.OFF, pod = PodLink.SCANNING, podRunAtMs', 'dash = DashLink.OFF, networkServer = true, pod = PodLink.SCANNING, podRunAtMs', PODMACHINE),
     ('Pod E4: o começo não guarda o modo Pod', MAIN + 'service/ProjectionMachine.kt',
      'Projection(phase = Phase.PREPARING, card = card, podMode = podMode)', 'Projection(phase = Phase.PREPARING, card = card)', PODMACHINE),
     ('Pod E4: o começo do modo Pod não é o modo Pod', MAIN + 'service/ProjectionMachine.kt',
@@ -14056,9 +14056,9 @@ MUTATIONS += [
     ('Pod E4: o servidor de rede é ouvido no modo Pod', MAIN + 'service/ProjectionNetworkRule.kt',
      'state.card || state.podMode || on ==', 'state.card || on ==', PODMACHINE),
     ('Pod E4: o efeito de começar o Pod para o Pod', MAIN + 'service/ProjectionController.kt',
-     'ProjectionEffect.StartPod -> ports.startPod()', 'ProjectionEffect.StartPod -> ports.stopPod()', PODCONTROLLER),
+     '                    ports.startPod()\n', '                    ports.stopPod()\n', PODCONTROLLER),
     ('Pod E4: o efeito de parar o Pod não é feito', MAIN + 'service/ProjectionController.kt',
-     'ProjectionEffect.StopPod -> ports.stopPod()', 'ProjectionEffect.StopPod -> Unit', PODCONTROLLER),
+     '                    ports.stopPod()\n                }', '                }', PODCONTROLLER),
     ('Pod E4: o modo cartão pode estar no modo Pod', MAIN + 'service/SidesChoice.kt',
      '!card && com.reau.app.settings.PanelChoice.enabled(debugBuild) && settings()', 'com.reau.app.settings.PanelChoice.enabled(debugBuild) && settings()', PODCHOICE),
     ('Pod E4: a chave desligada é o modo Pod', MAIN + 'service/SidesChoice.kt',
@@ -15436,8 +15436,6 @@ MUTATIONS += [
      'ModeRow("dash_caller", Serves.BOTH)', 'ModeRow("dash_caller", Serves.DASH)', ['SettingsByPanelTest']),
     ('Ajustes por painel: o lado da via some no Pod', MAIN + 'ui/SettingsScreen.kt',
      'ModeRow("driving_side", Serves.BOTH)', 'ModeRow("driving_side", Serves.DASH)', ['SettingsByPanelTest']),
-    ('Ajustes por painel: desligar sozinho sem o painel aparece no Pod', MAIN + 'ui/SettingsScreen.kt',
-     'ModeRow("no_dash_stop", Serves.DASH)', 'ModeRow("no_dash_stop", Serves.BOTH)', ['SettingsByPanelTest']),
     ('Ajustes por painel: os avisos falados somem no Pod', MAIN + 'ui/SettingsScreen.kt',
      'ModeRow("spoken_alerts", Serves.BOTH)', 'ModeRow("spoken_alerts", Serves.DASH)', ['SettingsByPanelTest']),
     ('Ajustes por painel: os avisos falados do Pod dizem o painel sumiu', MAIN + 'ui/SettingsScreen.kt',
@@ -19696,6 +19694,22 @@ MUTATIONS += [
      "if (after.podLinked && !before.podLinked) screenKeeper.panelBack()", "", _PAT),
     ("Sinais do piloto: a rota do Android Auto não é ouvida", MAIN + "service/PodSides.kt", "PodRiderSigns.shared.guidance(guidance)", "Unit", _PAT + ["PodSidesTest"]),
     ("Sinais do piloto: o toque na tela não é ouvido", MAIN + "MainActivity.kt", "com.reau.app.service.PodRiderSigns.shared.touched()", "Unit", _PAT),
+]
+
+# Tripper Pod (23/12/2026): o "Desligar sozinho" também no modo Pod.
+_PAO = ["PodAutoOffTest"]
+_PAC = MAIN + "service/ProjectionController.kt"
+MUTATIONS += [
+    ("Pod desliga: a opção nunca também desliga", _PAM, "gone == null || limitMs <= 0 || gone < limitMs", "gone == null || gone < limitMs", _PAO),
+    ("Pod desliga: um minuto antes do tempo", _PAM, "gone == null || limitMs <= 0 || gone < limitMs", "gone == null || limitMs <= 0 || gone < limitMs - 60_000L", _PAO),
+    ("Pod desliga: sem o aviso", _PAM, "listOf(ProjectionEffect.NotifyNoDash(limitMs, pod = true)) + stopped.effects", "stopped.effects", _PAO),
+    ("Pod desliga: a conta ignora o início da projeção", _PAM, "originMs = state.podRunAtMs, riderSignMs = riderSignMs", "originMs = 0L, riderSignMs = riderSignMs", _PAO),
+    ("Pod desliga: os sinais do piloto não são lidos", _PAM, "originMs = state.podRunAtMs, riderSignMs = riderSignMs", "originMs = state.podRunAtMs, riderSignMs = null", _PAO),
+    ("Pod desliga: a olhada não é marcada", _PAC, "lookAtThePodLater(++podLookNumber)", "Unit", _PAO),
+    ("Pod desliga: só uma olhada", _PAC, "if (mine == podLookNumber) lookAtThePodLater(mine)", "Unit", _PAO),
+    ("Pod desliga: o tempo escolhido não vale para o Pod", _PAC, " && event !is ProjectionEvent.PodAwayDue) return", ") return", _PAO),
+    ("Pod desliga: o serviço não passa os sinais", MAIN + "service/ProjectionService.kt", "riderSignMs = { PodRiderSigns.shared.look(this) },", "", _PAO),
+    ("Pod desliga: o ajuste some do modo Pod", MAIN + "ui/SettingsScreen.kt", 'ModeRow("no_dash_stop", Serves.BOTH)', 'ModeRow("no_dash_stop", Serves.DASH)', ["SettingsByPanelTest"]),
 ]
 
 if __name__ == "__main__":

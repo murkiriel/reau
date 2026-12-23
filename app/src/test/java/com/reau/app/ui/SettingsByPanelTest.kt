@@ -72,7 +72,7 @@ class SettingsByPanelTest {
     }
 
     @Test
-    fun `the group of the dash's lines has them all in the dash mode and three in the pod mode`() {
+    fun `the group of the dash's lines has them all in the dash mode and four in the pod mode`() {
         assertEquals(
             listOf(
                 "dash_phone_status", "dash_caller", "dash_music", "dash_album_art", "dash_maneuver_ring", "dash_volume_card", "dash_call_card", "driving_side", "no_dash_stop",
@@ -80,7 +80,7 @@ class SettingsByPanelTest {
             ),
             onDashRows(s, {}, pod = false).map { it.tag },
         )
-        assertEquals(listOf("dash_caller", "driving_side", "spoken_alerts"), onDashRows(s, {}, pod = true).map { it.tag })
+        assertEquals(listOf("dash_caller", "driving_side", "no_dash_stop", "spoken_alerts"), onDashRows(s, {}, pod = true).map { it.tag })
         // The two lines the pod shares have the words that fit it (not "on the dash", not the alerts of a dash that goes), and the dash mode keeps the old words.
         val screen = File(src, "java/com/reau/app/ui/SettingsScreen.kt").readText()
         assertTrue(screen.contains("stringResource(PodCardsLook.callerTitle(pod)), s.dashCaller,"))
