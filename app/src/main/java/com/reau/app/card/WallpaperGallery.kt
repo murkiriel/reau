@@ -58,18 +58,28 @@ class WallpaperGallery(
         dirOf(id).deleteRecursively()
     }
 
-    /** The rider's own picture [id] is gone from the gallery and from the phone. The examples are not removed (they are the app's own). */
-    fun delete(id: String): WallpaperGalleryState {
+    /**
+     * The rider's own picture [id] is gone from the gallery and from the phone. The examples are not removed (they are the app's own). Its files go first, so a removal also makes room on a full
+     * phone, and the gallery is written after; if even then it cannot be, the picture is out all the same: what is read never has a picture with no folder ([read]).
+     */
+    fun delete(id: String): WallpaperGalleryState = synchronized(LOCK) {
         require(WallpaperGalleryState.isUserId(id)) { "only a picture of the rider's own is deleted" }
-        val kept = update { it.without(id) }
+        val kept = read().without(id).checked(examples)
         discard(id)
-        return kept
+        try {
+            write(kept)
+        } catch (e: IOException) {
+            log("wallpaper: a picture was removed and the gallery could not be written yet (${e.javaClass.simpleName})")
+        }
+        kept
     }
 
     private fun read(): WallpaperGalleryState {
         migrate()
         val text = runCatching { stateFile.takeIf { it.isFile }?.readText() }.getOrNull()
-        val state = WallpaperGalleryState.parse(text).checked(examples)
+        val written = WallpaperGalleryState.parse(text)
+        // A picture whose folder is gone (removed when the file could not be written, [delete]) is not in the gallery.
+        val state = written.copy(users = written.users.filter { WallpaperGalleryState.isUserId(it) && dirOf(it).isDirectory }).checked(examples)
         // A name is never given twice: the folders that are there count, even when the file that counted them is gone or did not read.
         val highest = runCatching { File(root, IMAGES).list().orEmpty() }.getOrDefault(emptyArray()).filter(WallpaperGalleryState::isUserId)
             .maxOfOrNull { it.removePrefix(WallpaperGalleryState.USER_PREFIX).toInt() } ?: 0

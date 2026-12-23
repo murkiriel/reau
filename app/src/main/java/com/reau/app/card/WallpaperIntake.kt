@@ -99,7 +99,7 @@ class WallpaperIntake(
 
     /** The rider's own picture [entry] is removed from the gallery and from the phone. */
     fun delete(entry: String) {
-        scope.launch { settle(writtenOrNull { gallery.delete(entry) } ?: return@launch refused()) }
+        scope.launch { settle(gallery.delete(entry)) }
     }
 
     /** The slides' [interval]: the dash reads it by itself the next time it looks at the gallery. */

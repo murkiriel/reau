@@ -121,7 +121,32 @@ class WallpaperIntakeFullPhoneTest {
     fun `a look that cannot be written leaves the one before`() = changesNothing { intake.focus("u1") }
 
     @Test
-    fun `a removal that cannot be written removes nothing`() = changesNothing { intake.delete("u1") }
+    fun `a removal goes through, and makes room, even when the gallery cannot be written`() {
+        gallery.update { it.toggled("u1") }
+        full()
+        intake.delete("u1")
+        assertEquals(emptyList<Throwable>(), fallen)
+        assertFalse("the space is given back", gallery.dirOf("u1").exists())
+        assertEquals("what is read has no picture that is gone", listOf("u2"), gallery.state().users)
+        assertEquals("the other stays on the dash", setOf("u2"), gallery.state().marked)
+        assertEquals(listOf("u2"), gallery.playlist())
+        assertEquals(REauSettings.OWN_CARD, settings.load().cardImage)
+        assertNull("it was done: nothing to tell", WallpaperNotice.problem.value)
+        roomAgain()
+        intake.interval(SlideInterval.FIVE_MINUTES)
+        assertFalse("the next change writes it", "u1" in File(root, "gallery.txt").readText())
+        assertEquals("its name is not given again", "u3", gallery.reserve())
+    }
+
+    @Test
+    fun `the only marked picture removed on a full phone brings the default one back`() {
+        full()
+        intake.delete("u2")
+        assertEquals(listOf("u1"), gallery.state().users)
+        assertTrue(gallery.state().marked.isEmpty())
+        assertNull(gallery.state().focus)
+        assertEquals(REauSettings.DEFAULT_CARD, settings.load().cardImage)
+    }
 
     @Test
     fun `an interval that cannot be written is not chosen`() = changesNothing { intake.interval(SlideInterval.FIVE_MINUTES) }
