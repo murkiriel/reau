@@ -271,6 +271,7 @@
     <string name="about_data_what">휴대전화의 Android Auto와 오토바이 계기판을 잇는 로컬 브리지입니다. 화면을 맞추고 음악, 발신자, 휴대전화 상태를 더해 계기판의 Wi-Fi로 보냅니다.</string>
     <string name="about_data_leaves_title">휴대전화 밖으로 나가는 것</string>
     <string name="about_data_leaves">계기판으로는 계기판의 Wi-Fi를 통해 화면이, 스위치가 켜져 있으면 음악, 발신자, 휴대전화 상태가 갑니다. 인터넷으로는 선택 사항인 날씨와 업데이트 확인만, 탭할 때나 하루 한 번 나갑니다.</string>
+    <string name="about_data_pod">Bluetooth로 회전 안내와 거리, 시각, 주간 또는 야간 표시, 전화가 울리는지 여부, 배터리 부족과 네트워크 없음 경고가 가며, Pod의 Bluetooth 주소는 암호화되어 휴대전화에 남습니다.</string>
     <string name="about_data_abroad_title">인터넷 서비스</string>
     <string name="about_data_abroad">반올림한 위치와 IP 주소는 유럽에 있는 Open-Meteo로, REau 버전과 IP 주소는 미국에 있는 GitHub로 갑니다.</string>
     <string name="about_data_web_title">브라우저(직접 켠 경우에만)</string>

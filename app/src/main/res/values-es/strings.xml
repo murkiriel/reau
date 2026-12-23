@@ -277,6 +277,7 @@
     <string name="about_data_what">Un puente local entre Android Auto y el tablero de la moto: adapta la imagen, con música, quién llama y estado del teléfono, y la envía por el Wi-Fi del tablero.</string>
     <string name="about_data_leaves_title">Qué sale del teléfono</string>
     <string name="about_data_leaves">Al tablero, por Wi-Fi: la imagen y, con interruptores activados, música, quién llama y estado del teléfono; a internet, solo el clima opcional y la búsqueda de actualizaciones al tocar o a diario.</string>
+    <string name="about_data_pod">Por Bluetooth van maniobras y distancias, hora, día o noche, llamada sonando y avisos de batería baja y sin red; la dirección Bluetooth del Pod queda en el teléfono, cifrada.</string>
     <string name="about_data_abroad_title">Servicios en internet</string>
     <string name="about_data_abroad">La posición redondeada y la dirección IP van a Open-Meteo, en Europa; la versión de REau y la dirección IP van a GitHub, en Estados Unidos.</string>
     <string name="about_data_web_title">El navegador (solo si lo activas)</string>

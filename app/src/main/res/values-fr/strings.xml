@@ -273,6 +273,7 @@
     <string name="about_data_what">Un pont local entre l\'Android Auto du téléphone et le tableau de bord de la moto : il adapte l\'image, avec la musique, l\'appelant et l\'état du téléphone, et l\'envoie par le Wi-Fi du tableau de bord.</string>
     <string name="about_data_leaves_title">Ce qui sort du téléphone</string>
     <string name="about_data_leaves">Vers le tableau de bord, par son Wi-Fi : l\'image et, réglages activés, la musique, l\'appelant et l\'état du téléphone ; vers internet, seulement la météo facultative et la vérification des mises à jour, sur un appui ou chaque jour.</string>
+    <string name="about_data_pod">Par Bluetooth partent les manœuvres et distances, l\'heure, le jour ou la nuit, un appel qui sonne et les alertes de batterie faible et d\'absence de réseau ; l\'adresse Bluetooth du Pod reste sur le téléphone, chiffrée.</string>
     <string name="about_data_abroad_title">Services sur internet</string>
     <string name="about_data_abroad">La position arrondie et l\'adresse IP vont à Open-Meteo, en Europe ; la version de REau et l\'adresse IP vont à GitHub, aux États-Unis.</string>
     <string name="about_data_web_title">Le navigateur (seulement si vous l\'activez)</string>

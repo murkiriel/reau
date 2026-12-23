@@ -272,6 +272,7 @@
     <string name="about_data_what">Eine lokale Brücke zwischen dem Android Auto des Handys und dem Dashboard des Motorrads: Es passt das Bild an, mit Musik, Anrufer und Handystatus, und sendet es über das WLAN des Dashboards.</string>
     <string name="about_data_leaves_title">Was das Handy verlässt</string>
     <string name="about_data_leaves">Ans Dashboard, über dessen WLAN: das Bild und, bei eingeschalteten Schaltern, Musik, Anrufer und Handystatus; ins Internet nur das optionale Wetter und die Update-Prüfung, auf Tippen oder täglich.</string>
+    <string name="about_data_pod">Per Bluetooth gehen Manöver und Entfernungen, Uhrzeit, Tag oder Nacht, ein klingelnder Anruf und Hinweise auf schwachen Akku und fehlendes Netz; die Bluetooth-Adresse des Pods bleibt verschlüsselt auf dem Handy.</string>
     <string name="about_data_abroad_title">Dienste im Internet</string>
     <string name="about_data_abroad">Die gerundete Position und die IP-Adresse gehen an Open-Meteo in Europa; die REau-Version und die IP-Adresse gehen an GitHub in den Vereinigten Staaten.</string>
     <string name="about_data_web_title">Der Browser (nur wenn du ihn einschaltest)</string>

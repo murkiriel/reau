@@ -268,6 +268,7 @@
     <string name="about_data_what">फ़ोन के Android Auto और बाइक के डैश के बीच एक लोकल ब्रिज: यह तस्वीर को डैश के हिसाब से ढालता है, संगीत, कॉल करने वाले और फ़ोन की स्थिति के साथ, और उसे डैश के वाई-फ़ाई से भेजता है।</string>
     <string name="about_data_leaves_title">फ़ोन से क्या बाहर जाता है</string>
     <string name="about_data_leaves">डैश को, उसके वाई-फ़ाई से: तस्वीर और, स्विच चालू होने पर, संगीत, कॉल करने वाला और फ़ोन की स्थिति; इंटरनेट पर, सिर्फ़ वैकल्पिक मौसम और अपडेट की जाँच, टैप करने पर या रोज़।</string>
+    <string name="about_data_pod">Bluetooth से मोड़ और दूरियाँ, समय, दिन या रात, बजती कॉल और कम बैटरी और नेटवर्क न होने की चेतावनियाँ जाती हैं; Pod का Bluetooth पता फ़ोन पर एन्क्रिप्टेड रहता है।</string>
     <string name="about_data_abroad_title">इंटरनेट की सेवाएँ</string>
     <string name="about_data_abroad">गोल की हुई लोकेशन और IP पता Open-Meteo को जाते हैं, जो यूरोप में है; REau का वर्शन और IP पता GitHub को जाते हैं, जो अमेरिका में है।</string>
     <string name="about_data_web_title">ब्राउज़र (सिर्फ़ आप चालू करें तो)</string>

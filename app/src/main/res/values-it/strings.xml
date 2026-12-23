@@ -273,6 +273,7 @@
     <string name="about_data_what">Un ponte locale tra l\'Android Auto del telefono e il cruscotto della moto: adatta l\'immagine, con musica, chiamante e stato del telefono, e la invia sul Wi-Fi del cruscotto.</string>
     <string name="about_data_leaves_title">Cosa esce dal telefono</string>
     <string name="about_data_leaves">Al cruscotto, sul suo Wi-Fi: l\'immagine e, con gli interruttori attivi, musica, chiamante e stato del telefono; a internet, solo il meteo facoltativo e il controllo degli aggiornamenti, con un tocco o ogni giorno.</string>
+    <string name="about_data_pod">Via Bluetooth vanno manovre e distanze, ora, giorno o notte, chiamata in arrivo e avvisi di batteria scarica e rete assente; l\'indirizzo Bluetooth del Pod resta sul telefono, cifrato.</string>
     <string name="about_data_abroad_title">Servizi su internet</string>
     <string name="about_data_abroad">La posizione arrotondata e l\'indirizzo IP vanno a Open-Meteo, in Europa; la versione di REau e l\'indirizzo IP vanno a GitHub, negli Stati Uniti.</string>
     <string name="about_data_web_title">Il browser (solo se lo attivi)</string>

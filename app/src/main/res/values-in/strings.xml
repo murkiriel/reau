@@ -271,6 +271,7 @@
     <string name="about_data_what">Jembatan lokal antara Android Auto di ponsel dan dasbor motor: menyesuaikan gambar, dengan musik, penelepon, dan status ponsel, lalu mengirimkannya lewat Wi-Fi dasbor.</string>
     <string name="about_data_leaves_title">Yang keluar dari ponsel</string>
     <string name="about_data_leaves">Ke dasbor, lewat Wi-Fi-nya: gambar dan, dengan sakelar aktif, musik, penelepon, dan status ponsel; ke internet hanya cuaca opsional dan pemeriksaan pembaruan, saat diketuk atau setiap hari.</string>
+    <string name="about_data_pod">Lewat Bluetooth dikirim manuver dan jarak, jam, siang atau malam, panggilan yang berdering, serta peringatan baterai lemah dan tanpa jaringan; alamat Bluetooth Pod tetap di ponsel, terenkripsi.</string>
     <string name="about_data_abroad_title">Layanan di internet</string>
     <string name="about_data_abroad">Posisi yang dibulatkan dan alamat IP dikirim ke Open-Meteo di Eropa; versi REau dan alamat IP dikirim ke GitHub di Amerika Serikat.</string>
     <string name="about_data_web_title">Browser (hanya jika Anda mengaktifkannya)</string>

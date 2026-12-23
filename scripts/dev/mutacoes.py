@@ -19537,5 +19537,13 @@ MUTATIONS += [
      "        error is OutOfMemoryError ->", "        error is java.io.FileNotFoundException -> WallpaperProblem.NOT_READABLE\n        error is OutOfMemoryError ->", ["WallpaperProblemsTest"]),
 ]
 
+# Os seus dados e o Pod (23/12/2026): a tela diz o que vai ao Tripper Pod e o que fica guardado dele.
+MUTATIONS += [
+    ("Dados e Pod: a parte do Pod sai da tela", MAIN + "ui/AboutDataScreen.kt",
+     '    Part("pod", R.drawable.ic_ms_two_wheeler, R.string.panel_pod_name, R.string.about_data_pod),\n', "", ["AboutDataTextTest", "AboutDataRuleTest"]),
+    ("Dados e Pod: um idioma não diz que o endereço do Pod fica guardado", "app/src/main/res/values-pt/strings.xml",
+     "; o endereço Bluetooth do Pod fica no celular, cifrado.", ".", ["AboutDataTextTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

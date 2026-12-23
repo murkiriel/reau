@@ -17,7 +17,7 @@ class AboutDataTextTest {
 
     @Test
     fun `no part is longer than a short paragraph`() {
-        for (part in listOf("what", "leaves", "abroad", "stays", "sensors", "kept", "control", "reach", "web")) {
+        for (part in listOf("what", "leaves", "pod", "abroad", "stays", "sensors", "kept", "control", "reach", "web")) {
             val body = text("about_data_$part")
             assertTrue("$part tem ${body.length} caracteres: $body", body.length <= 340)
         }
@@ -59,6 +59,18 @@ class AboutDataTextTest {
             )
             assertFalse("$language/privacy.html names a country of the reader", country.containsMatchIn(privacy.replace(Regex("""<[^>]+>"""), " ")))
         }
+    }
+
+    /** What goes to the Tripper Pod and what is kept of it, in the ten languages, as the privacy page of the site says. */
+    @Test
+    fun `the page says what goes to the Pod over Bluetooth and that its address stays encrypted on the phone`() {
+        for (folder in listOf("values", "values-pt", "values-es", "values-it", "values-de", "values-fr", "values-hi", "values-th", "values-in", "values-ko")) {
+            val body = Regex("""<string name="about_data_pod">(.*?)</string>""").find(File("src/main/res/$folder/strings.xml").readText())?.groupValues?.get(1).orEmpty()
+            assertTrue("$folder: what goes and what stays: $body", Regex("Bluetooth").findAll(body).count() == 2 && "Pod" in body)
+        }
+        val pod = text("about_data_pod")
+        assertTrue(pod, listOf("manobras", "hora", "dia ou noite", "chamada tocando", "bateria fraca", "sem rede", "fica no celular, cifrado").all { it in pod })
+        assertTrue("the part is on the page", File("src/main/java/com/reau/app/ui/AboutDataScreen.kt").readText().contains("R.string.panel_pod_name, R.string.about_data_pod),"))
     }
 
     @Test
