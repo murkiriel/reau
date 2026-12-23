@@ -41,8 +41,8 @@
     <string name="notif_text_bind_refused">Android hat das WLAN des Dashboards mehrmals hintereinander abgelehnt. Schalte jedes VPN und den automatischen Wechsel zwischen WLAN und Mobilfunk aus; hilft das nicht, schalte das WLAN des Handys aus und wieder ein. REau versucht es weiter</string>
     <string name="notif_title_no_dash_stopped">Projektion ausgeschaltet</string>
     <plurals name="notif_text_no_dash_stopped">
-        <item quantity="one">Das Dashboard war %1$d Minute lang weg, deshalb hat REau angehalten. Schalte es wieder ein, wenn das Motorrad an ist</item>
-        <item quantity="other">Das Dashboard war %1$d Minuten lang weg, deshalb hat REau angehalten. Schalte es wieder ein, wenn das Motorrad an ist</item>
+        <item quantity="one">Das Dashboard war %1$d Minute lang weg, deshalb hat REau angehalten. Schalte ihn wieder ein, wenn das Motorrad an ist</item>
+        <item quantity="other">Das Dashboard war %1$d Minuten lang weg, deshalb hat REau angehalten. Schalte ihn wieder ein, wenn das Motorrad an ist</item>
     </plurals>
     <plurals name="notif_text_no_pod_stopped">
         <item quantity="one">REau war %1$d Minute lang ohne Tripper Pod und ohne Zeichen von dir, deshalb hat er angehalten. Schalte ihn wieder ein, wenn du fährst</item>
