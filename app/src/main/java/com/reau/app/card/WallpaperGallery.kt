@@ -25,9 +25,9 @@ class WallpaperGallery(
     /** The gallery as it is (what was kept, with a single picture of an earlier version carried over; never throws: a file that does not read is the empty gallery). */
     fun state(): WallpaperGalleryState = synchronized(LOCK) { read() }
 
-    /** The gallery after [change], kept at once (all of it or nothing); the pictures' own files are not touched. */
+    /** The gallery after [change], kept at once (all of it or nothing, an [IOException] saying nothing); the pictures' own files are not touched. */
     fun update(change: (WallpaperGalleryState) -> WallpaperGalleryState): WallpaperGalleryState = synchronized(LOCK) {
-        change(read()).checked(examples).also(::write)
+        change(read()).checked(examples).also(::keep)
     }
 
     /** The pictures marked, in the order they come (what the slides play). */
@@ -44,7 +44,7 @@ class WallpaperGallery(
     /** A name for a picture of the rider's own that is about to be taken (it is in the gallery only when [adopt] says so). */
     fun reserve(): String = synchronized(LOCK) {
         val (counted, id) = read().reserved()
-        write(counted)
+        keep(counted)
         id
     }
 
@@ -67,7 +67,7 @@ class WallpaperGallery(
         val kept = read().without(id).checked(examples)
         discard(id)
         try {
-            write(kept)
+            keep(kept)
         } catch (e: IOException) {
             log("wallpaper: a picture was removed and the gallery could not be written yet (${e.javaClass.simpleName})")
         }
@@ -86,6 +86,15 @@ class WallpaperGallery(
         return if (state.nextUser > highest) state else state.copy(nextUser = highest + 1)
     }
 
+    // A change of the rider's. While a single picture of an earlier version is still to be moved ([migrate] failed just now), nothing is written: `gallery.txt` is what says the move is done, and
+    // that picture is the only copy there is.
+    private fun keep(state: WallpaperGalleryState) {
+        if (singlePending()) throw IOException("the picture of an earlier version is still to be moved")
+        write(state)
+    }
+
+    private fun singlePending(): Boolean = !stateFile.isFile && File(root, WallpaperStore.ORIGINAL).length() > 0L
+
     private fun write(state: WallpaperGalleryState) {
         root.mkdirs()
         val temp = File(root, "$STATE.tmp")
@@ -101,9 +110,8 @@ class WallpaperGallery(
      */
     @Suppress("TooGenericExceptionCaught") // a move that fails leaves the old files where they are, and the next read tries again
     private fun migrate() {
-        if (stateFile.isFile) return
+        if (!singlePending()) return
         val original = File(root, WallpaperStore.ORIGINAL)
-        if (original.length() == 0L) return
         try {
             val (counted, id) = WallpaperGalleryState().reserved()
             val dir = dirOf(id)

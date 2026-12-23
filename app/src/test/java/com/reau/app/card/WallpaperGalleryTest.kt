@@ -164,6 +164,23 @@ class WallpaperGalleryTest {
     }
 
     @Test
+    fun `while the single picture could not be moved no change is written over it, and it is moved when it can be`() {
+        root.mkdirs()
+        File(root, WallpaperStore.ORIGINAL).writeText("original of old")
+        // Only the copy fails (a file stands where the picture's folder goes); the small file of the gallery could be written.
+        File(root, "img").writeText("in the way")
+        val gallery = gallery()
+        assertTrue(runCatching { gallery.reserve() }.exceptionOrNull() is java.io.IOException)
+        assertTrue(runCatching { gallery.update { it.toggled("x_a") } }.exceptionOrNull() is java.io.IOException)
+        assertFalse("nothing says the move is done", File(root, "gallery.txt").exists())
+        assertEquals("original of old", File(root, WallpaperStore.ORIGINAL).readText())
+        File(root, "img").delete()
+        gallery.update { it.toggled("x_a") }
+        assertEquals(setOf("u1", "x_a"), gallery.state().marked)
+        assertEquals("original of old", gallery.store("u1").originalFile.readText())
+    }
+
+    @Test
     fun `a folder with a gallery file is not migrated again, and one with no picture is not either`() {
         val gallery = gallery()
         gallery.update { it.toggled("x_a") }
