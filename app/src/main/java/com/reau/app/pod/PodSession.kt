@@ -61,7 +61,8 @@ enum class PodFailure { NOT_FOUND, PIN_REFUSED, PIN_TIMEOUT }
  *    false): whoever keeps the pairing across runs should keep it only when confirmed, so that the next connection without a confirmation asks for the PIN
  *    again (`21 01`). The rider has 2 minutes for the PIN. While it waits, a version ping goes out every 2 s.
  *    While no pod is kept ([PodTransport.podKept]) the device connected to is a candidate: only `20 01` makes it the pod kept ([PodTransport.confirmPod]). One whose link ends before that is
- *    forgotten and goes behind the others of this search ([PodTransport.podFailed]); one whose PIN fails gives its place to any other device that shows in the next scan window, and the session
+ *    connected to again directly, once; at the second link lost, or with no direct try possible, it is forgotten and goes behind the others of this search ([PodTransport.podFailed]);
+ *    one whose PIN fails gives its place to any other device that shows in the next scan window, and the session
  *    gives up only when none does.
  * 3. READY: the screen asked for ([show]) is written at once if it is news and again every second whatever it is (the pod drops the link some 5 s after
  *    the last one). While a call rings ([setCallRinging]) only `40 05` goes, every second, and the screen waits; when the call ends the screen goes again at
@@ -165,6 +166,9 @@ class PodSession(
     /** Why the PIN of a candidate failed, while the scan that follows looks for another device; null at any other time. */
     private var pinFailure: PodFailure? = null
 
+    /** The candidate lost a link once and is to be connected to again directly, or is being: the next link lost sends it behind the others. */
+    private var secondTry = false
+
     /** When [PodState.BLUETOOTH_OFF] looks at the Bluetooth by itself next, and whether it began from a ready link with no screen wanted ([bluetoothChanged]). */
     private var bluetoothPollAtMs = NEVER
     private var offToStandby = false
@@ -204,6 +208,7 @@ class PodSession(
         failures = 0
         preferScan = false
         pinFailure = null
+        secondTry = false
         transport.newSearch()
         searchStartMs = now
         beginSearch(now)
@@ -264,6 +269,12 @@ class PodSession(
     private fun resumeAfterBluetoothOff(now: Long) {
         val standby = offToStandby && !wantsLink()
         offToStandby = false
+        secondTry = false
+        // After a PIN that failed the search was to end with that window: this is a new one, in which that device may be asked again.
+        if (pinFailure != null) {
+            pinFailure = null
+            transport.newSearch()
+        }
         failures = 0
         preferScan = true
         searchStartMs = now
@@ -502,6 +513,8 @@ class PodSession(
             setState(PodState.CONNECTING)
             transport.connect()
         } else {
+            // The candidate that lost a link was found too long ago for the direct try: it goes behind the others now.
+            if (secondTry) candidateFailed()
             scanning = true
             scanStartMs = now
             setState(PodState.SCANNING)
@@ -543,6 +556,7 @@ class PodSession(
         if (transport.podKept) return giveUp(why)
         log("pod: the PIN of a device not known failed ($why), looking for another one")
         transport.podFailed(atPin = true)
+        secondTry = false
         transport.disconnect()
         reset()
         preferScan = true
@@ -550,15 +564,22 @@ class PodSession(
         beginSearch(now)
     }
 
-    /** A link that ended before the handshake did: a candidate gives its place to the next one, found by a scan. */
+    /** A link that came up and ended before the PIN was taken: with a weak signal the pod does that too, so the same device is connected to again directly, once ([beginSearch]). */
     private fun candidateDropped() {
+        if (transport.podKept) return
+        if (secondTry) candidateFailed() else secondTry = true
+    }
+
+    /** A candidate gives its place to the next one, found by a scan. */
+    private fun candidateFailed() {
+        secondTry = false
         if (transport.podKept) return
         transport.podFailed(atPin = false)
         preferScan = true
     }
 
     private fun connectFailed(now: Long, cause: PodDropCause) {
-        candidateDropped()
+        candidateFailed()
         transport.disconnect()
         preferScan = true
         failures++
@@ -666,6 +687,7 @@ class PodSession(
 
     private fun becomeReady(now: Long) {
         failures = 0
+        secondTry = false
         searchStartMs = now
         writer.lastOkMs = now
         setState(PodState.READY)

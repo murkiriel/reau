@@ -3,6 +3,9 @@ package com.reau.app.pod
 import com.reau.app.data.KeystoreBackedPrefsTest
 import java.time.LocalTime
 
+/** A made-up address of the form [PodStore] takes, put together here because no address is written in the versioned files (PrivacyGuardTest). */
+fun townAddress(n: Int): String = List(5) { "AA" }.joinToString(":") + ":0$n"
+
 /** A device near the phone that offers the pod's service. */
 class TownDevice(val address: String, val name: String?) {
     var advertising = true

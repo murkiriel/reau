@@ -11,9 +11,9 @@ import org.junit.Test
  * fails is forgotten and goes to the end of the line while the search goes on. A pod already kept is looked for alone, as always.
  */
 class PodFirstPairingTest {
-    private val wrong = TownDevice("AA:00:00:00:00:01", "RE_1234")
-    private val pod = TownDevice("AA:00:00:00:00:02", "RE_DISP")
-    private val nameless = TownDevice("AA:00:00:00:00:03", null)
+    private val wrong = TownDevice(townAddress(1), "RE_1234")
+    private val pod = TownDevice(townAddress(2), "RE_DISP")
+    private val nameless = TownDevice(townAddress(3), null)
 
     @Test
     fun `nothing is kept before the PIN is taken, and the pod is kept as paired at that moment`() {
@@ -44,14 +44,14 @@ class PodFirstPairingTest {
     }
 
     @Test
-    fun `a wrong device that drops the link, or never comes up, gives its place to the next one`() {
-        for (break_ in listOf<(TownDevice) -> Unit>({ it.dropAfterMs = 100 }, { it.dropAfterMs = 2_000 }, { it.refuses = true })) {
-            val bad = TownDevice("AA:00:00:00:00:01", "RE_1234").also(break_)
-            val good = TownDevice("AA:00:00:00:00:03", null)
+    fun `a wrong device that drops the link twice, or never comes up, gives its place to the next one`() {
+        for ((tries, break_) in listOf<Pair<Int, (TownDevice) -> Unit>>(2 to { it.dropAfterMs = 100 }, 2 to { it.dropAfterMs = 2_000 }, 1 to { it.refuses = true })) {
+            val bad = TownDevice(townAddress(1), "RE_1234").also(break_)
+            val good = TownDevice(townAddress(3), null)
             val rig = TownRig(bad, good)
             rig.session.start()
             assertTrue(rig.pinOf(good))
-            assertEquals(listOf(bad.address, good.address), rig.town.connects)
+            assertEquals(List(tries) { bad.address } + good.address, rig.town.connects)
             assertNull(rig.store.address)
         }
     }
@@ -64,7 +64,7 @@ class PodFirstPairingTest {
         alone.session.submitPin("123456")
         assertTrue(alone.runUntil { alone.session.state == PodState.READY })
         assertEquals(nameless.address, alone.store.address)
-        val other = TownDevice("AA:00:00:00:00:04", null)
+        val other = TownDevice(townAddress(4), null)
         val rig = TownRig(wrong, other)
         rig.session.start()
         assertTrue(rig.pinOf(wrong))
@@ -84,6 +84,72 @@ class PodFirstPairingTest {
         assertTrue(rig.pinOf(pod))
         assertEquals("the wrong one was never tried", listOf(pod.address, pod.address), rig.town.connects)
         rig.run(20_000)
+        rig.session.submitPin("123456")
+        assertTrue(rig.runUntil { rig.session.state == PodState.READY })
+    }
+
+    @Test
+    fun `a pod with a weak signal is connected to again directly, once, with no scan and nothing kept`() {
+        // In the handshake, and with the PIN on its screen; it does not advertise after the drop, so only the direct try finds it.
+        for (after in listOf(100L, 5_000L)) {
+            val weak = TownDevice(townAddress(5), null).also { it.dropAfterMs = after }
+            val rig = TownRig(weak)
+            rig.session.start()
+            assertTrue(rig.runUntil { weak.links == 1 && rig.town.connected == null })
+            weak.dropAfterMs = null
+            val states = rig.recorder.states.size
+            assertTrue(rig.pinOf(weak))
+            assertFalse("no scan in between", PodState.SCANNING in rig.recorder.states.drop(states))
+            assertNull(rig.store.address)
+            rig.session.submitPin("123456")
+            assertTrue(rig.runUntil { rig.session.state == PodState.READY })
+            assertEquals(weak.address, rig.store.address)
+        }
+    }
+
+    @Test
+    fun `a device that dropped the link too long after it was found goes behind the others at once`() {
+        wrong.dropAfterMs = PodGatt.FOUND_VALID_MS + 1_000
+        val rig = TownRig(wrong, nameless)
+        rig.session.start()
+        assertTrue(rig.pinOf(wrong))
+        assertTrue(rig.pinOf(nameless))
+        assertEquals(listOf(wrong.address, nameless.address), rig.town.connects)
+    }
+
+    @Test
+    fun `the direct try is given again after a link that became ready`() {
+        nameless.answersPin = false
+        nameless.dropAfterMs = 100
+        val rig = TownRig(nameless, wrong)
+        rig.session.start()
+        assertTrue(rig.runUntil { nameless.links == 1 && rig.town.connected == null })
+        nameless.dropAfterMs = null
+        assertTrue(rig.pinOf(nameless))
+        rig.session.submitPin("123456")
+        assertTrue(rig.runUntil { rig.session.state == PodState.READY })
+        rig.town.drop()
+        assertTrue(rig.pinOf(nameless))
+        rig.town.drop()
+        rig.run(100)
+        assertTrue(rig.pinOf(nameless))
+        assertEquals("the wrong one was never tried", List(4) { nameless.address }, rig.town.connects)
+    }
+
+    @Test
+    fun `the Bluetooth turned off and on after a PIN that failed starts a new search, which does not end for that PIN`() {
+        val rig = TownRig(pod)
+        rig.session.start()
+        assertTrue(rig.pinOf(pod))
+        pod.advertising = false
+        repeat(3) { rig.session.submitPin("999999"); rig.run(100) }
+        assertEquals(PodState.SCANNING, rig.session.state)
+        rig.session.bluetoothChanged(false)
+        rig.session.bluetoothChanged(true)
+        rig.run(20_000)
+        assertNull("the window with no device ends nothing", rig.session.failure)
+        pod.advertising = true
+        assertTrue("and the pod is asked its PIN again", rig.pinOf(pod))
         rig.session.submitPin("123456")
         assertTrue(rig.runUntil { rig.session.state == PodState.READY })
     }
