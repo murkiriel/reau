@@ -19632,6 +19632,8 @@ MUTATIONS += [
     (_PU + "o Pod não lê a escolha", MAIN + "service/PodSides.kt", "NavUnits.podImperial(tuned.podDistanceUnit, region) },", "NavUnits.imperial(null, region) },", _PUT),
     (_PU + "a troca não é dita no registro do Pod", MAIN + "service/PodSides.kt", "if (before.podDistanceUnit != settings.podDistanceUnit) {", "if (false) {", _PUT),
     (_PU + "a troca não chega à projeção ligada", MAIN + "service/LiveTuning.kt", " || before.podDistanceUnit != after.podDistanceUnit", "", ["PodDistanceUnitTest", "LiveTuningTest"]),
+    ("Lado da via: a troca não chega à projeção ligada", MAIN + "service/LiveTuning.kt", "before.drivingSideMode != after.drivingSideMode || ", "", ["LiveTuningTest"]),
+    ("Painel mudo: a troca não chega à projeção ligada", MAIN + "service/LiveTuning.kt", " || before.quietReaction != after.quietReaction", "", ["LiveTuningTest"]),
     ("Modo de bloqueio: a troca não chega à projeção ligada", MAIN + "service/LiveTuning.kt", " || before.lockMode != after.lockMode", "", ["ScreenKeepIsWiredTest", "LiveTuningTest"]),
     ("Ajustes: a mudança com passo não chega à projeção ligada", MAIN + "service/LiveTuning.kt", "        steps(before, after).isNotEmpty() || before.lockMode", "        before.lockMode", ["LiveTuningTest"]),
     ("Ajustes: a tela não pergunta o que chega à projeção ligada", MAIN + "MainActivity.kt", "val refit = LiveTuning.reachesProjection(before, after)", "val refit = LiveTuning.steps(before, after).isNotEmpty()", ["ScreenKeepIsWiredTest", "AdvancedGroupTest"]),

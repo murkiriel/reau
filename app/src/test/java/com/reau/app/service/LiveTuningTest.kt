@@ -110,10 +110,12 @@ class LiveTuningTest {
     }
 
     @Test
-    fun `a running projection is told of what has a step, of the lock mode and of the pod's unit, and not of the rest`() {
+    fun `a running projection is told of what has a step and of what its sides only read, and not of the rest`() {
         assertTrue(LiveTuning.reachesProjection(before, before.copy(density = 240)))
         assertTrue(LiveTuning.reachesProjection(before, before.copy(lockMode = !before.lockMode)))
         assertTrue(LiveTuning.reachesProjection(before, before.copy(podDistanceUnit = com.reau.app.settings.PodDistanceUnit.MILES)))
+        assertTrue(LiveTuning.reachesProjection(before, before.copy(drivingSideMode = com.reau.app.settings.DrivingSideMode.LEFT_HAND)))
+        assertTrue(LiveTuning.reachesProjection(before, before.copy(quietReaction = !before.quietReaction)))
         assertFalse(LiveTuning.reachesProjection(before, before.copy()))
         assertFalse(LiveTuning.reachesProjection(before, before.copy(detailedLog = !before.detailedLog)))
     }

@@ -73,10 +73,11 @@ object LiveTuning {
 
     /**
      * Whether a running projection has to be told of the change ([ProjectionService.refit]): what has a step, and what its sides or the service only read from the settings they were last given,
-     * with nothing to redo: the lock mode and the unit of the Tripper Pod's distances.
+     * with nothing to redo: the lock mode, the unit of the Tripper Pod's distances, the side of the road and the reaction to a quiet dash.
      */
     fun reachesProjection(before: REauSettings, after: REauSettings): Boolean =
-        steps(before, after).isNotEmpty() || before.lockMode != after.lockMode || before.podDistanceUnit != after.podDistanceUnit
+        steps(before, after).isNotEmpty() || before.lockMode != after.lockMode || before.podDistanceUnit != after.podDistanceUnit ||
+            before.drivingSideMode != after.drivingSideMode || before.quietReaction != after.quietReaction
 
     @Suppress("CyclomaticComplexMethod") // one line per step, each a plain comparison
     fun steps(before: REauSettings, after: REauSettings): Set<Step> = buildSet {
