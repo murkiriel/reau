@@ -72,7 +72,7 @@ class VolumeCardIsWiredTest {
 
     @Test
     fun `the joystick's volume step leaves the title's echo to the card unless the card is off`() {
-        val step = live.between("private fun volumeStep(", "/** What the maneuver ring last did")
+        val step = live.between("private fun volumeStep(", "\n    }\n")
         assertTrue(step, "VolumeCards.titleEcho(volumeCard.enabled)" in step)
     }
 

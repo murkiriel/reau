@@ -31,7 +31,7 @@ class VolumeAndSongEchoAreWiredTest {
 
     @Test
     fun `the step asks the phone's volume with the call state, logs the levels, says the level in the title and sends the status at once`() {
-        val step = live.between("private fun volumeStep(", "/** What the maneuver ring last did")
+        val step = live.between("private fun volumeStep(", "\n    }\n")
         assertTrue(step, "setup.volume?.step(step, setup.calls.state())" in step)
         assertTrue(step, "RideDiagnostics.log(\"projection\", change.logLine(step))" in step)
         assertTrue(step, "volumeEcho = com.reau.app.dash.VolumeCards.titleEcho(volumeCard.enabled) { ActionEchoText.volume(ProtocolText.context(words), change) }" in step)
