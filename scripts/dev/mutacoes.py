@@ -19545,5 +19545,15 @@ MUTATIONS += [
      "; o endereço Bluetooth do Pod fica no celular, cifrado.", ".", ["AboutDataTextTest"]),
 ]
 
+# Bitmap.compress não lança com o disco cheio, devolve false (23/12/2026): é falta de espaço, e a imagem antiga guarda o endereço.
+_CW = MAIN + "card/WallpaperImaging.kt"
+_CWT = ["WallpaperPictureWriteTest"]
+MUTATIONS += [
+    ("Compress sem espaço: o false vira imagem ilegível (como era)", _CW,
+     "if (!written) throw WallpaperFailure(WallpaperProblem.NO_ROOM)", 'check(written) { "the picture was not written" }', _CWT),
+    ("Compress sem espaço: o false passa por gravado", _CW, "    if (!written) throw WallpaperFailure(WallpaperProblem.NO_ROOM)\n", "", _CWT),
+    ("Compress sem espaço: a exceção do arquivo perde o nome", _CW, "throw WallpaperFailure(WallpaperProblem.NO_ROOM, e)", "throw IllegalStateException(e)", _CWT),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

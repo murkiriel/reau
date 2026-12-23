@@ -10,6 +10,7 @@ import com.reau.app.data.RideDiagnostics
 import com.reau.app.video.DashGlass
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 
 /**
  * What the wallpaper's picture needs of Android: reading a photo with [ImageDecoder] (it turns the photo upright by its EXIF, reads HEIC where the phone can, takes the first frame of
@@ -50,13 +51,9 @@ object WallpaperImaging : WallpaperStore.Imaging {
         } catch (e: Exception) {
             throw WallpaperFailure(WallpaperProblem.UNSUPPORTED, e)
         }
-        try {
-            // A JPEG has no transparency: what the photo leaves clear goes over black, as in the frame.
-            val flat = if (bitmap.hasAlpha()) over(bitmap) else bitmap
-            original.outputStream().use { check(flat.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it)) { "the copy was not written" } }
-        } catch (e: IOException) {
-            throw WallpaperFailure(WallpaperProblem.NO_ROOM, e)
-        }
+        // A JPEG has no transparency: what the photo leaves clear goes over black, as in the frame.
+        val flat = if (bitmap.hasAlpha()) over(bitmap) else bitmap
+        writePicture(original) { flat.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
         val size = kept ?: WallpaperFrame.Size(bitmap.width, bitmap.height)
         return WallpaperStore.Imaging.Info(mime, width, height, size.w, size.h)
     }
@@ -86,11 +83,7 @@ object WallpaperImaging : WallpaperStore.Imaging {
 
     override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
         val bitmap = bitmapOf(WallpaperPixels.render(readOriginal(original), params).frame)
-        try {
-            frame.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) { "the frame was not written" } }
-        } catch (e: IOException) {
-            throw WallpaperFailure(WallpaperProblem.NO_ROOM, e)
-        }
+        writePicture(frame) { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /** The dash's frame for [picture] as [params] place it ([WallpaperParams.DEFAULT]: whole and centred), black around it and past the glass's rim ([WallpaperFrame.blackOutsideGlass]). */
@@ -100,4 +93,17 @@ object WallpaperImaging : WallpaperStore.Imaging {
         eraseColor(WallpaperFrame.BLACK)
         Canvas(this).drawBitmap(picture, 0f, 0f, null)
     }
+}
+
+/**
+ * [compress] (a [Bitmap.compress]) into [file]. On a full disk it does not throw: Android takes the stream's exception and answers false. Either way the picture was not written for want of
+ * room ([WallpaperProblem.NO_ROOM]), and not because it could not be read.
+ */
+internal fun writePicture(file: File, compress: (OutputStream) -> Boolean) {
+    val written = try {
+        file.outputStream().use(compress)
+    } catch (e: IOException) {
+        throw WallpaperFailure(WallpaperProblem.NO_ROOM, e)
+    }
+    if (!written) throw WallpaperFailure(WallpaperProblem.NO_ROOM)
 }
