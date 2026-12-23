@@ -31,8 +31,11 @@ object RoadWallpaper {
     /** How far apart the sun is looked at to tell whether it is going up. */
     private const val STEP_MS = 60_000L
 
-    /** How often the day is looked at for the sun's highest point: twenty minutes are within a fifth of a degree of it. */
+    /** How often the day is looked at for the sun's highest point: it may be missed by some two degrees where the sun goes overhead, which only moves the midday by a few minutes. */
     private const val SCAN_MS = 20 * 60_000L
+
+    /** The sun is looked at on the quarters of the hour: the times the picture changes at, which a ride log lets one see, do not give away the minute of the sunset and so the place. */
+    private const val LOOK_MS = 15 * 60_000L
 
     // Degrees over the horizon: civil twilight begins the dawn, the low sun is a sunrise or a sunset up to LOW_SUN, the rim touches the horizon at SET, and nautical twilight ends the dusk.
     private const val DAWN_FROM = -6.0
@@ -93,7 +96,7 @@ object RoadWallpaper {
      */
     fun pick(place: DayNight.Place?, condition: WeatherCondition?, epochMs: Long, utcOffsetMs: Long): String {
         if (place == null) return ORIGINAL
-        val versions = versions(moment(place, epochMs), sky(condition))
+        val versions = versions(moment(place, epochMs - Math.floorMod(epochMs, LOOK_MS)), sky(condition))
         val hours = Math.floorDiv(epochMs + utcOffsetMs, HOUR_MS)
         return versions[Math.floorMod(hours + Math.floorDiv(hours, HOURS_PER_DAY), versions.size)]
     }

@@ -54,10 +54,10 @@ class CardSetupTest {
         isTheLegibilityCard(sent())
     }
 
-    /** The built-in wallpaper (the road at dusk; the resource keeps the grid's old name) is the card's default. */
+    /** The built-in wallpaper is the card's default: with no place to go by, the road at dusk (the resource keeps the grid's old name). */
     @Test
     fun withNothingPickedItIsTheBuiltInWallpaper() {
-        SettingsStore.open(context).save(REauSettings())
+        SettingsStore.open(context).save(REauSettings(useLocation = false))
         val wallpaper = android.graphics.BitmapFactory.decodeResource(
             context.resources, com.reau.app.R.drawable.grade_medicao, android.graphics.BitmapFactory.Options().apply { inScaled = false },
         )
@@ -117,7 +117,7 @@ class CardSetupTest {
     @Test
     fun aCopyThatIsGoneIsSaidAndTheDefaultWallpaperIsSentInItsPlace() {
         clearGallery()
-        SettingsStore.open(context).save(REauSettings(cardImage = REauSettings.OWN_CARD))
+        SettingsStore.open(context).save(REauSettings(cardImage = REauSettings.OWN_CARD, useLocation = false))
 
         val failure = runCatching { LiveSides.Setup.forCard(context).card!!.invoke() }.exceptionOrNull()
         assertEquals(WallpaperProblem.MISSING, (failure as WallpaperFailure).problem)

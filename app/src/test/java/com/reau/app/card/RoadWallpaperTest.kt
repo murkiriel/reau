@@ -145,6 +145,13 @@ class RoadWallpaperTest {
     }
 
     @Test
+    fun `the picture follows the sun on the quarters of the hour, so that a change does not tell the minute of the sunset`() {
+        val changes = (0 until 24 * 60).map { at(december, "00:00", -3) + it * 60_000L }
+            .zipWithNext().filter { (a, b) -> RoadWallpaper.pick(saoPaulo, null, a, -3 * 3_600_000L) != RoadWallpaper.pick(saoPaulo, null, b, -3 * 3_600_000L) }.map { it.second }
+        assertTrue("$changes", changes.size > 24 && changes.all { it % (15 * 60_000L) == 0L })
+    }
+
+    @Test
     fun `the versions take turns each hour of the phone's clock and stay within it`() {
         assertEquals(listOf("2a-clear", "2b-clear", "2c-clear"), listOf("07:30", "08:30", "09:30").map { picked(it, null) }.sorted())
         assertEquals(picked("08:00", null), picked("08:59", null))
