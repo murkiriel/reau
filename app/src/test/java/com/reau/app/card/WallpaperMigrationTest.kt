@@ -11,7 +11,7 @@ class WallpaperMigrationTest {
     @Test
     fun `an address that still opens becomes the rider's own copy, with nothing to say`() {
         val asked = mutableListOf<String>()
-        val result = WallpaperMigration.run(old) { asked += it; WallpaperStore.Outcome.Done }
+        val result = WallpaperMigration.run(old, { true }) { asked += it; WallpaperStore.Outcome.Done }
         assertEquals(WallpaperMigration.Result(REauSettings.OWN_CARD, null), result)
         assertEquals(listOf(old), asked)
     }
@@ -19,15 +19,39 @@ class WallpaperMigrationTest {
     @Test
     fun `an address that does not open sends the default picture back and says the old one was lost`() {
         for (why in listOf(WallpaperProblem.NO_ACCESS, WallpaperProblem.NOT_READABLE, WallpaperProblem.UNSUPPORTED, WallpaperProblem.TOO_SLOW)) {
-            val result = WallpaperMigration.run(old) { WallpaperStore.Outcome.Failed(why) }
+            val result = WallpaperMigration.run(old, { true }) { WallpaperStore.Outcome.Failed(why) }
             assertEquals(why.name, WallpaperMigration.Result(REauSettings.DEFAULT_CARD, WallpaperProblem.OLD_PICTURE), result)
         }
     }
 
     @Test
     fun `a phone with no room keeps the address for the next opening and says there is no room`() {
-        val result = WallpaperMigration.run(old) { WallpaperStore.Outcome.Failed(WallpaperProblem.NO_ROOM) }
+        val result = WallpaperMigration.run(old, { true }) { WallpaperStore.Outcome.Failed(WallpaperProblem.NO_ROOM) }
         assertEquals(WallpaperMigration.Result(old, WallpaperProblem.NO_ROOM), result)
+    }
+
+    @Test
+    fun `what may pass keeps the address with nothing said until the last try, and what is for good does not ask`() {
+        val mayPass = listOf(WallpaperProblem.NOT_READABLE, WallpaperProblem.CHOICE_TOO_SLOW, WallpaperProblem.TOO_BIG)
+        for (why in mayPass) {
+            assertEquals(why.name, WallpaperMigration.Result(old, null), WallpaperMigration.run(old, { false }) { WallpaperStore.Outcome.Failed(why) })
+            assertEquals(why.name, WallpaperMigration.Result(REauSettings.DEFAULT_CARD, WallpaperProblem.OLD_PICTURE), WallpaperMigration.run(old, { true }) { WallpaperStore.Outcome.Failed(why) })
+        }
+        for (why in listOf(WallpaperProblem.NO_ACCESS, WallpaperProblem.UNSUPPORTED)) {
+            val result = WallpaperMigration.run(old, { error("not asked") }) { WallpaperStore.Outcome.Failed(why) }
+            assertEquals(why.name, WallpaperMigration.Result(REauSettings.DEFAULT_CARD, WallpaperProblem.OLD_PICTURE), result)
+        }
+        assertEquals("no room is not a try in vain", old, WallpaperMigration.run(old, { error("not asked") }) { WallpaperStore.Outcome.Failed(WallpaperProblem.NO_ROOM) }?.cardImage)
+    }
+
+    @Test
+    fun `the tries are kept from one run of the app to the next, one for each run, and the fifth is the last`() {
+        val prefs = com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs()
+        repeat(4) {
+            val run = WallpaperMigrationTold(prefs)
+            repeat(10) { assertEquals("a turn of the screen is not another try", false, run.lastTry()) }
+        }
+        assertEquals(true, WallpaperMigrationTold(prefs).lastTry())
     }
 
     @Test
@@ -41,14 +65,14 @@ class WallpaperMigrationTest {
 
     @Test
     fun `a choice made meanwhile leaves nothing to carry over or to tell`() {
-        assertNull(WallpaperMigration.run(old) { WallpaperStore.Outcome.Superseded })
+        assertNull(WallpaperMigration.run(old, { true }) { WallpaperStore.Outcome.Superseded })
     }
 
     @Test
     fun `what needs no migration is not touched and nothing is opened`() {
         for (current in listOf(null, REauSettings.DEFAULT_CARD, REauSettings.OWN_CARD)) {
             var opened = false
-            assertNull(current.toString(), WallpaperMigration.run(current) { opened = true; WallpaperStore.Outcome.Done })
+            assertNull(current.toString(), WallpaperMigration.run(current, { true }) { opened = true; WallpaperStore.Outcome.Done })
             assertEquals(false, opened)
         }
     }

@@ -33,7 +33,7 @@ class WallpaperPictureWriteTest {
     private val throws: (OutputStream) -> Boolean = { throw IOException("write failed: ENOSPC (No space left on device)") }
 
     private fun taken(folder: String, imaging: WallpaperStore.Imaging) =
-        WallpaperMigration.run(old) { WallpaperStore(File(tmp.root, folder), imaging).import({ ByteArrayInputStream(byteArrayOf(1)) }) }
+        WallpaperMigration.run(old, { true }) { WallpaperStore(File(tmp.root, folder), imaging).import({ ByteArrayInputStream(byteArrayOf(1)) }) }
 
     @Test
     fun `a picture of an earlier version keeps its address when either file could not be written whole`() {

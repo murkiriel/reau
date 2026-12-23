@@ -136,12 +136,17 @@ class WallpaperIntake(
             val gallery = gallery
             val before = settings.load().cardImage
             if (before == REauSettings.DEFAULT_CARD && gallery.state().marked.isNotEmpty()) writtenOrNull { gallery.update { it.unmarkedAll() } }
-            val result = WallpaperMigration.run(before) { address -> take { context.contentResolver.openInputStream(address.toUri()) } } ?: return@launch
+            val told = WallpaperMigrationTold.open(context)
+            val result = WallpaperMigration.run(before, told::lastTry) { address -> take { context.contentResolver.openInputStream(address.toUri()) } } ?: return@launch
             // Read again: the rider may have changed other settings while the picture was being taken.
             val fresh = settings.load()
             if (fresh.cardImage == before) settings.save(fresh.copy(cardImage = result.cardImage))
-            WallpaperMigrationTold.open(context).toTell(result.problem)?.let(WallpaperNotice::raise)
-            val said = if (result.problem == null) "was carried over to the copy" else "could not be carried over: ${result.problem}"
+            told.toTell(result.problem)?.let(WallpaperNotice::raise)
+            val said = when {
+                result.problem != null -> "could not be carried over: ${result.problem}"
+                result.cardImage == before -> "could not be read now, another opening tries again"
+                else -> "was carried over to the copy"
+            }
             RideDiagnostics.log("wallpaper", "the picture of an earlier version $said")
             changed()
         }
