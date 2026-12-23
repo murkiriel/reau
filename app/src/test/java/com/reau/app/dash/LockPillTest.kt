@@ -12,12 +12,22 @@ class LockPillTest {
     private val log = mutableListOf<String>()
     private var waitAt: Long? = null
     private var wait: (() -> Unit)? = null
-    private var glass: CallNotice? = null
+    private var raw: CallNotice? = null
+    private val glass: CallNotice?
+        get() {
+            drain()
+            return raw
+        }
+
+    // What the gate reads now, and what it was told to do later.
+    private var why: String? = "dash"
+    private val queue = ArrayDeque<() -> Unit>()
 
     private val words = CallCards.lockNotice("Phone lock in use", "When you stop")
-    private val lock = LockPill({ now }, { log += it })
-    private val pill = BatteryPill(
-        show = { glass = it },
+    private val lock: LockPill = LockPill({ now }, { log += it }, { gate.confirm() })
+    private val gate: LockPillGate = LockPillGate(lock, false, { words }, { queue += it }, { pill.underChanged() })
+    private val pill: BatteryPill = BatteryPill(
+        show = { raw = it },
         nowMs = { now },
         schedule = { delayMs, action ->
             val at = now + delayMs
@@ -31,17 +41,29 @@ class LockPillTest {
     private val call = CallNotice(CallCard(CallPhase.RINGING, "Ana"), emptyList())
     private val battery = CallCards.batteryNotice("Battery 10 %", "Plug in")
 
-    private fun eligible() {
-        if (lock.set(words, "dash")) pill.underChanged()
+    private fun drain() {
+        while (queue.isNotEmpty()) queue.removeFirst()()
     }
 
-    private fun ineligible(why: String = "unlocked") {
-        if (lock.set(null, why)) pill.underChanged()
+    private fun look() {
+        gate.look { why }
+        drain()
+    }
+
+    private fun eligible() {
+        why = null
+        look()
+    }
+
+    private fun ineligible(reason: String = "unlocked") {
+        why = reason
+        look()
     }
 
     /** Moves the clock [ms] ahead, running each wait at its own moment. */
     private fun pass(ms: Long) {
         val end = now + ms
+        drain()
         while (true) {
             val at = waitAt?.takeIf { it <= end } ?: break
             val action = wait!!
@@ -49,6 +71,7 @@ class LockPillTest {
             wait = null
             now = at
             action()
+            drain()
         }
         now = end
     }
@@ -68,6 +91,7 @@ class LockPillTest {
         eligible()
         pass(5_000)
         assertFalse(lock.set(words, "dash"))
+        look()
         pass(5_000)
         assertEquals(words, glass)
     }
@@ -240,7 +264,7 @@ class LockPillTest {
     fun `the end of the projection forgets the period too`() {
         eligible()
         pass(20_000)
-        if (lock.reset("dash")) pill.underChanged()
+        gate.end()
         assertNull(glass)
         assertEquals("gone reason=dash", log.last())
         eligible()
@@ -254,15 +278,116 @@ class LockPillTest {
         eligible()
         pass(20_000)
         ineligible()
-        assertFalse(lock.reset("dash"))
+        gate.end()
         eligible()
         pass(10_000)
         assertEquals(words, glass)
     }
 
     @Test
+    fun `unlocked with no new look before the 10 s, nothing shows, nothing is written and the 10 s start over`() {
+        eligible()
+        pass(7_000)
+        why = "unlocked"
+        pass(3_000)
+        assertNull(glass)
+        assertTrue(log.isEmpty())
+        pass(5_000)
+        eligible()
+        pass(9_999)
+        assertNull(glass)
+        pass(1)
+        assertEquals("no period was counted for the one that did not show", words, glass)
+        assertEquals(listOf("shown n=1"), log)
+    }
+
+    @Test
+    fun `REau's lock with no new look before the 10 minutes, it does not repeat`() {
+        eligible()
+        pass(100_000)
+        why = "reau-lock"
+        pass(600_000)
+        assertNull(glass)
+        assertEquals(listOf("shown n=1", "gone reason=time"), log)
+    }
+
+    @Test
+    fun `not eligible any more while covered, with no new look, it does not come back`() {
+        eligible()
+        pass(30_000)
+        pill.callChanged(call)
+        why = "unlocked"
+        pill.callChanged(null)
+        assertNull(glass)
+        assertEquals(listOf("shown n=1", "gone reason=covered"), log)
+    }
+
+    @Test
+    fun `the read for showing is never made while the glass is being looked at`() {
+        var reads = 0
+        gate.look { reads++; null }
+        now += 10_000
+        pill.callChanged(null)
+        assertEquals(1, reads)
+        assertNull(raw)
+        drain()
+        assertEquals(2, reads)
+        assertEquals(words, raw)
+    }
+
+    @Test
+    fun `the joystick's legend goes in front of it and leaves the low battery's pill as it was`() {
+        eligible()
+        pass(30_000)
+        pill.legendChanged(true)
+        assertNull(glass)
+        assertEquals("gone reason=covered", log.last())
+        pass(3_000)
+        pill.legendChanged(false)
+        assertEquals(words, glass)
+        pass(36_999)
+        assertEquals(words, glass)
+        pass(1)
+        assertNull(glass)
+        pill.request(battery)
+        pill.legendChanged(true)
+        assertEquals(battery, glass)
+    }
+
+    @Test
+    fun `the battery comes back on time while the notice's own minute runs longer`() {
+        pill.request(battery)
+        pass(80_000)
+        eligible()
+        pass(10_000)
+        assertEquals(words, glass)
+        pass(29_999)
+        assertEquals(words, glass)
+        pass(1)
+        assertEquals(battery, glass)
+    }
+
+    @Test
+    fun `in the wallpaper mode nothing is eligible and nothing is read`() {
+        val wall = LockPillGate(lock, true, { words }, { queue += it }, { pill.underChanged() })
+        wall.look { error("read") }
+        pass(100_000)
+        assertNull(glass)
+        assertNull(waitAt)
+    }
+
+    @Test
+    fun `a check that fails reads as not eligible`() {
+        eligible()
+        pass(20_000)
+        gate.look { error("no") }
+        assertNull(glass)
+        assertEquals("gone reason=dash", log.last())
+    }
+
+    @Test
     fun `never eligible, nothing is waited for nor written`() {
-        assertFalse(lock.set(null, "dash"))
+        look()
         pill.callChanged(call)
         pill.callChanged(null)
         assertNull(glass)

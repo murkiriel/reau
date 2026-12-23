@@ -47,6 +47,10 @@ internal object ScreenWatch {
     var reauLockOn = false
         private set
 
+    /** Told when REau's lock goes in or out and when the phone is unlocked, on the main thread. */
+    @Volatile
+    var lockChanged: (() -> Unit)? = null
+
     /** How many times the keeper lit the screen since the first source began. */
     val wakes: Long get() = trace.wakes
 
@@ -58,7 +62,7 @@ internal object ScreenWatch {
     /** [source] is on from now: the first one starts the clock and the minute's snapshot; each one writes a snapshot at once. */
     fun begin(context: Context, source: String) {
         app = context.applicationContext
-        if (source == SOURCE_LOCK) reauLockOn = true
+        if (source == SOURCE_LOCK) reauLock(on = true)
         if (trace.begin(source, now())) said.clear()
         snapshot()
         if (ticker == null) schedule()
@@ -67,11 +71,16 @@ internal object ScreenWatch {
     /** [source] is off; the last one stops the snapshot. */
     fun end(source: String) {
         if (source == SOURCE_LOCK) window = null
-        if (source == SOURCE_LOCK) reauLockOn = false
+        if (source == SOURCE_LOCK) reauLock(on = false)
         if (!trace.end(source)) return
         ticker?.let { main.removeCallbacks(it) }
         ticker = null
         app = null
+    }
+
+    private fun reauLock(on: Boolean) {
+        reauLockOn = on
+        lockChanged?.invoke()
     }
 
     /** The phone's own SCREEN_OFF, SCREEN_ON or USER_PRESENT was heard: remembered for the cause, and the lock screen is looked at. */
@@ -79,7 +88,10 @@ internal object ScreenWatch {
         if (!trace.active) return
         when (action) {
             Intent.ACTION_SCREEN_OFF -> trace.screenOff(now())
-            Intent.ACTION_USER_PRESENT -> trace.userPresent(now())
+            Intent.ACTION_USER_PRESENT -> {
+                trace.userPresent(now())
+                lockChanged?.invoke()
+            }
         }
         look()
     }

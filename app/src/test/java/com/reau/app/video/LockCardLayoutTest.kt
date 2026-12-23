@@ -40,4 +40,18 @@ class LockCardLayoutTest {
         assertEquals(13f, card.hint.single().letters)
         assertEquals(CallCardLayout.TEXT_MAX_W / 260f, card.hint.single().squeeze)
     }
+
+    @Test
+    fun `of the places to break, the one that leaves the narrowest lines is taken, not the first that fits`() {
+        val card = LockCardLayout.card("x", "aa bbbbbbbbbbbb cccccccccccc ddddddd", width)
+        assertEquals(listOf("aa bbbbbbbbbbbb", "cccccccccccc ddddddd"), card.hint.map { it.text })
+    }
+
+    @Test
+    fun `the title is measured in the bold face and the hint is not`() {
+        val wider = { text: String, letters: Float, bold: Boolean -> text.length * letters / 2f * if (bold) 1.2f else 1f }
+        val card = LockCardLayout.card("a".repeat(18), "a".repeat(18), wider)
+        assertEquals(16f, card.title.single().letters)
+        assertEquals(14f, card.hint.single().letters)
+    }
 }

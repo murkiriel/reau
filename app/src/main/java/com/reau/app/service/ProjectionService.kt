@@ -96,8 +96,11 @@ interface ProjectionSides {
     /** The alternation of [showBatteryLow] ends (the charger came in, the battery went up, the dash went, the projection ended): the pill is taken off the video at once. */
     fun stopBatteryLow() = Unit
 
-    /** Whether the rider sees the dash's notice of the phone's own lock ([com.reau.app.dash.LockPill]): [ineligible] null when so, else why not ([LockPillRule]). */
-    fun lockPill(ineligible: String?) = Unit
+    /**
+     * A look at who sees the dash's notice of the phone's own lock ([com.reau.app.dash.LockPill]): [ineligible] gives null when the rider does, else why not ([LockPillRule]).
+     * It may be called again, off this thread, before the notice shows.
+     */
+    fun lockPill(ineligible: () -> String?) = Unit
 
     /** The projection ended: the notice of the phone's lock and its period are forgotten. */
     fun endLockPill() = Unit
@@ -566,7 +569,7 @@ class ProjectionService : Service() {
                 if (refitApplies(controller.state.phase)) {
                     // The switches of the screen kept lit count at once.
                     screenKeeper.sync()
-                    tryLookAtPhoneLock(controller.state)
+                    tryLookAtPhoneLock()
                     val settings = SettingsStore.open(this).load()
                     log("projection: refit from the settings: ${settings.mapping}")
                     runCatching { sides?.retune(settings) }.onFailure { log("${RideDiagnostics.WARN}projection: refit failed: $it") }
@@ -1087,11 +1090,13 @@ class ProjectionService : Service() {
                 ProjectionSummary.current.device(state.thermal, state.batteryPct)
                 warnIfHot(heat, state)
                 warnIfBatteryLow(low, state)
-                lookAtPhoneLock(controller.state)
+                lookAtPhoneLock()
             }
                 .onFailure { log("${RideDiagnostics.WARN}projection: reading the device state failed: $it") }
         }
         deviceLook?.cancel(false)
+        // REau's lock going in or out and the phone's unlock take the lock's notice off at once, without waiting for the look.
+        ScreenWatch.lockChanged = { runCatching { worker.execute { tryLookAtPhoneLock() } } }
         deviceLook = worker.scheduleWithFixedDelay({ look(null) }, 0, DEVICE_LOOK_MS, TimeUnit.MILLISECONDS)
         // A memory sign comes on the main thread: the look is handed to the worker, which is where the reader (and its state) lives.
         val onSign: (String) -> Unit = { why -> runCatching { worker.execute { look(why) } } }
@@ -1099,25 +1104,27 @@ class ProjectionService : Service() {
         signals.attach(onSign)
     }
 
-    /** Tells the sides whether the dash's notice of the phone's own lock is for the rider now ([LockPillRule]): at each look, and at the dash's and the settings' changes. */
-    private fun lookAtPhoneLock(state: Projection) {
-        sides?.lockPill(
-            LockPillRule.ineligible(
-                state,
-                lockMode = { SettingsStore.open(this).load().lockMode },
-                keyguardLocked = { getSystemService(KeyguardManager::class.java)?.isKeyguardLocked },
-                reauLockOn = ScreenWatch.reauLockOn,
-            ),
-        )
+    /** Gives the sides the check of who sees the dash's notice of the phone's own lock: at each look, and at the dash's, the settings' and the locks' changes. */
+    private fun lookAtPhoneLock() {
+        sides?.lockPill(::phoneLockIneligible)
     }
 
+    /** [LockPillRule] as things are now; read from any thread. */
+    private fun phoneLockIneligible(): String? = LockPillRule.ineligible(
+        current.value,
+        lockMode = { SettingsStore.open(this).load().lockMode },
+        keyguardLocked = { getSystemService(KeyguardManager::class.java)?.isKeyguardLocked },
+        reauLockOn = ScreenWatch.reauLockOn,
+    )
+
     /** [lookAtPhoneLock] for the callers that must not fail with it. */
-    private fun tryLookAtPhoneLock(state: Projection) {
-        runCatching { lookAtPhoneLock(state) }.onFailure { log("${RideDiagnostics.WARN}projection: looking at the phone's lock failed: $it") }
+    private fun tryLookAtPhoneLock() {
+        runCatching { lookAtPhoneLock() }.onFailure { log("${RideDiagnostics.WARN}projection: looking at the phone's lock failed: $it") }
     }
 
     /** The projection no longer looks at the phone: the memory signs go back to writing their own line only. */
     private fun stopLookingAtTheDevice() {
+        ScreenWatch.lockChanged = null
         deviceLook?.cancel(false)
         // The process may live on with the app open: its summary says the projection is over.
         stateSummary?.ended()
@@ -1245,7 +1252,7 @@ class ProjectionService : Service() {
         // The dash's state changed and it is not ready: a failed try of a dash that never was ready starts its absence's count again, and a screen held back for it is lit (ScreenKeeper.panelChanged).
         if (after.phase == Phase.RUNNING && before.dash != after.dash && after.dash != DashLink.READY) screenKeeper.panelChanged()
         // The notice of the phone's own lock goes with the dash at once, without waiting for the look.
-        if (before.dash != after.dash) tryLookAtPhoneLock(after)
+        if (before.dash != after.dash) tryLookAtPhoneLock()
         // Another app holding the dash's port: told once for the episode, in the alert channel, and taken away when REau connects ([TakenNotice]).
         val running = after.phase == Phase.RUNNING
         when (taken.link(taken = running && after.dash == DashLink.TAKEN, ready = running && after.dash == DashLink.READY)) {

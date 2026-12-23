@@ -17,7 +17,7 @@ import com.reau.app.util.MonotonicClock
  * volume card cuts it. The [OUT_MS] count runs as the clock does, call or no call: when it ends with a call up, the pill is pending and shows when the call card goes.
  *
  * Between the call card's feed and the compositor: the feed's card goes through [callChanged], and [show] is what the compositor is given (the call card, the pill, or
- * none). Under all of them goes the notice of the phone's own lock ([under], [LockPill]), with the same wait. Whoever feeds the volume card tells [volumeChanged]. The clock and the wait ([schedule]: runs the action after the delay and gives back what cancels it) are
+ * none). Under all of them goes the notice of the phone's own lock ([under], [LockPill]), with the same wait; it also gives way to the joystick's legend ([legendChanged]). Whoever feeds the volume card tells [volumeChanged]. The clock and the wait ([schedule]: runs the action after the delay and gives back what cancels it) are
  * parameters, so a test moves them by hand; it has no thread of its own.
  */
 class BatteryPill(
@@ -32,6 +32,7 @@ class BatteryPill(
     private var onGlassSinceMs: Long? = null
     private var call: CallNotice? = null
     private var volume = false
+    private var legend = false
     private var cancelWait: (() -> Unit)? = null
 
     /**
@@ -67,6 +68,13 @@ class BatteryPill(
     @Synchronized
     fun volumeChanged(showing: Boolean) {
         volume = showing
+        refresh()
+    }
+
+    /** The joystick's legend is on the glass ([showing]) or went. The pill takes its place as ever; only [under] gives way to it. */
+    @Synchronized
+    fun legendChanged(showing: Boolean) {
+        legend = showing
         refresh()
     }
 
@@ -124,16 +132,16 @@ class BatteryPill(
                 onGlassSinceMs = null
             }
         }
-        val offer = under?.offer(clear = out == null && !volume)
+        val offer = under?.offer(clear = out == null && !volume && !legend)
         wakeIn = sooner(wakeIn, offer?.wakeInMs ?: 0L)
         if (wakeIn > 0L) cancelWait = schedule(wakeIn, ::waited)
         show(out ?: offer?.notice)
     }
 
-    /** The sooner of two waits, 0 being none. */
-    private fun sooner(a: Long, b: Long): Long = if (a > 0L && b > 0L) minOf(a, b) else maxOf(a, b)
-
     companion object {
+        /** The sooner of two waits, 0 being none. */
+        private fun sooner(a: Long, b: Long): Long = if (a > 0L && b > 0L) minOf(a, b) else maxOf(a, b)
+
         /** How long the pill stays on the glass each time (the owner's decision of 26/11/2026: 1 minute, it was 5 s). */
         const val SHOW_MS = 60_000L
 

@@ -11,11 +11,15 @@ import com.reau.app.util.MonotonicClock
  * the clock from the moment it shows: covered, it comes back only for what is left of it. One that is due while something is in front waits, and its minute starts when it
  * shows. Not eligible: it goes at once, its minute is lost and the [AFTER_MS] start again, but the [PERIOD_MS] since the last start still hold. [reset] ends a projection.
  *
+ * It never comes onto the glass on an eligibility read a while ago: each time it is about to (the first of a minute, or back after being covered) it calls [ask], which must not
+ * block, and shows only at the [offer] that follows [confirmed] ([LockPillGate] does both).
+ *
  * No Android in it and no thread of its own: the clock is a parameter.
  */
 class LockPill(
     private val nowMs: () -> Long = MonotonicClock::nowMs,
     private val log: (String) -> Unit = {},
+    private val ask: () -> Unit = {},
 ) {
     /** What goes on the glass now if the lock's notice is the one to draw, and in how long that changes by itself (0: it does not). */
     data class Offer(val notice: CallNotice?, val wakeInMs: Long)
@@ -25,6 +29,7 @@ class LockPill(
     private var startedMs: Long? = null
     private var minuteUntilMs: Long? = null
     private var onGlass = false
+    private var fresh = false
     private var count = 0
 
     /** The words while the rider is eligible, or null with why not ([reason], for the log). True when the eligibility changed, so the glass has to be looked at again. */
@@ -43,9 +48,17 @@ class LockPill(
         return changed
     }
 
+    /** The eligibility was read again just now and holds: the next [offer] may bring the notice onto the glass. */
+    @Synchronized
+    fun confirmed() {
+        fresh = true
+    }
+
     /** What goes on the glass when nothing else wants it ([clear]) or while something is in front (not [clear]). */
     @Synchronized
     fun offer(clear: Boolean): Offer {
+        val read = fresh
+        fresh = false
         val words = notice ?: return NOTHING
         val now = nowMs()
         val until = minuteUntilMs?.takeIf { now < it }
@@ -53,21 +66,30 @@ class LockPill(
             minuteUntilMs = null
             leave(TIME)
         }
-        return if (until != null) running(words, until - now, clear) else next(words, now, clear)
+        return if (until != null) running(words, until - now, clear, read) else next(words, now, clear, read)
     }
 
     /** Inside the minute, with [leftMs] of it to go. */
-    private fun running(words: CallNotice, leftMs: Long, clear: Boolean): Offer {
-        if (clear) enter() else leave(COVERED)
-        return Offer(words.takeIf { clear }, leftMs)
+    private fun running(words: CallNotice, leftMs: Long, clear: Boolean, read: Boolean): Offer {
+        val shows = clear && (onGlass || read)
+        when {
+            !clear -> leave(COVERED)
+            shows -> enter()
+            else -> ask()
+        }
+        return Offer(words.takeIf { shows }, leftMs)
     }
 
     /** Between minutes: waiting for the next one's time, pending behind something, or beginning it. */
-    private fun next(words: CallNotice, now: Long, clear: Boolean): Offer {
+    private fun next(words: CallNotice, now: Long, clear: Boolean, read: Boolean): Offer {
         val dueMs = maxOf(sinceMs + AFTER_MS, startedMs?.let { it + PERIOD_MS } ?: 0L)
         return when {
             now < dueMs -> Offer(null, dueMs - now)
             !clear -> NOTHING
+            !read -> {
+                ask()
+                NOTHING
+            }
             else -> {
                 startedMs = now
                 minuteUntilMs = now + SHOW_MS

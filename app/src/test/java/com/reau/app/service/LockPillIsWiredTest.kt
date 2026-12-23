@@ -10,41 +10,44 @@ class LockPillIsWiredTest {
     private fun source(path: String) = File("src/main/java/com/reau/app/$path").readText()
 
     @Test
-    fun `the service looks at each device look, at the dash's changes and at the settings', and ends it with the projection`() {
+    fun `the service looks at each device look, at the dash's, the settings' and the locks' changes, and ends it with the projection`() {
         val service = source("service/ProjectionService.kt")
         val look = service.substringAfter("private fun lookAtTheDevice()").substringBefore("private fun lookAtPhoneLock")
-        assertTrue("lookAtPhoneLock(controller.state)" in look)
+        assertTrue("lookAtPhoneLock()\n" in look)
+        assertTrue("ScreenWatch.lockChanged = { runCatching { worker.execute { tryLookAtPhoneLock() } } }" in look)
+        assertTrue("ScreenWatch.lockChanged = null" in service.substringAfter("private fun stopLookingAtTheDevice() {").substringBefore("\n    }\n"))
         val refit = service.substringAfter("ACTION_REFIT -> worker.execute {").substringBefore("ACTION_REDRAW_CARD ->")
-        assertTrue("tryLookAtPhoneLock(controller.state)" in refit)
+        assertTrue("tryLookAtPhoneLock()" in refit)
         val told = service.substringAfter("private fun tellTheRider(").substringBefore("private fun countDrop")
-        assertTrue("if (before.dash != after.dash) tryLookAtPhoneLock(after)" in told)
-        val rule = service.substringAfter("private fun lookAtPhoneLock(state: Projection) {").substringBefore("/**")
-        assertTrue("sides?.lockPill(" in rule && "LockPillRule.ineligible(" in rule)
+        assertTrue("if (before.dash != after.dash) tryLookAtPhoneLock()" in told)
+        assertTrue("sides?.lockPill(::phoneLockIneligible)" in service)
+        val rule = service.substringAfter("private fun phoneLockIneligible(): String? = ").substringBefore("/**")
+        assertTrue("LockPillRule.ineligible(" in rule && "current.value," in rule)
         assertTrue("lockMode = { SettingsStore.open(this).load().lockMode }" in rule)
         assertTrue("isKeyguardLocked }" in rule && "reauLockOn = ScreenWatch.reauLockOn" in rule)
         assertTrue("endBatteryPill()\n            sides?.endLockPill()" in service)
-        assertTrue("fun lockPill(ineligible: String?) = Unit" in service && "fun endLockPill() = Unit" in service)
+        assertTrue("fun lockPill(ineligible: () -> String?) = Unit" in service && "fun endLockPill() = Unit" in service)
     }
 
     @Test
-    fun `the live sides put it under the low battery's pill and keep it off the wallpaper`() {
+    fun `the live sides put it under the low battery's pill, behind its gate, and tell the legend`() {
         val live = source("service/LiveSides.kt")
         assertTrue("under = lockPill," in live)
-        assertTrue("LockPill(log = { RideDiagnostics.log(\"lock-pill\", it) })" in live)
-        val fed = live.substringAfter("override fun lockPill(ineligible: String?) {").substringBefore("override fun endLockPill")
-        assertTrue("if (ineligible != null || wallpaper) null" in fed)
-        assertTrue("R.string.lock_pill_title" in fed && "R.string.lock_pill_hint" in fed)
-        assertTrue("if (lockPill.set(words, ineligible ?: LockPillRule.DASH)) batteryPill.underChanged()" in fed)
-        assertTrue("if (lockPill.reset(LockPillRule.DASH)) batteryPill.underChanged()" in live)
+        assertTrue("LockPill(log = { RideDiagnostics.log(\"lock-pill\", it) }, ask = { lockGate.confirm() })" in live)
+        val gate = live.substringAfter("private val lockGate: com.reau.app.dash.LockPillGate =").substringBefore("// The pill of the low battery")
+        assertTrue("lockPill, wallpaper," in gate)
+        assertTrue("R.string.lock_pill_title" in gate && "R.string.lock_pill_hint" in gate)
+        assertTrue("later = { action -> scope.launch { action() } }" in gate && "changed = { batteryPill.underChanged() }" in gate)
+        assertTrue("override fun lockPill(ineligible: () -> String?) = lockGate.look(ineligible)" in live)
+        assertTrue("override fun endLockPill() = lockGate.end()" in live)
+        val legend = live.substringAfter("private fun legendChanged() {").substringBefore("\n    }\n")
+        assertTrue("batteryPill.legendChanged(WallpaperOverlays.drawn(wallpaper, legend.current()) != null)" in legend)
     }
 
     @Test
-    fun `REau's own lock is told by the state watch, on and off`() {
-        val watch = source("service/ScreenWatch.kt")
-        val begin = watch.substringAfter("fun begin(context: Context, source: String) {").substringBefore("fun end(")
-        assertTrue("if (source == SOURCE_LOCK) reauLockOn = true" in begin)
-        val end = watch.substringAfter("fun end(source: String) {").substringBefore("fun screenEvent")
-        assertTrue("reauLockOn = false" in end.substringBefore("if (!trace.end(source)) return"))
+    fun `only the lock mode that is on ends REau's lock when its activity is destroyed`() {
+        val destroyed = source("ui/ScreenLockMode.kt").substringAfter("override fun onDestroy(owner: LifecycleOwner)").substringBefore("})")
+        assertTrue("if (active) ScreenWatch.end(ScreenWatch.SOURCE_LOCK)" in destroyed)
     }
 
     @Test

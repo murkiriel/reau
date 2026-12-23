@@ -556,6 +556,8 @@ internal class LiveSides(
     /** What the legend shows changed (a card came, or its time ran out): the compositor draws it or takes it off. */
     private fun legendChanged() {
         compositor.setLegend(WallpaperOverlays.drawn(wallpaper, legend.current()))
+        // The phone lock's notice waits for the legend to go (BatteryPill).
+        batteryPill.legendChanged(WallpaperOverlays.drawn(wallpaper, legend.current()) != null)
     }
 
     // The volume card on the dash's video ([com.reau.app.dash.VolumeCards]): 2 s after the last step, then the compositor takes it off. Declared before the
@@ -600,8 +602,17 @@ internal class LiveSides(
         if (shown && log) RideDiagnostics.log("dash", step.logLine())
     }
 
-    // The notice of the phone's own lock ([com.reau.app.dash.LockPill]): what goes under the pill below. Declared before it.
-    private val lockPill = com.reau.app.dash.LockPill(log = { RideDiagnostics.log("lock-pill", it) })
+    // The notice of the phone's own lock ([com.reau.app.dash.LockPill]): what goes under the pill below. Declared before it. Its gate reads the eligibility again before it shows.
+    private val lockPill: com.reau.app.dash.LockPill =
+        com.reau.app.dash.LockPill(log = { RideDiagnostics.log("lock-pill", it) }, ask = { lockGate.confirm() })
+    private val lockGate: com.reau.app.dash.LockPillGate = com.reau.app.dash.LockPillGate(
+        lockPill, wallpaper,
+        words = {
+            com.reau.app.dash.CallCards.lockNotice(appContext.getString(R.string.lock_pill_title), appContext.getString(R.string.lock_pill_hint))
+        },
+        later = { action -> scope.launch { action() } },
+        changed = { batteryPill.underChanged() },
+    )
 
     // The pill of the low battery ([com.reau.app.dash.BatteryPill], 26/11/2026): it takes the call card's place on the dash's video, a minute on and a minute out for as long as the
     // service asks for it (the owner's decision of 26/11/2026; it was 5 s once), and gives way to a call card and to the volume card. It sits between the call card's feed and the compositor, so what the feed says reaches the compositor through it. Declared before
@@ -627,17 +638,9 @@ internal class LiveSides(
 
     override fun stopBatteryLow() = batteryPill.stop()
 
-    override fun lockPill(ineligible: String?) {
-        val words = if (ineligible != null || wallpaper) null else com.reau.app.dash.CallCards.lockNotice(
-            appContext.getString(R.string.lock_pill_title),
-            appContext.getString(R.string.lock_pill_hint),
-        )
-        if (lockPill.set(words, ineligible ?: LockPillRule.DASH)) batteryPill.underChanged()
-    }
+    override fun lockPill(ineligible: () -> String?) = lockGate.look(ineligible)
 
-    override fun endLockPill() {
-        if (lockPill.reset(LockPillRule.DASH)) batteryPill.underChanged()
-    }
+    override fun endLockPill() = lockGate.end()
 
     // The call card on the dash's video ([com.reau.app.dash.CallCards], [CallCardFeed]): follows Android Auto's word of the calls whatever the switch says; the switch only
     // decides whether it is drawn and whether the dash is still sent the call.
