@@ -70,13 +70,17 @@ head(d);paint();tracks(l);topBar();
 if(push)history.pushState({lang:l},'',url+location.hash);
 document.dispatchEvent(new Event('reau:lang'));
 if(end){window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'});}else if(anc&&document.body.contains(anc)){var dy=anc.getBoundingClientRect().top-off;if(Math.abs(dy)>1)window.scrollTo({top:window.scrollY+dy,behavior:'instant'});}}
+// opens the page whole; after "back" the address is already the wanted one, and setting it again with its # would only move the page, and ask for it again without end
+function whole(url){if(url===location.pathname)location.reload();else location.href=url+location.hash;}
+// the address of the style, with its version: a page published after this one needs its own style and scripts, so it is opened whole
+function sheet(d){var x=d.querySelector('link[rel=stylesheet]');return x?x.getAttribute('href'):'';}
 function switchTo(l,push){
 if(l===curLang())return;
 try{localStorage.setItem('reau-lang',l);}catch(e){}
 var url=urlFor(l);
-var go=function(txt){var d=new DOMParser().parseFromString(txt,'text/html');if(!d.querySelector('main')){location.href=url+location.hash;return;}cache[url]=txt;apply(d,l,push,url);};
+var go=function(txt){var d=new DOMParser().parseFromString(txt,'text/html');if(!d.querySelector('main')){whole(url);return;}if(sheet(d)!==sheet(document)){whole(url);return;}cache[url]=txt;apply(d,l,push,url);};
 if(cache[url]){go(cache[url]);return;}
-fetch(url,{credentials:'same-origin'}).then(function(x){if(!x.ok)throw 0;return x.text();}).then(go).catch(function(){location.href=url+location.hash;});}
+fetch(url,{credentials:'same-origin'}).then(function(x){if(!x.ok)throw 0;return x.text();}).then(go).catch(function(){whole(url);});}
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.langs a');if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!window.fetch||!window.DOMParser||!new RegExp('/'+LRE+'/[^/]*$').test(location.pathname))return;
 e.preventDefault();var h=(a.getAttribute('hreflang')||'').slice(0,2);switchTo(known(h),true);});
 window.addEventListener('popstate',function(){var m=new RegExp('/'+LRE+'/[^/]*$').exec(location.pathname),l=m?m[1]:'pt';if(l!==curLang())switchTo(l,false);});

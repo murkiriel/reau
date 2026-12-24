@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.security.MessageDigest
 
 /**
  * The site (docs/) holds together in its ten languages (the three that were first, and the seven of the app that came after, Korean the last): the same pages, the same questions under the same ids, no link to a page, a file
@@ -384,6 +385,23 @@ class SiteIntegrityTest {
             assertEquals("${page.relativeTo(docs)}: only its own language is marked", 1, Regex("aria-current").findAll(bar).count())
         }
         assertToolsRow("404.html", File(docs, "404.html").readText())
+    }
+
+    /** The version of the shared style and scripts is in their address, so a browser never shows a new page with the old style it kept (scripts/dev/site_versao.py writes it). */
+    @Test
+    fun `every page asks for the style and the scripts by the version of the file`() {
+        val link = Regex("""(?:href|src)="[^"]*assets/([^"?]+\.(?:css|js))([^"]*)"""")
+        var links = 0
+        for (page in docs.walkTopDown().filter { it.isFile && it.extension == "html" }) for (match in link.findAll(page.readText())) {
+            val (name, version) = match.destructured
+            val hash = MessageDigest.getInstance("SHA-256").digest(File(docs, "assets/$name").readBytes()).joinToString("") { "%02x".format(it) }.take(8)
+            assertEquals("${page.relativeTo(docs)}: $name (run python3 scripts/dev/site_versao.py)", "?v=$hash", version)
+            links++
+        }
+        assertEquals("the links of the 50 pages, of the 404 and of the root", 113, links)
+        val js = File(docs, "assets/site.js").readText()
+        assertTrue("a page with another style is opened whole when the language changes", "if(sheet(d)!==sheet(document)){whole(url);return;}" in js)
+        assertTrue("and going back to a page with an anchor does not ask for it without end", "function whole(url){if(url===location.pathname)location.reload();else location.href=url+location.hash;}" in js && Regex("location\\.href=url").findAll(js).count() == 1)
     }
 
     private fun assertToolsRow(name: String, html: String) {
