@@ -60,6 +60,15 @@ class SiteBrowserTest {
         assertTrue("if(last&&last.focus)last.focus();" in site)
     }
 
+    /** The owner's request of 24/12/2026: on the phone the menu is under the name in every language (in Hindi and Korean it fitted beside it), and on a wide screen the name fills the two rows. */
+    @Test
+    fun `the menu is always under the name on the phone, and the name fills the two rows on a wide screen`() {
+        assertTrue("@media(max-width:640px){nav.main{flex:0 0 100%}" in css)
+        val wide = css.substringAfter("@media(min-width:1180px){").substringBefore("}}")
+        assertTrue(".bar{display:grid;grid-template-columns:auto 1fr" in wide && ".brand{grid-row:1/3" in wide && ".tools{grid-column:2" in wide)
+        assertTrue("one letter for the name in every language", "font:700 24px Georgia,\"Noto Serif\"," in css)
+    }
+
     @Test
     fun `the golden text of the light theme is easy to read on the page and on the code's background`() {
         val light = css.substringAfter(":root[data-theme=light]{").substringBefore("}")
