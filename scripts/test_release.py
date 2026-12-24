@@ -381,13 +381,11 @@ class ReleaseRunTest(ReleaseCase):
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
         self.assertEqual(["gradlew :app:assembleRelease"], [c for c in self.r.calls() if c.startswith("gradlew")])
         out = self.r.repo / "build" / "release-0.3.1"
-        self.assertEqual(["REau-0.3.1.apk", "REau.apk", "SHA256SUMS"], sorted(p.name for p in out.iterdir()))
-        self.assertEqual(b"APK de mentira", (out / "REau-0.3.1.apk").read_bytes())
-        self.assertEqual(b"APK de mentira", (out / "REau.apk").read_bytes(), "the fixed name is the very same file")
-        # SHA256SUMS lists both files, with the same hash, and `sha256sum -c` checks both
+        self.assertEqual(["REau.apk", "SHA256SUMS"], sorted(p.name for p in out.iterdir()))
+        self.assertEqual(b"APK de mentira", (out / "REau.apk").read_bytes())
+        # SHA256SUMS lists the one APK, and `sha256sum -c` checks it
         sums = {line.split()[1]: line.split()[0] for line in (out / "SHA256SUMS").read_text(encoding="utf-8").splitlines()}
-        self.assertEqual({"REau-0.3.1.apk", "REau.apk"}, set(sums))
-        self.assertEqual(1, len(set(sums.values())))
+        self.assertEqual({"REau.apk"}, set(sums))
         checked = subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=out, capture_output=True, text=True)
         self.assertEqual(0, checked.returncode, checked.stderr)
         self.assertFalse(self.r.called("gh"))
@@ -410,7 +408,7 @@ class ReleaseRunTest(ReleaseCase):
         self.r.git("tag", "-a", "v0.3.100", "-m", "REau 0.3.100")
         done = self.r.run("0.3.100")
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
-        self.assertEqual(["REau-0.3.100.apk", "REau.apk", "SHA256SUMS"], sorted(p.name for p in (self.r.repo / "build" / "release-0.3.100").iterdir()))
+        self.assertEqual(["REau.apk", "SHA256SUMS"], sorted(p.name for p in (self.r.repo / "build" / "release-0.3.100").iterdir()))
         # The shorter name must not be satisfied by the longer one's section: 0.3.10 has none.
         short = self.r.run("0.3.10")
         self.assertEqual(1, short.returncode, short.stdout + short.stderr)
@@ -420,16 +418,15 @@ class ReleaseRunTest(ReleaseCase):
         out = self.r.tmp / "minha-saida"
         done = self.r.run("0.3.1", "--saida", str(out))
         self.assertEqual(0, done.returncode, done.stderr)
-        self.assertTrue((out / "REau-0.3.1.apk").is_file())
         self.assertTrue((out / "REau.apk").is_file())
         self.assertFalse((self.r.repo / "build").exists())
 
-    def test_publishing_creates_a_draft_of_the_tag_with_the_three_files(self):
+    def test_publishing_creates_a_draft_of_the_tag_with_the_two_files(self):
         done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
         out = self.r.repo / "build" / "release-0.3.1"
         self.assertEqual(
-            [f"gh release create v0.3.1 --draft --verify-tag --title REau 0.3.1 --notes-file {self.r.notes} {out}/REau-0.3.1.apk {out}/REau.apk {out}/SHA256SUMS"],
+            [f"gh release create v0.3.1 --draft --verify-tag --title REau 0.3.1 --notes-file {self.r.notes} {out}/REau.apk {out}/SHA256SUMS"],
             [c for c in self.r.calls() if c.startswith("gh")])
 
     def test_only_check_runs_the_checks_on_a_built_apk_and_does_not_build_copy_or_send(self):
@@ -497,9 +494,8 @@ class DryRunTest(ReleaseCase):
         self.assertTrue(self.r.called("audit"))
         out = self.r.repo / "build" / "release-0.3.1"
         self.assertIn(f"[ensaio] faria: mkdir -p {out}", done.stdout)
-        self.assertIn(f"[ensaio] faria: cp -f {self.r.repo}/app/build/outputs/apk/release/app-release.apk {out}/REau-0.3.1.apk", done.stdout)
         self.assertIn(f"[ensaio] faria: cp -f {self.r.repo}/app/build/outputs/apk/release/app-release.apk {out}/REau.apk", done.stdout)
-        self.assertIn(f"[ensaio] faria: (cd {out} && sha256sum REau-0.3.1.apk REau.apk > SHA256SUMS)", done.stdout)
+        self.assertIn(f"[ensaio] faria: (cd {out} && sha256sum REau.apk > SHA256SUMS)", done.stdout)
         self.assertIn("Ensaio terminado: nada foi publicado.", done.stdout)
         self.assertIn("Sem --publicar: nada foi enviado", done.stdout)
 
@@ -543,7 +539,7 @@ class DryRunTest(ReleaseCase):
         self.assertNothingChanged(done)
         out = self.r.repo / "build" / "release-0.3.1"
         self.assertIn(f"[ensaio] faria: gh release create v0.3.1 --draft --verify-tag --title REau\\ 0.3.1 --notes-file {self.r.notes} "
-                      f"{out}/REau-0.3.1.apk {out}/REau.apk {out}/SHA256SUMS", done.stdout)
+                      f"{out}/REau.apk {out}/SHA256SUMS", done.stdout)
         self.assertIn("Ensaio terminado: nada foi publicado.", done.stdout)
         self.assertNotIn("rascunho criado", done.stdout)
 
@@ -653,7 +649,7 @@ class DownloadLinksTest(ReleaseCase):
     def test_the_release_page_link_with_the_dev_and_tag_links_and_the_apk_names_in_the_text_passes(self):
         self.write("docs/pt/index.html", f'{BUTTON} <a href="https://github.com/Murkiriel/reau/releases">Releases</a> '
                    '<a href="https://github.com/Murkiriel/reau/releases/tag/v0.3.0">notas</a> <a href="https://github.com/Murkiriel/reau/releases">todas</a>')
-        self.write("README.md", f"Install the [APK]({FIXED}). Install `REau.apk` (or REau-0.3.1.apk).\n")
+        self.write("README.md", f"Install the [APK]({FIXED}). Install `REau.apk`.\n")
         done = self.r.run("0.3.1")
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
         self.assertIn("ok: os links de baixar do site e dos READMEs estão certos: o botão do site baixa o APK direto, os READMEs levam à página da release, nenhum preso a uma versão", done.stdout)
@@ -767,22 +763,22 @@ class DownloadLinksTest(ReleaseCase):
         self.write("docs/pt/privacidade.html", "<p>texto</p>")
         self.assertEqual(0, self.r.run("0.3.1").returncode)
 
-    def test_the_name_of_another_versions_apk_in_the_text_stops(self):
+    def test_an_apk_name_with_a_version_in_the_text_stops(self):
         self.write("docs/pt/install.html", f'<p>Baixe o arquivo <code>REau-0.3.0.apk</code>. {BUTTON}</p>')
         done = self.r.run("0.3.1")
-        self.assertStopped(done, "citam o nome de um APK de outra versão")
+        self.assertStopped(done, "citam um APK com a versão no nome")
         self.assertIn("docs/pt/install.html:1:REau-0.3.0.apk", done.stderr)
 
-    def test_the_name_of_this_versions_apk_and_the_fixed_name_are_fine(self):
-        self.write("docs/pt/install.html", f'<p>REau-0.3.1.apk e REau.apk {BUTTON}</p>')
+    def test_the_fixed_name_is_fine(self):
+        self.write("docs/pt/install.html", f'<p>REau.apk {BUTTON}</p>')
         self.assertEqual(0, self.r.run("0.3.1").returncode)
 
-    def test_a_longer_version_is_not_taken_for_this_one(self):
-        for name in ("REau-10.3.1.apk", "REau-0.3.10.apk", "REau-0.13.1.apk"):
+    def test_the_name_with_this_very_version_or_a_longer_one_stops_too(self):
+        for name in ("REau-&lt;version&gt;.apk", "REau-<versão>.apk", "REau-0.3.1.apk", "REau-10.3.1.apk", "REau-0.3.10.apk", "REau-0.13.1.apk"):
             with self.subTest(name=name):
                 self.r.log.unlink(missing_ok=True)
                 self.write("docs/pt/install.html", f'<p>{name} {BUTTON}</p>')
-                self.assertStopped(self.r.run("0.3.1"), "citam o nome de um APK de outra versão")
+                self.assertStopped(self.r.run("0.3.1"), "citam um APK com a versão no nome")
 
     def test_the_dry_run_lists_it_as_a_pending_item_and_goes_on(self):
         self.write("README.md", f"[APK]({STUCK})\n")

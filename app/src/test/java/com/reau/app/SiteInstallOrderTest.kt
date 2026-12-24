@@ -81,7 +81,7 @@ class SiteInstallOrderTest {
             assertEquals("$language: two paragraphs: $section", 2, Regex("""<p>""").findAll(section).count())
             val first = section.substringAfter("<p>").substringBefore("</p>")
             assertTrue("$language: the Release page is linked", "href=\"$releasePage\"" in first)
-            assertTrue("$language: Assets and the .apk file with the version in the name: $first", "<strong>Assets</strong>" in first && "<code>.apk</code>" in first && Regex("""<code>REau-&lt;[^&]+&gt;\.apk</code>""").containsMatchIn(first))
+            assertTrue("$language: Assets and the file, REau.apk: $first", "<strong>Assets</strong>" in first && "<code>.apk</code>" in first && "<code>REau.apk</code>" in first)
             val second = section.substringAfter("</p><p>").substringBefore("</p>")
             assertTrue("$language: the Source code items are named, with zip and tar.gz: $second", "Source code" in second && "zip" in second && "tar.gz" in second)
             assertFalse("$language: no license talk and no repository link in the two lines: $second", "AGPL" in section || "<a " in second)
@@ -100,19 +100,16 @@ class SiteInstallOrderTest {
         }
     }
 
-    /** The file downloaded from the Release is REau-<version>.apk, so the commands of the check name it that way (the bare REau.apk is not what the reader has), in the ten languages. */
+    /** The file is called REau.apk, in the site's button and in the Release (the only APK there since the version after 0.5.0): the commands of the check name it so, in the ten languages. */
     @Test
-    fun `the commands of the check of the APK name the downloaded file with its version, never the bare REau dot apk`() {
+    fun `the commands of the check of the APK name REau dot apk, and no page of the site names an APK by its version`() {
         for (language in languages) {
             val check = main(language).substringAfter("id=\"conferir-apk\"")
-            assertTrue("$language: the name the button saves the APK under, before the commands", "<code>REau.apk</code>" in check.substringBefore("apksigner"))
             val commands = Regex("""<code>((?:apksigner|certutil)[^<]*)</code>""").findAll(check).map { it.groupValues[1] }.toList()
-            assertEquals("$language: the two commands that name the file: $commands", 2, commands.size)
-            for (command in commands) {
-                assertTrue("$language: the file with the version in the name: $command", Regex("""REau-&lt;[^&]+&gt;\.apk""").containsMatchIn(command))
-                assertFalse("$language: no bare REau.apk: $command", Regex("""(?<!-)REau\.apk""").containsMatchIn(command) || " REau.apk" in command)
+            assertEquals("$language: the two commands", listOf("apksigner verify --print-certs REau.apk", "certutil -hashfile REau.apk SHA256"), commands)
+            for (page in listOf("install", "faq", "index")) {
+                assertFalse("$language/$page: an APK with the version in the name", Regex("""REau-(?:&lt;|\d)[^ <]*\.apk""").containsMatchIn(File(docs, "$language/$page.html").readText()))
             }
-            assertEquals("$language: the bare REau.apk is only in the line that says how the button saves it", 1, Regex("""(?<![-\w])REau\.apk""").findAll(check).count())
         }
     }
 
@@ -120,16 +117,16 @@ class SiteInstallOrderTest {
     @Test
     fun `the first step of the summary is short, with no word about the debug build or uninstalling`() {
         val steps = mapOf(
-            "pt" to "Baixe e instale o APK (<code>REau-&lt;versão&gt;.apk</code>) da página de Releases; uma versão nova instala por cima e mantém os ajustes.",
-            "en" to "Download and install the APK (<code>REau-&lt;version&gt;.apk</code>) from the Releases page; a new version installs over the old one and keeps the settings.",
-            "es" to "Descarga e instala el APK (<code>REau-&lt;versión&gt;.apk</code>) desde la página de Releases; una versión nueva se instala sobre la anterior y conserva los ajustes.",
-            "it" to "Scarica e installa l’APK (<code>REau-&lt;version&gt;.apk</code>) dalla pagina delle Release; una nuova versione si installa sopra la vecchia e mantiene le impostazioni.",
-            "de" to "Lade die APK (<code>REau-&lt;version&gt;.apk</code>) von der Releases-Seite herunter und installiere sie; eine neue Version wird über die alte installiert und behält die Einstellungen.",
-            "fr" to "Téléchargez et installez l’APK (<code>REau-&lt;version&gt;.apk</code>) depuis la page des Releases\u00a0; une nouvelle version s’installe par-dessus l’ancienne et garde les réglages.",
-            "hi" to "रिलीज़ पेज से APK (<code>REau-&lt;version&gt;.apk</code>) डाउनलोड करके इंस्टॉल करें; नया वर्शन पुराने के ऊपर इंस्टॉल होता है और सेटिंग्स बनाए रखता है।",
-            "th" to "ดาวน์โหลดและติดตั้ง APK (<code>REau-&lt;version&gt;.apk</code>) จากหน้ารีลีส เวอร์ชันใหม่ติดตั้งทับของเดิมและเก็บการตั้งค่าไว้",
-            "id" to "Unduh dan pasang APK (<code>REau-&lt;version&gt;.apk</code>) dari halaman Releases; versi baru dipasang di atas yang lama dan mempertahankan setelan.",
-            "ko" to "Releases 페이지에서 APK(<code>REau-&lt;version&gt;.apk</code>)를 내려받아 설치합니다. 새 버전은 이전 버전 위에 설치되며 설정이 유지됩니다.",
+            "pt" to "Baixe e instale o APK (<code>REau.apk</code>) da página de Releases; uma versão nova instala por cima e mantém os ajustes.",
+            "en" to "Download and install the APK (<code>REau.apk</code>) from the Releases page; a new version installs over the old one and keeps the settings.",
+            "es" to "Descarga e instala el APK (<code>REau.apk</code>) desde la página de Releases; una versión nueva se instala sobre la anterior y conserva los ajustes.",
+            "it" to "Scarica e installa l’APK (<code>REau.apk</code>) dalla pagina delle Release; una nuova versione si installa sopra la vecchia e mantiene le impostazioni.",
+            "de" to "Lade die APK (<code>REau.apk</code>) von der Releases-Seite herunter und installiere sie; eine neue Version wird über die alte installiert und behält die Einstellungen.",
+            "fr" to "Téléchargez et installez l’APK (<code>REau.apk</code>) depuis la page des Releases\u00a0; une nouvelle version s’installe par-dessus l’ancienne et garde les réglages.",
+            "hi" to "रिलीज़ पेज से APK (<code>REau.apk</code>) डाउनलोड करके इंस्टॉल करें; नया वर्शन पुराने के ऊपर इंस्टॉल होता है और सेटिंग्स बनाए रखता है।",
+            "th" to "ดาวน์โหลดและติดตั้ง APK (<code>REau.apk</code>) จากหน้ารีลีส เวอร์ชันใหม่ติดตั้งทับของเดิมและเก็บการตั้งค่าไว้",
+            "id" to "Unduh dan pasang APK (<code>REau.apk</code>) dari halaman Releases; versi baru dipasang di atas yang lama dan mempertahankan setelan.",
+            "ko" to "Releases 페이지에서 APK(<code>REau.apk</code>)를 내려받아 설치합니다. 새 버전은 이전 버전 위에 설치되며 설정이 유지됩니다.",
         )
         for (language in languages) {
             val first = main(language).substringAfter("<h2 id=\"resumo\">").substringAfter("<ol><li>").substringBefore("</li>")

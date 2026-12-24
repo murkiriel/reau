@@ -6,7 +6,7 @@
 #   2c. o botão de BAIXAR da página inicial e da de instalação de cada idioma do site (docs/) baixa o APK direto, pelo link fixo
 #      https://github.com/Murkiriel/reau/releases/latest/download/REau.apk; cada README leva à página da release, .../releases/latest, e não ao arquivo;
 #      nenhum link preso a uma versão (".../releases/download/vX.Y.Z/..."; o do REau Dev, ".../releases/download/dev-build/...", passa), e nenhum texto
-#      cita o nome de um APK de outra versão (REau-<outra>.apk); as releases do GitHub são imutáveis, então é o commit da tag que tem de trazer os links certos;
+#      cita um APK com a versão no nome (REau-<versão>.apk): o da release se chama só REau.apk; as releases do GitHub são imutáveis, então é o commit da tag que tem de trazer os links certos;
 #   3. as quatro variáveis da chave (REAU_KEYSTORE, REAU_KEY_ALIAS, REAU_KEYSTORE_PASSWORD, REAU_KEY_PASSWORD) estão definidas e
 #      REAU_KEYSTORE é um arquivo (só os NOMES das que faltam aparecem na tela; os valores nunca);
 #   4. ./gradlew :app:assembleRelease;
@@ -15,8 +15,8 @@
 #      scripts/apk_commit.py) é o commit da tag; um APK montado em outro commit, ou fora de um clone (num worktree o Gradle não grava o
 #      revision), não passa (R24, 06/12/2026: o ensaio de 06/12 foi montado em outro commit e num worktree);
 #   6. scripts/apk_audit.py: nada novo em relação à linha de base e a forma de release certa;
-#   7. REau-<versão>.apk, REau.apk (o MESMO arquivo, com nome fixo, que o botão "Baixar" do app usa) e SHA256SUMS (com os dois) na pasta de saída;
-#   8. com --publicar, a release como RASCUNHO no GitHub (gh release create --draft --verify-tag), com os dois APKs e o SHA256SUMS;
+#   7. REau.apk (o nome fixo que os botões de baixar do app e do site usam; o único APK da release, desde a versão depois da 0.5.0) e SHA256SUMS na pasta de saída;
+#   8. com --publicar, a release como RASCUNHO no GitHub (gh release create --draft --verify-tag), com o REau.apk e o SHA256SUMS;
 #   9. o resumo e o que fica com o mantenedor.
 # Não assina por conta própria (a chave vem do build.gradle.kts, pelas variáveis acima), não cria tag, não faz push e não publica:
 # o rascunho só vira release quando o mantenedor roda  scripts/publicar_release.sh <versão>  (NÃO com o botão "Publish" do site: com a opção
@@ -194,7 +194,7 @@ fi
 # O botão "Baixar o APK" do site baixa o arquivo direto (24/12/2026, depois da 0.5.0, a primeira release com o REau.apk): ".../releases/latest/download/REau.apk"
 # é sempre o da release mais nova, e o site não precisa de ajuste a cada versão. Os READMEs levam à página da release (.../releases/latest), onde o leitor
 # abre Assets. Um link ".../releases/download/v<versão>/..." fica preso à versão e
-# passa a baixar um APK velho; um nome "REau-<outra versão>.apk" no texto manda o leitor procurar o arquivo errado. O link do REau Dev
+# passa a baixar um APK velho; um nome "REau-<versão>.apk" no texto manda o leitor procurar um arquivo que a release não tem. O link do REau Dev
 # (.../releases/download/dev-build/REau-Dev.apk, a pré-release fixa) não é de versão e passa. As releases são imutáveis, então é o commit da tag que tem de trazer os links certos.
 passo "2c. links de download do site e dos READMEs"
 ANTES="${#PENDENCIAS[@]}"
@@ -231,13 +231,13 @@ if [ "${#ALVOS[@]}" -gt 0 ]; then
       pendencia "$oferece não tem o botão que baixa o APK direto, $LINK_DIRETO"
     fi
   done
-  VELHOS="$(grep -rEno --include='*.html' --include='*.md' 'REau-[0-9]+\.[0-9]+\.[0-9]+\.apk' "${ALVOS[@]}" | awk -F: -v certo="REau-$VERSAO.apk" '$NF != certo' || true)"
+  VELHOS="$(grep -rEno --include='*.html' --include='*.md' 'REau-([0-9]+\.[0-9]+\.[0-9]+|&lt;[^& ]+&gt;|<[^> ]+>)\.apk' "${ALVOS[@]}" || true)"
   if [ -n "$VELHOS" ]; then
     echo "$VELHOS" | head -20 >&2
-    pendencia "o site ou os READMEs citam o nome de um APK de outra versão (arquivo:linha:nome acima): use REau-$VERSAO.apk"
+    pendencia "o site ou os READMEs citam um APK com a versão no nome (arquivo:linha:nome acima): o arquivo da release se chama REau.apk"
   fi
 fi
-if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: os links de baixar do site e dos READMEs estão certos: o botão do site baixa o APK direto, os READMEs levam à página da release, nenhum preso a uma versão, nenhum nome de APK de outra versão"; fi
+if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: os links de baixar do site e dos READMEs estão certos: o botão do site baixa o APK direto, os READMEs levam à página da release, nenhum preso a uma versão, nenhum APK com a versão no nome"; fi
 
 # --- 3. a chave (só os nomes, nunca os valores) ----------------------------------------------------------------------------------
 passo "3. variáveis da chave de assinatura"
@@ -344,16 +344,16 @@ SAIDA="${SAIDA:-$RAIZ/build/release-$VERSAO}"
 case "$SAIDA" in /*) ;; *) SAIDA="$RAIZ/$SAIDA" ;; esac
 fazer mkdir -p "$SAIDA"
 if [ "$ENSAIO" -eq 0 ]; then SAIDA="$(cd "$SAIDA" && pwd)"; fi
-fazer cp -f "$APK" "$SAIDA/REau-$VERSAO.apk"
-# O mesmo arquivo com o nome fixo: é o que o botão "Baixar" do app baixa (o link releases/latest/download/REau.apk). Uma release publicada não aceita arquivo novo.
+# O nome é fixo: é o que os botões de baixar do app e do site baixam (o link releases/latest/download/REau.apk). É o único APK da release (24/12/2026): até a 0.5.0
+# ia também uma cópia REau-<versão>.apk. O que estiver na pasta de uma rodada antiga não sobe: a release leva só os dois arquivos nomeados no passo 8.
 fazer cp -f "$APK" "$SAIDA/REau.apk"
 # shellcheck disable=SC2016  # as aspas simples são de propósito: quem expande $1 e $2 é o bash -c
-DESCRICAO="(cd $SAIDA && sha256sum REau-$VERSAO.apk REau.apk > SHA256SUMS)" fazer bash -c 'cd "$1" && sha256sum "$2" "$3" > SHA256SUMS' _ "$SAIDA" "REau-$VERSAO.apk" "REau.apk"
-if [ "$ENSAIO" -eq 0 ]; then echo "ok: $SAIDA/REau-$VERSAO.apk, $SAIDA/REau.apk e $SAIDA/SHA256SUMS"; fi
+DESCRICAO="(cd $SAIDA && sha256sum REau.apk > SHA256SUMS)" fazer bash -c 'cd "$1" && sha256sum "$2" > SHA256SUMS' _ "$SAIDA" "REau.apk"
+if [ "$ENSAIO" -eq 0 ]; then echo "ok: $SAIDA/REau.apk e $SAIDA/SHA256SUMS"; fi
 
 # --- 8. rascunho no GitHub ----------------------------------------------------------------------------------------------------
 passo "8. rascunho da release"
-COMANDO=("$GH" release create "$TAG" --draft --verify-tag --title "REau $VERSAO" --notes-file "${NOTAS:-NOTAS.md}" "$SAIDA/REau-$VERSAO.apk" "$SAIDA/REau.apk" "$SAIDA/SHA256SUMS")
+COMANDO=("$GH" release create "$TAG" --draft --verify-tag --title "REau $VERSAO" --notes-file "${NOTAS:-NOTAS.md}" "$SAIDA/REau.apk" "$SAIDA/SHA256SUMS")
 if [ "$PUBLICAR" -eq 1 ]; then
   command -v "$GH" >/dev/null 2>&1 || pendencia "não achei o gh (GitHub CLI); instale e faça 'gh auth login'"
   fazer "${COMANDO[@]}" || falha "o gh não criou o rascunho"
@@ -389,16 +389,15 @@ cat <<EOF
   commit:       $COMMIT
   APK sha256:   $APK_SHA
   certificado:  $CERT_OFICIAL
-  arquivos:     $SAIDA/REau-$VERSAO.apk
-                $SAIDA/REau.apk (o mesmo arquivo, nome fixo)
+  arquivos:     $SAIDA/REau.apk
                 $SAIDA/SHA256SUMS
 
 Fica com o mantenedor:
-  - revisar o rascunho no GitHub (título, texto, os três arquivos) e publicá-lo com  scripts/publicar_release.sh $VERSAO
+  - revisar o rascunho no GitHub (título, texto, os dois arquivos) e publicá-lo com  scripts/publicar_release.sh $VERSAO
     (NÃO com o botão "Publish" do site: a opção "immutable releases" do repositório fica desligada fora desse script, e a release sairia mutável;
     o script a liga, publica como "Latest", confere que a release saiu imutável e desliga a opção; uma release publicada não aceita arquivo novo);
   - baixar o que foi publicado e conferir:  gh release download $TAG -D conferir && (cd conferir && sha256sum -c SHA256SUMS)
-    e o certificado do APK baixado com apksigner verify --print-certs; e que o link do botão "Baixar" do app baixa o mesmo APK:
+    e o certificado do APK baixado com apksigner verify --print-certs; e que o link dos botões de baixar do app e do site baixa o mesmo APK:
     curl -sIL $LINK_DIRETO | grep -i '^HTTP\|^location';
   - avançar a main até a tag ($GIT merge --ff-only $TAG, depois o push), se a tag estiver à frente dela.
 EOF

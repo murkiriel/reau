@@ -79,7 +79,7 @@ class Case(unittest.TestCase):
         self.option.write_text("false\n", encoding="utf-8")
         self.state.write_text("true false\n", encoding="utf-8")  # a draft that is not a pre-release
         self.immutable.write_text("false\n", encoding="utf-8")
-        self.assets.write_text("REau-0.5.0.apk\nREau.apk\nSHA256SUMS\n", encoding="utf-8")
+        self.assets.write_text("REau.apk\nSHA256SUMS\n", encoding="utf-8")
         executable(self.bin / "gh", FAKE_GH)
 
     def env(self, extra: dict | None = None) -> dict:
@@ -269,19 +269,25 @@ class RefusedTest(Case):
                 self.assertStopped(self.run_script("0.5.0"), "não consegui saber se a release v0.5.0 é um rascunho")
 
     def test_a_missing_file_stops_and_names_it(self):
-        for missing in ("REau-0.5.0.apk", "REau.apk", "SHA256SUMS"):
+        for missing in ("REau.apk", "SHA256SUMS"):
             with self.subTest(missing=missing):
                 self.log.unlink(missing_ok=True)
-                names = [n for n in ("REau-0.5.0.apk", "REau.apk", "SHA256SUMS") if n != missing]
+                names = [n for n in ("REau.apk", "SHA256SUMS") if n != missing]
                 self.assets.write_text("\n".join(names) + "\n", encoding="utf-8")
                 done = self.run_script("0.5.0")
                 self.assertStopped(done, f"não tem o arquivo {missing}")
                 self.assertFalse(self.called("gh api"), self.calls())
 
-    def test_a_file_of_another_version_is_not_the_one_asked_for(self):
-        self.assets.write_text("REau-0.4.1.apk\nREau.apk\nSHA256SUMS\n", encoding="utf-8")
-        self.assertStopped(self.run_script("0.5.0"), "não tem o arquivo REau-0.5.0.apk")
-        self.assets.write_text("xREau-0.5.0.apk\nREau.apk.zip\nSHA256SUMS.txt\n", encoding="utf-8")
+    def test_a_file_that_is_not_one_of_the_two_stops_and_is_named(self):
+        for extra in ("REau-0.5.0.apk", "xREau.apk", "REau.apk.zip"):
+            with self.subTest(extra=extra):
+                self.log.unlink(missing_ok=True)
+                self.assets.write_text(f"REau.apk\n{extra}\nSHA256SUMS\n", encoding="utf-8")
+                self.assertStopped(self.run_script("0.5.0"), f"traz arquivo a mais ({extra})")
+                self.assertFalse(self.called("gh api"), self.calls())
+
+    def test_a_name_that_only_contains_the_expected_one_does_not_count(self):
+        self.assets.write_text("REau-0.5.0.apk\nREau.apk.zip\nSHA256SUMS.txt\n", encoding="utf-8")
         self.assertStopped(self.run_script("0.5.0"), "não tem o arquivo")
 
 

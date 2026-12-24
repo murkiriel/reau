@@ -4,7 +4,7 @@
 # que troca de arquivo e de tag a cada versão de teste: scripts/dev/publicar_dev.sh se recusa a escrever com ela ligada). Uma release só nasce imutável
 # se a opção estiver ligada NO MOMENTO em que o rascunho é publicado: por isso a release de produção não se publica com o botão "Publish" do site, e sim aqui.
 # O que faz, nesta ordem, parando no primeiro problema (as conferências vêm antes de qualquer escrita):
-#   1. a release v<versão> EXISTE, é RASCUNHO, não é pré-release, e traz os arquivos REau-<versão>.apk, REau.apk e SHA256SUMS;
+#   1. a release v<versão> EXISTE, é RASCUNHO, não é pré-release, e traz os arquivos REau.apk e SHA256SUMS, e nenhum outro (depois de publicada não dá para tirar);
 #   2. instala um trap que SEMPRE desliga a opção ao sair (por sucesso, por erro ou por Ctrl-C): gh api -X DELETE repos/Murkiriel/reau/immutable-releases;
 #   3. liga a opção (gh api -X PUT repos/Murkiriel/reau/immutable-releases) e confere que ficou enabled=true;
 #   4. publica o rascunho como a mais nova (gh release edit v<versão> --draft=false --latest);
@@ -68,10 +68,12 @@ case "$RASCUNHO" in
 esac
 [ "$PRE" = "false" ] || falha "a release $TAG é uma pré-release (o gh disse: $ESTADO): a produção não é; corrija no rascunho antes de publicar"
 NOMES="$("$GH" release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name')" || falha "o gh não listou os arquivos da release $TAG"
-for esperado in "REau-$VERSAO.apk" "REau.apk" "SHA256SUMS"; do
+for esperado in "REau.apk" "SHA256SUMS"; do
   grep -qxF "$esperado" <<< "$NOMES" || falha "o rascunho $TAG não tem o arquivo $esperado (uma release publicada não aceita arquivo novo): refaça o rascunho com scripts/release.sh"
 done
-echo "ok: $TAG é um rascunho, não é pré-release, e traz REau-$VERSAO.apk, REau.apk e SHA256SUMS"
+A_MAIS="$(grep -vxF -e "REau.apk" -e "SHA256SUMS" <<< "$NOMES" || true)"
+[ -z "$A_MAIS" ] || falha "o rascunho $TAG traz arquivo a mais (${A_MAIS//$'\n'/, }): a release leva só REau.apk e SHA256SUMS, e depois de publicada não dá para tirar; apague-o do rascunho, na página dele no GitHub"
+echo "ok: $TAG é um rascunho, não é pré-release, e traz só REau.apk e SHA256SUMS"
 
 # --- 2. o trap que desliga a opção -----------------------------------------------------------------------------------------------
 # Instalado ANTES de ligar a opção: qualquer saída (sucesso, erro, Ctrl-C, kill) a desliga. LIGADA vale 1 desde antes do PUT (que pode ter ligado
