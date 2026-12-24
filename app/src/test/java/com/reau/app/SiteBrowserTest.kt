@@ -63,8 +63,13 @@ class SiteBrowserTest {
     /** The owner's request of 24/12/2026: on the phone the menu is under the name in every language (in Hindi and Korean it fitted beside it), and on a wide screen the name fills the two rows. */
     @Test
     fun `the menu is always under the name on the phone, and the name fills the two rows on a wide screen`() {
-        assertTrue("@media(max-width:640px){nav.main{flex:0 0 100%}" in css)
-        val wide = css.substringAfter("@media(min-width:1180px){").substringBefore("}}")
+        val phone = "@media(max-width:640px),(max-width:1000px) and (max-height:500px){nav.main{flex:0 0 100%}"
+        assertTrue("the phone upright and on its side", phone in css)
+        assertFalse("no later rule lets the menu go up again", Regex("""nav\.main\{[^}]*flex:""").containsMatchIn(css.substringAfter(phone)))
+        val start = "@media(min-width:1240px){"
+        val wide = css.substringAfter(start).substringBefore("}}")
+        assertTrue("the size of the name", ";font-size:52px;line-height:1}" in wide && ".brand img{width:84px;height:84px;" in wide)
+        assertFalse("no later rule changes the name", Regex("""\.brand( img)?\{""").containsMatchIn(css.substringAfter(start).substringAfter("}}")))
         assertTrue(".bar{display:grid;grid-template-columns:auto 1fr" in wide && ".brand{grid-row:1/3" in wide && ".tools{grid-column:2" in wide)
         assertTrue("one letter for the name in every language", "font:700 24px Georgia,\"Noto Serif\"," in css)
     }
