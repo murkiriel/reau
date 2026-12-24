@@ -74,4 +74,17 @@ class ServerScreenTextsTest {
         assertFalse(strings.contains("name=\"server_dialog_title\""))
         assertFalse(strings.contains("name=\"server_auto_label\""))
     }
+
+    @Test
+    fun `with only the wallpaper on the dash the switch is locked and the screen says why`() {
+        val section = File("src/main/java/com/reau/app/ui/WebSection.kt").readText()
+        assertTrue(section.contains("val usable = projectionOn && !wallpaper"))
+        assertTrue(section.contains("if (usable && pod) {") && section.contains("} else if (usable) {"))
+        assertTrue(section.contains("if (projectionOn) R.string.web_view_wallpaper_sub else R.string.web_view_wait_sub"))
+        assertTrue("the projection runs, so the row does not say stopped", section.contains("if (projectionOn) R.string.server_network_off else R.string.web_view_wait_value"))
+        val screen = File("src/main/java/com/reau/app/ui/ServerScreen.kt").readText()
+        assertTrue(screen.contains("wallpaper = state.projection.card,"))
+        assertTrue(screen.contains("projectionOn && state.projection.card -> R.string.web_view_wallpaper_sub"))
+        assertTrue(text("web_view_wallpaper_sub").contains("Android Auto"))
+    }
 }

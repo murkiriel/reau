@@ -73,10 +73,16 @@ class AaRepairNoticeTest {
     @Test
     fun `the texts name the two menu items and warn against the one below them, in every language`() {
         for ((folder, items) in mapOf(
-            "values" to listOf("Stop head unit server", "Start head unit server", "Exit developer mode"),
-            "values-pt" to listOf("Parar servidor da unidade principal", "Iniciar servidor da unidade principal", "Sair do modo de desenvolvedor"),
-            "values-es" to listOf("Detener servidor de unidad principal", "Iniciar servidor de unidad principal", "Salir del modo de desarrollador"),
-            "values-hi" to listOf("Stop head unit server", "Start head unit server", "Exit developer mode"),
+            "values" to listOf("Stop head unit server", "Start head unit server", "Quit developer mode"),
+            "values-pt" to listOf("Parar servidor da unid. princ.", "Iniciar servidor da unidade principal", "Sair do modo de desenvolvedor"),
+            "values-es" to listOf("Parar servidor unidad principal", "Iniciar servidor de la unidad principal", "Salir de modo de desarrollador"),
+            "values-hi" to listOf("मुख्य इकाई सर्वर बंद करें", "मुख्य इकाई सर्वर प्रारंभ करें", "डेवलपर मोड से बाहर निकलें"),
+            "values-it" to listOf("Arresta server unità principale", "Avvia server unità principale", "Esci da modalità sviluppatore"),
+            "values-th" to listOf("\\\"หยุดเซิร์ฟเวอร์เครื่องเสียง\\\"", "\\\"เริ่มเซิร์ฟเวอร์เครื่องเสียง\\\"", "\\\"ออกจากโหมดนักพัฒนาซอฟต์แวร์\\\""),
+            "values-de" to listOf("\\\"Server für Infotainmentsystem stoppen\\\"", "\\\"Server für Infotainmentsystem starten\\\"", "\\\"Entwicklermodus beenden\\\""),
+            "values-fr" to listOf("\\\"Arrêter serveur unité principale\\\"", "\\\"Démarrer serveur unité princ.\\\"", "\\\"Quitter le mode développeur\\\""),
+            "values-in" to listOf("\\\"Hentikan server head unit\\\"", "\\\"Mulai server head unit\\\"", "\\\"Keluar dari mode pengembang\\\""),
+            "values-ko" to listOf("\\\"헤드 유닛 서버 중지\\\"", "\\\"헤드 유닛 서버 시작\\\"", "\\\"개발자 모드 종료\\\""),
         )) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             val card = Regex("""<string name="aa_repair_warning">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(xml)?.groupValues?.get(1) ?: error("$folder: no card text")

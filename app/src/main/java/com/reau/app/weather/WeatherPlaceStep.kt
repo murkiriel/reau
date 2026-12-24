@@ -19,7 +19,7 @@ internal class WeatherPlaceStep(private val pacing: PlaceAskPacing = PlaceAskPac
 
     /**
      * The step with the world wired in: the place kept through the permission check and the switch read just now (it may have been switched off
-     * since the keeper began), the ask of [PlaceNow] with the switches read again once its answer is in, and the log. [networkUp] says whether a
+     * since the keeper began), the ask of [PlaceNow] with the switches read again once its answer is in, and the log. [extraWanted]: a pod mode's Clima screen is open (no switch of the settings wants the weather then). [networkUp] says whether a
      * request could go out at all (a place is not worth asking for in a tunnel).
      */
     @Suppress("LongParameterList") // the keeper's state, as in the core below
@@ -31,13 +31,16 @@ internal class WeatherPlaceStep(private val pacing: PlaceAskPacing = PlaceAskPac
         nowMs: Long,
         monoNowMs: Long,
         networkUp: () -> Boolean,
+        extraWanted: () -> Boolean = { false },
     ): Resolved? = resolve(
         gate, kept, keptPlace, nowMs, monoNowMs, networkUp,
         saved = { SunPlace.saved(app, SettingsStore.open(app).load().useLocation) },
         ask = {
-            PlaceNow.refresh(app, SettingsStore.open(app).load().useLocation) { SettingsStore.open(app).load().let { it.weatherWanted && it.useLocation } }
+            PlaceNow.refresh(app, SettingsStore.open(app).load().useLocation) {
+                SettingsStore.open(app).load().let { (it.weatherWanted || extraWanted()) && it.useLocation }
+            }
         },
-        stillWanted = { SettingsStore.open(app).load().weatherWanted },
+        stillWanted = { SettingsStore.open(app).load().weatherWanted || extraWanted() },
         log = { RideDiagnostics.log("weather", it) },
     )
 

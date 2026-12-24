@@ -22,6 +22,11 @@ data class WifiState(
      * rider's language (strings.xml), and the log used to take it, so one log wrote English and Portuguese in turns (25/11/2026).
      */
     val cause: String? = null,
+    /**
+     * The number of the request that an ERROR ended. A state flow says nothing when it is given the value it already holds: a request refused at once in the very words of the one before
+     * (a password Android does not take, for one) was no news to whoever waited for it on a busy phone, and the projection stayed in "connecting" for good (23/12/2026).
+     */
+    val request: Int = 0,
 )
 
 /**

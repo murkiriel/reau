@@ -84,6 +84,53 @@ class SilenceHoldTest {
         assertFalse(hold.paused)
     }
 
+    // ── The silence counts from the start of the stream ─────────────────────────────────────────────────
+
+    /** The loop of the session over a stream that starts at [startMs] with the dash's last packet at [lastRxMs]: the steps asked at each lap, as the session asks them. */
+    private fun lapsOfAStream(hold: SilenceHold, lastRxMs: Long, startMs: Long, vararg lapMs: Long): List<Step> {
+        val sinceRx = HeartbeatsSinceRx()
+        return lapMs.map { hold.look(true, SilenceHold.silentSince(lastRxMs, startMs), startMs + it, sinceRx.tick(lastRxMs)).step }
+    }
+
+    @Test
+    fun `a dash quiet when the stream begins is not held before the silence of the stream itself passes the limit`() {
+        // The entry into the navigation takes about 2 s after the last packet of the authentication: the first lap of the stream finds the dash quiet for 2.1 s.
+        val lastRx = 10_000L
+        val start = lastRx + 2_100
+        val steps = lapsOfAStream(hold, lastRx, start, 100, 600, 1_100, 1_600, 1_900, 2_000, 2_100)
+        assertEquals(listOf(Step.NONE, Step.NONE, Step.NONE, Step.NONE, Step.NONE, Step.PAUSE, Step.NONE), steps)
+        assertEquals("the silence is told from the start of the stream", SilenceHold.Look(Step.NONE), SilenceHold().look(true, SilenceHold.silentSince(lastRx, start), start + 1_999, 9))
+        assertEquals(SilenceHold.Look(Step.PAUSE, 2_000), SilenceHold().look(true, SilenceHold.silentSince(lastRx, start), start + 2_000, 9))
+        assertTrue(hold.paused)
+    }
+
+    @Test
+    fun `the old count, from the last packet, held the video in the first lap of the stream`() {
+        assertEquals("what the silence from the last packet said", Step.PAUSE, SilenceHold().look(true, 10_000, 10_000 + 2_100 + 100, 4).step)
+    }
+
+    @Test
+    fun `a silence after the start of the stream still holds the video, and any packet of the dash after it ends the hold`() {
+        val lastRx = 10_000L
+        val start = lastRx + 2_100
+        assertEquals("the dash spoke after the start: the silence is counted from its packet", Step.NONE, hold.look(true, SilenceHold.silentSince(start + 500, start), start + 2_400, 5).step)
+        assertEquals(Step.PAUSE, hold.look(true, SilenceHold.silentSince(start + 500, start), start + 2_500, 5).step)
+        assertEquals(Step.NONE, hold.look(true, SilenceHold.silentSince(start + 500, start), start + 4_000, 7).step)
+        assertEquals(Step.RESUME, hold.look(true, SilenceHold.silentSince(start + 4_100, start), start + 4_300, 1).step)
+        // A reconnection is another stream: the silence of the one before does not count in it.
+        val again = start + 20_000
+        assertEquals(Step.NONE, SilenceHold().look(true, SilenceHold.silentSince(start + 4_100, again), again + 300, 12).step)
+    }
+
+    @Test
+    fun `the silence is counted from the later of the last packet and the start, and from nothing for a dash that never spoke`() {
+        assertEquals(12_100L, SilenceHold.silentSince(10_000, 12_100))
+        assertEquals(12_100L, SilenceHold.silentSince(12_100, 12_100))
+        assertEquals("a packet after the start", 13_000L, SilenceHold.silentSince(13_000, 12_100))
+        assertEquals("never spoke: nothing is held, the start does not make it a silence", 0L, SilenceHold.silentSince(0, 12_100))
+        assertEquals(Step.NONE, SilenceHold().look(true, SilenceHold.silentSince(0, 12_100), 60_000, 40).step)
+    }
+
     @Test
     fun `the log lines say what the app did, with the Wi-Fi joined or not`() {
         assertEquals("dash silent 2 s with the Wi-Fi joined: video paused, heartbeat kept", SilenceHold.pausedLine(2_900, true))
@@ -120,13 +167,14 @@ class SilenceHoldTest {
 
     @Test
     fun `the session holds the video by the output's gate, not packet by packet, and looks at the silence before the watchdog`() {
-        val send = session.substringAfter("fun sendRtp(packet: ByteArray) {").substringBefore("\n    }\n")
+        val send = session.substringAfter("fun sendRtp(packet: ByteArray, extraGapNs: Long) {").substringBefore("\n    }\n")
         assertTrue("a packet at a time would leave half a frame", "silenceHold" !in send && "if (routeHold.isHeld) return" in send)
         val heartbeat = session.substringAfter("private fun launchStatusHeartbeat(").substringBefore("if (rtpStallFails(sock, mine)) break")
         assertTrue(heartbeat.indexOf("noteSilence(heartbeatsSinceRx)") in 0 until heartbeat.indexOf("if (rxSilenceFails("))
         assertTrue("the watchdog's limit is the one of the reaction in force", "MonotonicClock.nowMs(), rxLimitMs(), heartbeatsSinceRx" in heartbeat)
         assertTrue("the heartbeat's own sends are not touched by the hold", "sendStatus(sock, status)" in heartbeat && "sendClock(sock)" in heartbeat)
         val note = session.substringAfter("private fun noteSilence(").substringBefore("\n    }\n")
+        assertTrue("the silence counts from the start of the stream, not from the packet of the authentication", "SilenceHold.silentSince(lastRxMs, streamingStartMs)" in note)
         assertTrue(note, note.indexOf("onVideoHold?.invoke()") in 0 until note.indexOf("SilenceHold.pausedLine("))
         assertTrue("the failures before the hold do not count against the first send after it", Regex("""rtpStall\?\.sent\(\)""").findAll(note).count() == 2)
         assertTrue(note, "SilenceHold.resumedLine(look.ms)" in note && "onVideoResume?.invoke()" in note)
@@ -151,7 +199,7 @@ class SilenceHoldTest {
         val output = File(dir + "stream/RtpOutput.kt").readText()
         assertTrue("a frame at a time, under the output's lock", "@Synchronized\n    fun suspend()" in output && "@Synchronized\n    fun resume(): Int" in output)
         assertTrue("the gate is closed again by the resume: only the keyframe asked for opens it", output.substringAfter("fun resume()").substringBefore("return droppedWhileSuspended").contains("gate.close()"))
-        assertTrue("whole buffers only, parameter sets kept", "if (suspended && !KeyframeGate.isParameterSetsOnly(annexB, isKey)) {" in output)
+        assertTrue("whole buffers only, parameter sets kept", "if (suspended && !KeyframeGate.isParameterSetsOnly(annexB, key)) {" in output)
     }
 
     @Test

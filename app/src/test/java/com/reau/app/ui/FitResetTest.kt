@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import com.reau.app.dash.nav.DrivingSide
 import com.reau.app.settings.Fit
 import com.reau.app.settings.REauSettings
 import com.reau.app.video.FrameFit
@@ -41,6 +42,23 @@ class FitResetTest {
     }
 
     @Test
+    fun `the navigation tab goes back to 75 percent with the crop's place at 0 px in left-hand traffic, and to the usual default in right-hand traffic or with no side known`() {
+        val spoiled = spoiledApps.copy(navFit = REauSettings.DEFAULT_NAV_FIT.copy(zoom = 150, cropPercent = 50, moveX = 9))
+        val left = FitTab.NAV.restored(spoiled, DrivingSide.LEFT_HAND)
+        assertEquals(REauSettings.DEFAULT_NAV_FIT.copy(cropX = 0), left.navFit)
+        assertEquals(com.reau.app.settings.FitParams(Fit.CROP, 75, 0, 62, 0, 0), left.navFit)
+        assertEquals(REauSettings.DEFAULT_NAV_FIT, FitTab.NAV.restored(spoiled, DrivingSide.RIGHT_HAND).navFit)
+        assertEquals(REauSettings.DEFAULT_NAV_FIT, FitTab.NAV.restored(spoiled, null).navFit)
+        assertEquals("the apps' tab has no side", REauSettings().appsFit, FitTab.APPS.restored(spoiledApps, DrivingSide.LEFT_HAND).appsFit)
+        assertEquals("and the rest stays", spoiled.appsFit, left.appsFit)
+    }
+
+    @Test
+    fun `the button asks the side the way the first start's check does`() {
+        assertTrue(panel, "tab.restored(s, LeftHandNavFit.knownSide(context, s.drivingSideMode))" in panel)
+    }
+
+    @Test
     fun `a fit already at the default is left alone`() {
         for (tab in FitTab.entries) assertEquals(REauSettings(), tab.restored(REauSettings()))
     }
@@ -63,11 +81,11 @@ class FitResetTest {
 
     @Test
     fun `the fit changes only in the answer of the dialog`() {
-        val changes = Regex("""change\(tab\.restored\(s\)\)""").findAll(panel).count()
+        val changes = Regex("""change\(tab\.restored\(s, LeftHandNavFit\.knownSide\(context, s\.drivingSideMode\)\)\)""").findAll(panel).count()
         assertEquals(1, changes)
         val dialog = panel.indexOf("FitResetDialog(tab, onCancel")
         assertTrue("asked before the panel is drawn", dialog in 1 until panel.indexOf("Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SECTION_GAP))"))
-        assertTrue(panel.indexOf("change(tab.restored(s))") > dialog)
+        assertTrue(panel.indexOf("change(tab.restored(s, ") > dialog)
         assertFalse("no reset straight from the button", panel.contains("\"fit_reset\", { change"))
     }
 

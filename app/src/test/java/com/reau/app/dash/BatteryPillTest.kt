@@ -26,9 +26,9 @@ class BatteryPillTest {
     )
 
     private val battery = CallCards.batteryNotice("Battery 10 %", "Plug in the charger")
-    private val ringing = CallCards.notice(CallCard(CallPhase.RINGING, "Ana"), words())
+    private val ringing = CallCards.notice(CallCard(CallPhase.RINGING, "Ana"), words(), byJoystick = true)
 
-    private fun words() = CallWords("Answer", "Decline", { "On call $it" }, "End", "Calling", { "Ended $it" }, "Missed call")
+    private fun words() = CallWords("Answer", "Decline", { "On call $it" }, "End", "Calling", { "Ended $it" }, "Missed call", "Incoming call")
 
     /** The time moves, and the waits that are due run, as the scheduler would. */
     private fun advance(ms: Long) {
@@ -149,7 +149,7 @@ class BatteryPillTest {
         assertEquals("the call stays", ringing, onGlass)
         advance(600_000)
         assertEquals("the call is still the one on the glass ten minutes later", ringing, onGlass)
-        val grey = CallCards.notice(CallCard(CallPhase.ENDED, "Ana", 60), words())
+        val grey = CallCards.notice(CallCard(CallPhase.ENDED, "Ana", 60), words(), byJoystick = true)
         pill.callChanged(grey)
         assertEquals("the grey card of the call over is a call card too", grey, onGlass)
         pill.callChanged(null)
@@ -304,7 +304,7 @@ class BatteryPillTest {
 
     @Test
     fun `the pill's words are in the four languages, the level with the real number`() {
-        val folders = listOf("values", "values-pt", "values-es", "values-hi")
+        val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
         for (folder in folders) {
             assertTrue(folder, "%1\$d" in string(folder, "battery_pill_level"))
             assertTrue(folder, string(folder, "battery_pill_hint").isNotBlank())

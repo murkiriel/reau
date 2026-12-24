@@ -22,6 +22,7 @@ import com.reau.app.dash.DashSsid.matchesPendingSsid
 import com.reau.app.dash.DashSsid.normalizeSsid
 import com.reau.app.dash.JoinRules.CONNECT_TIMEOUT
 import com.reau.app.dash.JoinRules.Refusal
+import com.reau.app.dash.JoinRules.awaitingApproval
 import com.reau.app.dash.JoinRules.earlyInARow
 import com.reau.app.dash.JoinRules.reconnectDue
 import com.reau.app.dash.JoinRules.refusal
@@ -174,6 +175,9 @@ class DashWifiManager(
 
     /** Told each time the bike's network is got (after [state] says CONNECTED); the projection tries a waiting dash at once. */
     @Volatile var onNetworkAvailable: (() -> Unit)? = null
+
+    /** Told with the bike's network at the moment it is lost, before anything else is done about it: the sockets bound to it must send nothing from here on. */
+    @Volatile var onNetworkLost: ((Network) -> Unit)? = null
 
     /**
      * Told `true` when the dash is judged hung (it is in the scan with a good signal and refuses every join, [DashStuck]) and `false` when
@@ -392,7 +396,7 @@ class DashWifiManager(
             delay(JoinedNetwork.CHECK_AFTER_MS)
             if (wantConnected && network == joined && !joinedWifi.usable(joined)) {
                 com.reau.app.data.RideDiagnostics.warn("wifi", JoinedNetwork.deadLine(joined, "${JoinedNetwork.CHECK_AFTER_MS} ms after it was taken"))
-                bikeLost()
+                bikeLost(joined)
             }
         }
     }
@@ -470,6 +474,7 @@ class DashWifiManager(
                 status = WifiConnStatus.ERROR,
                 ssid   = pendingSsid,
                 error  = "${e.javaClass.simpleName}: ${e.message}",
+                request = requests,
             )
         }
     }
@@ -601,6 +606,12 @@ class DashWifiManager(
     /** Log only: whether the system had already been told to let REau join this network ("unknown" without a memory). */
     private fun approvedBefore(): String = if (joinMemory == null) "unknown" else (!needsApproval()).toString()
 
+    /** [JoinRules.awaitingApproval] for the request out; a memory that cannot be read has no network joined. */
+    private fun awaitsRider(): Boolean {
+        val approved = runCatching { JoinRules.amongJoined(joinMemory?.joinedSsids, pendingSsid, pendingPrefix) }.getOrDefault(false)
+        return awaitingApproval(requestFirstApproval, joinedOnce, approved)
+    }
+
     /** The network was joined: remembered, so that the next request for it waits as usual (a keystore failure costs nothing). */
     private fun rememberJoined(name: String) {
         val memory = joinMemory ?: return
@@ -724,7 +735,7 @@ class DashWifiManager(
             this@DashWifiManager.network = null
             val tookMs = MonotonicClock.nowMs() - requestStartMs
             var seenNow: Boolean? = null
-            val early = earlyInARow(quickRefusals, tookMs, requestTimeoutMs)
+            val early = earlyInARow(quickRefusals, tookMs, requestTimeoutMs, awaitsRider())
             val outcome = JoinRules.onUnavailable(
                 everConnected, wantConnected,
                 dashNetworkUp = { findAlreadyConnectedDashNetwork() != null },
@@ -744,7 +755,7 @@ class DashWifiManager(
             if (wantConnected) com.reau.app.data.RideDiagnostics.warn("wifi", LinkLoss.losingLine(maxMsToLive))
         }
 
-        override fun onLost(network: Network) = bikeLost()
+        override fun onLost(network: Network) = bikeLost(network)
     }
 
     /**
@@ -787,7 +798,8 @@ class DashWifiManager(
         // After an adoption that did not hold (the network went in between), the verdict is the one it always was.
         val ruled = (outcome as? JoinRules.Unavailable.Refused)?.refusal
             ?: refusal(seenInScan, tookMs, requestTimeoutMs, joinedOnce, quickRefusals)
-        val refusal = stuckAtFirstTry(ruled)
+        // Android's window may be up: a Cancel there is no try of the dash's, so the memory and the watch of a hung dash are not asked (nor renewed).
+        val refusal = if (awaitsRider()) ruled else stuckAtFirstTry(ruled)
         val message = refusal.message(pendingSsid).let { (text, name) -> context.getString(text, name) }
         Log.w(TAG, "WiFi unavailable (${tookMs}ms) — seenInScan=$seenInScan refusal=$refusal")
         com.reau.app.data.RideDiagnostics.warn(
@@ -802,6 +814,7 @@ class DashWifiManager(
             dashVisible = refusal == Refusal.DASH_STUCK || refusal == Refusal.SEEN_NOT_JOINED,
             // The log's words for the failure ([WifiState.cause]): the refusal's name, not the screen's text in the rider's language.
             cause  = "initial connect refused: $refusal",
+            request = requests,
         )
         wantConnected = false
     }
@@ -870,7 +883,12 @@ class DashWifiManager(
             } catch (e: IllegalArgumentException) {
                 Log.e(TAG, "the dash password was refused: ${e.message}", e)
                 com.reau.app.data.RideDiagnostics.error("wifi", passphraseRefusedLine(e))
-                _state.value = WifiState(status = WifiConnStatus.ERROR, ssid = pendingSsid, error = "${e.javaClass.simpleName}: ${e.message}")
+                _state.value = WifiState(
+                    status = WifiConnStatus.ERROR,
+                    ssid   = pendingSsid,
+                    error  = "${e.javaClass.simpleName}: ${e.message}",
+                    request = requests,
+                )
                 return null
             }
         }
@@ -895,7 +913,7 @@ class DashWifiManager(
             Log.e(TAG, "the dash network request could not be built: ${e.javaClass.simpleName}")
             com.reau.app.data.RideDiagnostics.error("wifi", "the dash network request could not be built: ${e.javaClass.simpleName}")
             // Only the exception's class: Android's message can carry the network's name, which the log never holds.
-            _state.value = WifiState(status = WifiConnStatus.ERROR, ssid = pendingSsid, error = e.javaClass.simpleName)
+            _state.value = WifiState(status = WifiConnStatus.ERROR, ssid = pendingSsid, error = e.javaClass.simpleName, request = requests)
             null
         }
     }
@@ -904,8 +922,27 @@ class DashWifiManager(
     private fun passphraseRefusedLine(e: IllegalArgumentException): String =
         "the dash password was refused by Android: ${e.javaClass.simpleName}: ${e.message?.replace(pendingPassword, "…")}"
 
-    /** The bike network went: forgotten, and asked for again while the rider still wants the dash. */
-    private fun bikeLost() {
+    /**
+     * The bike network went. The sockets opened on it are told first, current network or not ([NetworkLoss.ofRequest]): the loss of an old network said late, or of one this
+     * manager let go by another way (a refusal, a bind Android would not give), is still the loss of what a socket may be bound to. Only the current one is the link's loss.
+     */
+    private fun bikeLost(lost: Network) {
+        react(lost, NetworkLoss.ofRequest(lost, network))
+    }
+
+    /** Does what [NetworkLoss] decided for the loss of [lost]: the sockets are told first, then the link is lost. */
+    private fun react(lost: Network, reaction: NetworkLoss.Reaction) {
+        if (reaction.tellSockets) socketsLost(lost)
+        if (reaction.linkLost) linkLost(lost)
+    }
+
+    /** The sockets bound to [lost] must send nothing more, even when nobody wants the dash any more: they must not send by the Wi-Fi the phone joins next. */
+    private fun socketsLost(lost: Network) {
+        runCatching { onNetworkLost?.invoke(lost) }
+    }
+
+    /** The loss of [lost], the network the link holds: forgotten, and asked for again while the rider still wants the dash. */
+    private fun linkLost(lost: Network) {
         if (!wantConnected) return
         Log.w(TAG, "WiFi link lost — reconnecting in ${RECONNECT_DELAY}ms")
         val now = MonotonicClock.nowMs()
@@ -1139,7 +1176,7 @@ class DashWifiManager(
         }
 
         override fun onLost(network: Network) {
-            if (network == joined && this@DashWifiManager.network == joined && networkCallback === this) bikeLost()
+            react(network, NetworkLoss.ofWatcher(network, joined, this@DashWifiManager.network, inForce = networkCallback === this))
         }
     }
 
@@ -1308,7 +1345,7 @@ class DashWifiManager(
     private fun watchJoined(joined: Network) {
         val watcher = object : ConnectivityManager.NetworkCallback() {
             override fun onLost(lost: Network) {
-                if (lost == joined && network == joined) bikeLost()
+                react(lost, NetworkLoss.ofWatcher(lost, joined, network, inForce = true))
             }
         }
         val anyWifi = NetworkRequest.Builder()

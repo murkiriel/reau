@@ -4,6 +4,9 @@ package com.reau.app.dash
 interface JoinMemory {
     /** The name of the dash network last joined from REau; empty if it never was, or it was forgotten. */
     var joinedSsid: String
+
+    /** The latest names [joinedSsid] has held, newest first: only for telling whether a hung dash may be judged ([JoinRules.awaitingApproval]). */
+    val joinedSsids: List<String>
 }
 
 /**

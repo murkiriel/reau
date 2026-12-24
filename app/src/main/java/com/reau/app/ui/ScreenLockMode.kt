@@ -242,8 +242,8 @@ internal class ScreenLockMode(
                 main.removeCallbacks(offCheck)
                 pocketOver()
                 proximity.release(ScreenLock.PROXIMITY_DESTROY)
-                // A destroyed activity does not leave the state lines running with its window.
-                ScreenWatch.end(ScreenWatch.SOURCE_LOCK)
+                // A destroyed activity does not leave the state lines running with its window. Only the one whose lock is on: another may hold it.
+                if (active) ScreenWatch.end(ScreenWatch.SOURCE_LOCK)
             }
         })
     }

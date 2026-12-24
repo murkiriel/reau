@@ -2,8 +2,10 @@ package com.reau.app.ui
 
 import com.reau.app.R
 import com.reau.app.aa.AaLinkState
+import com.reau.app.pod.PodRoute
 import com.reau.app.service.DashLink
 import com.reau.app.service.Headline
+import com.reau.app.service.PodLink
 import com.reau.app.service.Projection
 import com.reau.app.video.FrameFit
 
@@ -23,13 +25,30 @@ object ScreenText {
         Headline.ANDROID_AUTO_NO_VIDEO -> R.string.headline_android_auto_no_video
         Headline.ANDROID_AUTO_IMAGE_STALE -> R.string.headline_android_auto_image_stale
         Headline.DASH_LOST -> R.string.headline_dash_lost
-        Headline.DASH_SEARCHING, Headline.DASH_JOIN_ASK -> R.string.headline_dash_searching
+        Headline.DASH_SEARCHING, Headline.DASH_JOIN_ASK, Headline.DASH_ASK_SPENT -> R.string.headline_dash_searching
         Headline.STREAMING -> R.string.headline_streaming
         Headline.NETWORK_SERVER -> R.string.headline_network_server
         Headline.CARD -> R.string.headline_card
         Headline.DASH_TAKEN -> R.string.headline_dash_taken
         Headline.DASH_NAME_NEEDED -> R.string.headline_dash_name_needed
         Headline.WIFI_OFF -> R.string.headline_wifi_off
+        Headline.POD_SEARCHING -> R.string.headline_pod_searching
+        Headline.POD_BLUETOOTH_OFF -> R.string.headline_pod_bluetooth_off
+        Headline.POD_PIN_NEEDED -> R.string.headline_pod_pin_needed
+        Headline.POD_READY -> R.string.headline_pod_ready
+        Headline.POD_LOST -> R.string.headline_pod_lost
+        Headline.POD_GAVE_UP -> R.string.headline_pod_gave_up
+    }
+
+    /** The headline on the screen: with the Pod ready it says what the route is doing ([PodRoute]) in place of "arrows going" when none are. */
+    fun headline(headline: Headline, route: PodRoute): Int = if (headline != Headline.POD_READY) {
+        headline(headline)
+    } else {
+        when (route) {
+            PodRoute.NONE -> R.string.headline_pod_idle
+            PodRoute.WAITING_DISTANCE -> R.string.headline_pod_waiting
+            PodRoute.ARROWS -> R.string.headline_pod_ready
+        }
     }
 
     fun androidAuto(state: AaLinkState): Int = when (state) {
@@ -51,9 +70,30 @@ object ScreenText {
         FrameFit.Problem.NOT_VISIBLE -> R.string.problem_not_visible
     }
 
-    /** The dash side of the bridge: a link that failed before any connection existed says "looking", not "dropped". */
-    fun dash(p: Projection): Int =
-        if (p.dash == DashLink.DROPPED && !p.dashWasReady) R.string.link_searching_dash else dash(p.dash)
+    /**
+     * The dash side of the bridge: a link that failed before any connection existed says "looking", not "dropped". In the pod mode the side is the pod's
+     * ([pod]), whose words are said in its place.
+     */
+    fun dash(p: Projection): Int = when {
+        p.podMode -> pod(p)
+        p.dash == DashLink.DROPPED && !p.dashWasReady -> R.string.link_searching_dash
+        else -> dash(p.dash)
+    }
+
+    /**
+     * The pod side of the bridge: a link that fell before it was ever ready says "looking", not "dropped"; one that had been ready and is searched for or connected again says
+     * "dropped, trying again", as the headline says "Pod lost".
+     */
+    fun pod(p: Projection): Int = when (p.pod) {
+        PodLink.OFF -> R.string.link_off
+        PodLink.SCANNING -> if (p.podWasReady) R.string.link_dropped_dash else R.string.link_searching_dash
+        PodLink.CONNECTING -> if (p.podWasReady) R.string.link_dropped_dash else R.string.link_connecting
+        PodLink.PIN_NEEDED -> R.string.link_pod_pin_needed
+        PodLink.READY -> R.string.link_ready
+        PodLink.GAVE_UP -> R.string.link_pod_gave_up
+        PodLink.BLUETOOTH_OFF -> R.string.link_pod_bluetooth_off
+        PodLink.DROPPED -> if (p.podWasReady) R.string.link_dropped_dash else R.string.link_searching_dash
+    }
 
     fun dash(link: DashLink): Int = when (link) {
         DashLink.OFF -> R.string.link_off

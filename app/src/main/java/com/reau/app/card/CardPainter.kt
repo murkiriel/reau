@@ -8,8 +8,8 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.Typeface
-import android.net.Uri
 import androidx.core.graphics.createBitmap
+import com.reau.app.R
 import com.reau.app.video.DashGlass
 import com.reau.app.video.RectPx
 import kotlin.math.ceil
@@ -79,20 +79,54 @@ object CardPainter {
         return bitmap
     }
 
+    // The finished pictures read last (the one on the dash, the next of the slides): a change of slide does not read and decode a file at that moment.
+    private val frames = FrameCache<Bitmap>(KEPT_FRAMES)
+    private const val KEPT_FRAMES = 3
+
     /**
-     * The picture at [uri], read at no more than about twice the frame's size (a phone photo is far larger than
-     * the dash needs); null if it cannot be read.
+     * The rider's wallpaper: the finished frame [store] keeps (526×300, the photo placed and the glass's corners black), read from the app's own folder, so no address, permission or provider is
+     * in the way. Drawn again from the kept original when only that is left; a [WallpaperFailure] says why it cannot be had. A frame read once is kept in memory ([FrameCache]) for as long as
+     * the file is the same.
      */
-    fun load(context: Context, uri: Uri): Bitmap? = runCatching {
-        val resolver = context.contentResolver
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        var sample = 1
-        while (bounds.outWidth / (sample * 2) >= DashGlass.FRAME_W && bounds.outHeight / (sample * 2) >= DashGlass.FRAME_H) sample *= 2
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-    }.getOrNull()
+    fun own(store: WallpaperStore): Bitmap {
+        if (!store.rebuildFrame()) throw WallpaperFailure(WallpaperProblem.MISSING)
+        val file = store.frameFile
+        return frames.get(file.path, "${file.lastModified()}:${file.length()}") {
+            // A file that is no frame of the dash's size is no picture to send (damaged or cut short): it is drawn again from the kept original, once.
+            frameOf(store) ?: (if (store.rebuildFrame(force = true)) frameOf(store) else null) ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE)
+        }
+    }
+
+    /** The picture of [kind] for the card mode: the same one the wallpaper sends and the settings preview. [store] is the gallery's picture the rider's own is taken from (null: none). */
+    fun of(kind: CardKind, context: Context, store: WallpaperStore?): Bitmap = when (kind) {
+        CardKind.OWN -> own(store ?: throw WallpaperFailure(WallpaperProblem.MISSING))
+        CardKind.DEFAULT -> defaultPicture(context)
+        CardKind.LEGIBILITY -> legibility(context.getString(R.string.card_legibility_sample))
+    }
+
+    /**
+     * What the wallpaper screen shows: the picture of the gallery the rider is looking at ([WallpaperGalleryState.focus]) as the dash will have it, when it has one; else what the dash would be sent
+     * for [image] now (the first picture of [CardChoice.tries] that can exist, the first of the slides for the rider's own); null if nothing could be drawn.
+     */
+    fun preview(context: Context, gallery: WallpaperGallery, image: String?): Bitmap? {
+        val state = gallery.state()
+        val looked = state.focus?.let(gallery::store)?.takeIf { it.hasPicture() }
+        if (looked != null) return own(looked)
+        val store = state.playlist(WallpaperExamples.entryIds).firstOrNull()?.let(gallery::store)
+        val kind = CardChoice.tries(image, store?.hasPicture() == true).firstNotNullOfOrNull { it.kind }
+        return kind?.let { of(it, context, store) }
+    }
+
+    /**
+     * The default wallpaper built in: the REau road as [RoadWallpaper] has it now, placed on the frame as any picture of the rider's would be (it is made for the frame's own size, so it fills it). A
+     * road that cannot be read is the one at dusk, which is a resource (it keeps the old grid's name).
+     */
+    fun defaultPicture(context: Context, road: String = RoadWallpaper.now(context)): Bitmap {
+        val asset = RoadWallpaper.asset(road)?.let { path -> runCatching { context.assets.open(path).use(BitmapFactory::decodeStream) }.getOrNull() }
+        val wallpaper = asset ?: BitmapFactory.decodeResource(context.resources, R.drawable.grade_medicao, BitmapFactory.Options().apply { inScaled = false })
+            ?: throw WallpaperFailure(WallpaperProblem.DRAW_FAILED)
+        return picture(wallpaper)
+    }
 
     private fun frame(): Bitmap = createBitmap(DashGlass.FRAME_W, DashGlass.FRAME_H).apply { eraseColor(LegibilityCard.BLACK) }
 
@@ -113,3 +147,7 @@ object CardPainter {
         close()
     }
 }
+
+/** The kept frame as a bitmap, null when it is not a frame of the dash's size (damaged, or cut short). */
+private fun frameOf(store: WallpaperStore): Bitmap? =
+    BitmapFactory.decodeFile(store.frameFile.path)?.takeIf { it.width == DashGlass.FRAME_W && it.height == DashGlass.FRAME_H }

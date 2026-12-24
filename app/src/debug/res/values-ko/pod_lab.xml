@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 원어민 검수를 거치지 않은 번역입니다 (19/12/2026). -->
+<!-- 디버그 빌드 전용 (src/debug). -->
+<resources>
+    <string name="pod_lab_title">Tripper Pod 실험실</string>
+    <string name="pod_lab_off">“계기판 대신 Tripper Pod” 스위치가 꺼져 있습니다. 이 화면을 사용하려면 설정에서 켜세요.</string>
+    <string name="pod_lab_state">상태</string>
+    <string name="pod_lab_permission">Bluetooth 권한이 없습니다.</string>
+    <string name="pod_lab_allow">허용</string>
+    <string name="pod_lab_location">Android 10과 11에서는 검색으로 Pod을 찾으려면 휴대전화의 위치 스위치도 켜져 있어야 합니다.</string>
+    <string name="pod_lab_scan">검색</string>
+    <string name="pod_lab_stop">검색 중지</string>
+    <string name="pod_lab_connect">연결</string>
+    <string name="pod_lab_disconnect">연결 해제</string>
+    <string name="pod_lab_forget">Pod 삭제</string>
+    <string name="pod_lab_send_title">보내기</string>
+    <string name="pod_lab_pin_title">Pod에 표시된 PIN</string>
+    <string name="pod_lab_send_pin">PIN 보내기</string>
+    <string name="pod_lab_send_show_pin">PIN 요청 (21 01)</string>
+    <string name="pod_lab_send_resume">재개 (21 00)</string>
+    <string name="pod_lab_send_ping">버전 핑 (03)</string>
+    <string name="pod_lab_send_time">시계 맞추기</string>
+    <string name="pod_lab_send_test">테스트 화살표: 왼쪽, 200 m</string>
+    <string name="pod_lab_characteristic">Pod의 특성</string>
+    <string name="pod_lab_heard_title">Pod이 보낸 내용</string>
+    <string name="pod_lab_notes_title">연결이 한 일</string>
+    <string name="pod_lab_none_yet">아직 없음</string>
+    <string name="pod_lab_others">이 서비스를 제공하는 다른 기기: %1$d</string>
+    <string name="pod_lab_kept">저장된 Pod이 있어 검색은 그 Pod만 찾습니다. 다른 Pod은 “Pod 삭제” 후에만 찾을 수 있습니다.</string>
+</resources>

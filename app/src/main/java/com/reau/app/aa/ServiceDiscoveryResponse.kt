@@ -18,16 +18,18 @@ import com.reau.app.aa.proto.Sensors
  * how Android Auto behaves for the whole session:
  *
  * - **Sensors**: driving status ("unrestricted" keeps the full screen) and night (switches the map's theme).
- * - **Video**: H.264 Baseline at 30 frames a second, 800×480 ([AaVideo]), with the density and margins of [AaConfig].
+ * - **Video**: H.264 Baseline at 30 frames a second, 800×480 ([AaVideo]) unless [AaConfig.video] says an upright size (the Tripper Pod mode's), with the density and margins of [AaConfig].
  * - **Input**: keys and the rotary wheel, and NO touchscreen: the dash has none, and advertising the wheel is what
  *   makes Android Auto draw a focus that keys can move.
  * - **System audio sink**: Android Auto drops a head unit that advertises no audio sink right after discovery. The
  *   sound it sends there is acknowledged and thrown away.
  * - **Microphone**: required for the connection. Advertised, never opened (AapControlMedia answers a request).
  *
- * Not advertised, on purpose: the media and speech audio sinks. Advertising those is what takes the navigation
- * voice off the phone's own output and sends it down this protocol; without them Waze keeps talking through the
- * phone, to the rider's headset.
+ * Advertised only when [AaConfig.audio] is on: the media, guidance (navigation voice) and speech audio sinks. It is on
+ * when the web audio setting ("webAudio") is anything but "phone only" (`REauSettings.audioSinks`, whatever the browser
+ * switch says, because the sinks are told once, when a session begins), and it is always off in the Tripper Pod mode.
+ * Left out otherwise, on purpose: advertising those is what takes the navigation voice off the phone's own output and
+ * sends it down this protocol; without them Waze keeps talking through the phone, to the rider's headset.
  */
 class ServiceDiscoveryResponse(config: AaConfig) :
     AapMessage(Channel.ID_CTR, Control.ControlMsgType.MESSAGE_SERVICE_DISCOVERY_RESPONSE_VALUE, makeProto(config)) {
@@ -72,41 +74,66 @@ class ServiceDiscoveryResponse(config: AaConfig) :
         val SUPPORTED_KEYCODES = listOf(KEY_SCROLL_WHEEL, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_ENTER, KEY_BACK, KEY_HOME, KEY_ASSISTANT,
             KEY_MEDIA_NEXT, KEY_MEDIA_PREVIOUS, KEY_MEDIA_PLAY_PAUSE, KEY_CALL, KEY_ENDCALL, KEY_NAVIGATION, KEY_MEDIA, KEY_TEL)
 
-        private const val MAKE = "REau"
-        private const val MODEL = "REau"
         private const val YEAR = "2026"
-        private const val VEHICLE_ID = "reau"
         private const val SOFTWARE_BUILD = "1"
-
-        /**
-         * "Announce as a motorcycle" ([AaConfig.motorcycle]): a vehicle id of its own, because Android Auto remembers the
-         * vehicle type by the head unit's identity, so the new type only counts under an id it has not seen. Told in the top-level vehicle_id (5) too.
-         */
-        const val VEHICLE_ID_MOTORCYCLE = "reau-moto-1"
 
         /** Android Auto's vehicle type for a motorcycle: 0 not said, 1 car, 2 truck, 3 motorcycle (field 9 of the head unit info as Android Auto numbers it). */
         const val VEHICLE_TYPE_MOTORCYCLE = 3L
 
-        /** The vehicle id this configuration announces (the top level's and, in the head unit info, Android Auto's own field 4). */
-        fun vehicleIdOf(config: AaConfig): String = if (config.motorcycle) VEHICLE_ID_MOTORCYCLE else VEHICLE_ID
+        /**
+         * REau's own identity, the one every build announces unless the rider turns on "Apresentar-se como Desktop Head Unit do Google" ([AaConfig.googleHeadUnit]), and byte for byte the one the 0.4.1 release
+         * announced by default: the maker and the model "REau", as a MOTORCYCLE ([VEHICLE_TYPE_MOTORCYCLE]) under the vehicle id [VEHICLE_ID_MOTORCYCLE] (the "Anunciar como moto" of 0.4.1, which was on by default).
+         * [com.reau.app.aa.ServiceDiscoveryIdentityTest] holds the bytes against the golden file made with the code of 42d36718, whose identity code is the one of 0.4.1.
+         */
+        const val MAKE = "REau"
+        const val MODEL = "REau"
+
+        /** The vehicle id of REau's own announcement (the top level's and the head unit info's field 4): the one of 0.4.1, so Android Auto's memory of the head unit is the one it always had. */
+        const val VEHICLE_ID_MOTORCYCLE = "reau-moto-1"
+
+        /**
+         * The maker and the model of the head unit emulator that Google ships, "Google" and "Desktop Head Unit", which the head unit announces only with the rider's switch ([AaConfig.googleHeadUnit]; the owner's
+         * decision of 18/12/2026, after the experiment of 16/12/2026 that made it the identity of every build): to see whether Android Auto then shows the apps installed from outside the Play Store
+         * without the "unknown sources" of its developer settings.
+         */
+        const val DHU_MAKE = "Google"
+        const val DHU_MODEL = "Desktop Head Unit"
+
+        /**
+         * The vehicle id of the emulator identity, which is also a MOTORCYCLE ([VEHICLE_TYPE_MOTORCYCLE]). It is new on purpose: Android Auto remembers what it learns about a head unit
+         * (the vehicle type, and whatever it decides about the head unit's trust) under the unit's identity, so the identity has to be an id it has never seen, not "reau" or "reau-moto-1", the ones of REau's own announcements,
+         * whose remembered answers it must not inherit (nor leave behind: turning the switch off goes back to REau's id and its memory). It is not the id the real emulator sends either, so Android Auto's memory of that one is not touched. Told in the top-level vehicle_id (5) too.
+         */
+        const val VEHICLE_ID_DHU_MOTORCYCLE = "reau-dhu-moto-1"
+
+        /** The vehicle id [config] announces (the top level's and, in the head unit info, Android Auto's own field 4). */
+        fun vehicleIdOf(config: AaConfig): String = if (config.googleHeadUnit) VEHICLE_ID_DHU_MOTORCYCLE else VEHICLE_ID_MOTORCYCLE
+
+        /** The maker [config] announces (the head unit's maker, the top level's make and its display name). */
+        fun makeOf(config: AaConfig): String = if (config.googleHeadUnit) DHU_MAKE else MAKE
+
+        /** The model [config] announces. */
+        fun modelOf(config: AaConfig): String = if (config.googleHeadUnit) DHU_MODEL else MODEL
 
         /** The app's own version (28/10/2026: it was a fixed "0.1.0"), so what Android Auto logs about this head unit says which REau it was. */
         private val SOFTWARE_VERSION = com.reau.app.BuildConfig.VERSION_NAME
 
         private fun makeProto(config: AaConfig): Control.ServiceDiscoveryResponse = Control.ServiceDiscoveryResponse.newBuilder().apply {
-            make = MAKE
-            model = MODEL
+            val maker = makeOf(config)
+            val modelName = modelOf(config)
+            make = maker
+            model = modelName
             year = YEAR
             vehicleId = vehicleIdOf(config)
-            headUnitMake = MAKE
-            headUnitModel = MODEL
+            headUnitMake = maker
+            headUnitModel = modelName
             headUnitSoftwareBuild = SOFTWARE_BUILD
             headUnitSoftwareVersion = SOFTWARE_VERSION
             driverPosition = Control.DriverPosition.DRIVER_POSITION_LEFT
             canPlayNativeMediaDuringVr = false
             hideProjectedClock = false
-            displayName = MAKE
-            headunitInfo = if (config.motorcycle) motorcycleHeadUnitInfo() else carHeadUnitInfo()
+            displayName = maker
+            headunitInfo = headUnitInfo(config)
             addServices(sensors())
             addServices(video(config))
             addServices(input(config))
@@ -122,22 +149,9 @@ class ServiceDiscoveryResponse(config: AaConfig) :
             if (config.phone) addServices(phoneStatus)
         }.build()
 
-        /** The head unit info as it has always gone out, with this app's own field numbers ([Common.HeadUnitInfo]); off, the bytes are these. */
-        private fun carHeadUnitInfo(): Common.HeadUnitInfo = Common.HeadUnitInfo.newBuilder().apply {
-            headUnitMake = MAKE
-            headUnitModel = MODEL
-            make = MAKE
-            model = MODEL
-            year = YEAR
-            vehicleId = VEHICLE_ID
-            headUnitSoftwareBuild = SOFTWARE_BUILD
-            headUnitSoftwareVersion = SOFTWARE_VERSION
-        }.build()
-
         /**
-         * The head unit info of the motorcycle announcement, in the numbering of Android Auto's own copy of the message, which is the only reader (this
-         * app's [Common.HeadUnitInfo] numbers the same eight strings in another order and has no vehicle type; the generated classes are not touched).
-         * So each Kotlin field below is chosen by the NUMBER it puts on the wire, not by its name:
+         * The head unit info, in the numbering of Android Auto's own copy of the message, which is the only reader (this app's [Common.HeadUnitInfo] numbers the same eight strings in another order
+         * and has no vehicle type; the generated classes are not touched). So each Kotlin field below is chosen by the NUMBER it puts on the wire, not by its name:
          *
          * | Kotlin field here          | on the wire | what Android Auto reads there |
          * |----------------------------|-------------|-------------------------------|
@@ -151,22 +165,22 @@ class ServiceDiscoveryResponse(config: AaConfig) :
          * | headUnitSoftwareVersion    | 8           | head_unit_software_version    |
          * | (unknown field, added)     | 9           | vehicle_type (3 = motorcycle) |
          *
-         * Field 9 is written as an unknown field: the generated message does not know it, and a protobuf message serializes its unknown fields.
+         * 1 make, 2 model, 3 year, 4 vehicle_id ([vehicleIdOf]), 5 head_unit_make, 6 head_unit_model, 7 and 8 the software build and version, and 9 vehicle_type = 3 (a motorcycle); the maker and the model are
+         * REau's own or Google's emulator's ([AaConfig.googleHeadUnit]). Field 9 is written as an unknown field: the generated message does not know it, and a protobuf message serializes its unknown fields.
          */
-        private fun motorcycleHeadUnitInfo(): Common.HeadUnitInfo = Common.HeadUnitInfo.newBuilder().apply {
-            headUnitMake = MAKE // 1: make
-            headUnitModel = MODEL // 2: model
-            make = YEAR // 3: year
-            model = VEHICLE_ID_MOTORCYCLE // 4: vehicle_id
-            year = MAKE // 5: head_unit_make
-            headUnitSoftwareBuild = MODEL // 6: head_unit_model
-            vehicleId = SOFTWARE_BUILD // 7: head_unit_software_build
-            headUnitSoftwareVersion = SOFTWARE_VERSION // 8: head_unit_software_version
-            setUnknownFields(
-                UnknownFieldSet.newBuilder()
-                    .addField(VEHICLE_TYPE_FIELD, UnknownFieldSet.Field.newBuilder().addVarint(VEHICLE_TYPE_MOTORCYCLE).build())
-                    .build(),
-            ) // 9: vehicle_type
+        private fun headUnitInfo(config: AaConfig): Common.HeadUnitInfo = Common.HeadUnitInfo.newBuilder().apply {
+            val maker = makeOf(config)
+            val modelName = modelOf(config)
+            headUnitMake = maker // wire 1: make
+            headUnitModel = modelName // wire 2: model
+            make = YEAR // wire 3: year
+            model = vehicleIdOf(config) // wire 4: vehicle_id
+            year = maker // wire 5: head_unit_make
+            headUnitSoftwareBuild = modelName // wire 6: head_unit_model
+            vehicleId = SOFTWARE_BUILD // wire 7: head_unit_software_build
+            headUnitSoftwareVersion = SOFTWARE_VERSION // wire 8: head_unit_software_version
+            val type = UnknownFieldSet.Field.newBuilder().addVarint(VEHICLE_TYPE_MOTORCYCLE).build()
+            setUnknownFields(UnknownFieldSet.newBuilder().addField(VEHICLE_TYPE_FIELD, type).build()) // wire 9: vehicle_type
         }.build()
 
         private const val VEHICLE_TYPE_FIELD = 9
@@ -217,7 +231,7 @@ class ServiceDiscoveryResponse(config: AaConfig) :
                 availableWhileInCall = true
                 addVideoConfigs(
                     Control.Service.MediaSinkService.VideoConfiguration.newBuilder().apply {
-                        codecResolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._800x480
+                        codecResolution = codecResolutionOf(config.video)
                         frameRate = Control.Service.MediaSinkService.VideoConfiguration.VideoFrameRateType._30
                         density = config.density
                         marginWidth = config.margins.marginW
@@ -234,7 +248,7 @@ class ServiceDiscoveryResponse(config: AaConfig) :
             inputSourceService = Control.Service.InputSourceService.newBuilder().addAllKeycodesSupported(SUPPORTED_KEYCODES).apply {
                 if (config.touch) {
                     touchscreen = Control.Service.InputSourceService.TouchConfig.newBuilder()
-                        .setWidth(AaVideo.WIDTH).setHeight(AaVideo.HEIGHT).build()
+                        .setWidth(config.video.width).setHeight(config.video.height).build()
                 }
             }.build()
         }.build()
@@ -302,3 +316,13 @@ private object AudioServices {
         numberOfChannels = channels
     }.build()
 }
+
+/** The protocol's name of a coded frame size ([AaVideoSize]). */
+internal fun codecResolutionOf(size: AaVideoSize): Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType =
+    when (size) {
+        AaVideoSize.LANDSCAPE_800X480 -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._800x480
+        AaVideoSize.PORTRAIT_720X1280 -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._720x1280
+        AaVideoSize.PORTRAIT_1080X1920 -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1080x1920
+        AaVideoSize.LANDSCAPE_1280X720 -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1280x720
+        AaVideoSize.LANDSCAPE_1920X1080 -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1920x1080
+    }

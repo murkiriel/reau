@@ -1,0 +1,109 @@
+package com.reau.app.card
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ColorSpace
+import android.graphics.ImageDecoder
+import androidx.core.graphics.createBitmap
+import com.reau.app.data.RideDiagnostics
+import com.reau.app.video.DashGlass
+import java.io.File
+import java.io.IOException
+import java.io.OutputStream
+
+/**
+ * What the wallpaper's picture needs of Android: reading a photo with [ImageDecoder] (it turns the photo upright by its EXIF, reads HEIC where the phone can, takes the first frame of
+ * an animation, and decodes at the size asked, so a photo of tens of megapixels is never held whole), and drawing the dash's frame. The rules around them are in
+ * [WallpaperStore], [WallpaperFrame] and [PicturePlacement].
+ */
+object WallpaperImaging : WallpaperStore.Imaging {
+    private const val JPEG_QUALITY = 90
+
+    /**
+     * The gallery of this app: its folder `wallpaper` under the files the app alone can read, a store for each picture, with the ride log for their lines (a format, sizes and times,
+     * never an address or a name).
+     */
+    fun galleryOf(context: Context): WallpaperGallery = WallpaperGallery(
+        File(context.filesDir, "wallpaper"), WallpaperExamples.entryIds, { RideDiagnostics.log("wallpaper", it) },
+    ) { dir -> WallpaperStore(dir, this, { RideDiagnostics.log("wallpaper", it) }) }
+
+    @Suppress("TooGenericExceptionCaught") // a decoder fails by many kinds of exception: all of them are a picture that does not open
+    override fun keepOriginal(source: File, original: File): WallpaperStore.Imaging.Info {
+        var mime = "?"
+        var width = 0
+        var height = 0
+        var kept: WallpaperFrame.Size? = null
+        val bitmap = try {
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(source)) { decoder, info, _ ->
+                mime = info.mimeType
+                width = info.size.width
+                height = info.size.height
+                val size = WallpaperFrame.reducedSize(width, height) ?: throw WallpaperFailure(WallpaperProblem.TOO_BIG)
+                kept = size
+                decoder.setTargetSize(size.w, size.h)
+                // Software: the picture is drawn with a Canvas and its pixels are read; a photo in another colour space (wide gamut) is turned into sRGB.
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
+            }
+        } catch (e: WallpaperFailure) {
+            throw e
+        } catch (e: Exception) {
+            throw WallpaperFailure(WallpaperProblem.UNSUPPORTED, e)
+        }
+        // A JPEG has no transparency: what the photo leaves clear goes over black, as in the frame.
+        val flat = if (bitmap.hasAlpha()) over(bitmap) else bitmap
+        writePicture(original) { flat.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+        val size = kept ?: WallpaperFrame.Size(bitmap.width, bitmap.height)
+        return WallpaperStore.Imaging.Info(mime, width, height, size.w, size.h)
+    }
+
+    /** The kept photo as pixels, upright; a [WallpaperFailure] says why it cannot be read. */
+    @Suppress("TooGenericExceptionCaught") // as in keepOriginal
+    fun readOriginal(original: File): WallpaperPhoto {
+        val bitmap = try {
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(original)) { decoder, _, _ -> decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE }
+        } catch (e: Exception) {
+            throw WallpaperFailure(WallpaperProblem.NOT_READABLE, e)
+        }
+        return photoOf(bitmap)
+    }
+
+    /** The pixels of [bitmap] as a photo of the editor. */
+    fun photoOf(bitmap: Bitmap): WallpaperPhoto {
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        return WallpaperPhoto(bitmap.width, bitmap.height, pixels)
+    }
+
+    /** [pixels] (526×300, ARGB) as a bitmap of the dash's frame. */
+    fun bitmapOf(pixels: IntArray): Bitmap = createBitmap(DashGlass.FRAME_W, DashGlass.FRAME_H).apply {
+        setPixels(pixels, 0, DashGlass.FRAME_W, 0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H)
+    }
+
+    override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
+        val bitmap = bitmapOf(WallpaperPixels.render(readOriginal(original), params).frame)
+        writePicture(frame) { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** The dash's frame for [picture] as [params] place it ([WallpaperParams.DEFAULT]: whole and centred), black around it and past the glass's rim ([WallpaperFrame.blackOutsideGlass]). */
+    fun compose(picture: Bitmap, params: WallpaperParams = WallpaperParams.DEFAULT): Bitmap = bitmapOf(WallpaperPixels.render(photoOf(picture), params).frame)
+
+    private fun over(picture: Bitmap): Bitmap = createBitmap(picture.width, picture.height).apply {
+        eraseColor(WallpaperFrame.BLACK)
+        Canvas(this).drawBitmap(picture, 0f, 0f, null)
+    }
+}
+
+/**
+ * [compress] (a [Bitmap.compress]) into [file]. On a full disk it does not throw: Android takes the stream's exception and answers false. Either way the picture was not written for want of
+ * room ([WallpaperProblem.NO_ROOM]), and not because it could not be read.
+ */
+internal fun writePicture(file: File, compress: (OutputStream) -> Boolean) {
+    val written = try {
+        file.outputStream().use(compress)
+    } catch (e: IOException) {
+        throw WallpaperFailure(WallpaperProblem.NO_ROOM, e)
+    }
+    if (!written) throw WallpaperFailure(WallpaperProblem.NO_ROOM)
+}

@@ -34,7 +34,7 @@ class SpokenAlertsSettingTest {
     @Test
     fun `the switch is in the settings screen, with its name and its descriptions in the three languages`() {
         val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
-        assertTrue(screen, "SettingSwitch(R.string.spoken_alerts_title, R.string.spoken_alerts_sub, R.string.spoken_alerts, s.spokenAlerts, \"spoken_alerts\"" in screen)
+        assertTrue(screen, "R.string.spoken_alerts_title, R.string.spoken_alerts_sub, if (pod) R.string.spoken_alerts_pod else R.string.spoken_alerts, s.spokenAlerts," in screen)
         assertTrue("change(s.copy(spokenAlerts = it))" in screen)
         fun string(folder: String, name: String) =
             Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]

@@ -5,6 +5,10 @@
     "android.permission.ACCESS_NETWORK_STATE",
     "android.permission.ACCESS_WIFI_STATE",
     "android.permission.ANSWER_PHONE_CALLS",
+    "android.permission.BLUETOOTH",
+    "android.permission.BLUETOOTH_ADMIN",
+    "android.permission.BLUETOOTH_CONNECT",
+    "android.permission.BLUETOOTH_SCAN",
     "android.permission.CHANGE_NETWORK_STATE",
     "android.permission.CHANGE_WIFI_STATE",
     "android.permission.FOREGROUND_SERVICE",
@@ -91,10 +95,13 @@
     "github.com",
     "gml.noaa.gov",
     "goo.gle",
+    "ko-fi.com",
+    "murkiriel.github.io",
     "open-meteo.com",
     "play.google.com",
     "protobuf.dev",
     "r.android.com",
+    "www.instagram.com",
     "youtrack.jetbrains.com"
   ]
 }

@@ -6,8 +6,20 @@
      The provider reads the faked brand kept by the debug build when the main process starts (BrandFakeStarter): not exported,
      it answers nothing. The other provider (TestStateStarter, initOrder first) puts back the state a dead instrumented run left beside the preferences,
      before the faked brand's starter and the application read anything. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
     <application>
+        <!-- The lab screen of the Tripper Pod's Bluetooth (PodLabActivity), a bench of the debug build: opened from the selector of the panel's type in Settings with the Pod chosen; not exported, it has no filter. The Pod's Bluetooth permissions are in the main manifest. -->
+        <activity
+            android:name=".debug.PodLabActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode|fontScale|density" />
+        <!-- A host of the Tripper Pod's full screen for the instrumented tests that turn the phone (PodAndroidAutoScreenTurnedTest); not exported, it has no filter. -->
+        <activity
+            android:name=".debug.PodScreenHostActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density|fontScale" />
         <activity
             android:name=".debug.CrashTestActivity"
             android:exported="false"

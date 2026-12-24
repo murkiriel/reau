@@ -33,7 +33,7 @@ class VideoProfileRowsTest {
         }
         for (gone in listOf("rememberSaveable", "START_OPEN", "HorizontalDivider")) assertFalse("SettingsVideo.kt has $gone", gone in video)
         assertFalse(File("src/main/java/com/reau/app/ui/ProfileDetails.kt").exists())
-        for (folder in listOf("values-pt", "values", "values-es", "values-hi")) {
+        for (folder in listOf("values-pt", "values", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in listOf("profile_details_title", "profile_details_sub", "video_fixed_line")) assertFalse("$folder still has $name", "name=\"$name\"" in xml)
         }
@@ -52,7 +52,7 @@ class VideoProfileRowsTest {
     @Test
     fun `the names and short lines of the profiles carry no number but the bitrate of each profile, in the four languages`() {
         val bitrates = mapOf("profile_a_sub" to DashConfig.PROFILE_FULL_BPS / 1000, "profile_b_sub" to DashConfig.PROFILE_REDUCED_LIGHT_BPS / 1000)
-        for (folder in listOf("values-pt", "values", "values-es", "values-hi")) {
+        for (folder in listOf("values-pt", "values", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             for ((name, kbps) in bitrates) {
                 val body = text(folder, name)
                 assertTrue("$folder/$name says $kbps kbps: $body", body.endsWith(", $kbps kbps"))
@@ -71,11 +71,11 @@ class VideoProfileRowsTest {
     }
 
     @Test
-    fun `the pace's help and the video tip say the bitrate of each profile, from the same constants, in the four languages`() {
+    fun `the pace's help says the bitrate of each profile, from the same constants, in the four languages`() {
         val a = DashConfig.PROFILE_FULL_BPS / 1000
         val b = DashConfig.PROFILE_REDUCED_LIGHT_BPS / 1000
-        for (folder in listOf("values-pt", "values", "values-es", "values-hi")) {
-            for (name in listOf("video_pace_info", "tip_video_fps_text")) {
+        for (folder in listOf("values-pt", "values", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
+            for (name in listOf("video_pace_info")) {
                 val body = text(folder, name)
                 assertTrue("$folder/$name says $a kbps: $body", "$a kbps" in body)
                 assertTrue("$folder/$name says $b kbps: $body", "$b kbps" in body)
@@ -94,6 +94,6 @@ class VideoProfileRowsTest {
     fun `the values themselves are the fixed ones`() {
         val d = com.reau.app.dash.DashConfig
         assertEquals(listOf(6, 400_000, 1), listOf(d.PROFILE_FULL_FPS, d.PROFILE_FULL_BPS, d.PROFILE_KEYFRAME_SEC))
-        assertEquals(3, d.PROFILE_REDUCED_FPS)
+        assertEquals(4, d.PROFILE_REDUCED_FPS)
     }
 }

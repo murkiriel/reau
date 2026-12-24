@@ -271,6 +271,8 @@ class ProjectionLock(
  */
 internal class TokenServer(
     private val server: ServerSocket,
+    /** How long [close] waits for the thread to end; the tests give a long one, so that what they look at does not depend on the speed of the machine. */
+    private val joinMs: Long = JOIN_MS,
     /** Makes the answering thread; the tests give one that cannot start. */
     threadFactory: (Runnable) -> Thread = { Thread(it, "projection-lock-${server.localPort}").apply { isDaemon = true } },
 ) : Closeable {
@@ -321,14 +323,14 @@ internal class TokenServer(
     internal fun isServing(): Boolean = thread.isAlive && !server.isClosed
 
     /**
-     * Closes the server and waits (at most [JOIN_MS]) for the thread to end: the JDK closes a listening socket for good only when the thread blocked in its `accept` has left it, so
+     * Closes the server and waits (at most [joinMs], [JOIN_MS] by default) for the thread to end: the JDK closes a listening socket for good only when the thread blocked in its `accept` has left it, so
      * without the wait the port could still be taken a moment after the release, and the same process taking the lock again at once would find it "in use".
      */
     override fun close() {
         server.close()
         if (Thread.currentThread() === thread) return
         try {
-            thread.join(JOIN_MS)
+            thread.join(joinMs)
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
         }

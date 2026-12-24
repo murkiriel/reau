@@ -75,7 +75,7 @@ class LockScreenPhasesTest {
         val effect = screen.substringAfter("LaunchedEffect(touches) {").substringBefore("val lit = mode.litCount")
         assertEquals("the brightness is lowered in one place only, with the black", 1, Regex("""mode\.dim\(true\)""").findAll(screen).count())
         assertTrue(effect.indexOf("delay(rule.msUntilBlack(") in 0 until effect.indexOf("mode.dim(true)"))
-        assertTrue("the black layer is the only thing that hides the track", "BlackOut(black && !mode.repairNotice)" in screen)
+        assertTrue("the black layer is the only thing that hides the track", "BlackOut(black && !noticeUp)" in screen)
     }
 
     @Test
@@ -176,14 +176,14 @@ class LockScreenPhasesTest {
     @Test
     fun `at 5 s the screen is black but for the track and the thumb, which are never behind a condition, and the texts are not drawn at all`() {
         val screen = source("ui/ScreenLockScreen.kt")
-        assertTrue("whole with the notice up, whatever the effect has caught up with", "val onlyTrack = faded && !mode.repairNotice\n" in screen)
+        assertTrue("whole with the notice up, whatever the effect has caught up with", "val onlyTrack = faded && !noticeUp\n" in screen)
         val content = screen.between("                // The texts take what the track's strip leaves", "                TrackArea(")
-        assertTrue(content, "LockTextsArea(mode, show = !onlyTrack, Modifier.weight(1f))" in content)
+        assertTrue(content, "LockTextsArea(mode, show = !onlyTrack, onHelp = { helpOpen = true }, Modifier.weight(1f))" in content)
         val texts = screen.between("private fun LockTexts(mode: ScreenLockMode, gaps: ScreenLock.TextGaps, kept: LockKept) {", "\n}\n")
         for (text in listOf("LockHeader(mode, gaps, kept)", "LockCard()", "R.string.lock_stop_first", "LockHint(gaps, kept)")) assertTrue(text, text in texts)
         assertTrue("the room itself stays when the texts go (the track stays where it was) and only the texts are under the `if`", "if (show) Column(" in screen.between("private fun LockTextsArea(", "\n}\n"))
-        assertFalse("the one `if` of the whole is not around the track", "onlyTrack" in screen.substringAfter("LockTextsArea(mode, show = !onlyTrack, Modifier.weight(1f))").substringBefore("BlackOut("))
-        assertTrue("the track is still drawn after them, in every phase", screen.indexOf("TrackArea(\n                    mode.trackSlot") > screen.indexOf("LockTextsArea(mode, show = !onlyTrack"))
+        assertFalse("the one `if` of the whole is not around the track", "onlyTrack" in screen.substringAfter("LockTextsArea(mode, show = !onlyTrack, onHelp = { helpOpen = true }, Modifier.weight(1f))").substringBefore("BlackOut("))
+        assertTrue("the track is still drawn after them, in every phase", screen.indexOf("TrackArea(\n                    mode.trackSlot") > screen.indexOf("LockTextsArea(mode, show = !onlyTrack, onHelp"))
         assertFalse("never an early return out of the content", "return@" in screen.substringAfter("internal fun ScreenLockScreen(").substringBefore("private fun BlackOut"))
         assertTrue("the texts have one ink, no faded one", "LockInkFaded" !in screen && "internal object LockInk {" in screen)
     }
@@ -231,8 +231,8 @@ class LockScreenPhasesTest {
         assertEquals("brightness bright reason=repair-notice", ScreenLockLog.brightnessLine("brightness", false, ScreenLockLog.BRIGHT_NOTICE))
         val screen = source("ui/ScreenLockScreen.kt")
         assertTrue("the screen puts the rule at the notice's state from the start, so the first composition is no change", ".also { it.notice(mode.repairNotice, SystemClock.elapsedRealtime()) }" in screen)
-        val effect = screen.between("LaunchedEffect(repair) {", "DisposableEffect(Unit)")
-        assertTrue(effect, "rule.notice(repair, SystemClock.elapsedRealtime())" in effect && "ScreenLockLog.BRIGHT_NOTICE" in effect && "touches++" in effect)
+        val effect = screen.between("LaunchedEffect(noticeUp) {", "DisposableEffect(Unit)")
+        assertTrue(effect, "rule.notice(noticeUp, SystemClock.elapsedRealtime())" in effect && "ScreenLockLog.BRIGHT_NOTICE" in effect && "touches++" in effect)
     }
 
     // -- the three heights of the track, against burn-in -------------------------------------------------------------------------------------
@@ -353,8 +353,8 @@ class LockScreenPhasesTest {
         assertFalse("nothing here moves the track or counts a light", "trackLit" in changed || "litCount" in changed)
         assertTrue("the notice is the plan B's own business and the screen's repair effect, not the pocket's light", "if (change.lit) screenLit()" in mode.between("private fun pocketChanged(", "\n    }\n"))
         val screen = source("ui/ScreenLockScreen.kt")
-        val effect = screen.between("LaunchedEffect(repair) {", "DisposableEffect(Unit)")
-        assertTrue("it lights the screen with the repair-notice reason", "rule.notice(repair" in effect && "why = ScreenLockLog.BRIGHT_NOTICE" in effect && "touches++" in effect && "trackLit" !in effect)
+        val effect = screen.between("LaunchedEffect(noticeUp) {", "DisposableEffect(Unit)")
+        assertTrue("it lights the screen with the repair-notice reason", "rule.notice(noticeUp" in effect && "why = ScreenLockLog.BRIGHT_NOTICE" in effect && "touches++" in effect && "trackLit" !in effect)
     }
 
     @Test
@@ -446,7 +446,7 @@ class LockScreenPhasesTest {
         assertEquals("the lit screen's own moves, the repair notice and the thumb's drag do not move it", 3, Regex("""\.trackLit\(""").findAll(screen).count())
         assertEquals("the touch on the track never moves it at once", 1, Regex("""\.trackTouched\(""").findAll(screen).count())
         assertFalse("the drag does not move it", "trackLit" in screen.between("onMove = {", "onAbort"))
-        assertFalse("nor the repair notice", "trackLit" in screen.between("LaunchedEffect(repair) {", "DisposableEffect(Unit)"))
+        assertFalse("nor the repair notice", "trackLit" in screen.between("LaunchedEffect(noticeUp) {", "DisposableEffect(Unit)"))
         val area = screen.between("private fun TrackArea(", "\n}\n")
         assertTrue(area, "bottom = bottom + ScreenLock.TrackRotation.riseDp(slot).dp" in area && "ScreenLock.TrackRotation.stripDp().dp" in area && "testTag(\"lock_track_area\")" in area)
         assertTrue("the strip is always the whole three heights, so the texts above never move with the track", "mode.trackSlot," in screen)

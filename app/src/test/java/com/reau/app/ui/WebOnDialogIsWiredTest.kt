@@ -25,7 +25,7 @@ class WebOnDialogIsWiredTest {
         val dialog = section.substringAfter("if (asking) {").substringBefore("Column(Modifier.fillMaxWidth().clip(shape)")
         assertTrue(dialog, "onCancel = { asking = false }," in dialog)
         assertTrue(dialog, "asking = false\n                    change(latest.copy(webView = true))" in dialog)
-        assertEquals("the setting is written in two places only, the plain path and the confirmation", 2, Regex("""change\((s|latest)\.copy\(webView = """).findAll(section).count())
+        assertEquals("the setting is written in three places only: the dash's plain path, the confirmation and the pod's, which asks nothing", 3, Regex("""change\((s|latest)\.copy\(webView = """).findAll(section).count())
     }
 
     @Test
@@ -33,7 +33,7 @@ class WebOnDialogIsWiredTest {
         val section = File(main, "ui/WebSection.kt").readText()
         val head = section.substringAfter("internal fun WebSection(").substringBefore("val shape")
         assertTrue(head, "val latest by rememberUpdatedState(s)" in head)
-        assertTrue(head, "LaunchedEffect(projectionOn) { if (!projectionOn) asking = false }" in head)
+        assertTrue(head, "LaunchedEffect(usable) { if (!usable) asking = false }" in head)
         val dialog = section.substringAfter("if (asking) {").substringBefore("Column(Modifier.fillMaxWidth().clip(shape)")
         assertTrue("Ligar does not write from the copy of the composition", "s.copy(" !in dialog)
     }
@@ -63,6 +63,12 @@ class WebOnDialogIsWiredTest {
             "values-pt" to listOf("painel"),
             "values-es" to listOf("tablero"),
             "values-hi" to listOf("डैश"),
+            "values-it" to listOf("cruscotto"),
+            "values-th" to listOf("หน้าปัด"),
+            "values-de" to listOf("Dashboard"),
+            "values-fr" to listOf("tableau de bord"),
+            "values-in" to listOf("dasbor"),
+            "values-ko" to listOf("계기판"),
         )
         for ((folder, words) in said) {
             for (name in listOf("web_view_sub", "web_on_dialog_title", "web_on_dialog_text")) {

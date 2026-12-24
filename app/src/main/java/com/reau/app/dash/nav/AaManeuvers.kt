@@ -36,7 +36,6 @@ object AaManeuvers {
     /** With the dash in miles, up to this many feet the distance goes in feet, above it in tenths of a mile. */
     private const val FEET_LIMIT = 550
     private const val FIELD_MAX = 0xFFFF
-    private val CLOCK = Regex("""\d{1,2}:\d{2}""")
 
     // Android Auto's NavigationType numbers, by what the dash draws for them.
     private val BY_TYPE: Map<Int, Int> = buildMap {
@@ -70,25 +69,27 @@ object AaManeuvers {
         put(28, DashManeuverGlyphs.codeFor(ManeuverType.MERGE_RIGHT))
         put(37, FERRY)
         put(38, RAIL)
+        for (t in 47..48) put(t, FERRY) // the ferries by side
+        for (t in 49..50) put(t, RAIL)
         put(39, DashManeuverGlyphs.ARRIVE)
         put(40, DashManeuverGlyphs.ARRIVE)
         put(41, DashManeuverGlyphs.ARRIVE_LEFT)
         put(42, DashManeuverGlyphs.ARRIVE_RIGHT)
     }
-    // Android Auto says the direction of a roundabout in 32..35; 30 and 31 (enter, exit) do not, and follow the driving side.
-    private val ROUNDABOUT_CCW = setOf(34, 35)
-    private val ROUNDABOUT_CW = setOf(32, 33)
+    // Android Auto says the direction of a roundabout in 32..35 and, with no exit, in 43..46 (entered, left); 30 and 31 (enter, exit) do not, and follow the driving side.
+    private val ROUNDABOUT_CCW = setOf(34, 35, 45, 46)
+    private val ROUNDABOUT_CW = setOf(32, 33, 43, 44)
     private val ROUNDABOUT_NO_DIRECTION = setOf(30, 31)
 
     /**
      * Whether [navigationType] is one this class draws as something: a number of [BY_TYPE] or a roundabout's. The others (the unknown 0 of a
-     * stretch with no turn ahead, 45 seen at the end of a route, 43, 44...) end in the hidden bubble.
+     * stretch with no turn ahead, 51 on) end in the hidden bubble.
      */
     fun knowsType(navigationType: Int): Boolean = navigationType in BY_TYPE || navigationType in ROUNDABOUT_CCW || navigationType in ROUNDABOUT_CW ||
             navigationType in ROUNDABOUT_NO_DIRECTION
 
     /**
-     * The glyph for one Android Auto maneuver number. A roundabout whose direction Android Auto states (32..35) keeps it whatever [drivingSide] is;
+     * The glyph for one Android Auto maneuver number. A roundabout whose direction Android Auto states (32..35, 43..46) keeps it whatever [drivingSide] is;
      * only the ones it does not state (30 and 31) go round the way [drivingSide] says (clockwise in left-hand traffic).
      */
     fun glyphFor(
@@ -126,14 +127,14 @@ object AaManeuvers {
     private const val HALF_MINUTE_S = 30L
 
     /**
-     * The time left from the arrival time text ("08:01", or "2:35 PM" in 12 hours) and [now]: Waze never says it in seconds. The text is
+     * The time left from the arrival time text ("08:01", or "2:35 PM" in 12 hours: [ArrivalClock]) and [now]: Waze never says it in seconds. The text is
      * to the minute, so the arrival is taken at the middle of its minute ("08:01" is 08:01:30) and the answer is rounded to whole
      * minutes: from hh:mm:00 the dash said 1 min less than Waze in all 6 checks in use (11 for 12, ..., 1
      * for 2), from the middle it says what Waze says in all 6. An arrival that has just passed is 0, not a day; a text that is no time
      * is null.
      */
     fun remainingFromEta(eta: String, now: java.time.LocalTime): Long? {
-        val digits = DashCommands.etaDigits(eta) ?: return null
+        val digits = ArrivalClock.digits(eta, now) ?: return null
         val arrival = digits.substring(0, 2).toLong() * 3_600 + digits.substring(2).toLong() * 60 + HALF_MINUTE_S
         val ahead = ((arrival - now.toSecondOfDay()) % SECONDS_PER_DAY + SECONDS_PER_DAY) % SECONDS_PER_DAY
         if (ahead > SECONDS_PER_DAY - JUST_PASSED_S) return 0L
@@ -162,8 +163,8 @@ object AaManeuvers {
         return DashNav(
             glyph,
             primary, primaryUnit, total, totalUnit,
-            // The arrival as a 24-hour clock: a 12-hour one ("2:35 PM") is turned into "14:35"; one already in 24 hours goes as it was said.
-            guidance.estimatedTimeAtArrival.let { eta -> eta.takeIf { CLOCK.matches(it) } ?: DashCommands.clock24(eta) },
+            // The arrival as a 24-hour clock, whatever way the phone writes it: "2:35 PM" is turned into "14:35"; one already in 24 hours goes as it was said.
+            ArrivalClock.of(guidance, now),
             guidance.road,
             guidance.timeToArrivalSeconds.takeIf { it >= 0 } ?: remainingFromEta(guidance.estimatedTimeAtArrival, now) ?: DashCommands.REMAINING_OMIT,
             next,

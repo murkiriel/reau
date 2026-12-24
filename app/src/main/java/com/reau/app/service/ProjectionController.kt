@@ -21,12 +21,17 @@ class ProjectionController(
     private val clock: () -> Long = MonotonicClock::nowMs,
     /** The projection is stopping by itself after the dash stayed gone for too long: tell the rider, with the minutes it waited. */
     private val onNoDashStop: (minutes: Int) -> Unit = {},
+    /** The same for the Tripper Pod mode, with the Pod gone that long. */
+    private val onNoPodStop: (minutes: Int) -> Unit = {},
     /** How long a gone dash is waited for, in milliseconds, read when a retry falls due (the rider's setting); 0 is as long as it takes. */
     private val noDashStopMs: () -> Long = { ProjectionMachine.NO_DASH_STOP_MS },
     /** How long the app still stays out of a quiet dash's way ([com.reau.app.dash.QuietGrace], a test build's): no connection before it is over; 0: none. */
     private val quietGraceMs: () -> Long = { 0L },
+    /** The last sign of the rider ([PodRiderSigns]), read at each look at a Pod that is gone. */
+    private val riderSignMs: () -> Long? = { null },
 ) {
     /** What the effects do. The service implements them; a test records them. */
+    @Suppress("TooManyFunctions") // one per effect, and the pod mode's two have empty defaults
     interface Ports {
         /** Foreground, locks: null when done, or why not. */
         fun prepare(): String?
@@ -38,11 +43,18 @@ class ProjectionController(
         fun startVideo()
         fun stopVideo()
 
+        /** The Tripper Pod mode: the link to the pod begins and ends. Nothing in the other modes, which never ask for it. */
+        fun startPod() = Unit
+        fun stopPod() = Unit
+
         /** Runs [action] once, [delayMs] from now, on any thread. Returns what calls it off (a no-op once it has run). */
         fun schedule(delayMs: Long, action: () -> Unit): () -> Unit
 
         /** The last try found the dash's Wi-Fi in the scan and was refused (stuck or busy): it is there. */
         fun dashVisible(): Boolean = false
+
+        /** Whether the start about to be made may have Android ask the rider about the dash's Wi-Fi ([AndroidAutoHold]). */
+        fun dashMayAsk(): Boolean = false
     }
 
     @Volatile var state = Projection()
@@ -56,6 +68,17 @@ class ProjectionController(
     // wait called off that runs all the same (it was already on its way) finds it is not the current one.
     private var calledOff: (() -> Unit)? = null
     @Volatile private var retryNumber = 0
+
+    // The same for the wait before the rider is told that the radio is off, apart from the retry: the two wait at once.
+    private var wifiWaitCalledOff: (() -> Unit)? = null
+    @Volatile private var wifiWaitNumber = 0
+
+    // And for the most Android Auto is held back for Android's window ([AndroidAutoHold]).
+    private val aaHold = CalledOffWait({ delayMs, action -> ports.schedule(delayMs, action) }) { submit(ProjectionEvent.AndroidAutoHoldOver) }
+
+    // The periodic look at a Pod that is gone, in the pod mode only: what calls it off, and which chain it is, so that an old one finds it is not the current one.
+    private var podLookCalledOff: (() -> Unit)? = null
+    @Volatile private var podLookNumber = 0
 
     fun submit(event: ProjectionEvent) {
         synchronized(lock) {
@@ -96,6 +119,29 @@ class ProjectionController(
         }
     }
 
+    private fun lookAtThePodLater(mine: Int) {
+        podLookCalledOff = ports.schedule(POD_LOOK_MS) {
+            if (mine == podLookNumber) {
+                submit(ProjectionEvent.PodAwayDue(runCatching(riderSignMs).getOrNull()))
+                if (mine == podLookNumber) lookAtThePodLater(mine)
+            }
+        }
+    }
+
+    private fun startWifiOffWait(delayMs: Long) {
+        dropWifiOffWait()
+        val mine = wifiWaitNumber
+        wifiWaitCalledOff = ports.schedule(delayMs) {
+            if (mine == wifiWaitNumber) submit(ProjectionEvent.WifiOffWaitOver)
+        }
+    }
+
+    private fun dropWifiOffWait() {
+        wifiWaitNumber++
+        wifiWaitCalledOff?.invoke()
+        wifiWaitCalledOff = null
+    }
+
     // Containing a port's failure, whatever it is, is what this class is for (see its comment).
     @Suppress("TooGenericExceptionCaught")
     private fun carryOut(effect: ProjectionEffect) {
@@ -106,6 +152,9 @@ class ProjectionController(
                 log("${RideDiagnostics.ERROR}projection: preparing failed: ${com.reau.app.util.FailureText.of(e)}")
                 "${e.javaClass.simpleName}: ${e.message}"
             }
+            // Said before Prepared, which is what starts the sides. A look that fails holds nothing.
+            val mayAsk = refusal == null && runCatching(ports::dashMayAsk).getOrDefault(false)
+            if (mayAsk) submit(ProjectionEvent.FirstApprovalAhead)
             submit(if (refusal == null) ProjectionEvent.Prepared else ProjectionEvent.PrepareFailed(refusal))
             return
         }
@@ -121,11 +170,13 @@ class ProjectionController(
                 ProjectionEffect.StopAndroidAuto -> ports.stopAndroidAuto()
                 ProjectionEffect.StartDash -> ports.startDash()
                 ProjectionEffect.StopDash -> ports.stopDash()
-                is ProjectionEffect.NotifyNoDash -> {
-                    val minutes = (effect.afterMs / 60_000).toInt()
-                    log("projection: no dash for $minutes min, stopping by itself")
-                    onNoDashStop(minutes)
+                // The look is set first: a pod that fails to start is a pod that is gone all the same.
+                ProjectionEffect.StartPod -> {
+                    lookAtThePodLater(++podLookNumber)
+                    ports.startPod()
                 }
+                ProjectionEffect.StopPod -> letThePodGo()
+                is ProjectionEffect.NotifyNoDash -> notifyNoDash(effect)
                 ProjectionEffect.StartVideo -> ports.startVideo()
                 ProjectionEffect.StopVideo -> ports.stopVideo()
                 is ProjectionEffect.RetryDashIn -> {
@@ -152,9 +203,26 @@ class ProjectionController(
                     calledOff = null
                     log("projection: the bike's Wi-Fi is back or the dash was seen: the dash is tried now, not when the wait ends")
                 }
+                is ProjectionEffect.StartWifiOffWait -> startWifiOffWait(effect.delayMs)
+                ProjectionEffect.CancelWifiOffWait -> dropWifiOffWait()
+                is ProjectionEffect.StartAndroidAutoHold -> aaHold.start(effect.delayMs).also { log(AndroidAutoHold.heldLine(effect.delayMs)) }
+                ProjectionEffect.CancelAndroidAutoHold -> aaHold.drop().also { log(AndroidAutoHold.RELEASED_LINE) }
                 ProjectionEffect.Prepare, ProjectionEffect.FinishStop -> Unit
             }
         }
+    }
+
+    private fun letThePodGo() {
+        podLookNumber++
+        podLookCalledOff?.invoke()
+        podLookCalledOff = null
+        ports.stopPod()
+    }
+
+    private fun notifyNoDash(effect: ProjectionEffect.NotifyNoDash) {
+        val minutes = (effect.afterMs / 60_000).toInt()
+        log("projection: no ${if (effect.pod) "Tripper Pod" else "dash"} for $minutes min, stopping by itself")
+        if (effect.pod) onNoPodStop(minutes) else onNoDashStop(minutes)
     }
 
     @Suppress("TooGenericExceptionCaught") // as in carryOut
@@ -166,9 +234,9 @@ class ProjectionController(
         }
     }
 
-    /** The limit is looked up only for the event that uses it (a retry coming due), so the settings are not read at every event. */
+    /** The limit is looked up only for the events that use it (a retry coming due, a look at the Pod), so the settings are not read at every event. */
     private fun limitFor(event: ProjectionEvent): Long {
-        if (event != ProjectionEvent.DashRetryDue) return ProjectionMachine.NO_DASH_STOP_MS
+        if (event != ProjectionEvent.DashRetryDue && event !is ProjectionEvent.PodAwayDue) return ProjectionMachine.NO_DASH_STOP_MS
         return runCatching(noDashStopMs).getOrDefault(ProjectionMachine.NO_DASH_STOP_MS)
     }
 
@@ -181,6 +249,9 @@ class ProjectionController(
 
         /** The steps in which the wait for a quiet dash is looked at again ([com.reau.app.dash.QuietGrace.POLL_MS]). */
         private const val QUIET_POLL_MS = com.reau.app.dash.QuietGrace.POLL_MS
+
+        /** How often the pod mode looks at whether the Pod has been gone too long: the turn off comes at most this much after the rider's time. */
+        const val POD_LOOK_MS = 30_000L
 
         /** [delayMs] as the machine asked, cut to [VISIBLE_RETRY_MS] when the dash is in the scan and refusing. */
         fun retryWait(delayMs: Long, dashVisible: Boolean): Long =

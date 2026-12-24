@@ -1,0 +1,186 @@
+package com.reau.app
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import com.reau.app.service.Projection
+import com.reau.app.settings.REauSettings
+import com.reau.app.settings.SettingsStore
+import com.reau.app.ui.MainUiState
+import com.reau.app.ui.PairingUi
+import com.reau.app.ui.SettingsActions
+import com.reau.app.ui.SettingsScreen
+
+// The screens of [MainActivity] that need nothing private of it (out of its onCreate, 10/12/2026): which one is open, the navigation between them, and the pages of the settings.
+// What they read and ask for is given in [Live]; the main screen, which needs what the activity keeps, is given by it to [Screens].
+
+/**
+ * The pages over the settings that hold no setting, and the bike's Wi-Fi (from the settings or the main screen). The
+ * permissions page shows the rows read at the last onResume, read again whenever REau comes back to the front.
+ */
+internal enum class SettingsPage { NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, WEATHER, SERVER, HELP, KEEP_ALIVE, WALLPAPER, WALLPAPER_EDITOR }
+
+/** The keys under which the main screen and the settings keep their place while another screen is over them. */
+private const val MAIN_SCREEN = "main"
+private const val SETTINGS_SCREEN = "settings"
+private const val WALLPAPER_SCREEN = "wallpaper"
+
+/** What the screens read of the projection and the stores, and what they ask the activity to do with it (one value of each, as of one composition). */
+internal data class Live(
+    val projection: Projection,
+    val startedAt: Long?,
+    val networkOn: Boolean,
+    val settings: REauSettings,
+    val pairing: PairingUi,
+    val store: SettingsStore,
+    val saveSettings: (REauSettings) -> Unit,
+    val actions: SettingsActions,
+    /** The settings and the pairing read again from their stores. */
+    val reload: () -> Unit,
+    // What follows is given as readers, called by the screen that needs it: read in the activity's composition, every change of the battery, the Wi-Fi radio or the
+    // permissions would compose again whatever screen is open over the main one.
+    /** What the main screen shows, with the network server's state: the server's own screen shows it too. */
+    val state: () -> MainUiState,
+    /** Whether REau may read the Wi-Fi list now, and whether the phone's Wi-Fi radio is off: the Wi-Fi screen's. */
+    val scanAllowed: () -> Boolean,
+    val wifiRadioOff: () -> Boolean,
+    val permissionRows: () -> List<com.reau.app.settings.AppPermissions.Row>,
+    val activity: MainActivity,
+)
+
+/** Which screen is open over the main one; each is kept over a rotation (a [rememberSaveable]), the page is the one of the settings' own pages ([SettingsPage]). */
+internal class Nav(
+    settingsState: androidx.compose.runtime.MutableState<Boolean>,
+    androidAutoState: androidx.compose.runtime.MutableState<Boolean>,
+    joystickState: androidx.compose.runtime.MutableState<Boolean>,
+    pageState: androidx.compose.runtime.MutableState<SettingsPage>,
+    /** Each screen under another keeps its place (its scroll) until it is left. */
+    val kept: androidx.compose.runtime.saveable.SaveableStateHolder,
+) {
+    var inSettings by settingsState
+    var inAndroidAuto by androidAutoState
+    var inJoystick by joystickState
+    var page by pageState
+
+    /** Leaves the settings and forgets where they were scrolled to. */
+    fun leaveSettings() {
+        inSettings = false
+        kept.removeState(SETTINGS_SCREEN)
+    }
+
+    /** Leaves the wallpaper's screen and forgets where it was scrolled to (its editor, over it, keeps it). */
+    fun leaveWallpaper() {
+        page = SettingsPage.NONE
+        kept.removeState(WALLPAPER_SCREEN)
+    }
+}
+
+@androidx.compose.runtime.Composable
+internal fun rememberNav() = Nav(
+    rememberSaveable { mutableStateOf(false) },
+    rememberSaveable { mutableStateOf(false) },
+    rememberSaveable { mutableStateOf(false) },
+    rememberSaveable { mutableStateOf(SettingsPage.NONE) },
+    rememberSaveableStateHolder(),
+)
+
+/** The screen that is open ([nav]), the main one ([main], which the activity draws) when none is: the terms of use come before it, in the activity. */
+@androidx.compose.runtime.Composable
+internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Composable () -> Unit) {
+    if (nav.inAndroidAuto) {
+        AndroidAutoFromSettings(
+            live.settings, live.saveSettings, live.store, com.reau.app.ui.PodLook.podSide(live.projection, live.settings.tripperPodInUse()),
+        ) { nav.inAndroidAuto = false }
+    } else if (nav.page != SettingsPage.NONE) {
+        PageScreen(nav, live)
+    } else if (nav.inJoystick) {
+        // The joystick page, over the settings.
+        BackHandler { nav.inJoystick = false }
+        com.reau.app.ui.JoystickScreen(live.settings, live.saveSettings) { nav.inJoystick = false }
+    } else if (nav.inSettings) {
+        BackHandler(onBack = nav::leaveSettings)
+        nav.kept.SaveableStateProvider(SETTINGS_SCREEN) {
+            SettingsScreen(
+                live.settings, live.actions, { nav.inJoystick = true }, projectionOn = live.projection.phase != com.reau.app.service.Phase.STOPPED,
+                pod = com.reau.app.ui.PodLook.podSide(live.projection, live.settings.tripperPodInUse()),
+            )
+        }
+    } else {
+        nav.kept.SaveableStateProvider(MAIN_SCREEN) { main() }
+    }
+}
+
+/** A page open over the rest ([SettingsPage] is not NONE): the Wi-Fi, the weather, the server's screen, the wallpaper's, or one of the others. */
+@androidx.compose.runtime.Composable
+private fun PageScreen(nav: Nav, live: Live) {
+    val page = nav.page
+    val settings = live.settings
+    if (page == SettingsPage.WIFI) {
+        BackHandler { nav.page = SettingsPage.NONE }
+        com.reau.app.ui.WifiScreen(
+            settings, live.pairing, live.actions, live.scanAllowed(),
+            projectionRunning = live.projection.phase != com.reau.app.service.Phase.STOPPED,
+            wifiRadioOff = live.wifiRadioOff(), onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(live.activity) },
+            pod = live.state().let { if (com.reau.app.ui.PodLook.podSide(it.projection, it.podInUse)) it.podFacts else null },
+            podBack = live.state().let { podBackOf(live.activity, it) },
+        ) { nav.page = SettingsPage.NONE }
+    } else if (page == SettingsPage.WEATHER) {
+        BackHandler { nav.page = SettingsPage.NONE }
+        com.reau.app.ui.WeatherScreen(
+            settings.dashWeather, { live.saveSettings(settings.copy(dashWeather = it)) },
+            com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),
+        ) { nav.page = SettingsPage.NONE }
+    } else if (page == SettingsPage.WALLPAPER) {
+        BackHandler(onBack = nav::leaveWallpaper)
+        nav.kept.SaveableStateProvider(WALLPAPER_SCREEN) { com.reau.app.ui.WallpaperScreen(settings, live.actions, nav::leaveWallpaper) }
+    } else if (page == SettingsPage.SERVER) {
+        // The server's screen, from its icon on the main screen.
+        BackHandler { nav.page = SettingsPage.NONE }
+        com.reau.app.ui.ServerScreen(live.state(), settings, { live.saveSettings(it.sanitized()) }) { nav.page = SettingsPage.NONE }
+    } else {
+        SettingsPageFromSettings(
+            live.activity, page, live.permissionRows(), settings.useLocation, com.reau.app.settings.AppPermissions.functionsOf(settings),
+            com.reau.app.ui.PodLook.podSide(live.projection, live.state().podInUse), { nav.page = it },
+        ) { nav.page = SettingsPage.NONE }
+    }
+}
+
+/**
+ * The Tripper Pod's screen opens by itself, once for each Ligar, when the pod is ready and REau is free for it: REau in front (its activity RESUMED), the main screen on show with nothing over it, no
+ * question of the first Ligar, no notice of the lock mode and no dialog or sheet of REau open ([com.reau.app.ui.PodAutoOpen.free]). Not by the window's focus: the phone may leave it to nobody with REau in front
+ * (Android Auto's virtual screen holds the top resumed activity of another display), and the screen would wait for a touch. What is not free is waited for, up to two minutes; the log says why when it does not open.
+ */
+@androidx.compose.runtime.Composable
+internal fun PodAutoOpenFor(projection: com.reau.app.service.Projection, nav: Nav) {
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val main = { !nav.inAndroidAuto && !nav.inSettings && !nav.inJoystick && nav.page == SettingsPage.NONE }
+    val resumed = { lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) }
+    val overlay = { com.reau.app.ui.OpenWindows.any }
+    val last = androidx.compose.runtime.remember { arrayOf("") }
+    com.reau.app.ui.PodAutoOpenEffect(
+        projection,
+        free = {
+            // REau in front and with no window of its own open is waited for first, and the screens are read AFTER the wait: what the rider did meanwhile counts.
+            com.reau.app.ui.PodAutoOpen.waitFor(
+                com.reau.app.ui.PodAutoOpen.FOCUS_WAIT_MS, com.reau.app.ui.PodAutoOpen.FOCUS_STEP_MS,
+            ) { resumed() && !overlay() }
+            val asking = com.reau.app.ui.PanelAsk.asking.value
+            val notice = com.reau.app.data.LockModeNotice.pending.value != null
+            last[0] = com.reau.app.ui.PodAutoOpen.blockers(main(), asking, notice, overlay(), resumed()).joinToString(", ")
+            com.reau.app.ui.PodAutoOpen.free(main(), asking, notice, overlay(), resumed())
+        },
+        whyNot = { last[0] },
+    ) { nav.inAndroidAuto = true }
+}
+
+/**
+ * The row "Voltar sozinho ao REau" of the pod's data screen for [state]: in the dash mode nothing is asked of anything (no [PodBackAsk], no service, no file), the row is simply hidden.
+ */
+@androidx.compose.runtime.Composable
+private fun podBackOf(activity: MainActivity, state: com.reau.app.ui.MainUiState): com.reau.app.pod.PodBackRow {
+    if (!com.reau.app.ui.PodLook.podSide(state.projection, state.podInUse)) return com.reau.app.pod.PodBackRow.HIDDEN
+    return com.reau.app.ui.rememberPodBack(activity.podBackHost.ask, true, state.podFacts.saved, state.projection.phase != com.reau.app.service.Phase.STOPPED)
+}

@@ -198,7 +198,7 @@ class ProximityIsWiredTest {
     @Test
     fun `the keeper does not light a display the lock turned off, counts no gap and no dark retry, and lights a real off as before`() {
         val ask = keeper.between("private fun ask(", "private fun holdBackForProximity()")
-        assertTrue(ask, "ScreenKeepPolicy.why(receiver != null, lastWakeMs?.let { now() - it }, ScreenKeepFront.paused, proximityNow())" in ask)
+        assertTrue(ask, "ScreenKeepPolicy.why(" in ask && "receiver != null, lastWakeMs?.let { now() - it }, ScreenKeepFront.paused, proximityNow(), absent," in ask)
         assertTrue(ask, "if (why == ScreenKeepPolicy.WHY_PROXIMITY) return holdBackForProximity()" in ask)
         assertTrue("the wake is after it", ask.indexOf("return holdBackForProximity()") < ask.indexOf("wake(reason)"))
         val now = keeper.between("private fun proximityNow()", "private fun ask(")

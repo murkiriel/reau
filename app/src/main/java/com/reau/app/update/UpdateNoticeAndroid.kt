@@ -16,6 +16,7 @@ import androidx.core.net.toUri
 import com.reau.app.BuildConfig
 import com.reau.app.R
 import com.reau.app.data.RideDiagnostics
+import com.reau.app.settings.HomeCardsStore
 import com.reau.app.settings.SettingsStore
 
 /**
@@ -41,10 +42,10 @@ internal object UpdateNoticeAndroid {
     private const val PREFS = "update_notice"
     private const val KEY_LAST_TOLD = "last_told_tag"
 
-    /** The job in step with the switch: scheduled once when it is on, cancelled when it is off ([UpdateNotice.plan]); never scheduled on a debug build ([UpdateNotice.jobWanted]). Cheap; the app calls it at its start and when the switch changes. */
+    /** The job in step with the switch: scheduled once when it is on, cancelled when it is off ([UpdateNotice.plan], [UpdateNotice.jobWanted]). Cheap; the app calls it at its start and when the switch changes. */
     fun sync(context: Context, enabled: Boolean) {
         val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
-        when (UpdateNotice.plan(UpdateNotice.jobWanted(enabled, BuildConfig.DEBUG), pending = scheduler.getPendingJob(UpdateNotice.JOB_ID) != null)) {
+        when (UpdateNotice.plan(UpdateNotice.jobWanted(enabled), pending = scheduler.getPendingJob(UpdateNotice.JOB_ID) != null)) {
             UpdateNotice.Plan.SCHEDULE -> {
                 val info = JobInfo.Builder(UpdateNotice.JOB_ID, ComponentName(context, UpdateCheckJob::class.java))
                     .setPeriodic(UpdateNotice.PERIOD_MS)
@@ -55,7 +56,7 @@ internal object UpdateNoticeAndroid {
             }
             UpdateNotice.Plan.CANCEL -> {
                 scheduler.cancel(UpdateNotice.JOB_ID)
-                RideDiagnostics.log("update", "update check (daily): cancelled, the switch is off or this is the Dev build")
+                RideDiagnostics.log("update", "update check (daily): cancelled, the switch is off")
             }
             UpdateNotice.Plan.KEEP, UpdateNotice.Plan.NOTHING -> Unit
         }
@@ -71,11 +72,16 @@ internal object UpdateNoticeAndroid {
             return
         }
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val result = ReleaseCheck.fetch("REau/${BuildConfig.VERSION_NAME}")
-        val decision = UpdateNotice.decide(true, BuildConfig.VERSION_NAME, result, prefs.getString(KEY_LAST_TOLD, null))
+        val result = ReleaseCheck.fetch("REau/${BuildConfig.VERSION_NAME}", BuildConfig.DEBUG)
+        // The answer is kept where "Check now" keeps it, for the Settings' line and the card of the home screen; it is not the record of what was told (KEY_LAST_TOLD, below).
+        UpdateAnswer.of(result, System.currentTimeMillis(), BuildConfig.GIT_COMMIT)?.let { HomeCardsStore.open(context).saveUpdateAnswer(it) }
+        val decision = UpdateNotice.decide(
+            true, BuildConfig.VERSION_NAME, result, prefs.getString(KEY_LAST_TOLD, null),
+            ReleaseCheck.Installed(BuildConfig.DEBUG, BuildConfig.GIT_COMMIT, BuildConfig.GIT_COMMIT_TIME_MS),
+        )
         RideDiagnostics.log("update", UpdateNotice.logLine(decision, result))
         if (decision == UpdateNotice.Decision.NOTIFY && result is ReleaseCheck.Result.Latest && post(context, result)) {
-            prefs.edit { putString(KEY_LAST_TOLD, result.tag) }
+            prefs.edit { putString(KEY_LAST_TOLD, result.key) }
         }
     }
 
@@ -83,7 +89,7 @@ internal object UpdateNoticeAndroid {
     private fun post(context: Context, latest: ReleaseCheck.Result.Latest): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java)
         if (!manager.areNotificationsEnabled()) {
-            RideDiagnostics.log("update", "update check (daily): notifications are off for the app, ${latest.tag} not told")
+            RideDiagnostics.log("update", "update check (daily): notifications are off for the app, ${latest.key} not told")
             return false
         }
         manager.createNotificationChannel(
@@ -91,11 +97,18 @@ internal object UpdateNoticeAndroid {
                 description = context.getString(R.string.notif_update_channel_desc)
             },
         )
-        // The page is the project's own address (ReleaseCheck keeps it so), opened in the browser by the tap.
-        val open = PendingIntent.getActivity(context, 0, Intent(Intent.ACTION_VIEW, latest.pageUrl.toUri()), PendingIntent.FLAG_IMMUTABLE)
-        val text = context.getString(R.string.notif_update_text)
+        // The APK's address, or the page when the release has no APK to open, is the project's own (ReleaseCheck keeps it so), opened in the browser by the tap: Android downloads it.
+        val apk = UpdateCard.safeApk(latest.tag, latest.apkUrl)
+        val open = PendingIntent.getActivity(context, 0, Intent(Intent.ACTION_VIEW, (apk ?: latest.pageUrl).toUri()), PendingIntent.FLAG_IMMUTABLE)
+        val text = context.getString(if (apk != null) R.string.notif_update_text_apk else R.string.notif_update_text)
         val notification = Notification.Builder(context, UpdateNotice.CHANNEL_ID)
-            .setContentTitle(context.getString(R.string.notif_update_title, UpdateNotice.versionLabel(latest.tag)))
+            .setContentTitle(
+                if (BuildConfig.DEBUG) {
+                    context.getString(R.string.notif_update_dev_title)
+                } else {
+                    context.getString(R.string.notif_update_title, UpdateNotice.versionLabel(latest.tag))
+                },
+            )
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setSmallIcon(R.drawable.ic_stat_reau)

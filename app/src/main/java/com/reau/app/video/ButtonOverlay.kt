@@ -20,9 +20,9 @@ data class ButtonOverlay(
         val Y = StatsOverlay.Y
         val SIZE = StatsOverlay.SIZE
 
-        // Under the stats text's default place (its three lines end near 110), still inside the round glass.
+        // Under the stats text's default place (its three lines end near 116), still inside the round glass.
         const val DEFAULT_X = 170
-        const val DEFAULT_Y = 96
+        const val DEFAULT_Y = 120
         const val DEFAULT_SIZE = 32
 
         /** What the preview on the "Tela do Android Auto" shows before any button has been pressed. */

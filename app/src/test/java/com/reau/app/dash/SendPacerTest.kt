@@ -156,4 +156,68 @@ class SendPacerTest {
             Thread.interrupted()
         }
     }
+
+    @Test
+    fun `with no extra gap the pacer is the one of always, slot for slot and wait for wait`() {
+        val plain = pacer()
+        val withZero = pacer()
+        val a = mutableListOf<Long>()
+        val b = mutableListOf<Long>()
+        for (now in listOf(0L, 0L, 1 * ms, 1 * ms, 9 * ms, 9 * ms, 9 * ms)) {
+            assertEquals(plain.reserve(now), withZero.reserve(now, 0L))
+            a += plain.reserve(now + 1)
+            b += withZero.reserve(now + 1, extraGapNs = 0L)
+        }
+        assertEquals(a, b)
+        fun waits(extra: Boolean): List<Long> {
+            clock.set(0L)
+            val p = pacer()
+            return listOf(0L, 0L, 1 * ms, 1 * ms, 9 * ms, 9 * ms).map { now ->
+                clock.set(maxOf(clock.get(), now))
+                if (extra) p.pace(0L) else p.pace()
+            }
+        }
+        assertEquals(waits(extra = false), waits(extra = true))
+    }
+
+    @Test
+    fun `an extra gap goes into the slot, so the real gap to the packet before is the sum`() {
+        val p = pacer()
+        assertEquals("the first packet leaves at once", 0L, p.pace())
+        assertEquals("the second asks 1.5 ms more: 3.5 ms in all", 3_500_000L, p.pace(1_500_000L))
+        assertEquals(3_500_000L, clock.get())
+        assertEquals("the next without extra is 2 ms after it", 2L * ms, p.pace())
+        assertEquals(5_500_000L, clock.get())
+    }
+
+    @Test
+    fun `a frame of 25 packets with 2 ms extra leaves 4 ms apart and takes 96 ms, one of 25 with none 2 ms apart and 48`() {
+        fun send(extra: Long): List<Long> {
+            val p = pacer()
+            clock.set(0L)
+            return (0 until 25).map { i -> p.pace(if (i == 0) 0L else extra); clock.get() }
+        }
+        val spaced = send(2L * ms)
+        assertEquals((0 until 25).map { it * 4L * ms }, spaced)
+        val plain = send(0L)
+        assertEquals((0 until 25).map { it * 2L * ms }, plain)
+    }
+
+    @Test
+    fun `a packet that comes late for its slot leaves at once whatever the extra, and a negative extra counts as none`() {
+        val p = pacer()
+        p.pace()
+        clock.set(50 * ms)
+        assertEquals(0L, p.pace(2L * ms))
+        assertEquals(50L * ms, clock.get())
+        assertEquals("a negative extra is no extra", 2L * ms, p.pace(-5L * ms))
+    }
+
+    @Test
+    fun `the window text counts the extra as waited like the rest`() {
+        val p = pacer()
+        p.pace()
+        p.pace(2L * ms)
+        assertEquals("pace=on waited=4.0ms max=4.0ms", p.windowText())
+    }
 }

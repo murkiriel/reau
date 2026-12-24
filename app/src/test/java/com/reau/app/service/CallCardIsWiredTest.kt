@@ -40,16 +40,25 @@ class CallCardIsWiredTest {
     fun `the feed is made with the compositor, the words of the app's language and the ride log`() {
         val made = live.between("private val callCard = CallCardFeed(", "private fun callCardSwitch(")
         // 26/11/2026: the feed gives the card to the low battery's pill, which gives the compositor the card or the pill (BatteryPillTest).
-        assertTrue(made, "batteryPill::callChanged" in made)
+        assertTrue(made, "::callCardShown" in made)
         assertTrue(made, "com.reau.app.dash.ActionEchoText.callWords(appContext)" in made)
         assertTrue(made, "RideDiagnostics.log(\"dash\", it)" in made)
+    }
+
+    @Test
+    fun `the card offers what the joystick's own call keys ask for, the switch and the phone permissions`() {
+        val made = live.between("private val callCard = CallCardFeed(", "private fun callCardSwitch(")
+        assertTrue(made, "byJoystick = { setup.calls.byJoystick() }" in made)
+        val phone = live.between("private fun phoneCalls(context: Context): Calls {", "fun forPhone(")
+        assertTrue("the keys' condition", "PhoneCalls.visibleState(store.load().answerCalls, phone.permitted(), phone.state())" in phone)
+        assertTrue("the card's condition", "byJoystick = { store.load().answerCalls && phone.permitted() }" in phone)
     }
 
     @Test
     fun `the card goes to the compositor only with the switch on, and again at its next change by itself while a call goes on`() {
         val refresh = feed.between("private fun refresh() {", "\n}\n")
         assertTrue(refresh, "tracker.current()?.takeIf { on }" in refresh)
-        assertTrue(refresh, "show(card?.let { CallCards.notice(it, words()) })" in refresh)
+        assertTrue(refresh, "show(card?.let { CallCards.notice(it, words(), byJoystick()) })" in refresh)
         assertTrue(refresh, "tracker.nextTickMs()" in refresh)
         assertTrue(refresh, "delay(wait)\n                refresh()" in refresh)
         assertTrue(refresh, "tick?.cancel()" in refresh)

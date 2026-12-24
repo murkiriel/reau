@@ -3,7 +3,9 @@ package com.reau.app.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -15,7 +17,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.settings.AppLanguage
+import com.reau.app.settings.AppLanguages
 import com.reau.app.settings.Fit
 import com.reau.app.settings.PlanSettings
 import org.junit.Assert.assertEquals
@@ -57,18 +61,42 @@ class SettingsScreenTest {
 
     // ── the language ───────────────────────────────────────────────────────────────────────────────────────
 
-    /** The run speaks Portuguese (KeepAppStateRunner); the language names are the languages' own, "Auto" the app's. */
+    /**
+     * The run speaks Portuguese (KeepAppStateRunner), so the line shows the language the app has now, written in its own; a tap on it
+     * opens the list (the phone's own on top, then each language written in its own, the one in use marked); a tap on one hands it over,
+     * closes the list and the line shows it.
+     */
     @Test
-    fun theLanguageRowOffersAutomaticPortugueseAndEnglishAndHandsTheChoiceOver() {
+    fun theLanguageRowShowsTheLanguageInUseAndItsListHandsTheChoiceOver() {
         compose.onNodeWithTag("group_language").performScrollTo().assertIsDisplayed()
-        text("language_AUTO", "Auto")
-        text("language_PT", "Português")
-        text("language_EN", "English")
+        compose.onNodeWithTag("language").performScrollTo().assertIsDisplayed().assertHasClickAction()
+        val now = AppLanguages.current(InstrumentationRegistry.getInstrumentation().targetContext)
+        val nowName = mapOf(AppLanguage.AUTO to "Automático", AppLanguage.PT to "Português", AppLanguage.EN to "English").getValue(now)
+        compose.onNodeWithTag("language_value", useUnmergedTree = true).assertTextEquals(nowName)
+        compose.onNodeWithTag("language_sheet").assertDoesNotExist()
+        tap("language")
+        compose.onNodeWithTag("language_sheet").assertIsDisplayed()
+        val names = listOf("AUTO" to "Automático", "PT" to "Português", "EN" to "English", "ES" to "Español", "IT" to "Italiano", "DE" to "Deutsch", "FR" to "Français", "HI" to "हिन्दी", "TH" to "ไทย", "ID" to "Bahasa Indonesia", "KO" to "한국어")
+        // Ten options do not all fit on a short screen: the sheet scrolls, so each is brought into sight first.
+        for ((option, name) in names) compose.onNodeWithTag("language_$option").performScrollTo().assertIsDisplayed().assertTextEquals(name)
+        compose.onNodeWithTag("language_${now.name}").assertIsSelected()
+        compose.onNodeWithTag("language_EN").assertIsNotSelected().assertIsDisplayed().assertHasClickAction()
         assertEquals(null, language)
-        tap("language_EN")
+        compose.onNodeWithTag("language_EN").performClick()
         assertEquals(AppLanguage.EN, language)
-        tap("language_AUTO")
+        compose.onNodeWithTag("language_sheet").assertDoesNotExist()
+        compose.onNodeWithTag("language_value", useUnmergedTree = true).assertTextEquals("English")
+        tap("language")
+        compose.onNodeWithTag("language_EN").assertIsSelected()
+        compose.onNodeWithTag("language_AUTO").performClick()
         assertEquals(AppLanguage.AUTO, language)
+        compose.onNodeWithTag("language_value", useUnmergedTree = true).assertTextEquals("Automático")
+    }
+
+    /** The line does not count the languages ("one of the five"): a new one needs no new words. */
+    @Test
+    fun theLanguageLineCountsNoLanguages() {
+        compose.onNodeWithTag("language").performScrollTo().assertTextContains("ou escolha outro da lista", substring = true)
     }
 
     // ── the map and the location ───────────────────────────────────────────────────────────────────────────

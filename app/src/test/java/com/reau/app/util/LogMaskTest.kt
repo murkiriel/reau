@@ -136,6 +136,14 @@ class LogMaskTest {
             "REAU is not RE_" to "REAU is not RE_",
             // a common network name and a MAC
             "SSID: \"CasaDoZe\" up" to "SSID: \"<rede>\" up",
+            // full review of 23/12/2026: a name with an apostrophe (a phone's own hotspot, called after its owner) went out whole, between double or single quotes
+            "SSID: \"Ze's Phone\", up" to "SSID: \"<rede>\", up",
+            "ssid=\"D'Teste 5G\" x" to "ssid=\"<rede>\" x",
+            "configKey=\"Ze's Phone\"WPA_PSK" to "configKey=\"<rede>\"WPA_PSK",
+            "with SSID 'Ze's Phone' now, Ze's Phone again" to "with SSID '<rede>' now, <rede> again",
+            "SSID 'Bar \"Do\" Ze' up" to "SSID '<rede>' up",
+            "ssid='CasaDoZe' and 'other' stay" to "ssid='<rede>' and 'other' stay",
+            "SSID: \"CasaDoZe\", the phone's own" to "SSID: \"<rede>\", the phone's own",
             "bssid $macA ok" to "bssid ${LogMask.MASK_MAC} ok",
             // a MAC glued to a letter or a digit, with hyphens, and with no separator after its keyword; a date, a hash and a longer run stay
             "bssid=x$macA" to "bssid=x${LogMask.MASK_MAC}",
@@ -266,6 +274,6 @@ class LogMaskTest {
         assertTrue(source.contains("DashPairing.open(context).ssid"))
         assertTrue(source.contains("ExportExtras(reportHeader(app), listOf(dashName))"))
         assertTrue("masking is on unless a caller turns it off", source.contains("mask: Boolean = true"))
-        assertTrue("the zip of the share goes through zipDirs with the names", source.contains("zipDirs(sources, part, header, maskNames = extras.maskNames)"))
+        assertTrue("the zip of the share goes through zipDirs with the names", source.contains("zipDirs(sources, part, header, maskNames = extras.maskNames, secrets = extras.secrets)"))
     }
 }

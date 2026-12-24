@@ -69,14 +69,14 @@ class DiagnosticLinesAreWiredTest {
     fun `the net's class and p are written only in the debug build and never before the listener is told`() {
         assertTrue(compositor.contains("var auditLooks: Boolean = com.reau.app.BuildConfig.DEBUG"))
         val take = compositor.substringAfter("private fun takeLook()")
-        assertTrue(take.contains("PictureLook.of(it, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, lookResult)"))
-        assertTrue(take.contains("if (kind != null && auditLooks) lookAudit.line(kind, lookResult.confidence, now, PictureLook.bestKind(lookResult))?.let(log)"))
+        assertTrue(take.contains("barJudge.look(it, sourceW, sourceH, lookResult)"))
+        assertTrue(take.contains("if (kind != null && auditLooks) lookAudit.line(kind, lookResult.confidence, now, PictureLook.bestKind(lookResult), barJudge.reader.label)?.let(log)"))
         assertTrue(take.indexOf("lookAudit.line") < take.indexOf("listener(kind ?: return)"))
     }
 
     @Test
     fun `the image gap opens at the Wi-Fi loss and at the session failure, learns the dash's age, and closes at the stream`() {
-        assertTrue(wifi.between("private fun bikeLost()", "stuck.lost(").contains("ImageGap.clock.lost(now, DashHeard.agoMs(now))"))
+        assertTrue(wifi.between("private fun bikeLost(lost: Network)", "stuck.lost(").contains("ImageGap.clock.lost(now, DashHeard.agoMs(now))"))
         assertTrue(session.substringAfter("internal fun fail(").substringBefore("logTrail(").contains("ImageGap.clock.lost("))
         assertTrue(session.substringAfter("private fun noteHeartbeat(").substringBefore("}").contains("ImageGap.clock.dashAge(firstHeartbeatAtMs, counter)"))
         assertTrue(session.substringAfter("fun startStreaming()").substringBefore("launchProjectionHeartbeat()").contains("ImageGap.clock.streaming("))

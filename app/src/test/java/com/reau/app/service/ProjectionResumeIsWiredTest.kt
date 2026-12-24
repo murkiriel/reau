@@ -37,7 +37,7 @@ class ProjectionResumeIsWiredTest {
         val start = body.between("ACTION_START, ACTION_START_CARD -> if (goForeground()) {", "ACTION_STOP ->")
         assertTrue(start, "resumable = resumeSwitchOn()" in start)
         assertTrue(start, "resumedAttempt = 0" in start)
-        val handle = body.between("private fun handle(", "buildSides(card)")
+        val handle = body.between("private fun handle(", "buildSides(card, pod)")
         val begin = "if (marks) sidesFor?.let { card -> runCatching { resumeBook.begin(System.currentTimeMillis(), card = card) } }"
         assertTrue(handle, begin in handle && "val marks = fresh && sidesFor != null\n" in handle)
         assertFalse("the mark does not wait for the switch: the release leaves it for the notice that the system closed REau", Regex("val marks = [^\\n]*resumable").containsMatchIn(handle))
@@ -109,7 +109,7 @@ class ProjectionResumeIsWiredTest {
     fun `a resume starts the projection as Ligar would, with the mark it has, and counts itself first`() {
         val now = body.between("private fun resumeNow(", "private fun forgetResume")
         assertTrue(now, now.indexOf("resumeBook.recordResume(System.currentTimeMillis(), verdict.resumedAtMs)") < now.indexOf("goForeground(restart = true)"))
-        assertTrue(now, "handle(startId, if (verdict.card) ProjectionEvent.StartCard else ProjectionEvent.Start, sidesFor = verdict.card, fresh = false)" in now)
+        assertTrue(now, "handle(startId, SidesChoice.startEvent(verdict.card, pod), sidesFor = verdict.card, fresh = false, pod = pod)" in now)
         assertTrue(now, "lastStart = startId" in now && "resumedAttempt = verdict.attempt" in now)
     }
 
@@ -118,7 +118,7 @@ class ProjectionResumeIsWiredTest {
         val prepare = body.between("override fun prepare(): String? {", "marks.reset()")
         assertTrue(prepare, prepare.indexOf("RideDiagnostics.start(\"projection\")") < prepare.indexOf("logResume(ProjectionResume.resumedLine(it, ProjectionResume.exemptionNote(batteryExemption())))"))
         assertTrue(body, "?: resumedAttempt.takeIf { it > 0 }?.let { getString(R.string.notif_resumed) }" in body)
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             assertTrue(folder, "name=\"notif_resumed\"" in File("src/main/res/$folder/strings_extra.xml").readText())
         }
     }
@@ -190,9 +190,9 @@ class ProjectionResumeIsWiredTest {
     @Test
     fun `a resume builds its sides as Ligar does, in a process whose first projection takes the quick restart of Android Auto's server`() {
         val now = body.between("private fun resumeNow(", "private fun forgetResume")
-        assertTrue(now, "handle(startId, if (verdict.card) ProjectionEvent.StartCard else ProjectionEvent.Start, sidesFor = verdict.card, fresh = false)" in now)
+        assertTrue(now, "handle(startId, SidesChoice.startEvent(verdict.card, pod), sidesFor = verdict.card, fresh = false, pod = pod)" in now)
         val handle = body.between("private fun handle(", "private fun buildSides")
-        assertTrue(handle, "val builds = sidesFor != null && buildsSides(sidesFor, controller.state.phase)" in handle && "if (builds) sidesFor?.let { card -> buildSides(card) }" in handle)
+        assertTrue(handle, "val builds = sidesFor != null && buildsSides(sidesFor, controller.state.phase)" in handle && "if (builds) sidesFor?.let { card -> buildSides(card, pod) }" in handle)
         val live = code(File(main, "service/LiveSides.kt").readText())
         val quick = live.between("quickUnresponsive = ", "),\n")
         assertTrue(quick, quick.trimStart().startsWith("com.reau.app.aa.FirstOfProcess.projection.take() &&"))
@@ -239,5 +239,17 @@ class ProjectionResumeIsWiredTest {
         assertFalse("the rule has no Android Context and no clock of its own", "android.content" in rule || "currentTimeMillis" in code(rule) || "SystemClock" in rule)
         val book = File(main, "service/ProjectionResumeBook.kt").readText()
         assertFalse("the mark makes no thread", Regex("Thread|Executor|thread\\(|Handler").containsMatchIn(book))
+    }
+
+    @Test
+    fun `the switch changed with the projection on counts at once, and never after the rider's Desligar`() {
+        assertTrue(ProjectionResume.switched(running = true, stopAsked = false) { true })
+        assertFalse(ProjectionResume.switched(running = true, stopAsked = false) { false })
+        assertFalse("being turned off", ProjectionResume.switched(running = true, stopAsked = true) { true })
+        assertFalse("nothing running", ProjectionResume.switched(running = false, stopAsked = false) { true })
+        val service = java.io.File("src/main/java/com/reau/app/service/ProjectionService.kt").readText()
+        assertTrue("resumable = ProjectionResume.switched(running = refitApplies(controller.state.phase), stopAsked, ::resumeSwitchOn)" in service)
+        assertTrue("stopAsked = true\n                resumable = false" in service)
+        assertTrue("stopAsked = false\n                resumable = resumeSwitchOn()" in service)
     }
 }

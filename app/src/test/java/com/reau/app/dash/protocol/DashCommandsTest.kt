@@ -602,7 +602,7 @@ class DashCommandsTest {
     @Test
     fun `a 12-hour arrival time is the 24-hour four digits of the card`() {
         for ((said, digits) in mapOf("2:35 PM" to "1435", "2:35 pm" to "1435", "2:35PM" to "1435", "2:35 p.m." to "1435", "2:35 p. m." to "1435",
-            "9:05 AM" to "0905", "12:05 AM" to "0005", "12:30 PM" to "1230", "11:59 PM" to "2359", "2:35\u202FPM" to "1435", "2:35\u00A0a.\u00A0m." to "0235")) {
+            "9:05 AM" to "0905", "12:05 AM" to "0005", "12:30 PM" to "1230", "11:59 PM" to "2359", "2:35\u202FPM" to "1435", "2:35\u00A0a.\u00A0m." to "0235", " 2:35 PM " to "1435")) {
             assertEquals(said, digits, etaOf(DashCommands.routeCard("Waze", projectionOn = true, etaHHMM = said)))
             assertEquals(said, digits, DashCommands.etaDigits(said))
         }

@@ -1,16 +1,18 @@
 package com.reau.app.stream
 
+import com.reau.app.dash.video.NalProcessor
+
 /**
  * What may reach the dash when a stream to it starts or restarts: nothing until a keyframe.
  *
- * A dash handed a partial frame first, with no SPS/PPS, shows black while video flows (OpenCfMoto's
- * 05-DEBUG-KNOWLEDGE). The gate starts closed; a keyframe opens it; [close]
+ * A dash handed a partial frame first, with no SPS/PPS, shows black while video flows (and a frame that refers to one it never got freezes
+ * its picture). The gate starts closed; a keyframe opens it; [close]
  * shuts it again. Buffers that carry only parameter sets always pass: they are not shown, and the keyframe that
  * follows cannot be decoded without them.
  */
 internal class KeyframeGate {
-    /** Frames held back so far. */
-    var dropped = 0
+    /** Frames held back so far. Written only by RtpOutput's send, under its monitor; volatile only so the end of the stream can read it without waiting for a send. */
+    @Volatile var dropped = 0
         private set
 
     private var open = false
@@ -19,10 +21,15 @@ internal class KeyframeGate {
         open = false
     }
 
-    /** Whether this buffer of the encoder's output (Annex-B) may go on to the dash. */
+    /**
+     * Whether this buffer of the encoder's output (Annex-B) may go on to the dash. A keyframe opens the gate; [isKey] is the encoder's flag and is believed only when the buffer
+     * carries an IDR picture ([carriesIdr]): an encoder that flags its parameter-sets buffer, or a slice that is no IDR, as a keyframe does not open it (the dash that is shown a
+     * frame that refers to one it never got freezes), and the parameter sets still pass.
+     */
     fun admit(annexB: ByteArray, isKey: Boolean): Boolean {
-        if (isKey) open = true
-        val pass = open || isParameterSetsOnly(annexB, isKey)
+        val key = isKey && carriesIdr(annexB)
+        if (key) open = true
+        val pass = open || isParameterSetsOnly(annexB, key)
         if (!pass) dropped++
         return pass
     }
@@ -34,6 +41,9 @@ internal class KeyframeGate {
         /** The encoder's SPS/PPS buffer, as opposed to a coded picture: not a keyframe, and it starts with one. */
         fun isParameterSetsOnly(annexB: ByteArray, isKey: Boolean): Boolean =
             !isKey && firstNalType(annexB).let { it == NAL_SPS || it == NAL_PPS }
+
+        /** Whether the buffer holds an IDR picture (NAL type 5) after any of its start codes: [NalProcessor.carriesIdr]. */
+        fun carriesIdr(annexB: ByteArray): Boolean = NalProcessor.carriesIdr(annexB)
 
         /** Type of the NAL unit after the first start code (00 00 01 or 00 00 00 01), or -1. */
         private fun firstNalType(annexB: ByteArray): Int {

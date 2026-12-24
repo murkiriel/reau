@@ -56,6 +56,36 @@ class DashSessionRingTest {
     }
 
     @Test
+    fun `a recalculation with no network is no maneuver to keep either, whatever the network does in the middle of it`() {
+        val compass = DashManeuverGlyphs.RECALCULATING
+        val lost = DashManeuverGlyphs.SIGNAL_LOST
+        for (icons in listOf(listOf(compass), listOf(lost), listOf(lost, compass), listOf(compass, lost), listOf(lost, compass, lost))) {
+            guide(0x14)
+            for (icon in icons) {
+                guide(icon)
+                assertEquals("$icons, while it lasts", icon, session.ringNow)
+            }
+            repeat(2) { guide(DashManeuverGlyphs.HIDDEN_BUBBLE) }
+            assertEquals("$icons, then no turn ahead: the last turn", 0x14, session.ringNow)
+            guide(0x15)
+            assertEquals("$icons, the next turn", 0x15, session.ringNow)
+        }
+    }
+
+    @Test
+    fun `a route that begins with no network, or ends with none, leaves straight on to a stretch with no turn`() {
+        guide(DashManeuverGlyphs.SIGNAL_LOST)
+        assertEquals(DashManeuverGlyphs.SIGNAL_LOST, session.ringNow)
+        guide(DashManeuverGlyphs.HIDDEN_BUBBLE)
+        assertEquals("no turn yet on this route", DashManeuverGlyphs.STRAIGHT, session.ringNow)
+        guide(0x14)
+        guide(DashManeuverGlyphs.SIGNAL_LOST)
+        session.clearNavInfo()
+        guide(DashManeuverGlyphs.HIDDEN_BUBBLE)
+        assertEquals("nothing of the route before", DashManeuverGlyphs.STRAIGHT, session.ringNow)
+    }
+
+    @Test
     fun `a new guidance forgets the last turn of the one before`() {
         guide(0x14)
         session.clearNavInfo()

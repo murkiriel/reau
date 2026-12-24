@@ -73,7 +73,8 @@ class ProjectionServiceCardTest {
     fun switchedOnForTheCardItBuildsTheCardsSidesOnly() {
         ProjectionService.startCard(context)
         await("running the card") { ProjectionService.projection.value.phase == Phase.RUNNING && ProjectionService.projection.value.card }
-        await("both card sides started") { calls.toList() == listOf("card.startAndroidAuto", "card.startDash") }
+        // The dash first: drawing the card may wait a moment for a slow file (ProjectionMachine).
+        await("both card sides started") { calls.toList() == listOf("card.startDash", "card.startAndroidAuto") }
         assertEquals(listOf("card"), built.toList())
 
         report!!(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))
@@ -103,7 +104,7 @@ class ProjectionServiceCardTest {
         await("running the card") { ProjectionService.projection.value.phase == Phase.RUNNING && ProjectionService.projection.value.card }
         await("the card's sides started") { "card.startAndroidAuto" in calls && "card.startDash" in calls }
         assertEquals("built in order", listOf("aa", "card"), built.toList())
-        assertTrue("Android Auto's sides let go before the card's started: $calls", calls.indexOf("aa.release") in 0 until calls.indexOf("card.startAndroidAuto"))
+        assertTrue("Android Auto's sides let go before the card's started: $calls", calls.indexOf("aa.release") in 0 until calls.indexOf("card.startDash"))
         assertEquals("nothing started twice on Android Auto's sides", 1, calls.count { it == "aa.startAndroidAuto" })
     }
 
@@ -144,6 +145,6 @@ class ProjectionServiceCardTest {
         await("running the card") { ProjectionService.projection.value.phase == Phase.RUNNING }
         Thread.sleep(500)
         assertEquals(listOf("card"), built.toList())
-        assertEquals(listOf("card.startAndroidAuto", "card.startDash"), calls.toList())
+        assertEquals(listOf("card.startDash", "card.startAndroidAuto"), calls.toList())
     }
 }

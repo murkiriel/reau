@@ -1472,6 +1472,26 @@ class RegrasNovas(unittest.TestCase):
     def test_sem_eventos_aa_screen_nao_ha_linha_de_tela_por_tempo(self):
         self.assertNotIn("tela por tempo", self.tempo(BOA))
 
+    def test_com_o_recorte_automatico_desligado_a_tela_anterior_nao_se_estende_e_o_tempo_sai_como_recorte_unico(self):
+        texto = projecao(
+            self.tela("10:00:00.000", "automatic crop on, the picture says the screen"),
+            self.tela("10:01:00.000", "apps (by the picture: an app, from nav)"),
+            self.tela("10:02:00.000", "automatic crop off, one crop for every screen: nav"),
+            self.tela("10:08:00.000", "automatic crop on, the picture says the screen"),
+            self.tela("10:08:30.000", "nav (by the picture: a map, from unknown)"))
+        linha_telas = [x for x in self.tempo(texto).splitlines() if "tela por tempo" in x]
+        self.assertEqual(1, len(linha_telas), linha_telas)
+        self.assertIn("recorte único (automático desligado) 6 min 00 s (80%)", linha_telas[0])
+        self.assertIn("apps 1 min 00 s (13%)", linha_telas[0])
+        self.assertIn("mapa 30,0 s (7%)", linha_telas[0].replace("30 s", "30,0 s"))
+        sem_alarme = [x for x in self.problemas(texto) if 'tela "apps"' in x]
+        self.assertEqual([], sem_alarme)
+
+    def test_sem_leituras_da_imagem_o_classificador_nao_alarma(self):
+        texto = projecao(self.tela("10:00:02.000", "automatic crop off, one crop for every screen: apps"),
+                         linha("10:00:10.000", "stream", "video fps target=6 sent=6.0 (30frames/5.0s) look=0"))
+        self.assertEqual([], [x for x in self.problemas(texto) if "classificador" in x])
+
     # 6. apps por mais de 2 min com a rota ativa e sem tecla
 
     NAV = [linha(f"10:{3 + i:02d}:00.000", "aa", "[AA] Nav: position step=30m time=none destination=5400m") for i in range(4)]
@@ -1485,6 +1505,15 @@ class RegrasNovas(unittest.TestCase):
         p = [x for x in self.problemas(self.apps_por_imagem(*self.NAV)) if 'tela "apps"' in x]
         self.assertEqual(1, len(p), p)
         self.assertTrue(p[0].startswith("10:03:00.000: tela \"apps\" por 5 min 00 s, 5 min 00 s deles sem nenhuma tecla"), p)
+        self.assertIn("4 mensagens Nav:", p[0])
+
+    def test_a_mensagem_nav_com_o_texto_mostrado_conta_como_a_rota_chegando(self):
+        # 15/12/2026: the position summary also says the text Android Auto shows (`step=(no meters, shown 0.2 km)`, `step=120m (shown 100 m)`): all the forms are the route arriving.
+        formas = ["step=(no meters, shown 0.2 km) time=none destination=none", "step=120m (shown 100 m) time=9s destination=(no meters, shown 5 km)",
+                  "step=(no meters) time=none destination=none", "step=30m time=none destination=5400m"]
+        navs = [linha(f"10:{3 + i:02d}:00.000", "aa", f"[AA] Nav: position {f}") for i, f in enumerate(formas)]
+        p = [x for x in self.problemas(self.apps_por_imagem(*navs)) if 'tela "apps"' in x]
+        self.assertEqual(1, len(p), p)
         self.assertIn("4 mensagens Nav:", p[0])
 
     def test_uma_tecla_do_painel_divide_o_trecho_mas_a_parte_longa_ainda_alarma(self):
@@ -1545,6 +1574,20 @@ class RegrasNovas(unittest.TestCase):
         texto = projecao(*self.janelas(4, 4, 5), *self.janelas(6, 3, 7, inicio=40))
         video = [x for x in self.tempo(texto).splitlines() if "vídeo:" in x][0]
         self.assertIn("quadros-chave por segundo 4 fps 1,00, 6 fps 1,40", video)
+
+    def test_o_resumo_do_video_diz_a_origem_dos_quadros_chave_e_o_maior_vao_da_projecao(self):
+        def janela(hora, encoder, asked, vao):
+            return linha(hora, "stream", f"video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=200 frame=8000B kf=1s idr={encoder + asked}(max 12000B/9pkt) sync=3 "
+                                         f"compose_max=- idr/s=1.00[encoder:{encoder},asked:{asked}] keygap_max={vao} idrcap=0.90")
+        texto = projecao(janela("10:00:10.000", 2, 3, 1250), janela("10:00:15.000", 0, 5, 1750), janela("10:00:20.000", 2, 3, 1000))
+        video = [x for x in self.tempo(texto).splitlines() if "vídeo:" in x][0]
+        self.assertIn("quadros-chave do codificador 4, pedidos 11", video)
+        self.assertIn("maior vão entre quadros-chave 1750 ms", video)
+
+    def test_linha_de_antes_do_r59_nao_diz_origem_nem_vao(self):
+        video = [x for x in self.tempo(projecao(*self.janelas(4, 2, 5))).splitlines() if "vídeo:" in x][0]
+        self.assertNotIn("do codificador", video)
+        self.assertNotIn("maior vão", video)
 
     def test_a_6_fps_acima_de_1_2_por_segundo_alarma_e_ate_1_2_nao(self):
         p = [x for x in self.problemas(projecao(*self.janelas(6, 3, 7))) if "quadros-chave" in x]
@@ -1713,13 +1756,13 @@ class AvisoDeBateriaFraca(unittest.TestCase):
             linha("10:05:00.000", "battery", "battery at 9% with no charger (at or under 10%): rider told the phone may shut down (phone notice: shown; dash pill: asked)"),
             linha("10:20:00.000", "battery", "battery pill alternation stops at 9%: charger in"),
             linha("10:30:00.000", "battery", "battery pill alternation starts at 8% (60 s shown, 60 s out)"),
-            linha("10:31:00.000", "battery", "battery pill alternation stops at 12%: battery above the limit"),
+            linha("10:31:00.000", "battery", "battery pill alternation stops at 21%: battery above the limit"),
             linha("10:32:00.000", "battery", "battery pill alternation stops at 8%: dash gone, it starts again when the dash is back"),
             linha("10:40:00.000", "battery", "battery pill alternation stops: projection over"),
         )
         self.assertIn("cartão de bateria fraca no painel para de alternar com a bateria a 9 %: o carregador foi ligado", tempo)
         self.assertIn("cartão de bateria fraca no painel passa a alternar com a bateria a 8 % (60 s na tela, 60 s fora)", tempo)
-        self.assertIn("para de alternar com a bateria a 12 %: a bateria subiu acima de 10 %", tempo)
+        self.assertIn("para de alternar com a bateria a 21 %: a bateria subiu a 20 % ou mais", tempo)
         self.assertIn("para de alternar com a bateria a 8 %: o painel caiu (volta a alternar quando ele reconectar)", tempo)
         self.assertIn("cartão de bateria fraca no painel para de alternar: a projeção acabou", tempo)
         self.assertNotIn("marca do piloto", tempo)

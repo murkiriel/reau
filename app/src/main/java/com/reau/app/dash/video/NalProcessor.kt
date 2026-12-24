@@ -23,8 +23,8 @@ class NalProcessor(
     private var loggedWithheld = false
     private var idrCount = 0
 
-    /** IDRs not sent because no SPS/PPS had been seen before them. */
-    var withheldIdr = 0
+    /** IDRs not sent because no SPS/PPS had been seen before them. Written only by RtpOutput's send, under its monitor; volatile only so the end of the stream can read it without waiting for a send. */
+    @Volatile var withheldIdr = 0
         private set
 
     /** The SPS as the encoder made it, before [spsForDash] touched it (the last one seen; for the ride log's line about the stream, 26/11/2026). Null before the first. */
@@ -108,6 +108,21 @@ class NalProcessor(
 
     companion object {
         private val START_CODE_4 = byteArrayOf(0, 0, 0, 1)
+        private const val NAL_IDR = 5
+
+        /** Whether the buffer holds an IDR picture (NAL type 5) after any of its start codes (00 00 01 or 00 00 00 01). */
+        fun carriesIdr(annexB: ByteArray): Boolean {
+            var i = 0
+            while (i + 3 < annexB.size) {
+                if (annexB[i].toInt() == 0 && annexB[i + 1].toInt() == 0 && annexB[i + 2].toInt() == 1) {
+                    if ((annexB[i + 3].toInt() and 0x1F) == NAL_IDR) return true
+                    i += 3
+                } else {
+                    i++
+                }
+            }
+            return false
+        }
         private const val TAG = "NalProcessor"
         private const val PROFILE_BASELINE = 0x42
         private const val LEVEL_4_1 = 0x29

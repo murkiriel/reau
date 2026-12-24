@@ -11,11 +11,18 @@ internal class HeartbeatsSinceRx {
     private var count = 0
 
     /** One heartbeat turn happened; [lastRxMs] is when the dash last spoke. Returns the heartbeats sent since then, this one included. */
+    @Synchronized
     fun tick(lastRxMs: Long): Int {
         if (lastRxMs != seenRxMs) {
             seenRxMs = lastRxMs
             count = 0
         }
         return ++count
+    }
+
+    /** A stream begins: the count starts from nothing, so the first turns of the stream are the first of its heartbeats whatever the dash said before. */
+    @Synchronized
+    fun reset() {
+        count = 0
     }
 }

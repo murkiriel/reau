@@ -39,7 +39,7 @@ class ProjectionMachineCardTest {
         assertEquals(listOf(Prepare), on(StartCard))
         assertEquals(Phase.PREPARING, state.phase)
         assertTrue(state.card)
-        assertEquals(listOf(StartAndroidAuto, StartDash), on(Prepared))
+        assertEquals("the dash first: the card's drawing may wait a moment for a slow file", listOf(StartDash, StartAndroidAuto), on(Prepared))
         assertTrue("still the card once running", state.card)
     }
 

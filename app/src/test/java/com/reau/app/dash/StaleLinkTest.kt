@@ -29,6 +29,17 @@ class StaleLinkTest {
     }
 
     @Test
+    fun `a silenced socket with the network back is a loss, whatever network it is`() {
+        assertTrue(NetworkSwitch.silencedAndBack(silenced = true, now = 299))
+        assertFalse("the socket sends", NetworkSwitch.silencedAndBack(silenced = false, now = 299))
+        assertFalse("no network known", NetworkSwitch.silencedAndBack(silenced = true, now = null))
+        assertEquals(
+            "the dash's Wi-Fi is back as network 299 and this session's socket was told its network is gone, so it sends nothing: link lost, the session is redone",
+            NetworkSwitch.silencedLine(299),
+        )
+    }
+
+    @Test
     fun `the line of a switch names both networks and what is done`() {
         assertEquals(
             "the dash's Wi-Fi is now network 300 and this session's sockets are bound to network 299, which is gone: " +

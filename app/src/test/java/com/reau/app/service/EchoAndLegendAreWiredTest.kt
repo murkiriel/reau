@@ -34,12 +34,12 @@ class EchoAndLegendAreWiredTest {
 
     @Test
     fun `the echo goes to the session's title and the legend to the compositor, each with its line in the diagnostic log`() {
-        val say = live.between("private fun echoAndLegend(", "/** What the maneuver ring last did")
+        val say = live.between("private fun echoAndLegend(", "\n    }\n")
         assertTrue(say, "val text = volumeText ?: com.reau.app.dash.ActionEchoText.text(ProtocolText.context(words), label)" in say && "session.echoAction(text)" in say)
         assertTrue(say, "RideDiagnostics.log(\"dash\", \"action echo: \${label.name}\")" in say)
         assertTrue(say, "map.legend(mode)" in say && "legend.show(card)" in say)
         assertTrue(say, "RideDiagnostics.log(\"dash\", \"joystick legend: " in say)
-        assertTrue("the legend change goes to the compositor", "private fun legendChanged() {\n        compositor.setLegend(legend.current())\n    }" in live)
+        assertTrue("the legend change goes to the compositor", "private fun legendChanged() {\n        compositor.setLegend(WallpaperOverlays.drawn(wallpaper, legend.current()))\n" in live)
     }
 
     @Test
@@ -67,7 +67,7 @@ class EchoAndLegendAreWiredTest {
         val card = session.between("private fun sendRouteCard(sock: DashSocket) {", "/**")
         assertTrue(card, "routeHold.sendUnlessHeld { sendLiveCard(sock) }" in card)
         assertTrue("disconnect", session.between("fun disconnect", "socket?.let { sock ->").contains("echo.drop()"))
-        assertTrue("fail", session.between("statsJob?.cancel(); cardsJob?.cancel(); echo.drop()", "sessionJob?.cancel()").isNotEmpty())
+        assertTrue("fail", session.between("statsJob.cancel(); cardsJob.cancel(); echo.drop()", "sessionJob.cancel()").isNotEmpty())
     }
 
     @Test

@@ -24,6 +24,8 @@ class ExperimentalMarkTest {
         assertTrue(ExperimentalMark.marks("SPS de baixa latência (teste)", ""))
         assertTrue("any case", ExperimentalMark.marks("EXPERIMENTAL", null))
         assertTrue("in the title, in brackets", ExperimentalMark.marks("Retomar sozinho (experimental)", null))
+        assertTrue("Italian, in brackets", ExperimentalMark.marks("Riprendi da solo (sperimentale)", null))
+        assertFalse("Italian, a longer word is not the mark", ExperimentalMark.marks("Registro diagnostico", "Esperimenti e prove"))
     }
 
     @Test
@@ -46,6 +48,29 @@ class ExperimentalMarkTest {
         assertFalse("the plural of the Portuguese word is still not marked", ExperimentalMark.marks("Testes", "experimentais"))
     }
 
+    @Test
+    fun `the Thai word for experimental marks a row when it stands alone, as the titles write it, and not inside a longer run of letters`() {
+        assertTrue(ExperimentalMark.marks("เริ่มต่อเอง (ทดลอง)", null))
+        assertTrue(ExperimentalMark.marks(null, "ทดลอง: เป็นการทดสอบ"))
+        assertTrue(ExperimentalMark.marks("(ทดลอง)"))
+        assertFalse("a longer word that only contains it", ExperimentalMark.marks("การทดลองใช้", "ทดลองใช้"))
+        assertFalse("the Thai word for test is not the mark", ExperimentalMark.marks("ทดสอบการเตือน", "ทดสอบ"))
+    }
+
+    @Test
+    fun `the Korean word for experimental marks a row when it stands alone, as the titles write it, and not with a particle or a suffix after it`() {
+        assertTrue(ExperimentalMark.marks("자동 재개 (실험)", null))
+        assertTrue(ExperimentalMark.marks(null, "실험: 테스트입니다"))
+        assertTrue(ExperimentalMark.marks("(실험)"))
+        assertFalse("a longer word that only contains it", ExperimentalMark.marks("Pod 실험실 화면 열기", "실험적인 기능"))
+        assertFalse("the Korean word for test is not the mark", ExperimentalMark.marks("경고 테스트", "테스트"))
+        val korean = File("src/main/res/values-ko/strings.xml").readText()
+        for (name in listOf("resume_after_kill_title", "quiet_reaction_title", "stronger_video_title", "contain_big_frames_title", "react_stalled_output_title")) {
+            val title = Regex("""<string name="$name">(.*?)</string>""").find(korean)!!.groupValues[1]
+            assertTrue("$name: $title", title.endsWith("(실험)") && ExperimentalMark.marks(title))
+        }
+    }
+
     private fun redNames(folder: String): Set<String> {
         val xml = File("src/main/res/$folder/strings.xml").readText()
         return Regex("""<string name="([a-z_0-9]+)">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).findAll(xml)
@@ -65,14 +90,19 @@ class ExperimentalMarkTest {
         // The pilots' "Modo de bloqueio do REau (teste)" is red in Portuguese only, as it was in the 0.3.100: "test" and "prueba" do not mark a row (the FPS test card would be red).
         // The other rows are plain ("Anunciar como moto" and the ring included).
         // 04/12/2026 (the owner): "Reação ao painel mudo" joins it, in the same section, to compare the new reaction to a quiet dash with the old one on the rides.
+        // 06/12/2026 (the owner): "Vídeo mais forte" (R86) joins them, off by default, to compare the drops of 512/256 kbps with the usual 400/200 on the rides.
+        // 09/12/2026 and 10/12/2026: "Entrada rápida no modo mapa" and "Aparecer como o emulador do Google" joined them; on 16/12/2026 the owner made both native (and "Anunciar como moto" with them), so they left the section.
+        // 11/12/2026 (the owner): "Conter quadros grandes" joins them, on by default, to see whether the big frames of the openings and the returns stop stalling the dash's network.
+        // 15/12/2026 (the owner): "Reagir à saída de vídeo parada" joins them, on by default in the test build, to see whether ending the session frees the video after the hole of 14/12.
+        // 11/12/2026 (the owner): "Tripper Pod em vez do painel" joined them for a day; the same day it became the choice of the panel's type (PanelChoice), above this section, and left it.
         val experimental = setOf(
-            "resume_after_kill_title", "quiet_reaction_title",
+            "resume_after_kill_title", "quiet_reaction_title", "stronger_video_title", "contain_big_frames_title",
+            "react_stalled_output_title",
         )
-        for (folder in listOf("values", "values-es", "values-hi")) assertEquals(folder, experimental, redNames(folder))
+        for (folder in listOf("values", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) assertEquals(folder, experimental, redNames(folder))
         // 0.4.1: "Modo de bloqueio do REau" is an official feature, with no "(teste)" in its name: not red in any language.
         assertEquals(experimental, redNames("values-pt"))
         for (name in experimental) assertTrue(name, text(name).endsWith("(experimental)"))
-        assertFalse("the motorcycle row is a normal one", ExperimentalMark.marks(text("announce_motorcycle_title"), text("announce_motorcycle_sub")))
         // A row becomes red again only by saying so in its own text (a new experiment); the ring's line does not.
         assertFalse(ExperimentalMark.marks(text("ring_title"), text("ring_sub")))
         assertFalse("the real route has no row any more", strings.contains("name=\"route_extras_sub\""))
@@ -81,7 +111,7 @@ class ExperimentalMarkTest {
     @Test
     fun `the Hindi titles of the experimental rows say prayogik, so they are red as the others`() {
         val hindi = File("src/main/res/values-hi/strings.xml").readText()
-        for (name in listOf("resume_after_kill_title", "quiet_reaction_title")) {
+        for (name in listOf("resume_after_kill_title", "quiet_reaction_title", "stronger_video_title", "contain_big_frames_title", "react_stalled_output_title")) {
             val title = Regex("""<string name="$name">(.*?)</string>""").find(hindi)!!.groupValues[1]
             assertTrue("$name: $title", title.endsWith("(प्रायोगिक)"))
             assertTrue(name, ExperimentalMark.marks(title))
@@ -93,11 +123,17 @@ class ExperimentalMarkTest {
         // 26/11/2026: the (i) of each experimental row tells the rider what "experimental" means; the length is InfoTextsTest's rule (3 sentences, 100 words).
         val said = mapOf(
             "values" to "is a test and may be removed in a later version", "values-pt" to "é um teste e pode sair numa próxima versão",
-            "values-es" to "es una prueba y puede salir en una próxima versión", "values-hi" to "यह एक परीक्षण है और अगले संस्करण में हट सकता है",
+            "values-es" to "es una prueba y puede salir en una próxima versión", "values-hi" to "यह एक परीक्षण है और अगले वर्शन में हट सकता है",
+            "values-it" to "è una prova e può essere tolta in una versione successiva",
+            "values-th" to "เป็นการทดสอบและอาจถูกนำออกในเวอร์ชันถัดไป",
+            "values-de" to "ist ein Test und kann in einer späteren Version entfernt werden",
+            "values-fr" to "est un test qui peut être retiré dans une version ultérieure",
+            "values-in" to "uji coba dan dapat dihapus di versi berikutnya",
+            "values-ko" to "테스트이며 이후 버전에서 없어질 수 있습니다",
         )
         for ((folder, phrase) in said) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
-            for (name in listOf("resume_after_kill", "quiet_reaction")) {
+            for (name in listOf("resume_after_kill", "quiet_reaction", "stronger_video")) {
                 val long = Regex("""<string name="$name">(.*?)</string>""").find(xml)!!.groupValues[1]
                 assertTrue("$folder/$name: $long", phrase in long)
             }
@@ -111,9 +147,11 @@ class ExperimentalMarkTest {
     }
 
     @Test
-    fun `the section is called Depuração and nothing is called advanced any more`() {
+    fun `the debug section is called Depuração, and the group Avançado (18-12-2026) is another one, with no red letters`() {
         assertEquals("Depuração", text("debug_title"))
         assertFalse(ExperimentalMark.marks(text("debug_title"), text("debug_sub")))
-        assertFalse("nothing is called Avançado any more in the app's texts", strings.contains("Avançado", ignoreCase = true))
+        assertEquals("Avançado", text("group_advanced"))
+        assertFalse(ExperimentalMark.marks(text("group_advanced"), text("advanced_sub")))
+        assertFalse("the debug section never takes the group's name", text("debug_title").contains("Avançado", ignoreCase = true) || text("debug_sub").contains("Avançado", ignoreCase = true))
     }
 }

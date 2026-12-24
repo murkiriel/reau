@@ -75,7 +75,9 @@ class SystemClosedRideIsWiredTest {
         assertEquals("the refresh is not outside the coroutine", 1, Regex("KeepAliveNotice\\.refresh\\(").findAll(create).count())
         assertTrue(activity.contains("val systemClosedAt = com.reau.app.data.SystemClosedRide.pendingAt.collectAsStateWithLifecycle().value"))
         // The flag of the one-time notice (KeepAliveNotice) follows it in the same chain (KeepAliveNoticeIsWiredTest).
-        assertTrue(activity.contains("mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn).withSystemClosed(systemClosedAt)\n"))
+        assertTrue(activity.contains("state = { mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn)\n                .withPod(settings.tripperPodInUse(), podPinTriesLeft, podFacts) },"))
+        assertTrue(activity.contains("live.state().withSystemClosed(home.systemClosedAt)\n"))
+        assertTrue("the time reaches the main screen's cards", activity.contains("rememberHomeUi(home, projection, nav, systemClosedAt, keepAliveDue, wallpaperProblem)"))
     }
 
     @Test
@@ -93,7 +95,7 @@ class SystemClosedRideIsWiredTest {
         val activity = source("MainActivity.kt")
         val open = activity.between("onOpenKeepAlive = {", "onDismissSystemClosed")
         assertTrue(open, "com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)" in open && "open()" in open)
-        assertTrue(activity.contains(").withKeepAliveTaps(systemClosedAt) { page = SettingsPage.KEEP_ALIVE },"))
+        assertTrue(activity.contains(").withKeepAliveTaps(home.systemClosedAt) { nav.page = SettingsPage.KEEP_ALIVE },"))
         // "Entendi" also answers the one-time notice for the phones of the two makers (KeepAliveNotice), so it does not come on top of the closing just told.
         val understood = activity.between("onDismissSystemClosed = {", "onDismissKeepAliveAdvice")
         assertTrue(understood, "com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)" in understood)
@@ -104,7 +106,7 @@ class SystemClosedRideIsWiredTest {
     @Test
     fun `the guide's page is routed, with the back button, and its button opens the app's details page`() {
         val activity = source("MainActivity.kt")
-        assertTrue(activity.contains("TIPS, KEEP_ALIVE }"))
+        assertTrue(source("MainScreens.kt").contains("HELP, KEEP_ALIVE, WALLPAPER, WALLPAPER_EDITOR }"))
         assertTrue(activity.contains("SettingsPage.KEEP_ALIVE -> com.reau.app.ui.KeepAliveRoute(activity, back)"))
         // The route owns the page's buttons now (the app's details by the chain that logs and tells when it fails: KeepAliveOpen).
         val route = source("ui/KeepAliveRoute.kt")
@@ -120,11 +122,11 @@ class SystemClosedRideIsWiredTest {
     fun `the main screen shows the card last, only while a time is pending, with its two buttons and its tag`() {
         assertTrue(source("ui/MainScreen.kt").contains("MainLook.alertWarnings(state.alertLevel) +\n                        MainLook.systemClosedWarnings(state.systemClosedAtMs != null)"))
         val parts = source("ui/MainParts.kt")
-        assertTrue(parts.contains("Warning.SYSTEM_CLOSED -> SystemClosedWarning(state.systemClosedAtMs, extras)"))
+        assertTrue(parts.contains("Warning.SYSTEM_CLOSED -> SystemClosedWarning(state.systemClosedAtMs, pod, extras)"))
         // The card itself is in KeepAliveCard.kt since 26/11/2026 (MainParts.kt had reached the most functions detekt allows).
         val card = source("ui/KeepAliveCard.kt").between("internal fun SystemClosedWarning(", "/**")
-        assertTrue(card, "SystemClosedRide.stamp(it, System.currentTimeMillis())" in card)
-        assertTrue(card, "stringResource(R.string.warn_system_closed, at)" in card)
+        assertTrue(card, "SystemClosedRide.stamp(it, System.currentTimeMillis(), locale)" in card)
+        assertTrue(card, "stringResource(PodCardsLook.systemClosed(pod), at)" in card)
         assertTrue(card, "CardAction(stringResource(R.string.action_keepalive_guide), \"open_keepalive\", extras.onOpenKeepAlive)" in card)
         assertTrue(card, "CardAction(stringResource(R.string.action_understood), \"dismiss_system_closed\", extras.onDismissSystemClosed)" in card)
         assertTrue(card, "tag = \"system_closed_warning\"" in card)
@@ -149,6 +151,12 @@ class SystemClosedRideIsWiredTest {
             "values-pt" to ("não do painel" to "fechou o REau"),
             "values-es" to ("no del tablero" to "cerró REau"),
             "values-hi" to ("डैश की ओर से नहीं" to "REau को बंद कर दिया"),
+            "values-it" to ("non del cruscotto" to "ha chiuso REau"),
+            "values-th" to ("ไม่ใช่หน้าปัด" to "ปิด REau"),
+            "values-de" to ("nicht vom Dashboard" to "hat REau während der Fahrt geschlossen"),
+            "values-fr" to ("pas du tableau de bord" to "a fermé REau"),
+            "values-in" to ("bukan dari dasbor" to "menutup REau"),
+            "values-ko" to ("계기판이 아니라" to "REau를 닫았습니다"),
         )
         for ((folder, pair) in words) {
             val xml = File(res, "$folder/strings.xml").readText()

@@ -25,7 +25,7 @@ class ValidatedBehaviourTest {
         val settings = main("settings/REauSettings.kt")
         for (name in gone) {
             assertFalse("$name is no setting", Regex("""\bval $name\b""").containsMatchIn(settings))
-            assertFalse("$name=" in SettingsInUse.line(REauSettings()))
+            assertFalse("$name=" in SettingsInUse.line(REauSettings.defaultsOf(debugBuild = false)))
             assertFalse(name in SettingsInUse.LOGGED || name in SettingsInUse.NOT_LOGGED)
         }
     }
@@ -35,7 +35,7 @@ class ValidatedBehaviourTest {
         val screen = main("ui/SettingsScreen.kt") + main("ui/SettingsNoDashStop.kt")
         for (row in listOf("KeyframeCapSwitch", "LighterProfileBSwitch", "analogStopsVideoRow", "AnalogStopsVideoSwitch", "SendOnChangeSwitch", "PacePackets(", "LightVideoSwitch", "lightVideoRow")) assertFalse(row, row in screen)
         assertFalse(File("src/main/java/com/reau/app/ui/SettingsAnalog.kt").exists())
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (key in goneKeys) assertFalse("$folder: $key", "<string name=\"$key" in xml)
         }
@@ -43,7 +43,7 @@ class ValidatedBehaviourTest {
 
     @Test
     fun `every stream is built with the keyframe's cap and with B at 200 kbps, whatever the rider's settings`() {
-        for (rider in listOf(REauSettings(), REauSettings(streamBitrateBps = 300_000, fpsCeiling = 4), REauSettings().sanitized(debugBuild = false))) {
+        for (rider in listOf(REauSettings.defaultsOf(debugBuild = false), REauSettings.defaultsOf(debugBuild = false).copy(streamBitrateBps = 300_000, fpsCeiling = 4), REauSettings.defaultsOf(debugBuild = false).sanitized(debugBuild = false))) {
             val stream = VideoLoop.Settings().withRider(rider)
             assertTrue(stream.keyframeCap)
             assertEquals(200_000, stream.profileBBps)
@@ -55,14 +55,14 @@ class ValidatedBehaviourTest {
         val off = KeystoreBackedPrefsTest.FakePrefs().also {
             it.edit().putInt("density", 200).putBoolean("keyframe_cap", false).putBoolean("lighter_profile_b", false).putBoolean("analog_stops_video", false).putBoolean("pace_packets", false).putBoolean("send_on_change", false).apply()
         }
-        val read = SettingsStore(off).load()
+        val read = SettingsStore(off, debugBuild = false).load()
         assertEquals("the other settings are read as ever", 200, read.density)
         assertTrue(VideoLoop.Settings().withRider(read).keyframeCap)
         assertEquals(200_000, VideoLoop.Settings().withRider(read).profileBBps)
         val odd = KeystoreBackedPrefsTest.FakePrefs().also {
             it.edit().putString("keyframe_cap", "no").putInt("lighter_profile_b", 7).putString("analog_stops_video", "x").putString("pace_packets", "no").putInt("send_on_change", 3).apply()
         }
-        assertEquals(REauSettings().sanitized().density, SettingsStore(odd).load().density)
+        assertEquals(REauSettings.defaultsOf(debugBuild = false).sanitized().density, SettingsStore(odd, debugBuild = false).load().density)
     }
 
     @Test
@@ -70,7 +70,7 @@ class ValidatedBehaviourTest {
         val prefs = KeystoreBackedPrefsTest.FakePrefs().also {
             it.edit().putBoolean("keyframe_cap", false).putBoolean("lighter_profile_b", false).putBoolean("analog_stops_video", true).putBoolean("pace_packets", false).putBoolean("send_on_change", false).apply()
         }
-        val store = SettingsStore(prefs)
+        val store = SettingsStore(prefs, debugBuild = false)
         store.save(store.load())
         for (key in goneKeys) assertFalse(key, key in prefs.map)
     }
@@ -79,17 +79,17 @@ class ValidatedBehaviourTest {
     fun `the light video test (the debug build 200 and 100 kbps switch) is gone, its stored value is ignored, the rates stay 400 and 200 and the next save clears it`() {
         assertFalse(File("src/main/java/com/reau/app/dash/video/LightVideo.kt").exists())
         val on = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putBoolean("light_video", true).putInt("density", 200).apply() }
-        val store = SettingsStore(on)
+        val store = SettingsStore(on, debugBuild = false)
         val read = store.load()
         assertEquals("the other settings are read as ever", 200, read.density)
         // Even the debug build's stream asks what the rider chose and B's own 200 kbps: the old value changes nothing.
         val stream = VideoLoop.Settings().withRider(read)
-        assertEquals(REauSettings().streamBitrateBps, stream.bitrateBps)
+        assertEquals(REauSettings.defaultsOf(debugBuild = false).streamBitrateBps, stream.bitrateBps)
         assertEquals(200_000, stream.profileBBps)
         store.save(read)
         assertFalse("light_video", "light_video" in on.map)
         val odd = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putString("light_video", "yes").apply() }
-        assertEquals(REauSettings().sanitized().density, SettingsStore(odd).load().density)
+        assertEquals(REauSettings.defaultsOf(debugBuild = false).sanitized().density, SettingsStore(odd, debugBuild = false).load().density)
     }
 
     @Test
@@ -120,7 +120,7 @@ class PacedAndOnChangeAlwaysOnTest {
         assertFalse("sendOnChange" in session)
         assertTrue("change.begin()" in session)
         val live = main("service/LiveSides.kt")
-        assertTrue("dashSocket = { DashSocket(it) }," in live)
+        assertTrue("dashSocket = DashSocket::onNetwork," in live)
         assertTrue("localSocket = { DashSocket(null, localAddress = it) }," in live)
         assertFalse("sendOnChange" in live || "pacePackets" in live)
     }

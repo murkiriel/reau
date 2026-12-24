@@ -32,6 +32,9 @@ interface DashLinkUp {
     /** [listener] is told each time the bike's Wi-Fi comes up (again), on any thread; it replaces the one before. */
     fun onBikeNetwork(listener: () -> Unit) = Unit
 
+    /** [listener] is told, on any thread, with the network that was lost each time the bike's Wi-Fi goes (the sockets bound to it send nothing more); it replaces the one before. */
+    fun onBikeNetworkLost(listener: (Network) -> Unit) = Unit
+
     /**
      * Where the session tells how binding its sockets to the dash's network went (the network, and whether Android refused it with EPERM: a
      * network that is dead, set aside or held by a VPN); null when nothing listens. A refused network is dropped and asked for again; the next
@@ -45,6 +48,18 @@ interface DashLinkUp {
      * with false once it is joined; it replaces the one before. With the dash out of range no dialog comes, so no hint.
      */
     fun onFirstJoin(listener: (Boolean) -> Unit) = Unit
+
+    /**
+     * [listener] is told, on any thread, by the starts that ask Android for nothing because the one time for this switch-on is gone (true), and by the
+     * others (false); it replaces the one before.
+     */
+    fun onAskSpent(listener: (Boolean) -> Unit) = Unit
+
+    /**
+     * Whether a [start] made now may have Android ask the rider about the dash's network: it was never joined from here. True also with the dash away,
+     * which the start itself then tells ([onFirstJoin] with false). Changes nothing.
+     */
+    val mayAsk: Boolean get() = false
 
     /**
      * [listener] is told, on any thread, at every [start], whether the phone's Wi-Fi radio is on; it replaces the one before. With the radio off no
@@ -129,9 +144,21 @@ internal class WifiDashLinkUp(
          * approval is not made without it. False when the dash is not there or the scan cannot be read (no hint on a guess).
          */
         fun seenInScan(wanted: String, isPrefix: Boolean): Boolean = false
+
+        /**
+         * Whether Android gives REau the list of Wi-Fi networks at all (the location permission, which is optional, and the phone's own Location switch): without it [seenInScan] is false for
+         * ever, so a first approval cannot wait for a sighting ([askedWithNoList]). True for a pairing that does not say.
+         */
+        val scanReadable: Boolean get() = true
     }
 
     private var watch: Job? = null
+
+    // The name a first approval was asked for with no list to see the dash in ([askedWithNoList]): once for each name and each Ligar.
+    private var askedBlindFor: String? = null
+
+    // The name the start before this one found typed ("" for none; null: this is the first start), to know one that is still being typed.
+    private var nameBefore: String? = null
 
     // While a first approval waits for the dash to show up in the scan, the scan is looked at every [sightingPollMs]: the news goes
     // to the projection, which tries the dash at once instead of at the end of its 2, 4, 8, 16 s wait (11:47:38 seen, 11:47:45 asked).
@@ -156,6 +183,17 @@ internal class WifiDashLinkUp(
         bikeNetworkListener = listener
     }
 
+    @Volatile private var bikeNetworkLostListener: ((Network) -> Unit)? = null
+
+    override fun onBikeNetworkLost(listener: (Network) -> Unit) {
+        bikeNetworkLostListener = listener
+    }
+
+    /** The Wi-Fi manager lost the bike's [network]: whoever listens is told. */
+    fun bikeNetworkLost(network: Network) {
+        bikeNetworkLostListener?.invoke(network)
+    }
+
     @Volatile private var radioListener: ((Boolean) -> Unit)? = null
 
     override fun onWifiRadio(listener: (Boolean) -> Unit) {
@@ -169,6 +207,21 @@ internal class WifiDashLinkUp(
 
     override fun onFirstJoin(listener: (Boolean) -> Unit) {
         firstJoinListener = listener
+    }
+
+    @Volatile private var askSpentListener: ((Boolean) -> Unit)? = null
+
+    override fun onAskSpent(listener: (Boolean) -> Unit) {
+        askSpentListener = listener
+    }
+
+    /** The first approval of [known] was asked for blind already, and there is still no list to see the dash in: nothing asks again until [stop]. */
+    private fun askSpent(known: String?): Boolean = known != null && known == askedBlindFor && !pairing.scanReadable
+
+    /** What the listeners hear of this start: whether Android is about to ask the rider ([seen]), and whether nothing is left to ask. */
+    private fun tellWhatIsAsked(known: String?, firstApproval: Boolean, seen: Boolean) {
+        firstJoinListener?.invoke(seen)
+        askSpentListener?.invoke(firstApproval && !seen && askSpent(known))
     }
 
     /** The Wi-Fi manager got the bike's network (its state already says so): whoever listens is told. */
@@ -249,7 +302,7 @@ internal class WifiDashLinkUp(
         // The dash checks its full name inside the handshake, so an unknown dash is first looked for in
         // the last Wi-Fi scan and then asked for by that exact name; only with no scan
         // answer is it asked for by the prefix.
-        val known = pairing.ssid.takeIf { isDashName(it) } ?: pairing.discover(pairing.ssidPrefix)?.takeIf { isFullName(it) }?.also { pairing.remember(it) }
+        val known = savedName() ?: discoveredName()?.also { pairing.remember(it) }
         val wanted = known ?: pairing.ssidPrefix
         // A reconnection of the manager's own, for this dash, is waited for, not replaced.
         if (joinsReconnection(now, wanted, joining.underWay())) {
@@ -266,8 +319,8 @@ internal class WifiDashLinkUp(
         // the request waits. With the dash out of range (bike off) no dialog ever comes, so the screen must not promise one;
         // each new request looks at the scan again, so the hint shows up once the dash is seen.
         val firstApproval = DashJoin.needsApproval(pairing.joinedSsid, wanted, known == null)
-        val seen = firstApproval && pairing.seenInScan(wanted, known == null)
-        firstJoinListener?.invoke(seen)
+        val seen = firstApproval && worthAsking(known, wanted)
+        tellWhatIsAsked(known, firstApproval, seen)
         // Worse than no hint: with the dash away, the request of a first approval still opens Android's "Connect to device"
         // dialog over the rider's phone ("no device found"), again at every request. So it is not made until the scan
         // sees the dash; meanwhile this start fails at once and the projection's own retries keep looking (silent, the
@@ -281,6 +334,37 @@ internal class WifiDashLinkUp(
             waitingForSighting = false
             ask(known, wanted, known == null, approved = !firstApproval, onReady, onFailed)
         }
+    }
+
+    private fun savedName(): String? = pairing.ssid.takeIf { isDashName(it) }
+
+    private fun discoveredName(): String? = pairing.discover(pairing.ssidPrefix)?.takeIf { isFullName(it) }
+
+    override val mayAsk: Boolean get() {
+        val known = savedName() ?: discoveredName()
+        return DashJoin.needsApproval(pairing.joinedSsid, known ?: pairing.ssidPrefix, known == null)
+    }
+
+    /** Whether Android is to be asked now for the network the rider never approved: the dash is in the scan, or there is no list to see it in ([askedWithNoList]). */
+    private fun worthAsking(known: String?, wanted: String): Boolean = pairing.seenInScan(wanted, known == null) || askedWithNoList(known)
+
+    /**
+     * Whether the first approval is asked for with no sighting of the dash, because there is no list to see it in: the rider refused the location (or switched the phone's off) and typed the dash's
+     * whole name ([known]), and a sighting would be waited for for ever. Once for each name and each Ligar, and by the exact name: with the bike off Android's window only says "no device found"
+     * over the phone, so the retries go back to the silent wait and the next Ligar asks again. The name is saved at every letter: one typed with the projection on is asked for when two starts in
+     * a row find it the same, not half typed.
+     */
+    private fun askedWithNoList(known: String?): Boolean {
+        val before = nameBefore
+        nameBefore = known.orEmpty()
+        val settled = known != null && (before == null || before == known)
+        if (!settled || known == askedBlindFor || pairing.scanReadable) return false
+        askedBlindFor = known
+        joining.log(
+            "first approval pending and there is no Wi-Fi list to see the dash in (location not allowed, or off on the phone): " +
+                "asking Android once, by the name the rider typed",
+        )
+        return true
     }
 
     /**
@@ -365,6 +449,8 @@ internal class WifiDashLinkUp(
         pauseWatch = null
         waitingForSighting = false
         radioOffSaid = false
+        askedBlindFor = null
+        nameBefore = null
         disconnect()
     }
 

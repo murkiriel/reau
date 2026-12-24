@@ -1,7 +1,7 @@
 package com.reau.app.settings
 
 import com.reau.app.data.KeystoreBackedPrefsTest
-import com.reau.app.ui.experimentalRows
+import com.reau.app.ui.advancedRows
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,13 +60,13 @@ class QuietReactionSettingTest {
     }
 
     @Test
-    fun `the row is in the section of the test build and not in a release's, in red, in the four languages`() {
-        assertTrue(experimentalRows(REauSettings(), {}, debugBuild = true).size >= 2)
-        assertEquals(0, experimentalRows(REauSettings(), {}, debugBuild = false).size)
+    fun `the row is in the group Avançado of the Dev build and not in a release's, in red, in the four languages`() {
+        assertTrue(advancedRows(REauSettings(), {}, debugBuild = true).size >= 2)
+        assertFalse("quiet_reaction" in advancedRows(REauSettings(), {}, debugBuild = false).map { it.tag })
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun QuietReaction(").substringBefore("\n}\n")
         assertTrue(row, "R.string.quiet_reaction_title, R.string.quiet_reaction_sub, R.string.quiet_reaction, s.quietReaction, \"quiet_reaction\", now = true" in row)
         assertTrue(row, "change(s.copy(quietReaction = it))" in row)
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in listOf("quiet_reaction_title", "quiet_reaction_sub", "quiet_reaction")) assertTrue("$folder/$name", Regex("""<string name="$name">[^<]+</string>""").containsMatchIn(xml))
         }

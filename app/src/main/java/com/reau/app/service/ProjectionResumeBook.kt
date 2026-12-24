@@ -133,6 +133,11 @@ internal class ProjectionResumeBook(private val prefs: SharedPreferences) {
         if (prefs.contains(SEEN)) prefs.edit(commit = true) { putBoolean(BATTERY_TOLD, true) }
     }
 
+    /** The battery went back up and the notice is armed again ([BatteryLowWatch.takeRearmed]): the mark no longer says it was given. */
+    fun clearBatteryTold() {
+        if (prefs.contains(BATTERY_TOLD)) prefs.edit(commit = true) { remove(BATTERY_TOLD) }
+    }
+
     /** The rider opened the app again: the removal from the recent apps no longer stands for this ride. Only writes when there is one to take away. */
     fun reopened() {
         if (prefs.contains(REMOVED)) prefs.edit { remove(REMOVED) }

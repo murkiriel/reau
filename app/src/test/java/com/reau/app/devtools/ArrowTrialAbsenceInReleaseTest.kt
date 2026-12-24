@@ -23,7 +23,7 @@ class ArrowTrialAbsenceInReleaseTest {
 
     @Test
     fun `the main source reads the byte and nothing else of the arrow test`() {
-        val uses = mainSources().flatMap { f -> Regex("""ArrowTrial\.(\w+)""").findAll(f.readText()).map { it.groupValues[1] to f.name }.toList() }
+        val uses = mainSources().flatMap { f -> Regex("""(?<![A-Za-z])ArrowTrial\.(\w+)""").findAll(f.readText()).map { it.groupValues[1] to f.name }.toList() }
         assertEquals(
             uses.toString(),
             listOf("byte" to "DashSession.kt", "byte" to "DashSession.kt"),
@@ -36,7 +36,7 @@ class ArrowTrialAbsenceInReleaseTest {
         for (f in mainSources()) {
             val body = f.readText()
             assertFalse("${f.name} has the arrow test's tags", "debug_arrow" in body)
-            assertFalse("${f.name} steps the arrow test", "ArrowTrial.next" in body || "ArrowTrial.previous" in body || "ArrowTrial.stop" in body)
+            assertFalse("${f.name} steps the arrow test", Regex("""(?<![A-Za-z])ArrowTrial\.(next|previous|stop)""").containsMatchIn(body))
         }
     }
 

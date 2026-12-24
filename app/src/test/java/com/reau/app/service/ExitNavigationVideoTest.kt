@@ -25,7 +25,7 @@ class ExitNavigationVideoTest {
         assertFalse(LiveSides.videoWanted(projectionPaused = true))
         assertFalse("nor while the dash shows its analog screen with the video held", LiveSides.videoWanted(projectionPaused = false, analogHeld = true))
         val start = sides.between("override fun startVideo() {", "override fun stopVideo()")
-        val order = listOf("session.startStreaming()", "if (!videoWanted(session.projectionPaused, analogHold.holding)) return loops.stop()", "loops.start { live.newLoop() }").map { start.indexOf(it) }
+        val order = listOf("session.startStreaming()", "if (!videoWanted(session.projectionPaused, analogHold.holding)) return loops.stop()", "loops.start { live.newLoop(it) }").map { start.indexOf(it) }
         assertTrue("the session streams (its watches and its cards go on), then the question, then the loop: $order", order.all { it >= 0 } && order == order.sorted())
     }
 
@@ -45,7 +45,7 @@ class ExitNavigationVideoTest {
         val paused = sides.between("private fun projectionPaused(paused: Boolean) {", "\n    }\n")
         assertTrue(paused, paused.indexOf("loops.stop()") in 0 until paused.indexOf("} else if (videoRestarts(paused, started, session.state.value, analogHold.holding)) {"))
         val again = paused.substringAfter("} else if (videoRestarts(")
-        assertTrue(again, "loops.start { live.newLoop() }" in again)
+        assertTrue(again, "loops.start { live.newLoop(it) }" in again)
         assertTrue("a rider who leaves again while the encoder is built gets no loop", again.indexOf("if (session.projectionPaused || analogHold.holding) return@launch") in 0 until again.indexOf("loops.start {"))
         assertTrue(again, again.indexOf("if (session.projectionPaused) loops.stop()") > again.indexOf("loops.start {"))
         assertTrue("the session tells it", "session.onProjectionPaused = ::projectionPaused" in sides)

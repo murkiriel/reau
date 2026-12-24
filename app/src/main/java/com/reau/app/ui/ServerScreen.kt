@@ -57,6 +57,8 @@ import com.reau.app.ui.theme.LocalREauStatus
 @Composable
 fun ServerScreen(state: MainUiState, settings: REauSettings, change: (REauSettings) -> Unit, onBack: () -> Unit) {
     var showInfo by rememberSaveable { mutableStateOf(false) }
+    // The pod side: the server shows the pod's own picture, the dash is not in it and no sound goes to the browser.
+    val pod = PodLook.podSide(state.projection, state.podInUse)
     AppTheme {
         Column(Modifier.fillMaxSize()) {
             REauTopBar(
@@ -73,15 +75,19 @@ fun ServerScreen(state: MainUiState, settings: REauSettings, change: (REauSettin
                     .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(GROUP_GAP),
             ) {
-                NetworkCard(state)
+                NetworkCard(state, pod)
                 WebSection(
-                    settings, projectionOn = state.projection.phase != Phase.STOPPED, dashInUse = state.projection.dash != DashLink.OFF, change = change,
+                    settings, projectionOn = state.projection.phase != Phase.STOPPED, dashInUse = state.projection.dash != DashLink.OFF,
+                    wallpaper = state.projection.card, pod = pod, change = change,
                 )
-                AudioSection(settings, change)
+                // The pod announces no sound to Android Auto, so there is no sound to choose a place for.
+                if (!pod) AudioSection(settings, change)
             }
         }
         if (showInfo) {
-            InfoSheet(Info(stringResource(R.string.server_screen_title), stringResource(R.string.server_screen_info))) { showInfo = false }
+            InfoSheet(
+                Info(stringResource(R.string.server_screen_title), stringResource(if (pod) R.string.server_screen_info_pod else R.string.server_screen_info)),
+            ) { showInfo = false }
         }
     }
 }
@@ -91,7 +97,7 @@ fun ServerScreen(state: MainUiState, settings: REauSettings, change: (REauSettin
  * sides, the state in words and what to do next, and the rule: on, the dash is not looked for.
  */
 @Composable
-private fun NetworkCard(state: MainUiState) {
+private fun NetworkCard(state: MainUiState, pod: Boolean) {
     val on = state.server.networkOn
     val projectionOn = state.projection.phase != Phase.STOPPED
     val shape = MaterialTheme.shapes.large
@@ -114,6 +120,7 @@ private fun NetworkCard(state: MainUiState) {
                     )
                     val sub = when {
                         on -> R.string.server_network_sub_on
+                        projectionOn && state.projection.card -> R.string.web_view_wallpaper_sub
                         projectionOn -> R.string.server_network_sub_off_running
                         else -> R.string.server_network_sub_off_stopped
                     }
@@ -123,10 +130,13 @@ private fun NetworkCard(state: MainUiState) {
                     )
                 }
             }
-            Text(
-                stringResource(R.string.server_rule), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-                modifier = Modifier.testTag("server_rule"),
-            )
+            // The rule about the dash is the dash mode's: the pod mode has no dash to look for.
+            if (!pod) {
+                Text(
+                    stringResource(R.string.server_rule), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                    modifier = Modifier.testTag("server_rule"),
+                )
+            }
         }
     }
 }

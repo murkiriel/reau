@@ -3,8 +3,10 @@
 package com.reau.app.dash
 
 import android.util.Log
+import com.reau.app.aa.NavGuidance
 import com.reau.app.dash.nav.AaManeuvers
 import com.reau.app.dash.nav.ArrivalSmoother
+import com.reau.app.dash.nav.DashDistanceWait
 import com.reau.app.dash.nav.DashManeuverGlyphs
 import com.reau.app.dash.nav.NextManeuverGate
 import com.reau.app.dash.protocol.DashCommands
@@ -14,6 +16,7 @@ import com.reau.app.util.FailureStreak
 import com.reau.app.util.MonotonicClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -119,9 +122,10 @@ class DashSession(
 
     /** What this session and the dash exchanged. */
     val stats = DashStats(onFirst = { com.reau.app.data.RideDiagnostics.log("dash", it) })
-    private var statsJob: Job? = null
+    private val statsJob = SessionJobSlot()
     @Volatile private var trailLoggedMs = Long.MIN_VALUE / 2
     @Volatile private var statsWindowStartMs = 0L
+    private val statsLogLock = Any()
 
     private val _state = MutableStateFlow(DashState.IDLE)
     val state = _state.asStateFlow()
@@ -200,6 +204,9 @@ class DashSession(
 
     // Wall-clock of entering STREAMING — see firstAckTimedOut's own doc for the real gap this closes.
     @Volatile private var streamingStartMs = 0L
+
+    /** The heartbeats sent since the dash last spoke, for the RX watchdog; one for the session, started again with each stream ([startStreaming]). */
+    private val sentSinceRx = HeartbeatsSinceRx()
     // When this session's sockets were opened (0: not yet), for the line of what was sent before the dash went quiet.
     @Volatile private var socketsOpenedMs = 0L
     // The network of this session, and the minute of Wi-Fi link before now (one sample every 5 s): see [linkProbe].
@@ -256,16 +263,16 @@ class DashSession(
     // The title of the card with no route: always REau (a card per app was written and never wired; taken out 27/10/2026).
     private val destinationName: String = DEFAULT_DESTINATION
 
-    // Launched on the IO threads and cancelled by disconnect(), which runs on the service's worker or the IO scope: volatile, so
-    // disconnect() sees a job that was just launched.
-    @Volatile private var sessionJob: Job? = null
-    @Volatile private var rxJob: Job? = null
-    @Volatile private var projHbJob: Job? = null
-    @Volatile private var routeCardJob: Job? = null
-    @Volatile private var heartbeatJob: Job? = null
-    @Volatile private var navInfoJob: Job? = null
+    // Launched on the IO threads and cancelled by disconnect(), which runs on the service's worker or the IO scope. Each slot knows which session its job
+    // belongs to ([SessionJobSlot]): one launched late by a session that was replaced neither cancels nor takes the place of the next session's.
+    private val sessionJob = SessionJobSlot()
+    private val rxJob = SessionJobSlot()
+    private val projHbJob = SessionJobSlot()
+    private val routeCardJob = SessionJobSlot()
+    private val heartbeatJob = SessionJobSlot()
+    private val navInfoJob = SessionJobSlot()
     private val keyframeQuiet = KeyframeQuiet()
-    @Volatile private var cardsJob: Job? = null
+    private val cardsJob = SessionJobSlot()
 
     /**
      * The live turn-by-turn figures pushed to the dash at ~1 Hz, as one value: the writer replaces it whole and a reader
@@ -286,7 +293,24 @@ class DashSession(
         val next: Int,
         /** Whether the maneuver after the next is to show now, with its hysteresis ([NextManeuverGate]); decided once, where the figures are made. */
         val nextOn: Boolean = false,
-    )
+        /** The figures that go in the place of these until [keptUntilMs]: the ones before, when these say a new maneuver whose distance has not come ([keeping]). */
+        val kept: NavFigures? = null,
+        val keptUntilMs: Long = 0L,
+    ) {
+        /** What the dash is told at [nowMs]: the figures kept while they are, else these. Read at each send, so no wait outlives its time whatever happens to the threads. */
+        fun at(nowMs: Long): NavFigures = kept?.takeIf { nowMs < keptUntilMs } ?: this
+
+        /** Whether the figures kept in the place of these at [nowMs] give way to [next], whose card goes at once. Not if it is the card the dash has: a recalculation that comes right after another. */
+        fun letsGo(next: NavFigures?, nowMs: Long): Boolean = at(nowMs).let { told -> told !== this && told != next }
+
+        /** These figures, with the maneuver of [before] in their place for [keepMs] more: its arrow, its distance and its street; what is left of the route goes on by these. */
+        fun keeping(before: NavFigures?, nowMs: Long, keepMs: Long): NavFigures {
+            val shown = before?.at(nowMs)
+            if (shown == null || keepMs <= 0L) return this
+            val goingOn = shown.copy(totalDist = totalDist, totalUnit = totalUnit, eta = eta, remaining = remaining, kept = null)
+            return copy(kept = goingOn, keptUntilMs = nowMs + keepMs)
+        }
+    }
 
     @Volatile private var nav: NavFigures? = null
 
@@ -311,8 +335,8 @@ class DashSession(
      */
     @Volatile var onProjectionPaused: ((Boolean) -> Unit)? = null
 
-    /** For the tests: the figures the cards are made from now. */
-    internal val navNow: NavFigures? get() = nav
+    /** The figures the cards are made from now: the guidance's, or the ones kept in their place for a moment ([NavFigures.at]). */
+    internal val navNow: NavFigures? get() = nav?.at(clockMs())
     /** What the route card says with no route (the joystick in the dash's map mode depends on it). */
     @Volatile var idleCard = DashIdleCard.PIN
 
@@ -326,11 +350,18 @@ class DashSession(
             if (!value) ringByPress.reset()
         }
 
+    /**
+     * The wallpaper mode: a still picture is all the dash shows, so its maneuver ring is never put on the glass, whatever the switch, the joystick, a call or the analog screen say (the picture
+     * is the rider's; the joystick's press that brings the ring back in map mode moves nothing here, [ringAfterPress]). The route card goes with the bubble hidden. Set when the sides are made.
+     */
+    @Volatile var wallpaperMode = false
+
     // With the switch off: the ring shown in the dash's map mode (so its sides keep coming) and hidden in its media mode.
     private val ringByPress = RingByPress()
     // A call, ringing or going on, always shows it: with the ring hidden the dash stops passing the map mode's joystick on, and the joystick is
     // what answers and ends the call ([callerName] is set while Android Auto says there is one). So does the dash's analog screen ([analogDash]).
-    private val ringOn: Boolean
+    private val ringOn: Boolean get() = !wallpaperMode && ringChosen
+    private val ringChosen: Boolean
         get() = callerName != null || maneuverCircleEnabled || ringByPress.shown || analogDash
 
     /**
@@ -355,7 +386,8 @@ class DashSession(
     @Volatile var infoRingPress = true
 
     /** Whether the info ring is on the video now: its switch is on, the rider has not hidden it with the joystick and the screen is a navigation one. */
-    val infoVisible: Boolean get() = ringCycleOn && RingCycle.info(ringStep) && !ringsAwayForScreen
+    val infoVisible: Boolean get() = !wallpaperMode && infoChosen
+    private val infoChosen: Boolean get() = ringCycleOn && RingCycle.info(ringStep) && !ringsAwayForScreen
 
     /**
      * The info ring stays off the dash's own app menu and the other apps' screens (the cropped picture of those screens has no room for
@@ -391,6 +423,7 @@ class DashSession(
     }
 
     internal fun ringAfterScreen(screen: com.reau.app.aa.AaScreen): Boolean {
+        if (wallpaperMode) return false
         val nav = when (screen) {
             com.reau.app.aa.AaScreen.NAV -> true
             com.reau.app.aa.AaScreen.MENU, com.reau.app.aa.AaScreen.APPS -> false
@@ -413,6 +446,7 @@ class DashSession(
      * maneuver ring (a ride of 23/11/2026 hid it with the press that ended the call and showed it with the one that answered) and not the info ring's switch.
      */
     internal fun ringAfterPress(code: Int): Boolean {
+        if (wallpaperMode) return false
         if (callOwnsPress()) return false
         // Under the joystick's volume lock no other command is taken, the info ring's switch included: the joystick says whether the press would be dropped.
         if (infoRingSwitchable && RingCycle.advancesOn(code) && !pressDropped(code)) switchInfoRing(code)
@@ -453,8 +487,8 @@ class DashSession(
         onRingChange?.invoke(com.reau.app.video.ButtonText.ringNote(ringByPress.shown, "joystick 0x%02X".format(java.util.Locale.US, code)))
     }
 
-    // The last maneuver of this guidance the dash could draw, but the rerouting
-    // compass; and whether the ring is keeping it now (said once per stretch in the ride log).
+    // The last maneuver of this guidance the dash could draw, but what a recalculation
+    // shows; and whether the ring is keeping it now (said once per stretch in the ride log).
     @Volatile private var lastVisibleManeuver: Int? = null
     @Volatile private var keepingManeuver = false
 
@@ -463,6 +497,9 @@ class DashSession(
      * `UNKNOWN` on a stretch with no turn ahead, which arrives as the hidden bubble) never reaches the ring: the ring
      * keeps the last maneuver it could draw, or straight on ([ringManeuver]), because with the ring hidden the dash
      * stops passing the map-mode joystick on.
+     *
+     * [keepMs] ([keepCardMs]): the maneuver is a new one that still says the distance of the one before, so the card before is repeated for that long at most, or until the figures that have it come. Either
+     * end sends the card at once.
      */
     @Suppress("LongParameterList") // the parameters are the fields of what it builds (wire format / the data it carries)
     fun updateNavInfo(
@@ -471,6 +508,7 @@ class DashSession(
         remainingSeconds: Long = DashCommands.REMAINING_OMIT, nextManeuver: Int = DashCommands.NEXT_MANEUVER_NONE,
         nowMs: Long = clockMs(),
         clock: java.time.LocalTime? = null,
+        keepMs: Long = 0L,
     ) {
         val shown = ringManeuver(maneuver, lastVisibleManeuver)
         // At the start of a route, with nothing drawable yet, the first card waits up to 300 ms for the first step ([FirstStepWait]); a step that comes in time ends it.
@@ -494,7 +532,7 @@ class DashSession(
             keepingManeuver = true
         } else {
             keepingManeuver = false
-            if (maneuver != DashManeuverGlyphs.RECALCULATING) lastVisibleManeuver = maneuver
+            if (maneuver !in RECALCULATIONS) lastVisibleManeuver = maneuver
         }
         // The arrival time and the time left are rounded to the minute on Android Auto's side and flickered by one minute on the dash
         // (ride of 25/11/2026): a one-minute rise or move shows only after it has lasted ([ArrivalSmoother]).
@@ -505,11 +543,42 @@ class DashSession(
             ?: clock?.let { AaManeuvers.remainingFromEta(shownEta.orEmpty(), it) } ?: DashCommands.REMAINING_OMIT
         // The maneuver after the next shows from 500 m of the turn and goes only 30 m past it ([NextManeuverGate]): the state is this route's, reset with it.
         nextOn = NextManeuverGate.shown(DashCommands.navMeters(primaryDist, primaryUnit), nextOn)
-        nav = NavFigures(shown, primaryDist, primaryUnit, totalDist, totalUnit, shownEta, road, left, nextManeuver, nextOn)
+        val before = nav
+        nav = NavFigures(shown, primaryDist, primaryUnit, totalDist, totalUnit, shownEta, road, left, nextManeuver, nextOn).keeping(before, nowMs, keepMs)
         // After the dash's own exit the projection stays stopped while Android Auto goes on with the same guidance; a new one opens it again, at once.
         if (routeHold.active(nowMs)) reopenProjection()
         // The wait ended by the step: the card and the packet go now, with the maneuver, not at the next second.
         if (stepCame) sendLiveNow()
+        // The card that waited for its distance goes now that it came, or when the time is up with no other guidance, not at the next second.
+        if (nav?.kept != null || before?.letsGo(nav, nowMs) == true) sendCardIn(keepMs)
+    }
+
+    /** When a new maneuver's card waits for its distance; moved only by [keepCardMs], on the thread the guidance comes on. */
+    private val distanceWait = DashDistanceWait()
+
+    /** How much longer the card before stays now that Android Auto says [guidance] ([DashDistanceWait]): the keepMs of [updateNavInfo]. To be asked at every guidance, the ones with no route too. */
+    internal fun keepCardMs(guidance: NavGuidance): Long = distanceWait.keepMs(guidance, clockMs())
+
+    /**
+     * The distance of the last guidance is to be taken as its maneuver's own ([com.reau.app.aa.SettledDistance]): a card that waits for one goes now. On the thread the guidance comes on, after it.
+     */
+    internal fun onDistanceSettled() {
+        distanceWait.settle()
+        val waiting = nav?.takeIf { it.kept != null && clockMs() < it.keptUntilMs } ?: return
+        nav = waiting.copy(kept = null)
+        sendCardIn(0L)
+    }
+
+    /** The send of a card that waited for its distance; the next one asked for takes its place. */
+    @Volatile private var waitedCard: Job? = null
+
+    private fun sendCardIn(ms: Long) {
+        waitedCard?.cancel()
+        waitedCard = scope.launch(Dispatchers.IO) {
+            delay(ms)
+            quietBeforeRoutine()
+            sendLiveNow()
+        }
     }
 
     /** The wait for the first step of a route: the cards and the nav packet are held back for up to 300 ms at its start. */
@@ -533,7 +602,7 @@ class DashSession(
     private val arrival = ArrivalSmoother()
 
     /** For the tests: what the ring carries now (straight on with no guidance). */
-    internal val ringNow: Int get() = nav?.maneuver ?: DashCommands.NAV_MANEUVER_CONTINUE
+    internal val ringNow: Int get() = navNow?.maneuver ?: DashCommands.NAV_MANEUVER_CONTINUE
 
     /** No guidance any more: the nav packets stop and the route card goes back to the card with no route (held back, if the dash's exit was confirmed: it counts the time without a guidance). */
     fun clearNavInfo(nowMs: Long = MonotonicClock.nowMs()) {
@@ -549,6 +618,7 @@ class DashSession(
         keepingManeuver = false
         nextOn = false
         firstStep.reset()
+        waitedCard?.cancel()
     }
 
     /**
@@ -568,6 +638,15 @@ class DashSession(
             field = value
             if (!musicCardAllowed) sendCardsNow()
         }
+
+    /**
+     * The pace of the nav mode's entry and the way back to the old one when a quick entry's session fell ([NavEntryPace]): kept here because the one session of the process
+     * outlives the link, and the decision is for the next link.
+     */
+    internal val entryPace = NavEntryPace(clockMs)
+
+    /** How the nav mode's entry waits after each of its four route cards ([navEntryPausesMs]); a test replaces it to read the pauses asked for, with no clock. */
+    @Volatile internal var navEntryDelay: suspend (Long) -> Unit = { delay(it) }
 
     /**
      * Whether the dash is told its zoom state (06 0C), which is what makes its own "ZOOM" with the "-" and "+" show in the map mode.
@@ -1173,7 +1252,7 @@ class DashSession(
         nav ?: NavFigures(
             trial, 0, DashCommands.NAV_UNIT_METERS, 0, DashCommands.NAV_UNIT_METERS, null, "", DashCommands.REMAINING_OMIT, DashCommands.NEXT_MANEUVER_NONE,
         )
-    } ?: nav
+    } ?: navNow
 
     /** The phone's clock as 4 digits, the ETA of the idle card's arrival pin. */
     private fun clockHHMM(): String = java.text.SimpleDateFormat("HHmm", java.util.Locale.US).format(java.util.Date())
@@ -1188,14 +1267,38 @@ class DashSession(
         // closes the `socket` field out from under the first, working session.
         // A check and then a write was not one step: two callers could both see IDLE. Now the flip is the check.
         if (!claimConnecting()) return
+        // No quick entry is on trial: what an earlier session left (a switch-off ends no trial) is not this one's, not even for a session that fails before its sockets ([NavEntryPace.sessionStarts]).
+        entryPace.sessionStarts()
         disconnecting = false
         // Whatever an earlier session still runs (its session coroutine waiting for the dash's answer, its
         // stats line, its cards) is ended before this one starts, and this one gets a number of its own.
-        sessionJob?.cancel(); statsJob?.cancel(); cardsJob?.cancel()
+        sessionJob.cancel(); statsJob.cancel(); cardsJob.cancel()
         val mine = ++sessionGeneration
         Log.i(TAG, connectLine(ssid, network))
         com.reau.app.data.RideDiagnostics.log("session", connectLine(ssid, network))
-        sessionJob = scope.launch(Dispatchers.IO) { runSession(mine, ssid, network) }
+        // The session coroutine is stored before it runs (10/12/2026): launched at once, it could fail or end before the store, and a disconnect() in that gap would not
+        // find it (and the store would then keep a job the switch-off had already ended). Created not started, stored, then started unless the switch-off came meanwhile.
+        val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) { runSession(mine, ssid, network) }
+        testOnlyBeforeSessionJobStored?.invoke()
+        val stored = sessionJob.take(mine, job)
+        testOnlyBeforeSessionStart?.invoke()
+        // Not started when the slot turned it away, the switch-off came, or this session already failed (a fail() between the claim and the store found no job of this session to
+        // end): fail() claims the failure before it cancels the stored job and this look comes after the store, so one of the two always sees the other.
+        if (!stored || disconnecting || failedGeneration.get() == mine) sessionJob.release(job) else job.start()
+    }
+
+    /**
+     * Launches [block] on the IO threads as the job of session [mine] in [slot]: the slot's earlier job is ended, and when a later session already holds the slot the job
+     * is turned away, never started ([SessionJobSlot.take]). Stored before it runs, so a disconnect() or a fail() right after finds it. [onStored] runs when the job was
+     * taken, before it starts: what a turned-away job must not do (touch what the session that came after it holds) goes there.
+     */
+    private fun launchFor(mine: Int, slot: SessionJobSlot, onStored: () -> Unit = {}, block: suspend CoroutineScope.() -> Unit): Job {
+        val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY, block = block)
+        if (slot.take(mine, job)) {
+            onStored()
+            job.start()
+        }
+        return job
     }
 
     /** IDLE or ERROR to CONNECTING in one atomic step; false when the session is anything else (or another caller got there first). */
@@ -1207,60 +1310,149 @@ class DashSession(
         }
     }
 
+    /**
+     * The session's next step, from [from] to [to] in one atomic step; false when the state is no longer [from]: the session failed or was turned off, on another thread, since the last look.
+     * Written over that ERROR, the state said the dash was there on a socket already closed and with every watchdog ended, and [connect] refused to begin again: no picture until the rider
+     * turned REau off (23/12/2026).
+     */
+    private fun advance(from: DashState, to: DashState): Boolean {
+        testOnlyBeforeAdvance?.invoke(to)
+        return _state.compareAndSet(from, to)
+    }
+
+    /** Test-only: runs in [advance] right before the state is written, with the state about to come: the gap where another thread can fail the session or turn it off. */
+    @Volatile internal var testOnlyBeforeAdvance: ((DashState) -> Unit)? = null
+
     /** Whether a session numbered [generation] is the one connect() started last, and not being torn down. */
     private fun isCurrent(generation: Int): Boolean = generation == sessionGeneration && !disconnecting
 
+    /** Test-only: the dash is in its media mode as far as the buttons have said (a test waits for it, so a press still on its way is not taken for one that came). */
+    internal fun testOnlyPanelInMedia(): Boolean = panelMode.current == PanelModeWatch.Mode.MEDIA
+
     /** Test-only: which of the session's coroutines are still active, by name. */
     internal fun testOnlyActiveJobs(): Set<String> = buildSet {
-        if (sessionJob?.isActive == true) add("session")
-        if (statsJob?.isActive == true) add("stats")
-        if (cardsJob?.isActive == true) add("cards")
-        if (rxJob?.isActive == true) add("rx")
-        if (heartbeatJob?.isActive == true) add("heartbeat")
+        if (sessionJob.isActive) add("session")
+        if (statsJob.isActive) add("stats")
+        if (cardsJob.isActive) add("cards")
+        if (rxJob.isActive) add("rx")
+        if (heartbeatJob.isActive) add("heartbeat")
     }
+
+    /** Test-only: the number of the session each loop slot belongs to now, by name, and the session [connect] started last under the name "current". */
+    internal fun testOnlySlotOwners(): Map<String, Int> = mapOf(
+        "current" to sessionGeneration, "rx" to rxJob.session, "heartbeat" to heartbeatJob.session, "stats" to statsJob.session,
+        "projHb" to projHbJob.session, "routeCard" to routeCardJob.session, "navInfo" to navInfoJob.session, "cards" to cardsJob.session,
+    )
+
+    /** Test-only: when the dash-stats window started (see [launchStatsLine]). */
+    internal fun testOnlyStatsWindowStartMs(): Long = statsWindowStartMs
+
+    /** Test-only: one dash-stats line, as the loop and [disconnect] write it. */
+    internal fun testOnlyLogStats(end: Boolean) = logStats(end)
+
+    /** Test-only: runs at the start of [logStats], inside its lock: a test holds a thread here to see whether another one gets in. */
+    @Volatile internal var testOnlyInStatsLog: (() -> Unit)? = null
+
+    /** Test-only: whether the session coroutine's job is still stored (ended or not): what a disconnect() finds to end. */
+    internal fun testOnlySessionJobHeld(): Boolean = sessionJob.isHeld
 
     fun startStreaming() {
         if (_state.value != DashState.READY) return
-        _state.value = DashState.STREAMING
+        // Everything the heartbeat loop reads about this stream is in place BEFORE the state says STREAMING (the loop is another thread: reading STREAMING with the old stream's start time, or
+        // with the old count of heartbeats, would judge the new stream's silence by the old one's clock).
+        streamingStartMs = MonotonicClock.nowMs()
         silenceHold.reset()
+        // The "at least 2 heartbeats" before a silence counts against the dash starts again with each stream, so a stream's first turns never inherit the count of the one before.
+        sentSinceRx.reset()
         restreamPending = streamsStarted > 0
         streamsStarted++
-        streamingStartMs = MonotonicClock.nowMs()
+        if (!advance(DashState.READY, DashState.STREAMING)) return
         // The dash's 10 s mark came before the stream: it was alive then, so the stream starts at the pace of one that is (no wait for
         // a mark that does not come again, 12:00:53 to 12:01:08 at 2 fps on 20/10/2026).
         if (clockNoticeBeforeStream) aliveWithoutAck = true
         coverPending = coverSlices != null // a stream is new to the dash: the picture again
         com.reau.app.data.RideDiagnostics.log("session", "→ STREAMING")
+        entryPace.streamStarts()
         TimeToPicture.marks.streaming(MonotonicClock.nowMs())
         ImageGap.clock.streaming(MonotonicClock.nowMs())?.let { com.reau.app.data.RideDiagnostics.log("session", it) }
         // Everything is said again to the dash that starts to show (what went while it was authenticating was not for its picture), then the loops go on.
         change.reset()
-        // Projection-on route card + faster keep-alive begin now
-        launchProjectionHeartbeat()
-        launchRouteCardKeepAlive()
-        launchNavInfo()
-        launchCards()
+        // Projection-on route card + faster keep-alive begin now; the loops belong to the session that is current now (see [SessionJobSlot])
+        val mine = sessionGeneration
+        launchProjectionHeartbeat(mine)
+        launchRouteCardKeepAlive(mine)
+        launchNavInfo(mine)
+        launchCards(mine)
     }
 
     /**
      * A packet of the video to the dash; nothing while the projection is stopped by the rider's exit (a frame already on its way out of the encoder ends here). The video held
      * while the dash is quiet is held by the output's gate, a whole frame at a time ([onVideoHold]), not here: a packet at a time would leave half a frame.
      */
-    fun sendRtp(packet: ByteArray) {
+    fun sendRtp(packet: ByteArray) = sendRtp(packet, 0L)
+
+    /** [sendRtp] for a packet of a big frame, which waits [extraGapNs] more than the pacer's gap before the packet that went before it ("Conter quadros grandes"). */
+    fun sendRtp(packet: ByteArray, extraGapNs: Long) {
         if (routeHold.isHeld) return
-        socket?.sendRtp(packet)
+        socket?.sendRtp(packet, extraGapNs)
     }
 
     /**
      * The Wi-Fi manager has the dash's network up, and it is [now]. When this session's sockets were opened on another one ([opened]; the
      * default is the session's own, a test passes its own) they are bound to a network that is gone ([NetworkSwitch]): the session is lost, as
-     * by a loss of the link, and the next one opens on [now]. True then. The same network, or a session with no sockets open, is left alone.
+     * by a loss of the link, and the next one opens on [now]. True then. So it is when the socket was silenced by the loss of its network ([DashSocket.isSilenced]) and the
+     * manager hands the same one back. The same network with the socket as it was, or a session with no sockets open, is left alone.
      */
     internal fun networkNow(now: Any?, opened: Any? = linkNetwork): Boolean {
-        if (socket == null || !NetworkSwitch.changed(opened, now)) return false
-        Log.w(TAG, NetworkSwitch.line(opened, now))
-        com.reau.app.data.RideDiagnostics.warn("session", NetworkSwitch.line(opened, now))
-        fail(NetworkSwitch.FAILURE)
+        val sock = socket ?: return false
+        val switched = NetworkSwitch.changed(opened, now)
+        // The socket told its network is gone sends nothing: if the manager hands the same network again (Android never lost it) the switch is not seen, and the session would sit mute until a watchdog.
+        if (!switched && !NetworkSwitch.silencedAndBack(sock.isSilenced(), now)) return false
+        val line = if (switched) NetworkSwitch.line(opened, now) else NetworkSwitch.silencedLine(now)
+        Log.w(TAG, line)
+        com.reau.app.data.RideDiagnostics.warn("session", line)
+        fail(if (switched) NetworkSwitch.FAILURE else NetworkSwitch.SILENCED_FAILURE)
+        return true
+    }
+
+    /**
+     * The Wi-Fi manager lost [lost], the dash's network. The socket opened on it ([DashSocket.boundTo], which the socket itself keeps, not this session's field that is set a
+     * moment after it) is told ([DashSocket.networkLost]) and sends nothing more: a socket bound to a network that is gone has no network to leave by, and what it sends goes by the
+     * next Wi-Fi the phone joins (ride of 05/12/2026). A loss of another network, an old one that comes late for instance, leaves the socket alone. A loss that comes while the
+     * sockets are being opened is kept ([lostNetworks]) until told to them when they are in place ([socketOpened]). The session itself is lost by its own watches and by
+     * [networkNow], as before. True when the socket was told.
+     */
+    internal fun networkLost(lost: Any?): Boolean {
+        if (lost == null) return false
+        lostNetworks.add(lost)
+        val sock = socket
+        if (sock == null || !sock.boundTo(lost)) return false
+        sock.networkLost()
+        // Told to its socket: nothing is left to tell a later one, so the same network coming back (a number Android gives again) does not silence the next link for ever.
+        lostNetworks.remove(lost)
+        return true
+    }
+
+    /**
+     * The networks the Wi-Fi manager said were lost and no socket has been told of yet, for a loss that came before the sockets of the new link were in place. More than one
+     * may wait: the loss of an old network said late must not wipe the loss of the new one that came before it.
+     */
+    private val lostNetworks = LostNetworks()
+
+    /**
+     * The sockets of the new link are [sock], opened on [network]: they are the session's, and told at once when the loss of that network came while they were being opened.
+     * (Written before the lost networks are read, and [networkLost] writes its one before it reads the socket: one of the two always sees the other.) Only the loss of this
+     * network is let go, and only once told: a network lost once never silences a socket that opens on it later, and another's loss stays for its own sockets. True when the
+     * socket was born silenced: the manager handed back a network it had judged dead (Android never lost it), and the link has to be redone ([openSockets] does it).
+     */
+    internal fun socketOpened(sock: DashSocket, network: Any?): Boolean {
+        sock.openedOn = network
+        socket = sock
+        // A socket with no network (null) is never taken for a lost one's.
+        if (network == null || !lostNetworks.contains(network)) return false
+        Log.w(TAG, "the dash's network was lost while the sockets were opened: they send nothing")
+        sock.networkLost()
+        lostNetworks.remove(network)
         return true
     }
 
@@ -1290,13 +1482,13 @@ class DashSession(
         // link failure, so it doesn't call fail() and stomp the IDLE state this function sets below.
         disconnecting = true
         // Only the first of stop and release has anything to end.
-        tellDisconnect(socket != null, sessionJob != null, _state.value)
+        tellDisconnect(socket != null, sessionJob.isHeld, _state.value)
         // Cancel the session coroutine FIRST so it can't race past auth and flip state to
         // READY after we tear down (which would re-trigger streaming on a dead socket).
-        sessionJob?.cancel(); sessionJob = null
-        rxJob?.cancel(); projHbJob?.cancel(); routeCardJob?.cancel(); heartbeatJob?.cancel(); navInfoJob?.cancel()
-        cardsJob?.cancel()
-        statsJob?.cancel()
+        sessionJob.end()
+        rxJob.cancel(); projHbJob.cancel(); routeCardJob.cancel(); heartbeatJob.cancel(); navInfoJob.cancel()
+        cardsJob.cancel()
+        statsJob.cancel()
         // A name of a tap still showing is not carried to the next session, and its wait ends here.
         echo.drop(); songEcho.cancel()
         cardTitleOverride = null
@@ -1359,12 +1551,13 @@ class DashSession(
         if (!isCurrent(mine)) return
         try {
             val sock = openSockets(mine, ssid, network) ?: return
+            // Failed, turned off or replaced since its sockets opened: it greets nobody.
+            if (!isCurrent(mine) || !advance(DashState.CONNECTING, DashState.AUTHENTICATING)) return
             if (!authenticate(sock, mine, ssid)) return
             enterNavMode(sock)
             // READY is this session's to say only while it is the current one; a replaced session's nav
             // entry went out on a socket already closed and must not move the new session along.
-            if (isCurrent(mine)) {
-                _state.value = DashState.READY
+            if (isCurrent(mine) && advance(DashState.AUTHENTICATING, DashState.READY)) {
                 Log.i(TAG, "READY ✓")
                 com.reau.app.data.RideDiagnostics.log("session", "nav-mode kick sent — READY (waiting for video pipeline)")
             }
@@ -1422,9 +1615,8 @@ class DashSession(
                 null
             }
             else -> {
-                socket = sock
-                sock.stats = stats
-                stats.pacer = sock.pacer
+                val bornSilenced = socketOpened(sock, network).also { testOnlyAfterSocketOpened?.invoke() }
+                sock.stats = stats; stats.pacer = sock.pacer
                 socketsOpenedMs = MonotonicClock.nowMs()
                 freshRecorders()
                 // The refusal that the local address went around is not a bind that worked: the count of refusals is not started over.
@@ -1435,7 +1627,7 @@ class DashSession(
                 linkSsid = ssid
                 channelLogged = false
                 channelTeller = ChannelCrowd.Teller()
-                launchStatsLine()
+                val statsLine = launchStatsLine(mine)
                 // A new link: the dash has been told nothing yet, so every command is the first again.
                 change.begin()
                 com.reau.app.data.RideDiagnostics.log("dash", "send-on-change on")
@@ -1451,17 +1643,42 @@ class DashSession(
                 com.reau.app.dash.protocol.DashTransliteration.newSession(scope)
                 aliveWithoutAck = false
                 streamingStartMs = 0L
+                sentSinceRx.reset()
                 lastRxMs = 0L
                 rxPackets = 0
                 notices0906 = 0
                 panelNotices.reset()
                 // RX loop MUST be running before the burst (early pubkey + no ICMP).
-                launchReceiveLoop(sock, mine)
+                val receiver = launchReceiveLoop(sock, mine)
                 // 1 Hz status heartbeat throughout the session.
-                launchStatusHeartbeat(sock, mine)
-                sock
+                val heartbeat = launchStatusHeartbeat(sock, mine)
+                if (endedBeforeJobs(sock, mine, statsLine, receiver, heartbeat)) return null
+                if (bornSilenced) {
+                    // The sockets came into the world told their network is gone, and nobody asks the session again: lost now, and the next link opens sockets that are not silenced.
+                    fail(NetworkSwitch.SILENCED_FAILURE, mine)
+                    null
+                } else {
+                    sock
+                }
             }
         }
+    }
+
+    /**
+     * Whether the session ended after [socketOpened] and before the jobs of [openSockets] were launched: from there on [networkNow] (another thread) can fail it, and so can a
+     * switch-off, and [fail] and [disconnect] cancel the jobs that exist when they run, not the ones launched after (10/12/2026: a heartbeat and a stats line left running on a closed
+     * socket until the next link). The failure is claimed before the jobs are cancelled and the jobs are written before this look, so one of the two always sees the other.
+     * True after ending the jobs this [openSockets] launched ([launched]: not the session's fields, which a later session may already hold) and the socket.
+     */
+    private fun endedBeforeJobs(sock: DashSocket, mine: Int, vararg launched: Job): Boolean {
+        val ended = !isCurrent(mine) || failedGeneration.get() == mine
+        if (ended) {
+            launched.forEach { it.cancel() }
+            sock.close()
+            if (socket === sock) socket = null
+        }
+        testOnlyAfterJobs?.invoke()
+        return ended
     }
 
     /** Not a single packet in the whole wait, from a dash that did speak earlier in this projection: told with the RX watchdog's silences. */
@@ -1548,7 +1765,6 @@ class DashSession(
 
     /** The initial burst and the wait for the dash's 07 01 01; false after a timeout, already said through [fail]. */
     private suspend fun authenticate(sock: DashSocket, mine: Int, ssid: String): Boolean {
-        _state.value = DashState.AUTHENTICATING
         Log.i(TAG, "Sending initial burst…")
         sendInitialBurst(sock)
         com.reau.app.data.RideDiagnostics.log(
@@ -1694,9 +1910,11 @@ class DashSession(
         sock.send(DashCommands.navContext()); delay(40)
         sock.send(DashCommands.emptyLists()); delay(40)
 
-        repeat(4) {
+        val pace = entryPace.entryStarts()
+        com.reau.app.data.RideDiagnostics.log("session", if (pace == NavEntryPace.Pace.QUICK) NAV_ENTRY_LINE else NAV_ENTRY_OLD_LINE)
+        for (pause in navEntryPausesMs(pace)) {
             sock.send(entryRouteCard(projectionOn = false))
-            delay(if (it < 1) 100 else 500)
+            navEntryDelay(pause)
         }
         sock.send(DashCommands.projectionFrame()); delay(60)
         sock.send(DashCommands.navPlaceholder()); delay(10)
@@ -1707,8 +1925,8 @@ class DashSession(
     }
 
     @Suppress("TooGenericExceptionCaught") // a bad packet read ends or skips one turn of the loop, logged
-    private fun launchReceiveLoop(sock: DashSocket, mine: Int) {
-        rxJob = scope.launch(Dispatchers.IO) {
+    private fun launchReceiveLoop(sock: DashSocket, mine: Int): Job {
+        return launchFor(mine, rxJob) {
             while (isActive) {
                 val pkt = try {
                     sock.receiveBlocking() // already on IO: no context switch per packet
@@ -1969,11 +2187,9 @@ class DashSession(
         }
     }
 
-    private fun launchStatusHeartbeat(sock: DashSocket, mine: Int) {
-        heartbeatJob?.cancel()
-        heartbeatJob = scope.launch(Dispatchers.IO) {
+    private fun launchStatusHeartbeat(sock: DashSocket, mine: Int): Job {
+        return launchFor(mine, heartbeatJob) {
             var n = 0
-            val sentSinceRx = HeartbeatsSinceRx()
             while (isActive) {
                 val slid = quietBeforeRoutine()
                 val status = phoneStatusProvider()
@@ -2055,6 +2271,21 @@ class DashSession(
         }
     }
 
+    /** The number of the session now: a part built for one session ([videoOutputStuck]) says which it was built for. */
+    internal val generation: Int get() = sessionGeneration
+
+    /**
+     * The way out of the video stood still for [stalledMs] with the dash alive ([com.reau.app.stream.OutputWatch.StallReaction], the debug build's switch): the session [built] for the loop that asks is ended
+     * as a lost link, as the RTP watchdog does after a run of failed sends, and the reconnection the app already has makes it again. Closing the sockets also lets go of a send that is stuck. A session that
+     * connect() has since replaced is left alone ([fail] checks).
+     */
+    fun videoOutputStuck(stalledMs: Long, built: Int) {
+        if (built != sessionGeneration || disconnecting) return
+        com.reau.app.data.ProjectionSummary.current.watchdog("dash-output")
+        com.reau.app.data.RideDiagnostics.error("error", com.reau.app.stream.OutputStall.line(stalledMs))
+        fail(com.reau.app.stream.OutputStall.FAILURE, built)
+    }
+
     /**
      * The video's safety net ([RtpStall]), looked at once a second whatever the silence watch is set to: every video send failing for longer than
      * [Timing.rtpStallMs] ends the session, even with the dash still heard and the control packets going out. True when it did.
@@ -2108,7 +2339,7 @@ class DashSession(
     internal val holdingVideo: Boolean get() = silenceHold.paused
 
     /**
-     * Whether the reaction to a quiet dash is on (the rider's switch in the section "Experimental" of the test build; a release never has it): the video held from 2 s,
+     * Whether the reaction to a quiet dash is on (the rider's switch in the group "Avançado" of the test build; a release never has it): the video held from 2 s,
      * the silence watch at 10 s. Off, the dash that goes quiet is lost at 4 s with the video going on, as it was. Read at each beat, so a change counts at once.
      */
     @Volatile var quietReaction: () -> Boolean = { false }
@@ -2152,7 +2383,11 @@ class DashSession(
      */
     fun takeRestream(): Boolean = restreamPending.also { restreamPending = false }
 
-    /** One look at the dash's silence, in the heartbeat loop: the video is held from [SilenceHold.PAUSE_AFTER_MS] and sent again when the dash speaks (with the reaction on). */
+    /**
+     * One look at the dash's silence, in the heartbeat loop: the video is held from [SilenceHold.PAUSE_AFTER_MS] and sent again when the dash speaks (with the reaction on). The
+     * silence counts from the dash's last packet or from the start of the stream, the later of the two ([SilenceHold.silentSince]): the entry into the navigation takes about 2 s
+     * after the last packet of the authentication, and the video must not be held before its first keyframe has even gone out.
+     */
     private fun noteSilence(heartbeatsSinceRx: Int) {
         if (!quietNow()) {
             // The switch went off while the video was held: it goes again.
@@ -2162,7 +2397,9 @@ class DashSession(
             }
             return
         }
-        val look = silenceHold.look(_state.value == DashState.STREAMING, lastRxMs, MonotonicClock.nowMs(), heartbeatsSinceRx)
+        val look = silenceHold.look(
+            _state.value == DashState.STREAMING, SilenceHold.silentSince(lastRxMs, streamingStartMs), MonotonicClock.nowMs(), heartbeatsSinceRx,
+        )
         when (look.step) {
             SilenceHold.Step.PAUSE -> {
                 // The gate first, then the line and the failure count: nothing of the video that follows may reach a dash that is not answering.
@@ -2270,10 +2507,9 @@ class DashSession(
     }
 
     /** One dash-stats line every [statsEveryMs] while the session lives. */
-    private fun launchStatsLine() {
-        statsJob?.cancel()
-        statsWindowStartMs = MonotonicClock.nowMs()
-        statsJob = scope.launch(Dispatchers.IO) {
+    private fun launchStatsLine(mine: Int): Job {
+        // The window starts only when this job is taken: one turned away (a late launcher of a replaced session) must not start over the window of the session that came after it.
+        return launchFor(mine, statsJob, onStored = { synchronized(statsLogLock) { statsWindowStartMs = MonotonicClock.nowMs() } }) {
             while (isActive) {
                 delay(statsEveryMs)
                 logStats(end = false)
@@ -2281,16 +2517,23 @@ class DashSession(
         }
     }
 
+    /**
+     * The look at the clock, the window's line, the new start and the log are one step: the line of [launchStatsLine]'s loop and the one of [disconnect] (the cancel of
+     * the job is cooperative, so the loop can still be inside) could otherwise go in together, the lines out of order and the window's length wrong. The lock is the
+     * innermost one: what runs inside takes only [DashStats]'s own and the log's, which never take this one, and the log hands the line to its writer thread (save the rare roll to a new file, made on the caller's thread).
+     */
     private fun logStats(end: Boolean) {
-        val now = MonotonicClock.nowMs()
-        val line = stats.windowLine(now - statsWindowStartMs, now)
-        statsWindowStartMs = now
-        com.reau.app.data.RideDiagnostics.log("dash", if (end) "$line (session end)" else line)
+        synchronized(statsLogLock) {
+            testOnlyInStatsLog?.invoke()
+            val now = MonotonicClock.nowMs()
+            val line = stats.windowLine(now - statsWindowStartMs, now)
+            statsWindowStartMs = now
+            com.reau.app.data.RideDiagnostics.log("dash", if (end) "$line (session end)" else line)
+        }
     }
 
-    private fun launchProjectionHeartbeat() {
-        projHbJob?.cancel()
-        projHbJob = scope.launch(Dispatchers.IO) {
+    private fun launchProjectionHeartbeat(mine: Int) {
+        launchFor(mine, projHbJob) {
             while (isActive && _state.value == DashState.STREAMING) {
                 val slid = quietBeforeRoutine()
                 // The projection flag (05 56 = 0x55): when it changes, after each new link and every 2 s as every shown field.
@@ -2302,9 +2545,8 @@ class DashSession(
         }
     }
 
-    private fun launchRouteCardKeepAlive() {
-        routeCardJob?.cancel()
-        routeCardJob = scope.launch(Dispatchers.IO) {
+    private fun launchRouteCardKeepAlive(mine: Int) {
+        launchFor(mine, routeCardJob) {
             while (isActive && _state.value == DashState.STREAMING) {
                 val slid = quietBeforeRoutine()
                 socket?.let { sock -> routeHold.sendUnlessHeld { sendLiveCard(sock) } }
@@ -2313,9 +2555,8 @@ class DashSession(
         }
     }
 
-    private fun launchNavInfo() {
-        navInfoJob?.cancel()
-        navInfoJob = scope.launch(Dispatchers.IO) {
+    private fun launchNavInfo(mine: Int) {
+        launchFor(mine, navInfoJob) {
             while (isActive && _state.value == DashState.STREAMING) {
                 val slid = quietBeforeRoutine()
                 socket?.let { sock -> routeHold.sendUnlessHeld { sendNavPacket(sock) } }
@@ -2355,9 +2596,8 @@ class DashSession(
     }
 
     /** The music and call cards, every second while streaming (as the route card). */
-    private fun launchCards() {
-        cardsJob?.cancel()
-        cardsJob = scope.launch(Dispatchers.IO) {
+    private fun launchCards(mine: Int) {
+        launchFor(mine, cardsJob) {
             while (isActive && _state.value == DashState.STREAMING) {
                 // The 1 Hz resend is routine and keeps away from the keyframe; a card sent for the rider's own action (sendCards) goes at once.
                 val slid = quietBeforeRoutine()
@@ -2427,13 +2667,13 @@ class DashSession(
         com.reau.app.data.RideDiagnostics.error("error", "session fail: $msg")
         // Any end that is not a silent one (noted just before it) is the end of a run of silent sessions.
         if (silentEndOf != generation) silentDash.reset()
-        rxJob?.cancel(); heartbeatJob?.cancel(); projHbJob?.cancel(); routeCardJob?.cancel(); navInfoJob?.cancel()
+        rxJob.cancel(); heartbeatJob.cancel(); projHbJob.cancel(); routeCardJob.cancel(); navInfoJob.cancel()
         // The 5 s stats line and the cards loop have nothing to report once the session is down; left running they
         // wrote a `dash-stats ... tx=0` line every 5 s for as long as the dash stayed away.
-        statsJob?.cancel(); cardsJob?.cancel(); echo.drop(); songEcho.cancel()
+        statsJob.cancel(); cardsJob.cancel(); echo.drop(); songEcho.cancel()
         // The session coroutine too (it may be the caller: then it returns right after this, and the
         // cancellation only ends it at its next suspension, which never comes).
-        sessionJob?.cancel()
+        sessionJob.cancel()
         socket?.close(); socket = null
         readings?.flush()
         // The switch-off wins over a failure that gets here after it began, even one that passed the look at [disconnecting] above.
@@ -2442,6 +2682,9 @@ class DashSession(
             com.reau.app.data.RideDiagnostics.log("session", "a failure after the switch-off, not told to the rider: $msg")
             return
         }
+        // A session of a quick entry that falls in its first seconds asks the next link for the old pace ([NavEntryPace]): one line in the ride log says it. After the switch-off's last look, so
+        // that a failure that disconnect() won does not count.
+        entryPace.fell(msg)?.let { com.reau.app.data.RideDiagnostics.log("session", it) }
         onError?.invoke(msg)
     }
 
@@ -2452,6 +2695,18 @@ class DashSession(
      * A new session has a new number, so nothing has to be put back.
      */
     private fun claimFailure(generation: Int): Boolean = failedGeneration.getAndSet(generation) != generation
+
+    /** Test-only: runs in [connect] with the session coroutine created and not stored (a disconnect() here finds the earlier session's job, not this one's). */
+    @Volatile internal var testOnlyBeforeSessionJobStored: (() -> Unit)? = null
+
+    /** Test-only: runs in [connect] with the session coroutine stored and not started: nothing of the session may have run yet. */
+    @Volatile internal var testOnlyBeforeSessionStart: (() -> Unit)? = null
+
+    /** Test-only: runs in [openSockets] right after [socketOpened], the moment [networkNow] on another thread can fail the session before its jobs are launched. */
+    @Volatile internal var testOnlyAfterSocketOpened: (() -> Unit)? = null
+
+    /** Test-only: runs at the end of [endedBeforeJobs], when the jobs of [openSockets] are launched and, if the session had ended, cancelled: the exact moment a test can look at them. */
+    @Volatile internal var testOnlyAfterJobs: (() -> Unit)? = null
 
     /** Test-only: runs in [writeError] between the look at [disconnecting] and the write, the gap the atomic step closes. */
     @Volatile internal var testOnlyBeforeErrorWrite: (() -> Unit)? = null
@@ -2628,9 +2883,25 @@ class DashSession(
             else -> "Auth timed out — not a single packet from the dash (bike off, or its Wi-Fi gone?)."
         }
 
+        /**
+         * The pauses, in ms, after each of the four route cards of the nav mode's entry: 100 each, in every build since 16/12/2026 (the owner's decision: "Entrada rápida no modo mapa" is native, with no switch). They were
+         * 100, 500, 500 and 500 before, so the entry is about 1.2 s shorter per connection; the risk it was tested for is the dash not processing the cards in time and showing no map or no route. With no sign of the map from
+         * the dash, the way back is the old pace ([NavEntryPace.Pace.OLD]) for the one connection after a quick entry whose session fell in its first 20 s; the default is the quick pace.
+         */
+        internal fun navEntryPausesMs(pace: NavEntryPace.Pace = NavEntryPace.Pace.QUICK): List<Long> = NavEntryPace.pausesMs(pace)
+
+        /** The ride log's line for the entry sequence, written at each connection (`nav entry: fast (4×100 ms)`; the older builds also wrote `normal (100/500/500/500 ms)`). */
+        internal const val NAV_ENTRY_LINE = "nav entry: fast (4×100 ms)"
+
+        /** The line for an entry at the old pace, which only follows a quick entry whose session fell ([NavEntryPace]); `nav entry: normal (...)` is the line of the logs before 16/12/2026, so the readers of the log know it. */
+        internal const val NAV_ENTRY_OLD_LINE = "nav entry: normal (100/500/500/500 ms), the old pace, after a quick entry whose session fell"
+
         /** Glyph for the dash's maneuver circle: the real one, or the code that hides it. */
         internal fun bubbleManeuver(circleEnabled: Boolean, maneuver: Int): Int =
             if (circleEnabled) maneuver else DashCommands.NAV_MANEUVER_NONE
+
+        /** What the ring shows while the route is recalculated, with a network and with none: no maneuver, so none to keep. */
+        private val RECALCULATIONS = setOf(DashManeuverGlyphs.RECALCULATING, DashManeuverGlyphs.SIGNAL_LOST)
 
         /**
          * What the ring shows for [incoming] while guiding: [incoming] when the dash can draw it (arrivals and the

@@ -4,6 +4,7 @@
 // never the app. The ladder of types is there for Gemini's microphone (ForegroundTypes).
 package com.reau.app.service
 
+import android.app.KeyguardManager
 import android.Manifest
 import android.app.Service
 import android.content.Context
@@ -22,6 +23,8 @@ import com.reau.app.data.ProjectionSummary
 import com.reau.app.data.RideSummary
 import com.reau.app.data.ExitHistory
 import com.reau.app.data.RideDiagnostics
+import com.reau.app.phone.PhoneCalls
+import com.reau.app.settings.PhoneAsk
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsInUse
 import com.reau.app.util.DiagnosticsExport
@@ -46,11 +49,24 @@ interface ProjectionSides {
     fun startVideo()
     fun stopVideo()
 
+    /** The Tripper Pod mode only: the link to the pod begins and ends. The other sides never get the call. */
+    fun startPod() = Unit
+    fun stopPod() = Unit
+
+    /** Whether switching on may have Android ask the rider about the dash's Wi-Fi: Android Auto waits for it ([AndroidAutoHold]). */
+    fun dashMayAsk(): Boolean = false
+
     /** The service is going: everything the sides hold is let go. */
     fun release() = Unit
 
     /** A new fit for the picture while running (adjusted in the settings, looking at the dash). */
     fun remap(mapping: FrameFit.Mapping) = Unit
+
+    /**
+     * The wallpaper's picture was changed (the editor's "Salvar", a picture chosen, "Voltar ao padrão") while the card mode runs: the kept frame is drawn again on the compositor's input, which
+     * repeats it; the session is not touched. False: not the card mode, or not started, or the new picture could not be drawn (the one on the dash stays).
+     */
+    fun redrawCard(): Boolean = false
 
     /**
      * The rider's settings changed while running (every video setting applies at once,
@@ -74,14 +90,23 @@ interface ProjectionSides {
     fun answerPanelPicture(returned: Boolean) = Unit
 
     /**
-     * The battery is at [pct] percent with no charger ([BatteryLowWatch]): the dash's video alternates the pill of the low battery, a minute on and a minute out, after a call
+     * The battery is at [pct] percent and falling, with no charger or with one that does not keep up ([plugged]; [BatteryLowWatch]): the dash's video alternates the pill of the low battery, a minute on and a minute out, after a call
      * or the volume card if one shows (the owner's decision of 26/11/2026; it was 5 s once). Asked at each look while it holds: the first starts the alternation, the next ones
      * only change the level in its words. True when the pill was taken; false when these sides have no video to show it on.
      */
-    fun showBatteryLow(pct: Int): Boolean = false
+    fun showBatteryLow(pct: Int, plugged: Boolean): Boolean = false
 
     /** The alternation of [showBatteryLow] ends (the charger came in, the battery went up, the dash went, the projection ended): the pill is taken off the video at once. */
     fun stopBatteryLow() = Unit
+
+    /**
+     * A look at who sees the dash's notice of the phone's own lock ([com.reau.app.dash.LockPill]): [ineligible] gives null when the rider does, else why not ([LockPillRule]).
+     * It may be called again, off this thread, before the notice shows.
+     */
+    fun lockPill(ineligible: () -> String?) = Unit
+
+    /** The projection ended: the notice of the phone's lock and its period are forgotten. */
+    fun endLockPill() = Unit
 
     /** The bike's Wi-Fi while the sides hold it, for the `device` line; null when none. */
     val bikeNetwork: Network? get() = null
@@ -129,6 +154,7 @@ class ProjectionService : Service() {
         const val ACTION_STOP = "com.reau.app.PROJECTION_STOP"
         const val ACTION_START_CARD = "com.reau.app.PROJECTION_START_CARD"
         const val ACTION_REFIT = "com.reau.app.PROJECTION_REFIT"
+        const val ACTION_REDRAW_CARD = "com.reau.app.PROJECTION_REDRAW_CARD"
         const val ACTION_MARK = "com.reau.app.PROJECTION_MARK"
 
         /** The debug build's "Recover the dash's picture" and the two answers to its question ([PanelRecoveryUi]). */
@@ -207,6 +233,9 @@ class ProjectionService : Service() {
 
         internal fun refitApplies(phase: Phase): Boolean = phase == Phase.RUNNING
 
+        /** The wallpaper's new picture goes to the dash at once only in the card mode and while it runs; anywhere else it is read when the card mode next starts. */
+        internal fun redrawCardApplies(phase: Phase, card: Boolean): Boolean = phase == Phase.RUNNING && card
+
         /** The log's line for a report of the sides that comes when the service's worker is gone: dropped, with no word of the executor. */
         internal fun lateReportLine(event: ProjectionEvent): String = "projection: a report after the service went, dropped: $event"
 
@@ -268,6 +297,10 @@ class ProjectionService : Service() {
         @Volatile internal var cardSidesFactory: (Context, (ProjectionEvent) -> Unit) -> ProjectionSides =
             { context, report -> LiveSides(context, report, LiveSides.Setup.forCard(context)) }
 
+        /** Builds the sides of the Tripper Pod mode (a debug build's switch): Android Auto and the pod, no dash. Tests replace it. */
+        @Volatile internal var podSidesFactory: (Context, (ProjectionEvent) -> Unit) -> ProjectionSides =
+            { context, report -> PodSides(context, report) }
+
         fun start(context: Context) {
             context.startForegroundService(Intent(context, ProjectionService::class.java).setAction(ACTION_START))
         }
@@ -294,6 +327,21 @@ class ProjectionService : Service() {
             }
         }
 
+        /**
+         * The wallpaper's picture changed: a running card mode draws it at once. Sent only then (true), so it never starts the service; with the card mode off, false, and the new picture
+         * is the one the next "Mandar o wallpaper" sends.
+         */
+        fun redrawCard(context: Context): Boolean {
+            if (!redrawCardApplies(current.value.phase, current.value.card)) return false
+            return try {
+                context.startService(Intent(context, ProjectionService::class.java).setAction(ACTION_REDRAW_CARD))
+                true
+            } catch (e: IllegalStateException) {
+                RideDiagnostics.log("projection", "the wallpaper's new picture was not sent: ${e.message}")
+                false
+            }
+        }
+
         fun stop(context: Context) {
             try {
                 context.startService(Intent(context, ProjectionService::class.java).setAction(ACTION_STOP))
@@ -317,6 +365,9 @@ class ProjectionService : Service() {
     // The voice in the rider's headset (RiderVoice: off unless the rider asked for it); made with the service, its engine only at the first phrase.
     private lateinit var voice: RiderVoice
 
+    // The Tripper Pod mode's "Pod lost" phrase, said when the link stays gone past the session's own tries (PodLostWatch); it only counts in the pod mode.
+    private lateinit var podLost: PodLostWatch
+
     // The state the machine was in before the one it reports now, to tell what changed (StateAlerts); only the thread that reports reads and writes it.
     private var lastReported = Projection()
 
@@ -326,6 +377,7 @@ class ProjectionService : Service() {
     // The sides of the kind last switched on, built at that start; only the worker reads and writes these three.
     private var sides: ProjectionSides? = null
     private var sidesForCard = false
+    private var sidesForPod = false
     @Volatile private var sidesBuilt = 0
 
     /** Why the sides of this start could not be built, until [Ports.prepare] tells it; the worker only. */
@@ -352,6 +404,9 @@ class ProjectionService : Service() {
 
     // Whether the projection is the rider's and running with the resume switched on: the service then answers START_STICKY; written on the main thread, read by the worker.
     @Volatile private var resumable = false
+
+    /** The rider's Desligar came after the last Ligar: from then on no setting makes the service sticky again (the main thread only). */
+    private var stopAsked = false
 
     // Which resume of the window this projection is (1 to 3), 0 when the rider tapped Ligar: for the log line and the notification's sub text; main thread and worker.
     @Volatile private var resumedAttempt = 0
@@ -414,7 +469,11 @@ class ProjectionService : Service() {
     override fun onCreate() {
         super.onCreate()
         RideDiagnostics.init(this)
-        screenKeeper = ScreenKeeper(this, { SettingsStore.open(this).load() })
+        screenKeeper = ScreenKeeper(
+            this, { SettingsStore.open(this).load() },
+            panelAbsentMs = ::panelAbsentMs,
+            podOnClock = { controller.state.podOnClock },
+        )
         worker = Executors.newSingleThreadScheduledExecutor { Thread(it, "projection") }
         pacer = HeadlinePacer(
             NOTIFICATION_PACE_MS,
@@ -422,11 +481,12 @@ class ProjectionService : Service() {
                 val pending = worker.schedule(action, delayMs, TimeUnit.MILLISECONDS)
                 ({ pending.cancel(false) })
             },
-            { headline -> ProjectionNotification.show(this, headline, markNote(), started.value, card = controller.state.card) },
+            { headline -> ProjectionNotification.show(this, headline, markNote(), started.value, controller.state.card, controller.state.podMode) },
         )
         voice = RiderVoice(
             enabled = { SettingsStore.open(this).load().spokenAlerts },
             words = { cue -> getString(VoiceWords.of(cue)) },
+            englishWords = { cue -> englishString(this, VoiceWords.of(cue)) },
             // The language of the app: the service's resources follow the rider's choice (attachBaseContext, and the system itself from Android 13).
             locale = { resources.configuration.locales[0] },
             engineFactory = { AndroidSpeech(this) },
@@ -434,25 +494,18 @@ class ProjectionService : Service() {
             log = { RideDiagnostics.log("audio", it) },
         )
         RiderVoice.install(voice)
-        // A dash that keeps going quiet with its Wi-Fi up (SilentDash): the rider is told, in the alert channel, and the notice goes when it is talking again.
-        val silentNotice: (Boolean) -> Unit = { tell ->
-            if (tell) {
-                log("projection: the dash has gone quiet in session after session with its Wi-Fi up: the rider is told")
-                ProjectionNotification.showDashSilent(this)
-            } else {
-                ProjectionNotification.clearDashSilent(this)
-            }
-        }
-        silentNoticeMine = silentNotice
-        com.reau.app.dash.SilentDash.shared.notice = silentNotice
+        podLost = PodLostWatch(::scheduleOnWorker, { RiderVoice.speak(VoiceCue.POD_LOST) }, NavMotion.shared::movingRecently) { log(it) }
+        watchTheQuietDash()
         // The settings are decoded once (the Keystore, the file) and kept; read here, on the worker, the tap on Ligar finds
         // them warm when goForeground() reads them on the main thread.
         worker.execute { runCatching { SettingsStore.open(this).load() } }
         controller = ProjectionController(
             Ports(), ::log,
             onNoDashStop = { minutes -> ProjectionNotification.showStoppedNoDash(this, minutes) },
+            onNoPodStop = { minutes -> ProjectionNotification.showStoppedNoDash(this, minutes, pod = true) },
             noDashStopMs = { SettingsStore.open(this).load().noDashStopMinutes * MS_PER_MINUTE },
             quietGraceMs = { com.reau.app.dash.QuietGrace.shared.remainingMs() },
+            riderSignMs = { PodRiderSigns.shared.look(this) },
             onChange = { state ->
                 publish {
                     countDash(current.value.dash, state.dash)
@@ -473,6 +526,27 @@ class ProjectionService : Service() {
         )
     }
 
+    private fun watchTheQuietDash() {
+        // A dash that keeps going quiet with its Wi-Fi up (SilentDash): the rider is told, in the alert channel, and the notice goes when it is talking again.
+        val silentNotice: (Boolean) -> Unit = { tell ->
+            if (tell) {
+                log("projection: the dash has gone quiet in session after session with its Wi-Fi up: the rider is told")
+                ProjectionNotification.showDashSilent(this)
+            } else {
+                ProjectionNotification.clearDashSilent(this)
+            }
+        }
+        silentNoticeMine = silentNotice
+        com.reau.app.dash.SilentDash.shared.notice = silentNotice
+    }
+
+    /** How long the dash (the Pod) has been away, for the screen kept lit ([ScreenKeepPanel.absentMs]). */
+    private fun panelAbsentMs(sinceStart: Long): Long? {
+        val state = controller.state
+        // The signs of the rider are read in the pod mode only: the dash's absence does not ask for them.
+        return ScreenKeepPanel.absentNowMs(state, sinceStart, riderSignMs = if (state.podMode) PodRiderSigns.shared.look(this) else null)
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int =
         com.reau.app.util.StartupTiming.timed("ProjectionService.onStartCommand") { startCommand(intent, startId) }
 
@@ -482,20 +556,25 @@ class ProjectionService : Service() {
         // while that Ligar is still taking the foreground would end the new projection (25/11/2026; stopSelf with an older id does nothing, which protected it).
         latestCommand = ForegroundHandover.latestForStop(latestCommand, startId, takesForeground = intent == null || action in START_ACTIONS)
         noteTapDuringStop(action)
+        // The switch for resuming counts at once too: this command's own answer says whether the service is sticky.
+        if (action == ACTION_REFIT) resumable = ProjectionResume.switched(running = refitApplies(controller.state.phase), stopAsked, ::resumeSwitchOn)
         when (action) {
             ACTION_START, ACTION_START_CARD -> if (goForeground()) {
                 lastStart = startId
                 resumedAttempt = 0
                 // The rider's own Ligar: a frame from now on is not the resume's.
                 com.reau.app.data.ResumeClock.shared.disarm()
+                stopAsked = false
                 resumable = resumeSwitchOn()
                 val card = intent.action == ACTION_START_CARD
-                handle(startId, if (card) ProjectionEvent.StartCard else ProjectionEvent.Start, sidesFor = card)
+                val pod = podModeNow(card)
+                handle(startId, SidesChoice.startEvent(card, pod), sidesFor = card, pod = pod)
             } else {
                 stopSelf(startId)
             }
             ACTION_STOP -> {
                 // Not sticky from the moment the rider's Desligar arrives: a process killed during the stop is not brought back.
+                stopAsked = true
                 resumable = false
                 handle(startId, ProjectionEvent.Stop)
             }
@@ -504,7 +583,7 @@ class ProjectionService : Service() {
                     stopSelf(startId)
                 } else {
                     keepMark(sides, marks, System.currentTimeMillis(), ::log)
-                    ProjectionNotification.show(this, controller.state.headline, markNote(), started.value, card = controller.state.card)
+                    ProjectionNotification.show(this, controller.state.headline, markNote(), started.value, controller.state.card, controller.state.podMode)
                 }
             }
             ACTION_RECOVER, ACTION_RECOVER_YES, ACTION_RECOVER_NO -> worker.execute {
@@ -514,9 +593,19 @@ class ProjectionService : Service() {
                 if (refitApplies(controller.state.phase)) {
                     // The switches of the screen kept lit count at once.
                     screenKeeper.sync()
+                    tryLookAtPhoneLock()
                     val settings = SettingsStore.open(this).load()
                     log("projection: refit from the settings: ${settings.mapping}")
                     runCatching { sides?.retune(settings) }.onFailure { log("${RideDiagnostics.WARN}projection: refit failed: $it") }
+                } else {
+                    stopSelf(startId)
+                }
+            }
+            ACTION_REDRAW_CARD -> worker.execute {
+                if (redrawCardApplies(controller.state.phase, controller.state.card)) {
+                    val drawn = runCatching { sides?.redrawCard() }
+                        .onFailure { log("${RideDiagnostics.WARN}projection: the wallpaper's new picture failed: $it") }.getOrNull()
+                    log("projection: the wallpaper's new picture " + if (drawn == true) "is on the dash" else "was not drawn, the one on the dash stays")
                 } else {
                     stopSelf(startId)
                 }
@@ -526,6 +615,9 @@ class ProjectionService : Service() {
         }
         return ProjectionResume.returnFor(resumable)
     }
+
+    /** Whether this start is in the Tripper Pod mode: the debug build's switch is on and it is not the card mode ([SidesChoice.podMode]); a release never reads the settings for it. */
+    private fun podModeNow(card: Boolean): Boolean = runCatching { SidesChoice.podMode(card) { SettingsStore.open(this).load() } }.getOrDefault(false)
 
     /** Whether the rider's switch for resuming is on (read at each Ligar; a failure reads as off). A release never resumes by itself ([REauSettings.resumeAfterKillInUse]). */
     private fun resumeSwitchOn(): Boolean = runCatching { SettingsStore.open(this).load().resumeAfterKillInUse() }.getOrDefault(false)
@@ -562,7 +654,8 @@ class ProjectionService : Service() {
         lastStart = startId
         resumable = true
         resumedAttempt = verdict.attempt
-        handle(startId, if (verdict.card) ProjectionEvent.StartCard else ProjectionEvent.Start, sidesFor = verdict.card, fresh = false)
+        val pod = podModeNow(verdict.card)
+        handle(startId, SidesChoice.startEvent(verdict.card, pod), sidesFor = verdict.card, fresh = false, pod = pod)
         return true
     }
 
@@ -655,6 +748,7 @@ class ProjectionService : Service() {
                     // Only this instance's own: a service going away late does not take the next one's (as with the voice).
                     if (com.reau.app.dash.SilentDash.shared.notice === silentNoticeMine) com.reau.app.dash.SilentDash.shared.notice = null
                     RiderVoice.uninstall(voice)
+                    podLost.release()
                     voice.release()
                 },
                 "worker" to { worker.shutdownNow() },
@@ -694,7 +788,7 @@ class ProjectionService : Service() {
      * The machine takes [event] on the worker. [commandId] is the start id of the command that brought it: the
      * service is stopped with it, so a stop never ends a service that has meanwhile been asked to start again.
      */
-    private fun handle(commandId: Int, event: ProjectionEvent, sidesFor: Boolean? = null, fresh: Boolean = true) = worker.execute {
+    private fun handle(commandId: Int, event: ProjectionEvent, sidesFor: Boolean? = null, fresh: Boolean = true, pod: Boolean = false) = worker.execute {
         command = commandId
         // The rider's Ligar always leaves the mark, release included: it is the plan B of [com.reau.app.data.SystemClosedRide.projectionWasOn] for the notice that the system closed REau
         // when the process left no state summary. Whether the service is sticky and resumes is [resumable]'s business, and a release never is ([resumeSwitchOn]).
@@ -704,7 +798,7 @@ class ProjectionService : Service() {
         if (marks || builds) awaitEarlierRelease()
         // The rider's Ligar leaves its mark here, on the worker, after any stop still being carried out (whose release erases the mark): a resume keeps the one it has.
         if (marks) sidesFor?.let { card -> runCatching { resumeBook.begin(System.currentTimeMillis(), card = card) } }
-        if (builds) sidesFor?.let { card -> buildSides(card) }
+        if (builds) sidesFor?.let { card -> buildSides(card, pod) }
         controller.submit(event)
         if (event == ProjectionEvent.Stop && stopTappedAtMs != 0L) {
             log("projection: the stop was carried out ${SystemClock.elapsedRealtime() - stopTappedAtMs} ms after Desligar was tapped")
@@ -728,9 +822,9 @@ class ProjectionService : Service() {
      * foreground on "Preparando" with no sides and no word. [Ports.prepare] refuses the start with this text instead.
      */
     @Suppress("TooGenericExceptionCaught") // whatever a factory throws is the start's problem, said to the rider and the log
-    private fun buildSides(card: Boolean) {
+    private fun buildSides(card: Boolean, pod: Boolean) {
         sidesFailure = try {
-            sidesOfKind(card)
+            sidesOfKind(card, pod)
             null
         } catch (e: Exception) {
             log("${RideDiagnostics.ERROR}projection: the sides could not be built: ${com.reau.app.util.FailureText.of(e)}")
@@ -742,8 +836,8 @@ class ProjectionService : Service() {
      * Makes sure the sides are of the kind about to be switched on: the card's or Android Auto's. Sides of the other
      * kind are let go first; whatever they report afterwards no longer reaches the machine.
      */
-    private fun sidesOfKind(card: Boolean) {
-        if (sides != null && sidesForCard == card) return
+    private fun sidesOfKind(card: Boolean, pod: Boolean) {
+        if (sides != null && sidesForCard == card && sidesForPod == pod) return
         sides?.let { old -> runCatching { old.release() }.onFailure { log("projection: releasing the sides failed: ${com.reau.app.util.FailureText.of(it)}") } }
         sides = null // a factory that throws must not leave the sides just released in place
         val built = ++sidesBuilt
@@ -760,8 +854,9 @@ class ProjectionService : Service() {
                 log(lateReportLine(event))
             }
         }
-        sides = (if (card) cardSidesFactory else sidesFactory)(this, report)
+        sides = SidesChoice.factory(card, pod, sidesFactory, cardSidesFactory, podSidesFactory)(this, report)
         sidesForCard = card
+        sidesForPod = pod
     }
 
     /**
@@ -815,6 +910,9 @@ class ProjectionService : Service() {
             }
             val inUse = SettingsStore.open(this@ProjectionService).load().sanitized()
             RideDiagnostics.log("settings", SettingsInUse.line(inUse))
+            // Only the dash mode reads calls (the Tripper Pod has no joystick, the card mode no Android Auto), so only it says whether the phone permissions are there.
+            val dashMode = !controller.state.podMode && !controller.state.card
+            if (dashMode) RideDiagnostics.log("settings", PhoneAsk.line(inUse.answerCalls, PhoneCalls(this@ProjectionService).permitted()))
             // What the rider says he did on phones of the two makers with their own steps (26/11/2026): his word, not a reading; nothing on any other phone.
             runCatching {
                 val brand = com.reau.app.ui.KeepAliveGuide.current()
@@ -883,7 +981,7 @@ class ProjectionService : Service() {
             if (testOnlyHousekeepingMs > 0) Thread.sleep(testOnlyHousekeepingMs)
             CrashHandler.reportPrevious(this@ProjectionService)
             ExitHistory.reportPrevious(this@ProjectionService)
-            // the zip of the last share holds logs; it does not wait in the cache
+            // the zips of earlier shares hold logs, and go at the next share or here, once a day old or past the three newest (the app they went to may still be reading one)
             DiagnosticsExport.forgetZips(java.io.File(cacheDir, DiagnosticsExport.SHARED_DIR))
             val reported = SystemClock.elapsedRealtime()
             // Switched off before this came (Desligar right after Ligar): nothing to hold.
@@ -910,6 +1008,7 @@ class ProjectionService : Service() {
             }
             stopLookingAtTheDevice()
             endBatteryPill()
+            sides?.endLockPill()
             ProjectionNotification.clearPhoneHot(this@ProjectionService)
             // The low-battery notice is about this ride: it goes with it (26/11/2026; a resume after a death by the system is the same ride and keeps it).
             ProjectionNotification.clearBatteryLow(this@ProjectionService)
@@ -955,8 +1054,11 @@ class ProjectionService : Service() {
         override fun stopDash() = sides?.stopDash() ?: Unit
         override fun startVideo() = sides?.startVideo() ?: Unit
         override fun stopVideo() = sides?.stopVideo() ?: Unit
+        override fun startPod() = sides?.startPod() ?: Unit
+        override fun stopPod() = sides?.stopPod() ?: Unit
 
         override fun dashVisible(): Boolean = sides?.dashVisible ?: false
+        override fun dashMayAsk(): Boolean = sides?.dashMayAsk() ?: false
 
         override fun schedule(delayMs: Long, action: () -> Unit): () -> Unit {
             if (worker.isShutdown) return {}
@@ -981,8 +1083,8 @@ class ProjectionService : Service() {
         stateSummary = summary
         // Armed for this projection: one warning when the battery passes 44 C, another only after it fell under 41 C (BatteryHeatWatch).
         val heat = BatteryHeatWatch()
-        // Armed for this trip: one warning when the battery is at 10 % or under with no charger, never a second one (BatteryLowWatch, 26/11/2026); a projection resumed
-        // after a death by the system is the same trip, and the mark says whether the warning was already given.
+        // Armed for this trip: one warning when the battery is at 15 % or under with no charger, a second only after it went back up to 20 % (BatteryLowWatch, 26/11/2026, limit
+        // of 06/12/2026); a projection resumed after a death by the system is the same trip, and the mark says whether the warning was already given.
         val told = runCatching { resumeBook.batteryTold() }.getOrDefault(false)
         val low = BatteryLowWatch(alreadyTold = told)
         batteryLow = low
@@ -1013,10 +1115,13 @@ class ProjectionService : Service() {
                 ProjectionSummary.current.device(state.thermal, state.batteryPct)
                 warnIfHot(heat, state)
                 warnIfBatteryLow(low, state)
+                lookAtPhoneLock()
             }
                 .onFailure { log("${RideDiagnostics.WARN}projection: reading the device state failed: $it") }
         }
         deviceLook?.cancel(false)
+        // REau's lock going in or out and the phone's unlock take the lock's notice off at once, without waiting for the look.
+        ScreenWatch.lockChanged = { runCatching { worker.execute { tryLookAtPhoneLock() } } }
         deviceLook = worker.scheduleWithFixedDelay({ look(null) }, 0, DEVICE_LOOK_MS, TimeUnit.MILLISECONDS)
         // A memory sign comes on the main thread: the look is handed to the worker, which is where the reader (and its state) lives.
         val onSign: (String) -> Unit = { why -> runCatching { worker.execute { look(why) } } }
@@ -1024,8 +1129,27 @@ class ProjectionService : Service() {
         signals.attach(onSign)
     }
 
+    /** Gives the sides the check of who sees the dash's notice of the phone's own lock: at each look, and at the dash's, the settings' and the locks' changes. */
+    private fun lookAtPhoneLock() {
+        sides?.lockPill(::phoneLockIneligible)
+    }
+
+    /** [LockPillRule] as things are now; read from any thread. */
+    private fun phoneLockIneligible(): String? = LockPillRule.ineligible(
+        current.value,
+        lockMode = { SettingsStore.open(this).load().lockMode },
+        keyguardLocked = { getSystemService(KeyguardManager::class.java)?.isKeyguardLocked },
+        reauLockOn = ScreenWatch.reauLockOn,
+    )
+
+    /** [lookAtPhoneLock] for the callers that must not fail with it. */
+    private fun tryLookAtPhoneLock() {
+        runCatching { lookAtPhoneLock() }.onFailure { log("${RideDiagnostics.WARN}projection: looking at the phone's lock failed: $it") }
+    }
+
     /** The projection no longer looks at the phone: the memory signs go back to writing their own line only. */
     private fun stopLookingAtTheDevice() {
+        ScreenWatch.lockChanged = null
         deviceLook?.cancel(false)
         // The process may live on with the app open: its summary says the projection is over.
         stateSummary?.ended()
@@ -1057,25 +1181,34 @@ class ProjectionService : Service() {
     }
 
     /**
-     * The rider's notice that the battery is nearly out with no charger ([BatteryLowWatch]), once per trip, and its line in the ride log: the level, and
+     * The rider's notice that the battery is nearly out, with no charger or falling with one in ([BatteryLowWatch]), once per fall (armed again after a rise to 20 %), and its line in the ride log: the level, and
      * whether the notice was posted or the rider has the app's notifications off (26/11/2026; the ride of 25/11 went from 12 % to 4 % in 2 minutes). The dash's pill is
      * another thing and has its own life: it alternates (a minute on, a minute out) at each look while the battery is low with no charger and the dash is up, and it
-     * stops, said in the log, when the charger came in, the battery went above the limit or the dash went; with the notice told already (a resumed ride) it still starts.
+     * stops, said in the log, when the charger came in, the battery rose to 20 % (the notice's own margin) or the dash went; with the notice told already (a resumed ride) it still starts.
      */
     private fun warnIfBatteryLow(low: BatteryLowWatch, state: com.reau.app.data.DeviceState) {
         val pct = state.batteryPct ?: return
         // The pill waits for the dash: drawn with no dash connected it would run its minute unseen (26/11/2026); the phone's notice goes at once.
         val dashUp = ProjectionResume.dashUp(controller.state.dash)
         val due = low.offer(pct, state.charging)
+        if (low.takeRearmed()) {
+            runCatching { resumeBook.clearBatteryTold() }
+            RideDiagnostics.log("battery", "battery back at $pct% (at or over ${BatteryLowWatch.REARM_PCT}%): a new low-battery notice is possible")
+        }
         val step = low.pillStep(dashUp)
-        val onDash = step.asks && sides?.showBatteryLow(pct) == true
+        // With the cable in the words are others: "plug in the charger" would be wrong.
+        val plugged = state.charging == true
+        val onDash = step.asks && sides?.showBatteryLow(pct, plugged) == true
         if (due) {
-            val shown = ProjectionNotification.showBatteryLow(this, pct)
+            val shown = ProjectionNotification.showBatteryLow(this, pct, plugged)
             runCatching { resumeBook.recordBatteryTold() }
+            // The same notice in the rider's headset when the spoken alerts are on (the switch is read by the voice itself); the notice is shown whatever happens there.
+            RiderVoice.speak(if (plugged) VoiceCue.BATTERY_LOW_PLUGGED else VoiceCue.BATTERY_LOW)
             val pill = if (onDash) "asked" else if (low.lowNow && !dashUp) "waiting for the dash" else "none"
             RideDiagnostics.warn(
                 "battery",
-                "battery at $pct% with no charger (at or under ${BatteryLowWatch.LOW_PCT}%): rider told the phone may shut down " +
+                "battery at $pct% ${if (plugged) "and falling with the charger in" else "with no charger"} " +
+                    "(at or under ${BatteryLowWatch.LOW_PCT}%): rider told the phone may shut down " +
                     "(phone notice: ${if (shown) "shown" else "not shown, the app's notifications are off"}; dash pill: $pill)",
             )
         } else if (step == BatteryLowWatch.PillStep.START && onDash) {
@@ -1098,11 +1231,26 @@ class ProjectionService : Service() {
         RideDiagnostics.log("battery", line)
     }
 
+    /** Runs [action] on the worker once, [delayMs] from now; returns what calls it off (nothing, once the worker is gone). */
+    private fun scheduleOnWorker(delayMs: Long, action: () -> Unit): () -> Unit {
+        if (worker.isShutdown) return {}
+        // A shutdown that comes between the check and the call must not cut the notices that follow in tellTheRider.
+        val pending = try {
+            worker.schedule(action, delayMs, TimeUnit.MILLISECONDS)
+        } catch (e: java.util.concurrent.RejectedExecutionException) {
+            log("projection: the worker is gone, a timer was not set (${e.javaClass.simpleName})")
+            return {}
+        }
+        return { pending.cancel(false) }
+    }
+
     /**
      * The notices a change of state asks for ([StateAlerts]): the phone's Wi-Fi being off is shown in the alert channel with a button to Android's Wi-Fi
      * panel, and said by the voice when the rider asked for it; the dash being back is said too (only after its going was, [VoiceRules]).
      */
     private fun tellTheRider(before: Projection, after: Projection) {
+        // The pod's link gone past the session's own tries: said once by the voice (nothing in the dash mode, where no state is a lost pod).
+        podLost.changed(after)
         for (alert in StateAlerts.between(before, after)) {
             when (alert) {
                 StateAlerts.Alert.WIFI_OFF_SHOW -> {
@@ -1111,7 +1259,11 @@ class ProjectionService : Service() {
                     RiderVoice.speak(VoiceCue.WIFI_OFF)
                 }
                 StateAlerts.Alert.WIFI_OFF_CLEAR -> ProjectionNotification.clearWifiOff(this)
-                StateAlerts.Alert.DASH_BACK -> RiderVoice.speak(VoiceCue.DASH_BACK)
+                StateAlerts.Alert.DASH_BACK -> {
+                    // A screen that went off while the dash was away was not lit: it is now, before the voice (a failure of the voice must not keep it dark).
+                    screenKeeper.panelBack()
+                    RiderVoice.speak(VoiceCue.DASH_BACK)
+                }
                 StateAlerts.Alert.AA_REPAIR_SHOW -> {
                     log(
                         "projection: Android Auto stays mute after the USB changed: the rider is asked to stop and start its head unit server " +
@@ -1122,6 +1274,12 @@ class ProjectionService : Service() {
                 StateAlerts.Alert.AA_REPAIR_CLEAR -> ProjectionNotification.clearAaRepair(this)
             }
         }
+        // The Pod is linked again (never true outside the pod mode): a screen held back while it was away is lit, as when the dash is back.
+        if (after.podLinked && !before.podLinked) screenKeeper.panelBack()
+        // The dash's state changed and it is not ready: a failed try of a dash that never was ready starts its absence's count again, and a screen held back for it is lit (ScreenKeeper.panelChanged).
+        if (after.phase == Phase.RUNNING && before.dash != after.dash && after.dash != DashLink.READY) screenKeeper.panelChanged()
+        // The notice of the phone's own lock goes with the dash at once, without waiting for the look.
+        if (before.dash != after.dash) tryLookAtPhoneLock()
         // Another app holding the dash's port: told once for the episode, in the alert channel, and taken away when REau connects ([TakenNotice]).
         val running = after.phase == Phase.RUNNING
         when (taken.link(taken = running && after.dash == DashLink.TAKEN, ready = running && after.dash == DashLink.READY)) {

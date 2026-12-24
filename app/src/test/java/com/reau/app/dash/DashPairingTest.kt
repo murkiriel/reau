@@ -125,7 +125,8 @@ class DashPairingTest {
     fun `the main screen reads the pairing again whenever it is written, and stops listening when it is left`() {
         val main = java.io.File("src/main/java/com/reau/app/MainActivity.kt").readText()
         val effect = main.substringAfter("androidx.compose.runtime.DisposableEffect(pairingStore, pairingVersion) {").substringBefore("com.reau.app.ui.BatteryWatch.Follow")
-        assertTrue(effect, "pairingStore.watch { runOnUiThread { pairing = pairingStore.toUi() } }" in effect)
+        assertTrue(effect, "pairingStore.watch { runOnUiThread { pairingChanged() } }" in effect)
+        assertTrue("and what it does is read the pairing again", "FollowBehindTheScreen(projection, startedAt, pairingStore, { pairing = pairingStore.toUi() })" in main)
         assertTrue(effect, "onDispose { watch.close() }" in effect)
     }
 }

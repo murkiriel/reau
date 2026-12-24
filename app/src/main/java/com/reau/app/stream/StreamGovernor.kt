@@ -25,6 +25,8 @@ import java.util.Locale
  *   lighter bitrate, asked for as the pace goes into B and given back as it leaves ([bitrateChange]); with none, everything above holds.
  * - **Keyframes.** Every [keyframeSec] seconds, fixed for the whole stream (1 in the app). Nothing a window measured changes it (the
  *   interval that chose 1 or 2 s by itself, `AutoKeyframeController`, was never reached with the fixed 1 s and was cut on 14/11/2026).
+ *   Below the encoder's own pace the loop asks for them by the clock, but never on top of the encoder's own ([DashLogic.paceAskDue], R59): the keyframes a second
+ *   stay at the rider's interval whether the codec keeps its interval or not (the window's line says `idr/s=` and who made them).
  * - **Keyframes while still.** One every [DashLogic.IDLE_SYNC_EVERY_MS], when the encoder's own would be further
  *   apart than that.
  * - **The window.** Every [windowMs] one line with the stream's measurements, the bike's speed and
@@ -53,6 +55,11 @@ internal class StreamGovernor(
      * and for [activeBitrateBps] again when it leaves B. Null (the switch off, and every test that does not give it): B keeps A's bitrate and no poll asks for one, as before.
      */
     private val profileBBitrateBps: Int? = null,
+    /**
+     * Profile B's own pace (the rider's [com.reau.app.settings.VideoPace]: 4 fps against A's 6 in REau's pace, which is not the half of it): B runs at this while it is under A's, else (null, or A lowered
+     * by the heat to this or less) at the exact half of A as always.
+     */
+    private val reducedFpsOverride: Int? = null,
 ) {
     /** What happened since the previous poll ([dashAcks] is the dash's running total). */
     data class Poll(
@@ -85,6 +92,12 @@ internal class StreamGovernor(
         val fpsTestAsked: Int? = null,
         /** The factor the keyframe's size regulator ([com.reau.app.dash.video.KeyframeCap]) holds the bitrate at, for `idrcap=` at the end of the window's line; null with it off (no field). */
         val keyframeCapFactor: Double? = null,
+        /** The longest `rtpSocket.send` of the video since the previous poll, in ns ([com.reau.app.dash.RtpSendTime]); 0: none measured. For `send_max=` of the window's line. */
+        val sendMaxNs: Long = 0L,
+        /** The longest write of the video recording since the previous poll, in ns; null: the stream is not being recorded. For `rec_max=`. */
+        val recordMaxNs: Long? = null,
+        /** How long the way out of the video stood still at this poll, in ms ([OutputWatch.takeStalledMs]); 0 while it flows. For `out_stall=`. */
+        val outStalledMs: Long = 0L,
     )
 
     /**
@@ -132,8 +145,14 @@ internal class StreamGovernor(
         var encodeNs = 0L
         var late = 0
         var keyframes = 0
+        var encoderKeyframes = 0
+        var askedKeyframes = 0
+        var keyGapMaxMs = 0L
         var keyBytesMax = 0
         var keyPacketsMax = 0
+        var sendMaxNs = 0L
+        var recordMaxNs: Long? = null
+        var outStalledMs = 0L
         var allFull = true
         var thermalOk = true
         var wakeups = 0
@@ -143,7 +162,7 @@ internal class StreamGovernor(
         val latch = StageTotals()
         val link = LinkWindow()
 
-        fun add(p: Poll, full: Boolean) {
+        fun add(p: Poll, full: Boolean, k: PollKeyframes) {
             frames += p.framesOut
             bytes += p.bytesOut
             source += p.compositor.sourceFrames
@@ -154,8 +173,14 @@ internal class StreamGovernor(
             encodeNs += p.encodeNs
             late += p.lateFrames
             keyframes += p.keyframes
+            encoderKeyframes += k.encoder
+            askedKeyframes += k.asked
+            keyGapMaxMs = maxOf(keyGapMaxMs, k.gapMs)
             keyBytesMax = maxOf(keyBytesMax, p.keyBytesMax)
             keyPacketsMax = maxOf(keyPacketsMax, p.keyPacketsMax)
+            sendMaxNs = maxOf(sendMaxNs, p.sendMaxNs)
+            p.recordMaxNs?.let { recordMaxNs = maxOf(recordMaxNs ?: 0L, it) }
+            outStalledMs = maxOf(outStalledMs, p.outStalledMs)
             allFull = allFull && full
             thermalOk = thermalOk && p.thermalOk
             wakeups += p.compositor.wakeups
@@ -210,7 +235,7 @@ internal class StreamGovernor(
      */
     fun periodicPaceSummary(nowMs: Long): String? = paceLog.periodicLine(nowMs)
 
-    /** Both profiles as the stream starts, for the "video loop start" line: pace and bitrate of A and of B (the exact half of A's pace, A's bitrate or its own lighter one). */
+    /** Both profiles as the stream starts, for the "video loop start" line: pace and bitrate of A and of B (the pace's own B, A's bitrate or its own lighter one). */
     val profilesText: String
         get() = "profile A $fullFps fps / ${activeBitrateBps / 1000} kbps, B ${profileBFps(fullFps)} fps / ${profileBBps / 1000} kbps" +
             if (profileBBitrateBps != null) " (lighter B)" else ""
@@ -272,16 +297,17 @@ internal class StreamGovernor(
     val activeBitrateBps: Int get() = DashLogic.effectiveActiveBitrate(bitrateCeilingBps, encoderFps)
 
     /**
-     * FULL is the full pace, never above what the dash has already shown it can hold. REDUCED is half of it ([profileBFps]), allowed down to [NAV_MIN_FPS] (2, REau's idle
-     * pace too, `DashEncoder.kt`'s idle pace), below [DashConfig.MIN_STREAM_FPS] on purpose: that floor is about the full pace, not this deliberate, bounded
-     * reduction. Profile B is always the EXACT half of A, odd or not (6/3, 4/2 on a hot phone), from the same floor.
+     * FULL is the full pace, never above what the dash has already shown it can hold. REDUCED is B's pace ([profileBFps]): the pace of the rider's choice when it is under A's (4 of 6 in REau's, 2 of 4 in the Original's),
+     * else half of A, allowed down to [NAV_MIN_FPS] (2, REau's idle pace too, `DashEncoder.kt`'s idle pace), below [DashConfig.MIN_STREAM_FPS] on purpose: that floor is about the full pace, not this deliberate, bounded
+     * reduction. Without an own pace of B (the plain settings of the tests) or with A lowered by the heat to B's, B is the EXACT half of A, odd or not (4/2 on a hot phone), from the same floor.
      */
     private fun tierFps(tier: QualityTier): Int = when (tier) {
         QualityTier.FULL -> fullFps
         QualityTier.REDUCED -> profileBFps(fullFps)
     }
 
-    private fun profileBFps(full: Int): Int = (full / 2).coerceAtLeast(NAV_MIN_FPS)
+    private fun profileBFps(full: Int): Int =
+        reducedFpsOverride?.takeIf { it < full }?.coerceAtLeast(NAV_MIN_FPS) ?: (full / 2).coerceAtLeast(NAV_MIN_FPS)
 
     private var pace: DashCompositor.Pace? = null
 
@@ -290,6 +316,15 @@ internal class StreamGovernor(
     private var bitrateBps = 0
     private var lastPictureAtMs: Long? = null
     private var lastSyncAtMs = 0L
+
+    // R59: the keyframes the encoder gives out by itself, told from the ones that answer a request: a request is waited for ([askOutstanding], asked at [askedAtMs]) and the next keyframe
+    // answers it (for the window's line); a keyframe that comes with none waited for is the encoder's own ([lastKeyOwn]). The pace's request counts from the last keyframe that came
+    // out, of either kind and whoever it answers ([lastKeyMs], the poll that saw it; [DashLogic.paceAskDue], B3); it is also what the longest gap between two of them in the window's
+    // line is read from (`keygap_max=`).
+    private var lastKeyOwn = false
+    private var lastKeyMs = -1L
+    private var askOutstanding = false
+    private var askedAtMs = 0L
     private var window: Window? = null
 
     // The stats text's own second: updated every second, not every 5 s window.
@@ -342,8 +377,9 @@ internal class StreamGovernor(
         actions += bitrateChange()
         // A tier change, a light screen and a profile switched on or off move the pace only: what the
         // encoder is built for ([encoderFps]) never moves, so no poll asks for a new encoder here.
+        val keyframes = tellKeyframes(p)
         actions += idleSync(full, p.nowMs)
-        actions += account(p, full)
+        actions += account(p, full, keyframes)
         actions += statsSecond(p)
         return actions
     }
@@ -497,30 +533,53 @@ internal class StreamGovernor(
     /**
      * At the encoder's own rate the encoder's own keyframes do; below it, or with its interval lengthened for a faster pace
      * ([gopFps], see [DashLogic.paceSyncNeeded]), one at the rider's interval, by the clock whatever the pace (6 fps on a light screen
-     * came to a keyframe every 0.67 s, 1.49 a second, when only the encoder's count of 4 frames made them).
+     * came to a keyframe every 0.67 s, 1.49 a second, when only the encoder's count of 4 frames made them). The request counts from the last keyframe of
+     * either kind ([DashLogic.paceAskDue]): a codec that makes its own at the pace is not asked for a second one (R59).
      */
     private fun paceSync(nowMs: Long): List<Action> {
         if (!DashLogic.paceSyncNeeded(fps, encoderFps, gopFps)) {
             lastSyncAtMs = nowMs
             return emptyList()
         }
-        return if (nowMs - lastSyncAtMs >= keyframeSec * 1000L) sync("pace", nowMs) else emptyList()
+        return if (DashLogic.paceAskDue(nowMs, lastSyncAtMs, lastKeyMs, lastKeyOwn, keyframeSec * 1000L)) sync("pace", nowMs) else emptyList()
+    }
+
+    /** The keyframes of a poll by who made them: [encoder] by itself, [asked] because a request was waited for. */
+    private class PollKeyframes(val encoder: Int, val asked: Int, val gapMs: Long = 0L)
+
+    /**
+     * Tells the keyframes that came out in this poll (R59): the first one answers the request that is waited for, if there is one (and it is not older than
+     * [DashLogic.ASK_ANSWER_MS]); every other one, or one with no request waited for, is the encoder's own. Whichever it is, [lastKeyMs] is this poll: the pace's clock counts from the
+     * keyframe that came out, so one of the encoder's own that comes before the answer (and is told as its answer) does not leave the clock at the request (B3).
+     */
+    private fun tellKeyframes(p: Poll): PollKeyframes {
+        if (askOutstanding && p.nowMs - askedAtMs > DashLogic.ASK_ANSWER_MS) askOutstanding = false
+        if (p.keyframes <= 0) return PollKeyframes(0, 0)
+        val asked = if (askOutstanding) 1 else 0
+        askOutstanding = false
+        val own = p.keyframes - asked
+        lastKeyOwn = own > 0
+        val gap = if (lastKeyMs >= 0) p.nowMs - lastKeyMs else 0L
+        lastKeyMs = p.nowMs
+        return PollKeyframes(own, asked, gap)
     }
 
     private fun sync(reason: String, nowMs: Long): List<Action> {
         lastSyncAtMs = nowMs
+        askOutstanding = true
+        askedAtMs = nowMs
         syncReasons[reason] = (syncReasons[reason] ?: 0) + 1
         return listOf(Action.RequestSync(reason))
     }
 
     /** Adds this poll to the window; the window opens with the first frames that come out, which are not counted. */
-    private fun account(p: Poll, full: Boolean): List<Action> {
+    private fun account(p: Poll, full: Boolean, keyframes: PollKeyframes): List<Action> {
         val w = window
         if (w == null) {
             if (p.framesOut > 0) window = Window(p.nowMs, p.dashAcks)
             return emptyList()
         }
-        w.add(p, full)
+        w.add(p, full, keyframes)
         val elapsedMs = p.nowMs - w.startMs
         return if (elapsedMs < windowMs) {
             emptyList()
@@ -558,6 +617,15 @@ internal class StreamGovernor(
             com.reau.app.video.TickWait.text(w.tickWaits), judged, if (w.thermalOk) "OK" else "HOT", w.link.text(), keyframeSec,
             w.keyframes, w.keyBytesMax, w.keyPacketsMax, syncSummary(), fullFps, windowVerdict(judged, target, sentFps, kbps, w.thermalOk, activeBitrateBps),
         ) + StageReport.text(w.compose.stats(), w.encode.stats(), w.look.stats(), w.latch.stats(), w.wakeups, elapsedMs) +
+            // R59: the keyframes a second and who made them, and the longest gap between two keyframes that the window saw (the one still open when it closed counts too), to check on the dash
+            // that the rate is the rider's interval and no more and what the worst second looked like. (`idrcap=` stays the last field.)
+            String.format(Locale.US, " idr/s=%.2f[encoder:%d,asked:%d]", w.keyframes * 1000.0 / elapsedMs, w.encoderKeyframes, w.askedKeyframes) +
+            " keygap_max=${maxOf(w.keyGapMaxMs, if (lastKeyMs >= 0) p.nowMs - lastKeyMs else 0L)}" +
+            // What the way out measured (14/12/2026), each field only when there was something: the longest send to the socket, the longest write of the recording (only while recording) and the longest time nothing came
+            // out while the compositor drew (only when it stood still).
+            (if (w.sendMaxNs > 0L) String.format(Locale.US, " send_max=%.1fms", w.sendMaxNs / NS_PER_MS_D) else "") +
+            (w.recordMaxNs?.let { String.format(Locale.US, " rec_max=%.1fms", it / NS_PER_MS_D) } ?: "") +
+            (if (w.outStalledMs > 0L) String.format(Locale.US, " out_stall=%.1fs", w.outStalledMs / MS_PER_S_D) else "") +
             (p.keyframeCapFactor?.let { String.format(Locale.US, " idrcap=%.2f", it) } ?: "")
         // The line is all a window gives: nothing it measured moves the pace or the keyframe interval, so it asks for no new encoder.
         return listOf(Action.Log(line))
@@ -619,6 +687,8 @@ internal class StreamGovernor(
         }
 
         private const val KILO = 1000.0
+        private const val NS_PER_MS_D = 1_000_000.0
+        private const val MS_PER_S_D = 1000.0
 
         /** The stats text on the dash's video is made again every second. */
         const val STATS_MS = 1_000L

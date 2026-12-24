@@ -2,6 +2,6 @@
 <resources>
     <string name="group_language">Idioma</string>
     <string name="language_title">Idioma do app</string>
-    <string name="language_sub">O do celular, ou um dos quatro que o app tem</string>
-    <string name="language_auto">Auto</string>
+    <string name="language_sub">Automático segue o idioma do celular, ou escolha outro da lista</string>
+    <string name="language_auto">Automático</string>
 </resources>

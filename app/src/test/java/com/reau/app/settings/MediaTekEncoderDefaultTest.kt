@@ -61,8 +61,8 @@ class MediaTekEncoderDefaultTest {
         assertTrue(MediaTekPhone.isMediaTek(null, MediaTekPhone.avcEncoderNames(list)))
         assertFalse(MediaTekPhone.isMediaTek(null, MediaTekPhone.avcEncoderNames(list.filter { "mtk" !in it.name })))
         val phone = File("src/main/java/com/reau/app/settings/MediaTekPhone.kt").readText()
-        assertTrue("val current: Boolean by lazy {" in phone && "runCatching {" in phone && ".getOrDefault(false)" in phone)
-        assertTrue("socNamesMediaTek(soc) || mediaTekEncoder(avcEncoders())" in phone)
+        assertTrue("val current: Boolean by lazy {" in phone && "runCatching {" in phone && ".getOrNull() ?: false" in phone)
+        assertTrue("if (socNamesMediaTek(soc)) true else verdictOf(soc, avcEncoders())" in phone)
     }
 
     @Test
@@ -241,10 +241,10 @@ class MediaTekEncoderDefaultTest {
 
     @Test
     fun `the long text of the encoder says the default is the software one on MediaTek phones, in the four languages`() {
-        assertTrue("except on phones with a MediaTek processor, where it is Android’s software encoder." in string("values", "video_encoder_info"))
-        assertTrue("exceto nos celulares com processador MediaTek, onde é o codificador de software do Android." in string("values-pt", "video_encoder_info"))
-        assertTrue("salvo en los teléfonos con procesador MediaTek, donde es el codificador de software de Android." in string("values-es", "video_encoder_info"))
-        assertTrue("पर MediaTek प्रोसेसर वाले फ़ोन में इसे Android का सॉफ़्टवेयर एनकोडर बनाता है।" in string("values-hi", "video_encoder_info"))
+        assertTrue("Android’s software (default on MediaTek phones)" in string("values", "video_encoder_info"))
+        assertTrue("software do Android (padrão nos celulares MediaTek)" in string("values-pt", "video_encoder_info"))
+        assertTrue("software de Android (predeterminado en los teléfonos MediaTek)" in string("values-es", "video_encoder_info"))
+        assertTrue("Android का सॉफ़्टवेयर (MediaTek फ़ोन में डिफ़ॉल्ट)" in string("values-hi", "video_encoder_info"))
     }
 
     @Test
@@ -255,5 +255,76 @@ class MediaTekEncoderDefaultTest {
         assertTrue("on phones with a MediaTek processor it already comes set to the software one" in File("../docs/en/faq.html").readText())
         assertTrue("nos celulares com processador MediaTek ele já vem no de software" in File("../docs/pt/faq.html").readText())
         assertTrue("en los teléfonos con procesador MediaTek ya viene en el de software" in File("../docs/es/faq.html").readText())
+    }
+
+    @Test
+    fun `the verdict is asked once per build of the system and kept, an update of the system or of the rule asks again, and a failed answer is not kept`() {
+        val prefs = FakePrefs()
+        var asks = 0
+        fun ask(answer: Boolean): () -> Boolean = { asks++; answer }
+        assertTrue(MediaTekVerdict.inPrefs(prefs, "build/1", ask(true)))
+        assertEquals(1, asks)
+        // The same build, whatever the new answer would be: the kept one is read.
+        assertTrue(MediaTekVerdict.inPrefs(prefs, "build/1", ask(false)))
+        assertEquals(1, asks)
+        // Another build of the system asks again and keeps the new answer.
+        assertFalse(MediaTekVerdict.inPrefs(prefs, "build/2", ask(false)))
+        assertEquals(2, asks)
+        assertFalse(MediaTekVerdict.inPrefs(prefs, "build/2", ask(true)))
+        assertEquals(2, asks)
+        // A false answer is kept too (a Qualcomm phone must not list its codecs at every start).
+        assertEquals("1|build/2|false", prefs.map["verdict"])
+        // An answer that failed is false and not kept, so the next start asks again.
+        val fresh = FakePrefs()
+        assertFalse(MediaTekVerdict.inPrefs(fresh, "build/1") { error("the media service is not there") })
+        assertTrue("verdict" !in fresh.map)
+        assertTrue(MediaTekVerdict.inPrefs(fresh, "build/1", ask(true)))
+        assertEquals(3, asks)
+    }
+
+    @Test
+    fun `a kept verdict is trusted only when it is of this rule, this build and readable`() {
+        assertEquals(true, MediaTekVerdict.kept(MediaTekVerdict.line("a/b:c", true), "a/b:c"))
+        assertEquals(false, MediaTekVerdict.kept(MediaTekVerdict.line("a/b:c", false), "a/b:c"))
+        assertNull("another build", MediaTekVerdict.kept(MediaTekVerdict.line("a/b:c", true), "a/b:d"))
+        assertNull("nothing kept", MediaTekVerdict.kept(null, "a/b:c"))
+        assertNull("another rule", MediaTekVerdict.kept("0|a/b:c|true", "a/b:c"))
+        assertNull("not a verdict", MediaTekVerdict.kept("1|a/b:c|maybe", "a/b:c"))
+        assertNull("cut short", MediaTekVerdict.kept("1|a/b:c", "a/b:c"))
+        assertNull("too long", MediaTekVerdict.kept("1|a|b|true", "a"))
+    }
+
+    @Test
+    fun `the app's store takes the verdict from the kept one and the opening does not read the codec list on its own`() {
+        val store = File("src/main/java/com/reau/app/settings/SettingsStore.kt").readText()
+        assertTrue("the app's store asks the kept verdict", "mediaTek = { MediaTekPhone.currentKept(app) }" in store)
+        val phone = File("src/main/java/com/reau/app/settings/MediaTekPhone.kt").readText()
+        assertTrue("under the system's build", "Build.FINGERPRINT" in phone && "kept(prefs.getString(KEY, null), fingerprint)" in phone)
+        assertEquals("the codec list is read in one place only, the question that the kept verdict answers", 1, Regex("""MediaCodecList\(""").findAll(phone.substringAfter("private fun avcEncoders()")).count())
+        assertTrue("the kept verdict is a file of its own: the settings' file is empty on a new install, and that is how the migrations know it", "const val FILE = \"mediatek_phone\"" in phone)
+    }
+
+    @Test
+    fun `a no answer of the system is false but is not kept, and a false that something stood behind is`() {
+        // True by the processor's maker or by a MediaTek encoder, whatever else is (not) there.
+        assertEquals(true, MediaTekPhone.verdictOf("MediaTek", emptyList()))
+        assertEquals(true, MediaTekPhone.verdictOf(null, listOf("c2.android.avc.encoder", "c2.mtk.avc.encoder")))
+        // False with something to say it: a maker that is not MediaTek, or a list of codecs with no MediaTek encoder in it.
+        assertEquals(false, MediaTekPhone.verdictOf("QTI", emptyList()))
+        assertEquals(false, MediaTekPhone.verdictOf(null, listOf("c2.qti.avc.encoder")))
+        assertEquals(false, MediaTekPhone.verdictOf("unknown", listOf("c2.android.avc.encoder")))
+        // Nothing to say it (before API 31 or an unnamed processor, and no codec in the list): no answer, and an empty list with a named maker is still an answer.
+        for (soc in listOf(null, "", "  ", "unknown", "UNKNOWN", " Unknown ")) assertEquals("soc=$soc", null, MediaTekPhone.verdictOf(soc, emptyList()))
+        // The false of a no answer is kept in memory only: the next start asks again, and a real answer is kept after it.
+        val prefs = FakePrefs()
+        var asks = 0
+        assertFalse(MediaTekVerdict.inPrefs(prefs, "build/1") { asks++; MediaTekPhone.verdictOf(null, emptyList()) })
+        assertTrue("verdict" !in prefs.map)
+        assertTrue(MediaTekVerdict.inPrefs(prefs, "build/1") { asks++; MediaTekPhone.verdictOf(null, listOf("c2.mtk.avc.encoder")) })
+        assertEquals(2, asks)
+        assertEquals("1|build/1|true", prefs.map["verdict"])
+        // And with no answer the old one of the same build is not touched.
+        assertTrue(MediaTekVerdict.inPrefs(prefs, "build/1") { asks++; null })
+        assertEquals(2, asks)
     }
 }

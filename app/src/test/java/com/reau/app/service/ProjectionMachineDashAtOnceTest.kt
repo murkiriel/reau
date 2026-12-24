@@ -107,9 +107,9 @@ class ProjectionMachineDashAtOnceTest {
     }
 
     @Test
-    fun `the card mode has no Android Auto and goes to the dash at once, as before`() {
+    fun `the card mode has no Android Auto and goes to the dash at once, the dash first`() {
         on(StartCard)
-        assertEquals(listOf(StartAndroidAuto, StartDash), on(Prepared))
+        assertEquals(listOf(StartDash, StartAndroidAuto), on(Prepared))
         assertEquals(DashLink.CONNECTING, state.dash)
     }
 

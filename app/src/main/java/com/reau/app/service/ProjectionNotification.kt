@@ -39,11 +39,13 @@ object ProjectionNotification {
     private val ALERT_VIBRATION = longArrayOf(0, 400, 200, 400, 200, 400)
 
     /**
-     * [card]: the wallpaper mode, which waits for the dash alone (there is no Android Auto in it).
+     * [card]: the wallpaper mode, which waits for the dash alone (there is no Android Auto in it). [pod]: the Tripper Pod mode ([Projection.podMode] of the run), which has no dash to wait for:
+     * the wait says Android Auto alone. The dash mode's words are what they were.
      */
-    fun contentFor(headline: Headline, card: Boolean = false): Pair<Int, Int> = when (headline) {
+    fun contentFor(headline: Headline, card: Boolean = false, pod: Boolean = false): Pair<Int, Int> = when (headline) {
         Headline.PREPARING -> R.string.notif_title_preparing to R.string.notif_text_preparing
-        Headline.CONNECTING -> R.string.notif_title_connecting to (if (card) R.string.notif_text_connecting_wallpaper else R.string.notif_text_connecting)
+        Headline.CONNECTING -> R.string.notif_title_connecting to
+            (if (card) R.string.notif_text_connecting_wallpaper else if (pod) R.string.notif_text_connecting_pod else R.string.notif_text_connecting)
         Headline.ANDROID_AUTO_SERVER_OFF -> R.string.notif_title_server_off to R.string.notif_text_server_off
         Headline.ANDROID_AUTO_UNRESPONSIVE -> R.string.notif_title_unresponsive to R.string.notif_text_unresponsive
         Headline.ANDROID_AUTO_REPAIR -> R.string.notif_title_aa_repair to R.string.notif_text_aa_repair
@@ -54,6 +56,7 @@ object ProjectionNotification {
         Headline.DASH_LOST -> R.string.notif_title_dash_lost to R.string.notif_text_dash_lost
         Headline.DASH_SEARCHING -> R.string.notif_title_dash_searching to R.string.notif_text_dash_searching
         Headline.DASH_JOIN_ASK -> R.string.notif_title_dash_searching to R.string.notif_text_dash_join_ask
+        Headline.DASH_ASK_SPENT -> R.string.notif_title_dash_searching to R.string.sub_pod_gave_up
         Headline.STREAMING -> R.string.notif_title_streaming to R.string.notif_text_streaming
         Headline.NETWORK_SERVER -> R.string.notif_title_network_server to R.string.notif_text_network_server
         // The notification only lives while the service does: stopped is the moment it goes.
@@ -62,6 +65,12 @@ object ProjectionNotification {
         Headline.DASH_NAME_NEEDED -> R.string.notif_title_dash_name_needed to R.string.notif_text_dash_name_needed
         Headline.STOPPING -> R.string.notif_title_stopping to R.string.notif_text_stopping_now
         Headline.WIFI_OFF -> R.string.notif_title_wifi_off to R.string.notif_text_wifi_off
+        Headline.POD_SEARCHING -> R.string.notif_title_pod_searching to R.string.notif_text_pod_searching
+        Headline.POD_BLUETOOTH_OFF -> R.string.notif_title_pod_bluetooth_off to R.string.notif_text_pod_bluetooth_off
+        Headline.POD_PIN_NEEDED -> R.string.notif_title_pod_pin_needed to R.string.notif_text_pod_pin_needed
+        Headline.POD_READY -> R.string.notif_title_pod_ready to R.string.notif_text_pod_ready
+        Headline.POD_LOST -> R.string.notif_title_pod_lost to R.string.notif_text_pod_lost
+        Headline.POD_GAVE_UP -> R.string.notif_title_pod_gave_up to R.string.notif_text_pod_gave_up
         Headline.STOPPED, Headline.PROBLEM -> R.string.status_stopped to R.string.notif_text_stopping
     }
 
@@ -78,10 +87,11 @@ object ProjectionNotification {
 
     /** Ouro on the happy path; Atenção while the dash is tried again; Erro while something waits for the rider. */
     fun colorFor(headline: Headline): Int = when (headline) {
-        Headline.DASH_LOST, Headline.ANDROID_AUTO_IMAGE_STALE, Headline.ANDROID_AUTO_CLOSING_PREVIOUS -> WARNING
+        Headline.DASH_LOST, Headline.ANDROID_AUTO_IMAGE_STALE, Headline.ANDROID_AUTO_CLOSING_PREVIOUS, Headline.POD_LOST -> WARNING
         Headline.ANDROID_AUTO_SERVER_OFF, Headline.ANDROID_AUTO_UNRESPONSIVE, Headline.ANDROID_AUTO_REPAIR, Headline.ANDROID_AUTO_NOT_CALLING,
         Headline.ANDROID_AUTO_NO_VIDEO,
-        Headline.DASH_TAKEN, Headline.DASH_NAME_NEEDED, Headline.WIFI_OFF -> ERROR
+        Headline.DASH_TAKEN, Headline.DASH_NAME_NEEDED, Headline.WIFI_OFF, Headline.POD_PIN_NEEDED, Headline.POD_GAVE_UP -> ERROR
+        Headline.POD_BLUETOOTH_OFF -> ERROR
         else -> GOLD
     }
 
@@ -109,8 +119,11 @@ object ProjectionNotification {
         )
     }
 
-    fun build(context: Context, headline: Headline, subText: String? = null, startedElapsed: Long? = null, card: Boolean = false): Notification {
-        val (title, text) = contentFor(headline, card)
+    @Suppress("LongParameterList") // the run's mode (the wallpaper's, the pod's) rides along with the headline and the marks
+    fun build(
+        context: Context, headline: Headline, subText: String? = null, startedElapsed: Long? = null, card: Boolean = false, pod: Boolean = false,
+    ): Notification {
+        val (title, text) = contentFor(headline, card, pod)
         // The notice of the guided repair opens Android Auto's settings by the app (the rider's way back is then noted, to dial at once); the others open the app.
         val open = if (headline == Headline.ANDROID_AUTO_REPAIR) openAaSettings(context) else PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
@@ -186,15 +199,16 @@ object ProjectionNotification {
         context.getSystemService(NotificationManager::class.java).cancel(ID_PICTURE_QUESTION)
     }
 
-    /** Told once, apart from the ongoing one (which goes with the service): the projection stopped because the dash stayed gone. */
-    fun showStoppedNoDash(context: Context, minutes: Int) {
+    /** Told once, apart from the ongoing one (which goes with the service): the projection stopped because the dash (with [pod], the Tripper Pod) stayed gone. */
+    fun showStoppedNoDash(context: Context, minutes: Int, pod: Boolean = false) {
         createChannel(context)
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
         )
+        val words = if (pod) R.plurals.notif_text_no_pod_stopped else R.plurals.notif_text_no_dash_stopped
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setContentTitle(context.getString(R.string.notif_title_no_dash_stopped))
-            .setContentText(context.resources.getQuantityString(R.plurals.notif_text_no_dash_stopped, minutes, minutes))
+            .setContentText(context.resources.getQuantityString(words, minutes, minutes))
             .setSmallIcon(R.drawable.ic_stat_reau)
             .setContentIntent(open)
             .setAutoCancel(true)
@@ -402,20 +416,20 @@ object ProjectionNotification {
     }
 
     /**
-     * Told once per trip when the phone's battery is at [pct] percent with no charger ([BatteryLowWatch]), in the alert channel so it is heard with the
+     * Told once per fall (armed again after a rise to 20 %) when the phone's battery is at [pct] percent with no charger, or falling with one that does not keep up ([plugged]; [BatteryLowWatch]), in the alert channel so it is heard with the
      * screen off in a pocket (the ride of 25/11/2026 went from 12 % to 4 % in 2 minutes and the phone shut REau down). Nothing is posted when the rider has
      * the app's notifications off (Android 13 and later: no POST_NOTIFICATIONS); the answer says whether it was posted, for the ride log. It stays while the
      * projection runs (a resume after a death by the system keeps it, and does not post it again); [clearBatteryLow] takes it away when the projection ends, so a
      * notice about a ride that is over (and a phone that may be charging by now) is not left in the bar (26/11/2026).
      */
-    fun showBatteryLow(context: Context, pct: Int): Boolean {
+    fun showBatteryLow(context: Context, pct: Int, plugged: Boolean): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java)
         if (!manager.areNotificationsEnabled()) return false
         createAlertChannel(context)
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
         )
-        val text = context.getString(R.string.notif_text_battery_low, pct)
+        val text = context.getString(if (plugged) R.string.notif_text_battery_low_plugged else R.string.notif_text_battery_low, pct)
         val notification = Notification.Builder(context, ALERT_CHANNEL_ID)
             .setContentTitle(context.getString(R.string.notif_title_battery_low))
             .setContentText(text)
@@ -432,7 +446,7 @@ object ProjectionNotification {
     }
 
     /** One notice in the alert channel (sound and vibration), in the colour of a warning; its tap opens the app. */
-    private fun showAlert(context: Context, id: Int, title: Int, text: Int) {
+    internal fun showAlert(context: Context, id: Int, title: Int, text: Int) {
         createAlertChannel(context)
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
@@ -463,8 +477,9 @@ object ProjectionNotification {
     }
 
     /** Shows [headline] in place of the last one; nothing for a stopped projection, whose service is going. */
-    fun show(context: Context, headline: Headline, subText: String? = null, startedElapsed: Long? = null, card: Boolean = false) {
+    @Suppress("LongParameterList") // as [build]
+    fun show(context: Context, headline: Headline, subText: String? = null, startedElapsed: Long? = null, card: Boolean = false, pod: Boolean = false) {
         if (headline == Headline.STOPPED || headline == Headline.PROBLEM) return
-        context.getSystemService(NotificationManager::class.java).notify(ID, build(context, headline, subText, startedElapsed, card))
+        context.getSystemService(NotificationManager::class.java).notify(ID, build(context, headline, subText, startedElapsed, card, pod))
     }
 }

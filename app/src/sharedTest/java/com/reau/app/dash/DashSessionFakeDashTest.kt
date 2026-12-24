@@ -1,5 +1,6 @@
 package com.reau.app.dash
 
+import com.reau.app.util.MonotonicClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -165,13 +166,23 @@ class DashSessionFakeDashTest {
         s.startStreaming()
         fake.ackIdrFrame() // keep the RX watchdog happy while we measure cadence
 
-        val before = fake.countOf(0x06, 0x08)  // heartbeat's own TLV, HB_0049's "06 08 0001 05" marker
-        runBlocking { delay(3_200) }
-        val after = fake.countOf(0x06, 0x08)
-
-        // ~1 Hz over ~3.2s -- generous bounds for real scheduler jitter on a shared CI/emulator, but
-        // proves it neither stalls nor free-runs.
-        assertTrue("expected ~3 heartbeats in 3.2s, got ${after - before}", (after - before) in 2..5)
+        // The heartbeat's own TLV, HB_0049's "06 08 0001 05" marker. The status is said again unchanged on every second lap of the 1 Hz loop (SendOnChange.REFRESH_MS, 1.5 s), so its
+        // packets come about 2 s apart. A window of a fixed length with a count in it (2 to 5 in 3.2 s, as this test was) has its second packet 0.2 s from the window's end, and a slow
+        // runner (the coverage job) turned that into one packet. So it waits for the packets themselves and bounds only what a slow machine cannot change: they always come (the wait ends in
+        // a failure otherwise, so the loop neither stalls nor dies), and two are never closer than the reinforcement (the loop neither free-runs nor says it at every lap), the gap read from
+        // the moments the fake dash received them, not from the moment this thread looked.
+        val before = fake.countOf(0x06, 0x08)
+        // The dash speaks now and then, as the real one does: the RX watchdog (4 s of silence) would end the session before the third packet otherwise.
+        var lastAckAtMs = MonotonicClock.nowMs()
+        val heartbeats = {
+            if (MonotonicClock.nowMs() - lastAckAtMs >= 500) { fake.ackPFrame(); lastAckAtMs = MonotonicClock.nowMs() }
+            fake.countOf(0x06, 0x08)
+        }
+        val count = waitUntil(timeoutMs = 15_000, intervalMs = 20, state = heartbeats, predicate = { it >= before + 3 })
+        assertTrue("${count - before} of 3 heartbeats came in 15 s (the loop stalled), state ${s.state.value}", count >= before + 3)
+        // The gap of the last two, not of the first two: the first packet may be the loop's own, sent a lap before the stream began (the stream says everything again, so the next lap sends again, 1 s later and not 1.5).
+        val (_, second, third) = fake.arrivalsMs(0x06, 0x08).drop(before).take(3)
+        assertTrue("two heartbeats came ${third - second} ms apart: the loop sends them faster than the 1.5 s of the reinforcement", third - second >= 1_350)
     }
 
     // ── sendRealPhoneStatus: the fake dash sees the right bytes on the wire in both cases ──
@@ -237,6 +248,21 @@ class DashSessionFakeDashTest {
         assertEquals(DashState.ERROR, state)
     }
 
+    /**
+     * Starts the stream with the dash just heard, and the ack in: the ack is sent while the session is still READY and waited for (its count of the dash's packets goes up, which
+     * is after the time of the last one was taken), and only then does the stream start. The old order (start, then ack) raced the session's own look: the dash's last packet
+     * was then about 2 s old (the navigation's entry takes that long), the look every [DashSession.Timing.watchdogTickMs] found a silence of the 600 ms the test holds the video
+     * from, and held it before the ack was taken; on a loaded machine the ack came after that look, the video was resumed, and what the test counts from the silence began with a
+     * resume that was no one's of the silence.
+     */
+    private fun startStreamingWithTheDashJustHeard(s: DashSession, fake: FakeDashPeer) {
+        val heard = s.stats.totals().rx
+        fake.ackIdrFrame()
+        val after = waitUntil(state = { s.stats.totals().rx }, predicate = { it > heard })
+        assertTrue("the ack of the fake dash was heard before the stream starts (rx $heard, then $after)", after > heard)
+        s.startStreaming()
+    }
+
     @Test
     fun withTheReactionOnAQuietDashHoldsTheVideoButNotTheHeartbeat_AndWhenItSpeaksTheVideoGoesAgainWithNoReconnection() {
         // The ride of 04/12/2026: the dash quiet with its Wi-Fi joined. The hold of the video is the output's (RtpOutputSuspendTest); here the session's part: it says so at once, the
@@ -250,8 +276,7 @@ class DashSessionFakeDashTest {
         s.onVideoResume = { resumed.incrementAndGet() }
         s.connect("DashFake")
         waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
-        s.startStreaming()
-        fake.ackIdrFrame()
+        startStreamingWithTheDashJustHeard(s, fake)
 
         waitUntil(timeoutMs = 6_000, state = { held.get() }, predicate = { it >= 1 })
         assertEquals("the video is held once for the silence", 1, held.get())
@@ -268,6 +293,32 @@ class DashSessionFakeDashTest {
     }
 
     @Test
+    fun aDashQuietWhenTheStreamBeginsIsNotHeldForTheSilenceThatCameBeforeItButOnlyForThatOfTheStreamItself() {
+        // The panel quiet at the entry: its last packet is older than the limit when the stream starts (the entry into the navigation takes about 2 s after the authentication).
+        // The video is held only once the limit has passed counting from the start of the stream, never in the first lap; and the silence after the start still holds it.
+        val pauseMs = 1_500L
+        val timing = DashSession.Timing(watchdogTickMs = 200, silencePauseMs = pauseMs, quietWatchdogMs = 30_000, reaffirmMs = 300)
+        val (s, _) = newSession(timing = timing)
+        val heldAtMs = java.util.concurrent.atomic.AtomicLong(0L)
+        s.quietReaction = { true }
+        s.onVideoHold = { heldAtMs.compareAndSet(0L, MonotonicClock.nowMs()) }
+        s.connect("DashFake")
+        val ready = waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+        assertEquals(DashState.READY, ready)
+        runBlocking { delay(2 * pauseMs) } // the fake dash says nothing more: its last packet is now older than the limit
+        assertEquals("nothing was held while the session only waited to stream", 0L, heldAtMs.get())
+        val startedAtMs = MonotonicClock.nowMs()
+        s.startStreaming()
+
+        waitUntil(timeoutMs = 8_000, state = { heldAtMs.get() }, predicate = { it != 0L })
+        assertTrue("the silence of the stream itself holds the video", heldAtMs.get() != 0L)
+        assertTrue(
+            "held ${heldAtMs.get() - startedAtMs} ms into the stream: not before the limit of $pauseMs ms, counted from its start",
+            heldAtMs.get() - startedAtMs >= pauseMs,
+        )
+    }
+
+    @Test
     fun aSessionTornDownWithTheVideoHeldStartsTheNextStreamWithNothingHeld() {
         val timing = DashSession.Timing(watchdogTickMs = 200, silencePauseMs = 600, quietWatchdogMs = 20_000, reaffirmMs = 300)
         val (s, fake) = newSession(timing = timing)
@@ -276,8 +327,7 @@ class DashSessionFakeDashTest {
         s.onVideoHold = { held.incrementAndGet() }
         s.connect("DashFake")
         waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
-        s.startStreaming()
-        fake.ackIdrFrame()
+        startStreamingWithTheDashJustHeard(s, fake)
         waitUntil(timeoutMs = 6_000, state = { held.get() }, predicate = { it >= 1 })
         assertEquals("the video is held", true, s.holdingVideo)
 
@@ -393,13 +443,15 @@ class DashSessionFakeDashTest {
     @Test
     fun onlyTheFirstVideoLoopOfAReconnectionIsToRampItsKeyframes() {
         val (s, _) = newSession()
+        // startStreaming does nothing unless the session is READY, so each wait says it plainly (and has room for a loaded machine): a late or failed
+        // authentication must show as that, not as "the stream did not ramp".
         s.connect("DashFake")
-        waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+        assertEquals("the first connection reaches READY", DashState.READY, waitUntil(timeoutMs = 20_000, state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR }))
         s.startStreaming()
         assertEquals("the first stream of the projection starts at the full bitrate", false, s.takeRestream())
         s.disconnect()
         s.connect("DashFake")
-        waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+        assertEquals("the reconnection reaches READY", DashState.READY, waitUntil(timeoutMs = 20_000, state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR }))
         s.startStreaming()
         assertEquals("the stream after a reconnection ramps", true, s.takeRestream())
         assertEquals("the loops built again for a change of pace do not", false, s.takeRestream())
@@ -487,12 +539,15 @@ class DashSessionFakeDashTest {
         val jpeg = ByteArray(60_000) { (it % 251).toByte() }
         val slices = com.reau.app.dash.protocol.DashCommands.albumArtChunks(jpeg).size
         s.updateNowPlaying("Song", "Album", "Band", coverJpeg = jpeg)
-        waitUntil(state = { fake.countOf(0x05, 0x40) }, predicate = { it >= 1 })
-        val callsBefore = fake.countOf(0x05, 0x21)
+        val firstSlices = waitUntil(state = { fake.countOf(0x05, 0x40) }, predicate = { it >= 1 })
+        assertTrue("the picture's first slice went out (else the test proves nothing): $firstSlices of $slices", firstSlices >= 1)
+        // The call card's own packet (05 4D, sent only with the card): the 1 Hz heartbeat also carries a 05 21, out of the monitor, so counting that
+        // would see a "call" while the picture still held the card back.
+        val callsBefore = fake.countOf(0x05, 0x4D)
 
         s.showCaller("Ana")
 
-        waitUntil(state = { fake.countOf(0x05, 0x21) }, predicate = { it > callsBefore })
+        waitUntil(state = { fake.countOf(0x05, 0x4D) }, predicate = { it > callsBefore })
         assertTrue("the call card came before the picture's last slice", fake.countOf(0x05, 0x40) < slices)
     }
 

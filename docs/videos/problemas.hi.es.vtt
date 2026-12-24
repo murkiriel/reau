@@ -1,0 +1,98 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:05.467
+Problemas de instalación y de Wi-Fi de REau, y cómo resolverlos
+
+2
+00:00:05.467 --> 00:00:13.867
+1. Play Protect bloqueó la instalación. Toca el botón de abajo, Entendido
+
+3
+00:00:13.867 --> 00:00:21.600
+En Play Store, pausa el análisis de apps, instala el APK otra vez y reactiva Play Protect
+
+4
+00:00:21.600 --> 00:00:28.733
+2. Servidor de Android Auto apagado: REau avisa que Android Auto no se encendió
+
+5
+00:00:28.733 --> 00:00:32.867
+Toca Abrir los ajustes de Android Auto
+
+6
+00:00:32.867 --> 00:00:39.467
+En el menú de tres puntos, toca Iniciar servidor de la unidad principal
+
+7
+00:00:39.467 --> 00:00:51.000
+¿Reiniciaste el teléfono? El servidor se apaga y el aviso vuelve: enciéndelo otra vez a mano. REau se conecta solo cuando responde
+
+8
+00:00:51.000 --> 00:01:03.333
+3. ¿El menú no muestra Iniciar servidor? El modo desarrollador de Android Auto está apagado. Baja hasta el final y toca diez veces en Versión
+
+9
+00:01:03.333 --> 00:01:10.600
+Confirma con OK. El modo desarrollador del teléfono no sirve: tiene que ser el de Android Auto
+
+10
+00:01:10.600 --> 00:01:22.000
+4. Después de Apagar, Android Auto tarda hasta un minuto en cerrar la sesión anterior. REau avisa y reintenta solo
+
+11
+00:01:22.000 --> 00:01:32.267
+Para no esperar, en el menú de tres puntos toca Parar servidor unidad principal y luego Iniciar
+
+12
+00:01:32.267 --> 00:01:42.467
+5. Android Auto sin respuesta o sin imagen: en Ajustes, Apps, Android Auto, toca Forzar detención
+
+13
+00:01:42.467 --> 00:01:49.667
+Después, apaga y enciende REau. En Batería, elige Sin restricciones
+
+14
+00:01:49.667 --> 00:01:56.000
+6. Si REau muestra este aviso, una VPN lo retiene
+
+15
+00:01:56.000 --> 00:02:03.933
+Apaga la VPN o deja a REau fuera de ella, con túnel dividido, y reconecta la VPN
+
+16
+00:02:03.933 --> 00:02:12.400
+7. Wi-Fi del tablero no encontrado: enciende la llave de la moto y revisa el Wi-Fi y la ubicación del teléfono
+
+17
+00:02:12.400 --> 00:02:18.400
+En Datos de la moto, toca Mostrar para comprobar el nombre completo de la red
+
+18
+00:02:18.400 --> 00:02:26.200
+Si cambiaste de moto o hay más de un tablero cerca, toca Olvidar y busca de nuevo
+
+19
+00:02:26.200 --> 00:02:32.800
+La primera vez, Android pregunta Conectar al dispositivo: toca Conectar
+
+20
+00:02:32.800 --> 00:02:42.800
+8. Si aparece Otra app tiene el tablero, detén la transmisión de la otra app al tablero. REau reintenta solo
+
+21
+00:02:42.800 --> 00:02:50.933
+El tablero puede haberse trabado: apaga la moto con la llave, espera unos veinte segundos y enciéndela de nuevo
+
+22
+00:02:50.933 --> 00:03:03.400
+9. Si el tablero muestra IMAGEN CONGELADA o la app dice Sin imagen nueva, Android Auto dejó de mandar la imagen. Normalmente vuelve sola
+
+23
+00:03:03.400 --> 00:03:13.467
+10. Si encendiste el servidor de red, REau no busca el tablero: apaga ese interruptor para usar la moto
+
+24
+00:03:13.467 --> 00:03:19.000
+Hay más respuestas en las preguntas frecuentes de REau
+

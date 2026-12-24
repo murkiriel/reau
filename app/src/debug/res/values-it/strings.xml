@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Traduzione senza revisione di madrelingua (15/12/2026). -->
+<!-- Solo build di debug (src/debug). -->
+<resources>
+    <string name="debug_warn_title">Prova gli avvisi</string>
+    <string name="debug_warn_sub">Ogni pulsante fa partire la notifica vera. Controlla il suono, la vibrazione a schermo spento e in tasca, e il canale.</string>
+    <string name="debug_warn_dash_stuck">Cruscotto bloccato</string>
+    <string name="debug_warn_phone_hot">Telefono caldo</string>
+    <string name="debug_warn_no_dash">Cruscotto sparito, proiezione ferma</string>
+    <string name="debug_warn_channel">Apri il canale degli avvisi</string>
+    <string name="debug_fault_title">Simula guasti</string>
+    <string name="debug_fault_sub">Con la proiezione in corso. REau dovrebbe riprendersi da solo.</string>
+    <string name="debug_fault_decoder">Blocca il decoder</string>
+    <string name="debug_fault_keyframe">Chiedi un fotogramma intero</string>
+    <string name="debug_fault_decoder_what">Blocca il decoder: la sorveglianza lo riavvia in 3 s.</string>
+    <string name="debug_fault_keyframe_what">Chiedi un fotogramma intero: chiede ad Android Auto un fotogramma chiave.</string>
+    <string name="debug_warn_pod_sub">Ogni pulsante fa partire l\'avviso di quel caso nel canale degli avvisi, con le parole dell\'app; \"Pod perso\" dice anche la sua frase se gli avvisi vocali sono attivi. Controlla il suono, la vibrazione a schermo spento e in tasca, e il canale.</string>
+    <string name="debug_pod_lost">Pod perso</string>
+    <string name="debug_pod_pin_refused">PIN del Pod rifiutato</string>
+    <string name="debug_pod_pin_timeout">PIN del Pod non scritto</string>
+    <string name="debug_pod_not_found">Pod non trovato</string>
+    <string name="debug_fault_pod_what">I pulsanti del Pod: per 45 s a REau viene detto che il Pod è perso, che il suo PIN è stato rifiutato, che nessun PIN è stato scritto o che il Pod non è stato trovato, e lo mostra come farebbe davvero (schermata, notifica); poi torna lo stato reale. La voce dice \"Pod perso\" solo se la moto si è mossa negli ultimi secondi, quindi da ferma non la sentirai qui: usa \"Prova gli avvisi\". Il collegamento in sé non viene toccato.</string>
+    <string name="debug_pod_arrow_title">Prova le frecce del Pod</string>
+    <string name="debug_pod_arrow_sub_off">Solo con il Pod pronto. Attiva la proiezione e aspetta il Pod. Scorri le manovre, ognuna con la sua distanza, e fotografa il Pod con la moto ferma; Ferma restituisce la guida vera.</string>
+    <string name="debug_pod_arrow_sub_idle">Solo con il Pod pronto. Scorri le manovre, ognuna con la sua distanza, e fotografa il Pod con la moto ferma; Ferma restituisce la guida vera.</string>
+    <string name="debug_arrow_title">Prova le frecce del cruscotto</string>
+    <string name="debug_arrow_sub_off">Solo con il cruscotto connesso. Attiva la proiezione e aspetta il cruscotto. Scorri le frecce delle manovre e fotografa il cruscotto con la moto ferma; Ferma restituisce la freccia vera.</string>
+    <string name="debug_arrow_sub_idle">Solo con il cruscotto connesso. Scorri le frecce delle manovre e fotografa il cruscotto con la moto ferma; Ferma restituisce la freccia vera.</string>
+    <string name="debug_arrow_sending">Invio di %1$s</string>
+    <string name="debug_arrow_previous">Precedente</string>
+    <string name="debug_arrow_next">Successiva</string>
+    <string name="debug_arrow_stop">Ferma</string>
+    <string name="debug_arrow_unnamed">ancora senza nome: annota cosa disegna il cruscotto</string>
+    <string name="debug_arrow_hidden">nasconde il fumetto</string>
+    <string name="debug_brand_title">Simula la marca del telefono</string>
+    <string name="debug_brand_sub">Fa leggere all\'app un\'altra marca, per vedere il predefinito e l\'avviso della modalità blocco e la scheda e la pagina \"Tieni REau in esecuzione\" come li vedrebbe un motociclista di quella marca (una per famiglia: Xiaomi per Redmi e POCO, realme per OPPO e OnePlus, vivo per iQOO, Huawei per Honor). Il telefono deve essersi collegato una volta al cruscotto perché compaia la scheda. Il registro dice, in ogni sessione, quando una marca è simulata. La scelta resta dopo i riavvii dell\'app e del telefono, finché non scegli di nuovo quella vera.</string>
+    <string name="debug_brand_real">Quella vera</string>
+    <string name="debug_brand_xiaomi">Come Xiaomi</string>
+    <string name="debug_brand_realme">Come realme</string>
+    <string name="debug_brand_vivo">Come vivo</string>
+    <string name="debug_brand_huawei">Come Huawei</string>
+    <string name="debug_brand_again_title">Scheda per tenere REau attivo</string>
+    <string name="debug_brand_again_sub">Dimentica la risposta all\'avviso, così la scheda torna nella schermata principale (serve una marca Xiaomi o realme, simulata o vera). Su un Motorola simulato come Xiaomi, il pulsante Avvio automatico fallisce nelle due schermate del produttore e ricade sui dettagli dell\'app: è la catena che funziona, e il registro lo dice.</string>
+    <string name="debug_brand_again">Mostra di nuovo la scheda</string>
+</resources>

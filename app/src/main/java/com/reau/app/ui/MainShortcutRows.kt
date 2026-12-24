@@ -13,24 +13,36 @@ import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.ui.components.ShortcutTile
 
-/** The six shortcuts' rows. */
+/** The shortcuts' rows: eight in the dash mode, seven in the pod mode, "Seus dados" the last one. */
 @Composable
 @Suppress("LongParameterList")
 internal fun ShortcutRows(
     single: Boolean, extras: MainExtras, say: (String) -> Unit, onOpenAndroidAutoSettings: () -> Unit, onOpenSettings: () -> Unit,
-    unavailable: String?, screenTitle: String, permissions: String, wifi: String, aaSub: String, weather: String,
+    unavailable: String?, screenTitle: String, permissions: String, wifi: String, aaSub: String, weather: String, podData: PodDataTile? = null,
 ) {
+    // In the pod mode ([podData] is only there then) the words of the panel (its fit, its settings) are the pod's.
+    val pod = podData != null
     TileRow(single, {
         ShortcutTile(
-            R.drawable.ic_ms_fit_screen, screenTitle, stringResource(R.string.tile_aa_screen_sub), extras.onShowAndroidAuto, it,
+            R.drawable.ic_ms_fit_screen, screenTitle, stringResource(if (pod) R.string.tile_aa_screen_sub_pod else R.string.tile_aa_screen_sub),
+            extras.onShowAndroidAuto, it,
             enabled = unavailable == null, reason = unavailable, onUnavailable = { why -> say("$screenTitle: ${why.lowercase()}.") },
             tag = "show_aa_screen",
         )
     }, {
-        ShortcutTile(
-            R.drawable.ic_ms_two_wheeler, stringResource(R.string.tile_wifi), wifi,
-            extras.onOpenWifi, it, tag = "tile_wifi",
-        )
+        if (podData == null) {
+            ShortcutTile(
+                R.drawable.ic_ms_two_wheeler, stringResource(R.string.tile_wifi), wifi,
+                extras.onOpenWifi, it, tag = "tile_wifi",
+            )
+        } else {
+            // The Tripper Pod mode: dimmed until the pod has answered (or one is kept), and a tap says why.
+            val title = stringResource(R.string.tile_wifi)
+            ShortcutTile(
+                R.drawable.ic_ms_two_wheeler, title, podData.sub, extras.onOpenWifi, it,
+                enabled = podData.on, reason = podData.sub, onUnavailable = { why -> say("$title: ${why.lowercase()}.") }, tag = "tile_wifi",
+            )
+        }
     })
     TileRow(single, {
         ShortcutTile(
@@ -39,24 +51,37 @@ internal fun ShortcutRows(
         )
     }, {
         ShortcutTile(
-            R.drawable.ic_ms_tune, stringResource(R.string.action_settings), stringResource(R.string.tile_settings_sub), onOpenSettings, it,
+            R.drawable.ic_ms_tune, stringResource(R.string.action_settings),
+            stringResource(if (pod) R.string.tile_settings_sub_pod else R.string.tile_settings_sub), onOpenSettings, it,
             tag = "open_settings",
         )
     })
+    // The wallpaper is the dash's only (the pod gets no picture): in the pod mode the weather takes its place and "Seus dados" is alone on the last line.
     TileRow(single, {
         ShortcutTile(R.drawable.ic_ms_shield, stringResource(R.string.tile_permissions), permissions, extras.onOpenPermissions, it, tag = "open_permissions")
-    }, {
-        ShortcutTile(
-            R.drawable.ic_ms_lock, stringResource(R.string.tile_data), stringResource(R.string.tile_data_sub), extras.onOpenAboutData, it,
-            tag = "open_about_data",
-        )
-    })
-    TileRow(single, {
-        ShortcutTile(
-            R.drawable.ic_ms_weather, stringResource(R.string.tile_weather), weather, extras.onOpenWeather, it,
-            tag = "tile_weather",
-        )
-    }, null)
+    }, { if (pod) WeatherTile(weather, extras, it) else WallpaperTile(extras, it) })
+    TileRow(single, { if (pod) DataTile(extras, it) else WeatherTile(weather, extras, it) }, if (pod) null else { m -> DataTile(extras, m) })
+}
+
+@Composable
+private fun WallpaperTile(extras: MainExtras, modifier: Modifier) {
+    ShortcutTile(
+        R.drawable.ic_ms_image, stringResource(R.string.group_card), stringResource(R.string.tile_card_sub), extras.onOpenWallpaper, modifier,
+        tag = "open_wallpaper",
+    )
+}
+
+@Composable
+private fun WeatherTile(weather: String, extras: MainExtras, modifier: Modifier) {
+    ShortcutTile(R.drawable.ic_ms_weather, stringResource(R.string.tile_weather), weather, extras.onOpenWeather, modifier, tag = "tile_weather")
+}
+
+@Composable
+private fun DataTile(extras: MainExtras, modifier: Modifier) {
+    ShortcutTile(
+        R.drawable.ic_ms_lock, stringResource(R.string.tile_data), stringResource(R.string.tile_data_sub), extras.onOpenAboutData, modifier,
+        tag = "open_about_data",
+    )
 }
 
 /** Two shortcuts side by side, of the same height; or one to a line with [single]. */

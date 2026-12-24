@@ -14,6 +14,15 @@
     <string name="debug_fault_keyframe">पूरा फ़्रेम माँगें</string>
     <string name="debug_fault_decoder_what">डिकोडर अटकाएँ: निगरानी उसे 3 s में दोबारा शुरू करती है।</string>
     <string name="debug_fault_keyframe_what">पूरा फ़्रेम माँगें: Android Auto से कीफ़्रेम माँगता है।</string>
+    <string name="debug_warn_pod_sub">हर बटन उस स्थिति की सूचना अलर्ट चैनल में ऐप के अपने शब्दों के साथ भेजता है; बोलकर अलर्ट चालू हों तो \"Pod खो गया\" अपना वाक्य भी बोलता है। आवाज़, स्क्रीन बंद और जेब में कंपन, और चैनल जाँचें।</string>
+    <string name="debug_pod_lost">Pod खो गया</string>
+    <string name="debug_pod_pin_refused">Pod का PIN अस्वीकृत</string>
+    <string name="debug_pod_pin_timeout">Pod का PIN नहीं डाला</string>
+    <string name="debug_pod_not_found">Pod नहीं मिला</string>
+    <string name="debug_fault_pod_what">Pod के बटन: 45 सेकंड तक REau को बताया जाता है कि Pod खो गया, उसका PIN अस्वीकृत हुआ, कोई PIN नहीं डाला गया या Pod मिला ही नहीं, और वह इसे असली की तरह दिखाता है (स्क्रीन, सूचना); फिर असली स्थिति लौट आती है। आवाज़ \"Pod खो गया\" तभी बोलती है जब बाइक पिछले कुछ सेकंड में चली हो, इसलिए खड़ी बाइक पर यहाँ आप इसे नहीं सुनेंगे: \"चेतावनियाँ आज़माएँ\" इस्तेमाल करें। कनेक्शन को छुआ नहीं जाता।</string>
+    <string name="debug_pod_arrow_title">Pod के तीर जाँचें</string>
+    <string name="debug_pod_arrow_sub_off">सिर्फ़ तब, जब Pod तैयार हो। प्रोजेक्शन शुरू करें और Pod का इंतज़ार करें। हर मोड़ को उसकी दूरी के साथ आगे बढ़ाएँ और बाइक रुकी हो तब Pod की तस्वीर लें; रोकें असली मार्गदर्शन लौटा देता है।</string>
+    <string name="debug_pod_arrow_sub_idle">सिर्फ़ तब, जब Pod तैयार हो। हर मोड़ को उसकी दूरी के साथ आगे बढ़ाएँ और बाइक रुकी हो तब Pod की तस्वीर लें; रोकें असली मार्गदर्शन लौटा देता है।</string>
     <string name="debug_arrow_title">डैश के तीर आज़माएँ</string>
     <string name="debug_arrow_sub_off">सिर्फ़ डैश जुड़ा होने पर। प्रोजेक्शन शुरू करें और डैश का इंतज़ार करें। मोड़ के तीर एक-एक करके देखें और बाइक रुकी हो तब डैश की तस्वीर लें; रोकें दबाने पर असली तीर लौट आता है।</string>
     <string name="debug_arrow_sub_idle">सिर्फ़ डैश जुड़ा होने पर। मोड़ के तीर एक-एक करके देखें और बाइक रुकी हो तब डैश की तस्वीर लें; रोकें दबाने पर असली तीर लौट आता है।</string>

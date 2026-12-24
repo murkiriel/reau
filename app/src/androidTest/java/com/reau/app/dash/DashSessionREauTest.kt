@@ -98,8 +98,13 @@ class DashSessionREauTest {
         assertTrue(zooms().all { it.value.single().toInt() and 0xFF == 0x30 })
     }
 
+    /**
+     * The projection flag (05 56 = 0x55) is asked for by a loop of 4 Hz ([PROJECTION_LAP_MS]), but with "send only what changed" the ask is answered yes only when the flag changed
+     * or [SendOnChange.REFRESH_MS] has passed since it last went (a shown field is said again every 1.5 s, as its first lap that finds it due: 1.5 to 1.75 s apart, every second lap of the
+     * 1 Hz loops being about 2 s; validated on the bike). So in [WINDOW_MS] it goes about [WINDOW_MS] / 1.5 s times, and never at the 16 a lap's worth would be.
+     */
     @Test
-    fun theProjectionKeepAliveRepeatsAtAboutFourHertzWhileStreaming() {
+    fun theProjectionFlagIsSaidAgainEveryReinforcementAndNotEveryLapWhileStreaming() {
         val (s, fake) = connected()
         // No video here: the dash talks, as a real one does, so the 4 s watchdog keeps the session.
         scope.launch { while (isActive) { fake.ackPFrame(); delay(500) } }
@@ -110,12 +115,13 @@ class DashSessionREauTest {
         s.startStreaming()
         runBlocking { delay(500) }
         val start = projectionFrames()
-        runBlocking { delay(4_000) }
-        val inFourSeconds = projectionFrames() - start
+        runBlocking { delay(WINDOW_MS) }
+        val inTheWindow = projectionFrames() - start
 
-        // 4 Hz for 4 s is 16; without it the dash sleeps. Wide enough for a loaded emulator, narrow enough to
-        // tell 4 Hz from the 1 Hz of the other keep-alives and from a loop with no pause.
-        assertTrue("projection frames in 4 s: $inFourSeconds", inFourSeconds in 12..20)
+        // Fewest: each go a lap late and one more lap for a loaded phone (two laps over the reinforcement). Most: each go on time, and one more for a window that starts just before one.
+        val fewest = (WINDOW_MS / (SendOnChange.REFRESH_MS + 2 * PROJECTION_LAP_MS)).toInt()
+        val most = ((WINDOW_MS + SendOnChange.REFRESH_MS - 1) / SendOnChange.REFRESH_MS).toInt() + 1
+        assertTrue("projection flags in ${WINDOW_MS / 1_000} s: $inTheWindow, expected $fewest..$most", inTheWindow in fewest..most)
     }
 
     /**
@@ -193,5 +199,13 @@ class DashSessionREauTest {
         mark = after(1_500)
         assertEquals("guiding, media mode", turn, glyphs(mark).last())
         assertEquals(DashState.STREAMING, s.state.value)
+    }
+
+    private companion object {
+        /** The loop that asks for the projection flag runs every 250 ms (the app's own lap, 4 Hz). */
+        const val PROJECTION_LAP_MS = 250L
+
+        /** How long the flag is counted. */
+        const val WINDOW_MS = 4_000L
     }
 }

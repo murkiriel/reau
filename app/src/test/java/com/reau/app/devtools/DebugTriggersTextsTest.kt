@@ -16,7 +16,7 @@ import org.junit.Test
  */
 class DebugTriggersTextsTest {
     private val root = File("src")
-    private val folders = mapOf("en" to "values", "pt" to "values-pt", "es" to "values-es", "hi" to "values-hi")
+    private val folders = mapOf("en" to "values", "pt" to "values-pt", "es" to "values-es", "hi" to "values-hi", "it" to "values-it", "th" to "values-th", "de" to "values-de", "fr" to "values-fr", "id" to "values-in", "ko" to "values-ko")
 
     private fun strings(folder: String): Map<String, String> =
         Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
@@ -28,6 +28,9 @@ class DebugTriggersTextsTest {
         "debug_fault_decoder_what", "debug_fault_keyframe_what",
         "debug_arrow_title", "debug_arrow_sub_off", "debug_arrow_sub_idle", "debug_arrow_sending", "debug_arrow_previous", "debug_arrow_next",
         "debug_arrow_stop", "debug_arrow_unnamed", "debug_arrow_hidden",
+        // The Pod's cases and arrow test (13/12/2026).
+        "debug_warn_pod_sub", "debug_pod_lost", "debug_pod_pin_refused", "debug_pod_pin_timeout", "debug_pod_not_found", "debug_fault_pod_what",
+        "debug_pod_arrow_title", "debug_pod_arrow_sub_off", "debug_pod_arrow_sub_idle",
         "debug_brand_title", "debug_brand_sub", "debug_brand_real", "debug_brand_xiaomi", "debug_brand_realme", "debug_brand_vivo", "debug_brand_huawei",
         "debug_brand_again_title", "debug_brand_again_sub", "debug_brand_again",
     )
@@ -69,6 +72,20 @@ class DebugTriggersTextsTest {
     }
 
     @Test
+    fun `the Pod's lines say what they do, in the four languages, with the Pod's own words`() {
+        val pt = strings("values-pt")
+        assertEquals(listOf("Pod perdido", "PIN do Pod recusado", "PIN do Pod não digitado", "Pod não achado"),
+            listOf("debug_pod_lost", "debug_pod_pin_refused", "debug_pod_pin_timeout", "debug_pod_not_found").map { pt[it] })
+        assertEquals("Testar as setas do Pod", pt["debug_pod_arrow_title"])
+        assertEquals("Test the Pod arrows", strings("values")["debug_pod_arrow_title"])
+        assertEquals("Probar las flechas del Pod", strings("values-es")["debug_pod_arrow_title"])
+        for ((lang, folder) in folders) {
+            val texts = strings(folder)
+            for (key in listOf("debug_pod_arrow_sub_off", "debug_pod_arrow_sub_idle")) assertTrue("$lang/$key", texts.getValue(key).isNotBlank())
+        }
+    }
+
+    @Test
     fun `the arrow test's sending line takes the label`() {
         for ((lang, folder) in folders) assertTrue(lang, strings(folder).getValue("debug_arrow_sending").contains("%1\$s"))
     }
@@ -91,15 +108,28 @@ class DebugTriggersTextsTest {
         for (tag in listOf(
             "debug_fire_dash_stuck", "debug_fire_phone_hot", "debug_fire_no_dash", "debug_alert_channel", "debug_fire", "debug_fault_decoder",
             "debug_fault_focus", "debug_fault", "debug_arrow_previous", "debug_arrow_next", "debug_arrow_stop", "debug_arrow", "debug_arrow_off",
+            "debug_pod_arrow_previous", "debug_pod_arrow_next", "debug_pod_arrow_stop", "debug_pod_arrow", "debug_pod_arrow_off",
         )) assertTrue(tag, text.contains("\"$tag\""))
+        // The Pod's cases have their tags from the list of the cases: the buttons of the two groups, one for each.
+        for (case in listOf("pod_lost", "pod_pin_refused", "pod_pin_timeout", "pod_not_found")) {
+            assertTrue(case, text.contains("\"$case\"") && text.contains("\"debug_fire_\${it.tag}\"") && text.contains("\"debug_fault_\${it.tag}\""))
+        }
         val brand = File(root, "debug/java/com/reau/app/devtools/BrandFakeRows.kt").readText()
         for (tag in listOf("debug_brand", "debug_brand_real", "debug_brand_xiaomi", "debug_brand_realme", "debug_brand_vivo", "debug_brand_huawei", "debug_brand_again", "debug_brand_card")) assertTrue(tag, brand.contains("\"$tag\""))
     }
 
     @Test
+    fun `the warnings' group is given its line, the pod's or the dash's, and the faults' group its own`() {
+        val text = File(root, "debug/java/com/reau/app/devtools/DebugTriggers.kt").readText()
+        assertTrue("the line is chosen by the mode", "val sub = stringResource(if (pod) R.string.debug_warn_pod_sub else R.string.debug_warn_sub)" in text)
+        assertTrue("and it is the group's line", "ActionsRow(stringResource(R.string.debug_warn_title), buttons, sub = sub, tag = \"debug_fire\")" in text)
+        assertTrue("the faults' group has its own", "ActionsRow(stringResource(R.string.debug_fault_title), buttons, sub = faultLines, tag = \"debug_fault\")" in text)
+    }
+
+    @Test
     fun `the groups come in this order, warnings then faults then arrows then the brand`() {
         val text = File(root, "debug/java/com/reau/app/devtools/DebugTriggers.kt").readText()
-        val order = listOf("debug_warn_title", "debug_fault_title", "ArrowTestRow() }", "BrandFakeRows.ChoiceRow() }", "BrandFakeRows.CardAgainRow() }")
+        val order = listOf("debug_warn_title", "debug_fault_title", "ArrowTestRow() }", "PodArrowTestRow() }", "BrandFakeRows.ChoiceRow() }", "BrandFakeRows.CardAgainRow() }")
             .map { text.indexOf(it) }
         assertTrue(order.toString(), order.all { it >= 0 } && order == order.sorted())
     }

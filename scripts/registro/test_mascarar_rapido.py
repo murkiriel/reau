@@ -42,6 +42,14 @@ CASOS = [
     ("REAU is not RE_", "REAU is not RE_"),
     # a common network name and a MAC
     ('SSID: "CasaDoZe" up', 'SSID: "<rede>" up'),
+    # full review of 23/12/2026: a name with an apostrophe (a phone's own hotspot, called after its owner) went out whole, between double or single quotes
+    ("SSID: \"Ze's Phone\", up", 'SSID: "<rede>", up'),
+    ("ssid=\"D'Teste 5G\" x", 'ssid="<rede>" x'),
+    ("configKey=\"Ze's Phone\"WPA_PSK", 'configKey="<rede>"WPA_PSK'),
+    ("with SSID 'Ze's Phone' now, Ze's Phone again", "with SSID '<rede>' now, <rede> again"),
+    ("SSID 'Bar \"Do\" Ze' up", "SSID '<rede>' up"),
+    ("ssid='CasaDoZe' and 'other' stay", "ssid='<rede>' and 'other' stay"),
+    ("SSID: \"CasaDoZe\", the phone's own", "SSID: \"<rede>\", the phone's own"),
     (f"bssid {MAC_FF} ok", f"bssid {mascarar.MASK_MAC} ok"),
     # a MAC glued to a letter or a digit, with hyphens, and with no separator after its keyword; a date, a hash and a longer run stay (26/11/2026)
     (f"bssid=x{MAC_FF}", f"bssid=x{mascarar.MASK_MAC}"),

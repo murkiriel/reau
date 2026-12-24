@@ -85,13 +85,14 @@ class LockModeDefaultTest {
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
 
     @Test
-    fun `it is the first setting of the screen, after the section Experimental of the debug build`() {
-        val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText().substringAfter("NowStrip()").substringBefore("SnackbarHost(")
-        val groups = Regex("""\n\s+(\w+Group)\(""").findAll(screen).map { it.groupValues[1] }.toList()
-        // 03/12/2026: the section Experimental is above it, and it draws nothing in a release (ExperimentalSectionTest); in every build the lock mode is the first setting.
-        assertEquals("ExperimentalGroup", groups.first())
+    fun `it is the first setting of the screen, after the panel type group of the Dev build`() {
+        val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText().substringAfter("NowStrip(pod)").substringBefore("SnackbarHost(")
+        val groups = Regex("""->\s+(\w+Group)\(""").findAll(screen).map { it.groupValues[1] }.toList()
+        // 11/12/2026: the selector of the panel's type (the Dev build's, nothing in a release) is the first group; since 18/12/2026 the section Experimental is gone (the group Avançado is below the wallpaper's), so in every build the lock mode is the first setting after it.
+        assertEquals("PanelTypeGroup", groups.first())
+        assertEquals("ScreenKeepGroup", groups[1])
         assertEquals("and it is there once", 1, groups.count { it == "ScreenKeepGroup" })
-        assertEquals(listOf("ExperimentalGroup", "ScreenKeepGroup", "LanguageGroup", "MapGroup", "OnDashGroup"), groups.take(5))
+        assertEquals(listOf("PanelTypeGroup", "ScreenKeepGroup", "LanguageGroup", "MapGroup", "OnDashGroup"), groups.take(5))
     }
 
     @Test
@@ -100,7 +101,7 @@ class LockModeDefaultTest {
         assertEquals("REau lock mode", string("values", "lock_mode_title"))
         assertEquals("Modo de bloqueo de REau", string("values-es", "lock_mode_title"))
         assertEquals("REau लॉक मोड", string("values-hi", "lock_mode_title"))
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val title = string(folder, "lock_mode_title")
             assertFalse("$folder: $title", "(" in title || "teste" in title.lowercase() || "test" in title.lowercase() || "prueba" in title || "परीक्षण" in title)
             assertFalse("$folder: not red", ExperimentalMark.marks(title, string(folder, "lock_mode_sub")))

@@ -55,7 +55,7 @@ EstrelaAustral (Apache License 2.0)
   projects (NorthStar, better-dash, recon-dash and open-dash, each with its own
   entry below); they come into REau with those files.
 
-OpenCfMoto (GNU Affero General Public License v3.0)
+OpenCfMoto (GNU Affero General Public License v3.0 or later)
   Copyright (C) 2026 Alexandru <https://alexandru.rocks> and the OpenCfMoto
   contributors. https://github.com/zanderp/open-cfmoto
   - Android Auto margins: the rule in video/AaMargins.kt (AaMargins.forAspect)
@@ -155,9 +155,25 @@ OpenCfMoto (GNU Affero General Public License v3.0)
     FakeAndroidAutoPeer, TestCertificate, with FakeAndroidAutoPeerTest) are
     new.
 
+ridescreen-aa (GNU Affero General Public License v3.0 or later)
+  https://github.com/mgb1982/ridescreen-aa (GitHub user mgb1982; checked in a
+  local copy of 2026-11-26, whose last commit is of that day). A fork of
+  OpenCfMoto (above) that adds its own dashboard and other features; it
+  carries no copyright line of its own, only OpenCfMoto's and the headunit
+  lineage's, and its files say "or later".
+  What REau took are ideas and two values, and no code of it is in the
+  repository or in the APK: to release a codec whose driver hangs, within a
+  time limit and without stop() first, because that call hung on a phone and
+  killed the process (the wait of 1.5 s, util/BoundedRelease.kt,
+  RELEASE_JOIN_MS, and its use in aa/VideoDecoder.kt); and to give a hardware
+  decoder that starts and then stalls up for the software one after 2 stalls
+  (aa/DecoderStartGuard.kt, STALLS_BEFORE_SOFTWARE). REau is AGPL-3.0, which
+  that license allows.
+
 open-headunit (GNU Affero General Public License v3.0)
-  Copyright andreknieriem and contributors (as REau's Credits screen names the
-  holder). https://github.com/andreknieriem/open-headunit, the continuation of
+  Copyright André Rinas (andreknieriem) and contributors (as the project signs
+  its own screens and as REau's Credits screen names the holder).
+  https://github.com/andreknieriem/open-headunit, the continuation of
   headunit-revived, by the same lineage of authors and contributors.
   - aa/HandshakeMessagePolicy.kt with HandshakeMessagePolicyTest, copied from
     app/src/main/java/com/andrerinas/openheadunit/aap/ and its test folder,
@@ -191,13 +207,16 @@ headunit-revived (GNU Affero General Public License v3.0)
   headunit-revived: https://github.com/andreknieriem/headunit-revived
   Original work Copyright (C) 2011-2015 Michael A. Reid (the original
   "headunit", https://github.com/mikereidis/headunit) and the authors of
-  "headunit-revived" (andreknieriem; the project is now called open-headunit,
+  "headunit-revived" (André Rinas, GitHub user andreknieriem; the project is now
+  called open-headunit,
   https://github.com/andreknieriem/open-headunit, and the old address
   redirects to it), and their respective contributors. All of them license it
   under the AGPL-3.0. ("headunit-reloaded" is a separate, closed-source
   product that shares an origin with the line above; no code of it is here.)
   The copied files keep the
-  "Ported from headunit-revived (AGPLv3)" headers they came with.
+  "Ported from headunit-revived (AGPLv3)" headers they came with. Michael A.
+  Reid's own COPYRIGHT file offers the AGPL as "version 3 ... or (at your
+  option) any later version"; REau is version 3 only, which that combines with.
   The protobuf classes in aa/proto/ are generated code. Their .proto sources
   are in app/src/main/proto/ (common, control, input, media, playback,
   navigation, sensors and wireless), so that the classes' preferred form for
@@ -339,18 +358,6 @@ open-dash (Apache License 2.0)
   The license and the holder are recorded as the project's own NOTICE states
   them: "Copyright 2026 Subtle Sayak and contributors".
 
-HeadQLink (GNU Affero General Public License v3.0)
-  https://github.com/ryazrm/headqlink_devel (GitHub user ryazrm; checked
-  2026-10-30). A fork of open-headunit (above) that brings Android Auto to a
-  car's screen (the Leapmotor C10, over the car's own mirroring link). It names
-  no copyright holder of its own: its COPYRIGHT file is Michael A. Reid's and its
-  notices are open-headunit's, and its commits are mostly open-headunit's
-  authors'. The app's Credits screen lists it with those holders.
-  What REau took is one value and an order, and no code: the 1.5 s between
-  "stop" and "start" when Android Auto's head unit server is restarted
-  (aa/ServerMenuRun.kt, RESTART_PAUSE_MS; HeadQLink's
-  AaServerStarter.restartAndWait does stop, 1.5 s, start).
-
 aa-proxy-rs (GNU General Public License v2.0)
   Copyright Mariusz Białończyk (as the project's Cargo.toml names the author).
   https://github.com/aa-proxy/aa-proxy-rs (the repository moved there from
@@ -364,6 +371,19 @@ aa-proxy-rs (GNU General Public License v2.0)
   asks for (aa/Messages.kt). The code that reads them is REau's own. Nothing of
   aa-proxy-rs is in the APK; its GPL-2.0 is why no code is taken from it, as
   that license does not combine with the AGPL-3.0.
+
+WazeTripper (Apache License 2.0)
+  https://github.com/jnsdias/wazetripper (GitHub user jnsdias, who signs its
+  commits "Jonas"; checked 2026-12-17 in a local copy). The repository's
+  LICENSE carries no copyright line of the project's own (the one at its end is
+  of the pipeline the project was built on), so the holder is named as the
+  repository's owner on GitHub.
+  Protocol facts of the Tripper Pod read from its docs/PROTOCOL.md, no code
+  copied: the frames of 20 bytes with a CRC-16 and the table of icon codes
+  (pod/PodProtocol.kt and pod/PodManeuverMap.kt, written in REau's own code
+  and checked against frames seen on a real pod). No file, text or image of
+  that project is in the repository or in the APK. Should code of it ever be
+  adapted, the file will carry its Apache-2.0 header.
 
 The full text of the Apache License 2.0, which applies to the entries above that
 name it, is in licenses/Apache-2.0.txt. The OFL texts are in licenses/fonts/.
@@ -395,10 +415,15 @@ Material Symbols (Apache License 2.0)
   redesign: the Rounded style's SVGs (symbols/web/<name>/
   materialsymbolsrounded/<name>_24px.svg, FILL 0, weight 400; the power icon
   at weight 500, opsz 40), turned into Android vector drawables with the same
-  path data. Two exceptions: ic_ms_dns.xml is the "dns" glyph of Google's
-  Material Icons set (also Apache License 2.0), and ic_ms_weather.xml is REau's
+  path data. Three exceptions: ic_ms_dns.xml and ic_ms_rotate_right.xml are the
+  "dns" and "rotate_right" glyphs of Google's Material Icons set (also Apache
+  License 2.0), and ic_ms_weather.xml is REau's
   own drawing, as is ic_stat_reau.xml (the notification silhouette). The license
   text is in licenses/icons/.
+
+Example wallpaper pictures
+  app/src/main/res/raw/wallpaper_example_*.webp, the ten example wallpapers of the
+  Settings, were made for REau and follow the project's license.
 
 Kotlin and kotlinx.coroutines (Apache License 2.0)
   Copyright JetBrains s.r.o. and the Kotlin Programming Language contributors.

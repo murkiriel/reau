@@ -30,7 +30,7 @@ class BlackBoxIsWiredTest {
 
     @Test
     fun `every RTP packet that went out is noted with the clock read just before the send`() {
-        val send = socket.between("fun sendRtp(data: ByteArray) {", "} catch (e: Exception) {\n            rtpSendFailed")
+        val send = socket.between("fun sendRtp(data: ByteArray, extraGapNs: Long) {", "} catch (e: Exception) {\n            rtpSendFailed")
         assertEquals(1, Regex("""box\?\.rtp\(data, startUs\)""").findAll(send).count())
         assertTrue(send, send.indexOf("val startUs = box?.nowUs() ?: 0L") < send.indexOf("rtpSocket.send("))
         assertTrue(send, send.indexOf("rtpSocket.send(") < send.indexOf("box?.rtp(data, startUs)"))
@@ -97,7 +97,7 @@ class BlackBoxIsWiredTest {
 
     @Test
     fun `the probe goes through the dash's network on a background thread, only when that network is up, and does not hold the failure`() {
-        val probe = session.between("private fun probePanel(silentS: Long) {", "private fun launchStatsLine()")
+        val probe = session.between("private fun probePanel(silentS: Long) {", "private fun launchStatsLine(mine: Int)")
         assertTrue(probe, "val network = linkNetwork" in probe)
         assertTrue(probe, "!networkUp(network)" in probe && "PanelProbe.skippedLine(silentS)" in probe)
         val launched = probe.substringAfter("scope.launch(Dispatchers.IO) {")

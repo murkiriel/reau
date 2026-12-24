@@ -18,13 +18,15 @@ internal class AapMessageHandlerType(
     private val cards: AapCards? = null,
     /** The web server's sound: the media and guidance PCM, when REau announced those sinks; null, thrown away. */
     private val audio: ((AaAudioFeed.Pcm) -> Unit)? = null,
+    /** The distance of the last guidance is to be taken as its maneuver's own ([SettledDistance]). */
+    onDistanceSettled: () -> Unit = {},
 ) : AapMessageHandler {
 
     /** Without the navigation status channel. */
     constructor(transport: AapTransport, config: AaConfig, video: (AapMessage) -> Boolean = { false }) :
         this(transport, config, video, null)
 
-    private val aapControl: AapControl = AapControlGateway(transport, config, navigation, microphone)
+    private val aapControl: AapControl = AapControlGateway(transport, config, navigation, microphone, onDistanceSettled)
 
     @Throws(AapMessageHandler.HandleException::class)
     @Suppress("TooGenericExceptionCaught") // wrapped in HandleException and rethrown

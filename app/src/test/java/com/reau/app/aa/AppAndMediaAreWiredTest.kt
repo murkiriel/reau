@@ -22,8 +22,8 @@ class AppAndMediaAreWiredTest {
     @Test
     fun `the compositor's look tells the watch which app the net called the picture`() {
         val live = source("service/LiveSides.kt")
-        val listener = live.between("compositor.onLook = {", "// What the joystick asked for")
-        assertTrue(listener, listener.contains("AaScreens.watch.look("))
+        val listener = live.between("private fun pictureLooks(", "private fun sayAutoCrop(")
+        assertTrue(listener, listener.contains("barJudge.tell(com.reau.app.aa.AaScreens.watch,"))
         assertTrue(listener, listener.contains("com.reau.app.aa.AaApp.of(compositor.lookedScreen)"))
     }
 
@@ -31,7 +31,7 @@ class AppAndMediaAreWiredTest {
     fun `the compositor hands out the class of the look it has just taken`() {
         val compositor = source("video/DashCompositor.kt")
         assertTrue(compositor.contains("val lookedScreen: ScreenNet.Screen get() = lookResult.screen"))
-        assertTrue("the look fills the same result", compositor.contains("PictureLook.of(it, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, lookResult)"))
+        assertTrue("the look fills the same result", compositor.contains("barJudge.look(it, sourceW, sourceH, lookResult)"))
     }
 
     @Test

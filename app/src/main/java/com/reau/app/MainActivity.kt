@@ -13,13 +13,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import com.reau.app.phone.PhoneCalls
 import com.reau.app.aa.AndroidAuto
@@ -35,6 +34,11 @@ import com.reau.app.service.LiveTuning
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
 import com.reau.app.service.ProjectionService
+import com.reau.app.service.QuickStart
+import com.reau.app.service.SidesChoice
+import com.reau.app.settings.MicrophoneAsk
+import com.reau.app.settings.PhoneAsk
+import com.reau.app.settings.PodNearbyAsk
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
 import com.reau.app.settings.StartAsks
@@ -45,11 +49,13 @@ import com.reau.app.ui.MainScreen
 import com.reau.app.ui.MainUiState
 import com.reau.app.ui.PairingUi
 import com.reau.app.ui.ServerUi
+import com.reau.app.ui.riderTouched
 import com.reau.app.ui.withKeepAliveDue
 import com.reau.app.ui.withNetwork
+import com.reau.app.ui.withPod
 import com.reau.app.ui.withSystemClosed
+import com.reau.app.ui.withWallpaperProblem
 import com.reau.app.ui.SettingsActions
-import com.reau.app.ui.SettingsScreen
 import com.reau.app.util.DiagnosticsExport
 import kotlin.concurrent.thread
 
@@ -104,7 +110,7 @@ class MainActivity : ComponentActivity() {
 
     // The location (only for the Wi-Fi list) answered: said in the log, and the dash's name learned now if it opened.
     private val wifiListAnswered: (Boolean) -> Unit = { granted ->
-        RideDiagnostics.log("ui", "the location for the Wi-Fi list " + if (granted) "allowed" else "refused")
+        RideDiagnostics.log("ui", PodNearbyAsk.locationLine(granted, PodNearbyAsk.wantedBy(false) { SettingsStore.open(this).load() }))
         permissionRows = PermissionRows.read(this)
         learnDashName()
     }
@@ -114,6 +120,9 @@ class MainActivity : ComponentActivity() {
     private val askBeforeStart = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
         notificationsAsked(answers)
         answers[StartAsks.FINE_LOCATION]?.let { wifiListAnswered(it) }
+        answers[StartAsks.MICROPHONE]?.let { if (!MicrophoneAsk.answeredAtStart(SettingsStore.open(this), it)) settingsVersion++ }
+        if (PhoneAsk.answeredAtStart(SettingsStore.open(this), answers)) settingsVersion++
+        podBackHost.bluetooth.startAnswered(answers)
         if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)
         startAnswered(answers)
     }
@@ -123,13 +132,8 @@ class MainActivity : ComponentActivity() {
 
     /** The projection already started: a refusal with no window opens the app's page, once (the mark is erased when Ligar has nothing to ask). */
     private fun startAnswered(answers: Map<String, Boolean>) {
-        val store = SettingsStore.open(this)
         val elapsed = com.reau.app.util.MonotonicClock.nowMs() - askedStartAtMs
-        if (!StartAsks.openAppPageAfter(answers, elapsed, store.startAppPageOpened())) return
-        store.startAppPageOpenedNow()
-        val refused = answers.count { !it.value }
-        RideDiagnostics.log("ui", "Ligar asked, Android refused with no window ($refused of ${answers.size}): the app's page opened, once")
-        PermissionRows.openAppSettings(this)
+        if (StartAsks.appPageOpened(SettingsStore.open(this), answers, elapsed)) PermissionRows.openAppSettings(this)
     }
 
     // The Wi-Fi screen's "Permitir a localização" (only for the Wi-Fi list).
@@ -170,18 +174,15 @@ class MainActivity : ComponentActivity() {
     private var wifiListAsked = false
 
     // The dash's Wi-Fi found and filled in by itself: searched for while REau is on screen.
+    // Whether the name is known is read off the main thread (the pairing is under a Keystore key: its first read decrypts), the decision is taken on it.
     private val dashSearch = DashSearch(
         this,
-        step = {
-            val known = DashPairing.open(this).ssid.isNotBlank()
-            com.reau.app.dash.DashFinder.step(known, scanAllowed, wifiListAsked, termsAccepted = termsAcceptedNow())
-        },
-        ask = {
-            wifiListAsked = true
-            askWifiList.launch(StartAsks.LOCATION.toTypedArray())
-        },
+        DashSearch.Offload(lifecycleScope, kotlinx.coroutines.Dispatchers.IO),
+        known = { DashPairing.open(this).ssid.isNotBlank() },
+        decide = { known -> com.reau.app.dash.DashFinder.step(known, scanAllowed, wifiListAsked, termsAccepted = termsAcceptedNow()) },
+        ask = { wifiListAsked = true; askWifiList.launch(StartAsks.LOCATION.toTypedArray()) },
         learn = { learnDashName() },
-    )
+    ).also { it.searchOff = { SidesChoice.podModeOf(this) || com.reau.app.ui.PanelAsk.searchWaits(this) } }
 
     /** The phone is in use and unlocked (no lock screen showing); when `KeyguardManager` cannot be had it counts as locked. */
     private fun phoneUnlocked(): Boolean = (getSystemService(KEYGUARD_SERVICE) as? android.app.KeyguardManager)?.isKeyguardLocked == false
@@ -198,22 +199,25 @@ class MainActivity : ComponentActivity() {
         settingsVersion++
     }
 
-    // Gemini by the joystick: without the microphone the switch goes back off.
+    // Gemini by the joystick (and the pod's Voice group, the same switch): without the microphone the switch goes back off.
     private val askForMicrophone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) return@registerForActivityResult
         val store = SettingsStore.open(this)
-        store.save(store.load().copy(gemini = false))
+        store.save(MicrophoneAsk.afterRefusal(store.load()))
         RideDiagnostics.log("ui", "the microphone permission was refused: Gemini by the joystick stays off")
         settingsVersion++
     }
 
-    // The system's own picker; the picture stays readable after a restart by keeping the permission it grants.
-    private val pickCardImage = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@registerForActivityResult
-        runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-        val store = SettingsStore.open(this)
-        store.save(store.load().copy(cardImage = uri.toString()))
-        settingsVersion++
+    // The association with the Tripper Pod ("Voltar sozinho ao REau" of Dados da moto, pod mode): the system's window is started from here ([PodBackHost]).
+    internal val podBackHost = com.reau.app.ui.PodBackHost(this)
+
+    // The system's own picker. What it answers is only good for as long as the app lives (the access it grants is temporary), so the picture is copied at once, off the main
+    // thread, into the app's own folder (WallpaperIntake): nothing that follows depends on the address, the permission or the provider.
+    private val wallpaperIntake by lazy {
+        com.reau.app.card.WallpaperIntake(applicationContext, wallpaperScope) { runOnUiThread { settingsVersion++ } }
+    }
+    private val pickCardImage = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) wallpaperIntake.pick(uri)
     }
 
     // Before Android 13 the chosen language is put on the context here (from 13 the system holds it).
@@ -235,7 +239,6 @@ class MainActivity : ComponentActivity() {
     // The idle count of the 0.3.97 test build: REau in front, the dash ready and the switch on, the screen does not go off by itself, it goes into the lock (IdleLockWatch).
     private val idleWatch = com.reau.app.ui.IdleLockWatch(this, lockMode, keepOn)
 
-    @Suppress("LongMethod") // one straight run of setup/serialization; cutting it adds indirection and no clarity
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.reau.app.util.FrameJank.watch(this, com.reau.app.util.MonotonicClock.nowMs()) { resumedAtMs }
@@ -245,7 +248,12 @@ class MainActivity : ComponentActivity() {
                 com.reau.app.service.WifiRadio.radioOn.collect { wifiRadioOff = it == false }
             }
         }
-        if (savedInstanceState == null) quickStart(intent)
+        // A picture chosen for the wallpaper in an earlier version is carried over to the copy the app keeps now, once (or the default one is back, and the rider told).
+        wallpaperIntake.migrate()
+        // The shortcut's request lives until its start has run: a recreation that cut that start short (a rotation while the pairing was being read) asks again here.
+        val fromHistory = (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        val action = QuickStart.actionAtCreate(savedInstanceState == null, intent?.action, savedInstanceState?.getString(QuickStart.PENDING_KEY), fromHistory)
+        quickStart(intent, action)
         openSettingsFromNotice(intent)
         // What the last opening found about the system closing REau during a ride, still not dismissed (the opening's thread may add to it: SystemClosedRide.note).
         // Off the main thread: the first read of the kept preference is the disk (review of the plan 34, B3, 26/11/2026; the notice shows a moment later, as the Android Auto one does).
@@ -260,76 +268,69 @@ class MainActivity : ComponentActivity() {
             }
             runCatching { com.reau.app.data.KeepAliveNotice.refresh(applicationContext, keepAliveEligible) }
         }
-        setContent {
-            val projection by ProjectionService.projection.collectAsStateWithLifecycle()
-            val startedAt by ProjectionService.startedAt.collectAsStateWithLifecycle()
-            // The network server is up when it has published its address and PIN (the icon of the main screen blinks for it).
-            val networkOn = com.reau.app.web.WebAccess.state.collectAsStateWithLifecycle().value != null
-            // The system closed REau during the last ride, until the rider dismisses the notice (SystemClosedRide, told at the opening).
-            val systemClosedAt = com.reau.app.data.SystemClosedRide.pendingAt.collectAsStateWithLifecycle().value
-            val keepAliveDue = com.reau.app.data.KeepAliveNotice.isDue.collectAsStateWithLifecycle().value
-            var inSettings by rememberSaveable { mutableStateOf(false) }
-            var inAndroidAuto by rememberSaveable { mutableStateOf(false) }
-            var inJoystick by rememberSaveable { mutableStateOf(false) }
-            var page by rememberSaveable { mutableStateOf(SettingsPage.NONE) }
-            androidx.compose.runtime.SideEffect { com.reau.app.util.FrameJank.settingsOpen = inSettings || page != SettingsPage.NONE }
-            // A screen under another keeps its place (its scroll) until it is left.
-            val kept = rememberSaveableStateHolder()
-            val store = remember { SettingsStore.open(this) }
-            val pairingStore = remember { DashPairing.open(this) }
-            var settings by remember(settingsVersion) { mutableStateOf(store.load()) }
-            var pairing by remember(pairingVersion) { mutableStateOf(pairingStore.toUi()) }
-            // The pairing is also written behind the screen's back: the projection's service remembers the dash's name and the join when it connects (DashLinkUp.report), with this
-            // screen open. The card "Dados da moto" followed only the search of the activity itself and the settings' reload, and read "Nenhum painel conhecido" with the dash ready.
-            androidx.compose.runtime.DisposableEffect(pairingStore, pairingVersion) {
-                val watch = pairingStore.watch { runOnUiThread { pairing = pairingStore.toUi() } }
-                onDispose { watch.close() }
-            }
-            com.reau.app.ui.BatteryWatch.Follow(this) { battery = it }
-            // The server is switched on by hand, so Android Auto's settings open by themselves, once for each projection.
-            var aaSettingsOpened by remember(startedAt) { mutableStateOf(false) }
-            androidx.compose.runtime.LaunchedEffect(projection.androidAuto, startedAt, onScreen, androidAutoVersion) {
-                if (AndroidAuto.opensSettingsByItself(
-                        projection.androidAuto, aaSettingsOpened, onScreen, androidAutoVersion != null,
-                    )) {
-                    aaSettingsOpened = true
-                    RideDiagnostics.log("aa-server", "the head unit server is off: Android Auto's settings open by themselves")
-                    openAndroidAutoSettings()
-                }
-            }
+        setContent { AppContent() }
+    }
 
-            androidx.compose.runtime.LaunchedEffect(projection.androidAuto, androidAutoVersion) { aaUpdatedServerOff = readAaUpdated(projection.androidAuto) }
-
-            val saveSettings: (REauSettings) -> Unit = { settings = saved(store, settings, it) }
-            // The lock mode turned on by itself after the system closed REau (LockModeNotice.autoOn writes the store behind the screen): the settings are read again,
-            // so the screen shows the switch on and a later save does not write it off again.
-            FollowLockAutoOn {
-                settings = store.load()
-                idleWatch.setSwitch(settings.lockMode)
-            }
-            val reload = { settings = store.load(); pairing = pairingStore.toUi() }
-            // The browser switch goes off with the projection (the service writes it): the screen follows when it ends.
-            androidx.compose.runtime.LaunchedEffect(startedAt == null) { if (startedAt == null) settings = store.load() }
-            val leaveSettings = { inSettings = false; kept.removeState(SETTINGS_SCREEN) }
-            val actions = settingsActions(saveSettings, pairingStore, { pairing = it }, leaveSettings) { page = it }
-            // Nothing of the app is reachable until the rider has accepted the current terms of use.
-            val termsStore = remember { com.reau.app.settings.TermsStore.open(this) }
-            var termsAccepted by remember { mutableStateOf(!com.reau.app.settings.Terms.needsAcceptance(termsStore.accepted())) }
-            // A touch inside a dialog or a sheet (a window of its own, it never reaches onUserInteraction) restarts the idle count too (countsAsTouch).
-            androidx.compose.runtime.CompositionLocalProvider(
-                com.reau.app.ui.theme.LocalREauNight provides rememberNight(this, settings),
-                com.reau.app.ui.LocalUserTouch provides idleWatch::touched,
-            ) {
+    /**
+     * The whole screen (out of [onCreate], 10/12/2026): what is read from the projection and the stores, what follows them behind the screen, the terms of use that
+     * come first, and then the screen that is open ([Screens]). The state is kept here; the screens under it get what they draw and what they do as parameters.
+     */
+    @androidx.compose.runtime.Composable
+    private fun AppContent() {
+        val projection by ProjectionService.projection.collectAsStateWithLifecycle()
+        val startedAt by ProjectionService.startedAt.collectAsStateWithLifecycle()
+        // The network server is up when it has published its address and PIN (the icon of the main screen blinks for it).
+        val networkOn = com.reau.app.web.WebAccess.state.collectAsStateWithLifecycle().value != null
+        // The system closed REau during the last ride, until the rider dismisses the notice (SystemClosedRide, told at the opening).
+        val systemClosedAt = com.reau.app.data.SystemClosedRide.pendingAt.collectAsStateWithLifecycle().value
+        val keepAliveDue = com.reau.app.data.KeepAliveNotice.isDue.collectAsStateWithLifecycle().value
+        // The picture of the wallpaper that was not taken, or not drawn (WallpaperNotice), until the rider says he understood.
+        val wallpaperProblem = com.reau.app.card.WallpaperNotice.problem.collectAsStateWithLifecycle().value
+        // The pod's PIN is asked for on the main screen while the Tripper Pod mode's session waits for it (the debug build's switch).
+        val podPinTriesLeft = com.reau.app.pod.PodPinDesk.shared.asking.collectAsStateWithLifecycle().value
+        val nav = rememberNav()
+        androidx.compose.runtime.SideEffect { com.reau.app.util.FrameJank.settingsOpen = nav.inSettings || nav.page != SettingsPage.NONE }
+        val store = remember { SettingsStore.open(this) }
+        // The pairing (the Keystore's preferences) and the home cards' store are opened, and the first steps' state read, off the main thread (B4, HomeLoad): nothing is drawn until they are in.
+        val home = com.reau.app.ui.rememberHomeLoad(this) ?: return
+        val pairingStore = home.pairingStore
+        var settings by remember(settingsVersion) { mutableStateOf(store.load()) }
+        var pairing by remember(pairingVersion) { mutableStateOf(pairingStore.toUi()) }
+        val homeUi = rememberHomeUi(home, projection, nav, systemClosedAt, keepAliveDue, wallpaperProblem)
+        FollowBehindTheScreen(projection, startedAt, pairingStore, { pairing = pairingStore.toUi() }) { store.load().also { settings = it } }
+        val saveSettings: (REauSettings) -> Unit = { settings = saved(store, settings, it) }
+        val podFacts = com.reau.app.ui.rememberPodFacts(this, settings.tripperPodInUse())
+        // The Bluetooth's watch of the Pod mode runs only with the Pod chosen (a rider with the Dash has none of it).
+        androidx.compose.runtime.SideEffect { podBackHost.bluetooth.podChosen = settings.tripperPodInUse() }
+        val live = Live(
+            projection, startedAt, networkOn, settings, pairing, store, saveSettings,
+            actions = settingsActions(saveSettings, pairingStore, { pairing = it }, nav::leaveSettings) { nav.page = it },
+            reload = { settings = store.load(); pairing = pairingStore.toUi() },
+            state = { mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn)
+                .withPod(settings.tripperPodInUse(), podPinTriesLeft, podFacts) },
+            scanAllowed = { scanAllowed }, wifiRadioOff = { wifiRadioOff },
+            permissionRows = { permissionRows }, activity = this,
+        )
+        // Nothing of the app is reachable until the rider has accepted the current terms of use.
+        val termsStore = remember { com.reau.app.settings.TermsStore.open(this) }
+        var termsAccepted by remember { mutableStateOf(!com.reau.app.settings.Terms.needsAcceptance(termsStore.accepted())) }
+        // A touch inside a dialog or a sheet (a window of its own, it never reaches onUserInteraction) restarts the idle count too (countsAsTouch).
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.reau.app.ui.theme.LocalREauNight provides rememberNight(this, settings),
+            com.reau.app.ui.LocalUserTouch provides idleWatch::riderTouched,
+        ) {
             // "How it works" of the lock mode on a phone of the makers' list: only with the state that shows the "Bloquear a tela" button (ScreenLock.buttonShown).
             FollowLockHow(com.reau.app.service.ScreenLock.buttonShown(settings.lockMode, projection.phase, projection.dash), termsAccepted, settings.lockMode)
             // The one notice of REau's lock mode, over whatever screen is open (never before the terms are accepted).
-            LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { page = SettingsPage.KEEP_ALIVE }
+            LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { nav.page = SettingsPage.KEEP_ALIVE }
             if (!termsAccepted) {
                 com.reau.app.ui.TermsScreen(
                     gate = true,
                     onAccept = {
-                        termsStore.accept()
+                        // The terms are kept and the question of the opening, when due, goes up in this very frame (the main screen is not drawn in between, see below): see [PanelDirect.accept].
+                        com.reau.app.ui.PanelDirect.accept(termsStore)
                         termsAccepted = true
+                        // The Wi-Fi search waits for the question of the opening when there is one ([PanelAsk.searchWaits]); it goes on when it is answered or closed.
                         dashSearch.onResume(this)
                         RideDiagnostics.log("ui", "the rider accepted the terms of use, version ${com.reau.app.settings.Terms.VERSION}")
                     },
@@ -339,59 +340,118 @@ class MainActivity : ComponentActivity() {
                     },
                     onBack = {},
                 )
-            } else if (inAndroidAuto) {
-                AndroidAutoFromSettings(settings, saveSettings, store) { inAndroidAuto = false }
-            } else if (page == SettingsPage.WIFI) {
-                BackHandler { page = SettingsPage.NONE }
-                com.reau.app.ui.WifiScreen(
-                    settings, pairing, actions, scanAllowed,
-                    projectionRunning = projection.phase != com.reau.app.service.Phase.STOPPED,
-                    wifiRadioOff = wifiRadioOff, onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) },
-                ) { page = SettingsPage.NONE }
-            } else if (page == SettingsPage.WEATHER) {
-                BackHandler { page = SettingsPage.NONE }
-                com.reau.app.ui.WeatherScreen(settings.dashWeather, { saveSettings(settings.copy(dashWeather = it)) }) { page = SettingsPage.NONE }
-            } else if (page == SettingsPage.SERVER) {
-                // The server's screen, from its icon on the main screen.
-                BackHandler { page = SettingsPage.NONE }
-                com.reau.app.ui.ServerScreen(
-                    mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn), settings,
-                    { saveSettings(it.sanitized()) },
-                ) { page = SettingsPage.NONE }
-            } else if (page != SettingsPage.NONE) {
-                SettingsPageFromSettings(
-                    this, page, permissionRows, settings.useLocation, com.reau.app.settings.AppPermissions.functionsOf(settings), { page = it },
-                ) { page = SettingsPage.NONE }
-            } else if (inJoystick) {
-                // The joystick page, over the settings.
-                BackHandler { inJoystick = false }
-                com.reau.app.ui.JoystickScreen(settings, saveSettings) { inJoystick = false }
-            } else if (inSettings) {
-                BackHandler(onBack = leaveSettings)
-                kept.SaveableStateProvider(SETTINGS_SCREEN) {
-                    SettingsScreen(settings, actions, { inJoystick = true })
-                }
-            } else {
-                kept.SaveableStateProvider(MAIN_SCREEN) {
-                    MainScreen(
-                        mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn).withSystemClosed(systemClosedAt)
-                            .withKeepAliveDue(keepAliveDue),
-                        onToggle = { toggle(projection) },
-                        onOpenAndroidAutoSettings = { openAndroidAutoSettings() },
-                        onOpenSettings = { reload(); inSettings = true },
-                        mainExtras { inAndroidAuto = true.also { RideDiagnostics.log("ui", "the rider opened the Android Auto screen") } }.copy(
-                            onOpenPermissions = { page = SettingsPage.PERMISSIONS }, onOpenAboutData = { page = SettingsPage.ABOUT_DATA },
-                            onOpenWifi = { reload(); page = SettingsPage.WIFI },
-                            onOpenWeather = { page = SettingsPage.WEATHER },
-                            onOpenServer = { page = SettingsPage.SERVER },
-                            onOpenTips = { page = SettingsPage.TIPS },
-                        ).withKeepAliveTaps(systemClosedAt) { page = SettingsPage.KEEP_ALIVE },
-                    )
-                }
+            } else if (!com.reau.app.ui.PanelDirect.coversScreen(termsAccepted)) {
+                // Not while the question that came right after the terms is the screen's content (PanelAskHost, below): the rider goes from the terms to the question, and the main screen shows after it.
+                Screens(nav, live) { MainRoute(nav, live, homeUi) }
+                PodAutoOpenFor(projection, nav)
             }
-            }
+            // The question of the panel's type (Dev build only), after the terms of a clean install or at the first Ligar; the Wi-Fi search, held back meanwhile, goes on when it is answered or closed.
+            com.reau.app.ui.PanelAskHost(termsAccepted) { startLigar -> settingsVersion++; if (startLigar) start(card = false) else dashSearch.onResume(this) }
         }
     }
+
+    /** The main screen's cards: the first steps, what is new and the update, each with its own state kept (HomeCardsStore) and followed. */
+    @androidx.compose.runtime.Composable
+    private fun rememberHomeUi(
+        home: com.reau.app.ui.HomeLoad,
+        projection: Projection,
+        nav: Nav,
+        systemClosedAt: Long?,
+        keepAliveDue: Boolean,
+        wallpaperProblem: com.reau.app.card.WallpaperProblem?,
+    ): HomeUi {
+        // The "First steps" card of the main screen: its state is kept (HomeCardsStore) and follows the projection (FirstSteps.next: done at the first Android Auto active with the dash ready).
+        val homeCards = home.homeCards
+        var firstSteps by remember { mutableStateOf(home.firstSteps) }
+        com.reau.app.ui.FollowFirstSteps(projection, home.pairingStore, homeCards, firstSteps) { firstSteps = it }
+        val firstStepsShown = com.reau.app.settings.FirstSteps.shown(firstSteps, home.pairingStore.joinedSsid.isNotEmpty())
+        val whatsNew = com.reau.app.ui.rememberWhatsNew(homeCards, firstStepsShown)
+        val (updateCard, dismissUpdate) = com.reau.app.ui.rememberUpdateCard(homeCards, listOf(onScreen, nav.inSettings, nav.page))
+        return HomeUi(
+            systemClosedAt, keepAliveDue, wallpaperProblem, firstStepsShown, whatsNew, updateCard, dismissUpdate,
+            onDismissFirstSteps = {
+                RideDiagnostics.log("ui", "the rider dismissed the first steps card")
+                homeCards.setFirstSteps(com.reau.app.settings.FirstSteps.State.DONE)
+                firstSteps = com.reau.app.settings.FirstSteps.State.DONE
+            },
+        )
+    }
+
+    /**
+     * What follows what changes behind the screen's back: the pairing written by the service, the battery, Android Auto's settings opened by themselves, the server
+     * switched off by an update of Android Auto, the lock mode turned on by itself, the projection that ended. [pairingChanged] and [settingsReloaded] (which gives what it read) read them again.
+     */
+    @androidx.compose.runtime.Composable
+    private fun FollowBehindTheScreen(
+        projection: Projection,
+        startedAt: Long?,
+        pairingStore: DashPairing,
+        pairingChanged: () -> Unit,
+        settingsReloaded: () -> REauSettings,
+    ) {
+        // The pairing is also written behind the screen's back: the projection's service remembers the dash's name and the join when it connects (DashLinkUp.report), with this
+        // screen open. The card "Dados da moto" followed only the search of the activity itself and the settings' reload, and read "Nenhum painel conhecido" with the dash ready.
+        androidx.compose.runtime.DisposableEffect(pairingStore, pairingVersion) {
+            val watch = pairingStore.watch { runOnUiThread { pairingChanged() } }
+            onDispose { watch.close() }
+        }
+        com.reau.app.ui.BatteryWatch.Follow(this) { battery = it }
+        // The server is switched on by hand, so Android Auto's settings open by themselves, once for each projection.
+        var aaSettingsOpened by remember(startedAt) { mutableStateOf(false) }
+        androidx.compose.runtime.LaunchedEffect(projection.androidAuto, startedAt, onScreen, androidAutoVersion) {
+            if (AndroidAuto.opensSettingsByItself(
+                    projection.androidAuto, aaSettingsOpened, onScreen, androidAutoVersion != null,
+                )) {
+                aaSettingsOpened = true
+                RideDiagnostics.log("aa-server", "the head unit server is off: Android Auto's settings open by themselves")
+                openAndroidAutoSettings()
+            }
+        }
+
+        androidx.compose.runtime.LaunchedEffect(projection.androidAuto, androidAutoVersion) { aaUpdatedServerOff = readAaUpdated(projection.androidAuto) }
+
+        // The lock mode turned on by itself after the system closed REau (LockModeNotice.autoOn writes the store behind the screen): the settings are read again,
+        // so the screen shows the switch on and a later save does not write it off again.
+        FollowLockAutoOn {
+            idleWatch.setSwitch(settingsReloaded().lockMode)
+        }
+        // The browser switch goes off with the projection (the service writes it): the screen follows when it ends.
+        androidx.compose.runtime.LaunchedEffect(startedAt == null) { if (startedAt == null) settingsReloaded() }
+    }
+
+    /** The main screen with its cards and the way to every other screen. */
+    @androidx.compose.runtime.Composable
+    private fun MainRoute(nav: Nav, live: Live, home: HomeUi) {
+        MainScreen(
+            live.state().withSystemClosed(home.systemClosedAt)
+                .withWallpaperProblem(home.wallpaperProblem)
+                .withKeepAliveDue(home.keepAliveDue),
+            onToggle = { toggle(live.projection) },
+            onOpenAndroidAutoSettings = { openAndroidAutoSettings() },
+            onOpenSettings = { live.reload(); nav.inSettings = true },
+            mainExtras {
+                nav.inAndroidAuto = true.also { RideDiagnostics.log("ui", "the rider opened the Android Auto screen") }
+                // By hand while a run of the pod goes on: the screen never opens again by itself in this run after he leaves it.
+                com.reau.app.ui.PodAutoOpen.openedByHand(live.projection.podMode, live.projection.phase)
+            }.copy(
+                onOpenPermissions = { nav.page = SettingsPage.PERMISSIONS }, onOpenAboutData = { nav.page = SettingsPage.ABOUT_DATA },
+                onOpenWifi = { live.reload(); nav.page = SettingsPage.WIFI },
+                onOpenWeather = { nav.page = SettingsPage.WEATHER },
+                onOpenWallpaper = { live.reload(); nav.page = SettingsPage.WALLPAPER },
+                onOpenServer = { nav.page = SettingsPage.SERVER },
+                // The lock mode's screen goes over this one in another view while this one stays composed: the heart's beat waits for it to leave.
+                onOpenHelp = { nav.page = SettingsPage.HELP }, screenCovered = lockMode.active,
+                firstStepsShown = home.firstStepsShown,
+                whatsNewShown = home.whatsNew.cardShown, whatsNewSheet = home.whatsNew.sheetOpen,
+                onSeeWhatsNew = home.whatsNew.onSee, onDismissWhatsNew = home.whatsNew.onDismiss, onCloseWhatsNew = home.whatsNew.onCloseSheet,
+                updateCard = home.updateCard, onDismissUpdate = home.dismissUpdate,
+                onDismissFirstSteps = home.onDismissFirstSteps,
+            ).withKeepAliveTaps(home.systemClosedAt) { nav.page = SettingsPage.KEEP_ALIVE },
+        )
+    }
+
+    /** The screen after the dash was forgotten: no onResume follows, so the search for the next one's name starts here. */
+    private fun forgotten(setPairing: (PairingUi) -> Unit, cleared: DashPairing) = setPairing(cleared.toUi()).also { dashSearch.again() }
 
     /** What the settings and the Wi-Fi screen do; [onBack] leaves the settings, [open] a page over them (the Wi-Fi's too). */
     private fun settingsActions(
@@ -406,7 +466,7 @@ class MainActivity : ComponentActivity() {
         // With the projection on, it is switched off first: the pairing is not cleared in the middle of a reconnection.
         onForgetDash = {
             if (ProjectionService.projection.value.phase == Phase.STOPPED) {
-                setPairing(forgetDash(this, pairingStore).toUi())
+                forgotten(setPairing, forgetDash(this, pairingStore))
             } else {
                 ProjectionService.stop(this)
                 // The app's own scope, not the screen's: the rider confirmed, and turning the phone or leaving the app during the
@@ -414,13 +474,20 @@ class MainActivity : ComponentActivity() {
                 val app = applicationContext
                 forgetScope.launch {
                     kotlinx.coroutines.withTimeoutOrNull(FORGET_WAIT_STOP_MS) { ProjectionService.projection.first { it.phase == Phase.STOPPED } }
-                    val forgotten = forgetDash(app, pairingStore).toUi()
-                    runOnUiThread { if (!isDestroyed) setPairing(forgotten) }
+                    val cleared = forgetDash(app, pairingStore)
+                    runOnUiThread { if (!isDestroyed) forgotten(setPairing, cleared) }
                 }
             }
         },
-        onBack = onBack,
-        onPickCardImage = { pickCardImage.launch(arrayOf("image/*")) },
+        // onForgetPod: the rider confirmed (Dados da moto, pod mode): the pod kept and what it said go; the dash's pairing is not touched.
+        onBack = onBack, onForgetPod = { com.reau.app.service.PodForgetAction.run(this) }, onAllowPodBack = podBackHost::allow,
+        onPickCardImage = { pickCardImage.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        onCardReset = wallpaperIntake::reset,
+        onAdjustCard = { open(SettingsPage.WALLPAPER_EDITOR) },
+        onGalleryLook = wallpaperIntake::focus,
+        onGalleryMark = wallpaperIntake::toggle,
+        onGalleryDelete = wallpaperIntake::delete,
+        onSlideInterval = wallpaperIntake::interval,
         onShareLogs = { DiagnosticsExport.shareFrom(this, withRecordings = it) },
         onLanguage = { com.reau.app.settings.AppLanguages.set(this, it) },
         onViewLogs = { open(SettingsPage.LOGS) },
@@ -439,6 +506,7 @@ class MainActivity : ComponentActivity() {
             if (systemClosedAt != null) com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)
             open()
         },
+        onDismissWallpaper = com.reau.app.card.WallpaperNotice::clear,
         onDismissSystemClosed = {
             com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)
             com.reau.app.data.KeepAliveNotice.answered(this@MainActivity, keepAliveEligible, "understood, after the system closed REau")
@@ -449,7 +517,7 @@ class MainActivity : ComponentActivity() {
     /** What the main screen shows: the projection, its start, the card's picture, the server, battery, dash and permissions. */
     private fun mainState(projection: com.reau.app.service.Projection, settings: REauSettings, startedAt: Long?, dashName: String) =
         MainUiState(
-            projection, androidAutoVersion, settings.cardImage?.let { CardName.shown(this, it) },
+            projection, androidAutoVersion, settings.cardImage?.let { CardName.ownOrShown(this, it) },
             ServerUi(),
             battery,
             startedAtMs = startedAt, dashName = dashName, permissionsMissing = permissionsMissing(settings), vpnHoldsREau = vpnHoldsREau,
@@ -460,6 +528,7 @@ class MainActivity : ComponentActivity() {
             weatherOn = settings.dashWeather,
             aaUpdatedServerOff = aaUpdatedServerOff,
             lockModeOn = settings.lockMode,
+            podBluetoothOff = podBackHost.bluetooth.off, podPermissionMissing = podBackHost.bluetooth.permissionMissing,
         )
 
     /**
@@ -515,6 +584,7 @@ class MainActivity : ComponentActivity() {
             }
         },
         onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) },
+        onTurnOnBluetooth = podBackHost.bluetooth::turnOn, onAllowPodPermission = podBackHost.bluetooth::allowNearby,
         onLockScreen = { lockMode.enter() },
         onRecoverPicture = { recoverPicture() },
     )
@@ -586,11 +656,10 @@ class MainActivity : ComponentActivity() {
     private fun settingsChanged(before: REauSettings, after: REauSettings) {
         before.changesTo(after).forEach { RideDiagnostics.log("ui", "setting $it") }
         // The bike Wi-Fi suggestion follows the switch.
-        if (after.autoJoinWifi != before.autoJoinWifi) DashWifiSuggestions.syncSoon(this)
+        // Back to the Tripper Dash from the Pod (the Pod mode leaves the suggestion alone): it is put in step again.
+        if (after.autoJoinWifi != before.autoJoinWifi || (before.tripperPodInUse() && !after.tripperPodInUse())) DashWifiSuggestions.syncSoon(this)
         if (after.answerCalls && !before.answerCalls && !PhoneCalls(this).permitted()) askForCalls.launch(PhoneCalls.PERMISSIONS)
-        if (after.gemini && !before.gemini && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
-        }
+        if (MicrophoneAsk.needed(before, after, this)) askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
         // The detailed log follows its switch at once.
         DetailedLog.enabled = after.detailedLog
         // So do the ride log and the logcat copy.
@@ -598,15 +667,14 @@ class MainActivity : ComponentActivity() {
         if (after.logKeepDays != before.logKeepDays) thread(name = "log-age") { RideDiagnostics.applyKeepDays(after.logKeepDays) }
         // A running projection takes a new fit at once, to adjust it looking at the dash; so does every video
         // setting (LiveTuning).
-        val refit = LiveTuning.steps(before, after).isNotEmpty() ||
-            // "Modo de bloqueio do REau": a running projection takes the switch at once.
-            after.lockMode != before.lockMode
+        val refit = LiveTuning.reachesProjection(before, after)
         idleWatch.setSwitch(after.lockMode)
         // The lock mode's notice follows the switch: how it works the first time it is turned on, and a turning off after the automatic turning on is kept.
         runCatching { com.reau.app.data.LockModeNotice.switched(this, before.lockMode, after.lockMode, com.reau.app.ui.KeepAliveGuide.lockListed()) }
         if (after.useLocation != before.useLocation) {
-            // The place is learned here, on the screen (the service cannot read it); the refit goes after, so the dash's day or night uses it.
-            learnSunPlace(this, then = { if (refit) ProjectionService.refit(this) })
+            // The place is learned here, on the screen (the service cannot read it); the refit goes after, so the dash's day or night uses it, and then the weather:
+            // of the place just learned, or, with the location off, only the word that there is no place.
+            learnSunPlace(this, thenWeather = true, then = { if (refit) ProjectionService.refit(this) })
         } else if (refit) {
             ProjectionService.refit(this)
         }
@@ -615,9 +683,9 @@ class MainActivity : ComponentActivity() {
     /** Saves [after], reads it back and lets everything that follows a change know; the settings now. */
     private fun saved(store: SettingsStore, before: com.reau.app.settings.REauSettings, after: com.reau.app.settings.REauSettings) =
         store.run {
-            save(after)
+            save(com.reau.app.ui.keepPodOrientation(before, after, ProjectionService.projection.value.phase != Phase.STOPPED))
             load()
-        }.also { settingsChanged(before, it) }
+        }.also { settingsChanged(before, it); dashSearch.afterSettings(before, it) }
 
     private fun toggle(p: Projection) {
         // The button is disabled meanwhile; this is the second guard against a start that would queue behind the stop.
@@ -650,20 +718,34 @@ class MainActivity : ComponentActivity() {
         openAndroidAutoSettings()
     }
 
-    private fun quickStart(intent: Intent?) {
+    private fun quickStart(intent: Intent?, action: String? = intent?.action) {
+        // A request is already waiting for its start: a second intent of the same kind does not start it twice.
+        if (quickStartPending) return
         val projection = ProjectionService.projection.value
         val unlocked = phoneUnlocked()
-        if (intent?.action == com.reau.app.service.QuickStart.ACTION && !unlocked) {
+        if (action == com.reau.app.service.QuickStart.ACTION && !unlocked) {
             // Opened over a lock screen: the app opens, nothing is switched on, and the action is not kept for when the phone is unlocked later.
-            intent.action = null
+            intent?.action = null
             RideDiagnostics.log("ui", "the shortcut or the tile was used with the phone locked: the app opened, the projection was not switched on")
             return
         }
-        if (!com.reau.app.service.QuickStart.switchesOn(intent?.action, projection, termsAcceptedNow(), unlocked)) return
-        // Handled once: a rotation or a recreation of the activity must not switch it on again.
-        intent?.action = null
+        if (!com.reau.app.service.QuickStart.switchesOn(action, projection, termsAcceptedNow(), unlocked)) return
         RideDiagnostics.log("ui", "the rider switched the projection on from the shortcut or the tile")
-        start(card = false)
+        // Handled once, but only when the start has run (the pairing is read off the main thread first, and a rotation in that moment cancels the start with the activity's scope):
+        // the action is taken off the intent then, so a recreation that came before it asks again and one that came after does not switch it on twice.
+        quickStartPending = true
+        start(card = false) {
+            intent?.action = null
+            quickStartPending = false
+        }
+    }
+
+    // The shortcut's or the tile's request taken (the start is being prepared off the main thread) and not yet carried out; saved with this process's token, so a recreation of the same process asks again (QuickStart.actionAtCreate).
+    private var quickStartPending = false
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(QuickStart.PENDING_KEY, QuickStart.savedPending(quickStartPending))
     }
 
     // When the rider left for Android Auto's settings (elapsed realtime), 0 if not: only for the log.
@@ -709,7 +791,7 @@ class MainActivity : ComponentActivity() {
     // Any touch of the rider on the window restarts the idle count.
     override fun onUserInteraction() {
         super.onUserInteraction()
-        idleWatch.touched()
+        idleWatch.riderTouched()
     }
 
     // The app leaving the front (Home, another app, the screen going off) ends the lock mode.
@@ -775,6 +857,8 @@ class MainActivity : ComponentActivity() {
         if (!scanAllowed) return
         val wifi = DashWifiManager(this, lifecycleScope)
         thread(name = "dash-name") {
+            // The Tripper Pod mode (a debug build's switch) has no dash: its Wi-Fi is not looked for.
+            if (SidesChoice.podModeOf(this)) return@thread
             // Opened here, not on the main thread: it reads the keystore-backed preferences.
             val pairing = DashPairing.open(this)
             DashName.Learner({ pairing.ssid }, { pairing.ssidPrefix }, wifi::findDashSsid, { pairing.ssid = it }).learn()?.let {
@@ -785,23 +869,39 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun start(card: Boolean) {
+    /** Switches the projection (or the card) on; whether the dash's name is known is read off the main thread first (the pairing is under a Keystore key), the rest follows on it. */
+    private fun start(card: Boolean, ran: () -> Unit = {}) =
+        com.reau.app.ui.PanelAsk.start(this, lifecycleScope, card, ran) { nameKnown -> start(card, nameKnown) }
+
+    private fun start(card: Boolean, nameKnown: Boolean) {
         fun granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
-        val asks = StartAsks.permissions(
-            Build.VERSION.SDK_INT, card, granted(StartAsks.NOTIFICATIONS), granted(StartAsks.FINE_LOCATION), DashPairing.open(this).ssid.isNotBlank(),
+        val needed = StartAsks.permissions(
+            Build.VERSION.SDK_INT, card, granted(StartAsks.NOTIFICATIONS), granted(StartAsks.FINE_LOCATION), nameKnown,
+            podVoice = MicrophoneAsk.podVoiceWantedBy { SettingsStore.open(this).load() }, microphoneGranted = granted(StartAsks.MICROPHONE),
+            phoneCalls = PhoneAsk.wantedBy(card) { SettingsStore.open(this).load() }, phoneGranted = StartAsks.PHONE.all(::granted),
+            podNearby = PodNearbyAsk.toAsk(PodNearbyAsk.wantedBy(card) { SettingsStore.open(this).load() }, Build.VERSION.SDK_INT, ::granted),
         )
+        // The rider may have left the app (Home) while the pairing was being read: Android's questions have no screen to show on then, but what the rider tapped still holds.
+        val asks = StartAsks.askable(needed, lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
         startingCard = card
         if (card) RideDiagnostics.log("ui", "the rider switched the card mode on")
         // Nothing to ask (all allowed or not needed): a later refusal opens the app's page once again.
-        if (asks.isEmpty()) SettingsStore.open(this).startAppPageForget()
-        when {
-            asks.isNotEmpty() -> {
-                askedStartAtMs = com.reau.app.util.MonotonicClock.nowMs()
-                askBeforeStart.launch(asks.toTypedArray())
-            }
-            card -> ProjectionService.startCard(this)
-            else -> ProjectionService.start(this)
+        if (needed.none { it !in StartAsks.PHONE }) SettingsStore.open(this).startAppPageForget()
+        if (needed.isNotEmpty() && asks.isEmpty()) {
+            RideDiagnostics.log("ui", "Ligar ran with REau off screen: Android's ${needed.size} question(s) were left out, the projection starts without them")
         }
+        if (asks.isNotEmpty()) {
+            askedStartAtMs = com.reau.app.util.MonotonicClock.nowMs()
+            askBeforeStart.launch(asks.toTypedArray())
+        } else {
+            begin(card)
+        }
+    }
+
+    /** Starts the service. Android 12+ may refuse a foreground service started by an app that has just left the screen: it is told in the log, never thrown at the rider. */
+    private fun begin(card: Boolean) {
+        runCatching { if (card) ProjectionService.startCard(this) else ProjectionService.start(this) }
+            .onFailure { RideDiagnostics.warn("ui", "the projection could not be started: ${com.reau.app.util.FailureText.of(it)}") }
     }
 
 }
@@ -858,46 +958,65 @@ private fun forgetDash(context: android.content.Context, pairingStore: DashPairi
     return pairingStore
 }
 
-/**
- * The pages over the settings that hold no setting, and the bike's Wi-Fi (from the settings or the main screen). The
- * permissions page shows the rows read at the last onResume, read again whenever REau comes back to the front.
- */
-private enum class SettingsPage { NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, WEATHER, SERVER, TIPS, KEEP_ALIVE }
-
 private val forgetScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+
+/** The wallpaper picture's copy and its decoding: the app's own scope, for a screen turned (the activity made again) in the middle of it must not cancel the copy of the photo. */
+private val wallpaperScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
 /** How long "Esquecer o painel" waits for the projection it switched off to stop before it clears the pairing anyway. */
 private const val FORGET_WAIT_STOP_MS = 5_000L
 
-/** The keys under which the main screen and the settings keep their place while another screen is over them. */
-private const val MAIN_SCREEN = "main"
-private const val SETTINGS_SCREEN = "settings"
+/** What only the main screen's cards need: the notices, the "What's new" and update cards and the first steps. */
+private data class HomeUi(
+    val systemClosedAt: Long?,
+    val keepAliveDue: Boolean,
+    val wallpaperProblem: com.reau.app.card.WallpaperProblem?,
+    val firstStepsShown: Boolean,
+    val whatsNew: com.reau.app.ui.WhatsNewState,
+    val updateCard: com.reau.app.update.UpdateCardInfo?,
+    val dismissUpdate: () -> Unit,
+    val onDismissFirstSteps: () -> Unit,
+)
 
 @androidx.compose.runtime.Composable
-private fun SettingsPageFromSettings(
+internal fun SettingsPageFromSettings(
     activity: MainActivity,
     page: SettingsPage,
     rows: List<com.reau.app.settings.AppPermissions.Row>,
     locationAllowed: Boolean,
     functions: com.reau.app.settings.AppPermissions.Functions,
+    pod: Boolean,
     goTo: (SettingsPage) -> Unit,
     onBack: () -> Unit,
 ) {
     // The credits and the terms are opened from "O REau e os seus dados": back goes to it, not to the main screen.
-    val back = if (page == SettingsPage.CREDITS || page == SettingsPage.TERMS) ({ goTo(SettingsPage.ABOUT_DATA) }) else onBack
+    // The wallpaper's editor is opened from the wallpaper's screen: back goes to it.
+    val back = when (page) {
+        SettingsPage.CREDITS, SettingsPage.TERMS -> ({ goTo(SettingsPage.ABOUT_DATA) })
+        SettingsPage.WALLPAPER_EDITOR -> ({ goTo(SettingsPage.WALLPAPER) })
+        else -> onBack
+    }
     BackHandler(onBack = back)
     when (page) {
         SettingsPage.ABOUT_DATA -> com.reau.app.ui.AboutDataScreen(
             onBack, onOpenCredits = { goTo(SettingsPage.CREDITS) }, onOpenTerms = { goTo(SettingsPage.TERMS) },
         )
-        SettingsPage.TIPS -> com.reau.app.ui.TipsScreen(onBack)
+        SettingsPage.HELP -> com.reau.app.ui.HelpScreen(onBack, pod)
+        // The wallpaper's editor, full screen over the wallpaper's screen: leaving it (saved or not) goes back to it.
+        SettingsPage.WALLPAPER_EDITOR -> com.reau.app.ui.WallpaperEditorScreen(
+            onClose = back,
+            onSaved = { reach ->
+                back()
+                android.widget.Toast.makeText(activity, com.reau.app.ui.WallpaperSavedText.of(reach), android.widget.Toast.LENGTH_LONG).show()
+            },
+        )
         SettingsPage.KEEP_ALIVE -> com.reau.app.ui.KeepAliveRoute(activity, back)
         SettingsPage.CREDITS -> com.reau.app.ui.CreditsScreen(back) { copyAddress(activity, it) }
         SettingsPage.TERMS -> com.reau.app.ui.TermsScreen(gate = false, onAccept = {}, onDecline = {}, onBack = back)
         SettingsPage.LOGS -> com.reau.app.ui.LogViewerScreen(RideDiagnostics.logDir(), onBack) {
             DiagnosticsExport.shareFrom(activity, withRecordings = false)
         }
-        else -> PermissionsPage(activity, rows, locationAllowed, functions, goTo, onBack)
+        else -> PermissionsPage(activity, rows, locationAllowed, functions, pod, goTo, onBack)
     }
 }
 
@@ -907,6 +1026,7 @@ private fun PermissionsPage(
     rows: List<com.reau.app.settings.AppPermissions.Row>,
     locationAllowed: Boolean,
     functions: com.reau.app.settings.AppPermissions.Functions,
+    pod: Boolean,
     goTo: (SettingsPage) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -926,6 +1046,7 @@ private fun PermissionsPage(
         ),
         locationAllowed = locationAllowed,
         functions = functions,
+        pod = pod,
     )
 }
 
@@ -940,6 +1061,9 @@ private object PermissionRows {
             requested = requested,
             granted = { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED },
             batteryExempt = runCatching { power?.isIgnoringBatteryOptimizations(context.packageName) == true }.getOrDefault(false),
+            // The Tripper Pod's Bluetooth rows only with the Pod chosen as the panel (every build has them in its manifest); the Dash's rider never sees them.
+            podOn = runCatching { SettingsStore.open(context).load().tripperPodInUse() }.getOrDefault(false),
+            sdk = Build.VERSION.SDK_INT,
         )
     }
 
@@ -953,16 +1077,27 @@ private object PermissionRows {
 
 /** The Android Auto screen with the touch, the mask and the fit (which lives there now) of the settings. */
 @androidx.compose.runtime.Composable
-private fun AndroidAutoFromSettings(settings: REauSettings, save: (REauSettings) -> Unit, store: SettingsStore, onBack: () -> Unit) {
-    // The screen Android Auto shows; the mask shows the fit in force on it, the fit opens on its tab
-    val screen = com.reau.app.aa.AaScreens.watch.screen.collectAsStateWithLifecycle().value
+internal fun AndroidAutoFromSettings(settings: REauSettings, save: (REauSettings) -> Unit, store: SettingsStore, pod: Boolean, onBack: () -> Unit) {
+    // The Tripper Pod's screen is its own: Android Auto's picture to the phone's edges with a thin bar, nothing of the dash's mask, fit or overlays.
+    if (pod) return com.reau.app.ui.PodAndroidAutoScreen(onBack, settings.podOrientation, settings.noDashStopMinutes)
+    // The screen whose crop is shown (with the automatic crop off, the rider's one; just switched on again, the one held until the picture reads);
+    // the mask shows its fit, the fit opens on its tab
+    val seen = com.reau.app.aa.AaScreens.watch.crop.collectAsStateWithLifecycle().value
+    val held = com.reau.app.aa.AaScreens.cropHeld.collectAsStateWithLifecycle().value
+    val screen = settings.cropScreen(if (seen == com.reau.app.aa.AaScreen.UNKNOWN) held ?: seen else seen)
     // The fit assistant opens by itself only on a phone that never saved a fit; asked once, as the screen opens.
     val assistantPending = remember { store.fitAssistantPending() }
+    // The Tripper Pod mode shows the whole upright frame and nothing of the dash's cut: no mask, no fit and its assistant,
+    // no text laid over the picture, and no finger yet.
+    val dash = com.reau.app.ui.AaScreenTools.dashTools(settings.tripperPodInUse())
     AndroidAutoScreen(
-        onBack = onBack, touch = settings.phoneTouch, mask = maskOf(settings, save, screen),
-        fit = com.reau.app.ui.AaScreenFit(settings, screen, com.reau.app.ui.FitAssistantAsk(assistantPending, store::fitAssistantSeen), save),
-        stats = settings.overlay,
-        button = settings.buttonLook,
+        onBack = onBack, touch = com.reau.app.ui.AaScreenTools.touch(settings.phoneTouch, dash),
+        mask = if (dash) maskOf(settings, save, screen) else null,
+        fit = if (dash) com.reau.app.ui.AaScreenFit(
+            settings, screen, com.reau.app.ui.FitAssistantAsk(assistantPending, store::fitAssistantSeen), save,
+        ) else null,
+        stats = if (dash) settings.overlay else null,
+        button = if (dash) settings.buttonLook else null,
     )
 }
 

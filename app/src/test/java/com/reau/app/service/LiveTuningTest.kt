@@ -5,6 +5,8 @@ import com.reau.app.settings.Fit
 import com.reau.app.settings.MapTheme
 import com.reau.app.settings.REauSettings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -69,6 +71,20 @@ class LiveTuningTest {
         assertEquals(setOf(Step.JOYSTICK), LiveTuning.steps(before, before.copy(joystick = "media.center.twice=HOME")))
     }
 
+    /** The wallpaper mode has no Android Auto to fit or to tell, and no browser: it takes what the dash shows besides the picture, the joystick's page and the texts over the picture. */
+    @Test
+    fun `the wallpaper takes the weather, the phone status and the joystick page, and nothing of Android Auto's, the stream's or the browser's`() {
+        fun taken(after: REauSettings) = LiveTuning.steps(before, after, wallpaper = true)
+        assertEquals(setOf(Step.DASH_EXTRAS), taken(before.copy(dashWeather = !before.dashWeather)))
+        assertEquals(setOf(Step.DASH_EXTRAS), taken(before.copy(dashPhoneStatus = !before.dashPhoneStatus)))
+        assertEquals(setOf(Step.JOYSTICK), taken(before.copy(joystick = "media.center.twice=HOME")))
+        val androidAuto = before.copy(
+            density = 240, autoCrop = !before.autoCrop, barMap = !before.barMap, mapTheme = MapTheme.NIGHT, fpsCeiling = before.fpsCeiling + 2, webView = !before.webView,
+        )
+        assertEquals(emptySet<Step>(), taken(androidAuto))
+        assertEquals("with Android Auto every step goes", LiveTuning.steps(before, androidAuto), LiveTuning.steps(before, androidAuto, wallpaper = false))
+    }
+
     /** What the dash shows besides the picture is read from the live settings: each is told to the running service. */
     @Test
     fun `the phone status, the album art, the maneuver ring and the weather are told to the running projection`() {
@@ -108,6 +124,17 @@ class LiveTuningTest {
     }
 
     @Test
+    fun `a running projection is told of what has a step and of what its sides only read, and not of the rest`() {
+        assertTrue(LiveTuning.reachesProjection(before, before.copy(density = 240)))
+        assertTrue(LiveTuning.reachesProjection(before, before.copy(lockMode = !before.lockMode)))
+        assertTrue(LiveTuning.reachesProjection(before, before.copy(podDistanceUnit = com.reau.app.settings.PodDistanceUnit.MILES)))
+        assertTrue(LiveTuning.reachesProjection(before, before.copy(drivingSideMode = com.reau.app.settings.DrivingSideMode.LEFT_HAND)))
+        assertTrue(LiveTuning.reachesProjection(before, before.copy(quietReaction = !before.quietReaction)))
+        assertFalse(LiveTuning.reachesProjection(before, before.copy()))
+        assertFalse(LiveTuning.reachesProjection(before, before.copy(detailedLog = !before.detailedLog)))
+    }
+
+    @Test
     fun `the driving side restarts nothing, the next guidance update reads it`() {
         for (mode in com.reau.app.settings.DrivingSideMode.entries) {
             assertEquals(emptySet<Step>(), LiveTuning.steps(before, before.copy(drivingSideMode = mode)))
@@ -115,7 +142,15 @@ class LiveTuningTest {
     }
 
     @Test
-    fun `Anunciar como moto restarts nothing, it counts from the next Android Auto session`() {
-        assertEquals(emptySet<Step>(), LiveTuning.steps(before, before.copy(announceMotorcycle = !before.announceMotorcycle)))
+    fun `what Android Auto is told about the head unit is no setting, so nothing of it restarts anything`() {
+        // the announcement (a motorcycle of Google's "Desktop Head Unit") is fixed since 16/12/2026: GoogleMotorcycleAnnouncementTest
+        assertEquals(emptySet<Step>(), LiveTuning.steps(before, before))
+    }
+
+    @Test
+    fun `the switch for resuming reaches a running projection`() {
+        val off = REauSettings(resumeAfterKill = false)
+        assertTrue(LiveTuning.reachesProjection(off, off.copy(resumeAfterKill = true)))
+        assertFalse(LiveTuning.reachesProjection(off, off))
     }
 }

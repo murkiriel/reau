@@ -17,6 +17,8 @@ HSPLcom/reau/app/ScreenTheme**;->**(**)**
 HSPLcom/reau/app/DashSearch**;->**(**)**
 HSPLcom/reau/app/settings/**;->**(**)**
 HSPLcom/reau/app/ui/Main**;->**(**)**
+HSPLcom/reau/app/ui/ShortcutWords**;->**(**)**
+HSPLcom/reau/app/ui/HomeLoad**;->**(**)**
 HSPLcom/reau/app/ui/theme/**;->**(**)**
 HSPLcom/reau/app/ui/components/**;->**(**)**
 HSPLcom/reau/app/ui/ScreenText**;->**(**)**

@@ -4,6 +4,7 @@ package com.reau.app.util
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -16,6 +17,7 @@ import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.concurrent.thread
@@ -54,19 +56,24 @@ object DiagnosticsExport {
      * and the other networks' names), with [maskNames] (more names to hide wherever they stand) added to the ones the logs themselves say; the
      * recordings (`video`, `sessions`) are binary and go as they are. [mask] false only for a caller that wants the raw files.
      */
+    @Suppress("LongParameterList") // the secrets are one more list beside the names: bundling them would only move the same six values
     internal fun zipDirs(
         sources: List<Pair<String, File>>, destZip: File, header: String? = null, mask: Boolean = true, maskNames: Collection<String> = emptySet(),
-    ): Int = MaskedZip.write(sources, destZip, header, mask, maskNames)
+        secrets: Collection<String> = emptySet(),
+    ): Int = MaskedZip.write(sources, destZip, header, mask, maskNames, secrets)
 
     /** What [export] adds to the zip besides the files: the [header] (its first entry) and the [maskNames] to hide wherever they stand in the logs. */
-    internal class ExportExtras(val header: String? = null, val maskNames: Collection<String> = emptySet())
+    internal class ExportExtras(val header: String? = null, val maskNames: Collection<String> = emptySet(), val secrets: Collection<String> = emptySet()) {
+        /** The same, with [secrets] to hide wherever they stand (the pod's serial): their own path, whatever their length. */
+        fun withSecrets(secrets: Collection<String>) = ExportExtras(header, maskNames, secrets)
+    }
 
     /** There is not the room the zip may take (the recordings alone can be hundreds of MB): nothing was written. */
     class NotEnoughSpace(val needed: Long, val free: Long) : IOException("not enough free space to export the logs ($free of $needed bytes)")
 
     /** Room to keep free besides the files' own size, for the zip's headers and for whatever else the phone is doing. */
     private const val SPACE_MARGIN = 16L * 1024 * 1024
-    private const val ZIP_PREFIX = "diagnostics-logs"
+    internal const val ZIP_PREFIX = "diagnostics-logs"
 
     // The space that is free now, not what Android could clear for us: the cache of other apps is not ours to evict for a zip.
     @SuppressLint("UsableSpace")
@@ -77,36 +84,46 @@ object DiagnosticsExport {
 
     /**
      * The zip of [sources] in [dir], under a name of its own (`diagnostics-logs-<date>-<time>.zip`): written to a
-     * `.part` file first and renamed when whole, and the earlier zips are deleted only then, so a full disk or a crash
-     * halfway leaves the last good one as it was. Checks [freeBytes] of [dir] against the files' size (plus a margin)
-     * before writing a byte, and throws [NotEnoughSpace] when short. Null when there is nothing to export.
+     * `.part` file of its own name first and renamed when whole, and the earlier zips that [forgetZips] no longer keeps
+     * are deleted only then, so a crash halfway leaves the last good one as it was. Checks [freeBytes] of [dir] against
+     * the files' size (plus a margin) before writing a byte, after deleting the `.part` that nobody has written to for [PART_GRACE_MS]
+     * (an orphan of hundreds of MB must not be what makes the room short). When short, and only if every kept zip together would make
+     * the room, the kept zips are let go, the invalid ones and then the oldest first, reading the free space after each, until it fits;
+     * if not even all of them would do, none is touched. Throws [NotEnoughSpace] when still short. Null when there is nothing to export.
+     *
+     * [clock] is the time, read when it is needed: a share of the recordings takes minutes, and another may start and end meanwhile, so the
+     * zip is named, dated and the old ones forgotten by the time of its publication, not of its start.
      */
     internal fun export(
         sources: List<Pair<String, File>>,
         dir: File,
         freeBytes: (File) -> Long = ::freeOn,
-        nowMs: Long = System.currentTimeMillis(),
+        clock: () -> Long = System::currentTimeMillis,
         extras: ExportExtras = ExportExtras(),
     ): File? {
         val header = extras.header
         val files = filesOf(sources)
         if (files.isEmpty()) return null
         val needed = files.sumOf { it.length() } + (header?.length ?: 0) + SPACE_MARGIN
-        val free = freeBytes(dir)
+        val startedMs = clock()
+        forgetParts(dir, startedMs)
+        var free = freeBytes(dir)
+        if (free < needed) free = letGoForRoom(dir, free, needed, startedMs, freeBytes)
         if (free < needed) throw NotEnoughSpace(needed, free)
 
-        val part = File(dir, "$ZIP_PREFIX.part")
+        val part = File(dir, "$ZIP_PREFIX-${UUID.randomUUID()}.part") // its own name: two shares at once do not write over each other
         var count = 0
         try {
-            count = zipDirs(sources, part, header, maskNames = extras.maskNames)
+            count = zipDirs(sources, part, header, maskNames = extras.maskNames, secrets = extras.secrets)
         } finally {
             if (count == 0) part.delete()           // failed halfway, or nothing went in
         }
-        return if (count == 0) null else publish(part, dir, nowMs)
+        return if (count == 0) null else publish(part, dir, clock)
     }
 
-    /** [part] renamed to the next free name of [dir], and only then the earlier zips deleted. */
-    private fun publish(part: File, dir: File, nowMs: Long): File {
+    /** [part] renamed to the next free name of [dir], and only then the earlier zips that [forgetZips] no longer keeps deleted. */
+    private fun publish(part: File, dir: File, clock: () -> Long): File {
+        val nowMs = clock()
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.ROOT).format(Date(nowMs))
         var zip = File(dir, "$ZIP_PREFIX-$stamp.zip")
         var n = 1
@@ -115,16 +132,56 @@ object DiagnosticsExport {
             part.delete()
             throw IOException("could not name the exported zip")
         }
-        dir.listFiles { f -> f != zip && f.name.startsWith(ZIP_PREFIX) && f.name.endsWith(".zip") }?.forEach { it.delete() }
+        zip.setLastModified(nowMs) // the one clock of the name and of the keeping
+        forgetZips(dir, nowMs, newest = zip)
         return zip
     }
 
-    /** The zips left in [dir] by an earlier share, and any half-written one, deleted: they hold logs and would sit in the cache until the next share. */
-    internal fun forgetZips(dir: File): Int =
-        dir.listFiles { f -> f.name.startsWith(ZIP_PREFIX) && (f.name.endsWith(".zip") || f.name.endsWith(".part")) }
-            ?.count { it.delete() } ?: 0
+    /** How long a shared zip is kept: the app that was handed its link (a messenger with a queue, a big upload, a conversation picked minutes later) reads the file when it gets to it. */
+    internal const val KEEP_MS = 24L * 60 * 60 * 1000
 
-    /** The folder of the cache the zips are written to and shared from (`<cacheDir>/shared`); a new projection forgets what an earlier share left in it. */
+    /** The most zips kept, newest first: the rider shares "without" and then "with" the recordings, and each is for a different message. */
+    internal const val KEEP_COUNT = 3
+
+    /** The most the kept zips may weigh together: the newest always stays, and an older one stays only while this holds (the recordings make a zip of hundreds of MB). */
+    internal const val KEEP_BYTES = 512L * 1024 * 1024
+
+    /** How long a `.part` that nobody writes to is left: a share still writing it (the recordings take a while) is not stopped by a projection starting. */
+    internal const val PART_GRACE_MS = 10L * 60 * 1000
+
+    /** How far ahead of the clock a file's time may be (a clock set back) before it counts as old, not as new. */
+    internal const val CLOCK_SKEW_MS = 60_000L
+
+    /**
+     * The zips of earlier shares that are no longer wanted in [dir], and the `.part` nobody has written to for [PART_GRACE_MS], deleted: they hold logs and would sit in the cache.
+     * A zip is kept while it is younger than [KEEP_MS] (by [nowMs]; one dated more than [CLOCK_SKEW_MS] in the future is not young, it is from a clock that was wrong),
+     * among the [KEEP_COUNT] newest, and, but for the newest, inside [KEEP_BYTES] together. A `.part` dated in the future is left alone: it may be a share writing now.
+     * [newest] (the zip just written) is always kept. Returns how many files went.
+     */
+    internal fun forgetZips(dir: File, nowMs: Long = System.currentTimeMillis(), newest: File? = null): Int {
+        val all = dir.listFiles { f -> f.name.startsWith(ZIP_PREFIX) && f.name.endsWith(".zip") } ?: return 0
+        var gone = forgetParts(dir, nowMs)
+        val zips = all.map { it to it.lastModified() }.sortedWith(
+            compareByDescending<Pair<File, Long>> { it.first == newest }.thenByDescending { it.second }
+                .thenByDescending { it.first.name.length }.thenByDescending { it.first.name },
+        )
+        var kept = 0
+        var weight = 0L
+        for ((zip, modified) in zips) {
+            val first = kept == 0
+            val fits = !isOlder(modified, nowMs, KEEP_MS) && kept < KEEP_COUNT && (first || weight + zip.length() <= KEEP_BYTES)
+            val keep = zip == newest || fits
+            if (keep) {
+                kept++
+                weight += zip.length()
+            } else if (zip.delete()) {
+                gone++
+            }
+        }
+        return gone
+    }
+
+    /** The folder of the cache the zips are written to and shared from (`<cacheDir>/shared`); a new projection forgets what an earlier share left in it after [KEEP_MS]. */
     const val SHARED_DIR = "shared"
 
     /** Writes `<cacheDir>/shared/diagnostics-logs-<stamp>.zip` from the current diag log dir (and the recordings, with
@@ -141,7 +198,9 @@ object DiagnosticsExport {
         val app = "app ${com.reau.app.BuildConfig.VERSION_NAME} (${com.reau.app.BuildConfig.VERSION_CODE}, ${com.reau.app.BuildConfig.GIT_COMMIT})"
         // The paired dash's own Wi-Fi name is hidden wherever it stands, even if it does not start the way a dash's does.
         val dashName = runCatching { com.reau.app.dash.DashPairing.open(context).ssid }.getOrNull().orEmpty()
-        val extras = ExportExtras(reportHeader(app), listOf(dashName))
+        // The pod's serial, if the pod said it in this run, is hidden wherever it stands too: nothing writes it to a log, and this is the second lock on that door.
+        val podSerial = com.reau.app.pod.PodReadings.shared.state.value.serial.orEmpty()
+        val extras = ExportExtras(reportHeader(app), listOf(dashName)).withSecrets(listOf(podSerial))
         return export(sources, dir, extras = extras)
     }
 
@@ -163,13 +222,51 @@ object DiagnosticsExport {
         }
     }
 
-    /** The Android share sheet's intent for [zip], readable by the app the rider picks. */
-    fun shareIntent(context: Context, zip: File): Intent =
-        Intent(Intent.ACTION_SEND)
+    /** The Android share sheet's intent for [zip], readable by the app the rider picks (the link is also the intent's ClipData, which is what the grant of the read flag follows). */
+    fun shareIntent(context: Context, zip: File): Intent {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", zip)
+        return Intent(Intent.ACTION_SEND)
             .setType("application/zip")
-            .putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", zip))
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .apply { clipData = ClipData.newRawUri(zip.name, uri) }
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
 }
+
+/** The `.part` of [dir] that nobody has written to for [DiagnosticsExport.PART_GRACE_MS] (by [nowMs]) deleted; one dated in the future may be a share writing now, and stays. */
+private fun forgetParts(dir: File, nowMs: Long): Int =
+    dir.listFiles { f -> f.name.startsWith(DiagnosticsExport.ZIP_PREFIX) && f.name.endsWith(".part") }.orEmpty()
+        .count { nowMs - it.lastModified() >= DiagnosticsExport.PART_GRACE_MS && it.delete() }
+
+/**
+ * The zips kept in [dir] let go, the ones that are not valid any more ([isOlder]: too old, or dated in the future by a wrong clock) first and then the oldest,
+ * reading the free space ([freeBytes]) after each, until [needed] fits; returns the free space then.
+ * The zips kept for the app that is still reading them are what takes the room: this share is the one that counts now, but only as many go as it takes,
+ * and none at all when even all of them would not make room (a failed share leaves the last good one as it was): it stops as soon as what is left of the
+ * kept zips could no longer make the room. The same stop covers the room getting worse while it goes (something else on the phone writes): the last ones are
+ * not deleted for nothing; the ones already gone stay gone and the share fails, an edge that is accepted.
+ */
+private fun letGoForRoom(dir: File, free: Long, needed: Long, nowMs: Long, freeBytes: (File) -> Long): Long {
+    val held = dir.listFiles { f -> f.name.startsWith(DiagnosticsExport.ZIP_PREFIX) && f.name.endsWith(".zip") }.orEmpty().map { it to it.lastModified() }
+        .sortedWith(
+            compareByDescending<Pair<File, Long>> { isOlder(it.second, nowMs, DiagnosticsExport.KEEP_MS) }
+                .thenBy { it.second }.thenBy { it.first.name.length }.thenBy { it.first.name },
+        )
+    var remaining = held.sumOf { it.first.length() }
+    var room = free
+    for ((zip, _) in held) {
+        if (room >= needed || room + remaining < needed) break
+        val size = zip.length()
+        zip.delete()
+        remaining -= size
+        room = freeBytes(dir)
+    }
+    return room
+}
+
+/** [modifiedMs] is [windowMs] or more behind [nowMs], or ahead of it by more than the clock's skew (a clock that was set back and is right now). */
+private fun isOlder(modifiedMs: Long, nowMs: Long, windowMs: Long): Boolean =
+    nowMs - modifiedMs >= windowMs || modifiedMs - nowMs > DiagnosticsExport.CLOCK_SKEW_MS
 
 /**
  * The text of [DiagnosticsExport.HEADER_ENTRY]: the app. Written at the top so that whoever opens the zip reads it before any log; each ride's own

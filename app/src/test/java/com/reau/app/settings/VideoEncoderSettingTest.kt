@@ -17,62 +17,62 @@ import org.junit.Test
  * encoders is [com.reau.app.dash.video.VideoEncoderChoiceTest]'s.
  */
 class VideoEncoderSettingTest {
-    private val software = REauSettings(videoEncoder = VideoEncoder.SOFTWARE)
+    private val software = REauSettings.defaultsOf(debugBuild = false).copy(videoEncoder = VideoEncoder.SOFTWARE)
 
     @Test
     fun `it is the phone's own by default, on a new install, with nothing stored and after sanitizing`() {
-        assertEquals(VideoEncoder.PHONE, REauSettings().videoEncoder)
+        assertEquals(VideoEncoder.PHONE, REauSettings.defaultsOf(debugBuild = false).videoEncoder)
         assertEquals(VideoEncoder.PHONE, SettingsStore(KeystoreBackedPrefsTest.FakePrefs()).load().videoEncoder)
-        assertEquals(VideoEncoder.PHONE, REauSettings().sanitized().videoEncoder)
+        assertEquals(VideoEncoder.PHONE, REauSettings.defaultsOf(debugBuild = false).sanitized().videoEncoder)
         assertEquals("sanitizing does not take the rider's choice away", VideoEncoder.SOFTWARE, software.sanitized().videoEncoder)
     }
 
     @Test
     fun `the choice is stored under its own key by name and read back, both ways`() {
         val prefs = KeystoreBackedPrefsTest.FakePrefs()
-        SettingsStore(prefs).save(software)
+        SettingsStore(prefs, debugBuild = false).save(software)
         assertEquals("SOFTWARE", prefs.map["video_encoder"])
-        assertEquals(VideoEncoder.SOFTWARE, SettingsStore(prefs).load().videoEncoder)
-        SettingsStore(prefs).save(REauSettings())
+        assertEquals(VideoEncoder.SOFTWARE, SettingsStore(prefs, debugBuild = false).load().videoEncoder)
+        SettingsStore(prefs, debugBuild = false).save(REauSettings.defaultsOf(debugBuild = false))
         assertEquals("PHONE", prefs.map["video_encoder"])
-        assertEquals(VideoEncoder.PHONE, SettingsStore(prefs).load().videoEncoder)
+        assertEquals(VideoEncoder.PHONE, SettingsStore(prefs, debugBuild = false).load().videoEncoder)
     }
 
     @Test
     fun `a phone that stored the other settings but never this one, or a name that is no encoder, reads the phone's own`() {
         val older = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putInt("density", 200).putBoolean("pace_packets", false).apply() }
-        assertEquals(VideoEncoder.PHONE, SettingsStore(older).load().videoEncoder)
+        assertEquals(VideoEncoder.PHONE, SettingsStore(older, debugBuild = false).load().videoEncoder)
         val odd = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putString("video_encoder", "HARDWARE_PLUS").apply() }
-        assertEquals(VideoEncoder.PHONE, SettingsStore(odd).load().videoEncoder)
+        assertEquals(VideoEncoder.PHONE, SettingsStore(odd, debugBuild = false).load().videoEncoder)
     }
 
     @Test
     fun `it does not touch the key of the other choices`() {
         val prefs = KeystoreBackedPrefsTest.FakePrefs()
-        SettingsStore(prefs).save(software)
+        SettingsStore(prefs).save(software.copy(resumeAfterKill = true))
         assertEquals(true, prefs.map["resume_after_kill"])
     }
 
     @Test
     fun `the ride log's settings line says it, and a change of it is told`() {
-        assertTrue("videoEncoder=PHONE" in SettingsInUse.line(REauSettings()))
+        assertTrue("videoEncoder=PHONE" in SettingsInUse.line(REauSettings.defaultsOf(debugBuild = false)))
         assertTrue("videoEncoder=SOFTWARE" in SettingsInUse.line(software))
-        assertEquals(listOf("videoEncoder: PHONE -> SOFTWARE"), REauSettings().changesTo(software))
+        assertEquals(listOf("videoEncoder: PHONE -> SOFTWARE"), REauSettings.defaultsOf(debugBuild = false).changesTo(software))
         assertTrue("videoEncoder" in SettingsInUse.LOGGED)
     }
 
     @Test
     fun `a change of it restarts nothing, the stream reads it when it opens`() {
-        assertEquals(emptySet<LiveTuning.Step>(), LiveTuning.steps(REauSettings(), software))
-        assertEquals(emptySet<LiveTuning.Step>(), LiveTuning.steps(software, REauSettings()))
+        assertEquals(emptySet<LiveTuning.Step>(), LiveTuning.steps(REauSettings.defaultsOf(debugBuild = false), software))
+        assertEquals(emptySet<LiveTuning.Step>(), LiveTuning.steps(software, REauSettings.defaultsOf(debugBuild = false)))
     }
 
     @Test
     fun `a stream started with the rider's settings takes the choice to its encoder`() {
         assertEquals(VideoEncoder.PHONE, VideoLoop.Settings().videoEncoder)
-        assertEquals(VideoEncoder.PHONE, VideoLoop.Settings().withRider(REauSettings()).videoEncoder)
+        assertEquals(VideoEncoder.PHONE, VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false)).videoEncoder)
         assertEquals(VideoEncoder.SOFTWARE, VideoLoop.Settings().withRider(software).videoEncoder)
-        assertEquals("only the encoder changes: the pace, the ceiling and the picture are the same", VideoLoop.Settings().withRider(REauSettings()).copy(videoEncoder = VideoEncoder.SOFTWARE), VideoLoop.Settings().withRider(software))
+        assertEquals("only the encoder changes: the pace, the ceiling and the picture are the same", VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false)).copy(videoEncoder = VideoEncoder.SOFTWARE), VideoLoop.Settings().withRider(software))
     }
 
     @Test
@@ -80,17 +80,17 @@ class VideoEncoderSettingTest {
         // The owner's decision of 03/12/2026: no longer a tool of the dev build. What a release stores, reads, logs and builds the stream with is the rider's choice.
         assertEquals(VideoEncoder.SOFTWARE, software.sanitized(debugBuild = true).videoEncoder)
         assertEquals("a release keeps the choice too", VideoEncoder.SOFTWARE, software.sanitized(debugBuild = false).videoEncoder)
-        assertEquals(VideoEncoder.PHONE, REauSettings().sanitized(debugBuild = false).videoEncoder)
+        assertEquals(VideoEncoder.PHONE, REauSettings.defaultsOf(debugBuild = false).sanitized(debugBuild = false).videoEncoder)
         assertEquals(VideoEncoder.SOFTWARE, VideoLoop.Settings().withRider(software).videoEncoder)
         assertEquals("what the stream is built with: the settings a release hands it", VideoEncoder.SOFTWARE, VideoLoop.Settings().withRider(software.sanitized(debugBuild = false)).videoEncoder)
         assertTrue("videoEncoder=SOFTWARE" in SettingsInUse.line(software.sanitized(debugBuild = false)))
         val stored = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putString("video_encoder", "SOFTWARE").apply() }
-        assertEquals(VideoEncoder.SOFTWARE, SettingsStore(stored).load().sanitized(debugBuild = false).videoEncoder)
+        assertEquals(VideoEncoder.SOFTWARE, SettingsStore(stored, debugBuild = false).load().sanitized(debugBuild = false).videoEncoder)
         val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
         assertTrue("the stream asks for the stored choice, with no question of the build", "videoEncoder = rider.videoEncoder," in loop && "videoEncoderInUse" !in loop)
         val source = File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
         assertFalse("no \"in use\" function for the encoder any more", "fun videoEncoderInUse" in source)
-        assertEquals("only the encoder changes with the build: none", VideoLoop.Settings().withRider(REauSettings()), VideoLoop.Settings().withRider(REauSettings().sanitized(debugBuild = false)))
+        assertEquals("only the encoder changes with the build: none (but the debug build's big-frame containment)", VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false)).copy(containBigFrames = false), VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false).sanitized(debugBuild = false)))
     }
 
     @Test
@@ -133,13 +133,13 @@ class VideoEncoderSettingTest {
         assertEquals("Codificador de vídeo", string("values-pt", "video_encoder_title"))
         assertEquals("Codificador de video", string("values-es", "video_encoder_title"))
         assertEquals("वीडियो एनकोडर", string("values-hi", "video_encoder_title"))
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             for (name in listOf("video_encoder_title", "video_encoder_sub", "video_encoder_info")) {
                 assertFalse("$folder/$name is red", com.reau.app.ui.ExperimentalMark.marks(string(folder, name)))
                 assertFalse("$folder/$name says it may go", Regex("(?i)may be removed|pode sair|puede salir|हट सकता").containsMatchIn(string(folder, name)))
             }
         }
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             for (name in listOf("video_encoder_sub", "video_encoder_phone", "video_encoder_software", "video_encoder_info")) {
                 assertTrue("$folder/$name", string(folder, name).isNotBlank())
             }
@@ -148,11 +148,12 @@ class VideoEncoderSettingTest {
     }
 
     @Test
-    fun `the long text says the other encoder is Android's software one, that the phone's own stays without one, and that it counts from the next time the video opens`() {
-        assertTrue(string("values", "video_encoder_info").let { "software encoder" in it && "the phone’s own stays if it has no software encoder" in it && "next time the video opens" in it })
-        assertTrue(string("values-pt", "video_encoder_info").let { "codificador de software do Android" in it && "se o celular não tiver o de software, fica o dele" in it && "próxima vez que o vídeo abrir" in it && "Esta opção" in it })
-        assertTrue(string("values-es", "video_encoder_info").let { "codificador de software de Android" in it && "si el teléfono no tiene el de software, se queda el suyo" in it && "próxima vez que se abra el video" in it })
-        assertTrue(string("values-hi", "video_encoder_info").let { "सॉफ़्टवेयर एनकोडर न हो तो फ़ोन का अपना ही रहता है" in it && "अगली बार खुलने से लागू होता है" in it })
+    fun `the long text says who makes the video, that the other one is Android's software, and that it counts from the next time the video opens`() {
+        // 17/12/2026: the text no longer says "chip", "keyframes" or the processor, and no longer that the phone's own stays when it has no software encoder; it says who makes the video and when it counts.
+        assertTrue(string("values", "video_encoder_info").let { "Android’s software" in it && "next time the video opens" in it })
+        assertTrue(string("values-pt", "video_encoder_info").let { "software do Android" in it && "próxima vez que o vídeo abrir" in it })
+        assertTrue(string("values-es", "video_encoder_info").let { "software de Android" in it && "próxima vez que se abra el video" in it })
+        assertTrue(string("values-hi", "video_encoder_info").let { "Android का सॉफ़्टवेयर" in it && "अगली बार खुलने से लागू होता है" in it })
     }
 
     @Test
@@ -161,17 +162,14 @@ class VideoEncoderSettingTest {
         // (keyframes of 22 to 25 kB against 26.7 kB, the processor at 29 % against 28 %), so the long text said what the tests showed. Later that day, on a phone with another processor, the
         // software encoder made mean keyframes of 12.2 to 16.3 kB (max 32 to 43 kB) against 5.3 to 6.7 kB (max 8.5 to 12 kB) of the phone's own, with a similar processor (31 to 34 % of a core
         // against 26 to 36 %): the text now says the similar sizes only of the one MediaTek phone measured, and that on another processor the software one made keyframes 2 to 3 times larger.
-        assertTrue("on the MediaTek phone we measured, the two used about the same processor and made keyframes of similar size; on a phone with another processor, the software one made keyframes 2 to 3 times larger" in string("values", "video_encoder_info"))
-        assertTrue("no celular MediaTek que medimos, os dois usaram quase o mesmo processador e fizeram quadros-chave de tamanho parecido; num celular com outro processador, o de software fez quadros-chave 2 a 3 vezes maiores" in string("values-pt", "video_encoder_info"))
-        assertTrue("en el teléfono MediaTek que medimos, los dos usaron casi el mismo procesador e hicieron cuadros clave de tamaño parecido; en un teléfono con otro procesador, el de software hizo cuadros clave de 2 a 3 veces más grandes" in string("values-es", "video_encoder_info"))
-        assertTrue("जिस MediaTek फ़ोन पर हमने माप लिए, उसमें दोनों ने प्रोसेसर लगभग बराबर इस्तेमाल किया और लगभग एक जैसे आकार के कीफ़्रेम बनाए; दूसरे प्रोसेसर वाले एक फ़ोन में सॉफ़्टवेयर एनकोडर ने 2 से 3 गुना बड़े कीफ़्रेम बनाए" in string("values-hi", "video_encoder_info"))
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
+            assertFalse("$folder: the text of 17/12/2026 leaves the keyframes out", Regex("(?i)keyframe|quadros-chave|cuadros clave|कीफ़्रेम|คีย์เฟรม|fotogrammi chiave|images clés").containsMatchIn(string(folder, "video_encoder_info")))
             assertFalse("$folder: the similar sizes are no longer said of every phone", string(folder, "video_encoder_info").let { "in our tests" in it || "nos nossos testes" in it || "en nuestras pruebas" in it || "हमारे परीक्षणों में" in it })
         }
         val facts = listOf("keeps the bitrate steady", "mantém a taxa estável", "mantiene la tasa estable", "बिटरेट को स्थिर रखता है", "makes smaller keyframes", "faz quadros-chave menores",
             "hace cuadros clave más pequeños", "should keep the bitrate steady", "tends to make smaller keyframes", "deve manter a taxa estável", "costuma fazer quadros-chave menores",
             "debe mantener la tasa estable", "suele hacer cuadros clave más pequeños", "स्थिर रखना चाहिए", "आम तौर पर छोटे कीफ़्रेम", "more processor use", "mais uso do processador", "más uso del procesador")
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val info = string(folder, "video_encoder_info")
             for (fact in facts) assertFalse("$folder: $fact", fact in info)
         }

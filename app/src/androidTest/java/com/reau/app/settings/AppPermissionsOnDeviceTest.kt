@@ -3,6 +3,7 @@ package com.reau.app.settings
 import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.reau.app.pod.PodPermissions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,9 +25,15 @@ class AppPermissionsOnDeviceTest {
         assertTrue("Android lists them: $requested", requested.size >= 15)
         val library = requested.filter { AppPermissions.explain(it).kind == AppPermissions.Kind.LIBRARY }
         assertEquals("only AndroidX's receiver permission is a library's", listOf("${context.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"), library)
-        val rows = AppPermissions.rows(requested, { true }, batteryExempt = true)
         val location = listOf("android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION")
         val merged = if (requested.containsAll(location)) 1 else 0
-        assertEquals("each once, the two location ones as one, plus the battery exemption", requested.distinct().size - merged + 1, rows.size)
+        // The Tripper Pod's Bluetooth permissions (every build declares them) are listed only with the Pod chosen: with the Dash the page has none of them, with it on the two of Android 12 are one row.
+        val bluetooth = listOf(PodPermissions.SCAN, PodPermissions.CONNECT, PodPermissions.LEGACY, PodPermissions.LEGACY_ADMIN)
+        val declared = requested.distinct().count { it in bluetooth }
+        val nearbyMerged = if (requested.containsAll(listOf(PodPermissions.SCAN, PodPermissions.CONNECT))) 1 else 0
+        val off = AppPermissions.rows(requested, { true }, batteryExempt = true)
+        assertEquals("each once, the two location ones as one, none of the Pod's Bluetooth ones, plus the battery exemption", requested.distinct().size - merged - declared + 1, off.size)
+        val on = AppPermissions.rows(requested, { true }, batteryExempt = true, podOn = true)
+        assertEquals("with the Pod on: the two nearby ones as one", requested.distinct().size - merged - nearbyMerged + 1, on.size)
     }
 }

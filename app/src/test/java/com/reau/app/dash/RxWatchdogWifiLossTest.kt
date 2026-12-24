@@ -85,7 +85,7 @@ class RxWatchdogWifiLossTest {
 
     @Test
     fun `the Wi-Fi manager says the loss when Android tells it, and a new link takes it back`() {
-        val lost = File(main + "dash/DashWifiManager.kt").readText().between("private fun bikeLost() {", "RideDiagnostics.warn(")
+        val lost = File(main + "dash/DashWifiManager.kt").readText().between("private fun bikeLost(lost: Network) {", "RideDiagnostics.warn(")
         assertTrue(lost, "DashHeard.wifiLost(now)" in lost)
         assertTrue("before anything is written, so the session never reads a Wi-Fi that is there", lost.indexOf("DashHeard.wifiLost(now)") < lost.indexOf("stuck.lost("))
         val fresh = File(main + "dash/DashSession.kt").readText().between("private fun freshRecorders() {", "\n    }\n")

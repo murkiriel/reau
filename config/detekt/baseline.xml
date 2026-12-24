@@ -9,7 +9,7 @@
     <ID>CyclomaticComplexMethod:DashSession.kt$DashSession$@Suppress("TooGenericExceptionCaught") // the button handler must never end the receive loop internal fun dispatchIncoming(pkt: ByteArray, sock: DashSocket)</ID>
     <ID>CyclomaticComplexMethod:VideoDecoder.kt$VideoDecoder$@Suppress("TooGenericExceptionCaught") // a codec failure is counted and restarts the decoder private fun outputThreadLoop()</ID>
     <ID>CyclomaticComplexMethod:VideoDecoder.kt$VideoDecoder$private fun forEachNalUnit(buffer: ByteArray, offset: Int, size: Int, callback: (ByteArray, Int) -&gt; Unit)</ID>
-    <ID>CyclomaticComplexMethod:VideoFragmentAssembler.kt$VideoFragmentAssembler$fun onMessage(flags: Int, payloadStartsAt10: Boolean, payloadStartsAt2: Boolean): Decision</ID>
+    <ID>CyclomaticComplexMethod:VideoFragmentAssembler.kt$VideoFragmentAssembler$fun onMessage(flags: Int, payloadStartsAt10: Boolean, payloadStartsAt2: Boolean, messageType: Int = TYPE_UNKNOWN): Decision</ID>
     <ID>LongMethod:AapReadSingleMessage.kt$AapReadSingleMessage$@Suppress("TooGenericExceptionCaught") // a failed message is logged and skipped; the read loop goes on override fun doRead(connection: AccessoryConnection): Int</ID>
     <ID>LongMethod:AapSslContext.kt$AapSslContext$override fun performHandshake(connection: AccessoryConnection): Boolean</ID>
     <ID>LongMethod:AapTransport.kt$AapTransport$@Suppress("TooGenericExceptionCaught") // any handshake failure is logged and ends the attempt private fun handshake(connection: AccessoryConnection): Boolean</ID>

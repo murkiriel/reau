@@ -66,10 +66,10 @@ class ResumeAfterKillSettingTest {
     }
 
     @Test
-    fun `its comment says on by default, as the code does`() {
+    fun `its comment says on by default in the Dev build, as the code does`() {
         val source = File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
-        val doc = source.substringBefore("val resumeAfterKill: Boolean = true,").substringAfterLast("/**")
-        assertTrue(doc, "On by default" in doc)
+        val doc = source.substringBefore("val resumeAfterKill: Boolean = Advanced.onByDefault(),").substringAfterLast("/**")
+        assertTrue(doc, "on by default in the Dev build" in doc)
     }
 
     @Test
@@ -91,12 +91,12 @@ class ResumeAfterKillSettingTest {
     }
 
     @Test
-    fun `the switch is the row of the section Experimental, with the time without the dash left in the group on the dash, and applies at once`() {
+    fun `the switch is a row of the group Avançado, with the time without the dash left in the group on the dash, and applies at once`() {
         val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
-        assertTrue(screen, "{ NoDashStop(s, change) }," in screen)
+        assertTrue(screen, "{ NoDashStop(s, change, pod) }," in screen)
         assertFalse("it left the group on the dash", "ResumeAfterKill(" in screen)
-        val experimental = File("src/main/java/com/reau/app/ui/ExperimentalSection.kt").readText()
-        assertTrue(experimental, "if (debugBuild) listOf({ ResumeAfterKill(s, change) }, { QuietReaction(s, change) }) else emptyList()" in experimental)
+        val experimental = File("src/main/java/com/reau/app/ui/AdvancedSection.kt").readText()
+        assertTrue(experimental, "ModeRow(Advanced.RESUME_AFTER_KILL, Serves.BOTH) { ResumeAfterKill(s, change, mode(Serves.BOTH)) }" in experimental && "val shown = Advanced.shown(debugBuild)" in experimental)
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText()
         assertTrue(row, "R.string.resume_after_kill_title, R.string.resume_after_kill_sub, R.string.resume_after_kill, s.resumeAfterKill, \"resume_after_kill\", now = true," in row)
         assertTrue(row, "change(s.copy(resumeAfterKill = it))" in row)
@@ -112,12 +112,12 @@ class ResumeAfterKillSettingTest {
         assertTrue(string("values-hi", "resume_after_kill_title").endsWith("(प्रायोगिक)"))
         // 28/11/2026: the row carries the "NA HORA" chip, which leaves the title about 19 letters a line on a 360 dp phone; the longer title took 3 lines in English and 4 in
         // Portuguese (SettingsScreenNowTest on the emulator). What comes before the bracket fits one line, the bracket the second; the line under the title says the rest.
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val title = string(folder, "resume_after_kill_title")
             assertTrue("$folder: $title", title.substringBeforeLast(" (").length <= 16)
             assertTrue("$folder: the line under the title still says what it is about", string(folder, "resume_after_kill_sub").contains("REau"))
         }
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val long = string(folder, "resume_after_kill")
             assertTrue("$folder: the limit", "3" in long && "30" in long)
             assertTrue("$folder: Xiaomi's force stop", "Xiaomi" in long)

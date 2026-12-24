@@ -33,14 +33,14 @@ class SendOnChangeJoinIsWiredTest {
     @Test
     fun `the low battery's notice is the phone's notification and the pill and the ride log, nothing goes to the dash on its own`() {
         val warn = code("service/ProjectionService.kt").between("private fun warnIfBatteryLow(", "private fun endBatteryPill()")
-        assertTrue(warn, "ProjectionNotification.showBatteryLow(this, pct)" in warn && "sides?.showBatteryLow(pct)" in warn)
+        assertTrue(warn, "ProjectionNotification.showBatteryLow(this, pct, plugged)" in warn && "sides?.showBatteryLow(pct, plugged)" in warn)
         assertFalse("no command of the dash: $warn", "DashCommands" in warn || "session" in warn)
     }
 
     @Test
-    fun `the hint of the destination is a tip of the app, not a dash command`() {
-        val users = File("src/main/java/com/reau/app").walkTopDown().filter { it.isFile && it.name.endsWith(".kt") && "tip_destination" in it.readText() }.map { it.name }.toList()
-        assertEquals(listOf("TipsScreen.kt"), users)
+    fun `the hint of the destination is a question of the app's help, not a dash command`() {
+        val users = File("src/main/java/com/reau/app").walkTopDown().filter { it.isFile && it.name.endsWith(".kt") && "help_destination" in it.readText() }.map { it.name }.toList()
+        assertEquals(listOf("Help.kt"), users)
     }
 
     @Test
@@ -64,7 +64,7 @@ class SendOnChangeJoinIsWiredTest {
         assertTrue("one filter per session object", "internal val change = SendOnChange(refreshMs = timing.reaffirmMs)" in session)
         val open = session.between("sock.stats = stats", "auth = DashAuth(ssid)")
         assertTrue("each link says everything again: $open", "change.begin()" in open)
-        val streaming = session.between("→ STREAMING", "launchProjectionHeartbeat()")
+        val streaming = session.between("→ STREAMING", "launchProjectionHeartbeat(mine)")
         assertTrue("and the dash that starts to show is told everything again", "change.reset()" in streaming)
     }
 
@@ -72,7 +72,7 @@ class SendOnChangeJoinIsWiredTest {
     fun `a resume takes the lock mode up again, the resume goes through the same start, whose housekeeping and RUNNING sync the screen keeper`() {
         val service = code("service/ProjectionService.kt")
         val resume = service.between("private fun resumeNow(verdict: ProjectionResume.Verdict.Resume, startId: Int): Boolean {", "return true")
-        assertTrue(resume, "handle(startId, if (verdict.card) ProjectionEvent.StartCard else ProjectionEvent.Start, sidesFor = verdict.card, fresh = false)" in resume)
+        assertTrue(resume, "handle(startId, SidesChoice.startEvent(verdict.card, pod), sidesFor = verdict.card, fresh = false, pod = pod)" in resume)
         val housekeeping = service.between("private fun housekeeping() {", "lookAtTheDevice()")
         assertTrue(housekeeping, "screenKeeper.sync()" in housekeeping)
         assertTrue("the switch is read again as the projection runs", "if (lastReported.phase != Phase.RUNNING && state.phase == Phase.RUNNING) screenKeeper.sync()" in service)

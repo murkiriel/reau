@@ -35,4 +35,17 @@ class DashEncoderOutputTest {
         assertFalse(DashEncoder.isKeyFrame(0))
         assertFalse(DashEncoder.isKeyFrame(config))
     }
+
+    @Test
+    fun `the keyframe regulator looks only at a frame that the codec flags and that holds an IDR picture`() {
+        val idr = byteArrayOf(0, 0, 0, 1, 0x65, 0x11, 0x22)
+        val params = byteArrayOf(0, 0, 0, 1, 0x67, 0x42, 0, 0x29, 0, 0, 0, 1, 0x68, 0x01)
+        val slice = byteArrayOf(0, 0, 0, 1, 0x41, 0x11)
+        assertTrue(DashEncoder.regulates(isFrame = true, flags = key, data = idr))
+        assertTrue("with its parameter sets before it", DashEncoder.regulates(isFrame = true, flags = key, data = params + idr))
+        assertFalse("not flagged", DashEncoder.regulates(isFrame = true, flags = 0, data = idr))
+        assertFalse("not a frame", DashEncoder.regulates(isFrame = false, flags = key, data = idr))
+        assertFalse("flagged but a slice that is no IDR", DashEncoder.regulates(isFrame = true, flags = key, data = slice))
+        assertFalse("a parameter sets buffer flagged as a keyframe", DashEncoder.regulates(isFrame = true, flags = key, data = params))
+    }
 }

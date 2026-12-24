@@ -122,6 +122,44 @@ class LoopSlotTest {
     }
 
     @Test
+    fun `a panel that drops while a start is building its loop gets that loop stopped, not kept`() {
+        val a = Fake("a")
+        slot.start {
+            slot.stop() // the drop, in the middle of the build
+            a
+        }
+        assertNull("no loop over a session with no panel", slot.loop)
+        assertEquals("the one just built, once", listOf(a), stops)
+    }
+
+    @Test
+    fun `a start overtaken by a newer one stops its own late loop and leaves the newer in the slot`() {
+        val late = Fake("late")
+        val newer = Fake("newer")
+        slot.start {
+            slot.start { newer }
+            late
+        }
+        assertSame(newer, slot.loop)
+        assertEquals(listOf(late), stops)
+        assertEquals("the newer loop runs", 0, newer.stopped)
+    }
+
+    @Test
+    fun `each loop is given a higher number than the one before it, whatever built it`() {
+        val numbers = mutableListOf<Long>()
+        slot.start { numbers += it; Fake("a") }
+        slot.replace { numbers += it; Fake("b") }
+        slot.stop()
+        slot.start { outer ->
+            slot.start { numbers += outer; numbers += it; Fake("newer") }
+            Fake("late")
+        }
+        assertEquals(4, numbers.size)
+        assertEquals(numbers.sorted().distinct(), numbers)
+    }
+
+    @Test
     fun `a pace change that builds nothing leaves the slot empty`() {
         val a = Fake("a")
         slot.start { a }
@@ -134,7 +172,7 @@ class LoopSlotTest {
     @Test
     fun `under concurrent starts, stops and pace changes no loop is lost or stopped twice`() {
         val built = java.util.Collections.synchronizedList(mutableListOf<Fake>())
-        val make = { Fake("n").also { built += it } }
+        val make = { _: Long -> Fake("n").also { built += it } }
         val pool = Executors.newFixedThreadPool(3)
         val go = CountDownLatch(1)
         val done = CountDownLatch(3)
@@ -155,9 +193,9 @@ class LoopSlotTest {
         val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
         assertTrue(sides.contains("private val loops = LoopSlot<VideoLoop> { it.stop() }"))
         assertFalse("no loop kept outside the slot", sides.contains("private var loop: VideoLoop?"))
-        assertTrue(sides.contains("loops.start { live.newLoop() }"))
+        assertTrue(sides.contains("loops.start { live.newLoop(it) }"))
         assertTrue(sides.contains("override fun stopVideo() = loops.stop()"))
         val stream = sides.substringAfter("fun newStream(settings: REauSettings) {").substringBefore("fun followFallback")
-        assertTrue(stream, stream.contains("loops.replace { newLoop() }"))
+        assertTrue(stream, stream.contains("loops.replace { newLoop(it) }"))
     }
 }

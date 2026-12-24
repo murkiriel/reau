@@ -13,14 +13,24 @@ internal object ScreenKeepPolicy {
      * Why nothing is lit, in one word for the log, or null when the screen is to be lit. [sinceLastWakeMs] is null before the first light. [pausedByRider]: the rider
      * paused the function for this projection. It lights wherever the phone is, a pocket too: the rider wanted the function to hold the phone awake, so the function itself
      * asks no sensor. The one exception is [proximity] (0.3.99): REau's own lock holds the proximity wake lock and [proximityCovers] says the display is off because the
-     * sensor is covered, so lighting it would only fight the sensor.
+     * sensor is covered, so lighting it would only fight the sensor. [panel] is the dash's absence ([ScreenKeepPanel.absentMs], null when it is there): once it is over its limit
+     * the screen is no longer lit, for a bike that was switched off with the projection left on would otherwise light it for hours (a ride of 05/12: 76 minutes,
+     * 394 lights, the battery from 67 % to 30 %); the light comes back by itself with the dash.
      */
-    fun why(enabled: Boolean, sinceLastWakeMs: Long?, pausedByRider: Boolean = false, proximity: Boolean = false): String? = when {
+    fun why(
+        enabled: Boolean,
+        sinceLastWakeMs: Long?,
+        pausedByRider: Boolean = false,
+        proximity: Boolean = false,
+        panel: ScreenKeepPanel.Absence? = null,
+    ): String? = when {
         !enabled -> WHY_OFF
         // "Apagar a tela nesta viagem": the rider asked for the screen to go off, for this projection only.
         pausedByRider -> WHY_PAUSED
         // The proximity lock turned the display off on purpose (a pocket): no light, and no count of the gap or of the dark retries.
         proximity -> WHY_PROXIMITY
+        // No dash for a while: nobody is riding, so the screen is let go to the phone's own timeout.
+        panel?.over == true -> WHY_NO_PANEL
         sinceLastWakeMs != null && sinceLastWakeMs in 0L until MIN_GAP_MS -> WHY_GAP
         else -> null
     }
@@ -29,6 +39,7 @@ internal object ScreenKeepPolicy {
     const val WHY_PAUSED = "paused"
     const val WHY_GAP = "gap"
     const val WHY_PROXIMITY = "proximity"
+    const val WHY_NO_PANEL = "no-panel"
 
     /**
      * How long a display that went off is given for the sensor to say "covered" (and a sensor that said "far" is given after it changed): the display's change and the sensor's
@@ -116,6 +127,9 @@ internal object ScreenKeepPolicy {
     const val REASON_SCREENOFF = "screenoff"
     const val REASON_START = "start"
     const val REASON_DARK = "dark"
+
+    /** The dash came back and the screen had gone off while it was away (and was not lit then, [WHY_NO_PANEL]): it is lit now. */
+    const val REASON_PANEL = "panel"
 
     /** How long after a light the screen must still be off for the safety tick to light it again (the gap [MIN_GAP_MS] is respected by the decision as always). */
     const val DARK_AFTER_MS = MIN_GAP_MS

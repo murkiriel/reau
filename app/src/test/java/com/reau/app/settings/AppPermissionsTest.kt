@@ -118,6 +118,20 @@ class AppPermissionsTest {
     }
 
     @Test
+    fun `a permission younger than the phone's Android makes no row, since that Android calls it refused and nobody can allow it`() {
+        val service = "android.permission.FOREGROUND_SERVICE_"
+        val since = mapOf("android.permission.POST_NOTIFICATIONS" to 33, service + "CONNECTED_DEVICE" to 34, service + "LOCATION" to 34, service + "MICROPHONE" to 34)
+        assertEquals("all of them are in the manifest", since.keys, since.keys.intersect(declared.toSet()))
+        for (sdk in 29..36) {
+            val has = { name: String -> sdk >= (since[name] ?: 0) }
+            // All that this Android can allow is allowed: then nothing on the page is refused.
+            val rows = AppPermissions.rows(declared, has, batteryExempt = true, sdk = sdk)
+            assertEquals("API $sdk", emptyList<String>(), rows.filterNot { it.granted }.map { it.explained.permission })
+            assertEquals("API $sdk: and the ones it has are listed", since.keys.filter(has).toSet(), since.keys.intersect(rows.map { it.explained.permission }.toSet()))
+        }
+    }
+
+    @Test
     fun `a permission the catalog does not know is a library's, in any state`() {
         val rows = AppPermissions.rows(declared, { true }, batteryExempt = false)
         assertEquals(emptyList<String>(), rows.map { it.explained.permission }.filter { it.startsWith("special:") && it != AppPermissions.BATTERY })

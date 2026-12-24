@@ -98,12 +98,13 @@ class WifiDashLinkUpRadioTest {
         link.start({ _, _ -> }, { })
         state = ProjectionMachine.step(state, ProjectionEvent.WifiRadio(false)).state
         state = ProjectionMachine.step(state, ProjectionEvent.DashChanged(DashLink.DROPPED), nowMs = 1_000L).state
+        state = ProjectionMachine.step(state, ProjectionEvent.WifiOffWaitOver).state
         assertEquals(Headline.WIFI_OFF, state.headline)
         assertTrue(asked.isEmpty())
 
         radio = true
         val step = ProjectionMachine.step(state, ProjectionEvent.WifiRadio(true), nowMs = 20_000L)
-        assertEquals(listOf(ProjectionEffect.CancelDashRetry, ProjectionEffect.StartDash), step.effects)
+        assertEquals(listOf(ProjectionEffect.CancelWifiOffWait, ProjectionEffect.CancelDashRetry, ProjectionEffect.StartDash), step.effects)
         link.start({ ssid, _ -> ready += ssid }, { failed += it })
         assertEquals(listOf("RE_AB12_345678"), asked)
     }

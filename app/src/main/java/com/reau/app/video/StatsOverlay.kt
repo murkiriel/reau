@@ -14,6 +14,8 @@ data class StatsOverlay(
     val x: Int = DEFAULT_X,
     val y: Int = DEFAULT_Y,
     val size: Int = DEFAULT_SIZE,
+    /** The millisecond clock ([MsClock]), a text of its own over the same video, on or off apart from [on]. */
+    val clock: MsClockOverlay = MsClockOverlay(),
 ) {
     companion object {
         val X = 0..DashGlass.FRAME_W

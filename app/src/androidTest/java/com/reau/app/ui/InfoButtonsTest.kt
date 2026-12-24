@@ -101,8 +101,9 @@ class InfoButtonsTest {
         o("applies_next_time"), o("map_theme"), o("use_location"), o("dash_phone_status"), o("dash_music"), o("dash_album_art"), o("dash_volume_card"), o("dash_call_card"), o("dash_maneuver_ring"), o("spoken_alerts"),
         o("answer_calls"), o("gemini"), o("actionEcho"), o("joystickLegend"),
         o("maneuver_fps_profile", "maneuver_fps_profile_locked"), o("speed_fps_profile", "speed_fps_profile_locked"),
-        o("card_now"),
-        o("ride_log"), o("record_video"), o("record_sessions"), o("detailed_log"), o("log_keep"), o("no_dash_stop"), o("resume_after_kill"), o("quiet_reaction"), o("video_encoder"),
+        o("ride_log"), o("record_video"), o("record_sessions"), o("detailed_log"), o("log_keep"), o("no_dash_stop"), o("present_as_google_head_unit"),
+        o("auto_crop"), o("resume_after_kill"), o("quiet_reaction"), o("stronger_video"), o("contain_big_frames"),
+        o("react_stalled_output"), o("panel_type"), o("video_encoder"),
         o("video_pace"), o("driving_side"),
         o("lock_mode"),
     )
@@ -110,12 +111,13 @@ class InfoButtonsTest {
     private val settingsWithout = listOf(
         o("language"), o("dash_caller"), o("open_joystick"),
         o("bitrate_mode", "bitrate_mode_locked"), o("keyframe", "keyframe_locked"),
-        o("card_pick"), o("view_logs"), o("share"), o("delete"),
+        o("view_logs"), o("share"), o("delete"),
     )
 
     private fun showSettings() {
         compose.setContent { SettingsScreen(REauSettings(), SettingsActions({}, {}, {}, {})) }
         compose.openDebug()
+        compose.openAdvanced()
         // The stream's mode and keyframe are in sight, with no "Detalhes" row to open (02/12/2026).
         compose.onNodeWithTag("profile_details").assertDoesNotExist()
     }
@@ -130,6 +132,15 @@ class InfoButtonsTest {
     fun everyInfoOfTheSettingsOpens() {
         showSettings()
         everyInfoOpens(settingsWith.map { it.tag })
+    }
+
+    // ── Wallpaper ──────────────────────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun theWallpaperScreenHasTheInfoOfItsPicture() {
+        compose.setContent { WallpaperScreen(REauSettings(), SettingsActions({}, {}, {}, {})) {} }
+        check(listOf(o("card_now")), listOf(o("card_pick")))
+        everyInfoOpens(listOf("card_now"))
     }
 
     // ── Tela do Android Auto ───────────────────────────────────────────────────────────────────────────────
@@ -152,10 +163,10 @@ class InfoButtonsTest {
         showAndroidAuto()
         // The apps' tab: the mode; the info ring; the stats text, its steps hidden until it is switched on.
         check(
-            listOf(o("fit_mode", "fit_WHOLE_VISIBLE"), o("info_ring"), o("stats_overlay"), o("button_overlay"), o("fps_test_card")),
+            listOf(o("fit_mode", "fit_WHOLE_VISIBLE"), o("info_ring"), o("stats_overlay"), o("button_overlay"), o("fps_test_card"), o("ms_clock")),
             listOf(o("density", "density_180"), o("move_x", "move_x_value"), o("fit_reset")),
         )
-        everyInfoOpens(listOf("fit_mode", "info_ring", "stats_overlay", "button_overlay", "fps_test_card"))
+        everyInfoOpens(listOf("fit_mode", "info_ring", "stats_overlay", "button_overlay", "fps_test_card", "ms_clock"))
     }
 
     @Test
@@ -163,7 +174,7 @@ class InfoButtonsTest {
         settings = settings.copy(statsOverlay = true)
         showAndroidAuto()
         check(
-            listOf(o("fit_mode", "fit_WHOLE_VISIBLE"), o("info_ring"), o("stats_overlay"), o("button_overlay"), o("fps_test_card")),
+            listOf(o("fit_mode", "fit_WHOLE_VISIBLE"), o("info_ring"), o("stats_overlay"), o("button_overlay"), o("fps_test_card"), o("ms_clock")),
             listOf(o("stats_x", "stats_x_value"), o("stats_y", "stats_y_value"), o("stats_size", "stats_size_value")),
         )
     }

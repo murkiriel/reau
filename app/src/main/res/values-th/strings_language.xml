@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- การแปลนี้ยังไม่ได้ผ่านการตรวจโดยเจ้าของภาษา (15/12/2026) -->
+<resources>
+    <string name="group_language">ภาษา</string>
+    <string name="language_title">ภาษาของแอป</string>
+    <string name="language_sub">“อัตโนมัติ” จะใช้ภาษาของโทรศัพท์ หรือเลือกภาษาอื่นจากรายการ</string>
+    <string name="language_auto">อัตโนมัติ</string>
+</resources>

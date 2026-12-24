@@ -20,13 +20,15 @@ class AaScreenDefaultsTest {
     /** The values of the owner's phone (the keys it had stored for this screen); what it never changed is the default of before, marked. */
     private fun table(s: REauSettings): Map<String, Any?> = mapOf(
         "density" to s.density, "marginW" to s.marginW, "marginH" to s.marginH,
-        // The "Navegação" tab (Waze, Google Maps): crop of the centre, 74%.
+        // The "Navegação" tab (Waze, Google Maps): crop of the centre, 75% (74% up to 16/12/2026).
         "navFit" to s.navFit,
         // The "Outros" tab: the whole picture, a crop of 64% placed at (-34, 54); the apps' move is 0 and 0 since 21/11/2026 (it was 20 and 0).
         "appsFit" to s.appsFit,
         // The menu's own fit, on.
         "menuFit" to s.menuFit, "menuFitKept" to s.menuFitKept,
         "dashMask" to s.dashMask,
+        // New on 22/12/2026: the crop switched by itself, the navigation's chosen for when it is off.
+        "autoCrop" to s.autoCrop, "fixedCrop" to s.fixedCrop,
         "statsOverlay" to s.statsOverlay, "statsX" to s.statsX, "statsY" to s.statsY, "statsSize" to s.statsSize,
         "buttonOverlay" to s.buttonOverlay, "buttonX" to s.buttonX, "buttonY" to s.buttonY, "buttonSize" to s.buttonSize,
         // New on 20/11/2026, off at 6 fps: the FPS test card.
@@ -39,13 +41,14 @@ class AaScreenDefaultsTest {
 
     private val expected: Map<String, Any?> = mapOf(
         "density" to 180, "marginW" to 0, "marginH" to 0,
-        "navFit" to FitParams(Fit.CROP, 74, 90, 62, 0, 0, 100, none),
+        "navFit" to FitParams(Fit.CROP, 75, 96, 62, 0, 0, 100, none),
         "appsFit" to FitParams(Fit.WHOLE_VISIBLE, 64, -34, 54, 0, 0, 100, none),
         "menuFit" to FitParams(Fit.WHOLE_VISIBLE, 90, 32, 20, 20, 0, 100, none),
         "menuFitKept" to FitParams(Fit.WHOLE_VISIBLE, 90, 32, 20, 20, 0, 100, none),
         "dashMask" to true,
+        "autoCrop" to true, "fixedCrop" to FixedCrop.NAV,
         "statsOverlay" to false, "statsX" to 160, "statsY" to 44, "statsSize" to 22,
-        "buttonOverlay" to false, "buttonX" to 170, "buttonY" to 96, "buttonSize" to 32,
+        "buttonOverlay" to false, "buttonX" to 170, "buttonY" to 120, "buttonSize" to 32,
         "fpsTestCard" to false, "fpsTestCardFps" to 6,
         "maneuverRing" to false,
         // 21/11/2026 (the owner's phone's settings): the ring on, with every card (2047), written in the title; it was off, with the rain, the wind and the thunder (7, 12/11/2026)
@@ -73,7 +76,7 @@ class AaScreenDefaultsTest {
     @Test
     fun `the stats and button numbers are the overlays' own defaults, and the apps' reset goes back to the owner's fit`() {
         assertEquals(listOf(160, 44, 22), listOf(StatsOverlay.DEFAULT_X, StatsOverlay.DEFAULT_Y, StatsOverlay.DEFAULT_SIZE))
-        assertEquals(listOf(170, 96, 32), listOf(ButtonOverlay.DEFAULT_X, ButtonOverlay.DEFAULT_Y, ButtonOverlay.DEFAULT_SIZE))
+        assertEquals(listOf(170, 120, 32), listOf(ButtonOverlay.DEFAULT_X, ButtonOverlay.DEFAULT_Y, ButtonOverlay.DEFAULT_SIZE))
         val changed = REauSettings().withAppsFit(REauSettings().appsFit.copy(cropPercent = 80, cropX = 5, cropY = 5))
         assertEquals(REauSettings().appsFit, REauSettings().withAppsFit(changed.appsFit.copy(cropPercent = 64, cropX = -34, cropY = 54)).appsFit)
     }
@@ -98,7 +101,9 @@ class AaScreenDefaultsTest {
             Regex("""\bcopy\(([a-zA-Z]+) =""").findAll(sources).map { it.groupValues[1] }).filter { it in members }.toSet()
         // Derived, not stored: the fits' rectangles and the helpers; the fits themselves are in the table.
         // The apps' fit is flattened in the settings (fit, crop, place, move): the table covers it whole as "appsFit".
-        val derived = setOf("mapping", "navMapping", "content", "withAppsFit", "copy", "fit", "cropPercent", "cropX", "cropY", "moveX", "moveY", "frameSize")
+        val derived = setOf("mapping", "navMapping", "content", "withAppsFit", "copy", "fit", "cropPercent", "cropX", "cropY", "moveX", "moveY", "frameSize",
+            // Read only to tell the side of the road for the navigation tab's "Voltar ao padrão" (LeftHandNavFit.knownSide); the screen has no control for it.
+            "drivingSideMode")
         val missing = used - expected.keys - derived
         assertEquals("settings the screen uses and the table does not cover: $missing", emptySet<String>(), missing)
         assertTrue("the guard found only $used", used.size >= 10)

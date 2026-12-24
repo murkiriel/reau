@@ -1,0 +1,98 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:04.667
+Problèmes d'installation et de Wi-Fi de REau, et comment les résoudre
+
+2
+00:00:04.667 --> 00:00:10.467
+1. Play Protect a bloqué l'installation. Touchez le bouton du bas pour fermer l'avis
+
+3
+00:00:10.467 --> 00:00:17.667
+Dans le Play Store, suspendez l'analyse des applis, installez de nouveau l'APK et réactivez Play Protect
+
+4
+00:00:17.667 --> 00:00:24.067
+2. Serveur d'Android Auto désactivé : REau signale qu'Android Auto n'a pas démarré
+
+5
+00:00:24.067 --> 00:00:27.400
+Touchez Ouvrir les paramètres d'Android Auto
+
+6
+00:00:27.400 --> 00:00:33.133
+Dans le menu à trois points, touchez l'option qui démarre le serveur de l'unité principale
+
+7
+00:00:33.133 --> 00:00:41.733
+Téléphone redémarré ? Le serveur se désactive et l'avis revient : réactivez-le à la main. REau se connecte tout seul dès qu'il répond
+
+8
+00:00:41.733 --> 00:00:52.800
+3. Le menu n'affiche pas l'option de démarrage du serveur ? Le mode développeur d'Android Auto est désactivé. Faites défiler jusqu'en bas et touchez dix fois Version
+
+9
+00:00:52.800 --> 00:00:59.600
+Confirmez avec OK. Le mode développeur du téléphone ne convient pas : il faut celui d'Android Auto
+
+10
+00:00:59.600 --> 00:01:09.000
+4. Après Désactiver, Android Auto met jusqu'à une minute à fermer la session précédente. REau vous prévient et réessaie tout seul
+
+11
+00:01:09.000 --> 00:01:17.400
+Pour ne pas attendre, dans le menu à trois points, touchez l'option qui arrête le serveur de l'unité principale, puis celle qui le démarre
+
+12
+00:01:17.400 --> 00:01:25.400
+5. Android Auto sans réponse ou sans image : dans Paramètres, Applications, Android Auto, touchez Forcer l'arrêt
+
+13
+00:01:25.400 --> 00:01:31.200
+Ensuite, désactivez et réactivez REau. Dans Batterie, choisissez Sans restriction
+
+14
+00:01:31.200 --> 00:01:35.867
+6. Si REau affiche cet avis, un VPN le retient
+
+15
+00:01:35.867 --> 00:01:43.733
+Désactivez le VPN ou laissez REau en dehors, avec le split tunneling, puis reconnectez le VPN
+
+16
+00:01:43.733 --> 00:01:52.400
+7. Wi-Fi du tableau de bord introuvable : mettez le contact de la moto et vérifiez le Wi-Fi et la position du téléphone
+
+17
+00:01:52.400 --> 00:01:57.533
+Dans Données de la moto, touchez Afficher pour vérifier le nom complet du réseau
+
+18
+00:01:57.533 --> 00:02:05.267
+Si vous avez changé de moto ou s'il y a plusieurs tableaux de bord à proximité, touchez Oublier et relancez la recherche
+
+19
+00:02:05.267 --> 00:02:10.933
+La première fois, Android demande Se connecter à l'appareil : touchez Se connecter
+
+20
+00:02:10.933 --> 00:02:20.067
+8. Si Une autre appli a le tableau de bord s'affiche, arrêtez la diffusion de l'autre appli vers le tableau de bord. REau réessaie tout seul
+
+21
+00:02:20.067 --> 00:02:27.933
+Le tableau de bord est peut-être bloqué : coupez le contact avec la clé, attendez une vingtaine de secondes et remettez-le
+
+22
+00:02:27.933 --> 00:02:39.000
+9. Si le tableau de bord affiche IMAGE FIGÉE ou si l'appli indique Pas de nouvelle image, Android Auto a cessé d'envoyer l'image. En général, elle revient toute seule
+
+23
+00:02:39.000 --> 00:02:48.667
+10. Si vous avez activé le serveur réseau, REau ne cherche pas le tableau de bord : désactivez cet interrupteur pour utiliser la moto
+
+24
+00:02:48.667 --> 00:02:52.933
+Vous trouverez d'autres réponses dans la foire aux questions de REau
+

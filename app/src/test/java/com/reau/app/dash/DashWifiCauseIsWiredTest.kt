@@ -40,6 +40,14 @@ class DashWifiCauseIsWiredTest {
         }
     }
 
+    /** Two refusals in a row in the same words are told apart by the request each one ended ([WifiState.request]): without it the second was no change, and nobody heard of it. */
+    @Test
+    fun `every error says which request it ended`() {
+        val errors = constructions().filter { "WifiConnStatus.ERROR" in it }
+        assertEquals("the request that threw, the one Android ended, the password and the name it does not take", 4, errors.size)
+        for (state in errors) assertTrue(state, Regex("""\brequest = requests\b""").containsMatchIn(state))
+    }
+
     @Test
     fun `the link up reads the cause before the error`() {
         val report = File("src/main/java/com/reau/app/service/DashLinkUp.kt").readText()

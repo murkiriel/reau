@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The donation QR code: bitcoin:BC1QY9HKL6GDR279HHFSYMQFYFQY7QWL59AZLD2852
+     version 4, error correction M, mask 6, a margin of 2 modules. Written by scripts/dev/qr_doacao.py; do not edit by hand. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    android:width="37dp" android:height="37dp"
+    android:viewportWidth="37" android:viewportHeight="37">
+    <path android:fillColor="#ECE7DD" android:pathData="M0,0h37v37h-37z" />
+    <path tools:ignore="VectorPath" android:fillColor="#121212" android:pathData="M2,2h7v1h-7z M10,2h1v1h-1z M13,2h1v1h-1z M15,2h3v1h-3z M19,2h1v1h-1z M22,2h1v1h-1z M26,2h1v1h-1z M28,2h7v1h-7z
+            M2,3h1v1h-1z M8,3h1v1h-1z M10,3h2v1h-2z M15,3h2v1h-2z M18,3h1v1h-1z M20,3h3v1h-3z M24,3h1v1h-1z M28,3h1v1h-1z M34,3h1v1h-1z
+            M2,4h1v1h-1z M4,4h3v1h-3z M8,4h1v1h-1z M10,4h3v1h-3z M15,4h4v1h-4z M23,4h2v1h-2z M26,4h1v1h-1z M28,4h1v1h-1z M30,4h3v1h-3z M34,4h1v1h-1z
+            M2,5h1v1h-1z M4,5h3v1h-3z M8,5h1v1h-1z M11,5h1v1h-1z M13,5h1v1h-1z M16,5h3v1h-3z M20,5h1v1h-1z M22,5h1v1h-1z M25,5h2v1h-2z M28,5h1v1h-1z M30,5h3v1h-3z M34,5h1v1h-1z
+            M2,6h1v1h-1z M4,6h3v1h-3z M8,6h1v1h-1z M10,6h1v1h-1z M12,6h4v1h-4z M17,6h3v1h-3z M25,6h1v1h-1z M28,6h1v1h-1z M30,6h3v1h-3z M34,6h1v1h-1z
+            M2,7h1v1h-1z M8,7h1v1h-1z M13,7h2v1h-2z M16,7h3v1h-3z M20,7h2v1h-2z M24,7h3v1h-3z M28,7h1v1h-1z M34,7h1v1h-1z
+            M2,8h7v1h-7z M10,8h1v1h-1z M12,8h1v1h-1z M14,8h1v1h-1z M16,8h1v1h-1z M18,8h1v1h-1z M20,8h1v1h-1z M22,8h1v1h-1z M24,8h1v1h-1z M26,8h1v1h-1z M28,8h7v1h-7z
+            M15,9h1v1h-1z M17,9h2v1h-2z M20,9h1v1h-1z M24,9h3v1h-3z
+            M2,10h1v1h-1z M5,10h7v1h-7z M14,10h3v1h-3z M19,10h2v1h-2z M22,10h2v1h-2z M25,10h1v1h-1z M27,10h1v1h-1z M30,10h1v1h-1z M32,10h3v1h-3z
+            M2,11h2v1h-2z M6,11h1v1h-1z M11,11h2v1h-2z M15,11h1v1h-1z M19,11h1v1h-1z M24,11h1v1h-1z M27,11h1v1h-1z M30,11h1v1h-1z M34,11h1v1h-1z
+            M2,12h1v1h-1z M4,12h2v1h-2z M7,12h4v1h-4z M13,12h1v1h-1z M15,12h1v1h-1z M17,12h2v1h-2z M22,12h4v1h-4z M27,12h4v1h-4z M32,12h3v1h-3z
+            M3,13h2v1h-2z M6,13h2v1h-2z M12,13h1v1h-1z M14,13h2v1h-2z M17,13h2v1h-2z M20,13h1v1h-1z M22,13h1v1h-1z M24,13h6v1h-6z M32,13h2v1h-2z
+            M2,14h1v1h-1z M5,14h4v1h-4z M11,14h2v1h-2z M15,14h1v1h-1z M17,14h1v1h-1z M19,14h1v1h-1z M21,14h2v1h-2z M24,14h2v1h-2z M28,14h1v1h-1z M30,14h1v1h-1z M33,14h1v1h-1z
+            M3,15h1v1h-1z M5,15h2v1h-2z M9,15h1v1h-1z M11,15h2v1h-2z M16,15h1v1h-1z M20,15h5v1h-5z M27,15h3v1h-3z M31,15h3v1h-3z
+            M4,16h1v1h-1z M6,16h1v1h-1z M8,16h1v1h-1z M10,16h2v1h-2z M17,16h1v1h-1z M19,16h1v1h-1z M21,16h1v1h-1z M23,16h2v1h-2z M27,16h2v1h-2z M30,16h1v1h-1z
+            M2,17h1v1h-1z M6,17h1v1h-1z M11,17h1v1h-1z M13,17h2v1h-2z M16,17h1v1h-1z M18,17h1v1h-1z M22,17h1v1h-1z M24,17h1v1h-1z M26,17h1v1h-1z M30,17h3v1h-3z
+            M4,18h1v1h-1z M6,18h3v1h-3z M10,18h1v1h-1z M14,18h5v1h-5z M20,18h1v1h-1z M22,18h4v1h-4z M27,18h4v1h-4z M32,18h1v1h-1z M34,18h1v1h-1z
+            M3,19h1v1h-1z M6,19h1v1h-1z M9,19h1v1h-1z M11,19h4v1h-4z M19,19h1v1h-1z M22,19h1v1h-1z M24,19h2v1h-2z M29,19h2v1h-2z M32,19h2v1h-2z
+            M3,20h4v1h-4z M8,20h1v1h-1z M10,20h2v1h-2z M16,20h6v1h-6z M24,20h2v1h-2z M30,20h3v1h-3z M34,20h1v1h-1z
+            M2,21h2v1h-2z M5,21h2v1h-2z M9,21h3v1h-3z M13,21h2v1h-2z M17,21h2v1h-2z M26,21h3v1h-3z M30,21h4v1h-4z
+            M3,22h3v1h-3z M7,22h2v1h-2z M10,22h1v1h-1z M12,22h1v1h-1z M15,22h1v1h-1z M17,22h2v1h-2z M20,22h2v1h-2z M24,22h1v1h-1z M26,22h2v1h-2z M30,22h1v1h-1z
+            M2,23h1v1h-1z M6,23h1v1h-1z M10,23h1v1h-1z M12,23h2v1h-2z M15,23h2v1h-2z M19,23h1v1h-1z M22,23h2v1h-2z M27,23h1v1h-1z M29,23h2v1h-2z M32,23h1v1h-1z
+            M2,24h1v1h-1z M4,24h1v1h-1z M7,24h2v1h-2z M10,24h1v1h-1z M12,24h1v1h-1z M14,24h1v1h-1z M16,24h1v1h-1z M19,24h2v1h-2z M22,24h1v1h-1z M25,24h1v1h-1z M28,24h1v1h-1z M30,24h1v1h-1z M32,24h3v1h-3z
+            M2,25h1v1h-1z M10,25h2v1h-2z M13,25h1v1h-1z M15,25h3v1h-3z M19,25h1v1h-1z M21,25h1v1h-1z M25,25h2v1h-2z M28,25h3v1h-3z M32,25h1v1h-1z M34,25h1v1h-1z
+            M2,26h2v1h-2z M5,26h2v1h-2z M8,26h1v1h-1z M12,26h2v1h-2z M15,26h1v1h-1z M18,26h2v1h-2z M21,26h3v1h-3z M26,26h5v1h-5z M32,26h3v1h-3z
+            M10,27h1v1h-1z M12,27h1v1h-1z M16,27h1v1h-1z M18,27h4v1h-4z M23,27h1v1h-1z M25,27h2v1h-2z M30,27h1v1h-1z M32,27h3v1h-3z
+            M2,28h7v1h-7z M10,28h2v1h-2z M17,28h3v1h-3z M21,28h1v1h-1z M23,28h4v1h-4z M28,28h1v1h-1z M30,28h2v1h-2z
+            M2,29h1v1h-1z M8,29h1v1h-1z M10,29h5v1h-5z M18,29h4v1h-4z M24,29h1v1h-1z M26,29h1v1h-1z M30,29h5v1h-5z
+            M2,30h1v1h-1z M4,30h3v1h-3z M8,30h1v1h-1z M10,30h2v1h-2z M13,30h2v1h-2z M18,30h2v1h-2z M25,30h7v1h-7z M34,30h1v1h-1z
+            M2,31h1v1h-1z M4,31h3v1h-3z M8,31h1v1h-1z M10,31h2v1h-2z M13,31h2v1h-2z M18,31h1v1h-1z M20,31h2v1h-2z M23,31h1v1h-1z M27,31h1v1h-1z M31,31h1v1h-1z M33,31h2v1h-2z
+            M2,32h1v1h-1z M4,32h3v1h-3z M8,32h1v1h-1z M11,32h1v1h-1z M13,32h1v1h-1z M15,32h3v1h-3z M19,32h3v1h-3z M23,32h1v1h-1z M25,32h4v1h-4z M30,32h1v1h-1z M32,32h3v1h-3z
+            M2,33h1v1h-1z M8,33h1v1h-1z M14,33h1v1h-1z M16,33h1v1h-1z M20,33h2v1h-2z M25,33h1v1h-1z M28,33h3v1h-3z M32,33h3v1h-3z
+            M2,34h7v1h-7z M10,34h4v1h-4z M15,34h4v1h-4z M21,34h2v1h-2z M24,34h1v1h-1z M26,34h1v1h-1z M31,34h1v1h-1z" />
+</vector>

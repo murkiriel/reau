@@ -34,6 +34,52 @@ class ListaTest(unittest.TestCase):
         self.assertEqual([], stale, "update the snippet after a refactor")
 
 
+class IncrementalRetryTest(unittest.TestCase):
+    """08/12/2026: a compile error with no failed test is tried once more from scratch (-Pkotlin.incremental=false), because Kotlin's incremental compile lost the other files of
+    the package after a one-line mutation of DashWifiManager.kt ("Unresolved reference"); a mutation that does not compile at all still says so."""
+
+    class Done:
+        def __init__(self, code, text=""):
+            self.returncode, self.stdout, self.stderr = code, text, ""
+
+    def run_main(self, results):
+        seen = []
+
+        def fake(command, **kw):
+            seen.append(command)
+            return results[len(seen) - 1]
+
+        out = io.StringIO()
+        with mock.patch.object(run_unit.subprocess, "run", fake), contextlib.redirect_stdout(out):
+            code = run_unit.main(["SunPlaceTest"])
+        return code, seen, out.getvalue()
+
+    def test_a_compile_error_the_scratch_build_does_not_have_runs_the_tests(self):
+        code, seen, said = self.run_main([self.Done(1, "e: file:///x.kt:1:1 Unresolved reference 'a'."), self.Done(0)])
+        self.assertEqual(0, code)
+        self.assertEqual(2, len(seen))
+        self.assertNotIn("-Pkotlin.incremental=false", seen[0])
+        self.assertIn("-Pkotlin.incremental=false", seen[1])
+        self.assertIn("VERDE", said)
+
+    def test_a_compile_error_that_stays_is_still_not_compiled(self):
+        code, seen, said = self.run_main([self.Done(1, "e: file:///x.kt:1:1 boom"), self.Done(1, "e: file:///x.kt:1:1 boom")])
+        self.assertEqual(2, code)
+        self.assertEqual(2, len(seen))
+        self.assertIn("NÃO COMPILOU", said)
+
+    def test_a_failed_test_is_not_tried_again(self):
+        code, seen, said = self.run_main([self.Done(1, "FooTest > bar FAILED\n")])
+        self.assertEqual(1, code)
+        self.assertEqual(1, len(seen))
+        self.assertIn("FALHOU: FooTest > bar", said)
+
+    def test_a_failure_with_no_compile_error_is_not_tried_again(self):
+        code, seen, _ = self.run_main([self.Done(1, "no disk")])
+        self.assertEqual(2, code)
+        self.assertEqual(1, len(seen))
+
+
 class WarningsFlagTest(unittest.TestCase):
     """The build fails on a Kotlin warning; the runner of the mutation tests has to turn that off, or a mutation that leaves a variable unused
     would count as "did not compile" instead of being run."""
@@ -191,6 +237,17 @@ class PreflightTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("nenhuma mutação foi rodada", said)
         self.assertIn("No space left on device", said)
+
+    def test_a_baseline_that_does_not_end_in_time_stops_the_run_and_says_so(self):
+        def run(command, **kwargs):
+            raise mutacoes.subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            ok = mutacoes.preflight([("b", "x.kt", "1", "2", ["BTest"])], run=run)
+        self.assertFalse(ok)
+        self.assertIn("não terminou", said.getvalue())
+        self.assertIn("nenhuma mutação foi rodada", said.getvalue())
 
     def test_only_python_tests_need_no_gradle(self):
         ok, _, asked = self.go([("a", "x.py", "1", "2", ["test_a.py"])], 1, "")
@@ -374,6 +431,34 @@ class RecoverTest(unittest.TestCase):
     def test_no_pending_folder_is_nothing_to_do(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(0, mutate.recover(Path(tmp), Path(tmp) / "absent"))
+
+
+class TimeoutVariableTest(unittest.TestCase):
+    """REAU_MUTATE_TIMEOUT_S is optional: unset, empty or a number (an empty variable must not break the import)."""
+
+    def timeout_with(self, value):
+        import importlib
+        env = {} if value is None else {"REAU_MUTATE_TIMEOUT_S": value}
+        with mock.patch.dict("os.environ", env, clear=False):
+            if value is None:
+                import os
+                os.environ.pop("REAU_MUTATE_TIMEOUT_S", None)
+            try:
+                return importlib.reload(mutate).TIMEOUT_S
+            finally:
+                pass
+
+    def tearDown(self):
+        import importlib
+        with mock.patch.dict("os.environ", {}, clear=False):
+            import os
+            os.environ.pop("REAU_MUTATE_TIMEOUT_S", None)
+            importlib.reload(mutate)
+
+    def test_unset_and_empty_are_900_and_a_number_is_taken(self):
+        self.assertEqual(900, self.timeout_with(None))
+        self.assertEqual(900, self.timeout_with(""))
+        self.assertEqual(7200, self.timeout_with("7200"))
 
 
 if __name__ == "__main__":

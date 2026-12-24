@@ -2,12 +2,27 @@ package com.reau.app.service
 
 import com.reau.app.aa.AaLinkState
 import com.reau.app.dash.DashState
+import com.reau.app.pod.PodFailure
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.map
 
 /** The dash side as the machine sees it. */
 enum class DashLink { OFF, CONNECTING, READY, DROPPED, TAKEN, NAME_NEEDED }
+
+/** The Tripper Pod side as the machine sees it: the Bluetooth link to the round pod, in the place the dash has in the other mode. */
+enum class PodLink {
+    OFF, SCANNING, CONNECTING, PIN_NEEDED, READY, DROPPED,
+
+    /**
+     * The session stopped trying (a PIN not typed in 2 minutes, three PINs refused, or 30 minutes without finding the pod) and nothing tries again: the rider switches REau off and on.
+     * No automatic restart is a choice of this phase; whether there should be one is for the bench of E5 to say.
+     */
+    GAVE_UP,
+
+    /** The phone's Bluetooth is off: the session waits for it and goes on searching when it is on again; the rider's to act on (the card and the line say so). */
+    BLUETOOTH_OFF,
+}
 
 /** Off, getting the service ready (foreground, locks), or running with both sides started. */
 enum class Phase { STOPPED, PREPARING, RUNNING }
@@ -51,6 +66,9 @@ enum class Headline {
      * dialog, whether REau may connect to it, and the request waits long enough for the tap (DashJoin).
      */
     DASH_JOIN_ASK,
+
+    /** As [DASH_SEARCHING], but the one time Android was to be asked for this start is gone and nothing asks again: the rider switches REau off and on. */
+    DASH_ASK_SPENT,
     STREAMING,
     CARD,
     DASH_TAKEN,
@@ -61,6 +79,24 @@ enum class Headline {
 
     /** The phone's Wi-Fi radio is off, so the dash's network cannot be joined: the rider has to switch it on (Android does not let an app do it). */
     WIFI_OFF,
+
+    /** The Tripper Pod mode (a debug build's experiment): the pod is being looked for or connected, with no pairing to ask for. */
+    POD_SEARCHING,
+
+    /** The pod mode with the phone's Bluetooth off: the rider's to act on, before Android Auto's own wait. */
+    POD_BLUETOOTH_OFF,
+
+    /** The Tripper Pod mode: the pod shows a PIN and waits for the rider to type it in. */
+    POD_PIN_NEEDED,
+
+    /** The Tripper Pod mode: the link to the pod is up and Android Auto's session is open, so the arrows go to it. */
+    POD_READY,
+
+    /** The Tripper Pod mode: a link that had been up is gone and is being made again. */
+    POD_LOST,
+
+    /** The Tripper Pod mode: the session gave up ([PodLink.GAVE_UP]) and nothing tries again; the rider switches REau off and on. */
+    POD_GAVE_UP,
 }
 
 /**
@@ -95,8 +131,17 @@ data class Projection(
      * [phase] is already [Phase.STOPPED]; a start is not taken until [ProjectionEvent.StopDone] clears this.
      */
     val stopping: Boolean = false,
+    /**
+     * Android Auto's start is being held back: the dash's Wi-Fi may never have been approved, and Android's window for it must not be covered by Android Auto's
+     * ([AndroidAutoHold]). Android Auto has not been started while this is true.
+     */
+    val aaHeld: Boolean = false,
+    /** The window for a dash never approved was asked for once with no Wi-Fi list to see the dash in, and is not asked for again until REau is switched on anew. */
+    val dashAskSpent: Boolean = false,
     /** The phone's Wi-Fi radio is off (as the Wi-Fi link or Android's broadcast said last); only a running projection keeps it. */
     val wifiOff: Boolean = false,
+    /** The radio has stayed off for [ProjectionMachine.WIFI_OFF_WAIT_MS]: only then is the rider told ([wifiOffAlarm]). Never true with [wifiOff] false. */
+    val wifiOffLasted: Boolean = false,
     /**
      * When the bike's Wi-Fi was said to be up while the dash was ready (a network that came under a live session: the session is lost a moment later,
      * as it was bound to the one that went), or null. Read by the drop that follows ([ProjectionMachine.NETWORK_REPLACED_MS]).
@@ -104,7 +149,37 @@ data class Projection(
     val bikeNetworkAtMs: Long? = null,
     /** Two negotiations in a row went unanswered after a USB change: the rider is asked to repair Android Auto by hand ([com.reau.app.aa.GuidedRepair]). */
     val aaRepair: Boolean = false,
+    /**
+     * The Tripper Pod mode (the debug build's switch, read only when a start is made): the pod takes the dash's place. Android Auto runs
+     * all the same (it needs its head unit alive), but nothing of the dash is looked for, started or said, and no picture is made. Set by the start, for the whole run.
+     */
+    val podMode: Boolean = false,
+    /** The pod's link, in [podMode] only. */
+    val pod: PodLink = PodLink.OFF,
+    /** When the pod mode went [Phase.RUNNING]: what the absence of a Pod never linked counts from, for the turn off by itself. */
+    val podRunAtMs: Long = 0L,
+    /**
+     * When the Pod's link was last lost, in [podMode] only: null while it is linked, and before it ever was. A Pod that ended the link to go back to its clock is lost too, though [pod] stays
+     * [PodLink.READY] ([ProjectionEvent.PodChanged.onClock]). The tries to get it back keep the first instant.
+     */
+    val podLostAtMs: Long? = null,
+    /** The pod was ready at least once since this start: only then does a link that fell mean it was lost. */
+    val podWasReady: Boolean = false,
+    /** Why the pod's session gave up, while [pod] is [PodLink.GAVE_UP] (the line under the headline says it); null otherwise. */
+    val podFailure: PodFailure? = null,
+    /** The pod's picture is looked at: the full screen "Tela do Android Auto" is open or the network server is on ([ProjectionEvent.PodWatched]); in [podMode] only. */
+    val podWatched: Boolean = false,
+    /** The pod's picture has been looked at while Android Auto's session was silent: kept, so the card stays when the rider leaves the black screen. Cleared with the silence. */
+    val podBlackSeen: Boolean = false,
+    /** The silence is no passing thing: the plan B is in force, or the session has been silent for long ([ProjectionEvent.PodVideoSure]); cleared with the silence. */
+    val podVideoSure: Boolean = false,
 ) {
+    /** A running pod mode with a link to the Pod that is up: ready, and not ended for the Pod's clock. */
+    val podLinked: Boolean get() = phase == Phase.RUNNING && podMode && pod == PodLink.READY && podLostAtMs == null
+
+    /** The Pod ended its link to go back to its clock: the one [PodLink.READY] with no link. */
+    val podOnClock: Boolean get() = podMode && pod == PodLink.READY && podLostAtMs != null
+
     /** Both sides up: Android Auto's picture goes to the dash. */
     val streaming: Boolean get() = phase == Phase.RUNNING && androidAuto == AaLinkState.ACTIVE && dash == DashLink.READY
 
@@ -113,13 +188,20 @@ data class Projection(
      * or the network server is on (the browser gets nothing). With no dash Android Auto has nobody to draw for and sends nothing
      * by itself, so force-stopping it would be advice for nothing: the dash side's own headline (searching) is what stands.
      */
-    val noVideoAlarm: Boolean get() = !card && androidAuto == AaLinkState.ACTIVE && aaNoVideo && (dash == DashLink.READY || networkServer)
+    val noVideoAlarm: Boolean get() = !card && !podMode && androidAuto == AaLinkState.ACTIVE && aaNoVideo && (dash == DashLink.READY || networkServer)
+
+    /**
+     * The pod's own "Android Auto has no picture", a card and never a headline (the pod may be navigating well by its arrows with no picture, and [Headline.POD_READY] stays): Android Auto's session is
+     * silent ([aaNoVideo]), REau has nothing left to try or has waited long enough ([podVideoSure]), and someone looked at the picture while it was black ([podBlackSeen]).
+     */
+    val podNoVideoAlarm: Boolean get() = phase == Phase.RUNNING && podMode && androidAuto == AaLinkState.ACTIVE && aaNoVideo && podVideoSure && podBlackSeen
 
     /**
      * The radio is off and the dash side has nothing to join with: the rider's to switch it on. Not while the dash is ready (the radio going off
-     * then shows at the drop that follows), and not with the network server on (the dash is not looked for at all).
+     * then shows at the drop that follows), and not with the network server on (the dash is not looked for at all). Not at once either: a radio that is back
+     * within [ProjectionMachine.WIFI_OFF_WAIT_MS] is told to nobody ([wifiOffLasted]).
      */
-    val wifiOffAlarm: Boolean get() = phase == Phase.RUNNING && wifiOff && dash != DashLink.READY && !networkServer
+    val wifiOffAlarm: Boolean get() = phase == Phase.RUNNING && wifiOffLasted && dash != DashLink.READY && !networkServer && !podMode
 
     /** The rider is asked to stop and start Android Auto's head unit server: it asked for it ([aaRepair]) and still has no session. Said on the notification, the screen and the lock screen. */
     val repairAlarm: Boolean get() = phase == Phase.RUNNING && aaRepair && androidAuto != AaLinkState.ACTIVE && !card
@@ -142,6 +224,18 @@ data class Projection(
         androidAuto == AaLinkState.CLOSING_PREVIOUS -> Headline.ANDROID_AUTO_CLOSING_PREVIOUS
         // The rider's to act on too: opening Android Auto and finishing what it asks.
         androidAuto == AaLinkState.NOT_CALLING -> Headline.ANDROID_AUTO_NOT_CALLING
+        // The pod mode has no dash to wait for: the pod's PIN is the rider's to type, then Android Auto's session, then the pod itself.
+        podMode -> when {
+            // The Bluetooth is the rider's to switch on, and nothing of the pod or of Android Auto's wait is worth saying before it.
+            pod == PodLink.BLUETOOTH_OFF -> Headline.POD_BLUETOOTH_OFF
+            pod == PodLink.PIN_NEEDED -> Headline.POD_PIN_NEEDED
+            pod == PodLink.GAVE_UP -> Headline.POD_GAVE_UP
+            androidAuto != AaLinkState.ACTIVE -> Headline.CONNECTING
+            pod == PodLink.READY -> Headline.POD_READY
+            // A link that was ready and is not now is lost, whether it waits to try again, searches or connects again, until it is ready again.
+            podWasReady -> Headline.POD_LOST
+            else -> Headline.POD_SEARCHING
+        }
         networkServer -> Headline.NETWORK_SERVER
         // The rider's to act on: the dash's network cannot be joined with the phone's Wi-Fi off.
         wifiOffAlarm -> Headline.WIFI_OFF
@@ -152,7 +246,11 @@ data class Projection(
         // The Wi-Fi never joined from here: Android's own question is what the rider may be waiting to answer.
         dashFirstJoin && !dashWasReady && (dash == DashLink.CONNECTING || dash == DashLink.DROPPED) -> Headline.DASH_JOIN_ASK
         // "Lost" only after a connection that really existed; before it, the Wi-Fi is being looked for.
-        dash == DashLink.DROPPED -> if (dashWasReady) Headline.DASH_LOST else Headline.DASH_SEARCHING
+        dash == DashLink.DROPPED -> when {
+            dashWasReady -> Headline.DASH_LOST
+            dashAskSpent -> Headline.DASH_ASK_SPENT
+            else -> Headline.DASH_SEARCHING
+        }
         else -> Headline.CONNECTING
     }
 }
@@ -164,6 +262,9 @@ sealed interface ProjectionEvent {
     /** The rider switched on the card mode: a still picture to the dash, no Android Auto. */
     data object StartCard : ProjectionEvent
 
+    /** The rider switched on while the Tripper Pod mode is in force: Android Auto and the pod, with no dash and no picture. */
+    data object StartPodMode : ProjectionEvent
+
     /** The service is in the foreground with its locks. */
     data object Prepared : ProjectionEvent
 
@@ -171,6 +272,12 @@ sealed interface ProjectionEvent {
 
     /** The rider switched it off. */
     data object Stop : ProjectionEvent
+
+    /**
+     * The card mode could not put any picture on the dash (not even the default one): it stops as a Stop does and the screen says [reason], the way a start that failed does.
+     * Nothing for a projection that is not a running card.
+     */
+    data class CardFailed(val reason: String) : ProjectionEvent
 
     /** Every effect of a [Stop] has been carried out (or failed): the projection is stopped for good. */
     data object StopDone : ProjectionEvent
@@ -206,17 +313,44 @@ sealed interface ProjectionEvent {
      */
     data class DashFirstJoin(val on: Boolean) : ProjectionEvent
 
+    /** The Wi-Fi link says whether it has nothing more to ask Android for in this start ([on]): the window was asked for once, blind, and did not end in a join. */
+    data class DashAskSpent(val on: Boolean) : ProjectionEvent
+
+    /** Said before [Prepared] when this start may make Android ask the rider about the dash's Wi-Fi: Android Auto waits for it ([AndroidAutoHold]). */
+    data object FirstApprovalAhead : ProjectionEvent
+
+    /** The wait asked for by [ProjectionEffect.StartAndroidAutoHold] is over: Android Auto starts whatever became of the dash's Wi-Fi. */
+    data object AndroidAutoHoldOver : ProjectionEvent
+
     /**
      * The phone's Wi-Fi radio is [on] or off, as the dash link found it at a try or Android's broadcast said. Switched on after being off, a dropped dash
      * waiting out its retry is tried at once, like [BikeNetworkAvailable]. Not heard outside a running projection (the next try looks at the radio anyway).
      */
     data class WifiRadio(val on: Boolean) : ProjectionEvent
 
+    /** The wait asked for by [ProjectionEffect.StartWifiOffWait] is over. */
+    data object WifiOffWaitOver : ProjectionEvent
+
+    /**
+     * The pod's link is now [link] (the Tripper Pod mode; heard from nothing else); [failure] is why the session gave up, with [PodLink.GAVE_UP]. [onClock]: a [PodLink.READY] with no link,
+     * the Pod having ended it to go back to its clock ([com.reau.app.pod.PodState.STANDBY]).
+     */
+    data class PodChanged(val link: PodLink, val failure: PodFailure? = null, val onClock: Boolean = false) : ProjectionEvent
+
+    /** A look at whether the Pod has been gone too long (the Tripper Pod mode); [riderSignMs]: the last sign of the rider ([PodRiderSigns]), null with none. */
+    data class PodAwayDue(val riderSignMs: Long?) : ProjectionEvent
+
     /** The network server was switched on or off while the projection runs. */
     data class NetworkServer(val on: Boolean) : ProjectionEvent
 
     /** Android Auto's open session sends no picture ([silent]), or the picture came. */
     data class AndroidAutoVideo(val silent: Boolean) : ProjectionEvent
+
+    /** The Tripper Pod mode: someone looks at the picture ([watched]: the full screen is open or the network server is on), or no one. */
+    data class PodWatched(val watched: Boolean) : ProjectionEvent
+
+    /** The Tripper Pod mode: the silence of Android Auto's session is [sure] to need the rider (the plan B is in force, or it has lasted long: [PodSilenceGrace]), or it is not. */
+    data class PodVideoSure(val sure: Boolean) : ProjectionEvent
 
     /** Android Auto sends no new picture while the bike moves ([stale]), or the picture is alive again. */
     data class AndroidAutoImageStale(val stale: Boolean) : ProjectionEvent
@@ -235,6 +369,10 @@ sealed interface ProjectionEffect {
     data object StartVideo : ProjectionEffect
     data object StopVideo : ProjectionEffect
 
+    /** The Tripper Pod mode: the link to the pod begins. */
+    data object StartPod : ProjectionEffect
+    data object StopPod : ProjectionEffect
+
     /** The last effect of a stop: send [ProjectionEvent.StopDone], whatever the earlier ones did. */
     data object FinishStop : ProjectionEffect
 
@@ -244,8 +382,20 @@ sealed interface ProjectionEffect {
     /** The wait asked for by [RetryDashIn] is not wanted any more: the dash is being tried now. */
     data object CancelDashRetry : ProjectionEffect
 
+    /** Send [ProjectionEvent.AndroidAutoHoldOver] after [delayMs]. */
+    data class StartAndroidAutoHold(val delayMs: Long) : ProjectionEffect
+
+    /** The wait asked for by [StartAndroidAutoHold] is not wanted any more: Android Auto starts now, or the projection is over. */
+    data object CancelAndroidAutoHold : ProjectionEffect
+
+    /** Send [ProjectionEvent.WifiOffWaitOver] after [delayMs]; a wait asked before is dropped. */
+    data class StartWifiOffWait(val delayMs: Long) : ProjectionEffect
+
+    /** The wait asked for by [StartWifiOffWait] is not wanted any more: the radio is on again, or the projection is over. */
+    data object CancelWifiOffWait : ProjectionEffect
+
     /** The projection is stopping by itself because the dash has been gone for [afterMs] (the rider's limit): say so to the rider. */
-    data class NotifyNoDash(val afterMs: Long) : ProjectionEffect
+    data class NotifyNoDash(val afterMs: Long, val pod: Boolean = false) : ProjectionEffect
 }
 
 data class Step(val state: Projection, val effects: List<ProjectionEffect>)
@@ -262,6 +412,8 @@ data class Step(val state: Projection, val effects: List<ProjectionEffect>)
  *   video meanwhile (the compositor repeats the last picture). The dash is connected again here, after a wait that
  *   doubles each time up to [MAX_DASH_RETRY_MS]; its video stops while it is away.
  * - The video to the dash runs while the dash is ready, whether Android Auto is there or not.
+ * - The phone's Wi-Fi radio going off is acted on at once ([Projection.wifiOff]), but the rider is told only if it stays off for [WIFI_OFF_WAIT_MS], counted
+ *   again from zero each time it goes off.
  * - A dash gone for the rider's limit ([NO_DASH_STOP_MS] unless the settings say otherwise; none, if they say so) stops the
  *   projection by itself, as the rider's Desligar would, and the rider is told.
  * - Reconnecting happens only while the rider has the projection on: nothing starts by itself.
@@ -285,13 +437,38 @@ object ProjectionMachine {
      */
     const val NO_DASH_STOP_MS = 20 * 60_000L
 
-    fun step(state: Projection, event: ProjectionEvent, nowMs: Long = 0L, noDashStopMs: Long = NO_DASH_STOP_MS): Step = when (event) {
+    /**
+     * How long the phone's Wi-Fi radio stays off before the rider is told. The system itself switched it off and on again in 3.3 s (ride log of
+     * 27/11/2026), and 5 of the 7 other short cycles in the logs took under 5 s; a radio that is off for good is only told 5 s later.
+     */
+    const val WIFI_OFF_WAIT_MS = 5_000L
+
+    fun step(state: Projection, event: ProjectionEvent, nowMs: Long = 0L, noDashStopMs: Long = NO_DASH_STOP_MS): Step =
+        withWifiOffWait(state, AndroidAutoHold.after(decide(state, event, nowMs, noDashStopMs), event))
+
+    /**
+     * The wait before the rider is told of the radio, read from the flag itself so that every way of raising or clearing [Projection.wifiOff] (the radio's
+     * broadcast, a ready dash, a stop) starts or drops it. The pod mode never tells, so it never waits.
+     */
+    private fun withWifiOffWait(before: Projection, step: Step): Step = when {
+        before.podMode || before.wifiOff == step.state.wifiOff -> step
+        step.state.wifiOff -> Step(step.state, step.effects + ProjectionEffect.StartWifiOffWait(WIFI_OFF_WAIT_MS))
+        // First among the effects: the last one of a stop stays FinishStop.
+        else -> Step(step.state.copy(wifiOffLasted = false), listOf(ProjectionEffect.CancelWifiOffWait) + step.effects)
+    }
+
+    private fun decide(state: Projection, event: ProjectionEvent, nowMs: Long, noDashStopMs: Long): Step = when (event) {
         ProjectionEvent.Start -> start(state, card = false)
         ProjectionEvent.StartCard -> start(state, card = true)
-        ProjectionEvent.Prepared -> prepared(state)
+        ProjectionEvent.StartPodMode -> start(state, card = false, podMode = true)
+        ProjectionEvent.Prepared -> prepared(state, nowMs)
+        ProjectionEvent.FirstApprovalAhead -> Step(AndroidAutoHold.ahead(state), emptyList())
+        ProjectionEvent.AndroidAutoHoldOver -> Step(state, emptyList())
         is ProjectionEvent.PrepareFailed -> prepareFailed(state, event.reason)
         ProjectionEvent.Stop -> stop(state)
-        ProjectionEvent.StopDone -> if (state.stopping) Step(Projection(), emptyList()) else Step(state, emptyList())
+        is ProjectionEvent.CardFailed -> cardFailed(state, event.reason)
+        // The reason a stop was made for (a card that could not be drawn) stays on the screen once it is done; a stop of the rider's has none.
+        ProjectionEvent.StopDone -> if (state.stopping) Step(Projection(problem = state.problem), emptyList()) else Step(state, emptyList())
         // Android Auto's state; its session up with the dash not started yet (OFF: the network server was just switched off) starts the dash.
         // A session that goes away takes its stale picture with it.
         // A session that is up has nothing to repair.
@@ -308,12 +485,42 @@ object ProjectionMachine {
         ProjectionEvent.BikeNetworkAvailable -> bikeNetworkAvailable(state, nowMs)
         ProjectionEvent.DashSighted -> dashSighted(state)
         is ProjectionEvent.DashFirstJoin -> Step(state.copy(dashFirstJoin = event.on && state.phase == Phase.RUNNING), emptyList())
+        is ProjectionEvent.DashAskSpent -> Step(state.copy(dashAskSpent = event.on && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.WifiRadio -> wifiRadio(state, event.on, nowMs)
+        ProjectionEvent.WifiOffWaitOver -> Step(state.copy(wifiOffLasted = state.wifiOff), emptyList())
+        is ProjectionEvent.PodChanged -> podChanged(state, event, nowMs)
+        is ProjectionEvent.PodAwayDue -> podAwayDue(state, event.riderSignMs, nowMs, noDashStopMs)
         is ProjectionEvent.NetworkServer -> ProjectionNetworkRule.switched(state, event.on)
-        is ProjectionEvent.AndroidAutoVideo -> Step(state.copy(aaNoVideo = event.silent && state.phase == Phase.RUNNING), emptyList())
+        is ProjectionEvent.AndroidAutoVideo -> androidAutoVideo(state, event.silent)
+        is ProjectionEvent.PodWatched -> podWatched(state, event.watched)
+        is ProjectionEvent.PodVideoSure -> Step(state.copy(podVideoSure = event.sure && state.podMode && state.aaNoVideo), emptyList())
         is ProjectionEvent.AndroidAutoImageStale -> Step(state.copy(aaImageStale = event.stale && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.AndroidAutoRepair -> Step(state.copy(aaRepair = event.needed && state.phase == Phase.RUNNING), emptyList())
     }
+
+    /**
+     * The silence of Android Auto's session began or ended. Its end (the picture, the end of the session) takes with it what the pod's card keeps of it; the beginning keeps the glance of
+     * someone already looking. The dash mode never has a [Projection.podWatched], so its state is what it was.
+     */
+    private fun androidAutoVideo(state: Projection, silent: Boolean): Step {
+        val now = silent && state.phase == Phase.RUNNING
+        return Step(
+            state.copy(
+                aaNoVideo = now,
+                podBlackSeen = now && (state.podBlackSeen && state.aaNoVideo || state.podWatched),
+                podVideoSure = now && state.podVideoSure && state.aaNoVideo,
+            ),
+            emptyList(),
+        )
+    }
+
+    /** Someone looks at the pod's picture, or no one: looking while the session is silent is what the card asks for, and is kept ([Projection.podBlackSeen]). */
+    private fun podWatched(state: Projection, watched: Boolean): Step =
+        if (!state.podMode || state.phase == Phase.STOPPED) {
+            Step(state, emptyList())
+        } else {
+            Step(state.copy(podWatched = watched, podBlackSeen = state.podBlackSeen || watched && state.aaNoVideo), emptyList())
+        }
 
     /**
      * The wait before the [attempt]th try to get a dropped dash back (1 is the first), the dash gone for [goneMs]:
@@ -341,22 +548,33 @@ object ProjectionMachine {
         DashState.ERROR -> DashLink.DROPPED
     }
 
-    private fun start(state: Projection, card: Boolean): Step =
+    private fun start(state: Projection, card: Boolean, podMode: Boolean = false): Step =
         // Not while the last stop is still being carried out: the sides it is letting go would be started over.
         if (state.phase != Phase.STOPPED || state.stopping) {
             Step(state, emptyList())
         } else {
-            Step(Projection(phase = Phase.PREPARING, card = card), listOf(ProjectionEffect.Prepare))
+            Step(Projection(phase = Phase.PREPARING, card = card, podMode = podMode), listOf(ProjectionEffect.Prepare))
         }
 
-    private fun prepared(state: Projection): Step =
+    private fun prepared(state: Projection, nowMs: Long): Step =
         if (state.phase != Phase.PREPARING) {
             Step(state, emptyList())
         } else {
             val running = state.copy(phase = Phase.RUNNING, androidAuto = AaLinkState.CONNECTING)
-            if (state.networkServer) {
+            if (state.podMode) {
+                // The pod takes the dash's place: Android Auto runs (it needs its head unit alive) and the link to the pod begins; no dash, no picture.
+                val searching = running.copy(dash = DashLink.OFF, pod = PodLink.SCANNING, podRunAtMs = nowMs)
+                Step(searching, listOf(ProjectionEffect.StartAndroidAuto, ProjectionEffect.StartPod))
+            } else if (state.networkServer) {
                 // The browser's server is on: Android Auto is for the browser and the dash is not looked for (switched off, it is: see ProjectionNetworkRule).
-                Step(running.copy(dash = DashLink.OFF), listOf(ProjectionEffect.StartAndroidAuto))
+                Step(running.copy(dash = DashLink.OFF, aaHeld = false), listOf(ProjectionEffect.StartAndroidAuto))
+            } else if (state.card) {
+                // The card mode draws its picture in the effect itself, which may wait a moment for a slow file: the dash goes first, so its connection is not behind it.
+                Step(running.copy(dash = DashLink.CONNECTING), listOf(ProjectionEffect.StartDash, ProjectionEffect.StartAndroidAuto))
+            } else if (state.aaHeld) {
+                // Android may stop to ask the rider about the dash's Wi-Fi: only the dash is started, and Android Auto when that is over.
+                val wait = ProjectionEffect.StartAndroidAutoHold(AndroidAutoHold.LIMIT_MS)
+                Step(running.copy(dash = DashLink.CONNECTING), listOf(ProjectionEffect.StartDash, wait))
             } else {
                 // Both sides at once: the dash does not wait for Android Auto's session (a mute Android Auto left it joined and empty for 140 s on 28/11/2026).
                 Step(running.copy(dash = DashLink.CONNECTING), listOf(ProjectionEffect.StartAndroidAuto, ProjectionEffect.StartDash))
@@ -370,14 +588,22 @@ object ProjectionMachine {
             Step(Projection(problem = reason), listOf(ProjectionEffect.Release))
         }
 
+    private fun cardFailed(state: Projection, reason: String): Step {
+        if (state.phase != Phase.RUNNING || !state.card) return Step(state, emptyList())
+        val stopped = stop(state)
+        return stopped.copy(state = stopped.state.copy(problem = reason))
+    }
+
     private fun stop(state: Projection): Step {
         val effects = when (state.phase) {
             Phase.STOPPED -> return Step(state, emptyList())
             Phase.PREPARING -> listOf(ProjectionEffect.Release)
             Phase.RUNNING -> listOfNotNull(
                 ProjectionEffect.StopVideo.takeIf { state.dash == DashLink.READY },
-                ProjectionEffect.StopAndroidAuto,
-                ProjectionEffect.StopDash,
+                ProjectionEffect.StopAndroidAuto.takeIf { !state.aaHeld },
+                ProjectionEffect.CancelAndroidAutoHold.takeIf { state.aaHeld },
+                ProjectionEffect.StopPod.takeIf { state.podMode },
+                ProjectionEffect.StopDash.takeIf { !state.podMode },
                 ProjectionEffect.Release,
             )
         }
@@ -386,7 +612,7 @@ object ProjectionMachine {
     }
 
     private fun dashChanged(state: Projection, reported: DashLink, nowMs: Long): Step {
-        if (state.phase != Phase.RUNNING || state.networkServer) return Step(state, emptyList())
+        if (state.phase != Phase.RUNNING || state.networkServer || state.podMode) return Step(state, emptyList())
         // Idle while running is not something this machine asked for: the session went away by itself.
         val link = if (reported == DashLink.OFF) DashLink.DROPPED else reported
         if (link == state.dash) return Step(state, emptyList())
@@ -414,6 +640,37 @@ object ProjectionMachine {
             }
             // No full name: not tried again by itself, since each try by the prefix opens Android's network picker.
             else -> Step(state.copy(dash = link), stopVideo)
+        }
+    }
+
+    /** The pod's link changed; only a running pod mode hears it. A link that is ready counts as having been (a later drop is a loss, not a search). */
+    private fun podChanged(state: Projection, event: ProjectionEvent.PodChanged, nowMs: Long): Step {
+        val link = event.link
+        val why = event.failure.takeIf { link == PodLink.GAVE_UP }
+        val up = link == PodLink.READY && !event.onClock
+        val lostAt = if (up) null else state.podLostAtMs ?: nowMs.takeIf { state.podWasReady || link == PodLink.READY }
+        val unchanged = link == state.pod && why == state.podFailure && lostAt == state.podLostAtMs
+        return if (state.phase != Phase.RUNNING || !state.podMode || unchanged) {
+            Step(state, emptyList())
+        } else {
+            Step(state.copy(pod = link, podWasReady = state.podWasReady || link == PodLink.READY, podFailure = why, podLostAtMs = lostAt), emptyList())
+        }
+    }
+
+    /**
+     * The Pod's turn off by itself: a Pod gone, with no sign of the rider, for the rider's [settingMs] ([PodAway.goneMs]; 0 or less is never; longer for a Pod on its clock,
+     * [PodAway.stopLimitMs]) stops the projection by the same way, and with the same notice, as a dash gone that long ([dashRetryDue]). A Pod on its way back ([PodAway.comingBack]) is
+     * left to the next look, for [PodAway.COMING_BACK_MS] past the limit at most, so a search stuck there does not hold the projection for ever.
+     */
+    private fun podAwayDue(state: Projection, riderSignMs: Long?, nowMs: Long, settingMs: Long): Step {
+        val limitMs = PodAway.stopLimitMs(state.podOnClock, settingMs)
+        val gone = PodAway.goneMs(state, nowMs, originMs = state.podRunAtMs, riderSignMs = riderSignMs)
+        if (gone == null || limitMs <= 0 || gone < limitMs) return Step(state, emptyList())
+        return if (PodAway.comingBack(state.pod) && gone < limitMs + PodAway.COMING_BACK_MS) {
+            Step(state, emptyList())
+        } else {
+            val stopped = stop(state)
+            Step(stopped.state, listOf(ProjectionEffect.NotifyNoDash(limitMs, pod = true)) + stopped.effects)
         }
     }
 

@@ -21,12 +21,17 @@ class ProjectionMachineRandomTest {
         add(ProjectionEvent.PrepareFailed("boom"))
         add(ProjectionEvent.Stop)
         add(ProjectionEvent.StopDone)
+        add(ProjectionEvent.CardFailed("the card could not be drawn"))
         AaLinkState.entries.forEach { add(ProjectionEvent.AndroidAutoChanged(it)) }
         DashLink.entries.forEach { add(ProjectionEvent.DashChanged(it)) }
         add(ProjectionEvent.DashRetryDue)
         add(ProjectionEvent.BikeNetworkAvailable)
         add(ProjectionEvent.DashSighted)
+        add(ProjectionEvent.WifiRadio(true)); add(ProjectionEvent.WifiRadio(false))
+        add(ProjectionEvent.WifiOffWaitOver)
         add(ProjectionEvent.DashFirstJoin(true)); add(ProjectionEvent.DashFirstJoin(false))
+        add(ProjectionEvent.FirstApprovalAhead); add(ProjectionEvent.AndroidAutoHoldOver); add(ProjectionEvent.DashHeld)
+        add(ProjectionEvent.DashAskSpent(true)); add(ProjectionEvent.DashAskSpent(false))
         add(ProjectionEvent.NetworkServer(true)); add(ProjectionEvent.NetworkServer(false))
         add(ProjectionEvent.AndroidAutoVideo(true)); add(ProjectionEvent.AndroidAutoVideo(false))
         add(ProjectionEvent.AndroidAutoImageStale(true)); add(ProjectionEvent.AndroidAutoImageStale(false))
@@ -49,6 +54,14 @@ class ProjectionMachineRandomTest {
                 check(state, event, step, "round $round step $index $event from ${state.phase}/${state.androidAuto}/${state.dash}")
                 state = step.state
             }
+        }
+    }
+
+    @Test
+    fun `Android Auto held back is started the moment the hold ends with the projection on, and not before`() = everySequence(29) { before, _, step, where ->
+        if (step.state.aaHeld) assertFalse(where, ProjectionEffect.StartAndroidAuto in step.effects)
+        if (before.aaHeld && before.phase == Phase.RUNNING && step.state.phase == Phase.RUNNING && !step.state.aaHeld) {
+            assertTrue("$where: ${step.effects}", ProjectionEffect.StartAndroidAuto in step.effects)
         }
     }
 
@@ -91,6 +104,11 @@ class ProjectionMachineRandomTest {
             // and a start is taken at once after it (Desligar then Ligar, almost together)
             assertEquals(where, Phase.PREPARING, ProjectionMachine.step(done.state, ProjectionEvent.Start, 0L).state.phase)
         }
+    }
+
+    @Test
+    fun `the radio is never held as long off while it is not off`() = everySequence(16) { _, _, step, where ->
+        assertTrue(where, step.state.wifiOff || !step.state.wifiOffLasted)
     }
 
     @Test

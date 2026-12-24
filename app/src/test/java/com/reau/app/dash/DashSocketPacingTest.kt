@@ -229,7 +229,8 @@ class DashSocketPacingTest {
     @Test
     fun `the live sides open the sockets with the pacer, for both the network's and the local address's`() {
         val live = text("service/LiveSides.kt")
-        assertTrue(live, "dashSocket = { DashSocket(it) }," in live)
+        assertTrue(live, "dashSocket = DashSocket::onNetwork," in live)
+        assertTrue("the network's socket is the one with the pacer of its own", "DashSocket(requireNotNull(network)" in text("dash/DashSocket.kt"))
         assertTrue(live, "localSocket = { DashSocket(null, localAddress = it) }," in live)
         assertTrue(live, "socketFactory = setup.dashSocket, localSocketFactory = setup.localSocket," in live)
     }
@@ -248,5 +249,40 @@ class DashSocketPacingTest {
 
         /** What the other thread's send is given to finish while the first one waits. */
         const val OTHER_THREAD_MS = 3_000L
+    }
+
+    @Test
+    fun `a video packet with an extra gap leaves that much further than 2 ms, and one with none is as always`() {
+        val s = open()
+        s.sendRtp(rtp)
+        s.sendRtp(rtp, 2 * ms)
+        s.sendRtp(rtp)
+        s.sendRtp(rtp, 0L)
+        assertEquals(listOf(4 * ms, 6 * ms, 8 * ms), deadlines)
+    }
+
+    @Test
+    fun `the extra gap is not applied with the video suppressed, nor with the network gone`() {
+        val suppressed = open()
+        suppressed.send(command)
+        suppressed.testOnlySuppressRtp()
+        repeat(20) { suppressed.sendRtp(rtp, 2 * ms) }
+        assertEquals("the one probe that passes (the 20th) is paced as always, never with the extra", listOf(2 * ms), deadlines)
+        suppressed.close()
+        deadlines.clear()
+        clock.set(0L)
+        val gone = open()
+        gone.networkLost()
+        repeat(5) { gone.sendRtp(rtp, 2 * ms) }
+        assertTrue("nothing is sent, so nothing waits", deadlines.isEmpty())
+    }
+
+    @Test
+    fun `the plain sendRtp is the send with no extra`() {
+        val s = open()
+        s.sendRtp(rtp)
+        s.sendRtp(rtp)
+        s.sendRtp(rtp, 0L)
+        assertEquals(listOf(2 * ms, 4 * ms), deadlines)
     }
 }

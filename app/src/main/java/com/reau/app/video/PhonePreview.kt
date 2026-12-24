@@ -13,6 +13,7 @@ object PhonePreview {
     private var shown: Shown? = null
     private var target: ((Shown?) -> Unit)? = null
     private var touchTarget: ((com.reau.app.aa.PhoneTouch, Shown?) -> Unit)? = null
+    private var fingersTarget: ((com.reau.app.aa.PodTouch, Shown?) -> Unit)? = null
 
     internal val attachedForTest: ((Shown?) -> Unit)? get() = target
 
@@ -49,6 +50,23 @@ object PhonePreview {
     @Synchronized
     fun detachTouch(target: (com.reau.app.aa.PhoneTouch, Shown?) -> Unit) {
         if (touchTarget === target) touchTarget = null
+    }
+
+    /** Every finger on the Tripper Pod's full screen, with the screen's current size; dropped when the pod's picture does not listen. The dash's one-finger [touch] is another path. */
+    @Synchronized
+    fun fingers(touch: com.reau.app.aa.PodTouch) {
+        fingersTarget?.invoke(touch, shown)
+    }
+
+    /** The Tripper Pod's picture listens for fingers. */
+    @Synchronized
+    fun attachFingers(target: (com.reau.app.aa.PodTouch, Shown?) -> Unit) {
+        fingersTarget = target
+    }
+
+    @Synchronized
+    fun detachFingers(target: (com.reau.app.aa.PodTouch, Shown?) -> Unit) {
+        if (fingersTarget === target) fingersTarget = null
     }
 
     @Synchronized

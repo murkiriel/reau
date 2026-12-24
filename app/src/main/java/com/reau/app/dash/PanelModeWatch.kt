@@ -13,7 +13,7 @@ internal class PanelModeWatch {
     enum class Mode { MAP, MEDIA }
 
     /** The mode the last codes said; the map mode before any code. */
-    var current: Mode = Mode.MAP
+    @Volatile var current: Mode = Mode.MAP
         private set
 
     /** A connection begins over or ends: the dash is in its map mode. */

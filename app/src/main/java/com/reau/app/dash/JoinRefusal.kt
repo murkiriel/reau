@@ -17,9 +17,8 @@ internal object JoinRules {
     /** Why a first request for the dash's network failed, as far as REau can tell (DashStuckTest). */
     enum class Refusal(private val words: Int) {
         NOT_FOUND(com.reau.app.R.string.dash_err_ssid_not_found),
-        // The dash was on this bike network a moment ago and the scan no longer sees it. The rider is told the same
-        // words as NOT_FOUND; only the log tells them apart.
-        GONE_AFTER_JOIN(com.reau.app.R.string.dash_err_ssid_not_found),
+        // The dash was on this bike network a moment ago and the scan no longer sees it: its words say it went away, not that it never came.
+        GONE_AFTER_JOIN(com.reau.app.R.string.dash_err_dash_gone),
         SEEN_NOT_JOINED(com.reau.app.R.string.dash_err_auth_failed),
         UNKNOWN(com.reau.app.R.string.dash_err_not_found_or_password),
         // Evaluated only in the "initial connect" branch of onUnavailable and shown on the screen. A dash that hangs in the middle of a ride (the
@@ -49,6 +48,20 @@ internal object JoinRules {
 
     /** Quick refusals in a row that make a dash with no join of its own yet count as stuck. */
     internal const val STUCK_AFTER = 3
+
+    /** Whether [joined] has the network wanted ([wantedSsid], only its beginning with [wantedIsPrefix]); null, no memory, has none. */
+    internal fun amongJoined(joined: List<String>?, wantedSsid: String, wantedIsPrefix: Boolean): Boolean =
+        joined.orEmpty().any { DashSsid.matchesPendingSsid(it, wantedSsid, wantedIsPrefix) }
+
+    /**
+     * The request out may be waiting for the rider, not for the dash: it is the network's first approval ([firstApproval]), so Android's "Connect to
+     * device" window may be up, and neither a join of this projection ([joinedBefore]) nor an earlier one by a request of REau's ([approved], two bikes on
+     * one phone) says the dash ever took one. An "unavailable" then may be a tap on
+     * Cancel, 2.5 to 3 s into a wait of 120 s (first connection of 0.5.0, 24/12/2026: three of them were called a stuck dash): it is not counted as
+     * the dash's refusal, and the manager leaves [StuckMemory] out of it.
+     */
+    internal fun awaitingApproval(firstApproval: Boolean, joinedBefore: Boolean, approved: Boolean): Boolean =
+        firstApproval && !joinedBefore && !approved
 
     /**
      * A dash not in the scan is not there (GONE_AFTER_JOIN when its network had already worked in this projection, so
@@ -124,9 +137,9 @@ internal object JoinRules {
     /** What the join that ended says of itself, for the verdict of [refusal]: how long it took, the wait it was given, whether the dash had worked, and the quick refusals in a row. */
     internal data class Attempt(val tookMs: Long, val timeoutMs: Int, val joinedBefore: Boolean, val earlyInARow: Int)
 
-    /** The quick refusals in a row, this one included; a request that ran its wait out starts the count over. */
-    internal fun earlyInARow(previous: Int, tookMs: Long, timeoutMs: Int): Int =
-        if (quickRefusal(tookMs, timeoutMs)) previous + 1 else 0
+    /** The quick refusals in a row, this one included; a request that ran its wait out, or one [awaitingApproval], starts the count over. */
+    internal fun earlyInARow(previous: Int, tookMs: Long, timeoutMs: Int, awaitingApproval: Boolean = false): Int =
+        if (!awaitingApproval && quickRefusal(tookMs, timeoutMs)) previous + 1 else 0
 
     /**
      * A reconnect scheduled by a link loss goes out only if no request went out after it was scheduled: otherwise

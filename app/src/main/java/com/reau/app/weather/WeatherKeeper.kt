@@ -28,7 +28,7 @@ import kotlin.math.roundToInt
 /**
  * The weather for the dash, from Open-Meteo (free, no key, no account).
  *
- * Only while the rider's switch "Clima no painel" or the info ring is on (the first is on by default, the ring is off) and "Usar a localização" has given a place. What leaves the phone:
+ * Only while the rider's switch "Clima no painel" is on (it is by default; the info ring and the default wallpaper follow it) and "Usar a localização" has given a place. What leaves the phone:
  * the request, with the place rounded to a tenth of a degree (about 11 km), to api.open-meteo.com (the place asked of Android just before each
  * fetch, [PlaceNow]; the one kept when none comes); the answer is kept on the phone ([Snapshot]). Never in the ride log: no place, no temperature of the place, only that an update happened or why not.
  */
@@ -53,6 +53,14 @@ object WeatherKeeper {
             wallNowMs >= fetchedAtMs -> wallNowMs - fetchedAtMs
             else -> Long.MAX_VALUE
         }
+
+        /** The current reading, for a place that says the weather of now with no date beside it; null when it is too old ([USABLE_MS]) or there is none. */
+        internal fun currentNow(wallNowMs: Long, monoNowMs: Long = MonotonicClock.nowMs()): CurrentWeather? =
+            forecast.current?.takeIf { ageMs(wallNowMs, monoNowMs) <= USABLE_MS }
+
+        /** What the sky is by this weather, for the default wallpaper; null when [currentNow] is. */
+        internal fun condition(wallNowMs: Long, monoNowMs: Long = MonotonicClock.nowMs()): WeatherCondition? =
+            currentNow(wallNowMs, monoNowMs)?.let { WeatherCondition.forCode(it.weatherCode) }
     }
 
     /** Why there is no fresh weather, for the screen. */
@@ -100,6 +108,7 @@ object WeatherKeeper {
     private val lock = Mutex()
     private val snapshotState = MutableStateFlow<Snapshot?>(null)
     private val whyState = MutableStateFlow(Why.NONE)
+
     @Volatile private var cachedPlace: DayNight.Place? = null
 
     /** The waits after failed requests; touched only inside [lock]. */
@@ -159,7 +168,7 @@ object WeatherKeeper {
     /**
      * Fetches when the weather kept is older than [maxAgeMs] ([REFRESH_MS]; [OPEN_GAP_MS] when REau was just opened) or from
      * another place, after asking Android for a current place ([WeatherPlaceStep]: [PlaceNow], at most once in [PlaceAskPacing.GAP_MS], and only when a fetch is
-     * about to go out or there is no place at all). With "Clima no painel" and the info ring both off it does nothing at all: never a request, never a trace. With "Usar a
+     * about to go out or there is no place at all). With "Clima no painel" off (and no pod screen of the weather open) it does nothing at all: never a request, never a trace. With "Usar a
      * localização" off, or no place learned yet (or the location permission revoked: [SunPlace.saved] gives none), it says so ([why]) and fetches nothing.
      * After a request that failed it waits longer each time ([WeatherBackoff]: 1, 2, 4, 8, then 15 minutes) when [respectBackoff] is set, as the
      * projection's minute-by-minute look sets it; opening REau or its Clima screen asks at once, and its failure counts too.
@@ -173,11 +182,12 @@ object WeatherKeeper {
         respectBackoff: Boolean = false,
     ) = lock.withLock {
         val app = context.applicationContext
-        if (!SettingsStore.open(app).load().weatherWanted) return@withLock
+        if (!WeatherWanting.of(SettingsStore.open(app).load().weatherWanted)) return@withLock
         attach(app)
         val networks by lazy { withInternet(app) }
         val (place, verdict) = placeStep.resolve(
             app, WeatherGate(maxAgeMs, respectBackoff, backoff), snapshotState.value, cachedPlace, nowMs, monoNowMs, networkUp = { networks.isNotEmpty() },
+            extraWanted = { WeatherWanting.podScreens() > 0 },
         ) ?: return@withLock
         if (verdict == WeatherGate.Verdict.NO_PLACE) whyState.value = Why.NO_PLACE
         if (verdict != WeatherGate.Verdict.GO || place == null) return@withLock
@@ -203,8 +213,8 @@ object WeatherKeeper {
         val parsed = json?.let { runCatching { WeatherParser.parse(it) } }
         parsed?.exceptionOrNull()?.let { RideDiagnostics.log("weather", "the answer could not be read: ${it.javaClass.simpleName}") }
         val forecast = parsed?.getOrNull()
-        // The rider may have switched it off while the answer was on its way: then nothing of it is kept.
-        if (!SettingsStore.open(app).load().weatherWanted) return@withLock
+        // The rider may have switched it off, or the location, while the answer was on its way: then nothing of it is kept.
+        if (!WeatherWanting.of(SettingsStore.open(app).load().weatherWanted) || !SettingsStore.open(app).load().useLocation) return@withLock
         if (forecast?.current == null) {
             whyState.value = Why.FAILED
             val wait = backoff.failed(monoNowMs)
@@ -214,7 +224,7 @@ object WeatherKeeper {
         // Air quality is a separate host, asked through the network that worked; a failure there leaves only that card out.
         val airJson = reached?.let { net -> withContext(Dispatchers.IO) { runCatching { get(net, airUrl(place)) }.getOrNull() } }
         val air = airJson?.let { runCatching { AirQualityParser.parse(it) }.getOrNull() }
-        if (!SettingsStore.open(app).load().weatherWanted) return@withLock
+        if (!WeatherWanting.of(SettingsStore.open(app).load().weatherWanted) || !SettingsStore.open(app).load().useLocation) return@withLock
         val fresh = Snapshot(forecast, nowMs, air, monoAtMs = monoNowMs)
         snapshotState.value = fresh
         cachedPlace = place

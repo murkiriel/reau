@@ -1,6 +1,9 @@
 // Copied from open-headunit (AGPL-3.0): app/src/main/java/com/andrerinas/openheadunit/decoder/video/VideoFragmentAssembler.kt, commit 93c065dd.
-// Changes: package only.
+// Changes: package; the offset of the message's type is tried first for the start of the picture (the idea of open-headunit's d88b28d4, written
+// again here), the other one after it; the order for every type but codec configuration is the one of before.
 package com.reau.app.aa
+
+import com.reau.app.aa.proto.Media
 
 /**
  * The rules for turning a stream of AAP video messages back into whole access units.
@@ -98,8 +101,12 @@ class VideoFragmentAssembler {
      * 10 for a timestamp indication, 2 for a media indication - and each is true only when a start
      * code is present there *and* there is payload behind it. The caller resolves them because it
      * owns the bytes; which one wins, and what happens when neither does, is decided here.
+     *
+     * [messageType] is the type the message carries in its first two bytes. It only says which offset is tried first (see [startOffset]):
+     * the 8 bytes of a timestamp can look like a start code and must not hide the configuration behind it. The other offset is still the
+     * fallback, so nothing that was decoded before is thrown away now.
      */
-    fun onMessage(flags: Int, payloadStartsAt10: Boolean, payloadStartsAt2: Boolean): Decision {
+    fun onMessage(flags: Int, payloadStartsAt10: Boolean, payloadStartsAt2: Boolean, messageType: Int = TYPE_UNKNOWN): Decision {
         var anomaly: Anomaly? = null
 
         when (flags) {
@@ -120,11 +127,7 @@ class VideoFragmentAssembler {
 
         anomaly?.let { counts[it.ordinal]++ }
 
-        val payloadOffset = when {
-            payloadStartsAt10 -> OFFSET_TIMESTAMP_INDICATION
-            payloadStartsAt2 -> OFFSET_MEDIA_INDICATION
-            else -> null
-        }
+        val payloadOffset = startOffset(messageType, payloadStartsAt10, payloadStartsAt2)
 
         return when (flags) {
             FLAG_SINGLE -> {
@@ -207,6 +210,28 @@ class VideoFragmentAssembler {
                 FLAG_SINGLE, FLAG_FIRST -> payloadStartsAt10 || payloadStartsAt2
                 else -> false
             }
+
+        /**
+         * Where the picture starts in a message of [messageType], or null when neither offset has a start code. The offset of the type is
+         * tried first and the other one after it: 10 then 2 for media data (a timestamp follows its type) and for any other or unknown type,
+         * as every message was read before the type was passed; 2 then 10 for codec configuration (no timestamp), which only changes
+         * the message with a start code at both.
+         */
+        private fun startOffset(messageType: Int, payloadStartsAt10: Boolean, payloadStartsAt2: Boolean): Int? = when {
+            messageType == TYPE_CODEC_CONFIG && payloadStartsAt2 -> OFFSET_MEDIA_INDICATION
+            payloadStartsAt10 -> OFFSET_TIMESTAMP_INDICATION
+            payloadStartsAt2 -> OFFSET_MEDIA_INDICATION
+            else -> null
+        }
+
+        /** MEDIA_MESSAGE_DATA: a picture with an 8-byte timestamp after its type. */
+        const val TYPE_MEDIA_DATA = Media.MsgType.MEDIA_MESSAGE_DATA_VALUE
+
+        /** MEDIA_MESSAGE_CODEC_CONFIG: the SPS and PPS, straight after the type. */
+        const val TYPE_CODEC_CONFIG = Media.MsgType.MEDIA_MESSAGE_CODEC_CONFIG_VALUE
+
+        /** The caller does not say what type the message is: both offsets are tried, 10 first. */
+        const val TYPE_UNKNOWN = -1
 
         /** A whole frame in one message. */
         const val FLAG_SINGLE = 11

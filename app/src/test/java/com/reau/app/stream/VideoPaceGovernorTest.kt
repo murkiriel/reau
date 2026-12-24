@@ -12,17 +12,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The two paces of the video (plan 32, 20/11/2026) as the stream governor lives them: REau (A 6 fps, B 3) and Original (A 4, B 2), both at the same 400 kbps
+ * The two paces of the video (plan 32, 20/11/2026) as the stream governor lives them: REau (A 6 fps, B 4 since 16/12/2026, it was 3) and Original (A 4, B 2), both at the same 400 kbps
  * ceiling, with a keyframe every second, the light screens never above A's pace, and the encoder built once for A's pace. The governor is built as the video
- * loop builds it ([VideoLoop.Settings.withRider]): the pace of A as the ceiling and [VideoPace.lightScreenFps]. The REau pace is what PaceGovernorTest and
+ * loop builds it ([VideoLoop.Settings.withRider]): the pace of A as the ceiling, the pace of B of the rider's pace ([VideoLoop.Settings.profileBFps]) and [VideoPace.lightScreenFps]. The REau pace is what PaceGovernorTest and
  * GovernadorOuroTest lock; this one adds the Original and the comparison between them.
  */
 class VideoPaceGovernorTest {
     private var nowMs = 0L
 
     private fun governor(pace: VideoPace): StreamGovernor {
-        val s = VideoLoop.Settings().withRider(REauSettings(videoPace = pace).sanitized(false))
-        return StreamGovernor(s.ceilingFps, s.clockSlowPercent, s.windowMs, s.bitrateBps, s.keyframeSec, lightScreenFps = s.lightScreenFps)
+        val s = VideoLoop.Settings().withRider(REauSettings(videoPace = pace, strongerVideo = false).sanitized(false))
+        return StreamGovernor(s.ceilingFps, s.clockSlowPercent, s.windowMs, s.bitrateBps, s.keyframeSec, lightScreenFps = s.lightScreenFps, reducedFpsOverride = s.profileBFps)
     }
 
     private fun StreamGovernor.poll(drawn: Int = 1, navSample: StreamGovernor.NavSample? = null, light: Boolean = false): List<Action> {
@@ -51,14 +51,14 @@ class VideoPaceGovernorTest {
     private fun StreamGovernor.reduce(light: Boolean = false) = poll(1, maneuver(distance = 1450), light)
 
     @Test
-    fun `A and B run at 6 and 3 in the REau pace and at 4 and 2 in the Original, B the exact half`() {
-        for ((pace, ab) in listOf(VideoPace.REAU to (6 to 3), VideoPace.ORIGINAL to (4 to 2))) {
+    fun `A and B run at 6 and 4 in the REau pace and at 4 and 2 in the Original, B the pace's own and never above A's`() {
+        for ((pace, ab) in listOf(VideoPace.REAU to (6 to 4), VideoPace.ORIGINAL to (4 to 2))) {
             val g = started(pace)
             assertEquals("$pace A", ab.first, g.fps)
             assertEquals("$pace encoder built for A", ab.first, g.encoderFps)
             g.reduce()
             assertEquals("$pace B", ab.second, g.fps)
-            assertEquals("$pace B is the half", g.encoderFps / 2, g.profileFps)
+            assertEquals("$pace B is the pace's own", ab.second, g.profileFps)
             assertEquals("$pace the encoder stays A's", ab.first, g.encoderFps)
             assertEquals("$pace back to A", ab.first, (1..60).map { _ -> g.poll(1, maneuver(distance = 300)); g.fps }.last())
         }
@@ -74,11 +74,11 @@ class VideoPaceGovernorTest {
     }
 
     @Test
-    fun `the REau pace still ticks at 6 and 3 as the golden traces have it`() {
+    fun `the REau pace ticks at 6 and 4 (B was 3 until 16-12-2026, as the golden traces of the plain governor still have it)`() {
         val g = governor(VideoPace.REAU).also { it.start(nowMs) }
         assertEquals(listOf(Action.SetPace(DashCompositor.Pace(167, 334, 0))), g.poll(drawn = 0))
         repeat(41) { _ -> g.poll(0, maneuver(distance = 1200)) }
-        assertTrue(Action.SetPace(DashCompositor.Pace(333, 666, 0)) in g.reduce())
+        assertTrue(Action.SetPace(DashCompositor.Pace(250, 500, 0)) in g.reduce())
     }
 
     @Test
@@ -166,7 +166,7 @@ class VideoPaceGovernorTest {
 
     @Test
     fun `the profiles text says the pace of each profile`() {
-        assertEquals("profile A 6 fps / 400 kbps, B 3 fps / 400 kbps", governor(VideoPace.REAU).profilesText)
+        assertEquals("profile A 6 fps / 400 kbps, B 4 fps / 400 kbps", governor(VideoPace.REAU).profilesText)
         assertEquals("profile A 4 fps / 400 kbps, B 2 fps / 400 kbps", governor(VideoPace.ORIGINAL).profilesText)
     }
 

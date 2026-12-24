@@ -40,7 +40,8 @@ class IdleLockIsWiredTest {
         val touched = watch.substringAfter("fun touched()").substringBefore("private fun evaluate()")
         assertTrue(touched, "running.touch(SystemClock.elapsedRealtime())" in touched && "schedule()" in touched)
         val main = source("MainActivity.kt")
-        assertTrue("onUserInteraction restarts it", "idleWatch.touched()" in main.substringAfter("override fun onUserInteraction()"))
+        assertTrue("onUserInteraction restarts it", "riderTouched()" in main.substringAfter("override fun onUserInteraction()").substringBefore("}") &&
+            "    touched()" in source("ui/IdleLockWatch.kt").substringAfter("fun IdleLockWatch.riderTouched()").substringBefore("}"))
     }
 
     @Test

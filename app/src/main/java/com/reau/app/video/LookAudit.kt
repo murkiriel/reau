@@ -30,8 +30,9 @@ internal class LookAudit(
      * The line for this look ([p]: the net's confidence, 0 when the picture was gated as black), or null when there is nothing to say. [best] is the class that almost
      * won ([PictureLook.bestKind]): an UNSURE look says it with the p it had (`UNSURE p=0.897 (best: MENU 0.897, …)`), so the log shows which class the net
      * was leaning to when it stayed under the limit. The same number of lines as without it.
+     * [by]: which reading decided, said when the side bar has a say ([BarJudge.Reader.label]).
      */
-    fun line(kind: PictureLook.Kind, p: Float, nowMs: Long, best: PictureLook.Kind? = null): String? {
+    fun line(kind: PictureLook.Kind, p: Float, nowMs: Long, best: PictureLook.Kind? = null, by: String? = null): String? {
         val before = last
         last = kind
         val changed = before != kind
@@ -41,7 +42,7 @@ internal class LookAudit(
             lastLowAtMs = nowMs
             lowsInMinute++
         }
-        return write(kind, p, reason(before, changed, low, nearlyWon(kind, p, best)))
+        return write(kind, p, reason(before, changed, low, nearlyWon(kind, p, best), by))
     }
 
     private fun write(kind: PictureLook.Kind, p: Float, why: String): String {
@@ -79,8 +80,8 @@ internal class LookAudit(
         return String.format(Locale.US, "%s %.3f", named, p)
     }
 
-    private fun reason(before: PictureLook.Kind?, changed: Boolean, low: Boolean, best: String?): String {
-        val parts = listOfNotNull(best?.let { "best: $it" }, if (changed) "was ${before ?: "nothing"}" else null, if (low) "p under $LOW_P" else null)
+    private fun reason(before: PictureLook.Kind?, changed: Boolean, low: Boolean, best: String?, by: String?): String {
+        val parts = listOfNotNull(best?.let { "best: $it" }, if (changed) "was ${before ?: "nothing"}" else null, if (low) "p under $LOW_P" else null, by)
         val why = buildString {
             append(parts.joinToString(", "))
             if (skipped > 0) append("; $skipped looks not written")

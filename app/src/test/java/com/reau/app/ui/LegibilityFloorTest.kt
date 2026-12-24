@@ -29,8 +29,16 @@ class LegibilityFloorTest {
 
     @Test
     fun `no touch target is set from 32 to 47 dp`() {
+        // The donation sheet's two drawn things that are no target, each by its whole line: the two badges (40 dp and 34 dp), which are pictures in a row that is itself the target.
+        // Any other size of 32 to 47 dp in that file is a finding.
+        val donateDrawn = setOf(
+            "Image(painterResource(badge), null, Modifier.size(40.dp))",
+            "Image(painterResource(R.drawable.ic_donate_bitcoin), null, Modifier.size(34.dp))",
+        )
         val found = sources.flatMap { file ->
-            Regex("""(?:heightIn\(min\s*=\s*|\.size\(|\.height\(|\.width\()(3[2-9]|4[0-7])\.dp""").findAll(file.readText())
+            val text = file.readText()
+            Regex("""(?:heightIn\(min\s*=\s*|\.size\(|\.height\(|\.width\()(3[2-9]|4[0-7])\.dp""").findAll(text)
+                .filterNot { m -> file.name == "DonateSheet.kt" && lineOf(text, m.range.first) in donateDrawn }
                 .map { "${file.name}: ${it.value}" }.toList()
         }
         // Drawn things that are no target: a bridge-side avatar of 46 dp, a round icon of 40 dp, the sheet's grip of 36 dp, a shortcut's plate of 36 dp.
@@ -38,6 +46,10 @@ class LegibilityFloorTest {
         val rest = found.filterNot { f -> allowed.any { f.startsWith(it) } }
         assertTrue("touch targets under 48 dp: $rest", rest.isEmpty())
     }
+
+    /** The trimmed line of [text] that holds the character at [index]. */
+    private fun lineOf(text: String, index: Int): String =
+        text.substring(text.lastIndexOf('\n', index) + 1, text.indexOf('\n', index).let { if (it < 0) text.length else it }).trim()
 
     @Test
     fun `a state written as letters takes the tone made for text, never the icon's colour`() {

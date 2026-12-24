@@ -76,12 +76,13 @@ class DeviceStateReader(private val context: Context, private val bikeNetwork: (
         val memory = runCatching { ActivityManager.MemoryInfo().also { activity.getMemoryInfo(it) } }.getOrNull()
         val runtime = Runtime.getRuntime()
         val defaultCaps = runCatching { connectivity.getNetworkCapabilities(connectivity.activeNetwork) }.getOrNull()
+        val charging = battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1)?.takeIf { it >= 0 }?.let { it != 0 }
         return DeviceState(
             batteryPct = battery?.let { percent(it) },
-            charging = battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1)?.takeIf { it >= 0 }?.let { it != 0 },
+            charging = charging,
             batteryTempC = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
                 ?.takeIf { it != Int.MIN_VALUE }?.let { it / TENTHS },
-            batteryMv = battery?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1)?.takeIf { it > 0 },
+            batteryMv = battery?.let { PowerReadings.voltageMv(it.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1)) },
             thermal = runCatching { power.currentThermalStatus }.getOrNull(),
             // Not asked in this build (a test of the owner's, 08/11/2026): the headroom query every 5 s seems to be what keeps this phone's dead
             // thermal HAL flooding the system log. The field stays unknown and the line leaves it out; the thermal status above is still read.
@@ -103,7 +104,9 @@ class DeviceStateReader(private val context: Context, private val bikeNetwork: (
                 else -> DeviceState.Data.OTHER
             },
             dataValidated = defaultCaps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true,
-            currentMa = runCatching { PowerReadings.currentMa(batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)) }.getOrNull(),
+            currentMa = runCatching {
+                PowerReadings.currentMa(batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW), unplugged = charging == false)
+            }.getOrNull(),
             chargeMah = runCatching { PowerReadings.chargeMah(batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)) }.getOrNull(),
             cpuPct = runCatching { cpu.offer(Process.getElapsedCpuTime(), SystemClock.elapsedRealtime()) }.getOrNull(),
             lowMemoryAtMb = memory?.let { (it.threshold / MB).toInt() },

@@ -63,12 +63,15 @@ class DashSessionCardsTest {
     }
 
     @Test
-    fun theSongIsRepeatedEverySecondUntilCleared() {
+    fun theSongIsSaidAgainEveryReinforcementUntilCleared() {
         val (s, fake) = streaming()
         s.updateNowPlaying("Song", "Album", "Band")
-        pause(2_600)
+        // The first one goes at once; then, as with every shown field, not at each lap of the 1 Hz loop but each time [SendOnChange.REFRESH_MS] has passed, the first lap that finds it
+        // due being the 2nd or the 3rd (1.5 s to 2.5 s after it went), and the next one the same again, more than 3.1 s after the first. So in REFRESH plus two laps minus 0.4 s
+        // (3.1 s) it went twice, never a third time; a card at every lap would be four or more (the first, and a lap in each of the three seconds).
+        pause(SendOnChange.REFRESH_MS + 2 * CARD_LAP_MS - 400)
         val sent = fake.countOf(0x05, 0x0D)
-        assertTrue("about 2 or 3 music cards in 2.6 s, got $sent", sent in 2..4)
+        assertTrue("2 or 3 music cards in ${(SendOnChange.REFRESH_MS + 2 * CARD_LAP_MS - 400) / 1_000.0} s (a card at every lap would be 4 or more), got $sent", sent in 2..3)
         val card = fake.received.last { it.type == 0x05 && it.sub == 0x0D }.value
         // Title, album, artist, in that order (26/11/2026: the dash draws the 1st and the 3rd).
         assertArrayEquals("Song\u0000Album\u0000Band".toByteArray(Charsets.UTF_8), card)
@@ -123,8 +126,11 @@ class DashSessionCardsTest {
         assertArrayEquals("the call card at once, encrypted under the session key", "Ana\u0000".toByteArray(Charsets.ISO_8859_1),
             DashSession.aesDecryptCbc(first, fake.sessionKey!!))
 
-        pause(2_000)
-        assertTrue("repeated while ringing", fake.countOf(0x05, 0x22) >= 3)
+        // Said again while it rings, as every shown field: not every lap of the 1 Hz loop but each time [SendOnChange.REFRESH_MS] has passed, and the first lap that finds it due
+        // is the 2nd or the 3rd (1.5 s to 2.5 s after it went). So after the REFRESH plus two laps it went at least twice (the first and one more), and never at a lap's rate.
+        pause(SendOnChange.REFRESH_MS + 2 * CARD_LAP_MS - 400)
+        val cards = fake.countOf(0x05, 0x22)
+        assertTrue("said again while ringing, but not every lap: $cards call cards in ${(SendOnChange.REFRESH_MS + 2 * CARD_LAP_MS) / 1_000.0} s", cards in 2..3)
 
         fun states(tlvs: List<com.reau.app.dash.protocol.Tlv>) =
             tlvs.filter { it.type == 0x05 && it.sub == 0x21 }.map { it.value.single().toInt() and 0xFF }
@@ -142,5 +148,10 @@ class DashSessionCardsTest {
         val after = states(fake.received.drop(atClear))
         assertTrue("no call, every second: $after", after.isNotEmpty() && after.all { it == 0x32 })
         assertEquals("the session still streams, so the rounds still run", DashState.STREAMING, s.state.value)
+    }
+
+    private companion object {
+        /** The cards' loop runs once a second (the app's own lap). */
+        const val CARD_LAP_MS = 1_000L
     }
 }

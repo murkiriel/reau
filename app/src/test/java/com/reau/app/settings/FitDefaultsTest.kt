@@ -18,14 +18,18 @@ import org.junit.Test
 class FitDefaultsTest {
     // The apps' move is 0 since 21/11/2026 (the owner's phone's settings; it was 20); the menu's own fit keeps its 20.
     private val apps = FitParams(Fit.WHOLE_VISIBLE, 64, -34, 54, 0, 0)
-    private val nav = FitParams(Fit.CROP, 74, 90, 62, 0, 0)
+    private val nav = FitParams(Fit.CROP, 75, 96, 62, 0, 0)
     private val menu = FitParams(Fit.WHOLE_VISIBLE, 90, 32, 20, 20, 0)
 
     @Test
     fun `the frame asked of Android Auto is the same on every phone, 800 by 480 with the density and the margins of the settings`() {
         assertEquals(800 to 480, AaVideo.WIDTH to AaVideo.HEIGHT)
         val discovery = File("src/main/java/com/reau/app/aa/ServiceDiscoveryResponse.kt").readText()
-        assertTrue(discovery.contains("codecResolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._800x480"))
+        assertTrue(discovery.contains("codecResolution = codecResolutionOf(config.video)"))
+        assertEquals(
+            com.reau.app.aa.proto.Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._800x480,
+            com.reau.app.aa.codecResolutionOf(REauSettings().aaConfig.video),
+        )
         assertTrue(discovery.contains("density = config.density"))
         assertTrue(discovery.contains("marginWidth = config.margins.marginW"))
         val asked = REauSettings(density = 210, marginW = 40, marginH = 20).aaConfig

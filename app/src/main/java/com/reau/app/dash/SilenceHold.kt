@@ -65,6 +65,13 @@ internal class SilenceHold(private val pauseAfterMs: Long = PAUSE_AFTER_MS, priv
 
     companion object {
         /**
+         * The instant a silence is counted from: the dash's last packet ([lastRxMs]; 0: it never spoke, and then 0, nothing is held) or the start of the stream ([streamingStartMs]),
+         * the later of the two. The entry into the navigation, between the last packet of the authentication and the first of the video, takes about 2 s, which a dash quiet there
+         * must not have counted against it: the video is held only for a silence of the stream itself, in the first lap as in every reconnection.
+         */
+        fun silentSince(lastRxMs: Long, streamingStartMs: Long): Long = if (lastRxMs <= 0L) 0L else maxOf(lastRxMs, streamingStartMs)
+
+        /**
          * Silence that holds the video back: 2 s. In the ride logs (157 files, 27 192 gaps while streaming) the longest silence of a dash that was still there was 2.96 s
          * ([DashSession.RX_WATCHDOG_MS]'s old reasoning), so a few of the ordinary gaps are held for the second or so they last, which costs a keyframe; the one of 04/12
          * was held 4.9 s long in the old way, with the traffic going.

@@ -75,6 +75,13 @@ printf 'APK de mentira' > app/build/outputs/apk/release/app-release.apk
 open(os.environ["FAKE_LOG"], "a").write("audit " + " ".join(sys.argv[1:]) + "\\n")
 sys.exit(int(os.environ.get("FAKE_AUDIT_EXIT", "0")))
 """)
+        executable(self.repo / "scripts" / "commit.py", """import os, sys
+open(os.environ["FAKE_LOG"], "a").write("commit " + " ".join(sys.argv[1:]) + "\\n")
+if os.environ.get("FAKE_COMMIT_EXIT"):
+    sys.exit(int(os.environ["FAKE_COMMIT_EXIT"]))
+print("git_commit=" + os.environ["FAKE_APK_GIT_COMMIT"])
+print("revision=" + os.environ["FAKE_APK_REVISION"])
+""")
         executable(self.bin / "gh", '#!/usr/bin/env bash\necho "gh $*" >> "$FAKE_LOG"\n')
         fake_apksigner(self.sdk / "build-tools" / "36.1.0" / "apksigner", OFFICIAL)
         fake_apksigner(self.sdk / "build-tools" / "9.0.0" / "apksigner", OTHER)  # older by version, newer as text: must not be taken
@@ -83,7 +90,7 @@ sys.exit(int(os.environ.get("FAKE_AUDIT_EXIT", "0")))
         self.git("commit", "-q", "-m", "release 0.3.1")
         self.git("tag", "-a", "v0.3.1", "-m", "REau 0.3.1")
         self.notes = tmp / "notas.md"
-        self.notes.write_text("Notas da release.\n", encoding="utf-8")
+        self.notes.write_text("Notas da release 0.3.1.\n", encoding="utf-8")
         self.apk = tmp / "pronto.apk"
         self.apk.write_bytes(b"APK ja montado")
 
@@ -108,12 +115,17 @@ exec {real} "$@"
             **os.environ, **GIT_ENV, **SECRETS,
             "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}", "HOME": str(self.tmp / "home"),
             "ANDROID_HOME": str(self.sdk), "ANDROID_SDK_ROOT": "", "REAU_KEYSTORE": str(self.keystore),
-            "FAKE_LOG": str(self.log), "APK_AUDIT": str(self.repo / "scripts" / "audit.py"),
+            "FAKE_LOG": str(self.log), "APK_AUDIT": str(self.repo / "scripts" / "audit.py"), "APK_COMMIT": str(self.repo / "scripts" / "commit.py"),
+            # What the APK says it was built from: by default the commit of the tag (the repository's HEAD), as the real build writes it.
+            "FAKE_APK_GIT_COMMIT": self.head()[:12], "FAKE_APK_REVISION": self.head(),
             **(env or {}),
         }
         for name in remove:
             full.pop(name, None)
         return subprocess.run(["bash", str(self.repo / "scripts" / "release.sh"), *args], env=full, capture_output=True, text=True, cwd=self.tmp)
+
+    def head(self) -> str:
+        return self.git("rev-parse", "HEAD")
 
     def calls(self) -> list[str]:
         return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
@@ -177,6 +189,92 @@ class RefusedBeforeBuildingTest(ReleaseCase):
         self.r.git("tag", "-f", "-a", "v0.3.1", "-m", "REau 0.3.1")
         self.assertStopped(self.r.run("0.3.1"), "CHANGELOG.es.md não tem a seção")
 
+    def test_a_changelog_section_with_no_item_stops_and_names_it(self):
+        path = self.r.repo / "CHANGELOG.pt-br.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("### Fixed\n- x\n", "### Fixed\n"), encoding="utf-8")
+        self.r.git("commit", "-q", "-am", "seção vazia")
+        self.r.git("tag", "-f", "-a", "v0.3.1", "-m", "REau 0.3.1")
+        self.assertStopped(self.r.run("0.3.1"), "CHANGELOG.pt-br.md tem a seção 0.3.1 vazia")
+
+    def test_the_items_of_the_whats_new_block_do_not_count_as_items_of_the_section(self):
+        # The hidden block of the "What's new" texts has lines that start with "- " too; they are a comment, so a section with only them is empty.
+        path = self.r.repo / "CHANGELOG.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("### Fixed\n- x\n", "<!-- whats-new\n- a\n- b\n-->\n### Fixed\n"), encoding="utf-8")
+        self.r.git("commit", "-q", "-am", "só o bloco das novidades")
+        self.r.git("tag", "-f", "-a", "v0.3.1", "-m", "REau 0.3.1")
+        self.assertStopped(self.r.run("0.3.1"), "CHANGELOG.md tem a seção 0.3.1 vazia")
+
+    def test_a_section_with_the_whats_new_block_and_a_real_item_is_not_empty(self):
+        path = self.r.repo / "CHANGELOG.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("### Fixed\n- x\n", "<!-- whats-new\n- a\n-->\n### Fixed\n- x\n"), encoding="utf-8")
+        self.r.git("commit", "-q", "-am", "o bloco e um item")
+        self.r.git("tag", "-f", "-a", "v0.3.1", "-m", "REau 0.3.1")
+        done = self.r.run("0.3.1")
+        self.assertNotIn("vazia", done.stdout + done.stderr)
+        self.assertIn("seção 0.3.1 nos três CHANGELOGs, com itens", done.stdout + done.stderr)
+
+    def test_a_one_line_comment_is_skipped_too(self):
+        path = self.r.repo / "CHANGELOG.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("### Fixed\n- x\n", "<!-- - a -->\n### Fixed\n"), encoding="utf-8")
+        self.r.git("commit", "-q", "-am", "comentário de uma linha")
+        self.r.git("tag", "-f", "-a", "v0.3.1", "-m", "REau 0.3.1")
+        self.assertStopped(self.r.run("0.3.1"), "CHANGELOG.md tem a seção 0.3.1 vazia")
+
+    def test_a_one_line_comment_does_not_hide_the_items_after_it(self):
+        path = self.r.repo / "CHANGELOG.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("### Fixed\n- x\n", "<!-- - a -->\n### Fixed\n- x\n"), encoding="utf-8")
+        self.r.git("commit", "-q", "-am", "comentário de uma linha e um item")
+        self.r.git("tag", "-f", "-a", "v0.3.1", "-m", "REau 0.3.1")
+        done = self.r.run("0.3.1")
+        self.assertNotIn("vazia", done.stdout + done.stderr)
+
+    def test_notes_that_do_not_name_the_version_stop(self):
+        self.r.notes.write_text("Notas de outra versão, a 0.3.0.\n", encoding="utf-8")
+        done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
+        self.assertStopped(done, "não citam a versão 0.3.1")
+
+    def test_notes_that_link_a_file_of_another_tag_stop(self):
+        self.r.notes.write_text("REau 0.3.1. [CHANGELOG](https://example.org/p/blob/v0.3.0/CHANGELOG.md)\n", encoding="utf-8")
+        done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
+        self.assertStopped(done, "citam um arquivo da tag v0.3.0 (CHANGELOG.md), e a release é a v0.3.1")
+
+    def test_notes_that_link_a_file_the_tag_does_not_have_stop(self):
+        self.r.notes.write_text("REau 0.3.1. [x](https://example.org/p/blob/v0.3.1/CHANGELOG.fr.md)\n", encoding="utf-8")
+        done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
+        self.assertStopped(done, "citam CHANGELOG.fr.md, que não existe na tag v0.3.1")
+
+    def test_a_link_with_an_anchor_a_query_a_bracket_or_a_final_punctuation_is_the_same_file(self):
+        for ending in ("#section", ".", ">", "?plain=1", ",", "#a?b.", ")", "\"", "]", ";"):
+            with self.subTest(ending=ending):
+                self.r.notes.write_text(f"REau 0.3.1. <https://example.org/p/blob/v0.3.1/CHANGELOG.md{ending} fim\n", encoding="utf-8")
+                done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
+                self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+                self.assertIn("ok: as notas citam a versão 0.3.1", done.stdout)
+
+    def test_a_link_to_a_missing_file_still_stops_with_an_anchor_or_a_final_dot(self):
+        for ending in ("#section", ".", "?plain=1", ">"):
+            with self.subTest(ending=ending):
+                self.r.log.unlink(missing_ok=True)
+                self.r.notes.write_text(f"REau 0.3.1. https://example.org/p/blob/v0.3.1/NAO-HA.md{ending}\n", encoding="utf-8")
+                done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
+                self.assertStopped(done, "citam NAO-HA.md, que não existe na tag v0.3.1")
+
+    def test_a_notes_file_that_does_not_exist_stops_even_without_publishing(self):
+        done = self.r.run("0.3.1", "--notas", str(self.r.tmp / "nao-ha.md"))
+        self.assertStopped(done, "o arquivo de notas não existe ou está vazio")
+
+    def test_a_relative_notes_path_is_taken_from_where_the_script_was_called(self):
+        # The script enters the repository's root; the notes are given from the folder the maintainer is in (the tests run it from the temporary folder).
+        done = self.r.run("0.3.1", "--publicar", "--notas", self.r.notes.name)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertIn(f"--notes-file {self.r.notes} ", " ".join(c for c in self.r.calls() if c.startswith("gh")) + " ")
+
+    def test_notes_with_the_right_links_pass(self):
+        self.r.notes.write_text("REau 0.3.1. [a](https://example.org/p/blob/v0.3.1/CHANGELOG.md) [b](https://example.org/p/blob/v0.3.1/CHANGELOG.es.md)\n", encoding="utf-8")
+        done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertIn("ok: as notas citam a versão 0.3.1", done.stdout)
+
     def test_a_missing_key_variable_stops_naming_only_the_variable(self):
         done = self.r.run("0.3.1", remove=("REAU_KEY_PASSWORD",))
         self.assertStopped(done, "REAU_KEY_PASSWORD")
@@ -232,6 +330,39 @@ class RefusedAfterBuildingTest(ReleaseCase):
         done = self.r.run("0.3.1", env={"ANDROID_HOME": str(self.r.tmp / "vazio")})
         self.assertStopped(done, "não achei o apksigner", compiled=True)
 
+    def test_an_apk_built_at_another_commit_stops_before_the_copy_and_says_both(self):
+        done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes), env={"FAKE_APK_GIT_COMMIT": "f4159745aaaa"})
+        self.assertStopped(done, 'o APK foi montado no commit "f4159745aaaa"', compiled=True)
+        self.assertIn(self.r.head()[:12], done.stderr)
+        self.assertFalse(self.r.called("audit"))
+
+    def test_an_apk_with_no_git_commit_stops(self):
+        self.assertStopped(self.r.run("0.3.1", env={"FAKE_APK_GIT_COMMIT": "?"}), 'o APK foi montado no commit "?"', compiled=True)
+
+    def test_an_apk_whose_textproto_has_no_revision_stops_and_says_to_build_in_a_clone(self):
+        done = self.r.run("0.3.1", env={"FAKE_APK_REVISION": ""})
+        self.assertStopped(done, "NO_VALID_GIT_FOUND", compiled=True)
+        self.assertIn("monte num clone", done.stderr)
+
+    def test_an_apk_whose_textproto_names_another_commit_stops(self):
+        done = self.r.run("0.3.1", env={"FAKE_APK_REVISION": "f" * 40})
+        self.assertStopped(done, "o revision gravado no APK é ffffffffffff", compiled=True)
+
+    def test_the_commit_read_is_compared_with_the_tag_not_with_the_head_alone(self):
+        # The tag is on the HEAD here; the comparison uses the tag's commit, and a short commit that merely begins alike does not pass.
+        done = self.r.run("0.3.1", env={"FAKE_APK_GIT_COMMIT": self.r.head()[:11]})
+        self.assertStopped(done, "o APK foi montado no commit", compiled=True)
+
+    def test_an_apk_whose_commit_cannot_be_read_stops(self):
+        self.assertStopped(self.r.run("0.3.1", env={"FAKE_COMMIT_EXIT": "1"}), "não consegui ler o commit gravado no APK", compiled=True)
+
+    def test_the_commit_is_read_with_the_dexdump_of_the_same_build_tools_as_the_apksigner(self):
+        done = self.r.run("0.3.1")
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        read = [c for c in self.r.calls() if c.startswith("commit ")]
+        self.assertEqual(1, len(read), self.r.calls())
+        self.assertTrue(read[0].endswith(f"--dexdump {self.r.sdk}/build-tools/36.1.0/dexdump"), read)
+
     def test_an_audit_that_finds_something_new_stops_before_the_copy(self):
         done = self.r.run("0.3.1", env={"FAKE_AUDIT_EXIT": "1"})
         self.assertStopped(done, "a auditoria do APK acusou algo", compiled=True)
@@ -250,8 +381,13 @@ class ReleaseRunTest(ReleaseCase):
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
         self.assertEqual(["gradlew :app:assembleRelease"], [c for c in self.r.calls() if c.startswith("gradlew")])
         out = self.r.repo / "build" / "release-0.3.1"
-        self.assertEqual(["REau-0.3.1.apk", "SHA256SUMS"], sorted(p.name for p in out.iterdir()))
+        self.assertEqual(["REau-0.3.1.apk", "REau.apk", "SHA256SUMS"], sorted(p.name for p in out.iterdir()))
         self.assertEqual(b"APK de mentira", (out / "REau-0.3.1.apk").read_bytes())
+        self.assertEqual(b"APK de mentira", (out / "REau.apk").read_bytes(), "the fixed name is the very same file")
+        # SHA256SUMS lists both files, with the same hash, and `sha256sum -c` checks both
+        sums = {line.split()[1]: line.split()[0] for line in (out / "SHA256SUMS").read_text(encoding="utf-8").splitlines()}
+        self.assertEqual({"REau-0.3.1.apk", "REau.apk"}, set(sums))
+        self.assertEqual(1, len(set(sums.values())))
         checked = subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=out, capture_output=True, text=True)
         self.assertEqual(0, checked.returncode, checked.stderr)
         self.assertFalse(self.r.called("gh"))
@@ -269,12 +405,12 @@ class ReleaseRunTest(ReleaseCase):
         (self.r.repo / "app" / "build.gradle.kts").write_text('val appVersionName = "0.3.100"\nval releaseVersionCode = 30_039_910\n', encoding="utf-8")
         for name in ("CHANGELOG.md", "CHANGELOG.pt-br.md", "CHANGELOG.es.md"):
             path = self.r.repo / name
-            path.write_text(path.read_text(encoding="utf-8").replace("## [0.3.1] - 2026-12-01", "## [0.3.100] - 2026-12-01\n\n## [0.3.1] - 2026-11-30"), encoding="utf-8")
+            path.write_text(path.read_text(encoding="utf-8").replace("## [0.3.1] - 2026-12-01", "## [0.3.100] - 2026-12-01\n\n### Fixed\n- y\n\n## [0.3.1] - 2026-11-30"), encoding="utf-8")
         self.r.git("commit", "-q", "-am", "pilot 0.3.100")
         self.r.git("tag", "-a", "v0.3.100", "-m", "REau 0.3.100")
         done = self.r.run("0.3.100")
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
-        self.assertEqual(["REau-0.3.100.apk", "SHA256SUMS"], sorted(p.name for p in (self.r.repo / "build" / "release-0.3.100").iterdir()))
+        self.assertEqual(["REau-0.3.100.apk", "REau.apk", "SHA256SUMS"], sorted(p.name for p in (self.r.repo / "build" / "release-0.3.100").iterdir()))
         # The shorter name must not be satisfied by the longer one's section: 0.3.10 has none.
         short = self.r.run("0.3.10")
         self.assertEqual(1, short.returncode, short.stdout + short.stderr)
@@ -285,14 +421,15 @@ class ReleaseRunTest(ReleaseCase):
         done = self.r.run("0.3.1", "--saida", str(out))
         self.assertEqual(0, done.returncode, done.stderr)
         self.assertTrue((out / "REau-0.3.1.apk").is_file())
+        self.assertTrue((out / "REau.apk").is_file())
         self.assertFalse((self.r.repo / "build").exists())
 
-    def test_publishing_creates_a_draft_of_the_tag_with_the_two_files(self):
+    def test_publishing_creates_a_draft_of_the_tag_with_the_three_files(self):
         done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
         out = self.r.repo / "build" / "release-0.3.1"
         self.assertEqual(
-            [f"gh release create v0.3.1 --draft --verify-tag --title REau 0.3.1 --notes-file {self.r.notes} {out}/REau-0.3.1.apk {out}/SHA256SUMS"],
+            [f"gh release create v0.3.1 --draft --verify-tag --title REau 0.3.1 --notes-file {self.r.notes} {out}/REau-0.3.1.apk {out}/REau.apk {out}/SHA256SUMS"],
             [c for c in self.r.calls() if c.startswith("gh")])
 
     def test_only_check_runs_the_checks_on_a_built_apk_and_does_not_build_copy_or_send(self):
@@ -312,6 +449,16 @@ class ReleaseRunTest(ReleaseCase):
         self.assertEqual(1, done.returncode)
         self.assertIn("REAU_KEYSTORE_PASSWORD", done.stderr)
         self.assertFalse(self.r.called("apksigner"))
+
+    def test_only_check_takes_a_relative_apk_path_from_where_the_script_was_called(self):
+        done = self.r.run("0.3.1", "--so-conferir", "--apk", self.r.apk.name)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertTrue(self.r.called(f"audit {self.r.apk}"), self.r.calls())
+
+    def test_only_check_with_an_apk_of_another_commit_stops(self):
+        done = self.r.run("0.3.1", "--so-conferir", "--apk", str(self.r.apk), env={"FAKE_APK_GIT_COMMIT": "f4159745aaaa"})
+        self.assertEqual(1, done.returncode)
+        self.assertIn("o APK foi montado no commit", done.stderr)
 
     def test_only_check_with_another_certificate_stops(self):
         fake_apksigner(self.r.sdk / "build-tools" / "36.1.0" / "apksigner", OTHER)
@@ -351,7 +498,8 @@ class DryRunTest(ReleaseCase):
         out = self.r.repo / "build" / "release-0.3.1"
         self.assertIn(f"[ensaio] faria: mkdir -p {out}", done.stdout)
         self.assertIn(f"[ensaio] faria: cp -f {self.r.repo}/app/build/outputs/apk/release/app-release.apk {out}/REau-0.3.1.apk", done.stdout)
-        self.assertIn(f"[ensaio] faria: (cd {out} && sha256sum REau-0.3.1.apk > SHA256SUMS)", done.stdout)
+        self.assertIn(f"[ensaio] faria: cp -f {self.r.repo}/app/build/outputs/apk/release/app-release.apk {out}/REau.apk", done.stdout)
+        self.assertIn(f"[ensaio] faria: (cd {out} && sha256sum REau-0.3.1.apk REau.apk > SHA256SUMS)", done.stdout)
         self.assertIn("Ensaio terminado: nada foi publicado.", done.stdout)
         self.assertIn("Sem --publicar: nada foi enviado", done.stdout)
 
@@ -395,7 +543,7 @@ class DryRunTest(ReleaseCase):
         self.assertNothingChanged(done)
         out = self.r.repo / "build" / "release-0.3.1"
         self.assertIn(f"[ensaio] faria: gh release create v0.3.1 --draft --verify-tag --title REau\\ 0.3.1 --notes-file {self.r.notes} "
-                      f"{out}/REau-0.3.1.apk {out}/SHA256SUMS", done.stdout)
+                      f"{out}/REau-0.3.1.apk {out}/REau.apk {out}/SHA256SUMS", done.stdout)
         self.assertIn("Ensaio terminado: nada foi publicado.", done.stdout)
         self.assertNotIn("rascunho criado", done.stdout)
 
@@ -422,6 +570,32 @@ class DryRunTest(ReleaseCase):
         self.assertIn("Ensaio terminado: nada foi publicado.", done.stdout)
         self.assertTrue(self.r.called("gradlew"))
 
+    def test_an_apk_of_another_commit_is_a_pending_item_of_the_dry_run(self):
+        done = self.r.run("0.3.1", "--ensaio", env={"FAKE_APK_GIT_COMMIT": "f4159745aaaa", "FAKE_APK_REVISION": ""})
+        self.assertEqual(1, done.returncode, done.stdout + done.stderr)
+        self.assertNothingChanged(done)
+        self.assertIn("Pendências", done.stdout)
+        self.assertIn('o APK foi montado no commit "f4159745aaaa"', done.stdout)
+        self.assertIn("NO_VALID_GIT_FOUND", done.stdout)
+
+    def test_the_apk_is_compared_with_the_tags_commit_even_when_the_head_is_another(self):
+        # The tag stays on the old commit and the HEAD moves on (the tree is clean): the pending item is the tag, and an APK of the tag's commit has none of its own.
+        tag_commit = self.r.head()
+        (self.r.repo / "novo.txt").write_text("x", encoding="utf-8")
+        self.r.git("add", "-A")
+        self.r.git("commit", "-q", "-m", "depois da tag")
+        self.before = (self.r.git("rev-parse", "HEAD"), self.r.git("tag", "--list"), self.r.git("status", "--porcelain"))
+        done = self.r.run("0.3.1", "--ensaio", env={"FAKE_APK_GIT_COMMIT": tag_commit[:12], "FAKE_APK_REVISION": tag_commit})
+        self.assertEqual(1, done.returncode, done.stdout + done.stderr)
+        self.assertIn("a tag v0.3.1 aponta para", done.stderr)
+        self.assertNotIn("o APK foi montado no commit", done.stdout + done.stderr)
+        self.assertNotIn("o revision gravado no APK", done.stdout + done.stderr)
+        self.assertIn(f"ok: o APK foi montado em {tag_commit[:12]}", done.stdout)
+        head = self.r.git("rev-parse", "HEAD")
+        done = self.r.run("0.3.1", "--ensaio", env={"FAKE_APK_GIT_COMMIT": head[:12], "FAKE_APK_REVISION": head})
+        self.assertIn(f"o APK foi montado no commit \"{head[:12]}\"", done.stdout)
+        self.assertIn(f"a tag v0.3.1 está em {tag_commit[:12]}", done.stdout)
+
     def test_a_failed_build_still_stops_and_says_nothing_was_published(self):
         done = self.r.run("0.3.1", "--ensaio", env={"FAKE_GRADLE_FAILS": "1"})
         self.assertEqual(1, done.returncode)
@@ -444,6 +618,169 @@ class DryRunTest(ReleaseCase):
         done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
         self.assertTrue(self.r.called("gh release create"))
+
+    def test_the_summary_sends_the_draft_to_the_publishing_script_and_not_to_the_publish_button_of_the_site(self):
+        fake_apksigner(self.r.sdk / "build-tools" / "36.1.0" / "apksigner", OFFICIAL)
+        done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertIn("scripts/publicar_release.sh 0.3.1", done.stdout)
+        self.assertIn('NÃO com o botão "Publish" do site', done.stdout)
+        self.assertIn("a release sairia mutável", done.stdout)
+        # the script's own header says it too, and it never publishes the draft by itself
+        header = "\n".join(line for line in (Path(__file__).resolve().parent / "release.sh").read_text(encoding="utf-8").splitlines() if line.startswith("#"))
+        self.assertIn("scripts/publicar_release.sh <versão>", header)
+        self.assertFalse(self.r.called("gh release edit"), self.r.calls())
+
+
+FIXED = "https://github.com/Murkiriel/reau/releases/latest"   # the Release page: where every download button goes
+DIRECT = "https://github.com/Murkiriel/reau/releases/latest/download/REau.apk"   # the direct file link: no page promises it
+STUCK = "https://github.com/Murkiriel/reau/releases/download/v0.3.0/REau-0.3.0.apk"
+DEV = "https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk"
+
+
+class DownloadLinksTest(ReleaseCase):
+    """Step 2c: the download links of the site and of the READMEs lead to the Release page (the READMEs and the home and install pages carry it), none promises the direct file link, none stuck to a version, none naming another version's APK."""
+
+    def write(self, name: str, text: str) -> None:
+        path = self.r.repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        self.r.git("add", "-A")
+        self.r.git("commit", "-q", "-m", "links")
+        self.r.git("tag", "-f", "-a", "v0.3.1", "-m", "REau 0.3.1")
+
+    def test_the_release_page_link_with_the_dev_and_tag_links_and_the_apk_names_in_the_text_passes(self):
+        self.write("docs/pt/index.html", f'<a class="btn p" href="{FIXED}">Baixar o APK</a> <a href="https://github.com/Murkiriel/reau/releases">Releases</a> '
+                   '<a href="https://github.com/Murkiriel/reau/releases/tag/v0.3.0">notas</a> <a href="https://github.com/Murkiriel/reau/releases">todas</a>')
+        self.write("README.md", f"Install the [APK]({FIXED}). Install `REau.apk` (or REau-0.3.1.apk).\n")
+        done = self.r.run("0.3.1")
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertIn("ok: os links de baixar do site e dos READMEs levam à página da release, nenhum promete o download direto, nenhum preso a uma versão", done.stdout)
+
+    def test_a_tree_with_no_site_and_no_readme_has_nothing_to_check(self):
+        done = self.r.run("0.3.1")
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertIn("ok: os links de baixar", done.stdout)
+
+    def test_the_link_of_the_dev_pre_release_is_not_a_link_stuck_to_a_version(self):
+        self.write("docs/en/install.html", f'<a href="{FIXED}">REau.apk</a> <a href="{DEV}">REau-Dev.apk</a> <a href="https://github.com/Murkiriel/reau/releases/tag/dev-build">Dev</a>')
+        self.write("README.md", f"[APK]({FIXED}) and [Dev]({DEV}).\n")
+        done = self.r.run("0.3.1")
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+
+    def test_a_link_stuck_to_an_old_version_stops_before_the_build_and_says_the_file_and_the_fix(self):
+        self.write("docs/en/install.html", f'<p><a class="btn p" href="{STUCK}">Download the APK</a></p>')
+        done = self.r.run("0.3.1")
+        self.assertStopped(done, "há link de download preso a uma versão")
+        self.assertIn("docs/en/install.html:1:", done.stderr)
+        self.assertIn(f"Troque por {FIXED} com:", done.stderr)
+        self.assertIn("sed -i -E", done.stderr)
+        self.assertIn(f"#{FIXED}#g", done.stderr)
+        self.assertNotIn("latest/download", done.stderr)
+
+    def test_the_sed_it_suggests_turns_the_stuck_link_into_the_release_page_one_and_leaves_the_dev_link(self):
+        self.write("docs/en/install.html", f'<a href="{STUCK}">x</a> <a href="{DEV}">y</a> <a href="https://github.com/Murkiriel/reau/releases/download/v1.2.3/REau.apk">z</a>')
+        done = self.r.run("0.3.1")
+        command = next(line for line in done.stderr.splitlines() if "sed -i -E" in line)
+        expression = command.split("sed -i -E '", 1)[1].split("' docs/", 1)[0]
+        page = self.r.repo / "docs/en/install.html"
+        subprocess.run(["sed", "-i", "-E", expression, str(page)], check=True)
+        self.assertEqual(f'<a href="{FIXED}">x</a> <a href="{DEV}">y</a> <a href="{FIXED}">z</a>', page.read_text(encoding="utf-8"))
+
+    def test_a_page_that_promises_the_direct_file_link_stops_and_the_sed_it_suggests_fixes_it(self):
+        for name in ("docs/pt/index.html", "docs/en/install.html", "README.md", "README.es.md"):
+            with self.subTest(name=name):
+                self.r.log.unlink(missing_ok=True)
+                self.write(name, f'<a href="{FIXED}">ok</a> <a class="btn p" href="{DIRECT}">Baixar o APK</a>\n')
+                done = self.r.run("0.3.1")
+                self.assertStopped(done, "há página que promete o download direto")
+                self.assertIn(f"{name}:1:", done.stderr)
+                command = next(line for line in done.stderr.splitlines() if "sed -i -E" in line and "latest/download" in line)
+                expression = command.split("sed -i -E '", 1)[1].split("' docs/", 1)[0]
+                page = self.r.repo / name
+                subprocess.run(["sed", "-i", "-E", expression, str(page)], check=True)
+                self.assertEqual(f'<a href="{FIXED}">ok</a> <a class="btn p" href="{FIXED}">Baixar o APK</a>\n', page.read_text(encoding="utf-8"))
+                self.write(name, f'<a href="{FIXED}">ok</a>\n')
+
+    def test_the_direct_file_link_in_a_page_other_than_the_site_and_the_readmes_is_not_the_script_s_business(self):
+        self.write("README.md", f"[APK]({FIXED})\n")
+        self.write("CONTRIBUTING.md", f"The app's button uses {DIRECT}.\n")
+        self.assertEqual(0, self.r.run("0.3.1").returncode)
+
+    def test_a_link_stuck_to_the_version_being_released_stops_too(self):
+        # the fixed link is what stays valid in the next release: a link to this version's file would be old as soon as the next one is out
+        self.write("README.es.md", "Instala el [APK](https://github.com/Murkiriel/reau/releases/download/v0.3.1/REau-0.3.1.apk).\n")
+        self.assertStopped(self.r.run("0.3.1"), "há link de download preso a uma versão")
+
+    def test_every_stuck_link_of_a_language_or_a_readme_is_found(self):
+        for name in ("docs/es/faq.html", "docs/index.html", "README.pt-br.md", "docs/pt/install.html"):
+            with self.subTest(name=name):
+                self.r.log.unlink(missing_ok=True)
+                self.write(name, f"[x]({STUCK})\n")
+                self.assertStopped(self.r.run("0.3.1"), "há link de download preso a uma versão")
+                self.write(name, f"[x]({FIXED})\n")
+
+    def test_the_pages_and_readmes_that_offer_the_apk_must_carry_the_release_page_link(self):
+        for name in ("README.md", "README.pt-br.md", "README.es.md", "docs/pt/index.html", "docs/en/index.html", "docs/es/install.html"):
+            with self.subTest(name=name):
+                self.r.log.unlink(missing_ok=True)
+                self.write(name, "<p>sem o link de baixar</p>\n")
+                done = self.r.run("0.3.1")
+                self.assertStopped(done, f"{name} não traz o link da página da release {FIXED}")
+                self.write(name, f"<a href='{FIXED}'>baixar</a>\n")
+        self.assertEqual(0, self.r.run("0.3.1").returncode)
+
+    def test_the_release_page_link_with_a_trailing_slash_counts_as_the_page_link(self):
+        for ending in ("/", "/'", "/ ", "/)"):
+            with self.subTest(ending=ending):
+                self.r.log.unlink(missing_ok=True)
+                self.write("README.md", f"[APK]({FIXED}{ending}\n")
+                done = self.r.run("0.3.1")
+                self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+
+    def test_a_link_into_latest_download_or_a_longer_name_does_not_count_as_the_page_link(self):
+        self.write("README.md", f"[APK]({FIXED}/download/REau.apk)\n")
+        self.assertStopped(self.r.run("0.3.1"), "há página que promete o download direto")
+        for name, link in (("download of the sums", f"{FIXED}/download/SHA256SUMS"),
+                           ("longer name", f"{FIXED}-x"), ("trailing slash then a name", f"{FIXED}/x"), ("double slash", f"{FIXED}//")):
+            with self.subTest(name=name):
+                self.r.log.unlink(missing_ok=True)
+                self.write("README.md", f"[APK]({link}) [Dev]({DEV})\n")
+                self.assertStopped(self.r.run("0.3.1"), "README.md não traz o link da página da release")
+
+    def test_a_link_to_a_file_of_the_release_does_not_stand_for_the_release_page(self):
+        self.write("README.md", "[APK](https://github.com/Murkiriel/reau/releases/latest/download/SHA256SUMS) [Dev](" + DEV + ")\n")
+        self.assertStopped(self.r.run("0.3.1"), "README.md não traz o link da página da release")
+
+    def test_a_page_that_does_not_offer_the_apk_needs_no_link(self):
+        self.write("docs/pt/faq.html", "<p>perguntas</p>")
+        self.write("docs/pt/privacidade.html", "<p>texto</p>")
+        self.assertEqual(0, self.r.run("0.3.1").returncode)
+
+    def test_the_name_of_another_versions_apk_in_the_text_stops(self):
+        self.write("docs/pt/install.html", f'<p>Baixe o arquivo <code>REau-0.3.0.apk</code>. <a href="{FIXED}">link</a></p>')
+        done = self.r.run("0.3.1")
+        self.assertStopped(done, "citam o nome de um APK de outra versão")
+        self.assertIn("docs/pt/install.html:1:REau-0.3.0.apk", done.stderr)
+
+    def test_the_name_of_this_versions_apk_and_the_fixed_name_are_fine(self):
+        self.write("docs/pt/install.html", f'<p>REau-0.3.1.apk e REau.apk <a href="{FIXED}">link</a></p>')
+        self.assertEqual(0, self.r.run("0.3.1").returncode)
+
+    def test_a_longer_version_is_not_taken_for_this_one(self):
+        for name in ("REau-10.3.1.apk", "REau-0.3.10.apk", "REau-0.13.1.apk"):
+            with self.subTest(name=name):
+                self.r.log.unlink(missing_ok=True)
+                self.write("docs/pt/install.html", f'<p>{name} <a href="{FIXED}">link</a></p>')
+                self.assertStopped(self.r.run("0.3.1"), "citam o nome de um APK de outra versão")
+
+    def test_the_dry_run_lists_it_as_a_pending_item_and_goes_on(self):
+        self.write("README.md", f"[APK]({STUCK})\n")
+        done = self.r.run("0.3.1", "--ensaio")
+        self.assertEqual(1, done.returncode, done.stdout + done.stderr)
+        self.assertIn("PENDÊNCIA (a publicação de verdade pararia aqui): há link de download preso a uma versão", done.stderr)
+        self.assertIn("README.md não traz o link da página da release", done.stderr)
+        self.assertTrue(self.r.called("gradlew"))
 
 
 class ShellcheckTest(unittest.TestCase):

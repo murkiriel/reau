@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,7 +47,10 @@ import com.reau.app.dash.DashConfig
 import com.reau.app.aa.AaScreen
 import com.reau.app.aa.AaVideo
 import com.reau.app.settings.Fit
+import com.reau.app.dash.nav.DrivingSide
 import com.reau.app.settings.FitParams
+import com.reau.app.settings.FixedCrop
+import com.reau.app.settings.LeftHandNavFit
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.FineStepper
 import com.reau.app.ui.components.GhostButton
@@ -78,20 +82,25 @@ import com.reau.app.video.StatsOverlay
  * step is seen as it is taken. The density and the margins asked of Android Auto (on the same screen where Android Auto
  * is touched) are one for the menu and the apps; then the two tabs (the navigation apps and the rest, the menu with them), the mode, the fine and coarse counters, what is
  * wrong with the fit and the rectangles it gives. The way back to the default ("Voltar ao padrão", asked first) is at the top, under the section's label, in sight
- * at once (it was at the foot of the steps, where a wrong fit was hard to undo). Under it, the fit assistant ([FitAssistantCard]): open by itself only on a phone that
- * never saved a fit ([assistant]), and otherwise behind its quiet button.
+ * at once (it was at the foot of the steps, where a wrong fit was hard to undo). With the automatic crop off (Ajustes, "Avançado": [AutoCropSwitch]) the
+ * tabs choose the one crop of every screen ([REauSettings.fixedCrop]), no longer follow the screen, and a line over them says so ([AutoCropOffNote]). Under it,
+ * the fit assistant ([FitAssistantCard]): open by itself only on a phone that never saved a fit ([assistant]), and otherwise behind its quiet button.
  */
 @Composable
 internal fun FitPanel(s: REauSettings, change: (REauSettings) -> Unit, screen: AaScreen = AaScreen.APPS, assistant: FitAssistantAsk = FitAssistantAsk()) {
     // Which screen Android Auto shows is read from the picture (the little neural net, PictureLook).
-    var tab by remember(screen) { mutableStateOf(FitTab.opening(screen)) }
+    var looked by remember(screen) { mutableStateOf(FitTab.opening(screen)) }
+    // With the automatic crop off the tab is the rider's one crop: a tap saves it, and it opens there again.
+    val tab = if (s.autoCrop) looked else FitTab.of(s.fixedCrop)
+    val onTab = { to: FitTab -> if (s.autoCrop) looked = to else change(s.copy(fixedCrop = to.crop)) }
     var asking by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
     // Read once, when the screen opens: saving a counter of the assistant ends the wait, and must not close it in the rider's hands.
     var assisting by rememberSaveable { mutableStateOf(assistant.pending) }
     if (asking) {
         FitResetDialog(tab, onCancel = { asking = false }) {
             asking = false
-            change(tab.restored(s))
+            change(tab.restored(s, LeftHandNavFit.knownSide(context, s.drivingSideMode)))
         }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
@@ -106,12 +115,13 @@ internal fun FitPanel(s: REauSettings, change: (REauSettings) -> Unit, screen: A
             } else {
                 GhostButton(R.drawable.ic_ms_tune, stringResource(R.string.fit_assistant_open), "fit_assistant_open", { assisting = true })
             }
-            Column(verticalArrangement = Arrangement.spacedBy(BLOCK_GAP)) { FitBlocks(tab, { tab = it }, s, change) }
+            Column(verticalArrangement = Arrangement.spacedBy(BLOCK_GAP)) { FitBlocks(tab, onTab, s, change) }
         }
         // The info ring's switch, over the stats text's: in a release build, where there is no stats text, it ends the panel.
         InfoRingSection(s, change)
         // The stats text and its switch (here, not in the debug settings), on a debug build only.
         if (com.reau.app.BuildConfig.DEBUG) {
+            MsClockSection(s, change)
             StatsSection(s, change)
             ButtonSection(s, change)
             FpsTestCardSection(s, change)
@@ -120,12 +130,15 @@ internal fun FitPanel(s: REauSettings, change: (REauSettings) -> Unit, screen: A
 }
 
 /** The tabs of the fit, one per kind of screen Android Auto shows (the navigation apps, and all the rest); the one shown now opens first. */
-internal enum class FitTab(val tag: String) {
-    NAV("fit_tab_nav"),
-    APPS("fit_tab_apps"),
+internal enum class FitTab(val tag: String, val crop: FixedCrop) {
+    NAV("fit_tab_nav", FixedCrop.NAV),
+    APPS("fit_tab_apps", FixedCrop.APPS),
     ;
 
     companion object {
+        /** The tab of the one crop chosen with the automatic crop off. */
+        fun of(crop: FixedCrop): FitTab = entries.first { it.crop == crop }
+
         /** The tab the fit opens on: that of the screen shown now; the apps' with none known. */
         fun opening(screen: AaScreen): FitTab = when {
             screen == AaScreen.NAV -> NAV
@@ -135,10 +148,11 @@ internal enum class FitTab(val tag: String) {
 
     /**
      * [s] with this tab's fit (the mode, the crop and its place, the move, the zoom and the margins) back to the factory values; the other tab's fit
-     * and every other setting (the density, the mask, the rest) stay as they are.
+     * and every other setting (the density, the mask, the rest) stay as they are. The navigation's factory fit is that of the [side] of the road ([LeftHandNavFit.factoryFor]: the crop's place at
+     * 0 px in left-hand traffic); with no side known, the usual one.
      */
-    fun restored(s: REauSettings): REauSettings = when (this) {
-        NAV -> s.copy(navFit = REauSettings.DEFAULT_NAV_FIT)
+    fun restored(s: REauSettings, side: DrivingSide? = null): REauSettings = when (this) {
+        NAV -> s.copy(navFit = LeftHandNavFit.factoryFor(side))
         APPS -> s.withAppsFit(REauSettings().appsFit)
     }
 }
@@ -174,15 +188,25 @@ private fun FitResetDialog(tab: FitTab, onCancel: () -> Unit, onReset: () -> Uni
 private fun FitBlocks(tab: FitTab, onTab: (FitTab) -> Unit, s: REauSettings, change: (REauSettings) -> Unit) {
     DensityChoice(s, change)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!s.autoCrop) AutoCropOffNote()
         TabRail(
             listOf(
-                TabOption(stringResource(R.string.tab_nav), stringResource(R.string.tab_nav_sub), FitTab.NAV.tag),
-                TabOption(stringResource(R.string.tab_apps), stringResource(R.string.tab_apps_sub), FitTab.APPS.tag),
+                TabOption(stringResource(R.string.tab_nav), stringResource(R.string.tab_nav_sub).takeIf { s.autoCrop }, FitTab.NAV.tag),
+                TabOption(stringResource(R.string.tab_apps), stringResource(R.string.tab_apps_sub).takeIf { s.autoCrop }, FitTab.APPS.tag),
             ),
             tab.ordinal, { onTab(FitTab.entries[it]) },
         )
     }
     TabFit(tab, s, change)
+}
+
+/** With the automatic crop off: the marked tab's crop is every screen's, and where to turn the switch on again (tag `auto_crop_off_note`). */
+@Composable
+private fun AutoCropOffNote() {
+    Text(
+        stringResource(R.string.auto_crop_off_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 4.dp).testTag("auto_crop_off_note"),
+    )
 }
 
 /** The Android Auto DPI: one of [REauSettings.DENSITIES] as segments under the title, in a card of its own (tags `density`, `density_180`...). */
@@ -211,24 +235,27 @@ private fun TabFit(tab: FitTab, s: REauSettings, change: (REauSettings) -> Unit)
 
 /**
  * The info ring on the dash's video ([com.reau.app.weather.InfoRing]): one switch, in a card of its own over the stats text's. With it
- * on and "Usar a localização" off a line says what it needs. Switching it off with "Clima no painel" off too deletes the weather kept.
+ * on and "Usar a localização" off a line says what it needs, and another when "Clima no painel", where its weather comes from, is off.
  */
 @Composable
 private fun InfoRingSection(s: REauSettings, change: (REauSettings) -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
     val shape = MaterialTheme.shapes.medium
     Column(verticalArrangement = Arrangement.spacedBy(LABEL_GAP)) {
         GroupLabel(null, stringResource(R.string.section_info_ring))
         Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)) {
             SwitchRow(
                 stringResource(R.string.info_ring_title), s.infoRing,
-                { on ->
-                    change(s.copy(infoRing = on))
-                    if (!on && !s.dashWeather) com.reau.app.weather.WeatherKeeper.clear(context)
-                },
+                { on -> change(s.copy(infoRing = on)) },
                 "info_ring", sub = stringResource(R.string.info_ring_sub),
                 info = Info(stringResource(R.string.info_ring_title), stringResource(R.string.info_ring_info)),
             )
+            if (s.infoRing && !s.dashWeather) {
+                Text(
+                    stringResource(R.string.info_ring_needs_weather),
+                    Modifier.padding(CARD_PADDING).testTag("info_ring_needs_weather"),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (s.infoRing && !s.useLocation) {
                 Text(
                     stringResource(R.string.info_ring_needs_location),

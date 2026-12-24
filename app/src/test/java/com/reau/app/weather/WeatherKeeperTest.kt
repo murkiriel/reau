@@ -19,6 +19,24 @@ class WeatherKeeperTest {
         WeatherKeeper.Snapshot(PointForecast(current, emptyList(), emptyList()), at)
 
     @Test
+    fun `the sky for the wallpaper is the current one, while the weather is not too old`() {
+        val fetched = snapshot(now(63))
+        assertEquals(WeatherCondition.RAIN, fetched.condition(2_000L))
+        assertEquals(WeatherCondition.RAIN, fetched.condition(1_000L + WeatherKeeper.USABLE_MS))
+        assertNull(fetched.condition(1_001L + WeatherKeeper.USABLE_MS))
+        assertNull(snapshot(null).condition(2_000L))
+    }
+
+    @Test
+    fun `the weather shortcut of the main screen says the weather of now, never the one an earlier day left`() {
+        val kept = snapshot(now(63))
+        assertEquals(63, kept.currentNow(1_000L + WeatherKeeper.USABLE_MS)?.weatherCode)
+        assertNull(kept.currentNow(1_001L + WeatherKeeper.USABLE_MS))
+        val shortcut = java.io.File("src/main/java/com/reau/app/ui/MainParts.kt").readText().substringAfter("private fun weatherSub(").substringBefore("\n}\n")
+        assertTrue(shortcut, shortcut.contains("val now = kept?.currentNow(System.currentTimeMillis()) ?: return stringResource("))
+    }
+
+    @Test
     fun `the WMO codes become what the dash can draw`() {
         val icons = mapOf(0 to 5, 1 to 5, 2 to 5, 3 to 1, 45 to 1, 51 to 3, 63 to 3, 81 to 3, 71 to 4, 86 to 4, 95 to 2, 99 to 2)
         icons.forEach { (code, icon) -> assertEquals("code $code", icon, WeatherCondition.forCode(code).dashIcon) }
@@ -61,7 +79,7 @@ class WeatherKeeperTest {
         assertTrue(live.contains("setup.weather()"))
         assertTrue(live.contains("WeatherKeeper.forDash() }"))
         val screen = java.io.File("src/main/java/com/reau/app/ui/WeatherScreen.kt").readText()
-        assertTrue(screen.contains("val sent = WeatherKeeper.forDash()"))
+        assertTrue(screen.contains("SentRow(u, WeatherKeeper.forDash())"))
     }
 
     @Test

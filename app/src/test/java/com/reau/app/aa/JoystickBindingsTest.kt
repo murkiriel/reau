@@ -32,14 +32,20 @@ class JoystickBindingsTest {
     }
 
     @Test
-    fun `the music card needs a music control on the media mode`() {
+    fun `the music card needs a music control on the media mode or the map mode`() {
         assertEquals("the page's own start has none", false, JoystickBindings.DEFAULT.mediaControls)
         assertEquals("the page a new install starts with has no music control: the dash gets no music card until one is put there", false, JoystickBindings.decode(com.reau.app.settings.REauSettings.DEFAULT_JOYSTICK).mediaControls)
         for (action in listOf(Action.PREVIOUS_SONG, Action.PLAY_PAUSE, Action.NEXT_SONG)) {
             assertEquals("$action on the media up", true, JoystickBindings.DEFAULT.with(Slot(Mode.MEDIA, Control.UP, Gesture.ONCE), action).mediaControls)
         }
         assertEquals("confirm is no music control", false, JoystickBindings.DEFAULT.with(Slot(Mode.MEDIA, Control.UP, Gesture.ONCE), Action.CONFIRM).mediaControls)
-        assertEquals("the map mode does not count", false, JoystickBindings.DEFAULT.with(Slot(Mode.MAP, Control.RIGHT, Gesture.ONCE), Action.NEXT_SONG).mediaControls)
+        // R32 (08/12/2026): it did not count before; the profile "Map only, with media control" has the song's keys only on the map mode, and its music card has to show.
+        for (action in listOf(Action.PREVIOUS_SONG, Action.PLAY_PAUSE, Action.NEXT_SONG)) {
+            assertEquals("$action on the map mode's right counts", true, JoystickBindings.DEFAULT.with(Slot(Mode.MAP, Control.RIGHT, Gesture.ONCE), action).mediaControls)
+        }
+        assertEquals("a locked map control keeps no action, so no music control", false, JoystickBindings.DEFAULT.with(Slot(Mode.MAP, Control.CENTER, Gesture.ONCE), Action.PLAY_PAUSE).mediaControls)
+        assertEquals("the map mode's volume is no music control", false, JoystickBindings.DEFAULT.with(Slot(Mode.MAP, Control.RIGHT, Gesture.ONCE), Action.VOLUME_UP).mediaControls)
+        assertEquals("held on the map mode does not count either", false, JoystickBindings.DEFAULT.with(Slot(Mode.MAP, Control.RIGHT, Gesture.HOLD), Action.NEXT_SONG).mediaControls)
         assertEquals("held does not count", false, JoystickBindings.DEFAULT.with(Slot(Mode.MEDIA, Control.UP, Gesture.HOLD), Action.PLAY_PAUSE).mediaControls)
     }
 

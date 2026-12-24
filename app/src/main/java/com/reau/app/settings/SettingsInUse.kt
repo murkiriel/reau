@@ -12,19 +12,22 @@ package com.reau.app.settings
 object SettingsInUse {
     /** Written, by the field's name in [REauSettings]. */
     internal val LOGGED = setOf(
-        "density", "marginW", "marginH", "fit", "cropPercent",
+        "density", "marginW", "marginH", "fit", "cropPercent", "autoCrop", "barMap", "fixedCrop",
         "videoPace", "fpsCeiling", "streamBitrateBps", "bitrateMode", "keyframeSec", "clockSlowPercent",
         "recordVideo", "recordSessions", "cardImage", "mapTheme", "drivingSideMode",
         "maneuverData", "maneuverFpsProfile", "speedFpsProfile", "navProfileMode",
-        "autoJoinWifi", "detailedLog", "rideLog", "useLocation", "logKeepDays", "noDashStopMinutes", "resumeAfterKill", "quietReaction", "videoEncoder",
+        "autoJoinWifi", "detailedLog", "rideLog", "useLocation", "logKeepDays",
+        "noDashStopMinutes",
+        // The keys of the group "Avançado", then the video encoder (a line of its own, which keeps the lines under the limit).
+        "resumeAfterKill", "quietReaction", "strongerVideo", "containBigFrames", "tripperPod", "videoEncoder",
+        "reactToStalledOutput", "googleHeadUnit",
         "answerCalls", "phoneTouch", "dashMusic", "dashCaller", "gemini",
-        "actionEcho", "joystickLegend", "volumeCard", "callCard", "aaNewProtocol", "clearAaFocus", "dashMask", "spokenAlerts",
+        "joystickProfile", "actionEcho", "joystickLegend", "volumeCard", "callCard", "aaNewProtocol", "clearAaFocus", "dashMask", "spokenAlerts",
         "statsOverlay", "buttonOverlay", "fpsTestCard", "fpsTestCardFps",
         "dashPhoneStatus", "dashAlbumArt", "dashWeather", "infoRing", "infoRingData", "infoRingCarousel", "infoRingSeconds",
         "infoRingInPlace", "infoTitle",
         "maneuverRing", "webView", "webTouch", "webAudio",
         "videoFrame",
-        "announceMotorcycle",
         "lockMode",
     )
 
@@ -32,8 +35,14 @@ object SettingsInUse {
     internal val NOT_LOGGED = setOf(
         "cropX", "cropY", "moveX", "moveY", "menuFit", "menuFitKept", "navFit", "zoom", "cover", "statsX", "statsY", "statsSize",
         "buttonX", "buttonY", "buttonSize", "joystick",
+        // The Tripper Pod's own density and size option are said by the pod's line of the video asked of Android Auto, not by the dash's line.
+        "podDensity", "podResolution", "podOrientation", "podLandscapeSize",
+        // Its unit is said by the pod's own line ([com.reau.app.dash.nav.NavUnits.podLine]).
+        "podDistanceUnit",
         // The daily update check says itself in the log each time it runs ([com.reau.app.update.UpdateNotice.logLine]).
         "updateNotice",
+        // The millisecond clock says itself in the log when it goes on or off (the compositor's line).
+        "msClock", "msClockX", "msClockY", "msClockSize",
         // Not a setting: the line says it after the encoder (`videoEncoder=SOFTWARE (default: MediaTek)`).
         "videoEncoderMediaTekDefault",
     )

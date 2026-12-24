@@ -96,7 +96,7 @@ private class PadLabelLook(val fit: PadFit, val style: TextStyle, val maxLines: 
         /** The words' room is the button less its padding, and less a chord's worth in the round one; its height also loses the icon and the gap. */
         fun of(label: String, button: Dp, round: Boolean, measurer: TextMeasurer, density: Density, base: TextStyle): PadLabelLook {
             val width = with(density) { (button - PAD_PADDING * 2 - if (round) ROUND_LOSS else 0.dp).roundToPx() }
-            val words = label.split(Regex("(?<=/)| ")).filter { it.isNotEmpty() }
+            val words = label.split(Regex("(?<=/)| ")).filter { it.isNotEmpty() }.flatMap { com.reau.app.ui.ShortcutWords.thaiWords(it) }
             fun styleOf(sizeSp: Float) = base.copy(
                 fontSize = sizeSp.sp, lineHeight = PadLabelFit.lineHeightSp(sizeSp).sp, fontWeight = FontWeight.Medium,
             )

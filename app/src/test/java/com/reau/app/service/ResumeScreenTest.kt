@@ -23,7 +23,7 @@ class ResumeScreenTest {
     fun `a resume starts as Ligar does, so it lights the screen and arms the lock screen as any start`() {
         val service = File(main + "service/ProjectionService.kt").readText()
         val resume = service.between("private fun resumeNow(", "private fun batteryExemption()")
-        assertTrue("handle(startId, if (verdict.card) ProjectionEvent.StartCard else ProjectionEvent.Start" in resume)
+        assertTrue("handle(startId, SidesChoice.startEvent(verdict.card, pod)" in resume)
         val housekeeping = service.between("private fun housekeeping() {", "override fun release()")
         assertTrue(housekeeping, housekeeping.indexOf("locks.acquire()") in 0 until housekeeping.indexOf("screenKeeper.sync()"))
         val sync = File(main + "service/ScreenKeeper.kt").readText().between("fun sync() {", "fun stop()")

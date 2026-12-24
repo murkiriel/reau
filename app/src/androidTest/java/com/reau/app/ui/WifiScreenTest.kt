@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reau.app.dash.DashReadings
@@ -81,6 +83,21 @@ class WifiScreenTest {
         scanAllowed = false
         compose.onNodeWithTag("ssid_full").performScrollTo().performTextReplacement("RE_AB12_345678")
         assertEquals("RE_AB12_345678", pairing.ssid)
+    }
+
+    /** The name is known from the first letter on, and the help above the field goes: the field keeps the keyboard all the same (it lost it from 0.1.0 to 0.4.1). */
+    @Test
+    fun theFieldKeepsTheKeyboardFromTheFirstLetterToTheLast() {
+        pairing = pairing.copy(ssid = "")
+        scanAllowed = false
+        compose.onNodeWithTag("ssid_full").performScrollTo().performClick()
+        for (letter in "RE_AB12") {
+            compose.onNodeWithTag("ssid_full").assertIsFocused().performTextInput(letter.toString())
+            compose.waitForIdle()
+        }
+        compose.onNodeWithTag("ssid_full").assertIsFocused()
+        compose.onNodeWithTag("find_dash_help").assertDoesNotExist()
+        assertEquals("RE_AB12", pairing.ssid)
     }
 
     @Test

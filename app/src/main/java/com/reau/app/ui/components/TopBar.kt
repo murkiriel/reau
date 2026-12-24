@@ -1,4 +1,4 @@
-@file:Suppress("LongParameterList") // a component takes one parameter per thing it shows, each with its default (as Material 3's)
+@file:Suppress("LongParameterList", "TooManyFunctions") // a component takes one parameter per thing it shows, each with its default (as Material 3's)
 
 package com.reau.app.ui.components
 
@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -22,7 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -32,19 +36,25 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isUnspecified
 import androidx.compose.ui.unit.sp
 import com.reau.app.R
+import com.reau.app.ui.season.Season
+import com.reau.app.ui.season.SeasonBar
+import com.reau.app.ui.season.rememberToday
 import com.reau.app.ui.theme.LocalREauDark
 import com.reau.app.ui.theme.LocalREauStatus
 
@@ -53,7 +63,9 @@ val TopBarHeight = 56.dp
 
 /**
  * The fixed top bar (only the content under it scrolls). Without [title], the main screen's: "REau" centred (with the
- * launcher mark beside it when [markBesideName], a back button at the start when [onBack] is given and [actions] at the end). With it,
+ * launcher mark beside it when [markBesideName], a back button at the start when [onBack] is given, [startAction] at the start (the donation heart; for a bar that has no
+ * back button) and [actions] at the end); [seasonMoving], given only by the main screen, dresses the name on the days of [Season], moving or still; [brandLink] makes the name (and the mark) a button to the project's Instagram ([BrandLink]: off on the terms' gate and while the
+ * lock mode covers the screen). With it,
  * an inner screen's: back ([onBack], tag [backTag]) and the title in Fraunces ([titleTag], [titleStyle]), then [actions]. Dark, it sits
  * on Grafite over a thin Ouro suave line; light, on the Carvão chrome with Marfim text.
  */
@@ -65,6 +77,9 @@ fun REauTopBar(
     backTag: String = "back",
     titleStyle: TextStyle = MaterialTheme.typography.headlineSmall,
     markBesideName: Boolean = false,
+    brandLink: Boolean = false,
+    seasonMoving: Boolean? = null,
+    startAction: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val dark = LocalREauDark.current
@@ -73,25 +88,13 @@ fun REauTopBar(
     val ink = if (dark) MaterialTheme.colorScheme.onSurface else status.onChrome
     Column(Modifier.fillMaxWidth().background(background).statusBarsPadding().testTag("top_bar")) {
         if (title == null) {
-            Box(Modifier.fillMaxWidth().heightIn(min = TopBarHeight).padding(top = 6.dp, bottom = 14.dp), contentAlignment = Alignment.Center) {
-                if (markBesideName) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BrandIcon(36.dp, ink = ink) // the arrow in the bar's own text colour: the bar is dark in both themes
-                        BrandName(28.sp)
-                    }
-                } else {
-                    BrandName(28.sp)
-                }
-                if (onBack != null) {
-                    IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).size(48.dp).testTag(backTag)) {
-                        MsIcon(R.drawable.ic_ms_arrow_back, 26.dp, ink, description = stringResource(R.string.action_back))
-                    }
-                }
-                // The main screen's bar takes [actions] at its end too (the tips button); the name stays centred.
-                Row(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CompositionLocalProvider(LocalContentColor provides ink) { actions() }
-                }
-            }
+            val day = rememberToday()
+            val season = seasonMoving?.let { Season.of(day) }
+            val bar: @Composable (Modifier) -> Unit = { name -> MainBar(onBack, backTag, markBesideName, brandLink, ink, name, startAction, actions) }
+            // One bar, moved and not made again when the drawings come or go at midnight: a sheet that one of its buttons has open stays open.
+            val latest by rememberUpdatedState(bar)
+            val kept = remember { movableContentOf { name: Modifier -> latest(name) } }
+            if (season == null) kept(Modifier) else SeasonBar(season, day, moving = seasonMoving) { kept(it.name) }
         } else {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = TopBarHeight).padding(horizontal = 12.dp),
@@ -103,13 +106,90 @@ fun REauTopBar(
                         MsIcon(R.drawable.ic_ms_arrow_back, 26.dp, ink, description = stringResource(R.string.action_back))
                     }
                 }
-                Text(brandTitle(title, brandGold()), style = titleStyle, color = ink, modifier = Modifier.weight(1f).semantics { heading() }.testTag(titleTag))
+                PageTitle(title, titleTag, titleStyle, ink, Modifier.weight(1f))
                 // The actions take the bar's ink: Marfim on the Carvão chrome of the light theme too.
                 CompositionLocalProvider(LocalContentColor provides ink) { actions() }
             }
         }
         if (dark) HorizontalDivider(thickness = 1.dp, color = hairline(0.22f))
     }
+}
+
+/** The main screen's bar: the name centred, with what goes at its two ends. [name] is for the name's own text (the season's drawings stand on it). */
+@android.annotation.SuppressLint("ModifierParameter") // it is the name's, not the bar's
+@Composable
+private fun MainBar(
+    onBack: (() -> Unit)?, backTag: String, markBesideName: Boolean, brandLink: Boolean, ink: Color, name: Modifier,
+    startAction: @Composable () -> Unit, actions: @Composable RowScope.() -> Unit,
+) {
+    Box(Modifier.fillMaxWidth().heightIn(min = TopBarHeight).padding(top = 6.dp, bottom = 14.dp), contentAlignment = Alignment.Center) {
+        if (markBesideName) {
+            BrandLink(brandLink, tag = if (brandLink) "brand_link" else null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BrandIcon(36.dp, ink = ink) // the arrow in the bar's own text colour: the bar is dark in both themes
+                    BrandName(28.sp)
+                }
+            }
+        } else {
+            BrandLink(brandLink, tag = "title") { BrandName(28.sp, name) } // the button keeps the name's tag
+        }
+        if (onBack != null) {
+            IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).size(48.dp).testTag(backTag)) {
+                MsIcon(R.drawable.ic_ms_arrow_back, 26.dp, ink, description = stringResource(R.string.action_back))
+            }
+        }
+        // The main screen's bar takes [startAction] at its start (the donation heart); the name stays centred.
+        Row(Modifier.align(Alignment.CenterStart).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) { startAction() }
+        // The main screen's bar takes [actions] at its end too (the tips button); the name stays centred.
+        Row(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            CompositionLocalProvider(LocalContentColor provides ink) { actions() }
+        }
+    }
+}
+
+/** An inner screen's title. A big system font beside the actions leaves less than a word's width: the title shrinks, a step at a time, until no word is broken in two. */
+@Composable
+private fun PageTitle(title: String, tag: String, own: TextStyle, ink: Color, modifier: Modifier) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxWidth
+        // Measured, not computed: the system's big fonts are not proportional, so a style at 0.8 is not 0.8 as wide.
+        val style = remember(title, own, room, measurer) {
+            own.scaledBy(
+                titleScale { scale ->
+                    val laid = measurer.measure(title, own.scaledBy(scale), constraints = Constraints(maxWidth = room))
+                    breaksAWord(title, (1 until laid.lineCount).map(laid::getLineStart))
+                },
+            )
+        }
+        Text(
+            brandTitle(title, brandGold()), color = ink,
+            modifier = Modifier.fillMaxWidth().semantics { heading() }.testTag(tag),
+            style = style,
+        )
+    }
+}
+
+/** This style with its letters and its lines at [scale]; itself at 1. */
+private fun TextStyle.scaledBy(scale: Float): TextStyle =
+    if (scale == 1f) this else copy(fontSize = fontSize * scale, lineHeight = if (lineHeight.isUnspecified) lineHeight else lineHeight * scale)
+
+/** The size a title takes, as a share of its own: the largest step at which it [breaks] no word (the whole size when it breaks none), or the smallest one when they all do. */
+internal fun titleScale(breaks: (Float) -> Boolean): Float = TITLE_STEPS.firstOrNull { !breaks(it) } ?: TITLE_STEPS.last()
+
+private val TITLE_STEPS = listOf(1f, 0.95f, 0.9f, 0.85f, 0.8f, 0.75f, 0.7f, 0.65f, 0.6f, 0.55f, 0.5f)
+
+/**
+ * Whether one of the lines of [text] that begin at [starts] begins inside a word. A line after a space or a hyphen does not; nor does one in Thai or Korean, whose lines break between letters
+ * by their own rules.
+ */
+internal fun breaksAWord(text: String, starts: List<Int>): Boolean = starts.any { at ->
+    at in 1 until text.length && text[at - 1].inASpacedWord() && text[at].inASpacedWord()
+}
+
+private fun Char.inASpacedWord(): Boolean = when (Character.UnicodeScript.of(code)) {
+    Character.UnicodeScript.LATIN, Character.UnicodeScript.DEVANAGARI -> true
+    else -> isDigit()
 }
 
 /** A title with the app's name in it ("O REau e os seus dados"): the "au" of every "REau" in [gold], as on the main screen. */

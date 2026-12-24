@@ -254,7 +254,8 @@ internal class AapControlService(private val aapTransport: AapTransport, private
 
     private fun serviceDiscoveryRequest(request: Control.ServiceDiscoveryRequest): Int {
         AaLog.i(DiscoveryLog.line(request.phoneName))
-        DiscoveryLog.announcedLine(config)?.let { AaLog.i(it) }
+        AaLog.i(DiscoveryLog.announcedLine(config))
+        AaLog.i(DiscoveryLog.identityLine(config))
         aapTransport.send(ServiceDiscoveryResponse(config))
         return 0
     }
@@ -330,13 +331,14 @@ internal class AapControlGateway(
         config: AaConfig,
         onNavigation: ((NavGuidance) -> Unit)? = null,
         microphone: AaMicrophone? = null,
+        onDistanceSettled: () -> Unit = {},
     ) : this(
         aapTransport,
         AapControlService(aapTransport, config),
         AapControlMedia(aapTransport, microphone),
         AapControlTouch(aapTransport),
         AapControlSensor(aapTransport),
-        onNavigation?.let { AapControlNavigation(it) },
+        onNavigation?.let { AapControlNavigation(onDistanceSettled, it) },
         ServiceDiscoveryResponse.announcedChannels(config),
     )
 

@@ -12,6 +12,7 @@
     <string name="notif_text_preparing">Starting the service</string>
     <string name="notif_title_connecting">Connecting</string>
     <string name="notif_text_connecting">Waiting for Android Auto and the dash</string>
+    <string name="notif_text_connecting_pod">Waiting for Android Auto</string>
     <string name="notif_text_connecting_wallpaper">Waiting for the dash</string>
     <string name="notif_title_server_off">Android Auto server off</string>
     <string name="notif_text_server_off">Turn on \"Start head unit server\" in Android Auto’s developer settings</string>
@@ -29,12 +30,14 @@
     <string name="notif_update_channel_desc">Tells you, quietly, that a newer version of REau is published</string>
     <string name="notif_update_title">REau %1$s available</string>
     <string name="notif_update_text">Tap to see the release page. Nothing is downloaded or installed.</string>
+    <string name="notif_update_text_apk">Tap to download the APK in your browser. You choose when to install it.</string>
     <string name="notif_title_dash_stuck">The dash’s Wi-Fi is stuck</string>
     <string name="notif_text_dash_stuck">The dash is on but not accepting the connection. Turn the motorcycle’s ignition off, wait about 20 seconds and turn it on again (a quick off and on does not clear it); REau reconnects by itself</string>
     <string name="notif_title_phone_hot">Phone is hot</string>
     <string name="notif_text_phone_hot">The phone is hot (%1$d °C). Take it out of the sun or a closed pocket, or unplug the charger, so it does not slow down</string>
     <string name="notif_title_battery_low">Battery low</string>
     <string name="notif_text_battery_low">Battery at %1$d%% — the phone may shut down during the ride. Plug in the charger.</string>
+    <string name="notif_text_battery_low_plugged">Battery at %1$d%% and falling, even with the charger connected — the phone may shut down during the ride. Check the cable and the charger.</string>
     <string name="notif_title_wifi_off">Phone Wi-Fi is off</string>
     <string name="notif_text_wifi_off">Phone Wi-Fi is off: turn on Wi-Fi to connect to the dash</string>
     <string name="notif_title_bind_refused">Android is refusing the dash’s network</string>
@@ -43,6 +46,10 @@
     <plurals name="notif_text_no_dash_stopped">
         <item quantity="one">The dash was gone for %1$d minute, so REau stopped. Turn it on again when the bike is on</item>
         <item quantity="other">The dash was gone for %1$d minutes, so REau stopped. Turn it on again when the bike is on</item>
+    </plurals>
+    <plurals name="notif_text_no_pod_stopped">
+        <item quantity="one">REau had no Tripper Pod and no sign of you for %1$d minute, so it stopped. Turn it on again when you ride</item>
+        <item quantity="other">REau had no Tripper Pod and no sign of you for %1$d minutes, so it stopped. Turn it on again when you ride</item>
     </plurals>
     <string name="notif_title_dash_searching">Looking for the dash</string>
     <string name="notif_text_dash_searching">Trying to join the dash’s Wi-Fi</string>
@@ -100,11 +107,12 @@
     <string name="action_start">Turn on</string>
     <string name="action_stop">Turn off</string>
     <string name="action_settings">Settings</string>
-    <string name="server_warning">Android Auto isn’t accepting the connection. Turn its head unit server on by hand: in Android Auto’s settings, tap \"Version\" about ten times to unlock developer settings, then, in the ⋮ menu, tap \"Start head unit server\". REau connects by itself as soon as it is on. The server turns off when the session ends (when you tap Turn off, for example), and after you restart the phone: turn it on again every time.</string>
+    <string name="server_warning">Android Auto isn’t accepting the connection. Turn its head unit server on by hand: in Android Auto’s settings, tap \"Version\" about ten times to unlock developer settings, then, in the ⋮ menu, tap \"Start head unit server\". REau connects by itself as soon as it is on. Once on, the server stays on until the phone restarts (or until Android Auto updates): then turn it on again.</string>
     <string name="aa_screen_title">Android Auto screen</string>
     <string name="battery_not_exempt">Android may pause REau while the screen is off to save battery. Exclude REau from battery optimization so the projection doesn’t drop.</string>
     <string name="action_battery_exemption">Exclude REau from optimization</string>
     <string name="battery_saver_on">Battery saver is on: with the screen off, Android cuts the network and location for background apps (the GPS card of the info ring can then be late). REau keeps going thanks to its pinned notification; if the dash or Android Auto drops, turn battery saver off.</string>
+    <string name="battery_saver_on_pod">Battery saver is on: with the screen off, Android cuts the network and location for background apps. REau keeps going thanks to its pinned notification; if the Pod or Android Auto drops, turn battery saver off.</string>
     <string name="action_battery_saver">Open battery saver</string>
     <string name="action_open_alert_settings">Open alert settings</string>
     <string name="action_allow_alerts">Allow the alerts</string>
@@ -125,7 +133,7 @@
     <string name="notif_title_dash_name_needed">Full dash Wi-Fi name missing</string>
     <string name="notif_text_dash_name_needed">Open REau and type the full name in Bike data</string>
     <string name="dash_name_warning">The dash only accepts its full Wi-Fi name (for example RE_AB12_345678), and REau couldn’t find it: Android only lets apps scan for networks while REau is open on screen. Open \"Bike data\" and, in the \"Dash Wi-Fi\" group, type the full name in the \"Full Wi-Fi name\" field (if another dash is saved, tap \"Forget\" first); or turn on the projection with REau open.</string>
-    <string name="dash_taken_warning">Another app is using the dash (the phone’s port 2002 is busy): probably another dash app that’s streaming. Turn off its streaming; REau tries again on its own.</string>
+    <string name="dash_taken_warning">Another app is using the dash. Stop its streaming; REau tries again on its own.</string>
     <string name="action_card">Send wallpaper</string>
 
     <!-- The settings screen (ui/SettingsScreen). -->
@@ -147,7 +155,6 @@
     <string name="theme_night">Dark</string>
     <string name="auto_join_wifi">Android joins the dash’s Wi-Fi on its own when it appears, without the network picker and without REau having to look for the network. Android asks once whether you accept the network suggested by REau. Only works once the full dash name is known.</string>
     <string name="card_legibility">legibility wallpaper</string>
-    <string name="card_picture">chosen picture (%1$s)</string>
     <string name="card_default">Wallpaper</string>
     <string name="action_card_pick">Choose a picture</string>
     <string name="action_card_legibility">Reset to default</string>
@@ -157,6 +164,7 @@
 
     <!-- Dash Wi-Fi errors (DashWifiManager). -->
     <string name="dash_err_ssid_not_found">Dash Wi-Fi \'%1$s\' not found nearby — check that it’s on and in range</string>
+    <string name="dash_err_dash_gone">The dash Wi-Fi \'%1$s\' went away after connecting — check that the motorcycle is still on</string>
     <string name="dash_err_auth_failed">The dash Wi-Fi \'%1$s\' is in range, but Android did not finish joining it (the phone may be slow to join with the screen off, the Android prompt may have been declined, or the password may be wrong). REau tries again by itself</string>
     <string name="dash_err_not_found_or_password">Couldn’t connect to \'%1$s\' — network not found or wrong password</string>
     <string name="dash_err_dash_stuck">The dash Wi-Fi \'%1$s\' is refusing the connection. If the password is still the dash’s default one, the dash has frozen: turn the motorcycle off with the ignition key, wait about 20 seconds and turn it back on; REau keeps trying on its own</string>
@@ -172,12 +180,23 @@
     <string name="headline_android_auto_no_video">Android Auto: no picture</string>
     <string name="aa_no_video_warning">Android Auto is connected but isn’t sending a picture, and the dash stays black. Force stop it (Settings › Apps › Android Auto › Force stop), then turn REau off and on again. With Android Auto 17.4 or newer, also check that its head unit server is on.</string>
     <string name="aa_unresponsive_warning">Android Auto accepts the connection but doesn’t respond. In Android Auto’s developer settings, tap ⋮ and choose \"Stop head unit server\", then ⋮ and \"Start head unit server\"; REau tries again by itself.</string>
+    <string name="aa_unresponsive_warning_pod">Android Auto accepts the connection but doesn’t respond. Tap the button and, in Android Auto’s developer settings, tap ⋮ and choose \"Stop head unit server\", then ⋮ and \"Start head unit server\" (not \"Quit developer mode\", which is right below). REau tries again by itself.</string>
     <string name="joystick_title">Dash joystick</string>
     <string name="joystick_intro">Choose what each joystick tap does. Applies right away, even while the projection is on.</string>
-    <string name="joystick_music_on">The dash shows the song that plays (music card): the media mode has a music control.</string>
-    <string name="joystick_music_off">The dash does not show the song: put previous song, play/pause or next song on a media mode button.</string>
+    <string name="joystick_music_on">The dash shows the song that plays (music card): a button has a music control.</string>
+    <string name="joystick_music_off">The dash does not show the song: put previous song, play/pause or next song on a button of the media mode or the map mode.</string>
     <string name="joystick_music_switch_off">The music card is off in Settings (Now playing).</string>
     <string name="joystick_reset">Reset to default</string>
+    <string name="joystick_profile_title">Profile</string>
+    <string name="joystick_profile_changed">(changed)</string>
+    <string name="joystick_profile_applied">Profile “%1$s” applied: the buttons were set again.</string>
+    <string name="joystick_profile_full">Full</string>
+    <string name="joystick_profile_full_about">The default: map, media, apps menu and Gemini.</string>
+    <string name="joystick_profile_map_music">Map and music, no navigation</string>
+    <string name="joystick_profile_map_music_about">Zoom on the map; music and volume in the media mode. Nothing that moves Android Auto’s focus or menus.</string>
+    <string name="joystick_profile_map_only">Map only, with media control</string>
+    <string name="joystick_profile_map_only_about">Music on the map itself: previous, next and play/pause, with no zoom. Music and volume in the media mode too.</string>
+    <string name="joystick_media_hint">In this mode the center does what this page says, so outside Spotify choose “Play/pause” for it (the profiles other than Full do). The map mode’s center opens media control. With the volume notice on, after a volume tap only volume is taken for 5 s.</string>
     <string name="joystick_control_left">Left</string>
     <string name="joystick_control_right">Right</string>
     <string name="joystick_control_up">Up</string>
@@ -254,8 +273,8 @@
     <string name="perm_library_why">Added by an Android library (AndroidX) that REau uses, to protect the app’s internal notices, and it gives access to nothing on the phone.</string>
     <string name="ride_log">Diagnostic log (on by default): records on the phone itself what happens in REau, to find bugs later; nothing leaves the phone unless you share it. When off, REau records nothing (neither the detailed log nor the copy of the system messages about REau), except the app’s crash report, which is written on the phone even then, stays only on the phone and never leaves by itself; what was already recorded stays until you delete it (or until the period set in \"Automatically delete\" ends)</string>
     <string name="delete_logs_title">Delete the logs?</string>
-    <string name="delete_logs_text">Deletes all the logs stored on the phone and the last shared file. If the log is on, it starts again in a new file. This can’t be undone.</string>
-    <string name="delete_logs_recordings_text">Deletes all the logs stored on the phone, the last shared file and the recordings of the video and of the Android Auto sessions. If the log is on, it starts again in a new file. This can’t be undone.</string>
+    <string name="delete_logs_text">Deletes all the logs stored on the phone and the files made for sharing. If the log is on, it starts again in a new file. This can’t be undone.</string>
+    <string name="delete_logs_recordings_text">Deletes all the logs stored on the phone, the files made for sharing and the recordings of the video and of the Android Auto sessions. If the log is on, it starts again in a new file. This can’t be undone.</string>
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
     <string name="logs_deleted">Deleted. Files: %1$d; size in KB: %2$d</string>
@@ -264,6 +283,9 @@
     <string name="about_data_what">A local bridge between the phone’s Android Auto and the motorcycle’s dash: it adapts the picture, with music, caller and phone status, and sends it over the dash’s Wi-Fi.</string>
     <string name="about_data_leaves_title">What leaves the phone</string>
     <string name="about_data_leaves">To the dash, over its Wi-Fi: the picture and, with switches on, music, caller and phone status; to the internet, only the optional weather and the update check, on a tap or daily.</string>
+    <string name="about_data_pod">Over Bluetooth go maneuvers and distances, the time, day or night, a ringing call and low-battery and no-network warnings; the Pod’s Bluetooth address stays on the phone, encrypted.</string>
+    <string name="about_data_abroad_title">Services on the internet</string>
+    <string name="about_data_abroad">The rounded position and the IP address go to Open-Meteo, in Europe; the REau version and the IP address go to GitHub, in the United States.</string>
     <string name="about_data_web_title">The browser (only if you turn it on)</string>
     <string name="about_data_web">With \"Turn on the network server\" on (off by default), anyone on your network who enters the PIN sees the Android Auto picture, unencrypted, so don’t use it on strangers’ networks.</string>
     <string name="about_data_stays_title">What stays on the phone</string>
@@ -273,15 +295,13 @@
     <string name="about_data_kept_title">What REau remembers about the dash</string>
     <string name="about_data_kept">The dash’s Wi-Fi name and password and what it reported, encrypted with a key kept by Android, and the rounded position and last weather, if they exist, in the app’s folder.</string>
     <string name="about_data_control_title">What you control</string>
-    <string name="about_data_control">Turn off the log and delete logs and recordings in Settings → Debug, and turn off the music and caller cards in Settings → On the dash.</string>
+    <string name="about_data_control">Turn off the log and delete logs and recordings in Settings → Debug, and turn off the music and caller cards in Settings → On the Dash.</string>
     <string name="about_data_reach_title">What’s out of REau’s reach</string>
     <string name="about_data_reach">What reaches Android Auto belongs to it: your voice in Gemini and Waze routes follow Google’s and Waze’s rules, not REau’s.</string>
     <string name="action_open_credits">Credits</string>
     <string name="action_open_terms">Terms of use</string>
-    <string name="terms_lang_pt">Português</string>
-    <string name="terms_lang_en">English</string>
-    <string name="terms_lang_es">Español</string>
-    <!-- The gate's buttons follow the terms' own language tab, not the app's language: fixed texts, not translated. -->
+    <string name="terms_other_language">Read in another language</string>
+    <!-- The gate's buttons follow the language of the terms being read, not the app's: fixed texts, not translated. -->
     <string name="terms_accept_pt" translatable="false">Li e aceito</string>
     <string name="terms_accept_en" translatable="false">I accept</string>
     <string name="terms_decline_pt" translatable="false">Não aceito</string>
@@ -294,13 +314,41 @@
     <string name="terms_decline_es" translatable="false">No acepto</string>
     <string name="terms_scroll_es" translatable="false">Ir hasta el final</string>
     <string name="terms_scrolling_es" translatable="false">Leyendo los términos…</string>
+    <string name="terms_accept_it" translatable="false">Ho letto e accetto</string>
+    <string name="terms_decline_it" translatable="false">Non accetto</string>
+    <string name="terms_scroll_it" translatable="false">Vai fino in fondo</string>
+    <string name="terms_scrolling_it" translatable="false">Lettura delle condizioni…</string>
+    <string name="terms_accept_de" translatable="false">Gelesen und akzeptiert</string>
+    <string name="terms_decline_de" translatable="false">Nicht akzeptieren</string>
+    <string name="terms_scroll_de" translatable="false">Ans Ende scrollen</string>
+    <string name="terms_scrolling_de" translatable="false">Bedingungen werden gelesen…</string>
+    <string name="terms_accept_fr" translatable="false">J’ai lu et j’accepte</string>
+    <string name="terms_decline_fr" translatable="false">Je n’accepte pas</string>
+    <string name="terms_scroll_fr" translatable="false">Aller jusqu’en bas</string>
+    <string name="terms_scrolling_fr" translatable="false">Lecture des conditions…</string>
+    <string name="terms_accept_th" translatable="false">อ่านแล้วและยอมรับ</string>
+    <string name="terms_decline_th" translatable="false">ไม่ยอมรับ</string>
+    <string name="terms_scroll_th" translatable="false">เลื่อนไปจนสุด</string>
+    <string name="terms_scrolling_th" translatable="false">กำลังอ่านข้อกำหนด…</string>
+    <string name="terms_accept_hi" translatable="false">पढ़ लिया, स्वीकार है</string>
+    <string name="terms_decline_hi" translatable="false">स्वीकार नहीं है</string>
+    <string name="terms_scroll_hi" translatable="false">अंत तक जाएँ</string>
+    <string name="terms_scrolling_hi" translatable="false">शर्तें पढ़ी जा रही हैं…</string>
+    <string name="terms_accept_id" translatable="false">Sudah baca dan setuju</string>
+    <string name="terms_decline_id" translatable="false">Tidak setuju</string>
+    <string name="terms_scroll_id" translatable="false">Gulir sampai bawah</string>
+    <string name="terms_scrolling_id" translatable="false">Membaca ketentuan…</string>
+    <string name="terms_accept_ko" translatable="false">읽었으며 동의합니다</string>
+    <string name="terms_decline_ko" translatable="false">동의하지 않음</string>
+    <string name="terms_scroll_ko" translatable="false">끝까지 스크롤</string>
+    <string name="terms_scrolling_ko" translatable="false">약관을 읽는 중…</string>
     <string name="credits_title">Credits</string>
     <string name="credits_independent">REau is an independent project, not affiliated with Royal Enfield or Google, and Royal Enfield, Tripper and the other names mentioned belong to their owners. It exists because these projects opened the way: tap one to copy its address.</string>
     <string name="credits_android_auto">Android Auto on the phone</string>
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Libraries and fonts</string>
     <string name="permissions_ask_all_note">Asks at once for the permissions Android prompts for; battery has its own button on its row. If Android doesn’t show the request (you declined before), use \"Open REau’s permissions in Android\".</string>
-    <string name="use_location">On by default, but it only works once Android’s location permission is granted. REau reads the last position Android has when you open it and, with the weather on, asks for a current one before updating it (about every 10 minutes while projecting), for the sun theme and the weather; rounded to about 11 km, it only leaves the phone for the weather service, never goes to the log, and is forgotten when this is off. That permission also lets REau see Wi-Fi networks to find the dash, without reading your position; Android may show the location icon.</string>
+    <string name="use_location">On by default, but it only works once Android’s location permission is granted. REau reads the last position Android has when you open it and, with the weather on, asks for a current one before updating it (about every 10 minutes while projecting), for the sun theme, the wallpaper and the weather; rounded to about 11 km, it only leaves the phone for the weather service, never goes to the log, and is forgotten when this is off. That permission also lets REau see Wi-Fi networks to find the dash, without reading your position; Android may show the location icon.</string>
     <string name="log_keep_days">Automatically deletes the log and recordings older than the chosen time (applies right away when you choose, and again when you open the app and with each new file). Past %1$d MB, the oldest logs go first whatever you choose; recordings have their own ceiling, %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d day</item>
@@ -308,9 +356,13 @@
     </plurals>
     <string name="log_keep_never">Never</string>
     <string name="no_dash_stop_title">Turn off by itself without the dash</string>
+    <string name="no_dash_stop_title_pod">Turn off by itself without the Pod</string>
     <string name="no_dash_stop_sub">If the dash stays gone this long (the bike switched off and forgotten), the projection stops and a notification says so</string>
+    <string name="no_dash_stop_sub_pod">If the Pod stays gone this long with no sign of you, the projection stops and a notification says so. With the Pod on its clock (no route), it waits at least 60 min</string>
     <string name="no_dash_stop_sub_never">The projection keeps asking for the dash until you turn it off: that keeps the phone busy and drains the battery</string>
-    <string name="no_dash_stop_info">When the dash’s Wi-Fi goes away and does not come back (the bike was switched off), REau keeps asking for it, with Android Auto, the video and the phone’s locks held, until you tap Turn off. With this on, the projection turns itself off after the time chosen without the dash, as the Turn off button would, and a notification says why. The count starts again whenever the dash comes back; \"No limit\" keeps the old behavior.</string>
+    <string name="no_dash_stop_sub_never_pod">The projection stays on until you turn it off: that keeps the phone busy and drains the battery</string>
+    <string name="no_dash_stop_info">When the dash’s Wi-Fi goes away and does not come back (the bike was switched off), REau keeps asking for it, with Android Auto, the video and the phone’s locks held, until you tap Turn off. If you pick a time, the projection turns itself off after that long without the dash, as the Turn off button would, and a notification says why. The count starts again whenever the dash comes back; \"No limit\" keeps asking until you tap Turn off.</string>
+    <string name="no_dash_stop_info_pod">When the Pod goes away (the bike was switched off), REau keeps looking for it, with Android Auto and the phone’s locks held. If you pick a time, the projection turns itself off after that long without the Pod and without a sign of you, as the Turn off button would, and a notification says why. A touch on REau, a route that is moving and a call start the count again, and so does the Pod coming back. With no route the Pod goes to its clock, even with the bike on: then REau waits at least 60 min. \"No limit\" never turns off by itself.</string>
     <string name="no_dash_stop_minutes">%1$d min</string>
     <string name="no_dash_stop_never">No limit</string>
     <string name="resume_after_kill_title">Resume by itself (experimental)</string>
@@ -319,11 +371,67 @@
     <string name="quiet_reaction_title">Quiet dash reaction (experimental)</string>
     <string name="quiet_reaction_sub">When the dash goes quiet, hold the video and give it time to restart before reconnecting</string>
     <string name="quiet_reaction">When the dash stops answering with its Wi-Fi still joined, REau stops sending video after 2 s (the heartbeat goes on) and, if the dash speaks again, sends it again with the first keyframes smaller. If it does not, after 10 s REau stays out of its way until 80 s after its last sign (no connection, no Wi-Fi request from the app), so it can restart itself. Off, it reconnects after 4 s with the video going on; this is a test and may be removed in a later version, to compare the two on the rides.</string>
+    <string name="stronger_video_title">Stronger video (experimental)</string>
+    <string name="stronger_video_sub">Profile A at 512 kbps, profile B at 256 kbps</string>
+    <string name="stronger_video">Raises the video to the dash: profile A from 400 to 512 kbps and profile B from 200 to 256 kbps, whatever video pace is chosen; off, the video is as always. A change starts a new stream at once, with the dash staying connected, and the 50 kB limit of a keyframe holds either way. This is a test and may be removed in a later version, to compare the drops of the two on the rides.</string>
+    <string name="contain_big_frames_title">Contain big frames (experimental)</string>
+    <string name="contain_big_frames_sub">Small keyframes at the opening; a lower rate after a big P frame, big frames sent with packets further apart</string>
+    <string name="contain_big_frames">A test for the bursts that the dash takes badly: on, a stream opens with small keyframes that climb, a P frame over 30 kB makes REau ask the encoder for a lower bitrate for a few seconds, and any frame over 30 kB goes out with its packets further apart. Keyframes keep the usual 50 kB cap, and no frame is dropped or changed. It counts from the next stream; off is as always.</string>
+    <string name="react_stalled_output_title">React to a stalled video output (experimental)</string>
+    <string name="react_stalled_output_sub">A test, on by default in this test version: if the video stops leaving the phone for 5 s with the dash alive, the connection is made again</string>
+    <string name="react_stalled_output">A test: when the video stops leaving the phone for 5 seconds (the sending thread stuck inside one send) with the compositor still drawing and the dash alive, REau ends the connection as a lost link and the app’s own reconnection makes it again with new sockets. At most once a minute, and never when the thread is writing the recording. Off, the ride log only tells the stall; it counts from the next stream, and this is a test that may be removed in a later version.</string>
+    <string name="group_panel_type">Panel type</string>
+    <string name="panel_type_title">Bike panel</string>
+    <string name="panel_type_sub">Both stay paired: switch when you switch bikes. It counts the next time you turn on.</string>
+    <string name="panel_type_locked">Turn REau off to change the panel.</string>
+    <string name="panel_type_info">Which panel your bike has: the Tripper Dash is the round panel with the map, the Tripper Pod is the small display of turn arrows (over Bluetooth, with Android Auto on the phone, upright). Each panel keeps its own pairing (the dash’s Wi-Fi, the Pod’s PIN), so changing the type never forgets the other. It can only be changed with REau off, and counts the next time you turn it on.</string>
+    <string name="panel_dash_name">Tripper Dash</string>
+    <string name="panel_pod_name">Tripper Pod</string>
+    <string name="panel_dash_line">Round panel with a map. Android Auto appears on the panel.</string>
+    <string name="panel_pod_line">Small display of arrows. Android Auto appears on the phone, upright.</string>
+    <string name="panel_ask_title">Which panel does your bike have?</string>
+    <string name="panel_ask_sub">Choose once. You can change it later in Settings.</string>
+    <string name="panel_ask_continue_dash">Continue with the Tripper Dash</string>
+    <string name="panel_ask_continue_pod">Continue with the Tripper Pod</string>
+    <string name="tripper_pod_open_lab">Open the Pod’s lab screen</string>
+    <string name="pod_orientation_title">Phone full-screen orientation</string>
+    <string name="pod_orientation_sub_0">Upright, the top of the phone up</string>
+    <string name="pod_orientation_sub_90">On its side, the top of the phone to the left</string>
+    <string name="pod_orientation_sub_180">Upright and upside down, the top of the phone down</string>
+    <string name="pod_orientation_sub_270">On its side, the top of the phone to the right</string>
+    <string name="pod_orientation_info">How the phone is held while Android Auto fills the phone’s screen. It is a fixed choice: it counts from the next \"Turn on\", and only that screen turns (the others stay as they are). Upright asks Android Auto for a tall picture, on its side for a wide one, and the Android Auto size option below counts in both positions.</string>
+    <string name="pod_orientation_next">Counts from the next \"Turn on\".</string>
+    <string name="pod_orientation_locked">Turn REau off to change the orientation.</string>
+    <string name="pod_no_map">The Pod gets no map: only arrows, distances and the clock.</string>
+    <string name="headline_pod_idle">Pod ready</string>
+    <string name="headline_pod_waiting">Route on, waiting for the distance</string>
+    <string name="pod_rotation_ignored">The phone did not follow the chosen orientation. If split screen or a floating window is on, close it and open this screen again.</string>
+    <string name="pod_fallback_title">Smaller picture, on its side</string>
+    <string name="pod_fallback_text">Android Auto sent no picture in the size asked, so REau switched to a smaller, landscape one. To try again, turn REau off and on.</string>
+    <string name="pod_fallback_turn">If it happens again, turn REau off and choose 90\u00B0 or 270\u00B0 in the Settings.</string>
+    <string name="pod_landscape_size_title">Android Auto size</string>
+    <string name="pod_landscape_size_normal">Normal</string>
+    <string name="pod_landscape_size_large">Large</string>
+    <string name="pod_landscape_size_larger">Larger</string>
+    <string name="pod_landscape_size_sub_normal">Automatic size</string>
+    <string name="pod_landscape_size_sub_large">Keys and buttons about 17 % larger</string>
+    <string name="pod_landscape_size_sub_larger">Keys and buttons about 35 % larger</string>
+    <string name="pod_landscape_size_sub_large_upright">Larger keys and buttons, the whole app bar (1080p picture)</string>
+    <string name="pod_landscape_size_sub_larger_upright">Larger still, fewer apps in the bar, the others in the grid (1080p picture)</string>
+    <string name="pod_landscape_size_info">How large Android Auto\'s keys and buttons are. Larger means larger keys and buttons and fewer apps in the side bar (the others are in the app grid); upright it only counts with a 1080p picture, by at most 16 % with Large and 20 % with Larger, and Large keeps the whole app bar. From the next \"Turn on\", when Android Auto is told the size.</string>
+    <string name="pod_unit_title">Distance unit</string>
+    <string name="pod_unit_auto">Automatic</string>
+    <string name="pod_unit_sub">On the Pod. Automatic uses the phone’s region.</string>
+    <string name="pod_unit_info">The unit of the distances the Pod shows, to the maneuver and to the end of the route. Automatic uses the region of the phone’s language: with English (United States), for example, it is miles. Kilometers shows meters and kilometers; Miles shows feet and miles.</string>
+    <string name="pod_screen_back_title">Back to REau?</string>
+    <string name="pod_screen_back_text">The Android Auto screen closes. The arrows keep going to the Pod.</string>
+    <string name="pod_screen_back_yes">Back</string>
+    <string name="pod_screen_back_no">Stay</string>
     <string name="video_encoder_title">Video encoder</string>
     <string name="video_encoder_sub">Who makes the video for the dash</string>
     <string name="video_encoder_phone">Phone’s</string>
     <string name="video_encoder_software">Android software</string>
-    <string name="video_encoder_info">By default the phone’s own chip makes the video for the dash, except on phones with a MediaTek processor, where it is Android’s software encoder. This option chooses between the two (the phone’s own stays if it has no software encoder); on the MediaTek phone we measured, the two used about the same processor and made keyframes of similar size; on a phone with another processor, the software one made keyframes 2 to 3 times larger. It counts from the next time the video opens.</string>
+    <string name="video_encoder_info">Who makes the video for the dash: the phone itself (default) or Android’s software (default on MediaTek phones). If the picture freezes a lot, try the other one. It applies the next time the video opens.</string>
     <string name="action_view_logs">View the log</string>
     <string name="log_viewer_title">Log</string>
     <string name="log_viewer_none">No logs yet.</string>
@@ -349,9 +457,11 @@
     <string name="sub_stopped">Tap Turn on before you ride</string>
     <string name="headline_stopping">Turning off…</string>
     <string name="sub_stopping">Letting go of Android Auto and the dash; you can turn it on again in a moment</string>
+    <string name="sub_stopping_pod">Letting go of Android Auto and the Pod; you can turn it on again in a moment</string>
     <string name="action_stopping">Turning off…</string>
     <string name="sub_preparing">Starting the service</string>
     <string name="sub_connecting">Waiting for Android Auto and the dash</string>
+    <string name="sub_connecting_pod">Waiting for Android Auto</string>
     <string name="sub_connecting_wallpaper">Waiting for the dash</string>
     <string name="sub_streaming">Android Auto on the dash</string>
     <string name="sub_network_server">Not looking for the dash: open the address in the browser</string>
@@ -386,10 +496,16 @@
     <string name="warn_battery_saver_title">Battery saver is on</string>
     <string name="warn_location_title">Location is off on the phone</string>
     <string name="warn_location">With Android’s Location switched off, the phone does not return the Wi-Fi scan, so REau can’t see the dash’s network and may take longer to join it; the GPS card of the info ring and the theme by the sun don’t work either. Turn Location on in Android’s quick settings.</string>
+    <string name="warn_location_pod">With Android’s Location switched off, the phone doesn’t know where you are, so the theme by the sun and the weather don’t work. Turn Location on in Android’s quick settings.</string>
+    <string name="warn_location_pod_scan">With Android’s Location switched off, the phone can’t scan for the Pod over Bluetooth, so REau won’t find it; the theme by the sun and the weather don’t work either. Turn Location on in Android’s quick settings.</string>
     <string name="warn_alerts_muted_title">Dash alerts are muted</string>
+    <string name="warn_alerts_muted_title_pod">REau’s alerts are muted</string>
     <string name="warn_alerts_muted">Android plays the “Dash alerts” channel without sound or vibration, so a stuck dash, a refused network or a hot phone would not be heard. Open its settings and give it sound.</string>
+    <string name="warn_alerts_muted_pod">Android plays the “Dash alerts” channel without sound or vibration, so a frozen Android Auto, a hot phone or a low battery would not be heard. Open its settings and give it sound.</string>
     <string name="warn_alerts_blocked_title">Dash alerts are blocked</string>
+    <string name="warn_alerts_blocked_title_pod">REau’s alerts are blocked</string>
     <string name="warn_alerts_blocked">Android blocks REau’s alerts (all notifications, or the “Dash alerts” channel), so a stuck dash, a refused network or a hot phone would not be warned. Open the settings and allow them.</string>
+    <string name="warn_alerts_blocked_pod">Android blocks REau’s alerts (all notifications, or the “Dash alerts” channel), so a frozen Android Auto, a hot phone or a low battery would not be warned. Open the settings and allow them.</string>
     <string name="warn_vpn_title">A VPN is holding REau back</string>
     <string name="warn_vpn">With REau inside the VPN, Android won’t let it use the dash’s Wi-Fi. In the VPN app, leave REau out (\"split tunneling\") and fully reconnect the VPN.</string>
     <string name="warn_taken_title">Dash in use</string>
@@ -398,12 +514,14 @@
     <string name="shortcuts_label">Shortcuts</string>
     <string name="tile_aa_screen">Android Auto screen</string>
     <string name="tile_aa_screen_sub">View and fit the picture</string>
+    <string name="tile_aa_screen_sub_pod">Open full screen</string>
     <string name="tile_wifi">Bike data</string>
     <string name="tile_wifi_none">No known dash</string>
     <string name="tile_aa">Android Auto</string>
     <string name="tile_aa_sub">Open its settings</string>
     <string name="tile_aa_sub_missing">Not installed · get it</string>
     <string name="tile_settings_sub">Dash, picture, map</string>
+    <string name="tile_settings_sub_pod">Pod, full screen, map</string>
     <string name="tile_permissions">Permissions</string>
     <string name="tile_permissions_all">All allowed</string>
     <plurals name="tile_permissions_missing">
@@ -412,6 +530,7 @@
     </plurals>
     <string name="tile_data">Your data</string>
     <string name="tile_data_sub">What leaves and what stays</string>
+    <string name="tile_card_sub">Picture for the dash</string>
     <string name="reason_stopped">Turn on the projection</string>
     <string name="reason_waiting">Waiting for the picture</string>
     <string name="reason_card">Not in Wallpaper mode</string>
@@ -420,28 +539,25 @@
     <string name="settings_now_strip">Applies right away with the projection on. The rest applies the next time you turn on.</string>
     <string name="settings_now_title">When each setting applies</string>
     <string name="group_map">Theme</string>
-    <string name="group_on_dash">On the dash</string>
+    <string name="group_on_dash">On the Dash</string>
     <string name="group_joystick">Joystick</string>
     <string name="group_video_profiles">Video profiles</string>
     <string name="group_card">Wallpaper</string>
-    <string name="group_aa_head_unit">Android Auto</string>
-    <string name="announce_motorcycle_title">Announce as a motorcycle</string>
-    <string name="announce_motorcycle_sub">Android Auto treats the REau head unit as a motorcycle, not a car. The first time, it sees it as a new vehicle and may ask for the permissions on the phone again; the microphone used may become the phone’s own. Applies from the next time you turn on</string>
     <string name="pairing_known_title">Known dash</string>
     <string name="pairing_known_info">This is the dash whose full Wi-Fi name REau already knows, which it needs to connect. \"Forget\" deletes that name, everything the dash has reported (the bike data below) and the network suggested to Android; after that, REau looks for the dash again (with REau open, the name shows up on its own) or you type the full name. Use it when you change motorcycle or dash.</string>
     <string name="pairing_unknown_title">No known dash</string>
     <string name="pairing_unknown_sub">Looking for the dash Wi-Fi</string>
     <string name="action_forget">Forget</string>
-    <string name="find_dash_help">REau doesn’t know your dash’s full Wi-Fi name yet, and without it the dash won’t accept the connection. To find it automatically, Android requires the location permission: REau uses it only to see the list of Wi-Fi networks, never your position. Or type the full name below. If there is more than one dash nearby, check the name and use Forget.</string>
+    <string name="find_dash_help">REau doesn’t know your dash’s full Wi-Fi name yet, and without it the dash won’t accept the connection. To find it automatically, Android requires the location permission: REau uses it to see the list of Wi-Fi networks and, with \"Use location\" on (Settings \u2192 Theme), to read your position, rounded to 11 km, for the sun and the weather. Or type the full name below. If there is more than one dash nearby, check the name and use Forget.</string>
     <string name="dash_searching">Looking for the dash’s Wi-Fi… Turn on the motorcycle near the phone, with REau open: the name will appear here on its own.</string>
     <string name="action_show_name">Show</string>
     <string name="action_hide_name">Hide</string>
-    <string name="action_allow_wifi_list">Allow location (only to find the Wi-Fi)</string>
+    <string name="action_allow_wifi_list">Allow location (to find the Wi-Fi)</string>
     <string name="label_ssid_full">Full Wi-Fi name</string>
     <string name="ssid_full_sub">As it appears in the phone’s Wi-Fi list, for example RE_AB12_345678</string>
     <string name="auto_join_title">Join Wi-Fi automatically</string>
     <string name="use_location_title">Use location</string>
-    <string name="use_location_sub">Your position, for the sun-based theme</string>
+    <string name="use_location_sub">Your position, for the sun-based theme and the wallpaper</string>
     <string name="map_theme_title">Theme</string>
     <string name="map_theme_sub_auto">Light by day, dark at night, by the sun</string>
     <string name="map_theme_sub_day">Always light</string>
@@ -449,7 +565,7 @@
     <string name="theme_auto_short">By the sun</string>
     <string name="music_title">Now playing</string>
     <string name="music_sub">Title, album and artist on the dash</string>
-    <string name="dash_music">Shows the song’s title, album and artist on the dash’s music card, on by default; a change applies from the next time you turn on. The data comes from Android Auto, so no notification or contacts access is asked. The card only shows if a media-mode joystick button has previous song, play/pause or next song, which the standard page lacks: add one on the Joystick page.</string>
+    <string name="dash_music">Shows the song’s title, album and artist on the dash’s music card, on by default; a change applies from the next time you turn on. The data comes from Android Auto, so no notification or contacts access is asked. The card only shows if a button of Media control or Map mode on the joystick has previous song, play/pause or next song; the standard page has none: add one on the Joystick page.</string>
     <string name="caller_title">Who’s calling</string>
     <string name="caller_sub">Caller’s name (or number) on the dash</string>
     <string name="joystick_nav_title">Dash joystick</string>
@@ -470,39 +586,42 @@
     <string name="driving_side_auto">Automatic</string>
     <string name="driving_side_right">Right-hand</string>
     <string name="driving_side_left">Left-hand</string>
-    <string name="driving_side_info">Automatic uses the country of the mobile network (or, failing that, of the SIM), and reads nothing when you pick a side yourself. The side only changes the arrows that Android Auto does not define, such as a roundabout without a direction or a U-turn. Picking it by hand is for testing or for when there is no network or SIM.</string>
+    <string name="driving_side_info">Automatic uses the country of the mobile network (or, failing that, of the SIM), and reads nothing when you pick a side yourself. The side only changes the arrows that Android Auto does not define, such as a roundabout without a direction or a U-turn; in left-hand traffic, REau also puts the map crop at the left edge the first time. Picking it by hand is for testing or for when there is no network or SIM.</string>
     <string name="video_pace_title">Video pace</string>
-    <string name="video_pace_sub">Original (factory): 4 fps on A and 2 on B, lighter. REau: 6 and 3, smoother.</string>
+    <string name="video_pace_sub">Original (factory): 4 fps on A and 2 on B, lighter. REau: 6 and 4, smoother.</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">Original</string>
-    <string name="video_pace_info">Profile A is the smoother picture; B runs at half of A\'s pace, is lighter, and takes over far from the maneuver or at high speed. Original is the factory pace (A at 4 fps, B at 2 fps), lighter on the dash and on the Wi-Fi; REau is the smoothest (A at 6 fps, B at 3 fps); in both, A runs at 400 kbps and B at 200 kbps. The change takes effect right away, without turning the projection off.</string>
+    <string name="video_pace_info">Profile A is the smoother picture; B runs at a lower pace, is lighter, and takes over far from the maneuver or at high speed. Original is the factory pace (A at 4 fps, B at 2 fps), lighter on the dash and on the Wi-Fi; REau is the smoothest (A at 6 fps, B at 4 fps); in both, A runs at 400 kbps and B at 200 kbps. The change takes effect right away, without turning the projection off.</string>
     <string name="profile_fixed">Fixed</string>
     <string name="maneuver_fps_title">Profile by maneuver</string>
     <string name="maneuver_profile_info">Picks the video profile by the distance to the route’s next maneuver: within 1 km of it, A; farther away, B, once the distance has changed by about 200 m (so it doesn’t keep switching). It only decides while a route is active. If the speed profile asks for B, B wins.</string>
     <string name="speed_fps_title">Profile by speed</string>
     <string name="speed_profile_info">Picks the video profile by the route’s speed: up to about 55 km/h, A; from about 65 km/h, B; in between it stays as it was. It only decides while a route is active. If the maneuver profile asks for B, B wins.</string>
     <string name="card_title">Dash image</string>
-    <string name="card_info">The wallpaper is a still picture the dash shows in place of Android Auto, started by the \"Send wallpaper\" button on the home screen; it shows whole, unstretched and centered, with black around it (the ideal size is 526 × 300). REau keeps only the picture’s address, not a copy: if you delete or move the file, the dash shows a REau test card, and \"Reset to default\" goes back to the test picture. A change applies the next time the wallpaper starts.</string>
+    <string name="card_info">The wallpaper is a still picture the dash shows in place of Android Auto. Add a photo of yours or pick one from the gallery, then \"Adjust the picture\" to move, zoom and turn it; mark one picture to keep it on the dash, or two or more to make them take turns. Everything stays on the phone, \"Reset to default\" unmarks them all and brings back the REau road, which follows the time of day and your weather, and with the wallpaper on a change reaches the dash at once.</string>
     <string name="debug_title">Debug</string>
     <string name="debug_sub">Logs and recordings</string>
     <string name="stats_title">FPS and bitrate on the video</string>
-    <string name="stats_overlay">Draws the frames per second and the bitrate of the last 5 s over the dash video, in red with a black outline (such as \"3.8 fps  187 kbps\"). When on, the position (X and Y) and the text size appear here. For testing and only in the debug build: it applies right away with the projection on, and the text sits over the map.</string>
+    <string name="stats_overlay">Draws the frames per second and the bitrate of the last 5 s over the dash video, in red with a black outline (such as \"3.8 fps  187 kbps\"). When on, the position (X and Y) and the text size appear here. For testing and only in the test version: it applies right away with the projection on, and the text sits over the map.</string>
     <string name="section_stats">FPS and bitrate on the video</string>
+    <string name="ms_clock_title">Delay measurement on the video</string>
+    <string name="ms_clock">Writes the time, to the millisecond, over the dash video and shows the same time live on this screen. Film the phone and the dash together and compare the times. Read them at the moment the number on the dash changes.</string>
     <string name="button_title">Button code on the video</string>
-    <string name="button_overlay">Draws the code of the last button the dash sent (such as \"0x05  PlayPause\") and, smaller, what REau did with it, over the dash video in orange with a black outline. The text stays until another button is pressed; when on, the position (X and Y) and the size appear here. For testing and only in the debug build: it applies right away and sits over the map.</string>
+    <string name="button_overlay">Draws the code of the last button the dash sent (such as \"0x05  PlayPause\") and, smaller, what REau did with it, over the dash video in orange with a black outline. The text stays until another button is pressed; when on, the position (X and Y) and the size appear here. For testing and only in the test version: it applies right away and sits over the map.</string>
     <string name="section_button">Button code on the video</string>
     <string name="section_fps_test_card">FPS test card</string>
     <string name="fps_test_card_title">FPS test card</string>
-    <string name="fps_test_card_info">Replaces the dash picture with a numbered test card: film the dash, and a missing number is a lost frame and a repeated one a frame shown twice (each frame has its number, a green cell, an even/odd square and the number in binary). The pace you pick applies only while the test is on. Only in the debug build, it applies right away, and the map disappears while it is on.</string>
+    <string name="fps_test_card_info">Replaces the dash picture with a numbered test card: film the dash, and a missing number is a lost frame and a repeated one a frame shown twice (each frame has its number, a green cell, an even/odd square and the number in binary). The pace you pick applies only while the test is on. Only in the test version, it applies right away, and the map disappears while it is on.</string>
     <string name="fps_test_card_rate_title">Test rate</string>
     <string name="section_info_ring">Info ring on the dash</string>
     <string name="info_ring_title">Info ring</string>
     <string name="info_ring_sub">Every card on by default (rain, wind, storms, UV, air, sun, temperatures, phone status), in the dash’s title; you untick the ones you do not want</string>
-    <string name="info_ring_info">Draws a ring on the right of the dash’s picture, where the dash draws nothing, with one thing at a time that matters on the road: the weather (rain, wind, storms, UV, air quality, sun, temperatures) and the phone’s battery, signal and GPS. The dash’s down button in map mode shows and hides it; a dashed outline means an old forecast. It asks Open-Meteo for the weather every 10 minutes, from the rounded place of \"Use location\"; off, nothing is asked or kept, unless \"Weather on the dash\" is on.</string>
+    <string name="info_ring_info">Draws a ring on the right of the dash’s picture, where the dash draws nothing, with one thing at a time that matters on the road: the weather (rain, wind, storms, UV, air quality, sun, temperatures) and the phone’s battery, signal and GPS. The dash’s “Down” button in map mode shows and hides it; a dashed outline means an old forecast. The weather is the one of \"Weather on the dash\" (Weather screen); with that off, only the phone’s cards are left.</string>
+    <string name="info_ring_needs_weather">With \"Weather on the dash\" off (Weather screen), only the phone’s cards show: battery, signal and GPS.</string>
     <string name="info_ring_needs_location">Needs \"Use location\" on (Settings \u2192 Theme) and an internet connection on the phone.</string>
     <string name="info_ring_place_title">In the maneuver ring’s place</string>
     <string name="info_ring_place_sub">On the left, where the dash draws the maneuvers. The two take turns</string>
-    <string name="info_ring_place_info">With the info ring on, the dash’s down button in map mode (on the joystick screen it can be given another action) shows the ring and hides it again, without touching the maneuver ring, which keeps its own rules. On (ring on the left, in the maneuver ring’s place), the info ring shows instead of the maneuver ring, so use it with that one off. The info ring goes away on the app menu and in other apps, and the choice is kept for next time.</string>
+    <string name="info_ring_place_info">With the info ring on, the dash’s “Down” button in map mode (on the joystick screen it can be given another action) shows the ring and hides it again; the maneuver ring keeps its own rules. With this switch on, the info ring takes the place of the maneuver ring, on the left, and the two take turns; leave it off if you always want to see the maneuvers. The info ring goes away on the app menu and in other apps, and the choice is kept for next time.</string>
     <string name="info_ring_data_title">What the ring says</string>
     <string name="info_ring_data_rain">Rain</string>
     <string name="info_ring_data_wind">Wind</string>
@@ -524,7 +643,7 @@
     <string name="info_ring_data_sun_info">The time to sunset or sunrise. Shows only when an hour or less is left.</string>
     <string name="info_ring_data_sky_info">The sky now in one word (clear, clouds, cloudy, fog, rain, snow) or \"dry\" when no rain is due in the next hour. Low priority: it shows when nothing more urgent is there.</string>
     <string name="info_ring_data_temps_info">Today’s high and low (such as 28/19°). Low priority.</string>
-    <string name="info_ring_data_battery_info">The phone’s charge as a big number, with \"charging\", \"saver\" or \"on battery\". The color follows the charge: green from 50 up, amber above 20, orange above 10, red below (percent). Not charging, 20 or less is caution; 10 or less is a danger: five turns out of every six.</string>
+    <string name="info_ring_data_battery_info">The phone’s charge as a big number, with \"charging\", \"saver\" or \"battery\". The color follows the charge: green from 50 up, amber above 20, orange above 10, red below (percent). Not charging, 20 or less is caution; 10 or less is a danger: five turns out of every six.</string>
     <string name="info_ring_data_link_info">The network the phone carries data on: generation (5G, 4G…) and carrier, Wi-Fi, Starlink, satellite, airplane mode or no network. Bars go from green (3 to 4) to red (1). Airplane mode and no network are caution.</string>
     <string name="info_ring_data_gps_info">The GPS signal in 4 bars, from the position error: up to 5 m, 4 bars; up to 12 m, 3; up to 25 m, 2; worse, 1. No satellite is 0 bars and caution. The heading (compass point) shows only at 3.6 km/h or more.</string>
     <string name="info_ring_carousel_title">Carousel</string>
@@ -582,8 +701,11 @@
     <string name="web_on_dialog_title">The dash will stop being used</string>
     <string name="web_on_dialog_text">With the network server on, REau stops using the dash and shows the picture only in the browser. Turn it on anyway?</string>
     <string name="web_view_long">With the projection running, REau opens a server on the local network: a computer or car display with a browser, on the same network, opens the address, enters the 4-digit PIN and sees Android Auto. When on, REau doesn’t look for the dash; the PIN changes every time, and after 5 wrong attempts the device waits 5 minutes. The picture is sent unencrypted, to two browsers at most, and the server turns itself off when the projection ends.</string>
+    <string name="web_view_sub_pod">On, a browser on the network sees the Pod’s screen</string>
+    <string name="web_view_long_pod">With the projection running, REau opens a server on the local network: a computer with a browser, on the same network, opens the address, enters the 4-digit PIN and sees the same Android Auto picture as the phone’s full screen. The Pod keeps working as usual; the PIN changes every time, and after 5 wrong attempts the device waits 5 minutes. The picture is sent unencrypted, to two browsers at most, and the server turns itself off when the projection ends.</string>
     <string name="web_touch_title">Allow touch from the browser</string>
     <string name="web_touch_sub">Without this, the browser can only watch</string>
+    <string name="web_touch_sub_pod">Without this, the browser can only watch. It stays saved for next time.</string>
     <string name="web_touch_long">With the switch on, the browser can also tap the Android Auto screen: open apps, make and answer calls, change the route. Turn it on only on a network you trust.</string>
     <string name="web_audio_title">Android Auto sound</string>
     <string name="web_audio_phone">Phone</string>
@@ -617,10 +739,10 @@
     <string name="ride_log_sub_on">Recording on the phone</string>
     <string name="ride_log_sub_off">Off: nothing is recorded</string>
     <string name="record_video_sub">For debugging</string>
-    <string name="record_video_info">Keeps on the phone a copy of the video sent to the dash, with the map, the route and the cards it shows, to investigate picture problems. It is off by default in the app you install to ride and on in the debug build; it stays in the app’s folder and only leaves if you use \"Share › With recordings\". Recordings add up to 200 MB (1024 MB in the debug build), the oldest going first, and also go by the period in \"Automatically delete those older than\"; applies the next time you turn on.</string>
+    <string name="record_video_info">Keeps on the phone a copy of the video sent to the dash, with the map, the route and the cards it shows, to investigate picture problems. It is off by default in the app you install to ride and on in the test version; it stays in the app’s folder and only leaves if you use \"Share › With recordings\". Recordings add up to 200 MB (1024 MB in the test version), the oldest going first, and also go by the period in \"Automatically delete those older than\"; applies the next time you turn on.</string>
     <string name="record_sessions_title">Record Android Auto sessions</string>
     <string name="record_sessions_sub">Saves the map and the route</string>
-    <string name="record_sessions_info">Records everything Android Auto sends in one connection (picture, route, music, caller, messages), keeping the last 50 to 100 MB, 3 to 15 minutes of ride (768 MB in the debug build). Off by default in the app you install to ride and on in the debug build, it reveals where you rode: it stays in the app’s folder and only leaves if you use \"Share › With recordings\". Recordings add up to 200 MB (1024 MB in the debug build) and go by the period in \"Automatically delete those older than\"; applies the next time you turn on.</string>
+    <string name="record_sessions_info">Records everything Android Auto sends in one connection (picture, route, music, caller, messages), keeping the last 50 to 100 MB, 3 to 15 minutes of ride (768 MB in the test version). Off by default in the app you install to ride and on in the test version, it reveals where you rode: it stays in the app’s folder and only leaves if you use \"Share › With recordings\". Recordings add up to 200 MB (1024 MB in the test version) and go by the period in \"Automatically delete those older than\"; applies the next time you turn on.</string>
     <string name="detailed_title">Detailed log</string>
     <string name="detailed_sub">Much larger file</string>
     <string name="share_title">Share</string>
@@ -638,6 +760,7 @@
     <!-- The redesign's "Tela do Android Auto". -->
     <string name="aa_screen_touch_short">Tap and drag on the picture to use Android Auto.</string>
     <string name="mask_chip">Mask</string>
+    <string name="mask_help">The mask shows what fits on the dash. To use Android Auto on the phone, turn it off.</string>
     <string name="density_title">Android Auto DPI</string>
     <string name="density_hint">Pick 180, 200 or 220; default 180.</string>
     <string name="density_sub">Larger = bigger text and buttons. One value for the menu and the apps; changing it restarts the session.</string>
@@ -665,6 +788,15 @@
     <string name="fit_assistant_step">Step %1$d of %2$d</string>
     <string name="fit_assistant_start_text">On different phones Android Auto may draw the maneuver arrow and the speed somewhere else. With the projection on, open Waze or Maps in Android Auto and start a route. In the picture above, the clear part is what reaches the dash’s glass. Start turns the Mask on, if it is off.</string>
     <string name="fit_assistant_no_nav">Android Auto is not showing the navigation now: open Waze or Maps in it to check.</string>
+    <string name="auto_crop_title">Switch the crop automatically</string>
+    <string name="auto_crop_on_sub">REau recognizes the screen and picks the crop</string>
+    <string name="auto_crop_off_sub">The crop of the tab selected on the Android Auto screen applies to every screen</string>
+    <string name="auto_crop_off_note">The crop of the selected tab applies to every screen. To let REau switch the crop by itself again, go to Settings → Advanced.</string>
+    <string name="auto_crop_info">A small neural network, running only on the phone, tells whether Android Auto shows the map or another screen and switches the crop. When off, it does not run: the crop of the tab selected on the Android Auto screen applies to everything, the joystick’s map and music button switches between the two at each press, and REau no longer notices when Spotify is in front. The ring, the zoom and the joystick buttons work as they do in navigation, and REau no longer removes Android Auto’s focus by itself.</string>
+    <string name="bar_map_title">Recognize the map by Android Auto’s bar</string>
+    <string name="bar_map_sub">The color of the side bar says whether the screen is the map</string>
+    <string name="bar_map_info">With Android Auto 18.3 or newer, REau uses the color of its side bar to tell the map from the other screens. When it does not recognize the bar, that screen is read as before. It only acts with “Switch the crop automatically” on.</string>
+    <string name="fit_assistant_pick_nav">The assistant adjusts the navigation’s crop: select the Navigation tab, below, to see it.</string>
     <string name="fit_assistant_density">The factory fit was measured at DPI %2$d. Yours is at %1$d, so it is more likely to need adjusting.</string>
     <string name="fit_assistant_maneuver_text">Do the maneuver arrow and the distance to it show whole in the clear part of the picture above?</string>
     <string name="fit_assistant_speed_text">Does the speed show whole in the clear part of the picture above? If your navigation app does not show the speed, answer yes.</string>
@@ -729,7 +861,7 @@
     <string name="permissions_count">%1$d/%2$d</string>
 
     <!-- The redesign's "O REau e os seus dados". -->
-    <string name="about_summary_internet">Uses the internet only for weather (on the dash or in the info ring), once the location is allowed, and to check for a new version, when you tap or once a day.</string>
+    <string name="about_summary_internet">Uses the internet only for weather, once the location is allowed, and to check for a new version, when you tap or once a day.</string>
     <string name="about_summary_dash">Sends data only to your motorcycle’s dash (and, if you turn on the network server, to your local network).</string>
     <string name="about_summary_log">The log stays on the phone, without your location.</string>
     <string name="about_open_all">Expand all</string>
@@ -739,6 +871,9 @@
     <string name="credits_copied_short">Address copied</string>
     <string name="credits_source_group">Source code</string>
     <string name="credits_source_role">REau is free software under the AGPL-3.0. Its source code is published here: tap to copy the address.</string>
+    <string name="credits_thanks_group">Who tested it on the road</string>
+    <string name="credits_thanks_road">Tested on the road by riders from the <b>Brazil Riders Community</b>. Special thanks to <b>Marcus Pessoa</b> (IG: @pessoa.trips) and <b>João Henrique</b>, who created the support group, to <b>Benjamim Vilela</b>, administrator and a tester since the beginning, and to <b>Cláudio Vianna</b>, <b>Luiz Henrique</b> and <b>Léo Amato</b>.</string>
+    <string name="credits_thanks_help">Separately, to <b>Matheus Castellar</b>, for the technical help. And to everyone who tested: each of you made REau better.</string>
 
     <!-- The redesign's log page. -->
     <string name="log_viewer_end_title">End of file</string>
@@ -762,8 +897,31 @@
 
     <string name="bike_group_wifi">Dash Wi-Fi</string>
     <string name="bike_last_read_title">Last reading</string>
-    <string name="bike_last_read_info">When the dash last told REau something. Everything here comes from the dash; REau only shows it and never changes anything on it. \"Not reported yet\" means the dash has not sent that item: REau asks on connecting and every 15 minutes, and forgetting the dash clears it all.</string>
+    <string name="bike_last_read_info">When the dash last told REau something. Everything here comes from the dash; REau only shows it and never changes anything on it. \"Not reported yet\" means the dash has not sent that item: REau asks on connecting, and forgetting the dash clears it all.</string>
     <string name="bike_never">None yet</string>
+    <string name="pod_data_tile_silent">The Pod has not answered yet</string>
+    <string name="pod_data_tile_kept">Pod kept</string>
+    <string name="pod_data_tile_answered">The Pod answered</string>
+    <string name="pod_forget_not_stopped">Could not switch off in time. Try again.</string>
+    <string name="pod_data_tile_version">Version %1$s</string>
+    <string name="pod_data_group">Tripper Pod</string>
+    <string name="pod_data_version">Pod version</string>
+    <string name="pod_data_serial">Serial number</string>
+    <string name="pod_data_serial_info">What the Pod said. It is shown only here: it never goes to the log, to the shared records or anywhere else.</string>
+    <string name="pod_data_forget_title">Forget this Pod</string>
+    <string name="pod_data_forget_sub">The next connection pairs again, with a new PIN. The dash’s pairing stays.</string>
+    <string name="pod_data_forget_action">Forget the Pod</string>
+    <string name="forget_pod_title">Forget the Pod?</string>
+    <string name="forget_pod_text">REau forgets this Pod and asks for a PIN again next time. The projection is switched off first. The dash’s pairing stays.</string>
+    <string name="pod_back_title">Come back to REau by itself</string>
+    <string name="pod_back_offer_sub">Allow it and REau comes back by itself, with no Back tap. Turn the bike on and tap here before you tap Turn on.</string>
+    <string name="pod_back_allow">Allow</string>
+    <string name="pod_back_try_again">Try again</string>
+    <string name="pod_back_retry_sub">Without the permission you may have to tap Back after you turn REau on. Turn the bike on and tap here before you tap Turn on.</string>
+    <string name="pod_back_not_found_sub">Could not find the Pod. Turn the bike on and tap again right away, before you tap Turn on.</string>
+    <string name="pod_back_done">Allowed</string>
+    <string name="pod_back_stop_first_sub">Turn REau off and turn the bike on to allow it.</string>
+    <string name="pod_back_done_sub">REau comes back to the front by itself after starting.</string>
     <string name="bike_group_version">Dash version</string>
     <string name="bike_firmware">Firmware</string>
     <string name="bike_parts">Firmware parts</string>
@@ -816,7 +974,7 @@
     <string name="tile_weather_failed">No answer</string>
     <string name="weather_title">Weather on the dash</string>
     <string name="weather_sub">Temperature and weather icon, over the internet</string>
-    <string name="weather_info">When on, REau asks the Open-Meteo service when you open REau and every 10 minutes, and sends the dash the current temperature and an icon (sun, cloudy, rain, storm or snow); off, the dash gets none and the stored weather is deleted. It needs \"Use location\" on and internet; with no internet the last weather is used for up to 3 hours. The temperature in the dash’s top bar still comes from the bike’s own thermometer; what you see here is the weather service’s.</string>
+    <string name="weather_info">When on, REau asks the Open-Meteo service when you open REau and every 10 minutes, and sends the dash the current temperature and an icon (sun, cloudy, rain, storm or snow); off, the dash and the info ring get none, the default wallpaper no longer changes and the stored weather is deleted. It needs \"Use location\" on and internet; with no internet the last weather is used for up to 3 hours. The temperature in the dash’s top bar still comes from the bike’s own thermometer; what you see here is the weather service’s.</string>
     <string name="weather_state_title">Status</string>
     <string name="weather_state_no_place">No location: allow Android’s location permission, keep \"Use location\" on (Settings → Theme) and open REau once</string>
     <string name="weather_state_no_network">No internet on the phone right now; the last weather is used for up to 3 hours</string>
@@ -898,6 +1056,7 @@
     <string name="server_badge_off">Network server off. Tap to see the data.</string>
     <string name="server_screen_title">Android Auto on the network</string>
     <string name="server_screen_info">Shows Android Auto away from the dash: with the network server on, a computer or an old car stereo with a browser, on the same network, opens the address, enters the PIN, and sees and taps Android Auto. While it’s on, REau doesn’t look for the dash, because the goal is to run on something other than the dash; when it’s off, REau looks for the dash again. You also choose here where the sound goes.</string>
+    <string name="server_screen_info_pod">Shows the Pod’s Android Auto picture in a browser: with the network server on, a computer with a browser, on the same network, opens the address, enters the PIN and sees Android Auto, and taps it if you allow touch. Nothing changes for the Pod. The picture is the phone’s full screen one (the position, size and density of the Pod), at a lower rate, and there is no sound in the browser in this mode.</string>
     <string name="server_group_sound">Sound</string>
     <string name="server_group_network">Network server</string>
     <string name="server_network_on">On the network</string>
@@ -908,6 +1067,7 @@
     <string name="server_rule">While on, REau does not look for the dash.</string>
     <string name="web_view_wait_sub">On the home screen, tap Turn on first.</string>
     <string name="web_view_wait_value">Stopped</string>
+    <string name="web_view_wallpaper_sub">With only the wallpaper on the dash there is no Android Auto to show.</string>
     <!-- Android Auto 17.3 or older, asked to dial in, never did (old apps) -->
     <string name="notif_title_not_calling">Android Auto didn’t call</string>
     <string name="notif_text_not_calling">Open Android Auto, finish its setup, then turn REau off and on again</string>
@@ -930,20 +1090,25 @@
     <string name="update_failed">GitHub did not answer as expected. Try again later.</string>
     <string name="update_button_check">Check now</string>
     <string name="update_button_open">See the release</string>
+    <string name="update_button_download">Download</string>
+    <string name="update_button_notes">Notes</string>
     <string name="update_notice_title">Notify when there is an update</string>
-    <string name="update_notice_sub">Once a day, with internet, REau asks GitHub (api.github.com) for the latest version, with no account and nothing about you, and tells you once per version. Nothing is downloaded or installed.</string>
+    <string name="update_notice_sub">Once a day, with internet, REau asks GitHub (api.github.com) for the latest version, with no account and nothing about you, and tells you once per version. REau downloads and installs nothing itself; Download opens the APK in your browser.</string>
 
     <string name="warn_wifi_off_title">Phone Wi-Fi is off</string>
     <string name="wifi_off_warning">Phone Wi-Fi is off: turn on Wi-Fi to connect to the dash</string>
     <string name="action_wifi_on">Turn on Wi-Fi</string>
     <string name="spoken_alerts_title">Spoken alerts in the headset</string>
     <string name="spoken_alerts_sub">Speaks the important alerts in the helmet headset</string>
-    <string name="spoken_alerts">Speaks the important alerts with Android’s voice, in the helmet headset, like the navigation voice: the dash gone or stuck and back again, the phone hot and the phone’s Wi-Fi off. It lowers the music for a moment while it speaks and never repeats the same phrase within a minute. Off by default; the notifications appear whatever you choose here, and the voice is up to the phone’s text-to-speech engine and its voices.</string>
+    <string name="spoken_alerts">Speaks the important alerts with Android’s voice, in the helmet headset, like the navigation voice: the dash gone or stuck and back again, the phone hot, the battery low and the phone’s Wi-Fi off. It lowers the music for a moment while it speaks and never repeats the same phrase within a minute. Off by default; the notifications appear whatever you choose here, and the voice is up to the phone’s text-to-speech engine and its voices.</string>
     <string name="voice_dash_gone">Dash disconnected. Turn the motorcycle off, wait 20 seconds, then on.</string>
     <string name="voice_dash_back">Dash is back.</string>
     <string name="voice_phone_hot">Phone is hot. Take it out of the sun or a closed pocket.</string>
     <string name="voice_wifi_off">Phone Wi-Fi is off.</string>
     <string name="voice_app_back">REau is back.</string>
+    <string name="voice_battery_low">Battery low. Plug in the charger.</string>
+    <string name="voice_battery_low_plugged">Battery low and still falling. Check the cable and the charger.</string>
+    <string name="voice_pod_lost">Pod lost. Check that it is on.</string>
     <!-- The action echo and the joystick legend: the same short names (at most 19 characters, Latin-1, as the dash reads the street name) in the dash’s gold band and on its video -->
     <string name="echo_wheel_previous">Previous item</string>
     <string name="echo_wheel_next">Next item</string>
@@ -974,7 +1139,7 @@
     <string name="volume_card_muted">Muted %1$d/%2$d</string>
     <string name="volume_card_title">Volume notice on the dash</string>
     <string name="volume_card_sub">The music or call volume, at the top of the picture</string>
-    <string name="volume_card">Shows at the top of the dash’s video the music or call volume whenever it changes, in place of the notice in the title.</string>
+    <string name="volume_card">Shows at the top of the dash’s video the music or call volume whenever it changes, in place of the notice in the title. After a volume tap, the joystick takes only volume for 5 s.</string>
     <string name="call_card_title">Call notice on the dash</string>
     <string name="call_card_sub">Who is calling, at the top of the picture</string>
     <string name="call_card">Shows at the top of the dash’s video who is calling, in place of the dash’s call screen, which covers almost everything.</string>
@@ -985,8 +1150,12 @@
     <string name="call_card_calling">Calling…</string>
     <string name="call_card_ended">Ended · %1$s</string>
     <string name="call_card_missed">Missed call</string>
+    <string name="call_card_ringing">Incoming call</string>
     <string name="battery_pill_level">Battery %1$d %%</string>
     <string name="battery_pill_hint">Plug in the charger</string>
+    <string name="battery_pill_hint_plugged">Check the charger</string>
+    <string name="lock_pill_title">Phone lock in use</string>
+    <string name="lock_pill_hint">When you stop, use “Lock the screen” in REau</string>
     <string name="echo_media_mode">Media mode</string>
     <string name="echo_exit_navigation">Exit navigation</string>
     <string name="action_echo_title">Action name on the dash</string>
@@ -996,16 +1165,104 @@
     <string name="joystick_legend_sub">Shows what each direction does</string>
     <string name="joystick_legend">When the dash changes between its map and media modes, and at the first tap of the projection, a small card shows for 3 seconds in the middle of the picture what each direction of the joystick does in that mode, as set on the joystick page. The dash does not say its mode, so REau learns it from the tap and the card comes with the first tap of the new mode; it does not appear during a call. Off by default; a change applies at once.</string>
 
-    <!-- The tips page ("Dicas"), opened by the lightbulb of the main screen's bar; one title and one text for each tip of Tips.ALL. -->
-    <string name="tips_title">Tips</string>
-    <string name="tip_waze_zoom_title">Turn off Waze\'s automatic zoom</string>
-    <string name="tip_waze_zoom_text">We recommend turning off automatic zoom in the Waze settings. It makes the video heavier for the dash, and the dash screen is too small for the amount of information that automatic zoom shows.</string>
-    <string name="tip_gemini_swap_title">Not using an intercom? Swap Gemini</string>
-    <string name="tip_gemini_swap_text">Gemini talks by voice and needs an intercom in the helmet. If you do not have one, on the Dash joystick screen (Media control, the Down button) you can swap the Gemini action for “Switch map and music”: one tap takes you from the map to the music app and back.</string>
-    <string name="tip_video_fps_title">Why the video does not go above 6 fps</string>
-    <string name="tip_video_fps_text">The dash accepts more frames per second, but the same processor that shows the video also draws the screen and handles the buttons. In tests on the bike, at 8 fps the reserve icon started to flicker, and at 12 fps the dash began to ignore the buttons. At 6 fps everything worked without glitches, so REau never goes above it. Even so, the app comes with the Original pace (4 fps on A, 2 on B), which is lighter on the dash; for a smoother picture, pick REau (6 fps on A, 3 on B) in the \"Video pace\" setting. At either pace, A uses 400 kbps and B uses 200 kbps.</string>
-    <string name="tip_destination_title">Choose the destination on the phone</string>
-    <string name="tip_destination_text">If tapping search on Android Auto does nothing, that is normal: with the projection on, Android Auto does not let you type. Choose the destination in Google Maps on the phone and the route shows up on the dash.</string>
+    <!-- The help of each screen (the "?" in the bar of six screens) and the Help page ("Ajuda"), one title and one text for each question of Help.ALL, and the first steps card. -->
+    <string name="help_title">Help</string>
+    <string name="help_open">Help for this screen</string>
+    <string name="help_intro">Short answers, screen by screen. The same ones as the “?” at the top of several screens.</string>
+    <string name="help_learn_more">Learn more</string>
+    <string name="help_first_steps_button">See the first steps</string>
+    <string name="help_whats_new_button">See what’s new</string>
+    <string name="help_faq_link">See the full FAQ on the website</string>
+    <string name="help_screen_home">Home</string>
+    <string name="help_screen_aa">Android Auto screen</string>
+    <string name="help_screen_joystick">Joystick</string>
+    <string name="help_screen_lock">Screen lock</string>
+    <string name="help_screen_settings">Settings</string>
+    <string name="help_screen_permissions">Permissions and battery</string>
+    <string name="first_steps_title">First steps</string>
+    <string name="first_steps_1">With the bike on, open REau and tap Turn on.</string>
+    <string name="first_steps_2">In the Android Auto that opens, tap “Version” 10 times (first time only) and, in the ⋮ menu, tap “Start head unit server” (it lasts until the phone restarts).</string>
+    <string name="first_steps_3">When Android asks “Connect to device”, tap Connect.</string>
+    <string name="first_steps_4">Allow the Permissions, keep REau out of battery optimization and set the route in Waze.</string>
+    <string name="first_steps_pod_1">Switch the Pod and the phone’s Bluetooth on, open REau and tap Turn on.</string>
+    <string name="first_steps_pod_2">The first time, the Pod shows a PIN on its screen: type it into REau’s “Pod’s PIN” card.</string>
+    <string name="first_steps_video">Watch the video</string>
+    <string name="first_steps_dismiss">Dismiss</string>
+    <string name="whats_new_title">What’s new in %1$s</string>
+    <string name="whats_new_card_text">See what changed in this version.</string>
+    <string name="whats_new_see">See</string>
+    <string name="whats_new_dismiss">Dismiss</string>
+    <string name="help_pocket_title">Phone in your pocket</string>
+    <string name="help_pocket_text">Turn on “REau lock mode” in Settings and tap “Lock the screen” before putting the phone away.</string>
+    <string name="help_one_app_title">Only one dash app</string>
+    <string name="help_one_app_text">Close the other dash app before tapping “Turn on”: only one can use the bike’s Wi-Fi.</string>
+    <string name="help_frozen_title">Picture stopped on the dash</string>
+    <string name="help_frozen_text">It usually comes back by itself. If not, with the bike stopped, switch the ignition off and on.</string>
+    <string name="help_helmet_title">Helmet before REau</string>
+    <string name="help_helmet_text">Bluetooth helmet will not connect? Connect it to the phone before tapping “Turn on”.</string>
+    <string name="help_maps_not_waze_title">Maps instead of Waze</string>
+    <string name="help_maps_not_waze_text">Android Auto does not switch apps by itself: tap Waze on the picture on this screen.</string>
+    <string name="help_destination_title">Search does not work</string>
+    <string name="help_destination_text">With the projection on, Android Auto does not let you type. Choose the destination in Waze or Google Maps on the phone, or speak into the microphone.</string>
+    <string name="help_aa_look_title">Android Auto’s background and theme</string>
+    <string name="help_aa_look_text">In Android Auto’s settings, use no wallpaper; in REau, always use Settings → Theme → “Dark”. REau then tells each screen apart better.</string>
+    <string name="help_mask_title">Dark screen: the Mask</string>
+    <string name="help_mask_text">It darkens what does not reach the dash’s round glass. To use Android Auto on the phone, turn off “Mask” at the top.</string>
+    <string name="help_notifications_title">Notifications on the dash</string>
+    <string name="help_notifications_text">Turn off notifications in Android Auto’s settings (the “Android Auto” shortcut on the home screen).</string>
+    <string name="help_waze_zoom_title">Odd zoom in Waze</string>
+    <string name="help_waze_zoom_text">Turn off Waze’s automatic zoom. By default, “Left” zooms the map out and “Right” zooms in.</string>
+    <string name="help_joystick_profile_title">Three joystick profiles</string>
+    <string name="help_joystick_profile_text">At the top of the Joystick page, choose “Full”, “Map and music, no navigation” or “Map only, with media control”. Each one rewrites the buttons.</string>
+    <string name="help_fixed_buttons_title">Buttons that do not change</string>
+    <string name="help_fixed_buttons_text">In Map mode, “Up” (Exit navigation?) and the “Center button” belong to the dash. If you confirm, the picture returns on a new route or when the bike is turned on again.</string>
+    <string name="help_music_title">Play/pause does nothing</string>
+    <string name="help_music_text">In Map mode the center only opens the media. Put “Play/pause” on the “Center button” of the Media tab. Volume tap on the joystick, with the volume notice on: wait 5 s.</string>
+    <string name="help_screen_off_title">Screen went off in the pocket</string>
+    <string name="help_screen_off_text">In a pocket, the proximity sensor turns the screen off without locking the phone. Out of the pocket, it lights up.</string>
+    <string name="help_black_screen_title">Screen all black</string>
+    <string name="help_black_screen_text">If it cannot feel the pocket, the phone makes the screen black after 5 s in the dark. To bring it back, swipe one finger in a straight line, far across the screen.</string>
+    <string name="help_unlock_title">How to leave the lock</string>
+    <string name="help_unlock_text">Stop the bike and drag the circle all the way, on “Slide to unlock”.</string>
+    <string name="help_power_button_title">Phone’s lock button</string>
+    <string name="help_power_button_text">It locks the phone and Android may close REau. REau’s lock avoids this.</string>
+    <string name="help_profile_title">Profile A or B</string>
+    <string name="help_profile_text">Profile A is the smoothest picture; B is lighter on the Wi-Fi. It switches by itself, by maneuver and speed, with an active route.</string>
+    <string name="help_fps_title">Why only 6 fps?</string>
+    <string name="help_fps_text">Above 6 the dash blinks the reserve icon and, at 12, ignores the buttons. In “Video pace”, “Original” (default) is lighter; “REau”, smoother.</string>
+    <string name="help_no_dash_stop_title">Turn off by itself without the dash</string>
+    <string name="help_no_dash_stop_text">With the bike off, REau turns the projection off by itself after 5, 10 or 20 min. “No limit” keeps it on.</string>
+    <string name="help_lock_mode_title">REau lock mode</string>
+    <string name="help_lock_mode_text">Stops the phone from closing REau. Without the dash, the screen goes off after 5 min (10, if the turn-off is 20 min or no limit).</string>
+    <string name="help_why_each_title">Why each permission?</string>
+    <string name="help_why_each_text">Tap a line to see its reason. The internet is only for the weather and updates; the rest stays between phone and dash.</string>
+    <string name="help_battery_title">Out of battery optimization</string>
+    <string name="help_battery_text">Without this Android may pause REau with the screen off. Tap “Exclude REau from optimization”.</string>
+    <string name="help_brand_steps_title">Steps for your brand</string>
+    <string name="help_brand_steps_text">Tap “Keep REau from being closed: steps for your phone”. Xiaomi, Redmi, POCO, realme, OPPO and OnePlus have steps of their own; other brands, general ones.</string>
+    <string name="help_closed_title">Phone closed REau</string>
+    <string name="help_closed_text">The steps lower the chance, they do not guarantee it. Lock REau in the recent apps (padlock) and do not clear the apps.</string>
+    <string name="help_pod_pairing_title">Pairing with the Pod</string>
+    <string name="help_pod_pairing_text">Switch on the Pod and Bluetooth and tap “Turn on”. REau finds the Pod, asks for the PIN the first time and remembers it after.</string>
+    <string name="help_pod_pin_title">The Pod’s PIN</string>
+    <string name="help_pod_pin_text">The Pod shows a PIN on its screen. Type it in the “Pod’s PIN” card on the home screen: 3 tries, 2 minutes.</string>
+    <string name="help_pod_not_found_title">Pod not found</string>
+    <string name="help_pod_not_found_text">Switch the Pod on, keep the phone’s Bluetooth on and stay close to it. REau searches for 30 minutes and then gives up.</string>
+    <string name="help_pod_gave_up_title">Pod did not connect</string>
+    <string name="help_notifications_pod_title">Notifications on the screen</string>
+    <string name="help_why_each_pod_text">Tap a line to see its reason. The internet is only for the weather and updates; the rest stays between phone and Pod.</string>
+    <string name="applies_next_time_pod">With the projection on, settings tagged LIVE apply right away, and so do the Weather screen and the Android Auto screen. Every other setting applies the next time you turn on.</string>
+    <string name="help_offline_route_pod_title">Route first, offline map</string>
+    <string name="help_offline_route_pod_text">No signal on the way? Set the route before leaving and download the offline map in Google Maps.</string>
+    <string name="help_pod_gave_up_text">REau gives up after 3 refused PINs, 2 minutes with no PIN or 30 minutes without finding the Pod. Switch REau off and on to try again.</string>
+    <string name="help_pod_bluetooth_title">Bluetooth permission</string>
+    <string name="help_pod_bluetooth_text">Allow Nearby devices (Android 12 or newer) or, on Android 10 and 11, the precise location. Without it REau cannot find the Pod.</string>
+    <string name="help_destination_pod_title">Typing a search in full screen</string>
+    <string name="help_destination_pod_text">Tap the key with a box and an arrow, at the top right of the keyboard: it opens the phone’s keyboard. Type and search; the full screen comes back by itself.</string>
+    <!-- The Tripper Pod full screen's one-time tip about the keyboard (first openings; "Got it" is action_understood). -->
+    <string name="pod_hint_text">Small keys? On the keyboard, the key with a box and an arrow opens the phone’s keyboard.</string>
+    <string name="help_pod_sound_title">Sound and microphone</string>
+    <string name="help_pod_sound_text">Music and the navigation voice play on the phone and reach the helmet by Bluetooth. Talk with the microphone button; without a helmet, the wind may disturb it.</string>
     <string name="keepalive_title">Keep REau running</string>
     <string name="keepalive_intro">Some phones close apps running in the background to save battery, even while REau is projecting on the dash, and the ride is left without the dash. These are the steps for your phone to lower the chance of that happening.</string>
     <string name="keepalive_honest">These steps lower the chance but do not guarantee it: each phone maker has its own rules, and an update can change them.</string>
@@ -1027,6 +1284,9 @@
     <string name="action_keepalive_guide">See the steps</string>
     <string name="warn_system_closed_title">The phone closed REau</string>
     <string name="warn_system_closed">The phone’s system closed REau during the ride (%1$s), while it was projecting. That comes from the phone, not from the dash. See how to lower the chance of it happening again.</string>
+    <string name="warn_system_closed_pod">The phone’s system closed REau during the ride (%1$s), while it was projecting. That comes from the phone, not from the Pod. See how to lower the chance of it happening again.</string>
+    <!-- The pod side's version of aa_no_video_warning (the card says nothing of the dash; the title is warn_no_video_title). -->
+    <string name="aa_no_video_warning_pod">The Android Auto screen is black: Android Auto is connected but isn’t sending a picture. The Pod can still follow the route by its arrows. Force stop Android Auto (Settings › Apps › Android Auto › Force stop), then turn REau off and on again. With Android Auto 17.4 or newer, also check that its head unit server is on.</string>
     <string name="keepalive_open_autostart">Open the Autostart screen</string>
     <string name="keepalive_battery_exempt">REau is already exempt from battery optimization, which is the first thing it asks. The steps below are the phone maker’s own, and that exemption does not replace them.</string>
     <string name="keepalive_battery_not_exempt">REau is not yet exempt from battery optimization: do that first (the main screen asks for it, and the permissions page shows it). Then do the steps below, which are the phone maker’s own.</string>
@@ -1041,7 +1301,24 @@
     <string name="keepalive_open_failed">Could not open the phone’s settings. Open Settings, then Apps, then REau, and follow the steps from there.</string>
     <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep; the pause is on ui/ScreenLockScreen. -->
     <string name="group_screen_keep">Phone compatibility</string>
-    <string name="group_experimental">Experimental</string>
+    <string name="group_advanced">Advanced</string>
+    <string name="advanced_sub">Identity on Android Auto, crop and tests</string>
+    <string name="google_head_unit_title">Present as Google’s Desktop Head Unit</string>
+    <string name="google_head_unit_sub">Changes the name REau gives Android Auto</string>
+    <string name="google_head_unit">By default REau presents itself to Android Auto under its own name. Turned on, it presents itself as the Desktop Head Unit, Google’s head unit emulator, which may make Android Auto show apps installed from outside the Play Store; under REau’s name they only appear if you turn on “Unknown sources” in Android Auto’s developer settings. The first time with each name Android Auto may ask for the phone’s permissions again, and it counts from the next time you turn on.</string>
+    <string name="group_on_pod">On the Pod</string>
+    <string name="group_voice">Voice</string>
+    <string name="voice_gemini_title">Android Auto voice (Gemini)</string>
+    <string name="voice_gemini_sub">Talk to the assistant through the helmet headset or the phone</string>
+    <string name="voice_gemini_sub_no_helmet">No helmet connected: the phone’s microphone listens and the wind may disturb it</string>
+    <string name="voice_gemini_sub_no_permission">Microphone permission missing</string>
+    <string name="voice_gemini_info">Lets you talk to Android Auto’s assistant (Gemini): it listens through the helmet’s Bluetooth headset or, without one, the phone’s microphone, and then the wind may disturb it. On by default, but the microphone stays closed until its permission is granted (Permissions shortcut). A change applies the next time you turn on.</string>
+    <string name="caller_sub_pod">The Pod shows when someone calls (it does not show the name)</string>
+    <string name="caller_title_pod">Call alert</string>
+    <string name="spoken_alerts_pod">Speaks the important alerts with Android’s voice, in the helmet headset, like the navigation voice: the phone hot, the battery low and the Pod lost. It lowers the music for a moment while it speaks and never repeats the same phrase within a minute. Off by default; the notifications appear whatever you choose here, and the voice is up to the phone’s text-to-speech engine and its voices.</string>
+    <string name="experimental_only_dash">Tripper Dash only</string>
+    <string name="experimental_both">Works on both panels</string>
+    <string name="experimental_dim_note">The dimmed ones do not apply to the Tripper Pod.</string>
     <string name="lock_mode_title">REau lock mode</string>
     <string name="lock_mode_sub">Some phone brands close REau when the screen is off, and the projection drops. This mode keeps the screen on without unlocking the phone. May use more battery</string>
     <string name="lock_mode_info">Some phone brands close REau when the screen goes off, and the projection drops; this mode keeps the screen on so that does not happen. On, the “Lock the screen” button appears on the main screen (with the dash ready) and, with REau in front, the screen goes into REau’s lock instead of turning off, with no PIN asked; if it goes off anyway (power button), REau lights it again over the lock screen; in a pocket the screen goes off or black without locking the phone. It may use more battery and only works with the projection on.</string>
@@ -1079,6 +1356,143 @@
     <string name="headline_android_auto_repair">Android Auto froze: restart its server</string>
     <string name="sub_aa_repair">Open its settings and stop, then start, its head unit server in the ⋮ menu</string>
     <string name="warn_aa_repair_title">Android Auto froze</string>
-    <string name="aa_repair_warning">Android Auto stopped answering after the USB changed (the cable or the charger). Tap the button, then in Android Auto’s developer settings tap ⋮ and choose \"Stop head unit server\", then ⋮ and \"Start head unit server\" (not \"Exit developer mode\", which is right below). REau connects again by itself.</string>
+    <string name="aa_repair_warning">Android Auto stopped answering after the USB changed (the cable or the charger). Tap the button, then in Android Auto’s developer settings tap ⋮ and choose \"Stop head unit server\", then ⋮ and \"Start head unit server\" (not \"Quit developer mode\", which is right below). REau connects again by itself.</string>
     <string name="lock_aa_repair">Android Auto froze. Stop the bike and unlock to fix it.</string>
+    <string name="update_dev_newer">There is a new REau Dev (%1$s). You have %2$s.</string>
+    <string name="update_dev_up_to_date">You have the latest REau Dev (%1$s).</string>
+    <string name="notif_update_dev_title">There is a new REau Dev</string>
+    <string name="update_checked_at">Checked at %1$s:</string>
+    <string name="update_checked_on">Checked on %1$s:</string>
+    <string name="update_stored_newer">%1$s is available.</string>
+    <string name="update_stored_up_to_date">you are up to date.</string>
+    <string name="update_stored_dev_newer">there is a new REau Dev (%1$s).</string>
+    <string name="update_stored_dev_up_to_date">you have the latest REau Dev.</string>
+    <string name="update_card_title">New version available: %1$s</string>
+    <string name="update_card_title_dev">New REau Dev</string>
+    <string name="update_card_text">Tap See to open the page of the version. Nothing is downloaded or installed.</string>
+    <string name="update_card_text_apk">Tap Download to get the APK with your browser. REau installs nothing by itself: just open the downloaded file.</string>
+    <string name="update_card_download">Download</string>
+    <string name="update_card_see">See</string>
+    <string name="update_card_dismiss">Dismiss</string>
+    <string name="card_own_name">your picture</string>
+    <string name="card_preview_description">The picture selected in the gallery, as the dash receives it</string>
+    <string name="card_preview_unavailable">The preview could not be shown (the phone may be short of memory). Open the Settings again in a moment.</string>
+    <string name="warn_wallpaper_title">The wallpaper’s picture</string>
+    <string name="problem_card_draw">The wallpaper could not be drawn on the dash, not even the default picture. Turn it on again; if it keeps happening, restart the phone.</string>
+    <string name="wallpaper_problem_no_access">REau could not open that picture: Android refused access to it. Choose it again.</string>
+    <string name="wallpaper_problem_not_readable">REau could not read that picture. Choose another one.</string>
+    <string name="wallpaper_problem_unsupported">REau could not open that picture: this phone does not accept its format, or the file is damaged. Choose another one.</string>
+    <string name="wallpaper_problem_too_big">That picture is too large for REau to open. Choose a smaller one.</string>
+    <string name="wallpaper_problem_no_room">There is not enough room on the phone to keep a copy of that picture.</string>
+    <string name="wallpaper_problem_change_not_saved">The change could not be saved: there is no room left on the phone.</string>
+    <string name="wallpaper_problem_missing">The picture chosen for the wallpaper is no longer on the phone. The dash shows the default picture. Choose it again.</string>
+    <string name="wallpaper_problem_old_picture">The picture you chose in an earlier version could not be carried over to the copy REau keeps now. The dash shows the default picture. Choose it again.</string>
+    <string name="wallpaper_problem_draw_failed">REau could not draw the chosen picture. The dash shows the default picture.</string>
+    <string name="wallpaper_problem_too_slow">Reading the chosen picture took too long. The dash shows the default picture.</string>
+    <string name="wallpaper_problem_choice_too_slow">Reading that picture took too long. Try again, or choose another one.</string>
+    <string name="action_wallpaper_adjust">Adjust the picture</string>
+    <string name="wallpaper_example_dusk_road">Road at dusk</string>
+    <string name="wallpaper_example_night_road">Road at night</string>
+    <string name="wallpaper_example_dunes">Dunes at sunset</string>
+    <string name="wallpaper_example_speed_lines">Lines of speed</string>
+    <string name="wallpaper_example_light_rivers">Rivers of light</string>
+    <string name="wallpaper_example_amber_waves">Amber waves</string>
+    <string name="wallpaper_example_relief">Golden relief</string>
+    <string name="wallpaper_example_sepia_plain">Sepia plain</string>
+    <string name="wallpaper_example_misty_forest">Misty forest</string>
+    <string name="wallpaper_example_aurora">Northern lights</string>
+    <string name="wallpaper_editor_title">Adjust the wallpaper</string>
+    <string name="wallpaper_editor_loading">Opening the picture…</string>
+    <string name="wallpaper_editor_unreadable">REau could not open the kept picture. Choose it again on the Wallpaper screen.</string>
+    <string name="wallpaper_editor_canvas">Wallpaper editor. Drag to move the picture, pinch to zoom, double tap to fit it. The bright circle is what the dash shows.</string>
+    <string name="wallpaper_turn">Turn 90°</string>
+    <string name="wallpaper_fit_whole">Whole</string>
+    <string name="wallpaper_fit_height">Height</string>
+    <string name="wallpaper_fit_cover">Cover</string>
+    <string name="wallpaper_zoom_in">Zoom in</string>
+    <string name="wallpaper_zoom_out">Zoom out</string>
+    <string name="wallpaper_center">Center</string>
+    <string name="wallpaper_gallery_yours">Your picture %1$d</string>
+    <string name="wallpaper_gallery_marked">Marked</string>
+    <string name="wallpaper_gallery_slide">Marked, slide %1$d</string>
+    <string name="wallpaper_gallery_unmarked">Not marked</string>
+    <string name="wallpaper_gallery_mark">Mark or unmark %1$s for the dash</string>
+    <string name="wallpaper_interval_title">Change the picture every</string>
+    <string name="wallpaper_interval_10s">10 s</string>
+    <string name="wallpaper_interval_30s">30 s</string>
+    <string name="wallpaper_interval_1m">1 min</string>
+    <string name="wallpaper_interval_5m">5 min</string>
+    <string name="wallpaper_interval_help">The marked pictures take turns on the dash, one after the other, with no fade. The time only counts while the dash is showing the wallpaper.</string>
+    <string name="action_wallpaper_remove">Remove this picture</string>
+    <string name="wallpaper_reset">Reset the adjustments</string>
+    <string name="wallpaper_save">Save</string>
+    <string name="wallpaper_saving">Saving…</string>
+    <string name="wallpaper_saved_live">Saved. The new picture is being sent to the dash.</string>
+    <string name="wallpaper_saved_later">Saved. The dash shows it the next time the wallpaper is turned on.</string>
+    <string name="wallpaper_saved_slides">Saved. The dash shows the new picture whenever its slide is on.</string>
+    <string name="wallpaper_saved_plain">Saved.</string>
+    <string name="side_label_pod">Pod</string>
+    <string name="link_pod_pin_needed">PIN needed</string>
+    <string name="headline_pod_searching">Looking for the Pod</string>
+    <string name="headline_pod_pin_needed">Type the Pod’s PIN</string>
+    <string name="headline_pod_ready">Arrows going to the Pod</string>
+    <string name="headline_pod_lost">Pod lost, trying again</string>
+    <string name="sub_pod_searching">Switch the Pod on and keep Bluetooth on</string>
+    <string name="sub_pod_pin_needed">Type the digits the Pod shows on its screen</string>
+    <string name="sub_pod_ready">Android Auto’s turns on the Pod</string>
+    <string name="sub_pod_lost">REau keeps trying to connect to the Pod</string>
+    <string name="notif_title_pod_searching">Looking for the Pod</string>
+    <string name="notif_text_pod_searching">Trying to connect to the Pod over Bluetooth</string>
+    <string name="notif_title_pod_pin_needed">Pod PIN needed</string>
+    <string name="notif_text_pod_pin_needed">Open REau and type the PIN the Pod shows</string>
+    <string name="notif_title_pod_ready">Pod connected</string>
+    <string name="notif_text_pod_ready">The turn arrows of Android Auto go to the Pod</string>
+    <string name="notif_title_pod_lost">Pod lost</string>
+    <string name="notif_text_pod_lost">The Bluetooth link to the Pod dropped. REau tries again by itself</string>
+    <string name="warn_pod_pin_title">Pod’s PIN</string>
+    <string name="pod_pin_warning">The Pod shows a PIN on its screen. Type it here to pair it with REau.</string>
+    <string name="pod_pin_field">PIN</string>
+    <string name="pod_pin_send">Send PIN</string>
+    <string name="pod_pin_wrong">The Pod did not take that PIN. Type the one it shows now.</string>
+    <string name="link_pod_bluetooth_off">Bluetooth off</string>
+    <string name="headline_pod_bluetooth_off">Bluetooth is off</string>
+    <string name="sub_pod_bluetooth_off">Turn on Bluetooth to find the Pod</string>
+    <string name="notif_title_pod_bluetooth_off">Bluetooth is off</string>
+    <string name="notif_text_pod_bluetooth_off">Turn on Bluetooth: REau looks for the Pod as soon as it is on</string>
+    <string name="warn_pod_bluetooth_title">Bluetooth is off</string>
+    <string name="pod_bluetooth_warning">Turn on the phone’s Bluetooth: the Pod needs it. REau looks for the Pod as soon as it is on.</string>
+    <string name="action_bluetooth_on">Turn on Bluetooth</string>
+    <string name="sub_pod_permission">Allow “Nearby devices” to find the Pod</string>
+    <string name="warn_pod_permission_title">Allow “Nearby devices”</string>
+    <string name="pod_permission_warning">REau needs this permission to find the Pod over Bluetooth. What it finds stays only on the phone.</string>
+    <string name="action_pod_permission">Allow</string>
+    <string name="perm_nearby_title">Nearby devices (Tripper Pod)</string>
+    <string name="perm_nearby_why">Lets REau find the Tripper Pod and connect to it over Bluetooth; it is listed only with the Tripper Pod chosen, and what it finds stays only on the phone.</string>
+    <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>
+    <string name="perm_bluetooth_why">The Bluetooth permissions of Android 10 and 11 for the Tripper Pod; newer Androids use “Nearby devices”.</string>
+    <string name="link_pod_gave_up">Gave up</string>
+    <string name="headline_pod_gave_up">Pod not connected</string>
+    <string name="sub_pod_gave_up">REau stopped trying. Switch REau off and on to try again</string>
+    <string name="sub_pod_not_found">The Pod was not found in 30 minutes. Switch REau off and on to try again</string>
+    <string name="sub_pod_pin_refused">The Pod did not take the PIN. Switch REau off and on to try again</string>
+    <string name="sub_pod_pin_timeout">No PIN was typed in time. Switch REau off and on to try again</string>
+    <string name="notif_title_pod_gave_up">Pod not connected</string>
+    <string name="notif_text_pod_gave_up">REau stopped trying to connect to the Pod. Switch REau off and on to try again</string>
+    <!-- The donation sheet (the heart in the main screen's bar). "Bitcoin" and "Ko-fi" are names and are not translated. -->
+    <string name="donate_bitcoin" translatable="false">Bitcoin</string>
+    <string name="donate_kofi" translatable="false">Ko-fi</string>
+    <string name="donate_title">Support REau</string>
+    <string name="donate_intro">REau is free, ad-free and open source. If it rides with you on the road, a donation of any amount helps keep it going.</string>
+    <string name="donate_bitcoin_sub">Goes direct, no middleman</string>
+    <string name="donate_kofi_sub">Card or PayPal, in the browser</string>
+    <string name="donate_back">Other ways</string>
+    <string name="donate_copy">Copy</string>
+    <string name="donate_wallet">Wallet</string>
+    <string name="donate_copied">Address copied</string>
+    <string name="donate_no_wallet">No Bitcoin wallet found. Copy the address and paste it into your wallet.</string>
+    <string name="donate_hint">When you paste it, check the start and the end of the address.</string>
+    <string name="donate_qr_description">QR code with the Bitcoin address to support REau</string>
+    <!-- The REau logo and the "REau" written as the brand open the project's Instagram (a button; the notice only when nothing on the phone can open it). "Instagram" is a name. -->
+    <string name="brand_instagram">REau on Instagram (@reau.app)</string>
+    <string name="brand_instagram_none">No app found to open Instagram.</string>
 </resources>

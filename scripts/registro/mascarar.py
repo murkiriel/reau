@@ -50,8 +50,9 @@ MASK_MAC = "**:**:**:**:**:**"
 MASK_REDE = "<rede>"
 NOME_MINIMO = 3
 
-# `SSID: "Name"`, `ssid="Name"`, `configKey="Name"WPA_PSK`, `SSID 'Name'`: the quoted name after the keyword.
-_ENTRE_ASPAS = re.compile(r"""(?i)\b(ssid|configKey)(\s*[=:]?\s*)(["'])([^"'\n]*)\3""")
+# `SSID: "Name"`, `ssid="Name"`, `configKey="Name"WPA_PSK`, `SSID 'Name'`: the quoted name after the keyword. The other quote sign may be in the name: a phone's own hotspot is
+# often called after its owner, with an apostrophe, and that is the name of a person. Between single quotes, an apostrophe with a letter on each side is the name's own.
+_ENTRE_ASPAS = re.compile(r"""(?i)\b(ssid|configKey)(\s*[=:]?\s*)(["'])((?<=")[^"\n]*|(?<=')[^'\n]*(?:(?<=[^\W\d_])'(?=[^\W\d_])[^'\n]*)*)\3""")
 # `SSID: Name, BSSID: …` (dumpsys): unquoted, up to the comma or the end of the line; `ssid=Name bssid=…`: one token.
 _COM_VIRGULA = re.compile(r"(?i)\bSSID(\s*:[ \t]*)(?![ \t]*[\"'<*])([^,\n]+?)(?=,|\s*$)")
 _UM_TOKEN = re.compile(r"(?i)\bssid(=)(?![\"'<*])([^\s,\"']+)")

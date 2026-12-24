@@ -122,6 +122,55 @@ class CallCardLayoutTest {
         assertFalse("no space before the ellipsis", fit.text.endsWith(" …"))
     }
 
+    /** [CallCardLayout.fitName] as it was while it could leave half of an emoji before the ellipsis, to hold today's against. */
+    private fun asItWas(name: String, widthOf: (String, Float) -> Float): NameFit {
+        val letters = generateSequence(23f) { it - 1f }.takeWhile { it >= 19f }.firstOrNull { widthOf(name, it) <= 178 }
+        if (letters != null) return NameFit(name, letters)
+        return NameFit((name.length downTo 1).map { name.substring(0, it).trimEnd() + "…" }.firstOrNull { widthOf(it, 19f) <= 178 } ?: "…", 19f)
+    }
+
+    @Test
+    fun `a long name is never cut in the middle of an emoji, and keeps all the whole ones that fit`() {
+        val bike = "\uD83C\uDFCD"
+        var halves = 0
+        // One letter more at a time: the cut falls on the first half of a pair, then on the second
+        for (first in 10..20) {
+            val name = "A".repeat(first) + bike.repeat(6)
+            val fit = CallCardLayout.fitName(name, width(10f))
+            val kept = fit.text.removeSuffix("…")
+            assertEquals(19f, fit.letters, 0f)
+            assertTrue(fit.text, fit.text.endsWith("…") && name.startsWith(kept))
+            assertTrue("$first letters: half an emoji is left", kept.codePoints().noneMatch { it in 0xD800..0xDFFF })
+            assertTrue("$first letters: it fits", width(10f)(fit.text, 19f) <= 178)
+            val next = name.substring(0, name.offsetByCodePoints(kept.length, 1))
+            assertTrue("$first letters: one more whole one would not fit", width(10f)("$next…", 19f) > 178)
+            if (asItWas(name, width(10f)).text.dropLast(1).last().isHighSurrogate()) halves++
+        }
+        assertTrue("the old cut left halves ($halves)", halves >= 3)
+    }
+
+    @Test
+    fun `a name that fits, or that has no emoji, is written as it always was`() {
+        val plain = listOf(
+            "Maria Eduarda da Silva Santos", "José Antônio Conceição", "Ana  Lúcia   (trabalho)", "+55 11 98765-4321", "राजेश कुमार शर्मा", "สมชาย ใจดีมากมาย", "김민수 오토바이 정비소",
+            "Jean-François Lefèvre", "Müller & Söhne GmbH", "الأخ محمد", "e\u0301e\u0301e\u0301 ☎ ❤ ½",
+        )
+        var cut = 0
+        for (per in listOf(3f, 6f, 8.5f, 10f, 14f, 25f, 90f, 200f)) {
+            for (name in plain) for (length in 0..60) {
+                val some = name.repeat(6).take(length)
+                val was = asItWas(some, width(per))
+                assertEquals("$some at $per", was, CallCardLayout.fitName(some, width(per)))
+                if (was.text != some) cut++
+            }
+            for (name in listOf("Zé \uD83C\uDFCD", "\uD83C\uDFCD\uD83C\uDFCD", "Ana \u2764\uFE0F", "\uD83D\uDC68\u200D\uD83D\uDD27 Oficina")) {
+                val was = asItWas(name, width(per))
+                if (was.text == name) assertEquals("$name at $per", was, CallCardLayout.fitName(name, width(per)))
+            }
+        }
+        assertTrue("many of them were cut ($cut)", cut > 1_000)
+    }
+
     @Test
     fun `an absurdly wide font leaves the ellipsis alone, an empty name stays empty`() {
         assertEquals(NameFit("…", 19f), CallCardLayout.fitName("Ana", width(1_000f)))

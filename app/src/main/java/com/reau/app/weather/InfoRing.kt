@@ -67,9 +67,10 @@ enum class RingData(val bit: Int) {
 /**
  * The rider's choices for the ring: which [data] it may say (a mask of [RingData] bits), whether it is a [carousel] that turns from
  * one page to the next every [seconds], or stays on the most urgent one (with danger pages, on the most urgent danger page and, one turn in six, on
- * the most urgent of the others: [InfoRingRotation]).
+ * the most urgent of the others: [InfoRingRotation]). [weather] is "Clima no painel", the one switch of the weather: off, the ring and the title have none, even
+ * with one still kept (the pod mode's Clima screen fetches one), and the phone's own cards stay.
  */
-data class RingOptions(val data: Int = RingData.ALL, val carousel: Boolean = true, val seconds: Int = DEFAULT_SECONDS) {
+data class RingOptions(val data: Int = RingData.ALL, val carousel: Boolean = true, val seconds: Int = DEFAULT_SECONDS, val weather: Boolean = true) {
     val periodMs: Long get() = seconds.coerceIn(SECONDS) * MS_PER_SECOND
 
     companion object {
@@ -284,26 +285,36 @@ object InfoRing {
         val all = quarters(forecast)
         val past = all.lastOrNull { !it.end.isAfter(now) }
         val future = all.filter { it.end.isAfter(now) }
-        fun likely(q: Quarter): Boolean {
-            if (real) return true
-            val hour = q.end.minusMinutes(1).truncatedTo(ChronoUnit.HOURS).toString()
-            val probability = forecast.hourly.firstOrNull { it.timeIso == hour }?.precipitationProbabilityPercent
-            return probability == null || probability >= HOURLY_MIN_PROBABILITY
-        }
-        val raining = wet(past?.mm) || (past == null && wet(forecast.current?.precipitationMm))
-        // The first quarter that changes what is happening now, and when in it: the earliest instant, or half of what is left of it
-        // when it already began.
-        fun change(q: Quarter): Int {
-            val earliest = minutesUntil(now, q.end.minusMinutes(QUARTER_MIN))
-            return wholeMinutes(if (earliest > 0.0) earliest else minutesUntil(now, q.end) / 2.0)
-        }
+        fun likely(q: Quarter): Boolean = real || likelyInItsHour(q, forecast)
+        val wetNow = wetQuarterNow(future, now, ::likely)
+        val raining = wetNow != null || wet(past?.mm) || (past == null && wet(forecast.current?.precipitationMm))
+        fun change(q: Quarter): Int = minutesToChange(q, now)
         if (raining) {
             val stop = future.firstOrNull { !wet(it.mm) || !likely(it) }
-            return Rain.Falling(stop?.let(::change), past ?: future.firstOrNull())
+            return Rain.Falling(stop?.let(::change), wetNow ?: past ?: future.firstOrNull())
         }
         val start = future.firstOrNull { wet(it.mm) && likely(it) } ?: return Rain.None
         val inMin = change(start)
         return if (inMin <= LOOK_AHEAD_MIN) Rain.Starts(inMin, start) else Rain.None
+    }
+
+    /** The quarter that holds this moment, when it has rain ([likely] for an estimated one): a list that begins later has none. */
+    private fun wetQuarterNow(future: List<Quarter>, now: LocalDateTime, likely: (Quarter) -> Boolean): Quarter? {
+        val current = future.firstOrNull()?.takeIf { !it.end.minusMinutes(QUARTER_MIN).isAfter(now) }
+        return current?.takeIf { wet(it.mm) && likely(it) }
+    }
+
+    /** When in [q], the first quarter that changes what is happening now, the change is: the earliest instant, or half of what is left of it when it already began. */
+    private fun minutesToChange(q: Quarter, now: LocalDateTime): Int {
+        val earliest = minutesUntil(now, q.end.minusMinutes(QUARTER_MIN))
+        return wholeMinutes(if (earliest > 0.0) earliest else minutesUntil(now, q.end) / 2.0)
+    }
+
+    /** Whether the hour of [q] has rain likely enough to be said (or no probability at all): asked of the estimated quarters only. */
+    private fun likelyInItsHour(q: Quarter, forecast: PointForecast): Boolean {
+        val hour = q.end.minusMinutes(1).truncatedTo(ChronoUnit.HOURS).toString()
+        val probability = forecast.hourly.firstOrNull { it.timeIso == hour }?.precipitationProbabilityPercent
+        return probability == null || probability >= HOURLY_MIN_PROBABILITY
     }
 
     private fun rainIcon(q: Quarter?, current: CurrentWeather?, raining: Boolean): RingIcon {
@@ -604,7 +615,7 @@ object InfoRing {
         options: RingOptions = RingOptions(),
         phone: PhoneReadings = PhoneReadings(),
     ): RingFrame? {
-        val look = look(snapshot, wallNowMs, monoNowMs, place, units, words, phone)
+        val look = look(snapshot.takeIf { options.weather }, wallNowMs, monoNowMs, place, units, words, phone)
         val pages = look.pages.filter { RingData.shown(options.data, RingData.of(it.kind)) }
         val page = rotation.pick(pages, atMs, options.carousel, options.periodMs) ?: return null
         return RingFrame(page, stale = look.now != null && look.ageMs != null && look.ageMs > STALE_MS, night = night)
@@ -626,7 +637,7 @@ object InfoRing {
         options: RingOptions = RingOptions(),
         phone: PhoneReadings = PhoneReadings(),
     ): List<RingPage> =
-        look(snapshot, wallNowMs, monoNowMs, place, units, words, phone).pages
+        look(snapshot.takeIf { options.weather }, wallNowMs, monoNowMs, place, units, words, phone).pages
             .filter { it.kind in InfoRingTitle.KINDS && RingData.shown(options.data, RingData.of(it.kind)) }
 }
 

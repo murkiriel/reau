@@ -23,10 +23,11 @@ class IdleTouchIsWiredTest {
     @Test
     fun `the activity provides the local with the touched of the idle watch`() {
         val main = source("MainActivity.kt")
-        assertTrue("com.reau.app.ui.LocalUserTouch provides idleWatch::touched" in main)
+        assertTrue("com.reau.app.ui.LocalUserTouch provides idleWatch::riderTouched" in main)
         val provider = main.substringAfter("androidx.compose.runtime.CompositionLocalProvider(").substringBefore(") {")
-        assertTrue(provider, "LocalUserTouch provides idleWatch::touched" in provider && "LocalREauNight" in provider)
-        assertTrue("override fun onUserInteraction() {\n        super.onUserInteraction()\n        idleWatch.touched()" in main)
+        assertTrue(provider, "LocalUserTouch provides idleWatch::riderTouched" in provider && "LocalREauNight" in provider)
+        assertTrue("override fun onUserInteraction() {\n        super.onUserInteraction()\n        idleWatch.riderTouched()" in main)
+        assertTrue("fun IdleLockWatch.riderTouched() {\n    touched()" in source("ui/IdleLockWatch.kt"))
     }
 
     @Test

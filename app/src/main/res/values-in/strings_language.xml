@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Terjemahan tanpa tinjauan penutur asli (16/12/2026). -->
+<resources>
+    <string name="group_language">Bahasa</string>
+    <string name="language_title">Bahasa aplikasi</string>
+    <string name="language_sub">Otomatis mengikuti bahasa ponsel, atau pilih yang lain dari daftar</string>
+    <string name="language_auto">Otomatis</string>
+</resources>

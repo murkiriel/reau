@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reau.app.settings.Fit
+import com.reau.app.settings.FixedCrop
 import com.reau.app.settings.PlanSettings
 import com.reau.app.settings.REauSettings
 import com.reau.app.video.PhonePreview
@@ -179,6 +180,25 @@ class AndroidAutoScreenFitTest {
         confirmReset()
         assertEquals("the reset of a tab is that tab's only", REauSettings.DEFAULT_NAV_FIT, settings.navFit)
         assertEquals(apps, settings.appsFit)
+    }
+
+    // ── "Trocar o recorte automaticamente" ───────────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun withTheAutomaticCropOffTheTabsChooseTheOneCropAndItIsKeptOpen() {
+        val (nav, apps) = settings.navFit to settings.appsFit
+        // The switch is in the settings, "Avançado": on, the screen has neither it nor the line.
+        compose.onNodeWithTag("auto_crop").assertDoesNotExist()
+        compose.onNodeWithTag("auto_crop_off_note").assertDoesNotExist()
+        settings = settings.copy(autoCrop = false)
+        compose.onNodeWithTag("auto_crop_off_note").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("fit_tab_nav").performScrollTo().assertIsSelected()
+        tap("fit_tab_apps")
+        assertEquals(FixedCrop.APPS, settings.fixedCrop)
+        compose.onNodeWithTag("fit_tab_apps").assertIsSelected()
+        settings = settings.copy(autoCrop = true)
+        compose.onNodeWithTag("auto_crop_off_note").assertDoesNotExist()
+        assertEquals("neither crop is touched", nav to apps, settings.navFit to settings.appsFit)
     }
 
     // ── the zoom and the black bands have no counters any more ───────────────────────────────────────────────

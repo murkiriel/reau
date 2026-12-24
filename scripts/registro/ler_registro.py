@@ -170,7 +170,9 @@ contar a última» do resumo; (2) as paradas `[FORCE STOP] … due to finished i
 do código de saída para a seção «PARADAS DE TESTE», numa linha só; o `from pid N` (um `am force-stop` de quem opera, que corta a rodada) continua problema; (3) o «buraco de X s sem quadro (resumo)»
 vem conferido com as janelas `video fps` sem repetição de quadro (o `gap max` do app é entre duas olhadas de 250 ms do laço de vídeo, não entre dois quadros): diz a janela que o confirma ou que
 nenhuma o confirma; (4) a tabela do classificador (`olhadas.py`) lê o `best: MENU 0.897` das linhas `UNSURE` e resume por classe que quase venceu; registro antigo, sem o campo, segue como era. (5) o painel mudo com o Wi-Fi unido (`painel_mudo.py`): por projeção, as retenções do vídeo (`dash silent N s with the Wi-Fi joined: video paused`), as retomadas, o tempo segurado e a
-parte do tempo transmitindo que foi, os reinícios do fluxo com a rampa de quadros-chave pequenos e a reação ao painel mudo que valia (`reaction to a quiet dash: new|old`), para medir o custo nas viagens.
+parte do tempo transmitindo que foi, os reinícios do fluxo com a rampa de quadros-chave pequenos e a reação ao painel mudo que valia (`reaction to a quiet dash: new|old`), para medir o custo nas viagens. (6) a entrada no modo mapa (`entrada_mapa.py`, 09/12/2026): por projeção, a sequência que cada conexão usou (`nav entry: fast (4×100 ms)` com a chave experimental «Entrada rápida no modo mapa» ligada, `nav entry: normal (100/500/500/500 ms)` desligada; desde 16/12/2026 a rápida é a da conexão comum, e o ritmo antigo só vem depois da queda de uma sessão da entrada rápida, o plano B de 18/12/2026, que o resumo conta à parte junto com as quedas, `the quick entry's session fell`; sem a linha, a chave `fastNavEntry=` da `settings in use:`); registro de antes dela, sem nenhuma das duas, segue como era. (7) a luz da tela do modo de bloqueio (`luz_da_tela.py`, 12/12/2026): por projeção, os reacenderes (`wake reason=screenoff after=Ns`, com o tempo apagado real), as esperas de 60 s do caso «o REau não está na frente» (`light wait not-front 60s`), o resumo ao desligar (`light summary now= waited= longest=`) e o maior tempo apagado; os reacenderes depois da espera que vieram com mais de 66 s apagada (`light late after=Ns`, `late=` do resumo); aviso (nos avisos, não nos PROBLEMAS) quando a tela fica apagada por mais de 90 s com o modo ligado (o `lockMode` segue as mudanças no meio da projeção), inclusive a projeção que terminou com a tela apagada, sem nenhuma linha de reacender; registro de antes, sem essas linhas, só conta os reacenderes. (8) a saída do vídeo parada (`saida_video.py`, 15/12/2026): por projeção, o maior envio ao socket (`send_max=`), a maior escrita da gravação do vídeo (`rec_max=`) e o maior tempo em que nada saiu ao painel com o compositor desenhando e o painel vivo (`out_stall=`) das janelas `video fps`, os episódios que o app escreveu (`output stalled N s: …` com as pilhas, `output resumed after N s`); aviso (nos problemas) quando um envio, uma escrita da gravação ou a saída parada chega a 2 s; registro de antes dos campos não diz nada.
+
+Desde 11/12/2026 (o modo Pod, o Tripper Pod por Bluetooth no lugar do painel; `pod.py`): a projeção que tem linhas `[pod]` (e a `settings in use:` sem `tripperPod=false`) ganha a linha do tempo do Pod (procurando, achado, conectado, PIN pedido/recusado/aceito, pronto, perdido, retomou sem PIN, desistiu e o motivo, a versão só quando muda), o resumo (tempo até ficar pronto, quedas, tempo pronto, quadros de tela e quadros por minuto pelas linhas `pod-stats` de 5 s, o `summary:` que o app escreve no fim) e os problemas conhecidos (desistiu, mais de 2 quedas em 10 min, pronto com rota ativa no `aa-stats` e nenhum quadro escrito, nenhum Pod achado em 60 s); as seções que só valem para o painel (teste do item 1a, vídeo, pacotes, gravações, classificador, corridas por chaves, entrada no modo mapa, reação ao painel mudo) não saem para ela. A linha `settings in use:` com `tripperPod=true` (a projeção do modo Pod) conta como envio fixo, não como «anterior às chaves experimentais»; a do painel segue lida como sempre.
 """
 import re
 import sys
@@ -187,15 +189,19 @@ import chaves  # noqa: E402
 import codificador  # noqa: E402
 import corrente  # noqa: E402
 import detalhes  # noqa: E402
+import entrada_mapa  # noqa: E402
 import gps_chave  # noqa: E402
 import gravacoes  # noqa: E402
 import logcat_sistema  # noqa: E402
+import luz_da_tela  # noqa: E402
 import mortes  # noqa: E402
 import numeracao  # noqa: E402
 import olhadas  # noqa: E402
 import painel_mudo  # noqa: E402
+import pod  # noqa: E402
 import proposito  # noqa: E402
 import quedas  # noqa: E402
+import saida_video  # noqa: E402
 import tempo  # noqa: E402
 import thread_principal  # noqa: E402
 import varredura  # noqa: E402
@@ -293,7 +299,9 @@ CARGA_ESFRIA_S = 600.0
 USO_BURACO_S = 900.0
 # The screen of Android Auto, by time (`aa-screen: apps (by the picture: …)`, `… confirmed by the picture`) and the rider's keys on the dash.
 TELA_AA = re.compile(r"^aa-screen: (nav|menu|apps)\b")
-TELA_NOME = {"nav": "mapa", "menu": "menu", "apps": "apps"}
+TELA_NOME = {"nav": "mapa", "menu": "menu", "apps": "apps", "fixo": "recorte único (automático desligado)"}
+# "Trocar o recorte sozinho" (22/12/2026): com ele desligado o app não lê a imagem, e a tela deixa de ser conhecida até ele ser ligado de novo (`automatic crop on, …`).
+RECORTE_AUTOMATICO = re.compile(r"^aa-screen: automatic crop (on|off)\b")
 TECLA_DO_PAINEL = re.compile(r"^button \w+ ")
 TECLA_AVISO = "the dash's notice, ignored"
 TOQUE_NO_CELULAR = "touch down sent to Android Auto"  # the rider's finger on the phone's preview: input as well
@@ -807,6 +815,7 @@ def avisos_da_leitura(caminhos, linhas, janela=None):
     for bloco in projecoes(linhas):
         saida += _apps_provisorio(bloco)
         saida += _informes(bloco)
+        saida += luz_da_tela.avisos(bloco)  # a screen off for more than 90 s with the lock mode on (the app promises about 66 s)
     sem_painel = olhadas.contagem_sem_painel(projecoes(linhas))  # the alarm is silent without a dash; the count of the ones that would alarm keeps a regression visible at home
     if sem_painel:
         saida.append(sem_painel)
@@ -1069,6 +1078,11 @@ def _grupos_de_queda(bloco):
         else:
             grupos.append([x])
     return grupos
+
+
+def _so_android_auto_por_usb(grupo, bloco):
+    """A queda que é só o Android Auto fechando a sessão com a troca de USB (nenhum sinal do Wi-Fi nem do painel no grupo): não é queda de rádio."""
+    return all(_causa_da_queda(x) == "Android Auto caiu" for x in grupo) and any(quedas.SESSAO_AA_FECHOU in x.texto and quedas.troca_de_usb(bloco, x) is not None for x in grupo)
 
 
 def _resumo_da_queda(grupo, bloco):
@@ -1405,7 +1419,7 @@ def _aviso_calor(texto):
 
 _MOTIVO_CARTAO_BATERIA = {
     "charger in": "o carregador foi ligado",
-    "battery above the limit": "a bateria subiu acima de 10 %",
+    "battery above the limit": "a bateria subiu a 20 % ou mais",
     "dash gone, it starts again when the dash is back": "o painel caiu (volta a alternar quando ele reconectar)",
     "projection over": "a projeção acabou",
 }
@@ -1528,8 +1542,11 @@ def linha_do_tempo(linhas):
         ligado_unido = quedas.ligado_unido(bloco, interrupcoes)
         primeiro_quadro = _primeiro_quadro_do_painel(bloco)
         esperas = {id(e[0]): e for e in _esperas(bloco) if e[1] >= ESPERA_NA_LINHA_S}
+        do_pod = pod.eh_do_pod(bloco)  # the Tripper Pod mode: the pod's own timeline and summary, and none of what only the dash has
+        eventos_do_pod = pod.eventos(bloco) if do_pod else {}
         for x in bloco:
             t = x.texto
+            saida += [f"{x.hora}  {texto}" for texto in eventos_do_pod.get(id(x), [])]
             if _com_a_tela(x, bloco) and not _do_desligamento(x, bloco) and not _fim_pedido(x, bloco):
                 saida.append(f"{x.hora}  {_fechou_com_a_tela(x, bloco)}")
                 continue
@@ -1555,7 +1572,13 @@ def linha_do_tempo(linhas):
                     saida.append(f"{x.hora}  bateria {bateria[0]}% → {bateria[-1]}%")
                 saida += [f"{x.hora}  {linha}" for linha in corrente.texto(bloco)]  # the current, the charge and the CPU of the REau (the device line's new fields; nothing in an old log)
                 saida += [f"{x.hora}  {linha}" for linha in gps_chave.texto(bloco)]  # the time the GPS was on because of the speed key (nothing without it)
-                saida += [f"{x.hora}  {linha}" for linha in painel_mudo.texto(bloco)]  # the dash silent with the Wi-Fi joined: the video held, resumed, the restart ramp (nothing in an older log)
+                if do_pod:
+                    saida += [f"{x.hora}  {linha}" for linha in pod.texto(bloco)]  # the pod's times, falls and frames (nothing of the dash's mute reaction or map entry: no dash)
+                else:
+                    saida += [f"{x.hora}  {linha}" for linha in painel_mudo.texto(bloco)]  # the dash silent with the Wi-Fi joined: the video held, resumed, the restart ramp (nothing in an older log)
+                    saida += [f"{x.hora}  {linha}" for linha in saida_video.texto(bloco)]  # the video's way out to the dash: the longest send and recording write, and the episodes in which nothing came out with the compositor drawing (nothing in an older log)
+                    saida += [f"{x.hora}  {linha}" for linha in entrada_mapa.texto(bloco)]  # the sequence of the nav mode's entry each connection used: fast or normal (nothing in an older log)
+                saida += [f"{x.hora}  {linha}" for linha in luz_da_tela.texto(bloco)]  # the lock mode's lights of the screen: at once, after the 60 s wait, and the longest time off (nothing without the lines)
                 presa = _leitura_presa(bloco)
                 if presa:
                     saida.append(f"{x.hora}  {presa}")
@@ -1644,6 +1667,9 @@ def _leitura_presa(bloco):
 VIDEO_5S = re.compile(r"kbps=(\d+) .*?frame=(\d+)B")
 VIDEO_COMPLETA = re.compile(r"full=(true|false)")
 VIDEO_IDR = re.compile(r"idr=(\d+)\(max (\d+)B/(\d+)pkt\)")
+# Since R59 (08/12/2026) the line also has `idr/s=1.00[encoder:2,asked:3]` (who made the keyframes) and `keygap_max=1250` (the longest gap in ms between two keyframes), before `idrcap=`.
+VIDEO_ORIGEM_IDR = re.compile(r"\bidr/s=[\d.]+\[encoder:(\d+),asked:(\d+)\]")
+VIDEO_VAO_IDR = re.compile(r"\bkeygap_max=(\d+)")
 VIDEO_REDUCAO = re.compile(r"reduction (\w+)")
 VIDEO_DESCARTADOS = re.compile(r"(\d+) packets discarded")
 VIDEO_ESPERA_TICK = re.compile(r"tickwait=(\d+)/(\d+)/(\d+)ms")
@@ -1684,6 +1710,12 @@ def _video(bloco):
         if por_ritmo:
             partes.append("quadros-chave por segundo " + ", ".join(
                 f"{ritmo} fps {taxa:.2f}".replace(".", ",") for ritmo, (taxa, _) in sorted(por_ritmo.items())))
+        origem = [m for x in janelas for m in [VIDEO_ORIGEM_IDR.search(x.texto)] if m]
+        if origem:
+            partes.append(f"quadros-chave do codificador {sum(int(m.group(1)) for m in origem)}, pedidos {sum(int(m.group(2)) for m in origem)}")
+        vaos = [int(m.group(1)) for x in janelas for m in [VIDEO_VAO_IDR.search(x.texto)] if m]
+        if vaos:
+            partes.append(f"maior vão entre quadros-chave {max(vaos)} ms")
     reducao = [m.group(1) for x in bloco for m in [VIDEO_REDUCAO.search(x.texto)] if m and x.texto.startswith("video loop start")]
     if reducao:
         partes.append(f"redução {reducao[-1]}")
@@ -1798,10 +1830,21 @@ def _quadros_chave_altos(bloco):
             f"(o esperado é 1 por segundo, no máximo {str(QUADROS_CHAVE_6FPS_MAX).replace('.', ',')}); o codificador conta o intervalo em quadros do fpsHint"]
 
 
+def _marca_de_tela(x):
+    """A tela que a linha `aa-screen:` `x` diz: nav, menu, apps, fixo (o automático desligado), "" (religado: não se sabe até a imagem dizer) ou None (não diz tela)."""
+    if x.etiqueta != "aa-screen":
+        return None
+    m = TELA_AA.match(x.texto)
+    if m:
+        return m.group(1)
+    m = RECORTE_AUTOMATICO.match(x.texto)
+    return None if not m else "fixo" if m.group(1) == "off" else ""
+
+
 def _telas(bloco):
     """As telas do Android Auto da projeção, de cada linha `aa-screen: nav|menu|apps …` (a troca ou a confirmação) até a próxima
     troca ou o fim da projeção: [(tela, primeira linha, fim em s)]. A mesma tela confirmada de novo continua a mesma. Vazio sem nenhuma."""
-    marcas = [(x, m.group(1)) for x in bloco if x.etiqueta == "aa-screen" for m in [TELA_AA.match(x.texto)] if m]
+    marcas = [(x, tela) for x in bloco for tela in [_marca_de_tela(x)] if tela is not None]
     segmentos = []
     for x, tela in marcas:
         if segmentos and segmentos[-1][0] == tela:
@@ -1819,7 +1862,8 @@ def _tela_por_tempo(bloco):
     """`tela por tempo: mapa 12 min 03 s (60%), menu 3 min 00 s (15%), apps 5 min 00 s (25%)`; vazio sem eventos `aa-screen`."""
     soma = {}
     for tela, x, ate in _telas(bloco):
-        soma[tela] = soma.get(tela, 0.0) + tempo.dif(ate, x.segundos)
+        if tela:
+            soma[tela] = soma.get(tela, 0.0) + tempo.dif(ate, x.segundos)
     total = sum(soma.values())
     if total <= 0:
         return ""
@@ -2031,9 +2075,11 @@ def problemas(linhas, caminhos=()):
         saida += _laco_de_reconexao(bloco)
         saida += _sem_imagem(bloco) + _buracos(bloco) + _quedas(bloco) + _temperatura(bloco) + _sem_resposta(bloco)
         saida += _painel_travado(bloco) + _eperm_repetido(bloco) + _eperm_espera(bloco)
-        saida += _envio_por_politica(bloco) + thread_principal.problemas(bloco)
+        saida += _envio_por_politica(bloco) + thread_principal.problemas(bloco) + saida_video.problemas(bloco, f"projeção de {inicio}")
         saida += _apps_sem_tecla(bloco) + _quadros_chave_altos(bloco) + [t for t, do_app in _painel_visto_tarde(bloco) if do_app] + _apps_recorte_errado_problemas(bloco)
         saida += [f"projeção de {inicio}: servidor do AA — {causa}" for causa in _servidor_aa(bloco)[1]]
+        if pod.eh_do_pod(bloco):
+            saida += pod.problemas(bloco, f"projeção de {inicio}")
     saida += _sistema_fechou(linhas, caminhos)
     # The test of item 1a (the Wi-Fi list with the app behind) fails here, with the reasons; its whole account is in `teste_1a`.
     return saida + varredura.problemas_do_teste(varredura.teste_1a(linhas)) + olhadas.problemas(projecoes(linhas))
@@ -2504,19 +2550,32 @@ def _o_que_as_janelas_dizem_do_buraco(bloco, resumo, gap_s):
             "que acharam quadros, então uma olhada atrasada (o laço preso um instante) também o levanta sem quadro nenhum faltar; o índice do vídeo (`video/*.csv`) tira a dúvida")
 
 
-def _interrupcoes_da_imagem(bloco):
-    """As interrupções da imagem pelo registro: [(parou, voltou)] de cada `video loop stop` ao `→ STREAMING` seguinte; `voltou` é None
-    na última, se a projeção acabou sem a imagem voltar (o painel sumiu da varredura com a moto desligada, e o dono desligou)."""
+def _interrupcoes_da_imagem(bloco, de_proposito=None):
+    """As interrupções da imagem pelo registro: [(parou, voltou)] de cada `video loop stop` ao `→ STREAMING` (ou ao `video loop start`, o laço que volta sem sessão nova) seguinte;
+    `voltou` é None na última, se a projeção acabou sem a imagem voltar (o painel sumiu da varredura com a moto desligada, e o dono desligou). O par que o piloto quis de ponta a ponta
+    (a parada do laço dentro do «Sair da navegação» ou do analógico, e a volta dentro do mesmo período: `proposito.periodos`, calculados aqui sem eles) não é interrupção. Sem o fecho pelo
+    `video loop start`, a parada do «Sair» (o laço volta sem `→ STREAMING`, ao soltar o Sair) pareava com o `→ STREAMING` de uma queda de horas depois (ou com nenhum) e escondia a parada
+    de verdade (05/12/2026, 12:00 e 18:27)."""
+    if de_proposito is None:
+        de_proposito = proposito.periodos(bloco)
     saida, parou = [], None
     for x in bloco:
         if "video loop stop" in x.texto and parou is None:
             parou = x
-        elif "→ STREAMING" in x.texto and parou is not None:
+        elif ("→ STREAMING" in x.texto or x.texto.startswith("video loop start")) and parou is not None:
             saida.append((parou, x))
             parou = None
     if parou is not None:
         saida.append((parou, None))
-    return saida
+    return [(p, v) for p, v in saida if v is None or not _de_proposito_de_ponta_a_ponta(de_proposito, p, v)]
+
+
+def _de_proposito_de_ponta_a_ponta(de_proposito, parou, voltou):
+    """A parada do laço de vídeo e a volta dele caem dentro dos períodos de propósito: do começo ao fim (a menos de `SOBREPOSICAO_MIN_S`, as duas horas) a imagem estava fora porque o
+    piloto quis. O par que só começa no período (o enlace caiu no meio e a imagem voltou depois, só com o `→ STREAMING`) não é: a queda é interrupção."""
+    duracao = tempo.dif(voltou.segundos, parou.segundos)
+    coberto = proposito.sobreposicao(de_proposito, parou.segundos, voltou.segundos)
+    return coberto > 0 and coberto >= duracao - proposito.SOBREPOSICAO_MIN_S
 
 
 def _sem_imagem_do_resumo(escuro, resumo, bloco):
@@ -2526,7 +2585,7 @@ def _sem_imagem_do_resumo(escuro, resumo, bloco):
     n, maior = int(escuro.group(1)), tempo.duracao_s(escuro.group(3))
     total = escuro.group(2)
     # Only up to the resumo: the stop that comes with the rider's Desligar, after it, is not in its `dark=`.
-    interrupcoes = _interrupcoes_da_imagem(bloco[:bloco.index(resumo)])
+    interrupcoes = _interrupcoes_da_imagem(bloco[:bloco.index(resumo)], proposito.periodos(bloco))
     final = next(((p, v) for p, v in interrupcoes if v is None), None)
     duracao = 0.0
     # The last interruption is in the `dark=` only if its size fits the figure: never longer than the longest (plus 5 s); and, when the log closed as many interruptions as the count says (or more),
@@ -2580,7 +2639,8 @@ def _sem_imagem_do_resumo(escuro, resumo, bloco):
     if explicado is not None:
         sem_contar += f"; sem contar {explicado[0]['tipo']} {tempo.duracao_texto(explicado[1])}, que o piloto quis (o resumo do app o somou)"
     # Every interruption that came back was an earlier switch-off of the bike (the dash vanished with a steady Wi-Fi and was back minutes later): said so, not a defect.
-    moto = f" {MOTO_DESLIGADA}" if _todas_da_moto(bloco, [i for i in quedas.interrupcoes(bloco, _grupos_de_queda(bloco)) if not i["final"]]) else ""
+    # Only the dash's own interruptions say whether the bike switched off: the Android Auto's that came back (the cable, a USB change) is not the dash's, and the `dark=` does not count it.
+    moto = f" {MOTO_DESLIGADA}" if _todas_da_moto(bloco, [i for i in quedas.interrupcoes(bloco, _grupos_de_queda(bloco)) if not i["final"] and i["tipo"] == "painel"]) else ""
     return [f"{resumo.hora}: painel sem imagem{moto} — {n} {plural}, {total} no total, a maior de {maior_texto} (resumo{sem_contar})"]
 
 
@@ -2817,7 +2877,8 @@ def _cartoes_de_chamada(bloco):
             continue
         fim = next((y for y in bloco[k + 1:] if fim_texto in y.texto), None) or bloco[-1]
         dur = tempo.dif(fim.segundos, x.segundos)
-        tela = next((TELA_NOME[m.group(1)] for y in reversed(bloco[:k]) if y.etiqueta == "aa-screen" for m in [TELA_AA.match(y.texto)] if m), None)
+        marca = next((t for y in reversed(bloco[:k]) for t in [_marca_de_tela(y)] if t is not None), None)
+        tela = TELA_NOME.get(marca) if marca else None
         partes = [f"{tipo} {tempo.dec(dur)} s ({x.hora[:8]} → {fim.hora[:8]})", f"tela {tela or 'sem dado'}"]
         vel = _velocidades(bloco, x.segundos, fim.segundos) or _velocidades(bloco, x.segundos - 15, x.segundos)
         if vel:
@@ -3199,17 +3260,20 @@ def _por_data_e_build(linhas):
     for bloco in projecoes(linhas):
         dia = bloco[0].dia or "sem data"
         build = versoes.get(id(bloco[0])) or "sem versão"
-        n = por.setdefault((dia, build), {"projecoes": 0, "quedas": 0, "fins": 0, "religadas": 0, "segundos": 0.0, "sem_fim": 0})
+        n = por.setdefault((dia, build), {"projecoes": 0, "quedas": 0, "aa": 0, "fins": 0, "religadas": 0, "segundos": 0.0, "sem_fim": 0})
         n["projecoes"] += 1
         n["sem_fim"] += 1 if bloco.sem_fim else 0
         grupos = _grupos_de_queda(bloco)
         religadas = sum(1 for g in grupos if _painel_religou(g, bloco) is not None)  # the bike switched off and on again: told apart from the end of the ride too
         n["religadas"] += religadas
         n["fins"] += sum(1 for g in grupos if _painel_desligou(g, bloco)) - religadas  # the end of the ride (the bike switched off) is told apart from a fall
-        n["quedas"] += len(grupos) - sum(1 for g in grupos if _painel_desligou(g, bloco))
+        so_aa = sum(1 for g in grupos if not _painel_desligou(g, bloco) and _so_android_auto_por_usb(g, bloco))  # told apart: not a fall of the radio
+        n["aa"] += so_aa
+        n["quedas"] += len(grupos) - sum(1 for g in grupos if _painel_desligou(g, bloco)) - so_aa
         n["segundos"] += tempo.dif(bloco[-1].segundos, bloco[0].segundos)
     return [f"{dia[8:10] + '/' + dia[5:7] if len(dia) == 10 else dia}: build {build}: {n['projecoes']} {'projeção' if n['projecoes'] == 1 else 'projeções'}, "
             f"{tempo.duracao_texto(n['segundos'])} ligada{'s' if n['projecoes'] != 1 else ''}, {n['quedas']} {'queda' if n['quedas'] == 1 else 'quedas'}"
+            + (f", {n['aa']} {'queda do Android Auto (troca de USB)' if n['aa'] == 1 else 'quedas do Android Auto (troca de USB)'}" if n["aa"] else "")
             + (f", {n['fins']} {'fim de viagem' if n['fins'] == 1 else 'fins de viagem'}" if n["fins"] else "")
             + (f", {n['religadas']} {'moto desligada e religada' if n['religadas'] == 1 else 'motos desligadas e religadas'}" if n["religadas"] else "")
             + (f", {n['sem_fim']} sem fim registrado" if n["sem_fim"] else "") for (dia, build), n in sorted(por.items())]
@@ -3392,12 +3456,17 @@ def main(argv):
         print("\nPARADAS DE TESTE (o `am instrument` forçou a parada do app ao terminar ou ao começar uma rodada de testes: não é defeito, não conta no código de saída):")
         for t in _resumo_das_paradas_de_teste(testes):
             print(f"  - {t}")
-    teste = varredura.texto_do_teste(varredura.teste_1a(linhas))
+    # The sections that only make sense for the dash leave the Tripper Pod projections out (the pod mode has no dash, no Wi-Fi of it, no video).
+    pod_ids = {id(x) for b in projecoes(linhas) if pod.eh_do_pod(b) for x in b}
+    linhas_do_painel = [x for x in linhas if id(x) not in pod_ids] if pod_ids else linhas
+    blocos_do_painel = projecoes(linhas_do_painel) if pod_ids else projecoes(linhas)
+    so_pod = bool(pod_ids) and not blocos_do_painel  # every projection is the pod's: the lines before each (the service's start) are the pod run's too
+    teste = [] if so_pod else varredura.texto_do_teste(varredura.teste_1a(linhas_do_painel))
     if teste:
         print("\nTESTE DO ITEM 1a (busca de redes com o app atrás):")
         for t in teste:
             print(f"  {t}")
-    todas = corridas(linhas)
+    todas = corridas(linhas_do_painel)
     if todas and any(c["conhecido"] for c in todas):
         print("\nCORRIDAS POR CHAVES EXPERIMENTAIS (critérios na ajuda e em chaves.py):")
         for t in chaves.texto(todas):
@@ -3411,26 +3480,26 @@ def main(argv):
                   f"as outras {len(todas) - fixas} não trazem o estado das chaves (build anterior às chaves experimentais): nada a comparar")
         else:
             print(f"\nCORRIDAS POR CHAVES EXPERIMENTAIS: nenhuma das {len(todas)} projeções traz o estado das chaves (build anterior às chaves experimentais): nada a comparar")
-    pacotes, avisos_do_painel = detalhes.analise(_registros_de(caminhos)[0], projecoes(linhas))
+    pacotes, avisos_do_painel = detalhes.analise(_registros_de(caminhos)[0], blocos_do_painel)
     if pacotes:
         print("\nPACOTES DO PAINEL (registro `[detail]`: o batimento e o grupo 03 de cada conexão):")
         for t in pacotes:
             print(f"  {t}")
     avisos_das_gravacoes = []
     for raiz in gravacoes.raizes_da_coleta(caminhos):
-        gravadas, avisos_de_uma = gravacoes.analise(raiz, linhas, projecoes(linhas))
+        gravadas, avisos_de_uma = gravacoes.analise(raiz, linhas_do_painel, blocos_do_painel)
         avisos_das_gravacoes += avisos_de_uma
         if gravadas:
             print(f"\nGRAVAÇÕES DA COLETA ({raiz.name}: sessions/ e video/):")
             for t in gravadas:
                 print(f"  {t}")
-    leituras = olhadas.secao(projecoes(linhas))
+    leituras = olhadas.secao(blocos_do_painel)
     if leituras:
         print("\nLEITURAS DO CLASSIFICADOR DE IMAGEM (picture look com p < 0,98; só as de p < 0,90, a classe UNSURE, entram no alarme, que está em PROBLEMAS; a faixa de 0,90 a 0,98 é informação):")
         for t in leituras:
             print(f"  {t}")
-    blocos_do_video = projecoes(linhas)
-    video = numeracao.secao(blocos_do_video, ab.configuracao_por_projecao(linhas, blocos_do_video)) if blocos_do_video else []
+    blocos_do_video = blocos_do_painel
+    video = numeracao.secao(blocos_do_video, ab.configuracao_por_projecao(linhas_do_painel, blocos_do_video)) if blocos_do_video else []
     if video:
         print("\nVÍDEO DO PAINEL: NUMERAÇÃO E RECUPERAÇÃO (frame_num dos quadros, chaves do codificador, Recuperar imagem do painel e a chave do vídeo leve; o leitor não sabe quando a imagem congelou, só mostra a vizinhança dos buracos):")
         for t in video:

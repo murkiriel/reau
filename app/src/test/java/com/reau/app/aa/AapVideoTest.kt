@@ -66,12 +66,49 @@ class AapVideoTest {
     fun `a codec configuration message has no timestamp and goes to the decoder from after its type`() {
         val v = video()
         // A real SPS (from the emulator's encoder) and PPS. Where the H.264 starts is found by looking for a start
-        // code at offset 10 first and at offset 2 after, as both projects this comes from do; an SPS of exactly
-        // four bytes would put the PPS's start code at offset 10 and be misread, and no real SPS is that short.
+        // code at the offset of the message's type first (2 for a configuration, 10 for a picture with a timestamp) and at the other after it.
         val config = startCode + bytes(0x67, 0x42, 0x00, 0x29, 0x8D, 0x68, 0x08, 0x42, 0x7E, 0xAE) + startCode + bytes(0x68, 0xCE, 0x01, 0xA8)
 
         assertTrue(v.process(message(11, configType + config)))
         assertArrayEquals(config, decoded.single())
+    }
+
+    @Test
+    fun `a codec configuration with a four-byte SPS, whose PPS start code sits at offset 10, is read from offset 2`() {
+        val v = video()
+        // 00 00 00 01 + 4 bytes of SPS, then the PPS's start code at offset 10 of the message (2 for the type, 4 + 4 for the SPS).
+        val config = startCode + bytes(0x67, 0x42, 0x00, 0x29) + startCode + bytes(0x68, 0xCE, 0x01, 0xA8)
+
+        assertTrue(v.process(message(11, configType + config)))
+        assertArrayEquals("from the SPS, not from the PPS", config, decoded.single())
+    }
+
+    @Test
+    fun `a codec configuration with a start code only at offset 10 is still read from there`() {
+        val v = video()
+        val config = bytes(0, 0, 0, 0, 0, 0, 0, 0) + startCode + bytes(0x67, 0x42, 0x00, 0x29)
+
+        assertTrue(v.process(message(11, configType + config)))
+        assertArrayEquals(config.copyOfRange(8, config.size), decoded.single())
+    }
+
+    @Test
+    fun `a picture with a start code only at offset 2 is still read from there`() {
+        val v = video()
+        val picture = startCode + bytes(0x41, 5, 6, 7)
+
+        assertTrue(v.process(message(11, dataType + picture)))
+        assertArrayEquals(picture, decoded.single())
+    }
+
+    @Test
+    fun `a picture whose timestamp looks like a start code is read from offset 10`() {
+        val v = video()
+        // The timestamp 00 00 00 01 ... puts a start code at offset 2 as well; the type says the picture starts at 10.
+        val picture = startCode + bytes(0x41, 5, 6, 7)
+
+        assertTrue(v.process(message(11, dataType + bytes(0, 0, 0, 1, 0, 0, 0, 0) + picture)))
+        assertArrayEquals(picture, decoded.single())
     }
 
     @Test

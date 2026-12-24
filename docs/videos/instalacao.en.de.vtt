@@ -1,0 +1,118 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:03.467
+REau installieren, Schritt für Schritt
+
+2
+00:00:03.467 --> 00:00:10.667
+1. Lade die APK von der Releases-Seite des Projekts herunter und öffne die Datei, um sie zu installieren
+
+3
+00:00:10.667 --> 00:00:16.267
+Wenn Play Protect meldet, dass es die App blockiert hat, tippe unten auf die Schaltfläche „Got it“
+
+4
+00:00:16.267 --> 00:00:26.933
+Um trotzdem zu installieren, tippe im Play Store auf dein Profilbild, auf Play Protect und auf das Zahnrad. Pausiere die Prüfung, installiere die APK und schalte Play Protect wieder ein
+
+5
+00:00:26.933 --> 00:00:33.200
+2. Öffne REau und scrolle die Nutzungsbedingungen bis zum Ende, oder tippe auf „Scroll to the end“ (Ans Ende scrollen)
+
+6
+00:00:33.200 --> 00:00:35.800
+Tippe dann auf „I accept“ (Gelesen und akzeptiert)
+
+7
+00:00:35.800 --> 00:00:42.333
+3. Erlaube den Standort während der Nutzung der App, um das WLAN des Dashboards zu finden und für Sonne und Wetter
+
+8
+00:00:42.333 --> 00:00:47.267
+Wenn Android fragt, erlaube auch die vorgeschlagenen WLAN-Netzwerke
+
+9
+00:00:47.267 --> 00:00:50.000
+4. Tippe auf „Turn on“ (Einschalten)
+
+10
+00:00:50.000 --> 00:00:53.200
+Erlaube die Benachrichtigungen: Tippe auf „Allow“ (Zulassen)
+
+11
+00:00:53.200 --> 00:01:00.267
+5. Der Android-Auto-Server wird von Hand eingeschaltet: Tippe auf „Open Android Auto settings“ (Einstellungen von Android Auto öffnen)
+
+12
+00:01:00.267 --> 00:01:04.933
+Beim ersten Mal scrollst du ganz nach unten und tippst zehnmal auf „Version“
+
+13
+00:01:04.933 --> 00:01:08.867
+Es erscheint „Enable development settings“ (Entwicklereinstellungen aktivieren). Tippe auf OK
+
+14
+00:01:08.867 --> 00:01:12.333
+Tippe jetzt oben auf dem Bildschirm auf die drei Punkte
+
+15
+00:01:12.333 --> 00:01:14.933
+Tippe auf „Server für Infotainmentsystem starten“
+
+16
+00:01:14.933 --> 00:01:21.600
+Der Entwicklermodus ist nur beim ersten Mal nötig. Danach reicht jedes Mal das Drei-Punkte-Menü
+
+17
+00:01:21.600 --> 00:01:28.133
+6. Geh zurück zu REau. Beim ersten Mal fragt Android „Connect to device“ (Mit Gerät verbinden): Tippe auf „Connect“ (Verbinden)
+
+18
+00:01:28.133 --> 00:01:32.267
+REau verbindet sich mit dem WLAN des Dashboards und zeigt „Connecting“ (Verbindung wird aufgebaut)
+
+19
+00:01:32.267 --> 00:01:36.733
+Mit Android Auto „Active“ (Aktiv) und dem Dashboard „Ready“ (Bereit) zeigt REau „Streaming“ (Streaming läuft)
+
+20
+00:01:36.733 --> 00:01:40.600
+7. Tippe auf dem Startbildschirm auf „Permissions“ (Berechtigungen)
+
+21
+00:01:40.600 --> 00:01:43.200
+Tippe auf „Ask for the missing ones“ (Fehlende anfragen)
+
+22
+00:01:43.200 --> 00:01:47.600
+Android fragt nach dem Mikrofon: Tippe auf „While using the app“ (Bei Nutzung der App)
+
+23
+00:01:47.600 --> 00:01:50.333
+Und nach Anrufen: Tippe auf „Allow“ (Zulassen)
+
+24
+00:01:50.333 --> 00:01:57.467
+8. Damit Android die App bei ausgeschaltetem Bildschirm nicht pausiert, tippe auf „Exclude REau from optimization“ (REau von der Optimierung ausnehmen)
+
+25
+00:01:57.467 --> 00:02:00.467
+Tippe in der Abfrage von Android auf „Allow“ (Zulassen)
+
+26
+00:02:00.467 --> 00:02:04.667
+Zur Kontrolle: Auf dem Bildschirm „Permissions“ (Berechtigungen) sollte überall „Allowed“ (Erlaubt) stehen
+
+27
+00:02:04.667 --> 00:02:09.200
+9. Tippe auf dem Startbildschirm auf „Android Auto screen“ (Android-Auto-Bildschirm)
+
+28
+00:02:09.200 --> 00:02:15.600
+Der „Fit assistant“ (Anpassungsassistent) prüft, ob der Abbiegepfeil und die Geschwindigkeit vollständig auf dem Dashboard zu sehen sind. Tippe auf „Start“
+
+29
+00:02:15.600 --> 00:02:21.267
+Fertig. Gib die Route in Waze ein und steck das Handy weg. Zum Beenden tippst du auf „Turn off“ (Ausschalten)
+

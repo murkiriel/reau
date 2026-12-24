@@ -39,7 +39,15 @@ class DashPairing(private val prefs: SharedPreferences) : JoinMemory {
      */
     override var joinedSsid: String
         get() = prefs.getString(KEY_JOINED, null).orEmpty()
-        set(v) = prefs.edit { putString(KEY_JOINED, v.trim()) }
+        set(v) = prefs.edit {
+            val names = (listOf(v.trim()) + joinedSsids).filter { it.isNotBlank() }.distinct().take(MAX_JOINED)
+            putString(KEY_JOINED_ALL, names.joinToString("\n"))
+            putString(KEY_JOINED, v.trim())
+        }
+
+    /** Two bikes on one phone: the dash joined before the last one is still one Android lets REau join. An install from before the list has [joinedSsid] alone. */
+    override val joinedSsids: List<String>
+        get() = (prefs.getString(KEY_JOINED_ALL, null).orEmpty().split('\n') + joinedSsid).filter { it.isNotBlank() }.distinct()
 
     /**
      * Runs [onChange] each time a value of the pairing is written, by whoever writes it: the settings screen, the search that learns the name, or the projection's service
@@ -65,6 +73,7 @@ class DashPairing(private val prefs: SharedPreferences) : JoinMemory {
     fun forget() = prefs.edit {
         remove(KEY_SSID)
         remove(KEY_JOINED)
+        remove(KEY_JOINED_ALL)
     }
 
     private fun String?.orDefault(default: String): String = if (isNullOrBlank()) default else this
@@ -77,6 +86,10 @@ class DashPairing(private val prefs: SharedPreferences) : JoinMemory {
         private const val KEY_SSID = "ssid"
         private const val KEY_PASSWORD = "password"
         private const val KEY_JOINED = "joined_ssid"
+        private const val KEY_JOINED_ALL = "joined_ssids"
+
+        /** The names [joinedSsids] keeps. */
+        const val MAX_JOINED = 4
         private val KEYS = setOf(KEY_PREFIX, KEY_SSID, KEY_PASSWORD, KEY_JOINED)
 
         private val shared = com.reau.app.util.Once<DashPairing>()

@@ -113,6 +113,12 @@ object ProjectionResume {
         }
     }
 
+    /**
+     * Whether the service is sticky after a change of the settings: the switch of now ([switchOn]) while the projection is [running]; never once the rider's Desligar came ([stopAsked]), whose
+     * steps may still be under way with the projection counted as running.
+     */
+    fun switched(running: Boolean, stopAsked: Boolean, switchOn: () -> Boolean): Boolean = running && !stopAsked && switchOn()
+
     /** What the service answers to a command: the system brings it back after a kill only while the projection is the rider's and running. */
     fun returnFor(resumable: Boolean): Int = if (resumable) Service.START_STICKY else Service.START_NOT_STICKY
 

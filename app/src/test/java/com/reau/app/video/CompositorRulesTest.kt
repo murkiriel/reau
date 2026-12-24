@@ -92,3 +92,40 @@ class CompositorRulesTest {
         assertTrue("the first look", CompositorRules.lookDue(nowMs = 50, lastLookMs = 0, everyMs = 50))
     }
 }
+
+/** The pod's network server asks the compositor for a rectangle of the frame and for a limit of the pace; the dash's asks for neither, and gets the whole picture at Android Auto's own pace. */
+class CompositorWebPodRulesTest {
+    @Test
+    fun `with no limit, the dash's, a picture never waits`() {
+        assertEquals(0L, CompositorRules.webWaitMs(nowNs = 5_000_000L, lastDrawNs = 4_999_999L, minGapMs = 0))
+        assertEquals(0L, CompositorRules.webWaitMs(nowNs = 5_000_000L, lastDrawNs = 5_000_000L, minGapMs = 0))
+        assertEquals("a negative limit is none", 0L, CompositorRules.webWaitMs(nowNs = 5_000_000L, lastDrawNs = 5_000_000L, minGapMs = -3))
+    }
+
+    @Test
+    fun `with a limit a picture waits for what is left of it, rounded up to a whole millisecond`() {
+        val ms = 1_000_000L
+        assertEquals(66L, CompositorRules.webWaitMs(nowNs = 10 * ms, lastDrawNs = 10 * ms, minGapMs = 66))
+        assertEquals(33L, CompositorRules.webWaitMs(nowNs = 43 * ms, lastDrawNs = 10 * ms, minGapMs = 66))
+        assertEquals("a part of a millisecond is a whole one", 1L, CompositorRules.webWaitMs(nowNs = 75 * ms + 1, lastDrawNs = 10 * ms, minGapMs = 66))
+        assertEquals("the time is up", 0L, CompositorRules.webWaitMs(nowNs = 76 * ms, lastDrawNs = 10 * ms, minGapMs = 66))
+        assertEquals("long past", 0L, CompositorRules.webWaitMs(nowNs = 900 * ms, lastDrawNs = 10 * ms, minGapMs = 66))
+    }
+
+    @Test
+    fun `the first picture is drawn at once, and a clock that went back never holds a picture for more than the limit`() {
+        assertEquals(0L, CompositorRules.webWaitMs(nowNs = 1_000L, lastDrawNs = 0L, minGapMs = 66))
+        assertEquals(66L, CompositorRules.webWaitMs(nowNs = 1_000_000L, lastDrawNs = 900_000_000L, minGapMs = 66))
+    }
+
+    @Test
+    fun `the web output shows the whole picture with no rectangle, and the rectangle's own window with one`() {
+        assertEquals(CompositorMath.WHOLE_WINDOW, CompositorMath.webWindow(720, 1280, null))
+        assertEquals("a rectangle that is nothing is the whole picture", CompositorMath.WHOLE_WINDOW, CompositorMath.webWindow(720, 1280, RectPx(0, 0, 0, 10)))
+        assertEquals("with no picture yet", CompositorMath.WHOLE_WINDOW, CompositorMath.webWindow(0, 0, RectPx(0, 0, 10, 10)))
+        val content = RectPx(0, 26, 720, 1228)
+        assertEquals(CompositorMath.texWindow(content, 720, 1280), CompositorMath.webWindow(720, 1280, content))
+        // The same window as the full screen's preview draws for the same rectangle.
+        assertEquals(CompositorMath.previewDraw(720, 1280, 700, 1200, content).window, CompositorMath.webWindow(720, 1280, content))
+    }
+}

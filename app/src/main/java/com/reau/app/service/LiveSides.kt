@@ -6,7 +6,6 @@ import android.graphics.Rect
 import android.net.Network
 import android.os.PowerManager
 import android.os.StatFs
-import androidx.core.net.toUri
 import com.reau.app.R
 import com.reau.app.aa.AaConfig
 import com.reau.app.aa.AaLog
@@ -20,7 +19,21 @@ import com.reau.app.aa.VoiceSource
 import com.reau.app.phone.CallState
 import com.reau.app.aa.AaCommand
 import com.reau.app.aa.NavGuidance
+import com.reau.app.card.CardChoice
 import com.reau.app.card.CardPainter
+import com.reau.app.card.CardShow
+import com.reau.app.card.RoadWallpaper
+import com.reau.app.card.WallpaperChanges
+import com.reau.app.card.WallpaperExamples
+import com.reau.app.card.WallpaperFailure
+import com.reau.app.card.WallpaperGallery
+import com.reau.app.card.WallpaperNotice
+import com.reau.app.card.WallpaperNoticeEpisode
+import com.reau.app.card.WallpaperOverlays
+import com.reau.app.card.WallpaperProblem
+import com.reau.app.card.WallpaperSlideLoop
+import com.reau.app.card.WallpaperSlideshow
+import com.reau.app.card.WallpaperImaging
 import com.reau.app.dash.ActionEchoText
 import com.reau.app.dash.DashPairing
 import com.reau.app.dash.DashPorts
@@ -48,12 +61,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 /**
@@ -89,7 +105,9 @@ internal class LiveSides(
         val linkUp: (Context, CoroutineScope) -> DashLinkUp,
         /** Which part of Android Auto's picture goes where on the dash; null keeps the compositor's own (fill the dome). */
         val mapping: FrameFit.Mapping? = null,
+        /** The card mode's picture (null: Android Auto's mode), and the pictures tried one after another when it cannot be drawn or is too slow ([CardShow]). */
         val card: (() -> Bitmap)? = null,
+        val cardFallbacks: List<() -> Bitmap> = emptyList(),
         /** Who holds the dash's port, if anyone; checked before every try to reach the dash (it waits for REau's own last link to let go of it). */
         val dashPort: () -> DashPorts.PortState = { DashPorts.receivePortState(say = { RideDiagnostics.log("projection", it) }) },
         /** Day or night for Android Auto's night sensor, asked every [nightCheckMs] while the sides live. */
@@ -128,6 +146,8 @@ internal class LiveSides(
             val answer: () -> Unit = {},
             val end: () -> Unit = {},
             val volume: (Int) -> com.reau.app.phone.VolumeChange? = { null },
+            /** Whether [answer] and [end] can be asked by the joystick (its switch and the phone permissions): what the call card offers. */
+            val byJoystick: () -> Boolean = { false },
         )
 
         companion object {
@@ -154,6 +174,7 @@ internal class LiveSides(
                     answer = { phone.answer() },
                     end = { phone.end() },
                     volume = { phone.adjustCallVolume(it) },
+                    byJoystick = { store.load().answerCalls && phone.permitted() },
                 )
             }
 
@@ -171,7 +192,8 @@ internal class LiveSides(
                 val voice: (() -> VoiceSource)? = { PhoneVoice(context) { RideDiagnostics.log("aa", it) } }
                     .takeIf { settings.gemini }
                 return Setup(
-                    dashSocket = { DashSocket(it) },
+                    // Always on the dash's network, never on the default one (a null network is no socket: [DashSocket.onNetwork]).
+                    dashSocket = DashSocket::onNetwork,
                     localSocket = { DashSocket(null, localAddress = it) },
                     aaConfig = settings.aaConfig,
                     aaOptions = AaReceiver.Options(
@@ -197,7 +219,7 @@ internal class LiveSides(
                         recordRolling = true,
                     ).withRider(settings),
                     linkUp = { ctx, scope -> phoneLinkUp(ctx, scope) },
-                    mapping = settings.mappingFor(com.reau.app.aa.AaScreens.watch.screen.value),
+                    mapping = settings.mappingFor(com.reau.app.aa.AaScreens.watch.crop.value),
                     online = { phoneOnline(context) },
                     // The theme read at each ask, so a change while running is followed.
                     night = { isNightNow(context, SettingsStore.open(context).load()) },
@@ -227,26 +249,27 @@ internal class LiveSides(
                 runCatching { context.getSystemService(PowerManager::class.java).currentThermalStatus }.getOrDefault(VideoLoop.THERMAL_UNKNOWN)
 
             /**
-             * The card mode on the phone: as [forPhone], with the picture picked in the settings, or the
-             * legibility card if none was picked or it cannot be read.
+             * The card mode on the phone: as [forPhone], with the rider's own picture (the finished frame [WallpaperStore] keeps in the app's folder: no address, no permission, no
+             * provider on the way), else the default grid, else the legibility card ([CardChoice.tries]); each is tried in its turn when the one before cannot be had or drawn.
              */
             fun forCard(context: Context): Setup {
-                val image = SettingsStore.open(context).load().cardImage
-                return forPhone(context).copy(card = { cardPicture(context, image) })
+                val pictures = cardPictures(context)
+                return forPhone(context).copy(card = pictures.first(), cardFallbacks = pictures.drop(1))
             }
 
-            private fun cardPicture(context: Context, image: String?): Bitmap {
-                // The default card is named with the full edition's id; it is this app's own drawable, whichever edition runs.
-                val uri = if (image == com.reau.app.settings.REauSettings.DEFAULT_CARD) {
-                    "android.resource://${context.packageName}/drawable/grade_medicao"
-                } else {
-                    image
+            /**
+             * The pictures the card mode tries, in order, for the settings as they are now: read again at each call, so a picture changed while the card mode runs is the one drawn
+             * ([redrawCard]). The rider's own is the gallery's picture [slide] (the first of the marked ones when none is said: where the slides begin).
+             */
+            fun cardPictures(context: Context, slide: String? = null): List<() -> Bitmap> {
+                val image = SettingsStore.open(context).load().cardImage
+                val gallery = WallpaperImaging.galleryOf(context)
+                val store = (slide ?: gallery.playlist().firstOrNull())?.let(gallery::store)
+                return CardChoice.tries(image, store?.hasPicture() == true).map { cardTry ->
+                    val make: () -> Bitmap = cardTry.kind?.let { kind -> { CardPainter.of(kind, context, store) } }
+                        ?: { throw WallpaperFailure(cardTry.problem ?: WallpaperProblem.MISSING) }
+                    make
                 }
-                val picked = uri?.let { CardPainter.load(context, it.toUri()) }
-                if (image != null && picked == null) {
-                    RideDiagnostics.warn("projection", "the picked card picture could not be read, the legibility card goes: $image")
-                }
-                return picked?.let(CardPainter::picture) ?: CardPainter.legibility(context.getString(R.string.card_legibility_sample))
             }
 
             private fun phoneLinkUp(context: Context, scope: CoroutineScope): DashLinkUp {
@@ -272,12 +295,16 @@ internal class LiveSides(
 
                         override fun seenInScan(wanted: String, isPrefix: Boolean): Boolean =
                             PhonePlace.mayScan(context) && wifi.seenInLastScan(wanted, isPrefix)
+
+                        override val scanReadable: Boolean get() = PhonePlace.listComes(context)
                     },
                     // With the phone's Wi-Fi radio off no request for the dash's network is made (WifiDashLinkUp.start).
                     radioOn = { wifi.isWifiEnabled() },
                 ).apply {
                     onBindResult = wifi::bindResult
                     wifi.onNetworkAvailable = { bikeNetworkAvailable() }
+                    // The dash's network is gone: the session's sockets, bound to it, send nothing more ([DashSocket.networkLost]).
+                    wifi.onNetworkLost = { lost -> bikeNetworkLost(lost) }
                     // A dash that stays in the scan and refuses every join (its Wi-Fi hung): the rider is told what clears it.
                     // The notice is a sound on the phone, which a helmet and a jacket may muffle: three beeps also go to the phone's output (the headset).
                     wifi.onDashStuck = { stuck ->
@@ -305,6 +332,9 @@ internal class LiveSides(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    // The wallpaper mode: a still picture and nothing over it but the low battery's pill ([WallpaperOverlays]); the dash's maneuver ring is not sent either ([DashSession.wallpaperMode]).
+    private val wallpaper = setup.card != null
+
     // When the joystick last went to Android Auto, to touch its blue focus away a minute later.
     private val focus = com.reau.app.aa.FocusClearer(setup.focusIdleMs)
     private val compositor = DashCompositor { RideDiagnostics.log("compositor", it) }
@@ -328,6 +358,8 @@ internal class LiveSides(
         screen = { com.reau.app.aa.AaScreens.watch.screen.value },
         app = { com.reau.app.aa.AaScreens.watch.app.value },
         log = { RideDiagnostics.log("dash", it) },
+        inTurn = { tuned?.autoCrop == false },
+        lastSent = { com.reau.app.aa.AaScreens.lastAppKey },
     )
 
     // The phone's real state in the heartbeat while the rider's switch is on; `tuned` is read at each beat.
@@ -361,10 +393,13 @@ internal class LiveSides(
             session.networkNow(up.bikeNetwork)
             report(ProjectionEvent.BikeNetworkAvailable)
         }
+        // The dash's Wi-Fi gone: the sockets bound to it go quiet at once, before the machine knows (nothing of theirs may leave by the Wi-Fi the phone joins next).
+        up.onBikeNetworkLost { lost -> session.networkLost(lost) }
         com.reau.app.dash.DashSighting.listener = sightingListener
         WifiRadio.listener = radioListener
         up.onWifiRadio(radioListener)
         up.onFirstJoin { report(ProjectionEvent.DashFirstJoin(it)) }
+        up.onAskSpent { report(ProjectionEvent.DashAskSpent(it)) }
         session.onBindResult = { network, refused -> up.onBindResult?.invoke(network, refused) }
     }
     // The album's picture for the dash's music card (behind its switch), converted once per picture.
@@ -390,6 +425,8 @@ internal class LiveSides(
         ask = { loops.loop?.requestKeyframe("video focus back") == true },
         held = { analogHold.holding },
         nowMs = { android.os.SystemClock.elapsedRealtime() },
+        // The transition of the picture's return begins at once (R01), 400 ms before the keyframe: the ramp and the codec's floor or gradual refresh are in force when it is made.
+        early = { loops.loop?.beginBlackScreenReturn() },
     )
 
     private val analogActuator = object : AnalogHold.Actuator {
@@ -413,7 +450,13 @@ internal class LiveSides(
 
         override fun startLoop() {
             RideDiagnostics.log("projection", "video to the dash starts again: the dash is digital (a new stream, a keyframe first)")
-            loops.start { live.newLoop() }
+            // The loop built now is the return from the analog screen (R01): it opens with small keyframes that climb and its opening is contained.
+            live.analogReturnNext = true
+            try {
+                loops.start { live.newLoop(it) }
+            } finally {
+                live.analogReturnNext = false
+            }
         }
     }
     private val appContext = context.applicationContext
@@ -467,6 +510,9 @@ internal class LiveSides(
     @Volatile private var aaConfig: AaConfig = setup.aaConfig
     @Volatile private var videoSettings: VideoLoop.Settings = setup.video
 
+    // Whether Android Auto's version lets the side bar and its net read this session. Declared before the init block, which follows the bar.
+    private val barChoice = com.reau.app.video.BarChoice { com.reau.app.aa.AndroidAuto.installedVersion(context) }
+
     /**
      * The area the stream really runs in when it is not the one the settings ask for: no encoder took the 528x304 and the loop fell back to the dash's 526x300
      * ([VideoLoop.frame]). The fits are then made for it, as the dash's own are ([fitOf]); null while the stream runs in the area of the settings.
@@ -477,9 +523,8 @@ internal class LiveSides(
     private fun inStreamArea(settings: REauSettings): REauSettings = fallbackArea?.let { settings.copy(videoFrame = it.id) } ?: settings
 
     /** The fit [settings] ask for [screen], made for the area the stream really runs in. */
-    private fun fitOf(settings: REauSettings, screen: com.reau.app.aa.AaScreen = com.reau.app.aa.AaScreens.watch.screen.value): FrameFit.Mapping =
+    private fun fitOf(settings: REauSettings, screen: com.reau.app.aa.AaScreen = com.reau.app.aa.AaScreens.cropScreen()): FrameFit.Mapping =
         inStreamArea(settings).mappingFor(screen)
-    @Volatile private var pendingMapping: FrameFit.Mapping? = null
     private val live = Live()
 
     /** A finger on the preview screen, scaled into the video and sent to Android Auto as a touch. */
@@ -518,7 +563,9 @@ internal class LiveSides(
 
     /** What the legend shows changed (a card came, or its time ran out): the compositor draws it or takes it off. */
     private fun legendChanged() {
-        compositor.setLegend(legend.current())
+        compositor.setLegend(WallpaperOverlays.drawn(wallpaper, legend.current()))
+        // The phone lock's notice waits for the legend to go (BatteryPill).
+        batteryPill.legendChanged(WallpaperOverlays.drawn(wallpaper, legend.current()) != null)
     }
 
     // The volume card on the dash's video ([com.reau.app.dash.VolumeCards]): 2 s after the last step, then the compositor takes it off. Declared before the
@@ -537,7 +584,7 @@ internal class LiveSides(
 
     /** What the volume card shows changed (a step came, or its time ran out): the compositor draws it or takes it off, at once even with the map still. */
     private fun volumeCardChanged() {
-        val showing = volumeCard.current()
+        val showing = WallpaperOverlays.drawn(wallpaper, volumeCard.current())
         compositor.setVolumeCard(showing)
         // The low battery's pill waits for the volume card to go (BatteryPill).
         batteryPill.volumeChanged(showing != null)
@@ -563,11 +610,24 @@ internal class LiveSides(
         if (shown && log) RideDiagnostics.log("dash", step.logLine())
     }
 
+    // The notice of the phone's own lock ([com.reau.app.dash.LockPill]): what goes under the pill below. Declared before it. Its gate reads the eligibility again before it shows.
+    private val lockPill: com.reau.app.dash.LockPill =
+        com.reau.app.dash.LockPill(log = { RideDiagnostics.log("lock-pill", it) }, ask = { lockGate.confirm() })
+    private val lockGate: com.reau.app.dash.LockPillGate = com.reau.app.dash.LockPillGate(
+        lockPill, wallpaper,
+        words = {
+            com.reau.app.dash.CallCards.lockNotice(appContext.getString(R.string.lock_pill_title), appContext.getString(R.string.lock_pill_hint))
+        },
+        later = { action -> scope.launch { action() } },
+        changed = { batteryPill.underChanged() },
+    )
+
     // The pill of the low battery ([com.reau.app.dash.BatteryPill], 26/11/2026): it takes the call card's place on the dash's video, a minute on and a minute out for as long as the
     // service asks for it (the owner's decision of 26/11/2026; it was 5 s once), and gives way to a call card and to the volume card. It sits between the call card's feed and the compositor, so what the feed says reaches the compositor through it. Declared before
     // the call card's feed, which is given its callback, and before the init block.
     private val batteryPill = com.reau.app.dash.BatteryPill(
         show = compositor::setCallCard,
+        under = lockPill,
         schedule = { delayMs, action ->
             val job = scope.launch {
                 delay(delayMs)
@@ -577,17 +637,28 @@ internal class LiveSides(
         },
     )
 
-    override fun showBatteryLow(pct: Int): Boolean = batteryPill.request(
-        com.reau.app.dash.CallCards.batteryNotice(appContext.getString(R.string.battery_pill_level, pct), appContext.getString(R.string.battery_pill_hint)),
+    override fun showBatteryLow(pct: Int, plugged: Boolean): Boolean = batteryPill.request(
+        com.reau.app.dash.CallCards.batteryNotice(
+            appContext.getString(R.string.battery_pill_level, pct),
+            appContext.getString(if (plugged) R.string.battery_pill_hint_plugged else R.string.battery_pill_hint),
+        ),
     )
 
     override fun stopBatteryLow() = batteryPill.stop()
 
+    override fun lockPill(ineligible: () -> String?) = lockGate.look(ineligible)
+
+    override fun endLockPill() = lockGate.end()
+
     // The call card on the dash's video ([com.reau.app.dash.CallCards], [CallCardFeed]): follows Android Auto's word of the calls whatever the switch says; the switch only
     // decides whether it is drawn and whether the dash is still sent the call.
     private val callCard = CallCardFeed(
-        scope, batteryPill::callChanged, { com.reau.app.dash.ActionEchoText.callWords(appContext) }, { RideDiagnostics.log("dash", it) },
+        scope, ::callCardShown, { com.reau.app.dash.ActionEchoText.callWords(appContext) }, { RideDiagnostics.log("dash", it) },
+        byJoystick = { setup.calls.byJoystick() },
     )
+
+    /** What the call card's feed wants on the glass: nothing in the wallpaper mode, else it goes through the pill ([WallpaperOverlays]). */
+    private fun callCardShown(notice: com.reau.app.dash.CallNotice?) = batteryPill.callChanged(WallpaperOverlays.drawn(wallpaper, notice))
 
     /** The switch of the call card ([com.reau.app.settings.REauSettings.callCard]): the session stops sending the dash the call (and clears what it sent), the joystick has the call's keys for it. */
     private fun callCardSwitch(on: Boolean) {
@@ -599,7 +670,9 @@ internal class LiveSides(
     // The map's zoom from the joystick, over the fit last asked for (every remap goes through it); each change is kept and the next
     // projection starts from it.
     private val liveZoom = com.reau.app.video.LiveZoom(setup.zoomMemory)
-    @Volatile private var lastFit: FrameFit.Mapping? = null
+    private val shown = ShownFit(liveZoom, { com.reau.app.aa.AaScreens.watch.crop.value }, com.reau.app.aa.AaScreens.cropHeld) {
+        if (!compositor.setMapping(it)) RideDiagnostics.warn("projection", "the new fit was refused, the picture stays as it was: $it")
+    }
 
     // The web server and what it needs: declared before the init block for the same reason as above.
     @Volatile private var web: com.reau.app.web.WebBridge? = null
@@ -613,7 +686,40 @@ internal class LiveSides(
     }
     private val webPage by lazy { com.reau.app.web.WebPage.load(appContext) }
 
+    /** Where the call's sound goes, one line at each change: read off the Android Auto link's loop, which never waits for the audio service. */
+    private val callRouteLine = CallRouteLine(scope, { com.reau.app.phone.CallAudioRoute.describe(appContext) }) { RideDiagnostics.log("call", it) }
+
+    // What the coroutines launched by the init block read, declared before it: below it they could still be null when a coroutine got there.
+    // The thermal status the video loop's ceiling follows: Android's own (the battery's heat as a second source was tried behind a switch and never acted).
+    private val thermalStatus: () -> Int = { setup.thermalStatus() }
+
+    /** The bike's speed (from the route) and Wi-Fi now, for the stream's 5 s line. */
+    private val linkSample: () -> com.reau.app.stream.LinkSample = {
+        val wifi = DeviceStateReader.bikeWifi(appContext, linkUp.bikeNetwork)
+        com.reau.app.stream.LinkSample(navSpeed.kmhAt(android.os.SystemClock.elapsedRealtime()), wifi?.dbm, wifi?.mbps)
+    }
+
+    /** The maneuver distance and the route's own speed now, for [com.reau.app.stream.StreamGovernor]'s
+     *  live override — both null together without an active route (same feed as [linkSample]'s speed). */
+    private val navSample: () -> com.reau.app.stream.StreamGovernor.NavSample = {
+        val s = tuned
+        val g = guidanceNow
+        com.reau.app.stream.StreamGovernor.NavSample(
+            maneuverProfileEnabled = s?.maneuverFpsProfile == true,
+            speedProfileEnabled = s?.speedFpsProfile == true,
+            distanceToManeuverMeters = g.distanceToManeuverMeters.takeIf { g.active && it >= 0 },
+            // The route's own estimate (the GPS speed as a source was tried behind a switch and never ran with a route).
+            speedKmh = navSpeed.kmhAt(android.os.SystemClock.elapsedRealtime()),
+            mode = s?.navProfileMode ?: com.reau.app.dash.NavProfileMode.PESSIMISTA,
+        )
+    }
+
+    /** What the maneuver ring last did (see [DashSession.onRingChange]); written under every text of the last button. */
+    @Volatile private var ringNote = ""
+
     init {
+        // Before anything of the dash runs: the wallpaper mode never sends the dash's maneuver ring.
+        session.wallpaperMode = wallpaper
         AaLog.sink = { RideDiagnostics.log("aa", it) }
         AaLog.phoneNow = { com.reau.app.data.PhoneNow.text() }
         val card = setup.card
@@ -625,7 +731,7 @@ internal class LiveSides(
             started = compositor.start(com.reau.app.aa.AaVideo.WIDTH, com.reau.app.aa.AaVideo.HEIGHT, setup.video.frame)
             val surface = compositor.inputSurface.takeIf { started }
             setup.mapping?.let {
-                lastFit = it
+                shown.startedWith(it)
                 if (started && !compositor.setMapping(it)) RideDiagnostics.warn("projection", "the saved fit was refused, the dome is filled: $it")
             }
             drivingSide.refresh()
@@ -638,7 +744,8 @@ internal class LiveSides(
                 session.showGuidance(it, noNetwork = noNetwork.without(), imperial = navImperial(), drivingSide = drivingSide.side())
             }
             val guidance: (com.reau.app.aa.NavGuidance) -> Unit = show
-            var options = if (setup.aaConfig.navigation) setup.aaOptions.copy(onNavigation = guidance) else setup.aaOptions
+            var options = setup.aaOptions
+            if (setup.aaConfig.navigation) options = options.copy(onNavigation = guidance, onDistanceSettled = session::onDistanceSettled)
             // Behind their switches: the song and the ringing call go to the dash's own cards.
             if (setup.aaConfig.media) {
                 options = options.copy(onNowPlaying = { session.showNowPlayingCard(it, if (tuned?.dashAlbumArt == true) albumArt else null) })
@@ -649,7 +756,7 @@ internal class LiveSides(
                 options = options.copy(onCaller = { caller ->
                     session.showCallerCard(caller, ProtocolText.context(context).getString(R.string.caller_private))
                     callCard.heard(caller, context.getString(R.string.caller_private))
-                    RideDiagnostics.log("call", com.reau.app.phone.CallAudioRoute.describe(context))
+                    callRouteLine.onChange()
                 })
             }
             // The web server's sound: with the media and guidance sinks announced, Android Auto sends REau its sound;
@@ -670,7 +777,10 @@ internal class LiveSides(
             })
             receiver = surface?.let {
                 AaReceiver(context, setup.aaConfig, it, { state ->
-                    if (state == AaLinkState.ACTIVE) live.applyPendingFit()
+                    if (state == AaLinkState.ACTIVE) {
+                        live.applyPendingFit()
+                        barSession()
+                    }
                     report(ProjectionEvent.AndroidAutoChanged(state))
                     web?.androidAutoChanged(state == AaLinkState.ACTIVE)
                 }, options)
@@ -712,6 +822,7 @@ internal class LiveSides(
             if (setup.settings != null) MainThreadWatch.begin()
         }
         scope.launch { ProjectionMachine.dashLinks(session.state).collect { report(ProjectionEvent.DashChanged(it)) } }
+        session.tellFailures(scope) { report(ProjectionEvent.DashChanged(it)) }
         // The rider's exit from the navigation on the dash stops the video, and a new guidance starts it again.
         session.onProjectionPaused = ::projectionPaused
         // The dash spoke again after a silence in which the video was held: the stream starts again on the running encoder, a small keyframe first (SilenceHold).
@@ -753,7 +864,7 @@ internal class LiveSides(
                     compositor.setInfoRingPlace(place)
                 }
                 // With "Informações no título" the pages are in the dash's title and the ring is not drawn (one or the other).
-                val ringWanted = InfoRingFeed.ringDrawn(tuned?.infoRing == true, tuned?.infoTitle == true)
+                val ringWanted = WallpaperOverlays.infoRing(wallpaper, InfoRingFeed.ringDrawn(tuned?.infoRing == true, tuned?.infoTitle == true))
                 val frame = ring.step(started && InfoRingFeed.shown(ringWanted, session.infoVisible)) { setup.infoRing(rotation) }
                 if (posts.changed(frame)) compositor.setInfoRing(frame)
                 delay(InfoRingFeed.pollMs(ringWanted))
@@ -761,7 +872,7 @@ internal class LiveSides(
         }
         // The app menu's own fit, as Android Auto changes screen (the first value is the screen now)
         val follower = FitFollower({ tuned?.let(::inStreamArea) }, ::remap) { RideDiagnostics.log("projection", it) }
-        if (setup.card == null) scope.launch { com.reau.app.aa.AaScreens.watch.screen.drop(1).collect { follower.on(it); session.ringFollowsScreen(it) } }
+        if (setup.card == null) scope.launch { com.reau.app.aa.AaScreens.watch.crop.drop(1).collect { follower.on(it); session.ringFollowsScreen(it) } }
         // The dash's joystick drives Android Auto (keys and the wheel); every button is logged, known or not.
         // Gemini only where its microphone was given (the switch "Gemini pelo joystick").
         // The rider's joystick page, one tap one action; the calls on the same sides.
@@ -792,11 +903,11 @@ internal class LiveSides(
             session.infoTitle.enabled = setup.settings.infoRing && setup.settings.infoTitle
             session.ringStepMemory = setup.ringStep
             session.ringStep = setup.ringStep?.step ?: 0
-            session.ringFollowsScreen(com.reau.app.aa.AaScreens.watch.screen.value)
-            // What the picture looks like says the screen where the displays did not (a select that opened Waze, say).
-            compositor.onLook = { look ->
-                com.reau.app.aa.AaScreens.watch.look(look, android.os.SystemClock.elapsedRealtime(), com.reau.app.aa.AaApp.of(compositor.lookedScreen))
-            }
+            // Before the rings are told the screen: with the automatic crop off it is the rider's one, from the start.
+            followAutoCrop(setup.settings)
+            session.ringFollowsScreen(com.reau.app.aa.AaScreens.watch.crop.value)
+            // The screen may have been taken just now, before the follower's first look at it: the kept zoom counts from the start.
+            if (started && card == null) shown.again()
         }
         // The music mode (Spotify in front and playing): fed by every change of the screen, the app and the media status, so the moment the music
         // stopped is exact; the joystick asks it at each press. Its switching on and off go to the ride log, with the reason.
@@ -897,9 +1008,52 @@ internal class LiveSides(
         }
         // Behind its switch, and only with Android Auto told of a touch screen.
         if (setup.card == null && setup.aaConfig.touch && setup.settings?.clearAaFocus == true) {
-            val onNavigation = { com.reau.app.aa.AaScreens.watch.screen.value == com.reau.app.aa.AaScreen.NAV }
+            // With the automatic crop off REau does not know the map is in front, and the touch would fall on anything.
+            val onNavigation = { tuned?.clearsFocusOn(com.reau.app.aa.AaScreens.watch.screen.value) == true }
             clearFocusWhenIdle(scope, focus, setup.focusIdleMs, onNavigation) { receiver?.sendInput(it) }
         }
+    }
+
+    /**
+     * "Trocar o recorte automaticamente" ([REauSettings.autoCrop]): off, the screen watch takes the map for everything and nothing reads the
+     * picture (no listener: no shrunk read-back, no net); on, a listener of the looks made now, so a look of before the switch is dropped.
+     */
+    private fun followAutoCrop(settings: REauSettings) {
+        val watch = com.reau.app.aa.AaScreens.watch
+        // A projection with no Android Auto (the wallpaper) has no end that would take the pin back.
+        if (setup.card == null) watch.pin(settings.pinnedScreen)
+        if (!settings.autoCrop) com.reau.app.aa.AaScreens.cropHeld.value = null
+        followBarMap()
+        compositor.onLook = if (settings.autoCrop) pictureLooks(watch.epoch) else null
+    }
+
+    /** An Android Auto session is up: its version is read again, as it updates itself, and the ride log says which net reads. */
+    private fun barSession() {
+        barChoice.read()
+        followBarMap(say = true)
+    }
+
+    /**
+     * "Reconhecer o mapa pela barra do Android Auto" ([REauSettings.barMap]): nothing of it acts with the automatic crop off, nor with an Android Auto under
+     * 18.3 ([com.reau.app.video.BarChoice]). [say]: the ride log gets the session's line.
+     */
+    private fun followBarMap(say: Boolean = false) = barChoice.follow(
+        settings = { tuned },
+        judge = { compositor.barJudge.on = it },
+        barOff = { com.reau.app.aa.AaScreens.watch.barOff() },
+        say = { line: String -> RideDiagnostics.log("aa-screen", line) }.takeIf { say },
+    )
+
+    /** What the picture looks like says the screen where the displays did not (a select that opened Waze, say). */
+    private fun pictureLooks(since: Int): (com.reau.app.video.PictureLook.Kind) -> Unit = { look ->
+        val now = android.os.SystemClock.elapsedRealtime()
+        compositor.barJudge.tell(com.reau.app.aa.AaScreens.watch, look, now, com.reau.app.aa.AaApp.of(compositor.lookedScreen), since)
+    }
+
+    /** The ride log's line of the automatic crop: at the start of each projection and at each change. */
+    private fun sayAutoCrop(settings: REauSettings) {
+        val one = settings.fixedCrop.takeUnless { settings.autoCrop }?.let { "off, one crop for every screen: ${it.name.lowercase()}" }
+        RideDiagnostics.log("aa-screen", "aa-screen: automatic crop ${one ?: "on, the picture says the screen"}")
     }
 
     /**
@@ -948,9 +1102,6 @@ internal class LiveSides(
         session.sendStatusNow()
     }
 
-    /** What the maneuver ring last did (see [DashSession.onRingChange]); written under every text of the last button. */
-    @Volatile private var ringNote = ""
-
     private fun showButton(text: com.reau.app.video.ButtonText) {
         val shown = text.copy(note = ringNote)
         com.reau.app.video.ButtonOverlay.latest = shown
@@ -965,11 +1116,20 @@ internal class LiveSides(
         if (card != null) return showCard(card)
         val running = receiver ?: return
         dialNumber = AaDialNow.started { running.dialSoon() }
+        // Before the first look: an Android Auto updated since the last projection changes what reads it.
+        barChoice.read()
+        followBarMap()
         // The first moments of the screen watch count from this projection's first picture, not from a look at the old one the compositor still holds:
         // the gate is shut and the watch forgotten before Android Auto's decoder can draw (in this order, and both before start).
         compositor.awaitNewPicture()
         com.reau.app.aa.AaScreens.projectionStarting()
         running.start()
+        // The end of the projection before took the rider's one screen with it ([com.reau.app.aa.AaScreens.projection]).
+        tuned?.let {
+            com.reau.app.aa.AaScreens.watch.pin(it.pinnedScreen)
+            if (!it.autoCrop) shown.again()
+            sayAutoCrop(it)
+        }
     }
 
     override fun stopAndroidAuto() {
@@ -1006,7 +1166,7 @@ internal class LiveSides(
         override fun navigationOn() = session.recoveryNavigationOn()
         override fun routeCard() = session.recoveryRouteCard()
         override fun resumeVideo() {
-            if (videoRestarts(session.projectionPaused, started, session.state.value, analogHold.holding)) loops.start { live.newLoop() }
+            if (videoRestarts(session.projectionPaused, started, session.state.value, analogHold.holding)) loops.start { live.newLoop(it) }
         }
         override fun release() = session.recoveryEnd()
         override fun ask() = ProjectionNotification.showPictureQuestion(appContext)
@@ -1033,6 +1193,9 @@ internal class LiveSides(
 
     override val dashVisible: Boolean get() = linkUp.dashVisible
 
+    // The card mode has no Android Auto to hold.
+    override fun dashMayAsk(): Boolean = setup.card == null && linkUp.mayAsk
+
     /**
      * Every video setting applies while running, with no switching off ([LiveTuning]).
      * Without the settings these sides were built from (a test's), only the fit.
@@ -1041,14 +1204,12 @@ internal class LiveSides(
 
     override fun remap(mapping: FrameFit.Mapping) {
         if (setup.card != null || !started) return
-        lastFit = mapping
-        val shown = liveZoom.applyFor(com.reau.app.aa.AaScreens.watch.screen.value, mapping)
-        if (!compositor.setMapping(shown)) RideDiagnostics.warn("projection", "the new fit was refused, the picture stays as it was: $shown")
+        shown.remap(mapping)
     }
 
     /** The joystick's zoom is for the navigation apps: on the menu or another app a step is not taken (the log says so). */
     private fun zoomHere(what: String): Boolean {
-        val screen = com.reau.app.aa.AaScreens.watch.screen.value
+        val screen = com.reau.app.aa.AaScreens.watch.crop.value
         if (com.reau.app.video.LiveZoom.appliesTo(screen)) return true
         RideDiagnostics.log("projection", "joystick zoom $what ignored: the screen is $screen, the zoom is for the navigation apps")
         return false
@@ -1060,7 +1221,7 @@ internal class LiveSides(
         val changed = liveZoom.undoLast()
         val why = "it came with a press of the centre"
         RideDiagnostics.log("projection", "joystick zoom ${liveZoom.percent}% (" + (if (changed) "the step taken back: $why" else "nothing to take back") + ")")
-        if (changed) lastFit?.let(::remap)
+        if (changed) shown.again()
     }
 
     /** The joystick's zoom, one step: the picture sent to the dash a step nearer or farther, its bottom edge kept. */
@@ -1068,7 +1229,7 @@ internal class LiveSides(
         if (!zoomHere("step")) return
         val changed = liveZoom.step(step)
         RideDiagnostics.log("projection", "joystick zoom ${liveZoom.percent}%" + if (changed) "" else " (the end, no change)")
-        if (changed) lastFit?.let(::remap)
+        if (changed) shown.again()
     }
 
     /**
@@ -1076,18 +1237,203 @@ internal class LiveSides(
      * counts as up. The compositor's input has no other producer in the card mode.
      */
     private fun showCard(card: () -> Bitmap) {
-        val surface = compositor.inputSurface.takeIf { started } ?: return
-        val picture = runCatching(card).getOrElse {
-            RideDiagnostics.warn("projection", "the card could not be drawn: $it")
+        val surface = compositor.inputSurface.takeIf { started }
+        if (surface == null) {
+            cardFailed(R.string.problem_compositor, "the card has no surface to be drawn on")
             return
         }
+        // Read before the drawing: a road that changes in between (or could not be told) is drawn again at the next look, never missed.
+        val road = runCatching { roadNow() }.getOrNull()
+        when (val shown = drawCardTries(surface, card, setup.cardFallbacks)) {
+            is CardShow.Result.Drawn -> {
+                // The first picture is on: with two or more marked, the slides go on from it. A picture that came after others says why they did not (and the clock does not say it again
+                // when it comes round to this slide); what was told before stays until the rider dismisses it or chooses the picture again.
+                synchronized(slideLock) {
+                    val slide = currentSlide()
+                    drawnSlide = slide.id
+                    drawnRoad = road
+                    raiseNoted(slide, shown.problem)
+                }
+                report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))
+                startSlides()
+            }
+            is CardShow.Result.NothingDrawn -> cardFailed(R.string.problem_card_draw, "no picture of the card could be drawn: ${shown.problem}")
+        }
+    }
+
+    // Picture after picture until one is drawn, each waited for no longer than CARD_TRY_MS: whatever goes wrong the dash gets a picture, or the rider is told that it cannot.
+    private fun drawCardTries(surface: android.view.Surface, card: () -> Bitmap, fallbacks: List<() -> Bitmap>): CardShow.Result {
+        val tries = (listOf(card) + fallbacks).map { make -> { turn: CardShow.Turn -> drawCard(surface, make(), turn) } }
+        return CardShow.run(tries, CARD_TRY_MS) { index, problem, error ->
+            val why = error?.let { com.reau.app.util.FailureText.of(it) } ?: "too slow"
+            RideDiagnostics.warn("projection", "the card's picture $index could not be drawn: $problem ($why)")
+        }
+    }
+
+    /**
+     * The wallpaper's picture changed with the card mode running: the settings and the kept frame are read again and drawn once more on the compositor's input, which goes on repeating the
+     * last picture, so the session, the dash and the video are not touched. If nothing can be drawn the picture on the dash stays (the projection does not end for it).
+     */
+    override fun redrawCard(): Boolean {
+        if (!wallpaper) return false
+        val surface = compositor.inputSurface.takeIf { started } ?: return false
+        return synchronized(slideLock) {
+            val now = currentSlide()
+            val slide = now.id
+            val road = runCatching { roadNow() }.getOrNull()
+            val pictures = Setup.cardPictures(appContext, slide)
+            when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
+                is CardShow.Result.Drawn -> true.also {
+                    drawnSlide = slide
+                    drawnRoad = road
+                    raiseNoted(now, shown.problem)
+                }
+                is CardShow.Result.NothingDrawn -> {
+                    RideDiagnostics.warn("projection", "the wallpaper's new picture could not be drawn: ${shown.problem}")
+                    false
+                }
+            }
+        }.also { startSlides() }
+    }
+
+    // The slides of the wallpaper: which picture of the gallery is on the dash ([WallpaperSlideshow]), and the one drawn last, both under one lock (a change of the rider's and the clock's own
+    // never draw at the same time, and the last to draw is the one the clock knows).
+    private val slideshow = WallpaperSlideshow()
+    private val slideLock = Any()
+    private var drawnSlide: String? = null
+
+    /** The default road drawn last ([RoadWallpaper]), under [slideLock]; null when the picture is another. */
+    private var drawnRoad: String? = null
+    private var slideJob: Job? = null
+    private val slideNotice = WallpaperNoticeEpisode()
+    private val slideFailures = WallpaperSlideLoop.Failures()
+
+    /** The gallery's picture that is on the dash now, with the marked ones in their order and the interval, as the gallery says now; the clock walks only while the video goes out. */
+    private fun currentSlide(): Slides {
+        val state = WallpaperImaging.galleryOf(appContext).state()
+        val ids = state.playlist(WallpaperExamples.entryIds)
+        val now = android.os.SystemClock.elapsedRealtime()
+        return Slides(slideshow.tick(ids, state.interval.ms, now, showing = loops.loop != null), ids)
+    }
+
+    /** The default road the dash is to have now; null when a picture is marked or the card is the legibility one. */
+    private fun roadNow(): String? {
+        val another = WallpaperImaging.galleryOf(appContext).playlist().isNotEmpty() || SettingsStore.open(appContext).load().cardImage == null
+        return if (another) null else RoadWallpaper.now(appContext)
+    }
+
+    /**
+     * The problem of a picture drawn for the rider's own act (the first picture, or the redraw after a change of theirs) is told at once, as it was, and noted for its slide: when the clock comes round to that
+     * slide with the same problem it is not told a second time ([WallpaperNoticeEpisode.noted]).
+     */
+    private fun raiseNoted(slide: Slides, problem: WallpaperProblem?) {
+        slide.id?.let { slideNotice.noted(it, problem, slide.ids) }
+        problem?.let(WallpaperNotice::raise)
+    }
+
+    /** The picture on the dash (null: none marked) among the marked ones, in the order they come. */
+    private class Slides(val id: String?, val ids: List<String>) {
+        /** The default road the dash is to have ([roadNow]), null when it is not what the dash shows. */
+        var road: String? = null
+    }
+
+    /** The clock of the slides begins, once for this projection: it looks at the clock every second while two or more pictures are marked, and sleeps until the gallery changes while not. */
+    private fun startSlides() {
+        if (slideJob?.isActive == true) return
+        slideJob = scope.launch { runSlides() }
+    }
+
+    private suspend fun runSlides() {
+        val gallery = WallpaperImaging.galleryOf(appContext)
+        while (currentCoroutineContext().isActive) {
+            val seen = WallpaperChanges.version.value
+            // Whatever goes wrong in a step is said in the ride log and the clock goes on: the slides must never end the app.
+            // A round that keeps failing fails every second: the same failure is said once, until a round goes well ([WallpaperSlideLoop.Failures]).
+            val now = runCatching { slideStep(gallery) }.onFailure {
+                val told = slideFailures.told(com.reau.app.util.FailureText.of(it))
+                if (told != null) RideDiagnostics.warn("projection", "a step of the wallpaper's slides failed: $told")
+            }.onSuccess { slideFailures.recovered() }.getOrNull()
+            when (WallpaperSlideLoop.pauseAfter(now?.ids?.size, road = now?.road != null)) {
+                WallpaperSlideLoop.Pause.ROAD_TICK -> withTimeoutOrNull(ROAD_TICK_MS) { WallpaperChanges.version.first { it != seen } }
+                WallpaperSlideLoop.Pause.UNTIL_GALLERY_CHANGES -> WallpaperChanges.version.first { it != seen }
+                WallpaperSlideLoop.Pause.ONE_TICK -> delay(SLIDE_TICK_MS)
+            }
+        }
+    }
+
+    private fun slideStep(gallery: WallpaperGallery): Slides {
+        var changed = false
+        val now = synchronized(slideLock) {
+            currentSlide().also {
+                if (it.id != null && WallpaperSlideLoop.needsDraw(it.id, drawnSlide)) changed = changeSlide(it.id, it.ids)
+                it.road = roadNow()
+                // A road that could not be drawn is not noted: the picture on the dash stays and the next look tries again.
+                val redrawn = WallpaperSlideLoop.needsDraw(it.road, drawnRoad) && changeRoad()
+                if (redrawn || it.road == null) drawnRoad = it.road
+                changed = changed || redrawn
+            }
+        }
+        // The whole new picture goes out as a keyframe (09/12/2026): left to the encoder it came out as a P frame of a median 28 kB and up to 78 kB (the keyframe of this wallpaper is a median 17.7 kB),
+        // and past the cap that only the keyframes are measured against. Asked after the draw, so the frame that answers is the new picture; the same asking as a restart's or the focus's
+        // ([VideoLoop.requestKeyframe]), so the pace's own count starts from it and never asks on top. Only this change of slide: the rider's own edit ([redrawCard]) asks for none.
+        if (changed) loops.loop?.requestKeyframe(SLIDE_KEYFRAME_REASON)
+        // The next one is made ready before its time comes: its frame is read and kept in memory, so the change is the one drawing.
+        slideshow.upcoming(now.ids)?.let { next -> runCatching { CardPainter.own(gallery.store(next)) } }
+        return now
+    }
+
+    /** The dash is given the gallery's picture [id], dry (the next frame is the new picture, nothing between); a slide that cannot be drawn is said once and the one on the dash stays. True when it was drawn. */
+    private fun changeSlide(id: String, ids: List<String>): Boolean {
+        val surface = compositor.inputSurface.takeIf { started } ?: return false
+        drawnSlide = id
+        val pictures = Setup.cardPictures(appContext, id)
+        return when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
+            is CardShow.Result.Drawn -> {
+                RideDiagnostics.log("projection", "the wallpaper's slide changed (${ids.indexOf(id) + 1} of ${ids.size})")
+                // Once for as long as that slide keeps failing: the clock meets the same broken picture at every round (a good slide between does not end it), and the rider is not told again until that slide draws well.
+                slideNotice.after(id, shown.problem, ids)?.let(WallpaperNotice::raise)
+                true
+            }
+            is CardShow.Result.NothingDrawn -> {
+                RideDiagnostics.warn("projection", "the wallpaper's next slide could not be drawn: ${shown.problem}")
+                false
+            }
+        }
+    }
+
+    /**
+     * The default road changed with the sun, the hour or the weather: drawn as a change of slide is, or the picture on the dash stays (the legibility card, the last of the tries, never takes the place
+     * of a road that is up). The log says only a failure, never the change nor which road it is: with the time, the sun would tell where the phone is.
+     */
+    private fun changeRoad(): Boolean {
+        val surface = compositor.inputSurface.takeIf { started } ?: return false
+        val pictures = Setup.cardPictures(appContext)
+        return when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1).dropLast(1))) {
+            is CardShow.Result.Drawn -> true
+            is CardShow.Result.NothingDrawn -> {
+                RideDiagnostics.warn("projection", "the default wallpaper's next picture could not be drawn: ${shown.problem}")
+                false
+            }
+        }
+    }
+
+    // One picture at a time on the compositor's input, and only from a try that was not given up ([CardShow.drawIfCurrent]).
+    private val cardDrawLock = Any()
+
+    /** One picture of the card on the compositor's input; whatever goes wrong goes to [CardShow]. */
+    private fun drawCard(surface: android.view.Surface, picture: Bitmap, turn: CardShow.Turn) = CardShow.drawIfCurrent(cardDrawLock, turn) {
         val canvas = surface.lockCanvas(null)
         try {
             canvas.drawBitmap(picture, null, Rect(0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H), null)
         } finally {
             surface.unlockCanvasAndPost(canvas)
         }
-        report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))
+    }
+
+    /** The card cannot be shown at all: said in the ride log and on the screen, and the projection ends there (it would wait for ever for a picture that does not come). */
+    private fun cardFailed(reason: Int, logLine: String) {
+        RideDiagnostics.error("projection", logLine)
+        report(ProjectionEvent.CardFailed(appContext.getString(reason)))
     }
 
     // The one who looks after the wait for a quiet dash: it steps aside when the wait begins and puts everything back when it ends, by whatever way (quietWaitEnded is idempotent).
@@ -1186,7 +1532,7 @@ internal class LiveSides(
         // The dash shows its analog screen: no video either (the hold starts the stream when the dash is digital again).
         if (!videoWanted(session.projectionPaused, analogHold.holding)) return loops.stop()
         // Any loop left over is stopped before the new one is built (the slot never holds two).
-        loops.start { live.newLoop() }
+        loops.start { live.newLoop(it) }
         // The dash may have gone analog while the loop was being built: the hold looks again.
         analogSignal.trySend(Unit)
     }
@@ -1207,7 +1553,7 @@ internal class LiveSides(
             // that was built is stopped (the session lets no video through then anyway).
             scope.launch(Dispatchers.IO) {
                 if (session.projectionPaused || analogHold.holding) return@launch
-                loops.start { live.newLoop() }
+                loops.start { live.newLoop(it) }
                 if (session.projectionPaused) loops.stop()
                 analogSignal.trySend(Unit)
             }
@@ -1330,36 +1676,12 @@ internal class LiveSides(
                 "battery pill" to { batteryPill.drop() },
                 // A question of the debug build's recovery tool still open ends here as "no answer" (before the scope is cancelled).
                 "recovery" to { recovery?.projectionEnded() },
+                "call route line" to { callRouteLine.close() },
                 "scope" to { scope.cancel() },
                 "compositor" to { compositor.release() },
             ),
         ) { name, e -> RideDiagnostics.warn("projection", "release: $name failed: ${com.reau.app.util.FailureText.of(e)}") }
         if (failed > 0) RideDiagnostics.warn("projection", "release: $failed step(s) failed, the others were carried out")
-    }
-
-
-    // The thermal status the video loop's ceiling follows: Android's own (the battery's heat as a second source was tried behind a switch and never acted).
-    private val thermalStatus: () -> Int = { setup.thermalStatus() }
-
-    /** The bike's speed (from the route) and Wi-Fi now, for the stream's 5 s line. */
-    private val linkSample: () -> com.reau.app.stream.LinkSample = {
-        val wifi = DeviceStateReader.bikeWifi(appContext, linkUp.bikeNetwork)
-        com.reau.app.stream.LinkSample(navSpeed.kmhAt(android.os.SystemClock.elapsedRealtime()), wifi?.dbm, wifi?.mbps)
-    }
-
-    /** The maneuver distance and the route's own speed now, for [com.reau.app.stream.StreamGovernor]'s
-     *  live override — both null together without an active route (same feed as [linkSample]'s speed). */
-    private val navSample: () -> com.reau.app.stream.StreamGovernor.NavSample = {
-        val s = tuned
-        val g = guidanceNow
-        com.reau.app.stream.StreamGovernor.NavSample(
-            maneuverProfileEnabled = s?.maneuverFpsProfile == true,
-            speedProfileEnabled = s?.speedFpsProfile == true,
-            distanceToManeuverMeters = g.distanceToManeuverMeters.takeIf { g.active && it >= 0 },
-            // The route's own estimate (the GPS speed as a source was tried behind a switch and never ran with a route).
-            speedKmh = navSpeed.kmhAt(android.os.SystemClock.elapsedRealtime()),
-            mode = s?.navProfileMode ?: com.reau.app.dash.NavProfileMode.PESSIMISTA,
-        )
     }
 
     /** The settings changed while running, and the video loop made with the latest of them. */
@@ -1384,11 +1706,20 @@ internal class LiveSides(
         @Suppress("CyclomaticComplexMethod") // one branch per field or case of the format it reads or writes
         fun retune(settings: REauSettings) {
             val before = tuned
-            if (setup.card != null || !started || before == null) return remap(fitOf(settings))
+            if (!started || before == null) return remap(fitOf(settings))
+            // The wallpaper mode takes the settings too: with the old ones, the weather or the phone's state switched on or off changed nothing on the dash until the next start.
             tuned = settings
-            val steps = LiveTuning.steps(before, settings)
+            val steps = LiveTuning.steps(before, settings, wallpaper)
             if (steps.isNotEmpty()) RideDiagnostics.log("projection", "settings changed while running: ${steps.joinToString()}")
-            if (LiveTuning.Step.REFIT in steps) remap(fitOf(settings))
+            // Before the fit: the new one is made for the screen in force from now.
+            if (LiveTuning.Step.AUTO_CROP in steps) {
+                // On again: the crop on the glass stays until the picture says the screen, not the apps' for a screen not known yet.
+                if (settings.autoCrop) com.reau.app.aa.AaScreens.cropHeld.value = before.fixedCrop.screen
+                followAutoCrop(settings)
+                sayAutoCrop(settings)
+            }
+            if (LiveTuning.Step.BAR_MAP in steps) followBarMap(say = true)
+            if (LiveTuning.Step.REFIT in steps) shown.changed(fitOf(settings))
             // A burst of changes opens one session, [SessionSettle.IN_USE_MS] after the last, with its values.
             if (LiveTuning.Step.NEW_ANDROID_AUTO_SESSION in steps) {
                 sessionSettle.offer {
@@ -1423,7 +1754,7 @@ internal class LiveSides(
                 session.ringCycleOn = settings.infoRing
                 session.infoInPlace = settings.infoRingInPlace
                 session.infoTitle.enabled = settings.infoRing && settings.infoTitle
-                session.ringFollowsScreen(com.reau.app.aa.AaScreens.watch.screen.value)
+                session.ringFollowsScreen(com.reau.app.aa.AaScreens.watch.crop.value)
             }
             if (LiveTuning.Step.DASH_EXTRAS in steps && settings.weatherWanted && !before.weatherWanted) {
                 scope.launch { runCatching { setup.refreshWeather() } }
@@ -1440,23 +1771,26 @@ internal class LiveSides(
             val config = LiveTuning.sessionConfig(aaConfig, settings)
             soundHeard.clear()
             aaConfig = config
-            pendingMapping = fitOf(settings)
+            // From the settings of now: the switch or the tab may have changed while the session settled.
+            shown.await(fitOf(tuned ?: settings))
             receiver?.reconfigure(config)
         }
 
+        /** Set while the loop being built is the return from the dash's analog screen ([analogActuator]'s start of the loop), so [newLoop] says so to the stream. */
+        @Volatile var analogReturnNext = false
+
         /** Android Auto's new session is up: the compositor takes its picture's size and the fit made for it. */
         fun applyPendingFit() {
-            val mapping = pendingMapping ?: return
-            pendingMapping = null
+            val mapping = shown.takeAwaited() ?: return
             compositor.setSource(com.reau.app.aa.AaVideo.WIDTH, com.reau.app.aa.AaVideo.HEIGHT)
-            remap(mapping)
+            if (setup.card == null && started) shown.arrived(mapping)
         }
 
         /** The pace: the stream to the dash starts again with it (a keyframe first), the dash staying connected. */
         fun newStream(settings: REauSettings) {
             videoSettings = videoSettings.withRider(settings)
             // Only while a loop runs (the panel is there and streaming): a panel that dropped just now is not given a loop again, and a loop built while it dropped is stopped.
-            loops.replace { newLoop() }
+            loops.replace { newLoop(it) }
         }
 
         /**
@@ -1479,12 +1813,16 @@ internal class LiveSides(
          * A video loop started on the dash session, or null when it could not start (no encoder). A loop that did
          * not start would leave the session streaming projection packets with no video behind them, which only
          * the dash's first-ack watchdog would end 15 s later; the session is closed at once instead, so the machine
-         * sees a dropped dash and tries again (a new session, a new encoder) on its own pace.
+         * sees a dropped dash and tries again (a new session, a new encoder) on its own pace. [turn] is its number, from the slot.
          */
-        fun newLoop(): VideoLoop? {
+        fun newLoop(turn: Long): VideoLoop? {
+            val built = session.generation
             val dash = object : VideoLoop.Dash {
                 override fun sendRtp(packet: ByteArray) = session.sendRtp(packet)
+                override fun sendRtp(packet: ByteArray, extraGapNs: Long) = session.sendRtp(packet, extraGapNs)
                 override fun keyframeSent(bytes: Int, packets: Int) = session.keyframeSent(bytes, packets)
+                // The session this loop was built for: a loop of an earlier session never ends a later one.
+                override fun outputStuck(stalledMs: Long) = session.videoOutputStuck(stalledMs, built)
                 override fun keyframeStarting() = session.keyframeStarting()
                 override fun frameSent(bytes: Int, packets: Int, key: Boolean, maxGapNs: Long) = session.frameSent(bytes, packets, key, maxGapNs)
                 override val firstFrameConfirmed: Boolean get() = session.firstFrameConfirmed
@@ -1499,7 +1837,10 @@ internal class LiveSides(
                 fpsTest = { tuned?.fpsTestRate },
                 // The first keyframe that goes to the dash after the video focus came back says its time ([com.reau.app.stream.FocusReturnKeyframe]; every build).
                 onKeyframeOut = { focusReturn.keyframeOut(android.os.SystemClock.elapsedRealtime()) },
+                turn = turn,
             )
+            // The loop built for the dash's return from its analog screen says so before it starts (R01): its opening is contained and its first keyframes start small.
+            if (analogReturnNext) fresh.returningFromAnalog()
             if (fresh.start()) {
                 followFallback(fresh.frame)
                 return fresh
@@ -1557,6 +1898,18 @@ private const val WAITING_POLL_MS = 250L
 
 /** The ring's switch and the dash's ring are looked at every [InfoRingFeed.POLL_MS]; what it says every [RING_TICKS_PER_LOOK] looks (a second): pages turn every few seconds (seven by default, five to thirty). */
 private const val RING_TICKS_PER_LOOK = 20
+
+/** The longest the card mode waits for one picture to be made and drawn before it goes on to the next ([CardShow]): the frame is a file of the app's own, so it is a fraction of this. */
+private const val CARD_TRY_MS = 4_000L
+
+/** How often the clock of the wallpaper's slides is looked at while there are two or more of them. */
+private const val SLIDE_TICK_MS = 1_000L
+
+/** How often the default road is looked at: the sun and the weather move slowly, and half a minute late is not seen. */
+private const val ROAD_TICK_MS = 30_000L
+
+/** The reason a change of slide gives for its keyframe, in the ride log and in the window's list of who asked. */
+private const val SLIDE_KEYFRAME_REASON = "slide change"
 private const val FOCUS_CHECKS = 4
 private const val FOCUS_TICK_MIN_MS = 50L
 private const val FOCUS_TICK_MAX_MS = 1_000L
@@ -1586,6 +1939,8 @@ private fun phoneOnline(context: Context): Boolean = runCatching {
 /** Android Auto's guidance on the dash's own nav bubble; none hides the bubble again. */
 private fun DashSession.showGuidance(guidance: NavGuidance, noNetwork: Boolean, imperial: Boolean, drivingSide: DrivingSide) {
     val nav = AaManeuvers.toDash(guidance, noNetwork, imperial = imperial, drivingSide = drivingSide)
+    // Asked at every guidance, the ones with no route too: a new maneuver comes before its distance, and the card before stays until it does.
+    val keepMs = keepCardMs(guidance)
     // For the projection's resumo: the numbers Android Auto sent that no glyph answers (a rerouting shows the compass whatever the number is).
     if (guidance.active) {
         val summary = com.reau.app.data.ProjectionSummary.current
@@ -1600,6 +1955,7 @@ private fun DashSession.showGuidance(guidance: NavGuidance, noNetwork: Boolean, 
             // Seconds from Android Auto go as they are; without them the session takes the time left from the arrival it shows.
             guidance.timeToArrivalSeconds.takeIf { it >= 0 } ?: com.reau.app.dash.protocol.DashCommands.REMAINING_OMIT, nav.next,
             clock = java.time.LocalTime.now(),
+            keepMs = keepMs,
         )
     }
 }

@@ -1,9 +1,11 @@
 package com.reau.app.ui
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -53,7 +55,7 @@ class MainScreenCardTest {
         show(MainUiState(cardRunning()))
         text("status", "Wallpaper no painel")
         side("side_picture", "IMAGEM", "wallpaper de legibilidade")
-        side("side_dash", "PAINEL", "Pronto")
+        side("side_dash", "DASH", "Pronto")
         compose.onNodeWithTag("side_android_auto").assertDoesNotExist()
         compose.onNodeWithTag("server_warning").assertDoesNotExist()
     }
@@ -65,9 +67,10 @@ class MainScreenCardTest {
     }
 
     @Test
-    fun aRidersPictureIsNamed() {
+    fun aRidersPictureIsCalledWallpaperToo() {
         show(MainUiState(cardRunning(), cardName = "grade_300x180.png"))
-        side("side_picture", "IMAGEM", "imagem escolhida (grade_300x180.png)")
+        side("side_picture", "IMAGEM", "Wallpaper")
+        compose.onAllNodesWithText("imagem escolhida", substring = true).assertCountEquals(0)
     }
 
     @Test

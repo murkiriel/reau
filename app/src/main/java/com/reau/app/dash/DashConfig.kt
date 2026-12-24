@@ -26,13 +26,13 @@ object DashConfig {
     /**
      * What every build runs, with nothing to choose (owner's decision of 20/11/2026, after the ride that showed the dash does not stretch a smaller picture,
      * freezes its decoder when the size changes with the video running, ignores the buttons at 12 fps and flickers the reserve icon at 8): profile A is
-     * 6 fps in REau's pace (the default is the Original one, 4/2, since 21/11/2026: the dash froze on the bike and there is no definitive fix yet) at a 400 kbps ceiling, constant, a keyframe every second, in the [VIDEO_FRAME] picture. Profile B (the navigation's reduced tier) is half of A's
-     * PACE, 3 fps, at the same ceiling: the bitrate is never halved by a tier, by a still picture or by the start ramp. The encoder is built once for A's
+     * 6 fps in REau's pace (the default is the Original one, 4/2, since 21/11/2026: the dash froze on the bike and there is no definitive fix yet) at a 400 kbps ceiling, constant, a keyframe every second, in the [VIDEO_FRAME] picture. Profile B (the navigation's reduced tier) is
+     * 4 fps in REau's pace (the owner's decision of 16/12/2026; it was 3, half of A's) at the bitrate of its own ([PROFILE_REDUCED_LIGHT_BPS]): the bitrate is never halved by a tier, by a still picture or by the start ramp. The encoder is built once for A's
      * pace; B only feeds it fewer frames, so a change of tier never replaces the encoder. [PROFILE_FULL_FPS] is also the most any screen is paced at.
      */
     const val PROFILE_FULL_FPS = 6
     const val PROFILE_FULL_BPS = 400_000
-    const val PROFILE_REDUCED_FPS = 3
+    const val PROFILE_REDUCED_FPS = 4
     const val PROFILE_KEYFRAME_SEC = 1
 
     /**
@@ -40,6 +40,14 @@ object DashConfig {
      * 200 kbps in B, where it was the same as A's before. A keeps its own; the keyframe's regulator ([com.reau.app.dash.video.KeyframeCap]) scales this one in B.
      */
     const val PROFILE_REDUCED_LIGHT_BPS = 200_000
+
+    /**
+     * The bitrates of the debug build's "Vídeo mais forte" (R86, the owner's request of 06/12/2026, made a bitrate alone on 16/12/2026; off by default): profile A at 512 kbps (400 kbps otherwise) and profile B
+     * at 256 kbps (200 kbps otherwise), in both video paces. The rate of the frames is the one of the pace picked ([com.reau.app.settings.VideoPace]), never changed by it. Only a debug build can turn it on
+     * ([com.reau.app.settings.REauSettings.strongerVideoInUse]). The 50 kB cap of a keyframe and the contained transitions ([com.reau.app.dash.video.TransitionGuard]) hold with it as without it.
+     */
+    const val STRONG_FULL_BPS = 512_000
+    const val STRONG_REDUCED_BPS = 256_000
 
     /**
      * The other pace the rider can pick ([com.reau.app.settings.VideoPace.ORIGINAL], 20/11/2026): profile A at 4 fps and profile B, its exact half, at 2 fps,

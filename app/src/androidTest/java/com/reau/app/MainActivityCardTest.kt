@@ -70,13 +70,13 @@ class MainActivityCardTest {
     }
 
     @Test
-    fun theMainScreenNamesThePickedPicture() {
-        SettingsStore.open(context).save(REauSettings(cardImage = "file:///sdcard/grade.png"))
+    fun theMainScreenCallsThePickedPictureWallpaper() {
+        SettingsStore.open(context).save(REauSettings(cardImage = REauSettings.OWN_CARD))
         compose.activityRule.scenario.recreate()
         compose.onNodeWithTag("card").performScrollTo().performClick()
         compose.waitUntil(10_000) { ProjectionService.projection.value.phase == Phase.RUNNING }
         compose.waitUntil(5_000) {
-            runCatching { compose.onNodeWithTag("side_picture").assertTextContains("imagem escolhida (grade.png)") }.isSuccess
+            runCatching { compose.onNodeWithTag("side_picture").assertTextContains("Wallpaper") }.isSuccess
         }
     }
 }

@@ -13,8 +13,8 @@ import java.util.TimeZone
 /**
  * The experimental switches went on 20/11/2026 (the logs of 10 to 20/11 showed none of them acting, and one making the freeze last longer): the
  * settings, the store, the ride log, the screen, the texts and the code behind them are gone, and each behaviour stayed as it was with the switch off.
- * "Anunciar como moto" (AnnounceMotorcycleTest) and the wake of Android Auto (AaWakeTest, always on) are the two that stayed, with no switch to speak of.
- * Their old keys lie in the phones' files and are ignored (AnnounceMotorcycleTest).
+ * "Anunciar como moto" and the wake of Android Auto (AaWakeTest, always on) were the two that stayed, with no switch to speak of; "Anunciar como moto" went native on 16/12/2026 (NativeSettingsTest).
+ * Their old keys lie in the phones' files and are ignored (a save removes the ones of "Anunciar como moto", NativeSettingsTest).
  */
 class ExperimentsGoneTest {
     private val removed = listOf(
@@ -33,13 +33,13 @@ class ExperimentsGoneTest {
     fun `the settings have no experimental field, and sanitized has nothing to say about one`() {
         val names = REauSettings::class.java.declaredFields.map { it.name }
         for (gone in removed) assertFalse(gone, gone in names)
-        assertTrue("announceMotorcycle" in names)
+        assertFalse("announceMotorcycle" in names)
         assertEquals(emptyList<String>(), names.filter { it.startsWith("experiment") })
         val sanitized = text("settings/REauSettings.kt").substringAfter("fun sanitized(").substringBefore("private fun FitParams.within")
         assertFalse(sanitized.contains("xperiment"))
         for (debug in listOf(true, false)) {
             val s = REauSettings().sanitized(debug)
-            assertTrue("announceMotorcycle" in s.fieldsOf(s.toString()).keys)
+            assertFalse("announceMotorcycle" in s.fieldsOf(s.toString()).keys)
             assertEquals(emptyList<String>(), s.fieldsOf(s.toString()).keys.filter { it.startsWith("experiment") })
         }
     }
@@ -86,7 +86,7 @@ class ExperimentsGoneTest {
         assertEquals("the projection starts with the rider's settings and a new stream takes them up again", 2, Regex("""\.withRider\(settings\)""").findAll(live).count())
         assertTrue(
             "sockets with the build's own marks and the 2 ms between packets always on (plan 35 S), no experimental gap",
-            live.contains("dashSocket = { DashSocket(it) },"),
+            live.contains("dashSocket = DashSocket::onNetwork,"),
         )
         assertTrue("weather: three hours", live.contains("weatherProvider = { if (tuned?.dashWeather == true) setup.weather() else null },"))
         assertTrue("thermal: Android's own", live.contains("private val thermalStatus: () -> Int = { setup.thermalStatus() }"))
@@ -99,7 +99,7 @@ class ExperimentsGoneTest {
         val loop = text("stream/VideoLoop.kt")
         assertTrue(loop.contains("bitrateBps = rider.streamBitrateBps,"))
         assertTrue(loop.contains("created.prepare(fps, bitrateBps, encoderKeyframeSec, settings.bitrateMode)"))
-        assertTrue("the packets go as they are made", text("stream/RtpOutput.kt").contains("packetsMade++\n        sendRtp(packet)"))
+        assertTrue("the packets go as they are made", text("stream/RtpOutput.kt").let { it.contains("packetsMade++\n        if (further) checkNotNull(spaced)(packet, frameExtraGapNs) else sendRtp(packet)") })
         assertTrue("the focus comes back after 100 ms", text("aa/AapTransport.kt").contains("val gapMs = FocusGap.DEFAULT_MS"))
         assertTrue("asked for 1.7 (1.2) only", text("aa/AaReceiver.kt").contains("AapTransport(context, protocolMinor = config.protocolMinor, versionRequests = config.versionRequests)"))
     }
@@ -125,7 +125,7 @@ class ExperimentsGoneTest {
         // every group the screen draws has rows: none is given an empty list
         assertFalse(Regex("""SettingsGroup\([^\n]*(emptyList|listOf\(\))""").containsMatchIn(ui))
         assertTrue("the groups left, in the order of the screen",
-            listOf("MapGroup", "OnDashGroup", "JoystickGroup", "VideoProfilesGroup", "CardGroup", "AndroidAutoGroup", "DebugGroup", "UpdateGroup")
+            listOf("MapGroup", "OnDashGroup", "JoystickGroup", "VideoProfilesGroup", "DebugGroup", "UpdateGroup")
                 .map { screen.indexOf("$it(") }.let { at -> at.all { it >= 0 } && at == at.sorted() },
         )
     }

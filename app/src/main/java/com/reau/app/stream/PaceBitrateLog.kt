@@ -17,7 +17,7 @@ internal class PaceBitrateLog(private val everyMs: Long = SUMMARY_EVERY_MS) {
         /** Profile A at the rate the stream was started with. */
         A("A"),
 
-        /** Profile B, the reduced one (the half of A). */
+        /** Profile B, the reduced one (the pace's own B). */
         B("B"),
 
         /** The light screens of Android Auto, faster than profile B and never above A. */

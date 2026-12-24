@@ -51,8 +51,8 @@ class PlaceAndWeatherAreWiredTest {
         val refresh = keeper.substringAfter("suspend fun refreshIfStale(").substringBefore("internal fun url(")
         assertTrue(refresh.contains("placeStep.resolve("))
         assertTrue(step.contains("PlaceNow.refresh(app, SettingsStore.open(app).load().useLocation) {"))
-        assertTrue("still wanted is read again, with the weather and the location", step.contains("it.weatherWanted && it.useLocation"))
-        assertTrue(step.contains("stillWanted = { SettingsStore.open(app).load().weatherWanted },"))
+        assertTrue("still wanted is read again, with the weather and the location", step.contains("(it.weatherWanted || extraWanted()) && it.useLocation"))
+        assertTrue(step.contains("stillWanted = { SettingsStore.open(app).load().weatherWanted || extraWanted() },"))
         assertTrue("switched off while the location was on its way: nothing goes on", refresh.contains(") ?: return@withLock"))
         assertTrue("the place is asked before the request goes out", refresh.indexOf("placeStep.resolve(") < refresh.indexOf("if (networks.isEmpty()) {"))
         assertTrue("the network is looked at once, and only when the step wants it",
@@ -62,6 +62,19 @@ class PlaceAndWeatherAreWiredTest {
             step.contains("if (verdict.asksForPlace && pacing.mayAsk(monoNowMs) && networkUp()) {") &&
                 step.contains("if (outcome != PlaceNow.Outcome.NOT_ALLOWED) pacing.asked(monoNowMs)") &&
                 step.contains("verdict = gate.verdict(place, kept, keptPlace, nowMs, monoNowMs)"))
+    }
+
+    @Test
+    fun `the location switched off takes the weather kept with the place, and an answer on its way is not kept`() {
+        val learn = File(main, "service/PhonePlace.kt").readText().substringAfter("fun learn(").substringBefore("fun mayScan(")
+        val off = learn.substringAfter("if (!useLocation) {\n").substringBefore("\n        }\n").lines().map { it.trim() }
+        assertEquals("the place, then the weather of it, whose store has the place too", listOf("SunPlace.forget(context)", "WeatherKeeper.clear(context)", "return"), off)
+        val answers = keeper.substringAfter("val forecast = parsed?.getOrNull()").substringBefore("snapshotState.value = fresh")
+        val looks = Regex(Regex.escape("|| !SettingsStore.open(app).load().useLocation) return@withLock")).findAll(answers).count()
+        assertEquals("the switch is read again after the forecast and after the air quality, before anything is kept", 2, looks)
+        val activity = File(main, "MainActivity.kt").readText()
+        assertTrue("the screens say at once that there is no place, or show the weather of the one just learned",
+            activity.contains("learnSunPlace(this, thenWeather = true, then = { if (refit) ProjectionService.refit(this) })"))
     }
 
     @Test

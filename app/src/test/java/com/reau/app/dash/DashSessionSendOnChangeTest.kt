@@ -459,7 +459,11 @@ class DashSessionSendOnChangeTest {
         guide(s)
         await("the card and the packet") { navPackets(fake) >= 1 && s.change.holds(SendOnChange.ROUTE_CARD) && s.change.holds(SendOnChange.NAV) }
         fake.pressButton(0x12)
-        await("the hold") { s.routeHold.isHeld }
+        // The hold is on while its commands are still going out, and the session forgets what it had sent only after them (a reader of the hold no longer waits for the
+        // send, 08/12/2026): the wait is for the forgetting, which holds from then on, nothing being sent while held.
+        await("the hold, and the card and the packet forgotten after the navigation off") {
+            s.routeHold.isHeld && !s.change.holds(SendOnChange.ROUTE_CARD) && !s.change.holds(SendOnChange.NAV)
+        }
         assertFalse("the card is not held as sent after the navigation off", s.change.holds(SendOnChange.ROUTE_CARD))
         assertFalse(s.change.holds(SendOnChange.NAV))
         val packets = navPackets(fake)

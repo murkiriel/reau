@@ -3,8 +3,11 @@ package com.reau.app.settings
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.reau.app.dash.nav.DrivingSide
 import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.video.FrameFit
+import com.reau.app.video.PodLandscapeSize
+import com.reau.app.video.PodOrientation
 import com.reau.app.video.RectPx
 
 /** The preferences of one own fit: its switch, mode, crop size, crop place (x, y), move (x, y), zoom and the four cover bands. */
@@ -20,8 +23,10 @@ class SettingsStore(
     private val prefs: SharedPreferences,
     /** Whether the phone is of the list of makers where REau's lock mode comes on from the factory ([com.reau.app.ui.KeepAliveGuide.lockListed]); a test passes its own. */
     private val lockListed: () -> Boolean = { runCatching { com.reau.app.ui.KeepAliveGuide.lockListed() }.getOrDefault(false) },
-    /** Whether the phone's processor is a MediaTek one, where the video encoder's default is Android's software one ([MediaTekPhone.current]); a test passes its own. */
+    /** Whether the phone's processor is a MediaTek one, where the video encoder's default is Android's software one ([MediaTekPhone.current]; the app passes [MediaTekPhone.currentKept], so the system's codec list is read once per build of Android); a test passes its own. */
     private val mediaTek: () -> Boolean = { MediaTekPhone.current },
+    /** The build whose defaults a missing key reads and whose rules [REauSettings.sanitized] applies: the app's own ([com.reau.app.BuildConfig.DEBUG]); a test passes the other one (a release's keys of the group Avançado start off, the Dev build's on). */
+    private val debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
 ) {
 
     fun load(): REauSettings {
@@ -32,7 +37,7 @@ class SettingsStore(
         val loaded = loadAllButThePlaces()
         val content = loaded.content
         // The default place only while that fit was never saved; a crop saved centred has no place stored.
-        val defaults = REauSettings()
+        val defaults = REauSettings.defaultsOf(debugBuild)
         val appsDefault = defaults.appsFit.takeUnless { prefs.contains(KEY_FIT) }
         val menuDefault = defaults.menuFit.takeUnless { prefs.contains(KEY_MENU_FIT) }
         val kept = loaded.menuFitKept.placed(content, KEY_MENU_CROP_X, KEY_MENU_CROP_Y, KEY_MENU_CROP_CENTER_X, KEY_MENU_CROP_CENTER_Y, menuDefault)
@@ -41,7 +46,7 @@ class SettingsStore(
                 menuFit = kept.takeIf { loaded.menuFit != null }, menuFitKept = kept,
                 navFit = loaded.navFit.placedOwn(content, NAV_KEYS, defaults.navFit),
             )
-            .sanitized()
+            .sanitized(debugBuild)
     }
 
     /**
@@ -50,7 +55,7 @@ class SettingsStore(
      * the rest stays as it was. Everything saved from then on carries the mark, and is kept.
      */
     private fun conservativeVideoOnce() {
-        if (prefs.contains(KEY_CONSERVATIVE_VIDEO) || prefs.all.isEmpty()) return
+        if (prefs.contains(KEY_CONSERVATIVE_VIDEO) || newInstall()) return
         val d = REauSettings()
         prefs.edit {
             putVideo(d)
@@ -65,7 +70,7 @@ class SettingsStore(
      * before, so the setting is never touched by this again.
      */
     private fun ringCardsOnce() {
-        if (prefs.contains(KEY_RING_CARDS) || prefs.all.isEmpty()) return
+        if (prefs.contains(KEY_RING_CARDS) || newInstall()) return
         prefs.edit { putBoolean(KEY_RING_CARDS, true) }
     }
 
@@ -77,7 +82,7 @@ class SettingsStore(
      * save, which stores it with the mark.
      */
     private fun lockModeOnce() {
-        if (prefs.contains(KEY_LOCK_MODE_0_3_100) || prefs.all.isEmpty()) return
+        if (prefs.contains(KEY_LOCK_MODE_0_3_100) || newInstall()) return
         prefs.edit {
             putBoolean(KEY_LOCK_MODE, REauSettings.lockModeDefault(lockListed()))
             putBoolean(KEY_LOCK_MODE_0_3_100, true)
@@ -93,11 +98,45 @@ class SettingsStore(
      * reads the default until its first save, which writes the rule's mark and no choice.
      */
     private fun videoEncoderOnce() {
-        if (prefs.contains(KEY_VIDEO_ENCODER_0_4_1) || prefs.all.isEmpty()) return
+        if (prefs.contains(KEY_VIDEO_ENCODER_0_4_1) || newInstall()) return
         prefs.edit {
             if (prefs.getString(KEY_VIDEO_ENCODER, null) == VideoEncoder.SOFTWARE.name) putBoolean(KEY_VIDEO_ENCODER_CHOSEN, true)
             putBoolean(KEY_VIDEO_ENCODER_0_4_1, true)
         }
+    }
+
+    /**
+     * Whether nothing of the rider's settings is stored: an empty file, or one that holds only what [navFitLeftHandOnce] writes at the very first start (its mark and the crop's place), which
+     * makes no install an old one for the once-only steps above.
+     */
+    private fun newInstall(): Boolean = prefs.all.keys.all { it in WRITTEN_BY_FIRST_START }
+
+    /**
+     * The one-time check of the navigation fit ([LeftHandNavFit]), made at the start of the app ([com.reau.app.REauApp]). Once the check has decided (the mark [KEY_NAV_LEFT_HAND_CHECKED])
+     * it never runs again, and [side] is not even read. [side] is the side of the road when something says it (the rider's choice, the SIM's country, the mobile network's) and null when nothing
+     * does: then nothing is decided and nothing is marked, so the next start tries again. [log] gets the verdict's line.
+     *
+     * On a factory fit (the new one, or the old one every phone that saved before has stored) the fit goes to [LeftHandNavFit.target]: in left-hand traffic 75% with the crop's place at 0 px,
+     * in right-hand traffic (old factory fit only) the new factory fit; a fit of the rider's own and the new factory fit in right-hand traffic are not touched. Only the keys that differ are
+     * written (the crop's size, its place), with the mark: the rest of the fit and of the settings stays, and the fit assistant's "never saved a fit" state is not changed by this (the fit's mode
+     * is never written here). The factory fit is judged on what [load] gives. Returns whether the fit was changed.
+     */
+    fun navFitLeftHandOnce(side: () -> DrivingSide?, log: (String) -> Unit): Boolean {
+        if (prefs.getBoolean(KEY_NAV_LEFT_HAND_CHECKED, false)) return false
+        val current = load().navFit
+        val verdict = LeftHandNavFit.verdict(current, side())
+        log(verdict.line)
+        if (!verdict.marked) return false
+        val target = LeftHandNavFit.target(verdict)
+        prefs.edit {
+            if (target != null) {
+                if (target.cropPercent != current.cropPercent) putInt(NAV_KEYS.crop, target.cropPercent)
+                if (target.cropX != current.cropX) putPlace(NAV_KEYS.x, target.cropX)
+                if (target.cropY != current.cropY) putPlace(NAV_KEYS.y, target.cropY)
+            }
+            putBoolean(KEY_NAV_LEFT_HAND_CHECKED, true)
+        }
+        return target != null
     }
 
     /** The encoder in force: the rider's when he chose one, else the phone's default ([MediaTekPhone.encoderDefault]). An unknown stored name is no choice either. */
@@ -152,10 +191,13 @@ class SettingsStore(
         else -> FIT_KEYS.any { prefs.contains(it) }
     }
 
-    /** Whether [s] carries a fit of the rider's own: any of the three fits is not the factory one (the menu's kept fit follows the menu's while that is on). */
+    /**
+     * Whether [s] carries a fit of the rider's own: any of the three fits is not the factory one (the menu's kept fit follows the menu's while that is on). The navigation's factory fit
+     * in left-hand traffic ([LeftHandNavFit.LEFT_HAND_FIT], which the first-start check puts there) is a factory fit too, so a save of anything else does not end the fit assistant.
+     */
     private fun ownFit(s: REauSettings): Boolean {
         val factory = REauSettings()
-        return s.appsFit != factory.appsFit || s.navFit != factory.navFit || s.menuFit != factory.menuFit
+        return s.appsFit != factory.appsFit || (s.navFit != factory.navFit && s.navFit != LeftHandNavFit.LEFT_HAND_FIT) || s.menuFit != factory.menuFit
     }
 
     /** The stream's own settings, with the mark that the conservative video was given. */
@@ -234,9 +276,14 @@ class SettingsStore(
 
     @Suppress("LongMethod") // one line per setting, in the order of the class
     private fun loadAllButThePlaces(): REauSettings {
-        val defaults = REauSettings()
+        val defaults = REauSettings.defaultsOf(debugBuild)
         return REauSettings(
             density = prefs.getInt(KEY_DENSITY, defaults.density),
+            podDensity = prefs.getInt(KEY_POD_DENSITY, defaults.podDensity),
+            podResolution = prefs.getInt(KEY_POD_RESOLUTION, defaults.podResolution),
+            podOrientation = PodOrientation.ofDegrees(prefs.getInt(KEY_POD_ORIENTATION, defaults.podOrientation.degrees)),
+            podLandscapeSize = enumOr(prefs.getString(KEY_POD_LANDSCAPE_SIZE, null), defaults.podLandscapeSize),
+            podDistanceUnit = enumOr(prefs.getString(KEY_POD_DISTANCE_UNIT, null), defaults.podDistanceUnit),
             marginW = prefs.getInt(KEY_MARGIN_W, defaults.marginW),
             marginH = prefs.getInt(KEY_MARGIN_H, defaults.marginH),
             fit = fitOr(prefs.getString(KEY_FIT, null), defaults.fit),
@@ -248,6 +295,9 @@ class SettingsStore(
             menuFit = menuFitOr(defaults.menuFit ?: defaults.appsFit, defaults.menuFit != null),
             menuFitKept = menuFitOr(defaults.menuFitKept, on = null) ?: defaults.menuFitKept,
             navFit = ownFit(NAV_KEYS, defaults.navFit),
+            autoCrop = prefs.getBoolean(KEY_AUTO_CROP, defaults.autoCrop),
+            barMap = prefs.getBoolean(KEY_BAR_MAP, defaults.barMap),
+            fixedCrop = enumOr(prefs.getString(KEY_FIXED_CROP, null), defaults.fixedCrop),
             // The pace, the ceiling and the picture of the video are fixed ([REauSettings.sanitized]): the keys older builds stored (video_fps, video_cap_bps, video_frame,
             // video_profile, video_pace_fps, experiment_fps63, fps_ceiling, stream_bitrate) are neither read nor written, and are left in the file.
             // An unknown or missing name is REau's pace.
@@ -257,7 +307,7 @@ class SettingsStore(
             clockSlowPercent = prefs.getInt(KEY_CLOCK, defaults.clockSlowPercent),
             recordVideo = prefs.getBoolean(KEY_RECORD_VIDEO, defaults.recordVideo),
             recordSessions = prefs.getBoolean(KEY_RECORD_SESSIONS, defaults.recordSessions),
-            // Nothing stored is the built-in grid; the legibility card chosen is stored as "".
+            // Nothing stored is the built-in wallpaper; the legibility card chosen is stored as "".
             cardImage = if (!prefs.contains(KEY_CARD_IMAGE)) defaults.cardImage else prefs.getString(KEY_CARD_IMAGE, null)?.ifEmpty { null },
             mapTheme = enumOr(prefs.getString(KEY_MAP_THEME, null), defaults.mapTheme),
             drivingSideMode = enumOr(prefs.getString(KEY_DRIVING_SIDE, null), defaults.drivingSideMode),
@@ -273,6 +323,11 @@ class SettingsStore(
             noDashStopMinutes = prefs.getInt(KEY_NO_DASH_STOP_MINUTES, defaults.noDashStopMinutes),
             resumeAfterKill = prefs.getBoolean(KEY_RESUME_AFTER_KILL, defaults.resumeAfterKill),
             quietReaction = prefs.getBoolean(KEY_QUIET_REACTION, defaults.quietReaction),
+            strongerVideo = prefs.getBoolean(KEY_STRONGER_VIDEO, defaults.strongerVideo),
+            containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),
+            reactToStalledOutput = prefs.getBoolean(KEY_REACT_STALLED_OUTPUT, defaults.reactToStalledOutput),
+            googleHeadUnit = prefs.getBoolean(KEY_GOOGLE_HEAD_UNIT, defaults.googleHeadUnit),
+            tripperPod = prefs.getBoolean(KEY_TRIPPER_POD, defaults.tripperPod),
             // The rider's choice, or the phone's default while he never chose one (an unknown or missing name is no choice).
             videoEncoder = encoderInForce(),
             videoEncoderMediaTekDefault = encoderIsMediaTekDefault(),
@@ -288,6 +343,8 @@ class SettingsStore(
                 val saved = prefs.contains(KEY_JOYSTICK)
                 if (!saved || prefs.getBoolean(KEY_JOYSTICK_ONE_TAP, false)) it else com.reau.app.aa.JoystickBindings.withoutMapChoices(it)
             },
+            // An absent or unknown name is the full profile: today's page.
+            joystickProfile = com.reau.app.aa.JoystickProfile.of(prefs.getString(KEY_JOYSTICK_PROFILE, null)),
             actionEcho = prefs.getBoolean(KEY_ACTION_ECHO, defaults.actionEcho),
             joystickLegend = prefs.getBoolean(KEY_JOYSTICK_LEGEND, defaults.joystickLegend),
             volumeCard = prefs.getBoolean(KEY_VOLUME_CARD, defaults.volumeCard),
@@ -305,6 +362,10 @@ class SettingsStore(
             buttonSize = prefs.getInt(KEY_BUTTON_SIZE, defaults.buttonSize),
             fpsTestCard = prefs.getBoolean(KEY_FPS_TEST_CARD, defaults.fpsTestCard),
             fpsTestCardFps = prefs.getInt(KEY_FPS_TEST_CARD_FPS, defaults.fpsTestCardFps),
+            msClock = prefs.getBoolean(KEY_MS_CLOCK, defaults.msClock),
+            msClockX = prefs.getInt(KEY_MS_CLOCK_X, defaults.msClockX),
+            msClockY = prefs.getInt(KEY_MS_CLOCK_Y, defaults.msClockY),
+            msClockSize = prefs.getInt(KEY_MS_CLOCK_SIZE, defaults.msClockSize),
             dashPhoneStatus = prefs.getBoolean(KEY_DASH_PHONE_STATUS, defaults.dashPhoneStatus),
             dashAlbumArt = prefs.getBoolean(KEY_DASH_ALBUM_ART, defaults.dashAlbumArt),
             maneuverRing = prefs.getBoolean(KEY_MANEUVER_RING, defaults.maneuverRing),
@@ -320,15 +381,14 @@ class SettingsStore(
             webView = prefs.getBoolean(KEY_WEB_VIEW, defaults.webView),
             webTouch = prefs.getBoolean(KEY_WEB_TOUCH, defaults.webTouch),
             webAudio = WebAudioMode.entries.firstOrNull { it.name == prefs.getString(KEY_WEB_AUDIO, null) } ?: defaults.webAudio,
-            announceMotorcycle = prefs.getBoolean(KEY_ANNOUNCE_MOTORCYCLE, defaults.announceMotorcycle),
             lockMode = if (prefs.contains(KEY_LOCK_MODE)) prefs.getBoolean(KEY_LOCK_MODE, false) else REauSettings.lockModeDefault(lockListed()),
             updateNotice = prefs.getBoolean(KEY_UPDATE_NOTICE, defaults.updateNotice),
-        ).sanitized()
+        ).sanitized(debugBuild)
     }
 
     @Suppress("LongMethod") // one straight run of setup/serialization; cutting it adds indirection and no clarity
     fun save(settings: REauSettings) {
-        val s = settings.sanitized()
+        val s = settings.sanitized(debugBuild)
         // Read before the fit below is written: from then on a fit is always stored.
         val assistantDone = fitAssistantDone(ownFit(s))
         // The encoder the rider hands in is a choice when it is not the one already in force (every save writes the key, and the settings come back from the store as they were read), or when it
@@ -355,7 +415,21 @@ class SettingsStore(
             remove(OLD_KEY_PACE_PACKETS)
             remove(OLD_KEY_SEND_ON_CHANGE)
             remove(OLD_KEY_LIGHT_VIDEO)
+            // "Entrada rápida no modo mapa", "Aparecer como o emulador do Google" and "Anunciar como moto" became native, with no switch, on 16/12/2026; what they saved goes (with the keys of their own history).
+            remove(OLD_KEY_FAST_NAV_ENTRY)
+            remove(OLD_KEY_FAST_NAV_ENTRY_ON)
+            remove(OLD_KEY_DHU_IDENTITY)
+            remove(OLD_KEY_DHU_IDENTITY_0_5_0)
+            remove(OLD_KEY_ANNOUNCE_MOTORCYCLE)
+            // The Tripper Pod's two trial keys (where the finger lands, and the arrow with no distance as 0 m) were taken out on 17/12/2026: the touch is fixed (measured from the usable rectangle's corner) and a maneuver with no distance is not sent; what they saved goes.
+            remove(OLD_KEY_POD_TOUCH_OFFSET)
+            remove(OLD_KEY_POD_ZERO_METERS)
             putInt(KEY_DENSITY, s.density)
+            putInt(KEY_POD_DENSITY, s.podDensity)
+            putInt(KEY_POD_RESOLUTION, s.podResolution)
+            putInt(KEY_POD_ORIENTATION, s.podOrientation.degrees)
+            putString(KEY_POD_LANDSCAPE_SIZE, s.podLandscapeSize.name)
+            putString(KEY_POD_DISTANCE_UNIT, s.podDistanceUnit.name)
             putInt(KEY_MARGIN_W, s.marginW)
             putInt(KEY_MARGIN_H, s.marginH)
             putString(KEY_FIT, s.fit.name)
@@ -400,6 +474,11 @@ class SettingsStore(
             putInt(KEY_NO_DASH_STOP_MINUTES, s.noDashStopMinutes)
             putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
             putBoolean(KEY_QUIET_REACTION, s.quietReaction)
+            putBoolean(KEY_STRONGER_VIDEO, s.strongerVideo)
+            putBoolean(KEY_CONTAIN_BIG_FRAMES, s.containBigFrames)
+            putBoolean(KEY_REACT_STALLED_OUTPUT, s.reactToStalledOutput)
+            putBoolean(KEY_GOOGLE_HEAD_UNIT, s.googleHeadUnit)
+            putBoolean(KEY_TRIPPER_POD, s.tripperPod)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
             putBoolean(KEY_VIDEO_ENCODER_CHOSEN, encoderChosen)
             putBoolean(KEY_VIDEO_ENCODER_0_4_1, true)
@@ -411,6 +490,7 @@ class SettingsStore(
             putBoolean(KEY_AA_NEW_PROTOCOL, s.aaNewProtocol)
             putString(KEY_JOYSTICK, s.joystick)
             putBoolean(KEY_JOYSTICK_ONE_TAP, true)
+            putString(KEY_JOYSTICK_PROFILE, s.joystickProfile.name)
             // The ring-hiding switches went (hiding the ring never worked on the dash); their old keys go with them.
             remove(KEY_HIDE_RING_MEDIA)
             remove(KEY_RING_ALWAYS_OFF)
@@ -431,9 +511,16 @@ class SettingsStore(
             putInt(KEY_BUTTON_SIZE, s.buttonSize)
             putBoolean(KEY_FPS_TEST_CARD, s.fpsTestCard)
             putInt(KEY_FPS_TEST_CARD_FPS, s.fpsTestCardFps)
+            putBoolean(KEY_MS_CLOCK, s.msClock)
+            putInt(KEY_MS_CLOCK_X, s.msClockX)
+            putInt(KEY_MS_CLOCK_Y, s.msClockY)
+            putInt(KEY_MS_CLOCK_SIZE, s.msClockSize)
             putBoolean(KEY_DASH_PHONE_STATUS, s.dashPhoneStatus)
             putBoolean(KEY_DASH_ALBUM_ART, s.dashAlbumArt)
             putBoolean(KEY_MANEUVER_RING, s.maneuverRing)
+            putBoolean(KEY_AUTO_CROP, s.autoCrop)
+            putBoolean(KEY_BAR_MAP, s.barMap)
+            putString(KEY_FIXED_CROP, s.fixedCrop.name)
             putBoolean(KEY_DASH_WEATHER, s.dashWeather)
             putBoolean(KEY_INFO_RING, s.infoRing)
             putInt(KEY_INFO_RING_DATA, s.infoRingData)
@@ -445,7 +532,6 @@ class SettingsStore(
             putBoolean(KEY_WEB_VIEW, s.webView)
             putBoolean(KEY_WEB_TOUCH, s.webTouch)
             putString(KEY_WEB_AUDIO, s.webAudio.name)
-            putBoolean(KEY_ANNOUNCE_MOTORCYCLE, s.announceMotorcycle)
             putBoolean(KEY_LOCK_MODE, s.lockMode)
             putBoolean(KEY_LOCK_MODE_0_3_100, true)
             putBoolean(KEY_UPDATE_NOTICE, s.updateNotice)
@@ -464,9 +550,14 @@ class SettingsStore(
         enumValues<E>().firstOrNull { it.name == name } ?: default
 
     companion object {
-        private const val FILE = "settings"
+        const val FILE = "settings"
         private const val OLD_KEY_RESOLUTION = "resolution"
         private const val KEY_DENSITY = "density"
+        private const val KEY_POD_DENSITY = "pod_density"
+        private const val KEY_POD_RESOLUTION = "pod_resolution"
+        private const val KEY_POD_ORIENTATION = "pod_orientation"
+        private const val KEY_POD_LANDSCAPE_SIZE = "pod_landscape_size"
+        private const val KEY_POD_DISTANCE_UNIT = "pod_distance_unit"
         private const val KEY_VIDEO_PACE = "video_pace_mode"
         private const val KEY_MARGIN_W = "margin_w"
         private const val KEY_MARGIN_H = "margin_h"
@@ -475,6 +566,7 @@ class SettingsStore(
         private const val KEY_CROP_CENTER_X = "crop_center_x"
         private const val KEY_CROP_CENTER_Y = "crop_center_y"
         private const val KEY_FIT_ASSISTANT = "fit_assistant_done_20261113"
+        private const val KEY_NAV_LEFT_HAND_CHECKED = "nav_fit_left_hand_checked_20261216"
         private const val KEY_NOTIFICATIONS_ASKED = "notifications_asked_20261124"
         private const val KEY_START_APP_PAGE_OPENED = "start_app_page_opened_20261124"
         private const val KEY_MOVE_X = "move_x"
@@ -494,6 +586,9 @@ class SettingsStore(
 
         /** The preferences that say a fit was saved: the apps', the navigation apps' and the app menu's mode. */
         private val FIT_KEYS = listOf(KEY_FIT, NAV_KEYS.fit, MENU_KEYS.fit)
+
+        /** What [navFitLeftHandOnce] can be the first to write in a new install. */
+        private val WRITTEN_BY_FIRST_START = setOf(KEY_NAV_LEFT_HAND_CHECKED, NAV_KEYS.x)
 
         /** No key: a fit that never had old percent keys to read (the place is stored in pixels from the start). */
         private const val NO_KEY = ""
@@ -555,9 +650,19 @@ class SettingsStore(
         private const val KEY_BUTTON_SIZE = "button_size"
         private const val KEY_FPS_TEST_CARD = "fps_test_card"
         private const val KEY_FPS_TEST_CARD_FPS = "fps_test_card_fps"
+        private const val KEY_MS_CLOCK = "ms_clock"
+        private const val KEY_MS_CLOCK_X = "ms_clock_x"
+        private const val KEY_MS_CLOCK_Y = "ms_clock_y"
+        private const val KEY_MS_CLOCK_SIZE = "ms_clock_size"
         private const val KEY_DASH_PHONE_STATUS = "dash_phone_status"
         private const val KEY_DASH_ALBUM_ART = "dash_album_art"
         private const val KEY_MANEUVER_RING = "maneuver_ring"
+        private const val KEY_AUTO_CROP = "autoCrop"
+        /**
+         * A name of its own: under `bar_map` the builds where the switch started off stored `false` with every save, chosen or not, so that key is left in the file and not read.
+         */
+        private const val KEY_BAR_MAP = "barMapOn"
+        private const val KEY_FIXED_CROP = "fixedCrop"
         private const val KEY_DASH_WEATHER = "dash_weather"
         private const val KEY_INFO_RING = "info_ring"
         private const val KEY_INFO_RING_DATA = "info_ring_data"
@@ -570,8 +675,10 @@ class SettingsStore(
         private const val KEY_WEB_TOUCH = "web_touch"
         private const val KEY_WEB_AUDIO = "web_audio"
         private const val KEY_GEMINI = "gemini"
-        /** "Anunciar como moto" (20/11/2026). The key of the debug build's experiment it came from, `experiment_motorcycle`, is ignored: everyone starts with it on. */
-        private const val KEY_ANNOUNCE_MOTORCYCLE = "announce_motorcycle"
+        /** "Anunciar como moto" (20/11/2026 to 16/12/2026), native now: never read, and the next save removes it. */
+        private const val OLD_KEY_ANNOUNCE_MOTORCYCLE = "announce_motorcycle"
+        private const val OLD_KEY_POD_TOUCH_OFFSET = "pod_touch_offset"
+        private const val OLD_KEY_POD_ZERO_METERS = "pod_zero_meters"
         // A new name in 0.3.96: the three choices of the lit screen became one switch that is off by default, and what the 0.3.9x builds saved with every other setting
         // (`screen_keep`, `screen_keep_on`, `screen_keep_lock_ui`, `screen_keep_mode`) must not hold it: they stay in the file unread.
         private const val KEY_LOCK_MODE = "lock_mode_on"
@@ -580,6 +687,23 @@ class SettingsStore(
         private const val KEY_UPDATE_NOTICE = "update_notice"
         private const val KEY_RESUME_AFTER_KILL = "resume_after_kill"
         private const val KEY_QUIET_REACTION = "quiet_reaction"
+        private const val KEY_STRONGER_VIDEO = "stronger_video"
+        /** The switch of "Entrada rápida no modo mapa" from 10/12/2026 to 16/12/2026, native now: never read, and the next save removes it. */
+        private const val OLD_KEY_FAST_NAV_ENTRY_ON = "fast_nav_entry_on"
+        /** The key of that switch before 10/12/2026; the same. */
+        private const val OLD_KEY_FAST_NAV_ENTRY = "fast_nav_entry"
+        /** "Aparecer como o emulador do Google" (10/12/2026 to 16/12/2026), gone: never read, and the next save removes it. Its successor, "Apresentar-se como Desktop Head Unit do Google", has [KEY_GOOGLE_HEAD_UNIT]: a new key, so nobody inherits what this one stored. */
+        private const val OLD_KEY_DHU_IDENTITY = "dhu_identity"
+        /** The mark that the identity was turned on once for the test builds ([OLD_KEY_DHU_IDENTITY]); the same. */
+        private const val OLD_KEY_DHU_IDENTITY_0_5_0 = "dhu_identity_on_0_5_0"
+        /** "Apresentar-se como Desktop Head Unit do Google" (18/12/2026), in the group "Avançado": on by default in the Dev build only (a file with no key reads the build's default), off in a release. */
+        private const val KEY_GOOGLE_HEAD_UNIT = "present_as_google_head_unit"
+        /** "Reagir à saída de vídeo parada" (15/12/2026), in the group "Avançado" of the debug build only, on by default there (a file with no key reads the build's default). */
+        private const val KEY_REACT_STALLED_OUTPUT = "react_stalled_output"
+        /** "Conter quadros grandes" (11/12/2026), in the group "Avançado" of every build: on by default in the Dev build, off in a release (a file with no key reads the build's default). */
+        private const val KEY_CONTAIN_BIG_FRAMES = "contain_big_frames"
+        /** "Tripper Pod em vez do painel" (11/12/2026), an experiment of the debug build only, off by default. */
+        private const val KEY_TRIPPER_POD = "tripper_pod"
         private const val KEY_VIDEO_ENCODER = "video_encoder"
         /** The rider chose the video encoder (see [videoEncoderOnce]): only then is the stored name his, otherwise the phone's default counts. */
         private const val KEY_VIDEO_ENCODER_CHOSEN = "video_encoder_chosen"
@@ -590,6 +714,7 @@ class SettingsStore(
         private const val KEY_AA_NEW_PROTOCOL = "aa_new_protocol"
         private const val KEY_JOYSTICK = "joystick"
         private const val KEY_JOYSTICK_ONE_TAP = "joystick_one_tap"
+        private const val KEY_JOYSTICK_PROFILE = "joystickProfile"
         private const val OLD_KEY_CLUSTER = "cluster"
         private const val OLD_KEY_BLURRED_FILL = "blurred_fill"
         private const val KEY_HIDE_RING_MEDIA = "hide_ring_media"
@@ -600,6 +725,9 @@ class SettingsStore(
         private const val KEY_CALL_CARD = "callCard"
         private const val KEY_CLEAR_AA_FOCUS = "clear_aa_focus"
 
-        fun open(context: Context): SettingsStore = SettingsStore(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE))
+        fun open(context: Context): SettingsStore {
+            val app = context.applicationContext
+            return SettingsStore(app.getSharedPreferences(FILE, Context.MODE_PRIVATE), mediaTek = { MediaTekPhone.currentKept(app) })
+        }
     }
 }

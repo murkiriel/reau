@@ -30,6 +30,15 @@ object LiveTuning {
         /** The joystick page and the switches of the action echo and the legend, taken at the next tap. */
         JOYSTICK,
 
+        /**
+         * "Trocar o recorte automaticamente" on or off, or with it off the other crop chosen: the screen watch is pinned or set free and the picture's
+         * looks stop or start ([com.reau.app.aa.AaScreenWatch.pin]). The new place of the picture, when it changes, is [REFIT]'s.
+         */
+        AUTO_CROP,
+
+        /** "Reconhecer o mapa pela barra do Android Auto" on or off: the compositor's looks take the bar's word, or stop taking it, from the next look. */
+        BAR_MAP,
+
         /** The stats text on the dash's video: on or off, its place and size, taken at the next frame. */
         STATS_OVERLAY,
         BUTTON_OVERLAY,
@@ -62,6 +71,14 @@ object LiveTuning {
         audio = settings.audioSinks,
     )
 
+    /**
+     * Whether a running projection has to be told of the change ([ProjectionService.refit]): what has a step, and what its sides or the service only read from the settings they were last given,
+     * with nothing to redo: the lock mode, the unit of the Tripper Pod's distances, the side of the road and the reaction to a quiet dash.
+     */
+    fun reachesProjection(before: REauSettings, after: REauSettings): Boolean =
+        steps(before, after).isNotEmpty() || before.lockMode != after.lockMode || before.podDistanceUnit != after.podDistanceUnit ||
+            before.drivingSideMode != after.drivingSideMode || before.quietReaction != after.quietReaction || before.resumeAfterKill != after.resumeAfterKill
+
     @Suppress("CyclomaticComplexMethod") // one line per step, each a plain comparison
     fun steps(before: REauSettings, after: REauSettings): Set<Step> = buildSet {
         // What Android Auto was told when its session began: the density, the margins and whether REau takes its sound.
@@ -69,6 +86,8 @@ object LiveTuning {
             before.marginW != after.marginW || before.marginH != after.marginH ||
             before.audioSinks != after.audioSinks
         if (session) add(Step.NEW_ANDROID_AUTO_SESSION) else if (before.refitNeeded(after)) add(Step.REFIT)
+        if (before.autoCrop != after.autoCrop || !after.autoCrop && before.fixedCrop != after.fixedCrop) add(Step.AUTO_CROP)
+        if (before.barMap != after.barMap) add(Step.BAR_MAP)
         if (before.stream != after.stream) add(Step.NEW_STREAM)
         if (before.mapTheme != after.mapTheme || before.useLocation != after.useLocation) add(Step.NIGHT_NOW)
         if (before.joystick != after.joystick || before.actionEcho != after.actionEcho || before.joystickLegend != after.joystickLegend) add(Step.JOYSTICK)
@@ -78,6 +97,16 @@ object LiveTuning {
         if (webChanged(before, after)) add(Step.WEB)
         if (dashExtrasChanged(before, after)) add(Step.DASH_EXTRAS)
     }
+
+    /**
+     * What the wallpaper mode takes of a change: what the dash shows besides the picture (the phone's state, the weather, the pages in the title), the joystick's page and the two texts over
+     * the picture. The rest is Android Auto's (its session, the fit, the crop, day and night), the stream's or the browser's, and is read when the next projection starts.
+     */
+    private val WALLPAPER = setOf(Step.JOYSTICK, Step.STATS_OVERLAY, Step.BUTTON_OVERLAY, Step.DASH_EXTRAS)
+
+    /** [steps] of a running projection: all of them with Android Auto, the ones of [WALLPAPER] with the wallpaper on the dash ([wallpaper]). */
+    fun steps(before: REauSettings, after: REauSettings, wallpaper: Boolean): Set<Step> =
+        steps(before, after).let { if (wallpaper) it intersect WALLPAPER else it }
 
     private fun webChanged(before: REauSettings, after: REauSettings) =
         before.webView != after.webView || before.webTouch != after.webTouch || before.webAudio != after.webAudio
@@ -95,6 +124,6 @@ object LiveTuning {
      * new encoder, SPS and PPS and a clean keyframe, never in the middle of one), so a pace with another picture is a new stream like any other.
      */
     private val REauSettings.stream get() = listOf(
-        videoPace, fpsCeiling, frameSize, clockSlowPercent, streamBitrateBps, bitrateMode, keyframeSec,
+        videoPace, fpsCeiling, frameSize, clockSlowPercent, streamBitrateBps, bitrateMode, keyframeSec, strongerVideoInUse(),
     )
 }

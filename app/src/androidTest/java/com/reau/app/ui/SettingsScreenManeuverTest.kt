@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 
 /**
  * The maneuver data is always on and has no row in the settings any more; the
- * group "No painel" keeps, in this order, the phone's state, who calls, the song and the album's picture.
+ * group "No Dash" keeps, in this order, the phone's state, who calls, the song and the album's picture.
  */
 @RunWith(AndroidJUnit4::class)
 class SettingsScreenManeuverTest {

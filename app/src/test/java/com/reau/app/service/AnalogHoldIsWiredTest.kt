@@ -42,7 +42,7 @@ class AnalogHoldIsWiredTest {
             "receiver?.holdVideoFocus(held)", "session.videoWithheldByPanel(held)", "com.reau.app.dash.ImageGap.clock.analogHold(held)",
             "com.reau.app.dash.TimeToPicture.marks.analogHold(held, com.reau.app.util.MonotonicClock.nowMs())",
             "if (held) focusReturn.forget()", "override fun videoRunning() = loops.loop != null", "videoRestarts(session.projectionPaused, started, session.state.value)",
-            "loops.stop()", "loops.start { live.newLoop() }",
+            "loops.stop()", "loops.start { live.newLoop(it) }",
         )) {
             assertTrue("the actuator lacks: $part", part in actuator)
         }
@@ -52,7 +52,7 @@ class AnalogHoldIsWiredTest {
     fun `a link that starts to stream gets no loop while the dash is analog, and looks again after building one`() {
         val start = live.between("override fun startVideo() {", "override fun stopVideo()")
         assertTrue(start, "if (!videoWanted(session.projectionPaused, analogHold.holding)) return loops.stop()" in start)
-        assertTrue(start, start.indexOf("loops.start { live.newLoop() }") < start.indexOf("analogSignal.trySend(Unit)"))
+        assertTrue(start, start.indexOf("loops.start { live.newLoop(it) }") < start.indexOf("analogSignal.trySend(Unit)"))
         val paused = live.between("private fun projectionPaused(paused: Boolean) {", "\n    }\n")
         assertTrue("a new guidance starts no stream for an analog dash", "videoRestarts(paused, started, session.state.value, analogHold.holding)" in paused)
         assertTrue(paused, "if (session.projectionPaused || analogHold.holding) return@launch" in paused)
@@ -118,6 +118,7 @@ class AnalogHoldIsWiredTest {
         assertTrue("aapTransport.onFocusBack?.invoke(\"Android Auto asked for the projection\")" in control)
         assertTrue("receiver?.onVideoFocusBack = { why -> focusReturn.focusBack(why) }" in live)
         assertTrue("ask = { loops.loop?.requestKeyframe(\"video focus back\") == true }" in live)
+        assertTrue("the wait, and the transition that goes before it, run in the service's scope and not on the thread that reports the focus (R01)", "after = { delayMs, action -> scope.launch { delay(delayMs); action() } }," in live)
         assertTrue("onKeyframeOut = { focusReturn.keyframeOut(android.os.SystemClock.elapsedRealtime()) }" in live)
         assertTrue("onKeyframe = ::keyframeWentOut," in loop)
         assertTrue(loop.between("private fun keyframeWentOut(bytes: Int, packets: Int) {", "\n    }\n").contains("onKeyframeOut()"))

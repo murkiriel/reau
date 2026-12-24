@@ -19,8 +19,22 @@ internal object NetworkSwitch {
         "the dash's Wi-Fi is now network $now and this session's sockets are bound to network $opened, which is gone: " +
             "link lost, the session is redone on the new network"
 
+    /**
+     * Whether the session's socket, which sends nothing more because its network was lost ([DashSocket.isSilenced]), has the dash's Wi-Fi back ([now]): the manager may
+     * hand the very same network again (Android never lost it; the manager had judged it dead), so [changed] says nothing, and the silenced socket would sit mute until a
+     * watchdog. With the network unknown there is nothing to say.
+     */
+    fun silencedAndBack(silenced: Boolean, now: Any?): Boolean = silenced && now != null
+
+    fun silencedLine(now: Any?): String =
+        "the dash's Wi-Fi is back as network $now and this session's socket was told its network is gone, so it sends nothing: " +
+            "link lost, the session is redone"
+
     /** What the session fails with. */
     const val FAILURE = "The dash's Wi-Fi came back as another network — reconnecting"
+
+    /** What the session fails with when its socket was silenced and the same network came back. */
+    const val SILENCED_FAILURE = "The dash's Wi-Fi came back after its network was lost — reconnecting"
 }
 
 /**

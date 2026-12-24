@@ -99,6 +99,10 @@ internal class CompositorGl {
     private var testTexture = 0
     private var testW = 0
     private var testH = 0
+    // The millisecond clock (MsClockInk): a texture made only when the clock is first drawn, so with it off nothing here changes.
+    private var clockTexture = 0
+    private var clockW = 0
+    private var clockH = 0
     private val overlayQuad: FloatBuffer = ByteBuffer.allocateDirect(4 * 4 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
     private var inputSurface: Surface? = null
     private val texMatrix = FloatArray(16)
@@ -350,6 +354,33 @@ internal class CompositorGl {
         }
     }
 
+    /** The picture of the millisecond clock ([MsClockInk.render]), written again for every frame that carries it. Drawn by [drawClock]. */
+    fun setClock(bitmap: Bitmap) {
+        if (overlayProgram == 0) initOverlay()
+        if (clockTexture == 0) {
+            val ids = IntArray(1)
+            GLES20.glGenTextures(1, ids, 0)
+            clockTexture = ids[0]
+            clockW = 0
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, clockTexture)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        }
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, clockTexture)
+        if (clockW == bitmap.width && clockH == bitmap.height) {
+            GLUtils.texSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, bitmap)
+        } else {
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+            clockW = bitmap.width
+            clockH = bitmap.height
+        }
+    }
+
+    /** Lays the millisecond clock with its box's top-left corner at ([x], [y]), as [drawOverlay] does. Nothing without a picture from [setClock]. */
+    fun drawClock(x: Int, y: Int) = drawQuad(clockTexture, clockW, clockH, x, y)
+
     private fun initOverlay() {
         val vs = """
             attribute vec4 aPosition;
@@ -522,6 +553,19 @@ internal class CompositorGl {
         check(hasPreview) { "eglCreateWindowSurface (preview) failed: 0x${Integer.toHexString(EGL14.eglGetError())}" }
     }
 
+    /**
+     * The size the preview's EGL surface really has now: the window's buffer as the system gave it, read with the surface current (the buffer of a window whose size changed is taken then), or null with no preview
+     * or when the system says none.
+     */
+    fun previewSize(): Pair<Int, Int>? {
+        if (!hasPreview || !EGL14.eglMakeCurrent(eglDisplay, previewSurface, previewSurface, eglContext)) return null
+        val w = IntArray(1)
+        val h = IntArray(1)
+        val ok = EGL14.eglQuerySurface(eglDisplay, previewSurface, EGL14.EGL_WIDTH, w, 0) &&
+            EGL14.eglQuerySurface(eglDisplay, previewSurface, EGL14.EGL_HEIGHT, h, 0)
+        return if (ok && w[0] > 0 && h[0] > 0) w[0] to h[0] else null
+    }
+
     fun detachPreview() {
         if (!hasPreview) return
         EGL14.eglMakeCurrent(eglDisplay, pbuffer, pbuffer, eglContext)
@@ -530,17 +574,17 @@ internal class CompositorGl {
     }
 
     /**
-     * Draws the whole latched picture into [viewport] of the [canvasW]×[canvasH] preview, on black, and shows it.
+     * Draws the [window] (the whole by default) of the latched picture into [viewport] of the [canvasW]×[canvasH] preview, on black, and shows it.
      * The swap does not wait for the phone's vsync (interval 0), so it never holds the dash's next frame back.
      * False if the preview surface refused it (the screen went away).
      */
-    fun drawPreview(canvasW: Int, canvasH: Int, viewport: RectPx): Boolean {
+    fun drawPreview(canvasW: Int, canvasH: Int, viewport: RectPx, window: CompositorMath.TexWindow = WHOLE_PICTURE): Boolean {
         if (!EGL14.eglMakeCurrent(eglDisplay, previewSurface, previewSurface, eglContext)) return false
         EGL14.eglSwapInterval(eglDisplay, 0)
         GLES20.glViewport(0, 0, canvasW, canvasH)
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-        drawQuad(WHOLE_PICTURE, viewport)
+        drawQuad(window, viewport)
         return EGL14.eglSwapBuffers(eglDisplay, previewSurface)
     }
 
@@ -561,16 +605,16 @@ internal class CompositorGl {
     }
 
     /**
-     * Draws the whole latched picture over the [canvasW]×[canvasH] web surface and posts it to its encoder with [stampNs].
+     * Draws the [window] (the whole latched picture by default) over the [canvasW]×[canvasH] web surface and posts it to its encoder with [stampNs].
      * The swap does not wait for any vsync. False if the surface refused it (the encoder is gone).
      */
-    fun drawWeb(canvasW: Int, canvasH: Int, stampNs: Long): Boolean {
+    fun drawWeb(canvasW: Int, canvasH: Int, stampNs: Long, window: CompositorMath.TexWindow = WHOLE_PICTURE): Boolean {
         if (!EGL14.eglMakeCurrent(eglDisplay, webSurface, webSurface, eglContext)) return false
         EGL14.eglSwapInterval(eglDisplay, 0)
         GLES20.glViewport(0, 0, canvasW, canvasH)
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-        drawQuad(WHOLE_PICTURE, RectPx(0, 0, canvasW, canvasH))
+        drawQuad(window, RectPx(0, 0, canvasW, canvasH))
         EGLExt.eglPresentationTimeANDROID(eglDisplay, webSurface, stampNs)
         return EGL14.eglSwapBuffers(eglDisplay, webSurface)
     }

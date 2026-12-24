@@ -35,7 +35,7 @@ class MainScreenTakenTest {
     fun aTakenDashIsSaidSoWithWhatToDo() {
         show(Projection(phase = Phase.RUNNING, androidAuto = AaLinkState.ACTIVE, dash = DashLink.TAKEN, dashRetries = 1))
         text("status", "Outro app está com o painel")
-        compose.onNodeWithTag("side_dash").performScrollTo().assertTextContains("PAINEL").assertTextContains("Ocupado por outro app")
+        compose.onNodeWithTag("side_dash").performScrollTo().assertTextContains("DASH").assertTextContains("Ocupado por outro app")
         compose.onNodeWithTag("dash_taken_warning").performScrollTo().assertIsDisplayed()
             .assertTextContains("outro app de painel", substring = true)
             .assertTextContains("tenta de novo sozinho", substring = true)

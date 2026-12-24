@@ -157,4 +157,44 @@ class SwapMapMusicTest {
         assertEquals("with no target the legend's name stays", EchoLabel.SWAP_MAP_MUSIC, SwapMapMusic.echoFor(EchoLabel.SWAP_MAP_MUSIC, null))
         assertFalse(EchoLabel.SWAP_TO_MUSIC.changesSong || EchoLabel.SWAP_TO_MAP.changesSong)
     }
+
+    // ── with the automatic crop off ──
+
+    @Test
+    fun `with nothing to go by a tap goes to the other of the last key sent, the music first`() {
+        var off = true
+        var sent: Int? = null
+        val lines = mutableListOf<String>()
+        val swap = SwapMapMusic({ AaScreen.NAV }, { AaApp.NONE }, { lines += it }, { off }, { sent })
+        fun tap() = swap.resolve().also { sent = it.keycode }
+        assertEquals(mediaKey, tap())
+        assertEquals(SwapMapMusic.Target.MUSIC, swap.lastTarget)
+        assertEquals(navigationKey, tap())
+        assertEquals(SwapMapMusic.Target.MAP, swap.lastTarget)
+        assertEquals(mediaKey, tap())
+        assertEquals("joystick swap: automatic crop off, in turn -> music", lines.last())
+        assertEquals("a key that did not go leaves the turn", navigationKey, swap.resolve())
+        assertEquals(navigationKey, swap.resolve())
+        off = false
+        assertEquals("on: the screen decides", mediaKey, swap.resolve())
+        assertEquals(mediaKey, swap.resolve())
+    }
+
+    @Test
+    fun `the turn follows the Media and Navigation keys sent by any path, and starts over with Android Auto`() {
+        val swap = SwapMapMusic({ AaScreen.NAV }, { AaApp.NONE }, {}, { true }, { AaScreens.lastAppKey })
+        AaScreens.projectionStarting()
+        assertEquals(mediaKey, swap.resolve())
+        // "Open music" on another button.
+        AaScreens.keySent(ServiceDiscoveryResponse.KEY_MEDIA, nowMs = 1_000)
+        assertEquals(navigationKey, swap.resolve())
+        // "Open navigation".
+        AaScreens.keySent(ServiceDiscoveryResponse.KEY_NAVIGATION, nowMs = 2_000)
+        assertEquals(mediaKey, swap.resolve())
+        AaScreens.keySent(ServiceDiscoveryResponse.KEY_MEDIA, nowMs = 3_000)
+        AaScreens.keySent(ServiceDiscoveryResponse.KEY_TEL, nowMs = 4_000)
+        assertEquals("another key says nothing", navigationKey, swap.resolve())
+        AaScreens.projectionStarting()
+        assertEquals(mediaKey, swap.resolve())
+    }
 }

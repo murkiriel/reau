@@ -69,7 +69,7 @@ class KeepAliveNoticeIsWiredTest {
         assertTrue(activity.between("override fun onCreate(", "setContent {").contains("com.reau.app.data.KeepAliveNotice.refresh(applicationContext, keepAliveEligible)"))
         assertTrue(activity.between("private fun resume() {", "private fun forgetRemovalFromRecents").contains("com.reau.app.data.KeepAliveNotice.refresh(context, keepAliveEligible)"))
         assertTrue(activity.contains("val keepAliveDue = com.reau.app.data.KeepAliveNotice.isDue.collectAsStateWithLifecycle().value"))
-        assertTrue(activity.contains(".withKeepAliveDue(keepAliveDue),"))
+        assertTrue(activity.contains(".withKeepAliveDue(home.keepAliveDue),"))
         assertTrue(
             "the phone's family decides",
             activity.contains("com.reau.app.ui.KeepAliveGuide.hasNotice(com.reau.app.ui.KeepAliveGuide.current())"),
@@ -94,7 +94,7 @@ class KeepAliveNoticeIsWiredTest {
         val open = activity.between("onOpenKeepAlive = {", "onDismissSystemClosed")
         assertTrue(open, "if (systemClosedAt != null) com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)" in open && "open()" in open)
         // The taps are one function of the activity (so onCreate stays simple); the call site gives it the page to go to.
-        assertTrue(activity.contains(").withKeepAliveTaps(systemClosedAt) { page = SettingsPage.KEEP_ALIVE },"))
+        assertTrue(activity.contains(").withKeepAliveTaps(home.systemClosedAt) { nav.page = SettingsPage.KEEP_ALIVE },"))
         val closed = activity.between("onDismissSystemClosed = {", "onDismissKeepAliveAdvice")
         assertTrue(closed, "SystemClosedRide.dismiss(this@MainActivity)" in closed && "KeepAliveNotice.answered(this@MainActivity, keepAliveEligible," in closed)
         val advice = activity.between("onDismissKeepAliveAdvice = {", "},")
@@ -159,7 +159,7 @@ class KeepAliveNoticeIsWiredTest {
 
     @Test
     fun `every new text is in the four languages, the notice says what it is about and the page says it cannot check what the rider ticked`() {
-        val folders = listOf("values", "values-pt", "values-es", "values-hi")
+        val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
         val names = listOf(
             "warn_keepalive_title", "warn_keepalive", "keepalive_open_autostart", "keepalive_battery_exempt", "keepalive_battery_not_exempt",
             "keepalive_check_title", "keepalive_check_hint", "keepalive_item_autostart", "keepalive_item_background", "keepalive_item_lock",
@@ -180,7 +180,7 @@ class KeepAliveNoticeIsWiredTest {
     @Test
     fun `no new text names another app, a project or a phone model`() {
         val names = Regex("""Magisk|Shizuku|Waze|Gemini|Android Auto|MIUI|HyperOS|ColorOS|Galaxy|Pixel|DontKillMyApp""", RegexOption.IGNORE_CASE)
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val xml = File(res, "$folder/strings.xml").readText()
             for (name in listOf("warn_keepalive", "keepalive_battery_exempt", "keepalive_battery_not_exempt", "keepalive_check_hint", "keepalive_open_failed")) {
                 val body = Regex("""<string name="$name">(.*?)</string>""").find(xml)!!.groupValues[1]

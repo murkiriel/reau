@@ -166,8 +166,24 @@ class SystemEventsOnDeviceTest {
         awaitLine("doze off")
     }
 
+    /**
+     * Whether the phone has a mobile network with data (the transport the app calls "cell"): with no SIM, or its data off, Android has none (a Wi-Fi-only phone, or one with only the
+     * calls over Wi-Fi, IWLAN), and switching the Wi-Fi off leaves it with no data network at all, which the app says as "data network lost", never "available: cell".
+     */
+    @Suppress("DEPRECATION") // allNetworks: still the way to list them in one look, and a ConnectivityManager callback would need a wait for what is already there
+    private fun hasMobileData(): Boolean {
+        val connectivity = context.getSystemService(android.net.ConnectivityManager::class.java)
+        return connectivity.allNetworks.any { network ->
+            connectivity.getNetworkCapabilities(network)?.let {
+                it.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) && it.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            } == true
+        }
+    }
+
     @Test
     fun theDataNetworkLostAndBack() {
+        // Looked at before the Wi-Fi goes: a phone with no mobile data has no network to fall back to, and the line "data network available: cell" cannot come.
+        assumeTrue("this phone has no mobile network with data (no SIM, or its data is off): there is no cell network to fall back to; skipped", hasMobileData())
         SystemChanges.wifi(on = false)
         awaitLine("data network available: cell", timeoutMs = 30_000)
         SystemChanges.wifi(on = true)

@@ -100,6 +100,8 @@ private class Part(val tag: String, val icon: Int, val title: Int, val text: Int
 private val PARTS = listOf(
     Part("what", R.drawable.ic_ms_info, R.string.about_data_what_title, R.string.about_data_what),
     Part("leaves", R.drawable.ic_ms_upload, R.string.about_data_leaves_title, R.string.about_data_leaves),
+    Part("pod", R.drawable.ic_ms_two_wheeler, R.string.panel_pod_name, R.string.about_data_pod),
+    Part("abroad", R.drawable.ic_ms_dns, R.string.about_data_abroad_title, R.string.about_data_abroad),
     Part("web", R.drawable.ic_ms_wifi, R.string.about_data_web_title, R.string.about_data_web),
     Part("stays", R.drawable.ic_ms_smartphone, R.string.about_data_stays_title, R.string.about_data_stays),
     Part("sensors", R.drawable.ic_ms_smartphone, R.string.about_data_sensors_title, R.string.about_data_sensors),

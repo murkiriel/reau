@@ -1,17 +1,27 @@
 #!/usr/bin/env bash
 # Prepara a release do REau: repete, em ordem e parando no primeiro problema, os passos com que a 0.3.0 foi publicada (25/11/2026).
 #   1. a árvore está limpa e a tag v<versão> existe e aponta para o HEAD (o script nunca cria a tag);
-#   2. o versionName do build é a versão pedida e a seção "## [<versão>] - AAAA-MM-DD" existe nos três CHANGELOGs;
+#   2. o versionName do build é a versão pedida e a seção "## [<versão>] - AAAA-MM-DD" existe nos três CHANGELOGs, com pelo menos um item;
+#      se há --notas, o texto cita a versão, e os links dele para arquivos da tag (.../blob/v<versão>/ARQUIVO) são da tag pedida e o arquivo existe nela;
+#   2c. os links de BAIXAR do site (docs/) e dos READMEs levam à página da release, https://github.com/Murkiriel/reau/releases/latest (cada README
+#      e a página inicial e a de instalação de cada idioma o trazem), nenhum promete o download direto (".../releases/latest/download/REau.apk"),
+#      nenhum preso a uma versão (".../releases/download/vX.Y.Z/..."; o do REau Dev, ".../releases/download/dev-build/...", passa), e nenhum texto
+#      cita o nome de um APK de outra versão (REau-<outra>.apk); as releases do GitHub são imutáveis, então é o commit da tag que tem de trazer os links certos;
 #   3. as quatro variáveis da chave (REAU_KEYSTORE, REAU_KEY_ALIAS, REAU_KEYSTORE_PASSWORD, REAU_KEY_PASSWORD) estão definidas e
 #      REAU_KEYSTORE é um arquivo (só os NOMES das que faltam aparecem na tela; os valores nunca);
 #   4. ./gradlew :app:assembleRelease;
 #   5. apksigner verify: assinatura v2 verificada e o certificado do projeto (SHA-256 abaixo);
+#   5b. o commit gravado no APK (BuildConfig.GIT_COMMIT, no dex, e o revision do META-INF/version-control-info.textproto, lidos por
+#      scripts/apk_commit.py) é o commit da tag; um APK montado em outro commit, ou fora de um clone (num worktree o Gradle não grava o
+#      revision), não passa (R24, 06/12/2026: o ensaio de 06/12 foi montado em outro commit e num worktree);
 #   6. scripts/apk_audit.py: nada novo em relação à linha de base e a forma de release certa;
-#   7. REau-<versão>.apk e SHA256SUMS na pasta de saída;
-#   8. com --publicar, a release como RASCUNHO no GitHub (gh release create --draft --verify-tag), com o APK e o SHA256SUMS;
+#   7. REau-<versão>.apk, REau.apk (o MESMO arquivo, com nome fixo, que o botão "Baixar" do app usa) e SHA256SUMS (com os dois) na pasta de saída;
+#   8. com --publicar, a release como RASCUNHO no GitHub (gh release create --draft --verify-tag), com os dois APKs e o SHA256SUMS;
 #   9. o resumo e o que fica com o mantenedor.
 # Não assina por conta própria (a chave vem do build.gradle.kts, pelas variáveis acima), não cria tag, não faz push e não publica:
-# o rascunho só vira release quando o mantenedor clica em "Publish".
+# o rascunho só vira release quando o mantenedor roda  scripts/publicar_release.sh <versão>  (NÃO com o botão "Publish" do site: com a opção
+# "immutable releases" do repositório desligada, como fica fora desse script, a release sairia MUTÁVEL; o script liga a opção, publica,
+# confere que a release saiu imutável e desliga a opção de novo).
 # Com --ensaio (ou --dry-run) percorre o mesmo caminho sem efeito algum: as conferências e a compilação rodam de verdade e o que mudaria o
 # repositório, a pasta de saída ou o GitHub só é impresso, como "[ensaio] faria: <comando>" (ver abaixo).
 #
@@ -21,14 +31,14 @@
 #   --saida PASTA   onde guardar o APK e o SHA256SUMS (padrão: build/release-<versão>/, na raiz do repositório; fora de app/build).
 #   --publicar      cria o rascunho no GitHub; exige --notas. Sem ele, só imprime o comando que rodaria.
 #   --notas ARQUIVO o texto da release (o que a seção do CHANGELOG diz, para quem não é do projeto).
-#   --so-conferir   só os passos 1 a 3, 5 e 6, sobre um APK já montado (--apk CAMINHO): não compila, não copia, não publica. Serve para teste.
+#   --so-conferir   só os passos 1 a 3, 5, 5b e 6, sobre um APK já montado (--apk CAMINHO): não compila, não copia, não publica. Serve para teste.
 #   --ensaio        (sinônimo: --dry-run) percorre todos os passos sem publicar nem gravar nada fora de app/build: as conferências 1 a 3 rodam, mas
 #                   o que achariam vira "pendência" (a lista sai no fim e o código de saída é 1) em vez de parar o script; a compilação roda,
 #                   mas com a chave de DEPURAÇÃO (-PreauDebugSigned=true, as REAU_* tiradas do ambiente do Gradle): a chave de release nunca é
 #                   usada, e por isso o certificado do APK do ensaio não é o do projeto (o script diz o que a publicação de verdade exigiria);
 #                   apksigner e apk_audit.py rodam; o passo 7 (copiar, somar) e o 8 (gh release create) só são impressos como "[ensaio] faria: ...".
 #                   Vale com ou sem --publicar (com ele, exige --notas como sempre); não combina com --so-conferir.
-# Variáveis de ambiente (para teste): GRADLEW (padrão: ./gradlew), APK_AUDIT (padrão: scripts/apk_audit.py), PYTHON (padrão: python3),
+# Variáveis de ambiente (para teste): GRADLEW (padrão: ./gradlew), APK_AUDIT (padrão: scripts/apk_audit.py), APK_COMMIT (padrão: scripts/apk_commit.py), PYTHON (padrão: python3),
 # GIT e GH (os executáveis de git e gh), ANDROID_HOME / ANDROID_SDK_ROOT (onde está o build-tools/*/apksigner; senão ~/Android/Sdk).
 # Sai com 0 se tudo passou; 1 se uma conferência falhou ou um passo deu erro (no ensaio: se sobrou alguma pendência); 2 se o uso estiver errado.
 set -euo pipefail
@@ -40,6 +50,7 @@ GH="${GH:-gh}"
 PYTHON="${PYTHON:-python3}"
 GRADLEW="${GRADLEW:-$RAIZ/gradlew}"
 APK_AUDIT="${APK_AUDIT:-$RAIZ/scripts/apk_audit.py}"
+APK_COMMIT="${APK_COMMIT:-$RAIZ/scripts/apk_commit.py}"
 
 uso() { sed -n '/^# Uso:/,/^# Variáveis/p' "$0" | sed '$d;s/^# \{0,1\}//' >&2; }
 passo() { echo "== $1"; }
@@ -105,6 +116,10 @@ if [ "$PUBLICAR" -eq 1 ]; then
   [ -n "$NOTAS" ] || { echo "ERRO: --publicar pede --notas ARQUIVO (o texto da release)" >&2; exit 2; }
   [ -s "$NOTAS" ] || { echo "ERRO: o arquivo de notas não existe ou está vazio: $NOTAS" >&2; exit 2; }
 fi
+# O script entra na raiz do repositório adiante: um caminho relativo das notas (dado a partir de onde o mantenedor está) passa a ser absoluto agora.
+if [ -n "$NOTAS" ] && [ -e "$NOTAS" ]; then NOTAS="$(cd "$(dirname "$NOTAS")" && pwd)/$(basename "$NOTAS")"; fi
+# O mesmo para o APK do --so-conferir (a conferência dele roda depois da entrada na raiz).
+if [ -n "$APK" ] && [ -e "$APK" ]; then APK="$(cd "$(dirname "$APK")" && pwd)/$(basename "$APK")"; fi
 TAG="v$VERSAO"
 if [ "$ENSAIO" -eq 1 ]; then echo "ENSAIO: nada será publicado, copiado nem gravado fora de app/build; a chave de release não será usada."; fi
 
@@ -140,7 +155,81 @@ for changelog in CHANGELOG.md CHANGELOG.pt-br.md CHANGELOG.es.md; do
     pendencia "$changelog não tem a seção \"## [$VERSAO] - AAAA-MM-DD\""
   fi
 done
-if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: versionName $VERSION_NAME; seção $VERSAO nos três CHANGELOGs"; fi
+# A seção existe e diz alguma coisa: ao menos um item ("- ...") entre o título dela e o da seção seguinte. O que está entre "<!--" e "-->" (o bloco whats-new das Novidades,
+# cujas linhas também começam com "- ") não conta: é um comentário, não um item da seção.
+for changelog in CHANGELOG.md CHANGELOG.pt-br.md CHANGELOG.es.md; do
+  if [ -f "$changelog" ] && grep -Eq "$SECAO" "$changelog" &&
+    ! awk -v sec="## [$VERSAO] - " 'comentario { if (/-->/) comentario = 0; next } /^<!--/ { if ($0 !~ /-->/) comentario = 1; next } index($0, sec) == 1 { dentro = 1; next } /^## \[/ { dentro = 0 } dentro && /^- / { achou = 1 } END { exit !achou }' "$changelog"; then
+    pendencia "$changelog tem a seção $VERSAO vazia (nenhum item \"- ...\" nela)"
+  fi
+done
+if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: versionName $VERSION_NAME; seção $VERSAO nos três CHANGELOGs, com itens"; fi
+
+# --- 2b. as notas da release e o que elas citam -----------------------------------------------------------------------------------
+passo "2b. notas da release"
+if [ -z "$NOTAS" ]; then
+  echo "sem --notas: nada a conferir (a publicação pede --notas)"
+elif [ ! -s "$NOTAS" ]; then
+  pendencia "o arquivo de notas não existe ou está vazio: $NOTAS"
+else
+  ANTES="${#PENDENCIAS[@]}"
+  if ! grep -Fq "$VERSAO" "$NOTAS"; then
+    pendencia "as notas ($NOTAS) não citam a versão $VERSAO: são de outra versão?"
+  fi
+  # Os links para arquivos da tag (o nome termina antes de uma âncora #, de uma consulta ?, de um fecho > ) ] ou de aspas, e perde a pontuação final de frase): a tag certa (um link de uma release anterior mandaria o leitor para o texto errado) e um arquivo que existe nela.
+  while IFS= read -r citado; do
+    [ -n "$citado" ] || continue
+    tag_citada="${citado%%/*}"
+    arquivo="${citado#*/}"
+    if [ "$tag_citada" != "$TAG" ]; then
+      pendencia "as notas citam um arquivo da tag $tag_citada ($arquivo), e a release é a $TAG"
+    elif ! "$GIT" cat-file -e "$TAG:$arquivo" 2>/dev/null; then
+      pendencia "as notas citam $arquivo, que não existe na tag $TAG"
+    fi
+  done < <(grep -Eo '/blob/v[0-9]+\.[0-9]+\.[0-9]+/[^] )<>"'"'"'`#?]+' "$NOTAS" | sed -E 's|^/blob/||; s/[.,;:!]+$//' | sort -u || true)
+  if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: as notas citam a versão $VERSAO e só arquivos que existem na tag $TAG"; fi
+fi
+
+# --- 2c. os links de baixar -------------------------------------------------------------------------------------------------------
+# O botão "Baixar o APK" do site e dos READMEs leva à página da release mais nova (.../releases/latest), onde o leitor abre Assets e baixa o .apk (17/12/2026):
+# a página não promete um download direto, e o site não precisa de ajuste a cada versão. O link direto ".../releases/latest/download/REau.apk" só funciona
+# a partir de uma release que traga o arquivo REau.apk, e nenhuma página o promete. Um link ".../releases/download/v<versão>/..." fica preso à versão e
+# passa a baixar um APK velho; um nome "REau-<outra versão>.apk" no texto manda o leitor procurar o arquivo errado. O link do REau Dev
+# (.../releases/download/dev-build/REau-Dev.apk, a pré-release fixa) não é de versão e passa. As releases são imutáveis, então é o commit da tag que tem de trazer os links certos.
+passo "2c. links de download do site e dos READMEs"
+ANTES="${#PENDENCIAS[@]}"
+LINK_RELEASE="https://github.com/Murkiriel/reau/releases/latest"
+LINK_DIRETO="https://github.com/Murkiriel/reau/releases/latest/download/REau.apk"
+ALVOS=()
+if [ -d docs ]; then ALVOS+=(docs); fi
+for leia_me in README*.md; do if [ -f "$leia_me" ]; then ALVOS+=("$leia_me"); fi; done
+if [ "${#ALVOS[@]}" -gt 0 ]; then
+  PRESOS="$(grep -rEno --include='*.html' --include='*.md' 'https://github\.com/[^"'"'"' )<>]*/releases/download/v[0-9][^"'"'"' )<>]*' "${ALVOS[@]}" || true)"
+  if [ -n "$PRESOS" ]; then
+    echo "$PRESOS" | head -20 >&2
+    TROCA='s#https://github\.com/Murkiriel/reau/releases/download/v[0-9][^"<> )]*#'"$LINK_RELEASE"'#g'
+    pendencia "há link de download preso a uma versão (arquivo:linha acima). Troque por $LINK_RELEASE com:  sed -i -E '$TROCA' docs/*/*.html docs/*.html README*.md  (e confira o texto ao redor, o nome do APK nele inclusive); depois faça o commit e mova a tag"
+  fi
+  DIRETOS="$(grep -rFno --include='*.html' --include='*.md' "$LINK_DIRETO" "${ALVOS[@]}" || true)"
+  if [ -n "$DIRETOS" ]; then
+    echo "$DIRETOS" | head -20 >&2
+    TROCA_DIRETO='s#'"$LINK_DIRETO"'#'"$LINK_RELEASE"'#g'
+    pendencia "há página que promete o download direto $LINK_DIRETO (arquivo:linha acima): o botão leva à página da release, $LINK_RELEASE. Troque com:  sed -i -E '$TROCA_DIRETO' docs/*/*.html docs/*.html README*.md  (e confira o texto ao redor: ele não pode dizer que baixa direto)"
+  fi
+  # Os arquivos que oferecem o APK (os três READMEs, a página inicial e a de instalação de cada idioma) trazem o link da página da release
+  # (e não o do arquivo ".../releases/latest/download/...": depois de "latest" vem uma aspa, um fecho ou um espaço, com uma barra final só se nada a segue).
+  for oferece in README*.md docs/*/index.html docs/*/install.html; do
+    if [ -f "$oferece" ] && ! grep -qE "$LINK_RELEASE(/?([^/[:alnum:]_.-]|\$))" "$oferece"; then
+      pendencia "$oferece não traz o link da página da release $LINK_RELEASE (o botão de baixar o APK leva sempre a ela)"
+    fi
+  done
+  VELHOS="$(grep -rEno --include='*.html' --include='*.md' 'REau-[0-9]+\.[0-9]+\.[0-9]+\.apk' "${ALVOS[@]}" | awk -F: -v certo="REau-$VERSAO.apk" '$NF != certo' || true)"
+  if [ -n "$VELHOS" ]; then
+    echo "$VELHOS" | head -20 >&2
+    pendencia "o site ou os READMEs citam o nome de um APK de outra versão (arquivo:linha:nome acima): use REau-$VERSAO.apk"
+  fi
+fi
+if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: os links de baixar do site e dos READMEs levam à página da release, nenhum promete o download direto, nenhum preso a uma versão, nenhum nome de APK de outra versão"; fi
 
 # --- 3. a chave (só os nomes, nunca os valores) ----------------------------------------------------------------------------------
 passo "3. variáveis da chave de assinatura"
@@ -213,6 +302,23 @@ else
   echo "ok: assinatura v2 verificada; certificado $CERT_OFICIAL"
 fi
 
+# --- 5b. o commit gravado no APK ----------------------------------------------------------------------------------------------------
+passo "5b. commit gravado no APK"
+ESPERADO="${TAG_COMMIT:-$COMMIT}"   # sem a tag (já uma pendência acima), o HEAD
+LEITURA="$("$PYTHON" -B "$APK_COMMIT" "$APK" --dexdump "$(dirname "$APKSIGNER")/dexdump")" || falha "não consegui ler o commit gravado no APK (saída acima)"
+APK_GIT_COMMIT="$(echo "$LEITURA" | sed -n 's/^git_commit=//p')"
+APK_REVISION="$(echo "$LEITURA" | sed -n 's/^revision=//p')"
+ANTES="${#PENDENCIAS[@]}"
+if [ "$APK_GIT_COMMIT" != "${ESPERADO:0:12}" ]; then
+  pendencia "o APK foi montado no commit \"${APK_GIT_COMMIT:-?}\" (BuildConfig.GIT_COMMIT), e a tag $TAG está em ${ESPERADO:0:12}: monte o APK de novo no commit da tag, num clone, não num worktree (\"?\" quer dizer que o Gradle não achou o git)"
+fi
+if [ -z "$APK_REVISION" ]; then
+  pendencia "o APK não grava o commit em META-INF/version-control-info.textproto (NO_VALID_GIT_FOUND: o build rodou fora de um clone completo, num worktree por exemplo): monte num clone do repositório"
+elif [ "$APK_REVISION" != "$ESPERADO" ]; then
+  pendencia "o revision gravado no APK é ${APK_REVISION:0:12}, e a tag $TAG está em ${ESPERADO:0:12}: monte o APK de novo no commit da tag"
+fi
+if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: o APK foi montado em ${ESPERADO:0:12}, o commit da tag $TAG"; fi
+
 # --- 6. auditoria -----------------------------------------------------------------------------------------------------------------
 passo "6. apk_audit.py"
 "$PYTHON" -B "$APK_AUDIT" "$APK" || pendencia "a auditoria do APK acusou algo (saída acima): veja o que é e, se for esperado, aceite com 'python3 -B scripts/apk_audit.py <apk> --gravar' em outro commit, e refaça a tag"
@@ -231,13 +337,15 @@ case "$SAIDA" in /*) ;; *) SAIDA="$RAIZ/$SAIDA" ;; esac
 fazer mkdir -p "$SAIDA"
 if [ "$ENSAIO" -eq 0 ]; then SAIDA="$(cd "$SAIDA" && pwd)"; fi
 fazer cp -f "$APK" "$SAIDA/REau-$VERSAO.apk"
+# O mesmo arquivo com o nome fixo: é o que o botão "Baixar" do app baixa (o link releases/latest/download/REau.apk). Uma release publicada não aceita arquivo novo.
+fazer cp -f "$APK" "$SAIDA/REau.apk"
 # shellcheck disable=SC2016  # as aspas simples são de propósito: quem expande $1 e $2 é o bash -c
-DESCRICAO="(cd $SAIDA && sha256sum REau-$VERSAO.apk > SHA256SUMS)" fazer bash -c 'cd "$1" && sha256sum "$2" > SHA256SUMS' _ "$SAIDA" "REau-$VERSAO.apk"
-if [ "$ENSAIO" -eq 0 ]; then echo "ok: $SAIDA/REau-$VERSAO.apk e $SAIDA/SHA256SUMS"; fi
+DESCRICAO="(cd $SAIDA && sha256sum REau-$VERSAO.apk REau.apk > SHA256SUMS)" fazer bash -c 'cd "$1" && sha256sum "$2" "$3" > SHA256SUMS' _ "$SAIDA" "REau-$VERSAO.apk" "REau.apk"
+if [ "$ENSAIO" -eq 0 ]; then echo "ok: $SAIDA/REau-$VERSAO.apk, $SAIDA/REau.apk e $SAIDA/SHA256SUMS"; fi
 
 # --- 8. rascunho no GitHub ----------------------------------------------------------------------------------------------------
 passo "8. rascunho da release"
-COMANDO=("$GH" release create "$TAG" --draft --verify-tag --title "REau $VERSAO" --notes-file "${NOTAS:-NOTAS.md}" "$SAIDA/REau-$VERSAO.apk" "$SAIDA/SHA256SUMS")
+COMANDO=("$GH" release create "$TAG" --draft --verify-tag --title "REau $VERSAO" --notes-file "${NOTAS:-NOTAS.md}" "$SAIDA/REau-$VERSAO.apk" "$SAIDA/REau.apk" "$SAIDA/SHA256SUMS")
 if [ "$PUBLICAR" -eq 1 ]; then
   command -v "$GH" >/dev/null 2>&1 || pendencia "não achei o gh (GitHub CLI); instale e faça 'gh auth login'"
   fazer "${COMANDO[@]}" || falha "o gh não criou o rascunho"
@@ -274,11 +382,15 @@ cat <<EOF
   APK sha256:   $APK_SHA
   certificado:  $CERT_OFICIAL
   arquivos:     $SAIDA/REau-$VERSAO.apk
+                $SAIDA/REau.apk (o mesmo arquivo, nome fixo)
                 $SAIDA/SHA256SUMS
 
 Fica com o mantenedor:
-  - revisar o rascunho no GitHub (título, texto, os dois arquivos) e publicar;
+  - revisar o rascunho no GitHub (título, texto, os três arquivos) e publicá-lo com  scripts/publicar_release.sh $VERSAO
+    (NÃO com o botão "Publish" do site: a opção "immutable releases" do repositório fica desligada fora desse script, e a release sairia mutável;
+    o script a liga, publica como "Latest", confere que a release saiu imutável e desliga a opção; uma release publicada não aceita arquivo novo);
   - baixar o que foi publicado e conferir:  gh release download $TAG -D conferir && (cd conferir && sha256sum -c SHA256SUMS)
-    e o certificado do APK baixado com apksigner verify --print-certs;
+    e o certificado do APK baixado com apksigner verify --print-certs; e que o link do botão "Baixar" do app baixa o mesmo APK:
+    curl -sIL $LINK_DIRETO | grep -i '^HTTP\|^location';
   - avançar a main até a tag ($GIT merge --ff-only $TAG, depois o push), se a tag estiver à frente dela.
 EOF

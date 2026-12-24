@@ -13,10 +13,10 @@ import java.util.TreeMap
  * other number). [ProjectionSummary] holds the one of the running projection, for the parts that feed it.
  *
  * Since 11/11/2026 the line ends with what the rest of it could not say: `buttons unknown=N (0x31=2 0x20=1)`, the dash's button codes REau has no
- * meaning for ([com.reau.app.aa.JoystickMap.knowsCode]); `maneuvers unknown=N (45=4)`, Android Auto's maneuver numbers with no glyph of their own
+ * meaning for ([com.reau.app.aa.JoystickMap.knowsCode]); `maneuvers unknown=N (51=4)`, Android Auto's maneuver numbers with no glyph of their own
  * ([com.reau.app.dash.nav.AaManeuvers.knowsType]; counted when the number changes to one, not at each second it stays); and `no image=1m38s`, the
  * time the dash was left without the picture in all, from the last packet of the dash before each loss to the stream starting again
- * ([com.reau.app.dash.ImageGapClock.totalMs]). Only log: nothing is done differently for them.
+ * ([com.reau.app.dash.ImageGapClock.totalMs]), plus, since 15/12/2026, the time the video's way out stood still with the dash alive ([com.reau.app.stream.OutputWatch]; then `output stalled=24s` follows). Only log: nothing is done differently for them.
  */
 @Suppress("TooManyFunctions") // one small function per case; splitting them would only scatter the same thing
 class RideSummary(private val windowMs: Long = WINDOW_MS) {
@@ -46,6 +46,8 @@ class RideSummary(private val windowMs: Long = WINDOW_MS) {
     private val unknownManeuvers = TreeMap<Int, Int>()
     // The maneuver number last seen in each place (the one now, the one after), to count a number once per stretch.
     private val lastManeuver = IntArray(MANEUVER_PLACES) { NO_MANEUVER }
+    // The time the way out of the video stood still with the compositor drawing and the dash alive ([com.reau.app.stream.OutputWatch]), episodes that ended; the dash showed an old picture all that time.
+    private var outputStalledMs = 0L
 
     fun start(nowMs: Long, batteryPct: Int?) = synchronized(lock) {
         startMs = nowMs
@@ -105,6 +107,9 @@ class RideSummary(private val windowMs: Long = WINDOW_MS) {
 
     fun aaDropped() = synchronized(lock) { aaDrops++ }
 
+    /** An episode of the video's way out standing still ended after [ms] ([com.reau.app.stream.OutputWatch]): time without a fresh picture, which the image gap clock never saw. */
+    fun outputStalled(ms: Long) = synchronized(lock) { outputStalledMs += ms.coerceAtLeast(0L) }
+
     /** A watchdog fired: the dash went silent, the decoder stalled… */
     fun watchdog(name: String) = synchronized(lock) { watchdogs.merge(name, 1, Int::plus) }
 
@@ -146,7 +151,9 @@ class RideSummary(private val windowMs: Long = WINDOW_MS) {
             "watchdogs=${watchdogs.values.sum()}$dogs frames=$frames fps avg=$avg min=$min gap max=$gap$dark " +
             "thermal max=${thermalName(thermalMax)} battery ${battery()} marks=$marks " +
             "buttons unknown=${unknownButtons.values.sum()}${listed(unknownButtons) { "0x%02X".format(it) }} " +
-            "maneuvers unknown=${unknownManeuvers.values.sum()}${listed(unknownManeuvers) { it.toString() }} no image=${duration(noImageMs)}"
+            "maneuvers unknown=${unknownManeuvers.values.sum()}${listed(unknownManeuvers) { it.toString() }} " +
+            "no image=${duration(noImageMs + outputStalledMs)}" +
+            if (outputStalledMs > 0) " output stalled=${duration(outputStalledMs)}" else ""
     }
 
     private fun listed(counts: Map<Int, Int>, name: (Int) -> String): String =

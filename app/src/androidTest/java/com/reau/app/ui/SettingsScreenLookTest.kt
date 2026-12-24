@@ -33,10 +33,20 @@ class SettingsScreenLookTest {
     @Test
     fun theGroupsAreThereInTheirOrder() {
         // No Android Auto group: the server switch it held is gone.
-        for (tag in listOf("group_experimental", "group_screen_keep", "group_map", "group_on_dash", "group_joystick") + listOf("group_video_profiles", "group_card", "debug")) {
+        for (tag in listOf("group_screen_keep", "group_map", "group_on_dash", "group_joystick") + listOf("group_video_profiles", "group_advanced", "debug")) {
             compose.onNodeWithTag(tag).performScrollTo()
         }
         compose.onNodeWithTag("open_credits").assertDoesNotExist() // the credits and the terms are under "O REau e os seus dados" now
+    }
+
+    @Test
+    fun advancedStartsFoldedAndOpensOnATap() {
+        compose.onNodeWithTag("group_advanced").performScrollTo()
+        compose.onNodeWithTag("present_as_google_head_unit").assertDoesNotExist()
+        compose.openAdvanced()
+        for (tag in listOf("present_as_google_head_unit", "auto_crop", "stronger_video", "contain_big_frames")) compose.onNodeWithTag(tag).performScrollTo()
+        compose.onNodeWithTag("advanced_toggle").performScrollTo().performClick()
+        compose.onNodeWithTag("present_as_google_head_unit").assertDoesNotExist()
     }
 
     @Test

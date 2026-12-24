@@ -35,6 +35,7 @@ class WifiDashLinkUpFastWifiTest {
     private val wifi = MutableStateFlow(WifiState())
     private val ready = mutableListOf<String>()
     private val failed = mutableListOf<String>()
+    private var requests = 0
 
     private class Known(override var ssid: String = "RE_AB12_345678") : WifiDashLinkUp.Pairing {
         override val ssidPrefix = "RE_"
@@ -48,6 +49,17 @@ class WifiDashLinkUpFastWifiTest {
 
     private fun linkUp(connect: () -> Unit) =
         WifiDashLinkUp(scope, wifi, { null }, { _, _, _ -> connect() }, { }, Known())
+
+    /** The manager asks for the network: from here on its state is about this request. */
+    private fun asks() {
+        requests++
+        wifi.value = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_AB12_345678")
+    }
+
+    /** The request out is refused, in the same words every time. */
+    private fun isRefused() {
+        wifi.value = WifiState(WifiConnStatus.ERROR, ssid = "RE_AB12_345678", error = "refused", request = requests)
+    }
 
     @Test
     fun `a Wi-Fi that is connected by the time the observer first runs still reports it`() {
@@ -78,5 +90,64 @@ class WifiDashLinkUpFastWifiTest {
         wifi.value = WifiState(WifiConnStatus.CONNECTED, ssid = "RE_AB12_345678")
         held.runAll()
         assertEquals(listOf("RE_AB12_345678"), ready)
+    }
+
+    /**
+     * A refusal that comes with the request itself (a password Android does not take) finds the state the last one left, and the observer runs only after both: with nothing to tell the
+     * two apart it saw one state, never changed, and waited for ever (23/12/2026).
+     */
+    @Test
+    fun `a request refused at once in the words of the one before is heard as well, once each`() {
+        val link = linkUp { asks(); isRefused() }
+        for (tries in 1..3) {
+            link.start({ ssid, _ -> ready += ssid }, { failed += it })
+            held.runAll()
+            assertEquals("told of each refusal, and of each only once", List(tries) { "refused" }, failed)
+        }
+        assertEquals("one request for each start", 3, requests)
+        assertTrue("got $ready", ready.isEmpty())
+    }
+
+    @Test
+    fun `the refusal of the request before is not told to the next one, which hears its own and nothing after it`() {
+        asks()
+        isRefused()
+        val link = linkUp { asks() }
+        link.start({ ssid, _ -> ready += ssid }, { failed += it })
+        held.runAll()
+        assertTrue("the refusal before was told: $failed", failed.isEmpty())
+
+        isRefused()
+        held.runAll()
+        assertEquals(listOf("refused"), failed)
+
+        asks() // whatever comes later is about no start of this link
+        isRefused()
+        held.runAll()
+        assertEquals(listOf("refused"), failed)
+    }
+
+    @Test
+    fun `the projection tries again after each refusal at once, one try at a time`() {
+        val link = linkUp { asks(); isRefused() }
+        var projection = Projection()
+        val waits = mutableListOf<ProjectionEffect.RetryDashIn>()
+        fun on(event: ProjectionEvent) {
+            val step = ProjectionMachine.step(projection, event)
+            projection = step.state
+            waits += step.effects.filterIsInstance<ProjectionEffect.RetryDashIn>()
+            if (ProjectionEffect.StartDash in step.effects) {
+                link.start({ ssid, _ -> ready += ssid }, { on(ProjectionEvent.DashChanged(WifiDashLinkUp.linkAfterFailure(it))) })
+            }
+        }
+        on(ProjectionEvent.Start)
+        on(ProjectionEvent.Prepared)
+        for (tries in 1..3) {
+            held.runAll()
+            assertEquals("the projection waits for a request that was already refused", DashLink.DROPPED, projection.dash)
+            assertEquals("one wait for each refusal", tries, waits.size)
+            assertEquals("one request for each try", tries, requests)
+            on(ProjectionEvent.DashRetryDue)
+        }
     }
 }

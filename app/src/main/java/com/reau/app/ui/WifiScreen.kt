@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
@@ -31,24 +32,27 @@ import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.ActionsRow
 import com.reau.app.ui.components.ButtonRow
 import com.reau.app.ui.components.CardAction
-import com.reau.app.ui.components.SupportButton
 import com.reau.app.ui.components.FieldRow
 import com.reau.app.ui.components.Info
 import com.reau.app.ui.components.REauTopBar
 import com.reau.app.ui.components.RowAction
 import com.reau.app.ui.components.SettingsGroup
+import com.reau.app.ui.components.SupportButton
 import com.reau.app.ui.components.SwitchRow
+import com.reau.app.ui.components.hairline
 import com.reau.app.ui.theme.REauSpace
 
 /**
  * The bike's Wi-Fi on a screen of its own ("Dados da moto", with everything the dash says: [BikeDataGroups]), from the
  * main screen's shortcut and from Ajustes: the dash known (and "Esquecer"), the beginning of its name, its password and
- * joining by itself. [onBack] leaves it; the rest goes through [actions], as in the settings.
+ * joining by itself. [onBack] leaves it; the rest goes through [actions], as in the settings. In the Tripper Pod mode ([pod] given, from [PodLook.podSide]) it is the pod's
+ * instead: its version and serial and "Esquecer o Pod" ([PodDataGroups]); with [pod] null (the dash mode, always) it is what it always was.
  */
 @Composable
 fun WifiScreen(
     settings: REauSettings, pairing: PairingUi, actions: SettingsActions, scanAllowed: Boolean = true, projectionRunning: Boolean = false,
-    wifiRadioOff: Boolean = false, onOpenWifiPanel: () -> Unit = {}, onBack: () -> Unit,
+    wifiRadioOff: Boolean = false, onOpenWifiPanel: () -> Unit = {}, pod: com.reau.app.pod.PodFacts? = null,
+    podBack: com.reau.app.pod.PodBackRow = com.reau.app.pod.PodBackRow.HIDDEN, onBack: () -> Unit,
 ) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
@@ -58,9 +62,14 @@ fun WifiScreen(
                     .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel)
-                // Everything the dash says goes on this screen.
-                BikeDataGroups()
+                if (pod != null) {
+                    // The Tripper Pod mode ([PodLook.podSide]): what the pod said, in place of the dash's groups.
+                    PodDataGroups(pod, actions.onForgetPod, podBack, actions.onAllowPodBack)
+                } else {
+                    WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel)
+                    // Everything the dash says goes on this screen.
+                    BikeDataGroups()
+                }
             }
         }
     }
@@ -78,24 +87,30 @@ private fun WifiGroup(
     val known = pairing.ssid.isNotBlank()
     // Forgetting the dash with the projection on cuts it mid-reconnection: it asks first.
     var confirmForget by rememberSaveable { mutableStateOf(false) }
-    if (confirmForget) ForgetDashDialog({ confirmForget = false }) { confirmForget = false; actions.onForgetDash() }
-    // What the rider types stays on screen while they type (the name is known from the first letter on).
+    // What the rider types stays on screen while they type (the name is known from the first letter on), and goes with the dash: left in the field, it looked still kept.
     var typed by rememberSaveable { mutableStateOf("") }
+    val forget = { typed = ""; actions.onForgetDash() }
+    if (confirmForget) ForgetDashDialog({ confirmForget = false }) { confirmForget = false; forget() }
     // The name hidden until the rider asks to see it.
     var shown by rememberSaveable { mutableStateOf(false) }
+    val search: (@Composable () -> Unit)? = when {
+        known -> null
+        // With the phone's radio off there is nothing to search with: the way to switch it on, in place of the search.
+        wifiRadioOff && scanAllowed -> ({ RadioOff(onOpenWifiPanel) })
+        // REau finds and fills in the Wi-Fi by itself (DashFinder).
+        scanAllowed -> ({ Searching() })
+        else -> ({ FindDashHelp(actions.onAskWifiList) })
+    }
     val finding = listOfNotNull<@Composable () -> Unit>(
-        when {
-            known -> null
-            // With the phone's radio off there is nothing to search with: the way to switch it on, in place of the search.
-            wifiRadioOff && scanAllowed -> ({ RadioOff(onOpenWifiPanel) })
-            // REau finds and fills in the Wi-Fi by itself (DashFinder).
-            scanAllowed -> ({ Searching() })
-            else -> ({ FindDashHelp(actions.onAskWifiList) })
-        },
         if ((known || scanAllowed) && typed.isEmpty()) {
-            null
+            search
         } else {
             {
+                // One row of the group with the field, not two: the search goes at the first letter typed, and a field that changed its place in the list was made anew, without the keyboard.
+                if (search != null) {
+                    search()
+                    HorizontalDivider(thickness = 1.dp, color = hairline(0.14f, 0.6f))
+                }
                 FieldRow(
                     stringResource(R.string.label_ssid_full), typed, { typed = it; actions.onPairing(pairing.copy(ssid = it.trim())) }, "ssid_full",
                     sub = stringResource(R.string.ssid_full_sub),
@@ -115,7 +130,7 @@ private fun WifiGroup(
                     listOf(
                         show,
                         RowAction(stringResource(R.string.action_forget), "forget_dash") {
-                            if (projectionRunning) confirmForget = true else actions.onForgetDash()
+                            if (projectionRunning) confirmForget = true else forget()
                         },
                     ),
                     sub = if (shown) pairing.ssid else SsidMask.of(pairing.ssid), tag = "ssid_known",

@@ -368,4 +368,18 @@ class ProjectionResumeBookTest {
         book.recordBatteryTold()
         assertEquals(commitsBefore + 1, prefs.commits)
     }
+
+    @Test
+    fun `the notice armed again takes its mark away, with a commit, and writes nothing when there was none`() {
+        book.clearBatteryTold()
+        assertTrue("no mark, no key: nothing written", prefs.map.isEmpty())
+        book.begin(t0, card = false)
+        book.clearBatteryTold()
+        assertFalse(book.batteryTold())
+        book.recordBatteryTold()
+        val commitsBefore = prefs.commits
+        book.clearBatteryTold()
+        assertFalse(book.batteryTold())
+        assertEquals(commitsBefore + 1, prefs.commits)
+    }
 }

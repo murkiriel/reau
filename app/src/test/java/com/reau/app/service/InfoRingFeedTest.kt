@@ -40,6 +40,27 @@ class InfoRingFeedTest {
     }
 
     @Test
+    fun `the ring's settings say why it has no weather, and only the weather's own switch deletes the one kept`() {
+        val fit = java.io.File("src/main/java/com/reau/app/ui/FitPanel.kt").readText()
+        assertEquals(true, Regex("""if \(s\.infoRing && !s\.dashWeather\) \{\s+Text\(\s+stringResource\(R\.string\.info_ring_needs_weather\)""").containsMatchIn(fit))
+        assertEquals(true, "            if (s.infoRing && !s.useLocation) {" in fit)
+        assertEquals("the ring's switch deletes nothing", false, "WeatherKeeper.clear" in fit)
+        val screen = java.io.File("src/main/java/com/reau/app/ui/WeatherScreen.kt").readText()
+        assertEquals("whatever the ring says", true, "            if (!it) WeatherKeeper.clear(context)\n" in screen)
+    }
+
+    @Test
+    fun `opening REau with the weather off forgets the one kept, but never the pod's`() {
+        val wanting = com.reau.app.weather.WeatherWanting
+        assertEquals(true, wanting.forgets(settingsWant = false, pod = false, podScreens = 0))
+        assertEquals("the switch is on", false, wanting.forgets(settingsWant = true, pod = false, podScreens = 0))
+        assertEquals("the pod has no switch", false, wanting.forgets(settingsWant = false, pod = true, podScreens = 0))
+        assertEquals("a pod screen is open", false, wanting.forgets(settingsWant = false, pod = false, podScreens = 1))
+        val opening = java.io.File("src/main/java/com/reau/app/ScreenTheme.kt").readText()
+        assertEquals(true, "if (thenWeather && forgetsWeather(settings)) com.reau.app.weather.WeatherKeeper.clear(context)" in opening)
+    }
+
+    @Test
     fun `the GPS is wanted only with its card ticked and the location switch on`() {
         val all = com.reau.app.weather.RingOptions()
         val noGps = com.reau.app.weather.RingOptions(data = com.reau.app.weather.RingData.ALL and com.reau.app.weather.RingData.GPS.bit.inv())

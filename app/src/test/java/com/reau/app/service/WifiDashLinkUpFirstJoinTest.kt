@@ -9,6 +9,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /**
@@ -25,6 +27,7 @@ class WifiDashLinkUpFirstJoinTest {
         override val joinedSsid: String?,
         override var ssid: String = "RE_AB12_345678",
         var dashInScan: Boolean = true,
+        override var scanReadable: Boolean = true,
     ) : WifiDashLinkUp.Pairing {
         override val ssidPrefix = "RE_"
         override val password = "secret"
@@ -186,6 +189,77 @@ class WifiDashLinkUpFirstJoinTest {
     }
 
     @Test
+    fun `with no list to see the dash in, the name the rider typed is asked for, once a Ligar`() {
+        val up = linkUp(Pairing(joinedSsid = "", dashInScan = false, scanReadable = false))
+        up.go()
+        assertEquals("the location refused and the whole name typed: Android is asked", listOf("RE_AB12_345678" to false), connects)
+        assertEquals("and the screen says that Android will ask", listOf(true), told)
+
+        wifi.value = WifiState(WifiConnStatus.ERROR, ssid = "RE_AB12_345678", error = "no device found")
+        up.go()
+        assertEquals("the retries open no other window over the phone", 1, connects.size)
+        assertEquals(WifiDashLinkUp.DASH_NOT_SEEN_YET, failed.last())
+        assertEquals(listOf(true, false), told)
+    }
+
+    private fun refused() {
+        wifi.value = WifiState(WifiConnStatus.ERROR, ssid = "RE_", error = "no device found")
+    }
+
+    @Test
+    fun `a name typed with the projection on is asked for once it stops changing, never half typed`() {
+        val pairing = Pairing(joinedSsid = "", ssid = "", dashInScan = false, scanReadable = false)
+        val up = linkUp(pairing)
+        up.go()
+        for (halfTyped in listOf("RE_A", "RE_AB12")) {
+            pairing.ssid = halfTyped
+            up.go()
+        }
+        pairing.ssid = "RE_AB12_345678"
+        up.go()
+        assertEquals("no window over the keyboard", emptyList<Pair<String, Boolean>>(), connects)
+
+        up.go()
+        assertEquals("the same name twice in a row: it is whole", listOf("RE_AB12_345678" to false), connects)
+        refused()
+        up.go()
+        assertEquals("and then the silent wait", 1, connects.size)
+    }
+
+    @Test
+    fun `a wrong name put right is asked for too, and so is the same name at the next Ligar`() {
+        val pairing = Pairing(joinedSsid = "", ssid = "RE_AB12_34567", dashInScan = false, scanReadable = false)
+        val up = linkUp(pairing)
+        up.go()
+        refused()
+        pairing.ssid = "RE_AB12_345678"
+        up.go()
+        up.go()
+        assertEquals(listOf("RE_AB12_34567" to false, "RE_AB12_345678" to false), connects)
+
+        refused()
+        up.stop()
+        up.go()
+        assertEquals("switched off and on: asked again, at once", 3, connects.size)
+    }
+
+    @Test
+    fun `with no list and no whole name nothing is asked by the beginning of the name`() {
+        linkUp(Pairing(joinedSsid = "", ssid = "", dashInScan = false, scanReadable = false)).go()
+
+        assertEquals(emptyList<Pair<String, Boolean>>(), connects)
+        assertEquals(listOf(WifiDashLinkUp.DASH_NOT_SEEN_YET), failed)
+    }
+
+    @Test
+    fun `the phone says whether the list comes by the permission and its own Location switch`() {
+        val place = java.io.File("src/main/java/com/reau/app/service/PhonePlace.kt").readText()
+        assertEquals(1, Regex("mayScan\\(context\\) && context\\.getSystemService\\(LocationManager::class\\.java\\)\\?\\.isLocationEnabled != false").findAll(place).count())
+        val sides = java.io.File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
+        assertEquals(1, Regex("override val scanReadable: Boolean get\\(\\) = PhonePlace\\.listComes\\(context\\)").findAll(sides).count())
+    }
+
+    @Test
     fun `a network already approved is asked for with the dash out of the scan, as always`() {
         val pairing = Pairing(joinedSsid = "RE_AB12_345678", dashInScan = false)
         linkUp(pairing).go()
@@ -250,6 +324,79 @@ class WifiDashLinkUpFirstJoinTest {
         } finally {
             com.reau.app.dash.DashSighting.listener = null
             up.stop()
+        }
+    }
+
+    // ── whether a start may have Android ask the rider, looked at before anything starts ─────────────────────────
+
+    @Test
+    fun `a window may come for a dash never joined from here, seen or not, and for another dash`() {
+        assertTrue(linkUp(Pairing(joinedSsid = "")).mayAsk)
+        assertTrue(linkUp(Pairing(joinedSsid = "", ssid = "", dashInScan = false)).mayAsk)
+        assertTrue(linkUp(Pairing(joinedSsid = "RE_OTHER_000001")).mayAsk)
+        assertTrue(linkUp(Pairing(joinedSsid = "", scanReadable = false)).mayAsk)
+    }
+
+    @Test
+    fun `no window for a dash joined before, and the look asks Android for nothing`() {
+        val pairing = Pairing(joinedSsid = "RE_AB12_345678")
+        assertFalse(linkUp(pairing).mayAsk)
+        assertFalse("the name forgotten by the pairing, but a dash joined", linkUp(Pairing(joinedSsid = "RE_AB12_345678", ssid = "")).mayAsk)
+        assertFalse("no memory of joins, nothing assumed", linkUp(Pairing(joinedSsid = null)).mayAsk)
+
+        assertEquals(emptyList<Pair<String, Boolean>>(), connects)
+        assertEquals(emptyList<Boolean>(), told)
+        assertEquals(emptyList<Pair<String, Boolean>>(), pairing.asked)
+    }
+
+    // ── the window asked for blind is asked once: the screen stops saying that REau keeps trying ─────────────────
+
+    private fun spentBy(up: WifiDashLinkUp): MutableList<Boolean> = mutableListOf<Boolean>().also { said -> up.onAskSpent { said += it } }
+
+    @Test
+    fun `after the one blind request is refused, the starts say that nothing is asked again`() {
+        val up = linkUp(Pairing(joinedSsid = "", dashInScan = false, scanReadable = false))
+        val spent = spentBy(up)
+        up.go()
+        assertEquals("the window is up", listOf(false), spent)
+
+        wifi.value = WifiState(WifiConnStatus.ERROR, ssid = "RE_AB12_345678", error = "cancelled")
+        up.go()
+        up.go()
+        assertEquals(listOf(false, true, true), spent)
+
+        up.stop()
+        wifi.value = WifiState()
+        up.go()
+        assertEquals("switched on anew, it is asked again", listOf(false, true, true, false), spent)
+        assertEquals(2, connects.size)
+    }
+
+    @Test
+    fun `the location allowed after the blind request takes the spent back, the sighting will ask again`() {
+        val pairing = Pairing(joinedSsid = "", dashInScan = false, scanReadable = false)
+        val up = linkUp(pairing)
+        val spent = spentBy(up)
+        up.go()
+        wifi.value = WifiState(WifiConnStatus.ERROR, ssid = "RE_AB12_345678", error = "cancelled")
+
+        pairing.scanReadable = true
+        up.go()
+
+        assertEquals(listOf(false, false), spent)
+    }
+
+    @Test
+    fun `with the list to see the dash in, or a dash approved, nothing is ever spent`() {
+        for (pairing in listOf(Pairing(joinedSsid = ""), Pairing(joinedSsid = "", dashInScan = false), Pairing(joinedSsid = "RE_AB12_345678"))) {
+            val up = linkUp(pairing)
+            val spent = spentBy(up)
+            up.go()
+            wifi.value = WifiState(WifiConnStatus.ERROR, ssid = "RE_AB12_345678", error = "no")
+            up.go()
+            assertEquals(listOf(false, false), spent)
+            up.stop()
+            wifi.value = WifiState()
         }
     }
 }

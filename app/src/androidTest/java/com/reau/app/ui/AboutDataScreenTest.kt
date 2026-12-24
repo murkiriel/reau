@@ -41,9 +41,9 @@ class AboutDataScreenTest {
         section("leaves").assertTextContains("painel", substring = true).assertTextContains("internet", substring = true)
         section("stays").assertTextContains("\"Compartilhar\"", substring = true)
         section("kept").assertTextContains("senha do Wi-Fi do painel", substring = true)
-        // The text of 28/10/2026 (shortened): the log, the logs and the recordings in Depuração, the cards in No painel.
+        // The text of 28/10/2026 (shortened): the log, the logs and the recordings in Depuração, the cards in No Dash.
         section("control").assertTextContains("registros e gravações", substring = true)
-            .assertTextContains("Ajustes → No painel", substring = true)
+            .assertTextContains("Ajustes → No Dash", substring = true)
         section("reach").assertTextContains("Gemini", substring = true)
         compose.onNodeWithTag("about_limits", useUnmergedTree = true).assertDoesNotExist()
     }

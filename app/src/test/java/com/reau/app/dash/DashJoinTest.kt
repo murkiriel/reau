@@ -157,6 +157,69 @@ class DashJoinTest {
         assertTrue(DashJoin.needsApproval(pairing().joinedSsid, "RE_AB12_345678", wantedIsPrefix = false))
     }
 
+    // ── every network a request of REau's connected to, for the judging of a hung dash only (two bikes) ──
+
+    private val bikeA = "RE_AB12_345678"
+    private val bikeB = "RE_ZZ99_000001"
+
+    private fun joinedByRequest(wanted: String, prefix: Boolean = false) = JoinRules.amongJoined(pairing().joinedSsids, wanted, prefix)
+
+    private fun awaits(wanted: String): Boolean {
+        val firstApproval = DashJoin.needsApproval(pairing().joinedSsid, wanted, wantedIsPrefix = false)
+        return JoinRules.awaitingApproval(firstApproval, joinedBefore = false, approved = joinedByRequest(wanted))
+    }
+
+    @Test
+    fun `with two dashes joined, the first one is still known and does not wait for the rider`() {
+        pairing().joinedSsid = bikeA
+        pairing().joinedSsid = bikeB
+
+        assertTrue("the waits stay as they were", DashJoin.needsApproval(pairing().joinedSsid, bikeA, wantedIsPrefix = false))
+        assertFalse(awaits(bikeA))
+        assertFalse(awaits(bikeB))
+        assertTrue(joinedByRequest("RE_", prefix = true))
+    }
+
+    @Test
+    fun `a dash never joined waits for the rider, whatever other one was`() {
+        pairing().joinedSsid = bikeB
+
+        assertTrue(awaits(bikeA))
+        assertFalse(joinedByRequest("XX_", prefix = true))
+        assertFalse(JoinRules.amongJoined(null, bikeA, wantedIsPrefix = false))
+    }
+
+    @Test
+    fun `forgetting the dash forgets every name joined`() {
+        pairing().joinedSsid = bikeA
+        pairing().joinedSsid = bikeB
+
+        pairing().forget()
+
+        assertEquals(emptyList<String>(), pairing().joinedSsids)
+        assertTrue(awaits(bikeA))
+    }
+
+    @Test
+    fun `an app updated with only the last joined name keeps it when another is joined`() {
+        KeystoreBackedPrefs(backing, SoftCipher()).edit().putString("joined_ssid", bikeA).commit()
+        assertEquals(listOf(bikeA), pairing().joinedSsids)
+
+        pairing().joinedSsid = bikeB
+
+        assertEquals(listOf(bikeB, bikeA), pairing().joinedSsids)
+    }
+
+    @Test
+    fun `only the latest few names are kept, one of each`() {
+        val names = (1..DashPairing.MAX_JOINED + 2).map { "RE_AB12_00000$it" }
+        names.forEach { pairing().joinedSsid = it }
+        pairing().joinedSsid = names.last()
+
+        assertEquals(4, DashPairing.MAX_JOINED)
+        assertEquals(names.takeLast(DashPairing.MAX_JOINED).reversed(), pairing().joinedSsids)
+    }
+
     @Test
     fun `a blank joined name is no memory of a network, even when the wanted name is blank too`() {
         assertTrue(DashJoin.needsApproval("", "", wantedIsPrefix = true))

@@ -14,7 +14,9 @@ import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.data.LockModeNotice.Kind
 import com.reau.app.ui.components.MsIcon
+import com.reau.app.ui.theme.LocalREauNight
 import com.reau.app.ui.theme.REauSpace
+import com.reau.app.ui.theme.REauTheme
 
 /**
  * The one notice of REau's lock mode ([com.reau.app.data.LockModeNotice]), as a dialog over whatever screen is open. Every kind says how the mode works (the same
@@ -54,8 +56,15 @@ internal object LockModeNoticeLook {
     }
 }
 
+/**
+ * REau's theme, dark or light as the rider's "Tema" says, for the notice: it is drawn over the screens and not inside one, so no screen's [AppTheme] reaches it
+ * and it would take Material's factory colours and type. The theme alone, without [AppTheme]'s full-screen surface, which would cover the screen under the dialog.
+ */
 @Composable
-internal fun LockModeNoticeDialog(kind: Kind, listed: Boolean, onAction: (LockModeNoticeLook.Action) -> Unit) {
+internal fun LockModeNoticeTheme(content: @Composable () -> Unit) = REauTheme(dark = LocalREauNight.current, content = content)
+
+@Composable
+internal fun LockModeNoticeDialog(kind: Kind, listed: Boolean, onAction: (LockModeNoticeLook.Action) -> Unit) = LockModeNoticeTheme {
     val colors = MaterialTheme.colorScheme
     val (title, paragraphs) = LockModeNoticeLook.texts(kind, listed)
     val buttons = LockModeNoticeLook.buttons(kind, listed)

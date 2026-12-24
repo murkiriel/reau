@@ -17,11 +17,17 @@ import kotlin.math.roundToInt
 data class AaMargins(val marginW: Int, val marginH: Int) {
     val any: Boolean get() = marginW > 0 || marginH > 0
 
-    /** Where Android Auto's screen sits inside a [codedW]×[codedH] frame. */
-    fun contentRect(codedW: Int, codedH: Int): RectPx {
+    /** Where Android Auto's screen sits inside a [codedW]×[codedH] frame, centred: the dash's rule. */
+    fun contentRect(codedW: Int, codedH: Int): RectPx = contentRect(codedW, codedH, AaAnchor.CENTER)
+
+    /** Where Android Auto's screen sits inside a [codedW]×[codedH] frame when it is anchored as [anchor] says. */
+    fun contentRect(codedW: Int, codedH: Int, anchor: AaAnchor): RectPx {
         val w = (codedW - marginW).coerceIn(1, codedW)
         val h = (codedH - marginH).coerceIn(1, codedH)
-        return RectPx((codedW - w) / 2, (codedH - h) / 2, w, h)
+        return when (anchor) {
+            AaAnchor.TOP_LEFT -> RectPx(0, 0, w, h)
+            AaAnchor.CENTER -> RectPx((codedW - w) / 2, (codedH - h) / 2, w, h)
+        }
     }
 
     companion object {

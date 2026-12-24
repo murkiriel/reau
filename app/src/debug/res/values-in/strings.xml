@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Terjemahan tanpa tinjauan penutur asli (16/12/2026). -->
+<!-- Hanya build debug (src/debug). -->
+<resources>
+    <string name="debug_warn_title">Uji peringatan</string>
+    <string name="debug_warn_sub">Setiap tombol memicu notifikasi yang sebenarnya. Periksa suara, getaran dengan layar mati dan di saku, serta salurannya.</string>
+    <string name="debug_warn_dash_stuck">Dasbor macet</string>
+    <string name="debug_warn_phone_hot">Ponsel panas</string>
+    <string name="debug_warn_no_dash">Dasbor hilang, proyeksi berhenti</string>
+    <string name="debug_warn_channel">Buka saluran peringatan</string>
+    <string name="debug_fault_title">Simulasikan kegagalan</string>
+    <string name="debug_fault_sub">Dengan proyeksi berjalan. REau seharusnya pulih sendiri.</string>
+    <string name="debug_fault_decoder">Macetkan dekoder</string>
+    <string name="debug_fault_keyframe">Minta frame penuh</string>
+    <string name="debug_fault_decoder_what">Macetkan dekoder: pengawas memulai ulangnya dalam 3 dtk.</string>
+    <string name="debug_fault_keyframe_what">Minta frame penuh: meminta keyframe dari Android Auto.</string>
+    <string name="debug_warn_pod_sub">Setiap tombol memicu pemberitahuan kasus itu di saluran peringatan, dengan kata-kata aplikasi; \"Pod terputus\" juga mengucapkan kalimatnya jika peringatan lisan aktif. Periksa suara, getaran dengan layar mati dan di saku, serta salurannya.</string>
+    <string name="debug_pod_lost">Pod terputus</string>
+    <string name="debug_pod_pin_refused">PIN Pod ditolak</string>
+    <string name="debug_pod_pin_timeout">PIN Pod tidak diketik</string>
+    <string name="debug_pod_not_found">Pod tidak ditemukan</string>
+    <string name="debug_fault_pod_what">Tombol-tombol Pod: selama 45 dtk REau diberi tahu bahwa Pod terputus, PIN-nya ditolak, tidak ada PIN yang diketik, atau Pod tidak ditemukan, dan menampilkannya seperti yang sebenarnya (layar, notifikasi); lalu keadaan sebenarnya kembali. Suara mengucapkan \"Pod terputus\" hanya jika motor bergerak dalam beberapa detik terakhir, jadi saat parkir Anda tidak akan mendengarnya di sini: gunakan \"Uji peringatan\". Tautannya sendiri tidak disentuh.</string>
+    <string name="debug_pod_arrow_title">Uji panah Pod</string>
+    <string name="debug_pod_arrow_sub_off">Hanya dengan Pod siap. Mulai proyeksi dan tunggu Pod. Telusuri manuver, masing-masing dengan jaraknya, dan foto Pod saat motor berhenti; Berhenti mengembalikan pemanduan sebenarnya.</string>
+    <string name="debug_pod_arrow_sub_idle">Hanya dengan Pod siap. Telusuri manuver, masing-masing dengan jaraknya, dan foto Pod saat motor berhenti; Berhenti mengembalikan pemanduan sebenarnya.</string>
+    <string name="debug_arrow_title">Uji panah dasbor</string>
+    <string name="debug_arrow_sub_off">Hanya dengan dasbor tersambung. Mulai proyeksi dan tunggu dasbor. Telusuri panah manuver dan foto dasbor saat motor berhenti; Berhenti mengembalikan panah sebenarnya.</string>
+    <string name="debug_arrow_sub_idle">Hanya dengan dasbor tersambung. Telusuri panah manuver dan foto dasbor saat motor berhenti; Berhenti mengembalikan panah sebenarnya.</string>
+    <string name="debug_arrow_sending">Mengirim %1$s</string>
+    <string name="debug_arrow_previous">Sebelumnya</string>
+    <string name="debug_arrow_next">Berikutnya</string>
+    <string name="debug_arrow_stop">Berhenti</string>
+    <string name="debug_arrow_unnamed">belum bernama: catat apa yang digambar dasbor</string>
+    <string name="debug_arrow_hidden">menyembunyikan gelembung</string>
+    <string name="debug_brand_title">Palsukan merek ponsel</string>
+    <string name="debug_brand_sub">Membuat aplikasi membaca merek lain, untuk melihat default dan pemberitahuan mode kunci serta kartu dan halaman “Jaga REau tetap berjalan” seperti yang akan dilihat pengendara merek itu (satu per keluarga: Xiaomi untuk Redmi dan POCO, realme untuk OPPO dan OnePlus, vivo untuk iQOO, Huawei untuk Honor). Ponsel harus pernah tersambung ke dasbor sekali agar kartunya muncul. Log mencatat, di setiap sesi, saat sebuah merek dipalsukan. Pilihan tersimpan di antara mulai ulang aplikasi dan ponsel, sampai Anda memilih yang asli lagi.</string>
+    <string name="debug_brand_real">Yang asli</string>
+    <string name="debug_brand_xiaomi">Sebagai Xiaomi</string>
+    <string name="debug_brand_realme">Sebagai realme</string>
+    <string name="debug_brand_vivo">Sebagai vivo</string>
+    <string name="debug_brand_huawei">Sebagai Huawei</string>
+    <string name="debug_brand_again_title">Kartu keep-alive</string>
+    <string name="debug_brand_again_sub">Melupakan jawaban atas pemberitahuan, sehingga kartu kembali di layar utama (butuh merek Xiaomi atau realme, palsu atau asli). Pada Motorola yang dipalsukan sebagai Xiaomi, tombol Mulai otomatis gagal pada dua layar pembuatnya dan jatuh ke detail aplikasi: itu rantai yang bekerja, dan log mencatatnya.</string>
+    <string name="debug_brand_again">Tampilkan kartu lagi</string>
+</resources>

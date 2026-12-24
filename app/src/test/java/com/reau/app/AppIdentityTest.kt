@@ -38,8 +38,8 @@ class AppIdentityTest {
     }
 
     @Test
-    fun `this is the 0 4 line of releases`() {
-        assertTrue(BuildConfig.VERSION_NAME, BuildConfig.VERSION_NAME.startsWith("0.4."))
+    fun `this is the 0 5 line of releases`() {
+        assertTrue(BuildConfig.VERSION_NAME, BuildConfig.VERSION_NAME.startsWith("0.5."))
     }
 
     @Test
@@ -60,7 +60,7 @@ class AppIdentityTest {
         assertTrue(debug, """<string name="app_label" translatable="false">REau Dev</string>""" in debug)
         assertTrue("the tile", "tile.label = getString(R.string.app_label)" in File("src/main/java/com/reau/app/service/QuickStart.kt").readText())
         // No language of the published app redefines the name: it is the brand, the same in all of them.
-        for (dir in listOf("values-pt", "values-es", "values-hi")) {
+        for (dir in listOf("values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             for (file in File("src/main/res/$dir").listFiles().orEmpty()) assertTrue(file.path, "app_label" !in file.readText() && "name=\"app_name\"" !in file.readText())
         }
     }

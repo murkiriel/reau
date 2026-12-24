@@ -8,6 +8,7 @@ import com.reau.app.aa.JoystickBindings.Slot
 import com.reau.app.dash.protocol.DashButtonEvent
 import com.reau.app.phone.CallState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -98,12 +99,23 @@ class JoystickGesturesTest {
     }
 
     @Test
-    fun `a side that is not a zoom stays, since a skipped song or a moved focus cannot be taken back`() {
-        val m = JoystickMap(JoystickBindings.DEFAULT.with(Slot(Mode.MAP, Control.RIGHT, Gesture.ONCE), Action.NEXT_SONG))
-        assertEquals(listOf(AaCommand.Key(87)), m.press(mapRight, 0).sent)
+    fun `a side that is not a zoom stays, since a moved focus cannot be taken back`() {
+        val m = JoystickMap(JoystickBindings.DEFAULT.with(Slot(Mode.MAP, Control.RIGHT, Gesture.ONCE), Action.CONFIRM))
+        assertEquals(listOf(AaCommand.Key(23)), m.press(mapRight, 0).sent)
         val centre = m.press(joystickIn, 150)
         assertTrue(centre.sent.isEmpty())
         assertTrue(centre.lines.single(), "the side stays" in centre.lines.single())
+    }
+
+    @Test
+    fun `a song's side is held a quarter of a second, and the centre right after it drops it, since a skipped song cannot be taken back`() {
+        // R32 (08/12/2026): this side used to go at once and stay; now it waits, and the map's centre within the wait says it was the dash's ghost.
+        val m = JoystickMap(JoystickBindings.DEFAULT.with(Slot(Mode.MAP, Control.RIGHT, Gesture.ONCE), Action.NEXT_SONG))
+        assertTrue(m.press(mapRight, 0).sent.isEmpty())
+        val centre = m.press(joystickIn, 150)
+        assertTrue(centre.sent.isEmpty())
+        assertTrue(centre.lines.toString(), centre.lines.any { "dropped as the dash's ghost" in it })
+        assertNull(m.release(1_000))
     }
 
     @Test
@@ -114,8 +126,11 @@ class JoystickGesturesTest {
                 .with(Slot(Mode.MAP, Control.LEFT, Gesture.ONCE), Action.PREVIOUS_SONG)
                 .with(Slot(Mode.MAP, Control.CENTER, Gesture.ONCE), Action.CONFIRM),
         )
-        assertEquals(listOf(AaCommand.Key(87)), chosen.press(mapRight, 0).sent)
-        assertEquals(listOf(AaCommand.Key(88)), chosen.press(mapLeft, 1_000).sent)
+        // R32 (08/12/2026): a map side with a song's key goes a quarter of a second after the tap (the map's centre in that time drops it).
+        assertTrue(chosen.press(mapRight, 0).sent.isEmpty())
+        assertEquals(listOf(AaCommand.Key(87)), chosen.release(JoystickMap.HELD_SIDE_MS)?.sent)
+        assertTrue(chosen.press(mapLeft, 1_000).sent.isEmpty())
+        assertEquals(listOf(AaCommand.Key(88)), chosen.release(1_000 + JoystickMap.HELD_SIDE_MS)?.sent)
         // The map mode's centre puts the dash in the media mode; locked, it sends nothing. Declared.
         assertTrue(chosen.press(joystickIn, 2_000).sent.isEmpty())
     }

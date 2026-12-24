@@ -16,7 +16,12 @@ class ScreenKeepIsWiredTest {
     @Test
     fun `the service starts it when the locks are taken, hands it the settings changes and lets it go with the projection`() {
         val service = source("service/ProjectionService.kt")
-        assertTrue("screenKeeper = ScreenKeeper(this, { SettingsStore.open(this).load() })" in service)
+        assertTrue("screenKeeper = ScreenKeeper(" in service && "{ SettingsStore.open(this).load() }," in service)
+        // The dash's absence is read from the controller's state, and the dash coming back lights a screen that went off while it was away.
+        assertTrue("the absence is read from the controller's state on the projection's clock (ScreenKeepPanel.absentNowMs)", "val state = controller.state" in service && "ScreenKeepPanel.absentNowMs(state, sinceStart, " in service)
+        val back = service.substringAfter("StateAlerts.Alert.DASH_BACK ->").substringBefore("StateAlerts.Alert.AA_REPAIR_SHOW")
+        assertTrue(back, "screenKeeper.panelBack()" in back && "RiderVoice.speak(VoiceCue.DASH_BACK)" in back)
+        assertTrue("the screen is lit before the voice speaks: a failure of the voice cannot keep it dark", back.indexOf("screenKeeper.panelBack()") < back.indexOf("RiderVoice.speak"))
         val locks = service.substringAfter("locks.acquire()").substringBefore("lookAtTheDevice()")
         assertTrue(locks, "screenKeeper.sync()" in locks)
         val refit = service.substringAfter("ACTION_REFIT -> worker.execute {").substringBefore("// A restart by the system")
@@ -29,8 +34,9 @@ class ScreenKeepIsWiredTest {
     @Test
     fun `a change of the one switch reaches a running projection`() {
         val main = source("MainActivity.kt")
-        val refit = main.substringAfter("val refit = LiveTuning.steps(before, after).isNotEmpty()").substringBefore("if (after.useLocation")
-        assertTrue(refit, "after.lockMode != before.lockMode" in refit)
+        assertTrue("val refit = LiveTuning.reachesProjection(before, after)\n" in main)
+        val off = com.reau.app.settings.REauSettings(lockMode = false)
+        assertTrue(LiveTuning.reachesProjection(off, off.copy(lockMode = true)) && LiveTuning.reachesProjection(off.copy(lockMode = true), off))
     }
 
     @Test
@@ -48,6 +54,59 @@ class ScreenKeepIsWiredTest {
             val code = source(file).lines().filterNot { comment.containsMatchIn(it) }.joinToString("\n")
             assertFalse("$file: KEEP_SCREEN_ON", "KEEP_SCREEN_ON" in code)
         }
+    }
+
+    @Test
+    fun `a screen that went off with REau known not to be in front is lit after 60 s, by a timer and by the safety tick, and everything else is lit at once as before`() {
+        val keeper = source("service/ScreenKeeper.kt")
+        val wake = keeper.substringAfter("private fun wake(reason: String)").substringBefore("private fun putOff(")
+        val left = "val left = ScreenKeepWait.remainingMs(reason, waits.confirmedNotFront(ScreenKeepFront.resumed, ScreenKeepFront.resumeCount), waits.offForMs())"
+        assertTrue(wake, left in wake)
+        assertTrue("the wait is the first thing of the light, before the lock is even created", wake.indexOf(left) < wake.indexOf("newWakeLock") && wake.indexOf("if (left > 0L) putOff(left) else lightTheScreen(reason)") in wake.indexOf(left)..wake.indexOf("newWakeLock"))
+        // The light itself is the one of before: the same flags, the same timeout, the same one acquire.
+        assertTrue("held.acquire(LOCK_MS)" in wake && "WAKE_FLAGS" in wake && "SCREEN_DIM_WAKE_LOCK" !in keeper)
+        // The policy comes first: what it holds back (the proximity lock, the pause, the dash away, the gap) is never lit by the wait.
+        val ask = keeper.substringAfter("private fun ask(").substringBefore("private fun holdBackForProximity(")
+        assertTrue(ask, ask.indexOf("ScreenKeepPolicy.why(") < ask.indexOf("if (why == null) wake(reason) else log(ScreenKeepPolicy.nothingLine(why))"))
+        assertTrue(ask, "if (why != null) waits.settled()" in ask)
+        val put = keeper.substringAfter("private fun putOff(").substringBefore("A moment after lighting")
+        assertTrue(put, "waits.waitedNow()?.let(log)" in put && "main.postDelayed(check, leftMs)" in put && "if (receiver != null && edge.off) ask()" in put)
+        // The tick asks again for a wait, so a timer that comes late is at most a tick late; the dark retry is the tick's other branch and is never what lights a waiting screen.
+        val tick = keeper.substringAfter("private fun armSafety()").substringBefore("private fun turnOff()")
+        assertTrue(tick, "} else if (waits.waiting) {" in tick)
+        assertTrue(tick, tick.indexOf("waits.waiting") < tick.indexOf("ScreenKeepPolicy.darkRetry("))
+        // The screen off starts the clock, any screen on stops it, the look at the front feeds the next decision and the end of the function says the summary.
+        assertTrue("waits.off()" in keeper.substringAfter("private fun screenOff(").substringBefore("private fun screenOn()"))
+        val off = keeper.substringAfter("private fun screenOff(").substringBefore("private fun screenOn()")
+        assertTrue("the switch off lets everything go before any wait", off.indexOf("if (!settings().lockMode) return turnOff()") in 0 until off.indexOf("ask(reason)"))
+        val on = keeper.substringAfter("private fun screenOn()").substringBefore("fun panelBack()")
+        assertTrue(on, "waits.on()" in on && "waitCheck?.let { main.removeCallbacks(it) }" in on)
+        assertTrue("waits.frontSeen(ScreenKeepFront.resumed, ScreenKeepFront.resumeCount, displayOn = !displayOff())" in keeper.substringAfter("private fun checkFront()").substringBefore("private fun power()"))
+        val lit = wake.substringAfter("ScreenWatch.wake()")
+        assertTrue("a late light is written after the wake line and the look at the front comes after both", lit.indexOf("val late = waits.lit()") in 0..lit.indexOf("late?.let(log)") && lit.indexOf("wakeLine(") < lit.indexOf("late?.let(log)") && lit.indexOf("late?.let(log)") < lit.indexOf("checkFront()"))
+        val end = keeper.substringAfter("private fun turnOff()").substringBefore("private fun screenOff(")
+        assertTrue(end, "waitCheck?.let { main.removeCallbacks(it) }" in end && "waits.summaryLine()?.let(log)" in end && "waits.reset()" in end)
+        assertTrue("the summary is before the off line", end.indexOf("waits.summaryLine()") < end.indexOf("log(ScreenKeepPolicy.OFF_LINE)"))
+        // The wake line says how long the screen really was off.
+        assertTrue("log(ScreenKeepPolicy.wakeLine(ScreenKeepPolicy.secondsOff(offSinceMs, at), reason))" in wake)
+        // The activity's resume is counted where it is written.
+        assertTrue("ScreenKeepFront.resumed = true" in source("ui/LockOverHost.kt"))
+    }
+
+    @Test
+    fun `the proximity lock, the light sensor's dark pocket and the lock screen of REau are untouched by the wait, each in its own files`() {
+        val others = listOf("service/ProximityLock.kt", "ui/ProximityHold.kt", "ui/LightHold.kt", "service/PocketDark.kt", "service/PocketSwipe.kt", "service/ScreenLock.kt", "ui/ScreenLockMode.kt")
+        for (file in others) {
+            val code = source(file)
+            for (word in listOf("ScreenKeepWait", "NOT_FRONT_RELIGHT", "resumeCount", "waits.on()", "waits.off()", "waits.lit()")) assertFalse("$file: $word", word in code)
+        }
+        val keeper = source("service/ScreenKeeper.kt")
+        val comment = Regex("""^\s*(\*|//|/\*)""")
+        val code = keeper.lines().filterNot { comment.containsMatchIn(it) }.joinToString("\n")
+        for (word in listOf("LightHold", "PocketDark", "PocketSwipe", "PROXIMITY_SCREEN_OFF_WAKE_LOCK", "LightSensor", "TYPE_LIGHT")) assertFalse("ScreenKeeper: $word", word in code)
+        // The keeper reads the proximity lock exactly as before.
+        assertTrue("ProximityLock.held.value && ProximityLock.covers(power().isInteractive, offSinceMs, now())" in keeper)
+        assertTrue("ScreenKeepPolicy.why(\n            receiver != null, lastWakeMs?.let { now() - it }, ScreenKeepFront.paused, proximityNow(), absent,\n        )" in keeper)
     }
 
     @Test
@@ -136,6 +195,7 @@ class ScreenKeepIsWiredTest {
         val screen = source("ui/ScreenLockScreen.kt")
         assertTrue(") { mode.swiped() }" in screen && "refusedUnlocks = mode.unlockRefused" in screen)
         assertTrue("the thumb's place begins again when the prompt is refused", "var dragPx by remember(refusedUnlocks) { mutableFloatStateOf(0f) }" in screen)
+        assertTrue("and the finger moves that new place: the gesture begins again with it", ".pointerInput(travel, refusedUnlocks) {" in screen)
         val over = source("ui/LockOverHost.kt")
         val unlock = over.substringAfter("fun unlock(").substringBefore("\n}\n")
         assertTrue(unlock, "if (!locked()) return onDismissed()" in unlock)
@@ -212,6 +272,34 @@ class ScreenKeepIsWiredTest {
     }
 
     @Test
+    fun `a screen that went off while the dash was away is lit when it is back, once, and only if the light was held back for that`() {
+        val keeper = source("service/ScreenKeeper.kt")
+        val back = keeper.substringAfter("fun panelBack()").substringBefore("/** Whether the display that is off now")
+        assertTrue(back, "if (receiver != null && edge.off && panel.suspended) ask(ScreenKeepPolicy.REASON_PANEL)" in back)
+        // A dash that never was ready and whose try fails: the count begins again, the rule is back to normal, and the screen held back is lit (by the state's change and by the tick).
+        val changed = keeper.substringAfter("fun panelChanged()").substringBefore("private fun panelLimitMs()")
+        assertTrue(changed, "if (receiver != null && edge.off && panel.released(panelLimitMs())) ask(ScreenKeepPolicy.REASON_PANEL)" in changed)
+        val tick = keeper.substringAfter("private fun armSafety()").substringBefore("private fun turnOff()")
+        assertTrue(tick, "if (panel.released(panelLimitMs())) {" in tick && "ask(ScreenKeepPolicy.REASON_PANEL)" in tick)
+        val released = tick.indexOf("panel.released(")
+        val retries = tick.indexOf("retry || proximityNoted")
+        assertTrue("both are in the tick", released >= 0 && retries >= 0)
+        assertTrue("the release comes before the retries of the other reasons", released < retries)
+        val service = source("service/ProjectionService.kt")
+        val told = service.substringAfter("private fun tellTheRider(").substringBefore("A drop of Android Auto's side")
+        assertTrue(told, "before.dash != after.dash && after.dash != DashLink.READY) screenKeeper.panelChanged()" in told)
+        val ask = keeper.substringAfter("private fun ask(")
+        assertTrue("the decision is told to the hold, which says the line once", "panel.decided(why, absent)?.let(log)" in ask)
+        assertTrue("the absence is counted from the light's start, on the keeper's clock", "ScreenKeepPanel.Hold(now, panelAbsentMs)" in keeper)
+        assertTrue("the function's start is noted when it goes on", "panel.begin()" in keeper.substringAfter("private fun turnOn()").substringBefore("val heard"))
+        assertTrue("a screen that is on holds nothing back", "panel.forget()" in keeper.substringAfter("private fun screenOn()").substringBefore("fun panelBack()"))
+        assertTrue("and a light that is let go neither", "panel.forget()" in keeper.substringAfter("private fun turnOff()").substringBefore("private fun screenOff("))
+        // The drop of the dash is stamped by the controller's clock, so the absence is read on the same one.
+        assertTrue("clock: () -> Long = MonotonicClock::nowMs" in source("service/ProjectionController.kt"))
+        assertTrue("MonotonicClock.nowMs()" in source("service/ScreenKeepPanel.kt"))
+    }
+
+    @Test
     fun `each entry of the mode draws its screen from nothing, whatever the turn of the main thread it went out and in`() {
         val mode = source("ui/ScreenLockMode.kt")
         assertTrue("the screen is keyed by the entries' count", "if (active) key(entries) { ScreenLockScreen(this@ScreenLockMode) }" in mode)
@@ -225,7 +313,8 @@ class ScreenKeepIsWiredTest {
         val keeper = source("service/ScreenKeeper.kt")
         val on = keeper.substringAfter("private fun screenOn()").substringBefore("/** The decision, and the light")
         assertTrue(on, "lock?.takeIf { it.isHeld }?.release()" in on)
-        assertTrue("ScreenKeepPolicy.why(receiver != null, lastWakeMs?.let { now() - it }, ScreenKeepFront.paused, proximityNow())" in keeper.substringAfter("private fun ask("))
+        val ask = keeper.substringAfter("private fun ask(")
+        assertTrue("ScreenKeepPolicy.why(" in ask && "ScreenKeepFront.paused, proximityNow(), absent," in ask && "panel.absence(panelLimitMs())" in ask && "PodAway.screenLimitMs(podOnClock(), settings().noDashStopMinutes)" in keeper)
         assertTrue("ScreenKeepFront.clearPause()" in keeper.substringAfter("private fun turnOff()").substringBefore("val heard"))
         val over = source("ui/LockOverHost.kt")
         val pause = over.substringAfter("fun pauseByRider()").substringBefore("private fun locked()")

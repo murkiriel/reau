@@ -21,7 +21,11 @@ import kotlin.math.roundToInt
  */
 class KeyframeCap(val enabled: Boolean = true, private val capBytes: Int = CAP_BYTES, private val minChange: Double = MIN_CHANGE) {
     /** One change of the factor to be applied to the codec: the keyframe that caused it and whether it was over the cap (reduction) or the calm that recovers it. */
-    class Change(val factor: Double, val keyframeBytes: Int, val overCap: Boolean, val capBytes: Int, val ramp: Boolean = false)
+    class Change(
+        val factor: Double, val keyframeBytes: Int, val overCap: Boolean, val capBytes: Int, val ramp: Boolean = false,
+        /** The change was made by a frame (of [keyframeBytes]) over the big-frame ceiling ([onOversizeFrame]), not by a keyframe: [capBytes] is then that ceiling. */
+        val oversize: Boolean = false,
+    )
 
     private var wanted = 1.0
     private var calm = 0
@@ -82,6 +86,25 @@ class KeyframeCap(val enabled: Boolean = true, private val capBytes: Int = CAP_B
         return Change(factor, 0, overCap = false, capBytes = capBytes, ramp = true)
     }
 
+    /**
+     * A frame of [bytes] that is not a keyframe the regulator reads (a P frame, [BigFrames]) came out over [ceilingBytes]: the bitrate asked of the codec dips by the same rule as for a keyframe over the cap
+     * (a tenth under what would have fitted, never under [FLOOR]) and then climbs back by [RAMP_STEP] with each keyframe that is not over the cap, to the factor that was in force before: the dip is short, and
+     * the factor the cap's own regulation had reached is never lost by it. A ramp already climbing keeps its goal. Returns the change to ask of the codec, or null when nothing changes (off, not over the
+     * ceiling, or already at the floor). Called on the encoder's output thread, like [onKeyframe].
+     */
+    @Synchronized
+    fun onOversizeFrame(bytes: Int, ceilingBytes: Int): Change? {
+        if (!enabled || bytes <= ceilingBytes) return null
+        if (!ramping) rampGoal = max(wanted, RAMP_START)
+        wanted = max(FLOOR, wanted * OVERSHOOT_AIM * ceilingBytes / bytes)
+        calm = 0
+        ramping = wanted < rampGoal
+        val unchanged = wanted == factor || (abs(wanted - factor) < minChange && wanted != FLOOR)
+        if (unchanged) return null
+        factor = wanted
+        return Change(factor, bytes, overCap = false, capBytes = ceilingBytes, ramp = ramping, oversize = true)
+    }
+
     /** The bitrate to ask the codec for when the others want [baseBps]: theirs times the factor in force; theirs exactly when off or at 1.0. */
     fun effective(baseBps: Int): Int = if (factor == 1.0) baseBps else max(1, (baseBps * factor).roundToInt())
 
@@ -118,7 +141,9 @@ class KeyframeCap(val enabled: Boolean = true, private val capBytes: Int = CAP_B
 
         /** The ride log's line for a [change] that asks the codec for [bps]: a keyframe over the cap, or the calm that gives the bitrate back. */
         fun changeLine(change: Change, bps: Int): String {
-            val cause = if (change.overCap) {
+            val cause = if (change.oversize) {
+                "frame of ${change.keyframeBytes} B over the ${change.capBytes} B big-frame ceiling, the bitrate dips and climbs back"
+            } else if (change.overCap) {
                 "IDR of ${change.keyframeBytes} B over the ${change.capBytes} B cap"
             } else if (change.ramp) {
                 if (change.keyframeBytes > 0) "IDR of ${change.keyframeBytes} B, restart ramp climbing" else "stream restart, the first keyframes start small"

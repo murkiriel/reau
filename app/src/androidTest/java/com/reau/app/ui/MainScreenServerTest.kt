@@ -36,6 +36,22 @@ class MainScreenServerTest {
     }
 
     @Test
+    fun theMuteCardHasNoButtonInTheDashModeAndTheButtonInThePodMode() {
+        val mute = Projection(phase = Phase.RUNNING, androidAuto = AaLinkState.UNRESPONSIVE)
+        show(mute)
+        compose.onNodeWithTag("aa_unresponsive_warning").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("open_aa_settings").assertDoesNotExist()
+    }
+
+    @Test
+    fun theMuteCardOfThePodModeHasTheButtonToAndroidAutosSettings() {
+        show(Projection(phase = Phase.RUNNING, androidAuto = AaLinkState.UNRESPONSIVE, podMode = true))
+        compose.onNodeWithTag("aa_unresponsive_warning").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("open_aa_settings").performScrollTo().performClick()
+        assertEquals(1, aaSettings)
+    }
+
+    @Test
     fun afterAnUpdateOfAndroidAutoTheCardSaysWhyTheServerIsOffAndKeepsTheButton() {
         show(serverOff, updated = true)
         compose.onNodeWithTag("server_warning").performScrollTo().assertIsDisplayed()

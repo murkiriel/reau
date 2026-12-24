@@ -103,4 +103,24 @@ class ProjectionMachineFirstJoinTest {
         assertEquals(R.string.sub_dash_join_ask, MainLook.sub(running(DashLink.CONNECTING, true)))
         assertEquals(R.string.headline_dash_searching, ScreenText.headline(Headline.DASH_JOIN_ASK))
     }
+
+    @Test
+    fun `with nothing more to ask, the screen and the notification say to switch REau off and on`() {
+        val spent = ProjectionMachine.step(running(DashLink.DROPPED, false), ProjectionEvent.DashAskSpent(true)).state
+
+        assertEquals(Headline.DASH_ASK_SPENT, spent.headline)
+        assertEquals(R.string.sub_pod_gave_up, MainLook.sub(spent))
+        assertEquals(R.string.notif_title_dash_searching to R.string.sub_pod_gave_up, ProjectionNotification.contentFor(spent.headline))
+        assertEquals(R.string.headline_dash_searching, ScreenText.headline(spent.headline))
+    }
+
+    @Test
+    fun `spent is taken back by the link, by a switch off, and says nothing of a dash lost after it was ready`() {
+        val spent = ProjectionMachine.step(running(DashLink.DROPPED, false), ProjectionEvent.DashAskSpent(true)).state
+
+        assertEquals(Headline.DASH_SEARCHING, ProjectionMachine.step(spent, ProjectionEvent.DashAskSpent(false)).state.headline)
+        assertFalse(ProjectionMachine.step(spent, ProjectionEvent.Stop).state.dashAskSpent)
+        assertEquals(Headline.DASH_LOST, spent.copy(dashWasReady = true).headline)
+        assertFalse(ProjectionMachine.step(Projection(), ProjectionEvent.DashAskSpent(true)).state.dashAskSpent)
+    }
 }

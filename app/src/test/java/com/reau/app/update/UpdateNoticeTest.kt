@@ -93,15 +93,53 @@ class UpdateNoticeTest {
     }
 
     @Test
-    fun `the daily job is wanted on a release build with the switch on, and never on the debug build beside the published app`() {
-        assertTrue("the release keeps scheduling it", UpdateNotice.jobWanted(enabled = true, debugBuild = false))
-        assertFalse("the Dev build would tell the same version twice", UpdateNotice.jobWanted(enabled = true, debugBuild = true))
-        assertFalse(UpdateNotice.jobWanted(enabled = false, debugBuild = false))
-        assertFalse(UpdateNotice.jobWanted(enabled = false, debugBuild = true))
-        // the plan that follows: the release schedules, the debug build has nothing to do (or cancels what an older build left)
-        assertEquals(Plan.SCHEDULE, UpdateNotice.plan(UpdateNotice.jobWanted(true, debugBuild = false), pending = false))
-        assertEquals(Plan.NOTHING, UpdateNotice.plan(UpdateNotice.jobWanted(true, debugBuild = true), pending = false))
-        assertEquals(Plan.CANCEL, UpdateNotice.plan(UpdateNotice.jobWanted(true, debugBuild = true), pending = true))
+    fun `the daily job is wanted on every build with the switch on, the Dev build included, and never with it off`() {
+        assertTrue(UpdateNotice.jobWanted(enabled = true))
+        assertFalse(UpdateNotice.jobWanted(enabled = false))
+        assertEquals(Plan.SCHEDULE, UpdateNotice.plan(UpdateNotice.jobWanted(true), pending = false))
+        assertEquals(Plan.KEEP, UpdateNotice.plan(UpdateNotice.jobWanted(true), pending = true))
+        assertEquals(Plan.CANCEL, UpdateNotice.plan(UpdateNotice.jobWanted(false), pending = true))
+        assertEquals(Plan.NOTHING, UpdateNotice.plan(UpdateNotice.jobWanted(false), pending = false))
+    }
+
+    private fun dev(commit: String) = ReleaseCheck.Result.Latest("dev-build", "https://github.com/Murkiriel/reau/releases/tag/dev-build", commit)
+
+    @Test
+    fun `a test build is told about a pre-release built from another commit, once per test version`() {
+        val installed = "684a19c1f0e2"
+        assertEquals(Decision.NOTIFY, UpdateNotice.decide(true, "0.4.1-dev+26.12.06-10.00", dev("0b1c2d3e"), null, installed = ReleaseCheck.Installed(true, installed)))
+        assertEquals(
+            "the same test version again", Decision.ALREADY_TOLD,
+            UpdateNotice.decide(true, "0.4.1-dev+26.12.06-10.00", dev("0b1c2d3e"), "dev-build-0b1c2d3e", installed = ReleaseCheck.Installed(true, installed)),
+        )
+        assertEquals(
+            "a newer test version after one told", Decision.NOTIFY,
+            UpdateNotice.decide(true, "0.4.1-dev+26.12.06-10.00", dev("aaaaaaaa"), "dev-build-0b1c2d3e", installed = ReleaseCheck.Installed(true, installed)),
+        )
+    }
+
+    @Test
+    fun `the ride log names the test version by its commit, since the tag of the fixed pre-release is always the same`() {
+        assertEquals("update check (daily): newer dev-build-0b1c2d3e, told", UpdateNotice.logLine(Decision.NOTIFY, dev("0b1c2d3e")))
+        assertEquals("update check (daily): newer dev-build-0b1c2d3e, already told", UpdateNotice.logLine(Decision.ALREADY_TOLD, dev("0b1c2d3e")))
+        assertEquals("update check (daily): newer v0.3.1, told", UpdateNotice.logLine(Decision.NOTIFY, latest("v0.3.1")))
+    }
+
+    @Test
+    fun `a test build already on the pre-release's commit is up to date, and one that does not know its commit tells nothing`() {
+        assertEquals(Decision.UP_TO_DATE, UpdateNotice.decide(true, "0.4.1-dev+x", dev("684a19c1"), null, installed = ReleaseCheck.Installed(true, "684a19c1f0e2")))
+        assertEquals(Decision.UNKNOWN, UpdateNotice.decide(true, "0.4.1-dev+x", dev("684a19c1"), null, installed = ReleaseCheck.Installed(true, "?")))
+        assertEquals(Decision.NO_ANSWER, UpdateNotice.decide(true, "0.4.1-dev+x", ReleaseCheck.Result.NoRelease, null, installed = ReleaseCheck.Installed(true, "684a19c1f0e2")))
+        assertEquals(Decision.OFF, UpdateNotice.decide(false, "0.4.1-dev+x", dev("0b1c2d3e"), null, installed = ReleaseCheck.Installed(true, "684a19c1f0e2")))
+    }
+
+    @Test
+    fun `the published app is exactly as it was, whatever commit an answer may carry`() {
+        // A release build ignores the commit of an answer and compares by number, as before.
+        assertEquals(Decision.NOTIFY, UpdateNotice.decide(true, "0.3.0", latest("v0.3.1"), null))
+        assertEquals(Decision.NOTIFY, UpdateNotice.decide(true, "0.3.0", latest("v0.3.1"), null, installed = ReleaseCheck.Installed(false, "684a19c1f0e2")))
+        assertEquals(Decision.UP_TO_DATE, UpdateNotice.decide(true, "0.3.0", ReleaseCheck.Result.Latest("v0.3.0", "https://github.com/Murkiriel/reau/releases", "0b1c2d3e"), null))
+        assertEquals(Decision.DEV_BUILD, UpdateNotice.decide(true, "0.3.0-dev+26.11.20-10.00", latest("v0.3.0"), null))
     }
 
     @Test
@@ -171,10 +209,10 @@ class UpdateNoticeTest {
         assertTrue(code, code.contains(".setPeriodic(UpdateNotice.PERIOD_MS)"))
         assertTrue(code, code.contains(".setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)"))
         assertFalse("persisting needs RECEIVE_BOOT_COMPLETED", code.contains("setPersisted(true)"))
-        assertTrue(code, code.contains("""ReleaseCheck.fetch("REau/${'$'}{BuildConfig.VERSION_NAME}")"""))
-        assertTrue(code, code.contains("UpdateNotice.plan(UpdateNotice.jobWanted(enabled, BuildConfig.DEBUG), pending = scheduler.getPendingJob(UpdateNotice.JOB_ID) != null)"))
+        assertTrue(code, code.contains("""ReleaseCheck.fetch("REau/${'$'}{BuildConfig.VERSION_NAME}", BuildConfig.DEBUG)"""))
+        assertTrue(code, code.contains("UpdateNotice.plan(UpdateNotice.jobWanted(enabled), pending = scheduler.getPendingJob(UpdateNotice.JOB_ID) != null)"))
         assertTrue("the switch off cancels", code.contains("scheduler.cancel(UpdateNotice.JOB_ID)"))
-        assertTrue("one notification per version: the tag is kept only when it was posted", code.contains("post(context, result)") && code.contains("putString(KEY_LAST_TOLD, result.tag)"))
+        assertTrue("one notification per version: the key is kept only when it was posted", code.contains("post(context, result)") && code.contains("putString(KEY_LAST_TOLD, result.key)"))
         assertTrue("a refused notification permission does not count as told", code.contains("areNotificationsEnabled()"))
     }
 
@@ -184,7 +222,7 @@ class UpdateNoticeTest {
         assertTrue(code, code.contains("NotificationChannel(UpdateNotice.CHANNEL_ID"))
         assertTrue("low importance: no sound", code.contains("NotificationManager.IMPORTANCE_LOW"))
         assertFalse(code, code.contains("ALERT_CHANNEL_ID") || code.contains("IMPORTANCE_HIGH"))
-        assertTrue(code, code.contains("Intent(Intent.ACTION_VIEW, latest.pageUrl.toUri())"))
+        assertTrue(code, code.contains("Intent(Intent.ACTION_VIEW, (apk ?: latest.pageUrl).toUri())"))
         assertTrue(code, code.contains("PendingIntent.FLAG_IMMUTABLE"))
         assertTrue(code, code.contains("""getString(R.string.notif_update_title, UpdateNotice.versionLabel(latest.tag))"""))
         // The page is the project's own: ReleaseCheck keeps any other address out.
@@ -211,7 +249,7 @@ class UpdateNoticeTest {
     @Test
     fun `the updates group keeps the title, the version line, the button and the result, and no signature, debug text or note`() {
         val group = text("main/java/com/reau/app/ui/UpdateGroup.kt")
-        for (kept in listOf("R.string.update_check_title", "R.string.update_sub_idle", "R.string.update_button_check", "R.string.update_button_open", "\"update_status\"")) {
+        for (kept in listOf("R.string.update_check_title", "R.string.update_sub_idle", "R.string.update_button_check", "R.string.update_button_open", "R.string.update_button_download", "\"update_status\"")) {
             assertTrue(kept, group.contains(kept))
         }
         for (gone in listOf("SigningBlock", "SigningCheck", "update_sign", "update_info", "update_note", "Fingerprint")) assertFalse(gone, group.contains(gone))

@@ -123,12 +123,12 @@ class LockScreenOfficialTest {
         assertEquals("Guarde no bolso que a tela apagará", string("values-pt", "lock_hint_pocket"))
         assertEquals("Do not use the phone’s lock button", string("values", "lock_hint_power"))
         assertEquals("Put it in your pocket and the screen will go off", string("values", "lock_hint_pocket"))
-        assertEquals("No uses el botón de bloqueo del celular", string("values-es", "lock_hint_power"))
+        assertEquals("No uses el botón de bloqueo del teléfono", string("values-es", "lock_hint_power"))
         assertEquals("Guárdalo en el bolsillo y la pantalla se apagará", string("values-es", "lock_hint_pocket"))
         for (key in listOf("lock_hint_power", "lock_hint_pocket")) {
             assertTrue(key, string("values-hi", key).let { it.isNotBlank() && it.length <= 60 && it != string("values", key) })
-            assertFalse("no full stop at the end (the owner's decision of 01/12/2026), in any of the four languages", listOf("values", "values-pt", "values-es", "values-hi").any { string(it, key).trimEnd().let { text -> text.endsWith(".") || text.endsWith("।") } })
-            assertFalse("one paragraph each, no line break inside the string", listOf("values", "values-pt", "values-es", "values-hi").any { "\\n" in string(it, key) })
+            assertFalse("no full stop at the end (the owner's decision of 01/12/2026), in any of the four languages", listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko").any { string(it, key).trimEnd().let { text -> text.endsWith(".") || text.endsWith("।") } })
+            assertFalse("one paragraph each, no line break inside the string", listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko").any { "\\n" in string(it, key) })
         }
         val screen = source("ui/ScreenLockScreen.kt")
         // 0.4.1: whole inside the card's column, two lines at most, smaller step by step when it still overflows (the old one line of 12 sp, wider than the screen, was cut on both sides).
@@ -284,7 +284,7 @@ class LockScreenOfficialTest {
         assertEquals("Ver os passos", string("values-pt", "lock_notice_steps"))
         assertEquals("Entendi", string("values-pt", "lock_notice_ok"))
         // The padlock is said with the words of the page's own step, in each language, and the page the button leads to is the one of the steps.
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             assertTrue(folder, string(folder, "lock_notice_cleaned").endsWith(string(folder, "keepalive_step_lock").substringAfter(": ")))
             assertTrue(folder, string(folder, "lock_notice_cleaned_title").isNotBlank())
         }
@@ -302,10 +302,11 @@ class LockScreenOfficialTest {
         assertTrue(string("values-pt", "lock_notice_how").startsWith("Como funciona: com o painel pronto"))
         // Each language quotes the button as its own "Lock the screen" says it, with its own quotation marks.
         for ((folder, button) in mapOf(
-            "values" to "“Lock the screen”", "values-pt" to "“Bloquear a tela”", "values-es" to "“Bloquear la pantalla”", "values-hi" to "“स्क्रीन लॉक करें”",
+            "values" to "“Lock the screen”", "values-pt" to "“Bloquear a tela”", "values-es" to "“Bloquear la pantalla”", "values-hi" to "“स्क्रीन लॉक करें”", "values-it" to "“Blocca lo schermo”", "values-th" to "“ล็อกหน้าจอ”",
+            "values-de" to "„Bildschirm sperren“", "values-fr" to "« Verrouiller l\\'écran »", "values-in" to "“Kunci layar”", "values-ko" to "“화면 잠금”",
         )) {
             assertTrue(folder, button in string(folder, "lock_notice_how_listed"))
-            assertTrue("$folder says the button of the screen", button.trim('“', '”') == string(folder, "action_lock_screen"))
+            assertTrue("$folder says the button of the screen", button.trim('“', '”', '„', '«', '»', '\u00a0') == string(folder, "action_lock_screen"))
         }
         assertTrue(string("values", "lock_notice_how_listed").startsWith("Phones of this maker tend to close REau with the screen off."))
         assertTrue(string("values-es", "lock_notice_how_listed").startsWith("Los teléfonos de esta marca suelen cerrar REau con la pantalla apagada."))
@@ -329,7 +330,7 @@ class LockScreenOfficialTest {
             "lock_notice_title", "lock_notice_suggest_title", "lock_notice_auto_title", "lock_notice_how", "lock_notice_brand", "lock_notice_suggest", "lock_notice_auto",
             "lock_notice_auto_off", "lock_notice_ok", "lock_notice_steps", "lock_notice_turn_on", "lock_notice_not_now",
         )
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) for (name in all) assertTrue("$folder/$name", string(folder, name).isNotBlank())
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) for (name in all) assertTrue("$folder/$name", string(folder, name).isNotBlank())
         val how = string("values-pt", "lock_notice_how")
         for (said in listOf("Bloquear a tela", "bolso", "pilote", "arraste", "botão de bloqueio")) assertTrue(said, said in how)
         val auto = string("values-pt", "lock_notice_auto")
@@ -349,7 +350,7 @@ class LockScreenOfficialTest {
         assertTrue("if (KeepAliveGuide.hasSteps(brand)) {" in source("ui/KeepAliveScreen.kt"))
         assertTrue(
             "the notice's button opens that same page",
-            "LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { page = SettingsPage.KEEP_ALIVE }" in source("MainActivity.kt"),
+            "LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { nav.page = SettingsPage.KEEP_ALIVE }" in source("MainActivity.kt"),
         )
     }
 
@@ -368,7 +369,7 @@ class LockScreenOfficialTest {
         // The black is a layer over the content, an `if` and not an early return, and it has no touch handling: the track under it still answers.
         val layer = screen.between("private fun BlackOut(on: Boolean) {", "\n}\n")
         assertTrue(layer, "if (on) Box(Modifier.fillMaxSize().background(LockBlack)" in layer && "pointerInput" !in layer && "clickable" !in layer)
-        assertTrue("drawn last, over the content, and not while the repair notice is up", "BlackOut(black && !mode.repairNotice)" in screen)
+        assertTrue("drawn last, over the content, and not while the repair notice is up", "BlackOut(black && !noticeUp)" in screen)
         assertFalse("never an early return out of the content", Regex("""^\s*return(@|\s*$)""", RegexOption.MULTILINE).containsMatchIn(screen.between("internal fun ScreenLockScreen(", "private fun BlackOut(")))
         // The ink changes only the texts and the card; the track keeps its own colours (nothing of it reads `ink`).
         val track = screen.between("private fun SlideTrack(", "private val THUMB = ")

@@ -5,7 +5,9 @@ import com.reau.app.dash.DashPairing
 import com.reau.app.data.KeystoreBackedPrefsTest
 import com.reau.app.savePairing
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * Typing the dash's name or password saves through [savePairing] at every letter, and each write is a round of the Keystore on the main
@@ -62,5 +64,25 @@ class SavePairingTest {
         savePairing(pairing, typed.copy(ssid = "RE_XY", password = "abcd"))
         assertEquals(4, prefs.writes)
         assertEquals("RE_XY" to "abcd", pairing.ssid to pairing.password)
+    }
+
+    /** The name typed lives in the screen, apart from the pairing: forgetting the dash takes both. Read from the source, since the screen needs a device to run. */
+    @Test
+    fun `forgetting the dash takes the name typed out of its field, asked about first or not`() {
+        val screen = File("src/main/java/com/reau/app/ui/WifiScreen.kt").readText()
+        assertTrue("both go together", "val forget = { typed = \"\"; actions.onForgetDash() }" in screen)
+        assertTrue("from the dialog", "ForgetDashDialog({ confirmForget = false }) { confirmForget = false; forget() }" in screen)
+        assertTrue("and from the row, with the projection off", "if (projectionRunning) confirmForget = true else forget()" in screen)
+        assertEquals("and by no other way", 1, Regex("""actions\.onForgetDash\b""").findAll(screen).count())
+    }
+
+    /** The help above the field goes at the first letter typed. In a row of its own, its going moved the field up one place in the list and Compose made it anew, without the keyboard. */
+    @Test
+    fun `the field of the name shares its row with the help above it, so it keeps its place when the help goes`() {
+        val screen = File("src/main/java/com/reau/app/ui/WifiScreen.kt").readText()
+        val row = screen.substringAfter("if ((known || scanAllowed) && typed.isEmpty()) {").substringBefore("SettingsGroup(")
+        assertTrue("the help and the line under it only while there is a help", Regex("""if \(search != null\) \{\s+search\(\)\s+HorizontalDivider\(""").containsMatchIn(row))
+        assertTrue("then the field, in the same row", row.indexOf("search()") < row.indexOf("FieldRow("))
+        assertEquals("the list has one row for both", 1, Regex("""listOfNotNull<@Composable \(\) -> Unit>\(\s+if \(\(known""").findAll(screen).count())
     }
 }

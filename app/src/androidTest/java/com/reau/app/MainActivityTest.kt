@@ -58,6 +58,8 @@ class MainActivityTest {
         InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.ACCESS_COARSE_LOCATION)
         SettingsStore.open(context).save(PlanSettings.PLAN)
         DashPairing.open(context).forget()
+        // The question of the first Ligar (a clean install of the Dev build) is not what these tests are about: it is answered, as it is on any phone that was used.
+        com.reau.app.settings.PanelQuestionStore.open(context).answered()
     }
 
     @After
@@ -130,6 +132,20 @@ class MainActivityTest {
         compose.onNodeWithTag("settings_title").assertIsDisplayed()
         tap("back")
         compose.onNodeWithTag("title").assertIsDisplayed()
+    }
+
+    /** The wallpaper has its own screen, opened by its shortcut and kept over a rotation; back returns to the main screen, and the settings have no group of it. */
+    @Test
+    fun theWallpaperScreenOpensFromItsShortcutAndGoesBack() {
+        tap("open_wallpaper")
+        compose.onNodeWithTag("wallpaper_title").assertIsDisplayed()
+        compose.onNodeWithTag("card_now").assertIsDisplayed()
+        compose.activityRule.scenario.recreate()
+        compose.onNodeWithTag("wallpaper_title").assertIsDisplayed()
+        tap("back")
+        compose.onNodeWithTag("title").assertIsDisplayed()
+        tap("open_settings")
+        compose.onNodeWithTag("group_card").assertDoesNotExist()
     }
 
     /** The joystick page opens from the settings, a pick is kept, and back returns to the settings. */

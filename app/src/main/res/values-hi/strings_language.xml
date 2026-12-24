@@ -3,6 +3,6 @@
 <resources>
     <string name="group_language">भाषा</string>
     <string name="language_title">ऐप की भाषा</string>
-    <string name="language_sub">फ़ोन की भाषा, या ऐप में मौजूद चार में से एक</string>
-    <string name="language_auto">Auto</string>
+    <string name="language_sub">“स्वचालित” फ़ोन की भाषा के साथ चलता है, या सूची से कोई और चुनें</string>
+    <string name="language_auto">स्वचालित</string>
 </resources>

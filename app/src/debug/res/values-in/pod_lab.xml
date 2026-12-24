@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Terjemahan tanpa tinjauan penutur asli (16/12/2026). -->
+<!-- Hanya build debug (src/debug). -->
+<resources>
+    <string name="pod_lab_title">Lab Tripper Pod</string>
+    <string name="pod_lab_off">Sakelar “Tripper Pod sebagai ganti dasbor” mati. Aktifkan di Setelan untuk memakai layar ini.</string>
+    <string name="pod_lab_state">Status</string>
+    <string name="pod_lab_permission">Izin Bluetooth belum ada.</string>
+    <string name="pod_lab_allow">Izinkan</string>
+    <string name="pod_lab_location">Android 10 dan 11 juga membutuhkan sakelar lokasi ponsel aktif agar pemindaian menemukan pod.</string>
+    <string name="pod_lab_scan">Pindai</string>
+    <string name="pod_lab_stop">Hentikan pemindaian</string>
+    <string name="pod_lab_connect">Sambungkan</string>
+    <string name="pod_lab_disconnect">Putuskan</string>
+    <string name="pod_lab_forget">Lupakan pod</string>
+    <string name="pod_lab_send_title">Kirim</string>
+    <string name="pod_lab_pin_title">PIN yang ditampilkan pod</string>
+    <string name="pod_lab_send_pin">Kirim PIN</string>
+    <string name="pod_lab_send_show_pin">Minta PIN (21 01)</string>
+    <string name="pod_lab_send_resume">Lanjutkan (21 00)</string>
+    <string name="pod_lab_send_ping">Ping versi (03)</string>
+    <string name="pod_lab_send_time">Atur jam</string>
+    <string name="pod_lab_send_test">Panah uji: kiri, 200 m</string>
+    <string name="pod_lab_characteristic">Karakteristik pod</string>
+    <string name="pod_lab_heard_title">Apa yang dikatakan pod</string>
+    <string name="pod_lab_notes_title">Apa yang dilakukan tautan</string>
+    <string name="pod_lab_none_yet">Belum ada</string>
+    <string name="pod_lab_others">Perangkat lain yang menawarkan layanan: %1$d</string>
+    <string name="pod_lab_kept">Sebuah pod tersimpan, jadi pemindaian hanya mencarinya: pod lain baru ditemukan setelah “Lupakan pod”.</string>
+</resources>

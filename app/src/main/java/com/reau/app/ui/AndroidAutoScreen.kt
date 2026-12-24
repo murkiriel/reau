@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.reau.app.R
 import com.reau.app.ui.components.ButtonOverlayPreview
+import com.reau.app.ui.components.MsClockPreview
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.PanelMaskOverlay
 import com.reau.app.ui.components.REauTopBar
@@ -89,7 +90,12 @@ fun AndroidAutoScreen(
             if (!full) REauTopBar(
                 stringResource(R.string.aa_screen_title), onBack, titleTag = "aa_screen_title", backTag = "aa_screen_back",
                 titleStyle = MaterialTheme.typography.titleLarge,
-            ) { mask?.let { MaskChip(it) } }
+            ) {
+                mask?.let { MaskChip(it) }
+                HelpAction(HelpScreenId.AA_SCREEN)
+            }
+            // With the mask on, what is outside the dash's glass is shaded: the line says why and how to use Android Auto here (the finger still reaches it under the shade).
+            if (!full && mask?.on == true) MaskHelp()
             PictureBox(full, touch, mask, fit != null, stats, button)
             if (!full) TouchLine(touch)
             if (!full && fit != null) {
@@ -141,7 +147,19 @@ private fun ColumnScope.PictureBox(
             // The last-button text likewise: the last press, or a sample before any.
             if (button?.on == true) ButtonOverlayPreview(mask, button, Modifier.matchParentSize().testTag("aa_screen_button"))
         }
+        // The millisecond clock, full screen too: the phone's side of the delay measurement.
+        if (stats?.clock?.on == true) MsClockPreview(mask.takeUnless { full }, stats.clock, Modifier.matchParentSize().testTag("aa_screen_clock"))
     }
+}
+
+/** The line under the top bar while the mask is on: what the mask shows and what to do to use Android Auto on the phone. */
+@Composable
+private fun MaskHelp() {
+    Text(
+        stringResource(R.string.mask_help),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("aa_screen_mask_help"),
+    )
 }
 
 /** What a finger on the picture does, under it, with a thin line below. */

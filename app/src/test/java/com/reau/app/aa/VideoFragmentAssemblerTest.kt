@@ -270,6 +270,80 @@ class VideoFragmentAssemblerTest {
         assertTrue("an unrelated flag must not close an open run", a.isAssembling)
         assertFalse(a.hasAnomalies())
     }
+
+    // ---- the type of the message says which offset counts ----
+
+    private val data = VideoFragmentAssembler.TYPE_MEDIA_DATA
+    private val config = VideoFragmentAssembler.TYPE_CODEC_CONFIG
+
+    @Test
+    fun `a codec configuration with a start code at both offsets is read from 2`() {
+        // An SPS of four bytes puts the PPS's start code at offset 10 of the configuration.
+        for (flags in intArrayOf(single, first)) {
+            val d = VideoFragmentAssembler().onMessage(flags, payloadStartsAt10 = true, payloadStartsAt2 = true, messageType = config)
+            val expected = if (flags == single) Action.DecodeWhole(atMedia) else Action.BeginAssembly(atMedia)
+            assertEquals("flags $flags", expected, d.action)
+        }
+    }
+
+    @Test
+    fun `a codec configuration with a start code only at 10 is still read from 10, as before`() {
+        for (flags in intArrayOf(single, first)) {
+            val d = VideoFragmentAssembler().onMessage(flags, payloadStartsAt10 = true, payloadStartsAt2 = false, messageType = config)
+            val expected = if (flags == single) Action.DecodeWhole(atTimestamp) else Action.BeginAssembly(atTimestamp)
+            assertEquals("flags $flags", expected, d.action)
+        }
+    }
+
+    @Test
+    fun `media data with a start code at both offsets is read from 10, as always`() {
+        for (flags in intArrayOf(single, first)) {
+            val d = VideoFragmentAssembler().onMessage(flags, payloadStartsAt10 = true, payloadStartsAt2 = true, messageType = data)
+            val expected = if (flags == single) Action.DecodeWhole(atTimestamp) else Action.BeginAssembly(atTimestamp)
+            assertEquals("flags $flags", expected, d.action)
+        }
+    }
+
+    @Test
+    fun `media data with a start code only at 2 is still read from 2, as before`() {
+        for (flags in intArrayOf(single, first)) {
+            val d = VideoFragmentAssembler().onMessage(flags, payloadStartsAt10 = false, payloadStartsAt2 = true, messageType = data)
+            val expected = if (flags == single) Action.DecodeWhole(atMedia) else Action.BeginAssembly(atMedia)
+            assertEquals("flags $flags", expected, d.action)
+        }
+    }
+
+    @Test
+    fun `with no start code at either offset a message is dropped whatever its type`() {
+        for (type in intArrayOf(data, config, VideoFragmentAssembler.TYPE_UNKNOWN)) {
+            assertEquals(Action.Discard(consumed = false), VideoFragmentAssembler().onMessage(single, false, false, type).action)
+            val f = VideoFragmentAssembler()
+            assertEquals(Anomaly.HEADLESS_FIRST_FRAGMENT, f.onMessage(first, false, false, type).anomaly)
+            assertFalse(f.isAssembling)
+        }
+    }
+
+    @Test
+    fun `a type that is neither media data nor configuration keeps the order of 10 then 2`() {
+        for (type in intArrayOf(VideoFragmentAssembler.TYPE_UNKNOWN, 0x8000, 0x8001, 2)) {
+            val both = VideoFragmentAssembler().onMessage(single, true, true, type)
+            assertEquals("type $type, both", Action.DecodeWhole(atTimestamp), both.action)
+            val only2 = VideoFragmentAssembler().onMessage(single, false, true, type)
+            assertEquals("type $type, only 2", Action.DecodeWhole(atMedia), only2.action)
+            val only10 = VideoFragmentAssembler().onMessage(single, true, false, type)
+            assertEquals("type $type, only 10", Action.DecodeWhole(atTimestamp), only10.action)
+        }
+    }
+
+    @Test
+    fun `the type does not matter to a middle or last piece`() {
+        for (type in intArrayOf(data, config, VideoFragmentAssembler.TYPE_UNKNOWN)) {
+            val a = VideoFragmentAssembler()
+            a.onMessage(first, true, false, data)
+            assertEquals(Action.Append, a.onMessage(middle, false, false, type).action)
+            assertEquals(Action.AppendAndDecode, a.onMessage(last, false, false, type).action)
+        }
+    }
 }
 
 /**
@@ -279,8 +353,8 @@ class VideoFragmentAssemblerTest {
  */
 class VideoFragmentAssemblerPayloadTest {
 
-    private fun consumes(flags: Int, at10: Boolean, at2: Boolean): Boolean {
-        val decision = VideoFragmentAssembler().onMessage(flags, at10, at2)
+    private fun consumes(flags: Int, at10: Boolean, at2: Boolean, type: Int = VideoFragmentAssembler.TYPE_UNKNOWN): Boolean {
+        val decision = VideoFragmentAssembler().onMessage(flags, at10, at2, type)
         val action = decision.action
         return if (action is VideoFragmentAssembler.Action.Discard) action.consumed else true
     }
@@ -299,6 +373,20 @@ class VideoFragmentAssemblerPayloadTest {
                         VideoFragmentAssembler.isPayload(flags, at10, at2)
                     )
                 }
+            }
+        }
+    }
+
+    @Test
+    fun `a payload message is one a fresh assembler would consume, whatever its type`() {
+        val types = intArrayOf(VideoFragmentAssembler.TYPE_MEDIA_DATA, VideoFragmentAssembler.TYPE_CODEC_CONFIG, 0x8000)
+        for (type in types) for (flags in intArrayOf(VideoFragmentAssembler.FLAG_SINGLE, VideoFragmentAssembler.FLAG_FIRST)) {
+            for (at10 in booleanArrayOf(true, false)) for (at2 in booleanArrayOf(true, false)) {
+                assertEquals(
+                    "type $type flags $flags at10=$at10 at2=$at2",
+                    consumes(flags, at10, at2, type),
+                    VideoFragmentAssembler.isPayload(flags, at10, at2)
+                )
             }
         }
     }

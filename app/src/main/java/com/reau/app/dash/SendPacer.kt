@@ -34,10 +34,13 @@ class SendPacer(
     private val windowMaxNs = AtomicLong()
     private val totalWaitedNs = AtomicLong()
 
-    /** Before one send: waits what is missing for [gapNs] to have passed since the previous packet's slot; returns the ns it waited (0: it did not). */
-    fun pace(): Long {
+    /**
+     * Before one send: waits what is missing for [gapNs] (plus [extraGapNs], 0 for every packet that is not of a big frame: "Conter quadros grandes", [com.reau.app.dash.video.BigFrames]) to have passed
+     * since the previous packet's slot; returns the ns it waited (0: it did not). The extra goes into the slot itself, so the gap between two packets of a big frame really is the sum.
+     */
+    fun pace(extraGapNs: Long = 0L): Long {
         val now = nanoTime()
-        val wait = reserve(now) - now
+        val wait = reserve(now, extraGapNs) - now
         if (wait > 0L) {
             waitUntil(now + wait)
             windowWaitedNs.addAndGet(wait)
@@ -47,11 +50,12 @@ class SendPacer(
         return wait
     }
 
-    /** The slot this caller leaves at (>= [nowNs]): the time of the last slot given plus the gap, or [nowNs] when that is already past. */
-    internal fun reserve(nowNs: Long): Long {
+    /** The slot this caller leaves at (>= [nowNs]): the time of the last slot given plus the gap (and [extraGapNs], never negative), or [nowNs] when that is already past. */
+    internal fun reserve(nowNs: Long, extraGapNs: Long = 0L): Long {
+        val gap = gapNs + extraGapNs.coerceAtLeast(0L)
         while (true) {
             val last = lastSlotNs.get()
-            val slot = if (last == NONE) nowNs else maxOf(nowNs, last + gapNs)
+            val slot = if (last == NONE) nowNs else maxOf(nowNs, last + gap)
             if (lastSlotNs.compareAndSet(last, slot)) return slot
         }
     }

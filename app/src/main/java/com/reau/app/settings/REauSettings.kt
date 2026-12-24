@@ -9,25 +9,53 @@ import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.video.AaMargins
 import com.reau.app.video.ButtonOverlay
 import com.reau.app.video.FrameFit
+import com.reau.app.video.PodLandscapeSize
+import com.reau.app.video.PodOrientation
+import com.reau.app.video.PodVideoPlan
 import com.reau.app.video.RectPx
+import com.reau.app.video.MsClockOverlay
 import com.reau.app.video.StatsOverlay
 
 /**
  * The rider's settings, read when the projection starts. The defaults (AppDefaultsTest): Android Auto (always
- * 800×480, [com.reau.app.aa.AaVideo]) at density 180 with no margins, the apps cropped to 64%, the navigation to 74% and the app menu to 90%
+ * 800×480, [com.reau.app.aa.AaVideo]) at density 180 with no margins, the apps cropped to 64%, the navigation to 75% and the app menu to 90%
  * in their own places (the owner's own phone, 28/10/2026), the dash's cards and the weather on (the info ring and the maneuver ring off), the joystick's
  * calls and Gemini on, Android Auto's server and the bike's Wi-Fi by themselves; the debug recordings and the detailed log on in a debug build and
  * off in a release. [cardImage] is the picture the card mode
- * sends (a content URI the rider picked, or the measuring grid built in, [DEFAULT_CARD]); null sends the legibility
- * card.
+ * sends: the rider's own, kept as a copy in the app's folder ([OWN_CARD]), or the default wallpaper built in ([DEFAULT_CARD], the road at dusk); null sends the legibility
+ * card. (Up to 0.4.1 it was the content address the rider picked: it is carried over to a copy at the next opening, [com.reau.app.card.WallpaperMigration].)
  *
  * The video to the dash (it lagged at speed with more) is one fixed envelope, the same in a debug and in a release build, measured on this dash: the pace of [videoPace] ([fpsCeiling]: 4 frames a second by default, 6 in
- * REau's own pace; the reduced profile is half of it), [streamBitrateBps] 400 kbps at a constant [bitrateMode], a keyframe every [keyframeSec] second, in the 528x304 frame (the profiles are in [com.reau.app.dash.DashConfig]).
+ * REau's own pace; the reduced profile is 2 in the original pace and 4 in REau's), [streamBitrateBps] 400 kbps at a constant [bitrateMode], a keyframe every [keyframeSec] second, in the 528x304 frame (the profiles are in [com.reau.app.dash.DashConfig]).
  * None of it is a choice: [sanitized] sets it whatever an older build stored.
  */
 @Suppress("TooManyFunctions") // one small reading per derived value of the settings; splitting them would only scatter the same data
 data class REauSettings(
     val density: Int = DEFAULT_DENSITY,
+    /**
+     * The density announced to Android Auto in the Tripper Pod mode ([com.reau.app.video.PodVideoPlan]), in dots per inch: 0 (the default), the one that the phone's own size gives
+     * (the negotiated frame's diagonal over the phone's, 1.1 times, from 110 to 190 upright and 240 on its side, lowered so that the usable picture is 730 dp wide); a number from [POD_DENSITY_MIN] to [POD_DENSITY_MAX], the rider's own for the legibility test: it is used as it is, and ignores the 110 to 190 limits of the automatic one.
+     * Apart from [density], which is the dash's and which this one never touches. A change counts from the next connection. The pod mode is a debug build's, so there is no row for it yet: it is read from the file.
+     */
+    val podDensity: Int = POD_DENSITY_AUTO,
+    /**
+     * The picture's resolution in the Tripper Pod mode ([com.reau.app.video.PodVideoPlan]): 0 (the default), worked out from the phone's screen and its decoder (the ladder of the open-source head units: a 1080
+     * frame for a screen whose short side is above 720 pixels, else 720; a decoder that does not sustain 1080p keeps it at 720); 720 or 1080, the rider's own override, used as it is. Like [podDensity] a manual override with no row
+     * in the settings: it is read from the file. A change counts from the next connection.
+     */
+    val podResolution: Int = PodVideoPlan.RESOLUTION_AUTO,
+    /**
+     * Where the phone is held for the Tripper Pod's full-screen picture of Android Auto ([PodOrientation]): upright (the default), on its side, upright upside down or on its other side. A fixed
+     * choice (the owner's decision of 12/12/2026) that counts from the next Ligar and is this screen's alone.
+     */
+    val podOrientation: PodOrientation = PodOrientation.DEFAULT,
+    /**
+     * The size of Android Auto's controls in the Tripper Pod's full screen ([PodLandscapeSize]): normal (the default, the worked out density), large or larger (on its side the density 280 or 320; upright only large (16 % over, the app bar whole) and
+     * larger (20 % over, fewer apps in the bar) count, with the 1080 frame, [PodLandscapeSize.uprightLarge]). It counts from the next Ligar; a [podDensity] of the rider's own wins over it. Apart from [density].
+     */
+    val podLandscapeSize: PodLandscapeSize = PodLandscapeSize.DEFAULT,
+    /** The unit of the distances on the Tripper Pod ([PodDistanceUnit]); read at each screen of the pod, so a change counts at once. The dash has its own, which it tells. */
+    val podDistanceUnit: PodDistanceUnit = PodDistanceUnit.AUTO,
     val marginW: Int = 0,
     val marginH: Int = 0,
     val fit: Fit = Fit.WHOLE_VISIBLE,
@@ -44,6 +72,20 @@ data class REauSettings(
     val zoom: Int = 100,
     /** The apps' black bands over the dash's frame ([FrameFit.Cover]). */
     val cover: FrameFit.Cover = FrameFit.Cover.NONE,
+    /**
+     * "Trocar o recorte automaticamente": the picture says which screen Android Auto shows (the little neural net, [com.reau.app.video.PictureLook]) and each
+     * kind takes its own crop. On by default. Off, nothing reads the picture, [fixedCrop] is every screen's crop and the rest takes the map; both crops are kept. Taken at once with
+     * the projection on ([com.reau.app.service.LiveTuning.Step.AUTO_CROP]).
+     */
+    val autoCrop: Boolean = true,
+    /**
+     * "Reconhecer o mapa pela barra do Android Auto": with [autoCrop] on, the colour of Android Auto's side bar says map or not map when it is recognised
+     * ([com.reau.app.video.BarLook]), and a net made for it reads where it says not a map ([com.reau.app.video.BarJudge]). In the group "Avançado" ([Advanced]), shown and
+     * on in every build; it acts only with Android Auto 18.3 or newer ([com.reau.app.video.BarChoice]).
+     */
+    val barMap: Boolean = true,
+    /** The one crop with [autoCrop] off: the tab marked on the fit. */
+    val fixedCrop: FixedCrop = FixedCrop.NAV,
     /**
      * The video's pace, the rider's only choice about it ([VideoPace]): Original (A 4 fps / B 2, the factory pace, [DEFAULT_VIDEO_PACE]) or REau (A 6 / B 3, the smoother one). A normal
      * setting in a debug and in a release build, taken at once with the projection on ([com.reau.app.service.LiveTuning.Step.NEW_STREAM]). Only the default is Original
@@ -104,24 +146,62 @@ data class REauSettings(
     val logKeepDays: Int = defaultLogKeepDays(),
     /**
      * The projection turns itself off after the dash has been gone for this many minutes (the bike switched off and forgotten):
-     * one of [NO_DASH_STOP_MINUTES]; 0 is never. 20 by default. Read when a retry comes due, so a change counts from the next one.
+     * one of [NO_DASH_STOP_MINUTES]; 0 is never. 20 by default. Read when a retry comes due, so a change counts from the next one. In the Tripper Pod mode the same time counts for a
+     * Pod that is gone with no sign of the rider ([com.reau.app.service.PodAway]), read at each look; a Pod on its clock (no route) is given at least 60 minutes.
      */
     val noDashStopMinutes: Int = DEFAULT_NO_DASH_STOP_MINUTES,
     /**
      * If the phone's system ends REau's process in the middle of a ride (a maker's battery manager) and starts the projection's service again, the projection
      * comes back by itself, as if the rider had tapped Ligar ([com.reau.app.service.ProjectionResume]: at most 3 times in 30 minutes, and never after
      * the rider's Desligar). It cannot come back from a force stop, which no app survives. On by default; read when the system restarts the service,
-     * so a change counts from the next kill. An experiment of the debug build only (the owner's decision of 03/12/2026): what a release uses is [resumeAfterKillInUse],
+     * so a change counts from the next kill. In the group "Avançado" ([Advanced]): on by default in the Dev build, hidden in a release (the owner's decisions of 03/12 and 18/12/2026), where what is used is [resumeAfterKillInUse],
      * off whatever is stored here, so a release never resumes by itself.
      */
-    val resumeAfterKill: Boolean = true,
+    val resumeAfterKill: Boolean = Advanced.onByDefault(),
     /**
      * The reaction to a dash that goes quiet with its Wi-Fi joined (ride of 04/12/2026): the video is held from 2 s of silence (whole frames, the heartbeat and the state going on),
-     * sent again with a small keyframe when the dash speaks, and the session redone only after 10 s of silence ([com.reau.app.dash.SilenceHold]). On by default; read at each beat of the
-     * session, so a change counts at once. An experiment of the debug build only (the owner's decision of 04/12/2026, to compare it on the rides): what a release uses is
+     * sent again with a small keyframe when the dash speaks, and the session redone only after 10 s of silence ([com.reau.app.dash.SilenceHold]). Read at each beat of the
+     * session, so a change counts at once. In the group "Avançado" ([Advanced]): on by default in the Dev build, hidden in a release (the owner's decisions of 04/12 and 18/12/2026), where what is used is
      * [quietReactionInUse], off whatever is stored here, so a release keeps the old reaction (the session redone after 4 s, the video going on).
      */
-    val quietReaction: Boolean = true,
+    val quietReaction: Boolean = Advanced.onByDefault(),
+    /**
+     * "Vídeo mais forte" (R86, the owner's request of 06/12/2026; a bitrate alone since 16/12/2026): profile A at 512 kbps and profile B at 256 kbps, where they are 400 and 200 kbps (see [VideoProfiles]), in the two video paces, whose
+     * frames a second it never changes; to compare the drops of the two on the rides. In the group "Avançado" ([Advanced]), in every build and marked experimental: off by default in a release, on in the Dev build; what is used is [strongerVideoInUse], the rider's choice, and with it off the video is exactly the one of always (the owner's decision of 18/12/2026). A change counts at once: it is a
+     * new stream to the dash with the new bitrates ([com.reau.app.service.LiveTuning.Step.NEW_STREAM], as a change of the video pace is: the picture's size does not change, so the dash's decoder is
+     * not touched by it).
+     */
+    val strongerVideo: Boolean = Advanced.onByDefault(),
+    /**
+     * "Conter quadros grandes" (the owner's decision of 11/12/2026, after the rides of 05 and 10/12): the contained transitions of R01 reach the moments it left alone and every frame that comes out too big. On: the
+     * opening of a stream starts its keyframes small and climbing, as a reconnection and the return from the analog screen already do; a P frame (any frame that is not a keyframe of the 50 kB cap's) over
+     * [com.reau.app.dash.video.BigFrames.CEILING_BYTES] lowers the bitrate asked of the codec for a few seconds, and any frame over it, a keyframe too, leaves its packets further apart than the usual 2 ms (the whole frame
+     * in 130 ms at the most). The keyframes keep the cap of always. Nothing of the stream's bytes is dropped or changed. In the group "Avançado"
+     * ([Advanced]), in every build and marked experimental: off by default in a release, on in the Dev build; what is used is [containBigFramesInUse], the rider's choice, and with it off a release is exactly as it was (the owner's decision of
+     * 18/12/2026). Read when a stream starts, so a change counts from the next stream (no "now" chip).
+     */
+    val containBigFrames: Boolean = Advanced.onByDefault(),
+    /**
+     * "Reagir à saída de vídeo parada" (the owner's authorization of 15/12/2026, after the hole of 14/12): when the thread that sends the video has been inside one send for 5 s with the compositor drawing and the dash alive,
+     * the dash session is ended as a lost link (its sockets closed, which lets go of a stuck send) and the app's own reconnection makes it again; at most once in 60 s, and not when the thread is in the recording's write
+     * ([com.reau.app.stream.OutputWatch.StallReaction]). In the group "Avançado" ([Advanced]): on by default in the Dev build, hidden in a release, where what is used is [stalledOutputReactionInUse], off whatever is stored here, so a release only
+     * writes the stall in the ride log, as before. Read when a stream starts, so a change counts from the next stream (no "now" chip).
+     */
+    val reactToStalledOutput: Boolean = Advanced.onByDefault(),
+    /**
+     * "Apresentar-se como Desktop Head Unit do Google" (the owner's decision of 18/12/2026): what REau tells Android Auto it is. Off (the default of a release), REau announces itself as REau, as the 0.4.1 release did; on (the default of the
+     * Dev build), as the head unit emulator that Google ships, "Google" "Desktop Head Unit" ([AaConfig.googleHeadUnit]), under a vehicle id of its own. In the group "Avançado" ([Advanced]), in every build, the rider's choice whatever
+     * the build. Android Auto is told once, when a session begins, so a change counts from the next time the rider turns on (no "now" chip). Stored under its own new key; the two keys of the
+     * switch of 10 to 16/12/2026 are never read and every save removes them ([SettingsStore]).
+     */
+    val googleHeadUnit: Boolean = Advanced.onByDefault(),
+    /**
+     * The type of the panel on the motorcycle: `false` is the Tripper Dash (the round panel with the map, the default), `true` the Tripper Pod (the small round display of turn arrows, over Bluetooth, with
+     * Android Auto's picture thrown away). It was the experimental switch "Tripper Pod instead of the dash" (the owner's request of 11/12/2026) and is now the choice of the panel's type
+     * ([PanelChoice]): asked right after the terms of a clean install and changed in the settings, in every build (the Pod is a normal feature of the published app, the owner's decision of 18/12/2026; its lab
+     * screen is the Dev build's only). What is in force is [tripperPodInUse]. It counts from the next Ligar (no "now" chip). The pairing of each panel is kept apart and never touched by this value.
+     */
+    val tripperPod: Boolean = false,
     /**
      * The choice of the video's encoder (a test of the debug build from 26/11/2026; an option of every build since 03/12/2026, the owner's decision, in Settings under the lock mode):
      * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships (on the MediaTek phone measured it used about the same processor and made keyframes of similar size,
@@ -155,6 +235,11 @@ data class REauSettings(
     val gemini: Boolean = true,
     /** The joystick page's choices, as [com.reau.app.aa.JoystickBindings.encode] writes them; a new install starts with [DEFAULT_JOYSTICK]. */
     val joystick: String = DEFAULT_JOYSTICK,
+    /**
+     * The profile whose preset the joystick page was last set to ([com.reau.app.aa.JoystickProfile]); absent or unknown is [com.reau.app.aa.JoystickProfile.FULL], so an install
+     * from before the profiles reads as it did. The page itself is [joystick]: the profile only names the preset the page is compared with and "Reset to default" saves again.
+     */
+    val joystickProfile: com.reau.app.aa.JoystickProfile = com.reau.app.aa.JoystickProfile.FULL,
     /**
      * Each joystick tap that does something shows the action's short name for 1.5 s as the title of the dash's gold band
      * ([com.reau.app.dash.ActionEcho]), so the rider sees what the imprecise joystick really did. On by default; read at each tap, so a change counts at once.
@@ -222,6 +307,11 @@ data class REauSettings(
     val fpsTestCard: Boolean = false,
     /** The pace of the test card while it is on, one of [FPS_TEST_CARD_RATES] ([sanitized] brings it to the nearest); it does not touch the pace of the normal video. */
     val fpsTestCardFps: Int = DEFAULT_FPS_TEST_CARD_FPS,
+    /** The millisecond clock on the dash's video and on the phone, to measure the delay ([com.reau.app.video.MsClock]); off by default, a debug build's only ([msClockInUse]). Its place and size as the two texts above. */
+    val msClock: Boolean = false,
+    val msClockX: Int = MsClockOverlay.DEFAULT_X,
+    val msClockY: Int = MsClockOverlay.DEFAULT_Y,
+    val msClockSize: Int = MsClockOverlay.DEFAULT_SIZE,
     /**
      * The dash's heartbeat carries the phone's real battery, charging, GPS
      * and cell signal ([com.reau.app.service.PhoneStatusReader]) instead of the capture's 62 % and always-on GPS and
@@ -251,8 +341,8 @@ data class REauSettings(
      * The info ring on the dash's video, on the right where the dash draws nothing (rain, wind, storms, UV, air quality, the sun and
      * the day's temperatures, [com.reau.app.weather.InfoRing]). On by default since 21/11/2026 (the owner's phone's settings made the defaults),
      * written in the title ([infoTitle]) so the video is left alone; from 30/10/2026 it was the rider's to switch on, because drawn on the video
-     * it covers Waze's speed limit and speed (it was on from 28/10/2026). On, it has nothing to show until the location is
-     * known: it asks the internet for the weather, as "Clima no painel" does, which it does not need on: the ring asks for the weather by itself.
+     * it covers Waze's speed limit and speed (it was on from 28/10/2026). Its weather is that of "Clima no painel" ([dashWeather]): with that off, or
+     * until the location is known, it has only the phone's own cards (battery, signal, GPS) to show.
      */
     val infoRing: Boolean = true,
     /**
@@ -290,12 +380,6 @@ data class REauSettings(
      */
     val videoFrame: String = DashConfig.VIDEO_FRAME.id,
     /**
-     * "Anunciar como moto", in every build and on by default (20/11/2026; it was a debug build's experiment before): the head unit tells Android Auto it is a MOTORCYCLE,
-     * under a vehicle id of its own ([com.reau.app.aa.ServiceDiscoveryResponse.VEHICLE_ID_MOTORCYCLE]), see [aaConfig]. It counts from the next Android Auto session.
-     * Off, the announcement is the one it always was (a car).
-     */
-    val announceMotorcycle: Boolean = true,
-    /**
      * "Modo de bloqueio do REau", an official feature since 0.4.1 (it was a test of the 0.3.9x builds): one switch for the whole function. Its default depends on the phone's
      * maker since 0.4.1 ([lockModeDefault]: on for the makers of the list, off for the others; 0.3.100 had it on for all), which the store applies when nothing was chosen
      * ([SettingsStore]); the value here is the one of a phone that is not of the list. On, it shows the main screen's button
@@ -306,7 +390,7 @@ data class REauSettings(
     val lockMode: Boolean = false,
     /**
      * Once a day, with the internet on, REau asks GitHub (the same single request as the "Check now" button, [com.reau.app.update.ReleaseCheck]) whether a newer version is
-     * published, and posts one notification per version ([com.reau.app.update.UpdateNotice]). Nothing is downloaded or installed. On by default; off cancels the daily job.
+     * published, and posts one notification per version ([com.reau.app.update.UpdateNotice]). REau downloads and installs nothing itself. On by default; off cancels the daily job.
      */
     val updateNotice: Boolean = true,
 ) {
@@ -314,8 +398,11 @@ data class REauSettings(
     val frameSize: DashConfig.FrameSize
         get() = if (videoFrame == DashConfig.VIDEO_FRAME.id) DashConfig.VIDEO_FRAME else DashConfig.FULL_FRAME
 
+    /** Whether the rider lets the side bar have its say ([barMap]), in every build; Android Auto's version has the last word ([com.reau.app.video.BarChoice]). */
+    fun barMapInUse(): Boolean = barMap
+
     /**
-     * Whether the projection resumes by itself after the system ended the app: the rider's choice ([resumeAfterKill]) in a debug build, where the row is (the section "Experimental");
+     * Whether the projection resumes by itself after the system ended the app: the rider's choice ([resumeAfterKill]) in a debug build, where the row is (the group "Avançado");
      * never in a release, whatever an older build left stored (the owner's decision of 03/12/2026).
      */
     fun resumeAfterKillInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && resumeAfterKill
@@ -323,8 +410,29 @@ data class REauSettings(
     /** Whether the new reaction to a quiet dash is in force: the rider's choice ([quietReaction]) in a debug build, where the row is; never in a release (the owner's decision of 04/12/2026). */
     fun quietReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && quietReaction
 
+    /** Whether "Vídeo mais forte" is in force: the rider's choice ([strongerVideo]), in every build (it was the debug build's alone until the owner's decision of 18/12/2026); off, the video is the one of always. */
+    fun strongerVideoInUse(): Boolean = strongerVideo
+
+    /** Whether "Reagir à saída de vídeo parada" is in force: the rider's choice ([reactToStalledOutput]) in a debug build, where the row is; never in a release (the owner's authorization of 15/12/2026). */
+    fun stalledOutputReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && reactToStalledOutput
+
+    /** Whether "Conter quadros grandes" is in force: the rider's choice ([containBigFrames]), in every build (it was the debug build's alone until the owner's decision of 18/12/2026); off, a stream is exactly as it was. */
+    fun containBigFramesInUse(): Boolean = containBigFrames
+
+    /** Whether the Tripper Pod is the panel in force: the rider's choice ([tripperPod]) in a build that has the choice of the panel ([PanelChoice.enabled]: every build since 18/12/2026; the Dash until the rider chooses the Pod). */
+    fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod
+
+    /** The numbers of the two video profiles in force: the rider's pace, with the debug build's "Vídeo mais forte" when it is on ([VideoProfiles]). */
+    fun videoProfiles(): VideoProfiles = VideoProfiles.of(videoPace, strongerVideoInUse())
+
     /** The stats text as the compositor takes it: never on a release build, whatever a phone saved (its switch is a debug build's only). */
-    val overlay: StatsOverlay get() = StatsOverlay(statsOverlay && com.reau.app.BuildConfig.DEBUG, statsX, statsY, statsSize)
+    val overlay: StatsOverlay get() = StatsOverlay(
+        statsOverlay && com.reau.app.BuildConfig.DEBUG, statsX, statsY, statsSize,
+        clock = MsClockOverlay(msClockInUse(), msClockX, msClockY, msClockSize),
+    )
+
+    /** Whether the millisecond clock is drawn: never in a release, whatever a file stored. */
+    fun msClockInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && msClock
 
     /** The last-button text on the dash's video: debug builds only, like [overlay]. */
     val buttonLook: ButtonOverlay get() = ButtonOverlay(buttonOverlay && com.reau.app.BuildConfig.DEBUG, buttonX, buttonY, buttonSize)
@@ -345,24 +453,34 @@ data class REauSettings(
     val content: RectPx get() = AaMargins(marginW, marginH).contentRect(AaVideo.WIDTH, AaVideo.HEIGHT)
 
 
-    /** The weather is fetched and kept for the dash's temperature and icon ([dashWeather]) or for the info ring ([infoRing]). */
-    val weatherWanted: Boolean get() = dashWeather || infoRing
+    /** The weather is fetched, kept and used only with "Clima no painel" ([dashWeather]), the one switch of all of it: the dash, the info ring and the default wallpaper (the owner, 23/12/2026). */
+    val weatherWanted: Boolean get() = dashWeather
 
     /** The rider's choices for the info ring, in the form its rules take. */
     val infoRingOptions: com.reau.app.weather.RingOptions
-        get() = com.reau.app.weather.RingOptions(infoRingData, infoRingCarousel, infoRingSeconds)
+        get() = com.reau.app.weather.RingOptions(infoRingData, infoRingCarousel, infoRingSeconds, weather = weatherWanted)
 
     /** The navigation apps' mapping: their own fit. */
     val navMapping: FrameFit.Mapping get() = mappingOf(navFit)
 
     /**
      * The mapping for the screen Android Auto shows (com.reau.app.aa.AaScreens): two crops only, the navigation apps' (Waze, Google Maps)
-     * and the rest's (the app menu and every other app, and a screen not known yet).
+     * and the rest's (the app menu and every other app, and a screen not known yet). With the automatic crop off ([autoCrop]) the screen does not
+     * count for the crop: the rider's one ([fixedCrop]) is every screen's.
      */
-    fun mappingFor(screen: com.reau.app.aa.AaScreen): FrameFit.Mapping = when (screen) {
+    fun mappingFor(screen: com.reau.app.aa.AaScreen): FrameFit.Mapping = when (cropScreen(screen)) {
         com.reau.app.aa.AaScreen.NAV -> navMapping
         else -> mapping
     }
+
+    /** The screen everything but the crop takes Android Auto for with the automatic crop off ([autoCrop]): the map, so the ring, the joystick and the rest work as there; null with it on. */
+    val pinnedScreen: com.reau.app.aa.AaScreen? get() = if (autoCrop) null else com.reau.app.aa.AaScreen.NAV
+
+    /** The screen whose crop is shown while the watch says [seen]: the chosen one ([fixedCrop]) with the automatic crop off. The crop, the mask and the fit's tab only. */
+    fun cropScreen(seen: com.reau.app.aa.AaScreen): com.reau.app.aa.AaScreen = if (autoCrop) seen else fixedCrop.screen
+
+    /** Whether the touch that takes Android Auto's focus away may go with the watch saying [seen]: on the map, and never with the automatic crop off, when the map is only assumed. */
+    fun clearsFocusOn(seen: com.reau.app.aa.AaScreen): Boolean = autoCrop && seen == com.reau.app.aa.AaScreen.NAV
 
     /**
      * Whether Android Auto is told REau takes its sound: with any mode that is not the phone only, whatever the browser switch says. The
@@ -377,11 +495,14 @@ data class REauSettings(
      */
     val soundOnPhoneViaReau: Boolean get() = audioSinks && (webAudio == WebAudioMode.BOTH || !webView)
 
+    /**
+     * What Android Auto is told about this head unit's settings. The announcement is a motorcycle in every build ([com.reau.app.aa.ServiceDiscoveryResponse]); its identity is REau's own, as in 0.4.1, unless the rider
+     * turned on [googleHeadUnit] (the owner's decision of 18/12/2026; the "Anunciar como moto" and "Entrada rápida no modo mapa" switches of before are gone).
+     */
     val aaConfig: AaConfig get() = AaConfig(
         density, AaMargins(marginW, marginH), navigation = maneuverData, touch = phoneTouch, audio = audioSinks,
-        media = dashMusic, phone = dashCaller,
+        media = dashMusic, phone = dashCaller, googleHeadUnit = googleHeadUnit,
         protocolMinor = if (aaNewProtocol) com.reau.app.aa.Messages.MINOR_NEWER else com.reau.app.aa.Messages.MINOR_DEFAULT,
-        motorcycle = announceMotorcycle,
     )
 
     /**
@@ -453,7 +574,7 @@ data class REauSettings(
      * instrument cluster experiment went from the code itself); the newer protocol and the focus clearing are fixed on. The two texts over
      * the dash's video are kept only when [debugBuild] is true (the recordings are kept as stored in both builds). Five more are fixed, in a debug and in a release build alike, the stream's
      * rate ceiling, bitrate, picture, bitrate mode and keyframe: profile A is 4 fps (6 in REau's pace) / 400 kbps / constant / 1 s in 528x304 and profile B,
-     * its half in pace, 2 fps (3 in REau's pace) (the navigation profiles choose between them, [DashConfig.PROFILE_FULL_FPS]); whatever an older build stored for the pace, the ceiling or the
+     * 2 fps (4 in REau's pace) (the navigation profiles choose between them, [DashConfig.PROFILE_FULL_FPS]); whatever an older build stored for the pace, the ceiling or the
      * picture (`video_fps`, `video_cap_bps`, `video_frame`, `video_profile`, `video_pace_fps`, `experiment_fps63`, `fps_ceiling`, `stream_bitrate`) is ignored. The
      * maneuver data and the two navigation profiles (by maneuver, by speed) are always on, the pessimistic one winning when they disagree
      * ([navProfileMode]).
@@ -467,14 +588,22 @@ data class REauSettings(
             // The test card is a debug build's too, and its pace is one of the offered.
             fpsTestCard = fpsTestCard && debugBuild,
             fpsTestCardFps = nearestFpsTestRate(fpsTestCardFps),
+            msClock = msClockInUse(debugBuild),
             // "Retomar sozinho" belongs to the debug build only: a release reads, logs and stores it off.
             resumeAfterKill = resumeAfterKillInUse(debugBuild),
             // The reaction to a quiet dash is a debug build's too: a release reads, logs and stores it off.
             quietReaction = quietReactionInUse(debugBuild),
+            // "Reagir à saída de vídeo parada" is a debug build's too: a release reads, logs and stores it off.
+            reactToStalledOutput = stalledOutputReactionInUse(debugBuild),
+            // "Vídeo mais forte", "Conter quadros grandes" and the Google head unit identity follow the rider's choice in every build.
+            // The panel's type follows the rider's choice in every build (PanelChoice).
+            tripperPod = tripperPodInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,
             phoneTouch = true,
             density = allowedDensity(density),
+            podDensity = allowedPodDensity(podDensity),
+            podResolution = podResolution.takeIf { it in PodVideoPlan.RESOLUTIONS } ?: PodVideoPlan.RESOLUTION_AUTO,
             marginW = marginW.coerceIn(0, AaVideo.WIDTH - MIN_PICTURE),
             marginH = marginH.coerceIn(0, AaVideo.HEIGHT - MIN_PICTURE),
             navProfileMode = NavProfileMode.PESSIMISTA,
@@ -483,8 +612,8 @@ data class REauSettings(
             aaNewProtocol = true,
             maneuverFpsProfile = true,
             speedFpsProfile = true,
-            fpsCeiling = videoPace.fullFps,
-            streamBitrateBps = DashConfig.PROFILE_FULL_BPS,
+            fpsCeiling = videoProfiles().fullFps,
+            streamBitrateBps = videoProfiles().fullBps,
             bitrateMode = BitrateMode.CBR,
             keyframeSec = DashConfig.PROFILE_KEYFRAME_SEC,
             logKeepDays = logKeepDays.takeIf { it in LOG_KEEP_DAYS } ?: defaultLogKeepDays(debugBuild),
@@ -492,6 +621,9 @@ data class REauSettings(
             statsX = statsX.coerceIn(StatsOverlay.X),
             statsY = statsY.coerceIn(StatsOverlay.Y),
             statsSize = statsSize.coerceIn(StatsOverlay.SIZE),
+            msClockX = msClockX.coerceIn(MsClockOverlay.X),
+            msClockY = msClockY.coerceIn(MsClockOverlay.Y),
+            msClockSize = msClockSize.coerceIn(MsClockOverlay.SIZE),
             buttonX = buttonX.coerceIn(ButtonOverlay.X),
             buttonY = buttonY.coerceIn(ButtonOverlay.Y),
             buttonSize = buttonSize.coerceIn(ButtonOverlay.SIZE),
@@ -523,6 +655,16 @@ data class REauSettings(
     }
 
     companion object {
+        /**
+         * The settings a build starts with, as a missing key reads them: the six keys of the group "Avançado" that depend on the build ([Advanced.onByDefault])
+         * are all on in the Dev build and all off in a release; the rest is the same in both. `REauSettings()` is this for the build the code runs in.
+         */
+        fun defaultsOf(debugBuild: Boolean): REauSettings = Advanced.onByDefault(debugBuild).let { on ->
+            REauSettings(
+                resumeAfterKill = on, quietReaction = on, strongerVideo = on, containBigFrames = on, reactToStalledOutput = on, googleHeadUnit = on,
+            )
+        }
+
         /**
          * The lock mode's default by the phone's maker (the owner's decision of 28/11/2026): on when the phone is of the list of makers whose system closes an app with
          * the screen off ([listed], [com.reau.app.ui.KeepAliveGuide.lockListed]), off on any other (Samsung, Google, Motorola...).
@@ -559,8 +701,15 @@ data class REauSettings(
         /** [value] when it is one of [DENSITIES]; anything else goes back to the default, 180 (it is not rounded to a neighbour). */
         fun allowedDensity(value: Int): Int = if (value in DENSITIES) value else DEFAULT_DENSITY
 
+        /** The pod's density: 0 for automatic, or [value] when it is from [POD_DENSITY_MIN] to [POD_DENSITY_MAX]; anything else is automatic again. */
+        fun allowedPodDensity(value: Int): Int = if (value in POD_DENSITY_MIN..POD_DENSITY_MAX) value else POD_DENSITY_AUTO
+
+        const val POD_DENSITY_AUTO = 0
+        const val POD_DENSITY_MIN = 100
+        const val POD_DENSITY_MAX = 320
+
         /**
-         * The paces the FPS test card is offered at: the four the video really runs at (Original 4 and 2 fps, REau 6 and 3 fps), never above 6
+         * The paces the FPS test card is offered at: the ones the video runs at (Original 4 and 2 fps, REau 6 and 4 fps; 3, REau's profile B until 16/12/2026, is kept as an offer), never above 6
          * (the project's rule since 20/11/2026: the dash failed above it on the bike; the 8, 10 and 12 of the first card went on 25/11/2026).
          */
         val FPS_TEST_CARD_RATES = listOf(2, 3, 4, 6)
@@ -585,7 +734,7 @@ data class REauSettings(
         const val STEP_MARGIN = 10
         const val STEP_MOVE = 1
         private const val DEFAULT_DENSITY = 180
-        private const val DEFAULT_CROP = 74
+        private const val DEFAULT_CROP = 75
         private const val DEFAULT_APPS_CROP = 64
 
         private const val DEFAULT_STREAM_BITRATE = DashConfig.PROFILE_FULL_BPS
@@ -599,10 +748,15 @@ data class REauSettings(
         const val DEFAULT_JOYSTICK = "media.up.once=HOME;media.down.once=ASSISTANT;map.left.once=ZOOM_OUT;map.right.once=ZOOM_IN"
 
         /**
-         * The default card, the 526×300 measuring grid, built in (res/drawable-nodpi). The package in it is the full
-         * edition's: a card shown reads the app's own (LiveSides.cardPicture).
+         * The default card, built in (res/drawable-nodpi): since 17/12/2026 the owner's chosen REau wallpaper, a road at dusk under the brand (526×300, already
+         * cut to the dash's glass); it was the measuring grid before, kept outside the app for tests (reau_docs). The resource keeps the grid's old name, so the
+         * address the settings keep stays the same and no rider's choice needs carrying over. The package in it is the full edition's: a card shown reads the
+         * app's own (LiveSides.cardPicture).
          */
         const val DEFAULT_CARD = "android.resource://com.reau.app/drawable/grade_medicao"
+
+        /** The rider's own wallpaper picture: the copy [com.reau.app.card.WallpaperStore] keeps (a name, not an address: nothing of the rider's is in the settings). */
+        const val OWN_CARD = "reau:wallpaper"
 
         /** The field of the menu fit kept while off: not said in the change lines, [menuFit] is. */
         private const val KEPT_MENU_FIT = "menuFitKept"
@@ -612,9 +766,11 @@ data class REauSettings(
 
         /**
          * The navigation apps' default fit: where Waze's and Google Maps' own fit starts (the owner's phone's: 25/10/2026, and 30/10/2026 with the
-         * window's left at 90, which is what the phone ended up with after the rider's own adjusting; read from its settings, not from this code).
+         * window's left at 90, which is what the phone ended up with after the rider's own adjusting; read from its settings, not from this code). Since 16/12/2026 it is 75% with the window's left
+         * at 96 px: the 704 px window then ends at the picture's right edge (800) and keeps clear of Android Auto 18.3's floating bar at the left (10 to 90 px). In left-hand traffic the bar is on the
+         * right (from 710 px) and the first start puts the window's left at 0 ([LeftHandNavFit]).
          */
-        val DEFAULT_NAV_FIT = FitParams(Fit.CROP, DEFAULT_CROP, 90, 62, 0, 0)
+        val DEFAULT_NAV_FIT = FitParams(Fit.CROP, DEFAULT_CROP, 96, 62, 0, 0)
 
         /** The default app menu fit (the owner's phone's, 25/10/2026). */
         val DEFAULT_MENU_FIT = FitParams(Fit.WHOLE_VISIBLE, 90, 32, 20, 20, 0)

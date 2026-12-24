@@ -155,7 +155,7 @@ class NoAccessibilityTest {
                 // The previous session closing: its warning card too (the headline, line and notification come from the states).
                 R.string.warn_closing_previous_title, R.string.aa_closing_previous_warning,
                 // The mute server: what the rider does by hand in Android Auto's menu.
-                R.string.warn_unresponsive_title, R.string.aa_unresponsive_warning,
+                R.string.warn_unresponsive_title, R.string.aa_unresponsive_warning, R.string.aa_unresponsive_warning_pod,
                 // The button while the stop is carried out.
                 R.string.action_stopping,
             ),
@@ -177,12 +177,12 @@ class NoAccessibilityTest {
 
     @Test
     fun `a mute server sends the rider to the menu of Android Auto, never to the force stop`() {
-        val keys = listOf("aa_unresponsive_warning", "sub_unresponsive", "notif_text_unresponsive")
+        val keys = listOf("aa_unresponsive_warning", "aa_unresponsive_warning_pod", "sub_unresponsive", "notif_text_unresponsive")
         val force = mapOf(
             "values" to Regex("force", RegexOption.IGNORE_CASE), "values-pt" to Regex("for[\u00e7c]", RegexOption.IGNORE_CASE),
             "values-es" to Regex("fuerza", RegexOption.IGNORE_CASE),
         )
-        val head = mapOf("values" to "head unit server", "values-pt" to "servidor", "values-es" to "servidor de unidad principal")
+        val head = mapOf("values" to "head unit server", "values-pt" to "servidor", "values-es" to "servidor unidad principal")
         for (folder in folders) {
             val shown = shownIn(folder)
             for (key in keys) {
@@ -195,18 +195,18 @@ class NoAccessibilityTest {
     }
 
     @Test
-    fun `the server card says the manual step and that the server must be turned on again every time`() {
+    fun `the server card says the manual step and that the server stays on until the phone restarts`() {
         val en = shownIn("values")
         val pt = shownIn("values-pt")
         val es = shownIn("values-es")
         val card = "server_warning"
         assertTrue(en.getValue(card), "Start head unit server" in en.getValue(card))
         assertTrue(pt.getValue(card), "Iniciar servidor da unidade principal" in pt.getValue(card))
-        // The truth: Android Auto closes the server when the session ends, so it is turned on at each session.
-        assertTrue(en.getValue(card), "turns off when the session ends" in en.getValue(card) && "every time" in en.getValue(card))
-        assertTrue(pt.getValue(card), "desliga quando a sessão termina" in pt.getValue(card) && "a cada vez" in pt.getValue(card))
-        assertTrue(es.getValue(card), "Iniciar servidor de unidad principal" in es.getValue(card))
-        assertTrue(es.getValue(card), "se apaga cuando termina la sesión" in es.getValue(card) && "cada vez" in es.getValue(card))
+        // The truth (the owner's decision of 17/12/2026): once on, the server stays on until the phone restarts or Android Auto updates, so it is not turned on at each session.
+        assertTrue(en.getValue(card), "stays on until the phone restarts" in en.getValue(card) && "every time" !in en.getValue(card))
+        assertTrue(pt.getValue(card), "fica ligado até o celular reiniciar" in pt.getValue(card) && "a cada vez" !in pt.getValue(card))
+        assertTrue(es.getValue(card), "Iniciar servidor de la unidad principal" in es.getValue(card))
+        assertTrue(es.getValue(card), "queda encendido hasta que el teléfono se reinicie" in es.getValue(card) && "cada vez" !in es.getValue(card))
         assertEquals("the way to Android Auto's settings stays", "Abrir as configurações do Android Auto", pt.getValue("action_open_aa_settings"))
         assertTrue(en.getValue("action_open_aa_settings").isNotBlank())
     }

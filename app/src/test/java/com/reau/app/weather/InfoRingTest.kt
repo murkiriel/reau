@@ -98,11 +98,71 @@ class InfoRingTest {
         assertEquals("sem chuva", line(page(RingKind.SKY, p)))
     }
 
+    /** The rain page's kind and line with [minutely] at [time] of the day, or "none". */
+    private fun rainAt(time: String, minutely: List<MinutelyWeather>, current: CurrentWeather = current()): String =
+        InfoRing.pages(forecast(minutely = minutely, current = current), null, LocalDateTime.parse("2026-10-26T$time"), true, WeatherUnits(), words)
+            .firstOrNull { it.kind == RingKind.RAIN_NOW || it.kind == RingKind.RAIN_SOON }?.let { "${it.kind} ${line(it)}" } ?: "none"
+
+    private fun wetAt(vararg ends: String) = dry.map { if (it.timeIso.substringAfter('T') in ends) q(it.timeIso.substringAfter('T'), 0.4) else it }
+
     @Test
-    fun `rain that began in the quarter now is said as soon, by half of what is left of it`() {
-        val p = pages(forecast(minutely = dry.map { if (it.timeIso.endsWith("12:15")) q("12:15", 0.4) else it }))
-        // Ends in 8 minutes: half, rounded up to a whole minute.
-        assertEquals("em 4 min", line(page(RingKind.RAIN_SOON, p)))
+    fun `the quarter that holds the present moment counts as now, with a quarter already past in the answer`() {
+        val p = pages(forecast(minutely = wetAt("12:15")))
+        // It rains now and the quarter ending 12:30 is dry: it stops at 12:15, 8 minutes from 12:07.
+        assertEquals("até 8 min", line(page(RingKind.RAIN_NOW, p)))
+        assertNull(p.firstOrNull { it.kind == RingKind.RAIN_SOON })
+        assertEquals("chovendo", line(page(RingKind.RAIN_NOW, pages(forecast(minutely = wetAt("12:15", "12:30", "12:45", "13:00", "13:15", "13:30", "13:45"))))))
+    }
+
+    @Test
+    fun `a quarter counts as now from its start up to just before its end`() {
+        val rain = wetAt("12:15")
+        assertEquals("RAIN_SOON em 1 min", rainAt("11:59", rain))
+        assertEquals("RAIN_NOW até 15 min", rainAt("12:00", rain))
+        assertEquals("RAIN_NOW até 1 min", rainAt("12:14", rain))
+        // At 12:15 it is the quarter just past: as before, it is said until half of the dry quarter now.
+        assertEquals("RAIN_NOW até 8 min", rainAt("12:15", rain))
+        assertEquals("none", rainAt("12:30", rain))
+        assertEquals("none", rainAt("12:31", rain))
+    }
+
+    @Test
+    fun `rain that has ended does not come back`() {
+        assertEquals("none", rainAt("12:37", wetAt("12:00", "12:15")))
+        assertEquals("none", rainAt("14:00", wetAt("13:00")))
+        assertEquals("none", rainAt("12:07", emptyList()))
+    }
+
+    @Test
+    fun `a first quarter that has not begun is not now, it is rain to come`() {
+        val later = listOf(q("12:45", 0.4), q("13:00", 0.4))
+        assertEquals("RAIN_SOON em 23 min", rainAt("12:07", later))
+    }
+
+    @Test
+    fun `the quarter now is taken on the place's clock, whatever its offset`() {
+        for (offset in listOf(-10_800, 19_800)) {
+            val at = (now.toEpochSecond(ZoneOffset.ofTotalSeconds(offset))) * 1000
+            val f = forecast(minutely = wetAt("12:15"), offset = offset)
+            val local = InfoRing.localNow(WeatherKeeper.Snapshot(f, at), at, 0L)!!
+            assertEquals(now, local)
+            assertEquals("RAIN_NOW(RAIN) until 8 min", InfoRing.rainPageLine(f, local, true))
+        }
+    }
+
+    @Test
+    fun `the rain of the quarter now gives the icon, not the dry one before it`() {
+        val p = pages(forecast(minutely = dry.map { if (it.timeIso.endsWith("12:15")) q("12:15", 2.5) else it }))
+        assertEquals(RingIcon.HEAVY_RAIN, page(RingKind.RAIN_NOW, p).icon)
+    }
+
+    @Test
+    fun `where the quarters are only spread, the quarter now rains only if the hour is likely`() {
+        val wet = wetAt("12:15")
+        val unlikely = pages(forecast(minutely = wet, hourly = listOf(hour("12:00", probability = 10))), real = false)
+        assertNull(unlikely.firstOrNull { it.kind == RingKind.RAIN_NOW || it.kind == RingKind.RAIN_SOON })
+        val likely = pages(forecast(minutely = wet, hourly = listOf(hour("12:00", probability = 60))), real = false)
+        assertEquals("até ~10 min", line(page(RingKind.RAIN_NOW, likely)))
     }
 
     @Test
@@ -172,7 +232,6 @@ class InfoRingTest {
         assertEquals("em ~20 min", line(page(RingKind.RAIN_SOON, likely)))
         val unsaid = pages(forecast(minutely = wet), real = false)
         assertNotNull("no probability in the answer: the rain is taken as it is", unsaid.firstOrNull { it.kind == RingKind.RAIN_SOON })
-        assertEquals("em ~10 min", line(page(RingKind.RAIN_SOON, pages(forecast(minutely = dry.map { if (it.timeIso.endsWith("12:15")) q("12:15", 0.4) else it }), real = false))))
     }
 
     @Test
@@ -369,6 +428,21 @@ class InfoRingTest {
         assertNull(frame(null))
         assertNotNull(frame(snapshot(), wall = nowMs + WeatherKeeper.USABLE_MS))
         assertNull(frame(snapshot(), wall = nowMs + WeatherKeeper.USABLE_MS + 1))
+    }
+
+    @Test
+    fun `with the weather's switch off a forecast still kept is not said, and the phone's cards are`() {
+        val battery = PhoneReadings(battery = BatteryDetail(55, charging = false, saver = false))
+        fun kind(weather: Boolean, phone: PhoneReadings) = InfoRing.frame(
+            snapshot(), InfoRingRotation(), nowMs, 0L, DayNight.Place(-23.5, -46.6), false, WeatherUnits(), words, 0L, RingOptions(weather = weather), phone,
+        )?.page?.kind
+        assertNotNull(kind(weather = true, PhoneReadings()))
+        assertNull(kind(weather = false, PhoneReadings()))
+        assertEquals(RingKind.BATTERY, kind(weather = false, battery))
+        fun title(weather: Boolean) =
+            InfoRing.titlePages(snapshot(), nowMs, 0L, DayNight.Place(-23.5, -46.6), WeatherUnits(), words, RingOptions(weather = weather), battery).map { it.kind }
+        assertTrue(title(weather = true).size > 1)
+        assertEquals(listOf(RingKind.BATTERY), title(weather = false))
     }
 
     @Test

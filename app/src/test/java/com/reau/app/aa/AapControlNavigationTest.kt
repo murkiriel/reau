@@ -237,14 +237,47 @@ class AapControlNavigationTest {
     }
 
     @Test
-    fun `the summary says none for what the position did not carry and no meters for a text only`() {
+    fun `the summary says none for what the position did not carry and no meters, with the text, for a text only`() {
         val none = NavigationStatus.NavigationCurrentPosition.newBuilder().buildPartial()
         assertEquals("step=none time=none destination=none", AapControlNavigation.positionSummary(none))
         val text = NavigationStatus.NavigationDistance.newBuilder().setDisplayValue("1,2").buildPartial()
         val onlyText = NavigationStatus.NavigationCurrentPosition.newBuilder()
             .setStepDistance(NavigationStatus.NavigationStepDistance.newBuilder().setDistance(text).setTimeToStepSeconds(9).buildPartial())
             .buildPartial()
-        assertEquals("step=(no meters) time=9s destination=none", AapControlNavigation.positionSummary(onlyText))
+        assertEquals("step=(no meters, shown 1,2) time=9s destination=none", AapControlNavigation.positionSummary(onlyText))
+        val bare = NavigationStatus.NavigationCurrentPosition.newBuilder()
+            .setStepDistance(NavigationStatus.NavigationStepDistance.newBuilder().setDistance(NavigationStatus.NavigationDistance.newBuilder().buildPartial()).buildPartial())
+            .buildPartial()
+        assertEquals("a distance with neither meters nor text", "step=(no meters) time=none destination=none", AapControlNavigation.positionSummary(bare))
+        val control = NavigationStatus.NavigationDistance.newBuilder().setDisplayValue("0.2\nkm").buildPartial()
+        val withControl = NavigationStatus.NavigationCurrentPosition.newBuilder()
+            .setStepDistance(NavigationStatus.NavigationStepDistance.newBuilder().setDistance(control).buildPartial())
+            .buildPartial()
+        assertEquals("no control character reaches the log", "step=(no meters, shown 0.2km) time=none destination=none", AapControlNavigation.positionSummary(withControl))
+    }
+
+    @Test
+    fun `the summary says the text Android Auto shows for a distance, with or without meters`() {
+        fun position(distance: NavigationStatus.NavigationDistance, destination: NavigationStatus.NavigationDistance? = null) =
+            NavigationStatus.NavigationCurrentPosition.newBuilder()
+                .setStepDistance(NavigationStatus.NavigationStepDistance.newBuilder().setDistance(distance).buildPartial())
+                .also { b ->
+                    destination?.let { b.addDestinationDistances(NavigationStatus.NavigationDestinationDistance.newBuilder().setDistance(it).buildPartial()) }
+                }.buildPartial()
+        val textOnly = NavigationStatus.NavigationDistance.newBuilder().setDisplayValue("0.2")
+            .setDisplayUnits(NavigationStatus.NavigationDistance.DistanceUnits.KILOMETERS_P1).buildPartial()
+        assertEquals("step=(no meters, shown 0.2 km) time=none destination=none", AapControlNavigation.positionSummary(position(textOnly)))
+        val both = NavigationStatus.NavigationDistance.newBuilder().setMeters(120).setDisplayValue("100")
+            .setDisplayUnits(NavigationStatus.NavigationDistance.DistanceUnits.METERS).buildPartial()
+        assertEquals("step=120m (shown 100 m) time=none destination=none", AapControlNavigation.positionSummary(position(both)))
+        val miles = NavigationStatus.NavigationDistance.newBuilder().setDisplayValue("0.5")
+            .setDisplayUnits(NavigationStatus.NavigationDistance.DistanceUnits.MILES_P1).buildPartial()
+        val metersOnly = NavigationStatus.NavigationDistance.newBuilder().setMeters(250).buildPartial()
+        assertEquals("step=250m time=none destination=(no meters, shown 0.5 mi)", AapControlNavigation.positionSummary(position(metersOnly, miles)))
+        val unitOnly = NavigationStatus.NavigationDistance.newBuilder().setDisplayUnits(NavigationStatus.NavigationDistance.DistanceUnits.FEET).buildPartial()
+        assertEquals("step=(no meters, shown ft) time=none destination=none", AapControlNavigation.positionSummary(position(unitOnly)))
+        val long = NavigationStatus.NavigationDistance.newBuilder().setDisplayValue("x".repeat(80)).buildPartial()
+        assertEquals("step=(no meters, shown ${"x".repeat(12)}) time=none destination=none", AapControlNavigation.positionSummary(position(long)))
     }
 
     @Test
@@ -255,6 +288,67 @@ class AapControlNavigationTest {
         assertEquals(
             "step=none time=none destination=none arrival=480s eta=06:59", AapControlNavigation.positionSummary(withArrival),
         )
+    }
+
+    /** A state whose first maneuver (and the one after) has [type] by its number, as the wire carries one the generated class does not know. */
+    private fun stateByNumber(type: Int) {
+        fun step() = NavigationStatus.NavigationStep.newBuilder()
+            .setManeuver(NavigationStatus.NavigationManeuver.parseFrom(byteArrayOf(0x08, type.toByte()))).buildPartial()
+        on(NavigationStatus.MsgType.INSTRUMENT_CLUSTER_NAVIGATION_STATE_VALUE, NavigationStatus.NavigationState.newBuilder().addSteps(step()).addSteps(step()).buildPartial())
+    }
+
+    @Test
+    fun `the maneuver types past the generated class are read by their number`() {
+        for (type in (1..50)) {
+            stateByNumber(type)
+            assertEquals(type, seen.last().maneuverType)
+            assertEquals("the one after", type, seen.last().nextManeuverType)
+        }
+        for (type in listOf(51, 99, 0)) {
+            stateByNumber(43)
+            stateByNumber(type)
+            assertEquals("type $type is unknown", 0, seen.last().maneuverType)
+        }
+    }
+
+    private fun shownOnly(text: String?) {
+        val distance = NavigationStatus.NavigationDistance.newBuilder()
+        text?.let { distance.setDisplayValue(it).setDisplayUnits(NavigationStatus.NavigationDistance.DistanceUnits.METERS) }
+        on(
+            NavigationStatus.MsgType.INSTRUMENT_CLUSTER_NAVIGATION_CURRENT_POSITION_VALUE,
+            NavigationStatus.NavigationCurrentPosition.newBuilder()
+                .setStepDistance(NavigationStatus.NavigationStepDistance.newBuilder().setDistance(distance.buildPartial()).buildPartial()).buildPartial(),
+        )
+    }
+
+    @Test
+    fun `at the maneuver Android Auto shows 0 with no meters, and the distance is 0, not the one before`() {
+        for (zero in listOf("0", "0.0", "0,0", "\u0966")) {
+            state(NavigationType.TURN_NORMAL_LEFT)
+            position(50, 3_200)
+            shownOnly(zero)
+            assertEquals("shown $zero", 0, seen.last().distanceToManeuverMeters)
+            assertEquals("the rest stays", 3_200, seen.last().distanceRemainingMeters)
+        }
+        position(150, 3_100)
+        assertEquals("the next maneuver counts as ever", 150, seen.last().distanceToManeuverMeters)
+    }
+
+    @Test
+    fun `with no meters and no zero shown the distance before stays`() {
+        position(50, 3_200)
+        for (text in listOf("0.2", "10", "", "-", null)) {
+            shownOnly(text)
+            assertEquals("shown $text", 50, seen.last().distanceToManeuverMeters)
+        }
+    }
+
+    @Test
+    fun `a departure with no distance yet is not at 0 m`() {
+        status(NavigationStatusEnum.ACTIVE)
+        state(NavigationType.DEPART)
+        shownOnly("0")
+        assertEquals(-1, seen.last().distanceToManeuverMeters)
     }
 
     private companion object {

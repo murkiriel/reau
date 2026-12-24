@@ -28,4 +28,14 @@ class HeartbeatsSinceRxTest {
         // the loop did not run for ten seconds: the dash may well have spoken, and the count is still of turns, not of time
         assertEquals(2, c.tick(1_000))
     }
+
+    @Test
+    fun `a stream that begins starts the count from nothing, though the dash has said nothing since`() {
+        val c = HeartbeatsSinceRx()
+        repeat(5) { c.tick(5_000) }
+        c.reset()
+        // The first turns of the new stream are its first heartbeats: the two that a silence needs have to be of this stream.
+        assertEquals(1, c.tick(5_000))
+        assertEquals(2, c.tick(5_000))
+    }
 }

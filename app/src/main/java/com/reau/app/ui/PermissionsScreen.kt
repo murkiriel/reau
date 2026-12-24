@@ -49,11 +49,13 @@ fun PermissionsScreen(
     sdk: Int = android.os.Build.VERSION.SDK_INT,
     locationAllowed: Boolean = false,
     functions: AppPermissions.Functions = AppPermissions.Functions(),
+    pod: Boolean = false,
 ) {
     val missing = AppPermissions.askAll(rows, sdk, locationAllowed, functions)
+    val missingRows = AppPermissions.askCount(rows, sdk, locationAllowed, functions)
     AppTheme {
         Column(Modifier.fillMaxSize()) {
-            REauTopBar(stringResource(R.string.permissions_title), actions.onBack, titleTag = "permissions_title")
+            REauTopBar(stringResource(R.string.permissions_title), actions.onBack, titleTag = "permissions_title") { HelpAction(HelpScreenId.PERMISSIONS, pod) }
             Column(
                 Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()
                     .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
@@ -63,7 +65,7 @@ fun PermissionsScreen(
                 if (missing.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         GoldButton(
-                            CardAction(stringResource(R.string.permissions_ask_all_n, missing.size), "ask_all") { actions.onAskAll(missing) },
+                            CardAction(stringResource(R.string.permissions_ask_all_n, missingRows), "ask_all") { actions.onAskAll(missing) },
                             Modifier.fillMaxWidth().heightIn(min = 56.dp),
                         )
                         Text(

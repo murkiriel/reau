@@ -37,6 +37,12 @@ object CallAudioRoute {
     fun microphoneLine(headsetType: Int?): String =
         "microphone: listening on ${headsetType?.let { "a Bluetooth headset (${deviceName(it)})" } ?: "the phone's own microphone"}"
 
+    /** The line for how long the microphone took to be up (the headset link's choice and the recorder's start), in the ride log's measuring of the assistant's voice. */
+    fun microphoneUpLine(ms: Long): String = "microphone: up in $ms ms (headset choice and recorder start)"
+
+    /** The line for how long the headset link was held for the voice, said when it is given back: the time the music of a helmet spends in the narrow band. */
+    fun headsetHeldLine(ms: Long): String = "microphone: headset link held $ms ms"
+
     fun line(mode: Int, deviceType: Int?, scoOn: Boolean, volume: Int, max: Int): String =
         "audio route: mode=${modeName(mode)} device=${deviceName(deviceType)} sco=$scoOn volume=$volume/$max"
 

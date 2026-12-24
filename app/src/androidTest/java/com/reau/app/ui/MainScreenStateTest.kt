@@ -65,7 +65,7 @@ class MainScreenStateTest {
         text("status", "Parado")
         text("status_sub", "Toque em Ligar antes de sair")
         side("side_android_auto", "ANDROID AUTO", "Desligado")
-        side("side_dash", "PAINEL", "Desligado")
+        side("side_dash", "DASH", "Desligado")
         button("Ligar")
         compose.onNodeWithTag("server_warning").assertDoesNotExist()
     }
@@ -83,7 +83,7 @@ class MainScreenStateTest {
         show(Projection(phase = Phase.PREPARING))
         text("status", "Preparando")
         side("side_android_auto", "ANDROID AUTO", "Conectando")
-        side("side_dash", "PAINEL", "Conectando")
+        side("side_dash", "DASH", "Conectando")
         button("Desligar")
     }
 
@@ -92,7 +92,7 @@ class MainScreenStateTest {
         show(running())
         text("status", "Conectando")
         side("side_android_auto", "ANDROID AUTO", "Conectando")
-        side("side_dash", "PAINEL", "Conectando")
+        side("side_dash", "DASH", "Conectando")
         button("Desligar")
     }
 
@@ -101,7 +101,7 @@ class MainScreenStateTest {
         show(running(AaLinkState.ACTIVE, DashLink.READY))
         text("status", "Transmitindo")
         side("side_android_auto", "ANDROID AUTO", "Ativo")
-        side("side_dash", "PAINEL", "Pronto")
+        side("side_dash", "DASH", "Pronto")
     }
 
     @Test
@@ -109,14 +109,14 @@ class MainScreenStateTest {
         // It was ready once in this session: only then is it lost.
         show(running(AaLinkState.ACTIVE, DashLink.DROPPED).copy(dashWasReady = true))
         text("status", "Painel perdido, tentando de novo")
-        side("side_dash", "PAINEL", "Caiu, tentando de novo")
+        side("side_dash", "DASH", "Caiu, tentando de novo")
     }
 
     @Test
     fun aDashNeverReachedIsBeingLookedFor() {
         show(running(AaLinkState.ACTIVE, DashLink.DROPPED))
         text("status", "Procurando o painel")
-        side("side_dash", "PAINEL", "Procurando")
+        side("side_dash", "DASH", "Procurando")
     }
 
     @Test

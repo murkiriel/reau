@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 
 /**
  * "Apagar registros" on the emulator, with the app's real folders: the logs and the
- * last shared zip go, the recordings only with the second button, the reported marks stay, and the ride log and the
+ * zips made for sharing go, the recordings only with the second button, the reported marks stay, and the ride log and the
  * logcat copy go on in new files.
  */
 @RunWith(AndroidJUnit4::class)

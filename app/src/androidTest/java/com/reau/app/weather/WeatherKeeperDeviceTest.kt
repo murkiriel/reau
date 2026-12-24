@@ -51,7 +51,7 @@ class WeatherKeeperDeviceTest {
         val store = SettingsStore.open(context)
         val before = store.load()
         try {
-            // The keeper looks when the dash's weather OR the info ring wants it (weatherWanted): the phone's own settings may have the ring on, so it goes off here too.
+            // The keeper looks only with the dash's weather on (weatherWanted), whatever the info ring says.
             store.save(before.copy(dashWeather = false, infoRing = false, useLocation = true))
             WeatherKeeper.clear(context)
             runBlocking { WeatherKeeper.refreshIfStale(context) }
@@ -64,14 +64,17 @@ class WeatherKeeperDeviceTest {
         }
     }
 
-    /** The info ring asks for the weather by itself: with "Clima no painel" off and the ring on, the keeper looks (here, no place: it says so). */
+    /** "Clima no painel" is the one switch: off, the info ring on asks for nothing; on, the keeper looks (here, no place: it says so). */
     @Test
-    fun withOnlyTheInfoRingOnTheKeeperLooks() {
+    fun theInfoRingAloneAsksForNothing() {
         val store = SettingsStore.open(context)
         val before = store.load()
         try {
             store.save(before.copy(dashWeather = false, infoRing = true, useLocation = false))
             WeatherKeeper.clear(context)
+            runBlocking { WeatherKeeper.refreshIfStale(context) }
+            assertEquals(WeatherKeeper.Why.NONE, WeatherKeeper.why.value)
+            store.save(before.copy(dashWeather = true, infoRing = true, useLocation = false))
             runBlocking { WeatherKeeper.refreshIfStale(context) }
             assertEquals(WeatherKeeper.Why.NO_PLACE, WeatherKeeper.why.value)
         } finally {

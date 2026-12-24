@@ -29,18 +29,25 @@ object WebTouch {
 
 /**
  * The strokes of the browsers on their way to Android Auto: one at a time, the points of the browser's picture taken into Android Auto's
- * video (a stroke that did not start on it is dropped whole), under one lock since two viewers can send at once. [cancel] ends a stroke
+ * video (or, with a [picture] of its own, the pod's, into that picture: the pod's mode converts them from there to the frame) (a stroke that did not start on it is dropped whole), under one lock since two viewers can send at once. [cancel] ends a stroke
  * left down by a browser that went away.
  */
-internal class WebStrokes(private val send: (PhoneTouch.Sent) -> Unit) {
+internal class WebStrokes(
+    /** The picture the browsers see when it is not the dash's 800x480 (the pod's): their points are in its pixels. Null: Android Auto's own video size, as always. */
+    private val picture: () -> WebPicture? = { null },
+    private val send: (PhoneTouch.Sent) -> Unit,
+) {
     private val stroke = PhoneTouch.Stroke()
 
     /** One text message of a browser: a touch, or nothing at all if it is not one. */
     @Synchronized
     fun take(text: String) {
-        val sent = WebTouch.parse(text) ?: return
-        val inVideo = RectPx(0, 0, AaVideo.WIDTH, AaVideo.HEIGHT)
-        stroke.next(PhoneTouch(sent.action, sent.x.toFloat(), sent.y.toFloat()), inVideo, AaVideo.WIDTH, AaVideo.HEIGHT)?.let(send)
+        val shown = picture()
+        val width = shown?.width ?: AaVideo.WIDTH
+        val height = shown?.height ?: AaVideo.HEIGHT
+        val sent = WebTouch.parse(text, width, height) ?: return
+        val inVideo = RectPx(0, 0, width, height)
+        stroke.next(PhoneTouch(sent.action, sent.x.toFloat(), sent.y.toFloat()), inVideo, width, height)?.let(send)
     }
 
     /** A finger left down by a browser that went, or by a switch turned off mid-stroke: Android Auto is told it was cancelled. */

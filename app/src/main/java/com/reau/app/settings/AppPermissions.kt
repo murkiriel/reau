@@ -2,6 +2,7 @@ package com.reau.app.settings
 
 import androidx.annotation.StringRes
 import com.reau.app.R
+import com.reau.app.pod.PodPermissions
 import com.reau.app.ui.AlertRoute
 
 /**
@@ -34,6 +35,8 @@ object AppPermissions {
         Explained(P + "ANSWER_PHONE_CALLS", Kind.ASKED, R.string.perm_answer_calls_title, R.string.perm_answer_calls_why),
         Explained(P + "READ_PHONE_STATE", Kind.ASKED, R.string.perm_phone_state_title, R.string.perm_phone_state_why),
         Explained(P + "RECORD_AUDIO", Kind.ASKED, R.string.perm_microphone_title, R.string.perm_microphone_why),
+        Explained(PodPermissions.SCAN, Kind.ASKED, R.string.perm_nearby_title, R.string.perm_nearby_why),
+        Explained(PodPermissions.CONNECT, Kind.ASKED, R.string.perm_nearby_title, R.string.perm_nearby_why),
         Explained(P + "INTERNET", Kind.INSTALL, R.string.perm_internet_title, R.string.perm_internet_why),
         Explained(P + "FOREGROUND_SERVICE", Kind.INSTALL, R.string.perm_foreground_title, R.string.perm_foreground_why),
         Explained(P + "FOREGROUND_SERVICE_CONNECTED_DEVICE", Kind.INSTALL, R.string.perm_foreground_device_title, R.string.perm_foreground_device_why),
@@ -46,6 +49,8 @@ object AppPermissions {
         Explained(P + "FOREGROUND_SERVICE_LOCATION", Kind.INSTALL, R.string.perm_foreground_location_title, R.string.perm_foreground_location_why),
         Explained(P + "FOREGROUND_SERVICE_MICROPHONE", Kind.INSTALL, R.string.perm_foreground_mic_title, R.string.perm_foreground_mic_why),
         Explained(P + "MODIFY_AUDIO_SETTINGS", Kind.INSTALL, R.string.perm_audio_settings_title, R.string.perm_audio_settings_why),
+        Explained(PodPermissions.LEGACY, Kind.INSTALL, R.string.perm_bluetooth_title, R.string.perm_bluetooth_why),
+        Explained(PodPermissions.LEGACY_ADMIN, Kind.INSTALL, R.string.perm_bluetooth_title, R.string.perm_bluetooth_why),
     )
     private val byName = catalog.associateBy { it.permission }
 
@@ -61,7 +66,25 @@ object AppPermissions {
     private const val FINE_LOCATION = P + "ACCESS_FINE_LOCATION"
     private const val COARSE_LOCATION = P + "ACCESS_COARSE_LOCATION"
     private val LOCATION = listOf(FINE_LOCATION, COARSE_LOCATION)
-    private val SINCE_TIRAMISU = setOf(P + "POST_NOTIFICATIONS")
+    private const val ANDROID_14 = 34
+
+    /**
+     * The permissions younger than the oldest Android REau runs on (10), each with the Android that brought it. An older one does not know the name, needs no such permission and
+     * answers "not granted" for it: nothing asks for it there ([ask]) and the page leaves it out ([rows]), or it would show as refused something nobody can allow.
+     */
+    private val SINCE = mapOf(
+        P + "POST_NOTIFICATIONS" to TIRAMISU,
+        P + "FOREGROUND_SERVICE_CONNECTED_DEVICE" to ANDROID_14,
+        P + "FOREGROUND_SERVICE_LOCATION" to ANDROID_14,
+        P + "FOREGROUND_SERVICE_MICROPHONE" to ANDROID_14,
+    )
+
+    /** The Tripper Pod's Bluetooth permissions (every build declares them, and the page lists them only with the Pod chosen): the two of Android 12 are asked together as one row. */
+    private const val NEARBY_SCAN = PodPermissions.SCAN
+    private const val NEARBY_CONNECT = PodPermissions.CONNECT
+    private val NEARBY = listOf(NEARBY_SCAN, NEARBY_CONNECT)
+    private val BLUETOOTH = NEARBY + listOf(PodPermissions.LEGACY, PodPermissions.LEGACY_ADMIN)
+    private const val ANDROID_12 = 31
 
     /**
      * How to ask for [row]'s permission, or null when there is nothing to ask (granted,
@@ -74,7 +97,9 @@ object AppPermissions {
             row.granted -> null
             name == BATTERY -> Ask.Battery
             row.explained.kind != Kind.ASKED -> null
-            name in SINCE_TIRAMISU && sdk < TIRAMISU -> null
+            sdk < (SINCE[name] ?: 0) -> null
+            // Before Android 12 the scan needs the precise location instead (the Tripper Pod test's row asks for it, whatever the rider's allowance of location).
+            name in NEARBY -> Ask.Runtime(if (sdk >= ANDROID_12) NEARBY else listOf(FINE_LOCATION))
             name in PHONE -> Ask.Runtime(PHONE)
             name in LOCATION -> if (locationAllowed) Ask.Runtime(LOCATION) else null
             else -> Ask.Runtime(listOf(name))
@@ -103,11 +128,18 @@ object AppPermissions {
     }
 
     /**
-     * "Faltam N" of the main screen and of "Pedir as que faltam (N)": the rows that are not granted, that can be asked now
-     * ([ask]) and whose function is on. The battery exemption counts too (it has its own button).
+     * "Faltam N" of the main screen: the rows that are not granted, that can be asked now ([ask]) and whose function is on.
+     * The battery exemption counts too (it has its own button, so [askCount] leaves it out).
      */
     fun missing(rows: List<Row>, sdk: Int, locationAllowed: Boolean, functions: Functions = Functions()): Int =
         rows.count { !optional(it, functions, locationAllowed) && ask(it, sdk, locationAllowed) != null }
+
+    /**
+     * The N of "Pedir as que faltam (N)": the missing rows the button asks for, as the rider counts them on the page. Not the
+     * permissions of [askAll], where one row may stand for two (location, nearby devices) or bring its granted pair along (phone).
+     */
+    fun askCount(rows: List<Row>, sdk: Int, locationAllowed: Boolean, functions: Functions = Functions()): Int =
+        rows.count { !optional(it, functions, locationAllowed) && ask(it, sdk, locationAllowed) is Ask.Runtime }
 
     /** "Pedir as que faltam": every runtime permission still missing and not optional, in one dialog, each once. */
     fun askAll(rows: List<Row>, sdk: Int, locationAllowed: Boolean, functions: Functions = Functions()): List<String> =
@@ -122,16 +154,23 @@ object AppPermissions {
      * The page's rows: the special access, then every permission in [requested] (what Android says the installed
      * app asks for), known ones in the catalog's order and the rest after them, each once. The two location
      * permissions are asked together and told with one text, so they make one row, the precise one: REau needs it for
-     * the Wi-Fi list, so the row is granted only when it is (the approximate one alone does not open the list).
+     * the Wi-Fi list, so the row is granted only when it is (the approximate one alone does not open the list). A permission
+     * this Android ([sdk]) does not have yet makes no row ([SINCE]).
      */
-    fun rows(requested: List<String>, granted: (String) -> Boolean, batteryExempt: Boolean): List<Row> {
+    fun rows(requested: List<String>, granted: (String) -> Boolean, batteryExempt: Boolean, podOn: Boolean = false, sdk: Int = ANDROID_14): List<Row> {
         val special = listOf(Row(explain(BATTERY), batteryExempt))
         val order = catalog.withIndex().associate { (i, e) -> e.permission to i }
-        val names = requested.distinct()
+        // The Bluetooth permissions are the Tripper Pod's: with the Dash chosen the page does not list them.
+        val names = requested.distinct().filter { podOn || it !in BLUETOOTH }.filter { sdk >= (SINCE[it] ?: 0) }
         val merged = if (FINE_LOCATION in names && COARSE_LOCATION in names) names - COARSE_LOCATION else names
-        val asked = merged.sortedBy { order[it] ?: Int.MAX_VALUE }.map { Row(explain(it), granted(it)) }
+        val bluetooth = if (NEARBY_SCAN in merged && NEARBY_CONNECT in merged) merged - NEARBY_CONNECT else merged
+        val asked = bluetooth.sortedBy { order[it] ?: Int.MAX_VALUE }
+            .map { Row(explain(it), if (it == NEARBY_SCAN) nearbyGranted(sdk, granted) else granted(it)) }
         return special + asked
     }
+
+    /** Whether the Tripper Pod's "nearby devices" row is granted: both permissions of Android 12 and later, the precise location before. */
+    private fun nearbyGranted(sdk: Int, granted: (String) -> Boolean): Boolean = if (sdk >= ANDROID_12) NEARBY.all(granted) else granted(FINE_LOCATION)
 
     /**
      * After Android's window for [answers] (permission to whether it was granted): the app's page in Android's settings

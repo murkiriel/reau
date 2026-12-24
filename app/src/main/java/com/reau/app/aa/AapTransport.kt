@@ -351,6 +351,7 @@ class AapTransport(
             var ret: Int
             var attempt = 0
             var received = false
+            val frames = HandshakeFrameReader(buffer)
             val versionDeadline = SystemClock.elapsedRealtime() + HANDSHAKE_TIMEOUT_MS
             while (attempt < versionRequests && connection.isConnected) {
                 if (SystemClock.elapsedRealtime() >= versionDeadline) {
@@ -371,8 +372,7 @@ class AapTransport(
                 val recvDeadline = if (attempt < versionRequests) SystemClock.elapsedRealtime() + 2000
                     else maxOf(versionDeadline, SystemClock.elapsedRealtime() + 2000)
                 while (SystemClock.elapsedRealtime() < recvDeadline) {
-                    val remaining = (recvDeadline - SystemClock.elapsedRealtime()).toInt().coerceAtLeast(100)
-                    ret = connection.recvBlocking(buffer, buffer.size, remaining, false)
+                    ret = frames.read(connection, recvDeadline, SystemClock::elapsedRealtime)
                     if (ret <= 0) break
                     if (ret >= 6 && buffer[0] == 0.toByte() && isVersionResponseType(buffer)) {
                         AaLog.i("Handshake: Version response received: ${Messages.versionAnswer(buffer, ret)} (ret=$ret, attempt=$attempt).")

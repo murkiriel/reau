@@ -72,9 +72,8 @@ internal fun FitAssistantCard(s: REauSettings, change: (REauSettings) -> Unit, s
             stringResource(stepText(state.step)), Modifier.testTag("fit_assistant_text"),
             style = MaterialTheme.typography.bodyMedium, color = colors.onSurface,
         )
-        if (!FitAssistant.navigationShown(screen) && state.step != FitAssistant.Step.END) {
-            Note(stringResource(R.string.fit_assistant_no_nav), "fit_assistant_no_nav")
-        }
+        val missing = FitAssistant.navigationNote(s, screen)
+        if (missing != null && state.step != FitAssistant.Step.END) Note(stringResource(missing), "fit_assistant_no_nav")
         if (!FitAssistant.densityMeasured(s) && state.step == FitAssistant.Step.START) {
             Note(stringResource(R.string.fit_assistant_density, s.density, FitDefaults.MEASURED_DENSITY), "fit_assistant_density")
         }

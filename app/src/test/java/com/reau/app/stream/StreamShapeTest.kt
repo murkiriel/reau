@@ -92,7 +92,7 @@ class StreamShapeTest {
     @Test
     fun `the output feeds the shape from what really went out, with the slices of each buffer, and the video loop writes the line at the end and every 5 minutes`() {
         val output = File("src/main/java/com/reau/app/stream/RtpOutput.kt").readText()
-        assertTrue(output.contains("shape.add(now, annexB.size, packetsMade - packetsBefore, isKey, nalProcessor.lastSlices)"))
+        assertTrue(output.contains("shape.add(now, annexB.size, packetsMade - packetsBefore, key, nalProcessor.lastSlices)"))
         assertTrue(output.contains("shape.periodicLine(now)?.let { log?.invoke(withGaps(it)) }"))
         val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
         assertTrue(loop.contains("output?.shapeLine()?.let(log)"))

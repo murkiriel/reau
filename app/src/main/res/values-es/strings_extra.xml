@@ -4,7 +4,7 @@
     <string name="caller_private">Privado</string>
     <!-- Why a start failed: the main screen's line under "Problem". -->
     <string name="problem_compositor">el compositor de video (OpenGL) no arrancó: no hay imagen para el tablero</string>
-    <string name="problem_other_version">otra REau en este teléfono está proyectando: apágala antes de encender esta</string>
+    <string name="problem_other_version">otro REau en este teléfono está proyectando: apágalo antes de encender este</string>
     <!-- The notification's line after the Mark button: the number of the mark and the time it was taken. -->
     <string name="notif_mark_done">Guardada a las %2$s como marca %1$d</string>
     <string name="notif_resumed">Retomado después de que el sistema cerró REau</string>
@@ -37,17 +37,19 @@
     <string name="stats_keyframe">FC</string>
     <!-- Credits: what each project gave to REau. -->
     <string name="credit_role_opencfmoto">receptor de Android Auto, decodificador y compositor de imagen</string>
+    <string name="credit_role_ridescreen_aa">la idea de abandonar el decodificador que se atasca y de liberar con límite de tiempo un códec colgado (sin código)</string>
     <string name="credit_role_headunit_revived">protocolo de Android Auto (a través de OpenCfMoto)</string>
-    <string name="credit_role_open_headunit">reensamblado de cuadros y recuperación de video</string>
+    <string name="credit_role_open_headunit">reensamblado de cuadros, recuperación de video y corrección del handshake</string>
     <string name="credit_role_headunit">el origen de todo el linaje</string>
     <string name="credit_role_moto_hub">canal de navegación de Android Auto</string>
-    <string name="credit_role_headqlink">la pausa de 1,5 s al reiniciar el servidor (un valor, sin código)</string>
     <string name="credit_role_aa_proxy_rs">datos del protocolo: mensajes de estado del teléfono y de multimedia (sin código)</string>
     <string name="credit_role_northstar">una implementación del protocolo del tablero (a través de EstrelaAustral)</string>
     <string name="credit_role_estrelaaustral">punto de partida: el lado del tablero, el clima, las pruebas y la organización</string>
     <string name="credit_role_better_dash">referencia del protocolo K1G; algunas partes portadas de él</string>
     <string name="credit_role_recon_dash">la idea de pausar los envíos cuando se cae la red y el formato del registro de telemetría (ningún archivo copiado)</string>
     <string name="credit_role_open_dash">búsqueda de la red del tablero que el sistema ya unió y secuencia de salida al tablero (de una versión anterior a la limpieza del proyecto del 21 de septiembre de 2026)</string>
+    <string name="credit_role_tripperdashplusplus">datos para la tabla de flechas de maniobra: qué byte dibuja qué flecha (sin código)</string>
+    <string name="credit_role_wazetripper">datos del protocolo del Tripper Pod (sin código)</string>
     <string name="credit_role_fraunces">títulos</string>
     <string name="credit_role_androidx">pantallas y base de la app</string>
     <string name="credit_role_conscrypt">cifrado de la conversación con Android Auto (con BoringSSL)</string>
@@ -62,9 +64,8 @@
     <string name="credit_role_jmuxer">reproduce el video en el navegador (la página del servidor web)</string>
     <!-- Credits: the holders and names that have a word of the language in them. -->
     <string name="credit_holder_opencfmoto">© 2026 Alexandru y colaboradores</string>
-    <string name="credit_holder_headunit_revived">© andreknieriem y el linaje de headunit</string>
+    <string name="credit_holder_headunit_revived">© André Rinas (andreknieriem) y el linaje de headunit</string>
     <string name="credit_holder_moto_hub">© 2026 Vincenzo Buonomano y colaboradores</string>
-    <string name="credit_holder_headqlink">© Michael A. Reid y los autores de open-headunit</string>
     <string name="credit_holder_open_dash">© 2026 Subtle Sayak y colaboradores</string>
     <string name="credit_holder_kotlin">© JetBrains y colaboradores de Kotlin</string>
     <string name="credit_name_androidx">AndroidX y Jetpack Compose</string>

@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -101,15 +102,17 @@ internal fun SegmentRow(modifier: Modifier = Modifier, gap: Dp = 6.dp, content: 
 
 /** One segment: chosen, Ouro border on primaryContainer with Ouro text (Grafite in the light theme); 48 dp tall, at most two lines. */
 @Composable
-internal fun Segment(label: String, chosen: Boolean, tag: String, modifier: Modifier, onClick: () -> Unit) {
+internal fun Segment(label: String, chosen: Boolean, tag: String, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val dark = LocalREauDark.current
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(10.dp)
     val border = if (chosen) colors.primary else hairline(0.3f)
     Box(
-        modifier.heightIn(min = REauSpace.touch).clip(shape).background(if (chosen) colors.primaryContainer else Color.Transparent)
+        modifier.alpha(if (enabled) 1f else 0.5f).heightIn(min = REauSpace.touch).clip(shape)
+            .background(if (chosen) colors.primaryContainer else Color.Transparent)
             .border(if (chosen && !dark) 1.5.dp else 1.dp, border, shape)
-            .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp).testTag(tag),
+            .selectable(selected = chosen, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -154,7 +157,7 @@ internal fun Field(value: String, onChange: (String) -> Unit, tag: String, passw
     }
 }
 
-/** A row's outlined button; a [RowAction.danger] one in red. */
+/** A row's outlined button; a [RowAction.danger] one in red. A label wider than the row (a big system font, a long language) goes on to a second line, never cut. */
 @Composable
 internal fun RowButton(action: RowAction) {
     val dark = LocalREauDark.current
@@ -165,7 +168,7 @@ internal fun RowButton(action: RowAction) {
     }
     val ink = if (action.danger && dark) colors.error else colors.onSurface
     OutlinedButton(
-        action.onClick, Modifier.heightIn(min = REauSpace.touch).testTag(action.tag), shape = RoundedCornerShape(10.dp),
+        action.onClick, Modifier.heightIn(min = REauSpace.touch).testTag(action.tag), enabled = action.enabled, shape = RoundedCornerShape(10.dp),
         border = BorderStroke(1.dp, border), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = ink),
     ) {
@@ -173,7 +176,7 @@ internal fun RowButton(action: RowAction) {
             MsIcon(it, 18.dp, if (action.danger) colors.error else ink)
             Box(Modifier.size(6.dp))
         }
-        Text(action.label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
+        Text(action.label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
     }
 }
 

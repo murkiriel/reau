@@ -38,6 +38,7 @@ class MainScreenLookTest {
             onOpenAboutData = { opened += "about_data" },
             onOpenWifi = { opened += "wifi" },
             onOpenWeather = { opened += "weather" },
+            onOpenWallpaper = { opened += "wallpaper" },
         )
         compose.setContent {
             CompositionLocalProvider(LocalREauNight provides night) {
@@ -123,24 +124,24 @@ class MainScreenLookTest {
     }
 
     /**
-     * Stopped and with nothing wrong, every shortcut fits without scrolling. The weather
-     * has a shortcut of its own, a seventh, in a line of its own: the first six
-     * are all in view, and the weather's is a scroll away.
+     * Stopped and with nothing wrong, the first six shortcuts fit without scrolling. The
+     * weather and the data, the last line, are a scroll away.
      */
-    private fun shortcutsFitAndTheWeatherIsBelow(night: Boolean) {
+    private fun shortcutsFitAndTheLastLineIsBelow(night: Boolean) {
         show(MainUiState(Projection(), androidAutoVersion = "17.9.664004-release", dashName = "RE_AB12_345678"), night = night)
-        for (tag in listOf("show_aa_screen", "tile_wifi", "aa_settings_shortcut", "open_settings", "open_permissions", "open_about_data")) {
+        for (tag in listOf("show_aa_screen", "tile_wifi", "aa_settings_shortcut", "open_settings", "open_permissions", "open_wallpaper")) {
             compose.onNodeWithTag(tag).assertIsDisplayed()
         }
         compose.onNodeWithTag("tile_weather").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("open_about_data").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("reau_version").performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun stoppedShortcutsFitWithoutScrollingDark() = shortcutsFitAndTheWeatherIsBelow(night = true)
+    fun stoppedShortcutsFitWithoutScrollingDark() = shortcutsFitAndTheLastLineIsBelow(night = true)
 
     @Test
-    fun stoppedShortcutsFitWithoutScrollingLight() = shortcutsFitAndTheWeatherIsBelow(night = false)
+    fun stoppedShortcutsFitWithoutScrollingLight() = shortcutsFitAndTheLastLineIsBelow(night = false)
 
     @Test
     fun theWeatherShortcutSaysItIsOffAndOpensItsScreen() {
@@ -150,11 +151,33 @@ class MainScreenLookTest {
         assertEquals(listOf("weather"), opened)
     }
 
-    /** A last shortcut with no pair takes the whole line; two shortcuts of a line are side by side again. */
     @Test
-    fun theLastShortcutAloneTakesTheWholeLineAndPairsStayHalfAndHalf() {
+    fun theWallpaperShortcutOpensItsScreen() {
         show(MainUiState(Projection()))
-        val alone = compose.onNodeWithTag("tile_weather").performScrollTo().getUnclippedBoundsInRoot()
+        tileSub("open_wallpaper", "Imagem para o painel")
+        tile("open_wallpaper").performClick()
+        assertEquals(listOf("wallpaper"), opened)
+    }
+
+    /** The wallpaper comes before the weather, and "Seus dados" is the last shortcut, side by side with the weather. */
+    @Test
+    fun theWallpaperComesBeforeTheWeatherAndTheDataAreLast() {
+        show(MainUiState(Projection()))
+        fun bounds(tag: String) = compose.onNodeWithTag(tag).performScrollTo().let { compose.onNodeWithTag(tag).getUnclippedBoundsInRoot() }
+        val wallpaper = bounds("open_wallpaper")
+        val permissions = bounds("open_permissions")
+        assertTrue("$permissions / $wallpaper", wallpaper.left > permissions.left)
+        val data = bounds("open_about_data")
+        val weather = bounds("tile_weather")
+        assertTrue("$weather / $data", data.left > weather.left)
+    }
+
+    /** In the pod mode there is no wallpaper, and the data, with no pair, take the whole line. */
+    @Test
+    fun inThePodModeThereIsNoWallpaperAndTheDataAloneTakeTheWholeLine() {
+        show(MainUiState(Projection(), podInUse = true))
+        compose.onNodeWithTag("open_wallpaper").assertDoesNotExist()
+        val alone = compose.onNodeWithTag("open_about_data").performScrollTo().getUnclippedBoundsInRoot()
         val paired = compose.onNodeWithTag("open_permissions").performScrollTo().getUnclippedBoundsInRoot()
         val width = { b: androidx.compose.ui.unit.DpRect -> (b.right - b.left).value }
         assertTrue("alone ${width(alone)} dp, paired ${width(paired)} dp", width(alone) > width(paired) * 1.8f)

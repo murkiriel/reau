@@ -113,6 +113,53 @@ object CompositorMath {
         return RectPx((canvasW - w) / 2, (canvasH - h) / 2, w, h)
     }
 
+    /**
+     * The canvas the preview is drawn for: the size the surface was told to be ([toldW]x[toldH], what the screen reported at its last change), or, for a picture with a usable rectangle of its own
+     * ([withContent]: the full screen of the pod mode) and when the surface's own buffer says another size ([real]), that one. The screen's surface changes size in quick steps (a bar that comes and goes:
+     * 1080x2295, 1080x2190, 1080x2295) and a picture laid out for a size the buffer no longer has is cut at the bottom, where Android Auto's row of icons is; laid out for the buffer it is whole, and the last
+     * size always wins. The dash's preview (no usable rectangle) is as it always was.
+     */
+    fun previewCanvas(toldW: Int, toldH: Int, real: Pair<Int, Int>?, withContent: Boolean): Pair<Int, Int> {
+        val known = real?.takeIf { minOf(it.first, it.second) > 0 }
+        return if (withContent && known != null) known else toldW to toldH
+    }
+
+    /**
+     * What the preview draws and on what canvas, for a picture of the [source] size on a surface told to be the [told] size. With no [content] (the dash's preview) it is what it always was, the told size and
+     * the whole picture, and [probe] (the surface's own buffer size) is NEVER asked; with a [content] the canvas is the buffer's when [probe] knows it ([previewCanvas]).
+     */
+    fun previewLayout(source: Pair<Int, Int>, told: Pair<Int, Int>, content: RectPx?, probe: () -> Pair<Int, Int>?): PreviewLayout {
+        if (content == null) return PreviewLayout(told.first, told.second, previewDraw(source.first, source.second, told.first, told.second, null))
+        val canvas = previewCanvas(told.first, told.second, probe(), withContent = true)
+        return PreviewLayout(canvas.first, canvas.second, previewDraw(source.first, source.second, canvas.first, canvas.second, content))
+    }
+
+    /** The canvas the preview is drawn for and what is drawn on it ([previewLayout]). */
+    data class PreviewLayout(val canvasW: Int, val canvasH: Int, val draw: PreviewDraw)
+
+    /** What the phone's preview draws: the [window] of the picture, into the [viewport] of the surface. */
+    data class PreviewDraw(val window: TexWindow, val viewport: RectPx)
+
+    /** The window of the whole picture: what the preview of the dash's mode always draws. */
+    val WHOLE_WINDOW = TexWindow(0f, 0f, 1f, 1f)
+
+    /**
+     * What the phone's preview draws for a [sourceW]×[sourceH] picture on a [canvasW]×[canvasH] surface. With no [content] it is the whole picture, as big as fits, centred (the dash's mode, as it has always been).
+     * With a [content] (the usable rectangle of the frame, in the frame's pixels: the Tripper Pod's full screen) it is only that rectangle, as big as fits and centred: the margin that Android Auto left
+     * around its screen is cut off equally on both sides, so the screen fills the surface when the surface has the shape the margin was made for.
+     */
+    fun previewDraw(sourceW: Int, sourceH: Int, canvasW: Int, canvasH: Int, content: RectPx? = null): PreviewDraw {
+        if (content == null) return PreviewDraw(WHOLE_WINDOW, previewViewport(sourceW, sourceH, canvasW, canvasH))
+        return PreviewDraw(texWindow(content, sourceW, sourceH), previewViewport(content.w, content.h, canvasW, canvasH))
+    }
+
+    /**
+     * What the web viewers' encoder is drawn from: the whole picture (the dash mode, as it always was) or, with a [content] (the usable rectangle of the frame, in the frame's pixels: the Tripper
+     * Pod's picture), only that rectangle, so the browser shows what the full screen shows.
+     */
+    fun webWindow(sourceW: Int, sourceH: Int, content: RectPx?): TexWindow =
+        if (content == null || minOf(sourceW, sourceH, content.w, content.h) <= 0) WHOLE_WINDOW else texWindow(content, sourceW, sourceH)
+
     /** [dest] (rows counted from the top of the dash's frame) as an OpenGL viewport: rows counted from the bottom. */
     fun viewport(dest: RectPx, frameH: Int = DashGlass.FRAME_H): RectPx = RectPx(dest.x, frameH - dest.bottom, dest.w, dest.h)
 

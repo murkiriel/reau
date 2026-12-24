@@ -434,7 +434,7 @@ class FrameNumWatchTest {
         assertTrue(output.contains("private val frameNums = if (watchFrameNums) FrameNumWatch(clockMs)"))
         assertTrue(output.contains("NalProcessor(frameNums)"))
         assertTrue(output.contains("shape.periodicLine(now)?.let { log?.invoke(withGaps(it)) }"))
-        assertTrue(output.contains("fun shapeLine(): String? = shape.line()?.let(::withGaps)"))
+        assertTrue(output.contains("fun shapeLine(): String? = shapeText?.let { shape -> gapsText?.let { \"\$shape \$it\" } ?: shape }"))
         val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
         assertTrue(loop.contains("val gaps = output?.frameNumGaps()?.let { \", \$it\" } ?: \"\""))
         assertTrue(loop.contains("keyframes withheld for lack of SPS/PPS\$gaps)\")"))

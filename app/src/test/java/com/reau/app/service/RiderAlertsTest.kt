@@ -182,9 +182,9 @@ class RiderAlertsTest {
         val service = File("src/main/java/com/reau/app/service/ProjectionService.kt").readText()
         assertTrue(service.contains("AlertChannelState.line(AlertChannelState.read(this))?.let { RideDiagnostics.warn(\"projection\", it) }"))
         val parts = File("src/main/java/com/reau/app/ui/MainParts.kt").readText()
-        assertTrue(parts.contains("Warning.ALERTS_MUTED, Warning.ALERTS_BLOCKED -> AlertWarning(warning, state.alertRoute, extras.onOpenAlertSettings)") && parts.contains("extras.onOpenAlertSettings"))
+        assertTrue(parts.contains("Warning.ALERTS_MUTED, Warning.ALERTS_BLOCKED -> AlertWarning(warning, state.alertRoute, pod, extras.onOpenAlertSettings)") && parts.contains("extras.onOpenAlertSettings"))
         val screen = File("src/main/java/com/reau/app/ui/MainScreen.kt").readText()
-        assertTrue("the cards come after the other warnings", screen.contains("state.locationOff, state.wifiRadioOff) +\n                        MainLook.alertWarnings(state.alertLevel)"))
+        assertTrue("the cards come after the other warnings", screen.contains("state.locationOff, state.wifiRadioOff, state.podInUse) +\n                        MainLook.alertWarnings(state.alertLevel)"))
         val settings = File("src/main/java/com/reau/app/ui/AlertSettings.kt").readText()
         assertTrue(settings.contains("Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS") && settings.contains("Settings.ACTION_APP_NOTIFICATION_SETTINGS"))
     }
@@ -198,7 +198,9 @@ class RiderAlertsTest {
             "CHANGE_WIFI_STATE", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_CONNECTED_DEVICE", "FOREGROUND_SERVICE_LOCATION", "FOREGROUND_SERVICE_MICROPHONE",
             "INTERNET", "MODIFY_AUDIO_SETTINGS", "POST_NOTIFICATIONS", "READ_PHONE_STATE", "RECORD_AUDIO", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "WAKE_LOCK",
         )
-        assertEquals("the permissions are the ones of before the three alerts (18)", before, permissions)
+        // The Tripper Pod's Bluetooth (the owner's decision of 18/12/2026) came later, for the Pod, and not for the alerts: BluetoothManifestTest holds those four.
+        val pod = setOf("BLUETOOTH", "BLUETOOTH_ADMIN", "BLUETOOTH_CONNECT", "BLUETOOTH_SCAN")
+        assertEquals("the permissions are the ones of before the three alerts (18), and the Pod's four", before + pod, permissions)
     }
 
     // -- (c) the hung dash in the earphone ---------------------------------------------------------------------------

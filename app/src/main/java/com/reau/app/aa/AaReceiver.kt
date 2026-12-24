@@ -137,10 +137,21 @@ internal class AaReceiver(
         /** What waking Android Auto does ([AaWake]); null: its settings are opened, as when the head unit server is off. */
         val wake: (() -> Unit)? = null,
         /**
+         * Whether the wake of Android Auto may open its settings screen ([AaWake.byScreen]): true for the dash mode, and for the Tripper Pod while [wakeAround] brings REau back; the pod's
+         * other way, false, does not open it.
+         */
+        val wakeByScreen: Boolean = true,
+        /** What the pod does around the wake ([WakeAround]): looks whether REau is in front and, after the wait, asks it back. Null: nothing (the dash mode). */
+        val wakeAround: WakeAround? = null,
+        /**
          * The rider is asked to stop and start Android Auto's head unit server by hand (true), or no longer (false): two negotiations in a row that Android Auto
          * never answered after a change of the USB ([GuidedRepair]). null: nobody is told.
          */
         val onRepair: ((Boolean) -> Unit)? = null,
+        /** The size of the picture the decoder really has, each time it is known or changes (the SPS, the codec's format): the Tripper Pod's picture follows it. Null: nobody is told. */
+        val onVideoSize: ((Int, Int) -> Unit)? = null,
+        /** The distance of the last guidance given to [onNavigation] is to be taken as its maneuver's own ([SettledDistance]): on the same thread, after it. Null: nobody asks. */
+        val onDistanceSettled: (() -> Unit)? = null,
     )
 
     private val port = options.port
@@ -158,8 +169,10 @@ internal class AaReceiver(
     private val downstreamBusyMs = options.downstreamBusyMs
     private val usb = options.usb
     private val musicResume = MusicResume({ SystemClock.elapsedRealtime() })
-    private val wake = options.wake ?: ::openAndroidAutoSettings
     private val onRepair = options.onRepair
+    private val wakeOptions = options
+    private val onVideoSize = options.onVideoSize
+    private val onDistanceSettled = options.onDistanceSettled ?: {}
 
     // The dialling thread's own: where the last mutes came from (the USB or not), how far apart the next dials are, and whether the rider is asked for a repair.
     private val mutes = MuteTracker(usb, timing.unresponsiveRedialMs, timing.unresponsiveCapMs)
@@ -341,6 +354,7 @@ internal class AaReceiver(
             is AaCommand.Scroll -> input.sendScroll(command.delta)
             is AaCommand.Steps -> command.commands.forEach(::sendInput)
             is AaCommand.Touch -> input.sendTouch(command.action, command.x, command.y)
+            is AaCommand.Fingers -> input.sendFingers(command.action, command.actionIndex, command.fingers)
             // The phone's own business (LiveSides hands them to PhoneCalls); nothing goes to Android Auto.
             AaCommand.AnswerCall, AaCommand.EndCall, is AaCommand.CallVolume, is AaCommand.Volume, is AaCommand.PanelZoom, AaCommand.PanelZoomUndo ->
                 return AaLog.i("$command is not an Android Auto input")
@@ -454,9 +468,8 @@ internal class AaReceiver(
         // and does not clear by itself) nor for the old Android Auto, which dials in and has no such server.
         if (callIn == null && !quickUnresponsive) AaRestartGap.dialBegun(android.os.SystemClock.elapsedRealtime())
         // The wake of Android Auto before a dial that may find it frozen by Android; the Android Auto of 17.3 and older is not dialled.
-        val waking = AaWake(
-            enabled = { callIn == null }, wake = wake, pause = { Thread.sleep(it) }, say = ::logReceiver,
-            waitMs = timing.wakeWaitMs,
+        val waking = AaWake.forReceiver(
+            wakeOptions, openSettings = ::openAndroidAutoSettings, enabled = { callIn == null }, pause = { Thread.sleep(it) }, say = ::logReceiver,
             // Not for what a change of the USB explains: opening Android Auto's settings cured none of the two mutes of 28/11/2026 that it was tried on.
             usbExplains = mutes::usbExplains,
         )
@@ -561,9 +574,13 @@ internal class AaReceiver(
     }
 
     /** The default wake: what the app does when the head unit server is off, Android Auto's settings screen. */
-    private fun openAndroidAutoSettings() {
-        if (AndroidAuto.installedVersion(context) == null) return logReceiver("Android Auto is not installed: nothing to wake")
-        logReceiver("Android Auto's settings: ${AndroidAuto.openSettings(context, say = ::logReceiver)}")
+    private fun openAndroidAutoSettings(): Boolean {
+        val installed = AndroidAuto.installedVersion(context) != null
+        if (!installed) logReceiver("Android Auto is not installed: nothing to wake")
+        // Whether a screen of Android Auto was left in front: what the wake tells the gate ([AaWake]).
+        return AaWake.leftAScreen(installed) {
+            AndroidAuto.openSettings(context, say = ::logReceiver).also { logReceiver("Android Auto's settings: $it") }
+        }
     }
 
     /**
@@ -725,7 +742,8 @@ internal class AaReceiver(
         transport.onFocusBack = { why -> onVideoFocusBack?.invoke(why) }
         // A session that begins while the focus is held away gets none (the dash is analog): its video channel's setup grants nothing.
         followFocusHold(transport)
-        val sink = AaVideoSink(stats, compositorBusyMs = downstreamBusyMs) { transport.triggerFocusCycleRecovery() }
+        val sink = AaVideoSink(stats, config.video, compositorBusyMs = downstreamBusyMs) { transport.triggerFocusCycleRecovery() }
+        sink.setSizeListener(onVideoSize)
         val statsLine = Executors.newSingleThreadScheduledExecutor { Thread(it, "aa-stats").apply { isDaemon = true } }
         val recorder = recording?.let { option ->
             SessionRecorder(option.dir, SessionRecorder.nameFor(System.currentTimeMillis()), option.maxBytes, { AaLog.i(it) }, ring = true)
@@ -753,7 +771,8 @@ internal class AaReceiver(
             sink.setSurface(videoSurface)
             // The music and phone status channels, read when announced and asked for.
             val cards = if (onNowPlaying != null || onCaller != null) AapCards(onNowPlaying, onCaller, onMediaApp, AaMedia.watch::playback) else null
-            val reading = AapMessageHandlerType(transport, config, endingNegotiation(transport, sink), onNavigation, microphone, cards, onAudio)
+            val reading =
+                AapMessageHandlerType(transport, config, endingNegotiation(transport, sink), onNavigation, microphone, cards, onAudio, onDistanceSettled)
             handler = reading
             val counted = AaStatsHandler(stats, reading)
             transport.startReading(if (recorder == null) counted else RecordingHandler(recorder, counted))

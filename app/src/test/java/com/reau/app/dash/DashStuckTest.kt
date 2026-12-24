@@ -1,5 +1,6 @@
 package com.reau.app.dash
 
+import com.reau.app.R
 import com.reau.app.dash.JoinRules.Refusal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,8 +44,9 @@ class DashStuckTest {
     }
 
     @Test
-    fun `the rider reads the same words for a dash that went away as for one never found`() {
-        assertEquals(Refusal.NOT_FOUND.message("RE_AB12_345678"), Refusal.GONE_AFTER_JOIN.message("RE_AB12_345678"))
+    fun `the rider reads that the dash went away after connecting, and a dash never found keeps its own words`() {
+        assertEquals(R.string.dash_err_dash_gone, Refusal.GONE_AFTER_JOIN.message("RE_AB12_345678").first)
+        assertEquals(R.string.dash_err_ssid_not_found, Refusal.NOT_FOUND.message("RE_AB12_345678").first)
     }
 
     @Test
@@ -69,6 +71,71 @@ class DashStuckTest {
         assertFalse(JoinRules.reconnectDue(wantConnected = true, scheduledAt = 7, latestRequest = 8))
         assertTrue(JoinRules.reconnectDue(wantConnected = true, scheduledAt = 7, latestRequest = 7))
         assertFalse(JoinRules.reconnectDue(wantConnected = false, scheduledAt = 7, latestRequest = 7))
+    }
+
+    // ── Android's "Connect to device" window may be up: the network has no approval yet ──
+
+    private val firstWait = DashJoin.FIRST_APPROVAL_TIMEOUT_MS
+
+    /** The verdicts of [tooks] unavailables in a row, counted and ruled as the manager does for a network with no join yet. */
+    private fun verdicts(tooks: List<Int>, firstApproval: Boolean, seen: Boolean? = true): List<Refusal> {
+        var inARow = 0
+        return tooks.map { took ->
+            val awaiting = JoinRules.awaitingApproval(firstApproval, joinedBefore = false, approved = false)
+            inARow = JoinRules.earlyInARow(inARow, took.toLong(), firstWait, awaiting)
+            JoinRules.refusal(seen, took.toLong(), firstWait, joinedBefore = false, earlyInARow = inARow)
+        }
+    }
+
+    @Test
+    fun `taps on Cancel in Android's window are never a stuck dash`() {
+        val cancels = listOf(13_069, 10_483, 9_264, 3_101, 2_598, 2_564, 2_569, 2_364)
+        assertEquals(List(cancels.size) { Refusal.SEEN_NOT_JOINED }, verdicts(cancels, firstApproval = true))
+        assertEquals(List(cancels.size) { Refusal.UNKNOWN }, verdicts(cancels, firstApproval = true, seen = null))
+        // The same refusals of a network already approved are the stuck dash, from the third one, as before.
+        assertEquals(listOf(Refusal.SEEN_NOT_JOINED, Refusal.SEEN_NOT_JOINED, Refusal.DASH_STUCK), verdicts(listOf(6_000, 6_000, 6_000), firstApproval = false))
+    }
+
+    @Test
+    fun `only a first approval with no join in this projection waits for the rider`() {
+        assertTrue(JoinRules.awaitingApproval(firstApproval = true, joinedBefore = false, approved = false))
+        // A network the phone joined by itself is not remembered as approved (Android's window may still show for it in a later projection): a stuck one
+        // is told only in the projection that joined it.
+        assertFalse(JoinRules.awaitingApproval(firstApproval = true, joinedBefore = true, approved = false))
+        assertFalse(JoinRules.awaitingApproval(firstApproval = false, joinedBefore = false, approved = false))
+        assertFalse(JoinRules.awaitingApproval(firstApproval = false, joinedBefore = true, approved = false))
+        // Another dash joined since, so the wait is the first one's, but a request of REau's once connected to this one.
+        assertFalse(JoinRules.awaitingApproval(firstApproval = true, joinedBefore = false, approved = true))
+    }
+
+    @Test
+    fun `the refusals counted while waiting for the rider do not carry over`() {
+        assertEquals(0, JoinRules.earlyInARow(previous = 2, tookMs = 2_500, timeoutMs = firstWait, awaitingApproval = true))
+        assertEquals(3, JoinRules.earlyInARow(previous = 2, tookMs = 2_500, timeoutMs = firstWait, awaitingApproval = false))
+    }
+
+    /**
+     * Text of the source: the manager counts with the question asked, and while it waits for the rider it does not take the verdict to
+     * [StuckMemory] or the watch of a hung dash (a verdict already held would show the notice over Android's window, and be renewed).
+     */
+    @Test
+    fun `the manager neither counts nor asks the memory of a hung dash while it waits for the rider`() {
+        val manager = java.io.File("src/main/java/com/reau/app/dash/DashWifiManager.kt").readText()
+        val callback = manager.substringAfter("override fun onUnavailable()").substringBefore("override fun onLosing(")
+        assertTrue(callback, "earlyInARow(quickRefusals, tookMs, requestTimeoutMs, awaitsRider())" in callback)
+        val giveUp = manager.substringAfter("private fun giveUpAfterUnavailable(").substringBefore("Canonical place to read the connected SSID")
+        assertTrue(giveUp, "val refusal = if (awaitsRider()) ruled else stuckAtFirstTry(ruled)\n" in giveUp)
+        val awaits = manager.substringAfter("private fun awaitsRider()").substringBefore("private fun rememberJoined(")
+        assertTrue(awaits, "awaitingApproval(requestFirstApproval, joinedOnce, approved)" in awaits)
+        assertTrue(awaits, "runCatching { JoinRules.amongJoined(joinMemory?.joinedSsids, pendingSsid, pendingPrefix) }.getOrDefault(false)" in awaits)
+    }
+
+    @Test
+    fun `a network the phone joined by itself is not remembered as joined by a request`() {
+        val manager = java.io.File("src/main/java/com/reau/app/dash/DashWifiManager.kt").readText()
+        val adopted = manager.substringAfter("private fun useAlreadyConnectedNetwork()").substringBefore("private fun verifyJoinedLater(")
+        assertFalse("rememberJoined(" in adopted)
+        assertEquals("the request's onAvailable and its resolved name, and the function itself", 3, Regex("""rememberJoined\(""").findAll(manager).count())
     }
 
     // ── The phone already has the dash's network up when Android lets the request go (19/11/2026, 01:26) ──

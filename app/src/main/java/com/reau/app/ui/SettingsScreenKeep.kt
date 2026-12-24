@@ -11,7 +11,7 @@ import com.reau.app.ui.components.SwitchRow
 /**
  * The section "Compatibilidade do celular" (the id and the tag keep the first name, "Celular bloqueado"; renamed on 03/12/2026): what is there for the phones that do not
  * treat the app well. Two rows, the two most important together, both official (no "(teste)" or "(experimental)" in their names and no red letters, in the four languages):
- * - "Modo de bloqueio do REau": ONE switch for the whole function, the first setting of the screen after the section "Experimental" (which a release does not have). Its default depends
+ * - "Modo de bloqueio do REau": ONE switch for the whole function, the first setting of the screen after the panel's type group (the Dev build's). Its default depends
  *   on the phone's maker ([com.reau.app.settings.REauSettings.lockModeDefault]). On, it shows the button "Bloquear a tela" on the main screen, lights the screen again when it goes off,
  *   and shows REau over the lock screen when it lights. Read at each use, so it counts at once.
  * - "Codificador de vídeo" ([VideoEncoderChoice]), in every build since 03/12/2026: the phone's own encoder (the default) or Android's software one. Read when the video opens.

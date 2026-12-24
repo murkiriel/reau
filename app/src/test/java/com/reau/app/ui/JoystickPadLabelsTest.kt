@@ -10,10 +10,10 @@ import java.io.File
  * The words on the joystick cross's buttons fit them in the four languages and at every system font size from 1.0 to 2.0. The buttons are 88 dp with 6 dp of padding
  * (76 dp wide, 44 dp tall for the words under a 30 dp icon); the words are measured as drawn in the app ([com.reau.app.ui.components.DPadMap]) and shrunk by
  * [PadLabelFit]. The banca of 02/12/2026 saw "Gemini (chave ligada)" in three lines with the last one cut, at the owner's font of 1.15. Here the measure is a
- * model (a letter is 0.55 em wide, 0.62 in Devanagari, the font grows linearly with its scale: wider and bigger than the real one, the safe side); the app does the real one.
+ * model (a letter is 0.55 em wide, 0.62 in Devanagari, 1.0 in Hangul (a syllable fills its square: the safe side), the font grows linearly with its scale: wider and bigger than the real one, the safe side); the app does the real one.
  */
 class JoystickPadLabelsTest {
-    private val languages = mapOf("values" to 0.55f, "values-pt" to 0.55f, "values-es" to 0.55f, "values-hi" to 0.62f)
+    private val languages = mapOf("values" to 0.55f, "values-pt" to 0.55f, "values-es" to 0.55f, "values-hi" to 0.62f, "values-it" to 0.55f, "values-th" to 0.55f, "values-de" to 0.55f, "values-fr" to 0.55f, "values-in" to 0.55f, "values-ko" to 1.0f)
 
     private fun strings(dir: String): Map<String, String> =
         Regex("""<string name="([a-z_0-9]+)">(.*?)</string>""").findAll(File("src/main/res/$dir/strings.xml").readText()).associate { it.groupValues[1] to it.groupValues[2] }
@@ -25,14 +25,17 @@ class JoystickPadLabelsTest {
             all.filterKeys { it == "joystick_pad_assistant" || it.endsWith("_short") && it.startsWith("joystick_locked_") || it.startsWith("call_short_") }
     }
 
-    /** The lines of [text] wrapped greedily at [width] px, a letter being [letter] px; a break may come after a slash. Each line is its text's length. */
+    /**
+     * The lines of [text] wrapped greedily at [width] px, a letter being [letter] px; a break may come after a slash, and in Thai (no spaces between words) wherever the
+     * dictionary cuts it, as the app measures it ([ShortcutWords.thaiWords]). Each line is its text's length.
+     */
     private fun lines(text: String, letter: Float, width: Float): List<String> {
         val out = mutableListOf<String>()
         var line = ""
-        for (word in text.split(Regex("(?<=/)| ")).filter { it.isNotEmpty() }) {
+        for (token in text.split(Regex("(?<=/)| ")).filter { it.isNotEmpty() }) for ((i, word) in ShortcutWords.thaiWords(token).withIndex()) {
             val joined = when {
                 line.isEmpty() -> word
-                line.endsWith("/") -> line + word
+                line.endsWith("/") || i > 0 -> line + word
                 else -> "$line $word"
             }
             if (joined.length * letter <= width) {

@@ -773,6 +773,20 @@ class AaReceiverTest {
     }
 
     @Test
+    fun inThePodsModeTheWakeDueBeforeTheFirstDialIsNotMadeAndTheLogSaysWhy() {
+        // The pod's full screen would be covered by Android Auto's settings, and REau cannot come back from the service: the dial goes on, with no wake.
+        RecordingMuteServer(events).use { server ->
+            AaRestartGap.lastEndedAtMs = android.os.SystemClock.elapsedRealtime() - 60_000
+            val options = AaReceiver.Options(server.port, fastWake, wake = { events += "wake" }, wakeByScreen = false)
+            receiver = AaReceiver(context, config, reader.surface, { states += it }, options).also { it.start() }
+            await("the first connection", timeoutMs = 5_000) { events.count { it == "accepted" } >= 1 }
+            assertEquals("no wake, the dial: $events $log", listOf("accepted"), events.take(1))
+            assertEquals("no wake at all: $events", 0, events.count { it == "wake" })
+            assertTrue("the log says why: $log", log.any { AaWake.NOT_WAKING_FOR_POD in it && "before the first dial" in it })
+        }
+    }
+
+    @Test
     fun outsideTheWindowThereIsNoWakeBeforeTheDial() {
         RecordingMuteServer(events).use { server ->
             AaRestartGap.lastEndedAtMs = android.os.SystemClock.elapsedRealtime() - 3_000

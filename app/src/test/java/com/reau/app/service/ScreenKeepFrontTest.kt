@@ -1,6 +1,7 @@
 package com.reau.app.service
 
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,6 +19,18 @@ class ScreenKeepFrontTest {
     fun `it starts not armed and not resumed`() {
         assertFalse(ScreenKeepFront.armed.value)
         assertFalse(ScreenKeepFront.resumed)
+    }
+
+    @Test
+    fun `every resume of the activity is counted, and a pause is not`() {
+        val before = ScreenKeepFront.resumeCount
+        ScreenKeepFront.resumed = true
+        assertTrue(ScreenKeepFront.resumed)
+        assertEquals(before + 1, ScreenKeepFront.resumeCount)
+        ScreenKeepFront.resumed = false
+        assertEquals("a pause does not count", before + 1, ScreenKeepFront.resumeCount)
+        ScreenKeepFront.resumed = true
+        assertEquals(before + 2, ScreenKeepFront.resumeCount)
     }
 
     @Test

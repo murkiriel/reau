@@ -62,8 +62,11 @@ class SettingsScreenNowTest {
         Row("detailed_log", "Registro detalhado", "Detailed log"),
         Row("log_keep", "Apagar sozinho os mais velhos que", "Automatically delete those older than"),
         Row("no_dash_stop", "Desligar sozinho sem o painel", "Turn off by itself without the dash"),
+        Row("auto_crop", "Trocar o recorte automaticamente", "Switch the crop automatically"),
+        Row("bar_map", "Reconhecer o mapa pela barra do Android Auto", "Recognize the map by Android Auto’s bar"),
         Row("resume_after_kill", "Retomar sozinho (experimental)", "Resume by itself (experimental)"),
         Row("quiet_reaction", "Reação ao painel mudo (experimental)", "Quiet dash reaction (experimental)"),
+        Row("stronger_video", "Vídeo mais forte (experimental)", "Stronger video (experimental)"),
         Row("video_pace", "Ritmo do vídeo", "Video pace"),
         Row("driving_side", "Lado da via", "Driving side"),
         Row("lock_mode", "Modo de bloqueio do REau", "REau lock mode"),
@@ -74,8 +77,8 @@ class SettingsScreenNowTest {
         "dash_caller", "dash_music", "gemini", "aa_server_auto",
         "record_video", "record_sessions",
         "bitrate_mode", "keyframe", "maneuver_fps_profile", "speed_fps_profile",
-        "open_joystick", "card_now", "view_logs", "share", "delete",
-        "announce_motorcycle", "video_encoder",
+        "open_joystick", "view_logs", "share", "delete",
+        "video_encoder", "contain_big_frames", "panel_type",
     )
 
     private data class Row(val tag: String, val titlePt: String, val titleEn: String)
@@ -116,6 +119,7 @@ class SettingsScreenNowTest {
     fun onlyTheSettingsThatApplyAtOnceCarryTheChip() {
         show(english = false)
         compose.openDebug()
+        compose.openAdvanced()
         for (row in withChip) chip(row.tag).performScrollTo().assertIsDisplayed().assertTextEquals("NA HORA")
         for (tag in withoutChip) chip(tag).assertDoesNotExist()
         assertEquals(
@@ -135,6 +139,7 @@ class SettingsScreenNowTest {
     private fun chipFits(english: Boolean) {
         show(english)
         compose.openDebug()
+        compose.openAdvanced()
         val screen = compose.onNodeWithTag("frame").fetchSemanticsNode().boundsInRoot
         for (row in withChip) {
             val title = if (english) row.titleEn else row.titlePt

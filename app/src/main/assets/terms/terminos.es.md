@@ -6,7 +6,7 @@ Versión 4, de 25 de noviembre de 2026
 
 - REau es una app libre, gratuita e independiente. No tiene ninguna relación con Royal Enfield, Google, Waze, Meta ni con ninguna otra empresa nombrada aquí. Los nombres y las marcas pertenecen a sus dueños.
 - La usas bajo tu propio riesgo. El autor no da garantía de ningún tipo y, en la mayor medida posible, no responde por nada que REau cause o deje de causar: en tu teléfono, en tu tablero, en tu moto, en tus datos, en tus cuentas o en cualquier otra cosa, ni por accidentes, lesiones o multas.
-- REau puede fallar. La imagen puede atrasarse, congelarse, ponerse negra, mostrar algo equivocado o desaparecer. Nunca dependas de ella para manejar con seguridad.
+- REau puede fallar. La imagen puede atrasarse, congelarse, ponerse negra, mostrar algo equivocado o desaparecer. Nunca dependas de él para manejar con seguridad.
 - No uses el teléfono mientras manejas.
 
 ## 1. Qué es REau
@@ -48,7 +48,7 @@ REau no tiene cuenta, anuncios ni recolección de datos, y no le envía nada a s
 
 - Por defecto REau envía al tablero, por el Wi-Fi del tablero, la imagen, la canción que suena (con su carátula), quién llama y la batería, el GPS y la señal del teléfono; cada uno de estos se puede apagar en los ajustes.
 - El registro de diagnóstico viene activado, se queda solo en el teléfono y se borra solo después del número de días que elijas (30 por defecto; "Nunca" es una de las opciones); puedes desactivarlo. Las grabaciones del video y de las sesiones son opcionales: vienen desactivadas en la app que instalas para rodar y activadas en la compilación de prueba, se quedan solo en el teléfono y se borran con las mismas reglas del registro (los días que elijas y un tope de tamaño). Guardan lo que muestra el tablero (el mapa, la ruta y las posiciones) y los mensajes de Android Auto, así que compártelas solo sabiéndolo.
-- El clima en el tablero y el anillo de información vienen activados; cada uno tiene un interruptor y, con la ubicación concedida, el que esté encendido consulta internet con tu posición redondeada.
+- El clima en el tablero y el anillo de información vienen activados; cada uno tiene un interruptor y, con la ubicación concedida, el clima en el tablero, que el anillo también usa, consulta internet con tu posición redondeada.
 - Una vez al día, con internet, REau le pregunta a GitHub (donde está publicado el proyecto) si hay una versión nueva; el botón "Buscar ahora" hace la misma pregunta cuando lo tocas. La solicitud lleva solo la versión de REau (en el User-Agent) y ningún dato tuyo, sin cuenta, sin posición y sin identificador, y la respuesta solo dice cuál es la última versión; no se descarga ni se instala nada. GitHub, como cualquier sitio, ve la dirección IP del teléfono. Para apagar la consulta diaria, apaga "Avisar cuando haya una actualización" en Ajustes, Actualizaciones.
 - "Encender el servidor de red" es opcional y viene apagado. Cuando está encendido, muestra tu Android Auto a otros dispositivos de la misma red, protegido por un PIN pero sin cifrado. No lo enciendas en la red de desconocidos.
 - Lo que Android Auto, Waze, Google Maps, Gemini y otras apps hacen con tus datos sigue los términos y las políticas de cada una, fuera del alcance de REau.
@@ -69,11 +69,11 @@ El siguiente pasaje es la sección 16 de la AGPL-3.0, palabra por palabra, y for
 
 En español: ningún autor, titular de derechos o persona que modifique o distribuya REau responde ante ti por daños, sean generales, especiales, incidentales o consecuentes, derivados del uso o de la imposibilidad de usar el programa. Esto incluye la pérdida de datos, datos que queden errados, perjuicios tuyos o de terceros y el fallo del programa al funcionar con otros programas, aunque se haya avisado de la posibilidad de esos daños.
 
-Además, y en la mayor medida posible, el autor tampoco responde por daños al teléfono, al tablero, a la moto, a los accesorios o a cualquier otro equipo, por pérdida de garantía, por acciones de terceros sobre tus cuentas o apps, por accidentes, lesiones, muertes, multas u otras consecuencias de usar REau, ni por ninguna otra cosa relacionada con ella.
+Además, y en la mayor medida posible, el autor tampoco responde por daños al teléfono, al tablero, a la moto, a los accesorios o a cualquier otro equipo, por pérdida de garantía, por acciones de terceros sobre tus cuentas o apps, por accidentes, lesiones, muertes, multas u otras consecuencias de usar REau, ni por ninguna otra cosa relacionada con él.
 
 ## 9. Versiones modificadas
 
-Quien modifica y distribuye REau es responsable de su propia versión y debe dejar claro que está modificada, como exige la AGPL-3.0. El autor de este proyecto no es responsable de las versiones de otras personas, ni de los programas que se hagan pasar por ella.
+Quien modifica y distribuye REau es responsable de su propia versión y debe dejar claro que está modificada, como exige la AGPL-3.0. El autor de este proyecto no es responsable de las versiones de otras personas, ni de los programas que se hagan pasar por él.
 
 ## 10. Cambios y contacto
 

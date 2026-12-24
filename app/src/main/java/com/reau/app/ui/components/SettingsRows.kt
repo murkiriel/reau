@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
@@ -32,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -39,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
 
@@ -73,7 +76,7 @@ fun GroupLabel(@DrawableRes icon: Int?, title: String, modifier: Modifier = Modi
     }
 }
 
-/** An on/off setting: the whole row is the switch (tag [tag]), as the settings always were. */
+/** An on/off setting: the whole row is the switch (tag [tag]), as the settings always were; with [enabled] false it is dimmed and does not switch. */
 @Composable
 fun SwitchRow(
     title: String,
@@ -85,14 +88,20 @@ fun SwitchRow(
     info: Info? = null,
     subColor: Color? = null,
     below: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
+    // A line that does not serve the panel in use is dimmed and cannot be switched (the experimental ones in the pod mode); its (i) still opens.
+    val dim = if (enabled) Modifier else Modifier.alpha(DISABLED_ALPHA)
     SettingRow(
         title, sub, now, info, subColor, tag,
-        Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange).testTag(tag), null,
+        dim.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange).testTag(tag), null,
         trailing = { REauSwitch(checked) },
         below = below,
     )
 }
+
+/** How faint a line that cannot be used is drawn. */
+private const val DISABLED_ALPHA = 0.45f
 
 /** A choice among several that can all be on: the whole row is the checkbox (tag [tag]). */
 @Composable
@@ -130,12 +139,34 @@ fun SegmentedRow(
     now: Boolean = false,
     info: Info? = null,
     tag: String = "",
+    enabled: Boolean = true,
 ) {
     SettingRow(title, sub, now, info, null, tag, Modifier, tag, below = {
         SegmentRow {
-            options.forEachIndexed { i, (label, optionTag) -> Segment(label, i == selected, optionTag, Modifier) { onSelect(i) } }
+            options.forEachIndexed { i, (label, optionTag) -> Segment(label, i == selected, optionTag, Modifier, enabled) { onSelect(i) } }
         }
     })
+}
+
+/**
+ * One choice among many (the app's languages): the title, and at the right the value now chosen with a chevron down; a tap
+ * calls [onClick], which opens the list ([PickSheet]). One button for a screen reader (its title, its line and the value),
+ * tagged [tag]; the value is tagged `<tag>_value`.
+ */
+@Composable
+fun PickerRow(title: String, value: String, onClick: () -> Unit, tag: String, sub: String? = null, now: Boolean = false, info: Info? = null) {
+    SettingRow(
+        title, sub, now, info, null, tag, Modifier.clickable(role = Role.Button, onClick = onClick).testTag(tag), null,
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.End,
+                    modifier = Modifier.widthIn(max = 150.dp).testTag("${tag}_value"),
+                )
+                MsIcon(R.drawable.ic_ms_expand_more, 24.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+    )
 }
 
 /** A row that opens another page: an optional leading [icon], the title and a chevron. */

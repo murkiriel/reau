@@ -19,7 +19,9 @@ class SiteOrphansTest {
         val text = readers.joinToString("\n") { it.readText() }
         val media = listOf(File(docs, "assets/img"), File(docs, "videos")).flatMap { it.listFiles { f -> f.isFile }!!.toList() }
         assertTrue("there are files to check", media.size > 20 && readers.size > 10)
-        val orphans = media.map { it.name }.filter { it !in text }.sorted()
+        // The whole file name, not a piece of a longer one: "settings.jpg" is inside "pod_settings.jpg" and is another picture.
+        val named = Regex("""[\w.-]+""").findAll(text).map { it.value.trimEnd('.') }.toSet()
+        val orphans = media.map { it.name }.filter { it !in named }.sorted()
         assertTrue("no page names: $orphans (use them or move them out of docs/, nothing is deleted)", orphans.isEmpty())
     }
 }

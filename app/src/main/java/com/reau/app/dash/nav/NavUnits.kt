@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.res.Resources
 import android.os.Build
 import com.reau.app.dash.DashReport
+import com.reau.app.settings.PodDistanceUnit
 import java.util.Locale
 
 /**
@@ -26,6 +27,25 @@ object NavUnits {
         DashReport.DistanceUnit.KM -> false
         null -> region?.uppercase(java.util.Locale.ROOT) in MILE_REGIONS
     }
+
+    /** True for miles on the Tripper Pod, which does not say its unit: the rider's [choice], else the phone's [region]. */
+    fun podImperial(choice: PodDistanceUnit, region: String?): Boolean = when (choice) {
+        PodDistanceUnit.AUTO -> imperial(null, region)
+        PodDistanceUnit.KILOMETERS -> false
+        PodDistanceUnit.MILES -> true
+    }
+
+    /** What the ride log says of the pod's unit: which and why, never the country (as [line]). */
+    fun podLine(choice: PodDistanceUnit, region: String?): String {
+        val why = when {
+            choice != PodDistanceUnit.AUTO -> "the rider's choice"
+            region.isNullOrBlank() -> "automatic, the phone's region is unknown"
+            else -> "automatic, by the phone's region"
+        }
+        return "distances in ${unitName(podImperial(choice, region))} ($why)"
+    }
+
+    private fun unitName(imperial: Boolean) = if (imperial) "feet and tenths of a mile" else "metres and tenths of a kilometre"
 
     /**
      * The country (ISO code) of the first of the phone's [locales], in the order the rider ranked them, that has one; "" when none does. Pure, so
@@ -56,6 +76,6 @@ object NavUnits {
             region.isNullOrBlank() -> "the dash has not said yet, the phone's region is unknown"
             else -> "the dash has not said yet, by the phone's region"
         }
-        return "nav distances in ${if (imperial) "feet and tenths of a mile" else "metres and tenths of a kilometre"} ($why)"
+        return "nav distances in ${unitName(imperial)} ($why)"
     }
 }

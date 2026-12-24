@@ -115,17 +115,23 @@ class DashSessionRecoveryTest {
         assertTrue(s.recoveryProjectionOn())
         assertTrue(s.recoveryNavigationOn())
         assertTrue(s.recoveryRouteCard())
-        await("the five steps") {
-            val tail = fake.received.drop(start)
-            tail.any { it.type == 0x06 && it.sub == 0x05 && value(it) == 0xAA } && tail.any { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA } && tail.count { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 } >= 2
+        // The periodic loops keep running meanwhile: a card of theirs sent before the recovery began can reach the fake dash after [start] was taken (and before the recovery's first command), which
+        // made the first 06 05 = 0x55 come before the 06 05 = 0xAA (loaded machine, 2 of 6 runs). The order is the recovery's own: from its first command on, which is the latch off.
+        fun mine() = fake.received.drop(start).dropWhile { !(it.type == 0x06 && it.sub == 0x05 && value(it) == 0xAA) }
+        await("the five steps, up to the card with the live maneuver") {
+            val tail = mine()
+            tail.any { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA } && tail.any { it.type == 0x05 && it.sub == 0x56 && value(it) == 0x55 } &&
+                tail.count { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 } >= 1 && tail.any { it.type == 0x05 && it.sub == 0x02 && value(it) == 0x14 }
         }
-        val tail = fake.received.drop(start)
+        val tail = mine()
+        val latchOff = 0
         val off = tail.indexOfFirst { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA }
-        val latchOff = tail.indexOfFirst { it.type == 0x06 && it.sub == 0x05 && value(it) == 0xAA }
         val on = tail.indexOfFirst { it.type == 0x05 && it.sub == 0x56 && value(it) == 0x55 }
         val latch = tail.indexOfFirst { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 }
-        val maneuver = tail.indexOfFirst { it.type == 0x05 && it.sub == 0x02 && value(it) == 0x14 }
+        // The recovery's own card is the first route card after its latch: it must carry the live maneuver (a periodic card that comes later with it would hide a card sent from the template).
+        val maneuver = if (latch < 0) -1 else tail.withIndex().drop(latch + 1).firstOrNull { (_, m) -> m.type == 0x05 && m.sub == 0x02 }?.index ?: -1
         assertTrue("latch off, projection off, projection on, the latch, the card: $latchOff, $off, $on, $latch, $maneuver", latchOff in 0 until off && off < on && on < latch && latch < maneuver)
+        assertEquals("the recovery's card carries the live maneuver", 0x14, value(tail[maneuver]))
     }
 
     @Test
@@ -162,6 +168,9 @@ class DashSessionRecoveryTest {
             s.onProjectionPaused = { told += it }
             fake.pressButton(0x12)
             await("the rider's exit holds the projection") { s.projectionPaused }
+            // The hold is on while the exit's commands are still being sent; the video is told to stop after them, on the dash's thread. The release must come after that (a loaded machine
+            // released first and the list had only the release: 1 of 20 runs).
+            await("the video told to stop at the exit") { told.contains(true) }
             val back = bringsBack(fake)
             assertTrue(s.recoveryReleaseExit())
             assertFalse(s.projectionPaused)
@@ -181,11 +190,21 @@ class DashSessionRecoveryTest {
         val (s, fake) = streaming()
         guide(s)
         await("the flag and the card") { flagOn(fake) >= 2 && latchOn(fake) >= 2 }
+        // The link's own start already said 05 56 = 0xAA and 06 05 = 0xAA once (before the projection began): the exit's two are the ones after these (waiting for "at least one" was met by the start's, and the
+        // exit's own arrived after the count was taken: 3 of 20 runs on a loaded machine).
+        val offsBefore = flagOff(fake)
+        val latchOffsBefore = latchOff(fake)
         // The exit comes a moment before the recovery's first step (the press that read the dash as ready and then the exit): the exit's hold is on.
         fake.pressButton(0x12)
         await("the rider's exit holds the projection") { s.projectionPaused }
         assertTrue(s.recoveryExitHeld())
-        await("the exit's own AA on the wire") { flagOff(fake) >= 1 && latchOff(fake) >= 1 }
+        // The hold is on while its two commands are still being sent, inside the hold's send lock (a reader of the hold does not wait for the send). A send that asks the hold
+        // for its turn takes that same lock: it comes back, and refused (held), only after the exit's send has returned; so the commands have left the session. What is left
+        // to wait for is their arrival at the fake dash, the await below.
+        var ran = false
+        assertFalse("refused: the exit holds the projection", s.routeHold.sendUnlessExitHeld { ran = true; true })
+        assertFalse("and what it was asked to send did not run", ran)
+        await("the exit's own AA on the wire, both of its commands") { flagOff(fake) > offsBefore && latchOff(fake) > latchOffsBefore }
         val offs = flagOff(fake)
         val latchOffs = latchOff(fake)
         val back = bringsBack(fake)

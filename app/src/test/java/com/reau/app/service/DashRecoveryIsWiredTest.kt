@@ -61,7 +61,7 @@ class DashRecoveryIsWiredTest {
 
     @Test
     fun `what was known of the network is closed at its loss and forgotten by a fresh connect, where the manager's own fields were`() {
-        val lost = wifi.between("private fun bikeLost()", "private fun watchAfterLoss()")
+        val lost = wifi.between("private fun bikeLost(lost: Network)", "private fun watchAfterLoss()")
         assertTrue("the line of the loss is written with the facts, before they are let go", lost.indexOf("LinkLoss.lostLine(notes.facts,") in 0 until lost.indexOf("notes.lost()"))
         assertTrue(lost.indexOf("DashHeard.tail?.reportOnce(") in 0 until lost.indexOf("notes.lost()"))
         assertTrue("and before the network is forgotten", lost.indexOf("notes.lost()") < lost.indexOf("network = null"))

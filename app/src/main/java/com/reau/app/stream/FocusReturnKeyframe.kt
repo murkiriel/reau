@@ -20,6 +20,11 @@ internal class FocusReturnKeyframe(
     /** Whether the video to the dash is held now (nothing to ask for then). */
     private val held: () -> Boolean = { false },
     private val nowMs: () -> Long,
+    /**
+     * Told at once when the focus comes back and a quick keyframe is going to be asked for (R01): the transition begins now, [DELAY_MS] before the keyframe, so that the bitrate's ramp and the
+     * codec's floor or gradual refresh are in force when it is made. Called outside this object's lock and not on the caller's thread: [after] runs it at once, then the keyframe is arranged. The default does nothing.
+     */
+    private val early: () -> Unit = {},
     private val log: (String) -> Unit = { RideDiagnostics.log("stream", it) },
 ) {
     private var lastAskedMs: Long? = null
@@ -28,20 +33,31 @@ internal class FocusReturnKeyframe(
     private var asked = "not asked"
     private var generation = 0
 
-    /** The focus came back ([why], for the log): the quick keyframe is arranged. */
-    @Synchronized
+    /** The focus came back ([why], for the log): the quick keyframe is arranged. Returns at once: nothing here waits for the video loop. */
     fun focusBack(why: String) {
-        val now = nowMs()
-        val mine = ++generation
-        backAtMs = now
-        backWhy = why
-        val last = lastAskedMs
-        if (last != null && now - last < MIN_GAP_MS) {
-            asked = "not asked, ${(now - last) / MS_PER_S_INT} s since the last quick keyframe"
-            return
+        val mine = synchronized(this) {
+            val now = nowMs()
+            val mine = ++generation
+            backAtMs = now
+            backWhy = why
+            val last = lastAskedMs
+            if (last != null && now - last < MIN_GAP_MS) {
+                asked = "not asked, ${(now - last) / MS_PER_S_INT} s since the last quick keyframe"
+                return
+            }
+            asked = "asked at $DELAY_MS ms"
+            mine
         }
-        asked = "asked at $DELAY_MS ms"
-        after(DELAY_MS) { due(mine) }
+        // Outside the lock, and off this thread (R01): this is the thread that reports the focus (Android Auto's control loop), and the transition takes the video loop's own lock, which a restart of the
+        // stream waiting on a stuck send can hold for long; the control loop must not stop with it. The keyframe is arranged by the same job, after the transition has begun and [DELAY_MS] after the
+        // focus (what is left of it), so the keyframe never goes before the transition, and a transition that waits for the loop's lock holds the keyframe back, not the other way round.
+        val backAt = nowMs()
+        after(0) {
+            // A focus that was forgotten, or a newer one, while this job waited (for a thread, or for the loop's lock in an earlier transition): it begins no transition and arranges no keyframe.
+            if (synchronized(this) { mine != generation }) return@after
+            runCatching { early() }
+            after((DELAY_MS - (nowMs() - backAt)).coerceIn(0, DELAY_MS)) { due(mine) }
+        }
     }
 
     private fun due(mine: Int) {
