@@ -163,8 +163,8 @@ class SiteIntegrityTest {
     }
 
     /**
-     * Where the APK is: the Releases page (the newest Release, its Assets) and the fixed link of REau Dev, in the questions of the ten languages. The fixed link `releases/latest/download/REau.apk` is not
-     * promised before a Release has it (CHANGELOG: it works from the next one on), so no language says it.
+     * Where the APK is: the Releases page (the newest Release, its Assets) and the fixed link of REau Dev, in the questions of the ten languages. The direct link of the APK is in the
+     * download buttons only: the questions send the reader to the Release page on purpose, where the notes are.
      */
     @Test
     fun `the questions about the APK point to the newest Release and to the fixed link of REau Dev, and promise no fixed link of the published APK`() {
@@ -181,7 +181,7 @@ class SiteIntegrityTest {
             val pod = File(docs, "$language/faq.html").readText().substringAfter("id=\"s17\"")
             assertTrue("$language/s17: where to get REau Dev points to the test build section", "href=\"install.html#dev\"" in pod && "install.html#qual-apk" !in pod)
             assertTrue("$language/s2-q1: REau Dev", "href=\"https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk\"" in which && "com.reau.app.dev" in which)
-            assertFalse("$language: a fixed link of the published APK before it exists", File(docs, "$language/faq.html").readText().contains("releases/latest/download"))
+            assertFalse("$language: the questions lead to the Release page, not to the file", File(docs, "$language/faq.html").readText().contains("releases/latest/download"))
         }
     }
 
@@ -380,8 +380,15 @@ class SiteIntegrityTest {
             val bar = html.substringAfter("<div class=\"langs\"").substringBefore("</div>")
             val targets = Regex("""<a href="([^"]+)" hreflang""").findAll(bar).map { it.groupValues[1] }.toList()
             assertEquals("${page.relativeTo(docs)}: the switcher", order.map { if (it == language) page.name else "../$it/${page.name}" }, targets)
+            assertToolsRow(page.relativeTo(docs).path, html)
             assertEquals("${page.relativeTo(docs)}: only its own language is marked", 1, Regex("aria-current").findAll(bar).count())
         }
+        assertToolsRow("404.html", File(docs, "404.html").readText())
+    }
+
+    private fun assertToolsRow(name: String, html: String) {
+        assertTrue("$name: the languages come after the menu, in a row of their own", Regex("""</nav>\s*<div class="tools"><div class="langs"""").containsMatchIn(html))
+        assertTrue("$name: the theme button is in the same row", Regex("""</a></div><button class="theme" id="theme"[^>]*>[^<]*</button></div>""").containsMatchIn(html))
     }
 
     @Test

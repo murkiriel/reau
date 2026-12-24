@@ -16,8 +16,11 @@ class SiteInstallOrderTest {
     private val docs = File(root, "docs")
     private val languages = listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id", "ko")
 
-    /** The Release page, not the direct file link, which only works once a Release carries REau.apk (the newest, v0.4.1, has only REau-0.4.1.apk): every download button of the site and of the READMEs goes here. */
+    /** The Release page: where the READMEs and the site's text links go. */
     private val releasePage = "https://github.com/Murkiriel/reau/releases/latest"
+
+    /** The APK of the newest Release, under its fixed name (since v0.5.0): every download button of the site downloads it at once. */
+    private val directApk = "$releasePage/download/REau.apk"
 
     private val prefer = mapOf(
         "pt" to "Prefere ler? ", "en" to "Prefer to read? ", "es" to "¿Prefieres leer? ", "it" to "Preferisci leggere? ", "de" to "Lieber lesen? ",
@@ -34,7 +37,7 @@ class SiteInstallOrderTest {
             assertTrue("$language: the heading, the line and the button come before the video", top.startsWith("<h1>") && "<p class=\"lead\">" in top)
             assertEquals("$language: only the line and the button before the video: $top", 2, Regex("""<p[ >]""").findAll(top).count())
             assertFalse("$language: no section before the video", "<h2" in top)
-            assertEquals("$language: the one main button leads to the Release page", listOf(releasePage), Regex("""class="btn p" href="([^"]+)"""").findAll(main).map { it.groupValues[1] }.toList())
+            assertEquals("$language: the one main button downloads the APK", listOf(directApk), Regex("""class="btn p" href="([^"]+)"""").findAll(main).map { it.groupValues[1] }.toList())
             val button = main.indexOf("class=\"btn p\"")
             val video = main.indexOf("<video")
             assertTrue("$language: the button comes before the video", button in 0 until video)
@@ -102,13 +105,14 @@ class SiteInstallOrderTest {
     fun `the commands of the check of the APK name the downloaded file with its version, never the bare REau dot apk`() {
         for (language in languages) {
             val check = main(language).substringAfter("id=\"conferir-apk\"")
+            assertTrue("$language: the name the button saves the APK under, before the commands", "<code>REau.apk</code>" in check.substringBefore("apksigner"))
             val commands = Regex("""<code>((?:apksigner|certutil)[^<]*)</code>""").findAll(check).map { it.groupValues[1] }.toList()
             assertEquals("$language: the two commands that name the file: $commands", 2, commands.size)
             for (command in commands) {
                 assertTrue("$language: the file with the version in the name: $command", Regex("""REau-&lt;[^&]+&gt;\.apk""").containsMatchIn(command))
                 assertFalse("$language: no bare REau.apk: $command", Regex("""(?<!-)REau\.apk""").containsMatchIn(command) || " REau.apk" in command)
             }
-            assertFalse("$language: no bare REau.apk anywhere in the check", "<code>REau.apk" in check || " REau.apk" in check)
+            assertEquals("$language: the bare REau.apk is only in the line that says how the button saves it", 1, Regex("""(?<![-\w])REau\.apk""").findAll(check).count())
         }
     }
 
@@ -133,26 +137,25 @@ class SiteInstallOrderTest {
         }
     }
 
-    /** Every download button points at the Release page, in the home page of the ten languages and in the three READMEs, and no page promises the direct file link. */
+    /** The download button of the home page of the ten languages downloads the APK of the newest Release; the three READMEs lead to the Release page. */
     @Test
-    fun `the download buttons of the home pages and of the READMEs open the Release page, and no page promises the direct file link`() {
+    fun `the download buttons of the home pages download the APK, and the READMEs open the Release page`() {
         for (language in languages) {
             val home = File(docs, "$language/index.html").readText()
-            assertEquals("$language: the home page's button", listOf(releasePage), Regex("""class="btn p" href="([^"]+)"""").findAll(home).map { it.groupValues[1] }.toList())
+            assertEquals("$language: the home page's button", listOf(directApk), Regex("""class="btn p" href="([^"]+)"""").findAll(home).map { it.groupValues[1] }.toList())
         }
         for (readme in listOf("README.md", "README.pt-br.md", "README.es.md")) {
             val text = File(root, readme).readText()
             assertEquals("$readme: the badge, the link of the top and the step 3 open the Release page", 3, Regex("""[("]${Regex.escape(releasePage)}[")]""").findAll(text).count())
         }
-        val pages = docs.walkTopDown().filter { it.isFile && (it.extension == "html" || it.extension == "md") }.toList() + listOf("README.md", "README.pt-br.md", "README.es.md").map { File(root, it) }
-        for (page in pages) assertFalse("${page.name}: promises the direct file link", "releases/latest/download/REau.apk" in page.readText())
+        for (readme in listOf("README.md", "README.pt-br.md", "README.es.md")) assertFalse("$readme: the direct file link", directApk in File(root, readme).readText())
     }
 
     @Test
-    fun `the test build is not mentioned before the summary, nor the direct file link anywhere before a Release has it`() {
+    fun `the test build is not mentioned before the summary, and it keeps its box`() {
         for (language in languages) {
             val top = main(language).substringBefore("id=\"resumo\"")
-            for (word in listOf("dev-build", "REau-Dev", "REau Dev", "latest/download")) assertFalse("$language: $word before the summary", word in top)
+            for (word in listOf("dev-build", "REau-Dev", "REau Dev")) assertFalse("$language: $word before the summary", word in top)
             assertTrue("$language: the test build is still in its box, with the section 17 of the FAQ", Regex("""id="dev"><p>[^<]*<a href="https://github\.com/Murkiriel/reau/releases/download/dev-build/REau-Dev\.apk"""").containsMatchIn(main(language)) && "faq.html#s17" in main(language).substringAfter("id=\"dev\""))
         }
     }

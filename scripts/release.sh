@@ -3,9 +3,9 @@
 #   1. a árvore está limpa e a tag v<versão> existe e aponta para o HEAD (o script nunca cria a tag);
 #   2. o versionName do build é a versão pedida e a seção "## [<versão>] - AAAA-MM-DD" existe nos três CHANGELOGs, com pelo menos um item;
 #      se há --notas, o texto cita a versão, e os links dele para arquivos da tag (.../blob/v<versão>/ARQUIVO) são da tag pedida e o arquivo existe nela;
-#   2c. os links de BAIXAR do site (docs/) e dos READMEs levam à página da release, https://github.com/Murkiriel/reau/releases/latest (cada README
-#      e a página inicial e a de instalação de cada idioma o trazem), nenhum promete o download direto (".../releases/latest/download/REau.apk"),
-#      nenhum preso a uma versão (".../releases/download/vX.Y.Z/..."; o do REau Dev, ".../releases/download/dev-build/...", passa), e nenhum texto
+#   2c. o botão de BAIXAR da página inicial e da de instalação de cada idioma do site (docs/) baixa o APK direto, pelo link fixo
+#      https://github.com/Murkiriel/reau/releases/latest/download/REau.apk; cada README leva à página da release, .../releases/latest, e não ao arquivo;
+#      nenhum link preso a uma versão (".../releases/download/vX.Y.Z/..."; o do REau Dev, ".../releases/download/dev-build/...", passa), e nenhum texto
 #      cita o nome de um APK de outra versão (REau-<outra>.apk); as releases do GitHub são imutáveis, então é o commit da tag que tem de trazer os links certos;
 #   3. as quatro variáveis da chave (REAU_KEYSTORE, REAU_KEY_ALIAS, REAU_KEYSTORE_PASSWORD, REAU_KEY_PASSWORD) estão definidas e
 #      REAU_KEYSTORE é um arquivo (só os NOMES das que faltam aparecem na tela; os valores nunca);
@@ -191,9 +191,9 @@ else
 fi
 
 # --- 2c. os links de baixar -------------------------------------------------------------------------------------------------------
-# O botão "Baixar o APK" do site e dos READMEs leva à página da release mais nova (.../releases/latest), onde o leitor abre Assets e baixa o .apk (17/12/2026):
-# a página não promete um download direto, e o site não precisa de ajuste a cada versão. O link direto ".../releases/latest/download/REau.apk" só funciona
-# a partir de uma release que traga o arquivo REau.apk, e nenhuma página o promete. Um link ".../releases/download/v<versão>/..." fica preso à versão e
+# O botão "Baixar o APK" do site baixa o arquivo direto (24/12/2026, depois da 0.5.0, a primeira release com o REau.apk): ".../releases/latest/download/REau.apk"
+# é sempre o da release mais nova, e o site não precisa de ajuste a cada versão. Os READMEs levam à página da release (.../releases/latest), onde o leitor
+# abre Assets. Um link ".../releases/download/v<versão>/..." fica preso à versão e
 # passa a baixar um APK velho; um nome "REau-<outra versão>.apk" no texto manda o leitor procurar o arquivo errado. O link do REau Dev
 # (.../releases/download/dev-build/REau-Dev.apk, a pré-release fixa) não é de versão e passa. As releases são imutáveis, então é o commit da tag que tem de trazer os links certos.
 passo "2c. links de download do site e dos READMEs"
@@ -202,25 +202,33 @@ LINK_RELEASE="https://github.com/Murkiriel/reau/releases/latest"
 LINK_DIRETO="https://github.com/Murkiriel/reau/releases/latest/download/REau.apk"
 ALVOS=()
 if [ -d docs ]; then ALVOS+=(docs); fi
-for leia_me in README*.md; do if [ -f "$leia_me" ]; then ALVOS+=("$leia_me"); fi; done
+LEIAMES=()
+for leia_me in README*.md; do if [ -f "$leia_me" ]; then ALVOS+=("$leia_me"); LEIAMES+=("$leia_me"); fi; done
 if [ "${#ALVOS[@]}" -gt 0 ]; then
   PRESOS="$(grep -rEno --include='*.html' --include='*.md' 'https://github\.com/[^"'"'"' )<>]*/releases/download/v[0-9][^"'"'"' )<>]*' "${ALVOS[@]}" || true)"
   if [ -n "$PRESOS" ]; then
     echo "$PRESOS" | head -20 >&2
-    TROCA='s#https://github\.com/Murkiriel/reau/releases/download/v[0-9][^"<> )]*#'"$LINK_RELEASE"'#g'
-    pendencia "há link de download preso a uma versão (arquivo:linha acima). Troque por $LINK_RELEASE com:  sed -i -E '$TROCA' docs/*/*.html docs/*.html README*.md  (e confira o texto ao redor, o nome do APK nele inclusive); depois faça o commit e mova a tag"
+    TROCA='s#(class="btn p" href=")https://github\.com/Murkiriel/reau/releases/download/v[0-9][^"]*#\1'"$LINK_DIRETO"'#g; s#https://github\.com/Murkiriel/reau/releases/download/v[0-9][^"<> )]*#'"$LINK_RELEASE"'#g'
+    pendencia "há link de download preso a uma versão (arquivo:linha acima). Troque por $LINK_RELEASE (no botão do site, $LINK_DIRETO) com:  sed -i -E '$TROCA' docs/*/*.html docs/*.html README*.md  (e confira o texto ao redor, o nome do APK nele inclusive); depois faça o commit e mova a tag"
   fi
-  DIRETOS="$(grep -rFno --include='*.html' --include='*.md' "$LINK_DIRETO" "${ALVOS[@]}" || true)"
+  DIRETOS=""
+  if [ "${#LEIAMES[@]}" -gt 0 ]; then DIRETOS="$(grep -FHno "$LINK_DIRETO" "${LEIAMES[@]}" || true)"; fi
   if [ -n "$DIRETOS" ]; then
     echo "$DIRETOS" | head -20 >&2
     TROCA_DIRETO='s#'"$LINK_DIRETO"'#'"$LINK_RELEASE"'#g'
-    pendencia "há página que promete o download direto $LINK_DIRETO (arquivo:linha acima): o botão leva à página da release, $LINK_RELEASE. Troque com:  sed -i -E '$TROCA_DIRETO' docs/*/*.html docs/*.html README*.md  (e confira o texto ao redor: ele não pode dizer que baixa direto)"
+    pendencia "há README que promete o download direto $LINK_DIRETO (arquivo:linha acima): ele leva à página da release, $LINK_RELEASE. Troque com:  sed -i -E '$TROCA_DIRETO' README*.md  (e confira o texto ao redor: ele não pode dizer que baixa direto)"
   fi
-  # Os arquivos que oferecem o APK (os três READMEs, a página inicial e a de instalação de cada idioma) trazem o link da página da release
+  # Os READMEs trazem o link da página da release
   # (e não o do arquivo ".../releases/latest/download/...": depois de "latest" vem uma aspa, um fecho ou um espaço, com uma barra final só se nada a segue).
-  for oferece in README*.md docs/*/index.html docs/*/install.html; do
-    if [ -f "$oferece" ] && ! grep -qE "$LINK_RELEASE(/?([^/[:alnum:]_.-]|\$))" "$oferece"; then
-      pendencia "$oferece não traz o link da página da release $LINK_RELEASE (o botão de baixar o APK leva sempre a ela)"
+  for oferece in "${LEIAMES[@]}"; do
+    if ! grep -qE "$LINK_RELEASE(/?([^/[:alnum:]_.-]|\$))" "$oferece"; then
+      pendencia "$oferece não traz o link da página da release $LINK_RELEASE (os READMEs levam sempre a ela)"
+    fi
+  done
+  # A página inicial e a de instalação de cada idioma têm o botão principal, e ele baixa o arquivo.
+  for oferece in docs/*/index.html docs/*/install.html; do
+    if [ -f "$oferece" ] && ! grep -qF "class=\"btn p\" href=\"$LINK_DIRETO\"" "$oferece"; then
+      pendencia "$oferece não tem o botão que baixa o APK direto, $LINK_DIRETO"
     fi
   done
   VELHOS="$(grep -rEno --include='*.html' --include='*.md' 'REau-[0-9]+\.[0-9]+\.[0-9]+\.apk' "${ALVOS[@]}" | awk -F: -v certo="REau-$VERSAO.apk" '$NF != certo' || true)"
@@ -229,7 +237,7 @@ if [ "${#ALVOS[@]}" -gt 0 ]; then
     pendencia "o site ou os READMEs citam o nome de um APK de outra versão (arquivo:linha:nome acima): use REau-$VERSAO.apk"
   fi
 fi
-if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: os links de baixar do site e dos READMEs levam à página da release, nenhum promete o download direto, nenhum preso a uma versão, nenhum nome de APK de outra versão"; fi
+if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: os links de baixar do site e dos READMEs estão certos: o botão do site baixa o APK direto, os READMEs levam à página da release, nenhum preso a uma versão, nenhum nome de APK de outra versão"; fi
 
 # --- 3. a chave (só os nomes, nunca os valores) ----------------------------------------------------------------------------------
 passo "3. variáveis da chave de assinatura"
