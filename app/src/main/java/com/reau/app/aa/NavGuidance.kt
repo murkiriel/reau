@@ -21,6 +21,9 @@ data class NavGuidance(
     /** The maneuver after the next one (the route's second step), -1 when there is none. */
     val nextManeuverType: Int = -1,
     val nextRoundaboutExit: Int = 0,
+    /** Where the route goes and the road the rider is on, as Android Auto says them; read only under the trial [com.reau.app.dash.DashTrial.ROUTE_PLACE], else blank. Never in the log. */
+    val destination: String = "",
+    val currentRoad: String = "",
 ) {
     /** Whether this is the guidance that Android Auto's navigation status "inactive" published ([INACTIVE_BY_STATUS]); the end of a session or a cluster stop is not. */
     val endedByStatus: Boolean get() = this === INACTIVE_BY_STATUS

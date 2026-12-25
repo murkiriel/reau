@@ -1983,6 +1983,7 @@ private fun DashSession.showGuidance(guidance: NavGuidance, noNetwork: Boolean, 
     if (nav == null) {
         clearNavInfo()
     } else {
+        routePlace(guidance.destination, guidance.currentRoad)
         updateNavInfo(
             nav.maneuver, nav.primaryDist, nav.primaryUnit, nav.totalDist, nav.totalUnit, nav.eta, nav.road,
             // Seconds from Android Auto go as they are; without them the session takes the time left from the arrival it shows.

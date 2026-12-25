@@ -17,6 +17,8 @@ package com.reau.app.aa
 
 import com.reau.app.aa.proto.NavigationStatus
 import com.reau.app.aa.proto.NavigationStatus.NavigationManeuver.NavigationType
+import com.reau.app.dash.DashTrial
+import com.reau.app.dash.DashTrials
 
 /**
  * Parses the ID_NAV channel. Google Maps speaks the modern messages (NavigationState /
@@ -103,6 +105,7 @@ internal class AapControlNavigation(private val onDistanceSettled: () -> Unit = 
                         road = road.ifBlank { current.road },
                         nextManeuverType = after?.let(::typeOf) ?: -1,
                         nextRoundaboutExit = after?.takeIf { it.hasRoundaboutExitNumber() }?.roundaboutExitNumber ?: 0,
+                        destination = routeText(state.destinationsList.firstOrNull()?.address, current.destination),
                     )
                 )
             }
@@ -128,7 +131,8 @@ internal class AapControlNavigation(private val onDistanceSettled: () -> Unit = 
                             ?.timeToArrivalSeconds ?: current.timeToArrivalSeconds,
                         estimatedTimeAtArrival = destination
                             ?.takeIf { it.hasEstimatedTimeAtArrival() }
-                            ?.estimatedTimeAtArrival ?: current.estimatedTimeAtArrival
+                            ?.estimatedTimeAtArrival ?: current.estimatedTimeAtArrival,
+                        currentRoad = routeText(position.takeIf { it.hasCurrentRoad() }?.currentRoad?.name, current.currentRoad),
                     )
                 )
                 if (stepDistance?.hasDistance() == true && settledDistance.settles(stepDistance.distance)) onDistanceSettled()
@@ -148,6 +152,13 @@ internal class AapControlNavigation(private val onDistanceSettled: () -> Unit = 
         lastPositionLogMs = now
         AaLog.i("Nav: position %s", positionSummary(position))
     }
+
+    /**
+     * A text of the route for the trial [DashTrial.ROUTE_PLACE]: what this message [said], else what was [before]; blank with the trial off, so the guidance is then
+     * what it always was, and is published when it always was.
+     */
+    private fun routeText(said: String?, before: String): String =
+        if (DashTrials.on(DashTrial.ROUTE_PLACE)) said?.takeIf { it.isNotBlank() } ?: before else ""
 
     private fun publish(snapshot: NavGuidance) {
         if (!snapshot.active) settledDistance.forget()

@@ -629,6 +629,7 @@ class DashSession(
     /** No guidance any more: the nav packets stop and the route card goes back to the card with no route (held back, if the dash's exit was confirmed: it counts the time without a guidance). */
     fun clearNavInfo(nowMs: Long = MonotonicClock.nowMs()) {
         nav = null
+        routePlaceTitle.forget()
         routeHold.inactive(nowMs)
         arrival.reset()
         forgetLastManeuver()
@@ -959,7 +960,10 @@ class DashSession(
         // The info's clock waits while the echo is the title ([InfoTitle.hold]): the page that was showing is not cut short by it.
         val echoNow = echo.current()
         if (echoNow != null) infoTitle.hold()
-        val echoed = echoNow ?: infoTitle.page(n?.turnMeters, titlePagesShown)
+        val said = echoNow ?: infoTitle.page(n?.turnMeters, titlePagesShown)
+        // Last of all in the title, and never in a call: the route's destination and the road, in the place of the next street for a moment ([RoutePlaceTitle], a trial).
+        val echoed = said ?: routePlaceNow(n)
+        if (said != null) routePlaceTitle.hold()
         cardTitleOverride = echoed
         // The action's name or the page for a moment, else the street while guiding, else REau.
         return if (n != null) guidingRouteCard(n, echoed ?: n.road.ifBlank { destinationName }, projectionOn)
@@ -992,6 +996,23 @@ class DashSession(
             !ringOn -> DashCommands.standbyRouteCard(destinationName, projectionOn)
             else -> DashCommands.routeCard(destinationName, projectionOn)
         }
+    }
+
+    /** The route's destination and the road in the title's turns ([DashTrial.ROUTE_PLACE]); a test puts in one with a clock of its own. */
+    @Volatile internal var routePlaceTitle = RoutePlaceTitle(log = { com.reau.app.data.RideDiagnostics.log("dash", it) })
+
+    /** What Android Auto says of the route now, for the trial [DashTrial.ROUTE_PLACE]; both blank with the trial off. Said before [updateNavInfo]. */
+    fun routePlace(destination: String, road: String) {
+        if (DashTrials.on(DashTrial.ROUTE_PLACE)) routePlaceTitle.said(destination, road)
+    }
+
+    private fun routePlaceNow(n: NavFigures?): String? {
+        if (!DashTrials.on(DashTrial.ROUTE_PLACE)) return null
+        if (callerName != null) {
+            routePlaceTitle.hold()
+            return null
+        }
+        return routePlaceTitle.title(n?.turnMeters)
     }
 
     /**
