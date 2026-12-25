@@ -25,7 +25,7 @@ mesmo em outro canal; ver "Desde 24/11/2026"). O fim da viagem também se reconh
 sistema ou do dumpsys do Wi-Fi, de 20 s antes a 5 s depois da queda, sem o painel voltar em 5 min, vale como fim de viagem e não como queda (`marcar_fim_de_viagem`); sem log do
 sistema na hora, o Wi-Fi firme que não voltou e a projeção desligada em até 30 s valem o mesmo, dito no texto. O painel que fica na varredura com sinal bom e recusa todos os pedidos (a linha `dash visible and refusing` do app, ou
 `dash visible but refusing` nos registros até 29/11/2026, ou, em registro antigo, os `unavailable ... the dash: ... dBm` de 30 s ou mais) sai como problema "painel travado": só desligar
-e ligar a ignição resolve. Desde 25/12/2026: o aviso do app com o Wi-Fi do celular desligado no intervalo sai como "provavelmente falso", e duas ou mais sessões seguidas em que o painel não disse nada com o Wi-Fi ainda unido (`the dash has been silent … while its Wi-Fi is still joined`) saem como problema ("painel mudo com o Wi-Fi do celular ainda unido"). Um `EPERM` ao ligar o socket à rede repetido com o mesmo `network=` é defeito do app (a rede morta reaproveitada,
+e ligar a ignição resolve. Desde 25/12/2026: o aviso do app com o Wi-Fi do celular desligado no intervalo sai como "provavelmente falso", e duas ou mais sessões seguidas em que o painel não disse nada com o Wi-Fi ainda unido (`the dash has been silent … while its Wi-Fi is still joined`) saem como problema ("painel mudo com o Wi-Fi do celular ainda unido"). Sob o `resumo` do app vem a "ressalva do resumo do app" quando ele conta o desligar da moto em `drops dash=` ou soma em `streaming=` o tempo depois do último pacote do painel. Um `EPERM` ao ligar o socket à rede repetido com o mesmo `network=` é defeito do app (a rede morta reaproveitada,
 31/10/2026). "Transmitindo sem confirmação do primeiro quadro" só vale para projeção de 10 s ou mais (o painel avisa aos 10 s). As linhas de uma mesma queda são uma queda só; buraco nas linhas de 5 s só com o painel no ar; o calor
 da bateria só conta sem carregador e com a tela ligada; e no fim de cada projeção a linha `vídeo:` (taxa, quadro, quadros-chave,
 redução, trocas de perfil).
@@ -279,6 +279,9 @@ PAINEL_CALADO_AVISADO = "the dash has gone quiet in session after session with i
 CALADO_JUNTO_S = 300.0  # the app's own window for a run of silent sessions (`SilentDash.WINDOW_MS`)
 CALADO_FIRME_S = 30.0  # a picture that lasted this long ends the run (`SilentDash.STEADY_MS`)
 CALADO_SESSOES_MIN = 2
+SILENCIO_DO_VIGIA = re.compile(r"RX watchdog: dash silent (\d+)s")
+PARADA_APOS_PERDA_S = 30.0  # the video loop's stop that belongs to a loss comes this soon after the dash's last packet
+STREAMING_A_MAIS_MIN_S = 5.0
 CANAL_ANTES = re.compile(r"after .+? on (\d+) MHz")
 CANAL_DEPOIS = re.compile(r"back on another channel \((\d+) → (\d+) MHz\)|back on the same channel \((\d+) MHz\)")
 CANAL_DEVICE = re.compile(r"bike=-?\d+dBm/(\d+)MHz")
@@ -1533,6 +1536,32 @@ def _primeiro_quadro_do_painel(bloco):
     return None
 
 
+def _ressalva_do_resumo(resumo, bloco):
+    """O que o `resumo` do app conta a mais, dito logo abaixo dele: `drops dash=` conta também o painel que desligou com a moto, e `streaming=` segue contando depois do último pacote do
+    painel, até o laço de vídeo parar (o app só dá a perda por certa cerca de 10 s depois). A linha do app fica como está; as duas somas são as do registro."""
+    antes = bloco[:bloco.index(resumo)]
+    quedas_antes = [g for g in _grupos_de_queda(bloco) if g[0] in antes]
+    partes = []
+    contadas = re.search(r"\bdrops dash=(\d+)", resumo.texto)
+    moto = sum(1 for g in quedas_antes if _painel_desligou(g, bloco))
+    if contadas and int(contadas.group(1)) and moto:
+        partes.append(f"`drops dash={contadas.group(1)}` conta também o desligar da moto ({moto} {'queda que o leitor lê' if moto == 1 else 'quedas que o leitor lê'} como moto desligada)")
+    paradas, a_mais = set(), 0.0
+    for g in quedas_antes:
+        silencio = next((float(m.group(1)) for x in g for m in [quedas.ULTIMO_PACOTE.search(x.texto) or SILENCIO_DO_VIGIA.search(x.texto)] if m), None)
+        if silencio is None:
+            continue
+        dita = next(x for x in g if quedas.ULTIMO_PACOTE.search(x.texto) or SILENCIO_DO_VIGIA.search(x.texto))
+        ultimo = dita.segundos - silencio
+        parou = next((y for y in antes if "video loop stop" in y.texto and 0 <= tempo.dif(y.segundos, ultimo) <= PARADA_APOS_PERDA_S), None)
+        if parou is not None and id(parou) not in paradas:
+            paradas.add(id(parou))
+            a_mais += tempo.dif(parou.segundos, ultimo)
+    if a_mais >= STREAMING_A_MAIS_MIN_S:
+        partes.append(f"`streaming=` inclui cerca de {a_mais:.0f} s depois do último pacote do painel ({len(paradas)} {'perda' if len(paradas) == 1 else 'perdas'}: o vídeo só para quando o app dá a perda por certa)")
+    return f"ressalva do resumo do app: {'; '.join(partes)}" if partes else ""
+
+
 def linha_do_tempo(linhas):
     saida = []
     versoes = _versao_de_cada_projecao(linhas)
@@ -1620,6 +1649,9 @@ def linha_do_tempo(linhas):
                     saida.append(f"{x.hora}  {ligado_unido[id(x)]}")
             elif t.startswith("resumo "):
                 saida.append(f"{x.hora}  {t}")
+                ressalva = _ressalva_do_resumo(x, bloco)
+                if ressalva:
+                    saida.append(f"{x.hora}  {ressalva}")
             elif t.startswith("device "):
                 termico = _device(t, "thermal")
                 if termico_antes is not None and termico != termico_antes:
