@@ -7,7 +7,10 @@ import android.location.LocationManager
 import android.media.AudioManager
 import android.os.BatteryManager
 import android.telephony.TelephonyManager
+import com.reau.app.dash.DashTrial
+import com.reau.app.dash.DashTrials
 import com.reau.app.dash.protocol.DashCommands
+import com.reau.app.data.RideDiagnostics
 import com.reau.app.weather.InfoRing
 
 /**
@@ -26,12 +29,14 @@ import com.reau.app.weather.InfoRing
 internal class PhoneStatusReader(context: Context) {
     private val app = context.applicationContext
     private val audio = app.getSystemService(AudioManager::class.java)
+    private val signalLog = SignalStepsLog { RideDiagnostics.log("dash", it) }
 
     /** The status now, or null when even the battery cannot be read (the heartbeat then keeps the template's bytes). */
     fun read(): DashCommands.PhoneStatus? = runCatching {
         val battery = app.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null
         val gps = runCatching { app.getSystemService(LocationManager::class.java)?.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrNull()
         val signal = runCatching { app.getSystemService(TelephonyManager::class.java)?.signalStrength?.level }.getOrNull()
+        signalLog.read(DashTrials.on(DashTrial.SIGNAL_STEPS), signal)
         statusOf(
             battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1),
             battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1),
@@ -59,6 +64,7 @@ internal class PhoneStatusReader(context: Context) {
         fun statusOf(
             level: Int, scale: Int, batteryStatus: Int, gpsOn: Boolean?, signalLevel: Int?,
             musicLevel: Int = DashCommands.LEVEL_UNKNOWN, callLevel: Int = DashCommands.LEVEL_UNKNOWN, bearingDeg: Int = DashCommands.BEARING_NONE,
+            inSteps: Boolean = DashTrials.on(DashTrial.SIGNAL_STEPS),
         ): DashCommands.PhoneStatus? {
             if (level < 0 || scale <= 0) return null
             return DashCommands.PhoneStatus(
@@ -69,6 +75,8 @@ internal class PhoneStatusReader(context: Context) {
                 musicLevel = musicLevel,
                 callLevel = callLevel,
                 bearingDeg = bearingDeg,
+                // A level the phone does not give, or one out of its own scale, stays as ever: there or not.
+                signalSteps = signalLevel?.takeIf { inSteps && it in 0..SIGNAL_TOP },
             )
         }
 
@@ -84,5 +92,25 @@ internal class PhoneStatusReader(context: Context) {
             if (status.bearingDeg >= 0 && !useLocation) status.copy(bearingDeg = DashCommands.BEARING_NONE) else status
 
         private const val PERCENT = 100
+
+        /** The highest step Android gives a cell signal (0 to 4). */
+        const val SIGNAL_TOP = 4
+    }
+}
+
+/** What the trial of the signal in steps says in the log: each step the phone gives as it changes, or that it gives none; nothing with the trial off. */
+internal class SignalStepsLog(private val log: (String) -> Unit) {
+    private var said: String? = null
+
+    /** A read of the signal [level] (null: the phone gave none) with the trial [on] or not. */
+    @Synchronized
+    fun read(on: Boolean, level: Int?) {
+        val line = when {
+            !on -> null
+            level == null -> "signal in steps: this phone gives no level, the dash is told as ever"
+            else -> "signal in steps: level $level of ${PhoneStatusReader.SIGNAL_TOP}"
+        }
+        if (line != null && line != said) log(line)
+        said = line
     }
 }

@@ -182,6 +182,8 @@ object DashCommands {
          * that range ([BEARING_NONE]) the field stays at the template's zero.
          */
         val bearingDeg: Int = BEARING_NONE,
+        /** 06 01 in steps, 0 to 4, under the trial [com.reau.app.dash.DashTrial.SIGNAL_STEPS]; null: [signalPresent] is what goes. */
+        val signalSteps: Int? = null,
     )
 
     /** [PhoneStatus.musicLevel] or [PhoneStatus.callLevel] when the volume could not be read. */
@@ -234,7 +236,7 @@ object DashCommands {
         patchHeartbeatByte(pkt, 0x06, 0x04, status.batteryPercent.coerceIn(0, 100) + 100)
         patchHeartbeatByte(pkt, 0x06, 0x0F, if (status.charging) 0x55 else 0xAA)
         patchHeartbeatByte(pkt, 0x06, 0x03, if (status.gpsOn) 0x55 else 0xAA)
-        patchHeartbeatByte(pkt, 0x06, 0x01, if (status.signalPresent) 0x01 else 0x00)
+        patchHeartbeatByte(pkt, 0x06, 0x01, status.signalSteps ?: if (status.signalPresent) 0x01 else 0x00)
         // The volumes and the heading ride in the same packet (05 4C, 05 1B, 05 2D); what is not known keeps the template's bytes.
         if (status.musicLevel in 0..VOLUME_LEVEL_MAX) patchHeartbeatByte(pkt, 0x05, 0x4C, VOLUME_BASE + status.musicLevel)
         if (status.callLevel in 0..VOLUME_LEVEL_MAX) patchHeartbeatByte(pkt, 0x05, 0x1B, VOLUME_BASE + status.callLevel)

@@ -21449,6 +21449,12 @@ MUTATIONS += [
      "musicShown && callerName == null && songNow", "musicShown && songNow", ["DashSessionCoverTwiceTest"]),
     ("Painel capa duas vezes: a segunda sai logo atrás da primeira", MAIN + "dash/DashSession.kt",
      "            delay(timing.coverAgainMs)\n", "", ["DashSessionCoverTwiceTest"]),
+    ("Painel sinal em níveis: com a chave desligada vão níveis", MAIN + "service/PhoneStatusReader.kt",
+     "signalLevel?.takeIf { inSteps && it in 0..SIGNAL_TOP }", "signalLevel?.takeIf { it in 0..SIGNAL_TOP }", ["DashSignalStepsTest"]),
+    ("Painel sinal em níveis: um nível fora da escala vai ao painel", MAIN + "service/PhoneStatusReader.kt",
+     "inSteps && it in 0..SIGNAL_TOP", "inSteps", ["DashSignalStepsTest"]),
+    ("Painel sinal em níveis: o pacote não leva o nível", MAIN + "dash/protocol/DashCommands.kt",
+     "status.signalSteps ?: if", "if", ["DashSignalStepsTest"]),
 ]
 
 # Fila 0.5.1: as chaves de teste do painel em Ajustes → Avançado (desligadas até o piloto ligar, nenhuma na versão publicada, valendo desde a partida e a cada gravação).
