@@ -366,6 +366,8 @@ class DashSessionExitNavigationTest {
         val card = after.indexOfFirst { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 }
         assertTrue("05 56 55 before the card: $flag, $card", flag in 0 until card)
         assertFalse(s.projectionPaused)
+        // The video is told after the flag and the card went: the receive loop's thread may still be on its way from the wire to the callback.
+        await("the video told to start again") { pauses.size >= 2 }
         assertEquals("the video stopped at the exit and opens again as a new stream", listOf(true, false), pauses.toList())
         s.sendRtp(rtp())
         await("the video goes again") { fake.rtpBytesReceived.get() > 0 }

@@ -36,6 +36,11 @@ class FakeDashPeer(
     /** The clock the arrivals are stamped with: the device's elapsedRealtime on a phone; the JVM has none (its SystemClock reads 0), so a JVM test passes its own. */
     private val clock: () -> Long = { android.os.SystemClock.elapsedRealtime() },
 ) : AutoCloseable {
+    init {
+        PhonePorts.take()
+    }
+
+    private val released = java.util.concurrent.atomic.AtomicBoolean(false)
     private val loopback = InetAddress.getLoopbackAddress()
     private val phoneAddr = InetSocketAddress(loopback, phoneRxPort)
     private val ctrlSocket = DatagramSocket(0, loopback)
@@ -295,6 +300,33 @@ class FakeDashPeer(
     override fun close() {
         running = false
         ctrlSocket.close(); rtpSocket.close()
+        if (released.compareAndSet(false, true)) PhonePorts.release()
+    }
+}
+
+/**
+ * The phone's two ports are fixed and its sockets reuse the address, so two test processes on one machine (two builds, two forks) do not get "port in use": the one that
+ * bound last gets every packet of the other's dash, and the other's session fails as if its dash had gone quiet. So while a process has a fake dash open it holds a file
+ * lock, and the next one waits. Where the file cannot be opened or locked, the tests go on without it.
+ */
+private object PhonePorts {
+    private var holders = 0
+    private var held: java.nio.channels.FileChannel? = null
+
+    @Synchronized
+    fun take() {
+        if (holders++ > 0) return
+        held = runCatching {
+            val file = java.io.File(System.getProperty("java.io.tmpdir"), "reau-fake-dash.lock")
+            java.io.RandomAccessFile(file, "rw").channel.also { it.lock() }
+        }.getOrNull()
+    }
+
+    @Synchronized
+    fun release() {
+        if (--holders > 0) return
+        runCatching { held?.close() } // closing the channel lets the lock go
+        held = null
     }
 }
 

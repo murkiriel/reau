@@ -7,6 +7,7 @@ import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -29,6 +30,7 @@ class DashSessionOneFailureTest {
     @After
     fun tearDown() {
         session?.disconnect()
+        com.reau.app.data.RideDiagnostics.testOnlyReset()
         gate.countDown()
         scope.cancel()
     }
@@ -78,7 +80,32 @@ class DashSessionOneFailureTest {
         assertEquals(DashState.ERROR, s.state.value)
     }
 
+    @Test
+    fun `the receive loop of a session already ended reports nothing when its closed socket wakes it`() {
+        val log = java.nio.file.Files.createTempFile("one-failure", ".log").toFile()
+        com.reau.app.data.RideDiagnostics.testOnlySetFile(log)
+        FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).use { fake ->
+            val s = DashSession(scope, socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest) }).also { session = it }
+            s.connect("RE_TEST_1234")
+            val end = System.nanoTime() + JOIN_MS * 1_000_000L
+            while (s.state.value != DashState.READY && System.nanoTime() < end) Thread.sleep(10)
+            assertEquals(DashState.READY, s.state.value)
+
+            s.fail("Dash stopped responding — connection lost")
+            Thread.sleep(WAKE_MS)
+
+            com.reau.app.data.RideDiagnostics.logAndWait("end", "marker", timeoutMs = JOIN_MS)
+            val lines = log.readLines()
+            assertTrue("the failure itself is in the log", lines.any { "session fail: Dash stopped responding" in it })
+            assertEquals(emptyList<String>(), lines.filter { "socket error" in it })
+            s.disconnect()
+        }
+        log.delete()
+    }
+
     private companion object {
+        /** More than the time the closed socket takes to wake the thread blocked on it. */
+        const val WAKE_MS = 500L
         const val JOIN_MS = 10_000L
     }
 }

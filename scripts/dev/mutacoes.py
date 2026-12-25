@@ -21394,5 +21394,12 @@ MUTATIONS += [
      "            heldIcon = NO_ICON\n        }\n        if (g.active && g.rerouting)", "            if (g.rerouting) heldIcon = NO_ICON\n        }\n        if (g.active && g.rerouting)", ["PodNavAdapterTest"]),
 ]
 
+# Fila 0.5.1: o laço de recepção de uma sessão já encerrada não acusa falha quando o socket fechado o acorda (tarde, podia derrubar a sessão seguinte).
+MUTATIONS += [
+    ("Recepção encerrada: acusa o socket fechado", MAIN + "dash/DashSession.kt",
+     "                    if (isActive) {\n                        if (disconnecting) Log.i(TAG, \"RX loop stopped",
+     "                    if (true) {\n                        if (disconnecting) Log.i(TAG, \"RX loop stopped", ["DashSessionOneFailureTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

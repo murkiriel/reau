@@ -2014,9 +2014,13 @@ class DashSession(
                     // that's keyed off DashState.ERROR. fail() itself no-ops when this exception is
                     // just our own disconnect() closing the socket to unblock this receive() — see
                     // its kdoc on `disconnecting`.
-                    if (disconnecting) Log.i(TAG, "RX loop stopped — our own disconnect closed the socket: ${e.message}")
-                    else Log.w(TAG, "RX loop stopped — socket error: ${e.message}")
-                    fail("Lost connection to dash — socket error: ${e.message}", mine)
+                    // A loop already ended has no failure of its own: disconnect() and fail() cancel it before they close its socket, and it may wake only after connect()
+                    // has begun the next session, between the clearing of [disconnecting] and the new session's number, where fail() would end that one (25/12/2026).
+                    if (isActive) {
+                        if (disconnecting) Log.i(TAG, "RX loop stopped — our own disconnect closed the socket: ${e.message}")
+                        else Log.w(TAG, "RX loop stopped — socket error: ${e.message}")
+                        fail("Lost connection to dash — socket error: ${e.message}", mine)
+                    }
                     break
                 } ?: continue
                 receivePacket(pkt, sock, mine)
