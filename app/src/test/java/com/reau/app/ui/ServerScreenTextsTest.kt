@@ -1,8 +1,10 @@
 package com.reau.app.ui
 
+import com.reau.app.R
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -84,7 +86,30 @@ class ServerScreenTextsTest {
         assertTrue("the projection runs, so the row does not say stopped", section.contains("if (projectionOn) R.string.server_network_off else R.string.web_view_wait_value"))
         val screen = File("src/main/java/com/reau/app/ui/ServerScreen.kt").readText()
         assertTrue(screen.contains("wallpaper = state.projection.card,"))
-        assertTrue(screen.contains("projectionOn && state.projection.card -> R.string.web_view_wallpaper_sub"))
+        assertTrue(screen.contains("networkSubRes(on, projectionOn, wallpaper = state.projection.card)?.let"))
         assertTrue(text("web_view_wallpaper_sub").contains("Android Auto"))
+    }
+
+    @Test
+    fun `the card's line follows the server and the projection, and leaves the wallpaper's reason to the switch`() {
+        for (projectionOn in listOf(true, false)) for (wallpaper in listOf(true, false)) {
+            assertEquals(R.string.server_network_sub_on, networkSubRes(on = true, projectionOn = projectionOn, wallpaper = wallpaper))
+        }
+        for (wallpaper in listOf(true, false)) {
+            assertEquals(R.string.server_network_sub_off_stopped, networkSubRes(on = false, projectionOn = false, wallpaper = wallpaper))
+        }
+        assertEquals(R.string.server_network_sub_off_running, networkSubRes(on = false, projectionOn = true, wallpaper = false))
+        assertNull(networkSubRes(on = false, projectionOn = true, wallpaper = true))
+    }
+
+    @Test
+    fun `the reason of the wallpaper is said by the locked switch alone, with the server on or off and in both modes`() {
+        val screen = File("src/main/java/com/reau/app/ui/ServerScreen.kt").readText()
+        assertFalse("not said twice", "R.string.web_view_wallpaper_sub" in screen)
+        assertTrue("the section is drawn in the dash and pod modes", "\n                WebSection(" in screen)
+        val section = File("src/main/java/com/reau/app/ui/WebSection.kt").readText()
+        val locked = section.substringAfter("} else {\n                // The server is switched on after Ligar").substringBefore("WebNetworkNotice()")
+        assertTrue(locked, "R.string.web_view_wallpaper_sub" in locked)
+        assertFalse("the locked row asks neither the mode nor the switch to say it", Regex("if \\((pod|s\\.webView)").containsMatchIn(locked.substringBefore("Info(")))
     }
 }

@@ -18,11 +18,24 @@ class VideoProfileRowsTest {
     @Test
     fun `the mode and the keyframe are rows of the group, in sight, after the navigation profiles`() {
         val group = screen.substringAfter("private fun VideoProfilesGroup").substringBefore("tag = \"group_video_profiles\"")
-        val order = listOf("\"profile_a\"", "\"profile_b\"", "NavProfileRows()", "BitrateModeRow()", "KeyframeRow(s)").map { group.indexOf(it) }
-        assertTrue("all five are there: $order", order.all { it >= 0 })
+        val order = listOf("\"profile_a\"", "\"profile_b\"", "ManeuverProfileRow()", "SpeedProfileRow()", "BitrateModeRow()", "KeyframeRow(s)").map { group.indexOf(it) }
+        assertTrue("all six are there: $order", order.all { it >= 0 })
         assertEquals("in that order", order.sorted(), order)
         assertTrue(video.contains("LockedRow(stringResource(R.string.bitrate_mode_title), stringResource(R.string.bitrate_cbr), \"bitrate_mode\")"))
         assertTrue(video.contains("LockedRow(stringResource(R.string.keyframe_title), \"\${s.keyframeSec} s\", \"keyframe\")"))
+    }
+
+    /** The group draws its divider between items of its list (SettingsGroup), so two rows inside one item have no line between them. */
+    @Test
+    fun `each row of the group is an item of its own, so the group draws a divider between the two navigation profiles`() {
+        val group = screen.substringAfter("private fun VideoProfilesGroup").substringBefore("tag = \"group_video_profiles\"")
+        assertTrue(group, "{ ManeuverProfileRow() },\n        { SpeedProfileRow() }," in group)
+        for (name in listOf("ManeuverProfileRow", "SpeedProfileRow")) {
+            val body = video.substringAfter("internal fun $name()").substringBefore("\n}\n")
+            assertEquals("$name draws one row", 1, Regex("LockedRow\\(").findAll(body).count())
+        }
+        val rows = File("src/main/java/com/reau/app/ui/components/SettingsRows.kt").readText().substringAfter("fun SettingsGroup(").substringBefore("\nfun GroupLabel")
+        assertTrue(rows, "if (i > 0) HorizontalDivider(" in rows)
     }
 
     @Test

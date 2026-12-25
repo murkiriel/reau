@@ -37,14 +37,18 @@ internal fun KeyframeRow(s: REauSettings) {
  * disagree, the pessimistic one (profile B, the reduced) wins (fixed too, with no row). Shown, not to be touched.
  */
 @Composable
-internal fun NavProfileRows() {
-    val on = stringResource(R.string.profiles_on)
+internal fun ManeuverProfileRow() {
     LockedRow(
-        stringResource(R.string.maneuver_fps_title), on, "maneuver_fps_profile",
+        stringResource(R.string.maneuver_fps_title), stringResource(R.string.profiles_on), "maneuver_fps_profile",
         info = Info(stringResource(R.string.maneuver_fps_title), stringResource(R.string.maneuver_profile_info)),
     )
+}
+
+/** The profile by speed, a row of its own after [ManeuverProfileRow], so the group draws its divider between the two. */
+@Composable
+internal fun SpeedProfileRow() {
     LockedRow(
-        stringResource(R.string.speed_fps_title), on, "speed_fps_profile",
+        stringResource(R.string.speed_fps_title), stringResource(R.string.profiles_on), "speed_fps_profile",
         info = Info(stringResource(R.string.speed_fps_title), stringResource(R.string.speed_profile_info)),
     )
 }

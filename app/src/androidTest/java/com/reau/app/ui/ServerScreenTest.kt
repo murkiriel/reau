@@ -3,6 +3,7 @@ package com.reau.app.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertTextContains
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -78,6 +80,13 @@ class ServerScreenTest {
         show(networkOn = true, projection = running)
         compose.onNodeWithTag("server_state").assertTextContains("Ligado na rede")
         compose.onNodeWithTag("server_rule").assertTextContains("não procura o painel", substring = true)
+    }
+
+    @Test
+    fun withOnlyTheWallpaperOnTheDashTheReasonIsSaidOnce() {
+        show(networkOn = false, projection = running.copy(card = true))
+        compose.onAllNodesWithText("Só com o wallpaper no painel", substring = true, useUnmergedTree = true).assertCountEquals(1)
+        compose.onNodeWithTag("server_network_sub").assertDoesNotExist()
     }
 
     @Test

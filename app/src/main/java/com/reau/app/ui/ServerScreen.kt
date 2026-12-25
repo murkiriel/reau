@@ -118,16 +118,12 @@ private fun NetworkCard(state: MainUiState, pod: Boolean) {
                         stringResource(if (on) R.string.server_network_on else R.string.server_network_off), style = MaterialTheme.typography.titleLarge,
                         color = if (on) StatusKind.OK.textColor() else colors.onSurface, modifier = Modifier.testTag("server_state"),
                     )
-                    val sub = when {
-                        on -> R.string.server_network_sub_on
-                        projectionOn && state.projection.card -> R.string.web_view_wallpaper_sub
-                        projectionOn -> R.string.server_network_sub_off_running
-                        else -> R.string.server_network_sub_off_stopped
+                    networkSubRes(on, projectionOn, wallpaper = state.projection.card)?.let { sub ->
+                        Text(
+                            stringResource(sub), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                            modifier = Modifier.testTag("server_network_sub"),
+                        )
                     }
-                    Text(
-                        stringResource(sub), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-                        modifier = Modifier.testTag("server_network_sub"),
-                    )
                 }
             }
             // The rule about the dash is the dash mode's: the pod mode has no dash to look for.
@@ -139,6 +135,17 @@ private fun NetworkCard(state: MainUiState, pod: Boolean) {
             }
         }
     }
+}
+
+/**
+ * The line under the card's state, or null for none: with only the [wallpaper] on the dash and the server off, the locked switch below ([WebSection]) says why, and the
+ * sentence is said there alone.
+ */
+internal fun networkSubRes(on: Boolean, projectionOn: Boolean, wallpaper: Boolean): Int? = when {
+    on -> R.string.server_network_sub_on
+    !projectionOn -> R.string.server_network_sub_off_stopped
+    wallpaper -> null
+    else -> R.string.server_network_sub_off_running
 }
 
 private val GROUP_GAP = 18.dp

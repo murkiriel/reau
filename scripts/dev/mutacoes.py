@@ -20574,6 +20574,13 @@ MUTATIONS += [
      "if (podOn) scheduleTick(delayMs) } }", "if (podOn) wakeTick() } }", ["PodSidesHeldWriteTest"]),
     ("Pod tela presa nos 80 ms: o tique é pedido com o modo desligado", MAIN + "service/PodSides.kt",
      "wakeWhenHeld = { delayMs -> if (podOn) scheduleTick(delayMs) }", "wakeWhenHeld = { delayMs -> scheduleTick(delayMs) }", ["PodSidesHeldWriteTest"]),
+    ("Ajustes, perfis de navegação: os dois voltam a uma linha só, sem o divisor", MAIN + "ui/SettingsScreen.kt",
+     "        { ManeuverProfileRow() },\n        { SpeedProfileRow() },\n", "        { ManeuverProfileRow(); SpeedProfileRow() },\n", ["VideoProfileRowsTest"]),
+    ("Servidor de rede: o cartão volta a repetir a frase do wallpaper", MAIN + "ui/ServerScreen.kt",
+     "    wallpaper -> null\n", "    wallpaper -> R.string.web_view_wallpaper_sub\n", ["ServerScreenTextsTest"]),
+    ("Servidor de rede: com wallpaper e parado, o cartão deixa de dizer para Ligar", MAIN + "ui/ServerScreen.kt",
+     "    !projectionOn -> R.string.server_network_sub_off_stopped\n    wallpaper -> null\n",
+     "    wallpaper -> null\n    !projectionOn -> R.string.server_network_sub_off_stopped\n", ["ServerScreenTextsTest"]),
 ]
 
 

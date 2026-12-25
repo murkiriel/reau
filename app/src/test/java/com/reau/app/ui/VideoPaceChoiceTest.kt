@@ -41,7 +41,7 @@ class VideoPaceChoiceTest {
     @Test
     fun `it is the first row of the video profiles group, before the profiles, and the group gets the change`() {
         val group = screen.substringAfter("private fun VideoProfilesGroup").substringBefore("tag = \"group_video_profiles\"")
-        val order = listOf("VideoPaceChoice(s, change)", "\"profile_a\"", "\"profile_b\"", "NavProfileRows()", "BitrateModeRow()", "KeyframeRow(s)").map { group.indexOf(it) }
+        val order = listOf("VideoPaceChoice(s, change)", "\"profile_a\"", "\"profile_b\"", "ManeuverProfileRow()", "SpeedProfileRow()", "BitrateModeRow()", "KeyframeRow(s)").map { group.indexOf(it) }
         assertTrue("all are there: $order", order.all { it >= 0 })
         assertEquals("in that order", order.sorted(), order)
         assertTrue(screen.contains("VideoProfilesGroup(settings, change)"))

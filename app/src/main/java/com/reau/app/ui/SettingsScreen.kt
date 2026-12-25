@@ -357,7 +357,8 @@ private fun VideoProfilesGroup(s: REauSettings, change: (REauSettings) -> Unit) 
         { VideoPaceChoice(s, change) },
         { ProfileNameRow(R.string.profile_a_title, R.string.profile_a_sub, "profile_a") },
         { ProfileNameRow(R.string.profile_b_title, R.string.profile_b_sub, "profile_b") },
-        { NavProfileRows() },
+        { ManeuverProfileRow() },
+        { SpeedProfileRow() },
         { BitrateModeRow() },
         { KeyframeRow(s) },
     ), tag = "group_video_profiles")
