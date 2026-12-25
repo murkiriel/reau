@@ -177,6 +177,26 @@ class FalsosAlarmes(unittest.TestCase):
         self.assertIn("1 interrupção, 3m00s no total, a maior de 3m00s", p[0])
         self.assertNotIn("sem contar a última", p[0])
 
+    def test_com_uma_so_interrupcao_aberta_o_final_curto_nao_apaga_o_alarme_de_minutos(self):
+        # The log shows no closed interruption at all: one stop, 30 s before the resumo, and a dark= of 19 min. The stop is not what the app counted.
+        texto = projecao(
+            linha("10:01:00.000", "session", "→ STREAMING"),
+            linha("10:08:30.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:09:00.000", "projection", resumo_com_dark("1/19m20s (max 19m20s)")))
+        p = [x for x in self.problemas(texto) if "painel sem imagem" in x]
+        self.assertEqual(1, len(p), p)
+        self.assertIn("1 interrupção, 19m20s no total, a maior de 19m20s", p[0])
+        self.assertIn("o trecho final sem imagem do registro tem só 30", p[0])
+        self.assertNotIn("sem contar a última", p[0])
+
+    def test_o_final_que_o_app_conta_alguns_segundos_a_mais_continua_fora_da_conta(self):
+        # The app counts from the last frame, the log from the loop's stop: 7m10s against 7m00s is the same stretch, the bike switched off.
+        texto = projecao(
+            linha("10:01:00.000", "session", "→ STREAMING"),
+            linha("10:02:00.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:09:00.000", "projection", resumo_com_dark("1/7m10s (max 7m10s)")))
+        self.assertEqual([], [x for x in self.problemas(texto) if "painel sem imagem" in x])
+
     def test_a_final_curta_com_duas_contadas_e_duas_fechadas_tambem_fica_fora_da_conta(self):
         texto = projecao(
             linha("10:01:00.000", "session", "→ STREAMING"),

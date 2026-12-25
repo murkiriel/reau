@@ -282,6 +282,7 @@ CALADO_SESSOES_MIN = 2
 SILENCIO_DO_VIGIA = re.compile(r"RX watchdog: dash silent (\d+)s")
 PARADA_APOS_PERDA_S = 30.0  # the video loop's stop that belongs to a loss comes this soon after the dash's last packet
 STREAMING_A_MAIS_MIN_S = 5.0
+FINAL_FOLGA_S = 15.0  # how much longer than the log's final stretch the app's one interruption may be and still be that stretch
 CANAL_ANTES = re.compile(r"after .+? on (\d+) MHz")
 CANAL_DEPOIS = re.compile(r"back on another channel \((\d+) → (\d+) MHz\)|back on the same channel \((\d+) MHz\)")
 CANAL_DEVICE = re.compile(r"bike=-?\d+dBm/(\d+)MHz")
@@ -2683,7 +2684,7 @@ def _sem_imagem_do_resumo(escuro, resumo, bloco):
     # Only up to the resumo: the stop that comes with the rider's Desligar, after it, is not in its `dark=`.
     interrupcoes = _interrupcoes_da_imagem(bloco[:bloco.index(resumo)], proposito.periodos(bloco))
     final = next(((p, v) for p, v in interrupcoes if v is None), None)
-    duracao = 0.0
+    duracao, solta = 0.0, ""
     # The last interruption is in the `dark=` only if its size fits the figure: never longer than the longest (plus 5 s); and, when the log closed as many interruptions as the count says (or more),
     # only if it is that longest one (to within 5 s). A few seconds of the rider's stop cannot be a count of minutes, as in the ride of 03/12/2026 (dark=1/19m20s, one that came back, and the 0,2 s stop of
     # the Desligar) which the final one used to wipe out. The closed ones are not all the app's: a reconnection of Android Auto, a refit or a change of encoder also go from `video loop stop` to
@@ -2692,6 +2693,12 @@ def _sem_imagem_do_resumo(escuro, resumo, bloco):
         fechadas_vistas = sum(1 for _, v in interrupcoes if v is not None)
         duracao_final = tempo.dif(resumo.segundos, final[0].segundos)
         if duracao_final > maior + 5 or (n <= fechadas_vistas and abs(maior - duracao_final) > 5):
+            final = None
+        # One interruption counted and a final stretch far shorter than it: that stretch is not the one counted, and taking it out would wipe the only interruption of minutes. The app counts from the
+        # last frame, the log's stretch from the loop's stop, so the two may differ by the seconds it takes to call the dash lost.
+        elif n == 1 and maior - duracao_final > FINAL_FOLGA_S:
+            solta = (f"; o trecho final sem imagem do registro tem só {tempo.duracao_texto(duracao_final)}, menos que a interrupção contada: não se descontou "
+                     "(o registro não mostra onde ela esteve)")
             final = None
     if final is not None:
         duracao = tempo.dif(resumo.segundos, final[0].segundos)
@@ -2727,7 +2734,7 @@ def _sem_imagem_do_resumo(escuro, resumo, bloco):
     # The last one is "with the bike off" unless the dash was in the scan refusing every join (a dash hung, 04/12/2026 08:57): then it says so (`quedas.py`, `recusada`).
     travado = final is not None and any(i["final"] and i["recusada"] for i in quedas.interrupcoes(bloco, _grupos_de_queda(bloco)))
     sem_contar = (f"; sem contar a última, de {tempo.duracao_texto(duracao)}, {'do painel travado (recusou as associações)' if travado else 'com a moto desligada'}"
-                  if final is not None else "")
+                  if final is not None else solta)
     # The old build's defect (the rider's exit stuck through the reconnections) stays in the figure, and the line says how much of it is that, up to the resumo.
     presos = [(p, proposito.sobreposicao([p], p["inicio"].segundos, resumo.segundos)) for p in proposito.presos(bloco) if bloco.index(p["inicio"]) < bloco.index(resumo)]
     if presos:
