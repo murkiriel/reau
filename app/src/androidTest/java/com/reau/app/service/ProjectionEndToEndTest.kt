@@ -113,6 +113,9 @@ class ProjectionEndToEndTest {
             await("Android Auto up with no dash", STREAMING_WAIT_MS) { ProjectionService.projection.value.androidAuto == AaLinkState.ACTIVE }
         } else {
             await("streaming", STREAMING_WAIT_MS) { ProjectionService.projection.value.streaming && dash.frameArrivals.size >= 5 }
+            // Streaming is not yet Android Auto's picture moving on the dash: the first look at a new compositor's picture (its shader, then the read-back) holds the GL thread
+            // for about 4 s on the emulator's software GPU, and only the encoder's repeats reach the dash meanwhile. A test that began there took that wait for its own.
+            await("Android Auto's picture moving on the dash", STREAMING_WAIT_MS) { flowing() }
         }
     }
 
@@ -128,6 +131,12 @@ class ProjectionEndToEndTest {
         androidAuto.close()
         dash.close()
         ProjectionService.sidesFactory = originalSides
+    }
+
+    /** Frames at the dash at Android Auto's pace: more than the repeats of a still picture can make (4 a second from the compositor, 1 from the encoder alone). */
+    private fun flowing(): Boolean {
+        val since = SystemClock.elapsedRealtime() - FLOW_WINDOW_MS
+        return dash.frameArrivals.count { it >= since } >= FLOW_FRAMES
     }
 
     /**
@@ -656,6 +665,10 @@ class ProjectionEndToEndTest {
         /** What is added to [QuietGrace.GRACE_MS] for the app's look at the end of the wait, the join and the first keyframe. */
         const val RETRY_SLACK_MS = 30_000L
         const val MAX_GAP_MS = 1_000L
+
+        /** 8 frames a second held for a second and a half, what [flowing] asks for; Android Auto's fake sends 15. */
+        const val FLOW_WINDOW_MS = 1_500L
+        const val FLOW_FRAMES = 12
         const val PACE_WINDOW_MS = 3_000L
 
         /** The frame-rate ceiling the stream ran at before the pace became fixed (at 6 fps since 20/11/2026). */
