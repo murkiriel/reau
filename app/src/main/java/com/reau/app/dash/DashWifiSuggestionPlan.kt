@@ -53,3 +53,29 @@ internal data class SuggestionPlan(val move: SuggestionMove, val remove: List<Su
         }
     }
 }
+
+/**
+ * Which of the two REau apps of one phone suggests the dash's network. With both suggestions registered Android has two candidates for one network and moves from one to the other,
+ * dropping the dash's Wi-Fi for some seconds. The published app cannot be told anything (and versions already out keep their suggestion), so REau Dev is the one that stays out
+ * while the published app is installed. Alone, either app suggests as always.
+ */
+internal object SuggestionYield {
+    const val PUBLISHED_PACKAGE = "com.reau.app"
+
+    /** Nothing registered to take away, take it away now, or leave it for a later sync. */
+    enum class Step { NOTHING, REMOVE, LATER }
+
+    /** The published app is never asked about the phone's packages: only another package looks for it. */
+    fun yields(ownPackage: String, publishedInstalled: () -> Boolean): Boolean = ownPackage != PUBLISHED_PACKAGE && publishedInstalled()
+
+    /**
+     * Removing a suggestion the phone is connected by drops the Wi-Fi at once, under whichever app is projecting; so it waits while the phone may be on the dash. [registered] is
+     * how many suggestions this app has, null when Android cannot say (API 29); [associated], whether the phone's Wi-Fi is joined to some network; [joined], that network's name,
+     * blank when it cannot be read; [dash], the dash's name as REau knows it.
+     */
+    fun of(registered: Int?, associated: Boolean, joined: String, dash: String): Step = when {
+        registered == 0 -> Step.NOTHING
+        associated && (joined.isBlank() || joined == dash || joined.startsWith(DashPairing.DEFAULT_PREFIX)) -> Step.LATER
+        else -> Step.REMOVE
+    }
+}

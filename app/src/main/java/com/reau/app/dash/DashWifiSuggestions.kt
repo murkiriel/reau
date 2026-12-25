@@ -1,6 +1,7 @@
 package com.reau.app.dash
 
 import android.content.Context
+import android.net.wifi.SupplicantState
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSuggestion
 import android.os.Build
@@ -15,7 +16,7 @@ import com.reau.app.settings.SettingsStore
  * streaming: the projection still asks for the network, which then answers at once.
  *
  * Stateless: a suggestion is either in effect or not. Every call site (app start, the switch, the dash's name learned
- * or forgotten) goes through [sync], which is idempotent and cheap.
+ * or forgotten) goes through [sync], which is idempotent and cheap. REau Dev suggests nothing while the published app is installed ([SuggestionYield]).
  */
 object DashWifiSuggestions {
     private const val TAG = "DashWifiSuggestions"
@@ -92,6 +93,12 @@ object DashWifiSuggestions {
                 RideDiagnostics.log("wifi", "auto-join suggestion refused: ${it.javaClass.simpleName}: ${it.message}")
             }
             .getOrNull()
+        // The other package is seen only through the debug manifest's <queries>; the published app never asks.
+        val published = { runCatching { context.packageManager.getPackageInfo(SuggestionYield.PUBLISHED_PACKAGE, 0) }.isSuccess }
+        if (suggestion != null && SuggestionYield.yields(context.packageName, published)) {
+            stayOut(wifi, ssid)
+            return
+        }
         val masked = DashSsid.maskSsid(ssid)
         val current = if (suggestion != null) registered(wifi) else null // nothing to compare when all goes
         val plan = SuggestionPlan.of(suggestion?.let { SuggestionKey.of(ssid, password) }, current?.map { it.first }, Build.VERSION.SDK_INT)
@@ -115,7 +122,25 @@ object DashWifiSuggestions {
         }
     }
 
-    private fun leftoversNote(removed: Int) = if (removed > 0) " ($removed other suggestion(s) removed)" else ""
+    /** The dash's suggestion is the published app's to make: this app's own goes, unless the phone may be connected by it ([SuggestionYield.of]). */
+    @Suppress("DEPRECATION") // connectionInfo: the only way to ask which network the phone is on without a callback
+    private fun stayOut(wifi: WifiManager, ssid: String) {
+        // A Wi-Fi that cannot be read counts as joined to a network of unknown name: nothing is removed.
+        val info = runCatching { wifi.connectionInfo }.getOrNull()
+        val step = SuggestionYield.of(
+            registered(wifi)?.size,
+            associated = info == null || info.supplicantState == SupplicantState.COMPLETED,
+            joined = DashSsid.normalizeSsid(info?.ssid),
+            dash = ssid,
+        )
+        if (step == SuggestionYield.Step.REMOVE) removeSuggestions(wifi, emptyList())
+        val own = when (step) {
+            SuggestionYield.Step.NOTHING -> "none of this app's registered"
+            SuggestionYield.Step.REMOVE -> "this app's removed"
+            SuggestionYield.Step.LATER -> "this app's kept for now, the phone may be on the dash by it"
+        }
+        RideDiagnostics.log("wifi", "auto-join suggestion left to the published app: $own")
+    }
 
     /** What the app has registered, as (key, suggestion) pairs; null when it cannot be read (API 29 has no getNetworkSuggestions). */
     private fun registered(wifi: WifiManager): List<Pair<SuggestionKey, WifiNetworkSuggestion>>? {
@@ -155,3 +180,5 @@ object DashWifiSuggestions {
             }
     }
 }
+
+private fun leftoversNote(removed: Int) = if (removed > 0) " ($removed other suggestion(s) removed)" else ""

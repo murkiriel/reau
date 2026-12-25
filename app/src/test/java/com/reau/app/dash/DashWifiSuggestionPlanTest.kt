@@ -4,6 +4,7 @@ import com.reau.app.dash.SuggestionMove.ADD
 import com.reau.app.dash.SuggestionMove.CLEAR_ALL
 import com.reau.app.dash.SuggestionMove.KEEP
 import com.reau.app.dash.SuggestionMove.RESET
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -94,4 +95,44 @@ class DashWifiSuggestionPlanTest {
         assertFalse(SuggestionKey.of("RE_X", "").sameIdentity(SuggestionKey.of("RE_X", "12345678")))
         assertTrue(SuggestionKey.of("RE_X", "11111111").sameIdentity(SuggestionKey.of("RE_X", "22222222")))
     }
+
+    @Test
+    fun `only another package yields, and only with the published app installed`() {
+        assertTrue(SuggestionYield.yields("com.reau.app.dev") { true })
+        assertFalse(SuggestionYield.yields("com.reau.app.dev") { false })
+        var asked = false
+        assertFalse(SuggestionYield.yields("com.reau.app") { asked = true; true })
+        assertFalse("the published app never looks for a package", asked)
+    }
+
+    @Test
+    fun `the yielding app removes its suggestion only when the phone is surely not on the dash`() {
+        fun step(registered: Int?, associated: Boolean, joined: String) = SuggestionYield.of(registered, associated, joined, dash = "BIKE_1")
+        assertEquals(SuggestionYield.Step.NOTHING, step(0, associated = true, joined = "BIKE_1"))
+        assertEquals(SuggestionYield.Step.REMOVE, step(1, associated = false, joined = ""))
+        assertEquals("a network left behind is no connection", SuggestionYield.Step.REMOVE, step(1, associated = false, joined = "BIKE_1"))
+        assertEquals(SuggestionYield.Step.REMOVE, step(1, associated = true, joined = "home"))
+        assertEquals("API 29 cannot say what is registered", SuggestionYield.Step.REMOVE, step(null, associated = true, joined = "home"))
+        assertEquals(SuggestionYield.Step.LATER, step(1, associated = true, joined = "BIKE_1"))
+        assertEquals("another dash's name", SuggestionYield.Step.LATER, step(1, associated = true, joined = "RE_TEST_000000"))
+        assertEquals("the name cannot be read", SuggestionYield.Step.LATER, step(1, associated = true, joined = ""))
+        assertEquals(SuggestionYield.Step.LATER, step(null, associated = true, joined = ""))
+    }
+
+    @Test
+    fun `apply leaves the suggestion to the published app before touching the registered ones, and only the dev build can see it`() {
+        val source = File("src/main/java/com/reau/app/dash/DashWifiSuggestions.kt").readText()
+        val apply = source.substringAfter("    fun apply(context: Context, enabled: Boolean, ssid: String, password: String) {").substringBefore("\n    }\n")
+        val guard = apply.indexOf("if (suggestion != null && SuggestionYield.yields(context.packageName, published)) {")
+        assertTrue(apply, guard in 0 until apply.indexOf("SuggestionPlan.of("))
+        assertTrue(apply, "            stayOut(wifi, ssid)\n            return\n" in apply)
+        val stayOut = source.substringAfter("    private fun stayOut(wifi: WifiManager, ssid: String) {").substringBefore("\n    }\n")
+        assertTrue(stayOut, "if (step == SuggestionYield.Step.REMOVE) removeSuggestions(wifi, emptyList())" in stayOut)
+        assertEquals("one removal, and only that one", 1, Regex("removeSuggestions").findAll(stayOut).count())
+        assertTrue(stayOut, "associated = info == null || info.supplicantState == SupplicantState.COMPLETED," in stayOut)
+        val seen = "<package android:name=\"com.reau.app\" />"
+        assertTrue(File("src/debug/AndroidManifest.xml").readText().substringAfter("<queries>").substringBefore("</queries>").contains(seen))
+        assertFalse("the published app looks for nothing new", seen in File("src/main/AndroidManifest.xml").readText())
+    }
 }
+

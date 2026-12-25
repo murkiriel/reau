@@ -9,6 +9,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- REau Dev looks for the published app, to leave the dash's Wi-Fi suggestion to it (SuggestionYield): two suggestions of one network make Android move between them
+         and drop the Wi-Fi. -->
+    <queries>
+        <package android:name="com.reau.app" />
+    </queries>
+
     <application>
         <!-- The lab screen of the Tripper Pod's Bluetooth (PodLabActivity), a bench of the debug build: opened from the selector of the panel's type in Settings with the Pod chosen; not exported, it has no filter. The Pod's Bluetooth permissions are in the main manifest. -->
         <activity
