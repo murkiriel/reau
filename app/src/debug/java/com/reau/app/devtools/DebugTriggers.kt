@@ -27,7 +27,7 @@ import com.reau.app.ui.components.RowAction
 /**
  * Debug builds only: the rows at the end of Ajustes → Depuração that fire each warning of the app, to check its sound, its vibration and its
  * channel on the phone, and that arm the faults of [FaultInjection]. The release build has a [DebugTriggers] with no row (`src/release`), and
- * nothing here is in it. The texts are in `src/debug/res` (pt, en, es, hi), so a release does not carry them; the rows are in four groups: test the
+ * nothing here is in it. The texts are in `src/debug/res` (in every language of the app), so a release does not carry them; the rows are in four groups: test the
  * warnings, simulate failures, test the dash arrows, fake the phone's brand (the choice, and the card shown again). In the pod mode the groups have the Pod's own cases (the Pod lost, its PIN
  * refused, no PIN typed, no Pod found, [PodCase]) and the Pod's arrow test replaces the dash's ([PodArrowTrial]).
  */

@@ -99,7 +99,7 @@ object DashWifiSuggestions {
             SuggestionMove.CLEAR_ALL -> {
                 // Removing with an empty list clears every suggestion this app has registered (documented WifiManager behaviour).
                 removeSuggestions(wifi, emptyList())
-                // Only with the switch on: with it off (the default) this would be a line in every ride log for nothing.
+                // Only with the switch on: with it off this would be a line in every ride log for nothing.
                 if (enabled) RideDiagnostics.log("wifi", "auto-join suggestion: none in effect (dash name known=${DashName.isDashName(ssid)})")
             }
             SuggestionMove.KEEP -> {
