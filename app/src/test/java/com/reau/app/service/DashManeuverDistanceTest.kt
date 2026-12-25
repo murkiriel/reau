@@ -579,6 +579,17 @@ class DashManeuverDistanceTest {
     }
 
     @Test
+    fun `the old distance said again between two recalculations keeps the compass`() {
+        after(0, g(LEFT, 240))
+        after(1_000, g(LEFT, 240, rerouting = true))
+        after(300, g(LEFT, 240))
+        session.onDistanceSettled()
+        assertEquals(COMPASS to 240, shown())
+        now += 1_350
+        assertEquals(LEFT_ARROW to 240, shown())
+    }
+
+    @Test
     fun `the maneuver of the new route waits for its distance, and it is the compass that stays, not the arrow of the one left behind`() {
         after(0, g(LEFT, 240))
         after(1_000, g(LEFT, 240, rerouting = true))
@@ -611,10 +622,10 @@ class DashManeuverDistanceTest {
         after(1_000, g(LEFT, 240, rerouting = true))
         session.onDistanceSettled()
         assertEquals(COMPASS to 240, shown())
-        after(300, g(LEFT, 240))
+        after(300, g(RIGHT, 240))
         assertEquals(COMPASS to 240, shown())
         session.onDistanceSettled()
-        assertEquals("after its end it is the route's", LEFT_ARROW to 240, shown())
+        assertEquals("after its end it is the new route's", RIGHT_ARROW to 240, shown())
     }
 
     @Test

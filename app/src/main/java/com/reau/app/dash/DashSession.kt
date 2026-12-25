@@ -573,7 +573,7 @@ class DashSession(
      * The distance of the last guidance is to be taken as its maneuver's own ([com.reau.app.aa.SettledDistance]): a card that waits for one goes now. On the thread the guidance comes on, after it.
      */
     internal fun onDistanceSettled() {
-        distanceWait.settle()
+        if (!distanceWait.settle()) return
         val waiting = nav?.takeIf { it.kept != null && clockMs() < it.keptUntilMs } ?: return
         nav = waiting.copy(kept = null)
         sendCardIn(0L)

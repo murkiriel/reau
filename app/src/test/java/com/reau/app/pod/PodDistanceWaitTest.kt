@@ -163,11 +163,25 @@ class PodDistanceWaitTest {
     }
 
     @Test
-    fun `a distance said again at the end of a recalculation shows the maneuver`() {
+    fun `the old distance said again between two recalculations does not flash the arrow left behind`() {
+        adapter.screen(g(7, 250))
+        val status = after(1_000, g(7, 250, rerouting = true))
+        after(300, g(7, 250))
+        assertEquals(status, adapter.settled())
+        assertEquals(status, later(700))
+        assertEquals(status, after(1, g(7, 250, rerouting = true)))
+        after(300, g(7, 250))
+        assertEquals(status, adapter.settled())
+        assertEquals("the same route goes on", arrow(7) to 250, later(1_350).shown())
+    }
+
+    @Test
+    fun `a distance said again for the new route's maneuver at the end of a recalculation shows it`() {
         adapter.screen(g(7, 250))
         after(1_000, g(7, 250, rerouting = true))
-        after(1_000, g(7, 250))
-        assertEquals(arrow(7) to 250, adapter.settled().shown())
+        after(300, g(7, 250))
+        after(40, g(8, 250))
+        assertEquals(arrow(8) to 250, adapter.settled().shown())
     }
 
     @Test

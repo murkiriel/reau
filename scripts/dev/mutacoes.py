@@ -21271,5 +21271,12 @@ MUTATIONS += [
      "if (!before.rerouting && oldMeters == NONE) recalculatedFrom = before", "if (!before.rerouting) recalculatedFrom = before", _RECALCTESTS),
 ]
 
+MUTATIONS += [
+    ("Recálculo: a distância velha dita de novo pisca a seta deixada", _DW,
+     "if (!said.rerouting && limit() != RECALCULATED_LIMIT_MS) oldMeters = NONE", "if (!said.rerouting) oldMeters = NONE", _RECALCTESTS),
+    ("Recálculo: o cartão do painel sai mesmo com a espera recusada", MAIN + "dash/DashSession.kt",
+     "if (!distanceWait.settle()) return", "distanceWait.settle()", ["DashManeuverDistanceTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
