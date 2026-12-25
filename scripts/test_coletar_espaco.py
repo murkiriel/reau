@@ -210,7 +210,7 @@ class EspacoDasGravacoesTest(unittest.TestCase):
             for c in comandos:
                 self.assertNotIn(" -G ", f" {c} ")
                 self.assertNotIn("logcat -c", c)
-                self.assertTrue(c.removeprefix("-s ABC123 ").startswith(("devices", "shell getprop", "shell dumpsys", "shell cmd appops get", "shell am get-standby-bucket",
+                self.assertTrue(c.removeprefix("-s ABC123 ").startswith(("devices", "shell getprop", "shell dumpsys", "shell cmd appops get", "shell am get-standby-bucket", "shell cmd package list packages -U",
                                                                        "shell settings get", "logcat", "exec-out run-as", "shell ps -A -o")), c)
 
 class CopiaVenceALinhaAntigaTest(unittest.TestCase):

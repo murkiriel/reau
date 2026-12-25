@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Coleta, por adb e SÓ PARA LER, o que ajuda a investigar um problema do REau num celular: o estado do celular e do Android Auto,
 # o logcat (o do sistema, o buffer de quedas e, em sistema/, os buffers `events` e `kernel`) e as pastas de registro do app. Nunca instala, apaga nem muda
-# configuração: os únicos comandos são de leitura (getprop, dumpsys, cmd appops get, am get-standby-bucket, settings get, logcat -d, logcat -g) e a
+# configuração: os únicos comandos são de leitura (getprop, dumpsys, cmd appops get, am get-standby-bucket, settings get, cmd package list, logcat -d, logcat -g) e a
 # cópia das pastas do app por run-as (só na build debug, que desde a 0.4.1 é um app ao lado do publicado: com.reau.app.dev).
 # Em sistema/ também vêm, para investigar o que o Android faz com o REau (25/11/2026: ele matou o processo duas vezes por falta de memória, e o logcat do
 # sistema já tinha rolado):
@@ -10,6 +10,14 @@
 #   - dumpsys-meminfo.txt (`dumpsys meminfo`: quanta memória cada processo usa agora e o que sobra) e exit-info-PACOTE.txt / exit-info-gearhead.txt (`dumpsys
 #     activity exit-info`: por que o Android diz que o processo do REau (o do PACOTE e, com as duas instaladas, o da outra também, cada um em seu arquivo, com o nome do pacote) e o do Android Auto acabaram, o mesmo histórico que o app conta como
 #     `[exit] past exit`, mas o do Android Auto o app não vê).
+# E, para as queixas de bateria (separar o REau do Android Auto, do app de mapa e da rede; 25/12/2026), também em sistema/:
+#   - batterystats.txt (`dumpsys batterystats --charged`: o consumo estimado por app (uid) desde a última carga, com a tela, o Wi-Fi, o rádio e o GPS de cada um, e o
+#     tempo da tela em cada faixa de brilho; sem o histórico de eventos, que passa de 1 MB). São estimativas do Android, não medição; ele zera a contagem sozinho depois de
+#     uma carga, então colete logo depois da corrida. O script nunca zera (`--reset`) nem liga nada (`--enable`);
+#   - uids-dos-apps.txt (`cmd package list packages -U`): de que app é cada uid do batterystats (u0a123 = uid 10123);
+#   - brilho.txt: o ajuste de brilho e o modo (`settings get system screen_brightness` e `screen_brightness_mode`; 1 = automático) e as linhas de brilho do `dumpsys display`
+#     e do `dumpsys power`. É o brilho na hora da coleta, não o da corrida (o da corrida é o tempo por faixa, no batterystats.txt).
+# Cada uma dessas leituras tem tempo limite (REAU_LIMITE_S, padrão 60 s); a que falha ou passa dele fica registrada no arquivo, e a coleta segue.
 # Nunca `logcat -G` (mudar o tamanho do buffer seria escrever no aparelho): só `-g`, que lê.
 #
 # Uso:  scripts/coletar_do_celular.sh [SERIAL [PASTA_DE_SAIDA [PACOTE]]]
@@ -21,6 +29,7 @@
 #            Com as duas instaladas o histórico de saídas, as permissões (appops) e as linhas de localização vêm das duas, em arquivos separados em sistema/ (exit-info-PACOTE.txt,
 #            appops-PACOTE.txt, location-PACOTE.txt); só as pastas de registro são do PACOTE. Se o PACOTE escolhido não está instalado, o script avisa (tela e INFO.txt) e segue.
 # Variável ADB: o executável do adb (padrão: adb). Variável REAU_SAIDA: a pasta de saída quando não se dá o serial. Variável REAU_PACOTE: o PACOTE quando não se dá o terceiro argumento.
+# Variável REAU_LIMITE_S: o tempo limite, em segundos, de cada leitura de consumo e de brilho (padrão 60).
 # Dois avisos (só leitura; saem na tela e no fim do INFO.txt, em "--- avisos da coleta"):
 #   - o tamanho dos buffers do logcat (`logcat -g`, lido NO COMEÇO, antes de qualquer outra leitura): buffer `main` ou `system` abaixo de 1 MiB (LOGCAT_MIN_KIB=1024)
 #     quer dizer que o logcat do sistema guarda pouca história (o de 256 KiB cobre menos de 1 h): colete logo depois da corrida;
@@ -32,6 +41,7 @@
 #     A linha `recordings space: sessions over their share: …` (a cota das sessões, metade do teto) é de outra conta e não vale aqui: só a do total.
 #
 # ATENÇÃO: o logcat do sistema tem dado pessoal (o nome do dono, e-mails, o nome inteiro das redes Wi-Fi, a lista de apps).
+# sistema/batterystats.txt também (e-mails de contas, os apps usados e quando) e sistema/uids-dos-apps.txt é a lista de todos os apps instalados; não há cópia mascarada deles.
 # Não compartilhe a pasta sem filtrar (só os buffers crash e as linhas do gearhead e do com.reau.app, com ou sem o .dev).
 set -euo pipefail
 
@@ -176,6 +186,20 @@ LOCALIZACAO="$(no_celular dumpsys location 2>&1 || true)"
 for pkg in "${PACOTES_LIDOS[@]}"; do
   printf '%s\n' "$LOCALIZACAO" | grep -iE "$(padrao_pacote "$pkg")" > "$OUT/sistema/location-$pkg.txt" || true
 done
+# O consumo por app e o brilho (ver o cabeçalho). Só leitura, cada leitura com tempo limite; o `-t` do dumpsys sobe o limite dele (10 s por serviço), que um celular lento passa.
+LIMITE_S="${REAU_LIMITE_S:-60}"
+ler() { timeout "$LIMITE_S" "$ADB" -s "$SERIAL" shell "$@" 2>&1 || echo "(falhou ou passou de ${LIMITE_S} s: $*)"; }
+ler dumpsys -t "$LIMITE_S" batterystats --charged > "$OUT/sistema/batterystats.txt"
+ler cmd package list packages -U > "$OUT/sistema/uids-dos-apps.txt"
+{
+  echo "screen_brightness=$(ler settings get system screen_brightness | tr -d '\r')"
+  echo "screen_brightness_mode=$(ler settings get system screen_brightness_mode | tr -d '\r')"
+  for servico in display power; do
+    echo "--- dumpsys $servico (linhas de brilho)"
+    saida="$(ler dumpsys "$servico")"
+    printf '%s\n' "$saida" | grep -iE "brightness|^\(falhou" | head -150 || true
+  done
+} > "$OUT/sistema/brilho.txt"
 grep -E "wpa_supplicant|WifiService|WifiClientModeImpl|ClientModeImpl|WifiConnectivityManager|WifiNetworkFactory|WifiNetworkSelector|WifiNative|WifiHealthMonitor|WifiScanner|ConnectivityService|NetworkMonitor|NetworkAgent|netd|RE_[A-Za-z0-9]" \
   "$OUT/logcat-sistema.txt" > "$OUT/sistema/wifi-linhas.txt" 2>/dev/null || true
 
@@ -279,4 +303,5 @@ echo "coletado em $OUT"
 echo "logcat-sistema.mascarado.txt (e os .mascarado.txt de sistema/) são as cópias sem o nome Wi-Fi do painel, sem MACs e sem os nomes de outras redes; ainda têm o resto do dado pessoal (nome, e-mails, apps)."
 echo "sistema/ guarda o que o Android disse do Wi-Fi e da conectividade, da memória e das mortes de processo (events, kernel, meminfo, exit-info);"
 echo "o logcat guarda pouca história, então rode isto logo depois da corrida."
-echo "ATENÇÃO: logcat-sistema.txt tem dado pessoal (nome, e-mails, redes Wi-Fi, apps), e sessions/ e video/ (se copiadas) mostram o mapa e por onde você andou: não compartilhe sem filtrar."
+echo "sistema/ guarda também o consumo por app desde a última carga (batterystats, uids-dos-apps) e o brilho (brilho)."
+echo "ATENÇÃO: logcat-sistema.txt tem dado pessoal (nome, e-mails, redes Wi-Fi, apps), sistema/batterystats.txt e sistema/uids-dos-apps.txt têm e-mails de contas e a lista de apps, e sessions/ e video/ (se copiadas) mostram o mapa e por onde você andou: não compartilhe sem filtrar."

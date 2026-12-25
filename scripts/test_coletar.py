@@ -14,9 +14,9 @@ SCRIPT = Path(__file__).resolve().parent / "coletar_do_celular.sh"
 
 # What the script may ask of the phone, as the words that start a command after `-s SERIAL` (or `adb` alone).
 READ_ONLY = ("devices", "shell getprop", "shell dumpsys", "shell cmd appops get", "shell am get-standby-bucket", "shell settings get",
-             "logcat", "exec-out run-as", "shell ps -A -o PID,STAT,ETIME,NAME")
+             "shell cmd package list packages -U", "logcat", "exec-out run-as", "shell ps -A -o PID,STAT,ETIME,NAME")
 FORBIDDEN = ("battery set", "battery reset", "whitelist +", "whitelist -", "logcat -c", "logcat --clear", " -G ", "install", "uninstall", " rm ", "push", "pull", "kill-server", "settings put", " pm ", "shell pm", "reboot", "am force-stop",
-             "am start", "appops set", "cmd appops set", "disable", "clear", "tcpip", "root", "remount")
+             "am start", "--reset", "--enable", "--disable", "settings delete", "appops set", "cmd appops set", "disable", "clear", "tcpip", "root", "remount")
 
 
 def fake_adb(directory: Path, devices: list[str], installed: tuple[str, ...] = ()) -> Path:
@@ -70,10 +70,10 @@ class SystemWifiTest(unittest.TestCase):
             self.assertEqual(0, done.returncode, done.stderr)
             names = sorted(p.name for p in (out / "sistema").glob("*"))
             self.assertEqual([
-                "appops-com.reau.app.mascarado.txt", "appops-com.reau.app.txt", "dumpsys-connectivity.mascarado.txt", "dumpsys-connectivity.txt",
+                "appops-com.reau.app.mascarado.txt", "appops-com.reau.app.txt", "batterystats.txt", "brilho.txt", "dumpsys-connectivity.mascarado.txt", "dumpsys-connectivity.txt",
                 "dumpsys-meminfo.txt", "dumpsys-wifi.mascarado.txt", "dumpsys-wifi.txt", "exit-info-com.reau.app.txt", "exit-info-gearhead.txt",
                 "location-com.reau.app.mascarado.txt", "location-com.reau.app.txt", "logcat-events.mascarado.txt", "logcat-events.txt",
-                "logcat-kernel.mascarado.txt", "logcat-kernel.txt", "logcat-tamanho-dos-buffers.txt", "wifi-linhas.mascarado.txt", "wifi-linhas.txt",
+                "logcat-kernel.mascarado.txt", "logcat-kernel.txt", "logcat-tamanho-dos-buffers.txt", "uids-dos-apps.txt", "wifi-linhas.mascarado.txt", "wifi-linhas.txt",
             ], names)
             commands = log.read_text(encoding="utf-8").splitlines()
             self.assertIn("-s ABC123 shell dumpsys wifi", commands)
@@ -189,6 +189,66 @@ class MemoryAndDeathsTest(unittest.TestCase):
         self.assertFalse([l for l in code if " -G " in f" {l} " or "logcat -c" in l], code)
 
 
+class BatteryAndBrightnessTest(unittest.TestCase):
+    """Item 126: the battery use per app since the last charge and the screen brightness are collected, read only, in sistema/."""
+
+    def collected(self, cases="", env=None):
+        """[cases]: lines of bash that answer some commands of the fake phone before the default answer."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            log = fake_adb(tmp, ["ABC123"])
+            adb = tmp / "adb"
+            adb.write_text(adb.read_text(encoding="utf-8").replace("echo fake", cases + "echo fake", 1), encoding="utf-8")
+            out = tmp / "saida"
+            full_env = {**os.environ, "ADB": str(adb), "REAU_SAIDA": str(out), **(env or {})}
+            done = subprocess.run(["bash", str(SCRIPT), "ABC123"], env=full_env, capture_output=True, text=True, timeout=60)
+            self.assertEqual(0, done.returncode, done.stderr)
+            files = {p.name: p.read_text(encoding="utf-8") for p in (out / "sistema").glob("*.txt")}
+            return done, files, log.read_text(encoding="utf-8").splitlines()
+
+    def test_the_use_per_app_the_uids_and_the_brightness_are_asked_and_kept_in_sistema(self):
+        done, files, commands = self.collected(
+            'case "$*" in\n'
+            '*"batterystats --charged") echo "Estimated power use (mAh):"; exit 0;;\n'
+            '*"list packages -U") echo "package:com.reau.app uid:10123"; exit 0;;\n'
+            '*"screen_brightness_mode") echo 1; exit 0;;\n'
+            '*"screen_brightness") echo 87; exit 0;;\n'
+            '*"dumpsys display") printf "  mScreenBrightness=0.34\\n  mOther=1\\n"; exit 0;;\n'
+            '*"dumpsys power") printf "  mScreenBrightnessOverride=nan\\n  mWakefulness=Awake\\n"; exit 0;;\n'
+            'esac\n')
+        for asked in ("shell dumpsys -t 60 batterystats --charged", "shell cmd package list packages -U", "shell settings get system screen_brightness",
+                      "shell settings get system screen_brightness_mode", "shell dumpsys display", "shell dumpsys power"):
+            self.assertIn(f"-s ABC123 {asked}", commands)
+        self.assertEqual("Estimated power use (mAh):\n", files["batterystats.txt"])
+        self.assertEqual("package:com.reau.app uid:10123\n", files["uids-dos-apps.txt"])
+        self.assertEqual(["screen_brightness=87", "screen_brightness_mode=1", "--- dumpsys display (linhas de brilho)", "  mScreenBrightness=0.34",
+                          "--- dumpsys power (linhas de brilho)", "  mScreenBrightnessOverride=nan"], files["brilho.txt"].splitlines())
+        self.assertIn("uids-dos-apps.txt têm e-mails de contas e a lista de apps", done.stdout)
+
+    def test_a_command_that_fails_is_told_in_its_file_and_the_collection_goes_on(self):
+        _, files, commands = self.collected('case "$*" in *batterystats*|*"list packages"*|*screen_brightness*|*"dumpsys display") exit 1;; esac\n')
+        self.assertIn("(falhou ou passou de 60 s: dumpsys -t 60 batterystats --charged)", files["batterystats.txt"])
+        self.assertIn("(falhou ou passou de 60 s: cmd package list packages -U)", files["uids-dos-apps.txt"])
+        self.assertIn("screen_brightness=(falhou", files["brilho.txt"])
+        self.assertIn("(falhou ou passou de 60 s: dumpsys display)", files["brilho.txt"])
+        self.assertIn("wifi-linhas.txt", files)  # what comes after was still done
+        self.assertIn("-s ABC123 exec-out run-as com.reau.app tar c -C files diag", commands)
+
+    def test_a_command_that_hangs_is_cut_at_the_time_limit(self):
+        _, files, _ = self.collected('case "$*" in *batterystats*) exec sleep 30;; esac\n', env={"REAU_LIMITE_S": "1"})
+        self.assertIn("(falhou ou passou de 1 s: dumpsys -t 1 batterystats --charged)", files["batterystats.txt"])
+        self.assertIn("brilho.txt", files)
+
+    def test_no_command_that_changes_the_battery_count_or_a_setting_is_sent(self):
+        _, _, commands = self.collected()
+        self.assertTrue([c for c in commands if "batterystats" in c])
+        for command in commands:
+            for bad in ("--reset", "--enable", "--disable", "--write", "settings put", "settings delete"):
+                self.assertNotIn(bad, command)
+            if "batterystats" in command:
+                self.assertTrue(command.endswith("shell dumpsys -t 60 batterystats --charged"), command)
+
+
 class ReadOnlyTest(unittest.TestCase):
     def test_every_command_sent_to_the_phone_is_a_read(self):
         done, commands, files = run(["ABC123"])
@@ -208,7 +268,7 @@ class ReadOnlyTest(unittest.TestCase):
             rest = command.removeprefix("-s ABC123 ")
             if rest.startswith("shell dumpsys"):
                 self.assertRegex(rest, r"^shell dumpsys (package \S+|deviceidle whitelist|power|battery|wifi|connectivity|location|meminfo|activity processes"
-                                       r"|activity exit-info \S+)$", command)
+                                       r"|activity exit-info \S+|-t 60 batterystats --charged|display)$", command)
             if rest.startswith("logcat"):
                 self.assertRegex(rest, r"^logcat (-b (all|crash|events|kernel) -d -v threadtime|-b (main|system|crash) -d -v threadtime -m 3|-g)$", command)
 
