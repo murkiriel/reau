@@ -24,7 +24,7 @@ internal class DashDistanceWait : DistanceWait(LIMIT_MS) {
     /** Whether the last guidance said a distance. The first one of a route did not go up from the 0 m that the card said in its place. */
     private var known = false
 
-    /** Whether a recalculation has ended, or is going on, and the new route has said no distance of its own, only maybe its departure at 0 m. */
+    /** Whether the card on the dash is still the compass of a recalculation, going on or ended: the new route has said no distance of its own, only maybe its departure at 0 m. */
     private var recalculated = false
 
     /** When the new route first said that departure; [NEVER] with none. */
@@ -32,6 +32,8 @@ internal class DashDistanceWait : DistanceWait(LIMIT_MS) {
 
     /** How much longer the card before stays in the place of the one of [guidance], said at [now]; 0 when that one goes as it is. */
     fun keepMs(guidance: NavGuidance, now: Long): Long {
+        // A wait that ran out has put its turn's card on the dash in the compass's place. Not while the departure is held: the compass is on the dash then, whatever wait is left over.
+        if (departingSinceMs == NEVER && expired(now)) recalculated = false
         val waits = holds(guidance.copy(distanceToManeuverMeters = guidance.distanceToManeuverMeters.coerceAtLeast(0)), now)
         if (!known) roseAtMs = NEVER
         known = guidance.distanceToManeuverMeters >= 0
@@ -51,8 +53,8 @@ internal class DashDistanceWait : DistanceWait(LIMIT_MS) {
         return (departingSinceMs + DEPARTURE_MS - now).coerceAtLeast(0L)
     }
 
-    /** A 0 m said again is still no distance for that departure: the compass is not let go of. */
-    override fun settle(): Boolean = departingSinceMs == NEVER && super.settle()
+    /** A 0 m said again is still no distance for that departure: the compass is not let go of. A wait ended here puts its turn's card on the dash, as one that ran out does. */
+    override fun settle(): Boolean = departingSinceMs == NEVER && super.settle().also { if (it) recalculated = false }
 
     override fun note(before: NavGuidance, g: NavGuidance): Boolean {
         if (!startsHere(g)) return switched(before, g, ROAD_M)

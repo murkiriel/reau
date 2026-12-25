@@ -735,6 +735,26 @@ class DashManeuverDistanceTest {
     }
 
     @Test
+    fun `a departure that comes when the card on the dash is already a turn of the new route shows its pin, the turn is not held in the compass's place`() {
+        val releases = mapOf<String, () -> Unit>(
+            "its wait ran out in silence" to { now += 3_100 },
+            "its wait ran out with another turn said, which waits" to { after(3_100, g(ARRIVAL, 460)) },
+            "its distance was said again" to { session.onDistanceSettled() },
+        )
+        for ((why, release) in releases) {
+            after(1_000, NavGuidance.INACTIVE)
+            after(1_000, g(LEFT, 460))
+            after(1_000, g(LEFT, 460, rerouting = true))
+            after(300, g(RIGHT, 460))
+            assertEquals(why, COMPASS to 460, shown())
+            release()
+            assertEquals("$why: the turn's card is on the dash", RIGHT_ARROW to 460, shown())
+            after(100, g(DEPARTURE, 0))
+            assertEquals(why, DashManeuverGlyphs.DEPART to 0, shown())
+        }
+    }
+
+    @Test
     fun `a distance said again during a recalculation is the old route's, and the wait after it goes on`() {
         after(0, g(LEFT, 240))
         after(1_000, g(LEFT, 240, rerouting = true))

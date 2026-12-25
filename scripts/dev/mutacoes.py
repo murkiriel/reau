@@ -21403,6 +21403,12 @@ MUTATIONS += [
 
 # The departure at 0 m of the route a recalculation gives waits on the compass, on the dash as on the Pod.
 MUTATIONS += [
+    ("Painel partida da rota recalculada: a espera vencida deixa a curva no lugar da bússola", DASHWAITFILE,
+     "if (departingSinceMs == NEVER && expired(now)) recalculated = false", "if (departingSinceMs == NEVER && expired(now)) Unit", ["DashManeuverDistanceTest"]),
+    ("Painel partida da rota recalculada: a espera que sobrou solta a bússola da partida", DASHWAITFILE,
+     "departingSinceMs == NEVER && expired(now)", "expired(now)", ["DashManeuverDistanceTest"]),
+    ("Painel partida da rota recalculada: a distância dita de novo deixa a curva no lugar da bússola", DASHWAITFILE,
+     "super.settle().also { if (it) recalculated = false }", "super.settle()", ["DashManeuverDistanceTest"]),
     ("Painel partida da rota recalculada: a bússola não é guardada", DASHWAITFILE,
      "maxOf(if (waits) leftMs(now) ?: 0L else 0L, departureLeftMs(guidance, waits, now))", "departureLeftMs(guidance, waits, now).let { if (waits) leftMs(now) ?: 0L else 0L }", ["DashManeuverDistanceTest"]),
     ("Painel partida da rota recalculada: a partida sem recálculo também perde o pino", DASHWAITFILE,
