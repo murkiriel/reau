@@ -14,10 +14,12 @@ internal data class VideoTrials(
     val videoNumbers: Boolean = false,
     /** [DashTrial.LIGHT_KEYFRAMES]: the keyframe's cap is [com.reau.app.dash.video.KeyframeCap.LIGHT_CAP_BYTES]. */
     val lightKeyframes: Boolean = false,
+    /** [DashTrial.PICTURE_SOONER]: a small packet after each picture. */
+    val pictureSooner: Boolean = false,
 ) {
     /** The ride log's line at the start of each video: what is being tried in it and the numbers it starts from. */
     fun startLine(rtp: RtpContinuity.Start): String =
-        "video trials: video_numbers=${onOff(videoNumbers)} light_keyframes=${onOff(lightKeyframes)}; " +
+        "video trials: video_numbers=${onOff(videoNumbers)} light_keyframes=${onOff(lightKeyframes)} picture_sooner=${onOff(pictureSooner)}; " +
             "rtp numbers ${if (rtp.continued) "continued" else "new"}, first sequence ${rtp.numbers.nextSeq}"
 
     private fun onOff(on: Boolean) = if (on) "on" else "off"
@@ -26,6 +28,7 @@ internal data class VideoTrials(
         fun now() = VideoTrials(
             videoNumbers = DashTrials.on(DashTrial.VIDEO_NUMBERS),
             lightKeyframes = DashTrials.on(DashTrial.LIGHT_KEYFRAMES),
+            pictureSooner = DashTrials.on(DashTrial.PICTURE_SOONER),
         )
     }
 }

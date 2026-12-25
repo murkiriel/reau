@@ -67,10 +67,16 @@ class RtpPacketizer(
     companion object {
         private const val MAX_PAYLOAD = 1380
         private const val PT = 96
+
+        /** An access unit delimiter (NAL type 9) and nothing else: no picture in it, so it decodes to nothing. */
+        private val DELIMITER = byteArrayOf(0x09, 0xF0.toByte())
     }
 
     // What is added to this stream's frame times: 0 for new numbers; for continued ones, set by the first frame.
     private var shiftMs: Long? = if (continued) null else 0L
+
+    // The time of the last packet of a picture, for [closePicture].
+    private var lastTs: Long? = null
 
     /**
      * Packetize a single NAL unit.
@@ -83,11 +89,21 @@ class RtpPacketizer(
         val ms = wallClockMs + shift
         numbers.stamped(ms)
         val ts = (numbers.tsBase + ms * 90L) and 0xFFFFFFFFL
+        lastTs = ts
         if (nal.size <= MAX_PAYLOAD) {
             emit(nal, marker = endOfAU, ts = ts)
         } else {
             fuA(nal, endOfAU, ts)
         }
+    }
+
+    /**
+     * A packet of its own right after a picture's last one ([com.reau.app.dash.DashTrial.PICTURE_SOONER]): the next number of the sequence, the marker, and a time one tick (1/90 ms)
+     * after the picture's, so it is neither the picture's time nor the next picture's, which is at least a millisecond later. It carries only [DELIMITER]. Nothing before the first picture.
+     */
+    fun closePicture() {
+        val ts = lastTs ?: return
+        emit(DELIMITER, marker = true, ts = (ts + 1) and 0xFFFFFFFFL)
     }
 
     private fun fuA(nal: ByteArray, endOfAU: Boolean, ts: Long) {

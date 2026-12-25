@@ -2534,7 +2534,7 @@ MUTATIONS = [
     ('AdvancedSection 04/12: o grupo do Dev não tem a linha da reação nova', 'app/src/main/java/com/reau/app/ui/AdvancedSection.kt', '        ModeRow(Advanced.QUIET_REACTION, Serves.DASH) { QuietReaction(s, change, mode(Serves.DASH)) },\n', '', ['AdvancedGroupTest', 'QuietReactionSettingTest']),
     ('AdvancedSection 04/12: a release tem a linha da reação nova', 'app/src/main/java/com/reau/app/ui/AdvancedSection.kt', '    return rows.filter { it.tag in shown }', '    return rows.filter { it.tag in shown || it.tag == Advanced.QUIET_REACTION }', ['AdvancedGroupTest', 'QuietReactionSettingTest']),
     ('VideoLoop 04/12: o laço novo nasce com a saída segurada', MAIN + 'stream/VideoLoop.kt',
-     '        out.switchTo(fresh)\n        outputFailing = false\n', '        out.switchTo(fresh)\n        out.suspend()\n        outputFailing = false\n', ['SilenceHoldTest']),
+     '        out.switchTo(fresh)\n        forgetFailures()\n', '        out.switchTo(fresh)\n        out.suspend()\n        forgetFailures()\n', ['SilenceHoldTest']),
     ('RtpOutput 04/12: a saída nasce segurada', MAIN + 'stream/RtpOutput.kt',
      '    private var suspended = false\n', '    private var suspended = true\n', ['RtpOutputSuspendTest', 'SilenceHoldTest']),
     ('QuietGrace 04/12: a espera dura 75 s e não 80', MAIN + 'dash/QuietGrace.kt',
@@ -21476,6 +21476,19 @@ MUTATIONS += [
     ("Teto menor: a chave é lida de outra", MAIN + "stream/VideoTrials.kt", "lightKeyframes = DashTrials.on(DashTrial.LIGHT_KEYFRAMES)", "lightKeyframes = DashTrials.on(DashTrial.VIDEO_NUMBERS)", _LK),
     ("Imagens completas: a linha do minuto não sai", MAIN + "stream/VideoTrials.kt", "if (nowMs - start < everyMs) return null", "return null", _LK),
     ("Imagens completas: o minuto não recomeça", MAIN + "stream/VideoTrials.kt", "            window = Sizes()\n", "", _LK),
+]
+
+# Painel, chave "pacote depois de cada imagem" (DashTrial.PICTURE_SOONER).
+_PS = ["PictureSoonerTrialTest"]
+MUTATIONS += [
+    ("Pacote após a imagem: com o mesmo tempo da imagem", MAIN + "dash/video/RtpPacketizer.kt", "ts = (ts + 1) and 0xFFFFFFFFL)", "ts = ts)", _PS),
+    ("Pacote após a imagem: sem a marca", MAIN + "dash/video/RtpPacketizer.kt", "emit(DELIMITER, marker = true,", "emit(DELIMITER, marker = false,", _PS),
+    ("Pacote após a imagem: não é um delimitador", MAIN + "dash/video/RtpPacketizer.kt", "byteArrayOf(0x09, 0xF0.toByte())", "byteArrayOf(0x41, 0xF0.toByte())", _PS),
+    ("Pacote após a imagem: vai com a chave desligada", MAIN + "stream/RtpOutput.kt", "!closePictures || packetsMade <= packetsBefore", "packetsMade <= packetsBefore", _PS),
+    ("Pacote após a imagem: vai sem imagem nenhuma", MAIN + "stream/RtpOutput.kt", "!closePictures || packetsMade <= packetsBefore", "!closePictures", _PS),
+    ("Pacote após a imagem: entra na conta dos pacotes da imagem", MAIN + "stream/RtpOutput.kt", "            return@RtpPacketizer\n", "", _PS),
+    ("Pacote após a imagem: o laço ignora a chave", MAIN + "stream/VideoLoop.kt", "closePictures = trials.pictureSooner,", "closePictures = false,", _PS),
+    ("Pacote após a imagem: a chave é lida de outra", MAIN + "stream/VideoTrials.kt", "pictureSooner = DashTrials.on(DashTrial.PICTURE_SOONER)", "pictureSooner = DashTrials.on(DashTrial.LIGHT_KEYFRAMES)", _PS),
 ]
 
 if __name__ == "__main__":

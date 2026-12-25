@@ -297,6 +297,7 @@ internal class VideoLoop(
             log = log,
             sendSpaced = spacedSender(g),
             rtp = rtp,
+            closePictures = trials.pictureSooner,
             sendRtp = { packet ->
                 dash.sendRtp(packet)
                 packetOut(g)
@@ -305,9 +306,7 @@ internal class VideoLoop(
         reportCodecsOfNextEncoder = true
         val fresh = buildEncoder(out, g.encoderFps, g.activeBitrateBps, g.encoderKeyframeSec) ?: return startAtFullFrame(rec)
         out.switchTo(fresh)
-        outputFailing = false
-        failedPolls = 0
-        lastWithheldAskMs = null
+        forgetFailures()
         output = out
         recorder = rec
         encoder = fresh
@@ -371,6 +370,13 @@ internal class VideoLoop(
     private fun panelHeardAgoMs(): Long? {
         val now = MonotonicClock.nowMs()
         return if (DashHeard.wifiLostAgoMs(now) != null) null else DashHeard.agoMs(now)
+    }
+
+    /** A stream that starts has no failure behind it. */
+    private fun forgetFailures() {
+        outputFailing = false
+        failedPolls = 0
+        lastWithheldAskMs = null
     }
 
     /** What is being tried on the dash in the stream about to start, read once, with what each try keeps for it. */
@@ -452,7 +458,7 @@ internal class VideoLoop(
     private fun keyframeWentOut(bytes: Int, packets: Int) {
         dash.keyframeSent(bytes, packets)
         onKeyframeOut()
-        fullPictures.add(bytes, SystemClock.elapsedRealtime())?.let { log("$it, ${keyframeCap.text()}") }
+        fullPictures.add(bytes, SystemClock.elapsedRealtime())?.let { log("$it, ${keyframeCap.text()}, picture closers so far ${output?.picturesClosed ?: 0}") }
     }
 
     /** The stream is a restart: its first keyframes are asked small and climb ([KeyframeCap.startRamp]); the ride log says so. */
@@ -547,6 +553,7 @@ internal class VideoLoop(
         // What the transitions of the stream made of its keyframes (R01), against the cap.
         transitions.summary()?.let(log)
         fullPictures.total()?.let { log("$it, ${keyframeCap.text()} at the end") }
+        output?.picturesClosed?.takeIf { it > 0 }?.let { log("picture closers sent: $it") }
         // What the big frames made of it, with "Conter quadros grandes" on (R01, 11/12/2026).
         output?.bigFramesLine()?.let(log)
         com.reau.app.data.ProjectionSummary.current.streaming(on = false, SystemClock.elapsedRealtime(), owner = this)

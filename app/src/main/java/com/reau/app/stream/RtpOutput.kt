@@ -48,6 +48,8 @@ internal class RtpOutput(
     private val sendSpaced: ((ByteArray, Long) -> Unit)? = null,
     /** What the stream's packets are numbered from. */
     private val rtp: RtpContinuity.Start = RtpContinuity.Start(RtpNumbers(), continued = false),
+    /** Whether each picture is followed by a small packet of its own ([RtpPacketizer.closePicture]); not counted among the picture's packets, nor spaced. */
+    private val closePictures: Boolean = false,
     private val sendRtp: (ByteArray) -> Unit,
 ) {
 
@@ -71,7 +73,18 @@ internal class RtpOutput(
     private var frameFirstPacket = 0
     private var frameFirstNs = NO_PACKET
 
+    // The packet going out is the one after a picture: it goes as it is, outside the picture's counts and gaps.
+    private var closing = false
+
+    /** Packets sent after pictures so far ([closePictures]); read without the monitor. */
+    @Volatile var picturesClosed = 0
+        private set
+
     private val packetizer = RtpPacketizer(rtp.numbers, rtp.continued) { packet ->
+        if (closing) {
+            sendRtp(packet)
+            return@RtpPacketizer
+        }
         watchGap()
         val spaced = sendSpaced
         // Before the first packet of the frame there is nothing to be further apart from.
@@ -209,6 +222,8 @@ internal class RtpOutput(
         val extraGapNs = frameExtraGapNs
         nalProcessor.process(annexB)
         frameExtraGapNs = 0L
+        // After the whole picture, all its slices: only when something of it went out.
+        closePicture(packetsBefore)
         publishGaps()
         logSps()
         if (nalProcessor.withheldIdr != withheldBefore) {
@@ -236,6 +251,18 @@ internal class RtpOutput(
             shape.add(now, annexB.size, packetsMade - packetsBefore, key, nalProcessor.lastSlices)
             shapeText = shape.line()
             shape.periodicLine(now)?.let { log?.invoke(withGaps(it)) }
+        }
+    }
+
+    /** The packet after a picture ([closePictures]), when something of it went out since there were [packetsBefore] packets. */
+    private fun closePicture(packetsBefore: Int) {
+        if (!closePictures || packetsMade <= packetsBefore) return
+        closing = true
+        try {
+            packetizer.closePicture()
+            picturesClosed++
+        } finally {
+            closing = false
         }
     }
 
