@@ -21401,5 +21401,33 @@ MUTATIONS += [
      "                    if (true) {\n                        if (disconnecting) Log.i(TAG, \"RX loop stopped", ["DashSessionOneFailureTest"]),
 ]
 
+# The departure at 0 m of the route a recalculation gives waits on the compass, on the dash as on the Pod.
+MUTATIONS += [
+    ("Painel partida da rota recalculada: a bússola não é guardada", DASHWAITFILE,
+     "maxOf(if (waits) leftMs(now) ?: 0L else 0L, departureLeftMs(guidance, waits, now))", "departureLeftMs(guidance, waits, now).let { if (waits) leftMs(now) ?: 0L else 0L }", ["DashManeuverDistanceTest"]),
+    ("Painel partida da rota recalculada: a partida sem recálculo também perde o pino", DASHWAITFILE,
+     "val departing = recalculated && going", "val departing = going", ["DashManeuverDistanceTest"]),
+    ("Painel partida da rota recalculada: a partida com distância própria continua guardada", DASHWAITFILE,
+     " && guidance.distanceToManeuverMeters <= 0", "", ["DashManeuverDistanceTest"]),
+    ("Painel partida da rota recalculada: qualquer manobra a 0 m é guardada", DASHWAITFILE,
+     "going && guidance.maneuverType == NavigationType.DEPART.number &&", "going &&", ["DashManeuverDistanceTest"]),
+    ("Painel partida da rota recalculada: a manobra velha dita de novo faz esquecer o recálculo", DASHWAITFILE,
+     "guidance.rerouting || recalculated && waits)", "guidance.rerouting)", ["DashManeuverDistanceTest"]),
+    ("Painel partida da rota recalculada: o recálculo nunca é esquecido", DASHWAITFILE,
+     "guidance.rerouting || recalculated && waits)", "guidance.rerouting || recalculated)", ["DashManeuverDistanceTest"]),
+    ("Painel partida da rota recalculada: o tempo conta já durante o recálculo", DASHWAITFILE,
+     "val going = guidance.active && !guidance.rerouting", "val going = guidance.active", ["DashManeuverDistanceTest"]),
+    ("Painel partida da rota recalculada: cada mensagem recomeça o tempo", DASHWAITFILE,
+     "if (departingSinceMs == NEVER) departingSinceMs = now", "departingSinceMs = now", ["DashManeuverDistanceTest"]),
+    ("Painel partida da rota recalculada: o tempo de uma partida vale para a seguinte", DASHWAITFILE,
+     "            departingSinceMs = NEVER\n            return 0L", "            return 0L", ["DashManeuverDistanceTest"]),
+    ("Painel partida da rota recalculada: a bússola não tem fim", DASHWAITFILE,
+     "(departingSinceMs + DEPARTURE_MS - now).coerceAtLeast(0L)", "DEPARTURE_MS", ["DashManeuverDistanceTest"]),
+    ("Painel partida da rota recalculada: a bússola dura só o tempo de uma manobra", DASHWAITFILE,
+     "DEPARTURE_MS = 8_000L", "DEPARTURE_MS = 3_100L", ["DashManeuverDistanceTest"]),
+    ("Painel partida da rota recalculada: o 0 m dito de novo solta a bússola", DASHWAITFILE,
+     "departingSinceMs == NEVER && super.settle()", "super.settle()", ["DashManeuverDistanceTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

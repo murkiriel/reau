@@ -610,19 +610,128 @@ class DashManeuverDistanceTest {
     }
 
     @Test
-    fun `the departure of the new route goes as soon as its 0 m is said, and the one of the route left behind does not come back`() {
+    fun `the departure of the new route says no distance at 0 m, and the compass stays until the first maneuver has one`() {
         after(0, g(LEFT, 460))
         after(1_000, g(LEFT, 460, rerouting = true))
         after(300, g(LEFT, 460))
         after(40, g(DEPARTURE, 460))
         assertEquals("still the turn's distance", COMPASS to 460, shown())
         after(4, g(DEPARTURE, 0))
-        assertEquals(DashManeuverGlyphs.DEPART to 0, shown())
+        assertEquals(COMPASS to 460, shown())
+        session.onDistanceSettled()
+        assertEquals("said again, it is no more of a distance", COMPASS to 460, shown())
+        now += 7_999
+        assertEquals(COMPASS to 460, shown())
+        now += 1
+        assertEquals("not for ever", DashManeuverGlyphs.DEPART to 0, shown())
         after(500, g(DEPARTURE, 0, rerouting = true))
         after(300, g(DEPARTURE, 0))
         assertEquals(COMPASS to 0, shown())
         after(40, g(RIGHT, 300))
         assertEquals(RIGHT_ARROW to 300, shown())
+    }
+
+    @Test
+    fun `the departure that comes after the old maneuver said again after a recalculation keeps the compass too`() {
+        after(0, g(LEFT, 106))
+        after(1_000, g(LEFT, 106, rerouting = true))
+        after(300, g(LEFT, 106))
+        after(5, g(DEPARTURE, 106))
+        after(30, g(DEPARTURE, 0))
+        assertEquals(COMPASS to 106, shown())
+        after(1_400, g(RIGHT, 0))
+        assertEquals("the new route's first turn waits for its distance", COMPASS to 106, shown())
+        after(40, g(RIGHT, 350))
+        assertEquals(RIGHT_ARROW to 350, shown())
+    }
+
+    /** A recalculation, then the departure of the route it gives, at 0 m: the compass is in its place. */
+    private fun departingAfterARecalculation() {
+        after(0, g(LEFT, 460))
+        after(1_000, g(LEFT, 460, rerouting = true))
+        after(300, g(DEPARTURE, 0))
+        assertEquals(COMPASS to 460, shown())
+    }
+
+    @Test
+    fun `the departure of a route with no recalculation before it shows its pin at 0 m at once, the first card of the route included`() {
+        after(0, g(DEPARTURE, 0))
+        assertEquals(DashManeuverGlyphs.DEPART to 0, shown())
+        assertAsEver("a new route")
+        after(1_000, g(LEFT, 90))
+        after(1_000, g(LEFT, 90, rerouting = true))
+        after(300, NavGuidance.INACTIVE)
+        after(300, g(DEPARTURE, 0))
+        assertEquals("the recalculation was of the route that ended", DashManeuverGlyphs.DEPART to 0, shown())
+    }
+
+    @Test
+    fun `a departure of the new route that gets a distance of its own goes at once with it, and a 0 m after that is a departure's`() {
+        departingAfterARecalculation()
+        after(2_000, g(DEPARTURE, 80))
+        assertEquals(DashManeuverGlyphs.DEPART to 80, shown())
+        assertAsEver("its own distance")
+        after(1_000, g(DEPARTURE, 0))
+        assertEquals(DashManeuverGlyphs.DEPART to 0, shown())
+    }
+
+    @Test
+    fun `the end of the route while the departure is held ends the card at once, and the next departure shows its pin`() {
+        departingAfterARecalculation()
+        after(1_000, NavGuidance.INACTIVE)
+        assertNull(session.navPacketNow())
+        after(100, g(DEPARTURE, 0))
+        assertEquals(DashManeuverGlyphs.DEPART to 0, shown())
+        assertAsEver("a new route")
+    }
+
+    @Test
+    fun `another recalculation while the departure is held shows its compass, and the departure after it has the whole time again`() {
+        departingAfterARecalculation()
+        after(5_000, g(DEPARTURE, 0, rerouting = true))
+        assertEquals(COMPASS to 0, shown())
+        after(300, g(DEPARTURE, 0))
+        now += 7_999
+        assertEquals(COMPASS to 0, shown())
+        now += 1
+        assertEquals(DashManeuverGlyphs.DEPART to 0, shown())
+    }
+
+    @Test
+    fun `what else is said while the departure is held does not give it more time`() {
+        departingAfterARecalculation()
+        after(5_000, g(DEPARTURE, 0, total = 4_990))
+        now += 2_999
+        assertEquals(COMPASS, shown().first)
+        now += 1
+        assertEquals(DashManeuverGlyphs.DEPART to 0, shown())
+        after(1_000, g(DEPARTURE, 0, total = 4_980))
+        assertEquals("and it is not held again", DashManeuverGlyphs.DEPART to 0, shown())
+    }
+
+    @Test
+    fun `a link that comes back while the departure is held repeats no card of the old one`() {
+        departingAfterARecalculation()
+        session.disconnect()
+        assertNull(session.navPacketNow())
+        session.onDistanceSettled()
+        assertNull(session.navPacketNow())
+        after(1_000, g(DEPARTURE, 0))
+        assertEquals("nothing before it on this link to keep", DashManeuverGlyphs.DEPART to 0, shown())
+        after(1_000, g(RIGHT, 300))
+        assertEquals(RIGHT_ARROW to 300, shown())
+    }
+
+    @Test
+    fun `once the departure is over a distance said again lets the next turn go, as ever`() {
+        departingAfterARecalculation()
+        after(1_000, g(RIGHT, 0))
+        assertEquals(COMPASS to 460, shown())
+        session.onDistanceSettled()
+        assertEquals(RIGHT_ARROW to 0, shown())
+        after(1_000, g(LEFT, 0))
+        session.onDistanceSettled()
+        assertEquals("and the one after it", LEFT_ARROW to 0, shown())
     }
 
     @Test

@@ -81,7 +81,7 @@ internal abstract class DistanceWait(private val limitMs: Long) {
      * The distance of [said] is to be taken as its maneuver's own ([SettledDistance]): the wait going on ends, and whether none goes on. Not during a recalculation, whose wait has not begun to count, nor
      * one of the maneuver it gives back: with the old distance said again between two recalculations, the arrow left behind would show for an instant before the compass is back.
      */
-    fun settle(): Boolean {
+    open fun settle(): Boolean {
         if (!said.rerouting && limit() != RECALCULATED_LIMIT_MS) oldMeters = NONE
         return oldMeters == NONE
     }
