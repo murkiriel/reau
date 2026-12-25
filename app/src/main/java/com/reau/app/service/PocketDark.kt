@@ -23,6 +23,8 @@ import java.util.Locale
  *   lowest reading since the dark began plus [RELATIVE_MARGIN_LUX], and over [ENTER_LUX]): taking the phone out of the pocket in the street at night is 4 to 8 lux, never 10;
  * - a long swipe on the black screen ([swipe], see [PocketSwipe]) takes it out and holds it off for [SUSPEND_MS], whatever the light: the way out that never depends on a sensor;
  * - between the marks nothing changes (hysteresis), so a reading that wobbles around one of them does not make the screen blink;
+ * - the night's way out has no mark of its own to hold it: after it, the dark has to last [REARM_MS], not [ENTER_AFTER_MS], to go in again, until a reading of
+ *   [EXIT_LUX] or more, or the end of the lock. A light that wobbles just over [ENTER_LUX] then leaves the screen lit; only dark stretches of [REARM_MS] still black it;
  * - a notice that needs the rider's eyes ([notice]: Android Auto stopped answering and the steps to repair it are on the screen, 0.4.1) takes it out and keeps it out for
  *   as long as the notice is up, whatever the light says: a black screen is where it could not be read.
  *
@@ -125,6 +127,10 @@ internal class PocketDark(
     private var floorLux: Float? = null
     private var darkSinceMs: Long? = null
     private var inSinceMs = 0L
+
+    /** It last went out by the night's rise, and no [exitLux] was read since: the dark has to last longer to go in again. */
+    private var afterRise = false
+    private val darkNeededMs get() = if (afterRise) rearmMs else enterAfterMs
     private var suspendedUntilMs = Long.MIN_VALUE
     private var lastNear: Boolean? = null
 
@@ -135,6 +141,7 @@ internal class PocketDark(
     fun light(value: Float, nowMs: Long, proximityNear: Boolean?): Change? {
         val uncovered = track(proximityNear, nowMs)
         lux = value
+        if (value >= exitLux) afterRise = false
         if (dark) {
             floorLux = minOf(floorLux ?: value, value)
             return leave(value, nowMs)
@@ -159,6 +166,7 @@ internal class PocketDark(
             else -> return null
         }
         dark = false
+        afterRise = change is Change.Rise
         darkSinceMs = null
         floorLux = null
         return change
@@ -206,7 +214,7 @@ internal class PocketDark(
         return when {
             noticeUp -> null
             dark || since == null || value == null -> null
-            nowMs < suspendedUntilMs || nowMs - since < enterAfterMs -> null
+            nowMs < suspendedUntilMs || nowMs - since < darkNeededMs -> null
             else -> {
                 dark = true
                 inSinceMs = nowMs
@@ -221,7 +229,7 @@ internal class PocketDark(
         // A notice up holds the plan B off whatever the clock says ([enter]): there is nothing to look at, and a 0 here would have the screen post the look again every
         // few milliseconds for as long as the notice lasts (the phone in a pocket, the repair not made).
         if (dark || noticeUp) return null
-        return maxOf(since + enterAfterMs, suspendedUntilMs).minus(nowMs).coerceAtLeast(0L)
+        return maxOf(since + darkNeededMs, suspendedUntilMs).minus(nowMs).coerceAtLeast(0L)
     }
 
     /** A touch on the lock screen at [nowMs]: the phone is in a hand, so the dark starts to be counted again. Nothing when the plan B is in (it takes no touch). */
@@ -277,6 +285,7 @@ internal class PocketDark(
         floorLux = null
         lux = null
         lastNear = null
+        afterRise = false
     }
 
     companion object {
@@ -292,13 +301,13 @@ internal class PocketDark(
         /** The lux added to [RELATIVE_FACTOR] times the floor: from a pocket's 0 lux, 3 lux and a little is a street at night; with a floor of 1, 5. */
         const val RELATIVE_MARGIN_LUX = 3f
 
-        /** The dark has to last this long, with no break and no touch. */
+        /** The dark has to last this long, with no break and no touch ([REARM_MS] after the night's way out). */
         const val ENTER_AFTER_MS = 5_000L
 
         /** After the power button, or the long swipe, the plan B is held off for this long. */
         const val SUSPEND_MS = 60_000L
 
-        /** After the proximity goes from near to far (the phone out of the pocket) the plan B is held off for this long. */
+        /** After the proximity goes from near to far (the phone out of the pocket) the plan B is held off for this long; after the night's way out, the dark has to last it. */
         const val REARM_MS = 15_000L
     }
 }

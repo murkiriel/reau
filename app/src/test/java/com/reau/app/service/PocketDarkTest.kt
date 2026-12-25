@@ -302,6 +302,80 @@ class PocketDarkTest {
         assertFalse(p.dark)
     }
 
+    /** At night, in: 0 lux in the pocket for five seconds, then 4 lux at 6 s, out by the rise. */
+    private fun outByTheRise(): PocketDark = PocketDark().also { p ->
+        p.readings(0f, from = 0, forMs = 5_000)
+        assertTrue(p.light(4f, 6_000, far) is PocketDark.Change.Rise)
+    }
+
+    @Test
+    fun `light wobbling at the limit does not blink the screen, black once and lit from then on`() {
+        val p = PocketDark()
+        val changes = mutableListOf<PocketDark.Change>()
+        // Ten turns of 0 lux for ten seconds and then 4 lux, over the 3 of the entry mark and under the 10 of the light.
+        repeat(10) { turn ->
+            val at = turn * 10_500L
+            changes += p.readings(0f, from = at, forMs = 10_000)
+            p.light(4f, at + 10_500 - 250, far)?.let { changes += it }
+        }
+        assertEquals(listOf(PocketDark.Change.In::class, PocketDark.Change.Rise::class), changes.map { it::class })
+        assertFalse(p.dark)
+    }
+
+    @Test
+    fun `after the rise the dark has to last fifteen seconds to go in again, and the look is asked for then`() {
+        val p = outByTheRise()
+        assertNull(p.light(0f, 10_000, far))
+        assertEquals(15_000L, p.msUntilLook(10_000))
+        assertNull(p.look(24_999, far))
+        assertTrue(p.look(25_000, far) is PocketDark.Change.In)
+        // The night's way out works again, and leaves the same longer wait behind it.
+        assertTrue(p.light(4f, 26_000, far) is PocketDark.Change.Rise)
+        p.light(0f, 30_000, far)
+        assertNull(p.look(44_999, far))
+        assertTrue(p.look(45_000, far) is PocketDark.Change.In)
+    }
+
+    @Test
+    fun `ten lux after the rise is the light for good, and the dark takes five seconds again`() {
+        val p = outByTheRise()
+        assertNull(p.light(10f, 8_000, far))
+        p.light(0f, 10_000, far)
+        assertEquals(5_000L, p.msUntilLook(10_000))
+        assertTrue(p.look(15_000, far) is PocketDark.Change.In)
+        // Just under it, a lamp of the street, is not: the fifteen seconds stay.
+        val q = outByTheRise()
+        q.light(9.9f, 8_000, far)
+        q.light(0f, 10_000, far)
+        assertEquals(15_000L, q.msUntilLook(10_000))
+    }
+
+    @Test
+    fun `the end of the lock forgets the rise`() {
+        val p = outByTheRise()
+        p.ended()
+        p.light(0f, 10_000, far)
+        assertEquals(5_000L, p.msUntilLook(10_000))
+        assertTrue(p.look(15_000, far) is PocketDark.Change.In)
+    }
+
+    @Test
+    fun `the other ways out leave the five seconds as they were`() {
+        val p = PocketDark()
+        p.readings(0f, from = 0, forMs = 5_000)
+        assertTrue(p.light(12f, 6_000, far) is PocketDark.Change.Light)
+        p.light(0f, 7_000, far)
+        assertEquals(5_000L, p.msUntilLook(7_000))
+    }
+
+    @Test
+    fun `a wobble right on the entry mark never takes it out, the pocket read three lux`() {
+        val p = PocketDark()
+        p.readings(2.9f, from = 0, forMs = 5_000)
+        repeat(20) { assertNull(p.light(if (it % 2 == 0) 3.1f else 2.9f, 6_000L + it * 1_000, far)) }
+        assertTrue(p.dark)
+    }
+
     @Test
     fun `a break in the dark starts the five seconds again`() {
         val p = PocketDark()
