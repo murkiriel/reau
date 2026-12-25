@@ -362,6 +362,8 @@ object InfoRing {
         return when {
             forecast.current?.weatherCode in THUNDER_CODES || past?.code in THUNDER_CODES -> 0
             soon == null -> null
+            // Its quarter already began: it is now, as the rain page has it ([wetQuarterNow]).
+            !soon.end.minusMinutes(QUARTER_MIN).isAfter(now) -> 0
             else -> wholeMinutes(minutesUntil(now, soon.end)).takeIf { it <= LOOK_AHEAD_MIN }
         }
     }

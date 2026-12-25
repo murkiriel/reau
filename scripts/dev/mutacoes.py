@@ -20679,6 +20679,10 @@ MUTATIONS += [
      "!at.isBefore(quarter.end) && ", "", ["InfoRingTest"]),
     ("Anel 25/12: com os quartos todos passados o céu diz 'sem chuva'", MAIN + "weather/InfoRing.kt",
      "quarters(forecast).any { it.end.isAfter(now) }", "forecast.minutely.isNotEmpty()", ["InfoRingTest"]),
+    ("Anel 25/12: a trovoada do quarto em curso ainda conta minutos", MAIN + "weather/InfoRing.kt",
+     "!soon.end.minusMinutes(QUARTER_MIN).isAfter(now) -> 0", "false -> 0", ["InfoRingTest"]),
+    ("Anel 25/12: a trovoada só é agora depois do instante em que o quarto começa", MAIN + "weather/InfoRing.kt",
+     "!soon.end.minusMinutes(QUARTER_MIN).isAfter(now) -> 0", "soon.end.minusMinutes(QUARTER_MIN).isBefore(now) -> 0", ["InfoRingTest"]),
 ]
 
 

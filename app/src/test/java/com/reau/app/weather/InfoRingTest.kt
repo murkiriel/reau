@@ -323,6 +323,19 @@ class InfoRingTest {
         assertNull(far.firstOrNull { it.kind == RingKind.THUNDER })
     }
 
+    @Test
+    fun `a storm in the quarter that holds the present moment is now, as the rain page says of its rain`() {
+        fun at(time: String) = InfoRing.pages(
+            forecast(minutely = dry.map { if (it.timeIso.endsWith("12:30")) q("12:30", 0.4, code = 95) else it }),
+            null, LocalDateTime.parse("2026-10-26T$time"), true, WeatherUnits(), words,
+        )
+        assertEquals("em 16 min", line(page(RingKind.THUNDER, at("12:14"))))
+        for (time in listOf("12:15", "12:20", "12:29")) {
+            assertEquals(time, "trovoada", line(page(RingKind.THUNDER, at(time))))
+            assertNotNull(time, at(time).firstOrNull { it.kind == RingKind.RAIN_NOW })
+        }
+    }
+
     // UV and air.
 
     @Test
