@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
  * driving side goes: counter-clockwise in right-hand traffic, clockwise in left-hand), ferries, arrivals. Anything else is the hidden bubble here, which the session never
  * sends while guiding (DashSession.ringManeuver keeps the last drawable maneuver); rerouting shows the spinning
  * compass. Distances under a kilometre go in metres, from there in tenths of a kilometre; with the dash in miles ([distance]'s imperial) in feet
- * up to 550 of them and then in tenths of a mile.
+ * and tenths of a mile, rounded ([NavUnits.imperialDistance]).
  */
 object AaManeuvers {
     /** What the dash's nav packet carries ([com.reau.app.dash.DashSession.updateNavInfo]). */
@@ -26,6 +26,8 @@ object AaManeuvers {
         val remainingSeconds: Long = DashCommands.REMAINING_OMIT,
         /** The glyph of the maneuver after the next, [DashCommands.NEXT_MANEUVER_NONE] for none. */
         val next: Int = DashCommands.NEXT_MANEUVER_NONE,
+        /** The metres to the turn when [primaryDist] is rounded feet, else null. */
+        val primaryMeters: Int? = null,
     )
 
     /** The scanned catalog's ferry and railway-crossing glyphs ([DashManeuverGlyphs.describe] 0x3E, 0x3F). */
@@ -33,8 +35,6 @@ object AaManeuvers {
     private const val RAIL = 0x3F
     private const val ONE_KM = 1_000
 
-    /** With the dash in miles, up to this many feet the distance goes in feet, above it in tenths of a mile. */
-    private const val FEET_LIMIT = 550
     private const val FIELD_MAX = 0xFFFF
 
     // Android Auto's NavigationType numbers, by what the dash draws for them.
@@ -104,7 +104,7 @@ object AaManeuvers {
 
     /**
      * [meters] as the dash's (value, unit); unknown (negative) is 0 m, or 0 ft when [imperial]. Metric: metres under a kilometre, from there
-     * tenths of a kilometre. Imperial (the dash in miles): feet up to 550 of them, above that tenths of a mile.
+     * tenths of a kilometre. Imperial (the dash in miles): the feet and miles of [NavUnits.imperialDistance].
      */
     fun distance(meters: Int, imperial: Boolean = false): Pair<Int, Int> = when {
         imperial -> imperialDistance(meters)
@@ -114,11 +114,11 @@ object AaManeuvers {
     }
 
     private fun imperialDistance(meters: Int): Pair<Int, Int> {
-        val feet = meters.coerceAtLeast(0) * DashCommands.FEET_PER_METRE
-        return if (feet <= FEET_LIMIT) {
-            feet.roundToInt() to DashCommands.NAV_UNIT_FEET
+        val shown = NavUnits.imperialDistance(meters)
+        return if (shown.feet) {
+            shown.value to DashCommands.NAV_UNIT_FEET
         } else {
-            (meters / DashCommands.METRES_PER_MILE_TENTH).roundToInt().coerceAtMost(FIELD_MAX) to DashCommands.NAV_UNIT_MILE_TENTHS
+            shown.value.coerceAtMost(FIELD_MAX) to DashCommands.NAV_UNIT_MILE_TENTHS
         }
     }
 
@@ -168,6 +168,8 @@ object AaManeuvers {
             guidance.road,
             guidance.timeToArrivalSeconds.takeIf { it >= 0 } ?: remainingFromEta(guidance.estimatedTimeAtArrival, now) ?: DashCommands.REMAINING_OMIT,
             next,
+            // The bar beside the arrow goes by the true metres: the feet are rounded to steps of 50.
+            guidance.distanceToManeuverMeters.coerceAtLeast(0).takeIf { primaryUnit == DashCommands.NAV_UNIT_FEET },
         )
     }
 }

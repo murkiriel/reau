@@ -1968,6 +1968,7 @@ private fun DashSession.showGuidance(guidance: NavGuidance, noNetwork: Boolean, 
             guidance.timeToArrivalSeconds.takeIf { it >= 0 } ?: com.reau.app.dash.protocol.DashCommands.REMAINING_OMIT, nav.next,
             clock = java.time.LocalTime.now(),
             keepMs = keepMs,
+            primaryMeters = nav.primaryMeters,
         )
     }
 }

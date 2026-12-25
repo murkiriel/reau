@@ -236,7 +236,7 @@ class DashSessionInfoTitleTest {
         // 0.4 km (km x 10 = 4) is 400 m: near. 0.5 km (5) is 500 m: far.
         assertEquals(STREET, atTheTurn(4, DashCommands.NAV_UNIT_KM_TENTHS))
         assertEquals("Chuva em 20 min", atTheTurn(5, DashCommands.NAV_UNIT_KM_TENTHS))
-        // 540 feet is 165 m: near (feet are shown below 550). 0.3 mile is 483 m: near. 0.4 mile is 644 m: far.
+        // 540 feet is 165 m: near (feet are shown up to 500). 0.3 mile is 483 m: near. 0.4 mile is 644 m: far.
         assertEquals(STREET, atTheTurn(540, DashCommands.NAV_UNIT_FEET))
         assertEquals(STREET, atTheTurn(3, DashCommands.NAV_UNIT_MILE_TENTHS))
         assertEquals("Chuva em 20 min", atTheTurn(4, DashCommands.NAV_UNIT_MILE_TENTHS))

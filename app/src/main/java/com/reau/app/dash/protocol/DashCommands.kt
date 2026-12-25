@@ -478,7 +478,7 @@ object DashCommands {
     const val NAV_UNIT_KM_TENTHS = 0x10   // distance field = km × 10
     const val NAV_UNIT_METERS    = 0x30
 
-    /** With the dash in miles: the field is miles × 10 above 550 feet (05 06 and 05 46 say 0x20) ... */
+    /** With the dash in miles: the field is miles × 10 above 500 feet (05 06 and 05 46 say 0x20, [com.reau.app.dash.nav.NavUnits.imperialDistance]) ... */
     const val NAV_UNIT_MILE_TENTHS = 0x20
 
     /** ... and feet below it (0x50). */
@@ -487,7 +487,7 @@ object DashCommands {
     internal const val METRES_PER_KM_TENTH = 100.0
     internal const val METRES_PER_MILE_TENTH = 160.9344
 
-    /** The factor of the dash's own distance units (a foot is 0.3048 m); the 550-foot limit between feet and tenths of a mile is counted with it. */
+    /** The factor of the dash's own distance units (a foot is 0.3048 m). */
     internal const val FEET_PER_METRE = 3.281
 
     /**

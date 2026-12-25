@@ -4,6 +4,8 @@ import com.reau.app.aa.NavGuidance
 import com.reau.app.dash.DashReport
 import com.reau.app.dash.DashSession
 import com.reau.app.dash.protocol.DashCommands
+import com.reau.app.pod.PodProtocol
+import com.reau.app.pod.PodUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -14,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The maneuver distance with the dash in miles: feet up to 550 of them (0x50), above that tenths of a mile (0x20), 3.281 feet to the metre; metric as before
+ * The maneuver distance with the dash in miles: feet in steps of 50 up to 500 (0x50), above that tenths of a mile (0x20), whole from 10 miles; metric as before
  * (0x30 metres under a kilometre, 0x10 tenths of a kilometre). The unit of the dash decides, the phone's region only before the dash has said it.
  */
 class ImperialDistanceTest {
@@ -30,20 +32,66 @@ class ImperialDistanceTest {
     }
 
     @Test
-    fun `short distances go in feet`() {
-        assertEquals(0 to feet, AaManeuvers.distance(0, imperial = true))
-        assertEquals(33 to feet, AaManeuvers.distance(10, imperial = true)) // 32.81
-        assertEquals(164 to feet, AaManeuvers.distance(50, imperial = true)) // 164.05
-        assertEquals(328 to feet, AaManeuvers.distance(100, imperial = true)) // 328.1
-        assertEquals(525 to feet, AaManeuvers.distance(160, imperial = true)) // 524.96
+    fun `short distances go in feet, in the steps of 50 that Android Auto shows`() {
+        // metres to Android Auto's own text, as the ride logs have them.
+        val table = listOf(
+            5 to 50, 7 to 50, 8 to 50, 15 to 50, 18 to 50, 24 to 100, 37 to 100, 40 to 150, 53 to 150, 54 to 200, 67 to 200, 70 to 250,
+            82 to 250, 96 to 300, 100 to 350, 111 to 350, 129 to 400, 132 to 450, 144 to 450, 146 to 500, 153 to 500,
+        )
+        for ((meters, shown) in table) assertEquals("$meters m", shown to feet, AaManeuvers.distance(meters, imperial = true))
     }
 
     @Test
-    fun `the limit is 550 feet, up to it feet and above it tenths of a mile`() {
-        // 167 m is 547.9 ft, 167.6 m is 549.9 ft, 168 m is 551.2 ft.
-        assertEquals(548 to feet, AaManeuvers.distance(167, imperial = true))
-        assertEquals(1 to mileTenths, AaManeuvers.distance(168, imperial = true)) // 551 ft: 0.104 mi, 1 tenth
+    fun `zero feet only at zero metres`() {
+        assertEquals(0 to feet, AaManeuvers.distance(0, imperial = true))
+        for (m in 1..15) assertEquals("$m m", 50 to feet, AaManeuvers.distance(m, imperial = true))
+    }
+
+    @Test
+    fun `the feet end at 500 and the tenths of a mile begin at 154 m, as in Android Auto`() {
+        assertEquals(500 to feet, AaManeuvers.distance(153, imperial = true))
+        assertEquals(1 to mileTenths, AaManeuvers.distance(154, imperial = true))
+        assertEquals(1 to mileTenths, AaManeuvers.distance(167, imperial = true))
         assertEquals(1 to mileTenths, AaManeuvers.distance(200, imperial = true))
+    }
+
+    @Test
+    fun `from 10 miles on the miles are whole`() {
+        assertEquals(99 to mileTenths, AaManeuvers.distance(15_880, imperial = true)) // 9.87
+        assertEquals(100 to mileTenths, AaManeuvers.distance(16_061, imperial = true)) // 9.98
+        assertEquals(100 to mileTenths, AaManeuvers.distance(16_860, imperial = true)) // 10.48
+        assertEquals(110 to mileTenths, AaManeuvers.distance(16_937, imperial = true)) // 10.52
+        assertEquals(120 to mileTenths, AaManeuvers.distance(20_000, imperial = true)) // 12.43
+    }
+
+    @Test
+    fun `an approach never rises, and the dash and the Pod say the same`() {
+        fun feetOf(d: Pair<Int, Int>) = if (d.second == feet) d.first.toDouble() else d.first * 528.0
+        var last = Double.MAX_VALUE
+        for (m in 40_000 downTo 0) {
+            val d = AaManeuvers.distance(m, imperial = true)
+            assertTrue("$m m: ${feetOf(d)} ft after $last", feetOf(d) <= last)
+            assertTrue("$m m", d.first > 0 || m == 0)
+            last = feetOf(d)
+            val pod = PodProtocol.distanceOf(m, imperial = true)
+            assertEquals("$m m", d.first, pod.value)
+            assertEquals("$m m", d.second == feet, pod.unit == PodUnit.FEET)
+        }
+    }
+
+    @Test
+    fun `the bar beside the arrow goes by the true metres, not by the rounded feet`() {
+        val session = DashSession(scope)
+        fun bar(meters: Int): Int {
+            val nav = AaManeuvers.toDash(guidance().copy(distanceToManeuverMeters = meters), imperial = true)!!
+            session.updateNavInfo(0x14, nav.primaryDist, nav.primaryUnit, nav.totalDist, nav.totalUnit, primaryMeters = nav.primaryMeters)
+            return valueOf(session.routeCardNow(), 5, 0x0C).single()
+        }
+        for (m in listOf(1, 20, 21, 22, 40, 41, 60, 61, 80, 81, 100, 101, 153, 154)) {
+            assertEquals("$m m", DashCommands.proximityLevel(m.let { if (it == 154) 161 else it }), bar(m))
+        }
+        assertEquals(null, AaManeuvers.toDash(guidance())!!.primaryMeters)
+        assertEquals(null, AaManeuvers.toDash(guidance().copy(distanceToManeuverMeters = 300), imperial = true)!!.primaryMeters)
     }
 
     @Test
@@ -51,7 +99,7 @@ class ImperialDistanceTest {
         assertEquals(2 to mileTenths, AaManeuvers.distance(300, imperial = true)) // 0.186 mi
         assertEquals(6 to mileTenths, AaManeuvers.distance(1_000, imperial = true)) // 0.621
         assertEquals(16 to mileTenths, AaManeuvers.distance(2_575, imperial = true)) // 1.600
-        assertEquals(124 to mileTenths, AaManeuvers.distance(20_000, imperial = true)) // 12.43
+        assertEquals(62 to mileTenths, AaManeuvers.distance(10_000, imperial = true)) // 6.21
         assertEquals("the field is 16 bits", 0xFFFF to mileTenths, AaManeuvers.distance(1_000_000_000, imperial = true))
     }
 
@@ -78,7 +126,7 @@ class ImperialDistanceTest {
     @Test
     fun `the maneuver and the total both follow the unit`() {
         val imperial = AaManeuvers.toDash(guidance(), imperial = true)!!
-        assertEquals(394, imperial.primaryDist) // 120 m = 393.7 ft
+        assertEquals(400, imperial.primaryDist) // 120 m = 393.7 ft
         assertEquals(feet, imperial.primaryUnit)
         assertEquals(50, imperial.totalDist) // 8 km = 4.97 mi
         assertEquals(mileTenths, imperial.totalUnit)
@@ -140,8 +188,8 @@ class ImperialDistanceTest {
 
     private fun barOf(meters: Int, imperial: Boolean): Int {
         val session = DashSession(scope)
-        val (value, unit) = AaManeuvers.distance(meters, imperial)
-        session.updateNavInfo(0x14, value, unit, 32, DashCommands.NAV_UNIT_KM_TENTHS)
+        val nav = AaManeuvers.toDash(guidance().copy(distanceToManeuverMeters = meters), imperial = imperial)!!
+        session.updateNavInfo(0x14, nav.primaryDist, nav.primaryUnit, 32, DashCommands.NAV_UNIT_KM_TENTHS, primaryMeters = nav.primaryMeters)
         val pkt = session.routeCardNow()
         return valueOf(pkt, 5, 0x0C).single()
     }

@@ -7,6 +7,7 @@ import android.os.Build
 import com.reau.app.dash.DashReport
 import com.reau.app.settings.PodDistanceUnit
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Whether the maneuver distances go to the dash in miles and feet ([AaManeuvers.distance]'s `imperial`): the unit the dash says it is set to
@@ -15,6 +16,34 @@ import java.util.Locale
  * language of the app, which is the rider's choice of text and says nothing about the road signs (an American with the app in Portuguese is in miles).
  */
 object NavUnits {
+    /** A distance in miles and feet: [value] in feet when [feet], else in tenths of a mile. */
+    data class Imperial(val value: Int, val feet: Boolean)
+
+    /**
+     * [meters] with the numbers Android Auto's own text shows in miles, for the dash and the Tripper Pod alike (seen in ride logs, "shown 350 ft"): feet in
+     * steps of 50 up to 500 ft ([FEET_MAX_METRES]), then tenths of a mile, and from 10 miles on whole miles (still counted in tenths). It goes by the metres
+     * alone, so the figure never jumps between a message with Android Auto's text and one without, and never rises as the metres fall. 0 is 0 ft (negative too);
+     * anything short of the turn says at least one step.
+     */
+    fun imperialDistance(meters: Int): Imperial {
+        if (meters <= 0) return Imperial(0, feet = true)
+        if (meters <= FEET_MAX_METRES) {
+            val steps = (meters * FEET_PER_METRE / FEET_STEP).roundToInt().coerceAtLeast(1)
+            return Imperial(steps * FEET_STEP, feet = true)
+        }
+        val tenths = (meters / METRES_PER_MILE_TENTH).roundToInt()
+        val value = if (tenths < TEN_MILES_IN_TENTHS) tenths else (meters / (METRES_PER_MILE_TENTH * TENTHS)).roundToInt() * TENTHS
+        return Imperial(value, feet = false)
+    }
+
+    /** The longest distance Android Auto still says in feet (500 ft); from 154 m on it says 0.1 mi. */
+    private const val FEET_MAX_METRES = 153
+    private const val FEET_STEP = 50
+    private const val FEET_PER_METRE = 3.28084
+    private const val METRES_PER_MILE_TENTH = 160.9344
+    private const val TENTHS = 10
+    private const val TEN_MILES_IN_TENTHS = 100
+
     /**
      * The regions that road signs measure in miles: the United States and its territories, the United Kingdom, Liberia and Myanmar. A region
      * not here (or none) is metric, as before.

@@ -1,5 +1,7 @@
 package com.reau.app.pod
 
+import com.reau.app.dash.nav.NavUnits
+
 /**
  * The pod's BLE protocol, as frames of bytes: nothing here knows Bluetooth, Android Auto or the clock. Every frame is [FRAME_SIZE] bytes: the opcode,
  * 17 bytes of data and a CRC-16/CCITT-FALSE (polynomial 0x1021, initial value 0xFFFF, most significant bit first, no final XOR) of the first 18 bytes,
@@ -87,10 +89,7 @@ object PodProtocol {
     private const val FLAG_AM = 0x40
     private const val FLAG_PM = 0x80
     private const val MAX_REMAINING_HOURS = 255
-    private const val FEET_PER_METRE = 3.28084
     private const val METRES_PER_KM_TENTH = 100.0
-    private const val METRES_PER_MILE_TENTH = 160.9344
-    private const val FEET_LIMIT = 550
     private const val ONE_KM = 1_000
     private const val VERSION_BYTES = 2
     private const val SERIAL_FIRST = 1
@@ -230,16 +229,12 @@ object PodProtocol {
 
     /**
      * [meters] as the pod's distance. Metric: metres up to 999, from a kilometre on tenths of a kilometre (22 900 m is 229, rounded to the nearest
-     * tenth). Imperial: feet up to 550 of them, above that tenths of a mile. Negative is zero; the value never passes 65 535.
+     * tenth). Imperial: the feet and miles of [NavUnits.imperialDistance], the same as the dash. Negative is zero; the value never passes 65 535.
      */
     fun distanceOf(meters: Int, imperial: Boolean = false): PodDistance {
         val m = meters.coerceAtLeast(0)
         return when {
-            imperial -> {
-                val feet = m * FEET_PER_METRE
-                if (feet <= FEET_LIMIT) PodDistance(Math.round(feet).toInt(), PodUnit.FEET)
-                else PodDistance(Math.round(m / METRES_PER_MILE_TENTH).toInt().coerceAtMost(MASK16), PodUnit.MILE_TENTHS)
-            }
+            imperial -> NavUnits.imperialDistance(m).let { PodDistance(it.value.coerceAtMost(MASK16), if (it.feet) PodUnit.FEET else PodUnit.MILE_TENTHS) }
             m < ONE_KM -> PodDistance(m, PodUnit.METERS)
             else -> PodDistance(Math.round(m / METRES_PER_KM_TENTH).toInt().coerceAtMost(MASK16), PodUnit.KM_TENTHS)
         }

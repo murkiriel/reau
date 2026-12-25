@@ -498,13 +498,12 @@ class PodProtocolTest {
     }
 
     @Test
-    fun `an imperial distance is feet up to 550 of them and then tenths of a mile`() {
+    fun `an imperial distance is feet in steps of 50 up to 500 and then tenths of a mile`() {
         assertEquals(PodDistance(0, PodUnit.FEET), PodProtocol.distanceOf(0, imperial = true))
-        assertEquals(PodDistance(33, PodUnit.FEET), PodProtocol.distanceOf(10, imperial = true))
-        assertEquals(PodDistance(328, PodUnit.FEET), PodProtocol.distanceOf(100, imperial = true))
-        assertEquals(PodDistance(551, PodUnit.FEET).unit, PodUnit.FEET)
-        assertEquals(PodDistance(548, PodUnit.FEET), PodProtocol.distanceOf(167, imperial = true))
-        assertEquals(PodUnit.MILE_TENTHS, PodProtocol.distanceOf(168, imperial = true).unit)
+        assertEquals(PodDistance(50, PodUnit.FEET), PodProtocol.distanceOf(10, imperial = true))
+        assertEquals(PodDistance(350, PodUnit.FEET), PodProtocol.distanceOf(100, imperial = true))
+        assertEquals(PodDistance(500, PodUnit.FEET), PodProtocol.distanceOf(153, imperial = true))
+        assertEquals(PodDistance(1, PodUnit.MILE_TENTHS), PodProtocol.distanceOf(154, imperial = true))
         assertEquals(PodDistance(10, PodUnit.MILE_TENTHS), PodProtocol.distanceOf(1609, imperial = true))
         assertEquals(PodDistance(2, PodUnit.MILE_TENTHS), PodProtocol.distanceOf(300, imperial = true))
         assertEquals(PodDistance(65_535, PodUnit.MILE_TENTHS), PodProtocol.distanceOf(50_000_000, imperial = true))

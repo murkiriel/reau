@@ -298,7 +298,12 @@ class DashSession(
         /** The figures that go in the place of these until [keptUntilMs]: the ones before, when these say a new maneuver whose distance has not come ([keeping]). */
         val kept: NavFigures? = null,
         val keptUntilMs: Long = 0L,
+        /** The metres to the turn when [primaryDist] is rounded feet; null when the field says them as they are. */
+        val meters: Int? = null,
     ) {
+        /** The distance to the turn in metres, whatever the unit the dash shows. */
+        val turnMeters: Int get() = metersToTurn(meters, primaryDist, primaryUnit)
+
         /** What the dash is told at [nowMs]: the figures kept while they are, else these. Read at each send, so no wait outlives its time whatever happens to the threads. */
         fun at(nowMs: Long): NavFigures = kept?.takeIf { nowMs < keptUntilMs } ?: this
 
@@ -511,6 +516,7 @@ class DashSession(
         nowMs: Long = clockMs(),
         clock: java.time.LocalTime? = null,
         keepMs: Long = 0L,
+        primaryMeters: Int? = null,
     ) {
         val shown = ringManeuver(maneuver, lastVisibleManeuver)
         // At the start of a route, with nothing drawable yet, the first card waits up to 300 ms for the first step ([FirstStepWait]); a step that comes in time ends it.
@@ -544,9 +550,11 @@ class DashSession(
         val left = arrival.remaining(remainingSeconds, nowMs).takeIf { it >= 0 }
             ?: clock?.let { AaManeuvers.remainingFromEta(shownEta.orEmpty(), it) } ?: DashCommands.REMAINING_OMIT
         // The maneuver after the next shows from 500 m of the turn and goes only 30 m past it ([NextManeuverGate]): the state is this route's, reset with it.
-        nextOn = NextManeuverGate.shown(DashCommands.navMeters(primaryDist, primaryUnit), nextOn)
+        nextOn = NextManeuverGate.shown(metersToTurn(primaryMeters, primaryDist, primaryUnit), nextOn)
         val before = nav
-        nav = NavFigures(shown, primaryDist, primaryUnit, totalDist, totalUnit, shownEta, road, left, nextManeuver, nextOn).keeping(before, nowMs, keepMs)
+        nav = NavFigures(
+            shown, primaryDist, primaryUnit, totalDist, totalUnit, shownEta, road, left, nextManeuver, nextOn, meters = primaryMeters,
+        ).keeping(before, nowMs, keepMs)
         // After the dash's own exit the projection stays stopped while Android Auto goes on with the same guidance; a new one opens it again, at once.
         if (routeHold.active(nowMs)) reopenProjection()
         // The wait ended by the step: the card and the packet go now, with the maneuver, not at the next second.
@@ -905,7 +913,7 @@ class DashSession(
         // The info's clock waits while the echo is the title ([InfoTitle.hold]): the page that was showing is not cut short by it.
         val echoNow = echo.current()
         if (echoNow != null) infoTitle.hold()
-        val echoed = echoNow ?: infoTitle.page(n?.let { DashCommands.navMeters(it.primaryDist, it.primaryUnit) }, titlePagesShown)
+        val echoed = echoNow ?: infoTitle.page(n?.turnMeters, titlePagesShown)
         cardTitleOverride = echoed
         // The action's name or the page for a moment, else the street while guiding, else REau.
         return if (n != null) guidingRouteCard(n, echoed ?: n.road.ifBlank { destinationName }, projectionOn)
@@ -1237,9 +1245,8 @@ class DashSession(
 
     /** The proximity bar (05 0C) for the distance to the turn, in metres whatever the unit the dash shows. */
     private fun proximityBar(n: NavFigures): Int {
-        val metres = DashCommands.navMeters(n.primaryDist, n.primaryUnit)
         val keep = n.maneuver == com.reau.app.dash.nav.DashManeuverGlyphs.FORK_LEFT || n.maneuver == com.reau.app.dash.nav.DashManeuverGlyphs.FORK_RIGHT
-        return DashCommands.proximityLevel(metres, keep)
+        return DashCommands.proximityLevel(n.turnMeters, keep)
     }
 
     /** The ring's glyph while guiding: the maneuver itself (hiding it never worked). A debug build's arrow test sends its own byte (see [shownNav]). */
@@ -3059,3 +3066,6 @@ internal fun tellDisconnect(hasSocket: Boolean, hasJob: Boolean, state: DashStat
         com.reau.app.data.RideDiagnostics.log("session", "disconnect() — explicit, not a link drop")
     }
 }
+
+/** The metres to the turn: [meters] when they were given (the field is rounded feet), else the field's own value in its [unit]. */
+private fun metersToTurn(meters: Int?, value: Int, unit: Int): Int = meters ?: DashCommands.navMeters(value, unit)

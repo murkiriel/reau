@@ -54,7 +54,7 @@ class PodNavAdapterTest {
     @Test
     fun `the imperial setting makes feet and tenths of a mile`() {
         options = options.copy(imperial = true)
-        assertEquals(PodDistance(328, PodUnit.FEET), nav(guidance(meters = 100)).distance)
+        assertEquals(PodDistance(350, PodUnit.FEET), nav(guidance(meters = 100)).distance)
         assertEquals(PodUnit.MILE_TENTHS, nav(guidance(meters = 5_000, total = 80_000)).bottom.let { (it as PodBottom.Total).distance.unit })
     }
 
