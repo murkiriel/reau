@@ -282,9 +282,11 @@ object InfoRing {
         val all = quarters(forecast)
         val past = all.lastOrNull { !it.end.isAfter(now) }
         val future = all.filter { it.end.isAfter(now) }
+        // Every quarter gone: neither the last of them nor the older reading says anything of now.
+        if (allGone(all, future)) return Rain.None
         fun likely(q: Quarter): Boolean = real || likelyInItsHour(q, forecast)
         val wetNow = wetQuarterNow(future, now, ::likely)
-        val raining = wetNow != null || wet(past?.mm) || (past == null && wet(forecast.current?.precipitationMm))
+        val raining = wetNow != null || rainedJustNow(past, forecast.current)
         fun change(q: Quarter): Int = minutesToChange(q, now)
         if (raining) {
             val stop = future.firstOrNull { !wet(it.mm) || !likely(it) }
@@ -294,6 +296,22 @@ object InfoRing {
         val inMin = change(start)
         return if (inMin <= LOOK_AHEAD_MIN) Rain.Starts(inMin, start) else Rain.None
     }
+
+    /** Whether the answer had quarters and not one is left to come. */
+    private fun allGone(all: List<Quarter>, future: List<Quarter>) = all.isNotEmpty() && future.isEmpty()
+
+    /** Whether the quarter just [past] still says it rains; with no quarter past, the reading now says. */
+    private fun rainedJustNow(past: Quarter?, current: CurrentWeather?): Boolean =
+        if (past == null) wet(current?.precipitationMm) else wet(past.mm) && !dryReadingSince(current, past)
+
+    /** Whether the reading now is dry and not older than the end of [quarter]: it then has the last word on the rain of it. */
+    private fun dryReadingSince(current: CurrentWeather?, quarter: Quarter): Boolean {
+        val mm = current?.precipitationMm ?: return false
+        val at = current.timeIso?.let(::parse) ?: return false
+        return !at.isBefore(quarter.end) && !wet(mm) && WeatherCondition.forCode(current.weatherCode) !in WET_CONDITIONS
+    }
+
+    private val WET_CONDITIONS = setOf(WeatherCondition.DRIZZLE, WeatherCondition.RAIN, WeatherCondition.SNOW, WeatherCondition.THUNDERSTORM)
 
     /** The quarter that holds this moment, when it has rain ([likely] for an estimated one): a list that begins later has none. */
     private fun wetQuarterNow(future: List<Quarter>, now: LocalDateTime, likely: (Quarter) -> Boolean): Quarter? {
@@ -557,7 +575,7 @@ object InfoRing {
             )
         }
         skyIcon(current)?.let { icon ->
-            val dry = rain is Rain.None && !isPrecipitating(icon) && forecast.minutely.isNotEmpty()
+            val dry = rain is Rain.None && !isPrecipitating(icon) && quarters(forecast).any { it.end.isAfter(now) }
             // Never a bare icon (28/10/2026): dry says so, otherwise the sky in a word.
             pages += RingPage(RingKind.SKY, 4, icon, RingTone.NONE, listOf(RingText(if (dry) words.noRain else skyWord(icon, words), false)))
         }

@@ -319,7 +319,7 @@ MUTATIONS = [
     ("InfoRing: o UV muito alto começa aos 9", MAIN + "weather/InfoRing.kt",
      "private const val VERY_HIGH_UV = 8.0", "private const val VERY_HIGH_UV = 9.0", ["InfoRingTest"]),
     ("InfoRing: o céu diz 'sem chuva' mesmo com chuva", MAIN + "weather/InfoRing.kt",
-     "val dry = rain is Rain.None && !isPrecipitating(icon) && forecast.minutely.isNotEmpty()", "val dry = true", ["InfoRingTest"]),
+     "val dry = rain is Rain.None && !isPrecipitating(icon) && quarters(forecast).any { it.end.isAfter(now) }", "val dry = true", ["InfoRingTest"]),
     ("InfoRingRotation: uma página de perigo nova não aparece na hora", MAIN + "weather/InfoRing.kt",
      "        if (now != kinds) {\n            kinds = now\n            sinceMs = nowMs\n        }", "        kinds = now", ["InfoRingTest"]),
     ("REauSettings: o anel sozinho volta a pedir o clima", MAIN + "settings/REauSettings.kt",
@@ -19497,7 +19497,7 @@ MUTATIONS += [
 _CHUVA = MAIN + "weather/InfoRing.kt"
 MUTATIONS += [
     ("Chuva de agora: o quarto de agora volta a ser ignorado", _CHUVA,
-     "val raining = wetNow != null || wet(past?.mm)", "val raining = wet(past?.mm)", ["InfoRingTest"]),
+     "val raining = wetNow != null || ", "val raining = ", ["InfoRingTest"]),
     ("Chuva de agora: um quarto que ainda não começou vale como agora", _CHUVA,
      "future.firstOrNull()?.takeIf { !it.end.minusMinutes(QUARTER_MIN).isAfter(now) }", "future.firstOrNull()", ["InfoRingTest"]),
     ("Chuva de agora: o instante do começo do quarto fica de fora", _CHUVA,
@@ -20671,6 +20671,14 @@ MUTATIONS += [
      '(p.dashAskSpent || p.dashNameUnseen)) StatusKind.ERROR', 'p.dashAskSpent) StatusKind.ERROR', ["ProjectionMachineFirstJoinTest"]),
     ('Item 27: o painel perdido fica com o ícone parado', MAIN + "ui/MainLook.kt",
      'if (!p.dashWasReady && (p.dashAskSpent || p.dashNameUnseen))', 'if (p.dashAskSpent || p.dashNameUnseen)', ["ProjectionMachineFirstJoinTest"]),
+    ("Anel 25/12: com todos os quartos passados o último ainda diz que chove", MAIN + "weather/InfoRing.kt",
+     "        if (allGone(all, future)) return Rain.None\n", "", ["InfoRingTest"]),
+    ("Anel 25/12: a leitura seca não encerra a chuva do quarto passado", MAIN + "weather/InfoRing.kt",
+     "wet(past.mm) && !dryReadingSince(current, past)", "wet(past.mm)", ["InfoRingTest"]),
+    ("Anel 25/12: uma leitura mais velha que o quarto passado o desmente", MAIN + "weather/InfoRing.kt",
+     "!at.isBefore(quarter.end) && ", "", ["InfoRingTest"]),
+    ("Anel 25/12: com os quartos todos passados o céu diz 'sem chuva'", MAIN + "weather/InfoRing.kt",
+     "quarters(forecast).any { it.end.isAfter(now) }", "forecast.minutely.isNotEmpty()", ["InfoRingTest"]),
 ]
 
 

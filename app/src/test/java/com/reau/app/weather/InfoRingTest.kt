@@ -134,6 +134,28 @@ class InfoRingTest {
     }
 
     @Test
+    fun `with every quarter gone the last one does not say it rains, and the sky does not say dry`() {
+        val wet = dry.map { q(it.timeIso.substringAfter('T'), 0.5) }
+        // The last quarter ended 13:45: not the quarter, nor the reading of 12:00, is of 14:00.
+        for (mm in listOf(0.0, 0.5)) {
+            assertEquals("none", rainAt("14:00", wet, current(rainMm = mm)))
+            assertEquals("none", rainAt("13:45", wet, current(rainMm = mm)))
+        }
+        val gone = InfoRing.pages(forecast(), null, LocalDateTime.parse("2026-10-26T14:00"), true, WeatherUnits(), words)
+        assertEquals("nuvens", line(page(RingKind.SKY, gone)))
+    }
+
+    @Test
+    fun `a dry reading as new as the wet quarter just past ends its rain, an older or a wet one does not`() {
+        val past = wetAt("12:00")
+        assertEquals("none", rainAt("12:07", past, current(rainMm = 0.0)))
+        assertEquals("RAIN_NOW até 4 min", rainAt("12:07", past, current(rainMm = 0.4)))
+        assertEquals("the code says rain", "RAIN_NOW até 4 min", rainAt("12:07", past, current(code = 61, rainMm = 0.0)))
+        assertEquals("no amount said", "RAIN_NOW até 4 min", rainAt("12:07", past, current(rainMm = null)))
+        assertEquals("a reading of before the quarter ended", "RAIN_NOW até 8 min", rainAt("12:15", wetAt("12:15"), current(rainMm = 0.0)))
+    }
+
+    @Test
     fun `a first quarter that has not begun is not now, it is rain to come`() {
         val later = listOf(q("12:45", 0.4), q("13:00", 0.4))
         assertEquals("RAIN_SOON em 23 min", rainAt("12:07", later))
@@ -167,7 +189,7 @@ class InfoRingTest {
 
     @Test
     fun `rain falling now says until when it stops, or just that it rains`() {
-        val stops = pages(forecast(minutely = dry.map { if (it.timeIso.endsWith("12:00")) q("12:00", 0.5) else it }))
+        val stops = pages(forecast(minutely = dry.map { if (it.timeIso.endsWith("12:00")) q("12:00", 0.5) else it }, current = current(rainMm = 0.5)))
         val now = page(RingKind.RAIN_NOW, stops)
         assertEquals(2, now.level)
         assertEquals("até 4 min", line(now))
@@ -185,7 +207,8 @@ class InfoRingTest {
             val written = line(p) + " " + p.extra.joinToString(" ")
             assertFalse("${p.kind}: $written", written.contains("mm") || written.contains("14") || written.contains("8"))
         }
-        assertEquals("with minutes it is as before", "até 4 min", line(page(RingKind.RAIN_NOW, pages(forecast(minutely = dry.map { if (it.timeIso.endsWith("12:00")) q("12:00", 3.5) else it })))))
+        val stops = forecast(minutely = dry.map { if (it.timeIso.endsWith("12:00")) q("12:00", 3.5) else it }, current = current(rainMm = 3.5))
+        assertEquals("with minutes it is as before", "até 4 min", line(page(RingKind.RAIN_NOW, pages(stops))))
     }
 
     @Test
