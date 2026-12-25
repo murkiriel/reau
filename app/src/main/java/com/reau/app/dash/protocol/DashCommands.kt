@@ -379,6 +379,8 @@ object DashCommands {
         nextManeuver: Int? = null,
         /** The proximity bar (05 0C), the one the nav packet carries; null keeps the template's (the card with no route). */
         proximity: Int? = null,
+        /** Four characters for the arrival time (05 08) when [etaHHMM] is no time of day; null keeps the template's (the trial of "no time"). */
+        etaNone: String? = null,
     ): ByteArray {
         // Latin-1, how the dash reads every name it draws (the street's name goes here too), cut at [ROAD_MAX] like the nav packet's street (05 01): the same
         // field of the dash, so the two say the same words and it never flips between the whole street and the cut one (the owner's decision of 23/11/2026).
@@ -420,7 +422,7 @@ object DashCommands {
         // route shows 0, not a bogus "7.9 km". Live callers pass real values.
         patch2(0x05, 0x09, totalDist ?: 0)
         totalUnit?.let { patch1(0x05, 0x46, it) }
-        etaDigits(etaHHMM)?.let { eta ->
+        (etaDigits(etaHHMM) ?: etaNone?.takeIf { it.length == 4 })?.let { eta ->
             val m = indexOf(bytes, byteArrayOf(0x05, 0x08, 0x00, 0x04), fromEnd = true)
             if (m >= 0 && m + 8 < bytes.size) {
                 for (i in 0 until 4) bytes[m + 4 + i] = eta[i].code.toByte()

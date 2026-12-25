@@ -982,7 +982,30 @@ class DashSession(
         remainingSeconds = n.remaining,
         nextManeuver = nextShown(n),
         proximity = proximityBar(n),
+        etaNone = noTimeText(n),
     )
+
+    /** What [noTimeText] said in the log last. */
+    @Volatile private var noTimeSaid = NoTimeTrial.AS_NOW
+
+    /**
+     * The trial of the arrival time when the navigation app gives neither a time nor how long is left ([NoTimeTrial]): what goes in the time's place then; null with
+     * the trial as now, and whenever either is known, and the card is what it always was.
+     */
+    private fun noTimeText(n: NavFigures): String? {
+        val trial = DashTrials.noTime
+        if (trial == NoTimeTrial.AS_NOW || DashCommands.etaDigits(n.eta) != null || n.remaining >= 0) return null
+        if (noTimeSaid != trial) {
+            noTimeSaid = trial
+            com.reau.app.data.RideDiagnostics.log("dash", "no arrival time from the app: the card says trial_no_time=${trial.key} in its place")
+        }
+        return when (trial) {
+            NoTimeTrial.KNOWN -> "1234"
+            NoTimeTrial.DASHES -> "----"
+            NoTimeTrial.SPACES -> "    "
+            NoTimeTrial.AS_NOW -> null
+        }
+    }
 
     /**
      * A card of the entry into the navigation ([enterNavMode]) with what the live card would send at that instant, so the dash is never shown the template's

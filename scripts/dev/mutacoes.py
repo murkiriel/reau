@@ -8347,8 +8347,8 @@ MUTATIONS += [
     ('0.4.1/V8 Cartão da guiagem: sem o glifo da manobra', MAIN + "dash/DashSession.kt",
      "        title, projectionOn,\n        maneuver = ringGlyph(n),\n", "        title, projectionOn,\n        maneuver = null,\n", ["DashSessionEntryCardsTest"]),
     ('0.4.1/V9 Cartão da guiagem: sem as distâncias', MAIN + "dash/DashSession.kt",
-     "        primaryUnit = n.primaryUnit,\n        totalDist = n.totalDist,\n        totalUnit = n.totalUnit,\n        etaHHMM = n.eta,\n        decimalComma = decimalComma(),\n        remainingSeconds = n.remaining,\n        nextManeuver = nextShown(n),\n        proximity = proximityBar(n),\n    )\n\n    /**\n     * A card of the entry",
-     "        primaryUnit = null,\n        totalDist = null,\n        totalUnit = null,\n        etaHHMM = n.eta,\n        decimalComma = decimalComma(),\n        remainingSeconds = n.remaining,\n        nextManeuver = nextShown(n),\n        proximity = proximityBar(n),\n    )\n\n    /**\n     * A card of the entry", ["DashSessionEntryCardsTest"]),
+     "        primaryUnit = n.primaryUnit,\n        totalDist = n.totalDist,\n        totalUnit = n.totalUnit,\n        etaHHMM = n.eta,\n        decimalComma = decimalComma(),\n        remainingSeconds = n.remaining,\n        nextManeuver = nextShown(n),\n        proximity = proximityBar(n),\n        etaNone = noTimeText(n),\n    )\n\n    /** What [noTimeText]",
+     "        primaryUnit = null,\n        totalDist = null,\n        totalUnit = null,\n        etaHHMM = n.eta,\n        decimalComma = decimalComma(),\n        remainingSeconds = n.remaining,\n        nextManeuver = nextShown(n),\n        proximity = proximityBar(n),\n        etaNone = noTimeText(n),\n    )\n\n    /** What [noTimeText]", ["DashSessionEntryCardsTest"]),
 ]
 
 
@@ -21469,6 +21469,12 @@ MUTATIONS += [
      "        routePlaceTitle.forget()\n", "", ["DashRoutePlaceTest"]),
     ("Painel destino no título: o serviço não o entrega à sessão", MAIN + "service/LiveSides.kt",
      "        routePlace(guidance.destination, guidance.currentRoad)\n", "", ["DashRoutePlaceTest"]),
+    ("Painel sem hora: a chave escreve mesmo com o tempo que falta conhecido", MAIN + "dash/DashSession.kt",
+     "DashCommands.etaDigits(n.eta) != null || n.remaining >= 0", "DashCommands.etaDigits(n.eta) != null", ["DashNoTimeTrialTest"]),
+    ("Painel sem hora: o texto da chave passa por cima da hora conhecida", MAIN + "dash/protocol/DashCommands.kt",
+     "(etaDigits(etaHHMM) ?: etaNone?.takeIf { it.length == 4 })", "(etaNone?.takeIf { it.length == 4 } ?: etaDigits(etaHHMM))", ["DashNoTimeTrialTest"]),
+    ("Painel sem hora: o cartão da rota não leva a chave", MAIN + "dash/DashSession.kt",
+     "        etaNone = noTimeText(n),\n", "", ["DashNoTimeTrialTest"]),
 ]
 
 # Fila 0.5.1: as chaves de teste do painel em Ajustes → Avançado (desligadas até o piloto ligar, nenhuma na versão publicada, valendo desde a partida e a cada gravação).
