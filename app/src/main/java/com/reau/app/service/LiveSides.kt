@@ -441,6 +441,9 @@ internal class LiveSides(
         early = { loops.loop?.beginBlackScreenReturn() },
     )
 
+    // The numbers of the video's packets from one loop to the next on the same link ([com.reau.app.dash.DashTrial.VIDEO_NUMBERS]). Declared before what makes a loop.
+    private val rtpContinuity = com.reau.app.dash.video.RtpContinuity()
+
     private val analogActuator = object : AnalogHold.Actuator {
         override fun setFocusHeld(held: Boolean) {
             receiver?.holdVideoFocus(held)
@@ -521,9 +524,6 @@ internal class LiveSides(
     @Volatile private var tuned: REauSettings? = setup.settings
     @Volatile private var aaConfig: AaConfig = setup.aaConfig
     @Volatile private var videoSettings: VideoLoop.Settings = setup.video
-
-    // The numbers of the video's packets from one loop to the next on the same link ([com.reau.app.dash.DashTrial.VIDEO_NUMBERS]).
-    private val rtpContinuity = com.reau.app.dash.video.RtpContinuity()
 
     // Whether Android Auto's version lets the side bar and its net read this session. Declared before the init block, which follows the bar.
     private val barChoice = com.reau.app.video.BarChoice { setup.aaVersion(context) }
