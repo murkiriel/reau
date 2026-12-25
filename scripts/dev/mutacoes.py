@@ -21111,5 +21111,13 @@ MUTATIONS += [
     ("Um dedo: a tela não manda o toque", MAIN + "ui/AndroidAutoScreen.kt", "finger.next(event)?.let(PhonePreview::touch)", "finger.next(event)", ["OneFingerTest"]),
 ]
 
+# Item 46: a barra do Pod começa com a espessura final, antes de o plano da imagem chegar.
+_PB = ["PodBarThicknessTest"]
+MUTATIONS += [
+    ("Pod barra: sem plano não vê o recorte", MAIN + "ui/PodBarGeometry.kt", "plan?.barPx ?: PodVideoPlan.barThickness(phone)", "plan?.barPx ?: 0", _PB),
+    ("Pod barra: o plano não vale", MAIN + "ui/PodBarGeometry.kt", "plan?.barPx ?: PodVideoPlan.barThickness(phone)", "PodVideoPlan.barThickness(phone)", _PB),
+    ("Pod barra: a tela só olha o plano", MAIN + "ui/PodAndroidAutoScreen.kt", "podBarPx(plan, phone).toDp()", "(plan?.barPx ?: 0).toDp()", _PB),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

@@ -4,8 +4,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.reau.app.video.PodOrientation
+import com.reau.app.video.PodScreenSpec
+import com.reau.app.video.PodVideo
+import com.reau.app.video.PodVideoPlan
 
 // The pure geometry of the Pod's full screen: what the picture and the bar take of the window ([BarLayout] puts it on the screen).
+
+/**
+ * The bar's thickness in pixels: the [plan]'s own, and with no plan yet the one the plan will have for this [phone] (the thicker of the bar and the cutout it covers), so the picture's area does not change size
+ * when the plan arrives.
+ */
+internal fun podBarPx(plan: PodVideo?, phone: PodScreenSpec): Int = plan?.barPx ?: PodVideoPlan.barThickness(phone)
 
 /**
  * The room the picture leaves: the bar's own [thickness] at the bar's edge and nothing at the others. It never reads the system's bars: in the immersive mode they come and go (the navigation bar is

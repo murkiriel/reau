@@ -49,6 +49,7 @@ import com.reau.app.R
 import com.reau.app.aa.PodTouch
 import com.reau.app.service.PodAway
 import com.reau.app.service.PodRiderSigns
+import com.reau.app.service.PodScreenProbe
 import com.reau.app.service.ProjectionService
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.MsIcon
@@ -85,6 +86,9 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation, noDashStopM
         }
     }
     var surface by remember { mutableStateOf(0 to 0) }
+    // The bar has its final thickness from the first frame, before there is a plan: the screen is read as the plan reads it, the camera's cutout included ([podBarPx]).
+    val context = LocalContext.current.applicationContext
+    val phone = remember(context) { PodScreenProbe.read(context) }
     // The picture's area is the window less the bar's own thickness, whatever the system's bars do (they lie over it when they show), so the surface is always the area the margin was made for.
     PodAreaWatch(surface)
     // A window of its own, edge to edge and immersive: nothing of the activity's window (its insets, its decor, its bars) is touched, so there is nothing to give back when it closes. The system's Back
@@ -94,7 +98,7 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation, noDashStopM
         AppTheme {
             Box(Modifier.fillMaxSize().background(Color.Black).countsAsTouch().testTag("pod_screen")) {
                 val view = LocalView.current
-                val barDp = with(LocalDensity.current) { (plan?.barPx ?: 0).toDp() }.coerceAtLeast(PodVideoPlan.BAR_DP.dp)
+                val barDp = with(LocalDensity.current) { podBarPx(plan, phone).toDp() }.coerceAtLeast(PodVideoPlan.BAR_DP.dp)
                 val pads = rememberBarPads(WindowInsets.systemBars)
                 // The bar is where the position asked puts it until the display's rotation has stood still on another one (a maker may have ignored the position); the picture's view stays where it is in
                 // the tree, whatever the edge, so a change of side only moves the room left for the bar and never makes a new surface.
