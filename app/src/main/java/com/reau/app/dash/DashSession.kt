@@ -1977,6 +1977,7 @@ class DashSession(
         if (disconnecting) noteExitAnswer(pkt)
         rxPackets++
         DashHeard.heard(lastRxMs)
+        silentDash.heard()
         try {
             dispatchIncoming(pkt, sock)
             rxFailures.ok()

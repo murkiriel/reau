@@ -186,6 +186,95 @@ class SilentDashTest {
         assertEquals(30_000L, SilentDash.STEADY_MS)
     }
 
+    // ── The rider's Desligar and Ligar with the dash still mute (ride of 05/12/2026) ─────────────────────
+
+    /** The dash was told mute, then the rider's Desligar and Ligar: both reset the run, and the new projection has heard nothing from the dash. */
+    private fun toldThenOffAndOn() {
+        repeat(3) { silentEnd() }
+        silent.reset() // Desligar
+        silent.reset() // Ligar
+        told.clear()
+    }
+
+    @Test
+    fun `mute, off, on, still mute - told again by the same numbers, once in the projection`() {
+        toldThenOffAndOn()
+        assertEquals("one session is still a hiccup", SilentDash.Verdict.NONE, silentEnd(spoke = false))
+        assertEquals(SilentDash.Verdict.NONE, silentEnd(spoke = false))
+        assertEquals(SilentDash.Verdict.TELL, silentEnd(spoke = false))
+        repeat(10) { assertEquals(SilentDash.Verdict.NONE, silentEnd(spoke = false)) }
+        assertEquals(listOf(true), told)
+        // And again after a second Desligar and Ligar (the ride had two).
+        silent.reset()
+        silent.reset()
+        repeat(3) { silentEnd(spoke = false) }
+        assertEquals(listOf(true, false, true), told)
+    }
+
+    @Test
+    fun `a dash that answered in between is not warned about before it speaks in the new projection`() {
+        repeat(3) { silentEnd() }
+        silent.heard()
+        silent.reset()
+        told.clear()
+        repeat(10) { assertEquals(SilentDash.Verdict.NONE, silentEnd(spoke = false)) }
+        assertTrue(told.isEmpty())
+    }
+
+    @Test
+    fun `a run that never told the rider leaves nothing for the next projection`() {
+        silentEnd()
+        silentEnd()
+        silent.reset()
+        repeat(10) { assertEquals(SilentDash.Verdict.NONE, silentEnd(spoke = false)) }
+        assertTrue(told.isEmpty())
+    }
+
+    @Test
+    fun `the bike off or the phone's Wi-Fi off after the notice forgets the mute dash`() {
+        repeat(3) { silentEnd() }
+        silent.lost()
+        told.clear()
+        repeat(10) { assertEquals(SilentDash.Verdict.NONE, silentEnd(spoke = false)) }
+        assertTrue(told.isEmpty())
+        toldThenOffAndOn()
+        silentEnd(joined = false, spoke = false)
+        repeat(10) { assertEquals(SilentDash.Verdict.NONE, silentEnd(spoke = false)) }
+        assertTrue(told.isEmpty())
+    }
+
+    @Test
+    fun `the mute dash is remembered for 30 min after its last silent session, to the millisecond`() {
+        for ((later, verdict) in listOf(SilentDash.CARRY_MS to SilentDash.Verdict.TELL, SilentDash.CARRY_MS + 1 to SilentDash.Verdict.NONE)) {
+            silent.lost()
+            toldThenOffAndOn()
+            now += later
+            silent.silentEnd(wifiJoined = true, dashSpoke = false)
+            assertEquals(verdict, silent.silentEnd(wifiJoined = true, dashSpoke = false))
+        }
+        assertEquals(1_800_000L, SilentDash.CARRY_MS)
+    }
+
+    @Test
+    fun `each silent session of the new projection keeps the mute dash remembered`() {
+        toldThenOffAndOn()
+        now += SilentDash.CARRY_MS - APART_MS
+        silentEnd(spoke = false)
+        silent.reset()
+        now += SilentDash.CARRY_MS - APART_MS
+        silentEnd(spoke = false)
+        assertEquals(1, silent.silentRun())
+    }
+
+    @Test
+    fun `a datagram the session receives forgets the mute dash`() {
+        val s = session(networkUp = true)
+        toldThenOffAndOn()
+        s.receivePacket(ByteArray(0), DashSocket())
+        repeat(10) { now += APART_MS; s.noteSilentEnd(15, dashSpoke = false, generation = 0) }
+        assertTrue(told.isEmpty())
+    }
+
     // ── Another app holds the port ──────────────────────────────────────────────────────────────────────
 
     @Test
@@ -292,7 +381,7 @@ class SilentDashTest {
             steady.contains("val talking = heard && !silenceHold.paused") && steady.contains("if (_state.value == DashState.STREAMING && since > 0L && talking) runCatching { silentDash.steady(now - since) }"))
         val wifi = File(dir + "dash/DashWifiManager.kt").readText()
         assertTrue(wifi.substringAfter("fun connect(ssid: String").substringBefore("requestNetwork()").contains("SilentDash.shared.reset()"))
-        assertTrue(wifi.substringAfter("private fun bikeLost(lost: Network)").substringBefore("scheduleReconnect()").contains("SilentDash.shared.reset()"))
+        assertTrue(wifi.substringAfter("private fun bikeLost(lost: Network)").substringBefore("scheduleReconnect()").contains("SilentDash.shared.lost()"))
     }
 
     @Test

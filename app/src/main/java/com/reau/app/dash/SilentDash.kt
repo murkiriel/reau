@@ -14,6 +14,10 @@ import com.reau.app.util.MonotonicClock
  * Reaching STREAMING no longer ends the count: a dash that is talking again for [STEADY_MS] does ([steady]), one that goes quiet 5 s after it came back does not,
  * and silent sessions farther apart than the window never add up (the sessions of a ride are hours apart when nothing is wrong). A network that falls
  * or a new attempt ends it too ([reset]). The notice comes once for a run (the rider is not told at every session), and goes when the run ends.
+ * A dash the rider was told about stays known as mute across a Desligar and Ligar (`muteAtMs`, ride of 05/12/2026: switched off and on twice with the
+ * dash still mute, and 21 minutes with no second notice, because the dash had not spoken in the new projection): for [CARRY_MS] after its last silent session
+ * it counts as having spoken, and the same numbers tell the rider again. A datagram of the dash ([heard]) or its Wi-Fi gone ([lost], a silent end with no
+ * network) forgets it. It lives in memory only: a projection resumed after the system ended the process starts with nothing.
  * The only thing the count feeds is this notice and the ride log's line. Plain counting; the time is given by the clock of the constructor, so the tests need none.
  */
 class SilentDash(
@@ -28,6 +32,9 @@ class SilentDash(
     private val ends = ArrayDeque<Long>()
     private var told = false
 
+    /** When the last silent session of a dash the rider was told about ended; null with no such dash. Kept by [reset], forgotten by [heard] and [lost]. */
+    @Volatile private var muteAtMs: Long? = null
+
     /** The rider's notice: told (`true`) or taken away (`false`); the service sets it. Called when the verdict says so, and when a told run ends. */
     @Volatile var notice: ((Boolean) -> Unit)? = null
 
@@ -39,11 +46,17 @@ class SilentDash(
 
     /**
      * A session ended with no word from the dash: [wifiJoined] the phone's network to the dash was still up and [dashSpoke] the dash had spoken
-     * before in this projection. Anything else is not a silent dash: the run starts over ([reset]). The notice is told through [notice] at the
+     * before in this projection, or is still known as mute from before the rider's Desligar and Ligar. Anything else is not a silent dash: the run starts
+     * over ([reset]). The notice is told through [notice] at the
      * [tellAt]th within [WINDOW_MS] or the [quickTellAt]th within [QUICK_WINDOW_MS], once.
      */
     fun silentEnd(wifiJoined: Boolean, dashSpoke: Boolean): Verdict {
-        if (!wifiJoined || !dashSpoke) {
+        if (!wifiJoined) {
+            lost()
+            return Verdict.NONE
+        }
+        val carried = muteAtMs?.let { clock() - it <= CARRY_MS } == true
+        if (!dashSpoke && !carried) {
             reset()
             return Verdict.NONE
         }
@@ -52,7 +65,10 @@ class SilentDash(
             ends.addLast(now)
             forget(now)
             val due = ends.size >= tellAt || ends.count { now - it <= QUICK_WINDOW_MS } >= quickTellAt
-            (due && !told).also { if (it) told = true }
+            (due && !told).also {
+                if (it) told = true
+                if (told || carried) muteAtMs = now
+            }
         }
         if (tell) notice?.invoke(true)
         return if (tell) Verdict.TELL else Verdict.NONE
@@ -68,6 +84,17 @@ class SilentDash(
      */
     fun steady(streamedMs: Long) {
         if (streamedMs >= STEADY_MS) reset()
+    }
+
+    /** A datagram of the dash: it is not mute, and a Desligar and Ligar from now on asks it to speak first, as any dash. */
+    fun heard() {
+        muteAtMs = null
+    }
+
+    /** The phone's network to the dash fell (the bike off, the phone's Wi-Fi off): the run starts over ([reset]) and a mute dash is forgotten. */
+    fun lost() {
+        muteAtMs = null
+        reset()
     }
 
     /** The network fell, or the projection began or ended, or the dash has been talking for [STEADY_MS]: the run starts over, and a notice told is taken away. */
@@ -94,6 +121,9 @@ class SilentDash(
 
         /** How long STREAMING must last for the dash to count as talking again: 30 s, the picture that came back for 5 s between two silences is not. */
         const val STEADY_MS = 30_000L
+
+        /** How long after its last silent session a dash the rider was told about is still known as mute: 30 min; farther is another ride. */
+        const val CARRY_MS = 1_800_000L
 
         /** The one of the process: the dash session and the Wi-Fi manager feed it, the service sets its notice. */
         val shared = SilentDash()
