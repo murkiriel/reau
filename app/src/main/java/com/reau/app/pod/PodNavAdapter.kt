@@ -82,7 +82,8 @@ data class PodNavOptions(
  *   - After a distance was seen in this route: the same maneuver (the same icon as the last screen with a distance) keeps the last known distance, and another maneuver sends no new
  *     frame, so the pod stays on the previous screen, which the session repeats each second (so the pod's watchdog of about 5 s keeps being fed). Both end after [HOLD_MS] with no
  *     distance, so a stale arrow or distance never stays for ever: the pod's clock or compass comes then.
- * - A maneuver with a distance and no icon (unknown, 51 on): the last icon drawn is held for [HOLD_MS]; after that the unknown icon, so an arrow that is not true never stays for ever.
+ * - A maneuver with a distance and no icon (unknown, 51 on): the last icon drawn is held for [HOLD_MS]; after that the unknown icon, so an arrow that is not true never stays for ever. Not
+ *   across a recalculation or a route's end: the arrow of the route left behind is not the new one's.
  * - A route that has just ended (or that Android Auto says "inactive" about, which is how a recalculation reaches us): the status screen for [WAIT_MS],
  *   then the compass if there is a heading, else the pod's clock. Not after an arrival (the last screen was an arrival maneuver [ARRIVED_M] or less away, or the route ended at its destination with the
  *   arrival never said, [atDestination]): the rider got there, nothing is being recalculated, so the compass or the clock comes at once, with no status screen.
@@ -200,9 +201,12 @@ class PodNavAdapter(
         else -> cameNearer && said.distanceToManeuverMeters in 0..LAST_TURN_M
     }
 
-    /** The end of a route and a recalculation forget the distances seen: what comes next starts with none. */
+    /** The end of a route and a recalculation forget the distances seen and the arrow held: what comes next starts with none. */
     private fun forgetBefore(g: NavGuidance) {
-        if (!g.active || g.rerouting) known = null
+        if (!g.active || g.rerouting) {
+            known = null
+            heldIcon = NO_ICON
+        }
         if (g.active && g.rerouting) arrived = false
     }
 

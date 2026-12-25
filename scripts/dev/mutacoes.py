@@ -14623,9 +14623,9 @@ MUTATIONS += [
     ('Pod fix7: uma distância de 0 m não é distância', PODNAV,
      'g.active && g.distanceToManeuverMeters >= 0 -> navScreen', 'g.active && g.distanceToManeuverMeters > 0 -> navScreen', PODNAVT),
     ('Pod fix7: a recalculada não esquece as distâncias vistas', PODNAV,
-     'if (!g.active || g.rerouting) known = null', 'if (!g.active) known = null', PODNAVT),
+     "            known = null\n            heldIcon = NO_ICON\n", "            if (!g.active) known = null\n            heldIcon = NO_ICON\n", PODNAVT),
     ('Pod fix7: o fim da rota não esquece as distâncias vistas', PODNAV,
-     'if (!g.active || g.rerouting) known = null', 'if (g.rerouting) known = null', PODNAVT),
+     "            known = null\n            heldIcon = NO_ICON\n", "            if (g.rerouting) known = null\n            heldIcon = NO_ICON\n", PODNAVT),
     ('Pod fix7: o reset não esquece as distâncias vistas', PODNAV,
      '        nextOn = false\n        known = null\n        arrived = false\n', '        nextOn = false\n        arrived = false\n', PODNAVT),
     ('Pod fix7: a chegada não esquece as distâncias vistas', PODNAV,
@@ -21382,6 +21382,16 @@ MUTATIONS += [
     ("Manobras em sequência: a espera não tem teto", _DW,
      "minOf(sinceMs + limit(), startedMs + 2 * limitMs)", "sinceMs + limit()", _RECALCTESTS),
     ("Manobras em sequência: o teto é o limite de uma", _DW, "startedMs + 2 * limitMs", "startedMs + limitMs", _RECALCTESTS),
+]
+
+# The arrow held for a maneuver with no icon is not carried from the route left behind to the new one.
+MUTATIONS += [
+    ("Pod ícone da rota deixada: o recálculo e o fim da rota guardam a seta", MAIN + "pod/PodNavAdapter.kt",
+     "            known = null\n            heldIcon = NO_ICON\n", "            known = null\n", ["PodNavAdapterTest"]),
+    ("Pod ícone da rota deixada: só o fim da rota esquece a seta", MAIN + "pod/PodNavAdapter.kt",
+     "            heldIcon = NO_ICON\n        }\n        if (g.active && g.rerouting)", "            if (!g.active) heldIcon = NO_ICON\n        }\n        if (g.active && g.rerouting)", ["PodNavAdapterTest"]),
+    ("Pod ícone da rota deixada: só o recálculo esquece a seta", MAIN + "pod/PodNavAdapter.kt",
+     "            heldIcon = NO_ICON\n        }\n        if (g.active && g.rerouting)", "            if (g.rerouting) heldIcon = NO_ICON\n        }\n        if (g.active && g.rerouting)", ["PodNavAdapterTest"]),
 ]
 
 if __name__ == "__main__":

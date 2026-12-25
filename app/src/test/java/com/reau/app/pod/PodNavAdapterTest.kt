@@ -438,6 +438,20 @@ class PodNavAdapterTest {
         assertEquals(PodManeuverMap.UNKNOWN, nav(guidance(type = 0, meters = 250)).icon)
     }
 
+    @Test
+    fun `a maneuver with no icon after a recalculation or a route's end does not bring back the arrow of the route left behind`() {
+        for (leaving in listOf(guidance(type = 1, rerouting = true), NavGuidance.INACTIVE)) {
+            adapter.reset()
+            nav(guidance(type = 8, meters = 400))
+            now += 1_000
+            adapter.screen(leaving)
+            now += 1_000
+            assertEquals("after $leaving", PodManeuverMap.UNKNOWN, nav(guidance(type = 0, meters = 250)).icon)
+            nav(guidance(type = 7, meters = 200))
+            assertEquals("the new route's own arrow is held as ever", 0x14, nav(guidance(type = 0, meters = 190)).icon)
+        }
+    }
+
     // ---- A route announced with no maneuver yet ----
 
     private fun announced() = NavGuidance(active = true)
