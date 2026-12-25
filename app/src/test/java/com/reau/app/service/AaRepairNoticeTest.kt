@@ -133,6 +133,31 @@ class AaRepairNoticeTest {
     }
 
     @Test
+    fun `a new tap opens Android Auto's settings, at the first creation and by onNewIntent`() {
+        assertTrue("app closed or dead with no task", ProjectionNotification.opensAaSettings(true, recreated = false, fromHistory = false))
+        assertTrue("onNewIntent gives neither mark", ProjectionNotification.opensAaSettings(true))
+        assertFalse("an intent without the extra asks for nothing", ProjectionNotification.opensAaSettings(false))
+    }
+
+    @Test
+    fun `the intent given back by the system does not open them again`() {
+        assertFalse("recreated, the process having died or not", ProjectionNotification.opensAaSettings(true, recreated = true))
+        assertFalse("opened from the recent apps", ProjectionNotification.opensAaSettings(true, fromHistory = true))
+        assertFalse(ProjectionNotification.opensAaSettings(true, recreated = true, fromHistory = true))
+    }
+
+    @Test
+    fun `the activity tells a recreation and the recent apps from a new tap`() {
+        val activity = source("MainActivity.kt")
+        val create = activity.substringAfter("override fun onCreate(").substringBefore("override fun onNewIntent(")
+        assertTrue("onCreate says both", "openSettingsFromNotice(intent, recreated = savedInstanceState != null, fromHistory)\n" in create)
+        val again = activity.substringAfter("override fun onNewIntent(").substringBefore("private fun openSettingsFromNotice(")
+        assertTrue("a new intent is a new tap, whatever the activity was launched by", "openSettingsFromNotice(intent)\n" in again)
+        val opens = activity.substringAfter("private fun openSettingsFromNotice(").substringBefore("private fun quickStart")
+        assertTrue(opens, "if (!com.reau.app.service.ProjectionNotification.opensAaSettings(asked, recreated, fromHistory)) return" in opens)
+    }
+
+    @Test
     fun `the receiver's request reaches the machine`() {
         val sides = source("service/LiveSides.kt")
         assertTrue(sides, "options.copy(onRepair = { needed -> report(ProjectionEvent.AndroidAutoRepair(needed)) })" in sides)

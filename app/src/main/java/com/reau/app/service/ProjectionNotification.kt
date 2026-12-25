@@ -245,6 +245,13 @@ object ProjectionNotification {
         if (manager.getNotificationChannel(ALERT_CHANNEL_ID) != null) createAlertChannel(context)
     }
 
+    /**
+     * Whether an intent of the activity that carries [EXTRA_OPEN_AA_SETTINGS] ([asked]) is a tap to act on. Not one given back by the system: a [recreated]
+     * activity (saved state) and one opened from the recent apps ([fromHistory]) get the intent that first launched them, with the extra still in it after the
+     * process died. A new tap comes by a first creation or by onNewIntent, neither of the two (a dead process too: recreated first, then given the new intent).
+     */
+    fun opensAaSettings(asked: Boolean, recreated: Boolean = false, fromHistory: Boolean = false): Boolean = asked && !recreated && !fromHistory
+
     /** The tap that opens the app, which then opens Android Auto's settings ([EXTRA_OPEN_AA_SETTINGS]); the same intent for the ongoing notice and the alert. */
     private fun openAaSettings(context: Context): PendingIntent = PendingIntent.getActivity(
         context, 4,

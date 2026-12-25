@@ -20714,6 +20714,22 @@ MUTATIONS += [
      'Headline.DASH_ANALOG -> R.string.headline_dash_analog to R.string.sub_dash_analog', 'Headline.DASH_ANALOG -> R.string.notif_title_streaming to R.string.notif_text_streaming', ['ProjectionMachineAnalogTest']),
     ('Analógico/aviso: o serviço não conta à máquina', MAIN + 'service/LiveSides.kt',
      '                report(ProjectionEvent.DashAnalog(analogHold.holding))\n', '', ['AnalogHoldIsWiredTest']),
+    ("Item 67: o aviso tocado abre de novo na recriação", MAIN + "service/ProjectionNotification.kt",
+     'asked && !recreated && !fromHistory', 'asked && !fromHistory', ["AaRepairNoticeTest"]),
+    ("Item 67: o aviso tocado abre de novo pelos Recentes", MAIN + "service/ProjectionNotification.kt",
+     'asked && !recreated && !fromHistory', 'asked && !recreated', ["AaRepairNoticeTest"]),
+    ("Item 67: o toque novo no aviso não abre nada", MAIN + "service/ProjectionNotification.kt",
+     'asked && !recreated && !fromHistory', 'false', ["AaRepairNoticeTest"]),
+    ("Item 67: a activity aberta sem o aviso abre os ajustes", MAIN + "service/ProjectionNotification.kt",
+     'asked && !recreated && !fromHistory', '!recreated && !fromHistory', ["AaRepairNoticeTest"]),
+    ("Item 67: o onCreate não diz que é recriação", MAIN + "MainActivity.kt",
+     'recreated = savedInstanceState != null, fromHistory)', 'recreated = false, fromHistory)', ["AaRepairNoticeTest"]),
+    ("Item 67: o onCreate não diz ao aviso que veio dos Recentes", MAIN + "MainActivity.kt",
+     'recreated = savedInstanceState != null, fromHistory)', 'recreated = savedInstanceState != null)', ["AaRepairNoticeTest"]),
+    ("Item 67: o toque com o app aberto é tratado como recriação", MAIN + "MainActivity.kt",
+     '        quickStart(intent)\n        openSettingsFromNotice(intent)\n', '        quickStart(intent)\n        openSettingsFromNotice(intent, recreated = true)\n', ["AaRepairNoticeTest"]),
+    ("Item 67: a decisão do aviso é ignorada", MAIN + "MainActivity.kt",
+     'opensAaSettings(asked, recreated, fromHistory)) return', 'opensAaSettings(asked)) return', ["AaRepairNoticeTest"]),
 ]
 
 

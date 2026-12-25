@@ -254,7 +254,7 @@ class MainActivity : ComponentActivity() {
         val fromHistory = (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         val action = QuickStart.actionAtCreate(savedInstanceState == null, intent?.action, savedInstanceState?.getString(QuickStart.PENDING_KEY), fromHistory)
         quickStart(intent, action)
-        openSettingsFromNotice(intent)
+        openSettingsFromNotice(intent, recreated = savedInstanceState != null, fromHistory)
         // What the last opening found about the system closing REau during a ride, still not dismissed (the opening's thread may add to it: SystemClosedRide.note).
         // Off the main thread: the first read of the kept preference is the disk (review of the plan 34, B3, 26/11/2026; the notice shows a moment later, as the Android Auto one does).
         // The one notice before the first ride on a Xiaomi or realme phone (KeepAliveNotice): due or not, as of now; read again at each return to the screen. It reads the SAME
@@ -709,11 +709,14 @@ class MainActivity : ComponentActivity() {
     /**
      * The tap on the notice of the guided repair ([ProjectionNotification.showAaRepair], or the ongoing one with that headline) opens the app with an extra that asks for
      * Android Auto's settings: opened here, by the same way as the button of the card, so the rider's way back is noted and the receiver dials at once when he is back.
-     * Handled once: the extra is taken off, so a recreation of the activity does not open the settings again.
+     * Once for each tap: [recreated] and [fromHistory] tell an intent given back, extra and all, after the process died or from the recent apps
+     * ([com.reau.app.service.ProjectionNotification.opensAaSettings]); taking the extra off only changes this process's copy of it.
      */
-    private fun openSettingsFromNotice(intent: Intent?) {
-        if (intent?.getBooleanExtra(com.reau.app.service.ProjectionNotification.EXTRA_OPEN_AA_SETTINGS, false) != true) return
+    private fun openSettingsFromNotice(intent: Intent?, recreated: Boolean = false, fromHistory: Boolean = false) {
+        if (intent == null) return
+        val asked = intent.getBooleanExtra(com.reau.app.service.ProjectionNotification.EXTRA_OPEN_AA_SETTINGS, false)
         intent.removeExtra(com.reau.app.service.ProjectionNotification.EXTRA_OPEN_AA_SETTINGS)
+        if (!com.reau.app.service.ProjectionNotification.opensAaSettings(asked, recreated, fromHistory)) return
         RideDiagnostics.log("ui", "the rider tapped the notice of the guided repair: Android Auto's settings are opened")
         openAndroidAutoSettings()
     }
