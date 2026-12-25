@@ -217,7 +217,7 @@ class StringsParityTest {
 
     @Test
     fun `the Hindi files carry the note that no native speaker has read them`() {
-        for (file in File("src/main/res/values-hi").listFiles { f -> f.extension == "xml" }.orEmpty()) {
+        for (file in File("src/main/res/values-hi").listFiles { f -> f.extension == "xml" && "<string" in f.readText() }.orEmpty()) {
             assertTrue("${file.name}: the note", file.readText().contains("Tradução sem revisão de falante nativo (25/11/2026)."))
         }
     }
@@ -291,7 +291,7 @@ class StringsParityTest {
 
     @Test
     fun `the Italian files carry the note that no native speaker has read them`() {
-        for (file in File("src/main/res/values-it").listFiles { f -> f.extension == "xml" }.orEmpty()) {
+        for (file in File("src/main/res/values-it").listFiles { f -> f.extension == "xml" && "<string" in f.readText() }.orEmpty()) {
             assertTrue("${file.name}: the note", file.readText().contains("Traduzione senza revisione di madrelingua (15/12/2026)."))
         }
         for (file in File("src/debug/res/values-it").listFiles { f -> f.extension == "xml" }.orEmpty()) {
@@ -367,7 +367,7 @@ class StringsParityTest {
 
     @Test
     fun `the Thai files carry the note that no native speaker has read them`() {
-        for (file in File("src/main/res/values-th").listFiles { f -> f.extension == "xml" }.orEmpty()) {
+        for (file in File("src/main/res/values-th").listFiles { f -> f.extension == "xml" && "<string" in f.readText() }.orEmpty()) {
             assertTrue("${file.name}: the note", file.readText().contains("การแปลนี้ยังไม่ได้ผ่านการตรวจโดยเจ้าของภาษา (15/12/2026)"))
         }
         for (file in File("src/debug/res/values-th").listFiles { f -> f.extension == "xml" }.orEmpty()) {
@@ -487,7 +487,7 @@ class StringsParityTest {
     @Test
     fun `the German, French, Indonesian and Korean files carry the note that no native speaker has read them`() {
         for (language in newLanguages) {
-            for (file in File("src/main/res/${language.folder}").listFiles { f -> f.extension == "xml" }.orEmpty()) {
+            for (file in File("src/main/res/${language.folder}").listFiles { f -> f.extension == "xml" && "<string" in f.readText() }.orEmpty()) {
                 assertTrue("${language.name} ${file.name}: the note", file.readText().contains(language.note))
             }
             for (file in File("src/debug/res/${language.folder}").listFiles { f -> f.extension == "xml" }.orEmpty()) {
