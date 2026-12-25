@@ -252,6 +252,14 @@ object ProjectionNotification {
      */
     fun opensAaSettings(asked: Boolean, recreated: Boolean = false, fromHistory: Boolean = false): Boolean = asked && !recreated && !fromHistory
 
+    /** Whether [intent] is a tap to act on ([opensAaSettings]). The extra is taken off it, which changes only this process's copy of the intent. */
+    fun takesAaSettingsTap(intent: Intent?, recreated: Boolean, fromHistory: Boolean): Boolean {
+        if (intent == null) return false
+        val asked = intent.getBooleanExtra(EXTRA_OPEN_AA_SETTINGS, false)
+        intent.removeExtra(EXTRA_OPEN_AA_SETTINGS)
+        return opensAaSettings(asked, recreated, fromHistory)
+    }
+
     /** The tap that opens the app, which then opens Android Auto's settings ([EXTRA_OPEN_AA_SETTINGS]); the same intent for the ongoing notice and the alert. */
     private fun openAaSettings(context: Context): PendingIntent = PendingIntent.getActivity(
         context, 4,

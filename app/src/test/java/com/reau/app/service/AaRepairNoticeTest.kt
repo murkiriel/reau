@@ -126,7 +126,8 @@ class AaRepairNoticeTest {
         assertTrue(activity, "openSettingsFromNotice(intent)" in activity.substringAfter("override fun onNewIntent("))
         val opens = activity.substringAfter("private fun openSettingsFromNotice(").substringBefore("private fun quickStart")
         assertTrue("the same way as the card's button, which notes the way back", "openAndroidAutoSettings()" in opens)
-        assertTrue(opens, "intent.removeExtra(" in opens)
+        val takes = notification.substringAfter("fun takesAaSettingsTap(").substringBefore("private fun openAaSettings(")
+        assertTrue(takes, "intent.removeExtra(EXTRA_OPEN_AA_SETTINGS)" in takes && "return opensAaSettings(asked, recreated, fromHistory)" in takes)
         // The destination is the one the code already uses for the card's button.
         assertTrue("AndroidAutoStore.open(this" in activity.substringAfter("private fun openAndroidAutoSettings()"))
         assertTrue(source("aa/AndroidAuto.kt").contains("""setClassName(PACKAGE, SETTINGS_ACTIVITY)"""))
@@ -154,7 +155,7 @@ class AaRepairNoticeTest {
         val again = activity.substringAfter("override fun onNewIntent(").substringBefore("private fun openSettingsFromNotice(")
         assertTrue("a new intent is a new tap, whatever the activity was launched by", "openSettingsFromNotice(intent)\n" in again)
         val opens = activity.substringAfter("private fun openSettingsFromNotice(").substringBefore("private fun quickStart")
-        assertTrue(opens, "if (!com.reau.app.service.ProjectionNotification.opensAaSettings(asked, recreated, fromHistory)) return" in opens)
+        assertTrue(opens, "if (!com.reau.app.service.ProjectionNotification.takesAaSettingsTap(intent, recreated, fromHistory)) return" in opens)
     }
 
     @Test

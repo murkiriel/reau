@@ -710,13 +710,10 @@ class MainActivity : ComponentActivity() {
      * The tap on the notice of the guided repair ([ProjectionNotification.showAaRepair], or the ongoing one with that headline) opens the app with an extra that asks for
      * Android Auto's settings: opened here, by the same way as the button of the card, so the rider's way back is noted and the receiver dials at once when he is back.
      * Once for each tap: [recreated] and [fromHistory] tell an intent given back, extra and all, after the process died or from the recent apps
-     * ([com.reau.app.service.ProjectionNotification.opensAaSettings]); taking the extra off only changes this process's copy of it.
+     * ([com.reau.app.service.ProjectionNotification.takesAaSettingsTap]).
      */
     private fun openSettingsFromNotice(intent: Intent?, recreated: Boolean = false, fromHistory: Boolean = false) {
-        if (intent == null) return
-        val asked = intent.getBooleanExtra(com.reau.app.service.ProjectionNotification.EXTRA_OPEN_AA_SETTINGS, false)
-        intent.removeExtra(com.reau.app.service.ProjectionNotification.EXTRA_OPEN_AA_SETTINGS)
-        if (!com.reau.app.service.ProjectionNotification.opensAaSettings(asked, recreated, fromHistory)) return
+        if (!com.reau.app.service.ProjectionNotification.takesAaSettingsTap(intent, recreated, fromHistory)) return
         RideDiagnostics.log("ui", "the rider tapped the notice of the guided repair: Android Auto's settings are opened")
         openAndroidAutoSettings()
     }
