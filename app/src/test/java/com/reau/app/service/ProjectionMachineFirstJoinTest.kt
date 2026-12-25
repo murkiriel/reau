@@ -110,8 +110,32 @@ class ProjectionMachineFirstJoinTest {
 
         assertEquals(Headline.DASH_ASK_SPENT, spent.headline)
         assertEquals(R.string.sub_pod_gave_up, MainLook.sub(spent))
-        assertEquals(R.string.notif_title_dash_searching to R.string.sub_pod_gave_up, ProjectionNotification.contentFor(spent.headline))
-        assertEquals(R.string.headline_dash_searching, ScreenText.headline(spent.headline))
+        assertEquals(R.string.headline_dash_gave_up to R.string.sub_pod_gave_up, ProjectionNotification.contentFor(spent.headline))
+        assertEquals(R.string.headline_dash_gave_up, ScreenText.headline(spent.headline))
+        assertEquals(R.string.link_pod_gave_up, ScreenText.dash(spent))
+    }
+
+    @Test
+    fun `with no name and no list to find one in, the screen and the notification ask for the name and say nothing of looking`() {
+        val unseen = ProjectionMachine.step(running(DashLink.DROPPED, false), ProjectionEvent.DashNameUnseen(true)).state
+
+        assertEquals(Headline.DASH_UNSEEN, unseen.headline)
+        assertEquals(R.string.headline_dash_name_needed, ScreenText.headline(unseen.headline))
+        assertEquals(R.string.notif_text_dash_name_needed, MainLook.sub(unseen))
+        assertEquals(R.string.notif_title_dash_name_needed to R.string.notif_text_dash_name_needed, ProjectionNotification.contentFor(unseen.headline))
+        assertEquals(R.string.link_name_needed, ScreenText.dash(unseen))
+    }
+
+    @Test
+    fun `the unseen name is taken back by the link and by a switch off, and says nothing of a dash lost or a stopped projection`() {
+        val unseen = ProjectionMachine.step(running(DashLink.DROPPED, false), ProjectionEvent.DashNameUnseen(true)).state
+
+        val back = ProjectionMachine.step(unseen, ProjectionEvent.DashNameUnseen(false)).state
+        assertEquals(Headline.DASH_SEARCHING, back.headline)
+        assertEquals(R.string.link_searching_dash, ScreenText.dash(back))
+        assertFalse(ProjectionMachine.step(unseen, ProjectionEvent.Stop).state.dashNameUnseen)
+        assertEquals(Headline.DASH_LOST, unseen.copy(dashWasReady = true).headline)
+        assertFalse(ProjectionMachine.step(Projection(), ProjectionEvent.DashNameUnseen(true)).state.dashNameUnseen)
     }
 
     @Test

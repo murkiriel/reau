@@ -85,6 +85,8 @@ object MainLook {
         Headline.DASH_JOIN_ASK -> R.string.sub_dash_join_ask
         // The same words as the pod's when it gave up: they name no side, and say what there is to do.
         Headline.DASH_ASK_SPENT -> R.string.sub_pod_gave_up
+        // The notification's words: no card is above it here, as there is for DASH_NAME_NEEDED.
+        Headline.DASH_UNSEEN -> R.string.notif_text_dash_name_needed
         Headline.DASH_TAKEN -> R.string.sub_dash_taken
         Headline.DASH_NAME_NEEDED -> R.string.sub_name_needed
         Headline.WIFI_OFF -> R.string.sub_wifi_off

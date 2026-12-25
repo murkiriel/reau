@@ -69,6 +69,12 @@ enum class Headline {
 
     /** As [DASH_SEARCHING], but the one time Android was to be asked for this start is gone and nothing asks again: the rider switches REau off and on. */
     DASH_ASK_SPENT,
+
+    /**
+     * The dash's Wi-Fi was never approved, its whole name is not known and there is no Wi-Fi list to see it in (location not allowed, or off on the phone): nothing is
+     * asked of Android until the rider types the name, or the list comes.
+     */
+    DASH_UNSEEN,
     STREAMING,
     CARD,
     DASH_TAKEN,
@@ -138,6 +144,8 @@ data class Projection(
     val aaHeld: Boolean = false,
     /** The window for a dash never approved was asked for once with no Wi-Fi list to see the dash in, and is not asked for again until REau is switched on anew. */
     val dashAskSpent: Boolean = false,
+    /** There is no name of the dash to ask Android for and no Wi-Fi list to find one in, as the last try found it ([Headline.DASH_UNSEEN]). */
+    val dashNameUnseen: Boolean = false,
     /** The phone's Wi-Fi radio is off (as the Wi-Fi link or Android's broadcast said last); only a running projection keeps it. */
     val wifiOff: Boolean = false,
     /** The radio has stayed off for [ProjectionMachine.WIFI_OFF_WAIT_MS]: only then is the rider told ([wifiOffAlarm]). Never true with [wifiOff] false. */
@@ -249,6 +257,7 @@ data class Projection(
         dash == DashLink.DROPPED -> when {
             dashWasReady -> Headline.DASH_LOST
             dashAskSpent -> Headline.DASH_ASK_SPENT
+            dashNameUnseen -> Headline.DASH_UNSEEN
             else -> Headline.DASH_SEARCHING
         }
         else -> Headline.CONNECTING
@@ -315,6 +324,9 @@ sealed interface ProjectionEvent {
 
     /** The Wi-Fi link says whether it has nothing more to ask Android for in this start ([on]): the window was asked for once, blind, and did not end in a join. */
     data class DashAskSpent(val on: Boolean) : ProjectionEvent
+
+    /** The Wi-Fi link says whether it has neither a name to ask Android for nor a list to find one in ([on]). */
+    data class DashNameUnseen(val on: Boolean) : ProjectionEvent
 
     /** Said before [Prepared] when this start may make Android ask the rider about the dash's Wi-Fi: Android Auto waits for it ([AndroidAutoHold]). */
     data object FirstApprovalAhead : ProjectionEvent
@@ -486,6 +498,7 @@ object ProjectionMachine {
         ProjectionEvent.DashSighted -> dashSighted(state)
         is ProjectionEvent.DashFirstJoin -> Step(state.copy(dashFirstJoin = event.on && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.DashAskSpent -> Step(state.copy(dashAskSpent = event.on && state.phase == Phase.RUNNING), emptyList())
+        is ProjectionEvent.DashNameUnseen -> Step(state.copy(dashNameUnseen = event.on && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.WifiRadio -> wifiRadio(state, event.on, nowMs)
         ProjectionEvent.WifiOffWaitOver -> Step(state.copy(wifiOffLasted = state.wifiOff), emptyList())
         is ProjectionEvent.PodChanged -> podChanged(state, event, nowMs)

@@ -84,6 +84,7 @@
     <string name="headline_server_off">Server Android Auto mati</string>
     <string name="headline_dash_lost">Dasbor terputus, mencoba lagi</string>
     <string name="headline_dash_searching">Mencari dasbor</string>
+    <string name="headline_dash_gave_up">Dasbor tidak tersambung</string>
     <string name="headline_wifi_off">Wi-Fi ponsel mati</string>
     <string name="headline_streaming">Sedang streaming</string>
     <string name="headline_network_server">Server jaringan</string>

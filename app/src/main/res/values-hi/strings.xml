@@ -84,6 +84,7 @@
     <string name="headline_server_off">Android Auto सर्वर बंद है</string>
     <string name="headline_dash_lost">डैश खो गया, फिर कोशिश</string>
     <string name="headline_dash_searching">डैश ढूँढ रहा है</string>
+    <string name="headline_dash_gave_up">डैश जुड़ा नहीं</string>
     <string name="headline_wifi_off">फ़ोन का वाई-फ़ाई बंद है</string>
     <string name="headline_streaming">स्ट्रीमिंग चल रही है</string>
     <string name="headline_network_server">नेटवर्क सर्वर</string>

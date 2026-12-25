@@ -89,6 +89,7 @@
     <string name="headline_server_off">Servidor de Android Auto apagado</string>
     <string name="headline_dash_lost">Tablero perdido, intentando de nuevo</string>
     <string name="headline_dash_searching">Buscando el tablero</string>
+    <string name="headline_dash_gave_up">Tablero sin conexión</string>
     <string name="headline_wifi_off">Wi-Fi del teléfono apagado</string>
     <string name="headline_streaming">Transmitiendo</string>
     <string name="headline_network_server">Servidor de red</string>

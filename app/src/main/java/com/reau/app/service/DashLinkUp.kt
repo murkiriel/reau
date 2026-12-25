@@ -55,6 +55,9 @@ interface DashLinkUp {
      */
     fun onAskSpent(listener: (Boolean) -> Unit) = Unit
 
+    /** Told at each start whether there is neither a name of the dash to ask for nor a Wi-Fi list to find one in. */
+    fun onNameUnseen(listener: (Boolean) -> Unit) = Unit
+
     /**
      * Whether a [start] made now may have Android ask the rider about the dash's network: it was never joined from here. True also with the dash away,
      * which the start itself then tells ([onFirstJoin] with false). Changes nothing.
@@ -215,6 +218,12 @@ internal class WifiDashLinkUp(
         askSpentListener = listener
     }
 
+    @Volatile private var nameUnseenListener: ((Boolean) -> Unit)? = null
+
+    override fun onNameUnseen(listener: (Boolean) -> Unit) {
+        nameUnseenListener = listener
+    }
+
     /** The first approval of [known] was asked for blind already, and there is still no list to see the dash in: nothing asks again until [stop]. */
     private fun askSpent(known: String?): Boolean = known != null && known == askedBlindFor && !pairing.scanReadable
 
@@ -222,6 +231,7 @@ internal class WifiDashLinkUp(
     private fun tellWhatIsAsked(known: String?, firstApproval: Boolean, seen: Boolean) {
         firstJoinListener?.invoke(seen)
         askSpentListener?.invoke(firstApproval && !seen && askSpent(known))
+        nameUnseenListener?.invoke(firstApproval && !seen && known == null && !pairing.scanReadable)
     }
 
     /** The Wi-Fi manager got the bike's network (its state already says so): whoever listens is told. */

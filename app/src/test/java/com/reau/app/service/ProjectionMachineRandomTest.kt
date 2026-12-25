@@ -32,6 +32,7 @@ class ProjectionMachineRandomTest {
         add(ProjectionEvent.DashFirstJoin(true)); add(ProjectionEvent.DashFirstJoin(false))
         add(ProjectionEvent.FirstApprovalAhead); add(ProjectionEvent.AndroidAutoHoldOver); add(ProjectionEvent.DashHeld)
         add(ProjectionEvent.DashAskSpent(true)); add(ProjectionEvent.DashAskSpent(false))
+        add(ProjectionEvent.DashNameUnseen(true)); add(ProjectionEvent.DashNameUnseen(false))
         add(ProjectionEvent.NetworkServer(true)); add(ProjectionEvent.NetworkServer(false))
         add(ProjectionEvent.AndroidAutoVideo(true)); add(ProjectionEvent.AndroidAutoVideo(false))
         add(ProjectionEvent.AndroidAutoImageStale(true)); add(ProjectionEvent.AndroidAutoImageStale(false))

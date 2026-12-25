@@ -399,4 +399,35 @@ class WifiDashLinkUpFirstJoinTest {
             wifi.value = WifiState()
         }
     }
+
+    @Test
+    fun `with no name and no list to see the dash in, the starts say so until the name or the list comes`() {
+        val pairing = Pairing(joinedSsid = "", ssid = "", dashInScan = false, scanReadable = false)
+        val up = linkUp(pairing)
+        val unseen = mutableListOf<Boolean>().also { said -> up.onNameUnseen { said += it } }
+        up.go()
+        up.go()
+        assertEquals(listOf(true, true), unseen)
+
+        pairing.scanReadable = true
+        up.go()
+        assertEquals("with the list, REau looks for it", false, unseen.last())
+
+        pairing.scanReadable = false
+        pairing.ssid = "RE_AB12_345678"
+        up.go()
+        assertEquals("with the name, Android can be asked", false, unseen.last())
+    }
+
+    @Test
+    fun `a dash approved, or one the list is there for, is never said to be unseen`() {
+        for (pairing in listOf(Pairing(joinedSsid = "", ssid = "", dashInScan = false), Pairing(joinedSsid = "RE_AB12_345678", ssid = "", scanReadable = false))) {
+            val up = linkUp(pairing)
+            val unseen = mutableListOf<Boolean>().also { said -> up.onNameUnseen { said += it } }
+            up.go()
+            assertEquals(listOf(false), unseen)
+            up.stop()
+            wifi.value = WifiState()
+        }
+    }
 }

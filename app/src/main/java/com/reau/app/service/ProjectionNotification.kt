@@ -56,7 +56,8 @@ object ProjectionNotification {
         Headline.DASH_LOST -> R.string.notif_title_dash_lost to R.string.notif_text_dash_lost
         Headline.DASH_SEARCHING -> R.string.notif_title_dash_searching to R.string.notif_text_dash_searching
         Headline.DASH_JOIN_ASK -> R.string.notif_title_dash_searching to R.string.notif_text_dash_join_ask
-        Headline.DASH_ASK_SPENT -> R.string.notif_title_dash_searching to R.string.sub_pod_gave_up
+        Headline.DASH_ASK_SPENT -> R.string.headline_dash_gave_up to R.string.sub_pod_gave_up
+        Headline.DASH_UNSEEN -> R.string.notif_title_dash_name_needed to R.string.notif_text_dash_name_needed
         Headline.STREAMING -> R.string.notif_title_streaming to R.string.notif_text_streaming
         Headline.NETWORK_SERVER -> R.string.notif_title_network_server to R.string.notif_text_network_server
         // The notification only lives while the service does: stopped is the moment it goes.

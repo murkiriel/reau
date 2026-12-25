@@ -89,6 +89,7 @@
     <string name="headline_server_off">Android Auto sem servidor</string>
     <string name="headline_dash_lost">Painel perdido, tentando de novo</string>
     <string name="headline_dash_searching">Procurando o painel</string>
+    <string name="headline_dash_gave_up">Painel não conectou</string>
     <string name="headline_wifi_off">Wi-Fi do celular desligado</string>
     <string name="headline_streaming">Transmitindo</string>
     <string name="headline_network_server">Servidor de rede</string>

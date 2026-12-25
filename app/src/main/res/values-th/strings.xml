@@ -82,6 +82,7 @@
     <string name="headline_server_off">เซิร์ฟเวอร์ Android Auto ปิดอยู่</string>
     <string name="headline_dash_lost">หน้าปัดขาดหาย กำลังลองใหม่</string>
     <string name="headline_dash_searching">กำลังค้นหาหน้าปัด</string>
+    <string name="headline_dash_gave_up">หน้าปัดไม่เชื่อมต่อ</string>
     <string name="headline_wifi_off">Wi-Fi ของโทรศัพท์ปิดอยู่</string>
     <string name="headline_streaming">กำลังส่งภาพ</string>
     <string name="headline_network_server">เซิร์ฟเวอร์เครือข่าย</string>

@@ -88,6 +88,7 @@
     <string name="headline_server_off">Server di Android Auto spento</string>
     <string name="headline_dash_lost">Cruscotto perso, riprovo</string>
     <string name="headline_dash_searching">Ricerca del cruscotto</string>
+    <string name="headline_dash_gave_up">Cruscotto non connesso</string>
     <string name="headline_wifi_off">Wi-Fi del telefono spento</string>
     <string name="headline_streaming">In trasmissione</string>
     <string name="headline_network_server">Server di rete</string>

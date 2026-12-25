@@ -61,7 +61,8 @@ class ProjectionNotificationTest {
     fun `a dash whose full name is not known has a notification of its own`() {
         val name = ProjectionNotification.contentFor(Headline.DASH_NAME_NEEDED)
         assertEquals(R.string.notif_title_dash_name_needed to R.string.notif_text_dash_name_needed, name)
-        assertEquals(1, Headline.entries.count { ProjectionNotification.contentFor(it).first == name.first })
+        // The one other state with no whole name: no Wi-Fi list to find it in either.
+        assertEquals(listOf(Headline.DASH_UNSEEN, Headline.DASH_NAME_NEEDED), Headline.entries.filter { ProjectionNotification.contentFor(it).first == name.first })
     }
 
     @Test

@@ -84,6 +84,7 @@
     <string name="headline_server_off">Android Auto 서버 꺼짐</string>
     <string name="headline_dash_lost">계기판 연결 끊김, 다시 시도 중</string>
     <string name="headline_dash_searching">계기판 찾는 중</string>
+    <string name="headline_dash_gave_up">계기판 연결 안 됨</string>
     <string name="headline_wifi_off">휴대전화 Wi-Fi 꺼짐</string>
     <string name="headline_streaming">전송 중</string>
     <string name="headline_network_server">네트워크 서버</string>

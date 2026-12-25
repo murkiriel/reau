@@ -90,6 +90,7 @@
     <string name="headline_server_off">Android Auto server off</string>
     <string name="headline_dash_lost">Dash lost, trying again</string>
     <string name="headline_dash_searching">Looking for the dash</string>
+    <string name="headline_dash_gave_up">Dash not connected</string>
     <string name="headline_wifi_off">Phone Wi-Fi is off</string>
     <string name="headline_streaming">Streaming</string>
     <string name="headline_network_server">Network server</string>

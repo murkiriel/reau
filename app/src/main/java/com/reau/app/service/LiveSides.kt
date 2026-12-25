@@ -402,6 +402,7 @@ internal class LiveSides(
         up.onWifiRadio(radioListener)
         up.onFirstJoin { report(ProjectionEvent.DashFirstJoin(it)) }
         up.onAskSpent { report(ProjectionEvent.DashAskSpent(it)) }
+        up.onNameUnseen { report(ProjectionEvent.DashNameUnseen(it)) }
         session.onBindResult = { network, refused -> up.onBindResult?.invoke(network, refused) }
     }
     // The album's picture for the dash's music card (behind its switch), converted once per picture.

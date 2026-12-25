@@ -25,7 +25,9 @@ object ScreenText {
         Headline.ANDROID_AUTO_NO_VIDEO -> R.string.headline_android_auto_no_video
         Headline.ANDROID_AUTO_IMAGE_STALE -> R.string.headline_android_auto_image_stale
         Headline.DASH_LOST -> R.string.headline_dash_lost
-        Headline.DASH_SEARCHING, Headline.DASH_JOIN_ASK, Headline.DASH_ASK_SPENT -> R.string.headline_dash_searching
+        Headline.DASH_SEARCHING, Headline.DASH_JOIN_ASK -> R.string.headline_dash_searching
+        Headline.DASH_ASK_SPENT -> R.string.headline_dash_gave_up
+        Headline.DASH_UNSEEN -> R.string.headline_dash_name_needed
         Headline.STREAMING -> R.string.headline_streaming
         Headline.NETWORK_SERVER -> R.string.headline_network_server
         Headline.CARD -> R.string.headline_card
@@ -76,7 +78,11 @@ object ScreenText {
      */
     fun dash(p: Projection): Int = when {
         p.podMode -> pod(p)
-        p.dash == DashLink.DROPPED && !p.dashWasReady -> R.string.link_searching_dash
+        p.dash == DashLink.DROPPED && !p.dashWasReady -> when {
+            p.dashAskSpent -> R.string.link_pod_gave_up
+            p.dashNameUnseen -> R.string.link_name_needed
+            else -> R.string.link_searching_dash
+        }
         else -> dash(p.dash)
     }
 

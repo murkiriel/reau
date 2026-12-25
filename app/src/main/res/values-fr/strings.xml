@@ -88,6 +88,7 @@
     <string name="headline_server_off">Serveur d\'Android Auto désactivé</string>
     <string name="headline_dash_lost">Tableau de bord perdu, nouvel essai</string>
     <string name="headline_dash_searching">Recherche du tableau de bord</string>
+    <string name="headline_dash_gave_up">Tableau de bord non connecté</string>
     <string name="headline_wifi_off">Wi-Fi du téléphone désactivé</string>
     <string name="headline_streaming">Diffusion en cours</string>
     <string name="headline_network_server">Serveur réseau</string>

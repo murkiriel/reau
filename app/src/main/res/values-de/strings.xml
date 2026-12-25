@@ -86,6 +86,7 @@
     <string name="headline_server_off">Android-Auto-Server aus</string>
     <string name="headline_dash_lost">Dashboard verloren, neuer Versuch</string>
     <string name="headline_dash_searching">Suche nach dem Dashboard</string>
+    <string name="headline_dash_gave_up">Dashboard nicht verbunden</string>
     <string name="headline_wifi_off">WLAN des Handys ist aus</string>
     <string name="headline_streaming">Streaming läuft</string>
     <string name="headline_network_server">Netzwerkserver</string>

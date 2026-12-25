@@ -235,5 +235,6 @@ class AndroidAutoHoldTest {
         val live = java.io.File(src + "LiveSides.kt").readText()
         assertTrue(live.contains("override fun dashMayAsk(): Boolean = setup.card == null && linkUp.mayAsk"))
         assertTrue(live.contains("up.onAskSpent { report(ProjectionEvent.DashAskSpent(it)) }"))
+        assertTrue(live.contains("up.onNameUnseen { report(ProjectionEvent.DashNameUnseen(it)) }"))
     }
 }
