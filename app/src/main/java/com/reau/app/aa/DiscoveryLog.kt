@@ -8,11 +8,11 @@ internal object DiscoveryLog {
     fun line(phoneName: String): String = "Service Discovery Request (the phone's name, ${phoneName.length} characters, is not logged)"
 
     /**
-     * What the response says about the vehicle, written with every response: the head unit is announced as a MOTORCYCLE in every build, under the vehicle id Android Auto
-     * remembers the type under (REau's own, or the emulator identity's), so a ride log can be told apart from the ones of the builds that announced a car.
+     * What the response says about the vehicle, written with every response: the kind announced (a MOTORCYCLE, or a CAR when the rider chose it), and the vehicle id Android Auto
+     * remembers the type under (of the kind and of the identity, REau's own or the emulator's).
      */
     fun announcedLine(config: AaConfig): String =
-        "Service Discovery Response: head unit announced as a MOTORCYCLE (vehicle_type ${ServiceDiscoveryResponse.VEHICLE_TYPE_MOTORCYCLE}, " +
+        "Service Discovery Response: head unit announced as a ${config.vehicle.name} (vehicle_type ${config.vehicle.type}, " +
             "vehicle_id ${ServiceDiscoveryResponse.vehicleIdOf(config)})"
 
     /**

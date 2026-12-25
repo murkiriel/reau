@@ -26,16 +26,16 @@ class AdvancedGroupTest {
     private val hidden = listOf("resume_after_kill", "quiet_reaction", "react_stalled_output")
 
     @Test
-    fun `the Dev build shows eight keys in the owner's order and a release shows only five`() {
+    fun `the Dev build shows nine keys in the owner's order and a release shows only six`() {
         val s = REauSettings()
         assertEquals(
             listOf(
-                "present_as_google_head_unit", "auto_crop", "bar_map", "stronger_video", "contain_big_frames",
+                "present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "stronger_video", "contain_big_frames",
                 "resume_after_kill", "quiet_reaction", "react_stalled_output",
             ),
             advancedRows(s, {}, debugBuild = true).map { it.tag },
         )
-        val release = listOf("present_as_google_head_unit", "auto_crop", "bar_map", "stronger_video", "contain_big_frames")
+        val release = listOf("present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "stronger_video", "contain_big_frames")
         assertEquals(release, advancedRows(s, {}, debugBuild = false).map { it.tag })
         assertEquals(Advanced.ALL, advancedRows(s, {}, debugBuild = true).map { it.tag })
         assertEquals(Advanced.RELEASE_SHOWN, advancedRows(s, {}, debugBuild = false).map { it.tag })
@@ -127,8 +127,8 @@ class AdvancedGroupTest {
     fun `the automatic crop's row is in every build, on, for the dash alone, with no red mark, applies at once and writes its field`() {
         for (debug in listOf(true, false)) {
             val rows = advancedRows(REauSettings(), {}, debugBuild = debug)
-            assertEquals("right after the identity", "auto_crop", rows[1].tag)
-            assertEquals(Serves.DASH, rows[1].serves)
+            assertEquals("right after the identity and the vehicle", "auto_crop", rows[2].tag)
+            assertEquals(Serves.DASH, rows[2].serves)
         }
         for (debug in listOf(true, false)) assertTrue("on in every build", REauSettings.defaultsOf(debugBuild = debug).autoCrop)
         val source = main("ui/AdvancedSection.kt")
@@ -160,7 +160,7 @@ class AdvancedGroupTest {
         SettingsStore(prefs).save(REauSettings(googleHeadUnit = false))
         assertEquals(false, prefs.map["present_as_google_head_unit"])
         val keys = setOf(
-            "present_as_google_head_unit", "auto_crop", "bar_map", "stronger_video", "contain_big_frames",
+            "present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "stronger_video", "contain_big_frames",
             "resume_after_kill", "quiet_reaction", "react_stalled_output",
         )
         assertEquals(keys, Advanced.ALL.toSet())

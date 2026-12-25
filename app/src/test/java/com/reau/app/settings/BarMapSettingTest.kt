@@ -42,7 +42,7 @@ class BarMapSettingTest {
 
     @Test
     fun `its row is in every build, right under the crop's, and the ride log says it`() {
-        for (debug in listOf(true, false)) assertEquals("bar_map", advancedRows(REauSettings(), {}, debugBuild = debug)[2].tag)
+        for (debug in listOf(true, false)) assertEquals("bar_map", advancedRows(REauSettings(), {}, debugBuild = debug)[3].tag)
         assertTrue("barMap=true" in SettingsInUse.line(REauSettings()))
     }
 

@@ -327,6 +327,7 @@ class SettingsStore(
             containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),
             reactToStalledOutput = prefs.getBoolean(KEY_REACT_STALLED_OUTPUT, defaults.reactToStalledOutput),
             googleHeadUnit = prefs.getBoolean(KEY_GOOGLE_HEAD_UNIT, defaults.googleHeadUnit),
+            aaVehicle = enumOr(prefs.getString(KEY_AA_VEHICLE, null), defaults.aaVehicle),
             tripperPod = prefs.getBoolean(KEY_TRIPPER_POD, defaults.tripperPod),
             // The rider's choice, or the phone's default while he never chose one (an unknown or missing name is no choice).
             videoEncoder = encoderInForce(),
@@ -478,6 +479,7 @@ class SettingsStore(
             putBoolean(KEY_CONTAIN_BIG_FRAMES, s.containBigFrames)
             putBoolean(KEY_REACT_STALLED_OUTPUT, s.reactToStalledOutput)
             putBoolean(KEY_GOOGLE_HEAD_UNIT, s.googleHeadUnit)
+            putString(KEY_AA_VEHICLE, s.aaVehicle.name)
             putBoolean(KEY_TRIPPER_POD, s.tripperPod)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
             putBoolean(KEY_VIDEO_ENCODER_CHOSEN, encoderChosen)
@@ -675,7 +677,7 @@ class SettingsStore(
         private const val KEY_WEB_TOUCH = "web_touch"
         private const val KEY_WEB_AUDIO = "web_audio"
         private const val KEY_GEMINI = "gemini"
-        /** "Anunciar como moto" (20/11/2026 to 16/12/2026), native now: never read, and the next save removes it. */
+        /** "Anunciar como moto" (20/11/2026 to 16/12/2026), gone: never read, and the next save removes it. Its successor has [KEY_AA_VEHICLE]: a new key, so nobody inherits what this one stored. */
         private const val OLD_KEY_ANNOUNCE_MOTORCYCLE = "announce_motorcycle"
         private const val OLD_KEY_POD_TOUCH_OFFSET = "pod_touch_offset"
         private const val OLD_KEY_POD_ZERO_METERS = "pod_zero_meters"
@@ -698,6 +700,8 @@ class SettingsStore(
         private const val OLD_KEY_DHU_IDENTITY_0_5_0 = "dhu_identity_on_0_5_0"
         /** "Apresentar-se como Desktop Head Unit do Google" (18/12/2026), in the group "Avançado": on by default in the Dev build only (a file with no key reads the build's default), off in a release. */
         private const val KEY_GOOGLE_HEAD_UNIT = "present_as_google_head_unit"
+        /** "Como o REau se apresenta ao Android Auto" (25/12/2026), `MOTORCYCLE` or `CAR`; no key, or an unknown name, is a motorcycle. */
+        private const val KEY_AA_VEHICLE = "android_auto_vehicle"
         /** "Reagir à saída de vídeo parada" (15/12/2026), in the group "Avançado" of the debug build only, on by default there (a file with no key reads the build's default). */
         private const val KEY_REACT_STALLED_OUTPUT = "react_stalled_output"
         /** "Conter quadros grandes" (11/12/2026), in the group "Avançado" of every build: on by default in the Dev build, off in a release (a file with no key reads the build's default). */

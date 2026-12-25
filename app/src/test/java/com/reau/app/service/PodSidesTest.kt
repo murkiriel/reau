@@ -1,5 +1,6 @@
 package com.reau.app.service
 
+import com.reau.app.aa.AaVehicle
 import com.reau.app.aa.AaVideoSize
 import com.reau.app.settings.REauSettings
 import com.reau.app.video.AaAnchor
@@ -33,13 +34,19 @@ class PodSidesTest {
         val plan = PodVideoPlan.plan(PodVideoPlan.REFERENCE_SCREEN)
         val liveOn = REauSettings(googleHeadUnit = true, podDensity = 150)
         val liveOff = REauSettings(googleHeadUnit = false, podDensity = 150)
-        assertFalse("began as REau, the switch turned on meanwhile", PodSides.reconfiguredOf(liveOn, plan, googleHeadUnit = false).googleHeadUnit)
-        assertTrue("began as the Google head unit, the switch turned off meanwhile", PodSides.reconfiguredOf(liveOff, plan, googleHeadUnit = true).googleHeadUnit)
-        // Only the identity is frozen: the rest is the live settings' own, as before.
-        assertEquals(PodSides.aaConfigOf(liveOn, plan).copy(googleHeadUnit = false), PodSides.reconfiguredOf(liveOn, plan, googleHeadUnit = false))
+        assertFalse("began as REau, the switch turned on meanwhile", PodSides.reconfiguredOf(liveOn, plan, googleHeadUnit = false, vehicle = AaVehicle.MOTORCYCLE).googleHeadUnit)
+        assertTrue("began as the Google head unit, the switch turned off meanwhile", PodSides.reconfiguredOf(liveOff, plan, googleHeadUnit = true, vehicle = AaVehicle.MOTORCYCLE).googleHeadUnit)
+        // Only the identity and the kind of vehicle are frozen: the rest is the live settings' own, as before.
+        assertEquals(PodSides.aaConfigOf(liveOn, plan).copy(googleHeadUnit = false), PodSides.reconfiguredOf(liveOn, plan, googleHeadUnit = false, vehicle = AaVehicle.MOTORCYCLE))
         // The class keeps the identity of its start and the fallback uses it, not the live settings'.
         has("private val identityAtStart: Boolean = settings.googleHeadUnit")
-        assertTrue(source.substringAfter("private fun failed(").substringBefore("private fun webPicture").contains("reconfiguredOf(tuned, plan, identityAtStart)"))
+        // and so is the kind of vehicle
+        val asCar = liveOn.copy(aaVehicle = AaVehicle.CAR)
+        assertEquals(AaVehicle.MOTORCYCLE, PodSides.reconfiguredOf(asCar, plan, googleHeadUnit = false, vehicle = AaVehicle.MOTORCYCLE).vehicle)
+        assertEquals(AaVehicle.CAR, PodSides.reconfiguredOf(liveOn, plan, googleHeadUnit = false, vehicle = AaVehicle.CAR).vehicle)
+        assertEquals("the Pod is told the choice when the run begins", AaVehicle.CAR, PodSides.aaConfigOf(asCar, plan).vehicle)
+        has("private val vehicleAtStart: AaVehicle = settings.aaVehicle")
+        assertTrue(source.substringAfter("private fun failed(").substringBefore("private fun webPicture").contains("reconfiguredOf(tuned, plan, identityAtStart, vehicleAtStart)"))
         assertFalse("the fallback does not read the live identity", source.substringAfter("private fun failed(").substringBefore("private fun webPicture").contains("aaConfigOf(tuned, plan)"))
     }
 

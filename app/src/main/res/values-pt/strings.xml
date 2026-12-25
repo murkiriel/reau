@@ -1268,6 +1268,12 @@
     <string name="google_head_unit_title">Apresentar-se como Desktop Head Unit do Google</string>
     <string name="google_head_unit_sub">Muda o nome com que o REau se apresenta ao Android Auto</string>
     <string name="google_head_unit">Por padrão o REau se apresenta ao Android Auto com o próprio nome. Ligado, ele se apresenta como o Desktop Head Unit, o emulador de central do Google, o que pode fazer o Android Auto mostrar apps instalados de fora da Play Store; com o nome do REau, eles só aparecem se você ligar “Fontes desconhecidas” nas configurações do desenvolvedor do Android Auto. Na primeira vez com cada nome o Android Auto pode pedir de novo as permissões no celular, e vale a partir da próxima vez que você ligar.</string>
+    <string name="aa_vehicle_title">Como o REau se apresenta ao Android Auto</string>
+    <string name="aa_vehicle_moto">Moto</string>
+    <string name="aa_vehicle_car">Carro</string>
+    <string name="aa_vehicle_moto_sub">Rotas e avisos de moto onde o Android Auto oferece</string>
+    <string name="aa_vehicle_car_sub">Rotas de carro, que podem passar por vias proibidas ou ruins para moto</string>
+    <string name="aa_vehicle_info">O Android Auto toma cada opção como um veículo diferente: na primeira vez ele pode pedir de novo as permissões no celular, e o microfone usado pode mudar. Voltar para “Moto” volta ao veículo que ele já conhecia. Vale a partir da próxima vez que ligar.</string>
     <string name="group_on_pod">No Pod</string>
     <string name="group_voice">Voz</string>
     <string name="voice_gemini_title">Voz do Android Auto (Gemini)</string>

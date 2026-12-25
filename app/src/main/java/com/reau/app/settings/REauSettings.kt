@@ -1,6 +1,7 @@
 package com.reau.app.settings
 
 import com.reau.app.aa.AaConfig
+import com.reau.app.aa.AaVehicle
 import com.reau.app.aa.AaVideo
 import com.reau.app.dash.BitrateMode
 import com.reau.app.dash.DashConfig
@@ -195,6 +196,12 @@ data class REauSettings(
      * switch of 10 to 16/12/2026 are never read and every save removes them ([SettingsStore]).
      */
     val googleHeadUnit: Boolean = Advanced.onByDefault(),
+    /**
+     * "Como o REau se apresenta ao Android Auto" (the owner's request of 25/12/2026): a motorcycle (the default of every build) or a car, for the rider who wants car routes ([AaConfig.vehicle]), under vehicle ids of its own. In the group
+     * "Avançado" ([Advanced]), in every build, for both panels. Told once, when a session begins, so a change counts from the next time the rider turns on (no "now" chip). Stored under a new key: what the "Anunciar como moto" of 0.4.1
+     * stored is never read ([SettingsStore]).
+     */
+    val aaVehicle: AaVehicle = AaVehicle.MOTORCYCLE,
     /**
      * The type of the panel on the motorcycle: `false` is the Tripper Dash (the round panel with the map, the default), `true` the Tripper Pod (the small round display of turn arrows, over Bluetooth, with
      * Android Auto's picture thrown away). It was the experimental switch "Tripper Pod instead of the dash" (the owner's request of 11/12/2026) and is now the choice of the panel's type
@@ -496,12 +503,12 @@ data class REauSettings(
     val soundOnPhoneViaReau: Boolean get() = audioSinks && (webAudio == WebAudioMode.BOTH || !webView)
 
     /**
-     * What Android Auto is told about this head unit's settings. The announcement is a motorcycle in every build ([com.reau.app.aa.ServiceDiscoveryResponse]); its identity is REau's own, as in 0.4.1, unless the rider
-     * turned on [googleHeadUnit] (the owner's decision of 18/12/2026; the "Anunciar como moto" and "Entrada rápida no modo mapa" switches of before are gone).
+     * What Android Auto is told about this head unit's settings. The announcement is a motorcycle unless the rider chose a car ([aaVehicle]); its identity is REau's own, as in 0.4.1, unless the rider
+     * turned on [googleHeadUnit] (the owner's decision of 18/12/2026; the "Entrada rápida no modo mapa" switch of before is gone).
      */
     val aaConfig: AaConfig get() = AaConfig(
         density, AaMargins(marginW, marginH), navigation = maneuverData, touch = phoneTouch, audio = audioSinks,
-        media = dashMusic, phone = dashCaller, googleHeadUnit = googleHeadUnit,
+        media = dashMusic, phone = dashCaller, googleHeadUnit = googleHeadUnit, vehicle = aaVehicle,
         protocolMinor = if (aaNewProtocol) com.reau.app.aa.Messages.MINOR_NEWER else com.reau.app.aa.Messages.MINOR_DEFAULT,
     )
 

@@ -80,8 +80,11 @@ class ServiceDiscoveryResponse(config: AaConfig) :
         /** Android Auto's vehicle type for a motorcycle: 0 not said, 1 car, 2 truck, 3 motorcycle (field 9 of the head unit info as Android Auto numbers it). */
         const val VEHICLE_TYPE_MOTORCYCLE = 3L
 
+        /** Android Auto's vehicle type for a car, announced with the rider's choice "Carro" ([AaVehicle.CAR]). */
+        const val VEHICLE_TYPE_CAR = 1L
+
         /**
-         * REau's own identity, the one every build announces unless the rider turns on "Apresentar-se como Desktop Head Unit do Google" ([AaConfig.googleHeadUnit]), and byte for byte the one the 0.4.1 release
+         * REau's own identity, the one every build announces unless the rider turns on "Apresentar-se como Desktop Head Unit do Google" ([AaConfig.googleHeadUnit]) or chooses "Carro" ([AaConfig.vehicle]), and byte for byte the one the 0.4.1 release
          * announced by default: the maker and the model "REau", as a MOTORCYCLE ([VEHICLE_TYPE_MOTORCYCLE]) under the vehicle id [VEHICLE_ID_MOTORCYCLE] (the "Anunciar como moto" of 0.4.1, which was on by default).
          * [com.reau.app.aa.ServiceDiscoveryIdentityTest] holds the bytes against the golden file made with the code of 42d36718, whose identity code is the one of 0.4.1.
          */
@@ -106,8 +109,18 @@ class ServiceDiscoveryResponse(config: AaConfig) :
          */
         const val VEHICLE_ID_DHU_MOTORCYCLE = "reau-dhu-moto-1"
 
+        /**
+         * The vehicle ids of the car announcement ([AaVehicle.CAR]), REau's own and the emulator identity's. Android Auto keeps the vehicle type it learnt under the id, so a car needs ids that were
+         * never announced: not "reau", the car of 0.4.1, nor "reau-dhu-1" of the test builds. Back to "Moto" is back to the motorcycle's ids and their memory.
+         */
+        const val VEHICLE_ID_CAR = "reau-car-1"
+        const val VEHICLE_ID_DHU_CAR = "reau-dhu-car-1"
+
         /** The vehicle id [config] announces (the top level's and, in the head unit info, Android Auto's own field 4). */
-        fun vehicleIdOf(config: AaConfig): String = if (config.googleHeadUnit) VEHICLE_ID_DHU_MOTORCYCLE else VEHICLE_ID_MOTORCYCLE
+        fun vehicleIdOf(config: AaConfig): String = when (config.vehicle) {
+            AaVehicle.MOTORCYCLE -> if (config.googleHeadUnit) VEHICLE_ID_DHU_MOTORCYCLE else VEHICLE_ID_MOTORCYCLE
+            AaVehicle.CAR -> if (config.googleHeadUnit) VEHICLE_ID_DHU_CAR else VEHICLE_ID_CAR
+        }
 
         /** The maker [config] announces (the head unit's maker, the top level's make and its display name). */
         fun makeOf(config: AaConfig): String = if (config.googleHeadUnit) DHU_MAKE else MAKE
@@ -163,9 +176,9 @@ class ServiceDiscoveryResponse(config: AaConfig) :
          * | headUnitSoftwareBuild      | 6           | head_unit_model               |
          * | vehicleId                  | 7           | head_unit_software_build      |
          * | headUnitSoftwareVersion    | 8           | head_unit_software_version    |
-         * | (unknown field, added)     | 9           | vehicle_type (3 = motorcycle) |
+         * | (unknown field, added)     | 9           | vehicle_type ([AaVehicle.type])|
          *
-         * 1 make, 2 model, 3 year, 4 vehicle_id ([vehicleIdOf]), 5 head_unit_make, 6 head_unit_model, 7 and 8 the software build and version, and 9 vehicle_type = 3 (a motorcycle); the maker and the model are
+         * 1 make, 2 model, 3 year, 4 vehicle_id ([vehicleIdOf]), 5 head_unit_make, 6 head_unit_model, 7 and 8 the software build and version, and 9 vehicle_type ([AaVehicle.type]: 3 a motorcycle, 1 a car); the maker and the model are
          * REau's own or Google's emulator's ([AaConfig.googleHeadUnit]). Field 9 is written as an unknown field: the generated message does not know it, and a protobuf message serializes its unknown fields.
          */
         private fun headUnitInfo(config: AaConfig): Common.HeadUnitInfo = Common.HeadUnitInfo.newBuilder().apply {
@@ -179,7 +192,7 @@ class ServiceDiscoveryResponse(config: AaConfig) :
             headUnitSoftwareBuild = modelName // wire 6: head_unit_model
             vehicleId = SOFTWARE_BUILD // wire 7: head_unit_software_build
             headUnitSoftwareVersion = SOFTWARE_VERSION // wire 8: head_unit_software_version
-            val type = UnknownFieldSet.Field.newBuilder().addVarint(VEHICLE_TYPE_MOTORCYCLE).build()
+            val type = UnknownFieldSet.Field.newBuilder().addVarint(config.vehicle.type).build()
             setUnknownFields(UnknownFieldSet.newBuilder().addField(VEHICLE_TYPE_FIELD, type).build()) // wire 9: vehicle_type
         }.build()
 
@@ -254,6 +267,13 @@ class ServiceDiscoveryResponse(config: AaConfig) :
         }.build()
     }
 }
+
+/** The vehicle type that goes on the wire for each kind (field 9 of the head unit info). */
+internal val AaVehicle.type: Long
+    get() = when (this) {
+        AaVehicle.MOTORCYCLE -> ServiceDiscoveryResponse.VEHICLE_TYPE_MOTORCYCLE
+        AaVehicle.CAR -> ServiceDiscoveryResponse.VEHICLE_TYPE_CAR
+    }
 
 /** The sound services announced to Android Auto: the system sink, the media and guidance sinks (web server) and the microphone. */
 private object AudioServices {
