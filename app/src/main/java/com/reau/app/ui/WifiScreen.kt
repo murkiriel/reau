@@ -52,7 +52,7 @@ import com.reau.app.ui.theme.REauSpace
 fun WifiScreen(
     settings: REauSettings, pairing: PairingUi, actions: SettingsActions, scanAllowed: Boolean = true, projectionRunning: Boolean = false,
     wifiRadioOff: Boolean = false, onOpenWifiPanel: () -> Unit = {}, pod: com.reau.app.pod.PodFacts? = null,
-    podBack: com.reau.app.pod.PodBackRow = com.reau.app.pod.PodBackRow.HIDDEN, onBack: () -> Unit,
+    podBack: com.reau.app.pod.PodBackRow = com.reau.app.pod.PodBackRow.HIDDEN, locationOff: Boolean = false, onBack: () -> Unit,
 ) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
@@ -66,7 +66,7 @@ fun WifiScreen(
                     // The Tripper Pod mode ([PodLook.podSide]): what the pod said, in place of the dash's groups.
                     PodDataGroups(pod, actions.onForgetPod, podBack, actions.onAllowPodBack)
                 } else {
-                    WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel)
+                    WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel, locationOff)
                     // Everything the dash says goes on this screen.
                     BikeDataGroups()
                 }
@@ -77,12 +77,13 @@ fun WifiScreen(
 
 /**
  * The dash known, or not yet: then (as after a clean install) how REau finds it, while it cannot see the Wi-Fi list
- * ([scanAllowed] false), with the way to allow the location (only for that list), and a field for the name.
+ * ([scanAllowed] false), with the way to allow the location (only for that list), and a field for the name; with the permission but the
+ * phone's Location off ([locationOff]), how to switch it on, and the same field ([DashFindingLook]).
  */
 @Composable
 private fun WifiGroup(
     s: REauSettings, pairing: PairingUi, actions: SettingsActions, scanAllowed: Boolean, projectionRunning: Boolean,
-    wifiRadioOff: Boolean, onOpenWifiPanel: () -> Unit,
+    wifiRadioOff: Boolean, onOpenWifiPanel: () -> Unit, locationOff: Boolean,
 ) {
     val known = pairing.ssid.isNotBlank()
     // Forgetting the dash with the projection on cuts it mid-reconnection: it asks first.
@@ -93,16 +94,10 @@ private fun WifiGroup(
     if (confirmForget) ForgetDashDialog({ confirmForget = false }) { confirmForget = false; forget() }
     // The name hidden until the rider asks to see it.
     var shown by rememberSaveable { mutableStateOf(false) }
-    val search: (@Composable () -> Unit)? = when {
-        known -> null
-        // With the phone's radio off there is nothing to search with: the way to switch it on, in place of the search.
-        wifiRadioOff && scanAllowed -> ({ RadioOff(onOpenWifiPanel) })
-        // REau finds and fills in the Wi-Fi by itself (DashFinder).
-        scanAllowed -> ({ Searching() })
-        else -> ({ FindDashHelp(actions.onAskWifiList) })
-    }
+    val look = DashFindingLook.of(known, scanAllowed, locationOff, wifiRadioOff)
+    val search: (@Composable () -> Unit)? = look.help?.let { { FindingHelp(it, actions, onOpenWifiPanel) } }
     val finding = listOfNotNull<@Composable () -> Unit>(
-        if ((known || scanAllowed) && typed.isEmpty()) {
+        if (!look.fieldWhenEmpty && typed.isEmpty()) {
             search
         } else {
             {
@@ -150,6 +145,18 @@ private fun WifiGroup(
     ), tag = "group_wifi")
 }
 
+/** What stands for the search while the dash is not known ([DashFindingLook]). */
+@Composable
+private fun FindingHelp(help: DashFindingLook.Help, actions: SettingsActions, onOpenWifiPanel: () -> Unit) {
+    when (help) {
+        DashFindingLook.Help.RADIO_OFF -> RadioOff(onOpenWifiPanel)
+        // REau finds and fills in the Wi-Fi by itself (DashFinder).
+        DashFindingLook.Help.SEARCHING -> Searching()
+        DashFindingLook.Help.ALLOW_LIST -> FindDashHelp(actions.onAskWifiList)
+        DashFindingLook.Help.LOCATION_OFF -> LocationOff()
+    }
+}
+
 /** Searching by itself: the name fills in on its own once the dash's Wi-Fi is in the list. */
 @Composable
 private fun Searching() {
@@ -181,6 +188,15 @@ private fun FindDashHelp(onAskWifiList: () -> Unit) {
         )
         SupportButton(CardAction(stringResource(R.string.action_allow_wifi_list), "allow_wifi_list", onAskWifiList))
     }
+}
+
+/** The permission is given but the phone's Location is off, so the list comes empty: says so, and where to switch it on. */
+@Composable
+private fun LocationOff() {
+    Text(
+        stringResource(R.string.warn_location), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("find_dash_location_off"),
+    )
 }
 
 /** Asks before forgetting the dash while the projection runs: the projection is switched off first and Android's approval is asked again. */

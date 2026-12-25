@@ -113,6 +113,16 @@ internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Compo
     }
 }
 
+/**
+ * Android's Location switch for the Wi-Fi screen, read again when the window gets the focus back too: switched on in the quick settings, REau is never
+ * paused, and [atResume] (what the activity read at its last return) would stay as it was.
+ */
+@androidx.compose.runtime.Composable
+private fun locationOffSeen(activity: MainActivity, atResume: Boolean): Boolean {
+    val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    return androidx.compose.runtime.remember(atResume, focused) { com.reau.app.ui.LocationSwitch.read(activity) }
+}
+
 /** A page open over the rest ([SettingsPage] is not NONE): the Wi-Fi, the weather, the server's screen, the wallpaper's, or one of the others. */
 @androidx.compose.runtime.Composable
 private fun PageScreen(nav: Nav, live: Live) {
@@ -126,6 +136,7 @@ private fun PageScreen(nav: Nav, live: Live) {
             wifiRadioOff = live.wifiRadioOff(), onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(live.activity) },
             pod = live.state().let { if (com.reau.app.ui.PodLook.podSide(it.projection, it.podInUse)) it.podFacts else null },
             podBack = live.state().let { podBackOf(live.activity, it) },
+            locationOff = locationOffSeen(live.activity, live.state().locationOff),
         ) { nav.page = SettingsPage.NONE }
     } else if (page == SettingsPage.WEATHER) {
         BackHandler { nav.page = SettingsPage.NONE }

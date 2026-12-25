@@ -65,7 +65,7 @@ class PodDataTest {
                     // The Tripper Pod mode ([PodLook.podSide]): what the pod said, in place of the dash's groups.
                     PodDataGroups(pod, actions.onForgetPod, podBack, actions.onAllowPodBack)
                 } else {
-                    WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel)
+                    WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel, locationOff)
                     // Everything the dash says goes on this screen.
                     BikeDataGroups()
                 }""" in wifi,

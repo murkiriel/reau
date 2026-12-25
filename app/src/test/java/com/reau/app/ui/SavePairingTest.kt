@@ -80,9 +80,9 @@ class SavePairingTest {
     @Test
     fun `the field of the name shares its row with the help above it, so it keeps its place when the help goes`() {
         val screen = File("src/main/java/com/reau/app/ui/WifiScreen.kt").readText()
-        val row = screen.substringAfter("if ((known || scanAllowed) && typed.isEmpty()) {").substringBefore("SettingsGroup(")
+        val row = screen.substringAfter("if (!look.fieldWhenEmpty && typed.isEmpty()) {").substringBefore("SettingsGroup(")
         assertTrue("the help and the line under it only while there is a help", Regex("""if \(search != null\) \{\s+search\(\)\s+HorizontalDivider\(""").containsMatchIn(row))
         assertTrue("then the field, in the same row", row.indexOf("search()") < row.indexOf("FieldRow("))
-        assertEquals("the list has one row for both", 1, Regex("""listOfNotNull<@Composable \(\) -> Unit>\(\s+if \(\(known""").findAll(screen).count())
+        assertEquals("the list has one row for both", 1, Regex("""listOfNotNull<@Composable \(\) -> Unit>\(\s+if \(!look""").findAll(screen).count())
     }
 }
