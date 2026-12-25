@@ -9,19 +9,25 @@
 #      cita um APK com a versão no nome (REau-<versão>.apk): o da release se chama só REau.apk; as releases do GitHub são imutáveis, então é o commit da tag que tem de trazer os links certos;
 #   3. as quatro variáveis da chave (REAU_KEYSTORE, REAU_KEY_ALIAS, REAU_KEYSTORE_PASSWORD, REAU_KEY_PASSWORD) estão definidas e
 #      REAU_KEYSTORE é um arquivo (só os NOMES das que faltam aparecem na tela; os valores nunca);
-#   4. ./gradlew :app:assembleRelease;
+#   4. ./gradlew --no-build-cache clean :app:assembleRelease: compila do zero (uma pasta de build reaproveitada já gerou um APK diferente do de uma
+#      compilação limpa, 24/12/2026). Com --publicar NÃO compila: confere o REau.apk e o SHA256SUMS que a rodada sem --publicar deixou na pasta
+#      de saída (o arquivo que se testa no celular) e é esse arquivo, byte a byte, que vai para a Release; sem eles, ou se não baterem, para;
 #   5. apksigner verify: assinatura v2 verificada e o certificado do projeto (SHA-256 abaixo);
 #   5b. o commit gravado no APK (BuildConfig.GIT_COMMIT, no dex, e o revision do META-INF/version-control-info.textproto, lidos por
 #      scripts/apk_commit.py) é o commit da tag; um APK montado em outro commit, ou fora de um clone (num worktree o Gradle não grava o
 #      revision), não passa (R24, 06/12/2026: o ensaio de 06/12 foi montado em outro commit e num worktree);
+#   5c. o versionName gravado no APK (aapt2 dump badging) é a versão pedida;
 #   6. scripts/apk_audit.py: nada novo em relação à linha de base e a forma de release certa;
 #   7. REau.apk (o nome fixo que os botões de baixar do app e do site usam; o único APK da release, desde a versão depois da 0.5.0) e SHA256SUMS na pasta de saída;
+#      um REau.apk diferente que já esteja nela não é sobrescrito (pode ser o que foi testado): apague a pasta para compilar outro;
 #   8. com --publicar, a release como RASCUNHO no GitHub (gh release create --draft --verify-tag), com o REau.apk e o SHA256SUMS;
 #   9. o resumo e o que fica com o mantenedor.
 # Não assina por conta própria (a chave vem do build.gradle.kts, pelas variáveis acima), não cria tag, não faz push e não publica:
 # o rascunho só vira release quando o mantenedor roda  scripts/publicar_release.sh <versão>  (NÃO com o botão "Publish" do site: com a opção
 # "immutable releases" do repositório desligada, como fica fora desse script, a release sairia MUTÁVEL; o script liga a opção, publica,
 # confere que a release saiu imutável e desliga a opção de novo).
+# Uso normal, em duas rodadas: primeiro sem --publicar (compila, confere e guarda o APK); teste esse APK; depois com --publicar (confere o mesmo
+# arquivo de novo e cria o rascunho).
 # Com --ensaio (ou --dry-run) percorre o mesmo caminho sem efeito algum: as conferências e a compilação rodam de verdade e o que mudaria o
 # repositório, a pasta de saída ou o GitHub só é impresso, como "[ensaio] faria: <comando>" (ver abaixo).
 #
@@ -29,15 +35,17 @@
 #       scripts/release.sh <versão> --so-conferir --apk CAMINHO
 #   <versão>        três números, por exemplo 0.3.1 (sem o "v").
 #   --saida PASTA   onde guardar o APK e o SHA256SUMS (padrão: build/release-<versão>/, na raiz do repositório; fora de app/build).
-#   --publicar      cria o rascunho no GitHub; exige --notas. Sem ele, só imprime o comando que rodaria.
+#   --publicar      não compila: confere o APK que a rodada anterior deixou na pasta de saída (--saida) e cria o rascunho no GitHub com ele;
+#                   exige --notas. Sem ele, só imprime o comando que rodaria.
 #   --notas ARQUIVO o texto da release (o que a seção do CHANGELOG diz, para quem não é do projeto).
-#   --so-conferir   só os passos 1 a 3, 5, 5b e 6, sobre um APK já montado (--apk CAMINHO): não compila, não copia, não publica. Serve para teste.
+#   --so-conferir   só os passos 1 a 3, 5, 5b, 5c e 6, sobre um APK já montado (--apk CAMINHO): não compila, não copia, não publica. Serve para teste.
 #   --ensaio        (sinônimo: --dry-run) percorre todos os passos sem publicar nem gravar nada fora de app/build: as conferências 1 a 3 rodam, mas
 #                   o que achariam vira "pendência" (a lista sai no fim e o código de saída é 1) em vez de parar o script; a compilação roda,
 #                   mas com a chave de DEPURAÇÃO (-PreauDebugSigned=true, as REAU_* tiradas do ambiente do Gradle): a chave de release nunca é
 #                   usada, e por isso o certificado do APK do ensaio não é o do projeto (o script diz o que a publicação de verdade exigiria);
 #                   apksigner e apk_audit.py rodam; o passo 7 (copiar, somar) e o 8 (gh release create) só são impressos como "[ensaio] faria: ...".
-#                   Vale com ou sem --publicar (com ele, exige --notas como sempre); não combina com --so-conferir.
+#                   Vale com ou sem --publicar (com ele, exige --notas como sempre e compila com a chave de depuração do mesmo jeito, sem ler o
+#                   APK guardado: só imprime o gh release create); não combina com --so-conferir.
 # Variáveis de ambiente (para teste): GRADLEW (padrão: ./gradlew), APK_AUDIT (padrão: scripts/apk_audit.py), APK_COMMIT (padrão: scripts/apk_commit.py), PYTHON (padrão: python3),
 # GIT e GH (os executáveis de git e gh), ANDROID_HOME / ANDROID_SDK_ROOT (onde está o build-tools/*/apksigner; senão ~/Android/Sdk).
 # Sai com 0 se tudo passou; 1 se uma conferência falhou ou um passo deu erro (no ensaio: se sobrou alguma pendência); 2 se o uso estiver errado.
@@ -121,6 +129,12 @@ if [ -n "$NOTAS" ] && [ -e "$NOTAS" ]; then NOTAS="$(cd "$(dirname "$NOTAS")" &&
 # O mesmo para o APK do --so-conferir (a conferência dele roda depois da entrada na raiz).
 if [ -n "$APK" ] && [ -e "$APK" ]; then APK="$(cd "$(dirname "$APK")" && pwd)/$(basename "$APK")"; fi
 TAG="v$VERSAO"
+# A pasta de saída (um caminho relativo vale a partir da raiz do repositório).
+SAIDA="${SAIDA:-$RAIZ/build/release-$VERSAO}"
+case "$SAIDA" in /*) ;; *) SAIDA="$RAIZ/$SAIDA" ;; esac
+# Com --publicar de verdade nada é compilado: vai para a Release o APK que a rodada anterior guardou, o mesmo que foi testado.
+APK_PRONTO=0
+if [ "$PUBLICAR" -eq 1 ] && [ "$ENSAIO" -eq 0 ]; then APK_PRONTO=1; fi
 if [ "$ENSAIO" -eq 1 ]; then echo "ENSAIO: nada será publicado, copiado nem gravado fora de app/build; a chave de release não será usada."; fi
 
 # --- 1. árvore limpa e tag no HEAD ------------------------------------------------------------------------------------------------
@@ -259,19 +273,28 @@ fi
 if [ "$SO_CONFERIR" -eq 1 ]; then
   passo "4. compilar: pulado (--so-conferir)"
   [ -f "$APK" ] || falha "o APK não existe: $APK"
+elif [ "$APK_PRONTO" -eq 1 ]; then
+  passo "4. compilar: pulado (--publicar usa o APK já testado)"
+  APK="$SAIDA/REau.apk"
+  REFAZER="rode antes  scripts/release.sh $VERSAO  (sem --publicar), teste o APK que ele guardar e só então publique"
+  [ -f "$APK" ] || falha "não há APK pronto em $APK: $REFAZER (se guardou em outra pasta, aponte-a com --saida)"
+  [ -f "$SAIDA/SHA256SUMS" ] || falha "não há $SAIDA/SHA256SUMS: $REFAZER"
+  [ "$(cat "$SAIDA/SHA256SUMS")" = "$(cd "$SAIDA" && sha256sum REau.apk)" ] ||
+    falha "o $APK não é o do SHA256SUMS que está ao lado (o arquivo foi trocado, ou o SHA256SUMS mexido): $REFAZER"
+  echo "ok: $APK bate com o SHA256SUMS"
 else
-  passo "4. :app:assembleRelease"
+  passo "4. clean e :app:assembleRelease, sem o cache de build"
   APK="$RAIZ/app/build/outputs/apk/release/app-release.apk"
   rm -f "$APK"   # nunca copiar um APK velho de uma compilação que falhou
   if [ "$ENSAIO" -eq 1 ]; then
     # Só grava em app/build. Sem a chave de release: o build.gradle.kts cai na chave de depuração com -PreauDebugSigned=true, e as REAU_*
     # saem do ambiente do Gradle para que nem por engano a chave real assine o APK do ensaio.
-    FARIA+=("$GRADLEW :app:assembleRelease  (assinado com a chave de release; no ensaio foi compilado com -PreauDebugSigned=true)")
+    FARIA+=("$GRADLEW --no-build-cache clean :app:assembleRelease  (assinado com a chave de release; no ensaio foi compilado com -PreauDebugSigned=true)")
     echo "[ensaio] compilando com a chave de depuração (-PreauDebugSigned=true), sem as variáveis REAU_*"
     env -u REAU_KEYSTORE -u REAU_KEY_ALIAS -u REAU_KEYSTORE_PASSWORD -u REAU_KEY_PASSWORD \
-      "$GRADLEW" -PreauDebugSigned=true :app:assembleRelease || falha "o Gradle falhou"
+      "$GRADLEW" -PreauDebugSigned=true --no-build-cache clean :app:assembleRelease || falha "o Gradle falhou"
   else
-    "$GRADLEW" :app:assembleRelease || falha "o Gradle falhou"
+    "$GRADLEW" --no-build-cache clean :app:assembleRelease || falha "o Gradle falhou"
   fi
   [ -f "$APK" ] || falha "o Gradle terminou mas não gerou $APK"
 fi
@@ -327,6 +350,16 @@ elif [ "$APK_REVISION" != "$ESPERADO" ]; then
 fi
 if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: o APK foi montado em ${ESPERADO:0:12}, o commit da tag $TAG"; fi
 
+# --- 5c. a versão gravada no APK ----------------------------------------------------------------------------------------------------
+passo "5c. versão gravada no APK"
+BADGING="$("$(dirname "$APKSIGNER")/aapt2" dump badging "$APK")" || falha "o aapt2 não leu o APK (saída acima)"
+APK_VERSAO="$(sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p" <<< "$BADGING")"
+if [ "$APK_VERSAO" != "$VERSAO" ]; then
+  pendencia "o APK é da versão \"${APK_VERSAO:-?}\", não da $VERSAO (aapt2 dump badging)"
+else
+  echo "ok: o APK é da versão $VERSAO"
+fi
+
 # --- 6. auditoria -----------------------------------------------------------------------------------------------------------------
 passo "6. apk_audit.py"
 "$PYTHON" -B "$APK_AUDIT" "$APK" || pendencia "a auditoria do APK acusou algo (saída acima): veja o que é e, se for esperado, aceite com 'python3 -B scripts/apk_audit.py <apk> --gravar' em outro commit, e refaça a tag"
@@ -340,16 +373,23 @@ fi
 
 # --- 7. copiar e somar ------------------------------------------------------------------------------------------------------------
 passo "7. APK e SHA256SUMS"
-SAIDA="${SAIDA:-$RAIZ/build/release-$VERSAO}"
-case "$SAIDA" in /*) ;; *) SAIDA="$RAIZ/$SAIDA" ;; esac
-fazer mkdir -p "$SAIDA"
-if [ "$ENSAIO" -eq 0 ]; then SAIDA="$(cd "$SAIDA" && pwd)"; fi
-# O nome é fixo: é o que os botões de baixar do app e do site baixam (o link releases/latest/download/REau.apk). É o único APK da release (24/12/2026): até a 0.5.0
-# ia também uma cópia REau-<versão>.apk. O que estiver na pasta de uma rodada antiga não sobe: a release leva só os dois arquivos nomeados no passo 8.
-fazer cp -f "$APK" "$SAIDA/REau.apk"
-# shellcheck disable=SC2016  # as aspas simples são de propósito: quem expande $1 e $2 é o bash -c
-DESCRICAO="(cd $SAIDA && sha256sum REau.apk > SHA256SUMS)" fazer bash -c 'cd "$1" && sha256sum "$2" > SHA256SUMS' _ "$SAIDA" "REau.apk"
-if [ "$ENSAIO" -eq 0 ]; then echo "ok: $SAIDA/REau.apk e $SAIDA/SHA256SUMS"; fi
+if [ "$APK_PRONTO" -eq 1 ]; then
+  SAIDA="$(cd "$SAIDA" && pwd)"
+  echo "ok: nada a copiar; vai o arquivo já conferido, $SAIDA/REau.apk (sha256 $APK_SHA)"
+else
+  # O REau.apk que já está na pasta pode ser o que foi testado no celular: uma compilação nova não o troca calada.
+  if [ "$ENSAIO" -eq 0 ] && [ -e "$SAIDA/REau.apk" ] && ! cmp -s "$APK" "$SAIDA/REau.apk"; then
+    falha "já há outro APK em $SAIDA/REau.apk, e ele não foi trocado. Se é o que você testou, publique-o com --publicar; se quer mesmo o recém-compilado, apague a pasta $SAIDA e rode de novo"
+  fi
+  fazer mkdir -p "$SAIDA"
+  if [ "$ENSAIO" -eq 0 ]; then SAIDA="$(cd "$SAIDA" && pwd)"; fi
+  # O nome é fixo: é o que os botões de baixar do app e do site baixam (o link releases/latest/download/REau.apk). É o único APK da release (24/12/2026): até a 0.5.0
+  # ia também uma cópia REau-<versão>.apk. O que estiver na pasta de uma rodada antiga não sobe: a release leva só os dois arquivos nomeados no passo 8.
+  fazer cp -f "$APK" "$SAIDA/REau.apk"
+  # shellcheck disable=SC2016  # as aspas simples são de propósito: quem expande $1 e $2 é o bash -c
+  DESCRICAO="(cd $SAIDA && sha256sum REau.apk > SHA256SUMS)" fazer bash -c 'cd "$1" && sha256sum "$2" > SHA256SUMS' _ "$SAIDA" "REau.apk"
+  if [ "$ENSAIO" -eq 0 ]; then echo "ok: $SAIDA/REau.apk e $SAIDA/SHA256SUMS"; fi
+fi
 
 # --- 8. rascunho no GitHub ----------------------------------------------------------------------------------------------------
 passo "8. rascunho da release"
@@ -358,8 +398,9 @@ if [ "$PUBLICAR" -eq 1 ]; then
   command -v "$GH" >/dev/null 2>&1 || pendencia "não achei o gh (GitHub CLI); instale e faça 'gh auth login'"
   fazer "${COMANDO[@]}" || falha "o gh não criou o rascunho"
   if [ "$ENSAIO" -eq 0 ]; then echo "ok: rascunho criado (ainda não publicado)"; fi
+  if [ "$ENSAIO" -eq 1 ]; then echo "[ensaio] a publicação de verdade não compila nem copia: envia o $SAIDA/REau.apk guardado pela rodada sem --publicar"; fi
 else
-  echo "Sem --publicar: nada foi enviado. O comando que --publicar rodaria:"
+  echo "Sem --publicar: nada foi enviado. Teste o $SAIDA/REau.apk; o --publicar envia esse mesmo arquivo, sem compilar. O comando que ele rodaria:"
   printf '  '; printf '%q ' "${COMANDO[@]}"; echo
 fi
 
@@ -369,7 +410,7 @@ if [ "$ENSAIO" -eq 1 ]; then
   echo "== Resumo do ensaio"
   echo "  versão:       REau $VERSAO (tag $TAG), commit $COMMIT"
   echo "  APK do ensaio sha256: $APK_SHA (chave de depuração; não é o que seria publicado)"
-  echo "  $APK é o APK do ensaio, assinado com a chave de depuração: não copie nem publique esse arquivo (a rodada de verdade o apaga e refaz)"
+  echo "  $APK é o APK do ensaio, assinado com a chave de depuração: não copie nem publique esse arquivo (a compilação de verdade o apaga e refaz)"
   echo "O que a publicação de verdade faria e o ensaio não fez:"
   for item in "${FARIA[@]}"; do echo "  - $item"; done
   if [ "${#PENDENCIAS[@]}" -gt 0 ]; then

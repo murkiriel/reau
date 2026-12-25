@@ -46,6 +46,14 @@ echo "Signer #1 certificate SHA-256 digest: {cert.upper()}"
 """)
 
 
+def fake_aapt2(path: Path) -> None:
+    executable(path, """#!/usr/bin/env bash
+echo "aapt2 $*" >> "$FAKE_LOG"
+echo "package: name='com.reau.app' versionCode='30030100' versionName='$FAKE_APK_VERSION' platformBuildVersionName='16'"
+echo "minSdkVersion:'29'"
+""")
+
+
 class Release:
     """A temporary repository at version 0.3.1, tagged v0.3.1, with the fakes around it."""
 
@@ -69,7 +77,7 @@ echo "gradlew $*" >> "$FAKE_LOG"
 echo "env REAU_KEYSTORE=${REAU_KEYSTORE:-vazio} REAU_KEY_PASSWORD=${REAU_KEY_PASSWORD:-vazio}" >> "$FAKE_LOG"
 if [ -n "${FAKE_GRADLE_FAILS:-}" ]; then exit 1; fi
 mkdir -p app/build/outputs/apk/release
-printf 'APK de mentira' > app/build/outputs/apk/release/app-release.apk
+printf '%s' "${FAKE_APK_CONTENT:-APK de mentira}" > app/build/outputs/apk/release/app-release.apk
 """)
         executable(self.repo / "scripts" / "audit.py", """import os, sys
 open(os.environ["FAKE_LOG"], "a").write("audit " + " ".join(sys.argv[1:]) + "\\n")
@@ -82,9 +90,11 @@ if os.environ.get("FAKE_COMMIT_EXIT"):
 print("git_commit=" + os.environ["FAKE_APK_GIT_COMMIT"])
 print("revision=" + os.environ["FAKE_APK_REVISION"])
 """)
-        executable(self.bin / "gh", '#!/usr/bin/env bash\necho "gh $*" >> "$FAKE_LOG"\n')
+        # The fake gh also keeps a copy of the APK it was handed (the last but one argument of "release create"): what "was uploaded".
+        executable(self.bin / "gh", '#!/usr/bin/env bash\necho "gh $*" >> "$FAKE_LOG"\nif [ "$1 $2" = "release create" ]; then cp "${@: -2:1}" "$FAKE_LOG.enviado"; fi\n')
         fake_apksigner(self.sdk / "build-tools" / "36.1.0" / "apksigner", OFFICIAL)
         fake_apksigner(self.sdk / "build-tools" / "9.0.0" / "apksigner", OTHER)  # older by version, newer as text: must not be taken
+        fake_aapt2(self.sdk / "build-tools" / "36.1.0" / "aapt2")
         self.git("init", "-q", "-b", "main")
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "release 0.3.1")
@@ -117,12 +127,19 @@ exec {real} "$@"
             "ANDROID_HOME": str(self.sdk), "ANDROID_SDK_ROOT": "", "REAU_KEYSTORE": str(self.keystore),
             "FAKE_LOG": str(self.log), "APK_AUDIT": str(self.repo / "scripts" / "audit.py"), "APK_COMMIT": str(self.repo / "scripts" / "commit.py"),
             # What the APK says it was built from: by default the commit of the tag (the repository's HEAD), as the real build writes it.
-            "FAKE_APK_GIT_COMMIT": self.head()[:12], "FAKE_APK_REVISION": self.head(),
+            "FAKE_APK_GIT_COMMIT": self.head()[:12], "FAKE_APK_REVISION": self.head(), "FAKE_APK_VERSION": "0.3.1",
             **(env or {}),
         }
         for name in remove:
             full.pop(name, None)
         return subprocess.run(["bash", str(self.repo / "scripts" / "release.sh"), *args], env=full, capture_output=True, text=True, cwd=self.tmp)
+
+    def built(self, *args: str) -> Path:
+        """The first round, without --publicar: builds and keeps the APK to be tested. The log is emptied, so what follows is only the publishing."""
+        done = self.run("0.3.1", *args)
+        assert done.returncode == 0, done.stdout + done.stderr
+        self.log.unlink()
+        return self.repo / "build" / "release-0.3.1"
 
     def head(self) -> str:
         return self.git("rev-parse", "HEAD")
@@ -246,6 +263,8 @@ class RefusedBeforeBuildingTest(ReleaseCase):
     def test_a_link_with_an_anchor_a_query_a_bracket_or_a_final_punctuation_is_the_same_file(self):
         for ending in ("#section", ".", ">", "?plain=1", ",", "#a?b.", ")", "\"", "]", ";"):
             with self.subTest(ending=ending):
+                if not (self.r.repo / "build").exists():
+                    self.r.built()
                 self.r.notes.write_text(f"REau 0.3.1. <https://example.org/p/blob/v0.3.1/CHANGELOG.md{ending} fim\n", encoding="utf-8")
                 done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
                 self.assertEqual(0, done.returncode, done.stdout + done.stderr)
@@ -265,12 +284,14 @@ class RefusedBeforeBuildingTest(ReleaseCase):
 
     def test_a_relative_notes_path_is_taken_from_where_the_script_was_called(self):
         # The script enters the repository's root; the notes are given from the folder the maintainer is in (the tests run it from the temporary folder).
+        self.r.built()
         done = self.r.run("0.3.1", "--publicar", "--notas", self.r.notes.name)
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
         self.assertIn(f"--notes-file {self.r.notes} ", " ".join(c for c in self.r.calls() if c.startswith("gh")) + " ")
 
     def test_notes_with_the_right_links_pass(self):
         self.r.notes.write_text("REau 0.3.1. [a](https://example.org/p/blob/v0.3.1/CHANGELOG.md) [b](https://example.org/p/blob/v0.3.1/CHANGELOG.es.md)\n", encoding="utf-8")
+        self.r.built()
         done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
         self.assertIn("ok: as notas citam a versão 0.3.1", done.stdout)
@@ -311,7 +332,7 @@ class RefusedBeforeBuildingTest(ReleaseCase):
 class RefusedAfterBuildingTest(ReleaseCase):
     def test_a_different_certificate_stops_and_nothing_is_copied_or_sent(self):
         fake_apksigner(self.r.sdk / "build-tools" / "36.1.0" / "apksigner", OTHER)
-        done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
+        done = self.r.run("0.3.1")
         self.assertStopped(done, "o certificado do APK não é o do projeto", compiled=True)
         self.assertIn(OTHER, done.stderr)
         self.assertFalse(self.r.called("audit"))
@@ -331,7 +352,7 @@ class RefusedAfterBuildingTest(ReleaseCase):
         self.assertStopped(done, "não achei o apksigner", compiled=True)
 
     def test_an_apk_built_at_another_commit_stops_before_the_copy_and_says_both(self):
-        done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes), env={"FAKE_APK_GIT_COMMIT": "f4159745aaaa"})
+        done = self.r.run("0.3.1", env={"FAKE_APK_GIT_COMMIT": "f4159745aaaa"})
         self.assertStopped(done, 'o APK foi montado no commit "f4159745aaaa"', compiled=True)
         self.assertIn(self.r.head()[:12], done.stderr)
         self.assertFalse(self.r.called("audit"))
@@ -379,7 +400,7 @@ class ReleaseRunTest(ReleaseCase):
     def test_it_builds_checks_copies_and_sums_without_publishing(self):
         done = self.r.run("0.3.1")
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
-        self.assertEqual(["gradlew :app:assembleRelease"], [c for c in self.r.calls() if c.startswith("gradlew")])
+        self.assertEqual(["gradlew --no-build-cache clean :app:assembleRelease"], [c for c in self.r.calls() if c.startswith("gradlew")])
         out = self.r.repo / "build" / "release-0.3.1"
         self.assertEqual(["REau.apk", "SHA256SUMS"], sorted(p.name for p in out.iterdir()))
         self.assertEqual(b"APK de mentira", (out / "REau.apk").read_bytes())
@@ -406,7 +427,7 @@ class ReleaseRunTest(ReleaseCase):
             path.write_text(path.read_text(encoding="utf-8").replace("## [0.3.1] - 2026-12-01", "## [0.3.100] - 2026-12-01\n\n### Fixed\n- y\n\n## [0.3.1] - 2026-11-30"), encoding="utf-8")
         self.r.git("commit", "-q", "-am", "pilot 0.3.100")
         self.r.git("tag", "-a", "v0.3.100", "-m", "REau 0.3.100")
-        done = self.r.run("0.3.100")
+        done = self.r.run("0.3.100", env={"FAKE_APK_VERSION": "0.3.100"})
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
         self.assertEqual(["REau.apk", "SHA256SUMS"], sorted(p.name for p in (self.r.repo / "build" / "release-0.3.100").iterdir()))
         # The shorter name must not be satisfied by the longer one's section: 0.3.10 has none.
@@ -422,6 +443,7 @@ class ReleaseRunTest(ReleaseCase):
         self.assertFalse((self.r.repo / "build").exists())
 
     def test_publishing_creates_a_draft_of_the_tag_with_the_two_files(self):
+        self.r.built()
         done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
         out = self.r.repo / "build" / "release-0.3.1"
@@ -462,6 +484,103 @@ class ReleaseRunTest(ReleaseCase):
         done = self.r.run("0.3.1", "--so-conferir", "--apk", str(self.r.apk))
         self.assertEqual(1, done.returncode)
         self.assertIn("não é o do projeto", done.stderr)
+
+
+class TestedApkTest(ReleaseCase):
+    """Two rounds: the first builds from scratch and keeps the APK to be tried on the phone; --publicar sends that very file and builds nothing."""
+
+    def publish(self, **kwargs):
+        return self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes), **kwargs)
+
+    def assertNotSent(self, done, message: str):
+        self.assertEqual(1, done.returncode, done.stdout + done.stderr)
+        self.assertIn(message, done.stderr)
+        self.assertFalse(self.r.called("gradlew"), self.r.calls())
+        self.assertFalse(self.r.called("gh"), self.r.calls())
+
+    def test_the_build_is_clean_and_without_the_build_cache_and_comes_before_the_checks(self):
+        done = self.r.run("0.3.1")
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        calls = self.r.calls()
+        build = calls.index("gradlew --no-build-cache clean :app:assembleRelease")
+        self.assertLess(build, next(i for i, c in enumerate(calls) if c.startswith("apksigner")))
+
+    def test_what_is_published_is_byte_for_byte_the_apk_of_the_first_round(self):
+        out = self.r.built()
+        tested = (out / "REau.apk").read_bytes()
+        sums = (out / "SHA256SUMS").read_bytes()
+        done = self.publish(env={"FAKE_APK_CONTENT": "outra compilacao"})
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertFalse(self.r.called("gradlew"), self.r.calls())
+        self.assertEqual(tested, Path(f"{self.r.log}.enviado").read_bytes())
+        self.assertEqual((tested, sums), ((out / "REau.apk").read_bytes(), (out / "SHA256SUMS").read_bytes()))
+        # the checks run on that file, not on what is in app/build
+        self.assertIn(f"audit {out}/REau.apk", self.r.calls())
+        self.assertIn(f"apksigner verify --verbose --print-certs {out}/REau.apk", self.r.calls())
+
+    def test_publishing_without_a_first_round_is_refused_and_builds_nothing(self):
+        self.assertNotSent(self.publish(), "não há APK pronto em")
+
+    def test_publishing_takes_the_folder_chosen_with_saida(self):
+        out = self.r.tmp / "minha-saida"
+        self.r.run("0.3.1", "--saida", str(out))
+        self.r.log.unlink()
+        self.assertNotSent(self.publish(), "não há APK pronto em")
+        done = self.r.run("0.3.1", "--saida", str(out), "--publicar", "--notas", str(self.r.notes))
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertIn(f"{out}/REau.apk {out}/SHA256SUMS", "\n".join(self.r.calls()))
+
+    def test_a_swapped_apk_is_refused(self):
+        out = self.r.built()
+        (out / "REau.apk").write_bytes(b"outro APK")
+        self.assertNotSent(self.publish(), "não é o do SHA256SUMS")
+
+    def test_missing_or_edited_sums_are_refused(self):
+        out = self.r.built()
+        sums = (out / "SHA256SUMS").read_text(encoding="utf-8")
+        (out / "SHA256SUMS").write_text(sums + sums.replace("REau.apk", "outro.apk"), encoding="utf-8")
+        self.assertNotSent(self.publish(), "não é o do SHA256SUMS")
+        (out / "SHA256SUMS").unlink()
+        self.assertNotSent(self.publish(), "não há " + str(out / "SHA256SUMS"))
+
+    def test_a_missing_apk_with_the_sums_left_is_refused(self):
+        out = self.r.built()
+        (out / "REau.apk").unlink()
+        self.assertNotSent(self.publish(), "não há APK pronto em")
+
+    def test_an_apk_of_another_commit_is_refused(self):
+        self.r.built()
+        self.assertNotSent(self.publish(env={"FAKE_APK_GIT_COMMIT": "f4159745aaaa"}), 'o APK foi montado no commit "f4159745aaaa"')
+        self.assertNotSent(self.publish(env={"FAKE_APK_REVISION": "f" * 40}), "o revision gravado no APK é ffffffffffff")
+
+    def test_after_the_tag_moves_the_apk_of_the_old_commit_is_refused(self):
+        old = self.r.head()
+        self.r.built()
+        (self.r.repo / "novo.txt").write_text("x", encoding="utf-8")
+        self.r.git("add", "-A")
+        self.r.git("commit", "-q", "-m", "conserto")
+        self.r.git("tag", "-f", "-a", "v0.3.1", "-m", "REau 0.3.1")
+        self.assertNotSent(self.publish(env={"FAKE_APK_GIT_COMMIT": old[:12], "FAKE_APK_REVISION": old}), "o APK foi montado no commit")
+
+    def test_an_apk_of_another_version_certificate_or_audit_is_refused(self):
+        self.r.built()
+        self.assertNotSent(self.publish(env={"FAKE_APK_VERSION": "0.3.0"}), 'o APK é da versão "0.3.0", não da 0.3.1')
+        self.assertNotSent(self.publish(env={"FAKE_APK_VERSION": "0.3.10"}), "não da 0.3.1")
+        self.assertNotSent(self.publish(env={"FAKE_AUDIT_EXIT": "1"}), "a auditoria do APK acusou")
+        fake_apksigner(self.r.sdk / "build-tools" / "36.1.0" / "apksigner", OTHER)
+        self.assertNotSent(self.publish(), "não é o do projeto")
+
+    def test_the_version_is_checked_in_the_first_round_too_and_nothing_is_kept(self):
+        done = self.r.run("0.3.1", env={"FAKE_APK_VERSION": "0.3.0"})
+        self.assertStopped(done, 'o APK é da versão "0.3.0"', compiled=True)
+
+    def test_a_new_build_does_not_replace_the_apk_that_may_have_been_tested(self):
+        out = self.r.built()
+        done = self.r.run("0.3.1", env={"FAKE_APK_CONTENT": "outra compilacao"})
+        self.assertEqual(1, done.returncode, done.stdout + done.stderr)
+        self.assertIn("já há outro APK em", done.stderr)
+        self.assertEqual(b"APK de mentira", (out / "REau.apk").read_bytes())
+        self.assertEqual(0, self.publish().returncode)
 
 
 class DryRunTest(ReleaseCase):
@@ -508,7 +627,7 @@ class DryRunTest(ReleaseCase):
     def test_the_release_key_is_never_given_to_the_build_and_the_debug_key_is_asked_for(self):
         done = self.r.run("0.3.1", "--ensaio")
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
-        self.assertIn("gradlew -PreauDebugSigned=true :app:assembleRelease", self.r.calls())
+        self.assertIn("gradlew -PreauDebugSigned=true --no-build-cache clean :app:assembleRelease", self.r.calls())
         self.assertIn("env REAU_KEYSTORE=vazio REAU_KEY_PASSWORD=vazio", self.r.calls())
         self.assertNotIn(str(self.r.keystore), "\n".join(self.r.calls()))
 
@@ -611,12 +730,14 @@ class DryRunTest(ReleaseCase):
     def test_without_the_dry_run_the_guards_would_have_been_hit(self):
         """Proves the guard works: the real run calls gh, so the test above that finds no gh call means something."""
         fake_apksigner(self.r.sdk / "build-tools" / "36.1.0" / "apksigner", OFFICIAL)  # a real run is signed with the release key
+        self.r.built()
         done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
         self.assertTrue(self.r.called("gh release create"))
 
     def test_the_summary_sends_the_draft_to_the_publishing_script_and_not_to_the_publish_button_of_the_site(self):
         fake_apksigner(self.r.sdk / "build-tools" / "36.1.0" / "apksigner", OFFICIAL)
+        self.r.built()
         done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
         self.assertIn("scripts/publicar_release.sh 0.3.1", done.stdout)
