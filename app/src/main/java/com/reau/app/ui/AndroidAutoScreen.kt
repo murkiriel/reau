@@ -207,16 +207,12 @@ private fun MaskChip(mask: AaScreenMask) {
 
 private const val PICTURE_SHAPE = 800f / 480f
 
-/** The finger, one at a time: the first pointer's down, moves and lift (or cancel) go to [PhonePreview.touch]. */
+/** The finger, one at a time ([OneFinger]): its down, moves and lift go to [PhonePreview.touch]. */
 private object FingerToAndroidAuto : android.view.View.OnTouchListener {
+    private val finger = OneFinger()
+
     override fun onTouch(view: android.view.View, event: android.view.MotionEvent): Boolean {
-        val action = when (event.actionMasked) {
-            android.view.MotionEvent.ACTION_DOWN -> com.reau.app.aa.PhoneTouch.Action.DOWN
-            android.view.MotionEvent.ACTION_MOVE -> com.reau.app.aa.PhoneTouch.Action.MOVE
-            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> com.reau.app.aa.PhoneTouch.Action.UP
-            else -> null
-        } ?: return true
-        PhonePreview.touch(com.reau.app.aa.PhoneTouch(action, event.getX(0), event.getY(0)))
+        finger.next(event)?.let(PhonePreview::touch)
         if (event.actionMasked == android.view.MotionEvent.ACTION_UP) view.performClick()
         return true
     }

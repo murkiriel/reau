@@ -21101,5 +21101,15 @@ MUTATIONS += [
     ("barra/lado: o lado de um olhar fica no seguinte", _BJ, "        atRight = null\n        reader = Reader.NET\n", "        reader = Reader.NET\n", ["BarJudgeTest"]),
 ]
 
+# Item 48: um dedo só, seguido pelo id, na Tela do Android Auto do modo Dash.
+_UD = MAIN + "ui/OneFinger.kt"
+MUTATIONS += [
+    ("Um dedo: segue a posição no evento e não o id", _UD, "val at = ids.indexOfFirst { it == followed }", "val at = if (followed == null) -1 else 0", ["OneFingerTest"]),
+    ("Um dedo: o dedo seguido que sobe não termina o toque", _UD, "PhoneTouch.Action.UP.takeIf { at == actionIndex }", "null", ["OneFingerTest"]),
+    ("Um dedo: qualquer dedo que sobe termina o toque", _UD, "PhoneTouch.Action.UP.takeIf { at == actionIndex }", "PhoneTouch.Action.UP", ["OneFingerTest"]),
+    ("Um dedo: o toque terminado continua seguido", _UD, "        if (action == PhoneTouch.Action.UP) followed = null\n", "", ["OneFingerTest"]),
+    ("Um dedo: a tela não manda o toque", MAIN + "ui/AndroidAutoScreen.kt", "finger.next(event)?.let(PhonePreview::touch)", "finger.next(event)", ["OneFingerTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

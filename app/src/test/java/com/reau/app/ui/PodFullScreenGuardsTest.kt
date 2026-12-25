@@ -20,8 +20,7 @@ class PodFullScreenGuardsTest {
         val screen = src("ui/AndroidAutoScreen.kt")
         assertEquals(0, Regex("(?i)pod").findAll(screen).count())
         for (line in listOf(
-            "PhonePreview.touch(com.reau.app.aa.PhoneTouch(action, event.getX(0), event.getY(0)))",
-            "android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> com.reau.app.aa.PhoneTouch.Action.UP",
+            "finger.next(event)?.let(PhonePreview::touch)",
             "update = { view -> view.setOnTouchListener(if (touch) FingerToAndroidAuto else null) },",
             "if (!full && mask != null) {",
             "PictureBox(full, touch, mask, fit != null, stats, button)",
