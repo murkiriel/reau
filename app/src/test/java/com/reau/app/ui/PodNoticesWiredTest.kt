@@ -54,6 +54,12 @@ class PodNoticesWiredTest {
     }
 
     @Test
+    fun `the reserve picture closed in one run is said again in the next`() {
+        // podRunAtMs is stamped at each run of the pod mode (ProjectionMachinePodTest); keyed on it, the closing does not outlive the run.
+        has("ui/PodNotices.kt", "var fallbackClosed by rememberSaveable(projection.podRunAtMs) { mutableStateOf(false) }")
+    }
+
+    @Test
     fun `the main screen says the route in its headline and shows the reserve picture's card in the pod mode`() {
         has(
             "ui/MainScreen.kt",

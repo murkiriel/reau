@@ -129,7 +129,8 @@ internal fun rememberPodNotice(disobeyed: Boolean): PodNoticeShown? {
     val route by PodRouteNow.route.collectAsStateWithLifecycle()
     val projection by ProjectionService.projection.collectAsStateWithLifecycle()
     var rotationClosed by remember(disobeyed) { mutableStateOf(false) }
-    var fallbackClosed by rememberSaveable { mutableStateOf(false) }
+    // Closed for this run only: the full screen may stay open over a Desligar and a new Ligar, whose reserve picture is said again.
+    var fallbackClosed by rememberSaveable(projection.podRunAtMs) { mutableStateOf(false) }
     val black = rememberPodBlack(projection)
     return when (podNotice(disobeyed, rotationClosed, plan?.fallback == true, fallbackClosed, route, projection.pod, black != null)) {
         PodNotice.ROTATION -> PodNoticeShown(stringResource(R.string.pod_rotation_ignored), "pod_screen_rotation") { rotationClosed = true }

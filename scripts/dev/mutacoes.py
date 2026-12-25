@@ -20989,5 +20989,11 @@ MUTATIONS += [
     (_CF + "outro canal vale como configuração", _LGS, "message.channel == Channel.ID_VID && message.type", "message.type", ["SessionRecorderTest"]),
 ]
 
+# Item 15: o aviso da imagem reserva fechado numa projeção volta no Ligar seguinte.
+MUTATIONS += [
+    ("Pod reserva: fechado, o aviso não volta no Ligar seguinte", MAIN + "ui/PodNotices.kt",
+     "rememberSaveable(projection.podRunAtMs) {", "rememberSaveable {", ["PodNoticesWiredTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
