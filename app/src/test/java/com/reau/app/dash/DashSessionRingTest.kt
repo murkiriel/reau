@@ -52,7 +52,7 @@ class DashSessionRingTest {
         assertEquals("Waze's UNKNOWN keeps the turn", 0x14, session.ringNow)
         guide(DashManeuverGlyphs.RECALCULATING)
         guide(DashManeuverGlyphs.HIDDEN_BUBBLE)
-        assertEquals("after the compass, the last turn, not the compass", 0x14, session.ringNow)
+        assertEquals("after the compass, straight on: not the compass, and not the turn of the route left behind", DashManeuverGlyphs.STRAIGHT, session.ringNow)
     }
 
     @Test
@@ -66,9 +66,11 @@ class DashSessionRingTest {
                 assertEquals("$icons, while it lasts", icon, session.ringNow)
             }
             repeat(2) { guide(DashManeuverGlyphs.HIDDEN_BUBBLE) }
-            assertEquals("$icons, then no turn ahead: the last turn", 0x14, session.ringNow)
+            assertEquals("$icons, then no turn ahead: straight on", DashManeuverGlyphs.STRAIGHT, session.ringNow)
             guide(0x15)
             assertEquals("$icons, the next turn", 0x15, session.ringNow)
+            guide(DashManeuverGlyphs.HIDDEN_BUBBLE)
+            assertEquals("$icons, and it is the one kept from then on", 0x15, session.ringNow)
         }
     }
 

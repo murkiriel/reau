@@ -20630,7 +20630,11 @@ MUTATIONS += [
     ("Painel sinal perdido: a bússola fica no trecho sem curva depois do recálculo", MAIN + "dash/DashSession.kt",
      "setOf(DashManeuverGlyphs.RECALCULATING, DashManeuverGlyphs.SIGNAL_LOST)", "setOf(DashManeuverGlyphs.SIGNAL_LOST)", ["DashSessionRingTest"]),
     ("Painel sinal perdido: nenhuma curva é guardada para o trecho sem curva", MAIN + "dash/DashSession.kt",
-     "if (maneuver !in RECALCULATIONS) lastVisibleManeuver = maneuver", "if (maneuver in RECALCULATIONS) lastVisibleManeuver = maneuver", ["DashSessionRingTest"]),
+     "lastVisibleManeuver = if (maneuver in RECALCULATIONS) DashManeuverGlyphs.STRAIGHT else maneuver",
+     "if (maneuver in RECALCULATIONS) lastVisibleManeuver = DashManeuverGlyphs.STRAIGHT", ["DashSessionRingTest"]),
+    ("Painel depois do recálculo: o trecho sem curva volta à seta da rota deixada", MAIN + "dash/DashSession.kt",
+     "lastVisibleManeuver = if (maneuver in RECALCULATIONS) DashManeuverGlyphs.STRAIGHT else maneuver",
+     "if (maneuver !in RECALCULATIONS) lastVisibleManeuver = maneuver", ["DashSessionRingTest"]),
 ]
 
 # A distance Android Auto says again ends the dash's wait too, and its card goes at once.

@@ -549,7 +549,8 @@ class DashSession(
             keepingManeuver = true
         } else {
             keepingManeuver = false
-            if (maneuver !in RECALCULATIONS) lastVisibleManeuver = maneuver
+            // A recalculation leaves the turns of the route before behind: with no turn ahead on the new one, the ring says straight on.
+            lastVisibleManeuver = if (maneuver in RECALCULATIONS) DashManeuverGlyphs.STRAIGHT else maneuver
         }
         // The arrival time and the time left are rounded to the minute on Android Auto's side and flickered by one minute on the dash
         // (ride of 25/11/2026): a one-minute rise or move shows only after it has lasted ([ArrivalSmoother]).
@@ -2994,7 +2995,7 @@ class DashSession(
         internal fun bubbleManeuver(circleEnabled: Boolean, maneuver: Int): Int =
             if (circleEnabled) maneuver else DashCommands.NAV_MANEUVER_NONE
 
-        /** What the ring shows while the route is recalculated, with a network and with none: no maneuver, so none to keep. */
+        /** What the ring shows while the route is recalculated, with a network and with none: no maneuver, and the one before it is not to be kept. */
         private val RECALCULATIONS = setOf(DashManeuverGlyphs.RECALCULATING, DashManeuverGlyphs.SIGNAL_LOST)
 
         /**
