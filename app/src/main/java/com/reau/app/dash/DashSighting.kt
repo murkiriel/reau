@@ -42,3 +42,27 @@ internal object DashSighting {
         sighted()
     }
 }
+
+/**
+ * The rider's "Try again" on the main screen's card, shown once nothing is left to ask Android for: it goes from the screen to the projection that is running, which alone
+ * listens ([com.reau.app.service.DashLinkUp.askAgain]). With none, a tap does nothing.
+ */
+internal object DashAskAgain {
+    private val lock = Any()
+    @Volatile private var heard: (() -> Unit)? = null
+
+    var listener: (() -> Unit)?
+        get() = heard
+        set(value) {
+            synchronized(lock) { heard = value }
+        }
+
+    /** Gives the listener back, but only if it is still [own] (as [DashSighting.release]). */
+    fun release(own: () -> Unit) {
+        synchronized(lock) { if (heard === own) heard = null }
+    }
+
+    fun tapped() {
+        listener?.invoke()
+    }
+}

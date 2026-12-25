@@ -86,8 +86,8 @@ object MainLook {
         Headline.DASH_LOST -> R.string.sub_dash_lost
         Headline.DASH_SEARCHING -> R.string.sub_dash_searching
         Headline.DASH_JOIN_ASK -> R.string.sub_dash_join_ask
-        // The same words as the pod's when it gave up: they name no side, and say what there is to do.
-        Headline.DASH_ASK_SPENT -> R.string.sub_pod_gave_up
+        // The card has the button the words name ([askAgainShown]).
+        Headline.DASH_ASK_SPENT -> R.string.sub_dash_gave_up
         // The notification's words: no card is above it here, as there is for DASH_NAME_NEEDED.
         Headline.DASH_UNSEEN -> R.string.notif_text_dash_name_needed
         Headline.DASH_TAKEN -> R.string.sub_dash_taken
@@ -172,3 +172,6 @@ object MainLook {
         else -> null
     }
 }
+
+/** Whether the main screen's card has "Try again": only while there is nothing left that REau asks Android for by itself. The Pod has no such state. */
+internal fun askAgainShown(p: Projection): Boolean = p.headline == Headline.DASH_ASK_SPENT

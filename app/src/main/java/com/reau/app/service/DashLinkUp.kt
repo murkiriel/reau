@@ -55,6 +55,12 @@ interface DashLinkUp {
      */
     fun onAskSpent(listener: (Boolean) -> Unit) = Unit
 
+    /**
+     * The rider tapped "Try again" ([com.reau.app.dash.DashAskAgain]). True when the last start said there was nothing left to ask ([onAskSpent]): the next one, which
+     * the caller is to bring on, asks once more. False otherwise, a second tap included.
+     */
+    fun askAgain(): Boolean = false
+
     /** Told at each start whether there is neither a name of the dash to ask for nor a Wi-Fi list to find one in. */
     fun onNameUnseen(listener: (Boolean) -> Unit) = Unit
 
@@ -163,6 +169,10 @@ internal class WifiDashLinkUp(
     // The name a first approval was asked for with no list to see the dash in ([askedWithNoList]): once for each name and each Ligar.
     private var askedBlindFor: String? = null
 
+    // What the last start told [onAskSpent], and the rider's "Try again" that the next start takes.
+    @Volatile private var spent = false
+    @Volatile private var tapped = false
+
     // The name the start before this one found typed ("" for none; null: this is the first start), to know one that is still being typed.
     private var nameBefore: String? = null
 
@@ -233,7 +243,8 @@ internal class WifiDashLinkUp(
     /** What the listeners hear of this start: whether Android is about to ask the rider ([seen]), and whether nothing is left to ask. */
     private fun tellWhatIsAsked(known: String?, firstApproval: Boolean, seen: Boolean) {
         firstJoinListener?.invoke(seen)
-        askSpentListener?.invoke(firstApproval && !seen && askSpent(known))
+        spent = firstApproval && !seen && askSpent(known)
+        askSpentListener?.invoke(spent)
         nameUnseenListener?.invoke(firstApproval && !seen && known == null && !pairing.scanReadable)
     }
 
@@ -290,6 +301,9 @@ internal class WifiDashLinkUp(
 
     @Suppress("ReturnCount") // the radio off, the network already up, and the ask: each ends the start its own way
     override fun start(onReady: (ssid: String, network: Network?) -> Unit, onFailed: (String) -> Unit) {
+        // Taken by this start whatever becomes of it: a tap is never kept for a later one, which would open Android's window on a timer.
+        val again = tapped
+        tapped = false
         watch?.cancel()
         pauseWatch?.cancel()
         val now = wifiState.value
@@ -331,6 +345,7 @@ internal class WifiDashLinkUp(
         // A network the rider never approved AND that the scan sees: Android stops to ask them, and the screen says so while
         // the request waits. With the dash out of range (bike off) no dialog ever comes, so the screen must not promise one;
         // each new request looks at the scan again, so the hint shows up once the dash is seen.
+        askedBlindFor = askedBlindFor.takeUnless { again }
         val firstApproval = DashJoin.needsApproval(pairing.joinedSsid, wanted, known == null)
         val seen = firstApproval && worthAsking(known, wanted)
         tellWhatIsAsked(known, firstApproval, seen)
@@ -347,6 +362,14 @@ internal class WifiDashLinkUp(
             waitingForSighting = false
             ask(known, wanted, known == null, approved = !firstApproval, onReady, onFailed)
         }
+    }
+
+    override fun askAgain(): Boolean {
+        if (!spent) return false
+        spent = false
+        tapped = true
+        joining.log("Try again was tapped: Android is asked once more")
+        return true
     }
 
     private fun savedName(): String? = pairing.ssid.takeIf { isDashName(it) }

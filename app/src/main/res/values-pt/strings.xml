@@ -53,6 +53,7 @@
     <string name="notif_title_dash_searching">Procurando o painel</string>
     <string name="notif_text_dash_searching">Tentando entrar no Wi-Fi do painel</string>
     <string name="notif_text_dash_join_ask">O Android pode perguntar se deve conectar ao painel: toque em Conectar</string>
+    <string name="notif_text_dash_gave_up">Ligue a moto, abra o REau e toque em Tentar de novo</string>
     <string name="notif_title_image_stale">Sem imagem nova</string>
     <string name="notif_text_image_stale">O Android Auto parou de mandar imagem com a moto andando: o painel mostra a última</string>
     <string name="notif_title_streaming">Transmitindo</string>
@@ -442,6 +443,7 @@
     <string name="sub_dash_searching">O REau segue tentando entrar no Wi-Fi do painel</string>
     <string name="sub_wifi_off">Ligue o Wi-Fi para conectar ao painel</string>
     <string name="sub_dash_join_ask">O Android pode perguntar se o REau pode conectar ao painel: toque em Conectar</string>
+    <string name="sub_dash_gave_up">O REau parou de tentar. Ligue a moto e toque em Tentar de novo</string>
     <string name="sub_dash_taken">Desligue a transmissão do outro app</string>
     <string name="sub_name_needed">Veja o aviso acima</string>
     <string name="side_label_android_auto">Android Auto</string>

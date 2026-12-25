@@ -49,6 +49,7 @@
     <string name="notif_title_dash_searching">Mencari dasbor</string>
     <string name="notif_text_dash_searching">Mencoba menyambung ke Wi-Fi dasbor</string>
     <string name="notif_text_dash_join_ask">Android mungkin meminta untuk menyambung ke dasbor: ketuk Sambungkan</string>
+    <string name="notif_text_dash_gave_up">Turn the motorcycle on, open REau and tap Try again</string>
     <string name="notif_title_image_stale">Tidak ada gambar baru</string>
     <string name="notif_text_image_stale">Android Auto berhenti mengirim gambar saat berkendara: dasbor menampilkan gambar terakhir</string>
     <string name="notif_title_streaming">Sedang streaming</string>
@@ -430,6 +431,7 @@
     <string name="sub_dash_searching">REau terus mencoba menyambung ke Wi-Fi dasbor</string>
     <string name="sub_wifi_off">Aktifkan Wi-Fi untuk menyambung ke dasbor</string>
     <string name="sub_dash_join_ask">Android mungkin menanyakan apakah REau boleh menyambung ke dasbor: ketuk Sambungkan</string>
+    <string name="sub_dash_gave_up">REau stopped trying. Turn the motorcycle on and tap Try again</string>
     <string name="sub_dash_taken">Matikan streaming aplikasi lain</string>
     <string name="sub_name_needed">Lihat peringatan di atas</string>
     <string name="side_label_android_auto">Android Auto</string>

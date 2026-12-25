@@ -41,6 +41,7 @@ import com.reau.app.service.Projection
 import com.reau.app.ui.MainLook.Warning
 import com.reau.app.ui.components.BridgeCard
 import com.reau.app.ui.components.BridgeSide
+import com.reau.app.ui.components.CardAction
 import com.reau.app.ui.components.ComponentLogic
 import com.reau.app.ui.components.GroupLabel
 import com.reau.app.ui.components.MsIcon
@@ -125,7 +126,7 @@ fun MainScreen(
                                 ServerBadge(state.server.networkOn, extras.onOpenServer, Modifier.align(Alignment.TopEnd))
                             }
                         },
-                        stopping = p.stopping,
+                        stopping = p.stopping, action = tryAgain(p, extras),
                     )
                     ModeButtons(p, state.lockModeOn, extras, PodLook.podSide(p, state.podInUse))
                     GroupLabel(null, stringResource(R.string.shortcuts_label))
@@ -144,6 +145,11 @@ fun MainScreen(
         if (extras.whatsNewSheet) WhatsNewSheet(extras.onCloseWhatsNew)
     }
 }
+
+/** "Try again" on the card, only in its state ([askAgainShown]). */
+@Composable
+private fun tryAgain(p: Projection, extras: MainExtras): CardAction? =
+    CardAction(stringResource(R.string.pod_back_try_again), "dash_try_again", extras.onAskDashAgain).takeIf { askAgainShown(p) }
 
 /**
  * The time since the projection started, a second at a time, while it is not stopped. Handed down as a function and not as a

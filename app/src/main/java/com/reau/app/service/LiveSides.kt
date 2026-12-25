@@ -411,6 +411,9 @@ internal class LiveSides(
         up.onNameUnseen { report(ProjectionEvent.DashNameUnseen(it)) }
         session.onBindResult = { network, refused -> up.onBindResult?.invoke(network, refused) }
     }
+
+    // The rider's "Try again": taken by the link only when it has nothing left to ask, and then the dash is tried now, not when the wait ends.
+    private val askAgainListener: () -> Unit = { if (linkUp.askAgain()) report(ProjectionEvent.DashSighted) }
     // The album's picture for the dash's music card (behind its switch), converted once per picture.
     private val albumArt = com.reau.app.dash.AlbumArt()
 
@@ -735,6 +738,7 @@ internal class LiveSides(
         session.wallpaperMode = wallpaper
         AaLog.sink = { RideDiagnostics.log("aa", it) }
         AaLog.phoneNow = { com.reau.app.data.PhoneNow.text() }
+        com.reau.app.dash.DashAskAgain.listener = askAgainListener
         val card = setup.card
         if (card != null) {
             // The card is drawn at the dash's own size and goes to it pixel for pixel, at the top left of the stream's area.
@@ -1685,6 +1689,7 @@ internal class LiveSides(
                 "main thread watch" to { MainThreadWatch.end() },
                 "sighting" to { com.reau.app.dash.DashSighting.release(sightingListener) },
                 "wifi radio" to { WifiRadio.release(radioListener) },
+                "try again" to { com.reau.app.dash.DashAskAgain.release(askAgainListener) },
                 "image gap" to { com.reau.app.dash.ImageGap.clock.forget() },
                 "time to picture" to { com.reau.app.dash.TimeToPicture.marks.forget() },
                 "battery pill" to { batteryPill.drop() },

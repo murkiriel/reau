@@ -97,6 +97,8 @@ data class ServerUi(
 /** The main screen's actions beyond start/stop and the settings: the card mode, the shortcuts, the warnings. */
 data class MainExtras(
     val onCard: () -> Unit = {},
+    /** "Try again" on the card, once REau has stopped asking Android for the dash's network ([askAgainShown]). */
+    val onAskDashAgain: () -> Unit = com.reau.app.dash.DashAskAgain::tapped,
     val onShowAndroidAuto: () -> Unit = {},
     /** Android's dialog to leave REau out of battery optimization, and battery saver's settings. */
     val onAskBatteryExemption: () -> Unit = {},

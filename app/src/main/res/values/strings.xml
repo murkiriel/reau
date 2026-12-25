@@ -54,6 +54,7 @@
     <string name="notif_title_dash_searching">Looking for the dash</string>
     <string name="notif_text_dash_searching">Trying to join the dash’s Wi-Fi</string>
     <string name="notif_text_dash_join_ask">Android may ask to connect to the dash: tap Connect</string>
+    <string name="notif_text_dash_gave_up">Turn the motorcycle on, open REau and tap Try again</string>
     <string name="notif_title_image_stale">No new picture</string>
     <string name="notif_text_image_stale">Android Auto stopped sending pictures while you ride: the dash shows the last one</string>
     <string name="notif_title_streaming">Streaming</string>
@@ -483,6 +484,7 @@
     <string name="sub_dash_searching">REau keeps trying to join the dash’s Wi-Fi</string>
     <string name="sub_wifi_off">Turn on Wi-Fi to connect to the dash</string>
     <string name="sub_dash_join_ask">Android may ask whether REau can connect to the dash: tap Connect</string>
+    <string name="sub_dash_gave_up">REau stopped trying. Turn the motorcycle on and tap Try again</string>
     <string name="sub_dash_taken">Turn off the other app’s streaming</string>
     <string name="sub_name_needed">See the warning above</string>
     <string name="side_label_android_auto">Android Auto</string>

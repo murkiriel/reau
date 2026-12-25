@@ -3,6 +3,7 @@ package com.reau.app.service
 import com.reau.app.R
 import com.reau.app.aa.AaLinkState
 import com.reau.app.ui.MainLook
+import com.reau.app.ui.askAgainShown
 import com.reau.app.ui.ScreenText
 import com.reau.app.ui.components.StatusKind
 import org.junit.Assert.assertEquals
@@ -106,14 +107,38 @@ class ProjectionMachineFirstJoinTest {
     }
 
     @Test
-    fun `with nothing more to ask, the screen and the notification say to switch REau off and on`() {
+    fun `with nothing more to ask, the screen offers Try again and the notification says where it is`() {
         val spent = ProjectionMachine.step(running(DashLink.DROPPED, false), ProjectionEvent.DashAskSpent(true)).state
 
         assertEquals(Headline.DASH_ASK_SPENT, spent.headline)
-        assertEquals(R.string.sub_pod_gave_up, MainLook.sub(spent))
-        assertEquals(R.string.headline_dash_gave_up to R.string.sub_pod_gave_up, ProjectionNotification.contentFor(spent.headline))
+        assertEquals(R.string.sub_dash_gave_up, MainLook.sub(spent))
+        assertEquals(R.string.headline_dash_gave_up to R.string.notif_text_dash_gave_up, ProjectionNotification.contentFor(spent.headline))
         assertEquals(R.string.headline_dash_gave_up, ScreenText.headline(spent.headline))
         assertEquals(R.string.link_pod_gave_up, ScreenText.dash(spent))
+    }
+
+    @Test
+    fun `Try again is offered only with nothing left to ask, never while a try is under way nor in the other states`() {
+        val spent = ProjectionMachine.step(running(DashLink.DROPPED, false), ProjectionEvent.DashAskSpent(true)).state
+
+        assertEquals(Headline.DASH_ASK_SPENT, spent.headline)
+        assertTrue(askAgainShown(spent))
+        assertFalse("a try under way", askAgainShown(spent.copy(dash = DashLink.CONNECTING)))
+        assertFalse("Android may be asking", askAgainShown(spent.copy(dashFirstJoin = true)))
+        assertFalse("a dash lost after it was ready", askAgainShown(spent.copy(dashWasReady = true)))
+        assertFalse(askAgainShown(running(DashLink.DROPPED, false)))
+        assertFalse(askAgainShown(Projection()))
+    }
+
+    @Test
+    fun `the card has the button, with the words it is told by`() {
+        val main = java.io.File("src/main/java/com/reau/app/ui/MainScreen.kt").readText()
+        assertTrue(main.contains("stopping = p.stopping, action = tryAgain(p, extras),"))
+        assertTrue(main.contains("CardAction(stringResource(R.string.pod_back_try_again), \"dash_try_again\", extras.onAskDashAgain).takeIf { askAgainShown(p) }"))
+        val card = java.io.File("src/main/java/com/reau/app/ui/components/Bridge.kt").readText()
+        assertTrue(card.contains("action?.let { SupportButton(it, Modifier.fillMaxWidth()) }"))
+        val extras = java.io.File("src/main/java/com/reau/app/ui/UiState.kt").readText()
+        assertTrue(extras.contains("val onAskDashAgain: () -> Unit = com.reau.app.dash.DashAskAgain::tapped,"))
     }
 
     @Test

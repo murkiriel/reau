@@ -374,6 +374,83 @@ class WifiDashLinkUpFirstJoinTest {
 
     private fun spentBy(up: WifiDashLinkUp): MutableList<Boolean> = mutableListOf<Boolean>().also { said -> up.onAskSpent { said += it } }
 
+    /** A link whose one blind request was refused and whose next start said so. */
+    private fun spentLink(pairing: Pairing, up: WifiDashLinkUp = linkUp(pairing)): WifiDashLinkUp {
+        up.go()
+        refused()
+        up.go()
+        return up
+    }
+
+    @Test
+    fun `Try again asks once more, and a window closed again goes back to nothing left to ask`() {
+        val pairing = Pairing(joinedSsid = "", dashInScan = false, scanReadable = false)
+        val up = linkUp(pairing)
+        val spent = spentBy(up)
+        spentLink(pairing, up)
+
+        assertTrue(up.askAgain())
+        assertEquals("the tap itself asks nothing: the start that follows does", 1, connects.size)
+        up.go()
+        assertEquals(List(2) { "RE_AB12_345678" to false }, connects)
+
+        refused()
+        repeat(3) { up.go() }
+        assertEquals("never again by itself", 2, connects.size)
+        assertEquals(listOf(false, true, false, true, true, true), spent)
+    }
+
+    @Test
+    fun `a tap with a request under way, or with nothing spent, changes nothing`() {
+        val up = linkUp(Pairing(joinedSsid = "", dashInScan = false, scanReadable = false))
+        assertFalse("before the first start", up.askAgain())
+        up.go()
+        assertFalse("the window is up", up.askAgain())
+        refused()
+        up.go()
+
+        assertTrue(up.askAgain())
+        assertFalse("a second tap", up.askAgain())
+        up.go()
+        assertFalse("a tap during the request", up.askAgain())
+        refused()
+        up.go()
+
+        assertEquals(2, connects.size)
+    }
+
+    @Test
+    fun `the tap reaches only the projection that listens, and a late release leaves the next one's`() {
+        var heard = 0
+        val old: () -> Unit = { heard += 100 }
+        val next: () -> Unit = { heard++ }
+        com.reau.app.dash.DashAskAgain.listener = old
+        com.reau.app.dash.DashAskAgain.listener = next
+        com.reau.app.dash.DashAskAgain.release(old)
+        com.reau.app.dash.DashAskAgain.tapped()
+        com.reau.app.dash.DashAskAgain.release(next)
+        com.reau.app.dash.DashAskAgain.tapped()
+
+        assertEquals(1, heard)
+    }
+
+    @Test
+    fun `a tap taken by a start that could not ask is not kept for a later one`() {
+        var radio = true
+        val pairing = Pairing(joinedSsid = "", dashInScan = false, scanReadable = false)
+        val up = WifiDashLinkUp(scope, wifi, { null }, { ssid, _, prefix -> connects += ssid to prefix }, {}, pairing, { radio })
+        spentLink(pairing, up)
+
+        assertTrue(up.askAgain())
+        radio = false
+        up.go()
+        radio = true
+        repeat(2) { up.go() }
+
+        assertEquals("no window on a timer", 1, connects.size)
+        assertTrue("and the button works again", up.askAgain())
+    }
+
     @Test
     fun `after the one blind request is refused, the starts say that nothing is asked again`() {
         val up = linkUp(Pairing(joinedSsid = "", dashInScan = false, scanReadable = false))

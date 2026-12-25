@@ -235,6 +235,10 @@ class AndroidAutoHoldTest {
         val live = java.io.File(src + "LiveSides.kt").readText()
         assertTrue(live.contains("override fun dashMayAsk(): Boolean = setup.card == null && linkUp.mayAsk"))
         assertTrue(live.contains("up.onAskSpent { report(ProjectionEvent.DashAskSpent(it)) }"))
+        // The rider's "Try again" goes the other way: from the screen to the link, and the dash is tried at once.
+        assertTrue(live.contains("private val askAgainListener: () -> Unit = { if (linkUp.askAgain()) report(ProjectionEvent.DashSighted) }"))
+        assertTrue(live.contains("com.reau.app.dash.DashAskAgain.listener = askAgainListener"))
+        assertTrue(live.contains("com.reau.app.dash.DashAskAgain.release(askAgainListener)"))
         assertTrue(live.contains("up.onNameUnseen { report(ProjectionEvent.DashNameUnseen(it)) }"))
     }
 }

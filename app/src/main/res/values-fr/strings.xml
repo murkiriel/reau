@@ -53,6 +53,7 @@
     <string name="notif_title_dash_searching">Recherche du tableau de bord</string>
     <string name="notif_text_dash_searching">Tentative de connexion au Wi-Fi du tableau de bord</string>
     <string name="notif_text_dash_join_ask">Android peut demander de se connecter au tableau de bord : touchez Se connecter</string>
+    <string name="notif_text_dash_gave_up">Turn the motorcycle on, open REau and tap Try again</string>
     <string name="notif_title_image_stale">Pas de nouvelle image</string>
     <string name="notif_text_image_stale">Android Auto a cessé d\'envoyer des images pendant le trajet : le tableau de bord affiche la dernière</string>
     <string name="notif_title_streaming">Diffusion en cours</string>
@@ -436,6 +437,7 @@
     <string name="sub_dash_searching">REau continue d\'essayer de se connecter au Wi-Fi du tableau de bord</string>
     <string name="sub_wifi_off">Activez le Wi-Fi pour vous connecter au tableau de bord</string>
     <string name="sub_dash_join_ask">Android peut demander si REau peut se connecter au tableau de bord : touchez Se connecter</string>
+    <string name="sub_dash_gave_up">REau stopped trying. Turn the motorcycle on and tap Try again</string>
     <string name="sub_dash_taken">Désactivez la diffusion de l\'autre appli</string>
     <string name="sub_name_needed">Voir l\'avertissement ci-dessus</string>
     <string name="side_label_android_auto">Android Auto</string>

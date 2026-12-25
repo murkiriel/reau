@@ -53,6 +53,7 @@
     <string name="notif_title_dash_searching">Buscando el tablero</string>
     <string name="notif_text_dash_searching">Intentando unirse al Wi-Fi del tablero</string>
     <string name="notif_text_dash_join_ask">Android puede pedir conectarse al tablero: toca Conectar</string>
+    <string name="notif_text_dash_gave_up">Turn the motorcycle on, open REau and tap Try again</string>
     <string name="notif_title_image_stale">Sin imagen nueva</string>
     <string name="notif_text_image_stale">Android Auto dejó de enviar imágenes mientras conduces: el tablero muestra la última</string>
     <string name="notif_title_streaming">Transmitiendo</string>
@@ -443,6 +444,7 @@
     <string name="sub_dash_searching">REau sigue intentando unirse al Wi-Fi del tablero</string>
     <string name="sub_wifi_off">Enciende el Wi-Fi para conectar al tablero</string>
     <string name="sub_dash_join_ask">Android puede preguntar si REau puede conectarse al tablero: toca Conectar</string>
+    <string name="sub_dash_gave_up">REau stopped trying. Turn the motorcycle on and tap Try again</string>
     <string name="sub_dash_taken">Apaga la transmisión de la otra app</string>
     <string name="sub_name_needed">Mira el aviso de arriba</string>
     <string name="side_label_android_auto">Android Auto</string>

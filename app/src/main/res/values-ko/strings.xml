@@ -49,6 +49,7 @@
     <string name="notif_title_dash_searching">계기판 찾는 중</string>
     <string name="notif_text_dash_searching">계기판 Wi-Fi에 연결을 시도하는 중</string>
     <string name="notif_text_dash_join_ask">Android가 계기판에 연결할지 물을 수 있습니다. 연결을 탭하세요</string>
+    <string name="notif_text_dash_gave_up">Turn the motorcycle on, open REau and tap Try again</string>
     <string name="notif_title_image_stale">새 화면 없음</string>
     <string name="notif_text_image_stale">주행 중에 Android Auto가 화면 전송을 멈췄습니다. 계기판에는 마지막 화면이 표시됩니다</string>
     <string name="notif_title_streaming">전송 중</string>
@@ -430,6 +431,7 @@
     <string name="sub_dash_searching">REau가 계기판 Wi-Fi에 계속 연결을 시도합니다</string>
     <string name="sub_wifi_off">계기판에 연결하려면 Wi-Fi를 켜세요</string>
     <string name="sub_dash_join_ask">Android가 REau의 계기판 연결을 허용할지 물을 수 있습니다. 연결을 탭하세요</string>
+    <string name="sub_dash_gave_up">REau stopped trying. Turn the motorcycle on and tap Try again</string>
     <string name="sub_dash_taken">다른 앱의 전송을 끄세요</string>
     <string name="sub_name_needed">위의 경고를 확인하세요</string>
     <string name="side_label_android_auto">Android Auto</string>

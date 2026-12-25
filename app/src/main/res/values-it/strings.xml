@@ -53,6 +53,7 @@
     <string name="notif_title_dash_searching">Ricerca del cruscotto</string>
     <string name="notif_text_dash_searching">Provo a collegarmi al Wi-Fi del cruscotto</string>
     <string name="notif_text_dash_join_ask">Android potrebbe chiedere di collegarsi al cruscotto: tocca Connetti</string>
+    <string name="notif_text_dash_gave_up">Turn the motorcycle on, open REau and tap Try again</string>
     <string name="notif_title_image_stale">Nessuna immagine nuova</string>
     <string name="notif_text_image_stale">Android Auto ha smesso di inviare immagini durante il giro: il cruscotto mostra l\'ultima</string>
     <string name="notif_title_streaming">In trasmissione</string>
@@ -436,6 +437,7 @@
     <string name="sub_dash_searching">REau continua a provare a collegarsi al Wi-Fi del cruscotto</string>
     <string name="sub_wifi_off">Attiva il Wi-Fi per collegarti al cruscotto</string>
     <string name="sub_dash_join_ask">Android può chiedere se REau può collegarsi al cruscotto: tocca Connetti</string>
+    <string name="sub_dash_gave_up">REau stopped trying. Turn the motorcycle on and tap Try again</string>
     <string name="sub_dash_taken">Disattiva la trasmissione dell\'altra app</string>
     <string name="sub_name_needed">Vedi l\'avviso qui sopra</string>
     <string name="side_label_android_auto">Android Auto</string>

@@ -48,6 +48,7 @@
     <string name="notif_title_dash_searching">กำลังค้นหาหน้าปัด</string>
     <string name="notif_text_dash_searching">กำลังพยายามเชื่อมต่อ Wi-Fi ของหน้าปัด</string>
     <string name="notif_text_dash_join_ask">Android อาจขอให้เชื่อมต่อกับหน้าปัด: แตะปุ่มเชื่อมต่อ</string>
+    <string name="notif_text_dash_gave_up">Turn the motorcycle on, open REau and tap Try again</string>
     <string name="notif_title_image_stale">ไม่มีภาพใหม่</string>
     <string name="notif_text_image_stale">Android Auto หยุดส่งภาพขณะขี่ หน้าปัดแสดงภาพล่าสุดค้างไว้</string>
     <string name="notif_title_streaming">กำลังส่งภาพ</string>
@@ -424,6 +425,7 @@
     <string name="sub_dash_searching">REau ยังพยายามเชื่อมต่อ Wi-Fi ของหน้าปัดต่อไป</string>
     <string name="sub_wifi_off">เปิด Wi-Fi เพื่อเชื่อมต่อกับหน้าปัด</string>
     <string name="sub_dash_join_ask">Android อาจถามว่า REau เชื่อมต่อกับหน้าปัดได้หรือไม่: แตะปุ่มเชื่อมต่อ</string>
+    <string name="sub_dash_gave_up">REau stopped trying. Turn the motorcycle on and tap Try again</string>
     <string name="sub_dash_taken">ปิดการส่งภาพของแอปอื่น</string>
     <string name="sub_name_needed">ดูคำเตือนด้านบน</string>
     <string name="side_label_android_auto">Android Auto</string>

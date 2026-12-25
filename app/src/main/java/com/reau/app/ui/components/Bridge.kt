@@ -89,6 +89,8 @@ fun BridgeCard(
     stopping: Boolean = false,
     /** False when the screen keeps the button apart, pinned under what scrolls ([PrimaryPowerButton]): the card is then the headline and the sides. */
     withButton: Boolean = true,
+    /** A way out that the line under the headline names, under it ("Try again"); none by default. */
+    action: CardAction? = null,
 ) {
     val shape = MaterialTheme.shapes.extraLarge
     Column(
@@ -104,6 +106,7 @@ fun BridgeCard(
             )
             SubLine(sub)
         }
+        action?.let { SupportButton(it, Modifier.fillMaxWidth()) }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 StatusSide(aa.label, aa.value, aa.kind, R.drawable.ic_ms_smartphone, Modifier.fillMaxSize(), aa.tag, phoneArt = true)
