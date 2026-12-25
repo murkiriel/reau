@@ -135,4 +135,3 @@ class DashWifiSuggestionPlanTest {
         assertFalse("the published app looks for nothing new", seen in File("src/main/AndroidManifest.xml").readText())
     }
 }
-

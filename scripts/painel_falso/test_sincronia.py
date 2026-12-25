@@ -292,7 +292,10 @@ class VideoTest(unittest.TestCase):
         packetizer = kotlin(MAIN + "video/RtpPacketizer.kt")
         self.assertEqual(constant(packetizer, "MAX_PAYLOAD"), p.MAX_PAYLOAD)
         self.assertEqual(constant(packetizer, "PT"), p.RTP_PAYLOAD_TYPE)
-        self.assertIn("wallClockMs * 90L", packetizer)
+        self.assertIn("(numbers.tsBase + ms * 90L)", packetizer)
+        # The time stamped is the frame's own: something is added to it only when the numbers go on from an earlier stream (a trial, off as it comes).
+        self.assertIn("val ms = wallClockMs + shift\n", packetizer)
+        self.assertIn("private var shiftMs: Long? = if (continued) null else 0L\n", packetizer)
         self.assertEqual(90, rtp.CLOCK_HZ // 1000)
 
     def test_the_sinks_numbers_are_the_test_sinks(self):
