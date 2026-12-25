@@ -8544,7 +8544,7 @@ MUTATIONS += [
     ("analogico/A6 Painel analógico: o valor estranho avisa o dono do vídeo", MAIN + "dash/DashSession.kt",
      "change.screen?.let { onPanelScreen?.invoke(it) }", "onPanelScreen?.invoke(change.screen)", ["DashSessionPanelScreenTest"]),
     ("analogico/A7 Painel analógico: a conexão nova não avisa que a tela é desconhecida", MAIN + "dash/DashSession.kt",
-     "        gearGuess.reset()\n        resetPanelScreen()\n", "        gearGuess.reset()\n", ["DashSessionPanelScreenTest"]),
+     "keepAnalogScreen() else resetPanelScreen()", "keepAnalogScreen()", ["DashSessionPanelScreenTest"]),
     ("analogico/A8 Painel analógico: o fim da sessão não avisa que a tela é desconhecida", MAIN + "dash/DashSession.kt",
      "        nav = null\n        resetPanelScreen()\n", "        nav = null\n", ["DashSessionPanelScreenTest"]),
     ("analogico/A9 Painel analógico: sem vídeo o vigia do primeiro quadro espera um quadro", MAIN + "dash/DashSession.kt",
@@ -8778,11 +8778,11 @@ MUTATIONS += [
     ("Anel analógico/DashSession: a troca de tela avisa mesmo sem o anel ter mudado", MAIN + "dash/DashSession.kt",
      "if (ringOn == before) return false\n        com.reau.app.data.RideDiagnostics.log(\"dash\", if (ringOn)", "if (false) return false\n        com.reau.app.data.RideDiagnostics.log(\"dash\", if (ringOn)", ["DashSessionAnalogRingTest"]),
     ("Anel analógico/DashSession: o 09 07 não cuida do anel", MAIN + "dash/DashSession.kt",
-     "runCatching { ringAfterPanelScreen(ringBefore) }", "", ["DashSessionAnalogRingTest"]),
+     "                        runCatching { ringAfterPanelScreen(ringBefore) }\n", "", ["DashSessionAnalogRingTest"]),
     ("Anel analógico/DashSession: o anel do painel espera o dono do vídeo, que pode falhar", MAIN + "dash/DashSession.kt",
      "runCatching { ringAfterPanelScreen(ringBefore) }\n                        change.screen?.let { onPanelScreen?.invoke(it) }", "change.screen?.let { onPanelScreen?.invoke(it) }\n                        runCatching { ringAfterPanelScreen(ringBefore) }", ["DashSessionAnalogRingTest"]),
     ("Anel analógico/DashSession: a conexão nova não zera a tela do painel", MAIN + "dash/DashSession.kt",
-     "        panelScreen.reset()\n", "", ["DashSessionAnalogRingTest", "DashSessionPanelScreenTest"]),
+     "        panelScreen.reset()\n        panelMode.reset()\n", "        panelMode.reset()\n", ["DashSessionAnalogRingTest", "DashSessionPanelScreenTest"]),
 ]
 
 # 0.4.1, decisão do dono de 29/11: o "Sair da navegação" é só da tela; a parada vale para o enlace em que foi dita, e o Recuperar imagem a solta.
@@ -21276,6 +21276,26 @@ MUTATIONS += [
      "if (!said.rerouting && limit() != RECALCULATED_LIMIT_MS) oldMeters = NONE", "if (!said.rerouting) oldMeters = NONE", _RECALCTESTS),
     ("Recálculo: o cartão do painel sai mesmo com a espera recusada", MAIN + "dash/DashSession.kt",
      "if (!distanceWait.settle()) return", "distanceWait.settle()", ["DashManeuverDistanceTest"]),
+]
+
+# Fila 0.5.1: a sessão que recomeça com o mesmo painel ligado lembra que ele estava no analógico.
+_AC = ["DashSessionAnalogCarryTest"]
+_PS = MAIN + "dash/PanelScreen.kt"
+_DS_AC = MAIN + "dash/DashSession.kt"
+MUTATIONS += [
+    ("Analógico lembrado: a sessão que recomeça sempre esquece", _DS_AC,
+     "if (panelScreen.current == PanelScreen.ANALOG && analogCarry.mayCarry(network, MonotonicClock.nowMs())) keepAnalogScreen() else resetPanelScreen()",
+     "resetPanelScreen()", _AC),
+    ("Analógico lembrado: vale em outra rede", _PS, "onLink == link && counter >= 0", "counter >= 0", _AC),
+    ("Analógico lembrado: vale depois de qualquer ausência", _PS, " && nowMs - beatAtMs <= MAX_GAP_MS", "", _AC),
+    ("Analógico lembrado: o painel reiniciado passa", _PS, "count > passed + RESTART_MARGIN_S && ", "", _AC),
+    ("Analógico lembrado: o contador não precisa continuar", _PS, " && kotlin.math.abs(went - passed) <= DRIFT_S", "", _AC),
+    ("Analógico lembrado: o batimento não é conferido", _DS_AC,
+     "if (analogCarry.sameRun(counter, now)) analogUnproven = false else forgetCarriedAnalog(", "if (true) analogUnproven = false else forgetCarriedAnalog(", _AC),
+    ("Analógico lembrado: sem batimento o vídeo segue preso", _DS_AC, 'if (analogUnproven) forgetCarriedAnalog("no heartbeat of the dash")\n', "\n", _AC),
+    ("Analógico lembrado: o botão do mapa não solta", _DS_AC, 'forgetCarriedAnalog("a button of its map mode")', "Unit", _AC),
+    ("Analógico lembrado: o botão solta a tela que o painel acabou de dizer", _DS_AC, "        if (!analogCarried) return\n", "", _AC),
+    ("Analógico lembrado: a transmissão espera o primeiro ack", _DS_AC, "if (analogCarried) aliveWithoutAck = true", "Unit", _AC),
 ]
 
 if __name__ == "__main__":

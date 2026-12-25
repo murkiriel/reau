@@ -78,3 +78,47 @@ internal class PanelScreenWatch {
         const val MS_PER_S = 1000.0
     }
 }
+
+/**
+ * Whether the analog screen known in a session still holds for the one that opens after it failed. A dash does not say its screen again to a session that begins over on the same
+ * link, so without this REau forgot it and sent video to an analog dash (22 minutes in a ride log). A mistake the other way (no video to a dash that shows it) is far worse, so the
+ * screen is kept only with proof that the dash did not restart, and it always restarts in its map mode: the same network of the phone, a heartbeat heard at most [MAX_GAP_MS]
+ * ago, and then, in the new session, a heartbeat counter ([DashReadiness.counterOf], one a second) that goes on from the last one ([sameRun]) and is higher than a dash started
+ * since then could say. Not thread-safe beyond its volatile fields: the session's threads take turns. Pure, so the JVM tests cover it.
+ */
+internal class AnalogCarry {
+    @Volatile private var link: Any? = null
+    @Volatile private var counter = -1
+    @Volatile private var beatAtMs = 0L
+
+    /** The dash's heartbeat said [count] at [nowMs], heard on [onLink]. */
+    fun beat(onLink: Any?, count: Int, nowMs: Long) {
+        link = onLink
+        counter = count
+        beatAtMs = nowMs
+    }
+
+    /** A session opens on [onLink] at [nowMs]: whether the last heartbeat is of this link and recent enough to be proved by the next one. */
+    fun mayCarry(onLink: Any?, nowMs: Long): Boolean = onLink != null && onLink == link && counter >= 0 && nowMs - beatAtMs <= MAX_GAP_MS
+
+    /**
+     * Whether the first heartbeat of the new session, [count] at [nowMs], is of the same run of the dash as the last one heard: it went on by the time that passed, and it is
+     * more than that time (a dash that restarted in between cannot have been on for longer). The counter wraps at 256: one that wrapped in between is low, and taken as a restart.
+     */
+    fun sameRun(count: Int, nowMs: Long): Boolean {
+        if (counter < 0) return false
+        val passed = (nowMs - beatAtMs).coerceAtLeast(0) / MS_PER_S
+        val went = count - counter
+        return count > passed + RESTART_MARGIN_S && kotlin.math.abs(went - passed) <= DRIFT_S
+    }
+
+    companion object {
+        /** The longest the dash may go unheard for its screen to be kept: a session begins again in 4 to 8 s, and longer is time enough for it to change unheard. */
+        const val MAX_GAP_MS = 15_000L
+
+        /** How far the counter may be from the time that passed: heartbeats arrive late or in a bunch. */
+        private const val DRIFT_S = 5L
+        private const val RESTART_MARGIN_S = 2L
+        private const val MS_PER_S = 1_000L
+    }
+}

@@ -162,6 +162,12 @@ class DashSession(
     // The dash's 09 07, which screen it shows (analog or digital, measured in its behaviour): the ride log says when it changes, in every build; per connection.
     private val panelScreen = PanelScreenWatch()
 
+    // The analog screen kept from a session that failed ([AnalogCarry]): kept, until the dash says its screen again; unproven, until the new session's first heartbeat.
+    private val analogCarry = AnalogCarry()
+    @Volatile private var analogLink: Any? = null
+    @Volatile private var analogCarried = false
+    @Volatile private var analogUnproven = false
+
     // Which joystick mode the dash is in, by the codes it sends: the 0x12 is the rider's yes to "Exit navigation?" only in its map mode ([backFromDash]); per connection.
     private val panelMode = PanelModeWatch()
 
@@ -1375,6 +1381,10 @@ class DashSession(
         sentSinceRx.reset()
         restreamPending = streamsStarted > 0
         streamsStarted++
+        // No heartbeat proved that the dash of the kept screen is the same: forgotten before the video is decided.
+        if (analogUnproven) forgetCarriedAnalog("no heartbeat of the dash")
+        // As a dash that is analog from the start: no first ack is waited for ([videoWithheldByPanel]).
+        if (analogCarried) aliveWithoutAck = true
         if (!advance(DashState.READY, DashState.STREAMING)) return
         // The dash's 10 s mark came before the stream: it was alive then, so the stream starts at the pace of one that is (no wait for
         // a mark that does not come again, 12:00:53 to 12:01:08 at 2 fps on 20/10/2026).
@@ -1835,12 +1845,13 @@ class DashSession(
      * session: after a greeting the dash ignored, the session made again on the same link does not get it again (3 of 3 in the logs of
      * 20/10/2026, which then streamed 15 s at 2 fps), so a mark seen on this link counts as seen for this session too.
      */
-    internal fun beginAuthState(network: android.net.Network?) {
+    internal fun beginAuthState(network: Any?) {
         clockNoticeAfterMs = -1L
         firstHeartbeat = -1
         engine.reset()
         gearGuess.reset()
-        resetPanelScreen()
+        analogLink = network
+        if (panelScreen.current == PanelScreen.ANALOG && analogCarry.mayCarry(network, MonotonicClock.nowMs())) keepAnalogScreen() else resetPanelScreen()
         clockNoticeBeforeStream = linkNotice.knownOn(network ?: NO_NETWORK)
         resendOnNotice = false
         resentOnNotice = false
@@ -1861,9 +1872,31 @@ class DashSession(
 
     /** A connection begins over or ends: nothing is known of the dash's screen, and the owner is told so (it lets go of what it held for an analog dash). */
     private fun resetPanelScreen() {
+        analogCarried = false
+        analogUnproven = false
         panelScreen.reset()
         panelMode.reset()
         runCatching { onPanelScreen?.invoke(null) }
+    }
+
+    /** A session begins over with the dash analog a moment ago: the screen and the owner's hold stay, until the heartbeat proves it or anything says otherwise. */
+    private fun keepAnalogScreen() {
+        analogCarried = true
+        analogUnproven = true
+        panelMode.reset()
+        com.reau.app.data.RideDiagnostics.log("dash", ANALOG_KEPT_LINE)
+    }
+
+    /** The kept analog screen is let go, as when a connection begins over: the video goes to the dash again. Nothing when no screen is being kept. */
+    private fun forgetCarriedAnalog(why: String) {
+        if (!analogCarried) return
+        val ringBefore = ringOn
+        analogCarried = false
+        analogUnproven = false
+        panelScreen.reset()
+        com.reau.app.data.RideDiagnostics.log("dash", "the analog screen kept from before is forgotten: $why")
+        runCatching { onPanelScreen?.invoke(null) }
+        runCatching { ringAfterPanelScreen(ringBefore) }
     }
 
     /**
@@ -1887,10 +1920,20 @@ class DashSession(
     /** The dash's first heartbeat of the session: its counter (how long the dash has been on), kept for [DashReadiness]. */
     private fun noteHeartbeat(value: ByteArray) {
         val counter = DashReadiness.counterOf(value) ?: return
+        proveKeptAnalog(counter, MonotonicClock.nowMs())
+        if (firstHeartbeat >= 0) return
         firstHeartbeatAtMs = MonotonicClock.nowMs()
         firstHeartbeat = counter
         ImageGap.clock.dashAge(firstHeartbeatAtMs, counter)
         com.reau.app.data.RideDiagnostics.log("auth", DashReadiness.ageLine(counter))
+    }
+
+    /** The first heartbeat of a session with the analog screen kept proves it or lets it go; every heartbeat is what the next session is proved against. */
+    private fun proveKeptAnalog(counter: Int, now: Long) {
+        if (analogUnproven) {
+            if (analogCarry.sameRun(counter, now)) analogUnproven = false else forgetCarriedAnalog("its heartbeat does not go on from the one before")
+        }
+        analogCarry.beat(analogLink, counter, now)
     }
 
     /** When the wait for the key ends: [AUTH_TIMEOUT] from the entry, stretched by a dash that is not ready yet ([DashReadiness.deadlineMs]). */
@@ -2031,7 +2074,7 @@ class DashSession(
         sock.stats?.received(tlvs, MonotonicClock.nowMs(), pkt.size)
         // No packet bytes to logcat (the detailed log's DashDump shows them, behind its switch).
         for (tlv in tlvs) {
-            if (firstHeartbeat < 0 && tlv.type == 0x01 && tlv.sub == 0x01) noteHeartbeat(tlv.value)
+            if (tlv.type == 0x01 && tlv.sub == 0x01) noteHeartbeat(tlv.value)
             // The screen "Dados da moto" keeps what the dash says, but not the key exchange (07) nor the buttons (09 00).
             val kept = tlv.type != 0x07 && tlv.type != 0x0F && !(tlv.type == 0x09 && tlv.sub == 0x00)
             if (kept) readings?.onValue(tlv.type, tlv.sub, tlv.value)
@@ -2103,6 +2146,7 @@ class DashSession(
                 val event = com.reau.app.dash.protocol.DashButtonEvent.fromByte(btn)
                 if (event is com.reau.app.dash.protocol.DashButtonEvent.JoystickBack) backFromDash(sock) else panelMode.press(btn.toInt() and 0xFF)
                 if ((btn.toInt() and 0xFF) == DASH_OPENS_NAVIGATION) dashAsksForNavigation()
+                if ((btn.toInt() and 0xFF) in ASKS_FOR_THE_PICTURE) forgetCarriedAnalog("a button of its map mode")
                 if (ringChanged) logRingByPress(btn.toInt() and 0xFF, (System.nanoTime() - readAtNs) / NS_PER_MS)
                 infoSwitchLine?.let { line ->
                     infoSwitchLine = null
@@ -2156,6 +2200,11 @@ class DashSession(
             if (tlv.type == 0x09 && tlv.sub == 0x07 && tlv.value.size == 1) {
                 runCatching {
                     val ringBefore = ringOn
+                    // The dash says its screen: nothing is kept from before any more, and what it says is taken as any change.
+                    if (PanelScreen.of(tlv.value[0].toInt() and 0xFF) != null) {
+                        analogCarried = false
+                        analogUnproven = false
+                    }
                     panelScreen.onReading(tlv.value[0].toInt() and 0xFF, MonotonicClock.nowMs())?.let { change ->
                         com.reau.app.data.RideDiagnostics.log("dash", change.line)
                         // The ring first: a failure of the owner of the video below must not leave the dash without it.
@@ -2794,6 +2843,11 @@ class DashSession(
 
         /** The dash's button code that asks to open the navigation (09 00 0x0B). */
         internal const val DASH_OPENS_NAVIGATION = 0x0B
+
+        /** The buttons that speak of a map on the dash: the one that asks for the navigation, and the zoom and down of its map mode ([PanelModeWatch]). */
+        private val ASKS_FOR_THE_PICTURE = setOf(DASH_OPENS_NAVIGATION, 0x13, 0x14, 0x15)
+
+        internal const val ANALOG_KEPT_LINE = "the session begins over: the analog screen is kept (same link), until the dash says otherwise"
 
         /** The ride log's line when the dash's own button asks for the navigation while the rider's exit holds the projection. */
         internal const val DASH_OPENED_LINE =
