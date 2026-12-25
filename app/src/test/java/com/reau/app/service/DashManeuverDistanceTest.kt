@@ -234,12 +234,21 @@ class DashManeuverDistanceTest {
     }
 
     @Test
-    fun `a second change during the wait does not begin it again`() {
+    fun `a second change during the wait begins it again, for twice the time in all at most`() {
         turnAt(300)
         after(1_000, g(SLIGHT_LEFT, 300))
         assertEquals("the last card that had its distance", LEFT_ARROW to 300, shown())
         now += 2_100
+        assertEquals("the first change's time is up", LEFT_ARROW to 300, shown())
+        now += 1_000
         assertEquals(DashManeuverGlyphs.SLIGHT_LEFT to 300, shown())
+        after(1_000, g(RIGHT, 300))
+        after(2_000, g(LEFT, 300))
+        after(2_000, g(RIGHT, 300))
+        now += 2_199
+        assertEquals(DashManeuverGlyphs.SLIGHT_LEFT to 300, shown())
+        now += 1
+        assertEquals("6,2 s after the first of them", RIGHT_ARROW to 300, shown())
     }
 
     @Test

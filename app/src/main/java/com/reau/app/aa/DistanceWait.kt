@@ -10,6 +10,7 @@ package com.reau.app.aa
  *   recalculation all that time. If nothing comes after the last one, the route goes on as it was, and its arrow is back when the time is up.
  *   When that is the very maneuver and distance of before the recalculation, and they were not waiting themselves, the wait is shorter ([RECALCULATED_LIMIT_MS]): the route most likely went on as it was. In the recorded rides Android Auto
  *   recalculated again within 1.3 s in 487 of 490 times, so the compass does not give way between two of those.
+ * - Each new maneuver that comes during a wait starts it over, with the time of its own: two in a row would else say 0 m when the first one's time ran out. All of them together last twice the limit at most.
  * - It ends with a distance other than the old one and other than 0 (Android Auto says 0 for a count that has not begun), with one that is not worth waiting past, whatever it says ([settle]), or when the
  *   time is up ([limitMs]): then the guidance is taken as it is.
  * - The distance can also come first, a second ahead of its maneuver: it goes up by itself, with the old maneuver still on. The maneuver that comes within [AHEAD_MS] of a rise of more than [RISE_M] has its
@@ -24,7 +25,10 @@ internal abstract class DistanceWait(private val limitMs: Long) {
 
     /** The old maneuver's distance while a wait goes on, [NONE] with none, and when the wait began. */
     protected var oldMeters = NONE
-    protected var sinceMs = 0L
+    private var sinceMs = 0L
+
+    /** When the first of the waits that followed one another without ending began. */
+    private var startedMs = 0L
 
     /** When the distance last went up by itself; [NEVER] once it goes down, or another maneuver comes. */
     protected var roseAtMs = NEVER
@@ -47,6 +51,8 @@ internal abstract class DistanceWait(private val limitMs: Long) {
 
     /** Takes [g], said at [now]: whether the distance it says is still the old one. */
     fun holds(g: NavGuidance, now: Long): Boolean {
+        // A wait whose time ran out with nothing said since is over: what comes now can be yet another maneuver, with a wait of its own.
+        if (expired(now)) oldMeters = NONE
         val before = said
         said = g
         when {
@@ -58,16 +64,16 @@ internal abstract class DistanceWait(private val limitMs: Long) {
                 if (!before.rerouting && oldMeters == NONE) recalculatedFrom = before
                 oldMeters = g.distanceToManeuverMeters.coerceAtLeast(NONE)
             }
-            before.rerouting -> sinceMs = now
-            else -> {
-                if (oldMeters == NONE || recalculatedFrom?.let { otherManeuver(it, g) } == true) recalculatedFrom = null
-                note(before, g, now)
+            before.rerouting -> {
+                sinceMs = now
+                startedMs = now
             }
+            else -> goingOn(before, g, now)
         }
         noteRise(before, g, now)
         if (g.rerouting || oldMeters == NONE) return false
         val meters = g.distanceToManeuverMeters
-        if (meters > 0 && meters != oldMeters || now - sinceMs >= limit()) oldMeters = NONE
+        if (meters > 0 && meters != oldMeters || now >= deadlineMs) oldMeters = NONE
         return oldMeters != NONE
     }
 
@@ -80,8 +86,21 @@ internal abstract class DistanceWait(private val limitMs: Long) {
         return oldMeters == NONE
     }
 
-    /** Starts a wait, or drops the one going on, by what [g] says at [now] after [before]: the route is going, and neither is a recalculation. */
-    protected abstract fun note(before: NavGuidance, g: NavGuidance, now: Long)
+    /** Takes [g], said at [now] after [before], with the route going and no recalculation: starts a wait, or starts over the one going on. */
+    private fun goingOn(before: NavGuidance, g: NavGuidance, now: Long) {
+        if (oldMeters == NONE || recalculatedFrom?.let { otherManeuver(it, g) } == true) recalculatedFrom = null
+        if (!note(before, g)) return
+        if (oldMeters == NONE) {
+            oldMeters = g.distanceToManeuverMeters
+            startedMs = now
+        }
+        sinceMs = now
+    }
+
+    /**
+     * Whether [g], said after [before], is a new maneuver to wait for, one already being waited for or not; or drops the wait going on. The route is going, and neither is a recalculation.
+     */
+    protected abstract fun note(before: NavGuidance, g: NavGuidance): Boolean
 
     /**
      * Whether the distance goes up by itself with [g], and, if [g] is another maneuver, whether it had just done so ([ahead]). The first distance of all does not, nor one that is waited for, nor the first
@@ -114,11 +133,14 @@ internal abstract class DistanceWait(private val limitMs: Long) {
         else -> limitMs
     }
 
+    /** When the wait going on ends at the latest: its own limit, and never more than twice the longest one after the first of the maneuvers in a row. */
+    private val deadlineMs: Long get() = minOf(sinceMs + limit(), startedMs + 2 * limitMs)
+
     /** How long the wait going on has left; null with none (a recalculation's wait starts when it ends). */
-    fun leftMs(now: Long): Long? = if (oldMeters == NONE || said.rerouting) null else sinceMs + limit() - now
+    fun leftMs(now: Long): Long? = if (oldMeters == NONE || said.rerouting) null else deadlineMs - now
 
     /** Whether a wait has run out of time and the guidance has not been taken again since. */
-    fun expired(now: Long): Boolean = oldMeters != NONE && !said.rerouting && now - sinceMs >= limit()
+    fun expired(now: Long): Boolean = oldMeters != NONE && !said.rerouting && now >= deadlineMs
 
     /**
      * Whether [g] is another maneuver than [before] (its type, its roundabout exit, or one road name for another) with the very distance [before] had. Another road alone counts up to [roadMeters]. Two
@@ -127,13 +149,6 @@ internal abstract class DistanceWait(private val limitMs: Long) {
     protected fun switched(before: NavGuidance, g: NavGuidance, roadMeters: Int = Int.MAX_VALUE): Boolean {
         val counting = before.active && before.distanceToManeuverMeters >= 0
         return counting && before.distanceToManeuverMeters == g.distanceToManeuverMeters && otherManeuver(before, g, roadMeters)
-    }
-
-    private fun otherManeuver(before: NavGuidance, g: NavGuidance, roadMeters: Int = Int.MAX_VALUE): Boolean {
-        val arrow = before.maneuverType != g.maneuverType || before.roundaboutExitNumber != g.roundaboutExitNumber
-        // A name that only now appears is no other road.
-        val road = before.road.isNotEmpty() && before.road != g.road && g.distanceToManeuverMeters <= roadMeters
-        return before.maneuverType >= 0 && (arrow || road)
     }
 
     protected companion object {
@@ -151,5 +166,12 @@ internal abstract class DistanceWait(private val limitMs: Long) {
 
         /** A little longer than what separates a maneuver from the distance that comes with it. */
         private const val AHEAD_LIMIT_MS = 150L
+
+        private fun otherManeuver(before: NavGuidance, g: NavGuidance, roadMeters: Int = Int.MAX_VALUE): Boolean {
+            val arrow = before.maneuverType != g.maneuverType || before.roundaboutExitNumber != g.roundaboutExitNumber
+            // A name that only now appears is no other road.
+            val road = before.road.isNotEmpty() && before.road != g.road && g.distanceToManeuverMeters <= roadMeters
+            return before.maneuverType >= 0 && (arrow || road)
+        }
     }
 }

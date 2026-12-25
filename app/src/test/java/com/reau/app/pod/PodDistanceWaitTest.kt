@@ -185,11 +185,32 @@ class PodDistanceWaitTest {
     }
 
     @Test
-    fun `the limit counts from the first switch, not from each one`() {
+    fun `the limit counts from each switch, and a second turn at 0 m is not drawn when the first one's time is up`() {
+        val before = switch(0)
+        assertEquals(before, after(2_900, g(5, 0)))
+        assertEquals("the first one's time is up", before, later(200))
+        assertEquals(PodDistanceWait.LIMIT_MS - 200, adapter.waitLeftMs())
+        assertEquals(arrow(5) to 370, after(700, g(5, 370)).shown())
+    }
+
+    @Test
+    fun `turns that keep coming wait twice the limit in all, and no more`() {
         val before = switch(300)
-        after(1_000, g(5, 300))
-        assertEquals(before, later(PodDistanceWait.LIMIT_MS - 1_001))
+        assertEquals(before, after(2_000, g(5, 300)))
+        assertEquals(before, after(2_000, g(8, 300)))
+        assertEquals(before, after(1_500, g(5, 300)))
+        assertEquals("6,2 s after the first", before, later(699))
         assertEquals(arrow(5) to 300, later(1).shown())
+        assertEquals("and the next turn waits like any other", arrow(5) to 300, after(100, g(8, 300)).shown())
+        assertEquals(PodDistanceWait.LIMIT_MS, adapter.waitLeftMs())
+    }
+
+    @Test
+    fun `a turn after a wait that ran out in silence waits the whole time`() {
+        switch(300)
+        now += PodDistanceWait.LIMIT_MS + 5_000
+        adapter.screen(g(5, 300))
+        assertEquals(PodDistanceWait.LIMIT_MS, adapter.waitLeftMs())
     }
 
     @Test
@@ -336,6 +357,13 @@ class PodDistanceWaitTest {
     }
 
     @Test
+    fun `the number that came before, said again after its moment, ends the wait of a 0 with that very message`() {
+        early(0, 250, 1_000)
+        after(40, g(8, 0))
+        assertEquals(arrow(8) to 250, after(460, g(8, 250)).shown())
+    }
+
+    @Test
     fun `a 0 after the distance that came before is a count not begun, and waits like any other`() {
         val before = early(0, 250, 1_000)
         assertEquals(before, after(40, g(8, 0)))
@@ -394,7 +422,7 @@ class PodDistanceWaitTest {
     fun `a maneuver that comes in that moment waits for its own`() {
         val before = early(0, 250, 500)
         assertEquals(before, after(100, g(5, 250)))
-        assertEquals("from the first of the two", PodDistanceWait.LIMIT_MS - 100, adapter.waitLeftMs())
+        assertEquals("its own, whole", PodDistanceWait.LIMIT_MS, adapter.waitLeftMs())
         assertEquals(arrow(5) to 90, after(1_000, g(5, 90)).shown())
     }
 
@@ -577,7 +605,7 @@ class PodDistanceWaitTest {
             val status = after(1_000, g(7, 250, road = "A", rerouting = true))
             assertEquals(status, after(300, g(7, 250, road = "A")))
             assertEquals(status, after(40, other.copy(road = other.road.ifEmpty { "A" })))
-            assertEquals(status, later(PodDistanceWait.LIMIT_MS - 41))
+            assertEquals(status, later(PodDistanceWait.LIMIT_MS - 1))
             assertEquals(250, later(1).shown().second)
         }
     }

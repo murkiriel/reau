@@ -7,7 +7,7 @@ import com.reau.app.aa.proto.NavigationStatus.NavigationManeuver.NavigationType
 
 /**
  * When a guidance's distance is still the old maneuver's ([DistanceWait]), so that [PodNavAdapter] takes it as not known.
- * - A wait starts when the maneuver changes (its type, its roundabout exit, or one road name for another) and the distance does not, and with every recalculation.
+ * - A wait starts when the maneuver changes (its type, its roundabout exit, or one road name for another) and the distance does not, and with every recalculation. It starts over with the next such change.
  * - It ends with the maneuver's own distance, with the end of the route, or when the time is up ([LIMIT_MS]).
  * - An arrival waits like any maneuver, and a route that ends during the wait of one a few metres away is an arrival ([awaitingArrival]). No wait for the maneuver after an arrival a few metres away: see
  *   [arrivingHere].
@@ -18,12 +18,7 @@ import com.reau.app.aa.proto.NavigationStatus.NavigationManeuver.NavigationType
  * maneuver's own distance, 82 with one that settled it, 13 with the short time of one that had come ahead, and 47 with the time.
  */
 internal class PodDistanceWait : DistanceWait(LIMIT_MS) {
-    override fun note(before: NavGuidance, g: NavGuidance, now: Long) {
-        if (oldMeters == NONE && switched(before, g) && !arrivingHere(before)) {
-            oldMeters = g.distanceToManeuverMeters
-            sinceMs = now
-        }
-    }
+    override fun note(before: NavGuidance, g: NavGuidance): Boolean = switched(before, g) && !arrivingHere(before)
 
     /** Whether the wait going on is for an arrival that says a few metres: the route ending now is the rider's arrival, not a lost route. */
     val awaitingArrival: Boolean get() = oldMeters != NONE && !said.rerouting && arrivingHere(said)

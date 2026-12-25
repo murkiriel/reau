@@ -420,6 +420,7 @@ class PodNavAdapterTest {
         now += 9_000
         nav(guidance(type = 7))
         now += 9_000
+        adapter.refresh()
         assertEquals(0x14, nav(guidance(type = 51)).icon)
     }
 
