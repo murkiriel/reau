@@ -1,10 +1,12 @@
 package com.reau.app.ui.season
 
+import java.io.File
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -150,5 +152,27 @@ class SeasonTest {
             val x = s.left + s.width * place
             assertTrue("$x", abs(x - s.digitsLeft) > 40f && abs(x - s.digitsRight) > 40f)
         }
+    }
+
+    // Reads the source: the net of the CI, which runs no emulator. The behaviour is proven by SeasonBarTest (instrumented).
+    @Test
+    fun `only the main screen's bar is dressed, and a common day draws the bar as it always was`() {
+        val src = File("src/main/java/com/reau/app/ui")
+        val users = src.walkTopDown().filter { it.extension == "kt" && "seasonMoving = " in it.readText() }.map { it.name }.toList()
+        assertEquals(listOf("MainScreen.kt"), users)
+        val main = File(src, "MainScreen.kt").readText()
+        assertTrue("Season.moves(projecting = p.phase != Phase.STOPPED, covered = extras.screenCovered, animationsOn = rememberAnimationsOn())" in main)
+        val bar = File(src, "components/TopBar.kt").readText()
+        assertTrue("val season = seasonMoving?.let { Season.of(day) }" in bar)
+        assertTrue("if (season == null) kept(Modifier) else SeasonBar(season, day, moving = seasonMoving) { kept(it.name) }" in bar)
+        assertTrue("the same bar on both sides of midnight", "val kept = remember { movableContentOf { name: Modifier -> latest(name) } }" in bar)
+        val drawings = File("src/main/java/com/reau/app/ui/season/SeasonBar.kt").readText()
+        assertTrue("the date at each return", "        day = today()\n        onPauseOrDispose" in drawings)
+        val basics = File("src/main/java/com/reau/app/ui/components/Basics.kt").readText()
+        assertTrue("Android's animations at each return", "LifecycleResumeEffect(resolver) {\n        on = read()\n" in basics)
+        val layer = File(src, "season/SeasonBar.kt").readText()
+        assertTrue("still, no frame is asked", "        if (!moving) return@LaunchedEffect\n        var last = nextFrameMs()" in layer)
+        assertFalse("the drawings take no touch and say nothing", Regex("clickable|pointerInput|contentDescription").containsMatchIn(layer))
+        assertNotNull(Season.of(day("2026-12-24")))
     }
 }

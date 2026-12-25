@@ -1,7 +1,7 @@
 """The site's header as a browser lays it out, in the ten languages: on the phone the menu is under the name; on a wide screen the name fills the two rows.
 
 Each page is opened in a frame of the screen's size inside one run of a headless Chrome, which says where the pieces of the header ended up. The pages
-come from a server of this test on 127.0.0.1, and Chrome may reach no other address. With no Chrome the test is skipped, except on the CI, where it fails.
+come from a server of this test on 127.0.0.1, and Chrome may reach no other address. An extra beside SiteBrowserTest: with no Chrome it is skipped.
 """
 import functools
 import http.server
@@ -70,7 +70,7 @@ def measure():
     return json.loads(unescape(found.group(1)))
 
 
-@unittest.skipUnless(CHROME or os.environ.get("CI"), "no Chrome on this machine")
+@unittest.skipUnless(CHROME, "no Chrome on this machine")
 class SiteHeaderLayout(unittest.TestCase):
     seen: list
 
