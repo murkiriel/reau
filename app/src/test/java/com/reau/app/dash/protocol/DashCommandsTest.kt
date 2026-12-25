@@ -678,14 +678,10 @@ class DashCommandsTest {
     }
 
     @Test
-    fun `the version query is the one the initial burst sends, apart from the seq byte`() {
-        val inBurst = DashCommands.initialBurst("x")[7]
-        val query = DashCommands.versionQuery()
-        // the byte after "K1G " is the rolling seq, patched at send time
-        val seq = 16
-        assertEquals(inBurst.size, query.size)
-        assertArrayEquals(inBurst.copyOf().also { it[seq] = 0 }, query.copyOf().also { it[seq] = 0 })
-        assertEquals("0A 02, 8 bytes: AA 55 and six zeros", listOf(0x0A, 0x02), listOf(query[17].toInt(), query[18].toInt()))
+    fun `the initial burst asks for the version, 0A 02 with AA 55 and six zeros`() {
+        val query = DashCommands.initialBurst("x")[7]
+        assertEquals("0A 02", listOf(0x0A, 0x02), listOf(query[17].toInt(), query[18].toInt()))
+        assertEquals("8 bytes: AA 55 and six zeros", "0008aa55000000000000", query.copyOfRange(19, query.size).joinToString("") { "%02x".format(it) })
     }
 
     @Test

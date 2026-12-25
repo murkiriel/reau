@@ -55,8 +55,10 @@ class TextsFollowTheCodeTest {
     /** The dash is asked for its data once, in the burst that opens the connection: the question of every 15 minutes left the app in 0.4.1. */
     @Test
     fun `no text says that the dash is asked again every 15 minutes, for nothing in the app asks it again`() {
-        val asking = main.walkTopDown().filter { it.extension == "kt" && "versionQuery()" in it.readText().replace("fun versionQuery()", "") }.map { it.name }.toList()
-        assertEquals("asked again somewhere: the texts below have to say when", emptyList<String>(), asking)
+        // The request (0A 02) is written in one place only, the burst: a second one would be a second asking.
+        val request = Regex("0a020008aa55|0x0A, *0x02", RegexOption.IGNORE_CASE)
+        val asking = main.walkTopDown().filter { it.extension == "kt" }.flatMap { file -> request.findAll(file.readText()).map { file.name } }.toList()
+        assertEquals("asked again somewhere: the texts below have to say when", listOf("DashCommands.kt"), asking)
         for (language in folders.keys) {
             assertFalse("$language, the app: ${string(language, "bike_last_read_info")}", "15" in string(language, "bike_last_read_info"))
             assertFalse("$language, the FAQ: ${answer(language, "s11-q7")}", "15" in answer(language, "s11-q7"))

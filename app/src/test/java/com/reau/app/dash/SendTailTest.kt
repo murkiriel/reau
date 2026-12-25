@@ -107,11 +107,12 @@ class SendTailTest {
         stats.sent(DashCommands.heartbeat())
         stats.sent(DashCommands.projectionFrame())
         assertTrue(stats.sendTail.reportOnce("x", null, nowNs = System.nanoTime())!!.endsWith("no keyframe, no command"))
-        stats.sent(DashCommands.versionQuery())
-        val key = DashStats.sentKey(DashCommands.versionQuery())
+        val command = DashCommands.initialBurst("x")[7] // the version request
+        stats.sent(command)
+        val key = DashStats.sentKey(command)
         assertNotNull(key)
         stats.sendTail.clear()
-        stats.sent(DashCommands.versionQuery())
+        stats.sent(command)
         assertTrue(stats.sendTail.reportOnce("x", null, nowNs = System.nanoTime())!!.contains("last command $key "))
     }
 

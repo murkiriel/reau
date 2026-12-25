@@ -37,19 +37,13 @@ object DashCommands {
         "0016000200000000020100054b3147200405560001aa".hexToBytes(),
         "0016000200000000020100054b3147200506050001aa".hexToBytes(),
         "0016000200000000020100054b3147200605170001aa".hexToBytes(),
+        // 0A 02, "read the version": the only request the app makes of the dash for its data, once at every connection. The dash answers with
+        // the firmware partitions (`0B 02`); the settings (group 03) and the bike's state (group 0C) it says by itself.
         "001d000200000000020100054b314720080a020008aa55000000000000".hexToBytes(),
         ("0044000a00000000020100054b3147200906080001ff060300015506040001a2060f0001aa" +
          "0601000101054c000113052d00020000051b0001190521000132054d000132").hexToBytes()
             .also { pkt -> status?.let { applyStatus(pkt, it) } },
     )
-
-    /**
-     * 0A 02 — "read the version": the only request the app makes of the dash for its data (the burst above sends the
-     * same one at every connection). The dash answers with the firmware partitions (`0B 02`);
-     * the settings (group 03) and the bike's state (group 0C) it says by itself. DashSession asks once, in the burst.
-     */
-    fun versionQuery(): ByteArray =
-        K1GPacket.build(K1GPacket.tlv(0x0A, 0x02, 0xAA, 0x55, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00))
 
     /**
      * 06 06 — time-of-day sync (hour, minute, second). The dash has no clock source
