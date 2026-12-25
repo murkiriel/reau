@@ -19,15 +19,20 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.reau.app.R
+import com.reau.app.dash.DashWifiSuggestions
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.ActionsRow
 import com.reau.app.ui.components.ButtonRow
@@ -95,6 +100,7 @@ private fun WifiGroup(
     // The name hidden until the rider asks to see it.
     var shown by rememberSaveable { mutableStateOf(false) }
     val look = DashFindingLook.of(known, scanAllowed, locationOff, wifiRadioOff)
+    SuggestWhenLeft { typed.isNotBlank() }
     val search: (@Composable () -> Unit)? = look.help?.let { { FindingHelp(it, actions, onOpenWifiPanel) } }
     val finding = listOfNotNull<@Composable () -> Unit>(
         if (!look.fieldWhenEmpty && typed.isEmpty()) {
@@ -143,6 +149,17 @@ private fun WifiGroup(
             )
         },
     ), tag = "group_wifi")
+}
+
+/**
+ * A name typed by hand reaches the join by itself (Android's suggestion) once the rider leaves it, the screen or the app: not at each letter, when it is not whole yet.
+ */
+@Composable
+private fun SuggestWhenLeft(typedSomething: () -> Boolean) {
+    val context = LocalContext.current.applicationContext
+    val suggest = { if (typedSomething()) DashWifiSuggestions.syncSoon(context) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { suggest() }
+    DisposableEffect(Unit) { onDispose { suggest() } }
 }
 
 /** What stands for the search while the dash is not known ([DashFindingLook]). */

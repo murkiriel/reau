@@ -20841,6 +20841,12 @@ MUTATIONS += [
      'remember(atResume, focused)', 'remember(atResume)', ['DashFindingLookTest']),
     ('Item 24: a tela não diz como ligar a Localização', MAIN + "ui/WifiScreen.kt",
      'LOCATION_OFF -> LocationOff()', 'LOCATION_OFF -> Searching()', ['DashFindingLookTest']),
+    ('Item 24 (sugestão): nome digitado não vira sugestão ao sair da tela', MAIN + "ui/WifiScreen.kt",
+     'DisposableEffect(Unit) { onDispose { suggest() } }', 'DisposableEffect(Unit) { onDispose { } }', ['SavePairingTest']),
+    ('Item 24 (sugestão): nome digitado não vira sugestão ao sair do app', MAIN + "ui/WifiScreen.kt",
+     'LifecycleEventEffect(Lifecycle.Event.ON_STOP) { suggest() }', 'LifecycleEventEffect(Lifecycle.Event.ON_STOP) { }', ['SavePairingTest']),
+    ('Item 24 (sugestão): nome digitado nunca é contado como digitado', MAIN + "ui/WifiScreen.kt",
+     'SuggestWhenLeft { typed.isNotBlank() }', 'SuggestWhenLeft { false }', ['SavePairingTest']),
 ]
 
 
