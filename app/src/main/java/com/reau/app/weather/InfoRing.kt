@@ -286,7 +286,7 @@ object InfoRing {
     }
 
     @Suppress("ReturnCount") // the rain now first, then the rain to come, each its own early answer
-    private fun rain(forecast: PointForecast, now: LocalDateTime, real: Boolean): Rain {
+    private fun rain(forecast: PointForecast, now: LocalDateTime, real: Boolean, old: Boolean = false): Rain {
         val all = quarters(forecast)
         val past = all.lastOrNull { !it.end.isAfter(now) }
         val future = all.filter { it.end.isAfter(now) }
@@ -294,7 +294,7 @@ object InfoRing {
         if (allGone(all, future)) return Rain.None
         fun likely(q: Quarter): Boolean = real || likelyInItsHour(q, forecast)
         val wetNow = wetQuarterNow(future, now, ::likely)
-        val raining = wetNow != null || rainedJustNow(past, forecast.current)
+        val raining = wetNow != null || rainedJustNow(past, readingOfNow(forecast, all, old))
         fun change(q: Quarter): Int = minutesToChange(q, now)
         if (raining) {
             val stop = future.firstOrNull { !wet(it.mm) || !likely(it) }
@@ -307,6 +307,10 @@ object InfoRing {
 
     /** Whether the answer had quarters and not one is left to come. */
     private fun allGone(all: List<Quarter>, future: List<Quarter>) = all.isNotEmpty() && future.isEmpty()
+
+    /** The reading that may say what is happening now: with no quarter at all to go by, one marked [old] ([STALE_MS]) may not. */
+    private fun readingOfNow(forecast: PointForecast, all: List<Quarter>, old: Boolean): CurrentWeather? =
+        forecast.current.takeUnless { old && all.isEmpty() }
 
     /** Whether the quarter just [past] still says it rains; with no quarter past, the reading now says. */
     private fun rainedJustNow(past: Quarter?, current: CurrentWeather?): Boolean =
@@ -363,12 +367,14 @@ object InfoRing {
     }
 
     /** When the first storm in the next hour is, in minutes (0: it is on now); null for none. */
-    private fun thunder(forecast: PointForecast, now: LocalDateTime): Int? {
+    private fun thunder(forecast: PointForecast, now: LocalDateTime, old: Boolean): Int? {
         val all = quarters(forecast)
-        val past = all.lastOrNull { !it.end.isAfter(now) }
+        // As with the rain: with every quarter gone, neither the last of them nor the older reading says a storm is on.
+        if (allGone(all, all.filter { it.end.isAfter(now) })) return null
+        val past = all.lastOrNull { !it.end.isAfter(now) }?.takeIf { it.code in THUNDER_CODES && !dryReadingSince(forecast.current, it) }
         val soon = all.firstOrNull { it.end.isAfter(now) && it.code in THUNDER_CODES }
         return when {
-            forecast.current?.weatherCode in THUNDER_CODES || past?.code in THUNDER_CODES -> 0
+            readingOfNow(forecast, all, old)?.weatherCode in THUNDER_CODES || past != null -> 0
             soon == null -> null
             // Its quarter already began: it is now, as the rain page has it ([wetQuarterNow]).
             !soon.end.minusMinutes(QUARTER_MIN).isAfter(now) -> 0
@@ -557,6 +563,7 @@ object InfoRing {
         units: WeatherUnits,
         words: RingWords,
         phone: PhoneReadings = PhoneReadings(),
+        old: Boolean = false,
     ): List<RingPage> {
         val current = forecast.current ?: return phonePages(phone, words)
         val pages = ArrayList<RingPage>()
@@ -567,12 +574,12 @@ object InfoRing {
             listOf(RingText(units.speedNumber(checkNotNull(gust)), true), RingText(units.speedUnit(), false)),
         )
         if (windLevel == RingTone.DANGER) pages += windPage(RingKind.WIND_DANGER, 1)
-        thunder(forecast, now)?.let { inMin ->
+        thunder(forecast, now, old)?.let { inMin ->
             val line = if (inMin == 0) listOf(RingText(words.thunder, false)) else minutesText(inMin, real, words, words.inWord)
             pages += RingPage(RingKind.THUNDER, 1, RingIcon.THUNDER, RingTone.DANGER, line)
         }
         if (windLevel == RingTone.ALERT) pages += windPage(RingKind.WIND_ALERT, 1)
-        val rain = rain(forecast, now, real)
+        val rain = rain(forecast, now, real, old)
         if (rain is Rain.Starts) {
             val level = if (rain.inMin <= RAIN_DANGER_MIN) 1 else 2
             pages += RingPage(
@@ -630,7 +637,7 @@ object InfoRing {
         val now = if (weatherUsable) localNow(snapshot!!, wallNowMs, monoNowMs) else null
         // The phone's own cards need no forecast: with none usable (no location, no network, one too old) they still say what they know.
         val all = if (now != null && snapshot != null) {
-            pages(snapshot.forecast, snapshot.air, now, hasRealQuarters(place), units, words, phone)
+            pages(snapshot.forecast, snapshot.air, now, hasRealQuarters(place), units, words, phone, old = age != null && age > STALE_MS)
         } else {
             phonePages(phone, words)
         }

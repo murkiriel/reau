@@ -336,6 +336,39 @@ class InfoRingTest {
         }
     }
 
+    @Test
+    fun `with every quarter gone neither the last one nor the older reading says a storm is on`() {
+        val stormy = dry.map { q(it.timeIso.substringAfter('T'), code = 95) }
+        for (time in listOf("13:45", "14:00")) {
+            val p = InfoRing.pages(forecast(minutely = stormy, current = current(code = 95)), null, LocalDateTime.parse("2026-10-26T$time"), true, WeatherUnits(), words)
+            assertNull(time, p.firstOrNull { it.kind == RingKind.THUNDER })
+        }
+    }
+
+    @Test
+    fun `a dry reading as new as the quarter just past ends its storm, an older one does not`() {
+        fun said(end: String, time: String, current: CurrentWeather) = InfoRing.pages(
+            forecast(minutely = dry.map { if (it.timeIso.endsWith(end)) q(end, code = 95) else it }, current = current),
+            null, LocalDateTime.parse("2026-10-26T$time"), true, WeatherUnits(), words,
+        ).firstOrNull { it.kind == RingKind.THUNDER }?.let(::line)
+        assertNull(said("12:00", "12:07", current()))
+        assertEquals("trovoada", said("12:00", "12:07", current(rainMm = null)))
+        assertEquals("a reading of before the quarter ended", "trovoada", said("12:15", "12:20", current()))
+    }
+
+    @Test
+    fun `with no quarter at all a reading marked old says neither rain nor storm now`() {
+        fun now(code: Int, mm: Double, age: Long) = InfoRing.titlePages(
+            WeatherKeeper.Snapshot(forecast(minutely = emptyList(), current = current(code = code, rainMm = mm)), nowMs - age, air = null),
+            nowMs, 0L, DayNight.Place(-23.5, -46.6), WeatherUnits(), words,
+        ).map { it.kind }.filter { it == RingKind.RAIN_NOW || it == RingKind.THUNDER }
+        val halfHour = 30 * 60_000L
+        assertEquals(listOf(RingKind.RAIN_NOW), now(61, 0.5, halfHour))
+        assertEquals(emptyList<RingKind>(), now(61, 0.5, halfHour + 1))
+        assertEquals(listOf(RingKind.THUNDER), now(95, 0.0, halfHour))
+        assertEquals(emptyList<RingKind>(), now(95, 0.0, halfHour + 1))
+    }
+
     // UV and air.
 
     @Test

@@ -20730,6 +20730,14 @@ MUTATIONS += [
      '        quickStart(intent)\n        openSettingsFromNotice(intent)\n', '        quickStart(intent)\n        openSettingsFromNotice(intent, recreated = true)\n', ["AaRepairNoticeTest"]),
     ("Item 67: a decisão do aviso é ignorada", MAIN + "MainActivity.kt",
      'opensAaSettings(asked, recreated, fromHistory)) return', 'opensAaSettings(asked)) return', ["AaRepairNoticeTest"]),
+    ("Anel 25/12: com os quartos todos passados a trovoada continua", MAIN + "weather/InfoRing.kt",
+     "        if (allGone(all, all.filter { it.end.isAfter(now) })) return null\n", "", ["InfoRingTest"]),
+    ("Anel 25/12: a leitura seca não encerra a trovoada do quarto passado", MAIN + "weather/InfoRing.kt",
+     "it.code in THUNDER_CODES && !dryReadingSince(forecast.current, it)", "it.code in THUNDER_CODES", ["InfoRingTest"]),
+    ("Anel 25/12: sem quartos, a leitura velha ainda diz o tempo de agora", MAIN + "weather/InfoRing.kt",
+     "forecast.current.takeUnless { old && all.isEmpty() }", "forecast.current", ["InfoRingTest"]),
+    ("Anel 25/12: sem quartos, a idade da leitura não chega às páginas", MAIN + "weather/InfoRing.kt",
+     "old = age != null && age > STALE_MS)", "old = false)", ["InfoRingTest"]),
 ]
 
 
