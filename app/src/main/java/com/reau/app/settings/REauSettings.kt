@@ -6,6 +6,7 @@ import com.reau.app.aa.AaVideo
 import com.reau.app.dash.BitrateMode
 import com.reau.app.dash.DashConfig
 import com.reau.app.dash.NavProfileMode
+import com.reau.app.dash.NoTimeTrial
 import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.video.AaMargins
 import com.reau.app.video.ButtonOverlay
@@ -400,6 +401,13 @@ data class REauSettings(
      * published, and posts one notification per version ([com.reau.app.update.UpdateNotice]). REau downloads and installs nothing itself. On by default; off cancels the daily job.
      */
     val updateNotice: Boolean = true,
+    /**
+     * The trials of the dash, one switch each, marked experimental, in the group "Avançado" of the debug build only ([com.reau.app.dash.DashTrial]): all off until the rider turns one on, in the Dev build too (unlike its other
+     * experiments, which start on there). A release reads, logs and stores them off. What is in force is [com.reau.app.dash.DashTrials], told at the start of the process and at each save.
+     */
+    val dashTrials: TrialSet = TrialSet(),
+    /** The trial of the arrival with no time ([com.reau.app.dash.NoTimeTrial]), as [dashTrials]: "as now" until the rider picks another, and always in a release. */
+    val noTimeTrial: NoTimeTrial = NoTimeTrial.AS_NOW,
 ) {
     /** The size the stream's encoder is built for: [videoFrame] after [sanitized] (528x304; the dash's own 526x300 only after the fall back, when no encoder takes 528x304). */
     val frameSize: DashConfig.FrameSize
@@ -605,6 +613,9 @@ data class REauSettings(
             // "Vídeo mais forte", "Conter quadros grandes" and the Google head unit identity follow the rider's choice in every build.
             // The panel's type follows the rider's choice in every build (PanelChoice).
             tripperPod = tripperPodInUse(debugBuild),
+            // The dash's trials are a debug build's: a release reads, logs and stores none.
+            dashTrials = if (debugBuild) dashTrials else TrialSet(),
+            noTimeTrial = if (debugBuild) noTimeTrial else NoTimeTrial.AS_NOW,
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,
             phoneTouch = true,

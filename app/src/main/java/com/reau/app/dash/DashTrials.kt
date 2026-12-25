@@ -57,7 +57,8 @@ object DashTrials {
 
     /** The trials on now, for the log. */
     fun line(): String {
-        val names = DashTrial.entries.filter { on(it) }.map { it.key } + listOfNotNull(noTime.takeIf { it != NoTimeTrial.AS_NOW }?.let { "trial_no_time=${it.key}" })
+        val arrival = noTime.takeIf { it != NoTimeTrial.AS_NOW }?.let { "trial_no_time=${it.key}" }
+        val names = DashTrial.entries.filter { on(it) }.map { it.key } + listOfNotNull(arrival)
         return "dash trials on: " + names.joinToString(" ").ifEmpty { "none" }
     }
 }

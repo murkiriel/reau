@@ -21435,5 +21435,25 @@ MUTATIONS += [
      "departingSinceMs == NEVER && super.settle()", "super.settle()", ["DashManeuverDistanceTest"]),
 ]
 
+# Fila 0.5.1: as chaves de teste do painel em Ajustes → Avançado (desligadas até o piloto ligar, nenhuma na versão publicada, valendo desde a partida e a cada gravação).
+MUTATIONS += [
+    ("Testes do painel: a versão publicada guarda as chaves", MAIN + "settings/REauSettings.kt",
+     "dashTrials = if (debugBuild) dashTrials else TrialSet(),", "dashTrials = dashTrials,", ["DashTrialsSettingTest"]),
+    ("Testes do painel: a versão publicada guarda a chegada sem horário", MAIN + "settings/REauSettings.kt",
+     "noTimeTrial = if (debugBuild) noTimeTrial else NoTimeTrial.AS_NOW,", "noTimeTrial = noTimeTrial,", ["DashTrialsSettingTest"]),
+    ("Testes do painel: gravar o ajuste não põe nada em vigor", MAIN + "settings/SettingsStore.kt",
+     "        DashTrials.apply(s.dashTrials.on, s.noTimeTrial, debugBuild)\n", "", ["DashTrialsSettingTest"]),
+    ("Testes do painel: a partida do processo não põe nada em vigor", MAIN + "REauApp.kt",
+     "        com.reau.app.dash.DashTrials.apply(settings.dashTrials.on, settings.noTimeTrial)\n", "", ["DashTrialsSettingTest"]),
+    ("Testes do painel: uma chave sem valor guardado vem ligada", MAIN + "settings/SettingsStore.kt",
+     "prefs.getBoolean(it.key, false) }", "prefs.getBoolean(it.key, debugBuild) }", ["DashTrialsSettingTest"]),
+    ("Testes do painel: a chegada guardada não é lida", MAIN + "settings/SettingsStore.kt",
+     "NoTimeTrial.entries.find { it.key == stored }", "NoTimeTrial.entries.find { it.name == stored }", ["DashTrialsSettingTest"]),
+    ("Testes do painel: desligar uma chave não a tira", MAIN + "settings/Advanced.kt",
+     "if (chosen) on + trial else on - trial", "on + trial", ["DashTrialsSettingTest"]),
+    ("Testes do painel: as linhas servem também ao Pod", MAIN + "ui/DashTrialRows.kt",
+     "ModeRow(trial.key, Serves.DASH)", "ModeRow(trial.key, Serves.BOTH)", ["SettingsByPanelTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

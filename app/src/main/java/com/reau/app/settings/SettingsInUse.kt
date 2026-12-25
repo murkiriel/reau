@@ -21,6 +21,8 @@ object SettingsInUse {
         // The keys of the group "Avançado", then the video encoder (a line of its own, which keeps the lines under the limit).
         "resumeAfterKill", "quietReaction", "strongerVideo", "containBigFrames", "tripperPod", "videoEncoder",
         "reactToStalledOutput", "googleHeadUnit", "aaVehicle",
+        // The dash's trials, so a ride's log says what was being tried.
+        "dashTrials", "noTimeTrial",
         "answerCalls", "phoneTouch", "dashMusic", "dashCaller", "gemini",
         "joystickProfile", "actionEcho", "joystickLegend", "volumeCard", "callCard", "aaNewProtocol", "clearAaFocus", "dashMask", "spokenAlerts",
         "statsOverlay", "buttonOverlay", "fpsTestCard", "fpsTestCardFps",

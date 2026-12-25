@@ -76,11 +76,12 @@ class AdvancedDefaultsTest {
     }
 
     @Test
-    fun `a release shows six keys and the Dev build nine, and the six the release shows are the first six`() {
+    fun `a release shows six keys and the Dev build those, three more and the trials, and the six the release shows are the first six`() {
         assertEquals(listOf("present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "stronger_video", "contain_big_frames"), Advanced.shown(debugBuild = false))
-        assertEquals(9, Advanced.shown(debugBuild = true).size)
+        assertEquals(9 + Advanced.TRIALS.size, Advanced.shown(debugBuild = true).size)
+        assertEquals(9, Advanced.TRIALS.size)
         assertEquals(Advanced.shown(debugBuild = false), Advanced.shown(debugBuild = true).take(6))
-        assertEquals(setOf("resume_after_kill", "quiet_reaction", "react_stalled_output"), Advanced.ALL.toSet() - Advanced.RELEASE_SHOWN.toSet())
+        assertEquals(setOf("resume_after_kill", "quiet_reaction", "react_stalled_output") + Advanced.TRIALS, Advanced.ALL.toSet() - Advanced.RELEASE_SHOWN.toSet())
     }
 
     @Test

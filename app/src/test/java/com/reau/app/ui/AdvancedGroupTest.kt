@@ -15,7 +15,7 @@ import org.junit.Test
 
 /**
  * The owner's decision of 18/12/2026: the debug build's section "Experimental" is gone, and everything that was experimental is in a group "Avançado", folded until tapped, right under the wallpaper's group, in every build.
- * The Dev build shows its eight keys and starts them all ON; a release shows three (the Google head unit identity, "Vídeo mais forte" and "Conter quadros grandes", the last two still marked experimental) and starts them OFF; the
+ * The Dev build shows its keys and starts them ON (the dash's trials, 25/12/2026, OFF); a release shows three (the Google head unit identity, "Vídeo mais forte" and "Conter quadros grandes", the last two still marked experimental) and starts them OFF; the
  * other three ("Retomar sozinho", "Reação ao painel mudo", "Reagir à saída de vídeo parada") are not there and are off whatever a file stored. "Compatibilidade do celular" keeps the lock mode and, under it, the encoder.
  */
 class AdvancedGroupTest {
@@ -23,16 +23,20 @@ class AdvancedGroupTest {
     private fun string(folder: String, name: String) =
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
     private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
-    private val hidden = listOf("resume_after_kill", "quiet_reaction", "react_stalled_output")
+    private val trials = listOf(
+        "trial_video_numbers", "trial_light_keyframes", "trial_picture_sooner", "trial_direct_commands", "trial_cover_twice", "trial_second_keyframe", "trial_signal_steps", "trial_route_place",
+        "trial_no_time",
+    )
+    private val hidden = listOf("resume_after_kill", "quiet_reaction", "react_stalled_output") + trials
 
     @Test
-    fun `the Dev build shows nine keys in the owner's order and a release shows only six`() {
+    fun `the Dev build shows the nine keys in the owner's order and then the trials of the dash, and a release shows only six`() {
         val s = REauSettings()
         assertEquals(
             listOf(
                 "present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "stronger_video", "contain_big_frames",
                 "resume_after_kill", "quiet_reaction", "react_stalled_output",
-            ),
+            ) + trials,
             advancedRows(s, {}, debugBuild = true).map { it.tag },
         )
         val release = listOf("present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "stronger_video", "contain_big_frames")
@@ -74,11 +78,11 @@ class AdvancedGroupTest {
 
     @Test
     fun `in the release the two video keys keep the experimental mark, the identity has none, and the Dev build's three keep theirs`() {
-        // The titles say "(experimental)" in red ([ExperimentalMark]): the five video and reaction keys, never the identity's.
+        // The titles say "(experimental)" in red ([ExperimentalMark]): the five video and reaction keys and the dash's trials, never the identity's.
         for (folder in folders) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             val red = Regex("""<string name="([a-z_0-9]+)_title">(.*?)</string>""").findAll(xml).filter { ExperimentalMark.marks(it.groupValues[2]) }.map { it.groupValues[1] }.toSet()
-            assertEquals(folder, setOf("resume_after_kill", "quiet_reaction", "stronger_video", "contain_big_frames", "react_stalled_output"), red)
+            assertEquals(folder, setOf("resume_after_kill", "quiet_reaction", "stronger_video", "contain_big_frames", "react_stalled_output") + trials, red)
             assertFalse(folder, "google_head_unit" in red)
             assertFalse(folder, ExperimentalMark.marks(string(folder, "google_head_unit_title"), string(folder, "google_head_unit_sub")))
         }
@@ -162,7 +166,7 @@ class AdvancedGroupTest {
         val keys = setOf(
             "present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "stronger_video", "contain_big_frames",
             "resume_after_kill", "quiet_reaction", "react_stalled_output",
-        )
+        ) + trials
         assertEquals(keys, Advanced.ALL.toSet())
     }
 }

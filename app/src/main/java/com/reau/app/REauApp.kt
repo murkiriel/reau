@@ -62,6 +62,8 @@ class REauApp : Application() {
         RideDiagnostics.keepDays = settings.logKeepDays
         // One log for as long as the process lives; the projection marks itself inside it.
         RideDiagnostics.startProcess("app")
+        // The dash's trials as the rider left them (none in a release); a change after this is told by the store's save.
+        com.reau.app.dash.DashTrials.apply(settings.dashTrials.on, settings.noTimeTrial)
         // What the rider had set when the app started (the projection says it again with each start).
         RideDiagnostics.log("settings", com.reau.app.settings.SettingsInUse.line(settings.sanitized()))
         // The app's own logcat to diag/logcat-*.txt while it lives.

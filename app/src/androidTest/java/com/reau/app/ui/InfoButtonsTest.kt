@@ -104,6 +104,7 @@ class InfoButtonsTest {
         o("ride_log"), o("record_video"), o("record_sessions"), o("detailed_log"), o("log_keep"), o("no_dash_stop"), o("present_as_google_head_unit"),
         o("auto_crop"), o("resume_after_kill"), o("quiet_reaction"), o("stronger_video"), o("contain_big_frames"),
         o("react_stalled_output"), o("panel_type"), o("video_encoder"),
+        o("trial_video_numbers"), o("trial_light_keyframes"), o("trial_picture_sooner"), o("trial_direct_commands"), o("trial_cover_twice"), o("trial_second_keyframe"), o("trial_signal_steps"), o("trial_route_place"), o("trial_no_time"),
         o("video_pace"), o("driving_side"),
         o("lock_mode"),
     )

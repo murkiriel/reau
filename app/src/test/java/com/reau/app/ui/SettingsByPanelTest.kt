@@ -3,6 +3,7 @@ package com.reau.app.ui
 import com.reau.app.service.DashLink
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
+import com.reau.app.settings.Advanced
 import com.reau.app.settings.REauSettings
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -105,17 +106,17 @@ class SettingsByPanelTest {
     }
 
     @Test
-    fun `the lines of the group Avançado are all there in both modes, the dash's seven dimmed in the pod mode (the identity is plain)`() {
+    fun `the lines of the group Avançado are all there in both modes, the dash's dimmed in the pod mode, the trials among them (the identity is plain)`() {
         val tags = listOf(
             "present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "stronger_video", "contain_big_frames",
             "resume_after_kill", "quiet_reaction", "react_stalled_output",
-        )
+        ) + Advanced.TRIALS
         assertEquals(tags, advancedRows(s, {}, debugBuild = true, pod = false).map { it.tag })
         assertEquals(tags, advancedRows(s, {}, debugBuild = true, pod = true).map { it.tag })
         assertEquals(
             mapOf("present_as_google_head_unit" to Serves.BOTH, "android_auto_vehicle" to Serves.BOTH, "resume_after_kill" to Serves.BOTH, "quiet_reaction" to Serves.DASH,
                 "auto_crop" to Serves.DASH, "bar_map" to Serves.DASH, "stronger_video" to Serves.DASH,
-                "contain_big_frames" to Serves.DASH, "react_stalled_output" to Serves.DASH),
+                "contain_big_frames" to Serves.DASH, "react_stalled_output" to Serves.DASH) + Advanced.TRIALS.associateWith { Serves.DASH },
             advancedRows(s, {}, debugBuild = true, pod = true).associate { it.tag to it.serves },
         )
         val release = listOf("present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "stronger_video", "contain_big_frames")
