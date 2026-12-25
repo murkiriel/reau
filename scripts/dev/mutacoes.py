@@ -21298,5 +21298,17 @@ MUTATIONS += [
     ("Analógico lembrado: a transmissão espera o primeiro ack", _DS_AC, "if (analogCarried) aliveWithoutAck = true", "Unit", _AC),
 ]
 
+# Fila 0.5.1: o painel que oferece a chave pública de novo, sem confirmar, recebe a chave de sessão outra vez.
+_KA = ["DashSessionKeyOfferedAgainTest", "DashAuthTest"]
+_DA = MAIN + "dash/DashAuth.kt"
+_DS_KA = MAIN + "dash/DashSession.kt"
+MUTATIONS += [
+    ("Chave de novo: a nova oferta não é lembrada", _DA, "(tlv.sub == 0x00 || tlv.sub == 0x03)) offeredAgain = true", "(tlv.sub == 0x00 || tlv.sub == 0x03)) offeredAgain = false", _KA),
+    ("Chave de novo: a espera não envia", _DS_KA, "            sendKeyAgain(sock, now)\n", "", _KA),
+    ("Chave de novo: sai na hora, sem esperar a confirmação", _DS_KA, " || now - keySentAtMs < KEY_ANSWER_WAIT_MS", "", _KA),
+    ("Chave de novo: sem limite de vezes", _DS_KA, " || keyAgain >= MAX_KEY_AGAIN", "", _KA),
+    ("Chave de novo: a mesma oferta vale para sempre", _DA, "        offeredAgain = false\n        return keyPacket\n", "        return keyPacket\n", _KA),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

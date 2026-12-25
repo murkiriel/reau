@@ -83,6 +83,25 @@ class DashAuthTest {
     }
 
     @Test
+    fun `a public key offered again gives the very same key packet, once for the offers so far, and never one made with another public key`() {
+        val (pub, _) = rsaKeyPair()
+        val (other, _) = rsaKeyPair()
+        val auth = DashAuth("RE_TEST")
+        auth.ingest(modulusTlv(pub))
+        val sent = (auth.ingest(exponentTlv(pub)) as AuthEvent.SendKey).packet
+        val key = auth.sessionKey
+        assertNull("nothing offered again yet", auth.takeKeyAskedAgain())
+        assertEquals(AuthEvent.None, auth.ingest(modulusTlv(other)))
+        assertEquals(AuthEvent.None, auth.ingest(exponentTlv(other)))
+        assertArrayEquals(sent, auth.takeKeyAskedAgain())
+        assertNull(auth.takeKeyAskedAgain())
+        assertArrayEquals(key, auth.sessionKey)
+        auth.ingest(modulusTlv(pub))
+        auth.reset()
+        assertNull("a rejection starts the attempt over", auth.takeKeyAskedAgain())
+    }
+
+    @Test
     fun `07 01 with byte 01 confirms, anything else rejects`() {
         val auth = DashAuth("RE_TEST")
         assertEquals(AuthEvent.Confirmed, auth.ingest(confirmTlv(true)))

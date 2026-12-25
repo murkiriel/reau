@@ -79,6 +79,12 @@ class FakeDashPeer(
     /** A session key that gets no answer, neither 07 01 01 nor a rejection, as at 10:54 on 22/12/2026. */
     @Volatile var ignoreSessionKeys = false
 
+    /** The first this many session keys are lost, and the dash offers its public key [OFFERS_AFTER_LOST_KEY] more times and then says nothing (seen in a ride log). */
+    @Volatile var loseSessionKeys = 0
+
+    /** Offers of the public key sent right before the confirmation of the key: copies that arrive late, from a dash that did get it. */
+    @Volatile var offersBeforeConfirm = 0
+
     /** The first this many greetings (the burst's 08 04, "send me your RSA public key") are ignored, as the real dash did at
      *  12:00:34 on 20/10/2026 (the key came only with a later burst) — for the session's burst resends. */
     @Volatile var ignoreFirstGreetings = 0
@@ -170,6 +176,7 @@ class FakeDashPeer(
         const val NAL_IDR = 5
         const val NAL_SPS = 7
         const val FIRST_UNITS_KEPT = 30
+        const val OFFERS_AFTER_LOST_KEY = 3
         val START_CODE = byteArrayOf(0, 0, 0, 1)
     }
 
@@ -218,6 +225,9 @@ class FakeDashPeer(
 
     private fun youngReady() = youngFrom < 0 || youngFrom + ((System.currentTimeMillis() - youngStartMs) / 1_000).toInt() >= 26
 
+    /** The public key offered again, on the test's say (a late or repeated copy). */
+    fun offerPubkeyAgain() = sendPubkey()
+
     private fun sendPubkey() {
         send(K1GPacket.tlv(0x07, 0x00, pub.modulus.toByteArray().stripLeadingZero()))
         send(K1GPacket.tlv(0x07, 0x03, pub.publicExponent.toByteArray().stripLeadingZero()))
@@ -226,6 +236,10 @@ class FakeDashPeer(
     private fun onSessionKey(ciphertext: ByteArray) {
         keyAttempts++
         if (ignoreSessionKeys) return
+        if (keyAttempts <= loseSessionKeys) {
+            repeat(OFFERS_AFTER_LOST_KEY) { sendPubkey() }
+            return
+        }
         if (rejectFirstKey && keyAttempts == 1) {
             send(K1GPacket.tlv(0x07, 0x01, 0x00))   // rejected — DashAuth.reset() + resend authRequest
             return
@@ -235,6 +249,7 @@ class FakeDashPeer(
         val payload = cipher.doFinal(ciphertext)
         sessionKey = payload.copyOfRange(payload.size - 32, payload.size)
         lastSsid = String(payload.copyOfRange(0, payload.size - 32), Charsets.UTF_8)
+        repeat(offersBeforeConfirm) { sendPubkey() }
         send(K1GPacket.tlv(0x07, 0x01, 0x01))       // confirmed
     }
 

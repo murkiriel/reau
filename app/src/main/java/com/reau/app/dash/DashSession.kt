@@ -148,6 +148,9 @@ class DashSession(
     // The dash's own 10 s mark (09 06 55) seen while authenticating: when, counted from the first burst (-1 = not yet), and whether it
     // has made the burst go out again (once a session) and is waiting to be sent by the authentication loop.
     @Volatile private var burstStartMs = 0L
+    // When the session key last went, for the dash that offers its public key again instead of confirming ([sendKeyAgain]).
+    @Volatile private var keySentAtMs = 0L
+    private var keyAgain = 0
     @Volatile private var clockNoticeAfterMs = -1L
     @Volatile private var resendOnNotice = false
     // The counter of the dash's first heartbeat (0101) of this session and when it came (-1: none yet): how long the dash has been on ([DashReadiness]).
@@ -1794,6 +1797,7 @@ class DashSession(
         var lastBurstMs = MonotonicClock.nowMs()
         burstStartMs = lastBurstMs
         var resends = 0
+        keyAgain = 0
         val greeting = DashReadiness.Greeting(timing.keyPatienceMs, MAX_BURST_RESENDS)
         while (!authConfirmed && MonotonicClock.nowMs() < authDeadline(burstStartMs)) {
             delay(100)
@@ -1815,6 +1819,7 @@ class DashSession(
                 com.reau.app.data.RideDiagnostics.log("auth", resendLine(onNotice, greeting, first, now, resends))
                 sendInitialBurst(sock)
             }
+            sendKeyAgain(sock, now)
         }
 
         if (localTried) endLocalTry(mine)
@@ -1838,6 +1843,19 @@ class DashSession(
             TimeToPicture.marks.authenticated(MonotonicClock.nowMs())
         }
         return authConfirmed
+    }
+
+    /**
+     * The dash offered its public key again and has not confirmed the key [KEY_ANSWER_WAIT_MS] after it went: it goes again, the same packet, at most [MAX_KEY_AGAIN] times a
+     * session (ride log: three offers a second after the key, left unanswered until the wait ran out). Only while authenticating; after the dash confirmed, an offer is ignored.
+     */
+    private fun sendKeyAgain(sock: DashSocket, now: Long) {
+        if (authConfirmed || keyAgain >= MAX_KEY_AGAIN || now - keySentAtMs < KEY_ANSWER_WAIT_MS) return
+        val packet = auth?.takeKeyAskedAgain() ?: return
+        keyAgain++
+        keySentAtMs = now
+        com.reau.app.data.RideDiagnostics.log("auth", "public key offered again with no confirmation: session key sent again ($keyAgain/$MAX_KEY_AGAIN)")
+        sock.send(packet)
     }
 
     /**
@@ -2085,6 +2103,7 @@ class DashSession(
                     is AuthEvent.SendKey -> {
                         Log.i(TAG, "Got RSA pubkey — sending the session key")
                         com.reau.app.data.RideDiagnostics.log("auth", "RSA pubkey received → sending session key")
+                        keySentAtMs = MonotonicClock.nowMs()
                         sock.send(ev.packet)
                     }
                     AuthEvent.Confirmed -> { authConfirmed = true }
@@ -3013,6 +3032,9 @@ class DashSession(
         /** How long the dash may take to offer its key after a burst before the burst is sent again, and how many times. */
         internal const val KEY_PATIENCE_MS = 3_000L
         private const val MICROS_PER_MILLI = 1_000L
+        /** How long the key may stay unconfirmed before an offer of the public key made after it sends it again (a confirmation takes under half a second), and how many times. */
+        internal const val KEY_ANSWER_WAIT_MS = 1_500L
+        internal const val MAX_KEY_AGAIN = 2
         internal const val MAX_BURST_RESENDS = (AUTH_TIMEOUT / KEY_PATIENCE_MS).toInt() - 1
         private const val BURST_PAUSE   = 20L
         // Projection control keep-alive (a TLV, NOT the video). Now that the video cadence is

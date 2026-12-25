@@ -24,12 +24,16 @@ sealed class AuthEvent {
  *
  * The dash sends modulus (07 00) and exponent (07 03) — possibly in SEPARATE
  * packets — so state accumulates across calls. The session-key packet is
- * emitted exactly once per attempt; [reset] re-arms it after a rejection.
+ * made exactly once per attempt; [reset] re-arms it after a rejection. A public key offered again after it went is
+ * remembered ([takeKeyAskedAgain]): the dash may not have got it.
  */
 class DashAuth(private val ssid: String) {
     private var modulus: BigInteger? = null
     private var exponent: BigInteger? = null
     private var keySent = false
+    // The packet that carried the key, and whether the dash has offered its public key again since it last went.
+    @Volatile private var keyPacket: ByteArray? = null
+    @Volatile private var offeredAgain = false
 
     var sessionKey: ByteArray? = null
         private set
@@ -39,6 +43,7 @@ class DashAuth(private val ssid: String) {
 
     fun ingest(tlv: Tlv): AuthEvent {
         if (tlv.type != 0x07) return AuthEvent.None
+        if (keySent && (tlv.sub == 0x00 || tlv.sub == 0x03)) offeredAgain = true
         return when (tlv.sub) {
             // The first half of each kind in an attempt is the one kept: a second one (a copy from somebody else on the
             // dash's Wi-Fi, racing the dash) does not replace it. A rejection ([reset]) starts the attempt over.
@@ -75,8 +80,19 @@ class DashAuth(private val ssid: String) {
             AuthEvent.None
         } else {
             keySent = true
+            keyPacket = packet
             AuthEvent.SendKey(packet)
         }
+    }
+
+    /**
+     * The key packet to send again, once for each time the dash offered its public key after it went; null otherwise. It is the very same packet: the same session key, made
+     * with the first public key of the attempt (a later one is never used, see [ingest]).
+     */
+    fun takeKeyAskedAgain(): ByteArray? {
+        if (!offeredAgain) return null
+        offeredAgain = false
+        return keyPacket
     }
 
     /** Re-arm after a 07 01 != 01 rejection so the dash can re-offer its pubkey. */
@@ -84,6 +100,8 @@ class DashAuth(private val ssid: String) {
         modulus = null
         exponent = null
         keySent = false
+        keyPacket = null
+        offeredAgain = false
         // The key the dash refused is no key: the next attempt makes its own.
         sessionKey = null
     }
