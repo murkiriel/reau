@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import android.content.res.Configuration
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -7,10 +8,13 @@ import androidx.compose.runtime.AbstractApplier
 import androidx.compose.runtime.Composition
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import com.reau.app.ui.theme.LocalREauNight
 import com.reau.app.ui.theme.REauDark
 import com.reau.app.ui.theme.REauLight
 import com.reau.app.ui.theme.REauTypography
+import com.reau.app.ui.theme.ScriptResources
 import java.io.File
 import kotlin.coroutines.EmptyCoroutineContext
 import org.junit.Assert.assertEquals
@@ -38,7 +42,10 @@ class LockModeNoticeThemeTest {
             LockModeNoticeTheme { seen = MaterialTheme.colorScheme to MaterialTheme.typography }
         }
         composition.setContent {
-            if (night == null) read() else CompositionLocalProvider(LocalREauNight provides night) { read() }
+            // The theme asks the texts' resources for their script (REauScript): here, a language written as drawn.
+            CompositionLocalProvider(LocalConfiguration provides Configuration(), LocalResources provides ScriptResources(0)) {
+                if (night == null) read() else CompositionLocalProvider(LocalREauNight provides night) { read() }
+            }
         }
         composition.dispose()
         recomposer.cancel()

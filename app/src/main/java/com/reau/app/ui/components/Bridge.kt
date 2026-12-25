@@ -63,6 +63,7 @@ import com.reau.app.R
 import com.reau.app.settings.PanelType
 import com.reau.app.ui.PanelArt
 import com.reau.app.ui.theme.LocalREauDark
+import com.reau.app.ui.theme.reauTracking
 import com.reau.app.ui.theme.LocalREauStatus
 import com.reau.app.ui.theme.REauMono
 
@@ -172,7 +173,7 @@ fun StatusSide(
         }
         Text(
             label.uppercase(), color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.16.em),
+            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = reauTracking(0.16.em)),
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StatusIcon(kind, 18.dp)

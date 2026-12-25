@@ -1,10 +1,16 @@
 package com.reau.app.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.reau.app.R
@@ -47,9 +53,65 @@ val REauTypography = Typography(
     labelSmall = TextStyle(fontFamily = JetBrainsMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.08.em),
 )
 
+/**
+ * What the script of the texts asks of the type. Which one is in force comes from the resources themselves (`R.integer.script_typography`, one per language
+ * folder), so it is always the script of the words on the screen.
+ */
+enum class REauScript {
+    /** Every other language: the type exactly as drawn above. */
+    AS_WRITTEN,
+
+    /** Thai and Hindi: no space added between the letters, which would pull apart the marks that belong together. */
+    NO_TRACKING,
+
+    /**
+     * Korean: a line breaks between words, not inside one. Android does it from 13 (API 33); before that the setting is ignored and the lines break as
+     * Android breaks them by itself.
+     */
+    KEEP_WORDS,
+}
+
+/** The script in force, given by [REauTheme]. */
+val LocalREauScript = compositionLocalOf { REauScript.AS_WRITTEN }
+
+private fun TextStyle.untracked() = copy(letterSpacing = 0.em)
+
+private fun TextStyle.keepingWords() =
+    copy(lineBreak = LineBreak.Simple.copy(wordBreak = LineBreak.WordBreak.Phrase), localeList = LocaleList("ko-KR"))
+
+private fun Typography.map(change: (TextStyle) -> TextStyle) = Typography(
+    displayLarge = change(displayLarge), displayMedium = change(displayMedium), displaySmall = change(displaySmall),
+    headlineLarge = change(headlineLarge), headlineMedium = change(headlineMedium), headlineSmall = change(headlineSmall),
+    titleLarge = change(titleLarge), titleMedium = change(titleMedium), titleSmall = change(titleSmall),
+    bodyLarge = change(bodyLarge), bodyMedium = change(bodyMedium), bodySmall = change(bodySmall),
+    labelLarge = change(labelLarge), labelMedium = change(labelMedium), labelSmall = change(labelSmall),
+)
+
+private val UntrackedTypography =
+    REauTypography.copy(labelMedium = REauTypography.labelMedium.untracked(), labelSmall = REauTypography.labelSmall.untracked())
+private val KeepWordsTypography = REauTypography.map { it.keepingWords() }
+
+internal fun typographyFor(script: REauScript): Typography = when (script) {
+    REauScript.AS_WRITTEN -> REauTypography
+    REauScript.NO_TRACKING -> UntrackedTypography
+    REauScript.KEEP_WORDS -> KeepWordsTypography
+}
+
+/** A letter spacing that a screen sets over a style of the theme: [asDrawn], or none where the script takes none. */
+@Composable
+@ReadOnlyComposable
+fun reauTracking(asDrawn: TextUnit): TextUnit = if (LocalREauScript.current == REauScript.NO_TRACKING) 0.em else asDrawn
+
+internal val REauMonoAsWritten = TextStyle(fontFamily = JetBrainsMono, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 18.sp)
+private val MonoKeepingWords = REauMonoAsWritten.keepingWords()
+
 /** REau's own: the log, the technical line, the counters' values. 12 sp is the floor of every text of the app. */
-val REauMono = TextStyle(fontFamily = JetBrainsMono, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 18.sp)
+val REauMono: TextStyle
+    @Composable @ReadOnlyComposable
+    get() = if (LocalREauScript.current == REauScript.KEEP_WORDS) MonoKeepingWords else REauMonoAsWritten
 
 /** [REauMono] on a tighter line, for the technical lines under a title. */
-val REauMonoCompact = REauMono.copy(lineHeight = 16.sp)
+val REauMonoCompact: TextStyle
+    @Composable @ReadOnlyComposable
+    get() = REauMono.copy(lineHeight = 16.sp)
 val REauCounterValue = TextStyle(fontFamily = JetBrainsMono, fontWeight = FontWeight.Medium, fontSize = 18.sp)

@@ -109,7 +109,7 @@ class StatusContrastTest {
             listOf(
                 displaySmall, headlineLarge, headlineMedium, headlineSmall, titleLarge, titleMedium, titleSmall,
                 bodyLarge, bodyMedium, bodySmall, labelLarge, labelMedium, labelSmall,
-            ) + listOf(REauMono, REauMonoCompact, REauCounterValue)
+            ) + listOf(REauMonoAsWritten, REauCounterValue)
         }
         for (style in styles) assertTrue("${style.fontSize} is under 12 sp", style.fontSize.value >= 12f)
         assertEquals(48f, REauSpace.touch.value, 0f)

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the script of the texts asks of the type (REauScript in ui/theme/Type.kt): 0 as drawn, 1 no space between the letters (th, hi),
+         2 lines break between words (ko). It lives with the texts so that it follows their language. -->
+    <integer name="script_typography">0</integer>
+</resources>

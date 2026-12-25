@@ -7,7 +7,10 @@ import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
+import com.reau.app.R
 
 val REauShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),   // chips
@@ -21,13 +24,20 @@ object REauSpace { val xs = 4.dp; val s = 8.dp; val m = 12.dp; val l = 16.dp; va
 
 /**
  * Aurum, dark first. The app passes [dark] from the rider's "Tema" ([LocalREauNight]); without it, the system's.
+ *
+ * The type follows the script of the texts ([REauScript]).
  */
 @Composable
 fun REauTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalREauStatus provides if (dark) REauStatusDark else REauStatusLight, LocalREauDark provides dark) {
+    // Read so that a change of language redraws the theme at once: the activity's Resources stays the same object, updated in place.
+    LocalConfiguration.current
+    val script = REauScript.entries[LocalResources.current.getInteger(R.integer.script_typography)]
+    CompositionLocalProvider(
+        LocalREauStatus provides if (dark) REauStatusDark else REauStatusLight, LocalREauDark provides dark, LocalREauScript provides script,
+    ) {
         MaterialTheme(
             colorScheme = if (dark) REauDark else REauLight,
-            typography = REauTypography,
+            typography = typographyFor(script),
             shapes = REauShapes,
             content = content,
         )

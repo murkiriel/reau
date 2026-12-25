@@ -76,6 +76,7 @@ import com.reau.app.ui.components.ComponentLogic
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.brandTitle
 import com.reau.app.ui.theme.JetBrainsMono
+import com.reau.app.ui.theme.reauTracking
 import com.reau.app.ui.theme.AtencaoTextoNoEscuro
 import com.reau.app.ui.theme.Marfim
 import com.reau.app.ui.theme.Ouro
@@ -544,7 +545,7 @@ private fun LockCard() {
             ) {
                 Text(
                     label.uppercase(), color = LockInk.label,
-                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMono, fontSize = 12.sp, letterSpacing = 1.sp),
+                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMono, fontSize = 12.sp, letterSpacing = reauTracking(1.sp)),
                 )
                 Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp), color = LockInk.value)
             }
