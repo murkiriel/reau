@@ -32,7 +32,7 @@ class VolumeCardIsWiredTest {
 
     @Test
     fun `the sides start the watch with the projection, only in the real app, and give it back at the release`() {
-        val start = live.between("scope.launch { watchWaiting() }", "scope.launch { ProjectionMachine.dashLinks")
+        val start = live.between("scope.launch { watchWaiting() }", "session.tellLinks(")
         assertTrue(start, "if (setup.settings != null && !volumeWatch.start())" in start)
         assertTrue(live, "\"volume watch\" to { volumeWatch.stop() }" in live)
         assertTrue(live, "private val volumeWatch = VolumeWatch(context, ::volumeStepHeard)" in live)

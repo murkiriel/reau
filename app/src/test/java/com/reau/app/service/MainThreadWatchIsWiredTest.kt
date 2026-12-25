@@ -31,7 +31,7 @@ class MainThreadWatchIsWiredTest {
 
     @Test
     fun `the projection starts the watch in the real app only, and gives it back at the release, in two lines of the live sides`() {
-        val start = live.between("scope.launch { watchWaiting() }", "scope.launch { ProjectionMachine.dashLinks")
+        val start = live.between("scope.launch { watchWaiting() }", "session.tellLinks(")
         assertTrue(start, "if (setup.settings != null) MainThreadWatch.begin()" in start)
         assertTrue(live, "\"main thread watch\" to { MainThreadWatch.end() }" in live)
         assertEquals("the live sides only start and stop it", 2, Regex("MainThreadWatch").findAll(live).count())

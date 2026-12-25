@@ -32,7 +32,7 @@ class AudioDeviceWatchIsWiredTest {
     @Test
     fun `the projection starts the watch in the real app only, and gives it back at the release`() {
         assertTrue(live, "private val audioDeviceWatch = AudioDeviceWatch(context)" in live)
-        val start = live.between("scope.launch { watchWaiting() }", "scope.launch { ProjectionMachine.dashLinks")
+        val start = live.between("scope.launch { watchWaiting() }", "session.tellLinks(")
         assertTrue(start, "if (setup.settings != null) audioDeviceWatch.start()" in start)
         assertTrue(live, "\"audio devices watch\" to { audioDeviceWatch.stop() }" in live)
     }

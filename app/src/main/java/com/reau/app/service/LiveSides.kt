@@ -828,8 +828,7 @@ internal class LiveSides(
             if (setup.settings != null) audioDeviceWatch.start()
             if (setup.settings != null) MainThreadWatch.begin()
         }
-        scope.launch { ProjectionMachine.dashLinks(session.state).collect { report(ProjectionEvent.DashChanged(it)) } }
-        session.tellFailures(scope) { report(ProjectionEvent.DashChanged(it)) }
+        session.tellLinks(scope) { report(ProjectionEvent.DashChanged(it)) }
         // The rider's exit from the navigation on the dash stops the video, and a new guidance starts it again.
         session.onProjectionPaused = ::projectionPaused
         // The dash spoke again after a silence in which the video was held: the stream starts again on the running encoder, a small keyframe first (SilenceHold).

@@ -65,8 +65,7 @@ class FailedLinksTest {
 
     @Test
     fun `a try that fails before the listener of the states runs is still a drop, tried again`() {
-        busy.launch { ProjectionMachine.dashLinks(session.state).collect { on(ProjectionEvent.DashChanged(it)) } }
-        session.tellFailures(io) { on(ProjectionEvent.DashChanged(it)) }
+        session.tellLinks(io, busy) { on(ProjectionEvent.DashChanged(it)) }
         on(ProjectionEvent.Start)
         on(ProjectionEvent.Prepared)
         tryFails()
@@ -88,7 +87,7 @@ class FailedLinksTest {
     @Test
     fun `a failure told when the session is no longer in error is no drop of what came after it`() {
         val told = mutableListOf<DashLink>()
-        session.tellFailures(io) { told += it }
+        session.tellLinks(io, busy) { told += it }
 
         session.onError?.invoke("told late")
         runBlocking { io.coroutineContext.job.children.forEach { it.join() } }
@@ -102,7 +101,8 @@ class FailedLinksTest {
     fun `a failure told by a thread that the stop ends does not cut the stop in half`() {
         val watch = Executors.newSingleThreadExecutor()
         val stopped = CountDownLatch(1)
-        session.tellFailures(io) {
+        session.tellLinks(io, busy) {
+            if (it != DashLink.DROPPED) return@tellLinks
             watch.shutdownNow()
             CountDownLatch(1).await(20, TimeUnit.MILLISECONDS)
             stopped.countDown()
@@ -113,9 +113,72 @@ class FailedLinksTest {
         assertTrue("the stop was not carried out to its end", stopped.await(5, TimeUnit.SECONDS))
     }
 
+    /** Every link told, in the order told; the machine takes them only when the test says, as the service's worker does. */
+    private val heard = java.util.concurrent.LinkedBlockingQueue<DashLink>()
+
+    private fun failures(count: Int): List<DashLink> {
+        val got = mutableListOf<DashLink>()
+        while (got.count { it == DashLink.DROPPED } < count) {
+            got += checkNotNull(heard.poll(10, TimeUnit.SECONDS)) { "only $got" }
+        }
+        // Nothing late: whatever else was on its way is in by now.
+        while (true) got += heard.poll(300, TimeUnit.MILLISECONDS) ?: return got
+    }
+
+    @Test
+    fun `a drop heard both ways is one drop, even when the dash is tried again before the second`() {
+        session.tellLinks(io, busy) { heard += it }
+        on(ProjectionEvent.Start)
+        on(ProjectionEvent.Prepared)
+        // The dash is up and its Wi-Fi came back as another network just now: the drop is tried at once, so the machine is "connecting" when a second report comes.
+        on(ProjectionEvent.DashChanged(DashLink.READY))
+        on(ProjectionEvent.BikeNetworkAvailable)
+        session.connect("DashFake")
+        val told = failures(1)
+        // A live session falls straight to ERROR: of what this short one said, only the drop is the machine's here.
+        told.filter { it == DashLink.DROPPED }.forEach { on(ProjectionEvent.DashChanged(it)) }
+
+        assertEquals("$told", 1, told.count { it == DashLink.DROPPED })
+        assertEquals(DashLink.CONNECTING, dash())
+        assertEquals("no try counted: $effects", 0, projection.dashRetries)
+    }
+
+    @Test
+    fun `two sessions that fail one right after the other are two drops`() {
+        session.tellLinks(io, busy) { heard += it }
+        session.connect("DashFake")
+        val first = failures(1)
+        session.connect("DashFake")
+        val second = failures(1)
+
+        assertEquals("$first $second", 2, (first + second).count { it == DashLink.DROPPED })
+    }
+
+    @Test
+    fun `a state read before the failure and said after its drop does not reach the machine`() {
+        var session = 1
+        var error = true
+        val told = mutableListOf<DashLink>()
+        val links = ToldLinks({ session }, { error }) { told += it }
+
+        links.tell(DashLink.DROPPED)
+        links.tell(DashLink.CONNECTING)
+        links.tell(DashLink.DROPPED)
+        assertEquals(listOf(DashLink.DROPPED), told)
+
+        // The next try is under way, then fails too.
+        error = false
+        links.tell(DashLink.CONNECTING)
+        session = 2
+        error = true
+        links.tell(DashLink.DROPPED)
+        assertEquals(listOf(DashLink.DROPPED, DashLink.CONNECTING, DashLink.DROPPED), told)
+    }
+
     @Test
     fun `the projection hears them`() {
         val live = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
-        assertTrue("session.tellFailures(scope) { report(ProjectionEvent.DashChanged(it)) }" in live)
+        assertTrue("session.tellLinks(scope) { report(ProjectionEvent.DashChanged(it)) }" in live)
+        assertTrue("and nothing else reads the session's states as links", "ProjectionMachine.dashLinks(" !in live)
     }
 }
