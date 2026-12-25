@@ -62,7 +62,7 @@ class WallpaperModeIsWiredTest {
         assertTrue("no surface is told, not a silent return", show.indexOf("cardFailed(R.string.problem_compositor") in 0 until show.indexOf("drawCardTries(surface"))
         assertTrue(show, "is CardShow.Result.NothingDrawn -> cardFailed(R.string.problem_card_draw" in show)
         val failed = live.between("private fun cardFailed(reason: Int, logLine: String) {", "\n    }")
-        assertTrue(failed, "RideDiagnostics.error(\"projection\", logLine)" in failed && "report(ProjectionEvent.CardFailed(appContext.getString(reason)))" in failed)
+        assertTrue(failed, "RideDiagnostics.error(\"projection\", logLine)" in failed && "report(ProjectionEvent.CardFailed(textContext.getString(reason)))" in failed)
     }
 
     @Test

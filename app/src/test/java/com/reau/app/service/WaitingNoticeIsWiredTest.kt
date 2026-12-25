@@ -41,7 +41,7 @@ class WaitingNoticeIsWiredTest {
     @Test
     fun `the waiting text wins over the stuck-picture text and leaves with the next picture`() {
         val show = live.substringAfter("private fun showBadge()").substringBefore("// The distances to the dash")
-        assertTrue(show, show.indexOf("badgeWaiting -> appContext.getString(R.string.waiting_badge)") in 0 until show.indexOf("badgeStale -> appContext.getString(R.string.stale_badge)"))
+        assertTrue(show, show.indexOf("badgeWaiting -> textContext.getString(R.string.waiting_badge)") in 0 until show.indexOf("badgeStale -> textContext.getString(R.string.stale_badge)"))
         assertTrue(show, "compositor.setStaleBadge(text, leavesWithPicture = badgeWaiting)" in show)
     }
 

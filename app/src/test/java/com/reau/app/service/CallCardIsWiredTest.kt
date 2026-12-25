@@ -41,7 +41,7 @@ class CallCardIsWiredTest {
         val made = live.between("private val callCard = CallCardFeed(", "private fun callCardSwitch(")
         // 26/11/2026: the feed gives the card to the low battery's pill, which gives the compositor the card or the pill (BatteryPillTest).
         assertTrue(made, "::callCardShown" in made)
-        assertTrue(made, "com.reau.app.dash.ActionEchoText.callWords(appContext)" in made)
+        assertTrue(made, "com.reau.app.dash.ActionEchoText.callWords(textContext)" in made)
         assertTrue(made, "RideDiagnostics.log(\"dash\", it)" in made)
     }
 

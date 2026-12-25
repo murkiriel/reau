@@ -97,11 +97,11 @@ object CardPainter {
         }
     }
 
-    /** The picture of [kind] for the card mode: the same one the wallpaper sends and the settings preview. [store] is the gallery's picture the rider's own is taken from (null: none). */
-    fun of(kind: CardKind, context: Context, store: WallpaperStore?): Bitmap = when (kind) {
+    /** The picture of [kind] for the card mode: the same one the wallpaper sends and the settings preview. [store] is the gallery's picture the rider's own is taken from (null: none); [words] gives the card's words their language. */
+    fun of(kind: CardKind, context: Context, store: WallpaperStore?, words: Context = context): Bitmap = when (kind) {
         CardKind.OWN -> own(store ?: throw WallpaperFailure(WallpaperProblem.MISSING))
         CardKind.DEFAULT -> defaultPicture(context)
-        CardKind.LEGIBILITY -> legibility(context.getString(R.string.card_legibility_sample))
+        CardKind.LEGIBILITY -> legibility(words.getString(R.string.card_legibility_sample))
     }
 
     /**

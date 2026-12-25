@@ -49,8 +49,8 @@ class ProtocolTextTest {
     fun `what is drawn on the video keeps the app's language`() {
         val sides = code("service/LiveSides.kt")
         assertTrue(sides, "ActionLegend.card(map.legend(mode)) { com.reau.app.dash.ActionEchoText.text(words, it) }" in sides)
-        assertTrue(sides, "ActionEchoText.volumeCard(appContext, step.card)" in sides)
-        assertTrue(sides, "ActionEchoText.callWords(appContext)" in sides)
+        assertTrue(sides, "ActionEchoText.volumeCard(textContext, step.card)" in sides)
+        assertTrue(sides, "ActionEchoText.callWords(textContext)" in sides)
         assertTrue(sides, "callCard.heard(caller, context.getString(R.string.caller_private))" in sides)
         val feed = code("service/InfoRingFeed.kt")
         assertEquals("the ring's frame reads the words of the app's context, once", 1, Regex("""words = words\(context\),""").findAll(feed).count())

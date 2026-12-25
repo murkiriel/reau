@@ -42,7 +42,7 @@ class WallpaperEditorIsWiredTest {
         val redraw = live.substringAfter("override fun redrawCard(): Boolean {").substringBefore("// The slides of the wallpaper")
         assertTrue(redraw, "if (!wallpaper) return false" in redraw)
         assertTrue(redraw, "compositor.inputSurface.takeIf { started } ?: return false" in redraw)
-        assertTrue(redraw, "Setup.cardPictures(appContext, slide)" in redraw)
+        assertTrue(redraw, "Setup.cardPictures(appContext, slide, textContext)" in redraw)
         assertTrue(redraw, "drawCardTries(surface, pictures.first(), pictures.drop(1))" in redraw)
         assertFalse("a picture that cannot be drawn is not a failure of the projection", "cardFailed" in redraw || "report(" in redraw)
     }

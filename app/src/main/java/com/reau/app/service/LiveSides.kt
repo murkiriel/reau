@@ -263,12 +263,12 @@ internal class LiveSides(
              * The pictures the card mode tries, in order, for the settings as they are now: read again at each call, so a picture changed while the card mode runs is the one drawn
              * ([redrawCard]). The rider's own is the gallery's picture [slide] (the first of the marked ones when none is said: where the slides begin).
              */
-            fun cardPictures(context: Context, slide: String? = null): List<() -> Bitmap> {
+            fun cardPictures(context: Context, slide: String? = null, words: Context = context): List<() -> Bitmap> {
                 val image = SettingsStore.open(context).load().cardImage
                 val gallery = WallpaperImaging.galleryOf(context)
                 val store = (slide ?: gallery.playlist().firstOrNull())?.let(gallery::store)
                 return CardChoice.tries(image, store?.hasPicture() == true).map { cardTry ->
-                    val make: () -> Bitmap = cardTry.kind?.let { kind -> { CardPainter.of(kind, context, store) } }
+                    val make: () -> Bitmap = cardTry.kind?.let { kind -> { CardPainter.of(kind, context, store, words) } }
                         ?: { throw WallpaperFailure(cardTry.problem ?: WallpaperProblem.MISSING) }
                     make
                 }
@@ -333,6 +333,10 @@ internal class LiveSides(
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // For the words drawn on the dash, and nothing else: the service's own context, whose resources are in the language the rider chose, also one changed while this runs
+    // (ProjectionService.getResources). The application's context keeps the phone's language on Android 10 to 12.
+    private val textContext = context
 
     // The wallpaper mode: a still picture and nothing over it but the low battery's pill ([WallpaperOverlays]); the dash's maneuver ring is not sent either ([DashSession.wallpaperMode]).
     private val wallpaper = setup.card != null
@@ -473,8 +477,8 @@ internal class LiveSides(
 
     private fun showBadge() {
         val text = when {
-            badgeWaiting -> appContext.getString(R.string.waiting_badge)
-            badgeStale -> appContext.getString(R.string.stale_badge)
+            badgeWaiting -> textContext.getString(R.string.waiting_badge)
+            badgeStale -> textContext.getString(R.string.stale_badge)
             else -> null
         }
         compositor.setStaleBadge(text, leavesWithPicture = badgeWaiting)
@@ -611,7 +615,7 @@ internal class LiveSides(
      */
     private fun showVolumeCard(step: com.reau.app.dash.VolumeCards.Step, log: Boolean) {
         val left = joystick?.volumeLock?.leftMs(com.reau.app.util.MonotonicClock.nowMs()) ?: 0L
-        val text = com.reau.app.dash.ActionEchoText.volumeCard(appContext, step.card)
+        val text = com.reau.app.dash.ActionEchoText.volumeCard(textContext, step.card)
         val shown = volumeCard.show(com.reau.app.dash.VolumeNotice(step.card, text), com.reau.app.dash.VolumeCards.showMs(left))
         if (shown && log) RideDiagnostics.log("dash", step.logLine())
     }
@@ -622,7 +626,7 @@ internal class LiveSides(
     private val lockGate: com.reau.app.dash.LockPillGate = com.reau.app.dash.LockPillGate(
         lockPill, wallpaper,
         words = {
-            com.reau.app.dash.CallCards.lockNotice(appContext.getString(R.string.lock_pill_title), appContext.getString(R.string.lock_pill_hint))
+            com.reau.app.dash.CallCards.lockNotice(textContext.getString(R.string.lock_pill_title), textContext.getString(R.string.lock_pill_hint))
         },
         later = { action -> scope.launch { action() } },
         changed = { batteryPill.underChanged() },
@@ -645,8 +649,8 @@ internal class LiveSides(
 
     override fun showBatteryLow(pct: Int, plugged: Boolean): Boolean = batteryPill.request(
         com.reau.app.dash.CallCards.batteryNotice(
-            appContext.getString(R.string.battery_pill_level, pct),
-            appContext.getString(if (plugged) R.string.battery_pill_hint_plugged else R.string.battery_pill_hint),
+            textContext.getString(R.string.battery_pill_level, pct),
+            textContext.getString(if (plugged) R.string.battery_pill_hint_plugged else R.string.battery_pill_hint),
         ),
     )
 
@@ -659,7 +663,7 @@ internal class LiveSides(
     // The call card on the dash's video ([com.reau.app.dash.CallCards], [CallCardFeed]): follows Android Auto's word of the calls whatever the switch says; the switch only
     // decides whether it is drawn and whether the dash is still sent the call.
     private val callCard = CallCardFeed(
-        scope, ::callCardShown, { com.reau.app.dash.ActionEchoText.callWords(appContext) }, { RideDiagnostics.log("dash", it) },
+        scope, ::callCardShown, { com.reau.app.dash.ActionEchoText.callWords(textContext) }, { RideDiagnostics.log("dash", it) },
         seenCall = { setup.calls.state() },
         byJoystick = { setup.calls.byJoystick() },
     )
@@ -1289,7 +1293,7 @@ internal class LiveSides(
             val now = currentSlide()
             val slide = now.id
             val road = runCatching { roadNow() }.getOrNull()
-            val pictures = Setup.cardPictures(appContext, slide)
+            val pictures = Setup.cardPictures(appContext, slide, textContext)
             when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
                 is CardShow.Result.Drawn -> true.also {
                     drawnSlide = slide
@@ -1394,7 +1398,7 @@ internal class LiveSides(
     private fun changeSlide(id: String, ids: List<String>): Boolean {
         val surface = compositor.inputSurface.takeIf { started } ?: return false
         drawnSlide = id
-        val pictures = Setup.cardPictures(appContext, id)
+        val pictures = Setup.cardPictures(appContext, id, textContext)
         return when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
             is CardShow.Result.Drawn -> {
                 RideDiagnostics.log("projection", "the wallpaper's slide changed (${ids.indexOf(id) + 1} of ${ids.size})")
@@ -1415,7 +1419,7 @@ internal class LiveSides(
      */
     private fun changeRoad(): Boolean {
         val surface = compositor.inputSurface.takeIf { started } ?: return false
-        val pictures = Setup.cardPictures(appContext)
+        val pictures = Setup.cardPictures(appContext, words = textContext)
         return when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1).dropLast(1))) {
             is CardShow.Result.Drawn -> true
             is CardShow.Result.NothingDrawn -> {
@@ -1441,7 +1445,7 @@ internal class LiveSides(
     /** The card cannot be shown at all: said in the ride log and on the screen, and the projection ends there (it would wait for ever for a picture that does not come). */
     private fun cardFailed(reason: Int, logLine: String) {
         RideDiagnostics.error("projection", logLine)
-        report(ProjectionEvent.CardFailed(appContext.getString(reason)))
+        report(ProjectionEvent.CardFailed(textContext.getString(reason)))
     }
 
     // The one who looks after the wait for a quiet dash: it steps aside when the wait begins and puts everything back when it ends, by whatever way (quietWaitEnded is idempotent).
