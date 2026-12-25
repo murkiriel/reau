@@ -1,5 +1,6 @@
 package com.reau.app.aa
 
+import com.reau.app.aa.proto.Media
 import java.io.BufferedOutputStream
 import java.io.Closeable
 import java.io.DataInputStream
@@ -44,7 +45,9 @@ class SessionRecording(val startedAtMs: Long, val messages: List<RecordedMessage
  * as `name.1.aasession` (the older one of the two dropped) and goes on in a new `name.aasession` with its own header, so the last half to the
  * whole of [maxBytes] of the connection is always there. A connection filled the 100 MB in 13 minutes and the recording stopped, so what was
  * saved was the beginning and never the minutes before a drop (20/10/2026). A rolled file no longer holds the start of the
- * connection (its handshake): it is for looking at the end, not for replaying the session.
+ * connection (its handshake): it is for looking at the end, not for replaying the session. Android Auto sends the video's codec configuration (SPS and
+ * PPS) only at the start, so each new part of the ring begins with a copy of the last one: without it, once the first part is dropped, the video of the
+ * two halves would not open. A new part still shows nothing until Android Auto's next keyframe.
  */
 internal class SessionRecorder(
     private val dir: File,
@@ -78,8 +81,21 @@ internal class SessionRecorder(
     private var lastMs = 0L
     private var out: DataOutputStream? = null
 
+    // The last codec configuration of the video, whole, as it came: repeated at the start of each new part of the ring.
+    private var videoConfig: ByteArray? = null
+    private var videoConfigFlags = 0
+
     @Synchronized
-    fun write(message: AapMessage) = put(message.channel, message.flags.toInt(), message.data, 0, message.size)
+    fun write(message: AapMessage) {
+        val flags = message.flags.toInt()
+        val isConfig = message.channel == Channel.ID_VID && message.type == Media.MsgType.MEDIA_MESSAGE_CODEC_CONFIG_VALUE && flags and WHOLE == WHOLE
+        if (isConfig) videoConfig = null // the new one goes in its own place, with no copy of the old one before it
+        put(message.channel, flags, message.data, 0, message.size)
+        if (isConfig) {
+            videoConfig = message.data.copyOf(message.size)
+            videoConfigFlags = flags
+        }
+    }
 
     /**
      * A message REau sent ([frame], as it went out: channel, flags, length, type, body): kept with [SENT] in its flags and the
@@ -91,7 +107,10 @@ internal class SessionRecorder(
 
     private fun put(channel: Int, flags: Int, data: ByteArray, offset: Int, length: Int) {
         if (isDone || maxBytes <= 0) return
-        val size = (if (out == null) HEADER_BYTES else 0) + RECORD_HEADER_BYTES + length
+        var size = (if (out == null) HEADER_BYTES else 0) + RECORD_HEADER_BYTES + length
+        // The first write of a new part of the ring carries the video's configuration before it, when both fit in the part.
+        val again = videoConfig?.takeIf { out == null && size + RECORD_HEADER_BYTES + it.size <= segmentBytes() }
+        if (again != null) size += RECORD_HEADER_BYTES + again.size
         if (bytes + size > segmentBytes()) {
             // Without the ring the file ends here; with it too when nothing is in this part yet (one message that alone does not fit).
             if (!ring || bytes == 0L) return finish("full")
@@ -100,11 +119,12 @@ internal class SessionRecorder(
         }
         try {
             val stream = out ?: open()
+            if (again != null) {
+                stream.writeRecordHeader(0, Channel.ID_VID, videoConfigFlags, again.size)
+                stream.write(again)
+            }
             lastMs = nowMs() - startedAtMs
-            stream.writeInt(lastMs.toInt())
-            stream.writeByte(channel)
-            stream.writeByte(flags)
-            stream.writeInt(length)
+            stream.writeRecordHeader(lastMs, channel, flags, length)
             stream.write(data, offset, length)
             messages++
             bytes += size
@@ -222,6 +242,9 @@ internal class SessionRecorder(
 
         /** The flag bit of a message REau sent; Android Auto's own flags use only the low nibble. */
         const val SENT = 0x80
+
+        // Android Auto's flags of a message that is in one piece: first and last.
+        private const val WHOLE = 0x03
         private val MAGIC = byteArrayOf(0x52, 0x45, 0x41, 0x41) // "REAA"
 
         private const val VERSION = 1
@@ -261,6 +284,14 @@ internal class SessionRecorder(
             }
         }
     }
+}
+
+/** What goes before a message's payload in the file. */
+private fun DataOutputStream.writeRecordHeader(timeMs: Long, channel: Int, flags: Int, length: Int) {
+    writeInt(timeMs.toInt())
+    writeByte(channel)
+    writeByte(flags)
+    writeInt(length)
 }
 
 /** Puts a [SessionRecorder] in front of the session's message handler: every message is kept, then handled. */

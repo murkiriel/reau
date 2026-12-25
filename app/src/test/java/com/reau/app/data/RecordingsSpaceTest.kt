@@ -324,6 +324,57 @@ class RecordingsSpaceTest {
         assertFalse(RecordingsSpace.cleaning.isLocked)
     }
 
+    private fun mark(name: String, kb: Int, ageMs: Long) = file(sessions, "reau_${name}_marca.aasession", kb, ageMs)
+
+    @Test
+    fun `every other recording that can go goes before a mark, however old the mark and however new the ride`() {
+        mark("20261101_100000", 100, 9 * day)
+        file(sessions, "s.aasession", 100, 3 * day)
+        file(video, "ride.h264", 100, 3 * 60_000)
+        assertEquals("recordings space: 2 files removed (200 KB), 100 KB left of 100 KB", trim(capKb = 100))
+        assertEquals(listOf("reau_20261101_100000_marca.aasession"), names())
+    }
+
+    @Test
+    fun `with only marks left the ceiling holds, the oldest mark first, its older half before the other`() {
+        file(sessions, "reau_20261101_100000_marca.1.aasession", 100, 5 * day + 1_000)
+        mark("20261101_100000", 100, 5 * day)
+        mark("20261102_100000", 100, 4 * day)
+        file(sessions, "reau_20261103_100000_marca2.aasession", 100, 3 * day)
+        trim(capKb = 300)
+        assertEquals(listOf("reau_20261101_100000_marca.aasession", "reau_20261102_100000_marca.aasession", "reau_20261103_100000_marca2.aasession"), names())
+        trim(capKb = 100)
+        assertEquals(listOf("reau_20261103_100000_marca2.aasession"), names())
+    }
+
+    @Test
+    fun `the share of the sessions neither counts nor removes a mark`() {
+        mark("20261101_100000", 300, 9 * day)
+        file(sessions, "s1.aasession", 100, 3 * day)
+        file(sessions, "s2.aasession", 100, day)
+        assertNull("the common sessions fit the share", room(capKb = 1000, sessionsCapKb = 200))
+        val said = room(capKb = 1000, sessionsCapKb = 100)
+        assertEquals("recordings space: sessions over their share: 1 file removed (100 KB), 100 KB of sessions left of 100 KB", said)
+        assertEquals(listOf("reau_20261101_100000_marca.aasession", "s2.aasession"), names())
+    }
+
+    @Test
+    fun `the ride in progress and the one just closed stay, session and video in separate files, and the marks go in their place`() {
+        mark("20261101_100000", 100, 9 * day)
+        file(sessions, "before.1.aasession", 100, day)
+        file(sessions, "before.aasession", 100, 20_000) // closed just before a quick reconnect
+        val ring = file(sessions, "now.aasession", 100, day)
+        val h264 = file(video, "now_video.h264", 100, day)
+        val csv = file(video, "now_video.csv", 10, day)
+        OpenRecordings.hold(ring, h264, csv)
+        try {
+            room(capKb = 0, sessionsCapKb = 0)
+            assertEquals(listOf("before.1.aasession", "before.aasession", "now.aasession", "now_video.csv", "now_video.h264"), names())
+        } finally {
+            OpenRecordings.release(ring, h264, csv)
+        }
+    }
+
     @Test
     fun `the share is half of the ceiling, 512 MB in a debug build and 100 MB in a release`() {
         assertEquals(512 * mb, RecordingsSpace.sessionsCapBytes(debugBuild = true))

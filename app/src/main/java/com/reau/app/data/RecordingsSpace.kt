@@ -1,5 +1,6 @@
 package com.reau.app.data
 
+import com.reau.app.aa.MarkFreezer
 import com.reau.app.aa.SessionRecorder
 import java.io.File
 import java.util.concurrent.locks.ReentrantLock
@@ -12,7 +13,9 @@ import java.util.concurrent.locks.ReentrantLock
  *
  * A video and its index (`x.h264`, `x.csv`) go together. A recording in use stays, even if that leaves the folders over: a file a recorder holds open ([OpenRecordings]),
  * or one written to in the last [BUSY_MS] (a ride that just ended, or a reconnect). The two halves of a session ring (`x.1.aasession`, `x.aasession`) are one recording for this. The sessions have a share of their own, half of the ceiling ([sessionsCapBytes]): when `sessions/` passes it, its
- * oldest go first, before the video sent to the dash, and only then does the ceiling of the two folders together apply, by age. Called when a recorder opens a file ([makeRoom]) and when the app starts.
+ * oldest go first, before the video sent to the dash, and only then does the ceiling of the two folders together apply, by age. The copies a mark keeps ([MarkFreezer])
+ * are what the rider asked to keep: they are outside the share, and the ceiling removes them only when no other recording can go, the oldest first.
+ * Called when a recorder opens a file ([makeRoom]) and when the app starts.
  */
 object RecordingsSpace {
     const val CAP_BYTES = 200L * 1024 * 1024
@@ -78,9 +81,9 @@ object RecordingsSpace {
         }
     }
 
-    /** First step: [sessions] over [sessionsCapBytes] loses its oldest idle groups until it fits (or none is idle); what was removed, said, or null. */
+    /** First step: [sessions] over [sessionsCapBytes] loses its oldest idle groups until it fits (or none is idle), a mark's copies aside; what was removed, said, or null. */
     fun trimSessions(sessions: File, sessionsCapBytes: Long, nowMs: Long): String? {
-        val groups = groupsOf(sessions)
+        val groups = groupsOf(sessions).filterNot(::isMarked)
         val total = groups.sumOf { group -> group.sumOf { it.length() } }
         if (total <= sessionsCapBytes) return null
         val (removed, removedBytes) = removeOldestIdle(groups, total, sessionsCapBytes, nowMs)
@@ -105,6 +108,8 @@ object RecordingsSpace {
     private fun groupsOf(dir: File): List<List<File>> =
         dir.listFiles().orEmpty().filter { it.isFile }.groupBy { it.nameWithoutExtension }.values.toList()
 
+    private fun isMarked(group: List<File>): Boolean = group.any { MarkFreezer.isFrozenName(it.name) }
+
     /** What [file] is a piece of: its folder and name, the two halves of a session ring (and of a mark's copy) being one. */
     private fun recordingOf(file: File): String {
         val name = file.nameWithoutExtension
@@ -112,7 +117,7 @@ object RecordingsSpace {
     }
 
     /**
-     * Removes the oldest idle [groups] until [total] fits [limit]; how many files went, and their bytes. Idle: nothing of its recording ([recordingOf]) was
+     * Removes idle [groups], the oldest first and a mark's copies after all the others, until [total] fits [limit]; how many files went, and their bytes. Idle: nothing of its recording ([recordingOf]) was
      * written to in the last [BUSY_MS], and no recorder holds it ([OpenRecordings], asked again right before removing).
      */
     private fun removeOldestIdle(groups: List<List<File>>, total: Long, limit: Long, nowMs: Long): Pair<Int, Long> {
@@ -120,7 +125,7 @@ object RecordingsSpace {
         val idle = groups.filterNot { group -> group.any { recordingOf(it) in recent } }
         var removed = 0
         var removedBytes = 0L
-        for (group in idle.sortedBy { group -> group.maxOf { it.lastModified() } }) {
+        for (group in idle.sortedWith(compareBy(::isMarked).thenBy { group -> group.maxOf { it.lastModified() } })) {
             if (total - removedBytes <= limit) break
             for (file in group.takeIf { files -> files.none(OpenRecordings::holds) }.orEmpty()) {
                 val size = file.length()

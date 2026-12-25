@@ -445,4 +445,91 @@ class SessionRecorderTest {
         val line = log.last { "session recording closed" in it }
         assertTrue("got $line", "in the last part" in line && "the last part covers" in line && "rollover(s)" in line)
     }
+
+    // ── the video's configuration in every part of the ring ───────────────────────────────────────────
+
+    private fun config(mark: Int, flags: Int = 0x0B) = message(Channel.ID_VID, flags, bytes(0, 1, 0, 0, 0, 1, 0x67, mark))
+
+    private fun frame(n: Int) = message(Channel.ID_VID, 0x0B, ByteArray(50) { if (it < 2) 0 else n.toByte() })
+
+    private fun older(r: SessionRecorder) = File(r.file.parentFile, "${r.name}.1.aasession")
+
+    private fun configs(file: File) = SessionRecorder.read(file).messages.filter { it.type == 1 }.map { it.payload.last().toInt() }
+
+    @Test
+    fun `each new part of the ring begins with the video's configuration, so what is left of a long ride opens`() {
+        val r = ringRecorder(maxBytes = 400)
+        r.write(config(7))
+        for (n in 1..12) {
+            nowMs += 100
+            r.write(frame(n))
+        }
+        r.close()
+        assertTrue("it rolled twice or more: ${r.rollovers}", r.rollovers >= 2)
+        for (file in listOf(older(r), r.file)) {
+            val read = SessionRecorder.read(file)
+            assertEquals("${file.name}: the configuration, once, first", listOf(7), configs(file))
+            assertArrayEquals(config(7).data, read.messages.first().payload)
+            assertEquals(0x0B, read.messages.first().flags)
+            assertEquals(Channel.ID_VID, read.messages.first().channel)
+            assertEquals(0L, read.messages.first().timeMs)
+            assertFalse(read.truncated)
+            assertTrue("the copy counts in the part's limit: ${file.length()}", file.length() <= 200)
+        }
+        assertEquals("a copy is not a message of the session", 13, r.messages)
+    }
+
+    @Test
+    fun `the first part has the configuration only where it came`() {
+        val r = ringRecorder(maxBytes = 100_000)
+        r.write(message(Channel.ID_CTR, 0x0B, bytes(0, 5)))
+        r.write(config(7))
+        r.write(frame(1))
+        r.close()
+        assertEquals(listOf(5, 1, 0), SessionRecorder.read(r.file).messages.map { it.type })
+    }
+
+    @Test
+    fun `a new configuration replaces the one repeated, and is not preceded by the old one when it opens a part`() {
+        val r = ringRecorder(maxBytes = 400)
+        r.write(config(7))
+        r.write(frame(1))
+        r.write(frame(2)) // 13 + 18 + 60 + 60: the first part has 151 of 200
+        r.write(frame(3)) // rolls
+        r.write(frame(4)) // 13 + 18 + 60 + 60 again
+        r.write(config(8, flags = 0x0B))
+        r.write(frame(5)) // rolls
+        r.close()
+        assertEquals(listOf(8), configs(r.file))
+        val second = ringRecorder(maxBytes = 400, name = "second")
+        second.write(config(7))
+        second.write(message(Channel.ID_VID, 0x0B, ByteArray(145) { 0 })) // fills the part: the next configuration opens a new one
+        second.write(config(9))
+        second.close()
+        assertEquals(listOf(9), configs(second.file))
+    }
+
+    @Test
+    fun `only a whole video message of the configuration type is repeated`() {
+        for ((name, other) in listOf("piece" to config(7, flags = 0x09), "audio" to message(Channel.ID_AUD, 0x0B, bytes(0, 1, 7)))) {
+            val r = ringRecorder(maxBytes = 400, name = name)
+            r.write(other)
+            for (n in 1..12) r.write(frame(n))
+            r.close()
+            assertTrue(name, SessionRecorder.read(r.file).messages.all { it.type == 0 })
+        }
+    }
+
+    @Test
+    fun `a message that fits a part only without the configuration is still recorded, and nothing rolls without end`() {
+        val r = ringRecorder(maxBytes = 400)
+        r.write(config(7))
+        r.write(frame(1))
+        val big = message(Channel.ID_VID, 0x0B, ByteArray(170) { 0 }) // 13 + 180 of 200
+        r.write(big)
+        r.close()
+        assertFalse("never said full", log.any { "session recording full" in it })
+        assertEquals(1, r.rollovers)
+        assertEquals(listOf(170), SessionRecorder.read(r.file).messages.map { it.payload.size })
+    }
 }

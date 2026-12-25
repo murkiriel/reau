@@ -23,7 +23,7 @@ import java.util.TimeZone
  *   replaces with a larger one: the ring still held the same beginning, so nothing is lost and no 100 MB is spent twice ([Last]).
  * - **A ceiling.** [maxMarks] copies or [maxBytes] together, whichever comes first: the oldest copies beyond it go, never the one just made
  *   ([overCeiling], pure). Free space is checked first: with less than the copy plus [reserveBytes] free, nothing is copied and the log says so.
- * - They are recordings like the others: [com.reau.app.data.RecordingsSpace] and the age setting may still remove the oldest.
+ * - They count in the recordings' ceiling: [com.reau.app.data.RecordingsSpace] removes them only when no other recording can go. The age setting still takes them.
  * - Every step logs one line (`mark N: …`), and a failure costs the copy only, never the session.
  */
 internal class MarkFreezer(

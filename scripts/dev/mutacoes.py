@@ -1554,11 +1554,11 @@ MUTATIONS = [
     ("RecordingsSpace: a cota das sessões e o teto ainda apagam um grupo quando a soma só os iguala", MAIN + "data/RecordingsSpace.kt",
      'if (total - removedBytes <= limit) break', 'if (total - removedBytes < limit) break', ["RecordingsSpaceTest"]),
     ("RecordingsSpace: a cota das sessões apaga também do vídeo", MAIN + "data/RecordingsSpace.kt",
-     'val groups = groupsOf(sessions)\n', 'val groups = groupsOf(sessions) + groupsOf(File(sessions.parentFile, "video"))\n', ["RecordingsSpaceTest"]),
+     'val groups = groupsOf(sessions).filterNot(::isMarked)\n', 'val groups = groupsOf(sessions) + groupsOf(File(sessions.parentFile, "video"))\n', ["RecordingsSpaceTest"]),
     ("RecordingsSpace: o passo da cota das sessões é pulado", MAIN + "data/RecordingsSpace.kt",
      '            trimSessions(File(parent, "sessions"), sessionsCapBytes, nowMs),\n', '            null,\n', ["RecordingsSpaceTest"]),
     ("RecordingsSpace: a cota das sessões e o teto apagam o grupo mais novo primeiro", MAIN + "data/RecordingsSpace.kt",
-     'for (group in idle.sortedBy { group -> group.maxOf { it.lastModified() } }) {', 'for (group in idle.sortedByDescending { group -> group.maxOf { it.lastModified() } }) {', ["RecordingsSpaceTest"]),
+     '.thenBy { group -> group.maxOf { it.lastModified() } }', '.thenByDescending { group -> group.maxOf { it.lastModified() } }', ["RecordingsSpaceTest"]),
     ("RecordingsSpace: a cota das sessões ignora a gravação em uso", MAIN + "data/RecordingsSpace.kt",
      'removeOldestIdle(groups, total, sessionsCapBytes, nowMs)', 'removeOldestIdle(groups, total, sessionsCapBytes, Long.MAX_VALUE)', ["RecordingsSpaceTest"]),
     ("RecordingsSpace: a cota das sessões é o teto inteiro", MAIN + "data/RecordingsSpace.kt",
@@ -20950,6 +20950,21 @@ MUTATIONS += [
     (_LG + "a sessão não registra o arquivo", _LGS, "        com.reau.app.data.OpenRecordings.hold(file, previous)\n", "", _LGT),
     (_LG + "o vídeo não registra o arquivo", _LGH, "        com.reau.app.data.OpenRecordings.hold(videoFile, indexFile) // Until closeFiles: no cleanup takes them\n", "", _LGT),
     (_LG + "o vídeo não libera a parte fechada", _LGH, "        com.reau.app.data.OpenRecordings.release(videoFile, indexFile)\n", "", _LGT),
+]
+
+# Cópias da Marca por último no teto, e a configuração do vídeo em cada metade nova do anel.
+_MK = "Marca no teto: "
+_CF = "Configuração no anel: "
+MUTATIONS += [
+    (_MK + "a marca sai pela idade, como as outras", _LGF, "compareBy(::isMarked).thenBy", "compareBy<List<File>> { false }.thenBy", _LGT),
+    (_MK + "a marca sai primeiro", _LGF, "compareBy(::isMarked).thenBy", "compareByDescending(::isMarked).thenBy", _LGT),
+    (_MK + "a cota das sessões conta e apaga a marca", _LGF, "groupsOf(sessions).filterNot(::isMarked)", "groupsOf(sessions)", _LGT),
+    (_CF + "a metade nova não repete", _LGS, "            if (again != null) {\n", "            if (again != null && false) {\n", ["SessionRecorderTest"]),
+    (_CF + "a cópia não entra na conta da metade", _LGS, "if (again != null) size += RECORD_HEADER_BYTES + again.size\n", "\n", ["SessionRecorderTest"]),
+    (_CF + "a cópia entra mesmo sem caber", _LGS, " && size + RECORD_HEADER_BYTES + it.size <= segmentBytes() }", " }", ["SessionRecorderTest"]),
+    (_CF + "a velha vai na frente da nova", _LGS, "if (isConfig) videoConfig = null", "if (false) videoConfig = null", ["SessionRecorderTest"]),
+    (_CF + "um pedaço vale como configuração", _LGS, "&& flags and WHOLE == WHOLE", "", ["SessionRecorderTest"]),
+    (_CF + "outro canal vale como configuração", _LGS, "message.channel == Channel.ID_VID && message.type", "message.type", ["SessionRecorderTest"]),
 ]
 
 if __name__ == "__main__":
