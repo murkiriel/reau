@@ -20783,9 +20783,21 @@ MUTATIONS += [
     ('Item 70: o Ligar não toma o idioma novo', MAIN + "service/ProjectionService.kt",
      '        takeLanguage()\n        var why = ""', '        var why = ""', ["ServiceLanguageTest"]),
     ('Item 70: o comando não reescreve a notificação', MAIN + "service/ProjectionService.kt",
-     'worker.execute { relabel(startId) }', 'worker.execute { }', ["ServiceLanguageTest"]),
+     'worker.execute { if (!relabel()) stopSelf(startId) }', 'worker.execute { }', ["ServiceLanguageTest"]),
     ('Item 70: o nome do canal fica no idioma antigo', MAIN + "service/ProjectionService.kt",
      '        ProjectionNotification.createChannel(this)\n        ProjectionNotification.refreshAlertChannel(this)\n        val state', '        val state', ["ServiceLanguageTest"]),
+    ('Item 70: o idioma da configuração muda e ninguém reescreve', MAIN + "service/ProjectionService.kt",
+     'worker.execute { relabel() }', 'Unit', ["ServiceLanguageTest"]),
+    ('Item 70: toda mudança de configuração reescreve', MAIN + "service/ProjectionService.kt",
+     'if (languageSeen.changed(newConfig.locales.toLanguageTags())) worker', 'worker', ["ServiceLanguageTest"]),
+    ('Item 70: o idioma da partida não é anotado', MAIN + "service/ProjectionService.kt",
+     '        languageSeen.changed(newBase.resources.configuration.locales.toLanguageTags())\n', '', ["ServiceLanguageTest"]),
+    ('Item 70: o primeiro idioma visto conta como troca', MAIN + "service/LanguageSeen.kt",
+     'before != null && before != now', 'before != now', ["ServiceLanguageTest"]),
+    ('Item 70: o mesmo idioma conta como troca', MAIN + "service/LanguageSeen.kt",
+     'before != null && before != now', 'before != null', ["ServiceLanguageTest"]),
+    ('Item 70: o último idioma visto não é guardado', MAIN + "service/LanguageSeen.kt",
+     '        tags = now\n', '        tags = before ?: now\n', ["ServiceLanguageTest"]),
 ]
 
 

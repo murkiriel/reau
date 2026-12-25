@@ -48,22 +48,45 @@ class ServiceLanguageTest {
 
     @Test
     fun `the command writes the channels and the notification again, or lets a stopped service go`() {
-        assertTrue("ACTION_RELABEL -> worker.execute { relabel(startId) }" in service)
-        val relabel = body("private fun relabel(startId: Int) {", "\n    }").lines().map { it.trim() }.filter { it.isNotEmpty() }
+        assertTrue("ACTION_RELABEL -> worker.execute { if (!relabel()) stopSelf(startId) }" in service)
+        val relabel = body("private fun relabel(): Boolean {", "\n    }").lines().map { it.trim() }.filter { it.isNotEmpty() }
         // Nothing but the channels and the ongoing notification: no side, no dash, no Android Auto, no foreground start.
         assertEquals(
             listOf(
-                "if (controller.state.phase == Phase.STOPPED) {",
-                "stopSelf(startId)",
-                "return",
-                "}",
+                "if (controller.state.phase == Phase.STOPPED) return false",
                 "takeLanguage()",
                 "ProjectionNotification.createChannel(this)",
                 "ProjectionNotification.refreshAlertChannel(this)",
                 "val state = controller.state",
                 "ProjectionNotification.show(this, state.headline, markNote(), started.value, state.card, state.podMode)",
+                "return true",
             ),
             relabel,
+        )
+    }
+
+    @Test
+    fun `only another language counts as a change, not the rest of the configuration`() {
+        val seen = LanguageSeen()
+        assertFalse("the one the service started with", seen.changed("pt-BR"))
+        assertFalse("a rotation, the theme, the font size", seen.changed("pt-BR"))
+        assertTrue(seen.changed("en-US"))
+        assertFalse("told once", seen.changed("en-US"))
+        assertTrue("and back", seen.changed("pt-BR"))
+        assertTrue("the order of the phone's languages", seen.changed("en-US,pt-BR"))
+    }
+
+    @Test
+    fun `a change of language in the configuration writes the notification again, on the worker, on every Android`() {
+        assertTrue("languageSeen.changed(newBase.resources.configuration.locales.toLanguageTags())" in body("override fun attachBaseContext(", "\n    }"))
+        val changed = body("override fun onConfigurationChanged(", "\n    }").lines().map { it.trim() }.filter { it.isNotEmpty() }
+        assertEquals(
+            listOf(
+                "newConfig: android.content.res.Configuration) {",
+                "super.onConfigurationChanged(newConfig)",
+                "if (languageSeen.changed(newConfig.locales.toLanguageTags())) worker.execute { relabel() }",
+            ),
+            changed,
         )
     }
 }

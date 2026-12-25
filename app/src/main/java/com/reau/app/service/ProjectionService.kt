@@ -482,6 +482,16 @@ class ProjectionService : Service() {
     // Before Android 13 the chosen language is put on the context here (from 13 the system holds it).
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(com.reau.app.settings.AppLanguages.wrap(newBase))
+        languageSeen.changed(newBase.resources.configuration.locales.toLanguageTags())
+    }
+
+    private val languageSeen = LanguageSeen()
+
+    // From Android 13 the system changes the service's resources by itself, but rewrites no notification already up; the phone's own language comes here on every version
+    // (before 13 the one chosen in the app stays: takeLanguage).
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (languageSeen.changed(newConfig.locales.toLanguageTags())) worker.execute { relabel() }
     }
 
     // Before Android 13, the resources in the language as it is now, once the context of attachBaseContext may be behind it ([takeLanguage]); null until then. Read from any thread.
@@ -496,19 +506,17 @@ class ProjectionService : Service() {
     }
 
     /**
-     * The ongoing notification and the channels written again in the language just taken; silent (the ongoing one's channel is low importance). A service with the projection
-     * stopped has nothing to write and stops itself. On the worker.
+     * The ongoing notification and the channels written again in the language of now; silent (the ongoing one's channel is low importance). False, and nothing written, with
+     * the projection stopped. On the worker.
      */
-    private fun relabel(startId: Int) {
-        if (controller.state.phase == Phase.STOPPED) {
-            stopSelf(startId)
-            return
-        }
+    private fun relabel(): Boolean {
+        if (controller.state.phase == Phase.STOPPED) return false
         takeLanguage()
         ProjectionNotification.createChannel(this)
         ProjectionNotification.refreshAlertChannel(this)
         val state = controller.state
         ProjectionNotification.show(this, state.headline, markNote(), started.value, state.card, state.podMode)
+        return true
     }
 
     override fun onCreate() {
@@ -646,7 +654,7 @@ class ProjectionService : Service() {
                     stopSelf(startId)
                 }
             }
-            ACTION_RELABEL -> worker.execute { relabel(startId) }
+            ACTION_RELABEL -> worker.execute { if (!relabel()) stopSelf(startId) }
             ACTION_REDRAW_CARD -> worker.execute {
                 if (redrawCardApplies(controller.state.phase, controller.state.card)) {
                     val drawn = runCatching { sides?.redrawCard() }
