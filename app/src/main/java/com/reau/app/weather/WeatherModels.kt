@@ -72,7 +72,13 @@ data class PointForecast(
     val minutely: List<MinutelyWeather> = emptyList(),
     /** The place's offset from UTC in seconds, fixed through the answer (`timezone=auto`); null when the answer did not say. */
     val utcOffsetSeconds: Int? = null,
-)
+) {
+    /** The highest UV index of the day it is at the place now; null when the forecast has no entry for that date (an old one never passes another day's off as today's). */
+    fun uvIndexMaxToday(nowMs: Long = System.currentTimeMillis()): Double? {
+        val date = WeatherNight.placeNow(utcOffsetSeconds, nowMs).toLocalDate().toString()
+        return daily.firstOrNull { it.dateIso == date }?.uvIndexMax
+    }
+}
 
 /**
  * Coarse condition of Open-Meteo's `weather_code` (WMO table), with what the dash can draw ([dashIcon]: its `06 08`,

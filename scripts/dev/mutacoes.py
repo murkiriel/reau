@@ -20617,6 +20617,12 @@ MUTATIONS += [
      "        if (routeHold.isProjectionOff) return\n", "        if (routeHold.isHeld) return\n", ["DashSessionRecoveryTest"]),
     ("Dev, Recuperar imagem: o aperto do joystick manda o cartão com a projeção desligada", MAIN + "dash/DashSession.kt",
      "val card = if (ringChanged && !routeHold.isProjectionOff) liveRouteCard", "val card = if (ringChanged && !routeHold.isHeld) liveRouteCard", ["DashSessionRecoveryTest"]),
+    ("Clima 25/12: o UV hoje volta a ser o do primeiro dia da previsão guardada", MAIN + "ui/WeatherScreen.kt",
+     "UvGroup(snapshot.forecast.uvIndexMaxToday())", "UvGroup(snapshot.forecast.daily.firstOrNull()?.uvIndexMax)", ["WeatherUvTodayTest"]),
+    ("Clima 25/12: sem o dia de hoje, o UV vem do primeiro dia", MAIN + "weather/WeatherModels.kt",
+     "return daily.firstOrNull { it.dateIso == date }?.uvIndexMax", "return (daily.firstOrNull { it.dateIso == date } ?: daily.firstOrNull())?.uvIndexMax", ["WeatherUvTodayTest"]),
+    ("Clima 25/12: o dia de hoje do UV vem do fuso do celular, não do lugar", MAIN + "weather/WeatherModels.kt",
+     "WeatherNight.placeNow(utcOffsetSeconds, nowMs)", "WeatherNight.placeNow(null, nowMs)", ["WeatherUvTodayTest"]),
 ]
 
 

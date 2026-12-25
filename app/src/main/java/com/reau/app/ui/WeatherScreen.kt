@@ -144,7 +144,7 @@ private fun WeatherContent(enabled: Boolean, onToggle: (Boolean) -> Unit, pod: B
         DaysGroup(snapshot.forecast.daily, u)
         ChartGroup(snapshot.forecast.daily, u)
         WindGroup(now, u)
-        UvGroup(snapshot.forecast.daily.firstOrNull()?.uvIndexMax)
+        UvGroup(snapshot.forecast.uvIndexMaxToday())
         snapshot.air?.let { AirGroup(it) }
         SunMoonGroup(snapshot.forecast.daily.firstOrNull())
         OpenMeteoCredit()
