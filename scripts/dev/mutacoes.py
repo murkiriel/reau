@@ -21216,5 +21216,17 @@ MUTATIONS += [
      "KeyboardActions(onDone = { onDone(); defaultKeyboardAction(ImeAction.Done) })", "KeyboardActions.Default", _NE),
 ]
 
+# Fila 0.5.1: o laço de vídeo antigo que para depois de o novo começar não marca "sem transmissão".
+_LS = ["RideSummaryTest"]
+_RS = MAIN + "data/RideSummary.kt"
+MUTATIONS += [
+    ("Laço antigo: o fim de um laço desliga a marca de outro", _RS, "if (streamers.isEmpty()) endStretch(nowMs)", "endStretch(nowMs)", _LS),
+    ("Laço antigo: o trecho do painel perdido segue no laço novo", _RS, "if (cutMs >= 0) endStretch(nowMs)", "Unit", _LS),
+    ("Laço antigo: o laço não diz quem começou", MAIN + "stream/VideoLoop.kt",
+     "streaming(on = true, SystemClock.elapsedRealtime(), owner = this)", "streaming(on = true, SystemClock.elapsedRealtime())", _LS),
+    ("Laço antigo: o laço não diz quem parou", MAIN + "stream/VideoLoop.kt",
+     "streaming(on = false, SystemClock.elapsedRealtime(), owner = this)", "streaming(on = false, SystemClock.elapsedRealtime())", _LS),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

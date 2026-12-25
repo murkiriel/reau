@@ -304,7 +304,7 @@ internal class VideoLoop(
         stats?.panelStarted()
         stats?.stream(settings.bitrateMode, g.keyframeSec, fixed = true)
         apply(g.start(SystemClock.elapsedRealtime()))
-        com.reau.app.data.ProjectionSummary.current.streaming(on = true, SystemClock.elapsedRealtime())
+        com.reau.app.data.ProjectionSummary.current.streaming(on = true, SystemClock.elapsedRealtime(), owner = this)
         compositor.setFpsTest(testRate ?: 0)
         compositor.frameGapFloorMs = InputBurst.gapMs(g.encoderFps)
         compositor.setOutput(checkNotNull(fresh.inputSurface), settings.frame, onFrameSubmitted = fresh::frameSubmitted, turn = turn)
@@ -521,7 +521,7 @@ internal class VideoLoop(
         transitions.summary()?.let(log)
         // What the big frames made of it, with "Conter quadros grandes" on (R01, 11/12/2026).
         output?.bigFramesLine()?.let(log)
-        com.reau.app.data.ProjectionSummary.current.streaming(on = false, SystemClock.elapsedRealtime())
+        com.reau.app.data.ProjectionSummary.current.streaming(on = false, SystemClock.elapsedRealtime(), owner = this)
         poller?.shutdownNow()
         poller = null
         stats?.panelStopped()

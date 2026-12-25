@@ -274,4 +274,49 @@ class RideSummaryTest {
         val line = s.line(nowMs = 60_000, marks = 0, noImageMs = 5_000)
         assertTrue(line, line.endsWith("no image=29s output stalled=24s"))
     }
+
+    /** LoopSlot stops the loop that left it outside its lock: the next one may have started by then, and the late stop must not say the video is off. */
+    @Test
+    fun `an old loop that stops after the new one started does not end the new one's stretch`() {
+        val s = fresh()
+        val old = Any()
+        val new = Any()
+        s.streaming(on = true, nowMs = 0, owner = old)
+        s.streaming(on = true, nowMs = 10_000, owner = new)
+        s.streaming(on = false, nowMs = 12_000, owner = old)
+        assertTrue(s.line(nowMs = 60_000, marks = 0), " streaming=1m00s " in s.line(nowMs = 60_000, marks = 0))
+        s.streaming(on = false, nowMs = 70_000, owner = new)
+        assertTrue(s.line(nowMs = 90_000, marks = 0), " streaming=1m10s " in s.line(nowMs = 90_000, marks = 0))
+    }
+
+    @Test
+    fun `the stop of a loop that never started here, as one of an earlier projection, does nothing`() {
+        val s = fresh()
+        s.streaming(on = true, nowMs = 0, owner = Any())
+        s.streaming(on = false, nowMs = 10_000, owner = Any())
+        assertTrue(s.line(nowMs = 60_000, marks = 0), " streaming=1m00s " in s.line(nowMs = 60_000, marks = 0))
+    }
+
+    /** The dash lost and the next loop starting before the old one stopped: the old stretch ends at the dash's last packet, and the new one counts from its own start. */
+    @Test
+    fun `a new loop that starts over the stretch of a lost dash opens a stretch of its own`() {
+        val s = fresh()
+        val old = Any()
+        val new = Any()
+        s.streaming(on = true, nowMs = 0, owner = old)
+        s.frames(10, nowMs = 1_000)
+        s.dashDropped(nowMs = 30_000, heardAgoMs = 10_000)
+        s.streaming(on = true, nowMs = 40_000, owner = new)
+        s.streaming(on = false, nowMs = 41_000, owner = old)
+        s.frames(10, nowMs = 41_500)
+        val line = s.line(nowMs = 50_000, marks = 0)
+        assertTrue(line, " streaming=30s " in line && " fps avg=0.7 " in line)
+    }
+
+    /** The video loop needs Android to start: that it names itself in both marks is read from the source. */
+    @Test
+    fun `the video loop names itself when it says it streams and when it says it stopped`() {
+        val loop = java.io.File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
+        for (on in listOf(true, false)) assertTrue("on=$on", "streaming(on = $on, SystemClock.elapsedRealtime(), owner = this)" in loop)
+    }
 }

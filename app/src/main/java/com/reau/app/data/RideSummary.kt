@@ -35,6 +35,7 @@ class RideSummary(private val windowMs: Long = WINDOW_MS) {
     private var aaDrops = 0
     private val watchdogs = TreeMap<String, Int>()
     private var streamingSince = -1L
+    private val streamers = HashSet<Any>() // the video loops that started and have not stopped
     private var streamedMs = 0L
     private var frames = 0L
     private var lastFrameMs = -1L
@@ -67,24 +68,36 @@ class RideSummary(private val windowMs: Long = WINDOW_MS) {
         batteryLast = batteryPct
     }
 
-    /** The video loop started ([on]) or stopped. */
-    fun streaming(on: Boolean, nowMs: Long) = synchronized(lock) {
-        if (on && darkSince >= 0) darkResumed = true // the video is back; its first frame ends the interruption
-        if (on && streamingSince < 0) {
-            streamingSince = nowMs
-            windowStart = nowMs
-            windowFrames = 0
-            lastFrameMs = -1L
-            cutMs = -1L
-        } else if (!on && streamingSince >= 0) {
-            closeWindows(nowMs)
-            val end = streamEnd(nowMs)
-            streamedMs += end - streamingSince
-            segments.addLast(longArrayOf(streamingSince, end))
-            while (segments.isNotEmpty() && segments.first()[1] < nowMs - LOOK_BACK_MS) segments.removeFirst()
-            streamingSince = -1L
-            cutMs = -1L
+    /**
+     * The video loop [owner] started ([on]) or stopped. A loop can still be stopping when the next one has already started ([com.reau.app.service.LoopSlot] stops outside its lock):
+     * the stretch ends only when the last loop that started it has stopped, and a stop of a loop that never started here (one of an earlier projection) does nothing.
+     */
+    fun streaming(on: Boolean, nowMs: Long, owner: Any = Unit) = synchronized(lock) {
+        if (on) {
+            if (darkSince >= 0) darkResumed = true // the video is back; its first frame ends the interruption
+            streamers.add(owner)
+            if (cutMs >= 0) endStretch(nowMs) // the stretch of a dash that was lost, with its loop still stopping: it ends at that dash's last packet
+            if (streamingSince < 0) {
+                streamingSince = nowMs
+                windowStart = nowMs
+                windowFrames = 0
+                lastFrameMs = -1L
+            }
+        } else {
+            streamers.remove(owner)
+            if (streamers.isEmpty()) endStretch(nowMs)
         }
+    }
+
+    private fun endStretch(nowMs: Long) {
+        if (streamingSince < 0) return
+        closeWindows(nowMs)
+        val end = streamEnd(nowMs)
+        streamedMs += end - streamingSince
+        segments.addLast(longArrayOf(streamingSince, end))
+        while (segments.isNotEmpty() && segments.first()[1] < nowMs - LOOK_BACK_MS) segments.removeFirst()
+        streamingSince = -1L
+        cutMs = -1L
     }
 
     private fun streamEnd(nowMs: Long): Long = if (cutMs < 0) nowMs else cutMs.coerceIn(streamingSince, maxOf(nowMs, streamingSince))
