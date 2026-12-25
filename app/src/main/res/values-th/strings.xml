@@ -85,6 +85,7 @@
     <string name="headline_dash_gave_up">หน้าปัดไม่เชื่อมต่อ</string>
     <string name="headline_wifi_off">Wi-Fi ของโทรศัพท์ปิดอยู่</string>
     <string name="headline_streaming">กำลังส่งภาพ</string>
+    <string name="headline_dash_analog">หน้าปัดอยู่ที่หน้าจอแอนะล็อก</string>
     <string name="headline_network_server">เซิร์ฟเวอร์เครือข่าย</string>
     <string name="link_off">ปิด</string>
     <string name="link_server_off">เซิร์ฟเวอร์ปิด</string>
@@ -406,6 +407,7 @@
     <string name="sub_connecting_pod">กำลังรอ Android Auto</string>
     <string name="sub_connecting_wallpaper">กำลังรอหน้าปัด</string>
     <string name="sub_streaming">Android Auto บนหน้าปัด</string>
+    <string name="sub_dash_analog">แผนที่จะกลับมาเมื่อหน้าปัดสลับไปหน้าจอดิจิทัล</string>
     <string name="sub_network_server">ไม่ได้ค้นหาหน้าปัด: เปิดที่อยู่ในเบราว์เซอร์</string>
     <string name="sub_card">ภาพนิ่ง ไม่มี Android Auto</string>
     <string name="sub_server_off">เซิร์ฟเวอร์เฮดยูนิตยังไม่เปิด</string>

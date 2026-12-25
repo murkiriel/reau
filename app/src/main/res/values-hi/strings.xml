@@ -87,6 +87,7 @@
     <string name="headline_dash_gave_up">डैश जुड़ा नहीं</string>
     <string name="headline_wifi_off">फ़ोन का वाई-फ़ाई बंद है</string>
     <string name="headline_streaming">स्ट्रीमिंग चल रही है</string>
+    <string name="headline_dash_analog">डैश एनालॉग स्क्रीन पर है</string>
     <string name="headline_network_server">नेटवर्क सर्वर</string>
     <string name="link_off">बंद</string>
     <string name="link_server_off">सर्वर बंद</string>
@@ -409,6 +410,7 @@
     <string name="sub_connecting_pod">Android Auto का इंतज़ार</string>
     <string name="sub_connecting_wallpaper">डैश का इंतज़ार</string>
     <string name="sub_streaming">डैश पर Android Auto</string>
+    <string name="sub_dash_analog">डैश के डिजिटल स्क्रीन पर जाने पर मैप लौट आएगा</string>
     <string name="sub_network_server">डैश नहीं खोज रहा: पता ब्राउज़र में खोलें</string>
     <string name="sub_card">स्थिर तस्वीर, Android Auto नहीं</string>
     <string name="sub_server_off">हेड यूनिट सर्वर नहीं है</string>

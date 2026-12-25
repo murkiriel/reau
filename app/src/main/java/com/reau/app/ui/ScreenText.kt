@@ -29,6 +29,7 @@ object ScreenText {
         Headline.DASH_ASK_SPENT -> R.string.headline_dash_gave_up
         Headline.DASH_UNSEEN -> R.string.headline_dash_name_needed
         Headline.STREAMING -> R.string.headline_streaming
+        Headline.DASH_ANALOG -> R.string.headline_dash_analog
         Headline.NETWORK_SERVER -> R.string.headline_network_server
         Headline.CARD -> R.string.headline_card
         Headline.DASH_TAKEN -> R.string.headline_dash_taken

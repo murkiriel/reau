@@ -59,6 +59,8 @@ object ProjectionNotification {
         Headline.DASH_ASK_SPENT -> R.string.headline_dash_gave_up to R.string.sub_pod_gave_up
         Headline.DASH_UNSEEN -> R.string.notif_title_dash_name_needed to R.string.notif_text_dash_name_needed
         Headline.STREAMING -> R.string.notif_title_streaming to R.string.notif_text_streaming
+        // The screen's own words.
+        Headline.DASH_ANALOG -> R.string.headline_dash_analog to R.string.sub_dash_analog
         Headline.NETWORK_SERVER -> R.string.notif_title_network_server to R.string.notif_text_network_server
         // The notification only lives while the service does: stopped is the moment it goes.
         Headline.CARD -> R.string.notif_title_card to R.string.notif_text_card
@@ -90,8 +92,8 @@ object ProjectionNotification {
     fun colorFor(headline: Headline): Int = when (headline) {
         Headline.DASH_LOST, Headline.ANDROID_AUTO_IMAGE_STALE, Headline.ANDROID_AUTO_CLOSING_PREVIOUS, Headline.POD_LOST -> WARNING
         Headline.ANDROID_AUTO_SERVER_OFF, Headline.ANDROID_AUTO_UNRESPONSIVE, Headline.ANDROID_AUTO_REPAIR, Headline.ANDROID_AUTO_NOT_CALLING,
-        Headline.ANDROID_AUTO_NO_VIDEO,
-        Headline.DASH_TAKEN, Headline.DASH_NAME_NEEDED, Headline.DASH_ASK_SPENT, Headline.DASH_UNSEEN, Headline.WIFI_OFF, Headline.POD_PIN_NEEDED, Headline.POD_GAVE_UP -> ERROR
+        Headline.ANDROID_AUTO_NO_VIDEO, Headline.DASH_TAKEN, Headline.DASH_NAME_NEEDED,
+        Headline.DASH_ASK_SPENT, Headline.DASH_UNSEEN, Headline.WIFI_OFF, Headline.POD_PIN_NEEDED, Headline.POD_GAVE_UP -> ERROR
         Headline.POD_BLUETOOTH_OFF -> ERROR
         else -> GOLD
     }

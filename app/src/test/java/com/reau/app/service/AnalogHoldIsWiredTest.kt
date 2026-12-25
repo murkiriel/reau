@@ -31,6 +31,8 @@ class AnalogHoldIsWiredTest {
         assertTrue("session.onPanelScreen = analogHold::onScreen" in live)
         assertTrue("analogSignal.consumeEach {" in live && "analogHold.reconcile(analogActuator)" in live)
         assertTrue("changed = { analogSignal.trySend(Unit) }" in live)
+        val consumer = live.between("analogSignal.consumeEach {", "analogHold.reconcile(analogActuator)")
+        assertTrue("the screen and the notification are told what the hold says", "report(ProjectionEvent.DashAnalog(analogHold.holding))" in consumer)
         assertFalse("no switch and no kind of build decides it (01/12/2026)", "switchOn" in live || "analogStopsVideo" in live)
         assertTrue("the quick keyframe is built in every build", "private val focusReturn = com.reau.app.stream.FocusReturnKeyframe(\n" in live)
     }

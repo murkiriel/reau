@@ -91,6 +91,7 @@
     <string name="headline_dash_gave_up">Tableau de bord non connecté</string>
     <string name="headline_wifi_off">Wi-Fi du téléphone désactivé</string>
     <string name="headline_streaming">Diffusion en cours</string>
+    <string name="headline_dash_analog">Le tableau de bord est sur l\'écran analogique</string>
     <string name="headline_network_server">Serveur réseau</string>
     <string name="link_off">Désactivé</string>
     <string name="link_server_off">Serveur désactivé</string>
@@ -418,6 +419,7 @@
     <string name="sub_connecting_pod">En attente d\'Android Auto</string>
     <string name="sub_connecting_wallpaper">En attente du tableau de bord</string>
     <string name="sub_streaming">Android Auto sur le tableau de bord</string>
+    <string name="sub_dash_analog">La carte revient quand le tableau de bord passe à l\'écran numérique</string>
     <string name="sub_network_server">Ne cherche pas le tableau de bord : ouvrez l\'adresse dans le navigateur</string>
     <string name="sub_card">Image fixe, sans Android Auto</string>
     <string name="sub_server_off">Le serveur de l\'unité principale est absent</string>

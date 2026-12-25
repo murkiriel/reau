@@ -87,6 +87,7 @@
     <string name="headline_dash_gave_up">Dasbor tidak tersambung</string>
     <string name="headline_wifi_off">Wi-Fi ponsel mati</string>
     <string name="headline_streaming">Sedang streaming</string>
+    <string name="headline_dash_analog">Dasbor di layar analog</string>
     <string name="headline_network_server">Server jaringan</string>
     <string name="link_off">Mati</string>
     <string name="link_server_off">Server mati</string>
@@ -412,6 +413,7 @@
     <string name="sub_connecting_pod">Menunggu Android Auto</string>
     <string name="sub_connecting_wallpaper">Menunggu dasbor</string>
     <string name="sub_streaming">Android Auto di dasbor</string>
+    <string name="sub_dash_analog">Peta kembali saat dasbor beralih ke layar digital</string>
     <string name="sub_network_server">Tidak mencari dasbor: buka alamatnya di browser</string>
     <string name="sub_card">Gambar diam, tanpa Android Auto</string>
     <string name="sub_server_off">Server unit utama tidak ada</string>

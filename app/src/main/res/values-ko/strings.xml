@@ -87,6 +87,7 @@
     <string name="headline_dash_gave_up">계기판 연결 안 됨</string>
     <string name="headline_wifi_off">휴대전화 Wi-Fi 꺼짐</string>
     <string name="headline_streaming">전송 중</string>
+    <string name="headline_dash_analog">계기판이 아날로그 화면입니다</string>
     <string name="headline_network_server">네트워크 서버</string>
     <string name="link_off">꺼짐</string>
     <string name="link_server_off">서버 꺼짐</string>
@@ -412,6 +413,7 @@
     <string name="sub_connecting_pod">Android Auto를 기다리는 중</string>
     <string name="sub_connecting_wallpaper">계기판을 기다리는 중</string>
     <string name="sub_streaming">계기판에 Android Auto 표시 중</string>
+    <string name="sub_dash_analog">계기판이 디지털 화면으로 바뀌면 지도가 돌아옵니다</string>
     <string name="sub_network_server">계기판을 찾지 않습니다. 브라우저에서 주소를 여세요</string>
     <string name="sub_card">Android Auto 없이 정지 이미지</string>
     <string name="sub_server_off">헤드 유닛 서버가 꺼져 있습니다</string>

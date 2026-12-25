@@ -845,6 +845,8 @@ internal class LiveSides(
         receiver?.onVideoFocusBack = { why -> focusReturn.focusBack(why) }
         scope.launch {
             analogSignal.consumeEach {
+                // The screen and the notification say the dash is analog; the last word of the hold, so a quick switch is not told twice.
+                report(ProjectionEvent.DashAnalog(analogHold.holding))
                 runCatching { analogHold.reconcile(analogActuator) }.onFailure { RideDiagnostics.warn("projection", "the analog screen's hold failed: $it") }
             }
         }

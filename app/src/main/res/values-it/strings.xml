@@ -91,6 +91,7 @@
     <string name="headline_dash_gave_up">Cruscotto non connesso</string>
     <string name="headline_wifi_off">Wi-Fi del telefono spento</string>
     <string name="headline_streaming">In trasmissione</string>
+    <string name="headline_dash_analog">Il cruscotto è sulla schermata analogica</string>
     <string name="headline_network_server">Server di rete</string>
     <string name="link_off">Spento</string>
     <string name="link_server_off">Server spento</string>
@@ -418,6 +419,7 @@
     <string name="sub_connecting_pod">In attesa di Android Auto</string>
     <string name="sub_connecting_wallpaper">In attesa del cruscotto</string>
     <string name="sub_streaming">Android Auto sul cruscotto</string>
+    <string name="sub_dash_analog">La mappa torna quando il cruscotto passa alla schermata digitale</string>
     <string name="sub_network_server">Non cerca il cruscotto: apri l\'indirizzo nel browser</string>
     <string name="sub_card">Immagine fissa, senza Android Auto</string>
     <string name="sub_server_off">Manca il server unità principale</string>

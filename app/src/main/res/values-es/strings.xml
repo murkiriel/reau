@@ -92,6 +92,7 @@
     <string name="headline_dash_gave_up">Tablero sin conexión</string>
     <string name="headline_wifi_off">Wi-Fi del teléfono apagado</string>
     <string name="headline_streaming">Transmitiendo</string>
+    <string name="headline_dash_analog">El tablero está en la pantalla analógica</string>
     <string name="headline_network_server">Servidor de red</string>
     <string name="link_off">Apagado</string>
     <string name="link_server_off">Servidor apagado</string>
@@ -425,6 +426,7 @@
     <string name="sub_connecting_pod">Esperando a Android Auto</string>
     <string name="sub_connecting_wallpaper">Esperando el tablero</string>
     <string name="sub_streaming">Android Auto en el tablero</string>
+    <string name="sub_dash_analog">El mapa vuelve cuando el tablero pase a la pantalla digital</string>
     <string name="sub_network_server">No busca el tablero: abre la dirección en el navegador</string>
     <string name="sub_card">Imagen fija, sin Android Auto</string>
     <string name="sub_server_off">Falta el servidor de unidad principal</string>

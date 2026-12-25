@@ -92,6 +92,7 @@
     <string name="headline_dash_gave_up">Painel não conectou</string>
     <string name="headline_wifi_off">Wi-Fi do celular desligado</string>
     <string name="headline_streaming">Transmitindo</string>
+    <string name="headline_dash_analog">O painel está na tela analógica</string>
     <string name="headline_network_server">Servidor de rede</string>
     <string name="link_off">Desligado</string>
     <string name="link_server_off">Servidor desligado</string>
@@ -424,6 +425,7 @@
     <string name="sub_connecting_pod">Esperando o Android Auto</string>
     <string name="sub_connecting_wallpaper">Esperando o painel</string>
     <string name="sub_streaming">Android Auto no painel</string>
+    <string name="sub_dash_analog">O mapa volta quando o painel for para a tela digital</string>
     <string name="sub_network_server">O painel não é procurado: abra o endereço no navegador</string>
     <string name="sub_card">Imagem parada, sem Android Auto</string>
     <string name="sub_server_off">Falta o servidor do Android Auto</string>

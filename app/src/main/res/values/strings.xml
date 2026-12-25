@@ -93,6 +93,7 @@
     <string name="headline_dash_gave_up">Dash not connected</string>
     <string name="headline_wifi_off">Phone Wi-Fi is off</string>
     <string name="headline_streaming">Streaming</string>
+    <string name="headline_dash_analog">The dash is on the analog screen</string>
     <string name="headline_network_server">Network server</string>
     <string name="link_off">Off</string>
     <string name="link_server_off">Server off</string>
@@ -465,6 +466,7 @@
     <string name="sub_connecting_pod">Waiting for Android Auto</string>
     <string name="sub_connecting_wallpaper">Waiting for the dash</string>
     <string name="sub_streaming">Android Auto on the dash</string>
+    <string name="sub_dash_analog">The map comes back when the dash goes to the digital screen</string>
     <string name="sub_network_server">Not looking for the dash: open the address in the browser</string>
     <string name="sub_card">Still image, no Android Auto</string>
     <string name="sub_server_off">The head unit server is missing</string>

@@ -89,6 +89,7 @@
     <string name="headline_dash_gave_up">Dashboard nicht verbunden</string>
     <string name="headline_wifi_off">WLAN des Handys ist aus</string>
     <string name="headline_streaming">Streaming läuft</string>
+    <string name="headline_dash_analog">Das Dashboard zeigt den Analogbildschirm</string>
     <string name="headline_network_server">Netzwerkserver</string>
     <string name="link_off">Aus</string>
     <string name="link_server_off">Server aus</string>
@@ -415,6 +416,7 @@
     <string name="sub_connecting_pod">Warten auf Android Auto</string>
     <string name="sub_connecting_wallpaper">Warten auf das Dashboard</string>
     <string name="sub_streaming">Android Auto auf dem Dashboard</string>
+    <string name="sub_dash_analog">Die Karte kommt zurück, wenn das Dashboard zum digitalen Bildschirm wechselt</string>
     <string name="sub_network_server">Sucht nicht nach dem Dashboard: Öffne die Adresse im Browser</string>
     <string name="sub_card">Standbild, ohne Android Auto</string>
     <string name="sub_server_off">Der Head-Unit-Server fehlt</string>

@@ -34,6 +34,7 @@ class ScreenTextTest {
             Headline.DASH_ASK_SPENT to R.string.headline_dash_gave_up,
             Headline.DASH_UNSEEN to R.string.headline_dash_name_needed,
             Headline.STREAMING to R.string.headline_streaming,
+            Headline.DASH_ANALOG to R.string.headline_dash_analog,
             Headline.CARD to R.string.headline_card,
             Headline.DASH_TAKEN to R.string.headline_dash_taken,
             Headline.DASH_NAME_NEEDED to R.string.headline_dash_name_needed,

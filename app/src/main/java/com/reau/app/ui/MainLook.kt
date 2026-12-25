@@ -73,6 +73,7 @@ object MainLook {
         // The wallpaper mode (the card) has no Android Auto to wait for: only the dash.
         Headline.CONNECTING -> if (p.card) R.string.sub_connecting_wallpaper else if (pod) R.string.sub_connecting_pod else R.string.sub_connecting
         Headline.STREAMING -> R.string.sub_streaming
+        Headline.DASH_ANALOG -> R.string.sub_dash_analog
         Headline.NETWORK_SERVER -> R.string.sub_network_server
         Headline.CARD -> R.string.sub_card
         Headline.ANDROID_AUTO_SERVER_OFF -> R.string.sub_server_off

@@ -76,6 +76,9 @@ enum class Headline {
      */
     DASH_UNSEEN,
     STREAMING,
+
+    /** Android Auto's session is open and the dash shows its analog screen: the video is held on purpose ([AnalogHold]) and comes back with the digital screen. The rider's own choice, no fault. */
+    DASH_ANALOG,
     CARD,
     DASH_TAKEN,
     DASH_NAME_NEEDED,
@@ -132,6 +135,8 @@ data class Projection(
     val aaNoVideo: Boolean = false,
     /** The bike moves and Android Auto has sent no new picture for a while ([com.reau.app.aa.StaleImage]). */
     val aaImageStale: Boolean = false,
+    /** The dash said it shows its analog screen, so the video to it is held ([AnalogHold.holding]); only a running projection with a dash keeps it. */
+    val dashAnalog: Boolean = false,
     /**
      * The rider's Desligar was taken and its effects (video, Android Auto, dash, release) are still being carried out. The
      * [phase] is already [Phase.STOPPED]; a start is not taken until [ProjectionEvent.StopDone] clears this.
@@ -220,6 +225,8 @@ data class Projection(
         phase == Phase.PREPARING -> Headline.PREPARING
         // The rider's to act on: the dash is black because Android Auto sends nothing.
         noVideoAlarm -> Headline.ANDROID_AUTO_NO_VIDEO
+        // The video is held on purpose: before the stuck picture, which nobody sees. The card mode has no map to come back and keeps its own words.
+        streaming && !card && dashAnalog -> Headline.DASH_ANALOG
         streaming && !card && aaImageStale -> Headline.ANDROID_AUTO_IMAGE_STALE
         streaming -> if (card) Headline.CARD else Headline.STREAMING
         // The rider's to act on, and before the "not responding" that comes a negotiation later: the exact steps to stop and start the server.
@@ -369,6 +376,9 @@ sealed interface ProjectionEvent {
 
     /** The rider is asked to repair Android Auto by hand ([needed]) after a USB change left its server mute, or no longer. */
     data class AndroidAutoRepair(val needed: Boolean) : ProjectionEvent
+
+    /** The video to the dash is held because the dash shows its analog screen ([held]), or it is not any more (digital, or its connection began over). */
+    data class DashAnalog(val held: Boolean) : ProjectionEvent
 }
 
 sealed interface ProjectionEffect {
@@ -509,6 +519,7 @@ object ProjectionMachine {
         is ProjectionEvent.PodVideoSure -> Step(state.copy(podVideoSure = event.sure && state.podMode && state.aaNoVideo), emptyList())
         is ProjectionEvent.AndroidAutoImageStale -> Step(state.copy(aaImageStale = event.stale && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.AndroidAutoRepair -> Step(state.copy(aaRepair = event.needed && state.phase == Phase.RUNNING), emptyList())
+        is ProjectionEvent.DashAnalog -> Step(state.copy(dashAnalog = event.held && state.phase == Phase.RUNNING && !state.podMode), emptyList())
     }
 
     /**
