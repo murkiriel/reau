@@ -1201,8 +1201,10 @@ class ProjectionService : Service() {
     private fun phoneLockIneligible(): String? = LockPillRule.ineligible(
         current.value,
         lockMode = { SettingsStore.open(this).load().lockMode },
-        keyguardLocked = { getSystemService(KeyguardManager::class.java)?.isKeyguardLocked },
+        // Seen unlocked: a screen REau let go is over, and a later lock is the rider's again.
+        keyguardLocked = { getSystemService(KeyguardManager::class.java)?.isKeyguardLocked.also { if (it == false) ScreenKeepFront.letGo = false } },
         reauLockOn = ScreenWatch.reauLockOn,
+        letGo = { ScreenKeepFront.letGo },
     )
 
     /** [lookAtPhoneLock] for the callers that must not fail with it. */

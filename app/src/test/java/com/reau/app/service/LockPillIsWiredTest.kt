@@ -24,7 +24,7 @@ class LockPillIsWiredTest {
         val rule = service.substringAfter("private fun phoneLockIneligible(): String? = ").substringBefore("/**")
         assertTrue("LockPillRule.ineligible(" in rule && "current.value," in rule)
         assertTrue("lockMode = { SettingsStore.open(this).load().lockMode }" in rule)
-        assertTrue("isKeyguardLocked }" in rule && "reauLockOn = ScreenWatch.reauLockOn" in rule)
+        assertTrue("isKeyguardLocked.also {" in rule && "reauLockOn = ScreenWatch.reauLockOn" in rule)
         assertTrue("endBatteryPill()\n            sides?.endLockPill()" in service)
         assertTrue("fun lockPill(ineligible: () -> String?) = Unit" in service && "fun endLockPill() = Unit" in service)
     }

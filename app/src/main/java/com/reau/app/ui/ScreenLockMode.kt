@@ -31,6 +31,7 @@ import com.reau.app.data.RideDiagnostics
 import com.reau.app.service.Phase
 import com.reau.app.service.ProjectionService
 import com.reau.app.service.ProximityLock
+import com.reau.app.service.ScreenKeepFront
 import com.reau.app.service.ScreenKeepPolicy
 import com.reau.app.service.LockLog
 import com.reau.app.service.ScreenLock
@@ -224,6 +225,7 @@ internal class ScreenLockMode(
             ComposeView(activity).apply { setContent { if (active) key(entries) { ScreenLockScreen(this@ScreenLockMode) } } },
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
+        activity.lifecycleScope.launch { ScreenKeepFront.panelGone.collect(::holdTheScreen) }
         activity.lifecycleScope.launch {
             ProjectionService.projection.collect {
                 if (it.phase == Phase.STOPPED) exit(ScreenLock.Exit.PROJECTION)
@@ -246,6 +248,16 @@ internal class ScreenLockMode(
                 if (active) ScreenWatch.end(ScreenWatch.SOURCE_LOCK)
             }
         })
+    }
+
+    /**
+     * The dash away past the limit ([ScreenKeepFront.panelGone]: the bike looks switched off) takes the mode's keep-on flag off, so the phone's timeout can turn the screen off;
+     * the dash back puts it on again. The mode itself stays, and so does the projection.
+     */
+    private fun holdTheScreen(dashGone: Boolean) {
+        if (!active) return
+        if (dashGone) keep.release(SOURCE) else keep.want(SOURCE)
+        log(ScreenLock.holdLine(dashGone))
     }
 
     /** Told after the mode goes in or out (the idle count follows it). */
@@ -272,7 +284,8 @@ internal class ScreenLockMode(
                 runCatching { com.reau.app.data.LockModeNotice.lockUsed(activity.applicationContext) }
             }
         }
-        keep.want(SOURCE)
+        // With the dash away past the limit the screen is left to the phone's own timeout ([holdTheScreen]).
+        if (!ScreenKeepFront.panelGone.value) keep.want(SOURCE)
         bars(hidden = true)
         // Added now, so it is the last one added: Back goes to it first, and it does nothing but say so once.
         val callback = object : OnBackPressedCallback(true) {
@@ -394,7 +407,10 @@ internal class ScreenLockMode(
         main.removeCallbacks(offCheck)
         proximity.release(reason.logName, waitForFar = reason == ScreenLock.Exit.PROJECTION)
         // The power button (the one way the screen goes off for real with the lock on) always gives the screen back, and holds the pocket's plan B off for a minute.
-        if (reason == ScreenLock.Exit.SCREENOFF) log(pocket.powerButton(SystemClock.elapsedRealtime()).line)
+        // Unless REau let the screen go for the dash away: then it is the phone's timeout, not the button, and the phone's lock that may follow is not the rider's ([ScreenKeepFront.letGo]).
+        if (reason == ScreenLock.Exit.SCREENOFF) {
+            if (ScreenKeepFront.panelGone.value) ScreenKeepFront.letGo = true else log(pocket.powerButton(SystemClock.elapsedRealtime()).line)
+        }
         pocketOver()
         proximityEdge.on()
         counters.proximityOn(SystemClock.elapsedRealtime())

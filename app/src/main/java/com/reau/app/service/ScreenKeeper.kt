@@ -94,6 +94,7 @@ internal class ScreenKeeper(
         ScreenKeepFront.arm(true)
         if (receiver != null) return
         panel.begin()
+        ScreenKeepFront.panel(false)
         val heard = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 // The unlock (USER_PRESENT) only tells the state lines that the phone was unlocked: it is neither the screen going off nor coming on.
@@ -159,6 +160,7 @@ internal class ScreenKeeper(
             if (receiver == null) return@Runnable
             // The lock screen is looked at at each tick too, in case no event told of it (the phone locks some seconds after the screen goes off).
             ScreenWatch.look()
+            tellPanel()
             seen(displayOff(), ScreenKeepPolicy.Via.TICK)
             if (edge.off) {
                 // The proximity lock's own off goes through ask() too (it decides "not lit" and says it once) and never reaches the dark retry, so none is counted.
@@ -198,6 +200,8 @@ internal class ScreenKeeper(
         darkTries = 0
         proximityNoted = false
         panel.forget()
+        ScreenKeepFront.panel(false)
+        ScreenKeepFront.letGo = false
         proximityCheck?.let { main.removeCallbacks(it) }
         proximityCheck = null
         runCatching { lock?.takeIf { it.isHeld }?.release() }.onFailure { log(LockLog.warnLine("wake lock release", it)) }
@@ -240,6 +244,7 @@ internal class ScreenKeeper(
      */
     fun panelBack() {
         main.post {
+            if (receiver != null) tellPanel()
             if (receiver != null && edge.off && panel.suspended) ask(ScreenKeepPolicy.REASON_PANEL)
         }
     }
@@ -250,9 +255,13 @@ internal class ScreenKeeper(
      */
     fun panelChanged() {
         main.post {
+            if (receiver != null) tellPanel()
             if (receiver != null && edge.off && panel.released(panelLimitMs())) ask(ScreenKeepPolicy.REASON_PANEL)
         }
     }
+
+    /** Says whether the dash is away past the limit, for the lock mode's own hold of the screen: the same absence, limit and clock as the light's. */
+    private fun tellPanel() = ScreenKeepFront.panel(panel.gone(panelLimitMs()))
 
     private fun panelLimitMs() = PodAway.screenLimitMs(podOnClock(), settings().noDashStopMinutes)
 

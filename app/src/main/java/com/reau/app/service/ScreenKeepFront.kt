@@ -32,6 +32,25 @@ internal object ScreenKeepFront {
     @Volatile var paused = false
         private set
 
+    private val panelGoneFlow = MutableStateFlow(false)
+
+    /**
+     * The dash (the Pod) has been away past the limit of the screen kept lit ([ScreenKeepPanel.Hold.gone], told by [ScreenKeeper] while the lock mode's switch is on): REau's lock
+     * mode lets its own keep-on flag go, so the phone's timeout can turn the screen off, and takes it back when this goes false.
+     */
+    val panelGone: StateFlow<Boolean> = panelGoneFlow.asStateFlow()
+
+    /** Told on the main thread. */
+    fun panel(gone: Boolean) {
+        panelGoneFlow.value = gone
+    }
+
+    /**
+     * The screen went off because REau let it go ([panelGone]) and the phone may have locked itself: that lock is not the rider's choosing, so the dash is not told "phone lock
+     * in use" ([LockPillRule]) until the phone is seen unlocked.
+     */
+    @Volatile var letGo = false
+
     /** The service switches the choice on or off (always on the main thread); with the rider's pause it stays off. */
     fun arm(on: Boolean) {
         armedFlow.value = on && !paused

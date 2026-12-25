@@ -68,6 +68,9 @@ internal object ScreenKeepPanel {
         /** The dash's absence now against [limitMs], or null when the dash is there. */
         fun absence(limitMs: Long): Absence? = absentMs(now() - startedMs)?.let { Absence(it, limitMs) }
 
+        /** Whether the dash has been away past [limitMs]: the lock mode lets the screen go then ([ScreenKeepFront.panelGone]). */
+        fun gone(limitMs: Long): Boolean = absence(limitMs)?.over == true
+
         /**
          * The light was held back for the dash's absence ([suspended]) and the absence is no longer over [limitMs]: the rule is back to normal and the screen that went off while it was
          * held is to be lit now, with nothing else to say so (no screen event comes, and the dash is not ready, so no "dash back" either). It happens when a try of a dash that never

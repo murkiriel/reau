@@ -8071,7 +8071,7 @@ MUTATIONS += [
     ("etapa4/P15 Plano B do bolso: no escuro o toque ainda conta", MAIN + "ui/ScreenLockMode.kt",
      "if (!active || pocketDark) return", "if (!active) return", ["LockScreenOfficialTest"]),
     ("etapa4/P16 Plano B do bolso: o botão de ligar não é dito ao plano B", MAIN + "ui/ScreenLockMode.kt",
-     "        if (reason == ScreenLock.Exit.SCREENOFF) log(pocket.powerButton(SystemClock.elapsedRealtime()).line)\n", "", ["LockScreenOfficialTest"]),
+     "else log(pocket.powerButton(SystemClock.elapsedRealtime()).line)", "else Unit", ["LockScreenOfficialTest"]),
     ("etapa4/P17 Plano B do bolso: a entrada e a saída não vão ao registro", MAIN + "ui/ScreenLockMode.kt",
      "            log(change.line)\n            pocketDark = pocket.dark\n", "            pocketDark = pocket.dark\n", ["LockScreenOfficialTest"]),
     ("0.4.1/Q1 Plano B do bolso: o escuro conta enquanto a proximidade diz perto (os 489 s do registro)", MAIN + "service/PocketDark.kt",
@@ -10720,7 +10720,7 @@ MUTATIONS += [
     ('ScreenKeeper: a tela acesa não esquece a retenção', MAIN + 'service/ScreenKeeper.kt',
      '        proximityNoted = false\n        panel.forget()\n    }\n', '        proximityNoted = false\n    }\n', ['ScreenKeepIsWiredTest']),
     ('ScreenKeeper: soltar a luz não esquece a retenção', MAIN + 'service/ScreenKeeper.kt',
-     '        proximityNoted = false\n        panel.forget()\n        proximityCheck?.let', '        proximityNoted = false\n        proximityCheck?.let', ['ScreenKeepIsWiredTest']),
+     '        proximityNoted = false\n        panel.forget()\n        ScreenKeepFront', '        proximityNoted = false\n        ScreenKeepFront', ['ScreenKeepIsWiredTest']),
     ('ScreenKeeper: a luz que liga não anota o começo', MAIN + 'service/ScreenKeeper.kt',
      '        panel.begin()\n', '', ['ScreenKeepIsWiredTest']),
     ('ScreenKeeper: a decisão não é contada na retenção', MAIN + 'service/ScreenKeeper.kt',
@@ -21356,6 +21356,20 @@ MUTATIONS += [
     ("Anel sem painel: uma queda de Wi-Fi já apaga", _IF, "const val PANEL_GONE_MS = 60_000L", "const val PANEL_GONE_MS = 10_000L", _RP),
     ("Anel sem painel: o laço não pergunta", MAIN + "service/LiveSides.kt", "started && seen && InfoRingFeed.shown(", "started && InfoRingFeed.shown(", _RP),
     ("Anel sem painel: o serviço não entrega o estado", MAIN + "service/ProjectionService.kt", "        sides?.watchProjection { controller.state }\n", "", _RP),
+]
+
+# Fila 0.5.1: com o modo de bloqueio ligado e o painel ausente além do limite, a tela é solta.
+_LD = ["LockModeDashAwayTest"]
+_SK = MAIN + "service/ScreenKeeper.kt"
+_SM = MAIN + "ui/ScreenLockMode.kt"
+MUTATIONS += [
+    ("Tela sem painel: a ausência nunca passa do limite", MAIN + "service/ScreenKeepPanel.kt", "fun gone(limitMs: Long): Boolean = absence(limitMs)?.over == true", "fun gone(limitMs: Long): Boolean = false", _LD),
+    ("Tela sem painel: o tique não avisa", _SK, "            tellPanel()\n            seen(", "            seen(", _LD),
+    ("Tela sem painel: o modo segura assim mesmo", _SM, "if (dashGone) keep.release(SOURCE) else keep.want(SOURCE)", "keep.want(SOURCE)", _LD),
+    ("Tela sem painel: a entrada no modo segura", _SM, "if (!ScreenKeepFront.panelGone.value) keep.want(SOURCE)", "keep.want(SOURCE)", _LD),
+    ("Tela sem painel: o tempo do celular vira botão de energia", _SM, "if (ScreenKeepFront.panelGone.value) ScreenKeepFront.letGo = true else ", "", _LD),
+    ("Tela sem painel: o painel recebe o aviso de bloqueio", MAIN + "service/LockPillRule.kt", "        letGo() -> LET_GO\n", "", _LD),
+    ("Tela sem painel: o desbloqueio não esquece", MAIN + "service/ProjectionService.kt", ".also { if (it == false) ScreenKeepFront.letGo = false }", "", _LD),
 ]
 
 if __name__ == "__main__":

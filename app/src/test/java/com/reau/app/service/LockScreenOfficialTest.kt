@@ -179,7 +179,7 @@ class LockScreenOfficialTest {
         val swiped = mode.between("fun pocketSwiped() {", "\n    }\n")
         assertTrue(swiped, "if (!active || !pocketDark) return" in swiped && "pocketChanged(pocket.swipe(SystemClock.elapsedRealtime()))" in swiped)
         val exit = mode.between("fun exit(reason: ScreenLock.Exit) {", "proximityEdge.on()")
-        assertTrue(exit, "if (reason == ScreenLock.Exit.SCREENOFF) log(pocket.powerButton(SystemClock.elapsedRealtime()).line)" in exit)
+        assertTrue(exit, "if (reason == ScreenLock.Exit.SCREENOFF) {" in exit && "else log(pocket.powerButton(SystemClock.elapsedRealtime()).line)" in exit)
         assertTrue(exit, exit.indexOf("pocket.powerButton(") < exit.indexOf("pocketOver()"))
         val over = mode.between("private fun pocketOver() {", "\n    }\n")
         assertTrue(over, "light.stop()" in over && "pocket.ended()" in over && "pocketDark = false" in over)
