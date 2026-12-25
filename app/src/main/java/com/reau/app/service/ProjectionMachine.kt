@@ -147,6 +147,8 @@ data class Projection(
      * ([AndroidAutoHold]). Android Auto has not been started while this is true.
      */
     val aaHeld: Boolean = false,
+    /** While [aaHeld]: the last try asked Android for nothing and the window is still to come, so its failure does not end the wait. */
+    val aaWindowLater: Boolean = false,
     /** The window for a dash never approved was asked for once with no Wi-Fi list to see the dash in, and is not asked for again until REau is switched on anew. */
     val dashAskSpent: Boolean = false,
     /** There is no name of the dash to ask Android for and no Wi-Fi list to find one in, as the last try found it ([Headline.DASH_UNSEEN]). */
@@ -325,9 +327,10 @@ sealed interface ProjectionEvent {
 
     /**
      * The Wi-Fi link says whether the dash's network being asked for was never approved by the rider ([on]; Android's dialog is
-     * expected), or that it is joined or no longer in question (false).
+     * expected), or that it is joined or no longer in question (false). [later]: nothing was asked of Android this time, and the window is still to come
+     * ([AndroidAutoHold]; heard only while Android Auto is held).
      */
-    data class DashFirstJoin(val on: Boolean) : ProjectionEvent
+    data class DashFirstJoin(val on: Boolean, val later: Boolean = false) : ProjectionEvent
 
     /** The Wi-Fi link says whether it has nothing more to ask Android for in this start ([on]): the window was asked for once, blind, and did not end in a join. */
     data class DashAskSpent(val on: Boolean) : ProjectionEvent
@@ -506,7 +509,7 @@ object ProjectionMachine {
         ProjectionEvent.DashHeld -> dashHeld(state, nowMs)
         ProjectionEvent.BikeNetworkAvailable -> bikeNetworkAvailable(state, nowMs)
         ProjectionEvent.DashSighted -> dashSighted(state)
-        is ProjectionEvent.DashFirstJoin -> Step(state.copy(dashFirstJoin = event.on && state.phase == Phase.RUNNING), emptyList())
+        is ProjectionEvent.DashFirstJoin -> dashFirstJoin(state, event)
         is ProjectionEvent.DashAskSpent -> Step(state.copy(dashAskSpent = event.on && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.DashNameUnseen -> Step(state.copy(dashNameUnseen = event.on && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.WifiRadio -> wifiRadio(state, event.on, nowMs)
@@ -520,6 +523,12 @@ object ProjectionMachine {
         is ProjectionEvent.AndroidAutoImageStale -> Step(state.copy(aaImageStale = event.stale && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.AndroidAutoRepair -> Step(state.copy(aaRepair = event.needed && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.DashAnalog -> Step(state.copy(dashAnalog = event.held && state.phase == Phase.RUNNING && !state.podMode), emptyList())
+    }
+
+    /** What the Wi-Fi link says of the window about the dash; that it is still to come is only kept while Android Auto is held for it. */
+    private fun dashFirstJoin(state: Projection, event: ProjectionEvent.DashFirstJoin): Step {
+        val running = state.phase == Phase.RUNNING
+        return Step(state.copy(dashFirstJoin = event.on && running, aaWindowLater = event.later && state.aaHeld && running), emptyList())
     }
 
     /**

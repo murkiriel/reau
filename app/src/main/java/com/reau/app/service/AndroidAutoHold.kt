@@ -6,7 +6,8 @@ import com.reau.app.dash.DashJoin
  * The first time REau asks for a dash's Wi-Fi, Android stops to ask the rider in a window of its own ("connect to device"). Android Auto, started at the same
  * moment, opens its screens over that window: the rider does not see it and the projection sits on "connecting" until Android gives up and asks again. So with such
  * a window ahead ([ProjectionEvent.FirstApprovalAhead]) Android Auto's start is held back until the dash's Wi-Fi is joined, refused or out of the question, and for
- * [LIMIT_MS] at most; then everything goes on as usual. A dash already approved never gets here.
+ * [LIMIT_MS] at most; then everything goes on as usual. A window that only comes later (the dash not in the scan, the phone's Wi-Fi off, no name and no list:
+ * [Projection.aaWindowLater]) is waited for too, within the same limit, counted from the switch-on. A dash already approved never gets here.
  */
 internal object AndroidAutoHold {
     /**
@@ -27,17 +28,18 @@ internal object AndroidAutoHold {
 
     /** [step], with Android Auto started first if it was being held and [event] ends the wait. */
     fun after(step: Step, event: ProjectionEvent): Step {
-        if (!step.state.aaHeld || step.state.phase != Phase.RUNNING || !ends(event)) return step
-        return Step(step.state.copy(aaHeld = false), listOf(ProjectionEffect.CancelAndroidAutoHold, ProjectionEffect.StartAndroidAuto) + step.effects)
+        if (!step.state.aaHeld || step.state.phase != Phase.RUNNING || !ends(step.state, event)) return step
+        val released = step.state.copy(aaHeld = false, aaWindowLater = false)
+        return Step(released, listOf(ProjectionEffect.CancelAndroidAutoHold, ProjectionEffect.StartAndroidAuto) + step.effects)
     }
 
-    /** Whether [event] says that no window of Android's is up or about to be. */
-    private fun ends(event: ProjectionEvent): Boolean = when (event) {
-        // The Wi-Fi is joined, or nothing is going to be asked (the dash is not there to be seen).
-        is ProjectionEvent.DashFirstJoin -> !event.on
-        // Refused, the window closed, no full name, the port taken, or joined: anything but the connection still going on.
-        is ProjectionEvent.DashChanged -> event.link != DashLink.CONNECTING
-        is ProjectionEvent.WifiRadio -> !event.on
+    /** Whether [event] says that no window of Android's is up or still to come. */
+    private fun ends(state: Projection, event: ProjectionEvent): Boolean = when (event) {
+        // The Wi-Fi is joined, or nothing is going to be asked any more.
+        is ProjectionEvent.DashFirstJoin -> !event.on && !event.later
+        // Refused, the window closed, no full name, the port taken, or joined: anything but the connection still going on, and the drop of a try that asked
+        // Android for nothing.
+        is ProjectionEvent.DashChanged -> event.link != DashLink.CONNECTING && !(event.link == DashLink.DROPPED && state.aaWindowLater)
         is ProjectionEvent.NetworkServer -> event.on
         ProjectionEvent.DashHeld, ProjectionEvent.BikeNetworkAvailable, ProjectionEvent.AndroidAutoHoldOver -> true
         else -> false

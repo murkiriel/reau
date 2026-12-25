@@ -50,6 +50,12 @@ interface DashLinkUp {
     fun onFirstJoin(listener: (Boolean) -> Unit) = Unit
 
     /**
+     * Read when [onFirstJoin]'s listener is told false: true if this start asks Android for nothing and the window about the dash is still to come (the dash not
+     * seen, the radio off, no name and no list). It means nothing for a dash already approved.
+     */
+    val windowLater: Boolean get() = false
+
+    /**
      * [listener] is told, on any thread, by the starts that ask Android for nothing because the one time for this switch-on is gone (true), and by the
      * others (false); it replaces the one before.
      */
@@ -221,6 +227,9 @@ internal class WifiDashLinkUp(
 
     @Volatile private var firstJoinListener: ((Boolean) -> Unit)? = null
 
+    @Volatile override var windowLater = false
+        private set
+
     override fun onFirstJoin(listener: (Boolean) -> Unit) {
         firstJoinListener = listener
     }
@@ -242,8 +251,9 @@ internal class WifiDashLinkUp(
 
     /** What the listeners hear of this start: whether Android is about to ask the rider ([seen]), and whether nothing is left to ask. */
     private fun tellWhatIsAsked(known: String?, firstApproval: Boolean, seen: Boolean) {
-        firstJoinListener?.invoke(seen)
         spent = firstApproval && !seen && askSpent(known)
+        windowLater = firstApproval && !seen && !spent
+        firstJoinListener?.invoke(seen)
         askSpentListener?.invoke(spent)
         nameUnseenListener?.invoke(firstApproval && !seen && known == null && !pairing.scanReadable)
     }
@@ -315,6 +325,7 @@ internal class WifiDashLinkUp(
             sightingWatch?.cancel()
             sightingWatch = null
             waitingForSighting = false
+            windowLater = true
             firstJoinListener?.invoke(false)
             if (!radioOffSaid) joining.log("the phone's Wi-Fi is off: no request for the dash's network until it is on")
             radioOffSaid = true
@@ -507,6 +518,7 @@ internal class WifiDashLinkUp(
             return
         }
         if (reported != null && reported != pairing.ssid) pairing.remember(reported)
+        windowLater = false
         firstJoinListener?.invoke(false)
         onReady(ssid, network())
     }

@@ -80,7 +80,62 @@ class AndroidAutoHoldTest {
     }
 
     @Test
-    fun `the phone's Wi-Fi off starts Android Auto`() = released(ProjectionEvent.WifiRadio(false))
+    fun `the phone's Wi-Fi off, with the window still to come, holds`() {
+        var state = held()
+        for (event in listOf(ProjectionEvent.WifiRadio(false), ProjectionEvent.DashFirstJoin(false, later = true), ProjectionEvent.DashChanged(DashLink.DROPPED))) {
+            val step = ProjectionMachine.step(state, event)
+            assertTrue("$event", step.state.aaHeld)
+            assertFalse("$event", start in step.effects)
+            state = step.state
+        }
+    }
+
+    @Test
+    fun `tries that ask nothing keep Android Auto held until the window is asked, and its refusal starts it`() {
+        var state = held()
+        repeat(3) {
+            state = after(
+                ProjectionEvent.DashFirstJoin(false, later = true), ProjectionEvent.DashChanged(DashLink.DROPPED), ProjectionEvent.DashRetryDue,
+                from = state,
+            ).state
+            assertTrue(state.aaHeld)
+        }
+        val asking = after(ProjectionEvent.DashFirstJoin(true), from = state).state
+        assertTrue(asking.aaHeld)
+
+        val refused = ProjectionMachine.step(asking, ProjectionEvent.DashChanged(DashLink.DROPPED))
+
+        assertFalse(refused.state.aaHeld)
+        assertEquals(listOf(cancel, start), refused.effects.take(2))
+    }
+
+    @Test
+    fun `while the window is still to come, the other ends of the wait still count`() {
+        val waiting = after(ProjectionEvent.DashFirstJoin(false, later = true), ProjectionEvent.DashChanged(DashLink.DROPPED), from = held()).state
+        val ends = listOf(
+            ProjectionEvent.AndroidAutoHoldOver, ProjectionEvent.NetworkServer(true), ProjectionEvent.BikeNetworkAvailable,
+            ProjectionEvent.DashChanged(DashLink.READY), ProjectionEvent.DashChanged(DashLink.TAKEN), ProjectionEvent.DashChanged(DashLink.NAME_NEEDED),
+            // Nothing left that REau asks for, or the dash approved meanwhile.
+            ProjectionEvent.DashFirstJoin(false),
+        )
+        for (event in ends) {
+            val step = ProjectionMachine.step(waiting, event)
+            assertFalse("$event", step.state.aaHeld)
+            assertFalse("$event", step.state.aaWindowLater)
+            assertEquals("$event", 1, step.effects.count { it == start })
+        }
+    }
+
+    @Test
+    fun `not held, a window still to come changes nothing at all`() {
+        val running = after(ProjectionEvent.Start, ProjectionEvent.Prepared).state
+        for (from in listOf(running, after(ProjectionEvent.DashChanged(DashLink.DROPPED), from = running).state, after(ProjectionEvent.AndroidAutoHoldOver, from = held()).state)) {
+            assertEquals(
+                ProjectionMachine.step(from, ProjectionEvent.DashFirstJoin(false)),
+                ProjectionMachine.step(from, ProjectionEvent.DashFirstJoin(false, later = true)),
+            )
+        }
+    }
 
     @Test
     fun `a try held back for a quiet dash starts Android Auto`() = released(ProjectionEvent.DashHeld)
@@ -234,6 +289,7 @@ class AndroidAutoHoldTest {
         assertTrue(java.io.File(src + "ProjectionService.kt").readText().contains("override fun dashMayAsk(): Boolean = sides?.dashMayAsk() ?: false"))
         val live = java.io.File(src + "LiveSides.kt").readText()
         assertTrue(live.contains("override fun dashMayAsk(): Boolean = setup.card == null && linkUp.mayAsk"))
+        assertTrue(live.contains("up.onFirstJoin { report(ProjectionEvent.DashFirstJoin(it, later = up.windowLater)) }"))
         assertTrue(live.contains("up.onAskSpent { report(ProjectionEvent.DashAskSpent(it)) }"))
         // The rider's "Try again" goes the other way: from the screen to the link, and the dash is tried at once.
         assertTrue(live.contains("private val askAgainListener: () -> Unit = { if (linkUp.askAgain()) report(ProjectionEvent.DashSighted) }"))

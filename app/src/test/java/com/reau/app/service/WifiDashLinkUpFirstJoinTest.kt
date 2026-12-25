@@ -528,4 +528,111 @@ class WifiDashLinkUpFirstJoinTest {
             wifi.value = WifiState()
         }
     }
+
+    // ── the link and the machine together: Android Auto waits for a window that only comes later ([AndroidAutoHold]) ─
+
+    /** The projection switched on with this link, fed the way [LiveSides] feeds the machine. */
+    private inner class Ride(private val pairing: Pairing, var radio: Boolean = true) {
+        var state = Projection()
+        val effects = mutableListOf<ProjectionEffect>()
+        private val up = WifiDashLinkUp(scope, wifi, { null }, { ssid, _, prefix -> connects += ssid to prefix }, {}, pairing, { radio })
+
+        init {
+            up.onWifiRadio { say(ProjectionEvent.WifiRadio(it)) }
+            up.onFirstJoin { say(ProjectionEvent.DashFirstJoin(it, later = up.windowLater)) }
+            say(ProjectionEvent.Start)
+            if (up.mayAsk) say(ProjectionEvent.FirstApprovalAhead)
+            say(ProjectionEvent.Prepared)
+            start()
+        }
+
+        fun say(event: ProjectionEvent) {
+            val step = ProjectionMachine.step(state, event)
+            state = step.state
+            effects += step.effects
+        }
+
+        private fun start() = up.start({ _, _ -> }, { say(ProjectionEvent.DashChanged(WifiDashLinkUp.linkAfterFailure(it))) })
+
+        fun retry() {
+            wifi.value = WifiState()
+            say(ProjectionEvent.DashRetryDue)
+            start()
+        }
+
+        fun refuse() {
+            wifi.value = WifiState(WifiConnStatus.ERROR, ssid = pairing.ssid, error = "cancelled")
+        }
+
+        val androidAutoStarts get() = effects.count { it == ProjectionEffect.StartAndroidAuto }
+        val limits get() = effects.filterIsInstance<ProjectionEffect.StartAndroidAutoHold>()
+    }
+
+    /** Held with nothing asked over two tries; [comes] brings the window on; its refusal starts Android Auto, once, with one limit from the switch-on. */
+    private fun heldUntilTheWindow(ride: Ride, comes: () -> Unit) {
+        ride.retry()
+        assertEquals("nothing is asked yet", emptyList<Pair<String, Boolean>>(), connects)
+        assertEquals("and Android Auto waits", 0, ride.androidAutoStarts)
+        assertEquals(true, ride.state.aaHeld)
+
+        comes()
+        ride.retry()
+        assertEquals("the window is asked for", 1, connects.size)
+        assertEquals("and is not covered", 0, ride.androidAutoStarts)
+        assertEquals(true, ride.state.dashFirstJoin)
+
+        ride.refuse()
+        assertEquals(1, ride.androidAutoStarts)
+        assertEquals("one limit, counted from the switch-on", listOf(ProjectionEffect.StartAndroidAutoHold(AndroidAutoHold.LIMIT_MS)), ride.limits)
+    }
+
+    @Test
+    fun `the dash away at the switch-on holds Android Auto until the window has been answered`() {
+        val pairing = Pairing(joinedSsid = "", dashInScan = false)
+        heldUntilTheWindow(Ride(pairing)) { pairing.dashInScan = true }
+    }
+
+    @Test
+    fun `the phone's Wi-Fi off at the switch-on holds Android Auto until the window has been answered`() {
+        val ride = Ride(Pairing(joinedSsid = ""), radio = false)
+        heldUntilTheWindow(ride) { ride.radio = true }
+    }
+
+    @Test
+    fun `no name and no list holds Android Auto until the typed name is asked for`() {
+        val pairing = Pairing(joinedSsid = "", ssid = "", dashInScan = false, scanReadable = false)
+        heldUntilTheWindow(Ride(pairing)) {
+            pairing.ssid = "RE_AB12_345678"
+            pairing.enteredName = "RE_AB12_345678"
+        }
+    }
+
+    @Test
+    fun `the limit starts Android Auto with the window still to come, and no new wait is made after it`() {
+        val pairing = Pairing(joinedSsid = "", dashInScan = false)
+        val ride = Ride(pairing)
+
+        ride.say(ProjectionEvent.AndroidAutoHoldOver)
+        ride.retry()
+        pairing.dashInScan = true
+        ride.retry()
+
+        assertEquals(1, ride.androidAutoStarts)
+        assertEquals(false, ride.state.aaHeld)
+        assertEquals(1, ride.limits.size)
+    }
+
+    @Test
+    fun `a dash approved starts Android Auto at once, with the dash away or the Wi-Fi off`() {
+        for (radio in listOf(true, false)) {
+            val ride = Ride(Pairing(joinedSsid = "RE_AB12_345678", dashInScan = false), radio)
+
+            assertEquals(ProjectionEffect.StartAndroidAuto, ride.effects[1])
+            assertEquals(1, ride.androidAutoStarts)
+            assertEquals(false, ride.state.aaHeld)
+            assertEquals(false, ride.state.aaWindowLater)
+            assertEquals(emptyList<ProjectionEffect.StartAndroidAutoHold>(), ride.limits)
+            wifi.value = WifiState()
+        }
+    }
 }

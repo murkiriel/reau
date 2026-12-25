@@ -406,7 +406,7 @@ internal class LiveSides(
         com.reau.app.dash.DashSighting.listener = sightingListener
         WifiRadio.listener = radioListener
         up.onWifiRadio(radioListener)
-        up.onFirstJoin { report(ProjectionEvent.DashFirstJoin(it)) }
+        up.onFirstJoin { report(ProjectionEvent.DashFirstJoin(it, later = up.windowLater)) }
         up.onAskSpent { report(ProjectionEvent.DashAskSpent(it)) }
         up.onNameUnseen { report(ProjectionEvent.DashNameUnseen(it)) }
         session.onBindResult = { network, refused -> up.onBindResult?.invoke(network, refused) }

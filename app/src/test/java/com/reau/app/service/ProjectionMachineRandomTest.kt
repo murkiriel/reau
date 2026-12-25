@@ -29,7 +29,7 @@ class ProjectionMachineRandomTest {
         add(ProjectionEvent.DashSighted)
         add(ProjectionEvent.WifiRadio(true)); add(ProjectionEvent.WifiRadio(false))
         add(ProjectionEvent.WifiOffWaitOver)
-        add(ProjectionEvent.DashFirstJoin(true)); add(ProjectionEvent.DashFirstJoin(false))
+        add(ProjectionEvent.DashFirstJoin(true)); add(ProjectionEvent.DashFirstJoin(false)); add(ProjectionEvent.DashFirstJoin(false, later = true))
         add(ProjectionEvent.FirstApprovalAhead); add(ProjectionEvent.AndroidAutoHoldOver); add(ProjectionEvent.DashHeld)
         add(ProjectionEvent.DashAskSpent(true)); add(ProjectionEvent.DashAskSpent(false))
         add(ProjectionEvent.DashNameUnseen(true)); add(ProjectionEvent.DashNameUnseen(false))
@@ -61,6 +61,7 @@ class ProjectionMachineRandomTest {
     @Test
     fun `Android Auto held back is started the moment the hold ends with the projection on, and not before`() = everySequence(29) { before, _, step, where ->
         if (step.state.aaHeld) assertFalse(where, ProjectionEffect.StartAndroidAuto in step.effects)
+        if (!step.state.aaHeld) assertFalse(where, step.state.aaWindowLater)
         if (before.aaHeld && before.phase == Phase.RUNNING && step.state.phase == Phase.RUNNING && !step.state.aaHeld) {
             assertTrue("$where: ${step.effects}", ProjectionEffect.StartAndroidAuto in step.effects)
         }
