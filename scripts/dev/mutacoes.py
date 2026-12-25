@@ -21260,5 +21260,16 @@ MUTATIONS += [
      "?.takeIf { it > 0 || (toStep ?: 0) == 0 }", "", ["AapControlNavigationTest"]),
 ]
 
+# After a recalculation, the maneuver it gives back at the same distance waits less.
+_DW = MAIN + "aa/DistanceWait.kt"
+_RECALCTESTS = ["PodDistanceWaitTest", "DashManeuverDistanceTest"]
+MUTATIONS += [
+    ("Recálculo: a seta que volta igual espera o tempo inteiro", _DW, "private const val RECALCULATED_LIMIT_MS = 1_350L", "private const val RECALCULATED_LIMIT_MS = 3_100L", _RECALCTESTS),
+    ("Recálculo: outra manobra à mesma distância espera o tempo curto", _DW,
+     "it.maneuverType == said.maneuverType && it.distanceToManeuverMeters == oldMeters && !otherManeuver(it, said)", "true", _RECALCTESTS),
+    ("Recálculo: a manobra que ainda esperava volta no tempo curto", _DW,
+     "if (!before.rerouting && oldMeters == NONE) recalculatedFrom = before", "if (!before.rerouting) recalculatedFrom = before", _RECALCTESTS),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

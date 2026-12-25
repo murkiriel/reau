@@ -8,6 +8,8 @@ package com.reau.app.aa
  * - A recalculation always starts one, counted from its end: until the new route's distance comes, the arrow and the distance said are the ones of the route left behind. In the recorded rides it came
  *   within 0.1 s 48 times of 49, and within a second the other time. Android Auto can also recalculate again every second, for minutes, with nothing new said in between: the screen stays on the
  *   recalculation all that time. If nothing comes after the last one, the route goes on as it was, and its arrow is back when the time is up.
+ *   When that is the very maneuver and distance of before the recalculation, and they were not waiting themselves, the wait is shorter ([RECALCULATED_LIMIT_MS]): the route most likely went on as it was. In the recorded rides Android Auto
+ *   recalculated again within 1.3 s in 487 of 490 times, so the compass does not give way between two of those.
  * - It ends with a distance other than the old one and other than 0 (Android Auto says 0 for a count that has not begun), with one that is not worth waiting past, whatever it says ([settle]), or when the
  *   time is up ([limitMs]): then the guidance is taken as it is.
  * - The distance can also come first, a second ahead of its maneuver: it goes up by itself, with the old maneuver still on. The maneuver that comes within [AHEAD_MS] of a rise of more than [RISE_M] has its
@@ -33,7 +35,11 @@ internal abstract class DistanceWait(private val limitMs: Long) {
     /** Whether no distance has come since a recalculation: the one said is of the route left behind. */
     private var leftBehind = false
 
+    /** The guidance said before the recalculation, until another maneuver comes or its wait is over; null with none, or with one that was still waiting for its distance. */
+    private var recalculatedFrom: NavGuidance? = null
+
     fun reset() {
+        recalculatedFrom = null
         said = NavGuidance.INACTIVE
         oldMeters = NONE
         roseAtMs = NEVER
@@ -44,10 +50,19 @@ internal abstract class DistanceWait(private val limitMs: Long) {
         val before = said
         said = g
         when {
-            !g.active -> oldMeters = NONE
-            g.rerouting -> oldMeters = g.distanceToManeuverMeters.coerceAtLeast(NONE)
+            !g.active -> {
+                oldMeters = NONE
+                recalculatedFrom = null
+            }
+            g.rerouting -> {
+                if (!before.rerouting && oldMeters == NONE) recalculatedFrom = before
+                oldMeters = g.distanceToManeuverMeters.coerceAtLeast(NONE)
+            }
             before.rerouting -> sinceMs = now
-            else -> note(before, g, now)
+            else -> {
+                if (oldMeters == NONE || recalculatedFrom?.let { otherManeuver(it, g) } == true) recalculatedFrom = null
+                note(before, g, now)
+            }
         }
         noteRise(before, g, now)
         if (g.rerouting || oldMeters == NONE) return false
@@ -82,8 +97,18 @@ internal abstract class DistanceWait(private val limitMs: Long) {
         leftBehind = g.rerouting || leftBehind && up == 0
     }
 
-    /** How long the wait going on lasts at most. The short time is for the distance that came ahead: a 0 said before it is over is a count that has not begun, and waits like any other. */
-    private fun limit(): Long = if (ahead && said.distanceToManeuverMeters == oldMeters) AHEAD_LIMIT_MS else limitMs
+    /**
+     * How long the wait going on lasts at most. The short times are for the distance that came ahead, and for the maneuver a recalculation gives back: a 0 said before they are over is a count that has
+     * not begun, and waits like any other.
+     */
+    private fun limit(): Long = when {
+        said.distanceToManeuverMeters != oldMeters -> limitMs
+        ahead -> AHEAD_LIMIT_MS
+        recalculatedFrom?.let {
+            it.maneuverType == said.maneuverType && it.distanceToManeuverMeters == oldMeters && !otherManeuver(it, said)
+        } == true -> RECALCULATED_LIMIT_MS
+        else -> limitMs
+    }
 
     /** How long the wait going on has left; null with none (a recalculation's wait starts when it ends). */
     fun leftMs(now: Long): Long? = if (oldMeters == NONE || said.rerouting) null else sinceMs + limit() - now
@@ -116,6 +141,9 @@ internal abstract class DistanceWait(private val limitMs: Long) {
 
         /** What the same maneuver's distance can go up by: it is rounded, and moves with the position. */
         private const val RISE_M = 20
+
+        /** How long the maneuver a recalculation gives back waits: a little past what separated one recalculation from the next in the recorded rides. */
+        private const val RECALCULATED_LIMIT_MS = 1_350L
 
         /** A little longer than what separates a maneuver from the distance that comes with it. */
         private const val AHEAD_LIMIT_MS = 150L

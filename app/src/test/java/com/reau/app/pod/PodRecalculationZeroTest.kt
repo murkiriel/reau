@@ -117,17 +117,17 @@ class PodRecalculationZeroTest {
     }
 
     @Test
-    fun `when nothing new comes after the last one the route goes on with its arrow, a little after three seconds`() {
+    fun `when nothing new comes after the last one the route goes on with its arrow, a little after a second`() {
         going()
         val from = pod.clock.nowMs
         alternate(5)
         val end = pod.clock.nowMs
-        run(PodDistanceWait.LIMIT_MS - 100)
+        run(1_200)
         assertEquals(listOf(PodManeuverMap.RECALCULATING to 0), frames(from))
         run(300)
         assertEquals(listOf(PodManeuverMap.RECALCULATING to 0, PodManeuverMap.TURN_LEFT to 464), frames(from))
         assertEquals("what was said last is the old route", 464, said.distanceToManeuverMeters)
-        assertTrue(pod.clock.nowMs - end < 3_500)
+        assertTrue(pod.clock.nowMs - end < 1_600)
     }
 
     @Test

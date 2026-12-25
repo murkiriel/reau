@@ -560,14 +560,14 @@ class DashManeuverDistanceTest {
     }
 
     @Test
-    fun `a recalculation that ends with nothing new gives the arrow back when the time is up, or with the next distance`() {
+    fun `a recalculation that ends with nothing new gives the arrow back soon, or with the next distance`() {
         fun recalculated() {
             after(5_000, g(LEFT, 240))
             after(1_000, g(LEFT, 240, rerouting = true))
             after(300, g(LEFT, 240))
         }
         recalculated()
-        now += 3_099
+        now += 1_349
         assertEquals(COMPASS to 240, shown())
         now += 1
         assertEquals("the same route goes on", LEFT_ARROW to 240, shown())

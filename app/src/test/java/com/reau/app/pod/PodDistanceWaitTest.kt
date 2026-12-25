@@ -543,16 +543,29 @@ class PodDistanceWaitTest {
     }
 
     @Test
-    fun `a recalculation that ends with nothing new gives the arrow back when the time is up, counted from the last end`() {
+    fun `a recalculation that ends with nothing new gives the arrow back soon, counted from the last end`() {
         adapter.screen(g(7, 250))
         val status = after(1_000, g(7, 250, rerouting = true))
         repeat(3) {
             after(1_000, g(7, 250, rerouting = true))
             after(1_100, g(7, 250))
         }
-        assertEquals("the loop is told", PodDistanceWait.LIMIT_MS, adapter.waitLeftMs())
-        assertEquals(status, later(PodDistanceWait.LIMIT_MS - 1))
+        assertEquals("the loop is told", 1_350L, adapter.waitLeftMs())
+        assertEquals(status, later(1_349))
         assertEquals("the same route goes on", arrow(7) to 250, later(1).shown())
+    }
+
+    @Test
+    fun `after a recalculation another maneuver at the same distance waits the whole time`() {
+        for (other in listOf(g(8, 250), g(7, 250, road = "B"))) {
+            adapter.reset()
+            adapter.screen(g(7, 250, road = "A"))
+            val status = after(1_000, g(7, 250, road = "A", rerouting = true))
+            assertEquals(status, after(300, g(7, 250, road = "A")))
+            assertEquals(status, after(40, other.copy(road = other.road.ifEmpty { "A" })))
+            assertEquals(status, later(PodDistanceWait.LIMIT_MS - 41))
+            assertEquals(250, later(1).shown().second)
+        }
     }
 
     @Test
