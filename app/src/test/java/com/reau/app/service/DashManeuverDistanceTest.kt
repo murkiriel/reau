@@ -629,6 +629,15 @@ class DashManeuverDistanceTest {
     }
 
     @Test
+    fun `a distance said again during a recalculation that began in a wait leaves the wait after it`() {
+        turnAt(240)
+        after(100, g(RIGHT, 240, rerouting = true))
+        session.onDistanceSettled()
+        after(300, g(RIGHT, 240))
+        assertEquals("the turn has no distance of its own yet", COMPASS to 240, shown())
+    }
+
+    @Test
     fun `a recalculation before any distance keeps the compass until the first one`() {
         after(0, g(LEFT, -1))
         after(1_000, g(LEFT, -1, rerouting = true))
