@@ -202,10 +202,13 @@ class ProjectionEndToEndTest {
         assertTrue(ProjectionService.projection.value.streaming)
 
         // The session is streaming, not only ready: the projection flag (05 56 55) goes out. It is a latch ("send only what changed", always on): said when the projection starts
-        // and reaffirmed every 2 s, the video being what keeps it alive.
-        Thread.sleep(2_000)
-        val keepAlives = dash.receivedSinceHandshake().count { it.type == 0x05 && it.sub == 0x56 && it.value.firstOrNull() == 0x55.toByte() }
-        assertTrue("projection flag said as a latch: $keepAlives", keepAlives in 1..3)
+        // and reaffirmed every 1.5 to 2 s (SendOnChange.REFRESH_MS, asked every 250 ms), the video being what keeps it alive. Counted in a window of its own, not since the
+        // handshake: how long the start takes is not this test's. Two to five in six seconds: none at all fails, and so does one a second.
+        fun flags() = dash.receivedSinceHandshake().count { it.type == 0x05 && it.sub == 0x56 && it.value.firstOrNull() == 0x55.toByte() }
+        val before = flags()
+        Thread.sleep(FLAG_WINDOW_MS)
+        val keepAlives = flags() - before
+        assertTrue("projection flag said as a latch: $keepAlives in ${FLAG_WINDOW_MS / 1000} s", keepAlives in 2..5)
     }
 
     /** The fit chosen in the settings is where Android Auto's picture lands on the dash: decoded and checked. */
@@ -665,6 +668,7 @@ class ProjectionEndToEndTest {
         /** What is added to [QuietGrace.GRACE_MS] for the app's look at the end of the wait, the join and the first keyframe. */
         const val RETRY_SLACK_MS = 30_000L
         const val MAX_GAP_MS = 1_000L
+        const val FLAG_WINDOW_MS = 6_000L
 
         /** 8 frames a second held for a second and a half, what [flowing] asks for; Android Auto's fake sends 15. */
         const val FLOW_WINDOW_MS = 1_500L
