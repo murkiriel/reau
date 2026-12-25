@@ -695,7 +695,7 @@ class MainActivity : ComponentActivity() {
         }
         val phase = p.phase
         RideDiagnostics.log("ui", if (phase == Phase.STOPPED) "the rider switched the projection on" else "the rider switched the projection off")
-        if (phase == Phase.STOPPED) start(card = false) else ProjectionService.stop(this)
+        if (phase == Phase.STOPPED) { quickStartPending = true; start(card = false) { quickStartPending = false } } else ProjectionService.stop(this)
     }
 
     // The launcher shortcut and the Quick Settings tile (QuickStart) arrive here: REau opens and, if it is off, switches on.

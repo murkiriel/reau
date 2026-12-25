@@ -109,6 +109,13 @@ class QuickStartTest {
     }
 
     @Test
+    fun `a tap on Ligar is kept as a pending request until its start has run, so a recreation in between asks again`() {
+        val main = File(src, "main/java/com/reau/app/MainActivity.kt").readText()
+        val toggle = main.substringAfter("private fun toggle(p: Projection) {").substringBefore("\n    }")
+        assertTrue(toggle, "if (phase == Phase.STOPPED) { quickStartPending = true; start(card = false) { quickStartPending = false } } else ProjectionService.stop(this)" in toggle)
+    }
+
+    @Test
     fun `the tile and the shortcut are still there for a locked phone to open the app`() {
         val manifest = File(src, "main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("android:name=\".service.QuickStartTile\""))

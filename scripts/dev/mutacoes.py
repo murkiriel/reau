@@ -20847,6 +20847,10 @@ MUTATIONS += [
      'LifecycleEventEffect(Lifecycle.Event.ON_STOP) { suggest() }', 'LifecycleEventEffect(Lifecycle.Event.ON_STOP) { }', ['SavePairingTest']),
     ('Item 24 (sugestão): nome digitado nunca é contado como digitado', MAIN + "ui/WifiScreen.kt",
      'SuggestWhenLeft { typed.isNotBlank() }', 'SuggestWhenLeft { false }', ['SavePairingTest']),
+    ('Item 68: o toque em Ligar não fica pendente e se perde na recriação', MAIN + "MainActivity.kt",
+     '{ quickStartPending = true; start(card = false) { quickStartPending = false } }', 'start(card = false)', ["QuickStartTest"]),
+    ('Item 68: o toque em Ligar fica pendente depois de partir e liga de novo', MAIN + "MainActivity.kt",
+     'start(card = false) { quickStartPending = false } }', 'start(card = false) }', ["QuickStartTest"]),
 ]
 
 
