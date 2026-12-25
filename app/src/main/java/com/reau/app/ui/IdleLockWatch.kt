@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
+import com.reau.app.data.LockModeNotice
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.service.IdleLock
 import com.reau.app.service.LockLog
@@ -54,28 +55,22 @@ internal class IdleLockWatch(private val activity: ComponentActivity, private va
     }
 
     /**
-     * A notice of REau opened over the screen, or was answered (the lock mode's dialog): while it is up the count does not run out (the lock would take the screen under it);
-     * when it goes the count begins again from that moment.
+     * A notice of REau opened over the screen, or was answered (the lock mode's dialog): while it is up the screen's timeout does not run the count out (the lock would take
+     * the screen under it), only a notice forgotten open does ([IdleLock.Count]); when it goes the count begins again from that moment.
      */
     fun noticeUp(up: Boolean) {
         if (noticeUp == up) return
         noticeUp = up
         val running = count ?: return
-        if (up) {
-            running.hold()
-            expiry?.let { main.removeCallbacks(it) }
-            expiry = null
-        } else {
-            running.release(SystemClock.elapsedRealtime())
-            schedule()
-        }
+        if (up) running.hold(SystemClock.elapsedRealtime()) else running.release(SystemClock.elapsedRealtime())
+        schedule()
     }
 
     /** Any touch of the rider on the window (the activity's onUserInteraction): the count begins again. */
     fun touched() {
         val running = count ?: return
         running.touch(SystemClock.elapsedRealtime())
-        if (!running.held) schedule()
+        schedule()
     }
 
     private fun evaluate() {
@@ -89,7 +84,7 @@ internal class IdleLockWatch(private val activity: ComponentActivity, private va
         val read = runCatching { systemTimeout() }
             .onFailure { RideDiagnostics.log(ScreenLock.TAG, LockLog.warnLine("reading the screen timeout", it)) }
         val timeout = IdleLock.timeoutMs(read.getOrDefault(IdleLock.DEFAULT_SYSTEM_MS))
-        count = IdleLock.Count(timeout, SystemClock.elapsedRealtime()).also { if (noticeUp) it.hold() }
+        count = IdleLock.Count(timeout, SystemClock.elapsedRealtime()).also { if (noticeUp) it.hold(SystemClock.elapsedRealtime()) }
         keep.want(SOURCE)
         RideDiagnostics.log(ScreenLock.TAG, IdleLock.onLine(timeout))
         schedule()
@@ -111,17 +106,22 @@ internal class IdleLockWatch(private val activity: ComponentActivity, private va
     private fun schedule() {
         expiry?.let { main.removeCallbacks(it) }
         val running = count ?: return
-        if (running.held) return
         val next = Runnable { fire() }
         expiry = next
         main.postDelayed(next, running.msUntilExpiry(SystemClock.elapsedRealtime()))
     }
 
-    /** The count ran out: REau's lock takes the screen (which stops the count, as `locked`). Not yet, if a touch moved it. */
+    /**
+     * The count ran out: REau's lock takes the screen (which stops the count, as `locked`). Not yet, if a touch moved it. With a notice still held up, it was forgotten: it
+     * is closed first, unread ([LockModeNotice.forgotten]), and this entry does not count as the rider knowing the lock.
+     */
     private fun fire() {
         expiry = null
         val running = count ?: return
-        if (running.expired(SystemClock.elapsedRealtime())) mode.enter(ScreenLock.Entry.IDLE) else schedule()
+        if (!running.expired(SystemClock.elapsedRealtime())) return schedule()
+        val forgotten = running.held
+        if (forgotten) LockModeNotice.forgotten(activity.applicationContext)
+        mode.enter(ScreenLock.Entry.IDLE, learnt = !forgotten)
     }
 
     private companion object {

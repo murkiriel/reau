@@ -266,7 +266,7 @@ class ScreenKeepIsWiredTest {
 
     @Test
     fun `an entry that fails half way never leaves the mode over the lock screen with it off`() {
-        val enter = source("ui/ScreenLockMode.kt").substringAfter("fun enter(entry: ScreenLock.Entry = ScreenLock.Entry.BUTTON) {").substringBefore("/** REau is in front again")
+        val enter = source("ui/ScreenLockMode.kt").substringAfter("fun enter(entry: ScreenLock.Entry = ScreenLock.Entry.BUTTON, learnt: Boolean = true) {").substringBefore("/** REau is in front again")
         assertTrue("set next to the flag, after what can throw", "overTheLock = entry == ScreenLock.Entry.KEEP\n        active = true" in enter)
         assertEquals("and only there", 1, Regex("overTheLock = ").findAll(enter).count())
     }
@@ -303,7 +303,7 @@ class ScreenKeepIsWiredTest {
     fun `each entry of the mode draws its screen from nothing, whatever the turn of the main thread it went out and in`() {
         val mode = source("ui/ScreenLockMode.kt")
         assertTrue("the screen is keyed by the entries' count", "if (active) key(entries) { ScreenLockScreen(this@ScreenLockMode) }" in mode)
-        val enter = mode.substringAfter("fun enter(entry: ScreenLock.Entry = ScreenLock.Entry.BUTTON) {").substringBefore("/** REau is in front again")
+        val enter = mode.substringAfter("fun enter(entry: ScreenLock.Entry = ScreenLock.Entry.BUTTON, learnt: Boolean = true) {").substringBefore("/** REau is in front again")
         assertTrue("counted at the entry, with the mode on, before the screen is shown", enter.indexOf("entries++") in 0 until enter.indexOf("active = true"))
         assertTrue("the guard of an entry that does not happen comes first", enter.indexOf("if (active ||") < enter.indexOf("entries++"))
     }

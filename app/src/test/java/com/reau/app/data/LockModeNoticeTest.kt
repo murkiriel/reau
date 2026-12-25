@@ -304,6 +304,40 @@ class LockModeNoticeTest {
     }
 
     @Test
+    fun `how it works forgotten on the screen is closed and not counted, comes at a later opening, and three readings are still the most`() {
+        val phone = Phone(listed = true)
+        phone.open()
+        phone.panel()
+        LockModeNotice.forgotten(phone.book)
+        assertNull("closed", LockModeNotice.pending.value)
+        assertEquals("not spent", 0, phone.book.howCount())
+        phone.panel()
+        assertNull("not again in this opening", LockModeNotice.pending.value)
+        val shown = (1..4).map {
+            phone.open()
+            phone.panel()
+            phone.answer()
+        }
+        assertEquals(listOf(Kind.HOW, Kind.HOW, Kind.HOW, null), shown)
+    }
+
+    @Test
+    fun `the other notices forgotten on the screen stay due`() {
+        val phone = Phone(listed = true)
+        phone.book.autoOnAt(died)
+        phone.open()
+        LockModeNotice.forgotten(phone.book)
+        assertNull(LockModeNotice.pending.value)
+        phone.open()
+        assertEquals(Kind.AUTO_ON, phone.answer())
+        phone.book.cleanedAt(died)
+        phone.open()
+        LockModeNotice.forgotten(phone.book)
+        phone.open()
+        assertEquals(Kind.CLEANED, LockModeNotice.pending.value)
+    }
+
+    @Test
     fun `the exit history's automatic turning on goes over how it works by the same rule`() {
         val notice = File(main + "data/LockModeNotice.kt").readText()
         val auto = notice.between("fun autoOn(context: Context", "fun cleanedLine(")

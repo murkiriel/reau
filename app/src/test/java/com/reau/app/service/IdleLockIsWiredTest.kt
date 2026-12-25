@@ -47,7 +47,7 @@ class IdleLockIsWiredTest {
     @Test
     fun `when it runs out REau's lock takes the screen by the idle entry, and the conditions come from the button's own`() {
         val fire = watch.substringAfter("private fun fire()")
-        assertTrue(fire, "if (running.expired(SystemClock.elapsedRealtime())) mode.enter(ScreenLock.Entry.IDLE) else schedule()" in fire)
+        assertTrue(fire, "if (!running.expired(SystemClock.elapsedRealtime())) return schedule()" in fire && "mode.enter(ScreenLock.Entry.IDLE, learnt = !forgotten)" in fire)
         val evaluate = watch.substringAfter("private fun evaluate()").substringBefore("private fun start()")
         assertTrue(evaluate, "IdleLock.offReason(switchOn, p.phase, p.dash, resumed, mode.active)" in evaluate)
         assertTrue("the lock mode tells it of every entry and exit", source("ui/ScreenLockMode.kt").count { it == '\n' } > 0 && "onChange?.invoke()" in source("ui/ScreenLockMode.kt"))
@@ -73,9 +73,22 @@ class IdleLockIsWiredTest {
         assertTrue(host, "DisposableEffect(open) {" in host && "idleWatch.noticeUp(open)" in host && "onDispose { idleWatch.noticeUp(false) }" in host)
         assertTrue(host, "val open = shown && kind != null" in host)
         val up = watch.substringAfter("fun noticeUp(up: Boolean)").substringBefore("/** Any touch")
-        assertTrue(up, "running.hold()" in up && "running.release(SystemClock.elapsedRealtime())" in up && "schedule()" in up)
-        assertTrue("held: nothing is scheduled", "if (running.held) return" in watch.substringAfter("private fun schedule()").substringBefore("private fun fire()"))
-        assertTrue("a count that begins with a notice up", "if (noticeUp) it.hold()" in watch.substringAfter("private fun start()").substringBefore("private fun stop("))
+        assertTrue(up, "running.hold(SystemClock.elapsedRealtime())" in up && "running.release(SystemClock.elapsedRealtime())" in up && "schedule()" in up)
+        assertFalse("held: still scheduled, or a forgotten notice never ends", "running.held" in watch.substringAfter("private fun schedule()").substringBefore("private fun fire()"))
+        assertFalse("a touch on a held notice moves its end too", "running.held" in watch.substringAfter("fun touched()").substringBefore("private fun evaluate()"))
+        assertTrue("a count that begins with a notice up", "if (noticeUp) it.hold(SystemClock.elapsedRealtime())" in watch.substringAfter("private fun start()").substringBefore("private fun stop("))
+    }
+
+    @Test
+    fun `a forgotten notice is closed unread before the lock goes in, and that entry does not count as the lock known`() {
+        val fire = watch.substringAfter("private fun fire()").substringBefore("private companion object")
+        assertTrue(fire, "val forgotten = running.held" in fire && "if (forgotten) LockModeNotice.forgotten(activity.applicationContext)" in fire)
+        assertTrue("closed first", fire.indexOf("LockModeNotice.forgotten(") in 0 until fire.indexOf("mode.enter("))
+        val enter = source("ui/ScreenLockMode.kt").substringAfter("fun enter(entry: ScreenLock.Entry").substringBefore("keep.want(SOURCE)")
+        assertTrue(enter, "learnt: Boolean = true" in enter && "if (learnt) {" in enter)
+        assertTrue("only what was learnt is kept", enter.indexOf("if (learnt) {") in 0 until enter.indexOf("LockModeNotice.lockUsed("))
+        // What the rider asks for (the button, over the phone's lock screen) goes in as before.
+        assertTrue("onLockScreen = { lockMode.enter() }," in source("MainActivity.kt"))
     }
 
     @Test

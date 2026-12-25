@@ -41,9 +41,10 @@ internal object IdleLock {
     fun offLine(reason: String) = "idle timer off reason=$reason"
 
     /**
-     * The count: it begins at [startMs] and a touch restarts it; it runs out [timeoutMs] after the last one. While a notice of REau is open over the screen ([hold]) it does
-     * not run out, however long it has been (30/11/2026: the lock would take the screen under the notice and leave it over the black); when the notice is answered
-     * ([release]) it begins again from that moment.
+     * The count: it begins at [startMs] and a touch restarts it; it runs out [timeoutMs] after the last one. While a notice of REau is open over the screen ([hold]) the
+     * screen's timeout does not run it out (30/11/2026: the lock would take the screen under the notice and leave it over the black), and when the notice is answered
+     * ([release]) it begins again from that moment. A notice forgotten open, with no touch for [MAX_TIMEOUT_MS], runs it out all the same, so the phone is not left lit
+     * and unlocked in the pocket: whoever reads [held] then closes the notice before the lock goes in.
      */
     class Count(private val timeoutMs: Long, startMs: Long) {
         private var lastTouchMs = startMs
@@ -52,9 +53,10 @@ internal object IdleLock {
         var held = false
             private set
 
-        /** A notice of REau opened over the screen: the count stops running out. */
-        fun hold() {
+        /** A notice of REau opened over the screen at [nowMs]: from here only [MAX_TIMEOUT_MS] with no touch runs the count out. */
+        fun hold(nowMs: Long) {
             held = true
+            lastTouchMs = nowMs
         }
 
         /** The notice closed at [nowMs]: the count begins again from here. */
@@ -69,9 +71,9 @@ internal object IdleLock {
         }
 
         /** How long until it runs out, from [nowMs]; 0 when it has. */
-        fun msUntilExpiry(nowMs: Long): Long = (timeoutMs - (nowMs - lastTouchMs)).coerceAtLeast(0L)
+        fun msUntilExpiry(nowMs: Long): Long = ((if (held) MAX_TIMEOUT_MS else timeoutMs) - (nowMs - lastTouchMs)).coerceAtLeast(0L)
 
-        fun expired(nowMs: Long): Boolean = !held && msUntilExpiry(nowMs) == 0L
+        fun expired(nowMs: Long): Boolean = msUntilExpiry(nowMs) == 0L
     }
 
     /**

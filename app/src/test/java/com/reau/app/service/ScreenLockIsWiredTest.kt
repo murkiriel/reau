@@ -28,7 +28,7 @@ class ScreenLockIsWiredTest {
         return rest.substringBefore(end)
     }
 
-    private val enterMode get() = mode.between("fun enter(entry: ScreenLock.Entry = ScreenLock.Entry.BUTTON) {", "/** The activity left the front")
+    private val enterMode get() = mode.between("fun enter(entry: ScreenLock.Entry = ScreenLock.Entry.BUTTON, learnt: Boolean = true) {", "/** The activity left the front")
 
     @Test
     fun `the window keeps the screen on while the mode lasts and lets it go on the way out`() {

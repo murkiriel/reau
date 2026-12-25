@@ -154,13 +154,27 @@ object LockModeNotice {
         now.value = kind
     }
 
-    /** The "how it works" on the screen was covered with no answer: the count it took goes back, unless the count was changed meanwhile (it was closed for good). */
+    /** The "how it works" on the screen was covered, or forgotten, with no answer: the count it took goes back, unless the count was changed meanwhile (it was closed for good). */
     private fun uncountHow(book: Book) {
         val counted = howCountedAt ?: return
         howCountedAt = null
         if (book.howCount() != counted) return
         book.howUncounted(counted - 1)
-        runCatching { RideDiagnostics.log("ui", "lock mode notice covered: how, not counted (${book.howCount()} of $MAX_HOW)") }
+        runCatching { RideDiagnostics.log("ui", "lock mode notice not read: how, not counted (${book.howCount()} of $MAX_HOW)") }
+    }
+
+    /**
+     * The notice on the screen was left there with no touch until the idle count closed it ([com.reau.app.ui.IdleLockWatch]): it goes without being answered, so nothing
+     * of it is spent ("how it works" gives its count back; the others stay kept as due and come at a later opening).
+     */
+    fun forgotten(context: Context) = forgotten(Book.open(context))
+
+    @Synchronized
+    internal fun forgotten(book: Book) {
+        val kind = now.value ?: return
+        if (kind == Kind.HOW) uncountHow(book)
+        now.value = null
+        runCatching { RideDiagnostics.log("ui", "lock mode notice closed untouched: ${kind.name.lowercase()}") }
     }
 
     /**

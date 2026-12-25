@@ -251,8 +251,11 @@ internal class ScreenLockMode(
     /** Told after the mode goes in or out (the idle count follows it). */
     var onChange: (() -> Unit)? = null
 
-    /** In, only with the projection on: the button ([ScreenLock.Entry.BUTTON]) or the idle count running out ([ScreenLock.Entry.IDLE]). */
-    fun enter(entry: ScreenLock.Entry = ScreenLock.Entry.BUTTON) {
+    /**
+     * In, only with the projection on: the button ([ScreenLock.Entry.BUTTON]) or the idle count running out ([ScreenLock.Entry.IDLE]). [learnt]: false for the count that
+     * closed a forgotten notice, so the rider who did not read it is not taken to know the lock.
+     */
+    fun enter(entry: ScreenLock.Entry = ScreenLock.Entry.BUTTON, learnt: Boolean = true) {
         if (active || !ScreenLock.available(ProjectionService.projection.value.phase != Phase.STOPPED)) return
         state.enter(SystemClock.elapsedRealtime(), entry)?.let(::log)
         entries++
@@ -264,8 +267,10 @@ internal class ScreenLockMode(
         overTheLock = entry == ScreenLock.Entry.KEEP
         active = true
         // The rider knows the lock from now on: "how it works" of the notice is not shown again (kept on the phone, off the main thread).
-        activity.lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { com.reau.app.data.LockModeNotice.lockUsed(activity.applicationContext) }
+        if (learnt) {
+            activity.lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { com.reau.app.data.LockModeNotice.lockUsed(activity.applicationContext) }
+            }
         }
         keep.want(SOURCE)
         bars(hidden = true)

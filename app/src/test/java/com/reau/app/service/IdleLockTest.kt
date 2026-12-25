@@ -70,12 +70,12 @@ class IdleLockTest {
     }
 
     @Test
-    fun `a notice of REau open holds the count, however long it stays, and the count begins again when the notice goes`() {
+    fun `a notice of REau open holds the count past the screen's timeout, and the count begins again when the notice goes`() {
         val count = IdleLock.Count(timeoutMs = 30_000L, startMs = 0L)
-        count.hold()
+        count.hold(0L)
         assertTrue(count.held)
         assertFalse("the timeout went by with the notice up: nothing runs out", count.expired(31_000L))
-        assertFalse(count.expired(10 * 60_000L))
+        assertFalse(count.expired(IdleLock.MAX_TIMEOUT_MS - 1))
         count.release(120_000L)
         assertFalse(count.held)
         assertEquals("from the moment the notice went, not from the last touch", 30_000L, count.msUntilExpiry(120_000L))
@@ -84,9 +84,22 @@ class IdleLockTest {
     }
 
     @Test
+    fun `a notice forgotten open runs the count out after the longest timeout with no touch, counted from when it opened or was last touched`() {
+        val count = IdleLock.Count(timeoutMs = 30_000L, startMs = 0L)
+        count.hold(20_000L)
+        assertEquals(IdleLock.MAX_TIMEOUT_MS, count.msUntilExpiry(20_000L))
+        assertFalse(count.expired(20_000L + IdleLock.MAX_TIMEOUT_MS - 1))
+        assertTrue(count.expired(20_000L + IdleLock.MAX_TIMEOUT_MS))
+        assertTrue("still held: the notice is to be closed", count.held)
+        count.touch(100_000L)
+        assertFalse(count.expired(100_000L + IdleLock.MAX_TIMEOUT_MS - 1))
+        assertTrue(count.expired(100_000L + IdleLock.MAX_TIMEOUT_MS))
+    }
+
+    @Test
     fun `a touch on a held count does not let it run out`() {
         val count = IdleLock.Count(timeoutMs = 30_000L, startMs = 0L)
-        count.hold()
+        count.hold(0L)
         count.touch(5_000L)
         assertFalse(count.expired(100_000L))
     }
