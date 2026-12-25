@@ -20932,5 +20932,25 @@ MUTATIONS += [
 ]
 
 
+# Limpeza das gravações: uma por vez sem espera, arquivo aberto registrado, o anel como uma gravação só.
+_LG = "Limpeza das gravações: "
+_LGF = MAIN + "data/RecordingsSpace.kt"
+_LGS = MAIN + "aa/SessionRecorder.kt"
+_LGH = MAIN + "stream/H264Recorder.kt"
+_LGO = MAIN + "data/OpenRecordings.kt"
+_LGT = ["RecordingsSpaceTest"]
+MUTATIONS += [
+    (_LG + "duas limpezas correm juntas", _LGF, "        if (!cleaning.tryLock()) return null\n", "        cleaning.tryLock()\n", _LGT),
+    (_LG + "a segunda limpeza espera a primeira", _LGF, "if (!cleaning.tryLock()) return null", "cleaning.lock()", _LGT),
+    (_LG + "a trava fica presa", _LGF, "            cleaning.unlock()\n", "", _LGT),
+    (_LG + "o arquivo aberto sai", _LGF, "files.none(OpenRecordings::holds)", "true", _LGT),
+    (_LG + "o arquivo liberado fica preso", _LGO, "files.forEach { paths.remove(it.absolutePath) }", "", _LGT),
+    (_LG + "a metade velha do anel recém-escrito sai", _LGF, "group.any { recordingOf(it) in recent }", "group.any { nowMs - it.lastModified() <= BUSY_MS }", _LGT),
+    (_LG + "as duas metades não são a mesma gravação", _LGF, 'name.removeSuffix(".1") else name', "name else name", _LGT),
+    (_LG + "a sessão não registra o arquivo", _LGS, "        com.reau.app.data.OpenRecordings.hold(file, previous)\n", "", _LGT),
+    (_LG + "o vídeo não registra o arquivo", _LGH, "        com.reau.app.data.OpenRecordings.hold(videoFile, indexFile) // Until closeFiles: no cleanup takes them\n", "", _LGT),
+    (_LG + "o vídeo não libera a parte fechada", _LGH, "        com.reau.app.data.OpenRecordings.release(videoFile, indexFile)\n", "", _LGT),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

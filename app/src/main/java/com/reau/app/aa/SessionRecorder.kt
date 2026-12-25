@@ -110,6 +110,7 @@ internal class SessionRecorder(
             bytes += size
         } catch (e: IOException) {
             closeFile()
+            com.reau.app.data.OpenRecordings.release(file, previous)
             isDone = true
             log("session recording failed: $e")
         }
@@ -176,6 +177,8 @@ internal class SessionRecorder(
 
     private fun open(): DataOutputStream {
         dir.mkdirs()
+        // Both halves for as long as this recording lives (a rollover renames one into the other): no cleanup takes them, however quiet the session is.
+        com.reau.app.data.OpenRecordings.hold(file, previous)
         // No count of recordings: they all stay until the two folders together pass their ceiling, and then the oldest go (a few short tests had
         // pushed the night ride of 24/10/2026 out of a count of three).
         com.reau.app.data.RecordingsSpace.makeRoom(dir)?.lines()?.forEach(log) // One line for each step
@@ -191,6 +194,7 @@ internal class SessionRecorder(
     private fun finish(how: String) {
         val opened = out != null
         closeFile()
+        com.reau.app.data.OpenRecordings.release(file, previous)
         isDone = true
         if (opened || how != "closed") {
             // A recording that filled up stops there: said, with how far it got (a file of 100 MB once ended 56 s before the connection did).

@@ -231,6 +231,99 @@ class RecordingsSpaceTest {
         assertTrue(File(sessions, "s2.aasession").exists())
     }
 
+    private fun names() = (video.list()!! + sessions.list()!!).sorted()
+
+    @Test
+    fun `the older half of the ring being written is in use with it, over the share and over the ceiling`() {
+        file(sessions, "live.1.aasession", 100, day)
+        file(sessions, "live.aasession", 100, 1_000)
+        assertNull(room(capKb = 50, sessionsCapKb = 50))
+        assertEquals(listOf("live.1.aasession", "live.aasession"), names())
+    }
+
+    @Test
+    fun `a ring just closed keeps both halves through a quick reconnect, and an idle one loses the older half first`() {
+        file(sessions, "s.1.aasession", 100, day)
+        file(sessions, "s.aasession", 100, 90_000)
+        assertNull(trim(capKb = 100))
+        File(sessions, "s.aasession").setLastModified(now - 3 * 60_000)
+        trim(capKb = 100)
+        assertEquals(listOf("s.aasession"), names())
+    }
+
+    @Test
+    fun `a file held open never goes, however long since its last write, and goes once released`() {
+        val ring = file(sessions, "quiet.aasession", 100, day)
+        val older = File(sessions, "quiet.1.aasession")
+        val h264 = file(video, "quiet.h264", 100, day)
+        file(video, "quiet.csv", 10, day)
+        OpenRecordings.hold(ring, older)
+        OpenRecordings.hold(h264)
+        try {
+            assertNull(room(capKb = 0, sessionsCapKb = 0))
+            assertEquals("the index goes with its video", listOf("quiet.aasession", "quiet.csv", "quiet.h264"), names())
+        } finally {
+            OpenRecordings.release(ring, older, h264)
+        }
+        room(capKb = 0, sessionsCapKb = 0)
+        assertEquals(emptyList<String>(), names())
+    }
+
+    private fun message() = com.reau.app.aa.AapMessage(2, 0x0B.toByte(), 0, 2, 2, byteArrayOf(0, 0))
+
+    @Test
+    fun `the session recorder holds its file from the first message to the close`() {
+        val recorder = com.reau.app.aa.SessionRecorder(sessions, "live", 1_000_000, { })
+        recorder.write(message())
+        recorder.snapshot()!!.close() // flushes: there are bytes to count
+        recorder.file.setLastModified(now - day)
+        assertNull(trim(capKb = 0))
+        assertTrue(recorder.file.exists())
+        recorder.close()
+        recorder.file.setLastModified(now - day)
+        trim(capKb = 0)
+        assertFalse(recorder.file.exists())
+    }
+
+    @Test
+    fun `the video recorder holds its video and index from the first keyframe to the close, a part that rolled is free`() {
+        val recorder = com.reau.app.stream.H264Recorder(video, 2, "live", rolling = true) { }
+        fun age() = video.listFiles()!!.forEach { it.setLastModified(now - day) }
+        recorder.write(byteArrayOf(1), true, 0)
+        recorder.write(byteArrayOf(1), false, 1) // the first part is complete
+        recorder.write(byteArrayOf(1), true, 2)
+        age()
+        trim(capKb = 0)
+        assertEquals(listOf("live_p02.csv", "live_p02.h264"), names())
+        recorder.close()
+        age()
+        trim(capKb = 0)
+        assertEquals(emptyList<String>(), names())
+    }
+
+    @Test
+    fun `with a cleanup already running, another one neither waits nor removes anything`() {
+        file(sessions, "s.aasession", 100, day)
+        var said: String? = "not back"
+        val other = Thread { said = room(capKb = 0, sessionsCapKb = 0) }.apply { isDaemon = true }
+        RecordingsSpace.cleaning.lock()
+        try {
+            other.start()
+            other.join(5_000)
+            assertFalse("it waited", other.isAlive)
+        } finally {
+            RecordingsSpace.cleaning.unlock()
+        }
+        assertNull(said)
+        assertEquals(listOf("s.aasession"), names())
+        room(capKb = 0, sessionsCapKb = 0)
+        assertEquals("and the lock is free after a cleanup", emptyList<String>(), names())
+        val again = Thread { room(capKb = 0, sessionsCapKb = 0) }
+        again.start()
+        again.join()
+        assertFalse(RecordingsSpace.cleaning.isLocked)
+    }
+
     @Test
     fun `the share is half of the ceiling, 512 MB in a debug build and 100 MB in a release`() {
         assertEquals(512 * mb, RecordingsSpace.sessionsCapBytes(debugBuild = true))

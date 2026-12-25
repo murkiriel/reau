@@ -1,6 +1,8 @@
 package com.reau.app.data
 
+import com.reau.app.aa.SessionRecorder
 import java.io.File
+import java.util.concurrent.locks.ReentrantLock
 
 /**
  * The recordings (`video/`, `sessions/`; optional, off by default in a release, on in a debug build) together stay under [capBytes], the oldest going
@@ -8,8 +10,8 @@ import java.io.File
  * [DiagSpace] keeps the logs under their own ceiling (200 MB in a release, 1024 MB in a debug build): the two budgets are independent. By age alone ([LogAge])
  * the recordings would, with "Nunca" chosen, never go: about 35 MB for each Android Auto connection, hundreds of MB after a few.
  *
- * A video and its index (`x.h264`, `x.csv`) go together. A recording written to in the last [BUSY_MS] is in use and stays,
- * even if that leaves the folders over. The sessions have a share of their own, half of the ceiling ([sessionsCapBytes]): when `sessions/` passes it, its
+ * A video and its index (`x.h264`, `x.csv`) go together. A recording in use stays, even if that leaves the folders over: a file a recorder holds open ([OpenRecordings]),
+ * or one written to in the last [BUSY_MS] (a ride that just ended, or a reconnect). The two halves of a session ring (`x.1.aasession`, `x.aasession`) are one recording for this. The sessions have a share of their own, half of the ceiling ([sessionsCapBytes]): when `sessions/` passes it, its
  * oldest go first, before the video sent to the dash, and only then does the ceiling of the two folders together apply, by age. Called when a recorder opens a file ([makeRoom]) and when the app starts.
  */
 object RecordingsSpace {
@@ -42,6 +44,9 @@ object RecordingsSpace {
     private const val KB = 1024L
     private val FOLDERS = listOf("video", "sessions")
 
+    // One cleanup at a time: [makeRoom] only tries it, so a recorder's thread never waits for another one's cleanup.
+    internal val cleaning = ReentrantLock()
+
     /**
      * The share of the Android Auto session recordings (`sessions/`) in the ceiling: half of [capBytes], 512 MB in a debug build, 100 MB in a release.
      * The sessions are about three quarters of what is recorded (about 240 MB for an hour of ride, against 80 MB of video sent to the dash), so without
@@ -52,6 +57,7 @@ object RecordingsSpace {
     /**
      * For a recorder about to open a file in [dir] (`video` or `sessions`): the sessions under their share ([sessionsCapBytes]), then both folders,
      * beside each other, under the ceiling. What was removed, said, one line for each step (the share first, the total last), or null if nothing was.
+     * With another cleanup already running it does nothing (two at once would each count the folder before the other's removals and take more than needed).
      */
     fun makeRoom(
         dir: File,
@@ -60,11 +66,16 @@ object RecordingsSpace {
         sessionsCapBytes: Long = sessionsCapBytes(),
     ): String? {
         val parent = dir.parentFile ?: return null
-        val said = listOfNotNull(
-            trimSessions(File(parent, "sessions"), sessionsCapBytes, nowMs),
-            trim(FOLDERS.map { File(parent, it) }, capBytes, nowMs),
-        )
-        return said.joinToString("\n").ifEmpty { null }
+        if (!cleaning.tryLock()) return null
+        try {
+            val said = listOfNotNull(
+                trimSessions(File(parent, "sessions"), sessionsCapBytes, nowMs),
+                trim(FOLDERS.map { File(parent, it) }, capBytes, nowMs),
+            )
+            return said.joinToString("\n").ifEmpty { null }
+        } finally {
+            cleaning.unlock()
+        }
     }
 
     /** First step: [sessions] over [sessionsCapBytes] loses its oldest idle groups until it fits (or none is idle); what was removed, said, or null. */
@@ -94,14 +105,24 @@ object RecordingsSpace {
     private fun groupsOf(dir: File): List<List<File>> =
         dir.listFiles().orEmpty().filter { it.isFile }.groupBy { it.nameWithoutExtension }.values.toList()
 
-    /** Removes the oldest idle [groups] (none written to in the last [BUSY_MS]) until [total] fits [limit]; how many files went, and their bytes. */
+    /** What [file] is a piece of: its folder and name, the two halves of a session ring (and of a mark's copy) being one. */
+    private fun recordingOf(file: File): String {
+        val name = file.nameWithoutExtension
+        return File(file.parentFile, if (file.extension == SessionRecorder.EXTENSION) name.removeSuffix(".1") else name).path
+    }
+
+    /**
+     * Removes the oldest idle [groups] until [total] fits [limit]; how many files went, and their bytes. Idle: nothing of its recording ([recordingOf]) was
+     * written to in the last [BUSY_MS], and no recorder holds it ([OpenRecordings], asked again right before removing).
+     */
     private fun removeOldestIdle(groups: List<List<File>>, total: Long, limit: Long, nowMs: Long): Pair<Int, Long> {
-        val idle = groups.filter { group -> group.all { nowMs - it.lastModified() > BUSY_MS } }
+        val recent = groups.flatten().filter { nowMs - it.lastModified() <= BUSY_MS }.mapTo(HashSet(), ::recordingOf)
+        val idle = groups.filterNot { group -> group.any { recordingOf(it) in recent } }
         var removed = 0
         var removedBytes = 0L
         for (group in idle.sortedBy { group -> group.maxOf { it.lastModified() } }) {
             if (total - removedBytes <= limit) break
-            for (file in group) {
+            for (file in group.takeIf { files -> files.none(OpenRecordings::holds) }.orEmpty()) {
                 val size = file.length()
                 if (runCatching { file.delete() }.getOrDefault(false)) {
                     removed++
