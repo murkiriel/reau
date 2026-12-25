@@ -239,6 +239,65 @@ class PodFirstPairingTest {
         assertTrue("and it is found again", rig.pinOf(nameless))
     }
 
+    // ---- The PIN answered after the 3 s ----
+
+    /** Gives [device] its PIN and runs past the 3 s, to a link that is ready on a presumption. */
+    private fun presumed(rig: TownRig, device: TownDevice, pin: String = "123456") {
+        rig.session.start()
+        assertTrue(rig.pinOf(device))
+        assertTrue(rig.session.submitPin(pin))
+        assertTrue(rig.runUntil { rig.session.state == PodState.READY })
+        assertTrue(rig.session.pairingPresumed)
+        assertFalse(rig.store.hasPod)
+    }
+
+    @Test
+    fun `a confirmation that comes after the 3 s keeps the pod as paired, and the next link resumes`() {
+        // Ready before the answer, and the answer still in the handshake's tail.
+        for (delay in listOf(8_000L, PodSession.PIN_REPLY_MS + 100)) {
+            val slow = TownDevice(townAddress(5), null).also { it.pinAnswerDelayMs = delay }
+            val rig = TownRig(slow, wrong)
+            rig.session.start()
+            assertTrue(rig.pinOf(slow))
+            rig.session.submitPin("123456")
+            assertTrue(rig.runUntil { rig.recorder.pairedConfirmed.size == 2 && rig.session.state == PodState.READY })
+            assertEquals(listOf(false, true), rig.recorder.pairedConfirmed)
+            assertEquals(slow.address, rig.store.address)
+            assertTrue(rig.store.paired)
+            assertTrue(rig.session.paired)
+            assertFalse(rig.session.pairingPresumed)
+            assertEquals("no second link for it", 1, slow.links)
+            rig.town.drop()
+            assertTrue(rig.runUntil { slow.links == 2 && rig.session.state == PodState.READY })
+            assertEquals("resumed, not asked again", 1, rig.recorder.pinAsks.size)
+        }
+    }
+
+    @Test
+    fun `a refusal that comes after the 3 s keeps nothing, not even with a yes after it`() {
+        nameless.pinAnswerDelayMs = 8_000
+        val rig = TownRig(nameless)
+        presumed(rig, nameless, "999999")
+        rig.run(10_000)
+        assertFalse(rig.store.hasPod)
+        assertFalse(rig.session.paired)
+        assertEquals(listOf(false), rig.recorder.pairedConfirmed)
+        rig.session.onReceived(PodProtocol.seal(byteArrayOf(PodProtocol.RX_AUTH.toByte(), 1)))
+        assertFalse(rig.store.hasPod)
+    }
+
+    @Test
+    fun `a link lost before the late confirmation keeps nothing, and no answer outlives its link`() {
+        nameless.pinAnswerDelayMs = 8_000
+        val rig = TownRig(nameless)
+        presumed(rig, nameless)
+        rig.town.drop()
+        assertTrue(rig.pinOf(nameless))
+        rig.session.onReceived(PodProtocol.seal(byteArrayOf(PodProtocol.RX_AUTH.toByte(), 1)))
+        assertFalse(rig.store.hasPod)
+        assertTrue("the PIN is asked and not yet sent: nothing was answered", rig.askedForPin())
+    }
+
     // ---- A pod kept from before ----
 
     private fun kept(paired: Boolean) = TownRig(wrong, pod, nameless).prefs.also { prefs ->

@@ -14,6 +14,9 @@ class TownDevice(val address: String, val name: String?) {
     var answersPin = true
     var pin = "123456"
 
+    /** How long it takes to answer the PIN (a real one takes some tens of milliseconds). */
+    var pinAnswerDelayMs = 0L
+
     /** It ends each link this long after it came up (a device that does not hold the handshake). */
     var dropAfterMs: Long? = null
 
@@ -126,7 +129,10 @@ class PodTown(private val clock: VirtualClock, val store: PodStore, val devices:
             if (mine != link) return@post
             device.received += PodRx(clock.nowMs, copy)
             listener?.onWritten(true)
-            answer(device, copy)?.let { said -> listener?.onReceived(PodProtocol.seal(said)) }
+            answer(device, copy)?.let { said ->
+                val late = if (frame[0].toInt() and 0xFF == PodProtocol.OP_PIN) device.pinAnswerDelayMs else 0L
+                if (late == 0L) listener?.onReceived(PodProtocol.seal(said)) else post(late) { if (mine == link) listener?.onReceived(PodProtocol.seal(said)) }
+            }
         }
         return true
     }

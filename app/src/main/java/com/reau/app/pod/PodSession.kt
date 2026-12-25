@@ -59,7 +59,7 @@ enum class PodFailure { NOT_FOUND, PIN_REFUSED, PIN_TIMEOUT }
  *    `confirmed = true`, and [paired] becomes true) and goes on to the same clock and pings; `20 xx` is a refusal (three of them give up). With no answer in
  *    3 s the session goes on anyway, but that is a presumption, not a pairing ([Events.onPaired] with `confirmed = false`, [pairingPresumed] true, [paired]
  *    false): whoever keeps the pairing across runs should keep it only when confirmed, so that the next connection without a confirmation asks for the PIN
- *    again (`21 01`). The rider has 2 minutes for the PIN. While it waits, a version ping goes out every 2 s.
+ *    again (`21 01`). A `20 01` that comes after those 3 s, on the same link, is that confirmation all the same; a refusal that comes late keeps nothing. The rider has 2 minutes for the PIN. While it waits, a version ping goes out every 2 s.
  *    While no pod is kept ([PodTransport.podKept]) the device connected to is a candidate: only `20 01` makes it the pod kept ([PodTransport.confirmPod]). One whose link ends before that is
  *    connected to again directly, once; at the second link lost, or with no direct try possible, it is forgotten and goes behind the others of this search ([PodTransport.podFailed]);
  *    one whose PIN fails gives its place to any other device that shows in the next scan window, and the session
@@ -186,6 +186,9 @@ class PodSession(
     private var pinTries = 0
     private var pinDeadlineMs = NEVER
     private var pinSentMs = NEVER
+
+    /** The PIN went unanswered and the session presumed it: the pod's answer may still come on this link ([onAuth]). */
+    private var lateAnswerDue = false
     private var nackStreak = 0
     private var lastNackMs = NEVER
 
@@ -505,6 +508,7 @@ class PodSession(
         steps.clear()
         scanning = false
         pinSentMs = NEVER
+        lateAnswerDue = false
         pinTries = 0
         nackStreak = 0
     }
@@ -665,6 +669,7 @@ class PodSession(
     }
 
     private fun onAuth(accepted: Boolean, now: Long) {
+        if (lateAnswerDue) return onLateAuth(accepted)
         if (state != PodState.PIN_NEEDED || pinSentMs == NEVER) return
         if (accepted) {
             pinAccepted(now, confirmed = true)
@@ -681,9 +686,23 @@ class PodSession(
         }
     }
 
+    /** The pod's answer to a PIN the session had already gone on from: only a yes keeps the pod, and the link goes on either way. */
+    private fun onLateAuth(accepted: Boolean) {
+        lateAnswerDue = false
+        if (!accepted) {
+            log("pod: a late refusal of the PIN, nothing is kept")
+            return
+        }
+        paired = true
+        pairingPresumed = false
+        transport.confirmPod()
+        events?.onPaired(true)
+    }
+
     private fun pinAccepted(now: Long, confirmed: Boolean) {
         paired = confirmed
         pairingPresumed = !confirmed
+        lateAnswerDue = !confirmed
         pinTries = 0
         pinSentMs = NEVER
         steps.clear()

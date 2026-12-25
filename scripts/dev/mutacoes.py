@@ -19803,6 +19803,11 @@ MUTATIONS += [
     (_PP + "o aparelho que falhou continua achado", _PPA, "        tried = null\n        found = null\n        foundAtMs = null\n        say", "        tried = null\n        say", WIRED),
     (_PP + "o Pod é guardado depois, fora de hora", _PPA, "        store.remember(device.address)\n", "        post { store.remember(device.address) }\n", WIRED),
     (_PP + "o laboratório não guarda o Pod que aceitou o PIN", DEBUG + "PodLabModel.kt", "        transport.confirmPod()\n", "", LAB),
+    (_PP + "a confirmação depois dos 3 s é ignorada", _PPS, "        if (lateAnswerDue) return onLateAuth(accepted)\n", "", _PPT),
+    (_PP + "a confirmação tardia não guarda", _PPS, "        pairingPresumed = false\n        transport.confirmPod()\n", "        pairingPresumed = false\n", _PPT),
+    (_PP + "a recusa tardia guarda", _PPS, "        if (!accepted) {\n            log(", "        if (false) {\n            log(", _PPT),
+    (_PP + "um sim depois da recusa tardia guarda", _PPS, "        lateAnswerDue = false\n        if (!accepted)", "        if (!accepted)", _PPT),
+    (_PP + "a resposta esperada sobrevive à ligação", _PPS, "        lateAnswerDue = false\n        pinTries = 0\n", "        pinTries = 0\n", _PPT),
 ]
 
 # Tripper Pod (23/12/2026): o Pod ausente para de reacender a tela, com os limites do painel e os sinais do piloto.
