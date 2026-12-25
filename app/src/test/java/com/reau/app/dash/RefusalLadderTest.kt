@@ -93,7 +93,7 @@ class RefusalLadderTest {
     @Test
     fun `the manager counts the refusals with the dash in sight, grows the pause and keeps the sighting from cutting it`() {
         assertTrue("private fun currentPauseMs(nowMs: Long): Long = maxOf(absence.pauseMs(nowMs), holdOffMs, ladder.pauseMs(), QuietGrace.shared.remainingMs())" in manager)
-        val failed = manager.substringAfter("private fun noteFailedTry()").substringBefore("private fun judgeStuck(")
+        val failed = manager.substringAfter("private fun noteFailedTry(").substringBefore("private fun judgeStuck(")
         assertTrue(failed, "noteRefusal(look.sighting)" in failed)
         assertTrue(failed, "if (sighting != DashStuck.Sighting.GOOD) return" in failed)
         assertTrue(failed, "ladder.refused(scan.newestSightingUs(pendingSsid, pendingPrefix))" in failed)

@@ -82,7 +82,7 @@ class DashRecoveryIsWiredTest {
     fun `the failed tries of a request feed the hung dash watch, from the unavailable and from the early release`() {
         assertTrue(wifi.between("override fun onUnavailable()", "override fun onLosing").contains("retryAfterUnavailable(tookMs)"))
         assertTrue(wifi.between("private fun retryAfterUnavailable(", "private fun giveUpAfterUnavailable(").contains("noteFailedTry()"))
-        assertTrue(wifi.between("private fun refileForSighting", "// ── A hung dash, and a network Android refuses").contains("noteFailedTry()"))
+        assertTrue(wifi.between("private fun refileForSighting", "// ── A hung dash, and a network Android refuses").contains("noteFailedTry(requestOut"))
     }
 
     @Test
@@ -96,7 +96,7 @@ class DashRecoveryIsWiredTest {
         assertTrue("the join of the callback forgets", wifi.between("override fun onAvailable(", "override fun onCapabilitiesChanged").contains("clearStuck()"))
         assertTrue("the network the phone joined forgets", wifi.between("private fun useAlreadyConnectedNetwork()", "everConnected = true").contains("clearStuck()"))
         assertTrue("the initial connect asks the memory", wifi.between("private fun giveUpAfterUnavailable(", "val message =").contains("stuckAtFirstTry(ruled)"))
-        assertTrue("so does the failed try of a watch", wifi.between("private fun noteFailedTry()", "private fun judgeStuck(").contains("judgeStuck(look.seen, look.sighting)"))
+        assertTrue("so does the failed try of a watch", wifi.between("private fun noteFailedTry(", "private fun judgeStuck(").contains("judgeStuck(look.seen, look.sighting)"))
     }
 
     @Test

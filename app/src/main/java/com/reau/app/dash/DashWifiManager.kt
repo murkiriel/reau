@@ -606,8 +606,12 @@ class DashWifiManager(
     /** Log only: whether the system had already been told to let REau join this network ("unknown" without a memory). */
     private fun approvedBefore(): String = if (joinMemory == null) "unknown" else (!needsApproval()).toString()
 
-    /** [JoinRules.awaitingApproval] for the request out; a memory that cannot be read has no network joined. */
+    /**
+     * The request out ended for the rider's side, not the dash's: the phone's Wi-Fi is off, or [JoinRules.awaitingApproval] (a memory that cannot be
+     * read has no network joined). Such an end is no refusal of the dash's.
+     */
     private fun awaitsRider(): Boolean {
+        if (!wifi.isWifiEnabled) return true
         val approved = runCatching { JoinRules.amongJoined(joinMemory?.joinedSsids, pendingSsid, pendingPrefix) }.getOrDefault(false)
         return awaitingApproval(requestFirstApproval, joinedOnce, approved)
     }
@@ -740,7 +744,7 @@ class DashWifiManager(
                 everConnected, wantConnected,
                 dashNetworkUp = { findAlreadyConnectedDashNetwork() != null },
                 seenInScan = { scan.verdict(pendingSsid, pendingPrefix).also { seenNow = it } },
-                JoinRules.Attempt(tookMs, requestTimeoutMs, joinedOnce, early),
+                JoinRules.Attempt(tookMs, requestTimeoutMs, joinedOnce && !awaitsRider(), early),
             )
             when {
                 outcome == JoinRules.Unavailable.RetryMidSession -> retryAfterUnavailable(tookMs)
@@ -797,7 +801,7 @@ class DashWifiManager(
         quickRefusals = early
         // After an adoption that did not hold (the network went in between), the verdict is the one it always was.
         val ruled = (outcome as? JoinRules.Unavailable.Refused)?.refusal
-            ?: refusal(seenInScan, tookMs, requestTimeoutMs, joinedOnce, quickRefusals)
+            ?: refusal(seenInScan, tookMs, requestTimeoutMs, joinedOnce && !awaitsRider(), quickRefusals)
         // Android's window may be up: a Cancel there is no try of the dash's, so the memory and the watch of a hung dash are not asked (nor renewed).
         val refusal = if (awaitsRider()) ruled else stuckAtFirstTry(ruled)
         val message = refusal.message(pendingSsid).let { (text, name) -> context.getString(text, name) }
@@ -1052,7 +1056,8 @@ class DashWifiManager(
                 val cut = if (pause) " (the pause is cut short)" else ""
                 com.reau.app.data.RideDiagnostics.log("wifi", "the dash showed up in the scan $sinceLostMs ms after the Wi-Fi was lost: asking again$cut")
                 // A request let go before its time, with the dash in the scan, is a try that did not get it (a request that ended already counted).
-                if (!pause) noteFailedTry()
+                // None is out when the one due was not made (the radio was off), nor when the last one was answered.
+                if (!pause) noteFailedTry(requestOut = callbackRegistered && !requestAnswered)
             }
         }
         return decision == DashJoin.LossRefile.REFILE
@@ -1185,9 +1190,10 @@ class DashWifiManager(
     /**
      * A try for the dash's network ended without it (the request ran out, or was let go before its time). With the dash in the scan at a good
      * signal, enough of them in a row mean its Wi-Fi hung ([StuckDashWatch]): the ride log says so once, and the rider is told to switch the
-     * ignition off and on.
+     * ignition off and on. Not a try: no request out ([requestOut]), or the phone's Wi-Fi off ([DashStuck.refusalCounts]).
      */
-    private fun noteFailedTry() {
+    private fun noteFailedTry(requestOut: Boolean = true) {
+        if (!DashStuck.refusalCounts(wifi.isWifiEnabled, requestOut)) return
         val look = scan.stuckLook(pendingSsid, pendingPrefix)
         judgeStuck(look.seen, look.sighting)
         noteRefusal(look.sighting)

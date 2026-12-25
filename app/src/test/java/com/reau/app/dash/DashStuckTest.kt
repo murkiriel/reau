@@ -212,7 +212,7 @@ class DashStuckTest {
         assertTrue(callback, "else -> giveUpAfterUnavailable(outcome, seenNow, tookMs, early)" in callback)
         assertTrue(callback, "dashNetworkUp = { findAlreadyConnectedDashNetwork() != null }" in callback)
         val giveUp = manager.substringAfter("private fun giveUpAfterUnavailable(").substringBefore("Canonical place to read the connected SSID")
-        assertTrue("the refusal stays for an adoption that did not hold", "?: refusal(seenInScan, tookMs, requestTimeoutMs, joinedOnce, quickRefusals)" in giveUp)
+        assertTrue("the refusal stays for an adoption that did not hold", "?: refusal(seenInScan, tookMs, requestTimeoutMs, joinedOnce && !awaitsRider(), quickRefusals)" in giveUp)
         val adoption = manager.substringAfter("private fun adoptTheNetworkThePhoneJoined(").substringBefore("private fun askForTheNetwork")
         assertTrue(adoption, "synchronized(requestLock)" in adoption)
         assertTrue("a stale request or a switch-off adopts nothing", "JoinRules.adoption(wantConnected, requestIsCurrent = networkCallback === dead)" in adoption)

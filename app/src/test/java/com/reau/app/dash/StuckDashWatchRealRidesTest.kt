@@ -126,4 +126,40 @@ class StuckDashWatchRealRidesTest {
         val upTo = t1129(51, 57.0)
         assertNull(run(tries1129.filter { it.atMs < upTo } + joins1129.take(6), lostMs = 0L))
     }
+
+    // ── 19/12/2026: the phone's Wi-Fi switched off (the clock starts at its loss) ─────────────────────
+
+    /** When the watch over the loss saw the dash in the scan and "asked again", with the radio off and so no request made. */
+    private val looks1219 = listOf(25_987L, 30_075L, 34_147L, 38_213L, 62_654L, 66_731L, 74_880L, 78_961L, 339_131L)
+
+    /** Each look is a try only if [DashStuck.refusalCounts] says so, as in the manager's `noteFailedTry`; the time of the first verdict, or null. */
+    private fun verdictAt(radioOn: Boolean, requestOut: Boolean): Long? {
+        val watch = StuckDashWatch()
+        watch.lost(0L, dashSpoke = true)
+        return looks1219.firstOrNull { DashStuck.refusalCounts(radioOn, requestOut) && watch.failedTry(it, good) != null }
+    }
+
+    @Test
+    fun `with the phone's Wi-Fi off no look at the list is a refusal, and the rider is not told of a hung dash`() {
+        assertNull(verdictAt(radioOn = false, requestOut = false))
+        assertNull("a request that was out when the radio went off", verdictAt(radioOn = false, requestOut = true))
+        assertNull("the radio back on and nothing asked yet", verdictAt(radioOn = true, requestOut = false))
+    }
+
+    @Test
+    fun `the same looks with requests really out and the Wi-Fi on are a hung dash, when they were`() {
+        assertEquals(339_131L, verdictAt(radioOn = true, requestOut = true))
+    }
+
+    @Test
+    fun `the manager counts no try with the radio off or with no request out, and calls no first refusal the dash's`() {
+        val manager = java.io.File("src/main/java/com/reau/app/dash/DashWifiManager.kt").readText()
+        val note = manager.substringAfter("private fun noteFailedTry(").substringBefore("private fun noteRefusal(")
+        val gate = note.indexOf("if (!DashStuck.refusalCounts(wifi.isWifiEnabled, requestOut)) return")
+        assertTrue("before the list is judged", gate in 0 until note.indexOf("judgeStuck("))
+        assertTrue("if (!pause) noteFailedTry(requestOut = callbackRegistered && !requestAnswered)" in manager)
+        assertTrue("if (!wifi.isWifiEnabled) return true" in manager.substringAfter("private fun awaitsRider()").substringBefore("private fun rememberJoined("))
+        assertTrue("JoinRules.Attempt(tookMs, requestTimeoutMs, joinedOnce && !awaitsRider(), early)" in manager)
+        assertTrue("refusal(seenInScan, tookMs, requestTimeoutMs, joinedOnce && !awaitsRider(), quickRefusals)" in manager)
+    }
 }

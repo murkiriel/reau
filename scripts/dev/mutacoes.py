@@ -21133,5 +21133,22 @@ MUTATIONS += [
     ("Pod natural: a volta não sabe da posição natural", MAIN + "ui/PodOrientationRestorer.kt", "host.rotation(), host.naturalLandscape)", "host.rotation())", _PN),
 ]
 
+# Fila 0.5.1: com o Wi-Fi do celular desligado, nada é recusa do painel.
+_WM = MAIN + "dash/DashWifiManager.kt"
+_DS = MAIN + "dash/DashStuck.kt"
+_RR = ["StuckDashWatchRealRidesTest"]
+MUTATIONS += [
+    ("Wi-Fi desligado: o avistamento conta como recusa", _DS, "= radioOn && requestOut", "= requestOut", _RR),
+    ("Wi-Fi desligado: avistamento sem pedido feito conta como recusa", _DS, "= radioOn && requestOut", "= radioOn", _RR),
+    ("Wi-Fi desligado: o gerente conta a tentativa sem perguntar", _WM,
+     "        if (!DashStuck.refusalCounts(wifi.isWifiEnabled, requestOut)) return\n", "", _RR),
+    ("Wi-Fi desligado: a varredura não diz se havia pedido", _WM,
+     "noteFailedTry(requestOut = callbackRegistered && !requestAnswered)", "noteFailedTry()", _RR),
+    ("Wi-Fi desligado: o fim do primeiro pedido é recusa do painel", _WM,
+     "        if (!wifi.isWifiEnabled) return true\n", "", _RR),
+    ("Wi-Fi desligado: depois de já ter entrado, o primeiro pedido vira painel travado", _WM,
+     "requestTimeoutMs, joinedOnce && !awaitsRider(), early)", "requestTimeoutMs, joinedOnce, early)", _RR),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

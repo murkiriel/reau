@@ -108,6 +108,13 @@ internal object DashStuck {
     }
 
     /**
+     * Whether a try that ended without the dash's network says anything of the dash: only one of a request really out ([requestOut]) with the phone's
+     * Wi-Fi on ([radioOn]). With the radio off Android still hands out scan lists with the dash in them while nothing is asked of it (ride of 19/12/2026:
+     * nine sightings counted as refusals, and the rider was told to cycle the ignition of a dash that was fine).
+     */
+    internal fun refusalCounts(radioOn: Boolean, requestOut: Boolean): Boolean = radioOn && requestOut
+
+    /**
      * The line for the ride log, said once for an absence: the time since the first sighting ([visibleMs], what the verdict stands on) and the one since the
      * loss. [joins]: the verdict stands on the joins of the phone's Wi-Fi that ended before the handshake ([Verdict.joins]), said at the end of the brackets.
      */
