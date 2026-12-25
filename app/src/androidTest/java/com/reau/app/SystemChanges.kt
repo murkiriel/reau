@@ -42,6 +42,13 @@ object SystemChanges {
         shell("dumpsys battery $what")
     }
 
+    /** Android's animations switched on or off (the animator's scale); the scale before is written first and the undo goes back to it. */
+    fun animations(on: Boolean) {
+        val was = shell("settings get global animator_duration_scale").trim()
+        ledger().record("animator", if (was == "null") "settings delete global animator_duration_scale" else "settings put global animator_duration_scale $was")
+        shell("settings put global animator_duration_scale ${if (on) 1 else 0}")
+    }
+
     /** `dumpsys deviceidle force-idle`, undone by `unforce`. */
     fun forceIdle() {
         ledger().record("doze", "dumpsys deviceidle unforce")

@@ -140,6 +140,8 @@ internal class LiveSides(
         val ringStep: com.reau.app.dash.RingStepMemory? = null,
         /** Where the joystick's zoom is kept from one projection to the next; null in a test. */
         val zoomMemory: com.reau.app.video.ZoomMemory? = null,
+        /** The installed Android Auto's version, what decides whether the side bar reads; a test says its own. */
+        val aaVersion: (Context) -> String? = com.reau.app.aa.AndroidAuto::installedVersion,
     ) {
         class Calls(
             val state: () -> CallState = { CallState.IDLE },
@@ -511,7 +513,10 @@ internal class LiveSides(
     @Volatile private var videoSettings: VideoLoop.Settings = setup.video
 
     // Whether Android Auto's version lets the side bar and its net read this session. Declared before the init block, which follows the bar.
-    private val barChoice = com.reau.app.video.BarChoice { com.reau.app.aa.AndroidAuto.installedVersion(context) }
+    private val barChoice = com.reau.app.video.BarChoice { setup.aaVersion(context) }
+
+    /** Whether the side bar reads the picture now, for the instrumented test of the wiring. */
+    internal val barReads: Boolean get() = compositor.barJudge.on
 
     /**
      * The area the stream really runs in when it is not the one the settings ask for: no encoder took the 528x304 and the loop fell back to the dash's 526x300

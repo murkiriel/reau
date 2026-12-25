@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -39,9 +40,12 @@ private const val DAY_LOOK_MS = 60_000L
 /** The width of the bar's two icons at its end and their margin: the year's second half stays before them. */
 private const val ICONS_DP = 104f
 
+/** Where today's date comes from: the phone's, unless a test says another. */
+internal val LocalToday = staticCompositionLocalOf<() -> LocalDate> { LocalDate::now }
+
 /** The phone's date, looked at once a minute while the screen is shown and at each return to it, so that the dressing comes and goes at midnight. */
 @Composable
-internal fun rememberToday(today: () -> LocalDate = LocalDate::now): LocalDate {
+internal fun rememberToday(today: () -> LocalDate = LocalToday.current): LocalDate {
     var day by remember { mutableStateOf(today()) }
     LifecycleResumeEffect(Unit) {
         day = today()

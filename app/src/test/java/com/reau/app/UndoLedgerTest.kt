@@ -70,6 +70,7 @@ class UndoLedgerTest {
         for (ok in listOf(
             "dumpsys battery reset", "dumpsys deviceidle unforce", "dumpsys deviceidle whitelist -com.reau.app.dev", "cmd power set-mode 0",
             "svc wifi enable", "cmd location set-location-enabled false", "input keyevent KEYCODE_WAKEUP",
+            "settings put global animator_duration_scale 0.5", "settings delete global animator_duration_scale",
         )) assertTrue(ok, UndoLedger.isAllowed(ok))
         // A file written by hand with something else in it is not run.
         File(tmp.root, "undo.txt").writeText("evil\treboot\nwifi\tsvc wifi enable\n")

@@ -65,33 +65,14 @@ class BarMapSettingTest {
         }
     }
 
-    // The two tests below read the source: LiveSides cannot be built on the JVM, so they only say that each call is where it belongs. What the calls do is BarChoiceTest's.
+    // Read from the source: a look of a real picture with the bar is not made in these tests. When the service switches the judge and reads the version is BarWiringTest's (instrumented).
     @Test
-    fun `the service switches the judge with both keys, at the start and on a change`() {
-        val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
-        assertTrue("judge = { compositor.barJudge.on = it }," in sides)
-        assertTrue("if (LiveTuning.Step.BAR_MAP in steps) followBarMap(say = true)" in sides)
-        assertTrue(sides.substringAfter("private fun followAutoCrop(").substringBefore("\n    }\n").contains("followBarMap()"))
+    fun `no look of the picture goes around the judge`() {
         val compositor = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
         assertTrue("barJudge.look(it, sourceW, sourceH, lookResult)" in compositor)
         assertFalse("no look goes around the judge", "PictureLook.of(" in compositor)
         assertTrue("listener(kind ?: return)" in compositor)
-        assertTrue("compositor.barJudge.tell(com.reau.app.aa.AaScreens.watch, " in sides)
-        assertTrue("barOff = { com.reau.app.aa.AaScreens.watch.barOff() }," in sides)
-    }
-
-    @Test
-    fun `the version is read before a projection's first look and at each Android Auto session, never at a look`() {
-        val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
-        val start = sides.substringAfter("override fun startAndroidAuto() {").substringBefore("\n    }\n")
-        val read = start.indexOf("barChoice.read()\n        followBarMap()")
-        assertTrue(start, read >= 0 && read < start.indexOf("compositor.awaitNewPicture()"))
-        assertTrue(Regex("""if \(state == AaLinkState\.ACTIVE\) \{\s+live\.applyPendingFit\(\)\s+barSession\(\)""").containsMatchIn(sides))
-        val session = sides.substringAfter("private fun barSession() {").substringBefore("\n    }\n")
-        assertTrue(session, Regex("""barChoice\.read\(\)\s+followBarMap\(say = true\)""").containsMatchIn(session))
-        assertTrue("the settings are read by the follower, in its turn", "settings = { tuned }," in sides)
-        assertEquals("read at those two places only", 2, sides.split("barChoice.read()").size - 1)
-        assertTrue("say = { line: String -> RideDiagnostics.log(\"aa-screen\", line) }.takeIf { say }," in sides)
-        assertFalse("installedVersion" in File("src/main/java/com/reau/app/video/DashCompositor.kt").readText())
+        assertTrue("compositor.barJudge.tell(com.reau.app.aa.AaScreens.watch, " in File("src/main/java/com/reau/app/service/LiveSides.kt").readText())
+        assertFalse("the version is not read at a look", "installedVersion" in compositor)
     }
 }

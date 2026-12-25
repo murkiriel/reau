@@ -70,6 +70,7 @@ class UndoLedger(private val file: File) {
             Regex("svc wifi (enable|disable)"),
             Regex("cmd location set-location-enabled (true|false)"),
             Regex("input keyevent KEYCODE_WAKEUP"),
+            Regex("settings (put global animator_duration_scale [0-9]+(\\.[0-9]+)?|delete global animator_duration_scale)"),
         )
 
         fun isAllowed(command: String): Boolean = ALLOWED.any { it.matches(command) }
