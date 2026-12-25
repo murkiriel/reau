@@ -243,6 +243,7 @@ internal class VideoLoop(
 
     // What is being tried on the dash in this stream, read once by [start]: a switch moved while it runs counts from the next stream.
     private var trials = VideoTrials()
+    private var fullPictures = FullPictureTally()
 
     // The contained transitions of the stream (R01), one for all its encoders like the regulator: the windows of the floor and of the gradual refresh and the record of the keyframes they made.
     private var transitions = TransitionGuard()
@@ -262,8 +263,8 @@ internal class VideoLoop(
     @Synchronized
     fun start(): Boolean {
         if (governor != null) return true
-        trials = VideoTrials.now()
         keyframeCap = KeyframeCap(settings.keyframeCap)
+        takeTrials()
         transitions = TransitionGuard()
         nextOpeningKind = settings.openingKind
         // A reconnection and the return from the analog screen open with small keyframes that climb; the first stream of a projection starts at the full bitrate (its keyframe is held by the floor, not the ramp).
@@ -372,6 +373,13 @@ internal class VideoLoop(
         return if (DashHeard.wifiLostAgoMs(now) != null) null else DashHeard.agoMs(now)
     }
 
+    /** What is being tried on the dash in the stream about to start, read once, with what each try keeps for it. */
+    private fun takeTrials() {
+        trials = VideoTrials.now()
+        fullPictures = FullPictureTally()
+        if (trials.lightKeyframes) keyframeCap = KeyframeCap(settings.keyframeCap, KeyframeCap.LIGHT_CAP_BYTES)
+    }
+
     /** What the ride log says of a stream that starts: its line, "Conter quadros grandes" and what is being tried on the dash. */
     private fun logStart(g: StreamGovernor, ceiling: Int, rtp: RtpContinuity.Start) {
         log(startLine(g, ceiling))
@@ -444,6 +452,7 @@ internal class VideoLoop(
     private fun keyframeWentOut(bytes: Int, packets: Int) {
         dash.keyframeSent(bytes, packets)
         onKeyframeOut()
+        fullPictures.add(bytes, SystemClock.elapsedRealtime())?.let { log("$it, ${keyframeCap.text()}") }
     }
 
     /** The stream is a restart: its first keyframes are asked small and climb ([KeyframeCap.startRamp]); the ride log says so. */
@@ -537,6 +546,7 @@ internal class VideoLoop(
         output?.shapeLine()?.let(log)
         // What the transitions of the stream made of its keyframes (R01), against the cap.
         transitions.summary()?.let(log)
+        fullPictures.total()?.let { log("$it, ${keyframeCap.text()} at the end") }
         // What the big frames made of it, with "Conter quadros grandes" on (R01, 11/12/2026).
         output?.bigFramesLine()?.let(log)
         com.reau.app.data.ProjectionSummary.current.streaming(on = false, SystemClock.elapsedRealtime(), owner = this)

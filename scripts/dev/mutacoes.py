@@ -21468,5 +21468,15 @@ MUTATIONS += [
     ("Numeração contínua: o laço ignora a chave", MAIN + "stream/VideoLoop.kt", "dash.rtpStart(trials.videoNumbers)", "dash.rtpStart(true)", _VN),
 ]
 
+# Painel, chave "teto menor da imagem completa" (DashTrial.LIGHT_KEYFRAMES).
+_LK = ["LightKeyframesTrialTest"]
+MUTATIONS += [
+    ("Teto menor: o teto continua o de sempre", MAIN + "dash/video/KeyframeCap.kt", "const val LIGHT_CAP_BYTES = 16_000", "const val LIGHT_CAP_BYTES = 50_000", _LK),
+    ("Teto menor: o laço ignora a chave", MAIN + "stream/VideoLoop.kt", "if (trials.lightKeyframes) keyframeCap", "if (false) keyframeCap", _LK),
+    ("Teto menor: a chave é lida de outra", MAIN + "stream/VideoTrials.kt", "lightKeyframes = DashTrials.on(DashTrial.LIGHT_KEYFRAMES)", "lightKeyframes = DashTrials.on(DashTrial.VIDEO_NUMBERS)", _LK),
+    ("Imagens completas: a linha do minuto não sai", MAIN + "stream/VideoTrials.kt", "if (nowMs - start < everyMs) return null", "return null", _LK),
+    ("Imagens completas: o minuto não recomeça", MAIN + "stream/VideoTrials.kt", "            window = Sizes()\n", "", _LK),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

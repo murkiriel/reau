@@ -19,7 +19,7 @@ import kotlin.math.roundToInt
  * Off ([enabled] false) the factor is 1.0 and nothing is ever changed: the bitrate is exactly the one asked for, as before. A phone whose keyframes stay under the
  * cap never leaves 1.0. Pure: no codec here; [DashEncoder] feeds it and applies [effective].
  */
-class KeyframeCap(val enabled: Boolean = true, private val capBytes: Int = CAP_BYTES, private val minChange: Double = MIN_CHANGE) {
+class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, private val minChange: Double = MIN_CHANGE) {
     /** One change of the factor to be applied to the codec: the keyframe that caused it and whether it was over the cap (reduction) or the calm that recovers it. */
     class Change(
         val factor: Double, val keyframeBytes: Int, val overCap: Boolean, val capBytes: Int, val ramp: Boolean = false,
@@ -114,6 +114,12 @@ class KeyframeCap(val enabled: Boolean = true, private val capBytes: Int = CAP_B
     companion object {
         /** The cap, in bytes of a keyframe that goes to the dash (50 kB: the owner's decision of 28/11/2026, up from the 48 kB of the same morning). */
         const val CAP_BYTES = 50_000
+
+        /**
+         * The lower cap tried on the dash ([com.reau.app.dash.DashTrial.LIGHT_KEYFRAMES]), with everything else as with [CAP_BYTES]: a keyframe is never held back or cut and none is asked for
+         * again, so one the codec cannot bring under it only leaves the factor at [FLOOR].
+         */
+        const val LIGHT_CAP_BYTES = 16_000
 
         /** The factor never goes under this: the picture would be worth nothing under 40 % of the bitrate the rider's profile asks for. */
         const val FLOOR = 0.4
