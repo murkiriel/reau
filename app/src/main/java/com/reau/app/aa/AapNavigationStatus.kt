@@ -111,18 +111,18 @@ internal class AapControlNavigation(private val onDistanceSettled: () -> Unit = 
                 val stepDistance = position.takeIf { it.hasStepDistance() }?.stepDistance
                 val destination = position.destinationDistancesList.firstOrNull()
                 logPosition(position)
+                val toStep = stepDistance?.takeIf { it.hasDistance() }?.let { metersSaid(it.distance, current.distanceToManeuverMeters) }
+                // The destination is not nearer than the maneuver: a 0 to it with meters still to the maneuver is not the arrival (one recorded ride said it at a route's start).
+                val toDestination = destination?.takeIf { it.hasDistance() }?.let { metersSaid(it.distance, current.distanceRemainingMeters) }
+                    ?.takeIf { it > 0 || (toStep ?: 0) == 0 }
                 publish(
                     current.copy(
                         active = true,
-                        distanceToManeuverMeters = stepDistance
-                            ?.takeIf { it.hasDistance() }
-                            ?.let { metersToStep(it.distance, current.distanceToManeuverMeters) } ?: current.distanceToManeuverMeters,
+                        distanceToManeuverMeters = toStep ?: current.distanceToManeuverMeters,
                         timeToManeuverSeconds = stepDistance
                             ?.takeIf { it.hasTimeToStepSeconds() }
                             ?.timeToStepSeconds?.toInt() ?: current.timeToManeuverSeconds,
-                        distanceRemainingMeters = destination
-                            ?.takeIf { it.hasDistance() && it.distance.hasMeters() }
-                            ?.distance?.meters ?: current.distanceRemainingMeters,
+                        distanceRemainingMeters = toDestination ?: current.distanceRemainingMeters,
                         timeToArrivalSeconds = destination
                             ?.takeIf { it.hasTimeToArrivalSeconds() }
                             ?.timeToArrivalSeconds ?: current.timeToArrivalSeconds,
@@ -290,10 +290,10 @@ internal class AapControlNavigation(private val onDistanceSettled: () -> Unit = 
         }
 
         /**
-         * The meters to the maneuver [distance] says; null when it says none. Android Auto leaves the number out when it is zero and only shows "0 m" (22/12/2026: in the rides no
-         * message ever carried a zero): that is a 0, but only for a count that had begun ([before]) - a departure, which has no distance yet, comes with no meters too.
+         * The meters [distance] says, to the maneuver or to the destination; null when it says none. Android Auto leaves the number out when it is zero and only shows "0 m" (22/12/2026:
+         * in the rides no message ever carried a zero): that is a 0, but only for a count that had begun ([before]) - a departure, which has no distance yet, comes with no meters too.
          */
-        internal fun metersToStep(distance: NavigationStatus.NavigationDistance, before: Int): Int? = when {
+        internal fun metersSaid(distance: NavigationStatus.NavigationDistance, before: Int): Int? = when {
             distance.hasMeters() -> distance.meters
             before >= 0 && distance.displayValue.let { shown -> shown.any(Char::isDigit) && shown.none { it.isDigit() && it.digitToInt() != 0 } } -> 0
             else -> null

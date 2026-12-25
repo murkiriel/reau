@@ -21252,5 +21252,13 @@ MUTATIONS += [
      "streaming(on = false, SystemClock.elapsedRealtime(), owner = this)", "streaming(on = false, SystemClock.elapsedRealtime())", _LS),
 ]
 
+# A distance Android Auto shows as zero with no meters is 0, to the destination too.
+MUTATIONS += [
+    ("Chegada: o destino a 0 sem metros fica com a distância de antes", MAIN + "aa/AapNavigationStatus.kt",
+     "?.let { metersSaid(it.distance, current.distanceRemainingMeters) }", "?.takeIf { it.distance.hasMeters() }?.distance?.meters", ["AapControlNavigationTest"]),
+    ("Chegada: um 0 ao destino com a manobra ainda longe vale como chegada", MAIN + "aa/AapNavigationStatus.kt",
+     "?.takeIf { it > 0 || (toStep ?: 0) == 0 }", "", ["AapControlNavigationTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

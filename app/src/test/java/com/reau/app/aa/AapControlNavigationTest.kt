@@ -351,6 +351,51 @@ class AapControlNavigationTest {
         assertEquals(-1, seen.last().distanceToManeuverMeters)
     }
 
+    /** A position whose destination says only the text Android Auto shows, or only an arrival time (no distance at all, [text] null), with [toManeuverM] to the maneuver when given. */
+    private fun destinationShownOnly(text: String?, toManeuverM: Int? = null) {
+        val position = NavigationStatus.NavigationCurrentPosition.newBuilder()
+        toManeuverM?.let {
+            val distance = NavigationStatus.NavigationDistance.newBuilder().setMeters(it).buildPartial()
+            position.setStepDistance(NavigationStatus.NavigationStepDistance.newBuilder().setDistance(distance).buildPartial())
+        }
+        val destination = NavigationStatus.NavigationDestinationDistance.newBuilder().setEstimatedTimeAtArrival("01:30")
+        text?.let {
+            val distance = NavigationStatus.NavigationDistance.newBuilder().setDisplayValue(it).setDisplayUnits(NavigationStatus.NavigationDistance.DistanceUnits.METERS)
+            destination.setDistance(distance.buildPartial())
+        }
+        on(
+            NavigationStatus.MsgType.INSTRUMENT_CLUSTER_NAVIGATION_CURRENT_POSITION_VALUE,
+            position.addDestinationDistances(destination.buildPartial()).buildPartial(),
+        )
+    }
+
+    @Test
+    fun `at the destination Android Auto shows 0 with no meters, and what is left is 0, not what it was`() {
+        position(20, 20)
+        destinationShownOnly("0")
+        assertEquals(0, seen.last().distanceRemainingMeters)
+        assertEquals("the maneuver stays", 20, seen.last().distanceToManeuverMeters)
+    }
+
+    @Test
+    fun `a destination with no distance, or with no meters and no zero shown, keeps what was left`() {
+        position(50, 3_200)
+        for (text in listOf("0.2", "", null)) {
+            destinationShownOnly(text)
+            assertEquals("shown $text", 3_200, seen.last().distanceRemainingMeters)
+        }
+        shownOnly("0")
+        assertEquals("a position with no destination", 3_200, seen.last().distanceRemainingMeters)
+    }
+
+    @Test
+    fun `a 0 to the destination with meters still to the maneuver is not the arrival`() {
+        position(10, 27_000)
+        destinationShownOnly("0", toManeuverM = 10)
+        assertEquals(27_000, seen.last().distanceRemainingMeters)
+        assertEquals(10, seen.last().distanceToManeuverMeters)
+    }
+
     private companion object {
         /** Channel, flags, two length bytes and the two type bytes. */
         const val HEADER = 6
