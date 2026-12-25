@@ -195,7 +195,7 @@
     <string name="joystick_profile_map_music_about">Zoom en el mapa; música y volumen en el modo multimedia. Nada que mueva el foco o los menús de Android Auto.</string>
     <string name="joystick_profile_map_only">Solo mapa, con control multimedia</string>
     <string name="joystick_profile_map_only_about">Música en el propio mapa: anterior, siguiente y reproducir/pausar, sin zoom. También música y volumen en el modo multimedia.</string>
-    <string name="joystick_media_hint">En este modo el centro hace lo que dice esta página: fuera de Spotify, elige “Reproducir/pausar” para él (los perfiles distintos de Completo ya lo hacen). El centro del modo mapa abre el control multimedia. Con el aviso de volumen activado, tras un toque de volumen solo vale el volumen durante 5 s.</string>
+    <string name="joystick_media_hint">En este modo el centro hace lo que dice esta página: fuera de Spotify (o siempre, con “Cambiar el recorte automáticamente” desactivado), elige “Reproducir/pausar” para él (los perfiles distintos de Completo ya lo hacen). El centro del modo mapa abre el control multimedia. Con el aviso de volumen activado, tras un toque de volumen solo vale el volumen durante 5 s.</string>
     <string name="joystick_control_left">Izquierda</string>
     <string name="joystick_control_right">Derecha</string>
     <string name="joystick_control_up">Arriba</string>
@@ -581,7 +581,7 @@
     <string name="info_ring_needs_location">Necesita \"Usar la ubicación\" activado (Ajustes → Tema) y conexión a internet en el teléfono.</string>
     <string name="info_ring_place_title">En el lugar del anillo de maniobras</string>
     <string name="info_ring_place_sub">A la izquierda, donde el tablero dibuja las maniobras. Los dos se turnan</string>
-    <string name="info_ring_place_info">Con el anillo de información activado, el botón “Abajo” del tablero en el modo mapa (en la pantalla del joystick se le puede dar otra acción) muestra el anillo y lo oculta de nuevo; el anillo de maniobras conserva sus propias reglas. Con esta opción activada, el anillo de información ocupa el lugar del anillo de maniobras, a la izquierda, y los dos se turnan; déjala apagada si quieres ver siempre las maniobras. El anillo de información desaparece en el menú de apps y en otras apps, y la elección se conserva para la próxima vez.</string>
+    <string name="info_ring_place_info">Con el anillo de información activado, el botón “Abajo” del tablero en el modo mapa (en la pantalla del joystick se le puede dar otra acción) muestra u oculta el anillo; el anillo de maniobras conserva sus reglas. Con esta opción activada, el anillo de información ocupa el lugar del anillo de maniobras, a la izquierda, y los dos se turnan; déjala apagada si quieres ver siempre las maniobras. El anillo de información desaparece en el menú de apps y en otras apps, salvo con “Cambiar el recorte automáticamente” desactivado, y la elección se conserva para la próxima vez.</string>
     <string name="info_ring_data_title">Lo que dice el anillo</string>
     <string name="info_ring_data_rain">Lluvia</string>
     <string name="info_ring_data_wind">Viento</string>
@@ -854,7 +854,7 @@
     <string name="dash_album_art">Envía la carátula del álbum a la tarjeta de música del tablero (una imagen pequeña, de 75 por 75). Solo se muestra con \"Reproduciendo ahora\" activado y una canción sonando. Se aplica de inmediato (la carátula aparece en la siguiente canción o actualización de la tarjeta).</string>
     <string name="ring_title">Anillo de maniobras</string>
     <string name="ring_sub">Apagado, el anillo desaparece y el tablero queda más limpio</string>
-    <string name="dash_ring">El anillo propio del tablero que muestra el giro, apagado por defecto para que el tablero se vea más limpio. Apagado, REau lo oculta en todas las pantallas salvo Waze y Google Maps, y mientras está oculto el tablero no envía los botones del joystick del modo mapa: sin zoom, y el botón abajo no muestra ni oculta el anillo de información. El botón central (en Waze o Google Maps), la pantalla de Android Auto o una llamada traen el anillo de vuelta; en el modo analógico del tablero, aparece siempre; se aplica de inmediato.</string>
+    <string name="dash_ring">El anillo del tablero que muestra el giro, apagado por defecto para que se vea más limpio. Apagado, REau lo oculta en todas las pantallas salvo Waze y Google Maps (con “Cambiar el recorte automáticamente” desactivado, toda pantalla es mapa), y mientras está oculto el tablero no envía los botones del joystick del modo mapa: sin zoom, y el botón abajo no muestra ni oculta el anillo de información. El botón central (en Waze o Google Maps), la pantalla de Android Auto o una llamada traen el anillo de vuelta; en el modo analógico, aparece siempre; se aplica de inmediato.</string>
 
     <string name="bike_group_wifi">Wi-Fi del tablero</string>
     <string name="bike_last_read_title">Última lectura</string>
@@ -1016,8 +1016,8 @@
     <string name="server_badge_on">Servidor de red encendido. Toca para ver los datos.</string>
     <string name="server_badge_off">Servidor de red apagado. Toca para ver los datos.</string>
     <string name="server_screen_title">Android Auto en la red</string>
-    <string name="server_screen_info">Muestra Android Auto lejos del tablero: con el servidor de red encendido, un computador o un viejo estéreo de carro con navegador, en la misma red, abre la dirección, ingresa el PIN, y ve y toca Android Auto. Mientras está encendido, REau no busca el tablero, porque la meta es funcionar en algo distinto del tablero; cuando está apagado, REau vuelve a buscar el tablero. Aquí también eliges adónde va el sonido.</string>
-    <string name="server_screen_info_pod">Muestra la imagen de Android Auto del Pod en un navegador: con el servidor de red encendido, un computador con navegador, en la misma red, abre la dirección, ingresa el PIN y ve Android Auto, y lo toca si permites el toque. Nada cambia para el Pod. La imagen es la de la pantalla completa del teléfono (la posición, el tamaño y la densidad del Pod), a menor ritmo, y en este modo no hay sonido en el navegador.</string>
+    <string name="server_screen_info">Muestra Android Auto lejos del tablero: con el servidor de red encendido, un computador o un viejo estéreo de carro con navegador, en la misma red, abre la dirección, ingresa el PIN y ve Android Auto, y solo lo toca si activas “Permitir el toque desde el navegador”, que viene apagado y aparece aquí con el servidor encendido. Mientras está encendido, REau no busca el tablero, porque la meta es funcionar en algo distinto del tablero; cuando está apagado, REau vuelve a buscar el tablero. Aquí también eliges adónde va el sonido.</string>
+    <string name="server_screen_info_pod">Muestra la imagen de Android Auto del Pod en un navegador: con el servidor de red encendido, un computador con navegador, en la misma red, abre la dirección, ingresa el PIN y ve Android Auto, y lo toca si activas “Permitir el toque desde el navegador”, que viene apagado. Nada cambia para el Pod. La imagen es la de la pantalla completa del teléfono (la posición, el tamaño y la densidad del Pod), a menor ritmo, y en este modo no hay sonido en el navegador.</string>
     <string name="server_group_sound">Sonido</string>
     <string name="server_group_network">Servidor de red</string>
     <string name="server_network_on">En la red</string>

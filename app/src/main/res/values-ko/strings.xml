@@ -187,7 +187,7 @@
     <string name="joystick_profile_map_music_about">지도에서는 확대/축소, 미디어 모드에서는 음악과 볼륨. Android Auto의 포커스나 메뉴를 움직이는 동작은 없습니다.</string>
     <string name="joystick_profile_map_only">지도만, 미디어 제어 포함</string>
     <string name="joystick_profile_map_only_about">지도에서 바로 음악 제어: 이전, 다음, 재생/일시중지이며 확대/축소는 없습니다. 미디어 모드에서도 음악과 볼륨을 제어합니다.</string>
-    <string name="joystick_media_hint">이 모드에서는 가운데 버튼이 이 페이지에 설정된 대로 작동하므로, Spotify 외에서는 “재생/일시중지”를 지정하세요(전체 외의 프로필은 그렇게 되어 있습니다). 지도 모드의 가운데 버튼은 미디어 제어를 엽니다. 볼륨 알림이 켜져 있으면 볼륨을 조절한 뒤 5초 동안은 볼륨 입력만 받습니다.</string>
+    <string name="joystick_media_hint">이 모드에서는 가운데 버튼이 이 페이지에 설정된 대로 작동하므로, Spotify 외에서는(“자르기 자동 전환”이 꺼져 있으면 항상) “재생/일시중지”를 지정하세요(전체 외의 프로필은 그렇게 되어 있습니다). 지도 모드의 가운데 버튼은 미디어 제어를 엽니다. 볼륨 알림이 켜져 있으면 볼륨을 조절한 뒤 5초 동안은 볼륨 입력만 받습니다.</string>
     <string name="joystick_control_left">왼쪽</string>
     <string name="joystick_control_right">오른쪽</string>
     <string name="joystick_control_up">위</string>
@@ -565,7 +565,7 @@
     <string name="info_ring_needs_location">\"위치 사용\"이 켜져 있어야 하고(설정 \u2192 테마) 휴대전화가 인터넷에 연결되어 있어야 합니다.</string>
     <string name="info_ring_place_title">회전 안내 링 자리에 표시</string>
     <string name="info_ring_place_sub">왼쪽, 계기판이 회전 안내를 그리는 자리입니다. 둘이 번갈아 표시됩니다</string>
-    <string name="info_ring_place_info">정보 링이 켜져 있으면 지도 모드에서 계기판의 “아래” 버튼(조이스틱 화면에서 다른 동작을 지정할 수 있습니다)으로 링을 표시했다가 다시 숨기며, 회전 안내 링은 자체 규칙을 따릅니다. 이 스위치를 켜면 정보 링이 왼쪽의 회전 안내 링 자리를 차지하고 둘이 번갈아 표시되므로, 회전 안내를 항상 보고 싶다면 꺼 두세요. 정보 링은 앱 메뉴와 다른 앱에서는 사라지며, 선택은 다음을 위해 저장됩니다.</string>
+    <string name="info_ring_place_info">정보 링이 켜져 있으면 지도 모드에서 계기판의 “아래” 버튼(조이스틱 화면에서 다른 동작을 지정할 수 있습니다)으로 링을 표시했다가 다시 숨기며, 회전 안내 링은 자체 규칙을 따릅니다. 이 스위치를 켜면 정보 링이 왼쪽의 회전 안내 링 자리를 차지하고 둘이 번갈아 표시되므로, 회전 안내를 항상 보고 싶다면 꺼 두세요. 정보 링은 앱 메뉴와 다른 앱에서는 사라지고(“자르기 자동 전환”이 꺼져 있으면 사라지지 않음), 선택은 다음을 위해 저장됩니다.</string>
     <string name="info_ring_data_title">링에 표시할 내용</string>
     <string name="info_ring_data_rain">비</string>
     <string name="info_ring_data_wind">바람</string>
@@ -827,7 +827,7 @@
     <string name="dash_album_art">앨범 아트를 계기판의 음악 카드로 보냅니다(75×75의 작은 이미지). \"재생 중\"이 켜져 있고 곡이 재생 중일 때만 표시됩니다. 바로 적용됩니다(아트는 다음 곡이나 카드 갱신 때 표시됩니다).</string>
     <string name="ring_title">회전 안내 링</string>
     <string name="ring_sub">끄면 링이 사라져 계기판이 더 깔끔해집니다</string>
-    <string name="dash_ring">회전을 보여 주는 계기판 자체의 링으로, 계기판이 더 깔끔해 보이도록 기본으로 꺼져 있습니다. 끄면 REau는 Waze와 Google Maps를 제외한 모든 곳에서 링을 숨기며, 숨겨져 있는 동안 계기판은 지도 모드의 조이스틱 버튼을 보내지 않습니다: 확대/축소가 안 되고, 아래 버튼으로 정보 링을 표시하거나 숨길 수 없습니다. 가운데 버튼(Waze나 Google Maps에서), Android Auto 화면 또는 전화가 링을 다시 불러오고, 계기판의 아날로그 모드에서는 항상 표시되며, 바로 적용됩니다.</string>
+    <string name="dash_ring">회전을 보여 주는 계기판 자체의 링으로, 계기판이 더 깔끔해 보이도록 기본으로 꺼져 있습니다. 끄면 REau는 Waze와 Google Maps를 제외한 모든 곳에서 링을 숨기며(“자르기 자동 전환”이 꺼져 있으면 모든 화면을 지도로 간주), 숨겨져 있는 동안 계기판은 지도 모드의 조이스틱 버튼을 보내지 않습니다: 확대/축소가 안 되고, 아래 버튼으로 정보 링을 표시하거나 숨길 수 없습니다. 가운데 버튼(Waze나 Google Maps에서), Android Auto 화면 또는 전화가 링을 다시 불러오고, 계기판의 아날로그 모드에서는 항상 표시되며, 바로 적용됩니다.</string>
 
     <string name="bike_group_wifi">계기판 Wi-Fi</string>
     <string name="bike_last_read_title">마지막으로 읽은 시각</string>
@@ -987,8 +987,8 @@
     <string name="server_badge_on">네트워크 서버 켜짐. 탭하면 데이터를 볼 수 있습니다.</string>
     <string name="server_badge_off">네트워크 서버 꺼짐. 탭하면 데이터를 볼 수 있습니다.</string>
     <string name="server_screen_title">네트워크의 Android Auto</string>
-    <string name="server_screen_info">계기판이 아닌 곳에 Android Auto를 표시합니다: 네트워크 서버를 켜면 같은 네트워크에 있는, 브라우저가 있는 컴퓨터나 오래된 카 오디오에서 주소를 열고 PIN을 입력해 Android Auto를 보고 탭할 수 있습니다. 켜져 있는 동안에는 계기판이 아닌 다른 곳에서 실행하는 것이 목적이므로 REau가 계기판을 찾지 않으며, 끄면 다시 계기판을 찾습니다. 소리가 어디로 갈지도 여기서 선택합니다.</string>
-    <string name="server_screen_info_pod">Pod의 Android Auto 화면을 브라우저에 표시합니다: 네트워크 서버를 켜면 같은 네트워크에 있는, 브라우저가 있는 컴퓨터에서 주소를 열고 PIN을 입력해 Android Auto를 보고, 터치를 허용하면 탭할 수도 있습니다. Pod에는 아무 변화가 없습니다. 화면은 휴대전화의 전체 화면과 같으며(Pod의 위치, 크기, 밀도) 더 낮은 속도로 전송되고, 이 모드에서는 브라우저에서 소리가 나지 않습니다.</string>
+    <string name="server_screen_info">계기판이 아닌 곳에 Android Auto를 표시합니다: 네트워크 서버를 켜면 같은 네트워크에 있는, 브라우저가 있는 컴퓨터나 오래된 카 오디오에서 주소를 열고 PIN을 입력해 Android Auto를 볼 수 있으며, 탭하려면 기본으로 꺼져 있는 “브라우저에서 터치 허용”을 켜야 합니다(서버를 켜면 여기에 나타납니다). 켜져 있는 동안에는 계기판이 아닌 다른 곳에서 실행하는 것이 목적이므로 REau가 계기판을 찾지 않으며, 끄면 다시 계기판을 찾습니다. 소리가 어디로 갈지도 여기서 선택합니다.</string>
+    <string name="server_screen_info_pod">Pod의 Android Auto 화면을 브라우저에 표시합니다: 네트워크 서버를 켜면 같은 네트워크에 있는, 브라우저가 있는 컴퓨터에서 주소를 열고 PIN을 입력해 Android Auto를 보고, 기본으로 꺼져 있는 “브라우저에서 터치 허용”을 켜면 탭할 수도 있습니다. Pod에는 아무 변화가 없습니다. 화면은 휴대전화의 전체 화면과 같으며(Pod의 위치, 크기, 밀도) 더 낮은 속도로 전송되고, 이 모드에서는 브라우저에서 소리가 나지 않습니다.</string>
     <string name="server_group_sound">소리</string>
     <string name="server_group_network">네트워크 서버</string>
     <string name="server_network_on">네트워크에 켜짐</string>

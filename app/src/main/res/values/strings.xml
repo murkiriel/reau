@@ -196,7 +196,7 @@
     <string name="joystick_profile_map_music_about">Zoom on the map; music and volume in the media mode. Nothing that moves Android Auto’s focus or menus.</string>
     <string name="joystick_profile_map_only">Map only, with media control</string>
     <string name="joystick_profile_map_only_about">Music on the map itself: previous, next and play/pause, with no zoom. Music and volume in the media mode too.</string>
-    <string name="joystick_media_hint">In this mode the center does what this page says, so outside Spotify choose “Play/pause” for it (the profiles other than Full do). The map mode’s center opens media control. With the volume notice on, after a volume tap only volume is taken for 5 s.</string>
+    <string name="joystick_media_hint">In this mode the center does what this page says, so outside Spotify (or always, with “Switch the crop automatically” off) choose “Play/pause” for it (the profiles other than Full do). The map mode’s center opens media control. With the volume notice on, after a volume tap only volume is taken for 5 s.</string>
     <string name="joystick_control_left">Left</string>
     <string name="joystick_control_right">Right</string>
     <string name="joystick_control_up">Up</string>
@@ -621,7 +621,7 @@
     <string name="info_ring_needs_location">Needs \"Use location\" on (Settings \u2192 Theme) and an internet connection on the phone.</string>
     <string name="info_ring_place_title">In the maneuver ring’s place</string>
     <string name="info_ring_place_sub">On the left, where the dash draws the maneuvers. The two take turns</string>
-    <string name="info_ring_place_info">With the info ring on, the dash’s “Down” button in map mode (on the joystick screen it can be given another action) shows the ring and hides it again; the maneuver ring keeps its own rules. With this switch on, the info ring takes the place of the maneuver ring, on the left, and the two take turns; leave it off if you always want to see the maneuvers. The info ring goes away on the app menu and in other apps, and the choice is kept for next time.</string>
+    <string name="info_ring_place_info">With the info ring on, the dash’s “Down” button in map mode (on the joystick screen it can be given another action) shows the ring and hides it again; the maneuver ring keeps its own rules. With this switch on, the info ring takes the place of the maneuver ring, on the left, and the two take turns; leave it off if you always want to see the maneuvers. The info ring goes away on the app menu and in other apps, except with “Switch the crop automatically” off, and the choice is kept for next time.</string>
     <string name="info_ring_data_title">What the ring says</string>
     <string name="info_ring_data_rain">Rain</string>
     <string name="info_ring_data_wind">Wind</string>
@@ -893,7 +893,7 @@
     <string name="dash_album_art">Sends the album art to the dash’s music card (a small image, 75 by 75). It only shows with \"Now playing\" on and a song playing. Applies right away (the art shows at the next song or card update).</string>
     <string name="ring_title">Maneuver ring</string>
     <string name="ring_sub">Off, the ring goes away and the dash looks cleaner</string>
-    <string name="dash_ring">The dash’s own ring that shows the turn, off by default so the dash looks cleaner. Off, REau hides it everywhere except Waze and Google Maps, and while it is hidden the dash sends no map-mode joystick buttons: no zoom, and the down button cannot show or hide the info ring. The middle button (in Waze or Google Maps), the Android Auto screen or a call brings the ring back; in the dash’s analog mode it always shows; applies right away.</string>
+    <string name="dash_ring">The dash’s own ring that shows the turn, off by default so the dash looks cleaner. Off, REau hides it everywhere except Waze and Google Maps (with “Switch the crop automatically” off, every screen counts as the map), and while it is hidden the dash sends no map-mode joystick buttons: no zoom, and the down button cannot show or hide the info ring. The middle button (in Waze or Google Maps), the Android Auto screen or a call brings the ring back; in the dash’s analog mode it always shows; applies right away.</string>
 
     <string name="bike_group_wifi">Dash Wi-Fi</string>
     <string name="bike_last_read_title">Last reading</string>
@@ -1055,8 +1055,8 @@
     <string name="server_badge_on">Network server on. Tap to see the data.</string>
     <string name="server_badge_off">Network server off. Tap to see the data.</string>
     <string name="server_screen_title">Android Auto on the network</string>
-    <string name="server_screen_info">Shows Android Auto away from the dash: with the network server on, a computer or an old car stereo with a browser, on the same network, opens the address, enters the PIN, and sees and taps Android Auto. While it’s on, REau doesn’t look for the dash, because the goal is to run on something other than the dash; when it’s off, REau looks for the dash again. You also choose here where the sound goes.</string>
-    <string name="server_screen_info_pod">Shows the Pod’s Android Auto picture in a browser: with the network server on, a computer with a browser, on the same network, opens the address, enters the PIN and sees Android Auto, and taps it if you allow touch. Nothing changes for the Pod. The picture is the phone’s full screen one (the position, size and density of the Pod), at a lower rate, and there is no sound in the browser in this mode.</string>
+    <string name="server_screen_info">Shows Android Auto away from the dash: with the network server on, a computer or an old car stereo with a browser, on the same network, opens the address, enters the PIN, and sees Android Auto, and taps it only if you turn on “Allow touch from the browser”, which is off by default and appears here with the server on. While it’s on, REau doesn’t look for the dash, because the goal is to run on something other than the dash; when it’s off, REau looks for the dash again. You also choose here where the sound goes.</string>
+    <string name="server_screen_info_pod">Shows the Pod’s Android Auto picture in a browser: with the network server on, a computer with a browser, on the same network, opens the address, enters the PIN and sees Android Auto, and taps it if you turn on “Allow touch from the browser”, which is off by default. Nothing changes for the Pod. The picture is the phone’s full screen one (the position, size and density of the Pod), at a lower rate, and there is no sound in the browser in this mode.</string>
     <string name="server_group_sound">Sound</string>
     <string name="server_group_network">Network server</string>
     <string name="server_network_on">On the network</string>

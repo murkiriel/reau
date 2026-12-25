@@ -195,7 +195,7 @@
     <string name="joystick_profile_map_music_about">Zoom no mapa; música e volume no modo mídia. Nada que mexa no foco ou nos menus do Android Auto.</string>
     <string name="joystick_profile_map_only">Só mapa com controle de mídia</string>
     <string name="joystick_profile_map_only_about">Música no próprio mapa: anterior, próxima e tocar/pausar, sem zoom. No modo mídia, música e volume também.</string>
-    <string name="joystick_media_hint">Neste modo o centro faz o que esta página diz: fora do Spotify, escolha “Tocar/pausar” para ele (os perfis além do Completo já fazem isso). O centro do modo mapa abre o controle de mídia. Com o aviso de volume ligado, depois de um toque de volume só o volume vale por 5 s.</string>
+    <string name="joystick_media_hint">Neste modo o centro faz o que esta página diz: fora do Spotify (ou sempre, com “Trocar o recorte automaticamente” desligado), escolha “Tocar/pausar” para ele (os perfis além do Completo já fazem isso). O centro do modo mapa abre o controle de mídia. Com o aviso de volume ligado, depois de um toque de volume só o volume vale por 5 s.</string>
     <string name="joystick_control_left">Pra esquerda</string>
     <string name="joystick_control_right">Pra direita</string>
     <string name="joystick_control_up">Pra cima</string>
@@ -580,7 +580,7 @@
     <string name="info_ring_needs_location">Precisa de \"Usar a localização\" ligado (Ajustes \u2192 Tema) e de internet no celular.</string>
     <string name="info_ring_place_title">No lugar do anel de manobras</string>
     <string name="info_ring_place_sub">À esquerda, onde o painel desenha as manobras. Os dois se revezam</string>
-    <string name="info_ring_place_info">Com o anel de informações ligado, o “Pra baixo” do painel no Modo mapa (na tela do joystick ele pode ganhar outra ação) mostra o anel e o esconde de novo; o anel de manobras segue as regras dele. Com esta chave ligada, o anel de informações ocupa o lugar do anel de manobras, à esquerda, e os dois se revezam; deixe-a desligada se quiser ver sempre as manobras. O anel de informações some no menu de apps e nos outros apps, e a escolha fica guardada para a próxima vez.</string>
+    <string name="info_ring_place_info">Com o anel de informações ligado, o “Pra baixo” do painel no Modo mapa (na tela do joystick ele pode ganhar outra ação) mostra o anel e o esconde de novo; o anel de manobras segue as regras dele. Com esta chave ligada, o anel de informações ocupa o lugar do anel de manobras, à esquerda, e os dois se revezam; deixe-a desligada se quiser ver sempre as manobras. O anel de informações some no menu de apps e nos outros apps, menos com “Trocar o recorte automaticamente” desligado, e a escolha fica guardada para a próxima vez.</string>
     <string name="info_ring_data_title">O que o anel diz</string>
     <string name="info_ring_data_rain">Chuva</string>
     <string name="info_ring_data_wind">Vento</string>
@@ -853,7 +853,7 @@
     <string name="dash_album_art">Manda a capa do álbum para o cartão de música do painel (uma imagem pequena, de 75 por 75). Só aparece com \"Música tocando\" ligada e uma música tocando. Vale na hora (a capa aparece na próxima música ou atualização do cartão).</string>
     <string name="ring_title">Anel de manobras</string>
     <string name="ring_sub">Desligado, o anel some e o painel fica mais limpo</string>
-    <string name="dash_ring">O anel do próprio painel que mostra a curva, desligado por padrão para o painel ficar mais limpo. Desligado, o REau o esconde em todas as telas menos o Waze e o Google Maps, e enquanto ele está escondido o painel não manda os botões do joystick do modo mapa: sem zoom, e o botão para baixo não liga nem desliga o anel de informações. O botão do meio (no Waze ou no Google Maps), a tela do Android Auto ou uma chamada trazem o anel de volta; no modo analógico do painel, ele aparece sempre; vale na hora.</string>
+    <string name="dash_ring">O anel do painel que mostra a curva, desligado por padrão para ficar mais limpo. Desligado, o REau o esconde em todas as telas menos Waze e Google Maps (com “Trocar o recorte automaticamente” desligado, toda tela é mapa), e, com ele escondido, o painel não manda o joystick do modo mapa: sem zoom, e o botão para baixo não liga nem desliga o anel de informações. O botão do meio (no Waze ou no Google Maps), a tela do Android Auto ou uma chamada trazem o anel de volta; no modo analógico, ele aparece sempre; vale na hora.</string>
 
     <string name="bike_group_wifi">Wi-Fi do painel</string>
     <string name="bike_last_read_title">Última leitura</string>
@@ -1015,8 +1015,8 @@
     <string name="server_badge_on">Servidor de rede ligado. Toque para ver os dados.</string>
     <string name="server_badge_off">Servidor de rede desligado. Toque para ver os dados.</string>
     <string name="server_screen_title">Android Auto na rede</string>
-    <string name="server_screen_info">Mostra o Android Auto fora do painel da moto: ligando o servidor de rede, um computador ou uma multimídia antiga com navegador, na mesma rede, abre o endereço, digita o PIN e vê e toca no Android Auto. Com ele ligado o REau não procura o painel, porque o objetivo é rodar em outra coisa que não seja o painel; desligado, o painel volta a ser procurado. Aqui também se escolhe para onde vai o som.</string>
-    <string name="server_screen_info_pod">Mostra a imagem do Android Auto do Pod num navegador: ligando o servidor de rede, um computador com navegador, na mesma rede, abre o endereço, digita o PIN e vê o Android Auto, e toca nele se você permitir o toque. Nada muda para o Pod. A imagem é a da tela cheia do celular (a posição, o tamanho e a densidade do Pod), em ritmo menor, e neste modo não há som no navegador.</string>
+    <string name="server_screen_info">Mostra o Android Auto fora do painel da moto: ligando o servidor de rede, um computador ou uma multimídia antiga com navegador, na mesma rede, abre o endereço, digita o PIN e vê o Android Auto, e só toca nele se você ligar “Deixar tocar pelo navegador”, que vem desligado e aparece aqui com o servidor ligado. Com ele ligado o REau não procura o painel, porque o objetivo é rodar em outra coisa que não seja o painel; desligado, o painel volta a ser procurado. Aqui também se escolhe para onde vai o som.</string>
+    <string name="server_screen_info_pod">Mostra a imagem do Android Auto do Pod num navegador: ligando o servidor de rede, um computador com navegador, na mesma rede, abre o endereço, digita o PIN e vê o Android Auto, e toca nele se você ligar “Deixar tocar pelo navegador”, que vem desligado. Nada muda para o Pod. A imagem é a da tela cheia do celular (a posição, o tamanho e a densidade do Pod), em ritmo menor, e neste modo não há som no navegador.</string>
     <string name="server_group_sound">Som</string>
     <string name="server_group_network">Servidor de rede</string>
     <string name="server_network_on">Ligado na rede</string>

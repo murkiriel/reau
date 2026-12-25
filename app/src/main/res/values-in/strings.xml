@@ -187,7 +187,7 @@
     <string name="joystick_profile_map_music_about">Zoom di peta; musik dan volume di mode media. Tidak ada yang menggeser fokus atau menu Android Auto.</string>
     <string name="joystick_profile_map_only">Hanya peta, dengan kontrol media</string>
     <string name="joystick_profile_map_only_about">Musik langsung di peta: sebelumnya, berikutnya, dan putar/jeda, tanpa zoom. Musik dan volume juga di mode media.</string>
-    <string name="joystick_media_hint">Di mode ini tombol tengah melakukan apa yang tertulis di halaman ini, jadi di luar Spotify pilih “Putar/jeda” untuknya (profil selain Lengkap melakukannya). Tombol tengah mode peta membuka kontrol media. Dengan pemberitahuan volume aktif, setelah tekanan volume hanya volume yang diterima selama 5 dtk.</string>
+    <string name="joystick_media_hint">Di mode ini tombol tengah melakukan apa yang tertulis di halaman ini, jadi di luar Spotify (atau selalu, jika “Pangkasan berganti otomatis” mati) pilih “Putar/jeda” untuknya (profil selain Lengkap melakukannya). Tombol tengah mode peta membuka kontrol media. Dengan pemberitahuan volume aktif, setelah tekanan volume hanya volume yang diterima selama 5 dtk.</string>
     <string name="joystick_control_left">Kiri</string>
     <string name="joystick_control_right">Kanan</string>
     <string name="joystick_control_up">Atas</string>
@@ -565,7 +565,7 @@
     <string name="info_ring_needs_location">Memerlukan \"Gunakan lokasi\" aktif (Setelan \u2192 Tema) dan koneksi internet di ponsel.</string>
     <string name="info_ring_place_title">Di tempat cincin manuver</string>
     <string name="info_ring_place_sub">Di kiri, tempat dasbor menggambar manuver. Keduanya bergantian</string>
-    <string name="info_ring_place_info">Dengan cincin info aktif, tombol “Bawah” dasbor di mode peta (di layar joystick bisa diberi aksi lain) menampilkan cincin dan menyembunyikannya lagi; cincin manuver tetap punya aturannya sendiri. Dengan sakelar ini aktif, cincin info menempati tempat cincin manuver, di kiri, dan keduanya bergantian; biarkan mati jika Anda ingin selalu melihat manuver. Cincin info hilang di menu aplikasi dan di aplikasi lain, dan pilihan disimpan untuk lain kali.</string>
+    <string name="info_ring_place_info">Dengan cincin info aktif, tombol “Bawah” dasbor di mode peta (di layar joystick bisa diberi aksi lain) menampilkan cincin dan menyembunyikannya lagi; cincin manuver tetap punya aturannya sendiri. Dengan sakelar ini aktif, cincin info menempati tempat cincin manuver, di kiri, dan keduanya bergantian; biarkan mati jika Anda ingin selalu melihat manuver. Cincin info hilang di menu aplikasi dan di aplikasi lain, kecuali jika “Pangkasan berganti otomatis” mati, dan pilihan disimpan untuk lain kali.</string>
     <string name="info_ring_data_title">Apa yang dikatakan cincin</string>
     <string name="info_ring_data_rain">Hujan</string>
     <string name="info_ring_data_wind">Angin</string>
@@ -827,7 +827,7 @@
     <string name="dash_album_art">Mengirim sampul album ke kartu musik dasbor (gambar kecil, 75 kali 75). Hanya tampil dengan \"Sedang diputar\" aktif dan lagu sedang diputar. Langsung berlaku (sampul tampil pada lagu berikutnya atau pembaruan kartu).</string>
     <string name="ring_title">Cincin manuver</string>
     <string name="ring_sub">Saat mati, cincin hilang dan dasbor tampak lebih bersih</string>
-    <string name="dash_ring">Cincin milik dasbor yang menunjukkan belokan, mati secara default agar dasbor tampak lebih bersih. Saat mati, REau menyembunyikannya di mana-mana kecuali di Waze dan Google Maps, dan selama tersembunyi dasbor tidak mengirim tombol joystick mode peta: tidak ada zoom, dan tombol bawah tidak dapat menampilkan atau menyembunyikan cincin info. Tombol tengah (di Waze atau Google Maps), layar Android Auto, atau panggilan memunculkan cincin kembali; di mode analog dasbor cincin selalu tampil; langsung berlaku.</string>
+    <string name="dash_ring">Cincin milik dasbor yang menunjukkan belokan, mati secara default agar dasbor tampak lebih bersih. Saat mati, REau menyembunyikannya di mana-mana kecuali di Waze dan Google Maps (jika “Pangkasan berganti otomatis” mati, setiap layar dianggap peta), dan selama tersembunyi dasbor tidak mengirim tombol joystick mode peta: tidak ada zoom, dan tombol bawah tidak dapat menampilkan atau menyembunyikan cincin info. Tombol tengah (di Waze atau Google Maps), layar Android Auto, atau panggilan memunculkan cincin kembali; di mode analog dasbor cincin selalu tampil; langsung berlaku.</string>
 
     <string name="bike_group_wifi">Wi-Fi dasbor</string>
     <string name="bike_last_read_title">Pembacaan terakhir</string>
@@ -987,8 +987,8 @@
     <string name="server_badge_on">Server jaringan aktif. Ketuk untuk melihat datanya.</string>
     <string name="server_badge_off">Server jaringan mati. Ketuk untuk melihat datanya.</string>
     <string name="server_screen_title">Android Auto di jaringan</string>
-    <string name="server_screen_info">Menampilkan Android Auto di luar dasbor: dengan server jaringan aktif, komputer atau head unit mobil lama dengan browser, di jaringan yang sama, membuka alamatnya, memasukkan PIN, lalu melihat dan mengetuk Android Auto. Selama aktif, REau tidak mencari dasbor, karena tujuannya menjalankan di perangkat selain dasbor; saat mati, REau mencari dasbor lagi. Di sini Anda juga memilih ke mana suara dikirim.</string>
-    <string name="server_screen_info_pod">Menampilkan gambar Android Auto milik Pod di browser: dengan server jaringan aktif, komputer dengan browser, di jaringan yang sama, membuka alamatnya, memasukkan PIN, dan melihat Android Auto, serta mengetuknya jika Anda mengizinkan sentuhan. Tidak ada yang berubah untuk Pod. Gambarnya adalah gambar layar penuh ponsel (posisi, ukuran, dan kepadatan milik Pod), dengan laju lebih rendah, dan tidak ada suara di browser pada mode ini.</string>
+    <string name="server_screen_info">Menampilkan Android Auto di luar dasbor: dengan server jaringan aktif, komputer atau head unit mobil lama dengan browser, di jaringan yang sama, membuka alamatnya, memasukkan PIN, lalu melihat Android Auto, dan hanya bisa mengetuknya jika Anda menyalakan “Izinkan sentuhan dari browser”, yang mati secara bawaan dan muncul di sini saat server aktif. Selama aktif, REau tidak mencari dasbor, karena tujuannya menjalankan di perangkat selain dasbor; saat mati, REau mencari dasbor lagi. Di sini Anda juga memilih ke mana suara dikirim.</string>
+    <string name="server_screen_info_pod">Menampilkan gambar Android Auto milik Pod di browser: dengan server jaringan aktif, komputer dengan browser, di jaringan yang sama, membuka alamatnya, memasukkan PIN, dan melihat Android Auto, serta mengetuknya jika Anda menyalakan “Izinkan sentuhan dari browser”, yang mati secara bawaan. Tidak ada yang berubah untuk Pod. Gambarnya adalah gambar layar penuh ponsel (posisi, ukuran, dan kepadatan milik Pod), dengan laju lebih rendah, dan tidak ada suara di browser pada mode ini.</string>
     <string name="server_group_sound">Suara</string>
     <string name="server_group_network">Server jaringan</string>
     <string name="server_network_on">Di jaringan</string>

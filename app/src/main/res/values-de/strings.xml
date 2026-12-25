@@ -189,7 +189,7 @@
     <string name="joystick_profile_map_music_about">Zoom auf der Karte; Musik und Lautstärke im Medienmodus. Nichts, was den Fokus oder die Menüs von Android Auto verschiebt.</string>
     <string name="joystick_profile_map_only">Nur Karte, mit Mediensteuerung</string>
     <string name="joystick_profile_map_only_about">Musik direkt auf der Karte: zurück, weiter und Wiedergabe/Pause, ohne Zoom. Musik und Lautstärke auch im Medienmodus.</string>
-    <string name="joystick_media_hint">In diesem Modus tut die Mitte, was diese Seite sagt; wähle also außerhalb von Spotify „Wiedergabe/Pause“ dafür (die anderen Profile als Vollständig tun das). Die Mitte des Kartenmodus öffnet die Mediensteuerung. Bei eingeschaltetem Lautstärkehinweis wird nach einem Lautstärke-Druck 5 s lang nur die Lautstärke angenommen.</string>
+    <string name="joystick_media_hint">In diesem Modus tut die Mitte, was diese Seite sagt; wähle also außerhalb von Spotify (oder immer, wenn „Ausschnitt automatisch wechseln“ aus ist) „Wiedergabe/Pause“ dafür (die anderen Profile als Vollständig tun das). Die Mitte des Kartenmodus öffnet die Mediensteuerung. Bei eingeschaltetem Lautstärkehinweis wird nach einem Lautstärke-Druck 5 s lang nur die Lautstärke angenommen.</string>
     <string name="joystick_control_left">Links</string>
     <string name="joystick_control_right">Rechts</string>
     <string name="joystick_control_up">Oben</string>
@@ -569,7 +569,7 @@
     <string name="info_ring_needs_location">Braucht \"Standort verwenden\" an (Einstellungen \u2192 Design) und eine Internetverbindung des Handys.</string>
     <string name="info_ring_place_title">Anstelle des Manöver-Rings</string>
     <string name="info_ring_place_sub">Links, wo das Dashboard die Manöver zeichnet. Beide wechseln sich ab</string>
-    <string name="info_ring_place_info">Bei eingeschaltetem Info-Ring zeigt und verbirgt die Taste „Unten“ des Dashboards im Kartenmodus (auf dem Joystick-Bildschirm lässt sich ihr eine andere Aktion geben) den Ring; der Manöver-Ring behält seine eigenen Regeln. Ist dieser Schalter an, nimmt der Info-Ring links den Platz des Manöver-Rings ein, und beide wechseln sich ab; lass ihn aus, wenn du immer die Manöver sehen willst. Der Info-Ring verschwindet im App-Menü und in anderen Apps, und die Wahl wird für das nächste Mal behalten.</string>
+    <string name="info_ring_place_info">Bei eingeschaltetem Info-Ring zeigt und verbirgt die Taste „Unten“ des Dashboards im Kartenmodus (auf dem Joystick-Bildschirm lässt sich ihr eine andere Aktion geben) den Ring; der Manöver-Ring behält seine eigenen Regeln. Ist dieser Schalter an, nimmt der Info-Ring links den Platz des Manöver-Rings ein, und beide wechseln sich ab; lass ihn aus, wenn du immer die Manöver sehen willst. Der Info-Ring verschwindet im App-Menü und in anderen Apps, außer wenn „Ausschnitt automatisch wechseln“ aus ist, und die Wahl wird für das nächste Mal behalten.</string>
     <string name="info_ring_data_title">Was der Ring sagt</string>
     <string name="info_ring_data_rain">Regen</string>
     <string name="info_ring_data_wind">Wind</string>
@@ -832,7 +832,7 @@
     <string name="dash_album_art">Sendet das Albumcover an die Musikkarte des Dashboards (ein kleines Bild, 75 mal 75). Es erscheint nur bei eingeschalteter \"Aktuelle Wiedergabe\" und laufendem Song. Gilt sofort (das Cover erscheint beim nächsten Song oder bei der nächsten Aktualisierung der Karte).</string>
     <string name="ring_title">Manöver-Ring</string>
     <string name="ring_sub">Aus, verschwindet der Ring und das Dashboard wirkt aufgeräumter</string>
-    <string name="dash_ring">Der eigene Ring des Dashboards, der die Abbiegung zeigt, standardmäßig aus, damit das Dashboard aufgeräumter wirkt. Ist er aus, verbirgt REau ihn überall außer in Waze und Google Maps, und solange er verborgen ist, sendet das Dashboard keine Joystick-Buttons des Kartenmodus: kein Zoom, und die Abwärtstaste kann den Info-Ring nicht zeigen oder verbergen. Die mittlere Taste (in Waze oder Google Maps), der Android-Auto-Bildschirm oder ein Anruf bringt den Ring zurück; im Analogmodus des Dashboards wird er immer gezeigt; gilt sofort.</string>
+    <string name="dash_ring">Der eigene Ring des Dashboards, der die Abbiegung zeigt, standardmäßig aus, damit das Dashboard aufgeräumter wirkt. Ist er aus, verbirgt REau ihn überall außer in Waze und Google Maps (ist „Ausschnitt automatisch wechseln“ aus, zählt jeder Bildschirm als Karte), und solange er verborgen ist, sendet das Dashboard keine Joystick-Buttons des Kartenmodus: kein Zoom, und die Abwärtstaste kann den Info-Ring nicht zeigen oder verbergen. Die mittlere Taste (in Waze oder Google Maps), der Android-Auto-Bildschirm oder ein Anruf bringt den Ring zurück; im Analogmodus des Dashboards wird er immer gezeigt; gilt sofort.</string>
 
     <string name="bike_group_wifi">WLAN des Dashboards</string>
     <string name="bike_last_read_title">Letzte Messung</string>
@@ -992,8 +992,8 @@
     <string name="server_badge_on">Netzwerkserver an. Tippe, um die Daten zu sehen.</string>
     <string name="server_badge_off">Netzwerkserver aus. Tippe, um die Daten zu sehen.</string>
     <string name="server_screen_title">Android Auto im Netzwerk</string>
-    <string name="server_screen_info">Zeigt Android Auto abseits des Dashboards: Bei eingeschaltetem Netzwerkserver öffnet ein Computer oder ein altes Autoradio mit Browser im selben Netzwerk die Adresse, gibt die PIN ein und sieht und bedient Android Auto. Solange er an ist, sucht REau nicht nach dem Dashboard, weil das Ziel ist, auf etwas anderem als dem Dashboard zu laufen; ist er aus, sucht REau wieder nach dem Dashboard. Hier wählst du auch, wohin der Ton geht.</string>
-    <string name="server_screen_info_pod">Zeigt das Android-Auto-Bild des Pods in einem Browser: Bei eingeschaltetem Netzwerkserver öffnet ein Computer mit Browser im selben Netzwerk die Adresse, gibt die PIN ein und sieht Android Auto und bedient es, wenn du Berührung erlaubst. Für den Pod ändert sich nichts. Das Bild ist das des Vollbilds des Handys (Position, Größe und Dichte des Pods), mit niedrigerer Rate, und in diesem Modus gibt es keinen Ton im Browser.</string>
+    <string name="server_screen_info">Zeigt Android Auto abseits des Dashboards: Bei eingeschaltetem Netzwerkserver öffnet ein Computer oder ein altes Autoradio mit Browser im selben Netzwerk die Adresse, gibt die PIN ein und sieht Android Auto, bedient es aber nur, wenn du „Berührung vom Browser erlauben“ einschaltest; das ist standardmäßig aus und erscheint hier bei eingeschaltetem Server. Solange er an ist, sucht REau nicht nach dem Dashboard, weil das Ziel ist, auf etwas anderem als dem Dashboard zu laufen; ist er aus, sucht REau wieder nach dem Dashboard. Hier wählst du auch, wohin der Ton geht.</string>
+    <string name="server_screen_info_pod">Zeigt das Android-Auto-Bild des Pods in einem Browser: Bei eingeschaltetem Netzwerkserver öffnet ein Computer mit Browser im selben Netzwerk die Adresse, gibt die PIN ein und sieht Android Auto und bedient es, wenn du „Berührung vom Browser erlauben“ einschaltest (standardmäßig aus). Für den Pod ändert sich nichts. Das Bild ist das des Vollbilds des Handys (Position, Größe und Dichte des Pods), mit niedrigerer Rate, und in diesem Modus gibt es keinen Ton im Browser.</string>
     <string name="server_group_sound">Ton</string>
     <string name="server_group_network">Netzwerkserver</string>
     <string name="server_network_on">Im Netzwerk</string>
