@@ -1317,6 +1317,7 @@
     <string name="wallpaper_problem_change_not_saved">Die Änderung konnte nicht gespeichert werden: Auf dem Handy fehlt Speicherplatz.</string>
     <string name="wallpaper_problem_missing">Das für das Hintergrundbild gewählte Bild ist nicht mehr auf dem Handy. Das Dashboard zeigt das Standardbild. Wähle es erneut aus.</string>
     <string name="wallpaper_problem_old_picture">Das Bild, das du in einer früheren Version gewählt hast, ließ sich nicht in die Kopie übernehmen, die REau jetzt behält. Das Dashboard zeigt das Standardbild. Wähle es erneut aus.</string>
+    <string name="wallpaper_problem_old_picture_pending">Das Bild, das du in einer früheren Version gewählt hast, konnte noch nicht gelesen werden. Vorerst zeigt das Dashboard das Standardbild von REau. REau versucht es erneut, wenn du die App das nächste Mal öffnest.</string>
     <string name="wallpaper_problem_draw_failed">REau konnte das gewählte Bild nicht zeichnen. Das Dashboard zeigt das Standardbild.</string>
     <string name="wallpaper_problem_too_slow">Das Lesen des gewählten Bildes dauerte zu lange. Das Dashboard zeigt das Standardbild.</string>
     <string name="wallpaper_problem_choice_too_slow">Das Lesen dieses Bildes dauerte zu lange. Versuche es erneut oder wähle ein anderes.</string>

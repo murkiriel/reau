@@ -163,10 +163,12 @@ class WallpaperIntake(
             (fresh.cardImage == before).also { if (it) settings.save(fresh.copy(cardImage = result.cardImage)) }
         }
         if (!still) return
+        // Carried over, or given up: "not read yet" is no longer so (a screen made again in the same run of the app may still have it up).
+        if (result.cardImage != before) WallpaperNotice.withdraw(WallpaperProblem.OLD_PICTURE_PENDING)
         told.toTell(result.problem)?.let(WallpaperNotice::raise)
         val said = when {
+            result.problem == WallpaperProblem.OLD_PICTURE_PENDING -> "could not be read now, another opening tries again"
             result.problem != null -> "could not be carried over: ${result.problem}"
-            result.cardImage == before -> "could not be read now, another opening tries again"
             else -> "was carried over to the copy"
         }
         RideDiagnostics.log("wallpaper", "the picture of an earlier version $said")

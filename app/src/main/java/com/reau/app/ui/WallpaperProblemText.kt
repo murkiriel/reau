@@ -20,6 +20,7 @@ object WallpaperProblemText {
         WallpaperProblem.CHANGE_NOT_SAVED -> R.string.wallpaper_problem_change_not_saved
         WallpaperProblem.MISSING -> R.string.wallpaper_problem_missing
         WallpaperProblem.OLD_PICTURE -> R.string.wallpaper_problem_old_picture
+        WallpaperProblem.OLD_PICTURE_PENDING -> R.string.wallpaper_problem_old_picture_pending
         WallpaperProblem.DRAW_FAILED -> R.string.wallpaper_problem_draw_failed
         WallpaperProblem.TOO_SLOW -> R.string.wallpaper_problem_too_slow
         WallpaperProblem.CHOICE_TOO_SLOW -> R.string.wallpaper_problem_choice_too_slow

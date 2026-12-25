@@ -11211,6 +11211,31 @@ MUTATIONS += [
 ]
 
 
+# 25/12/2026: wallpaper of an earlier version not read yet is said once; a lost list of the gallery gets its pictures back.
+_P66 = ["WallpaperMigrationTest", "WallpaperMigrationChoiceTest"]
+MUTATIONS += [
+    ("Fila 66: a imagem ainda não lida não é dita", MAIN + "card/WallpaperMigration.kt",
+     "else -> Result(cardImage, WallpaperProblem.OLD_PICTURE_PENDING)", "else -> Result(cardImage, null)", _P66),
+    ("Fila 66: a imagem ainda não lida é dita a cada abertura", MAIN + "card/WallpaperMigration.kt",
+     "WallpaperProblem.OLD_PICTURE_PENDING -> KEY_PENDING", "WallpaperProblem.OLD_PICTURE_PENDING -> null", _P66),
+    ("Fila 66: a imagem ainda não lida gasta o aviso de falta de espaço", MAIN + "card/WallpaperMigration.kt",
+     "WallpaperProblem.OLD_PICTURE_PENDING -> KEY_PENDING", "WallpaperProblem.OLD_PICTURE_PENDING -> KEY_NO_ROOM", _P66),
+    ("Fila 66: o aviso fica depois de a imagem ser lida", MAIN + "card/WallpaperIntake.kt",
+     "WallpaperNotice.withdraw(WallpaperProblem.OLD_PICTURE_PENDING)", "Unit", _P66),
+    ("Fila 66: tirar um aviso leva qualquer outro", MAIN + "card/WallpaperNotice.kt",
+     "now.compareAndSet(problem, null)", "now.value = null", _P66),
+    ("Fila 66: a lista perdida não recupera as imagens", MAIN + "card/WallpaperGallery.kt",
+     "(if (lost) folders else written.users)", "written.users", ["WallpaperGalleryTest"]),
+    ("Fila 66: a lista inteira também traz o que foi tirado", MAIN + "card/WallpaperGallery.kt",
+     "(if (lost) folders else written.users)", "folders", ["WallpaperGalleryTest"]),
+    ("Fila 66: lista que não abriu é dada como perdida", MAIN + "card/WallpaperGallery.kt",
+     "(!stateFile.exists() || text != null && !WallpaperGalleryState.isList(text))", "(text == null || !WallpaperGalleryState.isList(text))", ["WallpaperGalleryTest"]),
+    ("Fila 66: a imagem única por mover é dada como lista perdida", MAIN + "card/WallpaperGallery.kt",
+     "val lost = !singlePending() && ", "val lost = ", ["WallpaperGalleryTest"]),
+    ("Fila 66: as imagens recuperadas vêm da mais velha à mais nova", MAIN + "card/WallpaperGallery.kt",
+     ".sortedByDescending(::count)", ".sortedBy(::count)", ["WallpaperGalleryTest"]),
+]
+
 # 07/12/2026 (R01 / R86): the contained transitions of the keyframe (gradual refresh where the codec takes it, a floor under the quantiser otherwise) and the debug build's "Vídeo mais forte" (6 fps 512 kbps / 4 fps 256 kbps).
 MUTATIONS += [
     ('R01 TransitionPolicy: a abertura também ganha a atualização gradual', MAIN + 'dash/video/TransitionGuard.kt',
@@ -19611,9 +19636,9 @@ MUTATIONS += [
     (_GS + "olhar cai", _GSF, "writtenOrNull { gallery.update { it.focused(entry) } } ?: return@launch refused()", "gallery.update { it.focused(entry) }", _GST),
     (_GS + "a mudança recusada fala da cópia de uma imagem", _GSF, "    private fun refused() {\n        WallpaperNotice.raise(WallpaperProblem.CHANGE_NOT_SAVED)", "    private fun refused() {\n        WallpaperNotice.raise(WallpaperProblem.NO_ROOM)", _GST),
     (_GS + "o texto da mudança recusada é o da cópia", MAIN + "ui/WallpaperProblemText.kt", "R.string.wallpaper_problem_change_not_saved", "R.string.wallpaper_problem_no_room", ["WallpaperProblemTextTest"]),
-    (_GS + "a falta de espaço na migração é dita a cada abertura", MAIN + "card/WallpaperMigration.kt", "        if (prefs.getBoolean(KEY_NO_ROOM, false)) return null\n", "", ["WallpaperMigrationTest", "WallpaperIntakeFullPhoneTest"]),
-    (_GS + "a falta de espaço na migração não é anotada", MAIN + "card/WallpaperMigration.kt", "        prefs.edit { putBoolean(KEY_NO_ROOM, true) }\n", "", ["WallpaperMigrationTest", "WallpaperIntakeFullPhoneTest"]),
-    (_GS + "o fim da migração também só é dito uma vez", MAIN + "card/WallpaperMigration.kt", "        if (problem != WallpaperProblem.NO_ROOM) return problem\n", "", ["WallpaperMigrationTest"]),
+    (_GS + "a falta de espaço na migração é dita a cada abertura", MAIN + "card/WallpaperMigration.kt", "return problem.takeUnless { told }", "return problem", ["WallpaperMigrationTest", "WallpaperIntakeFullPhoneTest"]),
+    (_GS + "a falta de espaço na migração não é anotada", MAIN + "card/WallpaperMigration.kt", "        if (key != null && !told) prefs.edit { putBoolean(key, true) }\n", "", ["WallpaperMigrationTest", "WallpaperIntakeFullPhoneTest"]),
+    (_GS + "o fim da migração também só é dito uma vez", MAIN + "card/WallpaperMigration.kt", "            else -> null\n", "            else -> KEY_NO_ROOM\n", ["WallpaperMigrationTest"]),
     (_GS + "a abertura não pergunta se já foi dito", _GSF, "told.toTell(result.problem)?.let(", "result.problem?.let(", _GST),
     (_GS + "uma mudança grava por cima da cópia única ainda não passada", GF, '        if (singlePending()) throw IOException("the picture of an earlier version is still to be moved")\n', "", ["WallpaperGalleryTest"]),
     (_GS + "uma falha que pode passar perde o endereço na primeira", MAIN + "card/WallpaperMigration.kt", "outcome.problem in FOR_GOOD || lastTry() ->", "true ->", ["WallpaperMigrationTest"]),

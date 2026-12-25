@@ -1350,6 +1350,7 @@
     <string name="wallpaper_problem_change_not_saved">No se pudo guardar el cambio: falta espacio en el teléfono.</string>
     <string name="wallpaper_problem_missing">La imagen elegida para el fondo ya no está en el teléfono. El tablero muestra la imagen por defecto. Elígela de nuevo.</string>
     <string name="wallpaper_problem_old_picture">La imagen que elegiste en una versión anterior no se pudo pasar a la copia que REau guarda ahora. El tablero muestra la imagen por defecto. Elígela de nuevo.</string>
+    <string name="wallpaper_problem_old_picture_pending">La imagen que elegiste en una versión anterior todavía no se pudo leer. Por ahora el tablero muestra la imagen por defecto de REau. REau lo intenta de nuevo la próxima vez que abras la app.</string>
     <string name="wallpaper_problem_draw_failed">REau no pudo dibujar la imagen elegida. El tablero muestra la imagen por defecto.</string>
     <string name="wallpaper_problem_too_slow">Leer la imagen elegida tardó demasiado. El tablero muestra la imagen por defecto.</string>
     <string name="wallpaper_problem_choice_too_slow">Leer esa imagen tardó demasiado. Inténtalo de nuevo o elige otra.</string>

@@ -20,6 +20,11 @@ object WallpaperNotice {
     fun clear() {
         now.value = null
     }
+
+    /** Takes [problem] down if it is the one up; any other stays. */
+    fun withdraw(problem: WallpaperProblem) {
+        now.compareAndSet(problem, null)
+    }
 }
 
 /**

@@ -209,8 +209,8 @@ class WallpaperGalleryTest {
         leftover("u3", WallpaperStore.FRAME)
         val temporary = File(leftover("u2"), "incoming.tmp.4").also { it.writeText("half") }
         assertFalse(File(root, "gallery.txt").exists())
-        // The rider marks an example: a new list, whole, that knows none of them.
-        gallery().update { it.toggled("x_a") }
+        // A list begun again by a version that did not bring them back: whole, and it knows none of them.
+        File(root, "gallery.txt").writeText(WallpaperGalleryState().toggled("x_a").checked(examples).serialized())
         assertTrue(gallery().state().users.isEmpty())
         gallery().sweep()
         for (left in listOf("u1/original.jpg", "u1/frame.png", "u2/original.jpg", "u3/frame.png")) assertTrue(left, File(root, "img/$left").isFile)
@@ -331,17 +331,57 @@ class WallpaperGalleryTest {
     }
 
     @Test
-    fun `a gallery file that does not read is the empty gallery, and no folder that is there is given again`() {
+    fun `a list that is lost is begun again with the pictures in the folder, and no folder that is there is given again`() {
         val gallery = gallery()
         val one = take(gallery, "one")
         val two = take(gallery, "two")
         assertEquals(listOf("u1", "u2"), listOf(one, two))
-        File(root, "gallery.txt").writeText("\u0000garbage")
-        assertEquals(emptyList<String>(), gallery().state().users)
+        for (lost in listOf("\u0000garbage", "", null)) {
+            val file = File(root, "gallery.txt")
+            if (lost == null) file.delete() else file.writeText(lost)
+            val back = gallery().state()
+            assertEquals("$lost", listOf(two, one), back.users)
+            assertEquals("$lost", emptySet<String>(), back.marked)
+            assertEquals("$lost", listOf(2, 1), back.users.map(back::numberOf))
+        }
         assertEquals("u3", gallery().reserve())
         File(root, "gallery.txt").delete()
         assertEquals("a name that was only counted has no folder, so it may be given", "u3", gallery().reserve())
         assertEquals("original of two", gallery().store(two).originalFile.readText())
+    }
+
+    @Test
+    fun `a change of the rider's after the list was lost keeps the pictures that came back`() {
+        leftover("u1")
+        leftover("u2", WallpaperStore.FRAME)
+        gallery().update { it.toggled("x_a") }
+        assertEquals(listOf("u2", "u1"), gallery().state().users)
+        assertEquals(setOf("x_a"), gallery().state().marked)
+    }
+
+    @Test
+    fun `a removed picture does not come back, with the list whole or lost, and a list that could not be opened is not taken for lost`() {
+        val gallery = gallery()
+        val one = take(gallery, "one")
+        val two = take(gallery, "two")
+        leftover("u7")
+        assertEquals("a list that reads says what is in", listOf(two, one), gallery().state().users)
+        gallery.delete(one)
+        val file = File(root, "gallery.txt")
+        org.junit.Assume.assumeTrue(file.setReadable(false) && !file.canRead())
+        assertEquals(emptyList<String>(), gallery().state().users)
+        file.setReadable(true)
+        file.delete()
+        assertEquals(listOf("u7", two), gallery().state().users)
+    }
+
+    @Test
+    fun `a single picture still to be moved is not a lost list`() {
+        root.mkdirs()
+        File(root, WallpaperStore.ORIGINAL).writeText("original of old")
+        // The move copies the picture and cannot write the list.
+        File(root, "gallery.txt.tmp").mkdirs()
+        assertEquals(emptyList<String>(), gallery().state().users)
     }
 
     @Test

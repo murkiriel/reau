@@ -57,6 +57,42 @@ class WallpaperMigrationChoiceTest {
     @After
     fun over() = WallpaperNotice.clear()
 
+    private fun unanswered() = intake { throw java.io.IOException("the provider does not answer") }.migrate()
+
+    @Test
+    fun `an address that does not answer is said once, and not again after it was dismissed`() {
+        unanswered()
+        assertEquals(WallpaperProblem.OLD_PICTURE_PENDING, WallpaperNotice.problem.value)
+        assertEquals("the address is kept for another try", old, settings.load().cardImage)
+        WallpaperNotice.clear()
+        unanswered()
+        assertNull(WallpaperNotice.problem.value)
+    }
+
+    @Test
+    fun `the words of a picture not read yet go when a later try carries it over`() {
+        unanswered()
+        intake { photo("old") }.migrate()
+        assertEquals(setOf("u2") to REauSettings.OWN_CARD, marked())
+        assertNull(WallpaperNotice.problem.value)
+    }
+
+    @Test
+    fun `a later try that carries it over leaves another notice up`() {
+        unanswered()
+        WallpaperNotice.raise(WallpaperProblem.CHANGE_NOT_SAVED)
+        intake { photo("old") }.migrate()
+        assertEquals(WallpaperProblem.CHANGE_NOT_SAVED, WallpaperNotice.problem.value)
+    }
+
+    @Test
+    fun `a later try that gives up says so in place of the words of not read yet`() {
+        unanswered()
+        intake { throw SecurityException("the access was taken back") }.migrate()
+        assertEquals(WallpaperProblem.OLD_PICTURE, WallpaperNotice.problem.value)
+        assertEquals(REauSettings.DEFAULT_CARD, settings.load().cardImage)
+    }
+
     private fun marked() = gallery.state().marked to settings.load().cardImage
 
     @Test

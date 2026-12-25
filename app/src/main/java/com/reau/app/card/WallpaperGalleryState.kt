@@ -123,10 +123,13 @@ data class WallpaperGalleryState(
 
         fun isExample(id: String): Boolean = id.startsWith(EXAMPLE_PREFIX)
 
+        /** Whether [text] is a list of this version at all (whole or not). */
+        fun isList(text: String): Boolean = text.lineSequence().first().trim() == VERSION
+
         /** The state in [text] (what [serialized] wrote); the empty gallery for a text of another version, empty, or that does not read. A field that does not read is its default. */
         fun parse(text: String?): WallpaperGalleryState {
             val lines = text?.lines()?.map { it.trim() }.orEmpty()
-            if (lines.firstOrNull() != VERSION) return WallpaperGalleryState()
+            if (text == null || !isList(text)) return WallpaperGalleryState()
             val fields = lines.drop(1).mapNotNull { line -> line.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
             fun names(key: String) = fields[key].orEmpty().split(',').filter { it.isNotEmpty() && isId(it) }
             return WallpaperGalleryState(

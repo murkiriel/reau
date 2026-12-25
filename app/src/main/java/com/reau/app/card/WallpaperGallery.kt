@@ -23,7 +23,7 @@ class WallpaperGallery(
 ) {
     private val stateFile = File(root, STATE)
 
-    /** The gallery as it is (what was kept, with a single picture of an earlier version carried over; never throws: a file that does not read is the empty gallery). */
+    /** The gallery as it is (what was kept, with a single picture of an earlier version carried over; never throws: a list that was lost is begun again with the pictures of the rider's in the folder). */
     fun state(): WallpaperGalleryState = synchronized(LOCK) { read() }
 
     /** The gallery after [change], kept at once (all of it or nothing, an [IOException] saying nothing); the pictures' own files are not touched. */
@@ -85,7 +85,7 @@ class WallpaperGallery(
 
     /**
      * What an app that ended in the middle of a taking or of a removal left behind goes: of the folders of the rider's own pictures that the gallery does not list, the ones with no picture in them,
-     * and the temporary files of the others. A folder with a picture is never removed, listed or not: a list that was lost and begun again does not know the pictures of before. Nor is anything of
+     * and the temporary files of the others. A folder with a picture is never removed, listed or not: a list that was lost and begun again may not know the pictures of before. Nor is anything of
      * one taken in this run of the app touched (it may be still on its way, [reserve]), and nothing at all unless `gallery.txt` is there and reads whole, exactly as it is written.
      */
     fun sweep() = synchronized(LOCK) {
@@ -105,13 +105,19 @@ class WallpaperGallery(
         migrate()
         val text = runCatching { stateFile.takeIf { it.isFile }?.readText() }.getOrNull()
         val written = WallpaperGalleryState.parse(text)
+        val folders = runCatching { File(root, IMAGES).list().orEmpty() }.getOrDefault(emptyArray()).filter(WallpaperGalleryState::isUserId)
+            .sortedByDescending(::count)
+        // The list was lost (it is not there, or it is not a list at all): the pictures still in the folder come back to it, with no mark. A removal takes the files with it, so none comes
+        // back that the rider removed. Not with a list that reads, which is what says what he removed, nor with one that is there and could not be opened just now.
+        val lost = !singlePending() && (!stateFile.exists() || text != null && !WallpaperGalleryState.isList(text))
         // A picture whose files are gone (removed when the file could not be written, [delete], or by an app that ended in the middle) is not in the gallery.
-        val state = written.copy(users = written.users.filter { WallpaperGalleryState.isUserId(it) && hasFiles(it) }).checked(examples)
+        val state = written.copy(users = (if (lost) folders else written.users).filter { WallpaperGalleryState.isUserId(it) && hasFiles(it) }).checked(examples)
         // A name is never given twice: the folders that are there count, even when the file that counted them is gone or did not read.
-        val highest = runCatching { File(root, IMAGES).list().orEmpty() }.getOrDefault(emptyArray()).filter(WallpaperGalleryState::isUserId)
-            .maxOfOrNull { it.removePrefix(WallpaperGalleryState.USER_PREFIX).toInt() } ?: 0
+        val highest = folders.maxOfOrNull(::count) ?: 0
         return if (state.nextUser > highest) state else state.copy(nextUser = highest + 1)
     }
+
+    private fun count(id: String): Int = id.removePrefix(WallpaperGalleryState.USER_PREFIX).toInt()
 
     private fun hasFiles(id: String): Boolean = listOf(WallpaperStore.ORIGINAL, WallpaperStore.FRAME).any { File(dirOf(id), it).length() > 0L }
 

@@ -32,10 +32,10 @@ class WallpaperMigrationTest {
     }
 
     @Test
-    fun `what may pass keeps the address with nothing said until the last try, and what is for good does not ask`() {
+    fun `what may pass keeps the address, said to be still unread until the last try, and what is for good does not ask`() {
         val mayPass = listOf(WallpaperProblem.NOT_READABLE, WallpaperProblem.CHOICE_TOO_SLOW, WallpaperProblem.TOO_BIG)
         for (why in mayPass) {
-            assertEquals(why.name, WallpaperMigration.Result(old, null), WallpaperMigration.run(old, { false }) { WallpaperStore.Outcome.Failed(why) })
+            assertEquals(why.name, WallpaperMigration.Result(old, WallpaperProblem.OLD_PICTURE_PENDING), WallpaperMigration.run(old, { false }) { WallpaperStore.Outcome.Failed(why) })
             assertEquals(why.name, WallpaperMigration.Result(REauSettings.DEFAULT_CARD, WallpaperProblem.OLD_PICTURE), WallpaperMigration.run(old, { true }) { WallpaperStore.Outcome.Failed(why) })
         }
         for (why in listOf(WallpaperProblem.NO_ACCESS, WallpaperProblem.UNSUPPORTED)) {
@@ -62,6 +62,15 @@ class WallpaperMigrationTest {
         assertEquals(WallpaperProblem.NO_ROOM, told.toTell(WallpaperProblem.NO_ROOM))
         assertNull(told.toTell(WallpaperProblem.NO_ROOM))
         repeat(2) { assertEquals(WallpaperProblem.OLD_PICTURE, told.toTell(WallpaperProblem.OLD_PICTURE)) }
+    }
+
+    @Test
+    fun `a picture not read yet is told once, from one opening to the next, and does not take the place of the lack of room`() {
+        val prefs = com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs()
+        assertEquals(WallpaperProblem.OLD_PICTURE_PENDING, WallpaperMigrationTold(prefs).toTell(WallpaperProblem.OLD_PICTURE_PENDING))
+        assertNull(WallpaperMigrationTold(prefs).toTell(WallpaperProblem.OLD_PICTURE_PENDING))
+        assertEquals(WallpaperProblem.NO_ROOM, WallpaperMigrationTold(prefs).toTell(WallpaperProblem.NO_ROOM))
+        assertEquals(WallpaperProblem.OLD_PICTURE, WallpaperMigrationTold(prefs).toTell(WallpaperProblem.OLD_PICTURE))
     }
 
     @Test

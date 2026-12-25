@@ -1312,6 +1312,7 @@
     <string name="wallpaper_problem_change_not_saved">Perubahan tidak dapat disimpan: ruang di ponsel tidak cukup.</string>
     <string name="wallpaper_problem_missing">Gambar yang dipilih untuk wallpaper sudah tidak ada di ponsel. Dasbor menampilkan gambar default. Pilih lagi.</string>
     <string name="wallpaper_problem_old_picture">Gambar yang Anda pilih di versi sebelumnya tidak dapat dipindahkan ke salinan yang kini disimpan REau. Dasbor menampilkan gambar default. Pilih lagi.</string>
+    <string name="wallpaper_problem_old_picture_pending">Gambar yang Anda pilih di versi sebelumnya belum dapat dibaca. Untuk sementara dasbor menampilkan gambar default REau. REau akan mencoba lagi saat Anda membuka aplikasi ini lain kali.</string>
     <string name="wallpaper_problem_draw_failed">REau tidak dapat menggambar gambar yang dipilih. Dasbor menampilkan gambar default.</string>
     <string name="wallpaper_problem_too_slow">Membaca gambar yang dipilih memakan waktu terlalu lama. Dasbor menampilkan gambar default.</string>
     <string name="wallpaper_problem_choice_too_slow">Membaca gambar itu memakan waktu terlalu lama. Coba lagi, atau pilih yang lain.</string>

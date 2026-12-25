@@ -31,6 +31,9 @@ enum class WallpaperProblem {
     /** The picture chosen in an earlier version could not be carried over to the copy REau keeps now. */
     OLD_PICTURE,
 
+    /** The picture chosen in an earlier version could not be read yet: the default one is shown for now and another opening of the app tries again. */
+    OLD_PICTURE_PENDING,
+
     /** Drawing the picture on the dash's frame failed. */
     DRAW_FAILED,
 
