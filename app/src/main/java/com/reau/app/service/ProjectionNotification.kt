@@ -91,7 +91,7 @@ object ProjectionNotification {
         Headline.DASH_LOST, Headline.ANDROID_AUTO_IMAGE_STALE, Headline.ANDROID_AUTO_CLOSING_PREVIOUS, Headline.POD_LOST -> WARNING
         Headline.ANDROID_AUTO_SERVER_OFF, Headline.ANDROID_AUTO_UNRESPONSIVE, Headline.ANDROID_AUTO_REPAIR, Headline.ANDROID_AUTO_NOT_CALLING,
         Headline.ANDROID_AUTO_NO_VIDEO,
-        Headline.DASH_TAKEN, Headline.DASH_NAME_NEEDED, Headline.WIFI_OFF, Headline.POD_PIN_NEEDED, Headline.POD_GAVE_UP -> ERROR
+        Headline.DASH_TAKEN, Headline.DASH_NAME_NEEDED, Headline.DASH_ASK_SPENT, Headline.DASH_UNSEEN, Headline.WIFI_OFF, Headline.POD_PIN_NEEDED, Headline.POD_GAVE_UP -> ERROR
         Headline.POD_BLUETOOTH_OFF -> ERROR
         else -> GOLD
     }

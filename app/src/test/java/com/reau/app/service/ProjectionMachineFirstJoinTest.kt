@@ -4,6 +4,7 @@ import com.reau.app.R
 import com.reau.app.aa.AaLinkState
 import com.reau.app.ui.MainLook
 import com.reau.app.ui.ScreenText
+import com.reau.app.ui.components.StatusKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -146,5 +147,52 @@ class ProjectionMachineFirstJoinTest {
         assertFalse(ProjectionMachine.step(spent, ProjectionEvent.Stop).state.dashAskSpent)
         assertEquals(Headline.DASH_LOST, spent.copy(dashWasReady = true).headline)
         assertFalse(ProjectionMachine.step(Projection(), ProjectionEvent.DashAskSpent(true)).state.dashAskSpent)
+    }
+
+    @Test
+    fun `with nothing left to ask for, the notification is red and the dash's icon stands still`() {
+        val waiting = listOf(ProjectionEvent.DashAskSpent(true), ProjectionEvent.DashNameUnseen(true))
+        for (event in waiting) {
+            val state = ProjectionMachine.step(running(DashLink.DROPPED, false), event).state
+
+            assertEquals(state.headline.name, ProjectionNotification.colorFor(Headline.DASH_NAME_NEEDED), ProjectionNotification.colorFor(state.headline))
+            assertEquals(state.headline.name, StatusKind.ERROR, MainLook.dashKind(state))
+            assertEquals("a try under way turns", StatusKind.CONNECTING, MainLook.dashKind(state.copy(dash = DashLink.CONNECTING)))
+            assertEquals("a dash lost is looked for", StatusKind.CONNECTING, MainLook.dashKind(state.copy(dashWasReady = true)))
+        }
+        assertEquals(StatusKind.CONNECTING, MainLook.dashKind(running(DashLink.DROPPED, false)))
+    }
+
+    /** As the service runs it: each try passes through "connecting", and the link's answers come one after the other, well inside the notification's pace. */
+    @Test
+    fun `over several tries the state passes through connecting and the notification never shows it`() {
+        for ((answer, waiting) in listOf(
+            ProjectionEvent.DashAskSpent(true) to Headline.DASH_ASK_SPENT,
+            ProjectionEvent.DashNameUnseen(true) to Headline.DASH_UNSEEN,
+        )) {
+            val states = mutableListOf<Headline>()
+            val posted = mutableListOf<Headline>()
+            var due: (() -> Unit)? = null
+            val pacer = HeadlinePacer(250L, { _, action -> due = action; { due = null } }, { posted += it })
+            var state = running(DashLink.DROPPED, false)
+            fun take(event: ProjectionEvent) {
+                val next = ProjectionMachine.step(state, event).state
+                if (next == state) return
+                state = next
+                states += state.headline
+                pacer.offer(state.headline)
+            }
+            take(answer)
+            due?.invoke()
+            repeat(3) {
+                take(ProjectionEvent.DashRetryDue)
+                take(answer)
+                take(ProjectionEvent.DashChanged(DashLink.DROPPED))
+                due?.invoke()
+            }
+
+            assertEquals(listOf(waiting) + List(3) { listOf(Headline.CONNECTING, waiting) }.flatten(), states)
+            assertEquals(listOf(waiting), posted)
+        }
     }
 }

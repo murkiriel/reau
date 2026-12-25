@@ -52,7 +52,9 @@ object MainLook {
     } else {
         when (p.dash) {
             DashLink.OFF -> StatusKind.IDLE
-            DashLink.CONNECTING, DashLink.DROPPED -> StatusKind.CONNECTING
+            DashLink.CONNECTING -> StatusKind.CONNECTING
+            // Dropped with nothing left that REau can ask for: it waits for the rider, so no turning icon.
+            DashLink.DROPPED -> if (!p.dashWasReady && (p.dashAskSpent || p.dashNameUnseen)) StatusKind.ERROR else StatusKind.CONNECTING
             DashLink.READY -> StatusKind.OK
             DashLink.TAKEN, DashLink.NAME_NEEDED -> StatusKind.ERROR
         }

@@ -20661,6 +20661,16 @@ MUTATIONS += [
      'firstApproval && !seen && known == null && !pairing.scanReadable', 'firstApproval && !seen && known == null', ["WifiDashLinkUpFirstJoinTest"]),
     ('Item 27: o serviço não ouve o enlace sobre o nome que não há', MAIN + "service/LiveSides.kt",
      '        up.onNameUnseen { report(ProjectionEvent.DashNameUnseen(it)) }\n', '', ["AndroidAutoHoldTest"]),
+    ('Item 27: o pedido gasto continua com a notificação dourada', MAIN + "service/ProjectionNotification.kt",
+     'Headline.DASH_ASK_SPENT, Headline.DASH_UNSEEN, Headline.WIFI_OFF,', 'Headline.DASH_UNSEEN, Headline.WIFI_OFF,', ["ProjectionMachineFirstJoinTest"]),
+    ('Item 27: sem nome e sem lista continua com a notificação dourada', MAIN + "service/ProjectionNotification.kt",
+     'Headline.DASH_ASK_SPENT, Headline.DASH_UNSEEN, Headline.WIFI_OFF,', 'Headline.DASH_ASK_SPENT, Headline.WIFI_OFF,', ["ProjectionMachineFirstJoinTest"]),
+    ('Item 27: o ícone do painel do pedido gasto volta a girar', MAIN + "ui/MainLook.kt",
+     '(p.dashAskSpent || p.dashNameUnseen)) StatusKind.ERROR', 'p.dashNameUnseen) StatusKind.ERROR', ["ProjectionMachineFirstJoinTest"]),
+    ('Item 27: o ícone do painel sem nome e sem lista volta a girar', MAIN + "ui/MainLook.kt",
+     '(p.dashAskSpent || p.dashNameUnseen)) StatusKind.ERROR', 'p.dashAskSpent) StatusKind.ERROR', ["ProjectionMachineFirstJoinTest"]),
+    ('Item 27: o painel perdido fica com o ícone parado', MAIN + "ui/MainLook.kt",
+     'if (!p.dashWasReady && (p.dashAskSpent || p.dashNameUnseen))', 'if (p.dashAskSpent || p.dashNameUnseen)', ["ProjectionMachineFirstJoinTest"]),
 ]
 
 
