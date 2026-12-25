@@ -25,7 +25,7 @@ mesmo em outro canal; ver "Desde 24/11/2026"). O fim da viagem também se reconh
 sistema ou do dumpsys do Wi-Fi, de 20 s antes a 5 s depois da queda, sem o painel voltar em 5 min, vale como fim de viagem e não como queda (`marcar_fim_de_viagem`); sem log do
 sistema na hora, o Wi-Fi firme que não voltou e a projeção desligada em até 30 s valem o mesmo, dito no texto. O painel que fica na varredura com sinal bom e recusa todos os pedidos (a linha `dash visible and refusing` do app, ou
 `dash visible but refusing` nos registros até 29/11/2026, ou, em registro antigo, os `unavailable ... the dash: ... dBm` de 30 s ou mais) sai como problema "painel travado": só desligar
-e ligar a ignição resolve. Um `EPERM` ao ligar o socket à rede repetido com o mesmo `network=` é defeito do app (a rede morta reaproveitada,
+e ligar a ignição resolve. Desde 25/12/2026: o aviso do app com o Wi-Fi do celular desligado no intervalo sai como "provavelmente falso", e duas ou mais sessões seguidas em que o painel não disse nada com o Wi-Fi ainda unido (`the dash has been silent … while its Wi-Fi is still joined`) saem como problema ("painel mudo com o Wi-Fi do celular ainda unido"). Um `EPERM` ao ligar o socket à rede repetido com o mesmo `network=` é defeito do app (a rede morta reaproveitada,
 31/10/2026). "Transmitindo sem confirmação do primeiro quadro" só vale para projeção de 10 s ou mais (o painel avisa aos 10 s). As linhas de uma mesma queda são uma queda só; buraco nas linhas de 5 s só com o painel no ar; o calor
 da bateria só conta sem carregador e com a tela ligada; e no fim de cada projeção a linha `vídeo:` (taxa, quadro, quadros-chave,
 redução, trocas de perfil).
@@ -270,6 +270,15 @@ RECUSA_COM_PAINEL = re.compile(r"unavailable after \d+ms \(mid-session.*?the das
 TRAVADO_SINAL_DBM = -75
 TRAVADO_VISTO_S = 30  # old logs: the sighting of the line may be this old (the app now takes 15 s)
 TRAVADO_MIN_S = 30.0
+# The radio's own lines: the app may say "refusing" with the phone's Wi-Fi off (it counted sightings of the scan, with nothing asked of the radio).
+RADIO_DESLIGADO = ("wifi radio disabl", "the phone's Wi-Fi is off")
+RADIO_LIGADO = "wifi radio enabl"
+# Sessions in a row in which the dash said nothing while the phone's Wi-Fi was still joined to it: the hang the reader must not leave out.
+PAINEL_CALADO_UNIDO = re.compile(r"the dash has been silent (\d+) s while its Wi-Fi is still joined")
+PAINEL_CALADO_AVISADO = "the dash has gone quiet in session after session with its Wi-Fi up"
+CALADO_JUNTO_S = 300.0  # the app's own window for a run of silent sessions (`SilentDash.WINDOW_MS`)
+CALADO_FIRME_S = 30.0  # a picture that lasted this long ends the run (`SilentDash.STEADY_MS`)
+CALADO_SESSOES_MIN = 2
 CANAL_ANTES = re.compile(r"after .+? on (\d+) MHz")
 CANAL_DEPOIS = re.compile(r"back on another channel \((\d+) → (\d+) MHz\)|back on the same channel \((\d+) MHz\)")
 CANAL_DEVICE = re.compile(r"bike=-?\d+dBm/(\d+)MHz")
@@ -1627,6 +1636,9 @@ def linha_do_tempo(linhas):
             elif not _nao_e_queda(x, bloco):
                 for procura, diz in EVENTOS:
                     if procura in t:
+                        recusando = PAINEL_TRAVADO_VISTO.search(t) or PAINEL_TRAVADO.search(t)
+                        if recusando and _radio_desligado(bloco, x, int(recusando.group(1))) is not None:
+                            diz = "painel dado por travado pelo app com o Wi-Fi do celular desligado (aviso provavelmente falso)"
                         if diz.startswith("detalhe do app"):
                             saida.append(f"{x.hora}  {diz}: {_detalhe_fino(t)}")
                         elif diz.startswith(("Wi-Fi na falha", "o que o app enviava")):
@@ -2080,6 +2092,7 @@ def problemas(linhas, caminhos=()):
         saida += [f"projeção de {inicio}: servidor do AA — {causa}" for causa in _servidor_aa(bloco)[1]]
         if pod.eh_do_pod(bloco):
             saida += pod.problemas(bloco, f"projeção de {inicio}")
+    saida += _painel_calado_seguido(linhas)
     saida += _sistema_fechou(linhas, caminhos)
     # The test of item 1a (the Wi-Fi list with the app behind) fails here, with the reasons; its whole account is in `teste_1a`.
     return saida + varredura.problemas_do_teste(varredura.teste_1a(linhas)) + olhadas.problemas(projecoes(linhas))
@@ -2230,6 +2243,51 @@ def _apps_provisorio(bloco):
     return saida
 
 
+def _radio_desligado(bloco, x, janela_s):
+    """A primeira linha que mostra o Wi-Fi do celular desligado em algum momento dos `janela_s` s antes de `x` (o rádio desligado antes disso e não religado também vale), ou None."""
+    desde = None
+    for y in bloco[:bloco.index(x)]:
+        if y.texto.startswith(RADIO_DESLIGADO):
+            desde = desde or y
+        elif desde is not None and y.texto.startswith(RADIO_LIGADO):
+            if tempo.dif(x.segundos, y.segundos) <= janela_s:
+                break  # it was off inside the window, even if it is back on by now
+            desde = None
+    return desde
+
+
+def _painel_calado_seguido(linhas):
+    """O painel mudo com o Wi-Fi do celular ainda unido a ele, sessão atrás de sessão: a trava que nenhuma outra linha conta como problema (um silêncio só é um tropeço)."""
+    saida, serie, firme, avisado = [], [], None, None
+
+    def fecha():
+        if len(serie) >= CALADO_SESSOES_MIN:
+            primeiro, silencio = serie[0]
+            ultimo = serie[-1][0]
+            aviso = f"; o app avisou o piloto às {avisado.hora[:8]}" if avisado is not None else ""
+            saida.append(f"{primeiro.hora}: painel mudo com o Wi-Fi do celular ainda unido a ele — {len(serie)} sessões seguidas sem uma palavra do painel, até {ultimo.hora[:8]} "
+                         f"({tempo.duracao_texto(tempo.dif(ultimo.segundos, primeiro.segundos) + silencio)}){aviso}; {'provável' if avisado is not None or len(serie) > CALADO_SESSOES_MIN else 'possível'} "
+                         "trava do painel (o registro não diz a causa)")
+
+    for x in linhas:
+        calado = PAINEL_CALADO_UNIDO.search(x.texto)
+        if calado:
+            if serie:
+                passou = tempo.dif(x.segundos, serie[-1][0].segundos)
+                voltou = firme is not None and tempo.dif(x.segundos, firme.segundos) - int(calado.group(1)) >= CALADO_FIRME_S
+                if x.dia != serie[-1][0].dia or passou > CALADO_JUNTO_S or voltou:
+                    fecha()
+                    serie, avisado = [], None
+            serie.append((x, int(calado.group(1))))
+            firme = None
+        elif "→ STREAMING" in x.texto:
+            firme = x
+        elif PAINEL_CALADO_AVISADO in x.texto and serie:
+            avisado = avisado or x
+    fecha()
+    return saida
+
+
 def _painel_travado(bloco):
     """O painel que fica na varredura com sinal bom e recusa todos os pedidos de rede, depois de ter falado: o Wi-Fi dele travou
     (01/11/2026, 19:12 a 19:16; o resto do painel funcionava, só a imagem sumiu) e só desligar e ligar a ignição resolve.
@@ -2239,6 +2297,12 @@ def _painel_travado(bloco):
     saida = []
     for x in bloco:
         visto = PAINEL_TRAVADO_VISTO.search(x.texto)
+        dito = visto or PAINEL_TRAVADO.search(x.texto)
+        desligado = _radio_desligado(bloco, x, int(dito.group(1))) if dito else None
+        if desligado is not None:
+            saida.append(f"{x.hora}: aviso de painel travado do app provavelmente falso — o app disse «painel visível mas recusando há {dito.group(1)} s», mas o Wi-Fi do celular estava "
+                         f"desligado nesse tempo (desde {desligado.hora[:8]}): com o rádio desligado não há como unir, e isso não prova que o Wi-Fi do painel travou")
+            continue
         if visto:
             saida.append(f"{x.hora}: painel travado — visível na varredura mas recusando há {visto.group(1)} s desde o primeiro avistamento "
                          f"({visto.group(2)} s desde a queda do Wi-Fi, {visto.group(3)} tentativas); "
