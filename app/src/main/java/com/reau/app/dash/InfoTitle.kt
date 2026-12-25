@@ -114,7 +114,7 @@ class InfoTitle(
         val src = runCatching { source?.invoke() }.getOrNull() ?: return null
         val entries = src.entries.filter { it.text.isNotBlank() && it.text.length <= DashCommands.ROAD_MAX }
         val now = nowMs()
-        val turn = rotation.turn(entries.map { it.page }, now, src.carousel)
+        val turn = rotation.turn(rotation.holdBattery(entries.map { it.page }), now, src.carousel)
         val kinds = turn?.restartKinds
         // A new set of pages starts again from the base (the street or REau); the first set seen keeps the clock of the option coming on.
         if (seenKinds != null && kinds != seenKinds) {

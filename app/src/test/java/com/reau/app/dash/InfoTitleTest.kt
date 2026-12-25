@@ -1,5 +1,8 @@
 package com.reau.app.dash
 
+import com.reau.app.weather.BatteryDetail
+import com.reau.app.weather.BatteryWarning
+import com.reau.app.weather.InfoRing
 import com.reau.app.weather.RingIcon
 import com.reau.app.weather.RingKind
 import com.reau.app.weather.RingPage
@@ -46,6 +49,21 @@ class InfoTitleTest {
     private fun at(afterMs: Long, base: String = STREET, meters: Int? = FAR, shown: Boolean = true): String {
         now = START + afterMs
         return title.page(meters, shown) ?: base
+    }
+
+    @Test
+    fun `the battery's margin holds in the title as on the ring, so a wobble on the limit does not restart the turns`() {
+        fun battery(percent: Int): TitleEntry {
+            val detail = BatteryDetail(percent, charging = false, saver = false)
+            val plain = page(RingKind.BATTERY, 4).copy(detail = detail)
+            return TitleEntry(InfoRing.warned(plain, InfoRing.batteryWarning(detail, BatteryWarning.NONE)), "Bateria $percent%")
+        }
+        val temps = TitleEntry(page(RingKind.TEMPS, 4), "22/31")
+        feed(battery(10), temps)
+        assertEquals(STREET, at(0, meters = null))
+        assertEquals("Bateria 10%", at(PERIOD, meters = null))
+        feed(battery(11), temps)
+        assertEquals("still a danger: its turn again, five of them before the other", "Bateria 11%", at(3 * PERIOD, meters = null))
     }
 
     @Test

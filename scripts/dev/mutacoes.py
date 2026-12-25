@@ -20738,6 +20738,8 @@ MUTATIONS += [
      "forecast.current.takeUnless { old && all.isEmpty() }", "forecast.current", ["InfoRingTest"]),
     ("Anel 25/12: sem quartos, a idade da leitura não chega às páginas", MAIN + "weather/InfoRing.kt",
      "old = age != null && age > STALE_MS)", "old = false)", ["InfoRingTest"]),
+    ("Anel 25/12: o título troca de vez sem a margem da bateria", MAIN + "dash/InfoTitle.kt",
+     "rotation.turn(rotation.holdBattery(entries.map { it.page }), now, src.carousel)", "rotation.turn(entries.map { it.page }, now, src.carousel)", ["InfoTitleTest"]),
 ]
 
 
