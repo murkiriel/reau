@@ -104,6 +104,36 @@ class DashSessionRecoveryTest {
     }
 
     @Test
+    fun `while the projection is off neither a frame on its way out nor the card of a press of the joystick goes`() {
+        val (s, fake) = streaming()
+        s.maneuverCircleEnabled = false // a press of the joystick changes the ring, and its answer carries the route card
+        guide(s)
+        await("the flag and the card") { flagOn(fake) >= 1 && latchOn(fake) >= 1 }
+        // A single NAL unit of a P-frame, as the loop hands it.
+        val frame = ByteArray(40).also { it[0] = 0x80.toByte(); it[1] = 96; it[12] = 0x41 }
+        s.sendRtp(frame)
+        await("video before the recovery") { fake.rtpBytesReceived.get() > 0 }
+        assertTrue(s.recoveryNavigationOff())
+        assertTrue(s.recoveryProjectionOff())
+        Thread.sleep(300)
+        val back = bringsBack(fake)
+        val video = fake.rtpBytesReceived.get()
+        val answers = fake.countOf(0x06, 0x80)
+        // A side of the map mode shows the ring, a press of the media mode hides it: each changes the ring.
+        for (code in listOf(0x14, 0x05, 0x14)) fake.pressButton(code)
+        await("the three answers") { fake.countOf(0x06, 0x80) >= answers + 3 }
+        repeat(10) {
+            s.sendRtp(frame)
+            Thread.sleep(50)
+        }
+        assertEquals("no card brings the dash back", back, bringsBack(fake))
+        assertEquals("not one byte of video", video, fake.rtpBytesReceived.get())
+        assertTrue(s.recoveryProjectionOn())
+        s.sendRtp(frame)
+        await("video after the recovery") { fake.rtpBytesReceived.get() > video }
+    }
+
+    @Test
     fun `the order on the wire is 06 05 AA, then 05 56 AA, then 05 56 55, then 06 05 55, then the card with the live maneuver`() {
         val (s, fake) = streaming()
         guide(s)

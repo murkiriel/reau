@@ -55,6 +55,9 @@ class RouteHold(private val newGuidanceAfterMs: Long = NEW_GUIDANCE_AFTER_MS) {
     /** Whether the card and the packet are held now. */
     val isHeld: Boolean get() = synchronized(lock) { held }
 
+    /** Whether the dash is out of the projection now, by the rider's exit or by the recovery: nothing that would bring it back goes, neither video nor card. */
+    val isProjectionOff: Boolean get() = synchronized(lock) { recovering || held }
+
     /**
      * Starts the hold and runs [send] (the "navigation off" to the dash) in the same step; true when [send] says it went (the hold is on either way). Whether the
      * guidance is active is what the hold itself knows ([active] and [inactive]).

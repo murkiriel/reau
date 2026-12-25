@@ -2342,7 +2342,7 @@ MUTATIONS = [
     ('SilenceHold 04/12: a linha da pausa não diz o Wi-Fi unido', MAIN + 'dash/SilenceHold.kt',
      '${if (joined) " with the Wi-Fi joined" else ""}', '', ['SilenceHoldTest']),
     ('DashSession 04/12: o vídeo é segurado pacote a pacote e deixa meio quadro', MAIN + 'dash/DashSession.kt',
-     '    fun sendRtp(packet: ByteArray, extraGapNs: Long) {\n        if (routeHold.isHeld) return', '    fun sendRtp(packet: ByteArray, extraGapNs: Long) {\n        if (routeHold.isHeld || silenceHold.paused) return', ['SilenceHoldTest']),
+     '    fun sendRtp(packet: ByteArray, extraGapNs: Long) {\n        if (routeHold.isProjectionOff) return', '    fun sendRtp(packet: ByteArray, extraGapNs: Long) {\n        if (routeHold.isProjectionOff || silenceHold.paused) return', ['SilenceHoldTest']),
     ('DashSession 04/12: o batimento não olha o silêncio do painel', MAIN + 'dash/DashSession.kt',
      '                noteSilence(heartbeatsSinceRx)\n', '', ['SilenceHoldTest']),
     ('DashSession 04/12: o vigia da reação nova dá 4 s e não 10 s ao painel', MAIN + 'dash/DashSession.kt',
@@ -7509,7 +7509,7 @@ MUTATIONS += [
      "socket?.let { sock -> routeHold.sendUnlessHeld { sendNavPacket(sock) } }", "socket?.let { sock -> sendNavPacket(sock) }",
      ["DashSessionExitNavigationTest"]),
     ("Sair da navegação 27/11: o lote do anel manda o cartão retido", MAIN + "dash/DashSession.kt",
-     "val card = if (ringChanged && !routeHold.isHeld) liveRouteCard", "val card = if (ringChanged) liveRouteCard", ["DashSessionExitNavigationTest"]),
+     "val card = if (ringChanged && !routeHold.isProjectionOff) liveRouteCard", "val card = if (ringChanged) liveRouteCard", ["DashSessionExitNavigationTest"]),
 ]
 
 # O espaçamento de 2 ms entre pacotes ao painel, vindo da 0.4.0 (plano 35 S) para a série de pilotos 0.3.100, ao lado da caixa-preta: a anotação da caixa-preta segue o envio de verdade.
@@ -7865,7 +7865,7 @@ MUTATIONS += [
      "routeHold.sendUnlessHeld { if (change.attempt(SendOnChange.PROJECTION, flag) { socket?.send(flag) == true }) stats.heartbeat() }",
      "if (change.attempt(SendOnChange.PROJECTION, flag) { socket?.send(flag) == true }) stats.heartbeat()", ["DashSessionExitNavigationTest"]),
     ("etapa4/A3 Sair da navegação: o vídeo continua passando pela sessão", MAIN + "dash/DashSession.kt",
-     "        if (routeHold.isHeld) return\n        socket?.sendRtp(packet, extraGapNs)\n", "        socket?.sendRtp(packet, extraGapNs)\n", ["DashSessionExitNavigationTest"]),
+     "        if (routeHold.isProjectionOff) return\n        socket?.sendRtp(packet, extraGapNs)\n", "        socket?.sendRtp(packet, extraGapNs)\n", ["DashSessionExitNavigationTest"]),
     ("etapa4/A4 Sair da navegação: quem faz o vídeo não é avisado da parada", MAIN + "dash/DashSession.kt",
      "        runCatching { onProjectionPaused?.invoke(true) }\n", "", ["DashSessionExitNavigationTest"]),
     ("etapa4/A5 Sair da navegação: quem faz o vídeo não é avisado da reabertura", MAIN + "dash/DashSession.kt",
@@ -20611,6 +20611,12 @@ MUTATIONS += [
     ("Servidor de rede: com wallpaper e parado, o cartão deixa de dizer para Ligar", MAIN + "ui/ServerScreen.kt",
      "    !projectionOn -> R.string.server_network_sub_off_stopped\n    wallpaper -> null\n",
      "    wallpaper -> null\n    !projectionOn -> R.string.server_network_sub_off_stopped\n", ["ServerScreenTextsTest"]),
+    ("Dev, relógio de atraso: a caixa alta volta a cobrir o selo de imagem parada", MAIN + "video/MsClockOverlay.kt",
+     "private const val HEIGHT_PER_SIZE = 1.07", "private const val HEIGHT_PER_SIZE = 1.5", ["MsClockTest"]),
+    ("Dev, Recuperar imagem: um quadro a caminho passa com a projeção desligada", MAIN + "dash/DashSession.kt",
+     "        if (routeHold.isProjectionOff) return\n", "        if (routeHold.isHeld) return\n", ["DashSessionRecoveryTest"]),
+    ("Dev, Recuperar imagem: o aperto do joystick manda o cartão com a projeção desligada", MAIN + "dash/DashSession.kt",
+     "val card = if (ringChanged && !routeHold.isProjectionOff) liveRouteCard", "val card = if (ringChanged && !routeHold.isHeld) liveRouteCard", ["DashSessionRecoveryTest"]),
 ]
 
 

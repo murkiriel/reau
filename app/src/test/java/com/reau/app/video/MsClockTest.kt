@@ -167,4 +167,14 @@ class MsClockTest {
         assertTrue("stats ends at $statsBottom", ButtonOverlay.DEFAULT_Y >= statsBottom)
         assertTrue("button ends at $buttonBottom", box.y >= buttonBottom)
     }
+
+    @Test
+    fun `at the default place the clock ends where the picture stuck badge begins`() {
+        // The badge's box is its ink's (StaleBadgeInk, which needs Android): letters of 20 in the phone's bold face, 6 above and below, 10 over the frame's bottom edge.
+        val badge = source("video/StaleBadgeInk.kt")
+        for (line in listOf("LETTERS = 20f", "PAD_Y = 6f", "BOTTOM_GAP = 10")) assertTrue(line, "private const val $line" in badge)
+        val badgeTop = DashGlass.FRAME_H - kotlin.math.ceil(20 * 1.172 + 2 * 6).toInt() - 10
+        val clockBottom = MsClockOverlay.DEFAULT_Y + MsClockOverlay.box(MsClockOverlay.DEFAULT_SIZE).second
+        assertTrue("the clock ends at $clockBottom, the badge begins at $badgeTop", clockBottom <= badgeTop)
+    }
 }
