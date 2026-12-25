@@ -20689,6 +20689,11 @@ MUTATIONS += [
      "rotation.holdBattery(look.pages).filter", "look.pages.filter", ["InfoRingTest"]),
     ("Anel 25/12: a bateria avisada não passa à frente na ordem", MAIN + "weather/InfoRing.kt",
      "pages.map { if (it === page) held else it }.sortedBy { it.level }", "pages.map { if (it === page) held else it }", ["InfoRingTest"]),
+    ("Anel 25/12: sem o dia de hoje, a máxima e a mínima vêm do primeiro dia", MAIN + "weather/InfoRing.kt",
+     "val today = forecast.today(now.atZone(zone).toInstant().toEpochMilli())",
+     "val today = forecast.today(now.atZone(zone).toInstant().toEpochMilli()) ?: forecast.daily.firstOrNull()", ["InfoRingTest"]),
+    ("Anel 25/12: o dia de hoje do anel é contado sem o fuso do lugar", MAIN + "weather/InfoRing.kt",
+     "forecast.utcOffsetSeconds?.let(ZoneOffset::ofTotalSeconds) ?: ZoneId.systemDefault()", "ZoneOffset.UTC", ["InfoRingTest"]),
 ]
 
 

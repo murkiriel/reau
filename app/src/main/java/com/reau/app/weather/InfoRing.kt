@@ -6,6 +6,7 @@ import com.reau.app.service.BatteryLowWatch
 import com.reau.app.service.DayNight
 import java.time.Duration
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import kotlin.math.ceil
@@ -601,7 +602,9 @@ object InfoRing {
             // Never a bare icon (28/10/2026): dry says so, otherwise the sky in a word.
             pages += RingPage(RingKind.SKY, 4, icon, RingTone.NONE, listOf(RingText(if (dry) words.noRain else skyWord(icon, words), false)))
         }
-        val today = forecast.daily.firstOrNull { it.dateIso == now.toLocalDate().toString() } ?: forecast.daily.firstOrNull()
+        // [now] is the place's clock: back to the instant it is, for the forecast to say which of its days it is.
+        val zone = forecast.utcOffsetSeconds?.let(ZoneOffset::ofTotalSeconds) ?: ZoneId.systemDefault()
+        val today = forecast.today(now.atZone(zone).toInstant().toEpochMilli())
         val temps = if (today != null) "${units.number(today.tempMaxC)}/${units.number(today.tempMinC)}°" else "${units.number(current.temperatureC)}°"
         val highLow = today?.let { listOf(units.number(it.tempMaxC), units.number(it.tempMinC)) }.orEmpty()
         pages += RingPage(RingKind.TEMPS, 4, RingIcon.THERMOMETER, RingTone.NONE, listOf(RingText(temps, true)), extra = highLow)

@@ -406,12 +406,17 @@ class InfoRingTest {
     }
 
     @Test
-    fun `a sky the table does not know is left out, and the temperatures are today's row or else the first`() {
+    fun `a sky the table does not know is left out, and the temperatures are today's row or else the reading now`() {
         val p = pages(forecast(current = current(code = 123)))
         assertEquals(listOf(RingKind.TEMPS), kinds(p))
         val other = DailyWeather("2026-10-25", 40.0, 30.0, null, null, null, null, null, null, null, null)
         assertEquals("31/22°", line(page(RingKind.TEMPS, pages(forecast(daily = listOf(other, day()))))))
-        assertEquals("40/30°", line(page(RingKind.TEMPS, pages(forecast(daily = listOf(other))))))
+        val gone = page(RingKind.TEMPS, pages(forecast(daily = listOf(other))))
+        assertEquals("another day's are never today's", "24°", line(gone))
+        assertEquals(emptyList<String>(), gone.extra)
+        for (offset in listOf(-43_200, 50_400)) {
+            assertEquals("today at the place, offset $offset", "31/22°", line(page(RingKind.TEMPS, pages(forecast(daily = listOf(other, day()), offset = offset)))))
+        }
         assertEquals("24°", line(page(RingKind.TEMPS, pages(forecast(daily = emptyList())))))
     }
 
