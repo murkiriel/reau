@@ -118,10 +118,10 @@ internal object ScreenLock {
     /** The line when the mode begins, and how. */
     fun onLine(entry: Entry) = "manual on reason=${entry.logName}"
 
-    /** The line when Back is pressed in the mode: it does nothing. The first is said at once, the next ones grouped with a count ([ScreenLockLog.backLine]). */
     /** The mode's own hold of the screen let go for the dash away ([dashGone]) or taken again. */
     fun holdLine(dashGone: Boolean) = if (dashGone) "screen let go (dash away)" else "screen kept on again"
 
+    /** The line when Back is pressed in the mode: it does nothing. The first is said at once, the next ones grouped with a count ([ScreenLockLog.backLine]). */
     const val BACK_LINE = "back ignored"
 
     /** The thumb past this share of the track, when let go, leaves the mode; short of it, the thumb goes back to the start. */
