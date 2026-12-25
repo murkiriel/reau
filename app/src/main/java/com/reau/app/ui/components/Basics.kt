@@ -1,5 +1,8 @@
 package com.reau.app.ui.components
 
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.LinearEasing
@@ -29,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.reau.app.R
 import com.reau.app.ui.theme.LocalREauDark
 import com.reau.app.ui.theme.LocalREauStatus
@@ -81,7 +85,17 @@ fun rememberAnimationsOn(): Boolean {
     val resolver = LocalContext.current.contentResolver
     fun read() = ComponentLogic.animationsOn(Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f))
     var on by remember(resolver) { mutableStateOf(read()) }
-    // The rider changes it in Android's settings, out of the app: it is read again at each return.
+    // It can change with the app open (a quick tile, adb), with no pause: it is watched while the screen is shown.
+    LifecycleStartEffect(resolver) {
+        val watch = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) { on = read() }
+        }
+        resolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, watch)
+        // What changed while nobody watched.
+        watch.onChange(false)
+        onStopOrDispose { resolver.unregisterContentObserver(watch) }
+    }
+    // And read again at each return, as ever.
     LifecycleResumeEffect(resolver) {
         on = read()
         onPauseOrDispose { }

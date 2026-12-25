@@ -174,6 +174,33 @@ class SeasonBarTest {
     }
 
     @Test
+    fun androidsAnimationSettingIsSeenWithTheScreenOpen() {
+        animations(on = true)
+        var on = false
+        show { on = rememberAnimationsOn() }
+        compose.waitForIdle()
+        assertEquals(true, on)
+        animations(on = false)
+        compose.waitUntil(5_000) { !on }
+        animations(on = true)
+        compose.waitUntil(5_000) { on }
+    }
+
+    @Test
+    fun theDressingStopsWhenAnimationsAreSwitchedOffWithTheScreenOpen() {
+        animations(on = true)
+        assertEquals(true, dressedBarMoves(main(Phase.STOPPED)))
+        animations(on = false)
+        // The clock is by hand: it comes to stand still once the setting is seen and the still moment is drawn.
+        compose.waitUntil(20_000) {
+            compose.mainClock.advanceTimeBy(500)
+            val first = picture()
+            compose.mainClock.advanceTimeBy(3_000)
+            picture().contentEquals(first)
+        }
+    }
+
+    @Test
     fun theDrawingsTakeNoTouch() {
         date = LocalDate.parse("2026-12-24")
         show { REauTopBar(seasonMoving = false, brandLink = true, actions = { Counter() }) }
