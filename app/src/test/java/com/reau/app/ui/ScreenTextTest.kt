@@ -70,6 +70,16 @@ class ScreenTextTest {
     }
 
     @Test
+    fun `an Android Auto held for the dash's window waits for the dash, and any other is as its link says`() {
+        val running = Projection(phase = Phase.RUNNING, androidAuto = AaLinkState.CONNECTING)
+        assertEquals(R.string.link_connecting, ScreenText.androidAutoSide(running))
+        assertEquals(R.string.sub_connecting_wallpaper, ScreenText.androidAutoSide(running.copy(aaHeld = true)))
+        assertEquals(R.string.sub_connecting_wallpaper, ScreenText.androidAutoSide(running.copy(phase = Phase.PREPARING, aaHeld = true)))
+        assertEquals(R.string.link_connecting, ScreenText.androidAutoSide(Projection(phase = Phase.PREPARING)))
+        assertEquals(R.string.link_active, ScreenText.androidAutoSide(running.copy(androidAuto = AaLinkState.ACTIVE)))
+    }
+
+    @Test
     fun `each problem of a fit has its own text`() {
         val expected = mapOf(
             FrameFit.Problem.SOURCE_OUTSIDE_FRAME to R.string.problem_source_outside,

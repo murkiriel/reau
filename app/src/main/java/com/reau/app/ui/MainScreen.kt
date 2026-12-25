@@ -176,7 +176,7 @@ private fun androidAutoSide(state: MainUiState): BridgeSide {
     return if (p.card) {
         BridgeSide(stringResource(R.string.side_label_picture), cardText(state.cardName), kind, "side_picture")
     } else {
-        val value = if (p.phase == Phase.PREPARING) R.string.link_connecting else ScreenText.androidAuto(p.androidAuto)
+        val value = ScreenText.androidAutoSide(p)
         BridgeSide(stringResource(R.string.side_label_android_auto), stringResource(value), kind, "side_android_auto")
     }
 }

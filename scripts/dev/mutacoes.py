@@ -21330,5 +21330,11 @@ MUTATIONS += [
     ("Chave de novo: a mesma oferta vale para sempre", _DA, "        offeredAgain = false\n        return keyPacket\n", "        return keyPacket\n", _KA),
 ]
 
+# Item 26: enquanto o Android Auto espera a janela do painel, o cartão dele não diz "Conectando".
+MUTATIONS += [
+    ("Espera do painel: o cartão do Android Auto diz Conectando", MAIN + "ui/ScreenText.kt",
+     "        p.aaHeld -> R.string.sub_connecting_wallpaper\n", "", ["ScreenTextTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

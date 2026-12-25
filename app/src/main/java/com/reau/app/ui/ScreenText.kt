@@ -5,6 +5,7 @@ import com.reau.app.aa.AaLinkState
 import com.reau.app.pod.PodRoute
 import com.reau.app.service.DashLink
 import com.reau.app.service.Headline
+import com.reau.app.service.Phase
 import com.reau.app.service.PodLink
 import com.reau.app.service.Projection
 import com.reau.app.video.FrameFit
@@ -52,6 +53,13 @@ object ScreenText {
             PodRoute.WAITING_DISTANCE -> R.string.headline_pod_waiting
             PodRoute.ARROWS -> R.string.headline_pod_ready
         }
+    }
+
+    /** Android Auto's side of the bridge. Held for Android's window about the dash ([Projection.aaHeld]) it has not been started: it waits for the dash, it is not connecting. */
+    fun androidAutoSide(p: Projection): Int = when {
+        p.aaHeld -> R.string.sub_connecting_wallpaper
+        p.phase == Phase.PREPARING -> R.string.link_connecting
+        else -> androidAuto(p.androidAuto)
     }
 
     fun androidAuto(state: AaLinkState): Int = when (state) {
