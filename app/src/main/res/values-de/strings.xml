@@ -51,7 +51,7 @@
     <string name="notif_title_dash_searching">Suche nach dem Dashboard</string>
     <string name="notif_text_dash_searching">REau versucht, sich mit dem WLAN des Dashboards zu verbinden</string>
     <string name="notif_text_dash_join_ask">Android fragt eventuell, ob es sich mit dem Dashboard verbinden soll: Tippe auf Verbinden</string>
-    <string name="notif_text_dash_gave_up">Turn the motorcycle on, open REau and tap Try again</string>
+    <string name="notif_text_dash_gave_up">Schalte das Motorrad ein, öffne REau und tippe auf Erneut versuchen</string>
     <string name="notif_title_image_stale">Kein neues Bild</string>
     <string name="notif_text_image_stale">Android Auto hat während der Fahrt aufgehört, Bilder zu senden: Das Dashboard zeigt das letzte</string>
     <string name="notif_title_streaming">Streaming läuft</string>
@@ -434,7 +434,7 @@
     <string name="sub_dash_searching">REau versucht weiter, sich mit dem WLAN des Dashboards zu verbinden</string>
     <string name="sub_wifi_off">Schalte WLAN ein, um dich mit dem Dashboard zu verbinden</string>
     <string name="sub_dash_join_ask">Android fragt eventuell, ob REau sich mit dem Dashboard verbinden darf: Tippe auf Verbinden</string>
-    <string name="sub_dash_gave_up">REau stopped trying. Turn the motorcycle on and tap Try again</string>
+    <string name="sub_dash_gave_up">REau versucht es nicht mehr. Schalte das Motorrad ein und tippe auf Erneut versuchen</string>
     <string name="sub_dash_taken">Schalte das Streaming der anderen App aus</string>
     <string name="sub_name_needed">Siehe die Warnung oben</string>
     <string name="side_label_android_auto">Android Auto</string>

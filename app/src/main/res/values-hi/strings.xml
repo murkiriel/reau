@@ -50,7 +50,7 @@
     <string name="notif_title_dash_searching">डैश ढूँढ रहा है</string>
     <string name="notif_text_dash_searching">डैश के वाई-फ़ाई से जुड़ने की कोशिश हो रही है</string>
     <string name="notif_text_dash_join_ask">Android डैश से जुड़ने की अनुमति माँग सकता है: जोड़ें पर टैप करें</string>
-    <string name="notif_text_dash_gave_up">Turn the motorcycle on, open REau and tap Try again</string>
+    <string name="notif_text_dash_gave_up">बाइक चालू करें, REau खोलें और फिर कोशिश करें पर टैप करें</string>
     <string name="notif_title_image_stale">कोई नई तस्वीर नहीं</string>
     <string name="notif_text_image_stale">सफ़र के दौरान Android Auto ने तस्वीरें भेजना बंद कर दिया: डैश आखिरी तस्वीर दिखा रहा है</string>
     <string name="notif_title_streaming">स्ट्रीमिंग चल रही है</string>
@@ -428,7 +428,7 @@
     <string name="sub_dash_searching">REau डैश के वाई-फ़ाई से जुड़ने की कोशिश करता रहता है</string>
     <string name="sub_wifi_off">डैश से जुड़ने के लिए वाई-फ़ाई चालू करें</string>
     <string name="sub_dash_join_ask">Android पूछ सकता है कि REau डैश से जुड़ सकता है या नहीं: जोड़ें पर टैप करें</string>
-    <string name="sub_dash_gave_up">REau stopped trying. Turn the motorcycle on and tap Try again</string>
+    <string name="sub_dash_gave_up">REau ने कोशिश बंद कर दी। बाइक चालू करें और फिर कोशिश करें पर टैप करें</string>
     <string name="sub_dash_taken">दूसरे ऐप की स्ट्रीमिंग बंद करें</string>
     <string name="sub_name_needed">ऊपर दी गई चेतावनी देखें</string>
     <string name="side_label_android_auto">Android Auto</string>

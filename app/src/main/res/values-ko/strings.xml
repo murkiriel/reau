@@ -49,7 +49,7 @@
     <string name="notif_title_dash_searching">계기판 찾는 중</string>
     <string name="notif_text_dash_searching">계기판 Wi-Fi에 연결을 시도하는 중</string>
     <string name="notif_text_dash_join_ask">Android가 계기판에 연결할지 물을 수 있습니다. 연결을 탭하세요</string>
-    <string name="notif_text_dash_gave_up">Turn the motorcycle on, open REau and tap Try again</string>
+    <string name="notif_text_dash_gave_up">오토바이를 켜고 REau를 연 다음 다시 시도를 탭하세요</string>
     <string name="notif_title_image_stale">새 화면 없음</string>
     <string name="notif_text_image_stale">주행 중에 Android Auto가 화면 전송을 멈췄습니다. 계기판에는 마지막 화면이 표시됩니다</string>
     <string name="notif_title_streaming">전송 중</string>
@@ -431,7 +431,7 @@
     <string name="sub_dash_searching">REau가 계기판 Wi-Fi에 계속 연결을 시도합니다</string>
     <string name="sub_wifi_off">계기판에 연결하려면 Wi-Fi를 켜세요</string>
     <string name="sub_dash_join_ask">Android가 REau의 계기판 연결을 허용할지 물을 수 있습니다. 연결을 탭하세요</string>
-    <string name="sub_dash_gave_up">REau stopped trying. Turn the motorcycle on and tap Try again</string>
+    <string name="sub_dash_gave_up">REau가 시도를 멈췄습니다. 오토바이를 켜고 다시 시도를 탭하세요</string>
     <string name="sub_dash_taken">다른 앱의 전송을 끄세요</string>
     <string name="sub_name_needed">위의 경고를 확인하세요</string>
     <string name="side_label_android_auto">Android Auto</string>
@@ -1240,7 +1240,7 @@
     <string name="aa_vehicle_car">자동차</string>
     <string name="aa_vehicle_moto_sub">Android Auto가 제공하는 곳에서 오토바이 경로와 알림을 사용합니다</string>
     <string name="aa_vehicle_car_sub">자동차 경로이며, 오토바이 통행이 금지되거나 오토바이에 좋지 않은 도로를 지날 수 있습니다</string>
-    <string name="aa_vehicle_info">Android Auto는 선택마다 다른 차량으로 인식합니다. 처음에는 휴대전화 권한을 다시 물을 수 있고, 사용하는 마이크가 바뀔 수 있습니다. “오토바이”로 되돌리면 이미 알고 있던 차량으로 돌아갑니다. 다음에 켤 때부터 적용됩니다.</string>
+    <string name="aa_vehicle_info">Android Auto는 선택마다 다른 차량으로 인식합니다. 처음에는 휴대전화 권한을 다시 물을 수 있고, 사용하는 마이크가 바뀔 수 있습니다. 다음에 켤 때부터 적용되며, “오토바이”로 되돌리면 이미 알고 있던 차량으로 돌아갑니다.</string>
     <string name="group_on_pod">Pod 표시</string>
     <string name="group_voice">음성</string>
     <string name="voice_gemini_title">Android Auto 음성(Gemini)</string>
