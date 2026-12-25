@@ -32,6 +32,15 @@ class BatteryLowIsWiredTest {
     }
 
     @Test
+    fun `each look tells the sides whether the battery falls with the cable in, and the pod's options read it`() {
+        val warn = source("service/ProjectionService.kt").substringAfter("private fun warnIfBatteryLow").substringBefore("/**")
+        assertTrue(warn, warn.indexOf("sides?.batteryFallingOnCable(low.fallingOnCable)") > warn.indexOf("low.offer(pct, state.charging)"))
+        val pod = source("service/PodSides.kt")
+        assertTrue("PodSides keeps what it is told", "override fun batteryFallingOnCable(falling: Boolean) {\n        fallingOnCable = falling\n" in pod)
+        assertTrue("and reads it", "PodOptionsSource.BatteryReading(it.batteryPercent, it.charging, fallingOnCable)" in pod)
+    }
+
+    @Test
     fun `the service takes the pill off when the projection ends, and says it`() {
         val service = source("service/ProjectionService.kt")
         val release = service.substringAfter("stopLookingAtTheDevice()\n            endBatteryPill()", "").substringBefore("clearWifiOff")

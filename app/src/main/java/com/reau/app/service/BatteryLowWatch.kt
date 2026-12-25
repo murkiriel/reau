@@ -140,6 +140,9 @@ class BatteryLowWatch(private val lowPct: Int = LOW_PCT, alreadyTold: Boolean = 
         }
     }
 
+    /** Whether the battery is falling with the cable in, as the looks so far say it ([FALL_PCT], [CONFIRM_FALLS]), at whatever level: what the Pod's screens ask. */
+    val fallingOnCable: Boolean get() = draining
+
     /** Whether the last look that knew said the battery is low and losing: the condition the pill alternates for. */
     val lowNow: Boolean get() = low
 

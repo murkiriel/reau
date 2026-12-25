@@ -16,8 +16,8 @@ class PodOptionsSource(
     private val noNetwork: () -> Boolean,
     private val battery: () -> BatteryReading?,
 ) {
-    /** The battery as the phone says it: [percent] of full, and whether it is [charging] (or full). */
-    data class BatteryReading(val percent: Int, val charging: Boolean)
+    /** The battery as the phone says it: [percent] of full, whether it is [charging] (or full), and whether it is [falling] all the same ([com.reau.app.service.BatteryLowWatch.fallingOnCable]). */
+    data class BatteryReading(val percent: Int, val charging: Boolean, val falling: Boolean = false)
 
     /** The options now. */
     fun now(): PodNavOptions = PodNavOptions(
@@ -30,8 +30,9 @@ class PodOptionsSource(
     )
 
     companion object {
-        /** The battery the pod's screens act on: its percent when the phone is not charging, else -1 (not known: a charging phone is not about to die). */
-        fun lowBattery(reading: BatteryReading?): Int = if (reading == null || reading.charging) NOT_KNOWN else reading.percent.coerceIn(0, MAX_PERCENT)
+        /** The battery the pod's screens act on: its percent when it is not charging, or is falling with the cable in, else -1 (not known: a phone that keeps its charge is not about to die). */
+        fun lowBattery(reading: BatteryReading?): Int =
+            if (reading == null || reading.charging && !reading.falling) NOT_KNOWN else reading.percent.coerceIn(0, MAX_PERCENT)
 
         private const val NOT_KNOWN = -1
         private const val MAX_PERCENT = 100

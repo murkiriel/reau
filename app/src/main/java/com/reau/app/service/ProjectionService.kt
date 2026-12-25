@@ -100,6 +100,9 @@ interface ProjectionSides {
     /** The alternation of [showBatteryLow] ends (the charger came in, the battery went up, the dash went, the projection ended): the pill is taken off the video at once. */
     fun stopBatteryLow() = Unit
 
+    /** At each look: whether the battery is falling with the cable in ([BatteryLowWatch.fallingOnCable]). Only the Pod's screens use it. */
+    fun batteryFallingOnCable(falling: Boolean) = Unit
+
     /**
      * A look at who sees the dash's notice of the phone's own lock ([com.reau.app.dash.LockPill]): [ineligible] gives null when the rider does, else why not ([LockPillRule]).
      * It may be called again, off this thread, before the notice shows.
@@ -1247,6 +1250,7 @@ class ProjectionService : Service() {
         // The pill waits for the dash: drawn with no dash connected it would run its minute unseen (26/11/2026); the phone's notice goes at once.
         val dashUp = ProjectionResume.dashUp(controller.state.dash)
         val due = low.offer(pct, state.charging)
+        sides?.batteryFallingOnCable(low.fallingOnCable)
         if (low.takeRearmed()) {
             runCatching { resumeBook.clearBatteryTold() }
             RideDiagnostics.log("battery", "battery back at $pct% (at or over ${BatteryLowWatch.REARM_PCT}%): a new low-battery notice is possible")

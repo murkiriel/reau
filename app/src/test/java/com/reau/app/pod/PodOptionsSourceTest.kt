@@ -1,6 +1,7 @@
 package com.reau.app.pod
 
 import com.reau.app.dash.nav.DrivingSide
+import com.reau.app.service.BatteryLowWatch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -46,6 +47,22 @@ class PodOptionsSourceTest {
         assertEquals(-1, source.now().batteryPercent)
         battery = null
         assertEquals(-1, source.now().batteryPercent)
+    }
+
+    @Test
+    fun `with the cable in, the pod acts on the battery only while the watch says it is falling`() {
+        val watch = BatteryLowWatch()
+        fun look(percent: Int): Int {
+            watch.offer(percent, true)
+            battery = PodOptionsSource.BatteryReading(percent, charging = true, falling = watch.fallingOnCable)
+            return source.now().batteryPercent
+        }
+        assertEquals("the cable just in", -1, look(12))
+        assertEquals("one step is the gauge's wobble", -1, look(11))
+        assertEquals("falling", 10, look(10))
+        assertEquals("holding after the fall", 10, look(10))
+        assertEquals("coming back up", -1, look(12))
+        assertEquals("holding", -1, look(12))
     }
 
     @Test

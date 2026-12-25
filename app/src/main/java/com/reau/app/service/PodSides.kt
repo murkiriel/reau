@@ -112,6 +112,13 @@ internal class PodSides(
         log = { RideDiagnostics.log("dash", it) },
         mode = { tuned.drivingSideMode },
     )
+    /** What the projection's battery watch said last ([batteryFallingOnCable]); written by its worker, read on the handler. */
+    @Volatile private var fallingOnCable = false
+
+    override fun batteryFallingOnCable(falling: Boolean) {
+        fallingOnCable = falling
+    }
+
     private val options = PodOptionsSource(
         drivingSide = drivingSide::side,
         night = ::isNight,
@@ -630,7 +637,7 @@ internal class PodSides(
             intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1),
             intent.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, android.os.BatteryManager.BATTERY_STATUS_UNKNOWN),
             gpsOn = null, signalLevel = null,
-        )?.let { PodOptionsSource.BatteryReading(it.batteryPercent, it.charging) }
+        )?.let { PodOptionsSource.BatteryReading(it.batteryPercent, it.charging, fallingOnCable) }
     }.getOrNull()
 
     companion object {

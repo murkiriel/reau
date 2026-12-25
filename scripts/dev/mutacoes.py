@@ -14285,7 +14285,7 @@ MUTATIONS += [
     ('Pod E4: a mesa do PIN dá o PIN sem pedido', MAIN + 'pod/PodPinDesk.kt',
      'fun submit(pin: String): Boolean = answer?.invoke(pin) ?: false', 'fun submit(pin: String): Boolean = answer?.invoke(pin) ?: true', PODDESK),
     ('Pod E4: a bateria carregando conta como baixa', MAIN + 'pod/PodOptionsSource.kt',
-     'if (reading == null || reading.charging) NOT_KNOWN', 'if (reading == null) NOT_KNOWN', PODOPTIONS),
+     'if (reading == null || reading.charging && !reading.falling) NOT_KNOWN', 'if (reading == null) NOT_KNOWN', PODOPTIONS),
     ('Pod E4: a hora de 12 horas é invertida', MAIN + 'pod/PodOptionsSource.kt',
      'twelveHour = PodClockFormat.ofPhone(is24Hour()) == PodClockFormat.H12,', 'twelveHour = PodClockFormat.ofPhone(is24Hour()) == PodClockFormat.H24,', PODOPTIONS),
     ('Pod E4: a bateria passa de cem', MAIN + 'pod/PodOptionsSource.kt',
@@ -20929,6 +20929,14 @@ MUTATIONS += [
      'minOf(next ?: LOOK_MS, LOOK_MS)', 'next ?: LOOK_MS', ['CallCardFeedTest']),
     ('Item 53: o cartão não lê a chamada que o joystick lê', MAIN + "service/LiveSides.kt",
      '        seenCall = { setup.calls.state() },\n', '        seenCall = { com.reau.app.phone.CallState.RINGING },\n', ['CallCardIsWiredTest']),
+    ('Item 42: o Pod não avisa a bateria que cai com o cabo', MAIN + "pod/PodOptionsSource.kt",
+     'reading.charging && !reading.falling', 'reading.charging', ["PodOptionsSourceTest"]),
+    ('Item 42: o vigia não conta que cai com o cabo', MAIN + "service/BatteryLowWatch.kt",
+     'val fallingOnCable: Boolean get() = draining', 'val fallingOnCable: Boolean get() = false', ["PodOptionsSourceTest"]),
+    ('Item 42: o serviço não conta aos lados a queda com o cabo', MAIN + "service/ProjectionService.kt",
+     '        sides?.batteryFallingOnCable(low.fallingOnCable)\n', '', ["BatteryLowIsWiredTest"]),
+    ('Item 42: as telas do Pod não leem a queda com o cabo', MAIN + "service/PodSides.kt",
+     'it.charging, fallingOnCable)', 'it.charging)', ["BatteryLowIsWiredTest"]),
 ]
 
 
