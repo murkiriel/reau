@@ -462,6 +462,7 @@ class WifiDashLinkUpFirstJoinTest {
         up.go()
         up.go()
         assertEquals(listOf(false, true, true), spent)
+        assertEquals("nothing is left to ask, so no window is still to come", false, up.windowLater)
 
         up.stop()
         wifi.value = WifiState()
@@ -620,6 +621,19 @@ class WifiDashLinkUpFirstJoinTest {
         assertEquals(1, ride.androidAutoStarts)
         assertEquals(false, ride.state.aaHeld)
         assertEquals(1, ride.limits.size)
+    }
+
+    @Test
+    fun `once the Wi-Fi is up no window is still to come`() {
+        val pairing = Pairing(joinedSsid = "", dashInScan = false)
+        val up = linkUp(pairing)
+        up.go()
+        assertEquals(true, up.windowLater)
+
+        wifi.value = WifiState(WifiConnStatus.CONNECTED, ssid = "RE_AB12_345678")
+        up.go()
+
+        assertEquals(false, up.windowLater)
     }
 
     @Test
