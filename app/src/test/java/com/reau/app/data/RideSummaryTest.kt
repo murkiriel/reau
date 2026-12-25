@@ -28,7 +28,7 @@ class RideSummaryTest {
         s.device(thermal = 1, batteryPct = 75)
         s.streaming(on = false, nowMs = t)
         assertEquals(
-            "resumo duration=22s streaming=17s drops dash=1 aa=1 retries dash=0 watchdogs=1 (dash-rx=1) frames=125 fps avg=7.4 " +
+            "resumo duration=22s streaming=17s drops dash=0 aa=1 retries dash=0 not back dash=1 watchdogs=1 (dash-rx=1) frames=125 fps avg=7.4 " +
                 "min=3.0 gap max=2.2s thermal max=moderate battery 82→75% (-7) marks=2 buttons unknown=0 maneuvers unknown=0 no image=0s",
             s.line(nowMs = 22_000, marks = 2),
         )
@@ -43,7 +43,7 @@ class RideSummaryTest {
         repeat(14) { s.dashTryFailed() }
         s.dashDropped()
         val line = s.line(nowMs = 1_000, marks = 0)
-        assertEquals(true, line.contains(" drops dash=2 aa=0 retries dash=14 "))
+        assertEquals(true, line.contains(" drops dash=1 aa=0 retries dash=14 not back dash=1 "))
     }
 
     @Test
@@ -51,7 +51,7 @@ class RideSummaryTest {
         val s = RideSummary()
         s.start(nowMs = 0, batteryPct = null)
         assertEquals(
-            "resumo duration=1m05s streaming=0s drops dash=0 aa=0 retries dash=0 watchdogs=0 frames=0 fps avg=- min=- gap max=- " +
+            "resumo duration=1m05s streaming=0s drops dash=0 aa=0 retries dash=0 not back dash=0 watchdogs=0 frames=0 fps avg=- min=- gap max=- " +
                 "thermal max=? battery ? marks=0 buttons unknown=0 maneuvers unknown=0 no image=0s",
             s.line(nowMs = 65_000, marks = 0),
         )
@@ -102,6 +102,7 @@ class RideSummaryTest {
     fun `an interruption still going on counts up to now`() {
         val s = streamingSummary()
         s.dashDropped(nowMs = 10_400)
+        s.dashBack() // connected again, and no frame yet
         val line = s.line(nowMs = 40_000, marks = 0)
         assertTrue(line, " dark=1/30s (max 30s) " in line)
     }
@@ -127,6 +128,83 @@ class RideSummaryTest {
         early.streaming(on = true, nowMs = 5_000)
         early.frames(1, 5_100)
         assertEquals(false, "dark=" in early.line(nowMs = 6_000, marks = 0))
+    }
+
+    // ── a loss is noticed late: what counts is the dash's last packet, and a dash not back by the end is told apart ──
+
+    /** 100 s streaming at 5 fps from 1 s; the dash is last heard at 101 s and the loss noticed at 111 s, the frames going out all along. */
+    private fun lostAfterSilence(stopBeforeTheNews: Boolean): RideSummary {
+        val s = fresh()
+        s.streaming(on = true, nowMs = 1_000)
+        for (t in 1_200L..111_000L step 200) s.frames(1, t)
+        if (stopBeforeTheNews) s.streaming(on = false, nowMs = 111_000)
+        s.dashDropped(nowMs = 111_000, heardAgoMs = 10_000)
+        if (!stopBeforeTheNews) s.streaming(on = false, nowMs = 111_000)
+        return s
+    }
+
+    @Test
+    fun `streaming ends at the dash's last packet and the mean fps goes with it, whichever of the stop and the loss comes first`() {
+        for (stopFirst in listOf(true, false)) {
+            val line = lostAfterSilence(stopFirst).line(nowMs = 131_000, marks = 0)
+            assertTrue(line, " streaming=1m40s " in line)
+            assertTrue(line, " frames=550 fps avg=5.0 " in line)
+        }
+    }
+
+    @Test
+    fun `a dash not back by the end is no drop and no dark time, and says since when it was not heard`() {
+        val line = lostAfterSilence(stopBeforeTheNews = false).line(nowMs = 521_000, marks = 0)
+        assertTrue(line, " drops dash=0 aa=0 retries dash=0 not back dash=1 (last heard 7m00s before the end) " in line)
+        assertTrue(line, "dark=" !in line)
+    }
+
+    @Test
+    fun `a dash that came back is a drop, dark from its last packet, and the time streamed before and after adds up once`() {
+        val s = lostAfterSilence(stopBeforeTheNews = true)
+        s.dashBack()
+        s.streaming(on = true, nowMs = 140_000)
+        s.frames(1, 141_000)
+        val line = s.line(nowMs = 160_000, marks = 0)
+        assertTrue(line, " streaming=2m00s drops dash=1 aa=0 retries dash=0 not back dash=0 " in line)
+        assertTrue(line, " dark=1/40s (max 40s) " in line)
+    }
+
+    @Test
+    fun `while the video loop is still on, the time and the frames after the last packet are left out`() {
+        val s = fresh()
+        s.streaming(on = true, nowMs = 1_000)
+        for (t in 1_200L..111_000L step 200) s.frames(1, t)
+        s.dashDropped(nowMs = 111_000, heardAgoMs = 10_000)
+        for (t in 111_200L..121_000L step 200) s.frames(1, t)
+        val line = s.line(nowMs = 121_000, marks = 0)
+        assertTrue(line, " streaming=1m40s " in line)
+        assertTrue(line, " frames=600 fps avg=5.0 " in line)
+    }
+
+    @Test
+    fun `a last packet from before the video started takes the stretch to nothing, not below, and only once`() {
+        val s = fresh()
+        s.streaming(on = true, nowMs = 1_000)
+        s.streaming(on = false, nowMs = 11_000)
+        s.streaming(on = true, nowMs = 50_000)
+        s.frames(1, 51_000)
+        s.streaming(on = false, nowMs = 55_000)
+        s.dashDropped(nowMs = 56_000, heardAgoMs = 10_000) // last heard at 46 s
+        s.dashDropped(nowMs = 57_000, heardAgoMs = 11_000)
+        val line = s.line(nowMs = 60_000, marks = 0)
+        assertTrue(line, " streaming=10s " in line)
+        assertTrue(line, " frames=1 fps avg=0.0 " in line)
+    }
+
+    /** With the silence watch off a loss can be noticed very late: the stretch cut back to long ago is still summed, and nothing breaks. */
+    @Test
+    fun `a video stop long after the last packet of a lost dash still closes the stretch`() {
+        val s = fresh()
+        s.streaming(on = true, nowMs = 1_000)
+        s.dashDropped(nowMs = 11_000, heardAgoMs = 0)
+        s.streaming(on = false, nowMs = 900_000)
+        assertTrue(s.line(nowMs = 900_000, marks = 0), " streaming=10s " in s.line(nowMs = 900_000, marks = 0))
     }
 
     // ── what the line ends with since 11/11/2026: unknown buttons, unknown maneuvers, the time without the picture ──
@@ -180,7 +258,7 @@ class RideSummaryTest {
     @Test
     fun `the fields that were there keep their place and the new ones come after the marks`() {
         val line = fresh().also { it.unknownButton(0x20) }.line(nowMs = 65_000, marks = 2, noImageMs = 5_000)
-        val old = "resumo duration=1m05s streaming=0s drops dash=0 aa=0 retries dash=0 watchdogs=0 frames=0 fps avg=- min=- gap max=- " +
+        val old = "resumo duration=1m05s streaming=0s drops dash=0 aa=0 retries dash=0 not back dash=0 watchdogs=0 frames=0 fps avg=- min=- gap max=- " +
             "thermal max=? battery ? marks=2"
         assertEquals("$old buttons unknown=1 (0x20=1) maneuvers unknown=0 no image=5s", line)
     }

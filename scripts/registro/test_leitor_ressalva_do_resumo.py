@@ -37,6 +37,21 @@ class ARessalvaDoResumo(unittest.TestCase):
         [achado] = ressalvas(*meio)
         self.assertIn("`drops dash=1` conta também o desligar da moto (1 queda que o leitor lê como moto desligada)", achado)
 
+    def test_o_resumo_novo_nao_leva_ressalva(self):
+        for volta in (0, 1):
+            novo = RESUMO.format(d=1 - volta).replace("retries dash=0", f"retries dash=0 not back dash={volta}")
+            meio = queda("10:02:00.000", "10:02:00.200", 10.0) + [linha("10:09:00.000", "projection", novo)]
+            self.assertEqual([], ressalvas(*meio))
+
+    def test_o_dark_do_resumo_novo_ja_nao_tem_a_ultima_e_nada_se_desconta(self):
+        novo = RESUMO.format(d=1).replace("retries dash=0", "retries dash=0 not back dash=1 (last heard 2m00s before the end)")
+        novo = novo.replace("gap max=0.5s", "gap max=0.5s dark=1/2m00s (max 2m00s)")
+        meio = [linha("10:02:00.000", "stream", "video loop stop (0 frames held back before a keyframe)"), linha("10:04:00.000", "session", "→ STREAMING"),
+                linha("10:07:00.000", "stream", "video loop stop (0 frames held back before a keyframe)"), linha("10:09:00.000", "projection", novo)]
+        [achado] = [p for p in ler_registro.problemas(lido(projecao(*meio)), ()) if "painel sem imagem" in p]
+        self.assertIn("1 interrupção, 2m00s no total", achado)
+        self.assertNotIn("sem contar a última", achado)
+
     def test_sem_queda_nao_ha_ressalva(self):
         self.assertEqual([], ressalvas(linha("10:01:00.000", "session", "→ STREAMING"), linha("10:09:00.000", "projection", RESUMO.format(d=0))))
 

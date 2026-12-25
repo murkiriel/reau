@@ -1355,8 +1355,11 @@ class ProjectionService : Service() {
 
     /** The dash side went from [before] to [after], for the summary: a drop, a failed try, or nothing to count. */
     private fun countDash(before: DashLink, after: DashLink) {
+        if (after == DashLink.READY) ProjectionSummary.current.dashBack()
         when (DashDrops.of(before, after)) {
-            DashDrops.Kind.DROP -> ProjectionSummary.current.dashDropped(SystemClock.elapsedRealtime())
+            DashDrops.Kind.DROP -> ProjectionSummary.current.dashDropped(
+                SystemClock.elapsedRealtime(), com.reau.app.dash.DashHeard.agoMs(com.reau.app.util.MonotonicClock.nowMs()),
+            )
             DashDrops.Kind.FAILED_TRY -> ProjectionSummary.current.dashTryFailed()
             DashDrops.Kind.NONE -> Unit
         }

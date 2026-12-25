@@ -9,8 +9,13 @@ import java.util.TreeMap
  * (frames over the time streaming) and the lowest of the whole 5 s windows (counted from the start of streaming), the
  * longest gap between two frames, the hottest thermal status, the battery from the start to the last look, the
  * rider's marks, and when the dash was dark: the interruptions from the last frame delivered before the dash went to the first one
- * after it came back (`dark=2/3m02s (max 1m08s)`, only when there were some; `streaming=` stops when the dash drops, so the hole shows in no
- * other number). [ProjectionSummary] holds the one of the running projection, for the parts that feed it.
+ * after it came back (`dark=2/3m02s (max 1m08s)`, only when there were some). [ProjectionSummary] holds the one of the running projection, for the parts that feed it.
+ *
+ * A loss is only noticed after the dash has been silent for a while, so what counts for it is the dash's last packet, not the moment it was noticed: `streaming=` ends
+ * there, `dark=` starts there at the latest, and `fps avg=` leaves out the frames sent after it (`frames=` still has every frame sent). And the app cannot know whether a
+ * dash that went was switched off with the bike: `drops dash=` counts only the losses the dash came back from, and one it had not come back from when the projection
+ * ended is told apart, `not back dash=1 (last heard 7m00s before the end)` (`not back dash=0` when there is none), and is not in `dark=`. A line without `not back dash=`
+ * is of an earlier version, which counted such a loss in `drops dash=` and `dark=` and ran `streaming=` until the video stopped.
  *
  * Since 11/11/2026 the line ends with what the rest of it could not say: `buttons unknown=N (0x31=2 0x20=1)`, the dash's button codes REau has no
  * meaning for ([com.reau.app.aa.JoystickMap.knowsCode]); `maneuvers unknown=N (51=4)`, Android Auto's maneuver numbers with no glyph of their own
@@ -33,6 +38,13 @@ class RideSummary(private val windowMs: Long = WINDOW_MS) {
     private var streamedMs = 0L
     private var frames = 0L
     private var lastFrameMs = -1L
+    // What was streamed and sent lately, so that what came after the dash's last packet can be taken back out when the loss is noticed.
+    private val segments = ArrayDeque<LongArray>() // start and end of each stretch of streaming
+    private val sent = ArrayDeque<LongArray>() // when and how many
+    private var silentFrames = 0L // frames sent to a dash that was already gone: not in the mean fps
+    private var cutMs = -1L // the last packet of the dash lost while the video loop was still on: the stretch ends there
+    private var notBack = false // the dash was lost and has not come back
+    private var notBackHeardMs = -1L
     private var gapMaxMs = -1L
     private var windowStart = -1L
     private var windowFrames = 0
@@ -63,12 +75,19 @@ class RideSummary(private val windowMs: Long = WINDOW_MS) {
             windowStart = nowMs
             windowFrames = 0
             lastFrameMs = -1L
+            cutMs = -1L
         } else if (!on && streamingSince >= 0) {
             closeWindows(nowMs)
-            streamedMs += nowMs - streamingSince
+            val end = streamEnd(nowMs)
+            streamedMs += end - streamingSince
+            segments.addLast(longArrayOf(streamingSince, end))
+            while (segments.isNotEmpty() && segments.first()[1] < nowMs - LOOK_BACK_MS) segments.removeFirst()
             streamingSince = -1L
+            cutMs = -1L
         }
     }
+
+    private fun streamEnd(nowMs: Long): Long = if (cutMs < 0) nowMs else cutMs.coerceIn(streamingSince, maxOf(nowMs, streamingSince))
 
     /** [count] frames went out to the dash by [nowMs]. */
     fun frames(count: Int, nowMs: Long) = synchronized(lock) {
@@ -79,18 +98,43 @@ class RideSummary(private val windowMs: Long = WINDOW_MS) {
         lastFrameMs = nowMs
         frames += count
         windowFrames += count
+        if (cutMs >= 0) {
+            silentFrames += count
+        } else {
+            sent.addLast(longArrayOf(nowMs, count.toLong()))
+            while (sent.first()[0] < nowMs - LOOK_BACK_MS) sent.removeFirst()
+        }
     }
 
     /**
-     * A dash that was connected is gone. Not a try that failed: that is [dashTryFailed]. With [nowMs] (not negative) and some
-     * frames already sent, the dark time begins at the last frame that went out, or now.
+     * A dash that was connected is gone, last heard [heardAgoMs] before [nowMs] (null: not known). Not a try that failed: that is [dashTryFailed]. With [nowMs] (not
+     * negative) and some frames already sent, the dark time begins at the last frame that went out, or now, and not after the dash's last packet.
      */
-    fun dashDropped(nowMs: Long = -1L) = synchronized(lock) {
+    fun dashDropped(nowMs: Long = -1L, heardAgoMs: Long? = null) = synchronized(lock) {
         dashDrops++
+        notBack = true
+        val heard = if (nowMs >= 0 && heardAgoMs != null) (nowMs - heardAgoMs.coerceAtLeast(0L)).coerceAtLeast(0L) else -1L
+        notBackHeardMs = heard
+        if (heard >= 0) endStreamAt(heard)
         if (nowMs >= 0 && darkSince < 0 && frames > 0) {
-            darkSince = lastFrameMs.takeIf { it >= 0 } ?: nowMs
+            val lastFrame = lastFrameMs.takeIf { it >= 0 } ?: nowMs
+            darkSince = if (heard >= 0) minOf(lastFrame, heard) else lastFrame
             darkResumed = false
         }
+    }
+
+    /** The dash is connected again: the loss before it was one it came back from. */
+    fun dashBack() = synchronized(lock) { notBack = false }
+
+    /** Takes out what was streamed and sent after [atMs], the dash's last packet; each stretch and frame once. */
+    private fun endStreamAt(atMs: Long) {
+        for (segment in segments) {
+            val end = maxOf(segment[0], minOf(segment[1], atMs))
+            streamedMs -= segment[1] - end
+            segment[1] = end
+        }
+        if (streamingSince >= 0) cutMs = atMs
+        while (sent.isNotEmpty() && sent.last()[0] > atMs) silentFrames += sent.removeLast()[1]
     }
 
     private fun closeDark(ms: Long) {
@@ -138,16 +182,19 @@ class RideSummary(private val windowMs: Long = WINDOW_MS) {
 
     /** [noImageMs]: the time without the picture so far, an unfinished one included (the image gap clock, which this class does not know). */
     fun line(nowMs: Long, marks: Int, noImageMs: Long = 0L): String = synchronized(lock) {
-        val streamed = streamedMs + if (streamingSince >= 0) nowMs - streamingSince else 0L
-        val avg = if (streamed > 0) String.format(Locale.US, "%.1f", frames * MS_PER_S / streamed) else "-"
+        val streamed = streamedMs + if (streamingSince >= 0) streamEnd(nowMs) - streamingSince else 0L
+        val avg = if (streamed > 0) String.format(Locale.US, "%.1f", (frames - silentFrames) * MS_PER_S / streamed) else "-"
         val min = if (windowMin.isNaN()) "-" else String.format(Locale.US, "%.1f", windowMin)
         val gap = if (gapMaxMs < 0) "-" else String.format(Locale.US, "%.1fs", gapMaxMs / MS_PER_S)
-        // An interruption still going on counts up to now.
-        val ongoing = if (darkSince >= 0) (nowMs - darkSince).coerceAtLeast(0) else -1L
+        // An interruption still going on counts up to now, unless it is of a dash that had not come back: that one is told apart.
+        val ongoing = if (darkSince >= 0 && !notBack) (nowMs - darkSince).coerceAtLeast(0) else -1L
         val count = darkCount + if (ongoing >= 0) 1 else 0
         val dark = if (count == 0) "" else " dark=$count/${duration(darkTotalMs + maxOf(ongoing, 0))} (max ${duration(maxOf(darkMaxMs, ongoing))})"
         val dogs = if (watchdogs.isEmpty()) "" else watchdogs.entries.joinToString(" ", " (", ")") { "${it.key}=${it.value}" }
-        "resumo duration=${duration(nowMs - startMs)} streaming=${duration(streamed)} drops dash=$dashDrops aa=$aaDrops retries dash=$dashFailedTries " +
+        val gone = if (notBack) 1 else 0
+        val since = if (notBack && notBackHeardMs >= 0) " (last heard ${duration(nowMs - notBackHeardMs)} before the end)" else ""
+        "resumo duration=${duration(nowMs - startMs)} streaming=${duration(streamed)} " +
+            "drops dash=${dashDrops - gone} aa=$aaDrops retries dash=$dashFailedTries not back dash=$gone$since " +
             "watchdogs=${watchdogs.values.sum()}$dogs frames=$frames fps avg=$avg min=$min gap max=$gap$dark " +
             "thermal max=${thermalName(thermalMax)} battery ${battery()} marks=$marks " +
             "buttons unknown=${unknownButtons.values.sum()}${listed(unknownButtons) { "0x%02X".format(it) }} " +
@@ -177,6 +224,7 @@ class RideSummary(private val windowMs: Long = WINDOW_MS) {
 
     companion object {
         const val WINDOW_MS = 5_000L
+        private const val LOOK_BACK_MS = 600_000L // far past any silence the app takes to notice a loss
         private const val MS_PER_S = 1000.0
         private const val BYTE = 0xFF
         private const val MANEUVER_PLACES = 2

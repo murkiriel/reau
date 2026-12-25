@@ -1584,4 +1584,8 @@ MUTATIONS_SCRIPTS = [
      '[ "$?" -eq 1 ] || falha "não consegui ler', '[ "$?" -eq 0 ] || falha "não consegui ler', ["dev/test_publicar_dev.py"]),
     ("Aviso commit/publicar: a linha cola no fim das notas sem linha em branco", 'scripts/dev/publicar_dev.sh',
      "printf '\\n%s\\n' \"$LINHA_COMMIT\"", "printf '%s\\n' \"$LINHA_COMMIT\"", ["dev/test_publicar_dev.py"]),
+    ('Item 138 leitor: a ressalva sai também no resumo novo', REG + 'ler_registro.py',
+     '    if NAO_VOLTOU.search(resumo.texto):\n        return ""\n', '', ['registro/test_leitor_ressalva_do_resumo.py']),
+    ('Item 138 leitor: o dark= do resumo novo tem a última descontada outra vez', REG + 'ler_registro.py',
+     'if nao_voltou and int(nao_voltou.group(1)):', 'if False:', ['registro/test_leitor_ressalva_do_resumo.py']),
 ]

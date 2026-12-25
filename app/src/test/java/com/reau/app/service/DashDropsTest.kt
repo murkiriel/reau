@@ -38,6 +38,15 @@ class DashDropsTest {
         assertEquals("dropped again is not a new drop", DashDrops.Kind.NONE, DashDrops.of(DashLink.DROPPED, DashLink.DROPPED))
     }
 
+    /** The loss is counted from the dash's last packet, and a dash connected again takes it back from "not back": the service is what tells the summary both. */
+    @Test
+    fun `the service gives the summary how long ago the dash was heard, and tells it when the dash is back`() {
+        val count = java.io.File("src/main/java/com/reau/app/service/ProjectionService.kt").readText()
+            .substringAfter("private fun countDash(before: DashLink, after: DashLink) {").substringBefore("\n    }\n")
+        assertTrue(count, "if (after == DashLink.READY) ProjectionSummary.current.dashBack()" in count)
+        assertTrue(count, "DashHeard.agoMs(com.reau.app.util.MonotonicClock.nowMs())" in count)
+    }
+
     /** The service counts at each change of state the machine makes; here the real machine makes them. */
     @Test
     fun `two drops and fourteen failed tries are two drops and fourteen retries in the summary`() {
@@ -52,6 +61,7 @@ class DashDropsTest {
                     DashDrops.Kind.FAILED_TRY -> summary.dashTryFailed()
                     DashDrops.Kind.NONE -> Unit
                 }
+                if (step.state.dash == DashLink.READY) summary.dashBack()
             }
             state = step.state
         }
@@ -77,6 +87,6 @@ class DashDropsTest {
         }
         assertEquals(DashLink.READY, state.dash)
         val line = summary.line(nowMs = now, marks = 0)
-        assertTrue("got $line", " drops dash=2 aa=0 retries dash=14 " in line)
+        assertTrue("got $line", " drops dash=2 aa=0 retries dash=14 not back dash=0 " in line)
     }
 }

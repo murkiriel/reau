@@ -25,7 +25,7 @@ mesmo em outro canal; ver "Desde 24/11/2026"). O fim da viagem também se reconh
 sistema ou do dumpsys do Wi-Fi, de 20 s antes a 5 s depois da queda, sem o painel voltar em 5 min, vale como fim de viagem e não como queda (`marcar_fim_de_viagem`); sem log do
 sistema na hora, o Wi-Fi firme que não voltou e a projeção desligada em até 30 s valem o mesmo, dito no texto. O painel que fica na varredura com sinal bom e recusa todos os pedidos (a linha `dash visible and refusing` do app, ou
 `dash visible but refusing` nos registros até 29/11/2026, ou, em registro antigo, os `unavailable ... the dash: ... dBm` de 30 s ou mais) sai como problema "painel travado": só desligar
-e ligar a ignição resolve. Desde 25/12/2026: o aviso do app com o Wi-Fi do celular desligado no intervalo sai como "provavelmente falso", e duas ou mais sessões seguidas em que o painel não disse nada com o Wi-Fi ainda unido (`the dash has been silent … while its Wi-Fi is still joined`) saem como problema ("painel mudo com o Wi-Fi do celular ainda unido"). Sob o `resumo` do app vem a "ressalva do resumo do app" quando ele conta o desligar da moto em `drops dash=` ou soma em `streaming=` o tempo depois do último pacote do painel. Um `EPERM` ao ligar o socket à rede repetido com o mesmo `network=` é defeito do app (a rede morta reaproveitada,
+e ligar a ignição resolve. Desde 25/12/2026: o aviso do app com o Wi-Fi do celular desligado no intervalo sai como "provavelmente falso", e duas ou mais sessões seguidas em que o painel não disse nada com o Wi-Fi ainda unido (`the dash has been silent … while its Wi-Fi is still joined`) saem como problema ("painel mudo com o Wi-Fi do celular ainda unido"). Sob o `resumo` de um app antigo (sem `not back dash=`) vem a "ressalva do resumo do app" quando ele conta o desligar da moto em `drops dash=` ou soma em `streaming=` o tempo depois do último pacote do painel. Um `EPERM` ao ligar o socket à rede repetido com o mesmo `network=` é defeito do app (a rede morta reaproveitada,
 31/10/2026). "Transmitindo sem confirmação do primeiro quadro" só vale para projeção de 10 s ou mais (o painel avisa aos 10 s). As linhas de uma mesma queda são uma queda só; buraco nas linhas de 5 s só com o painel no ar; o calor
 da bateria só conta sem carregador e com a tela ligada; e no fim de cada projeção a linha `vídeo:` (taxa, quadro, quadros-chave,
 redução, trocas de perfil).
@@ -244,6 +244,8 @@ MOTIVO_DA_SAIDA = {0: "motivo desconhecido", 1: "o app saiu sozinho", 2: "morto 
 TERMICO = ["none", "light", "moderate", "severe", "critical", "emergency", "shutdown"]
 # `dark=2/3m02s (max 1m08s)` in the resumo: the interruptions of the picture on the dash (since 20/10/2026), the longest listed above this.
 DARK = re.compile(r"dark=(\d+)/(\S+) \(max (\S+)\)")
+# `not back dash=N` (since 25/12/2026): the resumo already tells apart the loss the dash had not come back from, and ends `streaming=` at its last packet.
+NAO_VOLTOU = re.compile(r"\bnot back dash=(\d+)")
 DARK_PROBLEMA_S = 10
 # The dash's Wi-Fi that comes back within this of going is a restart of its access point (or a hung one, cleared by the ignition), not the bike
 # switched off for good: 120 s was short (01/11/2026: a hung dash came back after 3 min 54 s, 2422 → 2417 MHz).
@@ -1539,7 +1541,10 @@ def _primeiro_quadro_do_painel(bloco):
 
 def _ressalva_do_resumo(resumo, bloco):
     """O que o `resumo` do app conta a mais, dito logo abaixo dele: `drops dash=` conta também o painel que desligou com a moto, e `streaming=` segue contando depois do último pacote do
-    painel, até o laço de vídeo parar (o app só dá a perda por certa cerca de 10 s depois). A linha do app fica como está; as duas somas são as do registro."""
+    painel, até o laço de vídeo parar (o app só dá a perda por certa cerca de 10 s depois). A linha do app fica como está; as duas somas são as do registro. Só para as versões antigas: a linha com
+    `not back dash=` já não faz nenhuma das duas."""
+    if NAO_VOLTOU.search(resumo.texto):
+        return ""
     antes = bloco[:bloco.index(resumo)]
     quedas_antes = [g for g in _grupos_de_queda(bloco) if g[0] in antes]
     partes = []
@@ -2685,6 +2690,10 @@ def _sem_imagem_do_resumo(escuro, resumo, bloco):
     interrupcoes = _interrupcoes_da_imagem(bloco[:bloco.index(resumo)], proposito.periodos(bloco))
     final = next(((p, v) for p, v in interrupcoes if v is None), None)
     duracao, solta = 0.0, ""
+    # A newer app leaves out of `dark=` the loss the dash had not come back from (`not back dash=1`): there is nothing to take out of the figure.
+    nao_voltou = NAO_VOLTOU.search(resumo.texto)
+    if nao_voltou and int(nao_voltou.group(1)):
+        final = None
     # The last interruption is in the `dark=` only if its size fits the figure: never longer than the longest (plus 5 s); and, when the log closed as many interruptions as the count says (or more),
     # only if it is that longest one (to within 5 s). A few seconds of the rider's stop cannot be a count of minutes, as in the ride of 03/12/2026 (dark=1/19m20s, one that came back, and the 0,2 s stop of
     # the Desligar) which the final one used to wipe out. The closed ones are not all the app's: a reconnection of Android Auto, a refit or a change of encoder also go from `video loop stop` to
