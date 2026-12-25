@@ -66,6 +66,9 @@ interface PodTransport {
      */
     fun podFailed(atPin: Boolean) {}
 
+    /** The session was stopped with the device connected to showing its PIN: for a while ([PodGatt.LEFT_HOLD_MS]) a candidate named as a pod comes behind the others so named, and one not named as a pod is not taken. Nothing changes when a pod is kept. */
+    fun podLeft() {}
+
     /** The rider started a search: the line of candidates starts from zero. */
     fun newSearch() {}
 

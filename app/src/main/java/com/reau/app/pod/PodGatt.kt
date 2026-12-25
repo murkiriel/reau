@@ -88,6 +88,29 @@ object PodGatt {
 
     private const val PREFERRED_NAME = "RE_DISP"
 
+    /**
+     * How long a device the rider left at its PIN screen gives way: one not named as a pod is not taken at all, so the two first scan windows of the next search are for any other; one named as a
+     * pod only loses its turn, since it may well be the rider's own, switched off to read something.
+     */
+    const val LEFT_HOLD_MS = 45_000L
+
+    /** The devices the rider left at their PIN screen, by key, with the time: in memory only, and longer than one search, since the next Ligar is what looks for another one. */
+    class LeftDevices {
+        private val leftAt = HashMap<String, Long>()
+
+        fun add(key: String, nowMs: Long) {
+            leftAt[key] = nowMs
+        }
+
+        /** Whether [key] was left too recently at [nowMs] to have its turn back. */
+        fun held(key: String, nowMs: Long): Boolean = leftAt[key]?.let { nowMs - it < LEFT_HOLD_MS } == true
+
+        companion object {
+            /** The ones of this process. */
+            val shared = LeftDevices()
+        }
+    }
+
     /** Whether a characteristic is a pod's: it takes a write without an answer. */
     fun isPodCharacteristic(properties: Int): Boolean = properties and PROPERTY_WRITE_NO_RESPONSE != 0
 
@@ -96,9 +119,10 @@ object PodGatt {
      * ("RE_DISP", any case) is taken at once; the others only when none of those showed within [OTHERS_GRACE_MS] of the first of them ([chosen] says). A device [reject]ed (it
      * turned out not to be a pod) is never taken again. One that [failed] before it proved to be the pod waits those seconds too, whatever its name, and goes behind: first the ones whose PIN did not
      * fail, among them the ones named as a pod, among them the ones that dropped fewer links, then the first seen. After a PIN that failed, that device is not taken at all until another one is being
-     * tried ([trying]). [D] is the platform's device; [key] tells one device from another and is never said anywhere.
+     * tried ([trying]). For [LEFT_HOLD_MS] after the rider [left] a device: named as a pod, it waits those seconds too and goes behind the others named as one, but before any that is not;
+     * not named as one, it is not taken, alone or not. The name counts from the first result that brings it. [D] is the platform's device; [key] tells one device from another and is never said anywhere.
      */
-    class ScanPicker<D : Any> {
+    class ScanPicker<D : Any>(private val leftDevices: LeftDevices = LeftDevices()) {
         /** A device taken: its [key] and the [device]. */
         class Pick<D>(val key: String, val device: D)
 
@@ -147,6 +171,9 @@ object PodGatt {
             forgetSeen(key)
         }
 
+        /** The rider left the device [key] at its PIN screen. */
+        fun left(key: String, nowMs: Long) = leftDevices.add(key, nowMs)
+
         /** The device [key] is being tried: when it is another one than those whose PIN failed, these are in the line again. */
         fun trying(key: String) {
             if (key !in pinFails) passOverPinFails = false
@@ -159,9 +186,10 @@ object PodGatt {
 
         /** A result of the scan. True when it is the first device of the window that is not taken at once (the moment the wait for one that is begins). */
         fun offer(key: String, name: String?, device: D, nowMs: Long): Boolean {
-            if (key in rejected) return false
+            if (key in rejected || leftDevices.held(key, nowMs) && !isPreferredName(name)) return false
             val named = isPreferredName(name)
-            if (named && key !in drops && key !in pinFails) {
+            val behind = leftDevices.held(key, nowMs) || key in drops || key in pinFails
+            if (named && !behind) {
                 if (preferred == null) preferred = Pick(key, device)
                 return false
             }
@@ -175,12 +203,12 @@ object PodGatt {
         fun chosen(nowMs: Long): Pick<D>? {
             val first = firstWaitingAtMs
             val waited = first != null && nowMs - first >= OTHERS_GRACE_MS
-            return preferred ?: if (waited) firstInLine() else null
+            return preferred ?: if (waited) firstInLine(nowMs) else null
         }
 
-        private fun firstInLine(): Pick<D>? = waiting.entries
+        private fun firstInLine(nowMs: Long): Pick<D>? = waiting.entries
             .filterNot { passOverPinFails && it.key in pinFails }
-            .minWithOrNull(compareBy({ pinFails[it.key] ?: 0 }, { !it.value.named }, { drops[it.key] ?: 0 }))
+            .minWithOrNull(compareBy({ pinFails[it.key] ?: 0 }, { !it.value.named }, { leftDevices.held(it.key, nowMs) }, { drops[it.key] ?: 0 }))
             ?.let { Pick(it.key, it.value.device) }
     }
 

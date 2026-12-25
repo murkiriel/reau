@@ -62,7 +62,7 @@ enum class PodFailure { NOT_FOUND, PIN_REFUSED, PIN_TIMEOUT }
  *    again (`21 01`). A `20 01` that comes after those 3 s, on the same link, is that confirmation all the same; a refusal that comes late keeps nothing. The rider has 2 minutes for the PIN. While it waits, a version ping goes out every 2 s.
  *    While no pod is kept ([PodTransport.podKept]) the device connected to is a candidate: only `20 01` makes it the pod kept ([PodTransport.confirmPod]). One whose link ends before that is
  *    connected to again directly, once; at the second link lost, or with no direct try possible, it is forgotten and goes behind the others of this search ([PodTransport.podFailed]);
- *    one whose PIN fails gives its place to any other device that shows in the next scan window, and the session
+ *    one the rider switches off at its PIN screen gives way to the others for a while ([PodTransport.podLeft]); one whose PIN fails gives its place to any other device that shows in the next scan window, and the session
  *    gives up only when none does.
  * 3. READY: the screen asked for ([show]) is written at once if it is news and again every second whatever it is (the pod drops the link some 5 s after
  *    the last one). While a call rings ([setCallRinging]) only `40 05` goes, every second, and the screen waits; when the call ends the screen goes again at
@@ -230,6 +230,8 @@ class PodSession(
     @Synchronized
     fun stop() {
         if (state == PodState.IDLE) return
+        // Switched off at the PIN screen: the rider may be leaving a device that is not his, so the next Ligar looks for another one first.
+        if (state == PodState.PIN_NEEDED) transport.podLeft()
         transport.stopScan()
         transport.disconnect()
         reset()

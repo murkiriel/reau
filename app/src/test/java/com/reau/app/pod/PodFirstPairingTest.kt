@@ -298,6 +298,128 @@ class PodFirstPairingTest {
         assertTrue("the PIN is asked and not yet sent: nothing was answered", rig.askedForPin())
     }
 
+    // ---- The device the rider leaves at its PIN screen (Desligar, then Ligar) ----
+
+    /** A first run that reaches [left]'s PIN screen and is switched off there; then a new Ligar over the same phone. */
+    private fun leftThenAgain(left: TownDevice, vararg devices: TownDevice): TownRig {
+        val before = TownRig(*devices)
+        before.session.start()
+        assertTrue(before.pinOf(left))
+        before.run(20_000)
+        before.session.stop()
+        return TownRig(*devices, prefs = before.prefs, clock = before.clock, left = before.left).also { it.session.start() }
+    }
+
+    @Test
+    fun `the device left at its PIN screen gives its place to the pod that only shows later`() {
+        pod.advertising = false
+        val rig = leftThenAgain(wrong, wrong, pod)
+        rig.run(30_000)
+        assertTrue("the wrong one is not taken meanwhile", rig.town.connects.isEmpty())
+        pod.advertising = true
+        assertTrue(rig.pinOf(pod, 10_000))
+        assertEquals(listOf(pod.address), rig.town.connects)
+    }
+
+    @Test
+    fun `with both around the other one is taken at once, even when neither has a pod's name`() {
+        val other = TownDevice(townAddress(4), null)
+        val before = TownRig(nameless, other)
+        other.advertising = false
+        before.session.start()
+        assertTrue(before.pinOf(nameless))
+        before.session.stop()
+        other.advertising = true
+        val rig = TownRig(nameless, other, prefs = before.prefs, clock = before.clock, left = before.left)
+        rig.session.start()
+        assertTrue(rig.pinOf(other, 5_000))
+        assertEquals(listOf(other.address), rig.town.connects)
+    }
+
+    @Test
+    fun `the pod alone, switched off at its PIN screen, is taken in the first window after the wait for another`() {
+        val rig = leftThenAgain(pod, pod)
+        rig.run(PodGatt.OTHERS_GRACE_MS - 500)
+        assertTrue("it waits for another one first", rig.town.connects.isEmpty())
+        assertTrue(rig.pinOf(pod, 2_000))
+        rig.session.submitPin("123456")
+        assertTrue(rig.runUntil { rig.session.state == PodState.READY })
+        assertEquals(pod.address, rig.store.address)
+    }
+
+    @Test
+    fun `two named as a pod - the one not left goes first, and a device with no pod's name does not pass the one left`() {
+        val second = TownDevice(townAddress(6), "RE_DISP")
+        second.advertising = false
+        val before = TownRig(pod, second)
+        before.session.start()
+        assertTrue(before.pinOf(pod))
+        before.session.stop()
+        second.advertising = true
+        val rig = TownRig(pod, second, prefs = before.prefs, clock = before.clock, left = before.left)
+        rig.session.start()
+        assertTrue(rig.pinOf(second, 2_000))
+        assertEquals(listOf(second.address), rig.town.connects)
+        val beside = leftThenAgain(pod, nameless.also { it.advertising = false }, pod)
+        nameless.advertising = true
+        assertTrue(beside.pinOf(pod, 5_000))
+        assertEquals(listOf(pod.address), beside.town.connects)
+    }
+
+    @Test
+    fun `the one left is also behind another named as a pod that dropped a link, which waits its turn too`() {
+        val p = PodGatt.ScanPicker<String>()
+        p.failed("other", atPin = false)
+        p.left("mine", 0)
+        assertEquals("other", window(p, "mine" to "RE_DISP", "other" to "RE_DISP"))
+        assertEquals("alone, the one left is taken", "mine", window(p, "mine" to "RE_DISP", "o1" to null))
+    }
+
+    @Test
+    fun `the only device with no pod's name is tried again after the hold, and pairs`() {
+        val rig = leftThenAgain(nameless, nameless)
+        rig.run(PodGatt.LEFT_HOLD_MS - 1_000)
+        assertTrue(rig.town.connects.isEmpty())
+        assertNull(rig.session.failure)
+        assertTrue(rig.pinOf(nameless, 30_000))
+        rig.session.submitPin("123456")
+        assertTrue(rig.runUntil { rig.session.state == PodState.READY })
+        assertEquals(nameless.address, rig.store.address)
+    }
+
+    @Test
+    fun `a name that shows late counts from then on, for the one left`() {
+        val late = TownDevice(townAddress(7), null)
+        val rig = leftThenAgain(late, late)
+        rig.run(5_000)
+        assertTrue(rig.town.connects.isEmpty())
+        late.name = "RE_DISP"
+        assertTrue(rig.pinOf(late, 5_000))
+    }
+
+    @Test
+    fun `a pod switched off after the PIN screen, or one kept, is not left aside`() {
+        // Never answered the PIN and works on a presumption: a new Ligar takes it at once.
+        nameless.answersPin = false
+        val first = TownRig(nameless)
+        first.session.start()
+        assertTrue(first.pinOf(nameless))
+        first.session.submitPin("123456")
+        assertTrue(first.runUntil { first.session.state == PodState.READY })
+        first.session.stop()
+        val again = TownRig(nameless, clock = first.clock, left = first.left)
+        again.session.start()
+        assertTrue(again.pinOf(nameless, 5_000))
+        // Kept and not paired, switched off at its PIN screen.
+        val kept = TownRig(wrong, pod, nameless, prefs = kept(paired = false))
+        kept.session.start()
+        assertTrue(kept.pinOf(nameless))
+        kept.session.stop()
+        val after = TownRig(nameless, prefs = kept.prefs, clock = kept.clock, left = kept.left)
+        after.session.start()
+        assertTrue(after.pinOf(nameless, 5_000))
+    }
+
     // ---- A pod kept from before ----
 
     private fun kept(paired: Boolean) = TownRig(wrong, pod, nameless).prefs.also { prefs ->

@@ -83,7 +83,7 @@ class AndroidPodTransport(
     @Volatile private var generation = 0
     private var scanCallback: ScanCallback? = null
     private val blockNote = PodGatt.ScanBlockNote()
-    private val picker = PodGatt.ScanPicker<BluetoothDevice>()
+    private val picker = PodGatt.ScanPicker<BluetoothDevice>(PodGatt.LeftDevices.shared)
     @Volatile private var found: BluetoothDevice? = null
     @Volatile private var foundAtMs: Long? = null
     private var pendingDevice: BluetoothDevice? = null
@@ -217,6 +217,15 @@ class AndroidPodTransport(
     }
 
     override fun podFailed(atPin: Boolean) = post { doPodFailed(atPin) }
+
+    override fun podLeft() = post { doPodLeft() }
+
+    private fun doPodLeft() {
+        if (podKept) return
+        val device = tried ?: return
+        picker.left(device.address, clockMs())
+        say("candidate: left at its PIN screen; for a while, named as a pod it waits its turn, not named as one it is not taken")
+    }
 
     private fun doPodFailed(atPin: Boolean) {
         if (podKept) return

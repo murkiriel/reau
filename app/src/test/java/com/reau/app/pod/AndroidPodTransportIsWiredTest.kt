@@ -136,6 +136,13 @@ class AndroidPodTransportIsWiredTest {
     }
 
     @Test
+    fun `the device the rider left is remembered by the process, and only while no pod is kept`() {
+        has("PodGatt.ScanPicker<BluetoothDevice>(PodGatt.LeftDevices.shared)")
+        has("override fun podLeft() = post { doPodLeft() }")
+        has("private fun doPodLeft() {\n        if (podKept) return\n        val device = tried ?: return\n        picker.left(device.address, clockMs())")
+    }
+
+    @Test
     fun `no line says the pod's address`() {
         // What is said goes through say() or the lab's note(); none of them carries an address or a device (the one use of the address is to keep it in the store).
         val said = Regex("""\b(?:say|note)\((.*)\)""").findAll(source).map { it.groupValues[1] }.toList()
@@ -143,11 +150,12 @@ class AndroidPodTransportIsWiredTest {
         for (text in said) assertFalse("a line that may say the address: $text", Regex("""address|\bmac\b|\bdevice\b|getRemote|\.name\b""", RegexOption.IGNORE_CASE).containsMatchIn(text))
         val uses = source.lines().filter { ".address" in it && !it.trimStart().startsWith("*") }.map { it.trim() }
         assertEquals(
-            "the address is read six times: to filter the scan for the pod kept, as the key of a scan result (never said), to keep the one that proved to be the pod, to send a candidate to the end of the line and to say which is being tried, and to reject a device that is not a pod",
+            "the address is read seven times: to filter the scan for the pod kept, as the key of a scan result (never said), to keep the one that proved to be the pod, to send a candidate to the end of the line and to say which is being tried, to leave aside the one the rider switched off at its PIN, and to reject a device that is not a pod",
             listOf(
                 "store.address?.let { filter.setDeviceAddress(it) }",
                 "val key = device.address",
                 "store.remember(device.address)",
+                "picker.left(device.address, clockMs())",
                 "picker.failed(device.address, atPin)",
                 "picker.trying(device.address)",
                 "picker.reject(g.device.address)",

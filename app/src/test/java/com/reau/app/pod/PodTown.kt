@@ -7,7 +7,7 @@ import java.time.LocalTime
 fun townAddress(n: Int): String = List(5) { "AA" }.joinToString(":") + ":0$n"
 
 /** A device near the phone that offers the pod's service. */
-class TownDevice(val address: String, val name: String?) {
+class TownDevice(val address: String, var name: String?) {
     var advertising = true
 
     /** Whether it answers the PIN at all, and the one it takes. */
@@ -30,9 +30,9 @@ class TownDevice(val address: String, val name: String?) {
  * Several devices with the pod's service around one phone, for what [PodSession] does before the pod is known: the scan goes through the real [PodGatt.ScanPicker] and the address is kept in the real
  * [PodStore], in the steps [AndroidPodTransport] takes (AndroidPodTransportIsWiredTest holds that one to them). Everything it tells is posted, as a real stack does.
  */
-class PodTown(private val clock: VirtualClock, val store: PodStore, val devices: List<TownDevice>) : PodTransport {
+class PodTown(private val clock: VirtualClock, val store: PodStore, val devices: List<TownDevice>, left: PodGatt.LeftDevices = PodGatt.LeftDevices()) : PodTransport {
     override var listener: PodTransport.Listener? = null
-    private val picker = PodGatt.ScanPicker<TownDevice>()
+    private val picker = PodGatt.ScanPicker<TownDevice>(left)
     private var scanning = false
     private var told = false
     private var found: TownDevice? = null
@@ -54,6 +54,10 @@ class PodTown(private val clock: VirtualClock, val store: PodStore, val devices:
     override val podKept: Boolean get() = store.hasPod
 
     override fun newSearch() = picker.newSearch()
+
+    override fun podLeft() {
+        if (!podKept) tried?.let { picker.left(it.address, clock.nowMs) }
+    }
 
     override fun confirmPod() {
         if (!podKept) tried?.let { store.remember(it.address) }
@@ -163,9 +167,15 @@ class PodTown(private val clock: VirtualClock, val store: PodStore, val devices:
 }
 
 /** One run of the app over a [store] that outlives it: a new one over the same preferences is the app started again after its process died. */
-class TownRig(vararg devices: TownDevice, val prefs: KeystoreBackedPrefsTest.FakePrefs = KeystoreBackedPrefsTest.FakePrefs(), val clock: VirtualClock = VirtualClock()) {
+class TownRig(
+    vararg devices: TownDevice,
+    val prefs: KeystoreBackedPrefsTest.FakePrefs = KeystoreBackedPrefsTest.FakePrefs(),
+    val clock: VirtualClock = VirtualClock(),
+    /** The process's memory of the devices the rider left: handed to the rig of the next Ligar. */
+    val left: PodGatt.LeftDevices = PodGatt.LeftDevices(),
+) {
     val store = PodStore(prefs)
-    val town = PodTown(clock, store, devices.toList())
+    val town = PodTown(clock, store, devices.toList(), left)
     val recorder = PodRecorder(clock::read)
     val session = PodSession(town, clock::read, { LocalTime.of(14, 5) }, paired = store.paired)
 
