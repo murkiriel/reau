@@ -150,4 +150,28 @@ class WifiDashLinkUpFastWifiTest {
             on(ProjectionEvent.DashRetryDue)
         }
     }
+
+    /** The radio goes off after the link up looked at it: the manager ends the attempt unasked, in the same words each time, counted as a request of its own. */
+    @Test
+    fun `an attempt the manager could not ask for is reported, also the second time in the same words`() {
+        val link = linkUp {
+            requests++
+            wifi.value = WifiState(WifiConnStatus.ERROR, ssid = "RE_AB12_345678", cause = "radio off", request = requests)
+        }
+        repeat(2) {
+            link.start({ ssid, _ -> ready += ssid }, { failed += it })
+            held.runAll()
+        }
+        assertEquals(listOf("radio off", "radio off"), failed)
+    }
+
+    @Test
+    fun `the manager ends an attempt it cannot ask for only while nothing was got`() {
+        val manager = java.io.File("src/main/java/com/reau/app/dash/DashWifiManager.kt").readText()
+        val off = manager.substringAfter("private fun radioOffNoRequest()").substringBefore("private fun useAlreadyConnectedNetwork()")
+        assertTrue("told apart from the mid-session skip before it is forgotten", "if (!everConnected) endUnasked()\n        everConnected = false\n" in off)
+        val end = manager.substringAfter("private fun endUnasked()").substringBefore("private fun useAlreadyConnectedNetwork()")
+        assertTrue(end, "requests++\n" in end)
+        assertTrue(end, "status = WifiConnStatus.ERROR" in end)
+    }
 }

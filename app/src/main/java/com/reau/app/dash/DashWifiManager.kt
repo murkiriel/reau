@@ -333,10 +333,28 @@ class DashWifiManager(
      * The phone's Wi-Fi radio is off: Android cannot grant the request, which would only wait out its timeout, and the reconnection loop would repeat it. Nothing
      * is asked, and the loop ends here; the projection asks anew (a fresh [connect]) when the radio is on, which is why [everConnected] goes back to false: the
      * reconnection is not "under way" any more for [reconnectUnderWay].
+     *
+     * With nothing got yet, whoever asked waits for an answer to this request, and none would ever come ([endUnasked]).
      */
     private fun radioOffNoRequest() {
+        if (!everConnected) endUnasked()
         everConnected = false
         com.reau.app.data.RideDiagnostics.log("wifi", "the phone's Wi-Fi is off: no request for the dash's network, it is asked for again when the radio is on")
+    }
+
+    /**
+     * The radio went off between the projection's own check and the manager's: unsaid, the screen stayed on "Connecting" until Desligar and Ligar. The
+     * attempt ends in an ERROR, counted as a request of its own: in the same words as the one before, the state would be no change and nobody would hear.
+     */
+    private fun endUnasked() {
+        requests++
+        _state.value = WifiState(
+            status = WifiConnStatus.ERROR,
+            ssid   = pendingSsid,
+            error  = context.getString(com.reau.app.R.string.notif_text_wifi_off),
+            cause  = "the phone's Wi-Fi is off: no request for the dash's network",
+            request = requests,
+        )
     }
 
     /**

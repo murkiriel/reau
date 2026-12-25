@@ -4127,7 +4127,7 @@ MUTATIONS = [
     ("Wi-Fi desligado: o gerente pede a rede por conta própria com o rádio desligado", MAIN + "dash/DashWifiManager.kt",
      "if (wifi.isWifiEnabled) askForTheNetwork() else radioOffNoRequest()", "askForTheNetwork()", ["WifiOffAndVoiceAreWiredTest"]),
     ("Wi-Fi desligado: o gerente continua achando que reconecta sozinho", MAIN + "dash/DashWifiManager.kt",
-     "    private fun radioOffNoRequest() {\n        everConnected = false\n", "    private fun radioOffNoRequest() {\n", ["WifiOffAndVoiceAreWiredTest"]),
+     "        if (!everConnected) endUnasked()\n        everConnected = false\n", "        if (!everConnected) endUnasked()\n", ["WifiOffAndVoiceAreWiredTest"]),
     ("Wi-Fi desligado: o rádio ligado não chega ao projeto", MAIN + "service/SystemEvents.kt",
      "                        WifiRadio.heard(WifiRadio.of(radio))\n", "", ["WifiOffAndVoiceAreWiredTest"]),
     ("WifiRadio: o rádio desligando não conta como desligado", MAIN + "service/WifiRadio.kt",
@@ -21164,6 +21164,14 @@ MUTATIONS += [
     ("Permissão esquecida: guarda sem ter ouvido união", _WM,
      "        if (JoinTries.shared.totalStarted() == joinsAtRequest) return\n", "", _NJ),
     ("Permissão esquecida: a marca não é gravada", _DP, "set(v) = prefs.edit { putBoolean(KEY_JOINS_HEARD, v) }", "set(v) = Unit", ["DashJoinTest"]),
+]
+
+# Fila 0.5.1: o rádio desligado entre as duas conferências não deixa "Conectando" para sempre.
+_RO = ["WifiDashLinkUpFastWifiTest"]
+MUTATIONS += [
+    ("Rádio entre conferências: a tentativa não termina", _WM, "        if (!everConnected) endUnasked()\n", "", _RO),
+    ("Rádio entre conferências: a queda no meio também vira erro", _WM, "if (!everConnected) endUnasked()", "endUnasked()", _RO),
+    ("Rádio entre conferências: o segundo erro igual não é ouvido", _WM, "        requests++\n        _state.value = WifiState(\n", "        _state.value = WifiState(\n", _RO),
 ]
 
 if __name__ == "__main__":
