@@ -49,6 +49,8 @@ class CallCardIsWiredTest {
     fun `the card offers what the joystick's own call keys ask for, the switch and the phone permissions`() {
         val made = live.between("private val callCard = CallCardFeed(", "private fun callCardSwitch(")
         assertTrue(made, "byJoystick = { setup.calls.byJoystick() }" in made)
+        assertTrue("the call the joystick's presses read", "seenCall = { setup.calls.state() }" in made)
+        assertTrue("the same state for the joystick", "callState = setup.calls.state," in live)
         val phone = live.between("private fun phoneCalls(context: Context): Calls {", "fun forPhone(")
         assertTrue("the keys' condition", "PhoneCalls.visibleState(store.load().answerCalls, phone.permitted(), phone.state())" in phone)
         assertTrue("the card's condition", "byJoystick = { store.load().answerCalls && phone.permitted() }" in phone)
@@ -58,9 +60,9 @@ class CallCardIsWiredTest {
     fun `the card goes to the compositor only with the switch on, and again at its next change by itself while a call goes on`() {
         val refresh = feed.between("private fun refresh() {", "\n}\n")
         assertTrue(refresh, "tracker.current()?.takeIf { on }" in refresh)
-        assertTrue(refresh, "show(card?.let { CallCards.notice(it, words(), byJoystick()) })" in refresh)
+        assertTrue(refresh, "show(card?.let { CallCards.notice(it, words(), offered) })" in refresh)
         assertTrue(refresh, "tracker.nextTickMs()" in refresh)
-        assertTrue(refresh, "delay(wait)\n                refresh()" in refresh)
+        assertTrue(refresh, "pause(wait)\n                refresh()" in refresh)
         assertTrue(refresh, "tick?.cancel()" in refresh)
         assertTrue("the switch turned on in the middle of a call says the phase", "if (wanted) tracker.current()?.let { log(CallCards.logLine(it)) }" in feed)
     }

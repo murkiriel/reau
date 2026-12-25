@@ -148,7 +148,7 @@ internal class LiveSides(
             val answer: () -> Unit = {},
             val end: () -> Unit = {},
             val volume: (Int) -> com.reau.app.phone.VolumeChange? = { null },
-            /** Whether [answer] and [end] can be asked by the joystick (its switch and the phone permissions): what the call card offers. */
+            /** Whether [answer] and [end] can be asked by the joystick (its switch and the phone permissions); the call card offers them only for a call [state] tells of. */
             val byJoystick: () -> Boolean = { false },
         )
 
@@ -660,6 +660,7 @@ internal class LiveSides(
     // decides whether it is drawn and whether the dash is still sent the call.
     private val callCard = CallCardFeed(
         scope, ::callCardShown, { com.reau.app.dash.ActionEchoText.callWords(appContext) }, { RideDiagnostics.log("dash", it) },
+        seenCall = { setup.calls.state() },
         byJoystick = { setup.calls.byJoystick() },
     )
 

@@ -79,7 +79,7 @@ object CallCards {
 
     /**
      * The pieces of the small line of [card] in [words]: the joystick's hints while it rings and on the call, the time, the end. [byJoystick]: the joystick can answer,
-     * decline and end (its switch is on and the phone permissions are granted); when it cannot, no action is written, only where the call is.
+     * decline and end this call (its switch is on, the phone permissions are granted and the phone tells of the call); when it cannot, no action is written, only where the call is.
      */
     fun spans(card: CallCard, words: CallWords, byJoystick: Boolean): List<CallSpan> = when (card.phase) {
         CallPhase.RINGING ->
