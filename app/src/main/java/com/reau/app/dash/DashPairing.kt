@@ -49,6 +49,11 @@ class DashPairing(private val prefs: SharedPreferences) : JoinMemory {
     override val joinedSsids: List<String>
         get() = (prefs.getString(KEY_JOINED_ALL, null).orEmpty().split('\n') + joinedSsid).filter { it.isNotBlank() }.distinct()
 
+    /** Kept when the dash is forgotten: it is a fact of the phone, not of one dash. */
+    override var joinsHeard: Boolean
+        get() = prefs.getBoolean(KEY_JOINS_HEARD, false)
+        set(v) = prefs.edit { putBoolean(KEY_JOINS_HEARD, v) }
+
     /**
      * Runs [onChange] each time a value of the pairing is written, by whoever writes it: the settings screen, the search that learns the name, or the projection's service
      * when the dash joins (`DashLinkUp.report` remembers the name and the join there, with the screen open on the main screen: 01/12/2026, "Nenhum painel conhecido" with the
@@ -87,6 +92,7 @@ class DashPairing(private val prefs: SharedPreferences) : JoinMemory {
         private const val KEY_PASSWORD = "password"
         private const val KEY_JOINED = "joined_ssid"
         private const val KEY_JOINED_ALL = "joined_ssids"
+        private const val KEY_JOINS_HEARD = "joins_heard"
 
         /** The names [joinedSsids] keeps. */
         const val MAX_JOINED = 4

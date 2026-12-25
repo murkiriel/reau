@@ -127,6 +127,7 @@ class DashStuckTest {
         assertTrue(giveUp, "val refusal = if (awaitsRider()) ruled else stuckAtFirstTry(ruled)\n" in giveUp)
         val awaits = manager.substringAfter("private fun awaitsRider()").substringBefore("private fun rememberJoined(")
         assertTrue(awaits, "awaitingApproval(requestFirstApproval, joinedOnce, approved)" in awaits)
+        assertTrue(awaits, "if (!wifi.isWifiEnabled || neverBeganToJoin()) return true\n" in awaits)
         assertTrue(awaits, "runCatching { JoinRules.amongJoined(joinMemory?.joinedSsids, pendingSsid, pendingPrefix) }.getOrDefault(false)" in awaits)
     }
 
@@ -245,5 +246,47 @@ class DashStuckTest {
         val callback = manager.substringAfter("override fun onUnavailable()").substringBefore("override fun onLosing(")
         assertEquals(1, Regex("""!= JoinRules\.Adoption\.GONE -> Unit""").findAll(callback).count())
         assertFalse("a stale callback is no refusal", "Adoption.STALE ->" in callback)
+    }
+
+    // ── The approval Android forgot: the window comes back and the app does not know it ──
+
+    /** The count of quick refusals after [cancels] ends at 3 s of a 30 s wait, each with [began] joins of the phone's Wi-Fi under its request. */
+    private fun refusalAfter(cancels: Int, heard: Boolean, began: Long, onAnotherWifi: Boolean = false, joinedBefore: Boolean = false): Refusal {
+        var early = 0
+        var last = Refusal.UNKNOWN
+        repeat(cancels) {
+            val rider = DashStuck.neverBeganToJoin(heard, began, onAnotherWifi)
+            early = JoinRules.earlyInARow(early, 3_000, timeout, rider)
+            last = JoinRules.refusal(seenInScan = true, tookMs = 3_000, timeoutMs = timeout, joinedBefore = joinedBefore && !rider, earlyInARow = early)
+        }
+        return last
+    }
+
+    @Test
+    fun `cancels of a window for an approval Android forgot are never a stuck dash`() {
+        assertEquals(Refusal.SEEN_NOT_JOINED, refusalAfter(5, heard = true, began = 0))
+        assertEquals(Refusal.SEEN_NOT_JOINED, refusalAfter(1, heard = true, began = 0, joinedBefore = true))
+    }
+
+    @Test
+    fun `a dash that was tried and refused, or a phone that cannot tell, is judged as before`() {
+        assertEquals(Refusal.DASH_STUCK, refusalAfter(3, heard = true, began = 1))
+        assertEquals(Refusal.DASH_STUCK, refusalAfter(3, heard = false, began = 0))
+        assertEquals(Refusal.DASH_STUCK, refusalAfter(3, heard = true, began = 0, onAnotherWifi = true))
+        assertEquals(Refusal.DASH_STUCK, refusalAfter(1, heard = true, began = 4, joinedBefore = true))
+    }
+
+    @Test
+    fun `the manager counts the joins from each request, keeps that they are heard, and asks before calling a refusal the dash's`() {
+        val manager = java.io.File("src/main/java/com/reau/app/dash/DashWifiManager.kt").readText()
+        val ask = manager.substringAfter("private fun askForTheNetwork()").substringBefore("private fun watchForTheDash(")
+        assertTrue(ask.indexOf("joinsAtRequest = JoinTries.shared.totalStarted()") in 0 until ask.indexOf("cm.requestNetwork("))
+        assertTrue("noteJoinsAreHeard()" in manager.substringAfter("override fun onAvailable(network: Network)").substringBefore("override fun onCapabilitiesChanged"))
+        val never = manager.substringAfter("private fun neverBeganToJoin()").substringBefore("private fun rememberJoined(")
+        assertTrue(never, "heard = runCatching { joinMemory?.joinsHeard == true }.getOrDefault(false)" in never)
+        assertTrue(never, "began = JoinTries.shared.totalStarted() - joinsAtRequest" in never)
+        assertTrue(never, "supplicantState.name == \"COMPLETED\" }.getOrDefault(true)" in never)
+        assertTrue(never, "if (JoinTries.shared.totalStarted() == joinsAtRequest) return" in never)
+        assertTrue(never, "joinMemory.joinsHeard = true" in never)
     }
 }

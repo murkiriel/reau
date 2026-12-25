@@ -125,6 +125,8 @@ class DashWifiManager(
     @Volatile private var reconnectActedMs = 0L
     // Requests made so far; a scheduled reconnect remembers the count it was scheduled at (reconnectDue).
     private var requests = 0
+    // The joins of the phone's Wi-Fi that had begun when the request out was made ([JoinTries.totalStarted]).
+    private var joinsAtRequest = 0L
     // The dash's network worked at least once since this manager was made (one projection), and the quick refusals
     // in a row since it last worked (refusal, earlyInARow).
     private var joinedOnce = false
@@ -442,6 +444,7 @@ class DashWifiManager(
         release()
         requestAnswered = false
         requests++
+        joinsAtRequest = JoinTries.shared.totalStarted()
         requestStartMs = MonotonicClock.nowMs()
         TimeToPicture.marks.requested(requestStartMs)
         reconnectActedMs = requestStartMs
@@ -607,13 +610,27 @@ class DashWifiManager(
     private fun approvedBefore(): String = if (joinMemory == null) "unknown" else (!needsApproval()).toString()
 
     /**
-     * The request out ended for the rider's side, not the dash's: the phone's Wi-Fi is off, or [JoinRules.awaitingApproval] (a memory that cannot be
-     * read has no network joined). Such an end is no refusal of the dash's.
+     * The request out ended for the rider's side, not the dash's: the phone's Wi-Fi is off, the phone never tried to join ([neverBeganToJoin]), or
+     * [JoinRules.awaitingApproval] (a memory that cannot be read has no network joined). Such an end is no refusal of the dash's.
      */
     private fun awaitsRider(): Boolean {
-        if (!wifi.isWifiEnabled) return true
+        if (!wifi.isWifiEnabled || neverBeganToJoin()) return true
         val approved = runCatching { JoinRules.amongJoined(joinMemory?.joinedSsids, pendingSsid, pendingPrefix) }.getOrDefault(false)
         return awaitingApproval(requestFirstApproval, joinedOnce, approved)
+    }
+
+    /** [DashStuck.neverBeganToJoin] for the request out; a memory or a Wi-Fi that cannot be read says the dash was tried. */
+    @Suppress("DEPRECATION") // connectionInfo: the only way to ask the supplicant's state without a callback
+    private fun neverBeganToJoin(): Boolean = DashStuck.neverBeganToJoin(
+        heard = runCatching { joinMemory?.joinsHeard == true }.getOrDefault(false),
+        began = JoinTries.shared.totalStarted() - joinsAtRequest,
+        onAnotherWifi = runCatching { wifi.connectionInfo.supplicantState.name == "COMPLETED" }.getOrDefault(true),
+    )
+
+    /** A request connected and a join of the phone's Wi-Fi was heard under it: kept ([JoinMemory.joinsHeard]). */
+    private fun noteJoinsAreHeard() {
+        if (JoinTries.shared.totalStarted() == joinsAtRequest) return
+        runCatching { if (joinMemory?.joinsHeard == false) joinMemory.joinsHeard = true }
     }
 
     /** The network was joined: remembered, so that the next request for it waits as usual (a keystore failure costs nothing). */
@@ -708,6 +725,7 @@ class DashWifiManager(
             // yet on Android 13+). Try once anyway, else fall back to the pending value.
             val resolved = joinedWifi.ssidOf(network).takeIf { it.isNotBlank() } ?: pendingSsid
             rememberJoined(resolved)
+            noteJoinsAreHeard()
             Log.i(TAG, "WiFi connected ✓  ssid='${maskSsid(resolved)}' network=$network (${tookMs}ms)")
             com.reau.app.data.RideDiagnostics.log(
                 "wifi", "connected '${maskSsid(resolved)}' in ${tookMs}ms (network $network, ${networkOwner(cm.getNetworkCapabilities(network))})",

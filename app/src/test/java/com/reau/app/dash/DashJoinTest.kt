@@ -225,4 +225,14 @@ class DashJoinTest {
         assertTrue(DashJoin.needsApproval("", "", wantedIsPrefix = true))
         assertTrue(DashJoin.needsApproval("  ", "", wantedIsPrefix = true))
     }
+
+    @Test
+    fun `that the phone's joins are heard is false until said, kept across starts and after the dash is forgotten`() {
+        assertFalse(pairing().joinsHeard)
+
+        pairing().joinsHeard = true
+        pairing().forget()
+
+        assertTrue(pairing().joinsHeard)
+    }
 }

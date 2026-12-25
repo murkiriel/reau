@@ -7,6 +7,12 @@ interface JoinMemory {
 
     /** The latest names [joinedSsid] has held, newest first: only for telling whether a hung dash may be judged ([JoinRules.awaitingApproval]). */
     val joinedSsids: List<String>
+
+    /**
+     * Whether this phone has been heard beginning a join of its Wi-Fi under a request of REau's that then connected: only then does hearing none
+     * under another request say the phone never tried the dash ([DashStuck.neverBeganToJoin]). No network's name is in it.
+     */
+    var joinsHeard: Boolean
 }
 
 /**

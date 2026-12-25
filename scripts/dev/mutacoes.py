@@ -21145,9 +21145,25 @@ MUTATIONS += [
     ("Wi-Fi desligado: a varredura não diz se havia pedido", _WM,
      "noteFailedTry(requestOut = callbackRegistered && !requestAnswered)", "noteFailedTry()", _RR),
     ("Wi-Fi desligado: o fim do primeiro pedido é recusa do painel", _WM,
-     "        if (!wifi.isWifiEnabled) return true\n", "", _RR),
+     "!wifi.isWifiEnabled || neverBeganToJoin()", "neverBeganToJoin()", _RR),
     ("Wi-Fi desligado: depois de já ter entrado, o primeiro pedido vira painel travado", _WM,
      "requestTimeoutMs, joinedOnce && !awaitsRider(), early)", "requestTimeoutMs, joinedOnce, early)", _RR),
+]
+
+# Fila 0.5.1: a permissão que o Android esqueceu; a janela cancelada não é recusa do painel.
+_DP = MAIN + "dash/DashPairing.kt"
+_NJ = ["DashStuckTest"]
+MUTATIONS += [
+    ("Permissão esquecida: a janela conta como recusa do painel", _DS, "heard && began == 0L && !onAnotherWifi", "false", _NJ),
+    ("Permissão esquecida: celular que não ouve as uniões cala o painel travado", _DS, "heard && began == 0L && !onAnotherWifi", "began == 0L && !onAnotherWifi", _NJ),
+    ("Permissão esquecida: painel tentado de verdade é calado", _DS, "heard && began == 0L && !onAnotherWifi", "heard && !onAnotherWifi", _NJ),
+    ("Permissão esquecida: noutro Wi-Fi a união não ouvida cala o painel travado", _DS, "heard && began == 0L && !onAnotherWifi", "heard && began == 0L", _NJ),
+    ("Permissão esquecida: o gerente não pergunta se o celular tentou", _WM, "!wifi.isWifiEnabled || neverBeganToJoin()", "!wifi.isWifiEnabled", _NJ),
+    ("Permissão esquecida: a conta das uniões não começa no pedido", _WM, "        joinsAtRequest = JoinTries.shared.totalStarted()\n", "", _NJ),
+    ("Permissão esquecida: ninguém guarda que as uniões são ouvidas", _WM, "            noteJoinsAreHeard()\n", "", _NJ),
+    ("Permissão esquecida: guarda sem ter ouvido união", _WM,
+     "        if (JoinTries.shared.totalStarted() == joinsAtRequest) return\n", "", _NJ),
+    ("Permissão esquecida: a marca não é gravada", _DP, "set(v) = prefs.edit { putBoolean(KEY_JOINS_HEARD, v) }", "set(v) = Unit", ["DashJoinTest"]),
 ]
 
 if __name__ == "__main__":

@@ -115,6 +115,15 @@ internal object DashStuck {
     internal fun refusalCounts(radioOn: Boolean, requestOut: Boolean): Boolean = radioOn && requestOut
 
     /**
+     * Whether the request ended without the phone ever trying to join: then what ended it is Android's window (a Cancel, or no answer), also for a
+     * network the app remembers as approved and Android has since forgotten, and it is no refusal of the dash's. A dash that refuses is tried first:
+     * [began] joins of the phone's Wi-Fi started under the request. None only tells something on a phone whose joins are [heard]
+     * ([JoinMemory.joinsHeard]) and that is not [onAnotherWifi], where the dash is joined beside it and that join may go unheard. In doubt, false:
+     * a hung dash must still be told.
+     */
+    internal fun neverBeganToJoin(heard: Boolean, began: Long, onAnotherWifi: Boolean): Boolean = heard && began == 0L && !onAnotherWifi
+
+    /**
      * The line for the ride log, said once for an absence: the time since the first sighting ([visibleMs], what the verdict stands on) and the one since the
      * loss. [joins]: the verdict stands on the joins of the phone's Wi-Fi that ended before the handshake ([Verdict.joins]), said at the end of the brackets.
      */
