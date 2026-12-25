@@ -122,6 +122,25 @@ class CallCardLayoutTest {
         assertFalse("no space before the ellipsis", fit.text.endsWith(" …"))
     }
 
+    @Test
+    fun `a long name is never cut inside what reads as one character, and keeps all the whole ones that fit`() {
+        val characters = mapOf(
+            "flag" to "\uD83C\uDDE7\uD83C\uDDF7",
+            "family" to "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67\u200D\uD83D\uDC66",
+            "skin tone" to "\uD83D\uDC4D\uD83C\uDFFD",
+            "Thai with its marks" to "ที่",
+            "Hindi with its marks" to "हूँ",
+            "Hindi with a vowel sign" to "कि",
+            "Latin with a combining accent" to "e\u0301",
+        )
+        // 10 px per unit at 20 px is 9.5 at 19: 17 units and the ellipsis fit 178 px. One letter more in front at a time puts that limit on every unit of the character
+        for ((what, one) in characters) for (first in 1..17) {
+            val name = "A".repeat(first) + one.repeat(10)
+            val whole = (17 - first) / one.length
+            assertEquals("$what after $first", NameFit("A".repeat(first) + one.repeat(whole) + "…", 19f), CallCardLayout.fitName(name, width(10f)))
+        }
+    }
+
     /** [CallCardLayout.fitName] as it was while it could leave half of an emoji before the ellipsis, to hold today's against. */
     private fun asItWas(name: String, widthOf: (String, Float) -> Float): NameFit {
         val letters = generateSequence(23f) { it - 1f }.takeWhile { it >= 19f }.firstOrNull { widthOf(name, it) <= 178 }
@@ -150,10 +169,10 @@ class CallCardLayoutTest {
     }
 
     @Test
-    fun `a name that fits, or that has no emoji, is written as it always was`() {
+    fun `a name that fits, or whose characters are one unit each, is written as it always was`() {
         val plain = listOf(
-            "Maria Eduarda da Silva Santos", "José Antônio Conceição", "Ana  Lúcia   (trabalho)", "+55 11 98765-4321", "राजेश कुमार शर्मा", "สมชาย ใจดีมากมาย", "김민수 오토바이 정비소",
-            "Jean-François Lefèvre", "Müller & Söhne GmbH", "الأخ محمد", "e\u0301e\u0301e\u0301 ☎ ❤ ½",
+            "Maria Eduarda da Silva Santos", "José Antônio Conceição", "Ana  Lúcia   (trabalho)", "+55 11 98765-4321", "김민수 오토바이 정비소",
+            "Jean-François Lefèvre", "Müller & Söhne GmbH", "الأخ محمد", "☎ ❤ ½",
         )
         var cut = 0
         for (per in listOf(3f, 6f, 8.5f, 10f, 14f, 25f, 90f, 200f)) {

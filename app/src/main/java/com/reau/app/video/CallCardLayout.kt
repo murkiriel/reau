@@ -2,6 +2,8 @@ package com.reau.app.video
 
 import com.reau.app.dash.CallRole
 import com.reau.app.dash.CallSpan
+import java.text.BreakIterator
+import java.util.Locale
 
 /** The name as it is drawn: [text] (cut with an ellipsis when even the smallest letters were too wide) at [letters] pixels. */
 data class NameFit(val text: String, val letters: Float)
@@ -69,11 +71,14 @@ object CallCardLayout {
 
     /**
      * The longest start of [name] that fits [TEXT_MAX_W] at [NAME_LETTERS_MIN] with the ellipsis after it (no space before it); the ellipsis alone when none does.
-     * Never one that ends in the first half of a pair (an emoji is two characters): alone, that half is drawn as an empty box.
+     * Cut only between graphemes (what a person reads as one character): a flag, a family, a skin tone or a letter with its marks goes whole or not at all.
+     * java.text and not android.icu: the unit tests have to run it, on the JVM. Walked only for a name too long, when the card is drawn.
      */
-    private fun cut(name: String, widthOf: (text: String, letters: Float) -> Float): String =
-        (name.length downTo 1).filterNot { name[it - 1].isHighSurrogate() }.map { name.substring(0, it).trimEnd() + ELLIPSIS }
+    private fun cut(name: String, widthOf: (text: String, letters: Float) -> Float): String {
+        val graphemes = BreakIterator.getCharacterInstance(Locale.ROOT).apply { setText(name) }
+        return generateSequence(graphemes.last()) { graphemes.previous() }.takeWhile { it > 0 }.map { name.substring(0, it).trimEnd() + ELLIPSIS }
             .firstOrNull { widthOf(it, NAME_LETTERS_MIN) <= TEXT_MAX_W } ?: ELLIPSIS
+    }
 }
 
 /**
