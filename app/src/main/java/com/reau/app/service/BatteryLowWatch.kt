@@ -9,11 +9,18 @@ package com.reau.app.service
  *
  * A cable in is not a phone that charges: with a weak cable or charger the battery still falls, and the rider was never told. With the cable in, the battery counts as low only while it is really
  * losing: the percentage came down [FALL_PCT] points from the highest seen since the cable went in (one point is the gauge's own wobble), and stops counting when it came up [FALL_PCT] from the
- * lowest. Neither the status nor the current of an instant is read. A battery that charges or holds its level says nothing; it is the same one notice per fall, armed as below.
+ * lowest. One jump of the gauge is not a fall (25/12/2026): the battery is falling only when, besides the [FALL_PCT] points, the level went lower in [CONFIRM_FALLS] different looks since that highest
+ * level, so a jump of 2 that holds says nothing, and a jump followed by one more step down does. A gauge that comes down a point at a time is told at the same level as before; the ride of
+ * 25/11/2026 lost about a point every 15 s (12 % to 4 % in 2 minutes), so a real fall that begins with a jump waits about that much more. Neither the status nor the current of an instant is
+ * read. A battery that charges or holds its level says nothing.
  *
- * The phone's notice: [offer] says `true` once, the first time the battery is at [lowPct] or under with the charger out; not again for that fall, however much the
+ * A second notice (25/12/2026): told with the cable out, then a cable in that does not keep up (the same confirmed fall, at [lowPct] or under): the rider is told once more, in the words of a
+ * charger that does not keep up, or the rider would believe the phone is charging. Once per fall, armed as below; none after a first notice given with the cable in, nor in a resumed projection
+ * ([alreadyTold] does not say how the first one was given).
+ *
+ * The phone's notice: [offer] says `true` the first time the battery is at [lowPct] or under and losing; not again for that fall (but for the second notice above), however much the
  * percentage wobbles around the limit (15, 16, 15). The limit is 15 % since the owner's decision of 06/12/2026 (it was 10 %: the phone went from 27 % to 1 % in an hour on the bike and
- * shut down). One notice per fall, with a hysteresis: the watch is armed again only when a look that knows the level sees it at [rearmPct] or over (5 points above the limit, 20 %), with
+ * shut down). The fall is closed with a hysteresis: the watch is armed again only when a look that knows the level sees it at [rearmPct] or over (5 points above the limit, 20 %), with
  * or without the charger; a battery that only goes up to 16 or 19 (a short charge, a wobble) is the same fall, and says nothing new. [takeRearmed] says once that it happened, so
  * the ride's mark is cleared too. A projection that starts already under the limit is told at its first look. A look that does not know (a null or
  * negative percentage, an unknown charging state) says nothing and changes nothing, and a charger in says nothing and leaves the watch armed (it is the charger out that is the
@@ -38,6 +45,13 @@ class BatteryLowWatch(private val lowPct: Int = LOW_PCT, alreadyTold: Boolean = 
     private var cableMark: Int? = null
     private var draining = false
 
+    // Until [draining]: the lowest level seen since [cableMark], and how many looks went lower than all before them.
+    private var cableFloor = 0
+    private var cableFalls = 0
+
+    // The first notice went with the cable out: a cable that does not keep up is still to be told.
+    private var cableNoticeOpen = false
+
     /** What to do with the dash's pill at a look. */
     enum class PillStep(val reason: String) {
         NONE(""),
@@ -56,7 +70,7 @@ class BatteryLowWatch(private val lowPct: Int = LOW_PCT, alreadyTold: Boolean = 
         val stops: Boolean get() = reason.isNotEmpty()
     }
 
-    /** The look at [batteryPct] with the cable in or out ([charging]; null: not known); true when the rider is to be told now (the phone's notice, once). */
+    /** The look at [batteryPct] with the cable in or out ([charging]; null: not known); true when the rider is to be told now (the phone's notice: once, and once more for a cable that does not keep up). */
     fun offer(batteryPct: Int?, charging: Boolean?): Boolean {
         if (told && batteryPct != null && batteryPct >= rearmPct) {
             told = false
@@ -64,11 +78,14 @@ class BatteryLowWatch(private val lowPct: Int = LOW_PCT, alreadyTold: Boolean = 
         }
         followCable(batteryPct, charging)
         val due = !told && batteryPct != null && batteryPct in 0..lowPct && losing(charging)
+        val again = cableNoticeOpen && charging == true && draining && batteryPct in 0..lowPct
         follow(batteryPct, charging)
         if (due) {
             told = true
+            cableNoticeOpen = charging == false
         }
-        return due
+        if (again) cableNoticeOpen = false
+        return due || again
     }
 
     /** True once after the notice was armed again by a rise to [rearmPct] (the caller clears the ride's mark of the notice given); false until it happens again. */
@@ -77,7 +94,7 @@ class BatteryLowWatch(private val lowPct: Int = LOW_PCT, alreadyTold: Boolean = 
     /** Whether a look with [charging] is of a battery that is losing: the cable out, or in and not keeping up. */
     private fun losing(charging: Boolean?): Boolean = charging == false || charging == true && draining
 
-    /** With the cable in, whether the level is really falling ([FALL_PCT]); the cable out forgets it, and the next one begins anew. */
+    /** With the cable in, whether the level is really falling ([FALL_PCT], in [CONFIRM_FALLS] looks); the cable out forgets it, and the next one begins anew. */
     private fun followCable(batteryPct: Int?, charging: Boolean?) {
         if (charging == false) {
             cableMark = null
@@ -85,10 +102,22 @@ class BatteryLowWatch(private val lowPct: Int = LOW_PCT, alreadyTold: Boolean = 
         }
         val level = batteryPct?.takeIf { it >= 0 } ?: return
         if (charging != true) return
-        val mark = cableMark ?: level
-        val turned = if (draining) level >= mark + FALL_PCT else level <= mark - FALL_PCT
-        if (turned) draining = !draining
-        cableMark = if (turned) level else if (draining) minOf(mark, level) else maxOf(mark, level)
+        val mark = cableMark
+        if (mark == null || (if (draining) level >= mark + FALL_PCT else level >= mark)) {
+            draining = false
+            cableMark = level
+            cableFloor = level
+            cableFalls = 0
+        } else if (draining) {
+            cableMark = minOf(mark, level)
+        } else if (level < cableFloor) {
+            cableFloor = level
+            cableFalls++
+            if (mark - level >= FALL_PCT && cableFalls >= CONFIRM_FALLS) {
+                draining = true
+                cableMark = level
+            }
+        }
     }
 
     /**
@@ -150,5 +179,8 @@ class BatteryLowWatch(private val lowPct: Int = LOW_PCT, alreadyTold: Boolean = 
 
         /** The points the percentage has to come down (or back up) with the cable in for the battery to count as falling (or no longer). */
         const val FALL_PCT = 2
+
+        /** The looks in which the level has to go lower, with the cable in, for the fall to be believed: one jump of the gauge, however big, is not enough. */
+        private const val CONFIRM_FALLS = 2
     }
 }

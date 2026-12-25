@@ -375,21 +375,103 @@ class BatteryLowWatchTest {
         assertFalse("the 14 of before is forgotten: nothing low with the new cable", w.lowNow)
         val x = BatteryLowWatch()
         assertEquals(listOf(false, false, false, false), x.run(14 to true, null to true, -1 to true, 9 to null))
-        assertTrue(x.offer(12, true))
+        assertEquals("one jump from the 14", false, x.offer(12, true))
+        assertTrue(x.offer(11, true))
     }
 
     @Test
-    fun `with the cable in the pill alternates only while the battery falls, and no second notice comes after one with it out`() {
+    fun `with the cable in the pill alternates only while the battery falls, and the notice comes once more after one with it out`() {
         val w = BatteryLowWatch()
         assertTrue(w.offer(14, false))
         assertEquals(start, w.pillStep(true))
         assertEquals("the cable in: nothing known against it yet", BatteryLowWatch.PillStep.STOP_CHARGER, w.look(14, true))
         assertEquals(none, w.look(13, true))
-        assertFalse(w.offer(12, true))
+        assertTrue("the cable does not keep up: told once more", w.offer(12, true))
         assertEquals("falling: it alternates again", start, w.pillStep(true))
         assertEquals("one point up is not a recovery", keep, w.look(13, true))
         assertEquals("two are", BatteryLowWatch.PillStep.STOP_CHARGER, w.look(14, true))
         assertEquals(none, w.look(13, true))
         assertEquals("falling again from the 14", start, w.look(12, true))
+    }
+
+    @Test
+    fun `a new cable begins the count of the falls anew`() {
+        val x = BatteryLowWatch(alreadyTold = true)
+        x.run(14 to true, 13 to true, 18 to false, 14 to true, 12 to true)
+        assertFalse("the step of the first cable is forgotten", x.lowNow)
+    }
+
+    @Test
+    fun `after a recovery with the cable in, one jump is not enough again`() {
+        val w = BatteryLowWatch(alreadyTold = true)
+        w.run(14 to true, 13 to true, 12 to true, 14 to true, 12 to true)
+        assertFalse(w.lowNow)
+        w.offer(11, true)
+        assertTrue(w.lowNow)
+    }
+
+    // ── item 59: one jump of the gauge is not a fall, and a charger that does not keep up after the notice is told ──
+
+    @Test
+    fun `with the cable in, one jump of the gauge that holds tells nothing and draws no pill`() {
+        val w = BatteryLowWatch()
+        assertEquals(listOf(false, false, false, false), w.run(14 to true, 12 to true, 12 to true, 12 to true))
+        assertFalse(w.lowNow)
+        assertEquals(none, w.pillStep(true))
+        assertEquals("a wobble above the lowest is no second fall", listOf(false, false), w.run(13 to true, 12 to true))
+    }
+
+    @Test
+    fun `with the cable in, a jump confirmed by a further fall tells`() {
+        val w = BatteryLowWatch()
+        assertEquals(listOf(false, false, false, true), w.run(14 to true, 12 to true, 12 to true, 11 to true))
+        assertEquals(start, w.pillStep(true))
+    }
+
+    @Test
+    fun `falls that came back to the highest do not count towards the next one`() {
+        val w = BatteryLowWatch()
+        assertEquals(listOf(false, false, false, false), w.run(14 to true, 13 to true, 14 to true, 12 to true))
+        assertTrue(w.offer(11, true))
+    }
+
+    @Test
+    fun `after the notice with no cable, a charger that does not keep up is told once more`() {
+        val w = BatteryLowWatch()
+        assertTrue(w.offer(15, false))
+        assertEquals("plugged in and not yet known to fall", listOf(false, false), w.run(15 to true, 14 to true))
+        assertTrue("13: two falls with the cable in", w.offer(13, true))
+        assertEquals("once, whatever the cable does", listOf(false, false, false, false, false), w.run(12 to true, 11 to false, 11 to true, 10 to true, 9 to true))
+    }
+
+    @Test
+    fun `the notice of the charger that does not keep up waits for the limit`() {
+        val w = BatteryLowWatch()
+        assertTrue(w.offer(15, false))
+        assertEquals(listOf(false, false, false, false, false), w.run(17 to true, 19 to true, 18 to true, 17 to true, 16 to true))
+        assertTrue(w.offer(15, true))
+    }
+
+    @Test
+    fun `after a notice given with the cable in there is no second one`() {
+        val w = BatteryLowWatch()
+        assertEquals(listOf(false, false, true), w.run(14 to true, 13 to true, 12 to true))
+        assertEquals(listOf(false, false, false, false), w.run(12 to false, 12 to true, 11 to true, 10 to true))
+    }
+
+    @Test
+    fun `a rise to 20 closes the fall, and the next one has its own two notices`() {
+        val w = BatteryLowWatch()
+        assertEquals(listOf(true, false, false), w.run(15 to false, 20 to true, 19 to true))
+        assertEquals("armed again, the first notice of the new fall is the plugged one", listOf(false, false, false, true), w.run(18 to true, 17 to true, 16 to true, 15 to true))
+        assertEquals("and it has no second", listOf(false, false), w.run(14 to true, 13 to true))
+        assertEquals(listOf(false, true, false, false, true), w.run(20 to true, 15 to false, 15 to true, 14 to true, 13 to true))
+    }
+
+    @Test
+    fun `a resumed projection does not know how the first notice was given, and does not tell again`() {
+        val w = BatteryLowWatch(alreadyTold = true)
+        assertEquals(listOf(false, false, false, false), w.run(14 to false, 14 to true, 13 to true, 12 to true))
+        assertTrue("the pill says it anyway", w.lowNow)
     }
 }
