@@ -1,7 +1,10 @@
 """Tests of how the GitHub workflows use Gradle and its cache (read as text, no YAML library: the CI has only the standard library): the dependencies come from a cache that one
 job fills (the "aquecer" of qualidade.yml) and the others only restore, every Gradle call goes through the repeat of scripts/dev/gradle_retry.py, and every action is pinned by its commit.
 Why: on 09/12 and 10/12/2026 seven to eleven of the 52 slices of the Qualidade failed in every run with "Received status code 429" from Maven Central."""
+import os
 import re
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -111,6 +114,46 @@ class CacheTest(unittest.TestCase):
         self.assertIn("uses: actions/cache/restore@", monthly)
         self.assertNotRegex(monthly, r"uses: actions/cache@")
         self.assertNotIn("cache: gradle", "\n".join(code_lines(monthly)))
+
+
+class StyleTest(unittest.TestCase):
+    """The dev (qualidade.yml) checks the style of the scripts exactly as the main (ci.yml) does: on the day of the 0.5.0 the main failed with the dev all green."""
+
+    def steps(self, name):
+        block = jobs(text(name))["estilo"]
+        return "\n".join(code_lines(block))
+
+    def test_both_workflows_call_the_same_script_in_a_job_that_nothing_can_skip_or_forgive(self):
+        for name in ("ci.yml", "qualidade.yml"):
+            body = self.steps(name)
+            runs = re.findall(r"^\s+run: (.*estilo.*)$", body, flags=re.MULTILINE)
+            self.assertEqual(['bash scripts/dev/estilo.sh instalar "$RUNNER_TEMP/estilo"', 'bash scripts/dev/estilo.sh conferir "$RUNNER_TEMP/estilo"'], runs, name)
+            self.assertIn("    runs-on: ubuntu-24.04\n", body, name)
+            for word in ("if:", "needs:", "continue-on-error"):
+                self.assertNotIn(word, body, name)
+
+    def test_no_workflow_has_its_own_copy_of_the_commands(self):
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            body = "\n".join(line for line in code_lines(path.read_text(encoding="utf-8")) if "name:" not in line)
+            self.assertNotRegex(body, r"ruff\S* check|-m mypy|shellcheck -|requirements-estilo", path.name)
+
+    def run_the_check(self, failing):
+        """scripts/dev/estilo.sh with fake ruff, python3 (mypy) and shellcheck: (exit code, the tools that ran)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "bin").mkdir()
+            for tool in ("ruff", "python3", "shellcheck"):
+                fake = Path(tmp) / "bin" / tool
+                fake.write_text(f'#!/bin/sh\necho {tool} >> "{tmp}/ran"\nexit {int(tool == failing)}\n', encoding="utf-8")
+                fake.chmod(0o755)
+            done = subprocess.run(["bash", str(ROOT / "scripts/dev/estilo.sh"), "conferir", tmp], capture_output=True,
+                                  env={**os.environ, "PATH": f"{tmp}/bin{os.pathsep}{os.environ['PATH']}"})
+            return done.returncode, set((Path(tmp) / "ran").read_text(encoding="utf-8").split())
+
+    def test_a_finding_of_any_of_the_three_fails_the_check_and_the_others_still_run(self):
+        everything = {"ruff", "python3", "shellcheck"}
+        self.assertEqual((0, everything), self.run_the_check(None))
+        for tool in sorted(everything):
+            self.assertEqual((1, everything), self.run_the_check(tool), tool)
 
 
 class PinnedTest(unittest.TestCase):

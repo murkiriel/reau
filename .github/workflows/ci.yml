@@ -204,6 +204,7 @@ jobs:
   estilo:
     # Só regras que pegam defeito (ruff.toml: nome sem uso, erro de sintaxe, armadilhas comuns); o estilo de escrita fica de fora. O mypy roda
     # pasta por pasta, porque os scripts se importam pelo diretório de cada um; o shellcheck é o do runner e só falha de "warning" para cima.
+    # Igual ao trabalho "estilo" do qualidade.yml.
     name: Estilo dos scripts (ruff, mypy, shellcheck)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -213,23 +214,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # Os comandos ficam em scripts/dev/estilo.sh, o mesmo que o trabalho "estilo" do qualidade.yml chama (a dev acusa o mesmo que a main).
       - name: ruff e mypy (versões e hashes fixados)
-        run: python3 -m pip install --target "$RUNNER_TEMP/estilo" --require-hashes --no-deps -r scripts/requirements-estilo.txt
+        run: bash scripts/dev/estilo.sh instalar "$RUNNER_TEMP/estilo"
 
-      - name: ruff
-        run: '"$RUNNER_TEMP/estilo/bin/ruff" check --no-cache .'
-
-      - name: mypy
-        env:
-          PYTHONPATH: ${{ runner.temp }}/estilo
-        run: |
-          for dir in scripts scripts/dev scripts/dev/teste_cego scripts/registro scripts/emu scripts/painel_falso bench; do
-            echo "== $dir"
-            (cd "$dir" && python3 -m mypy --ignore-missing-imports --no-incremental *.py)
-          done
-
-      - name: shellcheck
-        run: git ls-files -z '*.sh' | xargs -0 shellcheck -S warning
+      - name: ruff, mypy e shellcheck
+        run: bash scripts/dev/estilo.sh conferir "$RUNNER_TEMP/estilo"
 
   segredos:
     name: Segredos (gitleaks)

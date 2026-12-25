@@ -1,4 +1,4 @@
-# Qualidade do REau, uma vez por semana (e quando o mantenedor pedir): todos os testes (os do Python de todas as pastas e o lint do Android), cobertura dos testes (JaCoCo) e teste de mutação.
+# Qualidade do REau, uma vez por semana (e quando o mantenedor pedir): todos os testes (os do Python de todas as pastas e o lint do Android), o estilo dos scripts, cobertura dos testes (JaCoCo) e teste de mutação.
 # Não é a integração contínua (ci.yml, que roda a cada PR e push): isto demora e não decide nada sobre um PR; só mostra
 # quanto do código os testes pisam e se os testes de verdade travam as decisões (cada mutação muda uma decisão e algum teste tem de falhar).
 # Só lê o código, não assina, não publica nada e não usa segredo. Actions só as oficiais da GitHub, fixadas pelo commit (as mesmas do ci.yml).
@@ -208,6 +208,29 @@ jobs:
             echo "== $dir"
             (cd "$dir" && python3 -B -m unittest discover -p "test_*.py" -v)
           done
+
+  # Igual ao trabalho "estilo" do ci.yml (os dois chamam scripts/dev/estilo.sh): a dev acusa o mesmo que a main. Não usa o Gradle, então não espera o "aquecer".
+  estilo:
+    name: Estilo dos scripts (ruff, mypy, shellcheck)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          # O campo do rodar à mão, senão a variável do repositório, senão o ref da execução (vazio no `with` seria o mesmo que o da execução).
+          ref: ${{ inputs.ref || vars.QUALIDADE_REF || github.sha }}
+          persist-credentials: false
+
+      - name: Dizer qual código foi baixado
+        run: |
+          { echo "Código testado: \`$(git rev-parse --short HEAD)\` — $(git log -1 --format=%s)"; echo; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: ruff e mypy (versões e hashes fixados)
+        run: bash scripts/dev/estilo.sh instalar "$RUNNER_TEMP/estilo"
+
+      - name: ruff, mypy e shellcheck
+        run: bash scripts/dev/estilo.sh conferir "$RUNNER_TEMP/estilo"
 
   lint:
     name: Lint do Android (debug e release)
