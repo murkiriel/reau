@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
@@ -47,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -127,7 +129,7 @@ internal fun Segment(label: String, chosen: Boolean, tag: String, modifier: Modi
 
 /** The field itself: Grafite, Ouro suave border (Ouro when focused), mono text; the eye shows a password. */
 @Composable
-internal fun Field(value: String, onChange: (String) -> Unit, tag: String, password: Boolean) {
+internal fun Field(value: String, onChange: (String) -> Unit, tag: String, password: Boolean, onDone: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val focus = remember { MutableInteractionSource() }
     val focused by focus.collectIsFocusedAsState()
@@ -143,7 +145,12 @@ internal fun Field(value: String, onChange: (String) -> Unit, tag: String, passw
             textStyle = REauMono.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium, color = colors.onSurface),
             cursorBrush = SolidColor(colors.primary),
             visualTransformation = if (password && !shown) PasswordVisualTransformation() else VisualTransformation.None,
-            keyboardOptions = if (password) KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false) else KeyboardOptions.Default,
+            keyboardOptions = when {
+                password -> KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false)
+                onDone != null -> KeyboardOptions(imeAction = ImeAction.Done)
+                else -> KeyboardOptions.Default
+            },
+            keyboardActions = if (onDone == null) KeyboardActions.Default else KeyboardActions(onDone = { onDone(); defaultKeyboardAction(ImeAction.Done) }),
             modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = if (password) 48.dp else 14.dp).testTag(tag),
         )
         if (password) {

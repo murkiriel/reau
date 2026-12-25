@@ -188,8 +188,10 @@ fun NavRow(title: String, onClick: () -> Unit, tag: String, sub: String? = null,
 
 /** A text to type (the dash's name, its password): 48 dp, mono, Ouro when focused; a password hides behind the eye. */
 @Composable
-fun FieldRow(title: String, value: String, onChange: (String) -> Unit, tag: String, password: Boolean = false, sub: String? = null) {
-    SettingRow(title, sub, false, null, null, tag, Modifier, null, below = { Field(value, onChange, tag, password) })
+fun FieldRow(
+    title: String, value: String, onChange: (String) -> Unit, tag: String, password: Boolean = false, sub: String? = null, onDone: (() -> Unit)? = null,
+) {
+    SettingRow(title, sub, false, null, null, tag, Modifier, null, below = { Field(value, onChange, tag, password, onDone) })
 }
 
 /** Buttons under a title (Compartilhar, Apagar...), wrapping when they do not fit. */

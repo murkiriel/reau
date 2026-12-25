@@ -27,4 +27,18 @@ internal object DashSighting {
     fun sighted() {
         listener?.invoke()
     }
+
+    /** The name of the dash the rider last typed by hand and was done with ([nameEntered]); empty: none. Only in memory. */
+    @Volatile var enteredName: String = ""
+        private set
+
+    /**
+     * The rider is done typing the dash's name (the keyboard's "done", or the screen of the field left): said here, not at each letter, so the
+     * projection tries the dash now, with that name, instead of at the end of its wait. Something too short to be a dash's name is not heard.
+     */
+    fun nameEntered(name: String) {
+        if (!DashName.isDashName(name)) return
+        enteredName = name
+        sighted()
+    }
 }

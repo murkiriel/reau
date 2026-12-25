@@ -153,6 +153,9 @@ internal class WifiDashLinkUp(
          * ever, so a first approval cannot wait for a sighting ([askedWithNoList]). True for a pairing that does not say.
          */
         val scanReadable: Boolean get() = true
+
+        /** The name the rider typed by hand and said to be done with ([com.reau.app.dash.DashSighting.nameEntered]): it is whole, not half typed. */
+        val enteredName: String? get() = null
     }
 
     private var watch: Job? = null
@@ -361,13 +364,13 @@ internal class WifiDashLinkUp(
     /**
      * Whether the first approval is asked for with no sighting of the dash, because there is no list to see it in: the rider refused the location (or switched the phone's off) and typed the dash's
      * whole name ([known]), and a sighting would be waited for for ever. Once for each name and each Ligar, and by the exact name: with the bike off Android's window only says "no device found"
-     * over the phone, so the retries go back to the silent wait and the next Ligar asks again. The name is saved at every letter: one typed with the projection on is asked for when two starts in
-     * a row find it the same, not half typed.
+     * over the phone, so the retries go back to the silent wait and the next Ligar asks again. The name is saved at every letter: one typed with the projection on is asked for once the rider is done
+     * with it ([Pairing.enteredName]) or, with no such word, when two starts in a row find it the same, not half typed.
      */
     private fun askedWithNoList(known: String?): Boolean {
         val before = nameBefore
         nameBefore = known.orEmpty()
-        val settled = known != null && (before == null || before == known)
+        val settled = known != null && (before == null || before == known || known == pairing.enteredName)
         if (!settled || known == askedBlindFor || pairing.scanReadable) return false
         askedBlindFor = known
         joining.log(

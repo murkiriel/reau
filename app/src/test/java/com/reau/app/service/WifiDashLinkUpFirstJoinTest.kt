@@ -28,6 +28,7 @@ class WifiDashLinkUpFirstJoinTest {
         override var ssid: String = "RE_AB12_345678",
         var dashInScan: Boolean = true,
         override var scanReadable: Boolean = true,
+        override var enteredName: String? = null,
     ) : WifiDashLinkUp.Pairing {
         override val ssidPrefix = "RE_"
         override val password = "secret"
@@ -224,6 +225,26 @@ class WifiDashLinkUpFirstJoinTest {
         refused()
         up.go()
         assertEquals("and then the silent wait", 1, connects.size)
+    }
+
+    @Test
+    fun `a name the rider is done with is asked for at the very next start, one still being typed is not`() {
+        val pairing = Pairing(joinedSsid = "", ssid = "", dashInScan = false, scanReadable = false)
+        val up = linkUp(pairing)
+        up.go()
+
+        pairing.ssid = "RE_AB12"
+        pairing.enteredName = "RE_ZZ99_000000"
+        up.go()
+        assertTrue("half typed, and the name done with is another: nothing is asked", connects.isEmpty())
+
+        pairing.ssid = "RE_AB12_345678"
+        pairing.enteredName = "RE_AB12_345678"
+        up.go()
+        assertEquals("done with it: asked at once, by the whole name", listOf("RE_AB12_345678" to false), connects)
+
+        up.go()
+        assertEquals("and only once", 1, connects.size)
     }
 
     @Test

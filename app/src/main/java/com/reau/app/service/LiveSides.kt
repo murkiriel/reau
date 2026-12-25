@@ -299,6 +299,8 @@ internal class LiveSides(
                             PhonePlace.mayScan(context) && wifi.seenInLastScan(wanted, isPrefix)
 
                         override val scanReadable: Boolean get() = PhonePlace.listComes(context)
+
+                        override val enteredName: String get() = com.reau.app.dash.DashSighting.enteredName
                     },
                     // With the phone's Wi-Fi radio off no request for the dash's network is made (WifiDashLinkUp.start).
                     radioOn = { wifi.isWifiEnabled() },

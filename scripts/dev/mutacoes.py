@@ -21202,5 +21202,19 @@ MUTATIONS += [
      "copy(googleHeadUnit = googleHeadUnit, vehicle = vehicle)", "copy(googleHeadUnit = googleHeadUnit)", ["PodSidesTest"]),
 ]
 
+# Fila 0.5.1: o nome do painel digitado à mão é tentado logo que o piloto termina de digitar.
+_NE = ["DashNameEnteredTest"]
+MUTATIONS += [
+    ("Nome terminado: o enlace ainda espera a segunda tentativa", MAIN + "service/DashLinkUp.kt", " || known == pairing.enteredName", "", ["WifiDashLinkUpFirstJoinTest"]),
+    ("Nome terminado: a projeção não é avisada", MAIN + "dash/DashSighting.kt", "        enteredName = name\n        sighted()\n", "        enteredName = name\n", _NE),
+    ("Nome terminado: o começo do nome já vale", MAIN + "dash/DashSighting.kt", "        if (!DashName.isDashName(name)) return\n", "", _NE),
+    ("Nome terminado: o celular não passa o nome ao enlace", MAIN + "service/LiveSides.kt",
+     "override val enteredName: String get() = com.reau.app.dash.DashSighting.enteredName", "override val enteredName: String? get() = null", _NE),
+    ("Nome terminado: o concluir do teclado não avisa", MAIN + "ui/WifiScreen.kt", "onDone = { DashSighting.nameEntered(typed.trim()) },", "onDone = {},", _NE),
+    ("Nome terminado: sair da tela não avisa", MAIN + "ui/WifiScreen.kt", "EnterNameWhenScreenLeft { typed.trim() }", "EnterNameWhenScreenLeft { \"\" }", _NE),
+    ("Nome terminado: o campo não liga o concluir do teclado", MAIN + "ui/components/RowParts.kt",
+     "KeyboardActions(onDone = { onDone(); defaultKeyboardAction(ImeAction.Done) })", "KeyboardActions.Default", _NE),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

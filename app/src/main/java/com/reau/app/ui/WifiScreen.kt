@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.reau.app.R
+import com.reau.app.dash.DashSighting
 import com.reau.app.dash.DashWifiSuggestions
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.ActionsRow
@@ -101,6 +102,7 @@ private fun WifiGroup(
     var shown by rememberSaveable { mutableStateOf(false) }
     val look = DashFindingLook.of(known, scanAllowed, locationOff, wifiRadioOff)
     SuggestWhenLeft { typed.isNotBlank() }
+    EnterNameWhenScreenLeft { typed.trim() }
     val search: (@Composable () -> Unit)? = look.help?.let { { FindingHelp(it, actions, onOpenWifiPanel) } }
     val finding = listOfNotNull<@Composable () -> Unit>(
         if (!look.fieldWhenEmpty && typed.isEmpty()) {
@@ -115,6 +117,7 @@ private fun WifiGroup(
                 FieldRow(
                     stringResource(R.string.label_ssid_full), typed, { typed = it; actions.onPairing(pairing.copy(ssid = it.trim())) }, "ssid_full",
                     sub = stringResource(R.string.ssid_full_sub),
+                    onDone = { DashSighting.nameEntered(typed.trim()) },
                 )
             }
         },
@@ -160,6 +163,15 @@ private fun SuggestWhenLeft(typedSomething: () -> Boolean) {
     val suggest = { if (typedSomething()) DashWifiSuggestions.syncSoon(context) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { suggest() }
     DisposableEffect(Unit) { onDispose { suggest() } }
+}
+
+/**
+ * A name typed by hand is also told as done when its screen is left, for the projection to try it at once. Not when only the app is left: the rider may be away
+ * to copy the name, with half of it typed, and Android's window would open over what they went to see.
+ */
+@Composable
+private fun EnterNameWhenScreenLeft(typed: () -> String) {
+    DisposableEffect(Unit) { onDispose { DashSighting.nameEntered(typed()) } }
 }
 
 /** What stands for the search while the dash is not known ([DashFindingLook]). */
