@@ -40,7 +40,7 @@ class SecondKeyframeTrialTest {
         val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
         assertTrue("secondKeyframe = SecondKeyframe(trials.secondKeyframe)" in loop)
         assertTrue("secondKeyframe.keyframeOut()" in loop)
-        assertTrue("askForSecondKeyframe(g, SystemClock.elapsedRealtime())" in loop)
+        assertTrue("askForSecondKeyframe(g, nowMs)" in loop)
         assertTrue("if (!secondKeyframe.take() || running.gradualOn) return" in loop)
     }
 }

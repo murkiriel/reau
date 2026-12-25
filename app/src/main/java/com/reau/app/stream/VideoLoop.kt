@@ -244,6 +244,7 @@ internal class VideoLoop(
     // What is being tried on the dash in this stream, read once by [start]: a switch moved while it runs counts from the next stream.
     private var trials = VideoTrials()
     private var fullPictures = FullPictureTally()
+    private var secondKeyframe = SecondKeyframe(on = false)
 
     // The contained transitions of the stream (R01), one for all its encoders like the regulator: the windows of the floor and of the gradual refresh and the record of the keyframes they made.
     private var transitions = TransitionGuard()
@@ -383,6 +384,7 @@ internal class VideoLoop(
     private fun takeTrials() {
         trials = VideoTrials.now()
         fullPictures = FullPictureTally()
+        secondKeyframe = SecondKeyframe(trials.secondKeyframe)
         if (trials.lightKeyframes) keyframeCap = KeyframeCap(settings.keyframeCap, KeyframeCap.LIGHT_CAP_BYTES)
     }
 
@@ -458,6 +460,7 @@ internal class VideoLoop(
     private fun keyframeWentOut(bytes: Int, packets: Int) {
         dash.keyframeSent(bytes, packets)
         onKeyframeOut()
+        secondKeyframe.keyframeOut()
         fullPictures.add(bytes, SystemClock.elapsedRealtime())?.let { log("$it, ${keyframeCap.text()}, picture closers so far ${output?.picturesClosed ?: 0}") }
     }
 
@@ -655,14 +658,24 @@ internal class VideoLoop(
     /**
      * A keyframe the output withheld (no SPS/PPS before it) leaves the dash without a picture until the encoder's next one: ask for it now,
      * at most once per [DashLogic.WITHHELD_ASK_EVERY_MS]. The flag is taken at every poll, asked for or not, so one withheld keyframe never
-     * waits in it for a later poll to pass as a new one.
+     * waits in it for a later poll to pass as a new one. The second keyframe of a stream's start ([askForSecondKeyframe]) is looked at here too.
      */
     private fun askAgainForWithheldKeyframe(out: RtpOutput, g: StreamGovernor, nowMs: Long) {
+        askForSecondKeyframe(g, nowMs)
         if (!out.takeKeyframeWanted() || !DashLogic.withheldAskDue(nowMs, lastWithheldAskMs)) return
         lastWithheldAskMs = nowMs
         encoder?.requestSyncFrame()
         g.syncRequested("withheld", nowMs)
         log("keyframe withheld for lack of SPS/PPS: a new one asked for")
+    }
+
+    /** The one extra keyframe of a stream's start ([SecondKeyframe]); not while the gradual refresh is bringing the picture in, where a keyframe would be the big one it avoids. */
+    private fun askForSecondKeyframe(g: StreamGovernor, nowMs: Long) {
+        val running = encoder ?: return
+        if (!secondKeyframe.take() || running.gradualOn) return
+        running.requestSyncFrame()
+        g.syncRequested("second", nowMs)
+        log("second keyframe of the stream asked for")
     }
 
     /** The pace the test card forces now: what the rider [asked] (null: the card is off) under what the phone's heat allows ([ThermalCeiling.capFor]); null with the card off. */

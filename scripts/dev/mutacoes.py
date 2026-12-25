@@ -21491,5 +21491,16 @@ MUTATIONS += [
     ("Pacote após a imagem: a chave é lida de outra", MAIN + "stream/VideoTrials.kt", "pictureSooner = DashTrials.on(DashTrial.PICTURE_SOONER)", "pictureSooner = DashTrials.on(DashTrial.LIGHT_KEYFRAMES)", _PS),
 ]
 
+# Painel, chave "segunda imagem completa" (DashTrial.SECOND_KEYFRAME).
+_SK = ["SecondKeyframeTrialTest"]
+MUTATIONS += [
+    ("Segunda imagem completa: pedida com a chave desligada", MAIN + "stream/VideoTrials.kt", "if (on && !told.getAndSet(true))", "if (!told.getAndSet(true))", _SK),
+    ("Segunda imagem completa: pedida a cada imagem completa", MAIN + "stream/VideoTrials.kt", "if (on && !told.getAndSet(true))", "if (on)", _SK),
+    ("Segunda imagem completa: o pedido não se gasta", MAIN + "stream/VideoTrials.kt", "fun take(): Boolean = wanted.getAndSet(false)", "fun take(): Boolean = wanted.get()", _SK),
+    ("Segunda imagem completa: o laço não vê a imagem sair", MAIN + "stream/VideoLoop.kt", "        secondKeyframe.keyframeOut()\n", "", _SK),
+    ("Segunda imagem completa: o laço não pede", MAIN + "stream/VideoLoop.kt", "        askForSecondKeyframe(g, nowMs)\n", "", _SK),
+    ("Segunda imagem completa: a chave é lida de outra", MAIN + "stream/VideoTrials.kt", "secondKeyframe = DashTrials.on(DashTrial.SECOND_KEYFRAME)", "secondKeyframe = DashTrials.on(DashTrial.PICTURE_SOONER)", _SK),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

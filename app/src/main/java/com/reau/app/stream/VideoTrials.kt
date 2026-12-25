@@ -4,6 +4,7 @@ import com.reau.app.dash.DashTrial
 import com.reau.app.dash.DashTrials
 import com.reau.app.dash.video.KeyframeCap
 import com.reau.app.dash.video.RtpContinuity
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * What of [DashTrials] a video stream does: read once when the stream starts, so a switch moved while it runs counts from the next stream (a reconnection, the dash back from its analog screen,
@@ -16,10 +17,13 @@ internal data class VideoTrials(
     val lightKeyframes: Boolean = false,
     /** [DashTrial.PICTURE_SOONER]: a small packet after each picture. */
     val pictureSooner: Boolean = false,
+    /** [DashTrial.SECOND_KEYFRAME]: a second keyframe soon after a stream's first one. */
+    val secondKeyframe: Boolean = false,
 ) {
     /** The ride log's line at the start of each video: what is being tried in it and the numbers it starts from. */
     fun startLine(rtp: RtpContinuity.Start): String =
-        "video trials: video_numbers=${onOff(videoNumbers)} light_keyframes=${onOff(lightKeyframes)} picture_sooner=${onOff(pictureSooner)}; " +
+        "video trials: video_numbers=${onOff(videoNumbers)} light_keyframes=${onOff(lightKeyframes)} " +
+            "picture_sooner=${onOff(pictureSooner)} second_keyframe=${onOff(secondKeyframe)}; " +
             "rtp numbers ${if (rtp.continued) "continued" else "new"}, first sequence ${rtp.numbers.nextSeq}"
 
     private fun onOff(on: Boolean) = if (on) "on" else "off"
@@ -29,6 +33,7 @@ internal data class VideoTrials(
             videoNumbers = DashTrials.on(DashTrial.VIDEO_NUMBERS),
             lightKeyframes = DashTrials.on(DashTrial.LIGHT_KEYFRAMES),
             pictureSooner = DashTrials.on(DashTrial.PICTURE_SOONER),
+            secondKeyframe = DashTrials.on(DashTrial.SECOND_KEYFRAME),
         )
     }
 }
@@ -84,4 +89,20 @@ internal class FullPictureTally(private val everyMs: Long = EVERY_MS) {
         const val EVERY_MS = 60_000L
         const val MS_PER_S = 1_000L
     }
+}
+
+/**
+ * The second keyframe of a stream ([DashTrial.SECOND_KEYFRAME]): wanted once, when the first one has gone out; a packet lost from that first one then does not leave the dash waiting for
+ * the next second's. [wanted] is false for good with the switch off. Told on the encoder's output thread and read by the loop's poll, so neither waits for the other.
+ */
+internal class SecondKeyframe(private val on: Boolean) {
+    private val told = AtomicBoolean(false)
+    private val wanted = AtomicBoolean(false)
+
+    fun keyframeOut() {
+        if (on && !told.getAndSet(true)) wanted.set(true)
+    }
+
+    /** True once, after the first keyframe went out: the caller asks the codec for one now. */
+    fun take(): Boolean = wanted.getAndSet(false)
 }
