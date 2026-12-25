@@ -2,6 +2,7 @@
 // [com.reau.app.video.InfoRingInk], the place on the frame [com.reau.app.video.InfoRingSpot].
 package com.reau.app.weather
 
+import com.reau.app.service.BatteryLowWatch
 import com.reau.app.service.DayNight
 import java.time.Duration
 import java.time.LocalDateTime
@@ -110,6 +111,9 @@ sealed interface RingDetail
 /** The phone's battery: [percent] 0 to 100, whether it is [charging] (plugged in) and whether the system's battery [saver] is on. */
 data class BatteryDetail(val percent: Int, val charging: Boolean, val saver: Boolean) : RingDetail
 
+/** How much the battery's page warns, the least first. */
+enum class BatteryWarning { NONE, LOW, CRITICAL }
+
 /** How the phone reaches the world: what it uses to carry data. */
 enum class LinkKind { AIRPLANE, OFFLINE, WIFI, STARLINK, SATELLITE, CELLULAR }
 
@@ -196,6 +200,9 @@ object InfoRing {
     /** The battery is a warning from this low (and a stronger one from the next), while it is not charging. */
     const val BATTERY_LOW_PERCENT = 20
     const val BATTERY_CRITICAL_PERCENT = 10
+
+    /** A warning given holds until the level is this many points over its limit: the margin of the phone's notice ([BatteryLowWatch]). */
+    private const val BATTERY_MARGIN = BatteryLowWatch.REARM_PCT - BatteryLowWatch.LOW_PCT
 
     /** The GPS says its heading only while the phone moves at least this fast (m/s: 3.6 km/h); standing still the heading is noise. */
     const val MOVING_MPS = 1.0f
@@ -477,19 +484,32 @@ object InfoRing {
         phone.gps?.let { gpsPage(it, words) },
     )
 
+    /** How much [b] warns, from what it warned before ([held]): a level that wobbles on a limit does not turn the warning off and on. */
+    internal fun batteryWarning(b: BatteryDetail, held: BatteryWarning): BatteryWarning {
+        fun within(limit: Int, warning: BatteryWarning) = b.percent <= limit || held >= warning && b.percent < limit + BATTERY_MARGIN
+        return when {
+            b.charging -> BatteryWarning.NONE
+            within(BATTERY_CRITICAL_PERCENT, BatteryWarning.CRITICAL) -> BatteryWarning.CRITICAL
+            within(BATTERY_LOW_PERCENT, BatteryWarning.LOW) -> BatteryWarning.LOW
+            else -> BatteryWarning.NONE
+        }
+    }
+
+    /** The battery's [page] with the urgency and the colour of [warning]. */
+    internal fun warned(page: RingPage, warning: BatteryWarning): RingPage = when (warning) {
+        BatteryWarning.CRITICAL -> page.copy(level = 1, tone = RingTone.ALERT)
+        BatteryWarning.LOW -> page.copy(level = 2, tone = RingTone.ATTENTION)
+        BatteryWarning.NONE -> page.copy(level = 4, tone = RingTone.NONE)
+    }
+
     private fun batteryPage(b: BatteryDetail, words: RingWords): RingPage {
-        val critical = !b.charging && b.percent <= BATTERY_CRITICAL_PERCENT
-        val low = !b.charging && b.percent <= BATTERY_LOW_PERCENT
         val status = when {
             b.charging -> words.charging
             b.saver -> words.saver
             else -> words.onBattery
         }
-        return RingPage(
-            RingKind.BATTERY, if (critical) 1 else if (low) 2 else 4, RingIcon.BATTERY,
-            if (critical) RingTone.ALERT else if (low) RingTone.ATTENTION else RingTone.NONE,
-            listOf(RingText(status, false)), b,
-        )
+        val page = RingPage(RingKind.BATTERY, 4, RingIcon.BATTERY, RingTone.NONE, listOf(RingText(status, false)), b)
+        return warned(page, batteryWarning(b, BatteryWarning.NONE))
     }
 
     private fun linkPage(l: LinkReading, words: RingWords): RingPage {
@@ -633,7 +653,7 @@ object InfoRing {
         phone: PhoneReadings = PhoneReadings(),
     ): RingFrame? {
         val look = look(snapshot.takeIf { options.weather }, wallNowMs, monoNowMs, place, units, words, phone)
-        val pages = look.pages.filter { RingData.shown(options.data, RingData.of(it.kind)) }
+        val pages = rotation.holdBattery(look.pages).filter { RingData.shown(options.data, RingData.of(it.kind)) }
         val page = rotation.pick(pages, atMs, options.carousel, options.periodMs) ?: return null
         return RingFrame(page, stale = look.now != null && look.ageMs != null && look.ageMs > STALE_MS, night = night)
     }
@@ -673,6 +693,16 @@ object InfoRing {
 class InfoRingRotation {
     private var kinds: List<RingKind> = emptyList()
     private var sinceMs = 0L
+    private var batteryWarning = BatteryWarning.NONE
+
+    /** [pages] with the battery's one as urgent as it is after what it was at the last drawing ([InfoRing.batteryWarning]). */
+    fun holdBattery(pages: List<RingPage>): List<RingPage> {
+        val page = pages.firstOrNull { it.kind == RingKind.BATTERY } ?: return pages
+        val battery = page.detail as? BatteryDetail ?: return pages
+        batteryWarning = InfoRing.batteryWarning(battery, batteryWarning)
+        val held = InfoRing.warned(page, batteryWarning)
+        return if (held == page) pages else pages.map { if (it === page) held else it }.sortedBy { it.level }
+    }
 
     /**
      * The pages that take their turns now: the [danger] ones (level 1) and the [normal] ones (the others), both in order of urgency, and

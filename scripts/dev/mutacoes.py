@@ -385,7 +385,7 @@ MUTATIONS = [
     ("InfoRing: a bateria crítica é 5 e não 10", MAIN + "weather/InfoRing.kt",
      "const val BATTERY_CRITICAL_PERCENT = 10", "const val BATTERY_CRITICAL_PERCENT = 5", ["InfoRingTest"]),
     ("InfoRing: carregando também avisa de bateria baixa", MAIN + "weather/InfoRing.kt",
-     "val low = !b.charging && b.percent <= BATTERY_LOW_PERCENT", "val low = b.percent <= BATTERY_LOW_PERCENT", ["InfoRingTest"]),
+     "            b.charging -> BatteryWarning.NONE\n", "", ["InfoRingTest"]),
     ("InfoRing: com a economia ligada diz economia antes de carregando", MAIN + "weather/InfoRing.kt",
      "            b.charging -> words.charging\n            b.saver -> words.saver", "            b.saver -> words.saver\n            b.charging -> words.charging", ["InfoRingTest"]),
     ("InfoRing: o GPS só dá a direção a partir de 2 m/s", MAIN + "weather/InfoRing.kt",
@@ -20683,6 +20683,12 @@ MUTATIONS += [
      "!soon.end.minusMinutes(QUARTER_MIN).isAfter(now) -> 0", "false -> 0", ["InfoRingTest"]),
     ("Anel 25/12: a trovoada só é agora depois do instante em que o quarto começa", MAIN + "weather/InfoRing.kt",
      "!soon.end.minusMinutes(QUARTER_MIN).isAfter(now) -> 0", "soon.end.minusMinutes(QUARTER_MIN).isBefore(now) -> 0", ["InfoRingTest"]),
+    ("Anel 25/12: a bateria perde a margem", MAIN + "weather/InfoRing.kt",
+     "BatteryLowWatch.REARM_PCT - BatteryLowWatch.LOW_PCT", "0", ["InfoRingTest"]),
+    ("Anel 25/12: o anel desenha sem a memória da bateria", MAIN + "weather/InfoRing.kt",
+     "rotation.holdBattery(look.pages).filter", "look.pages.filter", ["InfoRingTest"]),
+    ("Anel 25/12: a bateria avisada não passa à frente na ordem", MAIN + "weather/InfoRing.kt",
+     "pages.map { if (it === page) held else it }.sortedBy { it.level }", "pages.map { if (it === page) held else it }", ["InfoRingTest"]),
 ]
 
 

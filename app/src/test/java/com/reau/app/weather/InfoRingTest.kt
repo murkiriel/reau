@@ -512,6 +512,45 @@ class InfoRingTest {
         assertEquals(now, InfoRing.localNow(snapshot(f, at), at, 0L))
     }
 
+    // The battery's margin.
+
+    @Test
+    fun `the battery's warning on the ring holds until the level is five points over its limit, as the phone's notice does`() {
+        val ring = InfoRingRotation()
+        fun said(percent: Int, charging: Boolean = false, rotation: InfoRingRotation = ring): Pair<Int, RingTone> {
+            val phone = PhoneReadings(battery = BatteryDetail(percent, charging, saver = false))
+            val p = InfoRing.frame(null, rotation, nowMs, 0L, null, false, WeatherUnits(), words, 0L, RingOptions(data = RingData.BATTERY.bit), phone)!!.page
+            return p.level to p.tone
+        }
+        val none = 4 to RingTone.NONE
+        val low = 2 to RingTone.ATTENTION
+        val critical = 1 to RingTone.ALERT
+        assertEquals(none, said(21))
+        assertEquals(low, said(20))
+        for (percent in listOf(21, 20, 21, 24)) assertEquals("$percent", low, said(percent))
+        assertEquals(none, said(25))
+        assertEquals("armed again only at the limit", none, said(21))
+        assertEquals(critical, said(10))
+        for (percent in listOf(11, 10, 14)) assertEquals("$percent", critical, said(percent))
+        assertEquals(low, said(15))
+        assertEquals(low, said(11))
+        assertEquals("the charger ends it", none, said(12, charging = true))
+        assertEquals("and the margin with it", none, said(21))
+        assertEquals("a ring with no memory is at the limits", none, said(21, rotation = InfoRingRotation()))
+    }
+
+    @Test
+    fun `a warning held takes the battery ahead of the pages less urgent than it`() {
+        val ring = InfoRingRotation()
+        fun first(percent: Int) = InfoRing.frame(
+            snapshot(), ring, nowMs, 0L, DayNight.Place(-23.5, -46.6), false, WeatherUnits(), words, 0L,
+            RingOptions(carousel = false), PhoneReadings(battery = BatteryDetail(percent, charging = false, saver = false)),
+        )?.page?.kind
+        assertEquals(RingKind.BATTERY, first(20))
+        assertEquals(RingKind.BATTERY, first(21))
+        assertEquals(RingKind.SKY, first(25))
+    }
+
     // The turns.
 
     private fun page(kind: RingKind, level: Int, text: String = "") = RingPage(kind, level, RingIcon.CLEAR, RingTone.NONE, listOf(RingText(text, true)))
