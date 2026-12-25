@@ -489,7 +489,7 @@ class MainActivity : ComponentActivity() {
         onGalleryDelete = wallpaperIntake::delete,
         onSlideInterval = wallpaperIntake::interval,
         onShareLogs = { DiagnosticsExport.shareFrom(this, withRecordings = it) },
-        onLanguage = { com.reau.app.settings.AppLanguages.set(this, it) },
+        onLanguage = { com.reau.app.settings.AppLanguages.set(this, it).also { ProjectionService.relabel(this) } },
         onViewLogs = { open(SettingsPage.LOGS) },
         onAskWifiList = { askWifiList.launch(StartAsks.LOCATION.toTypedArray()) },
         onDeleteLogs = { withRecordings, done -> deleteLogs(this, withRecordings, done) },

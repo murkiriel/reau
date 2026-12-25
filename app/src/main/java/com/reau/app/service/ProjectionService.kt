@@ -12,6 +12,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.Network
+import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
 import com.reau.app.R
@@ -156,6 +157,7 @@ class ProjectionService : Service() {
         const val ACTION_REFIT = "com.reau.app.PROJECTION_REFIT"
         const val ACTION_REDRAW_CARD = "com.reau.app.PROJECTION_REDRAW_CARD"
         const val ACTION_MARK = "com.reau.app.PROJECTION_MARK"
+        const val ACTION_RELABEL = "com.reau.app.PROJECTION_RELABEL"
 
         /** The debug build's "Recover the dash's picture" and the two answers to its question ([PanelRecoveryUi]). */
         const val ACTION_RECOVER = "com.reau.app.PROJECTION_RECOVER"
@@ -328,6 +330,22 @@ class ProjectionService : Service() {
         }
 
         /**
+         * The rider chose another language in the app: before Android 13 a projection that is on writes its notification again in it, with nothing else touched. From 13 the system
+         * holds the language, and nothing is sent; nor with the projection off (it never starts the service).
+         */
+        fun relabel(context: Context) {
+            if (!relabelApplies(current.value.phase, Build.VERSION.SDK_INT)) return
+            try {
+                context.startService(Intent(context, ProjectionService::class.java).setAction(ACTION_RELABEL))
+            } catch (e: IllegalStateException) {
+                RideDiagnostics.log("projection", "the new language was not sent: ${e.message}")
+            }
+        }
+
+        /** Whether a change of language has to be told to the service ([relabel]): the projection on (preparing too: its notification is up), before Android 13. */
+        internal fun relabelApplies(phase: Phase, sdk: Int): Boolean = phase != Phase.STOPPED && sdk < Build.VERSION_CODES.TIRAMISU
+
+        /**
          * The wallpaper's picture changed: a running card mode draws it at once. Sent only then (true), so it never starts the service; with the card mode off, false, and the new picture
          * is the one the next "Mandar o wallpaper" sends.
          */
@@ -466,6 +484,33 @@ class ProjectionService : Service() {
         super.attachBaseContext(com.reau.app.settings.AppLanguages.wrap(newBase))
     }
 
+    // Before Android 13, the resources in the language as it is now, once the context of attachBaseContext may be behind it ([takeLanguage]); null until then. Read from any thread.
+    @Volatile private var languageNow: android.content.res.Resources? = null
+
+    // Every text the service writes (the notifications, the channels, the voice, the ring's words) comes through here.
+    override fun getResources(): android.content.res.Resources = languageNow ?: super.getResources()
+
+    /** Before Android 13: takes the language chosen now, from the application's context (the service's own keeps the one it started with). */
+    private fun takeLanguage() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) languageNow = com.reau.app.settings.AppLanguages.wrap(applicationContext).resources
+    }
+
+    /**
+     * The ongoing notification and the channels written again in the language just taken; silent (the ongoing one's channel is low importance). A service with the projection
+     * stopped has nothing to write and stops itself. On the worker.
+     */
+    private fun relabel(startId: Int) {
+        if (controller.state.phase == Phase.STOPPED) {
+            stopSelf(startId)
+            return
+        }
+        takeLanguage()
+        ProjectionNotification.createChannel(this)
+        ProjectionNotification.refreshAlertChannel(this)
+        val state = controller.state
+        ProjectionNotification.show(this, state.headline, markNote(), started.value, state.card, state.podMode)
+    }
+
     override fun onCreate() {
         super.onCreate()
         RideDiagnostics.init(this)
@@ -601,6 +646,7 @@ class ProjectionService : Service() {
                     stopSelf(startId)
                 }
             }
+            ACTION_RELABEL -> worker.execute { relabel(startId) }
             ACTION_REDRAW_CARD -> worker.execute {
                 if (redrawCardApplies(controller.state.phase, controller.state.card)) {
                     val drawn = runCatching { sides?.redrawCard() }
@@ -865,6 +911,8 @@ class ProjectionService : Service() {
      * with no intent) the connected device type alone is asked for ([ProjectionResume.typesFor]).
      */
     private fun goForeground(restart: Boolean = false): Boolean {
+        // Before the foreground's notification: this service may have outlived a change of language.
+        takeLanguage()
         var why = ""
         // Gemini switched on and the permission to record given: the microphone type. The precise location permission given: the location type,
         // for the dash's Wi-Fi list with the app behind another one (and the info ring's GPS), whatever the ring or "Usar a localização".
