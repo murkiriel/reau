@@ -112,6 +112,9 @@ interface ProjectionSides {
     /** The projection ended: the notice of the phone's lock and its period are forgotten. */
     fun endLockPill() = Unit
 
+    /** How the sides read the machine's state, for what stops while the dash is away (the info ring and its GPS). Given once, when the sides are built. */
+    fun watchProjection(state: () -> Projection) = Unit
+
     /** The bike's Wi-Fi while the sides hold it, for the `device` line; null when none. */
     val bikeNetwork: Network? get() = null
 
@@ -912,6 +915,7 @@ class ProjectionService : Service() {
             }
         }
         sides = SidesChoice.factory(card, pod, sidesFactory, cardSidesFactory, podSidesFactory)(this, report)
+        sides?.watchProjection { controller.state }
         sidesForCard = card
         sidesForPod = pod
     }

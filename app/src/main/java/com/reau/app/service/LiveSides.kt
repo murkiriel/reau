@@ -706,6 +706,9 @@ internal class LiveSides(
     private val callRouteLine = CallRouteLine(scope, { com.reau.app.phone.CallAudioRoute.describe(appContext) }) { RideDiagnostics.log("call", it) }
 
     // What the coroutines launched by the init block read, declared before it: below it they could still be null when a coroutine got there.
+    // The machine's state and when these sides were built, for how long the dash has been away ([ScreenKeepPanel.absentNowMs]). Until it is given: no absence.
+    @Volatile private var projectionState: () -> Projection = { Projection() }
+    private val bornMs = com.reau.app.util.MonotonicClock.nowMs()
     // The thermal status the video loop's ceiling follows: Android's own (the battery's heat as a second source was tried behind a switch and never acted).
     private val thermalStatus: () -> Int = { setup.thermalStatus() }
 
@@ -883,7 +886,9 @@ internal class LiveSides(
                 }
                 // With "Informações no título" the pages are in the dash's title and the ring is not drawn (one or the other).
                 val ringWanted = WallpaperOverlays.infoRing(wallpaper, InfoRingFeed.ringDrawn(tuned?.infoRing == true, tuned?.infoTitle == true))
-                val frame = ring.step(started && InfoRingFeed.shown(ringWanted, session.infoVisible)) { setup.infoRing(rotation) }
+                // With the dash away for long nobody sees the ring: it counts as not shown, and its GPS is given back.
+                val seen = InfoRingPanel.sees(ScreenKeepPanel.absentNowMs(projectionState(), com.reau.app.util.MonotonicClock.nowMs() - bornMs))
+                val frame = ring.step(started && seen && InfoRingFeed.shown(ringWanted, session.infoVisible)) { setup.infoRing(rotation) }
                 if (posts.changed(frame)) compositor.setInfoRing(frame)
                 delay(InfoRingFeed.pollMs(ringWanted))
             }
@@ -1535,6 +1540,10 @@ internal class LiveSides(
 
     /** The service refuses to start with no compositor (ProjectionService's prepare). */
     override val videoReady: Boolean get() = started
+
+    override fun watchProjection(state: () -> Projection) {
+        projectionState = state
+    }
 
     override fun startVideo() {
         if (!started) {

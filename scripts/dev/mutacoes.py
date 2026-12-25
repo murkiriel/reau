@@ -21348,5 +21348,15 @@ MUTATIONS += [
      "        p.aaHeld -> R.string.sub_connecting_wallpaper\n", "", ["ScreenTextTest"]),
 ]
 
+# Fila 0.5.1: com o painel ausente há mais de um minuto, o anel não conta como mostrado e solta o GPS.
+_RP = ["InfoRingPanelAwayTest"]
+_IF = MAIN + "service/InfoRingFeed.kt"
+MUTATIONS += [
+    ("Anel sem painel: o painel ausente continua vendo", _IF, "panelAbsentMs == null || panelAbsentMs < PANEL_GONE_MS", "true", _RP),
+    ("Anel sem painel: uma queda de Wi-Fi já apaga", _IF, "const val PANEL_GONE_MS = 60_000L", "const val PANEL_GONE_MS = 10_000L", _RP),
+    ("Anel sem painel: o laço não pergunta", MAIN + "service/LiveSides.kt", "started && seen && InfoRingFeed.shown(", "started && InfoRingFeed.shown(", _RP),
+    ("Anel sem painel: o serviço não entrega o estado", MAIN + "service/ProjectionService.kt", "        sides?.watchProjection { controller.state }\n", "", _RP),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

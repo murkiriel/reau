@@ -19,6 +19,18 @@ import com.reau.app.weather.TitleWords
 import com.reau.app.weather.WeatherKeeper
 import com.reau.app.weather.WeatherUnits
 
+/** Whether there is a dash to see the info ring at all. */
+internal object InfoRingPanel {
+    /**
+     * The dash away longer than this and the ring counts as not shown, so its GPS is given back: well over a short drop of the dash's Wi-Fi
+     * and its joining again, so neither the ring nor the GPS starts over for that.
+     */
+    const val PANEL_GONE_MS = 60_000L
+
+    /** [panelAbsentMs] is how long the dash has been away, null when it is there ([ScreenKeepPanel.absentMs]). */
+    fun sees(panelAbsentMs: Long?): Boolean = panelAbsentMs == null || panelAbsentMs < PANEL_GONE_MS
+}
+
 /** What the dash's info ring says now, from what the phone keeps: the weather ([WeatherKeeper]), the place for the sun, the dash's units. */
 object InfoRingFeed {
     /**
