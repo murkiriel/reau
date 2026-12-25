@@ -14,14 +14,21 @@ enum class AaScreen { MENU, NAV, APPS, UNKNOWN }
 
 /** The one watcher of the process, fed by the picture's looks and by the inputs sent to Android Auto, and read by the projection. */
 object AaScreens {
-    val watch = AaScreenWatch { com.reau.app.data.RideDiagnostics.log("aa-screen", it) }
+    /**
+     * The automatic crop was switched on again and the picture has not said the screen yet: the screen whose crop is shown meanwhile, the last one read
+     * in this session ([watch]); null otherwise.
+     */
+    val cropHeld = MutableStateFlow<AaScreen?>(null)
+
+    // Once the watch reads the picture again, a hold set by the switch is for the last screen read in this Android Auto session; with none read there is
+    // no hold, so the crop is the one a session starts with.
+    val watch = AaScreenWatch(
+        onUnpinned = { last -> if (cropHeld.value != null) cropHeld.value = last.takeUnless { it == AaScreen.UNKNOWN } },
+    ) { com.reau.app.data.RideDiagnostics.log("aa-screen", it) }
 
     /** The last of the MEDIA and NAVIGATION keys sent to Android Auto, by any path, since it started; null before one ([SwapMapMusic]). */
     @Volatile var lastAppKey: Int? = null
         private set
-
-    /** The automatic crop was switched on again and the picture has not said the screen yet: the screen whose crop stays meanwhile; null otherwise. */
-    val cropHeld = MutableStateFlow<AaScreen?>(null)
 
     /** The screen whose crop is on the glass: the one shown, or, while it is not known yet, the one held ([cropHeld]). */
     fun cropScreen(): AaScreen = watch.crop.value.let { if (it == AaScreen.UNKNOWN) cropHeld.value ?: it else it }
@@ -84,6 +91,7 @@ object AaScreens {
         // The one screen of the automatic crop off is the projection's: the next start says it again, from the settings of then.
         if (!on) watch.pin(null)
         if (!on) cropHeld.value = null
+        if (!on) watch.forget()
         // The next session starts from nothing: a screen left over from this one (the menu, say) must not shape its first moments.
         if (!on) watch.reset()
     }
@@ -96,6 +104,7 @@ object AaScreens {
     fun projectionStarting() {
         lastAppKey = null
         cropHeld.value = null
+        watch.forget()
         watch.reset()
     }
 }
@@ -114,7 +123,7 @@ object AaScreens {
  * and the looks as the bar left them, says it.
  */
 @Suppress("TooManyFunctions") // one entry per input and per look, the same for the screen and, while the side bar has a say, for the crop's watch
-class AaScreenWatch(private val say: (String) -> Unit) {
+class AaScreenWatch(private val onUnpinned: (lastRead: AaScreen) -> Unit = {}, private val say: (String) -> Unit) {
     private val current = MutableStateFlow(AaScreen.UNKNOWN)
     val screen: StateFlow<AaScreen> = current.asStateFlow()
 
@@ -126,6 +135,9 @@ class AaScreenWatch(private val say: (String) -> Unit) {
     /** Whether the side bar is at the right of the picture, as the last look that recognised it saw ([com.reau.app.video.BarLook]); null while none has. */
     @Volatile var barAtRight: Boolean? = null
         private set
+
+    // The last crop the picture or the keys said in this Android Auto session, never the one screen of the automatic crop off ([pin]); [forget].
+    private var lastRead = AaScreen.UNKNOWN
 
     // The watch of the crop while the side bar has a say (null otherwise): a copy of this one, made at the bar's first word.
     private var byBar: AaScreenWatch? = null
@@ -183,6 +195,13 @@ class AaScreenWatch(private val say: (String) -> Unit) {
         epoch++
         reset()
         listening = screen == null
+        if (screen == null) onUnpinned(lastRead)
+    }
+
+    /** The Android Auto session is over, or a new one starts: no screen of it has been read. */
+    @Synchronized
+    fun forget() {
+        lastRead = AaScreen.UNKNOWN
     }
 
     /** Forgets the screen shown and everything waiting: the projection ended, the next session knows nothing yet. */
@@ -216,7 +235,9 @@ class AaScreenWatch(private val say: (String) -> Unit) {
     }
 
     private fun publishCrop() {
-        cropped.value = byBar?.current?.value ?: current.value
+        val crop = byBar?.current?.value ?: current.value
+        cropped.value = crop
+        if (pinned == null && crop != AaScreen.UNKNOWN) lastRead = crop
     }
 
     /**
