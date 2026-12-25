@@ -39,10 +39,11 @@ object AaScreens {
 
     /**
      * A tap on the phone's screen reached Android Auto at ([x], [y]) of its video (AaReceiver.sendInput): a select when the menu is shown, and on the
-     * side bar's shortcuts the same wait with an app shown ([AaScreenWatch.selectSent] with a rail slot).
+     * side bar's shortcuts the same wait with an app shown ([AaScreenWatch.selectSent] with a rail slot). The bar is at the side the picture last showed
+     * it ([AaScreenWatch.barAtRight]); at the left while it has not.
      */
     fun tapSent(x: Int, y: Int, nowMs: Long = android.os.SystemClock.elapsedRealtime()) {
-        AaRail.slot(x, y)?.let { watch.selectSent(nowMs, rail = it) }
+        AaRail.slot(x, y, atRight = watch.barAtRight == true)?.let { watch.selectSent(nowMs, rail = it) }
         watch.selectSent(nowMs)
     }
 
@@ -122,6 +123,10 @@ class AaScreenWatch(private val say: (String) -> Unit) {
     /** The screen whose crop, rings and zoom are on the glass: [screen], or what the side bar's watch says while it has a say. */
     val crop: StateFlow<AaScreen> = cropped.asStateFlow()
 
+    /** Whether the side bar is at the right of the picture, as the last look that recognised it saw ([com.reau.app.video.BarLook]); null while none has. */
+    @Volatile var barAtRight: Boolean? = null
+        private set
+
     // The watch of the crop while the side bar has a say (null otherwise): a copy of this one, made at the bar's first word.
     private var byBar: AaScreenWatch? = null
 
@@ -184,6 +189,7 @@ class AaScreenWatch(private val say: (String) -> Unit) {
     @Synchronized
     fun reset() {
         byBar = null
+        barAtRight = null
         menuSeenMs = 0L
         picture.reset()
         lastKind = null
@@ -201,10 +207,11 @@ class AaScreenWatch(private val say: (String) -> Unit) {
         publishCrop()
     }
 
-    /** The side bar has no say any more (its switch off): the crop is [screen]'s again at once. */
+    /** The side bar has no say any more (its switch off): the crop is [screen]'s again at once, and the bar's side is not known. */
     @Synchronized
     fun barOff() {
         byBar = null
+        barAtRight = null
         publishCrop()
     }
 
@@ -318,6 +325,7 @@ class AaScreenWatch(private val say: (String) -> Unit) {
      * [bar]: the same look as the side bar left it ([com.reau.app.video.BarLook.join]), for [crop] alone; null while the bar has no say. [appsByBar]: [bar] is an
      * app's only because the bar said the screen is not the map. The bar does not tell the menu from an app, and the net often reads the menu as a map, so over
      * the menu such a look is an unsure one until [BAR_MENU_HOLD_MS] have passed since the net itself last saw the menu.
+     * [atRight]: the side this look saw the bar at, for [barAtRight]; null when it did not recognise the bar, which keeps the side of before.
      */
     @Synchronized
     @Suppress("LongParameterList") // one look: what the net said, when, of which app and listener, and what the side bar made of it
@@ -328,8 +336,10 @@ class AaScreenWatch(private val say: (String) -> Unit) {
         since: Int = epoch,
         bar: PictureLook.Kind? = null,
         appsByBar: Boolean = false,
+        atRight: Boolean? = null,
     ): AaScreen? {
         if (pinned != null || since != epoch) return null
+        if (atRight != null) barAtRight = atRight
         if (told == PictureLook.Kind.MENU) menuSeenMs = nowMs
         if (bar == null) {
             byBar = null

@@ -179,6 +179,42 @@ class BarJudgeTest {
         judge.tell(watch, PictureLook.Kind.MAP, now, com.reau.app.aa.AaApp.UNKNOWN, watch.epoch)
     }
 
+    @Test
+    fun `the watch is told the side the bar was seen at, which a look without the bar keeps`() {
+        judge.on = true
+        assertNull(watch.barAtRight)
+        for ((rgba, atRight) in listOf(frame(DAY_MAP) to true, frame(DAY_APP, right = false) to false, unknownBar to true)) {
+            look(rgba)
+            tell()
+            assertEquals(atRight, watch.barAtRight)
+        }
+        // Not recognised (no star), and another size of source: the side of before stays.
+        look(frame(DAY_MAP, right = false, star = emptyList()))
+        tell()
+        assertEquals(true, watch.barAtRight)
+        look(frame(DAY_MAP, right = false), 1280, 720)
+        tell()
+        assertEquals(true, watch.barAtRight)
+    }
+
+    @Test
+    fun `a bar whose colour says nothing still says its side, and off says none`() {
+        judge.on = true
+        look(frame(DAY_MAP, right = false, picture = ByteArray(10240)))
+        assertEquals(BarJudge.Reader.BAR_UNKNOWN, judge.reader)
+        tell()
+        assertEquals(false, watch.barAtRight)
+        watch.reset()
+        look(frame(DAY_MAP))
+        judge.on = false
+        tell()
+        assertNull("judged before the switch went off", watch.barAtRight)
+        look(frame(DAY_MAP))
+        judge.on = true
+        tell()
+        assertNull("judged with the switch off", watch.barAtRight)
+    }
+
     /** The bar says apps over the net's maps: the crop goes apart from the screen. */
     private fun apart() {
         judge.on = true

@@ -39,6 +39,9 @@ class BarJudge(
     var appsByBar = false
         private set
 
+    /** The side the last look saw the bar at (true: the right one); null when the bar was not read or not recognised in it. */
+    private var atRight: Boolean? = null
+
     private val result = BarLook.Result()
     private val audit = BarAudit()
 
@@ -53,6 +56,7 @@ class BarJudge(
     fun look(rgba: ByteArray, sourceW: Int, sourceH: Int, into: ScreenNet.Result): PictureLook.Kind {
         appsByBar = false
         said = null
+        atRight = null
         reader = Reader.NET
         if (!reads(sourceW, sourceH)) return PictureLook.of(rgba, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, into)
         val bar = BarLook.read(rgba, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, result)
@@ -64,6 +68,7 @@ class BarJudge(
                 PictureLook.of(rgba, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, into)
             }
         }
+        atRight = result.atRight.takeIf { result.found }
         val best = PictureLook.bestKind(into)
         val joined = BarLook.join(bar, kind, best)
         audit.line(result, kind, best, joined, now())?.let(say)
@@ -100,6 +105,6 @@ class BarJudge(
      * [com.reau.app.aa.AaScreenWatch.barOff], which the service calls after switching off: a look judged before that brings no say back.
      */
     fun tell(watch: com.reau.app.aa.AaScreenWatch, net: PictureLook.Kind, nowMs: Long, seen: com.reau.app.aa.AaApp, since: Int) {
-        synchronized(watch) { watch.look(net, nowMs, seen, since, said.takeIf { on }, appsByBar) }
+        synchronized(watch) { watch.look(net, nowMs, seen, since, said.takeIf { on }, appsByBar, atRight.takeIf { on }) }
     }
 }

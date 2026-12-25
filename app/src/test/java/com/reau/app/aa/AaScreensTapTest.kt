@@ -3,7 +3,9 @@ package com.reau.app.aa
 import com.reau.app.video.PictureLook
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What a tap on the phone's screen does to the process's screen watch ([AaScreens.tapSent]): where it lands on Android Auto's video decides. */
@@ -55,6 +57,56 @@ class AaScreensTapTest {
             for (t in listOf(10_100L, 10_200L, 10_300L)) watch.look(PictureLook.Kind.MENU, t)
             assertEquals("$x,$y", AaScreen.MENU, watch.screen.value)
         }
+    }
+
+    /** Whether a tap at ([x], [y]) with Spotify in front was taken as one on a shortcut of the side bar; [side] is what a look of the picture saw of the bar before it. */
+    private fun shortcut(x: Int, y: Int, vararg side: Boolean?): Boolean {
+        val watch = spotifyShown(look = null)
+        side.forEachIndexed { i, atRight -> watch.look(PictureLook.Kind.UNSURE, 9_000L + i, atRight = atRight) }
+        // The media shortcut goes by the last look: a lit picture (Spotify's), one look of which changes no screen.
+        watch.look(PictureLook.Kind.MAP, 9_500)
+        AaScreens.tapSent(x, y, nowMs = 10_000)
+        return watch.appsPending.value
+    }
+
+    @Test
+    fun `with the bar seen at the right, the shortcuts are there and the left edge is picture`() {
+        for (y in listOf(191, 273)) {
+            assertTrue("right $y", shortcut(750, y, true))
+            assertFalse("left $y", shortcut(45, y, true))
+        }
+    }
+
+    @Test
+    fun `with the bar seen at the left, or not seen yet, the shortcuts are at the left`() {
+        for (y in listOf(198, 275)) {
+            for (side in listOf(false, null)) {
+                assertTrue("$side left $y", shortcut(45, y, side))
+                assertFalse("$side right $y", shortcut(755, y, side))
+            }
+        }
+    }
+
+    @Test
+    fun `a look that does not recognise the bar keeps the side, and one at the other side changes it`() {
+        assertTrue(shortcut(750, 191, true, null))
+        assertFalse(shortcut(45, 198, true, null))
+        assertTrue(shortcut(45, 198, true, false))
+        assertFalse(shortcut(750, 191, true, false))
+        assertTrue(shortcut(750, 191, false, true))
+    }
+
+    @Test
+    fun `the side is forgotten with the session, with the bar switched off, and a look of before the session says nothing`() {
+        val watch = AaScreens.watch
+        for (forget in listOf<() -> Unit>({ AaScreens.projection(false) }, { AaScreens.projectionStarting() }, { watch.barOff() })) {
+            watch.look(PictureLook.Kind.MAP, 9_000, atRight = true)
+            assertEquals(true, watch.barAtRight)
+            forget()
+            assertNull(watch.barAtRight)
+        }
+        watch.look(PictureLook.Kind.MAP, 9_000, since = watch.epoch - 1, atRight = true)
+        assertNull(watch.barAtRight)
     }
 
     @Test
