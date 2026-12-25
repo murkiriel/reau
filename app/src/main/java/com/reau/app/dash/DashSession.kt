@@ -1838,6 +1838,7 @@ class DashSession(
             )
         } else {
             acceptedName = ssid
+            sock.dashAnswered()
             Log.i(TAG, "Authenticated ✓")
             com.reau.app.data.RideDiagnostics.log("auth", DashReadiness.keyLine(MonotonicClock.nowMs() - burstStartMs, resends))
             com.reau.app.data.RideDiagnostics.log("auth", "authenticated (07 01 01) — entering nav mode")

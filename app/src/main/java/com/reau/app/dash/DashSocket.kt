@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * UDP sockets for the dash, matching better-dash exactly:
  *   TX  – bound to :2000, SO_BROADCAST, sends to 192.168.1.255:2000.
- *         The bike IP is never used for the control plane.
+ *         The dash's own address is used for the control plane only under the trial [DashTrial.DIRECT_COMMANDS], and only once it has answered ([dashAnswered]).
  *   RX  – bound to :2002. Must be open BEFORE the first TX packet, both to
  *         catch the early pubkey reply and because unanswered dash→phone
  *         packets generate ICMP port-unreachable, which confuses the dash's
@@ -49,6 +49,8 @@ class DashSocket(
     // The pacer ([SendPacer], 25/11/2026): no two packets to the dash (RTP and commands together) leave less than 2 ms apart, in every build and for every caller. A test gives one
     // with a clock and a wait of its own.
     internal val pacer: SendPacer = SendPacer(),
+    // Where the control packets go under [DashTrial.DIRECT_COMMANDS]: the dash's own address, the one the video already goes to, on the control port.
+    private val directDest: InetSocketAddress = InetSocketAddress(rtpDest.address, ctrlDest.port),
 ) : AutoCloseable {
     companion object {
         const val DASH_IP    = "192.168.1.1"
@@ -144,6 +146,27 @@ class DashSocket(
 
     /** Taken from the number of a command to the end of its send ([wire]): the numbers leave in the order they were taken. Nothing else is done under it. */
     private val sendLock = Any()
+
+    /** Whether the trial [DashTrial.DIRECT_COMMANDS] was on when this link was opened: a change of it counts from the next link. */
+    private val directAsked = DashTrials.on(DashTrial.DIRECT_COMMANDS)
+
+    /** Whether the commands go to [directDest] now; written under [sendLock] once the link sends, so the packet and its destination go together. */
+    @Volatile private var direct = false
+
+    /** A direct send failed on this link: the commands go as always until it ends. */
+    @Volatile private var directFailed = false
+    private val sentDirect = AtomicInteger()
+
+    /**
+     * The dash has answered on this link (it confirmed the session's key): with the trial on, the commands go to its own address from here on. The greeting and the
+     * key, before it, always go as ever, so the trial never keeps a dash from answering.
+     */
+    fun dashAnswered() {
+        if (!directAsked || directFailed || direct) return
+        direct = true
+        val to = directDest.address.hostAddress
+        RideDiagnostics.log("dash", "direct commands: from now on they go to the dash's own address $to, not to the whole network")
+    }
 
     /** Test-only: called right after a command takes its number and before it is sent, under [sendLock] (null in the app), to hold a send there. */
     @Volatile internal var testOnlyAfterSeq: (() -> Unit)? = null
@@ -260,18 +283,48 @@ class DashSocket(
             // Once more, as near the send as it goes: a loss that came while the packet waited for its turn.
             if (networkGone) return droppedForNetwork()
             try {
-                txSocket.send(DatagramPacket(numbered, numbered.size, ctrlDest.address, ctrlDest.port))
+                if (direct) sendDirect(numbered) else sendTo(numbered, ctrlDest)
             } catch (e: Exception) {
                 failure = e
             }
             numbered
         }
+        if (directFailed) tellDirectFailed()
         failure?.let {
             sendFailed(it)
             return null
         }
         stats?.blackBox?.command(pkt) // the flight recorder, after the send and outside its try: a note must never be taken for a failed send
         return pkt
+    }
+
+    private fun sendTo(packet: ByteArray, dest: InetSocketAddress) = txSocket.send(DatagramPacket(packet, packet.size, dest.address, dest.port))
+
+    /**
+     * One command to the dash's own address. A send that fails there ends the trial for this link and the same packet goes as always, so nothing is lost to it; what
+     * the usual way also fails at is thrown, and counted as ever.
+     */
+    @Suppress("TooGenericExceptionCaught") // whatever the direct send throws, the usual way is tried
+    private fun sendDirect(packet: ByteArray) {
+        try {
+            sendTo(packet, directDest)
+            sentDirect.incrementAndGet()
+        } catch (e: Exception) {
+            if (isMainThreadViolation(e)) throw e
+            direct = false
+            directFailed = true
+            directFailure.set(NetworkBlock.describe(e))
+            sendTo(packet, ctrlDest)
+        }
+    }
+
+    /** The failure that ended the direct commands of this link, until it is told. */
+    private val directFailure = java.util.concurrent.atomic.AtomicReference<String?>()
+
+    /** The line of the log for a direct send that failed, once, out of [sendLock]. */
+    private fun tellDirectFailed() {
+        val why = directFailure.getAndSet(null) ?: return
+        RideDiagnostics.warn("dash", "direct commands failed ($why): the commands go to the whole network again until this link ends")
     }
 
     /**
@@ -507,6 +560,7 @@ class DashSocket(
     internal fun testOnlyCtrlDest(): InetSocketAddress = ctrlDest
     internal fun testOnlyBoundTo(): List<InetAddress> = listOf(txSocket, rxSocket, rtpSocket).map { it.localAddress }
     internal fun testOnlyRtpDest(): InetSocketAddress = rtpDest
+    internal fun testOnlyDirectDest(): InetSocketAddress = directDest
 
     override fun close() {
         Log.d(TAG, "Sockets closed")
@@ -519,6 +573,10 @@ class DashSocket(
                     "dash",
                     "after the dash's network was gone: ${droppedControl.get()} commands and ${droppedVideo.get()} video packets dropped, none sent",
                 )
+            }
+            if (directAsked) {
+                val end = if (directFailed) "failed and went back to the whole network" else "did not fail"
+                RideDiagnostics.log("dash", "direct commands: ${sentDirect.get()} sent to the dash's own address on this link, the direct send $end")
             }
         }
         strays.summary()?.let { com.reau.app.data.RideDiagnostics.log("dash", it) }
