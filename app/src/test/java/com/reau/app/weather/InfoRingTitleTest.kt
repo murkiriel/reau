@@ -82,7 +82,7 @@ class InfoRingTitleTest {
     ): List<String> = titlePages(f, options, place, units, air, phone).mapNotNull { InfoRingTitle.text(it, words(folder)) }
 
     /** What a new install ticks: the rain, the wind and the storm (the ring's own default is every kind). */
-    private val factory = RingOptions(data = RingData.DEFAULT)
+    private val factory = RingOptions(data = RingData.RAIN.bit or RingData.WIND.bit or RingData.STORM.bit)
 
     private fun everything() = RingOptions(data = RingData.ALL)
 

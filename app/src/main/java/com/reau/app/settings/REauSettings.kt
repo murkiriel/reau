@@ -347,7 +347,7 @@ data class REauSettings(
     val infoRing: Boolean = true,
     /**
      * With the info ring: which of its data it may say (bits of [com.reau.app.weather.RingData]). All of them by default since 21/11/2026 (the owner's
-     * phone's settings made the defaults); from 12/11/2026 it was only the rain, the wind and the thunder ([com.reau.app.weather.RingData.DEFAULT]).
+     * phone's settings made the defaults); from 12/11/2026 it was only the rain, the wind and the thunder.
      */
     val infoRingData: Int = com.reau.app.weather.RingData.ALL,
     /** With the info ring: it turns from one page to the next every [infoRingSeconds] (on), or stays on the most urgent one (off). */

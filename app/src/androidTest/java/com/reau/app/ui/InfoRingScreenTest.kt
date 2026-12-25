@@ -37,8 +37,9 @@ class InfoRingScreenTest {
     @get:Rule val compose = createComposeRule()
 
     // Every card is on by default since 21/11/2026 (InfoRingDefaultCardsTest); the boxes start here from the three of 12/11/2026
-    // (RingData.DEFAULT), so that a ticked and an unticked box are both on the screen.
-    private var settings by mutableStateOf(PlanSettings.PLAN.copy(useLocation = false, infoRingData = RingData.DEFAULT))
+    // (rain, wind and thunder), so that a ticked and an unticked box are both on the screen.
+    private val three = RingData.RAIN.bit or RingData.WIND.bit or RingData.STORM.bit
+    private var settings by mutableStateOf(PlanSettings.PLAN.copy(useLocation = false, infoRingData = three))
 
     @Before
     fun setUp() {
@@ -100,7 +101,7 @@ class InfoRingScreenTest {
         // At first only the rain, the wind and the thunder are ticked (12/11/2026); the other cards are there, off, one tick away.
         for (data in RingData.entries) {
             val box = compose.onNodeWithTag("info_ring_data_${data.name.lowercase()}").performScrollTo()
-            if (RingData.shown(RingData.DEFAULT, data)) box.assertIsOn() else box.assertIsOff()
+            if (RingData.shown(three, data)) box.assertIsOn() else box.assertIsOff()
         }
         compose.onNodeWithTag("info_ring_data_none").assertDoesNotExist()
     }
@@ -116,7 +117,7 @@ class InfoRingScreenTest {
             compose.onNodeWithTag("info_ring_data_$tag").performScrollTo().assertIsOff()
         }
         compose.onNodeWithTag("info_ring_data_uv").performClick()
-        assertEquals(RingData.DEFAULT or RingData.UV.bit, settings.infoRingData)
+        assertEquals(three or RingData.UV.bit, settings.infoRingData)
         compose.onNodeWithTag("info_ring_data_uv").assertIsOn()
     }
 
@@ -125,11 +126,11 @@ class InfoRingScreenTest {
         settings = settings.copy(infoRing = true)
         compose.waitForIdle()
         compose.onNodeWithTag("info_ring_data_rain").performScrollTo().performClick()
-        assertEquals(RingData.DEFAULT and RingData.RAIN.bit.inv(), settings.infoRingData)
+        assertEquals(three and RingData.RAIN.bit.inv(), settings.infoRingData)
         compose.onNodeWithTag("info_ring_data_rain").assertIsOff()
         compose.onNodeWithTag("info_ring_data_wind").assertIsOn()
         compose.onNodeWithTag("info_ring_data_rain").performClick()
-        assertEquals(RingData.DEFAULT, settings.infoRingData)
+        assertEquals(three, settings.infoRingData)
     }
 
     @Test

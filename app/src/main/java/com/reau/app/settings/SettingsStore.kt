@@ -64,7 +64,7 @@ class SettingsStore(
     }
 
     /**
-     * From 12/11/2026 to 21/11/2026 the info ring started with three cards (rain, wind and thunder; [com.reau.app.weather.RingData.DEFAULT]),
+     * From 12/11/2026 to 21/11/2026 the info ring started with three cards (rain, wind and thunder),
      * and a phone saved before that with "every card" was moved to the three once. Since 21/11/2026 every card is the default again (the owner's
      * phone's settings made the defaults), so nothing is moved any more: the rider's cards are left as they are and only the mark is written, as
      * before, so the setting is never touched by this again.
