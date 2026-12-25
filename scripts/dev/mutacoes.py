@@ -859,7 +859,7 @@ MUTATIONS = [
     ("P11q DashSession: rejeição depois da chave confirmada recomeça a troca (A-03)", MAIN + "dash/DashSession.kt",
      "val lateRejection = authConfirmed && ", "val lateRejection = false && ", ["DashSessionFakeDashTest"]),
     ("P11s DashSession: a capa do álbum volta para dentro do monitor (A-14)", MAIN + "dash/DashSession.kt",
-     "        val cover = synchronized(this) { sendCardsHeld(sock) }\n        cover?.let { sendCover(sock, it) }\n",
+     "        val cover = synchronized(this) { sendCardsHeld(sock) }\n        cover?.let {\n            sendCover(sock, it)\n            coverAgainLater(sock, it)\n        }\n",
      "        synchronized(this) { sendCardsHeld(sock)?.let { sendCover(sock, it) } }\n", ["DashSessionFakeDashTest"]),
     ("P11r ProjectionController: uma nova tentativa velha ainda dispara", MAIN + "service/ProjectionController.kt",
      "            if (mine == retryNumber) {\n                val grace = quietGraceMs()", "            if (true) {\n                val grace = quietGraceMs()", ["ProjectionControllerTest", "ProjectionControllerStoppingTest"]),
@@ -21441,6 +21441,14 @@ MUTATIONS += [
      "            sock.dashAnswered()\n", "", ["DashSessionDirectCommandsTest"]),
     ("Painel comandos diretos: o pacote do envio direto que falha se perde", MAIN + "dash/DashSocket.kt",
      "            sendTo(packet, ctrlDest)\n        }", "        }", ["DashSocketDirectTest"]),
+    ("Painel capa duas vezes: com a chave desligada a capa sai de novo", MAIN + "dash/DashSession.kt",
+     "        if (!DashTrials.on(DashTrial.COVER_TWICE)) return\n", "", ["DashSessionCoverTwiceTest"]),
+    ("Painel capa duas vezes: a segunda vai mesmo com outra música", MAIN + "dash/DashSession.kt",
+     "&& songNow == song && samePicture(slices)", "&& samePicture(slices)", ["DashSessionCoverTwiceTest"]),
+    ("Painel capa duas vezes: a segunda vai durante uma chamada", MAIN + "dash/DashSession.kt",
+     "musicShown && callerName == null && songNow", "musicShown && songNow", ["DashSessionCoverTwiceTest"]),
+    ("Painel capa duas vezes: a segunda sai logo atrás da primeira", MAIN + "dash/DashSession.kt",
+     "            delay(timing.coverAgainMs)\n", "", ["DashSessionCoverTwiceTest"]),
 ]
 
 # Fila 0.5.1: as chaves de teste do painel em Ajustes → Avançado (desligadas até o piloto ligar, nenhuma na versão publicada, valendo desde a partida e a cada gravação).
