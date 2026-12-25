@@ -20937,6 +20937,20 @@ MUTATIONS += [
      '        sides?.batteryFallingOnCable(low.fallingOnCable)\n', '', ["BatteryLowIsWiredTest"]),
     ('Item 42: as telas do Pod não leem a queda com o cabo', MAIN + "service/PodSides.kt",
      'it.charging, fallingOnCable)', 'it.charging)', ["BatteryLowIsWiredTest"]),
+    ('Item 41: a tela cheia preta não avisa', MAIN + "ui/PodNotices.kt",
+     'black -> PodNotice.BLACK', 'false -> PodNotice.BLACK', ["PodBlackScreenTest"]),
+    ('Item 41: a reconexão rápida pisca o aviso', MAIN + "ui/PodNotices.kt",
+     'podAaAway(p) && gone -> PodBlack(', 'podAaAway(p) -> PodBlack(', ["PodBlackScreenTest"]),
+    ('Item 41: o conserto guiado pisca na reconexão', MAIN + "ui/PodNotices.kt",
+     'podAaAway(p) && gone && p.repairAlarm', 'p.repairAlarm', ["PodBlackScreenTest"]),
+    ('Item 41: o "sem imagem" da tela inicial não vai à tela cheia', MAIN + "ui/PodNotices.kt",
+     'p.podNoVideoAlarm -> PodBlack(', 'false -> PodBlack(', ["PodBlackScreenTest"]),
+    ('Item 41: sessão sem quadros novos conta como parada', MAIN + "ui/PodNotices.kt",
+     'p.podNoVideoAlarm -> PodBlack(', 'p.aaNoVideo -> PodBlack(', ["PodBlackScreenTest"]),
+    ('Item 41: a espera não recomeça quando a sessão volta', MAIN + "ui/PodNotices.kt",
+     '        gone = false\n        if (away) {', '        if (away) {', ["PodNoticesWiredTest"]),
+    ('Item 41: o aviso sai sem esperar', MAIN + "ui/PodNotices.kt",
+     '            delay(AA_GONE_AFTER_MS)\n', '', ["PodNoticesWiredTest"]),
 ]
 
 

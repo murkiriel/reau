@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,15 +35,19 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
+import com.reau.app.aa.AaLinkState
 import com.reau.app.pod.PodRoute
 import com.reau.app.pod.PodRouteNow
+import com.reau.app.service.Phase
 import com.reau.app.service.PodLink
+import com.reau.app.service.Projection
 import com.reau.app.service.ProjectionService
 import com.reau.app.ui.components.StatusKind
 import com.reau.app.ui.components.WarningCard
 import com.reau.app.video.PodOrientation
 import com.reau.app.video.PodVideo
 import com.reau.app.video.PodVideoNow
+import kotlinx.coroutines.delay
 
 /** What to say of the reserve picture (the plan B, [com.reau.app.service.PodVideoFallback]): what happened and what to do; the advice to turn the phone on its side only where it was chosen upright. The cause is not known. */
 @Composable
@@ -64,18 +69,51 @@ internal fun PodFallbackWarning() {
     }
 }
 
-/** The one notice over the full screen at a time, in the order of what matters: with room for one, a large font still keeps its button on the screen. */
-internal enum class PodNotice { ROTATION, FALLBACK, WAITING }
+/** Why the full screen has no picture, as the home screen says it: [text], after Android Auto's name when [named] (the words of its link alone do not say whose). */
+internal data class PodBlack(val text: Int, val named: Boolean = false)
+
+/** Android Auto has no session in a running Pod mode. It may be a reconnect of seconds: it is said only after [AA_GONE_AFTER_MS] ([podBlack]'s `gone`). */
+internal fun podAaAway(p: Projection): Boolean = p.phase == Phase.RUNNING && p.podMode && p.androidAuto != AaLinkState.ACTIVE
 
 /**
- * Which notice is up: a position the system does not follow ([disobeyed]), then the reserve picture ([fallback]), each until the rider closes it, then the route that waits for its distance, which says
+ * What to say of a black full screen, or null: Android Auto away for long enough ([gone]), or the home screen's "no picture" ([Projection.podNoVideoAlarm]). Frames that stop coming are no sign:
+ * Android Auto sends none while its screen does not change.
+ */
+internal fun podBlack(p: Projection, gone: Boolean): PodBlack? = when {
+    podAaAway(p) && gone && p.repairAlarm -> PodBlack(R.string.headline_android_auto_repair)
+    podAaAway(p) && gone -> PodBlack(ScreenText.androidAuto(p.androidAuto), named = true)
+    p.podNoVideoAlarm -> PodBlack(R.string.headline_android_auto_no_video)
+    else -> null
+}
+
+/** [podBlack] now, with the wait of an Android Auto that is away counted here: it starts over each time the session comes back. */
+@Composable
+private fun rememberPodBlack(p: Projection): PodBlack? {
+    val away = podAaAway(p)
+    var gone by remember { mutableStateOf(false) }
+    LaunchedEffect(away) {
+        gone = false
+        if (away) {
+            delay(AA_GONE_AFTER_MS)
+            gone = true
+        }
+    }
+    return podBlack(p, gone)
+}
+
+/** The one notice over the full screen at a time, in the order of what matters: with room for one, a large font still keeps its button on the screen. */
+internal enum class PodNotice { ROTATION, BLACK, FALLBACK, WAITING }
+
+/**
+ * Which notice is up: a position the system does not follow ([disobeyed]), then a picture that is gone ([black], which goes away by itself), then the reserve picture ([fallback]), each until the rider closes it, then the route that waits for its distance, which says
  * something only while the Pod is [PodLink.READY] (with it lost or asking for its PIN the Pod is not waiting for a distance) and goes away by itself.
  */
-@Suppress("LongParameterList") // the two notices with their closing, and the route with the Pod's link
+@Suppress("LongParameterList") // the two notices with their closing, the black picture, and the route with the Pod's link
 internal fun podNotice(
-    disobeyed: Boolean, rotationClosed: Boolean, fallback: Boolean, fallbackClosed: Boolean, route: PodRoute, pod: PodLink,
+    disobeyed: Boolean, rotationClosed: Boolean, fallback: Boolean, fallbackClosed: Boolean, route: PodRoute, pod: PodLink, black: Boolean = false,
 ): PodNotice? = when {
     disobeyed && !rotationClosed -> PodNotice.ROTATION
+    black -> PodNotice.BLACK
     fallback && !fallbackClosed -> PodNotice.FALLBACK
     route == PodRoute.WAITING_DISTANCE && pod == PodLink.READY -> PodNotice.WAITING
     else -> null
@@ -92,8 +130,13 @@ internal fun rememberPodNotice(disobeyed: Boolean): PodNoticeShown? {
     val projection by ProjectionService.projection.collectAsStateWithLifecycle()
     var rotationClosed by remember(disobeyed) { mutableStateOf(false) }
     var fallbackClosed by rememberSaveable { mutableStateOf(false) }
-    return when (podNotice(disobeyed, rotationClosed, plan?.fallback == true, fallbackClosed, route, projection.pod)) {
+    val black = rememberPodBlack(projection)
+    return when (podNotice(disobeyed, rotationClosed, plan?.fallback == true, fallbackClosed, route, projection.pod, black != null)) {
         PodNotice.ROTATION -> PodNoticeShown(stringResource(R.string.pod_rotation_ignored), "pod_screen_rotation") { rotationClosed = true }
+        PodNotice.BLACK -> black?.let {
+            val said = stringResource(it.text)
+            PodNoticeShown(if (it.named) "${stringResource(R.string.side_label_android_auto)}: $said" else said, "pod_screen_black", null)
+        }
         PodNotice.FALLBACK -> plan?.let { PodNoticeShown(fallbackText(it), "pod_screen_fallback") { fallbackClosed = true } }
         PodNotice.WAITING -> PodNoticeShown(stringResource(R.string.headline_pod_waiting), "pod_screen_waiting", null)
         null -> null
@@ -125,6 +168,9 @@ internal fun BoxScope.PodScreenNotices(edge: PodOrientation.BarEdge, thickness: 
         notice.close?.let { close -> TextButton(close, Modifier.testTag("${notice.tag}_close")) { Text(stringResource(R.string.action_understood)) } }
     }
 }
+
+/** How long Android Auto has to be away before the full screen says so: longer than the dial after a change of the USB (3 s of settling and the handshake). */
+internal const val AA_GONE_AFTER_MS = 6_000L
 
 private val GAP = 12.dp
 private val WIDTH = 420.dp
