@@ -19820,7 +19820,7 @@ MUTATIONS += [
     ("Pod ausente: a entrada no relógio não muda o estado", _PAM, "why == state.podFailure && lostAt == state.podLostAtMs", "why == state.podFailure", _PAT),
     ("Pod ausente: o STANDBY não é dito como sem ligação", MAIN + "service/PodLinks.kt", "onClock = state == PodState.STANDBY", "onClock = false", _PAT),
     ("Sinais do piloto: o fim da rota conta como sinal", _PA,
-     'if (guidance.active && startedOrMoved', 'if (startedOrMoved', _PAT),
+     '        if (!guidance.active) return\n', '', _PAT + ["PodRouteSignsTest"]),
     ("Sinais do piloto: sem chamada também conta", _PA, "if (on) touched()", "touched()", _PAT),
     ("Sinais do piloto: a chamada tocando não conta", _PA, "audioMode == AudioManager.MODE_RINGTONE || ", "", _PAT),
     ("Sinais do piloto: a chamada de aplicativo não conta", _PA, " || audioMode == AudioManager.MODE_IN_COMMUNICATION", "", _PAT),
@@ -19879,20 +19879,19 @@ MUTATIONS += [
     ("Pod voltando: o PIN não conta", _PA, " || link == PodLink.PIN_NEEDED", "", _PCK),
     ("Pod voltando: a conexão não conta", _PA, "link == PodLink.CONNECTING || ", "", _PCK),
     ("Rota: os tempos também são sinal", _PA,
-     'before == null || !before.active || moved(before, now)', 'before != now', _PCK),
+     'before == null || !before.active || moved(before, now)', 'before != now', _PCK + ["PodRouteSignsTest"]),
     ("Rota: o começo não é sinal", _PA,
-     'before == null || !before.active || moved(before, now)', 'before != null && moved(before, now)', _PCK),
+     'before == null || !before.active || moved(before, now)', 'before != null && moved(before, now)', _PCK + ["PodRouteSignsTest"]),
     ("Chamada: o Android Auto não marca o sinal na hora", MAIN + "service/PodSides.kt",
      '                PodRiderSigns.shared.caller(caller != null)\n', '', ["PodSidesTest"]),
     ("Chamada: o fim não marca o sinal", MAIN + "service/PodAway.kt",
      'if (present || callerUp) touched()', 'if (present) touched()', ["PodAutoOffTest"]),
     ("Chamada: a marca do Android Auto não vale nada", MAIN + "service/PodAway.kt",
      'if (present || callerUp) touched()', 'if (false) touched()', ["PodAutoOffTest"]),
-    ("Rota: a manobra não é sinal", _PA, "now.maneuverType != before.maneuverType || ", "", _PCK),
-    ("Rota: a saída da rotatória não é sinal", _PA, " || now.roundaboutExitNumber != before.roundaboutExitNumber", "", _PCK),
-    ("Rota: a distância à manobra não é sinal", _PA, "now.distanceToManeuverMeters >= 0 && now.distanceToManeuverMeters != before.distanceToManeuverMeters ||", "", _PCK),
-    ("Rota: a distância total não é sinal", _PA, "now.distanceRemainingMeters >= 0 && now.distanceRemainingMeters != before.distanceRemainingMeters", "false", _PCK),
-    ("Rota: distância desconhecida conta", _PA, "now.distanceToManeuverMeters >= 0 && ", "", _PCK),
+    ("Rota: a manobra não é sinal", _PA, "now.maneuverType != before.maneuverType || ", "", _PCK + ["PodRouteSignsTest"]),
+    ("Rota: a saída da rotatória não é sinal", _PA, " || now.roundaboutExitNumber != before.roundaboutExitNumber", "", _PCK + ["PodRouteSignsTest"]),
+    ("Rota: a distância à manobra não é sinal", _PA, "now.distanceToManeuverMeters >= 0 && now.distanceToManeuverMeters != before.distanceToManeuverMeters", "false", _PCK + ["PodRouteSignsTest"]),
+    ("Rota: distância desconhecida conta", _PA, "now.distanceToManeuverMeters >= 0 && ", "", _PCK + ["PodRouteSignsTest"]),
 ]
 
 # Tripper Pod (23/12/2026): o ajuste e a notificação com as palavras do Pod.
@@ -20993,6 +20992,21 @@ MUTATIONS += [
 MUTATIONS += [
     ("Pod reserva: fechado, o aviso não volta no Ligar seguinte", MAIN + "ui/PodNotices.kt",
      "rememberSaveable(projection.podRunAtMs) {", "rememberSaveable {", ["PodNoticesWiredTest"]),
+]
+
+# Item 45: a rota que só oscila não zera a conta de moto desligada no modo Pod.
+_RG = ["PodRouteSignsTest", "PodAutoOffTest", "PodScreenKeepTest"]
+MUTATIONS += [
+    ("Rota: a oscilação conta como movimento", _PA, "guidance.distanceRemainingMeters >= 0 -> ground.isNew(guidance, now)\n", "guidance.distanceRemainingMeters >= 0 -> startedOrMoved(before, guidance)\n", _RG),
+    ("Rota: sem folga de metros", _PA, "const val WAVER_METERS = 30", "const val WAVER_METERS = 0", _RG),
+    ("Rota: folga de metros grande demais", _PA, "const val WAVER_METERS = 30", "const val WAVER_METERS = 300", _RG),
+    ("Rota: nada é esquecido", _PA, "const val LATELY_MS = 2 * 60_000L", "const val LATELY_MS = 24 * 60 * 60_000L", _RG),
+    ("Rota: esquece em segundos", _PA, "const val LATELY_MS = 2 * 60_000L", "const val LATELY_MS = 20_000L", _RG),
+    ("Rota: o valor dito e mantido envelhece", _PA, "        before?.let { ground.stoodUntil(it, now) }\n", "", _RG),
+    ("Rota: o valor revisto passa a ser a referência de quem rasteja", _PA, "            if (near(scale, meters).isEmpty()) {\n", "            near(scale, meters).forEach { it.atMs = nowMs; marks[marks.indexOf(it)] = Mark(scale, meters, nowMs) }\n            if (near(scale, meters).isEmpty()) {\n", _RG),
+    ("Rota: a volta sem a distância total conta", _PA, "ground.hasTotal(now) -> false", "ground.hasTotal(now) -> startedOrMoved(before, guidance)", _RG),
+    ("Rota: sem distância total nada conta", _PA, "else -> startedOrMoved(before, guidance)\n", "else -> false\n", _RG),
+    ("Rota: a distância à manobra não distingue a manobra", _PA, "Scale(total = false, guidance.maneuverType, guidance.roundaboutExitNumber)", "Scale(total = false)", _RG),
 ]
 
 if __name__ == "__main__":

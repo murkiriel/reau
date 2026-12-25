@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioManager
 import com.reau.app.aa.NavGuidance
 import com.reau.app.util.MonotonicClock
+import kotlin.math.abs
 
 /**
  * How long the Tripper Pod has been away with nothing saying that the rider is there, with no Android in it: the one rule of the pod mode for whatever stops because the bike looks switched off
@@ -63,15 +64,77 @@ internal object PodAway {
 }
 
 /**
+ * The distances a route has been at in the last [LATELY_MS], to tell a bike that covers ground from a route that only wavers: a distance counts as new when it is more than [WAVER_METERS] from every
+ * one remembered. Only the new ones are remembered, so a slow crawl, metre after metre, leaves them behind all the same; a remembered one is kept for as long as the route keeps coming back to it.
+ * The distance in all is one scale; the distance to a maneuver is one for each maneuver (and roundabout exit). Not thread safe: [PodRiderSigns] holds its lock.
+ */
+internal class RouteGround {
+    private data class Scale(val total: Boolean, val maneuver: Int = 0, val exit: Int = 0)
+
+    private class Mark(val scale: Scale, val meters: Int, var atMs: Long)
+
+    private val marks = ArrayList<Mark>()
+
+    /** The distances [guidance] said were still the route's at [nowMs]: theirs do not age while nothing else is said. */
+    fun stoodUntil(guidance: NavGuidance, nowMs: Long) {
+        for ((scale, meters) in distancesOf(guidance)) near(scale, meters).forEach { it.atMs = nowMs }
+    }
+
+    /** Takes the distances of [guidance]; true when any of them is new. */
+    fun isNew(guidance: NavGuidance, nowMs: Long): Boolean {
+        forget(nowMs)
+        var new = false
+        for ((scale, meters) in distancesOf(guidance)) {
+            if (near(scale, meters).isEmpty()) {
+                marks += Mark(scale, meters, nowMs)
+                new = true
+            }
+        }
+        return new
+    }
+
+    /** Whether a distance in all was the route's lately. */
+    fun hasTotal(nowMs: Long): Boolean {
+        forget(nowMs)
+        return marks.any { it.scale.total }
+    }
+
+    private fun forget(nowMs: Long) {
+        marks.removeAll { nowMs - it.atMs > LATELY_MS }
+    }
+
+    private fun near(scale: Scale, meters: Int) = marks.filter { it.scale == scale && abs(it.meters - meters) <= WAVER_METERS }
+
+    private fun distancesOf(guidance: NavGuidance): List<Pair<Scale, Int>> = listOf(
+        Scale(total = true) to guidance.distanceRemainingMeters,
+        Scale(total = false, guidance.maneuverType, guidance.roundaboutExitNumber) to guidance.distanceToManeuverMeters,
+    ).filter { it.second >= 0 }
+
+    companion object {
+        /** A change of this many metres or less is the GPS wavering. Small on purpose: a bike that creeps in a queue covers it within a minute or two. */
+        const val WAVER_METERS = 30
+
+        /**
+         * How long a distance is remembered after the route was last at it: far longer than the seconds of a wavering or of a recalculation, and short enough that a rider who goes back the
+         * way they came is seen again within half of it, well under the shortest time of the turn off by itself (5 minutes).
+         */
+        const val LATELY_MS = 2 * 60_000L
+    }
+}
+
+/**
  * The last sign that the rider is there, for [PodAway], on [MonotonicClock]; written and read from any thread. A sign of an earlier run does no harm: it is older than the run it would count in.
  * - A touch on any screen or dialog of REau ([touched]).
- * - An active route that starts, or whose maneuver or distance (to the maneuver, or in all) changes ([guidance]). The time of arrival and the time left change by themselves with the bike
- *   standing, and are no sign. Android Auto's last guidance stays "active" for as long as nothing else is said, so a route forgotten on a parked bike holds nothing after the limit.
+ * - A route that moves ([guidance]). With the distance in all said, that is a distance (in all, or to a maneuver) the route has not been at lately ([RouteGround]): a few metres to and fro
+ *   around a parked bike and a route that goes back and forth between two states are no sign. With no distance in all there is no telling them apart, and the sign is the older, wider one:
+ *   an active route that starts, or whose maneuver or distance changes. The time of arrival and the time left change by themselves with the bike standing, and are never one. Android Auto's
+ *   last guidance stays "active" for as long as nothing else is said, so a route forgotten on a parked bike holds nothing after the limit.
  * - A call: ringing, or going on ([call], looked at each time the rule is asked; [caller], told at once by Android Auto). No speed of its own: the only one the app has without a permission is worked out from the route's distance.
  */
 internal class PodRiderSigns(private val clockMs: () -> Long = MonotonicClock::nowMs) {
     @Volatile private var lastMs: Long? = null
     private var route: NavGuidance? = null
+    private val ground = RouteGround()
 
     fun touched() {
         lastMs = clockMs()
@@ -81,15 +144,24 @@ internal class PodRiderSigns(private val clockMs: () -> Long = MonotonicClock::n
     fun guidance(guidance: NavGuidance) {
         val before = route
         route = guidance
-        if (guidance.active && startedOrMoved(before, guidance)) touched()
+        val now = clockMs()
+        // What was said last has stood until now, however long ago it was said.
+        before?.let { ground.stoodUntil(it, now) }
+        if (!guidance.active) return
+        val moved = when {
+            guidance.distanceRemainingMeters >= 0 -> ground.isNew(guidance, now)
+            // A route that was just saying its distance in all and comes back without it (a recalculation, a status on its own) says nothing of the bike.
+            ground.hasTotal(now) -> false
+            else -> startedOrMoved(before, guidance)
+        }
+        if (moved) touched()
     }
 
     private fun startedOrMoved(before: NavGuidance?, now: NavGuidance): Boolean = before == null || !before.active || moved(before, now)
 
     private fun moved(before: NavGuidance, now: NavGuidance): Boolean =
         now.maneuverType != before.maneuverType || now.roundaboutExitNumber != before.roundaboutExitNumber ||
-            now.distanceToManeuverMeters >= 0 && now.distanceToManeuverMeters != before.distanceToManeuverMeters ||
-            now.distanceRemainingMeters >= 0 && now.distanceRemainingMeters != before.distanceRemainingMeters
+            now.distanceToManeuverMeters >= 0 && now.distanceToManeuverMeters != before.distanceToManeuverMeters
 
     fun call(on: Boolean) {
         if (on) touched()

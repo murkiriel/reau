@@ -193,7 +193,10 @@ class PodScreenKeepTest {
         assertEquals("a distance that goes unknown is no movement", false, said(exit.copy(distanceToManeuverMeters = -1)))
         assertEquals("nor the one in all", false, said(exit.copy(distanceToManeuverMeters = -1, distanceRemainingMeters = -1)))
         assertEquals("the end", false, said(com.reau.app.aa.NavGuidance.INACTIVE))
-        assertTrue("a route that starts again", said(route))
+        assertEquals("back on the same ground at once is a route that wavers, not one that moves", false, said(route))
+        said(com.reau.app.aa.NavGuidance.INACTIVE)
+        now += RouteGround.LATELY_MS
+        assertTrue("a route that starts again later", said(route))
     }
 
     @Test

@@ -174,6 +174,36 @@ class PodAutoOffTest {
     }
 
     @Test
+    fun `a route forgotten with the metres wavering turns it off at the rider's time`() {
+        val ride = Ride()
+        ride.linkWithScreen()
+        ride.die()
+        val lost = ride.rig.clock.nowMs
+        val waver = listOf(0, 12, -9, 4, 21, -6, 15, -14, 8)
+        repeat(300) {
+            val off = waver[it % waver.size]
+            ride.signs.guidance(NavGuidance(active = true, distanceToManeuverMeters = 340 + off, distanceRemainingMeters = 12_480 + off))
+            ride.run(5_000L)
+        }
+        assertEquals(listOf(20), ride.told)
+        assertTrue("${ride.stoppedAtMs} from $lost", checkNotNull(ride.stoppedAtMs) - lost in 19 * MINUTE..21 * MINUTE)
+    }
+
+    @Test
+    fun `a bike creeping in traffic with the pod dead is never turned off`() {
+        val ride = Ride(minutes = 5)
+        ride.linkWithScreen()
+        ride.die()
+        var meters = 6_000
+        repeat(180) {
+            ride.signs.guidance(NavGuidance(active = true, distanceToManeuverMeters = meters - 500, distanceRemainingMeters = meters))
+            meters -= 12
+            ride.run(30_000L)
+        }
+        assertTrue("an hour and a half at walking pace and less", ride.running)
+    }
+
+    @Test
     fun `the touch and the call start the count again, and a call going on holds it`() {
         val ride = Ride(minutes = 5)
         ride.linkWithScreen()
