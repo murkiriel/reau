@@ -17,6 +17,8 @@ protobuf = "4.33.6"
 # 2.6.1: the 2.5.3 native library does not load on a phone with 16 KB pages (scripts/elf_16kb_check.py, run by apk_audit.py), 2.6.x's does. The real
 # Android Auto accepted it in the lite edition, which ran it first. Not 2.7+: it offers a post-quantum group by default (see aa/TlsGroups.kt). Plan 20, item 1.
 conscrypt = "2.6.1"
+# The version the Compose BOM and AndroidX already bring into the APK: declared because the code imports it, not to move it.
+coroutines = "1.9.0"
 detekt = "1.23.8"
 # Coverage-guided fuzzing of the byte parsers, in the JVM unit tests only (never in an APK): Jazzer 0.30.0 (Apache-2.0, 24/02/2026) runs on JUnit 5, so the
 # unit tests run on the JUnit Platform with the vintage engine for the JUnit 4 ones.
@@ -44,6 +46,8 @@ androidx-compose-material3 = { group = "androidx.compose.material3", name = "mat
 protobuf-java = { group = "com.google.protobuf", name = "protobuf-java", version.ref = "protobuf" }
 # The TLS engine the Android Auto handshake runs on.
 conscrypt-android = { group = "org.conscrypt", name = "conscrypt-android", version.ref = "conscrypt" }
+# The coroutines of the app (the -android artifact gives Dispatchers.Main and brings the core one).
+kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 # Static analysis, run as a stand-alone CLI by the `detekt` task (app/build.gradle.kts); never part of the APK.
 detekt-cli = { group = "io.gitlab.arturbosch.detekt", name = "detekt-cli", version.ref = "detekt" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

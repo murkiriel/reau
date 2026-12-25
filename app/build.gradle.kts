@@ -216,6 +216,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.kotlinx.coroutines.android)
     implementation(libs.protobuf.java)
     implementation(libs.conscrypt.android)
     testImplementation(libs.junit)
