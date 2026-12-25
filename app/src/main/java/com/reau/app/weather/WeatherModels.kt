@@ -1,6 +1,8 @@
 // The forecast's data classes and its parser ([WeatherParser]); [WeatherCondition] has the dash's icon.
 package com.reau.app.weather
 
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import org.json.JSONObject
 
 /**
@@ -73,11 +75,28 @@ data class PointForecast(
     /** The place's offset from UTC in seconds, fixed through the answer (`timezone=auto`); null when the answer did not say. */
     val utcOffsetSeconds: Int? = null,
 ) {
-    /** The highest UV index of the day it is at the place now; null when the forecast has no entry for that date (an old one never passes another day's off as today's). */
-    fun uvIndexMaxToday(nowMs: Long = System.currentTimeMillis()): Double? {
-        val date = WeatherNight.placeNow(utcOffsetSeconds, nowMs).toLocalDate().toString()
-        return daily.firstOrNull { it.dateIso == date }?.uvIndexMax
+    /** The entry of the date it is at the place now; null when the forecast has none (an old one never passes another day's off as today's). */
+    fun today(nowMs: Long = System.currentTimeMillis()): DailyWeather? {
+        val date = dateAtPlace(nowMs)
+        return daily.firstOrNull { it.dateIso == date }
     }
+
+    /** The highest UV index of [today]. */
+    fun uvIndexMaxToday(nowMs: Long = System.currentTimeMillis()): Double? = today(nowMs)?.uvIndexMax
+
+    /** The days from today on at the place (ISO dates sort as text); what is past is left out. */
+    fun daysFromToday(nowMs: Long = System.currentTimeMillis()): List<DailyWeather> {
+        val date = dateAtPlace(nowMs)
+        return daily.filter { it.dateIso >= date }
+    }
+
+    /** The hours from the one it is at the place on; one whose time is not a time is left out. */
+    fun hoursFromNow(nowMs: Long = System.currentTimeMillis()): List<HourlyWeather> {
+        val from = WeatherNight.placeNow(utcOffsetSeconds, nowMs).truncatedTo(ChronoUnit.HOURS)
+        return hourly.filter { runCatching { !LocalDateTime.parse(it.timeIso).isBefore(from) }.getOrDefault(false) }
+    }
+
+    private fun dateAtPlace(nowMs: Long): String = WeatherNight.placeNow(utcOffsetSeconds, nowMs).toLocalDate().toString()
 }
 
 /**

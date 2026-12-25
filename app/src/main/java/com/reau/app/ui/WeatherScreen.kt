@@ -76,7 +76,6 @@ import com.reau.app.weather.WeatherUnits
 import com.reau.app.weather.WeatherWanting
 import com.reau.app.weather.windPointIndex
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.format.TextStyle
 
 /**
@@ -140,13 +139,14 @@ private fun WeatherContent(enabled: Boolean, onToggle: (Boolean) -> Unit, pod: B
         val offset = snapshot.forecast.utcOffsetSeconds
         val nowAtNight = WeatherNight.isNight(WeatherNight.placeNow(offset), snapshot.forecast.daily, place, offset)
         NowGroup(now, u, nowAtNight)
-        HoursGroup(snapshot.forecast.hourly, u) { WeatherNight.isNight(it, snapshot.forecast.daily, place, offset) }
-        DaysGroup(snapshot.forecast.daily, u)
-        ChartGroup(snapshot.forecast.daily, u)
+        HoursGroup(snapshot.forecast.hoursFromNow(), u) { WeatherNight.isNight(it, snapshot.forecast.daily, place, offset) }
+        val days = snapshot.forecast.daysFromToday()
+        DaysGroup(days, u)
+        ChartGroup(days, u)
         WindGroup(now, u)
         UvGroup(snapshot.forecast.uvIndexMaxToday())
         snapshot.air?.let { AirGroup(it) }
-        SunMoonGroup(snapshot.forecast.daily.firstOrNull())
+        SunMoonGroup(snapshot.forecast.today())
         OpenMeteoCredit()
     }
 }
@@ -401,8 +401,7 @@ private fun RainPill(pill: RainAmount.Pill, tag: String) {
 /** The next [HOURS_SHOWN] hours from this one on, one under another (the times are the place's own); [atNight] says whether an hour is at night. */
 @Composable
 private fun HoursGroup(hourly: List<HourlyWeather>, u: WeatherUnits, atNight: (String) -> Boolean) {
-    val from = LocalDateTime.now().withMinute(0).withSecond(0).withNano(0)
-    val hours = hourly.filter { runCatching { !LocalDateTime.parse(it.timeIso).isBefore(from) }.getOrDefault(false) }.take(HOURS_SHOWN)
+    val hours = hourly.take(HOURS_SHOWN)
     if (hours.isEmpty()) return
     ForecastGroup(
         stringResource(R.string.weather_hours),
@@ -438,7 +437,7 @@ private fun DaysGroup(daily: List<DailyWeather>, u: WeatherUnits) {
     )
 }
 
-/** The whole forecast's highs and lows as two lines (the 14-day chart). */
+/** The highs and lows from today to the forecast's end as two lines (the 14-day chart). */
 @Composable
 private fun ChartGroup(daily: List<DailyWeather>, u: WeatherUnits) {
     if (daily.size < 2) return
