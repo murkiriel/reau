@@ -1667,6 +1667,10 @@ MUTATIONS = [
      "heardFromDash && weakLink(rssiDbm) ->", "weakLink(rssiDbm) ->", ["DashFailureTruthTest"]),
     ("authTimeoutReason: o sinal fraco ainda manda conferir o nome", MAIN + "dash/DashSession.kt",
      "heardFromDash && weakLink(rssiDbm) ->", "heardFromDash && weakLink(null) ->", ["DashFailureTruthTest"]),
+    ("authTimeoutReason: o nome que o painel já aceitou ainda é culpado", MAIN + "dash/DashSession.kt",
+     "nameAccepted = ssid == acceptedName,", "nameAccepted = false,", ["DashSessionAcceptedNameTest"]),
+    ("authTimeoutReason: o nome aceito vale para outro nome de Wi-Fi", MAIN + "dash/DashSession.kt",
+     "nameAccepted = ssid == acceptedName,", "nameAccepted = acceptedName != null,", ["DashSessionAcceptedNameTest"]),
     # ── ramo do painel (08/11/2026): milhas e pés, volume e rumo no batimento, escrita das unidades do painel, 09/05 ──
     ("Painel milhas: o limite entre pés e décimos de milha sobe 100 pés", MAIN + "dash/nav/AaManeuvers.kt",
      "return if (feet <= FEET_LIMIT) {", "return if (feet <= FEET_LIMIT + 100) {", ["ImperialDistanceTest"]),

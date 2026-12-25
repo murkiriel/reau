@@ -76,6 +76,9 @@ class FakeDashPeer(
     @Volatile var rejectFirstKey = false
     private var keyAttempts = 0
 
+    /** A session key that gets no answer, neither 07 01 01 nor a rejection, as at 10:54 on 22/12/2026. */
+    @Volatile var ignoreSessionKeys = false
+
     /** The first this many greetings (the burst's 08 04, "send me your RSA public key") are ignored, as the real dash did at
      *  12:00:34 on 20/10/2026 (the key came only with a later burst) — for the session's burst resends. */
     @Volatile var ignoreFirstGreetings = 0
@@ -222,6 +225,7 @@ class FakeDashPeer(
 
     private fun onSessionKey(ciphertext: ByteArray) {
         keyAttempts++
+        if (ignoreSessionKeys) return
         if (rejectFirstKey && keyAttempts == 1) {
             send(K1GPacket.tlv(0x07, 0x01, 0x00))   // rejected — DashAuth.reset() + resend authRequest
             return

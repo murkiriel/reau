@@ -142,6 +142,8 @@ class DashSession(
     @Volatile private var socket: DashSocket? = null
     private var auth: DashAuth? = null
     @Volatile private var authConfirmed = false
+    // The Wi-Fi name inside the last session key the dash accepted, kept from one connection to the next: what proves that name right ([authTimeoutReason]).
+    @Volatile private var acceptedName: String? = null
     @Volatile private var authRetries = 0
     // The dash's own 10 s mark (09 06 55) seen while authenticating: when, counted from the first burst (-1 = not yet), and whether it
     // has made the burst go out again (once a session) and is waiting to be sent by the authentication loop.
@@ -1807,10 +1809,12 @@ class DashSession(
                     resends = resends, noticeAfterMs = clockNoticeAfterMs,
                     rssiDbm = linkProbe(linkNetwork)?.rssiDbm, packets = rxPackets,
                     waitedMs = MonotonicClock.nowMs() - burstStartMs,
+                    nameAccepted = ssid == acceptedName,
                 ),
                 mine,
             )
         } else {
+            acceptedName = ssid
             Log.i(TAG, "Authenticated ✓")
             com.reau.app.data.RideDiagnostics.log("auth", DashReadiness.keyLine(MonotonicClock.nowMs() - burstStartMs, resends))
             com.reau.app.data.RideDiagnostics.log("auth", "authenticated (07 01 01) — entering nav mode")
@@ -2849,6 +2853,8 @@ class DashSession(
          * only on a link that was good: ride log of 05/11/2026 07:13:21, -80 dBm and 3 packets in 15 s, told the rider to check the name of a dash that
          * was on and right ([rssiDbm], [packets] and [waitedMs] say how weak the link was; the defaults say nothing, as before). "The link is weak" and "move the phone
          * closer" are said only with a signal that IS weak; a dash that nearly stopped on a good signal is told as that ([quietDash]).
+         * The name goes inside the session key (with the AES key, under the dash's public key), so only the dash's 07 01 01 proves it: sending the key proves nothing.
+         * Once the dash has accepted this name ([nameAccepted]), the name is not blamed (ride of 22/12/2026: the key went and no answer came).
          */
         @Suppress("LongParameterList") // the facts of one verdict
         internal fun authTimeoutReason(
@@ -2860,6 +2866,7 @@ class DashSession(
             rssiDbm: Int? = null,
             packets: Int = Int.MAX_VALUE,
             waitedMs: Long = AUTH_TIMEOUT,
+            nameAccepted: Boolean = false,
         ): String = when {
             heardFromDash && weakLink(rssiDbm) ->
                 "Auth timed out — the dash answered but the link is weak (" +
@@ -2877,6 +2884,9 @@ class DashSession(
                     "even after the burst was sent again $resends times" +
                     (if (noticeAfterMs >= 0) "; its own 10 s mark (09 06 55) came ${noticeAfterMs / 1_000} s after the first burst" else "") +
                     ". $DIGITAL_HINT"
+            heardFromDash && nameAccepted ->
+                "Auth timed out — the dash answered but did not accept this time (no 07 01 01). " +
+                    "It had already accepted this Wi-Fi name, so this is not a wrong name. REau tries again by itself. $DIGITAL_HINT"
             heardFromDash ->
                 "Auth timed out — the dash answered but never accepted (no 07 01 01). " +
                     "Check SSID matches '${DashSsid.maskSsid(ssid)}'. $DIGITAL_HINT"
