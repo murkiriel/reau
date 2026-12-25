@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import android.view.Surface
 import com.reau.app.settings.REauSettings
 import com.reau.app.video.PodOrientation
 
@@ -41,6 +42,10 @@ internal class PodRotationGuard(private val limit: Int = MAX_ASKS) {
 
         /** Whether a display of [width]x[height] pixels, as it is shown now, is on its side; null when the size says nothing. */
         fun landscapeOf(width: Int, height: Int): Boolean? = if (width <= 0 || height <= 0 || width == height) null else width > height
+
+        /** Whether the display's natural position (rotation 0) is on its side, from how it is shown now ([shownLandscape]) at [rotation]; false, a phone's, when either says nothing. */
+        fun naturalLandscapeOf(shownLandscape: Boolean?, rotation: Int?): Boolean =
+            shownLandscape != null && rotation != null && shownLandscape != (rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270)
     }
 }
 

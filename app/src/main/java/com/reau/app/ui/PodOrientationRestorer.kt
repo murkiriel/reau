@@ -13,6 +13,9 @@ internal interface OrientationHost {
     /** The display's rotation as it really is (`Display.getRotation()`), null when it cannot be read. */
     fun rotation(): Int?
 
+    /** Whether the display's natural position is on its side ([PodOrientation.naturalLandscape]). */
+    val naturalLandscape: Boolean get() = false
+
     /** Whether the activity is finishing or destroyed: nothing is written to it then. */
     val gone: Boolean
 
@@ -28,6 +31,7 @@ internal class ActivityHost(private val activity: Activity) : OrientationHost {
             activity.requestedOrientation = value
         }
     override fun rotation(): Int? = readRotation(activity.window.decorView)
+    override val naturalLandscape: Boolean get() = readNaturalLandscape(activity.window.decorView)
     override val gone: Boolean get() = activity.isFinishing || activity.isDestroyed
     override var cutoutMode: Int?
         get() = activity.window?.attributes?.layoutInDisplayCutoutMode
@@ -83,7 +87,7 @@ internal class PodOrientationRestore(private val later: Later) {
         cancel()
         // An activity that is finishing or gone is written to by nobody.
         if (host.gone) return
-        val plan = PodOrientation.restorePlan(saved ?: PodOrientation.Saved(PodOrientation.RESTORED, null), host.rotation())
+        val plan = PodOrientation.restorePlan(saved ?: PodOrientation.Saved(PodOrientation.RESTORED, null), host.rotation(), host.naturalLandscape)
         if (saved == null || plan.hold == null || !hold) {
             host.requestedOrientation = plan.finally
             return

@@ -127,7 +127,7 @@ class PodFullScreenGuardsTest {
         assertTrue("top = if (edge == PodOrientation.BarEdge.TOP) thickness else 0.dp, bottom = if (edge == PodOrientation.BarEdge.BOTTOM) thickness else 0.dp," in gap)
         assertFalse("the gap has no system bar in it", "pads" in gap)
         assertTrue("the display's turns are followed through the display service", "DisplayManager.DisplayListener" in screen && "registerDisplayListener(listener, Handler(Looper.getMainLooper()))" in screen)
-        assertTrue("PodOrientation.barEdgeNow(orientation, rotation, now - requestedAt, sinceChange)" in screen)
+        assertTrue("PodOrientation.barEdgeNow(orientation, seen, now - requestedAt, sinceChange)" in screen)
     }
 
     @Test

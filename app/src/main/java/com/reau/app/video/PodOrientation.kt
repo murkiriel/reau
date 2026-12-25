@@ -14,6 +14,9 @@ import android.view.Surface
  *
  * Upright positions ask Android Auto for an upright frame (720x1280), on-its-side ones for a landscape frame (1280x720) with its margin on the height. The fixed bar of the screen sits at the edge of the
  * phone's natural top ([barEdge]), where the camera's cutout is, so it covers the cutout and the picture never lies under it.
+ *
+ * On a display whose natural position is on its side (tablets, some foldables) `Display.getRotation()` numbers the positions otherwise: a rotation that was read goes through [phoneRotation] before it is
+ * compared with [displayRotation].
  */
 enum class PodOrientation(
     val degrees: Int,
@@ -70,6 +73,13 @@ enum class PodOrientation(
         fun lockFor(rotation: Int?): Int? = entries.firstOrNull { it.displayRotation == rotation }?.activityOrientation
 
         /**
+         * The system's [rotation] in the numbers of a phone, the ones of [displayRotation]: itself on a display that is naturally upright. On a [naturalLandscape] one Android's default is upright at 270, on its
+         * side at 0, upside down at 90 and on the other side at 180: one quarter turn behind. Anything that is not one of the four stays as it is.
+         */
+        fun phoneRotation(rotation: Int?, naturalLandscape: Boolean): Int? =
+            if (naturalLandscape && rotation != null && rotation in Surface.ROTATION_0..Surface.ROTATION_270) (rotation + 1) % entries.size else rotation
+
+        /**
          * What the activity had on the way in, kept to be given back: its own request ([found], `Activity.requestedOrientation`) and the rotation the display had ([rotation]). A [found] that is one of this screen's
          * own locks (the system keeps it across a process that died) is not the activity's request: it gives back the fixed [RESTORED] and the upright rotation, never what was found.
          */
@@ -80,8 +90,8 @@ enum class PodOrientation(
          * and that request would not itself take it there, the activity is held at the fixed orientation of that rotation ([Restore.hold]) until the display is there ([holdOver]). An unspecified request alone does not
          * bring a display that was turned by the lock back: the system waits for the sensor, and the home screen stayed on its side until the phone was turned (seen on a phone, position 90).
          */
-        fun restorePlan(saved: Saved, rotationNow: Int?): Restore {
-            val hold = lockFor(saved.rotation)?.takeIf { rotationNow != saved.rotation && it != saved.requested }
+        fun restorePlan(saved: Saved, rotationNow: Int?, naturalLandscape: Boolean = false): Restore {
+            val hold = lockFor(phoneRotation(saved.rotation, naturalLandscape))?.takeIf { rotationNow != saved.rotation && it != saved.requested }
             return Restore(hold, saved.requested)
         }
 

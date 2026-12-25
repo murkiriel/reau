@@ -15985,7 +15985,7 @@ MUTATIONS += [
     ('Pod detalhes: segura a atividade mesmo com o display onde estava', PORI,
      'rotationNow != saved.rotation && it != saved.requested', 'it != saved.requested', RESTORE),
     ('Pod detalhes: segura sempre em pé e não na rotação de antes', PORI,
-     'lockFor(saved.rotation)?.takeIf', 'ActivityInfo.SCREEN_ORIENTATION_PORTRAIT.takeIf', RESTORE),
+     'lockFor(phoneRotation(saved.rotation, naturalLandscape))?.takeIf', 'ActivityInfo.SCREEN_ORIENTATION_PORTRAIT.takeIf', RESTORE),
     ('Pod detalhes: segura quando o pedido já é o fixo', PORI,
      ' && it != saved.requested', '', RESTORE),
     ('Pod detalhes: o pedido final não é o de antes', PORI,
@@ -21117,6 +21117,20 @@ MUTATIONS += [
     ("Pod barra: sem plano não vê o recorte", MAIN + "ui/PodBarGeometry.kt", "plan?.barPx ?: PodVideoPlan.barThickness(phone)", "plan?.barPx ?: 0", _PB),
     ("Pod barra: o plano não vale", MAIN + "ui/PodBarGeometry.kt", "plan?.barPx ?: PodVideoPlan.barThickness(phone)", "PodVideoPlan.barThickness(phone)", _PB),
     ("Pod barra: a tela só olha o plano", MAIN + "ui/PodAndroidAutoScreen.kt", "podBarPx(plan, phone).toDp()", "(plan?.barPx ?: 0).toDp()", _PB),
+]
+
+# Item 47: a borda da barra e a volta da tela pela posição natural do aparelho (tablets deitados de fábrica).
+_PN = ["PodNaturalOrientationTest"]
+_PNO = MAIN + "video/PodOrientation.kt"
+_PNG = MAIN + "ui/PodRotationGuard.kt"
+MUTATIONS += [
+    ("Pod natural: todo aparelho é celular", _PNG, "shownLandscape != null && rotation != null && shownLandscape !=", "false && shownLandscape !=", _PN),
+    ("Pod natural: a forma vale sem a rotação", _PNG, "shownLandscape != (rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270)", "shownLandscape == true", _PN),
+    ("Pod natural: o giro vai para o outro lado", _PNO, "(rotation + 1) % entries.size", "(rotation + 3) % entries.size", _PN),
+    ("Pod natural: o celular também é girado", _PNO, "if (naturalLandscape && rotation != null", "if (rotation != null", _PN),
+    ("Pod natural: a volta usa o número cru", _PNO, "lockFor(phoneRotation(saved.rotation, naturalLandscape))", "lockFor(saved.rotation)", _PN),
+    ("Pod natural: a barra usa o número cru", MAIN + "ui/PodScreenWindow.kt", "val seen = PodOrientation.phoneRotation(rotation, natural)", "val seen = rotation", _PN),
+    ("Pod natural: a volta não sabe da posição natural", MAIN + "ui/PodOrientationRestorer.kt", "host.rotation(), host.naturalLandscape)", "host.rotation())", _PN),
 ]
 
 if __name__ == "__main__":

@@ -137,18 +137,21 @@ internal fun rememberBarEdge(orientation: PodOrientation, view: android.view.Vie
         refresh()
         onDispose { displays?.unregisterDisplayListener(listener) }
     }
+    // Read with its own rotation at each composition: a foldable's other display may be naturally on its side.
+    val natural = readNaturalLandscape(view)
+    val seen = PodOrientation.phoneRotation(rotation, natural)
     val now = SystemClock.elapsedRealtime()
     val sinceChange = changedAt?.let { now - it }
     // The answer may change with no event: when the wait is over (a maker that ignores a position says nothing). [tick] makes it asked again then, after the display is read once more.
-    LaunchedEffect(orientation, rotation, changedAt) {
-        PodOrientation.barEdgeWaitMs(orientation, rotation, SystemClock.elapsedRealtime() - requestedAt, changedAt?.let { SystemClock.elapsedRealtime() - it })
+    LaunchedEffect(orientation, seen, changedAt) {
+        PodOrientation.barEdgeWaitMs(orientation, seen, SystemClock.elapsedRealtime() - requestedAt, changedAt?.let { SystemClock.elapsedRealtime() - it })
             ?.let {
                 delay(it)
                 refresh()
                 tick++
             }
     }
-    return remember(orientation, rotation, tick, changedAt) { PodOrientation.barEdgeNow(orientation, rotation, now - requestedAt, sinceChange) }
+    return remember(orientation, seen, tick, changedAt) { PodOrientation.barEdgeNow(orientation, seen, now - requestedAt, sinceChange) }
 }
 
 /** The display the view's window is on (the default one before its window is up). */
@@ -260,7 +263,7 @@ private fun PodRotationWatch(orientation: PodOrientation, hold: PodScreenHold?, 
 
 /** Whether the display the view's window is on is shown on its side now, from its real size (the whole display, whatever share of it the window has); null when none says. */
 @Suppress("DEPRECATION") // the display's real size, the one way on every Android version REau runs on
-private fun readLandscape(view: android.view.View): Boolean? = runCatching {
+internal fun readLandscape(view: android.view.View): Boolean? = runCatching {
     val size = android.graphics.Point()
     view.context.applicationContext.getSystemService(DisplayManager::class.java)?.getDisplay(displayIdOf(view))?.getRealSize(size)
     PodRotationGuard.landscapeOf(size.x, size.y)
