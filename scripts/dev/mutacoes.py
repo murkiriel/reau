@@ -1776,15 +1776,15 @@ MUTATIONS = [
     # Os quatro experimentos da conexão (Configurações > Conexão experimental), todos desligados por padrão.
     # O vídeo recebido como o painel o recebe (RtpSink): as regras do RTP conferidas pacote a pacote.
     ("RTP no sumidouro: a sequência não sobe", MAIN + "dash/video/RtpPacketizer.kt",
-     "        seq = (seq + 1) and 0xFFFF\n", "", ["RtpSinkTest"]),
+     "fun takeSeq(): Int = seq.getAndIncrement() and 0xFFFF", "fun takeSeq(): Int = seq.get() and 0xFFFF", ["RtpSinkTest"]),
     ("RTP no sumidouro: a fatia do FU-A passa do limite do pacote", MAIN + "dash/video/RtpPacketizer.kt",
      "minOf(MAX_PAYLOAD - 2, remaining)", "minOf(MAX_PAYLOAD, remaining)", ["RtpSinkTest"]),
     ("RTP no sumidouro: a última fatia não leva o bit de fim", MAIN + "dash/video/RtpPacketizer.kt",
      "(if (isLast)  0x40 else 0) or nalType", "nalType", ["RtpSinkTest"]),
     ("RTP no sumidouro: o relógio do vídeo é de 9 kHz", MAIN + "dash/video/RtpPacketizer.kt",
-     "(tsBase + wallClockMs * 90L)", "(tsBase + wallClockMs * 9L)", ["RtpSinkTest"]),
+     "(numbers.tsBase + ms * 90L)", "(numbers.tsBase + ms * 9L)", ["RtpSinkTest"]),
     ("RTP no sumidouro: cada pacote leva um identificador de origem novo", MAIN + "dash/video/RtpPacketizer.kt",
-     "val s = ssrc.toLong() and 0xFFFFFFFFL", "val s = rng.nextInt().toLong() and 0xFFFFFFFFL", ["RtpSinkTest"]),
+     "val s = numbers.ssrc.toLong() and 0xFFFFFFFFL", "val s = java.util.Random().nextInt().toLong() and 0xFFFFFFFFL", ["RtpSinkTest"]),
     # O que há por trás de cada byte de seta (GlyphEvidenceTest): visto no painel ou só travado.
     ("Setas: a balsa e a passagem de nível saem da lista do cartão de depuração", MAIN + "dash/nav/DashManeuverGlyphs.kt",
      "0x3D, 0x3E, 0x3F, SIGNAL_LOST, 0x46, 0x50,", "0x3D, SIGNAL_LOST, 0x46, 0x50,", ["GlyphEvidenceTest"]),
@@ -21453,6 +21453,19 @@ MUTATIONS += [
      "if (chosen) on + trial else on - trial", "on + trial", ["DashTrialsSettingTest"]),
     ("Testes do painel: as linhas servem também ao Pod", MAIN + "ui/DashTrialRows.kt",
      "ModeRow(trial.key, Serves.DASH)", "ModeRow(trial.key, Serves.BOTH)", ["SettingsByPanelTest"]),
+]
+
+# Painel, chave "numeração contínua do vídeo" (DashTrial.VIDEO_NUMBERS).
+_VN = ["VideoNumbersTrialTest"]
+_RTP = MAIN + "dash/video/RtpPacketizer.kt"
+MUTATIONS += [
+    ("Numeração contínua: continua de uma ligação para outra", _RTP, "last.takeIf { carryOn && this.link == link }", "last.takeIf { carryOn }", _VN),
+    ("Numeração contínua: vale com a chave desligada", _RTP, "last.takeIf { carryOn && this.link == link }", "last.takeIf { this.link == link }", _VN),
+    ("Numeração contínua: o vídeo feito com a chave desligada não é lembrado", _RTP, "        last = numbers\n", "        if (carryOn) last = numbers\n", _VN),
+    ("Numeração contínua: o tempo pode voltar", _RTP, "maxOf(0L, it + 1 - wallClockMs)", "0L", _VN),
+    ("Numeração contínua: a primeira imagem repete o tempo da última", _RTP, "it + 1 - wallClockMs", "it - wallClockMs", _VN),
+    ("Numeração contínua: o serviço ignora a ligação", MAIN + "service/LiveSides.kt", "rtpContinuity.start(built, carryOn)", "rtpContinuity.start(0, carryOn)", _VN),
+    ("Numeração contínua: o laço ignora a chave", MAIN + "stream/VideoLoop.kt", "dash.rtpStart(trials.videoNumbers)", "dash.rtpStart(true)", _VN),
 ]
 
 if __name__ == "__main__":

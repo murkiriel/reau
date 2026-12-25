@@ -5,6 +5,8 @@ import com.reau.app.data.RideDiagnostics
 import com.reau.app.dash.BitrateMode
 import com.reau.app.dash.DashConfig
 import com.reau.app.dash.DashHeard
+import com.reau.app.dash.video.RtpContinuity
+import com.reau.app.dash.video.RtpNumbers
 import com.reau.app.dash.RtpSendTime
 import com.reau.app.dash.video.BigFrames
 import com.reau.app.dash.video.DashEncoder
@@ -76,6 +78,9 @@ internal class VideoLoop(
     /** What the loop needs of the dash session. */
     interface Dash {
         fun sendRtp(packet: ByteArray)
+
+        /** What a new stream's packets are numbered from: with [carryOn], those of the stream before on the same link, if there was one. */
+        fun rtpStart(carryOn: Boolean): RtpContinuity.Start = RtpContinuity.Start(RtpNumbers(), continued = false)
 
         /** A packet of a big frame ("Conter quadros grandes"): to leave [extraGapNs] later than the pacer's gap after the packet before it; the default sends it as any other. */
         fun sendRtp(packet: ByteArray, extraGapNs: Long) = sendRtp(packet)
@@ -217,6 +222,7 @@ internal class VideoLoop(
 
     private var encoder: DashEncoder? = null
     private var output: RtpOutput? = null
+    private var numbers: RtpNumbers? = null
     private var recorder: H264Recorder? = null
     private var governor: StreamGovernor? = null
     private var poller: ScheduledExecutorService? = null
@@ -234,6 +240,9 @@ internal class VideoLoop(
 
     // One regulator for the whole stream, shared by every encoder it builds (a rebuilt one goes on from the factor the first learned); made by [start] from the setting.
     private var keyframeCap = KeyframeCap(enabled = false)
+
+    // What is being tried on the dash in this stream, read once by [start]: a switch moved while it runs counts from the next stream.
+    private var trials = VideoTrials()
 
     // The contained transitions of the stream (R01), one for all its encoders like the regulator: the windows of the floor and of the gradual refresh and the record of the keyframes they made.
     private var transitions = TransitionGuard()
@@ -253,6 +262,7 @@ internal class VideoLoop(
     @Synchronized
     fun start(): Boolean {
         if (governor != null) return true
+        trials = VideoTrials.now()
         keyframeCap = KeyframeCap(settings.keyframeCap)
         transitions = TransitionGuard()
         nextOpeningKind = settings.openingKind
@@ -277,6 +287,7 @@ internal class VideoLoop(
             H264Recorder(it, settings.recordFrames, H264Recorder.nameFor(System.currentTimeMillis()), settings.recordRolling, log)
         }
         val w = newWatch().also { watch = it }
+        val rtp = dash.rtpStart(trials.videoNumbers).also { numbers = it.numbers }
         val out = RtpOutput(
             tap = rec?.let { r -> { nal, key, ptsMs -> timedRecord(w, r, nal, key, ptsMs) } },
             onKeyframe = ::keyframeWentOut,
@@ -284,6 +295,7 @@ internal class VideoLoop(
             onFrame = dash::frameSent,
             log = log,
             sendSpaced = spacedSender(g),
+            rtp = rtp,
             sendRtp = { packet ->
                 dash.sendRtp(packet)
                 packetOut(g)
@@ -299,8 +311,7 @@ internal class VideoLoop(
         recorder = rec
         encoder = fresh
         governor = g
-        log(startLine(g, ceiling))
-        log(containLine(settings.containBigFrames))
+        logStart(g, ceiling, rtp)
         stats?.panelStarted()
         stats?.stream(settings.bitrateMode, g.keyframeSec, fixed = true)
         apply(g.start(SystemClock.elapsedRealtime()))
@@ -359,6 +370,13 @@ internal class VideoLoop(
     private fun panelHeardAgoMs(): Long? {
         val now = MonotonicClock.nowMs()
         return if (DashHeard.wifiLostAgoMs(now) != null) null else DashHeard.agoMs(now)
+    }
+
+    /** What the ride log says of a stream that starts: its line, "Conter quadros grandes" and what is being tried on the dash. */
+    private fun logStart(g: StreamGovernor, ceiling: Int, rtp: RtpContinuity.Start) {
+        log(startLine(g, ceiling))
+        log(containLine(settings.containBigFrames))
+        log(trials.startLine(rtp))
     }
 
     /** The ride log's line of the stream's start: the pace, the profiles, the picture, the bitrate, the keyframe, and (R01, R86) whether "Vídeo mais forte" is in force and the kind of the opening. */
@@ -536,6 +554,8 @@ internal class VideoLoop(
         val held = output?.heldBack ?: 0
         val withheld = output?.idrWithheld ?: 0
         log("video loop stop ($held frames held back before a keyframe, $withheld keyframes withheld for lack of SPS/PPS$gaps)")
+        numbers?.let { log("rtp numbers at the stop: next sequence ${it.nextSeq}") }
+        numbers = null
         output = null
     }
 

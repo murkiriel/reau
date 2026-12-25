@@ -522,6 +522,9 @@ internal class LiveSides(
     @Volatile private var aaConfig: AaConfig = setup.aaConfig
     @Volatile private var videoSettings: VideoLoop.Settings = setup.video
 
+    // The numbers of the video's packets from one loop to the next on the same link ([com.reau.app.dash.DashTrial.VIDEO_NUMBERS]).
+    private val rtpContinuity = com.reau.app.dash.video.RtpContinuity()
+
     // Whether Android Auto's version lets the side bar and its net read this session. Declared before the init block, which follows the bar.
     private val barChoice = com.reau.app.video.BarChoice { setup.aaVersion(context) }
 
@@ -1848,6 +1851,8 @@ internal class LiveSides(
             val dash = object : VideoLoop.Dash {
                 override fun sendRtp(packet: ByteArray) = session.sendRtp(packet)
                 override fun sendRtp(packet: ByteArray, extraGapNs: Long) = session.sendRtp(packet, extraGapNs)
+                // The link is the session this loop was built for: a new one numbers its video afresh.
+                override fun rtpStart(carryOn: Boolean) = rtpContinuity.start(built, carryOn)
                 override fun keyframeSent(bytes: Int, packets: Int) = session.keyframeSent(bytes, packets)
                 // The session this loop was built for: a loop of an earlier session never ends a later one.
                 override fun outputStuck(stalledMs: Long) = session.videoOutputStuck(stalledMs, built)

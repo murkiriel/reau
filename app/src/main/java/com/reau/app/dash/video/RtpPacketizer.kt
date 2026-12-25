@@ -1,6 +1,51 @@
 package com.reau.app.dash.video
 
 import java.util.Random
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * What a stream's packets are numbered from: the sequence, the source id and the time base, drawn at random, and the latest frame time stamped with them. One per stream, unless a stream
+ * goes on with those of the one before it ([RtpContinuity]); two streams may then take numbers from it for a moment (the old encoder's last frame), so what changes is atomic.
+ */
+class RtpNumbers(rng: Random = Random()) {
+    private val seq = AtomicInteger(rng.nextInt(0xFFFF))
+    val ssrc = rng.nextInt()
+    val tsBase = rng.nextInt().toLong() and 0xFFFFFFFFL
+    private val latest = AtomicLong(Long.MIN_VALUE)
+
+    /** The latest frame time stamped, in ms as written in the packets; null before the first packet. */
+    val latestMs: Long? get() = latest.get().takeIf { it != Long.MIN_VALUE }
+
+    /** The sequence number of the next packet (16 bits). */
+    val nextSeq: Int get() = seq.get() and 0xFFFF
+
+    fun takeSeq(): Int = seq.getAndIncrement() and 0xFFFF
+
+    fun stamped(ms: Long) {
+        latest.accumulateAndGet(ms) { a, b -> maxOf(a, b) }
+    }
+}
+
+/**
+ * The numbers of the streams of one projection, by link to the dash: asked to carry on, a stream on the same link as the one before takes its numbers, so the dash sees the next packet
+ * in the sequence; on a new link, or not asked, it takes new ones, as always. The latest are remembered either way, so it can be asked from the next stream on.
+ */
+class RtpContinuity(private val fresh: () -> RtpNumbers = { RtpNumbers() }) {
+    class Start(val numbers: RtpNumbers, val continued: Boolean)
+
+    private var link: Int? = null
+    private var last: RtpNumbers? = null
+
+    @Synchronized
+    fun start(link: Int, carryOn: Boolean): Start {
+        val kept = last.takeIf { carryOn && this.link == link }
+        val numbers = kept ?: fresh()
+        this.link = link
+        last = numbers
+        return Start(numbers, continued = kept != null)
+    }
+}
 
 /**
  * RFC 6184 H.264 RTP packetizer tuned for the dash.
@@ -13,16 +58,19 @@ import java.util.Random
  *  - 90 kHz RTP clock
  *  - Max payload 1380 bytes (avoids IP fragmentation on 192.168.1.x)
  */
-class RtpPacketizer(private val onPacket: (ByteArray) -> Unit) {
+class RtpPacketizer(
+    private val numbers: RtpNumbers = RtpNumbers(),
+    /** The numbers are those of an earlier stream: this one's times go on after that one's, never at or before them. */
+    continued: Boolean = false,
+    private val onPacket: (ByteArray) -> Unit,
+) {
     companion object {
         private const val MAX_PAYLOAD = 1380
         private const val PT = 96
     }
 
-    private val rng = Random()
-    private var seq   = rng.nextInt(0xFFFF)
-    private val ssrc  = rng.nextInt()
-    private val tsBase = rng.nextInt().toLong() and 0xFFFFFFFFL
+    // What is added to this stream's frame times: 0 for new numbers; for continued ones, set by the first frame.
+    private var shiftMs: Long? = if (continued) null else 0L
 
     /**
      * Packetize a single NAL unit.
@@ -31,7 +79,10 @@ class RtpPacketizer(private val onPacket: (ByteArray) -> Unit) {
      * @param wallClockMs monotonic wall clock in milliseconds
      */
     fun packetize(nal: ByteArray, endOfAU: Boolean, wallClockMs: Long) {
-        val ts = (tsBase + wallClockMs * 90L) and 0xFFFFFFFFL
+        val shift = shiftMs ?: (numbers.latestMs?.let { maxOf(0L, it + 1 - wallClockMs) } ?: 0L).also { shiftMs = it }
+        val ms = wallClockMs + shift
+        numbers.stamped(ms)
+        val ts = (numbers.tsBase + ms * 90L) and 0xFFFFFFFFL
         if (nal.size <= MAX_PAYLOAD) {
             emit(nal, marker = endOfAU, ts = ts)
         } else {
@@ -67,19 +118,19 @@ class RtpPacketizer(private val onPacket: (ByteArray) -> Unit) {
         val pkt = ByteArray(12 + payload.size)
         pkt[0] = 0x80.toByte()
         pkt[1] = ((if (marker) 0x80 else 0x00) or (PT and 0x7F)).toByte()
+        val seq = numbers.takeSeq()
         pkt[2] = ((seq shr 8) and 0xFF).toByte()
         pkt[3] = (seq and 0xFF).toByte()
         pkt[4] = ((ts shr 24) and 0xFF).toByte()
         pkt[5] = ((ts shr 16) and 0xFF).toByte()
         pkt[6] = ((ts shr  8) and 0xFF).toByte()
         pkt[7] = (ts and 0xFF).toByte()
-        val s = ssrc.toLong() and 0xFFFFFFFFL
+        val s = numbers.ssrc.toLong() and 0xFFFFFFFFL
         pkt[8]  = ((s shr 24) and 0xFF).toByte()
         pkt[9]  = ((s shr 16) and 0xFF).toByte()
         pkt[10] = ((s shr  8) and 0xFF).toByte()
         pkt[11] = (s and 0xFF).toByte()
         payload.copyInto(pkt, 12)
-        seq = (seq + 1) and 0xFFFF
         onPacket(pkt)
     }
 }

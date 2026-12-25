@@ -3,6 +3,8 @@ package com.reau.app.stream
 import com.reau.app.dash.video.BigFrames
 import com.reau.app.dash.video.FrameNumWatch
 import com.reau.app.dash.video.NalProcessor
+import com.reau.app.dash.video.RtpContinuity
+import com.reau.app.dash.video.RtpNumbers
 import com.reau.app.dash.video.RtpPacketizer
 import com.reau.app.dash.video.SpsReport
 
@@ -11,7 +13,7 @@ import com.reau.app.dash.video.SpsReport
  *
  *     encoder buffer ──▶ KeyframeGate ──▶ NalProcessor ──▶ RtpPacketizer ──▶ [sendRtp]
  *
- * One per stream: a new stream gets a new RTP sequence and source id, and starts with its gate closed. It hears one
+ * One per stream: a new stream gets a new RTP sequence and source id (unless it is given those of the stream before, [rtp]), and starts with its gate closed. It hears one
  * encoder at a time ([switchTo]); what another one still hands over is ignored, so an encoder swap never mixes two
  * encoders' frames. No Android in here: it runs in a plain JVM test with hand-made buffers.
  *
@@ -44,6 +46,8 @@ internal class RtpOutput(
      * the sum, with the network and the video suppression of the socket deciding whether any extra applies). None (the default): nothing waits more than before and nothing is said.
      */
     private val sendSpaced: ((ByteArray, Long) -> Unit)? = null,
+    /** What the stream's packets are numbered from. */
+    private val rtp: RtpContinuity.Start = RtpContinuity.Start(RtpNumbers(), continued = false),
     private val sendRtp: (ByteArray) -> Unit,
 ) {
 
@@ -67,7 +71,7 @@ internal class RtpOutput(
     private var frameFirstPacket = 0
     private var frameFirstNs = NO_PACKET
 
-    private val packetizer = RtpPacketizer { packet ->
+    private val packetizer = RtpPacketizer(rtp.numbers, rtp.continued) { packet ->
         watchGap()
         val spaced = sendSpaced
         // Before the first packet of the frame there is nothing to be further apart from.
