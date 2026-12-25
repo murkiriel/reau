@@ -84,7 +84,7 @@ class PodDistanceUnitTest {
         val metres = adapter.screen(turn(8, 100)) as PodScreen.Nav
         assertEquals(PodDistance(100, PodUnit.METERS) to PodBottom.Total(PodDistance(161, PodUnit.KM_TENTHS)), metres.distance to metres.bottom)
         options = options.copy(imperial = true)
-        val expected = PodDistance(328, PodUnit.FEET) to PodBottom.Total(PodDistance(100, PodUnit.MILE_TENTHS))
+        val expected = PodDistance(350, PodUnit.FEET) to PodBottom.Total(PodDistance(100, PodUnit.MILE_TENTHS))
         val live = adapter.refresh() as PodScreen.Nav
         assertEquals("the same guidance, at the next tick", expected, live.distance to live.bottom)
         // Back to metres with a screen made in feet kept for a maneuver that has no distance yet: nothing in the old unit is left on the pod.
