@@ -31,8 +31,8 @@ class DashTrialsTest {
 
     @Test
     fun `the log says what is being tried, and the keys are all different`() {
-        DashTrials.apply(setOf(DashTrial.COVER_TWICE, DashTrial.VIDEO_NUMBERS), NoTimeTrial.SPACES, debugBuild = true)
-        assertEquals("dash trials on: trial_video_numbers trial_cover_twice trial_no_time=spaces", DashTrials.line())
+        DashTrials.apply(setOf(DashTrial.PICTURE_SOONER, DashTrial.VIDEO_NUMBERS), NoTimeTrial.SPACES, debugBuild = true)
+        assertEquals("dash trials on: trial_video_numbers trial_picture_sooner trial_no_time=spaces", DashTrials.line())
         assertEquals(DashTrial.entries.size, DashTrial.entries.map { it.key }.toSet().size)
     }
 }

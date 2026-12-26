@@ -53,8 +53,8 @@ class DashSessionKeyframeQuietIsWiredTest {
         assertFalse(session.between("fun sendStatusNow()", "The route card sent now").contains("quietBeforeRoutine"))
         // A card sent for the rider's own action goes at once: only the loop above waits, not sendCards itself.
         assertFalse(session.between("private fun sendCardsNow()", "}").contains("quietBeforeRoutine"))
-        // quietBeforeRoutine is called in exactly the five loops, for the card that waited and for the album picture's second send (and defined once).
-        assertEquals(8, Regex("""quietBeforeRoutine\(""").findAll(session).count())
+        // quietBeforeRoutine is called in exactly the five loops and for the card that waited (and defined once).
+        assertEquals(7, Regex("""quietBeforeRoutine\(""").findAll(session).count())
         assertFalse(session.contains("QuietBeforeRoutine"))
     }
 

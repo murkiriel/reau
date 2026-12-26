@@ -342,8 +342,6 @@
     <string name="trial_picture_sooner_sub">Um pacotinho depois de cada imagem, para cortar o atraso no painel</string>
     <string name="trial_direct_commands_title">Comandos direto ao painel (experimental)</string>
     <string name="trial_direct_commands_sub">Vão só para o painel, e não para toda a rede dele</string>
-    <string name="trial_cover_twice_title">Enviar a capa do álbum duas vezes (experimental)</string>
-    <string name="trial_cover_twice_sub">A segunda vez alguns segundos depois, caso um pedaço tenha se perdido no caminho</string>
     <string name="trial_second_keyframe_title">Segunda imagem completa no início (experimental)</string>
     <string name="trial_second_keyframe_sub">Logo depois da primeira, caso ela tenha se perdido no caminho</string>
     <string name="trial_signal_steps_title">Sinal em níveis (experimental)</string>

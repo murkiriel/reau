@@ -332,8 +332,6 @@
     <string name="trial_picture_sooner_sub">Paket kecil setelah setiap gambar, untuk mengurangi keterlambatan di dasbor</string>
     <string name="trial_direct_commands_title">Perintah langsung ke dasbor (eksperimental)</string>
     <string name="trial_direct_commands_sub">Hanya dikirim ke dasbor, bukan ke seluruh jaringannya</string>
-    <string name="trial_cover_twice_title">Kirim sampul album dua kali (eksperimental)</string>
-    <string name="trial_cover_twice_sub">Yang kedua beberapa detik kemudian, kalau ada bagian yang hilang di jalan</string>
     <string name="trial_second_keyframe_title">Gambar penuh kedua di awal (eksperimental)</string>
     <string name="trial_second_keyframe_sub">Segera setelah yang pertama, kalau gambar itu hilang di jalan</string>
     <string name="trial_signal_steps_title">Sinyal bertingkat (eksperimental)</string>

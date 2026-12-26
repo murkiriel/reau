@@ -420,6 +420,7 @@ class SettingsStore(
             remove(OLD_KEY_STRONGER_VIDEO_ON)
             remove(OLD_KEY_REACT_STALLED_OUTPUT)
             remove(OLD_KEY_RAISED_LIMITS)
+            remove(OLD_KEY_TRIAL_COVER_TWICE)
             remove(OLD_KEY_PACE_PACKETS)
             remove(OLD_KEY_SEND_ON_CHANGE)
             remove(OLD_KEY_LIGHT_VIDEO)
@@ -720,6 +721,8 @@ class SettingsStore(
         private const val KEY_CONTAIN_BIG_FRAMES = "contain_big_frames"
         /** The switch of "Aumentar os limites do painel" (25/12/2026 to 26/12/2026), taken out: never read, and the next save removes it. */
         private const val OLD_KEY_RAISED_LIMITS = "raised_dash_limits"
+        /** The trial "Enviar a capa do álbum duas vezes" (25/12/2026 to 26/12/2026), taken out with the second send: never read, and the next save removes it. */
+        private const val OLD_KEY_TRIAL_COVER_TWICE = "trial_cover_twice"
         /** "Tripper Pod em vez do painel" (11/12/2026), an experiment of the debug build only, off by default. */
         private const val KEY_TRIPPER_POD = "tripper_pod"
         private const val KEY_VIDEO_ENCODER = "video_encoder"

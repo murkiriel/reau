@@ -332,8 +332,6 @@
     <string name="trial_picture_sooner_sub">화면마다 뒤에 작은 패킷을 보내 계기판의 지연을 줄입니다</string>
     <string name="trial_direct_commands_title">계기판에 직접 명령 전송 (실험)</string>
     <string name="trial_direct_commands_sub">네트워크 전체가 아니라 계기판에만 보냅니다</string>
-    <string name="trial_cover_twice_title">앨범 표지 두 번 보내기 (실험)</string>
-    <string name="trial_cover_twice_sub">전송 중 일부가 사라졌을 때를 대비해 몇 초 뒤에 한 번 더 보냅니다</string>
     <string name="trial_second_keyframe_title">시작할 때 두 번째 전체 화면 (실험)</string>
     <string name="trial_second_keyframe_sub">첫 화면이 전송 중 사라졌을 때를 대비해 바로 뒤에 보냅니다</string>
     <string name="trial_signal_steps_title">단계별 신호 (실험)</string>

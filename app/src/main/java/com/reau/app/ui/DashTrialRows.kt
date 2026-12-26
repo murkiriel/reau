@@ -24,7 +24,6 @@ private fun DashTrialSwitch(trial: DashTrial, s: REauSettings, change: (REauSett
         DashTrial.VIDEO_NUMBERS -> R.string.trial_video_numbers_title to R.string.trial_video_numbers_sub
         DashTrial.PICTURE_SOONER -> R.string.trial_picture_sooner_title to R.string.trial_picture_sooner_sub
         DashTrial.DIRECT_COMMANDS -> R.string.trial_direct_commands_title to R.string.trial_direct_commands_sub
-        DashTrial.COVER_TWICE -> R.string.trial_cover_twice_title to R.string.trial_cover_twice_sub
         DashTrial.SECOND_KEYFRAME -> R.string.trial_second_keyframe_title to R.string.trial_second_keyframe_sub
         DashTrial.SIGNAL_STEPS -> R.string.trial_signal_steps_title to R.string.trial_signal_steps_sub
         DashTrial.ROUTE_PLACE -> R.string.trial_route_place_title to R.string.trial_route_place_sub

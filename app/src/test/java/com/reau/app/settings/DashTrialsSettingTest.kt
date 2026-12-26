@@ -49,7 +49,7 @@ class DashTrialsSettingTest {
             assertEquals(choice, DashTrials.noTime)
             assertEquals(emptyList<DashTrial>(), inForce())
         }
-        assertEquals(TrialSet(), TrialSet().with(DashTrial.COVER_TWICE, true).with(DashTrial.COVER_TWICE, false))
+        assertEquals(TrialSet(), TrialSet().with(DashTrial.PICTURE_SOONER, true).with(DashTrial.PICTURE_SOONER, false))
     }
 
     @Test
@@ -79,9 +79,9 @@ class DashTrialsSettingTest {
 
     @Test
     fun `the ride log says which are on, in one plain word each, and a change says from what to what`() {
-        val on = REauSettings(dashTrials = TrialSet(setOf(DashTrial.COVER_TWICE, DashTrial.VIDEO_NUMBERS)), noTimeTrial = NoTimeTrial.SPACES)
-        assertTrue(SettingsInUse.line(on), SettingsInUse.line(on).endsWith(" dashTrials=VIDEO_NUMBERS.COVER_TWICE noTimeTrial=SPACES"))
-        assertEquals(listOf("dashTrials: none -> VIDEO_NUMBERS.COVER_TWICE", "noTimeTrial: AS_NOW -> SPACES"), REauSettings().changesTo(on))
+        val on = REauSettings(dashTrials = TrialSet(setOf(DashTrial.PICTURE_SOONER, DashTrial.VIDEO_NUMBERS)), noTimeTrial = NoTimeTrial.SPACES)
+        assertTrue(SettingsInUse.line(on), SettingsInUse.line(on).endsWith(" dashTrials=VIDEO_NUMBERS.PICTURE_SOONER noTimeTrial=SPACES"))
+        assertEquals(listOf("dashTrials: none -> VIDEO_NUMBERS.PICTURE_SOONER", "noTimeTrial: AS_NOW -> SPACES"), REauSettings().changesTo(on))
     }
 
     @Test

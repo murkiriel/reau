@@ -331,8 +331,6 @@
     <string name="trial_picture_sooner_sub">हर तस्वीर के बाद एक छोटा पैकेट, ताकि डैश पर देरी कम हो</string>
     <string name="trial_direct_commands_title">कमांड सीधे डैश को (प्रायोगिक)</string>
     <string name="trial_direct_commands_sub">ये सिर्फ़ डैश को जाते हैं, उसके पूरे नेटवर्क को नहीं</string>
-    <string name="trial_cover_twice_title">एल्बम कवर दो बार भेजें (प्रायोगिक)</string>
-    <string name="trial_cover_twice_sub">दूसरी बार कुछ सेकंड बाद, अगर कोई हिस्सा रास्ते में खो गया हो</string>
     <string name="trial_second_keyframe_title">शुरुआत में दूसरी पूरी तस्वीर (प्रायोगिक)</string>
     <string name="trial_second_keyframe_sub">पहली के तुरंत बाद, अगर वह रास्ते में खो गई हो</string>
     <string name="trial_signal_steps_title">सिग्नल स्तरों में (प्रायोगिक)</string>

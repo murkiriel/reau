@@ -338,8 +338,6 @@
     <string name="trial_picture_sooner_sub">Un petit paquet après chaque image, pour réduire le retard sur le tableau de bord</string>
     <string name="trial_direct_commands_title">Commandes directes au tableau de bord (expérimental)</string>
     <string name="trial_direct_commands_sub">Elles vont au tableau de bord seul, pas à tout son réseau</string>
-    <string name="trial_cover_twice_title">Envoyer la pochette deux fois (expérimental)</string>
-    <string name="trial_cover_twice_sub">La seconde fois quelques secondes plus tard, si un morceau s\'est perdu en route</string>
     <string name="trial_second_keyframe_title">Deuxième image complète au début (expérimental)</string>
     <string name="trial_second_keyframe_sub">Peu après la première, si elle s\'est perdue en route</string>
     <string name="trial_signal_steps_title">Signal par niveaux (expérimental)</string>

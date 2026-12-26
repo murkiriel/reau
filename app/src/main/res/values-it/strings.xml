@@ -338,8 +338,6 @@
     <string name="trial_picture_sooner_sub">Un piccolo pacchetto dopo ogni immagine, per ridurre il ritardo sul cruscotto</string>
     <string name="trial_direct_commands_title">Comandi diretti al cruscotto (sperimentale)</string>
     <string name="trial_direct_commands_sub">Vanno solo al cruscotto, non a tutta la sua rete</string>
-    <string name="trial_cover_twice_title">Invia due volte la copertina dell\'album (sperimentale)</string>
-    <string name="trial_cover_twice_sub">La seconda volta qualche secondo dopo, se una parte si è persa per strada</string>
     <string name="trial_second_keyframe_title">Seconda immagine completa all\'inizio (sperimentale)</string>
     <string name="trial_second_keyframe_sub">Poco dopo la prima, se si è persa per strada</string>
     <string name="trial_signal_steps_title">Segnale a livelli (sperimentale)</string>

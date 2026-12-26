@@ -335,8 +335,6 @@
     <string name="trial_picture_sooner_sub">Ein kleines Paket nach jedem Bild, um die Verzögerung auf dem Dashboard zu verringern</string>
     <string name="trial_direct_commands_title">Befehle direkt ans Dashboard (experimentell)</string>
     <string name="trial_direct_commands_sub">Sie gehen nur ans Dashboard, nicht an sein ganzes Netzwerk</string>
-    <string name="trial_cover_twice_title">Albumcover zweimal senden (experimentell)</string>
-    <string name="trial_cover_twice_sub">Das zweite Mal einige Sekunden später, falls unterwegs ein Teil verloren ging</string>
     <string name="trial_second_keyframe_title">Zweites Vollbild am Anfang (experimentell)</string>
     <string name="trial_second_keyframe_sub">Kurz nach dem ersten, falls es unterwegs verloren ging</string>
     <string name="trial_signal_steps_title">Signal in Stufen (experimentell)</string>

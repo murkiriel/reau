@@ -328,8 +328,6 @@
     <string name="trial_picture_sooner_sub">ส่งแพ็กเก็ตเล็ก ๆ หลังแต่ละภาพ เพื่อลดความล่าช้าบนหน้าปัด</string>
     <string name="trial_direct_commands_title">ส่งคำสั่งตรงไปที่หน้าปัด (ทดลอง)</string>
     <string name="trial_direct_commands_sub">ส่งไปที่หน้าปัดเท่านั้น ไม่ใช่ทั้งเครือข่าย</string>
-    <string name="trial_cover_twice_title">ส่งปกอัลบั้มสองครั้ง (ทดลอง)</string>
-    <string name="trial_cover_twice_sub">ครั้งที่สองห่างไปไม่กี่วินาที เผื่อบางส่วนหายระหว่างทาง</string>
     <string name="trial_second_keyframe_title">ภาพเต็มภาพที่สองตอนเริ่ม (ทดลอง)</string>
     <string name="trial_second_keyframe_sub">ส่งหลังภาพแรกไม่นาน เผื่อภาพแรกหายระหว่างทาง</string>
     <string name="trial_signal_steps_title">สัญญาณเป็นระดับ (ทดลอง)</string>

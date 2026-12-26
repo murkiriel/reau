@@ -343,8 +343,6 @@
     <string name="trial_picture_sooner_sub">Un paquete pequeño después de cada imagen, para reducir el retraso en el panel</string>
     <string name="trial_direct_commands_title">Comandos directos al panel (experimental)</string>
     <string name="trial_direct_commands_sub">Van solo al panel, no a toda su red</string>
-    <string name="trial_cover_twice_title">Enviar la portada del álbum dos veces (experimental)</string>
-    <string name="trial_cover_twice_sub">La segunda vez unos segundos después, por si una parte se perdió en el camino</string>
     <string name="trial_second_keyframe_title">Segunda imagen completa al inicio (experimental)</string>
     <string name="trial_second_keyframe_sub">Poco después de la primera, por si se perdió en el camino</string>
     <string name="trial_signal_steps_title">Señal por niveles (experimental)</string>

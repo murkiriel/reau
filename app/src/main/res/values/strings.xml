@@ -383,8 +383,6 @@
     <string name="trial_picture_sooner_sub">A small packet after each picture, to cut the delay on the dash</string>
     <string name="trial_direct_commands_title">Commands straight to the dash (experimental)</string>
     <string name="trial_direct_commands_sub">They go to the dash only, not to its whole network</string>
-    <string name="trial_cover_twice_title">Send the album cover twice (experimental)</string>
-    <string name="trial_cover_twice_sub">The second time some seconds later, in case a piece was lost on the way</string>
     <string name="trial_second_keyframe_title">Second full picture at the start (experimental)</string>
     <string name="trial_second_keyframe_sub">Soon after the first, in case it was lost on the way</string>
     <string name="trial_signal_steps_title">Signal in steps (experimental)</string>

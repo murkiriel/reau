@@ -115,8 +115,6 @@ class DashSession(
         val routeCardMs: Long = ROUTE_CARD_MS,
         /** The dash's own 0x0B that comes by itself after the rider's exit is ignored up to this long after it ([RouteHold.releaseAfterQuiet]). */
         val dashOwnOpenQuietMs: Long = RouteHold.DASH_OWN_OPEN_QUIET_MS,
-        /** How long after the album's picture it goes a second time ([DashTrial.COVER_TWICE]). */
-        val coverAgainMs: Long = COVER_AGAIN_MS,
     )
 
     /** What the dash was told in this session and has not forgotten: the commands go only when it changes, and again every 2 s as the reinforcement of a shown field ([SendOnChange]). */
@@ -847,10 +845,7 @@ class DashSession(
     private fun sendCards() {
         val sock = socket ?: return
         val cover = synchronized(this) { sendCardsHeld(sock) }
-        cover?.let {
-            sendCover(sock, it)
-            coverAgainLater(sock, it)
-        }
+        cover?.let { sendCover(sock, it) }
     }
 
     /** [sendCards] under the monitor; the album's slices still to send, if any. */
@@ -907,44 +902,13 @@ class DashSession(
         return slices
     }
 
-    /** The album's slices with a pause between them; [still] is asked before each, and false leaves the rest unsent (false is then the answer). */
-    private fun sendCover(sock: DashSocket, slices: List<ByteArray>, again: String = "", still: () -> Boolean = { true }): Boolean {
+    /** The album's slices with a pause between them. */
+    private fun sendCover(sock: DashSocket, slices: List<ByteArray>) {
         for ((i, slice) in slices.withIndex()) {
             if (i > 0) Thread.sleep(DashCommands.COVER_PAUSE_MS)
-            if (!still()) return false
             runCatching { sock.send(slice) }
         }
-        com.reau.app.data.RideDiagnostics.log("dash", "album picture sent$again in ${slices.size} slices")
-        return true
-    }
-
-    /** The second send of the last picture; the next picture's takes its place. */
-    @Volatile private var coverAgain: Job? = null
-
-    /**
-     * The trial [DashTrial.COVER_TWICE], read as the picture goes: the same slices once more [Timing.coverAgainMs] later, for a slice the dash lost. Only while the
-     * link, the stream, the card, the song and the picture are the same, and no call is on: otherwise nothing, or no more of it.
-     */
-    private fun coverAgainLater(sock: DashSocket, slices: List<ByteArray>) {
-        if (!DashTrials.on(DashTrial.COVER_TWICE)) return
-        val song = songNow
-        coverAgain?.cancel()
-        coverAgain = scope.launch(Dispatchers.IO) {
-            delay(timing.coverAgainMs)
-            quietBeforeRoutine()
-            val still = {
-                socket === sock && _state.value == DashState.STREAMING && musicShown && callerName == null && songNow == song && samePicture(slices)
-            }
-            if (!sendCover(sock, slices, " again", still)) {
-                com.reau.app.data.RideDiagnostics.log("dash", "album picture not sent again: the song, the card or the link changed, or a call is on")
-            }
-        }
-    }
-
-    /** Whether the picture on the card now is the one of [slices]. */
-    private fun samePicture(slices: List<ByteArray>): Boolean {
-        val now = coverSlices ?: return false
-        return now.size == slices.size && now.indices.all { now[it].contentEquals(slices[it]) }
+        com.reau.app.data.RideDiagnostics.log("dash", "album picture sent in ${slices.size} slices")
     }
 
     /**
@@ -3119,8 +3083,6 @@ class DashSession(
         // video rate; if it can run slower, raise this. Was 42 ms (24 Hz) to match the old fixed loop.
         private const val PROJ_HB_MS     = 250L   // 4 Hz — matches FRAME_MS_ACTIVE (the fastest video rate)
         private const val ROUTE_CARD_MS  = 1_000L // 1 Hz keep-alive
-        /** The second send of the album's picture, under its trial: far enough from the first that what spoiled one is over. */
-        private const val COVER_AGAIN_MS = 5_000L
         // While streaming, the dash sends something several times a second (its 1 Hz 0101 heartbeat and the 0C
         // telemetry; frame acks only for the first keyframe). If it all STOPS for this long the dash is gone (out of
         // range / powered off) — but over UDP there's no socket error, so without this watchdog the app streams into

@@ -17,9 +17,6 @@ enum class DashTrial(val key: String) {
     /** The commands go to the dash's own address, not to the whole network. */
     DIRECT_COMMANDS("trial_direct_commands"),
 
-    /** The album cover goes a second time, some seconds after the first. */
-    COVER_TWICE("trial_cover_twice"),
-
     /** A second full picture soon after the first one of a stream. */
     SECOND_KEYFRAME("trial_second_keyframe"),
 
