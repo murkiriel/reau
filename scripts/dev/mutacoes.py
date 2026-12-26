@@ -20085,7 +20085,7 @@ MUTATIONS += [
     ("Wallpaper: o ajuste mudado com o REau ligado só vale no próximo Ligar", MAIN + "service/LiveSides.kt",
      "if (!started || before == null) return remap(fitOf(settings))", "if (setup.card != null || !started || before == null) return remap(fitOf(settings))", ["WallpaperModeIsWiredTest"]),
     ("Wallpaper: um ajuste do Android Auto é aplicado sem Android Auto", MAIN + "service/LiveTuning.kt",
-     "if (wallpaper) it intersect WALLPAPER else it", "it", ["LiveTuningTest"]),
+     "if (!wallpaper) return all", "return all", ["LiveTuningTest"]),
     ("DashSession: a saudação passa por cima da falha que veio antes dela", MAIN + "dash/DashSession.kt",
      "            if (!isCurrent(mine) || !advance(DashState.CONNECTING, DashState.AUTHENTICATING)) return\n",
      "            testOnlyBeforeAdvance?.invoke(DashState.AUTHENTICATING)\n            _state.value = DashState.AUTHENTICATING\n", ["DashSessionStateStepTest"]),
@@ -21878,6 +21878,14 @@ MUTATIONS += [
     ("Calor no ar: o laço não entrega o status", _VL, "                        thermalStatus = status,\n", "", _HP),
     ("Calor no ar: quente na partida fica preso no teto baixo", _VL, "if (heat == null) ThermalCeiling.capFor(status, settings.ceilingFps) else settings.ceilingFps", "ThermalCeiling.capFor(status, settings.ceilingFps)", _HP),
     ("Calor no ar: o ritmo dito é o do status e não o do ar", _VL, "get() = paceOnAir ?: ", "get() = ", _HP),
+]
+
+# "Aumentar os limites do painel" vale na hora também no modo wallpaper (26/12/2026).
+_LT = MAIN + "service/LiveTuning.kt"
+MUTATIONS += [
+    ("Wallpaper: os limites do painel esperam a próxima projeção", _LT, "if (raisedChanged) WALLPAPER + Step.NEW_STREAM else WALLPAPER", "WALLPAPER", ["LiveTuningTest"]),
+    ("Wallpaper: qualquer mudança de vídeo refaz o fluxo", _LT, "if (raisedChanged) WALLPAPER + Step.NEW_STREAM else WALLPAPER", "WALLPAPER + Step.NEW_STREAM", ["LiveTuningTest"]),
+    ("Wallpaper: só ligar os limites vale na hora", _LT, "before.raisedLimitsInUse() != after.raisedLimitsInUse()", "after.raisedLimitsInUse()", ["LiveTuningTest"]),
 ]
 
 

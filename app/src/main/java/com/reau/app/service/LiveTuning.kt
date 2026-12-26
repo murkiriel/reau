@@ -100,13 +100,18 @@ object LiveTuning {
 
     /**
      * What the wallpaper mode takes of a change: what the dash shows besides the picture (the phone's state, the weather, the pages in the title), the joystick's page and the two texts over
-     * the picture. The rest is Android Auto's (its session, the fit, the crop, day and night), the stream's or the browser's, and is read when the next projection starts.
+     * the picture. The rest is Android Auto's (its session, the fit, the crop, day and night), the stream's or the browser's, and is read when the next projection starts. The one exception is
+     * "Aumentar os limites do painel": a change of it is a new stream at once here too, as its chip says (the movement's pace is kept, [com.reau.app.stream.VideoLoop.Settings.forMovingWallpaper]).
      */
     private val WALLPAPER = setOf(Step.JOYSTICK, Step.STATS_OVERLAY, Step.BUTTON_OVERLAY, Step.DASH_EXTRAS)
 
-    /** [steps] of a running projection: all of them with Android Auto, the ones of [WALLPAPER] with the wallpaper on the dash ([wallpaper]). */
-    fun steps(before: REauSettings, after: REauSettings, wallpaper: Boolean): Set<Step> =
-        steps(before, after).let { if (wallpaper) it intersect WALLPAPER else it }
+    /** [steps] of a running projection: all of them with Android Auto, the ones of [WALLPAPER] with the wallpaper on the dash ([wallpaper]), and [Step.NEW_STREAM] for the raised limits there. */
+    fun steps(before: REauSettings, after: REauSettings, wallpaper: Boolean): Set<Step> {
+        val all = steps(before, after)
+        if (!wallpaper) return all
+        val raisedChanged = before.raisedLimitsInUse() != after.raisedLimitsInUse()
+        return all intersect if (raisedChanged) WALLPAPER + Step.NEW_STREAM else WALLPAPER
+    }
 
     private fun webChanged(before: REauSettings, after: REauSettings) =
         before.webView != after.webView || before.webTouch != after.webTouch || before.webAudio != after.webAudio

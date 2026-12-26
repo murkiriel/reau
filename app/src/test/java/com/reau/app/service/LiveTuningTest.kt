@@ -85,6 +85,30 @@ class LiveTuningTest {
         assertEquals("with Android Auto every step goes", LiveTuning.steps(before, androidAuto), LiveTuning.steps(before, androidAuto, wallpaper = false))
     }
 
+    @Test
+    fun `the raised limits are a new stream in the wallpaper mode too, and no other change of the video is`() {
+        val off = before.sanitized(debugBuild = true)
+        val on = off.copy(raisedLimits = true).sanitized(debugBuild = true)
+        assertEquals(setOf(Step.NEW_STREAM), LiveTuning.steps(off, on, wallpaper = true))
+        assertEquals(setOf(Step.NEW_STREAM), LiveTuning.steps(on, off, wallpaper = true))
+        for (other in listOf(off.copy(fpsCeiling = off.fpsCeiling + 2), off.copy(clockSlowPercent = 5), off.copy(streamBitrateBps = 300_000))) {
+            assertEquals(emptySet<Step>(), LiveTuning.steps(off, other, wallpaper = true))
+        }
+        assertEquals("with them on already, another change waits as ever", emptySet<Step>(), LiveTuning.steps(on, on.copy(clockSlowPercent = 5), wallpaper = true))
+    }
+
+    /** The new stream of that change keeps what the moving wallpaper asked, and is made once: `newStream` alone, the movement's own path not being part of a change of settings. */
+    @Test
+    fun `the new stream of the wallpaper keeps the movement's pace and swaps the loop once`() {
+        val off = com.reau.app.stream.VideoLoop.Settings().withRider(before.sanitized(debugBuild = true))
+        assertEquals(12, off.forMovingWallpaper(12, contain = true).ceilingFps)
+        val live = java.io.File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
+        val newStream = live.substringAfter("fun newStream(settings: REauSettings) {").substringBefore("\n        }")
+        assertTrue("videoSettings = riderVideo.forMovingWallpaper(motionFps, motionContained)" in newStream)
+        assertEquals(1, Regex("""loops\.replace""").findAll(newStream).count())
+        assertTrue("followMotion" !in live.substringAfter("fun retune(settings: REauSettings) {").substringBefore("fun newAndroidAutoSession"))
+    }
+
     /** What the dash shows besides the picture is read from the live settings: each is told to the running service. */
     @Test
     fun `the phone status, the album art, the maneuver ring and the weather are told to the running projection`() {
