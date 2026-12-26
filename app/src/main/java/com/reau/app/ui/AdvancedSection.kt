@@ -32,7 +32,7 @@ import com.reau.app.ui.components.hairline
 /**
  * The rows of the group "Avançado" ([AdvancedGroup]), in the order the owner gave (18/12/2026): the Google head unit identity ([GoogleHeadUnit]), the kind of
  * vehicle announced ([AaVehicleChoice], 25/12/2026), "Trocar o recorte automaticamente" ([AutoCropSwitch], 22/12/2026), "Reconhecer o mapa pela barra do Android Auto" ([BarMapSwitch]),
- * "Conter quadros grandes" ([ContainBigFrames]), "Aumentar os limites do painel" ([RaisedDashLimits], the Dev build's alone for now), "Retomar sozinho" ([ResumeAfterKill]) and "Reação ao painel mudo" ([QuietReaction]);
+ * "Conter quadros grandes" ([ContainBigFrames]), "Retomar sozinho" ([ResumeAfterKill]) and "Reação ao painel mudo" ([QuietReaction]);
  * then the dash's trials ([dashTrialRows]). A release shows only five ([Advanced.RELEASE_SHOWN]); the others are not
  * there, and what they do is off whatever a file stored ([REauSettings.resumeAfterKillInUse] and its two sisters). "Conter quadros grandes" keeps its "(experimental)" mark in red, in a release too
  * ([ExperimentalMark]); the identity's, the vehicle's and the crop's have none. In the pod mode ([pod]) the ones that serve both panels (the identity, the vehicle, "Retomar sozinho")
@@ -48,7 +48,6 @@ internal fun advancedRows(
         ModeRow(Advanced.AUTO_CROP, Serves.DASH) { AutoCropSwitch(s, change, mode(Serves.DASH)) },
         ModeRow(Advanced.BAR_MAP, Serves.DASH) { BarMapSwitch(s, change, mode(Serves.DASH)) },
         ModeRow(Advanced.CONTAIN_BIG_FRAMES, Serves.DASH) { ContainBigFrames(s, change, mode(Serves.DASH)) },
-        ModeRow(Advanced.RAISED_LIMITS, Serves.DASH) { RaisedDashLimits(s, change, mode(Serves.DASH)) },
         ModeRow(Advanced.RESUME_AFTER_KILL, Serves.BOTH) { ResumeAfterKill(s, change, mode(Serves.BOTH)) },
         ModeRow(Advanced.QUIET_REACTION, Serves.DASH) { QuietReaction(s, change, mode(Serves.DASH)) },
     ) + dashTrialRows(s, change, mode(Serves.DASH))

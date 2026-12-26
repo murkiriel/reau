@@ -377,10 +377,6 @@
     <string name="contain_big_frames_title">Contain big frames (experimental)</string>
     <string name="contain_big_frames_sub">Small keyframes at the opening; a lower rate after a big P frame, big frames sent with packets further apart</string>
     <string name="contain_big_frames">A test for the bursts that the dash takes badly: on, a stream opens with small keyframes that climb, a P frame over 30 kB makes REau ask the encoder for a lower bitrate for a few seconds, and any frame over 30 kB goes out with its packets further apart. Keyframes keep the usual 16 kB cap, and no frame is dropped or changed. It counts from the next stream; off is as always.</string>
-    <string name="raised_limits_title">Raise the dash\'s limits (experimental)</string>
-    <string name="raised_limits_sub">12 fps, 1024 kbps and keyframes of up to 32 kB, for everything</string>
-    <string name="raised_limits">Sends up to 12 pictures a second, sharper, for everything. On some dashes the bike\'s buttons may stop answering or the picture may freeze. If that happens, turn it off.</string>
-    <string name="raised_limits_locks">Not in use while the dash\'s limits are raised</string>
     <string name="trial_video_numbers_title">Continuous video numbering (experimental)</string>
     <string name="trial_video_numbers_sub">When the video starts again, it goes on counting from where it was, so the first picture is not lost</string>
     <string name="trial_picture_sooner_title">Show each picture sooner (experimental)</string>

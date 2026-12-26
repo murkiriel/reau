@@ -326,10 +326,6 @@
     <string name="contain_big_frames_title">큰 프레임 억제 (실험)</string>
     <string name="contain_big_frames_sub">시작할 때는 작은 키프레임, 큰 P 프레임 뒤에는 낮은 비트레이트, 큰 프레임은 패킷 간격을 벌려 전송</string>
     <string name="contain_big_frames">계기판이 잘 받지 못하는 버스트에 대한 테스트입니다: 켜면 스트림이 작은 키프레임으로 시작해 점점 커지고, 30 kB를 넘는 P 프레임이 나오면 REau가 인코더에 몇 초 동안 더 낮은 비트레이트를 요청하며, 30 kB를 넘는 프레임은 패킷 간격을 벌려 내보냅니다. 키프레임은 평소의 16 kB 한도를 유지하고, 어떤 프레임도 버려지거나 바뀌지 않습니다. 다음 스트림부터 적용되며, 끄면 평소와 같습니다.</string>
-    <string name="raised_limits_title">계기판 한도 높이기 (실험)</string>
-    <string name="raised_limits_sub">모든 화면에 12 fps, 1024 kbps, 최대 32 kB 키프레임</string>
-    <string name="raised_limits">모든 화면을 초당 최대 12장까지 더 선명하게 보냅니다. 일부 계기판에서는 오토바이 버튼이 반응하지 않거나 화면이 멈출 수 있습니다. 그런 경우 끄세요.</string>
-    <string name="raised_limits_locks">계기판 한도를 높인 동안에는 적용되지 않습니다</string>
     <string name="trial_video_numbers_title">연속 영상 번호 (실험)</string>
     <string name="trial_video_numbers_sub">영상이 다시 시작될 때 이전 번호를 이어 가서 첫 화면이 사라지지 않게 합니다</string>
     <string name="trial_picture_sooner_title">화면을 더 빨리 표시 (실험)</string>

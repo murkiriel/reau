@@ -99,8 +99,6 @@ class ExperimentalMarkTest {
         // 11/12/2026 (the owner): "Tripper Pod em vez do painel" joined them for a day; the same day it became the choice of the panel's type (PanelChoice), above this section, and left it.
         val experimental = setOf(
             "resume_after_kill_title", "quiet_reaction_title", "contain_big_frames_title",
-            // 25/12/2026 (the owner): "Aumentar os limites do painel", off as it comes and the Dev build's alone for now.
-            "raised_limits_title",
             // 25/12/2026 (the owner): the trials of the dash join them, one row each, all off as they come.
             "trial_video_numbers_title", "trial_picture_sooner_title", "trial_direct_commands_title", "trial_cover_twice_title",
             "trial_second_keyframe_title", "trial_signal_steps_title", "trial_route_place_title", "trial_aa_high_res_title", "trial_no_time_title",

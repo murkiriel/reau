@@ -44,7 +44,7 @@ import kotlin.math.roundToInt
  * A hot phone streams under a lower ceiling ([ThermalCeiling]): [thermalStatus] (PowerManager's) is read at
  * the start and at every poll. At the app's ceiling of 6 or below the start sets the pace of the whole stream and nothing lowers it afterwards:
  * from 'moderate' on the heat puts out the faster pace of the light screens and the burst after a touch, and a window that ran above what the status allows says `thermal=HOT`.
- * Above 6 (a moving wallpaper, the raised limits) the running stream follows the heat both ways ([HeatPace]): fewer frames fed to the same encoder.
+ * Above 6 (a moving wallpaper) the running stream follows the heat both ways ([HeatPace]): fewer frames fed to the same encoder.
  * Each change of status is logged.
  *
  * [link] is read at every poll for the 5 s line: the bike's speed and Wi-Fi.
@@ -160,8 +160,6 @@ internal class VideoLoop(
         val containBigFrames: Boolean = false,
         /** The keyframe's cap of the stream ([KeyframeCap]): [KeyframeCap.CAP_BYTES], or the raised one ([RaisedLimits]) with a moving wallpaper. */
         val keyframeCapBytes: Int = KeyframeCap.CAP_BYTES,
-        /** "Aumentar os limites do painel" is in force: one profile, which only the heat lowers ([StreamGovernor]'s `singleProfile`, [HeatPace]). */
-        val raisedLimits: Boolean = false,
     ) {
         /**
          * These settings while the wallpaper has a moving picture marked: the pace is the movement's ([fps], null: the rider's) with the raised bitrate and keyframe cap ([RaisedLimits]), and with [contain] the big
@@ -171,8 +169,7 @@ internal class VideoLoop(
             this
         } else {
             val kept = copy(containBigFrames = containBigFrames || contain)
-            // With the dash's limits raised the stream is already at them and stays at its own 12 fps, whatever the movement's pace.
-            if (fps == null || raisedLimits) kept
+            if (fps == null) kept
             else kept.copy(
                 ceilingFps = fps, bitrateBps = RaisedLimits.STREAM_BPS, profileBBps = RaisedLimits.STREAM_BPS,
                 keyframeCapBytes = RaisedLimits.KEYFRAME_CAP_BYTES,
@@ -193,8 +190,7 @@ internal class VideoLoop(
          * ([REauSettings.videoEncoder]: the rider's choice, the phone's own by default); this file asks nothing of the kind of build itself.
          */
         fun withRider(rider: REauSettings): Settings = rider.videoProfiles().let { profiles -> copy(
-            raisedLimits = profiles.raised,
-            keyframeCapBytes = if (profiles.raised) RaisedLimits.KEYFRAME_CAP_BYTES else KeyframeCap.CAP_BYTES,
+            keyframeCapBytes = KeyframeCap.CAP_BYTES,
             ceilingFps = rider.fpsCeiling,
             clockSlowPercent = rider.clockSlowPercent,
             bitrateBps = rider.streamBitrateBps,
@@ -209,7 +205,7 @@ internal class VideoLoop(
             // A's and B's numbers come from the profiles of the rider's pace (the frames a second); the bitrates are fixed.
             profileBBps = profiles.reducedBps,
             profileBFps = profiles.reducedFps,
-            containBigFrames = rider.containBigFramesInUse() || profiles.raised,
+            containBigFrames = rider.containBigFramesInUse(),
         ) }
 
         /**
@@ -411,13 +407,12 @@ internal class VideoLoop(
             "clock ${settings.clockSlowPercent}% slow, " +
             "opening kind: ${settings.openingKind.label}"
 
-    /** The ride log's line of a stream with raised limits: what was asked and what is in use; null for any other stream. */
+    /** The ride log's line of a stream with raised limits (a moving wallpaper's): what was asked and what is in use; null for any other stream. */
     private fun limitsLine(g: StreamGovernor): String? =
         if (settings.keyframeCapBytes == KeyframeCap.CAP_BYTES) {
             null
         } else {
-            val what = if (settings.raisedLimits) "raised dash limits (the switch), one profile for everything" else "moving wallpaper stream"
-            "$what: asked ${settings.ceilingFps} fps, ${settings.bitrateBps / 1000} kbps, keyframe cap ${settings.keyframeCapBytes} B; " +
+            "moving wallpaper stream: asked ${settings.ceilingFps} fps, ${settings.bitrateBps / 1000} kbps, keyframe cap ${settings.keyframeCapBytes} B; " +
                 "in use ${g.fps} fps, ${g.activeBitrateBps / 1000} kbps, keyframe cap ${keyframeCap.capBytes} B"
         }
 
@@ -841,7 +836,7 @@ internal class VideoLoop(
             val heat = HeatPace.of(settings.ceilingFps, status)
             return StreamGovernor(
                 if (heat == null) ThermalCeiling.capFor(status, settings.ceilingFps) else settings.ceilingFps,
-                settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec, singleProfile = settings.raisedLimits,
+                settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec,
                 lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps, heat = heat,
             )
         }

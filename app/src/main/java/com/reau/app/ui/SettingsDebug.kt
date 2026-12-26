@@ -193,19 +193,17 @@ private fun DeleteDialog(withRecordings: Boolean, onCancel: () -> Unit, onDelete
 @Composable
 internal fun SettingSwitch(
     title: Int, sub: Int, long: Int, checked: Boolean, tag: String, now: Boolean = false,
-    mode: ExperimentalMode = ExperimentalMode.PLAIN,
-    /** The dash's limits are raised, so this choice counts for nothing for now: kept as it is, not to be touched, and the line says why. */
-    locked: Boolean = false, onChange: (Boolean) -> Unit,
+    mode: ExperimentalMode = ExperimentalMode.PLAIN, onChange: (Boolean) -> Unit,
 ) {
     // The dimmed line keeps its own line and adds "Only on the Tripper Dash" under it, and has no "NA HORA" chip (it counts for nothing in the pod mode).
     val line = when (mode) {
-        ExperimentalMode.PLAIN -> stringResource(if (locked) R.string.raised_limits_locks else sub)
+        ExperimentalMode.PLAIN -> stringResource(sub)
         ExperimentalMode.BOTH -> stringResource(R.string.experimental_both)
         ExperimentalMode.DASH_ONLY -> stringResource(sub) + "\n" + stringResource(R.string.experimental_only_dash)
     }
     SwitchRow(
         stringResource(title), checked, onChange, tag, sub = line, now = now && mode != ExperimentalMode.DASH_ONLY,
-        info = Info(stringResource(title), stringResource(long)), enabled = mode != ExperimentalMode.DASH_ONLY && !locked,
+        info = Info(stringResource(title), stringResource(long)), enabled = mode != ExperimentalMode.DASH_ONLY,
     )
 }
 

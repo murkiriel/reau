@@ -92,7 +92,7 @@ class ContainBigFramesSettingTest {
 
     @Test
     fun `the row is in the section of the test build and not in a release's, with no chip, in four languages`() {
-        assertEquals(8 + Advanced.TRIALS.size, advancedRows(REauSettings(), {}, debugBuild = true).size)
+        assertEquals(7 + Advanced.TRIALS.size, advancedRows(REauSettings(), {}, debugBuild = true).size)
         assertTrue("contain_big_frames" in advancedRows(REauSettings(), {}, debugBuild = false).map { it.tag })
         val sources = File("src/main/java/com/reau/app/ui/AdvancedSection.kt").readText()
         assertTrue(sources, "ModeRow(Advanced.CONTAIN_BIG_FRAMES, Serves.DASH) { ContainBigFrames(s, change, mode(Serves.DASH)) }" in sources)
@@ -109,26 +109,6 @@ class ContainBigFramesSettingTest {
                 assertTrue("$folder/$name", Regex("""<string name="$name">[^<]+</string>""").containsMatchIn(xml))
             }
             titles[folder]?.let { assertTrue(folder, "<string name=\"contain_big_frames_title\">$it</string>" in xml) }
-        }
-    }
-
-    @Test
-    fun `with the dash's limits in force the row is locked and says why, the choice kept - free without them, and never locked where they are not offered`() {
-        val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun ContainBigFrames(").substringBefore("\n}\n")
-        assertTrue("locked by the limits in force, not by the stored switch", "mode = mode, locked = s.raisedLimitsInUse()," in row)
-        assertTrue("the switch still shows and writes the rider's own choice", "s.containBigFrames, \"contain_big_frames\"" in row && "change(s.copy(containBigFrames = it))" in row)
-        val switch = File("src/main/java/com/reau/app/ui/SettingsDebug.kt").readText().substringAfter("internal fun SettingSwitch(").substringBefore("\n}\n")
-        assertTrue(switch, "ExperimentalMode.PLAIN -> stringResource(if (locked) R.string.raised_limits_locks else sub)" in switch)
-        assertTrue(switch, "enabled = mode != ExperimentalMode.DASH_ONLY && !locked," in switch)
-        assertTrue("the switch's position is the value handed in, locked or not", "stringResource(title), checked, onChange, tag," in switch)
-        for (kept in listOf(false, true)) {
-            val raised = REauSettings(containBigFrames = kept, raisedLimits = true)
-            assertTrue("locked with the limits in force", raised.raisedLimitsInUse(debugBuild = true))
-            assertEquals("the stored choice is not touched", kept, raised.sanitized(debugBuild = true).containBigFrames)
-            assertTrue("and the stream is contained either way", VideoLoop.Settings().withRider(raised).containBigFrames)
-            assertFalse("free without them", REauSettings(containBigFrames = kept).raisedLimitsInUse(debugBuild = true))
-            assertFalse("never locked where they are not offered, whatever is stored", raised.raisedLimitsInUse(debugBuild = false))
-            assertFalse(raised.sanitized(debugBuild = false).raisedLimitsInUse(debugBuild = false))
         }
     }
 

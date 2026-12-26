@@ -2530,7 +2530,7 @@ MUTATIONS = [
     ('SettingsStore 04/12: a reação nova não é guardada', MAIN + 'settings/SettingsStore.kt',
      '            putBoolean(KEY_QUIET_REACTION, s.quietReaction)\n', '', ['QuietReactionSettingTest']),
     ('SettingsInUse 04/12: a linha de ajustes do registro não diz a reação nova', MAIN + 'settings/SettingsInUse.kt',
-     '"resumeAfterKill", "quietReaction", "containBigFrames", "raisedLimits", "tripperPod", "videoEncoder",', '"resumeAfterKill", "containBigFrames", "tripperPod", "videoEncoder",',
+     '"resumeAfterKill", "quietReaction", "containBigFrames", "tripperPod", "videoEncoder",', '"resumeAfterKill", "containBigFrames", "tripperPod", "videoEncoder",',
      ['QuietReactionSettingTest', 'SettingsInUseTest']),
     ('AdvancedSection 04/12: o grupo do Dev não tem a linha da reação nova', 'app/src/main/java/com/reau/app/ui/AdvancedSection.kt', '        ModeRow(Advanced.QUIET_REACTION, Serves.DASH) { QuietReaction(s, change, mode(Serves.DASH)) },\n', '', ['AdvancedGroupTest', 'QuietReactionSettingTest']),
     ('AdvancedSection 04/12: a release tem a linha da reação nova', 'app/src/main/java/com/reau/app/ui/AdvancedSection.kt', '    return rows.filter { it.tag in shown }', '    return rows.filter { it.tag in shown || it.tag == Advanced.QUIET_REACTION }', ['AdvancedGroupTest', 'QuietReactionSettingTest']),
@@ -6128,8 +6128,8 @@ MUTATIONS += [
      "fun macroblocks(frame: FrameSize): Int = (frame.width + MB - 1) / MB * ((frame.height + MB - 1) / MB)", "fun macroblocks(frame: FrameSize): Int = frame.width / MB * (frame.height / MB)", ["PictureSizeTest"]),
     ("P32G carga: a carga ignora o ritmo", MAIN + "dash/DashConfig.kt",
      "fun loadMbPerSec(fps: Int, frame: FrameSize): Int = fps * macroblocks(frame)", "fun loadMbPerSec(fps: Int, frame: FrameSize): Int = macroblocks(frame)", ["PictureSizeTest"]),
-    ('P32G ajustes: o sanitized deixa o ritmo guardado valer', 'app/src/main/java/com/reau/app/settings/REauSettings.kt', '            fpsCeiling = videoProfiles(debugBuild).fullFps,\n', '            fpsCeiling = fpsCeiling,\n', ['FixedVideoStoreTest', 'FixedProfilesTest', 'VideoPaceSettingsTest']),
-    ('P32G ajustes: o sanitized deixa o teto guardado valer', 'app/src/main/java/com/reau/app/settings/REauSettings.kt', '            streamBitrateBps = videoProfiles(debugBuild).fullBps,\n', '            streamBitrateBps = streamBitrateBps,\n', ['FixedVideoStoreTest', 'FixedProfilesTest']),
+    ('P32G ajustes: o sanitized deixa o ritmo guardado valer', 'app/src/main/java/com/reau/app/settings/REauSettings.kt', '            fpsCeiling = videoProfiles().fullFps,\n', '            fpsCeiling = fpsCeiling,\n', ['FixedVideoStoreTest', 'FixedProfilesTest', 'VideoPaceSettingsTest']),
+    ('P32G ajustes: o sanitized deixa o teto guardado valer', 'app/src/main/java/com/reau/app/settings/REauSettings.kt', '            streamBitrateBps = videoProfiles().fullBps,\n', '            streamBitrateBps = streamBitrateBps,\n', ['FixedVideoStoreTest', 'FixedProfilesTest']),
     ("P32G ajustes: o sanitized deixa a imagem guardada valer", MAIN + "settings/REauSettings.kt",
      "            videoFrame = DashConfig.VIDEO_FRAME.id,\n", "            videoFrame = videoFrame,\n", ["FixedVideoStoreTest", "PictureSizeTest"]),
     ("P32G ajustes: o ajuste vê sempre o quadro de 528x304", MAIN + "settings/REauSettings.kt",
@@ -9996,7 +9996,7 @@ MUTATIONS += [
     ('Sempre ligados: o soquete do endereço local sai sem o espaçador', MAIN + 'service/LiveSides.kt',
      'localSocket = { DashSocket(null, localAddress = it) },', 'localSocket = { DashSocket(null, localAddress = it, pacer = com.reau.app.dash.SendPacer(gapNs = 0L)) },', ['DashSocketPacingTest']),
     ('Sempre ligados: a linha de ajustes do registro volta a dizer o espaçamento', MAIN + 'settings/SettingsInUse.kt',
-     '"resumeAfterKill", "quietReaction", "containBigFrames", "raisedLimits", "tripperPod", "videoEncoder",', '"resumeAfterKill", "quietReaction", "pacePackets", "videoEncoder",',
+     '"resumeAfterKill", "quietReaction", "containBigFrames", "tripperPod", "videoEncoder",', '"resumeAfterKill", "quietReaction", "pacePackets", "videoEncoder",',
      ['SettingsInUseTest']),
     ('Sempre ligados: a linha do espaçador deixa de dizer que está ligado', MAIN + 'dash/SendPacer.kt',
      '"pace=on waited=', '"pace=off waited=', ['SendPacerTest', 'DashStatsPaceTest']),
@@ -10021,7 +10021,7 @@ MUTATIONS += [
     ('Vídeo leve removido: a chave velha não é limpa no próximo save', MAIN + 'settings/SettingsStore.kt',
      '            remove(OLD_KEY_LIGHT_VIDEO)\n', '', ['ValidatedBehaviourTest']),
     ('Vídeo leve removido: a linha do registro volta a dizer o vídeo leve', MAIN + 'settings/SettingsInUse.kt',
-     '"resumeAfterKill", "quietReaction", "containBigFrames", "raisedLimits", "tripperPod", "videoEncoder",', '"resumeAfterKill", "quietReaction", "containBigFrames", "tripperPod", "videoEncoder", "lightVideo",',
+     '"resumeAfterKill", "quietReaction", "containBigFrames", "tripperPod", "videoEncoder",', '"resumeAfterKill", "quietReaction", "containBigFrames", "tripperPod", "videoEncoder", "lightVideo",',
      ['SettingsInUseTest', 'ValidatedBehaviourTest']),
     ('Vídeo leve removido: a taxa é pedida de novo ao codec depois do start', MAIN + 'dash/video/DashEncoder.kt',
      '            EncoderKeys.report(c, reportCodecs = reportCodecs)\n', '            EncoderKeys.report(c, reportCodecs = reportCodecs)\n            c.setParameters(android.os.Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, baseBps) })\n', ['KeyframeCapIsWiredTest']),
@@ -11346,10 +11346,10 @@ MUTATIONS += [
      'const val STRONG_REDUCED_BPS = 256_000', 'const val STRONG_REDUCED_BPS = 200_000',
      ['FixedBitratesTest']),
     ('R86 REauSettings: o teto de quadros por segundo não é o do ritmo escolhido', 'app/src/main/java/com/reau/app/settings/REauSettings.kt',
-     '            fpsCeiling = videoProfiles(debugBuild).fullFps,', '            fpsCeiling = DashConfig.PROFILE_FULL_FPS,',
+     '            fpsCeiling = videoProfiles().fullFps,', '            fpsCeiling = DashConfig.PROFILE_FULL_FPS,',
      ['FixedBitratesTest']),
     ('R86 REauSettings: o teto de bitrate volta aos 400 kbps', 'app/src/main/java/com/reau/app/settings/REauSettings.kt',
-     '            streamBitrateBps = videoProfiles(debugBuild).fullBps,', '            streamBitrateBps = DashConfig.PROFILE_FULL_BPS,',
+     '            streamBitrateBps = videoProfiles().fullBps,', '            streamBitrateBps = DashConfig.PROFILE_FULL_BPS,',
      ['FixedBitratesTest']),
     ('R86 StreamGovernor: o B próprio vale mesmo com o A baixado pelo calor', MAIN + 'stream/StreamGovernor.kt',
      'reducedFpsOverride?.takeIf { it < full }', 'reducedFpsOverride?.takeIf { it <= full }',
@@ -13306,7 +13306,7 @@ MUTATIONS += [
     ("R01 quadros grandes: o fim do fluxo não resume os quadros grandes", MAIN + "stream/VideoLoop.kt",
      "        output?.bigFramesLine()?.let(log)\n", "", ["ContainBigFramesIsWiredTest"]),
     ("R01 quadros grandes: o laço lê a chave sem olhar a build", MAIN + "stream/VideoLoop.kt",
-     "containBigFrames = rider.containBigFramesInUse() || profiles.raised,", "containBigFrames = rider.containBigFrames,", ["ContainBigFramesSettingTest"]),
+     "containBigFrames = rider.containBigFramesInUse(),", "containBigFrames = rider.containBigFrames,", ["ContainBigFramesSettingTest"]),
     ('R01 quadros grandes: a contenção não vale em build nenhum, mesmo com a chave ligada', 'app/src/main/java/com/reau/app/settings/REauSettings.kt', 'fun containBigFramesInUse(): Boolean = containBigFrames', 'fun containBigFramesInUse(): Boolean = false', ['ContainBigFramesSettingTest']),
     ('R01 quadros grandes: a chave nasce desligada no Dev', 'app/src/main/java/com/reau/app/settings/REauSettings.kt', '    val containBigFrames: Boolean = Advanced.onByDefault(),', '    val containBigFrames: Boolean = false,', ['ContainBigFramesSettingTest', 'AdvancedDefaultsTest']),
     ('R01 quadros grandes: a publicada perde a chave que o usuário ligou', 'app/src/main/java/com/reau/app/settings/REauSettings.kt',
@@ -13321,13 +13321,13 @@ MUTATIONS += [
     ("R01 quadros grandes: a chave guardada tem outro nome", MAIN + "settings/SettingsStore.kt",
      'private const val KEY_CONTAIN_BIG_FRAMES = "contain_big_frames"', 'private const val KEY_CONTAIN_BIG_FRAMES = "contain_frames"', ["ContainBigFramesSettingTest"]),
     ("R01 quadros grandes: a linha de ajustes do registro não diz a chave", MAIN + "settings/SettingsInUse.kt",
-     '"containBigFrames", "raisedLimits", "tripperPod", "videoEncoder",', '"raisedLimits", "tripperPod", "videoEncoder",',
+     '"containBigFrames", "tripperPod", "videoEncoder",', '"tripperPod", "videoEncoder",',
      ["ContainBigFramesSettingTest", "SettingsInUseTest"]),
     ('R01 quadros grandes: a linha da chave sai do grupo Avançado', 'app/src/main/java/com/reau/app/ui/AdvancedSection.kt', '        ModeRow(Advanced.CONTAIN_BIG_FRAMES, Serves.DASH) { ContainBigFrames(s, change, mode(Serves.DASH)) },\n', '', ['ContainBigFramesSettingTest', 'AdvancedGroupTest']),
     ("R01 quadros grandes: a linha da chave ganha o selo de agora", MAIN + "ui/SettingsNoDashStop.kt",
      's.containBigFrames, "contain_big_frames"', 's.containBigFrames, "contain_big_frames", now = true', ["ContainBigFramesSettingTest"]),
     ("R01 quadros grandes: a chave vira um fluxo novo ao mudar", MAIN + "service/LiveTuning.kt",
-     'bitrateMode, keyframeSec, raisedLimitsInUse(),', 'bitrateMode, keyframeSec, raisedLimitsInUse(), containBigFramesInUse(),',
+     'bitrateMode, keyframeSec,\n', 'bitrateMode, keyframeSec, containBigFramesInUse(),\n',
      ["ContainBigFramesSettingTest"]),
     ("R01 quadros grandes: o título em hindi perde a marca de experimental", "app/src/main/res/values-hi/strings.xml",
      "बड़े फ्रेम रोकें (प्रायोगिक)", "बड़े फ्रेम रोकें", ["ExperimentalMarkTest", "AdvancedGroupTest"]),
@@ -13912,7 +13912,7 @@ MUTATIONS += [
     ("Pod E3: a chave guardada tem outro nome", MAIN + "settings/SettingsStore.kt",
      'private const val KEY_TRIPPER_POD = "tripper_pod"', 'private const val KEY_TRIPPER_POD = "tripper"', PODSET),
     ("Pod E3: a linha de ajustes do registro não diz a chave", MAIN + "settings/SettingsInUse.kt",
-     '"containBigFrames", "raisedLimits", "tripperPod", "videoEncoder",', '"containBigFrames", "raisedLimits", "videoEncoder",', PODSET + ["SettingsInUseTest"]),
+     '"containBigFrames", "tripperPod", "videoEncoder",', '"containBigFrames", "videoEncoder",', PODSET + ["SettingsInUseTest"]),
     ("PanelTypeUi: o seletor do tipo não está nos Ajustes", MAIN + "ui/SettingsScreen.kt",
      '                                SettingsSection.PANEL_TYPE -> PanelTypeGroup(settings, change, projectionOn)\n', '                                SettingsSection.PANEL_TYPE -> Unit\n', ["PanelTypeUiTest", "LockModeDefaultTest"]),
     ("PanelTypeUi: o seletor do tipo ganha o selo de agora", MAIN + "ui/PanelTypeUi.kt",
@@ -18759,7 +18759,7 @@ MUTATIONS += [
      '            // "Conter quadros grandes" and the Google head unit identity follow the rider\'s choice in every build.\n', '            // "Conter quadros grandes" and the Google head unit identity follow the rider\'s choice in every build.\n            containBigFrames = containBigFrames && debugBuild,\n',
      ["AdvancedDefaultsTest", "ContainBigFramesSettingTest"]),
     (_AV + "vídeo: o conter quadros grandes vale sempre no fluxo", MAIN + "stream/VideoLoop.kt",
-     "containBigFrames = rider.containBigFramesInUse() || profiles.raised,", "containBigFrames = true,",
+     "containBigFrames = rider.containBigFramesInUse(),", "containBigFrames = true,",
      ['ContainBigFramesSettingTest']),
     (_AV + "identidade: a identidade padrão volta a ser a do Google", _SDR,
      "fun makeOf(config: AaConfig): String = if (config.googleHeadUnit) DHU_MAKE else MAKE", "fun makeOf(config: AaConfig): String = if (!config.googleHeadUnit) DHU_MAKE else MAKE", ["REauIdentityTest", "GoogleMotorcycleAnnouncementTest", "PanelModeGoldenTest"]),
@@ -20030,7 +20030,7 @@ MUTATIONS += [
     ("Wallpaper: o ajuste mudado com o REau ligado só vale no próximo Ligar", MAIN + "service/LiveSides.kt",
      "if (!started || before == null) return remap(fitOf(settings))", "if (setup.card != null || !started || before == null) return remap(fitOf(settings))", ["WallpaperModeIsWiredTest"]),
     ("Wallpaper: um ajuste do Android Auto é aplicado sem Android Auto", MAIN + "service/LiveTuning.kt",
-     "if (!wallpaper) return all", "return all", ["LiveTuningTest"]),
+     "return if (wallpaper) all intersect WALLPAPER else all", "return all", ["LiveTuningTest"]),
     ("DashSession: a saudação passa por cima da falha que veio antes dela", MAIN + "dash/DashSession.kt",
      "            if (!isCurrent(mine) || !advance(DashState.CONNECTING, DashState.AUTHENTICATING)) return\n",
      "            testOnlyBeforeAdvance?.invoke(DashState.AUTHENTICATING)\n            _state.value = DashState.AUTHENTICATING\n", ["DashSessionStateStepTest"]),
@@ -21651,24 +21651,6 @@ MUTATIONS += [
     ("Limites do movimento: o pacote não recebe o ritmo", MAIN + "stream/VideoLoop.kt", "streamFps = { g.fps },", "streamFps = { 0 },", _RL),
 ]
 
-# A chave "Aumentar os limites do painel" (25/12/2026): um perfil só, desligada como vem e só na REau Dev.
-_AL = ["RaisedLimitsSettingTest"]
-MUTATIONS += [
-    ("Chave dos limites: vem ligada", MAIN + "settings/REauSettings.kt", "val raisedLimits: Boolean = false,", "val raisedLimits: Boolean = true,", _AL),
-    ("Chave dos limites: a release a oferece", MAIN + "settings/Advanced.kt", "private const val RAISED_LIMITS_IN_RELEASE = false", "private const val RAISED_LIMITS_IN_RELEASE = true", _AL),
-    ("Chave dos limites: a release a obedece", MAIN + "settings/REauSettings.kt", "Advanced.raisedLimitsOffered(debugBuild) && raisedLimits", "raisedLimits", _AL),
-    ("Chave dos limites: os perfis não a veem", MAIN + "settings/REauSettings.kt",
-     'VideoProfiles.of(videoPace, raisedLimitsInUse(debugBuild))', 'VideoProfiles.of(videoPace)',
-     _AL),
-    ("Chave dos limites: o teto do quadro-chave fica 16 kB", MAIN + "stream/VideoLoop.kt", "keyframeCapBytes = if (profiles.raised) RaisedLimits.KEYFRAME_CAP_BYTES else KeyframeCap.CAP_BYTES,", "keyframeCapBytes = KeyframeCap.CAP_BYTES,", _AL),
-    ("Chave dos limites: não contém os quadros grandes", MAIN + "stream/VideoLoop.kt", "containBigFrames = rider.containBigFramesInUse() || profiles.raised,", "containBigFrames = rider.containBigFramesInUse(),", _AL),
-    ("Chave dos limites: o wallpaper com movimento baixa o ritmo", MAIN + "stream/VideoLoop.kt", "if (fps == null || raisedLimits) kept", "if (fps == null) kept", _AL),
-    ("Chave dos limites: o governador não sabe do perfil único", MAIN + "stream/VideoLoop.kt", "singleProfile = settings.raisedLimits,", "", _AL),
-    ("Chave dos limites: a manobra baixa o ritmo", MAIN + "stream/StreamGovernor.kt", "if (singleProfile) return null\n        navProfilesOn", "navProfilesOn", _AL),
-    ("Chave dos limites: a tela clara baixa o ritmo", MAIN + "stream/StreamGovernor.kt", "if (singleProfile) return null\n        if (lightScreenFps", "if (lightScreenFps", _AL),
-]
-
-
 # Wallpaper com movimento (26/12/2026): o tipo, o assistir na tela de recorte e o ajuste de novo a partir do original.
 _RC = ["WallpaperRecutTest", "WallpaperSourceTest"]
 _LP = ["LivePicturesTest"]
@@ -21798,9 +21780,6 @@ _A5S = MAIN + "ui/SettingsScreen.kt"
 _A5V = MAIN + "ui/SettingsVideo.kt"
 _A5P = MAIN + "ui/SettingsVideoPace.kt"
 MUTATIONS += [
-    ("A5: o texto diz o fluxo dos limites aumentados", _A5V,
-     'VideoProfiles.of(videoPace)', 'VideoProfiles.of(videoPace, raisedLimits)',
-     _A5),
     ("A5: a linha recebe o número em bits", _A5V, "stringResource(subRes, bps / 1000)", "stringResource(subRes, bps)", _A5),
     ("A5: a linha do B diz o bitrate do A", _A5S, "said.reducedBps, \"profile_b\"", "said.fullBps, \"profile_b\"", _A5),
     ("A5: a ajuda do ritmo troca A e B", _A5P, "said.fullBps / 1000, said.reducedBps / 1000", "said.reducedBps / 1000, said.fullBps / 1000", _A5),
@@ -21834,14 +21813,6 @@ MUTATIONS += [
     ("Calor no ar: o laço não entrega o status", _VL, "                        thermalStatus = status,\n", "", _HP),
     ("Calor no ar: quente na partida fica preso no teto baixo", _VL, "if (heat == null) ThermalCeiling.capFor(status, settings.ceilingFps) else settings.ceilingFps", "ThermalCeiling.capFor(status, settings.ceilingFps)", _HP),
     ("Calor no ar: o ritmo dito é o do status e não o do ar", _VL, "get() = paceOnAir ?: ", "get() = ", _HP),
-]
-
-# "Aumentar os limites do painel" vale na hora também no modo wallpaper (26/12/2026).
-_LT = MAIN + "service/LiveTuning.kt"
-MUTATIONS += [
-    ("Wallpaper: os limites do painel esperam a próxima projeção", _LT, "if (raisedChanged) WALLPAPER + Step.NEW_STREAM else WALLPAPER", "WALLPAPER", ["LiveTuningTest"]),
-    ("Wallpaper: qualquer mudança de vídeo refaz o fluxo", _LT, "if (raisedChanged) WALLPAPER + Step.NEW_STREAM else WALLPAPER", "WALLPAPER + Step.NEW_STREAM", ["LiveTuningTest"]),
-    ("Wallpaper: só ligar os limites vale na hora", _LT, "before.raisedLimitsInUse() != after.raisedLimitsInUse()", "after.raisedLimitsInUse()", ["LiveTuningTest"]),
 ]
 
 # Review of 26/12/2026 (wallpaper): the slides' clock with nothing showing.
@@ -21881,16 +21852,14 @@ MUTATIONS += [
 ]
 
 
-# 26/12: com os limites do painel em vigor, a linha "Conter quadros grandes" fica travada e diz por quê.
-_CONTAIN_LOCK = ["ContainBigFramesSettingTest"]
-_CONTAIN_ROW = 'R.string.contain_big_frames, s.containBigFrames, "contain_big_frames",\n        mode = mode, locked = s.raisedLimitsInUse(),\n'
+# A chave "Aumentar os limites do painel" saiu (26/12/2026); os limites seguem só com o wallpaper em movimento.
+_RG = ["RaisedLimitsGoneTest"]
+_RGS = MAIN + "settings/SettingsStore.kt"
 MUTATIONS += [
-    ("26/12 Quadros grandes: a linha não trava com os limites do painel em vigor", MAIN + "ui/SettingsNoDashStop.kt",
-     _CONTAIN_ROW, _CONTAIN_ROW.replace(", locked = s.raisedLimitsInUse()", ""), _CONTAIN_LOCK),
-    ("26/12 Quadros grandes: a linha trava pelo valor guardado dos limites, também onde não são oferecidos", MAIN + "ui/SettingsNoDashStop.kt",
-     _CONTAIN_ROW, _CONTAIN_ROW.replace("s.raisedLimitsInUse()", "s.raisedLimits"), _CONTAIN_LOCK),
-    ("26/12 Quadros grandes: os limites valem onde não são oferecidos", MAIN + "settings/REauSettings.kt",
-     "Boolean = Advanced.raisedLimitsOffered(debugBuild) && raisedLimits", "Boolean = raisedLimits", _CONTAIN_LOCK),
+    ("Limites saíram: a chave antiga é lida", _RGS, "            containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),\n",
+     "            containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),\n            videoPace = if (prefs.getBoolean(OLD_KEY_RAISED_LIMITS, false)) VideoPace.REAU else enumOr(prefs.getString(KEY_VIDEO_PACE, null), defaults.videoPace),\n", _RG),
+    ("Limites saíram: a chave antiga fica guardada", _RGS, "            remove(OLD_KEY_RAISED_LIMITS)\n", "", _RG),
+    ("Limites do movimento: o wallpaper perde os 12 fps", MAIN + "stream/VideoLoop.kt", "ceilingFps = fps, bitrateBps", "bitrateBps", ["MovingWallpaperIsWiredTest"]),
 ]
 
 if __name__ == "__main__":

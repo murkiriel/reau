@@ -100,17 +100,14 @@ object LiveTuning {
 
     /**
      * What the wallpaper mode takes of a change: what the dash shows besides the picture (the phone's state, the weather, the pages in the title), the joystick's page and the two texts over
-     * the picture. The rest is Android Auto's (its session, the fit, the crop, day and night), the stream's or the browser's, and is read when the next projection starts. The one exception is
-     * "Aumentar os limites do painel": a change of it is a new stream at once here too, as its chip says (the movement's pace is kept, [com.reau.app.stream.VideoLoop.Settings.forMovingWallpaper]).
+     * the picture. The rest is Android Auto's (its session, the fit, the crop, day and night), the stream's or the browser's, and is read when the next projection starts.
      */
     private val WALLPAPER = setOf(Step.JOYSTICK, Step.STATS_OVERLAY, Step.BUTTON_OVERLAY, Step.DASH_EXTRAS)
 
-    /** [steps] of a running projection: all of them with Android Auto, the ones of [WALLPAPER] with the wallpaper on the dash ([wallpaper]), and [Step.NEW_STREAM] for the raised limits there. */
+    /** [steps] of a running projection: all of them with Android Auto, the ones of [WALLPAPER] with the wallpaper on the dash ([wallpaper]). */
     fun steps(before: REauSettings, after: REauSettings, wallpaper: Boolean): Set<Step> {
         val all = steps(before, after)
-        if (!wallpaper) return all
-        val raisedChanged = before.raisedLimitsInUse() != after.raisedLimitsInUse()
-        return all intersect if (raisedChanged) WALLPAPER + Step.NEW_STREAM else WALLPAPER
+        return if (wallpaper) all intersect WALLPAPER else all
     }
 
     private fun webChanged(before: REauSettings, after: REauSettings) =
@@ -129,6 +126,6 @@ object LiveTuning {
      * new encoder, SPS and PPS and a clean keyframe, never in the middle of one), so a pace with another picture is a new stream like any other.
      */
     private val REauSettings.stream get() = listOf(
-        videoPace, fpsCeiling, frameSize, clockSlowPercent, streamBitrateBps, bitrateMode, keyframeSec, raisedLimitsInUse(),
+        videoPace, fpsCeiling, frameSize, clockSlowPercent, streamBitrateBps, bitrateMode, keyframeSec,
     )
 }

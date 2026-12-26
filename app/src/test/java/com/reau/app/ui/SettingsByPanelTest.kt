@@ -108,7 +108,7 @@ class SettingsByPanelTest {
     @Test
     fun `the lines of the group Avançado are all there in both modes, the dash's dimmed in the pod mode, the trials among them (the identity is plain)`() {
         val tags = listOf(
-            "present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "contain_big_frames", "raised_dash_limits",
+            "present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "contain_big_frames",
             "resume_after_kill", "quiet_reaction",
         ) + Advanced.TRIALS
         assertEquals(tags, advancedRows(s, {}, debugBuild = true, pod = false).map { it.tag })
@@ -116,7 +116,7 @@ class SettingsByPanelTest {
         assertEquals(
             mapOf("present_as_google_head_unit" to Serves.BOTH, "android_auto_vehicle" to Serves.BOTH, "resume_after_kill" to Serves.BOTH, "quiet_reaction" to Serves.DASH,
                 "auto_crop" to Serves.DASH, "bar_map" to Serves.DASH,
-                "contain_big_frames" to Serves.DASH, "raised_dash_limits" to Serves.DASH) + Advanced.TRIALS.associateWith { Serves.DASH },
+                "contain_big_frames" to Serves.DASH) + Advanced.TRIALS.associateWith { Serves.DASH },
             advancedRows(s, {}, debugBuild = true, pod = true).associate { it.tag to it.serves },
         )
         val release = listOf("present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "contain_big_frames")
@@ -129,7 +129,7 @@ class SettingsByPanelTest {
         val code = File(src, "java/com/reau/app/ui/AdvancedSection.kt").readText()
         assertTrue(code.contains("fun mode(serves: Serves) = if (!pod) ExperimentalMode.PLAIN else if (serves == Serves.DASH) ExperimentalMode.DASH_ONLY else ExperimentalMode.BOTH"))
         val switch = File(src, "java/com/reau/app/ui/SettingsDebug.kt").readText()
-        assertTrue(switch.contains("ExperimentalMode.PLAIN -> stringResource(if (locked) R.string.raised_limits_locks else sub)"))
+        assertTrue(switch.contains("ExperimentalMode.PLAIN -> stringResource(sub)"))
         assertTrue(switch.contains("ExperimentalMode.BOTH -> stringResource(R.string.experimental_both)"))
         // The dimmed line keeps its own line, with "Only on the Tripper Dash" under it, and drops the chip.
         assertTrue(switch.contains("ExperimentalMode.DASH_ONLY -> stringResource(sub) + \"\\n\" + stringResource(R.string.experimental_only_dash)"))

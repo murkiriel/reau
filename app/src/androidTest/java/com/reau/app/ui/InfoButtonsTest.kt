@@ -102,7 +102,7 @@ class InfoButtonsTest {
         o("answer_calls"), o("gemini"), o("actionEcho"), o("joystickLegend"),
         o("maneuver_fps_profile", "maneuver_fps_profile_locked"), o("speed_fps_profile", "speed_fps_profile_locked"),
         o("ride_log"), o("record_video"), o("record_sessions"), o("detailed_log"), o("log_keep"), o("no_dash_stop"), o("present_as_google_head_unit"),
-        o("auto_crop"), o("resume_after_kill"), o("quiet_reaction"), o("contain_big_frames"), o("raised_dash_limits"),
+        o("auto_crop"), o("resume_after_kill"), o("quiet_reaction"), o("contain_big_frames"),
         o("panel_type"), o("video_encoder"),
         o("trial_video_numbers"), o("trial_picture_sooner"), o("trial_direct_commands"), o("trial_cover_twice"), o("trial_second_keyframe"), o("trial_signal_steps"), o("trial_route_place"), o("trial_no_time"),
         o("video_pace"), o("driving_side"),

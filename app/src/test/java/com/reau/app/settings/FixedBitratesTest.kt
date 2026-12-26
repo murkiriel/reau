@@ -3,7 +3,6 @@ package com.reau.app.settings
 import com.reau.app.dash.DashConfig
 import com.reau.app.dash.video.KeyframeCap
 import com.reau.app.data.KeystoreBackedPrefsTest
-import com.reau.app.stream.RaisedLimits
 import com.reau.app.stream.StreamGovernor
 import com.reau.app.stream.VideoLoop
 import com.reau.app.ui.advancedRows
@@ -15,7 +14,7 @@ import org.junit.Test
 
 /**
  * The bitrates of the two profiles are fixed in every build (the owner's decision of 26/12/2026; they were the switch "Vídeo mais forte", R86): profile A 512 kbps and profile B 256 kbps in both video paces, whose frames a
- * second stay the pace's own (REau 6 and 4, Original 4 and 2). Whatever an older build stored for the switch is never read, and the next save removes it. The dash's raised limits are as they were.
+ * second stay the pace's own (REau 6 and 4, Original 4 and 2). Whatever an older build stored for the switch is never read, and the next save removes it.
  */
 class FixedBitratesTest {
     private val oldKeys = listOf("stronger_video_default_on", "stronger_video")
@@ -59,14 +58,6 @@ class FixedBitratesTest {
                 for (key in oldKeys) assertFalse("$key written again", stored.map.containsKey(key))
             }
         }
-    }
-
-    @Test
-    fun `with the dash's limits raised the stream is the raised one, as before`() {
-        val s = REauSettings(raisedLimits = true).sanitized(debugBuild = true)
-        val stream = VideoLoop.Settings().withRider(s)
-        assertEquals(listOf(12, 1_024_000, 1_024_000, 12), listOf(stream.ceilingFps, stream.bitrateBps, stream.profileBBps, stream.profileBFps))
-        assertEquals(listOf(12, 1_024_000), listOf(RaisedLimits.FPS, RaisedLimits.STREAM_BPS))
     }
 
     @Test

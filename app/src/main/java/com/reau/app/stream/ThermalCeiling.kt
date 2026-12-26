@@ -39,7 +39,7 @@ object ThermalCeiling {
 }
 
 /**
- * The heat followed by a RUNNING stream, only for one whose ceiling is above the app's 6 frames a second (a moving wallpaper, "Aumentar os limites do painel"): [cap] comes down as soon as the status
+ * The heat followed by a RUNNING stream, only for one whose ceiling is above the app's 6 frames a second (a moving wallpaper): [cap] comes down as soon as the status
  * asks for less and goes up only after [CALM_MS] in which it asked for more all along (to the least it asked for in that time), so a status that flickers between two levels does not move the pace
  * at each turn. A stream at 6 or below has none of this ([of] is null): its pace is set at its start and nothing else.
  */

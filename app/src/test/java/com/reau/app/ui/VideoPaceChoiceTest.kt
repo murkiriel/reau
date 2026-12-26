@@ -33,7 +33,7 @@ class VideoPaceChoiceTest {
 
     @Test
     fun `it has the subtitle, the (i) with its three sentences and the chip of what takes effect at once`() {
-        assertTrue(block, block.contains("sub = stringResource(if (locked) R.string.raised_limits_locks else R.string.video_pace_sub)"))
+        assertTrue(block, block.contains("sub = stringResource(R.string.video_pace_sub)"))
         assertTrue(block, block.contains("info = Info(\n            stringResource(R.string.video_pace_title),\n            stringResource(R.string.video_pace_info, said.fullBps / 1000, said.reducedBps / 1000),"))
         assertTrue("the chip: the pace is taken with the projection on", block.contains("now = true"))
     }

@@ -10,12 +10,12 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The heat on a RUNNING stream: above 6 frames a second (a moving wallpaper, the raised limits) the governor the loop makes follows the status poll by poll; at 6 or below nothing of it exists, and
+ * The heat on a RUNNING stream: above 6 frames a second (a moving wallpaper) the governor the loop makes follows the status poll by poll; at 6 or below nothing of it exists, and
  * the stream is the one of always, action by action.
  */
 class HeatPaceTest {
-    private val raised = VideoLoop.Settings().withRider(REauSettings(raisedLimits = true).sanitized(debugBuild = true))
     private val plain = VideoLoop.Settings().withRider(REauSettings().sanitized(debugBuild = true))
+    private val moving = plain.forMovingWallpaper(12, contain = true)
 
     /** A stream of [settings] started at [status], polled every 250 ms with the picture moving. */
     private class Running(val g: StreamGovernor) {
@@ -50,7 +50,7 @@ class HeatPaceTest {
 
     @Test
     fun `a running stream of 12 comes down at once as the phone heats, on the same encoder and bitrate, and says so`() {
-        val s = running(raised)
+        val s = running(moving)
         s.run(5_000, 0)
         assertEquals(listOf(12, 12), listOf(s.g.fps, s.g.airFps))
         val moderate = s.run(250, 2)
@@ -66,18 +66,18 @@ class HeatPaceTest {
 
     @Test
     fun `below the encoder's rate the keyframe is still asked for every second, and the window's line says the pace on the air`() {
-        val s = running(raised)
+        val s = running(moving)
         s.run(2_000, 3)
         val minute = s.run(20_000, 3)
         assertEquals(20, minute.count { it is StreamGovernor.Action.RequestSync && it.reason == "pace" })
         val line = minute.filterIsInstance<StreamGovernor.Action.Log>().last { it.line.startsWith("video fps") }.line
         assertTrue(line, "target=6 " in line && "auto=6fps" in line)
-        assertEquals("one profile 6 fps / 1024 kbps", s.g.profilesText)
+        assertEquals("profile A 6 fps / 1024 kbps, B ${moving.profileBFps} fps / 1024 kbps (lighter B)", s.g.profilesText)
     }
 
     @Test
     fun `it goes up only after a minute cooler, and a flickering status does not move it back and forth`() {
-        val s = running(raised)
+        val s = running(moving)
         s.run(1_000, 3)
         assertEquals(6, s.g.fps)
         assertEquals(emptyList<Long>(), s.run(HeatPace.CALM_MS, 0).paces())
@@ -106,16 +106,15 @@ class HeatPaceTest {
 
     @Test
     fun `a stream that starts hot goes up when the phone cools`() {
-        val s = running(raised, status = 2)
+        val s = running(moving, status = 2)
         assertEquals(listOf(8, 8, 12), listOf(s.g.fps, s.g.airFps, s.g.encoderFps))
         s.run(HeatPace.CALM_MS + 500, 0)
         assertEquals(12, s.g.fps)
-        assertEquals(listOf(6, 12), running(raised, status = 3).g.let { listOf(it.fps, it.encoderFps) })
+        assertEquals(listOf(6, 12), running(moving, status = 3).g.let { listOf(it.fps, it.encoderFps) })
     }
 
     @Test
     fun `a moving wallpaper's stream follows the heat too, profile B under it`() {
-        val moving = plain.forMovingWallpaper(12, contain = true)
         val s = running(moving)
         s.run(1_000, 0)
         assertEquals(12, s.g.fps)
@@ -127,14 +126,14 @@ class HeatPaceTest {
     @Test
     fun `at 6 frames a second or below nothing follows the heat - the same pace and the same actions as before, frame for frame`() {
         for (ceiling in listOf(2, 4, 6)) {
-            for (base in listOf(plain.copy(ceilingFps = ceiling), raised.copy(ceilingFps = ceiling))) {
+            for (base in listOf(plain.copy(ceilingFps = ceiling), moving.copy(ceilingFps = ceiling))) {
                 for (start in 0..6) {
                     assertNull(HeatPace.of(ceiling, start))
                     // The governor as the loop made it before the heat was followed: the start's ceiling and no status in the polls.
                     val before = Running(
                         StreamGovernor(
                             ThermalCeiling.capFor(start, ceiling), base.clockSlowPercent, base.windowMs, base.bitrateBps, base.keyframeSec,
-                            singleProfile = base.raisedLimits, lightScreenFps = base.lightScreenFps, profileBBitrateBps = base.profileBBps, reducedFpsOverride = base.profileBFps,
+                            lightScreenFps = base.lightScreenFps, profileBBitrateBps = base.profileBBps, reducedFpsOverride = base.profileBFps,
                         ),
                     )
                     val now = running(base, start)

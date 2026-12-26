@@ -111,12 +111,6 @@ class VideoProfileRowsTest {
         for (pace in VideoPace.entries) assertSays(REauSettings(videoPace = pace), 512, 256)
     }
 
-    /** With the dash's limits raised the profiles count for nothing (the pace's row says so): their words stay theirs, not the raised stream's. */
-    @Test
-    fun `with the dash's limits raised the texts still say the profiles' bitrates`() {
-        assertSays(REauSettings(raisedLimits = true), 512, 256)
-    }
-
     @Test
     fun `the screen gives each profile's row its own bitrate`() {
         assertTrue("val said = s.saidProfiles()" in screen)

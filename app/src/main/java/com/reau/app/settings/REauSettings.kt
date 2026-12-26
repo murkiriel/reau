@@ -177,12 +177,6 @@ data class REauSettings(
      */
     val containBigFrames: Boolean = Advanced.onByDefault(),
     /**
-     * "Aumentar os limites do painel" (the owner's request of 25/12/2026, on trial): one profile for everything, [com.reau.app.stream.RaisedLimits] (12 fps, 1024 kbps, a 32 kB keyframe cap), with the big frames
-     * contained; nothing lowers it but the heat. The video's pace is kept and counts for nothing while it is on. Off as it comes in every build; who is offered it is
-     * [Advanced.raisedLimitsOffered]. The picture's size never changes. A change counts at once, as a new stream to the dash.
-     */
-    val raisedLimits: Boolean = false,
-    /**
      * "Apresentar-se como Desktop Head Unit do Google" (the owner's decision of 18/12/2026): what REau tells Android Auto it is. Off (the default of a release), REau announces itself as REau, as the 0.4.1 release did; on (the default of the
      * Dev build), as the head unit emulator that Google ships, "Google" "Desktop Head Unit" ([AaConfig.googleHeadUnit]), under a vehicle id of its own. In the group "Avançado" ([Advanced]), in every build, the rider's choice whatever
      * the build. Android Auto is told once, when a session begins, so a change counts from the next time the rider turns on (no "now" chip). Stored under its own new key; the two keys of the
@@ -423,12 +417,8 @@ data class REauSettings(
     /** Whether the Tripper Pod is the panel in force: the rider's choice ([tripperPod]) in a build that has the choice of the panel ([PanelChoice.enabled]: every build since 18/12/2026; the Dash until the rider chooses the Pod). */
     fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod
 
-    /** The numbers of the two video profiles in force: the rider's pace, or the raised limits' one profile ([VideoProfiles]). */
-    fun videoProfiles(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): VideoProfiles =
-        VideoProfiles.of(videoPace, raisedLimitsInUse(debugBuild))
-
-    /** Whether "Aumentar os limites do painel" is in force: the rider's choice where the build offers it ([Advanced.raisedLimitsOffered]). */
-    fun raisedLimitsInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = Advanced.raisedLimitsOffered(debugBuild) && raisedLimits
+    /** The numbers of the two video profiles in force: the rider's pace's ([VideoProfiles]). */
+    fun videoProfiles(): VideoProfiles = VideoProfiles.of(videoPace)
 
     /** The stats text as the compositor takes it: never on a release build, whatever a phone saved (its switch is a debug build's only). */
     val overlay: StatsOverlay get() = StatsOverlay(
@@ -601,7 +591,6 @@ data class REauSettings(
             // "Conter quadros grandes" and the Google head unit identity follow the rider's choice in every build.
             // The panel's type follows the rider's choice in every build (PanelChoice).
             tripperPod = tripperPodInUse(debugBuild),
-            raisedLimits = raisedLimitsInUse(debugBuild),
             // The dash's trials are a debug build's: a release reads, logs and stores none.
             dashTrials = if (debugBuild) dashTrials else TrialSet(),
             noTimeTrial = if (debugBuild) noTimeTrial else NoTimeTrial.AS_NOW,
@@ -619,8 +608,8 @@ data class REauSettings(
             aaNewProtocol = true,
             maneuverFpsProfile = true,
             speedFpsProfile = true,
-            fpsCeiling = videoProfiles(debugBuild).fullFps,
-            streamBitrateBps = videoProfiles(debugBuild).fullBps,
+            fpsCeiling = videoProfiles().fullFps,
+            streamBitrateBps = videoProfiles().fullBps,
             bitrateMode = BitrateMode.CBR,
             keyframeSec = DashConfig.PROFILE_KEYFRAME_SEC,
             logKeepDays = logKeepDays.takeIf { it in LOG_KEEP_DAYS } ?: defaultLogKeepDays(debugBuild),

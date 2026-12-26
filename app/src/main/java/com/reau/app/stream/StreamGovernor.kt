@@ -23,7 +23,7 @@ import java.util.Locale
  *   start ramp change the pace, never the bits (the owner found 200 kbps bad on the dash, and a ceiling that is fixed at 512 has nothing to halve;
  *   plan 32, 20/11/2026). The one exception, behind its switch (0.4.1, 28/11/2026, experimental): with [profileBBitrateBps] given, profile B has its own
  *   lighter bitrate, asked for as the pace goes into B and given back as it leaves ([bitrateChange]); with none, everything above holds.
- *   The one exception is a stream above 6 (a moving wallpaper, the raised limits): the heat moves its pace while it runs ([HeatPace]), the encoder staying as it was built.
+ *   The one exception is a stream above 6 (a moving wallpaper): the heat moves its pace while it runs ([HeatPace]), the encoder staying as it was built.
  * - **Keyframes.** Every [keyframeSec] seconds, fixed for the whole stream (1 in the app). Nothing a window measured changes it (the
  *   interval that chose 1 or 2 s by itself, `AutoKeyframeController`, was never reached with the fixed 1 s and was cut on 14/11/2026).
  *   Below the encoder's own pace the loop asks for them by the clock, but never on top of the encoder's own ([DashLogic.paceAskDue], R59): the keyframes a second
@@ -61,8 +61,6 @@ internal class StreamGovernor(
      * by the heat to this or less) at the exact half of A as always.
      */
     private val reducedFpsOverride: Int? = null,
-    /** "Aumentar os limites do painel": one profile for the whole stream. No navigation profile and no light screen moves the pace or the bitrate; only the heat does ([heat]). */
-    private val singleProfile: Boolean = false,
     /** The heat followed while the stream runs ([HeatPace.of]: only above 6 frames a second); null: the pace given at the start stays. */
     private val heat: HeatPace? = null,
 ) {
@@ -244,8 +242,7 @@ internal class StreamGovernor(
 
     /** Both profiles as the stream starts, for the "video loop start" line: pace and bitrate of A and of B (the pace's own B, A's bitrate or its own lighter one). */
     val profilesText: String
-        get() = if (singleProfile) "one profile $airFps fps / ${activeBitrateBps / 1000} kbps"
-        else "profile A $airFps fps / ${activeBitrateBps / 1000} kbps, B ${profileBFps(airFps)} fps / ${profileBBps / 1000} kbps" +
+        get() = "profile A $airFps fps / ${activeBitrateBps / 1000} kbps, B ${profileBFps(airFps)} fps / ${profileBBps / 1000} kbps" +
             if (profileBBitrateBps != null) " (lighter B)" else ""
 
     /** The bitrate of profile B: its own lighter one with the switch on ([profileBBitrateBps]), else A's. */
@@ -426,7 +423,6 @@ internal class StreamGovernor(
      * most of the encoder rebuilds measured in use. A log line when the tier changes (null: no override).
      */
     private fun updateNavOverride(sample: NavSample?, nowMs: Long): Action? {
-        if (singleProfile) return null
         navProfilesOn = sample != null && (sample.maneuverProfileEnabled || sample.speedProfileEnabled)
         val before = navTier
         val verdict = combineNavTier(sample)
@@ -508,7 +504,6 @@ internal class StreamGovernor(
 
     /** Whether the light-screen pace is on after this poll; a line in the log when it changes. */
     private fun updateLight(p: Poll): Action? {
-        if (singleProfile) return null
         if (lightScreenFps <= 0) return null
         val was = lightOn
         // With the first frame confirmed only: before the dash has shown it takes the picture the pace is the profile's. The reduced

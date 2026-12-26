@@ -326,10 +326,6 @@
     <string name="contain_big_frames_title">Tahan frame besar (eksperimental)</string>
     <string name="contain_big_frames_sub">Keyframe kecil di awal; laju lebih rendah setelah frame P besar, frame besar dikirim dengan paket yang lebih berjarak</string>
     <string name="contain_big_frames">Uji coba untuk lonjakan yang tidak tertangani baik oleh dasbor: saat aktif, aliran dibuka dengan keyframe kecil yang membesar bertahap, frame P di atas 30 kB membuat REau meminta encoder bitrate lebih rendah selama beberapa detik, dan setiap frame di atas 30 kB keluar dengan paket yang lebih berjarak. Keyframe tetap dengan batas biasa 16 kB, dan tidak ada frame yang dibuang atau diubah. Berlaku mulai aliran berikutnya; mati seperti biasa.</string>
-    <string name="raised_limits_title">Naikkan batas dasbor (eksperimental)</string>
-    <string name="raised_limits_sub">12 fps, 1024 kbps, dan keyframe hingga 32 kB, untuk semuanya</string>
-    <string name="raised_limits">Mengirim hingga 12 gambar per detik, lebih tajam, untuk semuanya. Di beberapa dasbor, tombol motor bisa berhenti merespons atau gambarnya macet. Jika itu terjadi, matikan.</string>
-    <string name="raised_limits_locks">Tidak berpengaruh selama batas dasbor dinaikkan</string>
     <string name="trial_video_numbers_title">Penomoran video berkelanjutan (eksperimental)</string>
     <string name="trial_video_numbers_sub">Saat video dimulai lagi, hitungannya melanjutkan dari yang terakhir, agar gambar pertama tidak hilang</string>
     <string name="trial_picture_sooner_title">Tampilkan setiap gambar lebih cepat (eksperimental)</string>

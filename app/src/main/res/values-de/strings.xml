@@ -329,10 +329,6 @@
     <string name="contain_big_frames_title">Große Frames eindämmen (experimentell)</string>
     <string name="contain_big_frames_sub">Kleine Keyframes beim Start; niedrigere Rate nach einem großen P-Frame, große Frames mit weiter auseinanderliegenden Paketen gesendet</string>
     <string name="contain_big_frames">Ein Test für die Schübe, die das Dashboard schlecht verträgt: Ist er an, beginnt ein Stream mit kleinen, ansteigenden Keyframes, ein P-Frame über 30 kB lässt REau den Encoder für einige Sekunden um eine niedrigere Bitrate bitten, und jeder Frame über 30 kB geht mit weiter auseinanderliegenden Paketen hinaus. Keyframes behalten die übliche Grenze von 16 kB, und kein Frame wird verworfen oder verändert. Gilt ab dem nächsten Stream; aus ist wie immer.</string>
-    <string name="raised_limits_title">Grenzen des Dashboards anheben (experimentell)</string>
-    <string name="raised_limits_sub">12 fps, 1024 kbps und Keyframes bis 32 kB, für alles</string>
-    <string name="raised_limits">Sendet bis zu 12 Bilder pro Sekunde, schärfer, für alles. Bei manchen Dashboards reagieren die Tasten des Motorrads vielleicht nicht mehr, oder das Bild bleibt hängen. Wenn das passiert, schalte es aus.</string>
-    <string name="raised_limits_locks">Ohne Wirkung, solange die Grenzen des Dashboards angehoben sind</string>
     <string name="trial_video_numbers_title">Fortlaufende Videonummerierung (experimentell)</string>
     <string name="trial_video_numbers_sub">Startet das Video neu, zählt es dort weiter, wo es war, damit das erste Bild nicht verloren geht</string>
     <string name="trial_picture_sooner_title">Jedes Bild früher zeigen (experimentell)</string>

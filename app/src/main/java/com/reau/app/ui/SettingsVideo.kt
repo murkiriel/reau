@@ -17,10 +17,7 @@ internal fun ProfileNameRow(titleRes: Int, subRes: Int, bps: Int, tag: String) {
     LockedRow(stringResource(titleRes), stringResource(R.string.profile_fixed), tag, sub = stringResource(subRes, bps / 1000))
 }
 
-/**
- * The profiles whose bitrates the screen's words say: the video's own rule ([VideoProfiles.of]). The dash's raised limits are left out on purpose:
- * the two profiles then count for nothing, which the pace's row says, and their words stay theirs.
- */
+/** The profiles whose bitrates the screen's words say: the video's own rule ([VideoProfiles.of]). */
 internal fun REauSettings.saidProfiles(): VideoProfiles = VideoProfiles.of(videoPace)
 
 /**

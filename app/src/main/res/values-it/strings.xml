@@ -332,10 +332,6 @@
     <string name="contain_big_frames_title">Contieni i fotogrammi grandi (sperimentale)</string>
     <string name="contain_big_frames_sub">Fotogrammi chiave piccoli all\'apertura; un ritmo più basso dopo un grande fotogramma P, i fotogrammi grandi inviati con pacchetti più distanziati</string>
     <string name="contain_big_frames">Una prova per le raffiche che il cruscotto sopporta male: attiva, un flusso si apre con fotogrammi chiave piccoli che crescono, un fotogramma P sopra i 30 kB fa chiedere a REau all\'encoder un bitrate più basso per qualche secondo, e ogni fotogramma sopra i 30 kB esce con i pacchetti più distanziati. I fotogrammi chiave mantengono il solito limite di 16 kB e nessun fotogramma viene scartato o modificato. Vale dal prossimo flusso; spenta è come sempre.</string>
-    <string name="raised_limits_title">Alza i limiti del cruscotto (sperimentale)</string>
-    <string name="raised_limits_sub">12 fps, 1024 kbps e fotogrammi chiave fino a 32 kB, per tutto</string>
-    <string name="raised_limits">Invia fino a 12 immagini al secondo, più nitide, per tutto. Su alcuni cruscotti i pulsanti della moto potrebbero non rispondere più o l\'immagine bloccarsi. Se succede, spegnilo.</string>
-    <string name="raised_limits_locks">Senza effetto finché i limiti del cruscotto sono alzati</string>
     <string name="trial_video_numbers_title">Numerazione continua del video (sperimentale)</string>
     <string name="trial_video_numbers_sub">Quando il video riparte, il conteggio prosegue da dove era, per non perdere la prima immagine</string>
     <string name="trial_picture_sooner_title">Mostra prima ogni immagine (sperimentale)</string>
