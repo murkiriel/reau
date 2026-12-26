@@ -184,6 +184,12 @@ data class REauSettings(
      */
     val containBigFrames: Boolean = Advanced.onByDefault(),
     /**
+     * "Aumentar os limites do painel" (the owner's request of 25/12/2026, on trial): one profile for everything, [com.reau.app.stream.RaisedLimits] (12 fps, 1024 kbps, a 32 kB keyframe cap), with the big frames
+     * contained; nothing lowers it but the heat. "Vídeo mais forte" and the video's pace are kept and count for nothing while it is on. Off as it comes in every build; who is offered it is
+     * [Advanced.raisedLimitsOffered]. The picture's size never changes. A change counts at once, as a new stream to the dash.
+     */
+    val raisedLimits: Boolean = false,
+    /**
      * "Reagir à saída de vídeo parada" (the owner's authorization of 15/12/2026, after the hole of 14/12): when the thread that sends the video has been inside one send for 5 s with the compositor drawing and the dash alive,
      * the dash session is ended as a lost link (its sockets closed, which lets go of a stuck send) and the app's own reconnection makes it again; at most once in 60 s, and not when the thread is in the recording's write
      * ([com.reau.app.stream.OutputWatch.StallReaction]). In the group "Avançado" ([Advanced]): on by default in the Dev build, hidden in a release, where what is used is [stalledOutputReactionInUse], off whatever is stored here, so a release only
@@ -438,7 +444,11 @@ data class REauSettings(
     fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod
 
     /** The numbers of the two video profiles in force: the rider's pace, with the debug build's "Vídeo mais forte" when it is on ([VideoProfiles]). */
-    fun videoProfiles(): VideoProfiles = VideoProfiles.of(videoPace, strongerVideoInUse())
+    fun videoProfiles(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): VideoProfiles =
+        VideoProfiles.of(videoPace, strongerVideoInUse(), raisedLimitsInUse(debugBuild))
+
+    /** Whether "Aumentar os limites do painel" is in force: the rider's choice where the build offers it ([Advanced.raisedLimitsOffered]). */
+    fun raisedLimitsInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = Advanced.raisedLimitsOffered(debugBuild) && raisedLimits
 
     /** The stats text as the compositor takes it: never on a release build, whatever a phone saved (its switch is a debug build's only). */
     val overlay: StatsOverlay get() = StatsOverlay(
@@ -613,6 +623,7 @@ data class REauSettings(
             // "Vídeo mais forte", "Conter quadros grandes" and the Google head unit identity follow the rider's choice in every build.
             // The panel's type follows the rider's choice in every build (PanelChoice).
             tripperPod = tripperPodInUse(debugBuild),
+            raisedLimits = raisedLimitsInUse(debugBuild),
             // The dash's trials are a debug build's: a release reads, logs and stores none.
             dashTrials = if (debugBuild) dashTrials else TrialSet(),
             noTimeTrial = if (debugBuild) noTimeTrial else NoTimeTrial.AS_NOW,
@@ -630,8 +641,8 @@ data class REauSettings(
             aaNewProtocol = true,
             maneuverFpsProfile = true,
             speedFpsProfile = true,
-            fpsCeiling = videoProfiles().fullFps,
-            streamBitrateBps = videoProfiles().fullBps,
+            fpsCeiling = videoProfiles(debugBuild).fullFps,
+            streamBitrateBps = videoProfiles(debugBuild).fullBps,
             bitrateMode = BitrateMode.CBR,
             keyframeSec = DashConfig.PROFILE_KEYFRAME_SEC,
             logKeepDays = logKeepDays.takeIf { it in LOG_KEEP_DAYS } ?: defaultLogKeepDays(debugBuild),

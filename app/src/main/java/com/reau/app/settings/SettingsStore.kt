@@ -328,6 +328,7 @@ class SettingsStore(
             quietReaction = prefs.getBoolean(KEY_QUIET_REACTION, defaults.quietReaction),
             strongerVideo = prefs.getBoolean(KEY_STRONGER_VIDEO, defaults.strongerVideo),
             containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),
+            raisedLimits = prefs.getBoolean(KEY_RAISED_LIMITS, defaults.raisedLimits),
             reactToStalledOutput = prefs.getBoolean(KEY_REACT_STALLED_OUTPUT, defaults.reactToStalledOutput),
             googleHeadUnit = prefs.getBoolean(KEY_GOOGLE_HEAD_UNIT, defaults.googleHeadUnit),
             aaVehicle = enumOr(prefs.getString(KEY_AA_VEHICLE, null), defaults.aaVehicle),
@@ -483,6 +484,7 @@ class SettingsStore(
             putBoolean(KEY_QUIET_REACTION, s.quietReaction)
             putBoolean(KEY_STRONGER_VIDEO, s.strongerVideo)
             putBoolean(KEY_CONTAIN_BIG_FRAMES, s.containBigFrames)
+            putBoolean(KEY_RAISED_LIMITS, s.raisedLimits)
             putBoolean(KEY_REACT_STALLED_OUTPUT, s.reactToStalledOutput)
             DashTrial.entries.forEach { putBoolean(it.key, it in s.dashTrials.on) }
             putString(Advanced.NO_TIME, s.noTimeTrial.key)
@@ -719,6 +721,8 @@ class SettingsStore(
         private const val KEY_REACT_STALLED_OUTPUT = "react_stalled_output"
         /** "Conter quadros grandes" (11/12/2026), in the group "Avançado" of every build: on by default in the Dev build, off in a release (a file with no key reads the build's default). */
         private const val KEY_CONTAIN_BIG_FRAMES = "contain_big_frames"
+        /** "Aumentar os limites do painel" (25/12/2026), off as it comes in every build. */
+        private const val KEY_RAISED_LIMITS = "raised_dash_limits"
         /** "Tripper Pod em vez do painel" (11/12/2026), an experiment of the debug build only, off by default. */
         private const val KEY_TRIPPER_POD = "tripper_pod"
         private const val KEY_VIDEO_ENCODER = "video_encoder"

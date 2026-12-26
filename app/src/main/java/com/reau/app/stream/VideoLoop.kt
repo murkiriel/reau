@@ -173,6 +173,8 @@ internal class VideoLoop(
         val reactToStall: Boolean = false,
         /** The keyframe's cap of the stream ([KeyframeCap]): [KeyframeCap.CAP_BYTES], or the raised one ([RaisedLimits]) with a moving wallpaper. */
         val keyframeCapBytes: Int = KeyframeCap.CAP_BYTES,
+        /** "Aumentar os limites do painel" is in force: one profile, which only the heat lowers ([StreamGovernor]'s `singleProfile`). */
+        val raisedLimits: Boolean = false,
     ) {
         /**
          * These settings while the wallpaper has a moving picture marked: the pace is the movement's ([fps], null: the rider's) with the raised bitrate and keyframe cap ([RaisedLimits]), and with [contain] the big
@@ -182,7 +184,12 @@ internal class VideoLoop(
             this
         } else {
             val kept = copy(containBigFrames = containBigFrames || contain)
-            if (fps == null) kept else kept.copy(ceilingFps = fps, bitrateBps = RaisedLimits.STREAM_BPS, profileBBps = RaisedLimits.STREAM_BPS, keyframeCapBytes = RaisedLimits.KEYFRAME_CAP_BYTES)
+            // With the dash's limits raised the stream is already at them and stays at its own 12 fps, whatever the movement's pace.
+            if (fps == null || raisedLimits) kept
+            else kept.copy(
+                ceilingFps = fps, bitrateBps = RaisedLimits.STREAM_BPS, profileBBps = RaisedLimits.STREAM_BPS,
+                keyframeCapBytes = RaisedLimits.KEYFRAME_CAP_BYTES,
+            )
         }
 
         /** The kind of the opening of this stream ([TransitionKind]): a reconnection, the return from the analog screen, or a plain opening. */
@@ -199,6 +206,8 @@ internal class VideoLoop(
          * ([REauSettings.videoEncoder]: the rider's choice, the phone's own by default); this file asks nothing of the kind of build itself.
          */
         fun withRider(rider: REauSettings): Settings = rider.videoProfiles().let { profiles -> copy(
+            raisedLimits = profiles.raised,
+            keyframeCapBytes = if (profiles.raised) RaisedLimits.KEYFRAME_CAP_BYTES else KeyframeCap.CAP_BYTES,
             ceilingFps = rider.fpsCeiling,
             clockSlowPercent = rider.clockSlowPercent,
             bitrateBps = rider.streamBitrateBps,
@@ -214,7 +223,7 @@ internal class VideoLoop(
             profileBBps = profiles.reducedBps,
             profileBFps = profiles.reducedFps,
             strongerVideo = profiles.stronger,
-            containBigFrames = rider.containBigFramesInUse(),
+            containBigFrames = rider.containBigFramesInUse() || profiles.raised,
             reactToStall = rider.stalledOutputReactionInUse(),
         ) }
 
@@ -294,7 +303,7 @@ internal class VideoLoop(
         val ceiling = ThermalCeiling.capFor(status, settings.ceilingFps)
         if (thermalCapped(ceiling, settings.ceilingFps)) logThermal(status)
         val g = StreamGovernor(
-            ceiling, settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec,
+            ceiling, settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec, singleProfile = settings.raisedLimits,
             lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,
         )
         // The test card's pace from the first frame (it also sets the keyframe interval the encoder is built for), and the card itself on the compositor.
@@ -426,7 +435,8 @@ internal class VideoLoop(
         if (settings.keyframeCapBytes == KeyframeCap.CAP_BYTES) {
             null
         } else {
-            "moving wallpaper stream: asked ${settings.ceilingFps} fps, ${settings.bitrateBps / 1000} kbps, keyframe cap ${settings.keyframeCapBytes} B; " +
+            val what = if (settings.raisedLimits) "raised dash limits (the switch), one profile for everything" else "moving wallpaper stream"
+            "$what: asked ${settings.ceilingFps} fps, ${settings.bitrateBps / 1000} kbps, keyframe cap ${settings.keyframeCapBytes} B; " +
                 "in use ${g.fps} fps, ${g.activeBitrateBps / 1000} kbps, keyframe cap ${keyframeCap.capBytes} B"
         }
 

@@ -60,6 +60,8 @@ internal class StreamGovernor(
      * by the heat to this or less) at the exact half of A as always.
      */
     private val reducedFpsOverride: Int? = null,
+    /** "Aumentar os limites do painel": one profile for the whole stream. No navigation profile and no light screen moves the pace or the bitrate; only the heat does, from outside. */
+    private val singleProfile: Boolean = false,
 ) {
     /** What happened since the previous poll ([dashAcks] is the dash's running total). */
     data class Poll(
@@ -237,7 +239,8 @@ internal class StreamGovernor(
 
     /** Both profiles as the stream starts, for the "video loop start" line: pace and bitrate of A and of B (the pace's own B, A's bitrate or its own lighter one). */
     val profilesText: String
-        get() = "profile A $fullFps fps / ${activeBitrateBps / 1000} kbps, B ${profileBFps(fullFps)} fps / ${profileBBps / 1000} kbps" +
+        get() = if (singleProfile) "one profile $fullFps fps / ${activeBitrateBps / 1000} kbps"
+        else "profile A $fullFps fps / ${activeBitrateBps / 1000} kbps, B ${profileBFps(fullFps)} fps / ${profileBBps / 1000} kbps" +
             if (profileBBitrateBps != null) " (lighter B)" else ""
 
     /** The bitrate of profile B: its own lighter one with the switch on ([profileBBitrateBps]), else A's. */
@@ -413,6 +416,7 @@ internal class StreamGovernor(
      * most of the encoder rebuilds measured in use. A log line when the tier changes (null: no override).
      */
     private fun updateNavOverride(sample: NavSample?, nowMs: Long): Action? {
+        if (singleProfile) return null
         navProfilesOn = sample != null && (sample.maneuverProfileEnabled || sample.speedProfileEnabled)
         val before = navTier
         val verdict = combineNavTier(sample)
@@ -487,6 +491,7 @@ internal class StreamGovernor(
 
     /** Whether the light-screen pace is on after this poll; a line in the log when it changes. */
     private fun updateLight(p: Poll): Action? {
+        if (singleProfile) return null
         if (lightScreenFps <= 0) return null
         val was = lightOn
         // With the first frame confirmed only: before the dash has shown it takes the picture the pace is the profile's. The reduced

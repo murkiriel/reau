@@ -220,7 +220,8 @@ internal class RtpOutput(
         frameGapNs = 0L
         if (key && !KeyframeGate.isParameterSetsOnly(annexB, key)) onKeyframeStart?.invoke()
         frameFirstPacket = packetsMade
-        frameExtraGapNs = if (sendSpaced != null && !KeyframeGate.isParameterSetsOnly(annexB, key)) BigFrames.extraGapNs(annexB.size, BigFrames.maxSendNs(streamFps())) else 0L
+        val spaced = sendSpaced != null && !KeyframeGate.isParameterSetsOnly(annexB, key)
+        frameExtraGapNs = if (spaced) BigFrames.extraGapNs(annexB.size, BigFrames.maxSendNs(streamFps())) else 0L
         val extraGapNs = frameExtraGapNs
         nalProcessor.process(annexB)
         frameExtraGapNs = 0L

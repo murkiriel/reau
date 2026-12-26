@@ -329,6 +329,10 @@
     <string name="contain_big_frames_title">Tahan frame besar (eksperimental)</string>
     <string name="contain_big_frames_sub">Keyframe kecil di awal; laju lebih rendah setelah frame P besar, frame besar dikirim dengan paket yang lebih berjarak</string>
     <string name="contain_big_frames">Uji coba untuk lonjakan yang tidak tertangani baik oleh dasbor: saat aktif, aliran dibuka dengan keyframe kecil yang membesar bertahap, frame P di atas 30 kB membuat REau meminta encoder bitrate lebih rendah selama beberapa detik, dan setiap frame di atas 30 kB keluar dengan paket yang lebih berjarak. Keyframe tetap dengan batas biasa 16 kB, dan tidak ada frame yang dibuang atau diubah. Berlaku mulai aliran berikutnya; mati seperti biasa.</string>
+    <string name="raised_limits_title">Raise the dash\'s limits (experimental)</string>
+    <string name="raised_limits_sub">12 fps, 1024 kbps and keyframes of up to 32 kB, for everything</string>
+    <string name="raised_limits">Sends up to 12 pictures a second, sharper, for everything. On some dashes the bike\'s buttons may stop answering or the picture may freeze. If that happens, turn it off.</string>
+    <string name="raised_limits_locks">Not in use while the dash\'s limits are raised</string>
     <string name="react_stalled_output_title">Bereaksi pada keluaran video macet (eksperimental)</string>
     <string name="react_stalled_output_sub">Uji coba, aktif secara default di versi uji ini: jika video berhenti keluar dari ponsel selama 5 dtk padahal dasbor hidup, sambungan dibuat ulang</string>
     <string name="react_stalled_output">Uji coba: saat video berhenti keluar dari ponsel selama 5 detik (thread pengirim macet di dalam satu pengiriman) padahal compositor masih menggambar dan dasbor hidup, REau mengakhiri sambungan sebagai tautan terputus dan penyambungan ulang aplikasi sendiri membuatnya lagi dengan soket baru. Paling banyak sekali per menit, dan tidak pernah saat thread sedang menulis rekaman. Saat mati, log perjalanan hanya mencatat kemacetan; berlaku mulai aliran berikutnya, dan ini uji coba yang dapat dihapus di versi berikutnya.</string>

@@ -325,6 +325,10 @@
     <string name="contain_big_frames_title">จำกัดเฟรมใหญ่ (ทดลอง)</string>
     <string name="contain_big_frames_sub">คีย์เฟรมเล็กตอนเริ่ม ลดอัตราหลังเฟรม P ใหญ่ ส่งเฟรมใหญ่โดยเว้นช่วงแพ็กเก็ตห่างขึ้น</string>
     <string name="contain_big_frames">การทดสอบสำหรับข้อมูลที่พุ่งเป็นช่วงซึ่งหน้าปัดรับไม่ดี: เมื่อเปิด สตรีมจะเริ่มด้วยคีย์เฟรมเล็กที่ค่อย ๆ ใหญ่ขึ้น เฟรม P ที่เกิน 30 kB ทำให้ REau ขอให้ตัวเข้ารหัสลดบิตเรตลงสองสามวินาที และเฟรมใดที่เกิน 30 kB จะส่งโดยเว้นช่วงแพ็กเก็ตห่างขึ้น คีย์เฟรมยังคงเพดานปกติ 16 kB และไม่มีเฟรมใดถูกทิ้งหรือเปลี่ยนแปลง มีผลตั้งแต่สตรีมถัดไป ปิดคือเหมือนเดิม</string>
+    <string name="raised_limits_title">Raise the dash\'s limits (experimental)</string>
+    <string name="raised_limits_sub">12 fps, 1024 kbps and keyframes of up to 32 kB, for everything</string>
+    <string name="raised_limits">Sends up to 12 pictures a second, sharper, for everything. On some dashes the bike\'s buttons may stop answering or the picture may freeze. If that happens, turn it off.</string>
+    <string name="raised_limits_locks">Not in use while the dash\'s limits are raised</string>
     <string name="react_stalled_output_title">รับมือเมื่อการส่งวิดีโอค้าง (ทดลอง)</string>
     <string name="react_stalled_output_sub">การทดสอบ เปิดไว้เป็นค่าเริ่มต้นในเวอร์ชันทดสอบนี้: หากวิดีโอหยุดออกจากโทรศัพท์ 5 วินาทีขณะหน้าปัดยังทำงานอยู่ จะเชื่อมต่อใหม่</string>
     <string name="react_stalled_output">การทดสอบ: เมื่อวิดีโอหยุดออกจากโทรศัพท์ 5 วินาที (เธรดส่งค้างอยู่ในการส่งครั้งเดียว) ขณะที่คอมโพสิเตอร์ยังวาดอยู่และหน้าปัดยังทำงาน REau จะจบการเชื่อมต่อเสมือนว่าลิงก์ขาดหาย แล้วการเชื่อมต่อใหม่ของแอปเองจะสร้างการเชื่อมต่อขึ้นอีกครั้งด้วยซ็อกเก็ตใหม่ อย่างมากหนึ่งครั้งต่อนาที และไม่ทำเมื่อเธรดกำลังเขียนไฟล์อัด เมื่อปิด บันทึกการขี่จะบอกเพียงว่าค้าง มีผลตั้งแต่สตรีมถัดไป และนี่เป็นการทดสอบที่อาจถูกนำออกในเวอร์ชันถัดไป</string>

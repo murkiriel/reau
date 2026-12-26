@@ -94,7 +94,7 @@ class PodModeAjustesAjudaTest {
         compose.openAdvanced()
         compose.onNodeWithTag("present_as_google_head_unit").performScrollTo().assertIsEnabled()
         compose.onNodeWithTag("resume_after_kill").performScrollTo().assertIsEnabled()
-        val dimmed = listOf("auto_crop", "quiet_reaction", "stronger_video", "contain_big_frames", "trial_video_numbers", "trial_route_place")
+        val dimmed = listOf("auto_crop", "quiet_reaction", "stronger_video", "contain_big_frames", "raised_dash_limits", "trial_video_numbers", "trial_route_place")
         for (tag in dimmed) compose.onNodeWithTag(tag).performScrollTo().assertIsNotEnabled()
         there("experimental_dim_note")
         // The dimmed ones have no "NA HORA" chip (they count for nothing in the pod mode); the one that serves both keeps its own.

@@ -57,7 +57,8 @@ class ContainBigFramesIsWiredTest {
     @Test
     fun `the extra gap goes into the pacer's slot, from the output through the loop, the session and the socket, and nowhere else`() {
         val send = output.between("private fun send(", "private fun logSps()")
-        assertTrue(send, "frameExtraGapNs = if (sendSpaced != null && !KeyframeGate.isParameterSetsOnly(annexB, key)) BigFrames.extraGapNs(annexB.size, BigFrames.maxSendNs(streamFps())) else 0L" in send)
+        assertTrue(send, "val spaced = sendSpaced != null && !KeyframeGate.isParameterSetsOnly(annexB, key)" in send)
+        assertTrue(send, "frameExtraGapNs = if (spaced) BigFrames.extraGapNs(annexB.size, BigFrames.maxSendNs(streamFps())) else 0L" in send)
         assertTrue(send, send.indexOf("frameExtraGapNs = if") in 0 until send.indexOf("nalProcessor.process(annexB)"))
         assertTrue(send, send.indexOf("nalProcessor.process(annexB)") in 0 until send.indexOf("frameExtraGapNs = 0L"))
         assertTrue("before the first packet of the frame there is nothing to be further apart from", "packetsMade > frameFirstPacket" in output)

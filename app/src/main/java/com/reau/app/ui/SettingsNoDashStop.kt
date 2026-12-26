@@ -109,7 +109,7 @@ internal fun QuietReaction(s: REauSettings, change: (REauSettings) -> Unit, mode
 internal fun StrongerVideo(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
     SettingSwitch(
         R.string.stronger_video_title, R.string.stronger_video_sub, R.string.stronger_video, s.strongerVideo, "stronger_video", now = true,
-        mode = mode,
+        mode = mode, locked = s.raisedLimitsInUse(),
     ) {
         change(s.copy(strongerVideo = it))
     }
