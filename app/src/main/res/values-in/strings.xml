@@ -330,9 +330,6 @@
     <string name="raised_limits_sub">12 fps, 1024 kbps, dan keyframe hingga 32 kB, untuk semuanya</string>
     <string name="raised_limits">Mengirim hingga 12 gambar per detik, lebih tajam, untuk semuanya. Di beberapa dasbor, tombol motor bisa berhenti merespons atau gambarnya macet. Jika itu terjadi, matikan.</string>
     <string name="raised_limits_locks">Tidak berpengaruh selama batas dasbor dinaikkan</string>
-    <string name="react_stalled_output_title">Bereaksi pada keluaran video macet (eksperimental)</string>
-    <string name="react_stalled_output_sub">Uji coba, aktif secara default di versi uji ini: jika video berhenti keluar dari ponsel selama 5 dtk padahal dasbor hidup, sambungan dibuat ulang</string>
-    <string name="react_stalled_output">Uji coba: saat video berhenti keluar dari ponsel selama 5 detik (thread pengirim macet di dalam satu pengiriman) padahal compositor masih menggambar dan dasbor hidup, REau mengakhiri sambungan sebagai tautan terputus dan penyambungan ulang aplikasi sendiri membuatnya lagi dengan soket baru. Paling banyak sekali per menit, dan tidak pernah saat thread sedang menulis rekaman. Saat mati, log perjalanan hanya mencatat kemacetan; berlaku mulai aliran berikutnya, dan ini uji coba yang dapat dihapus di versi berikutnya.</string>
     <string name="trial_video_numbers_title">Penomoran video berkelanjutan (eksperimental)</string>
     <string name="trial_video_numbers_sub">Saat video dimulai lagi, hitungannya melanjutkan dari yang terakhir, agar gambar pertama tidak hilang</string>
     <string name="trial_picture_sooner_title">Tampilkan setiap gambar lebih cepat (eksperimental)</string>

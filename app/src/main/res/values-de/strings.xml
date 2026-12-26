@@ -333,9 +333,6 @@
     <string name="raised_limits_sub">12 fps, 1024 kbps und Keyframes bis 32 kB, für alles</string>
     <string name="raised_limits">Sendet bis zu 12 Bilder pro Sekunde, schärfer, für alles. Bei manchen Dashboards reagieren die Tasten des Motorrads vielleicht nicht mehr, oder das Bild bleibt hängen. Wenn das passiert, schalte es aus.</string>
     <string name="raised_limits_locks">Ohne Wirkung, solange die Grenzen des Dashboards angehoben sind</string>
-    <string name="react_stalled_output_title">Auf stockende Videoausgabe reagieren (experimentell)</string>
-    <string name="react_stalled_output_sub">Ein Test, in dieser Testversion standardmäßig an: Verlässt das Video das Handy 5 s lang nicht, obwohl das Dashboard lebt, wird die Verbindung neu aufgebaut</string>
-    <string name="react_stalled_output">Ein Test: Verlässt das Video das Handy 5 Sekunden lang nicht (der Sende-Thread steckt in einem einzigen Senden fest), während der Compositor noch zeichnet und das Dashboard lebt, beendet REau die Verbindung als verlorene Verbindung, und die eigene Wiederverbindung der App baut sie mit neuen Sockets neu auf. Höchstens einmal pro Minute und nie, wenn der Thread die Aufnahme schreibt. Aus, meldet das Fahrtprotokoll das Stocken nur; es gilt ab dem nächsten Stream, und dies ist ein Test, der in einer späteren Version entfernt werden kann.</string>
     <string name="trial_video_numbers_title">Fortlaufende Videonummerierung (experimentell)</string>
     <string name="trial_video_numbers_sub">Startet das Video neu, zählt es dort weiter, wo es war, damit das erste Bild nicht verloren geht</string>
     <string name="trial_picture_sooner_title">Jedes Bild früher zeigen (experimentell)</string>

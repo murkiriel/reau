@@ -96,7 +96,7 @@ class FailedLinksTest {
         assertEquals(emptyList<DashLink>(), told)
     }
 
-    /** The machine answers a drop by ending the video loop: its threads are interrupted first, and then it waits for the compositor's. The thread that fails here is one of those, as the watch over the video's way out is. */
+    /** The machine answers a drop by ending the video loop: its threads are interrupted first, and then it waits for the compositor's. The thread that fails here is one of those, as the video loop's are. */
     @Test
     fun `a failure told by a thread that the stop ends does not cut the stop in half`() {
         val watch = Executors.newSingleThreadExecutor()
@@ -108,7 +108,7 @@ class FailedLinksTest {
             stopped.countDown()
         }
 
-        watch.execute { session.videoOutputStuck(5_000L, session.generation) }
+        watch.execute { session.fail("lost by the video loop's thread", session.generation) }
 
         assertTrue("the stop was not carried out to its end", stopped.await(5, TimeUnit.SECONDS))
     }

@@ -183,13 +183,6 @@ data class REauSettings(
      */
     val raisedLimits: Boolean = false,
     /**
-     * "Reagir à saída de vídeo parada" (the owner's authorization of 15/12/2026, after the hole of 14/12): when the thread that sends the video has been inside one send for 5 s with the compositor drawing and the dash alive,
-     * the dash session is ended as a lost link (its sockets closed, which lets go of a stuck send) and the app's own reconnection makes it again; at most once in 60 s, and not when the thread is in the recording's write
-     * ([com.reau.app.stream.OutputWatch.StallReaction]). In the group "Avançado" ([Advanced]): on by default in the Dev build, hidden in a release, where what is used is [stalledOutputReactionInUse], off whatever is stored here, so a release only
-     * writes the stall in the ride log, as before. Read when a stream starts, so a change counts from the next stream (no "now" chip).
-     */
-    val reactToStalledOutput: Boolean = Advanced.onByDefault(),
-    /**
      * "Apresentar-se como Desktop Head Unit do Google" (the owner's decision of 18/12/2026): what REau tells Android Auto it is. Off (the default of a release), REau announces itself as REau, as the 0.4.1 release did; on (the default of the
      * Dev build), as the head unit emulator that Google ships, "Google" "Desktop Head Unit" ([AaConfig.googleHeadUnit]), under a vehicle id of its own. In the group "Avançado" ([Advanced]), in every build, the rider's choice whatever
      * the build. Android Auto is told once, when a session begins, so a change counts from the next time the rider turns on (no "now" chip). Stored under its own new key; the two keys of the
@@ -424,9 +417,6 @@ data class REauSettings(
     /** Whether the new reaction to a quiet dash is in force: the rider's choice ([quietReaction]) in a debug build, where the row is; never in a release (the owner's decision of 04/12/2026). */
     fun quietReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && quietReaction
 
-    /** Whether "Reagir à saída de vídeo parada" is in force: the rider's choice ([reactToStalledOutput]) in a debug build, where the row is; never in a release (the owner's authorization of 15/12/2026). */
-    fun stalledOutputReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && reactToStalledOutput
-
     /** Whether "Conter quadros grandes" is in force: the rider's choice ([containBigFrames]), in every build (it was the debug build's alone until the owner's decision of 18/12/2026); off, a stream is exactly as it was. */
     fun containBigFramesInUse(): Boolean = containBigFrames
 
@@ -608,8 +598,6 @@ data class REauSettings(
             resumeAfterKill = resumeAfterKillInUse(debugBuild),
             // The reaction to a quiet dash is a debug build's too: a release reads, logs and stores it off.
             quietReaction = quietReactionInUse(debugBuild),
-            // "Reagir à saída de vídeo parada" is a debug build's too: a release reads, logs and stores it off.
-            reactToStalledOutput = stalledOutputReactionInUse(debugBuild),
             // "Conter quadros grandes" and the Google head unit identity follow the rider's choice in every build.
             // The panel's type follows the rider's choice in every build (PanelChoice).
             tripperPod = tripperPodInUse(debugBuild),
@@ -675,12 +663,12 @@ data class REauSettings(
 
     companion object {
         /**
-         * The settings a build starts with, as a missing key reads them: the five keys of the group "Avançado" that depend on the build ([Advanced.onByDefault])
+         * The settings a build starts with, as a missing key reads them: the four keys of the group "Avançado" that depend on the build ([Advanced.onByDefault])
          * are all on in the Dev build and all off in a release; the rest is the same in both. `REauSettings()` is this for the build the code runs in.
          */
         fun defaultsOf(debugBuild: Boolean): REauSettings = Advanced.onByDefault(debugBuild).let { on ->
             REauSettings(
-                resumeAfterKill = on, quietReaction = on, containBigFrames = on, reactToStalledOutput = on, googleHeadUnit = on,
+                resumeAfterKill = on, quietReaction = on, containBigFrames = on, googleHeadUnit = on,
             )
         }
 

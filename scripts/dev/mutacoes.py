@@ -17265,56 +17265,15 @@ MUTATIONS += [
 ]
 
 
-# Fila 15/12 (item 5): "Reagir à saída de vídeo parada", só da build de depuração (ligada ali por padrão): depois de 5 s dentro de um envio, com o compositor desenhando e o painel vivo, a sessão é encerrada como enlace perdido, uma vez a cada 60 s.
-WATCH_REACT = MAIN + "stream/OutputWatch.kt"
-REACTT = ["OutputWatchReactionTest"]
+# 26/12: a chave "Reagir à saída de vídeo parada" e a reação saíram; a parada só é anotada no registro da viagem, em toda build.
+STALLN = ["OutputStallIsOnlyNotedTest"]
 MUTATIONS += [
-    ("Fila 15/12: reação à saída parada: reage de novo a cada olhada do mesmo episódio", WATCH_REACT,
-     "if (reactionSettled || !inside ||", "if (!inside ||", REACTT),
-    ("Fila 15/12: reação à saída parada: reage a uma parada que não esteve dentro de um mesmo envio por todo o tempo", WATCH_REACT,
-     "emitStartedMs > emitEndedMs && now - emitStartedMs >= r.afterMs", "emitStartedMs > emitEndedMs", REACTT),
-    ("Fila 15/12: reação à saída parada: reage também quando o codificador não deu buffer algum", WATCH_REACT,
-     "if (reactionSettled || !inside ||", "if (reactionSettled ||", REACTT),
-    ("Fila 15/12: reação à saída parada: reage com o compositor sem desenhar", WATCH_REACT,
-     " || now - drawnMs > DRAWING_MS) return null\n        reactionSettled = true", ") return null\n        reactionSettled = true", REACTT),
-    ("Fila 15/12: reação à saída parada: reage depois de 0,5 s e não de 5 s", WATCH_REACT,
-     "const val REACT_AFTER_MS = 5_000L", "const val REACT_AFTER_MS = 500L", REACTT),
-    ("Fila 15/12: reação à saída parada: o intervalo entre reações é de 6 s e não de 60 s", WATCH_REACT,
-     "const val REACT_EVERY_MS = 60_000L", "const val REACT_EVERY_MS = 6_000L", REACTT),
-    ("Fila 15/12: reação à saída parada: a trava de 60 s deixa passar a que vem logo depois", WATCH_REACT,
-     "        !r.throttle.take(now, r.minGapMs) ->", "        false ->", REACTT),
-    ("Fila 15/12: reação à saída parada: a trava confunde o limite e deixa passar a exatos 60 s com a de antes", WATCH_REACT,
-     "if (last != NEVER && nowMs - last < gapMs) return false", "if (last != NEVER && nowMs - last <= gapMs) return false", REACTT),
-    ("Fila 15/12: reação à saída parada: a trava vale só dentro de cada fluxo e não do processo", WATCH_REACT,
-     "val throttle: Throttle = Throttle.SHARED,", "val throttle: Throttle = Throttle(),", REACTT),
-    ("Fila 15/12: reação à saída parada: reage com a thread na escrita da gravação, que o fim do fluxo também espera", WATCH_REACT,
-     "        r.stuckInRecording() -> ", "        false -> ", REACTT),
-    ("Fila 15/12: reação à saída parada: a reação é chamada com o bloqueio do vigia, que o fim do fluxo precisa", WATCH_REACT,
-     "        reaction?.let { r -> runCatching { r.act(stalled) } }", "        synchronized(lock) { reaction?.let { r -> runCatching { r.act(stalled) } } }", REACTT),
-    ("Fila 15/12: reação à saída parada: uma reação que lança derruba o vigia", WATCH_REACT,
-     "runCatching { r.act(stalled) }", "r.act(stalled)", REACTT),
-    ("Fila 15/12: reação à saída parada: o episódio que fecha não deixa reagir ao próximo", WATCH_REACT,
-     "        stalledFromMs = 0L\n        reactionSettled = false\n", "        stalledFromMs = 0L\n", REACTT),
-    ("Fila 15/12: reação à saída parada: o laço dá reação ao vigia mesmo com a chave desligada", MAIN + "stream/VideoLoop.kt",
-     "reaction = if (settings.reactToStall) OutputWatch.StallReaction(", "reaction = if (true) OutputWatch.StallReaction(", ["OutputStallReactionIsWiredTest"]),
-    ("Fila 15/12: reação à saída parada: o laço pede o reinício do fluxo, que espera o monitor da thread presa, e não o fim da sessão", MAIN + "stream/VideoLoop.kt",
-     "OutputWatch.StallReaction(act = dash::outputStuck,", "OutputWatch.StallReaction(act = { restartStream(\"output stuck\") },", ["OutputStallReactionIsWiredTest"]),
-    ("Fila 15/12: reação à saída parada: a chave da configuração não passa para as configurações do laço", MAIN + "stream/VideoLoop.kt",
-     "reactToStall = rider.stalledOutputReactionInUse(),", "reactToStall = rider.reactToStalledOutput,", ["OutputStallReactionIsWiredTest"]),
-    ("Fila 15/12: reação à saída parada: a sessão encerrada é a de agora e não a que o laço foi feito para", MAIN + "service/LiveSides.kt",
-     "session.videoOutputStuck(stalledMs, built)", "session.videoOutputStuck(stalledMs, session.generation)", ["OutputStallReactionIsWiredTest"]),
-    ("Fila 15/12: reação à saída parada: uma sessão já trocada é encerrada por um laço antigo", MAIN + "dash/DashSession.kt",
-     "if (built != sessionGeneration || disconnecting) return", "if (disconnecting) return", ["DashSessionStaleLinkTest", "OutputStallReactionIsWiredTest"]),
-    ("Fila 15/12: reação à saída parada: a sessão não falha com o texto da reação", MAIN + "dash/DashSession.kt",
-     "fail(com.reau.app.stream.OutputStall.FAILURE, built)", "fail(\"stalled\", built)", ["DashSessionStaleLinkTest", "OutputStallReactionIsWiredTest"]),
-    ("Fila 15/12: reação à saída parada: a versão de produção também reage com a chave guardada", MAIN + "settings/REauSettings.kt",
-     "Boolean = debugBuild && reactToStalledOutput", "Boolean = reactToStalledOutput", ["OutputStallReactionIsWiredTest"]),
-    ('Fila 15/12: reação à saída parada: a chave vem desligada por padrão na versão de teste', 'app/src/main/java/com/reau/app/settings/REauSettings.kt', 'val reactToStalledOutput: Boolean = Advanced.onByDefault(),', 'val reactToStalledOutput: Boolean = false,', ['OutputStallReactionIsWiredTest', 'AdvancedDefaultsTest']),
-    ("Fila 15/12: reação à saída parada: a chave não é guardada", MAIN + "settings/SettingsStore.kt",
-     "            putBoolean(KEY_REACT_STALLED_OUTPUT, s.reactToStalledOutput)\n", "", ["OutputStallReactionIsWiredTest"]),
-    ('Fila 15/12: reação à saída parada: a linha da chave sai do grupo Avançado', 'app/src/main/java/com/reau/app/ui/AdvancedSection.kt', '        ModeRow(Advanced.REACT_STALLED_OUTPUT, Serves.DASH) { ReactToStalledOutput(s, change, mode(Serves.DASH)) },\n', '', ['OutputStallReactionIsWiredTest', 'AdvancedGroupTest']),
-    ("Fila 15/12: reação à saída parada: o painel que volta com a thread ainda presa leva a reação antes de 5 s vivo", MAIN + "stream/OutputWatch.kt",
-     " && now - stalledFromMs >= r.afterMs\n", "\n", ["OutputWatchReactionTest"]),
+    ("26/12 Saída parada: o salvamento deixa a chave antiga da reação", MAIN + "settings/SettingsStore.kt",
+     "            remove(OLD_KEY_REACT_STALLED_OUTPUT)\n", "", STALLN),
+    ("26/12 Saída parada: o laço volta a agir sobre o painel quando a saída para", MAIN + "stream/VideoLoop.kt",
+     "        write = log,\n        stalledEnded = ", "        write = { log(it); if (\"output stalled\" in it) dash.keyframeStarting() },\n        stalledEnded = ", STALLN),
+    ("26/12 Saída parada: o grupo Avançado volta a ter a chave", MAIN + "settings/Advanced.kt",
+     "RESUME_AFTER_KILL, QUIET_REACTION,\n", "RESUME_AFTER_KILL, QUIET_REACTION, \"react_stalled_output\",\n", STALLN + ["AdvancedGroupTest"]),
 ]
 
 
@@ -18402,7 +18361,6 @@ MUTATIONS += [
      "    val pod = PodLook.podSide(p, state.podInUse)\n    val podPermissionMissing", "    val pod = false\n    val podPermissionMissing", ["PodCardsLookTest", "PodPermissionLookTest"]),
     ("Pod cartões: a linha da ponte não usa o lado do Pod", MAIN + "ui/MainScreen.kt",
      "MainLook.sub(p, pod, podPermissionMissing)?.let { resources.getString(it) }", "MainLook.sub(p)?.let { resources.getString(it) }", ["PodCardsLookTest", "PodPermissionLookTest"]),
-    ('Fila 15/12: reação à saída parada: a chave não entra no registro das configurações em uso', 'app/src/main/java/com/reau/app/settings/SettingsInUse.kt', '        "reactToStalledOutput", "googleHeadUnit", "aaVehicle",\n', '        "googleHeadUnit", "aaVehicle",\n', ['SettingsInUseTest']),
     # ---- the two trial keys are gone: the touch is fixed (the usable rectangle's corner), a maneuver with no distance is never sent as 0 m ----
     ("Pod F7: o dedo soma a margem do quadro", MAIN + "aa/PodTouch.kt",
      "            return Finger(p.id, ux, uy)\n", "            return Finger(p.id, content.x + ux, content.y + uy)\n", ["PodTouchTest", "PodWebTouchTest"]),
@@ -18767,8 +18725,8 @@ MUTATIONS += [
     (_AV + "padrão: a loja lê os padrões do build do app e não o escolhido", _STORE,
      "        val defaults = REauSettings.defaultsOf(debugBuild)\n        return REauSettings(", "        val defaults = REauSettings.defaultsOf(true)\n        return REauSettings(", _STORE_SIM),
     (_AV + "padrão: defaultsOf liga só a identidade", _REAU,
-     "REauSettings(\n                resumeAfterKill = on, quietReaction = on, containBigFrames = on, reactToStalledOutput = on, googleHeadUnit = on,",
-     "REauSettings(\n                resumeAfterKill = false, quietReaction = false, containBigFrames = false, reactToStalledOutput = on, googleHeadUnit = on,", _STORE_SIM),
+     "REauSettings(\n                resumeAfterKill = on, quietReaction = on, containBigFrames = on, googleHeadUnit = on,",
+     "REauSettings(\n                resumeAfterKill = false, quietReaction = false, containBigFrames = false, googleHeadUnit = on,", _STORE_SIM),
     (_AV + "escolha: quem já escolheu perde a escolha (a chave sempre lê o padrão)", _STORE,
      'containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),', 'containBigFrames = defaults.containBigFrames,',
      ['AdvancedDefaultsTest', 'ContainBigFramesSettingTest']),
@@ -18782,9 +18740,6 @@ MUTATIONS += [
     (_AV + "visibilidade: a release não mostra o Conter quadros grandes", _ADV,
      'val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, VEHICLE, AUTO_CROP, BAR_MAP, CONTAIN_BIG_FRAMES)', "val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, VEHICLE, AUTO_CROP, BAR_MAP)",
      ["AdvancedGroupTest", "AdvancedDefaultsTest"]),
-    (_AV + "visibilidade: o Dev perde a saída parada", _ADV,
-     "QUIET_REACTION, REACT_STALLED_OUTPUT,\n", "QUIET_REACTION,\n",
-     ["AdvancedGroupTest", "AdvancedDefaultsTest", "SettingsByPanelTest"]),
     (_AV + "visibilidade: a linha filtra pelo build errado", _ADVUI,
      "    val shown = Advanced.shown(debugBuild)\n", "    val shown = Advanced.shown(true)\n", ["AdvancedGroupTest", "AdvancedDefaultsTest"]),
     (_AV + "oculta: o Retomar sozinho vale na release com o valor guardado ligado", _REAU,
@@ -18793,11 +18748,6 @@ MUTATIONS += [
     (_AV + "oculta: a reação ao painel mudo vale na release com o valor guardado ligado", _REAU,
      "fun quietReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && quietReaction", "fun quietReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = quietReaction",
      ["AdvancedDefaultsTest", "QuietReactionSettingTest"]),
-    (_AV + "oculta: a saída parada vale na release com o valor guardado ligado", _REAU,
-     "fun stalledOutputReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && reactToStalledOutput", "fun stalledOutputReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = reactToStalledOutput",
-     ["AdvancedDefaultsTest", "OutputStallReactionIsWiredTest"]),
-    (_AV + "oculta: a release guarda a saída parada ligada", _REAU,
-     "            reactToStalledOutput = stalledOutputReactionInUse(debugBuild),\n", "", ["AdvancedDefaultsTest", "OutputStallReactionIsWiredTest"]),
     (_AV + "oculta: a release guarda o Retomar sozinho ligado", _REAU,
      "            resumeAfterKill = resumeAfterKillInUse(debugBuild),\n", "", ["AdvancedDefaultsTest", "ResumeAfterKillSettingTest"]),
     (_AV + "oculta: a release guarda a reação ao painel mudo ligada", _REAU,
@@ -18858,14 +18808,14 @@ MUTATIONS += [
     (_AV + "linha: a linha da identidade sai do grupo", _ADVUI,
      "        ModeRow(Advanced.GOOGLE_HEAD_UNIT, Serves.BOTH) { GoogleHeadUnit(s, change) },\n", "", ["AdvancedGroupTest", "AdvancedDefaultsTest", "SettingsByPanelTest"]),
     (_AV + "registro: a identidade não entra no registro das configurações em uso", MAIN + "settings/SettingsInUse.kt",
-     '"reactToStalledOutput", "googleHeadUnit",', '"reactToStalledOutput",', ["SettingsInUseTest", "AdvancedGroupTest"]),
+     '"googleHeadUnit", "aaVehicle",', '"aaVehicle",', ["SettingsInUseTest", "AdvancedGroupTest"]),
 ]
 
 
 # Avançado, segunda leva (18/12/2026): o ajudante do golden, as constantes da identidade do REau, cada padrão de defaultsOf, o vídeo mais forte e o conter quadros grandes sem trava de build, e a identidade
 # congelada no fallback de vídeo do Pod. (A saída parada que a release não guarda ligada já tem a mutação "oculta: a release guarda a saída parada ligada" acima, e as outras duas ocultas também.)
 _PODSIDES = MAIN + "service/PodSides.kt"
-_DEFAULTS_LINE = "resumeAfterKill = on, quietReaction = on, containBigFrames = on, reactToStalledOutput = on, googleHeadUnit = on,"
+_DEFAULTS_LINE = "resumeAfterKill = on, quietReaction = on, containBigFrames = on, googleHeadUnit = on,"
 MUTATIONS += [
     (_AV + "golden: o ajudante ignora o parâmetro da identidade", "app/src/test/java/com/reau/app/aa/PanelModeGolden.kt",
      "aaNewProtocol = newer, googleHeadUnit = googleHeadUnit,", "aaNewProtocol = newer, googleHeadUnit = true,", ["REauIdentityTest", "PanelModeGoldenTest"]),
@@ -18885,8 +18835,6 @@ MUTATIONS += [
      _DEFAULTS_LINE, _DEFAULTS_LINE.replace("quietReaction = on", "quietReaction = false"), _STORE_SIM),
     (_AV + "padrão: defaultsOf deixa de ligar o conter quadros grandes", _REAU,
      _DEFAULTS_LINE, _DEFAULTS_LINE.replace("containBigFrames = on", "containBigFrames = false"), _STORE_SIM + ["ContainBigFramesSettingTest"]),
-    (_AV + "padrão: defaultsOf deixa de ligar a reação à saída parada", _REAU,
-     _DEFAULTS_LINE, _DEFAULTS_LINE.replace("reactToStalledOutput = on", "reactToStalledOutput = false"), _STORE_SIM),
     (_AV + "padrão: defaultsOf deixa de ligar a identidade do Google", _REAU,
      _DEFAULTS_LINE, _DEFAULTS_LINE.replace("googleHeadUnit = on", "googleHeadUnit = false"), _STORE_SIM),
     (_AV + "chave da release: o conter quadros grandes volta a exigir o build de teste", _REAU,

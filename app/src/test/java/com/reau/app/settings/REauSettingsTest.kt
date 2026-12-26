@@ -553,7 +553,7 @@ class REauSettingsTest {
         val s = REauSettings.defaultsOf(debugBuild = false).copy(
             density = 220, marginW = 200, marginH = 100, fit = Fit.WHOLE_VISIBLE,
             cropPercent = 80, recordVideo = true, recordSessions = true,
-            moveX = -12, moveY = 40, resumeAfterKill = false, quietReaction = false, containBigFrames = false, reactToStalledOutput = false, googleHeadUnit = false, streamBitrateBps = DashConfig.STRONG_FULL_BPS,
+            moveX = -12, moveY = 40, resumeAfterKill = false, quietReaction = false, containBigFrames = false, googleHeadUnit = false, streamBitrateBps = DashConfig.STRONG_FULL_BPS,
         )
         SettingsStore(prefs, debugBuild = false).save(s)
         assertEquals(s, SettingsStore(prefs, debugBuild = false).load())

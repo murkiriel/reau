@@ -340,9 +340,6 @@
     <string name="raised_limits_sub">12 fps, 1024 kbps e quadros-chave de até 32 kB, para tudo</string>
     <string name="raised_limits">Manda até 12 imagens por segundo, com mais nitidez, para tudo. Em alguns painéis os botões da moto podem parar de responder ou a imagem prender. Se acontecer, desligue.</string>
     <string name="raised_limits_locks">Sem efeito enquanto os limites do painel estiverem aumentados</string>
-    <string name="react_stalled_output_title">Reagir à saída de vídeo parada (experimental)</string>
-    <string name="react_stalled_output_sub">Ligado por padrão no REau Dev: se o vídeo parar de sair do celular por 5 s com o painel vivo, a conexão é refeita</string>
-    <string name="react_stalled_output">Um teste: quando o vídeo para de sair do celular por 5 segundos (a thread que o envia presa dentro de um envio), com o compositor ainda desenhando e o painel vivo, o REau encerra a conexão como um enlace perdido e a reconexão do próprio app a refaz com sockets novos. No máximo uma vez por minuto, e nunca quando a thread está escrevendo a gravação. Desligado, o registro só conta a parada; vale a partir do próximo fluxo, e isto é um teste que pode sair numa próxima versão.</string>
     <string name="trial_video_numbers_title">Numeração contínua do vídeo (experimental)</string>
     <string name="trial_video_numbers_sub">Quando o vídeo recomeça, a contagem segue de onde estava, para não perder a primeira imagem</string>
     <string name="trial_picture_sooner_title">Mostrar cada imagem antes (experimental)</string>

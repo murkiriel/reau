@@ -336,9 +336,6 @@
     <string name="raised_limits_sub">12 fps, 1024 kbps et images clés jusqu\'à 32 ko, pour tout</string>
     <string name="raised_limits">Envoie jusqu\'à 12 images par seconde, plus nettes, pour tout. Sur certains tableaux de bord, les boutons de la moto peuvent ne plus répondre ou l\'image se figer. Si cela arrive, désactivez-le.</string>
     <string name="raised_limits_locks">Sans effet tant que les limites du tableau de bord sont relevées</string>
-    <string name="react_stalled_output_title">Réagir à une sortie vidéo bloquée (expérimental)</string>
-    <string name="react_stalled_output_sub">Un test, activé par défaut dans cette version de test : si la vidéo ne sort plus du téléphone pendant 5 s alors que le tableau de bord est vivant, la connexion est refaite</string>
-    <string name="react_stalled_output">Un test : quand la vidéo ne sort plus du téléphone pendant 5 secondes (le fil d\'envoi bloqué dans un seul envoi) alors que le compositeur dessine encore et que le tableau de bord est vivant, REau termine la connexion comme un lien perdu et la reconnexion propre de l\'appli la refait avec de nouveaux sockets. Au plus une fois par minute, et jamais quand le fil écrit l\'enregistrement. Désactivé, le journal du trajet ne fait que signaler le blocage ; s\'applique dès le prochain flux, et c\'est un test qui peut être retiré dans une version ultérieure.</string>
     <string name="trial_video_numbers_title">Numérotation continue de la vidéo (expérimental)</string>
     <string name="trial_video_numbers_sub">Quand la vidéo redémarre, le compte reprend là où il en était, pour ne pas perdre la première image</string>
     <string name="trial_picture_sooner_title">Afficher chaque image plus tôt (expérimental)</string>

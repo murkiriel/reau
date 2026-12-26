@@ -32,8 +32,8 @@ import com.reau.app.ui.components.hairline
 /**
  * The rows of the group "Avançado" ([AdvancedGroup]), in the order the owner gave (18/12/2026): the Google head unit identity ([GoogleHeadUnit]), the kind of
  * vehicle announced ([AaVehicleChoice], 25/12/2026), "Trocar o recorte automaticamente" ([AutoCropSwitch], 22/12/2026), "Reconhecer o mapa pela barra do Android Auto" ([BarMapSwitch]),
- * "Conter quadros grandes" ([ContainBigFrames]), "Aumentar os limites do painel" ([RaisedDashLimits], the Dev build's alone for now), "Retomar sozinho" ([ResumeAfterKill]), "Reação ao painel mudo" ([QuietReaction]) and
- * "Reagir à saída de vídeo parada" ([ReactToStalledOutput]); then the dash's trials ([dashTrialRows]). A release shows only five ([Advanced.RELEASE_SHOWN]); the others are not
+ * "Conter quadros grandes" ([ContainBigFrames]), "Aumentar os limites do painel" ([RaisedDashLimits], the Dev build's alone for now), "Retomar sozinho" ([ResumeAfterKill]) and "Reação ao painel mudo" ([QuietReaction]);
+ * then the dash's trials ([dashTrialRows]). A release shows only five ([Advanced.RELEASE_SHOWN]); the others are not
  * there, and what they do is off whatever a file stored ([REauSettings.resumeAfterKillInUse] and its two sisters). "Conter quadros grandes" keeps its "(experimental)" mark in red, in a release too
  * ([ExperimentalMark]); the identity's, the vehicle's and the crop's have none. In the pod mode ([pod]) the ones that serve both panels (the identity, the vehicle, "Retomar sozinho")
  * are as they are ("Retomar sozinho" says so in its line) and the dash's own are dimmed ([ExperimentalMode]); the identity's line is never replaced.
@@ -51,7 +51,6 @@ internal fun advancedRows(
         ModeRow(Advanced.RAISED_LIMITS, Serves.DASH) { RaisedDashLimits(s, change, mode(Serves.DASH)) },
         ModeRow(Advanced.RESUME_AFTER_KILL, Serves.BOTH) { ResumeAfterKill(s, change, mode(Serves.BOTH)) },
         ModeRow(Advanced.QUIET_REACTION, Serves.DASH) { QuietReaction(s, change, mode(Serves.DASH)) },
-        ModeRow(Advanced.REACT_STALLED_OUTPUT, Serves.DASH) { ReactToStalledOutput(s, change, mode(Serves.DASH)) },
     ) + dashTrialRows(s, change, mode(Serves.DASH))
     val shown = Advanced.shown(debugBuild)
     return rows.filter { it.tag in shown }

@@ -89,22 +89,29 @@ class DashSessionStaleLinkTest {
     }
 
     @Test
-    fun `the output watch's reaction ends the session it was built for as a lost link, with its line and its count`() {
+    fun `a long stall of the video's way out with the dash alive is written down and leaves the session streaming`() {
         val s = streaming()
-        s.videoOutputStuck(7_000, s.generation)
-        assertEquals(DashState.ERROR, s.state.value)
-        assertEquals(listOf(com.reau.app.stream.OutputStall.FAILURE), errors.toList())
-        val lines = logged()
-        assertTrue(lines.toString(), lines.any { it.endsWith("output watchdog: no video left the phone for 7.0 s with the dash alive → link lost") })
-        assertTrue(lines.toString(), lines.any { it.contains("session fail: " + com.reau.app.stream.OutputStall.FAILURE) })
-    }
-
-    @Test
-    fun `a reaction asked for a session that was replaced leaves the session now alone`() {
-        val s = streaming()
-        s.videoOutputStuck(7_000, s.generation - 1)
+        var now = 10_000L
+        val watch = com.reau.app.stream.OutputWatch(
+            clockMs = { now }, panelHeardAgoMs = { 100L }, stacks = { "stacks" }, write = { com.reau.app.data.RideDiagnostics.log("video", it) },
+        )
+        watch.drawn()
+        watch.emitStarted()
+        watch.emitEnded()
+        watch.emitStarted()
+        while (now < 70_000L) {
+            now += 500
+            watch.drawn()
+            watch.tick()
+        }
+        watch.close()
+        Thread.sleep(200)
         assertEquals(DashState.STREAMING, s.state.value)
         assertTrue(errors.toString(), errors.isEmpty())
+        val lines = logged()
+        assertTrue(lines.toString(), lines.any { "output stalled" in it })
+        assertTrue(lines.toString(), lines.any { "output still stalled when the stream ended, after 60.0 s" in it })
+        assertFalse(lines.toString(), lines.any { "session fail" in it })
     }
 
     /**

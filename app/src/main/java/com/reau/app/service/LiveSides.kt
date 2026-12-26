@@ -1965,8 +1965,6 @@ internal class LiveSides(
                 // The link is the session this loop was built for: a new one numbers its video afresh.
                 override fun rtpStart(carryOn: Boolean) = rtpContinuity.start(built, carryOn)
                 override fun keyframeSent(bytes: Int, packets: Int) = session.keyframeSent(bytes, packets)
-                // The session this loop was built for: a loop of an earlier session never ends a later one.
-                override fun outputStuck(stalledMs: Long) = session.videoOutputStuck(stalledMs, built)
                 override fun keyframeStarting() = session.keyframeStarting()
                 override fun frameSent(bytes: Int, packets: Int, key: Boolean, maxGapNs: Long) = session.frameSent(bytes, packets, key, maxGapNs)
                 override val firstFrameConfirmed: Boolean get() = session.firstFrameConfirmed

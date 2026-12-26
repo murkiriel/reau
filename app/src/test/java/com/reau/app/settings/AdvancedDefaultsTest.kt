@@ -8,27 +8,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The keys of the group "Avançado" (the owner's decision of 18/12/2026) and how a build starts them: the Dev build ON, all five; a release OFF, and only
- * two of them shown ([Advanced.RELEASE_SHOWN], with the automatic crop's, which is on everywhere); the three that a release hides are off whatever a file
+ * The keys of the group "Avançado" (the owner's decision of 18/12/2026) and how a build starts them: the Dev build ON, all four; a release OFF, and only
+ * two of them shown ([Advanced.RELEASE_SHOWN], with the automatic crop's, which is on everywhere); the two that a release hides are off whatever a file
  * stored, and the two it shows follow the rider's choice. What the stored value of someone who already chose is kept, and the identity's key is a new one.
  */
 class AdvancedDefaultsTest {
-    private fun five(s: REauSettings) = listOf(s.googleHeadUnit, s.containBigFrames, s.resumeAfterKill, s.quietReaction, s.reactToStalledOutput)
+    private fun four(s: REauSettings) = listOf(s.googleHeadUnit, s.containBigFrames, s.resumeAfterKill, s.quietReaction)
 
-    private val names = listOf("googleHeadUnit", "containBigFrames", "resumeAfterKill", "quietReaction", "reactToStalledOutput")
+    private val names = listOf("googleHeadUnit", "containBigFrames", "resumeAfterKill", "quietReaction")
 
     private fun prefs(vararg stored: Pair<String, Boolean>) = KeystoreBackedPrefsTest.FakePrefs().also { p -> stored.forEach { (k, v) -> p.edit().putBoolean(k, v).apply() } }
 
     @Test
-    fun `the Dev build starts all five on and a release starts all five off`() {
-        assertEquals(List(5) { true }, five(REauSettings.defaultsOf(debugBuild = true)))
-        assertEquals(List(5) { false }, five(REauSettings.defaultsOf(debugBuild = false)))
+    fun `the Dev build starts all four on and a release starts all four off`() {
+        assertEquals(List(4) { true }, four(REauSettings.defaultsOf(debugBuild = true)))
+        assertEquals(List(4) { false }, four(REauSettings.defaultsOf(debugBuild = false)))
         assertTrue(Advanced.onByDefault(debugBuild = true))
         assertFalse(Advanced.onByDefault(debugBuild = false))
-        assertEquals("the tests run on the debug variant, whose own start is the Dev build's", List(5) { com.reau.app.BuildConfig.DEBUG }, five(REauSettings()))
+        assertEquals("the tests run on the debug variant, whose own start is the Dev build's", List(4) { com.reau.app.BuildConfig.DEBUG }, four(REauSettings()))
         // and a file with no key reads the build's start
-        assertEquals(List(5) { true }, five(SettingsStore(prefs(), debugBuild = true).load()))
-        assertEquals(List(5) { false }, five(SettingsStore(prefs(), debugBuild = false).load()))
+        assertEquals(List(4) { true }, four(SettingsStore(prefs(), debugBuild = true).load()))
+        assertEquals(List(4) { false }, four(SettingsStore(prefs(), debugBuild = false).load()))
     }
 
     @Test
@@ -48,7 +48,7 @@ class AdvancedDefaultsTest {
         val dev = prefs("contain_big_frames" to false, "present_as_google_head_unit" to false, "resume_after_kill" to false)
         val devLoaded = SettingsStore(dev, debugBuild = true).load()
         assertEquals(listOf(false, false, false), listOf(devLoaded.containBigFrames, devLoaded.googleHeadUnit, devLoaded.resumeAfterKill))
-        assertTrue("a key never stored starts on", devLoaded.quietReaction && devLoaded.reactToStalledOutput)
+        assertTrue("a key never stored starts on", devLoaded.quietReaction)
         val release = prefs("contain_big_frames" to true, "present_as_google_head_unit" to true)
         val loaded = SettingsStore(release, debugBuild = false).load()
         assertEquals("a release follows the two shown", listOf(true, true), listOf(loaded.containBigFrames, loaded.googleHeadUnit))
@@ -58,30 +58,30 @@ class AdvancedDefaultsTest {
     }
 
     @Test
-    fun `the three a release hides are always off there, whatever a file stored, and it reads, logs and stores them off`() {
-        val stored = prefs("resume_after_kill" to true, "quiet_reaction" to true, "react_stalled_output" to true)
+    fun `the two a release hides are always off there, whatever a file stored, and it reads, logs and stores them off`() {
+        val stored = prefs("resume_after_kill" to true, "quiet_reaction" to true)
         val loaded = SettingsStore(stored, debugBuild = false).load()
-        assertEquals(listOf(false, false, false), listOf(loaded.resumeAfterKill, loaded.quietReaction, loaded.reactToStalledOutput))
+        assertEquals(listOf(false, false), listOf(loaded.resumeAfterKill, loaded.quietReaction))
         val on = REauSettings.defaultsOf(debugBuild = true)
-        assertEquals(listOf(false, false, false), listOf(on.resumeAfterKillInUse(debugBuild = false), on.quietReactionInUse(debugBuild = false), on.stalledOutputReactionInUse(debugBuild = false)))
-        assertEquals(listOf(true, true, true), listOf(on.resumeAfterKillInUse(debugBuild = true), on.quietReactionInUse(debugBuild = true), on.stalledOutputReactionInUse(debugBuild = true)))
+        assertEquals(listOf(false, false), listOf(on.resumeAfterKillInUse(debugBuild = false), on.quietReactionInUse(debugBuild = false)))
+        assertEquals(listOf(true, true), listOf(on.resumeAfterKillInUse(debugBuild = true), on.quietReactionInUse(debugBuild = true)))
         val clean = on.sanitized(debugBuild = false)
-        assertEquals(listOf(false, false, false), listOf(clean.resumeAfterKill, clean.quietReaction, clean.reactToStalledOutput))
+        assertEquals(listOf(false, false), listOf(clean.resumeAfterKill, clean.quietReaction))
         val saved = prefs()
         SettingsStore(saved, debugBuild = false).save(on)
-        assertEquals(listOf(false, false, false), listOf("resume_after_kill", "quiet_reaction", "react_stalled_output").map { saved.map[it] })
+        assertEquals(listOf(false, false), listOf("resume_after_kill", "quiet_reaction").map { saved.map[it] })
         // the two it shows are the rider's, also through sanitized
         assertEquals(listOf(true, true), on.sanitized(debugBuild = false).let { listOf(it.googleHeadUnit, it.containBigFrames) })
         assertEquals(listOf(false, false), REauSettings(googleHeadUnit = false, containBigFrames = false).sanitized(debugBuild = false).let { listOf(it.googleHeadUnit, it.containBigFrames) })
     }
 
     @Test
-    fun `a release shows five keys and the Dev build those, four more and the trials, and the five the release shows are the first five`() {
+    fun `a release shows five keys and the Dev build those, three more and the trials, and the five the release shows are the first five`() {
         assertEquals(listOf("present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "contain_big_frames"), Advanced.shown(debugBuild = false))
-        assertEquals(9 + Advanced.TRIALS.size, Advanced.shown(debugBuild = true).size)
+        assertEquals(8 + Advanced.TRIALS.size, Advanced.shown(debugBuild = true).size)
         assertEquals(9, Advanced.TRIALS.size)
         assertEquals(Advanced.shown(debugBuild = false), Advanced.shown(debugBuild = true).take(5))
-        assertEquals(setOf("raised_dash_limits", "resume_after_kill", "quiet_reaction", "react_stalled_output") + Advanced.TRIALS, Advanced.ALL.toSet() - Advanced.RELEASE_SHOWN.toSet())
+        assertEquals(setOf("raised_dash_limits", "resume_after_kill", "quiet_reaction") + Advanced.TRIALS, Advanced.ALL.toSet() - Advanced.RELEASE_SHOWN.toSet())
     }
 
     @Test
@@ -90,7 +90,6 @@ class AdvancedDefaultsTest {
         for (name in names) assertTrue(name, Regex("""val $name: Boolean = Advanced\.onByDefault\(\),""").containsMatchIn(source))
         assertTrue(source, "fun resumeAfterKillInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && resumeAfterKill" in source)
         assertTrue(source, "fun quietReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && quietReaction" in source)
-        assertTrue(source, "fun stalledOutputReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && reactToStalledOutput" in source)
         assertTrue(source, "googleHeadUnit = googleHeadUnit," in source.substringAfter("val aaConfig: AaConfig get()"))
     }
 

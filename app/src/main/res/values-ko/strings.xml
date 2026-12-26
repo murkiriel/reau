@@ -330,9 +330,6 @@
     <string name="raised_limits_sub">모든 화면에 12 fps, 1024 kbps, 최대 32 kB 키프레임</string>
     <string name="raised_limits">모든 화면을 초당 최대 12장까지 더 선명하게 보냅니다. 일부 계기판에서는 오토바이 버튼이 반응하지 않거나 화면이 멈출 수 있습니다. 그런 경우 끄세요.</string>
     <string name="raised_limits_locks">계기판 한도를 높인 동안에는 적용되지 않습니다</string>
-    <string name="react_stalled_output_title">멈춘 영상 출력에 대응 (실험)</string>
-    <string name="react_stalled_output_sub">테스트이며 이 테스트 버전에서는 기본으로 켜져 있습니다. 계기판이 살아 있는데 영상이 5초 동안 휴대전화에서 나가지 않으면 연결을 다시 맺습니다</string>
-    <string name="react_stalled_output">테스트입니다: 컴포지터가 계속 그리고 계기판도 살아 있는데 영상이 5초 동안 휴대전화에서 나가지 않으면(전송 스레드가 한 번의 전송 안에 갇힘) REau는 연결이 끊긴 것으로 보고 종료하며, 앱의 재연결이 새 소켓으로 다시 연결합니다. 최대 1분에 한 번이며, 스레드가 녹화본을 쓰는 중에는 하지 않습니다. 끄면 주행 로그에 멈춤만 기록되고, 다음 스트림부터 적용되며, 이후 버전에서 없어질 수 있는 테스트입니다.</string>
     <string name="trial_video_numbers_title">연속 영상 번호 (실험)</string>
     <string name="trial_video_numbers_sub">영상이 다시 시작될 때 이전 번호를 이어 가서 첫 화면이 사라지지 않게 합니다</string>
     <string name="trial_picture_sooner_title">화면을 더 빨리 표시 (실험)</string>

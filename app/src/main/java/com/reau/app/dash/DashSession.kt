@@ -2437,23 +2437,11 @@ class DashSession(
         }
     }
 
-    /** The number of the session now: a part built for one session ([videoOutputStuck]) says which it was built for. */
+    /** The number of the session now: a part built for one session (the video loop) says which it was built for. */
     internal val generation: Int get() = sessionGeneration
 
     /** The number of the last session that failed, written before its ERROR: which failure an ERROR is (connect() numbers each session); [NO_FAILED_SESSION] before any. */
     internal val failedSession: Int get() = failedGeneration.get()
-
-    /**
-     * The way out of the video stood still for [stalledMs] with the dash alive ([com.reau.app.stream.OutputWatch.StallReaction], the debug build's switch): the session [built] for the loop that asks is ended
-     * as a lost link, as the RTP watchdog does after a run of failed sends, and the reconnection the app already has makes it again. Closing the sockets also lets go of a send that is stuck. A session that
-     * connect() has since replaced is left alone ([fail] checks).
-     */
-    fun videoOutputStuck(stalledMs: Long, built: Int) {
-        if (built != sessionGeneration || disconnecting) return
-        com.reau.app.data.ProjectionSummary.current.watchdog("dash-output")
-        com.reau.app.data.RideDiagnostics.error("error", com.reau.app.stream.OutputStall.line(stalledMs))
-        fail(com.reau.app.stream.OutputStall.FAILURE, built)
-    }
 
     /**
      * The video's safety net ([RtpStall]), looked at once a second whatever the silence watch is set to: every video send failing for longer than

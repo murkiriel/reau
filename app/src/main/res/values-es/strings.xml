@@ -341,9 +341,6 @@
     <string name="raised_limits_sub">12 fps, 1024 kbps y fotogramas clave de hasta 32 kB, para todo</string>
     <string name="raised_limits">Envía hasta 12 imágenes por segundo, con más nitidez, para todo. En algunos tableros los botones de la moto pueden dejar de responder o la imagen puede congelarse. Si ocurre, apágalo.</string>
     <string name="raised_limits_locks">Sin efecto mientras los límites del tablero estén aumentados</string>
-    <string name="react_stalled_output_title">Reaccionar a una salida de video detenida (experimental)</string>
-    <string name="react_stalled_output_sub">Una prueba, encendida por defecto en esta versión de prueba: si el video deja de salir del teléfono durante 5 s con el panel vivo, la conexión se rehace</string>
-    <string name="react_stalled_output">Una prueba: cuando el video deja de salir del teléfono durante 5 segundos (el hilo que lo envía atascado dentro de un envío), con el compositor aún dibujando y el panel vivo, REau termina la conexión como un enlace perdido y la reconexión de la propia app la rehace con sockets nuevos. Como máximo una vez por minuto, y nunca cuando el hilo escribe la grabación. Apagada, el registro solo cuenta la parada; vale desde el próximo flujo, y esto es una prueba que puede salir en una próxima versión.</string>
     <string name="trial_video_numbers_title">Numeración continua del video (experimental)</string>
     <string name="trial_video_numbers_sub">Cuando el video vuelve a empezar, la cuenta sigue desde donde estaba, para no perder la primera imagen</string>
     <string name="trial_picture_sooner_title">Mostrar antes cada imagen (experimental)</string>

@@ -381,9 +381,6 @@
     <string name="raised_limits_sub">12 fps, 1024 kbps and keyframes of up to 32 kB, for everything</string>
     <string name="raised_limits">Sends up to 12 pictures a second, sharper, for everything. On some dashes the bike\'s buttons may stop answering or the picture may freeze. If that happens, turn it off.</string>
     <string name="raised_limits_locks">Not in use while the dash\'s limits are raised</string>
-    <string name="react_stalled_output_title">React to a stalled video output (experimental)</string>
-    <string name="react_stalled_output_sub">A test, on by default in this test version: if the video stops leaving the phone for 5 s with the dash alive, the connection is made again</string>
-    <string name="react_stalled_output">A test: when the video stops leaving the phone for 5 seconds (the sending thread stuck inside one send) with the compositor still drawing and the dash alive, REau ends the connection as a lost link and the app’s own reconnection makes it again with new sockets. At most once a minute, and never when the thread is writing the recording. Off, the ride log only tells the stall; it counts from the next stream, and this is a test that may be removed in a later version.</string>
     <string name="trial_video_numbers_title">Continuous video numbering (experimental)</string>
     <string name="trial_video_numbers_sub">When the video starts again, it goes on counting from where it was, so the first picture is not lost</string>
     <string name="trial_picture_sooner_title">Show each picture sooner (experimental)</string>

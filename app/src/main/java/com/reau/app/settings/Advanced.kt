@@ -5,13 +5,13 @@ import com.reau.app.dash.DashTrial
 /**
  * The group "Avançado" of the settings (the owner's decision of 18/12/2026; it replaces the debug build's section "Experimental"): which of its keys a build shows and how they start.
  *
- * The Dev build (`debugBuild`) shows these nine and, after them, the trials of the dash ([DashTrial] and the arrival with no time): they start OFF in every build, the Dev one
- * too, unlike the other experiments, and a release has neither their rows nor any of them on ([REauSettings.sanitized]). The nine are: the Google head unit identity, the kind of vehicle announced ("Moto" or "Carro", 25/12/2026), "Trocar o recorte automaticamente", "Reconhecer o mapa pela barra do Android Auto",
- * "Conter quadros grandes", "Aumentar os limites do painel", "Retomar sozinho", "Reação ao painel mudo" and "Reagir à saída de vídeo parada". A release shows only five,
+ * The Dev build (`debugBuild`) shows these eight and, after them, the trials of the dash ([DashTrial] and the arrival with no time): they start OFF in every build, the Dev one
+ * too, unlike the other experiments, and a release has neither their rows nor any of them on ([REauSettings.sanitized]). The eight are: the Google head unit identity, the kind of vehicle announced ("Moto" or "Carro", 25/12/2026), "Trocar o recorte automaticamente", "Reconhecer o mapa pela barra do Android Auto",
+ * "Conter quadros grandes", "Aumentar os limites do painel", "Retomar sozinho" and "Reação ao painel mudo". A release shows only five,
  * [RELEASE_SHOWN]. "Trocar o recorte automaticamente" (22/12/2026, moved here from the Android Auto screen) and the bar's are no experiments and start on in every
- * build ([REauSettings.autoCrop], [REauSettings.barMap]; the bar's acts only with Android Auto 18.3 or newer); the other five start ON in the Dev build and OFF in a
- * release ([onByDefault]). The last three are hidden in a release and always off ([REauSettings.resumeAfterKillInUse], [REauSettings.quietReactionInUse],
- * [REauSettings.stalledOutputReactionInUse]), whatever a file stored. Someone who already has a key stored keeps his choice: the default is only what a missing
+ * build ([REauSettings.autoCrop], [REauSettings.barMap]; the bar's acts only with Android Auto 18.3 or newer); the other four start ON in the Dev build and OFF in a
+ * release ([onByDefault]). The last two are hidden in a release and always off ([REauSettings.resumeAfterKillInUse], [REauSettings.quietReactionInUse]),
+ * whatever a file stored. Someone who already has a key stored keeps his choice: the default is only what a missing
  * key reads.
  */
 object Advanced {
@@ -28,7 +28,6 @@ object Advanced {
     const val RAISED_LIMITS = "raised_dash_limits"
     const val RESUME_AFTER_KILL = "resume_after_kill"
     const val QUIET_REACTION = "quiet_reaction"
-    const val REACT_STALLED_OUTPUT = "react_stalled_output"
 
     /** The arrival with no time ([com.reau.app.dash.NoTimeTrial]): the row's tag and the name its choice is stored under. The other trials' are their [DashTrial.key]. */
     const val NO_TIME = "trial_no_time"
@@ -39,7 +38,7 @@ object Advanced {
     /** Every key of the group, as the Dev build shows them. */
     val ALL = listOf(
         GOOGLE_HEAD_UNIT, VEHICLE, AUTO_CROP, BAR_MAP, CONTAIN_BIG_FRAMES, RAISED_LIMITS,
-        RESUME_AFTER_KILL, QUIET_REACTION, REACT_STALLED_OUTPUT,
+        RESUME_AFTER_KILL, QUIET_REACTION,
     ) + TRIALS
 
     /** The five keys a release shows; the others are the Dev build's. */
@@ -55,7 +54,7 @@ object Advanced {
     /** Whether a build offers [RAISED_LIMITS]: where it does not, the row is hidden and the switch is off whatever a file stored. */
     fun raisedLimitsOffered(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild || RAISED_LIMITS_IN_RELEASE
 
-    /** Whether the five keys that depend on the build start on (all but [AUTO_CROP] and [BAR_MAP], on in every build, and [VEHICLE], a motorcycle in every build): in the Dev build; never in a release. */
+    /** Whether the four keys that depend on the build start on (all but [AUTO_CROP] and [BAR_MAP], on in every build, and [VEHICLE], a motorcycle in every build): in the Dev build; never in a release. */
     fun onByDefault(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild
 }
 

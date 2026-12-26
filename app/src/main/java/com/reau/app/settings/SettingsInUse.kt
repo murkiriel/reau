@@ -20,7 +20,7 @@ object SettingsInUse {
         "noDashStopMinutes",
         // The keys of the group "Avançado", then the video encoder (a line of its own, which keeps the lines under the limit).
         "resumeAfterKill", "quietReaction", "containBigFrames", "raisedLimits", "tripperPod", "videoEncoder",
-        "reactToStalledOutput", "googleHeadUnit", "aaVehicle",
+        "googleHeadUnit", "aaVehicle",
         // The dash's trials, so a ride's log says what was being tried.
         "dashTrials", "noTimeTrial",
         "answerCalls", "phoneTouch", "dashMusic", "dashCaller", "gemini",

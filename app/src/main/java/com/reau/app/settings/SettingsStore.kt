@@ -328,7 +328,6 @@ class SettingsStore(
             quietReaction = prefs.getBoolean(KEY_QUIET_REACTION, defaults.quietReaction),
             containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),
             raisedLimits = prefs.getBoolean(KEY_RAISED_LIMITS, defaults.raisedLimits),
-            reactToStalledOutput = prefs.getBoolean(KEY_REACT_STALLED_OUTPUT, defaults.reactToStalledOutput),
             googleHeadUnit = prefs.getBoolean(KEY_GOOGLE_HEAD_UNIT, defaults.googleHeadUnit),
             aaVehicle = enumOr(prefs.getString(KEY_AA_VEHICLE, null), defaults.aaVehicle),
             tripperPod = prefs.getBoolean(KEY_TRIPPER_POD, defaults.tripperPod),
@@ -420,6 +419,7 @@ class SettingsStore(
             remove(OLD_KEY_ANALOG_STOPS_VIDEO)
             remove(OLD_KEY_STRONGER_VIDEO)
             remove(OLD_KEY_STRONGER_VIDEO_ON)
+            remove(OLD_KEY_REACT_STALLED_OUTPUT)
             remove(OLD_KEY_PACE_PACKETS)
             remove(OLD_KEY_SEND_ON_CHANGE)
             remove(OLD_KEY_LIGHT_VIDEO)
@@ -484,7 +484,6 @@ class SettingsStore(
             putBoolean(KEY_QUIET_REACTION, s.quietReaction)
             putBoolean(KEY_CONTAIN_BIG_FRAMES, s.containBigFrames)
             putBoolean(KEY_RAISED_LIMITS, s.raisedLimits)
-            putBoolean(KEY_REACT_STALLED_OUTPUT, s.reactToStalledOutput)
             DashTrial.entries.forEach { putBoolean(it.key, it in s.dashTrials.on) }
             putString(Advanced.NO_TIME, s.noTimeTrial.key)
             putBoolean(KEY_GOOGLE_HEAD_UNIT, s.googleHeadUnit)
@@ -716,8 +715,8 @@ class SettingsStore(
         private const val KEY_GOOGLE_HEAD_UNIT = "present_as_google_head_unit"
         /** "Como o REau se apresenta ao Android Auto" (25/12/2026), `MOTORCYCLE` or `CAR`; no key, or an unknown name, is a motorcycle. */
         private const val KEY_AA_VEHICLE = "android_auto_vehicle"
-        /** "Reagir à saída de vídeo parada" (15/12/2026), in the group "Avançado" of the debug build only, on by default there (a file with no key reads the build's default). */
-        private const val KEY_REACT_STALLED_OUTPUT = "react_stalled_output"
+        /** The switch of "Reagir à saída de vídeo parada" (15/12/2026 to 26/12/2026), taken out with the reaction: never read, and the next save removes it. */
+        private const val OLD_KEY_REACT_STALLED_OUTPUT = "react_stalled_output"
         /** "Conter quadros grandes" (11/12/2026), in the group "Avançado" of every build: on by default in the Dev build, off in a release (a file with no key reads the build's default). */
         private const val KEY_CONTAIN_BIG_FRAMES = "contain_big_frames"
         /** "Aumentar os limites do painel" (25/12/2026), off as it comes in every build. */
