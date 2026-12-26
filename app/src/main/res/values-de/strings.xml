@@ -192,7 +192,7 @@
     <string name="joystick_profile_map_music_about">Zoom auf der Karte; Musik und Lautstärke im Medienmodus. Nichts, was den Fokus oder die Menüs von Android Auto verschiebt.</string>
     <string name="joystick_profile_map_only">Nur Karte, mit Mediensteuerung</string>
     <string name="joystick_profile_map_only_about">Musik direkt auf der Karte: zurück, weiter und Wiedergabe/Pause, ohne Zoom. Musik und Lautstärke auch im Medienmodus.</string>
-    <string name="joystick_media_hint">In diesem Modus tut die Mitte, was diese Seite sagt; wähle also außerhalb von Spotify (oder immer, wenn „Ausschnitt automatisch wechseln“ aus ist) „Wiedergabe/Pause“ dafür (die anderen Profile als Vollständig tun das). Die Mitte des Kartenmodus öffnet die Mediensteuerung. Bei eingeschaltetem Lautstärkehinweis wird nach einem Lautstärke-Druck 5 s lang nur die Lautstärke angenommen.</string>
+    <string name="joystick_media_hint">In diesem Modus tut die Mitte, was diese Seite sagt; wähle also außerhalb von Spotify „Wiedergabe/Pause“ dafür (die anderen Profile als Vollständig tun das). Die Mitte des Kartenmodus öffnet die Mediensteuerung. Bei eingeschaltetem Lautstärkehinweis wird nach einem Lautstärke-Druck 5 s lang nur die Lautstärke angenommen.</string>
     <string name="joystick_control_left">Links</string>
     <string name="joystick_control_right">Rechts</string>
     <string name="joystick_control_up">Oben</string>
@@ -587,7 +587,7 @@
     <string name="info_ring_needs_location">Braucht \"Standort verwenden\" an (Einstellungen \u2192 Design) und eine Internetverbindung des Handys.</string>
     <string name="info_ring_place_title">Anstelle des Manöver-Rings</string>
     <string name="info_ring_place_sub">Links, wo das Dashboard die Manöver zeichnet. Beide wechseln sich ab</string>
-    <string name="info_ring_place_info">Bei eingeschaltetem Info-Ring zeigt und verbirgt die Taste „Unten“ des Dashboards im Kartenmodus (auf dem Joystick-Bildschirm lässt sich ihr eine andere Aktion geben) den Ring; der Manöver-Ring behält seine eigenen Regeln. Ist dieser Schalter an, nimmt der Info-Ring links den Platz des Manöver-Rings ein, und beide wechseln sich ab; lass ihn aus, wenn du immer die Manöver sehen willst. Der Info-Ring verschwindet im App-Menü und in anderen Apps, außer wenn „Ausschnitt automatisch wechseln“ aus ist, und die Wahl wird für das nächste Mal behalten.</string>
+    <string name="info_ring_place_info">Bei eingeschaltetem Info-Ring zeigt und verbirgt die Taste „Unten“ des Dashboards im Kartenmodus (auf dem Joystick-Bildschirm lässt sich ihr eine andere Aktion geben) den Ring; der Manöver-Ring behält seine eigenen Regeln. Ist dieser Schalter an, nimmt der Info-Ring links den Platz des Manöver-Rings ein, und beide wechseln sich ab; lass ihn aus, wenn du immer die Manöver sehen willst. Der Info-Ring verschwindet im App-Menü und in anderen Apps, und die Wahl wird für das nächste Mal behalten.</string>
     <string name="info_ring_data_title">Was der Ring sagt</string>
     <string name="info_ring_data_rain">Regen</string>
     <string name="info_ring_data_wind">Wind</string>
@@ -850,7 +850,7 @@
     <string name="dash_album_art">Sendet das Albumcover an die Musikkarte des Dashboards (ein kleines Bild, 75 mal 75). Es erscheint nur bei eingeschalteter \"Aktuelle Wiedergabe\" und laufendem Song. Gilt sofort (das Cover erscheint beim nächsten Song oder bei der nächsten Aktualisierung der Karte).</string>
     <string name="ring_title">Manöver-Ring</string>
     <string name="ring_sub">Aus, verschwindet der Ring und das Dashboard wirkt aufgeräumter</string>
-    <string name="dash_ring">Der eigene Ring des Dashboards, der die Abbiegung zeigt, standardmäßig aus, damit das Dashboard aufgeräumter wirkt. Ist er aus, verbirgt REau ihn überall außer in Waze und Google Maps (ist „Ausschnitt automatisch wechseln“ aus, zählt jeder Bildschirm als Karte), und solange er verborgen ist, sendet das Dashboard keine Joystick-Buttons des Kartenmodus: kein Zoom, und die Abwärtstaste kann den Info-Ring nicht zeigen oder verbergen. Die mittlere Taste (in Waze oder Google Maps), der Android-Auto-Bildschirm oder ein Anruf bringt den Ring zurück; im Analogmodus des Dashboards wird er immer gezeigt; gilt sofort.</string>
+    <string name="dash_ring">Der eigene Ring des Dashboards, der die Abbiegung zeigt, standardmäßig aus, damit das Dashboard aufgeräumter wirkt. Ist er aus, verbirgt REau ihn überall außer in Waze und Google Maps, und solange er verborgen ist, sendet das Dashboard keine Joystick-Buttons des Kartenmodus: kein Zoom, und die Abwärtstaste kann den Info-Ring nicht zeigen oder verbergen. Die mittlere Taste (in Waze oder Google Maps), der Android-Auto-Bildschirm oder ein Anruf bringt den Ring zurück; im Analogmodus des Dashboards wird er immer gezeigt; gilt sofort.</string>
 
     <string name="bike_group_wifi">WLAN des Dashboards</string>
     <string name="bike_last_read_title">Letzte Messung</string>
@@ -1249,7 +1249,7 @@
     <string name="keepalive_open_failed">Die Einstellungen des Handys ließen sich nicht öffnen. Öffne Einstellungen, dann Apps, dann REau und folge den Schritten von dort.</string>
     <string name="group_screen_keep">Handy-Kompatibilität</string>
     <string name="group_advanced">Erweitert</string>
-    <string name="advanced_sub">Identität bei Android Auto, Ausschnitt und Tests</string>
+    <string name="advanced_sub">Identität bei Android Auto, Video und Tests</string>
     <string name="google_head_unit_title">Als Desktop Head Unit von Google auftreten</string>
     <string name="google_head_unit_sub">Ändert den Namen, unter dem sich REau bei Android Auto meldet</string>
     <string name="google_head_unit">Standardmäßig meldet sich REau bei Android Auto unter seinem eigenen Namen. Eingeschaltet meldet er sich als Desktop Head Unit, der Head-Unit-Emulator von Google, wodurch Android Auto auch Apps zeigen kann, die nicht aus dem Play Store stammen; unter dem Namen von REau erscheinen sie nur, wenn du in den Entwicklereinstellungen von Android Auto „Unbekannte Quellen“ einschaltest. Beim ersten Mal mit jedem Namen kann Android Auto am Handy erneut nach den Berechtigungen fragen, und es gilt ab dem nächsten Einschalten.</string>

@@ -188,7 +188,7 @@
     <string name="joystick_profile_map_music_about">मैप पर ज़ूम; मीडिया मोड में गाना और वॉल्यूम। ऐसा कुछ नहीं जो Android Auto के फ़ोकस या मेनू को छेड़े।</string>
     <string name="joystick_profile_map_only">सिर्फ़ मैप, मीडिया कंट्रोल के साथ</string>
     <string name="joystick_profile_map_only_about">मैप पर ही गाना: पिछला, अगला और चलाएँ/रोकें, बिना ज़ूम। मीडिया मोड में भी गाना और वॉल्यूम।</string>
-    <string name="joystick_media_hint">इस मोड में बीच का बटन वही करता है जो यह पेज कहता है: Spotify के बाहर (या “क्रॉप अपने आप बदले” बंद हो तो हमेशा) उसके लिए “चलाएँ/रोकें” चुनें (“पूरा” के अलावा बाकी प्रोफ़ाइल यही करती हैं)। मैप मोड का बीच का बटन मीडिया कंट्रोल खोलता है। वॉल्यूम सूचना चालू हो तो वॉल्यूम दबाने के बाद 5 सेकंड तक सिर्फ़ वॉल्यूम चलता है।</string>
+    <string name="joystick_media_hint">इस मोड में बीच का बटन वही करता है जो यह पेज कहता है: Spotify के बाहर उसके लिए “चलाएँ/रोकें” चुनें (“पूरा” के अलावा बाकी प्रोफ़ाइल यही करती हैं)। मैप मोड का बीच का बटन मीडिया कंट्रोल खोलता है। वॉल्यूम सूचना चालू हो तो वॉल्यूम दबाने के बाद 5 सेकंड तक सिर्फ़ वॉल्यूम चलता है।</string>
     <string name="joystick_control_left">बायाँ</string>
     <string name="joystick_control_right">दायाँ</string>
     <string name="joystick_control_up">ऊपर</string>
@@ -580,7 +580,7 @@
     <string name="info_ring_needs_location">\"लोकेशन इस्तेमाल करें\" चालू होना चाहिए (सेटिंग्स \u2192 थीम) और फ़ोन में इंटरनेट कनेक्शन चाहिए।</string>
     <string name="info_ring_place_title">मोड़ वाली रिंग की जगह</string>
     <string name="info_ring_place_sub">बाईं ओर, जहाँ डैश मोड़ बनाता है। दोनों बारी-बारी से आते हैं</string>
-    <string name="info_ring_place_info">इन्फ़ो रिंग चालू होने पर, मैप मोड में डैश का “नीचे” बटन (जॉयस्टिक स्क्रीन पर उसे कोई और काम दिया जा सकता है) रिंग को दिखाता और फिर छिपा देता है; मोड़ वाली रिंग के अपने नियम रहते हैं। यह स्विच चालू हो तो इन्फ़ो रिंग बाईं ओर मोड़ वाली रिंग की जगह लेती है और दोनों बारी-बारी से दिखती हैं; मोड़ हमेशा देखने हों तो इसे बंद रखें। ऐप मेनू पर और दूसरे ऐप्स में इन्फ़ो रिंग हट जाती है (“क्रॉप अपने आप बदले” बंद हो तो नहीं हटती), और चुनाव अगली बार के लिए याद रहता है।</string>
+    <string name="info_ring_place_info">इन्फ़ो रिंग चालू होने पर, मैप मोड में डैश का “नीचे” बटन (जॉयस्टिक स्क्रीन पर उसे कोई और काम दिया जा सकता है) रिंग को दिखाता और फिर छिपा देता है; मोड़ वाली रिंग के अपने नियम रहते हैं। यह स्विच चालू हो तो इन्फ़ो रिंग बाईं ओर मोड़ वाली रिंग की जगह लेती है और दोनों बारी-बारी से दिखती हैं; मोड़ हमेशा देखने हों तो इसे बंद रखें। ऐप मेनू पर और दूसरे ऐप्स में इन्फ़ो रिंग हट जाती है, और चुनाव अगली बार के लिए याद रहता है।</string>
     <string name="info_ring_data_title">रिंग क्या बताती है</string>
     <string name="info_ring_data_rain">बारिश</string>
     <string name="info_ring_data_wind">हवा</string>
@@ -837,7 +837,7 @@
     <string name="ring_title">मोड़ वाली रिंग</string>
     <string name="ring_sub">बंद होने पर रिंग हट जाती है और डैश साफ़ दिखता है</string>
     <!-- 0.4.1: a última frase do dash_ring, o anel sempre visível no modo analógico (tradução sem revisão de falante nativo, 29/11/2026). -->
-    <string name="dash_ring">डैश की अपनी रिंग, जो मोड़ दिखाती है; डिफ़ॉल्ट रूप से बंद रहती है ताकि डैश साफ़ दिखे। बंद होने पर REau इसे Waze और Google Maps को छोड़कर हर जगह छिपा देता है (“क्रॉप अपने आप बदले” बंद हो तो हर स्क्रीन मैप मानी जाती है), और छिपी रहने तक डैश मैप मोड के जॉयस्टिक बटन नहीं भेजता: ज़ूम नहीं होता, और नीचे का बटन इन्फ़ो रिंग को दिखा या छिपा नहीं सकता। बीच का बटन (Waze या Google Maps में), Android Auto स्क्रीन या कॉल से रिंग वापस आ जाती है; डैश के एनालॉग मोड में यह हमेशा दिखती है; तुरंत लागू होता है।</string>
+    <string name="dash_ring">डैश की अपनी रिंग, जो मोड़ दिखाती है; डिफ़ॉल्ट रूप से बंद रहती है ताकि डैश साफ़ दिखे। बंद होने पर REau इसे Waze और Google Maps को छोड़कर हर जगह छिपा देता है, और छिपी रहने तक डैश मैप मोड के जॉयस्टिक बटन नहीं भेजता: ज़ूम नहीं होता, और नीचे का बटन इन्फ़ो रिंग को दिखा या छिपा नहीं सकता। बीच का बटन (Waze या Google Maps में), Android Auto स्क्रीन या कॉल से रिंग वापस आ जाती है; डैश के एनालॉग मोड में यह हमेशा दिखती है; तुरंत लागू होता है।</string>
     <string name="bike_group_wifi">डैश का वाई-फ़ाई</string>
     <string name="bike_last_read_title">आखिरी रीडिंग</string>
     <string name="bike_last_read_info">डैश ने REau को आखिरी बार कब कुछ बताया। यहाँ सब कुछ डैश से आता है; REau सिर्फ़ दिखाता है और डैश में कभी कुछ नहीं बदलता। \"अभी तक नहीं बताया\" का मतलब है कि डैश ने वह जानकारी नहीं भेजी: REau जुड़ते समय पूछता है, और डैश को भूल जाने पर यह सब मिट जाता है।</string>
@@ -1235,7 +1235,7 @@
     <!-- 0.4.1: o modo de bloqueio do REau e a tela de bloqueio, vindos da 0.3.100; o selo “reconectando” e os textos da opção, de 30/11/2026 (tradução sem revisão de falante nativo, 28/11/2026). -->
     <string name="group_screen_keep">फ़ोन संगतता</string>
     <string name="group_advanced">उन्नत</string>
-    <string name="advanced_sub">Android Auto पर पहचान, क्रॉप और परीक्षण</string>
+    <string name="advanced_sub">Android Auto पर पहचान, वीडियो और परीक्षण</string>
     <string name="google_head_unit_title">Google की Desktop Head Unit के रूप में पेश हों</string>
     <string name="google_head_unit_sub">REau Android Auto को जो नाम बताता है, उसे बदलता है</string>
     <string name="google_head_unit">डिफ़ॉल्ट रूप से REau, Android Auto के सामने अपने ही नाम से पेश होता है। चालू करने पर वह Google के हेड यूनिट एमुलेटर Desktop Head Unit के रूप में पेश होता है, जिससे Android Auto शायद Play Store के बाहर से इंस्टॉल किए ऐप भी दिखाए; REau के नाम के साथ वे तभी दिखते हैं जब आप Android Auto की डेवलपर सेटिंग्स में “अनजान स्रोत” चालू करें। हर नाम के साथ पहली बार Android Auto फ़ोन पर अनुमतियाँ फिर माँग सकता है, और यह अगली बार चालू करने से लागू होता है।</string>

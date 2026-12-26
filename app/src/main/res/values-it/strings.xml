@@ -194,7 +194,7 @@
     <string name="joystick_profile_map_music_about">Zoom sulla mappa; musica e volume nella modalità media. Niente che sposti il focus o i menu di Android Auto.</string>
     <string name="joystick_profile_map_only">Solo mappa, con controllo dei media</string>
     <string name="joystick_profile_map_only_about">Musica sulla mappa stessa: precedente, successivo e play/pausa, senza zoom. Musica e volume anche nella modalità media.</string>
-    <string name="joystick_media_hint">In questa modalità il centro fa ciò che dice questa pagina, quindi fuori da Spotify (o sempre, con “Cambio automatico del ritaglio” spento) scegli “Play/pausa” per il centro (i profili diversi da Completo lo fanno). Il centro della modalità mappa apre il controllo dei media. Con l\'avviso del volume attivo, dopo una pressione sul volume, per 5 s si prende solo il volume.</string>
+    <string name="joystick_media_hint">In questa modalità il centro fa ciò che dice questa pagina, quindi fuori da Spotify scegli “Play/pausa” per il centro (i profili diversi da Completo lo fanno). Il centro della modalità mappa apre il controllo dei media. Con l\'avviso del volume attivo, dopo una pressione sul volume, per 5 s si prende solo il volume.</string>
     <string name="joystick_control_left">Sinistra</string>
     <string name="joystick_control_right">Destra</string>
     <string name="joystick_control_up">Su</string>
@@ -591,7 +591,7 @@
     <string name="info_ring_needs_location">Serve \"Usa la posizione\" attivo (Impostazioni \u2192 Tema) e una connessione a internet sul telefono.</string>
     <string name="info_ring_place_title">Al posto dell\'anello delle manovre</string>
     <string name="info_ring_place_sub">A sinistra, dove il cruscotto disegna le manovre. I due si alternano</string>
-    <string name="info_ring_place_info">Con l\'anello informazioni attivo, il pulsante “Giù” del cruscotto in modalità mappa (nella schermata del joystick si può assegnargli un\'altra azione) mostra l\'anello e lo nasconde di nuovo; l\'anello delle manovre mantiene le sue regole. Con questa opzione attiva, l\'anello informazioni prende il posto dell\'anello delle manovre, a sinistra, e i due si alternano; lasciala spenta se vuoi vedere sempre le manovre. L\'anello informazioni sparisce nel menu delle app e in altre app, tranne con “Cambio automatico del ritaglio” spento, e la scelta resta per la volta dopo.</string>
+    <string name="info_ring_place_info">Con l\'anello informazioni attivo, il pulsante “Giù” del cruscotto in modalità mappa (nella schermata del joystick si può assegnargli un\'altra azione) mostra l\'anello e lo nasconde di nuovo; l\'anello delle manovre mantiene le sue regole. Con questa opzione attiva, l\'anello informazioni prende il posto dell\'anello delle manovre, a sinistra, e i due si alternano; lasciala spenta se vuoi vedere sempre le manovre. L\'anello informazioni sparisce nel menu delle app e in altre app, e la scelta resta per la volta dopo.</string>
     <string name="info_ring_data_title">Cosa dice l\'anello</string>
     <string name="info_ring_data_rain">Pioggia</string>
     <string name="info_ring_data_wind">Vento</string>
@@ -855,7 +855,7 @@
     <string name="dash_album_art">Invia la copertina dell\'album alla scheda musica del cruscotto (una piccola immagine, 75 per 75). Compare solo con \"In riproduzione\" attivo e un brano in riproduzione. Vale subito (la copertina compare al brano successivo o all\'aggiornamento della scheda).</string>
     <string name="ring_title">Anello delle manovre</string>
     <string name="ring_sub">Spento, l\'anello sparisce e il cruscotto è più pulito</string>
-    <string name="dash_ring">L\'anello del cruscotto che mostra la svolta, spento di default perché il cruscotto sia più pulito. Spento, REau lo nasconde dappertutto tranne in Waze e Google Maps (con “Cambio automatico del ritaglio” spento, ogni schermata vale come la mappa), e finché è nascosto il cruscotto non invia i pulsanti del joystick della modalità mappa: niente zoom, e il pulsante giù non può mostrare né nascondere l\'anello informazioni. Il pulsante centrale (in Waze o Google Maps), lo schermo di Android Auto o una chiamata riportano l\'anello; nella modalità analogica del cruscotto compare sempre; vale subito.</string>
+    <string name="dash_ring">L\'anello del cruscotto che mostra la svolta, spento di default perché il cruscotto sia più pulito. Spento, REau lo nasconde dappertutto tranne in Waze e Google Maps, e finché è nascosto il cruscotto non invia i pulsanti del joystick della modalità mappa: niente zoom, e il pulsante giù non può mostrare né nascondere l\'anello informazioni. Il pulsante centrale (in Waze o Google Maps), lo schermo di Android Auto o una chiamata riportano l\'anello; nella modalità analogica del cruscotto compare sempre; vale subito.</string>
 
     <string name="bike_group_wifi">Wi-Fi del cruscotto</string>
     <string name="bike_last_read_title">Ultima lettura</string>
@@ -1254,7 +1254,7 @@
     <string name="keepalive_open_failed">Impossibile aprire le impostazioni del telefono. Apri Impostazioni, poi App, poi REau, e segui i passi da lì.</string>
     <string name="group_screen_keep">Compatibilità del telefono</string>
     <string name="group_advanced">Avanzate</string>
-    <string name="advanced_sub">Identità su Android Auto, ritaglio e prove</string>
+    <string name="advanced_sub">Identità su Android Auto, video e prove</string>
     <string name="google_head_unit_title">Presentarsi come Desktop Head Unit di Google</string>
     <string name="google_head_unit_sub">Cambia il nome con cui REau si presenta ad Android Auto</string>
     <string name="google_head_unit">Per impostazione predefinita REau si presenta ad Android Auto con il proprio nome. Attiva, si presenta come il Desktop Head Unit, l\'emulatore di unità principale di Google, e questo può far mostrare ad Android Auto le app installate fuori dal Play Store; con il nome di REau compaiono solo se attivi «Origini sconosciute» nelle impostazioni sviluppatore di Android Auto. La prima volta con ciascun nome Android Auto può chiedere di nuovo le autorizzazioni sul telefono, e vale dalla prossima attivazione.</string>

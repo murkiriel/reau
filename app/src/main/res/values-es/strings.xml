@@ -198,7 +198,7 @@
     <string name="joystick_profile_map_music_about">Zoom en el mapa; música y volumen en el modo multimedia. Nada que mueva el foco o los menús de Android Auto.</string>
     <string name="joystick_profile_map_only">Solo mapa, con control multimedia</string>
     <string name="joystick_profile_map_only_about">Música en el propio mapa: anterior, siguiente y reproducir/pausar, sin zoom. También música y volumen en el modo multimedia.</string>
-    <string name="joystick_media_hint">En este modo el centro hace lo que dice esta página: fuera de Spotify (o siempre, con “Cambiar el recorte automáticamente” desactivado), elige “Reproducir/pausar” para él (los perfiles distintos de Completo ya lo hacen). El centro del modo mapa abre el control multimedia. Con el aviso de volumen activado, tras un toque de volumen solo vale el volumen durante 5 s.</string>
+    <string name="joystick_media_hint">En este modo el centro hace lo que dice esta página: fuera de Spotify, elige “Reproducir/pausar” para él (los perfiles distintos de Completo ya lo hacen). El centro del modo mapa abre el control multimedia. Con el aviso de volumen activado, tras un toque de volumen solo vale el volumen durante 5 s.</string>
     <string name="joystick_control_left">Izquierda</string>
     <string name="joystick_control_right">Derecha</string>
     <string name="joystick_control_up">Arriba</string>
@@ -599,7 +599,7 @@
     <string name="info_ring_needs_location">Necesita \"Usar la ubicación\" activado (Ajustes → Tema) y conexión a internet en el teléfono.</string>
     <string name="info_ring_place_title">En el lugar del anillo de maniobras</string>
     <string name="info_ring_place_sub">A la izquierda, donde el tablero dibuja las maniobras. Los dos se turnan</string>
-    <string name="info_ring_place_info">Con el anillo de información activado, el botón “Abajo” del tablero en el modo mapa (en la pantalla del joystick se le puede dar otra acción) muestra u oculta el anillo; el anillo de maniobras conserva sus reglas. Con esta opción activada, el anillo de información ocupa el lugar del anillo de maniobras, a la izquierda, y los dos se turnan; déjala apagada si quieres ver siempre las maniobras. El anillo de información desaparece en el menú de apps y en otras apps, salvo con “Cambiar el recorte automáticamente” desactivado, y la elección se conserva para la próxima vez.</string>
+    <string name="info_ring_place_info">Con el anillo de información activado, el botón “Abajo” del tablero en el modo mapa (en la pantalla del joystick se le puede dar otra acción) muestra u oculta el anillo; el anillo de maniobras conserva sus reglas. Con esta opción activada, el anillo de información ocupa el lugar del anillo de maniobras, a la izquierda, y los dos se turnan; déjala apagada si quieres ver siempre las maniobras. El anillo de información desaparece en el menú de apps y en otras apps, y la elección se conserva para la próxima vez.</string>
     <string name="info_ring_data_title">Lo que dice el anillo</string>
     <string name="info_ring_data_rain">Lluvia</string>
     <string name="info_ring_data_wind">Viento</string>
@@ -872,7 +872,7 @@
     <string name="dash_album_art">Envía la carátula del álbum a la tarjeta de música del tablero (una imagen pequeña, de 75 por 75). Solo se muestra con \"Reproduciendo ahora\" activado y una canción sonando. Se aplica de inmediato (la carátula aparece en la siguiente canción o actualización de la tarjeta).</string>
     <string name="ring_title">Anillo de maniobras</string>
     <string name="ring_sub">Apagado, el anillo desaparece y el tablero queda más limpio</string>
-    <string name="dash_ring">El anillo del tablero que muestra el giro, apagado por defecto para que se vea más limpio. Apagado, REau lo oculta en todas las pantallas salvo Waze y Google Maps (con “Cambiar el recorte automáticamente” desactivado, toda pantalla es mapa), y mientras está oculto el tablero no envía los botones del joystick del modo mapa: sin zoom, y el botón abajo no muestra ni oculta el anillo de información. El botón central (en Waze o Google Maps), la pantalla de Android Auto o una llamada traen el anillo de vuelta; en el modo analógico, aparece siempre; se aplica de inmediato.</string>
+    <string name="dash_ring">El anillo del tablero que muestra el giro, apagado por defecto para que se vea más limpio. Apagado, REau lo oculta en todas las pantallas salvo Waze y Google Maps, y mientras está oculto el tablero no envía los botones del joystick del modo mapa: sin zoom, y el botón abajo no muestra ni oculta el anillo de información. El botón central (en Waze o Google Maps), la pantalla de Android Auto o una llamada traen el anillo de vuelta; en el modo analógico, aparece siempre; se aplica de inmediato.</string>
 
     <string name="bike_group_wifi">Wi-Fi del tablero</string>
     <string name="bike_last_read_title">Última lectura</string>
@@ -1280,7 +1280,7 @@
     <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep; the pause is on ui/ScreenLockScreen. -->
     <string name="group_screen_keep">Compatibilidad del teléfono</string>
     <string name="group_advanced">Avanzado</string>
-    <string name="advanced_sub">Identidad en Android Auto, recorte y pruebas</string>
+    <string name="advanced_sub">Identidad en Android Auto, video y pruebas</string>
     <string name="google_head_unit_title">Presentarse como Desktop Head Unit de Google</string>
     <string name="google_head_unit_sub">Cambia el nombre con que REau se presenta a Android Auto</string>
     <string name="google_head_unit">De forma predeterminada, REau se presenta a Android Auto con su propio nombre. Activado, se presenta como el Desktop Head Unit, el emulador de unidad principal de Google, lo que puede hacer que Android Auto muestre las apps instaladas fuera de Play Store; con el nombre de REau solo aparecen si activas «Fuentes desconocidas» en la configuración para desarrolladores de Android Auto. La primera vez con cada nombre, Android Auto puede pedir de nuevo los permisos en el teléfono, y se aplica la próxima vez que enciendas.</string>

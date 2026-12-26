@@ -194,7 +194,7 @@
     <string name="joystick_profile_map_music_about">Zoom sur la carte ; musique et volume dans le mode média. Rien qui déplace le focus ou les menus d\'Android Auto.</string>
     <string name="joystick_profile_map_only">Carte seule, avec commande média</string>
     <string name="joystick_profile_map_only_about">La musique sur la carte elle-même : précédent, suivant et lecture/pause, sans zoom. Musique et volume aussi dans le mode média.</string>
-    <string name="joystick_media_hint">Dans ce mode, le centre fait ce que dit cette page ; hors Spotify (ou toujours, avec « Changer de recadrage automatiquement » désactivé), choisissez donc « Lecture/pause » pour lui (les profils autres que Complet le font). Le centre du mode carte ouvre la commande média. Avec l\'indicateur de volume activé, après un appui de volume, seul le volume est pris pendant 5 s.</string>
+    <string name="joystick_media_hint">Dans ce mode, le centre fait ce que dit cette page ; hors Spotify, choisissez donc « Lecture/pause » pour lui (les profils autres que Complet le font). Le centre du mode carte ouvre la commande média. Avec l\'indicateur de volume activé, après un appui de volume, seul le volume est pris pendant 5 s.</string>
     <string name="joystick_control_left">Gauche</string>
     <string name="joystick_control_right">Droite</string>
     <string name="joystick_control_up">Haut</string>
@@ -591,7 +591,7 @@
     <string name="info_ring_needs_location">Nécessite \"Utiliser la position\" activé (Réglages \u2192 Thème) et une connexion internet sur le téléphone.</string>
     <string name="info_ring_place_title">À la place de l\'anneau de manœuvre</string>
     <string name="info_ring_place_sub">À gauche, là où le tableau de bord dessine les manœuvres. Les deux alternent</string>
-    <string name="info_ring_place_info">Avec l\'anneau d\'infos activé, le bouton « Bas » du tableau de bord en mode carte (sur l\'écran du joystick, on peut lui donner une autre action) affiche l\'anneau et le masque de nouveau ; l\'anneau de manœuvre garde ses propres règles. Avec cette option activée, l\'anneau d\'infos prend la place de l\'anneau de manœuvre, à gauche, et les deux alternent ; laissez-la désactivée si vous voulez toujours voir les manœuvres. L\'anneau d\'infos disparaît sur le menu des applis et dans les autres applis, sauf avec « Changer de recadrage automatiquement » désactivé, et le choix est conservé pour la prochaine fois.</string>
+    <string name="info_ring_place_info">Avec l\'anneau d\'infos activé, le bouton « Bas » du tableau de bord en mode carte (sur l\'écran du joystick, on peut lui donner une autre action) affiche l\'anneau et le masque de nouveau ; l\'anneau de manœuvre garde ses propres règles. Avec cette option activée, l\'anneau d\'infos prend la place de l\'anneau de manœuvre, à gauche, et les deux alternent ; laissez-la désactivée si vous voulez toujours voir les manœuvres. L\'anneau d\'infos disparaît sur le menu des applis et dans les autres applis, et le choix est conservé pour la prochaine fois.</string>
     <string name="info_ring_data_title">Ce que dit l\'anneau</string>
     <string name="info_ring_data_rain">Pluie</string>
     <string name="info_ring_data_wind">Vent</string>
@@ -855,7 +855,7 @@
     <string name="dash_album_art">Envoie la pochette d\'album à la carte musique du tableau de bord (une petite image, 75 sur 75). Elle ne s\'affiche qu\'avec \"Lecture en cours\" activé et une chanson en cours. S\'applique tout de suite (la pochette s\'affiche à la chanson suivante ou à la mise à jour de la carte).</string>
     <string name="ring_title">Anneau de manœuvre</string>
     <string name="ring_sub">Désactivé, l\'anneau disparaît et le tableau de bord est plus épuré</string>
-    <string name="dash_ring">L\'anneau propre du tableau de bord qui montre le virage, désactivé par défaut pour que le tableau de bord soit plus épuré. Désactivé, REau le masque partout sauf dans Waze et Google Maps (avec « Changer de recadrage automatiquement » désactivé, tout écran compte comme la carte), et tant qu\'il est masqué le tableau de bord n\'envoie aucun bouton du joystick du mode carte : pas de zoom, et le bouton bas ne peut ni afficher ni masquer l\'anneau d\'infos. Le bouton du milieu (dans Waze ou Google Maps), l\'écran d\'Android Auto ou un appel ramène l\'anneau ; dans le mode analogique du tableau de bord il s\'affiche toujours ; s\'applique tout de suite.</string>
+    <string name="dash_ring">L\'anneau propre du tableau de bord qui montre le virage, désactivé par défaut pour que le tableau de bord soit plus épuré. Désactivé, REau le masque partout sauf dans Waze et Google Maps, et tant qu\'il est masqué le tableau de bord n\'envoie aucun bouton du joystick du mode carte : pas de zoom, et le bouton bas ne peut ni afficher ni masquer l\'anneau d\'infos. Le bouton du milieu (dans Waze ou Google Maps), l\'écran d\'Android Auto ou un appel ramène l\'anneau ; dans le mode analogique du tableau de bord il s\'affiche toujours ; s\'applique tout de suite.</string>
 
     <string name="bike_group_wifi">Wi-Fi du tableau de bord</string>
     <string name="bike_last_read_title">Dernière lecture</string>
@@ -1254,7 +1254,7 @@
     <string name="keepalive_open_failed">Impossible d\'ouvrir les paramètres du téléphone. Ouvrez Paramètres, puis Applications, puis REau, et suivez les étapes à partir de là.</string>
     <string name="group_screen_keep">Compatibilité du téléphone</string>
     <string name="group_advanced">Avancé</string>
-    <string name="advanced_sub">Identité sur Android Auto, recadrage et tests</string>
+    <string name="advanced_sub">Identité sur Android Auto, vidéo et tests</string>
     <string name="google_head_unit_title">Se présenter comme le Desktop Head Unit de Google</string>
     <string name="google_head_unit_sub">Change le nom sous lequel REau se présente à Android Auto</string>
     <string name="google_head_unit">Par défaut, REau se présente à Android Auto sous son propre nom. Activé, il se présente comme le Desktop Head Unit, l\'émulateur d\'unité principale de Google, ce qui peut faire afficher à Android Auto les applis installées hors du Play Store ; sous le nom de REau, elles n\'apparaissent que si vous activez « Sources inconnues » dans les paramètres développeur d\'Android Auto. La première fois avec chaque nom, Android Auto peut redemander les autorisations sur le téléphone, et cela s\'applique dès la prochaine activation.</string>
