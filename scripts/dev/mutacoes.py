@@ -21637,9 +21637,6 @@ MUTATIONS += [
     ("PNG: o cabeçalho que não diz é tratado como foto", _MOTION + "MotionSniff.kt", "MotionKind.STILL else MotionKind.PNG", "MotionKind.STILL else MotionKind.STILL", _SN),
 ]
 
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
-
 # Wallpaper com movimento (vídeo e GIF): guardar, tocar e mostrar (25/12/2026).
 _MS = MAIN + "card/WallpaperStore.kt"
 _MP = MAIN + "card/MotionPlayback.kt"
@@ -21715,3 +21712,7 @@ MUTATIONS += [
     ("Chave dos limites: a manobra baixa o ritmo", MAIN + "stream/StreamGovernor.kt", "if (singleProfile) return null\n        navProfilesOn", "navProfilesOn", _AL),
     ("Chave dos limites: a tela clara baixa o ritmo", MAIN + "stream/StreamGovernor.kt", "if (singleProfile) return null\n        if (lightScreenFps", "if (lightScreenFps", _AL),
 ]
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

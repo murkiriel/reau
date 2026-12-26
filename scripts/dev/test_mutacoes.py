@@ -461,5 +461,14 @@ class TimeoutVariableTest(unittest.TestCase):
         self.assertEqual(7200, self.timeout_with("7200"))
 
 
+class TheScriptRunsLastTest(unittest.TestCase):
+    def test_nothing_comes_after_the_block_that_runs_the_script(self):
+        """Mutations written after it exist for whoever imports the module, and never run from the command line."""
+        import ast
+        body = ast.parse((Path(__file__).parent / "mutacoes.py").read_text(encoding="utf-8")).body
+        blocks = [i for i, node in enumerate(body) if isinstance(node, ast.If) and "__main__" in ast.dump(node.test)]
+        self.assertEqual([len(body) - 1], blocks)
+
+
 if __name__ == "__main__":
     unittest.main()
