@@ -89,10 +89,10 @@ class LiveTuningTest {
     @Test
     fun `the new stream of the wallpaper keeps the movement's pace and swaps the loop once`() {
         val off = com.reau.app.stream.VideoLoop.Settings().withRider(before.sanitized(debugBuild = true))
-        assertEquals(12, off.forMovingWallpaper(12, contain = true).ceilingFps)
+        assertEquals(6, off.forMovingWallpaper(true, contain = true).ceilingFps)
         val live = java.io.File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
         val newStream = live.substringAfter("fun newStream(settings: REauSettings) {").substringBefore("\n        }")
-        assertTrue("videoSettings = riderVideo.forMovingWallpaper(motionFps, motionContained)" in newStream)
+        assertTrue("videoSettings = riderVideo.forMovingWallpaper(motionMarked, motionContained)" in newStream)
         assertEquals(1, Regex("""loops\.replace""").findAll(newStream).count())
         assertTrue("followMotion" !in live.substringAfter("fun retune(settings: REauSettings) {").substringBefore("fun newAndroidAutoSession"))
     }

@@ -19,7 +19,6 @@ import com.reau.app.aa.VoiceSource
 import com.reau.app.card.CardChoice
 import com.reau.app.card.CardPainter
 import com.reau.app.card.CardShow
-import com.reau.app.card.MotionStreamPace
 import com.reau.app.card.RoadLook
 import com.reau.app.card.RoadWallpaper
 import com.reau.app.card.WallpaperChanges
@@ -530,9 +529,9 @@ internal class LiveSides(
     /** [video] as this projection's mode takes it: the wallpaper has no Android Auto ([VideoLoop.Settings.withoutAndroidAuto]). */
     private fun ofThisMode(video: VideoLoop.Settings) = if (wallpaper) video.withoutAndroidAuto() else video
 
-    // The rider's video settings, and what a moving wallpaper marked changes of them ([followMotion]): its pace (null: none marked) and the big frames contained for the rest of the projection.
+    // The rider's video settings, and what a moving wallpaper marked changes of them ([followMotion]): the stream of a moving picture and the big frames contained for the rest of the projection.
     @Volatile private var riderVideo: VideoLoop.Settings = ofThisMode(setup.video)
-    @Volatile private var motionFps: Int? = null
+    @Volatile private var motionMarked = false
     @Volatile private var motionContained = false
 
     // Whether Android Auto's version lets the side bar and its net read this session. Declared before the init block, which follows the bar.
@@ -1522,21 +1521,21 @@ internal class LiveSides(
     }
 
     /**
-     * With a moving picture marked, the stream to the dash takes its pace (the fastest of the marked ones, [MotionStreamPace]) at the raised limits ([com.reau.app.stream.RaisedLimits]), and the big frames are contained; with none, the
+     * With a moving picture marked, the stream to the dash is the moving wallpaper's ([VideoLoop.Settings.forMovingWallpaper]) and the big frames are contained; with none, the
      * pace is the rider's again. A running stream starts again with what changed; with no moving picture ever marked nothing is touched.
      */
     private fun followMotion() {
         if (!wallpaper) return
-        val fps = runCatching { markedMotionFps() }.getOrNull()
-        val contain = motionContained || fps != null
-        if (fps == motionFps && contain == motionContained) return
-        motionFps = fps
+        val moving = runCatching { motionIsMarked() }.getOrDefault(false)
+        val contain = motionContained || moving
+        if (moving == motionMarked && contain == motionContained) return
+        motionMarked = moving
         motionContained = contain
         followCardInput()
-        val next = riderVideo.forMovingWallpaper(fps, contain)
+        val next = riderVideo.forMovingWallpaper(moving, contain)
         if (next == videoSettings) return
         videoSettings = next
-        val told = fps?.let { "the video asks $it fps" } ?: "none now, the video is back to ${next.ceilingFps} fps"
+        val told = if (moving) "the video asks ${next.ceilingFps} fps" else "none now, the video is back to ${next.ceilingFps} fps"
         RideDiagnostics.log(
             "projection",
             "moving wallpaper marked: $told, big frames contained; " +
@@ -1550,21 +1549,21 @@ internal class LiveSides(
      * it always was, so a still wallpaper is what it was to the pixel. Only the compositor's input changes: the stream's size is never touched.
      */
     private fun followCardInput() {
-        val input = if (motionFps != null) setup.video.frame else com.reau.app.dash.DashConfig.FULL_FRAME
+        val input = if (motionMarked) setup.video.frame else com.reau.app.dash.DashConfig.FULL_FRAME
         compositor.setSource(input.width, input.height)
         fitCardInput(fallbackArea ?: setup.video.frame)
     }
 
     // In the dash's own area (the fall back, or a moving picture gone) the input's top left 526×300 is what is shown: cut, never stretched.
     private fun fitCardInput(area: com.reau.app.dash.DashConfig.FrameSize) {
-        val whole = if (motionFps != null && area == com.reau.app.dash.DashConfig.VIDEO_FRAME) WHOLE_VIDEO else WHOLE_FRAME
+        val whole = if (motionMarked && area == com.reau.app.dash.DashConfig.VIDEO_FRAME) WHOLE_VIDEO else WHOLE_FRAME
         if (!compositor.setMapping(whole)) RideDiagnostics.warn("projection", "the wallpaper's fit was refused: $whole")
     }
 
-    private fun markedMotionFps(): Int? {
-        if (SettingsStore.open(appContext).load().cardImage != REauSettings.OWN_CARD) return null
+    private fun motionIsMarked(): Boolean {
+        if (SettingsStore.open(appContext).load().cardImage != REauSettings.OWN_CARD) return false
         val gallery = WallpaperImaging.galleryOf(appContext)
-        return gallery.playlist().mapNotNull { gallery.store(it).motionPace()?.first }.map(MotionStreamPace::of).maxOrNull()
+        return gallery.playlist().any { gallery.store(it).motionPace() != null }
     }
 
     /** The card cannot be shown at all: said in the ride log and on the screen, and the projection ends there (it would wait for ever for a picture that does not come). */
@@ -1932,7 +1931,7 @@ internal class LiveSides(
         /** The pace: the stream to the dash starts again with it (a keyframe first), the dash staying connected. */
         fun newStream(settings: REauSettings) {
             riderVideo = ofThisMode(riderVideo.withRider(settings))
-            videoSettings = riderVideo.forMovingWallpaper(motionFps, motionContained)
+            videoSettings = riderVideo.forMovingWallpaper(motionMarked, motionContained)
             // Only while a loop runs (the panel is there and streaming): a panel that dropped just now is not given a loop again, and a loop built while it dropped is stopped.
             loops.replace { newLoop(it) }
         }
@@ -1946,7 +1945,7 @@ internal class LiveSides(
             if (fallback != fallbackArea) {
                 fallbackArea = fallback
                 val s = tuned
-                if (setup.card != null && started && motionFps != null) fitCardInput(used)
+                if (setup.card != null && started && motionMarked) fitCardInput(used)
                 if (s != null && setup.card == null && started) {
                     RideDiagnostics.log("projection", "the stream runs in ${used.id}: the picture is fitted for it")
                     remap(fitOf(s))

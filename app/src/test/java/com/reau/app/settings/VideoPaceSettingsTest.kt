@@ -131,7 +131,7 @@ class VideoPaceSettingsTest {
         assertTrue(branch, branch.contains("RideDiagnostics.log(\"stream\", settings.videoPace.logLine())"))
         assertTrue(branch, branch.contains("newStream(settings)"))
         val stream = sides.substringAfter("fun newStream(settings: REauSettings) {").substringBefore("fun followFallback")
-        assertTrue(stream, stream.contains("riderVideo = ofThisMode(riderVideo.withRider(settings))") && stream.contains("videoSettings = riderVideo.forMovingWallpaper(motionFps, motionContained)"))
+        assertTrue(stream, stream.contains("riderVideo = ofThisMode(riderVideo.withRider(settings))") && stream.contains("videoSettings = riderVideo.forMovingWallpaper(motionMarked, motionContained)"))
         assertTrue("the same session: only the stream's loop is replaced", stream.contains("loops.replace { newLoop(it) }"))
         assertFalse(stream, stream.contains("reconfigure") || stream.contains("newAndroidAutoSession"))
     }

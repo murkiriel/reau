@@ -28,9 +28,8 @@ class VideoLoopReadsOfTheGovernorTest {
             // `paceLabel` (the debug build's recovery tool) only writes to the log: the profile's name in the line of the video's state before a press; it decides nothing.
             // `useTestRate` and `testFps` (plan 32, the debug build's FPS test card) are the loop's way to hand the card's pace to the governor and to label the card with the pace in force:
             // with the card off (the rider's default, and always in a release build) `useTestRate(null, null)` returns null and `testFps` is null, so the golden traces do not move.
-            // `airFps` is the full pace less what the heat holds of it, only in a stream above 6 frames a second (HeatPaceTest); at 6 or below, and so in every trace, it is `encoderFps`.
             sortedSetOf(
-                "airFps", "fps", "profileFps", "encoderFps", "activeBitrateBps", "keyframeSec", "encoderKeyframeSec", "gopFps", "start", "onPoll", "syncRequested", "rebuildAction",
+                "fps", "profileFps", "encoderFps", "activeBitrateBps", "keyframeSec", "encoderKeyframeSec", "gopFps", "start", "onPoll", "syncRequested", "rebuildAction",
                 "profilesText", "periodicPaceSummary", "useTestRate", "testFps", "paceLabel",
             ),
             members,

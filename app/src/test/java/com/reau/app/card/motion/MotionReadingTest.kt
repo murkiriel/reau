@@ -84,9 +84,9 @@ class MotionReadingTest {
     }
 
     @Test
-    fun `the step is the source's own, between twelve pictures a second and one`() {
-        assertEquals(83, MotionLimits.FRAME_MS)
-        val cases = mapOf(0L to 83, 16_667L to 83, 33_367L to 83, 83_333L to 84, 100_000L to 100, 125_000L to 125, 142_857L to 143, 5_000_000L to 1000, Long.MAX_VALUE to 1000)
+    fun `the step is the source's own, between six pictures a second and one`() {
+        assertEquals(listOf(6, 166, 361), listOf(MotionLimits.FPS, MotionLimits.FRAME_MS, MotionLimits.MAX_FRAMES))
+        val cases = mapOf(0L to 166, 16_667L to 166, 83_333L to 166, 100_000L to 166, 166_000L to 166, 166_001L to 167, 200_000L to 200, 5_000_000L to 1000, Long.MAX_VALUE to 1000)
         for ((us, ms) in cases) assertEquals("$us us", ms, MotionPace.frameMs(us))
     }
 
@@ -138,7 +138,7 @@ class MotionReadingTest {
 
     @Test
     fun `no more than the excerpt, and never more than a minute`() {
-        assertEquals(60_000 / 100, sampled(100, 90_000L to 1)!!.size)
+        assertEquals(60_000 / 200, sampled(200, 90_000L to 1)!!.size)
         assertEquals(MotionLimits.MAX_FRAMES, sampled(MotionLimits.FRAME_MS, 90_000L to 1)!!.size)
         MotionSink(folder.newFile(), 100, lengthUs = 250_000).use { sink ->
             sink.until(9_000_000) { MotionPicture(byteArrayOf(1), 1, 1) }

@@ -43,11 +43,6 @@ class MotionSniffTest {
     }
 
     @Test
-    fun `the pace of a pack is even, never under the stream's floor and never over twelve`() {
-        assertEquals(listOf(12, 10, 10, 6, 4, 4, 12), listOf(83, 100, 111, 200, 250, 1_000, 40).map(MotionStreamPace::of))
-    }
-
-    @Test
     fun `a new choice gives up the one before, and only the latest is shown`() {
         val first = WallpaperConversion.begin()
         first.moving()

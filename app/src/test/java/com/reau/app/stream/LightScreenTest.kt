@@ -202,6 +202,7 @@ class LightScreenTest {
         assertTrue(com.reau.app.stream.ThermalCeiling.allows(status = 0, fps = g.profileFps, ceiling = 6))
         assertFalse("a moderate heat allows 4 of 6, not the 6 of the menu", com.reau.app.stream.ThermalCeiling.allows(status = 2, fps = g.fps, ceiling = 6))
         assertTrue(java.io.File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText().contains("ThermalCeiling.allows(status, g.profileFps, settings.ceilingFps)"))
+        assertTrue("the loop hands each poll's status to the governor", java.io.File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText().contains("thermalStatus = status,\n"))
     }
 
     @Test

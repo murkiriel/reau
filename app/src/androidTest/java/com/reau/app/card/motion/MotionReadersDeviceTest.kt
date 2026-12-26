@@ -315,14 +315,14 @@ class MotionReadersDeviceTest {
         assertEquals(false, pack.exists())
     }
 
-    /** Also the measure of the time a whole conversion takes (in the log, tag MotionReadersDeviceTest): 61 s of 1280x720 at 12 a second. */
+    /** Also the measure of the time a whole conversion takes (in the log, tag MotionReadersDeviceTest): 61 s of 1280x720 at 6 a second. */
     @Test
     fun aLongVideoStopsAtAMinute() {
         decoderFor("video/avc")
         val info = checkNotNull(decode("long.mp4") { Bitmap.createScaledBitmap(it, 528, 304, true) })
         assertTrue(info.cut)
-        assertEquals(84, MotionPack.Reader(pack).use { it.frameMs })
-        assertEquals(715, info.frames)
+        assertEquals(166, MotionPack.Reader(pack).use { it.frameMs })
+        assertEquals(361, info.frames)
     }
 
     private companion object {

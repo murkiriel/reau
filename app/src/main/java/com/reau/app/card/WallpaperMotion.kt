@@ -1,12 +1,9 @@
 package com.reau.app.card
 
-import com.reau.app.card.motion.MotionLimits
 import com.reau.app.card.motion.MotionProbe
-import com.reau.app.dash.DashConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.getAndUpdate
-import kotlin.math.roundToInt
 
 /** What a choice being taken says and hears while a moving picture is converted ([WallpaperStore.import]). A still photo asks nothing of it. */
 interface ImportWatch {
@@ -118,15 +115,4 @@ object WallpaperCutting {
 
     /** Nothing waits from here on; what did, or null. */
     fun take(): PendingCut? = shown.getAndUpdate { null }
-}
-
-/** The pace a moving wallpaper asks of the video to the dash, from the time between its pictures. */
-object MotionStreamPace {
-    /** The pictures a second of a pack [frameMs] apart, as a pace of the stream (even, not under its floor) and never over [MotionLimits.FPS]. */
-    fun of(frameMs: Int): Int {
-        val rate = (MS_PER_SECOND / frameMs.coerceAtLeast(1)).roundToInt()
-        return DashConfig.snapStreamFps(rate + rate % DashConfig.STREAM_FPS_STEP).coerceAtMost(MotionLimits.FPS)
-    }
-
-    private const val MS_PER_SECOND = 1000.0
 }

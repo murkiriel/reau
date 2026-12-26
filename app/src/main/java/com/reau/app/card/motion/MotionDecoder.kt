@@ -1,6 +1,7 @@
 package com.reau.app.card.motion
 
 import android.graphics.Bitmap
+import com.reau.app.dash.DashConfig
 import java.io.File
 
 /**
@@ -8,13 +9,19 @@ import java.io.File
  * picture. The ride only shows pictures that are ready: no video decoder runs with the dash. The numbers here are what every part of it agrees on.
  */
 object MotionLimits {
-    /** The most pictures a second kept, and the most the dash is sent of a moving wallpaper (the owner's choice, 25/12/2026); a source with fewer keeps its own. */
-    const val FPS = 12
+    /** The most pictures a second kept of a moving wallpaper: the pace of its stream to the dash (the owner's choice, 26/12/2026); a source with fewer keeps its own. */
+    const val FPS = DashConfig.PROFILE_FULL_FPS
     const val FRAME_MS = 1000 / FPS
 
     /** The longest excerpt kept of a video. */
     const val MAX_MS = 60_000L
     const val MAX_FRAMES = (MAX_MS / FRAME_MS).toInt()
+
+    /** The step of the packs made before, at 12 pictures a second: they are on riders' phones and must go on opening. */
+    private const val EARLIER_FRAME_MS = 1000 / 12
+
+    /** The most pictures a pack may have and still be read: a whole minute of an earlier one. */
+    const val MAX_READ_FRAMES = (MAX_MS / EARLIER_FRAME_MS).toInt()
 
     /** The longest side of a picture on its way through memory, before it is placed: twice the frame's width. What is kept is what the placing gives, at its size. */
     const val MAX_SIDE = 1052

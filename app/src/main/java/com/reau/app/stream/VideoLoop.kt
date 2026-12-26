@@ -45,7 +45,6 @@ import kotlin.math.roundToInt
  * the start and at every poll. At the app's ceiling of 6 or below the start sets the pace of the whole stream and nothing lowers it afterwards:
  * from 'moderate' on the heat puts out the burst after a touch and lowers the pace of the light screens (by the steps of [ThermalCeiling] over 6, [LightScreen]), and a window whose profile ran above what
  * the status allows says `thermal=HOT`.
- * Above 6 (a moving wallpaper) the running stream follows the heat both ways ([HeatPace]): fewer frames fed to the same encoder.
  * Each change of status is logged.
  *
  * [link] is read at every poll for the 5 s line: the bike's speed and Wi-Fi.
@@ -159,21 +158,22 @@ internal class VideoLoop(
          * reconnection does, a P frame over the ceiling lowers the bitrate for a few seconds, and any frame over it leaves its packets further apart. False (what a release and the plain `Settings()` of the tests have): nothing of it is done.
          */
         val containBigFrames: Boolean = false,
-        /** The keyframe's cap of the stream ([KeyframeCap]): [KeyframeCap.CAP_BYTES], or the raised one ([RaisedLimits]) with a moving wallpaper. */
-        val keyframeCapBytes: Int = KeyframeCap.CAP_BYTES,
+        /** A wallpaper with a moving picture marked: one profile for the whole stream ([forMovingWallpaper]). */
+        val movingWallpaper: Boolean = false,
     ) {
         /**
-         * These settings while the wallpaper has a moving picture marked: the pace is the movement's ([fps], null: the rider's) with the raised bitrate and keyframe cap ([RaisedLimits]), and with [contain] the big
-         * frames are contained ([containBigFrames]). With neither, the very same settings: a still wallpaper's stream is not touched.
+         * These settings while the wallpaper has a moving picture marked ([moving]): [DashConfig.PROFILE_FULL_FPS] frames a second in either video pace and whatever the movement's own, at profile A's
+         * bitrate ([DashConfig.STRONG_FULL_BPS]) and the app's keyframe cap, with no profile B; with [contain] the big frames are contained ([containBigFrames]). With neither, the very same
+         * settings: a still wallpaper's stream is not touched.
          */
-        fun forMovingWallpaper(fps: Int?, contain: Boolean): Settings = if (fps == null && !contain) {
+        fun forMovingWallpaper(moving: Boolean, contain: Boolean): Settings = if (!moving && !contain) {
             this
         } else {
             val kept = copy(containBigFrames = containBigFrames || contain)
-            if (fps == null) kept
+            if (!moving) kept
             else kept.copy(
-                ceilingFps = fps, bitrateBps = RaisedLimits.STREAM_BPS, profileBBps = RaisedLimits.STREAM_BPS,
-                keyframeCapBytes = RaisedLimits.KEYFRAME_CAP_BYTES,
+                ceilingFps = DashConfig.PROFILE_FULL_FPS, bitrateBps = DashConfig.STRONG_FULL_BPS, profileBBps = DashConfig.STRONG_FULL_BPS,
+                movingWallpaper = true,
             )
         }
 
@@ -197,7 +197,6 @@ internal class VideoLoop(
          * ([REauSettings.videoEncoder]: the rider's choice, the phone's own by default); this file asks nothing of the kind of build itself.
          */
         fun withRider(rider: REauSettings): Settings = rider.videoProfiles().let { profiles -> copy(
-            keyframeCapBytes = KeyframeCap.CAP_BYTES,
             ceilingFps = rider.fpsCeiling,
             clockSlowPercent = rider.clockSlowPercent,
             bitrateBps = rider.streamBitrateBps,
@@ -227,8 +226,8 @@ internal class VideoLoop(
         settings = settings.copy(analogReturn = true)
     }
 
-    /** The full pace the running stream has on the air, under what the heat holds it at; before it runs, what the last status read allows. */
-    val fullPaceFps: Int get() = paceOnAir ?: ThermalCeiling.capFor(lastThermal, settings.ceilingFps)
+    /** The full pace the running stream has, under what the heat allows; null when it does not run. */
+    val fullPaceFps: Int get() = ThermalCeiling.capFor(lastThermal, settings.ceilingFps)
 
     /** The picture the stream runs in: [Settings.frame], or the dash's 526x300 after the fall back ([startAtFullFrame]), which the owner of the loop reads to compose in it too. */
     val frame: DashConfig.FrameSize get() = settings.frame
@@ -246,9 +245,6 @@ internal class VideoLoop(
     private var outputFailing = false
     private var failedPolls = 0
     private var lastThermal = 0
-
-    // The full pace on the air ([StreamGovernor.airFps]), told by the start and every poll; read by [fullPaceFps] from outside the lock. Null with no stream.
-    @Volatile private var paceOnAir: Int? = null
     private var lastWithheldAskMs: Long? = null
 
     // The last seconds of the stream (profile, pace, bitrate, keyframes), for the line of the recovery tool ([videoState]).
@@ -280,9 +276,9 @@ internal class VideoLoop(
     @Synchronized
     fun start(): Boolean {
         if (governor != null) return true
-        keyframeCap = KeyframeCap(settings.keyframeCap, settings.keyframeCapBytes)
+        keyframeCap = KeyframeCap(settings.keyframeCap)
         takeTrials()
-        transitions = TransitionGuard(capBytes = settings.keyframeCapBytes)
+        transitions = TransitionGuard()
         nextOpeningKind = settings.openingKind
         // A reconnection and the return from the analog screen open with small keyframes that climb; the first stream of a projection starts at the full bitrate (its keyframe is held by the floor, not the ramp).
         if (settings.rampKeyframes) rampTheKeyframes()
@@ -310,7 +306,6 @@ internal class VideoLoop(
             onFrame = dash::frameSent,
             log = log,
             sendSpaced = spacedSender(g),
-            streamFps = { g.fps },
             rtp = rtp,
             closePictures = trials.pictureSooner,
             sendRtp = { packet ->
@@ -326,14 +321,13 @@ internal class VideoLoop(
         recorder = rec
         encoder = fresh
         governor = g
-        paceOnAir = g.airFps
         logStart(g, ceiling, rtp)
         stats?.panelStarted()
         stats?.stream(settings.bitrateMode, g.keyframeSec, fixed = true)
         apply(g.start(SystemClock.elapsedRealtime()))
         com.reau.app.data.ProjectionSummary.current.streaming(on = true, SystemClock.elapsedRealtime(), owner = this)
         compositor.setFpsTest(testRate ?: 0)
-        compositor.frameGapFloorMs = InputBurst.gapMs(g.airFps)
+        compositor.frameGapFloorMs = InputBurst.gapMs(g.encoderFps)
         compositor.setOutput(checkNotNull(fresh.inputSurface), settings.frame, onFrameSubmitted = fresh::frameSubmitted, turn = turn)
         startThreads(w)
         return true
@@ -393,15 +387,14 @@ internal class VideoLoop(
     /** What is being tried on the dash in the stream about to start, read once, with what each try keeps for it. */
     private fun takeTrials() {
         trials = VideoTrials.now()
-        fullPictures = FullPictureTally(settings.keyframeCapBytes)
+        fullPictures = FullPictureTally()
         secondKeyframe = SecondKeyframe(trials.secondKeyframe)
     }
 
     /** What the ride log says of a stream that starts: its line, "Conter quadros grandes" and what is being tried on the dash. */
     private fun logStart(g: StreamGovernor, ceiling: Int, rtp: RtpContinuity.Start) {
         log(startLine(g, ceiling))
-        log(containLine(settings.containBigFrames, g.fps))
-        limitsLine(g)?.let(log)
+        log(containLine(settings.containBigFrames))
         log(trials.startLine(rtp))
     }
 
@@ -414,15 +407,6 @@ internal class VideoLoop(
             "clock ${settings.clockSlowPercent}% slow, " +
             "opening kind: ${settings.openingKind.label}"
 
-    /** The ride log's line of a stream with raised limits (a moving wallpaper's): what was asked and what is in use; null for any other stream. */
-    private fun limitsLine(g: StreamGovernor): String? =
-        if (settings.keyframeCapBytes == KeyframeCap.CAP_BYTES) {
-            null
-        } else {
-            "moving wallpaper stream: asked ${settings.ceilingFps} fps, ${settings.bitrateBps / 1000} kbps, keyframe cap ${settings.keyframeCapBytes} B; " +
-                "in use ${g.fps} fps, ${g.activeBitrateBps / 1000} kbps, keyframe cap ${keyframeCap.capBytes} B"
-        }
-
     /** With "Conter quadros grandes" the packets of a big frame ask the pacer for their extra gap; without it there is no such path at all. */
     private fun spacedSender(g: StreamGovernor): ((ByteArray, Long) -> Unit)? =
         if (settings.containBigFrames) { packet, extraGapNs ->
@@ -434,12 +418,12 @@ internal class VideoLoop(
     private fun packetOut(g: StreamGovernor) = InputLatency.packetSent({ g.fps }, { com.reau.app.aa.AaScreens.watch.screen.value.name })
 
     /** The ride log's line of each stream's start about "Conter quadros grandes": whether it is in force and what it does, so a log says it without a look at the settings. */
-    private fun containLine(on: Boolean, fps: Int): String =
+    private fun containLine(on: Boolean): String =
         if (on) {
             "big frames: containment on (the opening starts small and climbs; " +
                 "a P frame over ${BigFrames.CEILING_BYTES} B lowers the bitrate for a few seconds; " +
                 "a frame over ${BigFrames.CEILING_BYTES} B, key or not, has its packets up to ${BigFrames.EXTRA_GAP_NS / NS_PER_US} us further apart, " +
-                "the whole frame sent in ${BigFrames.maxSendNs(fps) / NS_PER_MS} ms at the most)"
+                "the whole frame sent in ${BigFrames.MAX_SEND_NS / NS_PER_MS} ms at the most)"
         } else {
             "big frames: containment off"
         }
@@ -563,7 +547,6 @@ internal class VideoLoop(
     fun stop() {
         val ending = governor ?: return
         governor = null
-        paceOnAir = null
         // The watch first: the reads below of the output may wait for a send that is stuck, and the episode must be closed and told before them.
         watcher?.shutdownNow()
         watcher = null
@@ -634,8 +617,8 @@ internal class VideoLoop(
             // The test card's pace for this poll: the rider's choice under the heat's ceiling. With it on there is no burst after a touch: the frames go out at the pace.
             val asked = runCatching { fpsTest() }.getOrNull()
             val testRate = testRateFor(asked, status)
-            compositor.burstGapMs = if (testRate != null) 0L else burstGap(status, g.airFps)
-            compositor.frameGapFloorMs = InputBurst.gapMs(g.airFps)
+            compositor.burstGapMs = if (testRate != null) 0L else burstGap(status, g.encoderFps)
+            compositor.frameGapFloorMs = InputBurst.gapMs(g.encoderFps)
             val polledAtMs = SystemClock.elapsedRealtime()
             trail.add(polledAtMs, g.paceLabel, counts.frames, counts.bytes, counts.keyBytesMax)
             apply(
@@ -666,7 +649,6 @@ internal class VideoLoop(
                     ).withOutputMeasured(),
                 ),
             )
-            paceOnAir = g.airFps
             // The compositor labels the card with the pace in force, which the governor has just decided.
             compositor.setFpsTest(if (g.testFps != null) g.fps else 0)
             // What each pace cost in bits, every 5 minutes of stream (and once more at the end, in [stop]).
@@ -835,16 +817,13 @@ internal class VideoLoop(
         /** Whether the encoder has failed for long enough to be rebuilt. */
         internal fun rebuildDue(failedPolls: Int): Boolean = failedPolls >= REBUILD_AFTER_FAILED_POLLS
 
-        /**
-         * The governor of a stream made with [settings] that starts at the thermal [status]. At 6 frames a second or below the heat lowers the ceiling here, once; above, the governor is built for the
-         * ceiling itself and follows the heat while it runs ([HeatPace]), so a stream that started hot goes up again when the phone cools.
-         */
+        /** The governor of a stream made with [settings] that starts at the thermal [status]: the heat lowers the ceiling here, once. */
         internal fun governorFor(settings: Settings, status: Int): StreamGovernor {
-            val heat = HeatPace.of(settings.ceilingFps, status)
             return StreamGovernor(
-                if (heat == null) ThermalCeiling.capFor(status, settings.ceilingFps) else settings.ceilingFps,
+                ThermalCeiling.capFor(status, settings.ceilingFps),
                 settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec,
-                lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps, heat = heat,
+                lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,
+                navProfiles = !settings.movingWallpaper,
             )
         }
 

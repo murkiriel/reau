@@ -60,11 +60,11 @@ class AnimationsTest {
     }
 
     @Test
-    fun `a fast gif is kept at twelve a second`() {
+    fun `a fast gif is kept at six a second`() {
         val gif = GifBytes(1, 1)
         repeat(50) { gif.frame(intArrayOf(1 + it % 2), delayCs = 2) }
-        assertEquals(13, Animations.gif(file(gif.bytes()), encoder, run())!!.frames)
-        assertEquals(83, pictures().first)
+        assertEquals(7, Animations.gif(file(gif.bytes()), encoder, run())!!.frames)
+        assertEquals(166, pictures().first)
     }
 
     @Test
@@ -127,7 +127,7 @@ class AnimationsTest {
         // 100 to 900 ms: green (to 600), blue (to 900), 300 ms being the shortest of the two.
         assertEquals(listOf(green, green, blue), colours)
         assertEquals(300, pictures().first)
-        assertEquals("the whole of it: the first frame's 100 ms is the step", 100, excerpt(0, 60_000, delays).let { pictures().first })
+        assertEquals("the whole of it: the first frame's 100 ms is under the least step", 166, excerpt(0, 60_000, delays).let { pictures().first })
     }
 
     @Test
@@ -168,13 +168,13 @@ class AnimationsTest {
         // The file (Pillow's): 32x24, three frames of 10x12 at x = 4, 10 and 16, y = 4; 100, 200 and 300 ms; flags 3 (dispose, no blend), 1 (dispose) and 0.
         val seen = mutableListOf<ByteArray>()
         val info = Animations.webp(resource("lossless.webp"), encoder, run(), webpPixels(seen))!!
-        assertEquals(MotionInfo("image/webp", 32, 24, 32, 24, 6, false, "webp"), info)
+        assertEquals(MotionInfo("image/webp", 32, 24, 32, 24, 4, false, "webp"), info)
         for (still in seen) {
             assertEquals("RIFF", String(still, 0, 4))
             assertEquals("WEBPVP8L", String(still, 8, 8))
         }
         val (frameMs, out) = pictures()
-        assertEquals(100, frameMs)
+        assertEquals(166, frameMs)
         fun at(picture: Int, x: Int, y: Int) = out[picture][y * 32 + x]
         val black = 0xFF000000.toInt()
         assertEquals(red, at(0, 5, 4))
@@ -323,7 +323,7 @@ class AnimationsTest {
     @Test
     fun `ffmpeg's animated png is read too`() {
         val info = PngAnimation.read(resource("ffmpeg.png"), encoder, run()) { _, w, h -> IntArray(w * h) }!!
-        assertEquals(listOf(128, 96, 20), listOf(info.width, info.height, info.frames))
+        assertEquals(listOf(128, 96, 13), listOf(info.width, info.height, info.frames))
     }
 
     @Test

@@ -62,7 +62,7 @@ object MotionPack {
                 val n = input.readInt()
                 frameMs = input.readInt()
                 if (input.readInt() != WHOLE) throw IOException("the pack is not whole")
-                val sound = n in 1..MotionLimits.MAX_FRAMES && frameMs in 1..MotionLimits.MAX_MS.toInt()
+                val sound = n in 1..MotionLimits.MAX_READ_FRAMES && frameMs in 1..MotionLimits.MAX_MS.toInt()
                 if (!sound) throw IOException("a pack of $n pictures, $frameMs ms apart")
                 val index = length - TAIL - (n + 1) * OFFSET_BYTES
                 if (index < HEAD) throw IOException("no room for the index")

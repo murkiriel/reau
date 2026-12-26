@@ -3900,7 +3900,7 @@ MUTATIONS = [
     # Governador G0 14/11 (14/11/2026, plan 27, step G0): the proof that comes before the fps ladder is cut (the golden traces of the governor and the
     # test that the ladder cannot be reached with the real settings) changes no production code; these show that the new tests see.
     ("Governador G0 14/11: o perfil reduzido roda no ritmo cheio", MAIN + "stream/StreamGovernor.kt",
-     "QualityTier.REDUCED -> profileBFps(airFps)", "QualityTier.REDUCED -> airFps", ["GovernadorOuroTest", "StreamGovernorTest"]),
+     "QualityTier.REDUCED -> profileBFps(fullFps)", "QualityTier.REDUCED -> fullFps", ["GovernadorOuroTest", "StreamGovernorTest"]),
     ("Governador G0 14/11: a troca de perfil não espera os 10 s", MAIN + "stream/StreamGovernor.kt",
      "nowMs - tierChangedAtMs < NAV_DWELL_MS -> before", "false -> before", ["GovernadorOuroTest"]),
     ("Governador G0 14/11: o teto do calor passa abaixo do piso de 4", MAIN + "stream/ThermalCeiling.kt",
@@ -3908,7 +3908,7 @@ MUTATIONS = [
     # Governador G1 14/11 (14/11/2026, plan 27, step G1): the fps ladder is cut. The governor runs at one full pace for the whole stream; the golden traces of G0
     # hold that nothing but the text in brackets of the window's line moved (the old governor that ran beside it in the tests left the tree in step G3).
     ("Governador G1 14/11: sem perfil o ritmo é o mínimo da navegação e não o cheio", MAIN + "stream/StreamGovernor.kt",
-     "navTier?.let(::tierFps) ?: airFps", "navTier?.let(::tierFps) ?: NAV_MIN_FPS", ["GovernadorOuroTest", "StreamGovernorTest"]),
+     "navTier?.let(::tierFps) ?: fullFps", "navTier?.let(::tierFps) ?: NAV_MIN_FPS", ["GovernadorOuroTest", "StreamGovernorTest"]),
     ("Governador G1 14/11: o codificador é feito para o ritmo do perfil e não para o cheio", MAIN + "stream/StreamGovernor.kt",
      "val encoderFps: Int get() = fullFps", "val encoderFps: Int get() = profileFps", ["GovernadorOuroTest", "StreamGovernorTest"]),
     ("Governador G1 14/11: a janela que enviou exatamente 95% do ritmo sai como curta", MAIN + "stream/StreamGovernor.kt",
@@ -6103,11 +6103,11 @@ MUTATIONS += [
 # P32E/P32F da escolha de ritmo, de teto e de imagem, da reserva e da recomendação, que saíram com elas.
 MUTATIONS += [
     ("P32G governador: o perfil B roda no ritmo cheio", MAIN + "stream/StreamGovernor.kt",
-     "QualityTier.REDUCED -> profileBFps(airFps)", "QualityTier.REDUCED -> airFps", ["PaceGovernorTest", "StreamGovernorTest"]),
+     "QualityTier.REDUCED -> profileBFps(fullFps)", "QualityTier.REDUCED -> fullFps", ["PaceGovernorTest", "StreamGovernorTest"]),
     ("P32G governador: o perfil B é mais que a metade do ritmo", MAIN + "stream/StreamGovernor.kt",
      "?: (full / 2).coerceAtLeast(NAV_MIN_FPS)", "?: (full * 2 / 3).coerceAtLeast(NAV_MIN_FPS)", ["PaceGovernorTest"]),
     ("P32G governador: o perfil A roda no ritmo do B", MAIN + "stream/StreamGovernor.kt",
-     "QualityTier.FULL -> airFps", "QualityTier.FULL -> profileBFps(airFps)", ["PaceGovernorTest", "StreamGovernorTest"]),
+     "QualityTier.FULL -> fullFps", "QualityTier.FULL -> profileBFps(fullFps)", ["PaceGovernorTest", "StreamGovernorTest"]),
     ("P32G governador: o texto do início diz o B com a metade do bitrate", MAIN + "stream/StreamGovernor.kt",
      "private val profileBBps: Int get() = profileBBitrateBps ?: activeBitrateBps", "private val profileBBps: Int get() = profileBBitrateBps ?: (activeBitrateBps / 2)", ["PaceGovernorTest"]),
     ("P32G partida: a partida em meio ritmo some", MAIN + "stream/StreamGovernor.kt",
@@ -6159,7 +6159,7 @@ MUTATIONS += [
     ("P32G registro: a linha dos ajustes esquece a imagem", MAIN + "settings/SettingsInUse.kt",
      '"videoFrame",\n', '\n', ["SettingsInUseTest", "FixedVideoStoreTest"]),
     ("P32G laço: o laço não leva as telas leves ao governador", MAIN + "stream/VideoLoop.kt",
-     "                lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps, heat = heat,\n", "                heat = heat, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,\n", ["FixedVideoStoreTest", "LightScreenTest"]),
+     "                lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,\n", "                profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,\n", ["FixedVideoStoreTest", "LightScreenTest"]),
     ("P32G laço: a configuração do laço não leva a imagem do ajuste", MAIN + "stream/VideoLoop.kt",
      "            frame = rider.frameSize,\n", "            frame = DashConfig.FULL_FRAME,\n", ["FixedVideoStoreTest", "PictureSizeTest"]),
     ("P32G laço: a linha de início usa a carga de 6 fps", MAIN + "stream/VideoLoop.kt",
@@ -6295,7 +6295,7 @@ MUTATIONS += [
     ("P32T ritmo: o ritmo do teste é contado no perfil A no resumo de bitrate", MAIN + "stream/StreamGovernor.kt",
      "        testFps != null -> PaceBitrateLog.Kind.TEST\n", "", ["FpsTestCardGovernorTest"]),
     ("P32T ritmo: a rajada depois do toque continua com o teste ligado", MAIN + "stream/VideoLoop.kt",
-     "compositor.burstGapMs = if (testRate != null) 0L else burstGap(status, g.airFps)", "compositor.burstGapMs = burstGap(status, g.airFps)", ["FpsTestCardTest"]),
+     "compositor.burstGapMs = if (testRate != null) 0L else burstGap(status, g.encoderFps)", "compositor.burstGapMs = burstGap(status, g.encoderFps)", ["FpsTestCardTest"]),
     ("P32T ritmo: o compositor não é avisado do ritmo em vigor", MAIN + "stream/VideoLoop.kt",
      "compositor.setFpsTest(if (g.testFps != null) g.fps else 0)", "compositor.setFpsTest(if (g.testFps != null) 6 else 0)", ["FpsTestCardTest"]),
     ("P32T ritmo: o quadro de teste não sai com o fim do fluxo", MAIN + "stream/VideoLoop.kt",
@@ -7653,7 +7653,7 @@ MUTATIONS += [
     ('Teto do quadro-chave: o codificador sem regulador passado vem com ele ligado', MAIN + "dash/video/DashEncoder.kt",
      'private val keyframeCap: KeyframeCap = KeyframeCap(enabled = false),', 'private val keyframeCap: KeyframeCap = KeyframeCap(),', ['KeyframeCapIsWiredTest']),
     ('Teto do quadro-chave: o laço da viagem faz o regulador sem olhar o ajuste', MAIN + "stream/VideoLoop.kt",
-     'keyframeCap = KeyframeCap(settings.keyframeCap, settings.keyframeCapBytes)', 'keyframeCap = KeyframeCap(true, settings.keyframeCapBytes)', ['KeyframeCapIsWiredTest']),
+     'keyframeCap = KeyframeCap(settings.keyframeCap)', 'keyframeCap = KeyframeCap(true)', ['KeyframeCapIsWiredTest']),
     ('Teto do quadro-chave: o laço da viagem não dá o regulador ao codificador', MAIN + "stream/VideoLoop.kt",
      'created = DashEncoder(settings.frame, keyframeCap, transitions) {', 'created = DashEncoder(settings.frame) {', ['KeyframeCapIsWiredTest', 'PictureSizeTest']),
     ('Teto do quadro-chave: a linha da viagem não leva o fator', MAIN + "stream/VideoLoop.kt",
@@ -7783,7 +7783,7 @@ MUTATIONS += [
     ("perfilB/0.4.1 StreamGovernor: o registro não diz o bitrate em vigor", MAIN + "stream/StreamGovernor.kt",
      'return listOf(Action.Log("bitrate ${before / 1000} -> ${wanted / 1000} kbps ($which)"), Action.SetBitrate(wanted))', "return listOf(Action.SetBitrate(wanted))", ["LighterProfileBTest"]),
     ("perfilB/0.4.1 StreamGovernor: a linha de início diz o bitrate do A para o B", MAIN + "stream/StreamGovernor.kt",
-     "${profileBFps(airFps)} fps / ${profileBBps / 1000} kbps", "${profileBFps(airFps)} fps / ${activeBitrateBps / 1000} kbps", ["LighterProfileBTest"]),
+     "${profileBFps(fullFps)} fps / ${profileBBps / 1000} kbps", "${profileBFps(fullFps)} fps / ${activeBitrateBps / 1000} kbps", ["LighterProfileBTest"]),
     ("perfilB/0.4.1 StreamGovernor: o encoder refeito no B volta aos 400", MAIN + "stream/StreamGovernor.kt",
      "        bitrateBps = wanted\n", "", ["LighterProfileBTest"]),
 ]
@@ -11375,7 +11375,7 @@ MUTATIONS += [
     ('R01b VideoLoop: o tipo de abertura fica para os codificadores refeitos', MAIN + 'stream/VideoLoop.kt',
      '        nextOpeningKind = TransitionKind.OPENING\n', '', ['TransitionIsWiredTest']),
     ('R01b VideoLoop: o fluxo novo não tem guarda de transição nova', MAIN + 'stream/VideoLoop.kt',
-     '        transitions = TransitionGuard(capBytes = settings.keyframeCapBytes)\n        nextOpeningKind = settings.openingKind\n', '        nextOpeningKind = settings.openingKind\n', ['TransitionIsWiredTest']),
+     '        transitions = TransitionGuard()\n        nextOpeningKind = settings.openingKind\n', '        nextOpeningKind = settings.openingKind\n', ['TransitionIsWiredTest']),
     ('R01b LiveSides: a marca da volta do analógico fica ligada', MAIN + 'service/LiveSides.kt',
      '            } finally {\n                live.analogReturnNext = false\n', '            } finally {\n', ['TransitionIsWiredTest']),
     ('R01b TransitionPolicy: o piso do QP é 31', MAIN + 'dash/video/TransitionGuard.kt',
@@ -13272,13 +13272,13 @@ MUTATIONS += [
     ("R01 quadros grandes: o quadro inteiro passa de 130 ms", BF,
      "const val MAX_SEND_NS = 130_000_000L", "const val MAX_SEND_NS = 260_000_000L", ["BigFramesTest", "RtpOutputBigFramesTest"]),
     ("R01 quadros grandes: o tempo do espaçador não entra na conta dos 130 ms", BF,
-     "val left = (maxSendNs - gaps * SendPacer.GAP_NS).coerceAtLeast(0L)", "val left = maxSendNs", ["BigFramesTest", "RtpOutputBigFramesTest"]),
+     "val left = (MAX_SEND_NS - gaps * SendPacer.GAP_NS).coerceAtLeast(0L)", "val left = MAX_SEND_NS", ["BigFramesTest", "RtpOutputBigFramesTest"]),
     ("R01 quadros grandes: o que sobra dos 130 ms pode ser negativo", BF,
-     "val left = (maxSendNs - gaps * SendPacer.GAP_NS).coerceAtLeast(0L)", "val left = (maxSendNs - gaps * SendPacer.GAP_NS)", ["BigFramesTest"]),
+     "val left = (MAX_SEND_NS - gaps * SendPacer.GAP_NS).coerceAtLeast(0L)", "val left = (MAX_SEND_NS - gaps * SendPacer.GAP_NS)", ["BigFramesTest"]),
     ("R01 quadros grandes: o limite dos 130 ms some", BF,
      "return min(min(EXTRA_GAP_NS * gaps, MAX_EXTRA_NS), left)", "return min(EXTRA_GAP_NS * gaps, MAX_EXTRA_NS)", ["BigFramesTest", "RtpOutputBigFramesTest"]),
     ("R01 quadros grandes: o espaço de cada intervalo não é a parte do total", BF,
-     "fun extraGapNs(bytes: Int, maxSendNs: Long = MAX_SEND_NS): Long = extraTotalNs(bytes, maxSendNs) / (packetsOf(bytes) - 1).coerceAtLeast(1)", "fun extraGapNs(bytes: Int, maxSendNs: Long = MAX_SEND_NS): Long = extraTotalNs(bytes, maxSendNs)", ["BigFramesTest"]),
+     "fun extraGapNs(bytes: Int): Long = extraTotalNs(bytes) / (packetsOf(bytes) - 1).coerceAtLeast(1)", "fun extraGapNs(bytes: Int): Long = extraTotalNs(bytes)", ["BigFramesTest"]),
     ("R01 quadros grandes: o espaçador ignora o espaço a mais no pacote", MAIN + "dash/SendPacer.kt",
      "val gap = gapNs + extraGapNs.coerceAtLeast(0L)", "val gap = gapNs", ["SendPacerTest", "DashSocketPacingTest", "RtpOutputBigFramesTest"]),
     ("R01 quadros grandes: o espaçador aceita espaço a mais negativo", MAIN + "dash/SendPacer.kt",
@@ -13310,7 +13310,7 @@ MUTATIONS += [
     ("R01 quadros grandes: a rampa da abertura usa a linha do reinício, que o leitor conta", MAIN + "stream/VideoLoop.kt",
      'log("stream opening (big frames contained): the keyframes start at', 'log("stream restart: the keyframes start at', ["ContainBigFramesIsWiredTest"]),
     ("R01 quadros grandes: o início do fluxo não diz se a contenção está ligada", MAIN + "stream/VideoLoop.kt",
-     "        log(containLine(settings.containBigFrames, g.fps))\n", "", ["ContainBigFramesIsWiredTest"]),
+     "        log(containLine(settings.containBigFrames))\n", "", ["ContainBigFramesIsWiredTest"]),
     ("R01 quadros grandes: a linha do início diz ligada com a chave desligada", MAIN + "stream/VideoLoop.kt",
      '            "big frames: containment off"', '            "big frames: containment on"', ["ContainBigFramesIsWiredTest"]),
     ("R01 quadros grandes: o fim do fluxo não resume os quadros grandes", MAIN + "stream/VideoLoop.kt",
@@ -18931,7 +18931,7 @@ MUTATIONS += [
     ("R01 segurança e foco: o laço de vídeo tem uma guarda que não é a da build", MAIN + "stream/VideoLoop.kt",
      "private var transitions = TransitionGuard()", "private var transitions = TransitionGuard(safetyAsks = true)", ["TransitionIsWiredTest"]),
     ("R01 segurança e foco: o laço de vídeo faz a guarda do fluxo que não é a da build", MAIN + "stream/VideoLoop.kt",
-     "        transitions = TransitionGuard(capBytes = settings.keyframeCapBytes)\n        nextOpeningKind", "        transitions = TransitionGuard(capBytes = settings.keyframeCapBytes, safetyAsks = true)\n        nextOpeningKind", ["TransitionIsWiredTest"]),
+     "        transitions = TransitionGuard()\n        nextOpeningKind", "        transitions = TransitionGuard(safetyAsks = true)\n        nextOpeningKind", ["TransitionIsWiredTest"]),
     ("R01 segurança e foco: a transição de um foco esquecido ou superado ainda começa", FRK,
      "            if (synchronized(this) { mine != generation }) return@after\n", "", ["FocusReturnKeyframeTest"]),
     ("R01 segurança e foco: o que sobra da espera do quadro-chave pode ser negativo", FRK,
@@ -21607,11 +21607,10 @@ MUTATIONS += [
     ("Movimento: anda sem o vídeo ir ao painel", _MP, "if (!showing()) {", "if (false) {", ["WallpaperMovieTest"]),
     ("Movimento: parado, ainda desenha", _MM, "        it.turn.abandon()\n        it.job?.cancel()\n", "", ["WallpaperMovieTest"]),
     ("Movimento: a falha não devolve a imagem parada", _MM, "runCatching { still(playing.id, playing.turn) }", "runCatching { }", ["WallpaperMovieTest"]),
-    ("Movimento: o ritmo passa de 12", MAIN + "card/WallpaperMotion.kt", ".coerceAtMost(MotionLimits.FPS)", "", ["MotionSniffTest"]),
-    ("Movimento: o wallpaper parado muda o fluxo", MAIN + "stream/VideoLoop.kt", "if (fps == null && !contain) {\n            this", "if (false) {\n            this", _MOVWIRE),
+    ("Movimento: o wallpaper parado muda o fluxo", MAIN + "stream/VideoLoop.kt", "if (!moving && !contain) {\n            this", "if (false) {\n            this", _MOVWIRE),
     ("Movimento: quadros grandes sem contenção", MAIN + "stream/VideoLoop.kt", "containBigFrames = containBigFrames || contain", "containBigFrames = containBigFrames", _MOVWIRE),
-    ("Movimento: o Android Auto também segue o movimento", _LS, "        if (!wallpaper) return\n        val fps", "        val fps", _MOVWIRE),
-    ("Movimento: o ritmo novo do usuário perde o do vídeo", _LS, "videoSettings = riderVideo.forMovingWallpaper(motionFps, motionContained)", "videoSettings = riderVideo", ["MovingWallpaperIsWiredTest", "VideoPaceSettingsTest"]),
+    ("Movimento: o Android Auto também segue o movimento", _LS, "        if (!wallpaper) return\n        val moving", "        val moving", _MOVWIRE),
+    ("Movimento: o ritmo novo do usuário perde o do vídeo", _LS, "videoSettings = riderVideo.forMovingWallpaper(motionMarked, motionContained)", "videoSettings = riderVideo", ["MovingWallpaperIsWiredTest", "VideoPaceSettingsTest"]),
     ("Movimento: a troca de slide desenha com o filme andando", _LS, "val moving = movie.stop()\n        val pictures", "val moving: String? = null\n        val pictures", _MOVWIRE),
     ("Movimento: foto por cima de vídeo deixa o movimento", _MS, "                dropMotion()\n                replace(original, originalFile)", "                replace(original, originalFile)", _MOVSTORE),
     ("Movimento: voltar ao padrão deixa o pacote", _MS, "            dropMotion()\n            unstage()", "            unstage()", _MOVSTORE),
@@ -21625,8 +21624,8 @@ MUTATIONS += [
     ("Movimento: a troca corta o vídeo no meio", MAIN + "card/WallpaperSlides.kt", "dueMs(intervalMs, lapMs(now))", "intervalMs", ["WallpaperSlideshowTest"]),
     ("Movimento: o vídeo que falhou segura a fila", _MM, "        playing.lapMs = null\n", "", ["WallpaperMovieTest"]),
     ("Movimento: a volta não recomeça o tempo do slide", _LS, "        slideshow.restart()\n", "", _MOVWIRE),
-    ("Movimento: a entrada do vídeo vale também parada", _LS, "if (motionFps != null) setup.video.frame else com.reau.app.dash.DashConfig.FULL_FRAME", "setup.video.frame", _MOVWIRE),
-    ("Movimento: no quadro do painel o vídeo é esticado", _LS, "motionFps != null && area == com.reau.app.dash.DashConfig.VIDEO_FRAME) WHOLE_VIDEO", "motionFps != null) WHOLE_VIDEO", _MOVWIRE),
+    ("Movimento: a entrada do vídeo vale também parada", _LS, "if (motionMarked) setup.video.frame else com.reau.app.dash.DashConfig.FULL_FRAME", "setup.video.frame", _MOVWIRE),
+    ("Movimento: no quadro do painel o vídeo é esticado", _LS, "motionMarked && area == com.reau.app.dash.DashConfig.VIDEO_FRAME) WHOLE_VIDEO", "motionMarked) WHOLE_VIDEO", _MOVWIRE),
     ("Movimento: sobra lixo ao lado da imagem parada", _LS, "if (!moving && canvas.width > DashGlass.FRAME_W) canvas.drawColor(android.graphics.Color.BLACK)", "", _MOVWIRE),
 ]
 
@@ -21646,19 +21645,6 @@ MUTATIONS += [
     ('512/256 fixos: o salvamento deixa a chave de antes de 25/12', MAIN + "settings/SettingsStore.kt",
      "            remove(OLD_KEY_STRONGER_VIDEO)\n", "",
      ['FixedBitratesTest']),
-]
-
-# Os limites do wallpaper com movimento (25/12/2026): 1024 kbps, 32 kB e o envio do quadro grande pelo ritmo do fluxo.
-_RL = ["MovingWallpaperIsWiredTest"]
-MUTATIONS += [
-    ("Limites do movimento: o bitrate fica o do usuário", MAIN + "stream/VideoLoop.kt", "bitrateBps = RaisedLimits.STREAM_BPS, ", "", _RL),
-    ("Limites do movimento: o teto do quadro-chave fica 16 kB", MAIN + "stream/VideoLoop.kt", "\n                keyframeCapBytes = RaisedLimits.KEYFRAME_CAP_BYTES,", "", _RL),
-    ("Limites do movimento: o regulador não recebe o teto", MAIN + "stream/VideoLoop.kt", "KeyframeCap(settings.keyframeCap, settings.keyframeCapBytes)", "KeyframeCap(settings.keyframeCap)", _RL),
-    ("Limites do movimento: as transições não recebem o teto", MAIN + "stream/VideoLoop.kt", "TransitionGuard(capBytes = settings.keyframeCapBytes)", "TransitionGuard()", _RL),
-    ("Limites do movimento: o registro não os diz", MAIN + "stream/VideoLoop.kt", "        limitsLine(g)?.let(log)\n", "", _RL),
-    ("Limites do movimento: o envio não segue o ritmo", MAIN + "dash/video/BigFrames.kt", "min(MAX_SEND_NS, NS_PER_S * SEND_SHARE_PERCENT / 100 / fps)", "MAX_SEND_NS", _RL),
-    ("Limites do movimento: o envio usa o intervalo inteiro", MAIN + "dash/video/BigFrames.kt", "private const val SEND_SHARE_PERCENT = 85", "private const val SEND_SHARE_PERCENT = 100", _RL),
-    ("Limites do movimento: o pacote não recebe o ritmo", MAIN + "stream/VideoLoop.kt", "streamFps = { g.fps },", "streamFps = { 0 },", _RL),
 ]
 
 # Wallpaper com movimento (26/12/2026): o tipo, o assistir na tela de recorte e o ajuste de novo a partir do original.
@@ -21805,24 +21791,9 @@ MUTATIONS += [
      '<string name="notif_text_card">Picture, video or GIF, no Android Auto</string>', '<string name="notif_text_card">Still image, no Android Auto</string>', ["CardWordsTest"]),
 ]
 
-# O calor no fluxo que já está no ar, só acima de 6 fps (26/12/2026).
-_HP = ["HeatPaceTest"]
-_TC = MAIN + "stream/ThermalCeiling.kt"
-_SG = MAIN + "stream/StreamGovernor.kt"
-_VL = MAIN + "stream/VideoLoop.kt"
+# O laço entrega o estado do calor a cada volta: o ritmo das telas que não são a navegação desce por ele.
 MUTATIONS += [
-    ("Calor no ar: o ritmo de 6 também segue o calor", _TC, "snapStreamFps(ceiling) > DashConfig.PROFILE_FULL_FPS) HeatPace", "snapStreamFps(ceiling) >= DashConfig.PROFILE_FULL_FPS) HeatPace", _HP),
-    ("Calor no ar: esfriando, sobe na hora", _TC, "nowMs - since >= CALM_MS", "nowMs - since >= 0", _HP),
-    ("Calor no ar: nunca volta a subir", _TC, "coolerSinceMs = null\n                cap = coolest", "coolerSinceMs = null", _HP),
-    ("Calor no ar: o relógio da calma não zera ao esquentar", _TC, "            coolerSinceMs = null\n            cap = asked", "            cap = asked", _HP),
-    ("Calor no ar: sobe ao último pedido e não ao menor do minuto", _TC, "if (since == null) asked else minOf(coolest, asked)", "asked", _HP),
-    ("Calor no ar: o governador não olha o status", _SG, "heat?.update(p.thermalStatus, p.nowMs) != true", "heat?.update(0, p.nowMs) != true", _HP),
-    ("Calor no ar: o ritmo cheio ignora o calor", _SG, "get() = heat?.cap?.coerceAtMost(fullFps) ?: fullFps", "get() = fullFps", _HP),
-    ("Calor no ar: a descida não vai ao registro", _SG, "heatChange?.let { actions += it }", "heatChange?.let { }", _HP),
-    ("Calor no ar: a linha da janela diz o ritmo do início", _SG, "syncSummary(), airFps,", "syncSummary(), fullFps,", _HP),
-    ("Calor no ar: o laço não entrega o status", _VL, "                        thermalStatus = status,\n", "", _HP),
-    ("Calor no ar: quente na partida fica preso no teto baixo", _VL, "if (heat == null) ThermalCeiling.capFor(status, settings.ceilingFps) else settings.ceilingFps", "ThermalCeiling.capFor(status, settings.ceilingFps)", _HP),
-    ("Calor no ar: o ritmo dito é o do status e não o do ar", _VL, "get() = paceOnAir ?: ", "get() = ", _HP),
+    ("Calor: o laço não entrega o status", MAIN + "stream/VideoLoop.kt", "                        thermalStatus = status,\n", "", ["LightScreenTest"]),
 ]
 
 # Review of 26/12/2026 (wallpaper): the slides' clock with nothing showing.
@@ -21862,14 +21833,31 @@ MUTATIONS += [
 ]
 
 
-# A chave "Aumentar os limites do painel" saiu (26/12/2026); os limites seguem só com o wallpaper em movimento.
+# A chave "Aumentar os limites do painel" saiu (26/12/2026); o wallpaper em movimento também ficou nos 6 fps e 512 kbps.
 _RG = ["RaisedLimitsGoneTest"]
 _RGS = MAIN + "settings/SettingsStore.kt"
 MUTATIONS += [
-    ("Limites saíram: a chave antiga é lida", _RGS, "            containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),\n",
-     "            containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),\n            videoPace = if (prefs.getBoolean(OLD_KEY_RAISED_LIMITS, false)) VideoPace.REAU else enumOr(prefs.getString(KEY_VIDEO_PACE, null), defaults.videoPace),\n", _RG),
+    ("Limites saíram: a chave antiga é lida", _RGS, "videoPace = enumOr(prefs.getString(KEY_VIDEO_PACE, null), defaults.videoPace),",
+     "videoPace = if (prefs.getBoolean(OLD_KEY_RAISED_LIMITS, false)) VideoPace.REAU else enumOr(prefs.getString(KEY_VIDEO_PACE, null), defaults.videoPace),", _RG),
     ("Limites saíram: a chave antiga fica guardada", _RGS, "            remove(OLD_KEY_RAISED_LIMITS)\n", "", _RG),
-    ("Limites do movimento: o wallpaper perde os 12 fps", MAIN + "stream/VideoLoop.kt", "ceilingFps = fps, bitrateBps", "bitrateBps", ["MovingWallpaperIsWiredTest"]),
+]
+
+# O wallpaper em movimento a 6 fps, 512 kbps e 16 kB (26/12/2026), e os pacotes feitos antes a 12 por segundo.
+_MW = ["MovingWallpaperIsWiredTest"]
+_WL = MAIN + "stream/VideoLoop.kt"
+_MP = MAIN + "card/MotionPlayback.kt"
+MUTATIONS += [
+    ("051W Movimento: o fluxo passa de 6 fps", _WL, "ceilingFps = DashConfig.PROFILE_FULL_FPS, bitrateBps", "ceilingFps = 12, bitrateBps", _MW),
+    ("051W Movimento: o Original fica em 4", _WL, "ceilingFps = DashConfig.PROFILE_FULL_FPS, bitrateBps", "bitrateBps", _MW),
+    ("051W Movimento: o bitrate de 1024 volta", _WL, "bitrateBps = DashConfig.STRONG_FULL_BPS, profileBBps = DashConfig.STRONG_FULL_BPS",
+     "bitrateBps = DashConfig.MAX_STREAM_BITRATE_BPS, profileBBps = DashConfig.MAX_STREAM_BITRATE_BPS", _MW),
+    ("051W Movimento: o teto de 32 kB volta", _WL, "KeyframeCap(settings.keyframeCap)", "KeyframeCap(settings.keyframeCap, 32_000)", _MW),
+    ("051W Movimento: o perfil B entra", _WL, "navProfiles = !settings.movingWallpaper,", "navProfiles = true,", _MW),
+    ("051W Movimento: o GIF lento baixa o fluxo", MAIN + "service/LiveSides.kt", "gallery.store(it).motionPace() != null }", "(gallery.store(it).motionPace()?.first ?: 1_000) <= 200 }", _MW),
+    ("051W Movimento: volta a guardar 12 imagens por segundo", MAIN + "card/motion/MotionDecoder.kt", "const val FPS = DashConfig.PROFILE_FULL_FPS", "const val FPS = 12", ["MotionReadingTest"]),
+    ("051W Movimento: o pacote antigo é recusado", MAIN + "card/motion/MotionPack.kt", "n in 1..MotionLimits.MAX_READ_FRAMES", "n in 1..MotionLimits.MAX_FRAMES", ["MotionPackTest"]),
+    ("051W Movimento: o pacote antigo toca na velocidade errada", _MP, "val due = shownMs / stepMs * stepMs / frameMs", "val due = shownMs / stepMs", ["WallpaperMovieTest"]),
+    ("051W Movimento: o pacote antigo é lido imagem por imagem", _MP, "val stepMs = maxOf(frameMs, MotionLimits.FRAME_MS.toLong())", "val stepMs = frameMs", ["WallpaperMovieTest"]),
 ]
 
 if __name__ == "__main__":

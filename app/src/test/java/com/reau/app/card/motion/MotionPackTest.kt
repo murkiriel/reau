@@ -47,6 +47,26 @@ class MotionPackTest {
     }
 
     @Test
+    fun `a whole minute made at 12 a second, 720 pictures 83 ms apart, still opens`() {
+        // Written by hand, as the earlier app did: today's writer stops at its own, lower, limit.
+        val file = folder.newFile()
+        java.io.DataOutputStream(file.outputStream()).use { out ->
+            out.writeInt(0x52454D31)
+            out.writeInt(0)
+            repeat(720) { out.writeByte(it % 100) }
+            for (i in 0..720) out.writeLong(8L + i)
+            out.writeInt(720)
+            out.writeInt(83)
+            out.writeInt(0x454E4431)
+        }
+        MotionPack.Reader(file).use { r ->
+            assertEquals(listOf(720, 83), listOf(r.count, r.frameMs))
+            assertArrayEquals(byteArrayOf(19), r.jpeg(719))
+        }
+        assertEquals(722, MotionLimits.MAX_READ_FRAMES)
+    }
+
+    @Test
     fun `no more pictures than the limit`() {
         MotionPack.Writer(folder.newFile()).use { w ->
             repeat(MotionLimits.MAX_FRAMES) { w.add(byteArrayOf(1)) }

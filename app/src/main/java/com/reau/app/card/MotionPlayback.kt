@@ -1,5 +1,6 @@
 package com.reau.app.card
 
+import com.reau.app.card.motion.MotionLimits
 import com.reau.app.card.motion.MotionPack
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -7,7 +8,8 @@ import kotlinx.coroutines.isActive
 
 /**
  * The clock of a moving picture: which picture of the pack is due, round and round at the pack's own pace, from the first (which whoever starts it has already shown). Time counts only while
- * [showing]. Late, it skips to the one that is due and never piles up. [decode] may draw into the bitmap it was given back the last time.
+ * [showing]. A pack with pictures closer than [MotionLimits.FRAME_MS] (made before, at 12 a second) is drawn at that step and skips the pictures in between, at the same speed. Late, it skips to the one that is due
+ * and never piles up. [decode] may draw into the bitmap it was given back the last time.
  */
 class MotionPlayback<B : Any>(
     private val showing: () -> Boolean,
@@ -31,6 +33,8 @@ class MotionPlayback<B : Any>(
     /** Runs until its coroutine is cancelled; whatever a picture throws ends it. */
     suspend fun play(reader: MotionPack.Reader) {
         val frameMs = reader.frameMs.toLong()
+        // One look at each step of the stream: a picture it would not send is not read.
+        val stepMs = maxOf(frameMs, MotionLimits.FRAME_MS.toLong())
         var shownMs = 0L
         var last: Long? = null
         var at = 0L
@@ -48,7 +52,7 @@ class MotionPlayback<B : Any>(
             val now = clockMs()
             last?.let { shownMs += now - it }
             last = now
-            val due = shownMs / frameMs
+            val due = shownMs / stepMs * stepMs / frameMs
             if (due > at) {
                 skipped += due - at - 1
                 at = due
@@ -58,7 +62,8 @@ class MotionPlayback<B : Any>(
                 drawn++
                 spentMs += clockMs() - now
             }
-            pause(((at + 1) * frameMs - shownMs - (clockMs() - now)).coerceAtLeast(1L))
+            val nextMs = (shownMs / stepMs + 1) * stepMs
+            pause((nextMs - shownMs - (clockMs() - now)).coerceAtLeast(1L))
         }
     }
 

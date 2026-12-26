@@ -109,7 +109,7 @@ internal class AviSamples(private val file: ByteFile, private val layout: AviLay
     }
 
     /**
-     * MPEG-4 part 2 keeps its B pictures out: no other picture is made from them, the phones' software decoder takes none, and the pack has twelve pictures a second at most. What is
+     * MPEG-4 part 2 keeps its B pictures out: no other picture is made from them, the phones' software decoder takes none, and the pack has six pictures a second at most. What is
      * kept is shown at its place among the chunks, later by the B pictures (or the "not coded" chunks that stand for the packed ones) after it, which are shown before it. An empty
      * chunk is a picture dropped, which keeps its time; in a file with B pictures it is only the encoder's delay, and takes none.
      */
