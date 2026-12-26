@@ -189,6 +189,23 @@ class AnimationsTest {
     }
 
     @Test
+    fun `a frame that does not blend takes the place of what is there, clear pixels and all`() {
+        // The first frame stays (no disposal), and the second goes over its place without blending: the frames' flags are the last byte of their heads.
+        val bytes = resource("lossless.webp").readBytes()
+        val heads = (0 until bytes.size - 4).filter { String(bytes, it, 4, Charsets.ISO_8859_1) == "ANMF" }.map { it + 8 }
+        bytes[heads[0] + 15] = 0
+        bytes[heads[1]] = bytes[heads[0]]
+        bytes[heads[1] + 15] = 2
+        val pixels = Animations.WebpPixels { _, w, h -> IntArray(w * h) { if (it % 2 == 0) 0 else red } }
+        val clear = Animations.WebpPixels { _, w, h -> IntArray(w * h) }
+        var frame = 0
+        Animations.webp(file(bytes), encoder, run()) { webp, w, h -> (if (frame++ == 0) pixels else clear).of(webp, w, h) }
+        val (_, out) = pictures()
+        assertEquals(red, out[0][4 * 32 + 5])
+        assertEquals(0xFF000000.toInt(), out[1][4 * 32 + 5])
+    }
+
+    @Test
     fun `a placing that changes size on the way is refused`() {
         val gif = GifBytes(1, 1).frame(intArrayOf(1)).frame(intArrayOf(2))
         var side = 0

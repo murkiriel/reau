@@ -160,7 +160,7 @@ internal class CodecPictures(
 
         /** The frame on the surface is on the screen until [untilUs] of the video. */
         private fun show(untilUs: Long, gl: GlPictures) {
-            sink.until(minOf(untilUs - run.startUs, run.lengthUs)) { placer.picture(gl.read(storedW, storedH)) }
+            sink.until(untilUs - run.startUs) { placer.picture(gl.read(storedW, storedH)) }
             run.watch.at(sink.percent)
         }
     }

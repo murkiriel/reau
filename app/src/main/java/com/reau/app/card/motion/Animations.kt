@@ -150,7 +150,7 @@ internal object Animations {
                 decoded += canvas.size
                 val fitted = sizes ?: MotionGeometry.sizes(screen.width, screen.height).also { sizes = it }
                 endUs += delay * 1000L
-                sink.until(minOf(endUs - run.startUs, run.lengthUs)) {
+                sink.until(endUs - run.startUs) {
                     encoder.picture(MotionGeometry.overBlack(canvas, screen.width, screen.height, fitted.keptW, fitted.keptH), fitted.keptW, fitted.keptH)
                 }
                 run.watch.at(sink.percent)
