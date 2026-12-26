@@ -42,8 +42,10 @@ object WallpaperPick {
         importBounded(store, timeoutMs, ImportWatch.NONE, open = open)
 
     /** [importBounded] for a choice that [watch] follows: what may move is waited for up to [movingTimeoutMs]. */
+    @Suppress("LongParameterList") // the choice's own arguments, how long to wait for it and how it is taken
     fun importBounded(
-        store: WallpaperStore, timeoutMs: Long, watch: ImportWatch = ImportWatch.NONE, movingTimeoutMs: Long = MOVING_TIMEOUT_MS, open: () -> InputStream?,
+        store: WallpaperStore, timeoutMs: Long, watch: ImportWatch = ImportWatch.NONE, movingTimeoutMs: Long = MOVING_TIMEOUT_MS,
+        animatedAsStill: Boolean = false, open: () -> InputStream?,
     ): WallpaperStore.Outcome {
         val choice = store.beginChoice()
         val moving = AtomicBoolean()
@@ -54,7 +56,7 @@ object WallpaperPick {
             }
         }
         // A moving picture is converted, which takes longer than reading a photo; a choice given up is superseded in the store, which is what stops its conversion.
-        val outcome = bounded(timeoutMs, { if (moving.get()) movingTimeoutMs else timeoutMs }) { store.import(open, choice, seen) }
+        val outcome = bounded(timeoutMs, { if (moving.get()) movingTimeoutMs else timeoutMs }) { store.import(open, choice, seen, animatedAsStill) }
         if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.supersede(choice)
         return outcome
     }

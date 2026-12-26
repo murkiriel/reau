@@ -11195,7 +11195,7 @@ MUTATIONS += [
     ("papel Texto: o aviso da tela inicial não vem com o problema", MAIN + "ui/WallpaperProblemText.kt",
      "listOfNotNull(MainLook.Warning.WALLPAPER.takeIf { problem != null })", "listOfNotNull(MainLook.Warning.WALLPAPER.takeIf { problem == null })", ["WallpaperProblemTextTest"]),
     ("papel Revisão M1: a leitura do provedor segura o cadeado da troca", MAIN + "card/WallpaperStore.kt",
-     "val (bytes, mayMove) = copy(open() ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE), work.incoming, watch, givenUp)", "val (bytes, mayMove) = synchronized(folder.swap) { copy(open() ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE), work.incoming, watch, givenUp) }", ["WallpaperStoreTest"]),
+     "val (bytes, mayMove) = copy(open() ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE), work.incoming, watch, givenUp, animatedAsStill)", "val (bytes, mayMove) = synchronized(folder.swap) { copy(open() ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE), work.incoming, watch, givenUp, animatedAsStill) }", ["WallpaperStoreTest"]),
     ("papel Revisão M1: o quadro refeito de um original trocado no meio vence a escolha nova", MAIN + "card/WallpaperStore.kt",
      "(folder.revision == seen && (force || !hasFrame()))", "(force || !hasFrame())", ["WallpaperStoreTest"]),
     ("papel Revisão M1: o quadro refeito não olha se já há um quadro", MAIN + "card/WallpaperStore.kt",
@@ -11223,13 +11223,13 @@ MUTATIONS += [
     ("papel Revisão S1: o voltar atrás da escolha lenta derruba também a mais nova", MAIN + "card/WallpaperStore.kt",
      "folder.chosen.compareAndSet(choice, choice + 1)", "folder.chosen.incrementAndGet()", ["WallpaperStoreTest"]),
     ("papel Revisão S1/S2: a escolha lenta não é dada como passada ao estourar o tempo", MAIN + "card/WallpaperPick.kt",
-     "{ store.import(open, choice, seen) }\n        if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.supersede(choice)", "{ store.import(open, choice, seen) }", ["WallpaperPickTest"]),
+     "{ store.import(open, choice, seen, animatedAsStill) }\n        if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.supersede(choice)", "{ store.import(open, choice, seen, animatedAsStill) }", ["WallpaperPickTest"]),
     ("papel Revisão S1: a escolha lenta passa por cima da mais nova ao estourar o tempo", MAIN + "card/WallpaperPick.kt",
-     "{ store.import(open, choice, seen) }\n        if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.supersede(choice)", "{ store.import(open, choice, seen) }\n        if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.beginChoice()", ["WallpaperPickTest"]),
+     "{ store.import(open, choice, seen, animatedAsStill) }\n        if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.supersede(choice)", "{ store.import(open, choice, seen, animatedAsStill) }\n        if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.beginChoice()", ["WallpaperPickTest"]),
     ("papel Revisão S2: a migração não passa pelo limite que dá a escolha lenta como passada", MAIN + "card/WallpaperIntake.kt",
-     "address -> take(untouched) { openOld(address) }", "address -> WallpaperPick.bounded(IMPORT_MS) { gallery.store(\"u1\").import({ openOld(address) }) }", ["WallpaperModeIsWiredTest"]),
+     "address -> take(untouched, animatedAsStill = true) { openOld(address) }", "address -> WallpaperPick.bounded(IMPORT_MS) { gallery.store(\"u1\").import({ openOld(address) }) }", ["WallpaperModeIsWiredTest"]),
     ("papel Revisão N2: a tela não manda passar pela escolha lenta", MAIN + "card/WallpaperIntake.kt",
-     "WallpaperPick.importBounded(gallery.store(id), IMPORT_MS, ticket ?: ImportWatch.NONE, open = open)", "WallpaperPick.bounded(IMPORT_MS) { gallery.store(id).import(open) }", ["WallpaperModeIsWiredTest"]),
+     "WallpaperPick.importBounded(gallery.store(id), IMPORT_MS, ticket ?: ImportWatch.NONE, animatedAsStill = animatedAsStill, open = open)", "WallpaperPick.bounded(IMPORT_MS) { gallery.store(id).import(open) }", ["WallpaperModeIsWiredTest"]),
     ("papel Revisão N2: a escolha passada por outra escreve nas configurações", MAIN + "card/WallpaperIntake.kt",
      "        if (outcome == WallpaperStore.Outcome.Superseded) return\n", "", ["WallpaperModeIsWiredTest"]),
     ("papel Revisão N2: a migração com escolha feita no meio ainda avisa", MAIN + "card/WallpaperMigration.kt",
@@ -21892,6 +21892,18 @@ MUTATIONS += [
 MUTATIONS += [
     ("051R Slides: com o painel fora a espera repete o resto parado", MAIN + "card/WallpaperSlides.kt",
      "current == null || lastTickMs == null) null", "current == null) null", ["WallpaperSlideshowTest"]),
+]
+
+_051R_MIG = ["WallpaperMigrationChoiceTest"]
+MUTATIONS += [
+    ("051R Migração: o animado antigo vai para o recorte e se perde", MAIN + "card/WallpaperIntake.kt",
+     "take(untouched, animatedAsStill = true)", "take(untouched)", _051R_MIG),
+    ("051R Migração: o pedido de foto parada não chega à loja", MAIN + "card/WallpaperPick.kt",
+     "store.import(open, choice, seen, animatedAsStill)", "store.import(open, choice, seen)", _051R_MIG),
+    ("051R Migração: o GIF antigo não é foto", MAIN + "card/WallpaperStore.kt",
+     "setOf(MotionKind.GIF, MotionKind.WEBP, MotionKind.PNG)", "setOf(MotionKind.WEBP, MotionKind.PNG)", _051R_MIG),
+    ("051R Migração: o vídeo antigo também vira foto", MAIN + "card/WallpaperStore.kt",
+     "!(animatedAsStill && MotionSniff.kind(head) in ANIMATIONS)", "!animatedAsStill", _051R_MIG),
 ]
 
 

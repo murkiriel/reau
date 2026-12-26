@@ -176,12 +176,14 @@ class WallpaperIntake(
         wanted: (WallpaperGalleryState) -> Boolean = { true }, ticket: WallpaperConversion.Ticket? = null, toCut: ((PendingCut) -> Unit)? = null,
         /** Whether a still picture is taken: false when an original is read again, which is to be a moving one. */
         still: Boolean = true,
+        /** Whether a GIF, WebP or PNG that moves is kept as its first picture ([WallpaperStore.import]): only when an earlier version's picture is carried over. */
+        animatedAsStill: Boolean = false,
         open: () -> java.io.InputStream?,
     ): WallpaperStore.Outcome {
         val gallery = gallery
         val noRoom = WallpaperStore.Outcome.Failed(WallpaperProblem.NO_ROOM)
         val id = writtenOrNull { gallery.reserve() } ?: return noRoom
-        val taken = WallpaperPick.importBounded(gallery.store(id), IMPORT_MS, ticket ?: ImportWatch.NONE, open = open)
+        val taken = WallpaperPick.importBounded(gallery.store(id), IMPORT_MS, ticket ?: ImportWatch.NONE, animatedAsStill = animatedAsStill, open = open)
         // A moving picture given up by the rider says nothing, however it ended.
         val givenUp = { ticket != null && ticket.cancelled && ticket.moved }
         val outcome = outcomeOf(taken, givenUp(), still)
@@ -313,7 +315,7 @@ class WallpaperIntake(
         val told = WallpaperMigrationTold.open(context)
         val marks = gallery.state().marked
         val untouched = { state: WallpaperGalleryState -> state.marked == marks && settings.load().cardImage == before }
-        val result = WallpaperMigration.run(before, told::lastTry) { address -> take(untouched) { openOld(address) } } ?: return
+        val result = WallpaperMigration.run(before, told::lastTry) { address -> take(untouched, animatedAsStill = true) { openOld(address) } } ?: return
         // Read again: the rider may have changed other settings while the picture was being taken; this one, and then it is his and there is nothing to tell.
         val still = synchronized(CARD_LOCK) {
             val fresh = settings.load()

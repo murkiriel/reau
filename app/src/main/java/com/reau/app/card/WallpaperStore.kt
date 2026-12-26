@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import com.reau.app.card.motion.MotionCut
 import com.reau.app.card.motion.MotionDecoder
 import com.reau.app.card.motion.MotionInfo
+import com.reau.app.card.motion.MotionKind
 import com.reau.app.card.motion.MotionLimits
 import com.reau.app.card.motion.MotionPack
 import com.reau.app.card.motion.MotionProbe
@@ -160,12 +161,15 @@ class WallpaperStore(
      * changed. Meant for a thread of its own (it reads and decodes a photo). The source is read and decoded OUTSIDE the lock, into temporary files of its own: a provider that
      * stalls holds no monitor, so the ride's reading of the frame and the "back to default" go on; only the swap of the files is under [swap].
      * What moves (by its content, [MotionSniff], and then as the [decoder] says) is only copied to [stagedFile] ([Outcome.NeedsCut]), with [watch] asked whether to go on.
+     * With [animatedAsStill] a GIF, a WebP or a PNG goes the photo's way, whatever it holds: its first picture is kept, with a photo's limit. A video is taken as always.
      */
     @Suppress("TooGenericExceptionCaught") // whatever a provider or a decoder throws is one outcome: the picture was not taken
-    fun import(open: () -> InputStream?, choice: Long = beginChoice(), watch: ImportWatch = ImportWatch.NONE): Outcome = taking { work, start ->
+    fun import(
+        open: () -> InputStream?, choice: Long = beginChoice(), watch: ImportWatch = ImportWatch.NONE, animatedAsStill: Boolean = false,
+    ): Outcome = taking { work, start ->
         val givenUp = { watch.cancelled || folder.chosen.get() != choice }
         makeFolder()
-        val (bytes, mayMove) = copy(open() ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE), work.incoming, watch, givenUp)
+        val (bytes, mayMove) = copy(open() ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE), work.incoming, watch, givenUp, animatedAsStill)
         val probe = if (mayMove) decoder?.probe(work.incoming) else null
         if (probe != null) return@taking stage(choice, work.incoming, probe, givenUp)
         // A moving format that does not move is a photo, with a photo's limit.
@@ -262,10 +266,11 @@ class WallpaperStore(
             "${cut.lengthMs} ms from ${cut.startMs} ms, ${motionFramesFile.length() / 1024} KiB, read by ${motion.route}, $took ms"
 
     // The source into [to]: a photo up to its own limit; what may move up to the larger one, with the phone's room looked at before and as it grows. The size, and whether it may move.
-    private fun copy(input: InputStream, to: File, watch: ImportWatch, givenUp: () -> Boolean): Pair<Long, Boolean> {
+    private fun copy(input: InputStream, to: File, watch: ImportWatch, givenUp: () -> Boolean, animatedAsStill: Boolean): Pair<Long, Boolean> {
         if (decoder == null) return copyLimited(input, to) to false
         return BufferedInputStream(input).use { from ->
-            val mayMove = MotionSniff.mayMove(headOf(from))
+            val head = headOf(from)
+            val mayMove = MotionSniff.mayMove(head) && !(animatedAsStill && MotionSniff.kind(head) in ANIMATIONS)
             if (mayMove) watch.moving()
             to.outputStream().use { out -> (if (mayMove) copyMoving(from, out, givenUp) else copyUpTo(from, out)) to mayMove }
         }
@@ -569,6 +574,9 @@ class WallpaperStore(
         private const val STATE_TAKEN = 0
         private const val STATE_REPLACED = 1
         private const val STATE_GONE = 2
+
+        /** The pictures that may move ([MotionSniff]): the ones an earlier version kept as a photo of their first picture. */
+        private val ANIMATIONS = setOf(MotionKind.GIF, MotionKind.WEBP, MotionKind.PNG)
         private const val INCOMING = "incoming.tmp"
         private const val TEMP = ".tmp"
 
