@@ -1,0 +1,170 @@
+package com.reau.app.card.motion
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.media.MediaCodecList
+import android.media.MediaFormat
+import android.os.SystemClock
+import android.util.Log
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * The readers of moving wallpapers on the phone's own decoders. Each sample (assets/motion, made with ffmpeg and Pillow) is two seconds: one of four flat colours (red green over blue
+ * white), then the same turned half around. A format the phone has no decoder for is SKIPPED with the reason, never passed.
+ */
+@RunWith(AndroidJUnit4::class)
+class MotionReadersDeviceTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val folder = File(instrumentation.targetContext.cacheDir, "motion-test").apply { mkdirs() }
+    private val pack = File(folder, "pack")
+
+    @After
+    fun tearDown() {
+        folder.deleteRecursively()
+    }
+
+    /** The sample, under a name that says nothing of what it is. */
+    private fun source(asset: String): File = File(folder, "source").also { file ->
+        instrumentation.context.assets.open("motion/$asset").use { input -> file.outputStream().use { input.copyTo(it) } }
+    }
+
+    private fun decoderFor(mime: String) {
+        val found = MediaCodecList(MediaCodecList.REGULAR_CODECS).findDecoderForFormat(MediaFormat.createVideoFormat(mime, W, H))
+        assumeTrue("SKIPPED: this phone has no decoder for $mime", found != null)
+    }
+
+    private fun decode(asset: String): MotionInfo? {
+        val start = SystemClock.elapsedRealtime()
+        val percents = mutableListOf<Int>()
+        val info = MotionReaders.decode(source(asset), pack, { false }, percents::add)
+        Log.i("MotionReadersDeviceTest", "$asset: $info in ${SystemClock.elapsedRealtime() - start} ms, ${pack.length()} bytes")
+        assertEquals(percents.sorted(), percents)
+        assertEquals(false, File(pack.path + ".part").exists())
+        return info
+    }
+
+    private fun picture(reader: MotionPack.Reader, i: Int): Bitmap = reader.jpeg(i).let { checkNotNull(BitmapFactory.decodeByteArray(it, 0, it.size)) }
+
+    private val red = Color.RED
+    private val green = Color.GREEN
+    private val blue = Color.BLUE
+    private val white = Color.WHITE
+
+    /** The colours at the middle of the four quarters: top left, top right, bottom left, bottom right. */
+    private fun assertQuarters(what: String, picture: Bitmap, vararg expected: Int) {
+        for (i in 0 until 4) {
+            val got = picture.getPixel(picture.width * (1 + 2 * (i % 2)) / 4, picture.height * (1 + 2 * (i / 2)) / 4)
+            for (channel in listOf(Color::red, Color::green, Color::blue)) {
+                assertTrue("$what, quarter $i: ${Integer.toHexString(got)}", (channel(got) > 128) == (channel(expected[i]) > 128))
+            }
+        }
+    }
+
+    private fun check(asset: String, mime: String? = null, turned: Boolean = false) {
+        mime?.let(::decoderFor)
+        val info = decode(asset)
+        assertNotNull("$asset was not read", info)
+        checkNotNull(info)
+        val w = if (turned) H else W
+        val h = if (turned) W else H
+        assertEquals(listOf(w, h, w, h), listOf(info.width, info.height, info.keptW, info.keptH))
+        assertEquals(false, info.cut)
+        MotionPack.Reader(pack).use { r ->
+            assertEquals(info.frames, r.count)
+            // Two seconds, whatever the step: the sound and the container may round the end a little.
+            assertTrue("${r.count} pictures ${r.frameMs} ms apart", r.count * r.frameMs in 1_800..2_300)
+            val first = if (turned) intArrayOf(green, white, red, blue) else intArrayOf(red, green, blue, white)
+            val last = if (turned) intArrayOf(blue, red, white, green) else intArrayOf(white, blue, green, red)
+            assertQuarters("$asset first", picture(r, 0), *first)
+            assertQuarters("$asset before the change", picture(r, 800 / r.frameMs), *first)
+            assertQuarters("$asset after the change", picture(r, 1_300 / r.frameMs), *last)
+            assertQuarters("$asset last", picture(r, r.count - 1), *last)
+        }
+    }
+
+    @Test
+    fun gif() = check("quad.gif")
+
+    @Test
+    fun animatedWebp() = check("quad.webp")
+
+    @Test
+    fun h264InMp4() = check("h264.mp4", "video/avc")
+
+    @Test
+    fun h264InMkv() = check("h264.mkv", "video/avc")
+
+    @Test
+    fun h264InMov() = check("h264.mov", "video/avc")
+
+    @Test
+    fun h264InTransportStream() = check("h264.ts", "video/avc")
+
+    @Test
+    fun h264WithSound() = check("sound.mp4", "video/avc")
+
+    @Test
+    fun h264Turned() = check("rotated.mp4", "video/avc", turned = true)
+
+    @Test
+    fun h265InMp4() = check("h265.mp4", "video/hevc")
+
+    @Test
+    fun vp8InWebm() = check("vp8.webm", "video/x-vnd.on2.vp8")
+
+    @Test
+    fun vp9InWebm() = check("vp9.webm", "video/x-vnd.on2.vp9")
+
+    @Test
+    fun av1InMp4() = check("av1.mp4", "video/av01")
+
+    @Test
+    fun h263In3gp() = check("h263.3gp", "video/3gpp")
+
+    @Test
+    fun mpeg4InMp4() = check("mpeg4.mp4", "video/mp4v-es")
+
+    @Test
+    fun avifSequence() {
+        decoderFor("video/av01")
+        val info = decode("sequence.avif")
+        assumeTrue("SKIPPED: this phone's extractor does not read an AVIF sequence; it is shown as a photo", info != null)
+        MotionPack.Reader(pack).use { r ->
+            assertQuarters("first", picture(r, 0), red, green, blue, white)
+            assertQuarters("last", picture(r, r.count - 1), white, blue, green, red)
+        }
+    }
+
+    @Test
+    fun soundAloneIsNotAMovingPicture() {
+        assertNull(decode("audio.mp4"))
+        assertEquals(false, pack.exists())
+    }
+
+    /** Also the measure of the time a whole conversion takes (in the log, tag MotionReadersDeviceTest): 31 s of 1280x720 at 12 a second. */
+    @Test
+    fun aLongVideoStopsAtThirtySeconds() {
+        decoderFor("video/avc")
+        val info = checkNotNull(decode("long.mp4"))
+        assertTrue(info.cut)
+        assertEquals(84, MotionPack.Reader(pack).use { it.frameMs })
+        assertEquals(358, info.frames)
+        assertTrue("${pack.length()}", pack.length() < 45L * 1024 * 1024)
+    }
+
+    private companion object {
+        const val W = 128
+        const val H = 96
+    }
+}

@@ -1,0 +1,156 @@
+package com.reau.app.card.motion
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.concurrent.CancellationException
+
+/** The choice of the reader by the file's bytes, the sampling by time and the sizes. */
+class MotionReadingTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private fun head(vararg parts: Any): ByteArray = parts.fold(ByteArray(0)) { bytes, p ->
+        bytes + when (p) {
+            is String -> p.toByteArray(Charsets.ISO_8859_1)
+            is Int -> byteArrayOf(p.toByte())
+            else -> error("$p")
+        }
+    }
+
+    private fun ftyp(major: String, vararg others: String) = head(0, 0, 0, 16 + 4 * others.size, "ftyp", major, 0, 0, 0, 0, *others)
+
+    @Test
+    fun `the reader is chosen by what the bytes say`() {
+        val ts = ByteArray(MotionSniff.HEAD_BYTES).also { for (i in 0..2) it[i * 188] = 0x47 }
+        val cases = listOf(
+            MotionKind.GIF to head("GIF89a"), MotionKind.GIF to head("GIF87a"), MotionKind.WEBP to head("RIFF", 0, 0, 0, 0, "WEBPVP8X"),
+            MotionKind.VIDEO to head("RIFF", 0, 0, 0, 0, "AVI LIST"), MotionKind.VIDEO to head(0x1A, 0x45, 0xDF, 0xA3), MotionKind.VIDEO to head("FLV", 1),
+            MotionKind.VIDEO to head(0, 0, 1, 0xBA), MotionKind.VIDEO to ts, MotionKind.VIDEO to head(0, 0, 0, 8, "wide"),
+            MotionKind.VIDEO to ftyp("isom", "mp41"), MotionKind.VIDEO to ftyp("qt  "), MotionKind.VIDEO to ftyp("3gp4"),
+            MotionKind.STILL to ftyp("heic", "mif1"), MotionKind.STILL to ftyp("avif", "mif1", "miaf"),
+            MotionKind.SEQUENCE to ftyp("avis", "avif"), MotionKind.SEQUENCE to ftyp("mif1", "msf1"), MotionKind.SEQUENCE to ftyp("msf1", "hevc"),
+            MotionKind.STILL to head(0xFF, 0xD8, 0xFF, 0xE0), MotionKind.STILL to head(0x89, "PNG"), MotionKind.STILL to head("BM"),
+            MotionKind.UNKNOWN to head("hello"), MotionKind.UNKNOWN to ByteArray(0), MotionKind.UNKNOWN to head(0x47, "not a stream"),
+        )
+        cases.forEachIndexed { i, (kind, bytes) -> assertEquals("case $i", kind, MotionSniff.kind(bytes)) }
+    }
+
+    @Test
+    fun `a photo goes on as a photo, whatever its name, and nothing is written`() {
+        val source = folder.newFile("picture.mp4").apply { writeBytes(head(0xFF, 0xD8, 0xFF, 0xE0, "JFIF")) }
+        val pack = File(folder.root, "pack")
+        assertNull(MotionReaders.decode(source, pack, { false }, {}))
+        assertFalse(pack.exists())
+        assertFalse(File(pack.path + ".part").exists())
+    }
+
+    @Test
+    fun `a cancelled reading says so`() {
+        val source = folder.newFile().apply { writeBytes(head("GIF89a")) }
+        assertThrows(CancellationException::class.java) { MotionReaders.decode(source, File(folder.root, "pack"), { true }, {}) }
+    }
+
+    @Test
+    fun `the step is the source's own, between twelve pictures a second and one`() {
+        assertEquals(83, MotionLimits.FRAME_MS)
+        val cases = mapOf(0L to 83, 16_667L to 83, 33_367L to 83, 83_333L to 84, 100_000L to 100, 125_000L to 125, 142_857L to 143, 5_000_000L to 1000, Long.MAX_VALUE to 1000)
+        for ((us, ms) in cases) assertEquals("$us us", ms, MotionPace.frameMs(us))
+    }
+
+    @Test
+    fun `the usual step is the middle one, in the order the frames are shown`() {
+        // A video's samples come in the order they are decoded, not the one they are shown.
+        assertEquals(100L, MotionPace.usualUs(listOf(0L, 300L, 100L, 200L, 400L, 5_000L)))
+        assertEquals(0L, MotionPace.usualUs(listOf(7L, 7L)))
+    }
+
+    /** A sink fed with the frames ([untilMs], byte); gives the pictures of its pack. */
+    private fun sampled(frameMs: Int, vararg frames: Pair<Long, Int>): List<Int>? {
+        val file = folder.newFile()
+        val kept = MotionSink(file, frameMs).use { sink ->
+            for ((untilMs, value) in frames) sink.until(untilMs * 1000) { byteArrayOf(value.toByte()) }
+            sink.keep()
+        }
+        if (!kept) return null.also { assertFalse("nothing is left", file.exists()) }
+        return MotionPack.Reader(file).use { r ->
+            assertEquals(frameMs, r.frameMs)
+            (0 until r.count).map { r.jpeg(it)[0].toInt() }
+        }
+    }
+
+    @Test
+    fun `each picture is the frame on the screen at its instant, whatever the frames' times`() {
+        // Frames from 0, 50, 90, 400 and 410 ms to 600 ms; instants 0, 100, 200, 300, 400 and 500.
+        assertEquals(listOf(1, 3, 3, 3, 4, 5), sampled(100, 50L to 1, 90L to 2, 400L to 3, 410L to 4, 600L to 5))
+    }
+
+    @Test
+    fun `fewer than two pictures keep nothing`() {
+        assertNull(sampled(100, 100L to 1))
+        assertEquals(listOf(1, 2), sampled(100, 100L to 1, 101L to 2))
+        assertNull(sampled(100))
+    }
+
+    @Test
+    fun `no more than the first thirty seconds`() {
+        assertEquals(30_000 / 100, sampled(100, 90_000L to 1)!!.size)
+        assertEquals(MotionLimits.MAX_FRAMES, sampled(MotionLimits.FRAME_MS, 90_000L to 1)!!.size)
+    }
+
+    @Test
+    fun `heavy pictures lose quality, and a pack still too large is read again smaller`() {
+        val share = MotionSink.BUDGET_BYTES.toInt() / 100
+        val asked = mutableListOf<Int>()
+        MotionSink(folder.newFile(), 100, expected = 100).use { sink ->
+            sink.until(100_000) { quality -> ByteArray(if (quality > 70) share + 1 else 10).also { asked += quality } }
+        }
+        assertEquals(listOf(88, 80, 70), asked)
+        val sides = mutableListOf<Int>()
+        MotionRun.atSizes(File(folder.root, "p"), MotionWatch({ false }, {})) { run ->
+            sides += run.maxSide
+            run.sink(100, expected = 2).use { it.until(200_000) { ByteArray(MotionSink.BUDGET_BYTES.toInt() / 2 + 1) } }
+        }
+        assertEquals(listOf(MotionLimits.MAX_SIDE, 788, 592), sides)
+    }
+
+    @Test
+    fun `the sizes are upright, square-pixelled and never enlarged`() {
+        fun sizes(w: Int, h: Int, shape: Pair<Int, Int> = 1 to 1, rotation: Int = 0) =
+            MotionGeometry.sizes(w, h, shape, rotation).let { listOf(it.shownW, it.shownH, it.keptW, it.keptH) }
+        assertEquals(listOf(1920, 1080, 1052, 592), sizes(1920, 1080))
+        assertEquals(listOf(100, 50, 100, 50), sizes(100, 50))
+        assertEquals(listOf(1080, 1920, 592, 1052), sizes(1920, 1080, rotation = 90))
+        assertEquals(listOf(1080, 1920, 592, 1052), sizes(1920, 1080, rotation = -90))
+        assertEquals(listOf(1920, 1080, 1052, 592), sizes(1920, 1080, rotation = 180))
+        assertEquals("wide pixels shrink the height", listOf(720, 360, 720, 360), sizes(720, 480, shape = 4 to 3))
+        assertEquals("tall pixels shrink the width", listOf(540, 576, 540, 576), sizes(720, 576, shape = 3 to 4))
+        assertEquals("a shape that cannot be is not used", listOf(10, 10, 10, 10), sizes(10, 10, shape = 100 to 1))
+        assertEquals(listOf(5000, 1, 1052, 1), sizes(5000, 1))
+    }
+
+    @Test
+    fun `a picture of no pixels or of too many is refused`() {
+        for ((w, h) in listOf(0 to 10, 10 to -1, 20_000 to 20_000)) {
+            assertThrows(com.reau.app.card.WallpaperFailure::class.java) { MotionGeometry.sizes(w, h) }
+        }
+    }
+
+    @Test
+    fun `reducing averages over black`() {
+        val half = 0x80FFFFFF.toInt()
+        val out = MotionGeometry.overBlack(intArrayOf(-1, 0, -1, -1, half, half), 2, 3, 1, 3)
+        assertEquals(listOf(0xFF808080.toInt(), -1, 0xFF808080.toInt()), out.toList())
+    }
+
+    @Test
+    fun `the taps grow with the reduction the chip's filter does not cover`() {
+        assertEquals(listOf(1, 1, 2, 4), listOf(1000, 2000, 4000, 20_000).map { MotionGeometry.taps(it, it / 2, 1000, 500) })
+        assertTrue(MotionGeometry.taps(10, 10, 100, 100) == 1)
+    }
+}

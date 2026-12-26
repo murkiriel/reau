@@ -21544,5 +21544,39 @@ MUTATIONS += [
     ("Segunda imagem completa: a chave é lida de outra", MAIN + "stream/VideoTrials.kt", "secondKeyframe = DashTrials.on(DashTrial.SECOND_KEYFRAME)", "secondKeyframe = DashTrials.on(DashTrial.PICTURE_SOONER)", _SK),
 ]
 
+# Fila 0.5.1: a leitura do papel de parede que se move (GIF, WebP animado, vídeo).
+_MR = ["MotionReadingTest"]
+_GD = ["GifDecoderTest"]
+_AN = ["AnimationsTest"]
+_MOTION = MAIN + "card/motion/"
+MUTATIONS += [
+    ("Papel em movimento: o GIF é tratado como foto", _MOTION + "MotionSniff.kt", 'head.says(0, "GIF89a") -> MotionKind.GIF', 'head.says(0, "GIF89a") -> MotionKind.STILL', _MR),
+    ("Papel em movimento: a sequência AVIF é tratada como foto parada", _MOTION + "MotionSniff.kt", "MotionKind.SEQUENCE else MotionKind.STILL", "MotionKind.STILL else MotionKind.STILL", _MR),
+    ("Papel em movimento: passa de 12 imagens por segundo", _MOTION + "MotionOutput.kt", ".coerceIn(MotionLimits.FRAME_MS, SLOWEST_MS)", ".coerceIn(1, SLOWEST_MS)", _MR),
+    ("Papel em movimento: o passo arredonda para baixo", _MOTION + "MotionOutput.kt", "* 1000L) + 999) / 1000)", "* 1000L)) / 1000)", _MR),
+    ("Papel em movimento: os tempos do vídeo não são ordenados", _MOTION + "MotionOutput.kt", "timesUs.sorted().zipWithNext", "timesUs.zipWithNext", _MR),
+    ("Papel em movimento: o instante do fim de um quadro é dele", _MOTION + "MotionOutput.kt", "while (!full && count * frameUs < endUs)", "while (!full && count * frameUs <= endUs)", _MR),
+    ("Papel em movimento: passa dos 30 segundos", _MOTION + "MotionOutput.kt", "val full: Boolean get() = count >= most", "val full: Boolean get() = count >= MotionLimits.MAX_FRAMES", _MR),
+    ("Papel em movimento: uma imagem só vira movimento", _MOTION + "MotionOutput.kt", "if (count < 2) return false", "if (count < 1) return false", _MR),
+    ("Papel em movimento: a imagem pesada não perde qualidade", _MOTION + "MotionOutput.kt", "while (jpeg.size > share && step", "while (false && step", _MR),
+    ("Papel em movimento: o pacote grande não é lido de novo menor", _MOTION + "MotionOutput.kt", "if (mayShrink && bytes > BUDGET_BYTES)", "if (false)", _MR),
+    ("Papel em movimento: a rotação não troca os lados", _MOTION + "MotionGeometry.kt", "if (quarter(rotation) % 2 == 1) w = h.also { h = w }", "if (false) w = h.also { h = w }", _MR),
+    ("Papel em movimento: o pixel largo estica a imagem", _MOTION + "MotionGeometry.kt", "if (aspect > 1.0 && aspect <= MAX_ASPECT) h /= aspect", "if (aspect > 1.0 && aspect <= MAX_ASPECT) w *= aspect", _MR),
+    ("Papel em movimento: a imagem pequena é ampliada", _MOTION + "MotionGeometry.kt", "minOf(1.0, maxSide / max(w, h))", "maxSide / max(w, h)", _MR),
+    ("Papel em movimento: a transparência não vai sobre preto", _MOTION + "MotionGeometry.kt", "r += (c shr 16 and 0xFF) * a", "r += (c shr 16 and 0xFF) * 255L", _MR),
+    ("GIF: atraso de um centésimo vale um centésimo", _MOTION + "GifDecoder.kt", "if (delayCs <= 1)", "if (delayCs <= 0)", _GD),
+    ("GIF: o descarte para o fundo não limpa", _MOTION + "GifDecoder.kt", "if (how == CLEAR) canvas.fill", "if (false) canvas.fill", _GD),
+    ("GIF: o descarte para o anterior não devolve", _MOTION + "GifDecoder.kt", "if (how == RESTORE && before != null)", "if (false && before != null)", _GD),
+    ("GIF: o índice transparente é pintado", _MOTION + "GifFrame.kt", "index != image.clear && ", "", _GD),
+    ("GIF: o entrelaçado é lido em sequência", _MOTION + "GifFrame.kt", "if (!image.interlaced) {", "if (true) {", _GD),
+    ("GIF: o código ainda não criado não é entendido", _MOTION + "GifLzw.kt", "if (code == free) {", "if (false) {", _GD),
+    ("GIF: o quadro cortado é jogado fora", _MOTION + "GifDecoder.kt", "frame.at > 0", "false", _GD),
+    ("GIF: um quadro gigante é aceito", _MOTION + "GifDecoder.kt", "if (image.area.width.toLong() * image.area.height > MotionGeometry.MAX_CANVAS_PIXELS)", "if (false)", _GD),
+    ("WebP: o quadro não é posto no lugar", _MOTION + "WebpContainer.kt", "little(data, 0, 3) * 2", "little(data, 0, 3)", _AN),
+    ("WebP: o quadro descartado fica", _MOTION + "Animations.kt", "last?.takeIf { it.dispose }?.let(::clear)", "Unit", _AN),
+    ("WebP: a transparência separada se perde", _MOTION + "WebpContainer.kt", 'if (name == "ALPH") alpha = body', "Unit", _AN),
+    ("WebP: o quadro que não mistura é misturado", _MOTION + "Animations.kt", "if (frame.blend) over(top, canvas[i]) else top", "over(top, canvas[i])", _AN),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

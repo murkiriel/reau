@@ -29,11 +29,13 @@ internal class GifStream(private val input: InputStream) {
         var got = 0
         while (got < length) {
             val n = input.read(block, got, length - got)
+            // A sub-block cut short still gives the bytes that came; the read after it says the file ended.
             if (n < 0) {
                 length = got
-                throw EOFException()
+                if (got == 0) throw EOFException()
+            } else {
+                got += n
             }
-            got += n
         }
         return length > 0
     }
