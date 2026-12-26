@@ -1,5 +1,6 @@
 package com.reau.app.card
 
+import com.reau.app.card.motion.MotionCut
 import com.reau.app.settings.REauSettings
 import java.io.InputStream
 import java.util.concurrent.atomic.AtomicBoolean
@@ -8,11 +9,15 @@ import java.util.concurrent.atomic.AtomicBoolean
 object WallpaperPick {
     /** What the system's file picker offers: pictures and videos, and the kinds Android often does not know as a video. */
     val FILE_TYPES = arrayOf(
-        "image/*", "video/*", "application/x-matroska", "video/x-msvideo", "application/ogg", "application/mxf", "application/vnd.rn-realmedia", "application/octet-stream",
+        "image/*", "video/*", "application/x-matroska", "video/x-msvideo", "application/ogg", "application/mxf", "application/vnd.rn-realmedia",
+        "application/octet-stream",
     )
 
-    /** The longest a moving picture's copy and conversion are waited for. */
+    /** The longest a moving picture's copy is waited for. */
     const val MOVING_TIMEOUT_MS = 5 * 60_000L
+
+    /** The longest the conversion of a minute of video is waited for. */
+    const val CONVERT_TIMEOUT_MS = 10 * 60_000L
 
     /** The [cardImage] to keep and the [problem] to say (null: clear what was said before). */
     data class Applied(val cardImage: String?, val problem: WallpaperProblem?)
@@ -26,6 +31,7 @@ object WallpaperPick {
         is WallpaperStore.Outcome.Failed -> Applied(current, outcome.problem)
         WallpaperStore.Outcome.Superseded -> Applied(current, null)
         WallpaperStore.Outcome.Replaced -> Applied(current, null)
+        is WallpaperStore.Outcome.NeedsCut -> Applied(current, null)
     }
 
     /**
@@ -49,6 +55,16 @@ object WallpaperPick {
         }
         // A moving picture is converted, which takes longer than reading a photo; a choice given up is superseded in the store, which is what stops its conversion.
         val outcome = bounded(timeoutMs, { if (moving.get()) movingTimeoutMs else timeoutMs }) { store.import(open, choice, seen) }
+        if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.supersede(choice)
+        return outcome
+    }
+
+    /** [WallpaperStore.convert], waited for no longer than [timeoutMs]; a conversion given up for it is superseded in the store, which stops it. */
+    fun convertBounded(
+        store: WallpaperStore, cut: MotionCut, params: WallpaperParams, watch: ImportWatch, timeoutMs: Long = CONVERT_TIMEOUT_MS,
+    ): WallpaperStore.Outcome {
+        val choice = store.beginChoice()
+        val outcome = bounded(timeoutMs) { store.convert(cut, params, choice, watch) }
         if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.supersede(choice)
         return outcome
     }

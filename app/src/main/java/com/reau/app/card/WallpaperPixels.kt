@@ -1,5 +1,6 @@
 package com.reau.app.card
 
+import com.reau.app.dash.DashConfig
 import com.reau.app.video.DashGlass
 import kotlin.math.ceil
 import kotlin.math.exp
@@ -47,6 +48,16 @@ object WallpaperPixels {
     // Which pixels of the frame the rider sees, by the centre of the pixel.
     private val seen: BooleanArray by lazy {
         BooleanArray(W * H) { DashGlass.isVisible(it % W + 0.5, it / W + 0.5) }
+    }
+
+    /**
+     * [frame] (526×300, finished) continued to the picture the video really is, [DashConfig.VIDEO_FRAME] (528×304): at the top left, 1:1, with its last column repeated to the right and its
+     * last row below. So it closes on the encoder's blocks of 16 and no bit goes on an edge that is not in the picture.
+     */
+    fun continued(frame: IntArray): IntArray {
+        require(frame.size == W * H) { "not a frame of the dash: ${frame.size} pixels" }
+        val wide = DashConfig.VIDEO_FRAME.width
+        return IntArray(wide * DashConfig.VIDEO_FRAME.height) { frame[minOf(it / wide, H - 1) * W + minOf(it % wide, W - 1)] }
     }
 
     /** [photo] turned [turns] quarter turns clockwise (the same photo for 0). */
@@ -203,7 +214,8 @@ object WallpaperPixels {
     fun render(photo: WallpaperPhoto, params: WallpaperParams): Rendered = softened(placed(photo, params), WallpaperSoftness.AUTO)
 
     /** [render] with the blur [sigma] given, for the pictures of a moving wallpaper after the one that chose it; null chooses, as [render] does. */
-    fun render(photo: WallpaperPhoto, params: WallpaperParams, sigma: Double?): Rendered = sigma?.let { finished(placed(photo, params), it) } ?: render(photo, params)
+    fun render(photo: WallpaperPhoto, params: WallpaperParams, sigma: Double?): Rendered =
+        sigma?.let { finished(placed(photo, params), it) } ?: render(photo, params)
 
     private fun placed(photo: WallpaperPhoto, params: WallpaperParams): IntArray {
         val p = params.sanitized()

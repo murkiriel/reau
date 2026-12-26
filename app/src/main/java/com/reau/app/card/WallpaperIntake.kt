@@ -3,6 +3,7 @@ package com.reau.app.card
 import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
+import com.reau.app.card.motion.MotionCut
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.service.ProjectionService
 import com.reau.app.settings.REauSettings
@@ -32,22 +33,71 @@ class WallpaperIntake(
     /**
      * The picture at [uri], a picker's answer, taken now as a new picture of the gallery and the one looked at ([WallpaperGalleryState.adopted]): with none or one picture marked it is the only
      * one marked (it takes the place of the fixed picture); with two or more marked it joins the slides and the others stay marked. A picture that could not be taken changes no mark.
+     * A moving one only waits for its cut ([confirmCut]) and is in the gallery from then on.
      */
     fun pick(uri: Uri) {
         // Taken at once, so that a conversion still under way is given up by this choice.
         val ticket = WallpaperConversion.begin()
         scope.launch {
             try {
-                afterTaking(take(ticket = ticket) { context.contentResolver.openInputStream(uri) })
+                afterTaking(take(ticket = ticket, toCut = ::offer) { context.contentResolver.openInputStream(uri) })
             } finally {
                 ticket.end()
             }
         }
     }
 
-    /** The picture [open] gives, taken into a folder of the gallery of its own: kept and marked if it worked and it is still [wanted], thrown away if not. */
+    private fun offer(cut: PendingCut) {
+        WallpaperCutting.offer(cut)?.let { gallery.discard(it.id) }
+    }
+
+    /**
+     * The waiting moving picture becomes a picture of the gallery: the piece [cut] of it, framed as [params] say, kept and marked as a photo chosen is. Given up on the way, it goes on waiting;
+     * one that cannot be converted goes, and the rider is told why.
+     */
+    fun confirmCut(cut: MotionCut, params: WallpaperParams) {
+        val pending = WallpaperCutting.pending.value ?: return
+        val ticket = WallpaperConversion.begin()
+        ticket.moving()
+        scope.launch {
+            try {
+                converted(pending, cut, params, ticket)
+            } finally {
+                ticket.end()
+            }
+        }
+    }
+
+    private fun converted(pending: PendingCut, cut: MotionCut, params: WallpaperParams, ticket: WallpaperConversion.Ticket) {
+        val gallery = gallery
+        val outcome = WallpaperPick.convertBounded(gallery.store(pending.id), cut, params, ticket)
+        val done = outcome == WallpaperStore.Outcome.Done
+        // Given up while it was converted: it goes on waiting. One that was done all the same is kept.
+        if (!done && (ticket.cancelled || outcome == WallpaperStore.Outcome.Superseded)) return
+        if (!WallpaperCutting.close(pending)) return gallery.discard(pending.id)
+        val after = if (done) writtenOrNull { gallery.adopt(pending.id) } else null
+        val kept = if (done && after == null) WallpaperStore.Outcome.Failed(WallpaperProblem.NO_ROOM) else outcome
+        if (kept != WallpaperStore.Outcome.Done) gallery.discard(pending.id)
+        afterTaking(kept)
+    }
+
+    /** The rider went back from the cut: the conversion stops and the copy goes. */
+    fun discardCut() {
+        WallpaperConversion.cancel()
+        val pending = WallpaperCutting.take() ?: return
+        scope.launch {
+            gallery.discard(pending.id)
+            changed()
+        }
+    }
+
+    /**
+     * The picture [open] gives, taken into a folder of the gallery of its own: kept and marked if it worked and it is still [wanted], thrown away if not. A moving one stays in its folder,
+     * not in the gallery yet, and is handed to [toCut]; with nobody to cut it, it is thrown away as one that cannot be taken.
+     */
     internal fun take(
-        wanted: (WallpaperGalleryState) -> Boolean = { true }, ticket: WallpaperConversion.Ticket? = null, open: () -> java.io.InputStream?,
+        wanted: (WallpaperGalleryState) -> Boolean = { true }, ticket: WallpaperConversion.Ticket? = null, toCut: ((PendingCut) -> Unit)? = null,
+        open: () -> java.io.InputStream?,
     ): WallpaperStore.Outcome {
         val gallery = gallery
         val noRoom = WallpaperStore.Outcome.Failed(WallpaperProblem.NO_ROOM)
@@ -56,14 +106,18 @@ class WallpaperIntake(
         // A moving picture given up by the rider says nothing, however it ended.
         val givenUp = { ticket != null && ticket.cancelled && ticket.moved }
         val outcome = if (taken != WallpaperStore.Outcome.Done && givenUp()) WallpaperStore.Outcome.Superseded else taken
+        val moving = outcome as? WallpaperStore.Outcome.NeedsCut
         val after = if (outcome == WallpaperStore.Outcome.Done) writtenOrNull { gallery.adopt(id) { !givenUp() && wanted(it) } } else null
         val kept = when {
+            // A moving one waits in its folder for its cut, not in the gallery yet.
+            moving != null && toCut != null -> outcome.also { toCut(PendingCut(id, moving.probe)) }
+            moving != null -> WallpaperStore.Outcome.Failed(WallpaperProblem.UNSUPPORTED)
             outcome != WallpaperStore.Outcome.Done -> outcome
             after == null -> noRoom
             id !in after.users -> WallpaperStore.Outcome.Superseded
             else -> outcome
         }
-        if (kept != WallpaperStore.Outcome.Done) gallery.discard(id)
+        if (kept != WallpaperStore.Outcome.Done && kept !is WallpaperStore.Outcome.NeedsCut) gallery.discard(id)
         return kept
     }
 
@@ -95,6 +149,8 @@ class WallpaperIntake(
             WallpaperStore.Outcome.Superseded -> false
             WallpaperStore.Outcome.Replaced -> false
             is WallpaperStore.Outcome.Failed -> false.also { WallpaperNotice.raise(outcome.problem) }
+            // The examples are still pictures.
+            is WallpaperStore.Outcome.NeedsCut -> false
         }
     }
 
@@ -187,7 +243,7 @@ class WallpaperIntake(
 
     /** "Voltar ao padrão": no picture of the gallery is marked (the pictures stay in it, the rider removes them one by one) and what was said goes with it. */
     fun reset() {
-        WallpaperConversion.cancel()
+        discardCut()
         WallpaperNotice.clear()
         scope.launch {
             // The screen has saved the default picture already: with the marks still there, the setting goes back to them ([settle]).

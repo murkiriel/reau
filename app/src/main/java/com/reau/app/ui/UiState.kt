@@ -1,5 +1,7 @@
 package com.reau.app.ui
 
+import com.reau.app.card.WallpaperParams
+import com.reau.app.card.motion.MotionCut
 import com.reau.app.service.Projection
 import com.reau.app.settings.AppLanguage
 import com.reau.app.settings.REauSettings
@@ -169,6 +171,9 @@ class SettingsActions(
     val onPickCardImage: () -> Unit = {},
     /** The same choice through the system's file picker, for a video the photo picker does not show. */
     val onPickCardFile: () -> Unit = {},
+    /** The "Recortar o vídeo" screen: the piece and the framing chosen for the moving picture that waits, and the going back from it. */
+    val onCutConfirm: (MotionCut, WallpaperParams) -> Unit = { _, _ -> },
+    val onCutDiscard: () -> Unit = {},
     /** "Voltar ao padrão" of the wallpaper: no picture of the gallery is marked (they stay in it). */
     val onCardReset: () -> Unit = {},
     /** "Ajustar a imagem": the wallpaper's editor, full screen, on the picture of the gallery being looked at. */

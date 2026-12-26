@@ -8,9 +8,9 @@ import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
 import androidx.core.graphics.createBitmap
 import com.reau.app.card.motion.MotionReaders
+import com.reau.app.dash.DashConfig
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.video.DashGlass
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -20,6 +20,7 @@ import java.io.OutputStream
  * an animation, and decodes at the size asked, so a photo of tens of megapixels is never held whole), and drawing the dash's frame. The rules around them are in
  * [WallpaperStore], [WallpaperFrame] and [PicturePlacement].
  */
+@Suppress("TooManyFunctions") // every reading and drawing of the wallpaper that needs Android, each a short function
 object WallpaperImaging : WallpaperStore.Imaging {
     private const val JPEG_QUALITY = 90
 
@@ -89,13 +90,27 @@ object WallpaperImaging : WallpaperStore.Imaging {
         writePicture(frame) { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    override fun drawMotionPicture(jpeg: ByteArray, params: WallpaperParams, blur: Double?): WallpaperStore.MotionPicture {
-        val picture = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE)
-        val done = WallpaperPixels.render(photoOf(picture), params, blur)
-        val out = ByteArrayOutputStream()
-        if (!bitmapOf(done.frame).compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw WallpaperFailure(WallpaperProblem.DRAW_FAILED)
-        return WallpaperStore.MotionPicture(out.toByteArray(), done.sigma)
+    override fun placer(params: WallpaperParams, sample: Bitmap?): (Bitmap) -> Bitmap {
+        var sigma = sample?.let { WallpaperPixels.render(photoOf(it), params, null).sigma }
+        return { picture ->
+            val done = WallpaperPixels.render(photoOf(picture), params, sigma)
+            sigma = done.sigma
+            val video = DashConfig.VIDEO_FRAME
+            createBitmap(video.width, video.height).apply { setPixels(WallpaperPixels.continued(done.frame), 0, video.width, 0, 0, video.width, video.height) }
+        }
     }
+
+    override fun keepFramed(packed: ByteArray, to: File) {
+        val picture = BitmapFactory.decodeByteArray(packed, 0, packed.size) ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE)
+        writePicture(to) { framePart(picture).compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+    }
+
+    /** The dash's 526×300 of a picture of the movement, without what continues it to the video's size. */
+    fun framePart(picture: Bitmap): Bitmap = Bitmap.createBitmap(picture, 0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H)
+
+    /** The picture [atMs] into the moving picture that waits in [store] for its cut, no longer than [maxSide] on a side; null when there is none to be had. It reads a file: not for the main thread. */
+    fun stagedPicture(store: WallpaperStore, atMs: Long, maxSide: Int): Bitmap? =
+        runCatching { MotionReaders.picture(store.stagedFile, atMs, maxSide) }.getOrNull()
 
     /** One drawn picture of a moving wallpaper, into [reuse] when it is given (the same size, mutable). */
     fun decodeMotionPicture(jpeg: ByteArray, reuse: Bitmap?): Bitmap {
@@ -103,7 +118,8 @@ object WallpaperImaging : WallpaperStore.Imaging {
             inMutable = true
             inBitmap = reuse
         }
-        return BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, options)?.takeIf { it.width == DashGlass.FRAME_W && it.height == DashGlass.FRAME_H }
+        val video = DashConfig.VIDEO_FRAME
+        return BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, options)?.takeIf { it.width == video.width && it.height == video.height }
             ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE)
     }
 

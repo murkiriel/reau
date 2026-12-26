@@ -216,12 +216,7 @@ class MainActivity : ComponentActivity() {
     private val wallpaperIntake by lazy {
         com.reau.app.card.WallpaperIntake(applicationContext, wallpaperScope) { runOnUiThread { settingsVersion++ } }
     }
-    private val pickCardImage = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) wallpaperIntake.pick(uri)
-    }
-    private val pickCardFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) wallpaperIntake.pick(uri)
-    }
+    private val cardPickers = com.reau.app.ui.WallpaperPickers(this) { wallpaperIntake.pick(it) }
 
     // Before Android 13 the chosen language is put on the context here (from 13 the system holds it).
     override fun attachBaseContext(newBase: android.content.Context) {
@@ -484,12 +479,10 @@ class MainActivity : ComponentActivity() {
         },
         // onForgetPod: the rider confirmed (Dados da moto, pod mode): the pod kept and what it said go; the dash's pairing is not touched.
         onBack = onBack, onForgetPod = { com.reau.app.service.PodForgetAction.run(this) }, onAllowPodBack = podBackHost::allow,
-        onPickCardImage = { pickCardImage.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
-        onPickCardFile = {
-            // A phone with no file picker: the photo picker is still there.
-            runCatching { pickCardFile.launch(com.reau.app.card.WallpaperPick.FILE_TYPES) }
-                .onFailure { RideDiagnostics.log("wallpaper", "the file picker did not open (${it.javaClass.simpleName})") }
-        },
+        onPickCardImage = cardPickers::photo,
+        onPickCardFile = cardPickers::file,
+        onCutConfirm = wallpaperIntake::confirmCut,
+        onCutDiscard = wallpaperIntake::discardCut,
         onCardReset = wallpaperIntake::reset,
         onAdjustCard = { open(SettingsPage.WALLPAPER_EDITOR) },
         onGalleryLook = wallpaperIntake::focus,

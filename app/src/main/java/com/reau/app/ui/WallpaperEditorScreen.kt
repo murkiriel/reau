@@ -97,7 +97,7 @@ import kotlin.math.roundToInt
 private class Loaded(val entry: String?, val bitmap: Bitmap?, val params: WallpaperParams)
 
 /** The shortcut touched last survives a turn of the phone, like the parameters (nothing touched is the empty text). */
-private val FitSaver = Saver<WallpaperFit?, String>(save = { it?.name.orEmpty() }, restore = { name -> WallpaperFit.entries.firstOrNull { it.name == name } })
+internal val FitSaver = Saver<WallpaperFit?, String>(save = { it?.name.orEmpty() }, restore = { name -> WallpaperFit.entries.firstOrNull { it.name == name } })
 
 private val ParamsSaver = Saver<WallpaperParams, String>(save = { it.serialized() }, restore = { WallpaperParams.parse(it) })
 
@@ -218,7 +218,7 @@ private fun EditorBody(
 
 /** The reset: always in sight; it keeps the turn, which is the picture's own and not an adjustment. */
 @Composable
-private fun ResetButton(onReset: () -> Unit) {
+internal fun ResetButton(onReset: () -> Unit) {
     androidx.compose.material3.TextButton(onReset, Modifier.heightIn(min = 48.dp).testTag("wallpaper_reset")) {
         Text(stringResource(R.string.wallpaper_reset))
     }
@@ -236,7 +236,7 @@ private fun androidx.compose.foundation.layout.RowScope.RowCancel(onClose: () ->
  * screen draws at [k] each.
  */
 @Composable
-private fun PhotoWindow(image: ImageBitmap, params: WallpaperParams, pw: Int, ph: Int, onParams: (WallpaperParams) -> Unit) {
+internal fun PhotoWindow(image: ImageBitmap, params: WallpaperParams, pw: Int, ph: Int, onParams: (WallpaperParams) -> Unit) {
     var area by remember { mutableStateOf(IntSize.Zero) }
     val pad = with(androidx.compose.ui.platform.LocalDensity.current) { WINDOW_PAD_DP.dp.toPx() }
     val k = if (area == IntSize.Zero) 1f else min((area.width - 2 * pad) / DashGlass.FRAME_W, (area.height - 2 * pad) / DashGlass.FRAME_H).coerceAtLeast(0.1f)
@@ -370,7 +370,7 @@ private fun Guides(window: Rect, params: WallpaperParams, pw: Int, ph: Int) {
 }
 
 @Composable
-private fun FitRow(params: WallpaperParams, picked: WallpaperFit?, pw: Int, ph: Int, onFit: (WallpaperFit) -> Unit) {
+internal fun FitRow(params: WallpaperParams, picked: WallpaperFit?, pw: Int, ph: Int, onFit: (WallpaperFit) -> Unit) {
     // One segment only: the one the rider touched while the picture is still exactly it, even where the height is the whole photo or the cover ([WallpaperTransform.fitMarks]).
     val marks = WallpaperTransform.fitMarks(params, pw, ph, picked).toMap()
     SegmentRow {
@@ -385,7 +385,7 @@ private fun FitRow(params: WallpaperParams, picked: WallpaperFit?, pw: Int, ph: 
 }
 
 @Composable
-private fun ZoomRow(params: WallpaperParams, pw: Int, ph: Int, onParams: (WallpaperParams) -> Unit) {
+internal fun ZoomRow(params: WallpaperParams, pw: Int, ph: Int, onParams: (WallpaperParams) -> Unit) {
     val centreX = DashGlass.FRAME_W / 2.0
     val centreY = DashGlass.FRAME_H / 2.0
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -1,9 +1,11 @@
 package com.reau.app.card
 
 import com.reau.app.card.motion.MotionLimits
+import com.reau.app.card.motion.MotionProbe
 import com.reau.app.dash.DashConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlin.math.roundToInt
 
 /** What a choice being taken says and hears while a moving picture is converted ([WallpaperStore.import]). A still photo asks nothing of it. */
@@ -72,6 +74,28 @@ object WallpaperConversion {
     }
 
     private const val FULL = 100
+}
+
+/** A moving picture of the gallery's folder [id] that waits for the rider to choose its piece and framing ([WallpaperStore.stagedFile]). */
+data class PendingCut(val id: String, val probe: MotionProbe)
+
+/**
+ * The one moving picture waiting for its cut: the wallpaper's screen shows the cut while there is one. Kept here and not in the screen, so a turned screen or an app left for a while finds it;
+ * a process that dies loses it, and its folder goes with the gallery's next sweep.
+ */
+object WallpaperCutting {
+    private val shown = MutableStateFlow<PendingCut?>(null)
+
+    val pending: StateFlow<PendingCut?> get() = shown
+
+    /** [next] waits now; the one that waited before, whose folder the caller discards, or null. */
+    fun offer(next: PendingCut): PendingCut? = shown.getAndUpdate { next }
+
+    /** [cut] waits no more; false when it already did not (given up, or another in its place). */
+    fun close(cut: PendingCut): Boolean = shown.compareAndSet(cut, null)
+
+    /** Nothing waits from here on; what did, or null. */
+    fun take(): PendingCut? = shown.getAndUpdate { null }
 }
 
 /** Whether what begins with [head] may be a moving picture, by its content alone: the formats that are only ever one still picture go the photo's way, untouched. */

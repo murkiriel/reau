@@ -28,6 +28,8 @@ object WallpaperMigration {
             // The rider chose a picture meanwhile: nothing to carry over, nothing to tell.
             WallpaperStore.Outcome.Superseded -> null
             WallpaperStore.Outcome.Replaced -> null
+            // Never here: nobody cuts what is carried over, so a moving one comes as a failure (WallpaperIntake.take).
+            is WallpaperStore.Outcome.NeedsCut -> null
             WallpaperStore.Outcome.Done -> Result(REauSettings.OWN_CARD, null)
             is WallpaperStore.Outcome.Failed -> when {
                 outcome.problem == WallpaperProblem.NO_ROOM -> Result(cardImage, outcome.problem)

@@ -585,7 +585,7 @@
     <string name="speed_fps_title">Perfil por velocidade</string>
     <string name="speed_profile_info">Escolhe o perfil de vídeo pela velocidade da rota: até uns 55 km/h vale o A; a partir de uns 65 km/h, o B; entre os dois fica o que já estava. Só decide com uma rota ativa. Se o perfil por manobra pedir o B, o B vale.</string>
     <string name="card_title">Imagem para o painel</string>
-    <string name="card_info">O wallpaper é uma imagem, vídeo ou GIF que o painel mostra no lugar do Android Auto: adicione um ou escolha na galeria, use \"Ajustar a imagem\" para mover, dar zoom e girar, e marque um para fixar, ou mais para revezar. De vídeo ou GIF, o REau guarda os primeiros 30 segundos, sem som, com até 12 imagens por segundo, e repete. Tudo fica no celular; \"Voltar ao padrão\" traz de volta a estrada REau, que segue a hora e o seu clima, e mudanças chegam ao painel na hora.</string>
+    <string name="card_info">O wallpaper é uma imagem, vídeo ou GIF que o painel mostra no lugar do Android Auto: adicione um ou escolha na galeria, e marque um para fixar, ou mais para revezar. A foto é enquadrada em \"Ajustar a imagem\"; vídeo ou GIF (até 1 minuto, sem som, em repetição) é recortado e enquadrado na escolha, então escolha de novo para mudar. Tudo fica no celular; \"Voltar ao padrão\" traz de volta a estrada REau, que segue a hora e o seu clima, e mudanças chegam ao painel na hora.</string>
     <string name="debug_title">Depuração</string>
     <string name="debug_sub">Registros e gravações</string>
     <string name="stats_title">FPS e taxa do vídeo</string>
@@ -1416,7 +1416,7 @@
     <string name="wallpaper_interval_30s">30 s</string>
     <string name="wallpaper_interval_1m">1 min</string>
     <string name="wallpaper_interval_5m">5 min</string>
-    <string name="wallpaper_interval_help">As imagens marcadas se revezam no painel, uma depois da outra, sem efeito de transição. O tempo só conta enquanto o painel mostra o wallpaper.</string>
+    <string name="wallpaper_interval_help">As imagens marcadas se revezam no painel, uma depois da outra, sem efeito de transição; um vídeo toca até o fim antes da próxima. O tempo só conta enquanto o painel mostra o wallpaper.</string>
     <string name="action_card_pick_file">Escolher um arquivo</string>
     <string name="wallpaper_converting">Convertendo o vídeo… %1$d%%</string>
     <string name="wallpaper_badge_video">vídeo</string>
@@ -1492,4 +1492,18 @@
     <string name="brand_instagram_none">Nenhum app encontrado para abrir o Instagram.</string>
     <string name="trial_aa_high_res_title">Android Auto em alta resolução (experimental)</string>
     <string name="trial_aa_high_res_sub">Uma imagem mais nítida do Android Auto; o painel recebe o mesmo tamanho. Vale na próxima sessão do Android Auto.</string>
+    <string name="wallpaper_cut_title">Recortar o vídeo</string>
+    <string name="wallpaper_cut_loading">Abrindo o vídeo…</string>
+    <string name="wallpaper_cut_unreadable">O REau não conseguiu mostrar uma imagem deste vídeo. Volte e escolha outro.</string>
+    <string name="wallpaper_cut_note">Até 1 minuto, sem som, em repetição. Escolha o trecho e o enquadramento antes de guardar: para mudar depois, escolha o vídeo de novo.</string>
+    <string name="wallpaper_cut_length">Trecho: %1$s a %2$s (%3$d s)</string>
+    <string name="wallpaper_cut_range">Começo e fim do trecho</string>
+    <string name="wallpaper_cut_start">Começo</string>
+    <string name="wallpaper_cut_start_earlier">Começar um segundo antes</string>
+    <string name="wallpaper_cut_start_later">Começar um segundo depois</string>
+    <string name="wallpaper_cut_end">Fim</string>
+    <string name="wallpaper_cut_end_earlier">Terminar um segundo antes</string>
+    <string name="wallpaper_cut_end_later">Terminar um segundo depois</string>
+    <string name="wallpaper_cut_move">Mover o trecho inteiro</string>
+    <string name="wallpaper_cut_use">Usar</string>
 </resources>

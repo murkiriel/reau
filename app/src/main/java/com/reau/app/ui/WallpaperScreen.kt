@@ -36,6 +36,7 @@ import com.reau.app.R
 import com.reau.app.card.CardPainter
 import com.reau.app.card.WallpaperChanges
 import com.reau.app.card.WallpaperConversion
+import com.reau.app.card.WallpaperCutting
 import com.reau.app.card.WallpaperGallery
 import com.reau.app.card.WallpaperGalleryState
 import com.reau.app.card.WallpaperImaging
@@ -60,6 +61,9 @@ import kotlinx.coroutines.withContext
 @Composable
 fun WallpaperScreen(settings: REauSettings, actions: SettingsActions, onBack: () -> Unit) {
     val change: (REauSettings) -> Unit = { actions.onSettings(it.sanitized()) }
+    // A video or a GIF just chosen is cut before anything else is done here.
+    val cutting = WallpaperCutting.pending.collectAsStateWithLifecycle().value
+    if (cutting != null) return WallpaperCutScreen(cutting, actions)
     AppTheme {
         Column(Modifier.fillMaxSize()) {
             REauTopBar(stringResource(R.string.group_card), onBack, titleTag = "wallpaper_title")
@@ -84,13 +88,16 @@ private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, settingsA
     val gallery = remember { WallpaperImaging.galleryOf(context) }
     val state = rememberGalleryState(gallery).value
     val looked = state?.focus
+    // A moving picture is framed when it is chosen: there is no photo of it to adjust afterwards.
+    val version = WallpaperChanges.version.collectAsStateWithLifecycle().value
+    val moving by produceState(false, looked, version) { value = looked != null && withContext(Dispatchers.IO) { gallery.store(looked).hasMotion() } }
     val actions = listOfNotNull(
         RowAction(stringResource(R.string.action_card_pick), "card_pick", R.drawable.ic_ms_add_photo_alternate, onClick = settingsActions.onPickCardImage),
         // For what the system's photo picker does not show (a video of a format Android does not index as one).
         RowAction(stringResource(R.string.action_card_pick_file), "card_pick_file", R.drawable.ic_ms_folder_managed, onClick = settingsActions.onPickCardFile),
         // The editor works on the kept copy of the picture the rider is looking at (a photo he chose, or an example): the built-in grid has no photo to adjust.
         RowAction(stringResource(R.string.action_wallpaper_adjust), "card_adjust", R.drawable.ic_ms_crop, onClick = settingsActions.onAdjustCard)
-            .takeIf { looked != null },
+            .takeIf { looked != null && !moving },
         // Only a picture of the rider's own is removed; the examples are the app's.
         RowAction(stringResource(R.string.action_wallpaper_remove), "card_remove", R.drawable.ic_ms_delete, danger = true) {
             settingsActions.onGalleryDelete(looked!!)

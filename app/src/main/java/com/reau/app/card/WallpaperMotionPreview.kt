@@ -5,8 +5,6 @@ import android.os.SystemClock
 import com.reau.app.card.motion.MotionPack
 import com.reau.app.data.RideDiagnostics
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.isActive
 
 /** The movement in the wallpaper screen's preview: the picture the preview shows ([CardPainter.preview]), round and round, when it moves. */
 object WallpaperMotionPreview {
@@ -18,16 +16,16 @@ object WallpaperMotionPreview {
         return store?.takeIf { CardChoice.tries(image, it.hasPicture()).firstNotNullOfOrNull { entry -> entry.kind } == CardKind.OWN }
     }
 
-    /** Gives [show] each picture of the movement until the coroutine is cancelled; returns at once for a still picture. Off the main thread: it reads files, and may draw the pictures again. */
+    /** Gives [show] each picture of the movement until the coroutine is cancelled; returns at once for a still picture. Off the main thread: it reads files. */
     @Suppress("TooGenericExceptionCaught") // whatever a file or a decoder throws leaves the still preview
     suspend fun play(gallery: WallpaperGallery, image: String?, show: (Bitmap) -> Unit) {
         try {
             val store = storeOf(gallery, image)?.takeIf { it.hasMotion() } ?: return
-            val context = currentCoroutineContext()
-            val file = store.rebuildMotion { !context.isActive } ?: return
+            val file = store.motionFrames() ?: return
             MotionPack.Reader(file).use { reader ->
                 // A new bitmap for each picture: the one on the screen is never drawn into.
-                MotionPlayback<Bitmap>({ true }, { jpeg, _ -> WallpaperImaging.decodeMotionPicture(jpeg, null) }, show, SystemClock::elapsedRealtime).play(reader)
+                val fresh = { jpeg: ByteArray, _: Bitmap? -> WallpaperImaging.framePart(WallpaperImaging.decodeMotionPicture(jpeg, null)) }
+                MotionPlayback({ true }, fresh, show, SystemClock::elapsedRealtime).play(reader)
             }
         } catch (e: CancellationException) {
             throw e

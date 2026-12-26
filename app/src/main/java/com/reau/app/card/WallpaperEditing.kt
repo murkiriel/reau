@@ -62,7 +62,8 @@ object WallpaperEditing {
      */
     fun resultOf(outcome: WallpaperStore.Outcome, reach: () -> Reach): Result = when (outcome) {
         WallpaperStore.Outcome.Done, WallpaperStore.Outcome.Replaced -> Result.Saved(reach())
-        WallpaperStore.Outcome.Superseded -> Result.Failed(WallpaperProblem.MISSING)
+        // A save is never of a picture that still waits for its cut.
+        WallpaperStore.Outcome.Superseded, is WallpaperStore.Outcome.NeedsCut -> Result.Failed(WallpaperProblem.MISSING)
         is WallpaperStore.Outcome.Failed -> Result.Failed(outcome.problem)
     }
 
