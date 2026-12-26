@@ -1349,7 +1349,7 @@
     <string name="problem_card_draw">Le fond d\'écran n\'a pas pu être dessiné sur le tableau de bord, pas même l\'image par défaut. Réactivez-le ; si cela continue, redémarrez le téléphone.</string>
     <string name="wallpaper_problem_no_access">REau n\'a pas pu ouvrir cette image ou cette vidéo : Android a refusé l\'accès. Choisissez-la de nouveau.</string>
     <string name="wallpaper_problem_not_readable">REau n\'a pas pu lire cette image ou cette vidéo. Choisissez-en une autre.</string>
-    <string name="wallpaper_problem_unsupported">REau n\'a pas pu ouvrir cette image ou cette vidéo. Les vidéos AVI et FLV ne sont pas acceptées, ni ce que ce téléphone ne sait pas lire, et le fichier est peut-être endommagé. Choisissez-en un autre, par exemple un MP4.</string>
+    <string name="wallpaper_problem_unsupported">REau n\'a pas pu ouvrir cette image ou cette vidéo. Son format n\'est peut-être pas lu par REau ou par ce téléphone, ou le fichier est peut-être endommagé. Choisissez-en un autre, par exemple un MP4.</string>
     <string name="wallpaper_problem_too_big">Cette image ou cette vidéo est trop grande pour que REau l\'ouvre. Choisissez-en une plus petite.</string>
     <string name="wallpaper_problem_no_room">Il n\'y a pas assez de place sur le téléphone pour garder une copie de cette image ou de cette vidéo.</string>
     <string name="wallpaper_problem_change_not_saved">La modification n\'a pas pu être enregistrée : il n\'y a plus de place sur le téléphone.</string>

@@ -1377,7 +1377,7 @@
     <string name="problem_card_draw">No se pudo dibujar el fondo en el tablero, ni siquiera la imagen por defecto. Vuelve a encenderlo; si sigue, reinicia el teléfono.</string>
     <string name="wallpaper_problem_no_access">REau no pudo abrir esa imagen o ese video: Android negó el acceso. Elígelo de nuevo.</string>
     <string name="wallpaper_problem_not_readable">REau no pudo leer esa imagen o ese video. Elige otro archivo.</string>
-    <string name="wallpaper_problem_unsupported">REau no pudo abrir esa imagen o ese video. No se aceptan videos AVI ni FLV, ni lo que este teléfono no puede leer, y el archivo puede estar dañado. Elige otro, como un MP4.</string>
+    <string name="wallpaper_problem_unsupported">REau no pudo abrir esa imagen o ese video. Puede que REau o este teléfono no puedan leer su formato, o que el archivo esté dañado. Elige otro, como un MP4.</string>
     <string name="wallpaper_problem_too_big">Esa imagen o ese video es demasiado grande para que REau lo abra. Elige un archivo más pequeño.</string>
     <string name="wallpaper_problem_no_room">No hay espacio en el teléfono para guardar una copia de esa imagen o ese video.</string>
     <string name="wallpaper_problem_change_not_saved">No se pudo guardar el cambio: falta espacio en el teléfono.</string>

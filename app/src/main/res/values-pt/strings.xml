@@ -1376,7 +1376,7 @@
     <string name="problem_card_draw">Não foi possível desenhar o wallpaper no painel, nem a imagem padrão. Ligue de novo; se continuar, reinicie o celular.</string>
     <string name="wallpaper_problem_no_access">O REau não conseguiu abrir essa imagem ou esse vídeo: o Android negou o acesso. Escolha de novo.</string>
     <string name="wallpaper_problem_not_readable">O REau não conseguiu ler essa imagem ou esse vídeo. Escolha outro arquivo.</string>
-    <string name="wallpaper_problem_unsupported">O REau não conseguiu abrir essa imagem ou esse vídeo. Vídeos AVI e FLV não são aceitos, nem o que este celular não lê, e o arquivo pode estar danificado. Escolha outro, como um MP4.</string>
+    <string name="wallpaper_problem_unsupported">O REau não conseguiu abrir essa imagem ou esse vídeo. O formato pode não ser lido pelo REau ou por este celular, ou o arquivo pode estar danificado. Escolha outro, como um MP4.</string>
     <string name="wallpaper_problem_too_big">Essa imagem ou esse vídeo é grande demais para o REau abrir. Escolha um arquivo menor.</string>
     <string name="wallpaper_problem_no_room">Não há espaço no celular para guardar uma cópia dessa imagem ou desse vídeo.</string>
     <string name="wallpaper_problem_change_not_saved">Não deu para guardar a mudança: falta espaço no celular.</string>

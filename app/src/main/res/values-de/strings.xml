@@ -1344,7 +1344,7 @@
     <string name="problem_card_draw">Das Hintergrundbild ließ sich nicht auf dem Dashboard zeichnen, nicht einmal das Standardbild. Schalte es erneut ein; passiert es weiter, starte das Handy neu.</string>
     <string name="wallpaper_problem_no_access">REau konnte dieses Bild oder Video nicht öffnen: Android hat den Zugriff verweigert. Wähle es erneut aus.</string>
     <string name="wallpaper_problem_not_readable">REau konnte dieses Bild oder Video nicht lesen. Wähle ein anderes.</string>
-    <string name="wallpaper_problem_unsupported">REau konnte dieses Bild oder Video nicht öffnen. AVI- und FLV-Videos werden nicht akzeptiert, ebenso wenig, was dieses Handy nicht lesen kann, und die Datei könnte beschädigt sein. Wähle eine andere, zum Beispiel ein MP4.</string>
+    <string name="wallpaper_problem_unsupported">REau konnte dieses Bild oder Video nicht öffnen. Vielleicht kann REau oder dieses Handy das Format nicht lesen, oder die Datei ist beschädigt. Wähle eine andere, zum Beispiel ein MP4.</string>
     <string name="wallpaper_problem_too_big">Dieses Bild oder Video ist zu groß, als dass REau es öffnen könnte. Wähle ein kleineres.</string>
     <string name="wallpaper_problem_no_room">Auf dem Handy ist nicht genug Platz, um eine Kopie dieses Bildes oder Videos zu behalten.</string>
     <string name="wallpaper_problem_change_not_saved">Die Änderung konnte nicht gespeichert werden: Auf dem Handy fehlt Speicherplatz.</string>

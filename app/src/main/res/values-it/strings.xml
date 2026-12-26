@@ -1349,7 +1349,7 @@
     <string name="problem_card_draw">Non è stato possibile disegnare lo sfondo sul cruscotto, nemmeno l\'immagine predefinita. Riattivalo; se continua, riavvia il telefono.</string>
     <string name="wallpaper_problem_no_access">REau non ha potuto aprire quell\'immagine o quel video: Android ne ha rifiutato l\'accesso. Scegli di nuovo.</string>
     <string name="wallpaper_problem_not_readable">REau non ha potuto leggere quell\'immagine o quel video. Scegli un altro file.</string>
-    <string name="wallpaper_problem_unsupported">REau non ha potuto aprire quell\'immagine o quel video. I video AVI e FLV non sono accettati, né ciò che questo telefono non sa leggere, e il file potrebbe essere danneggiato. Scegline un altro, per esempio un MP4.</string>
+    <string name="wallpaper_problem_unsupported">REau non ha potuto aprire quell\'immagine o quel video. Forse REau o questo telefono non sanno leggere il suo formato, oppure il file è danneggiato. Scegline un altro, per esempio un MP4.</string>
     <string name="wallpaper_problem_too_big">Quell\'immagine o quel video è troppo grande perché REau lo apra. Scegli un file più piccolo.</string>
     <string name="wallpaper_problem_no_room">Non c\'è abbastanza spazio sul telefono per tenere una copia di quell\'immagine o di quel video.</string>
     <string name="wallpaper_problem_change_not_saved">Non è stato possibile salvare la modifica: manca spazio sul telefono.</string>
