@@ -63,7 +63,7 @@ class MovingWallpaperIsWiredTest {
         assertTrue(follow, "riderVideo.forMovingWallpaper(fps, contain)" in follow && "loops.replace { live.newLoop(it) }" in follow)
         assertTrue("a new pace of the rider's keeps the movement's", "videoSettings = riderVideo.forMovingWallpaper(motionFps, motionContained)" in live)
         val marked = live.between("private fun markedMotionFps(): Int? {", "\n    }\n")
-        assertTrue(marked, "cardImage != REauSettings.OWN_CARD) return null" in marked && "gallery.playlist()" in marked && "MotionPace::of" in marked)
+        assertTrue(marked, "cardImage != REauSettings.OWN_CARD) return null" in marked && "gallery.playlist()" in marked && "MotionStreamPace::of" in marked)
     }
 
     @Test

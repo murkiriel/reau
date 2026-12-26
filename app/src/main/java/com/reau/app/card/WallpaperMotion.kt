@@ -98,35 +98,8 @@ object WallpaperCutting {
     fun take(): PendingCut? = shown.getAndUpdate { null }
 }
 
-/** Whether what begins with [head] may be a moving picture, by its content alone: the formats that are only ever one still picture go the photo's way, untouched. */
-object MotionSniff {
-    /** The bytes looked at. */
-    const val HEAD = 4096
-
-    private val STILL_BRANDS = setOf("heic", "heix", "heim", "heis", "mif1", "miaf", "avif", "MiHE", "MiHB")
-
-    // WebP says in its extended header whether it moves.
-    private const val WEBP_FLAGS_AT = 20
-    private const val WEBP_ANIMATION = 0x02
-
-    fun mayMove(head: ByteArray): Boolean {
-        fun at(offset: Int, mark: String) = head.size >= offset + mark.length && mark.indices.all { head[offset + it] == mark[it].code.toByte() }
-        return when {
-            head.size < 4 -> false
-            // JPEG, BMP and TIFF (the camera's raw files among them).
-            at(0, "\u00FF\u00D8\u00FF") || at(0, "BM") || at(0, "II*\u0000") || at(0, "MM\u0000*") -> false
-            // A PNG moves only with an animation control chunk.
-            at(0, "\u0089PNG") -> "acTL" in String(head, Charsets.ISO_8859_1)
-            at(0, "RIFF") && at(8, "WEBP") -> at(12, "VP8X") && head.size > WEBP_FLAGS_AT && head[WEBP_FLAGS_AT].toInt() and WEBP_ANIMATION != 0
-            at(4, "ftyp") -> head.size < 12 || String(head, 8, 4, Charsets.ISO_8859_1) !in STILL_BRANDS
-            // GIF, Matroska, AVI and everything else: the reader says whether it moves.
-            else -> true
-        }
-    }
-}
-
 /** The pace a moving wallpaper asks of the video to the dash, from the time between its pictures. */
-object MotionPace {
+object MotionStreamPace {
     /** The pictures a second of a pack [frameMs] apart, as a pace of the stream (even, not under its floor) and never over [MotionLimits.FPS]. */
     fun of(frameMs: Int): Int {
         val rate = (MS_PER_SECOND / frameMs.coerceAtLeast(1)).roundToInt()

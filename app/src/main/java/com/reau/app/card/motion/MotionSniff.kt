@@ -27,6 +27,23 @@ object MotionSniff {
     private const val TS_PACKET = 188
     private const val TS_SYNC = 0x47.toByte()
 
+    // WebP says in its extended header whether it moves.
+    private const val WEBP_FLAGS_AT = 20
+    private const val WEBP_ANIMATION = 0x02
+
+    /**
+     * Whether what begins with [head] may be a moving picture: what the store asks before it gives a choice the larger limits and hands it to the reader. The formats that are only ever one
+     * still picture, a WebP with no animation among them, go the photo's way, untouched.
+     */
+    fun mayMove(head: ByteArray): Boolean = when (kind(head)) {
+        MotionKind.STILL -> false
+        MotionKind.WEBP -> head.says(12, "VP8X") && head.size > WEBP_FLAGS_AT && head[WEBP_FLAGS_AT].toInt() and WEBP_ANIMATION != 0
+        else -> head.size >= MIN_HEAD
+    }
+
+    /** Fewer bytes than this are no picture at all. */
+    private const val MIN_HEAD = 4
+
     fun kind(head: ByteArray): MotionKind = when {
         head.says(0, "GIF87a") || head.says(0, "GIF89a") -> MotionKind.GIF
         head.says(0, "RIFF") && head.says(8, "WEBP") -> MotionKind.WEBP

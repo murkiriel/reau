@@ -21618,7 +21618,7 @@ _MOVWIRE = ["MovingWallpaperIsWiredTest"]
 MUTATIONS += [
     ("Movimento: celular cheio ainda copia o vídeo", _MS, "if (freeBytes() < ROOM_TO_LEAVE) throw", "if (freeBytes() < 0L) throw", _MOVSTORE),
     ("Movimento: o vídeo tem o prazo de uma foto", MAIN + "card/WallpaperPick.kt", "if (moving.get()) movingTimeoutMs else timeoutMs", "timeoutMs", _MOVSTORE),
-    ("Movimento: uma foto passa pelo decodificador", MAIN + "card/WallpaperMotion.kt", 'at(0, "\\u00FF\\u00D8\\u00FF") || ', "", ["WallpaperMotionStoreTest", "MotionSniffTest"]),
+    ("Movimento: uma foto passa pelo decodificador", MAIN + "card/motion/MotionSniff.kt", "MotionKind.STILL -> false\n        MotionKind.WEBP", "MotionKind.STILL -> true\n        MotionKind.WEBP", ["WallpaperMotionStoreTest", "MotionSniffTest"]),
     ("Movimento: atrasado, acumula em vez de pular", _MP, "at = due\n", "at++\n", ["WallpaperMovieTest"]),
     ("Movimento: anda sem o vídeo ir ao painel", _MP, "if (!showing()) {", "if (false) {", ["WallpaperMovieTest"]),
     ("Movimento: parado, ainda desenha", _MM, "        it.turn.abandon()\n        it.job?.cancel()\n", "", ["WallpaperMovieTest"]),

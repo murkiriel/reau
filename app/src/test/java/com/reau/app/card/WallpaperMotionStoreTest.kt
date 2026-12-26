@@ -190,6 +190,15 @@ class WallpaperMotionStoreTest {
     }
 
     @Test
+    fun `a cut that gives less than two pictures is said, never kept as a photo of the first one`() {
+        val store = store()
+        store.import(source("\u00FF\u00D8\u00FF photo"))
+        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.UNSUPPORTED), store.keep("video:1"))
+        assertTrue(store.originalFile.readText().endsWith(" photo"))
+        assertFalse(store.hasMotion())
+    }
+
+    @Test
     fun `with nothing waiting there is nothing to convert`() {
         assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.MISSING), store().convert(cut, WallpaperParams.DEFAULT))
         assertEquals(0, decoder.decoded)

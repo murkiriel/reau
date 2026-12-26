@@ -7,34 +7,31 @@ import android.net.Network
 import android.os.PowerManager
 import android.os.StatFs
 import com.reau.app.R
+import com.reau.app.aa.AaCommand
 import com.reau.app.aa.AaConfig
-import com.reau.app.aa.AaLog
 import com.reau.app.aa.AaLinkState
+import com.reau.app.aa.AaLog
 import com.reau.app.aa.AaReceiver
 import com.reau.app.aa.JoystickBindings
 import com.reau.app.aa.JoystickMap
-import com.reau.app.phone.PhoneCalls
-import com.reau.app.phone.PhoneVoice
-import com.reau.app.aa.VoiceSource
-import com.reau.app.phone.CallState
-import com.reau.app.aa.AaCommand
 import com.reau.app.aa.NavGuidance
+import com.reau.app.aa.VoiceSource
 import com.reau.app.card.CardChoice
 import com.reau.app.card.CardPainter
 import com.reau.app.card.CardShow
-import com.reau.app.card.MotionPace
+import com.reau.app.card.MotionStreamPace
 import com.reau.app.card.RoadWallpaper
 import com.reau.app.card.WallpaperChanges
 import com.reau.app.card.WallpaperExamples
 import com.reau.app.card.WallpaperFailure
 import com.reau.app.card.WallpaperGallery
+import com.reau.app.card.WallpaperImaging
 import com.reau.app.card.WallpaperNotice
 import com.reau.app.card.WallpaperNoticeEpisode
 import com.reau.app.card.WallpaperOverlays
 import com.reau.app.card.WallpaperProblem
 import com.reau.app.card.WallpaperSlideLoop
 import com.reau.app.card.WallpaperSlideshow
-import com.reau.app.card.WallpaperImaging
 import com.reau.app.dash.ActionEchoText
 import com.reau.app.dash.DashPairing
 import com.reau.app.dash.DashPorts
@@ -48,30 +45,33 @@ import com.reau.app.dash.nav.AaManeuvers
 import com.reau.app.dash.nav.DrivingSide
 import com.reau.app.dash.nav.DrivingSideSource
 import com.reau.app.data.RideDiagnostics
+import com.reau.app.phone.CallState
+import com.reau.app.phone.PhoneCalls
+import com.reau.app.phone.PhoneVoice
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
-import com.reau.app.video.AaMargins
 import com.reau.app.stream.VideoLoop
+import com.reau.app.video.AaMargins
 import com.reau.app.video.DashCompositor
 import com.reau.app.video.DashGlass
 import com.reau.app.video.FrameFit
 import com.reau.app.video.PhonePreview
 import com.reau.app.video.RectPx
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.channels.consumeEach
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.File
 
 /**
  * The real sides of the projection, all inside the service:
@@ -1518,7 +1518,7 @@ internal class LiveSides(
     }
 
     /**
-     * With a moving picture marked, the stream to the dash takes its pace (the fastest of the marked ones, [MotionPace]) at the rider's bitrate, and the big frames are contained; with none, the
+     * With a moving picture marked, the stream to the dash takes its pace (the fastest of the marked ones, [MotionStreamPace]) at the rider's bitrate, and the big frames are contained; with none, the
      * pace is the rider's again. A running stream starts again with what changed; with no moving picture ever marked nothing is touched.
      */
     private fun followMotion() {
@@ -1560,7 +1560,7 @@ internal class LiveSides(
     private fun markedMotionFps(): Int? {
         if (SettingsStore.open(appContext).load().cardImage != REauSettings.OWN_CARD) return null
         val gallery = WallpaperImaging.galleryOf(appContext)
-        return gallery.playlist().mapNotNull { gallery.store(it).motionPace()?.first }.map(MotionPace::of).maxOrNull()
+        return gallery.playlist().mapNotNull { gallery.store(it).motionPace()?.first }.map(MotionStreamPace::of).maxOrNull()
     }
 
     /** The card cannot be shown at all: said in the ride log and on the screen, and the projection ends there (it would wait for ever for a picture that does not come). */

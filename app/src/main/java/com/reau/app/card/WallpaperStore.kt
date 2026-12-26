@@ -7,6 +7,7 @@ import com.reau.app.card.motion.MotionInfo
 import com.reau.app.card.motion.MotionLimits
 import com.reau.app.card.motion.MotionPack
 import com.reau.app.card.motion.MotionProbe
+import com.reau.app.card.motion.MotionSniff
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.IOException
@@ -264,8 +265,8 @@ class WallpaperStore(
     }
 
     private fun headOf(input: BufferedInputStream): ByteArray {
-        input.mark(MotionSniff.HEAD)
-        val head = ByteArray(MotionSniff.HEAD)
+        input.mark(MotionSniff.HEAD_BYTES)
+        val head = ByteArray(MotionSniff.HEAD_BYTES)
         var n = 0
         while (n < head.size) {
             val read = input.read(head, n, head.size - n)

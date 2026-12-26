@@ -1337,7 +1337,7 @@
     <string name="problem_card_draw">Wallpaper tidak dapat digambar di dasbor, bahkan gambar default pun tidak. Aktifkan lagi; jika terus terjadi, mulai ulang ponsel.</string>
     <string name="wallpaper_problem_no_access">REau could not open that picture or video: Android refused access to it. Choose it again.</string>
     <string name="wallpaper_problem_not_readable">REau could not read that picture or video. Choose another one.</string>
-    <string name="wallpaper_problem_unsupported">REau could not open that picture or video: this phone does not accept its format, or the file is damaged. Choose another one.</string>
+    <string name="wallpaper_problem_unsupported">REau could not open that picture or video. AVI and FLV videos are not accepted, nor what this phone cannot read, and the file may be damaged. Choose another one, such as an MP4.</string>
     <string name="wallpaper_problem_too_big">That picture or video is too large for REau to open. Choose a smaller one.</string>
     <string name="wallpaper_problem_no_room">There is not enough room on the phone to keep a copy of that picture or video.</string>
     <string name="wallpaper_problem_change_not_saved">Perubahan tidak dapat disimpan: ruang di ponsel tidak cukup.</string>

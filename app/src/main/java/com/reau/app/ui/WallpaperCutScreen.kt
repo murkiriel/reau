@@ -231,6 +231,8 @@ private fun covering(picture: Bitmap, params: WallpaperParams): WallpaperParams 
 /** The piece of the video: its strip of small pictures, the two handles, the moving of the whole piece, and steps of a second, which a screen reader can use. */
 @Composable
 private fun TrimControls(source: String, trim: WallpaperTrim, onTrim: (WallpaperTrim) -> Unit, pictureAt: (Long) -> Bitmap?) {
+    // A video that does not say its length is taken from its beginning: there is no piece to tell.
+    if (trim.totalMs <= 0L) return
     val length = stringResource(
         R.string.wallpaper_cut_length, clockText(trim.startMs), clockText(trim.endMs), ((trim.lengthMs + STEP_MS / 2) / STEP_MS).toInt(),
     )
