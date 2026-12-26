@@ -28,7 +28,7 @@ data class WallpaperSource(
         "address=${address?.takeIf { '\n' !in it && '\r' !in it }.orEmpty()}",
         "start=$startMs",
         "length=$lengthMs",
-        "frame=${params.serialized()}",
+        "frame=" + params.serialized(),
     ).joinToString("\n")
 
     override fun toString(): String = "WallpaperSource($kind, $startMs+$lengthMs ms)"

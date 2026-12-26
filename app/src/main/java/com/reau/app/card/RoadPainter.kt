@@ -13,6 +13,7 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.get
 import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -81,7 +82,7 @@ internal object RoadPainter {
         val away = (spot.radius + SKY_AT).roundToInt()
         val (x, y) = spot.x.roundToInt() to spot.y.roundToInt()
         val around = listOf(x - away to y, x + away to y, x to y - away, x to y + away)
-        return around.map { (px, py) -> picture.getPixel(px, py) }.minBy(ColorUtils::calculateLuminance)
+        return around.map { (px, py) -> picture[px, py] }.minBy(ColorUtils::calculateLuminance)
     }
 
     private fun glow(moon: RoadMoon, spot: MoonSpot) = Paint().apply {
@@ -114,7 +115,7 @@ internal object RoadPainter {
     private const val SKY_ROW = 160
 
     private fun haze(canvas: Canvas, drawn: Bitmap, level: Int) {
-        val sky = drawn.getPixel(CENTRE.toInt(), SKY_ROW)
+        val sky = drawn[CENTRE.toInt(), SKY_ROW]
         val dark = ColorUtils.calculateLuminance(sky).let { if (it < 0.05) 0.45f else 0f }
         val color = ColorUtils.blendARGB(ColorUtils.blendARGB(sky, DUST, 0.5f), Color.BLACK, dark)
         val alpha = HAZE_ALPHA[level]
