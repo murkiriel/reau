@@ -1,11 +1,17 @@
 package com.reau.app.card
 
+import com.reau.app.card.motion.MotionDecoder
+import com.reau.app.card.motion.MotionInfo
+import com.reau.app.card.motion.MotionLimits
+import com.reau.app.card.motion.MotionPack
+import java.io.BufferedInputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -17,6 +23,9 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * Choosing a picture [import]s it at that moment, off the main thread: the source is copied (no more than [WallpaperFrame.MAX_SOURCE_BYTES]), reduced and drawn into temporary
  * files, and only when all of it worked do they take the place of the old ones. A failure leaves what was kept as it was.
+ *
+ * A moving picture ([decoder] says which) keeps two files more: [motionSourceFile], what the decoder made of it (a [MotionPack]), and [motionFramesFile], the same pictures already drawn on the frame as
+ * [paramsFile] says, with a note of the parameters and source they belong to. [originalFile] and [frameFile] are its first picture, so whatever fails leaves a still picture.
  * [imaging] is the part that needs Android (decoding, drawing), so the rest is tested on the JVM.
  */
 @Suppress("TooManyFunctions") // the kept files' whole life (choose, edit, draw again, clear), each a short function around one lock
@@ -29,6 +38,10 @@ class WallpaperStore(
     private val midEdit: () -> Unit = {},
     /** Only for a test: how the copy of the earlier parameters is made (one that fails in the middle leaves part of the copy behind). */
     private val copyFile: (from: File, to: File) -> Unit = { from, to -> from.copyTo(to, overwrite = true) },
+    /** Reads a moving picture (null: everything is a still photo). */
+    private val decoder: MotionDecoder? = null,
+    /** The room left where the copy is kept. */
+    private val freeBytes: () -> Long = { dir.usableSpace },
 ) {
     interface Imaging {
         /** What was read of the source and kept: its [mime] type, its size and the size kept. */
@@ -39,7 +52,15 @@ class WallpaperStore(
 
         /** Draws the dash's frame from [original] into [frame] (a PNG of 526×300: the picture placed, toned and softened as [params] say, black around it and beyond the glass). */
         fun drawFrame(original: File, frame: File, params: WallpaperParams)
+
+        /**
+         * One picture of a moving wallpaper ([jpeg], upright) drawn on the frame as [params] say, as a JPEG of 526×300, softened by [blur] (null: by what the picture needs, as a photo; the answer
+         * says by how much, so that the other pictures get the same).
+         */
+        fun drawMotionPicture(jpeg: ByteArray, params: WallpaperParams, blur: Double?): MotionPicture = throw UnsupportedOperationException("no moving picture is drawn here")
     }
+
+    class MotionPicture(val jpeg: ByteArray, val blur: Double)
 
     sealed interface Outcome {
         data object Done : Outcome
@@ -58,6 +79,9 @@ class WallpaperStore(
      */
     private class Folder(val dir: File) {
         val swap = Any()
+
+        /** One drawing of the moving pictures at a time: who waited finds them drawn. */
+        val drawing = Any()
         val temps = AtomicLong()
         val chosen = AtomicLong()
         val live: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -102,6 +126,9 @@ class WallpaperStore(
     val originalFile = File(dir, ORIGINAL)
     val frameFile = File(dir, FRAME)
     val paramsFile = File(dir, PARAMS)
+    val motionSourceFile = File(dir, MOTION_SOURCE)
+    val motionFramesFile = File(dir, MOTION_FRAMES)
+    private val motionOfFile = File(dir, MOTION_OF)
 
     /** Exists only while an edit is swapping its two files in (and after a process died in the middle of it): the frame in place may not be the one of the parameters in place. */
     private val pendingFile = File(dir, PENDING)
@@ -119,24 +146,27 @@ class WallpaperStore(
      * Takes the picture [open] gives (the system's picker answer, read at once) into the copy kept here. [Outcome.Done] when it is kept; [Outcome.Failed] with why when it is not, nothing
      * changed. Meant for a thread of its own (it reads and decodes a photo). The source is read and decoded OUTSIDE the lock, into temporary files of its own: a provider that
      * stalls holds no monitor, so the ride's reading of the frame and the "back to default" go on; only the swap of the files is under [swap].
+     * What may be a moving picture (by its content, [MotionSniff]) is converted here too, with [watch] told how it goes and asked whether to go on.
      */
     @Suppress("TooGenericExceptionCaught") // whatever a provider or a decoder throws is one outcome: the picture was not taken
-    fun import(open: () -> InputStream?, choice: Long = beginChoice()): Outcome {
+    fun import(open: () -> InputStream?, choice: Long = beginChoice(), watch: ImportWatch = ImportWatch.NONE): Outcome {
         val start = clockNs()
-        val incoming = folder.temp(INCOMING)
-        val original = folder.temp(ORIGINAL + TEMP)
-        val frame = folder.temp(FRAME + TEMP)
+        val work = Work()
+        val givenUp = { watch.cancelled || folder.chosen.get() != choice }
         return try {
             makeFolder()
-            val bytes = copyLimited(open() ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE), incoming)
-            val info = imaging.keepOriginal(incoming, original)
-            imaging.drawFrame(original, frame, WallpaperParams.DEFAULT)
-            // Both are there before either takes its place: a half of a new picture never stands beside the other half of the old.
-            if (original.length() == 0L || frame.length() == 0L) throw IOException("the copy or the frame is empty")
-            if (!swapIn(choice, original, frame)) return Outcome.Superseded
-            val took = (clockNs() - start) / NS_PER_MS
-            log("wallpaper: kept ${info.mime} ${info.width}x${info.height} (${bytes / 1024} KiB) as ${info.keptW}x${info.keptH}, $took ms")
-            Outcome.Done
+            val (bytes, mayMove) = copy(open() ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE), work.incoming, watch, givenUp)
+            val motion = if (mayMove) decoder?.decode(work.incoming, work.pack, givenUp) { watch.progress(it * DECODING_SHARE / FULL) } else null
+            val info = keepFirst(work, motion, bytes)
+            if (motion != null) {
+                drawMotion(work.pack, work.drawn, WallpaperParams.DEFAULT, givenUp) { watch.progress(DECODING_SHARE + it * (FULL - DECODING_SHARE) / FULL) }
+            }
+            val kept = !(mayMove && watch.cancelled) && swapIn(choice, work.original, work.frame, motion?.let { work.pack to work.drawn })
+            if (kept) log(keptLine(info, motion, bytes, (clockNs() - start) / NS_PER_MS))
+            if (kept) Outcome.Done else Outcome.Superseded
+        } catch (_: CancellationException) {
+            log("wallpaper: the choice was given up while it was converted")
+            Outcome.Superseded
         } catch (e: Exception) {
             val problem = WallpaperProblems.ofChoosing(e)
             log("wallpaper: the picture was not kept ($problem, ${e.javaClass.simpleName}), ${(clockNs() - start) / NS_PER_MS} ms")
@@ -145,8 +175,161 @@ class WallpaperStore(
             log("wallpaper: the picture was not kept (${WallpaperProblem.TOO_BIG}, ${e.javaClass.simpleName})")
             Outcome.Failed(WallpaperProblem.TOO_BIG)
         } finally {
-            listOf(incoming, original, frame).forEach(folder::drop)
+            work.all.forEach(folder::drop)
         }
+    }
+
+    /** The temporary files of one taking. */
+    private inner class Work {
+        val incoming = folder.temp(INCOMING)
+        val original = folder.temp(ORIGINAL + TEMP)
+        val frame = folder.temp(FRAME + TEMP)
+        val pack = folder.temp(MOTION_SOURCE + TEMP)
+        val drawn = folder.temp(MOTION_FRAMES + TEMP)
+        val first = folder.temp(INCOMING)
+        val all get() = listOf(incoming, original, frame, pack, drawn, first)
+    }
+
+    // The still picture of what was taken, ready to be swapped in: the photo itself, or the first picture of what moves.
+    private fun keepFirst(work: Work, motion: MotionInfo?, bytes: Long): Imaging.Info {
+        val from = if (motion == null) {
+            // A moving format with one picture only is a photo, with a photo's limit.
+            if (bytes > WallpaperFrame.MAX_SOURCE_BYTES) throw WallpaperFailure(WallpaperProblem.TOO_BIG)
+            work.incoming
+        } else {
+            work.first.also { first -> MotionPack.Reader(work.pack).use { first.writeBytes(it.jpeg(0)) } }
+        }
+        val info = imaging.keepOriginal(from, work.original)
+        imaging.drawFrame(work.original, work.frame, WallpaperParams.DEFAULT)
+        // Both are there before either takes its place: a half of a new picture never stands beside the other half of the old.
+        if (work.original.length() == 0L || work.frame.length() == 0L) throw IOException("the copy or the frame is empty")
+        return info
+    }
+
+    private fun keptLine(info: Imaging.Info, motion: MotionInfo?, bytes: Long, took: Long): String = if (motion == null) {
+        "wallpaper: kept ${info.mime} ${info.width}x${info.height} (${bytes / 1024} KiB) as ${info.keptW}x${info.keptH}, $took ms"
+    } else {
+        "wallpaper: kept ${motion.mime} ${motion.width}x${motion.height} (${bytes / 1024} KiB) as a moving picture of ${motion.keptW}x${motion.keptH}, ${motion.frames} pictures" +
+            (if (motion.cut) " (only the first ${MotionLimits.MAX_MS / 1000} s)" else "") + ", read by ${motion.route}, $took ms"
+    }
+
+    // The source into [to]: a photo up to its own limit; what may move up to the larger one, with the phone's room looked at before and as it grows. The size, and whether it may move.
+    private fun copy(input: InputStream, to: File, watch: ImportWatch, givenUp: () -> Boolean): Pair<Long, Boolean> {
+        if (decoder == null) return copyLimited(input, to) to false
+        return BufferedInputStream(input).use { from ->
+            val mayMove = MotionSniff.mayMove(headOf(from))
+            if (mayMove) watch.moving()
+            to.outputStream().use { out -> (if (mayMove) copyMoving(from, out, givenUp) else copyUpTo(from, out)) to mayMove }
+        }
+    }
+
+    private fun headOf(input: BufferedInputStream): ByteArray {
+        input.mark(MotionSniff.HEAD)
+        val head = ByteArray(MotionSniff.HEAD)
+        var n = 0
+        while (n < head.size) {
+            val read = input.read(head, n, head.size - n)
+            if (read <= 0) break
+            n += read
+        }
+        input.reset()
+        return head.copyOf(n)
+    }
+
+    private fun copyMoving(from: InputStream, out: OutputStream, givenUp: () -> Boolean): Long {
+        val buffer = ByteArray(BUFFER)
+        var total = 0L
+        var lookAt = 0L
+        while (true) {
+            if (givenUp()) throw CancellationException()
+            if (total >= lookAt) {
+                if (freeBytes() < ROOM_TO_LEAVE) throw WallpaperFailure(WallpaperProblem.NO_ROOM)
+                lookAt = total + ROOM_LOOK_EVERY
+            }
+            val n = from.read(buffer)
+            if (n < 0) return total
+            total += n
+            if (total > MotionLimits.MAX_SOURCE_BYTES) throw WallpaperFailure(WallpaperProblem.TOO_BIG)
+            out.write(buffer, 0, n)
+        }
+    }
+
+    // Each picture of [source] drawn as [params] say into [to], one at a time. The softening is the one the middle picture needs, the same for all, so the movement does not flicker.
+    private fun drawMotion(source: File, to: File, params: WallpaperParams, givenUp: () -> Boolean, progress: (Int) -> Unit) {
+        MotionPack.Reader(source).use { reader ->
+            val blur = imaging.drawMotionPicture(reader.jpeg(reader.count / 2), params, null).blur
+            MotionPack.Writer(to, reader.frameMs).use { writer ->
+                for (i in 0 until reader.count) {
+                    if (givenUp()) throw CancellationException()
+                    writer.add(imaging.drawMotionPicture(reader.jpeg(i), params, blur).jpeg)
+                    progress((i + 1) * FULL / reader.count)
+                }
+                writer.finish()
+            }
+        }
+    }
+
+    /** Whether the kept picture moves. */
+    fun hasMotion(): Boolean = motionSourceFile.length() > 0L
+
+    /** The time between the pictures of the movement, in ms; null when there is none (or its file does not open). */
+    fun motionFrameMs(): Int? = if (!hasMotion()) null else runCatching { MotionPack.Reader(motionSourceFile).use { it.frameMs } }.getOrNull()
+
+    /** The pictures of the movement as the parameters in place say; null when there are none or they were drawn for others. */
+    fun motionFrames(): File? = synchronized(folder.swap) {
+        motionFramesFile.takeIf {
+            hasMotion() && it.length() > 0L && !pendingFile.exists() && runCatching { motionOfFile.readText() }.getOrNull() == motionStamp(params())
+        }
+    }
+
+    /**
+     * [motionFrames], drawn again from the decoder's pictures when they are not the ones of the parameters in place (the rider adjusted the picture); null when there is no movement, it could not be
+     * drawn, or [cancelled] said to stop. It draws every picture: not for the main thread. The drawing is outside the lock of the swap, as [rebuildFrame]'s.
+     */
+    fun rebuildMotion(cancelled: () -> Boolean = { false }): File? {
+        if (!hasMotion()) return null
+        return motionFrames() ?: if (rebuildFrame()) synchronized(folder.drawing) { motionFrames() ?: redrawMotion(cancelled) } else null
+    }
+
+    @Suppress("TooGenericExceptionCaught") // as in import
+    private fun redrawMotion(cancelled: () -> Boolean): File? {
+        val seen = synchronized(folder.swap) { folder.revision }
+        val params = params()
+        val drawn = folder.temp(MOTION_FRAMES + TEMP)
+        try {
+            drawMotion(motionSourceFile, drawn, params, cancelled) {}
+            synchronized(folder.swap) {
+                if (folder.revision == seen) {
+                    motionOfFile.delete()
+                    replace(drawn, motionFramesFile)
+                    noteMotion(params)
+                    log("wallpaper: the moving picture was drawn again")
+                }
+            }
+        } catch (_: CancellationException) {
+            // Nobody wants it any more.
+        } catch (e: Exception) {
+            log("wallpaper: the moving picture could not be drawn (${e.javaClass.simpleName}), the still one stays")
+        } catch (e: OutOfMemoryError) {
+            log("wallpaper: the moving picture could not be drawn (${e.javaClass.simpleName}), the still one stays")
+        } finally {
+            folder.drop(drawn)
+        }
+        return motionFrames()
+    }
+
+    private fun motionStamp(params: WallpaperParams): String = "${params.serialized()}\n${motionSourceFile.length()}\n${motionFramesFile.length()}"
+
+    // Under [swap]. A note that cannot be written (no room) leaves the pictures to be drawn again, not the choice to fail.
+    private fun noteMotion(params: WallpaperParams) {
+        runCatching { motionOfFile.writeText(motionStamp(params)) }
+    }
+
+    // Under [swap]. The note goes first: pictures with no note are never shown.
+    private fun dropMotion() {
+        motionOfFile.delete()
+        motionFramesFile.delete()
+        motionSourceFile.delete()
     }
 
     // The app's own folder that cannot be made is the phone's room, not the picture (the file inside it would only say it was not found).
@@ -156,14 +339,21 @@ class WallpaperStore(
     }
 
     // The files of [choice] take their place only if it is still the latest choice made: one that was passed by while it was being read leaves the later one's frame alone.
-    private fun swapIn(choice: Long, original: File, frame: File): Boolean = synchronized(folder.swap) {
+    private fun swapIn(choice: Long, original: File, frame: File, motion: Pair<File, File>?): Boolean = synchronized(folder.swap) {
         (choice == folder.chosen.get()).also { latest ->
             if (latest) {
+                // The movement of the picture before goes first: a process that dies from here on leaves a still picture, never the movement of another.
+                dropMotion()
                 replace(original, originalFile)
                 replace(frame, frameFile)
                 // A photo just chosen is placed whole; what the editor saved of the one before is not its.
                 paramsFile.delete()
                 pendingFile.delete()
+                motion?.let { (source, drawn) ->
+                    replace(source, motionSourceFile)
+                    replace(drawn, motionFramesFile)
+                    noteMotion(WallpaperParams.DEFAULT)
+                }
                 folder.applied = choice
                 folder.revision++
                 WallpaperChanges.bump()
@@ -231,6 +421,7 @@ class WallpaperStore(
             frameFile.delete()
             paramsFile.delete()
             pendingFile.delete()
+            dropMotion()
             folder.applied = folder.chosen.incrementAndGet()
             folder.revision++
             WallpaperChanges.bump()
@@ -360,6 +551,17 @@ class WallpaperStore(
         const val FRAME = "frame.png"
         const val PARAMS = "params.txt"
         private const val PENDING = "edit.pending"
+        const val MOTION_SOURCE = "motion.src"
+        const val MOTION_FRAMES = "motion.frames"
+        private const val MOTION_OF = "motion.of"
+
+        /** The room a moving picture's copy never takes from the phone, and how often it is looked at. */
+        private const val ROOM_TO_LEAVE = 100L * 1024 * 1024
+        private const val ROOM_LOOK_EVERY = 8L * 1024 * 1024
+
+        /** Of the progress shown, the share of the reading; the rest is the drawing. */
+        private const val DECODING_SHARE = 70
+        private const val FULL = 100
         private const val STATE_TAKEN = 0
         private const val STATE_REPLACED = 1
         private const val STATE_GONE = 2

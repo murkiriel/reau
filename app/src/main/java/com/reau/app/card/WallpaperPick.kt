@@ -2,9 +2,18 @@ package com.reau.app.card
 
 import com.reau.app.settings.REauSettings
 import java.io.InputStream
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** What the settings and the screen become after the rider chose a picture for the wallpaper. */
 object WallpaperPick {
+    /** What the system's file picker offers: pictures and videos, and the kinds Android often does not know as a video. */
+    val FILE_TYPES = arrayOf(
+        "image/*", "video/*", "application/x-matroska", "video/x-msvideo", "application/ogg", "application/mxf", "application/vnd.rn-realmedia", "application/octet-stream",
+    )
+
+    /** The longest a moving picture's copy and conversion are waited for. */
+    const val MOVING_TIMEOUT_MS = 5 * 60_000L
+
     /** The [cardImage] to keep and the [problem] to say (null: clear what was said before). */
     data class Applied(val cardImage: String?, val problem: WallpaperProblem?)
 
@@ -23,16 +32,26 @@ object WallpaperPick {
      * The picture [open] gives, taken into [store] in no more than [timeoutMs]: a provider that stalls ends in [WallpaperProblem.CHOICE_TOO_SLOW] and that choice, and only it, is given up
      * in the store, so that if the provider wakes up later its picture does not take the place of the rider's. The choice of a picture and the carrying over of an old one both go by here.
      */
-    fun importBounded(store: WallpaperStore, timeoutMs: Long, open: () -> InputStream?): WallpaperStore.Outcome {
+    fun importBounded(
+        store: WallpaperStore, timeoutMs: Long, watch: ImportWatch = ImportWatch.NONE, movingTimeoutMs: Long = MOVING_TIMEOUT_MS, open: () -> InputStream?,
+    ): WallpaperStore.Outcome {
         val choice = store.beginChoice()
-        val outcome = bounded(timeoutMs) { store.import(open, choice) }
+        val moving = AtomicBoolean()
+        val seen = object : ImportWatch by watch {
+            override fun moving() {
+                moving.set(true)
+                watch.moving()
+            }
+        }
+        // A moving picture is converted, which takes longer than reading a photo; a choice given up is superseded in the store, which is what stops its conversion.
+        val outcome = bounded(timeoutMs, { if (moving.get()) movingTimeoutMs else timeoutMs }) { store.import(open, choice, seen) }
         if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.supersede(choice)
         return outcome
     }
 
     /** [import] bounded to [timeoutMs]: a provider that stalls ends in [WallpaperProblem.CHOICE_TOO_SLOW], any failure it throws in its own problem. */
-    fun bounded(timeoutMs: Long, import: () -> WallpaperStore.Outcome): WallpaperStore.Outcome =
-        when (val result = BoundedCall.run(timeoutMs, "wallpaper-import", import)) {
+    fun bounded(timeoutMs: Long, longest: () -> Long = { timeoutMs }, import: () -> WallpaperStore.Outcome): WallpaperStore.Outcome =
+        when (val result = BoundedCall.run(timeoutMs, "wallpaper-import", longest, import)) {
             is BoundedCall.Result.Value -> result.value
             BoundedCall.Result.TimedOut -> WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)
             is BoundedCall.Result.Failed -> WallpaperStore.Outcome.Failed(WallpaperProblems.ofChoosing(result.error))

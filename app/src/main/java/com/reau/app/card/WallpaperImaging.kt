@@ -2,12 +2,15 @@ package com.reau.app.card
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
 import androidx.core.graphics.createBitmap
+import com.reau.app.card.motion.MotionReaders
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.video.DashGlass
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -26,7 +29,7 @@ object WallpaperImaging : WallpaperStore.Imaging {
      */
     fun galleryOf(context: Context): WallpaperGallery = WallpaperGallery(
         File(context.filesDir, "wallpaper"), WallpaperExamples.entryIds, { RideDiagnostics.log("wallpaper", it) },
-    ) { dir -> WallpaperStore(dir, this, { RideDiagnostics.log("wallpaper", it) }) }
+    ) { dir -> WallpaperStore(dir, this, { RideDiagnostics.log("wallpaper", it) }, decoder = MotionReaders) }
 
     @Suppress("TooGenericExceptionCaught") // a decoder fails by many kinds of exception: all of them are a picture that does not open
     override fun keepOriginal(source: File, original: File): WallpaperStore.Imaging.Info {
@@ -84,6 +87,24 @@ object WallpaperImaging : WallpaperStore.Imaging {
     override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
         val bitmap = bitmapOf(WallpaperPixels.render(readOriginal(original), params).frame)
         writePicture(frame) { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    override fun drawMotionPicture(jpeg: ByteArray, params: WallpaperParams, blur: Double?): WallpaperStore.MotionPicture {
+        val picture = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE)
+        val done = WallpaperPixels.render(photoOf(picture), params, blur)
+        val out = ByteArrayOutputStream()
+        if (!bitmapOf(done.frame).compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw WallpaperFailure(WallpaperProblem.DRAW_FAILED)
+        return WallpaperStore.MotionPicture(out.toByteArray(), done.sigma)
+    }
+
+    /** One drawn picture of a moving wallpaper, into [reuse] when it is given (the same size, mutable). */
+    fun decodeMotionPicture(jpeg: ByteArray, reuse: Bitmap?): Bitmap {
+        val options = BitmapFactory.Options().apply {
+            inMutable = true
+            inBitmap = reuse
+        }
+        return BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, options)?.takeIf { it.width == DashGlass.FRAME_W && it.height == DashGlass.FRAME_H }
+            ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE)
     }
 
     /** The dash's frame for [picture] as [params] place it ([WallpaperParams.DEFAULT]: whole and centred), black around it and past the glass's rim ([WallpaperFrame.blackOutsideGlass]). */

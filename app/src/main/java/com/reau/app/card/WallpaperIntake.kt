@@ -34,19 +34,29 @@ class WallpaperIntake(
      * one marked (it takes the place of the fixed picture); with two or more marked it joins the slides and the others stay marked. A picture that could not be taken changes no mark.
      */
     fun pick(uri: Uri) {
+        // Taken at once, so that a conversion still under way is given up by this choice.
+        val ticket = WallpaperConversion.begin()
         scope.launch {
-            val outcome = take { context.contentResolver.openInputStream(uri) }
-            afterTaking(outcome)
+            try {
+                afterTaking(take(ticket = ticket) { context.contentResolver.openInputStream(uri) })
+            } finally {
+                ticket.end()
+            }
         }
     }
 
     /** The picture [open] gives, taken into a folder of the gallery of its own: kept and marked if it worked and it is still [wanted], thrown away if not. */
-    internal fun take(wanted: (WallpaperGalleryState) -> Boolean = { true }, open: () -> java.io.InputStream?): WallpaperStore.Outcome {
+    internal fun take(
+        wanted: (WallpaperGalleryState) -> Boolean = { true }, ticket: WallpaperConversion.Ticket? = null, open: () -> java.io.InputStream?,
+    ): WallpaperStore.Outcome {
         val gallery = gallery
         val noRoom = WallpaperStore.Outcome.Failed(WallpaperProblem.NO_ROOM)
         val id = writtenOrNull { gallery.reserve() } ?: return noRoom
-        val outcome = WallpaperPick.importBounded(gallery.store(id), IMPORT_MS, open)
-        val after = if (outcome == WallpaperStore.Outcome.Done) writtenOrNull { gallery.adopt(id, wanted) } else null
+        val taken = WallpaperPick.importBounded(gallery.store(id), IMPORT_MS, ticket ?: ImportWatch.NONE, open = open)
+        // A moving picture given up by the rider says nothing, however it ended.
+        val givenUp = { ticket != null && ticket.cancelled && ticket.moved }
+        val outcome = if (taken != WallpaperStore.Outcome.Done && givenUp()) WallpaperStore.Outcome.Superseded else taken
+        val after = if (outcome == WallpaperStore.Outcome.Done) writtenOrNull { gallery.adopt(id) { !givenUp() && wanted(it) } } else null
         val kept = when {
             outcome != WallpaperStore.Outcome.Done -> outcome
             after == null -> noRoom
@@ -177,6 +187,7 @@ class WallpaperIntake(
 
     /** "Voltar ao padrão": no picture of the gallery is marked (the pictures stay in it, the rider removes them one by one) and what was said goes with it. */
     fun reset() {
+        WallpaperConversion.cancel()
         WallpaperNotice.clear()
         scope.launch {
             // The screen has saved the default picture already: with the marks still there, the setting goes back to them ([settle]).

@@ -200,11 +200,15 @@ object WallpaperPixels {
     }
 
     /** The frame for [photo] (as kept, upright) and [params], with the automatic lightness ([WallpaperSoftness.AUTO]): the finished 526×300 frame the dash is sent, with the blur it needed and what it is estimated to weigh. */
-    fun render(photo: WallpaperPhoto, params: WallpaperParams): Rendered {
+    fun render(photo: WallpaperPhoto, params: WallpaperParams): Rendered = softened(placed(photo, params), WallpaperSoftness.AUTO)
+
+    /** [render] with the blur [sigma] given, for the pictures of a moving wallpaper after the one that chose it; null chooses, as [render] does. */
+    fun render(photo: WallpaperPhoto, params: WallpaperParams, sigma: Double?): Rendered = sigma?.let { finished(placed(photo, params), it) } ?: render(photo, params)
+
+    private fun placed(photo: WallpaperPhoto, params: WallpaperParams): IntArray {
         val p = params.sanitized()
         val turned = turned(photo, p.turns)
-        val at = WallpaperTransform.placement(p, turned.w, turned.h)
-        return softened(place(turned, at), WallpaperSoftness.AUTO)
+        return place(turned, WallpaperTransform.placement(p, turned.w, turned.h))
     }
 
     /**
