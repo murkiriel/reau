@@ -26,22 +26,19 @@ class VideoLoopRulesTest {
     }
 
     @Test
-    fun `the faster pace of a light screen needs it set, a phone cooler than moderate and the screen saying light`() {
-        assertTrue(VideoLoop.lightScreenOn(lightScreenFps = 4, thermalStatus = cool) { true })
-        assertTrue(VideoLoop.lightScreenOn(4, light) { true })
-        assertFalse("the screen is not light", VideoLoop.lightScreenOn(4, cool) { false })
-        assertFalse("not set", VideoLoop.lightScreenOn(0, cool) { true })
-        assertFalse("moderate heat", VideoLoop.lightScreenOn(4, moderate) { true })
-        assertFalse("a screen that cannot say counts as not light", VideoLoop.lightScreenOn(4, cool) { error("no screen") })
+    fun `the pace of a light screen needs it set and the screen saying light, whatever the heat`() {
+        assertTrue(VideoLoop.lightScreenOn(lightScreenFps = 4) { true })
+        assertFalse("the screen is not light", VideoLoop.lightScreenOn(4) { false })
+        assertFalse("not set", VideoLoop.lightScreenOn(0) { true })
+        assertFalse("a screen that cannot say counts as not light", VideoLoop.lightScreenOn(4) { error("no screen") })
     }
 
     @Test
-    fun `the screen is not asked while the pace is off or the phone is hot`() {
+    fun `the screen is not asked while the pace is off`() {
         var asked = 0
-        VideoLoop.lightScreenOn(0, cool) { asked++; true }
-        VideoLoop.lightScreenOn(4, moderate) { asked++; true }
+        VideoLoop.lightScreenOn(0) { asked++; true }
         assertEquals(0, asked)
-        VideoLoop.lightScreenOn(4, cool) { asked++; true }
+        VideoLoop.lightScreenOn(4) { asked++; true }
         assertEquals(1, asked)
     }
 

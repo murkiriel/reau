@@ -60,7 +60,7 @@ class EscadaInalcancavelTest {
                 assertEquals(said, s.fpsCeiling, stream.ceilingFps)
                 assertEquals(said, 1, stream.keyframeSec)
                 assertEquals(said, s.streamBitrateBps, stream.bitrateBps)
-                assertEquals(said, s.videoPace.fullFps, stream.lightScreenFps)
+                assertEquals(said, 6, stream.lightScreenFps)
             }
         }
     }

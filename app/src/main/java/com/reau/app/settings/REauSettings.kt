@@ -674,9 +674,8 @@ data class REauSettings(
         val DEFAULT_VIDEO_PACE: VideoPace = VideoPace.ORIGINAL
 
         /**
-         * While Android Auto's app menu or another app is in front, the pace to the dash goes up to [VideoPace.lightScreenFps], profile A's pace of [pace] (6 fps in
-         * REau, 4 in Original; never above 6, and profile B's pace on the navigation, which alone follows the profiles), so a joystick touch shows sooner: always, in a debug build and in a
-         * release (28/10/2026: it was a debug switch, now it has none). Tried on the bike in a debug build on 28/10/2026.
+         * While Android Auto's app menu or another app is in front, the pace to the dash is [VideoPace.lightScreenFps], 6 fps in either [pace], under what the phone's heat allows; the navigation alone
+         * follows the profiles ([com.reau.app.stream.LightScreen]). Always, in a debug build and in a release (28/10/2026: it was a debug switch, now it has none).
          */
         fun lightScreenFps(pace: VideoPace = DEFAULT_VIDEO_PACE): Int = pace.lightScreenFps
 

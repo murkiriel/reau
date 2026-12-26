@@ -51,7 +51,7 @@ object DashConfig {
     const val ORIGINAL_FULL_FPS = 4
     const val ORIGINAL_REDUCED_FPS = 2
 
-    /** The pace on the screens of Android Auto that are not the navigation's (its app menu and the other apps) in every build ([com.reau.app.settings.REauSettings.lightScreenFps]); never above [PROFILE_FULL_FPS]. */
+    /** The pace on the screens of Android Auto that are not the navigation's (its app menu and the other apps) in every build and in both video paces ([com.reau.app.settings.REauSettings.lightScreenFps]). */
     const val LIGHT_SCREEN_FPS = PROFILE_FULL_FPS
 
     /** The size of a picture the dash decodes, in pixels. [id] is its stable text, "526x300", what the settings keep the picture as. */

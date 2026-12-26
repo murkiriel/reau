@@ -60,7 +60,7 @@ class BarMapSettingTest {
         }
         assertEquals(2, sides.split("session.ringFollowsScreen($watch.crop.value)").size - 1)
         assertTrue("val screen = $watch.crop.value\n        if (com.reau.app.video.LiveZoom" in sides)
-        for (net in listOf("screen = { $watch.screen.value }", "clearsFocusOn($watch.screen.value)", "LightScreen.wanted($watch.screen.value)")) {
+        for (net in listOf("screen = { $watch.screen.value }", "clearsFocusOn($watch.screen.value)", "LightScreen.wanted($watch.lastKnown)")) {
             assertTrue(net, net in sides)
         }
     }

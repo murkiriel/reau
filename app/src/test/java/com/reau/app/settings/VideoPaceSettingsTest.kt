@@ -27,7 +27,7 @@ class VideoPaceSettingsTest {
             // Original's B is the exact half of A; REau's is 4 of 6 since 16/12/2026 (the owner's decision), under A's either way.
             assertEquals("$pace: B", if (pace == VideoPace.ORIGINAL) pace.fullFps / 2 else 4, pace.reducedFps)
             assertTrue("$pace: B is under A", pace.reducedFps < pace.fullFps)
-            assertEquals("$pace: the light screens are never above A", pace.fullFps, pace.lightScreenFps)
+            assertEquals("$pace: the screens that are not the navigation's are 6 in both", 6, pace.lightScreenFps)
         }
         assertEquals("REau is DashConfig's profile pair", listOf(DashConfig.PROFILE_FULL_FPS, DashConfig.PROFILE_REDUCED_FPS), listOf(6, 4))
     }
@@ -102,10 +102,10 @@ class VideoPaceSettingsTest {
         val loop = VideoLoop.Settings()
         for (pace in VideoPace.entries) for (debugBuild in listOf(true, false)) {
             val s = loop.withRider(REauSettings.defaultsOf(debugBuild = false).copy(videoPace = pace).sanitized(debugBuild))
-            assertEquals("$pace debugBuild=$debugBuild", listOf(pace.fullFps, 512_000, DashConfig.VIDEO_FRAME, pace.fullFps), listOf(s.ceilingFps, s.bitrateBps, s.frame, s.lightScreenFps))
+            assertEquals("$pace debugBuild=$debugBuild", listOf(pace.fullFps, 512_000, DashConfig.VIDEO_FRAME, 6), listOf(s.ceilingFps, s.bitrateBps, s.frame, s.lightScreenFps))
         }
-        assertEquals("no pace given is the default's", 4, REauSettings.lightScreenFps())
-        assertEquals(4, REauSettings.lightScreenFps(VideoPace.ORIGINAL))
+        assertEquals("no pace given is the default's", 6, REauSettings.lightScreenFps())
+        assertEquals(6, REauSettings.lightScreenFps(VideoPace.ORIGINAL))
         assertEquals(DashConfig.LIGHT_SCREEN_FPS, REauSettings.lightScreenFps(VideoPace.REAU))
     }
 
@@ -131,7 +131,7 @@ class VideoPaceSettingsTest {
         assertTrue(branch, branch.contains("RideDiagnostics.log(\"stream\", settings.videoPace.logLine())"))
         assertTrue(branch, branch.contains("newStream(settings)"))
         val stream = sides.substringAfter("fun newStream(settings: REauSettings) {").substringBefore("fun followFallback")
-        assertTrue(stream, stream.contains("riderVideo = riderVideo.withRider(settings)") && stream.contains("videoSettings = riderVideo.forMovingWallpaper(motionFps, motionContained)"))
+        assertTrue(stream, stream.contains("riderVideo = ofThisMode(riderVideo.withRider(settings))") && stream.contains("videoSettings = riderVideo.forMovingWallpaper(motionFps, motionContained)"))
         assertTrue("the same session: only the stream's loop is replaced", stream.contains("loops.replace { newLoop(it) }"))
         assertFalse(stream, stream.contains("reconfigure") || stream.contains("newAndroidAutoSession"))
     }

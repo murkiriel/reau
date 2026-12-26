@@ -43,7 +43,8 @@ import kotlin.math.roundToInt
  *
  * A hot phone streams under a lower ceiling ([ThermalCeiling]): [thermalStatus] (PowerManager's) is read at
  * the start and at every poll. At the app's ceiling of 6 or below the start sets the pace of the whole stream and nothing lowers it afterwards:
- * from 'moderate' on the heat puts out the faster pace of the light screens and the burst after a touch, and a window that ran above what the status allows says `thermal=HOT`.
+ * from 'moderate' on the heat puts out the burst after a touch and lowers the pace of the light screens (by the steps of [ThermalCeiling] over 6, [LightScreen]), and a window whose profile ran above what
+ * the status allows says `thermal=HOT`.
  * Above 6 (a moving wallpaper) the running stream follows the heat both ways ([HeatPace]): fewer frames fed to the same encoder.
  * Each change of status is logged.
  *
@@ -175,6 +176,12 @@ internal class VideoLoop(
                 keyframeCapBytes = RaisedLimits.KEYFRAME_CAP_BYTES,
             )
         }
+
+        /**
+         * These settings for a projection with no Android Auto (the wallpaper): it has no light screen, so the light screens' pace is the stream's own and asks nothing of the encoder's keyframe interval
+         * ([StreamGovernor.gopFps]).
+         */
+        fun withoutAndroidAuto(): Settings = copy(lightScreenFps = ceilingFps)
 
         /** The kind of the opening of this stream ([TransitionKind]): a reconnection, the return from the analog screen, or a plain opening. */
         val openingKind: TransitionKind
@@ -645,12 +652,12 @@ internal class VideoLoop(
                         encodeNs = timed?.latencySumNs ?: 0L,
                         dashAcks = dash.decodedFrameCount,
                         firstFrameConfirmed = dash.firstFrameConfirmed,
-                        // Over the hot ceiling the faster pace of the light screens goes out and the window's line says thermal=HOT.
+                        // With the profile over the hot ceiling the window's line says thermal=HOT.
                         thermalOk = ThermalCeiling.allows(status, g.profileFps, settings.ceilingFps),
                         link = runCatching { link() }.getOrNull(),
                         navSample = runCatching { navSample() }.getOrNull(),
-                        // The heat stops the faster pace from the first sign of it ('moderate'): the heat has only the steps of ThermalCeiling under the fixed 6 fps.
-                        lightScreen = lightScreenOn(settings.lightScreenFps, status, lightScreen),
+                        // The heat is not asked here: it lowers the light screens' pace in the governor ([LightScreen]), by the status below.
+                        lightScreen = lightScreenOn(settings.lightScreenFps, lightScreen),
                         encode = timed?.latency ?: StageStats.EMPTY,
                         fpsTest = testRate,
                         fpsTestAsked = asked,
@@ -849,9 +856,9 @@ internal class VideoLoop(
         internal fun burstGapFor(lightScreenFps: Int, thermalStatus: Int, firstFrameConfirmed: Boolean, profileFps: Int): Long =
             if (lightScreenFps > 0 && thermalStatus < THERMAL_MODERATE && firstFrameConfirmed) InputBurst.gapMs(profileFps) else 0L
 
-        /** Whether the faster pace for a light screen applies now: it is set, the phone is cooler than 'moderate', and the screen says light. */
-        internal fun lightScreenOn(lightScreenFps: Int, thermalStatus: Int, lightScreenNow: () -> Boolean): Boolean =
-            lightScreenFps > 0 && thermalStatus < THERMAL_MODERATE && runCatching { lightScreenNow() }.getOrDefault(false)
+        /** Whether the pace of a light screen applies now: it is set and the screen says light. */
+        internal fun lightScreenOn(lightScreenFps: Int, lightScreenNow: () -> Boolean): Boolean =
+            lightScreenFps > 0 && runCatching { lightScreenNow() }.getOrDefault(false)
 
         /** The test card's pace [asked] brought under the heat's ceiling: the same steps as the stream's own ([ThermalCeiling.capFor]), never above what was asked. */
         internal fun testRateUnderHeat(asked: Int, thermalStatus: Int): Int = ThermalCeiling.capFor(thermalStatus, asked)

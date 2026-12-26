@@ -39,6 +39,11 @@ import java.security.MessageDigest
  * ([GovernorConfig.reducedFps]), so profile B is 4 fps (250 ms between pictures, 500 ms idle) where it was 3 (333/666) in every trace that reduces, the bitrate and the keyframe rules being as they were;
  * the cases and the checks below changed only in those numbers (the heat case, where A is held at 4, keeps B at half of it, 2 fps). The files were recorded from the code, never edited.
  *
+ * RECORDED AGAIN a fourth time on 26/12/2026, when the owner made every screen that is not the navigation's 6 fps under heat too: a hot phone no longer puts the light screens' pace out (it fell to the
+ * profile's, B included); it takes it down by [ThermalCeiling]'s own steps over 6. The only differences are in polls with the app menu on a hot phone and what follows from them: case 12, and the digests
+ * of the seeded sequences with the light screens on. Cases 1 to 11 and 13 to 17, the 11 minutes of case 7 and the sequences with the light screens off did not change, and with the old heat rule put back
+ * by hand on the new code every golden file matched as it was.
+ *
  * To record (only when a case is added, or the bench itself changes, on code whose behaviour is known to be the wanted one; say so in the
  * commit, and never together with a change of `app/src/main`, except for two: the fixed video of plan 32, and R59, whose change of `app/src/main` IS what the files show, and
  * is the one that adds fields to the window line and moves the pace's keyframe requests. The justification of R59 is that every difference of the files was listed and explained

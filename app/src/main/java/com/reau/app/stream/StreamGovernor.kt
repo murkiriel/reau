@@ -16,7 +16,7 @@ import java.util.Locale
  * - **Pace.** The still pace until the dash has confirmed the first frame of the stream; then a tick at the
  *   stream's rate. Which ticks carry a frame is the compositor's business: a new picture, or a repeat every idle
  *   interval. The rate is fixed for the whole stream: the full pace it was started with (`fullFps`, 6 in the app), half of
- *   it in the REDUCED tier, the light screens' pace on a light screen (never above the full pace). Nothing raises or lowers it by what a window measured
+ *   it in the REDUCED tier; on a light screen (not the navigation's) it is 6 whatever the pace and the tier, under what the heat allows ([LightScreen]). Nothing raises or lowers it by what a window measured
  *   (the ladder that did, `AutoFpsController`, could not be reached with the fixed ceiling and was cut on 14/11/2026).
  * - **Bitrate.** The ceiling ([bitrateCeilingBps], 512 kbps in the app, raised as needed so the rate keeps [DashLogic.MIN_BITS_PER_FRAME]) is the
  *   bitrate at every moment, set once by [start] and never again (no poll returns an [Action.SetBitrate]): a REDUCED tier, a still picture and the
@@ -49,7 +49,7 @@ internal class StreamGovernor(
     private val bitrateCeilingBps: Int = DashConfig.MAX_STREAM_BITRATE_BPS,
     /** The keyframe interval, in seconds, for the whole stream. 0 (a stored "automatic", which is no more) or less is read as [DEFAULT_KEYFRAME_SEC]. */
     keyframeSec: Int = DashConfig.KEYFRAME_INTERVAL_AUTO,
-    /** The pace on a light screen of Android Auto ([LightScreen]); 0: off, the pace is always the profile's. Never above the full pace of the app ([DashConfig.PROFILE_FULL_FPS]). */
+    /** The pace on a light screen of Android Auto ([LightScreen]); 0: off, the pace is always the profile's. Never above the full pace of the app ([DashConfig.PROFILE_FULL_FPS]); it may be above the stream's ([fullFps]). */
     private val lightScreenFps: Int = 0,
     /**
      * Profile B's own bitrate ("Vídeo mais leve no perfil B", 0.4.1: [DashConfig.STRONG_REDUCED_BPS]): while the stream is at B's pace the encoder is asked for this,
@@ -95,7 +95,7 @@ internal class StreamGovernor(
         val fpsTestAsked: Int? = null,
         /** The factor the keyframe's size regulator ([com.reau.app.dash.video.KeyframeCap]) holds the bitrate at, for `idrcap=` at the end of the window's line; null with it off (no field). */
         val keyframeCapFactor: Double? = null,
-        /** PowerManager's thermal status at this poll; read only by a stream that follows the heat ([HeatPace]). */
+        /** PowerManager's thermal status at this poll; read by the pace of a light screen ([LightScreen]) and by a stream that follows the heat ([HeatPace]). */
         val thermalStatus: Int = 0,
         /** The longest `rtpSocket.send` of the video since the previous poll, in ns ([com.reau.app.dash.RtpSendTime]); 0: none measured. For `send_max=` of the window's line. */
         val sendMaxNs: Long = 0L,
@@ -205,6 +205,9 @@ internal class StreamGovernor(
     private val lightScreen = LightScreen()
     private var lightOn = false
 
+    // The thermal status of the last poll, for the pace of a light screen.
+    private var thermalStatus = 0
+
     // The last verdict a profile gave and when, held while its data is missing (NAV_HOLD_MS).
     private var heldTier: QualityTier? = null
     private var heldAtMs = 0L
@@ -267,9 +270,9 @@ internal class StreamGovernor(
 
     /**
      * The pace of the stream now: the FPS test card's when it is on ([testFps]: it is above the profiles, the light screens and so, in the compositor, the rest, to
-     * measure the dash at the pace chosen), else the profile's, or the light screens' on a light screen.
+     * measure the dash at the pace chosen), else the profile's, or on a light screen the light screens' under the heat ([LightScreen]).
      */
-    val fps: Int get() = testFps ?: if (lightOn) LightScreen.fps(profileFps, lightScreenFps) else profileFps
+    val fps: Int get() = testFps ?: if (lightOn) LightScreen.fps(lightScreenFps, thermalStatus) else profileFps
 
     /** The pace the debug build's FPS test card forces, null while it is off; set by [useTestRate] (the loop at the start, every poll after). */
     var testFps: Int? = null
@@ -370,6 +373,7 @@ internal class StreamGovernor(
         // The frames and bytes of this poll were sent at the pace in force before it changes anything.
         paceLog.add(paceKind(), fps, p.framesOut, p.bytesOut, p.nowMs)
         if (p.compositor.drawn > 0) lastPictureAtMs = p.nowMs
+        thermalStatus = p.thermalStatus
         val heatChange = updateHeat(p)
         val testChange = useTestRate(p.fpsTest, p.fpsTestAsked)
         val lightChange = updateLight(p)
@@ -509,9 +513,10 @@ internal class StreamGovernor(
         // With the first frame confirmed only: before the dash has shown it takes the picture the pace is the profile's. The reduced
         // profile (far from a maneuver, or fast) does not hold it back: it is where the rider's menu was a 2 fps picture (21/10/2026).
         val light = p.lightScreen && p.firstFrameConfirmed
-        lightOn = lightScreen.update(light, p.thermalOk, p.nowMs)
+        lightOn = lightScreen.update(light, p.nowMs)
         if (lightOn == was) return null
-        val said = if (lightOn) "up to $fps fps (the app menu or an app of Android Auto)" else "back to the profile's $fps fps"
+        val held = if (LightScreen.fps(lightScreenFps, thermalStatus) < LightScreen.fps(lightScreenFps, 0)) ", held by the heat" else ""
+        val said = if (lightOn) "up to $fps fps (the app menu or an app of Android Auto$held)" else "back to the profile's $fps fps"
         return Action.Log("light screen: pace $said")
     }
 

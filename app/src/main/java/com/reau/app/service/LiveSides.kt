@@ -525,10 +525,13 @@ internal class LiveSides(
     // the pending fit, which the receiver's thread takes when Android Auto's new session is up.
     @Volatile private var tuned: REauSettings? = setup.settings
     @Volatile private var aaConfig: AaConfig = setup.aaConfig
-    @Volatile private var videoSettings: VideoLoop.Settings = setup.video
+    @Volatile private var videoSettings: VideoLoop.Settings = ofThisMode(setup.video)
+
+    /** [video] as this projection's mode takes it: the wallpaper has no Android Auto ([VideoLoop.Settings.withoutAndroidAuto]). */
+    private fun ofThisMode(video: VideoLoop.Settings) = if (wallpaper) video.withoutAndroidAuto() else video
 
     // The rider's video settings, and what a moving wallpaper marked changes of them ([followMotion]): its pace (null: none marked) and the big frames contained for the rest of the projection.
-    @Volatile private var riderVideo: VideoLoop.Settings = setup.video
+    @Volatile private var riderVideo: VideoLoop.Settings = ofThisMode(setup.video)
     @Volatile private var motionFps: Int? = null
     @Volatile private var motionContained = false
 
@@ -1928,7 +1931,7 @@ internal class LiveSides(
 
         /** The pace: the stream to the dash starts again with it (a keyframe first), the dash staying connected. */
         fun newStream(settings: REauSettings) {
-            riderVideo = riderVideo.withRider(settings)
+            riderVideo = ofThisMode(riderVideo.withRider(settings))
             videoSettings = riderVideo.forMovingWallpaper(motionFps, motionContained)
             // Only while a loop runs (the panel is there and streaming): a panel that dropped just now is not given a loop again, and a loop built while it dropped is stopped.
             loops.replace { newLoop(it) }
@@ -1973,7 +1976,7 @@ internal class LiveSides(
             // The first loop of a reconnection (the dash was already shown a picture in this projection) opens with small keyframes that climb (KeyframeCap.startRamp); the loops built again for a change of pace, of the navigation or of the analog screen do not.
             val loopSettings = if (session.takeRestream()) videoSettings.copy(rampKeyframes = true) else videoSettings
             val fresh = VideoLoop(compositor, dash, loopSettings, thermalStatus, link = linkSample, navSample = navSample,
-                lightScreen = { com.reau.app.stream.LightScreen.wanted(com.reau.app.aa.AaScreens.watch.screen.value) },
+                lightScreen = { com.reau.app.stream.LightScreen.wanted(com.reau.app.aa.AaScreens.watch.lastKnown) },
                 stats = statsFeed,
                 // The debug build's FPS test card, read from the live settings at each poll of the loop: on, off or another pace takes effect at once, with no new stream.
                 fpsTest = { tuned?.fpsTestRate },

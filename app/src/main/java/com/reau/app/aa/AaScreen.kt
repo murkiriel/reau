@@ -136,6 +136,13 @@ class AaScreenWatch(private val onUnpinned: (lastRead: AaScreen) -> Unit = {}, p
     @Volatile var barAtRight: Boolean? = null
         private set
 
+    /**
+     * [screen], or, while it is not known, the last one it was in this Android Auto session ([forget]); unknown with none. What the pace of the video goes by ([com.reau.app.stream.LightScreen]), so a
+     * screen not recognised right after the menu or an app keeps theirs.
+     */
+    @Volatile var lastKnown = AaScreen.UNKNOWN
+        private set
+
     // The last crop the picture or the keys said in this Android Auto session, never the one screen of the automatic crop off ([pin]); [forget].
     private var lastRead = AaScreen.UNKNOWN
 
@@ -202,6 +209,7 @@ class AaScreenWatch(private val onUnpinned: (lastRead: AaScreen) -> Unit = {}, p
     @Synchronized
     fun forget() {
         lastRead = AaScreen.UNKNOWN
+        lastKnown = AaScreen.UNKNOWN
     }
 
     /** Forgets the screen shown and everything waiting: the projection ended, the next session knows nothing yet. */
@@ -237,6 +245,7 @@ class AaScreenWatch(private val onUnpinned: (lastRead: AaScreen) -> Unit = {}, p
     private fun publishCrop() {
         val crop = byBar?.current?.value ?: current.value
         cropped.value = crop
+        if (current.value != AaScreen.UNKNOWN) lastKnown = current.value
         if (pinned == null && crop != AaScreen.UNKNOWN) lastRead = crop
     }
 

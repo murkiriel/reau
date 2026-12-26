@@ -3,34 +3,29 @@ package com.reau.app.stream
 import com.reau.app.dash.DashConfig
 
 /**
- * A faster pace for the screens of Android Auto that are not the navigation's: its app menu and the other apps (the navigation follows the profile), screens that are mostly still (about 9 new pictures a
- * second against about 30 on the map, and 156 kbps against 234 at 4 fps in the logs of 19 and 20/10/2026), where the wait for the
- * compositor's next tick (125 ms at 4 fps) is most of what the rider feels after a joystick touch. Only the pace changes: the encoder is
- * built once for the full rate and is never replaced for this, as with the REDUCED tier the other way round.
+ * The pace of the screens of Android Auto that are not the navigation's (its app menu and the other apps): **6 frames a second, in both video paces**, at profile A's bitrate (the owner's decision of
+ * 26/12/2026: the quality step, profile B, exists in the navigation alone). Only the pace changes: the encoder is built once for the pace of A and is never replaced for this. The heat still rules, by the
+ * steps of [ThermalCeiling] over that 6 and nothing else: never by profile B's pace or bitrate.
  *
- * The encoder places a keyframe every `encoderFps × keyframeSec` frames, so at 6 fps (hint 4) they came every 0.67 s instead of every
- * second (1.49 a second in the logs of 31/10 and 01/11/2026). Since plan 22 the encoder is asked for a longer interval
- * ([DashLogic.encoderKeyframeSec], 2 s = 8 frames on a hint of 4) and the governor asks for the keyframe by the clock at every pace
- * ([DashLogic.paceSyncNeeded]): one a second at 4, 6 and 2 fps. The `idr=` of the windows at `target=6` is what to watch on the dash.
+ * The encoder places a keyframe every `encoderFps × keyframeSec` frames, so at 6 fps with a hint of 4 (the Original pace) they would come every 0.67 s instead of every second (1.49 a second in the logs of
+ * 31/10 and 01/11/2026). The encoder is asked for a longer interval ([DashLogic.encoderKeyframeSec], 2 s = 8 frames on a hint of 4) and the governor asks for the keyframe by the clock at every pace
+ * ([DashLogic.paceSyncNeeded]), in the navigation too: one a second at 4, 6 and 2 fps. The `idr=` of the windows at `target=6` is what to watch on the dash.
  *
  * It always runs ([com.reau.app.settings.REauSettings.lightScreenFps]; it is no longer a setting).
  *
- * Only the app menu is told with certainty (the display of `GhAppLauncherService`); a music screen and the map are the same display.
- * Pure, so the JVM tests cover it; the pace stays the rider's profile everywhere else.
+ * Only the app menu is told with certainty (the display of `GhAppLauncherService`); a music screen and the map are the same display. A screen not recognised counts as the last one recognised
+ * ([com.reau.app.aa.AaScreenWatch.lastKnown]). Pure, so the JVM tests cover it.
  */
 internal class LightScreen(private val holdMs: Long = HOLD_MS) {
     private var on = false
     private var holdUntilMs = 0L
 
     /**
-     * Whether the faster pace is on at [nowMs]: at once when the screen is light, and [holdMs] after it stops being (the screen's own read already holds a new screen 400 ms, so this only
-     * smooths a flicker, and a touch that leaves the menu for the map does not keep the faster pace there). Never when the phone is hot
-     * ([thermalOk] false).
+     * Whether the pace of the screens that are not the navigation's is on at [nowMs]: at once when the screen is one of them, and [holdMs] after it stops being (the screen's own read already holds a
+     * new screen 400 ms, so this only smooths a flicker, and a touch that leaves the menu for the map does not keep that pace there).
      */
-    fun update(light: Boolean, thermalOk: Boolean, nowMs: Long): Boolean {
-        if (!thermalOk) {
-            on = false
-        } else if (light) {
+    fun update(light: Boolean, nowMs: Long): Boolean {
+        if (light) {
             on = true
             holdUntilMs = nowMs + holdMs
         } else if (on && nowMs >= holdUntilMs) {
@@ -43,16 +38,16 @@ internal class LightScreen(private val holdMs: Long = HOLD_MS) {
         const val HOLD_MS = 500L
 
         /**
-         * Whether [screen] asks for the faster pace: the app menu and the other apps (Spotify, the phone...), always; only the navigation (Waze,
-         * Google Maps) and a screen not known yet follow the rider's profile.
+         * Whether [screen] is one that is not the navigation's: the app menu and the other apps (Spotify, the phone...). The navigation (Waze, Google Maps) follows the rider's profile, and so does a
+         * session in which no screen was recognised yet.
          */
         fun wanted(screen: com.reau.app.aa.AaScreen): Boolean =
             screen == com.reau.app.aa.AaScreen.MENU || screen == com.reau.app.aa.AaScreen.APPS
 
         /**
-         * The pace's rate on a light screen: [light] fps, never below the [base] one (the profile's), and never above [DashConfig.PROFILE_FULL_FPS]: the dash has
-         * trouble with its buttons and its reserve icon above 6 fps (measured on the bike, 20/11/2026), and the app menu does not ask for more.
+         * The pace's rate on such a screen: [light] fps under what the heat of [thermalStatus] allows of it ([ThermalCeiling.capFor]), and never above [DashConfig.PROFILE_FULL_FPS]: the dash has
+         * trouble with its buttons and its reserve icon above 6 fps (measured on the bike, 20/11/2026). The profile's pace does not enter into it.
          */
-        fun fps(base: Int, light: Int): Int = maxOf(base, minOf(light, DashConfig.PROFILE_FULL_FPS))
+        fun fps(light: Int, thermalStatus: Int): Int = ThermalCeiling.capFor(thermalStatus, minOf(light, DashConfig.PROFILE_FULL_FPS))
     }
 }

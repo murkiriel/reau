@@ -123,7 +123,7 @@ class FixedVideoStoreTest {
         val loop = VideoLoop.Settings()
         for (debugBuild in listOf(true, false)) {
             val s = loop.withRider(REauSettings.defaultsOf(debugBuild = false).copy(fpsCeiling = 8, streamBitrateBps = 900_000).sanitized(debugBuild))
-            assertEquals("debugBuild=$debugBuild", listOf(4, 512_000, DashConfig.VIDEO_FRAME, 4), listOf(s.ceilingFps, s.bitrateBps, s.frame, s.lightScreenFps))
+            assertEquals("debugBuild=$debugBuild", listOf(4, 512_000, DashConfig.VIDEO_FRAME, 6), listOf(s.ceilingFps, s.bitrateBps, s.frame, s.lightScreenFps))
         }
     }
 

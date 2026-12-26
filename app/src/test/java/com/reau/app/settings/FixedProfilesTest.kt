@@ -176,7 +176,7 @@ class FixedProfilesTest {
 
     @Test
     fun `the faster picture is always on, in a debug build and in a release, with no switch`() {
-        assertEquals("the default pace is Original: its A pace", 4, REauSettings.lightScreenFps())
+        assertEquals("the default pace is Original: 6 all the same", 6, REauSettings.lightScreenFps())
         assertEquals(com.reau.app.dash.DashConfig.LIGHT_SCREEN_FPS, REauSettings.lightScreenFps(VideoPace.REAU))
     }
 }

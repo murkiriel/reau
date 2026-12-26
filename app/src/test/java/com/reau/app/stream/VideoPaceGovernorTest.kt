@@ -108,18 +108,22 @@ class VideoPaceGovernorTest {
     fun `the keyframe is every second in both paces, at 4 fps too`() {
         for (pace in VideoPace.entries) {
             val g = started(pace)
-            assertEquals(pace.fullFps, g.gopFps)
-            assertEquals("$pace: asked of the encoder as 1 s", 1, g.encoderKeyframeSec)
+            // the Original's stream is built for 4 and reaches 6 outside the navigation: the encoder is asked for 2 s (8 frames) and the loop asks by the clock
+            val asked = if (pace == VideoPace.ORIGINAL) 2 else 1
+            assertEquals(6, g.gopFps)
+            assertEquals("$pace: asked of the encoder", asked, g.encoderKeyframeSec)
             assertEquals(1, g.keyframeSec)
             assertEquals(1, g.rebuildAction().keyframeSec)
-            assertEquals("$pace: the interval is not stretched", 1, g.rebuildAction().encoderKeyframeSec)
+            assertEquals("$pace", asked, g.rebuildAction().encoderKeyframeSec)
         }
         assertEquals(1, DashLogic.encoderKeyframeSec(keyframeSec = 1, gopFps = 4, encoderFps = 4))
         assertEquals("the log line of the encoder: 4 frames at the hint", "1 (every 4 frames at the hint)", DashEncoder.iFrameIntervalText(1, 4))
-        // at its own pace A leaves the keyframes to the encoder; B has the loop ask once a second
+        // the Original's stream reaches 6 (the screens that are not the navigation's), so the loop asks by the clock at A's 4 too, and at B's 2
         val g = started(VideoPace.ORIGINAL)
-        assertFalse(DashLogic.paceSyncNeeded(g.fps, g.encoderFps, g.gopFps))
-        assertTrue((1..40).flatMap { _ -> g.poll() }.filterIsInstance<Action.RequestSync>().isEmpty())
+        assertEquals(6, g.gopFps)
+        assertTrue(DashLogic.paceSyncNeeded(g.fps, g.encoderFps, g.gopFps))
+        val atA = (1..40).flatMap { _ -> g.poll() }.filterIsInstance<Action.RequestSync>()
+        assertTrue("got ${atA.size}: $atA", atA.size in 9..10)
         g.reduce()
         assertTrue(DashLogic.paceSyncNeeded(g.fps, g.encoderFps, g.gopFps))
         val asked = (1..40).flatMap { _ -> g.poll(1, maneuver(distance = 1450)) }.filterIsInstance<Action.RequestSync>()
@@ -135,23 +139,21 @@ class VideoPaceGovernorTest {
     }
 
     @Test
-    fun `a light screen is never above A's pace, 4 fps in the Original and 6 in the REau`() {
+    fun `a light screen is 6 fps in both paces, and the navigation comes back to its profile`() {
         for (pace in VideoPace.entries) {
             val g = started(pace)
             g.poll(light = true)
-            assertEquals("$pace on A", pace.fullFps, g.fps)
+            assertEquals("$pace on A", 6, g.fps)
             repeat(4) { _ -> g.poll(light = false) }
             g.reduce()
             assertEquals("$pace B", pace.reducedFps, g.fps)
             g.reduce(light = true)
-            assertEquals("$pace: the menu in B goes up to A's pace and no higher", pace.fullFps, g.fps)
-            assertEquals("and the encoder's interval is not stretched for it", 1, g.encoderKeyframeSec)
+            assertEquals("$pace: the menu in B goes to 6", 6, g.fps)
+            assertEquals("the Original's encoder, built for 4, is asked for a longer interval", if (pace == VideoPace.ORIGINAL) 2 else 1, g.encoderKeyframeSec)
             repeat(60) { _ -> g.reduce(light = false) }
             assertEquals(pace.reducedFps, g.fps)
         }
-        assertEquals(4, LightScreen.fps(base = 2, light = VideoPace.ORIGINAL.lightScreenFps))
-        assertEquals(6, LightScreen.fps(base = 3, light = VideoPace.REAU.lightScreenFps))
-        assertEquals("the global cap stays 6", 6, LightScreen.fps(base = 3, light = 12))
+        for (pace in VideoPace.entries) assertEquals("$pace", 6, pace.lightScreenFps)
     }
 
     @Test

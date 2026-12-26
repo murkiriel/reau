@@ -1,5 +1,6 @@
 package com.reau.app.stream
 
+import com.reau.app.dash.DashConfig
 import com.reau.app.stream.StreamGovernor.Action
 import com.reau.app.video.DashCompositor
 import org.junit.Assert.assertEquals
@@ -14,10 +15,10 @@ class LightScreenTest {
     @Test
     fun `the pace goes up at once on a light screen and comes back after the hold when it stops being one`() {
         val light = LightScreen(holdMs = 500)
-        assertFalse(light.update(light = false, thermalOk = true, nowMs = 0))
-        assertTrue(light.update(light = true, thermalOk = true, nowMs = 1_000))
-        assertTrue("held for the flicker of a read", light.update(light = false, thermalOk = true, nowMs = 1_499))
-        assertFalse(light.update(light = false, thermalOk = true, nowMs = 1_500))
+        assertFalse(light.update(light = false, nowMs = 0))
+        assertTrue(light.update(light = true, nowMs = 1_000))
+        assertTrue("held for the flicker of a read", light.update(light = false, nowMs = 1_499))
+        assertFalse(light.update(light = false, nowMs = 1_500))
     }
 
     @Test
@@ -31,29 +32,23 @@ class LightScreenTest {
     @Test
     fun `a light screen seen again restarts the hold`() {
         val light = LightScreen(holdMs = 500)
-        light.update(true, true, 0)
-        light.update(false, true, 400)
-        light.update(true, true, 450)
-        assertTrue(light.update(false, true, 900))
-        assertFalse(light.update(false, true, 950))
+        light.update(true, 0)
+        light.update(false, 400)
+        light.update(true, 450)
+        assertTrue(light.update(false, 900))
+        assertFalse(light.update(false, 950))
     }
 
     @Test
-    fun `a hot phone puts it out at once and a light screen does not bring it back while hot`() {
-        val light = LightScreen()
-        assertTrue(light.update(true, true, 0))
-        assertFalse(light.update(true, false, 100))
-        assertFalse(light.update(true, false, 200))
-        assertTrue(light.update(true, true, 300))
-    }
-
-    @Test
-    fun `the light rate is never below the profile's and never above the 6 fps of profile A`() {
-        assertEquals(6, LightScreen.fps(base = 3, light = 6))
-        assertEquals("the profile's own pace is kept", 4, LightScreen.fps(base = 4, light = 2))
-        assertEquals("asked for more, it stays at 6", 6, LightScreen.fps(base = 3, light = 8))
-        assertEquals(6, LightScreen.fps(base = 6, light = 12))
-        assertEquals(6, LightScreen.fps(base = 2, light = 30))
+    fun `outside the navigation the pace is 6 whatever is asked above it, and the heat takes it down by its own steps only`() {
+        assertEquals(6, LightScreen.fps(light = 6, thermalStatus = 0))
+        assertEquals(6, LightScreen.fps(light = 6, thermalStatus = 1))
+        assertEquals("asked for more, it stays at 6", 6, LightScreen.fps(light = 8, thermalStatus = 0))
+        assertEquals(6, LightScreen.fps(light = 30, thermalStatus = -1))
+        for (status in 2..6) {
+            assertEquals("thermal $status", ThermalCeiling.capFor(status, 6), LightScreen.fps(light = 6, thermalStatus = status))
+            assertEquals(4, LightScreen.fps(light = 12, thermalStatus = status))
+        }
     }
 
     // ── in the governor ────────────────────────────────────────────────────────────────────────────────────
@@ -81,7 +76,7 @@ class LightScreenTest {
             StreamGovernor.Poll(
                 nowMs = nowMs, compositor = DashCompositor.Stats(frames * 2, frames, 0, 0L), framesOut = frames, bytesOut = 1_000L * frames,
                 lateFrames = 0, encodeNs = 0L,
-                dashAcks = acks, firstFrameConfirmed = confirmed, thermalOk = !hot, lightScreen = light, navSample = navSample,
+                dashAcks = acks, firstFrameConfirmed = confirmed, thermalOk = !hot, thermalStatus = if (hot) 2 else 0, lightScreen = light, navSample = navSample,
             ),
         )
     }
@@ -137,10 +132,31 @@ class LightScreenTest {
     }
 
     @Test
-    fun `a hot phone gets no faster pace`() {
-        val g = inProfileB()
+    fun `a hot phone on the menu runs at what the heat allows of 6, at profile A's bitrate and never at profile B's pace`() {
+        val g = StreamGovernor(6, lightScreenFps = 6, profileBBitrateBps = 256_000, bitrateCeilingBps = 512_000).also { it.start(nowMs) }
+        repeat(41) { g.poll(light = false, navSample = far(1_200)) }
+        val down = g.poll(light = false, navSample = far(1_450))
+        assertEquals(listOf(256_000), down.filterIsInstance<Action.SetBitrate>().map { it.bps })
+        val menu = g.poll(light = true, hot = true, navSample = far(1_450))
+        assertEquals(4, g.fps)
+        assertEquals("profile B is still 3 fps", 3, g.profileFps)
+        assertEquals(listOf(512_000), menu.filterIsInstance<Action.SetBitrate>().map { it.bps })
+        assertTrue(menu.filterIsInstance<Action.Log>().any { "light screen: pace up to 4 fps" in it.line && "held by the heat" in it.line })
+        g.poll(light = true, navSample = far(1_450))
+        assertEquals("cool again, 6", 6, g.fps)
         g.poll(light = true, hot = true, navSample = far(1_450))
-        assertEquals(3, g.fps)
+        assertEquals(4, g.fps)
+    }
+
+    @Test
+    fun `a stream built for 4 fps, the Original's, runs the menu at 6`() {
+        val g = StreamGovernor(4, lightScreenFps = DashConfig.LIGHT_SCREEN_FPS).also { it.start(nowMs) }
+        g.poll(light = false)
+        assertEquals(4, g.fps)
+        val up = g.poll(light = true)
+        assertEquals(6, g.fps)
+        assertEquals("the encoder stays built for 4", 4, g.encoderFps)
+        assertTrue(up.none { it is Action.Rebuild || it is Action.SetBitrate })
     }
 
     @Test
@@ -178,7 +194,7 @@ class LightScreenTest {
 
     @Test
     fun `the heat is judged against the profile's pace, never the faster one that the menu raised`() {
-        // The window's thermal flag is judged against profileFps, the profile's own pace: the menu's pace is a pace the heat puts out, not one it judges.
+        // The window's thermal flag is judged against profileFps, the profile's own pace: the menu's pace has its own steps under the heat ([LightScreen.fps]).
         val g = inProfileB()
         g.poll(light = true, navSample = far(1_450))
         assertEquals(6, g.fps)
