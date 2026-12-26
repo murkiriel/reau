@@ -12324,7 +12324,7 @@ MUTATIONS += [
     ("papel3 Slides: um minuto tem noventa segundos", SL,
      "ONE_MINUTE(60)", "ONE_MINUTE(90)", ["WallpaperSlideshowTest"]),
     ("papel3 Slides: a próxima não é a seguinte da lista", SL,
-     "return ids[(ids.indexOf(now) + 1) % ids.size]\n    }\n\n    /** How long", "return ids[ids.indexOf(now)]\n    }\n\n    /** How long", ["WallpaperSlideshowTest"]),
+     "return ids[(ids.indexOf(now) + 1) % ids.size]\n    }\n\n    /**\n     * How long", "return ids[ids.indexOf(now)]\n    }\n\n    /**\n     * How long", ["WallpaperSlideshowTest"]),
     ("papel3 Galeria: marcar uma imagem não a leva à vista", GS,
      "copy(marked = marked + id, focus = id)", "copy(marked = marked + id)", ["WallpaperGalleryStateTest"]),
     ("papel3 Galeria: a imagem nova não tira as outras marcas", GS,
@@ -21886,6 +21886,12 @@ MUTATIONS += [
     ("Wallpaper: os limites do painel esperam a próxima projeção", _LT, "if (raisedChanged) WALLPAPER + Step.NEW_STREAM else WALLPAPER", "WALLPAPER", ["LiveTuningTest"]),
     ("Wallpaper: qualquer mudança de vídeo refaz o fluxo", _LT, "if (raisedChanged) WALLPAPER + Step.NEW_STREAM else WALLPAPER", "WALLPAPER + Step.NEW_STREAM", ["LiveTuningTest"]),
     ("Wallpaper: só ligar os limites vale na hora", _LT, "before.raisedLimitsInUse() != after.raisedLimitsInUse()", "after.raisedLimitsInUse()", ["LiveTuningTest"]),
+]
+
+# Review of 26/12/2026 (wallpaper): the slides' clock with nothing showing.
+MUTATIONS += [
+    ("051R Slides: com o painel fora a espera repete o resto parado", MAIN + "card/WallpaperSlides.kt",
+     "current == null || lastTickMs == null) null", "current == null) null", ["WallpaperSlideshowTest"]),
 ]
 
 

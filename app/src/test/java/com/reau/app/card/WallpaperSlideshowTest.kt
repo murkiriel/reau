@@ -137,6 +137,20 @@ class WallpaperSlideshowTest {
     }
 
     @Test
+    fun `with the dash away there is nothing to wake for, and the rest is the same when it is back`() {
+        val slides = WallpaperSlideshow()
+        val ids = listOf("u1", "u2")
+        slides.tick(ids, 10_000L, 0L, true)
+        slides.tick(ids, 10_000L, 9_960L, true)
+        assertEquals(40L, slides.leftMs(ids, 10_000L))
+        // The time is held: the clock is not to wake every 40 ms for that rest.
+        assertEquals("u1", slides.tick(ids, 10_000L, 15_000L, false))
+        assertNull(slides.leftMs(ids, 10_000L))
+        assertEquals("u1", slides.tick(ids, 10_000L, 20_000L, true))
+        assertEquals(40L, slides.leftMs(ids, 10_000L))
+    }
+
+    @Test
     fun `a video that failed does not hold the queue`() {
         val slides = WallpaperSlideshow()
         val ids = listOf("video", "photo")

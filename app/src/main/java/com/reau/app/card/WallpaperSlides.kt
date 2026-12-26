@@ -68,10 +68,13 @@ class WallpaperSlideshow {
         return ids[(ids.indexOf(now) + 1) % ids.size]
     }
 
-    /** How long until the current picture's time is over, for [intervalMs] and its round of [lapMs] (null: a still one); null with nothing to wait for. */
+    /**
+     * How long until the current picture's time is over, for [intervalMs] and its round of [lapMs] (null: a still one); null with nothing to wait for. With nothing showing at the last [tick]
+     * the time is held, so there is nothing to wait for either: the same rest said again and again would wake the clock every few milliseconds for as long as the dash is away.
+     */
     @Synchronized
     fun leftMs(ids: List<String>, intervalMs: Long, lapMs: Long? = null): Long? =
-        if (ids.size < 2 || current == null) null else (dueMs(intervalMs, lapMs) - shownMs).coerceAtLeast(0L)
+        if (ids.size < 2 || current == null || lastTickMs == null) null else (dueMs(intervalMs, lapMs) - shownMs).coerceAtLeast(0L)
 
     /** The current picture begins again (a moving one that starts from its first picture): its time counts from here. */
     @Synchronized
