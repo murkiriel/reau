@@ -13,13 +13,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The keyframe's cap is 16 kB in every build, with no switch (25/12/2026); the big frame's ceiling stays 30 kB. */
+/** The keyframe's cap is 16 kB in every build, with no switch (25/12/2026), and the big frame's ceiling is that same number (26/12/2026). */
 class NativeKeyframeCapTest {
     @Test
-    fun `the cap is 16 kB and the big frame's ceiling stays 30 kB`() {
+    fun `the cap is 16 kB and the big frame's ceiling is the same`() {
         assertEquals(16_000, KeyframeCap.CAP_BYTES)
         assertEquals(16_000, KeyframeCap().capBytes)
-        assertEquals(30_000, BigFrames.CEILING_BYTES)
+        assertEquals(16_000, BigFrames.CEILING_BYTES)
         val cap = KeyframeCap()
         repeat(20) { assertNull(cap.onKeyframe(14_000)) }
         assertEquals(400_000, cap.effective(400_000))

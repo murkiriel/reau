@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * "Conter quadros grandes" (R01, 11/12/2026), the way out: a frame over the ceiling (a P frame as much as a keyframe) leaves with its packets further apart, the extra gap going into the pacer's own slot
+ * The big frames' containment (R01, 11/12/2026), the way out: a frame over the ceiling (a P frame as much as a keyframe) leaves with its packets further apart, the extra gap going into the pacer's own slot
  * (the review of 11/12/2026: a wait before the pacer's is eaten by it, and the real gap stayed at 2 ms); every other frame, and every frame with the switch off, leaves exactly as it did. Nothing is dropped,
  * changed or reordered: the same bytes in the same order, a little later. The gaps below are the REAL ones, measured on a real [SendPacer] with a clock of the test's own.
  */
@@ -120,7 +120,19 @@ class RtpOutputBigFramesTest {
     }
 
     @Test
-    fun `with the switch off a big frame goes out as it always did, 2 ms apart, with no extra and no line`() {
+    fun `a P frame of 17 kB is spaced and one of 16000 B is not`() {
+        val out = output(space = true)
+        opened(out)
+        out.onEncoded(encoder, frame(0x41, 16_000), isKey = false, ptsMs = 100)
+        assertEquals(List(packets.size - 1) { 2 * ms }, gaps())
+        packets.clear(); extras.clear(); departures.clear()
+        clock.addAndGet(1_000 * ms)
+        out.onEncoded(encoder, frame(0x41, 17_000), isKey = false, ptsMs = 200)
+        assertEquals(List(packets.size - 1) { 4 * ms }, gaps())
+    }
+
+    @Test
+    fun `with no spaced path a big frame goes out as it always did, 2 ms apart, with no extra and no line`() {
         val out = output(space = false)
         opened(out)
         out.onEncoded(encoder, frame(0x41, 55_000), isKey = false, ptsMs = 100)
@@ -146,7 +158,7 @@ class RtpOutputBigFramesTest {
         opened(out)
         out.onEncoded(encoder, frame(0x41, 33_000), isKey = false, ptsMs = 100)
         assertEquals(1, lines.size)
-        assertTrue(lines.single(), lines.single().startsWith("big frame contained: P frame of 33000 B over the 30000 B ceiling"))
+        assertTrue(lines.single(), lines.single().startsWith("big frame contained: P frame of 33000 B over the 16000 B ceiling"))
         assertTrue(lines.single(), Regex("""asked 2000 us further apart than the pacer's 2000 us, sent in (8|9)\d ms \(longest gap 4000 us\)""").containsMatchIn(lines.single()))
         nowMs += 300
         out.onEncoded(encoder, frame(0x41, 55_000), isKey = false, ptsMs = 200)
@@ -157,7 +169,7 @@ class RtpOutputBigFramesTest {
         out.onEncoded(encoder, frame(0x65, 40_000), isKey = true, ptsMs = 400)
         assertEquals(2, lines.size)
         assertTrue(lines[1], "keyframe of 40000 B" in lines[1] && lines[1].endsWith("(and 2 more since the last of these lines)"))
-        assertEquals("big frames contained: 4 frames over the 30000 B ceiling went with their packets spaced, the largest 55000 B", out.bigFramesLine())
+        assertEquals("big frames contained: 4 frames over the 16000 B ceiling went with their packets spaced, the largest 55000 B", out.bigFramesLine())
     }
 
     @Test

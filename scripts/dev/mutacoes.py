@@ -13046,6 +13046,18 @@ MUTATIONS += [
 ]
 
 
+# O teto do quadro P é o mesmo do quadro-chave, 16 kB (26/12/2026).
+_BFR = ["BigFramesTest", "NativeKeyframeCapTest", "RtpOutputBigFramesTest"]
+MUTATIONS += [
+    ("Teto do quadro P: volta aos 30 kB", MAIN + "dash/video/BigFrames.kt",
+     "const val CEILING_BYTES = KeyframeCap.CAP_BYTES", "const val CEILING_BYTES = 30_000", _BFR),
+    ("Teto do quadro P: um quadro de 17 kB passa sem regulação", MAIN + "dash/video/KeyframeCap.kt",
+     "if (!enabled || bytes <= ceilingBytes) return null", "if (!enabled || bytes <= ceilingBytes + 2_000) return null", ["KeyframeCapOversizeTest"]),
+    ("Teto do quadro P: a contagem antiga deixa de ser a de 30 kB", MAIN + "stream/VideoTrials.kt",
+     "const val OLD_CEILING_BYTES = 30_000", "const val OLD_CEILING_BYTES = 16_000", ["NativeKeyframeCapTest"]),
+]
+
+
 def main(argv):
     part, only_list, filters = parse(argv)
     back = mutate.recover()
@@ -13202,7 +13214,7 @@ MUTATIONS += [
 BF = MAIN + "dash/video/BigFrames.kt"
 MUTATIONS += [
     ("R01 quadros grandes: o teto de um quadro grande sobe para 60 kB", BF,
-     "const val CEILING_BYTES = 30_000", "const val CEILING_BYTES = 60_000", ["BigFramesTest", "KeyframeCapOversizeTest", "RtpOutputBigFramesTest"]),
+     "const val CEILING_BYTES = KeyframeCap.CAP_BYTES", "const val CEILING_BYTES = 60_000", ["BigFramesTest", "KeyframeCapOversizeTest", "RtpOutputBigFramesTest"]),
     ("R01 quadros grandes: um quadro do tamanho do teto já é grande", BF,
      "fun isBig(bytes: Int): Boolean = bytes > CEILING_BYTES", "fun isBig(bytes: Int): Boolean = bytes >= CEILING_BYTES", ["BigFramesTest", "RtpOutputBigFramesTest"]),
     ("R01 quadros grandes: o quadro pequeno também espera entre os pacotes", BF,
@@ -21321,7 +21333,7 @@ _NK = ["NativeKeyframeCapTest"]
 MUTATIONS += [
     ("Imagens completas: a linha do minuto não sai", MAIN + "stream/VideoTrials.kt", "if (nowMs - start < everyMs) return null", "return null", _NK),
     ("Imagens completas: o minuto não recomeça", MAIN + "stream/VideoTrials.kt", "            window = Sizes(capBytes)\n", "", _NK),
-    ("Imagens completas: as grandes contadas pelo teto em uso", MAIN + "stream/VideoTrials.kt", "if (bytes > BigFrames.CEILING_BYTES) overBig++", "if (bytes > capBytes) overBig++", _NK),
+    ("Imagens completas: as grandes contadas pelo teto em uso", MAIN + "stream/VideoTrials.kt", "if (bytes > OLD_CEILING_BYTES) overOld++", "if (bytes > capBytes) overOld++", _NK),
 ]
 
 # Painel, chave "pacote depois de cada imagem" (DashTrial.PICTURE_SOONER).

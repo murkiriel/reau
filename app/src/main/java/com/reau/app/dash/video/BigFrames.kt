@@ -6,7 +6,7 @@ import kotlin.math.min
 /**
  * The containment of big frames (the owner's decision of 11/12/2026; native, in every build and with no switch, since 26/12/2026): what is done about a frame that comes out
  * bigger than [CEILING_BYTES]. On the rides the dash's network went mute after bursts of 45 to 55 kB that no keyframe cap saw: keyframes after the black screen, and, a few seconds after an opening, three P frames
- * in a row of 33, 55 and 33 kB. A frame already made cannot be cut (the dash needs all of it, and a frame that goes missing breaks every one that refers to it), so the frame itself is never touched, and two things
+ * in a row of 33, 55 and 33 kB. Until 26/12/2026 the ceiling was 30 kB; it is the keyframes' own 16 kB now (the owner's decision: what is too big for a keyframe is too big for any frame). A frame already made cannot be cut (the dash needs all of it, and a frame that goes missing breaks every one that refers to it), so the frame itself is never touched, and two things
  * are done around it:
  * - a frame that is not a keyframe of the regulator's (a P frame, or one with no IDR picture) over the ceiling lowers the bitrate asked of the codec for the frames that follow, and the keyframes bring it back
  *   ([KeyframeCap.onOversizeFrame]); the keyframes themselves keep their own cap ([KeyframeCap.CAP_BYTES]), which this does not touch;
@@ -19,10 +19,10 @@ object BigFrames {
     private const val PACKET_BYTES = 1_378
 
     /**
-     * A frame bigger than this (what the encoder hands over, before the parameter sets that go with a keyframe) is a big one: 30 kB. The keyframes of a steady ride were 5 to 15 kB, the biggest of a good day
-     * 29 kB, and the frames of the rides' bursts 33 to 55 kB; a P frame is a few kB, so for it this is already a burst.
+     * A frame bigger than this (what the encoder hands over, before the parameter sets that go with a keyframe) is a big one: the keyframe's own cap ([KeyframeCap.CAP_BYTES], 16 kB since 26/12/2026; it was
+     * 30 kB), so one number says what is too big for a keyframe and for a P frame. A P frame is usually under it (half of them under 10 kB at 4 fps and 512 kbps, one in twenty over 17 kB).
      */
-    const val CEILING_BYTES = 30_000
+    const val CEILING_BYTES = KeyframeCap.CAP_BYTES
 
     /** What a packet of a big frame is asked to wait on top of the pacer's own 2 ms ([SendPacer.GAP_NS]): in all, 4 ms between two of them, when the frame's time allows it ([MAX_SEND_NS]). */
     const val EXTRA_GAP_NS = 2_000_000L

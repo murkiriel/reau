@@ -8,14 +8,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * "Conter quadros grandes" (R01, 11/12/2026): a frame that is not a keyframe of the regulator's and comes out over the ceiling of [BigFrames] makes the bitrate asked of the codec dip, and the keyframes that
+ * The big frames' containment (R01, 11/12/2026): a frame that is not a keyframe of the regulator's and comes out over the ceiling of [BigFrames] makes the bitrate asked of the codec dip, and the keyframes that
  * follow bring it back to what was in force before, a fifth at a time. The frame itself is never the cap's to cut; the cap only changes what the next ones may be.
  */
 class KeyframeCapOversizeTest {
-    // The arithmetic of the regulator is the same at any cap: these are written for one of 50 kB (the app's own is [KeyframeCap.CAP_BYTES]).
+    // The arithmetic of the regulator is the same at any cap and ceiling: these are written for a cap of 50 kB and a ceiling of 30 kB (the app's own are both [KeyframeCap.CAP_BYTES], which the last tests use).
     private val cap = 50_000
 
-    private val ceiling = BigFrames.CEILING_BYTES
+    private val ceiling = 30_000
 
     @Test
     fun `a frame at or under the ceiling changes nothing`() {
@@ -87,6 +87,16 @@ class KeyframeCapOversizeTest {
         assertTrue(over.overCap)
         assertFalse(over.ramp)
         assertNull("no longer climbing: a calm keyframe waits for its three", c.onKeyframe(7_000))
+    }
+
+    @Test
+    fun `with the app's ceiling a P frame of 16000 B changes nothing and one of 17 kB lowers the bitrate`() {
+        val c = KeyframeCap()
+        assertNull("at the ceiling, not over it", c.onOversizeFrame(16_000, BigFrames.CEILING_BYTES))
+        assertEquals(1.0, c.factor, 1e-9)
+        val change = c.onOversizeFrame(17_000, BigFrames.CEILING_BYTES)!!
+        assertEquals(0.9 * 16_000 / 17_000, change.factor, 1e-9)
+        assertEquals(16_000, change.capBytes)
     }
 
     @Test

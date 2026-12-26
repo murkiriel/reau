@@ -2,7 +2,6 @@ package com.reau.app.stream
 
 import com.reau.app.dash.DashTrial
 import com.reau.app.dash.DashTrials
-import com.reau.app.dash.video.BigFrames
 import com.reau.app.dash.video.KeyframeCap
 import com.reau.app.dash.video.RtpContinuity
 import java.util.concurrent.atomic.AtomicBoolean
@@ -39,6 +38,8 @@ internal data class VideoTrials(
 /**
  * The full pictures that went to the dash, counted for the ride log to judge a try by, with the switch on or off: a line a minute while they come and one for the whole video. The sizes are
  * the encoder's, without the parameter sets that go with each (a few tens of bytes). Every method may be called from any thread.
+ * It counts the pictures over the cap in use (16 kB, the big frames' ceiling too) and, as a second number, those over the 30 kB that was that ceiling until 26/12/2026, so a new log
+ * is read beside the older ones.
  */
 internal class FullPictureTally(private val capBytes: Int = KeyframeCap.CAP_BYTES, private val everyMs: Long = EVERY_MS) {
     private class Sizes(private val capBytes: Int) {
@@ -47,7 +48,7 @@ internal class FullPictureTally(private val capBytes: Int = KeyframeCap.CAP_BYTE
         var min = Int.MAX_VALUE
         var max = 0
         var overCap = 0
-        var overBig = 0
+        var overOld = 0
 
         fun add(bytes: Int) {
             n++
@@ -55,11 +56,11 @@ internal class FullPictureTally(private val capBytes: Int = KeyframeCap.CAP_BYTE
             min = minOf(min, bytes)
             max = maxOf(max, bytes)
             if (bytes > capBytes) overCap++
-            if (bytes > BigFrames.CEILING_BYTES) overBig++
+            if (bytes > OLD_CEILING_BYTES) overOld++
         }
 
         fun text() = "n=$n bytes min=$min avg=${sum / n} max=$max" +
-            ", over $capBytes B: $overCap, over ${BigFrames.CEILING_BYTES} B: $overBig"
+            ", over $capBytes B: $overCap, over $OLD_CEILING_BYTES B: $overOld"
     }
 
     private val whole = Sizes(capBytes)
@@ -84,6 +85,8 @@ internal class FullPictureTally(private val capBytes: Int = KeyframeCap.CAP_BYTE
     fun total(): String? = if (whole.n == 0) null else "full pictures of the whole video: ${whole.text()}"
 
     private companion object {
+        /** The big frames' ceiling until 26/12/2026, counted still for the comparison with the older logs. */
+        const val OLD_CEILING_BYTES = 30_000
         const val EVERY_MS = 60_000L
         const val MS_PER_S = 1_000L
     }
