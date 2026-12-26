@@ -22,6 +22,7 @@ import com.reau.app.aa.NavGuidance
 import com.reau.app.card.CardChoice
 import com.reau.app.card.CardPainter
 import com.reau.app.card.CardShow
+import com.reau.app.card.MotionPace
 import com.reau.app.card.RoadWallpaper
 import com.reau.app.card.WallpaperChanges
 import com.reau.app.card.WallpaperExamples
@@ -524,6 +525,11 @@ internal class LiveSides(
     @Volatile private var tuned: REauSettings? = setup.settings
     @Volatile private var aaConfig: AaConfig = setup.aaConfig
     @Volatile private var videoSettings: VideoLoop.Settings = setup.video
+
+    // The rider's video settings, and what a moving wallpaper marked changes of them ([followMotion]): its pace (null: none marked) and the big frames contained for the rest of the projection.
+    @Volatile private var riderVideo: VideoLoop.Settings = setup.video
+    @Volatile private var motionFps: Int? = null
+    @Volatile private var motionContained = false
 
     // Whether Android Auto's version lets the side bar and its net read this session. Declared before the init block, which follows the bar.
     private val barChoice = com.reau.app.video.BarChoice { setup.aaVersion(context) }
@@ -1277,6 +1283,8 @@ internal class LiveSides(
             cardFailed(R.string.problem_compositor, "the card has no surface to be drawn on")
             return
         }
+        movie.stop()
+        followMotion()
         // Read before the drawing: a road that changes in between (or could not be told) is drawn again at the next look, never missed.
         val road = runCatching { roadNow() }.getOrNull()
         when (val shown = drawCardTries(surface, card, setup.cardFallbacks)) {
@@ -1289,6 +1297,7 @@ internal class LiveSides(
                     drawnRoad = road
                     raiseNoted(slide, shown.problem)
                 }
+                followMovie(drawnSlide, shown.index)
                 report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))
                 startSlides()
             }
@@ -1312,7 +1321,9 @@ internal class LiveSides(
     override fun redrawCard(): Boolean {
         if (!wallpaper) return false
         val surface = compositor.inputSurface.takeIf { started } ?: return false
+        followMotion()
         return synchronized(slideLock) {
+            val moving = movie.stop()
             val now = currentSlide()
             val slide = now.id
             val road = runCatching { roadNow() }.getOrNull()
@@ -1322,8 +1333,10 @@ internal class LiveSides(
                     drawnSlide = slide
                     drawnRoad = road
                     raiseNoted(now, shown.problem)
+                    followMovie(slide, shown.index)
                 }
                 is CardShow.Result.NothingDrawn -> {
+                    moving?.let(movie::play)
                     RideDiagnostics.warn("projection", "the wallpaper's new picture could not be drawn: ${shown.problem}")
                     false
                 }
@@ -1421,16 +1434,20 @@ internal class LiveSides(
     private fun changeSlide(id: String, ids: List<String>): Boolean {
         val surface = compositor.inputSurface.takeIf { started } ?: return false
         drawnSlide = id
+        // Before the new picture is drawn: nothing of the one before goes over it.
+        val moving = movie.stop()
         val pictures = Setup.cardPictures(appContext, id, textContext)
         return when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
             is CardShow.Result.Drawn -> {
                 RideDiagnostics.log("projection", "the wallpaper's slide changed (${ids.indexOf(id) + 1} of ${ids.size})")
                 // Once for as long as that slide keeps failing: the clock meets the same broken picture at every round (a good slide between does not end it), and the rider is not told again until that slide draws well.
                 slideNotice.after(id, shown.problem, ids)?.let(WallpaperNotice::raise)
+                followMovie(id, shown.index)
                 true
             }
             is CardShow.Result.NothingDrawn -> {
                 RideDiagnostics.warn("projection", "the wallpaper's next slide could not be drawn: ${shown.problem}")
+                moving?.let(movie::play)
                 false
             }
         }
@@ -1442,6 +1459,7 @@ internal class LiveSides(
      */
     private fun changeRoad(): Boolean {
         val surface = compositor.inputSurface.takeIf { started } ?: return false
+        movie.stop()
         val pictures = Setup.cardPictures(appContext, words = textContext)
         return when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1).dropLast(1))) {
             is CardShow.Result.Drawn -> true
@@ -1463,6 +1481,57 @@ internal class LiveSides(
         } finally {
             surface.unlockCanvasAndPost(canvas)
         }
+    }
+
+    // The movement of a moving picture of the wallpaper: it walks only while the video goes to the dash, and draws the way the slides do.
+    private val movie = WallpaperMovie<Bitmap>(
+        scope,
+        source = { id, cancelled -> WallpaperImaging.galleryOf(appContext).store(id).rebuildMotion(cancelled) },
+        showing = { loops.loop != null },
+        decode = WallpaperImaging::decodeMotionPicture,
+        draw = { picture, turn -> compositor.inputSurface.takeIf { started }?.let { drawCard(it, picture, turn) } },
+        still = { id, turn ->
+            val picture = CardPainter.own(WallpaperImaging.galleryOf(appContext).store(id))
+            compositor.inputSurface.takeIf { started }?.let { drawCard(it, picture, turn) }
+        },
+        streamFps = { loops.loop?.fullPaceFps },
+        log = { RideDiagnostics.log("projection", it) },
+        warn = { RideDiagnostics.warn("projection", it) },
+        clockMs = { android.os.SystemClock.elapsedRealtime() },
+    )
+
+    /** The picture [id] just drawn (by the try at [tryIndex]: only the first is the rider's own) begins to move, if it does. A still one costs nothing. */
+    private fun followMovie(id: String?, tryIndex: Int) {
+        if (id == null || tryIndex != 0 || SettingsStore.open(appContext).load().cardImage != REauSettings.OWN_CARD) return
+        if (WallpaperImaging.galleryOf(appContext).store(id).hasMotion()) movie.play(id)
+    }
+
+    /**
+     * With a moving picture marked, the stream to the dash takes its pace (the fastest of the marked ones, [MotionPace]) at the rider's bitrate, and the big frames are contained; with none, the
+     * pace is the rider's again. A running stream starts again with what changed; with no moving picture ever marked nothing is touched.
+     */
+    private fun followMotion() {
+        if (!wallpaper) return
+        val fps = runCatching { markedMotionFps() }.getOrNull()
+        val contain = motionContained || fps != null
+        if (fps == motionFps && contain == motionContained) return
+        motionFps = fps
+        motionContained = contain
+        val next = riderVideo.forMovingWallpaper(fps, contain)
+        if (next == videoSettings) return
+        videoSettings = next
+        RideDiagnostics.log(
+            "projection",
+            "moving wallpaper marked: ${fps?.let { "the video asks $it fps" } ?: "none now, the video is back to ${next.ceilingFps} fps"}, big frames contained; " +
+                "a running stream starts again with it",
+        )
+        loops.replace { live.newLoop(it) }
+    }
+
+    private fun markedMotionFps(): Int? {
+        if (SettingsStore.open(appContext).load().cardImage != REauSettings.OWN_CARD) return null
+        val gallery = WallpaperImaging.galleryOf(appContext)
+        return gallery.playlist().mapNotNull { gallery.store(it).motionFrameMs() }.map(MotionPace::of).maxOrNull()
     }
 
     /** The card cannot be shown at all: said in the ride log and on the screen, and the projection ends there (it would wait for ever for a picture that does not come). */
@@ -1699,6 +1768,7 @@ internal class LiveSides(
                 "web" to { web?.release() },
                 "audio" to { audioPlayer?.release() },
                 "delayer" to { webDelayer.shutdown() },
+                "wallpaper movie" to { movie.stop() },
                 "video" to { stopVideo() },
                 "receiver" to { receiver?.stop() },
                 "dash session" to { session.disconnect() },
@@ -1828,7 +1898,8 @@ internal class LiveSides(
 
         /** The pace: the stream to the dash starts again with it (a keyframe first), the dash staying connected. */
         fun newStream(settings: REauSettings) {
-            videoSettings = videoSettings.withRider(settings)
+            riderVideo = riderVideo.withRider(settings)
+            videoSettings = riderVideo.forMovingWallpaper(motionFps, motionContained)
             // Only while a loop runs (the panel is there and streaming): a panel that dropped just now is not given a loop again, and a loop built while it dropped is stopped.
             loops.replace { newLoop(it) }
         }

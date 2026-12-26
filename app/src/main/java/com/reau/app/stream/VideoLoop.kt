@@ -171,7 +171,19 @@ internal class VideoLoop(
          * the dash session is ended as a lost link, once in 60 s at the most. False (what a release and the plain `Settings()` of the tests have): the watch only writes.
          */
         val reactToStall: Boolean = false,
+        /** The bitrate stays at [bitrateBps] whatever the pace ([StreamGovernor]'s `holdBitrate`): a moving wallpaper's stream. */
+        val holdBitrate: Boolean = false,
     ) {
+        /**
+         * These settings while the wallpaper has a moving picture marked: the pace is the movement's ([fps], null: the rider's), at the rider's bitrate, and with [contain] the big frames are contained
+         * ([containBigFrames]). With neither, the very same settings: a still wallpaper's stream is not touched.
+         */
+        fun forMovingWallpaper(fps: Int?, contain: Boolean): Settings = if (fps == null && !contain) {
+            this
+        } else {
+            copy(ceilingFps = fps ?: ceilingFps, holdBitrate = holdBitrate || fps != null, containBigFrames = containBigFrames || contain)
+        }
+
         /** The kind of the opening of this stream ([TransitionKind]): a reconnection, the return from the analog screen, or a plain opening. */
         val openingKind: TransitionKind
             get() = when {
@@ -216,6 +228,9 @@ internal class VideoLoop(
     fun returningFromAnalog() {
         settings = settings.copy(analogReturn = true)
     }
+
+    /** The full pace the running stream has, under what the heat allows; null when it does not run. */
+    val fullPaceFps: Int? get() = governor?.profileFps
 
     /** The picture the stream runs in: [Settings.frame], or the dash's 526x300 after the fall back ([startAtFullFrame]), which the owner of the loop reads to compose in it too. */
     val frame: DashConfig.FrameSize get() = settings.frame
@@ -280,6 +295,7 @@ internal class VideoLoop(
         val g = StreamGovernor(
             ceiling, settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec,
             lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,
+            holdBitrate = settings.holdBitrate,
         )
         // The test card's pace from the first frame (it also sets the keyframe interval the encoder is built for), and the card itself on the compositor.
         val asked = runCatching { fpsTest() }.getOrNull()
