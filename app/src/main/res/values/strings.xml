@@ -1530,4 +1530,6 @@
     <!-- The REau logo and the "REau" written as the brand open the project's Instagram (a button; the notice only when nothing on the phone can open it). "Instagram" is a name. -->
     <string name="brand_instagram">REau on Instagram (@reau.app)</string>
     <string name="brand_instagram_none">No app found to open Instagram.</string>
+    <string name="trial_aa_high_res_title">Android Auto in high resolution (experimental)</string>
+    <string name="trial_aa_high_res_sub">A sharper picture from Android Auto, while the dash gets the same size. It takes effect at the next Android Auto session.</string>
 </resources>

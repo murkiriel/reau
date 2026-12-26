@@ -24,7 +24,7 @@ class AdvancedGroupTest {
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
     private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
     private val trials = listOf(
-        "trial_video_numbers", "trial_light_keyframes", "trial_picture_sooner", "trial_direct_commands", "trial_cover_twice", "trial_second_keyframe", "trial_signal_steps", "trial_route_place",
+        "trial_video_numbers", "trial_light_keyframes", "trial_picture_sooner", "trial_direct_commands", "trial_cover_twice", "trial_second_keyframe", "trial_signal_steps", "trial_route_place", "trial_aa_high_res",
         "trial_no_time",
     )
     private val hidden = listOf("resume_after_kill", "quiet_reaction", "react_stalled_output") + trials

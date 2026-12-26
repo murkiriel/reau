@@ -1449,4 +1449,6 @@
     <string name="donate_qr_description">REau 후원용 Bitcoin 주소가 담긴 QR 코드</string>
     <string name="brand_instagram">REau의 Instagram (@reau.app)</string>
     <string name="brand_instagram_none">Instagram을 열 수 있는 앱을 찾을 수 없습니다.</string>
+    <string name="trial_aa_high_res_title">Android Auto 고해상도 (실험)</string>
+    <string name="trial_aa_high_res_sub">Android Auto 화면이 더 선명해지며, 계기판에는 같은 크기로 전송됩니다. 다음 Android Auto 세션부터 적용됩니다.</string>
 </resources>

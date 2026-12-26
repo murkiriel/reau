@@ -31,6 +31,9 @@ enum class DashTrial(val key: String) {
 
     /** The route's destination and the road the rider is on, in the dash's title. */
     ROUTE_PLACE("trial_route_place"),
+
+    /** Android Auto is asked for 1280×720 ([com.reau.app.aa.AaHighRes]); the dash gets the same size as always. */
+    AA_HIGH_RES("trial_aa_high_res"),
 }
 
 /** What the arrival time says when the navigation app gives neither a time nor how long is left, to find what the dash draws as "none". [key] as in [DashTrial]. */

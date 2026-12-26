@@ -100,7 +100,7 @@ class ExperimentalMarkTest {
             "react_stalled_output_title",
             // 25/12/2026 (the owner): the trials of the dash join them, one row each, all off as they come.
             "trial_video_numbers_title", "trial_light_keyframes_title", "trial_picture_sooner_title", "trial_direct_commands_title", "trial_cover_twice_title",
-            "trial_second_keyframe_title", "trial_signal_steps_title", "trial_route_place_title", "trial_no_time_title",
+            "trial_second_keyframe_title", "trial_signal_steps_title", "trial_route_place_title", "trial_aa_high_res_title", "trial_no_time_title",
         )
         for (folder in listOf("values", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) assertEquals(folder, experimental, redNames(folder))
         // 0.4.1: "Modo de bloqueio do REau" is an official feature, with no "(teste)" in its name: not red in any language.

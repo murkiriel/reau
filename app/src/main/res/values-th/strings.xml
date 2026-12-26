@@ -1430,4 +1430,6 @@
     <string name="donate_qr_description">คิวอาร์โค้ดของที่อยู่ Bitcoin สำหรับสนับสนุน REau</string>
     <string name="brand_instagram">Instagram ของ REau (@reau.app)</string>
     <string name="brand_instagram_none">ไม่พบแอปสำหรับเปิด Instagram</string>
+    <string name="trial_aa_high_res_title">Android Auto ความละเอียดสูง (ทดลอง)</string>
+    <string name="trial_aa_high_res_sub">ภาพจาก Android Auto คมชัดขึ้น โดยหน้าปัดยังได้รับขนาดเท่าเดิม มีผลในเซสชัน Android Auto ครั้งถัดไป</string>
 </resources>

@@ -29,6 +29,7 @@ private fun DashTrialSwitch(trial: DashTrial, s: REauSettings, change: (REauSett
         DashTrial.SECOND_KEYFRAME -> R.string.trial_second_keyframe_title to R.string.trial_second_keyframe_sub
         DashTrial.SIGNAL_STEPS -> R.string.trial_signal_steps_title to R.string.trial_signal_steps_sub
         DashTrial.ROUTE_PLACE -> R.string.trial_route_place_title to R.string.trial_route_place_sub
+        DashTrial.AA_HIGH_RES -> R.string.trial_aa_high_res_title to R.string.trial_aa_high_res_sub
     }
     SettingSwitch(title, sub, R.string.trial_info, trial in s.dashTrials.on, trial.key, mode = mode) {
         change(s.copy(dashTrials = s.dashTrials.with(trial, it)))

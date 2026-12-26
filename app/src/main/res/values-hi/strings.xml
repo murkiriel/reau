@@ -1443,4 +1443,6 @@
     <string name="donate_qr_description">REau को सहयोग देने के लिए Bitcoin पते का QR कोड</string>
     <string name="brand_instagram">REau का Instagram (@reau.app)</string>
     <string name="brand_instagram_none">Instagram खोलने के लिए कोई ऐप नहीं मिला।</string>
+    <string name="trial_aa_high_res_title">Android Auto उच्च रिज़ॉल्यूशन में (प्रायोगिक)</string>
+    <string name="trial_aa_high_res_sub">Android Auto से ज़्यादा साफ़ तस्वीर, और डैश को पहले जितना ही आकार मिलता है। यह Android Auto के अगले सत्र से लागू होता है।</string>
 </resources>

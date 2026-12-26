@@ -792,6 +792,15 @@ internal class LiveSides(
             options = options.copy(onRepair = { needed -> report(ProjectionEvent.AndroidAutoRepair(needed)) })
             // The decoder draws into the compositor: when the compositor is the one stuck, the decoder's silence is not its own fault.
             options = options.copy(downstreamBusyMs = compositor::busyMs)
+            // Android Auto in high resolution (the Dev build's switch, read at each session): the compositor is told the size the decoder finds, to draw the 800x480 inside it.
+            val pictureSeen = setup.aaOptions.onVideoSize
+            options = options.copy(
+                highRes = { com.reau.app.dash.DashTrials.on(com.reau.app.dash.DashTrial.AA_HIGH_RES) },
+                onVideoSize = { width, height ->
+                    compositor.pictureSize(width, height)
+                    pictureSeen?.invoke(width, height)
+                },
+            )
             options = options.copy(onAudio = { pcm ->
                 if (soundHeard.add(pcm.stream)) RideDiagnostics.log("audio", "the first sound of ${pcm.stream} arrived: ${pcm.data.size} bytes")
                 val now = tuned
