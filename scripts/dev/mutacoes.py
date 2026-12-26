@@ -7617,8 +7617,8 @@ MUTATIONS += [
      'it == NAL_SPS || it == NAL_PPS', 'it == NAL_SPS', ['KeyframeCapTest']),
     ('Teto do quadro-chave: a linha do registro troca o motivo', MAIN + "dash/video/KeyframeCap.kt",
      'if (change.overCap) {\n                "IDR of', 'if (!change.overCap) {\n                "IDR of', ['KeyframeCapTest']),
-    ('Teto do quadro-chave: o teto de 50 kB volta aos 48 kB', MAIN + "dash/video/KeyframeCap.kt",
-     'const val CAP_BYTES = 50_000', 'const val CAP_BYTES = 48_000', ['KeyframeCapTest']),
+    ('Teto do quadro-chave: o teto de 16 kB volta aos 50 kB', MAIN + "dash/video/KeyframeCap.kt",
+     'const val CAP_BYTES = 16_000', 'const val CAP_BYTES = 50_000', ['KeyframeCapTest']),
     ('Teto do quadro-chave: três calmos viram dois', MAIN + "dash/video/KeyframeCap.kt",
      'const val CALM_KEYFRAMES = 3', 'const val CALM_KEYFRAMES = 2', ['KeyframeCapTest']),
     ('Teto do quadro-chave: a histerese vira dez pontos', MAIN + "dash/video/KeyframeCap.kt",
@@ -21532,14 +21532,12 @@ MUTATIONS += [
     ("Numeração contínua: o laço ignora a chave", MAIN + "stream/VideoLoop.kt", "dash.rtpStart(trials.videoNumbers)", "dash.rtpStart(true)", _VN),
 ]
 
-# Painel, chave "teto menor da imagem completa" (DashTrial.LIGHT_KEYFRAMES).
-_LK = ["LightKeyframesTrialTest"]
+# As imagens completas contadas no registro (o teto menor, 16 kB, passou a ser o do app em 25/12/2026).
+_NK = ["NativeKeyframeCapTest"]
 MUTATIONS += [
-    ("Teto menor: o teto continua o de sempre", MAIN + "dash/video/KeyframeCap.kt", "const val LIGHT_CAP_BYTES = 16_000", "const val LIGHT_CAP_BYTES = 50_000", _LK),
-    ("Teto menor: o laço ignora a chave", MAIN + "stream/VideoLoop.kt", "if (trials.lightKeyframes) keyframeCap", "if (false) keyframeCap", _LK),
-    ("Teto menor: a chave é lida de outra", MAIN + "stream/VideoTrials.kt", "lightKeyframes = DashTrials.on(DashTrial.LIGHT_KEYFRAMES)", "lightKeyframes = DashTrials.on(DashTrial.VIDEO_NUMBERS)", _LK),
-    ("Imagens completas: a linha do minuto não sai", MAIN + "stream/VideoTrials.kt", "if (nowMs - start < everyMs) return null", "return null", _LK),
-    ("Imagens completas: o minuto não recomeça", MAIN + "stream/VideoTrials.kt", "            window = Sizes()\n", "", _LK),
+    ("Imagens completas: a linha do minuto não sai", MAIN + "stream/VideoTrials.kt", "if (nowMs - start < everyMs) return null", "return null", _NK),
+    ("Imagens completas: o minuto não recomeça", MAIN + "stream/VideoTrials.kt", "            window = Sizes(capBytes)\n", "", _NK),
+    ("Imagens completas: as grandes contadas pelo teto em uso", MAIN + "stream/VideoTrials.kt", "if (bytes > BigFrames.CEILING_BYTES) overBig++", "if (bytes > capBytes) overBig++", _NK),
 ]
 
 # Painel, chave "pacote depois de cada imagem" (DashTrial.PICTURE_SOONER).
@@ -21552,7 +21550,7 @@ MUTATIONS += [
     ("Pacote após a imagem: vai sem imagem nenhuma", MAIN + "stream/RtpOutput.kt", "!closePictures || packetsMade <= packetsBefore", "!closePictures", _PS),
     ("Pacote após a imagem: entra na conta dos pacotes da imagem", MAIN + "stream/RtpOutput.kt", "            return@RtpPacketizer\n", "", _PS),
     ("Pacote após a imagem: o laço ignora a chave", MAIN + "stream/VideoLoop.kt", "closePictures = trials.pictureSooner,", "closePictures = false,", _PS),
-    ("Pacote após a imagem: a chave é lida de outra", MAIN + "stream/VideoTrials.kt", "pictureSooner = DashTrials.on(DashTrial.PICTURE_SOONER)", "pictureSooner = DashTrials.on(DashTrial.LIGHT_KEYFRAMES)", _PS),
+    ("Pacote após a imagem: a chave é lida de outra", MAIN + "stream/VideoTrials.kt", "pictureSooner = DashTrials.on(DashTrial.PICTURE_SOONER)", "pictureSooner = DashTrials.on(DashTrial.VIDEO_NUMBERS)", _PS),
 ]
 
 # Painel, chave "segunda imagem completa" (DashTrial.SECOND_KEYFRAME).

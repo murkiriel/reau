@@ -15,7 +15,7 @@ import org.junit.Test
 
 /**
  * R86, "Vídeo mais forte" (the owner's request of 06/12/2026): in the group "Avançado" of every build since 18/12/2026, the rider's choice, on by default in every build since 25/12/2026. Since 16/12/2026 it is a bitrate alone: on, profile A is 512 kbps (400 off) and profile B
- * 256 kbps (200 off), in both video paces, and the frames a second are always the pace's own (REau 6 and 4, Original 4 and 2); off, everything is as it was. The 50 kB cap of a keyframe and the contained
+ * 256 kbps (200 off), in both video paces, and the frames a second are always the pace's own (REau 6 and 4, Original 4 and 2); off, everything is as it was. The cap of a keyframe and the contained
  * transitions hold either way, the ride log says the configuration of each stream, and a change counts at once as a new stream, the way a change of the video pace does.
  */
 class StrongerVideoSettingTest {
@@ -130,7 +130,7 @@ class StrongerVideoSettingTest {
         val strong = VideoLoop.Settings().withRider(on.copy(videoPace = VideoPace.REAU).sanitized(debugBuild = true))
         assertEquals(listOf(6, 512_000, 256_000, 4), listOf(strong.ceilingFps, strong.bitrateBps, strong.profileBBps, strong.profileBFps))
         assertTrue(strong.strongerVideo)
-        assertTrue("the keyframe's regulator, and its 50 kB, stay on", strong.keyframeCap)
+        assertTrue("the keyframe's regulator, and its cap, stay on", strong.keyframeCap)
         val strongOriginal = VideoLoop.Settings().withRider(on.sanitized(debugBuild = true))
         assertEquals(listOf(4, 512_000, 256_000, 2), listOf(strongOriginal.ceilingFps, strongOriginal.bitrateBps, strongOriginal.profileBBps, strongOriginal.profileBFps))
         val plain = VideoLoop.Settings().withRider(REauSettings(strongerVideo = false).sanitized(debugBuild = true))
@@ -138,7 +138,7 @@ class StrongerVideoSettingTest {
         val plainReau = VideoLoop.Settings().withRider(REauSettings(videoPace = VideoPace.REAU, strongerVideo = false).sanitized(debugBuild = true))
         assertEquals(listOf(6, 400_000, 200_000, 4), listOf(plainReau.ceilingFps, plainReau.bitrateBps, plainReau.profileBBps, plainReau.profileBFps))
         assertFalse(plain.strongerVideo)
-        assertEquals(50_000, KeyframeCap.CAP_BYTES)
+        assertEquals(16_000, KeyframeCap.CAP_BYTES)
     }
 
     @Test

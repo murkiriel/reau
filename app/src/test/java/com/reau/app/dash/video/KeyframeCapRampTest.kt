@@ -12,9 +12,12 @@ import org.junit.Test
  * dash went quiet again): the next keyframes are asked at 40 % of the bitrate and climb 20 % at each one, 1 s apart, up to what was in force.
  */
 class KeyframeCapRampTest {
+    // The arithmetic of the regulator is the same at any cap: these are written for one of 50 kB (the app's own is [KeyframeCap.CAP_BYTES]).
+    private val cap = 50_000
+
     @Test
     fun `a restart asks the next keyframes at 40 percent and each one under the cap gives 20 percent back, to the full bitrate in 3 s`() {
-        val c = KeyframeCap()
+        val c = KeyframeCap(capBytes = cap)
         val start = c.startRamp()!!
         assertEquals(0.4, start.factor, 1e-9)
         assertTrue(start.ramp)
@@ -27,7 +30,7 @@ class KeyframeCapRampTest {
 
     @Test
     fun `the keyframes of the ramp say so in the log, and the start says it too`() {
-        val c = KeyframeCap()
+        val c = KeyframeCap(capBytes = cap)
         val start = c.startRamp()!!
         assertEquals("keyframe cap: stream restart, the first keyframes start small -> bitrate 160 kbps (idrcap=0.40)", KeyframeCap.changeLine(start, c.effective(400_000)))
         val up = c.onKeyframe(6_500)!!
@@ -38,7 +41,7 @@ class KeyframeCapRampTest {
 
     @Test
     fun `a keyframe over the cap in the middle of the ramp ends it and the usual rule takes over`() {
-        val c = KeyframeCap()
+        val c = KeyframeCap(capBytes = cap)
         c.startRamp()
         c.onKeyframe(7_000)
         val over = c.onKeyframe(100_000)!!
@@ -50,7 +53,7 @@ class KeyframeCapRampTest {
 
     @Test
     fun `the ramp climbs only to the factor that was in force, a phone that needed the cap keeps it`() {
-        val c = KeyframeCap()
+        val c = KeyframeCap(capBytes = cap)
         c.onKeyframe(62_500)
         assertEquals(0.72, c.factor, 1e-9)
         c.startRamp()
@@ -64,7 +67,7 @@ class KeyframeCapRampTest {
     @Test
     fun `a regulator off, or one already at the floor, has no ramp to start`() {
         assertNull(KeyframeCap(enabled = false).startRamp())
-        val low = KeyframeCap()
+        val low = KeyframeCap(capBytes = cap)
         low.onKeyframe(500_000)
         assertEquals(KeyframeCap.FLOOR, low.factor, 1e-9)
         assertNull(low.startRamp())
@@ -73,7 +76,7 @@ class KeyframeCapRampTest {
 
     @Test
     fun `a second restart in the middle of the ramp starts it over and keeps its goal, not the low factor it had climbed to`() {
-        val c = KeyframeCap()
+        val c = KeyframeCap(capBytes = cap)
         c.onKeyframe(62_500)
         assertEquals(0.72, c.factor, 1e-9)
         assertNotNull(c.startRamp())
@@ -87,7 +90,7 @@ class KeyframeCapRampTest {
 
     @Test
     fun `starting the ramp twice with no keyframe in between is the same ramp`() {
-        val c = KeyframeCap()
+        val c = KeyframeCap(capBytes = cap)
         assertNotNull(c.startRamp())
         assertNull(c.startRamp())
         assertEquals(1.0, listOf(7_000, 7_000, 7_000).map { c.onKeyframe(it)!!.factor }.last(), 1e-9)
@@ -95,7 +98,7 @@ class KeyframeCapRampTest {
 
     @Test
     fun `after a ramp that reached its goal a new restart takes the factor then in force as the goal`() {
-        val c = KeyframeCap()
+        val c = KeyframeCap(capBytes = cap)
         c.startRamp()
         repeat(3) { c.onKeyframe(7_000) }
         assertEquals(1.0, c.factor, 1e-9)

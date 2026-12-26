@@ -115,9 +115,9 @@ class ContainBigFramesSettingTest {
     @Test
     fun `the (i) says what it does, that it counts from the next stream and that off is as always (no default is named, it differs by build), with no maker's name`() {
         val said = mapOf(
-            "values" to listOf("30 kB", "50 kB", "no frame is dropped", "next stream", "off is as always"),
-            "values-pt" to listOf("30 kB", "50 kB", "nenhum quadro é descartado", "próximo fluxo", "desligado é como sempre"),
-            "values-es" to listOf("30 kB", "50 kB", "ningún cuadro se descarta", "próximo flujo", "desactivada es como siempre"),
+            "values" to listOf("30 kB", "16 kB", "no frame is dropped", "next stream", "off is as always"),
+            "values-pt" to listOf("30 kB", "16 kB", "nenhum quadro é descartado", "próximo fluxo", "desligado é como sempre"),
+            "values-es" to listOf("30 kB", "16 kB", "ningún cuadro se descarta", "próximo flujo", "desactivada es como siempre"),
         )
         for ((folder, phrases) in said) {
             val xml = File("src/main/res/$folder/strings.xml").readText()

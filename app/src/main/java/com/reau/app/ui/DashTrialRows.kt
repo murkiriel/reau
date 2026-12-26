@@ -22,7 +22,6 @@ internal fun dashTrialRows(s: REauSettings, change: (REauSettings) -> Unit, mode
 private fun DashTrialSwitch(trial: DashTrial, s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode) {
     val (title, sub) = when (trial) {
         DashTrial.VIDEO_NUMBERS -> R.string.trial_video_numbers_title to R.string.trial_video_numbers_sub
-        DashTrial.LIGHT_KEYFRAMES -> R.string.trial_light_keyframes_title to R.string.trial_light_keyframes_sub
         DashTrial.PICTURE_SOONER -> R.string.trial_picture_sooner_title to R.string.trial_picture_sooner_sub
         DashTrial.DIRECT_COMMANDS -> R.string.trial_direct_commands_title to R.string.trial_direct_commands_sub
         DashTrial.COVER_TWICE -> R.string.trial_cover_twice_title to R.string.trial_cover_twice_sub

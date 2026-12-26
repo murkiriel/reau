@@ -2,6 +2,7 @@ package com.reau.app.stream
 
 import com.reau.app.dash.DashTrial
 import com.reau.app.dash.DashTrials
+import com.reau.app.dash.video.BigFrames
 import com.reau.app.dash.video.KeyframeCap
 import com.reau.app.dash.video.RtpContinuity
 import java.util.concurrent.atomic.AtomicBoolean
@@ -13,8 +14,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal data class VideoTrials(
     /** [DashTrial.VIDEO_NUMBERS]: the numbers go on from the stream before on the same link. */
     val videoNumbers: Boolean = false,
-    /** [DashTrial.LIGHT_KEYFRAMES]: the keyframe's cap is [com.reau.app.dash.video.KeyframeCap.LIGHT_CAP_BYTES]. */
-    val lightKeyframes: Boolean = false,
     /** [DashTrial.PICTURE_SOONER]: a small packet after each picture. */
     val pictureSooner: Boolean = false,
     /** [DashTrial.SECOND_KEYFRAME]: a second keyframe soon after a stream's first one. */
@@ -22,7 +21,7 @@ internal data class VideoTrials(
 ) {
     /** The ride log's line at the start of each video: what is being tried in it and the numbers it starts from. */
     fun startLine(rtp: RtpContinuity.Start): String =
-        "video trials: video_numbers=${onOff(videoNumbers)} light_keyframes=${onOff(lightKeyframes)} " +
+        "video trials: video_numbers=${onOff(videoNumbers)} " +
             "picture_sooner=${onOff(pictureSooner)} second_keyframe=${onOff(secondKeyframe)}; " +
             "rtp numbers ${if (rtp.continued) "continued" else "new"}, first sequence ${rtp.numbers.nextSeq}"
 
@@ -31,7 +30,6 @@ internal data class VideoTrials(
     companion object {
         fun now() = VideoTrials(
             videoNumbers = DashTrials.on(DashTrial.VIDEO_NUMBERS),
-            lightKeyframes = DashTrials.on(DashTrial.LIGHT_KEYFRAMES),
             pictureSooner = DashTrials.on(DashTrial.PICTURE_SOONER),
             secondKeyframe = DashTrials.on(DashTrial.SECOND_KEYFRAME),
         )
@@ -42,30 +40,30 @@ internal data class VideoTrials(
  * The full pictures that went to the dash, counted for the ride log to judge a try by, with the switch on or off: a line a minute while they come and one for the whole video. The sizes are
  * the encoder's, without the parameter sets that go with each (a few tens of bytes). Every method may be called from any thread.
  */
-internal class FullPictureTally(private val everyMs: Long = EVERY_MS) {
-    private class Sizes {
+internal class FullPictureTally(private val capBytes: Int = KeyframeCap.CAP_BYTES, private val everyMs: Long = EVERY_MS) {
+    private class Sizes(private val capBytes: Int) {
         var n = 0
         var sum = 0L
         var min = Int.MAX_VALUE
         var max = 0
-        var overLight = 0
-        var overUsual = 0
+        var overCap = 0
+        var overBig = 0
 
         fun add(bytes: Int) {
             n++
             sum += bytes
             min = minOf(min, bytes)
             max = maxOf(max, bytes)
-            if (bytes > KeyframeCap.LIGHT_CAP_BYTES) overLight++
-            if (bytes > KeyframeCap.CAP_BYTES) overUsual++
+            if (bytes > capBytes) overCap++
+            if (bytes > BigFrames.CEILING_BYTES) overBig++
         }
 
         fun text() = "n=$n bytes min=$min avg=${sum / n} max=$max" +
-            ", over ${KeyframeCap.LIGHT_CAP_BYTES} B: $overLight, over ${KeyframeCap.CAP_BYTES} B: $overUsual"
+            ", over $capBytes B: $overCap, over ${BigFrames.CEILING_BYTES} B: $overBig"
     }
 
-    private val whole = Sizes()
-    private var window = Sizes()
+    private val whole = Sizes(capBytes)
+    private var window = Sizes(capBytes)
     private var windowStartMs: Long? = null
 
     /** One full picture of [bytes]; the line of the minute that ends with it, else null. */
@@ -76,7 +74,7 @@ internal class FullPictureTally(private val everyMs: Long = EVERY_MS) {
         window.add(bytes)
         if (nowMs - start < everyMs) return null
         return "full pictures of the last ${(nowMs - start) / MS_PER_S} s: ${window.text()}".also {
-            window = Sizes()
+            window = Sizes(capBytes)
             windowStartMs = nowMs
         }
     }

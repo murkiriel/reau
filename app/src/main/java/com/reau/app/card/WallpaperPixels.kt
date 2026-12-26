@@ -20,7 +20,7 @@ class WallpaperPhoto(val w: Int, val h: Int, val argb: IntArray) {
  */
 @Suppress("TooManyFunctions") // one small pure function for each step of the frame (turn, halve, place, blur, weigh), each tested alone
 object WallpaperPixels {
-    /** The video's own cap on a keyframe (50 kB): the wallpaper's frame is never to be over it. */
+    /** The wallpaper's own ceiling for its frame as a keyframe (50 kB, the video's cap until 25/12/2026, when that went to 16 kB; this one was left as it was). */
     const val CEILING_BYTES = 50_000
 
     /**

@@ -112,14 +112,11 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
     fun text(): String = String.format(java.util.Locale.US, "idrcap=%.2f", factor)
 
     companion object {
-        /** The cap, in bytes of a keyframe that goes to the dash (50 kB: the owner's decision of 28/11/2026, up from the 48 kB of the same morning). */
-        const val CAP_BYTES = 50_000
-
         /**
-         * The lower cap tried on the dash ([com.reau.app.dash.DashTrial.LIGHT_KEYFRAMES]), with everything else as with [CAP_BYTES]: a keyframe is never held back or cut and none is asked for
-         * again, so one the codec cannot bring under it only leaves the factor at [FLOOR].
+         * The cap, in bytes of a keyframe that goes to the dash (16 kB: the owner's decision of 25/12/2026, in every build and with no switch; it was 50 kB from 28/11/2026). A keyframe is never held back or cut
+         * and none is asked for again, so one the codec cannot bring under it only leaves the factor at [FLOOR].
          */
-        const val LIGHT_CAP_BYTES = 16_000
+        const val CAP_BYTES = 16_000
 
         /** The factor never goes under this: the picture would be worth nothing under 40 % of the bitrate the rider's profile asks for. */
         const val FLOOR = 0.4

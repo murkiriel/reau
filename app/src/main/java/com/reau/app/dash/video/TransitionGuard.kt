@@ -55,7 +55,7 @@ enum class TransitionAct { QP_FLOOR_ON, QP_FLOOR_OFF, REFRESH_ON, REFRESH_OFF, S
 object TransitionPolicy {
     /**
      * The quantiser the keyframe may not go under while a transition is being contained (`video-qp-i-min`, API 31, only on a codec that says `qp-bounds`). H.264 quantisers go from 0 to 51; a
-     * floor of 30 leaves a keyframe of this picture size a good way under the 50 kB cap on any map seen on the rides, and costs only a softer picture for the keyframes of the window. It is a
+     * floor of 30 leaves a keyframe of this picture size a good way under 50 kB on any map seen on the rides, and costs only a softer picture for the keyframes of the window. It is a
      * floor, not a promise of a byte count: the cap that a keyframe is held to is as good as the codec's reading of the floor, which is why the ride log says the size of each such keyframe.
      */
     const val QP_I_MIN_FLOOR = 30

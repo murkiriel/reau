@@ -9,19 +9,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * R01, the contained transitions (the owner's decision of 06/12/2026): the cap of a keyframe stays at 50 kB, and where the picture changes all at once (the return from Android Auto's black
+ * R01, the contained transitions (the owner's decision of 06/12/2026): a keyframe has its cap ([KeyframeCap.CAP_BYTES]), and where the picture changes all at once (the return from Android Auto's black
  * screen, from the analog screen, the reconnection, the opening of the stream) the big keyframe must not come out: the gradual refresh inside a stream already open where the codec accepts it,
  * a floor under the keyframe's quantiser where it takes `qp-bounds`, nothing else of the codec otherwise. This is the pure part of it, with no codec: which strategy a codec gets, what each
  * window asks of it and when, and what the ride log writes.
  */
 class TransitionGuardTest {
+    // The lines of the guard are written for a cap of 50 kB here; the app's own is [KeyframeCap.CAP_BYTES].
+    private val CAP = 50_000
+
     private val both = CodecAccepts(intraRefresh = true, qpBounds = true)
     private val refreshOnly = CodecAccepts(intraRefresh = true, qpBounds = false)
     private val boundsOnly = CodecAccepts(intraRefresh = false, qpBounds = true)
     private val neither = CodecAccepts.NONE
 
     /** A guard of an encoder that just opened (its stream not open yet: no keyframe out) on a codec that accepts [accepts]. */
-    private fun guard(accepts: CodecAccepts, safetyAsks: Boolean = true) = TransitionGuard(safetyAsks = safetyAsks).also {
+    private fun guard(accepts: CodecAccepts, safetyAsks: Boolean = true) = TransitionGuard(capBytes = CAP, safetyAsks = safetyAsks).also {
         it.opened(TransitionKind.OPENING, TransitionPolicy.containment(TransitionKind.OPENING, accepts), accepts, TransitionPolicy.QP_I_MIN_RELAXED, 0)
     }
 
@@ -50,7 +53,7 @@ class TransitionGuardTest {
     fun `a stream whose first keyframe has not gone out is not open - its picture's return is not gradual`() {
         assertEquals(Containment.HARD_CAP, TransitionPolicy.containment(TransitionKind.BLACK_SCREEN_RETURN, both, streamOpen = false))
         assertEquals(Containment.GRADUAL, TransitionPolicy.containment(TransitionKind.BLACK_SCREEN_RETURN, both, streamOpen = true))
-        val g = TransitionGuard()
+        val g = TransitionGuard(capBytes = CAP)
         g.opened(TransitionKind.ANALOG_RETURN, Containment.HARD_CAP, both, 10, 0)
         val begun = g.begin(TransitionKind.BLACK_SCREEN_RETURN, 50)
         assertEquals("the analog return's own focus-back must not take the opening's floor off", Containment.HARD_CAP, begun.containment)
@@ -161,7 +164,7 @@ class TransitionGuardTest {
 
     @Test
     fun `the summary counts each kind and the keyframes of the transitions against the cap`() {
-        val g = TransitionGuard()
+        val g = TransitionGuard(capBytes = CAP)
         assertNull(g.summary())
         g.opened(TransitionKind.ANALOG_RETURN, Containment.HARD_CAP, boundsOnly, 10, 0)
         g.keyframe(100, 30_000)
@@ -207,8 +210,11 @@ class TransitionGuardTest {
     }
 
     @Test
-    fun `the cap stays at 50 kB`() {
-        assertEquals(50_000, KeyframeCap.CAP_BYTES)
+    fun `the guard's own cap is the regulator's, 16 kB`() {
+        assertEquals(16_000, KeyframeCap.CAP_BYTES)
+        val g = TransitionGuard()
+        g.opened(TransitionKind.OPENING, Containment.NONE, CodecAccepts.NONE, 10, 0)
+        assertTrue(g.keyframe(100, 16_001).line.orEmpty().endsWith("(cap 16000 B), OVER the cap"))
     }
 
     @Test
@@ -338,7 +344,7 @@ class TransitionGuardTest {
 
     @Test
     fun `the keyframes of an older encoder, still running while a new one is prepared, are not counted and do not start the new one's window`() {
-        val g = TransitionGuard()
+        val g = TransitionGuard(capBytes = CAP)
         val old = g.opened(TransitionKind.OPENING, Containment.HARD_CAP, boundsOnly, 10, 0)
         val fresh = g.opened(TransitionKind.OPENING, Containment.HARD_CAP, boundsOnly, 10, 1_000)
         assertTrue(fresh != old)
@@ -357,7 +363,7 @@ class TransitionGuardTest {
         assertEquals(0, TransitionPolicy.relaxedQp(0))
         assertEquals("a default at or over the floor would not be a release", 10, TransitionPolicy.relaxedQp(30))
         assertEquals(10, TransitionPolicy.relaxedQp(-1))
-        val g = TransitionGuard()
+        val g = TransitionGuard(capBytes = CAP)
         g.opened(TransitionKind.OPENING, Containment.HARD_CAP, boundsOnly, 8, 0)
         assertEquals(8, g.relaxedQp)
         assertEquals(mapOf("video-qp-i-min" to 8), TransitionPolicy.parameters(listOf(TransitionAct.QP_FLOOR_OFF), 6, g.relaxedQp).first)

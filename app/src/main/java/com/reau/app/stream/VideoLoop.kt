@@ -401,7 +401,6 @@ internal class VideoLoop(
         trials = VideoTrials.now()
         fullPictures = FullPictureTally()
         secondKeyframe = SecondKeyframe(trials.secondKeyframe)
-        if (trials.lightKeyframes) keyframeCap = KeyframeCap(settings.keyframeCap, KeyframeCap.LIGHT_CAP_BYTES)
     }
 
     /** What the ride log says of a stream that starts: its line, "Conter quadros grandes" and what is being tried on the dash. */

@@ -9,7 +9,7 @@ import kotlin.math.min
  * in a row of 33, 55 and 33 kB. A frame already made cannot be cut (the dash needs all of it, and a frame that goes missing breaks every one that refers to it), so the frame itself is never touched, and two things
  * are done around it:
  * - a frame that is not a keyframe of the regulator's (a P frame, or one with no IDR picture) over the ceiling lowers the bitrate asked of the codec for the frames that follow, and the keyframes bring it back
- *   ([KeyframeCap.onOversizeFrame]); the keyframes themselves keep the 50 kB cap of always, which this does not touch;
+ *   ([KeyframeCap.onOversizeFrame]); the keyframes themselves keep their own cap ([KeyframeCap.CAP_BYTES]), which this does not touch;
  * - every frame over the ceiling, a keyframe too, leaves with its RTP packets further apart than the pacer's usual 2 ms ([extraGapNs], put into the pacer's own slot, [SendPacer.pace]): the same bytes, in the
  *   same order, a little later, so the burst the dash has to take at once is flatter. The whole frame is sent in [MAX_SEND_NS] at the most, the pacer's own time included.
  * Pure: no codec and no clock here.

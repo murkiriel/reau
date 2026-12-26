@@ -176,7 +176,7 @@ data class REauSettings(
     val strongerVideo: Boolean = true,
     /**
      * "Conter quadros grandes" (the owner's decision of 11/12/2026, after the rides of 05 and 10/12): the contained transitions of R01 reach the moments it left alone and every frame that comes out too big. On: the
-     * opening of a stream starts its keyframes small and climbing, as a reconnection and the return from the analog screen already do; a P frame (any frame that is not a keyframe of the 50 kB cap's) over
+     * opening of a stream starts its keyframes small and climbing, as a reconnection and the return from the analog screen already do; a P frame (any frame that is not a keyframe of the cap's) over
      * [com.reau.app.dash.video.BigFrames.CEILING_BYTES] lowers the bitrate asked of the codec for a few seconds, and any frame over it, a keyframe too, leaves its packets further apart than the usual 2 ms (the whole frame
      * in 130 ms at the most). The keyframes keep the cap of always. Nothing of the stream's bytes is dropped or changed. In the group "Avançado"
      * ([Advanced]), in every build and marked experimental: off by default in a release, on in the Dev build; what is used is [containBigFramesInUse], the rider's choice, and with it off a release is exactly as it was (the owner's decision of

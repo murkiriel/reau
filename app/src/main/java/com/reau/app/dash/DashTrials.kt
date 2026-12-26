@@ -11,9 +11,6 @@ enum class DashTrial(val key: String) {
     /** The video's packets go on with their numbers when the stream starts again on the same link. */
     VIDEO_NUMBERS("trial_video_numbers"),
 
-    /** A lower ceiling for the size of a full picture. */
-    LIGHT_KEYFRAMES("trial_light_keyframes"),
-
     /** A small packet after each picture, for the dash to take it as whole at once. */
     PICTURE_SOONER("trial_picture_sooner"),
 
