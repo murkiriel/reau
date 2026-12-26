@@ -69,7 +69,7 @@ class TransitionIsWiredTest {
         assertTrue("the line of the log is the guard's, written as the others", "tick.line?.let { com.reau.app.data.RideDiagnostics.log(\"stream\", it) }" in tick)
         assertTrue("asked with no change of the codec's other parameters", "applyActs" !in tick.substringAfter("tick.safetyKeyframe"))
         assertEquals("one place asks it", 1, Regex("""tick\.safetyKeyframe""").findAll(encoder).count())
-        assertTrue("the loop's guard is the build's too", Regex("""TransitionGuard\(\)""").findAll(loop).count() == 2 && "safetyAsks" !in loop && "safetyAsks" !in live)
+        assertTrue("the loop's guard is the build's too", Regex("""TransitionGuard\(""").findAll(loop).count() == 2 && "safetyAsks" !in loop && "safetyAsks" !in live)
         assertTrue("the encoder's own guard is the build's: a release only logs", "private val transitions: TransitionGuard = TransitionGuard()," in encoder)
     }
 
@@ -133,7 +133,7 @@ class TransitionIsWiredTest {
     fun `the stream's loop makes one guard for the stream, shared by its encoders, and the first encoder opens as the stream does`() {
         assertTrue("private var transitions = TransitionGuard()" in loop)
         val start = loop.between("fun start(): Boolean {", "val status = thermalStatus()")
-        assertTrue(start, "transitions = TransitionGuard()" in start && "nextOpeningKind = settings.openingKind" in start)
+        assertTrue(start, "transitions = TransitionGuard(capBytes = settings.keyframeCapBytes)" in start && "nextOpeningKind = settings.openingKind" in start)
         assertTrue(start, "if (settings.rampKeyframes) rampTheKeyframes()" in start && "else if (settings.analogReturn) rampTheKeyframes()" in start)
         assertTrue("created.openingKind = nextOpeningKind\n        nextOpeningKind = TransitionKind.OPENING" in loop)
         assertTrue("the summary goes to the log when the stream stops", "transitions.summary()?.let(log)" in loop)

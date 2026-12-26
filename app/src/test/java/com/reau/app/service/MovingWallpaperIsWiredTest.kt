@@ -1,7 +1,11 @@
 package com.reau.app.service
 
 import com.reau.app.card.motion.MotionLimits
+import com.reau.app.dash.DashConfig
+import com.reau.app.dash.SendPacer
+import com.reau.app.dash.video.BigFrames
 import com.reau.app.settings.REauSettings
+import com.reau.app.stream.RaisedLimits
 import com.reau.app.stream.StreamGovernor
 import com.reau.app.stream.ThermalCeiling
 import com.reau.app.stream.VideoLoop
@@ -27,32 +31,57 @@ class MovingWallpaperIsWiredTest {
     fun `with nothing moving the stream's settings are the very ones of before, byte for byte`() {
         for (settings in listOf(VideoLoop.Settings(), VideoLoop.Settings().withRider(REauSettings()))) {
             assertSame(settings, settings.forMovingWallpaper(null, contain = false))
-            assertFalse(settings.holdBitrate)
+            assertEquals(16_000, settings.keyframeCapBytes)
         }
     }
 
     @Test
-    fun `a moving wallpaper takes its pace at the rider's bitrate, with the big frames contained`() {
+    fun `a moving wallpaper takes 12 fps, 1024 kbps and a 32 kB keyframe cap, with the big frames contained`() {
+        assertEquals(1_024_000, RaisedLimits.STREAM_BPS)
+        assertEquals(32_000, RaisedLimits.KEYFRAME_CAP_BYTES)
+        assertTrue(RaisedLimits.STREAM_BPS <= DashConfig.MAX_STREAM_BITRATE_BPS)
         val rider = VideoLoop.Settings().withRider(REauSettings())
         val moving = rider.forMovingWallpaper(MotionLimits.FPS, contain = true)
-        assertEquals(12, moving.ceilingFps)
-        assertTrue(moving.holdBitrate && moving.containBigFrames)
-        assertEquals(rider.bitrateBps, moving.bitrateBps)
+        assertEquals(listOf(12, 1_024_000, 1_024_000, 32_000), listOf(moving.ceilingFps, moving.bitrateBps, moving.profileBBps, moving.keyframeCapBytes))
+        assertTrue(moving.containBigFrames)
+        val governor = StreamGovernor(moving.ceilingFps, bitrateCeilingBps = moving.bitrateBps, keyframeSec = 1, profileBBitrateBps = moving.profileBBps)
+        assertEquals(1_024_000, governor.activeBitrateBps)
+        assertEquals(12, governor.fps)
+        assertTrue("the heat still lowers the pace", ThermalCeiling.capFor(2, 12) < 12)
         assertTrue("contained even when the rider had it off", rider.copy(containBigFrames = false).forMovingWallpaper(null, contain = true).containBigFrames)
         val back = rider.forMovingWallpaper(null, contain = true)
-        assertEquals(rider.ceilingFps, back.ceilingFps)
-        assertTrue(back.containBigFrames && !back.holdBitrate)
+        assertEquals(listOf(rider.ceilingFps, rider.bitrateBps, rider.keyframeCapBytes), listOf(back.ceilingFps, back.bitrateBps, back.keyframeCapBytes))
+        assertTrue(back.containBigFrames)
     }
 
     @Test
-    fun `at twelve frames a second the bitrate stays at 400 kbps, and the heat still lowers the pace`() {
-        assertTrue("without holding it the pace would raise it", StreamGovernor(12, bitrateCeilingBps = 400_000).activeBitrateBps > 400_000)
-        assertEquals(400_000, StreamGovernor(12, bitrateCeilingBps = 400_000, holdBitrate = true).activeBitrateBps)
-        assertEquals(400_000, StreamGovernor(6, bitrateCeilingBps = 400_000).activeBitrateBps)
-        assertEquals(12, StreamGovernor(12, holdBitrate = true).fps)
-        assertTrue(ThermalCeiling.capFor(2, 12) < 12)
+    fun `with the movement gone nothing of it stays but the containment`() {
+        val rider = VideoLoop.Settings().withRider(REauSettings())
+        assertEquals(rider.copy(containBigFrames = true), rider.forMovingWallpaper(null, contain = true))
+    }
+
+    @Test
+    fun `the loop gives the cap to the regulator, the transitions and the count, and says what was asked and what is in use`() {
         val loop = source("stream/VideoLoop.kt")
-        assertTrue("holdBitrate = settings.holdBitrate," in loop)
+        for (wired in listOf(
+            "KeyframeCap(settings.keyframeCap, settings.keyframeCapBytes)", "TransitionGuard(capBytes = settings.keyframeCapBytes)", "FullPictureTally(settings.keyframeCapBytes)",
+            "limitsLine(g)?.let(log)", "streamFps = { g.fps },",
+        )) assertTrue(wired, wired in loop)
+        val line = loop.between("private fun limitsLine(", "/** With \"Conter quadros grandes\"")
+        assertTrue(line, "asked ${'$'}{settings.ceilingFps} fps" in line && "in use ${'$'}{g.fps} fps" in line && "keyframeCap.capBytes" in line)
+    }
+
+    @Test
+    fun `a big frame is out in 85 per cent of the time between two frames, and at 6 and 4 fps exactly as before`() {
+        for (fps in listOf(0, 2, 4, 6)) assertEquals("$fps fps", BigFrames.MAX_SEND_NS, BigFrames.maxSendNs(fps))
+        assertEquals(70_833_333L, BigFrames.maxSendNs(12))
+        for (bytes in listOf(20_000, 31_000, 32_000, 55_000, 90_000)) {
+            for (fps in listOf(4, 6)) assertEquals("$bytes B at $fps fps", BigFrames.extraGapNs(bytes), BigFrames.extraGapNs(bytes, BigFrames.maxSendNs(fps)))
+            val gaps = BigFrames.packetsOf(bytes) - 1
+            val whole = gaps * (SendPacer.GAP_NS + BigFrames.extraGapNs(bytes, BigFrames.maxSendNs(12)))
+            assertTrue("$bytes B: $whole ns", whole <= maxOf(BigFrames.maxSendNs(12), gaps * SendPacer.GAP_NS))
+        }
+        assertTrue("32 kB would take 92 ms with the whole extra gap", BigFrames.extraGapNs(32_000, BigFrames.maxSendNs(12)) < BigFrames.extraGapNs(32_000))
     }
 
     @Test

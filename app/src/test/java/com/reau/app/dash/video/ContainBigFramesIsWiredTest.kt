@@ -37,7 +37,7 @@ class ContainBigFramesIsWiredTest {
         val start = loop.between("fun start(): Boolean {", "val status = thermalStatus()")
         assertTrue(start, "else if (settings.containBigFrames) rampTheOpening()" in start)
         assertTrue("the opening's ramp is the last choice, after the two that were there", start.indexOf("else if (settings.analogReturn) rampTheKeyframes()") in 0 until start.indexOf("rampTheOpening()"))
-        assertTrue("log(containLine(settings.containBigFrames))" in loop)
+        assertTrue("log(containLine(settings.containBigFrames, g.fps))" in loop)
         val line = loop.between("private fun containLine(", "private fun startAtFullFrame")
         assertTrue(line, "\"big frames: containment on (" in line && "\"big frames: containment off\"" in line)
         val ramp = loop.between("private fun rampTheOpening() {", "fun holdVideo()")
@@ -57,7 +57,7 @@ class ContainBigFramesIsWiredTest {
     @Test
     fun `the extra gap goes into the pacer's slot, from the output through the loop, the session and the socket, and nowhere else`() {
         val send = output.between("private fun send(", "private fun logSps()")
-        assertTrue(send, "frameExtraGapNs = if (sendSpaced != null && !KeyframeGate.isParameterSetsOnly(annexB, key)) BigFrames.extraGapNs(annexB.size) else 0L" in send)
+        assertTrue(send, "frameExtraGapNs = if (sendSpaced != null && !KeyframeGate.isParameterSetsOnly(annexB, key)) BigFrames.extraGapNs(annexB.size, BigFrames.maxSendNs(streamFps())) else 0L" in send)
         assertTrue(send, send.indexOf("frameExtraGapNs = if") in 0 until send.indexOf("nalProcessor.process(annexB)"))
         assertTrue(send, send.indexOf("nalProcessor.process(annexB)") in 0 until send.indexOf("frameExtraGapNs = 0L"))
         assertTrue("before the first packet of the frame there is nothing to be further apart from", "packetsMade > frameFirstPacket" in output)

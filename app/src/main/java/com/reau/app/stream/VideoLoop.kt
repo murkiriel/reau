@@ -171,17 +171,18 @@ internal class VideoLoop(
          * the dash session is ended as a lost link, once in 60 s at the most. False (what a release and the plain `Settings()` of the tests have): the watch only writes.
          */
         val reactToStall: Boolean = false,
-        /** The bitrate stays at [bitrateBps] whatever the pace ([StreamGovernor]'s `holdBitrate`): a moving wallpaper's stream. */
-        val holdBitrate: Boolean = false,
+        /** The keyframe's cap of the stream ([KeyframeCap]): [KeyframeCap.CAP_BYTES], or the raised one ([RaisedLimits]) with a moving wallpaper. */
+        val keyframeCapBytes: Int = KeyframeCap.CAP_BYTES,
     ) {
         /**
-         * These settings while the wallpaper has a moving picture marked: the pace is the movement's ([fps], null: the rider's), at the rider's bitrate, and with [contain] the big frames are contained
-         * ([containBigFrames]). With neither, the very same settings: a still wallpaper's stream is not touched.
+         * These settings while the wallpaper has a moving picture marked: the pace is the movement's ([fps], null: the rider's) with the raised bitrate and keyframe cap ([RaisedLimits]), and with [contain] the big
+         * frames are contained ([containBigFrames]). With neither, the very same settings: a still wallpaper's stream is not touched.
          */
         fun forMovingWallpaper(fps: Int?, contain: Boolean): Settings = if (fps == null && !contain) {
             this
         } else {
-            copy(ceilingFps = fps ?: ceilingFps, holdBitrate = holdBitrate || fps != null, containBigFrames = containBigFrames || contain)
+            val kept = copy(containBigFrames = containBigFrames || contain)
+            if (fps == null) kept else kept.copy(ceilingFps = fps, bitrateBps = RaisedLimits.STREAM_BPS, profileBBps = RaisedLimits.STREAM_BPS, keyframeCapBytes = RaisedLimits.KEYFRAME_CAP_BYTES)
         }
 
         /** The kind of the opening of this stream ([TransitionKind]): a reconnection, the return from the analog screen, or a plain opening. */
@@ -279,9 +280,9 @@ internal class VideoLoop(
     @Synchronized
     fun start(): Boolean {
         if (governor != null) return true
-        keyframeCap = KeyframeCap(settings.keyframeCap)
+        keyframeCap = KeyframeCap(settings.keyframeCap, settings.keyframeCapBytes)
         takeTrials()
-        transitions = TransitionGuard()
+        transitions = TransitionGuard(capBytes = settings.keyframeCapBytes)
         nextOpeningKind = settings.openingKind
         // A reconnection and the return from the analog screen open with small keyframes that climb; the first stream of a projection starts at the full bitrate (its keyframe is held by the floor, not the ramp).
         if (settings.rampKeyframes) rampTheKeyframes()
@@ -295,7 +296,6 @@ internal class VideoLoop(
         val g = StreamGovernor(
             ceiling, settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec,
             lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,
-            holdBitrate = settings.holdBitrate,
         )
         // The test card's pace from the first frame (it also sets the keyframe interval the encoder is built for), and the card itself on the compositor.
         val asked = runCatching { fpsTest() }.getOrNull()
@@ -313,6 +313,7 @@ internal class VideoLoop(
             onFrame = dash::frameSent,
             log = log,
             sendSpaced = spacedSender(g),
+            streamFps = { g.fps },
             rtp = rtp,
             closePictures = trials.pictureSooner,
             sendRtp = { packet ->
@@ -399,14 +400,15 @@ internal class VideoLoop(
     /** What is being tried on the dash in the stream about to start, read once, with what each try keeps for it. */
     private fun takeTrials() {
         trials = VideoTrials.now()
-        fullPictures = FullPictureTally()
+        fullPictures = FullPictureTally(settings.keyframeCapBytes)
         secondKeyframe = SecondKeyframe(trials.secondKeyframe)
     }
 
     /** What the ride log says of a stream that starts: its line, "Conter quadros grandes" and what is being tried on the dash. */
     private fun logStart(g: StreamGovernor, ceiling: Int, rtp: RtpContinuity.Start) {
         log(startLine(g, ceiling))
-        log(containLine(settings.containBigFrames))
+        log(containLine(settings.containBigFrames, g.fps))
+        limitsLine(g)?.let(log)
         log(trials.startLine(rtp))
     }
 
@@ -419,6 +421,15 @@ internal class VideoLoop(
             "clock ${settings.clockSlowPercent}% slow, stronger video=${if (settings.strongerVideo) "on" else "off"}, " +
             "opening kind: ${settings.openingKind.label}"
 
+    /** The ride log's line of a stream with raised limits: what was asked and what is in use; null for any other stream. */
+    private fun limitsLine(g: StreamGovernor): String? =
+        if (settings.keyframeCapBytes == KeyframeCap.CAP_BYTES) {
+            null
+        } else {
+            "moving wallpaper stream: asked ${settings.ceilingFps} fps, ${settings.bitrateBps / 1000} kbps, keyframe cap ${settings.keyframeCapBytes} B; " +
+                "in use ${g.fps} fps, ${g.activeBitrateBps / 1000} kbps, keyframe cap ${keyframeCap.capBytes} B"
+        }
+
     /** With "Conter quadros grandes" the packets of a big frame ask the pacer for their extra gap; without it there is no such path at all. */
     private fun spacedSender(g: StreamGovernor): ((ByteArray, Long) -> Unit)? =
         if (settings.containBigFrames) { packet, extraGapNs ->
@@ -430,12 +441,12 @@ internal class VideoLoop(
     private fun packetOut(g: StreamGovernor) = InputLatency.packetSent({ g.fps }, { com.reau.app.aa.AaScreens.watch.screen.value.name })
 
     /** The ride log's line of each stream's start about "Conter quadros grandes": whether it is in force and what it does, so a log says it without a look at the settings. */
-    private fun containLine(on: Boolean): String =
+    private fun containLine(on: Boolean, fps: Int): String =
         if (on) {
             "big frames: containment on (the opening starts small and climbs; " +
                 "a P frame over ${BigFrames.CEILING_BYTES} B lowers the bitrate for a few seconds; " +
                 "a frame over ${BigFrames.CEILING_BYTES} B, key or not, has its packets up to ${BigFrames.EXTRA_GAP_NS / NS_PER_US} us further apart, " +
-                "the whole frame sent in ${BigFrames.MAX_SEND_NS / NS_PER_MS} ms at the most)"
+                "the whole frame sent in ${BigFrames.maxSendNs(fps) / NS_PER_MS} ms at the most)"
         } else {
             "big frames: containment off"
         }

@@ -60,8 +60,6 @@ internal class StreamGovernor(
      * by the heat to this or less) at the exact half of A as always.
      */
     private val reducedFpsOverride: Int? = null,
-    /** The ceiling of [bitrateCeilingBps] is not raised for a faster pace (the moving wallpaper's): the frames get fewer bits each instead. */
-    private val holdBitrate: Boolean = false,
 ) {
     /** What happened since the previous poll ([dashAcks] is the dash's running total). */
     data class Poll(
@@ -296,7 +294,7 @@ internal class StreamGovernor(
     val encoderKeyframeSec: Int get() = DashLogic.encoderKeyframeSec(keyframeSec, gopFps, encoderFps)
 
     /** The bitrate the encoder is built for and the stream runs at: the ceiling, raised as needed so the pace keeps its bits per frame ([DashLogic.effectiveActiveBitrate]). */
-    val activeBitrateBps: Int get() = if (holdBitrate) bitrateCeilingBps else DashLogic.effectiveActiveBitrate(bitrateCeilingBps, encoderFps)
+    val activeBitrateBps: Int get() = DashLogic.effectiveActiveBitrate(bitrateCeilingBps, encoderFps)
 
     /**
      * FULL is the full pace, never above what the dash has already shown it can hold. REDUCED is B's pace ([profileBFps]): the pace of the rider's choice when it is under A's (4 of 6 in REau's, 2 of 4 in the Original's),

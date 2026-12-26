@@ -11,7 +11,7 @@ import kotlin.math.min
  * - a frame that is not a keyframe of the regulator's (a P frame, or one with no IDR picture) over the ceiling lowers the bitrate asked of the codec for the frames that follow, and the keyframes bring it back
  *   ([KeyframeCap.onOversizeFrame]); the keyframes themselves keep their own cap ([KeyframeCap.CAP_BYTES]), which this does not touch;
  * - every frame over the ceiling, a keyframe too, leaves with its RTP packets further apart than the pacer's usual 2 ms ([extraGapNs], put into the pacer's own slot, [SendPacer.pace]): the same bytes, in the
- *   same order, a little later, so the burst the dash has to take at once is flatter. The whole frame is sent in [MAX_SEND_NS] at the most, the pacer's own time included.
+ *   same order, a little later, so the burst the dash has to take at once is flatter. The whole frame is sent in [maxSendNs] at the most, the pacer's own time included.
  * Pure: no codec and no clock here.
  */
 object BigFrames {
@@ -31,10 +31,16 @@ object BigFrames {
     const val MAX_EXTRA_NS = 100_000_000L
 
     /**
-     * The most a big frame takes to be sent in all, the pacer's gaps and the extra together: 130 ms. The video's own pace is 6 frames a second, a frame every 166 ms, so the frame is out before the next one comes.
-     * A frame that the pacer's own gaps already fill (more than 65 packets, 90 kB) gets no extra at all.
+     * The most a big frame ever takes to be sent in all, the pacer's gaps and the extra together: 130 ms. At a faster pace it is less ([maxSendNs]), so the frame is out before the next one comes.
+     * A frame that the pacer's own gaps already fill (more than 65 packets, 90 kB, at 130 ms) gets no extra at all.
      */
     const val MAX_SEND_NS = 130_000_000L
+
+    /** The share of the time between two frames that a big frame may take to be sent. */
+    private const val SEND_SHARE_PERCENT = 85
+
+    /** The most a big frame takes to be sent in a stream of [fps] frames a second: [SEND_SHARE_PERCENT] % of the time between two, never over [MAX_SEND_NS] (which is it at 6 fps and slower, and with no pace given). */
+    fun maxSendNs(fps: Int): Long = if (fps <= 0) MAX_SEND_NS else min(MAX_SEND_NS, NS_PER_S * SEND_SHARE_PERCENT / 100 / fps)
 
     /** At most one line of the ride log about big frames every this long; the frames in between are counted in the next one. */
     const val LOG_EVERY_MS = 1_000L
@@ -46,18 +52,18 @@ object BigFrames {
     fun packetsOf(bytes: Int): Int = (bytes + PACKET_BYTES - 1) / PACKET_BYTES
 
     /**
-     * What the frame is held back in all by the extra gap: [EXTRA_GAP_NS] for each gap between its packets, but never more than [MAX_EXTRA_NS], nor more than what is left of [MAX_SEND_NS] after the
+     * What the frame is held back in all by the extra gap: [EXTRA_GAP_NS] for each gap between its packets, but never more than [MAX_EXTRA_NS], nor more than what is left of [maxSendNs] after the
      * pacer's own gaps; never negative, and 0 for a frame that is not big (so nothing at all changes for it).
      */
-    fun extraTotalNs(bytes: Int): Long {
+    fun extraTotalNs(bytes: Int, maxSendNs: Long = MAX_SEND_NS): Long {
         if (!isBig(bytes)) return 0L
         val gaps = (packetsOf(bytes) - 1).coerceAtLeast(1)
-        val left = (MAX_SEND_NS - gaps * SendPacer.GAP_NS).coerceAtLeast(0L)
+        val left = (maxSendNs - gaps * SendPacer.GAP_NS).coerceAtLeast(0L)
         return min(min(EXTRA_GAP_NS * gaps, MAX_EXTRA_NS), left)
     }
 
     /** What each packet of a frame of [bytes], from its second on, is asked to wait on top of the pacer's gap: the frame's [extraTotalNs] shared by its gaps (0 for a frame that is not big). */
-    fun extraGapNs(bytes: Int): Long = extraTotalNs(bytes) / (packetsOf(bytes) - 1).coerceAtLeast(1)
+    fun extraGapNs(bytes: Int, maxSendNs: Long = MAX_SEND_NS): Long = extraTotalNs(bytes, maxSendNs) / (packetsOf(bytes) - 1).coerceAtLeast(1)
 
     /**
      * The ride log's line for a big frame of [bytes] ([key]: a keyframe) sent in [packets] packets, each from the second asked [extraNs] more than the pacer's gap; [tookNs] is how long the frame really took
@@ -93,4 +99,5 @@ object BigFrames {
 
     private const val NS_PER_US = 1_000L
     private const val NS_PER_MS = 1_000_000L
+    private const val NS_PER_S = 1_000_000_000L
 }

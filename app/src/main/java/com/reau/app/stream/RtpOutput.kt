@@ -50,6 +50,8 @@ internal class RtpOutput(
     private val rtp: RtpContinuity.Start = RtpContinuity.Start(RtpNumbers(), continued = false),
     /** Whether each picture is followed by a small packet of its own ([RtpPacketizer.closePicture]); not counted among the picture's packets, nor spaced. */
     private val closePictures: Boolean = false,
+    /** The stream's pace in force, for the most a big frame may take to be sent ([BigFrames.maxSendNs]); 0: none known. */
+    private val streamFps: () -> Int = { 0 },
     private val sendRtp: (ByteArray) -> Unit,
 ) {
 
@@ -218,7 +220,7 @@ internal class RtpOutput(
         frameGapNs = 0L
         if (key && !KeyframeGate.isParameterSetsOnly(annexB, key)) onKeyframeStart?.invoke()
         frameFirstPacket = packetsMade
-        frameExtraGapNs = if (sendSpaced != null && !KeyframeGate.isParameterSetsOnly(annexB, key)) BigFrames.extraGapNs(annexB.size) else 0L
+        frameExtraGapNs = if (sendSpaced != null && !KeyframeGate.isParameterSetsOnly(annexB, key)) BigFrames.extraGapNs(annexB.size, BigFrames.maxSendNs(streamFps())) else 0L
         val extraGapNs = frameExtraGapNs
         nalProcessor.process(annexB)
         frameExtraGapNs = 0L

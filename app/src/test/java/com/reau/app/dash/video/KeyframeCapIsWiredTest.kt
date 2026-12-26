@@ -56,7 +56,7 @@ class KeyframeCapIsWiredTest {
     fun `the loop makes one regulator for the stream, always on in the app, and gives it to every encoder it builds`() {
         assertTrue("private var keyframeCap = KeyframeCap(enabled = false)" in loop)
         val start = loop.between("fun start(): Boolean {", "val status = thermalStatus()")
-        assertTrue(start, "keyframeCap = KeyframeCap(settings.keyframeCap)" in start)
+        assertTrue(start, "keyframeCap = KeyframeCap(settings.keyframeCap, settings.keyframeCapBytes)" in start)
         assertTrue("created = DashEncoder(settings.frame, keyframeCap, transitions) {" in loop)
         assertEquals("only the loop builds the encoder", 1, Regex("""DashEncoder\(""").findAll(loop).count())
         assertTrue("always on, with no switch", "            keyframeCap = true,\n" in loop)

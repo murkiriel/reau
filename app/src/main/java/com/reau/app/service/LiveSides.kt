@@ -1518,7 +1518,7 @@ internal class LiveSides(
     }
 
     /**
-     * With a moving picture marked, the stream to the dash takes its pace (the fastest of the marked ones, [MotionStreamPace]) at the rider's bitrate, and the big frames are contained; with none, the
+     * With a moving picture marked, the stream to the dash takes its pace (the fastest of the marked ones, [MotionStreamPace]) at the raised limits ([com.reau.app.stream.RaisedLimits]), and the big frames are contained; with none, the
      * pace is the rider's again. A running stream starts again with what changed; with no moving picture ever marked nothing is touched.
      */
     private fun followMotion() {
