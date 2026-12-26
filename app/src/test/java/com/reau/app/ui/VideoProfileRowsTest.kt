@@ -107,18 +107,14 @@ class VideoProfileRowsTest {
     }
 
     @Test
-    fun `the texts say 512 and 256 with the stronger video on, 400 and 200 with it off, in either pace`() {
-        for (pace in VideoPace.entries) {
-            assertSays(REauSettings(videoPace = pace, strongerVideo = true), 512, 256)
-            assertSays(REauSettings(videoPace = pace, strongerVideo = false), 400, 200)
-        }
+    fun `the texts say 512 and 256, in either pace`() {
+        for (pace in VideoPace.entries) assertSays(REauSettings(videoPace = pace), 512, 256)
     }
 
     /** With the dash's limits raised the profiles count for nothing (the pace's row says so): their words stay theirs, not the raised stream's. */
     @Test
     fun `with the dash's limits raised the texts still say the profiles' bitrates`() {
-        assertSays(REauSettings(strongerVideo = true, raisedLimits = true), 512, 256)
-        assertSays(REauSettings(strongerVideo = false, raisedLimits = true), 400, 200)
+        assertSays(REauSettings(raisedLimits = true), 512, 256)
     }
 
     @Test
@@ -141,7 +137,7 @@ class VideoProfileRowsTest {
     @Test
     fun `the values themselves are the fixed ones`() {
         val d = com.reau.app.dash.DashConfig
-        assertEquals(listOf(6, 400_000, 1), listOf(d.PROFILE_FULL_FPS, d.PROFILE_FULL_BPS, d.PROFILE_KEYFRAME_SEC))
+        assertEquals(listOf(6, 512_000, 256_000, 1), listOf(d.PROFILE_FULL_FPS, d.STRONG_FULL_BPS, d.STRONG_REDUCED_BPS, d.PROFILE_KEYFRAME_SEC))
         assertEquals(4, d.PROFILE_REDUCED_FPS)
     }
 }

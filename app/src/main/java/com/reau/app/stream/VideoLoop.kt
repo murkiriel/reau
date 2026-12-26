@@ -140,7 +140,7 @@ internal class VideoLoop(
          */
         val keyframeCap: Boolean = true,
         /**
-         * Profile B's own bitrate (0.4.1: [DashConfig.PROFILE_REDUCED_LIGHT_BPS], always in the app, [withRider]); null (what the plain `Settings()` of the tests has): B keeps A's
+         * Profile B's own bitrate ([DashConfig.STRONG_REDUCED_BPS], always in the app, [withRider]); null (what the plain `Settings()` of the tests has): B keeps A's
          * bitrate, which is what a stream built with no rider's settings (the plain `Settings()`) gets. It stays nullable because [StreamGovernor]'s `profileBBitrateBps`
          * is, and what the plain `Settings()` hands the loop is that null.
          */
@@ -159,8 +159,6 @@ internal class VideoLoop(
          * Profile B's own pace, the one of the rider's [com.reau.app.settings.VideoPace] (4 fps against A's 6 in REau's pace, not its half; 2 against 4 in the Original one); null (what the plain `Settings()` of the tests have): B is the exact half of A. See [StreamGovernor].
          */
         val profileBFps: Int? = null,
-        /** The debug build's "Vídeo mais forte" is in force (R86): only for the ride log's line of the stream's start, its bitrates are in [bitrateBps] and [profileBBps]. */
-        val strongerVideo: Boolean = false,
         /**
          * "Conter quadros grandes" is in force for the stream ([REauSettings.containBigFramesInUse], the debug build's switch; [com.reau.app.dash.video.BigFrames]): the opening starts its keyframes small and climbing like a
          * reconnection does, a P frame over the ceiling lowers the bitrate for a few seconds, and any frame over it leaves its packets further apart. False (what a release and the plain `Settings()` of the tests have): nothing of it is done.
@@ -217,12 +215,11 @@ internal class VideoLoop(
             keyframeSec = rider.keyframeSec,
             lightScreenFps = REauSettings.lightScreenFps(rider.videoPace),
             frame = rider.frameSize,
-            // Fixed since 01/12/2026 (the owner validated both on the rides of 28 to 30/11): the keyframe's cap and profile B's own 200 kbps, with no switch.
+            // Fixed since 01/12/2026 (the owner validated both on the rides of 28 to 30/11): the keyframe's cap and profile B's own bitrate, with no switch.
             keyframeCap = true,
-            // A's and B's numbers come from the profiles of the rider's pace (the frames a second) and of the debug build's "Vídeo mais forte" (R86, the bitrates only); with it off the bitrates are the ones of always.
+            // A's and B's numbers come from the profiles of the rider's pace (the frames a second); the bitrates are fixed.
             profileBBps = profiles.reducedBps,
             profileBFps = profiles.reducedFps,
-            strongerVideo = profiles.stronger,
             containBigFrames = rider.containBigFramesInUse() || profiles.raised,
             reactToStall = rider.stalledOutputReactionInUse(),
         ) }
@@ -422,13 +419,13 @@ internal class VideoLoop(
         log(trials.startLine(rtp))
     }
 
-    /** The ride log's line of the stream's start: the pace, the profiles, the picture, the bitrate, the keyframe, and (R01, R86) whether "Vídeo mais forte" is in force and the kind of the opening. */
+    /** The ride log's line of the stream's start: the pace, the profiles, the picture, the bitrate, the keyframe, and (R01) the kind of the opening. */
     private fun startLine(g: StreamGovernor, ceiling: Int): String =
         "video loop start: ${g.fps} fps (ceiling $ceiling, ${g.profilesText}), " +
             "${videoChoiceText(settings.ceilingFps, settings.bitrateBps, settings.frame)}, keyframe ${g.keyframeSec}s fixed" +
             " (encoder asked ${DashEncoder.iFrameIntervalText(g.encoderKeyframeSec, g.encoderFps)}, pace up to ${g.gopFps} fps)" +
             ", ${g.activeBitrateBps / 1000} kbps (${settings.bitrateBps / 1000} chosen) ${settings.bitrateMode ?: "default"}, " +
-            "clock ${settings.clockSlowPercent}% slow, stronger video=${if (settings.strongerVideo) "on" else "off"}, " +
+            "clock ${settings.clockSlowPercent}% slow, " +
             "opening kind: ${settings.openingKind.label}"
 
     /** The ride log's line of a stream with raised limits: what was asked and what is in use; null for any other stream. */

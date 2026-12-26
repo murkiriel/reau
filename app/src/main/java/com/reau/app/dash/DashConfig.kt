@@ -26,32 +26,27 @@ object DashConfig {
     /**
      * What every build runs, with nothing to choose (owner's decision of 20/11/2026, after the ride that showed the dash does not stretch a smaller picture,
      * freezes its decoder when the size changes with the video running, ignores the buttons at 12 fps and flickers the reserve icon at 8): profile A is
-     * 6 fps in REau's pace (the default is the Original one, 4/2, since 21/11/2026: the dash froze on the bike and there is no definitive fix yet) at a 400 kbps ceiling, constant, a keyframe every second, in the [VIDEO_FRAME] picture. Profile B (the navigation's reduced tier) is
-     * 4 fps in REau's pace (the owner's decision of 16/12/2026; it was 3, half of A's) at the bitrate of its own ([PROFILE_REDUCED_LIGHT_BPS]): the bitrate is never halved by a tier, by a still picture or by the start ramp. The encoder is built once for A's
+     * 6 fps in REau's pace (the default is the Original one, 4/2, since 21/11/2026: the dash froze on the bike and there is no definitive fix yet) at a 512 kbps ceiling, constant, a keyframe every second, in the [VIDEO_FRAME] picture. Profile B (the navigation's reduced tier) is
+     * 4 fps in REau's pace (the owner's decision of 16/12/2026; it was 3, half of A's) at the bitrate of its own ([STRONG_REDUCED_BPS]): the bitrate is never halved by a tier, by a still picture or by the start ramp. The encoder is built once for A's
      * pace; B only feeds it fewer frames, so a change of tier never replaces the encoder. [PROFILE_FULL_FPS] is also the most any screen is paced at.
      */
     const val PROFILE_FULL_FPS = 6
+    /** What the encoder starts with when a caller gives it no bitrate ([com.reau.app.dash.video.DashEncoder.BITRATE]); the stream always gives the profile's own ([STRONG_FULL_BPS]). */
     const val PROFILE_FULL_BPS = 400_000
     const val PROFILE_REDUCED_FPS = 4
     const val PROFILE_KEYFRAME_SEC = 1
 
     /**
-     * Profile B's bitrate (the owner's decision of 28/11/2026; fixed, with no switch, since 01/12/2026):
-     * 200 kbps in B, where it was the same as A's before. A keeps its own; the keyframe's regulator ([com.reau.app.dash.video.KeyframeCap]) scales this one in B.
-     */
-    const val PROFILE_REDUCED_LIGHT_BPS = 200_000
-
-    /**
-     * The bitrates of "Vídeo mais forte" (R86, the owner's request of 06/12/2026, made a bitrate alone on 16/12/2026; on by default in every build since 25/12/2026): profile A at 512 kbps (400 kbps otherwise) and profile B
-     * at 256 kbps (200 kbps otherwise), in both video paces. The rate of the frames is the one of the pace picked ([com.reau.app.settings.VideoPace]), never changed by it. The rider can turn it off in every build
-     * ([com.reau.app.settings.REauSettings.strongerVideoInUse]). The cap of a keyframe and the contained transitions ([com.reau.app.dash.video.TransitionGuard]) hold with it as without it.
+     * The bitrates of the two profiles, fixed in every build and in both video paces: profile A at 512 kbps and profile B at 256 kbps (the owner's decisions of 16/12/2026 and 25/12/2026; they were the switch
+     * "Vídeo mais forte" until 26/12/2026). The rate of the frames is the one of the pace picked ([com.reau.app.settings.VideoPace]). B keeps its own; the keyframe's regulator
+     * ([com.reau.app.dash.video.KeyframeCap]) scales it, and the cap of a keyframe and the contained transitions ([com.reau.app.dash.video.TransitionGuard]) hold with it.
      */
     const val STRONG_FULL_BPS = 512_000
     const val STRONG_REDUCED_BPS = 256_000
 
     /**
      * The other pace the rider can pick ([com.reau.app.settings.VideoPace.ORIGINAL], 20/11/2026): profile A at 4 fps and profile B, its exact half, at 2 fps,
-     * with the same 400 kbps ceiling, 528x304 picture and 1 s keyframe. Lighter for the dash and for the Wi-Fi than [PROFILE_FULL_FPS] and [PROFILE_REDUCED_FPS].
+     * with the same 512 kbps ceiling, 528x304 picture and 1 s keyframe. Lighter for the dash and for the Wi-Fi than [PROFILE_FULL_FPS] and [PROFILE_REDUCED_FPS].
      */
     const val ORIGINAL_FULL_FPS = 4
     const val ORIGINAL_REDUCED_FPS = 2

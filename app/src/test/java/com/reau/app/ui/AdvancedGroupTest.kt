@@ -30,16 +30,16 @@ class AdvancedGroupTest {
     private val hidden = listOf("raised_dash_limits", "resume_after_kill", "quiet_reaction", "react_stalled_output") + trials
 
     @Test
-    fun `the Dev build shows the ten keys in the owner's order and then the trials of the dash, and a release shows only six`() {
+    fun `the Dev build shows the nine keys in the owner's order and then the trials of the dash, and a release shows only five`() {
         val s = REauSettings()
         assertEquals(
             listOf(
-                "present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "stronger_video", "contain_big_frames", "raised_dash_limits",
+                "present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "contain_big_frames", "raised_dash_limits",
                 "resume_after_kill", "quiet_reaction", "react_stalled_output",
             ) + trials,
             advancedRows(s, {}, debugBuild = true).map { it.tag },
         )
-        val release = listOf("present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "stronger_video", "contain_big_frames")
+        val release = listOf("present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "contain_big_frames")
         assertEquals(release, advancedRows(s, {}, debugBuild = false).map { it.tag })
         assertEquals(Advanced.ALL, advancedRows(s, {}, debugBuild = true).map { it.tag })
         assertEquals(Advanced.RELEASE_SHOWN, advancedRows(s, {}, debugBuild = false).map { it.tag })
@@ -77,7 +77,7 @@ class AdvancedGroupTest {
     }
 
     @Test
-    fun `in the release only big frames keeps the experimental mark, the stronger video and the identity have none, and the Dev build's keep theirs`() {
+    fun `in the release only big frames keeps the experimental mark, the identity has none, and the Dev build's keep theirs`() {
         // The titles say "(experimental)" in red ([ExperimentalMark]): the four video and reaction keys and the dash's trials, never the identity's.
         for (folder in folders) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
@@ -164,7 +164,7 @@ class AdvancedGroupTest {
         SettingsStore(prefs).save(REauSettings(googleHeadUnit = false))
         assertEquals(false, prefs.map["present_as_google_head_unit"])
         val keys = setOf(
-            "present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "stronger_video", "contain_big_frames", "raised_dash_limits",
+            "present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "contain_big_frames", "raised_dash_limits",
             "resume_after_kill", "quiet_reaction", "react_stalled_output",
         ) + trials
         assertEquals(keys, Advanced.ALL.toSet())

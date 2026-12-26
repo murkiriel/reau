@@ -18,9 +18,9 @@ import java.util.Locale
  *   interval. The rate is fixed for the whole stream: the full pace it was started with (`fullFps`, 6 in the app), half of
  *   it in the REDUCED tier, the light screens' pace on a light screen (never above the full pace). Nothing raises or lowers it by what a window measured
  *   (the ladder that did, `AutoFpsController`, could not be reached with the fixed ceiling and was cut on 14/11/2026).
- * - **Bitrate.** The ceiling ([bitrateCeilingBps], 400 kbps in the app, raised as needed so the rate keeps [DashLogic.MIN_BITS_PER_FRAME]) is the
+ * - **Bitrate.** The ceiling ([bitrateCeilingBps], 512 kbps in the app, raised as needed so the rate keeps [DashLogic.MIN_BITS_PER_FRAME]) is the
  *   bitrate at every moment, set once by [start] and never again (no poll returns an [Action.SetBitrate]): a REDUCED tier, a still picture and the
- *   start ramp change the pace, never the bits (the owner found 200 kbps bad on the dash, and a ceiling that is fixed at 400 has nothing to halve;
+ *   start ramp change the pace, never the bits (the owner found 200 kbps bad on the dash, and a ceiling that is fixed at 512 has nothing to halve;
  *   plan 32, 20/11/2026). The one exception, behind its switch (0.4.1, 28/11/2026, experimental): with [profileBBitrateBps] given, profile B has its own
  *   lighter bitrate, asked for as the pace goes into B and given back as it leaves ([bitrateChange]); with none, everything above holds.
  *   The one exception is a stream above 6 (a moving wallpaper, the raised limits): the heat moves its pace while it runs ([HeatPace]), the encoder staying as it was built.
@@ -52,7 +52,7 @@ internal class StreamGovernor(
     /** The pace on a light screen of Android Auto ([LightScreen]); 0: off, the pace is always the profile's. Never above the full pace of the app ([DashConfig.PROFILE_FULL_FPS]). */
     private val lightScreenFps: Int = 0,
     /**
-     * Profile B's own bitrate ("Vídeo mais leve no perfil B", 0.4.1: [DashConfig.PROFILE_REDUCED_LIGHT_BPS]): while the stream is at B's pace the encoder is asked for this,
+     * Profile B's own bitrate ("Vídeo mais leve no perfil B", 0.4.1: [DashConfig.STRONG_REDUCED_BPS]): while the stream is at B's pace the encoder is asked for this,
      * and for [activeBitrateBps] again when it leaves B. Null (the switch off, and every test that does not give it): B keeps A's bitrate and no poll asks for one, as before.
      */
     private val profileBBitrateBps: Int? = null,
@@ -669,7 +669,7 @@ internal class StreamGovernor(
         const val DELIVERY_RATIO = 0.95
 
         /**
-         * Headroom over the bitrate ceiling in force ([activeBitrateBps]: 400 kbps in the app) before a window counts as over budget: the encoder's 5 s
+         * Headroom over the bitrate ceiling in force ([activeBitrateBps]: 512 kbps in the app) before a window counts as over budget: the encoder's 5 s
          * average wobbles a few percent around its target.
          */
         const val BITRATE_TOLERANCE = 1.10
@@ -698,7 +698,7 @@ internal class StreamGovernor(
         internal fun windowVerdict(judged: Boolean, target: Int, sentFps: Double, kbps: Double, thermalOk: Boolean, ceilingBps: Int): String {
             if (!judged) return "not judged"
             val delivered = sentFps >= target * DELIVERY_RATIO
-            // Against the ceiling the stream really runs at (400 kbps), not the 1024 kbps the settings once allowed: 600 kbps is 50 % over, not ok.
+            // Against the ceiling the stream really runs at (512 kbps), not the 1024 kbps the settings once allowed: 600 kbps is 50 % over, not ok.
             val withinBitrate = kbps <= ceilingBps / KILO * BITRATE_TOLERANCE
             val why = buildList {
                 if (!delivered) add(String.format(Locale.US, "sent %.1f", sentFps))

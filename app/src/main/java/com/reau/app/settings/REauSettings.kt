@@ -28,7 +28,7 @@ import com.reau.app.video.StatsOverlay
  * card. (Up to 0.4.1 it was the content address the rider picked: it is carried over to a copy at the next opening, [com.reau.app.card.WallpaperMigration].)
  *
  * The video to the dash (it lagged at speed with more) is one fixed envelope, the same in a debug and in a release build, measured on this dash: the pace of [videoPace] ([fpsCeiling]: 4 frames a second by default, 6 in
- * REau's own pace; the reduced profile is 2 in the original pace and 4 in REau's), [streamBitrateBps] 400 kbps at a constant [bitrateMode], a keyframe every [keyframeSec] second, in the 528x304 frame (the profiles are in [com.reau.app.dash.DashConfig]).
+ * REau's own pace; the reduced profile is 2 in the original pace and 4 in REau's), [streamBitrateBps] 512 kbps at a constant [bitrateMode], a keyframe every [keyframeSec] second, in the 528x304 frame (the profiles are in [com.reau.app.dash.DashConfig]).
  * None of it is a choice: [sanitized] sets it whatever an older build stored.
  */
 @Suppress("TooManyFunctions") // one small reading per derived value of the settings; splitting them would only scatter the same data
@@ -96,7 +96,7 @@ data class REauSettings(
     val videoPace: VideoPace = DEFAULT_VIDEO_PACE,
     /** The pace of profile A, always [VideoPace.fullFps] of [videoPace] ([sanitized]); nothing else sets it, whatever an older build stored. */
     val fpsCeiling: Int = DEFAULT_VIDEO_PACE.fullFps,
-    /** The bitrate ceiling: always [DashConfig.PROFILE_FULL_BPS] ([sanitized]); no choice, whatever an older build stored. */
+    /** The bitrate ceiling: always the profile's own ([VideoProfiles], [sanitized]); no choice, whatever an older build stored. */
     val streamBitrateBps: Int = DEFAULT_STREAM_BITRATE,
     val bitrateMode: BitrateMode = BitrateMode.CBR,
     /** 1 or 2 s. A stored 0 ("chosen by the stream itself", which is no more) is still read: [sanitized] makes it 1 s, and the stream would take it as 1 s too. */
@@ -168,13 +168,6 @@ data class REauSettings(
      */
     val quietReaction: Boolean = Advanced.onByDefault(),
     /**
-     * "Vídeo mais forte" (R86, the owner's request of 06/12/2026; a bitrate alone since 16/12/2026): profile A at 512 kbps and profile B at 256 kbps, where they are 400 and 200 kbps (see [VideoProfiles]), in the two video paces, whose
-     * frames a second it never changes; The app's own since 25/12/2026 (the owner's decision): on by default in every build, for whoever updates too, and stored under a new key ([SettingsStore]). In the group "Avançado" ([Advanced]), in every build, for the rider who needs to go back to 400 and 200 kbps; what is used is [strongerVideoInUse], the rider's choice. A change counts at once: it is a
-     * new stream to the dash with the new bitrates ([com.reau.app.service.LiveTuning.Step.NEW_STREAM], as a change of the video pace is: the picture's size does not change, so the dash's decoder is
-     * not touched by it).
-     */
-    val strongerVideo: Boolean = true,
-    /**
      * "Conter quadros grandes" (the owner's decision of 11/12/2026, after the rides of 05 and 10/12): the contained transitions of R01 reach the moments it left alone and every frame that comes out too big. On: the
      * opening of a stream starts its keyframes small and climbing, as a reconnection and the return from the analog screen already do; a P frame (any frame that is not a keyframe of the cap's) over
      * [com.reau.app.dash.video.BigFrames.CEILING_BYTES] lowers the bitrate asked of the codec for a few seconds, and any frame over it, a keyframe too, leaves its packets further apart than the usual 2 ms (the whole frame
@@ -185,7 +178,7 @@ data class REauSettings(
     val containBigFrames: Boolean = Advanced.onByDefault(),
     /**
      * "Aumentar os limites do painel" (the owner's request of 25/12/2026, on trial): one profile for everything, [com.reau.app.stream.RaisedLimits] (12 fps, 1024 kbps, a 32 kB keyframe cap), with the big frames
-     * contained; nothing lowers it but the heat. "Vídeo mais forte" and the video's pace are kept and count for nothing while it is on. Off as it comes in every build; who is offered it is
+     * contained; nothing lowers it but the heat. The video's pace is kept and counts for nothing while it is on. Off as it comes in every build; who is offered it is
      * [Advanced.raisedLimitsOffered]. The picture's size never changes. A change counts at once, as a new stream to the dash.
      */
     val raisedLimits: Boolean = false,
@@ -431,9 +424,6 @@ data class REauSettings(
     /** Whether the new reaction to a quiet dash is in force: the rider's choice ([quietReaction]) in a debug build, where the row is; never in a release (the owner's decision of 04/12/2026). */
     fun quietReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && quietReaction
 
-    /** Whether "Vídeo mais forte" is in force: the rider's choice ([strongerVideo]), in every build (it was the debug build's alone until the owner's decision of 18/12/2026); off, the video is the one of always. */
-    fun strongerVideoInUse(): Boolean = strongerVideo
-
     /** Whether "Reagir à saída de vídeo parada" is in force: the rider's choice ([reactToStalledOutput]) in a debug build, where the row is; never in a release (the owner's authorization of 15/12/2026). */
     fun stalledOutputReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && reactToStalledOutput
 
@@ -443,9 +433,9 @@ data class REauSettings(
     /** Whether the Tripper Pod is the panel in force: the rider's choice ([tripperPod]) in a build that has the choice of the panel ([PanelChoice.enabled]: every build since 18/12/2026; the Dash until the rider chooses the Pod). */
     fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod
 
-    /** The numbers of the two video profiles in force: the rider's pace, with the debug build's "Vídeo mais forte" when it is on ([VideoProfiles]). */
+    /** The numbers of the two video profiles in force: the rider's pace, or the raised limits' one profile ([VideoProfiles]). */
     fun videoProfiles(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): VideoProfiles =
-        VideoProfiles.of(videoPace, strongerVideoInUse(), raisedLimitsInUse(debugBuild))
+        VideoProfiles.of(videoPace, raisedLimitsInUse(debugBuild))
 
     /** Whether "Aumentar os limites do painel" is in force: the rider's choice where the build offers it ([Advanced.raisedLimitsOffered]). */
     fun raisedLimitsInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = Advanced.raisedLimitsOffered(debugBuild) && raisedLimits
@@ -598,7 +588,7 @@ data class REauSettings(
      * video clock runs at 0% slower and touching Android Auto from the phone is native (the frame size and the
      * instrument cluster experiment went from the code itself); the newer protocol and the focus clearing are fixed on. The two texts over
      * the dash's video are kept only when [debugBuild] is true (the recordings are kept as stored in both builds). Five more are fixed, in a debug and in a release build alike, the stream's
-     * rate ceiling, bitrate, picture, bitrate mode and keyframe: profile A is 4 fps (6 in REau's pace) / 400 kbps / constant / 1 s in 528x304 and profile B,
+     * rate ceiling, bitrate, picture, bitrate mode and keyframe: profile A is 4 fps (6 in REau's pace) / 512 kbps / constant / 1 s in 528x304 and profile B,
      * 2 fps (4 in REau's pace) (the navigation profiles choose between them, [DashConfig.PROFILE_FULL_FPS]); whatever an older build stored for the pace, the ceiling or the
      * picture (`video_fps`, `video_cap_bps`, `video_frame`, `video_profile`, `video_pace_fps`, `experiment_fps63`, `fps_ceiling`, `stream_bitrate`) is ignored. The
      * maneuver data and the two navigation profiles (by maneuver, by speed) are always on, the pessimistic one winning when they disagree
@@ -620,7 +610,7 @@ data class REauSettings(
             quietReaction = quietReactionInUse(debugBuild),
             // "Reagir à saída de vídeo parada" is a debug build's too: a release reads, logs and stores it off.
             reactToStalledOutput = stalledOutputReactionInUse(debugBuild),
-            // "Vídeo mais forte", "Conter quadros grandes" and the Google head unit identity follow the rider's choice in every build.
+            // "Conter quadros grandes" and the Google head unit identity follow the rider's choice in every build.
             // The panel's type follows the rider's choice in every build (PanelChoice).
             tripperPod = tripperPodInUse(debugBuild),
             raisedLimits = raisedLimitsInUse(debugBuild),

@@ -94,12 +94,12 @@ class PodModeAjustesAjudaTest {
         compose.openAdvanced()
         compose.onNodeWithTag("present_as_google_head_unit").performScrollTo().assertIsEnabled()
         compose.onNodeWithTag("resume_after_kill").performScrollTo().assertIsEnabled()
-        val dimmed = listOf("auto_crop", "quiet_reaction", "stronger_video", "contain_big_frames", "raised_dash_limits", "trial_video_numbers", "trial_route_place")
+        val dimmed = listOf("auto_crop", "quiet_reaction", "contain_big_frames", "raised_dash_limits", "trial_video_numbers", "trial_route_place")
         for (tag in dimmed) compose.onNodeWithTag(tag).performScrollTo().assertIsNotEnabled()
         there("experimental_dim_note")
         // The dimmed ones have no "NA HORA" chip (they count for nothing in the pod mode); the one that serves both keeps its own.
         // The chip is inside the row (merged into it), so it is looked for in the unmerged tree.
-        val chips = listOf("auto_crop_now_chip", "stronger_video_now_chip", "quiet_reaction_now_chip")
+        val chips = listOf("auto_crop_now_chip", "quiet_reaction_now_chip")
         for (tag in chips) compose.onNodeWithTag(tag, useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("resume_after_kill_now_chip", useUnmergedTree = true).assertExists()
     }

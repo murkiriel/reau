@@ -20,7 +20,7 @@ enum class WebAudioMode { PHONE, BROWSER, BOTH }
 
 /**
  * The pace of the video to the dash (plan 32, 20/11/2026): the rider's only choice about it, an everyday setting in a debug and in a release build.
- * [fullFps] is profile A's pace and [reducedFps] profile B's (half of A's in the Original pace, two thirds of it in REau's since 16/12/2026); the bitrate ceiling (400 kbps), the picture (528x304) and the keyframe (1 s)
+ * [fullFps] is profile A's pace and [reducedFps] profile B's (half of A's in the Original pace, two thirds of it in REau's since 16/12/2026); the bitrate ceiling (512 kbps), the picture (528x304) and the keyframe (1 s)
  * are the same in both. [lightScreenFps] is the pace on Android Auto's light screens, never above A's.
  */
 enum class VideoPace(val fullFps: Int, val reducedFps: Int) {

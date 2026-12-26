@@ -62,7 +62,7 @@ object TransitionPolicy {
 
     /**
      * What the floor is put back to when the window ends, when the codec's own default cannot be read ([EncoderKeys.defaultQpIMin] asks its default format first): 10, the lowest quantiser an encoder
-     * of this size and rate ever uses in practice (H.264 goes from 0 to 51, and under 10 a picture costs far more bits than the 6 fps / 400 kbps stream can give), so a steady ride's
+     * of this size and rate ever uses in practice (H.264 goes from 0 to 51, and under 10 a picture costs far more bits than the 6 fps / 512 kbps stream can give), so a steady ride's
      * keyframes are as they were whatever the codec's own default is.
      */
     const val QP_I_MIN_RELAXED = 10

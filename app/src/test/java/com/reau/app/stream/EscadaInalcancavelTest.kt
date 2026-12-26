@@ -48,7 +48,7 @@ class EscadaInalcancavelTest {
                 val said = "stored $settings"
                 // The video is fixed in both builds (FixedVideoStoreTest): A at the pace picked (4 fps by default, 6 in REau's), 512 kbps as it comes.
                 assertEquals(said, s.videoPace.fullFps, s.fpsCeiling)
-                assertEquals(said, if (s.strongerVideo) 512_000 else 400_000, s.streamBitrateBps)
+                assertEquals(said, 512_000, s.streamBitrateBps)
                 assertEquals(said, DashConfig.VIDEO_FRAME, s.frameSize)
                 assertEquals(said, 1, s.keyframeSec)
                 assertEquals(said, BitrateMode.CBR, s.bitrateMode)

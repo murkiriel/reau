@@ -326,7 +326,6 @@ class SettingsStore(
             noDashStopMinutes = prefs.getInt(KEY_NO_DASH_STOP_MINUTES, defaults.noDashStopMinutes),
             resumeAfterKill = prefs.getBoolean(KEY_RESUME_AFTER_KILL, defaults.resumeAfterKill),
             quietReaction = prefs.getBoolean(KEY_QUIET_REACTION, defaults.quietReaction),
-            strongerVideo = prefs.getBoolean(KEY_STRONGER_VIDEO, defaults.strongerVideo),
             containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),
             raisedLimits = prefs.getBoolean(KEY_RAISED_LIMITS, defaults.raisedLimits),
             reactToStalledOutput = prefs.getBoolean(KEY_REACT_STALLED_OUTPUT, defaults.reactToStalledOutput),
@@ -420,6 +419,7 @@ class SettingsStore(
             remove(OLD_KEY_LIGHTER_PROFILE_B)
             remove(OLD_KEY_ANALOG_STOPS_VIDEO)
             remove(OLD_KEY_STRONGER_VIDEO)
+            remove(OLD_KEY_STRONGER_VIDEO_ON)
             remove(OLD_KEY_PACE_PACKETS)
             remove(OLD_KEY_SEND_ON_CHANGE)
             remove(OLD_KEY_LIGHT_VIDEO)
@@ -482,7 +482,6 @@ class SettingsStore(
             putInt(KEY_NO_DASH_STOP_MINUTES, s.noDashStopMinutes)
             putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
             putBoolean(KEY_QUIET_REACTION, s.quietReaction)
-            putBoolean(KEY_STRONGER_VIDEO, s.strongerVideo)
             putBoolean(KEY_CONTAIN_BIG_FRAMES, s.containBigFrames)
             putBoolean(KEY_RAISED_LIMITS, s.raisedLimits)
             putBoolean(KEY_REACT_STALLED_OUTPUT, s.reactToStalledOutput)
@@ -701,9 +700,9 @@ class SettingsStore(
         private const val KEY_UPDATE_NOTICE = "update_notice"
         private const val KEY_RESUME_AFTER_KILL = "resume_after_kill"
         private const val KEY_QUIET_REACTION = "quiet_reaction"
-        /** "Vídeo mais forte" since it is on by default (25/12/2026): a new key, as every save of an earlier build wrote the old one with its "off" without the rider choosing. */
-        private const val KEY_STRONGER_VIDEO = "stronger_video_default_on"
-        /** The key of that switch before: never read, and the next save removes it. */
+        /** "Vídeo mais forte", native since 26/12/2026 (512 and 256 kbps, with no switch): the switch from 25/12/2026, on by default; never read, and the next save removes it. */
+        private const val OLD_KEY_STRONGER_VIDEO_ON = "stronger_video_default_on"
+        /** The key of that switch before 25/12/2026; the same. */
         private const val OLD_KEY_STRONGER_VIDEO = "stronger_video"
         /** The switch of "Entrada rápida no modo mapa" from 10/12/2026 to 16/12/2026, native now: never read, and the next save removes it. */
         private const val OLD_KEY_FAST_NAV_ENTRY_ON = "fast_nav_entry_on"

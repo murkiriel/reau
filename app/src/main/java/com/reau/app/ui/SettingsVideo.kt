@@ -18,10 +18,10 @@ internal fun ProfileNameRow(titleRes: Int, subRes: Int, bps: Int, tag: String) {
 }
 
 /**
- * The profiles whose bitrates the screen's words say: the video's own rule ([VideoProfiles.of]) with the rider's "Vídeo mais forte". The dash's raised limits are left out on purpose:
+ * The profiles whose bitrates the screen's words say: the video's own rule ([VideoProfiles.of]). The dash's raised limits are left out on purpose:
  * the two profiles then count for nothing, which the pace's row says, and their words stay theirs.
  */
-internal fun REauSettings.saidProfiles(): VideoProfiles = VideoProfiles.of(videoPace, strongerVideoInUse())
+internal fun REauSettings.saidProfiles(): VideoProfiles = VideoProfiles.of(videoPace)
 
 /**
  * The stream's rate control, locked and always in sight at the end of the video group (the owner's decision of 02/12/2026; it was behind a "Detalhes" row that is gone, with a

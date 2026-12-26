@@ -102,20 +102,6 @@ internal fun QuietReaction(s: REauSettings, change: (REauSettings) -> Unit, mode
 }
 
 /**
- * "Vídeo mais forte" (R86, the owner's request of 06/12/2026; a bitrate alone since 16/12/2026): profile A at 512 kbps and B at 256 kbps instead of 400 and 200 kbps, in either video pace. On by default in every build (the owner's decision of 25/12/2026):
- * in the group "Avançado" ([AdvancedGroup]), on by default since 25/12/2026; it is the rider's choice ([REauSettings.strongerVideoInUse]) and, off, the bitrates are the ones of always. A change counts at once, as a new stream to the dash ([com.reau.app.service.LiveTuning.Step.NEW_STREAM]), so the row has the "now" chip.
- */
-@Composable
-internal fun StrongerVideo(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
-    SettingSwitch(
-        R.string.stronger_video_title, R.string.stronger_video_sub, R.string.stronger_video, s.strongerVideo, "stronger_video", now = true,
-        mode = mode, locked = s.raisedLimitsInUse(),
-    ) {
-        change(s.copy(strongerVideo = it))
-    }
-}
-
-/**
  * "Conter quadros grandes" (the owner's decision of 11/12/2026): the opening starts its keyframes small and climbing, a P frame over a ceiling lowers the bitrate for a few seconds, and any frame over it leaves its packets further
  * apart; off by default in a release and on in the Dev build, to be tried on the rides. In every build (the owner's decision of 18/12/2026): in the group "Avançado" ([AdvancedGroup]), in red ("experimental"); it is the
  * rider's choice ([REauSettings.containBigFramesInUse]) and, off, a stream is as it always was. It is read when a stream starts, so a change counts from the next stream: the row has no "now" chip.

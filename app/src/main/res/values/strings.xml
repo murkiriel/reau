@@ -374,9 +374,6 @@
     <string name="quiet_reaction_title">Quiet dash reaction (experimental)</string>
     <string name="quiet_reaction_sub">When the dash goes quiet, hold the video and give it time to restart before reconnecting</string>
     <string name="quiet_reaction">When the dash stops answering with its Wi-Fi still joined, REau stops sending video after 2 s (the heartbeat goes on) and, if the dash speaks again, sends it again with the first keyframes smaller. If it does not, after 10 s REau stays out of its way until 80 s after its last sign (no connection, no Wi-Fi request from the app), so it can restart itself. Off, it reconnects after 4 s with the video going on; this is a test and may be removed in a later version, to compare the two on the rides.</string>
-    <string name="stronger_video_title">Stronger video</string>
-    <string name="stronger_video_sub">Profile A at 512 kbps, profile B at 256 kbps; on as it comes</string>
-    <string name="stronger_video">On as it comes: the video to the dash runs at 512 kbps in profile A and 256 kbps in profile B, whatever video pace is chosen; off, it goes back to 400 and 200 kbps. A change starts a new stream at once, with the dash staying connected, and the 16 kB limit of a keyframe holds either way.</string>
     <string name="contain_big_frames_title">Contain big frames (experimental)</string>
     <string name="contain_big_frames_sub">Small keyframes at the opening; a lower rate after a big P frame, big frames sent with packets further apart</string>
     <string name="contain_big_frames">A test for the bursts that the dash takes badly: on, a stream opens with small keyframes that climb, a P frame over 30 kB makes REau ask the encoder for a lower bitrate for a few seconds, and any frame over 30 kB goes out with its packets further apart. Keyframes keep the usual 16 kB cap, and no frame is dropped or changed. It counts from the next stream; off is as always.</string>

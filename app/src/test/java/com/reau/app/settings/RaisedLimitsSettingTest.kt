@@ -64,21 +64,19 @@ class RaisedLimitsSettingTest {
     }
 
     @Test
-    fun `on, one profile of 12 fps, 1024 kbps and a 32 kB cap with the big frames contained, whatever the pace and the stronger video, which are kept`() {
+    fun `on, one profile of 12 fps, 1024 kbps and a 32 kB cap with the big frames contained, whatever the pace, which is kept`() {
         assertEquals(12, MotionLimits.FPS)
         assertEquals(12, RaisedLimits.FPS)
         for (pace in VideoPace.entries) {
-            for (stronger in listOf(true, false)) {
-                val s = REauSettings(videoPace = pace, strongerVideo = stronger, containBigFrames = false, raisedLimits = true).sanitized(debugBuild = true)
-                assertEquals(listOf(pace, stronger), listOf(s.videoPace, s.strongerVideo))
-                assertEquals(listOf(12, 1_024_000), listOf(s.fpsCeiling, s.streamBitrateBps))
-                assertEquals("the picture's size never changes", DashConfig.VIDEO_FRAME, s.frameSize)
-                val v = stream(s)
-                assertEquals(listOf(12, 1_024_000, 1_024_000, 12, 32_000), listOf(v.ceilingFps, v.bitrateBps, v.profileBBps, v.profileBFps, v.keyframeCapBytes))
-                assertTrue(v.raisedLimits && v.containBigFrames && !v.strongerVideo)
-                assertEquals(DashConfig.VIDEO_FRAME, v.frame)
-                assertEquals("one profile 12 fps / 1024 kbps", governor(v).profilesText)
-            }
+            val s = REauSettings(videoPace = pace, containBigFrames = false, raisedLimits = true).sanitized(debugBuild = true)
+            assertEquals(pace, s.videoPace)
+            assertEquals(listOf(12, 1_024_000), listOf(s.fpsCeiling, s.streamBitrateBps))
+            assertEquals("the picture's size never changes", DashConfig.VIDEO_FRAME, s.frameSize)
+            val v = stream(s)
+            assertEquals(listOf(12, 1_024_000, 1_024_000, 12, 32_000), listOf(v.ceilingFps, v.bitrateBps, v.profileBBps, v.profileBFps, v.keyframeCapBytes))
+            assertTrue(v.raisedLimits && v.containBigFrames)
+            assertEquals(DashConfig.VIDEO_FRAME, v.frame)
+            assertEquals("one profile 12 fps / 1024 kbps", governor(v).profilesText)
         }
     }
 
@@ -138,11 +136,10 @@ class RaisedLimitsSettingTest {
     }
 
     @Test
-    fun `the video's pace and the stronger video are locked on the screen with a line that says why, and the texts are there`() {
+    fun `the video's pace is locked on the screen with a line that says why, and the texts are there`() {
         fun ui(name: String) = File("src/main/java/com/reau/app/ui/$name").readText()
         val pace = ui("SettingsVideoPace.kt")
         assertTrue("val locked = s.raisedLimitsInUse()" in pace && "enabled = !locked," in pace && "R.string.raised_limits_locks" in pace)
-        assertTrue("locked = s.raisedLimitsInUse()," in ui("SettingsNoDashStop.kt"))
         assertTrue("RaisedDashLimits(s, change, mode(Serves.DASH))" in ui("AdvancedSection.kt"))
         val row = ui("SettingsDebug.kt")
         assertTrue("if (locked) R.string.raised_limits_locks else sub" in row && "enabled = mode != ExperimentalMode.DASH_ONLY && !locked," in row)

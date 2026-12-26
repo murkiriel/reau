@@ -29,11 +29,12 @@ internal data class GovernorConfig(
     companion object {
         /**
          * The stream at REau's own pace, the one the golden traces were made at (profile A 6 fps, B 3 until 16/12/2026 and B 4 since then, 400 kbps; since 21/11/2026 a fresh install starts at Original, 4/2, which VideoPaceGovernorTest
-         * covers): the rider's settings, sanitized, through `VideoLoop.Settings.withRider`, in a debug and in a release build alike. PaceGovernorTest has the rest.
+         * covers): the rider's settings, sanitized, through `VideoLoop.Settings.withRider`, in a debug and in a release build alike, at the 400 kbps of the traces. PaceGovernorTest has the rest.
          */
         fun real(): GovernorConfig {
-            val s = VideoLoop.Settings().withRider(REauSettings(videoPace = VideoPace.REAU, strongerVideo = false).sanitized(debugBuild = false))
-            return GovernorConfig("${s.bitrateBps / 1000} kbps", s.ceilingFps, s.bitrateBps, s.keyframeSec, s.lightScreenFps, s.profileBFps)
+            val s = VideoLoop.Settings().withRider(REauSettings(videoPace = VideoPace.REAU).sanitized(debugBuild = false))
+            // The golden traces were made at 400 kbps; the app's own bitrate (512) is not the point of them.
+            return GovernorConfig("400 kbps", s.ceilingFps, 400_000, s.keyframeSec, s.lightScreenFps, s.profileBFps)
         }
 
         val REAL_400 = real()

@@ -129,6 +129,6 @@ object LiveTuning {
      * new encoder, SPS and PPS and a clean keyframe, never in the middle of one), so a pace with another picture is a new stream like any other.
      */
     private val REauSettings.stream get() = listOf(
-        videoPace, fpsCeiling, frameSize, clockSlowPercent, streamBitrateBps, bitrateMode, keyframeSec, strongerVideoInUse(), raisedLimitsInUse(),
+        videoPace, fpsCeiling, frameSize, clockSlowPercent, streamBitrateBps, bitrateMode, keyframeSec, raisedLimitsInUse(),
     )
 }

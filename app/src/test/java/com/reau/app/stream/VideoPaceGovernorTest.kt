@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The two paces of the video (plan 32, 20/11/2026) as the stream governor lives them: REau (A 6 fps, B 4 since 16/12/2026, it was 3) and Original (A 4, B 2), both at the same 400 kbps
+ * The two paces of the video (plan 32, 20/11/2026) as the stream governor lives them: REau (A 6 fps, B 4 since 16/12/2026, it was 3) and Original (A 4, B 2), both at the same 512 kbps
  * ceiling, with a keyframe every second, the light screens never above A's pace, and the encoder built once for A's pace. The governor is built as the video
  * loop builds it ([VideoLoop.Settings.withRider]): the pace of A as the ceiling, the pace of B of the rider's pace ([VideoLoop.Settings.profileBFps]) and [VideoPace.lightScreenFps]. The REau pace is what PaceGovernorTest and
  * GovernadorOuroTest lock; this one adds the Original and the comparison between them.
@@ -21,7 +21,7 @@ class VideoPaceGovernorTest {
     private var nowMs = 0L
 
     private fun governor(pace: VideoPace): StreamGovernor {
-        val s = VideoLoop.Settings().withRider(REauSettings(videoPace = pace, strongerVideo = false).sanitized(false))
+        val s = VideoLoop.Settings().withRider(REauSettings(videoPace = pace).sanitized(false))
         return StreamGovernor(s.ceilingFps, s.clockSlowPercent, s.windowMs, s.bitrateBps, s.keyframeSec, lightScreenFps = s.lightScreenFps, reducedFpsOverride = s.profileBFps)
     }
 
@@ -90,18 +90,18 @@ class VideoPaceGovernorTest {
     }
 
     @Test
-    fun `both paces have the same 400 kbps ceiling in A, in B, at the start and on a still picture`() {
+    fun `both paces have the same 512 kbps ceiling in A, in B, at the start and on a still picture`() {
         for (pace in VideoPace.entries) {
             val g = governor(pace)
             val start = g.start(nowMs)
-            assertTrue("$pace: got $start", Action.SetBitrate(400_000) in start)
-            assertEquals(400_000, g.activeBitrateBps)
+            assertTrue("$pace: got $start", Action.SetBitrate(512_000) in start)
+            assertEquals(512_000, g.activeBitrateBps)
             val all = (1..80).flatMap { _ -> g.poll(1, maneuver(distance = 1450)) } + (1..80).flatMap { _ -> g.poll(0) }
             assertTrue("$pace: no change of the bitrate: got ${all.filterIsInstance<Action.SetBitrate>()}", all.none { it is Action.SetBitrate || it is Action.Rebuild })
-            assertEquals(400_000, g.activeBitrateBps)
-            assertEquals(400_000, g.rebuildAction().bitrateBps)
+            assertEquals(512_000, g.activeBitrateBps)
+            assertEquals(512_000, g.rebuildAction().bitrateBps)
         }
-        assertEquals(400_000, DashConfig.PROFILE_FULL_BPS)
+        assertEquals(512_000, DashConfig.STRONG_FULL_BPS)
     }
 
     @Test
@@ -166,8 +166,8 @@ class VideoPaceGovernorTest {
 
     @Test
     fun `the profiles text says the pace of each profile`() {
-        assertEquals("profile A 6 fps / 400 kbps, B 4 fps / 400 kbps", governor(VideoPace.REAU).profilesText)
-        assertEquals("profile A 4 fps / 400 kbps, B 2 fps / 400 kbps", governor(VideoPace.ORIGINAL).profilesText)
+        assertEquals("profile A 6 fps / 512 kbps, B 4 fps / 512 kbps", governor(VideoPace.REAU).profilesText)
+        assertEquals("profile A 4 fps / 512 kbps, B 2 fps / 512 kbps", governor(VideoPace.ORIGINAL).profilesText)
     }
 
     @Test

@@ -20,9 +20,9 @@ import com.reau.app.util.CodecReport
  *   528 × 304 ([DashConfig.VIDEO_FRAME]; the dash's own 526 × 300 when no encoder takes it), Baseline L4.1, 1-second IDR interval.
  *
  * Cadence/bitrate are DRIVEN BY THE FRAME LOOP, not fixed here (the stream package's pacing). The
- * dash shows a map well at only **3–6 fps / 400 kbps** (the two profiles of [DashConfig]). A map doesn't need video frame rates, and
+ * dash shows a map well at only **3–6 fps / 512 kbps** (the two profiles of [DashConfig]). A map doesn't need video frame rates, and
  * crucially a few fps NEVER overruns the dash decoder — which is the real cause of the blink/stutter seen
- * at 24 fps. So the encoder is configured at the active rate (6 fps hint, 400 kbps, profile A) and the bitrate stays
+ * at 24 fps. So the encoder is configured at the active rate (6 fps hint, 512 kbps, profile A) and the bitrate stays
  * at that ceiling whatever the profile, the picture or the start ramp ([requestBitrate] only sets it once). ([FPS] here is
  * only the encoder's frame-rate HINT; the real rate is the surface feed rate.)
  *
@@ -487,7 +487,7 @@ class DashEncoder(
     /**
      * Change the target bitrate live, without rebuilding the encoder. MediaCodec applies
      * PARAMETER_KEY_VIDEO_BITRATE to the running session; no IDR or reconfigure needed. The stream
-     * calls it with the governor's SetBitrate: once at the start, with the bitrate the encoder was built for, and at every change between profile A and B while it runs (400/200 kbps);
+     * calls it with the governor's SetBitrate: once at the start, with the bitrate the encoder was built for, and at every change between profile A and B while it runs (512/256 kbps);
      * the keyframe's regulator multiplies what is given ([applyBitrate]). The dead poll-time path was cut on 26/11/2026.
      */
     fun requestBitrate(bps: Int) {
