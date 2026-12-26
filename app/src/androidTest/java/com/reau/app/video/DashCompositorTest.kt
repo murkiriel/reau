@@ -223,7 +223,7 @@ class DashCompositorTest {
     /** Android Auto in high resolution: a 1280×720 frame with the picture inside its margin comes out on the dash as the 800×480 picture does, with mappings still in 800×480. */
     @Test
     fun aFrameInHighResolutionShowsThePictureTheMappingsSay() {
-        val mapping = FrameFit.centerCrop(whole, scalePercent = 80, centerXPercent = 100, centerYPercent = 0)
+        val mapping = FrameFit.centerCrop(whole, scalePercent = 80, centerXPercent = 200, centerYPercent = -100)
         val c = running(mapping = mapping, picture = false)
         val surface = checkNotNull(c.inputSurface)
         // Only the buffers' size changes: the decoder does the same, and the compositor stays in 800×480.
@@ -233,6 +233,8 @@ class DashCompositorTest {
         awaitSource(c, 1)
         c.setSource(TestPattern.WIDTH, TestPattern.HEIGHT)
         assertTrue("mapping refused: $log", c.setMapping(mapping))
+        // The first draw builds the averaging program: seconds on the emulator's software GL, with the frames before it still black.
+        Thread.sleep(6_000)
         assertShows(stopAndDecode(c).last(), mapping)
     }
 
@@ -619,8 +621,18 @@ class DashCompositorTest {
      * `PictureLookTest`), and swap if the copy comes upside down; a black one is unsure.
      */
     @Test
-    fun theLookReadsThePictureTheRightWayUp() {
+    fun theLookReadsThePictureTheRightWayUp() = checkLook(highRes = false)
+
+    /** In high resolution the look reads the same picture, taken to 800×480 first: the margin beside it (white here, as nothing of Android Auto's is) is not part of it. */
+    @Test
+    fun theLookReadsTheSamePictureInHighResolution() = checkLook(highRes = true)
+
+    private fun checkLook(highRes: Boolean) {
         val c = newCompositor()
+        if (highRes) {
+            c.setSource(1280, 720)
+            c.pictureSize(1280, 720)
+        }
         val looks = CopyOnWriteArrayList<PictureLook.Kind>()
         c.onLook = { looks += it }
         val surface = checkNotNull(c.inputSurface)
@@ -633,7 +645,12 @@ class DashCompositorTest {
         fun show(picture: android.graphics.Bitmap?) {
             Thread.sleep(350)      // the compositor looks at most every 250 ms: a picture that comes sooner after the last look is not looked at
             val canvas = surface.lockCanvas(null)
-            canvas.drawColor(Color.BLACK)
+            canvas.drawColor(if (highRes) Color.WHITE else Color.BLACK)
+            if (highRes) {
+                canvas.translate(com.reau.app.aa.AaHighRes.LEFT.toFloat(), 0f)
+                canvas.scale(1.5f, 1.5f)
+                canvas.drawRect(0f, 0f, 800f, 480f, android.graphics.Paint().apply { color = Color.BLACK })
+            }
             if (picture != null) canvas.drawBitmap(picture, 0f, 0f, null)
             surface.unlockCanvasAndPost(canvas)
         }
