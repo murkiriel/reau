@@ -334,7 +334,7 @@
     <string name="quiet_reaction_title">Reacción al tablero mudo (experimental)</string>
     <string name="quiet_reaction_sub">Cuando el tablero calla, retiene el video y le da tiempo para reiniciarse antes de reconectar</string>
     <string name="quiet_reaction">Cuando el tablero deja de responder con el Wi-Fi todavía unido, REau deja de mandar video tras 2 s (el latido sigue) y, si el tablero vuelve a hablar, lo manda otra vez con los primeros fotogramas clave más pequeños. Si no habla, tras 10 s REau se aparta hasta 80 s después de su última señal (sin conexión ni pedido de Wi-Fi de la app), para que pueda reiniciarse solo. Apagado, reconecta tras 4 s con el video siguiendo; esto es una prueba y puede salir en una próxima versión, para comparar en los viajes.</string>
-    <string name="stronger_video_title">Video más fuerte (experimental)</string>
+    <string name="stronger_video_title">Video más fuerte</string>
     <string name="stronger_video_sub">Perfil A a 512 kbps, perfil B a 256 kbps</string>
     <string name="stronger_video">Sube el video al tablero: el perfil A de 400 a 512 kbps y el perfil B de 200 a 256 kbps, sea cual sea el ritmo de video elegido; apagado, el video queda como siempre. Un cambio inicia un flujo nuevo al instante, con el tablero siguiendo conectado, y el límite de 50 kB del fotograma clave vale en ambos casos. Esto es una prueba y puede salir en una próxima versión, para comparar las caídas de los dos en los viajes.</string>
     <string name="contain_big_frames_title">Contener cuadros grandes (experimental)</string>
@@ -566,9 +566,9 @@
     <string name="keyframe_title">Cuadro clave</string>
     <string name="profiles_on">Activado</string>
     <string name="profile_a_title">Perfil A</string>
-    <string name="profile_a_sub">La imagen más fluida, 400 kbps</string>
+    <string name="profile_a_sub">La imagen más fluida, 512 kbps</string>
     <string name="profile_b_title">Perfil B</string>
-    <string name="profile_b_sub">Más liviano para el Wi-Fi y para el tablero, 200 kbps</string>
+    <string name="profile_b_sub">Más liviano para el Wi-Fi y para el tablero, 256 kbps</string>
     <string name="driving_side_title">Lado de circulación</string>
     <string name="driving_side_sub">Automático usa el país de la red móvil o de la SIM.</string>
     <string name="driving_side_auto">Automático</string>
@@ -579,7 +579,7 @@
     <string name="video_pace_sub">Original (de fábrica): 4 fps en el A y 2 en el B, más liviano. REau: 6 y 4, más fluido.</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">Original</string>
-    <string name="video_pace_info">El perfil A es la imagen más fluida; el B tiene un ritmo menor, es más liviano y entra lejos de la maniobra o a velocidad alta. Original es el ritmo de fábrica (A a 4 fps, B a 2 fps), más liviano para el tablero y para el Wi-Fi; REau es el más fluido (A a 6 fps, B a 4 fps); en los dos, el A va a 400 kbps y el B a 200 kbps. El cambio vale al instante, sin apagar la proyección.</string>
+    <string name="video_pace_info">El perfil A es la imagen más fluida; el B tiene un ritmo menor, es más liviano y entra lejos de la maniobra o a velocidad alta. Original es el ritmo de fábrica (A a 4 fps, B a 2 fps), más liviano para el tablero y para el Wi-Fi; REau es el más fluido (A a 6 fps, B a 4 fps); en los dos, el A va a 512 kbps y el B a 256 kbps. El cambio vale al instante, sin apagar la proyección.</string>
     <string name="profile_fixed">Fijo</string>
     <string name="maneuver_fps_title">Perfil por maniobra</string>
     <string name="maneuver_profile_info">Elige el perfil de video según la distancia a la próxima maniobra de la ruta: a menos de 1 km, A; más lejos, B, una vez que la distancia haya cambiado unos 200 m (para que no esté cambiando todo el tiempo). Solo decide mientras hay una ruta activa. Si el perfil por velocidad pide el B, gana el B.</string>

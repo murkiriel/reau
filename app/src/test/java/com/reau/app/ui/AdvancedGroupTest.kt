@@ -77,12 +77,12 @@ class AdvancedGroupTest {
     }
 
     @Test
-    fun `in the release the two video keys keep the experimental mark, the identity has none, and the Dev build's three keep theirs`() {
-        // The titles say "(experimental)" in red ([ExperimentalMark]): the five video and reaction keys and the dash's trials, never the identity's.
+    fun `in the release only big frames keeps the experimental mark, the stronger video and the identity have none, and the Dev build's keep theirs`() {
+        // The titles say "(experimental)" in red ([ExperimentalMark]): the four video and reaction keys and the dash's trials, never the identity's.
         for (folder in folders) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             val red = Regex("""<string name="([a-z_0-9]+)_title">(.*?)</string>""").findAll(xml).filter { ExperimentalMark.marks(it.groupValues[2]) }.map { it.groupValues[1] }.toSet()
-            assertEquals(folder, setOf("resume_after_kill", "quiet_reaction", "stronger_video", "contain_big_frames", "react_stalled_output") + trials, red)
+            assertEquals(folder, setOf("resume_after_kill", "quiet_reaction", "contain_big_frames", "react_stalled_output") + trials, red)
             assertFalse(folder, "google_head_unit" in red)
             assertFalse(folder, ExperimentalMark.marks(string(folder, "google_head_unit_title"), string(folder, "google_head_unit_sub")))
         }

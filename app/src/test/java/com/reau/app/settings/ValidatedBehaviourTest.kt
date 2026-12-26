@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The experiments the owner validated, after the rides of 28 to 30/11 (01/12/2026) and of 02/12: the keyframe's cap, profile B's own 200 kbps, the video stopped on the dash's analog
+ * The experiments the owner validated, after the rides of 28 to 30/11 (01/12/2026) and of 02/12: the keyframe's cap, profile B's own bitrate, the video stopped on the dash's analog
  * screen (with the quick keyframe when the focus comes back), the packets paced 2 ms apart and only what changed sent to the dash; and, on 03/12/2026, the debug build's "lighter video"
  * test is gone for good (the owner: "não compensa"), not an experiment that became behaviour. They are the app's fixed behaviour in every build: no
  * setting, no row on the settings screen, no text, nothing in the ride log's settings line. What an older version stored for them is not read and does not break the load.
@@ -42,11 +42,11 @@ class ValidatedBehaviourTest {
     }
 
     @Test
-    fun `every stream is built with the keyframe's cap and with B at 200 kbps, whatever the rider's settings`() {
+    fun `every stream is built with the keyframe's cap and with B at its own 256 kbps, whatever the rider's settings`() {
         for (rider in listOf(REauSettings.defaultsOf(debugBuild = false), REauSettings.defaultsOf(debugBuild = false).copy(streamBitrateBps = 300_000, fpsCeiling = 4), REauSettings.defaultsOf(debugBuild = false).sanitized(debugBuild = false))) {
             val stream = VideoLoop.Settings().withRider(rider)
             assertTrue(stream.keyframeCap)
-            assertEquals(200_000, stream.profileBBps)
+            assertEquals(256_000, stream.profileBBps)
         }
     }
 
@@ -58,7 +58,7 @@ class ValidatedBehaviourTest {
         val read = SettingsStore(off, debugBuild = false).load()
         assertEquals("the other settings are read as ever", 200, read.density)
         assertTrue(VideoLoop.Settings().withRider(read).keyframeCap)
-        assertEquals(200_000, VideoLoop.Settings().withRider(read).profileBBps)
+        assertEquals(256_000, VideoLoop.Settings().withRider(read).profileBBps)
         val odd = KeystoreBackedPrefsTest.FakePrefs().also {
             it.edit().putString("keyframe_cap", "no").putInt("lighter_profile_b", 7).putString("analog_stops_video", "x").putString("pace_packets", "no").putInt("send_on_change", 3).apply()
         }
@@ -76,16 +76,16 @@ class ValidatedBehaviourTest {
     }
 
     @Test
-    fun `the light video test (the debug build 200 and 100 kbps switch) is gone, its stored value is ignored, the rates stay 400 and 200 and the next save clears it`() {
+    fun `the light video test (the debug build 200 and 100 kbps switch) is gone, its stored value is ignored, the rates stay the settings' own and the next save clears it`() {
         assertFalse(File("src/main/java/com/reau/app/dash/video/LightVideo.kt").exists())
         val on = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putBoolean("light_video", true).putInt("density", 200).apply() }
         val store = SettingsStore(on, debugBuild = false)
         val read = store.load()
         assertEquals("the other settings are read as ever", 200, read.density)
-        // Even the debug build's stream asks what the rider chose and B's own 200 kbps: the old value changes nothing.
+        // Even the debug build's stream asks what the rider chose and B's own 256 kbps: the old value changes nothing.
         val stream = VideoLoop.Settings().withRider(read)
         assertEquals(REauSettings.defaultsOf(debugBuild = false).streamBitrateBps, stream.bitrateBps)
-        assertEquals(200_000, stream.profileBBps)
+        assertEquals(256_000, stream.profileBBps)
         store.save(read)
         assertFalse("light_video", "light_video" in on.map)
         val odd = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putString("light_video", "yes").apply() }

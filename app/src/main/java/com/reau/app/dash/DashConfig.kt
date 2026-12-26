@@ -42,8 +42,8 @@ object DashConfig {
     const val PROFILE_REDUCED_LIGHT_BPS = 200_000
 
     /**
-     * The bitrates of the debug build's "Vídeo mais forte" (R86, the owner's request of 06/12/2026, made a bitrate alone on 16/12/2026; off by default): profile A at 512 kbps (400 kbps otherwise) and profile B
-     * at 256 kbps (200 kbps otherwise), in both video paces. The rate of the frames is the one of the pace picked ([com.reau.app.settings.VideoPace]), never changed by it. Only a debug build can turn it on
+     * The bitrates of "Vídeo mais forte" (R86, the owner's request of 06/12/2026, made a bitrate alone on 16/12/2026; on by default in every build since 25/12/2026): profile A at 512 kbps (400 kbps otherwise) and profile B
+     * at 256 kbps (200 kbps otherwise), in both video paces. The rate of the frames is the one of the pace picked ([com.reau.app.settings.VideoPace]), never changed by it. The rider can turn it off in every build
      * ([com.reau.app.settings.REauSettings.strongerVideoInUse]). The 50 kB cap of a keyframe and the contained transitions ([com.reau.app.dash.video.TransitionGuard]) hold with it as without it.
      */
     const val STRONG_FULL_BPS = 512_000

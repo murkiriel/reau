@@ -418,6 +418,7 @@ class SettingsStore(
             remove(OLD_KEY_KEYFRAME_CAP)
             remove(OLD_KEY_LIGHTER_PROFILE_B)
             remove(OLD_KEY_ANALOG_STOPS_VIDEO)
+            remove(OLD_KEY_STRONGER_VIDEO)
             remove(OLD_KEY_PACE_PACKETS)
             remove(OLD_KEY_SEND_ON_CHANGE)
             remove(OLD_KEY_LIGHT_VIDEO)
@@ -698,7 +699,10 @@ class SettingsStore(
         private const val KEY_UPDATE_NOTICE = "update_notice"
         private const val KEY_RESUME_AFTER_KILL = "resume_after_kill"
         private const val KEY_QUIET_REACTION = "quiet_reaction"
-        private const val KEY_STRONGER_VIDEO = "stronger_video"
+        /** "Vídeo mais forte" since it is on by default (25/12/2026): a new key, as every save of an earlier build wrote the old one with its "off" without the rider choosing. */
+        private const val KEY_STRONGER_VIDEO = "stronger_video_default_on"
+        /** The key of that switch before: never read, and the next save removes it. */
+        private const val OLD_KEY_STRONGER_VIDEO = "stronger_video"
         /** The switch of "Entrada rápida no modo mapa" from 10/12/2026 to 16/12/2026, native now: never read, and the next save removes it. */
         private const val OLD_KEY_FAST_NAV_ENTRY_ON = "fast_nav_entry_on"
         /** The key of that switch before 10/12/2026; the same. */

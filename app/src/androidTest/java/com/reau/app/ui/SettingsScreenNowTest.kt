@@ -66,7 +66,7 @@ class SettingsScreenNowTest {
         Row("bar_map", "Reconhecer o mapa pela barra do Android Auto", "Recognize the map by Android Auto’s bar"),
         Row("resume_after_kill", "Retomar sozinho (experimental)", "Resume by itself (experimental)"),
         Row("quiet_reaction", "Reação ao painel mudo (experimental)", "Quiet dash reaction (experimental)"),
-        Row("stronger_video", "Vídeo mais forte (experimental)", "Stronger video (experimental)"),
+        Row("stronger_video", "Vídeo mais forte", "Stronger video"),
         Row("video_pace", "Ritmo do vídeo", "Video pace"),
         Row("driving_side", "Lado da via", "Driving side"),
         Row("lock_mode", "Modo de bloqueio do REau", "REau lock mode"),

@@ -10,7 +10,7 @@ import org.junit.Test
 
 /**
  * The stream has two profiles and nothing else, in a debug and in a release build alike (plan 32, 20/11/2026). Profile A is 6 frames a second at
- * 400 kbps, a constant bitrate, a keyframe every second, in the 528x304 picture; profile B is 4 frames a second in REau's pace (3 until 16/12/2026), at the 200 kbps of its own.
+ * 512 kbps (400 with "Vídeo mais forte" off), a constant bitrate, a keyframe every second, in the 528x304 picture; profile B is 4 frames a second in REau's pace (3 until 16/12/2026), at the 256 kbps of its own.
  * The five settings that were choices (frame ceiling, bitrate, picture, mode, keyframe) are fixed to profile A, whatever a phone had stored before;
  * the navigation profiles are what moves the stream to profile B and back.
  */
@@ -20,11 +20,11 @@ class FixedProfilesTest {
     fun `the defaults are profile A, in a debug and in a release build`() {
         for (debugBuild in listOf(true, false)) {
             val s = REauSettings.defaultsOf(debugBuild = false).sanitized(debugBuild = debugBuild)
-            assertEquals("debugBuild=$debugBuild", listOf(4, 400_000, 1), listOf(s.fpsCeiling, s.streamBitrateBps, s.keyframeSec))
+            assertEquals("debugBuild=$debugBuild", listOf(4, 512_000, 1), listOf(s.fpsCeiling, s.streamBitrateBps, s.keyframeSec))
             assertEquals(DashConfig.VIDEO_FRAME.id, s.videoFrame)
         }
         val s = REauSettings.defaultsOf(debugBuild = false)
-        assertEquals(listOf(4, 400_000), listOf(s.fpsCeiling, s.streamBitrateBps))
+        assertEquals(listOf(4, 512_000), listOf(s.fpsCeiling, s.streamBitrateBps))
         assertEquals(BitrateMode.CBR, s.bitrateMode)
         assertEquals(1, s.keyframeSec)
         assertEquals(true, s.aaNewProtocol)
@@ -43,7 +43,7 @@ class FixedProfilesTest {
         for (debugBuild in listOf(true, false)) {
             val s = REauSettings.defaultsOf(debugBuild = false).copy(fpsCeiling = 16, streamBitrateBps = 900_000, bitrateMode = BitrateMode.VBR, keyframeSec = 2, videoFrame = "448x256")
                 .sanitized(debugBuild = debugBuild)
-            assertEquals("debugBuild=$debugBuild", listOf(4, 400_000, 1), listOf(s.fpsCeiling, s.streamBitrateBps, s.keyframeSec))
+            assertEquals("debugBuild=$debugBuild", listOf(4, 512_000, 1), listOf(s.fpsCeiling, s.streamBitrateBps, s.keyframeSec))
             assertEquals(BitrateMode.CBR, s.bitrateMode)
             assertEquals(DashConfig.VIDEO_FRAME, s.frameSize)
         }
@@ -56,7 +56,7 @@ class FixedProfilesTest {
         prefs.edit().putBoolean("conservative_video_20261010", true).putInt("fps_ceiling", 12).putInt("stream_bitrate", 1_024_000)
             .putString("bitrate_mode", "VBR").putInt("keyframe_sec", 2).putInt("density", 200).apply()
         val s = SettingsStore(prefs, debugBuild = false).load()
-        assertEquals(listOf(4, 400_000, 1), listOf(s.fpsCeiling, s.streamBitrateBps, s.keyframeSec))
+        assertEquals(listOf(4, 512_000, 1), listOf(s.fpsCeiling, s.streamBitrateBps, s.keyframeSec))
         assertEquals(BitrateMode.CBR, s.bitrateMode)
         assertEquals("the rest stays", 200, s.density)
     }
@@ -77,7 +77,7 @@ class FixedProfilesTest {
         val prefs = KeystoreBackedPrefsTest.FakePrefs()
         SettingsStore(prefs, debugBuild = false).save(REauSettings.defaultsOf(debugBuild = false).copy(fpsCeiling = 8, bitrateMode = BitrateMode.VBR))
         val back = SettingsStore(prefs, debugBuild = false).load()
-        assertEquals(listOf(4, 400_000, 1), listOf(back.fpsCeiling, back.streamBitrateBps, back.keyframeSec))
+        assertEquals(listOf(4, 512_000, 1), listOf(back.fpsCeiling, back.streamBitrateBps, back.keyframeSec))
         assertEquals("and again at the next start", back, SettingsStore(prefs, debugBuild = false).load())
     }
 

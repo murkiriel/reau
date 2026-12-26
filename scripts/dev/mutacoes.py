@@ -3544,7 +3544,7 @@ MUTATIONS = [
      'el servidor no está cifrado, y cualquiera', 'el servidor es limitado, y cualquiera',
      ['WebNetworkNoticeTest']),
     ('Leva 7 12/11 Detalhes: a linha do perfil A em português traz um número', 'app/src/main/res/values-pt/strings.xml',
-     '<string name="profile_a_sub">A imagem mais fluida, 400 kbps</string>', '<string name="profile_a_sub">A imagem mais fluida, 400 kbps, 4 fps</string>',
+     '<string name="profile_a_sub">A imagem mais fluida, 512 kbps</string>', '<string name="profile_a_sub">A imagem mais fluida, 512 kbps, 4 fps</string>',
      ['VideoProfileRowsTest']),
     ('21/11 Cartões do anel: o ajuste novo não começa com todos os cartões', 'app/src/main/java/com/reau/app/settings/REauSettings.kt',
      'val infoRingData: Int = com.reau.app.weather.RingData.ALL,', 'val infoRingData: Int = 1 or 2 or 4,',
@@ -6140,7 +6140,7 @@ MUTATIONS += [
     ("P32G ajustes: o padrão do ritmo é 6 fps (o do REau) e não o do padrão do ritmo", MAIN + "settings/REauSettings.kt",
      "val fpsCeiling: Int = DEFAULT_VIDEO_PACE.fullFps,", "val fpsCeiling: Int = DashConfig.PROFILE_FULL_FPS,", ["FixedVideoStoreTest", "FixedProfilesTest", "VideoPaceSettingsTest"]),
     ("P32G ajustes: o padrão do teto é 500 kbps", MAIN + "settings/REauSettings.kt",
-     "private const val DEFAULT_STREAM_BITRATE = DashConfig.PROFILE_FULL_BPS", "private const val DEFAULT_STREAM_BITRATE = 500_000", ["FixedVideoStoreTest", "FixedProfilesTest"]),
+     "private const val DEFAULT_STREAM_BITRATE = DashConfig.STRONG_FULL_BPS", "private const val DEFAULT_STREAM_BITRATE = 500_000", ["FixedVideoStoreTest", "FixedProfilesTest"]),
     ("P32G registro: a linha dos ajustes esquece a imagem", MAIN + "settings/SettingsInUse.kt",
      '"videoFrame",\n', '\n', ["SettingsInUseTest", "FixedVideoStoreTest"]),
     ("P32G laço: o laço não leva as telas leves ao governador", MAIN + "stream/VideoLoop.kt",
@@ -9716,9 +9716,9 @@ MUTATIONS += [
      'ForecastLayout.ICON.dp, night = entry.night)', 'ForecastLayout.ICON.dp)', ['WeatherNightTest']),
     # Bitrate dos perfis A e B no texto do app (0.4.1): 400 e 200 kbps, das constantes do código.
     ('bitrate-perfis/o perfil A diz 200 kbps (pt)', 'app/src/main/res/values-pt/strings.xml',
-     'A imagem mais fluida, 400 kbps', 'A imagem mais fluida, 200 kbps', ['VideoProfileRowsTest']),
+     'A imagem mais fluida, 512 kbps', 'A imagem mais fluida, 200 kbps', ['VideoProfileRowsTest']),
     ('bitrate-perfis/o perfil B diz 400 kbps (hi)', 'app/src/main/res/values-hi/strings.xml',
-     'वाई-फ़ाई और डैश पर हल्की, 200 kbps', 'वाई-फ़ाई और डैश पर हल्की, 400 kbps', ['VideoProfileRowsTest']),
+     'वाई-फ़ाई और डैश पर हल्की, 256 kbps', 'वाई-फ़ाई और डैश पर हल्की, 400 kbps', ['VideoProfileRowsTest']),
     ('registro-0207/2: o fim de uma liberação sem começo deixa a conta negativa', MAIN + 'service/ReleaseGate.kt',
      '            val at = going.indexOfFirst { it === owner }\n', '            val at = 0\n', ['ReleaseGateTest']),
     ('registro-0207/2: o fim da liberação não acorda a partida que espera', MAIN + 'service/ReleaseGate.kt',
@@ -18758,8 +18758,8 @@ MUTATIONS += [
     (_AV + "padrão: a loja lê os padrões do build do app e não o escolhido", _STORE,
      "        val defaults = REauSettings.defaultsOf(debugBuild)\n        return REauSettings(", "        val defaults = REauSettings.defaultsOf(true)\n        return REauSettings(", _STORE_SIM),
     (_AV + "padrão: defaultsOf liga só a identidade", _REAU,
-     "REauSettings(\n                resumeAfterKill = on, quietReaction = on, strongerVideo = on, containBigFrames = on, reactToStalledOutput = on, googleHeadUnit = on,",
-     "REauSettings(\n                resumeAfterKill = on, quietReaction = on, strongerVideo = false, containBigFrames = on, reactToStalledOutput = on, googleHeadUnit = on,", _STORE_SIM),
+     "REauSettings(\n                resumeAfterKill = on, quietReaction = on, containBigFrames = on, reactToStalledOutput = on, googleHeadUnit = on,",
+     "REauSettings(\n                resumeAfterKill = false, quietReaction = false, containBigFrames = false, reactToStalledOutput = on, googleHeadUnit = on,", _STORE_SIM),
     (_AV + "escolha: quem já escolheu perde a escolha (a chave sempre lê o padrão)", _STORE,
      "strongerVideo = prefs.getBoolean(KEY_STRONGER_VIDEO, defaults.strongerVideo),", "strongerVideo = defaults.strongerVideo,", _STORE_SIM + ["StrongerVideoSettingTest"]),
     (_AV + "escolha: o salvamento da identidade não grava", _STORE,
@@ -18849,8 +18849,8 @@ MUTATIONS += [
      "        if (open) {\n            for (row in advancedRows(s, change, debugBuild, pod)) {", "        if (true) {\n            for (row in advancedRows(s, change, debugBuild, pod)) {", ["AdvancedGroupTest"]),
     (_AV + "etiqueta: a identidade ganha a marca experimental no título (português)", "app/src/main/res/values-pt/strings.xml",
      '<string name="google_head_unit_title">Apresentar-se como Desktop Head Unit do Google</string>', '<string name="google_head_unit_title">Apresentar-se como Desktop Head Unit do Google (experimental)</string>', ["AdvancedGroupTest"]),
-    (_AV + "etiqueta: o vídeo mais forte perde a marca experimental no título (português)", "app/src/main/res/values-pt/strings.xml",
-     '<string name="stronger_video_title">Vídeo mais forte (experimental)</string>', '<string name="stronger_video_title">Vídeo mais forte</string>', ["AdvancedGroupTest", "ExperimentalMarkTest"]),
+    (_AV + "etiqueta: o vídeo mais forte volta a ter a marca experimental no título (português)", "app/src/main/res/values-pt/strings.xml",
+     '<string name="stronger_video_title">Vídeo mais forte</string>', '<string name="stronger_video_title">Vídeo mais forte (experimental)</string>', ["AdvancedGroupTest", "ExperimentalMarkTest"]),
     (_AV + "etiqueta: o conter quadros grandes perde a marca experimental no título (inglês)", "app/src/main/res/values/strings.xml",
      '<string name="contain_big_frames_title">Contain big frames (experimental)</string>', '<string name="contain_big_frames_title">Contain big frames</string>', ["AdvancedGroupTest", "ExperimentalMarkTest"]),
     (_AV + "linha: a chave da identidade grava outro campo", MAIN + "ui/SettingsNoDashStop.kt",
@@ -18865,7 +18865,7 @@ MUTATIONS += [
 # Avançado, segunda leva (18/12/2026): o ajudante do golden, as constantes da identidade do REau, cada padrão de defaultsOf, o vídeo mais forte e o conter quadros grandes sem trava de build, e a identidade
 # congelada no fallback de vídeo do Pod. (A saída parada que a release não guarda ligada já tem a mutação "oculta: a release guarda a saída parada ligada" acima, e as outras duas ocultas também.)
 _PODSIDES = MAIN + "service/PodSides.kt"
-_DEFAULTS_LINE = "resumeAfterKill = on, quietReaction = on, strongerVideo = on, containBigFrames = on, reactToStalledOutput = on, googleHeadUnit = on,"
+_DEFAULTS_LINE = "resumeAfterKill = on, quietReaction = on, containBigFrames = on, reactToStalledOutput = on, googleHeadUnit = on,"
 MUTATIONS += [
     (_AV + "golden: o ajudante ignora o parâmetro da identidade", "app/src/test/java/com/reau/app/aa/PanelModeGolden.kt",
      "aaNewProtocol = newer, googleHeadUnit = googleHeadUnit,", "aaNewProtocol = newer, googleHeadUnit = true,", ["REauIdentityTest", "PanelModeGoldenTest"]),
@@ -21646,4 +21646,14 @@ MUTATIONS += [
     ("Movimento: a entrada do vídeo vale também parada", _LS, "if (motionFps != null) setup.video.frame else com.reau.app.dash.DashConfig.FULL_FRAME", "setup.video.frame", _MOVWIRE),
     ("Movimento: no quadro do painel o vídeo é esticado", _LS, "motionFps != null && area == com.reau.app.dash.DashConfig.VIDEO_FRAME) WHOLE_VIDEO", "motionFps != null) WHOLE_VIDEO", _MOVWIRE),
     ("Movimento: sobra lixo ao lado da imagem parada", _LS, "if (!moving && canvas.width > DashGlass.FRAME_W) canvas.drawColor(android.graphics.Color.BLACK)", "", _MOVWIRE),
+]
+
+
+# "Vídeo mais forte" como padrão (25/12/2026).
+_SV = ["StrongerVideoSettingTest"]
+MUTATIONS += [
+    ("512/256 padrão: o campo volta a vir desligado", MAIN + "settings/REauSettings.kt", "val strongerVideo: Boolean = true,", "val strongerVideo: Boolean = false,", _SV),
+    ("512/256 padrão: a chave antiga volta a ser lida", MAIN + "settings/SettingsStore.kt", 'private const val KEY_STRONGER_VIDEO = "stronger_video_default_on"', 'private const val KEY_STRONGER_VIDEO = "stronger_video"', _SV),
+    ("512/256 padrão: o salvamento deixa a chave antiga", MAIN + "settings/SettingsStore.kt", "            remove(OLD_KEY_STRONGER_VIDEO)\n", "", _SV),
+    ("512/256 padrão: o desligado não é lido de volta", MAIN + "settings/SettingsStore.kt", "strongerVideo = prefs.getBoolean(KEY_STRONGER_VIDEO, defaults.strongerVideo),", "strongerVideo = true,", _SV),
 ]

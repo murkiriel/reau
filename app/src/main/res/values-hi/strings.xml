@@ -322,7 +322,7 @@
     <string name="quiet_reaction_title">चुप डैश पर प्रतिक्रिया (प्रायोगिक)</string>
     <string name="quiet_reaction_sub">डैश चुप हो जाए, तो वीडियो रोककर दोबारा जुड़ने से पहले उसे फिर चालू होने का समय देता है</string>
     <string name="quiet_reaction">जब डैश अपना वाई-फ़ाई जुड़ा रहते हुए भी जवाब देना बंद कर दे, तो REau 2 सेकंड बाद वीडियो भेजना रोक देता है (हार्टबीट चलती रहती है) और डैश के दोबारा बोलने पर शुरुआती कीफ़्रेम छोटे करके उसे फिर भेजता है। अगर वह न बोले, तो 10 सेकंड बाद REau उसके आखिरी संकेत के 80 सेकंड बाद तक उसके रास्ते से हटा रहता है (न कनेक्शन, न ऐप की ओर से वाई-फ़ाई का अनुरोध), ताकि वह अपने आप फिर चालू हो सके। यह बंद हो, तो REau 4 सेकंड बाद वीडियो जारी रखते हुए दोबारा जुड़ता है; यह एक परीक्षण है और अगले वर्शन में हट सकता है, ताकि सफ़र में दोनों की तुलना हो सके।</string>
-    <string name="stronger_video_title">ज़्यादा मज़बूत वीडियो (प्रायोगिक)</string>
+    <string name="stronger_video_title">ज़्यादा मज़बूत वीडियो</string>
     <string name="stronger_video_sub">प्रोफ़ाइल A 512 kbps पर, प्रोफ़ाइल B 256 kbps पर</string>
     <string name="stronger_video">डैश को जाने वाला वीडियो बढ़ाता है: प्रोफ़ाइल A 400 से 512 kbps पर और प्रोफ़ाइल B 200 से 256 kbps पर, चाहे वीडियो की गति कोई भी चुनी हो; बंद रहने पर वीडियो हमेशा जैसा रहता है। बदलाव पर तुरंत नई स्ट्रीम शुरू होती है और डैश जुड़ा रहता है, और कीफ़्रेम की 50 kB की सीमा दोनों हालत में लागू रहती है। यह एक परीक्षण है और अगले वर्शन में हट सकता है, ताकि सफ़र में दोनों की गिरावटों की तुलना हो सके।</string>
     <string name="contain_big_frames_title">बड़े फ्रेम रोकें (प्रायोगिक)</string>
@@ -547,9 +547,9 @@
     <string name="keyframe_title">कीफ़्रेम</string>
     <string name="profiles_on">चालू</string>
     <string name="profile_a_title">प्रोफ़ाइल A</string>
-    <string name="profile_a_sub">ज़्यादा स्मूद तस्वीर, 400 kbps</string>
+    <string name="profile_a_sub">ज़्यादा स्मूद तस्वीर, 512 kbps</string>
     <string name="profile_b_title">प्रोफ़ाइल B</string>
-    <string name="profile_b_sub">वाई-फ़ाई और डैश पर हल्की, 200 kbps</string>
+    <string name="profile_b_sub">वाई-फ़ाई और डैश पर हल्की, 256 kbps</string>
     <string name="driving_side_title">ड्राइविंग की तरफ़</string>
     <string name="driving_side_sub">स्वचालित मोबाइल नेटवर्क या SIM के देश का इस्तेमाल करता है।</string>
     <string name="driving_side_auto">स्वचालित</string>
@@ -560,7 +560,7 @@
     <string name="video_pace_sub">ओरिजिनल (फ़ैक्टरी): A पर 4 fps और B पर 2, हल्का। REau: 6 और 4, ज़्यादा स्मूद।</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">ओरिजिनल</string>
-    <string name="video_pace_info">प्रोफ़ाइल A ज़्यादा स्मूद तस्वीर है; B कम गति से चलती है, हल्की है, और मोड़ से दूर या तेज़ रफ़्तार पर काम सँभालती है। ओरिजिनल फ़ैक्टरी गति है (A 4 fps पर, B 2 fps पर), डैश और वाई-फ़ाई पर हल्की; REau सबसे स्मूद है (A 6 fps पर, B 4 fps पर); दोनों में A 400 kbps पर और B 200 kbps पर चलती है। बदलाव प्रोजेक्शन बंद किए बिना तुरंत लागू होता है।</string>
+    <string name="video_pace_info">प्रोफ़ाइल A ज़्यादा स्मूद तस्वीर है; B कम गति से चलती है, हल्की है, और मोड़ से दूर या तेज़ रफ़्तार पर काम सँभालती है। ओरिजिनल फ़ैक्टरी गति है (A 4 fps पर, B 2 fps पर), डैश और वाई-फ़ाई पर हल्की; REau सबसे स्मूद है (A 6 fps पर, B 4 fps पर); दोनों में A 512 kbps पर और B 256 kbps पर चलती है। बदलाव प्रोजेक्शन बंद किए बिना तुरंत लागू होता है।</string>
     <string name="profile_fixed">तय</string>
     <string name="maneuver_fps_title">मोड़ के हिसाब से प्रोफ़ाइल</string>
     <string name="maneuver_profile_info">रूट के अगले मोड़ की दूरी से वीडियो प्रोफ़ाइल चुनता है: उसके 1 km के भीतर A; उससे दूर B, जब दूरी करीब 200 m बदल चुकी हो (ताकि बार-बार न बदले)। यह तभी तय करता है जब कोई रूट चालू हो। अगर रफ़्तार वाली प्रोफ़ाइल B माँगे, तो B ही चलती है।</string>

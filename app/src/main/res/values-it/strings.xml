@@ -329,7 +329,7 @@
     <string name="quiet_reaction_title">Reazione al cruscotto muto (sperimentale)</string>
     <string name="quiet_reaction_sub">Quando il cruscotto tace, ferma il video e dagli il tempo di riavviarsi prima di riconnettere</string>
     <string name="quiet_reaction">Quando il cruscotto smette di rispondere con il Wi-Fi ancora collegato, REau smette di inviare video dopo 2 s (il segnale di vita continua) e, se il cruscotto parla di nuovo, lo invia ancora con i primi fotogrammi chiave più piccoli. Se non parla, dopo 10 s REau si fa da parte fino a 80 s dopo il suo ultimo segnale (nessuna connessione, nessuna richiesta Wi-Fi dell\'app), così può riavviarsi da solo. Spenta, riconnette dopo 4 s con il video che continua; è una prova e può essere tolta in una versione successiva, per confrontare le due strade nei giri.</string>
-    <string name="stronger_video_title">Video più forte (sperimentale)</string>
+    <string name="stronger_video_title">Video più forte</string>
     <string name="stronger_video_sub">Profilo A a 512 kbps, profilo B a 256 kbps</string>
     <string name="stronger_video">Alza il video verso il cruscotto: profilo A da 400 a 512 kbps e profilo B da 200 a 256 kbps, qualunque sia il ritmo del video scelto; spenta, il video è come sempre. Una modifica avvia subito un nuovo flusso, con il cruscotto che resta connesso, e il limite di 50 kB di un fotogramma chiave vale in ogni caso. Questa è una prova e può essere tolta in una versione successiva, per confrontare le cadute delle due nei giri.</string>
     <string name="contain_big_frames_title">Contieni i fotogrammi grandi (sperimentale)</string>
@@ -558,9 +558,9 @@
     <string name="keyframe_title">Fotogramma chiave</string>
     <string name="profiles_on">Attivo</string>
     <string name="profile_a_title">Profilo A</string>
-    <string name="profile_a_sub">L\'immagine più fluida, 400 kbps</string>
+    <string name="profile_a_sub">L\'immagine più fluida, 512 kbps</string>
     <string name="profile_b_title">Profilo B</string>
-    <string name="profile_b_sub">Più leggero per il Wi-Fi e per il cruscotto, 200 kbps</string>
+    <string name="profile_b_sub">Più leggero per il Wi-Fi e per il cruscotto, 256 kbps</string>
     <string name="driving_side_title">Lato di guida</string>
     <string name="driving_side_sub">Automatico usa il Paese della rete mobile o della SIM.</string>
     <string name="driving_side_auto">Automatico</string>
@@ -571,7 +571,7 @@
     <string name="video_pace_sub">Originale (di fabbrica): 4 fps su A e 2 su B, più leggero. REau: 6 e 4, più fluido.</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">Originale</string>
-    <string name="video_pace_info">Il profilo A è l\'immagine più fluida; B va a un ritmo inferiore, è più leggero e subentra lontano dalla manovra o ad alta velocità. Originale è il ritmo di fabbrica (A a 4 fps, B a 2 fps), più leggero per il cruscotto e per il Wi-Fi; REau è il più fluido (A a 6 fps, B a 4 fps); in entrambi, A va a 400 kbps e B a 200 kbps. La modifica vale subito, senza disattivare la proiezione.</string>
+    <string name="video_pace_info">Il profilo A è l\'immagine più fluida; B va a un ritmo inferiore, è più leggero e subentra lontano dalla manovra o ad alta velocità. Originale è il ritmo di fabbrica (A a 4 fps, B a 2 fps), più leggero per il cruscotto e per il Wi-Fi; REau è il più fluido (A a 6 fps, B a 4 fps); in entrambi, A va a 512 kbps e B a 256 kbps. La modifica vale subito, senza disattivare la proiezione.</string>
     <string name="profile_fixed">Fisso</string>
     <string name="maneuver_fps_title">Profilo per manovra</string>
     <string name="maneuver_profile_info">Sceglie il profilo video dalla distanza alla prossima manovra del percorso: entro 1 km, A; più lontano, B, quando la distanza è cambiata di circa 200 m (così non continua a cambiare). Decide solo con un percorso attivo. Se il profilo per velocità chiede B, vince B.</string>

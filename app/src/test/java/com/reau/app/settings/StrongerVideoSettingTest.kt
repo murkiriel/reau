@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * R86, "Vídeo mais forte" (the owner's request of 06/12/2026): in the group "Avançado" of every build since 18/12/2026, the rider's choice, off by default in a release and on in the Dev build. Since 16/12/2026 it is a bitrate alone: on, profile A is 512 kbps (400 off) and profile B
+ * R86, "Vídeo mais forte" (the owner's request of 06/12/2026): in the group "Avançado" of every build since 18/12/2026, the rider's choice, on by default in every build since 25/12/2026. Since 16/12/2026 it is a bitrate alone: on, profile A is 512 kbps (400 off) and profile B
  * 256 kbps (200 off), in both video paces, and the frames a second are always the pace's own (REau 6 and 4, Original 4 and 2); off, everything is as it was. The 50 kB cap of a keyframe and the contained
  * transitions hold either way, the ride log says the configuration of each stream, and a change counts at once as a new stream, the way a change of the video pace does.
  */
@@ -22,13 +22,13 @@ class StrongerVideoSettingTest {
     private val on = REauSettings(strongerVideo = true)
 
     @Test
-    fun `it starts as the build says - on in the Dev build, off in a release - with nothing stored, and the rider's choice is kept in both`() {
-        assertEquals(com.reau.app.BuildConfig.DEBUG, REauSettings().strongerVideo)
-        assertEquals(com.reau.app.BuildConfig.DEBUG, SettingsStore(KeystoreBackedPrefsTest.FakePrefs()).load().strongerVideo)
-        assertTrue("the Dev build starts it on", Advanced.onByDefault(debugBuild = true))
-        assertFalse("a release starts it off", Advanced.onByDefault(debugBuild = false))
-        assertTrue("the field's default is the build's answer", File("src/main/java/com/reau/app/settings/REauSettings.kt").readText().contains("val strongerVideo: Boolean = Advanced.onByDefault(),"))
-        for (debug in listOf(true, false)) {
+    fun `it starts on in every build - a new install, and nothing of the build's`() {
+        assertTrue(REauSettings().strongerVideo)
+        for (debug in listOf(false, true)) {
+            assertTrue(REauSettings.defaultsOf(debug).strongerVideo)
+            val fresh = SettingsStore(KeystoreBackedPrefsTest.FakePrefs(), debugBuild = debug).load()
+            assertTrue(fresh.strongerVideo)
+            assertEquals(512_000, fresh.streamBitrateBps)
             assertTrue(on.sanitized(debugBuild = debug).strongerVideo)
             assertFalse(REauSettings(strongerVideo = false).sanitized(debugBuild = debug).strongerVideo)
         }
@@ -37,13 +37,41 @@ class StrongerVideoSettingTest {
     }
 
     @Test
+    fun `whoever updates with the old key saved off gets it on - the old key is never read and the next save removes it`() {
+        for (debug in listOf(false, true)) {
+            val updated = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putBoolean("stronger_video", false).putInt("density", 200).apply() }
+            val store = SettingsStore(updated, debugBuild = debug)
+            val loaded = store.load()
+            assertTrue(loaded.strongerVideo)
+            assertEquals(listOf(512_000, 256_000), listOf(loaded.streamBitrateBps, loaded.videoProfiles().reducedBps))
+            store.save(loaded)
+            assertFalse(updated.map.containsKey("stronger_video"))
+            assertEquals(true, updated.map["stronger_video_default_on"])
+        }
+    }
+
+    @Test
+    fun `turned off after that, it stays off`() {
+        for (debug in listOf(false, true)) {
+            val prefs = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putBoolean("stronger_video", false).apply() }
+            val store = SettingsStore(prefs, debugBuild = debug)
+            store.save(store.load().copy(strongerVideo = false))
+            val again = SettingsStore(prefs, debugBuild = debug)
+            assertFalse(again.load().strongerVideo)
+            again.save(again.load())
+            assertFalse(SettingsStore(prefs, debugBuild = debug).load().strongerVideo)
+            assertEquals(400_000, again.load().streamBitrateBps)
+        }
+    }
+
+    @Test
     fun `a release follows the rider's choice, and off the video is exactly the one of always - the governor's and the encoder's numbers are the 0-4-1 ones`() {
-        // The key stored on is used in every build (it was forced off in a release until 18/12/2026) ...
-        val stored = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putBoolean("stronger_video", true).apply() }
+        // The key stored on is used in every build ...
+        val stored = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putBoolean("stronger_video_default_on", true).apply() }
         assertTrue(SettingsStore(stored).load().strongerVideoInUse())
         assertEquals(listOf(4, 512_000), on.sanitized(debugBuild = false).let { listOf(it.fpsCeiling, it.streamBitrateBps) })
         // ... and off, in either build and either pace, the profiles, the settings' ceiling and bitrate, the stream's settings and the governor are the ones a release always had.
-        val off = REauSettings.defaultsOf(debugBuild = false)
+        val off = REauSettings.defaultsOf(debugBuild = false).copy(strongerVideo = false)
         for (debug in listOf(false, true)) {
             val clean = off.sanitized(debugBuild = debug)
             assertEquals(listOf(4, 400_000), listOf(clean.fpsCeiling, clean.streamBitrateBps))
@@ -69,13 +97,11 @@ class StrongerVideoSettingTest {
     fun `the choice is stored under its own key and read back`() {
         val prefs = KeystoreBackedPrefsTest.FakePrefs()
         SettingsStore(prefs).save(on)
-        assertEquals(true, prefs.map["stronger_video"])
+        assertEquals(true, prefs.map["stronger_video_default_on"])
         assertTrue(SettingsStore(prefs).load().strongerVideo)
         SettingsStore(prefs).save(REauSettings(strongerVideo = false))
-        assertEquals(false, prefs.map["stronger_video"])
-        val older = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putInt("density", 200).apply() }
-        assertFalse("a file with no key reads a release's default, off", SettingsStore(older, debugBuild = false).load().strongerVideo)
-        assertTrue("and the Dev build's, on", SettingsStore(older, debugBuild = true).load().strongerVideo)
+        assertEquals(false, prefs.map["stronger_video_default_on"])
+        assertFalse(SettingsStore(prefs).load().strongerVideo)
     }
 
     @Test

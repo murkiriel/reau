@@ -374,9 +374,9 @@
     <string name="quiet_reaction_title">Quiet dash reaction (experimental)</string>
     <string name="quiet_reaction_sub">When the dash goes quiet, hold the video and give it time to restart before reconnecting</string>
     <string name="quiet_reaction">When the dash stops answering with its Wi-Fi still joined, REau stops sending video after 2 s (the heartbeat goes on) and, if the dash speaks again, sends it again with the first keyframes smaller. If it does not, after 10 s REau stays out of its way until 80 s after its last sign (no connection, no Wi-Fi request from the app), so it can restart itself. Off, it reconnects after 4 s with the video going on; this is a test and may be removed in a later version, to compare the two on the rides.</string>
-    <string name="stronger_video_title">Stronger video (experimental)</string>
-    <string name="stronger_video_sub">Profile A at 512 kbps, profile B at 256 kbps</string>
-    <string name="stronger_video">Raises the video to the dash: profile A from 400 to 512 kbps and profile B from 200 to 256 kbps, whatever video pace is chosen; off, the video is as always. A change starts a new stream at once, with the dash staying connected, and the 50 kB limit of a keyframe holds either way. This is a test and may be removed in a later version, to compare the drops of the two on the rides.</string>
+    <string name="stronger_video_title">Stronger video</string>
+    <string name="stronger_video_sub">Profile A at 512 kbps, profile B at 256 kbps; on as it comes</string>
+    <string name="stronger_video">On as it comes: the video to the dash runs at 512 kbps in profile A and 256 kbps in profile B, whatever video pace is chosen; off, it goes back to 400 and 200 kbps. A change starts a new stream at once, with the dash staying connected, and the 50 kB limit of a keyframe holds either way.</string>
     <string name="contain_big_frames_title">Contain big frames (experimental)</string>
     <string name="contain_big_frames_sub">Small keyframes at the opening; a lower rate after a big P frame, big frames sent with packets further apart</string>
     <string name="contain_big_frames">A test for the bursts that the dash takes badly: on, a stream opens with small keyframes that climb, a P frame over 30 kB makes REau ask the encoder for a lower bitrate for a few seconds, and any frame over 30 kB goes out with its packets further apart. Keyframes keep the usual 50 kB cap, and no frame is dropped or changed. It counts from the next stream; off is as always.</string>
@@ -606,9 +606,9 @@
     <string name="keyframe_title">Keyframe</string>
     <string name="profiles_on">On</string>
     <string name="profile_a_title">Profile A</string>
-    <string name="profile_a_sub">The smoother picture, 400 kbps</string>
+    <string name="profile_a_sub">The smoother picture, 512 kbps</string>
     <string name="profile_b_title">Profile B</string>
-    <string name="profile_b_sub">Lighter on the Wi-Fi and on the dash, 200 kbps</string>
+    <string name="profile_b_sub">Lighter on the Wi-Fi and on the dash, 256 kbps</string>
     <string name="driving_side_title">Driving side</string>
     <string name="driving_side_sub">Automatic uses the country of the mobile network or of the SIM.</string>
     <string name="driving_side_auto">Automatic</string>
@@ -619,7 +619,7 @@
     <string name="video_pace_sub">Original (factory): 4 fps on A and 2 on B, lighter. REau: 6 and 4, smoother.</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">Original</string>
-    <string name="video_pace_info">Profile A is the smoother picture; B runs at a lower pace, is lighter, and takes over far from the maneuver or at high speed. Original is the factory pace (A at 4 fps, B at 2 fps), lighter on the dash and on the Wi-Fi; REau is the smoothest (A at 6 fps, B at 4 fps); in both, A runs at 400 kbps and B at 200 kbps. The change takes effect right away, without turning the projection off.</string>
+    <string name="video_pace_info">Profile A is the smoother picture; B runs at a lower pace, is lighter, and takes over far from the maneuver or at high speed. Original is the factory pace (A at 4 fps, B at 2 fps), lighter on the dash and on the Wi-Fi; REau is the smoothest (A at 6 fps, B at 4 fps); in both, A runs at 512 kbps and B at 256 kbps. The change takes effect right away, without turning the projection off.</string>
     <string name="profile_fixed">Fixed</string>
     <string name="maneuver_fps_title">Profile by maneuver</string>
     <string name="maneuver_profile_info">Picks the video profile by the distance to the route’s next maneuver: within 1 km of it, A; farther away, B, once the distance has changed by about 200 m (so it doesn’t keep switching). It only decides while a route is active. If the speed profile asks for B, B wins.</string>

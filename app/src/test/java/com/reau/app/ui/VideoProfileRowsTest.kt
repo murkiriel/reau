@@ -64,7 +64,7 @@ class VideoProfileRowsTest {
 
     @Test
     fun `the names and short lines of the profiles carry no number but the bitrate of each profile, in the four languages`() {
-        val bitrates = mapOf("profile_a_sub" to DashConfig.PROFILE_FULL_BPS / 1000, "profile_b_sub" to DashConfig.PROFILE_REDUCED_LIGHT_BPS / 1000)
+        val bitrates = mapOf("profile_a_sub" to DashConfig.STRONG_FULL_BPS / 1000, "profile_b_sub" to DashConfig.STRONG_REDUCED_BPS / 1000)
         for (folder in listOf("values-pt", "values", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             for ((name, kbps) in bitrates) {
                 val body = text(folder, name)
@@ -85,8 +85,8 @@ class VideoProfileRowsTest {
 
     @Test
     fun `the pace's help says the bitrate of each profile, from the same constants, in the four languages`() {
-        val a = DashConfig.PROFILE_FULL_BPS / 1000
-        val b = DashConfig.PROFILE_REDUCED_LIGHT_BPS / 1000
+        val a = DashConfig.STRONG_FULL_BPS / 1000
+        val b = DashConfig.STRONG_REDUCED_BPS / 1000
         for (folder in listOf("values-pt", "values", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             for (name in listOf("video_pace_info")) {
                 val body = text(folder, name)
@@ -94,8 +94,8 @@ class VideoProfileRowsTest {
                 assertTrue("$folder/$name says $b kbps: $body", "$b kbps" in body)
             }
         }
-        assertEquals(400, a)
-        assertEquals(200, b)
+        assertEquals(512, a)
+        assertEquals(256, b)
         for (gone in listOf("pace_option", "pace_sub", "bitrate_cap_title", "bitrate_cap_sub", "flicker_warning", "reserve_cap_title", "reserve_cap_sub", "profiles_info")) {
             for (folder in listOf("values-pt", "values", "values-es")) {
                 assertFalse("$folder still has $gone", File("src/main/res/$folder/strings.xml").readText().contains("name=\"$gone\""))

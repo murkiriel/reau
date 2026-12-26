@@ -326,7 +326,7 @@
     <string name="quiet_reaction_title">Reaktion auf stilles Dashboard (experimentell)</string>
     <string name="quiet_reaction_sub">Wird das Dashboard still, das Video anhalten und ihm Zeit zum Neustart geben, bevor neu verbunden wird</string>
     <string name="quiet_reaction">Antwortet das Dashboard nicht mehr, obwohl sein WLAN noch verbunden ist, hört REau nach 2 s auf, Video zu senden (der Herzschlag läuft weiter) und sendet es, wenn sich das Dashboard wieder meldet, erneut mit kleineren ersten Keyframes. Tut es das nicht, hält sich REau nach 10 s heraus, bis 80 s nach seinem letzten Lebenszeichen vergangen sind (keine Verbindung, keine WLAN-Anfrage der App), damit es sich selbst neu starten kann. Aus, verbindet er sich nach 4 s neu, während das Video weiterläuft; dies ist ein Test und kann in einer späteren Version entfernt werden, um beides auf den Fahrten zu vergleichen.</string>
-    <string name="stronger_video_title">Stärkeres Video (experimentell)</string>
+    <string name="stronger_video_title">Stärkeres Video</string>
     <string name="stronger_video_sub">Profil A mit 512 kbps, Profil B mit 256 kbps</string>
     <string name="stronger_video">Erhöht das Video zum Dashboard: Profil A von 400 auf 512 kbps und Profil B von 200 auf 256 kbps, egal welches Videotempo gewählt ist; aus ist das Video wie immer. Eine Änderung startet sofort einen neuen Stream, wobei das Dashboard verbunden bleibt, und die Grenze von 50 kB für einen Keyframe gilt in beiden Fällen. Dies ist ein Test und kann in einer späteren Version entfernt werden, um die Aussetzer beider auf den Fahrten zu vergleichen.</string>
     <string name="contain_big_frames_title">Große Frames eindämmen (experimentell)</string>
@@ -554,9 +554,9 @@
     <string name="keyframe_title">Keyframe</string>
     <string name="profiles_on">An</string>
     <string name="profile_a_title">Profil A</string>
-    <string name="profile_a_sub">Das flüssigere Bild, 400 kbps</string>
+    <string name="profile_a_sub">Das flüssigere Bild, 512 kbps</string>
     <string name="profile_b_title">Profil B</string>
-    <string name="profile_b_sub">Schonender für WLAN und Dashboard, 200 kbps</string>
+    <string name="profile_b_sub">Schonender für WLAN und Dashboard, 256 kbps</string>
     <string name="driving_side_title">Verkehrsseite</string>
     <string name="driving_side_sub">Automatisch nutzt das Land des Mobilfunknetzes oder der SIM.</string>
     <string name="driving_side_auto">Automatisch</string>
@@ -567,7 +567,7 @@
     <string name="video_pace_sub">Original (Werk): 4 fps bei A und 2 bei B, schonender. REau: 6 und 4, flüssiger.</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">Original</string>
-    <string name="video_pace_info">Profil A ist das flüssigere Bild; B läuft mit niedrigerem Tempo, ist schonender und übernimmt weit vom Manöver entfernt oder bei hoher Geschwindigkeit. Original ist das Werktempo (A mit 4 fps, B mit 2 fps), schonender für Dashboard und WLAN; REau ist das flüssigste (A mit 6 fps, B mit 4 fps); in beiden läuft A mit 400 kbps und B mit 200 kbps. Die Änderung wirkt sofort, ohne die Projektion auszuschalten.</string>
+    <string name="video_pace_info">Profil A ist das flüssigere Bild; B läuft mit niedrigerem Tempo, ist schonender und übernimmt weit vom Manöver entfernt oder bei hoher Geschwindigkeit. Original ist das Werktempo (A mit 4 fps, B mit 2 fps), schonender für Dashboard und WLAN; REau ist das flüssigste (A mit 6 fps, B mit 4 fps); in beiden läuft A mit 512 kbps und B mit 256 kbps. Die Änderung wirkt sofort, ohne die Projektion auszuschalten.</string>
     <string name="profile_fixed">Fest</string>
     <string name="maneuver_fps_title">Profil nach Manöver</string>
     <string name="maneuver_profile_info">Wählt das Videoprofil nach der Entfernung zum nächsten Manöver der Route: innerhalb von 1 km davon A; weiter weg B, sobald sich die Entfernung um etwa 200 m geändert hat (damit es nicht ständig wechselt). Es entscheidet nur, solange eine Route aktiv ist. Verlangt das Geschwindigkeitsprofil B, gewinnt B.</string>

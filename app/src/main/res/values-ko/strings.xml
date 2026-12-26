@@ -323,7 +323,7 @@
     <string name="quiet_reaction_title">조용한 계기판 대응 (실험)</string>
     <string name="quiet_reaction_sub">계기판이 조용해지면 영상을 멈추고, 다시 연결하기 전에 재시작할 시간을 줍니다</string>
     <string name="quiet_reaction">계기판이 Wi-Fi에 연결된 채 응답을 멈추면 REau는 2초 뒤 영상 전송을 멈추고(하트비트는 계속), 계기판이 다시 응답하면 첫 키프레임들을 더 작게 해서 다시 보냅니다. 응답하지 않으면 10초 뒤부터 마지막 신호 후 80초까지 계기판을 방해하지 않아(앱이 연결도 Wi-Fi 요청도 하지 않음) 계기판이 스스로 재시작할 수 있게 합니다. 끄면 영상을 계속 보내다가 4초 뒤에 다시 연결합니다: 주행에서 두 방식을 비교하기 위한 테스트이며 이후 버전에서 없어질 수 있습니다.</string>
-    <string name="stronger_video_title">더 강한 영상 (실험)</string>
+    <string name="stronger_video_title">더 강한 영상</string>
     <string name="stronger_video_sub">프로필 A는 512 kbps, 프로필 B는 256 kbps</string>
     <string name="stronger_video">계기판으로 가는 영상을 높입니다: 선택한 영상 속도와 관계없이 프로필 A는 400에서 512 kbps로, 프로필 B는 200에서 256 kbps로 올라가며, 끄면 영상은 평소와 같습니다. 변경하면 계기판 연결을 유지한 채 곧바로 새 스트림이 시작되고, 키프레임의 50 kB 한도는 어느 쪽이든 유지됩니다. 주행에서 두 방식의 끊김을 비교하기 위한 테스트이며 이후 버전에서 없어질 수 있습니다.</string>
     <string name="contain_big_frames_title">큰 프레임 억제 (실험)</string>
@@ -550,9 +550,9 @@
     <string name="keyframe_title">키프레임</string>
     <string name="profiles_on">켜짐</string>
     <string name="profile_a_title">프로필 A</string>
-    <string name="profile_a_sub">더 부드러운 화면, 400 kbps</string>
+    <string name="profile_a_sub">더 부드러운 화면, 512 kbps</string>
     <string name="profile_b_title">프로필 B</string>
-    <string name="profile_b_sub">Wi-Fi와 계기판에 부담이 적음, 200 kbps</string>
+    <string name="profile_b_sub">Wi-Fi와 계기판에 부담이 적음, 256 kbps</string>
     <string name="driving_side_title">통행 방향</string>
     <string name="driving_side_sub">자동은 모바일 네트워크나 SIM의 국가를 따릅니다.</string>
     <string name="driving_side_auto">자동</string>
@@ -563,7 +563,7 @@
     <string name="video_pace_sub">원본(공장 설정): A는 4 fps, B는 2 fps로 더 가볍습니다. REau: 6과 4로 더 부드럽습니다.</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">원본</string>
-    <string name="video_pace_info">프로필 A는 더 부드러운 화면이고, B는 더 낮은 속도로 돌아 더 가벼우며 회전 지점에서 멀거나 고속일 때 사용됩니다. 원본은 공장 설정 속도(A 4 fps, B 2 fps)로 계기판과 Wi-Fi에 부담이 적고, REau는 가장 부드러우며(A 6 fps, B 4 fps), 둘 다 A는 400 kbps, B는 200 kbps입니다. 변경 사항은 프로젝션을 끄지 않아도 바로 적용됩니다.</string>
+    <string name="video_pace_info">프로필 A는 더 부드러운 화면이고, B는 더 낮은 속도로 돌아 더 가벼우며 회전 지점에서 멀거나 고속일 때 사용됩니다. 원본은 공장 설정 속도(A 4 fps, B 2 fps)로 계기판과 Wi-Fi에 부담이 적고, REau는 가장 부드러우며(A 6 fps, B 4 fps), 둘 다 A는 512 kbps, B는 256 kbps입니다. 변경 사항은 프로젝션을 끄지 않아도 바로 적용됩니다.</string>
     <string name="profile_fixed">고정</string>
     <string name="maneuver_fps_title">회전 지점에 따른 프로필</string>
     <string name="maneuver_profile_info">경로의 다음 회전 지점까지의 거리에 따라 영상 프로필을 고릅니다: 1 km 이내면 A, 더 멀면 B이며, 거리가 약 200 m 바뀐 뒤에 전환합니다(계속 오가지 않도록). 경로가 활성화되어 있을 때만 결정합니다. 속도 프로필이 B를 요청하면 B가 우선합니다.</string>

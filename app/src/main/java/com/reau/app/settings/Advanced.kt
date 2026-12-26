@@ -46,7 +46,7 @@ object Advanced {
     /** The keys the group shows in a build. */
     fun shown(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): List<String> = if (debugBuild) ALL else RELEASE_SHOWN
 
-    /** Whether the six keys that depend on the build start on (all but [AUTO_CROP] and [BAR_MAP], on in every build, and [VEHICLE], a motorcycle in every build): in the Dev build; never in a release. */
+    /** Whether the five keys that depend on the build start on (all but [AUTO_CROP], [BAR_MAP] and [STRONGER_VIDEO], on in every build, and [VEHICLE], a motorcycle in every build): in the Dev build; never in a release. */
     fun onByDefault(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild
 }
 

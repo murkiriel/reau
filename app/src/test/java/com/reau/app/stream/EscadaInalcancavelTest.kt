@@ -28,7 +28,7 @@ class EscadaInalcancavelTest {
     private val extremes = listOf(0, 2, 6, 16, 30, 99)
 
     @Test
-    fun `whatever was stored, the settings in use ask for the pace picked, 400 kbps constant, a keyframe a second and both profiles, pessimistic`() {
+    fun `whatever was stored, the settings in use ask for the pace picked, 512 kbps constant, a keyframe a second and both profiles, pessimistic`() {
         val stored = VideoPace.entries.map { REauSettings.defaultsOf(debugBuild = false).copy(videoPace = it) } + listOf(REauSettings.defaultsOf(debugBuild = false)) + extremes.flatMap { v ->
             listOf(
                 REauSettings.defaultsOf(debugBuild = false).copy(fpsCeiling = v),
@@ -46,9 +46,9 @@ class EscadaInalcancavelTest {
             for (debug in listOf(true, false)) {
                 val s = settings.sanitized(debugBuild = debug)
                 val said = "stored $settings"
-                // The video is fixed in both builds (FixedVideoStoreTest): A at the pace picked (4 fps by default, 6 in REau's), 400 kbps.
+                // The video is fixed in both builds (FixedVideoStoreTest): A at the pace picked (4 fps by default, 6 in REau's), 512 kbps as it comes.
                 assertEquals(said, s.videoPace.fullFps, s.fpsCeiling)
-                assertEquals(said, 400_000, s.streamBitrateBps)
+                assertEquals(said, if (s.strongerVideo) 512_000 else 400_000, s.streamBitrateBps)
                 assertEquals(said, DashConfig.VIDEO_FRAME, s.frameSize)
                 assertEquals(said, 1, s.keyframeSec)
                 assertEquals(said, BitrateMode.CBR, s.bitrateMode)

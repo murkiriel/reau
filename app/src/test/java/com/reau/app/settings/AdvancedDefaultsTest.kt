@@ -8,27 +8,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The six keys of the group "Avançado" (the owner's decision of 18/12/2026) and how a build starts them: the Dev build ON, all six; a release OFF, and only
+ * The keys of the group "Avançado" (the owner's decision of 18/12/2026) and how a build starts them: the Dev build ON, all five; a release OFF (but the stronger video, on in every build since 25/12/2026), and only
  * three of them shown ([Advanced.RELEASE_SHOWN], with the automatic crop's, which is on everywhere); the three that a release hides are off whatever a file
  * stored, and the three it shows follow the rider's choice. What the stored value of someone who already chose is kept, and the identity's key is a new one.
  */
 class AdvancedDefaultsTest {
-    private fun six(s: REauSettings) = listOf(s.googleHeadUnit, s.strongerVideo, s.containBigFrames, s.resumeAfterKill, s.quietReaction, s.reactToStalledOutput)
+    private fun five(s: REauSettings) = listOf(s.googleHeadUnit, s.containBigFrames, s.resumeAfterKill, s.quietReaction, s.reactToStalledOutput)
 
-    private val names = listOf("googleHeadUnit", "strongerVideo", "containBigFrames", "resumeAfterKill", "quietReaction", "reactToStalledOutput")
+    private val names = listOf("googleHeadUnit", "containBigFrames", "resumeAfterKill", "quietReaction", "reactToStalledOutput")
 
     private fun prefs(vararg stored: Pair<String, Boolean>) = KeystoreBackedPrefsTest.FakePrefs().also { p -> stored.forEach { (k, v) -> p.edit().putBoolean(k, v).apply() } }
 
     @Test
-    fun `the Dev build starts all six on and a release starts all six off`() {
-        assertEquals(List(6) { true }, six(REauSettings.defaultsOf(debugBuild = true)))
-        assertEquals(List(6) { false }, six(REauSettings.defaultsOf(debugBuild = false)))
+    fun `the Dev build starts all five on and a release starts all five off - the stronger video is on in both`() {
+        assertEquals(List(5) { true }, five(REauSettings.defaultsOf(debugBuild = true)))
+        assertEquals(List(5) { false }, five(REauSettings.defaultsOf(debugBuild = false)))
         assertTrue(Advanced.onByDefault(debugBuild = true))
         assertFalse(Advanced.onByDefault(debugBuild = false))
-        assertEquals("the tests run on the debug variant, whose own start is the Dev build's", List(6) { com.reau.app.BuildConfig.DEBUG }, six(REauSettings()))
+        assertEquals("the tests run on the debug variant, whose own start is the Dev build's", List(5) { com.reau.app.BuildConfig.DEBUG }, five(REauSettings()))
         // and a file with no key reads the build's start
-        assertEquals(List(6) { true }, six(SettingsStore(prefs(), debugBuild = true).load()))
-        assertEquals(List(6) { false }, six(SettingsStore(prefs(), debugBuild = false).load()))
+        assertEquals(List(5) { true }, five(SettingsStore(prefs(), debugBuild = true).load()))
+        assertEquals(List(5) { false }, five(SettingsStore(prefs(), debugBuild = false).load()))
     }
 
     @Test
@@ -45,16 +45,16 @@ class AdvancedDefaultsTest {
 
     @Test
     fun `whoever already chose keeps the choice, in both builds`() {
-        val dev = prefs("stronger_video" to false, "contain_big_frames" to false, "present_as_google_head_unit" to false, "resume_after_kill" to false)
+        val dev = prefs("stronger_video_default_on" to false, "contain_big_frames" to false, "present_as_google_head_unit" to false, "resume_after_kill" to false)
         val devLoaded = SettingsStore(dev, debugBuild = true).load()
         assertEquals(listOf(false, false, false, false), listOf(devLoaded.strongerVideo, devLoaded.containBigFrames, devLoaded.googleHeadUnit, devLoaded.resumeAfterKill))
         assertTrue("a key never stored starts on", devLoaded.quietReaction && devLoaded.reactToStalledOutput)
-        val release = prefs("stronger_video" to true, "contain_big_frames" to true, "present_as_google_head_unit" to true)
+        val release = prefs("stronger_video_default_on" to true, "contain_big_frames" to true, "present_as_google_head_unit" to true)
         val loaded = SettingsStore(release, debugBuild = false).load()
         assertEquals("a release follows the three shown", listOf(true, true, true), listOf(loaded.strongerVideo, loaded.containBigFrames, loaded.googleHeadUnit))
         assertTrue(loaded.strongerVideoInUse() && loaded.containBigFramesInUse() && loaded.aaConfig.googleHeadUnit)
         SettingsStore(release, debugBuild = false).save(loaded)
-        assertEquals(listOf(true, true, true), listOf("stronger_video", "contain_big_frames", "present_as_google_head_unit").map { release.map[it] })
+        assertEquals(listOf(true, true, true), listOf("stronger_video_default_on", "contain_big_frames", "present_as_google_head_unit").map { release.map[it] })
     }
 
     @Test

@@ -56,7 +56,7 @@ class VideoPaceSettingsTest {
             val s = REauSettings.defaultsOf(debugBuild = false).copy(videoPace = pace).sanitized(debugBuild)
             assertEquals("$pace debugBuild=$debugBuild", pace, s.videoPace)
             assertEquals(pace.fullFps, s.fpsCeiling)
-            assertEquals("the rest of the stream is the same", listOf(400_000, "528x304", 1), listOf(s.streamBitrateBps, s.videoFrame, s.keyframeSec))
+            assertEquals("the rest of the stream is the same", listOf(512_000, "528x304", 1), listOf(s.streamBitrateBps, s.videoFrame, s.keyframeSec))
         }
         // a stale pace of A, from code or from an old file, never wins over the pace chosen
         assertEquals(4, REauSettings.defaultsOf(debugBuild = false).copy(videoPace = VideoPace.ORIGINAL, fpsCeiling = 12).sanitized(false).fpsCeiling)
@@ -102,7 +102,7 @@ class VideoPaceSettingsTest {
         val loop = VideoLoop.Settings()
         for (pace in VideoPace.entries) for (debugBuild in listOf(true, false)) {
             val s = loop.withRider(REauSettings.defaultsOf(debugBuild = false).copy(videoPace = pace).sanitized(debugBuild))
-            assertEquals("$pace debugBuild=$debugBuild", listOf(pace.fullFps, 400_000, DashConfig.VIDEO_FRAME, pace.fullFps), listOf(s.ceilingFps, s.bitrateBps, s.frame, s.lightScreenFps))
+            assertEquals("$pace debugBuild=$debugBuild", listOf(pace.fullFps, 512_000, DashConfig.VIDEO_FRAME, pace.fullFps), listOf(s.ceilingFps, s.bitrateBps, s.frame, s.lightScreenFps))
         }
         assertEquals("no pace given is the default's", 4, REauSettings.lightScreenFps())
         assertEquals(4, REauSettings.lightScreenFps(VideoPace.ORIGINAL))

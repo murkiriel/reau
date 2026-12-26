@@ -169,11 +169,11 @@ data class REauSettings(
     val quietReaction: Boolean = Advanced.onByDefault(),
     /**
      * "Vídeo mais forte" (R86, the owner's request of 06/12/2026; a bitrate alone since 16/12/2026): profile A at 512 kbps and profile B at 256 kbps, where they are 400 and 200 kbps (see [VideoProfiles]), in the two video paces, whose
-     * frames a second it never changes; to compare the drops of the two on the rides. In the group "Avançado" ([Advanced]), in every build and marked experimental: off by default in a release, on in the Dev build; what is used is [strongerVideoInUse], the rider's choice, and with it off the video is exactly the one of always (the owner's decision of 18/12/2026). A change counts at once: it is a
+     * frames a second it never changes; The app's own since 25/12/2026 (the owner's decision): on by default in every build, for whoever updates too, and stored under a new key ([SettingsStore]). In the group "Avançado" ([Advanced]), in every build, for the rider who needs to go back to 400 and 200 kbps; what is used is [strongerVideoInUse], the rider's choice. A change counts at once: it is a
      * new stream to the dash with the new bitrates ([com.reau.app.service.LiveTuning.Step.NEW_STREAM], as a change of the video pace is: the picture's size does not change, so the dash's decoder is
      * not touched by it).
      */
-    val strongerVideo: Boolean = Advanced.onByDefault(),
+    val strongerVideo: Boolean = true,
     /**
      * "Conter quadros grandes" (the owner's decision of 11/12/2026, after the rides of 05 and 10/12): the contained transitions of R01 reach the moments it left alone and every frame that comes out too big. On: the
      * opening of a stream starts its keyframes small and climbing, as a reconnection and the return from the analog screen already do; a P frame (any frame that is not a keyframe of the 50 kB cap's) over
@@ -674,12 +674,12 @@ data class REauSettings(
 
     companion object {
         /**
-         * The settings a build starts with, as a missing key reads them: the six keys of the group "Avançado" that depend on the build ([Advanced.onByDefault])
+         * The settings a build starts with, as a missing key reads them: the five keys of the group "Avançado" that depend on the build ([Advanced.onByDefault])
          * are all on in the Dev build and all off in a release; the rest is the same in both. `REauSettings()` is this for the build the code runs in.
          */
         fun defaultsOf(debugBuild: Boolean): REauSettings = Advanced.onByDefault(debugBuild).let { on ->
             REauSettings(
-                resumeAfterKill = on, quietReaction = on, strongerVideo = on, containBigFrames = on, reactToStalledOutput = on, googleHeadUnit = on,
+                resumeAfterKill = on, quietReaction = on, containBigFrames = on, reactToStalledOutput = on, googleHeadUnit = on,
             )
         }
 
@@ -755,7 +755,7 @@ data class REauSettings(
         private const val DEFAULT_CROP = 75
         private const val DEFAULT_APPS_CROP = 64
 
-        private const val DEFAULT_STREAM_BITRATE = DashConfig.PROFILE_FULL_BPS
+        private const val DEFAULT_STREAM_BITRATE = DashConfig.STRONG_FULL_BPS
         private const val DEFAULT_KEYFRAME_SEC = DashConfig.PROFILE_KEYFRAME_SEC
 
         /**

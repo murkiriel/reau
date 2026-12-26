@@ -131,9 +131,10 @@ class LighterProfileBTest {
     }
 
     @Test
-    fun `every stream of the app has B at 200 kbps, whatever the rider's settings, and the governor gets it`() {
-        assertEquals(200_000, VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false)).profileBBps)
-        assertEquals(200_000, VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false).copy(streamBitrateBps = 300_000, fpsCeiling = 4)).profileBBps)
+    fun `every stream of the app has B at 256 kbps as it comes and at 200 with the stronger video off, whatever the rider's settings, and the governor gets it`() {
+        assertEquals(256_000, VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false)).profileBBps)
+        assertEquals(200_000, VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false).copy(strongerVideo = false)).profileBBps)
+        assertEquals(256_000, VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false).copy(streamBitrateBps = 300_000, fpsCeiling = 4)).profileBBps)
         val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
         assertTrue("fixed, with no switch of its own (the debug build's stronger video only changes the profiles)", "profileBBps = profiles.reducedBps," in loop)
         assertTrue("the profiles say it", "DashConfig.PROFILE_REDUCED_LIGHT_BPS" in File("src/main/java/com/reau/app/settings/VideoProfiles.kt").readText())

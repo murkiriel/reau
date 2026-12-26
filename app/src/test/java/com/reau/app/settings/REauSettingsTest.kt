@@ -553,7 +553,7 @@ class REauSettingsTest {
         val s = REauSettings.defaultsOf(debugBuild = false).copy(
             density = 220, marginW = 200, marginH = 100, fit = Fit.WHOLE_VISIBLE,
             cropPercent = 80, recordVideo = true, recordSessions = true,
-            moveX = -12, moveY = 40, resumeAfterKill = false, quietReaction = false, strongerVideo = false, containBigFrames = false, reactToStalledOutput = false, googleHeadUnit = false,
+            moveX = -12, moveY = 40, resumeAfterKill = false, quietReaction = false, strongerVideo = false, containBigFrames = false, reactToStalledOutput = false, googleHeadUnit = false, streamBitrateBps = DashConfig.PROFILE_FULL_BPS,
         )
         SettingsStore(prefs, debugBuild = false).save(s)
         assertEquals(s, SettingsStore(prefs, debugBuild = false).load())
@@ -569,8 +569,8 @@ class REauSettingsTest {
         val s = SettingsStore(prefs, debugBuild = false).load()
         assertEquals(180, s.density)
         assertEquals("an unknown fit is read as the default", REauSettings.defaultsOf(debugBuild = false).fit, s.fit)
-        // The old keys of the pace and the bitrate are not read; both builds are fixed at the default pace, 4 fps / 400 kbps (FixedProfilesTest).
-        assertEquals("the stream's values", listOf(4, 400_000, 1), listOf(s.fpsCeiling, s.streamBitrateBps, s.keyframeSec))
+        // The old keys of the pace and the bitrate are not read; both builds are fixed at the default pace, 4 fps / 512 kbps (FixedProfilesTest).
+        assertEquals("the stream's values", listOf(4, 512_000, 1), listOf(s.fpsCeiling, s.streamBitrateBps, s.keyframeSec))
     }
 
     @Test

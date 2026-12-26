@@ -329,7 +329,7 @@
     <string name="quiet_reaction_title">Réaction au tableau de bord muet (expérimental)</string>
     <string name="quiet_reaction_sub">Quand le tableau de bord se tait, suspendre la vidéo et lui laisser le temps de redémarrer avant de se reconnecter</string>
     <string name="quiet_reaction">Quand le tableau de bord ne répond plus alors que son Wi-Fi est toujours connecté, REau cesse d\'envoyer la vidéo après 2 s (le signal de vie continue) et, si le tableau de bord répond de nouveau, la renvoie avec les premières images clés plus petites. Sinon, après 10 s REau se tient à l\'écart jusqu\'à 80 s après son dernier signe (ni connexion ni demande Wi-Fi de l\'appli), pour qu\'il puisse redémarrer. Désactivé, il se reconnecte après 4 s avec la vidéo qui continue ; c\'est un test qui peut être retiré dans une version ultérieure, pour comparer les deux sur les trajets.</string>
-    <string name="stronger_video_title">Vidéo renforcée (expérimental)</string>
+    <string name="stronger_video_title">Vidéo renforcée</string>
     <string name="stronger_video_sub">Profil A à 512 kbps, profil B à 256 kbps</string>
     <string name="stronger_video">Augmente la vidéo vers le tableau de bord : profil A de 400 à 512 kbps et profil B de 200 à 256 kbps, quel que soit le rythme vidéo choisi ; désactivé, la vidéo est comme toujours. Un changement lance aussitôt un nouveau flux, le tableau de bord restant connecté, et la limite de 50 ko pour une image clé reste valable dans les deux cas. C\'est un test qui peut être retiré dans une version ultérieure, pour comparer les décrochages des deux sur les trajets.</string>
     <string name="contain_big_frames_title">Contenir les grandes images (expérimental)</string>
@@ -558,9 +558,9 @@
     <string name="keyframe_title">Image clé</string>
     <string name="profiles_on">Activé</string>
     <string name="profile_a_title">Profil A</string>
-    <string name="profile_a_sub">L\'image la plus fluide, 400 kbps</string>
+    <string name="profile_a_sub">L\'image la plus fluide, 512 kbps</string>
     <string name="profile_b_title">Profil B</string>
-    <string name="profile_b_sub">Plus léger pour le Wi-Fi et le tableau de bord, 200 kbps</string>
+    <string name="profile_b_sub">Plus léger pour le Wi-Fi et le tableau de bord, 256 kbps</string>
     <string name="driving_side_title">Côté de conduite</string>
     <string name="driving_side_sub">Automatique utilise le pays du réseau mobile ou de la SIM.</string>
     <string name="driving_side_auto">Automatique</string>
@@ -571,7 +571,7 @@
     <string name="video_pace_sub">Original (usine) : 4 i/s sur A et 2 sur B, plus léger. REau : 6 et 4, plus fluide.</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">Original</string>
-    <string name="video_pace_info">Le profil A est l\'image la plus fluide ; B tourne à un rythme plus bas, est plus léger, et prend le relais loin de la manœuvre ou à grande vitesse. Original est le rythme d\'usine (A à 4 i/s, B à 2 i/s), plus léger pour le tableau de bord et le Wi-Fi ; REau est le plus fluide (A à 6 i/s, B à 4 i/s) ; dans les deux, A tourne à 400 kbps et B à 200 kbps. Le changement prend effet tout de suite, sans désactiver la projection.</string>
+    <string name="video_pace_info">Le profil A est l\'image la plus fluide ; B tourne à un rythme plus bas, est plus léger, et prend le relais loin de la manœuvre ou à grande vitesse. Original est le rythme d\'usine (A à 4 i/s, B à 2 i/s), plus léger pour le tableau de bord et le Wi-Fi ; REau est le plus fluide (A à 6 i/s, B à 4 i/s) ; dans les deux, A tourne à 512 kbps et B à 256 kbps. Le changement prend effet tout de suite, sans désactiver la projection.</string>
     <string name="profile_fixed">Fixe</string>
     <string name="maneuver_fps_title">Profil selon la manœuvre</string>
     <string name="maneuver_profile_info">Choisit le profil vidéo selon la distance à la prochaine manœuvre de l\'itinéraire : à moins de 1 km, A ; plus loin, B, une fois que la distance a changé d\'environ 200 m (pour ne pas basculer sans cesse). Ne décide que lorsqu\'un itinéraire est actif. Si le profil selon la vitesse demande B, B l\'emporte.</string>
