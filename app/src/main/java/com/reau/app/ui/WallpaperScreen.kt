@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import android.animation.ValueAnimator
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,9 +14,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
@@ -24,12 +28,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.reau.app.R
 import com.reau.app.card.CardPainter
 import com.reau.app.card.WallpaperChanges
+import com.reau.app.card.WallpaperConversion
+import com.reau.app.card.WallpaperGallery
 import com.reau.app.card.WallpaperGalleryState
 import com.reau.app.card.WallpaperImaging
+import com.reau.app.card.WallpaperMotionPreview
 import com.reau.app.card.WallpaperNotice
 import com.reau.app.card.WallpaperPreview
 import com.reau.app.data.RideDiagnostics
@@ -76,6 +86,8 @@ private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, settingsA
     val looked = state?.focus
     val actions = listOfNotNull(
         RowAction(stringResource(R.string.action_card_pick), "card_pick", R.drawable.ic_ms_add_photo_alternate, onClick = settingsActions.onPickCardImage),
+        // For what the system's photo picker does not show (a video of a format Android does not index as one).
+        RowAction(stringResource(R.string.action_card_pick_file), "card_pick_file", R.drawable.ic_ms_folder_managed, onClick = settingsActions.onPickCardFile),
         // The editor works on the kept copy of the picture the rider is looking at (a photo he chose, or an example): the built-in grid has no photo to adjust.
         RowAction(stringResource(R.string.action_wallpaper_adjust), "card_adjust", R.drawable.ic_ms_crop, onClick = settingsActions.onAdjustCard)
             .takeIf { looked != null },
@@ -92,12 +104,22 @@ private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, settingsA
         },
     )
     val problem = WallpaperNotice.problem.collectAsStateWithLifecycle().value
+    val converting = WallpaperConversion.percent.collectAsStateWithLifecycle().value
     val rows = listOfNotNull<@Composable () -> Unit>(
         {
             ActionsRow(
                 stringResource(R.string.card_title), actions, tag = "card_now",
                 info = Info(stringResource(R.string.card_title), stringResource(R.string.card_info)),
             )
+        },
+        converting?.let { percent ->
+            {
+                ActionsRow(
+                    null,
+                    listOf(RowAction(stringResource(R.string.action_cancel), "card_convert_cancel", null) { WallpaperConversion.cancel() }),
+                    sub = stringResource(R.string.wallpaper_converting, percent), tag = "card_converting",
+                )
+            }
         },
         { CardPreview(s.cardImage) },
         state?.let { shown -> { WallpaperGalleryRow(shown, gallery, settingsActions.onGalleryLook, settingsActions.onGalleryMark) } },
@@ -132,6 +154,7 @@ private fun CardPreview(image: String?) {
             }
         }
     }
+    val moving = movingPicture(gallery, image, version)
     // The old picture stays only while the new one is being made; once it was not made, it is the words that are there, not the picture before it.
     if (preview == WallpaperPreview.Unavailable) {
         Text(
@@ -141,9 +164,25 @@ private fun CardPreview(image: String?) {
     }
     (preview as? WallpaperPreview.Ready)?.picture?.let {
         Image(
-            it, stringResource(R.string.card_preview_description),
+            moving ?: it, stringResource(R.string.card_preview_description),
             Modifier.fillMaxWidth().padding(16.dp).aspectRatio(DashGlass.FRAME_W.toFloat() / DashGlass.FRAME_H)
                 .clip(MaterialTheme.shapes.small).testTag("card_preview"),
         )
     }
+}
+
+/**
+ * The picture of a moving wallpaper to show now, over the still preview; null for a still one. It plays only while the screen is visible, and not at all with the system's animations off.
+ */
+@Composable
+private fun movingPicture(gallery: WallpaperGallery, image: String?, version: Long): ImageBitmap? {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var picture by remember(image, version) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(image, version, lifecycle) {
+        if (!ValueAnimator.areAnimatorsEnabled()) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            withContext(Dispatchers.IO) { WallpaperMotionPreview.play(gallery, image) { picture = it.asImageBitmap() } }
+        }
+    }
+    return picture
 }

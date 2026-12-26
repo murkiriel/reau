@@ -62,6 +62,7 @@ private val CheckSize = 22.dp
 private val UnmarkedSize = 26.dp
 private val RingWidth = 2.dp
 private const val SCRIM_ALPHA = 0.5f
+private const val BADGE_ALPHA = 0.75f
 
 /** The gallery as it is now, read off the main thread each time something of the wallpaper changes ([WallpaperChanges]); null until the first reading. */
 @Composable
@@ -104,8 +105,10 @@ private fun GalleryThumb(
     val version by WallpaperChanges.version.collectAsStateWithLifecycle()
     var picture by remember(entry) { mutableStateOf<ImageBitmap?>(null) }
     var stamp by remember(entry) { mutableStateOf<String?>(null) }
+    var moving by remember(entry) { mutableStateOf(false) }
     // Decoded off the main thread, and again only when what it is made from changed (the old picture stays while the new one is made).
     LaunchedEffect(entry, version) {
+        moving = withContext(Dispatchers.IO) { gallery.store(entry).hasMotion() }
         val made = withContext(Dispatchers.IO) {
             val now = WallpaperThumbnails.stamp(gallery, entry)
             if (now == stamp && picture != null) null else now to WallpaperThumbnails.load(context, gallery, entry)
@@ -121,6 +124,7 @@ private fun GalleryThumb(
         else -> stringResource(R.string.wallpaper_gallery_unmarked)
     }
     val markName = stringResource(R.string.wallpaper_gallery_mark, title)
+    val name = if (moving) stringResource(R.string.wallpaper_gallery_video, title) else title
     Column(Modifier.width(ThumbWidth)) {
         Box(
             Modifier.size(ThumbWidth, ThumbHeight).clip(MaterialTheme.shapes.small).background(Color.Black)
@@ -131,11 +135,12 @@ private fun GalleryThumb(
                 )
                 .clickable(role = Role.Button, onClick = { onLook(entry) })
                 .semantics {
-                    contentDescription = title
+                    contentDescription = name
                     stateDescription = state
                 }.testTag("wallpaper_thumb_$entry"),
         ) {
             picture?.let { Image(it, null, Modifier.size(ThumbWidth, ThumbHeight), contentScale = ContentScale.FillBounds) }
+            if (moving) VideoBadge(Modifier.align(Alignment.BottomStart))
             // The mark has the whole of a 48 dp touch target, at the corner.
             Box(
                 Modifier.align(Alignment.TopEnd).size(48.dp).clickable(role = Role.Checkbox, onClick = onMark)
@@ -151,6 +156,17 @@ private fun GalleryThumb(
         }
         Text(title, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.labelSmall, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/** The small "video" on a moving picture: white on a dark patch, which reads over any picture. A screen reader hears it in the picture's own name. */
+@Composable
+private fun VideoBadge(modifier: Modifier) {
+    Text(
+        stringResource(R.string.wallpaper_badge_video),
+        modifier.padding(4.dp).clip(MaterialTheme.shapes.extraSmall).background(Color.Black.copy(alpha = BADGE_ALPHA))
+            .padding(horizontal = 4.dp).clearAndSetSemantics {}.testTag("wallpaper_video_badge"),
+        color = Color.White, style = MaterialTheme.typography.labelSmall,
+    )
 }
 
 /**

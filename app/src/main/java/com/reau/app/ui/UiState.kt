@@ -167,6 +167,8 @@ class SettingsActions(
     val onForgetDash: () -> Unit,
     val onBack: () -> Unit,
     val onPickCardImage: () -> Unit = {},
+    /** The same choice through the system's file picker, for a video the photo picker does not show. */
+    val onPickCardFile: () -> Unit = {},
     /** "Voltar ao padrão" of the wallpaper: no picture of the gallery is marked (they stay in it). */
     val onCardReset: () -> Unit = {},
     /** "Ajustar a imagem": the wallpaper's editor, full screen, on the picture of the gallery being looked at. */
