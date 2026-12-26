@@ -208,6 +208,7 @@ class WallpaperModeIsWiredTest {
     @Test
     fun `the default picture is the road of now, or the one at dusk when it cannot be read`() {
         assertTrue(painter, "fun defaultPicture(context: Context, road: String = RoadWallpaper.now(context)): Bitmap {" in painter)
+        assertTrue(painter, "picture(if (asset == null) wallpaper else RoadMoonPainter.on(wallpaper, road))" in painter)
         assertTrue(painter, "runCatching { context.assets.open(path).use(BitmapFactory::decodeStream) }.getOrNull()" in painter)
         assertTrue(painter, "val wallpaper = asset ?: BitmapFactory.decodeResource(context.resources, R.drawable.grade_medicao" in painter)
         val road = File(main, "card/RoadWallpaper.kt").readText().substringAfter("fun now(context: Context")

@@ -56,6 +56,22 @@ class CardPainterTest {
         }
     }
 
+    /** The moon of the night's roads is where it goes, lit on the side it says and only there, and leaves the rest of the picture alone. */
+    @Test
+    fun theMoonIsDrawnInItsPhase() {
+        for (name in listOf("6a-partly", "6b-clear", "6c-clear", "7b-clear", "7c-clear", "7d-clear", "7d-fog", "8a-partly", "8b-clear")) {
+            val half = CardPainter.defaultPicture(context, "$name+90,0")
+            val spot = RoadWallpaper.moonSpot("$name+90,0")!!
+            val (x, y) = spot.x.toInt() to spot.y.toInt()
+            assertTrue(name, Color.red(half.getPixel(x + 6, y)) > 150)
+            assertTrue(name, Color.red(half.getPixel(x - 6, y)) < 130)
+            val none = CardPainter.defaultPicture(context, name)
+            assertTrue(name, Color.red(none.getPixel(x + 6, y)) < 130)
+            assertEquals(name, none.getPixel(263, 280), half.getPixel(263, 280))
+            assertTrue(name, WallpaperPixels.estimateBytes(WallpaperImaging.photoOf(half).argb) < WallpaperPixels.CEILING_BYTES)
+        }
+    }
+
     @Test
     fun theControlPointsHaveTheirColours() {
         val bitmap = CardPainter.legibility()

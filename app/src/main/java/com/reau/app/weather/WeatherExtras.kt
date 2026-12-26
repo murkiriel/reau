@@ -2,6 +2,7 @@
 // The parser reads a string, the request is the keeper's; the compass points are in Portuguese (L, O).
 package com.reau.app.weather
 
+import com.reau.app.data.MoonClock
 import org.json.JSONObject
 
 /** Current air quality at one point; every field is nullable, "not said" rather than a guessed number. */
@@ -53,16 +54,13 @@ enum class UvSeverity { LOW, MODERATE, HIGH, VERY_HIGH, EXTREME, UNKNOWN;
 enum class MoonPhase { NEW, WAXING_CRESCENT, FIRST_QUARTER, WAXING_GIBBOUS, FULL, WANING_GIBBOUS, LAST_QUARTER, WANING_CRESCENT }
 
 /**
- * The moon's phase with no network (Open-Meteo has no moon data): days since a known new moon, modulo the synodic month,
- * in eight slices. Right to about a day, which is all a badge needs.
+ * The moon's phase with no network (Open-Meteo has no moon data): how far along its round from the sun it is ([MoonClock], the same moon the wallpaper draws at night), as days of a mean month,
+ * in eight slices.
  */
 object MoonPhaseCalculator {
     internal const val SYNODIC_MONTH_DAYS = 29.530588853
 
-    /** 2000-01-06 18:14 UTC, a real new moon. */
-    internal const val KNOWN_NEW_MOON_MS = 947182440000L
-
-    fun phaseFor(epochMs: Long): MoonPhase = phaseForAge(((epochMs - KNOWN_NEW_MOON_MS) / 86_400_000.0).mod(SYNODIC_MONTH_DAYS))
+    fun phaseFor(epochMs: Long): MoonPhase = phaseForAge(MoonClock.aheadOfSunDeg(epochMs) / 360.0 * SYNODIC_MONTH_DAYS)
 
     internal fun phaseForAge(ageDays: Double): MoonPhase {
         val eighth = SYNODIC_MONTH_DAYS / 8.0

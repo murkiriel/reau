@@ -21747,6 +21747,30 @@ MUTATIONS += [
     ("Movimento: a conversão abre um segundo decodificador", MAIN + "card/motion/MotionReaders.kt", "    @Synchronized\n    override fun decode(", "    override fun decode(", _MV),
 ]
 
+# A lua do wallpaper da noite (26/12/2026).
+_RM = MAIN + "card/RoadMoon.kt"
+_MC = MAIN + "data/MoonClock.kt"
+_RMT = ["RoadMoonTest"]
+_MCT = ["MoonClockTest"]
+MUTATIONS += [
+    ("Lua: a cheia pintada vem em qualquer fase", _RW, "in FULL_MOON -> moon?.full == true", "in FULL_MOON -> true", _RMT),
+    ("Lua: a Via Láctea fica com a lua clara", _RW, "MILKY_WAY -> moon?.bright != true", "MILKY_WAY -> true", _RMT),
+    ("Lua: aparece com o céu coberto", _RW, "if (sky !in MOON_SKIES) return all", "", _RMT),
+    ("Lua: a neblina não a apaga", _RW, "FOG_STRENGTH else 1f", "1f else 1f", _RMT),
+    ("Lua: a imagem é procurada com a lua no nome", _RW, '"$FOLDER/${RoadMoon.without(name)}.webp"', '"$FOLDER/$name.webp"', _RMT),
+    ("Lua: abaixo do horizonte aparece", _RM, "moon.elevationDeg <= 0 || ", "", _RMT),
+    ("Lua: a nova aparece", _RM, " || elongation < SEEN_FROM", "", _RMT),
+    ("Lua: a cheia começa cedo", _RM, "FULL_FROM = 162", "FULL_FROM = 150", _RMT),
+    ("Lua: o lado iluminado de cabeça para baixo", _RM, "val turn = -Math.toRadians", "val turn = Math.toRadians", _RMT),
+    ("Lua: a sombra é a do outro lado", _RM, "shadow * cos(it) to sin(it)", "-shadow * cos(it) to sin(it)", _RMT),
+    ("Lua: a luz do lado errado", _MC, "val right = moon cross zenith", "val right = zenith cross moon", _MCT),
+    ("Lua: a longitude ao contrário", _MC, "360.98564737 * days + lng", "360.98564737 * days - lng", _MCT),
+    ("Lua: sem a paralaxe", _MC, "elevation - PARALLAX_DEG * cosDeg(elevation)", "elevation + PARALLAX_DEG * cosDeg(elevation)", _MCT),
+    ("Lua: a órbita é um círculo", _MC, "+ 6.289 * sinDeg(anomaly)", "", _MCT),
+    ("Lua: o clima usa outra conta", MAIN + "weather/WeatherExtras.kt", "MoonClock.aheadOfSunDeg(epochMs) / 360.0 * SYNODIC_MONTH_DAYS", "(360.0 - MoonClock.aheadOfSunDeg(epochMs)) / 360.0 * SYNODIC_MONTH_DAYS", ["WeatherExtrasTest"]),
+    ("Lua: não é desenhada", MAIN + "card/CardPainter.kt", "if (asset == null) wallpaper else RoadMoonPainter.on(wallpaper, road)", "wallpaper", _RWW),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

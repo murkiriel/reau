@@ -102,10 +102,10 @@ class RoadWallpaperTest {
     @Test
     fun `every part of the day has a picture for every sky, each is in the app and none is left over`() {
         val named = RoadMoment.entries.flatMap { m -> RoadSky.entries.flatMap { s -> RoadWallpaper.versions(m, s).also { assertTrue("$m $s", it.isNotEmpty() && it.distinct() == it) } } }.toSet()
-        assertEquals(123, named.size)
+        assertEquals(126, named.size)
         val files = File("src/main/assets/road").list()!!.toSet()
         assertEquals(files, named.mapNotNull(RoadWallpaper::asset).map { it.removePrefix("road/") }.toSet())
-        for (moment in RoadMoment.entries) assertEquals("a clear $moment has its three versions", 3, RoadWallpaper.versions(moment, RoadSky.CLEAR).size)
+        for (moment in RoadMoment.entries) assertEquals("a clear $moment", if (moment == RoadMoment.NIGHT) 4 else 3, RoadWallpaper.versions(moment, RoadSky.CLEAR).size)
         for (sky in RoadSky.entries) for (moment in RoadMoment.entries) for (name in RoadWallpaper.versions(moment, sky)) assertEquals(name, moment.key, name[0])
         for (file in File("src/main/assets/road").listFiles()!!) {
             val head = file.inputStream().use { it.readNBytes(12) }

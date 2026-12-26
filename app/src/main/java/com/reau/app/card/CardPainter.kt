@@ -125,7 +125,7 @@ object CardPainter {
         val asset = RoadWallpaper.asset(road)?.let { path -> runCatching { context.assets.open(path).use(BitmapFactory::decodeStream) }.getOrNull() }
         val wallpaper = asset ?: BitmapFactory.decodeResource(context.resources, R.drawable.grade_medicao, BitmapFactory.Options().apply { inScaled = false })
             ?: throw WallpaperFailure(WallpaperProblem.DRAW_FAILED)
-        return picture(wallpaper)
+        return picture(if (asset == null) wallpaper else RoadMoonPainter.on(wallpaper, road))
     }
 
     private fun frame(): Bitmap = createBitmap(DashGlass.FRAME_W, DashGlass.FRAME_H).apply { eraseColor(LegibilityCard.BLACK) }

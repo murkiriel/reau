@@ -51,7 +51,7 @@ class WeatherExtrasTest {
 
     @Test
     fun `a lua nova de referencia e nova`() {
-        assertEquals(MoonPhase.NEW, MoonPhaseCalculator.phaseFor(MoonPhaseCalculator.KNOWN_NEW_MOON_MS))
+        assertEquals(MoonPhase.NEW, MoonPhaseCalculator.phaseFor(947_182_440_000L) /* 6/jan/2000 18:14 UTC */)
     }
 
     @Test

@@ -16,8 +16,8 @@ enum class RoadSky(val key: String) { CLEAR("clear"), PARTLY("partly"), CLOUDY("
 
 /**
  * The default wallpaper: the REau road as it is where the phone is, chosen among the pictures built in. The sun's height at the kept place ([SunPlace], rounded) says the part of the day, so long and
- * short days and both hemispheres come out right; the weather REau already has says the sky (a clear one with none that is recent); and the versions of one scene take turns, one each hour. With
- * no place, or with the weather off, the road is [ORIGINAL], the one at dusk, always.
+ * short days and both hemispheres come out right; the weather REau already has says the sky (a clear one with none that is recent); and the versions of one scene take turns, one each hour. From
+ * the dusk to the dawn the moon is the one in the sky there ([RoadMoon]): its phase, and none while it is new or under the horizon. With no place, or with the weather off, the road is [ORIGINAL], the one at dusk, always.
  */
 object RoadWallpaper {
     /** The road of the first versions: what the dash has with no place known or with the weather off, and the one picture that is a resource and not an asset. */
@@ -51,18 +51,53 @@ object RoadWallpaper {
 
     /** The versions there are of each sky, by the part of the day (its key) and the version's letter; a letter with "=" is the clear picture, which already has that sky. */
     private val VERSIONS: Map<RoadSky, String> = mapOf(
-        RoadSky.CLEAR to "1a 1b 1c 2a 2b 2c 3a 3b 3c 4a 4b 4c 5a 5b 5c 6a 6b 6c 7a 7b 7c 8a 8b 8c",
-        RoadSky.PARTLY to "1a 1c= 2a 2b= 2c 3a 3b= 3c 4a 4b 4c= 5a 5b 5c 6a 6b 6c 7a 7b 7c 8a 8b",
+        RoadSky.CLEAR to "1a 1b 1c 2a 2b 2c 3a 3b 3c 4a 4b 4c 5a 5b 5c 6a 6b 6c 7a 7b 7c 7d 8a 8b 8c",
+        RoadSky.PARTLY to "1a 1c= 2a 2b= 2c 3a 3b= 3c 4a 4b 4c= 5a 5b 5c 6a 6b 6c 7a 7b 7c 7d 8a 8b",
         RoadSky.CLOUDY to "1a 1c 2a 2c 3a 3c 4a 4b 5a 5b 5c 6a 6b 6c 7a 7c 8a",
-        RoadSky.FOG to "1a 1b= 1c 2a 2c 3a 4a 4b 5a 5b 5c 6a 6b 6c 7a 7c 8a 8c=",
+        RoadSky.FOG to "1a 1b= 1c 2a 2c 3a 4a 4b 5a 5b 5c 6a 6b 6c 7a 7c 7d 8a 8c=",
         RoadSky.RAIN to "1a 1c 2a 2c 3a 3c 4a 4b 5a 5b 5c 6a 6b 6c 7a 8a",
         RoadSky.STORM to "1a 1c 2a 3a 3c 4a 5a 5b 5c 6a 6b 6c 7a 8a",
         RoadSky.SNOW to "1a 1b 1c 2a 2c 3a 4a 4b 5a 5b 5c 6a 6b 6c 7a 7c 8a 8c",
     )
 
+    /** The skies the moon is seen in. */
+    private val MOON_SKIES = setOf(RoadSky.CLEAR, RoadSky.PARTLY, RoadSky.FOG)
+
+    /** The versions painted with a full moon, and the one of the Milky Way, which a bright moon washes out. */
+    private val FULL_MOON = setOf("7a", "8c")
+    private const val MILKY_WAY = "7b"
+
+    /** Where the moon is drawn on each version that has none painted, clear of its clouds and of the name. */
+    private val MOON_SPOTS: Map<String, Pair<Float, Float>> = mapOf(
+        "6a" to (140f to 88f), "6b" to (140f to 88f), "6c" to (392f to 112f),
+        "7b" to (140f to 88f), "7c" to (140f to 88f), "7d" to (134f to 100f), "8a" to (134f to 104f), "8b" to (140f to 88f),
+    )
+    private const val MOON_RADIUS = 15f
+    private const val FOG_STRENGTH = 0.75f
+
     /** The pictures there are for [moment] and [sky], in the order they take turns. */
     fun versions(moment: RoadMoment, sky: RoadSky): List<String> = VERSIONS.getValue(sky).split(' ').filter { it[0] == moment.key }.map {
         if (it.endsWith('=')) "${it.dropLast(1)}-${RoadSky.CLEAR.key}" else "$it-${sky.key}"
+    }
+
+    /** The [versions] that go with [moon] (null: none in the sky), each with it: a full one only where a full one is painted, and no Milky Way behind a bright one. */
+    fun versions(moment: RoadMoment, sky: RoadSky, moon: RoadMoon?): List<String> {
+        val all = versions(moment, sky)
+        if (sky !in MOON_SKIES) return all
+        return all.filter { name ->
+            when (name.substringBefore('-')) {
+                in FULL_MOON -> moon?.full == true
+                MILKY_WAY -> moon?.bright != true
+                else -> true
+            }
+        }.map { if (moon != null && it.substringBefore('-') in MOON_SPOTS) it + moon.suffix else it }
+    }
+
+    /** Where the moon of the road [name] is drawn; null for a road with no moon to draw. */
+    fun moonSpot(name: String): MoonSpot? {
+        if (RoadMoon.of(name) == null) return null
+        val (x, y) = MOON_SPOTS[name.substringBefore('-')] ?: return null
+        return MoonSpot(x, y, MOON_RADIUS, if (RoadMoon.without(name).endsWith(RoadSky.FOG.key)) FOG_STRENGTH else 1f)
     }
 
     /** The part of the day at [place]: the sun's height, whether it is going up, and how high it gets around [epochMs]. */
@@ -99,7 +134,8 @@ object RoadWallpaper {
      */
     fun pick(place: DayNight.Place?, condition: WeatherCondition?, epochMs: Long, utcOffsetMs: Long): String {
         if (place == null) return ORIGINAL
-        val versions = versions(moment(place, epochMs - Math.floorMod(epochMs, LOOK_MS)), sky(condition))
+        val look = epochMs - Math.floorMod(epochMs, LOOK_MS)
+        val versions = versions(moment(place, look), sky(condition), RoadMoon.over(place, look))
         val hours = Math.floorDiv(epochMs + utcOffsetMs, HOUR_MS)
         return versions[Math.floorMod(hours + Math.floorDiv(hours, HOURS_PER_DAY), versions.size)]
     }
@@ -113,6 +149,6 @@ object RoadWallpaper {
         return pick(SunPlace.saved(context, settings.useLocation), condition, nowMs, java.util.TimeZone.getDefault().getOffset(nowMs).toLong())
     }
 
-    /** Where the picture [name] is among the assets; null for [ORIGINAL], which is the resource. */
-    fun asset(name: String): String? = if (name == ORIGINAL) null else "$FOLDER/$name.webp"
+    /** Where the picture of the road [name] is among the assets; null for [ORIGINAL], which is the resource. */
+    fun asset(name: String): String? = if (name == ORIGINAL) null else "$FOLDER/${RoadMoon.without(name)}.webp"
 }
