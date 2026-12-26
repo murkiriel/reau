@@ -1377,7 +1377,7 @@
     <string name="wallpaper_interval_5m">5 मिनट</string>
     <string name="wallpaper_interval_help">चिह्नित तस्वीरें डैश पर बारी-बारी से, बिना किसी बदलाव-प्रभाव के, एक के बाद एक आती हैं; वीडियो पूरा चलने के बाद ही अगली आती है। समय तभी गिना जाता है जब डैश वॉलपेपर दिखा रहा हो।</string>
     <string name="action_card_pick_file">फ़ाइल चुनें</string>
-    <string name="wallpaper_converting">वीडियो बदला जा रहा है… %1$d%%</string>
+    <string name="wallpaper_converting">बदला जा रहा है… %1$d%%</string>
     <string name="wallpaper_badge_video">वीडियो</string>
     <string name="action_wallpaper_remove">यह तस्वीर हटाएँ</string>
     <string name="wallpaper_reset">बदलाव हटाएँ</string>
@@ -1452,7 +1452,7 @@
     <string name="trial_aa_high_res_sub">Android Auto से ज़्यादा साफ़ तस्वीर, और डैश को पहले जितना ही आकार मिलता है। यह Android Auto के अगले सत्र से लागू होता है।</string>
     <string name="wallpaper_cut_title">वीडियो काटें</string>
     <string name="wallpaper_cut_loading">वीडियो खुल रहा है…</string>
-    <string name="wallpaper_cut_unreadable">REau इस वीडियो की कोई तस्वीर नहीं दिखा सका। वापस जाएँ और कोई दूसरा चुनें।</string>
+    <string name="wallpaper_cut_unreadable">REau इस फ़ाइल की कोई तस्वीर नहीं दिखा सका। वापस जाएँ और कोई दूसरी चुनें।</string>
     <string name="card_title_video">डैश का वीडियो</string>
     <string name="card_title_gif">डैश का GIF</string>
     <string name="wallpaper_gallery_your_video">आपका वीडियो %1$d</string>

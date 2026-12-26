@@ -1383,7 +1383,7 @@
     <string name="wallpaper_interval_5m">5 mnt</string>
     <string name="wallpaper_interval_help">Gambar yang ditandai bergantian di dasbor, satu demi satu, tanpa transisi pudar; video diputar sampai selesai sebelum yang berikutnya. Waktu hanya dihitung saat dasbor menampilkan wallpaper.</string>
     <string name="action_card_pick_file">Pilih file</string>
-    <string name="wallpaper_converting">Mengonversi video… %1$d%%</string>
+    <string name="wallpaper_converting">Mengonversi… %1$d%%</string>
     <string name="wallpaper_badge_video">video</string>
     <string name="action_wallpaper_remove">Hapus gambar ini</string>
     <string name="wallpaper_reset">Atur ulang penyesuaian</string>
@@ -1458,7 +1458,7 @@
     <string name="trial_aa_high_res_sub">Gambar Android Auto lebih tajam, sedangkan dasbor menerima ukuran yang sama. Berlaku pada sesi Android Auto berikutnya.</string>
     <string name="wallpaper_cut_title">Potong video</string>
     <string name="wallpaper_cut_loading">Membuka video…</string>
-    <string name="wallpaper_cut_unreadable">REau tidak dapat menampilkan gambar dari video ini. Kembali dan pilih yang lain.</string>
+    <string name="wallpaper_cut_unreadable">REau tidak dapat menampilkan gambar dari file ini. Kembali dan pilih yang lain.</string>
     <string name="card_title_video">Video dasbor</string>
     <string name="card_title_gif">GIF dasbor</string>
     <string name="wallpaper_gallery_your_video">Video Anda %1$d</string>

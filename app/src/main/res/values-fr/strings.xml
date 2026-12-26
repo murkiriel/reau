@@ -1393,7 +1393,7 @@
     <string name="wallpaper_interval_5m">5 min</string>
     <string name="wallpaper_interval_help">Les images cochées alternent sur le tableau de bord, l\'une après l\'autre, sans fondu ; une vidéo va jusqu\'au bout avant la suivante. Le temps ne compte que pendant que le tableau de bord affiche le fond d\'écran.</string>
     <string name="action_card_pick_file">Choisir un fichier</string>
-    <string name="wallpaper_converting">Conversion de la vidéo… %1$d %%</string>
+    <string name="wallpaper_converting">Conversion… %1$d %%</string>
     <string name="wallpaper_badge_video">vidéo</string>
     <string name="action_wallpaper_remove">Supprimer cette image</string>
     <string name="wallpaper_reset">Réinitialiser les ajustements</string>
@@ -1468,7 +1468,7 @@
     <string name="trial_aa_high_res_sub">Une image plus nette d\'Android Auto, à la même taille sur le tableau de bord. Prend effet à la prochaine session Android Auto.</string>
     <string name="wallpaper_cut_title">Couper la vidéo</string>
     <string name="wallpaper_cut_loading">Ouverture de la vidéo…</string>
-    <string name="wallpaper_cut_unreadable">REau n\'a pas pu afficher une image de cette vidéo. Revenez en arrière et choisissez-en une autre.</string>
+    <string name="wallpaper_cut_unreadable">REau n\'a pas pu afficher une image de ce fichier. Revenez en arrière et choisissez-en un autre.</string>
     <string name="card_title_video">Vidéo du tableau de bord</string>
     <string name="card_title_gif">GIF du tableau de bord</string>
     <string name="wallpaper_gallery_your_video">Votre vidéo %1$d</string>

@@ -1388,7 +1388,7 @@
     <string name="wallpaper_interval_5m">5 Min</string>
     <string name="wallpaper_interval_help">Die markierten Bilder wechseln sich auf dem Dashboard nacheinander ab, ohne Überblendung; ein Video läuft vor dem nächsten Bild bis zum Ende. Die Zeit zählt nur, solange das Dashboard das Hintergrundbild zeigt.</string>
     <string name="action_card_pick_file">Datei auswählen</string>
-    <string name="wallpaper_converting">Video wird umgewandelt… %1$d %%</string>
+    <string name="wallpaper_converting">Wird umgewandelt… %1$d %%</string>
     <string name="wallpaper_badge_video">Video</string>
     <string name="action_wallpaper_remove">Dieses Bild entfernen</string>
     <string name="wallpaper_reset">Anpassungen zurücksetzen</string>
@@ -1463,7 +1463,7 @@
     <string name="trial_aa_high_res_sub">Ein schärferes Bild von Android Auto, während das Dashboard dieselbe Größe bekommt. Gilt ab der nächsten Android-Auto-Sitzung.</string>
     <string name="wallpaper_cut_title">Video zuschneiden</string>
     <string name="wallpaper_cut_loading">Video wird geöffnet…</string>
-    <string name="wallpaper_cut_unreadable">REau konnte kein Bild aus diesem Video zeigen. Geh zurück und wähle ein anderes.</string>
+    <string name="wallpaper_cut_unreadable">REau konnte kein Bild aus dieser Datei zeigen. Geh zurück und wähle eine andere.</string>
     <string name="card_title_video">Dashboard-Video</string>
     <string name="card_title_gif">Dashboard-GIF</string>
     <string name="wallpaper_gallery_your_video">Dein Video %1$d</string>
@@ -1477,7 +1477,7 @@
     <string name="wallpaper_cut_play">Ausschnitt ansehen</string>
     <string name="wallpaper_cut_pause">Pause</string>
     <string name="wallpaper_problem_original_gone">REau konnte das Original dieses Videos oder GIFs nicht öffnen: Es wurde vielleicht verschoben oder gelöscht. Das Hintergrundbild bleibt, wie es ist; zum Ändern wähle die Datei erneut.</string>
-    <string name="wallpaper_cut_note">Bis zu 1 Minute, ohne Ton, in Wiederholung. Wähle Ausschnitt und Bildausschnitt; beides lässt sich später ändern, solange das Original auf dem Handy ist.</string>
+    <string name="wallpaper_cut_note">Bis zu 1 Minute, ohne Ton, in Wiederholung. Wähle die Stelle und den Bildausschnitt; beides lässt sich später ändern, solange das Original auf dem Handy ist.</string>
     <string name="wallpaper_cut_length">Abschnitt: %1$s bis %2$s (%3$d s)</string>
     <string name="wallpaper_cut_range">Anfang und Ende des Abschnitts</string>
     <string name="wallpaper_cut_start">Anfang</string>

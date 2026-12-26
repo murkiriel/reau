@@ -1383,7 +1383,7 @@
     <string name="wallpaper_interval_5m">5분</string>
     <string name="wallpaper_interval_help">선택한 사진들이 페이드 없이 차례로 계기판에 번갈아 표시되며, 동영상은 끝까지 재생된 뒤 다음으로 넘어갑니다. 시간은 계기판이 배경화면을 보여 주는 동안에만 흐릅니다.</string>
     <string name="action_card_pick_file">파일 선택</string>
-    <string name="wallpaper_converting">동영상 변환 중… %1$d%%</string>
+    <string name="wallpaper_converting">변환 중… %1$d%%</string>
     <string name="wallpaper_badge_video">동영상</string>
     <string name="action_wallpaper_remove">이 사진 삭제</string>
     <string name="wallpaper_reset">조정 초기화</string>
@@ -1458,7 +1458,7 @@
     <string name="trial_aa_high_res_sub">Android Auto 화면이 더 선명해지며, 계기판에는 같은 크기로 전송됩니다. 다음 Android Auto 세션부터 적용됩니다.</string>
     <string name="wallpaper_cut_title">동영상 자르기</string>
     <string name="wallpaper_cut_loading">동영상 여는 중…</string>
-    <string name="wallpaper_cut_unreadable">REau가 이 동영상의 화면을 표시할 수 없습니다. 뒤로 가서 다른 동영상을 선택하세요.</string>
+    <string name="wallpaper_cut_unreadable">REau가 이 파일의 화면을 표시할 수 없습니다. 뒤로 가서 다른 파일을 선택하세요.</string>
     <string name="card_title_video">계기판 동영상</string>
     <string name="card_title_gif">계기판 GIF</string>
     <string name="wallpaper_gallery_your_video">내 동영상 %1$d</string>

@@ -1420,7 +1420,7 @@
     <string name="wallpaper_interval_5m">5 min</string>
     <string name="wallpaper_interval_help">As imagens marcadas se revezam no painel, uma depois da outra, sem efeito de transição; um vídeo toca até o fim antes da próxima. O tempo só conta enquanto o painel mostra o wallpaper.</string>
     <string name="action_card_pick_file">Escolher um arquivo</string>
-    <string name="wallpaper_converting">Convertendo o vídeo… %1$d%%</string>
+    <string name="wallpaper_converting">Convertendo… %1$d%%</string>
     <string name="wallpaper_badge_video">vídeo</string>
     <string name="action_wallpaper_remove">Remover esta imagem</string>
     <string name="wallpaper_reset">Zerar os ajustes</string>
@@ -1495,7 +1495,7 @@
     <string name="trial_aa_high_res_sub">Uma imagem mais nítida do Android Auto; o painel recebe o mesmo tamanho. Vale na próxima sessão do Android Auto.</string>
     <string name="wallpaper_cut_title">Recortar o vídeo</string>
     <string name="wallpaper_cut_loading">Abrindo o vídeo…</string>
-    <string name="wallpaper_cut_unreadable">O REau não conseguiu mostrar uma imagem deste vídeo. Volte e escolha outro.</string>
+    <string name="wallpaper_cut_unreadable">O REau não conseguiu mostrar uma imagem deste arquivo. Volte e escolha outro.</string>
     <string name="card_title_video">Vídeo para o painel</string>
     <string name="card_title_gif">GIF para o painel</string>
     <string name="wallpaper_gallery_your_video">Seu vídeo %1$d</string>

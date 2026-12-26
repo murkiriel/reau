@@ -1393,7 +1393,7 @@
     <string name="wallpaper_interval_5m">5 min</string>
     <string name="wallpaper_interval_help">Le immagini segnate si alternano sul cruscotto, una dopo l\'altra, senza dissolvenza; un video arriva alla fine prima della successiva. Il tempo conta solo mentre il cruscotto mostra lo sfondo.</string>
     <string name="action_card_pick_file">Scegli un file</string>
-    <string name="wallpaper_converting">Conversione del video… %1$d%%</string>
+    <string name="wallpaper_converting">Conversione… %1$d%%</string>
     <string name="wallpaper_badge_video">video</string>
     <string name="action_wallpaper_remove">Rimuovi questa immagine</string>
     <string name="wallpaper_reset">Azzera le regolazioni</string>
@@ -1468,7 +1468,7 @@
     <string name="trial_aa_high_res_sub">Un\'immagine più nitida da Android Auto, mentre il cruscotto riceve le stesse dimensioni. Vale dalla prossima sessione di Android Auto.</string>
     <string name="wallpaper_cut_title">Taglia il video</string>
     <string name="wallpaper_cut_loading">Apertura del video…</string>
-    <string name="wallpaper_cut_unreadable">REau non ha potuto mostrare un\'immagine di questo video. Torna indietro e scegline un altro.</string>
+    <string name="wallpaper_cut_unreadable">REau non ha potuto mostrare un\'immagine di questo file. Torna indietro e scegline un altro.</string>
     <string name="card_title_video">Video del cruscotto</string>
     <string name="card_title_gif">GIF del cruscotto</string>
     <string name="wallpaper_gallery_your_video">Il tuo video %1$d</string>

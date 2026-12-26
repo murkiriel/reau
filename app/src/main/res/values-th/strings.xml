@@ -1364,7 +1364,7 @@
     <string name="wallpaper_interval_5m">5 นาที</string>
     <string name="wallpaper_interval_help">ภาพที่ทำเครื่องหมายไว้จะสลับกันแสดงบนหน้าปัดทีละภาพ โดยไม่มีการเฟด ส่วนวิดีโอจะเล่นจนจบก่อนไปภาพถัดไป เวลาจะนับเฉพาะขณะที่หน้าปัดแสดงวอลเปเปอร์</string>
     <string name="action_card_pick_file">เลือกไฟล์</string>
-    <string name="wallpaper_converting">กำลังแปลงวิดีโอ… %1$d%%</string>
+    <string name="wallpaper_converting">กำลังแปลง… %1$d%%</string>
     <string name="wallpaper_badge_video">วิดีโอ</string>
     <string name="action_wallpaper_remove">ลบภาพนี้</string>
     <string name="wallpaper_reset">รีเซ็ตการปรับ</string>
@@ -1439,7 +1439,7 @@
     <string name="trial_aa_high_res_sub">ภาพจาก Android Auto คมชัดขึ้น โดยหน้าปัดยังได้รับขนาดเท่าเดิม มีผลในเซสชัน Android Auto ครั้งถัดไป</string>
     <string name="wallpaper_cut_title">ตัดวิดีโอ</string>
     <string name="wallpaper_cut_loading">กำลังเปิดวิดีโอ…</string>
-    <string name="wallpaper_cut_unreadable">REau แสดงภาพจากวิดีโอนี้ไม่ได้ ย้อนกลับแล้วเลือกวิดีโออื่น</string>
+    <string name="wallpaper_cut_unreadable">REau แสดงภาพจากไฟล์นี้ไม่ได้ ย้อนกลับแล้วเลือกไฟล์อื่น</string>
     <string name="card_title_video">วิดีโอบนหน้าปัด</string>
     <string name="card_title_gif">GIF บนหน้าปัด</string>
     <string name="wallpaper_gallery_your_video">วิดีโอของคุณ %1$d</string>

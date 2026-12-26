@@ -1461,7 +1461,7 @@
     <string name="wallpaper_interval_5m">5 min</string>
     <string name="wallpaper_interval_help">The marked pictures take turns on the dash, one after the other, with no fade; a video plays to its end before the next one. The time only counts while the dash is showing the wallpaper.</string>
     <string name="action_card_pick_file">Choose a file</string>
-    <string name="wallpaper_converting">Converting the video… %1$d%%</string>
+    <string name="wallpaper_converting">Converting… %1$d%%</string>
     <string name="wallpaper_badge_video">video</string>
     <string name="action_wallpaper_remove">Remove this picture</string>
     <string name="wallpaper_reset">Reset the adjustments</string>
@@ -1539,7 +1539,7 @@
     <string name="trial_aa_high_res_sub">A sharper picture from Android Auto, while the dash gets the same size. It takes effect at the next Android Auto session.</string>
     <string name="wallpaper_cut_title">Cut the video</string>
     <string name="wallpaper_cut_loading">Opening the video…</string>
-    <string name="wallpaper_cut_unreadable">REau could not show a picture of this video. Go back and choose another one.</string>
+    <string name="wallpaper_cut_unreadable">REau could not show a picture from this file. Go back and choose another one.</string>
     <string name="card_title_video">Dash video</string>
     <string name="card_title_gif">Dash GIF</string>
     <string name="wallpaper_gallery_your_video">Your video %1$d</string>

@@ -1421,7 +1421,7 @@
     <string name="wallpaper_interval_5m">5 min</string>
     <string name="wallpaper_interval_help">Las imágenes marcadas se turnan en el tablero, una tras otra, sin transición; un video se reproduce hasta el final antes de la siguiente. El tiempo solo cuenta mientras el tablero muestra el fondo.</string>
     <string name="action_card_pick_file">Elegir un archivo</string>
-    <string name="wallpaper_converting">Convirtiendo el video… %1$d %%</string>
+    <string name="wallpaper_converting">Convirtiendo… %1$d %%</string>
     <string name="wallpaper_badge_video">video</string>
     <string name="action_wallpaper_remove">Quitar esta imagen</string>
     <string name="wallpaper_reset">Restablecer los ajustes</string>
@@ -1496,7 +1496,7 @@
     <string name="trial_aa_high_res_sub">Una imagen más nítida de Android Auto; el panel recibe el mismo tamaño. Se aplica en la próxima sesión de Android Auto.</string>
     <string name="wallpaper_cut_title">Recortar el video</string>
     <string name="wallpaper_cut_loading">Abriendo el video…</string>
-    <string name="wallpaper_cut_unreadable">REau no pudo mostrar una imagen de este video. Vuelve y elige otro.</string>
+    <string name="wallpaper_cut_unreadable">REau no pudo mostrar una imagen de este archivo. Vuelve y elige otro.</string>
     <string name="card_title_video">Video del tablero</string>
     <string name="card_title_gif">GIF del tablero</string>
     <string name="wallpaper_gallery_your_video">Su video %1$d</string>
@@ -1509,8 +1509,8 @@
     <string name="wallpaper_cut_title_gif">Recortar el GIF</string>
     <string name="wallpaper_cut_play">Ver el fragmento</string>
     <string name="wallpaper_cut_pause">Pausar</string>
-    <string name="wallpaper_problem_original_gone">REau no pudo abrir el original de este video o GIF: puede que se haya movido o eliminado. El fondo queda como está; para cambiarlo, elija el archivo de nuevo.</string>
-    <string name="wallpaper_cut_note">Hasta 1 minuto, sin sonido, en bucle. Elija el fragmento y el encuadre; puede cambiarlos después mientras el original siga en el teléfono.</string>
+    <string name="wallpaper_problem_original_gone">REau no pudo abrir el original de este video o GIF: puede que se haya movido o eliminado. El fondo queda como está; para cambiarlo, elige el archivo de nuevo.</string>
+    <string name="wallpaper_cut_note">Hasta 1 minuto, sin sonido, en bucle. Elige el fragmento y el encuadre; puedes cambiarlos después mientras el original siga en el teléfono.</string>
     <string name="wallpaper_cut_length">Fragmento: %1$s a %2$s (%3$d s)</string>
     <string name="wallpaper_cut_range">Inicio y fin del fragmento</string>
     <string name="wallpaper_cut_start">Inicio</string>
