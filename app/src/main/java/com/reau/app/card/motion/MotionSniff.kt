@@ -1,0 +1,67 @@
+package com.reau.app.card.motion
+
+/** What a file is by its first bytes, never by its name: it says which reader of [MotionReaders] takes it. */
+enum class MotionKind {
+    GIF,
+    WEBP,
+
+    /** A photo's format: no reader, it goes on as a photo. */
+    STILL,
+
+    /** A sequence of pictures in the boxes of a video (AVIF, HEIF): tried as a video, and a photo when that does not work. */
+    SEQUENCE,
+
+    /** A container of video REau knows by its bytes. */
+    VIDEO,
+
+    /** Anything else: the phone's extractor says whether it is a video. */
+    UNKNOWN,
+}
+
+object MotionSniff {
+    /** How many bytes from the start [kind] wants (two packets and one byte of an MPEG transport stream). */
+    const val HEAD_BYTES = 400
+
+    private val SEQUENCE_BRANDS = setOf("avis", "msf1", "hevc", "hevx", "avcs")
+    private val STILL_BRANDS = SEQUENCE_BRANDS + setOf("avif", "heic", "heix", "heim", "heis", "mif1", "miaf", "jxl ", "crx ")
+    private const val TS_PACKET = 188
+    private const val TS_SYNC = 0x47.toByte()
+
+    fun kind(head: ByteArray): MotionKind = when {
+        head.says(0, "GIF87a") || head.says(0, "GIF89a") -> MotionKind.GIF
+        head.says(0, "RIFF") && head.says(8, "WEBP") -> MotionKind.WEBP
+        head.says(4, "ftyp") -> boxes(head)
+        isStill(head) -> MotionKind.STILL
+        isVideo(head) -> MotionKind.VIDEO
+        else -> MotionKind.UNKNOWN
+    }
+
+    private fun boxes(head: ByteArray): MotionKind {
+        val major = head.word(8)
+        if (major !in STILL_BRANDS) return MotionKind.VIDEO
+        val size = (0 until 4).fold(0) { value, i -> value shl 8 or (head[i].toInt() and 0xFF) }.coerceIn(0, head.size)
+        val brands = listOf(major) + (16..size - 4 step 4).map { head.word(it) }
+        return if (brands.any { it in SEQUENCE_BRANDS }) MotionKind.SEQUENCE else MotionKind.STILL
+    }
+
+    private fun isStill(head: ByteArray): Boolean =
+        head.begins(0xFF, 0xD8, 0xFF) || head.begins(0x89, 0x50, 0x4E, 0x47) || head.says(0, "BM") ||
+            head.begins(0x49, 0x49, 0x2A, 0x00) || head.begins(0x4D, 0x4D, 0x00, 0x2A) || head.begins(0x00, 0x00, 0x01, 0x00)
+
+    private fun isVideo(head: ByteArray): Boolean = isStream(head) || isBoxless(head) ||
+        head.begins(0x1A, 0x45, 0xDF, 0xA3) || // Matroska, WebM
+        head.says(0, "FLV") || head.says(0, "OggS") || head.says(0, "RIFF") && head.says(8, "AVI ")
+
+    /** MPEG program, elementary and transport streams. */
+    private fun isStream(head: ByteArray): Boolean = head.begins(0x00, 0x00, 0x01, 0xBA) || head.begins(0x00, 0x00, 0x01, 0xB3) ||
+        head.size > TS_PACKET * 2 && (0..2).all { head[it * TS_PACKET] == TS_SYNC }
+
+    /** QuickTime without the "ftyp" box. */
+    private fun isBoxless(head: ByteArray): Boolean = head.says(4, "moov") || head.says(4, "mdat") || head.says(4, "wide")
+
+    private fun ByteArray.says(at: Int, text: String): Boolean = size >= at + text.length && text.indices.all { this[at + it] == text[it].code.toByte() }
+
+    private fun ByteArray.begins(vararg bytes: Int): Boolean = size >= bytes.size && bytes.indices.all { this[it] == bytes[it].toByte() }
+
+    private fun ByteArray.word(at: Int): String = if (size >= at + 4) String(this, at, 4, Charsets.ISO_8859_1) else ""
+}

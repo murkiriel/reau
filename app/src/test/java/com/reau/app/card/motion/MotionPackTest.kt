@@ -15,7 +15,7 @@ class MotionPackTest {
     private val pictures = listOf(byteArrayOf(1, 2, 3), byteArrayOf(4), ByteArray(5_000) { it.toByte() })
 
     private fun pack(finished: Boolean = true): File = folder.newFile().also { file ->
-        MotionPack.Writer(file).use { w ->
+        MotionPack.Writer(file, frameMs = 200).use { w ->
             pictures.forEach(w::add)
             if (finished) w.finish()
         }

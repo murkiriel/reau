@@ -7,8 +7,8 @@ import java.io.File
  * shows pictures that are ready: no video decoder runs with the dash. The numbers here are what every part of it agrees on.
  */
 object MotionLimits {
-    /** The pictures a second kept: under the most the dash is ever sent (6). */
-    const val FPS = 5
+    /** The most pictures a second kept, and the most the dash is sent of a moving wallpaper (the owner's choice, 25/12/2026); a source with fewer keeps its own. */
+    const val FPS = 12
     const val FRAME_MS = 1000 / FPS
 
     /** What is kept of a long video: its beginning. */
