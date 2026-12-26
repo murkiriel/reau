@@ -12,14 +12,14 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * The movement of the wallpaper's picture on the dash: one at a time, on a coroutine of its own. [source] gives the pictures of the picture named (drawing them first when they have to be), [draw]
+ * The movement of the wallpaper's picture on the dash: one at a time, on a coroutine of its own. [source] gives the pictures of the picture named, [draw]
  * puts one on the dash under the turn of its movement, which [stop] gives up before anything else is drawn. A picture that fails ends the movement, said once, and [still] puts the still one back.
  * The ride log gets no name and no address.
  */
 @Suppress("LongParameterList") // the sides of one movement, each given by the test or the live sides
 internal class WallpaperMovie<B : Any>(
     private val scope: CoroutineScope,
-    private val source: (id: String, cancelled: () -> Boolean) -> File?,
+    private val source: (id: String) -> File?,
     private val showing: () -> Boolean,
     private val decode: (ByteArray, B?) -> B,
     private val draw: (B, CardShow.Turn) -> Unit,
@@ -31,7 +31,9 @@ internal class WallpaperMovie<B : Any>(
     private val clockMs: () -> Long,
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
-    private class Playing(val id: String, val turn: CardShow.Turn, var job: Job? = null)
+    private class Playing(val id: String, val turn: CardShow.Turn, var job: Job? = null) {
+        @Volatile var lapMs: Long? = null
+    }
 
     private var current: Playing? = null
 
@@ -53,13 +55,18 @@ internal class WallpaperMovie<B : Any>(
         it.id
     }
 
+    /** How long one round of the picture [id] takes while it is the one moving; null when it is not, or its movement failed. */
+    @Synchronized
+    fun lapMs(id: String): Long? = current?.takeIf { it.id == id }?.lapMs
+
     @Suppress("TooGenericExceptionCaught") // whatever a file or a decoder throws ends the movement, never the projection
     private suspend fun run(playing: Playing) {
         var playback: MotionPlayback<B>? = null
         var began = false
         try {
-            val file = source(playing.id) { playing.turn.abandoned } ?: return
+            val file = source(playing.id) ?: return
             MotionPack.Reader(file).use { reader ->
+                playing.lapMs = reader.count.toLong() * reader.frameMs
                 val clock = MotionPlayback(showing, decode, { draw(it, playing.turn) }, clockMs, pause) {
                     began = true
                     log(
@@ -84,6 +91,8 @@ internal class WallpaperMovie<B : Any>(
     }
 
     private fun failed(playing: Playing, e: Throwable) {
+        // A movement that failed holds no slide back.
+        playing.lapMs = null
         warn("the moving wallpaper failed, the still picture stays: ${FailureText.of(e)}")
         runCatching { still(playing.id, playing.turn) }
     }

@@ -1361,7 +1361,8 @@ internal class LiveSides(
         val state = WallpaperImaging.galleryOf(appContext).state()
         val ids = state.playlist(WallpaperExamples.entryIds)
         val now = android.os.SystemClock.elapsedRealtime()
-        return Slides(slideshow.tick(ids, state.interval.ms, now, showing = loops.loop != null), ids)
+        val id = slideshow.tick(ids, state.interval.ms, now, showing = loops.loop != null, lapMs = movie::lapMs)
+        return Slides(id, ids).also { slides -> slides.waitMs = id?.let(movie::lapMs)?.let { slideshow.leftMs(ids, state.interval.ms, it) } }
     }
 
     /** The default road the dash is to have now; null when a picture is marked or the card is the legibility one. */
@@ -1383,6 +1384,9 @@ internal class LiveSides(
     private class Slides(val id: String?, val ids: List<String>) {
         /** The default road the dash is to have ([roadNow]), null when it is not what the dash shows. */
         var road: String? = null
+
+        /** How long the clock sleeps before its next look: less than a tick when a moving picture's last round ends before it. */
+        var waitMs: Long? = null
     }
 
     /** The clock of the slides begins, once for this projection: it looks at the clock every second while two or more pictures are marked, and sleeps until the gallery changes while not. */
@@ -1404,7 +1408,7 @@ internal class LiveSides(
             when (WallpaperSlideLoop.pauseAfter(now?.ids?.size, road = now?.road != null)) {
                 WallpaperSlideLoop.Pause.ROAD_TICK -> withTimeoutOrNull(ROAD_TICK_MS) { WallpaperChanges.version.first { it != seen } }
                 WallpaperSlideLoop.Pause.UNTIL_GALLERY_CHANGES -> WallpaperChanges.version.first { it != seen }
-                WallpaperSlideLoop.Pause.ONE_TICK -> delay(SLIDE_TICK_MS)
+                WallpaperSlideLoop.Pause.ONE_TICK -> delay(now?.waitMs?.coerceIn(SLIDE_LAP_MIN_MS, SLIDE_TICK_MS) ?: SLIDE_TICK_MS)
             }
         }
     }
@@ -1477,7 +1481,11 @@ internal class LiveSides(
     private fun drawCard(surface: android.view.Surface, picture: Bitmap, turn: CardShow.Turn) = CardShow.drawIfCurrent(cardDrawLock, turn) {
         val canvas = surface.lockCanvas(null)
         try {
-            canvas.drawBitmap(picture, null, Rect(0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H), null)
+            // A moving picture is the video's size and goes at its own; anything else is the dash's frame, at the top left, with black past it on the larger input.
+            val video = com.reau.app.dash.DashConfig.VIDEO_FRAME
+            val moving = picture.width == video.width && picture.height == video.height
+            if (!moving && canvas.width > DashGlass.FRAME_W) canvas.drawColor(android.graphics.Color.BLACK)
+            canvas.drawBitmap(picture, null, Rect(0, 0, if (moving) video.width else DashGlass.FRAME_W, if (moving) video.height else DashGlass.FRAME_H), null)
         } finally {
             surface.unlockCanvasAndPost(canvas)
         }
@@ -1486,7 +1494,7 @@ internal class LiveSides(
     // The movement of a moving picture of the wallpaper: it walks only while the video goes to the dash, and draws the way the slides do.
     private val movie = WallpaperMovie<Bitmap>(
         scope,
-        source = { id, cancelled -> WallpaperImaging.galleryOf(appContext).store(id).rebuildMotion(cancelled) },
+        source = { id -> WallpaperImaging.galleryOf(appContext).store(id).motionFrames() },
         showing = { loops.loop != null },
         decode = WallpaperImaging::decodeMotionPicture,
         draw = { picture, turn -> compositor.inputSurface.takeIf { started }?.let { drawCard(it, picture, turn) } },
@@ -1503,7 +1511,10 @@ internal class LiveSides(
     /** The picture [id] just drawn (by the try at [tryIndex]: only the first is the rider's own) begins to move, if it does. A still one costs nothing. */
     private fun followMovie(id: String?, tryIndex: Int) {
         if (id == null || tryIndex != 0 || SettingsStore.open(appContext).load().cardImage != REauSettings.OWN_CARD) return
-        if (WallpaperImaging.galleryOf(appContext).store(id).hasMotion()) movie.play(id)
+        if (!WallpaperImaging.galleryOf(appContext).store(id).hasMotion()) return
+        movie.play(id)
+        // It begins at its first picture, so its time among the slides does too.
+        slideshow.restart()
     }
 
     /**
@@ -1517,21 +1528,39 @@ internal class LiveSides(
         if (fps == motionFps && contain == motionContained) return
         motionFps = fps
         motionContained = contain
+        followCardInput()
         val next = riderVideo.forMovingWallpaper(fps, contain)
         if (next == videoSettings) return
         videoSettings = next
+        val told = fps?.let { "the video asks $it fps" } ?: "none now, the video is back to ${next.ceilingFps} fps"
         RideDiagnostics.log(
             "projection",
-            "moving wallpaper marked: ${fps?.let { "the video asks $it fps" } ?: "none now, the video is back to ${next.ceilingFps} fps"}, big frames contained; " +
+            "moving wallpaper marked: $told, big frames contained; " +
                 "a running stream starts again with it",
         )
         loops.replace { live.newLoop(it) }
     }
 
+    /**
+     * A moving picture's pictures are the video's own size ([DashConfig.VIDEO_FRAME]), so with one marked the compositor's input is that size and they go 1:1; with none it is the dash's frame, as
+     * it always was, so a still wallpaper is what it was to the pixel. Only the compositor's input changes: the stream's size is never touched.
+     */
+    private fun followCardInput() {
+        val input = if (motionFps != null) setup.video.frame else com.reau.app.dash.DashConfig.FULL_FRAME
+        compositor.setSource(input.width, input.height)
+        fitCardInput(fallbackArea ?: setup.video.frame)
+    }
+
+    // In the dash's own area (the fall back, or a moving picture gone) the input's top left 526×300 is what is shown: cut, never stretched.
+    private fun fitCardInput(area: com.reau.app.dash.DashConfig.FrameSize) {
+        val whole = if (motionFps != null && area == com.reau.app.dash.DashConfig.VIDEO_FRAME) WHOLE_VIDEO else WHOLE_FRAME
+        if (!compositor.setMapping(whole)) RideDiagnostics.warn("projection", "the wallpaper's fit was refused: $whole")
+    }
+
     private fun markedMotionFps(): Int? {
         if (SettingsStore.open(appContext).load().cardImage != REauSettings.OWN_CARD) return null
         val gallery = WallpaperImaging.galleryOf(appContext)
-        return gallery.playlist().mapNotNull { gallery.store(it).motionFrameMs() }.map(MotionPace::of).maxOrNull()
+        return gallery.playlist().mapNotNull { gallery.store(it).motionPace()?.first }.map(MotionPace::of).maxOrNull()
     }
 
     /** The card cannot be shown at all: said in the ride log and on the screen, and the projection ends there (it would wait for ever for a picture that does not come). */
@@ -1913,6 +1942,7 @@ internal class LiveSides(
             if (fallback != fallbackArea) {
                 fallbackArea = fallback
                 val s = tuned
+                if (setup.card != null && started && motionFps != null) fitCardInput(used)
                 if (s != null && setup.card == null && started) {
                     RideDiagnostics.log("projection", "the stream runs in ${used.id}: the picture is fitted for it")
                     remap(fitOf(s))
@@ -1966,6 +1996,7 @@ internal class LiveSides(
 
     internal companion object {
         private val WHOLE_FRAME = RectPx(0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H).let { FrameFit.Mapping(it, it) }
+        private val WHOLE_VIDEO = com.reau.app.dash.DashConfig.VIDEO_FRAME.let { RectPx(0, 0, it.width, it.height) }.let { FrameFit.Mapping(it, it) }
 
         /** Whether a link that starts to stream gets a video loop: not while the projection is stopped by the rider's exit from the navigation. */
         internal fun videoWanted(projectionPaused: Boolean, analogHeld: Boolean = false): Boolean = !projectionPaused && !analogHeld
@@ -2017,6 +2048,9 @@ private const val CARD_TRY_MS = 4_000L
 
 /** How often the clock of the wallpaper's slides is looked at while there are two or more of them. */
 private const val SLIDE_TICK_MS = 1_000L
+
+/** The least the slides' clock sleeps for the end of a moving picture's round. */
+private const val SLIDE_LAP_MIN_MS = 10L
 
 /** How often the default road is looked at: the sun and the weather move slowly, and half a minute late is not seen. */
 private const val ROAD_TICK_MS = 30_000L

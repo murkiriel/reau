@@ -23,7 +23,7 @@ enum class SlideInterval(val seconds: Int) {
 /**
  * The slides of the wallpaper, as a state machine with no Android in it: of the pictures the rider marked (in a stable order), which one is on the dash now. One picture only is that
  * picture, with no clock. With two or more, the next one in the order (the first after the last) comes once [intervalMs] of SHOWING has passed on the current one: the clock only
- * walks while the picture is on the dash ([tick]'s `showing`; a dash that is not receiving video, or a projection that is paused, holds it). A current picture that is no longer marked is
+ * walks while the picture is on the dash ([tick]'s `showing`; a dash that is not receiving video, or a projection that is paused, holds it). A moving picture stays to the end of the round that is on when its time is over ([dueMs]). A current picture that is no longer marked is
  * left for the first one, with a clock of its own. The change is dry: the next picture is the next frame, nothing in between.
  */
 class WallpaperSlideshow {
@@ -33,7 +33,7 @@ class WallpaperSlideshow {
 
     /** The picture to have on the dash at [nowMs]: null when none is marked. [showing] is whether the dash is being sent the video now; the time that passes while it is not counts for nothing. */
     @Synchronized
-    fun tick(ids: List<String>, intervalMs: Long, nowMs: Long, showing: Boolean): String? {
+    fun tick(ids: List<String>, intervalMs: Long, nowMs: Long, showing: Boolean, lapMs: (String) -> Long? = { null }): String? {
         val last = lastTickMs
         val elapsed = if (showing && last != null) (nowMs - last).coerceAtLeast(0L) else 0L
         // With less than two pictures there is no clock: the one that is marked next starts from now, not from the last time anything was looked at.
@@ -49,7 +49,7 @@ class WallpaperSlideshow {
             now == null || now !in ids -> arrive(ids[0])
             else -> {
                 shownMs += elapsed
-                if (shownMs >= intervalMs) arrive(ids[(ids.indexOf(now) + 1) % ids.size])
+                if (shownMs >= dueMs(intervalMs, lapMs(now))) arrive(ids[(ids.indexOf(now) + 1) % ids.size])
             }
         }
         return current
@@ -68,9 +68,21 @@ class WallpaperSlideshow {
         return ids[(ids.indexOf(now) + 1) % ids.size]
     }
 
-    /** How long until the current picture's time is over, for [intervalMs]; null with nothing to wait for. */
+    /** How long until the current picture's time is over, for [intervalMs] and its round of [lapMs] (null: a still one); null with nothing to wait for. */
     @Synchronized
-    fun leftMs(ids: List<String>, intervalMs: Long): Long? = if (ids.size < 2 || current == null) null else (intervalMs - shownMs).coerceAtLeast(0L)
+    fun leftMs(ids: List<String>, intervalMs: Long, lapMs: Long? = null): Long? =
+        if (ids.size < 2 || current == null) null else (dueMs(intervalMs, lapMs) - shownMs).coerceAtLeast(0L)
+
+    /** The current picture begins again (a moving one that starts from its first picture): its time counts from here. */
+    @Synchronized
+    fun restart() {
+        shownMs = 0L
+    }
+
+    companion object {
+        /** How long a picture stays: the interval, and for a moving one (a round of [lapMs]) until the first end of a round at or after it, so a video is never cut in the middle. */
+        fun dueMs(intervalMs: Long, lapMs: Long?): Long = if (lapMs == null || lapMs <= 0L) intervalMs else (intervalMs + lapMs - 1) / lapMs * lapMs
+    }
 }
 
 /**
