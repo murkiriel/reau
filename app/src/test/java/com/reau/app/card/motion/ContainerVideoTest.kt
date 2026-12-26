@@ -70,7 +70,9 @@ class ContainerVideoTest {
         val video = checkNotNull(ContainerVideo.read(file(whole.copyOf(at))))
         assertEquals(12, video.samples.count)
         val flv = read("h264.flv")
-        assertEquals(12, ContainerVideo.read(file(bytes("h264.flv").copyOf(flv.samples.offset(12).toInt() + 1)))?.samples?.count)
+        // Its tag stops one byte short: the head of the tag is whole, its picture is not.
+        val short = flv.samples.offset(12).toInt() + flv.samples.size(12) - 1
+        assertEquals(12, ContainerVideo.read(file(bytes("h264.flv").copyOf(short)))?.samples?.count)
     }
 
     @Test
