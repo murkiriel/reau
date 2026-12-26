@@ -109,6 +109,8 @@ internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Compo
             )
         }
     } else {
+        // The donation sheet opens by itself only over the main screen (DonateAutoOpen).
+        live.activity.donateAuto.OnMainScreen()
         nav.kept.SaveableStateProvider(MAIN_SCREEN) { main() }
     }
 }

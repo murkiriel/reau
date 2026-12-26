@@ -237,8 +237,12 @@ class MainActivity : ComponentActivity() {
     // The idle count of the 0.3.97 test build: REau in front, the dash ready and the switch on, the screen does not go off by itself, it goes into the lock (IdleLockWatch).
     private val idleWatch = com.reau.app.ui.IdleLockWatch(this, lockMode, keepOn)
 
+    // The donation sheet's opening by itself (DonatePrompt).
+    internal val donateAuto = com.reau.app.ui.donateAutoOf(this, starting = { quickStartPending }, locked = { !phoneUnlocked() || lockMode.active })
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycle.addObserver(donateAuto.created(savedInstanceState == null))
         com.reau.app.util.FrameJank.watch(this, com.reau.app.util.MonotonicClock.nowMs()) { resumedAtMs }
         lifecycle.addObserver(dashSearch)
         lifecycleScope.launch {
@@ -574,20 +578,16 @@ class MainActivity : ComponentActivity() {
 
     /** The main screen's other actions: the card mode, the Android Auto screen ([onShowAndroidAuto]), the server. */
     private fun mainExtras(onShowAndroidAuto: () -> Unit) = MainExtras(
-        onCard = { start(card = true) },
-        onShowAndroidAuto = onShowAndroidAuto,
-        onAskBatteryExemption = { com.reau.app.ui.BatteryWatch.askExemption(this) },
-        onOpenBatterySaver = { com.reau.app.ui.BatteryWatch.openSaver(this) },
+        onCard = { start(card = true) }, onShowAndroidAuto = onShowAndroidAuto,
+        onAskBatteryExemption = { com.reau.app.ui.BatteryWatch.askExemption(this) }, onOpenBatterySaver = { com.reau.app.ui.BatteryWatch.openSaver(this) },
         onOpenAlertSettings = {
             com.reau.app.ui.AlertSettings.open(this) {
                 askedNotificationsAtMs = com.reau.app.util.MonotonicClock.nowMs()
                 askNotifications.launch(StartAsks.NOTIFICATIONS)
             }
         },
-        onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) },
+        onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) }, onLockScreen = { lockMode.enter() }, onRecoverPicture = { recoverPicture() },
         onTurnOnBluetooth = podBackHost.bluetooth::turnOn, onAllowPodPermission = podBackHost.bluetooth::allowNearby,
-        onLockScreen = { lockMode.enter() },
-        onRecoverPicture = { recoverPicture() },
     )
 
     /** The debug build's "Recover the dash's picture": the service runs the sequence (a release has no button, and the service ignores the command too). */
@@ -722,6 +722,8 @@ class MainActivity : ComponentActivity() {
     private fun quickStart(intent: Intent?, action: String? = intent?.action) {
         // A request is already waiting for its start: a second intent of the same kind does not start it twice.
         if (quickStartPending) return
+        // An opening by the shortcut or the tile never has the donation sheet over it, whether or not it switches on.
+        if (action == com.reau.app.service.QuickStart.ACTION) donateAuto.shortcut()
         val projection = ProjectionService.projection.value
         val unlocked = phoneUnlocked()
         if (action == com.reau.app.service.QuickStart.ACTION && !unlocked) {
@@ -793,6 +795,7 @@ class MainActivity : ComponentActivity() {
     override fun onUserInteraction() {
         super.onUserInteraction()
         idleWatch.riderTouched()
+        donateAuto.touched()
     }
 
     // The app leaving the front (Home, another app, the screen going off) ends the lock mode.

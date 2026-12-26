@@ -21794,5 +21794,35 @@ MUTATIONS += [
 ]
 
 
+# A folha de doação que abre sozinha (26/12/2026): 30 aberturas e 15 dias.
+_DA = ["DonatePromptTest", "DonateAutoOpenTest"]
+_DP = MAIN + "ui/DonatePrompt.kt"
+_DO = MAIN + "ui/DonateAutoOpen.kt"
+_DACT = MAIN + "MainActivity.kt"
+MUTATIONS += [
+    ("Doação aberta: na 29ª já abre", _DP, "const val OPENINGS = 30", "const val OPENINGS = 29", _DA),
+    ("Doação aberta: 14 dias bastam", _DP, "const val GAP_MS = 15L", "const val GAP_MS = 14L", _DA),
+    ("Doação aberta: sem os dias", _DP, "(state.shownAtMs == 0L || nowMs - state.shownAtMs >= GAP_MS)", "true", _DA),
+    ("Doação aberta: relógio para trás trava a folha", _DP, "minOf(state.shownAtMs, nowMs)", "state.shownAtMs", _DA),
+    ("Doação aberta: app fechado antes não é abertura", _DP, "appWasClosed || (leftAtMs", "false || (leftAtMs", _DA),
+    ("Doação aberta: voltar logo conta", _DP, "nowMs - leftAtMs >= AWAY_MS", "nowMs - leftAtMs >= 0L", _DA),
+    ("Doação aberta: sem saída guardada conta", _DP, "leftAtMs > 0L && ", "", _DA),
+    ("Doação aberta: ao aparecer a contagem continua", _DP, "State(0, nowMs)", "State(OPENINGS, nowMs)", _DA),
+    ("Doação aberta: abre com a projeção ligada", _DP, "&& projectionStopped && !starting && !locked", "&& !starting && !locked", _DA),
+    ("Doação aberta: abre com o Ligar a caminho", _DP, "&& !starting && !locked", "&& !locked", _DA),
+    ("Doação aberta: abre com a tela bloqueada", _DP, "&& !starting && !locked", "&& !starting", _DA),
+    ("Doação aberta: abre por cima de um diálogo", _DP, "lockNotice, overlayOpen, resumed)", "lockNotice, false, resumed)", _DA),
+    ("Doação aberta: o atalho não a segura", _DO, "|| byShortcut ", "", _DA),
+    ("Doação aberta: o toque não a segura", _DO, "fun touched() {\n        turn++", "fun touched() {\n", _DA),
+    ("Doação aberta: a saída não derruba o olhar", _DO, "fun stopped() {\n        turn++\n", "fun stopped() {\n", _DA),
+    ("Doação aberta: a saída não é guardada", _DO, "        book().left(clock())\n", "", _DA),
+    ("Doação aberta: ao aparecer, não zera", _DO, "            book().shown(clock())\n", "", _DA),
+    ("Doação aberta: não olha a tela", _DO, "|| !free(mainScreen)", "", _DA),
+    ("Doação aberta: a atividade não avisa o atalho", _DACT, "if (action == com.reau.app.service.QuickStart.ACTION) donateAuto.shortcut()", "", _DA),
+    ("Doação aberta: recriação conta como app fechado", _DACT, "donateAuto.created(savedInstanceState == null)", "donateAuto.created(true)", _DA),
+    ("Doação aberta: a tela inicial não se anuncia", MAIN + "MainScreens.kt", "        live.activity.donateAuto.OnMainScreen()\n", "", _DA),
+    ("Doação aberta: a folha não é erguida", MAIN + "ui/DonateSheet.kt", "            open = true\n            DonateAutoOpen.raised.value = false", "            DonateAutoOpen.raised.value = false", _DA),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
