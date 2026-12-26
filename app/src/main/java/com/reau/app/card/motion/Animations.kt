@@ -13,9 +13,9 @@ internal interface MotionScreen : Closeable {
     fun next(): Int?
 }
 
-/** A GIF and an animated WebP, frame after frame; only the decoding of a WebP's still pictures is the phone's ([WebpPixels]). */
+/** A GIF and an animated WebP (and, with [PngAnimation], an animated PNG), frame after frame; only the decoding of the still pictures of the last two is the phone's ([WebpPixels]). */
 internal object Animations {
-    /** The pixels (ARGB, not premultiplied) of a still WebP of [width]×[height]; null when it does not open. */
+    /** The pixels (ARGB, not premultiplied) of a still WebP (or PNG) of [width]×[height]; null when it does not open. */
     fun interface WebpPixels {
         fun of(webp: ByteArray, width: Int, height: Int): IntArray?
     }
@@ -39,7 +39,7 @@ internal object Animations {
         }
     }
 
-    private fun delays(watch: MotionWatch?, next: () -> Int?): List<Int> {
+    fun delays(watch: MotionWatch?, next: () -> Int?): List<Int> {
         val out = mutableListOf<Int>()
         while (out.size < MOST_COUNTED) {
             watch?.check()
@@ -105,20 +105,9 @@ internal object Animations {
             } else {
                 // The one before is only cleared when there is another to draw: the last one stays.
                 last?.takeIf { it.dispose }?.let(::clear)
-                draw(frame, drawn)
+                paint(canvas, width, frame.area, drawn, frame.blend)
                 last = frame
                 frame.delayMs
-            }
-        }
-
-        private fun draw(frame: WebpContainer.Frame, drawn: IntArray) {
-            val area = frame.area
-            for (y in 0 until area.height) {
-                for (x in 0 until area.width) {
-                    val i = (area.y + y) * width + area.x + x
-                    val top = drawn[y * area.width + x]
-                    canvas[i] = if (frame.blend) over(top, canvas[i]) else top
-                }
             }
         }
 
@@ -130,7 +119,7 @@ internal object Animations {
         override fun close() = webp.close()
     }
 
-    private fun pack(screen: MotionScreen, format: String, times: Times, encoder: MotionEncoder, run: MotionRun): MotionInfo? {
+    fun pack(screen: MotionScreen, format: String, times: Times, encoder: MotionEncoder, run: MotionRun): MotionInfo? {
         run.startsWithin(times.totalMs * 1000)
         val frameMs = times.frameMs(run.startUs / 1000, (run.startUs + run.lengthUs) / 1000)
         return run.sink(frameMs, times.totalMs * 1000).use { sink ->
@@ -193,6 +182,17 @@ internal object Animations {
             255 -> top
             0 -> bottom
             else -> (out shl 24) or (mix(16) shl 16) or (mix(8) shl 8) or mix(0)
+        }
+    }
+}
+
+/** The pixels [drawn] of a frame put on [canvas] at [area]; [blend]: over what is there, not in its place. */
+internal fun paint(canvas: IntArray, width: Int, area: MotionArea, drawn: IntArray, blend: Boolean) {
+    for (y in 0 until area.height) {
+        for (x in 0 until area.width) {
+            val i = (area.y + y) * width + area.x + x
+            val top = drawn[y * area.width + x]
+            canvas[i] = if (blend) Animations.over(top, canvas[i]) else top
         }
     }
 }

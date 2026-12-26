@@ -12,7 +12,7 @@ internal interface MotionPeek : Closeable {
     fun at(atMs: Long, maxSide: Int): Bitmap?
 }
 
-/** A GIF or an animated WebP: composed on from where it was, or again from the start when the instant asked is behind. */
+/** A GIF, an animated WebP or an animated PNG: composed on from where it was, or again from the start when the instant asked is behind. */
 internal class AnimationPeek(private val open: () -> MotionScreen) : MotionPeek {
     private var screen: MotionScreen? = null
     private var shown = 0L to 0L

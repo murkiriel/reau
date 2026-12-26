@@ -9,10 +9,13 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.reau.app.card.WallpaperFailure
+import com.reau.app.card.WallpaperProblem
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -21,7 +24,7 @@ import java.io.File
 
 /**
  * The readers of moving wallpapers on the phone's own decoders. Each sample (assets/motion, made with ffmpeg and Pillow) is two seconds: one of four flat colours (red green over blue
- * white), then the same turned half around. A format the phone has no decoder for is SKIPPED with the reason, never passed.
+ * white), then the same turned half around (the AVI, FLV and animated PNG ones too). A format the phone has no decoder for is SKIPPED with the reason, never passed.
  */
 @RunWith(AndroidJUnit4::class)
 class MotionReadersDeviceTest {
@@ -134,6 +137,78 @@ class MotionReadersDeviceTest {
 
     @Test
     fun mpeg4InMp4() = check("mpeg4.mp4", "video/mp4v-es")
+
+    // AVI and FLV, read by REau; the decoders are the phone's.
+
+    @Test
+    fun h264InAvi() = check("h264.avi", "video/avc")
+
+    @Test
+    fun xvidInAvi() = check("xvid.avi", "video/mp4v-es")
+
+    @Test
+    fun motionJpegInAvi() = check("mjpeg.avi")
+
+    @Test
+    fun aviWithNoIndex() = check("noindex.avi", "video/avc")
+
+    @Test
+    fun h264InFlv() = check("h264.flv", "video/avc")
+
+    @Test
+    fun h265InFlv() = check("h265.flv", "video/hevc")
+
+    @Test
+    fun animatedPng() = check("quad.png")
+
+    /** The file stops two thirds into its pictures: what came before is a moving picture. */
+    @Test
+    fun aviCutShort() {
+        decoderFor("video/avc")
+        val info = checkNotNull(decode("cut.avi"))
+        MotionPack.Reader(pack).use { r ->
+            assertEquals(info.frames, r.count)
+            assertTrue("${r.count} pictures ${r.frameMs} ms apart", r.count * r.frameMs in 600..1_900)
+            assertQuarters("first", picture(r, 0), red, green, blue, white)
+        }
+    }
+
+    @Test
+    fun anOldFlvCodecIsRefused() {
+        val failure = assertThrows(WallpaperFailure::class.java) { decode("sorenson.flv") }
+        // A phone whose extractor opens FLV would reach its own decoder: then this is not the way of the refusal.
+        assertEquals(WallpaperProblem.UNSUPPORTED, failure.problem)
+    }
+
+    @Test
+    fun excerptOfAvi() = checkExcerpt("h264.avi", "video/avc")
+
+    @Test
+    fun excerptOfFlv() = checkExcerpt("h264.flv", "video/avc")
+
+    @Test
+    fun excerptOfMotionJpeg() = checkExcerpt("mjpeg.avi", null)
+
+    @Test
+    fun excerptOfAnimatedPng() = checkExcerpt("quad.png", null)
+
+    @Test
+    fun picturesOfTheCutScreenFromAviFlvAndPng() {
+        decoderFor("video/avc")
+        decoderFor("video/mp4v-es")
+        for (asset in listOf("h264.avi", "xvid.avi", "mjpeg.avi", "h264.flv", "quad.png")) {
+            val file = source(asset)
+            val probe = checkNotNull(MotionReaders.probe(file)) { asset }
+            assertEquals(asset, W to H, probe.width to probe.height)
+            assertTrue("$asset lasts ${probe.durationMs}", probe.durationMs in 1_800..2_300)
+            for ((atMs, second) in listOf(200L to false, 1_500L to true, 400L to false, 9_000L to true)) {
+                val picture = checkNotNull(MotionReaders.picture(file, atMs, 64)) { "$asset at $atMs" }
+                assertEquals("$asset at $atMs", 64 to 48, picture.width to picture.height)
+                assertQuarters("$asset at $atMs", picture, *(if (second) intArrayOf(white, blue, green, red) else intArrayOf(red, green, blue, white)))
+            }
+            assertEquals(false, File(file.path + ".peek").exists())
+        }
+    }
 
     @Test
     fun avifSequence() {

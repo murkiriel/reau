@@ -4,7 +4,7 @@ import android.graphics.Bitmap
 import java.io.File
 
 /**
- * A moving wallpaper (a video, a GIF, an animated WebP) is turned, once, when the rider chooses it, into a [MotionPack]: still pictures at an even pace, already placed on the dash's
+ * A moving wallpaper (a video, a GIF, an animated WebP or PNG) is turned, once, when the rider chooses it, into a [MotionPack]: still pictures at an even pace, already placed on the dash's
  * picture. The ride only shows pictures that are ready: no video decoder runs with the dash. The numbers here are what every part of it agrees on.
  */
 object MotionLimits {

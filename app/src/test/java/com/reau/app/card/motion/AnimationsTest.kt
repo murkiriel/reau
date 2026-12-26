@@ -11,10 +11,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
+import java.util.zip.CRC32
+import java.util.zip.InflaterInputStream
 
-/** GIF and animated WebP all the way into a pack; the encoder and the phone's WebP decoder are stood in for. */
+/** GIF, animated WebP and animated PNG all the way into a pack; the encoder and the phone's decoder of still pictures are stood in for. */
 class AnimationsTest {
     @get:Rule val folder = TemporaryFolder()
 
@@ -243,6 +246,109 @@ class AnimationsTest {
             runCatching { Animations.webp(file(bytes), encoder, run()) { _, w, h -> IntArray(w * h) } }
                 .onFailure { assertTrue("byte $i: $it", it is WallpaperFailure) }
         }
+    }
+
+    /** The pixels of a still PNG of the kind the samples are (8 bits, four channels, no filter): what the phone would give. */
+    private val pngPixels = Animations.WebpPixels { png, w, h ->
+        val data = ByteArrayOutputStream()
+        var at = 8
+        while (at + 8 <= png.size) {
+            val n = png.big(at, 4).toInt()
+            val crc = CRC32().apply { update(png, at + 4, n + 4) }.value
+            assertEquals("the chunk's check", crc, png.big(at + 8 + n, 4))
+            if (png.fourcc(at + 4) == "IDAT") data.write(png, at + 8, n)
+            if (png.fourcc(at + 4) == "IHDR") assertEquals(listOf(w.toLong(), h.toLong()), listOf(png.big(at + 8, 4), png.big(at + 12, 4)))
+            at += 12 + n
+        }
+        val raw = InflaterInputStream(data.toByteArray().inputStream()).readBytes()
+        assertEquals((w * 4 + 1) * h, raw.size)
+        IntArray(w * h) {
+            val i = (it / w) * (w * 4 + 1) + 1 + (it % w) * 4
+            val rgba = raw.big(i, 4).toInt()
+            (rgba shl 24) or (rgba ushr 8)
+        }
+    }
+
+    private fun colours(picture: IntArray) = listOf(24 * 128 + 32, 24 * 128 + 96, 72 * 128 + 32, 72 * 128 + 96).map { picture[it] }
+
+    private val white = -1
+    private val magenta = 0xFFFF00FF.toInt()
+
+    @Test
+    fun `an animated png's frames are placed, blended and taken back`() {
+        // quad.png: the four quarters; a 64x48 patch in the middle, clear but for a magenta rim, blended over and then taken back; the quarters turned, its area cleared after; and the
+        // turned ones again, blended. Half a second each.
+        val info = PngAnimation.read(resource("quad.png"), encoder, run(), pngPixels)!!
+        assertEquals(MotionInfo("image/apng", 128, 96, 128, 96, 4, false, "apng"), info)
+        val (frameMs, out) = pictures()
+        assertEquals(500, frameMs)
+        assertEquals(listOf(red, green, blue, white), colours(out[0]))
+        assertEquals("the clear part leaves what is under it", listOf(red, green, blue, white), colours(out[1]))
+        assertEquals("the rim", magenta, out[1][30 * 128 + 50])
+        assertEquals("taken back", red, out[0][30 * 128 + 50])
+        assertEquals(listOf(white, blue, green, red), colours(out[2]))
+        assertEquals("taken back before the third", white, out[2][30 * 128 + 50])
+        assertEquals(listOf(white, blue, green, red), colours(out[3]))
+    }
+
+    /** quad.png with the patch's disposal and blending as said, and nothing in the third frame, blended over: what the patch left is what shows there. */
+    private fun afterThePatch(dispose: Int, blend: Int): List<IntArray> {
+        val bytes = resource("quad.png").readBytes()
+        val controls = (0 until bytes.size - 4).filter { String(bytes, it, 4, Charsets.ISO_8859_1) == "fcTL" }.map { it + 4 }
+        assertEquals(4, controls.size)
+        bytes[controls[1] + 24] = dispose.toByte()
+        bytes[controls[1] + 25] = blend.toByte()
+        bytes[controls[2] + 25] = 1
+        var seen = 0
+        File(folder.root, "part").delete()
+        PngAnimation.read(file(bytes), encoder, run()) { png, w, h -> if (seen++ < 2) pngPixels.of(png, w, h) else IntArray(w * h) }
+        return pictures().second
+    }
+
+    @Test
+    fun `what a png's disposal and blending leave`() {
+        val rim = 30 * 128 + 50
+        val inside = 40 * 128 + 50
+        val outside = 10 * 128 + 10
+        val black = 0xFF000000.toInt()
+        val restored = afterThePatch(dispose = 2, blend = 1)
+        assertEquals(listOf(red, red, red), listOf(restored[2][rim], restored[2][inside], restored[2][outside]))
+        val cleared = afterThePatch(dispose = 1, blend = 1)
+        assertEquals(listOf(black, black, red), listOf(cleared[2][rim], cleared[2][inside], cleared[2][outside]))
+        val kept = afterThePatch(dispose = 0, blend = 1)
+        assertEquals(listOf(magenta, red), listOf(kept[2][rim], kept[2][inside]))
+        assertEquals("not blended, its clear part takes the place of what was there", black, afterThePatch(dispose = 2, blend = 0)[1][inside])
+    }
+
+    @Test
+    fun `ffmpeg's animated png is read too`() {
+        val info = PngAnimation.read(resource("ffmpeg.png"), encoder, run()) { _, w, h -> IntArray(w * h) }!!
+        assertEquals(listOf(128, 96, 20), listOf(info.width, info.height, info.frames))
+    }
+
+    @Test
+    fun `a still png is a photo, and a cut or damaged animation never breaks the reading`() {
+        val whole = resource("quad.png").readBytes()
+        val still = whole.copyOf().also { it[String(it, Charsets.ISO_8859_1).indexOf("acTL")] = 'x'.code.toByte() }
+        assertNull(PngAnimation.times(file(still)))
+        val blank = Animations.WebpPixels { _, w, h -> IntArray(w * h) }
+        val target = folder.newFile()
+        for (end in 0..whole.size) {
+            target.writeBytes(whole.copyOf(end))
+            PngAnimation.read(target, encoder, run(), blank)
+        }
+        for (i in whole.indices) {
+            target.writeBytes(whole.copyOf().also { it[i] = 0xFF.toByte() })
+            runCatching { PngAnimation.read(target, encoder, run(), blank) }.onFailure { assertTrue("byte $i: $it", it is WallpaperFailure) }
+        }
+    }
+
+    @Test
+    fun `an animated png of too large a screen is refused`() {
+        val bytes = resource("quad.png").readBytes()
+        ByteBuffer.wrap(bytes, 16, 8).putInt(20_000).putInt(20_000)
+        val failure = assertThrows(WallpaperFailure::class.java) { PngAnimation.times(file(bytes)) }
+        assertEquals(WallpaperProblem.TOO_BIG, failure.problem)
     }
 
     @Test

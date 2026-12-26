@@ -5,6 +5,9 @@ enum class MotionKind {
     GIF,
     WEBP,
 
+    /** A PNG that says it is animated, or one whose head does not say yet: its reader does. */
+    PNG,
+
     /** A photo's format: no reader, it goes on as a photo. */
     STILL,
 
@@ -19,8 +22,8 @@ enum class MotionKind {
 }
 
 object MotionSniff {
-    /** How many bytes from the start [kind] wants (two packets and one byte of an MPEG transport stream). */
-    const val HEAD_BYTES = 400
+    /** How many bytes from the start [kind] wants: enough for the colour profile a PNG may carry before it says whether it is animated (and two packets of a transport stream). */
+    const val HEAD_BYTES = 4096
 
     private val SEQUENCE_BRANDS = setOf("avis", "msf1", "hevc", "hevx", "avcs")
     private val STILL_BRANDS = SEQUENCE_BRANDS + setOf("avif", "heic", "heix", "heim", "heis", "mif1", "miaf", "jxl ", "crx ")
@@ -48,6 +51,7 @@ object MotionSniff {
         head.says(0, "GIF87a") || head.says(0, "GIF89a") -> MotionKind.GIF
         head.says(0, "RIFF") && head.says(8, "WEBP") -> MotionKind.WEBP
         head.says(4, "ftyp") -> boxes(head)
+        head.begins(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) -> pngKind(head)
         isStill(head) -> MotionKind.STILL
         isVideo(head) -> MotionKind.VIDEO
         else -> MotionKind.UNKNOWN
@@ -81,4 +85,22 @@ object MotionSniff {
     private fun ByteArray.begins(vararg bytes: Int): Boolean = size >= bytes.size && bytes.indices.all { this[it] == bytes[it].toByte() }
 
     private fun ByteArray.word(at: Int): String = if (size >= at + 4) String(this, at, 4, Charsets.ISO_8859_1) else ""
+}
+
+private const val PNG_SIGNATURE = 8L
+private const val PNG_CHUNK_AROUND = 12L
+
+/** An animation says so ("acTL") before its picture data; when the chunks before those run past the head, the reader looks. */
+private fun pngKind(head: ByteArray): MotionKind {
+    var at = PNG_SIGNATURE
+    var said: MotionKind? = null
+    while (said == null && at + 8 <= head.size) {
+        said = when (head.fourcc(at.toInt() + 4)) {
+            "acTL" -> MotionKind.PNG
+            "IDAT", "IEND" -> MotionKind.STILL
+            else -> null
+        }
+        at += PNG_CHUNK_AROUND + head.big(at.toInt(), 4)
+    }
+    return said ?: if (head.size < MotionSniff.HEAD_BYTES) MotionKind.STILL else MotionKind.PNG
 }

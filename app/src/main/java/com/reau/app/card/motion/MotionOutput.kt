@@ -98,6 +98,9 @@ internal class MotionSink(val file: File, val frameMs: Int, lengthUs: Long = MAX
     /** How far the pack is, 0 to 99. */
     val percent: Int get() = minOf(99, count * 99 / wanted)
 
+    /** Whether a picture on the screen until [endUs] would go in. */
+    fun wants(endUs: Long): Boolean = !full && count * frameUs < endUs
+
     /** How many pictures start within [us]. */
     private fun slots(us: Long): Int = minOf(MotionLimits.MAX_FRAMES.toLong(), (minOf(us, MAX_US).coerceAtLeast(0) + frameUs - 1) / frameUs).toInt()
 
@@ -106,7 +109,7 @@ internal class MotionSink(val file: File, val frameMs: Int, lengthUs: Long = MAX
      * covers one.
      */
     fun until(endUs: Long, picture: () -> MotionPicture) {
-        if (full || count * frameUs >= endUs) return
+        if (!wants(endUs)) return
         val made = picture()
         if (count == 0) {
             width = made.width

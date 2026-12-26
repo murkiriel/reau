@@ -17,13 +17,29 @@ internal class VideoFrames(private val source: File, private val kind: MotionKin
     private var emptyButWhole = false
 
     fun read(): MotionInfo? {
-        val tracks = VideoSource.tracks(source) ?: return VideoSource.refused(kind)
+        val video = readContainer(source)
+        return if (video != null) contained(video) else extracted()
+    }
+
+    private fun extracted(): MotionInfo? {
+        val found = VideoSource.tracks(source) ?: return VideoSource.refused(kind)
         // No video in it (sound alone, a still picture in boxes): the caller goes on as with a photo.
-        if (tracks.isEmpty()) return null
+        if (found.isEmpty()) return null
         val said = VideoSource.said(source)
-        run.startsWithin(VideoSource.durationUs(tracks.first().second, said))
+        run.startsWithin(VideoSource.durationUs(found.first().second, said))
+        return decoded(found.map { ExtractorTrack(source, it.first) }, said) { sought(found.first().second, said) }
+    }
+
+    /** An AVI or an FLV: its JPEG pictures by the phone's photo decoder, anything else by the video decoders (the retriever does not open these files). */
+    private fun contained(video: ContainerVideo): MotionInfo? {
+        run.startsWithin(video.durationUs)
+        if (video.codec == ContainerCodec.MJPEG) return JpegPictures(source, video, placer).read(run)
+        return decoded(listOf(ContainerTrack(source, video)), VideoSaid(video.width, video.height, 0, video.durationUs)) { null }
+    }
+
+    private fun decoded(tracks: List<VideoTrack>, said: VideoSaid, secondWay: () -> VideoTry?): MotionInfo? {
         try {
-            val best = codecs(tracks, said) ?: sought(tracks.first().second, said) ?: tries.maxByOrNull { it.info?.frames ?: 0 }
+            val best = codecs(tracks, said) ?: secondWay() ?: tries.maxByOrNull { it.info?.frames ?: 0 }
             val info = best?.info
             if (best != null && info != null) {
                 if (!best.file.renameTo(run.part)) throw WallpaperFailure(WallpaperProblem.NO_ROOM)
@@ -36,13 +52,13 @@ internal class VideoFrames(private val source: File, private val kind: MotionKin
     }
 
     /** Each track through each decoder, until one reaches the end with pictures. */
-    private fun codecs(tracks: List<Pair<Int, MediaFormat>>, said: VideoSaid): VideoTry? {
+    private fun codecs(tracks: List<VideoTrack>, said: VideoSaid): VideoTry? {
         var whole: VideoTry? = null
-        val all = tracks.asSequence().flatMap { (track, format) -> ways(track, format) }.iterator()
+        val all = tracks.asSequence().flatMap(::ways).iterator()
         while (whole == null && all.hasNext()) {
             run.watch.check()
             val (track, name, pace) = all.next()
-            val made = CodecPictures(source, run, track, name, said, placer).attempt(File(run.part.path + tries.size), pace)
+            val made = CodecPictures(run, track, name, said, placer).attempt(File(run.part.path + tries.size), pace)
             tries += made
             if (made.whole && made.info != null) whole = made
             if (made.whole && made.info == null) emptyButWhole = true
@@ -51,28 +67,10 @@ internal class VideoFrames(private val source: File, private val kind: MotionKin
     }
 
     /** The decoders to try on [track], with its pace. */
-    private fun ways(track: Int, format: MediaFormat): List<Triple<Int, String, VideoPace>> {
-        val mime = format.getString(MediaFormat.KEY_MIME) ?: return emptyList()
-        val pace = VideoSource.pace(source, track)
+    private fun ways(track: VideoTrack): List<Triple<VideoTrack, String, VideoPace>> {
+        val mime = track.format().getString(MediaFormat.KEY_MIME) ?: return emptyList()
+        val pace = VideoSource.pace(track)
         return decodersFor(mime).map { Triple(track, it, pace) }
-    }
-
-    /** The phone's own choice first, then every other decoder that says it takes [mime], the software ones among them. */
-    private fun decodersFor(mime: String): List<String> {
-        val usual = try {
-            val codec = MediaCodec.createDecoderByType(mime)
-            codec.name.also { codec.release() }
-        } catch (e: IOException) {
-            log("no decoder of the phone's choice for $mime (${e.javaClass.simpleName})")
-            null
-        } catch (e: IllegalArgumentException) {
-            log("no decoder for $mime (${e.javaClass.simpleName})")
-            null
-        }
-        val others = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
-            .filter { info -> !info.isEncoder && !info.isAlias && info.supportedTypes.any { it.equals(mime, ignoreCase = true) } }
-            .map { it.name }
-        return (listOfNotNull(usual) + others).distinct().take(MAX_DECODERS)
     }
 
     /** The second way, when no decoder went through: a seek for each picture. */
@@ -83,9 +81,25 @@ internal class VideoFrames(private val source: File, private val kind: MotionKin
         return made.takeIf { (it.info?.frames ?: 0) >= (tries.maxOf { t -> t.info?.frames ?: 0 }) }
     }
 
-    private fun log(line: String) = VideoSource.log(line)
+    companion object {
+        private const val MAX_DECODERS = 5
 
-    private companion object {
-        const val MAX_DECODERS = 5
+        /** The phone's own choice first, then every other decoder that says it takes [mime], the software ones among them. */
+        fun decodersFor(mime: String): List<String> {
+            val usual = try {
+                val codec = MediaCodec.createDecoderByType(mime)
+                codec.name.also { codec.release() }
+            } catch (e: IOException) {
+                VideoSource.log("no decoder of the phone's choice for $mime (${e.javaClass.simpleName})")
+                null
+            } catch (e: IllegalArgumentException) {
+                VideoSource.log("no decoder for $mime (${e.javaClass.simpleName})")
+                null
+            }
+            val others = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
+                .filter { info -> !info.isEncoder && !info.isAlias && info.supportedTypes.any { it.equals(mime, ignoreCase = true) } }
+                .map { it.name }
+            return (listOfNotNull(usual) + others).distinct().take(MAX_DECODERS)
+        }
     }
 }

@@ -12,8 +12,8 @@ import java.nio.ByteBuffer
 import java.util.concurrent.CancellationException
 
 /**
- * The reader of moving wallpapers: it picks by what the file's bytes are ([MotionSniff]), never by its name. GIF and animated WebP are read by REau's own code ([Animations]),
- * everything else by the phone's decoders ([VideoFrames]).
+ * The reader of moving wallpapers: it picks by what the file's bytes are ([MotionSniff]), never by its name. GIF, animated WebP and animated PNG are read by REau's own code
+ * ([Animations]), everything else by the phone's decoders ([VideoFrames]), with the AVI and FLV containers read by REau ([ContainerVideo]).
  */
 object MotionReaders : MotionDecoder {
     /** The file [picture] was asked of last, kept open. */
@@ -25,6 +25,7 @@ object MotionReaders : MotionDecoder {
             MotionKind.STILL -> null
             MotionKind.GIF -> probeOf("image/gif", Animations.gifTimes(source))
             MotionKind.WEBP -> probeOf("image/webp", Animations.webpTimes(source))
+            MotionKind.PNG -> probeOf("image/apng", PngAnimation.times(source))
             MotionKind.SEQUENCE, MotionKind.VIDEO, MotionKind.UNKNOWN -> VideoSource.probe(source, kind)
         }
     }
@@ -56,8 +57,10 @@ object MotionReaders : MotionDecoder {
     private fun peekAt(source: File): MotionPeek? = when (val kind = MotionSniff.kind(head(source))) {
         MotionKind.STILL -> null
         MotionKind.GIF -> AnimationPeek { Animations.gifScreen(source) }
-        MotionKind.WEBP -> AnimationPeek { Animations.webpScreen(source, ::webpPixels) }
-        MotionKind.SEQUENCE, MotionKind.VIDEO, MotionKind.UNKNOWN -> VideoSource.probe(source, kind)?.let { VideoPeek(source, it.width, it.height) }
+        MotionKind.WEBP -> AnimationPeek { Animations.webpScreen(source, ::stillPixels) }
+        MotionKind.PNG -> AnimationPeek { PngAnimation.screen(source, ::stillPixels) }
+        MotionKind.SEQUENCE, MotionKind.VIDEO, MotionKind.UNKNOWN -> ContainerPeek.of(source)
+            ?: VideoSource.probe(source, kind)?.let { VideoPeek(source, it.width, it.height) }
     }
 
     @Synchronized
@@ -91,7 +94,8 @@ object MotionReaders : MotionDecoder {
     private fun read(source: File, run: MotionRun, placer: MotionPlacer): MotionInfo? = when (val kind = MotionSniff.kind(head(source))) {
         MotionKind.STILL -> null
         MotionKind.GIF -> Animations.gif(source, placer, run)
-        MotionKind.WEBP -> Animations.webp(source, placer, run, ::webpPixels)
+        MotionKind.WEBP -> Animations.webp(source, placer, run, ::stillPixels)
+        MotionKind.PNG -> PngAnimation.read(source, placer, run, ::stillPixels)
         MotionKind.SEQUENCE, MotionKind.VIDEO, MotionKind.UNKNOWN -> VideoFrames(source, kind, run, placer).read()
     }
 
@@ -122,9 +126,10 @@ object MotionReaders : MotionDecoder {
         head.copyOf(n)
     }
 
-    private fun webpPixels(webp: ByteArray, width: Int, height: Int): IntArray? {
+    /** A frame of a WebP or of a PNG, a still picture of its own. */
+    private fun stillPixels(picture: ByteArray, width: Int, height: Int): IntArray? {
         val bitmap = try {
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(webp))) { decoder, info, _ ->
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(picture))) { decoder, info, _ ->
                 // The bitstream has a size of its own: one that is not the box's is a damaged file.
                 if (info.size.width != width || info.size.height != height) throw IOException("a frame of another size")
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE

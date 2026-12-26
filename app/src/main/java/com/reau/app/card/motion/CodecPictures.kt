@@ -1,22 +1,20 @@
 package com.reau.app.card.motion
 
 import android.media.MediaCodec
-import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.os.Build
 import android.os.SystemClock
 import java.io.File
 
-/** One track of [source] through the decoder [name], its frames one after the other into [GlPictures]. Used once. */
+/** One video [track] through the decoder [name], its frames one after the other into [GlPictures]. Used once. */
 internal class CodecPictures(
-    private val source: File,
     private val run: MotionRun,
-    private val track: Int,
+    private val track: VideoTrack,
     private val name: String,
     private val said: VideoSaid,
     private val placer: MotionPlacer,
 ) {
-    private val format = VideoSource.extracting(source) { it.getTrackFormat(track) }
+    private val format = track.format()
     private val durationUs = VideoSource.durationUs(format, said)
     private val rotation = if (format.containsKey(ROTATION)) format.getInteger(ROTATION) else said.rotation
 
@@ -26,8 +24,8 @@ internal class CodecPictures(
         val frames = Frames(sink, pace)
         val whole = try {
             // Some containers (a transport stream) do not go back to a whole picture before the start: then the reading is from the beginning.
-            val sought = run.startUs > 0 && VideoSource.extracting(source) { x -> atWholeBefore(x, frames.originUs).also { if (it) decode(x, frames) } }
-            if (!sought) VideoSource.extracting(source) { x -> decode(x.apply { selectTrack(track) }, frames) }
+            val sought = run.startUs > 0 && track.samples { x -> x.seekToWhole(frames.originUs + run.startUs).also { if (it) decode(x, frames) } }
+            if (!sought) track.samples { x -> decode(x, frames) }
             true
         } catch (e: Exception) {
             VideoSource.passUp(e)
@@ -44,15 +42,8 @@ internal class CodecPictures(
         VideoTry(file, info, whole)
     }
 
-    /** Takes [extractor] to the whole picture before the excerpt's start (the frames on the way are decoded and go past); false when it did not land on one. */
-    private fun atWholeBefore(extractor: MediaExtractor, originUs: Long): Boolean {
-        extractor.selectTrack(track)
-        val wanted = originUs + run.startUs
-        extractor.seekTo(wanted, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-        return extractor.sampleTime in 0..wanted && extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0
-    }
-
-    private fun decode(extractor: MediaExtractor, frames: Frames) {
+    private fun decode(samples: VideoSamples, frames: Frames) {
+        frames.times = samples.shownTimes()
         val codec = MediaCodec.createByCodecName(name)
         val gl = GlPictures()
         try {
@@ -64,20 +55,20 @@ internal class CodecPictures(
             }
             codec.configure(format, gl.surface, null, 0)
             codec.start()
-            pump(extractor, codec, gl, frames)
+            pump(samples, codec, gl, frames)
         } finally {
             codec.release()
             gl.close()
         }
     }
 
-    private fun pump(extractor: MediaExtractor, codec: MediaCodec, gl: GlPictures, frames: Frames) {
+    private fun pump(samples: VideoSamples, codec: MediaCodec, gl: GlPictures, frames: Frames) {
         val info = MediaCodec.BufferInfo()
         var fed = false
         var progressMs = SystemClock.elapsedRealtime()
         while (!frames.ended) {
             run.watch.check()
-            if (!fed) fed = feed(extractor, codec)
+            if (!fed) fed = feed(samples, codec)
             val out = codec.dequeueOutputBuffer(info, WAIT_US)
             if (out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) frames.measure(codec.outputFormat, gl)
             if (out >= 0) {
@@ -89,23 +80,26 @@ internal class CodecPictures(
     }
 
     /** Hands the decoder the next samples it has room for; true when the file has no more. */
-    private fun feed(extractor: MediaExtractor, codec: MediaCodec): Boolean {
+    private fun feed(samples: VideoSamples, codec: MediaCodec): Boolean {
         while (true) {
             val index = codec.dequeueInputBuffer(0)
             if (index < 0) return false
-            val size = extractor.readSampleData(checkNotNull(codec.getInputBuffer(index)), 0)
+            val size = samples.read(checkNotNull(codec.getInputBuffer(index)))
             if (size < 0) {
                 codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                 return true
             }
-            codec.queueInputBuffer(index, 0, size, extractor.sampleTime, 0)
-            extractor.advance()
+            codec.queueInputBuffer(index, 0, size, samples.timeUs, 0)
+            samples.advance()
         }
     }
 
     /** What comes out of the decoder, sampled by its times into [sink]. */
     private inner class Frames(private val sink: MotionSink, pace: VideoPace) {
         val originUs = pace.originUs
+
+        /** The times of the pictures that come out, in turn, when the container has none of its own to show them by ([VideoSamples.shownTimes]). */
+        var times: LongIterator? = null
         var sizes: MotionGeometry.Sizes? = null
             private set
         var cut = false
@@ -138,7 +132,8 @@ internal class CodecPictures(
             val last = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
             if (info.size > 0) {
                 if (sizes == null) measure(codec.outputFormat, gl)
-                val now = maxOf(info.presentationTimeUs - originUs, lastUs)
+                val told = times?.takeIf { it.hasNext() }?.nextLong() ?: info.presentationTimeUs
+                val now = maxOf(told - originUs, lastUs)
                 if (count > 0) show(now, gl)
                 cut = sink.full || ++count > MAX_SOURCE_FRAMES
                 if (cut) {

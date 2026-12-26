@@ -14,8 +14,7 @@ class MotionSniffTest {
         for (still in listOf(
             "\u00FF\u00D8\u00FF\u00E0 jfif", "BM bitmap", "II*\u0000 raw", "MM\u0000* raw", "\u0089PNG\r\n IHDR IDAT",
             "RIFF\u0000\u0000\u0000\u0000WEBPVP8 ...........", "RIFF\u0000\u0000\u0000\u0000WEBPVP8X\n\u0000\u0000\u0000\u0010....",
-            // An animated PNG is not read as a moving picture: it is its first picture, as a photo.
-            "\u0089PNG\r\n IHDR acTL IDAT", "\u0000\u0000\u0000\u0018ftypheic....", "\u0000\u0000\u0000\u0018ftypmif1....", "\u0000\u0000\u0000\u0018ftypavif....", "ab", "",
+            "\u0000\u0000\u0000\u0018ftypheic....", "\u0000\u0000\u0000\u0018ftypmif1....", "\u0000\u0000\u0000\u0018ftypavif....", "ab", "",
         )) assertFalse(still, MotionSniff.mayMove(head(still)))
     }
 
@@ -26,6 +25,21 @@ class MotionSniffTest {
             "\u0000\u0000\u0000\u0018ftypisom....", "\u0000\u0000\u0000\u0014ftypqt  ....", "\u0000\u0000\u0000\u0018ftyphevc....", "\u001AE\u00DF\u00A3 matroska",
             "RIFF\u0000\u0000\u0000\u0000AVI LIST", "FLV\u0001....", "something else",
         )) assertTrue(moving, MotionSniff.mayMove(head(moving)))
+    }
+
+    private fun png(vararg chunks: Pair<String, Int>) = chunks.fold(head("\u0089PNG\r\n\u001A\n")) { bytes, (name, size) ->
+        bytes + byteArrayOf(0, 0, (size shr 8).toByte(), size.toByte()) + head(name) + ByteArray(size + 4)
+    }
+
+    @Test
+    fun `a png moves when it says so before its picture data`() {
+        assertTrue(MotionSniff.mayMove(png("IHDR" to 13, "acTL" to 8, "IDAT" to 100)))
+        assertTrue("after a colour profile", MotionSniff.mayMove(png("IHDR" to 13, "iCCP" to 3_000, "acTL" to 8, "IDAT" to 10)))
+        assertFalse("a still one", MotionSniff.mayMove(png("IHDR" to 13, "iCCP" to 3_000, "IDAT" to 10_000)))
+        assertFalse("acTL after the data is no animation", MotionSniff.mayMove(png("IHDR" to 13, "IDAT" to 10, "acTL" to 8)))
+        assertFalse("a short one", MotionSniff.mayMove(png("IHDR" to 13)))
+        val long = png("IHDR" to 13, "iCCP" to 5_000).copyOf(MotionSniff.HEAD_BYTES)
+        assertTrue("the head does not say: the reader looks", MotionSniff.mayMove(long))
     }
 
     @Test

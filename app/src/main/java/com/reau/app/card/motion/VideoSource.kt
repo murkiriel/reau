@@ -53,12 +53,11 @@ internal object VideoSource {
     }
 
     /** The pace of [track], from the times of its first samples. */
-    fun pace(source: File, track: Int): VideoPace = extracting(source) { x ->
-        x.selectTrack(track)
+    fun pace(track: VideoTrack): VideoPace = track.samples { x ->
         val times = mutableListOf<Long>()
-        while (times.size < PACE_SAMPLES && x.sampleTime >= 0) {
-            times += x.sampleTime
-            if (!x.advance()) break
+        while (times.size < PACE_SAMPLES && x.timeUs >= 0) {
+            times += x.timeUs
+            x.advance()
         }
         VideoPace(times.minOrNull() ?: 0L, MotionPace.frameMs(MotionPace.usualUs(times)))
     }
@@ -80,7 +79,9 @@ internal object VideoSource {
     fun <T> refused(kind: MotionKind): T? = if (kind == MotionKind.VIDEO) throw WallpaperFailure(WallpaperProblem.UNSUPPORTED) else null
 
     /** What the video is, without decoding any of it; null when there is no video in it. */
-    fun probe(source: File, kind: MotionKind): MotionProbe? {
+    fun probe(source: File, kind: MotionKind): MotionProbe? = readContainer(source)?.let(::probeOf) ?: probeTracks(source, kind)
+
+    private fun probeTracks(source: File, kind: MotionKind): MotionProbe? {
         val tracks = tracks(source) ?: return refused(kind)
         val format = tracks.firstOrNull()?.second ?: return null
         val said = said(source)
