@@ -14,24 +14,7 @@ enum class AaScreen { MENU, NAV, APPS, UNKNOWN }
 
 /** The one watcher of the process, fed by the picture's looks and by the inputs sent to Android Auto, and read by the projection. */
 object AaScreens {
-    /**
-     * The automatic crop was switched on again and the picture has not said the screen yet: the screen whose crop is shown meanwhile, the last one read
-     * in this session ([watch]); null otherwise.
-     */
-    val cropHeld = MutableStateFlow<AaScreen?>(null)
-
-    // Once the watch reads the picture again, a hold set by the switch is for the last screen read in this Android Auto session; with none read there is
-    // no hold, so the crop is the one a session starts with.
-    val watch = AaScreenWatch(
-        onUnpinned = { last -> if (cropHeld.value != null) cropHeld.value = last.takeUnless { it == AaScreen.UNKNOWN } },
-    ) { com.reau.app.data.RideDiagnostics.log("aa-screen", it) }
-
-    /** The last of the MEDIA and NAVIGATION keys sent to Android Auto, by any path, since it started; null before one ([SwapMapMusic]). */
-    @Volatile var lastAppKey: Int? = null
-        private set
-
-    /** The screen whose crop is on the glass: the one shown, or, while it is not known yet, the one held ([cropHeld]). */
-    fun cropScreen(): AaScreen = watch.crop.value.let { if (it == AaScreen.UNKNOWN) cropHeld.value ?: it else it }
+    val watch = AaScreenWatch { com.reau.app.data.RideDiagnostics.log("aa-screen", it) }
 
     /** An input was sent to Android Auto (AaReceiver.sendInput). */
     fun inputSent() {
@@ -76,7 +59,6 @@ object AaScreens {
      * (select, Home, Navigation, Media, Phone).
      */
     fun keySent(keycode: Int, nowMs: Long = android.os.SystemClock.elapsedRealtime()) {
-        if (keycode == ServiceDiscoveryResponse.KEY_MEDIA || keycode == ServiceDiscoveryResponse.KEY_NAVIGATION) lastAppKey = keycode
         when (keycode) {
             ServiceDiscoveryResponse.KEY_ENTER -> selectSent()
             ServiceDiscoveryResponse.KEY_HOME -> homeSent()
@@ -88,9 +70,6 @@ object AaScreens {
 
     /** Android Auto's side of the projection stopped (LiveSides); [projectionStarting] is the start. */
     fun projection(on: Boolean) {
-        // The one screen of the automatic crop off is the projection's: the next start says it again, from the settings of then.
-        if (!on) watch.pin(null)
-        if (!on) cropHeld.value = null
         if (!on) watch.forget()
         // The next session starts from nothing: a screen left over from this one (the menu, say) must not shape its first moments.
         if (!on) watch.reset()
@@ -102,8 +81,6 @@ object AaScreens {
      * picture, and a look of it marks the start of the first moments (`FIRST_LOOKS_MS`): the next projection's 3 s shrank to 0 to 1.3 s.
      */
     fun projectionStarting() {
-        lastAppKey = null
-        cropHeld.value = null
         watch.forget()
         watch.reset()
     }
@@ -113,8 +90,6 @@ object AaScreens {
  * The screen shown, said by the picture ([look]) and by the keys sent ([homeSent], [selectSent]); an unsure look keeps the last screen. Each
  * change is said once through [say], for the ride log.
  *
- * With the automatic crop off ([pin]) there is one screen for everything, the map's: no look and no key changes it until it is on again.
- *
  * The app in front ([app]: Spotify, another app, none for the map and the menu, or unknown) is said by the same looks, with the same waits, on the side: the screen
  * never reads it (Spotify and the other apps are both [AaScreen.APPS], with the same crop), and it only appears in the ride log.
  *
@@ -123,7 +98,7 @@ object AaScreens {
  * and the looks as the bar left them, says it.
  */
 @Suppress("TooManyFunctions") // one entry per input and per look, the same for the screen and, while the side bar has a say, for the crop's watch
-class AaScreenWatch(private val onUnpinned: (lastRead: AaScreen) -> Unit = {}, private val say: (String) -> Unit) {
+class AaScreenWatch(private val say: (String) -> Unit) {
     private val current = MutableStateFlow(AaScreen.UNKNOWN)
     val screen: StateFlow<AaScreen> = current.asStateFlow()
 
@@ -142,9 +117,6 @@ class AaScreenWatch(private val onUnpinned: (lastRead: AaScreen) -> Unit = {}, p
      */
     @Volatile var lastKnown = AaScreen.UNKNOWN
         private set
-
-    // The last crop the picture or the keys said in this Android Auto session, never the one screen of the automatic crop off ([pin]); [forget].
-    private var lastRead = AaScreen.UNKNOWN
 
     // The watch of the crop while the side bar has a say (null otherwise): a copy of this one, made at the bar's first word.
     private var byBar: AaScreenWatch? = null
@@ -179,36 +151,9 @@ class AaScreenWatch(private val onUnpinned: (lastRead: AaScreen) -> Unit = {}, p
     private var appKeyMs = APP_KEY_NONE
     private var appKeyWhat = ""
 
-    // The one screen of the automatic crop off ([pin]); null: the picture and the keys say the screen.
-    private var pinned: AaScreen? = null
-
-    /**
-     * Counts the turns of [pin]. A listener of the picture's looks keeps the count it was made with and hands it to [look], so a look that was being
-     * read when the automatic crop was switched off (and maybe on again) is dropped.
-     */
-    @Volatile var epoch = 0
-        private set
-
-    /**
-     * The automatic crop off ([screen], the map's in the app, taken for everything) or on again (null). Either way what was seen and waited for is
-     * forgotten; on again the screen is not known until the picture says it, with no wait for a session's first moments (the picture is a live one).
-     * Off, the app in front is none for the map and another app for the rest: never Spotify, which only the picture tells.
-     */
-    @Synchronized
-    fun pin(screen: AaScreen?) {
-        if (screen == pinned) return
-        byBar = null
-        pinned = screen
-        epoch++
-        reset()
-        listening = screen == null
-        if (screen == null) onUnpinned(lastRead)
-    }
-
     /** The Android Auto session is over, or a new one starts: no screen of it has been read. */
     @Synchronized
     fun forget() {
-        lastRead = AaScreen.UNKNOWN
         lastKnown = AaScreen.UNKNOWN
     }
 
@@ -223,18 +168,14 @@ class AaScreenWatch(private val onUnpinned: (lastRead: AaScreen) -> Unit = {}, p
         firstLookMs = 0L
         listening = false
         appKeyMs = APP_KEY_NONE
-        current.value = pinned ?: AaScreen.UNKNOWN
+        current.value = AaScreen.UNKNOWN
         pendingApps.value = false
         appLooks.restart()
-        currentApp.value = when (pinned) {
-            null -> AaApp.UNKNOWN
-            AaScreen.NAV -> AaApp.NONE
-            else -> AaApp.OTHER
-        }
+        currentApp.value = AaApp.UNKNOWN
         publishCrop()
     }
 
-    /** The side bar has no say any more (its switch off): the crop is [screen]'s again at once, and the bar's side is not known. */
+    /** The side bar has no say any more (Android Auto under 18.3): the crop is [screen]'s again at once, and the bar's side is not known. */
     @Synchronized
     fun barOff() {
         byBar = null
@@ -246,7 +187,6 @@ class AaScreenWatch(private val onUnpinned: (lastRead: AaScreen) -> Unit = {}, p
         val crop = byBar?.current?.value ?: current.value
         cropped.value = crop
         if (current.value != AaScreen.UNKNOWN) lastKnown = current.value
-        if (pinned == null && crop != AaScreen.UNKNOWN) lastRead = crop
     }
 
     /**
@@ -260,7 +200,6 @@ class AaScreenWatch(private val onUnpinned: (lastRead: AaScreen) -> Unit = {}, p
      */
     @Synchronized
     fun selectSent(nowMs: Long = 0L, rail: AaRail.Slot? = null) {
-        if (pinned != null) return
         byBar?.selectSent(nowMs, rail)
         select(nowMs, rail)
         publishCrop()
@@ -285,7 +224,6 @@ class AaScreenWatch(private val onUnpinned: (lastRead: AaScreen) -> Unit = {}, p
      */
     @Synchronized
     fun homeSent(nowMs: Long = 0L) {
-        if (pinned != null) return
         menuSeenMs = nowMs
         byBar?.homeSent(nowMs)
         home(nowMs)
@@ -312,7 +250,6 @@ class AaScreenWatch(private val onUnpinned: (lastRead: AaScreen) -> Unit = {}, p
      */
     @Synchronized
     fun navSent(nowMs: Long = 0L) {
-        if (pinned != null) return
         byBar?.navSent(nowMs)
         appKeyMs = APP_KEY_NONE
         if (current.value == AaScreen.NAV) return
@@ -332,7 +269,6 @@ class AaScreenWatch(private val onUnpinned: (lastRead: AaScreen) -> Unit = {}, p
      */
     @Synchronized
     fun appSent(nowMs: Long = 0L, what: String = "Media") {
-        if (pinned != null) return
         byBar?.appSent(nowMs, what)
         val settled = nowMs + PictureGate.SETTLE_MS
         picture.holdMaps(settled)
@@ -351,7 +287,6 @@ class AaScreenWatch(private val onUnpinned: (lastRead: AaScreen) -> Unit = {}, p
      * What Android Auto's picture looks like at [nowMs] ([PictureLook]); the screen it changed to, or null. The first [FIRST_LOOKS_MS] of a
      * session are not read (a loading screen is no screen). Each change, and the first look that agrees with the screen, is said with what it saw.
      * [seen]: which app the net called the picture when it is an app's ([AaApp.of]); it only tells [app], the screen does not read it.
-     * [since]: the [epoch] its listener was made in; a look of an earlier one is dropped, as every look is with the automatic crop off ([pin]).
      * [bar]: the same look as the side bar left it ([com.reau.app.video.BarLook.join]), for [crop] alone; null while the bar has no say. [appsByBar]: [bar] is an
      * app's only because the bar said the screen is not the map. The bar does not tell the menu from an app, and the net often reads the menu as a map, so over
      * the menu such a look is an unsure one until [BAR_MENU_HOLD_MS] have passed since the net itself last saw the menu.
@@ -363,12 +298,10 @@ class AaScreenWatch(private val onUnpinned: (lastRead: AaScreen) -> Unit = {}, p
         told: PictureLook.Kind,
         nowMs: Long,
         seen: AaApp = AaApp.UNKNOWN,
-        since: Int = epoch,
         bar: PictureLook.Kind? = null,
         appsByBar: Boolean = false,
         atRight: Boolean? = null,
     ): AaScreen? {
-        if (pinned != null || since != epoch) return null
         if (atRight != null) barAtRight = atRight
         if (told == PictureLook.Kind.MENU) menuSeenMs = nowMs
         if (bar == null) {

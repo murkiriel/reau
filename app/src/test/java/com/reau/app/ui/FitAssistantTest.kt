@@ -199,7 +199,7 @@ class FitAssistantTest {
 
     @Test
     fun `it says what is in the way, no navigation on the screen and a density nobody measured`() {
-        assertTrue(card.contains("val missing = FitAssistant.navigationNote(s, screen)\n        if (missing != null && state.step != FitAssistant.Step.END) Note(stringResource(missing), \"fit_assistant_no_nav\")"))
+        assertTrue(card.contains("val missing = FitAssistant.navigationNote(screen)\n        if (missing != null && state.step != FitAssistant.Step.END) Note(stringResource(missing), \"fit_assistant_no_nav\")"))
         assertTrue(card.contains("if (!FitAssistant.densityMeasured(s) && state.step == FitAssistant.Step.START) {"))
         assertTrue(card.contains("stringResource(R.string.fit_assistant_density, s.density, FitDefaults.MEASURED_DENSITY)"))
     }
@@ -256,14 +256,10 @@ class FitAssistantTest {
     }
 
     @Test
-    fun `with the automatic crop off the note asks for the navigation's tab, only with the others chosen`() {
-        val on = com.reau.app.settings.REauSettings()
-        val off = on.copy(autoCrop = false)
-        val apps = off.copy(fixedCrop = com.reau.app.settings.FixedCrop.APPS)
-        val none = null
-        assertEquals(com.reau.app.R.string.fit_assistant_no_nav, FitAssistant.navigationNote(on, com.reau.app.aa.AaScreen.APPS))
-        assertEquals(none, FitAssistant.navigationNote(on, com.reau.app.aa.AaScreen.NAV))
-        assertEquals(none, FitAssistant.navigationNote(off, com.reau.app.aa.AaScreen.APPS))
-        assertEquals(com.reau.app.R.string.fit_assistant_pick_nav, FitAssistant.navigationNote(apps, com.reau.app.aa.AaScreen.NAV))
+    fun `the note says the navigation's crop is not in sight on any screen but the map`() {
+        for (screen in com.reau.app.aa.AaScreen.entries - com.reau.app.aa.AaScreen.NAV) {
+            assertEquals(com.reau.app.R.string.fit_assistant_no_nav, FitAssistant.navigationNote(screen))
+        }
+        assertEquals(null, FitAssistant.navigationNote(com.reau.app.aa.AaScreen.NAV))
     }
 }

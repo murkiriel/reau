@@ -1,12 +1,9 @@
 package com.reau.app.video
 
-import com.reau.app.settings.REauSettings
-
 /**
- * Whether the side bar has its say in this Android Auto session, and with it who reads the picture ([BarJudge.on]): only with "Trocar o recorte
- * automaticamente" on and Android Auto 18.3 or newer installed ([hasSideBar]). Otherwise the
- * picture is read by [ScreenNet] alone, as before the bar. Android Auto updates itself, so its version is read at each session ([read]), never at a look; the
- * rider's switch counts at once ([on]). [installed] is the phone's answer; one that throws is an unknown version.
+ * Whether the side bar has its say in this Android Auto session, and with it who reads the picture ([BarJudge.on]): only with Android Auto 18.3 or
+ * newer installed ([hasSideBar]). Otherwise the picture is read by [ScreenNet] alone, as before the bar. Android Auto updates itself, so its version is
+ * read at each session ([read]), never at a look. [installed] is the phone's answer; one that throws is an unknown version.
  */
 class BarChoice(private val installed: () -> String?) {
     @Volatile private var version: String? = null
@@ -16,30 +13,28 @@ class BarChoice(private val installed: () -> String?) {
         version = runCatching(installed).getOrNull()
     }
 
-    /** Whether the bar and its net read, with the switch as it is and the version last [read]. */
-    fun on(autoCrop: Boolean): Boolean = autoCrop && hasSideBar(version)
+    /** Whether the bar and its net read, with the version last [read]. */
+    fun on(): Boolean = hasSideBar(version)
 
     /**
-     * The switch in force reaches the judge ([judge]; [barOff] when the bar has no say) and, with [say], the ride log gets the session's line. Followed from the service's thread and from Android
-     * Auto's: one at a time, the settings ([settings]; none, nothing happens) read inside, so a caller that waited its turn does not put back what was in force before.
+     * The version's word reaches the judge ([judge]; [barOff] when the bar has no say) and, with [say], the ride log gets the session's line. Followed from the service's thread and from Android
+     * Auto's: one at a time, the version looked at inside, so a caller that waited its turn does not put back what was in force before.
      */
     @Synchronized
-    fun follow(settings: () -> REauSettings?, judge: (Boolean) -> Unit, barOff: () -> Unit, say: ((String) -> Unit)?) {
-        val now = settings() ?: return
-        val reads = on(now.autoCrop)
+    fun follow(judge: (Boolean) -> Unit, barOff: () -> Unit, say: ((String) -> Unit)?) {
+        val reads = on()
         judge(reads)
         if (!reads) barOff()
-        say?.invoke(line(now.autoCrop))
+        say?.invoke(line())
     }
 
     /** The ride log's line of a session: the version, which net reads and whether the bar has a say, with why not. */
-    fun line(autoCrop: Boolean): String {
+    fun line(): String {
         val said = version?.take(VERSION_CHARS) ?: "unknown"
-        val how = when {
-            !autoCrop -> "the picture is not read (automatic crop off), the side bar has no say"
-            on(autoCrop) ->
-                "the side bar has a say (where it says not a map, its net ${ScreenNetBar.MODEL} reads; where it is not recognised, the net of before)"
-            else -> "the net of before reads the picture, the side bar has no say (Android Auto under 18.3 or unknown)"
+        val how = if (on()) {
+            "the side bar has a say (where it says not a map, its net ${ScreenNetBar.MODEL} reads; where it is not recognised, the net of before)"
+        } else {
+            "the net of before reads the picture, the side bar has no say (Android Auto under 18.3 or unknown)"
         }
         return "aa-screen: Android Auto $said, $how"
     }

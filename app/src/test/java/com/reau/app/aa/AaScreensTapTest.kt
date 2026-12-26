@@ -97,7 +97,7 @@ class AaScreensTapTest {
     }
 
     @Test
-    fun `the side is forgotten with the session, with the bar switched off, and a look of before the session says nothing`() {
+    fun `the side is forgotten with the session, with the bar left without a say`() {
         val watch = AaScreens.watch
         for (forget in listOf<() -> Unit>({ AaScreens.projection(false) }, { AaScreens.projectionStarting() }, { watch.barOff() })) {
             watch.look(PictureLook.Kind.MAP, 9_000, atRight = true)
@@ -105,8 +105,6 @@ class AaScreensTapTest {
             forget()
             assertNull(watch.barAtRight)
         }
-        watch.look(PictureLook.Kind.MAP, 9_000, since = watch.epoch - 1, atRight = true)
-        assertNull(watch.barAtRight)
     }
 
     @Test

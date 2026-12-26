@@ -5,18 +5,15 @@ import com.reau.app.video.FrameFit
 import com.reau.app.video.LiveZoom
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
-import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * What the compositor is given: the fit on the glass, with the joystick's zoom over it on the map. The one asked for last wins ([remap], [changed]).
- * While [held] (the automatic crop just switched on again, [com.reau.app.aa.AaScreens.cropHeld]) and the picture has not said the screen, only the fit made for
- * that crop ([changed], [arrived]). The fit for Android Auto's new session waits here ([await]) and goes to the glass when that session is up
+ * The fit for Android Auto's new session waits here ([await]) and goes to the glass when that session is up
  * ([takeAwaited], [arrived]); one asked for after it takes its place. No lock: the callers are on several threads, the video's among them.
  */
 internal class ShownFit(
     private val zoom: LiveZoom,
     private val screen: () -> AaScreen,
-    private val held: MutableStateFlow<AaScreen?>,
     private val place: (FrameFit.Mapping) -> Unit,
 ) {
     /** The fits, without the zoom: on the glass, for the session asked for ([next]) and for the one taken and not yet placed ([now]). */
@@ -33,14 +30,13 @@ internal class ShownFit(
     }
 
     fun remap(mapping: FrameFit.Mapping) {
-        if (!open()) return
         ask(mapping)
         show()
     }
 
     /** The fit on the glass placed again: the zoom stepped, or the screen was taken with no change told. One that waits for a session stays waiting. */
     fun again() {
-        if (fits.get().glass != null && open()) show()
+        if (fits.get().glass != null) show()
     }
 
     /** [mapping] is for Android Auto's next session: nothing goes to the glass until it is up, and it counts over every fit asked for before. */
@@ -48,20 +44,15 @@ internal class ShownFit(
         fits.updateAndGet { it.copy(next = mapping) }
     }
 
-    /** The rider changed the fit: placed now, held or not. */
-    fun changed(mapping: FrameFit.Mapping) {
-        ask(mapping)
-        open()
-        show()
-    }
+    /** The rider changed the fit: placed now. */
+    fun changed(mapping: FrameFit.Mapping) = remap(mapping)
 
     /**
-     * The session now up ([takeAwaited]) gets its fit, placed held or not: the one taken for it, or the one asked for since, so [mapping] arriving late
+     * The session now up ([takeAwaited]) gets its fit, placed now: the one taken for it, or the one asked for since, so [mapping] arriving late
      * undoes nothing.
      */
     fun arrived(mapping: FrameFit.Mapping) {
         fits.updateAndGet { it.copy(glass = it.now ?: it.glass ?: mapping, now = null) }
-        open()
         show()
     }
 
@@ -73,17 +64,8 @@ internal class ShownFit(
         fits.updateAndGet { fit -> Fits(mapping, next = fit.next?.let { mapping }, now = fit.now?.let { mapping }) }
     }
 
-    /** Whether a fit that follows the screen may be placed: not while the crop is held and the picture has not said the screen. A screen said ends the hold. */
-    private fun open(): Boolean {
-        val crop = held.value ?: return true
-        if (screen() == AaScreen.UNKNOWN) return false
-        // Only the hold seen here: one set meanwhile by the switch, on another thread, is not lost.
-        held.compareAndSet(crop, null)
-        return true
-    }
-
     /**
-     * The fit on the glass to the compositor, with the zoom of the screen shown (the held one while the picture has not said it). Whoever finds that another request came
+     * The fit on the glass to the compositor, with the zoom of the screen shown. Whoever finds that another request came
      * while it was placing places again, so the last one asked stays on the glass whichever thread finishes last.
      */
     private fun show() {
@@ -91,8 +73,7 @@ internal class ShownFit(
         do {
             val seen = asks.get()
             val mapping = fits.get().glass ?: return
-            val on = screen().takeUnless { it == AaScreen.UNKNOWN } ?: held.value ?: AaScreen.UNKNOWN
-            place(zoom.applyFor(on, mapping))
+            place(zoom.applyFor(screen(), mapping))
         } while (asks.get() != seen)
     }
 }

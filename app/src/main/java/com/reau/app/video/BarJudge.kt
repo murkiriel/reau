@@ -104,7 +104,7 @@ class BarJudge(
      * Hands the last judged look to [watch], with the bar's say only if it is still [on]. Under the watch's lock, that of
      * [com.reau.app.aa.AaScreenWatch.barOff], which the service calls after switching off: a look judged before that brings no say back.
      */
-    fun tell(watch: com.reau.app.aa.AaScreenWatch, net: PictureLook.Kind, nowMs: Long, seen: com.reau.app.aa.AaApp, since: Int) {
-        synchronized(watch) { watch.look(net, nowMs, seen, since, said.takeIf { on }, appsByBar, atRight.takeIf { on }) }
+    fun tell(watch: com.reau.app.aa.AaScreenWatch, net: PictureLook.Kind, nowMs: Long, seen: com.reau.app.aa.AaApp) {
+        synchronized(watch) { watch.look(net, nowMs, seen, said.takeIf { on }, appsByBar, atRight.takeIf { on }) }
     }
 }

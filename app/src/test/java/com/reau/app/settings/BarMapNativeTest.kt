@@ -52,7 +52,7 @@ class BarMapNativeTest {
         }
         assertEquals(2, sides.split("session.ringFollowsScreen($watch.crop.value)").size - 1)
         assertTrue("val screen = $watch.crop.value\n        if (com.reau.app.video.LiveZoom" in sides)
-        for (net in listOf("screen = { $watch.screen.value }", "clearsFocusOn($watch.screen.value)", "LightScreen.wanted($watch.lastKnown)")) {
+        for (net in listOf("screen = { $watch.screen.value }", "$watch.screen.value == com.reau.app.aa.AaScreen.NAV", "LightScreen.wanted($watch.lastKnown)")) {
             assertTrue(net, net in sides)
         }
     }
@@ -60,10 +60,10 @@ class BarMapNativeTest {
     // The two tests below read the source: they are the net of the CI, which runs no emulator. The behaviour of the wiring is proven by BarWiringTest (instrumented);
     // what the calls do is BarChoiceTest's.
     @Test
-    fun `the service switches the judge, at the start and on a change of the automatic crop`() {
+    fun `the service switches the judge at the start`() {
         val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
         assertTrue("judge = { compositor.barJudge.on = it }," in sides)
-        assertTrue(sides.substringAfter("private fun followAutoCrop(").substringBefore("\n    }\n").contains("followBarMap()"))
+        assertTrue(sides.substringAfter("private fun followPicture(").substringBefore("\n    }\n").contains("followBarMap()"))
         val compositor = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
         assertTrue("barJudge.look(it, sourceW, sourceH, lookResult)" in compositor)
         assertFalse("no look goes around the judge", "PictureLook.of(" in compositor)
@@ -81,7 +81,6 @@ class BarMapNativeTest {
         assertTrue(Regex("""if \(state == AaLinkState\.ACTIVE\) \{\s+live\.applyPendingFit\(\)\s+barSession\(\)""").containsMatchIn(sides))
         val session = sides.substringAfter("private fun barSession() {").substringBefore("\n    }\n")
         assertTrue(session, Regex("""barChoice\.read\(\)\s+followBarMap\(say = true\)""").containsMatchIn(session))
-        assertTrue("the settings are read by the follower, in its turn", "settings = { tuned }," in sides)
         assertEquals("read at those two places only", 2, sides.split("barChoice.read()").size - 1)
         assertTrue("say = { line: String -> RideDiagnostics.log(\"aa-screen\", line) }.takeIf { say }," in sides)
         assertFalse("installedVersion" in File("src/main/java/com/reau/app/video/DashCompositor.kt").readText())

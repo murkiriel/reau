@@ -45,7 +45,6 @@ class BarWiringTest {
 
     @Before
     fun setUp() {
-        AaScreens.watch.pin(null)
         AaScreens.watch.reset()
         RideDiagnostics.logAndWait("test", marker)
         sides = LiveSides(

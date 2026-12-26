@@ -43,7 +43,7 @@ class BarNetConsumersTest {
     private fun look(rgba: ByteArray, times: Int, by: BarJudge = judge) = repeat(times) {
         now += 1_000L
         val kind = by.look(rgba, 800, 480, result)
-        by.tell(watch, kind, now, AaApp.of(result.screen), watch.epoch)
+        by.tell(watch, kind, now, AaApp.of(result.screen))
     }
 
     private fun musicOn(): Boolean {

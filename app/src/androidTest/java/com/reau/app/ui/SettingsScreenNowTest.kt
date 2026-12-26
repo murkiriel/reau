@@ -62,7 +62,6 @@ class SettingsScreenNowTest {
         Row("detailed_log", "Registro detalhado", "Detailed log"),
         Row("log_keep", "Apagar sozinho os mais velhos que", "Automatically delete those older than"),
         Row("no_dash_stop", "Desligar sozinho sem o painel", "Turn off by itself without the dash"),
-        Row("auto_crop", "Trocar o recorte automaticamente", "Switch the crop automatically"),
         Row("resume_after_kill", "Retomar sozinho (experimental)", "Resume by itself (experimental)"),
         Row("quiet_reaction", "Reação ao painel mudo (experimental)", "Quiet dash reaction (experimental)"),
         Row("video_pace", "Ritmo do vídeo", "Video pace"),

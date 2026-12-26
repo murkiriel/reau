@@ -176,7 +176,7 @@ class BarJudgeTest {
 
     private fun tell() {
         now += 1_000L
-        judge.tell(watch, PictureLook.Kind.MAP, now, com.reau.app.aa.AaApp.UNKNOWN, watch.epoch)
+        judge.tell(watch, PictureLook.Kind.MAP, now, com.reau.app.aa.AaApp.UNKNOWN)
     }
 
     @Test

@@ -367,8 +367,6 @@ internal class LiveSides(
         screen = { com.reau.app.aa.AaScreens.watch.screen.value },
         app = { com.reau.app.aa.AaScreens.watch.app.value },
         log = { RideDiagnostics.log("dash", it) },
-        inTurn = { tuned?.autoCrop == false },
-        lastSent = { com.reau.app.aa.AaScreens.lastAppKey },
     )
 
     // The phone's real state in the heartbeat while the rider's switch is on; `tuned` is read at each beat.
@@ -550,7 +548,7 @@ internal class LiveSides(
     private fun inStreamArea(settings: REauSettings): REauSettings = fallbackArea?.let { settings.copy(videoFrame = it.id) } ?: settings
 
     /** The fit [settings] ask for [screen], made for the area the stream really runs in. */
-    private fun fitOf(settings: REauSettings, screen: com.reau.app.aa.AaScreen = com.reau.app.aa.AaScreens.cropScreen()): FrameFit.Mapping =
+    private fun fitOf(settings: REauSettings, screen: com.reau.app.aa.AaScreen = com.reau.app.aa.AaScreens.watch.crop.value): FrameFit.Mapping =
         inStreamArea(settings).mappingFor(screen)
     private val live = Live()
 
@@ -698,7 +696,7 @@ internal class LiveSides(
     // The map's zoom from the joystick, over the fit last asked for (every remap goes through it); each change is kept and the next
     // projection starts from it.
     private val liveZoom = com.reau.app.video.LiveZoom(setup.zoomMemory)
-    private val shown = ShownFit(liveZoom, { com.reau.app.aa.AaScreens.watch.crop.value }, com.reau.app.aa.AaScreens.cropHeld) {
+    private val shown = ShownFit(liveZoom, { com.reau.app.aa.AaScreens.watch.crop.value }) {
         if (!compositor.setMapping(it)) RideDiagnostics.warn("projection", "the new fit was refused, the picture stays as it was: $it")
     }
 
@@ -947,8 +945,8 @@ internal class LiveSides(
             session.infoTitle.enabled = setup.settings.infoRing && setup.settings.infoTitle
             session.ringStepMemory = setup.ringStep
             session.ringStep = setup.ringStep?.step ?: 0
-            // Before the rings are told the screen: with the automatic crop off it is the rider's one, from the start.
-            followAutoCrop(setup.settings)
+            // Before the rings are told the screen: the bar's word, or none, is in the crop first.
+            followPicture()
             session.ringFollowsScreen(com.reau.app.aa.AaScreens.watch.crop.value)
             // The screen may have been taken just now, before the follower's first look at it: the kept zoom counts from the start.
             if (started && card == null) shown.again()
@@ -1052,23 +1050,16 @@ internal class LiveSides(
         }
         // Behind its switch, and only with Android Auto told of a touch screen.
         if (setup.card == null && setup.aaConfig.touch && setup.settings?.clearAaFocus == true) {
-            // With the automatic crop off REau does not know the map is in front, and the touch would fall on anything.
-            val onNavigation = { tuned?.clearsFocusOn(com.reau.app.aa.AaScreens.watch.screen.value) == true }
+            // On the map only: anywhere else the touch would fall on anything.
+            val onNavigation = { com.reau.app.aa.AaScreens.watch.screen.value == com.reau.app.aa.AaScreen.NAV }
             clearFocusWhenIdle(scope, focus, setup.focusIdleMs, onNavigation) { receiver?.sendInput(it) }
         }
     }
 
-    /**
-     * "Trocar o recorte automaticamente" ([REauSettings.autoCrop]): off, the screen watch takes the map for everything and nothing reads the
-     * picture (no listener: no shrunk read-back, no net); on, a listener of the looks made now, so a look of before the switch is dropped.
-     */
-    private fun followAutoCrop(settings: REauSettings) {
-        val watch = com.reau.app.aa.AaScreens.watch
-        // A projection with no Android Auto (the wallpaper) has no end that would take the pin back.
-        if (setup.card == null) watch.pin(settings.pinnedScreen)
-        if (!settings.autoCrop) com.reau.app.aa.AaScreens.cropHeld.value = null
+    /** The picture is read with a listener of its looks, and the bar's word is what the version last read says. */
+    private fun followPicture() {
         followBarMap()
-        compositor.onLook = if (settings.autoCrop) pictureLooks(watch.epoch) else null
+        compositor.onLook = pictureLooks()
     }
 
     /** An Android Auto session is up: its version is read again, as it updates itself, and the ride log says which net reads. */
@@ -1078,27 +1069,23 @@ internal class LiveSides(
     }
 
     /**
-     * The map recognised by Android Auto's side bar: nothing of it acts with the automatic crop off, nor with an Android Auto under
+     * The map recognised by Android Auto's side bar: nothing of it acts with an Android Auto under
      * 18.3 ([com.reau.app.video.BarChoice]). [say]: the ride log gets the session's line.
      */
     private fun followBarMap(say: Boolean = false) = barChoice.follow(
-        settings = { tuned },
         judge = { compositor.barJudge.on = it },
         barOff = { com.reau.app.aa.AaScreens.watch.barOff() },
         say = { line: String -> RideDiagnostics.log("aa-screen", line) }.takeIf { say },
     )
 
     /** What the picture looks like says the screen where the displays did not (a select that opened Waze, say). */
-    private fun pictureLooks(since: Int): (com.reau.app.video.PictureLook.Kind) -> Unit = { look ->
+    private fun pictureLooks(): (com.reau.app.video.PictureLook.Kind) -> Unit = { look ->
         val now = android.os.SystemClock.elapsedRealtime()
-        compositor.barJudge.tell(com.reau.app.aa.AaScreens.watch, look, now, com.reau.app.aa.AaApp.of(compositor.lookedScreen), since)
+        compositor.barJudge.tell(com.reau.app.aa.AaScreens.watch, look, now, com.reau.app.aa.AaApp.of(compositor.lookedScreen))
     }
 
-    /** The ride log's line of the automatic crop: at the start of each projection and at each change. */
-    private fun sayAutoCrop(settings: REauSettings) {
-        val one = settings.fixedCrop.takeUnless { settings.autoCrop }?.let { "off, one crop for every screen: ${it.name.lowercase()}" }
-        RideDiagnostics.log("aa-screen", "aa-screen: automatic crop ${one ?: "on, the picture says the screen"}")
-    }
+    /** The ride log's line of the automatic crop, at the start of each projection. */
+    private fun sayAutoCrop() = RideDiagnostics.log("aa-screen", "aa-screen: automatic crop on, the picture says the screen")
 
     /**
      * The name of what [press] did goes to the title of the dash's gold band ([DashSession.echoAction]), and, when the tap is the first of a
@@ -1168,12 +1155,7 @@ internal class LiveSides(
         compositor.awaitNewPicture()
         com.reau.app.aa.AaScreens.projectionStarting()
         running.start()
-        // The end of the projection before took the rider's one screen with it ([com.reau.app.aa.AaScreens.projection]).
-        tuned?.let {
-            com.reau.app.aa.AaScreens.watch.pin(it.pinnedScreen)
-            if (!it.autoCrop) shown.again()
-            sayAutoCrop(it)
-        }
+        if (tuned != null) sayAutoCrop()
     }
 
     override fun stopAndroidAuto() {
@@ -1853,13 +1835,6 @@ internal class LiveSides(
             tuned = settings
             val steps = LiveTuning.steps(before, settings, wallpaper)
             if (steps.isNotEmpty()) RideDiagnostics.log("projection", "settings changed while running: ${steps.joinToString()}")
-            // Before the fit: the new one is made for the screen in force from now.
-            if (LiveTuning.Step.AUTO_CROP in steps) {
-                // On again: the crop on the glass stays until the picture says the screen, not the apps' for a screen not known yet.
-                if (settings.autoCrop) com.reau.app.aa.AaScreens.cropHeld.value = before.fixedCrop.screen
-                followAutoCrop(settings)
-                sayAutoCrop(settings)
-            }
             if (LiveTuning.Step.REFIT in steps) shown.changed(fitOf(settings))
             // A burst of changes opens one session, [SessionSettle.IN_USE_MS] after the last, with its values.
             if (LiveTuning.Step.NEW_ANDROID_AUTO_SESSION in steps) {

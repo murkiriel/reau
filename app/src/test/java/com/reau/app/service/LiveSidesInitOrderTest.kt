@@ -158,7 +158,6 @@ class LiveSidesInitOrderTest {
      * writes itself (`started`, `receiver`, `joystick`) comes before it launches anything. `web` is null until the init block makes the server, and its readers take a null (`_init_`, `Live`).
      */
     private val liveExcused = mapOf(
-        "swapMapMusic" to setOf("tuned"),
         "session" to setOf("tuned", "appContext", "navSpeed"),
         "aaNudge" to setOf("receiver"),
         // The loop it starts reads these three, declared just above the init block.
@@ -192,7 +191,7 @@ class LiveSidesInitOrderTest {
     fun `nothing the constructor of LiveSides runs or starts reads a property before it is written`() {
         val found = check(LiveSides::class.java, liveExcused)
         val followed = found.followed.joinToString("\n")
-        assertTrue("the init's calls were read", "followAutoCrop" in followed && found.writtenHere.size > 20)
+        assertTrue("the init's calls were read", "followPicture" in followed && found.writtenHere.size > 20)
         // A lambda, a method of an inner class and the body of a `by lazy`: the three things the first test did not follow.
         for (kind in listOf("\$lambda", "LiveSides\$Live.newLoop", "webPage")) assertTrue("$kind was followed:\n$followed", kind in followed)
         assertEquals(emptyList<String>(), found.tooSoon)
