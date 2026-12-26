@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
@@ -251,11 +252,12 @@ private fun TrimControls(source: String, trim: WallpaperTrim, onTrim: (Wallpaper
             }
         }
     }
+    // The ends of both bars are at the screen's edge, where the phone's back gesture would take the drag and discard the video.
     val handles = stringResource(R.string.wallpaper_cut_range)
     RangeSlider(
         trim.startMs.toFloat()..trim.endMs.toFloat(),
         { onTrim(trim.ranged(it.start.toLong(), it.endInclusive.toLong())) },
-        Modifier.semantics { contentDescription = handles }.testTag("wallpaper_cut_range"),
+        Modifier.systemGestureExclusion().semantics { contentDescription = handles }.testTag("wallpaper_cut_range"),
         valueRange = 0f..trim.totalMs.toFloat(),
     )
     TrimSteps(R.string.wallpaper_cut_start, R.string.wallpaper_cut_start_earlier, R.string.wallpaper_cut_start_later, "wallpaper_cut_start") {
@@ -269,7 +271,7 @@ private fun TrimControls(source: String, trim: WallpaperTrim, onTrim: (Wallpaper
         Text(move, style = MaterialTheme.typography.bodySmall)
         Slider(
             trim.startMs.toFloat(), { onTrim(trim.movedTo(it.toLong())) },
-            Modifier.semantics { contentDescription = move }.testTag("wallpaper_cut_move"),
+            Modifier.systemGestureExclusion().semantics { contentDescription = move }.testTag("wallpaper_cut_move"),
             valueRange = 0f..(trim.totalMs - trim.lengthMs).toFloat(),
         )
     }
