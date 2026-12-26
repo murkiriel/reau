@@ -19713,7 +19713,7 @@ MUTATIONS += [
     (_GS + "a falha do disco escapa", _GSF, "} catch (e: IOException) {", "} catch (e: java.util.zip.ZipException) {", _GST),
     (_GS + "o cancelamento é engolido", _GSF, "} catch (e: IOException) {", "} catch (e: Exception) {", _GST),
     (_GS + "reservar o nome cai", _GSF, "writtenOrNull { gallery.reserve() } ?: return noRoom", "gallery.reserve()", _GST),
-    (_GS + "pôr na galeria cai", _GSF, "writtenOrNull { gallery.adopt(id, wanted) }", "gallery.adopt(id, wanted)", _GST),
+    (_GS + "pôr na galeria cai", _GSF, "writtenOrNull { gallery.adopt(id) { !givenUp() && wanted(it) } }", "gallery.adopt(id) { !givenUp() && wanted(it) }", _GST),
     (_GS + "a foto que não entrou é dita como guardada", _GSF, "        return kept\n", "        return outcome\n", _GST),
     (_GS + "a pasta da foto que não entrou fica", _GSF, "        if (kept != WallpaperStore.Outcome.Done) gallery.discard(id)\n", "", _GST),
     (_GS + "marcar cai", _GSF, "writtenOrNull { gallery.update { it.toggled(entry) } } ?: return@launch refused()", "gallery.update { it.toggled(entry) }", _GST),
