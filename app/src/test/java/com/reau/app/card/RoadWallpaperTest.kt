@@ -125,6 +125,14 @@ class RoadWallpaperTest {
     }
 
     @Test
+    fun `each picture of the dawn comes at its height of the sun`() {
+        fun at(sunDeg: Double) = RoadWallpaper.versions(RoadMoment.DAWN, RoadSky.CLEAR, null, sunDeg = sunDeg)
+        assertEquals("before the civil dawn", listOf("1d-clear"), at(-6.1))
+        assertEquals("before the sun", listOf("1c-clear", "1d-clear"), at(-5.9))
+        assertEquals("with the sun up", listOf("1a-clear", "1c-clear"), at(-0.7))
+    }
+
+    @Test
     fun `the original road is the resource, the others are assets`() {
         assertEquals("5a-clear", RoadWallpaper.ORIGINAL)
         assertNull(RoadWallpaper.asset(RoadWallpaper.ORIGINAL))
