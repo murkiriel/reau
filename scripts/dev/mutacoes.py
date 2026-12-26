@@ -12239,6 +12239,28 @@ MUTATIONS += [
 ]
 
 
+# Android Auto em alta resolução (DashTrial.AA_HIGH_RES).
+_HR = ["AaHighResTest"]
+_HRC = ["AaHighResChoiceTest"]
+MUTATIONS += [
+    ("Alta resolução: desligada muda o que é pedido", MAIN + "aa/AaHighRes.kt", "if (!config.highRes) {", "if (false) {", _HR),
+    ("Alta resolução: a margem de 80 não é somada", MAIN + "aa/AaHighRes.kt", "scaled(config.margins.marginW) + MARGIN_W", "scaled(config.margins.marginW)", _HR),
+    ("Alta resolução: a densidade não sobe", MAIN + "aa/AaHighRes.kt", "density = scaled(config.density),", "density = config.density,", _HR),
+    ("Alta resolução: a área útil não é centrada", MAIN + "aa/AaHighRes.kt", "const val LEFT = MARGIN_W / 2", "const val LEFT = 0", _HR),
+    ("Alta resolução: o toque enviado não é convertido", MAIN + "aa/AaInput.kt", "setX(AaHighRes.touch(highRes, x))", "setX(x)", _HR),
+    ("Alta resolução: o toque não é ampliado", MAIN + "aa/AaHighRes.kt", "if (highRes) v * 3 / 2 else v", "v", _HR),
+    ("Alta resolução: o toque soma a margem", MAIN + "aa/AaHighRes.kt", "if (highRes) v * 3 / 2 else v", "if (highRes) v * 3 / 2 + LEFT else v", _HR),
+    ("Alta resolução: o quadro de 800x480 também é recortado", MAIN + "aa/AaHighRes.kt", "window.takeIf { isAsked(width) }", "window", _HR),
+    ("Alta resolução: a descoberta ignora a chave no vídeo", MAIN + "aa/ServiceDiscoveryResponse.kt", "val config = AaHighRes.wire(logical)\n            id = Channel.ID_VID", "val config = logical\n            id = Channel.ID_VID", _HR),
+    ("Alta resolução: a tela de toque anunciada fica em 800x480", MAIN + "aa/ServiceDiscoveryResponse.kt", "val config = AaHighRes.wire(logical)\n            id = Channel.ID_INP", "val config = logical\n            id = Channel.ID_INP", _HR),
+    ("Alta resolução: o Pod também pede", MAIN + "aa/AaHighResChoice.kt", "asked.video.dash && !refused && wanted()", "!refused && wanted()", _HRC),
+    ("Alta resolução: recusada continua pedindo", MAIN + "aa/AaHighResChoice.kt", "asked.video.dash && !refused && wanted()", "asked.video.dash && wanted()", _HRC),
+    ("Alta resolução: imagem de outro tamanho é aceita", MAIN + "aa/AaHighResChoice.kt", "if (!AaHighRes.isAsked(width)) return refuse(", "if (false) return refuse(", _HRC),
+    ("Alta resolução: pausa depois da imagem vale como recusa", MAIN + "aa/AaHighResChoice.kt", "asking && !pictured && refuse(", "asking && refuse(", _HRC),
+    ("Alta resolução: sessões sem imagem não recuam", MAIN + "aa/AaHighResChoice.kt", "fallback.link(false, now())?.fallBack == true", "fallback.link(false, now())?.fallBack == null", _HRC),
+    ("Alta resolução: o fim pedido pelo REau conta", MAIN + "aa/AaHighResChoice.kt", "fun stopAsked() = fallback.stopAsked()", "fun stopAsked() = Unit", _HRC),
+]
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go
@@ -14978,7 +15000,7 @@ MUTATIONS += [
     ('AaVideoSink: a reserva do decodificador é sempre a do painel', MAIN + 'aa/AaVideoSink.kt',
      'fallbackWidth = size.width\n        fallbackHeight = size.height', 'fallbackWidth = AaVideo.WIDTH\n        fallbackHeight = AaVideo.HEIGHT', SDPOD),
     ('AaReceiver: o sumidouro de vídeo não recebe o tamanho pedido', MAIN + 'aa/AaReceiver.kt',
-     'AaVideoSink(stats, config.video, compositorBusyMs = downstreamBusyMs)', 'AaVideoSink(stats, compositorBusyMs = downstreamBusyMs)', SDPOD),
+     'AaVideoSink(stats, AaHighRes.wire(told).video, compositorBusyMs = downstreamBusyMs)', 'AaVideoSink(stats, compositorBusyMs = downstreamBusyMs)', SDPOD),
     ('PodPreviewRoute: uma superfície que não serve é mostrada', MAIN + 'service/PodPreviewRoute.kt',
      'if (shown == null || !usable(shown.surface)) Step.Clear', 'if (shown == null) Step.Clear', ['PodPreviewRouteTest']),
     ('PodPreviewRoute: a tela que saiu mostra', MAIN + 'service/PodPreviewRoute.kt',
@@ -15150,7 +15172,7 @@ MUTATIONS += [
     ('AaVideoSink: o decodificador não diz o tamanho', MAIN + 'aa/AaVideoSink.kt',
      'decoder.dimensionsListener = listener?.let { l -> VideoDimensionsListener { w, h -> l(w, h) } }', 'decoder.dimensionsListener = null', ['ServiceDiscoveryPodVideoTest']),
     ('AaReceiver: o sumidouro não leva o ouvinte do tamanho', MAIN + 'aa/AaReceiver.kt',
-     '        sink.setSizeListener(onVideoSize)\n', '', ['ServiceDiscoveryPodVideoTest']),
+     '        sink.setSizeListener(sizeListener(transport, told.highRes))\n', '', ['ServiceDiscoveryPodVideoTest']),
     ('PodPreviewStats: a janela não começa ao ligar a prévia', PODPREV,
      '            if (active) windowAtMs = now\n', '', PODPREVT),
     ('PodPreviewStats: o intervalo que começou ligado não conta', PODPREV,
