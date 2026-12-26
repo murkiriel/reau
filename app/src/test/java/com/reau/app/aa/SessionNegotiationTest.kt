@@ -264,7 +264,7 @@ class SessionNegotiationTest {
         val run = receiver.between("private fun runSession(mine: Int, socket: Socket): Handshake {", "val link = SocketAccessoryConnection(socket)")
         assertTrue(run, run.indexOf("negotiation.begin()") in 0 until run.indexOf("val config = this.config"))
         assertTrue(receiver, "negotiation.settled(\"the first picture\")" in receiver)
-        assertTrue(receiver, "AapMessageHandlerType(transport, config, endingNegotiation(transport, sink), " in receiver)
+        assertTrue(receiver, "AapMessageHandlerType(transport, told, endingNegotiation(transport, sink), " in receiver)
         val finish = receiver.between("} finally {\n            session = null", "microphone?.stop")
         assertTrue(finish, "negotiation.over()" in finish)
         assertTrue(receiver, "if (this.config != config) negotiation.request()" in receiver)

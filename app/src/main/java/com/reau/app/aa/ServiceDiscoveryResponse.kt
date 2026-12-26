@@ -236,7 +236,8 @@ class ServiceDiscoveryResponse(config: AaConfig) :
             }.build()
         }.build()
 
-        private fun video(config: AaConfig): Control.Service = Control.Service.newBuilder().apply {
+        private fun video(logical: AaConfig): Control.Service = Control.Service.newBuilder().apply {
+            val config = AaHighRes.wire(logical)
             id = Channel.ID_VID
             mediaSinkService = Control.Service.MediaSinkService.newBuilder().apply {
                 availableType = Media.MediaCodecType.MEDIA_CODEC_VIDEO_H264_BP
@@ -256,7 +257,8 @@ class ServiceDiscoveryResponse(config: AaConfig) :
         }.build()
 
         /** The keys and the wheel; with [AaConfig.touch], also a touch screen the size of the video (off: bytes as before). */
-        private fun input(config: AaConfig): Control.Service = Control.Service.newBuilder().apply {
+        private fun input(logical: AaConfig): Control.Service = Control.Service.newBuilder().apply {
+            val config = AaHighRes.wire(logical)
             id = Channel.ID_INP
             inputSourceService = Control.Service.InputSourceService.newBuilder().addAllKeycodesSupported(SUPPORTED_KEYCODES).apply {
                 if (config.touch) {

@@ -23,6 +23,8 @@ class AaInput(
      * may ignore a touch stamped with the time since boot; nothing in REau compares these stamps with any other time.
      */
     private val touchClockUs: () -> Long = { System.currentTimeMillis() * 1000 },
+    /** The session asked for the high resolution: a finger's point, given in the 800×480, is taken to the frame's usable area here ([AaHighRes.touch]). */
+    private val highRes: Boolean = false,
 ) {
     /** One key press (down, then up). */
     fun sendKey(keycode: Int) {
@@ -49,7 +51,7 @@ class AaInput(
      */
     fun sendTouch(action: PhoneTouch.Action, x: Int, y: Int) {
         runCatching {
-            val pointer = Input.TouchEvent.Pointer.newBuilder().setX(x).setY(y).setPointerId(0).build()
+            val pointer = Input.TouchEvent.Pointer.newBuilder().setX(AaHighRes.touch(highRes, x)).setY(AaHighRes.touch(highRes, y)).setPointerId(0).build()
             val code = when (action) {
                 PhoneTouch.Action.DOWN -> Input.TouchEvent.PointerAction.TOUCH_ACTION_DOWN
                 PhoneTouch.Action.MOVE -> Input.TouchEvent.PointerAction.TOUCH_ACTION_MOVE

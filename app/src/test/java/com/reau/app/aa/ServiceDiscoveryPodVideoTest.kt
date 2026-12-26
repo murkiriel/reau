@@ -101,12 +101,13 @@ class ServiceDiscoveryPodVideoTest {
     @Test
     fun `the decoder's reserve size is the one announced, not always the dash's`() {
         val receiver = java.io.File("src/main/java/com/reau/app/aa/AaReceiver.kt").readText()
-        assertTrue("AaVideoSink(stats, config.video, compositorBusyMs = downstreamBusyMs)" in receiver)
+        assertTrue("AaVideoSink(stats, AaHighRes.wire(told).video, compositorBusyMs = downstreamBusyMs)" in receiver)
         val sink = java.io.File("src/main/java/com/reau/app/aa/AaVideoSink.kt").readText()
         assertTrue("fallbackWidth = size.width\n        fallbackHeight = size.height" in sink)
         assertTrue("size: AaVideoSize = AaVideoSize.LANDSCAPE_800X480," in sink)
         assertTrue("decoder.dimensionsListener = listener?.let { l -> VideoDimensionsListener { w, h -> l(w, h) } }" in sink)
-        assertTrue("        sink.setSizeListener(onVideoSize)\n" in receiver)
+        assertTrue("        sink.setSizeListener(sizeListener(transport, told.highRes))\n" in receiver)
+        assertTrue("val choice = highRes?.takeIf { asked } ?: return onVideoSize" in receiver)
     }
 
     @Test

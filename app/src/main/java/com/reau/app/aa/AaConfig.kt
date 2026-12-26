@@ -71,6 +71,8 @@ data class AaConfig(
     val audio: Boolean = false,
     val googleHeadUnit: Boolean = false,
     val vehicle: AaVehicle = AaVehicle.MOTORCYCLE,
+    /** Ask for the frame in high resolution ([AaHighRes]); the other values stay in the 800×480 of [AaVideo] and are taken to the frame only when they go out. */
+    val highRes: Boolean = false,
     val protocolMinor: Int = Messages.MINOR_DEFAULT,
     val versionRequests: Int = VERSION_REQUESTS,
 ) {

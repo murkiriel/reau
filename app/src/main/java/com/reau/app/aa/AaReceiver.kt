@@ -152,6 +152,8 @@ internal class AaReceiver(
         val onVideoSize: ((Int, Int) -> Unit)? = null,
         /** The distance of the last guidance given to [onNavigation] is to be taken as its maneuver's own ([SettledDistance]): on the same thread, after it. Null: nobody asks. */
         val onDistanceSettled: (() -> Unit)? = null,
+        /** Whether the sessions ask for the high resolution ([AaHighRes]), looked at when each begins; null: never (the Tripper Pod's receiver). */
+        val highRes: (() -> Boolean)? = null,
     )
 
     private val port = options.port
@@ -173,6 +175,10 @@ internal class AaReceiver(
     private val wakeOptions = options
     private val onVideoSize = options.onVideoSize
     private val onDistanceSettled = options.onDistanceSettled ?: {}
+
+    // The high resolution of this projection's sessions, with its way back to 800x480; and whether the session in use asked for it (its touches are scaled).
+    private val highRes = options.highRes?.let { AaHighResChoice(it, { SystemClock.elapsedRealtime() }) { line -> AaLog.i("AaReceiver: $line") } }
+    @Volatile private var sessionHighRes = false
 
     // The dialling thread's own: where the last mutes came from (the USB or not), how far apart the next dials are, and whether the rider is asked for a repair.
     private val mutes = MuteTracker(usb, timing.unresponsiveRedialMs, timing.unresponsiveCapMs)
@@ -255,6 +261,7 @@ internal class AaReceiver(
     private fun endSessionForNewConfig() {
         val current = session ?: return AaLog.i("AaReceiver: new configuration with no session open: the next one is told it")
         val config = this.config
+        highRes?.stopAsked()
         AaLog.i("AaReceiver: new configuration (density ${config.density}, ${config.margins}): a new session")
         current.stop()
     }
@@ -348,7 +355,7 @@ internal class AaReceiver(
     /** A key or a wheel step for Android Auto (the dash's joystick); nothing without a session. */
     fun sendInput(command: AaCommand) {
         val transport = session ?: return AaLog.i("no Android Auto session: $command not sent")
-        val input = AaInput({ message -> sentRecorder?.writeSent(message); transport.send(message) }, log = { AaLog.i(it) })
+        val input = AaInput({ message -> sentRecorder?.writeSent(message); transport.send(message) }, log = { AaLog.i(it) }, highRes = sessionHighRes)
         when (command) {
             is AaCommand.Key -> input.sendKey(command.keycode)
             is AaCommand.Scroll -> input.sendScroll(command.delta)
@@ -725,6 +732,8 @@ internal class AaReceiver(
         // Negotiating from here, before the configuration is read: a change made after this waits for the first picture, one made before is read just below.
         negotiation.begin()
         val config = this.config
+        // The same settings, in high resolution when the switch asks and Android Auto has not refused it: what Android Auto is told.
+        val told = config.copy(highRes = highRes?.begin(config) == true)
         val link = SocketAccessoryConnection(socket)
         val transport = AapTransport(context, protocolMinor = config.protocolMinor, versionRequests = config.versionRequests)
         val ended = CountDownLatch(1)
@@ -742,8 +751,8 @@ internal class AaReceiver(
         transport.onFocusBack = { why -> onVideoFocusBack?.invoke(why) }
         // A session that begins while the focus is held away gets none (the dash is analog): its video channel's setup grants nothing.
         followFocusHold(transport)
-        val sink = AaVideoSink(stats, config.video, compositorBusyMs = downstreamBusyMs) { transport.triggerFocusCycleRecovery() }
-        sink.setSizeListener(onVideoSize)
+        val sink = AaVideoSink(stats, AaHighRes.wire(told).video, compositorBusyMs = downstreamBusyMs) { transport.triggerFocusCycleRecovery() }
+        sink.setSizeListener(sizeListener(transport, told.highRes))
         val statsLine = Executors.newSingleThreadScheduledExecutor { Thread(it, "aa-stats").apply { isDaemon = true } }
         val recorder = recording?.let { option ->
             SessionRecorder(option.dir, SessionRecorder.nameFor(System.currentTimeMillis()), option.maxBytes, { AaLog.i(it) }, ring = true)
@@ -772,7 +781,7 @@ internal class AaReceiver(
             // The music and phone status channels, read when announced and asked for.
             val cards = if (onNowPlaying != null || onCaller != null) AapCards(onNowPlaying, onCaller, onMediaApp, AaMedia.watch::playback) else null
             val reading =
-                AapMessageHandlerType(transport, config, endingNegotiation(transport, sink), onNavigation, microphone, cards, onAudio, onDistanceSettled)
+                AapMessageHandlerType(transport, told, endingNegotiation(transport, sink), onNavigation, microphone, cards, onAudio, onDistanceSettled)
             handler = reading
             val counted = AaStatsHandler(stats, reading)
             transport.startReading(if (recorder == null) counted else RecordingHandler(recorder, counted))
@@ -780,6 +789,8 @@ internal class AaReceiver(
             // A keyframe request that had to wait (the storm guard, the compositor) goes out from here.
             statsLine.scheduleWithFixedDelay(transport::keyframeTick, KEYFRAME_TICK_MS, KEYFRAME_TICK_MS, TimeUnit.MILLISECONDS)
             session = transport
+            sessionHighRes = told.highRes
+            highRes?.opened()
             sentRecorder = recorder
             // A change that came during the handshake (a session's values are read when it begins): it asks for a new session now, which waits for the picture.
             if (this.config != config) negotiation.request()
@@ -792,7 +803,7 @@ internal class AaReceiver(
             report(mine, AaLinkState.ACTIVE)
             // After a USB end, the music that played goes on once the new session is settled.
             if (musicResume.waiting()) statsLine.schedule({ resumeMusic() }, MusicResume.AFTER_OPEN_MS, TimeUnit.MILLISECONDS)
-            onVideoSilent?.let { tell ->
+            silenceTeller(transport, told.highRes)?.let { tell ->
                 statsLine.scheduleWithFixedDelay(
                     { lookForSilence(transport, silence, stats, tell) }, SILENCE_CHECK_MS, SILENCE_CHECK_MS, TimeUnit.MILLISECONDS,
                 )
@@ -802,6 +813,7 @@ internal class AaReceiver(
         } finally {
             session = null
             sentRecorder = null
+            highRes?.ended()
             negotiation.over()
             microphone?.stop("session ended")
             awaitReadLoopGone(transport)
@@ -827,6 +839,29 @@ internal class AaReceiver(
             keepEnd(answered)
         }
         return Handshake.DONE
+    }
+
+    /** Who is told the decoder's picture size: the listener of the options and, in a session of high resolution, the check that Android Auto took it. */
+    private fun sizeListener(transport: AapTransport, asked: Boolean): ((Int, Int) -> Unit)? {
+        val choice = highRes?.takeIf { asked } ?: return onVideoSize
+        return { width, height ->
+            onVideoSize?.invoke(width, height)
+            if (choice.picture(width, height)) endForNormalSize(transport)
+        }
+    }
+
+    /** Who is told of a session with no picture: the listener of the options and, in a session of high resolution, the way back to 800x480. */
+    private fun silenceTeller(transport: AapTransport, asked: Boolean): ((Boolean) -> Unit)? {
+        val choice = highRes?.takeIf { asked } ?: return onVideoSilent
+        return { silent ->
+            onVideoSilent?.invoke(silent)
+            if (silent && choice.silent()) endForNormalSize(transport)
+        }
+    }
+
+    /** Ends the session of [transport] with a bye, off the thread that asks (the decoder's, the watch's); the next one is dialled as after any drop. */
+    private fun endForNormalSize(transport: AapTransport) {
+        runLater(0) { if (session === transport) transport.stop() }
     }
 
     /**
