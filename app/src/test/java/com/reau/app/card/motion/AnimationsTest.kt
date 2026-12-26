@@ -1,8 +1,12 @@
 package com.reau.app.card.motion
 
+import com.reau.app.card.WallpaperFailure
+import com.reau.app.card.WallpaperProblem
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -15,15 +19,16 @@ class AnimationsTest {
     @get:Rule val folder = TemporaryFolder()
 
     /** A "JPEG" that is its own picture: width, height and pixels. */
-    private val encoder = MotionEncoder { pixels, w, h, _ ->
-        ByteBuffer.allocate(8 + 4 * pixels.size).apply {
+    private val encoder = MotionEncoder { pixels, w, h ->
+        val bytes = ByteBuffer.allocate(8 + 4 * pixels.size).apply {
             putInt(w)
             putInt(h)
             pixels.forEach(::putInt)
         }.array()
+        MotionPicture(bytes, w, h)
     }
 
-    private fun run(progress: (Int) -> Unit = {}) = MotionRun(File(folder.root, "part"), MotionWatch({ false }, progress))
+    private fun run(cut: MotionCut = MotionCut(), progress: (Int) -> Unit = {}) = MotionRun(File(folder.root, "part"), MotionWatch({ false }, progress), cut)
 
     private fun pictures(): Pair<Int, List<IntArray>> = MotionPack.Reader(File(folder.root, "part")).use { r ->
         r.frameMs to (0 until r.count).map { i ->
@@ -43,7 +48,7 @@ class AnimationsTest {
     fun `a gif keeps its own pace when it is slower than the most`() {
         val gif = GifBytes(1, 1).frame(intArrayOf(1), delayCs = 25).frame(intArrayOf(2), delayCs = 50)
         val said = mutableListOf<Int>()
-        val info = Animations.gif(file(gif.bytes()), encoder, run(said::add))!!
+        val info = Animations.gif(file(gif.bytes()), encoder, run(progress = said::add))!!
         assertEquals(MotionInfo("image/gif", 1, 1, 1, 1, 3, false, "gif"), info)
         val (frameMs, out) = pictures()
         assertEquals(250, frameMs)
@@ -60,12 +65,80 @@ class AnimationsTest {
     }
 
     @Test
-    fun `a long gif is cut at thirty seconds and says so`() {
+    fun `a long gif is cut at a minute and says so`() {
         val gif = GifBytes(1, 1)
-        repeat(40) { gif.frame(intArrayOf(1), delayCs = 100) }
+        repeat(70) { gif.frame(intArrayOf(1), delayCs = 100) }
         val info = Animations.gif(file(gif.bytes()), encoder, run())!!
-        assertEquals(30, info.frames)
+        assertEquals(60, info.frames)
         assertTrue(info.cut)
+    }
+
+    /** The colours of the pack made of the excerpt from [startMs], [lengthMs] long, of five frames of 200 ms: red, green, blue, red, green. */
+    private fun excerpt(startMs: Long, lengthMs: Long, delays: List<Int> = List(5) { 20 }): Pair<MotionInfo?, List<Int>> {
+        val gif = GifBytes(1, 1)
+        delays.forEachIndexed { i, delay -> gif.frame(intArrayOf(1 + i % 3), delayCs = delay) }
+        val info = Animations.gif(file(gif.bytes()), encoder, run(MotionCut(startMs, lengthMs)))
+        return info to if (info == null) emptyList() else pictures().second.map { it.single() }
+    }
+
+    private val blue = 0xFF0000FF.toInt()
+
+    @Test
+    fun `an excerpt from the middle starts with the frame on the screen at its start`() {
+        val (info, colours) = excerpt(200, 400)
+        assertEquals(listOf(green, blue), colours)
+        assertTrue(info!!.cut)
+        // From the middle of a frame: it is on the screen at the start, and the next one at the instant after.
+        assertEquals(listOf(green, blue), excerpt(300, 400).second)
+    }
+
+    @Test
+    fun `an excerpt past the end is shortened, and a whole one is not called cut`() {
+        assertEquals(listOf(red, green), excerpt(600, 60_000).second)
+        val (info, colours) = excerpt(0, 60_000)
+        assertEquals(listOf(red, green, blue, red, green), colours)
+        assertFalse(info!!.cut)
+        assertFalse("to the very end", excerpt(0, 1_000).first!!.cut)
+        assertTrue("one frame short", excerpt(0, 800).first!!.cut)
+    }
+
+    @Test
+    fun `an excerpt shorter than two pictures keeps nothing, and one that starts past the end is refused`() {
+        assertNull(excerpt(0, 200).first)
+        assertNull(excerpt(0, 0).first)
+        for (start in listOf(1_000L, Long.MAX_VALUE)) {
+            assertThrows(WallpaperFailure::class.java) { excerpt(start, 400) }
+        }
+    }
+
+    @Test
+    fun `frames of unequal times take the step of the shortest one inside the excerpt`() {
+        val delays = listOf(10, 50, 30, 20, 40)
+        val (_, colours) = excerpt(100, 800, delays)
+        // 100 to 900 ms: green (to 600), blue (to 900), 300 ms being the shortest of the two.
+        assertEquals(listOf(green, green, blue), colours)
+        assertEquals(300, pictures().first)
+        assertEquals("the whole of it: the first frame's 100 ms is the step", 100, excerpt(0, 60_000, delays).let { pictures().first })
+    }
+
+    @Test
+    fun `the info has the size the encoder gave, and the source's own`() {
+        val gif = GifBytes(2, 1).frame(intArrayOf(1, 2)).frame(intArrayOf(2, 1))
+        val info = Animations.gif(file(gif.bytes()), { _, _, _ -> MotionPicture(byteArrayOf(1), 528, 304) }, run())!!
+        assertEquals(listOf(2, 1, 528, 304), listOf(info.width, info.height, info.keptW, info.keptH))
+    }
+
+    @Test
+    fun `a screen composes on to the instant asked, and stays on the last frame past the end`() {
+        val gif = GifBytes(1, 1).frame(intArrayOf(1), delayCs = 20).frame(intArrayOf(2), delayCs = 20).bytes()
+        Animations.gifScreen(file(gif)).use { screen ->
+            assertEquals(0L to 200L, Animations.advance(screen, 0L to 0L, 0))
+            assertEquals(red, screen.canvas.single())
+            assertEquals(200L to 400L, Animations.advance(screen, 0L to 200L, 200))
+            assertEquals(green, screen.canvas.single())
+            assertEquals(200L to 400L, Animations.advance(screen, 200L to 400L, 9_000))
+            assertEquals(green, screen.canvas.single())
+        }
     }
 
     @Test
@@ -116,6 +189,26 @@ class AnimationsTest {
     }
 
     @Test
+    fun `a placing that changes size on the way is refused`() {
+        val gif = GifBytes(1, 1).frame(intArrayOf(1)).frame(intArrayOf(2))
+        var side = 0
+        val failure = assertThrows(WallpaperFailure::class.java) {
+            Animations.gif(file(gif.bytes()), { _, _, _ -> MotionPicture(byteArrayOf(1), ++side, 1) }, run())
+        }
+        assertEquals(WallpaperProblem.DRAW_FAILED, failure.problem)
+    }
+
+    @Test
+    fun `past its end a webp stays on its last frame, disposed or not`() {
+        // The second file's three frames are all disposed.
+        val pixels = Animations.WebpPixels { _, w, h -> IntArray(w * h) { red } }
+        Animations.webpScreen(resource("alpha.webp"), pixels).use { screen ->
+            Animations.advance(screen, 0L to 0L, 9_000)
+            assertTrue(red in screen.canvas)
+        }
+    }
+
+    @Test
     fun `a still webp is a photo, and a cut or damaged one never breaks the reading`() {
         assertNull(Animations.webp(resource("still.webp"), encoder, run(), webpPixels(mutableListOf())))
         val whole = resource("lossless.webp").readBytes()
@@ -125,7 +218,7 @@ class AnimationsTest {
         for (i in whole.indices) {
             val bytes = whole.copyOf().also { it[i] = 0xFF.toByte() }
             runCatching { Animations.webp(file(bytes), encoder, run()) { _, w, h -> IntArray(w * h) } }
-                .onFailure { assertTrue("byte $i: $it", it is com.reau.app.card.WallpaperFailure) }
+                .onFailure { assertTrue("byte $i: $it", it is WallpaperFailure) }
         }
     }
 

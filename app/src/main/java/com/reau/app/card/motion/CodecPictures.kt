@@ -14,15 +14,16 @@ internal class CodecPictures(
     private val track: Int,
     private val name: String,
     private val said: VideoSaid,
+    private val placer: MotionPlacer,
 ) {
     private val format = VideoSource.extracting(source) { it.getTrackFormat(track) }
-    private val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else said.durationUs
+    private val durationUs = VideoSource.durationUs(format, said)
     private val rotation = if (format.containsKey(ROTATION)) format.getInteger(ROTATION) else said.rotation
 
     /** Reads into [file]. A decoder that fails leaves what it got, not [VideoTry.whole] ([VideoSource.passUp] says what goes on up). */
     @Suppress("TooGenericExceptionCaught") // a decoder fails by many kinds of exception: the next one is tried
-    fun attempt(file: File, frameMs: Int): VideoTry = run.sink(frameMs, VideoSource.expected(durationUs, frameMs), file).use { sink ->
-        val frames = Frames(sink, frameMs)
+    fun attempt(file: File, pace: VideoPace): VideoTry = run.sink(pace.frameMs, durationUs, file).use { sink ->
+        val frames = Frames(sink, pace)
         val whole = try {
             VideoSource.extracting(source) { decode(it, frames) }
             true
@@ -36,13 +37,15 @@ internal class CodecPictures(
             null
         } else {
             val mime = format.getString(MediaFormat.KEY_MIME) ?: "video"
-            MotionInfo(mime, kept.shownW, kept.shownH, kept.keptW, kept.keptH, sink.count, frames.cut, "codec:$name")
+            MotionInfo(mime, kept.shownW, kept.shownH, sink.width, sink.height, sink.count, run.startUs > 0 || frames.cut, "codec:$name")
         }
         VideoTry(file, info, whole)
     }
 
     private fun decode(extractor: MediaExtractor, frames: Frames) {
         extractor.selectTrack(track)
+        // From the whole picture before the excerpt's start: the frames on the way are decoded and go past.
+        if (run.startUs > 0) extractor.seekTo(frames.originUs + run.startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
         val codec = MediaCodec.createByCodecName(name)
         val gl = GlPictures()
         try {
@@ -94,7 +97,8 @@ internal class CodecPictures(
     }
 
     /** What comes out of the decoder, sampled by its times into [sink]. */
-    private inner class Frames(private val sink: MotionSink, frameMs: Int) {
+    private inner class Frames(private val sink: MotionSink, pace: VideoPace) {
+        val originUs = pace.originUs
         var sizes: MotionGeometry.Sizes? = null
             private set
         var cut = false
@@ -103,9 +107,8 @@ internal class CodecPictures(
             private set
         private var storedW = 0
         private var storedH = 0
-        private var firstUs: Long? = null
         private var lastUs = 0L
-        private var gapUs = frameMs * 1000L
+        private var gapUs = pace.frameMs * 1000L
         private var count = 0
 
         /** The sizes of the frames, from what the decoder says it writes and what the container says of them. */
@@ -117,7 +120,7 @@ internal class CodecPictures(
             storedH = side("crop-top", "crop-bottom", MediaFormat.KEY_HEIGHT, said.height)
             // A video that changes size on the way keeps the first one: every picture of a pack has one size.
             if (sizes == null) {
-                val made = MotionGeometry.sizes(storedW, storedH, number("sar-width", 1) to number("sar-height", 1), rotation, run.maxSide)
+                val made = MotionGeometry.sizes(storedW, storedH, number("sar-width", 1) to number("sar-height", 1), rotation)
                 sizes = made
                 gl.sizeTo(made.keptW, made.keptH, MotionGeometry.quarter(rotation))
             }
@@ -128,8 +131,7 @@ internal class CodecPictures(
             val last = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
             if (info.size > 0) {
                 if (sizes == null) measure(codec.outputFormat, gl)
-                val first = firstUs ?: info.presentationTimeUs.also { firstUs = it }
-                val now = maxOf(info.presentationTimeUs - first, lastUs)
+                val now = maxOf(info.presentationTimeUs - originUs, lastUs)
                 if (count > 0) show(now, gl)
                 cut = sink.full || ++count > MAX_SOURCE_FRAMES
                 if (cut) {
@@ -137,7 +139,7 @@ internal class CodecPictures(
                     codec.releaseOutputBuffer(index, false)
                     return
                 }
-                if (now > lastUs) gapUs = now - lastUs
+                if (count > 1 && now > lastUs) gapUs = now - lastUs
                 lastUs = now
                 codec.releaseOutputBuffer(index, true)
                 check(gl.awaitPicture(PICTURE_MS)) { "the picture never reached the surface" }
@@ -153,21 +155,19 @@ internal class CodecPictures(
             // The last frame stays as long as the file says, within reason: a file cut short still says its whole length.
             val end = if (durationUs > lastUs) minOf(durationUs, lastUs + LAST_MOST_US) else lastUs + gapUs
             show(end, gl)
-            cut = end > MotionSink.MAX_US
+            cut = end > run.startUs + run.lengthUs
         }
 
+        /** The frame on the surface is on the screen until [untilUs] of the video. */
         private fun show(untilUs: Long, gl: GlPictures) {
-            sink.until(untilUs) { quality ->
-                val bitmap = gl.read(storedW, storedH)
-                MotionReaders.jpegOf(bitmap, quality).also { bitmap.recycle() }
-            }
+            sink.until(minOf(untilUs - run.startUs, run.lengthUs)) { placer.picture(gl.read(storedW, storedH)) }
             run.watch.at(sink.percent)
         }
     }
 
     private companion object {
         const val ROTATION = "rotation-degrees"
-        const val MAX_SOURCE_FRAMES = 7_200
+        const val MAX_SOURCE_FRAMES = 20_000
         const val WAIT_US = 10_000L
         const val STALL_MS = 5_000L
         const val PICTURE_MS = 2_500L

@@ -45,7 +45,7 @@ class MotionReadingTest {
     fun `a photo goes on as a photo, whatever its name, and nothing is written`() {
         val source = folder.newFile("picture.mp4").apply { writeBytes(head(0xFF, 0xD8, 0xFF, 0xE0, "JFIF")) }
         val pack = File(folder.root, "pack")
-        assertNull(MotionReaders.decode(source, pack, { false }, {}))
+        assertNull(MotionReaders.decode(source, pack, MotionCut(), { it }, { false }, {}))
         assertFalse(pack.exists())
         assertFalse(File(pack.path + ".part").exists())
     }
@@ -53,7 +53,7 @@ class MotionReadingTest {
     @Test
     fun `a cancelled reading says so`() {
         val source = folder.newFile().apply { writeBytes(head("GIF89a")) }
-        assertThrows(CancellationException::class.java) { MotionReaders.decode(source, File(folder.root, "pack"), { true }, {}) }
+        assertThrows(CancellationException::class.java) { MotionReaders.decode(source, File(folder.root, "pack"), MotionCut(), { it }, { true }, {}) }
     }
 
     @Test
@@ -74,7 +74,7 @@ class MotionReadingTest {
     private fun sampled(frameMs: Int, vararg frames: Pair<Long, Int>): List<Int>? {
         val file = folder.newFile()
         val kept = MotionSink(file, frameMs).use { sink ->
-            for ((untilMs, value) in frames) sink.until(untilMs * 1000) { byteArrayOf(value.toByte()) }
+            for ((untilMs, value) in frames) sink.until(untilMs * 1000) { MotionPicture(byteArrayOf(value.toByte()), 1, 1) }
             sink.keep()
         }
         if (!kept) return null.also { assertFalse("nothing is left", file.exists()) }
@@ -98,25 +98,35 @@ class MotionReadingTest {
     }
 
     @Test
-    fun `no more than the first thirty seconds`() {
-        assertEquals(30_000 / 100, sampled(100, 90_000L to 1)!!.size)
+    fun `no more than the excerpt, and never more than a minute`() {
+        assertEquals(60_000 / 100, sampled(100, 90_000L to 1)!!.size)
         assertEquals(MotionLimits.MAX_FRAMES, sampled(MotionLimits.FRAME_MS, 90_000L to 1)!!.size)
+        MotionSink(folder.newFile(), 100, lengthUs = 250_000).use { sink ->
+            sink.until(9_000_000) { MotionPicture(byteArrayOf(1), 1, 1) }
+            assertEquals("the instants 0, 100 and 200", 3, sink.count)
+        }
     }
 
     @Test
-    fun `heavy pictures lose quality, and a pack still too large is read again smaller`() {
-        val share = MotionSink.BUDGET_BYTES.toInt() / 100
-        val asked = mutableListOf<Int>()
-        MotionSink(folder.newFile(), 100, expected = 100).use { sink ->
-            sink.until(100_000) { quality -> ByteArray(if (quality > 70) share + 1 else 10).also { asked += quality } }
+    fun `an instant before the excerpt's start makes no picture`() {
+        MotionSink(folder.newFile(), 100).use { sink ->
+            var made = 0
+            sink.until(-5_000) { MotionPicture(byteArrayOf(1), 1, 1).also { made++ } }
+            sink.until(0) { MotionPicture(byteArrayOf(1), 1, 1).also { made++ } }
+            assertEquals(listOf(0, 0), listOf(made, sink.count))
         }
-        assertEquals(listOf(88, 80, 70), asked)
-        val sides = mutableListOf<Int>()
-        MotionRun.atSizes(File(folder.root, "p"), MotionWatch({ false }, {})) { run ->
-            sides += run.maxSide
-            run.sink(100, expected = 2).use { it.until(200_000) { ByteArray(MotionSink.BUDGET_BYTES.toInt() / 2 + 1) } }
-        }
-        assertEquals(listOf(MotionLimits.MAX_SIDE, 788, 592), sides)
+    }
+
+    @Test
+    fun `a run keeps the excerpt within its limits`() {
+        val watch = MotionWatch({ false }, {})
+        val run = MotionRun(File(folder.root, "p"), watch, MotionCut(-10, 90_000))
+        assertEquals(listOf(0L, 60_000_000L), listOf(run.startUs, run.lengthUs))
+        run.startsWithin(0)
+        run.startsWithin(1)
+        val late = MotionRun(File(folder.root, "p"), watch, MotionCut(5_000, 1_000))
+        late.startsWithin(5_000_001)
+        assertThrows(com.reau.app.card.WallpaperFailure::class.java) { late.startsWithin(5_000_000) }
     }
 
     @Test

@@ -6,7 +6,6 @@ import com.reau.app.card.WallpaperFailure
 import com.reau.app.card.WallpaperProblem
 import com.reau.app.card.WallpaperProblems
 import com.reau.app.data.RideDiagnostics
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -17,40 +16,99 @@ import java.util.concurrent.CancellationException
  * everything else by the phone's decoders ([VideoFrames]).
  */
 object MotionReaders : MotionDecoder {
-    @Suppress("TooGenericExceptionCaught") // a decoder fails by many kinds of exception: all of them are a file that cannot be read
-    override fun decode(source: File, pack: File, cancelled: () -> Boolean, progress: (Int) -> Unit): MotionInfo? {
-        val watch = MotionWatch(cancelled, progress)
-        val part = File(pack.path + ".part")
-        return try {
-            watch.check()
-            val kind = MotionSniff.kind(head(source))
-            val info = if (kind == MotionKind.STILL) null else MotionRun.atSizes(part, watch) { read(source, kind, it) }
-            if (info != null) {
-                if (!part.renameTo(pack)) throw WallpaperFailure(WallpaperProblem.NO_ROOM)
-                RideDiagnostics.log("wallpaper", "moving picture: ${info.route}, ${info.width}x${info.height}, ${info.frames} pictures kept, cut ${info.cut}")
-                watch.at(100)
-            }
-            info
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: WallpaperFailure) {
-            throw e
-        } catch (e: IOException) {
-            throw WallpaperFailure(WallpaperProblems.ofChoosing(e), e)
-        } catch (e: OutOfMemoryError) {
-            throw WallpaperFailure(WallpaperProblem.TOO_BIG, e)
-        } catch (e: Exception) {
-            throw WallpaperFailure(WallpaperProblem.UNSUPPORTED, e)
-        } finally {
-            part.delete()
+    /** The file [picture] was asked of last, kept open. */
+    private var peek: MotionPeek? = null
+    private var peekOf = ""
+
+    override fun probe(source: File): MotionProbe? = reading {
+        when (val kind = MotionSniff.kind(head(source))) {
+            MotionKind.STILL -> null
+            MotionKind.GIF -> probeOf("image/gif", Animations.gifTimes(source))
+            MotionKind.WEBP -> probeOf("image/webp", Animations.webpTimes(source))
+            MotionKind.SEQUENCE, MotionKind.VIDEO, MotionKind.UNKNOWN -> VideoSource.probe(source, kind)
         }
     }
 
-    private fun read(source: File, kind: MotionKind, run: MotionRun): MotionInfo? = when (kind) {
+    private fun probeOf(mime: String, times: Animations.Times?): MotionProbe? = times?.let {
+        val sizes = MotionGeometry.sizes(it.width, it.height)
+        MotionProbe(mime, sizes.shownW, sizes.shownH, it.totalMs)
+    }
+
+    @Synchronized
+    @Suppress("TooGenericExceptionCaught") // a picture that does not come is null, whatever the decoder threw
+    override fun picture(source: File, atMs: Long, maxSide: Int): Bitmap? = try {
+        val of = "${source.path}|${source.length()}|${source.lastModified()}"
+        if (of != peekOf) {
+            forget()
+            peek = peekAt(source)
+            peekOf = of
+        }
+        peek?.at(atMs, maxSide)
+    } catch (e: Exception) {
+        RideDiagnostics.log("wallpaper", "no picture of the moving one (${e.javaClass.simpleName})")
+        forget()
+        null
+    } catch (_: OutOfMemoryError) {
+        forget()
+        null
+    }
+
+    private fun peekAt(source: File): MotionPeek? = when (val kind = MotionSniff.kind(head(source))) {
         MotionKind.STILL -> null
-        MotionKind.GIF -> Animations.gif(source, ::jpeg, run)
-        MotionKind.WEBP -> Animations.webp(source, ::jpeg, run, ::webpPixels)
-        MotionKind.SEQUENCE, MotionKind.VIDEO, MotionKind.UNKNOWN -> VideoFrames(source, kind, run).read()
+        MotionKind.GIF -> AnimationPeek { Animations.gifScreen(source) }
+        MotionKind.WEBP -> AnimationPeek { Animations.webpScreen(source, ::webpPixels) }
+        MotionKind.SEQUENCE, MotionKind.VIDEO, MotionKind.UNKNOWN -> VideoSource.probe(source, kind)?.let { VideoPeek(source, it.width, it.height) }
+    }
+
+    @Synchronized
+    private fun forget() {
+        runCatching { peek?.close() }
+        peek = null
+        peekOf = ""
+    }
+
+    override fun decode(source: File, pack: File, cut: MotionCut, place: (Bitmap) -> Bitmap, cancelled: () -> Boolean, progress: (Int) -> Unit): MotionInfo? {
+        forget()
+        val watch = MotionWatch(cancelled, progress)
+        val part = File(pack.path + ".part")
+        return reading {
+            try {
+                watch.check()
+                val info = read(source, MotionRun(part, watch, cut), MotionPlacer(place))
+                if (info != null) {
+                    if (!part.renameTo(pack)) throw WallpaperFailure(WallpaperProblem.NO_ROOM)
+                    val what = "${info.route}, ${info.width}x${info.height}, ${info.frames} pictures of ${info.keptW}x${info.keptH}, cut ${info.cut}"
+                    RideDiagnostics.log("wallpaper", "moving picture: $what")
+                    watch.at(100)
+                }
+                info
+            } finally {
+                part.delete()
+            }
+        }
+    }
+
+    private fun read(source: File, run: MotionRun, placer: MotionPlacer): MotionInfo? = when (val kind = MotionSniff.kind(head(source))) {
+        MotionKind.STILL -> null
+        MotionKind.GIF -> Animations.gif(source, placer, run)
+        MotionKind.WEBP -> Animations.webp(source, placer, run, ::webpPixels)
+        MotionKind.SEQUENCE, MotionKind.VIDEO, MotionKind.UNKNOWN -> VideoFrames(source, kind, run, placer).read()
+    }
+
+    /** Every failure of [block] said as a [WallpaperFailure]; a cancellation stays one. */
+    @Suppress("TooGenericExceptionCaught") // a decoder fails by many kinds of exception: all of them are a file that cannot be read
+    private fun <T> reading(block: () -> T): T = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: WallpaperFailure) {
+        throw e
+    } catch (e: IOException) {
+        throw WallpaperFailure(WallpaperProblems.ofChoosing(e), e)
+    } catch (e: OutOfMemoryError) {
+        throw WallpaperFailure(WallpaperProblem.TOO_BIG, e)
+    } catch (e: Exception) {
+        throw WallpaperFailure(WallpaperProblem.UNSUPPORTED, e)
     }
 
     private fun head(source: File): ByteArray = source.inputStream().use { input ->
@@ -63,15 +121,6 @@ object MotionReaders : MotionDecoder {
         }
         head.copyOf(n)
     }
-
-    private fun jpeg(pixels: IntArray, w: Int, h: Int, quality: Int): ByteArray {
-        val bitmap = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
-        return jpegOf(bitmap, quality).also { bitmap.recycle() }
-    }
-
-    internal fun jpegOf(bitmap: Bitmap, quality: Int): ByteArray = ByteArrayOutputStream().also {
-        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it)) throw WallpaperFailure(WallpaperProblem.UNSUPPORTED)
-    }.toByteArray()
 
     private fun webpPixels(webp: ByteArray, width: Int, height: Int): IntArray? {
         val bitmap = try {

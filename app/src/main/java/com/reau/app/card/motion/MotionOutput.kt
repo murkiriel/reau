@@ -7,9 +7,12 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.CancellationException
 
-/** An opaque picture ([w]×[h], ARGB) as the bytes of a JPEG of [quality]. */
+/** A picture ready for the pack: the bytes of a JPEG of [width]×[height]. */
+class MotionPicture(val jpeg: ByteArray, val width: Int, val height: Int)
+
+/** An opaque picture ([w]×[h], ARGB) placed and made into a JPEG. */
 fun interface MotionEncoder {
-    fun jpeg(pixels: IntArray, w: Int, h: Int, quality: Int): ByteArray
+    fun picture(pixels: IntArray, w: Int, h: Int): MotionPicture
 }
 
 /** Who is waiting for the pictures: whether it gave up, and how far it is (0 to 100, never backwards). */
@@ -43,71 +46,77 @@ object MotionPace {
     }
 }
 
-/** One try at reading a moving picture: [part] is the file it writes, its pictures at most [maxSide] long; with [mayShrink] there is a smaller size left to try. */
-internal class MotionRun(val part: File, val watch: MotionWatch, val maxSide: Int = MotionLimits.MAX_SIDE, val mayShrink: Boolean = false) {
-    fun sink(frameMs: Int, expected: Int, file: File = part) = MotionSink(file, frameMs, expected, mayShrink)
+/** One reading of a moving picture: it writes [part], the excerpt that starts [startUs] into the source and lasts [lengthUs]. */
+internal class MotionRun(val part: File, val watch: MotionWatch, cut: MotionCut) {
+    val startUs = cut.startMs.coerceIn(0L, FAR_MS) * 1000
+    val lengthUs = cut.lengthMs.coerceIn(0L, MotionLimits.MAX_MS) * 1000
 
-    companion object {
-        private val SIDES = intArrayOf(MotionLimits.MAX_SIDE, 788, 592)
+    /** The sink of a source [durationUs] long (0: not known), written in [file]. */
+    fun sink(frameMs: Int, durationUs: Long, file: File = part) =
+        MotionSink(file, frameMs, lengthUs, if (durationUs > startUs) minOf(lengthUs, durationUs - startUs) else lengthUs)
 
-        /** [read] at the largest size, then smaller while its pictures do not fit the pack's room. */
-        fun <T> atSizes(part: File, watch: MotionWatch, read: (MotionRun) -> T): T {
-            for (i in 0 until SIDES.lastIndex) {
-                try {
-                    return read(MotionRun(part, watch, SIDES[i], mayShrink = true))
-                } catch (_: MotionTooHeavy) {
-                    // Again, smaller.
-                }
-            }
-            return read(MotionRun(part, watch, SIDES.last()))
-        }
+    /** Refuses an excerpt that starts where a source [durationUs] long (0: not known) has already ended. */
+    fun startsWithin(durationUs: Long) {
+        if (durationUs > 0 && startUs >= durationUs) throw WallpaperFailure(WallpaperProblem.UNSUPPORTED)
+    }
+
+    private companion object {
+        /** No source is this long: a start past it is only kept from running over. */
+        const val FAR_MS = 1_000_000_000L
     }
 }
 
-/** The pictures grew past the pack's room: they are read again, smaller. */
-internal class MotionTooHeavy : RuntimeException()
-
 /**
- * The pack being written, sampled by time: the picture number k is the one on the screen at k × [frameMs] after the first. Written in [file], a file of this class's own; only [keep]
- * leaves it there. [expected] pictures share [MotionSink.BUDGET_BYTES]: a heavy one loses quality, and with [mayShrink] a pack that still grows past it is given up ([MotionTooHeavy]).
+ * The pack being written, sampled by time: the picture number k is the one on the screen at k × [frameMs] after the excerpt's start, for [lengthUs]. Written in [file], a file of this
+ * class's own; only [keep] leaves it there. [expectedUs] is how long it is thought to be, for the progress.
  */
-internal class MotionSink(val file: File, val frameMs: Int, expected: Int = 0, private val mayShrink: Boolean = false) : Closeable {
+internal class MotionSink(val file: File, val frameMs: Int, lengthUs: Long = MAX_US, expectedUs: Long = lengthUs) : Closeable {
     private var writer: MotionPack.Writer? = null
     private var kept = false
-    private var bytes = 0L
-    private var step = 0
     private val frameUs = frameMs * 1000L
-
-    /** The most pictures of this pace that start before [MotionLimits.MAX_MS]. */
-    private val most = minOf(MotionLimits.MAX_FRAMES.toLong(), (MAX_US + frameUs - 1) / frameUs).toInt()
-    private val wanted = if (expected in 1..most) expected else most
-    private val share = BUDGET_BYTES / wanted
+    private val most = slots(lengthUs)
+    private val wanted = slots(expectedUs).coerceAtLeast(1)
 
     var count = 0
         private set
 
-    /** No more pictures go in: what is left of the file is past [MotionLimits.MAX_MS]. */
+    /** The size of the pictures kept: the one the first came with, which all the others must have. */
+    var width = 0
+        private set
+    var height = 0
+        private set
+
+    /** No more pictures go in: the excerpt is covered. */
     val full: Boolean get() = count >= most
 
     /** How far the pack is, 0 to 99. */
     val percent: Int get() = minOf(99, count * 99 / wanted)
 
-    /** A picture is on the screen until [endUs] (microseconds after the first one): it goes in for each instant it covers, and is only made if it covers one. */
-    fun until(endUs: Long, picture: (quality: Int) -> ByteArray) {
+    /** How many pictures start within [us]. */
+    private fun slots(us: Long): Int = minOf(MotionLimits.MAX_FRAMES.toLong(), (minOf(us, MAX_US).coerceAtLeast(0) + frameUs - 1) / frameUs).toInt()
+
+    /**
+     * A picture is on the screen until [endUs] (microseconds after the excerpt's start; before it, nothing goes in): it goes in for each instant it covers, and is only made if it
+     * covers one.
+     */
+    fun until(endUs: Long, picture: () -> MotionPicture) {
         if (full || count * frameUs >= endUs) return
-        var jpeg = picture(QUALITIES[step])
-        while (jpeg.size > share && step < QUALITIES.lastIndex) jpeg = picture(QUALITIES[++step])
+        val made = picture()
+        if (count == 0) {
+            width = made.width
+            height = made.height
+        }
+        // Every picture of a pack has one size: a placing that gives another has not drawn what it should.
+        if (made.width != width || made.height != height) throw WallpaperFailure(WallpaperProblem.DRAW_FAILED)
         try {
             val out = writer ?: MotionPack.Writer(file, frameMs).also { writer = it }
             while (!full && count * frameUs < endUs) {
-                out.add(jpeg)
+                out.add(made.jpeg)
                 count++
-                bytes += jpeg.size
             }
         } catch (e: IOException) {
             throw WallpaperFailure(WallpaperProblem.NO_ROOM, e)
         }
-        if (mayShrink && bytes > BUDGET_BYTES) throw MotionTooHeavy()
     }
 
     /** Makes the file whole; false, and no file, with fewer than two pictures. */
@@ -133,7 +142,5 @@ internal class MotionSink(val file: File, val frameMs: Int, expected: Int = 0, p
 
     companion object {
         const val MAX_US = MotionLimits.MAX_MS * 1000L
-        const val BUDGET_BYTES = 40L * 1024 * 1024
-        private val QUALITIES = intArrayOf(88, 80, 70, 60, 50)
     }
 }

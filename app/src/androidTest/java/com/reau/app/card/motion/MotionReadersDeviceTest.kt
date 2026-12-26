@@ -44,10 +44,10 @@ class MotionReadersDeviceTest {
         assumeTrue("SKIPPED: this phone has no decoder for $mime", found != null)
     }
 
-    private fun decode(asset: String): MotionInfo? {
+    private fun decode(asset: String, cut: MotionCut = MotionCut(), place: (Bitmap) -> Bitmap = { it }): MotionInfo? {
         val start = SystemClock.elapsedRealtime()
         val percents = mutableListOf<Int>()
-        val info = MotionReaders.decode(source(asset), pack, { false }, percents::add)
+        val info = MotionReaders.decode(source(asset), pack, cut, place, { false }, percents::add)
         Log.i("MotionReadersDeviceTest", "$asset: $info in ${SystemClock.elapsedRealtime() - start} ms, ${pack.length()} bytes")
         assertEquals(percents.sorted(), percents)
         assertEquals(false, File(pack.path + ".part").exists())
@@ -146,21 +146,88 @@ class MotionReadersDeviceTest {
         }
     }
 
+    /** The excerpt that starts after the change holds only the second picture: the start is the right instant, not the whole picture before it (the only one is the first). */
+    private fun checkExcerpt(asset: String, mime: String?) {
+        mime?.let(::decoderFor)
+        val info = checkNotNull(decode(asset, MotionCut(1_200, 600)))
+        assertTrue(info.cut)
+        MotionPack.Reader(pack).use { r ->
+            assertTrue("${r.count} pictures ${r.frameMs} ms apart", r.count * r.frameMs in 600..800)
+            for (i in listOf(0, r.count - 1)) assertQuarters("$asset from 1,2 s, picture $i", picture(r, i), white, blue, green, red)
+        }
+        checkNotNull(decode(asset, MotionCut(600, 800)))
+        MotionPack.Reader(pack).use { r ->
+            assertQuarters("$asset from 0,6 s", picture(r, 0), red, green, blue, white)
+            assertQuarters("$asset to 1,4 s", picture(r, r.count - 1), white, blue, green, red)
+        }
+    }
+
+    @Test
+    fun excerptOfH264() = checkExcerpt("h264.mp4", "video/avc")
+
+    @Test
+    fun excerptOfTransportStream() = checkExcerpt("h264.ts", "video/avc")
+
+    @Test
+    fun excerptOfGif() = checkExcerpt("quad.gif", null)
+
+    @Test
+    fun excerptOfWebp() = checkExcerpt("quad.webp", null)
+
+    @Test
+    fun whatThePlacingGivesIsWhatIsKept() {
+        decoderFor("video/avc")
+        val given = mutableListOf<Pair<Int, Int>>()
+        val info = checkNotNull(decode("h264.mp4") { upright ->
+            given += upright.width to upright.height
+            Bitmap.createScaledBitmap(upright, 528, 304, true)
+        })
+        assertEquals(listOf(W, H, 528, 304), listOf(info.width, info.height, info.keptW, info.keptH))
+        assertEquals(setOf(W to H), given.toSet())
+        assertTrue("only what is kept goes through: ${given.size} of ${info.frames}", given.size <= info.frames)
+        MotionPack.Reader(pack).use { assertEquals(528, picture(it, 0).width) }
+    }
+
+    @Test
+    fun probeSaysWhatItIsUpright() {
+        decoderFor("video/avc")
+        for ((asset, size) in listOf("h264.mp4" to (W to H), "rotated.mp4" to (H to W), "quad.gif" to (W to H), "quad.webp" to (W to H))) {
+            val probe = checkNotNull(MotionReaders.probe(source(asset))) { asset }
+            assertEquals(asset, size, probe.width to probe.height)
+            assertTrue("$asset lasts ${probe.durationMs}", probe.durationMs in 1_800..2_300)
+        }
+        assertNull(MotionReaders.probe(source("audio.mp4")))
+    }
+
+    @Test
+    fun picturesAtAnInstant() {
+        decoderFor("video/avc")
+        for (asset in listOf("h264.mp4", "quad.gif", "quad.webp")) {
+            val file = source(asset)
+            // Forward, back again and past the end, on the same file.
+            for ((atMs, second) in listOf(200L to false, 1_500L to true, 400L to false, 9_000L to true)) {
+                val picture = checkNotNull(MotionReaders.picture(file, atMs, 64)) { "$asset at $atMs" }
+                assertEquals("$asset at $atMs", 64 to 48, picture.width to picture.height)
+                val colours = if (second) intArrayOf(white, blue, green, red) else intArrayOf(red, green, blue, white)
+                assertQuarters("$asset at $atMs", picture, *colours)
+            }
+        }
+    }
+
     @Test
     fun soundAloneIsNotAMovingPicture() {
         assertNull(decode("audio.mp4"))
         assertEquals(false, pack.exists())
     }
 
-    /** Also the measure of the time a whole conversion takes (in the log, tag MotionReadersDeviceTest): 31 s of 1280x720 at 12 a second. */
+    /** Also the measure of the time a whole conversion takes (in the log, tag MotionReadersDeviceTest): 61 s of 1280x720 at 12 a second. */
     @Test
-    fun aLongVideoStopsAtThirtySeconds() {
+    fun aLongVideoStopsAtAMinute() {
         decoderFor("video/avc")
-        val info = checkNotNull(decode("long.mp4"))
+        val info = checkNotNull(decode("long.mp4") { Bitmap.createScaledBitmap(it, 528, 304, true) })
         assertTrue(info.cut)
         assertEquals(84, MotionPack.Reader(pack).use { it.frameMs })
-        assertEquals(358, info.frames)
-        assertTrue("${pack.length()}", pack.length() < 45L * 1024 * 1024)
+        assertEquals(715, info.frames)
     }
 
     private companion object {

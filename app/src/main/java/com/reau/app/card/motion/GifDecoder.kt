@@ -88,14 +88,17 @@ internal class GifDecoder(input: InputStream, private val timesOnly: Boolean = f
         val minSize = stream.byte()
         return when {
             minSize !in 1..MAX_MIN_SIZE -> null.also { ended = true }
-            timesOnly -> delay.also { stream.skipBlocks() }
+            timesOnly -> delay.also {
+                open(area.width, area.height, pixels = false)
+                stream.skipBlocks()
+            }
             else -> delay.takeIf { compose(image, how, minSize) }
         }
     }
 
     /** Draws [image] on the screen; false when the file ended before any of its pixels. */
     private fun compose(image: GifImage, disposal: Int, minSize: Int): Boolean {
-        open(image.area.width, image.area.height)
+        open(image.area.width, image.area.height, pixels = true)
         if (image.area.width.toLong() * image.area.height > MotionGeometry.MAX_CANVAS_PIXELS) throw WallpaperFailure(WallpaperProblem.TOO_BIG)
         screen.next(canvas, width, height, image, disposal)
         val frame = GifFrame(image, canvas, width, height)
@@ -110,7 +113,7 @@ internal class GifDecoder(input: InputStream, private val timesOnly: Boolean = f
     }
 
     /** The screen is as large as the file says, or as its first picture when it says nothing. */
-    private fun open(w: Int, h: Int) {
+    private fun open(w: Int, h: Int, pixels: Boolean) {
         if (canvas.isNotEmpty()) return
         if (width == 0 || height == 0) {
             width = w
@@ -118,7 +121,7 @@ internal class GifDecoder(input: InputStream, private val timesOnly: Boolean = f
         }
         if (width == 0 || height == 0) throw WallpaperFailure(WallpaperProblem.UNSUPPORTED)
         if (width.toLong() * height > MotionGeometry.MAX_CANVAS_PIXELS) throw WallpaperFailure(WallpaperProblem.TOO_BIG)
-        canvas = IntArray(width * height)
+        if (pixels) canvas = IntArray(width * height)
     }
 
     private companion object {
