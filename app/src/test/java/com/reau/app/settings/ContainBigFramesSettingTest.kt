@@ -113,6 +113,26 @@ class ContainBigFramesSettingTest {
     }
 
     @Test
+    fun `with the dash's limits in force the row is locked and says why, the choice kept - free without them, and never locked where they are not offered`() {
+        val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun ContainBigFrames(").substringBefore("\n}\n")
+        assertTrue("locked by the limits in force, not by the stored switch", "mode = mode, locked = s.raisedLimitsInUse()," in row)
+        assertTrue("the switch still shows and writes the rider's own choice", "s.containBigFrames, \"contain_big_frames\"" in row && "change(s.copy(containBigFrames = it))" in row)
+        val switch = File("src/main/java/com/reau/app/ui/SettingsDebug.kt").readText().substringAfter("internal fun SettingSwitch(").substringBefore("\n}\n")
+        assertTrue(switch, "ExperimentalMode.PLAIN -> stringResource(if (locked) R.string.raised_limits_locks else sub)" in switch)
+        assertTrue(switch, "enabled = mode != ExperimentalMode.DASH_ONLY && !locked," in switch)
+        assertTrue("the switch's position is the value handed in, locked or not", "stringResource(title), checked, onChange, tag," in switch)
+        for (kept in listOf(false, true)) {
+            val raised = REauSettings(containBigFrames = kept, raisedLimits = true)
+            assertTrue("locked with the limits in force", raised.raisedLimitsInUse(debugBuild = true))
+            assertEquals("the stored choice is not touched", kept, raised.sanitized(debugBuild = true).containBigFrames)
+            assertTrue("and the stream is contained either way", VideoLoop.Settings().withRider(raised).containBigFrames)
+            assertFalse("free without them", REauSettings(containBigFrames = kept).raisedLimitsInUse(debugBuild = true))
+            assertFalse("never locked where they are not offered, whatever is stored", raised.raisedLimitsInUse(debugBuild = false))
+            assertFalse(raised.sanitized(debugBuild = false).raisedLimitsInUse(debugBuild = false))
+        }
+    }
+
+    @Test
     fun `the (i) says what it does, that it counts from the next stream and that off is as always (no default is named, it differs by build), with no maker's name`() {
         val said = mapOf(
             "values" to listOf("30 kB", "16 kB", "no frame is dropped", "next stream", "off is as always"),

@@ -105,12 +105,13 @@ internal fun QuietReaction(s: REauSettings, change: (REauSettings) -> Unit, mode
  * "Conter quadros grandes" (the owner's decision of 11/12/2026): the opening starts its keyframes small and climbing, a P frame over a ceiling lowers the bitrate for a few seconds, and any frame over it leaves its packets further
  * apart; off by default in a release and on in the Dev build, to be tried on the rides. In every build (the owner's decision of 18/12/2026): in the group "Avançado" ([AdvancedGroup]), in red ("experimental"); it is the
  * rider's choice ([REauSettings.containBigFramesInUse]) and, off, a stream is as it always was. It is read when a stream starts, so a change counts from the next stream: the row has no "now" chip.
+ * With "Aumentar os limites do painel" in force the big frames are contained whatever it says, so the row is locked and says why; the choice is kept as it is.
  */
 @Composable
 internal fun ContainBigFrames(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
     SettingSwitch(
         R.string.contain_big_frames_title, R.string.contain_big_frames_sub, R.string.contain_big_frames, s.containBigFrames, "contain_big_frames",
-        mode = mode,
+        mode = mode, locked = s.raisedLimitsInUse(),
     ) {
         change(s.copy(containBigFrames = it))
     }

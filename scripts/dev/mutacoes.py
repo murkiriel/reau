@@ -21881,5 +21881,17 @@ MUTATIONS += [
 ]
 
 
+# 26/12: com os limites do painel em vigor, a linha "Conter quadros grandes" fica travada e diz por quê.
+_CONTAIN_LOCK = ["ContainBigFramesSettingTest"]
+_CONTAIN_ROW = 'R.string.contain_big_frames, s.containBigFrames, "contain_big_frames",\n        mode = mode, locked = s.raisedLimitsInUse(),\n'
+MUTATIONS += [
+    ("26/12 Quadros grandes: a linha não trava com os limites do painel em vigor", MAIN + "ui/SettingsNoDashStop.kt",
+     _CONTAIN_ROW, _CONTAIN_ROW.replace(", locked = s.raisedLimitsInUse()", ""), _CONTAIN_LOCK),
+    ("26/12 Quadros grandes: a linha trava pelo valor guardado dos limites, também onde não são oferecidos", MAIN + "ui/SettingsNoDashStop.kt",
+     _CONTAIN_ROW, _CONTAIN_ROW.replace("s.raisedLimitsInUse()", "s.raisedLimits"), _CONTAIN_LOCK),
+    ("26/12 Quadros grandes: os limites valem onde não são oferecidos", MAIN + "settings/REauSettings.kt",
+     "Boolean = Advanced.raisedLimitsOffered(debugBuild) && raisedLimits", "Boolean = raisedLimits", _CONTAIN_LOCK),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
