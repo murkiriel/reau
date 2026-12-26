@@ -21600,7 +21600,41 @@ MUTATIONS += [
     ("WebP: o quadro não é posto no lugar", _MOTION + "WebpContainer.kt", "little(data, 0, 3) * 2", "little(data, 0, 3)", _AN),
     ("WebP: o quadro descartado fica", _MOTION + "Animations.kt", "last?.takeIf { it.dispose }?.let(::clear)", "Unit", _AN),
     ("WebP: a transparência separada se perde", _MOTION + "WebpContainer.kt", 'if (name == "ALPH") alpha = body', "Unit", _AN),
-    ("WebP: o quadro que não mistura é misturado", _MOTION + "Animations.kt", "if (frame.blend) over(top, canvas[i]) else top", "over(top, canvas[i])", _AN),
+    ("WebP: o quadro que não mistura é misturado", _MOTION + "Animations.kt", "if (blend) Animations.over(top, canvas[i]) else top", "Animations.over(top, canvas[i])", _AN),
+]
+
+# AVI e FLV lidos pelo REau, e o PNG animado (25/12/2026).
+_CV = ["ContainerVideoTest"]
+_SN = ["MotionSniffTest"]
+_AVI = _MOTION + "AviSamples.kt"
+_RIFF = _MOTION + "AviReader.kt"
+_FLV = _MOTION + "FlvReader.kt"
+_BITS = _MOTION + "VideoBits.kt"
+_SETS = _MOTION + "SequenceSets.kt"
+MUTATIONS += [
+    ("AVI: um codec que não é lido passa por H.264", _RIFF, '"MJPG" to ContainerCodec.MJPEG,', '"MJPG" to ContainerCodec.MJPEG, "MP43" to ContainerCodec.AVC,', _CV),
+    ("AVI: os RIFFs do OpenDML são ignorados", _RIFF, 'if (riffs == 0) "AVI " else "AVIX"', '"AVI "', _CV),
+    ("AVI: os grupos rec são pulados", _AVI, 'val group = head.fourcc(0) == "LIST"', 'val group = false', _CV),
+    ("AVI: a imagem cortada entra", _AVI, "if (size > SampleIndex.MAX_SAMPLE_BYTES || offset + size > file.length) null", "if (size > SampleIndex.MAX_SAMPLE_BYTES) null", _CV),
+    ("AVI: a imagem pulada perde o tempo", _AVI, "(slot * frameUs).toLong(), c.key", "(samples.count * frameUs).toLong(), c.key", _CV),
+    ("AVI: os quadros B do MPEG-4 ficam", _AVI, " || types[i] == Mpeg4Bits.BIDIRECTIONAL", "", _CV),
+    ("AVI: o quadro de referência não espera os B", _AVI, "samples.delay(samples.count - 1, frameUs.toLong())", "Unit", _CV),
+    ("AVI: o atraso do codificador conta como tempo", _AVI, "if (c.size == 0 && hasB) return@forEachIndexed", "if (false) return@forEachIndexed", _CV),
+    ("AVI: o quadro empacotado vai inteiro", _MOTION + "ContainerVideo.kt", "codec == ContainerCodec.MPEG4 -> Mpeg4Bits.firstPicture(raw)", "codec == ContainerCodec.MPEG4 -> raw", _CV),
+    ("FLV: os tamanhos dos NAL não viram Annex B", _MOTION + "ContainerVideo.kt", "lengthSize > 0 -> NalUnits.annexB", "lengthSize < 0 -> NalUnits.annexB", _CV),
+    ("FLV: o tempo de exibição é o de decodificação", _FLV, "(timeMs + tag.shiftMs) * 1000", "timeMs * 1000", _CV),
+    ("FLV: o Sorenson passa por H.264", _FLV, "if (id != AVC) throw", "if (id != AVC && id != 2) throw", _CV),
+    ("FLV: a etiqueta cortada entra", _FLV, "if (body + size > file.length) return null", "if (false) return null", _CV),
+    ("SPS: o recorte da altura se perde", _SETS, "down * fields * 16 - cropY * (crop[2] + crop[3])", "down * fields * 16", _CV),
+    ("SPS: o byte contra o código de início é lido", _BITS, "if (zeros >= 2 && data[at].toInt() == 3)", "if (false)", _CV),
+    ("MPEG-4: o pixel largo se perde", _BITS, "SHAPES.getOrElse(info) { 1 to 1 }", "1 to 1", _CV),
+    ("MJPEG: as tabelas são postas duas vezes", _MOTION + "JpegTables.kt", "HUFFMAN -> break", "HUFFMAN -> at += 2 + jpeg.big(at + 2, 2).toInt()", _CV),
+    ("APNG: o descarte para o anterior limpa", _MOTION + "PngAnimation.kt", "null else saved(frame.area)", "null else null", _AN),
+    ("APNG: o descarte não é feito", _MOTION + "PngAnimation.kt", "        leave()\n", "", _AN),
+    ("APNG: todo quadro é misturado", _MOTION + "ApngContainer.kt", "c[25].toInt() == OVER", "true", _AN),
+    ("APNG: o pedaço sai com a soma errada", _MOTION + "ApngContainer.kt", "            update(body)\n", "", _AN),
+    ("PNG animado é tratado como foto", _MOTION + "MotionSniff.kt", '"acTL" -> MotionKind.PNG', '"acTL" -> MotionKind.STILL', _SN),
+    ("PNG: o cabeçalho que não diz é tratado como foto", _MOTION + "MotionSniff.kt", "MotionKind.STILL else MotionKind.PNG", "MotionKind.STILL else MotionKind.STILL", _SN),
 ]
 
 if __name__ == "__main__":
