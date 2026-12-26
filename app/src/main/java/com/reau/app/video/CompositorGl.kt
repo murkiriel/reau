@@ -54,6 +54,13 @@ internal class CompositorGl {
     /** How the picture is shrunk. The stream only uses the default; the others are for the bench. */
     var reductionFilter: ReductionFilter = ReductionFilter.CURRENT
 
+    /**
+     * Where the picture the windows are written in sits inside the texture Android Auto's decoder renders into ([com.reau.app.aa.AaHighRes.windowFor]); null (as always): the picture is the whole
+     * texture, and nothing here changes. With one, [ScaledPicture] draws every window, the picture for [look] taken to 800×480 by average first.
+     */
+    var content: CompositorMath.TexWindow? = null
+    private val scaled = ScaledPicture(::buildProgram)
+
     // The variants of the reduction filter: one more program, built the first time one is asked for.
     private var filterProgram = 0
     private var inputW = 1
@@ -515,7 +522,15 @@ internal class CompositorGl {
         if (complete) {
             GLES20.glClearColor(0f, 0f, 0f, 1f)
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-            drawQuad(WHOLE_PICTURE, RectPx(0, 0, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H), LOOK_FILTER)
+            val inside = content
+            if (inside == null) {
+                drawQuad(WHOLE_PICTURE, RectPx(0, 0, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H), LOOK_FILTER)
+            } else {
+                surfaceTexture?.getTransformMatrix(texMatrix)
+                scaled.drawArea(textureId, texMatrix, inside, LOOK_FILTER)
+                GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, lookFbo)
+                scaled.drawAreaCopy(RectPx(0, 0, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H), LOOK_FILTER)
+            }
             lookPixels.clear()
             GLES20.glReadPixels(0, 0, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, lookPixels)
             val bottomUp = ByteArray(PictureLook.SAMPLE_W * PictureLook.SAMPLE_H * 4).also { lookPixels.rewind(); lookPixels.get(it) }
@@ -647,6 +662,7 @@ internal class CompositorGl {
     /** Draws the picture's [window] into [viewport]; with [filter] (the small copy of [look]) instead of the stream's [reductionFilter]. */
     private fun drawQuad(window: CompositorMath.TexWindow, viewport: RectPx, filter: ReductionFilter? = null) {
         surfaceTexture?.getTransformMatrix(texMatrix)
+        content?.let { return scaled.draw(textureId, texMatrix, window, viewport, it, filter ?: reductionFilter) }
         GLES20.glViewport(viewport.x, viewport.y, viewport.w, viewport.h)
         val variant = (filter ?: reductionFilter).takeUnless { it.isCurrent }
         val prog = if (variant != null) filterProgram() else program
@@ -712,7 +728,7 @@ internal class CompositorGl {
         eglContext = EGL14.EGL_NO_CONTEXT
     }
 
-    private companion object {
+    internal companion object {
         val VERTEX_SOURCE = """
             uniform mat4 uTexMatrix;
             uniform vec4 uWindow;

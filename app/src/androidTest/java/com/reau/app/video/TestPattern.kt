@@ -15,6 +15,7 @@ object TestPattern {
     const val HEIGHT = 480
     private const val CELL_W = 100
     private const val CELL_H = 80
+    private const val HIGH_SCALE = 1.5f
 
     val COLORS = listOf(Color.RED, Color.GREEN, Color.BLUE, Color.YELLOW)
 
@@ -53,9 +54,15 @@ object TestPattern {
 
     /** Draws the pattern on [surface] (800×480) and posts it. [tint] replaces every colour: a way to post a
      *  different picture. An encoder's input surface only takes a [hardware] canvas. */
-    fun drawOn(surface: Surface, tint: Int? = null, hardware: Boolean = false) {
+    fun drawOn(surface: Surface, tint: Int? = null, hardware: Boolean = false, highRes: Boolean = false) {
         val canvas = if (hardware) surface.lockHardwareCanvas() else surface.lockCanvas(null)
         try {
+            // Android Auto in high resolution: the same picture 1.5 times as large, inside its margin, the margin black.
+            if (highRes) {
+                canvas.drawColor(Color.BLACK)
+                canvas.translate(com.reau.app.aa.AaHighRes.LEFT.toFloat(), 0f)
+                canvas.scale(HIGH_SCALE, HIGH_SCALE)
+            }
             val paint = Paint()
             for (row in CELLS.indices) {
                 for (col in CELLS[row].indices) {

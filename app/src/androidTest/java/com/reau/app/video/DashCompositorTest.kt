@@ -220,6 +220,22 @@ class DashCompositorTest {
         assertTrue("it does once the source is 1280×720: $log", c.setMapping(FrameFit.fillDome(big)))
     }
 
+    /** Android Auto in high resolution: a 1280×720 frame with the picture inside its margin comes out on the dash as the 800×480 picture does, with mappings still in 800×480. */
+    @Test
+    fun aFrameInHighResolutionShowsThePictureTheMappingsSay() {
+        val mapping = FrameFit.centerCrop(whole, scalePercent = 80, centerXPercent = 100, centerYPercent = 0)
+        val c = running(mapping = mapping, picture = false)
+        val surface = checkNotNull(c.inputSurface)
+        // Only the buffers' size changes: the decoder does the same, and the compositor stays in 800×480.
+        c.setSource(1280, 720)
+        c.pictureSize(1280, 720)
+        TestPattern.drawOn(surface, highRes = true)
+        awaitSource(c, 1)
+        c.setSource(TestPattern.WIDTH, TestPattern.HEIGHT)
+        assertTrue("mapping refused: $log", c.setMapping(mapping))
+        assertShows(stopAndDecode(c).last(), mapping)
+    }
+
     @Test
     fun aMappingThatWouldPutGarbageOnTheDashIsRefusedAndThePreviousOneStays() {
         val c = running()

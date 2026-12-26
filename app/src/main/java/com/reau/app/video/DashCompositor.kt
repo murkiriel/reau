@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
 import android.view.Surface
+import com.reau.app.aa.AaHighRes
 import com.reau.app.dash.DashConfig
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.stream.DashLogic
@@ -120,6 +121,10 @@ class DashCompositor(private val log: (String) -> Unit) {
     // Everything below is touched on the GL thread only.
     private var sourceW = 0
     private var sourceH = 0
+
+    // What the next picture latched is drawn by, when the decoder said a picture of another size ([pictureSize]): the picture on the glass keeps its own until then.
+    private var contentDue = false
+    private var contentNext: CompositorMath.TexWindow? = null
     private var window = CompositorMath.TexWindow(0f, 0f, 1f, 1f)
     // The area the picture is composed in: 528x304, or the dash's own 526x300 frame after the fall back. [start] says it and [setOutput] takes the output's size; the rows of
     // [dest] are counted from the top and become the GL viewport (from the bottom) at each draw, 1:1 on the output.
@@ -224,6 +229,7 @@ class DashCompositor(private val log: (String) -> Unit) {
                     val latched = gl.latch()
                     latchClock.add(System.nanoTime() - latchedAtNs)
                     if (latched) {
+                        takeContentDue()
                         hasImage = true
                         newImage = true
                         // A picture of Android Auto's own ends the waiting notice before the frame that carries it is drawn.
@@ -286,6 +292,22 @@ class DashCompositor(private val log: (String) -> Unit) {
         sourceH = height
         gl.resizeInput(width, height)
         log("compositor: source now ${width}x$height")
+    }
+
+    /**
+     * The decoder says Android Auto's picture is [width]×[height]. A frame in high resolution ([AaHighRes]) has the 800×480 picture inside it: from the next picture latched on only that part is
+     * drawn, shrunk by average. The mappings, the looks, the preview and the web output stay in the 800×480. A frame of 800×480 is drawn as always.
+     */
+    fun pictureSize(width: Int, height: Int) = onGlThread(wait = false) {
+        contentNext = AaHighRes.windowFor(width)
+        contentDue = true
+        if (contentNext != null) log("compositor: the picture is ${width}x$height, the 800x480 is ${AaHighRes.content} of it, shrunk by average")
+    }
+
+    private fun takeContentDue() {
+        if (!contentDue) return
+        contentDue = false
+        gl.content = contentNext
     }
 
     /** Changes the clock. Takes effect at the next tick. */
