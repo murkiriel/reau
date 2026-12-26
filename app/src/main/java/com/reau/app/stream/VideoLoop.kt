@@ -230,7 +230,7 @@ internal class VideoLoop(
     }
 
     /** The full pace the running stream has, under what the heat allows; null when it does not run. */
-    val fullPaceFps: Int? get() = governor?.profileFps
+    val fullPaceFps: Int get() = ThermalCeiling.capFor(lastThermal, settings.ceilingFps)
 
     /** The picture the stream runs in: [Settings.frame], or the dash's 526x300 after the fall back ([startAtFullFrame]), which the owner of the loop reads to compose in it too. */
     val frame: DashConfig.FrameSize get() = settings.frame

@@ -202,7 +202,11 @@ class WallpaperMotionStoreTest {
 
     @Test
     fun `a moving picture has the longer wait, and running out of it stops the decoder`() {
-        decoder.during = { Thread.sleep(400) }
+        // Not ended by an interrupt, as a codec's work is not: only the choice given up stops it.
+        decoder.during = {
+            val until = System.nanoTime() + 400_000_000L
+            while (System.nanoTime() < until) Thread.onSpinWait()
+        }
         assertEquals(WallpaperStore.Outcome.Done, WallpaperPick.importBounded(store(), 100, movingTimeoutMs = 5_000, open = source("video:2")))
         val given = WallpaperPick.importBounded(store(), 50, movingTimeoutMs = 100, open = source("video:3"))
         assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW), given)

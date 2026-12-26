@@ -32,6 +32,10 @@ object WallpaperPick {
      * The picture [open] gives, taken into [store] in no more than [timeoutMs]: a provider that stalls ends in [WallpaperProblem.CHOICE_TOO_SLOW] and that choice, and only it, is given up
      * in the store, so that if the provider wakes up later its picture does not take the place of the rider's. The choice of a picture and the carrying over of an old one both go by here.
      */
+    fun importBounded(store: WallpaperStore, timeoutMs: Long, open: () -> InputStream?): WallpaperStore.Outcome =
+        importBounded(store, timeoutMs, ImportWatch.NONE, open = open)
+
+    /** [importBounded] for a choice that [watch] follows: what may move is waited for up to [movingTimeoutMs]. */
     fun importBounded(
         store: WallpaperStore, timeoutMs: Long, watch: ImportWatch = ImportWatch.NONE, movingTimeoutMs: Long = MOVING_TIMEOUT_MS, open: () -> InputStream?,
     ): WallpaperStore.Outcome {

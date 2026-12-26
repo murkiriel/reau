@@ -570,7 +570,7 @@
     <string name="speed_fps_title">속도에 따른 프로필</string>
     <string name="speed_profile_info">경로의 속도에 따라 영상 프로필을 고릅니다: 약 55 km/h까지는 A, 약 65 km/h부터는 B이며, 그 사이에서는 그대로 유지합니다. 경로가 활성화되어 있을 때만 결정합니다. 회전 지점 프로필이 B를 요청하면 B가 우선합니다.</string>
     <string name="card_title">계기판 이미지</string>
-    <string name="card_info">The wallpaper is a picture, a video or a GIF the dash shows in place of Android Auto. Add one of yours or pick one from the gallery, then \"Adjust the picture\" to move, zoom and turn it; mark one to keep it on the dash, or two or more to make them take turns. Of a video or a GIF, REau keeps the first 30 seconds, without sound, at up to 12 pictures a second, and repeats them. Everything stays on the phone, \"Reset to default\" unmarks them all and brings back the REau road, which follows the time of day and your weather, and with the wallpaper on a change reaches the dash at once.</string>
+    <string name="card_info">The wallpaper is a picture, video or GIF the dash shows in place of Android Auto: add one or pick from the gallery, use \"Adjust the picture\" to move, zoom and turn it, and mark one to keep it, or more to take turns. Of a video or GIF, REau keeps the first 30 seconds, without sound, at up to 12 pictures a second, and repeats them. Everything stays on the phone; \"Reset to default\" brings back the REau road, which follows the time and your weather, and changes reach the dash at once.</string>
     <string name="debug_title">디버그</string>
     <string name="debug_sub">로그 및 녹화</string>
     <string name="stats_title">영상에 FPS와 비트레이트 표시</string>

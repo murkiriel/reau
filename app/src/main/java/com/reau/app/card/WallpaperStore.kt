@@ -318,7 +318,7 @@ class WallpaperStore(
         return motionFrames()
     }
 
-    private fun motionStamp(params: WallpaperParams): String = "${params.serialized()}\n${motionSourceFile.length()}\n${motionFramesFile.length()}"
+    private fun motionStamp(params: WallpaperParams): String = listOf(params.serialized(), motionSourceFile.length(), motionFramesFile.length()).joinToString("\n")
 
     // Under [swap]. A note that cannot be written (no room) leaves the pictures to be drawn again, not the choice to fail.
     private fun noteMotion(params: WallpaperParams) {
