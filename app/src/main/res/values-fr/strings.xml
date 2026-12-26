@@ -66,7 +66,7 @@
     <string name="notif_title_dash_silent">Le tableau de bord ne répond pas</string>
     <string name="notif_text_dash_silent">Le tableau de bord ne répond plus. S\'il ne revient pas, coupez le contact, attendez environ 20 secondes et remettez-le.</string>
     <string name="notif_title_card">Fond d\'écran sur le tableau de bord</string>
-    <string name="notif_text_card">Image fixe, sans Android Auto</string>
+    <string name="notif_text_card">Image, vidéo ou GIF, sans Android Auto</string>
     <string name="notif_text_stopping">Désactivation</string>
     <string name="notif_title_stopping">Désactivation…</string>
     <string name="notif_text_stopping_now">Libération d\'Android Auto et du tableau de bord</string>
@@ -447,7 +447,7 @@
     <string name="sub_streaming">Android Auto sur le tableau de bord</string>
     <string name="sub_dash_analog">La carte revient quand le tableau de bord passe à l\'écran numérique</string>
     <string name="sub_network_server">Ne cherche pas le tableau de bord : ouvrez l\'adresse dans le navigateur</string>
-    <string name="sub_card">Image fixe, sans Android Auto</string>
+    <string name="sub_card">Image, vidéo ou GIF, sans Android Auto</string>
     <string name="sub_server_off">Le serveur de l\'unité principale est absent</string>
     <string name="sub_closing_previous">Cela prend jusqu\'à une minute ; REau réessaie tout seul</string>
     <string name="sub_unresponsive">Arrêtez puis démarrez son serveur dans le menu ⋮ ; REau réessaie tout seul</string>

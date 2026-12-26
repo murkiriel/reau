@@ -63,7 +63,7 @@
     <string name="notif_title_dash_silent">डैश जवाब नहीं दे रहा</string>
     <string name="notif_text_dash_silent">डैश ने जवाब देना बंद कर दिया। वापस न आए, तो इग्निशन बंद करें, करीब 20 सेकंड रुकें और फिर चालू करें।</string>
     <string name="notif_title_card">डैश पर वॉलपेपर</string>
-    <string name="notif_text_card">स्थिर तस्वीर, Android Auto के बिना</string>
+    <string name="notif_text_card">तस्वीर, वीडियो या GIF, Android Auto के बिना</string>
     <string name="notif_text_stopping">बंद हो रहा है</string>
     <string name="notif_title_stopping">बंद हो रहा है…</string>
     <string name="notif_text_stopping_now">Android Auto और डैश को छोड़ रहा है</string>
@@ -438,7 +438,7 @@
     <string name="sub_streaming">डैश पर Android Auto</string>
     <string name="sub_dash_analog">डैश के डिजिटल स्क्रीन पर जाने पर मैप लौट आएगा</string>
     <string name="sub_network_server">डैश नहीं खोज रहा: पता ब्राउज़र में खोलें</string>
-    <string name="sub_card">स्थिर तस्वीर, Android Auto नहीं</string>
+    <string name="sub_card">तस्वीर, वीडियो या GIF, Android Auto के बिना</string>
     <string name="sub_server_off">हेड यूनिट सर्वर नहीं है</string>
     <string name="sub_closing_previous">एक मिनट तक लग सकता है; REau अपने आप फिर कोशिश करता है</string>
     <string name="sub_unresponsive">⋮ मेनू में इसका सर्वर रोकें और फिर शुरू करें; REau अपने आप फिर कोशिश करता है</string>

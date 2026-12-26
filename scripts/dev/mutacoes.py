@@ -21852,6 +21852,14 @@ MUTATIONS += [
     ("A5: a ajuda em coreano repete o parâmetro do A", "app/src/main/res/values-ko/strings.xml", "B는 %2$d kbps", "B는 %1$d kbps", _A5),
 ]
 
+# O modo wallpaper aceita vídeo e GIF (26/12/2026): nem a tela nem o aviso dizem "imagem parada".
+MUTATIONS += [
+    ("Wallpaper: a tela volta a dizer imagem parada (pt)", "app/src/main/res/values-pt/strings.xml",
+     '<string name="sub_card">Imagem, vídeo ou GIF, sem Android Auto</string>', '<string name="sub_card">Imagem parada, sem Android Auto</string>', ["CardWordsTest"]),
+    ("Wallpaper: o aviso volta a dizer imagem parada (en)", "app/src/main/res/values/strings.xml",
+     '<string name="notif_text_card">Picture, video or GIF, no Android Auto</string>', '<string name="notif_text_card">Still image, no Android Auto</string>', ["CardWordsTest"]),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

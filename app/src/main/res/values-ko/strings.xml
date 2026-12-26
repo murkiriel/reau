@@ -62,7 +62,7 @@
     <string name="notif_title_dash_silent">계기판 응답 없음</string>
     <string name="notif_text_dash_silent">계기판이 응답을 멈췄습니다. 돌아오지 않으면 시동을 끄고 20초쯤 기다렸다가 다시 켜세요.</string>
     <string name="notif_title_card">계기판에 배경화면 표시 중</string>
-    <string name="notif_text_card">Android Auto 없이 정지 이미지</string>
+    <string name="notif_text_card">이미지, 동영상 또는 GIF, Android Auto 없음</string>
     <string name="notif_text_stopping">끄는 중</string>
     <string name="notif_title_stopping">끄는 중…</string>
     <string name="notif_text_stopping_now">Android Auto와 계기판 연결을 해제하는 중</string>
@@ -441,7 +441,7 @@
     <string name="sub_streaming">계기판에 Android Auto 표시 중</string>
     <string name="sub_dash_analog">계기판이 디지털 화면으로 바뀌면 지도가 돌아옵니다</string>
     <string name="sub_network_server">계기판을 찾지 않습니다. 브라우저에서 주소를 여세요</string>
-    <string name="sub_card">Android Auto 없이 정지 이미지</string>
+    <string name="sub_card">이미지, 동영상 또는 GIF, Android Auto 없음</string>
     <string name="sub_server_off">헤드 유닛 서버가 꺼져 있습니다</string>
     <string name="sub_closing_previous">최대 1분 정도 걸립니다. REau가 알아서 다시 시도합니다</string>
     <string name="sub_unresponsive">⋮ 메뉴에서 서버를 중지했다가 시작하세요. REau가 알아서 다시 시도합니다</string>

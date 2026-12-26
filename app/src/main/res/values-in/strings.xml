@@ -62,7 +62,7 @@
     <string name="notif_title_dash_silent">Dasbor tidak merespons</string>
     <string name="notif_text_dash_silent">Dasbor berhenti merespons. Jika tidak kembali, matikan kontak, tunggu sekitar 20 detik, lalu nyalakan lagi.</string>
     <string name="notif_title_card">Wallpaper di dasbor</string>
-    <string name="notif_text_card">Gambar diam, tanpa Android Auto</string>
+    <string name="notif_text_card">Gambar, video, atau GIF, tanpa Android Auto</string>
     <string name="notif_text_stopping">Menonaktifkan</string>
     <string name="notif_title_stopping">Menonaktifkan…</string>
     <string name="notif_text_stopping_now">Melepaskan Android Auto dan dasbor</string>
@@ -441,7 +441,7 @@
     <string name="sub_streaming">Android Auto di dasbor</string>
     <string name="sub_dash_analog">Peta kembali saat dasbor beralih ke layar digital</string>
     <string name="sub_network_server">Tidak mencari dasbor: buka alamatnya di browser</string>
-    <string name="sub_card">Gambar diam, tanpa Android Auto</string>
+    <string name="sub_card">Gambar, video, atau GIF, tanpa Android Auto</string>
     <string name="sub_server_off">Server unit utama tidak ada</string>
     <string name="sub_closing_previous">Butuh hingga satu menit; REau mencoba lagi sendiri</string>
     <string name="sub_unresponsive">Hentikan lalu mulai servernya di menu ⋮; REau mencoba lagi sendiri</string>

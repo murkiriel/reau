@@ -67,7 +67,7 @@
     <string name="notif_title_dash_silent">Dash not responding</string>
     <string name="notif_text_dash_silent">The dash stopped responding. If it does not come back, turn the ignition off, wait about 20 seconds and turn it on again.</string>
     <string name="notif_title_card">Wallpaper on the dash</string>
-    <string name="notif_text_card">Still image, no Android Auto</string>
+    <string name="notif_text_card">Picture, video or GIF, no Android Auto</string>
     <string name="notif_text_stopping">Turning off</string>
     <string name="notif_title_stopping">Turning off…</string>
     <string name="notif_text_stopping_now">Letting go of Android Auto and the dash</string>
@@ -494,7 +494,7 @@
     <string name="sub_streaming">Android Auto on the dash</string>
     <string name="sub_dash_analog">The map comes back when the dash goes to the digital screen</string>
     <string name="sub_network_server">Not looking for the dash: open the address in the browser</string>
-    <string name="sub_card">Still image, no Android Auto</string>
+    <string name="sub_card">Picture, video or GIF, no Android Auto</string>
     <string name="sub_server_off">The head unit server is missing</string>
     <string name="sub_closing_previous">It takes up to a minute; REau tries again on its own</string>
     <string name="sub_unresponsive">Stop and start its server in the ⋮ menu; REau tries again on its own</string>

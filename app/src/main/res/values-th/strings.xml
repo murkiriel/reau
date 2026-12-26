@@ -61,7 +61,7 @@
     <string name="notif_title_dash_silent">หน้าปัดไม่ตอบสนอง</string>
     <string name="notif_text_dash_silent">หน้าปัดหยุดตอบสนอง หากไม่กลับมา ให้ปิดสวิตช์กุญแจ รอประมาณ 20 วินาที แล้วเปิดใหม่</string>
     <string name="notif_title_card">วอลเปเปอร์บนหน้าปัด</string>
-    <string name="notif_text_card">ภาพนิ่ง ไม่มี Android Auto</string>
+    <string name="notif_text_card">ภาพ วิดีโอ หรือ GIF ไม่มี Android Auto</string>
     <string name="notif_text_stopping">กำลังปิด</string>
     <string name="notif_title_stopping">กำลังปิด…</string>
     <string name="notif_text_stopping_now">กำลังตัดการเชื่อมต่อ Android Auto และหน้าปัด</string>
@@ -435,7 +435,7 @@
     <string name="sub_streaming">Android Auto บนหน้าปัด</string>
     <string name="sub_dash_analog">แผนที่จะกลับมาเมื่อหน้าปัดสลับไปหน้าจอดิจิทัล</string>
     <string name="sub_network_server">ไม่ได้ค้นหาหน้าปัด: เปิดที่อยู่ในเบราว์เซอร์</string>
-    <string name="sub_card">ภาพนิ่ง ไม่มี Android Auto</string>
+    <string name="sub_card">ภาพ วิดีโอ หรือ GIF ไม่มี Android Auto</string>
     <string name="sub_server_off">เซิร์ฟเวอร์เฮดยูนิตยังไม่เปิด</string>
     <string name="sub_closing_previous">ใช้เวลาไม่เกินหนึ่งนาที REau ลองใหม่เอง</string>
     <string name="sub_unresponsive">หยุดแล้วเริ่มเซิร์ฟเวอร์ใหม่ในเมนู ⋮ REau ลองใหม่เอง</string>

@@ -66,7 +66,7 @@
     <string name="notif_title_dash_silent">Painel sem resposta</string>
     <string name="notif_text_dash_silent">O painel parou de responder. Se não voltar, desligue a ignição, espere uns 20 segundos e ligue de novo.</string>
     <string name="notif_title_card">Wallpaper no painel</string>
-    <string name="notif_text_card">Imagem parada, sem Android Auto</string>
+    <string name="notif_text_card">Imagem, vídeo ou GIF, sem Android Auto</string>
     <string name="notif_text_stopping">Desligando</string>
     <string name="notif_title_stopping">Desligando…</string>
     <string name="notif_text_stopping_now">Soltando o Android Auto e o painel</string>
@@ -453,7 +453,7 @@
     <string name="sub_streaming">Android Auto no painel</string>
     <string name="sub_dash_analog">O mapa volta quando o painel for para a tela digital</string>
     <string name="sub_network_server">O painel não é procurado: abra o endereço no navegador</string>
-    <string name="sub_card">Imagem parada, sem Android Auto</string>
+    <string name="sub_card">Imagem, vídeo ou GIF, sem Android Auto</string>
     <string name="sub_server_off">Falta o servidor do Android Auto</string>
     <string name="sub_closing_previous">Leva até um minuto; o REau tenta de novo sozinho</string>
     <string name="sub_unresponsive">Pare e inicie o servidor no menu ⋮; o REau tenta de novo sozinho</string>

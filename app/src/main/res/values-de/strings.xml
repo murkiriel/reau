@@ -64,7 +64,7 @@
     <string name="notif_title_dash_silent">Dashboard antwortet nicht</string>
     <string name="notif_text_dash_silent">Das Dashboard antwortet nicht mehr. Kommt es nicht zurück, schalte die Zündung aus, warte etwa 20 Sekunden und schalte sie wieder ein.</string>
     <string name="notif_title_card">Hintergrundbild auf dem Dashboard</string>
-    <string name="notif_text_card">Standbild, ohne Android Auto</string>
+    <string name="notif_text_card">Bild, Video oder GIF, ohne Android Auto</string>
     <string name="notif_text_stopping">Wird ausgeschaltet</string>
     <string name="notif_title_stopping">Wird ausgeschaltet…</string>
     <string name="notif_text_stopping_now">Android Auto und das Dashboard werden freigegeben</string>
@@ -444,7 +444,7 @@
     <string name="sub_streaming">Android Auto auf dem Dashboard</string>
     <string name="sub_dash_analog">Die Karte kommt zurück, wenn das Dashboard zum digitalen Bildschirm wechselt</string>
     <string name="sub_network_server">Sucht nicht nach dem Dashboard: Öffne die Adresse im Browser</string>
-    <string name="sub_card">Standbild, ohne Android Auto</string>
+    <string name="sub_card">Bild, Video oder GIF, ohne Android Auto</string>
     <string name="sub_server_off">Der Head-Unit-Server fehlt</string>
     <string name="sub_closing_previous">Das dauert bis zu einer Minute; REau versucht es von selbst erneut</string>
     <string name="sub_unresponsive">Stoppe und starte seinen Server im ⋮-Menü; REau versucht es von selbst erneut</string>
