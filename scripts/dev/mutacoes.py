@@ -20014,7 +20014,7 @@ _RW = MAIN + "card/RoadWallpaper.kt"
 _RWT = ["RoadWallpaperTest"]
 _RWW = ["WallpaperModeIsWiredTest"]
 MUTATIONS += [
-    ("Estrada: sem posição escolhe pelo clima", _RW, "if (place == null) return ORIGINAL", "if (place == null) return versions(RoadMoment.SUNSET, sky(condition)).first()", _RWT),
+    ("Estrada: sem posição escolhe pelo clima", _RW, "if (place == null) return RoadLook(ORIGINAL)", "if (place == null) return RoadLook(versions(RoadMoment.SUNSET, sky(air)).first())", _RWT),
     ("Estrada: o amanhecer começa com o sol no horizonte", _RW, "DAWN_FROM = -6.0", "DAWN_FROM = 0.0", _RWT),
     ("Estrada: o sol baixo acaba em 6 graus", _RW, "LOW_SUN = 8.0", "LOW_SUN = 6.0", _RWT),
     ("Estrada: o fim de tarde vai além do horizonte", _RW, "SET = -0.8", "SET = -3.0", _RWT),
@@ -20028,7 +20028,7 @@ MUTATIONS += [
     ("Estrada: o dia não muda a versão", _RW, "hours + Math.floorDiv(hours, HOURS_PER_DAY)", "hours", _RWT),
     ("Estrada: a hora é a de Greenwich", _RW, "Math.floorDiv(epochMs + utcOffsetMs, HOUR_MS)", "Math.floorDiv(epochMs, HOUR_MS)", _RWT),
     ("Estrada: a original é procurada nos arquivos", _RW, "if (name == ORIGINAL) null else", "if (false) null else", _RWT),
-    ("Estrada: com o clima desligado a estrada muda", _RW, "        if (!settings.weatherWanted) return ORIGINAL\n", "", _RWW),
+    ("Estrada: com o clima desligado a estrada muda", _RW, "        if (!settings.weatherWanted) return RoadLook(ORIGINAL)\n", "", _RWW),
     ("Estrada: o clima velho ainda vale", MAIN + "weather/WeatherKeeper.kt", "forecast.current?.takeIf { ageMs(wallNowMs, monoNowMs) <= USABLE_MS }", "forecast.current", ["WeatherKeeperTest"]),
     ("Estrada: o laço dorme até a galeria mudar", MAIN + "card/WallpaperSlides.kt", "        road -> Pause.ROAD_TICK\n", "", ["WallpaperSlideLoopTest"]),
     ("Estrada: a estrada passa na frente dos slides", MAIN + "card/WallpaperSlides.kt", "        marked == null || marked >= 2 -> Pause.ONE_TICK\n        road -> Pause.ROAD_TICK\n", "        road -> Pause.ROAD_TICK\n        marked == null || marked >= 2 -> Pause.ONE_TICK\n", ["WallpaperSlideLoopTest"]),
@@ -21753,11 +21753,12 @@ _MC = MAIN + "data/MoonClock.kt"
 _RMT = ["RoadMoonTest"]
 _MCT = ["MoonClockTest"]
 MUTATIONS += [
-    ("Lua: a cheia pintada vem em qualquer fase", _RW, "in FULL_MOON -> moon?.full == true", "in FULL_MOON -> true", _RMT),
+    ("Lua: a cheia pintada vem em qualquer fase", _RW, "moon?.full == true && moon.height <= 1", "moon != null && moon.height <= 1", _RMT),
+    ("Lua: a do horizonte aparece com a lua no alto", _RW, "moon?.full == true && moon.height <= 1", "moon?.full == true", _RMT),
     ("Lua: a Via Láctea fica com a lua clara", _RW, "MILKY_WAY -> moon?.bright != true", "MILKY_WAY -> true", _RMT),
-    ("Lua: aparece com o céu coberto", _RW, "if (sky !in MOON_SKIES) return all", "", _RMT),
+    ("Lua: aparece com o céu coberto", _RW, "?.takeIf { sky in MOON_SKIES } ?: return null", " ?: return null", _RMT),
     ("Lua: a neblina não a apaga", _RW, "FOG_STRENGTH else 1f", "1f else 1f", _RMT),
-    ("Lua: a imagem é procurada com a lua no nome", _RW, '"$FOLDER/${RoadMoon.without(name)}.webp"', '"$FOLDER/$name.webp"', _RMT),
+    ("Lua: a altura não conta", _RW, "if (open) MOON_Y[moon.height] else y", "y", _RMT),
     ("Lua: abaixo do horizonte aparece", _RM, "moon.elevationDeg <= 0 || ", "", _RMT),
     ("Lua: a nova aparece", _RM, " || elongation < SEEN_FROM", "", _RMT),
     ("Lua: a cheia começa cedo", _RM, "FULL_FROM = 162", "FULL_FROM = 150", _RMT),
@@ -21768,7 +21769,33 @@ MUTATIONS += [
     ("Lua: sem a paralaxe", _MC, "elevation - PARALLAX_DEG * cosDeg(elevation)", "elevation + PARALLAX_DEG * cosDeg(elevation)", _MCT),
     ("Lua: a órbita é um círculo", _MC, "+ 6.289 * sinDeg(anomaly)", "", _MCT),
     ("Lua: o clima usa outra conta", MAIN + "weather/WeatherExtras.kt", "MoonClock.aheadOfSunDeg(epochMs) / 360.0 * SYNODIC_MONTH_DAYS", "(360.0 - MoonClock.aheadOfSunDeg(epochMs)) / 360.0 * SYNODIC_MONTH_DAYS", ["WeatherExtrasTest"]),
-    ("Lua: não é desenhada", MAIN + "card/CardPainter.kt", "if (asset == null) wallpaper else RoadMoonPainter.on(wallpaper, road)", "wallpaper", _RWW),
+    ("Lua: não é desenhada", MAIN + "card/CardPainter.kt", "if (asset == null && look.picture != RoadWallpaper.ORIGINAL) wallpaper else RoadPainter.on(context, wallpaper, look)", "wallpaper", _RWW),
+]
+
+# O ar no wallpaper padrão e a luz de cada imagem (26/12/2026).
+_RA = MAIN + "card/RoadAir.kt"
+_RAT = ["RoadAirTest"]
+_RGT = ["RoadWorldTest"]
+MUTATIONS += [
+    ("Ar: a chuva de um quarto passa por de uma hora", _RA, "now.precipitationMm?.times(QUARTERS_PER_HOUR)", "now.precipitationMm", _RAT),
+    ("Ar: a chuva da hora por vir já passou", _RA, "!end.isAfter(now) && ", "", _RAT),
+    ("Ar: a chuva de cedo ainda conta", _RA, " && end.isAfter(now.minusMinutes(JUST_PASSED_MIN))", "", _RAT),
+    ("Ar: chovendo, a chuva já passou", _RA, "WeatherCondition.forCode(reading.weatherCode) in WET || ", "", _RAT),
+    ("Ar: a neve é contada como chuva", _RA, "if (condition == WeatherCondition.SNOW) STEADY_SNOW_FROM", "if (false) STEADY_SNOW_FROM", _RAT),
+    ("Ar: a garoa cai como chuva", _RA, "if (condition == WeatherCondition.DRIZZLE) FallAmount.LIGHT else", "if (false) FallAmount.LIGHT else", _RAT),
+    ("Ar: o calor sem temperatura", _RA, "temperatureC != null && temperatureC >= HOT_FROM", "temperatureC == null || temperatureC >= HOT_FROM", _RAT),
+    ("Ar: a porcentagem de nuvens não conta", _RW, "WeatherCondition.CLOUDY -> air.cloudPercent?.let(::skyOfClouds) ?: RoadSky.CLOUDY", "WeatherCondition.CLOUDY -> RoadSky.CLOUDY", _RGT + ["RoadAirTest"]),
+    ("Ar: o céu sem nuvem tem nuvens", _RW, "air.cloudPercent >= CLOUDLESS_UNDER", "true", _RAT),
+    ("Ar: o calor em qualquer dia", _RW, "HEAT -> sky !in DRY_SKIES || air.hot", "HEAT -> true", _RAT),
+    ("Ar: o arco-íris com o sol alto", _RW, "RAINBOW_SUN = 1.0..42.0", "RAINBOW_SUN = 1.0..90.0", _RAT),
+    ("Ar: o arco-íris sem chuva antes", _RW, "!air.rainJustPassed || ", "", _RAT),
+    ("Ar: a poeira aparece na chuva", _RW, "haze = if (dry) air.haze else 0", "haze = air.haze", _RAT),
+    ("Ar: a geada em cima da neve", _RW, "air.freezing && (dry || sky == RoadSky.FOG)", "air.freezing", _RAT),
+    ("Ar: a tempestade de garoa", _RW, "maxOf(air.amount, FallAmount.STEADY)", "air.amount", _RAT),
+    ("Luz: a imagem de qualquer altura do sol", _RW, "LIGHT_AT[version]?.contains(sunDeg) != false &&\n            ", "", _RGT),
+    ("Luz: o meio-dia baixo do inverno é a pino", _RW, "now >= MIDDAY_FROM && now >= MIDDAY_SHARE", "now >= MIDDAY_SHARE", _RGT),
+    ("Luz: a madrugada vai até o crepúsculo civil", _RW, "rising && now < DUSK_UNTIL -> RoadMoment.SMALL_HOURS", "rising && now < DAWN_FROM -> RoadMoment.SMALL_HOURS", _RGT),
+    ("Luz: a tarde dourada com o sol alto", _RW, "            now >= HIGH_SUN -> RoadMoment.MIDDAY\n", "", _RGT),
 ]
 
 

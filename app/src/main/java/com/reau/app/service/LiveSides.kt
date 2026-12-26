@@ -20,6 +20,7 @@ import com.reau.app.card.CardChoice
 import com.reau.app.card.CardPainter
 import com.reau.app.card.CardShow
 import com.reau.app.card.MotionStreamPace
+import com.reau.app.card.RoadLook
 import com.reau.app.card.RoadWallpaper
 import com.reau.app.card.WallpaperChanges
 import com.reau.app.card.WallpaperExamples
@@ -1351,7 +1352,7 @@ internal class LiveSides(
     private var drawnSlide: String? = null
 
     /** The default road drawn last ([RoadWallpaper]), under [slideLock]; null when the picture is another. */
-    private var drawnRoad: String? = null
+    private var drawnRoad: RoadLook? = null
     private var slideJob: Job? = null
     private val slideNotice = WallpaperNoticeEpisode()
     private val slideFailures = WallpaperSlideLoop.Failures()
@@ -1366,7 +1367,7 @@ internal class LiveSides(
     }
 
     /** The default road the dash is to have now; null when a picture is marked or the card is the legibility one. */
-    private fun roadNow(): String? {
+    private fun roadNow(): RoadLook? {
         val another = WallpaperImaging.galleryOf(appContext).playlist().isNotEmpty() || SettingsStore.open(appContext).load().cardImage == null
         return if (another) null else RoadWallpaper.now(appContext)
     }
@@ -1383,7 +1384,7 @@ internal class LiveSides(
     /** The picture on the dash (null: none marked) among the marked ones, in the order they come. */
     private class Slides(val id: String?, val ids: List<String>) {
         /** The default road the dash is to have ([roadNow]), null when it is not what the dash shows. */
-        var road: String? = null
+        var road: RoadLook? = null
 
         /** How long the clock sleeps before its next look: less than a tick when a moving picture's last round ends before it. */
         var waitMs: Long? = null

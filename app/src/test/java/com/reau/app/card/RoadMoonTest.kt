@@ -16,6 +16,7 @@ import kotlin.math.hypot
 /** The moon of the default wallpaper ([RoadMoon]): which roads have it, its shape in each phase, and none when there is none in the sky. */
 class RoadMoonTest {
     private val saoPaulo = DayNight.Place(-23.5, -46.6)
+    private val hot = RoadAir(temperatureC = 35.0)
     private val zone = -3 * 3_600_000L
     private fun ms(utc: String) = Instant.parse(utc).toEpochMilli()
     private fun night(moon: RoadMoon?, sky: RoadSky = RoadSky.CLEAR) = RoadWallpaper.versions(RoadMoment.NIGHT, sky, moon)
@@ -31,43 +32,38 @@ class RoadMoonTest {
 
     @Test
     fun `the painted full moon comes only with a full one, and a bright moon hides the Milky Way`() {
-        assertEquals(listOf("7b-clear+60,30", "7c-clear+60,30", "7d-clear+60,30"), night(RoadMoon(60, 30)))
-        assertEquals(listOf("7c-clear+66,30", "7d-clear+66,30"), night(RoadMoon(66, 30)))
-        assertEquals(listOf("7c-clear+156,30", "7d-clear+156,30"), night(RoadMoon(156, 30)))
-        assertEquals(listOf("7a-clear", "7c-clear+162,30", "7d-clear+162,30"), night(RoadMoon(162, 30)))
-        assertEquals(listOf("8a-clear+180,0", "8b-clear+180,0", "8c-clear"), small(RoadMoon(180, 0)))
-        assertEquals(listOf("8a-fog+180,0", "8c-clear"), small(RoadMoon(180, 0), RoadSky.FOG))
+        assertEquals(listOf("7b-clear", "7c-clear", "7d-clear"), night(RoadMoon(60, 30)))
+        assertEquals(listOf("7c-clear", "7d-clear"), night(RoadMoon(66, 30)))
+        assertEquals(listOf("7c-clear", "7d-clear"), night(RoadMoon(156, 30)))
+        assertEquals(listOf("7a-clear", "7c-clear", "7d-clear"), night(RoadMoon(162, 30, height = 1)))
+        assertEquals("high in the sky it is not on the horizon", listOf("7c-clear", "7d-clear"), night(RoadMoon(162, 30, height = 2)))
+        assertEquals("the fog of the third is only of the fog", listOf("8a-clear", "8b-clear"), small(RoadMoon(180, 0)))
+        assertEquals(listOf("8a-fog", "8c-clear"), small(RoadMoon(180, 0), RoadSky.FOG))
     }
 
     @Test
     fun `under a covered sky and by day the roads are the ones they were`() {
         for (sky in listOf(RoadSky.CLOUDY, RoadSky.RAIN, RoadSky.STORM, RoadSky.SNOW)) for (moment in RoadMoment.entries) {
-            assertEquals(RoadWallpaper.versions(moment, sky), RoadWallpaper.versions(moment, sky, RoadMoon(180, 0)))
-            assertEquals(RoadWallpaper.versions(moment, sky), RoadWallpaper.versions(moment, sky, null))
+            assertEquals(RoadWallpaper.versions(moment, sky), RoadWallpaper.versions(moment, sky, RoadMoon(180, 0), hot))
+            assertEquals(RoadWallpaper.versions(moment, sky), RoadWallpaper.versions(moment, sky, null, hot))
         }
-        for (moment in RoadMoment.entries.filter { it < RoadMoment.DUSK }) assertEquals(RoadWallpaper.versions(moment, RoadSky.CLEAR), RoadWallpaper.versions(moment, RoadSky.CLEAR, RoadMoon(90, 0)))
+        for (moment in RoadMoment.entries.filter { it < RoadMoment.DUSK }) assertEquals(RoadWallpaper.versions(moment, RoadSky.CLEAR), RoadWallpaper.versions(moment, RoadSky.CLEAR, RoadMoon(90, 0), hot))
     }
 
     @Test
     fun `every night road has a moon painted or a place for one, inside the glass and off the name`() {
-        for (moment in listOf(RoadMoment.DUSK, RoadMoment.NIGHT, RoadMoment.SMALL_HOURS)) for (sky in listOf(RoadSky.CLEAR, RoadSky.PARTLY, RoadSky.FOG)) {
-            for (name in RoadWallpaper.versions(moment, sky, RoadMoon(180, 0)).filter { !it.startsWith("7a") && !it.startsWith("8c") }) {
-                val spot = RoadWallpaper.moonSpot(name)!!
+        for (moment in listOf(RoadMoment.DUSK, RoadMoment.NIGHT, RoadMoment.SMALL_HOURS)) for (sky in listOf(RoadSky.CLEAR, RoadSky.PARTLY, RoadSky.MOSTLY, RoadSky.FOG)) for (height in 0..3) {
+            for (name in RoadWallpaper.versions(moment, sky, RoadMoon(180, 0, height)).filter { !it.startsWith("7a") && !it.startsWith("8c") }) {
+                val spot = RoadWallpaper.moonSpot(name, RoadMoon(90, 0, height))!!
                 assertTrue(name, hypot(spot.x - 263.0, spot.y - 263.0) + spot.radius < 250)
                 assertTrue(name, spot.x + spot.radius < 190 || spot.x - spot.radius > 336)
                 assertEquals(name, if (sky == RoadSky.FOG) 0.75f else 1f, spot.strength)
             }
         }
-        assertNull(RoadWallpaper.moonSpot("7a-clear"))
-        assertNull("no moon in the name", RoadWallpaper.moonSpot("7d-clear"))
-    }
-
-    @Test
-    fun `the name carries the moon and still finds its picture`() {
-        assertEquals(RoadMoon(90, 345), RoadMoon.of("8a-partly" + RoadMoon(90, 345).suffix))
-        assertNull(RoadMoon.of("8a-partly"))
-        assertNull(RoadMoon.of("8a-partly+x"))
-        assertEquals("road/8a-partly.webp", RoadWallpaper.asset("8a-partly+90,345"))
+        for (none in listOf("7a-clear", "8c-clear", "8a-rain", "2a-clear")) assertNull(none, RoadWallpaper.moonSpot(none, RoadMoon(90, 0)))
+        fun y(picture: String, height: Int) = RoadWallpaper.moonSpot(picture, RoadMoon(90, 0, height))!!.y
+        assertTrue("higher in an open sky", (0..3).map { y("7d-clear", it) }.zipWithNext().all { (low, high) -> high < low })
+        assertEquals("between the clouds it has its place", y("7d-partly", 0), y("7d-partly", 3))
     }
 
     /** The area of the lit part, of a disc of radius 1. */
@@ -96,6 +92,7 @@ class RoadMoonTest {
         assertFalse(late!!.full)
         assertEquals(0, late.elongationDeg % 6)
         assertEquals(0, late.litDeg % 15)
+        assertEquals("it rises through the night", listOf(0, 1, 2), listOf("03:20", "04:20", "07:00").map { RoadMoon.over(saoPaulo, ms("2026-12-31T$it:00Z"))!!.height })
     }
 
     @Test
@@ -113,9 +110,9 @@ class RoadMoonTest {
 
     @Test
     fun `the road picked at night has that moon`() {
-        val full = (0..3).map { RoadWallpaper.pick(saoPaulo, WeatherCondition.CLEAR, ms("2026-12-24T00:00:00Z") + it * 3_600_000L, zone) }
-        assertTrue("$full", "7a-clear" in full && full.all { it == "7a-clear" || RoadMoon.of(it)!!.full })
-        val none = (0..3).map { RoadWallpaper.pick(saoPaulo, null, ms("2026-12-09T00:00:00Z") + it * 3_600_000L, zone) }
-        assertTrue("$none", none.none { '+' in it || it.startsWith("7a") || it.startsWith("8c") })
+        val full = (0..3).map { RoadWallpaper.pick(saoPaulo, RoadAir(WeatherCondition.CLEAR), ms("2026-12-24T00:00:00Z") + it * 3_600_000L, zone) }
+        assertTrue("$full", full.all { it.picture == "7a-clear" || it.moon!!.full })
+        val none = (0..3).map { RoadWallpaper.pick(saoPaulo, RoadAir(), ms("2026-12-09T00:00:00Z") + it * 3_600_000L, zone) }
+        assertTrue("$none", none.none { it.moon != null || it.picture[0] == '7' && it.picture[1] == 'a' || it.picture.startsWith("8c") })
     }
 }

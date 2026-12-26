@@ -45,12 +45,12 @@ class RoadWallpaperTest {
 
     @Test
     fun `the edges of the parts are the sun's height`() {
-        // The minute before and after each crossing, found with the sun itself: the dawn from 6 degrees under, the low sun up to 8, the rim at the horizon, the dusk until 12 under.
+        // The minute before and after each crossing, found with the sun itself: the dawn from 12 degrees under, as the dusk, the low sun up to 8, the rim at the horizon, the dusk until 12 under.
         fun height(ms: Long) = com.reau.app.data.SolarClock.elevationDeg(saoPaulo.lat, saoPaulo.lng, ms)
         fun crossing(from: String, to: String, deg: Double): Long =
             (at(december, from, -3)..at(december, to, -3) step 1_000L).first { (height(it) < deg) != (height(it + 1_000L) < deg) }
         for ((edge, around) in listOf(
-            crossing("03:30", "06:00", -6.0) to (RoadMoment.SMALL_HOURS to RoadMoment.DAWN),
+            crossing("03:30", "06:00", -12.0) to (RoadMoment.SMALL_HOURS to RoadMoment.DAWN),
             crossing("05:00", "07:00", 8.0) to (RoadMoment.DAWN to RoadMoment.MORNING),
             crossing("17:00", "19:30", 8.0) to (RoadMoment.AFTERNOON to RoadMoment.SUNSET),
             crossing("18:00", "19:30", -0.8) to (RoadMoment.SUNSET to RoadMoment.DUSK),
@@ -62,16 +62,21 @@ class RoadWallpaperTest {
     }
 
     @Test
-    fun `midday is the sun near its highest of that day, however low that is`() {
-        assertEquals(RoadMoment.MIDDAY, RoadWallpaper.moment(london, at(december, "12:00", 0)))
+    fun `midday is a high sun, or one near its highest of that day that is not low`() {
+        assertEquals("the low noon of a northern winter is a morning's light", RoadMoment.MORNING, RoadWallpaper.moment(london, at(december, "11:50", 0)))
+        assertEquals("and then an afternoon's", RoadMoment.AFTERNOON, RoadWallpaper.moment(london, at(december, "12:30", 0)))
         assertEquals(RoadMoment.MORNING, RoadWallpaper.moment(london, at(december, "09:50", 0)))
-        assertEquals(RoadMoment.MORNING, RoadWallpaper.moment(london, at(june, "10:00", 1)))
+        assertEquals(RoadMoment.MORNING, RoadWallpaper.moment(london, at(june, "09:20", 1)))
+        // The equinox there: 38 degrees at noon, the sun near its highest from 30 on.
+        val march = LocalDate.of(2026, 3, 21)
+        assertEquals(RoadMoment.MORNING, RoadWallpaper.moment(london, at(march, "09:20", 0)))
+        assertEquals(RoadMoment.MIDDAY, RoadWallpaper.moment(london, at(march, "12:00", 0)))
         assertEquals(RoadMoment.MIDDAY, RoadWallpaper.moment(london, at(june, "13:00", 1)))
-        // A fifth under the highest and no more: 80 % of 90 degrees in Sao Paulo is 72, about an hour and a quarter from the noon there (12:07).
-        assertEquals(RoadMoment.MORNING, RoadWallpaper.moment(saoPaulo, at(december, "10:35", -3)))
-        assertEquals(RoadMoment.MIDDAY, RoadWallpaper.moment(saoPaulo, at(december, "11:05", -3)))
-        assertEquals(RoadMoment.MIDDAY, RoadWallpaper.moment(saoPaulo, at(december, "13:10", -3)))
-        assertEquals(RoadMoment.AFTERNOON, RoadWallpaper.moment(saoPaulo, at(december, "13:40", -3)))
+        // In Sao Paulo in summer the sun is 45 degrees up from a quarter to nine to a little before half past three.
+        assertEquals(RoadMoment.MORNING, RoadWallpaper.moment(saoPaulo, at(december, "08:30", -3)))
+        assertEquals(RoadMoment.MIDDAY, RoadWallpaper.moment(saoPaulo, at(december, "09:00", -3)))
+        assertEquals(RoadMoment.MIDDAY, RoadWallpaper.moment(saoPaulo, at(december, "15:10", -3)))
+        assertEquals(RoadMoment.AFTERNOON, RoadWallpaper.moment(saoPaulo, at(december, "15:40", -3)))
     }
 
     @Test
@@ -87,7 +92,7 @@ class RoadWallpaperTest {
 
     @Test
     fun `each weather has its sky, and none that is known is a clear one`() {
-        val skies = WeatherCondition.entries.associateWith { RoadWallpaper.sky(it) }
+        val skies = WeatherCondition.entries.associateWith { RoadWallpaper.sky(RoadAir(it)) }
         assertEquals(
             mapOf(
                 WeatherCondition.CLEAR to RoadSky.CLEAR, WeatherCondition.PARTLY_CLOUDY to RoadSky.PARTLY, WeatherCondition.CLOUDY to RoadSky.CLOUDY, WeatherCondition.FOG to RoadSky.FOG,
@@ -96,16 +101,15 @@ class RoadWallpaperTest {
             ),
             skies,
         )
-        assertEquals(RoadSky.CLEAR, RoadWallpaper.sky(null))
+        assertEquals(RoadSky.CLEAR, RoadWallpaper.sky(RoadAir()))
     }
 
     @Test
     fun `every part of the day has a picture for every sky, each is in the app and none is left over`() {
         val named = RoadMoment.entries.flatMap { m -> RoadSky.entries.flatMap { s -> RoadWallpaper.versions(m, s).also { assertTrue("$m $s", it.isNotEmpty() && it.distinct() == it) } } }.toSet()
-        assertEquals(126, named.size)
+        assertEquals(170, named.size)
         val files = File("src/main/assets/road").list()!!.toSet()
         assertEquals(files, named.mapNotNull(RoadWallpaper::asset).map { it.removePrefix("road/") }.toSet())
-        for (moment in RoadMoment.entries) assertEquals("a clear $moment", if (moment == RoadMoment.NIGHT) 4 else 3, RoadWallpaper.versions(moment, RoadSky.CLEAR).size)
         for (sky in RoadSky.entries) for (moment in RoadMoment.entries) for (name in RoadWallpaper.versions(moment, sky)) assertEquals(name, moment.key, name[0])
         for (file in File("src/main/assets/road").listFiles()!!) {
             val head = file.inputStream().use { it.readNBytes(12) }
@@ -115,7 +119,7 @@ class RoadWallpaperTest {
 
     @Test
     fun `a scene that already has that sky is the clear picture, and the others are their own`() {
-        assertEquals(listOf("1a-partly", "1c-clear"), RoadWallpaper.versions(RoadMoment.DAWN, RoadSky.PARTLY))
+        assertEquals(listOf("1a-partly", "1c-clear", "1d-partly"), RoadWallpaper.versions(RoadMoment.DAWN, RoadSky.PARTLY))
         assertEquals(listOf("8a-fog", "8c-clear"), RoadWallpaper.versions(RoadMoment.SMALL_HOURS, RoadSky.FOG))
         assertEquals(listOf("5a-storm", "5b-storm", "5c-storm"), RoadWallpaper.versions(RoadMoment.SUNSET, RoadSky.STORM))
     }
@@ -128,7 +132,7 @@ class RoadWallpaperTest {
     }
 
     private fun picked(time: String, condition: WeatherCondition?, day: LocalDate = december, place: DayNight.Place? = saoPaulo) =
-        RoadWallpaper.pick(place, condition, at(day, time, -3), -3 * 3_600_000L)
+        RoadWallpaper.pick(place, RoadAir(condition), at(day, time, -3), -3 * 3_600_000L).picture
 
     @Test
     fun `with no place the road is the original at any hour and in any weather`() {
@@ -139,7 +143,7 @@ class RoadWallpaperTest {
 
     @Test
     fun `the picture is of the part of the day and of the sky`() {
-        assertTrue(picked("12:00", WeatherCondition.RAIN) in listOf("3a-rain", "3c-rain"))
+        assertTrue(picked("12:00", WeatherCondition.RAIN) in listOf("3a-rain", "3c-rain", "3d-rain", "3e-rain"))
         assertEquals("7a-storm", picked("22:00", WeatherCondition.THUNDERSTORM))
         assertTrue(picked("08:00", null) in listOf("2a-clear", "2b-clear", "2c-clear"))
     }
@@ -147,18 +151,18 @@ class RoadWallpaperTest {
     @Test
     fun `the picture follows the sun every ten minutes, as the weather does, so that a change does not tell the minute of the sunset`() {
         val changes = (0 until 24 * 60).map { at(december, "00:00", -3) + it * 60_000L }
-            .zipWithNext().filter { (a, b) -> RoadWallpaper.pick(saoPaulo, null, a, -3 * 3_600_000L) != RoadWallpaper.pick(saoPaulo, null, b, -3 * 3_600_000L) }.map { it.second }
+            .zipWithNext().filter { (a, b) -> RoadWallpaper.pick(saoPaulo, RoadAir(), a, -3 * 3_600_000L) != RoadWallpaper.pick(saoPaulo, RoadAir(), b, -3 * 3_600_000L) }.map { it.second }
         assertTrue("$changes", changes.size > 24 && changes.all { it % (10 * 60_000L) == 0L } && changes.any { it % (30 * 60_000L) != 0L })
     }
 
     @Test
     fun `the versions take turns each hour of the phone's clock and stay within it`() {
-        assertEquals(listOf("2a-clear", "2b-clear", "2c-clear"), listOf("07:30", "08:30", "09:30").map { picked(it, null) }.sorted())
-        assertEquals(picked("08:00", null), picked("08:59", null))
-        assertNotEquals(picked("08:59", null), picked("09:00", null))
+        assertEquals("of a high sun, with no heat known", listOf("3a-clear", "3b-clear", "3d-clear", "3e-clear"), listOf("09:30", "10:30", "11:30", "12:30").map { picked(it, null) }.sorted())
+        assertEquals(picked("10:00", null), picked("10:59", null))
+        assertNotEquals(picked("10:59", null), picked("11:00", null))
         // The clock is the phone's: half an hour of offset moves the change with it.
-        val half = at(december, "08:29", -3)
-        fun turn(ms: Long) = RoadWallpaper.pick(saoPaulo, null, ms, -3 * 3_600_000L + 1_800_000L)
+        val half = at(december, "10:29", -3)
+        fun turn(ms: Long) = RoadWallpaper.pick(saoPaulo, RoadAir(), ms, -3 * 3_600_000L + 1_800_000L)
         assertNotEquals(turn(half), turn(half + 60_000L))
     }
 

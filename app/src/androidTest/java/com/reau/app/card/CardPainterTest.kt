@@ -49,26 +49,59 @@ class CardPainterTest {
     fun everyRoadOpensAndIsLight() {
         val names = RoadMoment.entries.flatMap { m -> RoadSky.entries.flatMap { s -> RoadWallpaper.versions(m, s) } }.toSet()
         for (name in names) {
-            val bitmap = CardPainter.defaultPicture(context, name)
+            val bitmap = CardPainter.defaultPicture(context, RoadLook(name))
             assertEquals(name, DashGlass.FRAME_W to DashGlass.FRAME_H, bitmap.width to bitmap.height)
             assertTrue(name, WallpaperPixels.estimateBytes(WallpaperImaging.photoOf(bitmap).argb) < WallpaperPixels.CEILING_BYTES)
             RoadWallpaper.asset(name)?.let { path -> context.assets.open(path).use { assertTrue(name, it.read() >= 0) } }
         }
     }
 
+    private fun bytes(bitmap: android.graphics.Bitmap) = WallpaperPixels.estimateBytes(WallpaperImaging.photoOf(bitmap).argb)
+
     /** The moon of the night's roads is where it goes, lit on the side it says and only there, and leaves the rest of the picture alone. */
     @Test
     fun theMoonIsDrawnInItsPhase() {
-        for (name in listOf("6a-partly", "6b-clear", "6c-clear", "7b-clear", "7c-clear", "7d-clear", "7d-fog", "8a-partly", "8b-clear")) {
-            val half = CardPainter.defaultPicture(context, "$name+90,0")
-            val spot = RoadWallpaper.moonSpot("$name+90,0")!!
+        val moon = RoadMoon(90, 0, height = 3)
+        for (name in listOf("1d-clear", "6a-partly", "6b-clear", "6c-clear", "7b-clear", "7c-clear", "7d-clear", "7d-fog", "7d-mostly", "8a-partly", "8b-clear")) {
+            val half = CardPainter.defaultPicture(context, RoadLook(name, moon = moon))
+            val spot = RoadWallpaper.moonSpot(name, moon)!!
             val (x, y) = spot.x.toInt() to spot.y.toInt()
             assertTrue(name, Color.red(half.getPixel(x + 6, y)) > 150)
             assertTrue(name, Color.red(half.getPixel(x - 6, y)) < 130)
-            val none = CardPainter.defaultPicture(context, name)
+            val none = CardPainter.defaultPicture(context, RoadLook(name))
             assertTrue(name, Color.red(none.getPixel(x + 6, y)) < 130)
             assertEquals(name, none.getPixel(263, 280), half.getPixel(263, 280))
-            assertTrue(name, WallpaperPixels.estimateBytes(WallpaperImaging.photoOf(half).argb) < WallpaperPixels.CEILING_BYTES)
+            assertTrue(name, bytes(half) < WallpaperPixels.CEILING_BYTES)
+        }
+    }
+
+    /** Each thing of the air changes the picture, more of it changes it more, the name stays whole, the same look is the same picture, and the heaviest is light enough for the dash's video. */
+    @Test
+    fun theAirIsDrawn() {
+        fun drawn(look: RoadLook) = WallpaperImaging.photoOf(CardPainter.defaultPicture(context, look)).argb
+        fun changed(look: RoadLook): Int = drawn(look).zip(drawn(RoadLook(look.picture))).count { (a, b) -> a != b }
+        fun rain(amount: FallAmount, wind: Int = 0) = RoadLook("3a-rain", fall = RoadFall(snow = false, storm = false, amount, wind))
+        fun snow(amount: FallAmount, wind: Int = 0) = RoadLook("7c-snow", fall = RoadFall(snow = true, storm = false, amount, wind))
+        for (fall in listOf(::rain, ::snow)) {
+            val more = FallAmount.entries.map { changed(fall(it, 0)) }
+            assertTrue("$more", more[0] > 0 && more[0] < more[1] && more[1] < more[2])
+        }
+        val haze = (0..3).map { level -> drawn(RoadLook("3d-clear", haze = level)).let { Color.blue(it[150 * DashGlass.FRAME_W + 100]) } }
+        assertTrue("$haze", haze.zipWithNext().all { (less, more) -> more < less })
+        assertTrue(changed(RoadLook("4c-clear", rainbow = true)) > 1000)
+        assertTrue(changed(RoadLook("2a-clear", frost = true)) > 10_000)
+        assertTrue("the original too", changed(RoadLook(RoadWallpaper.ORIGINAL, haze = 2)) > 10_000)
+        val all = listOf(
+            rain(FallAmount.HEAVY, 2), snow(FallAmount.HEAVY, 2), RoadLook("8a-storm", fall = RoadFall(snow = false, storm = true, FallAmount.HEAVY, 2)),
+            RoadLook("2b-mostly", rainbow = true, haze = 3, frost = true),
+        )
+        for (look in all) {
+            assertTrue("$look", bytes(CardPainter.defaultPicture(context, look)) < WallpaperPixels.CEILING_BYTES)
+            assertTrue("$look", drawn(look).contentEquals(drawn(look)))
+            assertEquals("$look: black past the glass", Color.BLACK, drawn(look)[2 * DashGlass.FRAME_W + 20])
+            // Inside the stem of the R.
+            val stem = 78 * DashGlass.FRAME_W + 212
+            assertEquals("$look", Color.red(drawn(RoadLook(look.picture))[stem]).toFloat(), Color.red(drawn(look)[stem]).toFloat(), 12f)
         }
     }
 

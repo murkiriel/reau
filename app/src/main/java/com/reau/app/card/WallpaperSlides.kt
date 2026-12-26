@@ -110,7 +110,7 @@ object WallpaperSlideLoop {
     }
 
     /** Whether the picture [current] has to be drawn now: there is one, and it is not the one drawn last ([drawn]). */
-    fun needsDraw(current: String?, drawn: String?): Boolean = current != null && current != drawn
+    fun <T : Any> needsDraw(current: T?, drawn: T?): Boolean = current != null && current != drawn
 
     /**
      * The failures of the rounds, told in the log once for as long as they last: the same failure at every round is said the first time only, another failure is said, and a round that goes well

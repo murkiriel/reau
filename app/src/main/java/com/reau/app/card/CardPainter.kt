@@ -121,11 +121,12 @@ object CardPainter {
      * The default wallpaper built in: the REau road as [RoadWallpaper] has it now, placed on the frame as any picture of the rider's would be (it is made for the frame's own size, so it fills it). A
      * road that cannot be read is the one at dusk, which is a resource (it keeps the old grid's name).
      */
-    fun defaultPicture(context: Context, road: String = RoadWallpaper.now(context)): Bitmap {
-        val asset = RoadWallpaper.asset(road)?.let { path -> runCatching { context.assets.open(path).use(BitmapFactory::decodeStream) }.getOrNull() }
+    fun defaultPicture(context: Context, look: RoadLook = RoadWallpaper.now(context)): Bitmap {
+        val asset = RoadWallpaper.asset(look.picture)?.let { path -> runCatching { context.assets.open(path).use(BitmapFactory::decodeStream) }.getOrNull() }
         val wallpaper = asset ?: BitmapFactory.decodeResource(context.resources, R.drawable.grade_medicao, BitmapFactory.Options().apply { inScaled = false })
             ?: throw WallpaperFailure(WallpaperProblem.DRAW_FAILED)
-        return picture(if (asset == null) wallpaper else RoadMoonPainter.on(wallpaper, road))
+        // Nothing is drawn on the road at dusk when it stands for another.
+        return picture(if (asset == null && look.picture != RoadWallpaper.ORIGINAL) wallpaper else RoadPainter.on(context, wallpaper, look))
     }
 
     private fun frame(): Bitmap = createBitmap(DashGlass.FRAME_W, DashGlass.FRAME_H).apply { eraseColor(LegibilityCard.BLACK) }

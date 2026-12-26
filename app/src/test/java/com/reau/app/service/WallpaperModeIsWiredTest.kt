@@ -185,7 +185,7 @@ class WallpaperModeIsWiredTest {
         assertTrue("a road that was not drawn is tried again", "if (redrawn || it.road == null) drawnRoad = it.road\n" in step)
         val change = live.between("private fun changeRoad(): Boolean {", "\n    }\n")
         assertTrue("the legibility card never takes a road's place", "drawCardTries(surface, pictures.first(), pictures.drop(1).dropLast(1))" in change)
-        val now = live.between("private fun roadNow(): String? {", "\n    }\n")
+        val now = live.between("private fun roadNow(): RoadLook? {", "\n    }\n")
         assertTrue(now, "playlist().isNotEmpty() || SettingsStore.open(appContext).load().cardImage == null" in now && "if (another) null else RoadWallpaper.now(appContext)" in now)
         val loop = live.between("private suspend fun runSlides() {", "private fun slideStep(")
         assertTrue(loop, "ROAD_TICK -> withTimeoutOrNull(ROAD_TICK_MS) { WallpaperChanges.version.first { it != seen } }" in loop)
@@ -207,12 +207,12 @@ class WallpaperModeIsWiredTest {
 
     @Test
     fun `the default picture is the road of now, or the one at dusk when it cannot be read`() {
-        assertTrue(painter, "fun defaultPicture(context: Context, road: String = RoadWallpaper.now(context)): Bitmap {" in painter)
-        assertTrue(painter, "picture(if (asset == null) wallpaper else RoadMoonPainter.on(wallpaper, road))" in painter)
+        assertTrue(painter, "fun defaultPicture(context: Context, look: RoadLook = RoadWallpaper.now(context)): Bitmap {" in painter)
+        assertTrue(painter, "if (asset == null && look.picture != RoadWallpaper.ORIGINAL) wallpaper else RoadPainter.on(context, wallpaper, look)" in painter)
         assertTrue(painter, "runCatching { context.assets.open(path).use(BitmapFactory::decodeStream) }.getOrNull()" in painter)
         assertTrue(painter, "val wallpaper = asset ?: BitmapFactory.decodeResource(context.resources, R.drawable.grade_medicao" in painter)
         val road = File(main, "card/RoadWallpaper.kt").readText().substringAfter("fun now(context: Context")
-        assertTrue("the place only with the switch and the permission", "pick(SunPlace.saved(context, settings.useLocation), condition, nowMs," in road)
-        assertTrue("with the weather off it is the original, before anything else", "load()\n        if (!settings.weatherWanted) return ORIGINAL\n        WeatherKeeper.attach(context)\n" in road)
+        assertTrue("the place only with the switch and the permission", "pick(SunPlace.saved(context, settings.useLocation), RoadAir.of(WeatherKeeper.snapshot.value, nowMs), nowMs," in road)
+        assertTrue("with the weather off it is the original, before anything else", "load()\n        if (!settings.weatherWanted) return RoadLook(ORIGINAL)\n        WeatherKeeper.attach(context)\n" in road)
     }
 }
