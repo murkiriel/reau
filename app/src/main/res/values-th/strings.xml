@@ -1433,6 +1433,9 @@
     <string name="donate_no_wallet">ไม่พบกระเป๋าเงิน Bitcoin คัดลอกที่อยู่แล้ววางในกระเป๋าเงินของคุณ</string>
     <string name="donate_hint">ตอนวาง ให้ตรวจตัวอักษรช่วงต้นและช่วงท้ายของที่อยู่</string>
     <string name="donate_qr_description">คิวอาร์โค้ดของที่อยู่ Bitcoin สำหรับสนับสนุน REau</string>
+    <string name="donate_share">บอกต่อเพื่อน</string>
+    <string name="donate_share_sub">ช่วยได้เช่นกัน และไม่เสียค่าใช้จ่าย</string>
+    <string name="donate_share_text">REau แสดง Android Auto บน Tripper Dash ของรถจักรยานยนต์ Royal Enfield ใช้ฟรี ไม่มีโฆษณา และเป็นโอเพนซอร์ส: %1$s</string>
     <string name="brand_instagram">Instagram ของ REau (@reau.app)</string>
     <string name="brand_instagram_none">ไม่พบแอปสำหรับเปิด Instagram</string>
     <string name="trial_aa_high_res_title">Android Auto ความละเอียดสูง (ทดลอง)</string>

@@ -1,6 +1,9 @@
 package com.reau.app.ui
 
+import androidx.compose.ui.graphics.luminance
 import com.reau.app.R
+import com.reau.app.ui.theme.REauDark
+import com.reau.app.ui.theme.REauLight
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -171,6 +174,44 @@ class DonationTest {
             assertTrue("$folder: names REau", intro.contains("REau"))
             if (folder != "values") assertTrue("$folder is not the English sentence", intro != text("values", "donate_intro"))
             if (folder != "values-pt") assertTrue("$folder is not the Portuguese sentence", intro != text("values-pt", "donate_intro"))
+        }
+    }
+
+    @Test
+    fun `under the two ways, Tell a friend shares a sentence with the site's address, and it is not a way to give`() {
+        val sheet = source("DonateSheet.kt")
+        val row = sheet.indexOf("\"donate_share\", R.drawable.ic_ms_share")
+        assertTrue("after the ways", row > sheet.indexOf("Donation.Way.KOFI ->"))
+        assertTrue("an ordinary row: no golden border, the common arrow, the theme's disc", sheet.contains("R.drawable.ic_ms_chevron_right, false, disc = true,\n                ) { share(context) }"))
+        assertTrue(sheet.contains("share: (Context) -> Unit = Donation::share,"))
+        assertTrue("the disc is the theme's round one", Regex("""if \(disc\) \{\s*RoundIcon\(badge\)""").containsMatchIn(sheet))
+        assertEquals(listOf(Donation.Way.BITCOIN, Donation.Way.KOFI), Donation.ORDER)
+        val share = source("Donation.kt").substringAfter("fun share(context: Context) {").substringBefore("\n    }\n")
+        assertTrue(share.contains("Intent(Intent.ACTION_SEND).setType(\"text/plain\")"))
+        assertTrue("the site's one constant", share.contains("context.getString(R.string.donate_share_text, HelpLinks.SITE)"))
+        assertTrue("with nothing to share with, REau does not fall", share.contains("runCatching { context.startActivity(Intent.createChooser(send, null)"))
+        assertEquals("https://murkiriel.github.io/reau/", HelpLinks.SITE)
+    }
+
+    @Test
+    fun `the icon of Tell a friend stands out from the row, in both themes`() {
+        fun contrast(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color): Double {
+            val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
+            return (hi + 0.05) / (lo + 0.05)
+        }
+        // accentTint(): the primary in the dark theme, the text's colour in the light one, on the row's surface.
+        assertTrue(contrast(REauDark.primary, REauDark.surface) >= 4.5)
+        assertTrue(contrast(REauLight.onSurface, REauLight.surface) >= 4.5)
+    }
+
+    @Test
+    fun `Tell a friend is in the ten languages, each with the site's place in the sentence`() {
+        for (folder in folders) {
+            for (key in listOf("donate_share", "donate_share_sub", "donate_share_text")) assertTrue("$folder/$key", text(folder, key).isNotBlank())
+            val sentence = text(folder, "donate_share_text")
+            for (word in listOf("REau", "Android Auto", "Tripper Dash", "Royal")) assertTrue("$folder: $word", sentence.contains(word))
+            assertTrue("$folder ends with the address: $sentence", sentence.endsWith("%1\$s"))
+            if (folder != "values") assertTrue("$folder is not the English sentence", sentence != text("values", "donate_share_text"))
         }
     }
 

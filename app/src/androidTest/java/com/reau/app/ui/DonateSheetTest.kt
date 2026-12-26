@@ -153,6 +153,19 @@ class DonateSheetTest {
     }
 
     @Test
+    fun tellAFriendIsUnderTheTwoWaysAndOnlyAsksToShare() {
+        var shared = 0
+        compose.setContent { AppTheme { DonateSheet(onDismiss = {}, share = { shared++ }) } }
+        val kofi = compose.onNodeWithTag("donate_kofi").getUnclippedBoundsInRoot()
+        val friend = compose.onNodeWithTag("donate_share").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("Tell a friend ($friend) is under Ko-fi ($kofi)", friend.top > kofi.top)
+        compose.onNodeWithText(context.getString(R.string.donate_share_sub)).assertIsDisplayed()
+        assertEquals("nothing is shared by itself", 0, shared)
+        compose.onNodeWithTag("donate_share").performClick()
+        assertEquals(1, shared)
+    }
+
+    @Test
     fun kofiHandsItsPageToTheBrowserAndNothingElse() {
         val opened = ArrayList<String>()
         val handler = object : UriHandler {

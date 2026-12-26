@@ -21823,6 +21823,20 @@ MUTATIONS += [
     ("Doação aberta: a tela inicial não se anuncia", MAIN + "MainScreens.kt", "        live.activity.donateAuto.OnMainScreen()\n", "", _DA),
     ("Doação aberta: a folha não é erguida", MAIN + "ui/DonateSheet.kt", "            open = true\n            DonateAutoOpen.raised.value = false", "            DonateAutoOpen.raised.value = false", _DA),
 ]
+# "Contar para um amigo" na folha de doação (26/12/2026).
+_CA = ["DonationTest"]
+_CS = MAIN + "ui/DonateSheet.kt"
+_CD = MAIN + "ui/Donation.kt"
+MUTATIONS += [
+    ("Contar a um amigo: a linha não compartilha", _CS, ") { share(context) }", ") { }", _CA),
+    ("Contar a um amigo: a borda é a dourada", _CS, "R.drawable.ic_ms_chevron_right, false, disc = true,", "R.drawable.ic_ms_chevron_right, true, disc = true,", _CA),
+    ("Contar a um amigo: sem o disco", _CS, "            RoundIcon(badge)\n", "            Image(painterResource(badge), null)\n", _CA),
+    ("Contar a um amigo: o texto vai sem o endereço", _CD, "context.getString(R.string.donate_share_text, HelpLinks.SITE)", "context.getString(R.string.donate_share_text, \"\")", _CA),
+    ("Contar a um amigo: sem app para compartilhar, cai", _CD, "runCatching { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }", "context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))", _CA),
+    ("Contar a um amigo: não é texto puro", _CD, '.setType("text/plain")', '.setType("text/html")', _CA),
+    ("Contar a um amigo: a frase em português perde o endereço", "app/src/main/res/values-pt/strings.xml", "e de código aberto: %1$s", "e de código aberto.", _CA),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

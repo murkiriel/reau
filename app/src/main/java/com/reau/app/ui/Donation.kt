@@ -66,6 +66,15 @@ object Donation {
         false
     }
 
+    /**
+     * "Tell a friend": Android's share window with a sentence about REau and the site's address ([HelpLinks.SITE]). Not a way to give. A phone with nothing to share with shows the window's own
+     * word for it; a start that fails is let go.
+     */
+    fun share(context: Context) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, context.getString(R.string.donate_share_text, HelpLinks.SITE))
+        runCatching { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
     /** The notice itself: a Toast, which stays above the sheet's window. */
     fun say(context: Context, @StringRes text: Int) {
         Toast.makeText(context, text, Toast.LENGTH_LONG).show()

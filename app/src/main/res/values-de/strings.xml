@@ -1457,6 +1457,9 @@
     <string name="donate_no_wallet">Keine Bitcoin-Wallet gefunden. Kopiere die Adresse und füge sie in deine Wallet ein.</string>
     <string name="donate_hint">Prüfe beim Einfügen den Anfang und das Ende der Adresse.</string>
     <string name="donate_qr_description">QR-Code mit der Bitcoin-Adresse, um REau zu unterstützen</string>
+    <string name="donate_share">Freunden davon erzählen</string>
+    <string name="donate_share_sub">Hilft auch und kostet nichts</string>
+    <string name="donate_share_text">REau zeigt Android Auto auf dem Tripper Dash von Royal-Enfield-Motorrädern. Kostenlos, werbefrei und Open Source: %1$s</string>
     <string name="brand_instagram">REau auf Instagram (@reau.app)</string>
     <string name="brand_instagram_none">Keine App zum Öffnen von Instagram gefunden.</string>
     <string name="trial_aa_high_res_title">Android Auto in hoher Auflösung (experimentell)</string>

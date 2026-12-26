@@ -53,6 +53,7 @@ import com.reau.app.ui.components.GhostButton
 import com.reau.app.ui.components.GoldButton
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.REauSheet
+import com.reau.app.ui.components.RoundIcon
 import com.reau.app.ui.components.SupportButton
 import com.reau.app.ui.components.accentTint
 import com.reau.app.ui.components.hairline
@@ -97,7 +98,8 @@ fun DonateAction(beating: Boolean = true) {
  * The sheet that rises over the main screen: "Apoie o REau" with the heart, a few words, and two ways, in this order: Bitcoin (tag `donate_bitcoin`) and Ko-fi
  * (`donate_kofi`). Ko-fi opens [Donation.KOFI_URL] in the browser. Bitcoin shows, in the sheet itself, the QR code (`donate_qr`), the address in groups of four (`donate_address`),
  * "Copiar" (`donate_copy`), "Carteira" (`donate_wallet`, the wallet link) and, to go back, `donate_back`; `donate_hint` is the line about checking the address. No way
- * is marked as the preferred one. The system's Back leaves the Bitcoin way for the two ways (`BackHandler`), and closes the sheet from the two ways. [wallet], [copy] and [notify] are what the buttons do (what a test puts in their place): [wallet] says whether a wallet opened,
+ * is marked as the preferred one. Under them, a row that is not a way to give, "Tell a friend" (`donate_share`): Android's share window with a sentence about REau and the site's
+ * address; it counts nothing for the sheet's opening by itself ([DonatePrompt]). The system's Back leaves the Bitcoin way for the two ways (`BackHandler`), and closes the sheet from the two ways. [wallet], [copy], [notify] and [share] are what the buttons do (what a test puts in their place): [wallet] says whether a wallet opened,
  * [copy] returns the notice to show ([Donation.noticeAfterCopy]).
  */
 @Composable
@@ -106,6 +108,7 @@ fun DonateSheet(
     wallet: (Context) -> Boolean = Donation::openWallet,
     copy: (Context) -> Int? = Donation::copyAddress,
     notify: (Context, Int) -> Unit = Donation::say,
+    share: (Context) -> Unit = Donation::share,
 ) {
     val context = LocalContext.current
     val uri = LocalUriHandler.current
@@ -140,6 +143,10 @@ fun DonateSheet(
                         R.drawable.ic_ms_open_in_new, false,
                     ) { runCatching { uri.openUri(Donation.KOFI_URL) } }
                 }
+                WayRow(
+                    "donate_share", R.drawable.ic_ms_share, stringResource(R.string.donate_share), stringResource(R.string.donate_share_sub),
+                    R.drawable.ic_ms_chevron_right, false, disc = true,
+                ) { share(context) }
             }
         }
     }
@@ -173,10 +180,12 @@ private fun Title() {
 
 /**
  * One way to give: the [badge], its [name] and the line under it, and an arrow at the end ([trailing]: forward, or out to the browser). [gold] gives it the
- * golden border (the Bitcoin's); it says nothing else, no word, no chip.
+ * golden border (the Bitcoin's); it says nothing else, no word, no chip. With [disc] the badge is an icon in the theme's round outline ([RoundIcon]) and not a mark drawn in its own colours.
  */
 @Composable
-private fun WayRow(tag: String, @DrawableRes badge: Int, name: String, sub: String, @DrawableRes trailing: Int, gold: Boolean, onClick: () -> Unit) {
+private fun WayRow(
+    tag: String, @DrawableRes badge: Int, name: String, sub: String, @DrawableRes trailing: Int, gold: Boolean, disc: Boolean = false, onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.medium
     val border = if (gold) (if (LocalREauDark.current) colors.primary else colors.secondary) else hairline(0.22f)
@@ -186,7 +195,11 @@ private fun WayRow(tag: String, @DrawableRes badge: Int, name: String, sub: Stri
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Image(painterResource(badge), null, Modifier.size(40.dp))
+        if (disc) {
+            RoundIcon(badge)
+        } else {
+            Image(painterResource(badge), null, Modifier.size(40.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             Text(sub, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
