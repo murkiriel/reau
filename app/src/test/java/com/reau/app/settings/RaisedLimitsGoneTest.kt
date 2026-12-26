@@ -30,7 +30,6 @@ class RaisedLimitsGoneTest {
                 assertEquals(listOf(pace.fullFps, pace.reducedFps), listOf(s.ceilingFps, s.profileBFps))
                 assertEquals(listOf(512_000, 256_000), listOf(s.bitrateBps, s.profileBBps))
                 assertFalse(s.movingWallpaper)
-                assertEquals("the big frames follow their own switch", loaded.containBigFrames, s.containBigFrames)
                 store.save(loaded)
                 assertFalse(prefs.map.containsKey(key))
                 store.save(REauSettings())

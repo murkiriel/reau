@@ -154,15 +154,6 @@ data class REauSettings(
      */
     val quietReaction: Boolean = Advanced.onByDefault(),
     /**
-     * "Conter quadros grandes" (the owner's decision of 11/12/2026, after the rides of 05 and 10/12): the contained transitions of R01 reach the moments it left alone and every frame that comes out too big. On: the
-     * opening of a stream starts its keyframes small and climbing, as a reconnection and the return from the analog screen already do; a P frame (any frame that is not a keyframe of the cap's) over
-     * [com.reau.app.dash.video.BigFrames.CEILING_BYTES] lowers the bitrate asked of the codec for a few seconds, and any frame over it, a keyframe too, leaves its packets further apart than the usual 2 ms (the whole frame
-     * in 130 ms at the most). The keyframes keep the cap of always. Nothing of the stream's bytes is dropped or changed. In the group "Avançado"
-     * ([Advanced]), in every build and marked experimental: off by default in a release, on in the Dev build; what is used is [containBigFramesInUse], the rider's choice, and with it off a release is exactly as it was (the owner's decision of
-     * 18/12/2026). Read when a stream starts, so a change counts from the next stream (no "now" chip).
-     */
-    val containBigFrames: Boolean = Advanced.onByDefault(),
-    /**
      * "Apresentar-se como Desktop Head Unit do Google" (the owner's decision of 18/12/2026): what REau tells Android Auto it is. Off (the default of a release), REau announces itself as REau, as the 0.4.1 release did; on (the default of the
      * Dev build), as the head unit emulator that Google ships, "Google" "Desktop Head Unit" ([AaConfig.googleHeadUnit]), under a vehicle id of its own. In the group "Avançado" ([Advanced]), in every build, the rider's choice whatever
      * the build. Android Auto is told once, when a session begins, so a change counts from the next time the rider turns on (no "now" chip). Stored under its own new key; the two keys of the
@@ -394,9 +385,6 @@ data class REauSettings(
     /** Whether the new reaction to a quiet dash is in force: the rider's choice ([quietReaction]) in a debug build, where the row is; never in a release (the owner's decision of 04/12/2026). */
     fun quietReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && quietReaction
 
-    /** Whether "Conter quadros grandes" is in force: the rider's choice ([containBigFrames]), in every build (it was the debug build's alone until the owner's decision of 18/12/2026); off, a stream is exactly as it was. */
-    fun containBigFramesInUse(): Boolean = containBigFrames
-
     /** Whether the Tripper Pod is the panel in force: the rider's choice ([tripperPod]) in a build that has the choice of the panel ([PanelChoice.enabled]: every build since 18/12/2026; the Dash until the rider chooses the Pod). */
     fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod
 
@@ -561,7 +549,7 @@ data class REauSettings(
             resumeAfterKill = resumeAfterKillInUse(debugBuild),
             // The reaction to a quiet dash is a debug build's too: a release reads, logs and stores it off.
             quietReaction = quietReactionInUse(debugBuild),
-            // "Conter quadros grandes" and the Google head unit identity follow the rider's choice in every build.
+            // The Google head unit identity follows the rider's choice in every build.
             // The panel's type follows the rider's choice in every build (PanelChoice).
             tripperPod = tripperPodInUse(debugBuild),
             // The dash's trials are a debug build's: a release reads, logs and stores none.
@@ -625,12 +613,12 @@ data class REauSettings(
 
     companion object {
         /**
-         * The settings a build starts with, as a missing key reads them: the four keys of the group "Avançado" that depend on the build ([Advanced.onByDefault])
+         * The settings a build starts with, as a missing key reads them: the three keys of the group "Avançado" that depend on the build ([Advanced.onByDefault])
          * are all on in the Dev build and all off in a release; the rest is the same in both. `REauSettings()` is this for the build the code runs in.
          */
         fun defaultsOf(debugBuild: Boolean): REauSettings = Advanced.onByDefault(debugBuild).let { on ->
             REauSettings(
-                resumeAfterKill = on, quietReaction = on, containBigFrames = on, googleHeadUnit = on,
+                resumeAfterKill = on, quietReaction = on, googleHeadUnit = on,
             )
         }
 

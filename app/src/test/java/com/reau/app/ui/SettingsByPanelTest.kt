@@ -108,18 +108,17 @@ class SettingsByPanelTest {
     @Test
     fun `the lines of the group Avançado are all there in both modes, the dash's dimmed in the pod mode, the trials among them (the identity is plain)`() {
         val tags = listOf(
-            "present_as_google_head_unit", "android_auto_vehicle", "contain_big_frames",
+            "present_as_google_head_unit", "android_auto_vehicle",
             "resume_after_kill", "quiet_reaction",
         ) + Advanced.TRIALS
         assertEquals(tags, advancedRows(s, {}, debugBuild = true, pod = false).map { it.tag })
         assertEquals(tags, advancedRows(s, {}, debugBuild = true, pod = true).map { it.tag })
         assertEquals(
-            mapOf("present_as_google_head_unit" to Serves.BOTH, "android_auto_vehicle" to Serves.BOTH, "resume_after_kill" to Serves.BOTH, "quiet_reaction" to Serves.DASH,
-                "contain_big_frames" to Serves.DASH) + Advanced.TRIALS.associateWith { Serves.DASH },
+            mapOf("present_as_google_head_unit" to Serves.BOTH, "android_auto_vehicle" to Serves.BOTH, "resume_after_kill" to Serves.BOTH, "quiet_reaction" to Serves.DASH) + Advanced.TRIALS.associateWith { Serves.DASH },
             advancedRows(s, {}, debugBuild = true, pod = true).associate { it.tag to it.serves },
         )
-        val release = listOf("present_as_google_head_unit", "android_auto_vehicle", "contain_big_frames")
-        assertEquals("a release has the identity, the crop, the bar and the two video lines, the dash's four dimmed in the pod mode", release,
+        val release = listOf("present_as_google_head_unit", "android_auto_vehicle")
+        assertEquals("a release has the identity and the vehicle, neither dimmed in the pod mode", release,
             advancedRows(s, {}, debugBuild = false, pod = true).map { it.tag })
     }
 

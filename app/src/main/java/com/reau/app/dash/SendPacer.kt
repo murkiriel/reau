@@ -35,7 +35,7 @@ class SendPacer(
     private val totalWaitedNs = AtomicLong()
 
     /**
-     * Before one send: waits what is missing for [gapNs] (plus [extraGapNs], 0 for every packet that is not of a big frame: "Conter quadros grandes", [com.reau.app.dash.video.BigFrames]) to have passed
+     * Before one send: waits what is missing for [gapNs] (plus [extraGapNs], 0 for every packet that is not of a big frame: [com.reau.app.dash.video.BigFrames]) to have passed
      * since the previous packet's slot; returns the ns it waited (0: it did not). The extra goes into the slot itself, so the gap between two packets of a big frame really is the sum.
      */
     fun pace(extraGapNs: Long = 0L): Long {

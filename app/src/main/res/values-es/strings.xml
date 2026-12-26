@@ -334,9 +334,6 @@
     <string name="quiet_reaction_title">Reacción al tablero mudo (experimental)</string>
     <string name="quiet_reaction_sub">Cuando el tablero calla, retiene el video y le da tiempo para reiniciarse antes de reconectar</string>
     <string name="quiet_reaction">Cuando el tablero deja de responder con el Wi-Fi todavía unido, REau deja de mandar video tras 2 s (el latido sigue) y, si el tablero vuelve a hablar, lo manda otra vez con los primeros fotogramas clave más pequeños. Si no habla, tras 10 s REau se aparta hasta 80 s después de su última señal (sin conexión ni pedido de Wi-Fi de la app), para que pueda reiniciarse solo. Apagado, reconecta tras 4 s con el video siguiendo; esto es una prueba y puede salir en una próxima versión, para comparar en los viajes.</string>
-    <string name="contain_big_frames_title">Contener cuadros grandes (experimental)</string>
-    <string name="contain_big_frames_sub">Cuadros clave pequeños en la apertura; menos tasa tras un cuadro P grande, cuadros grandes con los paquetes más espaciados</string>
-    <string name="contain_big_frames">Una prueba para las ráfagas que el panel tolera mal: activada, el flujo abre con cuadros clave pequeños que van creciendo, un cuadro P de más de 30 kB hace que REau pida al codificador una tasa menor durante unos segundos, y todo cuadro de más de 30 kB sale con los paquetes más espaciados. Los cuadros clave mantienen el techo de 16 kB de siempre, y ningún cuadro se descarta ni se altera. Cuenta desde el próximo flujo; desactivada es como siempre.</string>
     <string name="trial_video_numbers_title">Numeración continua del video (experimental)</string>
     <string name="trial_video_numbers_sub">Cuando el video vuelve a empezar, la cuenta sigue desde donde estaba, para no perder la primera imagen</string>
     <string name="trial_picture_sooner_title">Mostrar antes cada imagen (experimental)</string>

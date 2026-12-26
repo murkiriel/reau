@@ -323,7 +323,6 @@ class SettingsStore(
             noDashStopMinutes = prefs.getInt(KEY_NO_DASH_STOP_MINUTES, defaults.noDashStopMinutes),
             resumeAfterKill = prefs.getBoolean(KEY_RESUME_AFTER_KILL, defaults.resumeAfterKill),
             quietReaction = prefs.getBoolean(KEY_QUIET_REACTION, defaults.quietReaction),
-            containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),
             googleHeadUnit = prefs.getBoolean(KEY_GOOGLE_HEAD_UNIT, defaults.googleHeadUnit),
             aaVehicle = enumOr(prefs.getString(KEY_AA_VEHICLE, null), defaults.aaVehicle),
             tripperPod = prefs.getBoolean(KEY_TRIPPER_POD, defaults.tripperPod),
@@ -417,6 +416,7 @@ class SettingsStore(
             remove(OLD_KEY_STRONGER_VIDEO_ON)
             remove(OLD_KEY_REACT_STALLED_OUTPUT)
             remove(OLD_KEY_RAISED_LIMITS)
+            remove(OLD_KEY_CONTAIN_BIG_FRAMES)
             remove(OLD_KEY_TRIAL_COVER_TWICE)
             remove(OLD_KEY_BAR_MAP)
             remove(OLD_KEY_BAR_MAP_FIRST)
@@ -484,7 +484,6 @@ class SettingsStore(
             putInt(KEY_NO_DASH_STOP_MINUTES, s.noDashStopMinutes)
             putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
             putBoolean(KEY_QUIET_REACTION, s.quietReaction)
-            putBoolean(KEY_CONTAIN_BIG_FRAMES, s.containBigFrames)
             DashTrial.entries.forEach { putBoolean(it.key, it in s.dashTrials.on) }
             putString(Advanced.NO_TIME, s.noTimeTrial.key)
             putBoolean(KEY_GOOGLE_HEAD_UNIT, s.googleHeadUnit)
@@ -715,8 +714,8 @@ class SettingsStore(
         private const val KEY_AA_VEHICLE = "android_auto_vehicle"
         /** The switch of "Reagir à saída de vídeo parada" (15/12/2026 to 26/12/2026), taken out with the reaction: never read, and the next save removes it. */
         private const val OLD_KEY_REACT_STALLED_OUTPUT = "react_stalled_output"
-        /** "Conter quadros grandes" (11/12/2026), in the group "Avançado" of every build: on by default in the Dev build, off in a release (a file with no key reads the build's default). */
-        private const val KEY_CONTAIN_BIG_FRAMES = "contain_big_frames"
+        /** "Conter quadros grandes" (11/12 to 26/12/2026), gone: the containment is native; never read, and the next save removes it. */
+        private const val OLD_KEY_CONTAIN_BIG_FRAMES = "contain_big_frames"
         /** The switch of "Aumentar os limites do painel" (25/12/2026 to 26/12/2026), taken out: never read, and the next save removes it. */
         private const val OLD_KEY_RAISED_LIMITS = "raised_dash_limits"
         /** The trial "Enviar a capa do álbum duas vezes" (25/12/2026 to 26/12/2026), taken out with the second send: never read, and the next save removes it. */

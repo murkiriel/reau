@@ -4,7 +4,7 @@ import com.reau.app.dash.SendPacer
 import kotlin.math.min
 
 /**
- * The rules of "Conter quadros grandes" (the owner's decision of 11/12/2026; a switch of the debug build, [com.reau.app.settings.REauSettings.containBigFramesInUse]): what is done about a frame that comes out
+ * The containment of big frames (the owner's decision of 11/12/2026; native, in every build and with no switch, since 26/12/2026): what is done about a frame that comes out
  * bigger than [CEILING_BYTES]. On the rides the dash's network went mute after bursts of 45 to 55 kB that no keyframe cap saw: keyframes after the black screen, and, a few seconds after an opening, three P frames
  * in a row of 33, 55 and 33 kB. A frame already made cannot be cut (the dash needs all of it, and a frame that goes missing breaks every one that refers to it), so the frame itself is never touched, and two things
  * are done around it:

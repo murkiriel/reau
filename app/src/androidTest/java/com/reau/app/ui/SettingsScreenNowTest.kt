@@ -75,7 +75,7 @@ class SettingsScreenNowTest {
         "record_video", "record_sessions",
         "bitrate_mode", "keyframe", "maneuver_fps_profile", "speed_fps_profile",
         "open_joystick", "view_logs", "share", "delete",
-        "video_encoder", "contain_big_frames", "panel_type",
+        "video_encoder", "panel_type",
         "trial_video_numbers", "trial_picture_sooner", "trial_direct_commands", "trial_second_keyframe", "trial_signal_steps", "trial_route_place", "trial_no_time",
     )
 

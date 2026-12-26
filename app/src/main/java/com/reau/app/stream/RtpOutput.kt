@@ -41,7 +41,7 @@ internal class RtpOutput(
     /** Whether the frame numbering is watched ([FrameNumWatch]): the debug build's diagnosis, none in a release. */
     watchFrameNums: Boolean = FrameNumWatch.IN_THIS_BUILD,
     /**
-     * "Conter quadros grandes" ([BigFrames]): a frame over the ceiling (a P frame as much as a keyframe) is sent with its packets further apart than the pacer's 2 ms, the same bytes in the same order a little
+     * Big frames ([BigFrames]): a frame over the ceiling (a P frame as much as a keyframe) is sent with its packets further apart than the pacer's 2 ms, the same bytes in the same order a little
      * later. This is how a packet of such a frame, from its second on, is sent with the extra gap [BigFrames.extraGapNs] asked of the pacer, which puts it into its slot (so the gap between the two packets really is
      * the sum, with the network and the video suppression of the socket deciding whether any extra applies). None (the default): nothing waits more than before and nothing is said.
      */

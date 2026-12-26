@@ -27,32 +27,27 @@ class MovingWallpaperIsWiredTest {
     @Test
     fun `with nothing moving the stream's settings are the very ones of before, byte for byte`() {
         for (settings in listOf(VideoLoop.Settings(), VideoLoop.Settings().withRider(REauSettings()))) {
-            assertSame(settings, settings.forMovingWallpaper(false, contain = false))
+            assertSame(settings, settings.forMovingWallpaper(false))
             assertFalse(settings.movingWallpaper)
         }
     }
 
     @Test
-    fun `a moving wallpaper is 6 fps at 512 kbps in either pace, whatever the movement's own, with the big frames contained`() {
+    fun `a moving wallpaper is 6 fps at 512 kbps in either pace, whatever the movement's own`() {
         for (pace in VideoPace.entries) {
             val rider = VideoLoop.Settings().withRider(REauSettings(videoPace = pace)).withoutAndroidAuto()
-            val moving = rider.forMovingWallpaper(true, contain = true)
+            val moving = rider.forMovingWallpaper(true)
             assertEquals("$pace", listOf(6, 512_000, 512_000), listOf(moving.ceilingFps, moving.bitrateBps, moving.profileBBps))
-            assertTrue(moving.containBigFrames && moving.movingWallpaper)
+            assertTrue(moving.movingWallpaper)
             val g = VideoLoop.governorFor(moving, 0)
             assertEquals(listOf(6, 6, 512_000, 1), listOf(g.fps, g.encoderFps, g.activeBitrateBps, g.encoderKeyframeSec))
             assertEquals("one profile 6 fps / 512 kbps", g.profilesText)
         }
-        val rider = VideoLoop.Settings().withRider(REauSettings())
-        assertTrue("contained even when the rider had it off", rider.copy(containBigFrames = false).forMovingWallpaper(false, contain = true).containBigFrames)
-        val back = rider.forMovingWallpaper(false, contain = true)
-        assertEquals(listOf(rider.ceilingFps, rider.bitrateBps, rider.profileBBps), listOf(back.ceilingFps, back.bitrateBps, back.profileBBps))
-        assertTrue(back.containBigFrames && !back.movingWallpaper)
     }
 
     @Test
     fun `the moving wallpaper's keyframe cap is the app's 16 kB and it has no profile B, far from a maneuver or fast`() {
-        val moving = VideoLoop.Settings().withRider(REauSettings()).forMovingWallpaper(true, contain = true)
+        val moving = VideoLoop.Settings().withRider(REauSettings()).forMovingWallpaper(true)
         assertEquals(16_000, KeyframeCap.CAP_BYTES)
         val loop = source("stream/VideoLoop.kt")
         for (wired in listOf("KeyframeCap(settings.keyframeCap)", "TransitionGuard()", "FullPictureTally()")) assertTrue(wired, wired in loop)
@@ -64,7 +59,7 @@ class MovingWallpaperIsWiredTest {
 
     @Test
     fun `heat takes the moving wallpaper down as any stream of 6, at its start and never above 6`() {
-        val moving = VideoLoop.Settings().withRider(REauSettings()).forMovingWallpaper(true, contain = true)
+        val moving = VideoLoop.Settings().withRider(REauSettings()).forMovingWallpaper(true)
         for (status in 0..6) assertEquals("thermal $status", ThermalCeiling.capFor(status, 6), VideoLoop.governorFor(moving, status).fps)
     }
 
@@ -77,9 +72,9 @@ class MovingWallpaperIsWiredTest {
     fun `only the wallpaper mode follows a movement, and a stream already running starts again with it`() {
         val follow = live.between("private fun followMotion() {", "private fun motionIsMarked()")
         assertTrue(follow, follow.trimStart().startsWith("if (!wallpaper) return"))
-        assertTrue(follow, "if (moving == motionMarked && contain == motionContained) return" in follow)
-        assertTrue(follow, "riderVideo.forMovingWallpaper(moving, contain)" in follow && "loops.replace { live.newLoop(it) }" in follow)
-        assertTrue("a new pace of the rider's keeps the movement's", "videoSettings = riderVideo.forMovingWallpaper(motionMarked, motionContained)" in live)
+        assertTrue(follow, "if (moving == motionMarked) return" in follow)
+        assertTrue(follow, "riderVideo.forMovingWallpaper(moving)" in follow && "loops.replace { live.newLoop(it) }" in follow)
+        assertTrue("a new pace of the rider's keeps the movement's", "videoSettings = riderVideo.forMovingWallpaper(motionMarked)" in live)
         val marked = live.between("private fun motionIsMarked(): Boolean {", "\n    }\n")
         assertTrue(marked, "cardImage != REauSettings.OWN_CARD) return false" in marked && "gallery.playlist().any" in marked && "motionPace() != null" in marked)
     }

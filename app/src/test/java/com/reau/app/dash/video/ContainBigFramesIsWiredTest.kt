@@ -7,9 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * "Conter quadros grandes" (R01, 11/12/2026) is fed and applied where the stream is (the codec is not on the JVM: these read the source, as the project does for its wiring). What the rules decide is
- * [BigFramesTest], [KeyframeCapOversizeTest] and [com.reau.app.stream.RtpOutputBigFramesTest]'s. Here: the switch reaches the encoder, the output and the opening, and the extra gap the pacer, nothing of it runs with the switch off, and the
- * ride log says whether it is on.
+ * The containment of big frames (R01, 11/12/2026; native since 26/12/2026) is fed and applied where the stream is (the codec is not on the JVM: these read the source, as the project does for its wiring). What the rules decide is
+ * [BigFramesTest], [KeyframeCapOversizeTest] and [com.reau.app.stream.RtpOutputBigFramesTest]'s. Here: every build has it in the encoder, the output and the opening, the extra gap reaches the pacer, and the
+ * ride log says it.
  */
 class ContainBigFramesIsWiredTest {
     private fun source(path: String) = File("src/main/java/com/reau/app/$path").readText()
@@ -20,10 +20,9 @@ class ContainBigFramesIsWiredTest {
     private fun String.between(from: String, to: String) = substringAfter(from).substringBefore(to)
 
     @Test
-    fun `the encoder looks at a frame that is no regulated keyframe only with the switch on, after the frame has gone on`() {
-        assertTrue("var containBigFrames = false" in encoder)
+    fun `the encoder looks at every frame that is no regulated keyframe, after the frame has gone on`() {
         val emit = encoder.between("private fun emitOutput(", "fun requestBitrate(")
-        assertTrue(emit, "if (regulates(isFrame, info.flags, data)) regulateKeyframe(data) else if (containBigFrames && isFrame) regulateBigFrame(data.size)" in emit)
+        assertTrue(emit, "if (regulates(isFrame, info.flags, data)) regulateKeyframe(data) else if (isFrame) regulateBigFrame(data.size)" in emit)
         assertTrue("the frame is handed on before the dip is asked", emit.indexOf("onFrame(data, isKeyFrame(info.flags), lastPtsMs)") in 0 until emit.indexOf("regulateBigFrame(data.size)"))
         val big = encoder.between("private fun regulateBigFrame(", "A transition begins on this running encoder")
         assertTrue(big, "keyframeCap.onOversizeFrame(size, BigFrames.CEILING_BYTES)" in big && "applyBitrate()" in big && "KeyframeCap.changeLine(change, bps)" in big)
@@ -31,18 +30,19 @@ class ContainBigFramesIsWiredTest {
     }
 
     @Test
-    fun `the loop gives the switch to the encoder, the output and the opening, and says whether it is on at each start`() {
-        assertTrue("created.containBigFrames = settings.containBigFrames" in loop)
+    fun `the loop spaces the output, ramps every opening and says it at each start, with no build and no switch asked`() {
         assertTrue("sendSpaced = spacedSender(g)," in loop)
         val start = loop.between("fun start(): Boolean {", "val status = thermalStatus()")
-        assertTrue(start, "else if (settings.containBigFrames) rampTheOpening()" in start)
+        assertTrue(start, "else rampTheOpening()" in start)
         assertTrue("the opening's ramp is the last choice, after the two that were there", start.indexOf("else if (settings.analogReturn) rampTheKeyframes()") in 0 until start.indexOf("rampTheOpening()"))
-        assertTrue("log(containLine(settings.containBigFrames))" in loop)
+        assertTrue("log(containLine())" in loop)
         val line = loop.between("private fun containLine(", "private fun startAtFullFrame")
-        assertTrue(line, "\"big frames: containment on (" in line && "\"big frames: containment off\"" in line)
+        assertTrue(line, "\"big frames: containment on (" in line)
+        assertFalse("the off line went with the switch", "containment off" in loop)
+        assertFalse("containBigFrames" in loop || "containBigFrames" in encoder)
         val ramp = loop.between("private fun rampTheOpening() {", "fun holdVideo()")
         assertTrue("it counts for the next return of the picture, as the stream's other ramps do", "transitions.rampStarted(SystemClock.elapsedRealtime())" in ramp)
-        assertTrue("its line is its own, not the restart's that the log reader counts", "stream opening (big frames contained): the keyframes start at" in ramp && "stream restart" !in ramp)
+        assertTrue("its line is its own, not the restart's that the log reader counts", "stream opening: the keyframes start at" in ramp && "stream restart" !in ramp)
         assertTrue("the closing line", "output?.bigFramesLine()?.let(log)" in loop.between("fun stop() {", "poller?.shutdownNow()"))
     }
 
@@ -66,8 +66,7 @@ class ContainBigFramesIsWiredTest {
         assertFalse("no wait of the output's own: a wait before the pacer's is eaten by it (review of 11/12/2026)", "extraWait" in output || "SendPacer" in output || "parkUntil" in output || "sleep" in output)
         assertTrue("sendSpaced = spacedSender(g)," in loop)
         val spacedSender = loop.between("private fun spacedSender(", "private fun packetOut(")
-        assertTrue(spacedSender, "if (settings.containBigFrames) { packet, extraGapNs ->\n            dash.sendRtp(packet, extraGapNs)" in spacedSender)
-        assertTrue("without the switch there is no such path", "} else null" in spacedSender)
+        assertTrue(spacedSender, "= { packet, extraGapNs ->\n        dash.sendRtp(packet, extraGapNs)" in spacedSender)
         assertTrue("fun sendRtp(packet: ByteArray, extraGapNs: Long) = sendRtp(packet)" in loop)
         val live = source("service/LiveSides.kt")
         assertTrue(live, "override fun sendRtp(packet: ByteArray, extraGapNs: Long) = session.sendRtp(packet, extraGapNs)" in live)

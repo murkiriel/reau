@@ -333,9 +333,6 @@
     <string name="quiet_reaction_title">Reação ao painel mudo (experimental)</string>
     <string name="quiet_reaction_sub">Quando o painel cala, segura o vídeo e dá tempo para ele reiniciar antes de reconectar</string>
     <string name="quiet_reaction">Quando o painel para de responder com o Wi-Fi ainda unido, o REau para de mandar vídeo depois de 2 s (o batimento continua) e, se o painel falar de novo, manda outra vez com os primeiros quadros-chave menores. Se não falar, depois de 10 s o REau sai da frente até 80 s do último sinal dele (sem conexão e sem pedido de Wi-Fi do app), para ele poder reiniciar sozinho. Desligado, reconecta depois de 4 s com o vídeo seguindo; isto é um teste e pode sair numa próxima versão, para comparar nas viagens.</string>
-    <string name="contain_big_frames_title">Conter quadros grandes (experimental)</string>
-    <string name="contain_big_frames_sub">Quadros-chave pequenos na abertura; taxa menor depois de um quadro P grande, quadros grandes com os pacotes mais espaçados</string>
-    <string name="contain_big_frames">Um teste para as rajadas que o painel não tolera: ligado, o fluxo abre com quadros-chave pequenos que vão crescendo, um quadro P acima de 30 kB faz o REau pedir ao codificador uma taxa menor por alguns segundos, e todo quadro acima de 30 kB sai com os pacotes mais espaçados. Os quadros-chave mantêm o teto de 16 kB de sempre, e nenhum quadro é descartado nem alterado. Vale a partir do próximo fluxo; desligado é como sempre.</string>
     <string name="trial_video_numbers_title">Numeração contínua do vídeo (experimental)</string>
     <string name="trial_video_numbers_sub">Quando o vídeo recomeça, a contagem segue de onde estava, para não perder a primeira imagem</string>
     <string name="trial_picture_sooner_title">Mostrar cada imagem antes (experimental)</string>

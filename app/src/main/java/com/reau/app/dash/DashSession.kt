@@ -1458,7 +1458,7 @@ class DashSession(
      */
     fun sendRtp(packet: ByteArray) = sendRtp(packet, 0L)
 
-    /** [sendRtp] for a packet of a big frame, which waits [extraGapNs] more than the pacer's gap before the packet that went before it ("Conter quadros grandes"). */
+    /** [sendRtp] for a packet of a big frame, which waits [extraGapNs] more than the pacer's gap before the packet that went before it ([com.reau.app.dash.video.BigFrames]). */
     fun sendRtp(packet: ByteArray, extraGapNs: Long) {
         if (routeHold.isProjectionOff) return
         socket?.sendRtp(packet, extraGapNs)

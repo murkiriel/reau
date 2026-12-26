@@ -14,7 +14,7 @@ import org.junit.Test
 
 /**
  * The owner's decision of 18/12/2026: the debug build's section "Experimental" is gone, and everything that was experimental is in a group "Avançado", folded until tapped, right under the wallpaper's group, in every build.
- * The Dev build shows its keys and starts them ON (the dash's trials, 25/12/2026, OFF); a release shows three (the Google head unit identity, "Vídeo mais forte" and "Conter quadros grandes", the last two still marked experimental) and starts them OFF; the
+ * The Dev build shows its keys and starts them ON (the dash's trials, 25/12/2026, OFF); a release shows two (the Google head unit identity and the kind of vehicle) and starts them OFF; the
  * other three ("Retomar sozinho", "Reação ao painel mudo", "Reagir à saída de vídeo parada") are not there and are off whatever a file stored. "Compatibilidade do celular" keeps the lock mode and, under it, the encoder.
  */
 class AdvancedGroupTest {
@@ -29,16 +29,16 @@ class AdvancedGroupTest {
     private val hidden = listOf("resume_after_kill", "quiet_reaction") + trials
 
     @Test
-    fun `the Dev build shows the five keys in the owner's order and then the trials of the dash, and a release shows only three`() {
+    fun `the Dev build shows the four keys in the owner's order and then the trials of the dash, and a release shows only two`() {
         val s = REauSettings()
         assertEquals(
             listOf(
-                "present_as_google_head_unit", "android_auto_vehicle", "contain_big_frames",
+                "present_as_google_head_unit", "android_auto_vehicle",
                 "resume_after_kill", "quiet_reaction",
             ) + trials,
             advancedRows(s, {}, debugBuild = true).map { it.tag },
         )
-        val release = listOf("present_as_google_head_unit", "android_auto_vehicle", "contain_big_frames")
+        val release = listOf("present_as_google_head_unit", "android_auto_vehicle")
         assertEquals(release, advancedRows(s, {}, debugBuild = false).map { it.tag })
         assertEquals(Advanced.ALL, advancedRows(s, {}, debugBuild = true).map { it.tag })
         assertEquals(Advanced.RELEASE_SHOWN, advancedRows(s, {}, debugBuild = false).map { it.tag })
@@ -76,12 +76,12 @@ class AdvancedGroupTest {
     }
 
     @Test
-    fun `in the release only big frames keeps the experimental mark, the identity has none, and the Dev build's keep theirs`() {
-        // The titles say "(experimental)" in red ([ExperimentalMark]): the three video and reaction keys and the dash's trials, never the identity's.
+    fun `in the release nothing has the experimental mark, the identity has none, and the Dev build's keep theirs`() {
+        // The titles say "(experimental)" in red ([ExperimentalMark]): the two reaction and resume keys and the dash's trials, never the identity's.
         for (folder in folders) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             val red = Regex("""<string name="([a-z_0-9]+)_title">(.*?)</string>""").findAll(xml).filter { ExperimentalMark.marks(it.groupValues[2]) }.map { it.groupValues[1] }.toSet()
-            assertEquals(folder, setOf("resume_after_kill", "quiet_reaction", "contain_big_frames") + trials, red)
+            assertEquals(folder, setOf("resume_after_kill", "quiet_reaction") + trials, red)
             assertFalse(folder, "google_head_unit" in red)
             assertFalse(folder, ExperimentalMark.marks(string(folder, "google_head_unit_title"), string(folder, "google_head_unit_sub")))
         }
@@ -136,7 +136,7 @@ class AdvancedGroupTest {
         SettingsStore(prefs).save(REauSettings(googleHeadUnit = false))
         assertEquals(false, prefs.map["present_as_google_head_unit"])
         val keys = setOf(
-            "present_as_google_head_unit", "android_auto_vehicle", "contain_big_frames",
+            "present_as_google_head_unit", "android_auto_vehicle",
             "resume_after_kill", "quiet_reaction",
         ) + trials
         assertEquals(keys, Advanced.ALL.toSet())

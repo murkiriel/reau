@@ -65,7 +65,7 @@ class ExperimentalMarkTest {
         assertFalse("a longer word that only contains it", ExperimentalMark.marks("Pod 실험실 화면 열기", "실험적인 기능"))
         assertFalse("the Korean word for test is not the mark", ExperimentalMark.marks("경고 테스트", "테스트"))
         val korean = File("src/main/res/values-ko/strings.xml").readText()
-        for (name in listOf("resume_after_kill_title", "quiet_reaction_title", "contain_big_frames_title")) {
+        for (name in listOf("resume_after_kill_title", "quiet_reaction_title")) {
             val title = Regex("""<string name="$name">(.*?)</string>""").find(korean)!!.groupValues[1]
             assertTrue("$name: $title", title.endsWith("(실험)") && ExperimentalMark.marks(title))
         }
@@ -94,11 +94,12 @@ class ExperimentalMarkTest {
         // 09/12/2026 and 10/12/2026: "Entrada rápida no modo mapa" and "Aparecer como o emulador do Google" joined them; on 16/12/2026 the owner made both native (and "Anunciar como moto" with them), so they left the section.
         // 25/12/2026 (the owner): 512/256 kbps became the app's own, on by default, and "Vídeo mais forte" keeps its row with no mark.
         // 11/12/2026 (the owner): "Conter quadros grandes" joins them, on by default, to see whether the big frames of the openings and the returns stop stalling the dash's network.
+        // 26/12/2026 (the owner): "Conter quadros grandes" leaves too, its containment native.
         // 15/12/2026 (the owner): "Reagir à saída de vídeo parada" joins them, on by default in the test build, to see whether ending the session frees the video after the hole of 14/12.
         // 26/12/2026 (the owner): "Reagir à saída de vídeo parada" leaves, with the reaction it turned on.
         // 11/12/2026 (the owner): "Tripper Pod em vez do painel" joined them for a day; the same day it became the choice of the panel's type (PanelChoice), above this section, and left it.
         val experimental = setOf(
-            "resume_after_kill_title", "quiet_reaction_title", "contain_big_frames_title",
+            "resume_after_kill_title", "quiet_reaction_title",
             // 25/12/2026 (the owner): the trials of the dash join them, one row each, all off as they come.
             "trial_video_numbers_title", "trial_picture_sooner_title", "trial_direct_commands_title",
             "trial_second_keyframe_title", "trial_signal_steps_title", "trial_route_place_title", "trial_aa_high_res_title", "trial_no_time_title",
@@ -115,7 +116,7 @@ class ExperimentalMarkTest {
     @Test
     fun `the Hindi titles of the experimental rows say prayogik, so they are red as the others`() {
         val hindi = File("src/main/res/values-hi/strings.xml").readText()
-        for (name in listOf("resume_after_kill_title", "quiet_reaction_title", "contain_big_frames_title")) {
+        for (name in listOf("resume_after_kill_title", "quiet_reaction_title")) {
             val title = Regex("""<string name="$name">(.*?)</string>""").find(hindi)!!.groupValues[1]
             assertTrue("$name: $title", title.endsWith("(प्रायोगिक)"))
             assertTrue(name, ExperimentalMark.marks(title))

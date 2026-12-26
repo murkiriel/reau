@@ -82,7 +82,7 @@ internal class VideoLoop(
         /** What a new stream's packets are numbered from: with [carryOn], those of the stream before on the same link, if there was one. */
         fun rtpStart(carryOn: Boolean): RtpContinuity.Start = RtpContinuity.Start(RtpNumbers(), continued = false)
 
-        /** A packet of a big frame ("Conter quadros grandes"): to leave [extraGapNs] later than the pacer's gap after the packet before it; the default sends it as any other. */
+        /** A packet of a big frame ([BigFrames]): to leave [extraGapNs] later than the pacer's gap after the packet before it; the default sends it as any other. */
         fun sendRtp(packet: ByteArray, extraGapNs: Long) = sendRtp(packet)
 
         /** A keyframe of [bytes] bytes went out in [packets] RTP packets (only for the dash session's record of what it sent last). */
@@ -153,25 +153,17 @@ internal class VideoLoop(
          * Profile B's own pace, the one of the rider's [com.reau.app.settings.VideoPace] (4 fps against A's 6 in REau's pace, not its half; 2 against 4 in the Original one); null (what the plain `Settings()` of the tests have): B is the exact half of A. See [StreamGovernor].
          */
         val profileBFps: Int? = null,
-        /**
-         * "Conter quadros grandes" is in force for the stream ([REauSettings.containBigFramesInUse], the debug build's switch; [com.reau.app.dash.video.BigFrames]): the opening starts its keyframes small and climbing like a
-         * reconnection does, a P frame over the ceiling lowers the bitrate for a few seconds, and any frame over it leaves its packets further apart. False (what a release and the plain `Settings()` of the tests have): nothing of it is done.
-         */
-        val containBigFrames: Boolean = false,
         /** A wallpaper with a moving picture marked: one profile for the whole stream ([forMovingWallpaper]). */
         val movingWallpaper: Boolean = false,
     ) {
         /**
          * These settings while the wallpaper has a moving picture marked ([moving]): [DashConfig.PROFILE_FULL_FPS] frames a second in either video pace and whatever the movement's own, at profile A's
-         * bitrate ([DashConfig.STRONG_FULL_BPS]) and the app's keyframe cap, with no profile B; with [contain] the big frames are contained ([containBigFrames]). With neither, the very same
-         * settings: a still wallpaper's stream is not touched.
+         * bitrate ([DashConfig.STRONG_FULL_BPS]) and the app's keyframe cap, with no profile B. With none, the very same settings: a still wallpaper's stream is not touched.
          */
-        fun forMovingWallpaper(moving: Boolean, contain: Boolean): Settings = if (!moving && !contain) {
+        fun forMovingWallpaper(moving: Boolean): Settings = if (!moving) {
             this
         } else {
-            val kept = copy(containBigFrames = containBigFrames || contain)
-            if (!moving) kept
-            else kept.copy(
+            copy(
                 ceilingFps = DashConfig.PROFILE_FULL_FPS, bitrateBps = DashConfig.STRONG_FULL_BPS, profileBBps = DashConfig.STRONG_FULL_BPS,
                 movingWallpaper = true,
             )
@@ -211,7 +203,6 @@ internal class VideoLoop(
             // A's and B's numbers come from the profiles of the rider's pace (the frames a second); the bitrates are fixed.
             profileBBps = profiles.reducedBps,
             profileBFps = profiles.reducedFps,
-            containBigFrames = rider.containBigFramesInUse(),
         ) }
 
         /**
@@ -280,11 +271,10 @@ internal class VideoLoop(
         takeTrials()
         transitions = TransitionGuard()
         nextOpeningKind = settings.openingKind
-        // A reconnection and the return from the analog screen open with small keyframes that climb; the first stream of a projection starts at the full bitrate (its keyframe is held by the floor, not the ramp).
+        // Every stream opens with small keyframes that climb: the big keyframes of the rides came at the moments the whole picture changes at once. A reconnection and the return from the analog screen say it in the log as restarts, the others as openings.
         if (settings.rampKeyframes) rampTheKeyframes()
         else if (settings.analogReturn) rampTheKeyframes()
-        // With "Conter quadros grandes" the opening starts small too, where it used to start at the full bitrate; the big keyframes of the rides came at the moments the whole picture changes at once.
-        else if (settings.containBigFrames) rampTheOpening()
+        else rampTheOpening()
         val status = thermalStatus()
         lastThermal = status
         val ceiling = ThermalCeiling.capFor(status, settings.ceilingFps)
@@ -391,10 +381,10 @@ internal class VideoLoop(
         secondKeyframe = SecondKeyframe(trials.secondKeyframe)
     }
 
-    /** What the ride log says of a stream that starts: its line, "Conter quadros grandes" and what is being tried on the dash. */
+    /** What the ride log says of a stream that starts: its line, what is done about big frames and what is being tried on the dash. */
     private fun logStart(g: StreamGovernor, ceiling: Int, rtp: RtpContinuity.Start) {
         log(startLine(g, ceiling))
-        log(containLine(settings.containBigFrames))
+        log(containLine())
         log(trials.startLine(rtp))
     }
 
@@ -407,26 +397,21 @@ internal class VideoLoop(
             "clock ${settings.clockSlowPercent}% slow, " +
             "opening kind: ${settings.openingKind.label}"
 
-    /** With "Conter quadros grandes" the packets of a big frame ask the pacer for their extra gap; without it there is no such path at all. */
-    private fun spacedSender(g: StreamGovernor): ((ByteArray, Long) -> Unit)? =
-        if (settings.containBigFrames) { packet, extraGapNs ->
-            dash.sendRtp(packet, extraGapNs)
-            packetOut(g)
-        } else null
+    /** The packets of a big frame ask the pacer for their extra gap ([BigFrames]). */
+    private fun spacedSender(g: StreamGovernor): (ByteArray, Long) -> Unit = { packet, extraGapNs ->
+        dash.sendRtp(packet, extraGapNs)
+        packetOut(g)
+    }
 
     /** A packet went to the dash: cheap when no touch is being followed (a flag), the line of a touch is written when its first packet goes out. */
     private fun packetOut(g: StreamGovernor) = InputLatency.packetSent({ g.fps }, { com.reau.app.aa.AaScreens.watch.screen.value.name })
 
-    /** The ride log's line of each stream's start about "Conter quadros grandes": whether it is in force and what it does, so a log says it without a look at the settings. */
-    private fun containLine(on: Boolean): String =
-        if (on) {
-            "big frames: containment on (the opening starts small and climbs; " +
-                "a P frame over ${BigFrames.CEILING_BYTES} B lowers the bitrate for a few seconds; " +
-                "a frame over ${BigFrames.CEILING_BYTES} B, key or not, has its packets up to ${BigFrames.EXTRA_GAP_NS / NS_PER_US} us further apart, " +
-                "the whole frame sent in ${BigFrames.MAX_SEND_NS / NS_PER_MS} ms at the most)"
-        } else {
-            "big frames: containment off"
-        }
+    /** The ride log's line of each stream's start about the big frames: what is done about them, so a log says it without a look at the code. */
+    private fun containLine(): String =
+        "big frames: containment on (the opening starts small and climbs; " +
+            "a P frame over ${BigFrames.CEILING_BYTES} B lowers the bitrate for a few seconds; " +
+            "a frame over ${BigFrames.CEILING_BYTES} B, key or not, has its packets up to ${BigFrames.EXTRA_GAP_NS / NS_PER_US} us further apart, " +
+            "the whole frame sent in ${BigFrames.MAX_SEND_NS / NS_PER_MS} ms at the most)"
 
     /**
      * No encoder of the phone could be prepared. With a picture other than the dash's own 526x300 that may be the picture's fault (a size no encoder
@@ -474,11 +459,11 @@ internal class VideoLoop(
         keyframeCap.startRamp()?.let { log("stream restart: the keyframes start at ${(it.factor * 100).roundToInt()} % of the bitrate and climb") }
     }
 
-    /** The stream is an opening with "Conter quadros grandes" on: its first keyframes are asked small and climb ([KeyframeCap.startRamp]), as for a reconnection, but the line of the ride log is its own (it is no restart). */
+    /** The stream is an opening: its first keyframes are asked small and climb ([KeyframeCap.startRamp]), as for a reconnection, but the line of the ride log is its own (it is no restart). */
     private fun rampTheOpening() {
         transitions.rampStarted(SystemClock.elapsedRealtime())
         keyframeCap.startRamp()?.let {
-            log("stream opening (big frames contained): the keyframes start at ${(it.factor * 100).roundToInt()} % of the bitrate and climb")
+            log("stream opening: the keyframes start at ${(it.factor * 100).roundToInt()} % of the bitrate and climb")
         }
     }
 
@@ -560,7 +545,7 @@ internal class VideoLoop(
         transitions.summary()?.let(log)
         fullPictures.total()?.let { log("$it, ${keyframeCap.text()} at the end") }
         output?.picturesClosed?.takeIf { it > 0 }?.let { log("picture closers sent: $it") }
-        // What the big frames made of it, with "Conter quadros grandes" on (R01, 11/12/2026).
+        // What the big frames made of it (R01, 11/12/2026).
         output?.bigFramesLine()?.let(log)
         com.reau.app.data.ProjectionSummary.current.streaming(on = false, SystemClock.elapsedRealtime(), owner = this)
         poller?.shutdownNow()
@@ -775,7 +760,6 @@ internal class VideoLoop(
         // except after the software one failed in this session (stopAskingForSoftware): then the phone's own, until the session ends (review of 26/11/2026, C1).
         created.preference = settings.videoEncoder
         created.preferenceIsMediaTekDefault = settings.videoEncoderMediaTekDefault
-        created.containBigFrames = settings.containBigFrames
         if (created.prepare(fps, bitrateBps, encoderKeyframeSec, settings.bitrateMode)) return created
         log("${RideDiagnostics.ERROR}encoder prepare failed: ${created.lastPrepareError}")
         return null

@@ -90,7 +90,7 @@ class VideoEncoderSettingTest {
         assertTrue("the stream asks for the stored choice, with no question of the build", "videoEncoder = rider.videoEncoder," in loop && "videoEncoderInUse" !in loop)
         val source = File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
         assertFalse("no \"in use\" function for the encoder any more", "fun videoEncoderInUse" in source)
-        assertEquals("only the encoder changes with the build: none (but the debug build's big-frame containment)", VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false)).copy(containBigFrames = false), VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false).sanitized(debugBuild = false)))
+        assertEquals("nothing of the stream changes with the build", VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false)), VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false).sanitized(debugBuild = false)))
     }
 
     @Test

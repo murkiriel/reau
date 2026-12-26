@@ -323,9 +323,6 @@
     <string name="quiet_reaction_title">Reaksi dasbor diam (eksperimental)</string>
     <string name="quiet_reaction_sub">Saat dasbor diam, tahan video dan beri waktu untuk memulai ulang sebelum menyambung kembali</string>
     <string name="quiet_reaction">Saat dasbor berhenti menjawab padahal Wi-Fi-nya masih tersambung, REau berhenti mengirim video setelah 2 dtk (detak tetap berjalan) dan, jika dasbor merespons lagi, mengirimnya kembali dengan keyframe pertama yang lebih kecil. Jika tidak, setelah 10 dtk REau menyingkir sampai 80 dtk setelah tanda terakhirnya (tanpa sambungan, tanpa permintaan Wi-Fi dari aplikasi), agar dasbor bisa memulai ulang sendiri. Saat mati, REau menyambung kembali setelah 4 dtk dengan video tetap berjalan; ini uji coba dan dapat dihapus di versi berikutnya, untuk membandingkan keduanya di perjalanan.</string>
-    <string name="contain_big_frames_title">Tahan frame besar (eksperimental)</string>
-    <string name="contain_big_frames_sub">Keyframe kecil di awal; laju lebih rendah setelah frame P besar, frame besar dikirim dengan paket yang lebih berjarak</string>
-    <string name="contain_big_frames">Uji coba untuk lonjakan yang tidak tertangani baik oleh dasbor: saat aktif, aliran dibuka dengan keyframe kecil yang membesar bertahap, frame P di atas 30 kB membuat REau meminta encoder bitrate lebih rendah selama beberapa detik, dan setiap frame di atas 30 kB keluar dengan paket yang lebih berjarak. Keyframe tetap dengan batas biasa 16 kB, dan tidak ada frame yang dibuang atau diubah. Berlaku mulai aliran berikutnya; mati seperti biasa.</string>
     <string name="trial_video_numbers_title">Penomoran video berkelanjutan (eksperimental)</string>
     <string name="trial_video_numbers_sub">Saat video dimulai lagi, hitungannya melanjutkan dari yang terakhir, agar gambar pertama tidak hilang</string>
     <string name="trial_picture_sooner_title">Tampilkan setiap gambar lebih cepat (eksperimental)</string>

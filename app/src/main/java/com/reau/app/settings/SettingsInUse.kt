@@ -19,7 +19,7 @@ object SettingsInUse {
         "autoJoinWifi", "detailedLog", "rideLog", "useLocation", "logKeepDays",
         "noDashStopMinutes",
         // The keys of the group "Avançado", then the video encoder (a line of its own, which keeps the lines under the limit).
-        "resumeAfterKill", "quietReaction", "containBigFrames", "tripperPod", "videoEncoder",
+        "resumeAfterKill", "quietReaction", "tripperPod", "videoEncoder",
         "googleHeadUnit", "aaVehicle",
         // The dash's trials, so a ride's log says what was being tried.
         "dashTrials", "noTimeTrial",

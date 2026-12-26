@@ -208,12 +208,6 @@ class DashEncoder(
      */
     var openingKind: TransitionKind = TransitionKind.OPENING
 
-    /**
-     * "Conter quadros grandes" ([BigFrames]) is in force for this stream (the debug build's switch, set by the video loop before [prepare]): a frame that is not a keyframe of the regulator's and comes out over
-     * [BigFrames.CEILING_BYTES] lowers the bitrate asked of the codec for a few seconds ([KeyframeCap.onOversizeFrame]). Off, the output is exactly what it was.
-     */
-    var containBigFrames = false
-
     /** The intra refresh's period in frames, the encoder's rate hint of [prepare] (about a second of frames). */
     @Volatile private var refreshPeriodFrames = FPS
 
@@ -476,7 +470,7 @@ class DashEncoder(
                     parameterSetBytes = data.size
                 }
                 onFrame(data, isKeyFrame(info.flags), lastPtsMs)
-                if (regulates(isFrame, info.flags, data)) regulateKeyframe(data) else if (containBigFrames && isFrame) regulateBigFrame(data.size)
+                if (regulates(isFrame, info.flags, data)) regulateKeyframe(data) else if (isFrame) regulateBigFrame(data.size)
             }
         } finally {
             codec.releaseOutputBuffer(idx, false)

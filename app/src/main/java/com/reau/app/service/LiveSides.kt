@@ -527,10 +527,9 @@ internal class LiveSides(
     /** [video] as this projection's mode takes it: the wallpaper has no Android Auto ([VideoLoop.Settings.withoutAndroidAuto]). */
     private fun ofThisMode(video: VideoLoop.Settings) = if (wallpaper) video.withoutAndroidAuto() else video
 
-    // The rider's video settings, and what a moving wallpaper marked changes of them ([followMotion]): the stream of a moving picture and the big frames contained for the rest of the projection.
+    // The rider's video settings, and what a moving wallpaper marked changes of them ([followMotion]): the stream of a moving picture.
     @Volatile private var riderVideo: VideoLoop.Settings = ofThisMode(setup.video)
     @Volatile private var motionMarked = false
-    @Volatile private var motionContained = false
 
     // Whether Android Auto's version lets the side bar and its net read this session. Declared before the init block, which follows the bar.
     private val barChoice = com.reau.app.video.BarChoice { setup.aaVersion(context) }
@@ -1503,25 +1502,22 @@ internal class LiveSides(
     }
 
     /**
-     * With a moving picture marked, the stream to the dash is the moving wallpaper's ([VideoLoop.Settings.forMovingWallpaper]) and the big frames are contained; with none, the
-     * pace is the rider's again. A running stream starts again with what changed; with no moving picture ever marked nothing is touched.
+     * With a moving picture marked, the stream to the dash is the moving wallpaper's ([VideoLoop.Settings.forMovingWallpaper]); with none, the
+     * pace is the rider's again. A running stream starts again when that changes; with no moving picture ever marked nothing is touched.
      */
     private fun followMotion() {
         if (!wallpaper) return
         val moving = runCatching { motionIsMarked() }.getOrDefault(false)
-        val contain = motionContained || moving
-        if (moving == motionMarked && contain == motionContained) return
+        if (moving == motionMarked) return
         motionMarked = moving
-        motionContained = contain
         followCardInput()
-        val next = riderVideo.forMovingWallpaper(moving, contain)
+        val next = riderVideo.forMovingWallpaper(moving)
         if (next == videoSettings) return
         videoSettings = next
         val told = if (moving) "the video asks ${next.ceilingFps} fps" else "none now, the video is back to ${next.ceilingFps} fps"
         RideDiagnostics.log(
             "projection",
-            "moving wallpaper marked: $told, big frames contained; " +
-                "a running stream starts again with it",
+            "moving wallpaper marked: $told; a running stream starts again with it",
         )
         loops.replace { live.newLoop(it) }
     }
@@ -1905,7 +1901,7 @@ internal class LiveSides(
         /** The pace: the stream to the dash starts again with it (a keyframe first), the dash staying connected. */
         fun newStream(settings: REauSettings) {
             riderVideo = ofThisMode(riderVideo.withRider(settings))
-            videoSettings = riderVideo.forMovingWallpaper(motionMarked, motionContained)
+            videoSettings = riderVideo.forMovingWallpaper(motionMarked)
             // Only while a loop runs (the panel is there and streaming): a panel that dropped just now is not given a loop again, and a loop built while it dropped is stopped.
             loops.replace { newLoop(it) }
         }
