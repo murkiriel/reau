@@ -3,6 +3,10 @@ package com.reau.app.card
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.SystemClock
+import com.reau.app.card.motion.LivePictures
+import com.reau.app.card.motion.MotionCut
+import java.util.concurrent.CancellationException
 import android.graphics.Canvas
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
@@ -111,6 +115,22 @@ object WallpaperImaging : WallpaperStore.Imaging {
     /** The picture [atMs] into the moving picture that waits in [store] for its cut, no longer than [maxSide] on a side; null when there is none to be had. It reads a file: not for the main thread. */
     fun stagedPicture(store: WallpaperStore, atMs: Long, maxSide: Int): Bitmap? =
         runCatching { MotionReaders.picture(store.stagedFile, atMs, maxSide) }.getOrNull()
+
+    /**
+     * The piece [cut] of the moving picture waiting in [store], watched: round after round at its own pace, each picture given to [show], until [cancelled] says so (it then ends by a
+     * [java.util.concurrent.CancellationException]). A failure to read it is thrown. No sound. Not for the main thread.
+     */
+    fun playStaged(store: WallpaperStore, cut: MotionCut, cancelled: () -> Boolean, show: (Bitmap) -> Unit) {
+        val stop = { if (cancelled()) throw CancellationException("the watching of the piece ended") }
+        while (true) {
+            val live = LivePictures({ jpeg -> BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.let(show) }, SystemClock::elapsedRealtime, stop)
+            stop()
+            if (!MotionReaders.play(store.stagedFile, cut, PLAY_SIDE, live, cancelled)) throw WallpaperFailure(WallpaperProblem.UNSUPPORTED)
+        }
+    }
+
+    /** The longest side of a picture while the piece is watched: the frame's width and some room to zoom. */
+    private const val PLAY_SIDE = 720
 
     /** One drawn picture of a moving wallpaper, into [reuse] when it is given (the same size, mutable). */
     fun decodeMotionPicture(jpeg: ByteArray, reuse: Bitmap?): Bitmap {

@@ -77,7 +77,18 @@ object WallpaperConversion {
 }
 
 /** A moving picture of the gallery's folder [id] that waits for the rider to choose its piece and framing ([WallpaperStore.stagedFile]). */
-data class PendingCut(val id: String, val probe: MotionProbe)
+data class PendingCut(
+    val id: String,
+    val probe: MotionProbe,
+    /** The original's, to be kept with the pictures ([WallpaperSource]). */
+    val address: String? = null,
+    /** For a picture being cut again: what was chosen the last time, and the picture of the gallery it is to take the place of. */
+    val before: WallpaperSource? = null,
+    val replaces: String? = null,
+) {
+    // The address may tell a file's name: never in a log line.
+    override fun toString(): String = "PendingCut($id, $probe)"
+}
 
 /**
  * The one moving picture waiting for its cut: the wallpaper's screen shows the cut while there is one. Kept here and not in the screen, so a turned screen or an app left for a while finds it;

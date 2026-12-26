@@ -40,6 +40,7 @@ import com.reau.app.card.WallpaperCutting
 import com.reau.app.card.WallpaperGallery
 import com.reau.app.card.WallpaperGalleryState
 import com.reau.app.card.WallpaperImaging
+import com.reau.app.card.WallpaperKind
 import com.reau.app.card.WallpaperMotionPreview
 import com.reau.app.card.WallpaperNotice
 import com.reau.app.card.WallpaperPreview
@@ -88,18 +89,22 @@ private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, settingsA
     val gallery = remember { WallpaperImaging.galleryOf(context) }
     val state = rememberGalleryState(gallery).value
     val looked = state?.focus
-    // A moving picture is framed when it is chosen: there is no photo of it to adjust afterwards.
+    // What is looked at says the words; a moving one is not adjusted as a photo, it is cut again from its original.
     val version = WallpaperChanges.version.collectAsStateWithLifecycle().value
-    val moving by produceState(false, looked, version) { value = looked != null && withContext(Dispatchers.IO) { gallery.store(looked).hasMotion() } }
+    val kind = kindOf(gallery, looked, version)
+    val moving = kind != WallpaperKind.IMAGE
+    val title = stringResource(WallpaperWords.title(kind))
     val actions = listOfNotNull(
         RowAction(stringResource(R.string.action_card_pick), "card_pick", R.drawable.ic_ms_add_photo_alternate, onClick = settingsActions.onPickCardImage),
         // For what the system's photo picker does not show (a video of a format Android does not index as one).
         RowAction(stringResource(R.string.action_card_pick_file), "card_pick_file", R.drawable.ic_ms_folder_managed, onClick = settingsActions.onPickCardFile),
         // The editor works on the kept copy of the picture the rider is looking at (a photo he chose, or an example): the built-in grid has no photo to adjust.
-        RowAction(stringResource(R.string.action_wallpaper_adjust), "card_adjust", R.drawable.ic_ms_crop, onClick = settingsActions.onAdjustCard)
-            .takeIf { looked != null && !moving },
+        RowAction(stringResource(WallpaperWords.adjust(kind)), "card_adjust", R.drawable.ic_ms_crop) {
+            if (moving) settingsActions.onAdjustVideo(looked!!) else settingsActions.onAdjustCard()
+        }
+            .takeIf { looked != null },
         // Only a picture of the rider's own is removed; the examples are the app's.
-        RowAction(stringResource(R.string.action_wallpaper_remove), "card_remove", R.drawable.ic_ms_delete, danger = true) {
+        RowAction(stringResource(WallpaperWords.remove(kind)), "card_remove", R.drawable.ic_ms_delete, danger = true) {
             settingsActions.onGalleryDelete(looked!!)
         }
             .takeIf { looked != null && WallpaperGalleryState.isUserId(looked) },
@@ -115,8 +120,8 @@ private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, settingsA
     val rows = listOfNotNull<@Composable () -> Unit>(
         {
             ActionsRow(
-                stringResource(R.string.card_title), actions, tag = "card_now",
-                info = Info(stringResource(R.string.card_title), stringResource(R.string.card_info)),
+                title, actions, tag = "card_now",
+                info = Info(title, stringResource(R.string.card_info)),
             )
         },
         converting?.let { percent ->
@@ -143,6 +148,15 @@ private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, settingsA
     )
     // No label over the card: the screen's bar already says "Wallpaper".
     SettingsGroup(null, null, rows, tag = "group_card")
+}
+
+/** What the picture [looked] at is; read off the main thread, a still one until it is known. */
+@Composable
+private fun kindOf(gallery: WallpaperGallery, looked: String?, version: Long): WallpaperKind {
+    val kind by produceState(WallpaperKind.IMAGE, looked, version) {
+        value = if (looked == null) WallpaperKind.IMAGE else withContext(Dispatchers.IO) { gallery.store(looked).kind() }
+    }
+    return kind
 }
 
 /**

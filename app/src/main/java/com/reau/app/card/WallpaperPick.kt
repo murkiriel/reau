@@ -60,11 +60,12 @@ object WallpaperPick {
     }
 
     /** [WallpaperStore.convert], waited for no longer than [timeoutMs]; a conversion given up for it is superseded in the store, which stops it. */
+    @Suppress("LongParameterList") // the conversion's own arguments and how long to wait for it
     fun convertBounded(
-        store: WallpaperStore, cut: MotionCut, params: WallpaperParams, watch: ImportWatch, timeoutMs: Long = CONVERT_TIMEOUT_MS,
+        store: WallpaperStore, cut: MotionCut, params: WallpaperParams, watch: ImportWatch, timeoutMs: Long = CONVERT_TIMEOUT_MS, address: String? = null,
     ): WallpaperStore.Outcome {
         val choice = store.beginChoice()
-        val outcome = bounded(timeoutMs) { store.convert(cut, params, choice, watch) }
+        val outcome = bounded(timeoutMs) { store.convert(cut, params, choice, watch, address) }
         if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.supersede(choice)
         return outcome
     }

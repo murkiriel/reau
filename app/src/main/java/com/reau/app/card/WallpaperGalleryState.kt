@@ -53,6 +53,18 @@ data class WallpaperGalleryState(
     fun adopted(id: String): WallpaperGalleryState =
         withUser(id).let { if (it.marked.size >= 2) it.copy(marked = it.marked + id, focus = id) else it.onlyMarked(id) }
 
+    /**
+     * [new] (the same moving picture cut again) in the place of [old]: same place among the rider's own, same number, marked and looked at as [old] was. With [old] no longer in the gallery,
+     * [new] is a picture just taken ([adopted]).
+     */
+    fun replaced(old: String, new: String): WallpaperGalleryState {
+        if (old !in users) return adopted(new)
+        return copy(
+            users = users.map { if (it == old) new else it }, marked = if (old in marked) marked - old + new else marked,
+            focus = if (focus == old) new else focus, numbers = numbers - old + (new to numberOf(old)),
+        )
+    }
+
     /** Only [id] marked (the rider chose that picture to be the wallpaper), and looked at. */
     fun onlyMarked(id: String): WallpaperGalleryState = copy(marked = setOf(id), focus = id)
 

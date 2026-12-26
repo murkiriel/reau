@@ -42,6 +42,14 @@ data class WallpaperTrim(val startMs: Long, val endMs: Long, val totalMs: Long) 
     companion object {
         const val MIN_MS = 1_000L
 
+        /** What a cut begun again opens with: the piece chosen the last time, brought inside what the video is now ([totalMs] long). */
+        fun restored(totalMs: Long, startMs: Long, lengthMs: Long): WallpaperTrim {
+            if (totalMs <= MIN_MS) return of(totalMs)
+            val length = lengthMs.coerceIn(MIN_MS, minOf(totalMs, MotionLimits.MAX_MS))
+            val start = startMs.coerceIn(0L, totalMs - length)
+            return WallpaperTrim(start, start + length, totalMs)
+        }
+
         /** What the cut opens with: the whole video, or its first minute. */
         fun of(totalMs: Long): WallpaperTrim = WallpaperTrim(0L, totalMs.coerceIn(0L, MotionLimits.MAX_MS), totalMs)
     }

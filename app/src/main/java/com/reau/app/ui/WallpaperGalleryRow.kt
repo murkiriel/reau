@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,6 +49,7 @@ import com.reau.app.card.WallpaperChanges
 import com.reau.app.card.WallpaperExamples
 import com.reau.app.card.WallpaperGallery
 import com.reau.app.card.WallpaperGalleryState
+import com.reau.app.card.WallpaperKind
 import com.reau.app.card.WallpaperThumbnails
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.Segment
@@ -89,26 +91,29 @@ internal fun WallpaperGalleryRow(state: WallpaperGalleryState, gallery: Wallpape
     ) {
         items(entries, key = { it }) { entry ->
             val example = WallpaperExamples.ofEntry(entry)
-            val title = example?.let { stringResource(it.title) }
-                ?: stringResource(R.string.wallpaper_gallery_yours, state.numberOf(entry))
+            val exampleTitle = example?.let { stringResource(it.title) }
             val slide = state.slideNumberOf(entry, WallpaperExamples.entryIds)
-            GalleryThumb(entry, title, entry in state.marked, slide, entry == state.focus, gallery, onLook) { onMark(entry) }
+            val names = ThumbName(exampleTitle, if (example == null) state.numberOf(entry) else 0)
+            GalleryThumb(entry, names, entry in state.marked, slide, entry == state.focus, gallery, onLook) { onMark(entry) }
         }
     }
 }
 
+/** How a miniature is named: an example by its own [example] title, one of the rider's by what it is and its [number]. */
+private class ThumbName(val example: String?, val number: Int)
+
 @Composable
 private fun GalleryThumb(
-    entry: String, title: String, marked: Boolean, slide: Int?, looked: Boolean, gallery: WallpaperGallery, onLook: (String) -> Unit, onMark: () -> Unit,
+    entry: String, names: ThumbName, marked: Boolean, slide: Int?, looked: Boolean, gallery: WallpaperGallery, onLook: (String) -> Unit, onMark: () -> Unit,
 ) {
     val context = LocalContext.current
     val version by WallpaperChanges.version.collectAsStateWithLifecycle()
     var picture by remember(entry) { mutableStateOf<ImageBitmap?>(null) }
     var stamp by remember(entry) { mutableStateOf<String?>(null) }
-    var moving by remember(entry) { mutableStateOf(false) }
+    var kind by remember(entry) { mutableStateOf(WallpaperKind.IMAGE) }
     // Decoded off the main thread, and again only when what it is made from changed (the old picture stays while the new one is made).
     LaunchedEffect(entry, version) {
-        moving = withContext(Dispatchers.IO) { gallery.store(entry).hasMotion() }
+        kind = withContext(Dispatchers.IO) { gallery.store(entry).kind() }
         val made = withContext(Dispatchers.IO) {
             val now = WallpaperThumbnails.stamp(gallery, entry)
             if (now == stamp && picture != null) null else now to WallpaperThumbnails.load(context, gallery, entry)
@@ -118,13 +123,13 @@ private fun GalleryThumb(
             picture = it.second?.asImageBitmap()
         }
     }
+    val title = names.example ?: stringResource(WallpaperWords.yours(kind), names.number)
     val state = when {
         slide != null -> stringResource(R.string.wallpaper_gallery_slide, slide)
         marked -> stringResource(R.string.wallpaper_gallery_marked)
         else -> stringResource(R.string.wallpaper_gallery_unmarked)
     }
     val markName = stringResource(R.string.wallpaper_gallery_mark, title)
-    val name = if (moving) stringResource(R.string.wallpaper_gallery_video, title) else title
     Column(Modifier.width(ThumbWidth)) {
         Box(
             Modifier.size(ThumbWidth, ThumbHeight).clip(MaterialTheme.shapes.small).background(Color.Black)
@@ -135,12 +140,12 @@ private fun GalleryThumb(
                 )
                 .clickable(role = Role.Button, onClick = { onLook(entry) })
                 .semantics {
-                    contentDescription = name
+                    contentDescription = title
                     stateDescription = state
                 }.testTag("wallpaper_thumb_$entry"),
         ) {
             picture?.let { Image(it, null, Modifier.size(ThumbWidth, ThumbHeight), contentScale = ContentScale.FillBounds) }
-            if (moving) VideoBadge(Modifier.align(Alignment.BottomStart))
+            WallpaperWords.badge(kind)?.let { MovingBadge(it, Modifier.align(Alignment.BottomStart)) }
             // The mark has the whole of a 48 dp touch target, at the corner.
             Box(
                 Modifier.align(Alignment.TopEnd).size(48.dp).clickable(role = Role.Checkbox, onClick = onMark)
@@ -158,11 +163,11 @@ private fun GalleryThumb(
     }
 }
 
-/** The small "video" on a moving picture: white on a dark patch, which reads over any picture. A screen reader hears it in the picture's own name. */
+/** The small "video" or "GIF" on a moving picture: white on a dark patch, which reads over any picture. A screen reader hears it in the picture's own name. */
 @Composable
-private fun VideoBadge(modifier: Modifier) {
+private fun MovingBadge(@StringRes label: Int, modifier: Modifier) {
     Text(
-        stringResource(R.string.wallpaper_badge_video),
+        stringResource(label),
         modifier.padding(4.dp).clip(MaterialTheme.shapes.extraSmall).background(Color.Black.copy(alpha = BADGE_ALPHA))
             .padding(horizontal = 4.dp).clearAndSetSemantics {}.testTag("wallpaper_video_badge"),
         color = Color.White, style = MaterialTheme.typography.labelSmall,

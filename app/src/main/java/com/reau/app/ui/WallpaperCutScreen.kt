@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +29,7 @@ import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -49,23 +51,35 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.reau.app.R
 import com.reau.app.card.PendingCut
 import com.reau.app.card.WallpaperConversion
 import com.reau.app.card.WallpaperFit
 import com.reau.app.card.WallpaperFrame
 import com.reau.app.card.WallpaperImaging
+import com.reau.app.card.WallpaperKind
 import com.reau.app.card.WallpaperParams
 import com.reau.app.card.WallpaperStore
 import com.reau.app.card.WallpaperTransform
 import com.reau.app.card.WallpaperTrim
+import com.reau.app.card.motion.MotionCut
 import com.reau.app.card.motion.MotionLimits
+import com.reau.app.data.RideDiagnostics
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.REauTopBar
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.coroutineContext
 import java.util.Locale
 
 private const val STRIP = 8
@@ -108,19 +122,93 @@ private class CutChoice(
 internal fun WallpaperCutScreen(cut: PendingCut, actions: SettingsActions) {
     val choice = rememberCutChoice(cut)
     val converting = WallpaperConversion.percent.collectAsStateWithLifecycle().value
-    BackHandler(onBack = actions.onCutDiscard)
+    val playback = rememberCutPlayback(choice, converting != null)
+    // The watching stops before the video goes.
+    val discard = {
+        playback.stop()
+        actions.onCutDiscard()
+    }
+    BackHandler(onBack = discard)
     AppTheme {
         Column(Modifier.fillMaxSize()) {
-            CutTopBar(choice, converting == null, actions.onCutDiscard)
-            CutWindow(choice, converting == null, Modifier.fillMaxWidth().weight(1f).heightIn(min = 160.dp))
+            CutTopBar(choice, WallpaperKind.ofMime(cut.probe.mime), converting == null, discard)
+            CutWindow(choice, playback.picture, converting == null, Modifier.fillMaxWidth().weight(1f).heightIn(min = 160.dp))
+            if (converting == null) PlayButton(playback, choice.picture != null, Modifier.align(Alignment.CenterHorizontally))
             Column(
                 Modifier.fillMaxWidth().weight(1f, fill = false).navigationBarsPadding().verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (converting != null) Converting(converting) else CutControls(choice, actions)
+                if (converting != null) Converting(converting) else CutControls(choice, actions, playback::stop, discard)
             }
         }
+    }
+}
+
+/** Whether the piece is being watched, and the picture of it on the screen now. */
+private class CutPlayback {
+    var playing by mutableStateOf(false)
+    var frame by mutableStateOf<Bitmap?>(null)
+
+    /** The picture to show in place of the still one, while watching. */
+    val picture: Bitmap? get() = frame.takeIf { playing }
+
+    fun stop() {
+        playing = false
+    }
+}
+
+/**
+ * The watching of the chosen piece, round after round ([WallpaperImaging.playStaged]). It ends by [CutPlayback.stop], when a conversion begins, when the app is left and with the screen; a
+ * reading that fails goes back to the still picture and only the failure's class is logged. The rider asked for it, so it plays with the system's animations off too.
+ */
+@Composable
+private fun rememberCutPlayback(choice: CutChoice, converting: Boolean): CutPlayback {
+    val playback = remember(choice.store.stagedFile.path) { CutPlayback() }
+    if (converting && playback.playing) SideEffect { playback.stop() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle, playback) {
+        val watcher = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) playback.stop() }
+        lifecycle.addObserver(watcher)
+        onDispose { lifecycle.removeObserver(watcher) }
+    }
+    val piece = choice.trim.cut()
+    LaunchedEffect(playback, playback.playing, piece, lifecycle) {
+        playback.frame = null
+        // By the lifecycle and not only by the state: with the app left, nothing is composed again to end this.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { if (playback.playing) watch(choice.store, piece, playback) }
+    }
+    return playback
+}
+
+/** The reading itself, off the main thread, until the coroutine or the watching ends. */
+@Suppress("TooGenericExceptionCaught") // whatever a file or a decoder throws goes back to the still picture
+private suspend fun watch(store: WallpaperStore, piece: MotionCut, playback: CutPlayback) {
+    try {
+        withContext(Dispatchers.IO) {
+            val job = coroutineContext.job
+            WallpaperImaging.playStaged(store, piece, { !job.isActive || !playback.playing }) { playback.frame = it }
+        }
+    } catch (_: CancellationException) {
+        currentCoroutineContext().ensureActive()
+    } catch (e: Exception) {
+        RideDiagnostics.log("wallpaper", "the piece could not be watched (${(e.cause ?: e).javaClass.simpleName})")
+        playback.stop()
+    } catch (e: OutOfMemoryError) {
+        RideDiagnostics.log("wallpaper", "the piece could not be watched (${e.javaClass.simpleName})")
+        playback.stop()
+    }
+}
+
+/** Play and pause, below the window so it takes nothing from the gestures that move and zoom the picture. */
+@Composable
+private fun PlayButton(playback: CutPlayback, enabled: Boolean, modifier: Modifier) {
+    val playing = playback.playing
+    IconButton({ playback.playing = !playing }, modifier.size(48.dp).testTag("wallpaper_cut_play"), enabled = enabled) {
+        MsIcon(
+            if (playing) R.drawable.ic_ms_pause else R.drawable.ic_ms_play_arrow, 32.dp, LocalContentColor.current,
+            description = stringResource(if (playing) R.string.wallpaper_cut_pause else R.string.wallpaper_cut_play),
+        )
     }
 }
 
@@ -129,11 +217,13 @@ private fun rememberCutChoice(cut: PendingCut): CutChoice {
     val context = LocalContext.current
     val store = remember(cut.id) { WallpaperImaging.galleryOf(context).store(cut.id) }
     val total = cut.probe.durationMs
-    val whole = WallpaperTrim.of(total)
+    // A video cut again opens with what was chosen the last time.
+    val before = cut.before
+    val whole = before?.let { WallpaperTrim.restored(total, it.startMs, it.lengthMs) } ?: WallpaperTrim.of(total)
     var start by rememberSaveable(cut.id) { mutableLongStateOf(whole.startMs) }
     var end by rememberSaveable(cut.id) { mutableLongStateOf(whole.endMs) }
     var params by rememberSaveable(cut.id, stateSaver = CutParamsSaver) { mutableStateOf<WallpaperParams?>(null) }
-    var picked by rememberSaveable(cut.id, stateSaver = FitSaver) { mutableStateOf<WallpaperFit?>(WallpaperFit.COVER) }
+    var picked by rememberSaveable(cut.id, stateSaver = FitSaver) { mutableStateOf<WallpaperFit?>(WallpaperFit.COVER.takeIf { before == null }) }
     var picture by remember(cut.id) { mutableStateOf<Bitmap?>(null) }
     var unreadable by remember(cut.id) { mutableStateOf(false) }
     LaunchedEffect(cut.id, start) {
@@ -144,7 +234,9 @@ private fun rememberCutChoice(cut: PendingCut): CutChoice {
     }
     val shown = picture
     // The framing begins as soon as the first picture tells the video's shape.
-    SideEffect { if (params == null && shown != null) params = covering(shown, WallpaperParams.DEFAULT) }
+    SideEffect {
+        if (params == null && shown != null) params = before?.let { kept(shown, it.params) } ?: covering(shown, WallpaperParams.DEFAULT)
+    }
     val onTrim: (WallpaperTrim) -> Unit = {
         start = it.startMs
         end = it.endMs
@@ -153,8 +245,8 @@ private fun rememberCutChoice(cut: PendingCut): CutChoice {
 }
 
 @Composable
-private fun CutTopBar(choice: CutChoice, enabled: Boolean, onBack: () -> Unit) {
-    REauTopBar(stringResource(R.string.wallpaper_cut_title), onBack, titleTag = "wallpaper_cut_title", backTag = "wallpaper_cut_back") {
+private fun CutTopBar(choice: CutChoice, kind: WallpaperKind, enabled: Boolean, onBack: () -> Unit) {
+    REauTopBar(stringResource(WallpaperWords.cutTitle(kind)), onBack, titleTag = "wallpaper_cut_title", backTag = "wallpaper_cut_back") {
         val params = choice.params
         val picture = choice.picture
         if (picture != null && params != null && enabled) {
@@ -168,8 +260,10 @@ private fun CutTopBar(choice: CutChoice, enabled: Boolean, onBack: () -> Unit) {
 
 /** The picture under the dash's window and mask, moved and pinched while [enabled]. */
 @Composable
-private fun CutWindow(choice: CutChoice, enabled: Boolean, modifier: Modifier) {
-    val image = remember(choice.picture) { choice.picture?.asImageBitmap() }
+private fun CutWindow(choice: CutChoice, playing: Bitmap?, enabled: Boolean, modifier: Modifier) {
+    // While watching, the piece's picture goes in the still one's place: same framing, same mask (the framing is told in the still one's size).
+    val shown = playing ?: choice.picture
+    val image = remember(shown) { shown?.asImageBitmap() }
     val params = choice.params
     val size = choice.size
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -190,17 +284,26 @@ private fun Converting(percent: Int) {
 }
 
 @Composable
-private fun CutControls(choice: CutChoice, actions: SettingsActions) {
-    TrimControls(choice.store.stagedFile.path, choice.trim, choice.onTrim) { at -> WallpaperImaging.stagedPicture(choice.store, at, STRIP_SIDE) }
+private fun CutControls(choice: CutChoice, actions: SettingsActions, stopWatching: () -> Unit, discard: () -> Unit) {
+    val onTrim: (WallpaperTrim) -> Unit = {
+        stopWatching()
+        choice.onTrim(it)
+    }
+    TrimControls(choice.store.stagedFile.path, choice.trim, onTrim) { at -> WallpaperImaging.stagedPicture(choice.store, at, STRIP_SIDE) }
     FramingControls(choice)
     Text(stringResource(R.string.wallpaper_cut_note), style = MaterialTheme.typography.bodySmall)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(actions.onCutDiscard, Modifier.weight(1f).heightIn(min = 48.dp).testTag("wallpaper_cut_cancel")) {
+        OutlinedButton(discard, Modifier.weight(1f).heightIn(min = 48.dp).testTag("wallpaper_cut_cancel")) {
             Text(stringResource(R.string.action_cancel))
         }
         val params = choice.params
         Button(
-            { params?.let { actions.onCutConfirm(choice.trim.cut(), it) } },
+            {
+                params?.let {
+                    stopWatching()
+                    actions.onCutConfirm(choice.trim.cut(), it)
+                }
+            },
             Modifier.weight(1f).heightIn(min = 48.dp).testTag("wallpaper_cut_use"), enabled = params != null,
         ) { Text(stringResource(R.string.wallpaper_cut_use)) }
     }
@@ -221,6 +324,12 @@ private fun FramingControls(choice: CutChoice) {
         choice.onPicked(WallpaperFit.COVER)
         choice.onParams(covering(picture, WallpaperParams.DEFAULT.copy(turns = params.turns)))
     }
+}
+
+/** The framing of the last time on [picture] as it is now (the original may have changed): inside its limits. */
+private fun kept(picture: Bitmap, params: WallpaperParams): WallpaperParams {
+    val size = WallpaperTransform.turnedSize(picture.width, picture.height, params.turns)
+    return WallpaperTransform.clamp(params, size.w, size.h)
 }
 
 /** [params] with [picture] covering the frame. */

@@ -13,6 +13,7 @@ import com.reau.app.card.WallpaperFailure
 import com.reau.app.card.WallpaperProblem
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -234,6 +235,25 @@ class MotionReadersDeviceTest {
         MotionPack.Reader(pack).use { r ->
             assertQuarters("$asset from 0,6 s", picture(r, 0), red, green, blue, white)
             assertQuarters("$asset to 1,4 s", picture(r, r.count - 1), white, blue, green, red)
+        }
+    }
+
+    /** The watching of the cut's screen: every reader hands its pictures over in turn, reduced, and leaves no file behind. */
+    @Test
+    fun watchingAPiece() {
+        for (asset in listOf("h264.mp4", "h264.mkv", "h264.avi", "h264.flv", "mjpeg.avi", "quad.gif", "quad.webp", "quad.png")) {
+            val file = source(asset)
+            var shown = 0
+            var longest = 0
+            val live = LivePictures({ jpeg ->
+                val picture = checkNotNull(BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)) { asset }
+                longest = maxOf(longest, picture.width, picture.height)
+                shown++
+            }, SystemClock::elapsedRealtime)
+            assertTrue(asset, MotionReaders.play(file, MotionCut(), 64, live) { false })
+            assertTrue("$asset shown $shown", shown >= 2)
+            assertTrue("$asset side $longest", longest in 1..64)
+            assertFalse(asset, File(file.path + ".play").exists())
         }
     }
 

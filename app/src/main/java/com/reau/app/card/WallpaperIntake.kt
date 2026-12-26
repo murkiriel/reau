@@ -1,6 +1,7 @@
 package com.reau.app.card
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.core.net.toUri
 import com.reau.app.card.motion.MotionCut
@@ -19,13 +20,18 @@ import java.io.IOException
  * is to read the settings again (what the gallery shows is read again by itself, [WallpaperChanges]). A gallery whose file cannot be written (a phone with no room left) keeps everything as it was,
  * marks and settings alike, and the rider is told ([WallpaperProblem.NO_ROOM] for a picture, [WallpaperProblem.CHANGE_NOT_SAVED] for the rest); the app never falls for it ([writtenOrNull]).
  */
-@Suppress("TooManyFunctions") // one small entry per thing the rider does with the gallery (pick, mark, look, remove, interval, reset) and one per step of each
+// One small entry per thing the rider does with the gallery (pick, mark, look, remove, cut again, interval, reset) and one per step of each; the arguments are the phone's parts, or the test's.
+@Suppress("TooManyFunctions", "LongParameterList")
 class WallpaperIntake(
     private val context: Context,
     private val scope: CoroutineScope,
     private val galleryOf: () -> WallpaperGallery = { WallpaperImaging.galleryOf(context) },
     private val gate: WallpaperMigrationGate = WallpaperMigrationGate.ofThisRun,
     private val openOld: (address: String) -> java.io.InputStream? = { context.contentResolver.openInputStream(it.toUri()) },
+    private val release: (address: String) -> Unit = { address ->
+        // Not every provider gave a lasting permission: there may be none to give back.
+        runCatching { context.contentResolver.releasePersistableUriPermission(address.toUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+    },
     private val changed: () -> Unit,
 ) {
     private val gallery get() = galleryOf()
@@ -35,20 +41,68 @@ class WallpaperIntake(
      * one marked (it takes the place of the fixed picture); with two or more marked it joins the slides and the others stay marked. A picture that could not be taken changes no mark.
      * A moving one only waits for its cut ([confirmCut]) and is in the gallery from then on.
      */
-    fun pick(uri: Uri) {
+    fun pick(uri: Uri) = pickFrom(uri.toString()) { context.contentResolver.openInputStream(uri) }
+
+    /** [pick] of what [open] reads, whose [address] is kept only with a moving picture; a permission to read it that nothing ends up using is given back. */
+    internal fun pickFrom(address: String, open: () -> java.io.InputStream?) {
         // Taken at once, so that a conversion still under way is given up by this choice.
         val ticket = WallpaperConversion.begin()
+        WallpaperHeld.hold(address)
         scope.launch {
             try {
-                afterTaking(take(ticket = ticket, toCut = ::offer) { context.contentResolver.openInputStream(uri) })
+                afterTaking(take(ticket = ticket, toCut = { offer(it.copy(address = address)) }, open = open))
             } finally {
                 ticket.end()
+                WallpaperHeld.done(address)
+                letGo(address)
             }
         }
     }
 
+    /**
+     * "Ajustar o vídeo": the original of the moving picture [entry] is copied again, into a folder of its own, and waits for its cut with what was chosen the last time; [confirmCut] then puts
+     * it in the place of [entry], which stays as it is until then. An original that does not open any more, or one whose address was never kept, is said ([WallpaperProblem.ORIGINAL_GONE]).
+     */
+    fun recut(entry: String) {
+        scope.launch {
+            val before = gallery.store(entry).source()
+            val address = before?.address
+            if (address == null) {
+                WallpaperNotice.raise(WallpaperProblem.ORIGINAL_GONE)
+                return@launch changed()
+            }
+            val ticket = WallpaperConversion.begin()
+            WallpaperHeld.hold(address)
+            try {
+                val cut = { pending: PendingCut -> offer(pending.copy(address = address, before = before, replaces = entry)) }
+                val outcome = take(ticket = ticket, toCut = cut, still = false) { openOld(address) }
+                afterTaking(ofOriginal(outcome))
+            } finally {
+                ticket.end()
+                WallpaperHeld.done(address)
+                letGo(address)
+            }
+        }
+    }
+
+    // What could not be opened or read of an original is that the original is gone.
+    private fun ofOriginal(outcome: WallpaperStore.Outcome): WallpaperStore.Outcome {
+        val problem = (outcome as? WallpaperStore.Outcome.Failed)?.problem
+        val gone = problem == WallpaperProblem.NOT_READABLE || problem == WallpaperProblem.NO_ACCESS
+        return if (gone) WallpaperStore.Outcome.Failed(WallpaperProblem.ORIGINAL_GONE) else outcome
+    }
+
     private fun offer(cut: PendingCut) {
-        WallpaperCutting.offer(cut)?.let { gallery.discard(it.id) }
+        WallpaperCutting.offer(cut)?.let {
+            gallery.discard(it.id)
+            letGo(it.address)
+        }
+    }
+
+    /** The permission to read [address] is given back once nothing uses it: no picture of the gallery, no cut waiting, no copy under way. */
+    private fun letGo(address: String?) {
+        if (address == null || WallpaperHeld.holds(address) || WallpaperCutting.pending.value?.address == address) return
+        if (address !in gallery.sourceAddresses()) release(address)
     }
 
     /**
@@ -70,15 +124,37 @@ class WallpaperIntake(
 
     private fun converted(pending: PendingCut, cut: MotionCut, params: WallpaperParams, ticket: WallpaperConversion.Ticket) {
         val gallery = gallery
-        val outcome = WallpaperPick.convertBounded(gallery.store(pending.id), cut, params, ticket)
+        val outcome = WallpaperPick.convertBounded(gallery.store(pending.id), cut, params, ticket, address = pending.address)
         val done = outcome == WallpaperStore.Outcome.Done
         // Given up while it was converted: it goes on waiting. One that was done all the same is kept.
         if (!done && (ticket.cancelled || outcome == WallpaperStore.Outcome.Superseded)) return
-        if (!WallpaperCutting.close(pending)) return gallery.discard(pending.id)
-        val after = if (done) writtenOrNull { gallery.adopt(pending.id) } else null
+        if (WallpaperCutting.close(pending)) {
+            keepCut(pending, outcome)
+        } else {
+            gallery.discard(pending.id)
+            letGo(pending.address)
+        }
+    }
+
+    // The converted picture enters the gallery: in the place of the one it was cut again from, or as one just taken.
+    private fun keepCut(pending: PendingCut, outcome: WallpaperStore.Outcome) {
+        val gallery = gallery
+        val done = outcome == WallpaperStore.Outcome.Done
+        var replacement: WallpaperGallery.Replacement? = null
+        val after = if (done) {
+            writtenOrNull {
+                pending.replaces?.let { old -> gallery.replace(old, pending.id).also { replacement = it }.state } ?: gallery.adopt(pending.id)
+            }
+        } else {
+            null
+        }
         val kept = if (done && after == null) WallpaperStore.Outcome.Failed(WallpaperProblem.NO_ROOM) else outcome
         if (kept != WallpaperStore.Outcome.Done) gallery.discard(pending.id)
-        afterTaking(kept)
+        letGo(pending.address)
+        val replaced = replacement?.takeIf { it.inPlace } ?: return afterTaking(kept)
+        // In the place of the one before: the marks are what they were, and so is what the wallpaper shows.
+        WallpaperNotice.clear()
+        settle(replaced.state)
     }
 
     /** The rider went back from the cut: the conversion stops and the copy goes. */
@@ -87,6 +163,7 @@ class WallpaperIntake(
         val pending = WallpaperCutting.take() ?: return
         scope.launch {
             gallery.discard(pending.id)
+            letGo(pending.address)
             changed()
         }
     }
@@ -97,6 +174,8 @@ class WallpaperIntake(
      */
     internal fun take(
         wanted: (WallpaperGalleryState) -> Boolean = { true }, ticket: WallpaperConversion.Ticket? = null, toCut: ((PendingCut) -> Unit)? = null,
+        /** Whether a still picture is taken: false when an original is read again, which is to be a moving one. */
+        still: Boolean = true,
         open: () -> java.io.InputStream?,
     ): WallpaperStore.Outcome {
         val gallery = gallery
@@ -105,7 +184,7 @@ class WallpaperIntake(
         val taken = WallpaperPick.importBounded(gallery.store(id), IMPORT_MS, ticket ?: ImportWatch.NONE, open = open)
         // A moving picture given up by the rider says nothing, however it ended.
         val givenUp = { ticket != null && ticket.cancelled && ticket.moved }
-        val outcome = if (taken != WallpaperStore.Outcome.Done && givenUp()) WallpaperStore.Outcome.Superseded else taken
+        val outcome = outcomeOf(taken, givenUp(), still)
         val moving = outcome as? WallpaperStore.Outcome.NeedsCut
         val after = if (outcome == WallpaperStore.Outcome.Done) writtenOrNull { gallery.adopt(id) { !givenUp() && wanted(it) } } else null
         val kept = when {
@@ -119,6 +198,13 @@ class WallpaperIntake(
         }
         if (kept != WallpaperStore.Outcome.Done && kept !is WallpaperStore.Outcome.NeedsCut) gallery.discard(id)
         return kept
+    }
+
+    // A moving picture given up says nothing; a still one where an original was read again means the original is gone.
+    private fun outcomeOf(taken: WallpaperStore.Outcome, givenUp: Boolean, still: Boolean): WallpaperStore.Outcome = when {
+        taken != WallpaperStore.Outcome.Done && givenUp -> WallpaperStore.Outcome.Superseded
+        taken == WallpaperStore.Outcome.Done && !still -> WallpaperStore.Outcome.Failed(WallpaperProblem.ORIGINAL_GONE)
+        else -> taken
     }
 
     /** What the settings and the screen become after a picture was taken ([WallpaperPick.applied]); with the wallpaper on the dash, the new picture goes there now. */
@@ -174,7 +260,12 @@ class WallpaperIntake(
 
     /** The rider's own picture [entry] is removed from the gallery and from the phone. */
     fun delete(entry: String) {
-        scope.launch { settle(gallery.delete(entry)) }
+        scope.launch {
+            val address = gallery.store(entry).source()?.address
+            val after = gallery.delete(entry)
+            letGo(address)
+            settle(after)
+        }
     }
 
     /** The slides' [interval]: the dash reads it by itself the next time it looks at the gallery. */

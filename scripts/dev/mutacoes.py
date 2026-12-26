@@ -11097,7 +11097,7 @@ MUTATIONS += [
     ("papel Cópia: a origem grande demais é dita como ilegível", MAIN + "card/WallpaperStore.kt",
      "if (total > WallpaperFrame.MAX_SOURCE_BYTES) throw WallpaperFailure(WallpaperProblem.TOO_BIG)", "if (total > WallpaperFrame.MAX_SOURCE_BYTES) throw WallpaperFailure(WallpaperProblem.NOT_READABLE)", ["WallpaperStoreTest"]),
     ("papel Cópia: a cópia recebida fica na pasta depois da escolha", MAIN + "card/WallpaperStore.kt",
-     "listOf(incoming, original, frame, pack)", "listOf(original, frame, pack)", ["WallpaperStoreTest"]),
+     "listOf(incoming, original, frame, pack, source)", "listOf(original, frame, pack, source)", ["WallpaperStoreTest"]),
     ("papel Cópia: o quadro presente é desenhado de novo à toa", MAIN + "card/WallpaperStore.kt",
      "            !force && !unsure && hasFrame() -> true\n", "", ["WallpaperStoreTest"]),
     ("papel Cópia: sem o original o quadro é dado como refeito", MAIN + "card/WallpaperStore.kt",
@@ -11979,7 +11979,7 @@ MUTATIONS += [
     ("papel2 Agora: o editor salva e não manda ao painel", MAIN + "card/WallpaperEditing.kt",
      "{ ProjectionService.redrawCard(context) }", "{ false }", ["WallpaperEditorIsWiredTest"]),
     ("papel2 Editor: a tela do wallpaper oferece ajustar sem imagem olhada", MAIN + "ui/WallpaperScreen.kt",
-     ".takeIf { looked != null && !moving }", ".takeIf { true }", ["WallpaperEditorIsWiredTest"]),
+     ".takeIf { looked != null },", ".takeIf { true },", ["WallpaperEditorIsWiredTest"]),
     ("papel2 Editor: o fim do arrasto não encaixa", MAIN + "ui/WallpaperEditorScreen.kt",
      "val snap = WallpaperTransform.snapped(now, size.first, size.second)", "val snap = WallpaperTransform.Snap(now, null, false, false)", ["WallpaperEditorIsWiredTest"]),
     ("papel2 Exemplos: um exemplo some da lista", MAIN + "card/WallpaperExamples.kt",
@@ -21711,6 +21711,40 @@ MUTATIONS += [
     ("Chave dos limites: o governador não sabe do perfil único", MAIN + "stream/VideoLoop.kt", "singleProfile = settings.raisedLimits,", "", _AL),
     ("Chave dos limites: a manobra baixa o ritmo", MAIN + "stream/StreamGovernor.kt", "if (singleProfile) return null\n        navProfilesOn", "navProfilesOn", _AL),
     ("Chave dos limites: a tela clara baixa o ritmo", MAIN + "stream/StreamGovernor.kt", "if (singleProfile) return null\n        if (lightScreenFps", "if (lightScreenFps", _AL),
+]
+
+
+# Wallpaper com movimento (26/12/2026): o tipo, o assistir na tela de recorte e o ajuste de novo a partir do original.
+_RC = ["WallpaperRecutTest", "WallpaperSourceTest"]
+_LP = ["LivePicturesTest"]
+_MV = ["MovingWallpaperIsWiredTest"]
+_WI = MAIN + "card/WallpaperIntake.kt"
+_LV = MAIN + "card/motion/LivePictures.kt"
+_CS = MAIN + "ui/WallpaperCutScreen.kt"
+MUTATIONS += [
+    ("Movimento: o GIF é chamado de vídeo", MAIN + "card/WallpaperSource.kt", 'if (mime.startsWith("image/")) GIF else VIDEO', "VIDEO", _RC),
+    ("Movimento: o sem tipo guardado vira imagem", MAIN + "card/WallpaperStore.kt", "source()?.kind ?: WallpaperKind.VIDEO", "source()?.kind ?: WallpaperKind.IMAGE", _RC),
+    ("Movimento: o original não é guardado", MAIN + "card/WallpaperStore.kt", "                if (source != null && sourceTemp != null) keepSource(source, sourceTemp)\n", "", _RC),
+    ("Movimento: o trocado vai para o começo da galeria", MAIN + "card/WallpaperGalleryState.kt", "users = users.map { if (it == old) new else it }", "users = listOf(new) + (users - old)", _RC),
+    ("Movimento: o trocado ganha número novo", MAIN + "card/WallpaperGalleryState.kt", "numbers - old + (new to numberOf(old))", "numbers - old + (new to topNumber + 1)", _RC),
+    ("Movimento: o trocado perde a marca", MAIN + "card/WallpaperGalleryState.kt", "marked = if (old in marked) marked - old + new else marked,", "marked = marked - old,", _RC),
+    ("Movimento: o antigo fica depois da troca", MAIN + "card/WallpaperGallery.kt", "        if (inPlace) discard(old)\n", "", _RC),
+    ("Movimento: ajustar de novo entra como item novo", _WI, "pending.replaces?.let {", "pending.replaces?.takeIf { false }?.let {", _RC),
+    ("Movimento: o original sumido não é dito", _WI, "return if (gone) WallpaperStore.Outcome.Failed(WallpaperProblem.ORIGINAL_GONE) else outcome", "return outcome", _RC),
+    ("Movimento: o original que virou foto entra na galeria", _WI, "        taken == WallpaperStore.Outcome.Done && !still -> WallpaperStore.Outcome.Failed(WallpaperProblem.ORIGINAL_GONE)\n", "", _RC),
+    ("Movimento: a permissão sai com outro item usando", _WI, "if (address !in gallery.sourceAddresses()) release(address)", "release(address)", _RC),
+    ("Movimento: a permissão sai com o recorte aberto", _WI, " || WallpaperCutting.pending.value?.address == address", "", _RC),
+    ("Movimento: a permissão sai no meio da cópia", _WI, " || WallpaperHeld.holds(address)", "", _RC),
+    ("Movimento: remover não solta a permissão", _WI, "            letGo(address)\n            settle(after)", "            settle(after)", _RC),
+    ("Movimento: o trecho anterior não é limitado ao vídeo", MAIN + "card/WallpaperTrim.kt", "val start = startMs.coerceIn(0L, totalMs - length)", "val start = startMs", _RC),
+    ("Movimento: assistir não espera o instante", _LV, "        waitFor(fromUs)\n", "", _LP),
+    ("Movimento: assistir atrasado fica em câmera lenta", _LV, "if (late) endUs = untilUs\n        return late", "return false", _LP),
+    ("Movimento: assistir muito atrasado não mostra nada", _LV, " && now - shownMs < STALE_MS", "", _LP),
+    ("Movimento: assistir não para na espera", _LV, "            check()\n", "", _LP),
+    ("Movimento: assistir continua convertendo", _CS, "    if (converting && playback.playing) SideEffect { playback.stop() }\n", "", _MV),
+    ("Movimento: assistir continua com o app fora", _CS, "lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { if (playback.playing) watch(choice.store, piece, playback) }", "if (playback.playing) watch(choice.store, piece, playback)", _MV),
+    ("Movimento: mexer no trecho não para o assistir", _CS, "        stopWatching()\n        choice.onTrim(it)", "        choice.onTrim(it)", _MV),
+    ("Movimento: a conversão abre um segundo decodificador", MAIN + "card/motion/MotionReaders.kt", "    @Synchronized\n    override fun decode(", "    override fun decode(", _MV),
 ]
 
 

@@ -103,7 +103,7 @@ class WallpaperMotionStoreTest {
     private fun source(text: String): () -> InputStream? = { ByteArrayInputStream(text.toByteArray(Charsets.ISO_8859_1)) }
     private fun files() = dir.list()!!.sorted()
     private fun pictures(file: File) = MotionPack.Reader(file).use { r -> (0 until r.count).map { String(r.jpeg(it)) } }
-    private val moving = listOf("frame.png", "motion.frames", "original.jpg")
+    private val moving = listOf("frame.png", "motion.frames", "original.jpg", "source.txt")
     private val cut = MotionCut(2_000L, 5_000L)
 
     /** Chosen and then cut: the whole way of a video. */

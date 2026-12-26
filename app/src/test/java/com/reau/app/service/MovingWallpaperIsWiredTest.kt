@@ -126,21 +126,46 @@ class MovingWallpaperIsWiredTest {
         val screen = source("ui/WallpaperScreen.kt")
         assertTrue("WallpaperConversion.percent" in screen && "WallpaperConversion.cancel()" in screen && "settingsActions.onPickCardFile" in screen)
         assertTrue("ValueAnimator.areAnimatorsEnabled()" in screen && "repeatOnLifecycle(Lifecycle.State.STARTED)" in screen)
-        assertTrue("if (moving) VideoBadge(" in source("ui/WallpaperGalleryRow.kt"))
+        assertTrue("WallpaperWords.badge(kind)?.let { MovingBadge(" in source("ui/WallpaperGalleryRow.kt"))
         assertTrue("decoder = MotionReaders" in source("card/WallpaperImaging.kt"))
     }
 
     @Test
-    fun `a video chosen opens its cut, with the editor's pieces, and a moving picture is not adjusted afterwards`() {
+    fun `a video chosen opens its cut, with the editor's pieces, and a moving picture is cut again from its original`() {
         val screen = source("ui/WallpaperScreen.kt")
         assertTrue("if (cutting != null) return WallpaperCutScreen(cutting, actions)" in screen)
-        assertTrue(".takeIf { looked != null && !moving }" in screen)
+        assertTrue("if (moving) settingsActions.onAdjustVideo(looked!!) else settingsActions.onAdjustCard()" in screen)
+        assertTrue("onAdjustVideo = wallpaperIntake::recut" in source("MainActivity.kt"))
         val cut = source("ui/WallpaperCutScreen.kt")
-        for (piece in listOf("PhotoWindow(", "FitRow(", "ZoomRow(", "WallpaperTransform.turned(", "RangeSlider(", "movedTo(", "BackHandler(onBack = actions.onCutDiscard)")) {
+        for (piece in listOf("PhotoWindow(", "FitRow(", "ZoomRow(", "WallpaperTransform.turned(", "RangeSlider(", "movedTo(", "BackHandler(onBack = discard)", "actions.onCutDiscard()")) {
             assertTrue(piece, piece in cut)
         }
         assertTrue("it opens covering the frame", "fitted(params, WallpaperFit.COVER" in cut)
         assertTrue("actions.onCutConfirm(choice.trim.cut(), it)" in cut)
+    }
+
+    @Test
+    fun `the piece is watched with the conversion's reader, and stops by itself`() {
+        val cut = source("ui/WallpaperCutScreen.kt")
+        for (piece in listOf(
+            "testTag(\"wallpaper_cut_play\")", "size(48.dp)", "R.string.wallpaper_cut_pause else R.string.wallpaper_cut_play",
+            "if (converting && playback.playing) SideEffect { playback.stop() }", "Lifecycle.Event.ON_STOP", "repeatOnLifecycle(Lifecycle.State.STARTED)",
+            "!job.isActive || !playback.playing", "PhotoWindow(", "val shown = playing ?: choice.picture",
+        )) {
+            assertTrue(piece, piece in cut)
+        }
+        // The piece touched, "Usar" and going back stop it first.
+        assertTrue(cut.between("val onTrim: (WallpaperTrim) -> Unit = {\n        stopWatching()", "TrimControls(").isNotEmpty())
+        assertTrue("stopWatching()\n                    actions.onCutConfirm(choice.trim.cut(), it)" in cut)
+        assertTrue("playback.stop()\n        actions.onCutDiscard()" in cut)
+        assertFalse("the system's animations do not stop what was asked for", "areAnimatorsEnabled" in cut)
+        val reader = source("card/motion/MotionReaders.kt")
+        assertTrue("@Synchronized\n    internal fun play(" in reader && "@Synchronized\n    override fun decode(" in reader)
+        assertTrue("MotionReaders.play(store.stagedFile" in source("card/WallpaperImaging.kt"))
+        assertTrue("if (run.live == null && !best.file.renameTo(run.part))" in source("card/motion/VideoFrames.kt"))
+        val pickers = source("ui/WallpaperPickers.kt")
+        assertTrue("takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)" in pickers)
+        assertTrue("both pickers", pickers.split("if (uri != null) take(uri)").size == 3)
     }
 
     @Test

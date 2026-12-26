@@ -42,6 +42,9 @@ enum class WallpaperProblem {
 
     /** Reading the picture the rider is choosing took too long (a provider that stalls): the picture that was there stays. */
     CHOICE_TOO_SLOW,
+
+    /** The original of a video or GIF, to be cut again, does not open any more (or its address was never kept): the wallpaper stays as it is. */
+    ORIGINAL_GONE,
 }
 
 /** A step of the wallpaper's picture failed for the [problem]; any other exception is classified by [WallpaperProblems]. */

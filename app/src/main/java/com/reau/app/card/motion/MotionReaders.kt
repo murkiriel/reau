@@ -15,6 +15,7 @@ import java.util.concurrent.CancellationException
  * The reader of moving wallpapers: it picks by what the file's bytes are ([MotionSniff]), never by its name. GIF, animated WebP and animated PNG are read by REau's own code
  * ([Animations]), everything else by the phone's decoders ([VideoFrames]), with the AVI and FLV containers read by REau ([ContainerVideo]).
  */
+@Suppress("TooManyFunctions") // one small step per format and per thing asked of a moving picture
 object MotionReaders : MotionDecoder {
     /** The file [picture] was asked of last, kept open. */
     private var peek: MotionPeek? = null
@@ -70,6 +71,21 @@ object MotionReaders : MotionDecoder {
         peekOf = ""
     }
 
+    /**
+     * One round of watching the piece [cut] of [source]: read as for the pack ([decode]), with each picture, reduced to [maxSide], handed to [live] at its instant and nothing written.
+     * False when no movement came out. It holds the lock of this object for the round, so the single pictures of the cut's screen wait and no second decoder is opened on the file.
+     */
+    @Synchronized
+    internal fun play(source: File, cut: MotionCut, maxSide: Int, live: LivePictures, cancelled: () -> Boolean): Boolean = reading {
+        forget()
+        val watch = MotionWatch(cancelled) {}
+        watch.check()
+        val info = read(source, MotionRun(File(source.path + ".play"), watch, cut, maxSide, live), MotionPlacer { it })
+        if (info != null) live.finish()
+        info != null
+    }
+
+    @Synchronized
     override fun decode(source: File, pack: File, cut: MotionCut, place: (Bitmap) -> Bitmap, cancelled: () -> Boolean, progress: (Int) -> Unit): MotionInfo? {
         forget()
         val watch = MotionWatch(cancelled, progress)

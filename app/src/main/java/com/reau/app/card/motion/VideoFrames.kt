@@ -42,7 +42,7 @@ internal class VideoFrames(private val source: File, private val kind: MotionKin
             val best = codecs(tracks, said) ?: secondWay() ?: tries.maxByOrNull { it.info?.frames ?: 0 }
             val info = best?.info
             if (best != null && info != null) {
-                if (!best.file.renameTo(run.part)) throw WallpaperFailure(WallpaperProblem.NO_ROOM)
+                if (run.live == null && !best.file.renameTo(run.part)) throw WallpaperFailure(WallpaperProblem.NO_ROOM)
                 return info
             }
             return if (emptyButWhole) null else VideoSource.refused(kind)

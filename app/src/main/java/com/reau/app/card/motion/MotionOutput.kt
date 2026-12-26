@@ -47,7 +47,15 @@ object MotionPace {
 }
 
 /** One reading of a moving picture: it writes [part], the excerpt that starts [startUs] into the source and lasts [lengthUs]. */
-internal class MotionRun(val part: File, val watch: MotionWatch, cut: MotionCut) {
+internal class MotionRun(
+    val part: File,
+    val watch: MotionWatch,
+    cut: MotionCut,
+    /** The longest side of a picture on its way to being placed. */
+    val maxSide: Int = MotionLimits.MAX_SIDE,
+    /** Set when the piece is only watched: the pictures go here at their instants and nothing is written. */
+    val live: LivePictures? = null,
+) {
     val startUs = cut.startMs.coerceIn(0L, FAR_MS) * 1000
     val lengthUs = cut.lengthMs.coerceIn(0L, MotionLimits.MAX_MS) * 1000
 
@@ -58,7 +66,7 @@ internal class MotionRun(val part: File, val watch: MotionWatch, cut: MotionCut)
     fun sink(frameMs: Int, durationUs: Long, file: File = part): MotionSink {
         val expectedUs = if (durationUs > startUs) minOf(lengthUs, durationUs - startUs) else lengthUs
         val half = (expectedUs / 2000).toInt().coerceAtLeast(MotionLimits.FRAME_MS)
-        return MotionSink(file, minOf(frameMs, half), lengthUs, expectedUs)
+        return MotionSink(file, minOf(frameMs, half), lengthUs, expectedUs, live)
     }
 
     /** Refuses an excerpt that starts where a source [durationUs] long (0: not known) has already ended. */
@@ -76,7 +84,13 @@ internal class MotionRun(val part: File, val watch: MotionWatch, cut: MotionCut)
  * The pack being written, sampled by time: the picture number k is the one on the screen at k × [frameMs] after the excerpt's start, for [lengthUs]. Written in [file], a file of this
  * class's own; only [keep] leaves it there. [expectedUs] is how long it is thought to be, for the progress.
  */
-internal class MotionSink(val file: File, val frameMs: Int, lengthUs: Long = MAX_US, expectedUs: Long = lengthUs) : Closeable {
+internal class MotionSink(
+    val file: File,
+    val frameMs: Int,
+    lengthUs: Long = MAX_US,
+    expectedUs: Long = lengthUs,
+    private val live: LivePictures? = null,
+) : Closeable {
     private var writer: MotionPack.Writer? = null
     private var kept = false
     private val frameUs = frameMs * 1000L
@@ -109,7 +123,8 @@ internal class MotionSink(val file: File, val frameMs: Int, lengthUs: Long = MAX
      * covers one.
      */
     fun until(endUs: Long, picture: () -> MotionPicture) {
-        if (!wants(endUs)) return
+        if (!wants(endUs) || skips(endUs)) return
+        if (live != null) return watched(live, endUs, picture())
         val made = picture()
         if (count == 0) {
             width = made.width
@@ -126,6 +141,25 @@ internal class MotionSink(val file: File, val frameMs: Int, lengthUs: Long = MAX
         } catch (e: IOException) {
             throw WallpaperFailure(WallpaperProblem.NO_ROOM, e)
         }
+    }
+
+    /**
+     * Only while watching ([LivePictures]): whether the picture on the screen until [endUs] is passed over because its time is over; its instants are counted all the same. For a reader that
+     * has work to do before [until].
+     */
+    fun skips(endUs: Long): Boolean {
+        if (live == null || !wants(endUs) || !live.drops(startedBy(endUs) * frameUs)) return false
+        count = startedBy(endUs)
+        return true
+    }
+
+    /** How many pictures of the pack start before [endUs]. */
+    private fun startedBy(endUs: Long): Int = minOf(most.toLong(), (endUs + frameUs - 1) / frameUs).toInt()
+
+    private fun watched(live: LivePictures, endUs: Long, made: MotionPicture) {
+        val after = startedBy(endUs)
+        live.show(count * frameUs, after * frameUs, made.jpeg)
+        count = after
     }
 
     /** Makes the file whole; false, and no file, with fewer than two pictures. */

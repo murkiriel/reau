@@ -32,7 +32,7 @@ internal class JpegPictures(private val source: File, private val video: Contain
             run.watch.check()
             val endUs = (if (i + 1 < index.count) index.timeUs(i + 1) else video.durationUs) - run.startUs
             // A damaged picture is left out: the next one fills its instants.
-            if (sink.wants(endUs)) picture(file, i, MotionLimits.MAX_SIDE)?.let { made -> sink.until(endUs) { placer.picture(made) } }
+            if (sink.wants(endUs) && !sink.skips(endUs)) picture(file, i, run.maxSide)?.let { made -> sink.until(endUs) { placer.picture(made) } }
             run.watch.at(sink.percent)
             i++
         }

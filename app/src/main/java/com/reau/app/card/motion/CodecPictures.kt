@@ -121,7 +121,7 @@ internal class CodecPictures(
             storedH = side("crop-top", "crop-bottom", MediaFormat.KEY_HEIGHT, said.height)
             // A video that changes size on the way keeps the first one: every picture of a pack has one size.
             if (sizes == null) {
-                val made = MotionGeometry.sizes(storedW, storedH, number("sar-width", 1) to number("sar-height", 1), rotation)
+                val made = MotionGeometry.sizes(storedW, storedH, number("sar-width", 1) to number("sar-height", 1), rotation, run.maxSide)
                 sizes = made
                 gl.sizeTo(made.keptW, made.keptH, MotionGeometry.quarter(rotation))
             }

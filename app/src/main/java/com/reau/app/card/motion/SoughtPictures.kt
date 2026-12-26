@@ -17,7 +17,7 @@ internal class SoughtPictures(
     @Suppress("TooGenericExceptionCaught") // the retriever fails by several kinds of exception: the file cannot be read this way
     fun read(file: File): VideoTry? {
         if (said.width <= 0 || said.height <= 0 || said.durationUs <= 0) return null
-        val sizes = MotionGeometry.sizes(said.width, said.height, rotation = said.rotation)
+        val sizes = MotionGeometry.sizes(said.width, said.height, rotation = said.rotation, maxSide = run.maxSide)
         val rate = runCatching { format.getInteger(MediaFormat.KEY_FRAME_RATE) }.getOrDefault(0)
         val frameMs = MotionPace.frameMs(if (rate > 0) 1_000_000L / rate else 0L)
         return run.sink(frameMs, said.durationUs, file).use { sink ->
@@ -43,8 +43,12 @@ internal class SoughtPictures(
             var atUs = run.startUs
             while (!sink.full && atUs < said.durationUs && SystemClock.elapsedRealtime() - start < RETRIEVER_MS) {
                 run.watch.check()
-                val frame = retriever.getScaledFrameAtTime(atUs, MediaMetadataRetriever.OPTION_CLOSEST, sizes.keptW, sizes.keptH) ?: break
-                sink.until(++k * sink.frameMs * 1000L) { placer.picture(VideoPeek.exact(frame, sizes.keptW, sizes.keptH)) }
+                val untilUs = ++k * sink.frameMs * 1000L
+                // Watched and behind: the seek is not made at all.
+                if (!sink.skips(untilUs)) {
+                    val frame = retriever.getScaledFrameAtTime(atUs, MediaMetadataRetriever.OPTION_CLOSEST, sizes.keptW, sizes.keptH) ?: break
+                    sink.until(untilUs) { placer.picture(VideoPeek.exact(frame, sizes.keptW, sizes.keptH)) }
+                }
                 run.watch.at(sink.percent)
                 atUs = run.startUs + k * sink.frameMs * 1000L
             }

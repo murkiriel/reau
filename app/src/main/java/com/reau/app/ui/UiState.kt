@@ -174,6 +174,8 @@ class SettingsActions(
     /** The "Recortar o vídeo" screen: the piece and the framing chosen for the moving picture that waits, and the going back from it. */
     val onCutConfirm: (MotionCut, WallpaperParams) -> Unit = { _, _ -> },
     val onCutDiscard: () -> Unit = {},
+    /** "Ajustar o vídeo" (or the GIF): the moving picture of the gallery is cut again from its original. */
+    val onAdjustVideo: (entry: String) -> Unit = {},
     /** "Voltar ao padrão" of the wallpaper: no picture of the gallery is marked (they stay in it). */
     val onCardReset: () -> Unit = {},
     /** "Ajustar a imagem": the wallpaper's editor, full screen, on the picture of the gallery being looked at. */

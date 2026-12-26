@@ -59,7 +59,7 @@ class WallpaperEditorIsWiredTest {
 
     @Test
     fun `the wallpaper's screen opens the editor for the picture looked at, and show the gallery with the marks and the interval`() {
-        assertTrue(screen, "settingsActions.onAdjustCard" in screen && ".takeIf { looked != null && !moving }" in screen)
+        assertTrue(screen, "settingsActions.onAdjustCard" in screen && "if (moving) settingsActions.onAdjustVideo(looked!!) else settingsActions.onAdjustCard()" in screen && ".takeIf { looked != null }," in screen)
         assertTrue("only the rider's own picture is removed", ".takeIf { looked != null && WallpaperGalleryState.isUserId(looked) }" in screen)
         assertTrue(screen, "WallpaperGalleryRow(shown, gallery, settingsActions.onGalleryLook, settingsActions.onGalleryMark)" in screen)
         assertTrue("the interval is asked only with two or more marked", "takeIf { it.marked.size >= 2 }" in screen && "SlideIntervalRow(" in screen)

@@ -30,7 +30,8 @@ import java.util.concurrent.atomic.AtomicLong
  * files, and only when all of it worked do they take the place of the old ones. A failure leaves what was kept as it was.
  *
  * A moving picture ([decoder] says which) is not converted as it is taken: its copy waits ([stagedFile]) while the rider chooses the piece and the framing, and [convert] then keeps one file more,
- * [motionFramesFile], a [MotionPack] of the pictures already framed. [originalFile] and [frameFile] are its first picture, so whatever fails leaves a still picture.
+ * [motionFramesFile], a [MotionPack] of the pictures already framed, and [sourceFile], what is needed to cut it again from the original ([WallpaperSource]). [originalFile] and [frameFile] are its first
+ * picture, so whatever fails leaves a still picture.
  * [imaging] is the part that needs Android (decoding, drawing), so the rest is tested on the JVM.
  */
 // The kept files' whole life (choose, edit, draw again, clear), each a short function around one lock; the arguments are its parts, given by the test or the phone.
@@ -137,6 +138,7 @@ class WallpaperStore(
     val frameFile = File(dir, FRAME)
     val paramsFile = File(dir, PARAMS)
     val motionFramesFile = File(dir, MOTION_FRAMES)
+    val sourceFile = File(dir, SOURCE)
 
     /** The copy of a moving picture that waits for the rider's cut; gone once it is converted or given up, and with its folder if the app ends before ([WallpaperGallery.sweep]). */
     val stagedFile = File(dir, STAGED)
@@ -169,7 +171,7 @@ class WallpaperStore(
         // A moving format that does not move is a photo, with a photo's limit.
         if (bytes > WallpaperFrame.MAX_SOURCE_BYTES) throw WallpaperFailure(WallpaperProblem.TOO_BIG)
         val info = keepFirst(work, work.incoming)
-        val kept = !(mayMove && watch.cancelled) && swapIn(choice, work.original, work.frame, null)
+        val kept = !(mayMove && watch.cancelled) && swapIn(choice, work.original, work.frame)
         if (kept) {
             val took = (clockNs() - start) / NS_PER_MS
             log("wallpaper: kept ${info.mime} ${info.width}x${info.height} (${bytes / 1024} KiB) as ${info.keptW}x${info.keptH}, $took ms")
@@ -179,9 +181,11 @@ class WallpaperStore(
 
     /**
      * The piece [cut] of the moving picture waiting in [stagedFile], framed as [params] say, becomes the picture kept: its pictures and the first of them. The staged copy goes only when that
-     * worked. [watch] is told how it goes and asked whether to go on. Not for the main thread.
+     * worked. [watch] is told how it goes and asked whether to go on. [address] is the original's, kept beside the pictures ([WallpaperSource]) so it can be cut again. Not for the main thread.
      */
-    fun convert(cut: MotionCut, params: WallpaperParams, choice: Long = beginChoice(), watch: ImportWatch = ImportWatch.NONE): Outcome = taking { work, start ->
+    fun convert(
+        cut: MotionCut, params: WallpaperParams, choice: Long = beginChoice(), watch: ImportWatch = ImportWatch.NONE, address: String? = null,
+    ): Outcome = taking { work, start ->
         val reader = decoder
         if (reader == null || stagedFile.length() == 0L) return@taking Outcome.Failed(WallpaperProblem.MISSING)
         val givenUp = { watch.cancelled || folder.chosen.get() != choice }
@@ -191,7 +195,8 @@ class WallpaperStore(
             ?: throw WallpaperFailure(WallpaperProblem.UNSUPPORTED)
         imaging.keepFramed(MotionPack.Reader(work.pack).use { it.jpeg(0) }, work.incoming)
         keepFirst(work, work.incoming)
-        val kept = !watch.cancelled && swapIn(choice, work.original, work.frame, work.pack)
+        val source = WallpaperSource(WallpaperKind.ofMime(motion.mime), address, cut.startMs, cut.lengthMs, params.sanitized())
+        val kept = !watch.cancelled && swapIn(choice, work.original, work.frame, work.pack, source, work.source)
         if (!kept) return@taking Outcome.Superseded
         stagedFile.delete()
         log(keptLine(motion, cut, (clockNs() - start) / NS_PER_MS))
@@ -239,7 +244,8 @@ class WallpaperStore(
         val original = folder.temp(ORIGINAL + TEMP)
         val frame = folder.temp(FRAME + TEMP)
         val pack = folder.temp(MOTION_FRAMES + TEMP)
-        val all get() = listOf(incoming, original, frame, pack)
+        val source = folder.temp(SOURCE + TEMP)
+        val all get() = listOf(incoming, original, frame, pack, source)
     }
 
     // The still picture of what was taken ([from]: the photo itself, or the first picture of what moves), ready to be swapped in.
@@ -311,9 +317,26 @@ class WallpaperStore(
         runCatching { MotionPack.Reader(file).use { it.frameMs to it.count.toLong() * it.frameMs } }.getOrNull()
     }
 
+    /** What is kept of the moving picture's original; null when there is none, or its file does not read. */
+    fun source(): WallpaperSource? = WallpaperSource.parse(runCatching { sourceFile.takeIf { it.isFile }?.readText() }.getOrNull())
+
+    /** What the kept picture is. One that moves with no kind kept (from before it was) is a video. */
+    fun kind(): WallpaperKind = if (!hasMotion()) WallpaperKind.IMAGE else source()?.kind ?: WallpaperKind.VIDEO
+
     // Under [swap].
     private fun dropMotion() {
         motionFramesFile.delete()
+        sourceFile.delete()
+    }
+
+    // Under [swap]. A write that fails leaves the moving picture as it is, only with nothing to cut it again from; the log says the failure's class, never the address.
+    private fun keepSource(source: WallpaperSource, temp: File) {
+        try {
+            temp.writeText(source.serialized())
+            replace(temp, sourceFile)
+        } catch (e: IOException) {
+            log("wallpaper: the original's address could not be kept (${e.javaClass.simpleName})")
+        }
     }
 
     // The app's own folder that cannot be made is the phone's room, not the picture (the file inside it would only say it was not found).
@@ -323,7 +346,9 @@ class WallpaperStore(
     }
 
     // The files of [choice] take their place only if it is still the latest choice made: one that was passed by while it was being read leaves the later one's frame alone.
-    private fun swapIn(choice: Long, original: File, frame: File, pack: File?): Boolean = synchronized(folder.swap) {
+    private fun swapIn(
+        choice: Long, original: File, frame: File, pack: File? = null, source: WallpaperSource? = null, sourceTemp: File? = null,
+    ): Boolean = synchronized(folder.swap) {
         (choice == folder.chosen.get()).also { latest ->
             if (latest) {
                 // The movement of the picture before goes first: a process that dies from here on leaves a still picture, never the movement of another.
@@ -334,6 +359,7 @@ class WallpaperStore(
                 paramsFile.delete()
                 pendingFile.delete()
                 pack?.let { replace(it, motionFramesFile) }
+                if (source != null && sourceTemp != null) keepSource(source, sourceTemp)
                 folder.applied = choice
                 folder.revision++
                 WallpaperChanges.bump()
@@ -534,6 +560,7 @@ class WallpaperStore(
         private const val PENDING = "edit.pending"
         const val MOTION_FRAMES = "motion.frames"
         const val STAGED = "source.staged"
+        const val SOURCE = "source.txt"
 
         /** The room a moving picture's copy never takes from the phone, and how often it is looked at. */
         private const val ROOM_TO_LEAVE = 100L * 1024 * 1024

@@ -54,6 +54,28 @@ class WallpaperGallery(
      * [wanted], asked of the gallery as it is at that very moment, says whether it still is to be: if not, the picture is not in it and nothing changes. */
     fun adopt(id: String, wanted: (WallpaperGalleryState) -> Boolean = { true }): WallpaperGalleryState = update { if (wanted(it)) it.adopted(id) else it }
 
+    /** [state] is the gallery after [replace]; [inPlace] when the old picture was still there and the new one took its place. */
+    data class Replacement(val state: WallpaperGalleryState, val inPlace: Boolean)
+
+    /**
+     * The picture [new], taken into its folder, takes the place of [old] ([WallpaperGalleryState.replaced]). The gallery is written first (all of it or nothing, an [IOException] leaves [old]
+     * as it was) and only then do [old]'s files go.
+     */
+    fun replace(old: String, new: String): Replacement = synchronized(LOCK) {
+        var inPlace = false
+        val after = update {
+            inPlace = old in it.users
+            it.replaced(old, new)
+        }
+        if (inPlace) discard(old)
+        Replacement(after, inPlace)
+    }
+
+    /** The addresses of the originals that the pictures in the folder were cut from, listed or not. */
+    fun sourceAddresses(): Set<String> = synchronized(LOCK) {
+        File(root, IMAGES).list().orEmpty().filter(WallpaperGalleryState::isUserId).mapNotNull { store(it).source()?.address }.toSet()
+    }
+
     /** What came of a picture that was not taken: its folder goes (nothing of a failed choice stays on the phone). */
     fun discard(id: String) {
         val store = store(id)

@@ -482,7 +482,7 @@ class MainActivity : ComponentActivity() {
         onPickCardImage = cardPickers::photo,
         onPickCardFile = cardPickers::file,
         onCutConfirm = wallpaperIntake::confirmCut,
-        onCutDiscard = wallpaperIntake::discardCut,
+        onCutDiscard = wallpaperIntake::discardCut, onAdjustVideo = wallpaperIntake::recut,
         onCardReset = wallpaperIntake::reset,
         onAdjustCard = { open(SettingsPage.WALLPAPER_EDITOR) },
         onGalleryLook = wallpaperIntake::focus,
