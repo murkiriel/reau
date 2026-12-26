@@ -82,9 +82,9 @@ class InputBurstTest {
     @Test
     fun `the loop hands the compositor the pace's gap for the burst and for the info ring`() {
         val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
-        assertTrue(loop.contains("burstGap(status, g.encoderFps)"))
-        assertTrue(loop.contains("compositor.frameGapFloorMs = InputBurst.gapMs(g.encoderFps)"))
-        assertEquals("at the poll and at the start", 2, Regex("""frameGapFloorMs = InputBurst\.gapMs\(g\.encoderFps\)""").findAll(loop).count())
+        assertTrue(loop.contains("burstGap(status, g.airFps)"))
+        assertTrue(loop.contains("compositor.frameGapFloorMs = InputBurst.gapMs(g.airFps)"))
+        assertEquals("at the poll and at the start", 2, Regex("""frameGapFloorMs = InputBurst\.gapMs\(g\.airFps\)""").findAll(loop).count())
         val compositor = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
         assertTrue(compositor.contains("val gapMs = maxOf(CompositorMath.RING_REDRAW_GAP_MS, frameGapFloorMs)"))
     }

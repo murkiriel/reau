@@ -105,9 +105,17 @@ class RaisedLimitsSettingTest {
     }
 
     @Test
-    fun `the heat still lowers the pace`() {
+    fun `the heat still lowers the pace, of the running stream too`() {
         assertEquals(listOf(8, 6, 6), listOf(2, 3, 4).map { ThermalCeiling.capFor(it, on.fpsCeiling) })
-        assertEquals(1_024_000, StreamGovernor(8, bitrateCeilingBps = 1_024_000, singleProfile = true).activeBitrateBps)
+        val g = VideoLoop.governorFor(stream(on), 0)
+        g.start(0)
+        g.onPoll(
+            StreamGovernor.Poll(
+                250, com.reau.app.video.DashCompositor.Stats(0, 0, 0, 0L), framesOut = 3, bytesOut = 30_000, lateFrames = 0, encodeNs = 0, dashAcks = 0,
+                firstFrameConfirmed = true, thermalStatus = 3,
+            ),
+        )
+        assertEquals(listOf(6, 1_024_000), listOf(g.fps, g.activeBitrateBps))
     }
 
     @Test

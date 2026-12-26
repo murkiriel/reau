@@ -42,9 +42,9 @@ import kotlin.math.roundToInt
  * holds the output until it comes.
  *
  * A hot phone streams under a lower ceiling ([ThermalCeiling]): [thermalStatus] (PowerManager's) is read at
- * the start, which sets the pace of the whole stream, and at every poll. Nothing lowers the pace of a running stream
- * (at the app's ceiling of 6 the heat has only the steps of [ThermalCeiling]): from 'moderate' on the heat puts out the faster pace of the
- * light screens and the burst after a touch, and a window that ran above what the status allows says `thermal=HOT`.
+ * the start and at every poll. At the app's ceiling of 6 or below the start sets the pace of the whole stream and nothing lowers it afterwards:
+ * from 'moderate' on the heat puts out the faster pace of the light screens and the burst after a touch, and a window that ran above what the status allows says `thermal=HOT`.
+ * Above 6 (a moving wallpaper, the raised limits) the running stream follows the heat both ways ([HeatPace]): fewer frames fed to the same encoder.
  * Each change of status is logged.
  *
  * [link] is read at every poll for the 5 s line: the bike's speed and Wi-Fi.
@@ -173,7 +173,7 @@ internal class VideoLoop(
         val reactToStall: Boolean = false,
         /** The keyframe's cap of the stream ([KeyframeCap]): [KeyframeCap.CAP_BYTES], or the raised one ([RaisedLimits]) with a moving wallpaper. */
         val keyframeCapBytes: Int = KeyframeCap.CAP_BYTES,
-        /** "Aumentar os limites do painel" is in force: one profile, which only the heat lowers ([StreamGovernor]'s `singleProfile`). */
+        /** "Aumentar os limites do painel" is in force: one profile, which only the heat lowers ([StreamGovernor]'s `singleProfile`, [HeatPace]). */
         val raisedLimits: Boolean = false,
     ) {
         /**
@@ -239,8 +239,8 @@ internal class VideoLoop(
         settings = settings.copy(analogReturn = true)
     }
 
-    /** The full pace the running stream has, under what the heat allows; null when it does not run. */
-    val fullPaceFps: Int get() = ThermalCeiling.capFor(lastThermal, settings.ceilingFps)
+    /** The full pace the running stream has on the air, under what the heat holds it at; before it runs, what the last status read allows. */
+    val fullPaceFps: Int get() = paceOnAir ?: ThermalCeiling.capFor(lastThermal, settings.ceilingFps)
 
     /** The picture the stream runs in: [Settings.frame], or the dash's 526x300 after the fall back ([startAtFullFrame]), which the owner of the loop reads to compose in it too. */
     val frame: DashConfig.FrameSize get() = settings.frame
@@ -258,6 +258,9 @@ internal class VideoLoop(
     private var outputFailing = false
     private var failedPolls = 0
     private var lastThermal = 0
+
+    // The full pace on the air ([StreamGovernor.airFps]), told by the start and every poll; read by [fullPaceFps] from outside the lock. Null with no stream.
+    @Volatile private var paceOnAir: Int? = null
     private var lastWithheldAskMs: Long? = null
 
     // The last seconds of the stream (profile, pace, bitrate, keyframes), for the line of the recovery tool ([videoState]).
@@ -302,10 +305,7 @@ internal class VideoLoop(
         lastThermal = status
         val ceiling = ThermalCeiling.capFor(status, settings.ceilingFps)
         if (thermalCapped(ceiling, settings.ceilingFps)) logThermal(status)
-        val g = StreamGovernor(
-            ceiling, settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec, singleProfile = settings.raisedLimits,
-            lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,
-        )
+        val g = governorFor(settings, status)
         // The test card's pace from the first frame (it also sets the keyframe interval the encoder is built for), and the card itself on the compositor.
         val asked = runCatching { fpsTest() }.getOrNull()
         val testRate = testRateFor(asked, status)
@@ -338,13 +338,14 @@ internal class VideoLoop(
         recorder = rec
         encoder = fresh
         governor = g
+        paceOnAir = g.airFps
         logStart(g, ceiling, rtp)
         stats?.panelStarted()
         stats?.stream(settings.bitrateMode, g.keyframeSec, fixed = true)
         apply(g.start(SystemClock.elapsedRealtime()))
         com.reau.app.data.ProjectionSummary.current.streaming(on = true, SystemClock.elapsedRealtime(), owner = this)
         compositor.setFpsTest(testRate ?: 0)
-        compositor.frameGapFloorMs = InputBurst.gapMs(g.encoderFps)
+        compositor.frameGapFloorMs = InputBurst.gapMs(g.airFps)
         compositor.setOutput(checkNotNull(fresh.inputSurface), settings.frame, onFrameSubmitted = fresh::frameSubmitted, turn = turn)
         startThreads(w)
         return true
@@ -580,6 +581,7 @@ internal class VideoLoop(
     fun stop() {
         val ending = governor ?: return
         governor = null
+        paceOnAir = null
         // The watch first: the reads below of the output may wait for a send that is stuck, and the episode must be closed and told before them.
         watcher?.shutdownNow()
         watcher = null
@@ -646,15 +648,12 @@ internal class VideoLoop(
             askAgainForWithheldKeyframe(out, g, SystemClock.elapsedRealtime())
             com.reau.app.data.ProjectionSummary.current.frames(counts.frames, SystemClock.elapsedRealtime())
             val status = thermalStatus()
-            if (status != lastThermal) {
-                lastThermal = status
-                logThermal(status)
-            }
+            noteThermal(status)
             // The test card's pace for this poll: the rider's choice under the heat's ceiling. With it on there is no burst after a touch: the frames go out at the pace.
             val asked = runCatching { fpsTest() }.getOrNull()
             val testRate = testRateFor(asked, status)
-            compositor.burstGapMs = if (testRate != null) 0L else burstGap(status, g.encoderFps)
-            compositor.frameGapFloorMs = InputBurst.gapMs(g.encoderFps)
+            compositor.burstGapMs = if (testRate != null) 0L else burstGap(status, g.airFps)
+            compositor.frameGapFloorMs = InputBurst.gapMs(g.airFps)
             val polledAtMs = SystemClock.elapsedRealtime()
             trail.add(polledAtMs, g.paceLabel, counts.frames, counts.bytes, counts.keyBytesMax)
             apply(
@@ -680,10 +679,12 @@ internal class VideoLoop(
                         encode = timed?.latency ?: StageStats.EMPTY,
                         fpsTest = testRate,
                         fpsTestAsked = asked,
+                        thermalStatus = status,
                         keyframeCapFactor = keyframeCap.takeIf { it.enabled }?.factor,
                     ).withOutputMeasured(),
                 ),
             )
+            paceOnAir = g.airFps
             // The compositor labels the card with the pace in force, which the governor has just decided.
             compositor.setFpsTest(if (g.testFps != null) g.fps else 0)
             // What each pace cost in bits, every 5 minutes of stream (and once more at the end, in [stop]).
@@ -776,6 +777,14 @@ internal class VideoLoop(
         log("${RideDiagnostics.WARN}software encoder failed: the phone's own from now on")
     }
 
+    /** Each change of the thermal status goes to the ride log. */
+    private fun noteThermal(status: Int) {
+        if (status != lastThermal) {
+            lastThermal = status
+            logThermal(status)
+        }
+    }
+
     private fun logThermal(status: Int) =
         log("thermal ${ThermalCeiling.nameOf(status)}: ceiling ${ThermalCeiling.capFor(status, settings.ceilingFps)} of ${settings.ceilingFps}")
 
@@ -843,6 +852,19 @@ internal class VideoLoop(
 
         /** Whether the encoder has failed for long enough to be rebuilt. */
         internal fun rebuildDue(failedPolls: Int): Boolean = failedPolls >= REBUILD_AFTER_FAILED_POLLS
+
+        /**
+         * The governor of a stream made with [settings] that starts at the thermal [status]. At 6 frames a second or below the heat lowers the ceiling here, once; above, the governor is built for the
+         * ceiling itself and follows the heat while it runs ([HeatPace]), so a stream that started hot goes up again when the phone cools.
+         */
+        internal fun governorFor(settings: Settings, status: Int): StreamGovernor {
+            val heat = HeatPace.of(settings.ceilingFps, status)
+            return StreamGovernor(
+                if (heat == null) ThermalCeiling.capFor(status, settings.ceilingFps) else settings.ceilingFps,
+                settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec, singleProfile = settings.raisedLimits,
+                lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps, heat = heat,
+            )
+        }
 
         /**
          * The gap the compositor draws a new picture at once with while the rider's input is fresh ([InputBurst]): only with the faster

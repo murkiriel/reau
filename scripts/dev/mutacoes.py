@@ -3883,7 +3883,7 @@ MUTATIONS = [
     # Governador G0 14/11 (14/11/2026, plan 27, step G0): the proof that comes before the fps ladder is cut (the golden traces of the governor and the
     # test that the ladder cannot be reached with the real settings) changes no production code; these show that the new tests see.
     ("Governador G0 14/11: o perfil reduzido roda no ritmo cheio", MAIN + "stream/StreamGovernor.kt",
-     "QualityTier.REDUCED -> profileBFps(fullFps)", "QualityTier.REDUCED -> fullFps", ["GovernadorOuroTest", "StreamGovernorTest"]),
+     "QualityTier.REDUCED -> profileBFps(airFps)", "QualityTier.REDUCED -> airFps", ["GovernadorOuroTest", "StreamGovernorTest"]),
     ("Governador G0 14/11: a troca de perfil não espera os 10 s", MAIN + "stream/StreamGovernor.kt",
      "nowMs - tierChangedAtMs < NAV_DWELL_MS -> before", "false -> before", ["GovernadorOuroTest"]),
     ("Governador G0 14/11: o teto do calor passa abaixo do piso de 4", MAIN + "stream/ThermalCeiling.kt",
@@ -3891,7 +3891,7 @@ MUTATIONS = [
     # Governador G1 14/11 (14/11/2026, plan 27, step G1): the fps ladder is cut. The governor runs at one full pace for the whole stream; the golden traces of G0
     # hold that nothing but the text in brackets of the window's line moved (the old governor that ran beside it in the tests left the tree in step G3).
     ("Governador G1 14/11: sem perfil o ritmo é o mínimo da navegação e não o cheio", MAIN + "stream/StreamGovernor.kt",
-     "navTier?.let(::tierFps) ?: fullFps", "navTier?.let(::tierFps) ?: NAV_MIN_FPS", ["GovernadorOuroTest", "StreamGovernorTest"]),
+     "navTier?.let(::tierFps) ?: airFps", "navTier?.let(::tierFps) ?: NAV_MIN_FPS", ["GovernadorOuroTest", "StreamGovernorTest"]),
     ("Governador G1 14/11: o codificador é feito para o ritmo do perfil e não para o cheio", MAIN + "stream/StreamGovernor.kt",
      "val encoderFps: Int get() = fullFps", "val encoderFps: Int get() = profileFps", ["GovernadorOuroTest", "StreamGovernorTest"]),
     ("Governador G1 14/11: a janela que enviou exatamente 95% do ritmo sai como curta", MAIN + "stream/StreamGovernor.kt",
@@ -6086,11 +6086,11 @@ MUTATIONS += [
 # P32E/P32F da escolha de ritmo, de teto e de imagem, da reserva e da recomendação, que saíram com elas.
 MUTATIONS += [
     ("P32G governador: o perfil B roda no ritmo cheio", MAIN + "stream/StreamGovernor.kt",
-     "QualityTier.REDUCED -> profileBFps(fullFps)", "QualityTier.REDUCED -> fullFps", ["PaceGovernorTest", "StreamGovernorTest"]),
+     "QualityTier.REDUCED -> profileBFps(airFps)", "QualityTier.REDUCED -> airFps", ["PaceGovernorTest", "StreamGovernorTest"]),
     ("P32G governador: o perfil B é mais que a metade do ritmo", MAIN + "stream/StreamGovernor.kt",
      "?: (full / 2).coerceAtLeast(NAV_MIN_FPS)", "?: (full * 2 / 3).coerceAtLeast(NAV_MIN_FPS)", ["PaceGovernorTest"]),
     ("P32G governador: o perfil A roda no ritmo do B", MAIN + "stream/StreamGovernor.kt",
-     "QualityTier.FULL -> fullFps", "QualityTier.FULL -> profileBFps(fullFps)", ["PaceGovernorTest", "StreamGovernorTest"]),
+     "QualityTier.FULL -> airFps", "QualityTier.FULL -> profileBFps(airFps)", ["PaceGovernorTest", "StreamGovernorTest"]),
     ("P32G governador: o texto do início diz o B com a metade do bitrate", MAIN + "stream/StreamGovernor.kt",
      "private val profileBBps: Int get() = profileBBitrateBps ?: activeBitrateBps", "private val profileBBps: Int get() = profileBBitrateBps ?: (activeBitrateBps / 2)", ["PaceGovernorTest"]),
     ("P32G partida: a partida em meio ritmo some", MAIN + "stream/StreamGovernor.kt",
@@ -6144,7 +6144,7 @@ MUTATIONS += [
     ("P32G registro: a linha dos ajustes esquece a imagem", MAIN + "settings/SettingsInUse.kt",
      '"videoFrame",\n', '\n', ["SettingsInUseTest", "FixedVideoStoreTest"]),
     ("P32G laço: o laço não leva as telas leves ao governador", MAIN + "stream/VideoLoop.kt",
-     "            lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,\n", "            profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,\n", ["FixedVideoStoreTest", "LightScreenTest"]),
+     "                lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps, heat = heat,\n", "                heat = heat, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,\n", ["FixedVideoStoreTest", "LightScreenTest"]),
     ("P32G laço: a configuração do laço não leva a imagem do ajuste", MAIN + "stream/VideoLoop.kt",
      "            frame = rider.frameSize,\n", "            frame = DashConfig.FULL_FRAME,\n", ["FixedVideoStoreTest", "PictureSizeTest"]),
     ("P32G laço: a linha de início usa a carga de 6 fps", MAIN + "stream/VideoLoop.kt",
@@ -6280,7 +6280,7 @@ MUTATIONS += [
     ("P32T ritmo: o ritmo do teste é contado no perfil A no resumo de bitrate", MAIN + "stream/StreamGovernor.kt",
      "        testFps != null -> PaceBitrateLog.Kind.TEST\n", "", ["FpsTestCardGovernorTest"]),
     ("P32T ritmo: a rajada depois do toque continua com o teste ligado", MAIN + "stream/VideoLoop.kt",
-     "compositor.burstGapMs = if (testRate != null) 0L else burstGap(status, g.encoderFps)", "compositor.burstGapMs = burstGap(status, g.encoderFps)", ["FpsTestCardTest"]),
+     "compositor.burstGapMs = if (testRate != null) 0L else burstGap(status, g.airFps)", "compositor.burstGapMs = burstGap(status, g.airFps)", ["FpsTestCardTest"]),
     ("P32T ritmo: o compositor não é avisado do ritmo em vigor", MAIN + "stream/VideoLoop.kt",
      "compositor.setFpsTest(if (g.testFps != null) g.fps else 0)", "compositor.setFpsTest(if (g.testFps != null) 6 else 0)", ["FpsTestCardTest"]),
     ("P32T ritmo: o quadro de teste não sai com o fim do fluxo", MAIN + "stream/VideoLoop.kt",
@@ -7770,7 +7770,7 @@ MUTATIONS += [
     ("perfilB/0.4.1 StreamGovernor: o registro não diz o bitrate em vigor", MAIN + "stream/StreamGovernor.kt",
      'return listOf(Action.Log("bitrate ${before / 1000} -> ${wanted / 1000} kbps ($which)"), Action.SetBitrate(wanted))', "return listOf(Action.SetBitrate(wanted))", ["LighterProfileBTest"]),
     ("perfilB/0.4.1 StreamGovernor: a linha de início diz o bitrate do A para o B", MAIN + "stream/StreamGovernor.kt",
-     "${profileBFps(fullFps)} fps / ${profileBBps / 1000} kbps", "${profileBFps(fullFps)} fps / ${activeBitrateBps / 1000} kbps", ["LighterProfileBTest"]),
+     "${profileBFps(airFps)} fps / ${profileBBps / 1000} kbps", "${profileBFps(airFps)} fps / ${activeBitrateBps / 1000} kbps", ["LighterProfileBTest"]),
     ("perfilB/0.4.1 StreamGovernor: o encoder refeito no B volta aos 400", MAIN + "stream/StreamGovernor.kt",
      "        bitrateBps = wanted\n", "", ["LighterProfileBTest"]),
 ]
@@ -21858,6 +21858,26 @@ MUTATIONS += [
      '<string name="sub_card">Imagem, vídeo ou GIF, sem Android Auto</string>', '<string name="sub_card">Imagem parada, sem Android Auto</string>', ["CardWordsTest"]),
     ("Wallpaper: o aviso volta a dizer imagem parada (en)", "app/src/main/res/values/strings.xml",
      '<string name="notif_text_card">Picture, video or GIF, no Android Auto</string>', '<string name="notif_text_card">Still image, no Android Auto</string>', ["CardWordsTest"]),
+]
+
+# O calor no fluxo que já está no ar, só acima de 6 fps (26/12/2026).
+_HP = ["HeatPaceTest"]
+_TC = MAIN + "stream/ThermalCeiling.kt"
+_SG = MAIN + "stream/StreamGovernor.kt"
+_VL = MAIN + "stream/VideoLoop.kt"
+MUTATIONS += [
+    ("Calor no ar: o ritmo de 6 também segue o calor", _TC, "snapStreamFps(ceiling) > DashConfig.PROFILE_FULL_FPS) HeatPace", "snapStreamFps(ceiling) >= DashConfig.PROFILE_FULL_FPS) HeatPace", _HP),
+    ("Calor no ar: esfriando, sobe na hora", _TC, "nowMs - since >= CALM_MS", "nowMs - since >= 0", _HP),
+    ("Calor no ar: nunca volta a subir", _TC, "coolerSinceMs = null\n                cap = coolest", "coolerSinceMs = null", _HP),
+    ("Calor no ar: o relógio da calma não zera ao esquentar", _TC, "            coolerSinceMs = null\n            cap = asked", "            cap = asked", _HP),
+    ("Calor no ar: sobe ao último pedido e não ao menor do minuto", _TC, "if (since == null) asked else minOf(coolest, asked)", "asked", _HP),
+    ("Calor no ar: o governador não olha o status", _SG, "heat?.update(p.thermalStatus, p.nowMs) != true", "heat?.update(0, p.nowMs) != true", _HP),
+    ("Calor no ar: o ritmo cheio ignora o calor", _SG, "get() = heat?.cap?.coerceAtMost(fullFps) ?: fullFps", "get() = fullFps", _HP),
+    ("Calor no ar: a descida não vai ao registro", _SG, "heatChange?.let { actions += it }", "heatChange?.let { }", _HP),
+    ("Calor no ar: a linha da janela diz o ritmo do início", _SG, "syncSummary(), airFps,", "syncSummary(), fullFps,", _HP),
+    ("Calor no ar: o laço não entrega o status", _VL, "                        thermalStatus = status,\n", "", _HP),
+    ("Calor no ar: quente na partida fica preso no teto baixo", _VL, "if (heat == null) ThermalCeiling.capFor(status, settings.ceilingFps) else settings.ceilingFps", "ThermalCeiling.capFor(status, settings.ceilingFps)", _HP),
+    ("Calor no ar: o ritmo dito é o do status e não o do ar", _VL, "get() = paceOnAir ?: ", "get() = ", _HP),
 ]
 
 

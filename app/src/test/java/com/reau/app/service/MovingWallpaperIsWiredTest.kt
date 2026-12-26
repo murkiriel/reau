@@ -7,7 +7,6 @@ import com.reau.app.dash.video.BigFrames
 import com.reau.app.settings.REauSettings
 import com.reau.app.stream.RaisedLimits
 import com.reau.app.stream.StreamGovernor
-import com.reau.app.stream.ThermalCeiling
 import com.reau.app.stream.VideoLoop
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,7 +46,15 @@ class MovingWallpaperIsWiredTest {
         val governor = StreamGovernor(moving.ceilingFps, bitrateCeilingBps = moving.bitrateBps, keyframeSec = 1, profileBBitrateBps = moving.profileBBps)
         assertEquals(1_024_000, governor.activeBitrateBps)
         assertEquals(12, governor.fps)
-        assertTrue("the heat still lowers the pace", ThermalCeiling.capFor(2, 12) < 12)
+        val running = VideoLoop.governorFor(moving, 0)
+        running.start(0)
+        running.onPoll(
+            StreamGovernor.Poll(
+                250, com.reau.app.video.DashCompositor.Stats(0, 0, 0, 0L), framesOut = 3, bytesOut = 30_000, lateFrames = 0, encodeNs = 0, dashAcks = 0,
+                firstFrameConfirmed = true, thermalStatus = 2,
+            ),
+        )
+        assertEquals("the heat still lowers the pace", 8, running.fps)
         assertTrue("contained even when the rider had it off", rider.copy(containBigFrames = false).forMovingWallpaper(null, contain = true).containBigFrames)
         val back = rider.forMovingWallpaper(null, contain = true)
         assertEquals(listOf(rider.ceilingFps, rider.bitrateBps, rider.keyframeCapBytes), listOf(back.ceilingFps, back.bitrateBps, back.keyframeCapBytes))

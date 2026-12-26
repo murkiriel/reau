@@ -23,6 +23,7 @@ import java.util.Locale
  *   start ramp change the pace, never the bits (the owner found 200 kbps bad on the dash, and a ceiling that is fixed at 400 has nothing to halve;
  *   plan 32, 20/11/2026). The one exception, behind its switch (0.4.1, 28/11/2026, experimental): with [profileBBitrateBps] given, profile B has its own
  *   lighter bitrate, asked for as the pace goes into B and given back as it leaves ([bitrateChange]); with none, everything above holds.
+ *   The one exception is a stream above 6 (a moving wallpaper, the raised limits): the heat moves its pace while it runs ([HeatPace]), the encoder staying as it was built.
  * - **Keyframes.** Every [keyframeSec] seconds, fixed for the whole stream (1 in the app). Nothing a window measured changes it (the
  *   interval that chose 1 or 2 s by itself, `AutoKeyframeController`, was never reached with the fixed 1 s and was cut on 14/11/2026).
  *   Below the encoder's own pace the loop asks for them by the clock, but never on top of the encoder's own ([DashLogic.paceAskDue], R59): the keyframes a second
@@ -41,7 +42,7 @@ import java.util.Locale
  */
 @Suppress("TooManyFunctions", "LongParameterList") // one small function per case; the parameters are the knobs of one stream
 internal class StreamGovernor(
-    /** The pace of the full profile, for the whole stream: the rider's ceiling, already under what the phone's heat allowed at the start. */
+    /** The pace of the full profile, for the whole stream: the rider's ceiling, already under what the phone's heat allowed at the start (with [heat], the ceiling itself: the heat is taken from the pace, not from the encoder). */
     fullFps: Int,
     private val clockSlowPercent: Int = 0,
     private val windowMs: Long = WINDOW_MS,
@@ -60,8 +61,10 @@ internal class StreamGovernor(
      * by the heat to this or less) at the exact half of A as always.
      */
     private val reducedFpsOverride: Int? = null,
-    /** "Aumentar os limites do painel": one profile for the whole stream. No navigation profile and no light screen moves the pace or the bitrate; only the heat does, from outside. */
+    /** "Aumentar os limites do painel": one profile for the whole stream. No navigation profile and no light screen moves the pace or the bitrate; only the heat does ([heat]). */
     private val singleProfile: Boolean = false,
+    /** The heat followed while the stream runs ([HeatPace.of]: only above 6 frames a second); null: the pace given at the start stays. */
+    private val heat: HeatPace? = null,
 ) {
     /** What happened since the previous poll ([dashAcks] is the dash's running total). */
     data class Poll(
@@ -94,6 +97,8 @@ internal class StreamGovernor(
         val fpsTestAsked: Int? = null,
         /** The factor the keyframe's size regulator ([com.reau.app.dash.video.KeyframeCap]) holds the bitrate at, for `idrcap=` at the end of the window's line; null with it off (no field). */
         val keyframeCapFactor: Double? = null,
+        /** PowerManager's thermal status at this poll; read only by a stream that follows the heat ([HeatPace]). */
+        val thermalStatus: Int = 0,
         /** The longest `rtpSocket.send` of the video since the previous poll, in ns ([com.reau.app.dash.RtpSendTime]); 0: none measured. For `send_max=` of the window's line. */
         val sendMaxNs: Long = 0L,
         /** The longest write of the video recording since the previous poll, in ns; null: the stream is not being recorded. For `rec_max=`. */
@@ -239,8 +244,8 @@ internal class StreamGovernor(
 
     /** Both profiles as the stream starts, for the "video loop start" line: pace and bitrate of A and of B (the pace's own B, A's bitrate or its own lighter one). */
     val profilesText: String
-        get() = if (singleProfile) "one profile $fullFps fps / ${activeBitrateBps / 1000} kbps"
-        else "profile A $fullFps fps / ${activeBitrateBps / 1000} kbps, B ${profileBFps(fullFps)} fps / ${profileBBps / 1000} kbps" +
+        get() = if (singleProfile) "one profile $airFps fps / ${activeBitrateBps / 1000} kbps"
+        else "profile A $airFps fps / ${activeBitrateBps / 1000} kbps, B ${profileBFps(airFps)} fps / ${profileBBps / 1000} kbps" +
             if (profileBBitrateBps != null) " (lighter B)" else ""
 
     /** The bitrate of profile B: its own lighter one with the switch on ([profileBBitrateBps]), else A's. */
@@ -274,7 +279,10 @@ internal class StreamGovernor(
         private set
 
     /** The pace of the profile (the navigation tier, or the full pace with none), without the light-screen pace: what the heat is judged against. */
-    val profileFps: Int get() = navTier?.let(::tierFps) ?: fullFps
+    val profileFps: Int get() = navTier?.let(::tierFps) ?: airFps
+
+    /** The full pace on the air now: the one of the start, or less while the heat holds a stream that follows it ([HeatPace]). */
+    val airFps: Int get() = heat?.cap?.coerceAtMost(fullFps) ?: fullFps
 
     /** The keyframe interval of the stream, in seconds: the one it was started with, never changed. */
     val keyframeSec: Int = keyframeSec.takeIf { it > 0 } ?: DEFAULT_KEYFRAME_SEC
@@ -305,8 +313,8 @@ internal class StreamGovernor(
      * reduction. Without an own pace of B (the plain settings of the tests) or with A lowered by the heat to B's, B is the EXACT half of A, odd or not (4/2 on a hot phone), from the same floor.
      */
     private fun tierFps(tier: QualityTier): Int = when (tier) {
-        QualityTier.FULL -> fullFps
-        QualityTier.REDUCED -> profileBFps(fullFps)
+        QualityTier.FULL -> airFps
+        QualityTier.REDUCED -> profileBFps(airFps)
     }
 
     private fun profileBFps(full: Int): Int =
@@ -365,12 +373,14 @@ internal class StreamGovernor(
         // The frames and bytes of this poll were sent at the pace in force before it changes anything.
         paceLog.add(paceKind(), fps, p.framesOut, p.bytesOut, p.nowMs)
         if (p.compositor.drawn > 0) lastPictureAtMs = p.nowMs
+        val heatChange = updateHeat(p)
         val testChange = useTestRate(p.fpsTest, p.fpsTestAsked)
         val lightChange = updateLight(p)
         val moving = lastPictureAtMs?.let { p.nowMs - it < MOTION_HOLD_MS } ?: false
         val full = DashLogic.fullRate(moving, p.firstFrameConfirmed)
         val tierChange = updateNavOverride(p.navSample, p.nowMs)
         val actions = mutableListOf<Action>()
+        heatChange?.let { actions += it }
         tierChange?.let { actions += it }
         lightChange?.let { actions += it }
         testChange?.let { actions += it }
@@ -487,6 +497,13 @@ internal class StreamGovernor(
         if (builtKeyframeSec == 0 || encoderKeyframeSec == builtKeyframeSec) return emptyList()
         builtKeyframeSec = encoderKeyframeSec
         return listOf(rebuildAction())
+    }
+
+    /** The heat moved the pace of a running stream ([HeatPace]): only the frames fed to the encoder change, as with profile B; a line in the log. */
+    private fun updateHeat(p: Poll): Action? {
+        val before = airFps
+        if (heat?.update(p.thermalStatus, p.nowMs) != true || airFps == before) return null
+        return Action.Log("thermal ${ThermalCeiling.nameOf(p.thermalStatus)}: pace of the running stream $before -> $airFps fps")
     }
 
     /** Whether the light-screen pace is on after this poll; a line in the log when it changes. */
@@ -620,7 +637,7 @@ internal class StreamGovernor(
             if (w.frames > 0) w.bytes / w.frames else 0L,
             w.source, w.drawn, w.repeated, perFrame(w.composeNs, w.drawn + w.repeated), perFrame(w.encodeNs, w.frames), w.late,
             com.reau.app.video.TickWait.text(w.tickWaits), judged, if (w.thermalOk) "OK" else "HOT", w.link.text(), keyframeSec,
-            w.keyframes, w.keyBytesMax, w.keyPacketsMax, syncSummary(), fullFps, windowVerdict(judged, target, sentFps, kbps, w.thermalOk, activeBitrateBps),
+            w.keyframes, w.keyBytesMax, w.keyPacketsMax, syncSummary(), airFps, windowVerdict(judged, target, sentFps, kbps, w.thermalOk, activeBitrateBps),
         ) + StageReport.text(w.compose.stats(), w.encode.stats(), w.look.stats(), w.latch.stats(), w.wakeups, elapsedMs) +
             // R59: the keyframes a second and who made them, and the longest gap between two keyframes that the window saw (the one still open when it closed counts too), to check on the dash
             // that the rate is the rider's interval and no more and what the worst second looked like. (`idrcap=` stays the last field.)
