@@ -55,6 +55,7 @@ class ThreadCensusTest {
         Entry("service/BackgroundRelease.kt", "name", "named by the caller (projection-release)"),
         Entry("util/BoundedRelease.kt", "threadName", "named by the caller, default AaDecoderRelease"),
         Entry("video/DashCompositor.kt", "dash-compositor", "the GL thread; every GL call is on it"),
+        Entry("card/motion/GlPictures.kt", "wallpaper-video", "hears that a decoded picture arrived while the converting thread waits for it; it ends with the conversion"),
         Entry("data/RideDiagnostics.kt", "diag-writer", "the log's single writer, in submission order"),
         Entry("data/RideDiagnostics.kt", "diag-tidy", "the log folder's tidying"),
         Entry("data/LogcatPump.kt", "own-logcat", "reads the app's own logcat, blocking"),

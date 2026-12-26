@@ -55,16 +55,16 @@ class PictureSizeTest {
         val chosen = VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false).copy(fpsCeiling = 8, streamBitrateBps = 700_000).sanitized(true))
         assertEquals(fixed, chosen.frame)
         val back = chosen.atFullFrame()
-        assertEquals("the pace of the default (Original, 4 fps) and 400 kbps", listOf(4, 400_000, DashConfig.FULL_FRAME), listOf(back.ceilingFps, back.bitrateBps, back.frame))
+        assertEquals("the pace of the default (Original, 4 fps) and 512 kbps", listOf(4, 512_000, DashConfig.FULL_FRAME), listOf(back.ceilingFps, back.bitrateBps, back.frame))
         assertEquals("only the picture moved", chosen.copy(frame = DashConfig.FULL_FRAME), back)
     }
 
     @Test
     fun `the fall back keeps the bitrate`() {
         val kept = VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false).sanitized(true))
-        assertEquals(400_000, kept.bitrateBps)
+        assertEquals(512_000, kept.bitrateBps)
         val back = kept.atFullFrame()
-        assertEquals(400_000, back.bitrateBps)
+        assertEquals(512_000, back.bitrateBps)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.reau.app.card
 
+import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import com.reau.app.card.motion.MotionCut
 import com.reau.app.card.motion.MotionDecoder
@@ -46,7 +47,7 @@ class WallpaperStore(
     /** Reads a moving picture (null: everything is a still photo). */
     private val decoder: MotionDecoder? = null,
     /** The room left where the copy is kept. */
-    private val freeBytes: () -> Long = { dir.usableSpace },
+    private val freeBytes: () -> Long = { freeOn(dir) },
 ) {
     interface Imaging {
         /** What was read of the source and kept: its [mime] type, its size and the size kept. */
@@ -566,3 +567,7 @@ private fun copyUpTo(from: InputStream, out: OutputStream): Long {
         out.write(buffer, 0, n)
     }
 }
+
+// The room really free: the copy must not make the system throw away other apps' caches.
+@SuppressLint("UsableSpace")
+private fun freeOn(dir: File): Long = dir.usableSpace
