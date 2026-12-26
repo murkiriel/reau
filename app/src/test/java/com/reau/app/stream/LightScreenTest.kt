@@ -1,6 +1,8 @@
 package com.reau.app.stream
 
 import com.reau.app.dash.DashConfig
+import com.reau.app.settings.REauSettings
+import com.reau.app.settings.VideoPace
 import com.reau.app.stream.StreamGovernor.Action
 import com.reau.app.video.DashCompositor
 import org.junit.Assert.assertEquals
@@ -40,15 +42,11 @@ class LightScreenTest {
     }
 
     @Test
-    fun `outside the navigation the pace is 6 whatever is asked above it, and the heat takes it down by its own steps only`() {
-        assertEquals(6, LightScreen.fps(light = 6, thermalStatus = 0))
-        assertEquals(6, LightScreen.fps(light = 6, thermalStatus = 1))
-        assertEquals("asked for more, it stays at 6", 6, LightScreen.fps(light = 8, thermalStatus = 0))
-        assertEquals(6, LightScreen.fps(light = 30, thermalStatus = -1))
-        for (status in 2..6) {
-            assertEquals("thermal $status", ThermalCeiling.capFor(status, 6), LightScreen.fps(light = 6, thermalStatus = status))
-            assertEquals(4, LightScreen.fps(light = 12, thermalStatus = status))
-        }
+    fun `outside the navigation the pace is 6 whatever is asked above it`() {
+        assertEquals(6, LightScreen.fps(light = 6))
+        assertEquals("asked for more, it stays at 6", 6, LightScreen.fps(light = 8))
+        assertEquals(6, LightScreen.fps(light = 30))
+        assertEquals("what the heat of the start left of it", 4, LightScreen.fps(light = 4))
     }
 
     // ── in the governor ────────────────────────────────────────────────────────────────────────────────────
@@ -76,7 +74,7 @@ class LightScreenTest {
             StreamGovernor.Poll(
                 nowMs = nowMs, compositor = DashCompositor.Stats(frames * 2, frames, 0, 0L), framesOut = frames, bytesOut = 1_000L * frames,
                 lateFrames = 0, encodeNs = 0L,
-                dashAcks = acks, firstFrameConfirmed = confirmed, thermalOk = !hot, thermalStatus = if (hot) 2 else 0, lightScreen = light, navSample = navSample,
+                dashAcks = acks, firstFrameConfirmed = confirmed, thermalOk = !hot, lightScreen = light, navSample = navSample,
             ),
         )
     }
@@ -132,20 +130,59 @@ class LightScreenTest {
     }
 
     @Test
-    fun `a hot phone on the menu runs at what the heat allows of 6, at profile A's bitrate and never at profile B's pace`() {
+    fun `a phone that heats up with the stream on the air keeps the menu at 6, at profile A's bitrate and never at profile B's pace`() {
         val g = StreamGovernor(6, lightScreenFps = 6, profileBBitrateBps = 256_000, bitrateCeilingBps = 512_000).also { it.start(nowMs) }
         repeat(41) { g.poll(light = false, navSample = far(1_200)) }
         val down = g.poll(light = false, navSample = far(1_450))
         assertEquals(listOf(256_000), down.filterIsInstance<Action.SetBitrate>().map { it.bps })
         val menu = g.poll(light = true, hot = true, navSample = far(1_450))
-        assertEquals(4, g.fps)
+        assertEquals(6, g.fps)
         assertEquals("profile B is still 3 fps", 3, g.profileFps)
         assertEquals(listOf(512_000), menu.filterIsInstance<Action.SetBitrate>().map { it.bps })
-        assertTrue(menu.filterIsInstance<Action.Log>().any { "light screen: pace up to 4 fps" in it.line && "held by the heat" in it.line })
-        g.poll(light = true, navSample = far(1_450))
-        assertEquals("cool again, 6", 6, g.fps)
-        g.poll(light = true, hot = true, navSample = far(1_450))
-        assertEquals(4, g.fps)
+        assertTrue(menu.filterIsInstance<Action.Log>().any { "light screen: pace up to 6 fps" in it.line })
+        repeat(8) { g.poll(light = true, hot = true, navSample = far(1_450)) }
+        assertEquals(6, g.fps)
+    }
+
+    @Test
+    fun `the heat at the start of the stream holds the menu as it holds profile A, and no heat after it moves either`() {
+        for (pace in VideoPace.entries) for (status in 0..6) {
+            val settings = VideoLoop.Settings().withRider(REauSettings(videoPace = pace).sanitized(debugBuild = false))
+            val g = VideoLoop.governorFor(settings, status).also { it.start(nowMs) }
+            val a = ThermalCeiling.capFor(status, pace.fullFps)
+            val menu = if (status >= 2) 4 else 6
+            g.poll(light = false)
+            assertEquals("$pace $status: the map", a, g.fps)
+            g.poll(light = true, hot = true)
+            assertEquals("$pace $status: the menu", menu, g.fps)
+            assertTrue("never under profile A", g.fps >= g.profileFps)
+        }
+        val reau = REauSettings(videoPace = VideoPace.REAU).sanitized(debugBuild = false)
+        val off = VideoLoop.governorFor(VideoLoop.Settings().withRider(reau).copy(lightScreenFps = 0), 0)
+        off.start(nowMs)
+        off.poll(light = false)
+        off.poll(light = true)
+        assertEquals("off stays off: the menu is the profile's 6, not the least pace", 6, off.fps)
+    }
+
+    @Test
+    fun `the keyframe is every second on the map and on the menu, in both paces, started cool or hot`() {
+        for (pace in VideoPace.entries) for (status in listOf(0, 2, 3)) {
+            val g = VideoLoop.governorFor(VideoLoop.Settings().withRider(REauSettings(videoPace = pace).sanitized(debugBuild = false)), status).also { it.start(nowMs) }
+            val stretched = pace == VideoPace.ORIGINAL && status == 0
+            assertEquals("$pace $status", if (stretched) 6 else g.encoderFps, g.gopFps)
+            assertEquals("$pace $status", if (stretched) 2 else 1, g.encoderKeyframeSec)
+            for (light in listOf(false, true)) {
+                repeat(8) { g.poll(light = light, frames = 1) }
+                // A keyframe a second: asked by the clock (ten polls are 2.5 s) where the encoder's own count is not for the pace, else left to the encoder.
+                val asked = (1..40).flatMap { g.poll(light = light) }.filterIsInstance<Action.RequestSync>()
+                if (DashLogic.paceSyncNeeded(g.fps, g.encoderFps, g.gopFps)) {
+                    assertTrue("$pace $status light=$light: $asked", asked.size in 9..10)
+                } else {
+                    assertTrue("$pace $status light=$light: $asked", asked.isEmpty())
+                }
+            }
+        }
     }
 
     @Test
@@ -194,7 +231,7 @@ class LightScreenTest {
 
     @Test
     fun `the heat is judged against the profile's pace, never the faster one that the menu raised`() {
-        // The window's thermal flag is judged against profileFps, the profile's own pace: the menu's pace has its own steps under the heat ([LightScreen.fps]).
+        // The window's thermal flag is judged against profileFps, the profile's own pace: the menu's pace took the heat at the start of the stream ([VideoLoop.governorFor]).
         val g = inProfileB()
         g.poll(light = true, navSample = far(1_450))
         assertEquals(6, g.fps)
@@ -202,7 +239,6 @@ class LightScreenTest {
         assertTrue(com.reau.app.stream.ThermalCeiling.allows(status = 0, fps = g.profileFps, ceiling = 6))
         assertFalse("a moderate heat allows 4 of 6, not the 6 of the menu", com.reau.app.stream.ThermalCeiling.allows(status = 2, fps = g.fps, ceiling = 6))
         assertTrue(java.io.File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText().contains("ThermalCeiling.allows(status, g.profileFps, settings.ceilingFps)"))
-        assertTrue("the loop hands each poll's status to the governor", java.io.File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText().contains("thermalStatus = status,\n"))
     }
 
     @Test

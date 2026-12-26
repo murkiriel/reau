@@ -43,7 +43,7 @@ import kotlin.math.roundToInt
  *
  * A hot phone streams under a lower ceiling ([ThermalCeiling]): [thermalStatus] (PowerManager's) is read at
  * the start and at every poll. At the app's ceiling of 6 or below the start sets the pace of the whole stream and nothing lowers it afterwards:
- * from 'moderate' on the heat puts out the burst after a touch and lowers the pace of the light screens (by the steps of [ThermalCeiling] over 6, [LightScreen]), and a window whose profile ran above what
+ * the heat of the start also sets the pace of the light screens (by the steps of [ThermalCeiling] over 6, [LightScreen]), as it does profile A's; from 'moderate' on the heat puts out the burst after a touch, and a window whose profile ran above what
  * the status allows says `thermal=HOT`.
  * Each change of status is logged.
  *
@@ -639,12 +639,11 @@ internal class VideoLoop(
                         thermalOk = ThermalCeiling.allows(status, g.profileFps, settings.ceilingFps),
                         link = runCatching { link() }.getOrNull(),
                         navSample = runCatching { navSample() }.getOrNull(),
-                        // The heat is not asked here: it lowers the light screens' pace in the governor ([LightScreen]), by the status below.
+                        // The heat is not asked here: the light screens' pace took its status at the start ([governorFor]), as profile A's did.
                         lightScreen = lightScreenOn(settings.lightScreenFps, lightScreen),
                         encode = timed?.latency ?: StageStats.EMPTY,
                         fpsTest = testRate,
                         fpsTestAsked = asked,
-                        thermalStatus = status,
                         keyframeCapFactor = keyframeCap.takeIf { it.enabled }?.factor,
                     ).withOutputMeasured(),
                 ),
@@ -817,12 +816,16 @@ internal class VideoLoop(
         /** Whether the encoder has failed for long enough to be rebuilt. */
         internal fun rebuildDue(failedPolls: Int): Boolean = failedPolls >= REBUILD_AFTER_FAILED_POLLS
 
-        /** The governor of a stream made with [settings] that starts at the thermal [status]: the heat lowers the ceiling here, once. */
+        /**
+         * The governor of a stream made with [settings] that starts at the thermal [status]: the heat lowers the ceiling and the light screens' pace here, once, so a screen that is not the navigation's is
+         * never under profile A. A light screens' pace of 0 (off) stays 0: [ThermalCeiling.capFor] would raise it to the least pace.
+         */
         internal fun governorFor(settings: Settings, status: Int): StreamGovernor {
             return StreamGovernor(
                 ThermalCeiling.capFor(status, settings.ceilingFps),
                 settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec,
-                lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,
+                lightScreenFps = if (settings.lightScreenFps > 0) ThermalCeiling.capFor(status, settings.lightScreenFps) else 0,
+                profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,
                 navProfiles = !settings.movingWallpaper,
             )
         }

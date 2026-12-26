@@ -191,7 +191,6 @@ internal class GovernorBench(
                 link = LinkSample(scene.route?.kmh, WIFI_DBM, WIFI_MBPS),
                 navSample = scene.route?.let { StreamGovernor.NavSample(it.switchesOn, it.switchesOn, it.meters, it.kmh, NavProfileMode.PESSIMISTA) },
                 lightScreen = VideoLoop.lightScreenOn(config.lightScreenFps) { scene.menu },
-                thermalStatus = scene.thermalStatus,
             ),
         )
         obey(actions)

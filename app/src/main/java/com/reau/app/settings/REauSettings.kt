@@ -674,7 +674,7 @@ data class REauSettings(
         val DEFAULT_VIDEO_PACE: VideoPace = VideoPace.ORIGINAL
 
         /**
-         * While Android Auto's app menu or another app is in front, the pace to the dash is [VideoPace.lightScreenFps], 6 fps in either [pace], under what the phone's heat allows; the navigation alone
+         * While Android Auto's app menu or another app is in front, the pace to the dash is [VideoPace.lightScreenFps], 6 fps in either [pace] (less on a phone that is hot as the stream starts, like profile A); the navigation alone
          * follows the profiles ([com.reau.app.stream.LightScreen]). Always, in a debug build and in a release (28/10/2026: it was a debug switch, now it has none).
          */
         fun lightScreenFps(pace: VideoPace = DEFAULT_VIDEO_PACE): Int = pace.lightScreenFps

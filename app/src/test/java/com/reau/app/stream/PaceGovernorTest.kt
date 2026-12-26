@@ -195,8 +195,8 @@ class PaceGovernorTest {
             g.reduce(light = true)
             assertEquals("asked $asked on B", 6, g.fps)
         }
-        assertEquals(6, LightScreen.fps(light = 8, thermalStatus = 0))
-        assertEquals(6, LightScreen.fps(light = 12, thermalStatus = 0))
+        assertEquals(6, LightScreen.fps(light = 8))
+        assertEquals(6, LightScreen.fps(light = 12))
     }
 
     @Test

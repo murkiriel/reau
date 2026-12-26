@@ -131,7 +131,7 @@ class FixedVideoStoreTest {
     fun `the loop hands the fixed values to the governor it builds, and builds the encoder with the governor's rate`() {
         val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
         val start = loop.substringAfter("return StreamGovernor(").substringBefore("\n        }")
-        assertTrue(start, start.contains("lightScreenFps = settings.lightScreenFps"))
+        assertTrue(start, start.contains("lightScreenFps = if (settings.lightScreenFps > 0) ThermalCeiling.capFor(status, settings.lightScreenFps) else 0,"))
         assertFalse(start, start.contains("manual") || start.contains("reserve") || start.contains("reducedBitrateBps"))
         assertTrue(loop.contains("buildEncoder(out, g.encoderFps, g.activeBitrateBps, g.encoderKeyframeSec)"))
         assertTrue(loop.contains("frame = rider.frameSize,"))

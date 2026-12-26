@@ -14,31 +14,21 @@
    1250  stats=7.0fps/360kbps
    2250  stats=6.0fps/320kbps
 # status 2 (moderate)
-   3250  pace=250/500
-         stats=6.0fps/320kbps
-         reads: fps=4 profileFps=6 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
-   4250  stats=4.0fps/240kbps
-   4750  sync=pace
-   5250  stats=4.0fps/240kbps
-   5500  log: video fps target=4 sent=5.2 (26frames/5.0s) composed=5.2 kbps=272 set=400k frame=6538B source=26 drawn=26 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=HOT speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=2[stream start:1,pace:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=26(5.2/s) idr/s=0.80[encoder:3,asked:1] keygap_max=1500
-   6000  sync=pace
+   3250  stats=6.0fps/320kbps
+   4250  stats=6.0fps/320kbps
+   5250  stats=6.0fps/320kbps
+   5500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=400k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=HOT speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=1[stream start:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1000
 # status 3 (severe)
-   6250  stats=4.0fps/240kbps
-   7250  sync=pace
-         stats=4.0fps/160kbps
-   8250  stats=4.0fps/240kbps
-   8500  sync=pace
+   6250  stats=6.0fps/320kbps
+   7250  stats=6.0fps/320kbps
+   8250  stats=6.0fps/320kbps
 # status 4 (critical)
-   9250  stats=4.0fps/240kbps
-   9750  sync=pace
-  10250  stats=4.0fps/240kbps
-  10500  log: video fps target=4 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=400k frame=7000B source=20 drawn=20 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=HOT speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=20(4.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1250
-  11000  sync=pace
-  11250  stats=4.0fps/240kbps
+   9250  stats=6.0fps/320kbps
+  10250  stats=6.0fps/320kbps
+  10500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=400k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=HOT speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1000
+  11250  stats=6.0fps/320kbps
 # status 1 (light)
-  12250  pace=167/334
-         stats=4.0fps/160kbps
-         reads: fps=6 profileFps=6 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
+  12250  stats=6.0fps/320kbps
   13250  stats=6.0fps/320kbps
   14250  stats=6.0fps/320kbps
   15000  end, 60 polls
@@ -55,31 +45,21 @@
    1250  stats=7.0fps/360kbps
    2250  stats=6.0fps/320kbps
 # status 2 (moderate)
-   3250  pace=250/500
-         stats=6.0fps/320kbps
-         reads: fps=4 profileFps=6 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
-   4250  stats=4.0fps/240kbps
-   4750  sync=pace
-   5250  stats=4.0fps/240kbps
-   5500  log: video fps target=4 sent=5.2 (26frames/5.0s) composed=5.2 kbps=272 set=300k frame=6538B source=26 drawn=26 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=HOT speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=2[stream start:1,pace:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=26(5.2/s) idr/s=0.80[encoder:3,asked:1] keygap_max=1500
-   6000  sync=pace
+   3250  stats=6.0fps/320kbps
+   4250  stats=6.0fps/320kbps
+   5250  stats=6.0fps/320kbps
+   5500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=300k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=HOT speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=1[stream start:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1000
 # status 3 (severe)
-   6250  stats=4.0fps/240kbps
-   7250  sync=pace
-         stats=4.0fps/160kbps
-   8250  stats=4.0fps/240kbps
-   8500  sync=pace
+   6250  stats=6.0fps/320kbps
+   7250  stats=6.0fps/320kbps
+   8250  stats=6.0fps/320kbps
 # status 4 (critical)
-   9250  stats=4.0fps/240kbps
-   9750  sync=pace
-  10250  stats=4.0fps/240kbps
-  10500  log: video fps target=4 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=300k frame=7000B source=20 drawn=20 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=HOT speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=20(4.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1250
-  11000  sync=pace
-  11250  stats=4.0fps/240kbps
+   9250  stats=6.0fps/320kbps
+  10250  stats=6.0fps/320kbps
+  10500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=300k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=HOT speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1000
+  11250  stats=6.0fps/320kbps
 # status 1 (light)
-  12250  pace=167/334
-         stats=4.0fps/160kbps
-         reads: fps=6 profileFps=6 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
+  12250  stats=6.0fps/320kbps
   13250  stats=6.0fps/320kbps
   14250  stats=6.0fps/320kbps
   15000  end, 60 polls

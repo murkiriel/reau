@@ -39,10 +39,6 @@ MUTATIONS = [
      "} else if (on && nowMs >= holdUntilMs) {", "} else if (on) {", ["LightScreenTest"]),
     ("StreamGovernor: o menu sobe o ritmo antes do primeiro quadro confirmado", MAIN + "stream/StreamGovernor.kt",
      "val light = p.lightScreen && p.firstFrameConfirmed", "val light = p.lightScreen", ["LightScreenTest"]),
-    ("LightScreen: o calor não baixa o ritmo fora da navegação", MAIN + "stream/LightScreen.kt",
-     "ThermalCeiling.capFor(thermalStatus, minOf(light, DashConfig.PROFILE_FULL_FPS))", "minOf(light, DashConfig.PROFILE_FULL_FPS)", ["LightScreenTest"]),
-    ("26/12 Fora da navegação: o celular quente cai no perfil B", MAIN + "stream/StreamGovernor.kt",
-     "lightOn = lightScreen.update(light, p.nowMs)", "lightOn = lightScreen.update(light && p.thermalStatus < 2, p.nowMs)", ["LightScreenTest"]),
     ("26/12 Fora da navegação: o bitrate de B vale no menu", MAIN + "stream/StreamGovernor.kt",
      "if (paceKind() == PaceBitrateLog.Kind.B) profileBBps else activeBitrateBps", "if (profileFps < fullFps) profileBBps else activeBitrateBps", ["LightScreenTest"]),
     ("26/12 Fora da navegação: o Original fica em 4", MAIN + "settings/SettingsModels.kt",
@@ -6121,9 +6117,9 @@ MUTATIONS += [
     ("P32G governador: o laço não tem o B na linha do rótulo", MAIN + "stream/StreamGovernor.kt",
      "navTier == QualityTier.REDUCED -> PaceBitrateLog.Kind.B", "navTier == QualityTier.REDUCED -> PaceBitrateLog.Kind.A", ["PaceGovernorTest"]),
     ("P32G telas leves: o ritmo passa dos 6 fps", MAIN + "stream/LightScreen.kt",
-     "minOf(light, DashConfig.PROFILE_FULL_FPS))", "light)", ["LightScreenTest", "PaceGovernorTest"]),
+     "minOf(light, DashConfig.PROFILE_FULL_FPS)", "light", ["LightScreenTest", "PaceGovernorTest"]),
     ("P32G telas leves: o teto é de 8 fps", MAIN + "stream/LightScreen.kt",
-     "minOf(light, DashConfig.PROFILE_FULL_FPS))", "minOf(light, DashConfig.PROFILE_FULL_FPS + 2))", ["LightScreenTest", "PaceGovernorTest"]),
+     "minOf(light, DashConfig.PROFILE_FULL_FPS)", "minOf(light, DashConfig.PROFILE_FULL_FPS + 2)", ["LightScreenTest", "PaceGovernorTest"]),
     ("P32G constantes: o perfil A passa a 8 fps", MAIN + "dash/DashConfig.kt",
      "const val PROFILE_FULL_FPS = 6", "const val PROFILE_FULL_FPS = 8", ["FixedProfilesTest", "FixedVideoStoreTest"]),
     ("P32G constantes: o perfil A volta a 4 fps", MAIN + "dash/DashConfig.kt",
@@ -6159,7 +6155,7 @@ MUTATIONS += [
     ("P32G registro: a linha dos ajustes esquece a imagem", MAIN + "settings/SettingsInUse.kt",
      '"videoFrame",\n', '\n', ["SettingsInUseTest", "FixedVideoStoreTest"]),
     ("P32G laço: o laço não leva as telas leves ao governador", MAIN + "stream/VideoLoop.kt",
-     "                lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,\n", "                profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,\n", ["FixedVideoStoreTest", "LightScreenTest"]),
+     "                lightScreenFps = if (settings.lightScreenFps > 0) ThermalCeiling.capFor(status, settings.lightScreenFps) else 0,\n", "", ["FixedVideoStoreTest", "LightScreenTest"]),
     ("P32G laço: a configuração do laço não leva a imagem do ajuste", MAIN + "stream/VideoLoop.kt",
      "            frame = rider.frameSize,\n", "            frame = DashConfig.FULL_FRAME,\n", ["FixedVideoStoreTest", "PictureSizeTest"]),
     ("P32G laço: a linha de início usa a carga de 6 fps", MAIN + "stream/VideoLoop.kt",
@@ -6284,8 +6280,8 @@ MUTATIONS += [
     ("P32T ritmo: o ritmo do teste é ignorado e o perfil manda", MAIN + "stream/StreamGovernor.kt",
      "val fps: Int get() = testFps ?: if (lightOn)", "val fps: Int get() = if (lightOn)", ["FpsTestCardGovernorTest"]),
     ("P32T ritmo: a tela leve vence o ritmo do teste", MAIN + "stream/StreamGovernor.kt",
-     "val fps: Int get() = testFps ?: if (lightOn) LightScreen.fps(lightScreenFps, thermalStatus) else profileFps",
-     "val fps: Int get() = if (lightOn) LightScreen.fps(lightScreenFps, thermalStatus) else testFps ?: profileFps", ["FpsTestCardGovernorTest"]),
+     "val fps: Int get() = testFps ?: if (lightOn) LightScreen.fps(lightScreenFps) else profileFps",
+     "val fps: Int get() = if (lightOn) LightScreen.fps(lightScreenFps) else testFps ?: profileFps", ["FpsTestCardGovernorTest"]),
     ("P32T ritmo: o ritmo do teste acima do codificador não alonga o intervalo do quadro-chave", MAIN + "stream/StreamGovernor.kt",
      "else encoderFps, testFps ?: 0)", "else encoderFps, 0)", ["FpsTestCardGovernorTest"]),
     ("P32T ritmo: o teste volta ao ritmo do perfil sem pedir o codificador de antes", MAIN + "stream/StreamGovernor.kt",
@@ -7774,7 +7770,7 @@ MUTATIONS += [
      'const val STRONG_REDUCED_BPS = 256_000', 'const val STRONG_REDUCED_BPS = 250_000',
      ["LighterProfileBTest"]),
     ("perfilB/0.4.1 VideoLoop: o governador não recebe o bitrate do B", MAIN + "stream/VideoLoop.kt",
-     "lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps,", "lightScreenFps = settings.lightScreenFps,", ["LighterProfileBTest"]),
+     "                profileBBitrateBps = settings.profileBBps, reducedFpsOverride", "                reducedFpsOverride", ["LighterProfileBTest"]),
     ("perfilB/0.4.1 StreamGovernor: a mudança de bitrate do B nunca é pedida", MAIN + "stream/StreamGovernor.kt",
      "        actions += bitrateChange()\n", "", ["LighterProfileBTest"]),
     ("perfilB/0.4.1 StreamGovernor: a tela leve dentro do B fica com o bitrate do B", MAIN + "stream/StreamGovernor.kt",
@@ -21791,11 +21787,6 @@ MUTATIONS += [
      '<string name="notif_text_card">Picture, video or GIF, no Android Auto</string>', '<string name="notif_text_card">Still image, no Android Auto</string>', ["CardWordsTest"]),
 ]
 
-# O laço entrega o estado do calor a cada volta: o ritmo das telas que não são a navegação desce por ele.
-MUTATIONS += [
-    ("Calor: o laço não entrega o status", MAIN + "stream/VideoLoop.kt", "                        thermalStatus = status,\n", "", ["LightScreenTest"]),
-]
-
 # Review of 26/12/2026 (wallpaper): the slides' clock with nothing showing.
 MUTATIONS += [
     ("051R Slides: com o painel fora a espera repete o resto parado", MAIN + "card/WallpaperSlides.kt",
@@ -21858,6 +21849,15 @@ MUTATIONS += [
     ("051W Movimento: o pacote antigo é recusado", MAIN + "card/motion/MotionPack.kt", "n in 1..MotionLimits.MAX_READ_FRAMES", "n in 1..MotionLimits.MAX_FRAMES", ["MotionPackTest"]),
     ("051W Movimento: o pacote antigo toca na velocidade errada", _MP, "val due = shownMs / stepMs * stepMs / frameMs", "val due = shownMs / stepMs", ["WallpaperMovieTest"]),
     ("051W Movimento: o pacote antigo é lido imagem por imagem", _MP, "val stepMs = maxOf(frameMs, MotionLimits.FRAME_MS.toLong())", "val stepMs = frameMs", ["WallpaperMovieTest"]),
+]
+
+# Fora da navegação o calor vale como no perfil A: só o do início do fluxo (26/12/2026).
+_CI = "                lightScreenFps = if (settings.lightScreenFps > 0) ThermalCeiling.capFor(status, settings.lightScreenFps) else 0,"
+MUTATIONS += [
+    ("051C Calor no início: o menu ignora a partida quente", MAIN + "stream/VideoLoop.kt", _CI, "                lightScreenFps = settings.lightScreenFps,", ["LightScreenTest"]),
+    ("051C Calor no início: o desligado vira o ritmo mínimo", MAIN + "stream/VideoLoop.kt", _CI, "                lightScreenFps = ThermalCeiling.capFor(status, settings.lightScreenFps),", ["LightScreenTest"]),
+    ("051C Calor no meio do fluxo: derruba o menu", MAIN + "stream/StreamGovernor.kt",
+     "lightOn = lightScreen.update(light, p.nowMs)", "lightOn = lightScreen.update(light && p.thermalOk, p.nowMs)", ["LightScreenTest"]),
 ]
 
 if __name__ == "__main__":
