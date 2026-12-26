@@ -75,7 +75,7 @@ class MovingWallpaperIsWiredTest {
             assertTrue(start, body.indexOf("movie.stop()") in 0 until body.indexOf(draw))
         }
         val follow = live.between("private fun followMovie(id: String?, tryIndex: Int) {", "\n    }\n")
-        assertTrue(follow, "tryIndex != 0" in follow && "REauSettings.OWN_CARD" in follow && "hasMotion()) movie.play(id)" in follow)
+        assertTrue(follow, "tryIndex != 0" in follow && "REauSettings.OWN_CARD" in follow && "movie.play(id)" in follow && "slideshow.restart()" in follow)
         assertTrue("showing = { loops.loop != null }" in live)
         assertTrue("draw = { picture, turn -> compositor.inputSurface.takeIf { started }?.let { drawCard(it, picture, turn) } }" in live)
         assertTrue("\"wallpaper movie\" to { movie.stop() }," in live)
@@ -84,9 +84,12 @@ class MovingWallpaperIsWiredTest {
 
     @Test
     fun `the picker takes pictures and videos, the file picker the rest, and the screen shows the conversion`() {
+        val pickers = source("ui/WallpaperPickers.kt")
+        assertTrue("PickVisualMedia.ImageAndVideo" in pickers)
+        assertTrue("ActivityResultContracts.OpenDocument()" in pickers && "pickDocument.launch(WallpaperPick.FILE_TYPES)" in pickers)
         val activity = source("MainActivity.kt")
-        assertTrue("PickVisualMedia.ImageAndVideo" in activity)
-        assertTrue("ActivityResultContracts.OpenDocument()" in activity && "pickCardFile.launch(com.reau.app.card.WallpaperPick.FILE_TYPES)" in activity)
+        assertTrue("WallpaperPickers(this) { wallpaperIntake.pick(it) }" in activity)
+        for (wire in listOf("cardPickers::photo", "cardPickers::file", "wallpaperIntake::confirmCut", "wallpaperIntake::discardCut")) assertTrue(wire, wire in activity)
         for (type in listOf("\"image/*\"", "\"video/*\"", "\"application/x-matroska\"", "\"video/x-msvideo\"", "\"application/octet-stream\"")) {
             assertTrue(type, type in source("card/WallpaperPick.kt"))
         }
@@ -95,5 +98,35 @@ class MovingWallpaperIsWiredTest {
         assertTrue("ValueAnimator.areAnimatorsEnabled()" in screen && "repeatOnLifecycle(Lifecycle.State.STARTED)" in screen)
         assertTrue("if (moving) VideoBadge(" in source("ui/WallpaperGalleryRow.kt"))
         assertTrue("decoder = MotionReaders" in source("card/WallpaperImaging.kt"))
+    }
+
+    @Test
+    fun `a video chosen opens its cut, with the editor's pieces, and a moving picture is not adjusted afterwards`() {
+        val screen = source("ui/WallpaperScreen.kt")
+        assertTrue("if (cutting != null) return WallpaperCutScreen(cutting, actions)" in screen)
+        assertTrue(".takeIf { looked != null && !moving }" in screen)
+        val cut = source("ui/WallpaperCutScreen.kt")
+        for (piece in listOf("PhotoWindow(", "FitRow(", "ZoomRow(", "WallpaperTransform.turned(", "RangeSlider(", "movedTo(", "BackHandler(onBack = actions.onCutDiscard)")) {
+            assertTrue(piece, piece in cut)
+        }
+        assertTrue("it opens covering the frame", "fitted(params, WallpaperFit.COVER" in cut)
+        assertTrue("actions.onCutConfirm(choice.trim.cut(), it)" in cut)
+    }
+
+    @Test
+    fun `with a movement marked the compositor's input is the video's size, one to one, and with none the dash's frame as always`() {
+        val input = live.between("private fun followCardInput() {", "private fun markedMotionFps()")
+        assertTrue(input, "if (motionFps != null) setup.video.frame else com.reau.app.dash.DashConfig.FULL_FRAME" in input)
+        assertTrue(input, "compositor.setSource(input.width, input.height)" in input)
+        assertTrue(input, "if (motionFps != null && area == com.reau.app.dash.DashConfig.VIDEO_FRAME) WHOLE_VIDEO else WHOLE_FRAME" in input)
+        assertTrue("the start is as it was", "compositor.start(DashGlass.FRAME_W, DashGlass.FRAME_H, setup.video.frame) && compositor.setMapping(WHOLE_FRAME)" in live)
+        assertTrue("black past a still picture on the larger input", "if (!moving && canvas.width > DashGlass.FRAME_W) canvas.drawColor(android.graphics.Color.BLACK)" in live)
+        assertTrue("if (setup.card != null && started && motionFps != null) fitCardInput(used)" in live)
+    }
+
+    @Test
+    fun `in the dash's own area the video's picture is cut, not stretched`() {
+        // The top left 526x300 of the 528x304 input on the 526x300 area: source and destination are one and the same size.
+        assertTrue("RectPx(0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H).let { FrameFit.Mapping(it, it) }" in live)
     }
 }

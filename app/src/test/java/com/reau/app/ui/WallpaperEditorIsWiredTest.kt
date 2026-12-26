@@ -59,7 +59,7 @@ class WallpaperEditorIsWiredTest {
 
     @Test
     fun `the wallpaper's screen opens the editor for the picture looked at, and show the gallery with the marks and the interval`() {
-        assertTrue(screen, "settingsActions.onAdjustCard" in screen && ".takeIf { looked != null }" in screen)
+        assertTrue(screen, "settingsActions.onAdjustCard" in screen && ".takeIf { looked != null && !moving }" in screen)
         assertTrue("only the rider's own picture is removed", ".takeIf { looked != null && WallpaperGalleryState.isUserId(looked) }" in screen)
         assertTrue(screen, "WallpaperGalleryRow(shown, gallery, settingsActions.onGalleryLook, settingsActions.onGalleryMark)" in screen)
         assertTrue("the interval is asked only with two or more marked", "takeIf { it.marked.size >= 2 }" in screen && "SlideIntervalRow(" in screen)
@@ -169,7 +169,7 @@ class WallpaperEditorIsWiredTest {
     @Test
     fun `the shortcuts row and the touch of one are the transform's, which is tested as behavior`() {
         // What is marked and what a touch leaves is in WallpaperTransformTest (fitMarks, touched); here only that the screen takes both from it and keeps the touch across a turn of the phone.
-        val row = editor.substringAfter("private fun FitRow(").substringBefore("@Composable")
+        val row = editor.substringAfter("internal fun FitRow(").substringBefore("@Composable")
         assertTrue(row, "WallpaperTransform.fitMarks(params, pw, ph, picked)" in row && "onFit(fit)" in row)
         assertTrue("the touch is the transform's, kept by the screen", "WallpaperTransform.touched(params, fit, pw, ph)" in editor && "picked = touch.picked" in editor)
         assertTrue("the touch is kept by the screen", "var picked by rememberSaveable(stateSaver = FitSaver) { mutableStateOf<WallpaperFit?>(null) }" in editor)

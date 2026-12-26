@@ -36,7 +36,7 @@ class WallpaperMovieTest {
 
     private fun movie(file: File?) = WallpaperMovie<String>(
         CoroutineScope(Dispatchers.Unconfined),
-        source = { _, _ -> file },
+        source = { file },
         showing = { showing },
         decode = { bytes, _ -> String(bytes).also { if (it == failAt) error("damaged") } },
         draw = { picture, turn -> CardShow.drawIfCurrent(Any(), turn) { drawn += picture } },
@@ -113,6 +113,21 @@ class WallpaperMovieTest {
         assertEquals(listOf("p1"), drawn)
         assertEquals(1, warned.size)
         assertEquals(listOf("u1"), stills)
+    }
+
+    @Test
+    fun `while it moves it says how long a round takes, and a movement that failed or stopped says none`() {
+        val movie = movie(pack(5))
+        assertNull(movie.lapMs("u1"))
+        movie.play("u1")
+        assertEquals(500L, movie.lapMs("u1"))
+        assertNull("another picture's", movie.lapMs("u2"))
+        movie.stop()
+        assertNull(movie.lapMs("u1"))
+        failAt = "p1"
+        movie.play("u1")
+        step()
+        assertNull("it holds no slide back", movie.lapMs("u1"))
     }
 
     @Test

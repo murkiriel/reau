@@ -114,4 +114,33 @@ class WallpaperSlideshowTest {
         assertEquals("u2", show.tick(ids, interval, 10_000, showing = true))
         assertEquals(30_000L, show.leftMs(ids, interval))
     }
+
+    @Test
+    fun `a moving picture stays to the first end of a round at or after the interval`() {
+        assertEquals("a minute of video plays whole once", 60_000L, WallpaperSlideshow.dueMs(10_000L, 60_000L))
+        assertEquals("a short GIF goes round until the interval", 10_000L, WallpaperSlideshow.dueMs(10_000L, 2_000L))
+        assertEquals(12_000L, WallpaperSlideshow.dueMs(10_000L, 3_000L))
+        assertEquals("a photo changes at the interval", 10_000L, WallpaperSlideshow.dueMs(10_000L, null))
+        val slides = WallpaperSlideshow()
+        val ids = listOf("video", "photo")
+        val laps = { id: String -> 30_000L.takeIf { id == "video" } }
+        assertEquals("video", slides.tick(ids, 10_000L, 0L, true, laps))
+        assertEquals("video", slides.tick(ids, 10_000L, 29_999L, true, laps))
+        assertEquals(1L, slides.leftMs(ids, 10_000L, 30_000L))
+        assertEquals("photo", slides.tick(ids, 10_000L, 30_000L, true, laps))
+        assertEquals("photo", slides.tick(ids, 10_000L, 39_999L, true, laps))
+        assertEquals("video", slides.tick(ids, 10_000L, 40_000L, true, laps))
+        slides.tick(ids, 10_000L, 55_000L, true, laps)
+        slides.restart()
+        assertEquals("begun again, its round counts from there", "video", slides.tick(ids, 10_000L, 84_999L, true, laps))
+        assertEquals("photo", slides.tick(ids, 10_000L, 85_000L, true, laps))
+    }
+
+    @Test
+    fun `a video that failed does not hold the queue`() {
+        val slides = WallpaperSlideshow()
+        val ids = listOf("video", "photo")
+        slides.tick(ids, 10_000L, 0L, true) { null }
+        assertEquals("photo", slides.tick(ids, 10_000L, 10_000L, true) { null })
+    }
 }

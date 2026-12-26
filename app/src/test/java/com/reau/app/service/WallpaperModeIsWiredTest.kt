@@ -128,7 +128,7 @@ class WallpaperModeIsWiredTest {
     @Test
     fun `the slides' clock walks only with the video going out, starts after the first picture and asks for one keyframe at each change, after the draw, and for none of the editing's`() {
         val slides = live.between("// The slides of the wallpaper:", "// One picture at a time on the compositor")
-        assertTrue(slides, "slideshow.tick(ids, state.interval.ms, now, showing = loops.loop != null)" in slides)
+        assertTrue(slides, "slideshow.tick(ids, state.interval.ms, now, showing = loops.loop != null, lapMs = movie::lapMs)" in slides)
         val show = live.between("private fun showCard(card: () -> Bitmap) {", "/** One picture of the card on the compositor's input")
         val first = show.substringBefore("override fun redrawCard")
         assertTrue(first, "synchronized(slideLock) {\n                    val slide = currentSlide()\n                    drawnSlide = slide.id\n                    drawnRoad = road\n                    raiseNoted(slide, shown.problem)\n                }" in first)
@@ -154,7 +154,7 @@ class WallpaperModeIsWiredTest {
         assertTrue(loop, "slideshow.upcoming(now.ids)?.let { next -> runCatching { CardPainter.own(gallery.store(next)) } }" in loop)
         assertTrue(loop, "synchronized(slideLock) {" in loop)
         // What the pause is and which failure is said is behavior (WallpaperSlideLoopTest); here only that the loop asks it.
-        assertTrue("the loop sleeps until the gallery changes or ticks, as the pause says", "when (WallpaperSlideLoop.pauseAfter(now?.ids?.size, road = now?.road != null)) {" in loop && "UNTIL_GALLERY_CHANGES -> WallpaperChanges.version.first { it != seen }" in loop && "ONE_TICK -> delay(SLIDE_TICK_MS)" in loop)
+        assertTrue("the loop sleeps until the gallery changes or ticks, as the pause says", "when (WallpaperSlideLoop.pauseAfter(now?.ids?.size, road = now?.road != null)) {" in loop && "UNTIL_GALLERY_CHANGES -> WallpaperChanges.version.first { it != seen }" in loop && "ONE_TICK -> delay(now?.waitMs?.coerceIn(SLIDE_LAP_MIN_MS, SLIDE_TICK_MS) ?: SLIDE_TICK_MS)" in loop)
         assertTrue("a step that fails is said in the log, once while it lasts, and the clock goes on", "val now = runCatching { slideStep(gallery) }.onFailure {" in loop && "a step of the wallpaper's slides failed" in loop)
         assertTrue("the failure goes through the dedupe, and a step that went well ends it", "val told = slideFailures.told(" in loop && "if (told != null) RideDiagnostics.warn(" in loop && ".onSuccess { slideFailures.recovered() }" in loop)
         assertTrue("a slide is drawn only when the loop's rule says so", "WallpaperSlideLoop.needsDraw(it.id, drawnSlide)" in live)
