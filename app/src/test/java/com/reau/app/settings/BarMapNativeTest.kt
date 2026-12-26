@@ -1,7 +1,6 @@
 package com.reau.app.settings
 
 import com.reau.app.data.KeystoreBackedPrefsTest
-import com.reau.app.service.LiveTuning
 import com.reau.app.ui.advancedRows
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -9,46 +8,39 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** "Reconhecer o mapa pela barra do Android Auto": on by default and shown in every build. */
-class BarMapSettingTest {
-    private fun prefs(key: String = "barMapOn", stored: Boolean? = null) = KeystoreBackedPrefsTest.FakePrefs().also { p -> stored?.let { p.edit().putBoolean(key, it).apply() } }
+/**
+ * The map recognised by Android Auto's side bar is the app's own behaviour in every build (the owner's decision of 26/12/2026: the switch
+ * "Reconhecer o mapa pela barra do Android Auto" is gone). Whatever was stored for it is never read, and the next save removes it. It still acts only
+ * with Android Auto 18.3 or newer ([com.reau.app.video.BarChoiceTest]).
+ */
+class BarMapNativeTest {
+    private val keys = listOf("barMapOn", "bar_map")
 
     @Test
-    fun `starts on in both builds, and both keep the rider's choice`() {
-        for (debug in listOf(true, false)) {
-            assertTrue(SettingsStore(prefs(), debugBuild = debug).load().barMap)
-            assertTrue(REauSettings.defaultsOf(debugBuild = debug).barMap)
-            assertFalse(SettingsStore(prefs(stored = false), debugBuild = debug).load().barMap)
-            assertTrue(SettingsStore(prefs(stored = true), debugBuild = debug).load().barMap)
-            val saved = prefs()
-            SettingsStore(saved, debugBuild = debug).save(REauSettings(barMap = false))
-            assertEquals(false, saved.map["barMapOn"])
-        }
-        assertTrue(REauSettings(barMap = true).barMapInUse())
-        assertFalse(REauSettings(barMap = false).barMapInUse())
-        StoredKey.assertKeptUnder("barMapOn", { REauSettings(barMap = it) }, { it.barMap })
-    }
-
-    @Test
-    fun `what the old key stored, off by every save of a build where nobody chose, is not read`() {
-        for (debug in listOf(true, false)) {
-            val old = prefs("bar_map", false)
-            val loaded = SettingsStore(old, debugBuild = debug).load()
-            assertTrue(loaded.barMap)
-            SettingsStore(old, debugBuild = debug).save(loaded)
-            assertEquals(true, old.map["barMapOn"])
+    fun `whoever had it off has it on, and the next save removes both names`() {
+        for (debug in listOf(false, true)) {
+            val prefs = KeystoreBackedPrefsTest.FakePrefs()
+            keys.forEach { prefs.edit().putBoolean(it, false).apply() }
+            val store = SettingsStore(prefs, debugBuild = debug)
+            val loaded = store.load()
+            assertEquals("what was stored for it says nothing", SettingsStore(KeystoreBackedPrefsTest.FakePrefs(), debugBuild = debug).load(), loaded)
+            store.save(loaded)
+            for (key in keys) assertFalse(key, prefs.map.containsKey(key))
         }
     }
 
     @Test
-    fun `its row is in every build, right under the crop's, and the ride log says it`() {
-        for (debug in listOf(true, false)) assertEquals("bar_map", advancedRows(REauSettings(), {}, debugBuild = debug)[3].tag)
-        assertTrue("barMap=true" in SettingsInUse.line(REauSettings()))
-    }
-
-    @Test
-    fun `a running projection takes a change at once, with nothing else redone`() {
-        assertEquals(setOf(LiveTuning.Step.BAR_MAP), LiveTuning.steps(REauSettings(barMap = true), REauSettings(barMap = false)))
+    fun `there is no row, no field, no step and no text of it`() {
+        for (debug in listOf(false, true)) {
+            assertFalse("bar_map" in advancedRows(REauSettings(), {}, debugBuild = debug).map { it.tag })
+            assertFalse("bar_map" in Advanced.shown(debug))
+        }
+        assertFalse(REauSettings::class.java.declaredFields.any { "barmap" in it.name.lowercase() })
+        assertFalse(com.reau.app.service.LiveTuning.Step.entries.any { it.name == "BAR_MAP" })
+        assertFalse("barMap" in SettingsInUse.line(REauSettings()))
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
+            assertFalse(folder, "name=\"bar_map" in File("src/main/res/$folder/strings.xml").readText())
+        }
     }
 
     @Test
@@ -68,10 +60,9 @@ class BarMapSettingTest {
     // The two tests below read the source: they are the net of the CI, which runs no emulator. The behaviour of the wiring is proven by BarWiringTest (instrumented);
     // what the calls do is BarChoiceTest's.
     @Test
-    fun `the service switches the judge with both keys, at the start and on a change`() {
+    fun `the service switches the judge, at the start and on a change of the automatic crop`() {
         val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
         assertTrue("judge = { compositor.barJudge.on = it }," in sides)
-        assertTrue("if (LiveTuning.Step.BAR_MAP in steps) followBarMap(say = true)" in sides)
         assertTrue(sides.substringAfter("private fun followAutoCrop(").substringBefore("\n    }\n").contains("followBarMap()"))
         val compositor = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
         assertTrue("barJudge.look(it, sourceW, sourceH, lookResult)" in compositor)

@@ -8,7 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** When the side bar and its net read: both switches on and Android Auto 18.3 or newer, as last read. */
+/** When the side bar and its net read: the automatic crop on and Android Auto 18.3 or newer, as last read. */
 class BarChoiceTest {
     private var installed: String? = "18.3.1"
     private var asked = 0
@@ -19,20 +19,27 @@ class BarChoiceTest {
 
     @Test
     fun `nothing before the version is read, and the phone is asked only when it is`() {
-        assertFalse(choice.on(autoCrop = true, chosen = true))
+        assertFalse(choice.on(autoCrop = true))
         assertEquals(0, asked)
         choice.read()
-        repeat(100) { assertTrue(choice.on(autoCrop = true, chosen = true)) }
-        choice.line(autoCrop = true, chosen = true)
+        repeat(100) { assertTrue(choice.on(autoCrop = true)) }
+        choice.line(autoCrop = true)
         assertEquals(1, asked)
     }
 
     @Test
-    fun `each switch off turns it off at once`() {
+    fun `the automatic crop off turns it off at once`() {
         choice.read()
-        assertFalse(choice.on(autoCrop = false, chosen = true))
-        assertFalse(choice.on(autoCrop = true, chosen = false))
-        assertFalse(choice.on(autoCrop = false, chosen = false))
+        assertFalse(choice.on(autoCrop = false))
+    }
+
+    @Test
+    fun `an Android Auto under 18_3 or of no version leaves the judge off and gives the screen back`() {
+        for (version in listOf("18.2", "17.9", null)) {
+            installed = version
+            choice.read()
+            assertEquals("$version", listOf("judge false", "bar off"), follow(REauSettings()))
+        }
     }
 
     @Test
@@ -40,12 +47,12 @@ class BarChoiceTest {
         installed = "18.2"
         choice.read()
         installed = "18.3"
-        assertFalse(choice.on(autoCrop = true, chosen = true))
+        assertFalse(choice.on(autoCrop = true))
         choice.read()
-        assertTrue(choice.on(autoCrop = true, chosen = true))
+        assertTrue(choice.on(autoCrop = true))
         installed = null
         choice.read()
-        assertFalse(choice.on(autoCrop = true, chosen = true))
+        assertFalse(choice.on(autoCrop = true))
     }
 
     @Test
@@ -53,11 +60,11 @@ class BarChoiceTest {
         var fail = false
         val failing = BarChoice { if (fail) throw SecurityException("no") else "18.3" }
         failing.read()
-        assertTrue(failing.on(autoCrop = true, chosen = true))
+        assertTrue(failing.on(autoCrop = true))
         fail = true
         failing.read()
-        assertFalse(failing.on(autoCrop = true, chosen = true))
-        assertTrue("Android Auto unknown," in failing.line(autoCrop = true, chosen = true))
+        assertFalse(failing.on(autoCrop = true))
+        assertTrue("Android Auto unknown," in failing.line(autoCrop = true))
     }
 
     /** [BarChoice.follow] with [settings], and what it did, in order. */
@@ -68,31 +75,30 @@ class BarChoiceTest {
     }
 
     @Test
-    fun `the judge takes both switches in force, and a bar with no say gives the screen back`() {
+    fun `the judge takes the switch in force, and a bar with no say gives the screen back`() {
         choice.read()
-        assertEquals(listOf("judge true"), follow(REauSettings(autoCrop = true, barMap = true)))
-        assertEquals(listOf("judge false", "bar off"), follow(REauSettings(autoCrop = false, barMap = true)))
-        assertEquals(listOf("judge false", "bar off"), follow(REauSettings(autoCrop = true, barMap = false)))
+        assertEquals(listOf("judge true"), follow(REauSettings(autoCrop = true)))
+        assertEquals(listOf("judge false", "bar off"), follow(REauSettings(autoCrop = false)))
         assertEquals("no settings, nothing to follow", emptyList<String>(), follow(null, say = true))
     }
 
     @Test
     fun `the session's line goes to the ride log only when asked for`() {
         choice.read()
-        assertEquals(listOf("judge true", choice.line(autoCrop = true, chosen = true)), follow(REauSettings(), say = true))
+        assertEquals(listOf("judge true", choice.line(autoCrop = true)), follow(REauSettings(), say = true))
         assertEquals(listOf("judge true"), follow(REauSettings()))
     }
 
     @Test
     fun `a second caller waits for the first, and reads the settings after it`() {
         choice.read()
-        var inForce = REauSettings(barMap = true)
+        var inForce = REauSettings()
         val judged = CopyOnWriteArrayList<Boolean>()
         var reads = 0
         val second = thread(start = false) { choice.follow({ reads++; inForce }, { judged += it }, {}, null) }
         choice.follow({ inForce }, { first ->
             // The rider turns the switch off while the first caller is applying the old one, and the second caller comes.
-            inForce = REauSettings(barMap = false)
+            inForce = REauSettings(autoCrop = false)
             second.start()
             // Until it waits for its turn, or, with no turn to wait for, ends.
             val deadline = System.nanoTime() + WAIT_NS
@@ -110,25 +116,21 @@ class BarChoiceTest {
         choice.read()
         assertEquals(
             "aa-screen: Android Auto 18.3.1, the side bar has a say (where it says not a map, its net ${ScreenNetBar.MODEL} reads; where it is not recognised, the net of before)",
-            choice.line(autoCrop = true, chosen = true),
-        )
-        assertEquals(
-            "aa-screen: Android Auto 18.3.1, the net of before reads the picture, the side bar has no say (switched off)",
-            choice.line(autoCrop = true, chosen = false),
+            choice.line(autoCrop = true),
         )
         assertEquals(
             "aa-screen: Android Auto 18.3.1, the picture is not read (automatic crop off), the side bar has no say",
-            choice.line(autoCrop = false, chosen = true),
+            choice.line(autoCrop = false),
         )
         installed = "17.9"
         choice.read()
         assertEquals(
             "aa-screen: Android Auto 17.9, the net of before reads the picture, the side bar has no say (Android Auto under 18.3 or unknown)",
-            choice.line(autoCrop = true, chosen = true),
+            choice.line(autoCrop = true),
         )
         installed = "x".repeat(200)
         choice.read()
-        assertTrue(choice.line(autoCrop = true, chosen = true).length < 200)
+        assertTrue(choice.line(autoCrop = true).length < 200)
     }
 
     private companion object {

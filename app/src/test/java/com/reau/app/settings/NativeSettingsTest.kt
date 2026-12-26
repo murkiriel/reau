@@ -70,7 +70,7 @@ class NativeSettingsTest {
         assertEquals(emptyList<String>(), SettingsSection.entries.map { it.name }.filter { "ANDROID_AUTO" in it })
         val tags = advancedRows(REauSettings(), {}, debugBuild = true).map { it.tag }
         val seven = listOf(
-            "present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "bar_map", "contain_big_frames",
+            "present_as_google_head_unit", "android_auto_vehicle", "auto_crop", "contain_big_frames",
             "resume_after_kill", "quiet_reaction",
         )
         assertEquals(seven + Advanced.TRIALS, tags)

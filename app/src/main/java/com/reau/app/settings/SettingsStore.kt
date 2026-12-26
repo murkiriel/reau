@@ -299,7 +299,6 @@ class SettingsStore(
             menuFitKept = menuFitOr(defaults.menuFitKept, on = null) ?: defaults.menuFitKept,
             navFit = ownFit(NAV_KEYS, defaults.navFit),
             autoCrop = prefs.getBoolean(KEY_AUTO_CROP, defaults.autoCrop),
-            barMap = prefs.getBoolean(KEY_BAR_MAP, defaults.barMap),
             fixedCrop = enumOr(prefs.getString(KEY_FIXED_CROP, null), defaults.fixedCrop),
             // The pace, the ceiling and the picture of the video are fixed ([REauSettings.sanitized]): the keys older builds stored (video_fps, video_cap_bps, video_frame,
             // video_profile, video_pace_fps, experiment_fps63, fps_ceiling, stream_bitrate) are neither read nor written, and are left in the file.
@@ -421,6 +420,8 @@ class SettingsStore(
             remove(OLD_KEY_REACT_STALLED_OUTPUT)
             remove(OLD_KEY_RAISED_LIMITS)
             remove(OLD_KEY_TRIAL_COVER_TWICE)
+            remove(OLD_KEY_BAR_MAP)
+            remove(OLD_KEY_BAR_MAP_FIRST)
             remove(OLD_KEY_PACE_PACKETS)
             remove(OLD_KEY_SEND_ON_CHANGE)
             remove(OLD_KEY_LIGHT_VIDEO)
@@ -529,7 +530,6 @@ class SettingsStore(
             putBoolean(KEY_DASH_ALBUM_ART, s.dashAlbumArt)
             putBoolean(KEY_MANEUVER_RING, s.maneuverRing)
             putBoolean(KEY_AUTO_CROP, s.autoCrop)
-            putBoolean(KEY_BAR_MAP, s.barMap)
             putString(KEY_FIXED_CROP, s.fixedCrop.name)
             putBoolean(KEY_DASH_WEATHER, s.dashWeather)
             putBoolean(KEY_INFO_RING, s.infoRing)
@@ -670,10 +670,9 @@ class SettingsStore(
         private const val KEY_DASH_ALBUM_ART = "dash_album_art"
         private const val KEY_MANEUVER_RING = "maneuver_ring"
         private const val KEY_AUTO_CROP = "autoCrop"
-        /**
-         * A name of its own: under `bar_map` the builds where the switch started off stored `false` with every save, chosen or not, so that key is left in the file and not read.
-         */
-        private const val KEY_BAR_MAP = "barMapOn"
+        /** The switch of "Reconhecer o mapa pela barra do Android Auto", taken out (the bar is read in every build): never read, and the next save removes both names it had. */
+        private const val OLD_KEY_BAR_MAP = "barMapOn"
+        private const val OLD_KEY_BAR_MAP_FIRST = "bar_map"
         private const val KEY_FIXED_CROP = "fixedCrop"
         private const val KEY_DASH_WEATHER = "dash_weather"
         private const val KEY_INFO_RING = "info_ring"

@@ -5,18 +5,15 @@ import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.aa.AaReceiver
-import com.reau.app.aa.AaScreen
 import com.reau.app.aa.AaScreens
 import com.reau.app.aa.FakeAndroidAutoPeer
 import com.reau.app.aa.FakeAndroidAutoVideo
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.settings.REauSettings
-import com.reau.app.video.PictureLook
 import com.reau.app.video.TestH264Source
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -112,26 +109,5 @@ class BarWiringTest {
         assertTrue(sides!!.barReads)
         Thread.sleep(3_000) // pictures looked at: none of them asks for the version
         assertEquals("at the start and at the session, never at a look", 2, reads.get())
-    }
-
-    @Test
-    fun theSwitchTurnedOffWhileRunningStopsTheBarGivesTheCropBackAndIsSaid() {
-        sides!!.startAndroidAuto()
-        assertTrue(sides!!.barReads)
-        // The net says the map and the bar says it is not one: the crop parts from the screen.
-        var now = 100_000L
-        val watch = AaScreens.watch
-        repeat(40) {
-            if (watch.crop.value == watch.screen.value) {
-                now += 1_000
-                watch.look(PictureLook.Kind.MAP, now, bar = PictureLook.Kind.APPS)
-            }
-        }
-        assertEquals(AaScreen.NAV, watch.screen.value)
-        assertNotEquals("the bar holds the crop", watch.screen.value, watch.crop.value)
-        sides!!.retune(settings.copy(barMap = false))
-        assertFalse(sides!!.barReads)
-        assertEquals("the crop is the screen's again", watch.screen.value, watch.crop.value)
-        assertTrue(said().toString(), said().any { "switched off" in it })
     }
 }

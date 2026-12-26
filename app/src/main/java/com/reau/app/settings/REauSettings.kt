@@ -80,12 +80,6 @@ data class REauSettings(
      * the projection on ([com.reau.app.service.LiveTuning.Step.AUTO_CROP]).
      */
     val autoCrop: Boolean = true,
-    /**
-     * "Reconhecer o mapa pela barra do Android Auto": with [autoCrop] on, the colour of Android Auto's side bar says map or not map when it is recognised
-     * ([com.reau.app.video.BarLook]), and a net made for it reads where it says not a map ([com.reau.app.video.BarJudge]). In the group "Avançado" ([Advanced]), shown and
-     * on in every build; it acts only with Android Auto 18.3 or newer ([com.reau.app.video.BarChoice]).
-     */
-    val barMap: Boolean = true,
     /** The one crop with [autoCrop] off: the tab marked on the fit. */
     val fixedCrop: FixedCrop = FixedCrop.NAV,
     /**
@@ -398,9 +392,6 @@ data class REauSettings(
     /** The size the stream's encoder is built for: [videoFrame] after [sanitized] (528x304; the dash's own 526x300 only after the fall back, when no encoder takes 528x304). */
     val frameSize: DashConfig.FrameSize
         get() = if (videoFrame == DashConfig.VIDEO_FRAME.id) DashConfig.VIDEO_FRAME else DashConfig.FULL_FRAME
-
-    /** Whether the rider lets the side bar have its say ([barMap]), in every build; Android Auto's version has the last word ([com.reau.app.video.BarChoice]). */
-    fun barMapInUse(): Boolean = barMap
 
     /**
      * Whether the projection resumes by itself after the system ended the app: the rider's choice ([resumeAfterKill]) in a debug build, where the row is (the group "Avançado");

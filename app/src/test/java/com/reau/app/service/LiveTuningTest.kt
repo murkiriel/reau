@@ -79,7 +79,7 @@ class LiveTuningTest {
         assertEquals(setOf(Step.DASH_EXTRAS), taken(before.copy(dashPhoneStatus = !before.dashPhoneStatus)))
         assertEquals(setOf(Step.JOYSTICK), taken(before.copy(joystick = "media.center.twice=HOME")))
         val androidAuto = before.copy(
-            density = 240, autoCrop = !before.autoCrop, barMap = !before.barMap, mapTheme = MapTheme.NIGHT, fpsCeiling = before.fpsCeiling + 2, webView = !before.webView,
+            density = 240, autoCrop = !before.autoCrop, mapTheme = MapTheme.NIGHT, fpsCeiling = before.fpsCeiling + 2, webView = !before.webView,
         )
         assertEquals(emptySet<Step>(), taken(androidAuto))
         assertEquals("with Android Auto every step goes", LiveTuning.steps(before, androidAuto), LiveTuning.steps(before, androidAuto, wallpaper = false))

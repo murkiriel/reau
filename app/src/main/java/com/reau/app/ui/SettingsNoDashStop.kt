@@ -76,17 +76,6 @@ internal fun AutoCropSwitch(s: REauSettings, change: (REauSettings) -> Unit, mod
 }
 
 /**
- * "Reconhecer o mapa pela barra do Android Auto" ([REauSettings.barMap]): on by default in every build, in the group "Avançado" ([AdvancedGroup]). It acts
- * only with "Trocar o recorte automaticamente" on and Android Auto 18.3 or newer. A running projection takes it from the next look, so the row has the "now" chip.
- */
-@Composable
-internal fun BarMapSwitch(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
-    SettingSwitch(R.string.bar_map_title, R.string.bar_map_sub, R.string.bar_map_info, s.barMap, Advanced.BAR_MAP, now = true, mode = mode) {
-        change(s.copy(barMap = it))
-    }
-}
-
-/**
  * The reaction to a dash that goes quiet with its Wi-Fi joined, on by default: the video held from 2 s and the session redone only after 10 s (see [REauSettings.quietReaction]).
  * An experiment of the debug build only (04/12/2026), to compare on the rides: in the group "Avançado" ([AdvancedGroup]), in red; a release has neither the row nor the reaction
  * ([REauSettings.quietReactionInUse]).

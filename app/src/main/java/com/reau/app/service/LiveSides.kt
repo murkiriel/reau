@@ -1078,7 +1078,7 @@ internal class LiveSides(
     }
 
     /**
-     * "Reconhecer o mapa pela barra do Android Auto" ([REauSettings.barMap]): nothing of it acts with the automatic crop off, nor with an Android Auto under
+     * The map recognised by Android Auto's side bar: nothing of it acts with the automatic crop off, nor with an Android Auto under
      * 18.3 ([com.reau.app.video.BarChoice]). [say]: the ride log gets the session's line.
      */
     private fun followBarMap(say: Boolean = false) = barChoice.follow(
@@ -1860,7 +1860,6 @@ internal class LiveSides(
                 followAutoCrop(settings)
                 sayAutoCrop(settings)
             }
-            if (LiveTuning.Step.BAR_MAP in steps) followBarMap(say = true)
             if (LiveTuning.Step.REFIT in steps) shown.changed(fitOf(settings))
             // A burst of changes opens one session, [SessionSettle.IN_USE_MS] after the last, with its values.
             if (LiveTuning.Step.NEW_ANDROID_AUTO_SESSION in steps) {
