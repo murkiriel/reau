@@ -52,7 +52,7 @@ internal fun advancedRows(
 
 /**
  * The group "Avançado", the last before "Depuração": folded until tapped, as "Depuração" is (tag `group_advanced`, its header `advanced_toggle`), in every build. Closed it is only its title and a line;
- * open, the rows of [advancedRows] and, in the pod mode ([pod]), a line that says what the dimmed ones are (`experimental_dim_note`). Whether it is open is kept across the screen's recreation ([rememberSaveable], a rotation or the process's death), and it starts closed the first time.
+ * open, the rows of [advancedRows] and, in the pod mode ([pod]), a line that says what the dimmed ones are, when there are any (`experimental_dim_note`; a release has none). Whether it is open is kept across the screen's recreation ([rememberSaveable], a rotation or the process's death), and it starts closed the first time.
  */
 @Composable
 internal fun AdvancedGroup(s: REauSettings, change: (REauSettings) -> Unit, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG, pod: Boolean = false) {
@@ -76,11 +76,12 @@ internal fun AdvancedGroup(s: REauSettings, change: (REauSettings) -> Unit, debu
             )
         }
         if (open) {
-            for (row in advancedRows(s, change, debugBuild, pod)) {
+            val rows = advancedRows(s, change, debugBuild, pod)
+            for (row in rows) {
                 HorizontalDivider(thickness = 1.dp, color = hairline(0.14f, 0.6f))
                 row.content()
             }
-            if (pod) {
+            if (pod && rows.any { it.serves == Serves.DASH }) {
                 Text(
                     stringResource(R.string.experimental_dim_note), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

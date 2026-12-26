@@ -1242,7 +1242,7 @@
     <string name="keepalive_open_failed">Impossible d\'ouvrir les paramètres du téléphone. Ouvrez Paramètres, puis Applications, puis REau, et suivez les étapes à partir de là.</string>
     <string name="group_screen_keep">Compatibilité du téléphone</string>
     <string name="group_advanced">Avancé</string>
-    <string name="advanced_sub">Identité sur Android Auto, vidéo et tests</string>
+    <string name="advanced_sub">Identité et véhicule sur Android Auto</string>
     <string name="google_head_unit_title">Se présenter comme le Desktop Head Unit de Google</string>
     <string name="google_head_unit_sub">Change le nom sous lequel REau se présente à Android Auto</string>
     <string name="google_head_unit">Par défaut, REau se présente à Android Auto sous son propre nom. Activé, il se présente comme le Desktop Head Unit, l\'émulateur d\'unité principale de Google, ce qui peut faire afficher à Android Auto les applis installées hors du Play Store ; sous le nom de REau, elles n\'apparaissent que si vous activez « Sources inconnues » dans les paramètres développeur d\'Android Auto. La première fois avec chaque nom, Android Auto peut redemander les autorisations sur le téléphone, et cela s\'applique dès la prochaine activation.</string>

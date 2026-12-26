@@ -141,4 +141,11 @@ class AdvancedGroupTest {
         ) + trials
         assertEquals(keys, Advanced.ALL.toSet())
     }
+
+    @Test
+    fun `a release has no row that is the dash's alone, so in the pod mode nothing is dimmed and the note about it is not there, and the Dev build has some`() {
+        fun dimmed(debugBuild: Boolean) = advancedRows(REauSettings(), {}, debugBuild, pod = true).filter { it.serves == Serves.DASH }.map { it.tag }
+        assertEquals(emptyList<String>(), dimmed(debugBuild = false))
+        assertTrue("quiet_reaction" in dimmed(debugBuild = true))
+    }
 }

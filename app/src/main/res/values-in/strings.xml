@@ -1232,7 +1232,7 @@
     <string name="keepalive_open_failed">Setelan ponsel tidak bisa dibuka. Buka Setelan, lalu Aplikasi, lalu REau, dan ikuti langkahnya dari sana.</string>
     <string name="group_screen_keep">Kompatibilitas ponsel</string>
     <string name="group_advanced">Lanjutan</string>
-    <string name="advanced_sub">Identitas di Android Auto, video, dan uji coba</string>
+    <string name="advanced_sub">Identitas dan kendaraan di Android Auto</string>
     <string name="google_head_unit_title">Tampil sebagai Desktop Head Unit milik Google</string>
     <string name="google_head_unit_sub">Mengubah nama yang disampaikan REau ke Android Auto</string>
     <string name="google_head_unit">Secara default REau memperkenalkan diri ke Android Auto dengan namanya sendiri. Saat aktif, REau tampil sebagai Desktop Head Unit, emulator unit utama dari Google, yang dapat membuat Android Auto menampilkan aplikasi yang dipasang dari luar Play Store; dengan nama REau, aplikasi itu hanya muncul jika Anda mengaktifkan “Sumber tidak dikenal” di setelan developer Android Auto. Saat pertama kali memakai tiap nama, Android Auto dapat meminta izin di ponsel lagi, dan ini berlaku saat Anda mengaktifkan berikutnya.</string>

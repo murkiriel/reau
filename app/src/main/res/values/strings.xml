@@ -1308,7 +1308,7 @@
     <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep; the pause is on ui/ScreenLockScreen. -->
     <string name="group_screen_keep">Phone compatibility</string>
     <string name="group_advanced">Advanced</string>
-    <string name="advanced_sub">Identity on Android Auto, video and tests</string>
+    <string name="advanced_sub">Identity and vehicle on Android Auto</string>
     <string name="google_head_unit_title">Present as Google’s Desktop Head Unit</string>
     <string name="google_head_unit_sub">Changes the name REau gives Android Auto</string>
     <string name="google_head_unit">By default REau presents itself to Android Auto under its own name. Turned on, it presents itself as the Desktop Head Unit, Google’s head unit emulator, which may make Android Auto show apps installed from outside the Play Store; under REau’s name they only appear if you turn on “Unknown sources” in Android Auto’s developer settings. The first time with each name Android Auto may ask for the phone’s permissions again, and it counts from the next time you turn on.</string>

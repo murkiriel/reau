@@ -136,7 +136,7 @@ class SettingsByPanelTest {
         val rows = File(src, "java/com/reau/app/ui/components/SettingsRows.kt").readText()
         assertTrue(rows.contains("Modifier.alpha(DISABLED_ALPHA)") && rows.contains("toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)"))
         // The note under the group is only in the pod mode.
-        assertTrue(code.contains("if (pod) {\n                Text(\n                    stringResource(R.string.experimental_dim_note)"))
+        assertTrue(code.contains("if (pod && rows.any { it.serves == Serves.DASH }) {\n                Text(\n                    stringResource(R.string.experimental_dim_note)"))
     }
 
     @Test
