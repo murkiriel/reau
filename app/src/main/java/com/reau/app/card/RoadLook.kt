@@ -12,7 +12,6 @@ data class RoadLook(
     val moon: RoadMoon? = null,
     val fall: RoadFall? = null,
     val haze: Int = 0,
-    val rainbow: Boolean = false,
     val frost: Boolean = false,
 ) {
     /** Night to the eye: what is drawn is dimmer. */

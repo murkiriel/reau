@@ -21778,17 +21778,12 @@ _RAT = ["RoadAirTest"]
 _RGT = ["RoadWorldTest"]
 MUTATIONS += [
     ("Ar: a chuva de um quarto passa por de uma hora", _RA, "now.precipitationMm?.times(QUARTERS_PER_HOUR)", "now.precipitationMm", _RAT),
-    ("Ar: a chuva da hora por vir já passou", _RA, "!end.isAfter(now) && ", "", _RAT),
-    ("Ar: a chuva de cedo ainda conta", _RA, " && end.isAfter(now.minusMinutes(JUST_PASSED_MIN))", "", _RAT),
-    ("Ar: chovendo, a chuva já passou", _RA, "WeatherCondition.forCode(reading.weatherCode) in WET || ", "", _RAT),
     ("Ar: a neve é contada como chuva", _RA, "if (condition == WeatherCondition.SNOW) STEADY_SNOW_FROM", "if (false) STEADY_SNOW_FROM", _RAT),
     ("Ar: a garoa cai como chuva", _RA, "if (condition == WeatherCondition.DRIZZLE) FallAmount.LIGHT else", "if (false) FallAmount.LIGHT else", _RAT),
     ("Ar: o calor sem temperatura", _RA, "temperatureC != null && temperatureC >= HOT_FROM", "temperatureC == null || temperatureC >= HOT_FROM", _RAT),
     ("Ar: a porcentagem de nuvens não conta", _RW, "WeatherCondition.CLOUDY -> air.cloudPercent?.let(::skyOfClouds) ?: RoadSky.CLOUDY", "WeatherCondition.CLOUDY -> RoadSky.CLOUDY", _RGT + ["RoadAirTest"]),
     ("Ar: o céu sem nuvem tem nuvens", _RW, "air.cloudPercent >= CLOUDLESS_UNDER", "true", _RAT),
     ("Ar: o calor em qualquer dia", _RW, "HEAT -> sky !in DRY_SKIES || air.hot", "HEAT -> true", _RAT),
-    ("Ar: o arco-íris com o sol alto", _RW, "RAINBOW_SUN = 1.0..42.0", "RAINBOW_SUN = 1.0..90.0", _RAT),
-    ("Ar: o arco-íris sem chuva antes", _RW, "!air.rainJustPassed || ", "", _RAT),
     ("Ar: a poeira aparece na chuva", _RW, "haze = if (dry) air.haze else 0", "haze = air.haze", _RAT),
     ("Ar: a geada em cima da neve", _RW, "air.freezing && (dry || sky == RoadSky.FOG)", "air.freezing", _RAT),
     ("Ar: a tempestade de garoa", _RW, "maxOf(air.amount, FallAmount.STEADY)", "air.amount", _RAT),

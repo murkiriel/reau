@@ -2,11 +2,8 @@ package com.reau.app.card
 
 import com.reau.app.weather.AirQuality
 import com.reau.app.weather.InfoRing
-import com.reau.app.weather.PointForecast
 import com.reau.app.weather.WeatherCondition
 import com.reau.app.weather.WeatherKeeper
-import com.reau.app.weather.WeatherNight
-import java.time.LocalDateTime
 
 /** How much is falling. */
 enum class FallAmount { LIGHT, STEADY, HEAVY }
@@ -19,8 +16,6 @@ data class RoadAir(
     val gustsKmh: Double? = null,
     /** What falls now, in mm of water an hour. */
     val fallMmPerHour: Double? = null,
-    /** It rained in the hour before and does not any more. */
-    val rainJustPassed: Boolean = false,
     val usAqi: Int? = null,
 ) {
     /** How much falls: by the millimetres when the answer has them, else by the condition's name. */
@@ -53,11 +48,6 @@ data class RoadAir(
         private const val FREEZING_UNTIL = 1.0
         private val HAZE_ABOVE = listOf(InfoRing.AQI_ABOVE, 150, 200)
 
-        /** The hour before, as the hourly forecast has it: an entry is the rain of the hour that ends at its time. */
-        private const val JUST_PASSED_MIN = 90L
-        private const val PASSED_RAIN_MM = 0.3
-        private val WET = setOf(WeatherCondition.DRIZZLE, WeatherCondition.RAIN, WeatherCondition.SNOW, WeatherCondition.THUNDERSTORM)
-
         /** The air by [snapshot] at [nowMs]; nothing is known with none, or with one too old to say the weather of now. */
         fun of(snapshot: WeatherKeeper.Snapshot?, nowMs: Long): RoadAir {
             val now = snapshot?.currentNow(nowMs) ?: return RoadAir()
@@ -67,18 +57,8 @@ data class RoadAir(
                 cloudPercent = now.cloudCoverPercent,
                 gustsKmh = now.windGustsKmh ?: now.windSpeedKmh,
                 fallMmPerHour = now.precipitationMm?.times(QUARTERS_PER_HOUR),
-                rainJustPassed = rainJustPassed(snapshot.forecast, WeatherNight.placeNow(snapshot.forecast.utcOffsetSeconds, nowMs)),
                 usAqi = snapshot.air?.let(AirQuality::usAqi),
             )
-        }
-
-        private fun rainJustPassed(forecast: PointForecast, now: LocalDateTime): Boolean {
-            val reading = forecast.current ?: return false
-            if (WeatherCondition.forCode(reading.weatherCode) in WET || (reading.precipitationMm ?: 0.0) >= InfoRing.WET_MM_PER_QUARTER) return false
-            return forecast.hourly.any { hour ->
-                val end = InfoRing.parse(hour.timeIso)
-                end != null && !end.isAfter(now) && end.isAfter(now.minusMinutes(JUST_PASSED_MIN)) && (hour.precipitationMm ?: 0.0) >= PASSED_RAIN_MM
-            }
         }
     }
 }

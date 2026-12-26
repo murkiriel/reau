@@ -17,7 +17,7 @@ import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-/** Draws on a road's picture what the sky has now ([RoadLook]): the moon, the haze, the frost, the rainbow, what falls. Flat, as the rest of the drawing, and always the same for the same look. */
+/** Draws on a road's picture what the sky has now ([RoadLook]): the moon, the haze, the frost, what falls. Flat, as the rest of the drawing, and always the same for the same look. */
 @Suppress("TooManyFunctions") // one small function for each thing drawn
 internal object RoadPainter {
     /** Where the ground begins in every picture, and the road's half width there and by each pixel under it. */
@@ -42,10 +42,9 @@ internal object RoadPainter {
         look.moon?.let { moon -> RoadWallpaper.moonSpot(look.picture, moon)?.let { moon(canvas, drawn, moon, it) } }
         if (look.haze > 0) haze(canvas, drawn, look.haze)
         if (look.frost) frost(canvas, look.night)
-        if (look.rainbow) rainbow(canvas)
         look.fall?.let { fall(canvas, it, look.night) }
         // The name is in the picture; what was drawn went over it, so it is put back on top.
-        if (look.haze > 0 || look.rainbow || look.fall != null) {
+        if (look.haze > 0 || look.fall != null) {
             runCatching { context.assets.open(NAME).use(BitmapFactory::decodeStream) }.getOrNull()?.let { canvas.drawBitmap(it, 0f, 0f, null) }
         }
         return drawn
@@ -153,37 +152,6 @@ internal object RoadPainter {
         fun at(k: Float) = ColorUtils.setAlphaComponent(FROST, (OPAQUE * alpha * k).roundToInt())
         val white = LinearGradient(0f, HORIZON, 0f, bottom, at(1f), at(0.35f), Shader.TileMode.CLAMP)
         canvas.drawPath(fields, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = white })
-    }
-
-    // ---- the rainbow ----
-
-    /** From the outside in. */
-    private val BANDS = intArrayOf(0xFFE8584A.toInt(), 0xFFF09A3E.toInt(), 0xFFF3DC5A.toInt(), 0xFF6CC36A.toInt(), 0xFF4F9BE0.toInt(), 0xFF8A67C8.toInt())
-    private const val BOW_Y = 222f
-    private const val BOW_RADIUS = 196f
-    private const val BAND = 3.6f
-    private const val BOW_ALPHA = 0.62f
-
-    /** The bow is whole down to here and gone at [BOW_GONE], over the hills. */
-    private const val BOW_WHOLE = 110f
-    private const val BOW_GONE = 168f
-
-    private fun rainbow(canvas: Canvas) {
-        val layer = canvas.saveLayer(null, null)
-        BANDS.forEachIndexed { i, color ->
-            val stroke = paint(ColorUtils.setAlphaComponent(color, (OPAQUE * BOW_ALPHA).roundToInt())).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = BAND
-            }
-            canvas.drawCircle(CENTRE, BOW_Y, BOW_RADIUS - i * BAND, stroke)
-        }
-        canvas.drawPaint(
-            Paint().apply {
-                shader = LinearGradient(0f, BOW_WHOLE, 0f, BOW_GONE, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP)
-                xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-            },
-        )
-        canvas.restoreToCount(layer)
     }
 
     // ---- what falls ----

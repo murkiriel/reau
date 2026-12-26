@@ -3,7 +3,6 @@ package com.reau.app.card
 import com.reau.app.service.DayNight
 import com.reau.app.weather.AirQuality
 import com.reau.app.weather.CurrentWeather
-import com.reau.app.weather.HourlyWeather
 import com.reau.app.weather.PointForecast
 import com.reau.app.weather.WeatherCondition
 import com.reau.app.weather.WeatherKeeper
@@ -14,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
-/** What the weather puts on the default wallpaper ([RoadAir], [RoadLook]): the clouds, what falls and how hard, the wind, the rainbow, the dust, the heat and the frost, each only when the answer says so. */
+/** What the weather puts on the default wallpaper ([RoadAir], [RoadLook]): the clouds, what falls and how hard, the wind, the dust, the heat and the frost, each only when the answer says so. */
 class RoadAirTest {
     private val saoPaulo = DayNight.Place(-23.5, -46.6)
     private val zone = -3 * 3_600_000L
@@ -23,34 +22,21 @@ class RoadAirTest {
     private val nine = ms("2026-12-23T07:40:00")
     private fun look(air: RoadAir, at: Long = nine) = RoadWallpaper.pick(saoPaulo, air, at, zone)
 
-    private fun snapshot(code: Int? = 0, mm: Double? = 0.0, hours: Map<String, Double?> = emptyMap(), at: Long = nine, gusts: Double? = 60.0, aqi: Int? = 160) = WeatherKeeper.Snapshot(
+    private fun snapshot(code: Int? = 0, mm: Double? = 0.0, at: Long = nine, gusts: Double? = 60.0, aqi: Int? = 160) = WeatherKeeper.Snapshot(
         PointForecast(
             CurrentWeather(31.0, null, null, mm, code, 12.0, null, gusts, null, 40, null),
-            hours.map { (time, rain) -> HourlyWeather(time, 20.0, null, null, null, rain) }, emptyList(), utcOffsetSeconds = -3 * 3600,
+            emptyList(), emptyList(),
         ),
         at, aqi?.let { AirQuality(it, null, null, null) },
     )
 
     @Test
     fun `it is read from the weather REau has, the rain of a quarter as an hour's`() {
-        assertEquals(RoadAir(WeatherCondition.RAIN, 31.0, 40, 60.0, 8.0, false, 160), RoadAir.of(snapshot(code = 61, mm = 2.0), nine))
+        assertEquals(RoadAir(WeatherCondition.RAIN, 31.0, 40, 60.0, 8.0, 160), RoadAir.of(snapshot(code = 61, mm = 2.0), nine))
         assertEquals("the wind when the gusts are not said", 12.0, RoadAir.of(snapshot(gusts = null), nine).gustsKmh!!, 0.0)
         assertNull(RoadAir.of(snapshot(aqi = null), nine).usAqi)
         assertEquals("none", RoadAir(), RoadAir.of(null, nine))
         assertEquals("too old", RoadAir(), RoadAir.of(snapshot(), nine + WeatherKeeper.USABLE_MS + 1))
-    }
-
-    @Test
-    fun `the rain that just passed is the hour's before, with a dry sky now`() {
-        // It is 7:40 there: the entry of 7:00 is the rain from 6 to 7, the one of 8:00 is still to end, the one of 6:00 is long gone.
-        fun passed(hour: String, rain: Double?, code: Int = 1, mm: Double? = 0.0) = RoadAir.of(snapshot(code, mm, mapOf("2026-12-23T$hour" to rain)), nine).rainJustPassed
-        assertTrue(passed("07:00", 0.3))
-        assertFalse("a trace", passed("07:00", 0.2))
-        assertFalse(passed("07:00", null))
-        assertFalse(passed("08:00", 5.0))
-        assertFalse(passed("06:00", 5.0))
-        assertFalse("still raining", passed("07:00", 5.0, code = 61))
-        assertFalse("still wet", passed("07:00", 5.0, mm = 0.1))
     }
 
     @Test
@@ -117,21 +103,8 @@ class RoadAirTest {
     }
 
     @Test
-    fun `the rainbow is across from a sun that is up and not high, in a sky that opened`() {
-        val after = RoadAir(WeatherCondition.PARTLY_CLOUDY, cloudPercent = 40, rainJustPassed = true)
-        assertEquals(RoadLook("2b-clear", rainbow = true), look(after))
-        assertEquals("2b-mostly", look(after.copy(cloudPercent = 70)).picture)
-        assertEquals("4c-clear", look(after, ms("2026-12-23T17:00:00")).picture)
-        assertEquals("the low sun of the end of the afternoon", RoadLook("4c-clear", rainbow = true), look(after, ms("2026-12-23T18:20:00")))
-        assertFalse("still covered", look(after.copy(cloudPercent = 95)).rainbow)
-        assertFalse("no rain before", look(after.copy(rainJustPassed = false)).rainbow)
-        assertFalse("the sun is too high", look(after, ms("2026-12-23T12:00:00")).rainbow)
-        assertFalse("night", look(after, ms("2026-12-23T22:00:00")).rainbow)
-    }
-
-    @Test
     fun `with no place there is only the original, whatever the air`() {
-        val all = RoadAir(WeatherCondition.CLEAR, -5.0, 0, 90.0, 9.0, true, 300)
+        val all = RoadAir(WeatherCondition.CLEAR, -5.0, 0, 90.0, 9.0, 300)
         assertEquals(RoadLook(RoadWallpaper.ORIGINAL), RoadWallpaper.pick(null, all, nine, zone))
     }
 }

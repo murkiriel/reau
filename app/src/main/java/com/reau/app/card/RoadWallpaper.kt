@@ -20,7 +20,7 @@ enum class RoadSky(val key: String) {
  * The default wallpaper: the REau road as it is where the phone is, chosen among the pictures built in. The sun's height at the kept place ([SunPlace], rounded) says the part of the day, so long and
  * short days and both hemispheres come out right; the weather REau already has says the sky (a clear one with none that is recent); and the versions of one scene take turns, one each hour. From
  * the dusk to the dawn the moon is the one in the sky there ([RoadMoon]): its phase, and none while it is new or under the horizon. What else the air has now ([RoadAir]) is drawn on it
- * ([RoadPainter]): how much falls and the wind in it, the rainbow after a rain, the dust of bad air, the frost. With no place, or with the weather off, the road is [ORIGINAL], the one at dusk, always.
+ * ([RoadPainter]): how much falls and the wind in it, the dust of bad air, the frost. With no place, or with the weather off, the road is [ORIGINAL], the one at dusk, always.
  */
 @Suppress("TooManyFunctions") // one small rule for each thing the sky says
 object RoadWallpaper {
@@ -116,13 +116,6 @@ object RoadWallpaper {
     private const val MOSTLY_FROM = 60
     private const val CLOUDY_FROM = 88
 
-    /** The rainbow is across the sky from the sun, so it goes on the versions with no sun painted, and there is none with the sun over 42 degrees. */
-    private val RAINBOW_ON = mapOf(
-        RoadMoment.DAWN to "1c", RoadMoment.MORNING to "2b",
-        RoadMoment.MIDDAY to "3b", RoadMoment.AFTERNOON to "4c", RoadMoment.SUNSET to "4c",
-    )
-    private val RAINBOW_SUN = 1.0..42.0
-
     /** The pictures there are for [moment] and [sky], in the order they take turns. */
     fun versions(moment: RoadMoment, sky: RoadSky): List<String> = VERSIONS.getValue(sky).split(' ').filter { it[0] == moment.key }.map {
         if (it.endsWith('=')) "${it.dropLast(1)}-${RoadSky.CLEAR.key}" else "$it-${sky.key}"
@@ -205,13 +198,12 @@ object RoadWallpaper {
         val sky = sky(air)
         val moon = RoadMoon.over(place, look)
         val sunDeg = SolarClock.elevationDeg(place.lat, place.lng, look)
-        val rainbow = rainbowOn(moment, sky, air, sunDeg)
-        val versions = rainbow?.let(::listOf) ?: versions(moment, sky, moon, air, sunDeg)
+        val versions = versions(moment, sky, moon, air, sunDeg)
         val hours = Math.floorDiv(epochMs + utcOffsetMs, HOUR_MS)
         val picture = versions[Math.floorMod(hours + Math.floorDiv(hours, HOURS_PER_DAY), versions.size)]
         val dry = sky in DRY_SKIES
         return RoadLook(
-            picture, moon = moon?.takeIf { moonSpot(picture, it) != null }, fall = fall(sky, air), haze = if (dry) air.haze else 0, rainbow = rainbow != null,
+            picture, moon = moon?.takeIf { moonSpot(picture, it) != null }, fall = fall(sky, air), haze = if (dry) air.haze else 0,
             frost = air.freezing && (dry || sky == RoadSky.FOG),
         )
     }
@@ -222,12 +214,6 @@ object RoadWallpaper {
         RoadSky.STORM -> RoadFall(snow = false, storm = true, maxOf(air.amount, FallAmount.STEADY), air.wind)
         RoadSky.SNOW -> RoadFall(snow = true, storm = false, air.amount, air.wind)
         else -> null
-    }
-
-    private fun rainbowOn(moment: RoadMoment, sky: RoadSky, air: RoadAir, sunDeg: Double): String? {
-        val open = sky in DRY_SKIES && sky != RoadSky.CLOUDY
-        if (!air.rainJustPassed || !open || sunDeg !in RAINBOW_SUN) return null
-        return RAINBOW_ON[moment]?.let { "$it-${if (sky == RoadSky.MOSTLY) sky.key else RoadSky.CLEAR.key}" }
     }
 
     /** The road for this moment, by the rider's settings: [ORIGINAL] with "Clima no painel" off, and the place only with "Usar a localização" (and the permission). */

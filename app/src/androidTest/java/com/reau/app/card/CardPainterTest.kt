@@ -88,12 +88,11 @@ class CardPainterTest {
         }
         val haze = (0..3).map { level -> drawn(RoadLook("3d-clear", haze = level)).let { Color.blue(it[150 * DashGlass.FRAME_W + 100]) } }
         assertTrue("$haze", haze.zipWithNext().all { (less, more) -> more < less })
-        assertTrue(changed(RoadLook("4c-clear", rainbow = true)) > 1000)
         assertTrue(changed(RoadLook("2a-clear", frost = true)) > 10_000)
         assertTrue("the original too", changed(RoadLook(RoadWallpaper.ORIGINAL, haze = 2)) > 10_000)
         val all = listOf(
             rain(FallAmount.HEAVY, 2), snow(FallAmount.HEAVY, 2), RoadLook("8a-storm", fall = RoadFall(snow = false, storm = true, FallAmount.HEAVY, 2)),
-            RoadLook("2b-mostly", rainbow = true, haze = 3, frost = true),
+            RoadLook("2b-mostly", haze = 3, frost = true),
         )
         for (look in all) {
             assertTrue("$look", bytes(CardPainter.defaultPicture(context, look)) < WallpaperPixels.CEILING_BYTES)
