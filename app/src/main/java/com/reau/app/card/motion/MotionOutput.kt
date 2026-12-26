@@ -51,9 +51,15 @@ internal class MotionRun(val part: File, val watch: MotionWatch, cut: MotionCut)
     val startUs = cut.startMs.coerceIn(0L, FAR_MS) * 1000
     val lengthUs = cut.lengthMs.coerceIn(0L, MotionLimits.MAX_MS) * 1000
 
-    /** The sink of a source [durationUs] long (0: not known), written in [file]. */
-    fun sink(frameMs: Int, durationUs: Long, file: File = part) =
-        MotionSink(file, frameMs, lengthUs, if (durationUs > startUs) minOf(lengthUs, durationUs - startUs) else lengthUs)
+    /**
+     * The sink of a source [durationUs] long (0: not known), written in [file]. Its step is [frameMs], or half the excerpt when that is less: a short excerpt of a slow source still gives
+     * the two pictures that make it a moving one, and is not taken for a photo.
+     */
+    fun sink(frameMs: Int, durationUs: Long, file: File = part): MotionSink {
+        val expectedUs = if (durationUs > startUs) minOf(lengthUs, durationUs - startUs) else lengthUs
+        val half = (expectedUs / 2000).toInt().coerceAtLeast(MotionLimits.FRAME_MS)
+        return MotionSink(file, minOf(frameMs, half), lengthUs, expectedUs)
+    }
 
     /** Refuses an excerpt that starts where a source [durationUs] long (0: not known) has already ended. */
     fun startsWithin(durationUs: Long) {

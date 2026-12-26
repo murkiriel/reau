@@ -71,6 +71,18 @@ class MotionReadingTest {
     }
 
     /** A sink fed with the frames ([untilMs], byte); gives the pictures of its pack. */
+    /** A short excerpt of a slow source is still a moving picture: its step is never more than half of what the excerpt holds. */
+    @Test
+    fun aShortExcerptOfASlowSourceStillGivesTwoPictures() {
+        fun step(cut: MotionCut, durationMs: Long, frameMs: Int = 1000) =
+            MotionRun(File("unused"), MotionWatch({ false }, {}), cut).sink(frameMs, durationMs * 1000).frameMs
+        assertEquals(300, step(MotionCut(1_200, 600), 2_000))
+        assertEquals("what is left of the source counts, not what was asked", 250, step(MotionCut(1_500, 60_000), 2_000))
+        assertEquals("never faster than the most", MotionLimits.FRAME_MS, step(MotionCut(0, 100), 2_000))
+        assertEquals("a long one keeps the source's", 1000, step(MotionCut(0, 60_000), 30_000))
+        assertEquals("not known how long", 400, step(MotionCut(5_000, 800), 0))
+    }
+
     private fun sampled(frameMs: Int, vararg frames: Pair<Long, Int>): List<Int>? {
         val file = folder.newFile()
         val kept = MotionSink(file, frameMs).use { sink ->

@@ -103,8 +103,14 @@ class AnimationsTest {
     }
 
     @Test
-    fun `an excerpt shorter than two pictures keeps nothing, and one that starts past the end is refused`() {
-        assertNull(excerpt(0, 200).first)
+    fun `an excerpt of a single frame is still a moving picture`() {
+        assertEquals(listOf(red, red), excerpt(0, 200).second)
+        assertEquals("the change in the middle of it is seen", listOf(red, green), excerpt(100, 200).second)
+    }
+
+    @Test
+    fun `an excerpt too short for two pictures keeps nothing, and one that starts past the end is refused`() {
+        assertNull(excerpt(0, 80).first)
         assertNull(excerpt(0, 0).first)
         for (start in listOf(1_000L, Long.MAX_VALUE)) {
             assertThrows(WallpaperFailure::class.java) { excerpt(start, 400) }

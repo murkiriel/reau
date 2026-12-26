@@ -25,7 +25,9 @@ internal class CodecPictures(
     fun attempt(file: File, pace: VideoPace): VideoTry = run.sink(pace.frameMs, durationUs, file).use { sink ->
         val frames = Frames(sink, pace)
         val whole = try {
-            VideoSource.extracting(source) { decode(it, frames) }
+            // Some containers (a transport stream) do not go back to a whole picture before the start: then the reading is from the beginning.
+            val sought = run.startUs > 0 && VideoSource.extracting(source) { x -> atWholeBefore(x, frames.originUs).also { if (it) decode(x, frames) } }
+            if (!sought) VideoSource.extracting(source) { x -> decode(x.apply { selectTrack(track) }, frames) }
             true
         } catch (e: Exception) {
             VideoSource.passUp(e)
@@ -42,10 +44,15 @@ internal class CodecPictures(
         VideoTry(file, info, whole)
     }
 
-    private fun decode(extractor: MediaExtractor, frames: Frames) {
+    /** Takes [extractor] to the whole picture before the excerpt's start (the frames on the way are decoded and go past); false when it did not land on one. */
+    private fun atWholeBefore(extractor: MediaExtractor, originUs: Long): Boolean {
         extractor.selectTrack(track)
-        // From the whole picture before the excerpt's start: the frames on the way are decoded and go past.
-        if (run.startUs > 0) extractor.seekTo(frames.originUs + run.startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        val wanted = originUs + run.startUs
+        extractor.seekTo(wanted, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        return extractor.sampleTime in 0..wanted && extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0
+    }
+
+    private fun decode(extractor: MediaExtractor, frames: Frames) {
         val codec = MediaCodec.createByCodecName(name)
         val gl = GlPictures()
         try {

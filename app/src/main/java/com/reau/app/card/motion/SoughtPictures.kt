@@ -22,7 +22,7 @@ internal class SoughtPictures(
         val frameMs = MotionPace.frameMs(if (rate > 0) 1_000_000L / rate else 0L)
         return run.sink(frameMs, said.durationUs, file).use { sink ->
             try {
-                seek(sink, sizes, frameMs)
+                seek(sink, sizes)
             } catch (e: Exception) {
                 VideoSource.passUp(e)
                 VideoSource.log("the retriever failed (${e.javaClass.simpleName}) after ${sink.count} pictures")
@@ -34,7 +34,7 @@ internal class SoughtPictures(
         }
     }
 
-    private fun seek(sink: MotionSink, sizes: MotionGeometry.Sizes, frameMs: Int) {
+    private fun seek(sink: MotionSink, sizes: MotionGeometry.Sizes) {
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(source.absolutePath)
@@ -44,9 +44,9 @@ internal class SoughtPictures(
             while (!sink.full && atUs < said.durationUs && SystemClock.elapsedRealtime() - start < RETRIEVER_MS) {
                 run.watch.check()
                 val frame = retriever.getScaledFrameAtTime(atUs, MediaMetadataRetriever.OPTION_CLOSEST, sizes.keptW, sizes.keptH) ?: break
-                sink.until(++k * frameMs * 1000L) { placer.picture(VideoPeek.exact(frame, sizes.keptW, sizes.keptH)) }
+                sink.until(++k * sink.frameMs * 1000L) { placer.picture(VideoPeek.exact(frame, sizes.keptW, sizes.keptH)) }
                 run.watch.at(sink.percent)
-                atUs = run.startUs + k * frameMs * 1000L
+                atUs = run.startUs + k * sink.frameMs * 1000L
             }
         } finally {
             retriever.release()
