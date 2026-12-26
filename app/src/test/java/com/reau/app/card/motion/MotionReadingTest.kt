@@ -26,6 +26,33 @@ class MotionReadingTest {
     private fun ftyp(major: String, vararg others: String) = head(0, 0, 0, 16 + 4 * others.size, "ftyp", major, 0, 0, 0, 0, *others)
 
     @Test
+    fun `only a reading that stopped on its way, with more than two seconds missing of what the file has, fell short`() {
+        val run = MotionRun(File("unused"), MotionWatch({ false }) {}, MotionCut(10_000L, 30_000L))
+        assertFalse("all of it", run.fellShort(true, 60_000_000L, 300, 100))
+        assertFalse("two seconds missing", run.fellShort(true, 60_000_000L, 280, 100))
+        assertTrue(run.fellShort(true, 60_000_000L, 279, 100))
+        assertFalse("it reached the end, however long the last picture stays", run.fellShort(false, 60_000_000L, 20, 100))
+        assertFalse("a video that ends before the piece does", run.fellShort(true, 25_000_000L, 140, 100))
+        assertTrue(run.fellShort(true, 25_000_000L, 100, 100))
+        assertFalse("one picture a second is not less of the piece", run.fellShort(true, 60_000_000L, 30, 1_000))
+        assertFalse("a length not known says nothing", run.fellShort(true, 0L, 2, 100))
+    }
+
+    @Test
+    fun `the video's readers say when they stopped short`() {
+        fun source(name: String) = File("src/main/java/com/reau/app/card/motion/$name.kt").readText()
+        val codec = source("CodecPictures")
+        assertTrue("run.fellShort(!whole || frames.gaveUp, durationUs, sink.count, sink.frameMs)" in codec)
+        assertTrue("gaveUp = !sink.full" in codec)
+        val sought = source("SoughtPictures")
+        assertTrue("run.fellShort(!through, said.durationUs, sink.count, sink.frameMs)" in sought)
+        assertTrue("return sink.full || atUs >= said.durationUs" in sought)
+        val jpeg = source("JpegPictures")
+        assertTrue("run.fellShort(lost, video.durationUs, sink.count, sink.frameMs)" in jpeg)
+        assertTrue("lost = made == null" in jpeg)
+    }
+
+    @Test
     fun `the reader is chosen by what the bytes say`() {
         val ts = ByteArray(MotionSniff.HEAD_BYTES).also { for (i in 0..2) it[i * 188] = 0x47 }
         val cases = listOf(

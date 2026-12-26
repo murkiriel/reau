@@ -21,8 +21,9 @@ internal class SoughtPictures(
         val rate = runCatching { format.getInteger(MediaFormat.KEY_FRAME_RATE) }.getOrDefault(0)
         val frameMs = MotionPace.frameMs(if (rate > 0) 1_000_000L / rate else 0L)
         return run.sink(frameMs, said.durationUs, file).use { sink ->
+            var through = false
             try {
-                seek(sink, sizes)
+                through = seek(sink, sizes)
             } catch (e: Exception) {
                 VideoSource.passUp(e)
                 VideoSource.log("the retriever failed (${e.javaClass.simpleName}) after ${sink.count} pictures")
@@ -30,11 +31,13 @@ internal class SoughtPictures(
             if (!sink.keep()) return@use null
             val mime = format.getString(MediaFormat.KEY_MIME) ?: "video"
             val left = run.startUs > 0 || said.durationUs > run.startUs + run.lengthUs
-            VideoTry(file, MotionInfo(mime, sizes.shownW, sizes.shownH, sink.width, sink.height, sink.count, left, "retriever"), true)
+            val shorter = run.fellShort(!through, said.durationUs, sink.count, sink.frameMs)
+            VideoTry(file, MotionInfo(mime, sizes.shownW, sizes.shownH, sink.width, sink.height, sink.count, left, "retriever", shorter), true)
         }
     }
 
-    private fun seek(sink: MotionSink, sizes: MotionGeometry.Sizes) {
+    /** True when it got to the end of the excerpt or of the file. */
+    private fun seek(sink: MotionSink, sizes: MotionGeometry.Sizes): Boolean {
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(source.absolutePath)
@@ -52,6 +55,7 @@ internal class SoughtPictures(
                 run.watch.at(sink.percent)
                 atUs = run.startUs + k * sink.frameMs * 1000L
             }
+            return sink.full || atUs >= said.durationUs
         } finally {
             retriever.release()
         }

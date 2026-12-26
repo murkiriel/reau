@@ -1469,6 +1469,7 @@
     <string name="wallpaper_cut_play">चुना हुआ हिस्सा देखें</string>
     <string name="wallpaper_cut_pause">रोकें</string>
     <string name="wallpaper_problem_original_gone">REau इस वीडियो या GIF की मूल फ़ाइल नहीं खोल सका: हो सकता है उसे कहीं और ले जाया गया हो या हटा दिया गया हो। वॉलपेपर जैसा है वैसा ही रहेगा; बदलने के लिए फ़ाइल फिर से चुनें।</string>
+    <string name="wallpaper_cut_shorter">चुने गए हिस्से का सिर्फ़ एक भाग पढ़ा जा सका। REau ने वही भाग रखा है।</string>
     <string name="wallpaper_cut_note">1 मिनट तक, बिना आवाज़, दोहराव में। हिस्सा और फ़्रेमिंग चुनें; जब तक मूल फ़ाइल फ़ोन में है, आप इन्हें बाद में बदल सकते हैं।</string>
     <string name="wallpaper_cut_length">हिस्सा: %1$s से %2$s (%3$d से.)</string>
     <string name="wallpaper_cut_range">हिस्से की शुरुआत और अंत</string>

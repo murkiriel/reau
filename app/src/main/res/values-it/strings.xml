@@ -1485,6 +1485,7 @@
     <string name="wallpaper_cut_play">Guarda il pezzo</string>
     <string name="wallpaper_cut_pause">Pausa</string>
     <string name="wallpaper_problem_original_gone">REau non è riuscito ad aprire l\'originale di questo video o di questa GIF: forse è stato spostato o eliminato. Lo sfondo resta com\'è; per cambiarlo, scegli di nuovo il file.</string>
+    <string name="wallpaper_cut_shorter">È stato possibile leggere solo una parte del tratto scelto. REau ha conservato quella parte.</string>
     <string name="wallpaper_cut_note">Fino a 1 minuto, senza audio, a ripetizione. Scegli il pezzo e l\'inquadratura; puoi cambiarli dopo, finché l\'originale è sul telefono.</string>
     <string name="wallpaper_cut_length">Tratto: da %1$s a %2$s (%3$d s)</string>
     <string name="wallpaper_cut_range">Inizio e fine del tratto</string>

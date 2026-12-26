@@ -130,6 +130,8 @@ class WallpaperIntake(
         if (!done && (ticket.cancelled || outcome == WallpaperStore.Outcome.Superseded)) return
         if (WallpaperCutting.close(pending)) {
             keepCut(pending, outcome)
+            // Kept all the same; said after the notices of the keeping are cleared.
+            if (done && ticket.shorter) WallpaperNotice.raise(WallpaperProblem.CUT_SHORTER)
         } else {
             gallery.discard(pending.id)
             letGo(pending.address)

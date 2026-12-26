@@ -1480,6 +1480,7 @@
     <string name="wallpaper_cut_play">Ausschnitt ansehen</string>
     <string name="wallpaper_cut_pause">Pause</string>
     <string name="wallpaper_problem_original_gone">REau konnte das Original dieses Videos oder GIFs nicht öffnen: Es wurde vielleicht verschoben oder gelöscht. Das Hintergrundbild bleibt, wie es ist; zum Ändern wähle die Datei erneut.</string>
+    <string name="wallpaper_cut_shorter">Nur ein Teil des gewählten Abschnitts konnte gelesen werden. REau hat diesen Teil behalten.</string>
     <string name="wallpaper_cut_note">Bis zu 1 Minute, ohne Ton, in Wiederholung. Wähle die Stelle und den Bildausschnitt; beides lässt sich später ändern, solange das Original auf dem Handy ist.</string>
     <string name="wallpaper_cut_length">Abschnitt: %1$s bis %2$s (%3$d s)</string>
     <string name="wallpaper_cut_range">Anfang und Ende des Abschnitts</string>

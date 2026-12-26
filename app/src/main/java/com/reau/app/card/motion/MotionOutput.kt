@@ -74,7 +74,17 @@ internal class MotionRun(
         if (durationUs > 0 && startUs >= durationUs) throw WallpaperFailure(WallpaperProblem.UNSUPPORTED)
     }
 
+    /**
+     * Whether a reading that [stopped] on its way (a failure, not the end of the file) kept much less than a source [durationUs] long (0: not known) has of the excerpt: [kept] pictures,
+     * [frameMs] apart. A source that ends before the excerpt does is not one that fell short, and neither is a reading that reached the end, however long its last picture stays.
+     */
+    fun fellShort(stopped: Boolean, durationUs: Long, kept: Int, frameMs: Int): Boolean =
+        stopped && durationUs > startUs && minOf(lengthUs, durationUs - startUs) - kept * frameMs * 1000L > SHORT_BY_US
+
     private companion object {
+        /** More than this missing is told. */
+        const val SHORT_BY_US = 2_000_000L
+
         /** No source is this long: a start past it is only kept from running over. */
         const val FAR_MS = 1_000_000_000L
     }

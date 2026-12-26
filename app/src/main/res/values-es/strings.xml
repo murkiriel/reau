@@ -1513,6 +1513,7 @@
     <string name="wallpaper_cut_play">Ver el fragmento</string>
     <string name="wallpaper_cut_pause">Pausar</string>
     <string name="wallpaper_problem_original_gone">REau no pudo abrir el original de este video o GIF: puede que se haya movido o eliminado. El fondo queda como está; para cambiarlo, elige el archivo de nuevo.</string>
+    <string name="wallpaper_cut_shorter">Solo se pudo leer una parte del tramo elegido. REau guardó esa parte.</string>
     <string name="wallpaper_cut_note">Hasta 1 minuto, sin sonido, en bucle. Elige el fragmento y el encuadre; puedes cambiarlos después mientras el original siga en el teléfono.</string>
     <string name="wallpaper_cut_length">Fragmento: %1$s a %2$s (%3$d s)</string>
     <string name="wallpaper_cut_range">Inicio y fin del fragmento</string>

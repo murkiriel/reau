@@ -1485,6 +1485,7 @@
     <string name="wallpaper_cut_play">Regarder l\'extrait</string>
     <string name="wallpaper_cut_pause">Pause</string>
     <string name="wallpaper_problem_original_gone">REau n\'a pas pu ouvrir l\'original de cette vidéo ou de ce GIF : il a peut-être été déplacé ou supprimé. Le fond d\'écran reste tel quel ; pour le changer, choisissez de nouveau le fichier.</string>
+    <string name="wallpaper_cut_shorter">Seule une partie du passage choisi a pu être lue. REau a gardé cette partie.</string>
     <string name="wallpaper_cut_note">Jusqu\'à 1 minute, sans son, en boucle. Choisissez l\'extrait et le cadrage ; vous pourrez les changer plus tard tant que l\'original est sur le téléphone.</string>
     <string name="wallpaper_cut_length">Extrait : %1$s à %2$s (%3$d s)</string>
     <string name="wallpaper_cut_range">Début et fin de l\'extrait</string>

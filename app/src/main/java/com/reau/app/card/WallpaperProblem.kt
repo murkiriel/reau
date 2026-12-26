@@ -45,6 +45,9 @@ enum class WallpaperProblem {
 
     /** The original of a video or GIF, to be cut again, does not open any more (or its address was never kept): the wallpaper stays as it is. */
     ORIGINAL_GONE,
+
+    /** The conversion of a video stopped on its way and kept much less than the piece chosen: what came out is the wallpaper all the same. */
+    CUT_SHORTER,
 }
 
 /** A step of the wallpaper's picture failed for the [problem]; any other exception is classified by [WallpaperProblems]. */

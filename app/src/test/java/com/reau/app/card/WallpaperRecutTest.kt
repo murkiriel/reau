@@ -51,6 +51,7 @@ class WallpaperRecutTest {
     private val originals = HashMap<String, String>()
     private var openFails: Exception? = null
     private var decodeFails = false
+    private var decodeShorter = false
 
     private val imaging = object : WallpaperStore.Imaging {
         override fun keepOriginal(source: File, original: File): WallpaperStore.Imaging.Info {
@@ -80,7 +81,7 @@ class WallpaperRecutTest {
                 repeat(3) { writer.add("picture $it".toByteArray()) }
                 writer.finish()
             }
-            return MotionInfo(mime(source.readText())!!, 1920, 1080, 528, 304, 3, false, "fake")
+            return MotionInfo(mime(source.readText())!!, 1920, 1080, 528, 304, 3, false, "fake", decodeShorter)
         }
     }
 
@@ -134,6 +135,24 @@ class WallpaperRecutTest {
         assertEquals(WallpaperKind.GIF, gallery.store(gif).kind())
         assertEquals(WallpaperSource(WallpaperKind.GIF, "content://g/1", 2_000L, 5_000L, framing), gallery.store(gif).source())
         assertEquals("both are in use", emptyList<String>(), released)
+    }
+
+    @Test
+    fun `a conversion that stopped short is kept and said, once the rider knows nothing is said again`() {
+        keep("content://v/1", "video:1")
+        assertNull("a whole one says nothing", WallpaperNotice.problem.value)
+        decodeShorter = true
+        val id = keep("content://v/2", "video:2")
+        assertEquals(WallpaperProblem.CUT_SHORTER, WallpaperNotice.problem.value)
+        assertTrue("kept all the same", gallery.store(id).hasMotion())
+        assertTrue(id in gallery.state().marked)
+        WallpaperNotice.clear()
+        intake.focus(id)
+        assertNull(WallpaperNotice.problem.value)
+        // Cut again, in the place of the one before: said too.
+        intake.recut(id)
+        intake.confirmCut(cut, framing)
+        assertEquals(WallpaperProblem.CUT_SHORTER, WallpaperNotice.problem.value)
     }
 
     @Test

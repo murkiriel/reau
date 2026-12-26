@@ -1475,6 +1475,7 @@
     <string name="wallpaper_cut_play">Tonton potongan ini</string>
     <string name="wallpaper_cut_pause">Jeda</string>
     <string name="wallpaper_problem_original_gone">REau tidak dapat membuka file asli video atau GIF ini: mungkin sudah dipindahkan atau dihapus. Wallpaper tetap seperti sekarang; untuk mengubahnya, pilih file itu lagi.</string>
+    <string name="wallpaper_cut_shorter">Hanya sebagian dari potongan yang dipilih yang bisa dibaca. REau menyimpan bagian itu.</string>
     <string name="wallpaper_cut_note">Hingga 1 menit, tanpa suara, berulang. Pilih potongan dan pembingkaiannya; bisa diubah nanti selama file aslinya masih ada di ponsel.</string>
     <string name="wallpaper_cut_length">Bagian: %1$s sampai %2$s (%3$d dtk)</string>
     <string name="wallpaper_cut_range">Awal dan akhir bagian</string>

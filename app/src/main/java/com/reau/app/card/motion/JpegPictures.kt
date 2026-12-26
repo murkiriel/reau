@@ -11,6 +11,9 @@ internal class JpegPictures(private val source: File, private val video: Contain
     /** The size of the pictures: the first one's, kept for all. */
     private var sizes: MotionGeometry.Sizes? = null
 
+    /** The last picture asked for did not open: what comes after the last that did is missing. */
+    private var lost = false
+
     /** The excerpt into the pack of [run]; null when fewer than two pictures came. */
     fun read(run: MotionRun): MotionInfo? = ByteFile(source).use { file ->
         run.sink(MotionPace.frameMs(MotionPace.usualUs((0 until minOf(index.count, PACE_SAMPLES)).map(index::timeUs))), video.durationUs).use { sink ->
@@ -20,7 +23,8 @@ internal class JpegPictures(private val source: File, private val video: Contain
                 null
             } else {
                 val left = run.startUs > 0 || video.durationUs > run.startUs + run.lengthUs
-                MotionInfo(video.codec.mime, kept.shownW, kept.shownH, sink.width, sink.height, sink.count, left, "mjpeg")
+                val shorter = run.fellShort(lost, video.durationUs, sink.count, sink.frameMs)
+                MotionInfo(video.codec.mime, kept.shownW, kept.shownH, sink.width, sink.height, sink.count, left, "mjpeg", shorter)
             }
         }
     }
@@ -32,7 +36,11 @@ internal class JpegPictures(private val source: File, private val video: Contain
             run.watch.check()
             val endUs = (if (i + 1 < index.count) index.timeUs(i + 1) else video.durationUs) - run.startUs
             // A damaged picture is left out: the next one fills its instants.
-            if (sink.wants(endUs) && !sink.skips(endUs)) picture(file, i, run.maxSide)?.let { made -> sink.until(endUs) { placer.picture(made) } }
+            if (sink.wants(endUs) && !sink.skips(endUs)) {
+                val made = picture(file, i, run.maxSide)
+                lost = made == null
+                if (made != null) sink.until(endUs) { placer.picture(made) }
+            }
             run.watch.at(sink.percent)
             i++
         }

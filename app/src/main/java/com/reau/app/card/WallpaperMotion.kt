@@ -19,6 +19,9 @@ interface ImportWatch {
     /** How far the conversion is, 0 to 100. */
     fun progress(percent: Int) = Unit
 
+    /** What was kept is much less than the piece chosen: the reading of it stopped on its way. */
+    fun shortened() = Unit
+
     companion object {
         val NONE: ImportWatch = object : ImportWatch {}
     }
@@ -42,6 +45,14 @@ object WallpaperConversion {
         /** Whether what this choice took may move: only then does giving it up throw it away. */
         @Volatile var moved = false
             private set
+
+        /** Whether this choice's conversion kept much less than the piece chosen. */
+        @Volatile var shorter = false
+            private set
+
+        override fun shortened() {
+            shorter = true
+        }
 
         override fun moving() {
             moved = true

@@ -29,8 +29,12 @@ data class MotionCut(val startMs: Long = 0L, val lengthMs: Long = MotionLimits.M
 /** A moving picture before it is turned into a pack: [width] and [height] upright, with square pixels. [durationMs]: 0 when the file does not say. */
 data class MotionProbe(val mime: String, val width: Int, val height: Int, val durationMs: Long)
 
-/** What was read and kept of a moving picture. [cut]: some of it was left out of the excerpt. [route]: which reader did it, for the ride log. */
-data class MotionInfo(val mime: String, val width: Int, val height: Int, val keptW: Int, val keptH: Int, val frames: Int, val cut: Boolean, val route: String)
+/** What was read and kept of a moving picture. [cut]: some of it was left out of the excerpt. [route]: which reader did it, for the ride log.
+ * [shorter]: the reading stopped on its way and kept much less than the file has of the excerpt ([MotionRun.fellShort]), which the rider is told. */
+data class MotionInfo(
+    val mime: String, val width: Int, val height: Int, val keptW: Int, val keptH: Int, val frames: Int, val cut: Boolean, val route: String,
+    val shorter: Boolean = false,
+)
 
 /**
  * Reads a moving picture. The only part that needs the phone's decoders; the store and its tests take a fake one. [source] is a file of REau's own, always seekable. A

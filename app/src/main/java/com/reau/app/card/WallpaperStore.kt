@@ -203,6 +203,7 @@ class WallpaperStore(
         val kept = !watch.cancelled && swapIn(choice, work.original, work.frame, work.pack, source, work.source)
         if (!kept) return@taking Outcome.Superseded
         stagedFile.delete()
+        if (motion.shorter) watch.shortened()
         log(keptLine(motion, cut, (clockNs() - start) / NS_PER_MS))
         Outcome.Done
     }

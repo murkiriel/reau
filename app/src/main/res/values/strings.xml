@@ -1556,6 +1556,7 @@
     <string name="wallpaper_cut_play">Watch the piece</string>
     <string name="wallpaper_cut_pause">Pause</string>
     <string name="wallpaper_problem_original_gone">REau could not open the original of this video or GIF: it may have been moved or deleted. The wallpaper stays as it is; to change it, choose the file again.</string>
+    <string name="wallpaper_cut_shorter">Only part of the stretch you chose could be read. REau kept that part.</string>
     <string name="wallpaper_cut_note">Up to 1 minute, without sound, repeating. Choose the piece and the framing; you can change them later while the original is still on the phone.</string>
     <string name="wallpaper_cut_length">Piece: %1$s to %2$s (%3$d s)</string>
     <string name="wallpaper_cut_range">Start and end of the piece</string>

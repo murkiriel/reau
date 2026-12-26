@@ -15,7 +15,8 @@ class WallpaperProblemTextTest {
 
     @Test
     fun `the words are there in the four languages, and say nothing of an address or a file name`() {
-        val names = WallpaperProblem.entries.map { "wallpaper_problem_" + it.name.lowercase() }
+        // The one that is no failure has a name of the cut's screen.
+        val names = WallpaperProblem.entries.map { if (it == WallpaperProblem.CUT_SHORTER) "wallpaper_cut_shorter" else "wallpaper_problem_" + it.name.lowercase() }
         for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in names + listOf("warn_wallpaper_title", "problem_card_draw", "card_own_name", "card_preview_description", "card_preview_unavailable")) {

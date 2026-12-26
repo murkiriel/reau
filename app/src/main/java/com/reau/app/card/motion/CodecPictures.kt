@@ -37,7 +37,10 @@ internal class CodecPictures(
             null
         } else {
             val mime = format.getString(MediaFormat.KEY_MIME) ?: "video"
-            MotionInfo(mime, kept.shownW, kept.shownH, sink.width, sink.height, sink.count, run.startUs > 0 || frames.cut, "codec:$name")
+            MotionInfo(
+                mime, kept.shownW, kept.shownH, sink.width, sink.height, sink.count, run.startUs > 0 || frames.cut, "codec:$name",
+                run.fellShort(!whole || frames.gaveUp, durationUs, sink.count, sink.frameMs),
+            )
         }
         VideoTry(file, info, whole)
     }
@@ -104,6 +107,10 @@ internal class CodecPictures(
             private set
         var cut = false
             private set
+
+        /** The reading was left for the number of pictures of the source, with the excerpt not covered. */
+        var gaveUp = false
+            private set
         var ended = false
             private set
         private var storedW = 0
@@ -138,6 +145,7 @@ internal class CodecPictures(
                 cut = sink.full || ++count > MAX_SOURCE_FRAMES
                 if (cut) {
                     ended = true
+                    gaveUp = !sink.full
                     codec.releaseOutputBuffer(index, false)
                     return
                 }

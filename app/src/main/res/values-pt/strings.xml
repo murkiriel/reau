@@ -1512,6 +1512,7 @@
     <string name="wallpaper_cut_play">Assistir ao trecho</string>
     <string name="wallpaper_cut_pause">Pausar</string>
     <string name="wallpaper_problem_original_gone">O REau não conseguiu abrir o original deste vídeo ou GIF: ele pode ter sido movido ou apagado. O wallpaper continua como está; para mudar, escolha o arquivo de novo.</string>
+    <string name="wallpaper_cut_shorter">Só deu para ler uma parte do trecho escolhido. O REau guardou essa parte.</string>
     <string name="wallpaper_cut_note">Até 1 minuto, sem som, em repetição. Escolha o trecho e o enquadramento; dá para mudar depois, enquanto o original estiver no celular.</string>
     <string name="wallpaper_cut_length">Trecho: %1$s a %2$s (%3$d s)</string>
     <string name="wallpaper_cut_range">Começo e fim do trecho</string>

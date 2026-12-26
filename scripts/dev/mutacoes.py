@@ -21662,7 +21662,7 @@ MUTATIONS += [
     ("Movimento: voltar ao padrão deixa o pacote", _MS, "            dropMotion()\n            unstage()", "            unstage()", _MOVSTORE),
     ("Movimento: voltar ao padrão deixa o vídeo à espera", _MS, "            dropMotion()\n            unstage()", "            dropMotion()", _MOVSTORE),
     ("Movimento: a conversão desistida não para o decodificador", _MS, "val givenUp = { watch.cancelled || folder.chosen.get() != choice }\n        watch.moving()", "val givenUp = { false }\n        watch.moving()", _MOVSTORE),
-    ("Movimento: convertido, a cópia do vídeo fica", _MS, "        stagedFile.delete()\n        log(keptLine", "        log(keptLine", _MOVSTORE),
+    ("Movimento: convertido, a cópia do vídeo fica", _MS, "        stagedFile.delete()\n        if (motion.shorter)", "        if (motion.shorter)", _MOVSTORE),
     ("Movimento: a parada é o quadro do vídeo sem cortar", _MS, "imaging.keepFramed(MotionPack.Reader(work.pack).use { it.jpeg(0) }, work.incoming)", "work.incoming.writeBytes(MotionPack.Reader(work.pack).use { it.jpeg(0) })", _MOVSTORE),
     ("Movimento: o trecho vai além da duração mínima", MAIN + "card/WallpaperTrim.kt", "val start = ms.coerceIn(0L, totalMs - MIN_MS)", "val start = ms.coerceIn(0L, totalMs)", ["WallpaperTrimTest"]),
     ("Movimento: o trecho passa de um minuto", MAIN + "card/WallpaperTrim.kt", "minOf(totalMs, start + MotionLimits.MAX_MS)", "totalMs", ["WallpaperTrimTest"]),
@@ -21906,6 +21906,22 @@ MUTATIONS += [
      "!(animatedAsStill && MotionSniff.kind(head) in ANIMATIONS)", "!animatedAsStill", _051R_MIG),
     ("051R GIF: um tamanho de código que o formato não tem é lido", MAIN + "card/motion/GifDecoder.kt",
      "const val MAX_MIN_SIZE = 8", "const val MAX_MIN_SIZE = 11", ["GifDecoderTest"]),
+]
+
+_051R_CUT = ["MotionReadingTest"]
+MUTATIONS += [
+    ("051R Trecho: dois segundos a menos já avisam", MAIN + "card/motion/MotionOutput.kt",
+     "kept * frameMs * 1000L > SHORT_BY_US", "kept * frameMs * 1000L >= SHORT_BY_US", _051R_CUT),
+    ("051R Trecho: uma leitura que chegou ao fim avisa", MAIN + "card/motion/MotionOutput.kt",
+     "stopped && durationUs > startUs", "durationUs > startUs", _051R_CUT),
+    ("051R Trecho: um vídeo mais curto que o trecho avisa", MAIN + "card/motion/MotionOutput.kt",
+     "minOf(lengthUs, durationUs - startUs) - kept", "lengthUs - kept", _051R_CUT),
+    ("051R Trecho: o decodificador que falha no meio não é dito", MAIN + "card/motion/CodecPictures.kt",
+     "run.fellShort(!whole || frames.gaveUp,", "run.fellShort(frames.gaveUp,", _051R_CUT),
+    ("051R Trecho: a loja não diz que ficou curto", MAIN + "card/WallpaperStore.kt",
+     "if (motion.shorter) watch.shortened()", "", ["WallpaperRecutTest"]),
+    ("051R Trecho: o piloto não é avisado", MAIN + "card/WallpaperIntake.kt",
+     "if (done && ticket.shorter) WallpaperNotice.raise", "if (false) WallpaperNotice.raise", ["WallpaperRecutTest"]),
 ]
 
 

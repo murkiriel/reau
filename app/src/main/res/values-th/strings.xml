@@ -1456,6 +1456,7 @@
     <string name="wallpaper_cut_play">ดูช่วงที่เลือก</string>
     <string name="wallpaper_cut_pause">หยุดชั่วคราว</string>
     <string name="wallpaper_problem_original_gone">REau เปิดไฟล์ต้นฉบับของวิดีโอหรือ GIF นี้ไม่ได้ ไฟล์อาจถูกย้ายหรือลบไปแล้ว วอลเปเปอร์ยังคงเหมือนเดิม หากต้องการเปลี่ยนให้เลือกไฟล์อีกครั้ง</string>
+    <string name="wallpaper_cut_shorter">อ่านช่วงที่เลือกได้เพียงบางส่วน REau เก็บส่วนนั้นไว้</string>
     <string name="wallpaper_cut_note">ไม่เกิน 1 นาที ไม่มีเสียง เล่นวนซ้ำ เลือกช่วงและการจัดกรอบได้ และเปลี่ยนภายหลังได้ตราบใดที่ไฟล์ต้นฉบับยังอยู่ในโทรศัพท์</string>
     <string name="wallpaper_cut_length">ช่วง: %1$s ถึง %2$s (%3$d วินาที)</string>
     <string name="wallpaper_cut_range">จุดเริ่มและจุดจบของช่วง</string>

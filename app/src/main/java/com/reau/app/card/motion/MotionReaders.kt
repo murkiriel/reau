@@ -97,7 +97,8 @@ object MotionReaders : MotionDecoder {
                 if (info != null) {
                     if (!part.renameTo(pack)) throw WallpaperFailure(WallpaperProblem.NO_ROOM)
                     val what = "${info.route}, ${info.width}x${info.height}, ${info.frames} pictures of ${info.keptW}x${info.keptH}, cut ${info.cut}"
-                    RideDiagnostics.log("wallpaper", "moving picture: $what")
+                    val short = if (info.shorter) ", stopped short" else ""
+                    RideDiagnostics.log("wallpaper", "moving picture: $what$short")
                     watch.at(100)
                 }
                 info
