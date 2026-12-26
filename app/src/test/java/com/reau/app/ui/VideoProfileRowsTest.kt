@@ -1,7 +1,10 @@
 package com.reau.app.ui
 
 import com.reau.app.dash.DashConfig
+import com.reau.app.settings.REauSettings
+import com.reau.app.settings.VideoPace
 import java.io.File
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -62,40 +65,72 @@ class VideoProfileRowsTest {
         return Regex("""<string name="$name">(.*?)</string>""").find(strings)?.groupValues?.get(1) ?: error("no $name in $folder")
     }
 
+    private val folders = listOf("values-pt", "values", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
+
+    private fun params(body: String) = Regex("""%\d+\$[a-z]""").findAll(body).map { it.value }.sorted().toList()
+
     @Test
-    fun `the names and short lines of the profiles carry no number but the bitrate of each profile, in the four languages`() {
-        val bitrates = mapOf("profile_a_sub" to DashConfig.STRONG_FULL_BPS / 1000, "profile_b_sub" to DashConfig.STRONG_REDUCED_BPS / 1000)
-        for (folder in listOf("values-pt", "values", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
-            for ((name, kbps) in bitrates) {
+    fun `the names and short lines of the profiles carry no number but the bitrate of each profile, given by the screen, in the ten languages`() {
+        for (folder in folders) {
+            for (name in listOf("profile_a_sub", "profile_b_sub")) {
                 val body = text(folder, name)
-                assertTrue("$folder/$name says $kbps kbps: $body", body.endsWith(", $kbps kbps"))
+                assertTrue("$folder/$name ends in the bitrate given: $body", body.endsWith(", %1\$d kbps"))
+                assertEquals("$folder/$name", listOf("%1\$d"), params(body))
             }
+            assertEquals("$folder/video_pace_info", listOf("%1\$d", "%2\$d"), params(text(folder, "video_pace_info")))
         }
         for (folder in listOf("values-pt", "values", "values-es")) {
             for (name in listOf("profile_a_title", "profile_a_sub", "profile_b_title", "profile_b_sub", "profile_fixed")) {
                 val body = text(folder, name)
                 assertTrue("$folder/$name is empty", body.isNotBlank())
                 // Only the bitrate of the profile ("..., 400 kbps") is a number there.
-                val without = body.replace(Regex("""\d+ kbps"""), "")
+                val without = body.replace("%1\$d kbps", "")
                 if (name != "profile_a_title" && name != "profile_b_title") assertFalse("$folder/$name has a number: $body", without.any { it.isDigit() })
             }
             assertTrue(text(folder, "profile_a_title").endsWith("A") && text(folder, "profile_b_title").endsWith("B"))
         }
     }
 
-    @Test
-    fun `the pace's help says the bitrate of each profile, from the same constants, in the four languages`() {
-        val a = DashConfig.STRONG_FULL_BPS / 1000
-        val b = DashConfig.STRONG_REDUCED_BPS / 1000
-        for (folder in listOf("values-pt", "values", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
-            for (name in listOf("video_pace_info")) {
-                val body = text(folder, name)
-                assertTrue("$folder/$name says $a kbps: $body", "$a kbps" in body)
-                assertTrue("$folder/$name says $b kbps: $body", "$b kbps" in body)
-            }
+    /** What the rider reads: each text formatted as the screen does it, with the bitrates of [settings]. */
+    private fun assertSays(settings: REauSettings, a: Int, b: Int) {
+        val said = settings.saidProfiles()
+        assertEquals(listOf(a, b), listOf(said.fullBps / 1000, said.reducedBps / 1000))
+        for (folder in folders) {
+            val subA = String.format(Locale.ROOT, text(folder, "profile_a_sub"), said.fullBps / 1000)
+            val subB = String.format(Locale.ROOT, text(folder, "profile_b_sub"), said.reducedBps / 1000)
+            val info = String.format(Locale.ROOT, text(folder, "video_pace_info"), said.fullBps / 1000, said.reducedBps / 1000)
+            assertTrue("$folder: $subA", subA.endsWith(", $a kbps"))
+            assertTrue("$folder: $subB", subB.endsWith(", $b kbps"))
+            val first = info.indexOf("$a kbps")
+            assertTrue("$folder says A's $a and then B's $b kbps: $info", first >= 0 && info.indexOf("$b kbps") > first)
         }
-        assertEquals(512, a)
-        assertEquals(256, b)
+    }
+
+    @Test
+    fun `the texts say 512 and 256 with the stronger video on, 400 and 200 with it off, in either pace`() {
+        for (pace in VideoPace.entries) {
+            assertSays(REauSettings(videoPace = pace, strongerVideo = true), 512, 256)
+            assertSays(REauSettings(videoPace = pace, strongerVideo = false), 400, 200)
+        }
+    }
+
+    /** With the dash's limits raised the profiles count for nothing (the pace's row says so): their words stay theirs, not the raised stream's. */
+    @Test
+    fun `with the dash's limits raised the texts still say the profiles' bitrates`() {
+        assertSays(REauSettings(strongerVideo = true, raisedLimits = true), 512, 256)
+        assertSays(REauSettings(strongerVideo = false, raisedLimits = true), 400, 200)
+    }
+
+    @Test
+    fun `the screen gives each profile's row its own bitrate`() {
+        assertTrue("val said = s.saidProfiles()" in screen)
+        assertTrue("ProfileNameRow(R.string.profile_a_title, R.string.profile_a_sub, said.fullBps, \"profile_a\")" in screen)
+        assertTrue("ProfileNameRow(R.string.profile_b_title, R.string.profile_b_sub, said.reducedBps, \"profile_b\")" in screen)
+        assertTrue("stringResource(subRes, bps / 1000)" in video)
+    }
+
+    @Test
+    fun `no text of the profiles keeps a bitrate of its own`() {
         for (gone in listOf("pace_option", "pace_sub", "bitrate_cap_title", "bitrate_cap_sub", "flicker_warning", "reserve_cap_title", "reserve_cap_sub", "profiles_info")) {
             for (folder in listOf("values-pt", "values", "values-es")) {
                 assertFalse("$folder still has $gone", File("src/main/res/$folder/strings.xml").readText().contains("name=\"$gone\""))

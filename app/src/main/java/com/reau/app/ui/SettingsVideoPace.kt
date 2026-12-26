@@ -18,6 +18,7 @@ internal fun VideoPaceChoice(s: REauSettings, change: (REauSettings) -> Unit) {
     val names = mapOf(VideoPace.REAU to R.string.video_pace_reau, VideoPace.ORIGINAL to R.string.video_pace_original)
     // With the dash's limits raised there is one profile and the pace counts for nothing: the choice is kept, not to be touched.
     val locked = s.raisedLimitsInUse()
+    val said = s.saidProfiles()
     SegmentedRow(
         stringResource(R.string.video_pace_title),
         VideoPace.entries.map { stringResource(names.getValue(it)) to "video_pace_${it.name}" },
@@ -26,7 +27,10 @@ internal fun VideoPaceChoice(s: REauSettings, change: (REauSettings) -> Unit) {
         sub = stringResource(if (locked) R.string.raised_limits_locks else R.string.video_pace_sub),
         enabled = !locked,
         now = true,
-        info = Info(stringResource(R.string.video_pace_title), stringResource(R.string.video_pace_info)),
+        info = Info(
+            stringResource(R.string.video_pace_title),
+            stringResource(R.string.video_pace_info, said.fullBps / 1000, said.reducedBps / 1000),
+        ),
         tag = "video_pace",
     )
 }

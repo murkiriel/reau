@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.reau.app.R
 import com.reau.app.settings.REauSettings
+import com.reau.app.settings.VideoProfiles
 import com.reau.app.ui.components.Info
 import com.reau.app.ui.components.LockedRow
 
@@ -12,9 +13,15 @@ import com.reau.app.ui.components.LockedRow
 
 /** The two video profiles by name and one short line each, and nothing else: the line carries the profile's bitrate, no other number. */
 @Composable
-internal fun ProfileNameRow(titleRes: Int, subRes: Int, tag: String) {
-    LockedRow(stringResource(titleRes), stringResource(R.string.profile_fixed), tag, sub = stringResource(subRes))
+internal fun ProfileNameRow(titleRes: Int, subRes: Int, bps: Int, tag: String) {
+    LockedRow(stringResource(titleRes), stringResource(R.string.profile_fixed), tag, sub = stringResource(subRes, bps / 1000))
 }
+
+/**
+ * The profiles whose bitrates the screen's words say: the video's own rule ([VideoProfiles.of]) with the rider's "Vídeo mais forte". The dash's raised limits are left out on purpose:
+ * the two profiles then count for nothing, which the pace's row says, and their words stay theirs.
+ */
+internal fun REauSettings.saidProfiles(): VideoProfiles = VideoProfiles.of(videoPace, strongerVideoInUse())
 
 /**
  * The stream's rate control, locked and always in sight at the end of the video group (the owner's decision of 02/12/2026; it was behind a "Detalhes" row that is gone, with a

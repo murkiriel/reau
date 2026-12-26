@@ -545,9 +545,9 @@
     <string name="keyframe_title">คีย์เฟรม</string>
     <string name="profiles_on">เปิด</string>
     <string name="profile_a_title">โปรไฟล์ A</string>
-    <string name="profile_a_sub">ภาพที่ลื่นกว่า, 512 kbps</string>
+    <string name="profile_a_sub">ภาพที่ลื่นกว่า, %1$d kbps</string>
     <string name="profile_b_title">โปรไฟล์ B</string>
-    <string name="profile_b_sub">เบากว่าสำหรับ Wi-Fi และหน้าปัด, 256 kbps</string>
+    <string name="profile_b_sub">เบากว่าสำหรับ Wi-Fi และหน้าปัด, %1$d kbps</string>
     <string name="driving_side_title">ฝั่งการขับขี่</string>
     <string name="driving_side_sub">อัตโนมัติจะใช้ประเทศของเครือข่ายมือถือหรือของซิม</string>
     <string name="driving_side_auto">อัตโนมัติ</string>
@@ -558,7 +558,7 @@
     <string name="video_pace_sub">ต้นฉบับ (จากโรงงาน): A 4 fps และ B 2 เบากว่า REau: 6 และ 4 ลื่นกว่า</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">ต้นฉบับ</string>
-    <string name="video_pace_info">โปรไฟล์ A คือภาพที่ลื่นกว่า B ทำงานที่อัตราต่ำกว่า เบากว่า และเข้ามาแทนเมื่ออยู่ไกลจากจุดเลี้ยวหรือเมื่อความเร็วสูง ต้นฉบับคืออัตราจากโรงงาน (A ที่ 4 fps, B ที่ 2 fps) เบากว่าสำหรับหน้าปัดและ Wi-Fi ส่วน REau ลื่นที่สุด (A ที่ 6 fps, B ที่ 4 fps) ทั้งสองแบบ A ทำงานที่ 512 kbps และ B ที่ 256 kbps การเปลี่ยนมีผลทันที โดยไม่ต้องปิดการฉายภาพ</string>
+    <string name="video_pace_info">โปรไฟล์ A คือภาพที่ลื่นกว่า B ทำงานที่อัตราต่ำกว่า เบากว่า และเข้ามาแทนเมื่ออยู่ไกลจากจุดเลี้ยวหรือเมื่อความเร็วสูง ต้นฉบับคืออัตราจากโรงงาน (A ที่ 4 fps, B ที่ 2 fps) เบากว่าสำหรับหน้าปัดและ Wi-Fi ส่วน REau ลื่นที่สุด (A ที่ 6 fps, B ที่ 4 fps) ทั้งสองแบบ A ทำงานที่ %1$d kbps และ B ที่ %2$d kbps การเปลี่ยนมีผลทันที โดยไม่ต้องปิดการฉายภาพ</string>
     <string name="profile_fixed">คงที่</string>
     <string name="maneuver_fps_title">โปรไฟล์ตามการเลี้ยว</string>
     <string name="maneuver_profile_info">เลือกโปรไฟล์วิดีโอตามระยะถึงจุดเลี้ยวถัดไปของเส้นทาง: ภายใน 1 กม. จากจุดนั้นใช้ A ไกลกว่านั้นใช้ B เมื่อระยะเปลี่ยนไปประมาณ 200 ม. (เพื่อไม่ให้สลับไปมาตลอด) ตัดสินใจเฉพาะขณะมีเส้นทางที่ใช้งานอยู่ ถ้าโปรไฟล์ตามความเร็วต้องการ B ให้ใช้ B</string>

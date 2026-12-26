@@ -3544,7 +3544,7 @@ MUTATIONS = [
      'el servidor no está cifrado, y cualquiera', 'el servidor es limitado, y cualquiera',
      ['WebNetworkNoticeTest']),
     ('Leva 7 12/11 Detalhes: a linha do perfil A em português traz um número', 'app/src/main/res/values-pt/strings.xml',
-     '<string name="profile_a_sub">A imagem mais fluida, 512 kbps</string>', '<string name="profile_a_sub">A imagem mais fluida, 512 kbps, 4 fps</string>',
+     '<string name="profile_a_sub">A imagem mais fluida, %1$d kbps</string>', '<string name="profile_a_sub">A imagem mais fluida, %1$d kbps, 4 fps</string>',
      ['VideoProfileRowsTest']),
     ('21/11 Cartões do anel: o ajuste novo não começa com todos os cartões', 'app/src/main/java/com/reau/app/settings/REauSettings.kt',
      'val infoRingData: Int = com.reau.app.weather.RingData.ALL,', 'val infoRingData: Int = 1 or 2 or 4,',
@@ -9714,11 +9714,11 @@ MUTATIONS += [
      'if (night) R.string.weather_condition_clear_night else R.string.weather_condition_clear', 'R.string.weather_condition_clear', ['WeatherNightTest']),
     ('lua-clima/o ícone das linhas ignora a noite', MAIN + 'ui/WeatherScreen.kt',
      'ForecastLayout.ICON.dp, night = entry.night)', 'ForecastLayout.ICON.dp)', ['WeatherNightTest']),
-    # Bitrate dos perfis A e B no texto do app (0.4.1): 400 e 200 kbps, das constantes do código.
+    # Bitrate dos perfis A e B no texto do app: dado pela tela, da regra do vídeo (A5, 26/12/2026).
     ('bitrate-perfis/o perfil A diz 200 kbps (pt)', 'app/src/main/res/values-pt/strings.xml',
-     'A imagem mais fluida, 512 kbps', 'A imagem mais fluida, 200 kbps', ['VideoProfileRowsTest']),
+     'A imagem mais fluida, %1$d kbps', 'A imagem mais fluida, 512 kbps', ['VideoProfileRowsTest']),
     ('bitrate-perfis/o perfil B diz 400 kbps (hi)', 'app/src/main/res/values-hi/strings.xml',
-     'वाई-फ़ाई और डैश पर हल्की, 256 kbps', 'वाई-फ़ाई और डैश पर हल्की, 400 kbps', ['VideoProfileRowsTest']),
+     'वाई-फ़ाई और डैश पर हल्की, %1$d kbps', 'वाई-फ़ाई और डैश पर हल्की, 256 kbps', ['VideoProfileRowsTest']),
     ('registro-0207/2: o fim de uma liberação sem começo deixa a conta negativa', MAIN + 'service/ReleaseGate.kt',
      '            val at = going.indexOfFirst { it === owner }\n', '            val at = 0\n', ['ReleaseGateTest']),
     ('registro-0207/2: o fim da liberação não acorda a partida que espera', MAIN + 'service/ReleaseGate.kt',
@@ -21835,6 +21835,21 @@ MUTATIONS += [
     ("Contar a um amigo: sem app para compartilhar, cai", _CD, "runCatching { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }", "context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))", _CA),
     ("Contar a um amigo: não é texto puro", _CD, '.setType("text/plain")', '.setType("text/html")', _CA),
     ("Contar a um amigo: a frase em português perde o endereço", "app/src/main/res/values-pt/strings.xml", "e de código aberto: %1$s", "e de código aberto.", _CA),
+]
+
+# A5 (26/12/2026): os textos dos perfis dizem o bitrate que vale, com "Vídeo mais forte" ligado ou desligado.
+_A5 = ["VideoProfileRowsTest", "VideoPaceChoiceTest"]
+_A5S = MAIN + "ui/SettingsScreen.kt"
+_A5V = MAIN + "ui/SettingsVideo.kt"
+_A5P = MAIN + "ui/SettingsVideoPace.kt"
+MUTATIONS += [
+    ("A5: o texto ignora a chave do vídeo mais forte", _A5V, "VideoProfiles.of(videoPace, strongerVideoInUse())", "VideoProfiles.of(videoPace, true)", _A5),
+    ("A5: o texto diz o fluxo dos limites aumentados", _A5V, "VideoProfiles.of(videoPace, strongerVideoInUse())", "VideoProfiles.of(videoPace, strongerVideoInUse(), raisedLimits)", _A5),
+    ("A5: a linha recebe o número em bits", _A5V, "stringResource(subRes, bps / 1000)", "stringResource(subRes, bps)", _A5),
+    ("A5: a linha do B diz o bitrate do A", _A5S, "said.reducedBps, \"profile_b\"", "said.fullBps, \"profile_b\"", _A5),
+    ("A5: a ajuda do ritmo troca A e B", _A5P, "said.fullBps / 1000, said.reducedBps / 1000", "said.reducedBps / 1000, said.fullBps / 1000", _A5),
+    ("A5: a ajuda em inglês volta a ter o número fixo", "app/src/main/res/values/strings.xml", "A runs at %1$d kbps", "A runs at 512 kbps", _A5),
+    ("A5: a ajuda em coreano repete o parâmetro do A", "app/src/main/res/values-ko/strings.xml", "B는 %2$d kbps", "B는 %1$d kbps", _A5),
 ]
 
 

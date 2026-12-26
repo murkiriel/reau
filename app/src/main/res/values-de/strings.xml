@@ -556,9 +556,9 @@
     <string name="keyframe_title">Keyframe</string>
     <string name="profiles_on">An</string>
     <string name="profile_a_title">Profil A</string>
-    <string name="profile_a_sub">Das flüssigere Bild, 512 kbps</string>
+    <string name="profile_a_sub">Das flüssigere Bild, %1$d kbps</string>
     <string name="profile_b_title">Profil B</string>
-    <string name="profile_b_sub">Schonender für WLAN und Dashboard, 256 kbps</string>
+    <string name="profile_b_sub">Schonender für WLAN und Dashboard, %1$d kbps</string>
     <string name="driving_side_title">Verkehrsseite</string>
     <string name="driving_side_sub">Automatisch nutzt das Land des Mobilfunknetzes oder der SIM.</string>
     <string name="driving_side_auto">Automatisch</string>
@@ -569,7 +569,7 @@
     <string name="video_pace_sub">Original (Werk): 4 fps bei A und 2 bei B, schonender. REau: 6 und 4, flüssiger.</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">Original</string>
-    <string name="video_pace_info">Profil A ist das flüssigere Bild; B läuft mit niedrigerem Tempo, ist schonender und übernimmt weit vom Manöver entfernt oder bei hoher Geschwindigkeit. Original ist das Werktempo (A mit 4 fps, B mit 2 fps), schonender für Dashboard und WLAN; REau ist das flüssigste (A mit 6 fps, B mit 4 fps); in beiden läuft A mit 512 kbps und B mit 256 kbps. Die Änderung wirkt sofort, ohne die Projektion auszuschalten.</string>
+    <string name="video_pace_info">Profil A ist das flüssigere Bild; B läuft mit niedrigerem Tempo, ist schonender und übernimmt weit vom Manöver entfernt oder bei hoher Geschwindigkeit. Original ist das Werktempo (A mit 4 fps, B mit 2 fps), schonender für Dashboard und WLAN; REau ist das flüssigste (A mit 6 fps, B mit 4 fps); in beiden läuft A mit %1$d kbps und B mit %2$d kbps. Die Änderung wirkt sofort, ohne die Projektion auszuschalten.</string>
     <string name="profile_fixed">Fest</string>
     <string name="maneuver_fps_title">Profil nach Manöver</string>
     <string name="maneuver_profile_info">Wählt das Videoprofil nach der Entfernung zum nächsten Manöver der Route: innerhalb von 1 km davon A; weiter weg B, sobald sich die Entfernung um etwa 200 m geändert hat (damit es nicht ständig wechselt). Es entscheidet nur, solange eine Route aktiv ist. Verlangt das Geschwindigkeitsprofil B, gewinnt B.</string>

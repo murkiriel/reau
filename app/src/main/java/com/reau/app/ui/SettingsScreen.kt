@@ -353,10 +353,11 @@ internal fun voiceRows(
  */
 @Composable
 private fun VideoProfilesGroup(s: REauSettings, change: (REauSettings) -> Unit) {
+    val said = s.saidProfiles()
     SettingsGroup(R.drawable.ic_ms_tune, stringResource(R.string.group_video_profiles), listOf(
         { VideoPaceChoice(s, change) },
-        { ProfileNameRow(R.string.profile_a_title, R.string.profile_a_sub, "profile_a") },
-        { ProfileNameRow(R.string.profile_b_title, R.string.profile_b_sub, "profile_b") },
+        { ProfileNameRow(R.string.profile_a_title, R.string.profile_a_sub, said.fullBps, "profile_a") },
+        { ProfileNameRow(R.string.profile_b_title, R.string.profile_b_sub, said.reducedBps, "profile_b") },
         { ManeuverProfileRow() },
         { SpeedProfileRow() },
         { BitrateModeRow() },
