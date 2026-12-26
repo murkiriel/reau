@@ -555,7 +555,7 @@
     <string name="video_pace_sub">Asli (pabrik): 4 fps di A dan 2 di B, lebih ringan. REau: 6 dan 4, lebih mulus.</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">Asli</string>
-    <string name="video_pace_info">Profil A adalah gambar yang lebih mulus; B berjalan dengan laju lebih rendah, lebih ringan, dan mengambil alih jauh dari manuver atau pada kecepatan tinggi. Asli adalah laju pabrik (A 4 fps, B 2 fps), lebih ringan untuk dasbor dan Wi-Fi; REau yang paling mulus (A 6 fps, B 4 fps); pada keduanya, A berjalan pada %1$d kbps dan B pada %2$d kbps. Perubahan langsung berlaku, tanpa menonaktifkan proyeksi.</string>
+    <string name="video_pace_info">Profil A adalah gambar yang lebih mulus; B berjalan dengan laju lebih rendah, lebih ringan, dan mengambil alih jauh dari manuver atau pada kecepatan tinggi. Asli adalah laju pabrik (A 4 fps, B 2 fps), lebih ringan untuk dasbor dan Wi-Fi; REau yang paling mulus (A 6 fps, B 4 fps); pada keduanya, A berjalan pada %1$d kbps dan B pada %2$d kbps. Di menu aplikasi dan aplikasi lain, seperti musik, selalu 6 fps, dan perubahan langsung berlaku.</string>
     <string name="profile_fixed">Tetap</string>
     <string name="maneuver_fps_title">Profil menurut manuver</string>
     <string name="maneuver_profile_info">Memilih profil video menurut jarak ke manuver rute berikutnya: dalam 1 km darinya, A; lebih jauh, B, setelah jarak berubah sekitar 200 m (agar tidak terus berganti). Hanya menentukan saat rute aktif. Jika profil kecepatan meminta B, B yang menang.</string>

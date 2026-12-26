@@ -82,10 +82,19 @@ class VideoPaceChoiceTest {
     @Test
     fun `the info says what A and B are, that Original is the factory pace and lighter, that REau is the smoothest and that the change is at once`() {
         val pt = text("values-pt", "video_pace_info")!!
-        for (part in listOf("perfil A", "o B", "O Original é o ritmo de fábrica", "mais leve", "o REau é o mais fluido", "Wi-Fi", "A troca vale na hora")) assertTrue("$part in $pt", part in pt)
+        for (part in listOf("perfil A", "o B", "O Original é o ritmo de fábrica", "mais leve", "o REau é o mais fluido", "Wi-Fi", "a troca vale na hora")) assertTrue("$part in $pt", part in pt)
         val en = text("values", "video_pace_info")!!
         for (part in listOf("Profile A", "Original is the factory pace", "lighter", "REau is the smoothest", "Wi-Fi", "takes effect right away")) assertTrue("$part in $en", part in en)
         val es = text("values-es", "video_pace_info")!!
-        for (part in listOf("perfil A", "Original es el ritmo de fábrica", "más liviano", "REau es el más fluido", "Wi-Fi", "El cambio vale al instante")) assertTrue("$part in $es", part in es)
+        for (part in listOf("perfil A", "Original es el ritmo de fábrica", "más liviano", "REau es el más fluido", "Wi-Fi", "el cambio vale al instante")) assertTrue("$part in $es", part in es)
+    }
+
+    @Test
+    fun `in the ten languages the info ends by saying that outside the navigation the pace is always the 6 of the light screens`() {
+        val folders = listOf("values") + listOf("pt", "es", "fr", "it", "de", "hi", "in", "th", "ko").map { "values-$it" }
+        for (folder in folders) {
+            val end = text(folder, "video_pace_info")!!.substringAfterLast("kbps")
+            assertTrue("$folder: $end", Regex("${VideoPace.ORIGINAL.lightScreenFps} (fps|i/s)").containsMatchIn(end))
+        }
     }
 }
