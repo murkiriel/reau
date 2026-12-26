@@ -38,6 +38,7 @@ class MovingWallpaperIsWiredTest {
         assertEquals(12, moving.ceilingFps)
         assertTrue(moving.holdBitrate && moving.containBigFrames)
         assertEquals(rider.bitrateBps, moving.bitrateBps)
+        assertTrue("contained even when the rider had it off", rider.copy(containBigFrames = false).forMovingWallpaper(null, contain = true).containBigFrames)
         val back = rider.forMovingWallpaper(null, contain = true)
         assertEquals(rider.ceilingFps, back.ceilingFps)
         assertTrue(back.containBigFrames && !back.holdBitrate)

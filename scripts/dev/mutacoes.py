@@ -21636,7 +21636,7 @@ MUTATIONS += [
     ("Movimento: voltar ao padrão deixa o vídeo à espera", _MS, "            dropMotion()\n            unstage()", "            dropMotion()", _MOVSTORE),
     ("Movimento: a conversão desistida não para o decodificador", _MS, "val givenUp = { watch.cancelled || folder.chosen.get() != choice }\n        watch.moving()", "val givenUp = { false }\n        watch.moving()", _MOVSTORE),
     ("Movimento: convertido, a cópia do vídeo fica", _MS, "        stagedFile.delete()\n        log(keptLine", "        log(keptLine", _MOVSTORE),
-    ("Movimento: a parada é o quadro do vídeo sem cortar", _MS, "imaging.keepFramed(", "work.incoming.writeBytes(", _MOVWIRE),
+    ("Movimento: a parada é o quadro do vídeo sem cortar", _MS, "imaging.keepFramed(MotionPack.Reader(work.pack).use { it.jpeg(0) }, work.incoming)", "work.incoming.writeBytes(MotionPack.Reader(work.pack).use { it.jpeg(0) })", _MOVSTORE),
     ("Movimento: o trecho vai além da duração mínima", MAIN + "card/WallpaperTrim.kt", "val start = ms.coerceIn(0L, totalMs - MIN_MS)", "val start = ms.coerceIn(0L, totalMs)", ["WallpaperTrimTest"]),
     ("Movimento: o trecho passa de um minuto", MAIN + "card/WallpaperTrim.kt", "minOf(totalMs, start + MotionLimits.MAX_MS)", "totalMs", ["WallpaperTrimTest"]),
     ("Movimento: a continuação do quadro sai preta", MAIN + "card/WallpaperPixels.kt", "frame[minOf(it / wide, H - 1) * W + minOf(it % wide, W - 1)]", "if (it / wide < H && it % wide < W) frame[it / wide * W + it % wide] else OPAQUE", ["WallpaperTrimTest"]),

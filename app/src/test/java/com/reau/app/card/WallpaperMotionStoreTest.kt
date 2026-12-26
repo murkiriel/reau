@@ -28,6 +28,12 @@ class WallpaperMotionStoreTest {
     private class FakeImaging : WallpaperStore.Imaging {
         var failFrame: Throwable? = null
         val placed = mutableListOf<WallpaperParams>()
+        var framed = 0
+
+        override fun keepFramed(packed: ByteArray, to: File) {
+            framed++
+            to.writeBytes(packed)
+        }
 
         override fun keepOriginal(source: File, original: File): WallpaperStore.Imaging.Info {
             original.writeText("original of ${source.readText()}")
@@ -53,11 +59,13 @@ class WallpaperMotionStoreTest {
         var during: (() -> Unit)? = null
         var fail: Throwable? = null
         var sawCancelled = false
+        var probing: (() -> Unit)? = null
 
         private fun pictures(source: File) = source.readText().takeIf { it.startsWith("video:") }?.substringAfter("video:")?.toInt()
 
         override fun probe(source: File): MotionProbe? {
             probed++
+            probing?.invoke()
             return pictures(source)?.let { MotionProbe("video/mp4", 1920, 1080, 90_000L) }
         }
 
@@ -125,6 +133,7 @@ class WallpaperMotionStoreTest {
         assertEquals(cut, decoder.cut)
         assertEquals(listOf(WallpaperParams(zoom = 2.0)), imaging.placed)
         assertEquals("original of video:3#0", store.originalFile.readText())
+        assertEquals("the first picture is cut to the dash's frame before it is kept", 1, imaging.framed)
         assertEquals("the still picture is framed already, not twice", "frame of original of video:3#0 at 1.0", store.frameFile.readText())
         assertTrue(store.hasMotion())
         assertEquals(100 to 300L, store.motionPace())
@@ -228,6 +237,20 @@ class WallpaperMotionStoreTest {
         Thread.sleep(600)
         assertTrue(decoder.sawCancelled)
         assertEquals(listOf("source.staged"), files())
+    }
+
+    @Test
+    fun `a moving picture has the longer wait to be taken than a photo`() {
+        // Not ended by an interrupt, as a codec's work is not.
+        decoder.probing = {
+            val until = System.nanoTime() + 400_000_000L
+            while (System.nanoTime() < until) Thread.onSpinWait()
+        }
+        assertTrue(WallpaperPick.importBounded(store(), 100, movingTimeoutMs = 5_000, open = source("video:2")) is WallpaperStore.Outcome.NeedsCut)
+        val given = WallpaperPick.importBounded(store(), 50, movingTimeoutMs = 100, open = source("video:3"))
+        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW), given)
+        Thread.sleep(600)
+        assertEquals("the one given up as slow does not take the place of the one waiting", "video:2", store().stagedFile.readText())
     }
 
     @Test
