@@ -21904,6 +21904,8 @@ MUTATIONS += [
      "setOf(MotionKind.GIF, MotionKind.WEBP, MotionKind.PNG)", "setOf(MotionKind.WEBP, MotionKind.PNG)", _051R_MIG),
     ("051R Migração: o vídeo antigo também vira foto", MAIN + "card/WallpaperStore.kt",
      "!(animatedAsStill && MotionSniff.kind(head) in ANIMATIONS)", "!animatedAsStill", _051R_MIG),
+    ("051R GIF: um tamanho de código que o formato não tem é lido", MAIN + "card/motion/GifDecoder.kt",
+     "const val MAX_MIN_SIZE = 8", "const val MAX_MIN_SIZE = 11", ["GifDecoderTest"]),
 ]
 
 

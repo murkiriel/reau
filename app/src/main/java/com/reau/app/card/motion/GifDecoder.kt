@@ -128,7 +128,8 @@ internal class GifDecoder(input: InputStream, private val timesOnly: Boolean = f
         const val EXTENSION = 0x21
         const val IMAGE = 0x2C
         const val GRAPHIC_CONTROL = 0xF9
-        const val MAX_MIN_SIZE = 11
+        /** The format's colours are bytes: a larger code size is a damaged picture, and the reading ends there as at a cut file, with the frames before it. */
+        const val MAX_MIN_SIZE = 8
         const val DEFAULT_DELAY_MS = 100
     }
 }

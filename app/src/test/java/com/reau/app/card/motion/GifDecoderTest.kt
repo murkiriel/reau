@@ -47,6 +47,13 @@ class GifDecoderTest {
     }
 
     @Test
+    fun `a picture with a code size the format does not have ends the file there, with the frames before it`() {
+        val bytes = GifBytes(2, 1).frame(intArrayOf(1, 2)).frame(intArrayOf(3, 3), minSize = 9).bytes()
+        assertEquals(1, frames(bytes).size)
+        assertEquals(listOf(100), GifDecoder(bytes.inputStream(), timesOnly = true).let { gif -> generateSequence { gif.next() }.toList() })
+    }
+
+    @Test
     fun `reading only the times composes nothing`() {
         val gif = GifDecoder(resource("dispose2.gif").inputStream(), timesOnly = true)
         assertEquals(listOf(100, 120, 140, 160, 180), generateSequence { gif.next() }.toList())

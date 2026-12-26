@@ -28,7 +28,7 @@ internal class GifBytes(private val width: Int, private val height: Int) {
         out.write(n shr 8)
     }
 
-    fun frame(pixels: IntArray, delayCs: Int = 10, disposal: Int = 1, transparent: Int = -1, x: Int = 0, y: Int = 0, w: Int = width, h: Int = height) = apply {
+    fun frame(pixels: IntArray, delayCs: Int = 10, disposal: Int = 1, transparent: Int = -1, x: Int = 0, y: Int = 0, w: Int = width, h: Int = height, minSize: Int = 2) = apply {
         out.write(byteArrayOf(0x21, 0xF9.toByte(), 4, (disposal shl 2 or if (transparent >= 0) 1 else 0).toByte()))
         word(delayCs)
         out.write(maxOf(transparent, 0))
@@ -39,7 +39,7 @@ internal class GifBytes(private val width: Int, private val height: Int) {
         word(w)
         word(h)
         out.write(0)
-        out.write(2)
+        out.write(minSize)
         val data = ByteArrayOutputStream()
         var bits = 0
         var held = 0
