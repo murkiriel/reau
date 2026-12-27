@@ -26,6 +26,8 @@ import java.util.concurrent.atomic.AtomicInteger
  *         protocol state machine.
  *   RTP – ephemeral, sends H.264 to 192.168.1.1:5000.
  *
+ * Under the trial [DashTrial.TEST_DASH], and off the bike's network only, both destinations are the address of a test phone instead ([TestDash]).
+ *
  * Every control packet gets the rolling K1G seq byte patched on send.
  *
  * With a [network] the three sockets are bound to it, and a socket bound to a network that is gone may not stop sending: the control packets are broadcasts, and
@@ -105,8 +107,32 @@ class DashSocket(
          * The socket of a session on [network], the dash's own. With no network there is nothing to bind to and a socket opened anyway would send through the phone's
          * default network (the phone's cell, or the Wi-Fi of a home), so there is none: the session fails and tries again. What every real caller opens its sockets with.
          */
-        fun onNetwork(network: android.net.Network?): DashSocket =
-            DashSocket(requireNotNull(network) { "no network of the dash to bind the sockets to" })
+        internal fun onNetwork(network: android.net.Network?, routes: (android.net.Network?) -> TestDash.Routes?): DashSocket {
+            requireNotNull(network) { "no network of the dash to bind the sockets to" }
+            return open(network, network, null, routes)
+        }
+
+        /** The sockets on the phone's own address [local] on [network], not bound to it ([LocalAddressRetry]). */
+        internal fun onLocalAddress(local: InetAddress, network: android.net.Network?, routes: (android.net.Network?) -> TestDash.Routes?): DashSocket =
+            open(null, network, local, routes)
+
+        /** The destinations are chosen here, once per link: a change of the trial counts from the next one. Off, Android is not asked anything. */
+        private fun open(
+            bindTo: android.net.Network?, of: android.net.Network?, local: InetAddress?, routes: (android.net.Network?) -> TestDash.Routes?,
+        ): DashSocket {
+            val on = DashTrials.on(DashTrial.TEST_DASH)
+            val read = if (on) routes(of) else null
+            val choice = TestDash.choose(on, read, local)
+            val socket = when (choice) {
+                is TestDash.Choice.Usual -> DashSocket(bindTo, localAddress = local)
+                is TestDash.Choice.Phone -> DashSocket(
+                    bindTo, ctrlDest = InetSocketAddress(choice.dash, CTRL_PORT), rtpDest = InetSocketAddress(choice.dash, RTP_PORT), localAddress = local,
+                )
+            }
+            // Told once the sockets are open: a link whose bind is refused says nothing, the one that takes its place does.
+            TestDash.line(choice)?.let { RideDiagnostics.log("dash", it) }
+            return socket
+        }
 
         /** Marks [socket] with [tos]; false (and the socket as it was) where the system refuses. */
         internal fun mark(socket: DatagramSocket, tos: Int): Boolean =
@@ -496,7 +522,7 @@ class DashSocket(
     private val rxPacket = DatagramPacket(rxBuffer, BUF)
 
     // Packets from an address other than the dash's (where RTP goes): taken as ever, only noted in the ride log, once, and counted at the close.
-    private val dashAddress: InetAddress = rtpDest.address
+    internal val dashAddress: InetAddress = rtpDest.address
     private val strays = StraySources(dashAddress.hostAddress.orEmpty())
 
     /**

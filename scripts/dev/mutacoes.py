@@ -9981,7 +9981,7 @@ MUTATIONS += [
     ('Sempre ligados: o soquete sai sem o espaçador de 2 ms', MAIN + 'dash/DashSocket.kt',
      'internal val pacer: SendPacer = SendPacer(),', 'internal val pacer: SendPacer = SendPacer(gapNs = 0L),', ['PacedAndOnChangeAlwaysOnTest']),
     ('Sempre ligados: o soquete do endereço local sai sem o espaçador', MAIN + 'service/LiveSides.kt',
-     'localSocket = { DashSocket(null, localAddress = it) },', 'localSocket = { DashSocket(null, localAddress = it, pacer = com.reau.app.dash.SendPacer(gapNs = 0L)) },', ['DashSocketPacingTest']),
+     'localSocket = { ip, network -> DashSocket.onLocalAddress(ip, network, phoneLink::dashRoutes) },', 'localSocket = { ip, _ -> DashSocket(null, localAddress = ip, pacer = com.reau.app.dash.SendPacer(gapNs = 0L)) },', ['DashSocketPacingTest']),
     ('Sempre ligados: a linha de ajustes do registro volta a dizer o espaçamento', MAIN + 'settings/SettingsInUse.kt',
      '"resumeAfterKill", "quietReaction", "tripperPod", "videoEncoder",', '"resumeAfterKill", "quietReaction", "pacePackets", "videoEncoder",',
      ['SettingsInUseTest']),
@@ -12016,7 +12016,7 @@ MUTATIONS += [
     ("R23/rede: o comando largado por causa da rede não é contado como falha", SOCK,
      "        droppedControl.incrementAndGet()\n        stats?.sendFailed()\n", "        droppedControl.incrementAndGet()\n", ["DashSocketNetworkLostTest"]),
     ("R23/rede: o soquete do app sem rede abre solto, pela rede padrão do celular", SOCK,
-     "DashSocket(requireNotNull(network) { \"no network of the dash to bind the sockets to\" })", "DashSocket(network)", ["DashSocketNetworkLostTest"]),
+     "            requireNotNull(network) { \"no network of the dash to bind the sockets to\" }\n", "", ["DashSocketNetworkLostTest"]),
     ("R23/rede: a sessão cala o soquete na perda de qualquer rede", MAIN + "dash/DashSession.kt",
      "if (sock == null || !sock.boundTo(lost)) return false", "if (sock == null) return false", ["DashSessionNetworkLostTest"]),
     ("R23/rede: a sessão não cala o soquete na perda da rede dele", MAIN + "dash/DashSession.kt",
@@ -12028,7 +12028,7 @@ MUTATIONS += [
     ("R23/rede: o serviço não leva a perda da rede à sessão", MAIN + "service/LiveSides.kt",
      "        up.onBikeNetworkLost { lost -> session.networkLost(lost) }\n", "", ["NetworkLostIsWiredTest"]),
     ("R23/rede: o serviço abre o soquete do painel sem exigir a rede", MAIN + "service/LiveSides.kt",
-     "                    dashSocket = DashSocket::onNetwork,", "                    dashSocket = { DashSocket(it) },", ["NetworkLostIsWiredTest", "DashSocketPacingTest"]),
+     "                    dashSocket = { DashSocket.onNetwork(it, phoneLink::dashRoutes) },", "                    dashSocket = { DashSocket(it) },", ["NetworkLostIsWiredTest", "DashSocketPacingTest"]),
     ("R23/rede: a ligação do Wi-Fi com o serviço não chama quem ouve a perda", MAIN + "service/DashLinkUp.kt",
      "        bikeNetworkLostListener?.invoke(network)\n", "", ["NetworkLostIsWiredTest"]),
     ("R23/rede2: o gerente do Wi-Fi toma a perda de uma rede velha pela da rede de agora", MAIN + "dash/NetworkLoss.kt",
@@ -21704,6 +21704,17 @@ MUTATIONS += [
     ("051C Calor no meio do fluxo: derruba o menu", MAIN + "stream/StreamGovernor.kt",
      "lightOn = lightScreen.update(light, p.nowMs)", "lightOn = lightScreen.update(light && p.thermalOk, p.nowMs)", ["LightScreenTest"]),
 ]
+# O painel de teste em outro celular (27/12/2026): a trava da rede da moto, a chave e a release.
+_TD = ["TestDashTest"]
+_TDF = MAIN + "dash/TestDash.kt"
+MUTATIONS += [
+    ("051T Painel de teste: sem a trava da rede da moto", _TDF, "own.any(::onBikeSubnet) -> Choice.Usual(Kept.BIKE_NETWORK)",
+     "false -> Choice.Usual(Kept.BIKE_NETWORK)", _TD),
+    ("051T Painel de teste: vale com a chave desligada", _TDF, "if (!on) return Choice.Usual(null)\n", "", _TD),
+    ("051T Painel de teste: a release o aceita", MAIN + "dash/DashTrials.kt",
+     "val next = if (debugBuild) Choice(on.toSet(), noTime) else Choice()", "val next = Choice(on.toSet(), noTime)", _TD),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

@@ -1516,6 +1516,9 @@
     <string name="brand_instagram_none">No app found to open Instagram.</string>
     <string name="trial_aa_high_res_title">Android Auto in high resolution (experimental)</string>
     <string name="trial_aa_high_res_sub">A sharper picture from Android Auto, while the dash gets the same size. It takes effect at the next Android Auto session.</string>
+    <string name="trial_test_dash_title">Test dash on another phone (experimental)</string>
+    <string name="trial_test_dash_sub">To test REau without the bike. Leave it off to ride.</string>
+    <string name="trial_test_dash_info">REau takes as the dash a test phone that made its own hotspot: the network\'s name starts with RE_ and the password is the one REau uses for the dash. The commands and the picture go to that phone\'s address, and on the bike\'s network nothing changes. It counts from the next connection to the dash.</string>
     <string name="wallpaper_cut_title">Cut the video</string>
     <string name="wallpaper_cut_loading">Opening the video…</string>
     <string name="wallpaper_cut_unreadable">REau could not show a picture from this file. Go back and choose another one.</string>

@@ -76,7 +76,7 @@ class NetworkLostIsWiredTest {
 
     @Test
     fun `the sockets of the phone's own setup are opened on the dash's network or not at all`() {
-        assertTrue(live.contains("dashSocket = DashSocket::onNetwork,"))
+        assertTrue(live.contains("dashSocket = { DashSocket.onNetwork(it, phoneLink::dashRoutes) },"))
         assertEquals("only the test setup's default opens one with no network", 1, Regex("""DashSocket\(it\)""").findAll(live).count())
     }
 }

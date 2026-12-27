@@ -161,7 +161,7 @@ class DashSocketNetworkLostTest {
     @Test
     fun `the sockets of the app are opened on a network, never on none`() {
         try {
-            DashSocket.onNetwork(null).close()
+            DashSocket.onNetwork(null) { null }.close()
             fail("a socket with no network would send through the phone's default one")
         } catch (e: IllegalArgumentException) {
             assertNotNull(e.message)

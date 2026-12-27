@@ -12,7 +12,7 @@ import com.reau.app.ui.components.SegmentedRow
 
 /**
  * The rows of the dash's trials, the last of the group "Avançado" of the debug build: a switch for each [DashTrial] (tagged by its key) and the choice of the arrival with no time. All for the dash alone, in red
- * ("experimental"), with one text behind every (i). No "NA HORA" chip: what each trial changes is read when the video, the connection or the next message comes.
+ * ("experimental"), with one text behind every (i) (the test phone's has its own). No "NA HORA" chip: what each trial changes is read when the video, the connection or the next message comes.
  */
 internal fun dashTrialRows(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode): List<ModeRow> =
     DashTrial.entries.map { trial -> ModeRow(trial.key, Serves.DASH) { DashTrialSwitch(trial, s, change, mode) } } +
@@ -28,8 +28,10 @@ private fun DashTrialSwitch(trial: DashTrial, s: REauSettings, change: (REauSett
         DashTrial.SIGNAL_STEPS -> R.string.trial_signal_steps_title to R.string.trial_signal_steps_sub
         DashTrial.ROUTE_PLACE -> R.string.trial_route_place_title to R.string.trial_route_place_sub
         DashTrial.AA_HIGH_RES -> R.string.trial_aa_high_res_title to R.string.trial_aa_high_res_sub
+        DashTrial.TEST_DASH -> R.string.trial_test_dash_title to R.string.trial_test_dash_sub
     }
-    SettingSwitch(title, sub, R.string.trial_info, trial in s.dashTrials.on, trial.key, mode = mode) {
+    val info = if (trial == DashTrial.TEST_DASH) R.string.trial_test_dash_info else R.string.trial_info
+    SettingSwitch(title, sub, info, trial in s.dashTrials.on, trial.key, mode = mode) {
         change(s.copy(dashTrials = s.dashTrials.with(trial, it)))
     }
 }

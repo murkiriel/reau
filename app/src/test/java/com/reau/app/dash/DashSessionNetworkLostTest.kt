@@ -297,7 +297,7 @@ class DashSessionNetworkLostTest {
             scope,
             socketFactory = { network ->
                 tries++
-                if (tries == 1) DashSocket.onNetwork(network) else DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest).also { socket = it }
+                if (tries == 1) DashSocket.onNetwork(network) { null } else DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest).also { socket = it }
             },
         ).also { session = it }
         s.onError = { errors += it }

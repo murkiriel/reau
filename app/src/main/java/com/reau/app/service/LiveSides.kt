@@ -102,7 +102,7 @@ internal class LiveSides(
         val video: VideoLoop.Settings = VideoLoop.Settings(),
         val dashSocket: (Network?) -> DashSocket = { DashSocket(it) },
         /** The sockets on the phone's own address, for the one try when Android refuses to bind to the dash's network ([com.reau.app.dash.LocalAddressRetry]); the same pacing as [dashSocket]. */
-        val localSocket: (java.net.InetAddress) -> DashSocket = { DashSocket(null, localAddress = it) },
+        val localSocket: (java.net.InetAddress, Network?) -> DashSocket = { ip, _ -> DashSocket(null, localAddress = ip) },
         val linkUp: (Context, CoroutineScope) -> DashLinkUp,
         /** Which part of Android Auto's picture goes where on the dash; null keeps the compositor's own (fill the dome). */
         val mapping: FrameFit.Mapping? = null,
@@ -194,10 +194,11 @@ internal class LiveSides(
                 // Gemini (behind its switch): the voice from the headset or the phone.
                 val voice: (() -> VoiceSource)? = { PhoneVoice(context) { RideDiagnostics.log("aa", it) } }
                     .takeIf { settings.gemini }
+                val phoneLink = com.reau.app.dash.PhoneLinkProbe(context)
                 return Setup(
                     // Always on the dash's network, never on the default one (a null network is no socket: [DashSocket.onNetwork]).
-                    dashSocket = DashSocket::onNetwork,
-                    localSocket = { DashSocket(null, localAddress = it) },
+                    dashSocket = { DashSocket.onNetwork(it, phoneLink::dashRoutes) },
+                    localSocket = { ip, network -> DashSocket.onLocalAddress(ip, network, phoneLink::dashRoutes) },
                     aaConfig = settings.aaConfig,
                     aaOptions = AaReceiver.Options(
                         // Android Auto 17.3 or older: it dials in, asked by a broadcast. With a newer one the receiver dials the

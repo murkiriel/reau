@@ -1472,6 +1472,9 @@
     <string name="brand_instagram_none">Nenhum app encontrado para abrir o Instagram.</string>
     <string name="trial_aa_high_res_title">Android Auto em alta resolução (experimental)</string>
     <string name="trial_aa_high_res_sub">Uma imagem mais nítida do Android Auto; o painel recebe o mesmo tamanho. Vale na próxima sessão do Android Auto.</string>
+    <string name="trial_test_dash_title">Painel de teste em outro celular (experimental)</string>
+    <string name="trial_test_dash_sub">Para testar o REau sem a moto. Deixe desligado para andar.</string>
+    <string name="trial_test_dash_info">O REau aceita como painel um celular de teste que criou o próprio ponto de acesso: o nome da rede começa com RE_ e a senha é a que o REau usa para o painel. Os comandos e a imagem vão para o endereço desse celular, e na rede da moto nada muda. Vale a partir da próxima conexão com o painel.</string>
     <string name="wallpaper_cut_title">Recortar o vídeo</string>
     <string name="wallpaper_cut_loading">Abrindo o vídeo…</string>
     <string name="wallpaper_cut_unreadable">O REau não conseguiu mostrar uma imagem deste arquivo. Volte e escolha outro.</string>

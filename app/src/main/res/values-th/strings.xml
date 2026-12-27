@@ -1416,6 +1416,9 @@
     <string name="brand_instagram_none">ไม่พบแอปสำหรับเปิด Instagram</string>
     <string name="trial_aa_high_res_title">Android Auto ความละเอียดสูง (ทดลอง)</string>
     <string name="trial_aa_high_res_sub">ภาพจาก Android Auto คมชัดขึ้น โดยหน้าปัดยังได้รับขนาดเท่าเดิม มีผลในเซสชัน Android Auto ครั้งถัดไป</string>
+    <string name="trial_test_dash_title">หน้าปัดทดสอบบนโทรศัพท์อีกเครื่อง (ทดลอง)</string>
+    <string name="trial_test_dash_sub">ใช้ทดสอบ REau โดยไม่มีรถ ปิดไว้เมื่อขับขี่</string>
+    <string name="trial_test_dash_info">REau จะรับโทรศัพท์ทดสอบที่เปิดฮอตสปอตของตัวเองเป็นหน้าปัด โดยชื่อเครือข่ายขึ้นต้นด้วย RE_ และรหัสผ่านเป็นรหัสเดียวกับที่ REau ใช้กับหน้าปัด คำสั่งและภาพจะส่งไปยังที่อยู่ของโทรศัพท์เครื่องนั้น และไม่มีอะไรเปลี่ยนในเครือข่ายของรถ มีผลตั้งแต่การเชื่อมต่อกับหน้าปัดครั้งถัดไป</string>
     <string name="wallpaper_cut_title">ตัดวิดีโอ</string>
     <string name="wallpaper_cut_loading">กำลังเปิดวิดีโอ…</string>
     <string name="wallpaper_cut_unreadable">REau แสดงภาพจากไฟล์นี้ไม่ได้ ย้อนกลับแล้วเลือกไฟล์อื่น</string>

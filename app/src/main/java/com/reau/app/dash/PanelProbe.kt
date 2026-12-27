@@ -56,13 +56,13 @@ internal object PanelProbe {
     }
 
     /** The probe through [network] (the dash's own): one TCP connect to the dash's address and [PORT]. Blocks up to [TIMEOUT_MS]: call it off the main thread. */
-    fun probe(network: android.net.Network): Result = attempt {
-        network.socketFactory.createSocket().use { it.connect(InetSocketAddress(DashSocket.DASH_IP, PORT), TIMEOUT_MS) }
+    fun probe(network: android.net.Network, dash: String = DashSocket.DASH_IP): Result = attempt {
+        network.socketFactory.createSocket().use { it.connect(InetSocketAddress(dash, PORT), TIMEOUT_MS) }
     }
 
     /** The ride log's line for [r], [silentS] s after the dash was last heard. */
-    fun line(r: Result, silentS: Long): String =
-        "panel probe after $silentS s of silence (TCP ${DashSocket.DASH_IP}:$PORT through the dash's network, up to $TIMEOUT_MS ms): " +
+    fun line(r: Result, silentS: Long, dash: String = DashSocket.DASH_IP): String =
+        "panel probe after $silentS s of silence (TCP $dash:$PORT through the dash's network, up to $TIMEOUT_MS ms): " +
             "${r.verdict.words}, in ${r.tookMs} ms" + (r.detail?.let { " ($it)" } ?: "")
 
     /** The line when the dash's network was already gone at the watchdog, so there was nothing to ask. */

@@ -84,7 +84,7 @@ class DashSession(
     /** What the phone knows of the network that refused a bind (EPERM), for the one try through the local address ([LocalAddressRetry]); the default knows nothing, so it never tries. */
     private val networkFacts: (android.net.Network?) -> LocalAddressRetry.Facts = { LocalAddressRetry.NONE },
     /** The sockets bound to the phone's own address on the dash's network, for that one try; a test passes one that points at its fake dash. */
-    private val localSocketFactory: (java.net.InetAddress) -> DashSocket = { DashSocket(null, localAddress = it) },
+    private val localSocketFactory: (java.net.InetAddress, android.net.Network?) -> DashSocket = { ip, _ -> DashSocket(null, localAddress = ip) },
     /** The clock of the wait for a route's first step ([FirstStepWait]) and the default time of [updateNavInfo]; a test passes its own, so it never sleeps. */
     private val clockMs: () -> Long = MonotonicClock::nowMs,
     /** The wall clock the dash is told the time from ([sendClock]); a test passes a fixed one, so a turn of the minute never falls in the middle of it. */
@@ -222,6 +222,8 @@ class DashSession(
     @Volatile private var socketsOpenedMs = 0L
     // The network of this session, and the minute of Wi-Fi link before now (one sample every 5 s): see [linkProbe].
     @Volatile private var linkNetwork: android.net.Network? = null
+    /** Where the link's socket takes the dash to be ([DashSocket.dashAddress]): what [probePanel] asks. */
+    @Volatile private var linkDash: String = DashSocket.DASH_IP
     private val linkHistory = LinkHistory()
     @Volatile private var linkBaselineLogged = false
     // The one try through the local address after an EPERM ([LocalAddressRetry]): made in this session, the dash answered through it, and the refusal's own description (what fail() says if it ends up standing).
@@ -1515,6 +1517,7 @@ class DashSession(
     internal fun socketOpened(sock: DashSocket, network: Any?): Boolean {
         sock.openedOn = network
         socket = sock
+        linkDash = sock.dashAddress.hostAddress.orEmpty()
         // A socket with no network (null) is never taken for a lost one's.
         if (network == null || !lostNetworks.contains(network)) return false
         Log.w(TAG, "the dash's network was lost while the sockets were opened: they send nothing")
@@ -1767,7 +1770,7 @@ class DashSession(
         localCause = NetworkBlock.describe(refusal)
         com.reau.app.data.RideDiagnostics.warn("session", LocalAddressRetry.TRYING_LINE)
         return try {
-            localSocketFactory(checkNotNull(facts.ipv4))
+            localSocketFactory(checkNotNull(facts.ipv4), network)
         } catch (e: Exception) {
             com.reau.app.data.RideDiagnostics.warn("session", LocalAddressRetry.couldNotOpenLine(e.javaClass.simpleName))
             null
@@ -2621,9 +2624,10 @@ class DashSession(
             if (network != null) com.reau.app.data.RideDiagnostics.log(BlackBoxReport.TAG, PanelProbe.skippedLine(silentS))
             return
         }
+        val dash = linkDash
         scope.launch(Dispatchers.IO) {
-            val result = PanelProbe.probe(network)
-            com.reau.app.data.RideDiagnostics.log(BlackBoxReport.TAG, PanelProbe.line(result, silentS))
+            val result = PanelProbe.probe(network, dash)
+            com.reau.app.data.RideDiagnostics.log(BlackBoxReport.TAG, PanelProbe.line(result, silentS, dash))
         }
     }
 

@@ -93,7 +93,7 @@ class DashSessionLocalAddressTest {
             // With a dash that talks, the proof waits long enough for its heartbeat (once a second) to come in, to show that it is not the proof.
             timing = DashSession.Timing(localProofMs = if (talksWithNoKey) 2_500 else proofMs),
             networkFacts = { facts },
-            localSocketFactory = { ip ->
+            localSocketFactory = { ip, _ ->
                 localCalls.incrementAndGet()
                 localAddresses += ip
                 if (cannotOpen) throw java.net.SocketException("Cannot assign requested address")

@@ -1445,6 +1445,9 @@
     <string name="brand_instagram_none">Nessuna app trovata per aprire Instagram.</string>
     <string name="trial_aa_high_res_title">Android Auto in alta risoluzione (sperimentale)</string>
     <string name="trial_aa_high_res_sub">Un\'immagine più nitida da Android Auto, mentre il cruscotto riceve le stesse dimensioni. Vale dalla prossima sessione di Android Auto.</string>
+    <string name="trial_test_dash_title">Cruscotto di prova su un altro telefono (sperimentale)</string>
+    <string name="trial_test_dash_sub">Per provare REau senza la moto. Lascialo spento per guidare.</string>
+    <string name="trial_test_dash_info">REau accetta come cruscotto un telefono di prova che ha creato il proprio hotspot: il nome della rete inizia con RE_ e la password è quella che REau usa per il cruscotto. I comandi e l\'immagine vanno all\'indirizzo di quel telefono, e sulla rete della moto non cambia nulla. Vale dalla prossima connessione al cruscotto.</string>
     <string name="wallpaper_cut_title">Taglia il video</string>
     <string name="wallpaper_cut_loading">Apertura del video…</string>
     <string name="wallpaper_cut_unreadable">REau non ha potuto mostrare un\'immagine di questo file. Torna indietro e scegline un altro.</string>

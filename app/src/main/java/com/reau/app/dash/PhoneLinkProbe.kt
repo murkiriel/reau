@@ -63,6 +63,19 @@ class PhoneLinkProbe(context: Context) {
         LocalAddressRetry.Facts(alive, ip)
     }.getOrDefault(LocalAddressRetry.NONE)
 
+    /**
+     * What [TestDash] needs of [network]: the phone's addresses on it, the gateway of its IPv4 default route and, from Android 11, its DHCP server. Null with no
+     * network or when Android refuses to say; never throws.
+     */
+    internal fun dashRoutes(network: Network?): TestDash.Routes? = runCatching {
+        val link = network?.let { cm.getLinkProperties(it) } ?: return@runCatching null
+        TestDash.Routes(
+            phone = link.linkAddresses.map { it.address },
+            gateway = link.routes.filter { it.isDefaultRoute }.mapNotNull { it.gateway }.firstOrNull { it is java.net.Inet4Address && !it.isAnyLocalAddress },
+            dhcp = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) link.dhcpServerAddress else null,
+        )
+    }.getOrNull()
+
     private companion object {
         /** WifiInfo's own "no signal reading" (INVALID_RSSI is hidden from the public SDK). */
         const val NO_RSSI = -127

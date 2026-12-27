@@ -101,8 +101,8 @@ class BlackBoxIsWiredTest {
         assertTrue(probe, "val network = linkNetwork" in probe)
         assertTrue(probe, "!networkUp(network)" in probe && "PanelProbe.skippedLine(silentS)" in probe)
         val launched = probe.substringAfter("scope.launch(Dispatchers.IO) {")
-        assertTrue(launched, "PanelProbe.probe(network)" in launched && "PanelProbe.line(result, silentS)" in launched)
-        assertFalse("the probe's connect is not on the watchdog's thread", "PanelProbe.probe(network)" in probe.substringBefore("scope.launch"))
+        assertTrue(launched, "PanelProbe.probe(network, dash)" in launched && "PanelProbe.line(result, silentS, dash)" in launched)
+        assertFalse("the probe's connect is not on the watchdog's thread", "PanelProbe.probe(network" in probe.substringBefore("scope.launch"))
         assertFalse("nothing waits for it", "join()" in probe || "runBlocking" in probe || "await()" in probe)
         assertTrue(code("dash/PanelProbe.kt").contains("network.socketFactory.createSocket()"))
     }
