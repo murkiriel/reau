@@ -21704,6 +21704,7 @@ MUTATIONS += [
     ("051C Calor no meio do fluxo: derruba o menu", MAIN + "stream/StreamGovernor.kt",
      "lightOn = lightScreen.update(light, p.nowMs)", "lightOn = lightScreen.update(light && p.thermalOk, p.nowMs)", ["LightScreenTest"]),
 ]
+
 # O painel de teste em outro celular (27/12/2026): a trava da rede da moto, a chave e a release.
 _TD = ["TestDashTest"]
 _TDF = MAIN + "dash/TestDash.kt"
@@ -21713,8 +21714,18 @@ MUTATIONS += [
     ("051T Painel de teste: vale com a chave desligada", _TDF, "if (!on) return Choice.Usual(null)\n", "", _TD),
     ("051T Painel de teste: a release o aceita", MAIN + "dash/DashTrials.kt",
      "val next = if (debugBuild) Choice(on.toSet(), noTime) else Choice()", "val next = Choice(on.toSet(), noTime)", _TD),
+    ("051T Painel de teste: o soquete da rede sai sem a amarração", MAIN + "dash/DashSocket.kt",
+     "return open(network, network, null, routes)", "return open(null, network, null, routes)", _TD),
+    ("051T Painel de teste: nos destinos de sempre o soquete sai sem a amarração", MAIN + "dash/DashSocket.kt",
+     "is TestDash.Choice.Usual -> DashSocket(bindTo, localAddress = local)", "is TestDash.Choice.Usual -> DashSocket(null, localAddress = local)", _TD),
+    ("051T Painel de teste: no celular de teste o soquete sai sem a amarração", MAIN + "dash/DashSocket.kt",
+     "bindTo, ctrlDest = InetSocketAddress(choice.dash, CTRL_PORT)", "null, ctrlDest = InetSocketAddress(choice.dash, CTRL_PORT)", _TD),
+    ("051T Painel de teste: o gateway de uma rota que não é a padrão", _TDF,
+     "gateway?.takeIf { isDefault && named(it) }", "gateway?.takeIf { named(it) }", _TD),
+    ("051T Painel de teste: as rotas do celular não são lidas", MAIN + "dash/PhoneLinkProbe.kt",
+     "val link = network?.let { cm.getLinkProperties(it) } ?: return@runCatching null",
+     "val link = network?.let { null as android.net.LinkProperties? } ?: return@runCatching null", _TD),
 ]
-
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

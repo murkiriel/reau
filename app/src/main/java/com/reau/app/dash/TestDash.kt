@@ -47,6 +47,10 @@ internal object TestDash {
         }
     }
 
+    /** The gateway of the IPv4 default route among [routes], each one as whether it is a default route and its gateway; null with none. */
+    fun defaultGateway(routes: List<Pair<Boolean, InetAddress?>>): InetAddress? =
+        routes.firstNotNullOfOrNull { (isDefault, gateway) -> gateway?.takeIf { isDefault && named(it) } }
+
     /** The ride log's line for [choice]; null with the trial off. */
     fun line(choice: Choice): String? = when (choice) {
         is Choice.Phone -> "test dash: commands and video go to ${choice.dash.hostAddress} (${choice.from})"

@@ -71,7 +71,7 @@ class PhoneLinkProbe(context: Context) {
         val link = network?.let { cm.getLinkProperties(it) } ?: return@runCatching null
         TestDash.Routes(
             phone = link.linkAddresses.map { it.address },
-            gateway = link.routes.filter { it.isDefaultRoute }.mapNotNull { it.gateway }.firstOrNull { it is java.net.Inet4Address && !it.isAnyLocalAddress },
+            gateway = TestDash.defaultGateway(link.routes.map { it.isDefaultRoute to it.gateway }),
             dhcp = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) link.dhcpServerAddress else null,
         )
     }.getOrNull()

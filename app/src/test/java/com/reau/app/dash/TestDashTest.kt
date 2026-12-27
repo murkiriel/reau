@@ -1,5 +1,6 @@
 package com.reau.app.dash
 
+import android.net.Network
 import com.reau.app.data.KeystoreBackedPrefsTest
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.settings.SettingsStore
@@ -12,6 +13,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -160,6 +162,61 @@ class TestDashTest {
         sockets.removeAt(0).close()
         usual(open(routes(gateway = "10.1.2.1")))
         assertEquals(0, reads)
+    }
+
+    // android.net.Network has no constructor: one made without it, whose bindSocket does nothing in a JVM test. The socket keeps the network it was bound to ([DashSocket.openedOn]).
+    private fun network(): Network {
+        val type = Class.forName("sun.misc.Unsafe")
+        val unsafe = type.getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null)
+        return type.getMethod("allocateInstance", Class::class.java).invoke(unsafe, Network::class.java) as Network
+    }
+
+    @Test
+    fun `the network's socket stays on its network, at the usual destinations and at the test phone's`() {
+        val dashNetwork = network()
+        val cases = listOf(
+            Triple(false, routes(gateway = "10.1.2.1"), "192.168.1.255"),
+            Triple(true, routes("192.168.1.7", "192.168.1.1"), "192.168.1.255"),
+            Triple(true, routes(gateway = "10.1.2.1"), "10.1.2.1"),
+        )
+        for ((on, read, commandsTo) in cases) {
+            turnOn(on)
+            DashSocket.onNetwork(dashNetwork) { read }.use {
+                assertSame("$on $commandsTo", dashNetwork, it.openedOn)
+                assertEquals(ip(commandsTo), it.testOnlyCtrlDest().address)
+            }
+        }
+    }
+
+    @Test
+    fun `the sockets on the local address are bound to it and to no network, at either destination`() {
+        turnOn()
+        for (read in listOf(null, routes(gateway = "10.1.2.1"))) {
+            DashSocket.onLocalAddress(InetAddress.getLoopbackAddress(), network()) { read }.use {
+                assertNull(it.openedOn)
+                assertEquals(InetAddress.getLoopbackAddress(), it.testOnlyBoundTo().first())
+            }
+        }
+    }
+
+    @Test
+    fun `the gateway is the one of the IPv4 default route`() {
+        val routes = listOf(
+            false to ip("10.9.9.9"), true to null, true to ip("fe80::2"), true to ip("0.0.0.0"), true to ip("10.1.2.1"), true to ip("10.1.2.2"),
+        )
+        assertEquals(ip("10.1.2.1"), TestDash.defaultGateway(routes))
+        assertNull(TestDash.defaultGateway(routes.take(4)))
+        assertNull(TestDash.defaultGateway(emptyList()))
+    }
+
+    // LinkProperties and its routes cannot be made in a JVM test: what reads them is held by its text.
+    @Test
+    fun `the phone's routes are read from the network asked about and handed over`() {
+        val read = File("src/main/java/com/reau/app/dash/PhoneLinkProbe.kt").readText().substringAfter("internal fun dashRoutes(").substringBefore("private companion object")
+        assertTrue(read, "val link = network?.let { cm.getLinkProperties(it) } ?: return@runCatching null\n        TestDash.Routes(" in read)
+        assertTrue(read, "phone = link.linkAddresses.map { it.address }," in read)
+        assertTrue(read, "gateway = TestDash.defaultGateway(link.routes.map { it.isDefaultRoute to it.gateway })," in read)
+        assertTrue(read, "android.os.Build.VERSION_CODES.R) link.dhcpServerAddress else null," in read)
     }
 
     @Test
