@@ -46,10 +46,48 @@ class MotionReadingTest {
         assertTrue("gaveUp = !sink.full" in codec)
         val sought = source("SoughtPictures")
         assertTrue("run.fellShort(!through, said.durationUs, sink.count, sink.frameMs)" in sought)
-        assertTrue("return sink.full || atUs >= said.durationUs" in sought)
+        assertTrue("return reachedEnd(sink.full, atUs, said.durationUs) { lastPictureUs(track, said.durationUs) }" in sought)
         val jpeg = source("JpegPictures")
         assertTrue("run.fellShort(lost, video.durationUs, sink.count, sink.frameMs)" in jpeg)
         assertTrue("lost = made == null" in jpeg)
+    }
+
+    @Test
+    fun `the second way is at the end when the file's last picture is already on, however long it stays`() {
+        val last = { 10_000_000L }
+        assertTrue("the excerpt is covered", SoughtPictures.reachedEnd(true, 0L, 30_000_000L) { error("not looked at") })
+        assertTrue("the length is reached", SoughtPictures.reachedEnd(false, 30_000_000L, 30_000_000L) { error("not looked at") })
+        assertTrue("on the last picture", SoughtPictures.reachedEnd(false, 10_000_000L, 30_000_000L, last))
+        assertTrue("past it", SoughtPictures.reachedEnd(false, 12_000_000L, 30_000_000L, last))
+        assertFalse("pictures still to come", SoughtPictures.reachedEnd(false, 9_999_999L, 30_000_000L, last))
+        assertFalse("not known", SoughtPictures.reachedEnd(false, 12_000_000L, 30_000_000L) { null })
+    }
+
+    /** A track whose pictures come at [times], in the order they are decoded; a seek lands on the one at [landsAt]. */
+    private fun track(vararg times: Long, landsAt: Int = 0) = object : VideoTrack {
+        override fun format(): android.media.MediaFormat = error("not asked")
+
+        override fun <T> samples(block: (VideoSamples) -> T): T {
+            var at = 0
+            return block(object : VideoSamples {
+                override val timeUs: Long get() = times.getOrElse(at) { -1L }
+                override fun read(into: java.nio.ByteBuffer): Int = error("not asked")
+                override fun advance() {
+                    at++
+                }
+                override fun seekToWhole(timeUs: Long): Boolean {
+                    at = landsAt
+                    return true
+                }
+            })
+        }
+    }
+
+    @Test
+    fun `the last picture is the latest one, counted from the first`() {
+        // A stream that does not begin at zero, with a B frame decoded after the picture that follows it.
+        assertEquals(3_000L, SoughtPictures.lastPictureUs(track(5_000L, 6_000L, 8_000L, 7_000L, landsAt = 2), 30_000_000L))
+        assertNull(SoughtPictures.lastPictureUs(track(), 30_000_000L))
     }
 
     @Test

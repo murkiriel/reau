@@ -27,7 +27,7 @@ internal class VideoFrames(private val source: File, private val kind: MotionKin
         if (found.isEmpty()) return null
         val said = VideoSource.said(source)
         run.startsWithin(VideoSource.durationUs(found.first().second, said))
-        return decoded(found.map { ExtractorTrack(source, it.first) }, said) { sought(found.first().second, said) }
+        return decoded(found.map { ExtractorTrack(source, it.first) }, said) { sought(found.first(), said) }
     }
 
     /** An AVI or an FLV: its JPEG pictures by the phone's photo decoder, anything else by the video decoders (the retriever does not open these files). */
@@ -74,8 +74,9 @@ internal class VideoFrames(private val source: File, private val kind: MotionKin
     }
 
     /** The second way, when no decoder went through: a seek for each picture. */
-    private fun sought(format: MediaFormat, said: VideoSaid): VideoTry? {
-        val made = SoughtPictures(source, run, format, said, placer).read(File(run.part.path + "r")) ?: return null
+    private fun sought(video: Pair<Int, MediaFormat>, said: VideoSaid): VideoTry? {
+        val (number, format) = video
+        val made = SoughtPictures(source, run, format, said, placer, ExtractorTrack(source, number)).read(File(run.part.path + "r")) ?: return null
         tries += made
         // A second way that got less far than a decoder is not the one kept.
         return made.takeIf { (it.info?.frames ?: 0) >= (tries.maxOf { t -> t.info?.frames ?: 0 }) }

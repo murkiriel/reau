@@ -21844,5 +21844,15 @@ MUTATIONS += [
     ("051W Pod noite: o valor enviado não é dito", MAIN + "service/PodSides.kt", "                nightSaid.told(isNight)\n", "", ["PodNightWatchTest"]),
 ]
 
+# A segunda via do vídeo do wallpaper: um último quadro muito longo não é trecho menor (28/12/2026).
+_SP = MAIN + "card/motion/SoughtPictures.kt"
+MUTATIONS += [
+    ("051W Segunda via: o último quadro longo volta a ser trecho menor", _SP, "full || atUs >= durationUs || lastPictureUs()?.let { atUs >= it } == true", "full || atUs >= durationUs",
+     ["MotionReadingTest"]),
+    ("051W Segunda via: o fim vale com quadros por vir", _SP, "lastPictureUs()?.let { atUs >= it } == true", "lastPictureUs() != null", ["MotionReadingTest"]),
+    ("051W Segunda via: o último quadro é contado do zero", _SP, "if (last < 0) null else last - originUs", "if (last < 0) null else last", ["MotionReadingTest"]),
+    ("051W Segunda via: vale o último decodificado, não o mais tarde", _SP, "last = maxOf(last, x.timeUs)", "last = x.timeUs", ["MotionReadingTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
