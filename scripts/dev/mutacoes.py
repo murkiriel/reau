@@ -21762,5 +21762,16 @@ MUTATIONS += [
      "val link = network?.let { null as android.net.LinkProperties? } ?: return@runCatching null", _TD),
 ]
 
+# O "screen=" das linhas de Wi-Fi é a tela do próprio celular (27/12/2026): com o display virtual do Android Auto o isInteractive dizia ligada.
+_OS = ["OwnScreenTest"]
+_OSF = MAIN + "dash/PhoneLinkProbe.kt"
+MUTATIONS += [
+    ("051V Tela: a leitura periódica volta ao isInteractive", _OSF, "screenOn = OwnScreen.on(app),", "screenOn = power.isInteractive,", _OS),
+    ("051V Tela: a linha da queda volta ao isInteractive", MAIN + "dash/DashWifiManager.kt", "val screenOn = OwnScreen.on(context)\n",
+     "val screenOn = (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive\n", _OS),
+    ("051V Tela: a sonolenta conta como ligada", _OSF, "?.let { it == Display.STATE_ON }", "?.let { it != Display.STATE_OFF }", _OS),
+    ("051V Tela: o estado desconhecido vira desligada", _OSF, "?.takeIf { it != Display.STATE_UNKNOWN }", "", _OS),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

@@ -1,11 +1,13 @@
 package com.reau.app.dash
 
 import android.content.Context
+import android.hardware.display.DisplayManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.os.PowerManager
+import android.view.Display
 
 /**
  * Reads the phone's Wi-Fi link to the dash for [LinkReport]. Needs no new permission (ACCESS_WIFI_STATE and
@@ -31,7 +33,7 @@ class PhoneLinkProbe(context: Context) {
             rxMbps = info.rxLinkSpeedMbps.takeIf { it > 0 },
             mhz = info.frequency.takeIf { it > 0 },
             powerSave = power.isPowerSaveMode,
-            screenOn = power.isInteractive,
+            screenOn = OwnScreen.on(app),
             viaDashNetwork = own != null,
         )
     }.getOrNull()
@@ -80,4 +82,14 @@ class PhoneLinkProbe(context: Context) {
         /** WifiInfo's own "no signal reading" (INVALID_RSSI is hidden from the public SDK). */
         const val NO_RSSI = -127
     }
+}
+
+/**
+ * Whether the phone's own screen is lit, for the link's lines in the log: the state of the default display, as the `[device]` line reads it. Not
+ * `PowerManager.isInteractive`, which stays true with the screen off while Android Auto's virtual display is up. Null when Android does not say.
+ */
+internal object OwnScreen {
+    fun on(context: Context): Boolean? = of { context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).state }
+
+    fun of(state: () -> Int): Boolean? = runCatching { state() }.getOrNull()?.takeIf { it != Display.STATE_UNKNOWN }?.let { it == Display.STATE_ON }
 }

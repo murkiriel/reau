@@ -993,7 +993,7 @@ class DashWifiManager(
         ImageGap.clock.lost(now, DashHeard.agoMs(now))
         stuck.lost(now, dashSpoke = DashHeard.agoMs(now) != null)
         SilentDash.shared.lost() // the network fell: a dash that is gone is not a silent one
-        val screenOn = (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive
+        val screenOn = OwnScreen.on(context)
         com.reau.app.data.RideDiagnostics.warn(
             "wifi", LinkLoss.lostLine(notes.facts, now, DashHeard.agoMs(now), screenOn, RECONNECT_DELAY),
         )
