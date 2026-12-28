@@ -42,4 +42,11 @@
     <string name="debug_brand_again_title">Kartu keep-alive</string>
     <string name="debug_brand_again_sub">Melupakan jawaban atas pemberitahuan, sehingga kartu kembali di layar utama (butuh merek Xiaomi atau realme, palsu atau asli). Pada Motorola yang dipalsukan sebagai Xiaomi, tombol Mulai otomatis gagal pada dua layar pembuatnya dan jatuh ke detail aplikasi: itu rantai yang bekerja, dan log mencatatnya.</string>
     <string name="debug_brand_again">Tampilkan kartu lagi</string>
+    <string name="fps_counter_open">Tampilkan penghitung di ponsel</string>
+    <string name="fps_counter_help">Menampilkan frame yang sama dengan yang sedang dikirim ke dasbor. Rekam dasbor dan ponsel bersamaan untuk melihat keterlambatan. Layar tetap menyala selama penghitung terbuka.</string>
+    <string name="fps_counter_waiting">Tidak ada frame baru: tidak ada video yang menuju dasbor.</string>
+    <string name="fps_counter_sooner_on">Tampilkan setiap gambar lebih cepat, di video ini: aktif</string>
+    <string name="fps_counter_sooner_off">Tampilkan setiap gambar lebih cepat, di video ini: nonaktif</string>
+    <string name="fps_counter_sooner_none">Tampilkan setiap gambar lebih cepat: tidak ada video berjalan</string>
+    <string name="fps_counter_close">Tutup penghitung</string>
 </resources>

@@ -42,4 +42,11 @@
     <string name="debug_brand_again_title">Keep-alive-Karte</string>
     <string name="debug_brand_again_sub">Vergisst die Antwort auf den Hinweis, damit die Karte auf dem Startbildschirm zurückkommt (sie braucht eine Xiaomi- oder realme-Marke, vorgetäuscht oder echt). Auf einem als Xiaomi vorgetäuschten Motorola scheitert der Button Autostart auf den beiden Bildschirmen des Herstellers und fällt auf die Details der App zurück: Das ist die funktionierende Kette, und das Protokoll sagt es.</string>
     <string name="debug_brand_again">Karte erneut zeigen</string>
+    <string name="fps_counter_open">Zähler auf dem Handy zeigen</string>
+    <string name="fps_counter_help">Zeigt denselben Frame, der gerade zum Dashboard geht. Filme Dashboard und Handy zusammen, um die Verzögerung zu sehen. Der Bildschirm bleibt an, solange der Zähler offen ist.</string>
+    <string name="fps_counter_waiting">Kein neuer Frame: Es geht kein Video zum Dashboard.</string>
+    <string name="fps_counter_sooner_on">Jedes Bild früher zeigen, in diesem Video: an</string>
+    <string name="fps_counter_sooner_off">Jedes Bild früher zeigen, in diesem Video: aus</string>
+    <string name="fps_counter_sooner_none">Jedes Bild früher zeigen: kein Video läuft</string>
+    <string name="fps_counter_close">Zähler schließen</string>
 </resources>

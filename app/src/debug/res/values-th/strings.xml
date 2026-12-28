@@ -42,4 +42,11 @@
     <string name="debug_brand_again_title">การ์ดให้ทำงานต่อเนื่อง</string>
     <string name="debug_brand_again_sub">ลืมคำตอบของการแจ้ง การ์ดจึงกลับมาที่หน้าแรก (ต้องเป็นยี่ห้อ Xiaomi หรือ realme ไม่ว่าจะปลอมหรือจริง) บน Motorola ที่ปลอมเป็น Xiaomi ปุ่มเริ่มอัตโนมัติจะล้มเหลวบนสองหน้าจอของผู้ผลิตและตกไปที่รายละเอียดของแอป นั่นคือห่วงโซ่ทำงานถูกต้อง และบันทึกการทำงานจะบอกไว้</string>
     <string name="debug_brand_again">แสดงการ์ดอีกครั้ง</string>
+    <string name="fps_counter_open">แสดงตัวนับบนโทรศัพท์</string>
+    <string name="fps_counter_help">แสดงเฟรมเดียวกับที่กำลังส่งไปยังหน้าปัด ถ่ายวิดีโอหน้าปัดและโทรศัพท์พร้อมกันเพื่อดูความล่าช้า หน้าจอจะติดอยู่ขณะเปิดตัวนับ</string>
+    <string name="fps_counter_waiting">ไม่มีเฟรมใหม่: ไม่มีวิดีโอส่งไปยังหน้าปัด</string>
+    <string name="fps_counter_sooner_on">แสดงแต่ละภาพเร็วขึ้น ในวิดีโอนี้: เปิด</string>
+    <string name="fps_counter_sooner_off">แสดงแต่ละภาพเร็วขึ้น ในวิดีโอนี้: ปิด</string>
+    <string name="fps_counter_sooner_none">แสดงแต่ละภาพเร็วขึ้น: ไม่มีวิดีโอทำงาน</string>
+    <string name="fps_counter_close">ปิดตัวนับ</string>
 </resources>

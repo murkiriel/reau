@@ -140,7 +140,7 @@ class FpsTestCardTest {
         assertTrue(compositor.substringAfter("private fun redrawSoon()").substringBefore("burstPending = true").contains("fpsTestRate > 0"))
         assertTrue("the clock tells the rule whether the card is on", compositor.contains("CompositorRules.tickAction(newImage, fpsTestRate > 0, sinceLastFrameMs, pace)"))
         assertTrue("the card goes over Android Auto's picture: it is black under it", card.indexOf("gl.draw(null, viewport)") < card.indexOf("gl.drawTestCard()"))
-        assertTrue("a frame of the card counts only when the encoder was handed it", whole.contains("if (testRate > 0 && posted) countTestFrame(testRate)"))
+        assertTrue("a frame of the card counts only when the encoder was handed it", whole.substringAfter("if (testRate > 0 && posted) {", "").substringBefore("}").contains("countTestFrame(testRate)"))
     }
 
     @Test

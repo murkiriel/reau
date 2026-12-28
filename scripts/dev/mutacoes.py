@@ -6341,7 +6341,7 @@ MUTATIONS += [
     ("P32T desenho: o quadro cobre o texto de FPS e o do botão", MAIN + "video/DashCompositor.kt",
      "gl.drawTestCard()\n            if (overlay.on) gl.drawOverlay(overlay.x, overlay.y)", "if (overlay.on) gl.drawOverlay(overlay.x, overlay.y)\n            gl.drawTestCard()", ["FpsTestCardTest"]),
     ("P32T desenho: o quadro conta o que foi desenhado e não o que o codificador recebeu", MAIN + "video/DashCompositor.kt",
-     "if (testRate > 0 && posted) countTestFrame(testRate)", "if (testRate > 0) countTestFrame(testRate)", ["FpsTestCardTest"]),
+     "if (testRate > 0 && posted) {", "if (testRate > 0) {", ["FpsTestCardTest"]),
     ("P32T desenho: a contagem não recomeça quando o teste é religado", MAIN + "video/DashCompositor.kt",
      "            testDelivered = 0L\n            testWindowFrames = 0", "            testWindowFrames = 0", ["FpsTestCardTest"]),
     ("P32T desenho: um bitmap novo a cada quadro", MAIN + "video/FpsTestCardInk.kt",
@@ -21833,6 +21833,29 @@ MUTATIONS += [
      'start = min(wanted, factor)) else null', 'start = min(wanted, factor)) else scene', ['KeyframeCapSceneTest']),
     ('Troca de cena 27/12: a reconexão não encerra a cena', MAIN + "dash/video/KeyframeCap.kt",
      '        scene = null\n        if (wanted == factor) return null', '        if (wanted == factor) return null', ['KeyframeCapSceneTest']),
+]
+
+# O contador de quadros no celular, o mesmo quadro que vai ao painel (só no REau Dev).
+_CQ = ["FpsCardMirrorTest"]
+_CQM = MAIN + "video/FpsCardMirror.kt"
+_CQC = MAIN + "video/DashCompositor.kt"
+_CQV = "app/src/debug/java/com/reau/app/devtools/FpsCounter.kt"
+MUTATIONS += [
+    ("051V Contador: publica sem o contador aberto", _CQM, "        if (watchers > 0) shown = packed(n, rate)\n", "        shown = packed(n, rate)\n", _CQ),
+    ("051V Contador: a produção abre o contador", _CQM, "        if (!debugBuild) return\n        if (watchers == 0) shown = NONE\n", "        if (watchers == 0) shown = NONE\n", _CQ),
+    ("051V Contador: fechar deixa o número", _CQM, "        watchers--\n        if (watchers == 0) shown = NONE\n", "        watchers--\n", _CQ),
+    ("051V Contador: número parado fica como vivo", _CQM, "return if (nowMs - sinceMs > STALE_MS) NONE else value", "return value", _CQ),
+    ("051V Contador: um vídeo antigo apaga a chave do novo", _CQM, "        if (videoOwner !== owner) return\n", "", _CQ),
+    ("051V Contador: publica o número do quadro seguinte", _CQC, "mirror.publish(testFrame, testRate)", "mirror.publish(testFrame + 1, testRate)", _CQ),
+    ("051V Contador: publica o quadro que o codificador recusou", _CQC, "        noteOutputRefusal(posted)\n        if (testRate > 0 && posted) {", "        noteOutputRefusal(posted)\n        if (testRate > 0) {", _CQ),
+    ("051V Contador: desligar o teste deixa o número", _CQC, "        mirror.clear()\n        cardTimes.restartTimes()?.let(log)\n", "        cardTimes.restartTimes()?.let(log)\n", _CQ),
+    ("051V Contador: o fim da saída deixa o número", _CQC, "                dropOutput()\n                mirror.clear()\n", "                dropOutput()\n", _CQ),
+    ("051V Contador: o vídeo diz a chave guardada, não a em uso", MAIN + "stream/VideoLoop.kt", "videoStarted(this, trials.pictureSooner)", "videoStarted(this, VideoTrials.now().pictureSooner)", _CQ),
+    ("051V Contador: a tela não fica acesa", _CQV, "        keepScreenOn = true\n", "", _CQ),
+    ("051V Contador: a tela fica acesa depois de fechar", _CQV, "        keepScreenOn = false\n", "", _CQ),
+    ("051V Contador: a hora é anotada antes do último pacote", MAIN + "stream/RtpOutput.kt",
+     "        nalProcessor.process(annexB)\n        frameExtraGapNs = 0L\n", "        nalProcessor.process(annexB)\n        onPictureSent?.invoke(ptsMs)\n        frameExtraGapNs = 0L\n", _CQ),
+    ("051V Contador: os tempos não têm limite", _CQM, "            if (timed >= TIMES_LIMIT) return\n", "", _CQ),
 ]
 
 if __name__ == "__main__":

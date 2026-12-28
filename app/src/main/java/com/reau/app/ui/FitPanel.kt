@@ -24,6 +24,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reau.app.R
 import com.reau.app.dash.DashConfig
+import com.reau.app.devtools.FpsCounterRow
 import com.reau.app.aa.AaScreen
 import com.reau.app.aa.AaVideo
 import com.reau.app.settings.Fit
@@ -388,6 +390,9 @@ private fun ButtonSection(s: REauSettings, change: (REauSettings) -> Unit) {
     }
 }
 
+/** Opens the phone's counter of the test card's frames; the screen that holds it provides it. */
+internal val LocalFpsCounter = compositionLocalOf<() -> Unit> { {} }
+
 /**
  * The FPS test card (debug builds only), under the other two: its switch and, with it on, the pace it runs at ([REauSettings.FPS_TEST_CARD_RATES] as segments, tags
  * `fps_test_card_rate`, `fps_test_card_rate_4`...). No place and no size: the card is the whole picture.
@@ -411,6 +416,8 @@ private fun FpsTestCardSection(s: REauSettings, change: (REauSettings) -> Unit) 
                     { change(s.copy(fpsTestCardFps = REauSettings.FPS_TEST_CARD_RATES[it])) },
                     tag = "fps_test_card_rate",
                 )
+                // The phone's own counter of the same frames (src/debug; nothing in a release).
+                FpsCounterRow(LocalFpsCounter.current)
             }
         }
     }

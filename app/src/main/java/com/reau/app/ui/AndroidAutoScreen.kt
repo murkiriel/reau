@@ -27,6 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.reau.app.R
+import com.reau.app.devtools.FpsCounterDialog
 import com.reau.app.ui.components.ButtonOverlayPreview
 import com.reau.app.ui.components.MsClockPreview
 import com.reau.app.ui.components.MsIcon
@@ -84,6 +86,8 @@ fun AndroidAutoScreen(
     BackHandler(enabled = full) { dismissed = true }
     BackHandler(enabled = !full, onBack = onBack)
     ImmersiveWhile(full)
+    // The phone's counter of the test card's frames (debug build). Held here, over the panel: turning the phone takes the panel away and must not close it.
+    var counter by rememberSaveable { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { PhonePreview.hide() } }
     AppTheme {
         Column(Modifier.fillMaxSize().then(if (full) Modifier.background(Color.Black) else Modifier)) {
@@ -102,9 +106,12 @@ fun AndroidAutoScreen(
                 Column(
                     Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()
                         .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp),
-                ) { FitPanel(fit.settings, fit.change, fit.screen, fit.assistant) }
+                ) {
+                    CompositionLocalProvider(LocalFpsCounter provides { counter = true }) { FitPanel(fit.settings, fit.change, fit.screen, fit.assistant) }
+                }
             }
         }
+        if (counter && fit?.settings?.fpsTestCard == true) FpsCounterDialog(onClose = { counter = false })
     }
 }
 

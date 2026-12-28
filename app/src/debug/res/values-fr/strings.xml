@@ -42,4 +42,11 @@
     <string name="debug_brand_again_title">Carte de maintien en activité</string>
     <string name="debug_brand_again_sub">Oublie la réponse à l\'avis, pour que la carte revienne sur l\'écran principal (il faut une marque Xiaomi ou realme, simulée ou réelle). Sur un Motorola simulé en Xiaomi, le bouton Démarrage automatique échoue sur les deux écrans du fabricant et retombe sur les détails de l\'appli : c\'est la chaîne qui fonctionne, et le journal le dit.</string>
     <string name="debug_brand_again">Afficher de nouveau la carte</string>
+    <string name="fps_counter_open">Afficher le compteur sur le téléphone</string>
+    <string name="fps_counter_help">Affiche la même image que celle envoyée au tableau de bord. Filmez le tableau de bord et le téléphone ensemble pour voir le retard. L\'écran reste allumé tant que le compteur est ouvert.</string>
+    <string name="fps_counter_waiting">Aucune nouvelle image : aucune vidéo ne part vers le tableau de bord.</string>
+    <string name="fps_counter_sooner_on">Afficher chaque image plus tôt, dans cette vidéo : activé</string>
+    <string name="fps_counter_sooner_off">Afficher chaque image plus tôt, dans cette vidéo : désactivé</string>
+    <string name="fps_counter_sooner_none">Afficher chaque image plus tôt : aucune vidéo en cours</string>
+    <string name="fps_counter_close">Fermer le compteur</string>
 </resources>

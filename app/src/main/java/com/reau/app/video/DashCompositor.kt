@@ -172,6 +172,9 @@ class DashCompositor(private val log: (String) -> Unit) {
     // The FPS test card (GL thread only): its picture is drawn on one bitmap kept for all the frames; [testDelivered] is the count of frames the encoder was really handed since it was
     // switched on (the number on the next card); [fpsTestRate] is the pace it is on at, 0 for off ([setFpsTest]).
     private val testInk = FpsTestCardInk()
+    // What the phone's counter reads (debug build): the frame of the card the encoder was handed.
+    private val mirror = FpsCardMirror.shared
+    private val cardTimes = FpsCardTimes.shared
     private var fpsTestRate = 0
     private var testDelivered = 0L
     private var testWindowFrames = 0
@@ -374,7 +377,13 @@ class DashCompositor(private val log: (String) -> Unit) {
      * With the [turn] of a video loop, an output that a later loop has already taken stays ([OutputTurn]): [after] runs all the same.
      */
     fun clearOutput(turn: Long? = null, after: () -> Unit = {}) {
-        onGlThreadThen(after) { runCatching { if (turns.leaves(turn)) dropOutput() } }
+        onGlThreadThen(after) {
+            runCatching {
+                if (!turns.leaves(turn)) return@runCatching
+                dropOutput()
+                mirror.clear()
+            }
+        }
     }
 
     /**
@@ -853,6 +862,8 @@ class DashCompositor(private val log: (String) -> Unit) {
         val wasOn = fpsTestRate > 0
         fpsTestRate = rate
         if ((rate > 0) == wasOn) return
+        mirror.clear()
+        cardTimes.restartTimes()?.let(log)
         if (rate > 0) {
             testDelivered = 0L
             testWindowFrames = 0
@@ -905,10 +916,12 @@ class DashCompositor(private val log: (String) -> Unit) {
     private fun drawAndPost(repeat: Boolean) {
         val startNs = System.nanoTime()
         val testRate = fpsTestRate
+        // The number on this frame's card: what the phone's counter is told if the encoder takes it.
+        val testFrame = testDelivered
         if (testRate > 0) {
             // Only the card (black, then the card), then the two texts the rider switched on over it; the ring, the legend and the badge are not on a test card.
             gl.draw(null, viewport)
-            gl.setTestCard(testInk.draw(FpsTestCard.cells(testDelivered, testRate), area.width, area.height))
+            gl.setTestCard(testInk.draw(FpsTestCard.cells(testFrame, testRate), area.width, area.height))
             gl.drawTestCard()
             if (overlay.on) gl.drawOverlay(overlay.x, overlay.y)
             if (buttonOverlay.on) gl.drawButton(buttonOverlay.x, buttonOverlay.y)
@@ -926,9 +939,13 @@ class DashCompositor(private val log: (String) -> Unit) {
         ptsMs = clock.ptsMs
         val stampMs = clock.stampMs
         onFrameSubmitted(stampMs)
+        if (testRate > 0) cardTimes.handing(testFrame, stampMs)
         val posted = gl.post(stampMs)
         noteOutputRefusal(posted)
-        if (testRate > 0 && posted) countTestFrame(testRate)
+        if (testRate > 0 && posted) {
+            mirror.publish(testFrame, testRate)
+            countTestFrame(testRate)
+        }
         if (gl.hasPreview && hasImage) drawPreview()
 
         lastStampMs = stampMs

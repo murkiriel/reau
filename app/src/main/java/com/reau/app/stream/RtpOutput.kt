@@ -50,6 +50,8 @@ internal class RtpOutput(
     private val rtp: RtpContinuity.Start = RtpContinuity.Start(RtpNumbers(), continued = false),
     /** Whether each picture is followed by a small packet of its own ([RtpPacketizer.closePicture]); not counted among the picture's packets, nor spaced. */
     private val closePictures: Boolean = false,
+    // Told the time of each picture once its last packet was handed on (the debug build's test card times them).
+    private val onPictureSent: ((ptsMs: Long) -> Unit)? = null,
     private val sendRtp: (ByteArray) -> Unit,
 ) {
 
@@ -248,6 +250,7 @@ internal class RtpOutput(
             }
             if (extraGapNs > 0L) noteBigFrame(annexB.size, key, packetsMade - packetsBefore, extraGapNs)
             onFrame?.invoke(annexB.size, packetsMade - packetsBefore, key, frameGapNs)
+            onPictureSent?.invoke(ptsMs)
             val now = clockMs()
             shape.add(now, annexB.size, packetsMade - packetsBefore, key, nalProcessor.lastSlices)
             shapeText = shape.line()

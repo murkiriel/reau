@@ -42,4 +42,11 @@
     <string name="debug_brand_again_title">계속 실행 카드</string>
     <string name="debug_brand_again_sub">알림에 대한 답변을 지워 카드가 메인 화면에 다시 나타나게 합니다(가장했든 실제든 Xiaomi나 realme 브랜드가 필요합니다). Xiaomi로 가장한 Motorola에서는 자동 시작 버튼이 제조사의 두 화면에서 실패해 앱 세부정보로 넘어갑니다. 이는 체인이 제대로 작동하는 것이며 로그에도 그렇게 기록됩니다.</string>
     <string name="debug_brand_again">카드 다시 표시</string>
+    <string name="fps_counter_open">휴대폰에 카운터 표시</string>
+    <string name="fps_counter_help">계기판으로 보내는 것과 같은 프레임을 보여 줍니다. 계기판과 휴대폰을 함께 촬영하면 지연을 알 수 있습니다. 카운터가 열려 있는 동안 화면이 켜져 있습니다.</string>
+    <string name="fps_counter_waiting">새 프레임 없음: 계기판으로 가는 영상이 없습니다.</string>
+    <string name="fps_counter_sooner_on">화면을 더 빨리 표시, 이번 영상: 켜짐</string>
+    <string name="fps_counter_sooner_off">화면을 더 빨리 표시, 이번 영상: 꺼짐</string>
+    <string name="fps_counter_sooner_none">화면을 더 빨리 표시: 재생 중인 영상 없음</string>
+    <string name="fps_counter_close">카운터 닫기</string>
 </resources>
