@@ -1080,10 +1080,12 @@
     <string name="trip_erase_ask">Hapus perjalanan ini?</string>
     <string name="trip_erase_text">Jalur dan angkanya hilang dari ponsel ini. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="trip_erased">Perjalanan terhapus</string>
+    <string name="trip_erase_failed">Perjalanan ini tidak dapat dihapus. Coba lagi</string>
     <string name="trips_erase">Hapus semua perjalanan</string>
     <string name="trips_erase_ask">Hapus semua perjalanan?</string>
     <string name="trips_erase_text">Semua perjalanan yang tersimpan hilang dari ponsel ini, termasuk yang sedang direkam. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="trips_erased">Semua perjalanan terhapus</string>
+    <string name="trips_erase_failed">Beberapa perjalanan tidak dapat dihapus. Coba lagi</string>
     <string name="server_badge_on">Server jaringan aktif. Ketuk untuk melihat datanya.</string>
     <string name="server_badge_off">Server jaringan mati. Ketuk untuk melihat datanya.</string>
     <string name="server_screen_title">Android Auto di jaringan</string>

@@ -1064,10 +1064,12 @@
     <string name="trip_erase_ask">ลบการเดินทางนี้หรือไม่?</string>
     <string name="trip_erase_text">เส้นทางและตัวเลขของเที่ยวนี้จะหายไปจากโทรศัพท์นี้ ย้อนกลับไม่ได้</string>
     <string name="trip_erased">ลบการเดินทางแล้ว</string>
+    <string name="trip_erase_failed">ลบการเดินทางนี้ไม่ได้ ลองอีกครั้ง</string>
     <string name="trips_erase">ลบการเดินทางทั้งหมด</string>
     <string name="trips_erase_ask">ลบการเดินทางทั้งหมดหรือไม่?</string>
     <string name="trips_erase_text">การเดินทางทั้งหมดที่เก็บไว้จะหายไปจากโทรศัพท์นี้ รวมถึงเที่ยวที่กำลังบันทึก ย้อนกลับไม่ได้</string>
     <string name="trips_erased">ลบการเดินทางทั้งหมดแล้ว</string>
+    <string name="trips_erase_failed">ลบการเดินทางบางเที่ยวไม่ได้ ลองอีกครั้ง</string>
     <string name="server_badge_on">เซิร์ฟเวอร์เครือข่ายเปิดอยู่ แตะเพื่อดูข้อมูล</string>
     <string name="server_badge_off">เซิร์ฟเวอร์เครือข่ายปิดอยู่ แตะเพื่อดูข้อมูล</string>
     <string name="server_screen_title">Android Auto บนเครือข่าย</string>

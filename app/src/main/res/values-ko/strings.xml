@@ -1080,10 +1080,12 @@
     <string name="trip_erase_ask">이 주행 기록을 삭제할까요?</string>
     <string name="trip_erase_text">경로와 수치가 이 휴대전화에서 사라집니다. 되돌릴 수 없습니다.</string>
     <string name="trip_erased">주행 기록을 삭제했습니다</string>
+    <string name="trip_erase_failed">이 주행 기록을 삭제하지 못했습니다. 다시 시도하세요</string>
     <string name="trips_erase">모든 주행 기록 삭제</string>
     <string name="trips_erase_ask">모든 주행 기록을 삭제할까요?</string>
     <string name="trips_erase_text">저장된 모든 주행 기록이 지금 기록 중인 것까지 이 휴대전화에서 사라집니다. 되돌릴 수 없습니다.</string>
     <string name="trips_erased">모든 주행 기록을 삭제했습니다</string>
+    <string name="trips_erase_failed">일부 주행 기록을 삭제하지 못했습니다. 다시 시도하세요</string>
     <string name="server_badge_on">네트워크 서버 켜짐. 탭하면 데이터를 볼 수 있습니다.</string>
     <string name="server_badge_off">네트워크 서버 꺼짐. 탭하면 데이터를 볼 수 있습니다.</string>
     <string name="server_screen_title">네트워크의 Android Auto</string>

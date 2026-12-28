@@ -38,14 +38,16 @@ internal class TripNumbers(val miles: Boolean, private val locale: Locale) {
         return TripBar(round * unit, String.format(locale, "%,.0f", round) + mark)
     }
 
-    /** "1,3 MB". */
-    fun size(bytes: Long): String = String.format(locale, "%.1f MB", bytes / BYTES_PER_MB)
+    /** "1,3 MB", and "12 KB" below one: the first trips are far less than a tenth of one. Anything at all is 1 KB at least. */
+    fun size(bytes: Long): String =
+        if (bytes < BYTES_PER_MB) "${(bytes + BYTES_PER_KB - 1) / BYTES_PER_KB} KB" else String.format(locale, "%.1f MB", bytes / BYTES_PER_MB)
 
     companion object {
         private const val METRES_PER_KM = 1_000.0
         private const val METRES_PER_MILE = 1_609.344
         private const val FEET_PER_METRE = 3.28084
         private const val KMH_PER_CMS = 0.036
+        private const val BYTES_PER_KB = 1024L
         private const val BYTES_PER_MB = 1024.0 * 1024.0
 
         /** From here on it would be written "100.0". */

@@ -431,7 +431,7 @@ class TripRecorderTest {
         rig.clock.pass(2 * TripRules.PAUSE_MS)
         rig.turnOn().now(TripRig.DASH).ride(60)
         assertTrue(rig.recorder.erase(first))
-        assertFalse("it is not there twice", rig.recorder.erase(first))
+        assertTrue("asked for twice, it is gone all the same", rig.recorder.erase(first))
         assertEquals(rig.status.value.current, only().id)
         rig.ride(60)
         assertEquals("and grows", 119_000, only().totals.totalMs)

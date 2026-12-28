@@ -101,7 +101,8 @@ internal class TripStore(private val dir: File, private val offsetMin: (Long) ->
         return reading
     }
 
-    fun erase(id: Long): Boolean = fileOf(id).delete()
+    /** Erases the trip [id]; true when it is not there any more, also when it was not before. */
+    fun erase(id: Long): Boolean = fileOf(id).let { it.delete() || !it.exists() }
 
     /** Erases every trip, the ones that cannot be read too; true when none is left. */
     fun eraseAll(): Boolean = ids().map(::erase).all { it }
