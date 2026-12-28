@@ -96,9 +96,15 @@ internal class PodSides(
     private var nightNow = false
 
     /** Day or night to Android Auto's night sensor while its session is up, as the dash's mode tells it ([PodNightWatch]); on the handler's thread. */
+    private val nightSaid = NightSaid { RideDiagnostics.log("projection", it) }
     private val nightWatch = PodNightWatch(
         night = { nightAfresh() },
-        tell = { isNight -> runCatching { receiver.setNight(isNight) }.onFailure { note("day/night not known: $it") } },
+        tell = { isNight ->
+            runCatching {
+                receiver.setNight(isNight)
+                nightSaid.told(isNight)
+            }.onFailure { note("day/night not known: $it") }
+        },
         schedule = { delayMs, action ->
             val run = Runnable(action)
             handler.postDelayed(run, delayMs)

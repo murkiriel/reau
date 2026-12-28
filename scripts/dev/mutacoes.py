@@ -21839,5 +21839,10 @@ MUTATIONS += [
      '        scene = null\n        if (wanted == factor) return null', '        if (wanted == factor) return null', ['KeyframeCapSceneTest']),
 ]
 
+# O modo Pod também diz no registro o dia ou noite mandado ao Android Auto (28/12/2026).
+MUTATIONS += [
+    ("051W Pod noite: o valor enviado não é dito", MAIN + "service/PodSides.kt", "                nightSaid.told(isNight)\n", "", ["PodNightWatchTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
