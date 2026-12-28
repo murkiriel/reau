@@ -1,0 +1,147 @@
+package com.reau.app.trips
+
+import android.content.Context
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Process
+import com.reau.app.data.RideDiagnostics
+import com.reau.app.service.Phase
+import com.reau.app.service.Projection
+import com.reau.app.service.ProjectionService
+import com.reau.app.settings.REauSettings
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+
+/** One recording, from Ligar to Desligar. */
+internal interface TripRun {
+    /** The projection, the settings or the phone may have changed. */
+    fun look()
+
+    /** Closes the trip and lets go of the GPS; when it returns the files are free for the next recording. */
+    fun end()
+}
+
+/**
+ * Has one recording open while REau projects with the trips wanted, and none otherwise: with the switch off, or in a release, nobody looks at the projection, and there is no thread, no GPS and no file. Each Ligar
+ * ([startedAt]) is another recording, also when the Desligar before it went unseen.
+ */
+internal class TripRuns(
+    private val projection: Flow<Projection>,
+    private val startedAt: Flow<Long?>,
+    private val scope: CoroutineScope,
+    private val open: () -> TripRun,
+) {
+    /** The recording under way. */
+    @Volatile var run: TripRun? = null
+        private set
+    private var wanted = false
+    private var watching: Job? = null
+
+    /** The settings are now [settings]. On the main thread. */
+    fun follow(settings: REauSettings, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG) {
+        val want = settings.tripHistoryInUse(debugBuild)
+        if (want == wanted) {
+            run?.look()
+            return
+        }
+        wanted = want
+        val before = watching
+        watching = scope.launch {
+            before?.cancelAndJoin()
+            if (want) watch()
+        }
+    }
+
+    private suspend fun watch() {
+        var since: Long? = null
+        try {
+            combine(projection, startedAt) { state, at -> at.takeIf { state.phase == Phase.RUNNING } }.collect { at ->
+                if (at == since) {
+                    run?.look()
+                } else {
+                    since = at
+                    run?.end()
+                    // Whatever keeps it from opening is a trip lost, never the projection.
+                    run = if (at == null) null else runCatching(open).getOrNull()
+                }
+            }
+        } finally {
+            run?.end()
+            run = null
+        }
+    }
+}
+
+/**
+ * The trip history beside the projection. It reads what REau publishes for its own screens ([ProjectionService.projection]) and asks nothing of the service, the dash's link or the video; what it does is on a
+ * thread of its own, of low priority, that lives as long as a recording. The trips are in a folder of the app's own that Android takes to no backup and to no other phone.
+ */
+internal object TripWatch {
+    private const val TAG = "trips"
+    private const val FOLDER = "trips"
+    private val told = MutableStateFlow(TripStatus())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var runs: TripRuns? = null
+
+    /** What the page and its shortcut say. */
+    val status: StateFlow<TripStatus> = told.asStateFlow()
+
+    @Volatile private var settings = REauSettings()
+
+    /** The settings are now [now]: at the app's start and at each change of them. On the main thread. */
+    fun follow(context: Context, now: REauSettings) {
+        settings = now
+        val app = context.applicationContext
+        val all = runs ?: TripRuns(ProjectionService.projection, ProjectionService.startedAt, scope) { TripThread(app) }
+        runs = all
+        all.follow(now)
+    }
+
+    /** The trips kept on this phone. */
+    fun store(context: Context): TripStore = TripStore(File(context.noBackupFilesDir, FOLDER), AndroidTripPhone::offsetOf)
+
+    /** The recorder on its thread. */
+    private class TripThread(context: Context) : TripRun {
+        private val thread = HandlerThread("trip-recorder", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
+        private val handler = Handler(thread.looper)
+        private val phone = AndroidTripPhone(context, thread.looper, { settings }) { recorder.take(it) }
+        private val recorder: TripRecorder = TripRecorder(store(context), phone, told) { RideDiagnostics.log(TAG, it) }
+        private val tick: Runnable = Runnable { tick() }
+
+        init {
+            handler.post(recorder::begin)
+            handler.postDelayed(tick, TripRecorder.TICK_MS)
+        }
+
+        private fun tick() {
+            recorder.tick()
+            handler.postDelayed(tick, TripRecorder.TICK_MS)
+        }
+
+        override fun look() {
+            handler.post(recorder::look)
+        }
+
+        override fun end() {
+            handler.removeCallbacks(tick)
+            handler.post(recorder::end)
+            thread.quitSafely()
+            thread.join(END_MS)
+        }
+
+        private companion object {
+            /** Closing a trip takes some milliseconds; a disk that hangs holds back only the next recording, and only this long. */
+            const val END_MS = 5_000L
+        }
+    }
+}

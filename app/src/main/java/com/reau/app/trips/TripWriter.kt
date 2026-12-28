@@ -50,14 +50,19 @@ internal class TripWriter(private val store: TripStore, private val clock: TripC
         boundary.resume(startMs, endedMs)
     }
 
-    /** Puts the totals at the top of the files that do not have them (the phone ended the app in the middle of a trip, or the rules changed), and takes away the ones too short to be a trip. */
+    /**
+     * Puts the totals at the top of the files that do not have them (the phone ended the app in the middle of a trip, or the rules changed), and takes away the ones too short to be a trip. A file that fails stays
+     * as it is, for the next time: it holds nothing back, since the list reads the points of the ones with no totals.
+     */
     fun settle() {
         val kept = earlier
         for (id in store.ids().filter { it != kept?.id && !store.isSettled(it) }) {
             // A damaged one stays as it is: what it lacks may be of the rider's.
             if (store.read(id, keepPoints = false)?.damaged != false) continue
-            reopen(Earlier(id, 0))
-            finish()
+            runCatching {
+                reopen(Earlier(id, 0))
+                finish()
+            }.onFailure { abandon() }
         }
         earlier = kept
     }
@@ -77,15 +82,17 @@ internal class TripWriter(private val store: TripStore, private val clock: TripC
         pending.put(point)
     }
 
-    /** Writes the points that wait; [toDisk] too, which takes longer. */
-    fun flush(toDisk: Boolean = false) {
-        val trip = open ?: return
-        if (pending.size() > 0) {
+    /** Writes the points that wait; [toDisk] too, which takes longer. True when there were any. */
+    fun flush(toDisk: Boolean = false): Boolean {
+        val trip = open ?: return false
+        val any = pending.size() > 0
+        if (any) {
             trip.file.seek(trip.file.length())
             trip.file.write(pending.toByteArray())
             pending.reset()
         }
         if (toDisk) trip.file.fd.sync()
+        return any
     }
 
     /** The trip is over, for now at least: its totals go to the top of its file, which is closed. One too short to be a trip leaves nothing. */

@@ -383,6 +383,7 @@ class SettingsStore(
             updateNotice = prefs.getBoolean(KEY_UPDATE_NOTICE, defaults.updateNotice),
             dashTrials = TrialSet(DashTrial.entries.filter { prefs.getBoolean(it.key, false) }.toSet()),
             noTimeTrial = prefs.getString(Advanced.NO_TIME, null).let { stored -> NoTimeTrial.entries.find { it.key == stored } ?: NoTimeTrial.AS_NOW },
+            tripHistory = prefs.getBoolean(KEY_TRIP_HISTORY, defaults.tripHistory),
         ).sanitized(debugBuild)
     }
 
@@ -486,6 +487,7 @@ class SettingsStore(
             putBoolean(KEY_QUIET_REACTION, s.quietReaction)
             DashTrial.entries.forEach { putBoolean(it.key, it in s.dashTrials.on) }
             putString(Advanced.NO_TIME, s.noTimeTrial.key)
+            putBoolean(KEY_TRIP_HISTORY, s.tripHistory)
             putBoolean(KEY_GOOGLE_HEAD_UNIT, s.googleHeadUnit)
             putString(KEY_AA_VEHICLE, s.aaVehicle.name)
             putBoolean(KEY_TRIPPER_POD, s.tripperPod)
@@ -694,6 +696,7 @@ class SettingsStore(
         /** The mark that the lock mode was turned on once for the phones that stored it off before it came on by default ([lockModeOnce]). */
         private const val KEY_LOCK_MODE_0_3_100 = "lock_mode_on_0_3_100"
         private const val KEY_UPDATE_NOTICE = "update_notice"
+        private const val KEY_TRIP_HISTORY = "trip_history"
         private const val KEY_RESUME_AFTER_KILL = "resume_after_kill"
         private const val KEY_QUIET_REACTION = "quiet_reaction"
         /** "Vídeo mais forte", native since 26/12/2026 (512 and 256 kbps, with no switch): the switch from 25/12/2026, on by default; never read, and the next save removes it. */

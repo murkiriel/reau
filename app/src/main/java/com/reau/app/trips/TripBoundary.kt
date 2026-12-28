@@ -27,9 +27,13 @@ internal class TripBoundary(private val book: TripBook) {
         this.lastMs = lastMs
     }
 
+    /** Whether what moves at [nowMs] is of another trip than the last. */
+    fun isOver(nowMs: Long): Boolean = lastMs?.let { nowMs - it > TripRules.PAUSE_MS } ?: true
+
     /** The trip was erased: the next movement begins another. */
     fun forget() {
         lastMs = null
+        early.clear()
     }
 
     fun connected() {

@@ -1,0 +1,206 @@
+package com.reau.app.trips
+
+import com.reau.app.data.AppFolders
+import com.reau.app.data.CrashRecorder
+import com.reau.app.data.RideDiagnostics
+import com.reau.app.util.DiagnosticsExport
+import java.io.File
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.Locale
+import java.util.zip.ZipFile
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/**
+ * Where the rider was, and when, is in the trips' files and on their page, and nowhere else: not in the ride log, in the zip of "Compartilhar", in a crash's report, in the web server, in the recordings or on
+ * the dash. PrivacyGuardTest looks at the files of the repository; this looks at what the app does.
+ */
+class TripLeakTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private lateinit var diag: File
+    private lateinit var rig: TripRig
+
+    @Before
+    fun setUp() {
+        diag = tmp.newFolder("files", "diag")
+        RideDiagnostics.testOnlyUseDir(diag, today = { "20260321" })
+        RideDiagnostics.startProcess("app")
+        rig = TripRig(File(tmp.root, "no_backup/trips"), lat = LAT, lon = -122.084)
+    }
+
+    @After
+    fun tearDown() = RideDiagnostics.testOnlyReset()
+
+    /** A day with everything in it: two trips, a pause, a tunnel, each thing that gets in the way, a disk that fails, trips erased, and all of what the recorder says written to the real log. */
+    private fun day(): TripRig {
+        rig.turnOn().ride(20).now(TripRig.DASH).ride(120).stand(60).ride(60, errorM = 60f).ride(60)
+        rig.phone.settings = rig.phone.settings.copy(phoneLocation = false)
+        rig.ride(30)
+        rig.phone.settings = rig.phone.settings.copy(phoneLocation = true)
+        rig.ride(60)
+        rig.phone.free = 0
+        rig.ride(20)
+        rig.phone.free = 10L shl 30
+        rig.ride(60).turnOff()
+        rig.clock.pass(3 * TripRules.PAUSE_MS)
+        rig.turnOn(TripRig.POD).ride(120).now(TripRig.POD_ON_CLOCK).ride(120).turnOff()
+        val broken = TripRig(File(tmp.root, "broken"), lat = LAT, lon = -122.084)
+        broken.dir.writeText("a file where the folder should be")
+        broken.turnOn(TripRig.DASH).ride(30).turnOff()
+        broken.phone.refuses = true
+        broken.turnOn(TripRig.DASH).ride(30).turnOff()
+        rig.log += broken.log
+        rig.log.forEach { RideDiagnostics.log("trips", it) }
+        RideDiagnostics.logAndWait("trips", "the end of the day", timeoutMs = 20_000)
+        return rig
+    }
+
+    /** Every way of writing where and when: the places in three to seven decimals and as whole numbers, the hours here and in UTC, and the files' names. */
+    private fun secrets(places: Boolean = true, hours: Boolean = true): Set<String> = buildSet {
+        for (trip in rig.trips) {
+            add(trip.id.toString())
+            add((trip.id / 1_000).toString())
+            if (hours) for (at in listOf(trip.id, trip.endMs)) for (offset in listOf(0, trip.startOffsetMin)) add(hourOf(at, offset))
+            if (!places) continue
+            for (point in rig.store.read(trip.id)!!.points) {
+                for (decimals in 3..7) for (degrees in listOf(point.lat, point.lon)) add("%.${decimals}f".format(Locale.ROOT, degrees))
+                add(point.latE7.toString())
+                add(point.lonE7.toString())
+            }
+        }
+    }
+
+    private fun hourOf(at: Long, offsetMin: Int) = Instant.ofEpochMilli(at).atOffset(ZoneOffset.ofTotalSeconds(offsetMin * 60)).toLocalTime().toString().take(5)
+
+    private companion object {
+        /** Above 60, or three decimals of it would be the seconds of some line of the log. */
+        const val LAT = 67.421
+    }
+
+    private fun assertHoldsNone(where: String, text: String, secrets: Set<String>) {
+        for (secret in secrets) assertFalse("$where has $secret", secret in text)
+    }
+
+    @Test
+    fun `the log says nothing of where, of when or of the files`() {
+        day()
+        assertTrue(rig.trips.size > 1)
+        val said = rig.log.joinToString("\n")
+        assertTrue(said, "the GPS is on" in said && "FileNotFoundException" in said && "no GPS given" in said && "NO_ROOM" in said)
+        assertHoldsNone("what the recorder says", said, secrets())
+        assertFalse("not even that there was a trip", Regex("(?i)trip|point|metre|km|started|over").containsMatchIn(said))
+        // The log writes the hour of the computer in every line, whatever the line says.
+        val file = diag.listFiles()!!.filter { it.isFile }.joinToString("\n") { it.readText() }
+        assertTrue(file, "[trips] the GPS is on" in file)
+        assertHoldsNone("the log's file", file, secrets(hours = false))
+    }
+
+    @Test
+    fun `the shared zip has the log and the recordings alone`() {
+        day()
+        val files = File(tmp.root, "files")
+        for (name in listOf("video", "sessions")) File(files, name).apply { mkdirs() }.resolve("recording.bin").writeText("a recording")
+        val sources = listOf("" to diag, "video" to File(files, "video"), "sessions" to File(files, "sessions"))
+        val zip = checkNotNull(DiagnosticsExport.export(sources, tmp.newFolder("out"), freeBytes = { Long.MAX_VALUE }))
+        val texts = ZipFile(zip).use { all -> all.entries().asSequence().flatMap { sequenceOf(it.name, all.getInputStream(it).readBytes().toString(Charsets.ISO_8859_1)) }.toList() }
+        assertTrue(texts.any { "[trips] the GPS is on" in it })
+        assertHoldsNone("the zip", texts.joinToString("\n"), secrets(hours = false) + ".trip" + "RTRP")
+        // The folders are the ones above: the export takes the log's and these two, and the trips are in none of them.
+        val export = File("src/main/java/com/reau/app/util/DiagnosticsExport.kt").readText()
+        assertTrue("private val RECORDINGS = listOf(\"video\", \"sessions\")" in export)
+        assertEquals(2, Regex("""listOf\("" to sourceDir\)""").findAll(export).count())
+        assertEquals(listOf("diag", "video", "sessions"), AppFolders.NAMES)
+        assertTrue("TripStore(File(context.noBackupFilesDir, FOLDER)" in File("src/main/java/com/reau/app/trips/TripWatch.kt").readText())
+    }
+
+    @Test
+    fun `no crash can say it - what the code throws, and what each thing prints as, has nothing of it`() {
+        day()
+        val trip = rig.trips.first()
+        val file = rig.store.fileOf(trip.id)
+        val point = rig.store.read(trip.id)!!.points.first()
+        val texts = arrayListOf(
+            trip, point, rig.reading(), TripMark(TripKind.MOVE, rig.reading()), TripStatus(TripMoment.MOVING, current = trip.id), TripFormat.header(file.readBytes()), rig.trips,
+            TripReading(trip.id, 0, true), TripFormat.record(file.readBytes(), 64 + 20),
+        ).map { it.toString() }
+        // Files with all that a phone can do to them: each is read, listed, written on and erased, and nothing comes out.
+        val whole = file.readBytes()
+        val dirt = listOf(ByteArray(0), ByteArray(3), whole.copyOf(70), whole.copyOf(whole.size - 7), ByteArray(500) { -1 }, whole.also { it[100] = 99 })
+        val thrown = dirt.mapNotNull { bytes ->
+            file.writeBytes(bytes)
+            runCatching {
+                rig.store.entries()
+                rig.store.read(trip.id)
+                rig.turnOn(TripRig.DASH).ride(30).turnOff()
+            }.exceptionOrNull()
+        }
+        assertEquals(emptyList<Throwable>(), thrown)
+        file.delete()
+        file.mkdirs()
+        val folder = runCatching { rig.store.entries() }.exceptionOrNull()
+        assertEquals("a folder in the file's place is no trip", null, folder)
+        // What would come out if some of it did: the report of a crash has the error's whole text.
+        val report = CrashRecorder(tmp.newFolder("crash")).record(Thread.currentThread(), IllegalStateException(texts.joinToString()), 1)!!.readText()
+        assertTrue(report, "TripPoint MOVE" in report && "TripStatus MOVING" in report)
+        assertHoldsNone("the crash report", report, secrets(hours = false) + point.latE7.toString() + trip.id.toString())
+    }
+
+    private val main = File("src/main/java/com/reau/app")
+
+    private fun sources() = main.walkTopDown().filter { it.isFile && it.extension == "kt" }.associate { it.relativeTo(main).path to codeOf(it) }
+
+    private fun codeOf(file: File) = file.readLines().filterNot { line -> line.trimStart().let { it.startsWith("*") || it.startsWith("/*") || it.startsWith("//") } }.joinToString("\n")
+
+    @Test
+    fun `only the app's start, the activity and the screens know of the trips`() {
+        val know = sources().filter { (name, code) -> !name.startsWith("trips/") && Regex("""\bapp\.trips\b|\bTrip[A-Z]\w+""").containsMatchIn(code) }.keys
+        val allowed = setOf("REauApp.kt", "MainActivity.kt")
+        assertEquals("the web server, the dash, the Pod, the video, the recordings and the log do not", emptySet<String>(), know - allowed)
+        val folder = sources().filterValues { "noBackupFilesDir" in it }.keys
+        assertEquals("nobody else reads where they are", setOf("trips/TripPhone.kt", "trips/TripWatch.kt"), folder)
+    }
+
+    @Test
+    fun `the trips' own code has one way to the log, and none to the network, to another app or to a text with a number of the ride`() {
+        val ways = Regex("""\bLog\.|println|printStackTrace|java\.net|Socket|HttpURL|android\.content\.Intent|ContentResolver|ClipData|SharedPreferences|getExternal|Toast|Notification""")
+        for ((name, code) in sources().filterKeys { it.startsWith("trips/") }) {
+            assertFalse("$name: ${ways.find(code)?.value}", ways.containsMatchIn(code))
+            assertFalse("$name throws a text of its own", Regex("""\b(require|check|error|Exception)\w*\([^\n]*"""").containsMatchIn(code))
+            if (name != "trips/TripWatch.kt") assertFalse(name, "RideDiagnostics.log" in code)
+        }
+        val told = Regex("""\blog\((.*)\)""").findAll(sources().getValue("trips/TripRecorder.kt")).map { it.groupValues[1] }.toSet()
+        assertEquals(
+            "each line is decided on: a name of a list, of an error's class, or a fixed text",
+            setOf(
+                "\"not recording: \$hindrance\"", "\"the GPS is on\"", "\"the GPS is off\"",
+                "\"\${RideDiagnostics.WARN}the end was not written: \${it.javaClass.simpleName}\"",
+                "\"\${RideDiagnostics.WARN}not recording: \$why; tried again in \${REST_MS / 60_000} min\"",
+            ),
+            told,
+        )
+        assertEquals(
+            setOf("\"no GPS given\"", "it.javaClass.simpleName"),
+            Regex("""\brest\((?!why)(.*?)\)""").findAll(sources().getValue("trips/TripRecorder.kt")).map { it.groupValues[1] }.toSet(),
+        )
+    }
+
+    @Test
+    fun `the other ways out of the phone are the ones they were`() {
+        val routes = Regex("""request\.path (?:==|in) ([^>&]+?) (?:->|&&)""").findAll(File(main, "web/WebServer.kt").readText()).map { it.groupValues[1] }.toList()
+        assertEquals("the browser asks for the page, the PIN and the picture", listOf("\"/\"", "listOf(\"/auth\", \"/ws\")", "\"/auth\"", "\"/ws\""), routes)
+        val shared = Regex("""<[\w-]+-path .*/>""").findAll(File("src/main/res/xml/file_paths.xml").readText()).map { it.value }.toList()
+        assertEquals("another app is handed the zips alone", listOf("<cache-path name=\"shared\" path=\"shared/\" />"), shared)
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        assertTrue("android:allowBackup=\"false\"" in manifest)
+        val collected = File("../scripts/coletar_do_celular.sh").readText()
+        assertTrue("for pasta in diag sessions video; do" in collected)
+        assertFalse("no_backup" in collected)
+    }
+}

@@ -686,7 +686,7 @@ class MainActivity : ComponentActivity() {
         store.run {
             save(com.reau.app.ui.keepPodOrientation(before, after, ProjectionService.projection.value.phase != Phase.STOPPED))
             load()
-        }.also { settingsChanged(before, it); dashSearch.afterSettings(before, it) }
+        }.also { settingsChanged(before, it); dashSearch.afterSettings(before, it); com.reau.app.trips.TripWatch.follow(this, it) }
 
     private fun toggle(p: Projection) {
         // The button is disabled meanwhile; this is the second guard against a start that would queue behind the stop.

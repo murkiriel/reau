@@ -48,13 +48,13 @@ class TripGpsRuleTest {
     }
 
     @Test
-    fun `with the panel gone it stays for five minutes, and thirty with the Pod on its clock`() {
+    fun `with the panel gone it stays for five minutes, and with the Pod on its clock for the hour that REau stays on`() {
         val gone = riding.copy(linked = false)
         assertTrue(TripGpsRule.wantsGps(gone, quietMs = 300_000))
         assertFalse(TripGpsRule.wantsGps(gone, quietMs = 300_001))
         val clock = gone.copy(podOnClock = true)
-        assertTrue(TripGpsRule.wantsGps(clock, quietMs = 1_800_000))
-        assertFalse(TripGpsRule.wantsGps(clock, quietMs = 1_800_001))
+        assertTrue(TripGpsRule.wantsGps(clock, quietMs = 3_600_000))
+        assertFalse(TripGpsRule.wantsGps(clock, quietMs = 3_600_001))
     }
 
     @Test

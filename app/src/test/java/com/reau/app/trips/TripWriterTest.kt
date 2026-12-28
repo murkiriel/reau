@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -168,6 +169,16 @@ class TripWriterTest {
         clock.pass(TripRules.PAUSE_MS * 2)
         files.turnOn()
         assertEquals("and one too short goes when it is over", listOf(long), store.ids())
+    }
+
+    @Test
+    fun `a file that cannot be put in order holds nothing back`() {
+        files.turnOn().ride(60)
+        files.writer.flush()
+        clock.pass(TripRules.PAUSE_MS * 2)
+        assumeTrue(store.fileOf(store.ids().single()).run { setWritable(false) && !canWrite() })
+        files.turnOn().ride(60).turnOff()
+        assertEquals("both are in the list, the first by its points", 2, store.entries().size)
     }
 
     @Test

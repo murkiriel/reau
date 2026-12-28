@@ -1,0 +1,364 @@
+package com.reau.app.trips
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** The recording from Ligar to Desligar, with the real files and a made-up phone: when the GPS is on, what is recorded of each situation of a ride, what the page is told, and what happens when something fails. */
+class TripRecorderTest {
+    @get:Rule val folder = TemporaryFolder()
+    private lateinit var rig: TripRig
+
+    @Before
+    fun setUp() {
+        rig = TripRig(File(folder.root, "trips"))
+    }
+
+    private fun only() = rig.trips.single()
+    private fun files() = rig.dir.list().orEmpty().size
+
+    @Test
+    fun `with no panel the GPS is on for five minutes and nothing goes to the disk`() {
+        rig.turnOn()
+        assertTrue(rig.phone.gps)
+        rig.stand(300)
+        assertTrue(rig.phone.gps)
+        rig.stand(10)
+        assertFalse(rig.phone.gps)
+        assertEquals(TripMoment.WAITING, rig.moment)
+        rig.now(TripRig.DASH)
+        assertTrue("the panel connects, and it is on again", rig.phone.gps)
+        assertEquals(0, files())
+    }
+
+    @Test
+    fun `a ride with the dash is recorded, from its first movement to its last`() {
+        rig.turnOn().now(TripRig.DASH).stand(60).ride(120).stand(60).turnOff()
+        assertFalse(rig.phone.gps)
+        assertEquals("the end, standing at home, is no part of it", 120_000, only().totals.totalMs)
+        assertEquals("119 seconds between 120 readings", 119 * 15, only().totals.meters)
+        assertTrue(rig.store.isSettled(only().id))
+    }
+
+    @Test
+    fun `the way from before the panel connected is in the trip`() {
+        rig.turnOn().stand(10).ride(40)
+        assertEquals("in the memory alone until then", 0, files())
+        assertEquals(TripMoment.WAITING, rig.moment)
+        rig.now(TripRig.DASH).ride(60).turnOff()
+        assertEquals(99_000, only().totals.totalMs)
+    }
+
+    @Test
+    fun `the wallpaper is recorded like Android Auto`() {
+        rig.turnOn().now(TripRig.DASH.copy(card = true)).ride(60).turnOff()
+        assertEquals(59_000, only().totals.totalMs)
+    }
+
+    @Test
+    fun `the analog screen and a dash that comes and goes do not cut the trip`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH.copy(dashAnalog = true)).ride(60)
+        rig.now(TripRig.DASH_LOST).ride(400).now(TripRig.DASH).ride(60).turnOff()
+        assertEquals(579_000, only().totals.movingMs)
+        assertEquals(579_000, only().totals.totalMs)
+    }
+
+    @Test
+    fun `the bike switched off lets go of the GPS after five minutes, and leaves the trip closed`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).stand(10).now(TripRig.DASH_LOST).stand(290)
+        assertTrue(rig.phone.gps)
+        rig.stand(20)
+        assertFalse(rig.phone.gps)
+        assertEquals(TripMoment.WAITING, rig.moment)
+        assertNull("it is not being recorded any more", rig.status.value.current)
+        rig.stand(900)
+        assertTrue("its pause is over", rig.store.isSettled(only().id))
+        assertEquals(60_000, only().totals.totalMs)
+    }
+
+    @Test
+    fun `the Pod with no route goes on while the bike moves, and for as long as REau does when it stands`() {
+        rig.turnOn(TripRig.POD_SEARCHING).now(TripRig.POD).ride(60).now(TripRig.POD_ON_CLOCK).ride(4_000)
+        assertTrue(rig.phone.gps)
+        rig.stand(2_400)
+        assertTrue("a long lunch", rig.phone.gps)
+        rig.ride(60)
+        assertEquals("leaving again is seen, as another trip", 2, rig.trips.size)
+        rig.stand(3_590)
+        assertTrue(rig.phone.gps)
+        rig.stand(30)
+        assertFalse(rig.phone.gps)
+        assertEquals(4_060_000, rig.trips.last().totals.totalMs)
+    }
+
+    @Test
+    fun `a Pod that is lost has the five minutes of the dash, and any sign of the rider brings the GPS back`() {
+        rig.turnOn(TripRig.POD).ride(60).now(TripRig.POD_LOST).stand(320)
+        assertFalse(rig.phone.gps)
+        rig.phone.signMs = rig.clock.sinceStartMs()
+        rig.stand(10)
+        assertTrue(rig.phone.gps)
+        rig.stand(320)
+        assertFalse("for five minutes more", rig.phone.gps)
+    }
+
+    @Test
+    fun `the network server records nothing with no dash, and changes nothing for the Pod`() {
+        rig.turnOn(TripRig.SEARCHING.copy(networkServer = true)).ride(60)
+        assertFalse(rig.phone.gps)
+        assertEquals(0, rig.phone.asked)
+        assertEquals(TripHindrance.SERVER_ONLY, rig.status.value.hindrance)
+        rig.turnOff().turnOn(TripRig.POD.copy(networkServer = true)).ride(60).turnOff()
+        assertEquals(1, rig.trips.size)
+    }
+
+    @Test
+    fun `turned off and on again on the way it is one trip, once the panel is back`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).turnOff()
+        rig.clock.pass(120_000)
+        rig.turnOn().ride(30)
+        assertEquals("not before the panel", 59_000, only().totals.totalMs)
+        rig.now(TripRig.DASH).ride(30).turnOff()
+        assertEquals(59_000 + 121_000 + 59_000, only().totals.totalMs)
+        assertEquals("where it went meanwhile was not seen, but it was found where it was", 121_000, only().totals.standingMs)
+    }
+
+    @Test
+    fun `ended by the phone it loses ten seconds at most, and goes on`() {
+        rig.turnOn().now(TripRig.DASH).ride(65).killed()
+        assertEquals(59_000, only().totals.totalMs)
+        rig.turnOn().now(TripRig.DASH).ride(60).turnOff()
+        assertEquals(125_000 - 1_000, only().totals.totalMs)
+    }
+
+    @Test
+    fun `back by itself with no location in the service, it says to turn REau off and on`() {
+        rig.phone.settings = rig.phone.settings.copy(serviceLocates = false)
+        rig.turnOn().now(TripRig.DASH).ride(60).turnOff()
+        assertEquals(0, rig.phone.asked)
+        assertEquals(listOf("not recording: TURN_ON_AGAIN"), rig.log)
+        assertEquals("and off, nothing is in the way", TripStatus(changes = rig.status.value.changes), rig.status.value)
+    }
+
+    @Test
+    fun `what gets in the way in the middle lets go of the GPS at once, and out of the way the trip goes on`() {
+        for (hindrance in listOf(TripHindrance.LOCATION_NOT_USED, TripHindrance.PHONE_LOCATION_OFF)) {
+            val rig = TripRig(File(folder.root, hindrance.name)).turnOn().now(TripRig.DASH).ride(60)
+            val usual = rig.phone.settings
+            rig.phone.settings = if (hindrance == TripHindrance.LOCATION_NOT_USED) usual.copy(useLocation = false) else usual.copy(phoneLocation = false)
+            rig.recorder.look()
+            assertFalse("$hindrance", rig.phone.gps)
+            assertEquals(hindrance, rig.status.value.hindrance)
+            rig.ride(100)
+            rig.phone.settings = usual
+            rig.ride(70).turnOff()
+            assertEquals("with no GPS until the next look, ten seconds after", 111_000, rig.trips.single().totals.lostMs)
+            assertEquals(229_000, rig.trips.single().totals.totalMs)
+        }
+    }
+
+    @Test
+    fun `the phone almost full stops the recording, and with room again it goes on by itself`() {
+        rig.turnOn().now(TripRig.DASH).ride(60)
+        rig.phone.free = TripRoom.LEAST_BYTES - 1
+        rig.ride(10)
+        assertFalse(rig.phone.gps)
+        assertEquals(TripHindrance.NO_ROOM, rig.status.value.hindrance)
+        assertEquals(TripMoment.WAITING, rig.moment)
+        rig.phone.free = TripRoom.AGAIN_BYTES
+        rig.ride(60)
+        assertNull(rig.status.value.hindrance)
+        assertEquals(TripMoment.MOVING, rig.moment)
+        rig.turnOff()
+        assertEquals(1, rig.trips.size)
+    }
+
+    @Test
+    fun `a file that cannot be written rests the recording, never more than that, and it tries again by itself`() {
+        rig.dir.writeText("a file where the folder should be")
+        rig.turnOn().now(TripRig.DASH).ride(60)
+        assertEquals(TripMoment.FAILED, rig.moment)
+        assertFalse(rig.phone.gps)
+        assertEquals("W: not recording: FileNotFoundException; tried again in 5 min", rig.log.last())
+        rig.dir.delete()
+        rig.now(TripRig.DASH_LOST).now(TripRig.DASH).ride(200)
+        assertEquals("not before its time", TripMoment.FAILED, rig.moment)
+        rig.ride(200)
+        assertEquals(TripMoment.MOVING, rig.moment)
+        rig.turnOff()
+        assertEquals(1, rig.trips.size)
+    }
+
+    @Test
+    fun `a phone that gives no GPS is asked again after a while, not all the time`() {
+        rig.phone.refuses = true
+        rig.turnOn().now(TripRig.DASH).stand(290)
+        assertEquals(TripMoment.FAILED, rig.moment)
+        assertEquals(1, rig.phone.asked)
+        rig.phone.refuses = false
+        rig.stand(10).ride(60).turnOff()
+        assertEquals(2, rig.phone.asked)
+        assertEquals(1, rig.trips.size)
+    }
+
+    @Test
+    fun `a reading with REau off closes everything, even if nobody said that it was off`() {
+        rig.turnOn().now(TripRig.DASH).ride(60)
+        rig.phone.projection = com.reau.app.service.Projection()
+        rig.ride(1)
+        assertFalse(rig.phone.gps)
+        assertEquals(TripMoment.OFF, rig.moment)
+        assertTrue(rig.store.isSettled(only().id))
+        assertEquals(59_000, only().totals.totalMs)
+    }
+
+    @Test
+    fun `a reading that comes late lets go of the GPS and is not recorded`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).turnOff()
+        val size = rig.store.bytes()
+        rig.phone.projection = TripRig.DASH
+        rig.phone.startGps()
+        rig.recorder.take(rig.reading())
+        assertFalse(rig.phone.gps)
+        assertEquals(size, rig.store.bytes())
+    }
+
+    @Test
+    fun `turned off twice is once`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).turnOff()
+        val status = rig.status.value
+        val lines = rig.log.size
+        rig.turnOff()
+        rig.recorder.tick()
+        assertEquals(status, rig.status.value)
+        assertEquals(lines, rig.log.size)
+    }
+
+    @Test
+    fun `an end that cannot be written still lets go of the GPS`() {
+        rig.turnOn().now(TripRig.DASH)
+        rig.dir.writeText("a file where the folder should be")
+        rig.ride(2)
+        rig.recorder.take(rig.reading())
+        rig.turnOff()
+        assertFalse(rig.phone.gps)
+        assertEquals(TripMoment.OFF, rig.moment)
+    }
+
+    @Test
+    fun `the page is told each moment of a ride`() {
+        val seen = ArrayList<TripMoment>()
+        fun look() = apply { if (seen.lastOrNull() != rig.moment) seen += rig.moment }
+        rig.turnOn()
+        look()
+        rig.phone.stopGps()
+        rig.now(TripRig.DASH)
+        look()
+        rig.phone.startGps()
+        rig.stand(3)
+        look()
+        rig.ride(5)
+        look()
+        assertNotNull(rig.status.value.current)
+        rig.ride(30, errorM = 60f)
+        look()
+        assertNotNull("in a tunnel the trip is still on", rig.status.value.current)
+        rig.ride(5)
+        look()
+        rig.stand(10)
+        look()
+        rig.stand(1_210)
+        look()
+        assertNull("its pause is over", rig.status.value.current)
+        rig.turnOff()
+        look()
+        assertEquals(
+            listOf(
+                TripMoment.WAITING, TripMoment.SEARCHING, TripMoment.READY, TripMoment.MOVING, TripMoment.SEARCHING, TripMoment.MOVING,
+                TripMoment.STANDING, TripMoment.READY, TripMoment.OFF,
+            ),
+            seen,
+        )
+    }
+
+    @Test
+    fun `readings with too much error hold nothing on once the panel is gone`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).ride(290, errorM = 60f)
+        assertTrue(rig.phone.gps)
+        rig.ride(20, errorM = 60f)
+        assertFalse(rig.phone.gps)
+    }
+
+    @Test
+    fun `a stop of more than twenty minutes closes the trip, and the next movement is another`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).stand(1_190)
+        assertEquals(rig.trips.single().id, rig.status.value.current)
+        assertFalse(rig.store.isSettled(only().id))
+        rig.stand(30)
+        assertTrue(rig.store.isSettled(only().id))
+        rig.ride(60).turnOff()
+        assertEquals(listOf(59_000, 60_000), rig.trips.map { it.totals.totalMs })
+    }
+
+    @Test
+    fun `the trip under way erased, its way begins again as another`() {
+        rig.turnOn().now(TripRig.DASH).ride(60)
+        val first = only().id
+        val changes = rig.status.value.changes
+        rig.recorder.erase(first)
+        assertEquals(0, files())
+        assertTrue(rig.status.value.changes > changes)
+        rig.ride(60).turnOff()
+        assertTrue(only().id > first)
+        assertEquals(59_000, only().totals.totalMs)
+    }
+
+    @Test
+    fun `another one erased, the trip under way goes on, and all of them erased takes it too`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).turnOff()
+        val first = only().id
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        rig.turnOn().now(TripRig.DASH).ride(60)
+        rig.recorder.erase(first)
+        assertEquals(rig.status.value.current, only().id)
+        rig.ride(60)
+        assertEquals("and grows", 119_000, only().totals.totalMs)
+        rig.recorder.erase(null)
+        assertEquals(0, files())
+        rig.turnOff()
+        assertEquals(0, files())
+    }
+
+    @Test
+    fun `erased before the panel connects, what was in the memory is gone too`() {
+        rig.turnOn().ride(40)
+        rig.recorder.erase(null)
+        rig.now(TripRig.DASH).ride(60).turnOff()
+        assertEquals(59_000, only().totals.totalMs)
+    }
+
+    @Test
+    fun `the page hears of new points every ten seconds, and of nothing while the bike stands`() {
+        rig.turnOn().now(TripRig.DASH).ride(60)
+        val moving = rig.status.value.changes
+        rig.ride(30)
+        assertEquals(moving + 3, rig.status.value.changes)
+        rig.stand(20)
+        val standing = rig.status.value.changes
+        rig.stand(100)
+        assertEquals(standing, rig.status.value.changes)
+    }
+
+    @Test
+    fun `the log says when the GPS is on and off and why nothing is recorded, once each`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).stand(60).now(TripRig.DASH_LOST).stand(400).now(TripRig.DASH).stand(100).turnOff()
+        assertEquals(listOf("the GPS is on", "the GPS is off", "the GPS is on", "the GPS is off"), rig.log)
+    }
+}

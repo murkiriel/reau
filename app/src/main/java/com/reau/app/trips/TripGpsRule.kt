@@ -64,8 +64,8 @@ internal object TripGpsRule {
     /** How long the GPS stays on with the panel gone and the bike standing, and after Ligar for a panel that does not come. */
     const val QUIET_MS = 5 * 60_000L
 
-    /** The same with the Pod on its clock, when a ride with no route and a bike switched off look alike: what REau already gives the screen then. */
-    const val ON_CLOCK_MS = PodAway.ON_CLOCK_SCREEN_MS
+    /** The same with the Pod on its clock, when a ride with no route and a bike switched off look alike: until REau turns itself off, so that a bike that leaves again after a long stop is seen. */
+    const val ON_CLOCK_MS = PodAway.ON_CLOCK_STOP_MS
 
     fun hindrance(facts: TripFacts): TripHindrance? = when {
         facts.place == PlaceAccess.NONE -> TripHindrance.NO_PERMISSION
