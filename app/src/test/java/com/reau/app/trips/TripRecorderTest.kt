@@ -169,8 +169,19 @@ class TripRecorderTest {
     fun `what moved and stopped long before the dash came back was something else`() {
         rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).stand(150).ride(40).stand(130)
         rig.now(TripRig.DASH).ride(60).turnOff()
-        assertEquals("the way made meanwhile is not known", 320_000, only().totals.lostMs)
+        assertEquals("the 615 m made meanwhile are of a way that is not known", 123_000.0, only().totals.lostMs.toDouble(), 10.0)
+        assertEquals(320_000, only().totals.run { standingMs + lostMs })
         assertEquals(119_000, only().totals.movingMs)
+    }
+
+    @Test
+    fun `a long stop is time standing also when the dash is back only with the bike on its way`() {
+        rig.turnOn().now(TripRig.DASH).ride(300).now(TripRig.DASH_LOST).stand(720)
+        assertFalse("let go of in the stop, the GPS is back with the dash", rig.phone.gps)
+        rig.ride(20).now(TripRig.DASH).ride(300).turnOff()
+        assertEquals("the 315 m until then", 63_000.0, only().totals.lostMs.toDouble(), 10.0)
+        assertEquals("from the first reading of the stop to the first of the way", 740_000, only().totals.run { standingMs + lostMs })
+        assertEquals("none of the way is missing", 619 * 15, only().totals.meters)
     }
 
     @Test

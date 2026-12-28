@@ -95,14 +95,19 @@ internal class TripSum {
     private fun between(from: TripPoint, to: TripPoint) {
         val ms = to.tMs - from.tMs
         val stretch = TripStretch.between(from, to)
+        // Found elsewhere after a stop, the bike stood until it left. With its panel gone for some minutes the GPS is off, and it is back when the panel is, some seconds after the ignition: only the way made by then is time
+        // with no GPS.
+        val leftUnseen = stretch == TripStretch.LOST && from.kind == TripKind.STOP
+        val wayMs = if (leftUnseen) min(ms.toDouble(), TripGeo.meters(from, to) / TripRules.UNSEEN_MPS * 1_000).toInt() else ms
         when (stretch) {
             TripStretch.MOVING -> movingMs += ms
             TripStretch.STANDING -> standingMs += ms
-            TripStretch.LOST -> lostMs += ms
+            TripStretch.LOST -> lostMs += wayMs
         }
+        standingMs += ms - wayMs
         if (stretch == TripStretch.MOVING && ms <= TripRules.PAIR_MS) topCms = max(topCms, min(from.speedCms ?: 0, to.speedCms ?: 0))
         if (stretch != TripStretch.MOVING) climb.pause(placeKnown = to.kind != TripKind.JUMP)
-        distance(to, ms, stretch)
+        distance(to, wayMs, stretch)
     }
 
     private fun distance(to: TripPoint, ms: Int, stretch: TripStretch) {
