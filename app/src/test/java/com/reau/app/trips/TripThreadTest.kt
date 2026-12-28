@@ -3,14 +3,17 @@ package com.reau.app.trips
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -139,8 +142,10 @@ class TripThreadTest {
             Thread.sleep(1)
         }
         assertTrue("it is still at it", ending.isAlive)
+        val erasing = FutureTask { run.erase(null) }.also { Thread(it).start() }
+        assertThrows("it waits for the end", TimeoutException::class.java) { erasing.get(A_WHILE_MS, TimeUnit.MILLISECONDS) }
         gate.countDown()
-        assertNull(run.erase(null))
+        assertNull(erasing.get(WAIT_MS, TimeUnit.MILLISECONDS))
         assertTrue("nothing is written after the erasing", rig.store.isSettled(rig.trips.single().id))
         ending.join(WAIT_MS)
     }
@@ -148,5 +153,6 @@ class TripThreadTest {
     private companion object {
         const val FEW = 4
         const val WAIT_MS = 20_000L
+        const val A_WHILE_MS = 300L
     }
 }

@@ -105,6 +105,8 @@ class AndroidTripPhoneTest {
         val phone = phone()
         PodRiderSigns.shared.touched()
         val sign = checkNotNull(PodRiderSigns.shared.look(onCall = false))
+        // Another sign now would be at another time.
+        while (MonotonicClock.nowMs() < sign + 5) Thread.sleep(1)
         android.project(Projection(Phase.RUNNING, dash = DashLink.READY))
         assertNull("the dash has no such signs", phone.riderSignMs())
         android.project(Projection(Phase.RUNNING, podMode = true))
