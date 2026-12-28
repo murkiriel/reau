@@ -21799,5 +21799,42 @@ MUTATIONS += [
     ("trajetos GPS: no Pod vale o servidor de rede", _TR + "TripGpsRule.kt", "state.networkServer && !state.podMode && !state.card", "state.networkServer", _TRG),
 ]
 
+# Passo 2: o arquivo de cada trajeto, a leitura do que ficou inteiro, a escrita e o espaço livre do celular.
+_TRF = ["TripFormatTest"]
+_TRT = ["TripStoreTest"]
+_TRW = ["TripWriterTest"]
+MUTATIONS += [
+    ("trajetos arquivo: o ponto estragado é aceito", _TR + "TripFormat.kt", "        if (checkOf(bytes, at) != bytes[at + CHECK_AT]) return null\n", "", _TRF + _TRT),
+    ("trajetos arquivo: um lugar que não existe é aceito", _TR + "TripFormat.kt",
+     "        if (lat !in -MOST_LAT_E7..MOST_LAT_E7 || lon !in -MOST_LON_E7..MOST_LON_E7) return null\n", "", _TRF),
+    ("trajetos arquivo: um tempo negativo é aceito", _TR + "TripFormat.kt", "            tMs < 0 -> null\n", "", _TRF),
+    ("trajetos arquivo: o cabeçalho estragado é aceito", _TR + "TripFormat.kt", "getInt(0) == MARK && getInt(SUM_AT) == sumOf(bytes)", "getInt(0) == MARK", _TRF + _TRT),
+    ("trajetos arquivo: a versão mais nova é lida como esta", _TR + "TripFormat.kt", "if (!isWhole(bytes) || isNewer(bytes)) return null", "if (!isWhole(bytes)) return null", _TRF),
+    ("trajetos arquivo: a velocidade desconhecida vira um número", _TR + "TripFormat.kt", "(from.short.toInt() and 0xFFFF).takeIf { it != NO_SPEED }", "(from.short.toInt() and 0xFFFF)", _TRF),
+    ("trajetos arquivo: a altitude desconhecida vira um número", _TR + "TripFormat.kt", "from.short.toInt().takeIf { it != NO_ALTITUDE }", "from.short.toInt()", _TRF),
+    ("trajetos lista: o resumo de um arquivo que cresceu é acreditado", _TR + "TripStore.kt", "it.rules == TripRules.VERSION && it.covered == recordBytes(fileOf(id))", "it.rules == TripRules.VERSION", _TRT),
+    ("trajetos lista: o resumo de outras regras é acreditado", _TR + "TripStore.kt", "it.rules == TripRules.VERSION && it.covered == recordBytes(fileOf(id))", "it.covered == recordBytes(fileOf(id))", _TRT),
+    ("trajetos lista: o trajeto curto demais aparece", _TR + "TripStore.kt", "filter { !it.readable || it.totals.meters >= TripRules.LEAST_TRIP_M }", "filter { true }", _TRT),
+    ("trajetos lista: o arquivo de uma versão mais nova some", _TR + "TripStore.kt", "filter { !it.readable || it.totals.meters", "filter { it.totals.meters", _TRT),
+    ("trajetos lista: o ponto estragado não é dito", _TR + "TripStore.kt", "?: run { damaged = true }", "?: Unit", _TRT),
+    ("trajetos lista: o mais antigo vem primeiro", _TR + "TripStore.kt", "mapNotNull(::idOf).sortedDescending()", "mapNotNull(::idOf).sorted()", _TRT),
+    ("trajetos escrita: o resto de um ponto cortado fica no meio", _TR + "TripWriter.kt", "        trip.file.setLength(TripFormat.HEADER_BYTES.toLong() + whole)\n", "", _TRW),
+    ("trajetos escrita: a hora do celular atrasada em um dia continua o trajeto", _TR + "TripWriter.kt", "        if (sinceEnd !in -CLOCK_SET_MS..TripRules.PAUSE_MS) return\n", "", _TRW),
+    ("trajetos escrita: a hora do celular acertada faz os pontos voltarem", _TR + "TripWriter.kt", "clock.sinceStartMs() - sinceEnd.coerceAtLeast(0)", "clock.sinceStartMs() - sinceEnd", _TRW),
+    ("trajetos escrita: grava por cima de um trajeto que já existe", _TR + "TripWriter.kt", ".first { !store.fileOf(it).exists() }", ".first()", _TRW),
+    ("trajetos escrita: o trajeto curto demais fica", _TR + "TripWriter.kt", "val short = totals.meters < TripRules.LEAST_TRIP_M", "val short = totals.meters < 0", _TRW),
+    ("trajetos escrita: o trajeto não acaba com os números no alto", _TR + "TripWriter.kt", "totals, TripStore.recordBytes(store.fileOf(trip.id)))", "totals)", _TRW),
+    ("trajetos escrita: arrumar apaga o arquivo estragado", _TR + "TripWriter.kt", "?.damaged != false", "== null", _TRW),
+    ("trajetos escrita: arrumar mexe no trajeto que pode continuar", _TR + "TripWriter.kt", "filter { it != kept?.id && !store.isSettled(it) }", "filter { !store.isSettled(it) }", _TRW),
+    ("trajetos escrita: o que o sistema encerrou no meio não ganha os números", _TR + "TripWriter.kt", "            reopen(Earlier(id, 0))\n            finish()\n", "            reopen(Earlier(id, 0))\n            abandon()\n", _TRW),
+    ("trajetos escrita: a mudança de fuso no caminho se perde", _TR + "TripWriter.kt", "if (offset != trip.offsetMin) pending.put(", "if (offset < -9_999) pending.put(", _TRW),
+    ("trajetos escrita: os mesmos pontos são gravados duas vezes", _TR + "TripWriter.kt", "            trip.file.write(pending.toByteArray())\n            pending.reset()\n", "            trip.file.write(pending.toByteArray())\n", _TRW),
+    ("trajetos escrita: depois de uma falha o trajeto recomeça", _TR + "TripWriter.kt", "        earlier = Earlier(trip.id, trip.startMs)\n        open = null", "        open = null", _TRW),
+    ("trajetos escrita: o trajeto apagado volta", _TR + "TripWriter.kt", "    fun forget() {\n        abandon()\n        earlier = null\n", "    fun forget() {\n        abandon()\n", _TRW),
+    ("trajetos escrita: com o arquivo apagado o caminho se perde", _TR + "TripWriter.kt", "if (mark.kind == TripKind.STOP) return else start(mark.fix.atMs)", "return", _TRW),
+    ("trajetos espaço: para e volta a cada arquivo de outro app", _TR + "TripRoom.kt", "if (recording) LEAST_BYTES else AGAIN_BYTES", "LEAST_BYTES", ["TripRoomTest"]),
+    ("trajetos espaço: grava até o celular encher", _TR + "TripRoom.kt", "const val LEAST_BYTES = 50L * 1024 * 1024", "const val LEAST_BYTES = 0L", ["TripRoomTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

@@ -53,7 +53,7 @@ internal data class TripPoint(
     val altitudeHalfM: Int? = null,
     val errorM: Int = 0,
     val altitudeErrorM: Int? = null,
-) {
+) : TripRecord {
     val lat: Double get() = latE7 / E7
     val lon: Double get() = lonE7 / E7
 

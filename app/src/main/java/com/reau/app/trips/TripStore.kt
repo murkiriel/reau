@@ -1,0 +1,133 @@
+package com.reau.app.trips
+
+import java.io.File
+import java.io.InputStream
+
+/** One trip of the list. [id] is when it started, by the phone's clock, and its file's name; the offsets from UTC are those of the way, so that a trip keeps its hours wherever it is looked at. */
+internal data class TripEntry(
+    val id: Long,
+    val startOffsetMin: Int,
+    val endOffsetMin: Int,
+    val totals: TripTotals,
+    /** False for a file that this version of REau cannot read: a later one wrote it. */
+    val readable: Boolean = true,
+) {
+    val endMs: Long get() = id + totals.totalMs
+
+    override fun toString(): String = "TripEntry"
+}
+
+/** The records of the trip [id] taken in as they come: its totals, its points if they are wanted, and whether some of its file could not be read. */
+internal class TripReading(private val id: Long, private var startOffsetMin: Int?, private val keepPoints: Boolean) {
+    val sum = TripSum()
+    val points = ArrayList<TripPoint>()
+    var damaged = false
+    private var endOffsetMin: Int? = startOffsetMin
+
+    fun add(record: TripRecord) {
+        when (record) {
+            is TripPoint -> {
+                sum.add(record)
+                if (keepPoints) points += record
+            }
+            is TripOffset -> {
+                if (startOffsetMin == null) startOffsetMin = record.minutes
+                endOffsetMin = record.minutes
+            }
+        }
+    }
+
+    /** Its line in the list; [offsetMin] is for a file so damaged that it does not say. */
+    fun entry(offsetMin: (Long) -> Int): TripEntry {
+        val start = startOffsetMin ?: offsetMin(id)
+        return TripEntry(id, start, endOffsetMin ?: start, sum.totals)
+    }
+}
+
+/**
+ * The trips' files, in [dir]: one for each trip, named by its start. A folder of the app's own that nothing else reads (the log, the zip the rider shares, the web server, the backup), and nothing here goes to the log.
+ * It only reads and erases; [TripWriter] writes, on the recorder's thread. Nothing is erased but at the rider's word, save what never was a trip ([TripRules.LEAST_TRIP_M]). A file that cannot be read stops
+ * nothing: what is whole in it counts. [offsetMin] is the phone's offset from UTC at a time.
+ */
+internal class TripStore(private val dir: File, private val offsetMin: (Long) -> Int) {
+    /** The trips, the newest first; the ones too short to be kept are left out. */
+    fun entries(): List<TripEntry> = ids().mapNotNull(::entry).filter { !it.readable || it.totals.meters >= TripRules.LEAST_TRIP_M }
+
+    /** The starts of all the files there are, the newest first. */
+    fun ids(): List<Long> = dir.list().orEmpty().mapNotNull(::idOf).sortedDescending()
+
+    fun entry(id: Long): TripEntry? {
+        val head = headOf(fileOf(id)) ?: return null
+        val header = settled(id, head)
+        return when {
+            TripFormat.isNewer(head) -> TripEntry(id, offsetMin(id), offsetMin(id), TripTotals(), readable = false)
+            header != null -> TripEntry(id, header.startOffsetMin, header.endOffsetMin, header.totals)
+            else -> read(id, keepPoints = false)?.entry(offsetMin)
+        }
+    }
+
+    /** Whether the top of the file has the totals of all that is in it, by the rules of now; a file not readable needs nothing. */
+    fun isSettled(id: Long): Boolean = headOf(fileOf(id))?.let { TripFormat.isNewer(it) || settled(id, it) != null } ?: true
+
+    private fun settled(id: Long, head: ByteArray): TripHeader? =
+        TripFormat.header(head)?.takeIf { it.rules == TripRules.VERSION && it.covered == recordBytes(fileOf(id)) }
+
+    /** The trip [id] from its first record to its last, or null when it is not there or not readable. */
+    fun read(id: Long, keepPoints: Boolean = true): TripReading? {
+        val file = fileOf(id)
+        val head = headOf(file)?.takeIf { !TripFormat.isNewer(it) } ?: return null
+        val reading = TripReading(id, TripFormat.header(head)?.startOffsetMin, keepPoints)
+        // An error is said nowhere: the file's name, which is when the trip began, is in its message.
+        runCatching { file.inputStream().buffered(BUFFER).use { reading.addAll(it) } }.onFailure { reading.damaged = true }
+        return reading
+    }
+
+    fun erase(id: Long): Boolean = fileOf(id).delete()
+
+    /** Erases every trip, the ones that cannot be read too. */
+    fun eraseAll() = ids().forEach(::erase)
+
+    /** What the trips take on the phone. */
+    fun bytes(): Long = ids().sumOf { fileOf(it).length() }
+
+    fun fileOf(id: Long): File = File(dir, "$id$EXTENSION")
+
+    companion object {
+        private const val BUFFER = 16 * 1024
+
+        /** The bytes of the whole records in [file]. */
+        fun recordBytes(file: File): Int {
+            val bytes = (file.length() - TripFormat.HEADER_BYTES).coerceAtLeast(0).toInt()
+            return bytes - bytes % TripFormat.RECORD_BYTES
+        }
+
+        /** The first bytes of [file], none when it has too few; null when there is no file. */
+        private fun headOf(file: File): ByteArray? =
+            if (!file.isFile) null else runCatching { file.inputStream().use { it.block(TripFormat.HEADER_BYTES) } }.getOrNull() ?: ByteArray(0)
+    }
+}
+
+private const val EXTENSION = ".trip"
+
+private fun idOf(name: String): Long? = name.takeIf { it.endsWith(EXTENSION) }?.removeSuffix(EXTENSION)?.toLongOrNull()?.takeIf { it > 0 }
+
+/** Takes in the records of a whole file. A last one cut short was being written when the app ended: it is not damage. */
+private fun TripReading.addAll(file: InputStream) {
+    file.block(TripFormat.HEADER_BYTES)
+    while (true) {
+        val bytes = file.block(TripFormat.RECORD_BYTES) ?: return
+        TripFormat.record(bytes, 0)?.let(::add) ?: run { damaged = true }
+    }
+}
+
+/** The next [size] bytes, or null when there are fewer. */
+private fun InputStream.block(size: Int): ByteArray? {
+    val bytes = ByteArray(size)
+    var had = 0
+    while (had < size) {
+        val more = read(bytes, had, size - had)
+        if (more < 0) return null
+        had += more
+    }
+    return bytes
+}
