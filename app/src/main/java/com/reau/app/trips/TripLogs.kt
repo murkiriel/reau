@@ -11,12 +11,23 @@ internal class TripLogs(private val dir: File) {
     fun of(trip: TripEntry, reading: TripReading, goOn: () -> Boolean = { true }): TripLog {
         val look = TripLogLook(trip, reading)
         val files = filesOf(trip.id - CLOCK_BACK_MS, look.book.time.last, goOn)
-        // Of the projections, the one that the trip was in, or the ones: Desligar and Ligar right after the trip begin another story.
-        val parts = files.flatMap { it.parts }.filter { it.endMs >= trip.id && it.baseMs <= trip.endMs }
+        val parts = partsOf(trip, files)
         look.lookForNoGps(parts)
         parts.forEach { look.lines(it, goOn) }
         files.forEach(look::exits)
         return TripLog(look.spots, look.whole, look.book.signs.sortedBy { it.atMs })
+    }
+
+    /**
+     * Of the projections, the one that the trip was in, or the ones: Desligar and Ligar right after the trip begin another story. What comes before the one that it began in is another ride's, though its hours, of another
+     * time zone, may say that it was at the same time.
+     */
+    private fun partsOf(trip: TripEntry, files: List<TripLogFile>): List<TripLogPart> {
+        // A file of another time zone than the trip's is as its hours say, unless the trip began in none of the others.
+        val found = files.any { file -> file.isNear(trip) && file.partsFor(trip).any { trip.id in it.startMs..it.endMs } }
+        val parts = files.flatMap { if (found && !it.isNear(trip)) it.parts else it.partsFor(trip) }.filter { it.endMs >= trip.id && it.baseMs <= trip.endMs }
+        val first = parts.filter { it.startMs <= trip.id }.minByOrNull { it.farFrom(trip) } ?: return parts
+        return parts.dropWhile { it !== first }
     }
 
     /** The files written since [sinceMs], in order, up to the first process of REau that began after [untilMs]: it is the one that tells how the last one before it ended. */

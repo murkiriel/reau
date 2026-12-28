@@ -194,6 +194,50 @@ class TripLogsTest {
         assertTrue(phone.look().whole)
     }
 
+    /** Whether the log of the trip that [phone] is on is whole, and how many seconds after its start each sign is. */
+    private fun seen(phone: MadeUpPhone, trip: TripEntry = phone.trip, reading: TripReading = phone.reading) =
+        TripLogs(phone.dir).of(trip, reading).let { log -> log.whole to log.signs.map { ((it.atMs - trip.id) / 1_000).toInt() } }
+
+    @Test
+    fun `with a border between two rides each has its own signs, whichever side the thread of the last line is from`() {
+        val stall = "[aa] [AA] W: Decoder stall detected (no output for 3000ms"
+        // An hour back, an hour ahead, and two hours back; how long the first ride was, for how long REau stayed on after it, and off until the second.
+        for (zone in listOf(-240, -120, -300)) for ((ride, on, off) in listOf(Triple(20, 0, 21), Triple(20, 0, 40), Triple(90, 0, 40), Triple(90, 0, 90), Triple(15, 20, 5))) {
+            for (last in listOf(-180, zone)) {
+                val two = MadeUpPhone(tmp.newFolder()).process().turnOn().say("[ui] x").begin().ride(ride * 30).say(stall).ride(ride * 30)
+                val (trip, reading) = two.trip to two.reading
+                two.pass(on * 60_000).say("[ui] x").turnOff().pass(off * 60_000).cross(zone).turnOn().say("[ui] x").begin().ride(1_200).say(stall).ride(1_200).turnOff()
+                two.pass(1_000).say("[ui] x", last)
+                val at = "to $zone, $off min after a ride of $ride min and $on min more, the last line of $last"
+                assertEquals(at, listOf(true to listOf(ride * 30), true to listOf(1_200)), listOf(seen(two, trip, reading), seen(two)))
+            }
+        }
+    }
+
+    @Test
+    fun `with REau begun again after the border the file of each ride is its own alone`() {
+        for (zone in listOf(-240, -120)) for (off in listOf(21, 40)) {
+            val two = MadeUpPhone(tmp.newFolder()).process().turnOn().say("[ui] x").begin().ride(2_400).turnOff()
+            val (first, trip, reading) = Triple(two.file, two.trip, two.reading)
+            two.pass(off * 60_000).cross(zone).process().turnOn().say("[ui] x").begin().ride(3_000).turnOff()
+            assertEquals("to $zone, $off min after", listOf(listOf(first), listOf(two.file)), listOf(files(TripLogs(two.dir).of(trip, reading)), files(two.look())))
+        }
+    }
+
+    @Test
+    fun `with a border in the middle of a ride the signs are where they were, whichever side each thread is from`() {
+        val stall = "[aa] [AA] W: Decoder stall detected (no output for 3000ms"
+        for (zone in listOf(-240, -120)) for (inIt in listOf(-180, zone)) for (after in listOf(-180, zone)) {
+            val ride = MadeUpPhone(tmp.newFolder()).process().turnOn().say("[ui] x").begin().ride(300).say(stall).ride(300).cross(zone, all = false)
+            ride.ride(300).say(stall).ride(300)
+            val (trip, reading) = ride.trip to ride.reading
+            // The thread that writes a projection's last line is as old as the projection: then REau may stay on for long after the ride, too.
+            if (inIt == -180) ride.pass(90 * 60_000)
+            ride.say("[ui] x", inIt).turnOff().say("[ui] x", after)
+            assertEquals("to $zone, the last lines of $inIt and $after", true to listOf(300, 900), seen(ride, trip, reading))
+        }
+    }
+
     @Test
     fun `the logs of the days after are not read, but for the first process, which tells how the trip's ended`() {
         fun blocks(): Int {
