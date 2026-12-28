@@ -19939,7 +19939,7 @@ MUTATIONS += [
 ]
 
 # Revisão completa do projeto (23/12/2026).
-_AC = MAIN + "dash/nav/ArrivalClock.kt"
+_ARRIVAL = MAIN + "dash/nav/ArrivalClock.kt"
 _ACT = ["ArrivalClockTest"]
 MUTATIONS += [
     ("Laço: o painel que cai durante a construção deixa o laço no espaço", MAIN + "service/LoopSlot.kt",
@@ -19973,13 +19973,13 @@ MUTATIONS += [
      "{ state.value == DashState.ERROR }, report)", "{ true }, report)", ["FailedLinksTest"]),
     ("Falha do painel: a segunda queda verdadeira não conta", MAIN + "service/FailedLinks.kt",
      "val failed = failedSession()\n", "val failed = 0\n", ["FailedLinksTest"]),
-    ("Chegada: os números do idioma vão como estão", _AC, "if (it.isDigit()) '0' + Character.digit(it, DECIMAL) else it", "it", _ACT),
-    ("Chegada: o ponto do indonésio não separa a hora", _AC, "[:.hH]", "[:hH]", _ACT),
-    ("Chegada: a palavra que não se conhece é a metade mais longe do dia", _AC, "minByOrNull", "maxByOrNull", _ACT),
-    ("Chegada: a rota atrasada chega amanhã", _AC, "/ SECONDS_PER_MINUTE + LATE_MIN", "/ SECONDS_PER_MINUTE", _ACT),
-    ("Chegada: sem texto o cartão fica com a hora do modelo", _AC, "if (left < 0) null else", "if (left < 0 || left >= 0) null else", _ACT),
-    ("Chegada: a hora que não existe vale", _AC, " || DashCommands.etaDigits(said) == null -> null", " -> null", _ACT),
-    ("Chegada: o relógio com segundos vale como hora e minuto", _AC, "around.any(Char::isDigit) || ", "", _ACT),
+    ("Chegada: os números do idioma vão como estão", _ARRIVAL, "if (it.isDigit()) '0' + Character.digit(it, DECIMAL) else it", "it", _ACT),
+    ("Chegada: o ponto do indonésio não separa a hora", _ARRIVAL, "[:.hH]", "[:hH]", _ACT),
+    ("Chegada: a palavra que não se conhece é a metade mais longe do dia", _ARRIVAL, "minByOrNull", "maxByOrNull", _ACT),
+    ("Chegada: a rota atrasada chega amanhã", _ARRIVAL, "/ SECONDS_PER_MINUTE + LATE_MIN", "/ SECONDS_PER_MINUTE", _ACT),
+    ("Chegada: sem texto o cartão fica com a hora do modelo", _ARRIVAL, "if (left < 0) null else", "if (left < 0 || left >= 0) null else", _ACT),
+    ("Chegada: a hora que não existe vale", _ARRIVAL, " || DashCommands.etaDigits(said) == null -> null", " -> null", _ACT),
+    ("Chegada: o relógio com segundos vale como hora e minuto", _ARRIVAL, "around.any(Char::isDigit) || ", "", _ACT),
     ("Chegada: o tempo restante só lê o inglês", MAIN + "dash/nav/AaManeuvers.kt", "ArrivalClock.digits(eta, now) ?: return null", "DashCommands.etaDigits(eta) ?: return null", _ACT),
     ("Chegada: o Pod só lê o inglês", MAIN + "pod/PodNavAdapter.kt",
      "ArrivalClock.digits(g.estimatedTimeAtArrival, wallClock())", "com.reau.app.dash.protocol.DashCommands.etaDigits(g.estimatedTimeAtArrival)", ["PodNavAdapterTest"]),
@@ -21067,17 +21067,17 @@ MUTATIONS += [
 ]
 
 # Item 47: a borda da barra e a volta da tela pela posição natural do aparelho (tablets deitados de fábrica).
-_PN = ["PodNaturalOrientationTest"]
+_PODNAT = ["PodNaturalOrientationTest"]
 _PNO = MAIN + "video/PodOrientation.kt"
 _PNG = MAIN + "ui/PodRotationGuard.kt"
 MUTATIONS += [
-    ("Pod natural: todo aparelho é celular", _PNG, "shownLandscape != null && rotation != null && shownLandscape !=", "false && shownLandscape !=", _PN),
-    ("Pod natural: a forma vale sem a rotação", _PNG, "shownLandscape != (rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270)", "shownLandscape == true", _PN),
-    ("Pod natural: o giro vai para o outro lado", _PNO, "(rotation + 1) % entries.size", "(rotation + 3) % entries.size", _PN),
-    ("Pod natural: o celular também é girado", _PNO, "if (naturalLandscape && rotation != null", "if (rotation != null", _PN),
-    ("Pod natural: a volta usa o número cru", _PNO, "lockFor(phoneRotation(saved.rotation, naturalLandscape))", "lockFor(saved.rotation)", _PN),
-    ("Pod natural: a barra usa o número cru", MAIN + "ui/PodScreenWindow.kt", "val seen = PodOrientation.phoneRotation(rotation, natural)", "val seen = rotation", _PN),
-    ("Pod natural: a volta não sabe da posição natural", MAIN + "ui/PodOrientationRestorer.kt", "host.rotation(), host.naturalLandscape)", "host.rotation())", _PN),
+    ("Pod natural: todo aparelho é celular", _PNG, "shownLandscape != null && rotation != null && shownLandscape !=", "false && shownLandscape !=", _PODNAT),
+    ("Pod natural: a forma vale sem a rotação", _PNG, "shownLandscape != (rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270)", "shownLandscape == true", _PODNAT),
+    ("Pod natural: o giro vai para o outro lado", _PNO, "(rotation + 1) % entries.size", "(rotation + 3) % entries.size", _PODNAT),
+    ("Pod natural: o celular também é girado", _PNO, "if (naturalLandscape && rotation != null", "if (rotation != null", _PODNAT),
+    ("Pod natural: a volta usa o número cru", _PNO, "lockFor(phoneRotation(saved.rotation, naturalLandscape))", "lockFor(saved.rotation)", _PODNAT),
+    ("Pod natural: a barra usa o número cru", MAIN + "ui/PodScreenWindow.kt", "val seen = PodOrientation.phoneRotation(rotation, natural)", "val seen = rotation", _PODNAT),
+    ("Pod natural: a volta não sabe da posição natural", MAIN + "ui/PodOrientationRestorer.kt", "host.rotation(), host.naturalLandscape)", "host.rotation())", _PODNAT),
 ]
 
 # Fila 0.5.1: com o Wi-Fi do celular desligado, nada é recusa do painel.
@@ -21164,15 +21164,15 @@ MUTATIONS += [
 ]
 
 # Fila 0.5.1: o laço de vídeo antigo que para depois de o novo começar não marca "sem transmissão".
-_LS = ["RideSummaryTest"]
+_RIDESUM = ["RideSummaryTest"]
 _RS = MAIN + "data/RideSummary.kt"
 MUTATIONS += [
-    ("Laço antigo: o fim de um laço desliga a marca de outro", _RS, "if (streamers.isEmpty()) endStretch(nowMs)", "endStretch(nowMs)", _LS),
-    ("Laço antigo: o trecho do painel perdido segue no laço novo", _RS, "if (cutMs >= 0) endStretch(nowMs)", "Unit", _LS),
+    ("Laço antigo: o fim de um laço desliga a marca de outro", _RS, "if (streamers.isEmpty()) endStretch(nowMs)", "endStretch(nowMs)", _RIDESUM),
+    ("Laço antigo: o trecho do painel perdido segue no laço novo", _RS, "if (cutMs >= 0) endStretch(nowMs)", "Unit", _RIDESUM),
     ("Laço antigo: o laço não diz quem começou", MAIN + "stream/VideoLoop.kt",
-     "streaming(on = true, SystemClock.elapsedRealtime(), owner = this)", "streaming(on = true, SystemClock.elapsedRealtime())", _LS),
+     "streaming(on = true, SystemClock.elapsedRealtime(), owner = this)", "streaming(on = true, SystemClock.elapsedRealtime())", _RIDESUM),
     ("Laço antigo: o laço não diz quem parou", MAIN + "stream/VideoLoop.kt",
-     "streaming(on = false, SystemClock.elapsedRealtime(), owner = this)", "streaming(on = false, SystemClock.elapsedRealtime())", _LS),
+     "streaming(on = false, SystemClock.elapsedRealtime(), owner = this)", "streaming(on = false, SystemClock.elapsedRealtime())", _RIDESUM),
 ]
 
 # A distance Android Auto shows as zero with no meters is 0, to the destination too.
@@ -21203,16 +21203,16 @@ MUTATIONS += [
 
 # Fila 0.5.1: a sessão que recomeça com o mesmo painel ligado lembra que ele estava no analógico.
 _AC = ["DashSessionAnalogCarryTest"]
-_PS = MAIN + "dash/PanelScreen.kt"
+_PANELSCR = MAIN + "dash/PanelScreen.kt"
 _DS_AC = MAIN + "dash/DashSession.kt"
 MUTATIONS += [
     ("Analógico lembrado: a sessão que recomeça sempre esquece", _DS_AC,
      "if (panelScreen.current == PanelScreen.ANALOG && analogCarry.mayCarry(network, MonotonicClock.nowMs())) keepAnalogScreen() else resetPanelScreen()",
      "resetPanelScreen()", _AC),
-    ("Analógico lembrado: vale em outra rede", _PS, "onLink == link && counter >= 0", "counter >= 0", _AC),
-    ("Analógico lembrado: vale depois de qualquer ausência", _PS, " && nowMs - beatAtMs <= MAX_GAP_MS", "", _AC),
-    ("Analógico lembrado: o painel reiniciado passa", _PS, "count > passed + RESTART_MARGIN_S && ", "", _AC),
-    ("Analógico lembrado: o contador não precisa continuar", _PS, " && kotlin.math.abs(went - passed) <= DRIFT_S", "", _AC),
+    ("Analógico lembrado: vale em outra rede", _PANELSCR, "onLink == link && counter >= 0", "counter >= 0", _AC),
+    ("Analógico lembrado: vale depois de qualquer ausência", _PANELSCR, " && nowMs - beatAtMs <= MAX_GAP_MS", "", _AC),
+    ("Analógico lembrado: o painel reiniciado passa", _PANELSCR, "count > passed + RESTART_MARGIN_S && ", "", _AC),
+    ("Analógico lembrado: o contador não precisa continuar", _PANELSCR, " && kotlin.math.abs(went - passed) <= DRIFT_S", "", _AC),
     ("Analógico lembrado: o batimento não é conferido", _DS_AC,
      "if (analogCarry.sameRun(counter, now)) analogUnproven = false else forgetCarriedAnalog(", "if (true) analogUnproven = false else forgetCarriedAnalog(", _AC),
     ("Analógico lembrado: sem batimento o vídeo segue preso", _DS_AC, 'if (analogUnproven) forgetCarriedAnalog("no heartbeat of the dash")\n', "\n", _AC),
@@ -21223,14 +21223,14 @@ MUTATIONS += [
 
 # Fila 0.5.1: o painel que oferece a chave pública de novo, sem confirmar, recebe a chave de sessão outra vez.
 _KA = ["DashSessionKeyOfferedAgainTest", "DashAuthTest"]
-_DA = MAIN + "dash/DashAuth.kt"
+_DASHAUTH = MAIN + "dash/DashAuth.kt"
 _DS_KA = MAIN + "dash/DashSession.kt"
 MUTATIONS += [
-    ("Chave de novo: a nova oferta não é lembrada", _DA, "(tlv.sub == 0x00 || tlv.sub == 0x03)) offeredAgain = true", "(tlv.sub == 0x00 || tlv.sub == 0x03)) offeredAgain = false", _KA),
+    ("Chave de novo: a nova oferta não é lembrada", _DASHAUTH, "(tlv.sub == 0x00 || tlv.sub == 0x03)) offeredAgain = true", "(tlv.sub == 0x00 || tlv.sub == 0x03)) offeredAgain = false", _KA),
     ("Chave de novo: a espera não envia", _DS_KA, "            sendKeyAgain(sock, now)\n", "", _KA),
     ("Chave de novo: sai na hora, sem esperar a confirmação", _DS_KA, " || now - keySentAtMs < KEY_ANSWER_WAIT_MS", "", _KA),
     ("Chave de novo: sem limite de vezes", _DS_KA, " || keyAgain >= MAX_KEY_AGAIN", "", _KA),
-    ("Chave de novo: a mesma oferta vale para sempre", _DA, "        offeredAgain = false\n        return keyPacket\n", "        return keyPacket\n", _KA),
+    ("Chave de novo: a mesma oferta vale para sempre", _DASHAUTH, "        offeredAgain = false\n        return keyPacket\n", "        return keyPacket\n", _KA),
 ]
 
 # Item 26: enquanto o Android Auto espera a janela do painel, o cartão dele não diz "Conectando".
@@ -21251,11 +21251,11 @@ MUTATIONS += [
 
 # Fila 0.5.1: com o modo de bloqueio ligado e o painel ausente além do limite, a tela é solta.
 _LD = ["LockModeDashAwayTest"]
-_SK = MAIN + "service/ScreenKeeper.kt"
+_SCREENKEEP = MAIN + "service/ScreenKeeper.kt"
 _SM = MAIN + "ui/ScreenLockMode.kt"
 MUTATIONS += [
     ("Tela sem painel: a ausência nunca passa do limite", MAIN + "service/ScreenKeepPanel.kt", "fun gone(limitMs: Long): Boolean = absence(limitMs)?.over == true", "fun gone(limitMs: Long): Boolean = false", _LD),
-    ("Tela sem painel: o tique não avisa", _SK, "            tellPanel()\n            seen(", "            seen(", _LD),
+    ("Tela sem painel: o tique não avisa", _SCREENKEEP, "            tellPanel()\n            seen(", "            seen(", _LD),
     ("Tela sem painel: o modo segura assim mesmo", _SM, "if (dashGone) keep.release(SOURCE) else keep.want(SOURCE)", "keep.want(SOURCE)", _LD),
     ("Tela sem painel: a entrada no modo segura", _SM, "if (!ScreenKeepFront.panelGone.value) keep.want(SOURCE)", "keep.want(SOURCE)", _LD),
     ("Tela sem painel: o tempo do celular vira botão de energia", _SM, "if (ScreenKeepFront.panelGone.value) ScreenKeepFront.letGo = true else ", "", _LD),
