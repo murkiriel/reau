@@ -69,6 +69,18 @@ class TripSumTest {
     }
 
     @Test
+    fun `one average is of the movement alone and the other has the stops too, and neither the time with no GPS`() {
+        val ride = TripTotals(meters = 12_000, movingMeters = 9_000, movingMs = 600_000, standingMs = 300_000, lostMs = 300_000)
+        assertEquals("9 km in 10 minutes", 1_500, ride.movingAverageCms)
+        assertEquals("and in 15", 1_000, ride.averageCms)
+        assertEquals("days of it", 2_000, TripTotals(movingMeters = 12_000_000, movingMs = 600_000_000).movingAverageCms)
+        for (none in listOf(TripTotals(), TripTotals(standingMs = 9_000), TripTotals(meters = 500, lostMs = 60_000))) {
+            assertNull(none.movingAverageCms)
+            assertNull(none.averageCms)
+        }
+    }
+
+    @Test
     fun `the highest speed is one seen twice in a row`() {
         assertEquals(1_200, sum(move(0, 0.0, 1_000), move(1, 10.0, 6_900), move(2, 20.0, 1_200), move(3, 30.0, 1_100)).topCms)
         assertEquals("not across a hole", 0, sum(move(0, 0.0, 3_000), move(3, 90.0, 3_000)).topCms)

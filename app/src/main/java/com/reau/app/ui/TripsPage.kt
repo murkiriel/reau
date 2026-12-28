@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,9 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -33,6 +38,7 @@ import com.reau.app.ui.components.BesideOrBelow
 import com.reau.app.ui.components.BesideOrBelowRule
 import com.reau.app.ui.components.ButtonRow
 import com.reau.app.ui.components.Info
+import com.reau.app.ui.components.NavRow
 import com.reau.app.ui.components.REauTopBar
 import com.reau.app.ui.components.RowAction
 import com.reau.app.ui.components.SettingsGroup
@@ -59,26 +65,42 @@ internal class TripsActions(
     val onSwitch: (Boolean) -> Unit = {},
     val onAskPrecise: () -> Unit = {},
     val onUseLocation: () -> Unit = {},
+    /** The trip with this [TripEntry.id] was tapped. */
+    val onOpen: (Long) -> Unit = {},
+    /** Every trip goes; the page has asked already. */
+    val onEraseAll: () -> Unit = {},
     val onBack: () -> Unit = {},
 )
 
-/** The page itself, drawn from [ui] alone. */
+/** The page itself, drawn from [ui] alone. Where the [list] stands and what the [snackbar] says are kept by who opens a trip over it. */
 @Composable
-internal fun TripsPage(ui: TripsUi, actions: TripsActions) {
+internal fun TripsPage(
+    ui: TripsUi, actions: TripsActions, list: LazyListState = rememberLazyListState(), snackbar: SnackbarHostState = remember { SnackbarHostState() },
+) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
             REauTopBar(stringResource(R.string.trips_title), actions.onBack, titleTag = "trips_title")
-            val days = remember(ui.trips) { ui.trips?.let(TripDays::of) }
-            LazyColumn(
-                Modifier.fillMaxWidth().weight(1f).navigationBarsPadding().testTag("trips_list"), rememberLazyListState(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                item("switch") { RecordingGroup(ui, actions) }
-                if (days == null) return@LazyColumn
-                if (days.isEmpty()) item("none") { NoTrips(ui.on) } else item("total") { TotalGroup(ui) }
-                items(days, key = { it.epochDay }) { DayGroup(it, ui) }
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                TripsList(ui, actions, list)
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding()) {
+                    Snackbar(it, Modifier.testTag("snackbar"), shape = MaterialTheme.shapes.small)
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun TripsList(ui: TripsUi, actions: TripsActions, state: LazyListState) {
+    val days = remember(ui.trips) { ui.trips?.let(TripDays::of) }
+    LazyColumn(
+        Modifier.fillMaxSize().navigationBarsPadding().testTag("trips_list"), state,
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        item("switch") { RecordingGroup(ui, actions) }
+        if (days == null) return@LazyColumn
+        if (days.isEmpty()) item("none") { NoTrips(ui.on) } else item("total") { TotalGroup(ui, actions.onEraseAll) }
+        items(days, key = { it.epochDay }) { DayGroup(it, ui, actions.onOpen) }
     }
 }
 
@@ -133,20 +155,21 @@ private fun NoTrips(on: Boolean) {
     }
 }
 
-/** All the trips added up, and the room they take. */
+/** All the trips added up, the room they take, and the button that erases them: here and not under the last one, which with years of trips is far away. */
 @Composable
-private fun TotalGroup(ui: TripsUi) {
+private fun TotalGroup(ui: TripsUi, onEraseAll: () -> Unit) {
     val sum = remember(ui.trips) { TripDays.sumOf(ui.trips.orEmpty()) }
     val trips = pluralStringResource(R.plurals.trips_count, sum.count, sum.count)
     val said = "$trips · ${ui.numbers.distance(sum.meters)} · ${tripTime(sum.ms)}"
-    SettingsGroup(null, stringResource(R.string.trips_total), listOf {
-        ButtonRow(said, stringResource(R.string.trips_space, ui.numbers.size(ui.bytes)), "trips_total", null)
-    })
+    SettingsGroup(null, stringResource(R.string.trips_total), listOf(
+        { ButtonRow(said, stringResource(R.string.trips_space, ui.numbers.size(ui.bytes)), "trips_total", null) },
+        { TripEraseRow(TripErasing.ALL, onEraseAll) },
+    ))
 }
 
 /** The trips of one day, under its name and the distance of them all. */
 @Composable
-private fun DayGroup(day: TripDay, ui: TripsUi) {
+private fun DayGroup(day: TripDay, ui: TripsUi, onOpen: (Long) -> Unit) {
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BesideOrBelow(
@@ -155,13 +178,13 @@ private fun DayGroup(day: TripDay, ui: TripsUi) {
             start = { Text(tripDay(day.epochDay, ui.today).uppercase(), style = MaterialTheme.typography.labelMedium, color = ink) },
             end = { Text(ui.numbers.distance(TripDays.sumOf(day.trips).meters), style = REauMono, color = ink) },
         )
-        SettingsGroup(null, null, day.trips.map { trip -> { TripRow(trip, ui) } })
+        SettingsGroup(null, null, day.trips.map { trip -> { TripRow(trip, ui) { onOpen(trip.id) } } })
     }
 }
 
 @Composable
-private fun TripRow(trip: TripEntry, ui: TripsUi) {
+private fun TripRow(trip: TripEntry, ui: TripsUi, onOpen: () -> Unit) {
     val totals = trip.totals
     val said = "${ui.numbers.distance(totals.meters.toLong())} · ${tripTime(totals.totalMs.toLong())}"
-    ButtonRow(tripHours(trip, current = trip.id == ui.status.current), if (trip.readable) said else stringResource(R.string.trip_newer), "trip", null)
+    NavRow(tripHours(trip, current = trip.id == ui.status.current), onOpen, "trip", sub = if (trip.readable) said else stringResource(R.string.trip_newer))
 }

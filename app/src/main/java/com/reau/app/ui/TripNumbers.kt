@@ -2,7 +2,13 @@ package com.reau.app.ui
 
 import com.reau.app.weather.WeatherUnits
 import java.util.Locale
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
 import kotlin.math.roundToInt
+
+/** A length for the scale of a drawing, and how it is written. */
+internal data class TripBar(val meters: Double, val text: String)
 
 /** The numbers of the trips as the rider reads them: in miles and feet or in kilometres and metres, with the decimal mark of the screen's language. */
 internal class TripNumbers(val miles: Boolean, private val locale: Locale) {
@@ -18,6 +24,20 @@ internal class TripNumbers(val miles: Boolean, private val locale: Locale) {
     /** "320 m" or "1,050 ft". */
     fun height(meters: Int): String = String.format(locale, "%,d", if (miles) (meters * FEET_PER_METRE).roundToInt() else meters) + if (miles) " ft" else " m"
 
+    /** The longest round length of up to [most] metres: "200 m", "5 km", "500 ft" or "2 mi". */
+    fun bar(most: Double): TripBar {
+        val large = if (miles) METRES_PER_MILE else METRES_PER_KM
+        val (unit, mark) = when {
+            most >= large -> large to if (miles) " mi" else " km"
+            miles -> 1 / FEET_PER_METRE to " ft"
+            else -> 1.0 to " m"
+        }
+        val length = (most / unit).coerceAtLeast(1.0)
+        val ten = 10.0.pow(floor(log10(length)))
+        val round = ROUND.last { it * ten <= length } * ten
+        return TripBar(round * unit, String.format(locale, "%,.0f", round) + mark)
+    }
+
     /** "1,3 MB". */
     fun size(bytes: Long): String = String.format(locale, "%.1f MB", bytes / BYTES_PER_MB)
 
@@ -31,6 +51,9 @@ internal class TripNumbers(val miles: Boolean, private val locale: Locale) {
         /** From here on it would be written "100.0". */
         private const val NO_DECIMALS = 99.95
         private const val MINUTE_MS = 60_000L
+
+        /** The lengths a scale is read by at a glance, times ten, a hundred and so on. */
+        private val ROUND = listOf(1, 2, 5)
 
         /** [ms] in whole minutes, to the nearest: 0 is less than half a minute. */
         fun minutesOf(ms: Long): Int = ((ms + MINUTE_MS / 2) / MINUTE_MS).toInt()

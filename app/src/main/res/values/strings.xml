@@ -1104,6 +1104,33 @@
     <string name="trip_time_min">%1$d min</string>
     <string name="trip_time_none">under 1 min</string>
     <string name="trip_newer">Recorded by a newer version of REau</string>
+    <!-- The page of one trip (ui/TripScreen) and the erasing. -->
+    <string name="trip_distance">Distance</string>
+    <string name="trip_total_time">Total time</string>
+    <string name="trip_moving">Moving</string>
+    <string name="trip_standing">Stopped</string>
+    <string name="trip_lost">No GPS</string>
+    <string name="trip_average_moving">Average while moving</string>
+    <string name="trip_average">Overall average</string>
+    <string name="trip_average_sub">Not counting the time with no GPS</string>
+    <string name="trip_top">Top speed</string>
+    <string name="trip_climb">Climb (approximate)</string>
+    <string name="trip_note">The numbers come from the phone’s GPS and may differ a little from the bike’s</string>
+    <string name="trip_drawing">Drawing of the path: %1$s, %2$s</string>
+    <string name="trip_start">Start</string>
+    <string name="trip_end">End</string>
+    <string name="trip_no_signal">No GPS signal</string>
+    <string name="trip_north">North</string>
+    <string name="trip_few_points">This trip has too few points to draw</string>
+    <string name="trip_damaged">Part of this trip couldn’t be read</string>
+    <string name="trip_erase">Delete this trip</string>
+    <string name="trip_erase_ask">Delete this trip?</string>
+    <string name="trip_erase_text">Its path and numbers are removed from this phone. This can’t be undone.</string>
+    <string name="trip_erased">Trip deleted</string>
+    <string name="trips_erase">Delete all trips</string>
+    <string name="trips_erase_ask">Delete all trips?</string>
+    <string name="trips_erase_text">All saved trips are removed from this phone, including the one being recorded. This can’t be undone.</string>
+    <string name="trips_erased">Trips deleted</string>
     <!-- O ícone do servidor do Android Auto e a janela dele. -->
     <string name="server_badge_on">Network server on. Tap to see the data.</string>
     <string name="server_badge_off">Network server off. Tap to see the data.</string>

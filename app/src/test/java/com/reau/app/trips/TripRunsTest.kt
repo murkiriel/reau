@@ -24,6 +24,8 @@ class TripRunsTest {
             looks++
         }
 
+        override fun erase(id: Long?): Boolean? = null
+
         override fun end() {
             ends++
         }

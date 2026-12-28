@@ -41,7 +41,10 @@ class TripsScreenTest {
         compose.setContent {
             TripsPage(
                 ui,
-                TripsActions(onSwitch = { done += "switch $it" }, onAskPrecise = { done += "precise" }, onUseLocation = { done += "location" }, onBack = { done += "back" }),
+                TripsActions(
+                    onSwitch = { done += "switch $it" }, onAskPrecise = { done += "precise" }, onUseLocation = { done += "location" },
+                    onOpen = { done += "open $it" }, onEraseAll = { done += "erase" }, onBack = { done += "back" },
+                ),
             )
         }
     }
@@ -88,6 +91,21 @@ class TripsScreenTest {
         compose.onAllNodesWithTag("trip")[0].assertTextEquals("14:00 – agora", "12,3 km · 5 min")
         compose.onAllNodesWithTag("trip")[1].assertTextEquals("08:00 – 08:53", "41,7 km · 53 min")
         compose.onAllNodesWithTag("trips_day")[0].assertTextEquals("HOJE", "54,0 km")
+    }
+
+    @Test
+    fun aTripOpensAtATapAndAllAreErasedOnlyAfterTheQuestion() {
+        val one = trip(TODAY, 8, 53, 41_720)
+        show(ui(trips = listOf(one)))
+        scrollTo("trip")
+        compose.onNodeWithTag("trip").performClick()
+        scrollTo("trips_erase")
+        compose.onNodeWithTag("trips_erase").performClick()
+        compose.onNodeWithTag("erase_cancel").performClick()
+        assertEquals(listOf("open ${one.id}"), done)
+        compose.onNodeWithTag("trips_erase").performClick()
+        compose.onNodeWithTag("erase_confirm").performClick()
+        assertEquals(listOf("open ${one.id}", "erase"), done)
     }
 
     private fun trip(day: Long, hour: Int, minutes: Int, meters: Int) =

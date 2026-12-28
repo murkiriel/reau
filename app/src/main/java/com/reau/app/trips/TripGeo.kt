@@ -11,6 +11,9 @@ internal object TripGeo {
     /** The mean radius of the Earth (IUGG), in metres. */
     private const val EARTH_M = 6_371_008.8
 
+    /** A degree of latitude, in metres. */
+    const val DEGREE_M = EARTH_M * Math.PI / 180
+
     /** The distance between two places in metres, in a straight line over the ground (the haversine formula, exact for places close together and across the 180th meridian). */
     fun meters(latA: Double, lonA: Double, latB: Double, lonB: Double): Double {
         val a = Math.toRadians(latA)

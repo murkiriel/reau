@@ -12,6 +12,8 @@ import com.reau.app.service.ProjectionService
 import com.reau.app.settings.REauSettings
 import com.reau.app.util.MonotonicClock
 import java.io.File
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -33,6 +35,9 @@ internal interface TripRun {
 
     /** The projection, the settings or the phone may have changed. */
     fun look()
+
+    /** Erases the trip [id], or all of them (null), and comes back when it is done: whether all that was to go is gone, or null when this recording was over already and erased nothing. */
+    fun erase(id: Long?): Boolean?
 
     /** Closes the trip and lets go of the GPS; when it returns the files are free for the next recording. */
     fun end()
@@ -133,6 +138,17 @@ internal object TripWatch {
         told.update { it.seenOff(facts) }
     }
 
+    /**
+     * The rider erases the trip [id], or all of them (null), the one being recorded too. While REau records, the files are the recorder's, and it is the one to do it. True when all that was to go is gone.
+     */
+    suspend fun erase(context: Context, id: Long?): Boolean = withContext(Dispatchers.IO) { runs?.run?.erase(id) ?: eraseOff(store(context), id) }
+
+    private fun eraseOff(store: TripStore, id: Long?): Boolean {
+        val gone = if (id == null) store.eraseAll() else store.erase(id)
+        told.update { it.copy(changes = it.changes + 1) }
+        return gone
+    }
+
     /** The trips kept on this phone. One for the whole app, which remembers what it has read. */
     fun store(context: Context): TripStore = kept ?: TripStore(File(context.noBackupFilesDir, FOLDER), AndroidTripPhone::offsetOf).also { kept = it }
 
@@ -159,6 +175,14 @@ internal object TripWatch {
             handler.post(recorder::look)
         }
 
+        override fun erase(id: Long?): Boolean? {
+            val done = FutureTask { recorder.erase(id) }
+            if (handler.post(done)) return runCatching { done.get(END_MS, TimeUnit.MILLISECONDS) }.getOrDefault(false)
+            // It is ending: what it still writes comes before the erasing.
+            thread.join(END_MS)
+            return null
+        }
+
         override fun end() {
             handler.removeCallbacks(tick)
             handler.post(recorder::end)
@@ -167,7 +191,7 @@ internal object TripWatch {
         }
 
         private companion object {
-            /** Closing a trip takes some milliseconds; a disk that hangs holds back only the next recording, and only this long. */
+            /** Closing or erasing a trip takes some milliseconds; a disk that hangs holds back only the next recording, or the page, and only this long. */
             const val END_MS = 5_000L
         }
     }

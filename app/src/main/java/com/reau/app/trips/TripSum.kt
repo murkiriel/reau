@@ -45,6 +45,19 @@ internal data class TripTotals(
     val climbM: Int? = null,
 ) {
     val totalMs: Int get() = movingMs + standingMs + lostMs
+
+    /** The average while the bike moved, in cm/s; null when it never did. */
+    val movingAverageCms: Int? get() = averageOver(movingMs)
+
+    /** The average with the stops in it, in cm/s; null when the bike never moved. The time with no GPS is in neither of the two: how far the bike went in it is not known. */
+    val averageCms: Int? get() = averageOver(movingMs + standingMs)
+
+    private fun averageOver(ms: Int): Int? = if (movingMs == 0) null else (movingMeters * CM_AND_MS / ms).toInt()
+
+    private companion object {
+        /** From metres in a millisecond to centimetres in a second. */
+        const val CM_AND_MS = 100_000L
+    }
 }
 
 /** Adds up a trip point by point, the same way while it is recorded and when its file is read again. */

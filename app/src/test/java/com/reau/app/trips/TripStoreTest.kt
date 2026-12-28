@@ -205,8 +205,21 @@ class TripStoreTest {
         val ids = store.ids()
         assertTrue(store.erase(ids[1]))
         assertEquals(listOf(ids[0], ids[2]), store.entries().map { it.id })
-        store.eraseAll()
+        assertTrue(store.eraseAll())
         assertEquals(0, files.dir.list()!!.size)
+    }
+
+    @Test
+    fun `one that cannot be erased is told of, and holds back none of the others`() {
+        repeat(2) {
+            files.turnOn().ride(60).turnOff()
+            files.clock.pass(TripRules.PAUSE_MS + 1_000)
+        }
+        // The newest of all, so the first to be tried: a folder with something in it is not deleted.
+        val stuck = File(files.dir, "${files.clock.wallMs()}.trip").apply { mkdirs() }
+        File(stuck, "inside").writeText("x")
+        assertFalse(store.eraseAll())
+        assertEquals(listOf(stuck.name), files.dir.list()!!.toList())
     }
 
     @Test

@@ -73,6 +73,40 @@ class TripsScreenIsWiredTest {
         val tile = source("ui/TripTile.kt")
         assertTrue("with the switch off the phone is asked nothing", "LaunchedEffect(focused, on, status.moment == TripMoment.OFF) { if (on) TripWatch.look(context) }" in tile)
         assertTrue("while a trip is recorded nothing is counted", "if (words == null) value = withContext(Dispatchers.IO) { store.entries().size }" in tile)
-        assertFalse("nothing here reads a file while composing", Regex("""remember[^\n]*(entries|bytes|read)\(""").containsMatchIn(screen + tile + source("ui/TripsPage.kt")))
+        assertFalse(
+            "nothing here reads a file while composing",
+            Regex("""remember[^\n]*(entries|bytes|read)\(""").containsMatchIn(screen + tile + source("ui/TripsPage.kt") + source("ui/TripScreen.kt") + source("ui/TripPage.kt")),
+        )
+    }
+
+    @Test
+    fun `a trip opens over the list, which keeps its place, and is read off the main thread, again only when its line says something else`() {
+        assertTrue("onOpen = { open = it }," in screen)
+        assertTrue("NavRow(tripHours(trip, current = trip.id == ui.status.current), onOpen, \"trip\"," in source("ui/TripsPage.kt"))
+        assertTrue("one that is no longer in the list has no page", "val opened = open?.let { id -> kept?.first?.find { it.id == id } }" in screen)
+        assertTrue(
+            "TripScreen(opened, current = opened.id == status.current, today, numbers, store, onErase = { erase(opened.id) }, onBack = { open = null })" in screen,
+        )
+        val around = screen.substringAfter("var open by").substringBefore("if (opened != null) {")
+        assertTrue("both outlive the page of a trip", "val list = rememberLazyListState()" in around && "val snackbar = remember { SnackbarHostState() }" in around)
+        assertTrue("            list, snackbar,\n" in screen)
+        val one = source("ui/TripScreen.kt")
+        assertTrue("a back leaves the trip, not the trips", "BackHandler(onBack = onBack)" in one)
+        assertTrue("produceState<TripPath?>(null, trip) { value = withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) } }" in one)
+    }
+
+    @Test
+    fun `nothing is erased but at the question's own button, and it is said only when it is gone`() {
+        assertEquals(setOf("trips/TripWatch.kt", "ui/TripsScreen.kt"), all.filterValues { "TripWatch.erase(" in it || "?.erase(" in it }.keys)
+        assertTrue("if (TripWatch.erase(context, id)) snackbar.showSnackbar(if (id == null) all else one)" in screen)
+        assertEquals(listOf("erase(opened.id)", "erase(null)"), Regex("""(?<!\.)\berase\([^)]*\)""").findAll(screen).map { it.value }.toList())
+        assertTrue("onEraseAll = { erase(null) }" in screen)
+        assertTrue("TripEraseRow(TripErasing.ALL, onEraseAll)" in source("ui/TripsPage.kt"))
+        assertTrue("TripEraseRow(TripErasing.ONE, onErase)" in source("ui/TripPage.kt"))
+        val asks = source("ui/TripErasing.kt")
+        assertEquals(listOf("if (asking) {", "EraseDialog(erasing, onCancel = { asking = false }) {", "asking = false", "onErase()", "}", "}"), asks.lines().map { it.trim() }.dropWhile { it != "if (asking) {" }.take(6))
+        assertEquals("from the button alone", listOf("onErase()", "onErase,"), Regex("""\bonErase(\(\)|,)""").findAll(asks).map { it.value }.toList())
+        assertTrue(Regex("""OutlinedButton\(\s+onErase, """).containsMatchIn(asks))
+        assertTrue("onDismissRequest = onCancel," in asks && "TextButton(onCancel," in asks)
     }
 }

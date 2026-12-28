@@ -20,7 +20,10 @@ import com.reau.app.service.Projection
 import com.reau.app.settings.AppPermissions
 import com.reau.app.settings.REauSettings
 import com.reau.app.trips.TripEntry
+import com.reau.app.trips.TripKind
 import com.reau.app.trips.TripMoment
+import com.reau.app.trips.TripPoint
+import com.reau.app.trips.TripShape
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripTotals
 import com.reau.app.ui.theme.LocalREauNight
@@ -30,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.util.Locale
+import kotlin.math.sin
 
 /**
  * The redesign: every screen drawn in the dark and in the light theme, each saved as a picture
@@ -59,6 +63,12 @@ class ScreensBothThemesTest {
     /** Three made-up trips, one of them on the second day of 1970. */
     private val trips = listOf(26, 20, 7).map { hours -> TripEntry(hours * 3_600_000L, 0, 0, TripTotals(meters = hours * 2_100, movingMs = hours * 170_000)) }
 
+    /** Some kilometres of a road with bends, a minute of them with no GPS. */
+    private val winding = (0..200).map { i ->
+        val north = (60_000 * sin(i / 25.0)).toInt() + i * 300
+        TripPoint(TripKind.MOVE, i * 5_000 + if (i > 120) 60_000 else 0, 100_000_000 + north, 200_000_000 + i * 2_500)
+    }
+
     private val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
         "main_stopped" to { MainScreen(MainUiState(Projection(), "17.9.664004", battery = BatteryUi(exempt = false)), {}, {}, {}) },
         "main_streaming" to {
@@ -81,6 +91,7 @@ class ScreensBothThemesTest {
         "credits" to { CreditsScreen({}, {}) },
         "log" to { LogViewerScreen(logs, {}) },
         "trips" to { TripsPage(TripsUi(true, TripStatus(TripMoment.READY), trips, 1_363_149, today = 1, TripNumbers(miles = false, Locale.ROOT)), TripsActions()) },
+        "trip" to { TripPage(TripUi(trips.first(), TripPath(TripShape.of(winding)), today = 1, TripNumbers(miles = false, Locale.ROOT)), {}, {}) },
     )
 
     @Test

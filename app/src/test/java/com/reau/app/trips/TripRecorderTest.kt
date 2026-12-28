@@ -312,7 +312,7 @@ class TripRecorderTest {
         rig.turnOn().now(TripRig.DASH).ride(60)
         val first = only().id
         val changes = rig.status.value.changes
-        rig.recorder.erase(first)
+        assertTrue(rig.recorder.erase(first))
         assertEquals(0, files())
         assertTrue(rig.status.value.changes > changes)
         rig.ride(60).turnOff()
@@ -326,11 +326,12 @@ class TripRecorderTest {
         val first = only().id
         rig.clock.pass(2 * TripRules.PAUSE_MS)
         rig.turnOn().now(TripRig.DASH).ride(60)
-        rig.recorder.erase(first)
+        assertTrue(rig.recorder.erase(first))
+        assertFalse("it is not there twice", rig.recorder.erase(first))
         assertEquals(rig.status.value.current, only().id)
         rig.ride(60)
         assertEquals("and grows", 119_000, only().totals.totalMs)
-        rig.recorder.erase(null)
+        assertTrue(rig.recorder.erase(null))
         assertEquals(0, files())
         rig.turnOff()
         assertEquals(0, files())

@@ -142,14 +142,15 @@ internal class TripRecorder(
         status.update { TripStatus(changes = it.changes + 1) }
     }
 
-    /** The rider erases the trip [id], or all of them (null), also the one being recorded: the next movement begins another. */
-    fun erase(id: Long?) {
+    /** The rider erases the trip [id], or all of them (null), also the one being recorded: the next movement begins another. True when all that was to go is gone. */
+    fun erase(id: Long?): Boolean {
         if (id == null || id == writer.current) {
             writer.forget()
             boundary.forget()
         }
-        if (id == null) store.eraseAll() else store.erase(id)
+        val gone = if (id == null) store.eraseAll() else store.erase(id)
         tell(filesChanged = true)
+        return gone
     }
 
     private fun listen() {

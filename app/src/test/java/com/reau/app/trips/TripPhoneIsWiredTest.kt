@@ -60,6 +60,23 @@ class TripPhoneIsWiredTest {
     }
 
     @Test
+    fun `an erasing is the recorder's while there is one, on its thread, and the page waits for it`() {
+        assertTrue("suspend fun erase(context: Context, id: Long?): Boolean = withContext(Dispatchers.IO) { runs?.run?.erase(id) ?: eraseOff(store(context), id) }" in watch)
+        fun body(after: String) = watch.substringAfter(after).substringBefore("\n    }\n").substringBefore("\n        }\n").lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("//") }
+        assertEquals(
+            listOf("val gone = if (id == null) store.eraseAll() else store.erase(id)", "told.update { it.copy(changes = it.changes + 1) }", "return gone"),
+            body("private fun eraseOff(store: TripStore, id: Long?): Boolean {"),
+        )
+        assertEquals(
+            listOf(
+                "val done = FutureTask { recorder.erase(id) }", "if (handler.post(done)) return runCatching { done.get(END_MS, TimeUnit.MILLISECONDS) }.getOrDefault(false)",
+                "thread.join(END_MS)", "return null",
+            ),
+            body("override fun erase(id: Long?): Boolean? {"),
+        )
+    }
+
+    @Test
     fun `the signs of the Pod's rider are looked at and never made`() {
         val signs = phone.substringAfter("override fun riderSignMs()").substringBefore("override fun")
         assertTrue(signs, "if (!ProjectionService.projection.value.podMode) return null" in signs)

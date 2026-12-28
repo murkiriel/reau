@@ -1,0 +1,107 @@
+package com.reau.app.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.reau.app.trips.TripEntry
+import com.reau.app.trips.TripKind
+import com.reau.app.trips.TripPoint
+import com.reau.app.trips.TripShape
+import com.reau.app.trips.TripTotals
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The page of one made-up trip: its hours, its drawing, its numbers, and the question before it is erased. */
+@RunWith(AndroidJUnit4::class)
+class TripPageTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val done = mutableListOf<String>()
+    private val ride = TripTotals(meters = 41_720, movingMeters = 41_400, movingMs = 2_760_000, standingMs = 360_000, lostMs = 60_000, topCms = 2_694, climbM = 320)
+    private val trip = TripEntry(DAY * DAY_MS + 8 * HOUR_MS + 12 * MINUTE_MS, 0, 0, ride)
+    private var ui by mutableStateOf(ui(trip, TripPath(TripShape.of(path()))))
+
+    /** To the east, a stretch with no GPS, and to the north. */
+    private fun path() = listOf(0 to 0, 40 to 0, 41 to 8, 41 to 60).mapIndexed { i, (east, north) ->
+        TripPoint(TripKind.MOVE, if (i < 2) i * 9_000 else 60_000 + i * 9_000, 100_000_000 + north * 10_000, 200_000_000 + east * 10_000)
+    }
+
+    private fun ui(trip: TripEntry, path: TripPath?, current: Boolean = false) =
+        TripUi(trip, path, today = DAY, numbers = TripNumbers(miles = false, Locale.forLanguageTag("pt-BR")), current = current)
+
+    private fun show(first: TripUi) {
+        ui = first
+        compose.setContent { TripPage(ui, { done += "erase" }, { done += "back" }) }
+    }
+
+    @Test
+    fun thePageHasTheHoursTheDrawingAndTheNumbers() {
+        show(ui)
+        compose.onNodeWithTag("trip_title").assertTextEquals("Hoje")
+        compose.onNodeWithTag("trip_hours").assertTextEquals("08:12 – 09:05")
+        compose.onNodeWithTag("trip_drawing").assertIsDisplayed().assertContentDescriptionEquals("Desenho do caminho: 41,7 km, 08:12 – 09:05")
+        compose.onNodeWithTag("trip_distance").performScrollTo().assertTextEquals("Distância", "41,7 km")
+        compose.onNodeWithTag("trip_total_time").assertTextEquals("Tempo total", "53 min")
+        compose.onNodeWithTag("trip_average").performScrollTo().assertTextEquals("Média geral", "Sem contar o tempo sem GPS", "48 km/h")
+        compose.onNodeWithTag("trip_climb").performScrollTo().assertTextEquals("Subida (aproximada)", "320 m")
+        compose.onNodeWithTag("trip_note").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("trip_damaged").assertDoesNotExist()
+    }
+
+    @Test
+    fun beforeTheFileIsReadThereIsNothingUnderTheDay() {
+        show(ui(trip, path = null))
+        compose.onNodeWithTag("trip_title").assertIsDisplayed()
+        compose.onNodeWithTag("trip_numbers").assertDoesNotExist()
+        compose.onNodeWithTag("trip_erase").assertDoesNotExist()
+        ui = ui(trip, TripPath(TripShape.of(path())), current = true)
+        compose.onNodeWithTag("trip_hours").assertTextEquals("08:12 – AGORA")
+        compose.onNodeWithTag("trip_drawing").assertIsDisplayed()
+    }
+
+    @Test
+    fun whatCannotBeDrawnOrReadIsSaid() {
+        show(ui(trip, TripPath(null, damaged = true)))
+        compose.onNodeWithTag("trip_drawing").assertDoesNotExist()
+        compose.onNodeWithTag("trip_few_points").assertIsDisplayed()
+        compose.onNodeWithTag("trip_damaged").assertIsDisplayed()
+        compose.onNodeWithTag("trip_distance").performScrollTo().assertIsDisplayed()
+        ui = ui(trip.copy(totals = TripTotals(), readable = false), TripPath(null))
+        compose.onNodeWithTag("trip_newer").assertIsDisplayed()
+        compose.onNodeWithTag("trip_few_points").assertDoesNotExist()
+        compose.onNodeWithTag("trip_numbers").assertDoesNotExist()
+        compose.onNodeWithTag("trip_erase").assertIsDisplayed()
+    }
+
+    @Test
+    fun itIsErasedOnlyAfterTheQuestion() {
+        show(ui)
+        compose.onNodeWithTag("trip_erase").performScrollTo().performClick()
+        compose.onNodeWithTag("erase_cancel").performClick()
+        assertEquals(emptyList<String>(), done)
+        compose.onNodeWithTag("erase_confirm").assertDoesNotExist()
+        compose.onNodeWithTag("trip_erase").performClick()
+        compose.onNodeWithTag("erase_confirm").performClick()
+        compose.onNodeWithTag("erase_confirm").assertDoesNotExist()
+        compose.onNodeWithTag("back").performClick()
+        assertEquals(listOf("erase", "back"), done)
+    }
+
+    private companion object {
+        const val DAY = 20_533L
+        const val MINUTE_MS = 60_000L
+        const val HOUR_MS = 60 * MINUTE_MS
+        const val DAY_MS = 24 * HOUR_MS
+    }
+}
