@@ -43,16 +43,13 @@ class KeyframeCapOversizeTest {
     }
 
     @Test
-    fun `the three frames of the ride of 10 December dip it to the floor, and the keyframes that follow give it all back in three seconds`() {
+    fun `the three frames of the ride of 10 December are one change of scene, cut once, and the next keyframe gives it all back`() {
         val c = KeyframeCap(capBytes = cap)
         val first = c.onOversizeFrame(33_000, ceiling)!!
-        val second = c.onOversizeFrame(55_000, ceiling)!!
-        val third = c.onOversizeFrame(33_000, ceiling)!!
-        assertTrue(second.factor < first.factor)
-        assertEquals("never under the floor", KeyframeCap.FLOOR, third.factor, 1e-9)
-        assertNull("at the floor a further big frame has nothing left to lower", c.onOversizeFrame(55_000, ceiling))
-        val climb = (1..4).map { c.onKeyframe(7_000)?.factor }
-        assertEquals(listOf(0.6, 0.8, 1.0, null), climb.map { it?.let { f -> Math.round(f * 10) / 10.0 } })
+        assertNull(c.onOversizeFrame(55_000, ceiling))
+        assertNull(c.onOversizeFrame(33_000, ceiling))
+        assertEquals(first.factor, c.factor, 1e-9)
+        assertEquals(1.0, c.onKeyframe(7_000)!!.factor, 1e-9)
         assertEquals(400_000, c.effective(400_000))
     }
 
@@ -60,6 +57,7 @@ class KeyframeCapOversizeTest {
     fun `the factor the cap's own regulation had reached is the goal it climbs back to, never more`() {
         val c = KeyframeCap(capBytes = cap)
         c.onKeyframe(100_000) // over the 50 kB cap: 0.45
+        c.onKeyframe(7_000) // the scene is over
         val before = c.factor
         assertEquals(0.45, before, 1e-9)
         c.onOversizeFrame(33_000, ceiling)!!
@@ -83,6 +81,7 @@ class KeyframeCapOversizeTest {
     fun `a keyframe over the cap in the middle of the dip takes over, as it does over any ramp`() {
         val c = KeyframeCap(capBytes = cap)
         c.onOversizeFrame(33_000, ceiling)!!
+        assertNull("the scene's own keyframe is spared", c.onKeyframe(100_000))
         val over = c.onKeyframe(100_000)!!
         assertTrue(over.overCap)
         assertFalse(over.ramp)
