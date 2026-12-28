@@ -442,6 +442,17 @@ class TripRecorderTest {
     }
 
     @Test
+    fun `one that would not go is told of, alone and among all of them`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).turnOff()
+        // A folder with something in it is not deleted.
+        val stuck = File(rig.dir, "7.trip").apply { mkdirs() }
+        File(stuck, "inside").writeText("x")
+        assertFalse(rig.recorder.erase(7))
+        assertFalse(rig.recorder.erase(null))
+        assertEquals(listOf(stuck.name), rig.dir.list()!!.toList())
+    }
+
+    @Test
     fun `erased before the panel connects, what was in the memory is gone too`() {
         rig.turnOn().ride(40)
         rig.recorder.erase(null)
