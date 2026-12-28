@@ -132,7 +132,12 @@ class TripThreadTest {
         val gate = CountDownLatch(1).also { held = it }
         run.look()
         val ending = Thread { run.end() }.apply { start() }
-        while (turns.put(WAIT_MS) {}) Thread.sleep(1)
+        // With a limit: a test that waits for ever holds back all the others.
+        val late = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(WAIT_MS)
+        while (turns.put(WAIT_MS) {}) {
+            assertTrue("the end closes the turns", System.nanoTime() < late)
+            Thread.sleep(1)
+        }
         assertTrue("it is still at it", ending.isAlive)
         gate.countDown()
         assertNull(run.erase(null))
