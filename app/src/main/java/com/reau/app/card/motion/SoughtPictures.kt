@@ -12,6 +12,8 @@ internal class SoughtPictures(
     private val format: MediaFormat,
     private val said: VideoSaid,
     private val placer: MotionPlacer,
+    /** The file's video track, only looked at when the retriever gives no picture: when the file's last one is ([lastPictureUs]). */
+    private val track: VideoTrack,
 ) {
     /** Reads into [file]; null when fewer than two pictures came. */
     @Suppress("TooGenericExceptionCaught") // the retriever fails by several kinds of exception: the file cannot be read this way
@@ -36,7 +38,7 @@ internal class SoughtPictures(
         }
     }
 
-    /** True when it got to the end of the excerpt or of the file. */
+    /** True when it got to the end of the excerpt or of the file ([reachedEnd]). */
     private fun seek(sink: MotionSink, sizes: MotionGeometry.Sizes): Boolean {
         val retriever = MediaMetadataRetriever()
         try {
@@ -55,13 +57,35 @@ internal class SoughtPictures(
                 run.watch.at(sink.percent)
                 atUs = run.startUs + k * sink.frameMs * 1000L
             }
-            return sink.full || atUs >= said.durationUs
+            return reachedEnd(sink.full, atUs, said.durationUs) { lastPictureUs(track, said.durationUs) }
         } finally {
             retriever.release()
         }
     }
 
-    private companion object {
-        const val RETRIEVER_MS = 180_000L
+    internal companion object {
+        private const val RETRIEVER_MS = 180_000L
+
+        /**
+         * Whether the second way, stopped at [atUs], has nothing left to read: the excerpt is [full], the file's length is reached, or the file's last picture ([lastPictureUs]; null when
+         * not known) is already on the screen. A last picture that stays very long leaves the retriever with nothing to give before the length is reached, which is not a reading cut short.
+         */
+        fun reachedEnd(full: Boolean, atUs: Long, durationUs: Long, lastPictureUs: () -> Long?): Boolean =
+            full || atUs >= durationUs || lastPictureUs()?.let { atUs >= it } == true
+
+        /** When the last picture of [track] comes, counted from its first; null when it has none to tell. */
+        fun lastPictureUs(track: VideoTrack, durationUs: Long): Long? {
+            val originUs = VideoSource.pace(track).originUs
+            return track.samples { x ->
+                // From the last whole picture on; a container that cannot seek is walked from wherever it lands. Frames come in the order they are decoded, so the latest of them counts.
+                x.seekToWhole(originUs + durationUs)
+                var last = -1L
+                while (x.timeUs >= 0) {
+                    last = maxOf(last, x.timeUs)
+                    x.advance()
+                }
+                if (last < 0) null else last - originUs
+            }
+        }
     }
 }

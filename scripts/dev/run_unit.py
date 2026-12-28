@@ -2,7 +2,7 @@
 
 Usage:  python scripts/dev/run_unit.py [TestClass ...]
 Gradle needs a JDK 21: JAVA_HOME set, or java on the PATH.
-REAU_GRADLE_OFFLINE=1 in the environment adds --offline to Gradle (mutacoes.py sets it for the mutation runs, after the baseline run has downloaded everything).
+REAU_GRADLE_OFFLINE=1 in the environment adds --offline to Gradle. With "after-baseline" mutacoes.py leaves its baseline run online and sets 1 for the mutation runs.
 A Gradle run that fails only because a download failed (HTTP 429, a timeout: gradle_retry.network_failure) is run again, up to three tries; one that has a failed test or a compile error never is.
 Exit code 0 = green. Prints "NÃO COMPILOU" when the build broke before any test ran (a mutation runner must not
 count that as a test catching the change), then the "e:" lines or, with none, what Gradle says went wrong, or one "FALHOU: <test>" line per failed test.

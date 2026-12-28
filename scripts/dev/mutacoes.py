@@ -8,9 +8,9 @@ needs a look after a change), 0 when all were caught, 3 when the Gradle did not 
 Usage (from the repo root):  python3 scripts/dev/mutacoes.py [--fatia I/N] [--lista] [filter ...]
   filter:      only the mutations whose name contains one of them
   --fatia I/N: only the I-th of N equal slices (1-based; the workflow runs one slice per job, in parallel)
-  --lista:     prints how many mutations would run and their names, and runs none
+  --lista:     prints how many mutations would run and their names, runs none and changes no file
 Each mutation is one Gradle test run: some seconds with a warm daemon, so the workflow keeps the daemon on and splits the list in slices.
-A run killed in the middle leaves one source file mutated: the next run puts it back before it starts (mutate.recover).
+A run killed in the middle leaves one source file mutated: the next run that mutates puts it back before it starts (mutate.recover); --lista does not.
 """
 import subprocess
 import sys
@@ -11485,6 +11485,7 @@ MUTATIONS += [
 
 
 OFFLINE_VAR = "REAU_GRADLE_OFFLINE"
+AFTER_BASELINE = "after-baseline"
 
 
 # 07/12/2026: o download direto. A escolha do APK pelo nome e a validação do endereço (o do projeto, a tag da própria release, https, um nome .apk simples), o que é guardado,
@@ -13114,9 +13115,6 @@ MUTATIONS += [
 
 def main(argv):
     part, only_list, filters = parse(argv)
-    back = mutate.recover()
-    if back:
-        print(f"{back} arquivo(s) deixado(s) mutado(s) por uma execução interrompida foram restaurados", flush=True)
     wanted = [m for m in MUTATIONS if not filters or any(a in m[0] for a in filters)]
     if part:
         wanted = fatia(wanted, *part)
@@ -13125,9 +13123,15 @@ def main(argv):
         for m in wanted:
             print(" ", m[0])
         return 0
-    # REAU_GRADLE_OFFLINE=1 means "offline after the baseline": the baseline run (the first Gradle, with nothing mutated) goes online and downloads what it needs;
-    # the mutations then run with --offline (run_unit.py), with no wait on the network at each Gradle start (03/12/2026: 2 min 35 s a mutation on GitHub).
-    offline = mutate.ENV.pop(OFFLINE_VAR, "") == "1"
+    # Only a run that mutates puts files back: listing while another run is on in the same worktree would undo its mutation.
+    back = mutate.recover()
+    if back:
+        print(f"{back} arquivo(s) deixado(s) mutado(s) por uma execução interrompida foram restaurados", flush=True)
+    # REAU_GRADLE_OFFLINE=1: offline from the first Gradle. "after-baseline" (the GitHub workflows, whose cache may be cold): the baseline run (the first Gradle, with nothing
+    # mutated) goes online and downloads what it needs, and the mutations then run with --offline (run_unit.py), with no wait on the network at each Gradle start
+    # (03/12/2026: 2 min 35 s a mutation on GitHub).
+    asked = mutate.ENV.get(OFFLINE_VAR, "")
+    offline = asked in ("1", AFTER_BASELINE)
     if not preflight(wanted):
         return 3
     if offline:
@@ -21831,6 +21835,21 @@ MUTATIONS += [
      'start = min(wanted, factor)) else null', 'start = min(wanted, factor)) else scene', ['KeyframeCapSceneTest']),
     ('Troca de cena 27/12: a reconexão não encerra a cena', MAIN + "dash/video/KeyframeCap.kt",
      '        scene = null\n        if (wanted == factor) return null', '        if (wanted == factor) return null', ['KeyframeCapSceneTest']),
+]
+
+# O modo Pod também diz no registro o dia ou noite mandado ao Android Auto (28/12/2026).
+MUTATIONS += [
+    ("051W Pod noite: o valor enviado não é dito", MAIN + "service/PodSides.kt", "                nightSaid.told(isNight)\n", "", ["PodNightWatchTest"]),
+]
+
+# A segunda via do vídeo do wallpaper: um último quadro muito longo não é trecho menor (28/12/2026).
+_SP = MAIN + "card/motion/SoughtPictures.kt"
+MUTATIONS += [
+    ("051W Segunda via: o último quadro longo volta a ser trecho menor", _SP, "full || atUs >= durationUs || lastPictureUs()?.let { atUs >= it } == true", "full || atUs >= durationUs",
+     ["MotionReadingTest"]),
+    ("051W Segunda via: o fim vale com quadros por vir", _SP, "lastPictureUs()?.let { atUs >= it } == true", "lastPictureUs() != null", ["MotionReadingTest"]),
+    ("051W Segunda via: o último quadro é contado do zero", _SP, "if (last < 0) null else last - originUs", "if (last < 0) null else last", ["MotionReadingTest"]),
+    ("051W Segunda via: vale o último decodificado, não o mais tarde", _SP, "last = maxOf(last, x.timeUs)", "last = x.timeUs", ["MotionReadingTest"]),
 ]
 
 if __name__ == "__main__":

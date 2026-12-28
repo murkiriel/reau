@@ -115,8 +115,8 @@ class OfflineTest(unittest.TestCase):
         self.assertNotIn("--offline", self.gradle_command("0"))
         self.assertNotIn("--offline", self.gradle_command(""))
 
-    def test_the_baseline_goes_online_and_the_mutations_offline(self):
-        """mutacoes.main: the variable is taken out of the environment of the baseline and put back, as "1", for the mutations."""
+    def test_with_1_all_is_offline_and_after_baseline_leaves_the_baseline_online(self):
+        """mutacoes.main: what the baseline and the mutations find in the variable (run_unit.py adds --offline only for "1")."""
         seen = {}
 
         def preflight(wanted):
@@ -145,12 +145,34 @@ class OfflineTest(unittest.TestCase):
 
         code, got, said = go("1")
         self.assertEqual(0, code)
-        self.assertEqual({"baseline": None, "mutation": "1"}, got)
+        self.assertEqual({"baseline": "1", "mutation": "1"}, got)
+        self.assertIn("Gradle offline", said)
+        code, got, said = go("after-baseline")
+        self.assertEqual({"baseline": "after-baseline", "mutation": "1"}, got)
+        self.assertNotIn("--offline", self.gradle_command("after-baseline"))
         self.assertIn("Tempo médio por mutação", said)
         self.assertIn("Gradle offline", said)
         code, got, said = go(None)
         self.assertEqual({"baseline": None, "mutation": None}, got)
         self.assertNotIn("Gradle offline", said)
+
+
+class OnlyARunPutsFilesBackTest(unittest.TestCase):
+    """28/12/2026: --lista during a run in the same worktree restored the file that run had mutated."""
+
+    def restores(self, argv):
+        asked = []
+        with mock.patch.object(mutacoes, "MUTATIONS", [("a", "x.py", "1", "2", ["test_a.py"])]), mock.patch.object(mutate, "run", lambda *a: 1), \
+                mock.patch.object(mutate, "recover", lambda: asked.append(1) or 0), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, mutacoes.main(argv))
+        return len(asked)
+
+    def test_listing_restores_nothing(self):
+        self.assertEqual(0, self.restores(["--lista"]))
+        self.assertEqual(0, self.restores(["--fatia", "1/1", "--lista", "a"]))
+
+    def test_a_run_restores_what_an_interrupted_one_left(self):
+        self.assertEqual(1, self.restores([]))
 
 
 class CommandForTest(unittest.TestCase):
