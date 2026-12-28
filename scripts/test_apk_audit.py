@@ -387,10 +387,11 @@ class ReleaseShapeTest(unittest.TestCase):
         problems = self.shape(classes=self.GOOD_CLASSES + ["com/reau/app/debug/CrashTestActivity"])
         self.assertEqual(["classe que só o debug tem: com/reau/app/debug/CrashTestActivity"], problems)
 
-    def test_the_six_empty_devtools_stubs_of_a_release_pass(self):
-        # The release's ArrowTrial, BrandFake, DebugTriggers, FaultInjection, PodArrowTrial and PodFaultInjection (src/release) are in com.reau.app.devtools, which is not the refused debug package.
+    def test_the_seven_empty_devtools_stubs_of_a_release_pass(self):
+        # The release's ArrowTrial, BrandFake, DebugTriggers, FaultInjection, FpsCounter (its file's class), PodArrowTrial and PodFaultInjection (src/release) are in com.reau.app.devtools, which is not the refused debug package.
         stubs = ["com/reau/app/devtools/ArrowTrial", "com/reau/app/devtools/BrandFake", "com/reau/app/devtools/DebugTriggers",
-                 "com/reau/app/devtools/FaultInjection", "com/reau/app/devtools/PodArrowTrial", "com/reau/app/devtools/PodFaultInjection"]
+                 "com/reau/app/devtools/FaultInjection", "com/reau/app/devtools/FpsCounterKt", "com/reau/app/devtools/PodArrowTrial",
+                 "com/reau/app/devtools/PodFaultInjection"]
         self.assertEqual([], self.shape(classes=self.GOOD_CLASSES + stubs))
         self.assertEqual([], apk_audit.release_shape(xmltree(RELEASE_COMPONENTS), self.GOOD_CLASSES + stubs, RELEASE_ENTRIES,
                                                        [b"dex\n035 swallowDecoderOutput muteEncoderOutput"]))
@@ -399,7 +400,7 @@ class ReleaseShapeTest(unittest.TestCase):
         for name in ("com/reau/app/devtools/FaultInjection$Fault", "com/reau/app/devtools/ArrowTrial$Companion",
                      "com/reau/app/devtools/DebugTriggers$rows$1", "com/reau/app/devtools/BrandFake$Choice",
                      "com/reau/app/devtools/BrandFakeRows", "com/reau/app/devtools/Other", "com/reau/app/devtools/PodArrowTrial$Step",
-                     "com/reau/app/devtools/PodFaultInjection$Case", "com/reau/app/devtools/DebugTriggers$PodCase"):
+                     "com/reau/app/devtools/PodFaultInjection$Case", "com/reau/app/devtools/DebugTriggers$PodCase", "com/reau/app/devtools/FpsCounterView"):
             self.assertEqual([f"classe que só o debug tem: {name}"], self.shape(classes=self.GOOD_CLASSES + [name]), name)
 
     def test_the_real_debug_code_under_the_stubs_names_fails_by_its_texts(self):
