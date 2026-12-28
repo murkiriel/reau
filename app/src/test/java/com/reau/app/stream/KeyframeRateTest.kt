@@ -1,5 +1,7 @@
 package com.reau.app.stream
 
+import com.reau.app.settings.REauSettings
+import com.reau.app.settings.VideoPace
 import com.reau.app.stream.StreamGovernor.Action
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -150,6 +152,28 @@ class KeyframeRateTest {
             run.hold(30, full)
             assertEquals("$codec: no pace asks at 6 fps", 0, run.asksAfter(from, "pace"))
             assertTrue("$codec: one a second", perSecond(run.keysAfter(from), 30) in 0.95..1.05)
+        }
+    }
+
+    /**
+     * The Original pace: its stream also runs at 6 fps, on the screens that are not the navigation's, so its encoder, built for 4, is asked for a longer interval and each keyframe is asked for by the
+     * clock, in the navigation too. The answer's time is part of the interval (B3): one every 1.25 to 1.5 s, where the encoder's own came every second while the Original was at 4 fps on every screen.
+     */
+    @Test
+    fun `the Original's keyframes are the clock's, in the navigation at 4 fps and on the menu at 6, one in 1250 to 1500 ms with a codec that answers`() {
+        val s = VideoLoop.Settings().withRider(REauSettings(videoPace = VideoPace.ORIGINAL).sanitized(debugBuild = false))
+        val original = GovernorConfig("Original", s.ceilingFps, s.bitrateBps, s.keyframeSec, s.lightScreenFps, s.profileBFps)
+        for ((fps, scene) in listOf(4 to full, 6 to full.copy(menu = true))) {
+            val run = Run(GovernorBench(original.governor(), original)).also { it.bench.start() }
+            run.hold(3, full.copy(confirmed = false))
+            run.hold(15, scene)
+            assertEquals("the pace of the stream", fps, run.bench.governor.fps)
+            val from = run.bench.nowMs
+            run.hold(40, scene)
+            val keys = run.keysAfter(from)
+            assertTrue("$fps fps: one in 1.25 to 1.5 s, got ${perSecond(keys, 40)}", perSecond(keys, 40) in 0.65..0.85)
+            assertTrue("$fps fps: no gap past the interval and the answer's time, got ${longestGapMs(keys)} ms", longestGapMs(keys) <= 1_500)
+            assertTrue("$fps fps: every one was asked for", run.lines.takeLast(5).all { "[encoder:0,asked:" in it })
         }
     }
 

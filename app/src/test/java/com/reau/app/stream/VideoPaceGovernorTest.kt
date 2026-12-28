@@ -13,7 +13,7 @@ import org.junit.Test
 
 /**
  * The two paces of the video (plan 32, 20/11/2026) as the stream governor lives them: REau (A 6 fps, B 4 since 16/12/2026, it was 3) and Original (A 4, B 2), both at the same 512 kbps
- * ceiling, with a keyframe every second, the light screens never above A's pace, and the encoder built once for A's pace. The governor is built as the video
+ * ceiling, with a second as the keyframe's interval, the light screens at 6 fps, and the encoder built once for A's pace. The governor is built as the video
  * loop builds it ([VideoLoop.Settings.withRider]): the pace of A as the ceiling, the pace of B of the rider's pace ([VideoLoop.Settings.profileBFps]) and [VideoPace.lightScreenFps]. The REau pace is what PaceGovernorTest and
  * GovernadorOuroTest lock; this one adds the Original and the comparison between them.
  */
@@ -105,7 +105,7 @@ class VideoPaceGovernorTest {
     }
 
     @Test
-    fun `the keyframe is every second in both paces, at 4 fps too`() {
+    fun `the keyframe's interval is a second in both paces, and in the Original the clock asks for it at 4 fps too`() {
         for (pace in VideoPace.entries) {
             val g = started(pace)
             // the Original's stream is built for 4 and reaches 6 outside the navigation: the encoder is asked for 2 s (8 frames) and the loop asks by the clock
