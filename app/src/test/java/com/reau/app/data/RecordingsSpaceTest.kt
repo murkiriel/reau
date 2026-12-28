@@ -1,6 +1,7 @@
 package com.reau.app.data
 
 import java.io.File
+import java.io.RandomAccessFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -376,10 +377,43 @@ class RecordingsSpaceTest {
     }
 
     @Test
-    fun `the share is half of the ceiling, 512 MB in a debug build and 100 MB in a release`() {
-        assertEquals(512 * mb, RecordingsSpace.sessionsCapBytes(debugBuild = true))
+    fun `the share is one whole ring in a debug build, 768 MB, and half of the ceiling, 100 MB, in a release`() {
+        assertEquals(768 * mb, RecordingsSpace.sessionsCapBytes(debugBuild = true))
         assertEquals(100 * mb, RecordingsSpace.sessionsCapBytes(debugBuild = false))
-        assertEquals(RecordingsSpace.capBytes(debugBuild = true) / 2, RecordingsSpace.sessionsCapBytes(debugBuild = true))
-        assertTrue("the ring of one session, 768 MB, alone passes the share", RecordingsSpace.DEBUG_RING_BYTES > RecordingsSpace.sessionsCapBytes(debugBuild = true))
+        assertEquals(RecordingsSpace.DEBUG_RING_BYTES, RecordingsSpace.sessionsCapBytes(debugBuild = true))
+        assertEquals(RecordingsSpace.capBytes(debugBuild = false) / 2, RecordingsSpace.sessionsCapBytes(debugBuild = false))
+    }
+
+    /** A file of [megabytes] that takes no room on the disk: only its length counts here. */
+    private fun sparse(dir: File, name: String, megabytes: Int, ageMs: Long): File =
+        File(dir, name).apply {
+            RandomAccessFile(this, "rw").use { it.setLength(megabytes * mb) }
+            setLastModified(now - ageMs)
+        }
+
+    /** The cleanup of a debug build as a recorder calls it when it opens a file, with the build's own share and ceiling. */
+    private fun debugRoom() = RecordingsSpace.makeRoom(
+        sessions, capBytes = RecordingsSpace.capBytes(debugBuild = true), nowMs = now, sessionsCapBytes = RecordingsSpace.sessionsCapBytes(debugBuild = true),
+    )
+
+    @Test
+    fun `in a debug build a new recording does not take the latest session while an older one can go`() {
+        sparse(sessions, "old.aasession", 200, 2 * day)
+        sparse(sessions, "last.1.aasession", 384, 50 * 60 * 1000L)
+        sparse(sessions, "last.aasession", 384, 10 * 60 * 1000L)
+        sessions.resolve("new.aasession").createNewFile()
+        debugRoom()
+        assertEquals(listOf("last.1.aasession", "last.aasession", "new.aasession"), sessions.list()!!.sorted())
+    }
+
+    @Test
+    fun `in a debug build the two folders still stay within 1 GB, the older video going before the latest session`() {
+        sparse(video, "older.h264", 300, 2 * day)
+        sparse(video, "newer.h264", 200, day)
+        sparse(sessions, "last.1.aasession", 384, 50 * 60 * 1000L)
+        sparse(sessions, "last.aasession", 384, 10 * 60 * 1000L)
+        debugRoom()
+        assertEquals(listOf("last.1.aasession", "last.aasession", "newer.h264"), names())
+        assertTrue((video.listFiles()!!.toList() + sessions.listFiles()!!.toList()).sumOf { it.length() } <= 1024 * mb)
     }
 }

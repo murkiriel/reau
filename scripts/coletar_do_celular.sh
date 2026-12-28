@@ -38,7 +38,7 @@
 #     ser de dias antes) só decide quando é mais recente que o arquivo mais novo da cópia, ou quando nada foi copiado; senão vai só ao INFO.txt. A hora da linha vem do nome do
 #     `ride-AAAAMMDD-HHMMSS.log` (o dia) e da linha (a hora, no fuso do celular, que se supõe o deste computador); sem como saber, a cópia decide. Ocupado a partir de
 #     REAU_AVISO_MB (padrão 800) MB, o teto está perto: o app apaga os arquivos mais antigos e um evento raro some; colete a cada ≤ 2 dias de uso.
-#     A linha `recordings space: sessions over their share: …` (a cota das sessões, metade do teto) é de outra conta e não vale aqui: só a do total.
+#     A linha `recordings space: sessions over their share: …` (a cota das sessões, uma parte do teto) é de outra conta e não vale aqui: só a do total.
 #
 # ATENÇÃO: o logcat do sistema tem dado pessoal (o nome do dono, e-mails, o nome inteiro das redes Wi-Fi, a lista de apps).
 # sistema/batterystats.txt também (e-mails de contas, os apps usados e quando) e sistema/uids-dos-apps.txt é a lista de todos os apps instalados; não há cópia mascarada deles.

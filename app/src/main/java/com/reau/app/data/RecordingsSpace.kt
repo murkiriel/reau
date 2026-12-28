@@ -12,7 +12,7 @@ import java.util.concurrent.locks.ReentrantLock
  * the recordings would, with "Nunca" chosen, never go: about 35 MB for each Android Auto connection, hundreds of MB after a few.
  *
  * A video and its index (`x.h264`, `x.csv`) go together. A recording in use stays, even if that leaves the folders over: a file a recorder holds open ([OpenRecordings]),
- * or one written to in the last [BUSY_MS] (a ride that just ended, or a reconnect). The two halves of a session ring (`x.1.aasession`, `x.aasession`) are one recording for this. The sessions have a share of their own, half of the ceiling ([sessionsCapBytes]): when `sessions/` passes it, its
+ * or one written to in the last [BUSY_MS] (a ride that just ended, or a reconnect). The two halves of a session ring (`x.1.aasession`, `x.aasession`) are one recording for this. The sessions have a share of their own within the ceiling ([sessionsCapBytes]): when `sessions/` passes it, its
  * oldest go first, before the video sent to the dash, and only then does the ceiling of the two folders together apply, by age. The copies a mark keeps ([MarkFreezer])
  * are what the rider asked to keep: they are outside the share, and the ceiling removes them only when no other recording can go, the oldest first.
  * Called when a recorder opens a file ([makeRoom]) and when the app starts.
@@ -51,11 +51,12 @@ object RecordingsSpace {
     internal val cleaning = ReentrantLock()
 
     /**
-     * The share of the Android Auto session recordings (`sessions/`) in the ceiling: half of [capBytes], 512 MB in a debug build, 100 MB in a release.
+     * The share of the Android Auto session recordings (`sessions/`) in the ceiling: in a debug build the size of one whole ring ([DEBUG_RING_BYTES], 768 MB of
+     * the 1024), so that opening a new recording never takes the latest ride away while an older one can go; half of [capBytes], 100 MB, in a release.
      * The sessions are about three quarters of what is recorded (about 240 MB for an hour of ride, against 80 MB of video sent to the dash), so without
      * a share of their own they filled the ring in about 3 h of projection and took the video of whole days with them.
      */
-    fun sessionsCapBytes(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Long = capBytes(debugBuild) / 2
+    fun sessionsCapBytes(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Long = if (debugBuild) DEBUG_RING_BYTES else capBytes(false) / 2
 
     /**
      * For a recorder about to open a file in [dir] (`video` or `sessions`): the sessions under their share ([sessionsCapBytes]), then both folders,
