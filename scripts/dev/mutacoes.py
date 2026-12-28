@@ -21807,10 +21807,12 @@ _NS = ["NightSaidTest"]
 _NSF = MAIN + "service/DayNight.kt"
 _NSL = MAIN + "service/LiveSides.kt"
 MUTATIONS += [
-    ("051V Noite: o mesmo valor é dito de novo", _NSF, "        if (night == last) return\n", "", _NS),
-    ("051V Noite: a mudança seguinte não é dita", _NSF, "        last = night\n", "        last = last ?: night\n", _NS),
-    ("051V Noite: o valor enviado não é dito", _NSL, "            nightSaid.told(night)\n", "", _NS),
-    ("051V Noite: o registro pergunta de novo em vez de dizer o enviado", _NSL, "nightSaid.told(night)", "nightSaid.told(setup.night())", _NS),
+    ("051V Noite: o mesmo valor é dito de novo", _NSF, "        if (now == last) return\n", "", _NS),
+    ("051V Noite: a mudança seguinte não é dita", _NSF, "        last = now\n", "        last = last ?: now\n", _NS),
+    ("051V Noite: o valor enviado não é dito", _NSL, "            nightSaid.told(night, tuned?.mapTheme)\n", "", _NS),
+    ("051V Noite: o registro pergunta de novo em vez de dizer o enviado", _NSL, "nightSaid.told(night, ", "nightSaid.told(setup.night(), ", _NS),
+    ("051V Noite: o tema automático volta a dizer a hora do sol", _NSF, "theme == null || theme == MapTheme.AUTO", "theme == null", _NS),
+    ("051V Noite: um tema ainda não sabido diz a hora do sol", _NSF, "theme == null || theme == MapTheme.AUTO", "theme == MapTheme.AUTO", _NS),
     ("051V Noite: a troca do tema é enviada sem ser dita", _NSL, "runCatching { tellNight(r) }", "runCatching { r.setNight(setup.night()) }", _NS),
 ]
 
@@ -21850,7 +21852,7 @@ MUTATIONS += [
 
 # O modo Pod também diz no registro o dia ou noite mandado ao Android Auto (28/12/2026).
 MUTATIONS += [
-    ("051W Pod noite: o valor enviado não é dito", MAIN + "service/PodSides.kt", "                nightSaid.told(isNight)\n", "", ["PodNightWatchTest"]),
+    ("051W Pod noite: o valor enviado não é dito", MAIN + "service/PodSides.kt", "                nightSaid.told(isNight, tuned.mapTheme)\n", "", ["PodNightWatchTest"]),
 ]
 
 # A segunda via do vídeo do wallpaper: um último quadro muito longo não é trecho menor (28/12/2026).

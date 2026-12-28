@@ -1823,7 +1823,7 @@ internal class LiveSides(
         private fun tellNight(receiver: AaReceiver) {
             val night = setup.night()
             receiver.setNight(night)
-            nightSaid.told(night)
+            nightSaid.told(night, tuned?.mapTheme)
         }
 
         /** Asks day or night now and then for as long as the sides live; the receiver passes on only a change. */
