@@ -50,6 +50,7 @@ class TripPhoneIsWiredTest {
         assertTrue(signs, "if (!ProjectionService.projection.value.podMode) return null" in signs)
         assertTrue("by its age, since the two clocks are not the same", "PodRiderSigns.shared.look(onCall = false)?.let { sinceStartMs() - (MonotonicClock.nowMs() - it) }" in signs)
         assertFalse("PodRiderSigns.shared.touched" in phone + watch + source("TripRecorder"))
+        assertTrue("and so is the bike's movement, for the Pod", "runs?.run?.movedMs?.let { MonotonicClock.nowMs() - (SystemClock.elapsedRealtime() - it) }" in watch)
     }
 
     @Test

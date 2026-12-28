@@ -95,3 +95,26 @@ internal class TripMotion {
 
     private fun speedBetween(from: TripFix, to: TripFix): Float = (TripGeo.meters(from, to) / ((to.atMs - from.atMs) / 1000.0)).toFloat()
 }
+
+/**
+ * Whether the bike covers ground, for what must tell a ride from a parked bike: the GPS wavering around one looks like a start now and then. It does when it moves [TripRules.AROUND_M] away from where it was when it last did,
+ * or from where it has stood since; so a queue that goes a few metres at a time does too, a little later.
+ */
+internal class TripGround {
+    private var from: TripFix? = null
+    private var standsSinceMs: Long? = null
+
+    /** Whether [fix], a good reading with the bike [moving] or not, says that it did. */
+    fun covers(fix: TripFix, moving: Boolean): Boolean {
+        standsSinceMs = if (moving) null else standsSinceMs ?: fix.atMs
+        val far = moving && from?.let { TripGeo.meters(it, fix) >= TripRules.AROUND_M } ?: false
+        val parked = standsSinceMs?.let { fix.atMs - it >= PARKED_MS } ?: false
+        if (far || parked || from == null) from = fix
+        return far
+    }
+
+    private companion object {
+        /** Long for a red light or a queue. */
+        const val PARKED_MS = 5 * 60_000L
+    }
+}

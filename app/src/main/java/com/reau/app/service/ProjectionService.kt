@@ -564,7 +564,7 @@ class ProjectionService : Service() {
             onNoPodStop = { minutes -> ProjectionNotification.showStoppedNoDash(this, minutes, pod = true) },
             noDashStopMs = { SettingsStore.open(this).load().noDashStopMinutes * MS_PER_MINUTE },
             quietGraceMs = { com.reau.app.dash.QuietGrace.shared.remainingMs() },
-            riderSignMs = { PodRiderSigns.shared.look(this) },
+            riderSignMs = { PodAway.stopSignMs(controller.state, PodRiderSigns.shared.look(this), com.reau.app.trips.TripWatch.movedMs()) },
             onChange = { state ->
                 publish {
                     countDash(current.value.dash, state.dash)

@@ -161,8 +161,10 @@ class TripLeakTest {
     @Test
     fun `only the app's start, the activity and the screens know of the trips`() {
         val know = sources().filter { (name, code) -> !name.startsWith("trips/") && Regex("""\bapp\.trips\b|\bTrip[A-Z]\w+""").containsMatchIn(code) }.keys
-        val allowed = setOf("REauApp.kt", "MainActivity.kt")
+        val allowed = setOf("REauApp.kt", "MainActivity.kt", "service/ProjectionService.kt")
         assertEquals("the web server, the dash, the Pod, the video, the recordings and the log do not", emptySet<String>(), know - allowed)
+        val service = Regex("""\bapp\.trips\.\w+(\.\w+)?|\bTrip[A-Z]\w+(\.\w+)?""").findAll(sources().getValue("service/ProjectionService.kt")).map { it.value }.toList()
+        assertEquals("the service asks when the bike last moved, and nothing else", listOf("app.trips.TripWatch.movedMs"), service)
         val folder = sources().filterValues { "noBackupFilesDir" in it }.keys
         assertEquals("nobody else reads where they are", setOf("trips/TripPhone.kt", "trips/TripWatch.kt"), folder)
     }

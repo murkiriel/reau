@@ -19746,7 +19746,7 @@ MUTATIONS += [
     ("Pod desliga: a olhada não é marcada", _PAC, "lookAtThePodLater(++podLookNumber)", "Unit", _PAO),
     ("Pod desliga: só uma olhada", _PAC, "if (mine == podLookNumber) lookAtThePodLater(mine)", "Unit", _PAO),
     ("Pod desliga: o tempo escolhido não vale para o Pod", _PAC, " && event !is ProjectionEvent.PodAwayDue) return", ") return", _PAO),
-    ("Pod desliga: o serviço não passa os sinais", MAIN + "service/ProjectionService.kt", "riderSignMs = { PodRiderSigns.shared.look(this) },", "", _PAO),
+    ("Pod desliga: o serviço não passa os sinais", MAIN + "service/ProjectionService.kt", "riderSignMs = { PodAway.stopSignMs(controller.state, PodRiderSigns.shared.look(this), com.reau.app.trips.TripWatch.movedMs()) },", "", _PAO),
     ("Pod desliga: o ajuste some do modo Pod", MAIN + "ui/SettingsScreen.kt", 'ModeRow("no_dash_stop", Serves.BOTH)', 'ModeRow("no_dash_stop", Serves.DASH)', ["SettingsByPanelTest"]),
 ]
 
@@ -21897,6 +21897,25 @@ MUTATIONS += [
     ("trajetos vazamento: o texto da lista tem o início do trajeto", _TR + "TripStore.kt", "    override fun toString(): String = \"TripEntry\"\n", "", _TRL),
     ("trajetos vazamento: os trajetos ficam na pasta do registro", _TR + "TripWatch.kt",
      "File(context.noBackupFilesDir, FOLDER)", "File(context.filesDir, \"diag\")", _TRL),
+]
+
+# O Pod sem rota (decisão do dono de 27/12/2026): com o histórico ligado a moto andando segura o REau ligado; desligado, tudo como antes.
+_TPO = ["PodAutoOffTest"]
+MUTATIONS += [
+    ("trajetos Pod sem rota: a moto andando não segura o REau", MAIN + "service/PodAway.kt",
+     "if (movedMs == null || !state.podOnClock) riderSignMs else maxOf(movedMs, riderSignMs ?: movedMs)", "riderSignMs", _TPO),
+    ("trajetos Pod sem rota: com o Pod perdido também segura", MAIN + "service/PodAway.kt", "movedMs == null || !state.podOnClock", "movedMs == null", _TPO),
+    ("trajetos Pod sem rota: o toque do piloto deixa de contar", MAIN + "service/PodAway.kt", "maxOf(movedMs, riderSignMs ?: movedMs)", "movedMs", _TPO),
+    ("trajetos Pod sem rota: com o histórico desligado o sinal do piloto se perde", MAIN + "service/PodAway.kt",
+     "if (movedMs == null || !state.podOnClock) riderSignMs else", "if (movedMs == null) null else if (!state.podOnClock) riderSignMs else", _TPO),
+    ("trajetos Pod sem rota: com o histórico desligado o REau não se desliga mais", _TR + "TripWatch.kt",
+     "(SystemClock.elapsedRealtime() - it) }", "(SystemClock.elapsedRealtime() - it) } ?: MonotonicClock.nowMs()", _TPO),
+    ("trajetos Pod sem rota: o serviço não pergunta pela moto", MAIN + "service/ProjectionService.kt", "com.reau.app.trips.TripWatch.movedMs())", "null)", _TPO),
+    ("trajetos Pod sem rota: a moto andando segura também a tela", MAIN + "service/ProjectionService.kt",
+     "if (state.podMode) PodRiderSigns.shared.look(this) else null)", "if (state.podMode) com.reau.app.trips.TripWatch.movedMs() else null)", _TPO),
+    ("trajetos Pod sem rota: a hora da moto vem no outro relógio", _TR + "TripWatch.kt", "MonotonicClock.nowMs() - (SystemClock.elapsedRealtime() - it)", "it", _TRP),
+    ("trajetos Pod sem rota: o GPS oscilando na moto parada segura o REau", _TR + "TripMotion.kt", "TripGeo.meters(it, fix) >= TripRules.AROUND_M", "true", _TRC),
+    ("trajetos Pod sem rota: o chão conta de onde a moto passou, e não de onde parou", _TR + "TripMotion.kt", "if (far || parked || from == null) from = fix", "if (far || from == null) from = fix", _TRC),
 ]
 
 if __name__ == "__main__":

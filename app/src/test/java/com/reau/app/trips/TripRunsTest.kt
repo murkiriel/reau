@@ -18,6 +18,7 @@ class TripRunsTest {
     private class Run : TripRun {
         var looks = 0
         var ends = 0
+        override val movedMs: Long? = null
 
         override fun look() {
             looks++

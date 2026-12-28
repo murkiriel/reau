@@ -67,6 +67,11 @@ internal class TripRecorder(
     private var ended = false
     private var ticks = 0
 
+    /** When the bike was last seen covering ground ([TripGround]), on the phone's clock ([TripClock.sinceStartMs]); null while it was not, since Ligar. Read from other threads. */
+    @Volatile var movedMs: Long? = null
+        private set
+    private val ground = TripGround()
+
     /** Ligar: the trip of a moment ago may go on, and what the phone ended in the middle is put in order. */
     fun begin() = guarded {
         writer.resume(boundary)
@@ -114,6 +119,7 @@ internal class TripRecorder(
             if (motion.last === fix) {
                 heardMs = now
                 if (motion.moving) signMs = now
+                if (ground.covers(fix, motion.moving)) movedMs = now
             }
             tell()
         }

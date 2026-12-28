@@ -345,6 +345,27 @@ class TripRecorderTest {
     }
 
     @Test
+    fun `the bike is said to have moved when it covers ground, not when the GPS wavers around it`() {
+        rig.turnOn(TripRig.POD_ON_CLOCK).stand(60)
+        assertNull(rig.recorder.movedMs)
+        rig.ride(60)
+        assertTrue(rig.clock.sinceStartMs() - checkNotNull(rig.recorder.movedMs) <= 11_000)
+        rig.ride(600, mps = 2.5)
+        assertTrue("in a slow queue too", rig.clock.sinceStartMs() - checkNotNull(rig.recorder.movedMs) <= 61_000)
+        repeat(60) { rig.ride(12, mps = 5.0).stand(10) }
+        assertTrue("and sixty metres at a time", rig.clock.sinceStartMs() - checkNotNull(rig.recorder.movedMs) <= 6 * 22_000)
+        // Parked, with the GPS swinging to and fro for an hour, each time fast enough to look like a start.
+        fun swing() = repeat(300) { rig.stand(6).ride(6, mps = if (it % 2 == 0) 10.0 else -10.0) }
+        val arrived = rig.clock.sinceStartMs()
+        swing()
+        assertTrue("one swing may still end the way it came", checkNotNull(rig.recorder.movedMs) - arrived < 60_000)
+        rig.ride(60).stand(400)
+        val parked = rig.recorder.movedMs
+        swing()
+        assertEquals("and after some minutes none", parked, rig.recorder.movedMs)
+    }
+
+    @Test
     fun `the page hears of new points every ten seconds, and of nothing while the bike stands`() {
         rig.turnOn().now(TripRig.DASH).ride(60)
         val moving = rig.status.value.changes

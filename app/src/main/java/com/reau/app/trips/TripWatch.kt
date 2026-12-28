@@ -4,11 +4,13 @@ import android.content.Context
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
+import android.os.SystemClock
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
 import com.reau.app.service.ProjectionService
 import com.reau.app.settings.REauSettings
+import com.reau.app.util.MonotonicClock
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +26,9 @@ import kotlinx.coroutines.launch
 
 /** One recording, from Ligar to Desligar. */
 internal interface TripRun {
+    /** When the bike was last seen covering ground, in milliseconds since the phone started; null when it was not. */
+    val movedMs: Long?
+
     /** The projection, the settings or the phone may have changed. */
     fun look()
 
@@ -91,7 +96,7 @@ internal object TripWatch {
     private const val FOLDER = "trips"
     private val told = MutableStateFlow(TripStatus())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var runs: TripRuns? = null
+    @Volatile private var runs: TripRuns? = null
 
     /** What the page and its shortcut say. */
     val status: StateFlow<TripStatus> = told.asStateFlow()
@@ -107,6 +112,12 @@ internal object TripWatch {
         all.follow(now)
     }
 
+    /**
+     * When the bike was last seen covering ground, on [MonotonicClock], for a ride whose Pod is on its clock ([com.reau.app.service.PodAway.stopSignMs]); null when it was not, and always with the trips not recorded. By its age,
+     * since the two clocks are not the same.
+     */
+    fun movedMs(): Long? = runs?.run?.movedMs?.let { MonotonicClock.nowMs() - (SystemClock.elapsedRealtime() - it) }
+
     /** The trips kept on this phone. */
     fun store(context: Context): TripStore = TripStore(File(context.noBackupFilesDir, FOLDER), AndroidTripPhone::offsetOf)
 
@@ -117,6 +128,7 @@ internal object TripWatch {
         private val phone = AndroidTripPhone(context, thread.looper, { settings }) { recorder.take(it) }
         private val recorder: TripRecorder = TripRecorder(store(context), phone, told) { RideDiagnostics.log(TAG, it) }
         private val tick: Runnable = Runnable { tick() }
+        override val movedMs: Long? get() = recorder.movedMs
 
         init {
             handler.post(recorder::begin)
