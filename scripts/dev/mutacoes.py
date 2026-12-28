@@ -22168,6 +22168,7 @@ MUTATIONS += [
     ("trajetos sinais: meio minuto de imagem pior já é aviso", _TR + "TripSigns.kt", "POOR_MS = 60_000L", "POOR_MS = 30_000L", _TLS),
     ("trajetos sinais: cada corte da taxa recomeça a conta", _TR + "TripSigns.kt", "poor = if (number(it, \"idrcap=\") < 1.0) poor ?: now else null", "poor = if (number(it, \"idrcap=\") < 1.0) now else null", _TLS),
     ("trajetos sinais: a imagem nova herda a taxa cortada da outra", _TR + "TripSigns.kt", "        \"[stream] stream restart: \" to { poor = null },\n", "", _TLS),
+    ("trajetos sinais: o vídeo que parou segue pior", _TR + "TripSigns.kt", "        \"[stream] video loop stop \" to { poor = null },\n", "", _TLS),
     ("trajetos sinais: sem painel a imagem segue pior", _TR + "TripSigns.kt", "        weak = null\n        poor = null\n        if (gone) return\n", "        if (gone) return\n", _TLS),
     ("trajetos sinais: o celular morno já é calor", _TR + "TripSigns.kt", "if (number(it, \"ceiling \") < number(it, \" of \")) tell(", "tell(", _TLS),
     ("trajetos sinais: a moto que rolou até parar seguiu viagem", _TR + "TripMoves.kt", "FAR_M = 200.0", "FAR_M = 100.0", _TLM),
