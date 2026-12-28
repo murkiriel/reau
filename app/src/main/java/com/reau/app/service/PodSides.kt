@@ -102,7 +102,7 @@ internal class PodSides(
         tell = { isNight ->
             runCatching {
                 receiver.setNight(isNight)
-                nightSaid.told(isNight)
+                nightSaid.told(isNight, tuned.mapTheme)
             }.onFailure { note("day/night not known: $it") }
         },
         schedule = { delayMs, action ->

@@ -76,7 +76,7 @@ class PodNightWatchTest {
         assertTrue(retune, "nightAtMs = NEVER\n                nightWatch.now()" in retune)
         assertTrue("told to the receiver", "receiver.setNight(isNight)" in sides)
         val tell = sides.substringAfter("tell = { isNight ->").substringBefore("schedule =")
-        assertTrue("and said in the log, with the value that was sent: $tell", "nightSaid.told(isNight)" in tell)
+        assertTrue("and said in the log, with the value that was sent: $tell", "nightSaid.told(isNight, tuned.mapTheme)" in tell)
         assertTrue("by the same sayer as the dash's", """NightSaid { RideDiagnostics.log("projection", it) }""" in sides)
         assertTrue("looked at afresh, not the minute's answer", "night = { nightAfresh() }," in sides)
         assertTrue("the dash mode's rule, with the rider's theme and place", "DayNight.isNightNow(s.mapTheme, SunPlace.saved(appContext, s.useLocation))" in sides)

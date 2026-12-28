@@ -59,16 +59,17 @@ object DayNight {
 }
 
 /**
- * The day or night told to Android Auto's night sensor, said in the log when it changes, the first one included. Only the value: nothing of why,
- * so no sun time and no place gets into a log.
+ * The day or night told to Android Auto's night sensor, said in the log when it changes, the first one included, and only when it is the rider's own choice. With the automatic theme
+ * the log says that it goes by the sun and no more: the times of its changes are the sun's where the phone is, and would tell about where that was.
  */
 internal class NightSaid(private val say: (String) -> Unit) {
-    private var last: Boolean? = null
+    private var last: String? = null
 
     @Synchronized
-    fun told(night: Boolean) {
-        if (night == last) return
-        last = night
-        say("day or night for Android Auto's night sensor: ${if (night) "night" else "day"}")
+    fun told(night: Boolean, theme: MapTheme?) {
+        val now = if (theme == null || theme == MapTheme.AUTO) "by the sun" else if (night) "night" else "day"
+        if (now == last) return
+        last = now
+        say("day or night for Android Auto's night sensor: $now")
     }
 }
