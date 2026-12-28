@@ -65,7 +65,7 @@ internal class TripMotion {
     }
 
     private fun whileStanding(fix: TripFix, speed: Float?, gap: Boolean, panel: TripPanel): List<TripMark> {
-        val fast = speed != null && speed > if (panel == TripPanel.GONE) TripRules.ALONE_GO_MPS else TripRules.GO_MPS
+        val fast = speed != null && speed > if (panel == TripPanel.HERE) TripRules.GO_MPS else TripRules.ALONE_GO_MPS
         if (gap || !fast) held.clear()
         if (fast) held += fix
         val crept = queue.crept(fix, panel)

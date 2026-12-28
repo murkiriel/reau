@@ -78,6 +78,9 @@ class TripPodLostTest {
 
         fun pod(link: PodLink) = apply { controller.submit(ProjectionEvent.PodChanged(link)) }
 
+        /** The route ended: the Pod shows its own clock, and says no more whether the bike is on. */
+        fun onClock() = apply { controller.submit(ProjectionEvent.PodChanged(PodLink.READY, onClock = true)) }
+
         /** [seconds] in which the phone goes at [mps]. */
         fun go(seconds: Int, mps: Double = 15.0, errorM: Float = 5f) = apply {
             repeat(seconds) {
@@ -129,6 +132,21 @@ class TripPodLostTest {
             assertEquals("$what, $minutes min: as with the history off", parked(recorded = false).offMs, ride.offMs)
             assertEquals("$what, $minutes min", 600_000, ride.onlyTripMs())
         }
+    }
+
+    @Test
+    fun `with the Pod on its clock a walk away from the parked bike is in no trip and holds nothing on, and the bike does both`() {
+        for (mps in listOf(1.4, 2.5, 3.9)) {
+            val ride = riding(minutes = 5).onClock().go(300)
+            val parked = ride.now()
+            ride.stand(30).go(2 * 3_600, mps)
+            assertEquals("$mps m/s: an hour from the bike, on its clock", true, ride.offMs?.let { it - parked in PodAway.ON_CLOCK_STOP_MS - 11_000..PodAway.ON_CLOCK_STOP_MS + LOOK })
+            assertEquals("$mps m/s", 900_000, ride.onlyTripMs())
+        }
+        val rides = riding(minutes = 5).onClock().go(300).stand(600).go(3 * 3_600)
+        assertTrue("the bike itself, after ten minutes parked", rides.running)
+        assertFalse("parked for good", rides.stand(2 * 3_600).running)
+        assertEquals((600 + 300 + 600 + 3 * 3_600) * 1_000, rides.onlyTripMs())
     }
 
     @Test
