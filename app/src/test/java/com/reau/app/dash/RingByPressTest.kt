@@ -1,5 +1,6 @@
 package com.reau.app.dash
 
+import com.reau.app.aa.NavGuidance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -110,5 +111,90 @@ class RingByPressTest {
         ring.press(0x05)
         assertFalse("hidden already", ring.press(0x06))
         assertEquals(false, ring.shown)
+    }
+
+    private val inactive = NavGuidance.INACTIVE_BY_STATUS
+    private val turn = NavGuidance(active = true, maneuverType = 4, distanceToManeuverMeters = 300)
+
+    /** On a navigation screen, the ring shown and then hidden by the middle. */
+    private fun hideByMiddle() {
+        ring.screen(true)
+        ring.press(0x18)
+        assertFalse(ring.shown)
+    }
+
+    @Test
+    fun `hidden with no route, the ring comes back when a route starts 3 minutes later`() {
+        hideByMiddle()
+        assertTrue(ring.route(turn, 180_000))
+        assertTrue(ring.shown)
+        assertFalse("said once", ring.route(turn, 181_000))
+    }
+
+    @Test
+    fun `hidden during a route it stays hidden to the end of it, through a recalculation and a 0 m`() {
+        ring.route(turn, 0)
+        hideByMiddle()
+        assertFalse("0 m", ring.route(turn.copy(distanceToManeuverMeters = 0), 1_000))
+        assertFalse("rerouting", ring.route(turn.copy(rerouting = true), 2_000))
+        ring.route(inactive, 3_000)
+        assertFalse("a recalculation's gap", ring.route(turn, 12_999))
+        assertFalse("long after it", ring.route(turn, 60_000))
+        assertFalse(ring.shown)
+    }
+
+    @Test
+    fun `the next route shows it again, 10 s or more after the first one ended`() {
+        ring.route(turn, 0)
+        hideByMiddle()
+        ring.route(inactive, 1_000)
+        ring.route(inactive, 8_000) // said again: the gap counts from the first
+        assertTrue(ring.route(turn, 11_000))
+    }
+
+    @Test
+    fun `the end of Android Auto's session does not end the route`() {
+        ring.route(turn, 0)
+        hideByMiddle()
+        ring.route(NavGuidance.INACTIVE, 1_000)
+        assertFalse(ring.route(turn, 120_000))
+        assertFalse(ring.shown)
+    }
+
+    @Test
+    fun `a position alone after the route's end is no route, and does not spend the next one`() {
+        ring.route(turn, 0)
+        hideByMiddle()
+        ring.route(inactive, 1_000)
+        assertFalse(ring.route(NavGuidance(active = true, distanceToManeuverMeters = 5), 20_000))
+        assertTrue(ring.route(turn, 180_000))
+    }
+
+    @Test
+    fun `a route that starts on the menu or on another app leaves the ring to the screen`() {
+        hideByMiddle()
+        ring.screen(false)
+        assertFalse(ring.route(turn, 0))
+        assertFalse(ring.shown)
+        assertTrue("opening Waze shows it, as before", ring.screen(true))
+    }
+
+    @Test
+    fun `a ring the middle did not hide is left as it is by a new route`() {
+        ring.screen(true)
+        ring.press(0x05) // the media mode hid it
+        assertFalse(ring.route(turn, 0))
+        assertFalse(ring.shown)
+        ring.press(0x13)
+        ring.press(0x18)
+        ring.press(0x13) // shown again by the map mode, then hidden by the media mode: not the middle's hiding any more
+        ring.press(0x05)
+        ring.route(inactive, 1_000)
+        assertFalse(ring.route(turn, 60_000))
+        ring.press(0x13)
+        ring.press(0x18)
+        ring.reset() // the switch went off
+        ring.route(inactive, 61_000)
+        assertFalse(ring.route(turn, 120_000))
     }
 }

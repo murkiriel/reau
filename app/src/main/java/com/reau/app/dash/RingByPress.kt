@@ -1,5 +1,7 @@
 package com.reau.app.dash
 
+import com.reau.app.aa.NavGuidance
+
 /**
  * The maneuver ring with the rider's switch off: the dash stops passing the map mode's buttons on while its ring is hidden, so the ring
  * follows the screen of Android Auto ([screen]: Waze and Google Maps show it, any other screen hides it) and the joystick. Any press the dash
@@ -7,6 +9,10 @@ package com.reau.app.dash
  * the dash into its media mode and back) is a switch: with the ring shown it hides it; with the ring hidden it shows it again, but only on a
  * navigation screen (on the app menu or another app it stays hidden, and opening Waze from the menu shows it, by the screen). The codes are
  * the dash's ([com.reau.app.dash.protocol.DashButtonEvent]). Hidden until the first press or navigation screen.
+ *
+ * A ring the middle hid comes back by itself when a route starts ([route]), on a navigation screen: with no route the middle is how the rider
+ * takes the dash's pin off the map, and the route that came later had no arrow (ride of 27/12/2026). Hidden during a route, it stays hidden
+ * until that route ends.
  */
 class RingByPress {
     @Volatile
@@ -17,9 +23,40 @@ class RingByPress {
     @Volatile
     private var onNavigation: Boolean? = null
 
-    /** Hidden again, as when the switch goes off. */
+    /** The ring is hidden by the middle: the one hiding that a new route undoes. */
+    @Volatile
+    private var hiddenByMiddle = false
+
+    // A route is on: one started and Android Auto's status "inactive" has not ended it for long enough. Only [route]'s thread touches these two.
+    private var onRoute = false
+    private var endedAtMs: Long? = null
+
+    /** Hidden again, as when the switch goes off. What is known of the route stays. */
     fun reset() {
         shown = false
+        hiddenByMiddle = false
+    }
+
+    /**
+     * Android Auto's [guidance] at [nowMs]; true when a route starts with the ring hidden by the middle, which shows it. Only the status
+     * "inactive" ends a route ([NavGuidance.endedByStatus]: the end of Android Auto's session does not, the route goes on in the next one), and
+     * only after [RouteHold.NEW_GUIDANCE_AFTER_MS] is what comes a new one: a recalculation is a shorter gap. A guidance with no maneuver type
+     * starts nothing: it is the position message that comes alone after a route's end.
+     */
+    fun route(guidance: NavGuidance, nowMs: Long): Boolean {
+        if (!guidance.active) {
+            if (guidance.endedByStatus && endedAtMs == null) endedAtMs = nowMs
+            return false
+        }
+        if (guidance.maneuverType < 0) return false
+        val ended = endedAtMs
+        val starts = !onRoute || (ended != null && nowMs - ended >= RouteHold.NEW_GUIDANCE_AFTER_MS)
+        onRoute = true
+        endedAtMs = null
+        if (!starts || !hiddenByMiddle || onNavigation != true) return false
+        shown = true
+        hiddenByMiddle = false
+        return true
     }
 
     /**
@@ -31,6 +68,7 @@ class RingByPress {
         onNavigation = now
         val changed = now != shown
         shown = now
+        if (now) hiddenByMiddle = false
         return changed
     }
 
@@ -44,6 +82,7 @@ class RingByPress {
         }
         val changed = now != shown
         shown = now
+        if (now) hiddenByMiddle = false else if (changed && code == MIDDLE) hiddenByMiddle = true
         return changed
     }
 

@@ -453,6 +453,16 @@ class DashSession(
         return true
     }
 
+    /**
+     * Android Auto's guidance, every one of them, before the card is made from it: a route that starts shows the maneuver ring again when the
+     * joystick's middle had hidden it ([RingByPress.route]). The card with it goes with the guidance's own, within a second.
+     */
+    internal fun ringFollowsRoute(guidance: NavGuidance) {
+        if (!ringByPress.route(guidance, clockMs()) || maneuverCircleEnabled) return
+        com.reau.app.data.RideDiagnostics.log("dash", "ring shown for a new route")
+        onRingChange?.invoke(com.reau.app.video.ButtonText.ringNote(ringByPress.shown, "new route"))
+    }
+
     /** The screen of Android Auto as last told by [ringFollowsScreen]: the rings are away on the menu and the apps. */
     @Volatile private var aaScreen = com.reau.app.aa.AaScreen.UNKNOWN
 

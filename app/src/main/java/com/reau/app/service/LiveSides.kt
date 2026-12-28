@@ -2060,6 +2060,7 @@ private fun DashSession.showGuidance(guidance: NavGuidance, noNetwork: Boolean, 
     val nav = AaManeuvers.toDash(guidance, noNetwork, imperial = imperial, drivingSide = drivingSide)
     // Asked at every guidance, the ones with no route too: a new maneuver comes before its distance, and the card before stays until it does.
     val keepMs = keepCardMs(guidance)
+    ringFollowsRoute(guidance)
     // For the projection's resumo: the numbers Android Auto sent that no glyph answers (a rerouting shows the compass whatever the number is).
     if (guidance.active) {
         val summary = com.reau.app.data.ProjectionSummary.current
