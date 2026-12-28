@@ -200,7 +200,7 @@ class DashSearchTest {
         val main = java.io.File("src/main/java/com/reau/app/MainActivity.kt").readText()
         val forget = main.substring(main.indexOf("onForgetDash = {"), main.indexOf("onForgetPod = {"))
         assertTrue("forgotten with the projection off", forget.substringBefore("} else {").contains("forgotten(setPairing, forgetDash(this, pairingStore))"))
-        assertTrue("forgotten after the stop", forget.substringAfter("} else {").contains("forgotten(setPairing, cleared)"))
+        assertTrue("forgotten after the stop", forget.substringAfter("} else {").contains("runOnUiThread { if (!isDestroyed) forgotten(setPairing, cleared) }"))
         assertTrue(main.contains("setPairing(cleared.toUi()).also { dashSearch.again() }"))
         val saved = main.substring(main.indexOf("private fun saved("), main.indexOf("private fun toggle("))
         assertTrue("the panel's type changed", saved.contains("dashSearch.afterSettings(before, it)"))

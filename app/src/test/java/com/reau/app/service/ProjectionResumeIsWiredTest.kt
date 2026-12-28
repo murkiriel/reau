@@ -248,7 +248,7 @@ class ProjectionResumeIsWiredTest {
         assertFalse("being turned off", ProjectionResume.switched(running = true, stopAsked = true) { true })
         assertFalse("nothing running", ProjectionResume.switched(running = false, stopAsked = false) { true })
         val service = java.io.File("src/main/java/com/reau/app/service/ProjectionService.kt").readText()
-        assertTrue("resumable = ProjectionResume.switched(running = refitApplies(controller.state.phase), stopAsked, ::resumeSwitchOn)" in service)
+        assertTrue("if (action == ACTION_REFIT) resumable = ProjectionResume.switched(running = refitApplies(controller.state.phase), stopAsked, ::resumeSwitchOn)" in service)
         assertTrue("stopAsked = true\n                resumable = false" in service)
         assertTrue("stopAsked = false\n                resumable = resumeSwitchOn()" in service)
     }
