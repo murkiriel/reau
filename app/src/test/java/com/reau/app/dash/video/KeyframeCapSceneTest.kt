@@ -1,12 +1,16 @@
 package com.reau.app.dash.video
 
+import java.util.Random
+import kotlin.math.max
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * One change of scene, one cut (ride of 27/12/2026: going back from the menu to the map put out a P frame of 16896 B and, 0.17 s later, a keyframe of 32093 B; the second cut took the bitrate to 40 % and the
- * quick climb with it, and the picture was blocks for 1.5 s). The app's own cap and ceiling, 16 kB, and the frame sizes of that ride.
+ * One change of scene, one cut: the one its biggest frame asks for (ride of 27/12/2026: going back from the menu to the map put out a P frame of 16896 B and, 0.17 s later, a keyframe of 32093 B; the second
+ * cut, on top of the first, dropped the quick climb, and the picture was blocks for 1.5 s). The app's own cap and ceiling, 16 kB, and the frame sizes of that ride.
  */
 class KeyframeCapSceneTest {
     private val ceiling = BigFrames.CEILING_BYTES
@@ -23,16 +27,21 @@ class KeyframeCapSceneTest {
     }
 
     @Test
-    fun `the P frame and the keyframe of the way back to the map are one cut, and the next keyframe gives back what was in force`() {
+    fun `the P frame and the keyframe of the way back to the map are cut as the keyframe asks, and the next keyframe gives back what was in force`() {
         val c = recovering()
         assertEquals(0.52, c.p(16_896)!!.factor, 0.001)
-        assertNull("the keyframe of the same scene", c.onKeyframe(32_093))
+        val closing = c.onKeyframe(32_093)!!
+        assertEquals(KeyframeCap.FLOOR, closing.factor, 1e-9)
+        assertTrue("the log calls it a keyframe", closing.overCap)
+        assertFalse(closing.oversize)
         assertNull(c.p(2_736))
-        assertEquals(0.61, c.onKeyframe(1_309)!!.factor, 0.001)
+        assertEquals(0.6, c.onKeyframe(1_309)!!.factor, 0.001)
+        assertNull("the goal is 0.61: the last hundredth is under what the codec is asked for", c.onKeyframe(4_957))
+        assertEquals(0.6, c.factor, 0.001)
     }
 
     @Test
-    fun `the two big P frames of the opening are one cut, to the floor, and the climb goes to the full bitrate`() {
+    fun `the two big P frames of the opening go to the floor, and the climb goes to the full bitrate`() {
         val c = KeyframeCap()
         c.startRamp()
         repeat(3) { c.onKeyframe(5_821) }
@@ -42,21 +51,81 @@ class KeyframeCapSceneTest {
     }
 
     @Test
-    fun `two P frames of one scene that does not reach the floor are cut once`() {
+    fun `a bigger second frame deepens the cut to what it asks on its own, never less`() {
         val c = KeyframeCap()
-        val first = c.p(17_808)!!.factor
-        assertNull(c.p(30_656))
-        assertEquals(first, c.factor, 1e-9)
-        assertEquals(1.0, c.onKeyframe(5_000)!!.factor, 1e-9)
+        c.p(17_000)!!
+        val second = c.p(55_000)!!
+        assertEquals(KeyframeCap.FLOOR, second.factor, 1e-9)
+        assertTrue("the log calls it a big frame", second.oversize)
+        assertEquals(16_000, second.capBytes)
+        assertEquals(listOf(0.6, 0.8, 1.0), (1..3).map { Math.round(c.onKeyframe(5_000)!!.factor * 10) / 10.0 })
+
+        val two = KeyframeCap()
+        two.p(17_808)
+        assertEquals("0.9 x 16000 / 30656, not on top of 0.81", 0.9 * 16_000 / 30_656, two.p(30_656)!!.factor, 1e-9)
+        assertNull("a smaller one changes nothing", two.p(20_000))
     }
 
     @Test
-    fun `a keyframe and then a P frame are one cut, and the factor climbs quickly back to what was before the keyframe`() {
+    fun `a keyframe and then a bigger P frame are cut as the P frame asks, and the factor climbs quickly back to what was before the keyframe`() {
         val c = KeyframeCap()
-        val cut = c.onKeyframe(16_189)!!.factor
-        assertNull(c.p(17_808))
-        assertEquals(cut, c.factor, 1e-9)
+        c.onKeyframe(16_189)
+        assertEquals(0.9 * 16_000 / 17_808, c.p(17_808)!!.factor, 1e-9)
         assertEquals(1.0, c.onKeyframe(5_000)!!.factor, 1e-9)
+
+        val deep = KeyframeCap()
+        deep.onKeyframe(16_189)
+        deep.p(55_000)!!
+        assertEquals("the climb is still to what was before", listOf(0.6, 0.8, 1.0), (1..3).map { Math.round(deep.onKeyframe(5_000)!!.factor * 10) / 10.0 })
+    }
+
+    @Test
+    fun `after a keyframe and a P frame the quick climb stops at what was in force, not at the full bitrate`() {
+        val c = recovering()
+        c.onKeyframe(16_189)
+        c.p(17_808)!!
+        assertEquals(0.61, c.onKeyframe(5_000)!!.factor, 0.001)
+        assertNull(c.onKeyframe(5_000))
+    }
+
+    @Test
+    fun `inside a scene the factor is never over what its biggest frame alone would ask`() {
+        val random = Random(27_122_026L)
+        for (run in 0 until PROPERTY_RUNS) {
+            val minChange = if (run % 2 == 0) 0.0 else KeyframeCap.MIN_CHANGE
+            val c = KeyframeCap(minChange = minChange)
+            // Any history first: cuts, ramps and reconnections; then three keyframes under the cap, so that the next big frame opens a scene.
+            repeat(random.nextInt(12)) {
+                when (random.nextInt(4)) {
+                    0 -> c.startRamp()
+                    1 -> c.p(random.nextInt(60_000))
+                    else -> c.onKeyframe(1 + random.nextInt(60_000))
+                }
+            }
+            repeat(KeyframeCap.CALM_KEYFRAMES) { c.onKeyframe(1_000 + random.nextInt(14_000)) }
+            val start = c.factor
+            val byKeyframe = random.nextBoolean()
+            var biggest = ceiling + 1 + random.nextInt(60_000)
+            if (byKeyframe) c.onKeyframe(biggest) else c.p(biggest)
+            fun check() {
+                val alone = max(KeyframeCap.FLOOR, start * KeyframeCap.OVERSHOOT_AIM * ceiling / biggest)
+                assertTrue("run $run: ${c.factor} over $alone", c.factor <= alone + minChange + 1e-9)
+                assertTrue("run $run: under the floor", c.factor >= KeyframeCap.FLOOR)
+            }
+            check()
+            repeat(random.nextInt(5)) {
+                val bytes = random.nextInt(60_000)
+                c.p(bytes)
+                biggest = max(biggest, bytes)
+                check()
+            }
+            if (!byKeyframe) {
+                val bytes = ceiling + 1 + random.nextInt(60_000)
+                c.onKeyframe(bytes)
+                biggest = max(biggest, bytes)
+                check()
+            }
+        }
     }
 
     @Test
@@ -98,7 +167,7 @@ class KeyframeCapSceneTest {
     }
 
     @Test
-    fun `the second keyframe over the cap in a row is never spared`() {
+    fun `the second keyframe over the cap in a row is cut on top of the first, as before`() {
         val c = KeyframeCap()
         val first = c.onKeyframe(18_000)!!.factor
         assertEquals(first * 0.9 * 16_000 / 18_000, c.onKeyframe(18_000)!!.factor, 1e-9)
@@ -107,16 +176,15 @@ class KeyframeCapSceneTest {
     }
 
     @Test
-    fun `a keyframe is spared again only after three keyframes under the cap`() {
+    fun `a new scene needs three keyframes under the cap, and short of that the cuts add up as before`() {
         for (calm in listOf(2, 3)) {
             val c = KeyframeCap()
             c.onKeyframe(17_000)
             repeat(calm) { c.onKeyframe(13_000) }
-            c.p(17_000)!!
-            val asked = c.factor
-            val change = c.onKeyframe(32_000)
-            if (calm == 3) assertNull(change) else assertEquals(KeyframeCap.FLOOR, change!!.factor, 1e-9)
-            assertEquals(calm == 3, c.factor == asked)
+            val start = c.factor
+            val first = c.p(17_000)!!.factor
+            val second = c.p(18_000)!!.factor
+            assertEquals("$calm", if (calm == 3) start * 0.9 * 16_000 / 18_000 else first * 0.9 * 16_000 / 18_000, second, 1e-9)
         }
     }
 
@@ -126,7 +194,11 @@ class KeyframeCapSceneTest {
         c.p(17_000)!!
         c.startRamp()
         c.onKeyframe(32_000)
-        assertNull("regulated, not spared: no climb is left", c.onKeyframe(5_000))
+        assertNull("regulated on its own: no climb is left", c.onKeyframe(5_000))
         assertEquals(KeyframeCap.FLOOR, c.factor, 1e-9)
+    }
+
+    private companion object {
+        const val PROPERTY_RUNS = 4_000
     }
 }

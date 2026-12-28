@@ -43,13 +43,13 @@ class KeyframeCapOversizeTest {
     }
 
     @Test
-    fun `the three frames of the ride of 10 December are one change of scene, cut once, and the next keyframe gives it all back`() {
+    fun `the three frames of the ride of 10 December are one change of scene, cut as the biggest asks, and the next keyframes give it all back`() {
         val c = KeyframeCap(capBytes = cap)
-        val first = c.onOversizeFrame(33_000, ceiling)!!
-        assertNull(c.onOversizeFrame(55_000, ceiling))
+        assertEquals(0.9 * 30_000 / 33_000, c.onOversizeFrame(33_000, ceiling)!!.factor, 1e-9)
+        assertEquals("not one cut on top of the other", 0.9 * 30_000 / 55_000, c.onOversizeFrame(55_000, ceiling)!!.factor, 1e-9)
         assertNull(c.onOversizeFrame(33_000, ceiling))
-        assertEquals(first.factor, c.factor, 1e-9)
-        assertEquals(1.0, c.onKeyframe(7_000)!!.factor, 1e-9)
+        val climb = (1..4).map { c.onKeyframe(7_000)?.factor }
+        assertEquals(listOf(0.69, 0.89, 1.0, null), climb.map { it?.let { f -> Math.round(f * 100) / 100.0 } })
         assertEquals(400_000, c.effective(400_000))
     }
 
@@ -81,7 +81,7 @@ class KeyframeCapOversizeTest {
     fun `a keyframe over the cap in the middle of the dip takes over, as it does over any ramp`() {
         val c = KeyframeCap(capBytes = cap)
         c.onOversizeFrame(33_000, ceiling)!!
-        assertNull("the scene's own keyframe is spared", c.onKeyframe(100_000))
+        assertTrue("the scene's own keyframe deepens the cut and leaves the climb armed", c.onKeyframe(100_000)!!.ramp)
         val over = c.onKeyframe(100_000)!!
         assertTrue(over.overCap)
         assertFalse(over.ramp)
