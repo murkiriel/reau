@@ -2699,6 +2699,8 @@ MUTATIONS = [
      '            began++\n', '', ['QuietGraceTest']),
     ('ProjectionMachine 04/12: a tentativa segurada vira outra tentativa contada', MAIN + 'service/ProjectionMachine.kt',
      'val wait = dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = nowMs - goneAt)', 'val wait = dashRetryDelayMs(state.dashRetries + 1, goneMs = nowMs - goneAt)', ['QuietGraceTest']),
+    ('ProjectionMachine 04/12: a espera da tentativa segurada conta desde que o celular ligou', MAIN + 'service/ProjectionMachine.kt',
+     'dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = nowMs - goneAt)', 'dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = nowMs)', ['QuietGraceTest']),
     ('ProjectionMachine 04/12: a tentativa segurada soma uma tentativa', MAIN + 'service/ProjectionMachine.kt',
      'Step(state.copy(dash = DashLink.DROPPED, dashGoneAtMs = goneAt), listOf(ProjectionEffect.RetryDashIn(wait)))', 'Step(state.copy(dash = DashLink.DROPPED, dashGoneAtMs = goneAt, dashRetries = state.dashRetries + 1), listOf(ProjectionEffect.RetryDashIn(wait)))', ['QuietGraceTest']),
     ('ProjectionMachine 04/12: a tentativa segurada de um painel pronto o derruba', MAIN + 'service/ProjectionMachine.kt',

@@ -331,6 +331,7 @@ class QuietGraceTest {
 
     @Test
     fun `each sighting of the dash during the wait is a try held back and not a try that failed, so the next wait does not grow`() {
+        now = 3_600_000L // a phone on for an hour: how long the dash is gone counts from its drop, not from the clock's start
         val c = runningWithAReadyDash()
         graceMs = 60_000L
         c.submit(ProjectionEvent.DashChanged(DashLink.DROPPED))
