@@ -8,9 +8,9 @@ needs a look after a change), 0 when all were caught, 3 when the Gradle did not 
 Usage (from the repo root):  python3 scripts/dev/mutacoes.py [--fatia I/N] [--lista] [filter ...]
   filter:      only the mutations whose name contains one of them
   --fatia I/N: only the I-th of N equal slices (1-based; the workflow runs one slice per job, in parallel)
-  --lista:     prints how many mutations would run and their names, and runs none
+  --lista:     prints how many mutations would run and their names, runs none and changes no file
 Each mutation is one Gradle test run: some seconds with a warm daemon, so the workflow keeps the daemon on and splits the list in slices.
-A run killed in the middle leaves one source file mutated: the next run puts it back before it starts (mutate.recover).
+A run killed in the middle leaves one source file mutated: the next run that mutates puts it back before it starts (mutate.recover); --lista does not.
 """
 import subprocess
 import sys
@@ -13111,9 +13111,6 @@ MUTATIONS += [
 
 def main(argv):
     part, only_list, filters = parse(argv)
-    back = mutate.recover()
-    if back:
-        print(f"{back} arquivo(s) deixado(s) mutado(s) por uma execução interrompida foram restaurados", flush=True)
     wanted = [m for m in MUTATIONS if not filters or any(a in m[0] for a in filters)]
     if part:
         wanted = fatia(wanted, *part)
@@ -13122,6 +13119,10 @@ def main(argv):
         for m in wanted:
             print(" ", m[0])
         return 0
+    # Only a run that mutates puts files back: listing while another run is on in the same worktree would undo its mutation.
+    back = mutate.recover()
+    if back:
+        print(f"{back} arquivo(s) deixado(s) mutado(s) por uma execução interrompida foram restaurados", flush=True)
     # REAU_GRADLE_OFFLINE=1 means "offline after the baseline": the baseline run (the first Gradle, with nothing mutated) goes online and downloads what it needs;
     # the mutations then run with --offline (run_unit.py), with no wait on the network at each Gradle start (03/12/2026: 2 min 35 s a mutation on GitHub).
     offline = mutate.ENV.pop(OFFLINE_VAR, "") == "1"

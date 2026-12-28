@@ -153,6 +153,24 @@ class OfflineTest(unittest.TestCase):
         self.assertNotIn("Gradle offline", said)
 
 
+class OnlyARunPutsFilesBackTest(unittest.TestCase):
+    """28/12/2026: --lista during a run in the same worktree restored the file that run had mutated."""
+
+    def restores(self, argv):
+        asked = []
+        with mock.patch.object(mutacoes, "MUTATIONS", [("a", "x.py", "1", "2", ["test_a.py"])]), mock.patch.object(mutate, "run", lambda *a: 1), \
+                mock.patch.object(mutate, "recover", lambda: asked.append(1) or 0), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, mutacoes.main(argv))
+        return len(asked)
+
+    def test_listing_restores_nothing(self):
+        self.assertEqual(0, self.restores(["--lista"]))
+        self.assertEqual(0, self.restores(["--fatia", "1/1", "--lista", "a"]))
+
+    def test_a_run_restores_what_an_interrupted_one_left(self):
+        self.assertEqual(1, self.restores([]))
+
+
 class CommandForTest(unittest.TestCase):
     def test_python_test_files_run_with_unittest_and_jvm_classes_with_gradle(self):
         py = mutacoes.command_for(["test_apk_audit.py"])
