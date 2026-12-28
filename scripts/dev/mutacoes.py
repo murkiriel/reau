@@ -3742,19 +3742,19 @@ MUTATIONS = [
     # Leva 8a (13/11/2026): the fixed versionCode of the release, the signature shown in "Verificar atualização", the attestation of the APK in the workflow and the
     # check of the site's unused files, each one proof that the new tests catch it.
     ('Leva 8a 13/11 versionCode: o código fixo da release cai abaixo do maior já publicado', 'app/build.gradle.kts',
-     'val releaseVersionCode = 30_050_000', 'val releaseVersionCode = 29_887_215',
+     'val releaseVersionCode = 30_050_900', 'val releaseVersionCode = 29_887_215',
      ['VersionCodeSchemeTest']),
     ('Leva 8a 13/11 versionCode: o código fixo não é o que o esquema dá à versão', 'app/build.gradle.kts',
-     'val releaseVersionCode = 30_050_000', 'val releaseVersionCode = 30_040_000',
+     'val releaseVersionCode = 30_050_900', 'val releaseVersionCode = 30_040_000',
      ['VersionCodeSchemeTest']),
     ('Leva 8a 13/11 versionCode: a versão muda e o código fica', 'app/build.gradle.kts',
-     'val appVersionName = "0.5.0"', 'val appVersionName = "0.5.1"',
+     'val appVersionName = "0.5.9"', 'val appVersionName = "0.5.1"',
      ['VersionCodeSchemeTest']),
     ('Leva 8a 13/11 versionCode: o código fixo volta a ser os minutos do relógio', 'app/build.gradle.kts',
-     'val releaseVersionCode = 30_050_000', 'val releaseVersionCode = (System.currentTimeMillis() / 60_000L).toInt()',
+     'val releaseVersionCode = 30_050_900', 'val releaseVersionCode = (System.currentTimeMillis() / 60_000L).toInt()',
      ['VersionCodeSchemeTest']),
     ('Versão 0.4.1 28/11 versionCode: a versão volta ao código da exceção dos pilotos (0.3.100), abaixo da 0.4.0', 'app/build.gradle.kts',
-     'val releaseVersionCode = 30_050_000', 'val releaseVersionCode = 30_039_910',
+     'val releaseVersionCode = 30_050_900', 'val releaseVersionCode = 30_039_910',
      ['VersionCodeSchemeTest']),
     ('Leva 8a 13/11 versionCode: o defaultConfig (a release) lê o relógio', 'app/build.gradle.kts',
      '        versionCode = releaseVersionCode\n', '        versionCode = debugVersionCode\n',
@@ -7268,7 +7268,7 @@ MUTATIONS += [
      "        out.write(mediaField(album)); out.write(0x00)\n        out.write(mediaField(title)); out.write(0x00)\n",
      ["DashCommandsTest", "DashTransliterationTest", "DashSessionMusicModeCardTest"]),
     ("dono/versao Versão 0.5.0: o nome da versão fica em 0.4.0 com o código da 0.5.0", "app/build.gradle.kts",
-     'val appVersionName = "0.5.0"', 'val appVersionName = "0.4.0"', ["VersionCodeSchemeTest"]),
+     'val appVersionName = "0.5.9"', 'val appVersionName = "0.4.0"', ["VersionCodeSchemeTest"]),
 ]
 
 MUTATIONS += [

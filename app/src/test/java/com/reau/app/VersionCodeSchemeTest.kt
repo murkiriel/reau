@@ -135,15 +135,15 @@ class VersionCodeSchemeTest {
     }
 
     @Test
-    fun `the 0_5_0 test build installs over the 0_4_1 one and over every earlier test build, and its release over both`() {
-        assertEquals("0.5.0", buildName())
-        assertEquals(30_050_000, buildCode())
-        assertEquals(30_050_099, debugCode())
-        val debugOfPrevious = scheme("0.4.1") + 99
-        assertEquals("the debug of 0.4.1 is the one in the phones", 30_040_199, debugOfPrevious)
-        assertTrue("the Dev installs over the 0.4.1 Dev", debugCode() > debugOfPrevious)
+    fun `the 0_5_9 test build installs over the 0_5_0 one and over every earlier test build, and its release over both`() {
+        assertEquals("0.5.9", buildName())
+        assertEquals(30_050_900, buildCode())
+        assertEquals(30_050_999, debugCode())
+        val debugOfPrevious = scheme("0.5.0") + 99
+        assertEquals("the debug of 0.5.0 is the one in the phones", 30_050_099, debugOfPrevious)
+        assertTrue("the Dev installs over the 0.5.0 Dev", debugCode() > debugOfPrevious)
         assertTrue("the release installs over it as well", buildCode() > debugOfPrevious)
-        assertTrue("and over the published 0.4.1", buildCode() > scheme("0.4.1"))
+        assertTrue("and over the published 0.5.0", buildCode() > scheme("0.5.0"))
     }
 
     private companion object {

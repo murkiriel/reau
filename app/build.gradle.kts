@@ -22,8 +22,8 @@ plugins {
 // since the Unix epoch, which passed the releases in February 2027 (0.3.1 on the 5th, 0.4.0 around the 12th), and from then on a debug build
 // installed blocked every release signed with the same key. Debug builds of one version share the code (Android reinstalls over an equal
 // versionCode; the time stamp of the build stays in the versionName).
-val appVersionName = "0.5.0"
-val releaseVersionCode = 30_050_000
+val appVersionName = "0.5.9"
+val releaseVersionCode = 30_050_900
 val buildTimestamp: String = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yy.MM.dd-HH.mm"))
 val debugVersionCode = releaseVersionCode + 99
 // The commit the APK was built from, for the ride log header; "?" outside a git checkout (so a check of the published APK needs a clone with
