@@ -113,7 +113,6 @@ class RingByPressTest {
         assertEquals(false, ring.shown)
     }
 
-    private val inactive = NavGuidance.INACTIVE_BY_STATUS
     private val turn = NavGuidance(active = true, maneuverType = 4, distanceToManeuverMeters = 300)
 
     /** On a navigation screen, the ring shown and then hidden by the middle. */
@@ -137,7 +136,7 @@ class RingByPressTest {
         hideByMiddle()
         assertFalse("0 m", ring.route(turn.copy(distanceToManeuverMeters = 0), 1_000))
         assertFalse("rerouting", ring.route(turn.copy(rerouting = true), 2_000))
-        ring.route(inactive, 3_000)
+        ring.noRoute(3_000)
         assertFalse("a recalculation's gap", ring.route(turn, 12_999))
         assertFalse("long after it", ring.route(turn, 60_000))
         assertFalse(ring.shown)
@@ -147,8 +146,8 @@ class RingByPressTest {
     fun `the next route shows it again, 10 s or more after the first one ended`() {
         ring.route(turn, 0)
         hideByMiddle()
-        ring.route(inactive, 1_000)
-        ring.route(inactive, 8_000) // said again: the gap counts from the first
+        ring.noRoute(1_000)
+        ring.noRoute(8_000) // said again: the gap counts from the first
         assertTrue(ring.route(turn, 11_000))
     }
 
@@ -165,7 +164,7 @@ class RingByPressTest {
     fun `a position alone after the route's end is no route, and does not spend the next one`() {
         ring.route(turn, 0)
         hideByMiddle()
-        ring.route(inactive, 1_000)
+        ring.noRoute(1_000)
         assertFalse(ring.route(NavGuidance(active = true, distanceToManeuverMeters = 5), 20_000))
         assertTrue(ring.route(turn, 180_000))
     }
@@ -189,12 +188,12 @@ class RingByPressTest {
         ring.press(0x18)
         ring.press(0x13) // shown again by the map mode, then hidden by the media mode: not the middle's hiding any more
         ring.press(0x05)
-        ring.route(inactive, 1_000)
+        ring.noRoute(1_000)
         assertFalse(ring.route(turn, 60_000))
         ring.press(0x13)
         ring.press(0x18)
         ring.reset() // the switch went off
-        ring.route(inactive, 61_000)
+        ring.noRoute(61_000)
         assertFalse(ring.route(turn, 120_000))
     }
 }

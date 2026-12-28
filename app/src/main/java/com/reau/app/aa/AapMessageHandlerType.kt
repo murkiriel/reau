@@ -20,13 +20,15 @@ internal class AapMessageHandlerType(
     private val audio: ((AaAudioFeed.Pcm) -> Unit)? = null,
     /** The distance of the last guidance is to be taken as its maneuver's own ([SettledDistance]). */
     onDistanceSettled: () -> Unit = {},
+    /** Android Auto's status said there is no route ([AapControlNavigation]). */
+    onNoRoute: () -> Unit = {},
 ) : AapMessageHandler {
 
     /** Without the navigation status channel. */
     constructor(transport: AapTransport, config: AaConfig, video: (AapMessage) -> Boolean = { false }) :
         this(transport, config, video, null)
 
-    private val aapControl: AapControl = AapControlGateway(transport, config, navigation, microphone, onDistanceSettled)
+    private val aapControl: AapControl = AapControlGateway(transport, config, navigation, microphone, onDistanceSettled, onNoRoute)
 
     @Throws(AapMessageHandler.HandleException::class)
     @Suppress("TooGenericExceptionCaught") // wrapped in HandleException and rethrown

@@ -152,6 +152,8 @@ internal class AaReceiver(
         val onVideoSize: ((Int, Int) -> Unit)? = null,
         /** The distance of the last guidance given to [onNavigation] is to be taken as its maneuver's own ([SettledDistance]): on the same thread, after it. Null: nobody asks. */
         val onDistanceSettled: (() -> Unit)? = null,
+        /** Android Auto's status said there is no route, at every time it says it, a repeated one too: on the thread of [onNavigation]. Null: nobody asks. */
+        val onNoRoute: (() -> Unit)? = null,
         /** Whether the sessions ask for the high resolution ([AaHighRes]), looked at when each begins; null: never (the Tripper Pod's receiver). */
         val highRes: (() -> Boolean)? = null,
     )
@@ -175,6 +177,7 @@ internal class AaReceiver(
     private val wakeOptions = options
     private val onVideoSize = options.onVideoSize
     private val onDistanceSettled = options.onDistanceSettled ?: {}
+    private val onNoRoute = options.onNoRoute ?: {}
 
     // The high resolution of this projection's sessions, with its way back to 800x480; and whether the session in use asked for it (its touches are scaled).
     private val highRes = options.highRes?.let { AaHighResChoice(it, { SystemClock.elapsedRealtime() }) { line -> AaLog.i("AaReceiver: $line") } }
@@ -781,7 +784,8 @@ internal class AaReceiver(
             // The music and phone status channels, read when announced and asked for.
             val cards = if (onNowPlaying != null || onCaller != null) AapCards(onNowPlaying, onCaller, onMediaApp, AaMedia.watch::playback) else null
             val reading =
-                AapMessageHandlerType(transport, told, endingNegotiation(transport, sink), onNavigation, microphone, cards, onAudio, onDistanceSettled)
+                AapMessageHandlerType(transport, told, endingNegotiation(transport, sink), onNavigation, microphone, cards,
+                    onAudio, onDistanceSettled, onNoRoute)
             handler = reading
             val counted = AaStatsHandler(stats, reading)
             transport.startReading(if (recorder == null) counted else RecordingHandler(recorder, counted))

@@ -332,13 +332,14 @@ internal class AapControlGateway(
         onNavigation: ((NavGuidance) -> Unit)? = null,
         microphone: AaMicrophone? = null,
         onDistanceSettled: () -> Unit = {},
+        onNoRoute: () -> Unit = {},
     ) : this(
         aapTransport,
         AapControlService(aapTransport, config),
         AapControlMedia(aapTransport, microphone),
         AapControlTouch(aapTransport),
         AapControlSensor(aapTransport),
-        onNavigation?.let { AapControlNavigation(onDistanceSettled, it) },
+        onNavigation?.let { AapControlNavigation(onDistanceSettled, onNoRoute, it) },
         ServiceDiscoveryResponse.announcedChannels(config),
     )
 

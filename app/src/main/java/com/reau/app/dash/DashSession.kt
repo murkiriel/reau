@@ -463,6 +463,9 @@ class DashSession(
         onRingChange?.invoke(com.reau.app.video.ButtonText.ringNote(ringByPress.shown, "new route"))
     }
 
+    /** Android Auto's status says there is no route ([RingByPress.noRoute]); it comes apart from the guidance, which does not repeat itself. */
+    internal fun onNoRoute() = ringByPress.noRoute(clockMs())
+
     /** The screen of Android Auto as last told by [ringFollowsScreen]: the rings are away on the menu and the apps. */
     @Volatile private var aaScreen = com.reau.app.aa.AaScreen.UNKNOWN
 

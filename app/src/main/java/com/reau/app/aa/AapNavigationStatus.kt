@@ -25,8 +25,13 @@ import com.reau.app.dash.DashTrials
  * NavigationCurrentPosition); the legacy NextTurnDetail / NextTurnDistanceEvent pair is kept
  * because other AA nav apps still send it — headunit-revived observed both dialects in the
  * wild. Every change of the guidance goes to [onGuidance]. [onDistanceSettled] is called, after it, when the distance of the last one is to be taken as its maneuver's own ([SettledDistance]).
+ * [onNoRoute] is called at every status "inactive", a repeated one too, which [onGuidance] does not hear when the guidance was inactive already (as at the start of a session).
  */
-internal class AapControlNavigation(private val onDistanceSettled: () -> Unit = {}, private val onGuidance: (NavGuidance) -> Unit) : AapControl {
+internal class AapControlNavigation(
+    private val onDistanceSettled: () -> Unit = {},
+    private val onNoRoute: () -> Unit = {},
+    private val onGuidance: (NavGuidance) -> Unit,
+) : AapControl {
 
     private var current = NavGuidance.INACTIVE
     private val settledDistance = SettledDistance()
@@ -65,6 +70,7 @@ internal class AapControlNavigation(private val onDistanceSettled: () -> Unit = 
                         }
                     }
                 )
+                if (statusEnum == NavigationStatus.NavigationClusterStatus.NavigationStatusEnum.INACTIVE) onNoRoute()
             }
             NavigationStatus.MsgType.NEXTTURNDETAILS_VALUE -> runParsing("turn detail") {
                 val detail = message.parse(NavigationStatus.NextTurnDetail.newBuilder()).buildPartial()

@@ -24,7 +24,7 @@ import org.junit.Test
 class PodLateDistanceTest {
     private val pod = PodRig(paired = true)
     private val drive = PodDrive(pod.session, PodNavAdapter(pod.clock::read, { LocalTime.of(14, 5) }), pod.clock::read)
-    private val receiver = AapControlNavigation(drive::onDistanceSettled, drive::onGuidance)
+    private val receiver = AapControlNavigation(drive::onDistanceSettled, onGuidance = drive::onGuidance)
 
     private fun run(ms: Long) {
         val end = pod.clock.nowMs + ms

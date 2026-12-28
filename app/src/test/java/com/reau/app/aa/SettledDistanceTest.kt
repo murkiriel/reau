@@ -164,8 +164,8 @@ class SettledDistanceTest {
     fun `the receiver's option reaches the reader of the messages`() {
         fun source(file: String) = File("src/main/java/com/reau/app/aa/$file").readText()
         assertTrue("onVideoSize = options.onVideoSize\n    private val onDistanceSettled = options.onDistanceSettled ?: {}" in source("AaReceiver.kt"))
-        assertTrue("onNavigation, microphone, cards, onAudio, onDistanceSettled)" in source("AaReceiver.kt"))
-        assertTrue("AapControlGateway(transport, config, navigation, microphone, onDistanceSettled)" in source("AapMessageHandlerType.kt"))
-        assertTrue("onNavigation?.let { AapControlNavigation(onDistanceSettled, it) }," in source("AapControl.kt"))
+        assertTrue("onAudio, onDistanceSettled, onNoRoute)" in source("AaReceiver.kt"))
+        assertTrue("AapControlGateway(transport, config, navigation, microphone, onDistanceSettled, onNoRoute)" in source("AapMessageHandlerType.kt"))
+        assertTrue("onNavigation?.let { AapControlNavigation(onDistanceSettled, onNoRoute, it) }," in source("AapControl.kt"))
     }
 }

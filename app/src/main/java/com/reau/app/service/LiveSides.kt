@@ -776,6 +776,8 @@ internal class LiveSides(
             val guidance: (com.reau.app.aa.NavGuidance) -> Unit = show
             var options = setup.aaOptions
             if (setup.aaConfig.navigation) options = options.copy(onNavigation = guidance, onDistanceSettled = session::onDistanceSettled)
+            // Its own path: a repeated "no route" is no new guidance, and only the maneuver ring asks for it.
+            options = options.copy(onNoRoute = session::onNoRoute)
             // Behind their switches: the song and the ringing call go to the dash's own cards.
             if (setup.aaConfig.media) {
                 options = options.copy(onNowPlaying = { session.showNowPlayingCard(it, if (tuned?.dashAlbumArt == true) albumArt else null) })

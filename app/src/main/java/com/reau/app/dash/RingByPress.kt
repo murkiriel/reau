@@ -27,7 +27,7 @@ class RingByPress {
     @Volatile
     private var hiddenByMiddle = false
 
-    // A route is on: one started and Android Auto's status "inactive" has not ended it for long enough. Only [route]'s thread touches these two.
+    // A route is on: one started and Android Auto's status "inactive" has not ended it for long enough. Only Android Auto's thread touches these two.
     private var onRoute = false
     private var endedAtMs: Long? = null
 
@@ -37,18 +37,19 @@ class RingByPress {
         hiddenByMiddle = false
     }
 
+    /** Android Auto's status says at [nowMs] that there is no route. Said again, it keeps the time of the first. */
+    fun noRoute(nowMs: Long) {
+        if (endedAtMs == null) endedAtMs = nowMs
+    }
+
     /**
      * Android Auto's [guidance] at [nowMs]; true when a route starts with the ring hidden by the middle, which shows it. Only the status
-     * "inactive" ends a route ([NavGuidance.endedByStatus]: the end of Android Auto's session does not, the route goes on in the next one), and
+     * "inactive" ends a route ([noRoute]; the end of Android Auto's session does not, the route goes on in the next one), and
      * only after [RouteHold.NEW_GUIDANCE_AFTER_MS] is what comes a new one: a recalculation is a shorter gap. A guidance with no maneuver type
      * starts nothing: it is the position message that comes alone after a route's end.
      */
     fun route(guidance: NavGuidance, nowMs: Long): Boolean {
-        if (!guidance.active) {
-            if (guidance.endedByStatus && endedAtMs == null) endedAtMs = nowMs
-            return false
-        }
-        if (guidance.maneuverType < 0) return false
+        if (!guidance.active || guidance.maneuverType < 0) return false
         val ended = endedAtMs
         val starts = !onRoute || (ended != null && nowMs - ended >= RouteHold.NEW_GUIDANCE_AFTER_MS)
         onRoute = true
