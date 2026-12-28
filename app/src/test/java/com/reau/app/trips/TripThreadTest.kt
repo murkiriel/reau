@@ -35,6 +35,8 @@ internal class JavaTurns : TripTurns {
     override fun close(waitMs: Long) {
         pool.shutdown()
         pool.awaitTermination(waitMs, TimeUnit.MILLISECONDS)
+        // The pool is over a moment before its thread is.
+        if (::thread.isInitialized) thread.join(waitMs)
     }
 }
 
