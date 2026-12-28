@@ -75,7 +75,7 @@ data class REauSettings(
     /** The apps' black bands over the dash's frame ([FrameFit.Cover]). */
     val cover: FrameFit.Cover = FrameFit.Cover.NONE,
     /**
-     * The video's pace, the rider's only choice about it ([VideoPace]): Original (A 4 fps / B 2, the factory pace, [DEFAULT_VIDEO_PACE]) or REau (A 6 / B 3, the smoother one). A normal
+     * The video's pace, the rider's only choice about it ([VideoPace]): Original (A 4 fps / B 2, the factory pace, [DEFAULT_VIDEO_PACE]) or REau (A 6 / B 4, the smoother one). A normal
      * setting in a debug and in a release build, taken at once with the projection on ([com.reau.app.service.LiveTuning.Step.NEW_STREAM]). Only the default is Original
      * (21/11/2026: the dash froze on the bike right after a burst of keyframes, probably from the load on it, and there is no definitive fix yet); whoever saved a pace keeps it.
      */

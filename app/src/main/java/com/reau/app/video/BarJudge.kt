@@ -2,7 +2,7 @@ package com.reau.app.video
 
 /**
  * Who reads each look of Android Auto's picture. Off ([on] false), or with a source that is not the dash's 800×480, it is [ScreenNet] alone and the bar is not
- * read. With a say ([on], [BarChoice]: its switch and Android Auto 18.3 or newer), the colour of the side bar decides ([BarLook]):
+ * read. With a say ([on], [BarChoice]: Android Auto 18.3 or newer), the colour of the side bar decides ([BarLook]):
  * - the bar's map is the map, for the crop and for everything that reads the screen (the joystick, the music mode, the light screen, the focus clearer);
  * - the bar's "not a map" asks the net made for it ([ScreenNetBar]) which screen it is, and that net's map is not sure; the crop goes on as [BarLook.join] has it;
  * - with the bar not recognised, [ScreenNet] reads as with no bar at all.

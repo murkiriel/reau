@@ -21,7 +21,7 @@ import java.util.Locale
  * - **Bitrate.** The ceiling ([bitrateCeilingBps], 512 kbps in the app, raised as needed so the rate keeps [DashLogic.MIN_BITS_PER_FRAME]) is the
  *   bitrate at every moment, set once by [start] and never again (no poll returns an [Action.SetBitrate]): a REDUCED tier, a still picture and the
  *   start ramp change the pace, never the bits (the owner found 200 kbps bad on the dash, and a ceiling that is fixed at 512 has nothing to halve;
- *   plan 32, 20/11/2026). The one exception, behind its switch (0.4.1, 28/11/2026, experimental): with [profileBBitrateBps] given, profile B has its own
+ *   plan 32, 20/11/2026). The one exception (0.4.1, 28/11/2026; always given in the app): with [profileBBitrateBps] given, profile B has its own
  *   lighter bitrate, asked for as the pace goes into B and given back as it leaves ([bitrateChange]); with none, everything above holds.
  * - **Keyframes.** Every [keyframeSec] seconds, fixed for the whole stream (1 in the app). Nothing a window measured changes it (the
  *   interval that chose 1 or 2 s by itself, `AutoKeyframeController`, was never reached with the fixed 1 s and was cut on 14/11/2026).
@@ -52,7 +52,7 @@ internal class StreamGovernor(
     private val lightScreenFps: Int = 0,
     /**
      * Profile B's own bitrate ("Vídeo mais leve no perfil B", 0.4.1: [DashConfig.STRONG_REDUCED_BPS]): while the stream is at B's pace the encoder is asked for this,
-     * and for [activeBitrateBps] again when it leaves B. Null (the switch off, and every test that does not give it): B keeps A's bitrate and no poll asks for one, as before.
+     * and for [activeBitrateBps] again when it leaves B. Null (a test that does not give it): B keeps A's bitrate and no poll asks for one, as before.
      */
     private val profileBBitrateBps: Int? = null,
     /**
@@ -243,7 +243,7 @@ internal class StreamGovernor(
         else "profile A $fullFps fps / ${activeBitrateBps / 1000} kbps, B ${profileBFps(fullFps)} fps / ${profileBBps / 1000} kbps" +
             if (profileBBitrateBps != null) " (lighter B)" else ""
 
-    /** The bitrate of profile B: its own lighter one with the switch on ([profileBBitrateBps]), else A's. */
+    /** The bitrate of profile B: its own lighter one ([profileBBitrateBps]), else A's. */
     private val profileBBps: Int get() = profileBBitrateBps ?: activeBitrateBps
 
     /** The bitrate the stream should be at now: profile B's while the pace is B's ([paceKind]), else the active one. */
@@ -376,7 +376,7 @@ internal class StreamGovernor(
         testChange?.let { actions += it }
         actions += encoderIntervalChange()
         actions += paceChange(p.firstFrameConfirmed)
-        // Profile B's own bitrate (0.4.1), when the switch gives it one: asked for as the pace goes into B and given back as it leaves.
+        // Profile B's own bitrate (0.4.1): asked for as the pace goes into B and given back as it leaves.
         actions += bitrateChange()
         // A tier change, a light screen and a profile switched on or off move the pace only: what the
         // encoder is built for ([encoderFps]) never moves, so no poll asks for a new encoder here.
