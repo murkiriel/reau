@@ -2,6 +2,7 @@ package com.reau.app.trips
 
 import com.reau.app.data.AppFolders
 import com.reau.app.data.CrashRecorder
+import com.reau.app.data.LogFiles
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.ui.TripNumbers
 import com.reau.app.ui.TripPath
@@ -134,10 +135,11 @@ class TripLeakTest {
         val reading = rig.store.read(trip.id)!!
         val shape = TripShape.of(reading.points)!!
         val numbers = TripNumbers(miles = false, Locale.ROOT)
+        val log = LogFiles.Spot(file, trip.id).let { spot -> TripLog(listOf(spot), true, listOf(TripSign(TripTrouble.DASH_GONE, trip.id, trip.startOffsetMin, spot, point))) }
         val texts = arrayListOf(
             trip, point, rig.reading(), TripMark(TripKind.MOVE, rig.reading()), TripStatus(TripMoment.MOVING, current = trip.id), TripFormat.header(file.readBytes()), rig.trips,
             TripReading(trip.id, 0, true), TripFormat.record(file.readBytes(), 64 + 20), reading.points, shape, shape.start, shape.lines, shape.lines.map { it.places }, TripDays.of(rig.trips),
-            TripUi(trip, TripPath.of(reading), 0, numbers), TripsUi(true, TripStatus(current = trip.id), rig.trips, 0, 0, numbers), tripFigures(trip.totals, numbers),
+            log, log.spots, log.signs, log.signs.first().spot, TripUi(trip, TripPath.of(reading), 0, numbers), TripsUi(true, TripStatus(current = trip.id), rig.trips, 0, 0, numbers), tripFigures(trip.totals, numbers),
         ).map { it.toString() }
         // Files with all that a phone can do to them: each is read, listed, written on and erased, and nothing comes out.
         val whole = file.readBytes()

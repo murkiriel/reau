@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
@@ -107,6 +108,33 @@ class TripWatchTest {
         record().erased = null
         assertTrue(TripWatch.erase(android.context, 2))
         assertEquals(listOf(true, false, true), files.map { it.exists() })
+    }
+
+    @Test
+    fun `the log of a trip is looked for where REau writes it, off the screen's thread, and neither of the two files is touched`() = runBlocking {
+        TripRig(files[0].parentFile!!).turnOn(TripRig.DASH).ride(120).turnOff()
+        val trip = TripWatch.store(android.context).entries().single()
+        val ride = MadeUpPhone(File(tmp.root, "diag"), nowMs = trip.id - 5_000).process().turnOn().pass(65_000).say("[aa] [AA] W: Decoder stall detected").pass(60_000).say("[ui] x").file
+        val before = listOf(ride, TripWatch.store(android.context).fileOf(trip.id)).map { it.readBytes() to it.lastModified() }
+        val log = checkNotNull(TripWatch.logOf(android.context, trip))
+        assertEquals(listOf(TripTrouble.PICTURE_STILL to trip.id + 60_000), log.signs.map { it.trouble to it.atMs })
+        assertEquals(listOf(ride), log.spots.map { it.file })
+        assertNotSame("it waits for a disk", Thread.currentThread(), android.filesAskedOn)
+        for ((file, was) in listOf(ride, TripWatch.store(android.context).fileOf(trip.id)).zip(before)) {
+            assertArrayEquals(was.first, file.readBytes())
+            assertEquals(was.second, file.lastModified())
+        }
+    }
+
+    @Test
+    fun `whatever goes wrong with the log is a log not found, and a trip that is gone has none`() = runBlocking {
+        TripRig(files[0].parentFile!!).turnOn(TripRig.DASH).ride(120).turnOff()
+        val trip = TripWatch.store(android.context).entries().single()
+        android.broken = true
+        val none = checkNotNull(TripWatch.logOf(android.context, trip))
+        assertEquals(listOf(0, 0, false), listOf(none.spots.size, none.signs.size, none.whole))
+        TripWatch.erase(android.context, trip.id)
+        assertNull(TripWatch.logOf(android.context, trip))
     }
 
     @Test

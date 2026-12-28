@@ -75,4 +75,32 @@ class LogFilesTest {
         val tail = LogFiles.tail(f, maxBytes = 300)
         assertTrue(tail.text, tail.text.lines().filter { it.isNotEmpty() }.all { it == "projeção ligada" })
     }
+
+    /** Where the line [number] of [file], from 1 on, begins. */
+    private fun spot(file: File, number: Int) = LogFiles.Spot(file, file.readLines().take(number - 1).sumOf { it.toByteArray().size + 1L })
+
+    @Test
+    fun `around a line, whole lines - more of what came after it than before it - within the bytes asked`() {
+        val f = tmp.newFile("ride-d.log").apply { writeText((1..1_000).joinToString("") { "linha nº $it da viagem\n" }) }
+        val around = LogFiles.around(spot(f, 500), maxBytes = 1_000)
+        assertEquals("linha nº 500 da viagem", around.line)
+        assertTrue("from a whole line: ${around.before.take(30)}", around.before.startsWith("linha nº 49"))
+        assertTrue("up to the line", around.before.endsWith("linha nº 499 da viagem\n"))
+        assertTrue(around.after, around.after.startsWith("linha nº 501 da viagem\n") && around.after.endsWith("da viagem"))
+        val (before, after) = listOf(around.before, around.after).map { it.toByteArray().size }
+        assertTrue("$before $after", before in 200..250 && after in 650..750)
+    }
+
+    @Test
+    fun `around a line near the start or the end of its file there is what there is`() {
+        val f = tmp.newFile("ride-e.log").apply { writeText("one\ntwo\nthree\n") }
+        fun around(line: Int, maxBytes: Int = 1_000) = LogFiles.around(spot(f, line), maxBytes).let { listOf(it.before, it.line, it.after) }
+        assertEquals(listOf("", "one", "two\nthree\n"), around(1))
+        assertEquals(listOf("one\n", "two", "three\n"), around(2))
+        assertEquals(listOf("one\ntwo\n", "three", ""), around(3))
+        f.appendText("being wri")
+        assertEquals("the last one, not whole yet", listOf("one\ntwo\nthree\n", "being wri", ""), around(4))
+        assertEquals("a line longer than all that is read of it", listOf("", "th", ""), around(3, maxBytes = 2))
+        assertTrue("the file is another now", runCatching { LogFiles.around(LogFiles.Spot(f, 9_999), 100) }.isFailure)
+    }
 }

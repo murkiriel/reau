@@ -11,9 +11,13 @@ import com.reau.app.service.ProjectionService
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** The Android and the service that the trips see, as a test wants them. [forget] puts back what is one for the whole app. */
+/** The Android and the service that the trips see, as a test wants them: the trips are in "trips", under the folder given, and the ride log in "diag". [forget] puts back what is one for the whole app. */
 internal class TestAndroid(files: File) {
     var gps: TestGps? = TestGps()
+
+    /** Who asked where the app's files are; and when [broken], nobody is told. */
+    var filesAskedOn: Thread? = null
+    var broken = false
     val granted = mutableSetOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 
     val context: Context = object : ContextWrapper(null) {
@@ -22,6 +26,12 @@ internal class TestAndroid(files: File) {
         override fun checkSelfPermission(permission: String) = if (permission in granted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
 
         override fun getNoBackupFilesDir(): File = files
+
+        override fun getFilesDir(): File {
+            filesAskedOn = Thread.currentThread()
+            check(!broken)
+            return files
+        }
     }
 
     /** Made without its constructor, which is Android's own. */

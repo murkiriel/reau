@@ -23,6 +23,7 @@ internal class TripReading(private val id: Long, private var startOffsetMin: Int
     val points = ArrayList<TripPoint>()
     var damaged = false
     private var endOffsetMin: Int? = startOffsetMin
+    private val offsets = ArrayList<TripOffset>()
 
     fun add(record: TripRecord) {
         when (record) {
@@ -33,9 +34,16 @@ internal class TripReading(private val id: Long, private var startOffsetMin: Int
             is TripOffset -> {
                 if (startOffsetMin == null) startOffsetMin = record.minutes
                 endOffsetMin = record.minutes
+                offsets += record
             }
         }
     }
+
+    /** How far ahead of UTC the phone's clock was [tMs] after the start, or null when the file does not say. */
+    fun offsetAt(tMs: Long): Int? = offsets.lastOrNull { it.tMs <= tMs }?.minutes ?: startOffsetMin
+
+    /** Which of the [points] is the last one of the first [tMs]; -1 when the first came later. */
+    fun indexAt(tMs: Long): Int = points.binarySearchBy(tMs) { it.tMs.toLong() }.let { if (it < 0) -it - 2 else it }
 
     /** Its line in the list; [offsetMin] is for a file so damaged that it does not say. */
     fun entry(offsetMin: (Long) -> Int): TripEntry {

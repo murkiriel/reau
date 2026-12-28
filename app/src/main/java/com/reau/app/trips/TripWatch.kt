@@ -1,7 +1,9 @@
 package com.reau.app.trips
 
 import android.content.Context
+import android.os.Process
 import android.os.SystemClock
+import com.reau.app.data.AppFolders
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -146,6 +149,18 @@ internal object TripWatch {
 
     /** The trips kept on this phone. One for the whole app, which remembers what it has read. */
     fun store(context: Context): TripStore = kept ?: TripStore(File(context.noBackupFilesDir, FOLDER), AndroidTripPhone::offsetOf).also { kept = it }
+
+    /** What the ride log has of [trip]; null when its file cannot be read. At the lowest pace, since REau may be projecting, and no further once nobody waits for it. Whatever goes wrong with the log is a log not found. */
+    suspend fun logOf(context: Context, trip: TripEntry): TripLog? = withContext(Dispatchers.IO) {
+        val reading = store(context).read(trip.id) ?: return@withContext null
+        val before = Process.getThreadPriority(Process.myTid())
+        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+        try {
+            runCatching { TripLogs(AppFolders.diag(context)).of(trip, reading) { isActive } }.getOrDefault(TripLog())
+        } finally {
+            Process.setThreadPriority(before)
+        }
+    }
 
     /** Opens one recording: the readings of the GPS go from the phone to the recorder on the thread that does all the rest of it. */
     private fun open(context: Context): TripRun {
