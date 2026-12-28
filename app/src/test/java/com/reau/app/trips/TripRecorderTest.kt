@@ -359,7 +359,8 @@ class TripRecorderTest {
         val arrived = rig.clock.sinceStartMs()
         swing()
         assertTrue("one swing may still end the way it came", checkNotNull(rig.recorder.movedMs) - arrived < 60_000)
-        rig.ride(60).stand(400)
+        // The last hundred and fifty metres were covered some way before it stopped: from there the swings would reach far enough.
+        rig.ride(69).stand(400)
         val parked = rig.recorder.movedMs
         swing()
         assertEquals("and after some minutes none", parked, rig.recorder.movedMs)
