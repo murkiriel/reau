@@ -45,17 +45,17 @@ class PodLabTextsTest {
     }
 
     @Test
-    fun `the lab and its activity are only in the debug source set, and the release source set has the stubs of the four and the Pod's two`() {
+    fun `the lab and its activity are only in the debug source set, and the release source set has the stubs of the five and the Pod's two`() {
         for (name in listOf("PodLabScreen.kt", "PodLabActivity.kt", "PodLabModel.kt")) {
             assertTrue(File(root, "debug/java/com/reau/app/debug/$name").isFile)
             assertTrue(File(root, "debug/java/com/reau/app/debug/$name").readText().lines().first() == "package com.reau.app.debug")
             assertFalse(File(root, "main/java/com/reau/app/debug/$name").exists())
         }
         assertEquals(
-            listOf("ArrowTrial.kt", "BrandFake.kt", "DebugTriggers.kt", "FaultInjection.kt", "PodArrowTrial.kt", "PodFaultInjection.kt"),
+            listOf("ArrowTrial.kt", "BrandFake.kt", "DebugTriggers.kt", "FaultInjection.kt", "FpsCounter.kt", "PodArrowTrial.kt", "PodFaultInjection.kt"),
             File(root, "release/java/com/reau/app/devtools").list()!!.sorted(),
         )
-        assertEquals(6, File(root, "release").walkTopDown().count { it.isFile })
+        assertEquals(7, File(root, "release").walkTopDown().count { it.isFile })
         assertFalse(File(root, "main/AndroidManifest.xml").readText().contains("PodLabActivity"))
     }
 

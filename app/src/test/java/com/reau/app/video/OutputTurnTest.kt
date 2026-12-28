@@ -44,6 +44,6 @@ class OutputTurnTest {
         assertTrue(sides.substringAfter("fun newLoop(turn: Long): VideoLoop? {").substringBefore("return fresh").contains("turn = turn,"))
         val compositor = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
         assertTrue(compositor.contains("if (!turns.takes(turn)) return@runCatching"))
-        assertTrue(compositor.contains("runCatching { if (turns.leaves(turn)) dropOutput() }"))
+        assertTrue(compositor.contains("if (!turns.leaves(turn)) return@runCatching\n                dropOutput()"))
     }
 }

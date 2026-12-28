@@ -21,18 +21,18 @@ class FaultInjectionAbsenceInReleaseTest {
     private fun mainSources(): List<File> = File(root, "main").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
 
     @Test
-    fun `the release source set has the six stubs and nothing else`() {
+    fun `the release source set has the seven stubs and nothing else`() {
         val names = File(root, releaseDir).list()!!.sorted()
-        assertEquals(listOf("ArrowTrial.kt", "BrandFake.kt", "DebugTriggers.kt", "FaultInjection.kt", "PodArrowTrial.kt", "PodFaultInjection.kt"), names)
+        assertEquals(listOf("ArrowTrial.kt", "BrandFake.kt", "DebugTriggers.kt", "FaultInjection.kt", "FpsCounter.kt", "PodArrowTrial.kt", "PodFaultInjection.kt"), names)
         val all = File(root, "release").walkTopDown().filter { it.isFile }.map { it.relativeTo(root).path }.sorted().toList()
-        assertEquals(all.toString(), 6, all.size)
+        assertEquals(all.toString(), 7, all.size)
     }
 
     @Test
     fun `the release stubs are in the devtools package, not in the debug one that the APK audit refuses`() {
         // The first CI run failed here: the stubs were in com.reau.app.debug, and apk_audit.py refuses every class of that package in a release.
-        // The six classes sit in com.reau.app.devtools (empty stubs in a release; the audit lets through those six names and no other class of it; the Pod's two joined the four on 13/12/2026).
-        for (name in listOf("ArrowTrial", "BrandFake", "DebugTriggers", "FaultInjection", "PodArrowTrial", "PodFaultInjection")) {
+        // The seven sit in com.reau.app.devtools (empty stubs in a release; the audit lets through those seven names and no other class of it; the Pod's two joined the four on 13/12/2026, the frame counter on 28/12/2026).
+        for (name in listOf("ArrowTrial", "BrandFake", "DebugTriggers", "FaultInjection", "FpsCounter", "PodArrowTrial", "PodFaultInjection")) {
             val stub = text("$releaseDir/$name.kt")
             assertTrue("$name: ${stub.lines().first()}", stub.lines().first() == "package com.reau.app.devtools")
             assertTrue(text("$debugDir/$name.kt").lines().first() == "package com.reau.app.devtools")
@@ -69,6 +69,7 @@ class FaultInjectionAbsenceInReleaseTest {
         assertTrue(members("$debugDir/DebugTriggers.kt").containsAll(members("$releaseDir/DebugTriggers.kt")))
         assertTrue(members("$debugDir/ArrowTrial.kt").containsAll(members("$releaseDir/ArrowTrial.kt")))
         assertTrue(members("$debugDir/BrandFake.kt").containsAll(members("$releaseDir/BrandFake.kt")))
+        assertTrue(members("$debugDir/FpsCounter.kt").containsAll(members("$releaseDir/FpsCounter.kt")))
         assertTrue(members("$debugDir/PodArrowTrial.kt").containsAll(members("$releaseDir/PodArrowTrial.kt")))
         assertTrue(members("$debugDir/PodFaultInjection.kt").containsAll(members("$releaseDir/PodFaultInjection.kt")))
     }

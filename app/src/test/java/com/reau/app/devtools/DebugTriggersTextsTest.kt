@@ -33,6 +33,8 @@ class DebugTriggersTextsTest {
         "debug_pod_arrow_title", "debug_pod_arrow_sub_off", "debug_pod_arrow_sub_idle",
         "debug_brand_title", "debug_brand_sub", "debug_brand_real", "debug_brand_xiaomi", "debug_brand_realme", "debug_brand_vivo", "debug_brand_huawei",
         "debug_brand_again_title", "debug_brand_again_sub", "debug_brand_again",
+        // The phone's counter of the test card's frames (28/12/2026).
+        "fps_counter_open", "fps_counter_help", "fps_counter_waiting", "fps_counter_sooner_on", "fps_counter_sooner_off", "fps_counter_sooner_none", "fps_counter_close",
     )
 
     @Test
@@ -97,9 +99,11 @@ class DebugTriggersTextsTest {
         for (old in listOf("Fire a warning", "Dash stuck", "Phone hot", "Inject a fault", "Decoder stalls", "Encoder mute", "Calar o codificador", "Focus cycle", "Arrow test", "Previous", "Next", "Stop")) {
             assertFalse("still typed in: $old", text.contains("\"$old"))
         }
-        for (key in keys.filter { !it.startsWith("debug_brand") && !it.endsWith("_what") && it != "debug_arrow_sub_off" && it != "debug_arrow_sending" && it != "debug_arrow_unnamed" && it != "debug_arrow_hidden" }) {
+        for (key in keys.filter { !it.startsWith("fps_counter") && !it.startsWith("debug_brand") && !it.endsWith("_what") && it != "debug_arrow_sub_off" && it != "debug_arrow_sending" && it != "debug_arrow_unnamed" && it != "debug_arrow_hidden" }) {
             assertTrue("$key is not used", Regex("""R\.string\.$key(?![A-Za-z_])""").containsMatchIn(text))
         }
+        val counter = File(root, "debug/java/com/reau/app/devtools/FpsCounter.kt").readText()
+        for (key in keys.filter { it.startsWith("fps_counter") }) assertTrue("$key is not used", Regex("""R\.string\.$key(?![A-Za-z_])""").containsMatchIn(counter))
     }
 
     @Test
