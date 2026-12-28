@@ -40,7 +40,9 @@ internal class TripWriter(private val store: TripStore, private val clock: TripC
      * day, since the other clock starts again with the phone.
      */
     fun resume(boundary: TripBoundary) {
-        val last = store.ids().firstOrNull()?.let(store::entry)?.takeIf { it.readable } ?: return
+        // One from ahead of now was written while the time of day was wrong: it is not the last one, and would keep every one after it from going on.
+        val id = store.ids().firstOrNull { it <= clock.wallMs() + CLOCK_SET_MS }
+        val last = id?.let(store::entry)?.takeIf { it.readable } ?: return
         val sinceEnd = clock.wallMs() - last.endMs
         if (sinceEnd !in -CLOCK_SET_MS..TripRules.PAUSE_MS) return
         // The network may have set the time of day back by some seconds since; the points still never go back.

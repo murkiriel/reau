@@ -107,6 +107,28 @@ class TripWriterTest {
     }
 
     @Test
+    fun `a trip from ahead, of a day when the clock was wrong, does not keep the ones after it from going on`() {
+        clock.set(86_400_000)
+        files.turnOn().ride(60).turnOff()
+        clock.set(-86_400_000)
+        repeat(3) {
+            clock.pass(60_000)
+            files.turnOn().ride(60).turnOff()
+        }
+        assertEquals("the one from ahead, and one with two pauses", 2, store.entries().size)
+        assertEquals(3 * 59_000 + 2 * 61_000, store.entries().last().totals.totalMs)
+    }
+
+    @Test
+    fun `a trip that has just begun goes on with the time of day set back to before it`() {
+        files.turnOn().ride(20).turnOff()
+        clock.pass(5_000)
+        clock.set(-50_000)
+        files.turnOn().ride(20).turnOff()
+        assertEquals(1, store.entries().size)
+    }
+
+    @Test
     fun `two trips that start at the same time of day are two files`() {
         files.turnOn().ride(90).turnOff()
         val first = store.fileOf(only().id)

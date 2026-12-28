@@ -22051,5 +22051,11 @@ MUTATIONS += [
     ("trajetos fila: a leitura guardada para a saída entra fora de ordem", _TR + "TripMotion.kt", "        held.clear()\n        val marks = ArrayList<TripMark>()\n", "        val marks = ArrayList<TripMark>()\n", _TRR),
 ]
 
+# O arquivo de um dia em que o relógio do celular estava adiantado.
+MUTATIONS += [
+    ("trajetos escrita: um trajeto do futuro impede os outros de continuar", _TR + "TripWriter.kt", "store.ids().firstOrNull { it <= clock.wallMs() + CLOCK_SET_MS }", "store.ids().firstOrNull()", _TRW),
+    ("trajetos escrita: o relógio atrasado em segundos já é futuro", _TR + "TripWriter.kt", "it <= clock.wallMs() + CLOCK_SET_MS }", "it <= clock.wallMs() }", _TRW),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
