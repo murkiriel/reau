@@ -85,10 +85,16 @@ internal class TripRig(val dir: File, private val lat: Double = 10.0, private va
     fun reading(mps: Double = 15.0, errorM: Float = 5f) =
         TripFix(clock.sinceStartMs(), lat + metres / DEGREE_M, lon, errorM, mps.toFloat(), altitudeM = 100.0, altitudeErrorM = 5f)
 
-    private fun second(mps: Double, errorM: Float) {
+    /** One second more of the ride, and the reading at its end. */
+    fun passing(mps: Double = 15.0, errorM: Float = 5f): TripFix {
         clock.pass(1_000)
         metres += mps
-        if (phone.gps) recorder.take(reading(mps, errorM))
+        return reading(mps, errorM)
+    }
+
+    private fun second(mps: Double, errorM: Float) {
+        val reading = passing(mps, errorM)
+        if (phone.gps) recorder.take(reading)
         if (++seconds % 10 == 0) recorder.tick()
     }
 

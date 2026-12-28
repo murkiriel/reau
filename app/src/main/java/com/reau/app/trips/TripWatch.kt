@@ -1,9 +1,6 @@
 package com.reau.app.trips
 
 import android.content.Context
-import android.os.Handler
-import android.os.HandlerThread
-import android.os.Process
 import android.os.SystemClock
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.service.Phase
@@ -12,8 +9,6 @@ import com.reau.app.service.ProjectionService
 import com.reau.app.settings.REauSettings
 import com.reau.app.util.MonotonicClock
 import java.io.File
-import java.util.concurrent.FutureTask
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -115,7 +110,7 @@ internal object TripWatch {
     fun follow(context: Context, now: REauSettings) {
         settings = now
         val app = context.applicationContext
-        val all = runs ?: TripRuns(ProjectionService.projection, ProjectionService.startedAt, scope) { TripThread(app) }
+        val all = runs ?: TripRuns(ProjectionService.projection, ProjectionService.startedAt, scope) { open(app) }
         runs = all
         all.follow(now)
     }
@@ -152,47 +147,12 @@ internal object TripWatch {
     /** The trips kept on this phone. One for the whole app, which remembers what it has read. */
     fun store(context: Context): TripStore = kept ?: TripStore(File(context.noBackupFilesDir, FOLDER), AndroidTripPhone::offsetOf).also { kept = it }
 
-    /** The recorder on its thread. */
-    private class TripThread(context: Context) : TripRun {
-        private val thread = HandlerThread("trip-recorder", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
-        private val handler = Handler(thread.looper)
-        private val phone = AndroidTripPhone(context, thread.looper, { settings }) { recorder.take(it) }
-        private val recorder: TripRecorder = TripRecorder(store(context), phone, told) { RideDiagnostics.log(TAG, it) }
-        private val tick: Runnable = Runnable { tick() }
-        override val movedMs: Long? get() = recorder.movedMs
-
-        init {
-            handler.post(recorder::begin)
-            handler.postDelayed(tick, TripRecorder.TICK_MS)
-        }
-
-        private fun tick() {
-            recorder.tick()
-            handler.postDelayed(tick, TripRecorder.TICK_MS)
-        }
-
-        override fun look() {
-            handler.post(recorder::look)
-        }
-
-        override fun erase(id: Long?): Boolean? {
-            val done = FutureTask { recorder.erase(id) }
-            if (handler.post(done)) return runCatching { done.get(END_MS, TimeUnit.MILLISECONDS) }.getOrDefault(false)
-            // It is ending: what it still writes comes before the erasing.
-            thread.join(END_MS)
-            return null
-        }
-
-        override fun end() {
-            handler.removeCallbacks(tick)
-            handler.post(recorder::end)
-            thread.quitSafely()
-            thread.join(END_MS)
-        }
-
-        private companion object {
-            /** Closing or erasing a trip takes some milliseconds; a disk that hangs holds back only the next recording, or the page, and only this long. */
-            const val END_MS = 5_000L
-        }
+    /** Opens one recording: the readings of the GPS go from the phone to the recorder on the thread that does all the rest of it. */
+    private fun open(context: Context): TripRun {
+        val turns = HandlerTurns()
+        lateinit var recorder: TripRecorder
+        val phone = AndroidTripPhone(context, turns.looper, { settings }) { recorder.take(it) }
+        recorder = TripRecorder(store(context), phone, told) { RideDiagnostics.log(TAG, it) }
+        return TripThread(turns, recorder)
     }
 }

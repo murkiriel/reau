@@ -47,7 +47,7 @@ internal class AndroidTripPhone(
     private val settings: () -> REauSettings,
     private val heard: (TripFix) -> Unit,
 ) : TripPhone {
-    private val manager: LocationManager? = context.getSystemService(LocationManager::class.java)
+    private val manager = managerOf(context)
 
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) = heard(fixOf(location))
@@ -95,6 +95,8 @@ internal class AndroidTripPhone(
 
         fun offsetOf(wallMs: Long): Int = TimeZone.getDefault().getOffset(wallMs) / MS_PER_MINUTE
 
+        private fun managerOf(context: Context) = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+
         fun freeBytesOf(context: Context): Long = StatFs(context.noBackupFilesDir.path).availableBytes
 
         fun factsOf(context: Context, settings: REauSettings): TripFacts {
@@ -107,7 +109,7 @@ internal class AndroidTripPhone(
                     granted(Manifest.permission.ACCESS_COARSE_LOCATION) -> PlaceAccess.APPROXIMATE
                     else -> PlaceAccess.NONE
                 },
-                phoneLocation = context.getSystemService(LocationManager::class.java)?.isLocationEnabled != false,
+                phoneLocation = managerOf(context)?.isLocationEnabled != false,
                 serviceLocates = ProjectionService.acceptedTypes and ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION != 0,
             ).with(ProjectionService.projection.value)
         }

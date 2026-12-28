@@ -1,0 +1,121 @@
+package com.reau.app.trips
+
+import com.reau.app.service.Phase
+import com.reau.app.service.Projection
+import com.reau.app.settings.REauSettings
+import com.reau.app.util.MonotonicClock
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** What the page asks of the trips, with a recording under way and with none. */
+class TripWatchTest {
+    /** A recording that says what it was asked. [erased]: what it answers to an erasing. */
+    private class Run(var erased: Boolean? = true) : TripRun {
+        val asked = ArrayList<String>()
+        val threads = ArrayList<Thread>()
+        override var movedMs: Long? = null
+
+        override fun look() {
+            asked += "look"
+            threads += Thread.currentThread()
+        }
+
+        override fun erase(id: Long?): Boolean? {
+            asked += "erase $id"
+            threads += Thread.currentThread()
+            return erased
+        }
+
+        override fun end() = Unit
+    }
+
+    @get:Rule val tmp = TemporaryFolder()
+    private lateinit var android: TestAndroid
+    private val files by lazy { listOf(1L, 2L, 3L).map(TripWatch.store(android.context)::fileOf) }
+
+    @Before
+    fun setUp() {
+        android = TestAndroid(tmp.root)
+        android.ofWatch("settings", REauSettings(tripHistory = true, useLocation = true))
+        for (file in files) file.apply { parentFile!!.mkdirs() }.writeBytes(ByteArray(9))
+    }
+
+    @After
+    fun tearDown() = android.forget()
+
+    private fun record(): Run {
+        val run = Run()
+        val runs = TripRuns(MutableStateFlow(Projection(Phase.RUNNING)), MutableStateFlow(1L), CoroutineScope(Dispatchers.Unconfined)) { run }
+        runs.follow(REauSettings(tripHistory = true), debugBuild = true)
+        android.ofWatch("runs", runs)
+        return run
+    }
+
+    @Test
+    fun `with no recording the page looks at the phone by itself`() = runBlocking {
+        TripWatch.look(android.context)
+        // The room is asked of Android too, and the test's has none.
+        assertEquals(TripHindrance.NO_ROOM, TripWatch.status.value.hindrance)
+        android.granted.clear()
+        TripWatch.look(android.context)
+        assertEquals(TripHindrance.NO_PERMISSION, TripWatch.status.value.hindrance)
+        assertNull("nobody records, so nobody knows of the bike", TripWatch.movedMs())
+    }
+
+    @Test
+    fun `with no recording the page erases the files by itself, and the list is told`() = runBlocking {
+        assertEquals("a folder that Android copies nowhere", File(tmp.root, "trips"), files[0].parentFile)
+        assertSame("one store for the app, or each screen would open every file again", TripWatch.store(android.context), TripWatch.store(android.context))
+        assertTrue(TripWatch.erase(android.context, 2))
+        assertEquals(listOf(true, false, true), files.map { it.exists() })
+        assertEquals(1, TripWatch.status.value.changes)
+        assertTrue(TripWatch.erase(android.context, null))
+        assertEquals(listOf(false, false, false), files.map { it.exists() })
+        assertEquals(2, TripWatch.status.value.changes)
+    }
+
+    @Test
+    fun `the recording under way looks and erases itself, and nobody else touches its files`() = runBlocking {
+        val run = record()
+        android.granted.clear()
+        TripWatch.look(android.context)
+        assertNull("it is the recording that says what is in the way", TripWatch.status.value.hindrance)
+        assertTrue(TripWatch.erase(android.context, 2))
+        run.erased = false
+        assertFalse("a file that would not go", TripWatch.erase(android.context, null))
+        assertEquals(listOf("look", "erase 2", "erase null"), run.asked)
+        assertEquals(listOf(true, true, true), files.map { it.exists() })
+        for (thread in run.threads) assertNotSame("it waits for a disk", Thread.currentThread(), thread)
+    }
+
+    @Test
+    fun `a recording that was over already leaves the erasing to the page`() = runBlocking {
+        record().erased = null
+        assertTrue(TripWatch.erase(android.context, 2))
+        assertEquals(listOf(true, false, true), files.map { it.exists() })
+    }
+
+    @Test
+    fun `when the bike last moved is told on the clock of who asks`() {
+        val run = record()
+        assertNull(TripWatch.movedMs())
+        // The test's Android stands at 0: moved 5 s before it.
+        run.movedMs = -5_000
+        val now = MonotonicClock.nowMs()
+        assertTrue(checkNotNull(TripWatch.movedMs()) in now - 5_000..now + 55_000)
+    }
+}

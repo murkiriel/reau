@@ -21841,6 +21841,9 @@ MUTATIONS += [
 _TRC = ["TripRecorderTest"]
 _TRU = ["TripRunsTest"]
 _TRP = ["TripPhoneIsWiredTest"]
+_TCA = ["AndroidTripPhoneTest"]
+_TCL = ["TripThreadTest"]
+_TCO = ["TripWatchTest"]
 _TRL = ["TripLeakTest"]
 _TRA = ["TripHistorySettingTest"]
 MUTATIONS += [
@@ -21886,11 +21889,11 @@ MUTATIONS += [
     ("trajetos chave: a mudança não chega ao gravador", MAIN + "MainActivity.kt", "; com.reau.app.trips.TripWatch.follow(this, it)", "", _TRA),
     ("trajetos chave: o app aberto não acompanha a projeção", MAIN + "REauApp.kt",
      "        if (settings.tripHistoryInUse()) com.reau.app.trips.TripWatch.follow(this, settings)\n", "", _TRA),
-    ("trajetos celular: a leitura datada pela hora do dia", _TR + "TripPhone.kt", "location.elapsedRealtimeNanos / NS_PER_MS", "location.time", _TRP),
-    ("trajetos celular: o GPS não é devolvido", _TR + "TripPhone.kt", "        runCatching { manager?.removeUpdates(listener) }\n", "", _TRP),
+    ("trajetos celular: a leitura datada pela hora do dia", _TR + "TripPhone.kt", "location.elapsedRealtimeNanos / NS_PER_MS", "location.time", _TCA),
+    ("trajetos celular: o GPS não é devolvido", _TR + "TripPhone.kt", "        runCatching { manager?.removeUpdates(listener) }\n", "", _TCA),
     ("trajetos celular: o serviço sem o tipo localização passa", _TR + "TripPhone.kt",
-     "                serviceLocates = ProjectionService.acceptedTypes and ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION != 0,\n", "", _TRP),
-    ("trajetos celular: a gravação seguinte não espera o arquivo", _TR + "TripWatch.kt", "            thread.quitSafely()\n            thread.join(END_MS)\n", "            thread.quitSafely()\n", _TRP),
+     "                serviceLocates = ProjectionService.acceptedTypes and ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION != 0,\n", "", _TCA),
+    ("trajetos celular: a gravação seguinte não espera o arquivo", _TR + "TripThread.kt", "        thread.quitSafely()\n        thread.join(waitMs)\n", "        thread.quitSafely()\n", _TRP),
     ("trajetos vazamento: a mensagem do erro vai ao registro", _TR + "TripRecorder.kt", "rest(it.javaClass.simpleName)", "rest(it.toString())", _TRL),
     ("trajetos vazamento: o registro diz qual trajeto", _TR + "TripRecorder.kt", "log(\"the GPS is off\")", "log(\"the GPS is off ${writer.current}\")", _TRL),
     ("trajetos vazamento: o texto do estado tem o início do trajeto", _TR + "TripRecorder.kt",
@@ -21914,7 +21917,7 @@ MUTATIONS += [
     ("trajetos Pod sem rota: o serviço não pergunta pela moto", MAIN + "service/ProjectionService.kt", "com.reau.app.trips.TripWatch.movedMs())", "null)", _TPO),
     ("trajetos Pod sem rota: a moto andando segura também a tela", MAIN + "service/ProjectionService.kt",
      "if (state.podMode) PodRiderSigns.shared.look(this) else null)", "if (state.podMode) com.reau.app.trips.TripWatch.movedMs() else null)", _TPO),
-    ("trajetos Pod sem rota: a hora da moto vem no outro relógio", _TR + "TripWatch.kt", "MonotonicClock.nowMs() - (SystemClock.elapsedRealtime() - it)", "it", _TRP),
+    ("trajetos Pod sem rota: a hora da moto vem no outro relógio", _TR + "TripWatch.kt", "MonotonicClock.nowMs() - (SystemClock.elapsedRealtime() - it)", "it", _TCO),
     ("trajetos Pod sem rota: o GPS oscilando na moto parada segura o REau", _TR + "TripMotion.kt", "TripGeo.meters(it, fix) >= TripRules.AROUND_M", "true", _TRC),
     ("trajetos Pod sem rota: o chão conta de onde a moto passou, e não de onde parou", _TR + "TripMotion.kt", "if (far || parked || from == null) from = fix", "if (far || from == null) from = fix", _TRC),
 ]
@@ -21950,8 +21953,8 @@ MUTATIONS += [
     ("trajetos atalho: gravando, mostra a contagem", _TRI + "TripLook.kt", "        status.current != null -> R.string.trips_state_moving\n", "", _TRK),
     ("trajetos tela: a economia de bateria acusa o Android que poupa o REau", _TRI + "TripLook.kt", "mode in SAVER_STOPS", "mode != PowerManager.LOCATION_MODE_NO_CHANGE", _TRK),
     ("trajetos tela: a gravação em curso perde o que ela diz", _TR + "TripRecorder.kt", "if (moment == TripMoment.OFF) copy(hindrance = TripGpsRule.hindrance(facts)) else this", "copy(hindrance = TripGpsRule.hindrance(facts))", _TRG),
-    ("trajetos tela: com o REau desligado nada é olhado", _TR + "TripWatch.kt", "        told.update { it.seenOff(facts) }\n", "", _TRP),
-    ("trajetos tela: a página decide no lugar da gravação", _TR + "TripWatch.kt", "runs?.run?.look() ?: seeOff(context)", "seeOff(context)", _TRP),
+    ("trajetos tela: com o REau desligado nada é olhado", _TR + "TripWatch.kt", "        told.update { it.seenOff(facts) }\n", "", _TCO),
+    ("trajetos tela: a página decide no lugar da gravação", _TR + "TripWatch.kt", "runs?.run?.look() ?: seeOff(context)", "seeOff(context)", _TCO),
     ("trajetos tela: a página lê os arquivos na hora de desenhar", _TRI + "TripsScreen.kt", "{ value = withContext(Dispatchers.IO) { store.entries() to store.bytes() } }", "{ value = store.entries() to store.bytes() }", _TRJ),
     ("trajetos tela: a lista não acompanha os arquivos", _TRI + "TripsScreen.kt", "(null, status.changes) {", "(null) {", _TRJ),
     ("trajetos tela: a permissão dada só aparece ao reabrir", _TRI + "TripsScreen.kt", "LaunchedEffect(focused, ", "LaunchedEffect(", _TRJ),
@@ -22000,10 +22003,10 @@ MUTATIONS += [
     ("trajetos detalhe: a lista volta ao começo", _TRI + "TripsScreen.kt", "val list = rememberLazyListState()", "val list = androidx.compose.runtime.key(open) { rememberLazyListState() }", _TRJ),
     ("trajetos apagar: um que não sai segura os outros", _TR + "TripStore.kt", "ids().map(::erase).all { it }", "ids().all(::erase)", _TRT),
     ("trajetos apagar: diz que apagou sem ter apagado", _TR + "TripRecorder.kt", "        return gone\n", "        return gone || true\n", _TRC),
-    ("trajetos apagar: a página não espera o gravador", _TR + "TripWatch.kt",
-     "return runCatching { done.get(END_MS, TimeUnit.MILLISECONDS) }.getOrDefault(false)", "return true", _TRP),
-    ("trajetos apagar: a página mexe no arquivo do gravador", _TR + "TripWatch.kt", "runs?.run?.erase(id) ?: eraseOff(store(context), id)", "eraseOff(store(context), id)", _TRP),
-    ("trajetos apagar: a lista não sabe que mudou", _TR + "TripWatch.kt", "        told.update { it.copy(changes = it.changes + 1) }\n", "", _TRP),
+    ("trajetos apagar: a página não espera o gravador", _TR + "TripThread.kt",
+     "return runCatching { done.get(END_MS, TimeUnit.MILLISECONDS) }.getOrDefault(false)", "return true", _TCL),
+    ("trajetos apagar: a página mexe no arquivo do gravador", _TR + "TripWatch.kt", "runs?.run?.erase(id) ?: eraseOff(store(context), id)", "eraseOff(store(context), id)", _TCO),
+    ("trajetos apagar: a lista não sabe que mudou", _TR + "TripWatch.kt", "        told.update { it.copy(changes = it.changes + 1) }\n", "", _TCO),
     ("trajetos apagar: o botão apaga sem perguntar", _TRI + "TripErasing.kt", "danger = true) { asking = true }", "danger = true) { onErase() }", _TRJ),
     ("trajetos apagar: tocar fora da pergunta apaga", _TRI + "TripErasing.kt", "onDismissRequest = onCancel,", "onDismissRequest = onErase,", _TRJ),
     ("trajetos apagar: a tela diz apagado e o trajeto continua lá", _TRI + "TripsScreen.kt", "if (TripWatch.erase(context, id)) snackbar", "TripWatch.erase(context, id); snackbar", _TRJ),
@@ -22055,6 +22058,29 @@ MUTATIONS += [
 MUTATIONS += [
     ("trajetos escrita: um trajeto do futuro impede os outros de continuar", _TR + "TripWriter.kt", "store.ids().firstOrNull { it <= clock.wallMs() + CLOCK_SET_MS }", "store.ids().firstOrNull()", _TRW),
     ("trajetos escrita: o relógio atrasado em segundos já é futuro", _TR + "TripWriter.kt", "it <= clock.wallMs() + CLOCK_SET_MS }", "it <= clock.wallMs() }", _TRW),
+]
+
+# Revisão, item 7: a linha do gravador e o lado Android rodam nos testes, em vez de serem comparados pelo texto.
+MUTATIONS += [
+    ("trajetos linha: o gravador olha em volta uma vez só", _TR + "TripThread.kt", "        recorder.tick()\n        turns.put(periodMs, ::tick)\n", "        recorder.tick()\n", _TCL),
+    ("trajetos linha: Desligar volta com o trajeto ainda aberto", _TR + "TripThread.kt", "        turns.put { recorder.end() }\n        turns.close(END_MS)\n", "        turns.put { recorder.end() }\n", _TCL),
+    ("trajetos linha: a gravação acaba sem fechar o trajeto", _TR + "TripThread.kt", "        turns.put { recorder.end() }\n", "", _TCL),
+    ("trajetos linha: apagar é feito na linha de quem pede", _TR + "TripThread.kt", "if (turns.put { done.run() })", "if (turns.put { }.also { done.run() })", _TCL),
+    ("trajetos linha: apagar não espera o que a gravação ainda escreve", _TR + "TripThread.kt", "        turns.close(END_MS)\n        return null\n", "        return null\n", _TCL),
+    ("trajetos linha: a gravação acabada diz que apagou", _TR + "TripThread.kt", "        turns.close(END_MS)\n        return null\n", "        turns.close(END_MS)\n        return true\n", _TCL),
+    ("trajetos celular: o lugar vem da rede, e não do GPS", _TR + "TripPhone.kt", "LocationManager.GPS_PROVIDER", "LocationManager.NETWORK_PROVIDER", _TCA),
+    ("trajetos celular: as leituras chegam na linha de quem abriu", _TR + "TripPhone.kt", "0f, listener, looper)", "0f, listener, null)", _TCA),
+    ("trajetos celular: o Android que nega o GPS derruba a gravação", _TR + "TripPhone.kt",
+     "override fun startGps(): Boolean = runCatching {\n        checkNotNull(manager).requestLocationUpdates(LocationManager.GPS_PROVIDER, PERIOD_MS, 0f, listener, looper)\n    }.isSuccess",
+     "override fun startGps(): Boolean {\n        checkNotNull(manager).requestLocationUpdates(LocationManager.GPS_PROVIDER, PERIOD_MS, 0f, listener, looper)\n        return true\n    }", _TCA),
+    ("trajetos celular: a velocidade que ninguém mediu vira zero", _TR + "TripPhone.kt", "if (location.hasSpeed()) location.speed else null", "location.speed", _TCA),
+    ("trajetos celular: a localização aproximada passa por precisa", _TR + "TripPhone.kt",
+     "granted(Manifest.permission.ACCESS_COARSE_LOCATION) -> PlaceAccess.APPROXIMATE", "granted(Manifest.permission.ACCESS_COARSE_LOCATION) -> PlaceAccess.PRECISE", _TCA),
+    ("trajetos celular: a localização desligada no celular não é vista", _TR + "TripPhone.kt",
+     "                phoneLocation = managerOf(context)?.isLocationEnabled != false,\n", "", _TCA),
+    ("trajetos celular: o sinal do piloto vem no outro relógio", _TR + "TripPhone.kt", "?.let { sinceStartMs() - (MonotonicClock.nowMs() - it) }", "", _TCA),
+    ("trajetos celular: olhar o sinal do piloto conta como um sinal", _TR + "TripPhone.kt", "PodRiderSigns.shared.look(onCall = false)", "PodRiderSigns.shared.look(onCall = true)", _TCA),
+    ("trajetos observador: cada tela abre a sua lista de arquivos", _TR + "TripWatch.kt", "::offsetOf).also { kept = it }", "::offsetOf)", _TCO),
 ]
 
 if __name__ == "__main__":
