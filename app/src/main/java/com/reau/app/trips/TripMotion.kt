@@ -1,0 +1,97 @@
+package com.reau.app.trips
+
+/**
+ * Whether the bike moves, one reading of the GPS after another, and what of the readings makes a trip: the ones to refuse, the start and the stop (each dated from its first reading), and a place that
+ * changes all at once. One for each time the rider turns REau on; not thread safe, it lives on the recorder's thread.
+ */
+internal class TripMotion {
+    var moving = false
+        private set
+
+    /** The last good reading, which the next is compared with. */
+    var last: TripFix? = null
+        private set
+
+    /** A reading too far from [last] to be true. Alone it is an error of the GPS; when the next one agrees with it, the place did change. */
+    private var elsewhere: TripFix? = null
+
+    /** The readings that may be the beginning of a start or of a stop, until there are enough of them to say. */
+    private val held = ArrayList<TripFix>()
+
+    /** The place changed all at once while the bike stood: its next movement is a [TripKind.JUMP]. */
+    private var displaced = false
+
+    /** What [fix], arriving at [nowMs], adds: nothing, itself, or also the ones held before it. */
+    fun take(fix: TripFix, nowMs: Long): List<TripMark> {
+        val before = last
+        return when {
+            !TripRules.isGood(fix, nowMs) || before != null && fix.atMs <= before.atMs -> emptyList()
+            before != null && TripRules.isImpossible(before, fix) -> seenElsewhere(fix)
+            else -> follow(before, fix)
+        }
+    }
+
+    /** The recording ends here: a stop that was beginning is one. */
+    fun end(): List<TripMark> {
+        val stop = if (moving) held.firstOrNull()?.let { TripMark(TripKind.STOP, it) } else null
+        moving = false
+        held.clear()
+        return listOfNotNull(stop)
+    }
+
+    private fun follow(before: TripFix?, fix: TripFix): List<TripMark> {
+        elsewhere = null
+        last = fix
+        val gap = before != null && fix.atMs - before.atMs > TripRules.LOST_MS
+        val speed = TripRules.speedOf(fix) ?: before?.takeIf { !gap }?.let { speedBetween(it, fix) }
+        return if (moving) whileMoving(fix, speed, gap) else whileStanding(fix, speed, gap)
+    }
+
+    private fun whileMoving(fix: TripFix, speed: Float?, gap: Boolean): List<TripMark> {
+        // What was held before a stretch with no GPS was no stop: too few readings.
+        val marks = if (gap) released(TripKind.MOVE) else ArrayList()
+        if (speed == null || speed >= TripRules.STOP_MPS) {
+            marks += released(TripKind.MOVE)
+            marks += TripMark(TripKind.MOVE, fix)
+            return marks
+        }
+        held += fix
+        if (held.size >= TripRules.STOP_READINGS) marks += end()
+        return marks
+    }
+
+    private fun whileStanding(fix: TripFix, speed: Float?, gap: Boolean): List<TripMark> {
+        val fast = speed != null && speed > TripRules.GO_MPS
+        if (gap || !fast) held.clear()
+        if (fast) held += fix
+        if (held.size < TripRules.GO_READINGS) return emptyList()
+        moving = true
+        val first = if (displaced) TripKind.JUMP else TripKind.MOVE
+        displaced = false
+        return released(first)
+    }
+
+    private fun seenElsewhere(fix: TripFix): List<TripMark> {
+        val agrees = elsewhere?.let { !TripRules.isImpossible(it, fix) } ?: false
+        elsewhere = fix
+        return if (agrees) placeChanged(fix) else emptyList()
+    }
+
+    private fun placeChanged(fix: TripFix): List<TripMark> {
+        elsewhere = null
+        last = fix
+        if (moving) return released(TripKind.MOVE).apply { add(TripMark(TripKind.JUMP, fix)) }
+        held.clear()
+        displaced = true
+        return emptyList()
+    }
+
+    /** The readings held, as movement after all; the first of them is [first]. */
+    private fun released(first: TripKind): ArrayList<TripMark> {
+        val marks = held.mapIndexedTo(ArrayList()) { i, fix -> TripMark(if (i == 0) first else TripKind.MOVE, fix) }
+        held.clear()
+        return marks
+    }
+
+    private fun speedBetween(from: TripFix, to: TripFix): Float = (TripGeo.meters(from, to) / ((to.atMs - from.atMs) / 1000.0)).toFloat()
+}

@@ -1,0 +1,164 @@
+package com.reau.app.trips
+
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/** What the time between two points of a trip was, for the totals ([TripSum]) and for the drawing. */
+internal enum class TripStretch {
+    MOVING,
+    STANDING,
+
+    /** With no GPS (a tunnel, REau off for a moment) and the bike elsewhere afterwards: the way it took is not known. */
+    LOST,
+    ;
+
+    companion object {
+        fun between(from: TripPoint, to: TripPoint): TripStretch {
+            val ms = to.tMs - from.tMs
+            val stopped = from.kind == TripKind.STOP
+            return when {
+                to.kind == TripKind.JUMP -> if (stopped) STANDING else LOST
+                !stopped && ms <= TripRules.LOST_MS -> MOVING
+                isAround(TripGeo.meters(from, to), ms, stopped) -> STANDING
+                else -> LOST
+            }
+        }
+
+        /** Found where it was last seen, the bike stood there; when it was moving then, only if it did not get [meters] away at the pace of a ride. */
+        private fun isAround(meters: Double, ms: Int, stopped: Boolean): Boolean =
+            meters <= TripRules.AROUND_M && (stopped || meters <= ms / 1000.0 * TripRules.STOP_MPS)
+    }
+}
+
+/**
+ * The numbers of a trip. [totalMs] is always [movingMs] + [standingMs] + [lostMs]. [movingMeters] is the distance made in [movingMs], for the average while moving: [meters] also has the straight lines over
+ * the short stretches with no GPS. [topCms] is 0 when no speed was seen twice, and [climbM] is null when the phone gave no altitude for most of the way.
+ */
+internal data class TripTotals(
+    val meters: Int = 0,
+    val movingMeters: Int = 0,
+    val movingMs: Int = 0,
+    val standingMs: Int = 0,
+    val lostMs: Int = 0,
+    val topCms: Int = 0,
+    val climbM: Int? = null,
+) {
+    val totalMs: Int get() = movingMs + standingMs + lostMs
+}
+
+/** Adds up a trip point by point, the same way while it is recorded and when its file is read again. */
+internal class TripSum {
+    /** The last point added, or null while there is none. */
+    var last: TripPoint? = null
+        private set
+
+    /** The point the next step of the distance counts from ([TripRules.STEP_M]). */
+    private var step: TripPoint? = null
+    private var meters = 0.0
+    private var movingMeters = 0.0
+    private var movingMs = 0
+    private var standingMs = 0
+    private var lostMs = 0
+    private var topCms = 0
+    private val climb = TripClimb()
+
+    fun add(point: TripPoint) {
+        val from = last
+        when {
+            // A trip begins with a movement; only a damaged file says otherwise.
+            from == null -> if (point.kind == TripKind.STOP) return
+            point.tMs < from.tMs || point.kind == TripKind.STOP && from.kind == TripKind.STOP -> return
+            else -> between(from, point)
+        }
+        if (from == null) step = point
+        climb.add(point)
+        last = point
+    }
+
+    val totals: TripTotals
+        get() = TripTotals(meters.roundToInt(), movingMeters.roundToInt(), movingMs, standingMs, lostMs, topCms, climb.meters)
+
+    private fun between(from: TripPoint, to: TripPoint) {
+        val ms = to.tMs - from.tMs
+        val stretch = TripStretch.between(from, to)
+        when (stretch) {
+            TripStretch.MOVING -> movingMs += ms
+            TripStretch.STANDING -> standingMs += ms
+            TripStretch.LOST -> lostMs += ms
+        }
+        if (stretch == TripStretch.MOVING && ms <= TripRules.PAIR_MS) topCms = max(topCms, min(from.speedCms ?: 0, to.speedCms ?: 0))
+        if (stretch != TripStretch.MOVING) climb.pause(placeKnown = to.kind != TripKind.JUMP)
+        distance(to, ms, stretch)
+    }
+
+    private fun distance(to: TripPoint, ms: Int, stretch: TripStretch) {
+        val moved = step?.let { TripGeo.meters(it, to) } ?: 0.0
+        val far = moved >= TripRules.STEP_M
+        val counts = to.kind != TripKind.JUMP && far && (stretch == TripStretch.MOVING || ms <= TripRules.COUNTED_GAP_MS)
+        if (counts) meters += moved
+        if (counts && stretch == TripStretch.MOVING) movingMeters += moved
+        // A step too short waits for the next point; after anything but a movement the count starts again from here.
+        if (far || stretch != TripStretch.MOVING) step = to
+    }
+}
+
+/**
+ * The metres climbed. The phone's altitude wavers by some metres all the time, so it is smoothed, and a climb counts, whole from its valley to its peak, only once it is [LEAST_M] high; it ends when the road is as much
+ * below the peak. On a flat road this adds from 0 to about 30 m in an hour (made-up noise), so the page calls the number approximate. Only differences are used: the altitude itself is over a
+ * model of the Earth, not over the sea, and may be tens of metres off.
+ */
+private class TripClimb {
+    private var points = 0
+    private var known = 0
+    private var smooth = 0.0
+
+    /** How many altitudes [smooth] has; it says nothing until there are [SMOOTH] of them, since the first ones after a silence are the worst. */
+    private var taken = 0
+    private var done = 0.0
+    private var valley: Double? = null
+    private var peak = 0.0
+    private var climbing = false
+
+    val meters: Int? get() = if (known * 2 < points || known == 0) null else (done + current()).roundToInt()
+
+    fun add(point: TripPoint) {
+        points++
+        val altitude = (point.altitudeHalfM ?: return) / 2.0
+        known++
+        taken++
+        smooth += (altitude - smooth) * max(1.0 / taken, 1.0 / SMOOTH)
+        if (taken < SMOOTH) return
+        val low = valley
+        when {
+            low == null -> valley = smooth
+            climbing && smooth > peak -> peak = smooth
+            climbing && peak - smooth >= LEAST_M -> endClimb(from = smooth)
+            !climbing && smooth < low -> valley = smooth
+            !climbing && smooth - low >= LEAST_M -> {
+                climbing = true
+                peak = smooth
+            }
+        }
+    }
+
+    /** The readings were not in a row: the smoothing starts again, and with the place not known so does the climb. */
+    fun pause(placeKnown: Boolean) {
+        taken = 0
+        smooth = 0.0
+        if (!placeKnown) endClimb(from = null)
+    }
+
+    private fun endClimb(from: Double?) {
+        done += current()
+        climbing = false
+        valley = from
+    }
+
+    private fun current(): Double = if (climbing) peak - (valley ?: peak) else 0.0
+
+    private companion object {
+        const val LEAST_M = 15.0
+        const val SMOOTH = 10
+    }
+}
