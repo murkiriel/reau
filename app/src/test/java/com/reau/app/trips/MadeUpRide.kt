@@ -91,9 +91,9 @@ internal class ListBook : TripBook {
     companion object {
         /** The trips that [fixes] make with the panel connected all along, each reading arriving at once. */
         fun of(fixes: List<TripFix>): ListBook = ListBook().also { book ->
-            val boundary = TripBoundary(book).apply { connected() }
+            val boundary = TripBoundary(book).apply { connected(MadeUpRide.START_MS) }
             val motion = TripMotion()
-            for (fix in fixes) boundary.take(motion.take(fix, nowMs = fix.atMs))
+            for (fix in fixes) boundary.take(motion.take(fix, nowMs = fix.atMs, TripPanel.HERE))
             boundary.take(motion.end())
         }
     }

@@ -21,13 +21,13 @@ internal class TripMotion {
     /** The place changed all at once while the bike stood: its next movement is a [TripKind.JUMP]. */
     private var displaced = false
 
-    /** What [fix], arriving at [nowMs], adds: nothing, itself, or also the ones held before it. */
-    fun take(fix: TripFix, nowMs: Long): List<TripMark> {
+    /** What [fix], arriving at [nowMs] with the [panel] saying so, adds: nothing, itself, or also the ones held before it. */
+    fun take(fix: TripFix, nowMs: Long, panel: TripPanel): List<TripMark> {
         val before = last
         return when {
             !TripRules.isGood(fix, nowMs) || before != null && fix.atMs <= before.atMs -> emptyList()
             before != null && TripRules.isImpossible(before, fix) -> seenElsewhere(fix)
-            else -> follow(before, fix)
+            else -> follow(before, fix, panel)
         }
     }
 
@@ -39,12 +39,14 @@ internal class TripMotion {
         return listOfNotNull(stop)
     }
 
-    private fun follow(before: TripFix?, fix: TripFix): List<TripMark> {
+    private fun follow(before: TripFix?, fix: TripFix, panel: TripPanel): List<TripMark> {
         elsewhere = null
         last = fix
         val gap = before != null && fix.atMs - before.atMs > TripRules.LOST_MS
         val speed = TripRules.speedOf(fix) ?: before?.takeIf { !gap }?.let { speedBetween(it, fix) }
-        return if (moving) whileMoving(fix, speed, gap) else whileStanding(fix, speed, gap)
+        // Under the ground a bike stops unseen, and with its panel gone too the walk out would go on as the ride: it has to start again, which one that only went through a tunnel does at once.
+        val stop = if (gap && panel == TripPanel.GONE) end() else emptyList()
+        return stop + if (moving) whileMoving(fix, speed, gap) else whileStanding(fix, speed, gap)
     }
 
     private fun whileMoving(fix: TripFix, speed: Float?, gap: Boolean): List<TripMark> {

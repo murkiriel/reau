@@ -36,13 +36,13 @@ internal class FakeClock(private var bootMs: Long = MadeUpRide.START_MS, private
 internal class TripFiles(val dir: File, val clock: FakeClock = FakeClock()) {
     val store = TripStore(dir) { clock.offset }
     var writer = TripWriter(store, clock)
-    var boundary = TripBoundary(writer).apply { connected() }
+    var boundary = TripBoundary(writer).apply { connected(clock.sinceStartMs()) }
     private var motion = TripMotion()
 
     /** REau is turned on (again): nothing of before is in the memory. */
     fun turnOn() = apply {
         writer = TripWriter(store, clock)
-        boundary = TripBoundary(writer).apply { connected() }
+        boundary = TripBoundary(writer).apply { connected(clock.sinceStartMs()) }
         motion = TripMotion()
         writer.resume(boundary)
         writer.settle()
@@ -58,7 +58,7 @@ internal class TripFiles(val dir: File, val clock: FakeClock = FakeClock()) {
         repeat(seconds) {
             clock.pass(1_000)
             metres += 15
-            boundary.take(motion.take(TripFix(clock.sinceStartMs(), 10 + metres / 111_195.0, 20.0, 5f, 15f, 100.0, 5f), clock.sinceStartMs()))
+            boundary.take(motion.take(TripFix(clock.sinceStartMs(), 10 + metres / 111_195.0, 20.0, 5f, 15f, 100.0, 5f), clock.sinceStartMs(), TripPanel.HERE))
         }
     }
 

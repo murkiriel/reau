@@ -31,6 +31,28 @@ internal enum class TripHindrance {
     TURN_ON_AGAIN,
 }
 
+/** What the dash or the Pod says of the phone being with the bike. */
+internal enum class TripPanel {
+    /** It is connected. */
+    HERE,
+
+    /** Nothing: it is yet to connect since Ligar, or it is a Pod on its clock. */
+    SILENT,
+
+    /** It was connected and is not: the bike was switched off, or the link alone fell. */
+    GONE,
+    ;
+
+    companion object {
+        /** By the [facts] of now, and by whether it was [seen] connected since Ligar. */
+        fun of(facts: TripFacts, seen: Boolean): TripPanel = when {
+            facts.linked -> HERE
+            seen && !facts.podOnClock -> GONE
+            else -> SILENT
+        }
+    }
+}
+
 /** What decides whether the GPS is listened to for the trips, each read where it lives: the settings, the phone and the projection. */
 internal data class TripFacts(
     /** "Gravar os trajetos", in a build that has it. */
@@ -57,8 +79,8 @@ internal data class TripFacts(
 }
 
 /**
- * When the GPS is on for the trips: while REau projects with the dash or the Pod connected, and, with them gone, while the bike moves and for a while more. Otherwise it is off, and so it is with the switch
- * off, in a release, or with anything of [TripHindrance] in the way.
+ * When the GPS is on for the trips: while REau projects with the dash or the Pod connected, and, with them gone, while the bike moves and for a while more (not while something moves that may not be the bike:
+ * [TripBoundary]). Otherwise it is off, and so it is with the switch off, in a release, or with anything of [TripHindrance] in the way.
  */
 internal object TripGpsRule {
     /** How long the GPS stays on with the panel gone and the bike standing, and after Ligar for a panel that does not come. */

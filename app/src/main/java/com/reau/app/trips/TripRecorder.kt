@@ -9,7 +9,7 @@ internal enum class TripMoment {
     /** REau is off, or the trips are not wanted. */
     OFF,
 
-    /** The dash or the Pod is still to connect, or has been gone for so long, with the bike standing, that the GPS was let go. */
+    /** The dash or the Pod is still to connect, or has been gone for so long, with the bike standing, that what moves now may be something else. */
     WAITING,
 
     /** The GPS says nothing that can be used. */
@@ -58,13 +58,14 @@ internal class TripRecorder(
     private val motion = TripMotion()
     private val room = TripRoom(phone::freeBytes)
 
-    /** The last sign of a ride: Ligar, the panel connected, the bike moving, and with the Pod whatever says that the rider is there. */
+    /** The last sign of a ride: Ligar, the panel connected, the bike moving (not what may be something else), and with the Pod whatever says that the rider is there. */
     private var signMs = phone.sinceStartMs()
 
     /** When the last reading that could be used came, since the GPS was asked for. */
     private var heardMs: Long? = null
     private var listening = false
     private var panelSeen = false
+    private var panel = TripPanel.SILENT
     private var hindrance: TripHindrance? = null
     private var restUntilMs: Long? = null
     private var ended = false
@@ -88,9 +89,10 @@ internal class TripRecorder(
         val facts = phone.facts().copy(room = room.look())
         if (facts.linked) {
             panelSeen = true
-            boundary.connected()
             signMs = now
         }
+        panel = TripPanel.of(facts, panelSeen)
+        heed(now)
         phone.riderSignMs()?.let { signMs = maxOf(signMs, it) }
         val before = hindrance
         hindrance = TripGpsRule.hindrance(facts)
@@ -118,10 +120,11 @@ internal class TripRecorder(
         if (!phone.isOn()) end()
         if (!listening) return phone.stopGps()
         guarded { now ->
-            boundary.take(motion.take(fix, now))
+            heed(now)
+            boundary.take(motion.take(fix, now, panel))
             if (motion.last === fix) {
                 heardMs = now
-                if (motion.moving) signMs = now
+                if (motion.moving && (boundary.open || !panelSeen)) signMs = now
                 if (ground.covers(fix, motion.moving)) movedMs = now
             }
             tell()
@@ -151,6 +154,11 @@ internal class TripRecorder(
         val gone = if (id == null) store.eraseAll() else store.erase(id)
         tell(filesChanged = true)
         return gone
+    }
+
+    /** The trip's limits hear what the panel says, once it has connected. */
+    private fun heed(now: Long) {
+        if (panel == TripPanel.GONE) boundary.gone(now) else if (panelSeen) boundary.connected(now)
     }
 
     private fun listen() {
@@ -195,7 +203,7 @@ internal class TripRecorder(
     private fun momentAt(now: Long): TripMoment = when {
         ended -> TripMoment.OFF
         restUntilMs != null -> TripMoment.FAILED
-        !panelSeen || !listening -> TripMoment.WAITING
+        !boundary.open || !listening -> TripMoment.WAITING
         now - (heardMs ?: Long.MIN_VALUE / 2) > TripRules.LOST_MS -> TripMoment.SEARCHING
         motion.moving -> TripMoment.MOVING
         writer.current != null -> TripMoment.STANDING

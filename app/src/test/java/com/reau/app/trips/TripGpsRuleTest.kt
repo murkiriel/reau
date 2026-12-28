@@ -59,6 +59,15 @@ class TripGpsRuleTest {
     }
 
     @Test
+    fun `the panel is gone only after it was seen, and a Pod on its clock is not`() {
+        for (seen in listOf(true, false)) assertEquals(TripPanel.HERE, TripPanel.of(riding, seen))
+        val gone = riding.copy(linked = false)
+        assertEquals(TripPanel.SILENT, TripPanel.of(gone, seen = false))
+        assertEquals(TripPanel.GONE, TripPanel.of(gone, seen = true))
+        assertEquals(TripPanel.SILENT, TripPanel.of(gone.copy(podOnClock = true), seen = true))
+    }
+
+    @Test
     fun `with the panel gone it stays for five minutes, and with the Pod on its clock for the hour that REau stays on`() {
         val gone = riding.copy(linked = false)
         assertTrue(TripGpsRule.wantsGps(gone, quietMs = 300_000))

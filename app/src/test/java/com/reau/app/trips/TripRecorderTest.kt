@@ -57,6 +57,14 @@ class TripRecorderTest {
     }
 
     @Test
+    fun `a panel slow to connect finds the GPS on while the bike moves, and the last five minutes kept`() {
+        rig.turnOn().ride(400)
+        assertTrue(rig.phone.gps)
+        rig.now(TripRig.DASH).ride(60).turnOff()
+        assertEquals(360_000, only().totals.totalMs)
+    }
+
+    @Test
     fun `the wallpaper is recorded like Android Auto`() {
         rig.turnOn().now(TripRig.DASH.copy(card = true)).ride(60).turnOff()
         assertEquals(59_000, only().totals.totalMs)
@@ -107,6 +115,78 @@ class TripRecorderTest {
         assertTrue(rig.phone.gps)
         rig.stand(320)
         assertFalse("for five minutes more", rig.phone.gps)
+    }
+
+    @Test
+    fun `with the dash gone and the bike parked, another vehicle is no part of the trip and does not hold the GPS`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).stand(10).now(TripRig.DASH_LOST).stand(180)
+        assertTrue(rig.phone.gps)
+        rig.ride(100)
+        assertTrue("it is still listened to for the bike, whose dash may come back", rig.phone.gps)
+        assertEquals(TripMoment.WAITING, rig.moment)
+        assertNull(rig.status.value.current)
+        rig.ride(30)
+        assertFalse("but no longer than with nothing moving", rig.phone.gps)
+        assertEquals(60_000, only().totals.totalMs)
+        // An hour later the rider is back at the bike.
+        rig.ride(3_600).now(TripRig.DASH).ride(60).turnOff()
+        assertEquals(listOf(59_000, 60_000), rig.trips.map { it.totals.totalMs })
+    }
+
+    @Test
+    fun `a stop of up to two minutes with the dash gone does not cut the trip`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).ride(300).stand(118).ride(600).stand(20)
+        assertEquals(1_078_000, only().totals.totalMs)
+        assertEquals(TripMoment.STANDING, rig.moment)
+        assertTrue(rig.phone.gps)
+    }
+
+    @Test
+    fun `after a longer one the way waits in the memory for the dash, and is in the trip when it comes back`() {
+        // It leaves between two looks at the phone, which are ten seconds apart.
+        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).stand(125).ride(40)
+        assertEquals(60_000, only().totals.totalMs)
+        assertEquals(TripMoment.WAITING, rig.moment)
+        rig.now(TripRig.DASH).ride(60).turnOff()
+        assertEquals(284_000, only().totals.totalMs)
+        assertEquals(125_000, only().totals.standingMs)
+    }
+
+    @Test
+    fun `what moved and stopped long before the dash came back was something else`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).stand(150).ride(40).stand(130)
+        rig.now(TripRig.DASH).ride(60).turnOff()
+        assertEquals("the way made meanwhile is not known", 320_000, only().totals.lostMs)
+        assertEquals(119_000, only().totals.movingMs)
+    }
+
+    @Test
+    fun `the walk out of a garage under the ground does not go on as the ride`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).ride(20, mps = 3.0, errorM = 60f).now(TripRig.DASH_LOST).stand(0).ride(20, mps = 1.3, errorM = 60f).ride(600, mps = 1.3)
+        assertEquals(59_000, only().totals.totalMs)
+        assertFalse(rig.phone.gps)
+    }
+
+    @Test
+    fun `a tunnel with the dash gone loses nothing of the ride`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).ride(60).ride(60, errorM = 60f).ride(60).turnOff()
+        assertEquals(239_000, only().totals.totalMs)
+        assertEquals(61_000, only().totals.lostMs)
+        assertEquals(239 * 15, only().totals.meters)
+    }
+
+    @Test
+    fun `a Pod that is lost is like the dash, and one on its clock says nothing`() {
+        rig.turnOn(TripRig.POD).ride(60).now(TripRig.POD_LOST).stand(180).ride(40)
+        assertEquals(60_000, only().totals.totalMs)
+        rig.now(TripRig.POD).ride(10).stand(20)
+        assertEquals(290_000, only().totals.totalMs)
+        // On its clock it may be a ride with no route: however long the stop, what leaves is written.
+        rig.now(TripRig.POD_ON_CLOCK).stand(600).ride(10).stand(600)
+        // A new route is a sign of the rider and has the Pod looked for: the two minutes begin only there.
+        rig.phone.signMs = rig.clock.sinceStartMs()
+        rig.now(TripRig.POD_LOST).stand(100).ride(60).turnOff()
+        assertEquals(1_679_000, only().totals.totalMs)
     }
 
     @Test

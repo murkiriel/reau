@@ -14,10 +14,10 @@ class TripRulesTest {
     private fun fix(second: Double, meters: Double = 0.0, mps: Float? = 10f, errorM: Float? = 5f) =
         TripFix((second * 1000).toLong(), 10.0 + meters * north, 20.0, errorM, mps)
 
-    private fun TripMotion.at(fix: TripFix) = take(fix, fix.atMs).map { it.kind to it.fix.atMs / 1000 }
+    private fun TripMotion.at(fix: TripFix, panel: TripPanel = TripPanel.HERE) = take(fix, fix.atMs, panel).map { it.kind to it.fix.atMs / 1000 }
 
     /** A bike that moves since second 1, the last reading being second 3. */
-    private fun moving() = TripMotion().apply { for (s in 1..3) take(fix(s.toDouble(), s * 10.0), s * 1000L) }
+    private fun moving() = TripMotion().apply { for (s in 1..3) at(fix(s.toDouble(), s * 10.0)) }
 
     @Test
     fun `the distance between two places`() {
@@ -98,6 +98,22 @@ class TripRulesTest {
     }
 
     @Test
+    fun `after a hole with the panel gone it has to start again, and with a Pod on its clock it goes on`() {
+        for (panel in listOf(TripPanel.HERE, TripPanel.SILENT)) assertEquals("$panel", listOf(TripKind.MOVE to 14L), moving().at(fix(14.0, 60.0, mps = 1.3f), panel))
+        val tunnel = moving()
+        assertEquals("ten seconds are no hole", listOf(TripKind.MOVE to 13L), tunnel.at(fix(13.0, 130.0), TripPanel.GONE))
+        assertEquals(emptyList<Any>(), tunnel.at(fix(24.0, 240.0), TripPanel.GONE))
+        assertFalse(tunnel.moving)
+        tunnel.at(fix(25.0, 250.0), TripPanel.GONE)
+        assertEquals("a bike does at once, from its first reading", (24L..26L).map { TripKind.MOVE to it }, tunnel.at(fix(26.0, 260.0), TripPanel.GONE))
+        val walk = moving()
+        for (s in 14..60) assertEquals(emptyList<Any>(), walk.at(fix(s.toDouble(), 40 + s * 1.5, mps = 1.5f), TripPanel.GONE))
+        val stopping = moving()
+        stopping.at(fix(4.0, 32.0, mps = 0.5f), TripPanel.GONE)
+        assertEquals("a stop that was beginning is one", listOf(TripKind.STOP to 4L), stopping.at(fix(20.0, 32.0, mps = 0f), TripPanel.GONE))
+    }
+
+    @Test
     fun `the end of the recording is a stop when one was beginning`() {
         val motion = moving()
         assertEquals(emptyList<Any>(), TripMotion().end())
@@ -138,7 +154,7 @@ class TripRulesTest {
         val motion = TripMotion()
         val readings = (1..20).map { fix(it.toDouble(), it * 60.0, mps = 60f) }
         readings.forEach { motion.at(it) }
-        for (again in readings.subList(12, 17)) assertEquals(emptyList<Any>(), motion.take(again, 20_000))
+        for (again in readings.subList(12, 17)) assertEquals(emptyList<Any>(), motion.take(again, 20_000, TripPanel.HERE))
         assertEquals(listOf(TripKind.MOVE to 21L), motion.at(fix(21.0, 1_260.0, mps = 60f)))
     }
 

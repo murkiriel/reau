@@ -40,10 +40,16 @@ internal object TripRules {
     /** A stop up to this long is part of the trip; after a longer one the next movement is another trip. REau waits the same time for a dash that went before it turns itself off. */
     const val PAUSE_MS = 20 * 60_000L
 
+    /**
+     * With the dash or the Pod gone, how long the bike may stand and still be the one that moves next (a red light, with only the link fallen). After longer the rider may be in something else, and what moves is of the
+     * trip only if the panel comes back while it does, or no later than this after.
+     */
+    const val ALONE_MS = 2 * 60_000L
+
     /** A trip shorter than this is not kept. */
     const val LEAST_TRIP_M = 150.0
 
-    /** Of the movement before the dash or the Pod connects, this much is remembered, and becomes the trip's beginning when it does. */
+    /** Of the movement before the dash or the Pod connects, or is back, this much is remembered, and goes to the trip when it does. */
     const val EARLY_MS = 5 * 60_000L
 
     /** The longest a trip may be: its points count milliseconds in 4 bytes. */

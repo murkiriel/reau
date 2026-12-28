@@ -21759,8 +21759,8 @@ MUTATIONS += [
     ("trajetos movimento: a parada conta da última leitura lenta", _TR + "TripMotion.kt", "if (moving) held.firstOrNull()", "if (moving) held.lastOrNull()", _TRR),
     ("trajetos movimento: sem velocidade na leitura nada anda", _TR + "TripMotion.kt",
      "TripRules.speedOf(fix) ?: before?.takeIf { !gap }?.let { speedBetween(it, fix) }", "TripRules.speedOf(fix)", _TRR),
-    ("trajetos limites: grava sem ter visto o painel", _TR + "TripBoundary.kt", "if (connected) return marks.forEach(::write)", "if (true) return marks.forEach(::write)", _TRB),
-    ("trajetos limites: o que andou antes do painel se perde", _TR + "TripBoundary.kt", "        early.forEach(::write)\n", "", _TRB),
+    ("trajetos limites: grava sem ter visto o painel", _TR + "TripBoundary.kt", "if (open) return marks.forEach(::write)", "if (true) return marks.forEach(::write)", _TRB),
+    ("trajetos limites: o que andou antes do painel se perde", _TR + "TripBoundary.kt", ") early.forEach(::write)\n", ") Unit\n", _TRB),
     ("trajetos limites: a lembrança de antes do painel não tem fim", _TR + "TripBoundary.kt",
      "        while (newest - early.first().fix.atMs > TripRules.EARLY_MS) early.removeFirst()\n", "", _TRB),
     ("trajetos limites: uma parada começa um trajeto", _TR + "TripBoundary.kt", "            if (mark.kind == TripKind.STOP) return\n", "", _TRB),
@@ -21852,8 +21852,8 @@ MUTATIONS += [
     ("trajetos gravador: depois de uma falha não descansa", _TR + "TripRecorder.kt", "if (ended || now < (restUntilMs ?: now)) return", "if (ended) return", _TRC),
     ("trajetos gravador: a falha não acaba nunca", _TR + "TripRecorder.kt", "        restUntilMs = null\n        // The class", "        // The class", _TRC),
     ("trajetos gravador: o GPS recusado é pedido sem parar", _TR + "TripRecorder.kt", "return rest(\"no GPS given\")", "return", _TRC),
-    ("trajetos gravador: o painel que conecta não conta", _TR + "TripRecorder.kt", "            boundary.connected()\n", "", _TRC),
-    ("trajetos gravador: a moto andando não segura o GPS", _TR + "TripRecorder.kt", "                if (motion.moving) signMs = now\n", "", _TRC),
+    ("trajetos gravador: o painel que conecta não conta", _TR + "TripRecorder.kt", " else if (panelSeen) boundary.connected(now)\n", "\n", _TRC),
+    ("trajetos gravador: a moto andando não segura o GPS", _TR + "TripRecorder.kt", "                if (motion.moving && (boundary.open || !panelSeen)) signMs = now\n", "", _TRC),
     ("trajetos gravador: a leitura ruim segura o GPS", _TR + "TripRecorder.kt", "if (motion.last === fix) {", "if (true) {", _TRC),
     ("trajetos gravador: o sinal do piloto no Pod não traz o GPS de volta", _TR + "TripRecorder.kt",
      "        phone.riderSignMs()?.let { signMs = maxOf(signMs, it) }\n", "", _TRC),
@@ -22007,6 +22007,26 @@ MUTATIONS += [
     ("trajetos apagar: tocar fora da pergunta apaga", _TRI + "TripErasing.kt", "onDismissRequest = onCancel,", "onDismissRequest = onErase,", _TRJ),
     ("trajetos apagar: a tela diz apagado e o trajeto continua lá", _TRI + "TripsScreen.kt", "if (TripWatch.erase(context, id)) snackbar", "TripWatch.erase(context, id); snackbar", _TRJ),
     ("trajetos apagar: apagar um apaga todos", _TRI + "TripsScreen.kt", "onErase = { erase(opened.id) }", "onErase = { erase(null) }", _TRJ),
+]
+
+# Com o painel perdido, o que anda depois de uma parada pode ser outro veículo.
+MUTATIONS += [
+    ("trajetos painel: sem ele a parada não tem prazo", _TR + "TripBoundary.kt",
+     "        open = open && nowMs - (bikeMs ?: nowMs) <= TripRules.ALONE_MS\n", "", _TRB),
+    ("trajetos painel: sem ele a moto andando não conta", _TR + "TripBoundary.kt", "        bikeMs = at\n", "", _TRB),
+    ("trajetos painel: o prazo conta da última vez que a moto andou, não da perda dele", _TR + "TripBoundary.kt", "        bikeMs = nowMs\n", "        bikeMs = bikeMs ?: nowMs\n", _TRB),
+    ("trajetos painel: o que andou bem antes de ele voltar entra", _TR + "TripBoundary.kt",
+     "if (!open && (bikeMs == null || early.any { nowMs - it.fix.atMs <= TripRules.ALONE_MS })) early", "if (!open) early", _TRB),
+    ("trajetos painel: na primeira conexão o que andou bem antes se perde", _TR + "TripBoundary.kt", "(bikeMs == null || early.any {", "(early.any {", _TRB),
+    ("trajetos painel: o que não era da moto entra na volta seguinte", _TR + "TripBoundary.kt", "        early.clear()\n        open = true\n", "        open = true\n", _TRB),
+    ("trajetos painel: sem ele, a caminhada depois da garagem segue como viagem", _TR + "TripMotion.kt", "if (gap && panel == TripPanel.GONE) end() else emptyList()", "emptyList<TripMark>()", _TRR),
+    ("trajetos painel: com o Pod no relógio, um túnel encerra o movimento", _TR + "TripMotion.kt", "gap && panel == TripPanel.GONE", "gap && panel != TripPanel.HERE", _TRR),
+    ("trajetos painel: o Pod no relógio vale como painel perdido", _TR + "TripGpsRule.kt", "seen && !facts.podOnClock -> GONE", "seen -> GONE", _TRC),
+    ("trajetos painel: antes da primeira conexão já está perdido", _TR + "TripGpsRule.kt", "seen && !facts.podOnClock -> GONE", "!facts.podOnClock -> GONE", _TRG),
+    ("trajetos painel: outro veículo segura o GPS", _TR + "TripRecorder.kt", "if (motion.moving && (boundary.open || !panelSeen)) signMs", "if (motion.moving) signMs", _TRC),
+    ("trajetos painel: antes dele a moto andando não segura o GPS", _TR + "TripRecorder.kt", "(boundary.open || !panelSeen)", "boundary.open", _TRC),
+    ("trajetos painel: a perda dele só é vista de dez em dez segundos", _TR + "TripRecorder.kt", "            heed(now)\n", "", _TRC),
+    ("trajetos painel: a página diz que grava outro veículo", _TR + "TripRecorder.kt", "!boundary.open || !listening -> TripMoment.WAITING", "!panelSeen || !listening -> TripMoment.WAITING", _TRC),
 ]
 
 if __name__ == "__main__":
