@@ -48,44 +48,49 @@ class KeyframeCapRampTest {
         assertTrue(over.overCap)
         assertFalse(over.ramp)
         assertEquals(0.4, c.factor, 1e-9)
+        assertEquals(0.6, c.onKeyframe(7_000)!!.factor, 1e-9)
+        assertEquals(KeyframeCap.SUSTAINED_FLOOR, c.onKeyframe(7_000)!!.factor, 1e-9)
         assertNull("no longer climbing: a calm keyframe waits for its three", c.onKeyframe(7_000))
     }
 
     @Test
     fun `the ramp climbs only to the factor that was in force, a phone that needed the cap keeps it`() {
         val c = KeyframeCap(capBytes = cap)
-        c.onKeyframe(62_500)
-        assertEquals(0.72, c.factor, 1e-9)
+        c.onKeyframe(52_000)
+        val before = 0.9 * 50_000 / 52_000
+        assertEquals(before, c.factor, 1e-9)
         c.startRamp()
         assertEquals(0.4, c.factor, 1e-9)
         assertEquals(0.6, c.onKeyframe(7_000)!!.factor, 1e-9)
-        assertEquals(0.72, c.onKeyframe(7_000)!!.factor, 1e-9)
+        assertEquals(0.8, c.onKeyframe(7_000)!!.factor, 1e-9)
+        assertEquals(before, c.onKeyframe(7_000)!!.factor, 1e-9)
         assertNull(c.onKeyframe(7_000))
-        assertEquals(0.72, c.factor, 1e-9)
+        assertEquals(before, c.factor, 1e-9)
     }
 
     @Test
-    fun `a regulator off, or one already at the floor, has no ramp to start`() {
+    fun `a regulator off has no ramp to start, and one already at the floor asks nothing and climbs`() {
         assertNull(KeyframeCap(enabled = false).startRamp())
         val low = KeyframeCap(capBytes = cap)
         low.onKeyframe(500_000)
         assertEquals(KeyframeCap.FLOOR, low.factor, 1e-9)
-        assertNull(low.startRamp())
-        assertNull(low.onKeyframe(7_000))
+        assertNull("nothing to ask now", low.startRamp())
+        assertEquals("and the climb to the sustained floor is on", 0.6, low.onKeyframe(7_000)!!.factor, 1e-9)
     }
 
     @Test
     fun `a second restart in the middle of the ramp starts it over and keeps its goal, not the low factor it had climbed to`() {
         val c = KeyframeCap(capBytes = cap)
-        c.onKeyframe(62_500)
-        assertEquals(0.72, c.factor, 1e-9)
+        c.onKeyframe(52_000)
+        val before = 0.9 * 50_000 / 52_000
         assertNotNull(c.startRamp())
         assertEquals(0.6, c.onKeyframe(7_000)!!.factor, 1e-9)
         assertEquals("a second restart goes back to the start", 0.4, c.startRamp()!!.factor, 1e-9)
         assertEquals(0.6, c.onKeyframe(7_000)!!.factor, 1e-9)
-        assertEquals("the goal is still the factor before the first restart", 0.72, c.onKeyframe(7_000)!!.factor, 1e-9)
+        assertEquals(0.8, c.onKeyframe(7_000)!!.factor, 1e-9)
+        assertEquals("the goal is still the factor before the first restart", before, c.onKeyframe(7_000)!!.factor, 1e-9)
         assertNull(c.onKeyframe(7_000))
-        assertEquals(0.72, c.factor, 1e-9)
+        assertEquals(before, c.factor, 1e-9)
     }
 
     @Test
@@ -102,11 +107,12 @@ class KeyframeCapRampTest {
         c.startRamp()
         repeat(3) { c.onKeyframe(7_000) }
         assertEquals(1.0, c.factor, 1e-9)
-        c.onKeyframe(62_500)
-        assertEquals(0.72, c.factor, 1e-9)
+        c.onKeyframe(52_000)
+        val before = 0.9 * 50_000 / 52_000
+        assertEquals(before, c.factor, 1e-9)
         c.startRamp()
-        repeat(2) { c.onKeyframe(7_000) }
-        assertEquals(0.72, c.factor, 1e-9)
+        repeat(3) { c.onKeyframe(7_000) }
+        assertEquals(before, c.factor, 1e-9)
     }
 
     @Test

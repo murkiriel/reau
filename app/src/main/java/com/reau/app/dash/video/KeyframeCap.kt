@@ -1,5 +1,6 @@
 package com.reau.app.dash.video
 
+import com.reau.app.dash.DashConfig
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -11,14 +12,17 @@ import kotlin.math.roundToInt
  * is REGULATED: after each keyframe the bitrate the encoder is asked for is scaled by a [factor], so the next keyframes come out smaller.
  *
  * - A keyframe over [capBytes] (what goes to the dash: SPS, PPS and the picture): the wanted factor is multiplied by [OVERSHOOT_AIM] x cap / size (aiming a tenth under the cap),
- *   never under [FLOOR].
+ *   never under [FLOOR] in a passing cut and never under [SUSTAINED_FLOOR] otherwise.
+ * - A cut is passing only when the [CALM_KEYFRAMES] keyframes before it brought no frame over its limit (keyframe or P frame), or it is the first after a restart: it may go down to [FLOOR], as deep as its
+ *   frames ask until the next keyframe (the keyframe that closes the change of scene included). Frames over the limit that keep coming never take the factor under [SUSTAINED_FLOOR]. Under it, each keyframe
+ *   that is not of a passing cut gives back [RAMP_STEP], whatever its size, up to [SUSTAINED_FLOOR]: no calm is needed to get there.
  * - [CALM_KEYFRAMES] keyframes in a row under [CALM_RATIO] of the cap: the factor climbs [RECOVER_STEP] per keyframe, up to 1.0. A keyframe between that and the cap holds it.
  * - One change of scene is one reduction: it puts out a big P frame and a big keyframe, in either order, or big frames in a row, and cutting for each on top of the other left the next frames with too few
  *   bytes (ride of 27/12/2026). A frame over its limit opens a scene when none of the [CALM_KEYFRAMES] keyframes before it was over the cap; the scene lasts to the next keyframe, and takes in that keyframe
  *   when a P frame opened it. The scene's one reduction is the one its BIGGEST frame asks for: each frame over its limit is sized against the factor in force when the scene began, never against the factor
  *   already cut, and can only deepen the cut. The factor then climbs back by [RAMP_STEP] to what was in force before. A keyframe over the cap after a keyframe over the cap opens no scene, so a phone whose
- *   keyframes are always over it is regulated as before.
- * - Hysteresis: the codec is only asked for a new bitrate when the wanted factor is [MIN_CHANGE] away from the one asked last, or when it reaches 1.0 or [FLOOR].
+ *   keyframes are always over it rests at [SUSTAINED_FLOOR].
+ * - Hysteresis: the codec is only asked for a new bitrate when the wanted factor is [MIN_CHANGE] away from the one asked last, or when it reaches 1.0 or [FLOOR], or comes back up to [SUSTAINED_FLOOR].
  *   [onKeyframe] says when ([Change]); the factor in force is [factor].
  *
  * Off ([enabled] false) the factor is 1.0 and nothing is ever changed: the bitrate is exactly the one asked for, as before. A phone whose keyframes stay under the
@@ -42,11 +46,17 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
     /** Keyframes under the cap since the last one over it, counted up to [CALM_KEYFRAMES]: with that many, the next big frame begins a change of scene. */
     private var underCap = CALM_KEYFRAMES
 
+    /** Keyframes since the last frame over its limit, a P frame too, counted up to [CALM_KEYFRAMES]: with that many, the next cut is a passing one, which may go down to [FLOOR]. */
+    private var quiet = CALM_KEYFRAMES
+
     /** The change of scene that is open, up to the next keyframe. */
     private var scene: Scene? = null
 
-    /** A change of scene: whether a keyframe opened it, where the climb goes back to ([before]) and the factor in force when it began ([start]), which its frames are sized against. */
-    private class Scene(val byKeyframe: Boolean, val before: Double, val start: Double)
+    /**
+     * A change of scene: whether a keyframe opened it, where the climb goes back to ([before]), the factor in force when it began ([start]), which its frames are sized against, and whether its cut is a
+     * passing one ([passing]), which may go under [SUSTAINED_FLOOR].
+     */
+    private class Scene(val byKeyframe: Boolean, val before: Double, val start: Double, val passing: Boolean)
 
     /** The factor the codec was last asked with (1.0 until a change): [effective] is the bitrate asked times it. Read by the loop for the `idrcap=` of the log line. */
     @Volatile var factor = 1.0
@@ -63,17 +73,28 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
         // The keyframe over the cap of a scene a big P frame opened is still of that scene.
         // A new scene starts from the factor its frames were made with: what the codec was asked, or less when a smaller cut still waits for [MIN_CHANGE].
         val closing = scene?.takeIf { over && !it.byKeyframe }
-        scene = if (over && closing == null && underCap >= CALM_KEYFRAMES) Scene(byKeyframe = true, before = goalNow(), start = min(wanted, factor)) else null
+        val passing = over && quiet >= CALM_KEYFRAMES
+        val opens = over && closing == null && underCap >= CALM_KEYFRAMES
+        scene = if (opens) Scene(byKeyframe = true, before = goalNow(), start = min(wanted, factor), passing = passing) else null
         underCap = if (over) 0 else min(CALM_KEYFRAMES, underCap + 1)
-        return if (closing != null) closeScene(closing, bytes) else regulate(bytes, over)
+        quiet = if (over) 0 else min(CALM_KEYFRAMES, quiet + 1)
+        // A scene whose cut is not passing does not hold the factor under the sustained floor: its keyframe gives a step back like any other.
+        return if (closing != null && (closing.passing || wanted >= SUSTAINED_FLOOR)) closeScene(closing, bytes) else regulate(bytes, over, passing)
     }
 
     /** A keyframe on its own: the rules of the class, over the factor wanted. */
-    private fun regulate(bytes: Int, over: Boolean): Change? {
+    private fun regulate(bytes: Int, over: Boolean, passing: Boolean): Change? {
         val climbing = ramping && !over
+        // Under the sustained floor every keyframe but one of a passing cut gives a step back, over the cap or not.
+        val back = !climbing && !passing && wanted < SUSTAINED_FLOOR
         when {
+            back -> {
+                wanted = min(SUSTAINED_FLOOR, wanted + RAMP_STEP)
+                calm = 0
+                ramping = false
+            }
             over -> {
-                wanted = max(FLOOR, wanted * OVERSHOOT_AIM * capBytes / bytes)
+                wanted = max(lowest(passing, wanted), wanted * OVERSHOOT_AIM * capBytes / bytes)
                 calm = 0
                 ramping = false
             }
@@ -85,10 +106,10 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
             bytes < capBytes * CALM_RATIO -> if (++calm >= CALM_KEYFRAMES) wanted = min(1.0, wanted + RECOVER_STEP)
             else -> calm = 0
         }
-        val atEdge = (wanted == 1.0 || wanted == FLOOR) && factor != wanted
+        val atEdge = atEdge(wanted, factor)
         if (!atEdge && abs(wanted - factor) < minChange) return null
         factor = wanted
-        return Change(factor, bytes, over, capBytes, ramp = climbing)
+        return Change(factor, bytes, over, capBytes, ramp = climbing || back)
     }
 
     /** The keyframe over the cap that ends a scene a P frame opened: it deepens the scene's cut if it asks for more, and the climb that frame armed goes on. */
@@ -101,7 +122,7 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
 
     /** A frame of [bytes] over [limit] in the scene [open]: the cut it asks of the factor the scene began with, taken only if it is deeper than the one in force. */
     private fun deepen(open: Scene, bytes: Int, limit: Int) {
-        wanted = min(wanted, max(FLOOR, open.start * OVERSHOOT_AIM * limit / bytes))
+        wanted = min(wanted, max(lowest(open.passing, wanted), open.start * OVERSHOOT_AIM * limit / bytes))
     }
 
     /** After a cut by a big frame: whether the codec is to be asked ([MIN_CHANGE], or the floor), and then [factor] is the new one. */
@@ -126,6 +147,8 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
         calm = 0
         ramping = wanted < rampGoal
         scene = null
+        // What comes out first after a restart is judged on its own, not by what the stream that stopped brought.
+        quiet = CALM_KEYFRAMES
         if (wanted == factor) return null
         factor = wanted
         return Change(factor, 0, overCap = false, capBytes = capBytes, ramp = true)
@@ -133,7 +156,7 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
 
     /**
      * A frame of [bytes] that is not a keyframe the regulator reads (a P frame, [BigFrames]) came out over [ceilingBytes]: the bitrate asked of the codec dips by the same rule as for a keyframe over the cap
-     * (a tenth under what would have fitted, never under [FLOOR]) and then climbs back by [RAMP_STEP] with each keyframe that is not over the cap, to the factor that was in force before: the dip is short, and
+     * (a tenth under what would have fitted, never under [FLOOR] in a passing cut and [SUSTAINED_FLOOR] otherwise) and then climbs back by [RAMP_STEP] with each keyframe that is not over the cap, to the factor that was in force before: the dip is short, and
      * the factor the cap's own regulation had reached is never lost by it. A ramp already climbing keeps its goal. Returns the change to ask of the codec, or null when nothing changes (off, not over the
      * ceiling, already at the floor, or no deeper than the cut its change of scene already has). In a scene the frame is sized against the factor the scene began with, and in one a keyframe opened it also
      * arms the quick climb back to what was before. Called on the encoder's output thread, like [onKeyframe].
@@ -143,14 +166,16 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
         if (!enabled || bytes <= ceilingBytes) return null
         val open = scene
         if (open == null) {
-            if (underCap >= CALM_KEYFRAMES) scene = Scene(byKeyframe = false, before = goalNow(), start = min(wanted, factor))
+            val passing = quiet >= CALM_KEYFRAMES
+            if (underCap >= CALM_KEYFRAMES) scene = Scene(byKeyframe = false, before = goalNow(), start = min(wanted, factor), passing = passing)
             rampGoal = goalNow()
-            wanted = max(FLOOR, wanted * OVERSHOOT_AIM * ceilingBytes / bytes)
+            wanted = max(lowest(passing, wanted), wanted * OVERSHOOT_AIM * ceilingBytes / bytes)
         } else {
             if (open.byKeyframe) rampGoal = open.before
             deepen(open, bytes, ceilingBytes)
         }
         calm = 0
+        quiet = 0
         ramping = wanted < rampGoal
         return if (lowered()) Change(factor, bytes, overCap = false, capBytes = ceilingBytes, ramp = ramping, oversize = true) else null
     }
@@ -167,12 +192,18 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
     companion object {
         /**
          * The cap, in bytes of a keyframe that goes to the dash (16 kB: the owner's decision of 25/12/2026, in every build and with no switch; it was 50 kB from 28/11/2026). A keyframe is never held back or cut
-         * and none is asked for again, so one the codec cannot bring under it only leaves the factor at [FLOOR].
+         * and none is asked for again, so one the codec cannot bring under it only leaves the factor at [SUSTAINED_FLOOR].
          */
         const val CAP_BYTES = 16_000
 
         /** The factor never goes under this: the picture would be worth nothing under 40 % of the bitrate the rider's profile asks for. */
         const val FLOOR = 0.4
+
+        /**
+         * The lowest a lasting cut may take the factor (the owner's decision of 28/12/2026): the cap never leaves the video, for more than a passing cut, under the bitrate of the published 0.5.0,
+         * 400 kbps in profile A and 200 in profile B. It is the share [DashConfig.PROFILE_FULL_BPS] is of today's [DashConfig.STRONG_FULL_BPS] (400/512, the same as 200/256): 0.78125.
+         */
+        const val SUSTAINED_FLOOR = DashConfig.PROFILE_FULL_BPS.toDouble() / DashConfig.STRONG_FULL_BPS
 
         /** A reduction aims a tenth under the cap, so the next keyframe, with the wobble of the encoder, is not over it again. */
         const val OVERSHOOT_AIM = 0.9
@@ -194,6 +225,13 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
 
         /** The codec is not asked again for a change of the factor smaller than this (except at 1.0 or the floor). */
         const val MIN_CHANGE = 0.03
+
+        /** The lowest a cut may take the factor: [FLOOR] for a passing one, else [SUSTAINED_FLOOR] (or what is wanted already, when a passing cut has it under that: no cut raises it). */
+        private fun lowest(passing: Boolean, wanted: Double): Double = if (passing) FLOOR else min(wanted, SUSTAINED_FLOOR)
+
+        /** Whether the step to [wanted] from the [factor] asked last is told to the codec whatever its size: at 1.0, at [FLOOR], and on the way back up to [SUSTAINED_FLOOR]. */
+        private fun atEdge(wanted: Double, factor: Double): Boolean =
+            factor != wanted && (wanted == 1.0 || wanted == FLOOR || (factor < SUSTAINED_FLOOR && wanted >= SUSTAINED_FLOOR))
 
         /** The ride log's line for a [change] that asks the codec for [bps]: a keyframe over the cap, or the calm that gives the bitrate back. */
         fun changeLine(change: Change, bps: Int): String {

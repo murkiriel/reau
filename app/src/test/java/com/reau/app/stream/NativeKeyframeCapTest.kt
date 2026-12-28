@@ -34,17 +34,16 @@ class NativeKeyframeCapTest {
     }
 
     @Test
-    fun `a picture the codec cannot bring under the cap leaves the factor at the floor, asked of the codec once`() {
+    fun `a picture the codec cannot bring under the cap leaves the factor at the sustained floor, 400 kbps of 512`() {
         val cap = KeyframeCap()
-        val changes = (1..60).mapNotNull { cap.onKeyframe(55_000) }
-        assertEquals("one change and no more, however long it goes on", 1, changes.size)
-        assertEquals(KeyframeCap.FLOOR, cap.factor, 0.0)
-        assertEquals(160_000, cap.effective(400_000))
+        val changes = (1..60).mapNotNull { cap.onKeyframe(55_000)?.factor }
+        assertEquals("one passing cut, two steps back and no more", listOf(KeyframeCap.FLOOR, 0.6, KeyframeCap.SUSTAINED_FLOOR), changes.map { Math.round(it * 100_000) / 100_000.0 })
+        assertEquals(400_000, cap.effective(512_000))
         // Between three quarters of the cap and the cap it holds; only calm pictures give the bitrate back.
         repeat(10) { assertNull(cap.onKeyframe(14_000)) }
         repeat(2) { assertNull(cap.onKeyframe(9_000)) }
         assertNotNull(cap.onKeyframe(9_000))
-        assertEquals(KeyframeCap.FLOOR + KeyframeCap.RECOVER_STEP, cap.factor, 0.001)
+        assertEquals(KeyframeCap.SUSTAINED_FLOOR + KeyframeCap.RECOVER_STEP, cap.factor, 0.001)
     }
 
     @Test

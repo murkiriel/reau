@@ -56,12 +56,12 @@ class KeyframeCapOversizeTest {
     @Test
     fun `the factor the cap's own regulation had reached is the goal it climbs back to, never more`() {
         val c = KeyframeCap(capBytes = cap)
-        c.onKeyframe(100_000) // over the 50 kB cap: 0.45
+        c.onKeyframe(52_000) // over the 50 kB cap: 0.865
         c.onKeyframe(7_000) // the scene is over
         val before = c.factor
-        assertEquals(0.45, before, 1e-9)
+        assertEquals(0.9 * 50_000 / 52_000, before, 1e-9)
         c.onOversizeFrame(33_000, ceiling)!!
-        assertEquals(KeyframeCap.FLOOR, c.factor, 1e-9)
+        assertEquals("too soon for a passing cut", KeyframeCap.SUSTAINED_FLOOR, c.factor, 1e-9)
         assertEquals("the first keyframe under the cap is back at what was in force", before, c.onKeyframe(7_000)!!.factor, 1e-9)
         assertNull("and that is the end of the climb", c.onKeyframe(7_000))
     }
@@ -82,9 +82,10 @@ class KeyframeCapOversizeTest {
         val c = KeyframeCap(capBytes = cap)
         c.onOversizeFrame(33_000, ceiling)!!
         assertTrue("the scene's own keyframe deepens the cut and leaves the climb armed", c.onKeyframe(100_000)!!.ramp)
-        val over = c.onKeyframe(100_000)!!
-        assertTrue(over.overCap)
-        assertFalse(over.ramp)
+        val next = c.onKeyframe(100_000)!!
+        assertTrue(next.overCap)
+        assertEquals("over the cap too, and it gives a step back: 0.45 to 0.65", 0.65, next.factor, 1e-9)
+        assertEquals(KeyframeCap.SUSTAINED_FLOOR, c.onKeyframe(7_000)!!.factor, 1e-9)
         assertNull("no longer climbing: a calm keyframe waits for its three", c.onKeyframe(7_000))
     }
 
