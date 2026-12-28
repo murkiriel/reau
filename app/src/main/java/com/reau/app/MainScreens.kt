@@ -21,7 +21,9 @@ import com.reau.app.ui.SettingsScreen
  * The pages over the settings that hold no setting, and the bike's Wi-Fi (from the settings or the main screen). The
  * permissions page shows the rows read at the last onResume, read again whenever REau comes back to the front.
  */
-internal enum class SettingsPage { NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, WEATHER, SERVER, HELP, KEEP_ALIVE, WALLPAPER, WALLPAPER_EDITOR }
+internal enum class SettingsPage {
+    NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, WEATHER, TRIPS, SERVER, HELP, KEEP_ALIVE, WALLPAPER, WALLPAPER_EDITOR
+}
 
 /** The keys under which the main screen and the settings keep their place while another screen is over them. */
 private const val MAIN_SCREEN = "main"
@@ -145,6 +147,13 @@ private fun PageScreen(nav: Nav, live: Live) {
         com.reau.app.ui.WeatherScreen(
             settings.dashWeather, { live.saveSettings(settings.copy(dashWeather = it)) },
             com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),
+        ) { nav.page = SettingsPage.NONE }
+    } else if (page == SettingsPage.TRIPS) {
+        BackHandler { nav.page = SettingsPage.NONE }
+        com.reau.app.ui.TripsScreen(
+            settings, live.saveSettings, com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),
+            onAskPrecise = { live.activity.askRuntime(com.reau.app.settings.StartAsks.LOCATION) },
+            onShareLogs = { com.reau.app.util.DiagnosticsExport.shareFrom(live.activity, withRecordings = false) },
         ) { nav.page = SettingsPage.NONE }
     } else if (page == SettingsPage.WALLPAPER) {
         BackHandler(onBack = nav::leaveWallpaper)

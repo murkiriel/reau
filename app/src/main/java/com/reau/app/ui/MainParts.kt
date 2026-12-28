@@ -161,15 +161,18 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
     val weather = weatherSub(state.weatherOn)
     // The wallpaper's shortcut is the dash's only, so its words count only there.
     val wallpaper = if (podData == null) listOf(stringResource(R.string.group_card) to stringResource(R.string.tile_card_sub)) else emptyList()
+    // The trips' shortcut is a debug build's only, for now.
+    val trips = state.tripsOn?.let { tripsSub(it) }
+    val ofTrips = if (trips == null) emptyList() else listOf(stringResource(R.string.trips_title) to trips)
     val titles = listOf(
         screenTitle, stringResource(R.string.tile_wifi), stringResource(R.string.tile_aa), stringResource(R.string.action_settings),
         stringResource(R.string.tile_permissions), stringResource(R.string.tile_data), stringResource(R.string.tile_weather),
-    ) + wallpaper.map { it.first }
+    ) + wallpaper.map { it.first } + ofTrips.map { it.first }
     val subtitles = listOf(
         stringResource(if (podData != null) R.string.tile_aa_screen_sub_pod else R.string.tile_aa_screen_sub), unavailable ?: "", wifi, aaSub,
         stringResource(if (podData != null) R.string.tile_settings_sub_pod else R.string.tile_settings_sub), permissions,
         stringResource(R.string.tile_data_sub), weather,
-    ) + wallpaper.map { it.second }
+    ) + wallpaper.map { it.second } + ofTrips.map { it.second }
     // Two to a line while the longest word, measured as the tiles draw it, fits in a tile's room; else one to a line, so no word is broken in the middle.
     BoxWithConstraints {
         val density = LocalDensity.current
@@ -177,7 +180,9 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
             ShortcutWords.longestPx(titles, subtitles), (MainLook.twoColumnTextDp(maxWidth.value) * density.density).toInt(),
         )
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ShortcutRows(single, extras, say, onOpenAndroidAutoSettings, onOpenSettings, unavailable, screenTitle, permissions, wifi, aaSub, weather, podData)
+            ShortcutRows(
+                single, extras, say, onOpenAndroidAutoSettings, onOpenSettings, unavailable, screenTitle, permissions, wifi, aaSub, weather, podData, trips,
+            )
         }
     }
 }

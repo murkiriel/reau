@@ -1,0 +1,228 @@
+package com.reau.app.trips
+
+import com.reau.app.data.RideDiagnostics
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+
+/** Where the recording stands, for the page. */
+internal enum class TripMoment {
+    /** REau is off, or the trips are not wanted. */
+    OFF,
+
+    /** The dash or the Pod is still to connect, or has been gone for so long, with the bike standing, that what moves now may be something else. */
+    WAITING,
+
+    /** The GPS says nothing that can be used. */
+    SEARCHING,
+
+    /** Nothing lacks but the bike moving. */
+    READY,
+
+    /** The bike moves, and its way is being recorded. */
+    MOVING,
+
+    /** In the middle of a trip, the bike stands. */
+    STANDING,
+
+    /** A file could not be written, or Android gave no GPS. It tries again by itself. */
+    FAILED,
+}
+
+/**
+ * What the page is told: the [moment], what keeps the trips from being recorded, if anything does, the trip under way ([current], by its [TripEntry.id]), and a number that goes up whenever the files may say
+ * something else than before. Its text says no more than the moment: when a trip began goes nowhere but its file and the page.
+ */
+internal data class TripStatus(val moment: TripMoment = TripMoment.OFF, val hindrance: TripHindrance? = null, val current: Long? = null, val changes: Int = 0) {
+    override fun toString(): String = "TripStatus $moment"
+
+    /** With no recording under way, what [facts] say would be in the way of one; the recording under way says it by itself. */
+    fun seenOff(facts: TripFacts): TripStatus = if (moment == TripMoment.OFF) copy(hindrance = TripGpsRule.hindrance(facts)) else this
+}
+
+/**
+ * The recording of the trips from Ligar to Desligar, with no Android in it. It has the GPS listened to when the [TripGpsRule] says so, tells the bike's movement from the wavering of the readings
+ * ([TripMotion]) and has the trips written ([TripBoundary], [TripWriter]), all of it on one thread. A failure never leaves it: everything is let go, the page says that nothing is recorded, and it tries again
+ * [REST_MS] later.
+ *
+ * The log hears of the GPS, which takes battery, and of what keeps the recording from going on, by its name. Of a trip it hears nothing: not that there is one, nor when, nor where.
+ */
+@Suppress("TooManyFunctions") // one for each thing that comes from outside (Ligar, a change, the clock, the GPS, Desligar, an erasing), and what they share
+internal class TripRecorder(
+    private val store: TripStore,
+    private val phone: TripPhone,
+    private val status: MutableStateFlow<TripStatus>,
+    private val log: (String) -> Unit,
+) {
+    private val writer = TripWriter(store, phone)
+    private val boundary = TripBoundary(writer)
+    private val motion = TripMotion()
+    private val room = TripRoom(phone::freeBytes)
+
+    /** The last sign of a ride: Ligar, the panel connected, the bike moving (not what may be something else), and with the Pod whatever says that the rider is there. */
+    private var signMs = phone.sinceStartMs()
+
+    /** When the last reading that could be used came, since the GPS was asked for. */
+    private var heardMs: Long? = null
+    private var listening = false
+    private var panelSeen = false
+    private var panel = TripPanel.SILENT
+    private var podOnClock = false
+    private var hindrance: TripHindrance? = null
+    private var restUntilMs: Long? = null
+    private var ended = false
+    private var ticks = 0
+
+    /**
+     * When the bike was last seen covering ground ([TripGround]), on the phone's clock ([TripClock.sinceStartMs]); null while it was not, since Ligar. What moves is the bike for as long as its way is written ([TripBoundary]),
+     * and always with the Pod on its clock, when there is no telling. Read from other threads.
+     */
+    @Volatile var movedMs: Long? = null
+        private set
+    private val ground = TripGround()
+
+    /** Ligar: the trip of a moment ago may go on, and what the phone ended in the middle is put in order. */
+    fun begin() = guarded {
+        writer.resume(boundary)
+        writer.settle()
+        tell(filesChanged = true)
+        look()
+    }
+
+    /** The projection, the settings or the phone may have changed. */
+    fun look() = guarded { now ->
+        val facts = phone.facts().copy(room = room.look())
+        if (facts.linked) {
+            panelSeen = true
+            signMs = now
+        }
+        panel = TripPanel.of(facts, panelSeen)
+        podOnClock = facts.podOnClock
+        heed(now)
+        phone.riderSignMs()?.let { signMs = maxOf(signMs, it) }
+        val before = hindrance
+        hindrance = TripGpsRule.hindrance(facts)
+        if (hindrance != null && hindrance != before) log("not recording: $hindrance")
+        val wanted = TripGpsRule.wantsGps(facts, quietMs = now - signMs)
+        if (wanted && !listening) listen()
+        if (!wanted && listening) letGo()
+        tell()
+    }
+
+    /** Every [TICK_MS]: the phone is looked at again, the points go from the memory to the file, and a trip whose pause is over is closed. */
+    fun tick() {
+        look()
+        guarded { now ->
+            val wrote = writer.flush(toDisk = ++ticks % TICKS_PER_DISK == 0)
+            val over = writer.current != null && boundary.isOver(now)
+            if (over) writer.finish()
+            tell(filesChanged = wrote || over)
+        }
+    }
+
+    /** A reading of the GPS. */
+    fun take(fix: TripFix) {
+        // Whatever went wrong before, the GPS does not stay on with REau off.
+        if (!phone.isOn()) end()
+        if (!listening) return phone.stopGps()
+        guarded { now ->
+            heed(now)
+            boundary.take(motion.take(fix, now, panel))
+            if (motion.last === fix) {
+                heardMs = now
+                if (motion.moving && (boundary.open || !panelSeen)) signMs = now
+                if (ground.covers(fix, motion.moving) && (boundary.open || podOnClock)) movedMs = now
+            }
+            tell()
+        }
+    }
+
+    /** Desligar, or the switch off. A second one does nothing. */
+    fun end() {
+        if (ended) return
+        ended = true
+        runCatching {
+            if (listening) letGo()
+            writer.finish()
+        }.onFailure {
+            writer.abandon()
+            log("${RideDiagnostics.WARN}the end was not written: ${it.javaClass.simpleName}")
+        }
+        status.update { TripStatus(changes = it.changes + 1) }
+    }
+
+    /** The rider erases the trip [id], or all of them (null), also the one being recorded: the next movement begins another. True when all that was to go is gone. */
+    fun erase(id: Long?): Boolean {
+        if (id == null || id == writer.current) {
+            writer.forget()
+            boundary.forget()
+        }
+        val gone = if (id == null) store.eraseAll() else store.erase(id)
+        tell(filesChanged = true)
+        return gone
+    }
+
+    /** The trip's limits hear what the panel says, once it has connected. */
+    private fun heed(now: Long) {
+        if (panel == TripPanel.GONE) boundary.gone(now) else if (panelSeen) boundary.connected(now)
+    }
+
+    private fun listen() {
+        if (!phone.startGps()) return rest("no GPS given")
+        listening = true
+        heardMs = null
+        log("the GPS is on")
+    }
+
+    private fun letGo() {
+        listening = false
+        phone.stopGps()
+        log("the GPS is off")
+        boundary.take(motion.end())
+    }
+
+    /** Does [step], with the time now, unless the recording is over or rests from a failure. */
+    private fun guarded(step: (Long) -> Unit) {
+        val now = phone.sinceStartMs()
+        if (ended || now < (restUntilMs ?: now)) return
+        restUntilMs = null
+        // The class of the error is all that is said: its message may have the name of the file, which is when the trip began.
+        runCatching { step(now) }.onFailure { rest(it.javaClass.simpleName) }
+    }
+
+    private fun rest(why: String) {
+        restUntilMs = phone.sinceStartMs() + REST_MS
+        listening = false
+        phone.stopGps()
+        motion.end()
+        writer.abandon()
+        log("${RideDiagnostics.WARN}not recording: $why; tried again in ${REST_MS / 60_000} min")
+        tell()
+    }
+
+    private fun tell(filesChanged: Boolean = false) {
+        val moment = momentAt(phone.sinceStartMs())
+        val current = writer.current.takeIf { moment in UNDER_WAY }
+        status.update { TripStatus(moment, hindrance, current, if (filesChanged) it.changes + 1 else it.changes) }
+    }
+
+    private fun momentAt(now: Long): TripMoment = when {
+        ended -> TripMoment.OFF
+        restUntilMs != null -> TripMoment.FAILED
+        !boundary.open || !listening -> TripMoment.WAITING
+        now - (heardMs ?: Long.MIN_VALUE / 2) > TripRules.LOST_MS -> TripMoment.SEARCHING
+        motion.moving -> TripMoment.MOVING
+        writer.current != null -> TripMoment.STANDING
+        else -> TripMoment.READY
+    }
+
+    companion object {
+        /** The most that an app ended by the phone loses of a trip. */
+        const val TICK_MS = 10_000L
+
+        /** One tick in this many has the phone put on its disk what was written: the most that a phone switched off at once loses. */
+        private const val TICKS_PER_DISK = 6
+        const val REST_MS = 5 * 60_000L
+
+        private val UNDER_WAY = setOf(TripMoment.SEARCHING, TripMoment.MOVING, TripMoment.STANDING)
+    }
+}

@@ -1,0 +1,120 @@
+package com.reau.app.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.reau.app.trips.TripEntry
+import com.reau.app.trips.TripHindrance
+import com.reau.app.trips.TripMoment
+import com.reau.app.trips.TripStatus
+import com.reau.app.trips.TripTotals
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The page of the trips, drawn from made-up ones: the switch, what is in the way and the days. */
+@RunWith(AndroidJUnit4::class)
+class TripsScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val done = mutableListOf<String>()
+    private var ui by mutableStateOf(ui())
+
+    private fun ui(on: Boolean = true, status: TripStatus = TripStatus(), trips: List<TripEntry>? = emptyList(), saver: Boolean = false) =
+        TripsUi(on, status, trips, 1_363_149, TODAY, TripNumbers(miles = false, Locale.forLanguageTag("pt-BR")), saverStopsGps = saver)
+
+    private fun show(first: TripsUi) {
+        ui = first
+        compose.setContent {
+            TripsPage(
+                ui,
+                TripsActions(
+                    onSwitch = { done += "switch $it" }, onAskPrecise = { done += "precise" }, onUseLocation = { done += "location" },
+                    onOpen = { done += "open $it" }, onEraseAll = { done += "erase" }, onBack = { done += "back" },
+                ),
+            )
+        }
+    }
+
+    private fun scrollTo(tag: String) = compose.onNodeWithTag("trips_list").performScrollToNode(hasTestTag(tag))
+
+    @Test
+    fun offWithNoTripsThePageHasTheSwitchAndNothingElseToRead() {
+        show(ui(on = false))
+        compose.onNodeWithTag("trip_history").assertIsOff().performClick()
+        assertEquals(listOf("switch true"), done)
+        compose.onNodeWithTag("trips_state").assertDoesNotExist()
+        compose.onNodeWithTag("trips_none").assertIsDisplayed()
+        compose.onNodeWithTag("trips_total").assertDoesNotExist()
+    }
+
+    @Test
+    fun beforeTheFolderIsReadNothingIsSaidOfTheTrips() {
+        show(ui(trips = null))
+        compose.onNodeWithTag("trip_history").assertIsOn()
+        compose.onNodeWithTag("trips_none").assertDoesNotExist()
+        compose.onNodeWithTag("trips_total").assertDoesNotExist()
+    }
+
+    @Test
+    fun whatIsInTheWayHasItsButton() {
+        show(ui(status = TripStatus(TripMoment.WAITING, TripHindrance.ONLY_APPROXIMATE)))
+        compose.onNodeWithTag("trips_ask_precise").performClick()
+        ui = ui(status = TripStatus(TripMoment.WAITING, TripHindrance.LOCATION_NOT_USED))
+        compose.onNodeWithTag("trips_use_location").performClick()
+        compose.onNodeWithTag("trips_ask_precise").assertDoesNotExist()
+        ui = ui(status = TripStatus(TripMoment.WAITING, TripHindrance.NO_ROOM), saver = true)
+        compose.onNodeWithTag("trips_use_location").assertDoesNotExist()
+        compose.onNodeWithTag("trips_saver").assertIsDisplayed()
+        assertEquals(listOf("precise", "location"), done)
+    }
+
+    @Test
+    fun theDaysHaveTheirTripsAndTheOneUnderWayGoesToNow() {
+        val now = trip(TODAY, hour = 14, minutes = 5, meters = 12_300)
+        show(ui(status = TripStatus(TripMoment.MOVING, current = now.id), trips = listOf(now, trip(TODAY, 8, 53, 41_720), trip(TODAY - 1, 8, 60, 100_400), TripEntry(START, 0, 0, TripTotals(), readable = false))))
+        scrollTo("trips_total")
+        compose.onNodeWithTag("trips_total").assertTextEquals("4 trajetos · 154 km · 1 h 58 min", "Espaço ocupado: 1,3 MB")
+        compose.onAllNodesWithTag("trip")[0].assertTextEquals("14:00 – agora", "12,3 km · 5 min")
+        compose.onAllNodesWithTag("trip")[1].assertTextEquals("08:00 – 08:53", "41,7 km · 53 min")
+        compose.onAllNodesWithTag("trips_day")[0].assertTextEquals("HOJE", "54,0 km")
+    }
+
+    @Test
+    fun aTripOpensAtATapAndAllAreErasedOnlyAfterTheQuestion() {
+        val one = trip(TODAY, 8, 53, 41_720)
+        show(ui(trips = listOf(one)))
+        scrollTo("trip")
+        compose.onNodeWithTag("trip").performClick()
+        scrollTo("trips_erase")
+        compose.onNodeWithTag("trips_erase").performClick()
+        compose.onNodeWithTag("erase_cancel").performClick()
+        assertEquals(listOf("open ${one.id}"), done)
+        compose.onNodeWithTag("trips_erase").performClick()
+        compose.onNodeWithTag("erase_confirm").performClick()
+        assertEquals(listOf("open ${one.id}", "erase"), done)
+    }
+
+    private fun trip(day: Long, hour: Int, minutes: Int, meters: Int) =
+        TripEntry(day * DAY_MS + hour * HOUR_MS, 0, 0, TripTotals(meters = meters, movingMeters = meters, movingMs = minutes * 60_000))
+
+    private companion object {
+        const val TODAY = 20_533L
+        const val HOUR_MS = 3_600_000L
+        const val DAY_MS = 24 * HOUR_MS
+        const val START = 1_000_000_000_000L
+    }
+}

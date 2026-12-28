@@ -20,6 +20,9 @@ class PodAutoOffTest {
         val rig = PodRig(paired = true)
         val signs = PodRiderSigns { rig.clock.nowMs }
         var onCall = false
+
+        /** What the trip history says of the bike ([com.reau.app.trips.TripWatch.movedMs]); null with it off, which is how every test here rides but the ones that say otherwise. */
+        var movedMs: Long? = null
         val told = ArrayList<Int>()
         val toldOfTheDash = ArrayList<Int>()
         var stoppedAtMs: Long? = null
@@ -43,9 +46,13 @@ class PodAutoOffTest {
         }
         val controller: ProjectionController = ProjectionController(
             ports, {}, onChange = { if (it.phase == Phase.STOPPED && stoppedAtMs == null) stoppedAtMs = rig.clock.nowMs },
-            clock = { rig.clock.nowMs }, onNoDashStop = { toldOfTheDash += it }, onNoPodStop = { told += it }, noDashStopMs = { minutes * MINUTE }, riderSignMs = { signs.look(onCall) },
+            clock = { rig.clock.nowMs }, onNoDashStop = { toldOfTheDash += it }, onNoPodStop = { told += it }, noDashStopMs = { minutes * MINUTE },
+            riderSignMs = ::sign,
         )
         val running get() = controller.state.phase == Phase.RUNNING
+
+        /** As the service asks for it. */
+        private fun sign(): Long? = PodAway.stopSignMs(controller.state, signs.look(onCall), movedMs)
 
         init {
             rig.pod.advertising = known
@@ -66,6 +73,19 @@ class PodAutoOffTest {
             rig.session.show(PodScreen.Compass(PodCompass.N, false))
             run(5_000L)
             assertTrue(controller.state.podLinked)
+        }
+
+        /** Rides for [ms] with the trip history on: it sees the bike cover ground every ten seconds. */
+        fun rideRecorded(ms: Long) = repeat((ms / 10_000L).toInt()) {
+            run(10_000L)
+            movedMs = rig.clock.nowMs
+        }
+
+        /** The pod with no route: back on its clock, its link ended. */
+        fun toTheClock() {
+            run(5_000L)
+            assertTrue(rig.runUntil { rig.session.state == PodState.STANDBY })
+            assertTrue(controller.state.podOnClock)
         }
 
         /** The pod dies: silent, and the link falls. */
@@ -122,6 +142,69 @@ class PodAutoOffTest {
         ride.run(2 * MINUTE)
         assertEquals(listOf(5), ride.told)
         assertTrue(checkNotNull(ride.stoppedAtMs) - start in 5 * MINUTE..5 * MINUTE + PodAway.COMING_BACK_MS + LOOK)
+    }
+
+    @Test
+    fun `with the trips recorded a ride with no route is not turned off, and the hour counts from the last movement`() {
+        val ride = Ride(minutes = 5)
+        ride.toTheClock()
+        ride.rideRecorded(3 * 60 * MINUTE)
+        assertTrue("three hours with no route", ride.running)
+        val arrived = checkNotNull(ride.movedMs)
+        ride.run(59 * MINUTE)
+        assertTrue("standing, it has the hour of always", ride.running)
+        ride.run(2 * MINUTE)
+        ride.assertStopped(60, arrived)
+    }
+
+    @Test
+    fun `leaving again before the hour is over goes on, and a touch still counts`() {
+        val ride = Ride()
+        ride.toTheClock()
+        ride.rideRecorded(30 * MINUTE)
+        ride.run(50 * MINUTE)
+        ride.rideRecorded(30 * MINUTE)
+        ride.run(50 * MINUTE)
+        ride.signs.touched()
+        val touched = ride.rig.clock.nowMs
+        ride.run(59 * MINUTE)
+        assertTrue(ride.running)
+        ride.run(2 * MINUTE)
+        ride.assertStopped(60, touched)
+    }
+
+    @Test
+    fun `with the trips recorded a pod that is lost in the middle of a ride does not turn it off, and the rider's time counts from the last movement`() {
+        val ride = Ride(minutes = 5)
+        ride.linkWithScreen()
+        ride.die()
+        ride.rideRecorded(3 * 60 * MINUTE)
+        assertTrue("three hours with no pod", ride.running)
+        assertEquals("it is looked for as long as always", PodLink.GAVE_UP, ride.controller.state.pod)
+        val arrived = checkNotNull(ride.movedMs)
+        ride.run(4 * MINUTE)
+        assertTrue("standing, it has the time of always", ride.running)
+        ride.run(2 * MINUTE)
+        ride.assertStopped(5, arrived)
+    }
+
+    @Test
+    fun `with the history off the sign is the rider's as it comes, and the screen never asks for the bike's`() {
+        val states = listOf(away, away.copy(pod = PodLink.READY), away.copy(podLostAtMs = null, pod = PodLink.READY), Projection(), Projection(phase = Phase.RUNNING, dash = DashLink.READY))
+        for (state in states) for (sign in listOf(null, 0L, 5L, lost, Long.MAX_VALUE)) assertEquals("$state", sign, PodAway.stopSignMs(state, sign, movedMs = null))
+        assertNull("nothing is being recorded here", com.reau.app.trips.TripWatch.movedMs())
+        for ((name, state) in listOf("on its clock" to away.copy(pod = PodLink.READY), "lost" to away, "given up" to away.copy(pod = PodLink.GAVE_UP))) {
+            assertEquals(name, 9L, PodAway.stopSignMs(state, null, movedMs = 9L))
+            assertEquals(name, 9L, PodAway.stopSignMs(state, 5L, movedMs = 9L))
+            assertEquals(name, 12L, PodAway.stopSignMs(state, 12L, movedMs = 9L))
+        }
+        for ((name, link) in listOf("linked" to PodLink.READY, "not seen since Ligar" to PodLink.SCANNING)) {
+            assertEquals(name, 5L, PodAway.stopSignMs(away.copy(pod = link, podLostAtMs = null), 5L, movedMs = 9L))
+            assertNull(name, PodAway.stopSignMs(away.copy(pod = link, podLostAtMs = null), null, movedMs = 9L))
+        }
+        val main = java.io.File("src/main/java/com/reau/app")
+        val askers = main.walkTopDown().filter { it.isFile && it.extension == "kt" && ("stopSignMs(" in it.readText() || "TripWatch.movedMs" in it.readText()) }.map { it.relativeTo(main).path }.toSet()
+        assertEquals("the one place that turns REau off", setOf("service/PodAway.kt", "service/ProjectionService.kt"), askers)
     }
 
     private val lost = 1_000_000L
@@ -353,6 +436,8 @@ class PodAutoOffTest {
     @Test
     fun `the service hands the controller the rider's signs`() {
         val service = java.io.File("src/main/java/com/reau/app/service/ProjectionService.kt").readText()
-        assertTrue("riderSignMs = { PodRiderSigns.shared.look(this) }" in service)
+        assertTrue("riderSignMs = { PodAway.stopSignMs(controller.state, PodRiderSigns.shared.look(this), com.reau.app.trips.TripWatch.movedMs()) }," in service)
+        assertEquals("said once: the screen kept lit has its own line, as it was", 1, Regex("movedMs").findAll(service).count())
+        assertTrue("riderSignMs = if (state.podMode) PodRiderSigns.shared.look(this) else null)" in service)
     }
 }

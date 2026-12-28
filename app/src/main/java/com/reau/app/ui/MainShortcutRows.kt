@@ -13,12 +13,13 @@ import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.ui.components.ShortcutTile
 
-/** The shortcuts' rows: eight in the dash mode, seven in the pod mode, "Seus dados" the last one. */
+/** The shortcuts' rows: eight in the dash mode, seven in the pod mode, "Seus dados" the last one. A debug build has the trips' one more, just before it ([trips], what it says). */
 @Composable
 @Suppress("LongParameterList")
 internal fun ShortcutRows(
     single: Boolean, extras: MainExtras, say: (String) -> Unit, onOpenAndroidAutoSettings: () -> Unit, onOpenSettings: () -> Unit,
     unavailable: String?, screenTitle: String, permissions: String, wifi: String, aaSub: String, weather: String, podData: PodDataTile? = null,
+    trips: String? = null,
 ) {
     // In the pod mode ([podData] is only there then) the words of the panel (its fit, its settings) are the pod's.
     val pod = podData != null
@@ -60,7 +61,14 @@ internal fun ShortcutRows(
     TileRow(single, {
         ShortcutTile(R.drawable.ic_ms_shield, stringResource(R.string.tile_permissions), permissions, extras.onOpenPermissions, it, tag = "open_permissions")
     }, { if (pod) WeatherTile(weather, extras, it) else WallpaperTile(extras, it) })
-    TileRow(single, { if (pod) DataTile(extras, it) else WeatherTile(weather, extras, it) }, if (pod) null else { m -> DataTile(extras, m) })
+    if (trips == null) {
+        TileRow(single, { if (pod) DataTile(extras, it) else WeatherTile(weather, extras, it) }, if (pod) null else { m -> DataTile(extras, m) })
+    } else if (pod) {
+        TileRow(single, { TripsTile(trips, extras, it) }, { DataTile(extras, it) })
+    } else {
+        TileRow(single, { WeatherTile(weather, extras, it) }, { TripsTile(trips, extras, it) })
+        TileRow(single, { DataTile(extras, it) }, null)
+    }
 }
 
 @Composable

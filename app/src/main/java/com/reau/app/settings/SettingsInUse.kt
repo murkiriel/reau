@@ -23,6 +23,8 @@ object SettingsInUse {
         "googleHeadUnit", "aaVehicle",
         // The dash's trials, so a ride's log says what was being tried.
         "dashTrials", "noTimeTrial",
+        // Only that the trips are recorded, which takes battery: nothing of a trip is ever in the log.
+        "tripHistory",
         "answerCalls", "phoneTouch", "dashMusic", "dashCaller", "gemini",
         "joystickProfile", "actionEcho", "joystickLegend", "volumeCard", "callCard", "aaNewProtocol", "clearAaFocus", "dashMask", "spokenAlerts",
         "statsOverlay", "buttonOverlay", "fpsTestCard", "fpsTestCardFps",

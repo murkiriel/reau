@@ -12,7 +12,7 @@ import org.junit.runners.model.Statement
 
 /**
  * Everything the instrumented tests change in the phone's SYSTEM (not in the app): the battery simulation (`dumpsys battery`), doze, battery saver, the Wi-Fi,
- * the system's location, the app's battery exemption and the screen. Each change is written in the [UndoLedger] BEFORE it is made, with the command that
+ * the system's location, the place its GPS says, the app's battery exemption and the screen. Each change is written in the [UndoLedger] BEFORE it is made, with the command that
  * undoes it ([SystemChanges.undoAll] is the tearDown of the tests that use it, and the first thing the next run does if this one died).
  *
  * A test that uses it carries the [SystemChangesGuard] rule: it is skipped on a real phone unless the run says `-e allowDeviceChanges true`
@@ -79,6 +79,13 @@ object SystemChanges {
         val manager = context.getSystemService(android.location.LocationManager::class.java)
         ledger().record("location", UndoCommands.location(manager.isLocationEnabled))
         shell("cmd location set-location-enabled true")
+    }
+
+    /** The app may say where the phone is, in the place of its GPS (`LocationManager.addTestProvider`), until the undo takes both the word and the made-up GPS away. */
+    fun madeUpPlace() {
+        ledger().record("mock-op", "appops set ${context.packageName} android:mock_location default")
+        ledger().record("mock-gps", "cmd location providers remove-test-provider gps")
+        shell("appops set ${context.packageName} android:mock_location allow")
     }
 
     /** The app given or taken out of the battery exemption; undone to how it was when the first change was made. */

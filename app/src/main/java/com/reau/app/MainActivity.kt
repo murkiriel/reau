@@ -438,7 +438,7 @@ class MainActivity : ComponentActivity() {
             }.copy(
                 onOpenPermissions = { nav.page = SettingsPage.PERMISSIONS }, onOpenAboutData = { nav.page = SettingsPage.ABOUT_DATA },
                 onOpenWifi = { live.reload(); nav.page = SettingsPage.WIFI },
-                onOpenWeather = { nav.page = SettingsPage.WEATHER },
+                onOpenWeather = { nav.page = SettingsPage.WEATHER }, onOpenTrips = { nav.page = SettingsPage.TRIPS },
                 onOpenWallpaper = { live.reload(); nav.page = SettingsPage.WALLPAPER },
                 onOpenServer = { nav.page = SettingsPage.SERVER },
                 // The lock mode's screen goes over this one in another view while this one stays composed: the heart's beat waits for it to leave.
@@ -530,7 +530,7 @@ class MainActivity : ComponentActivity() {
             wifiRadioOff = wifiRadioOff,
             alertLevel = alertLevel,
             alertRoute = alertRoute,
-            weatherOn = settings.dashWeather,
+            weatherOn = settings.dashWeather, tripsOn = com.reau.app.ui.TripLook.switch(settings),
             aaUpdatedServerOff = aaUpdatedServerOff,
             lockModeOn = settings.lockMode,
             podBluetoothOff = podBackHost.bluetooth.off, podPermissionMissing = podBackHost.bluetooth.permissionMissing,
@@ -686,7 +686,7 @@ class MainActivity : ComponentActivity() {
         store.run {
             save(com.reau.app.ui.keepPodOrientation(before, after, ProjectionService.projection.value.phase != Phase.STOPPED))
             load()
-        }.also { settingsChanged(before, it); dashSearch.afterSettings(before, it) }
+        }.also { settingsChanged(before, it); dashSearch.afterSettings(before, it); com.reau.app.trips.TripWatch.follow(this, it) }
 
     private fun toggle(p: Projection) {
         // The button is disabled meanwhile; this is the second guard against a start that would queue behind the stop.

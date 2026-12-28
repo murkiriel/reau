@@ -61,24 +61,24 @@ import kotlinx.coroutines.withContext
 /**
  * "Ver o registro": what the logs hold, inside the app, without sharing them. The log files of [dir] newest first, how
  * many and how big, sharing them from the top bar ([onShare], as Ajustes' "Compartilhar → Registros"); a tap shows the
- * end of one ([LogFiles.tail], the last [TAIL_BYTES]); back goes from the file to the list, then out.
+ * end of one ([LogFiles.tail], the last [TAIL_BYTES]); back goes from the file to the list, then out. Given a [spot], it
+ * shows that part of its file alone ([LogAround]), and back goes out.
  */
 @Composable
-fun LogViewerScreen(dir: File?, onBack: () -> Unit, onShare: () -> Unit = {}) {
+fun LogViewerScreen(dir: File?, onBack: () -> Unit, spot: LogFiles.Spot? = null, onShare: () -> Unit = {}) {
     var open by remember { mutableStateOf<File?>(null) }
     val goBack = { if (open != null) open = null else onBack() }
     BackHandler(onBack = goBack)
     AppTheme {
         Column(Modifier.fillMaxSize()) {
-            REauTopBar(
-                stringResource(if (open == null) R.string.log_viewer_title else R.string.log_viewer_end_title), goBack, titleTag = "log_viewer_title",
-            ) {
+            val title = if (open == null) R.string.log_viewer_title else R.string.log_viewer_end_title
+            REauTopBar(stringResource(if (spot == null) title else R.string.log_viewer_part_title), goBack, titleTag = "log_viewer_title") {
                 IconButton(onClick = onShare, modifier = Modifier.size(48.dp).testTag("share_logs")) {
                     MsIcon(R.drawable.ic_ms_share, 24.dp, LocalContentColor.current, description = stringResource(R.string.cd_share_logs))
                 }
             }
             val file = open
-            if (file == null) FileList(dir) { open = it } else FileEnd(file)
+            if (spot != null) LogAround(spot) else if (file == null) FileList(dir) { open = it } else FileEnd(file)
         }
     }
 }
