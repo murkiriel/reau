@@ -19,15 +19,14 @@ internal class TripLogs(private val dir: File) {
     }
 
     /**
-     * Of the projections, the one that the trip was in, or the ones: Desligar and Ligar right after the trip begin another story. What comes before the one that it began in is another ride's, though its hours, of another
-     * time zone, may say that it was at the same time.
+     * Of the projections, the one that the trip began in, and the ones after it that it went on in: Desligar and Ligar right after the trip begin another story. What comes before is another ride's, though its hours, of
+     * another time zone, may say that it was at the same time. Of two that do, the trip began in the last: they are counted back from the end of the file, and a border that no line tells of misplaces what came before it.
      */
     private fun partsOf(trip: TripEntry, files: List<TripLogFile>): List<TripLogPart> {
-        // A file of another time zone than the trip's is as its hours say, unless the trip began in none of the others.
-        val found = files.any { file -> file.isNear(trip) && file.partsFor(trip).any { trip.id in it.startMs..it.endMs } }
-        val parts = files.flatMap { if (found && !it.isNear(trip)) it.parts else it.partsFor(trip) }.filter { it.endMs >= trip.id && it.baseMs <= trip.endMs }
-        val first = parts.filter { it.startMs <= trip.id }.minByOrNull { it.farFrom(trip) } ?: return parts
-        return parts.dropWhile { it !== first }
+        val all = files.flatMap { it.parts }
+        val at = all.indexOfLast { it.had(trip) }
+        val parts = if (at >= 0) all.drop(at) else all.indices.firstNotNullOfOrNull { i -> all[i].moved(trip)?.let { listOf(it) + all.drop(i + 1) } } ?: all
+        return parts.filter { it.endMs >= trip.id && it.baseMs <= trip.endMs }
     }
 
     /** The files written since [sinceMs], in order, up to the first process of REau that began after [untilMs]: it is the one that tells how the last one before it ended. */

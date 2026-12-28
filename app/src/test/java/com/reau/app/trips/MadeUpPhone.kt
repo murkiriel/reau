@@ -19,9 +19,6 @@ internal class MadeUpPhone(val dir: File, var nowMs: Long = FakeClock.NOON, priv
     lateinit var file: File
         private set
     private var onSinceMs: Long? = null
-
-    /** The time zone that the lines say the hour of, if they say nothing else: each thread of REau has a clock of its own, which goes on in the zone that the thread began in. */
-    private var linesMin = offsetMin
     private val points = ArrayList<TripPoint>()
     private val offsets = ArrayList<TripOffset>()
     private var startMs = nowMs
@@ -36,16 +33,13 @@ internal class MadeUpPhone(val dir: File, var nowMs: Long = FakeClock.NOON, priv
     /** A process of REau begins. */
     fun process() = apply {
         onSinceMs = null
-        linesMin = offsetMin
         open("==== process start: app — app 0.6.0 (60000, abc1234), Maker Phone, Android 16 (API 36) ====")
     }
 
     /** The day turned, or the file was full: the process goes on in another. */
     fun roll() = apply { open("==== continued from ${file.name} ====") }
 
-    /** The projection has threads of its own. */
     fun turnOn() = apply {
-        linesMin = offsetMin
         raw("---- projeção ligada: rider ----")
         onSinceMs = nowMs
     }
@@ -55,12 +49,12 @@ internal class MadeUpPhone(val dir: File, var nowMs: Long = FakeClock.NOON, priv
         onSinceMs = null
     }
 
-    /** A line of the log: its tag, and what it says; by a thread that began in the time zone [zoneMin]. */
-    fun say(line: String, zoneMin: Int = linesMin) = apply { raw((onSinceMs?.let { "+%6dms".format(Locale.US, nowMs - it) } ?: " ".repeat(9)) + "  " + line, zoneMin) }
+    /** A line of the log: its tag, and what it says. */
+    fun say(line: String) = apply { raw((onSinceMs?.let { "+%6dms".format(Locale.US, nowMs - it) } ?: " ".repeat(9)) + "  " + line) }
 
     /** A line as it is, with nothing of a projection. */
-    fun raw(line: String, zoneMin: Int = linesMin) = apply {
-        file.appendText("${hourOf(nowMs, zoneMin, MILLIS)}  $line\n")
+    fun raw(line: String) = apply {
+        file.appendText("${hourOf(nowMs, offsetMin, MILLIS)}  $line\n")
         file.setLastModified(nowMs)
     }
 
@@ -110,10 +104,9 @@ internal class MadeUpPhone(val dir: File, var nowMs: Long = FakeClock.NOON, priv
     /** The network, or the rider, sets the clock. */
     fun set(ms: Long) = apply { nowMs += ms }
 
-    /** The bike went into another time zone, and [all] the threads with it, or none. */
-    fun cross(minutes: Int, all: Boolean = true) = apply {
+    /** The bike went into another time zone, and what REau writes with it. */
+    fun cross(minutes: Int) = apply {
         offsetMin = minutes
-        if (all) linesMin = minutes
         offsets += TripOffset(gone, minutes)
     }
 
