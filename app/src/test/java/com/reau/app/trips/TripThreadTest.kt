@@ -18,7 +18,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /** Turns on a thread of Java, with the ways of the app's: in order, one at a time, and on closing what was for later is dropped. */
-private class JavaTurns : TripTurns {
+internal class JavaTurns : TripTurns {
     lateinit var thread: Thread
     private val pool = ScheduledThreadPoolExecutor(1) { work -> Thread(work, "the turns").also { thread = it } }.apply { executeExistingDelayedTasksAfterShutdownPolicy = false }
 

@@ -22182,5 +22182,20 @@ MUTATIONS += [
     ("visualizador: um registro que encolheu derruba a tela", MAIN + "data/LogFiles.kt", "if (from < to) String(bytes, from, to - from, Charsets.UTF_8) else \"\"", "String(bytes, from, to - from, Charsets.UTF_8)", _TLA),
 ]
 
+# Trajetos: o REau tirado dos recentes no meio do caminho não para a gravação, que depende do serviço e do processo, e de nada da tela.
+_TNS = ["TripWithNoScreenTest"]
+MUTATIONS += [
+    ("trajetos sem tela: o serviço para quando o app sai dos recentes", "app/src/main/AndroidManifest.xml",
+     'android:foregroundServiceType="connectedDevice|microphone|location" />', 'android:foregroundServiceType="connectedDevice|microphone|location" android:stopWithTask="true" />', _TNS),
+    ("trajetos sem tela: o serviço perde o tipo localização", "app/src/main/AndroidManifest.xml",
+     'android:foregroundServiceType="connectedDevice|microphone|location" />', 'android:foregroundServiceType="connectedDevice|microphone" />', _TNS),
+    ("trajetos sem tela: limpar os recentes desliga o REau", MAIN + "service/ProjectionService.kt",
+     "        super.onTaskRemoved(rootIntent)\n", "        super.onTaskRemoved(rootIntent)\n        stopSelf()\n", _TNS),
+    ("trajetos sem tela: o gravador guarda a tela que o abriu", _TR + "TripWatch.kt", "val app = context.applicationContext", "val app = context", _TNS),
+    ("trajetos sem tela: a gravação acaba quando a tela sai da frente", MAIN + "MainActivity.kt",
+     "        lockMode.stopped()\n", "        lockMode.stopped()\n        com.reau.app.trips.TripWatch.follow(this, com.reau.app.settings.REauSettings())\n", _TNS),
+    ("trajetos sem tela: limpo pelo fabricante, o REau volta sozinho", MAIN + "service/ProjectionResume.kt", "mark.removedAtMs > 0 ->", "mark.removedAtMs < 0 ->", _TNS),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

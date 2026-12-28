@@ -12,7 +12,7 @@ import org.junit.Test
  */
 class SystemChangesAreGuardedTest {
     private val root = File("src/androidTest/java")
-    private val changing = Regex("""dumpsys battery (unplug|set |reset)|svc wifi (disable|enable)|KEYCODE_SLEEP|set-location-enabled|force-idle|set-mode [01]|deviceidle whitelist""")
+    private val changing = Regex("""dumpsys battery (unplug|set |reset)|svc wifi (disable|enable)|KEYCODE_SLEEP|set-location-enabled|force-idle|set-mode [01]|deviceidle whitelist|mock_location|test-provider""")
     private val files = root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
 
     @Test
@@ -27,8 +27,10 @@ class SystemChangesAreGuardedTest {
     }
 
     @Test
-    fun `the four classes carry the guard rule and the end-to-end test asks before it puts the screen to sleep`() {
-        for (name in listOf("service/BatteryOnDeviceTest.kt", "service/SystemEventsOnDeviceTest.kt", "service/DeviceStateOnDeviceTest.kt", "dash/DashWifiManagerTest.kt")) {
+    fun `the five classes carry the guard rule and the end-to-end test asks before it puts the screen to sleep`() {
+        for (name in listOf(
+            "service/BatteryOnDeviceTest.kt", "service/SystemEventsOnDeviceTest.kt", "service/DeviceStateOnDeviceTest.kt", "dash/DashWifiManagerTest.kt", "trips/TripWithNoScreenOnDeviceTest.kt",
+        )) {
             val text = File(root, "com/reau/app/$name").readText()
             assertTrue("$name: @get:Rule", Regex("""@get:Rule\s+val guard = SystemChangesGuard\(""").containsMatchIn(text))
             assertTrue("$name: undoes in its tearDown", "SystemChanges.undoAll()" in text)
