@@ -1816,10 +1816,18 @@ internal class LiveSides(
             ({ job.cancel() })
         }
 
+        private val nightSaid = NightSaid { RideDiagnostics.log("projection", it) }
+
+        private fun tellNight(receiver: AaReceiver) {
+            val night = setup.night()
+            receiver.setNight(night)
+            nightSaid.told(night)
+        }
+
         /** Asks day or night now and then for as long as the sides live; the receiver passes on only a change. */
         fun watchNight(receiver: AaReceiver) = scope.launch {
             while (isActive) {
-                runCatching { receiver.setNight(setup.night()) }.onFailure { RideDiagnostics.warn("projection", "day/night not known: $it") }
+                runCatching { tellNight(receiver) }.onFailure { RideDiagnostics.warn("projection", "day/night not known: $it") }
                 delay(setup.nightCheckMs)
             }
         }
@@ -1846,7 +1854,7 @@ internal class LiveSides(
             }
             // The side of the road is read at each guidance update from `tuned`, so the next card has it; the choice is said in the log now.
             if (before.drivingSideMode != settings.drivingSideMode) drivingSide.refresh()
-            if (LiveTuning.Step.NIGHT_NOW in steps) receiver?.let { r -> scope.launch { runCatching { r.setNight(setup.night()) } } }
+            if (LiveTuning.Step.NIGHT_NOW in steps) receiver?.let { r -> scope.launch { runCatching { tellNight(r) } } }
             if (LiveTuning.Step.JOYSTICK in steps) {
                 val page = JoystickBindings.decode(settings.joystick)
                 joystick?.bindings = page

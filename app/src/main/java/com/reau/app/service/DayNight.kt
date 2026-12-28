@@ -57,3 +57,18 @@ object DayNight {
         fun isNight(): Boolean = isNight(theme, nowMs(), place(), offsetMs(), wasNight).also { wasNight = it }
     }
 }
+
+/**
+ * The day or night told to Android Auto's night sensor, said in the log when it changes, the first one included. Only the value: nothing of why,
+ * so no sun time and no place gets into a log.
+ */
+internal class NightSaid(private val say: (String) -> Unit) {
+    private var last: Boolean? = null
+
+    @Synchronized
+    fun told(night: Boolean) {
+        if (night == last) return
+        last = night
+        say("day or night for Android Auto's night sensor: ${if (night) "night" else "day"}")
+    }
+}

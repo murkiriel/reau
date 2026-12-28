@@ -21773,5 +21773,17 @@ MUTATIONS += [
     ("051V Tela: o estado desconhecido vira desligada", _OSF, "?.takeIf { it != Display.STATE_UNKNOWN }", "", _OS),
 ]
 
+# O dia ou noite mandado ao Android Auto é dito no registro, uma vez por mudança (27/12/2026).
+_NS = ["NightSaidTest"]
+_NSF = MAIN + "service/DayNight.kt"
+_NSL = MAIN + "service/LiveSides.kt"
+MUTATIONS += [
+    ("051V Noite: o mesmo valor é dito de novo", _NSF, "        if (night == last) return\n", "", _NS),
+    ("051V Noite: a mudança seguinte não é dita", _NSF, "        last = night\n", "        last = last ?: night\n", _NS),
+    ("051V Noite: o valor enviado não é dito", _NSL, "            nightSaid.told(night)\n", "", _NS),
+    ("051V Noite: o registro pergunta de novo em vez de dizer o enviado", _NSL, "nightSaid.told(night)", "nightSaid.told(setup.night())", _NS),
+    ("051V Noite: a troca do tema é enviada sem ser dita", _NSL, "runCatching { tellNight(r) }", "runCatching { r.setNight(setup.night()) }", _NS),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
