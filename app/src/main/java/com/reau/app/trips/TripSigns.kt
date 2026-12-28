@@ -1,6 +1,7 @@
 package com.reau.app.trips
 
 import com.reau.app.dash.DashSession
+import com.reau.app.dash.video.KeyframeCap
 import com.reau.app.data.LogFiles
 
 /** The signs of [trip], each told once, with the offset from UTC that the trip's file ([reading]) has for its time. */
@@ -63,7 +64,7 @@ internal class TripSigns(private val book: TripSignBook, private val rodeOn: (Lo
         "[aa] [AA] W: AaReceiver: the session is open and Android Auto has sent no picture" to { tell(TripTrouble.AUTO_NO_PICTURE) },
         "[aa] [AA] W: Decoder stall detected" to { tell(TripTrouble.PICTURE_STILL) },
         "[stream] W: output stalled " to { tell(TripTrouble.PICTURE_STILL, ago(it, "output stalled ")) },
-        "[stream] keyframe cap: " to { poor = if (number(it, "idrcap=") < 1.0) poor ?: now else null },
+        "[stream] keyframe cap: " to { poor = if (number(it, "idrcap=") < POOR_CAP) poor ?: now else null },
         "[stream] stream restart: " to { poor = null },
         "[stream] video loop stop " to { poor = null },
         "[stream] video fps " to ::signal,
@@ -145,6 +146,12 @@ internal class TripSigns(private val book: TripSignBook, private val rodeOn: (Lo
         /** The signal is weak, or the picture has less quality, for at least this long. */
         const val WEAK_MS = 60_000L
         const val POOR_MS = 60_000L
+
+        /**
+         * A share of the bitrate under this is a picture with less quality. A phone whose keyframes are always big rests at [KeyframeCap.SUSTAINED_FLOOR], which is no trouble; the line rounds
+         * it to two digits, hence the hundredth less.
+         */
+        const val POOR_CAP = KeyframeCap.SUSTAINED_FLOOR - 0.01
 
         /** The line with the signal comes every 5 s; with none for longer than this, what it was in between is not known. */
         const val SIGNAL_EVERY_MS = 12_000L

@@ -171,13 +171,17 @@ class TripSignsTest {
 
     @Test
     fun `less quality is told when it lasts a minute, from when it began`() {
-        assertEquals(emptyList<String>(), ride(60).say(cap(0.8)).ride(30).say(cap(0.6)).ride(29).say(cap(1.0)).ride(60).signs())
-        assertEquals(listOf("PICTURE_POOR 12:01:00"), ride(60).say(cap(0.8)).ride(30).say(cap(0.6)).ride(31).say(cap(1.0)).ride(60).signs())
+        assertEquals(emptyList<String>(), ride(60).say(cap(0.7)).ride(30).say(cap(0.6)).ride(29).say(cap(1.0)).ride(60).signs())
+        assertEquals(listOf("PICTURE_POOR 12:01:00"), ride(60).say(cap(0.7)).ride(30).say(cap(0.6)).ride(31).say(cap(1.0)).ride(60).signs())
         val restart = "[stream] stream restart: the keyframes start at 60 % of the bitrate and climb"
-        assertEquals("a new stream begins again", emptyList<String>(), ride(60).say(cap(0.8)).ride(40).say(restart).ride(40).signs())
-        assertEquals("a dash that is gone shows none", emptyList<String>(), ride(60).stand(9).say(cap(0.8)).pass(40_000).say(lost()).pass(40_000).say("[ui] x").signs())
+        assertEquals("a new stream begins again", emptyList<String>(), ride(60).say(cap(0.7)).ride(40).say(restart).ride(40).signs())
+        assertEquals("a dash that is gone shows none", emptyList<String>(), ride(60).stand(9).say(cap(0.7)).pass(40_000).say(lost()).pass(40_000).say("[ui] x").signs())
         val stop = "[stream] video loop stop (0 frames held back before a keyframe, 0 keyframes withheld for lack of SPS/PPS)"
-        assertEquals("nor does one whose rider went to its analog screen", emptyList<String>(), ride(60).say(cap(0.8)).ride(6).say(stop).ride(180).signs())
+        assertEquals("nor does one whose rider went to its analog screen", emptyList<String>(), ride(60).say(cap(0.7)).ride(6).say(stop).ride(180).signs())
+        val phone = ride(60).say(cap(KeyframeCap.SUSTAINED_FLOOR)).ride(180)
+        assertEquals("a phone at the lasting floor has the bitrate of 0.5.0: no trouble", emptyList<String>(), phone.signs())
+        val back = ride(60).say(cap(0.4)).ride(30).say(cap(KeyframeCap.SUSTAINED_FLOOR)).ride(180)
+        assertEquals("back at the floor, the deep cut is over", emptyList<String>(), back.signs())
     }
 
     @Test
