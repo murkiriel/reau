@@ -843,7 +843,7 @@
     <string name="dash_album_art">Invia la copertina dell\'album alla scheda musica del cruscotto (una piccola immagine, 75 per 75). Compare solo con \"In riproduzione\" attivo e un brano in riproduzione. Vale subito (la copertina compare al brano successivo o all\'aggiornamento della scheda).</string>
     <string name="ring_title">Anello delle manovre</string>
     <string name="ring_sub">Spento, l\'anello sparisce e il cruscotto è più pulito</string>
-    <string name="dash_ring">L\'anello del cruscotto che mostra la svolta, spento di default perché il cruscotto sia più pulito. Spento, REau lo nasconde dappertutto tranne in Waze e Google Maps, e finché è nascosto il cruscotto non invia i pulsanti del joystick della modalità mappa: niente zoom, e il pulsante giù non può mostrare né nascondere l\'anello informazioni. Il pulsante centrale (in Waze o Google Maps), lo schermo di Android Auto o una chiamata riportano l\'anello; nella modalità analogica del cruscotto compare sempre; vale subito.</string>
+    <string name="dash_ring">L\'anello del cruscotto che mostra la svolta, spento di default perché il cruscotto sia più pulito. Spento, REau lo nasconde dappertutto tranne in Waze e Google Maps, e finché è nascosto il cruscotto non invia i pulsanti del joystick della modalità mappa: niente zoom, e il pulsante giù non può mostrare né nascondere l\'anello informazioni. Il pulsante centrale (in Waze o Google Maps), un nuovo percorso se era stato quel pulsante a nasconderlo, lo schermo di Android Auto o una chiamata riportano l\'anello; nella modalità analogica del cruscotto compare sempre; vale subito.</string>
 
     <string name="bike_group_wifi">Wi-Fi del cruscotto</string>
     <string name="bike_last_read_title">Ultima lettura</string>

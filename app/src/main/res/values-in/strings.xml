@@ -833,7 +833,7 @@
     <string name="dash_album_art">Mengirim sampul album ke kartu musik dasbor (gambar kecil, 75 kali 75). Hanya tampil dengan \"Sedang diputar\" aktif dan lagu sedang diputar. Langsung berlaku (sampul tampil pada lagu berikutnya atau pembaruan kartu).</string>
     <string name="ring_title">Cincin manuver</string>
     <string name="ring_sub">Saat mati, cincin hilang dan dasbor tampak lebih bersih</string>
-    <string name="dash_ring">Cincin milik dasbor yang menunjukkan belokan, mati secara default agar dasbor tampak lebih bersih. Saat mati, REau menyembunyikannya di mana-mana kecuali di Waze dan Google Maps, dan selama tersembunyi dasbor tidak mengirim tombol joystick mode peta: tidak ada zoom, dan tombol bawah tidak dapat menampilkan atau menyembunyikan cincin info. Tombol tengah (di Waze atau Google Maps), layar Android Auto, atau panggilan memunculkan cincin kembali; di mode analog dasbor cincin selalu tampil; langsung berlaku.</string>
+    <string name="dash_ring">Cincin milik dasbor yang menunjukkan belokan, mati secara default agar dasbor tampak lebih bersih. Saat mati, REau menyembunyikannya di mana-mana kecuali di Waze dan Google Maps, dan selama tersembunyi dasbor tidak mengirim tombol joystick mode peta: tidak ada zoom, dan tombol bawah tidak dapat menampilkan atau menyembunyikan cincin info. Tombol tengah (di Waze atau Google Maps), rute baru jika tombol itu yang menyembunyikannya, layar Android Auto, atau panggilan memunculkan cincin kembali; di mode analog dasbor cincin selalu tampil; langsung berlaku.</string>
 
     <string name="bike_group_wifi">Wi-Fi dasbor</string>
     <string name="bike_last_read_title">Pembacaan terakhir</string>

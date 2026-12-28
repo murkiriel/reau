@@ -833,7 +833,7 @@
     <string name="dash_album_art">앨범 아트를 계기판의 음악 카드로 보냅니다(75×75의 작은 이미지). \"재생 중\"이 켜져 있고 곡이 재생 중일 때만 표시됩니다. 바로 적용됩니다(아트는 다음 곡이나 카드 갱신 때 표시됩니다).</string>
     <string name="ring_title">회전 안내 링</string>
     <string name="ring_sub">끄면 링이 사라져 계기판이 더 깔끔해집니다</string>
-    <string name="dash_ring">회전을 보여 주는 계기판 자체의 링으로, 계기판이 더 깔끔해 보이도록 기본으로 꺼져 있습니다. 끄면 REau는 Waze와 Google Maps를 제외한 모든 곳에서 링을 숨기며, 숨겨져 있는 동안 계기판은 지도 모드의 조이스틱 버튼을 보내지 않습니다: 확대/축소가 안 되고, 아래 버튼으로 정보 링을 표시하거나 숨길 수 없습니다. 가운데 버튼(Waze나 Google Maps에서), Android Auto 화면 또는 전화가 링을 다시 불러오고, 계기판의 아날로그 모드에서는 항상 표시되며, 바로 적용됩니다.</string>
+    <string name="dash_ring">회전을 보여 주는 계기판 자체의 링으로, 계기판이 더 깔끔해 보이도록 기본으로 꺼져 있습니다. 끄면 REau는 Waze와 Google Maps를 제외한 모든 곳에서 링을 숨기며, 숨겨져 있는 동안 계기판은 지도 모드의 조이스틱 버튼을 보내지 않습니다: 확대/축소가 안 되고, 아래 버튼으로 정보 링을 표시하거나 숨길 수 없습니다. 가운데 버튼(Waze나 Google Maps에서), 그 버튼으로 숨긴 경우 새 경로, Android Auto 화면 또는 전화가 링을 다시 불러오고, 계기판의 아날로그 모드에서는 항상 표시되며, 바로 적용됩니다.</string>
 
     <string name="bike_group_wifi">계기판 Wi-Fi</string>
     <string name="bike_last_read_title">마지막으로 읽은 시각</string>
