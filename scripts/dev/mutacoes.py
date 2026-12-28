@@ -19960,6 +19960,8 @@ MUTATIONS += [
      "if (toldDrop == failed) return\n", "", ["FailedLinksTest"]),
     ("Falha do painel: o estado lido antes da falha passa depois da queda", MAIN + "service/FailedLinks.kt",
      "toldDrop == failed && inError()", "false", ["FailedLinksTest"]),
+    ("Falha do painel: a tentativa seguinte, ainda viva, não chega à máquina", MAIN + "service/FailedLinks.kt",
+     "{ state.value == DashState.ERROR }, report)", "{ true }, report)", ["FailedLinksTest"]),
     ("Falha do painel: a segunda queda verdadeira não conta", MAIN + "service/FailedLinks.kt",
      "val failed = failedSession()\n", "val failed = 0\n", ["FailedLinksTest"]),
     ("Chegada: os números do idioma vão como estão", _AC, "if (it.isDigit()) '0' + Character.digit(it, DECIMAL) else it", "it", _ACT),

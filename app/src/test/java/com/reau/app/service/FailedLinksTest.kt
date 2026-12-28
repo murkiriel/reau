@@ -19,6 +19,7 @@ import java.net.SocketException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * A dash session that fails at once, with the listener of its states too late to see it had tried again: the machine hears of the failure all the same and asks for the next try. The states' listener
@@ -152,6 +153,29 @@ class FailedLinksTest {
         val second = failures(1)
 
         assertEquals("$first $second", 2, (first + second).count { it == DashLink.DROPPED })
+    }
+
+    /** The dash coming back after a drop: the session that failed is still the last one that did, and the machine needs the states of the new one all the same (the link that is ready begins the video). */
+    @Test
+    fun `the states of the try that follows a drop are told while it lives`() {
+        val second = CountDownLatch(1)
+        val tries = AtomicInteger()
+        val session = DashSession(
+            io,
+            socketFactory = {
+                if (tries.getAndIncrement() > 0) second.await()
+                throw SocketException("Network is unreachable")
+            },
+        )
+        session.tellLinks(io, busy) { heard += it }
+        session.connect("DashFake")
+        failures(1)
+
+        session.connect("DashFake")
+        val told = heard.poll(5, TimeUnit.SECONDS)
+        second.countDown()
+
+        assertEquals("the machine never hears of the dash that came back", DashLink.CONNECTING, told)
     }
 
     @Test
