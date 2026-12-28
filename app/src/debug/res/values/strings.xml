@@ -41,4 +41,11 @@
     <string name="debug_brand_again_title">Keep-alive card</string>
     <string name="debug_brand_again_sub">Forgets the answer to the notice, so the card comes back on the main screen (it needs a Xiaomi or realme brand, faked or real). On a Motorola faked as Xiaomi, the Autostart button fails on the maker\'s two screens and falls to the app\'s details: that is the chain working, and the log says so.</string>
     <string name="debug_brand_again">Show the card again</string>
+    <string name="fps_counter_open">Show the counter on the phone</string>
+    <string name="fps_counter_help">Shows the same frame that is going to the dash. Film the dash and the phone together to see the delay. The screen stays on while the counter is open.</string>
+    <string name="fps_counter_waiting">No new frame: no video is going to the dash.</string>
+    <string name="fps_counter_sooner_on">Show each picture sooner, in this video: on</string>
+    <string name="fps_counter_sooner_off">Show each picture sooner, in this video: off</string>
+    <string name="fps_counter_sooner_none">Show each picture sooner: no video running</string>
+    <string name="fps_counter_close">Close counter</string>
 </resources>

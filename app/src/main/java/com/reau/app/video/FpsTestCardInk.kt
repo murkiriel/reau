@@ -13,7 +13,7 @@ import androidx.core.graphics.withScale
  * Draws the FPS test card ([FpsTestCard]) on ONE bitmap that is kept and drawn on again for every frame (no bitmap per frame): black, the number of the
  * frame at the top left, the pace and the second beside it, the even/odd square at the top right, one cell per frame of the second (the current one green), and
  * the number in binary at the bottom. The layout is made on the dash's own 526x300 frame and scaled to the bitmap (528x304, or the 526x300 after the fall back).
- * Only the compositor's GL thread uses it.
+ * Not shared between threads: the compositor's GL thread has one, and the phone's counter of the debug build another, so the two never draw it differently.
  */
 internal class FpsTestCardInk {
     private var bitmap: Bitmap? = null

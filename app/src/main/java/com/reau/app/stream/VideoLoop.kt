@@ -19,6 +19,8 @@ import com.reau.app.util.CodecErrors
 import com.reau.app.util.MonotonicClock
 import com.reau.app.util.StageStats
 import com.reau.app.video.DashCompositor
+import com.reau.app.video.FpsCardMirror
+import com.reau.app.video.FpsCardTimes
 import com.reau.app.video.Reading
 import com.reau.app.video.StatsFeed
 import java.io.File
@@ -298,6 +300,7 @@ internal class VideoLoop(
             sendSpaced = spacedSender(g),
             rtp = rtp,
             closePictures = trials.pictureSooner,
+            onPictureSent = { stampMs -> FpsCardTimes.shared.sent(stampMs)?.let(log) },
             sendRtp = { packet ->
                 dash.sendRtp(packet)
                 packetOut(g)
@@ -312,6 +315,7 @@ internal class VideoLoop(
         encoder = fresh
         governor = g
         logStart(g, ceiling, rtp)
+        FpsCardMirror.shared.videoStarted(this, trials.pictureSooner)
         stats?.panelStarted()
         stats?.stream(settings.bitrateMode, g.keyframeSec, fixed = true)
         apply(g.start(SystemClock.elapsedRealtime()))
@@ -555,6 +559,7 @@ internal class VideoLoop(
         val stopping = encoder
         encoder = null
         compositor.clearOutput(turn) { stopping?.release() }
+        FpsCardMirror.shared.videoStopped(this)
         compositor.setFpsTest(0)
         recorder?.close()
         recorder = null

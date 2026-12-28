@@ -41,4 +41,11 @@
     <string name="debug_brand_again_title">Cartão de manter vivo</string>
     <string name="debug_brand_again_sub">Esquece a resposta ao aviso, e o cartão volta à tela principal (precisa de uma marca Xiaomi ou realme, fingida ou real). Num Motorola fingindo Xiaomi, o botão da Inicialização automática falha nas duas telas da fabricante e cai nos detalhes do app: é a cadeia funcionando, e o registro diz isso.</string>
     <string name="debug_brand_again">Mostrar o cartão de novo</string>
+    <string name="fps_counter_open">Mostrar o contador no celular</string>
+    <string name="fps_counter_help">Mostra o mesmo quadro que está indo ao painel. Filme o painel e o celular juntos para ver o atraso. A tela fica acesa enquanto o contador está aberto.</string>
+    <string name="fps_counter_waiting">Sem quadro novo: nenhum vídeo indo ao painel.</string>
+    <string name="fps_counter_sooner_on">Mostrar cada imagem antes, neste vídeo: ligado</string>
+    <string name="fps_counter_sooner_off">Mostrar cada imagem antes, neste vídeo: desligado</string>
+    <string name="fps_counter_sooner_none">Mostrar cada imagem antes: sem vídeo em curso</string>
+    <string name="fps_counter_close">Fechar o contador</string>
 </resources>
