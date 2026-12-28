@@ -20049,6 +20049,8 @@ MUTATIONS += [
     ("Animações: o observador do ajuste não é retirado", MAIN + "ui/components/Basics.kt",
      "onStopOrDispose { resolver.unregisterContentObserver(watch) }", "onStopOrDispose { }", ["SeasonTest"]),
     ("Retomar: a chave mudada com o REau ligado espera o próximo Ligar", MAIN + "service/ProjectionService.kt", "        if (action == ACTION_REFIT) resumable = ProjectionResume.switched(running = refitApplies(controller.state.phase), stopAsked, ::resumeSwitchOn)\n", "", ["ProjectionResumeIsWiredTest"]),
+    ("Retomar: a chave só é lida nos comandos que não são do ajuste", MAIN + "service/ProjectionService.kt",
+     "if (action == ACTION_REFIT) resumable = ProjectionResume", "if (action != ACTION_REFIT) resumable = ProjectionResume", ["ProjectionResumeIsWiredTest"]),
     ("Retomar: a chave não chega ao serviço", MAIN + "service/LiveTuning.kt", " || before.resumeAfterKill != after.resumeAfterKill", "", ["LiveTuningTest"]),
     ("Retomar: um ajuste durante o Desligar traz a projeção de volta", MAIN + "service/ProjectionResume.kt", "running && !stopAsked && switchOn()", "running && switchOn()", ["ProjectionResumeIsWiredTest"]),
     ("Servidor de rede: a chave travada diz parado com a projeção rodando", MAIN + "ui/WebSection.kt",
