@@ -2012,11 +2012,11 @@ MUTATIONS = [
      "'data-t',", '', ["SiteIntegrityTest"]),
     # O wallpaper no FAQ (botão na tela inicial) e o endereço e o idioma que cada página diz de si, 22/12/2026 (SiteIntegrityTest).
     ('Site wallpaper: o FAQ em alemão volta a mandar aos Ajustes', 'docs/de/faq.html',
-     'Die Schaltfläche „Hintergrundbild“, ebenfalls auf dem Startbildschirm, öffnet den Bildschirm, auf dem du ein eigenes Foto hinzufügst,', 'In Einstellungen → Hintergrundbild fügst du ein eigenes Foto hinzu,', ["SiteIntegrityTest"]),
+     'Die Schaltfläche „Hintergrundbild“, ebenfalls auf dem Startbildschirm, öffnet den Bildschirm, auf dem du ein eigenes Foto, Video oder GIF hinzufügst,', 'In Einstellungen → Hintergrundbild fügst du ein eigenes Foto hinzu,', ["SiteIntegrityTest"]),
     ('Site wallpaper: o FAQ em coreano deixa de nomear o botão', 'docs/ko/faq.html',
      '역시 홈 화면에 있는 “배경화면” 버튼을', '역시 홈 화면에 있는 버튼을', ["SiteIntegrityTest"]),
     ('Site wallpaper: o glossário em tailandês volta a dizer que é para teste', 'docs/th/faq.html',
-     'รูปของคุณบนหน้าปัดแทน Android Auto พร้อมแกลเลอรีและตัวแก้ไข', 'ภาพนิ่งที่ส่งไปหน้าปัดโดยไม่มี Android Auto (สำหรับทดสอบ)', ["SiteIntegrityTest"]),
+     'รูป วิดีโอ หรือ GIF ของคุณบนหน้าปัดแทน Android Auto พร้อมแกลเลอรีและตัวแก้ไข', 'ภาพนิ่งที่ส่งไปหน้าปัดโดยไม่มี Android Auto (สำหรับทดสอบ)', ["SiteIntegrityTest"]),
     ('Site endereço: o canonical da página do Pod em coreano aponta para a do inglês', 'docs/ko/pod.html',
      '<link rel="canonical" href="https://murkiriel.github.io/reau/ko/pod.html">', '<link rel="canonical" href="https://murkiriel.github.io/reau/en/pod.html">', ["SiteIntegrityTest"]),
     ('Site endereço: a página inicial em hindi diz o endereço da do português ao ser compartilhada', 'docs/hi/index.html',
