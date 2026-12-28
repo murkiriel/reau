@@ -20,7 +20,10 @@ class WallpaperPhoto(val w: Int, val h: Int, val argb: IntArray) {
  */
 @Suppress("TooManyFunctions") // one small pure function for each step of the frame (turn, halve, place, blur, weigh), each tested alone
 object WallpaperPixels {
-    /** The wallpaper's own ceiling for its frame as a keyframe (50 kB, the video's cap until 25/12/2026, when that went to 16 kB; this one was left as it was). */
+    /**
+     * The most each picture of the wallpaper may weigh by the estimate below ([estimateBytes]) before it is blurred: it only decides the blur. It has no link to the encoder's cap of 16 kB a
+     * frame, which is measured on what the encoder really gives.
+     */
     const val CEILING_BYTES = 50_000
 
     /**
@@ -29,7 +32,7 @@ object WallpaperPixels {
      */
     const val SHARP_BYTES = CEILING_BYTES
 
-    /** The blurs "Auto" tries, one after another, until the frame is under [SHARP_BYTES], the video's cap (a picture that is under it with none is left as it is). */
+    /** The blurs "Auto" tries, one after another, until the estimate is under [SHARP_BYTES] (a picture that is under it with none is left as it is). */
     val AUTO_SIGMAS = doubleArrayOf(0.8, 1.0, 1.2)
 
     /** The frame, the blur it got (0.0 for none) and its estimated keyframe in bytes ([estimateBytes]). */
@@ -225,7 +228,7 @@ object WallpaperPixels {
 
     /**
      * [placed] (the photo on the frame, not yet blurred nor blackened) with the blur [softness] says and the glass's corners black. "Auto" is the least blur of [AUTO_SIGMAS] that brings the
-     * estimate under [SHARP_BYTES] (the video's cap), none if it is already under it, and the last one if none does it; if that one leaves it over [CEILING_BYTES], the strong blur.
+     * estimate under [SHARP_BYTES], none if it is already under it, and the last one if none does it; if that one leaves it over [CEILING_BYTES], the strong blur.
      */
     fun softened(placed: IntArray, softness: WallpaperSoftness): Rendered {
         val tries = softness.sigma?.let { doubleArrayOf(it) } ?: (doubleArrayOf(0.0) + AUTO_SIGMAS)
@@ -236,7 +239,7 @@ object WallpaperPixels {
             if (softness != WallpaperSoftness.AUTO || done.bytes <= SHARP_BYTES) break
         }
         val best = last!!
-        // Auto: if even the last of its blurs leaves the frame over the video's cap, the strong one is tried before giving up.
+        // Auto: if even the last of its blurs leaves the estimate over the ceiling, the strong one is tried before giving up.
         return if (softness == WallpaperSoftness.AUTO && best.bytes > CEILING_BYTES) finished(placed, WallpaperSoftness.STRONG.sigma!!) else best
     }
 
