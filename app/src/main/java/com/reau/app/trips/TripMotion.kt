@@ -20,6 +20,7 @@ internal class TripMotion {
 
     /** The place changed all at once while the bike stood: its next movement is a [TripKind.JUMP]. */
     private var displaced = false
+    private val queue = TripQueue()
 
     /** What [fix], arriving at [nowMs] with the [panel] saying so, adds: nothing, itself, or also the ones held before it. */
     fun take(fix: TripFix, nowMs: Long, panel: TripPanel): List<TripMark> {
@@ -34,6 +35,7 @@ internal class TripMotion {
     /** The recording ends here: a stop that was beginning is one. */
     fun end(): List<TripMark> {
         val stop = if (moving) held.firstOrNull()?.let { TripMark(TripKind.STOP, it) } else null
+        if (moving) queue.stoppedAt(stop?.fix ?: last)
         moving = false
         held.clear()
         return listOfNotNull(stop)
@@ -42,18 +44,18 @@ internal class TripMotion {
     private fun follow(before: TripFix?, fix: TripFix, panel: TripPanel): List<TripMark> {
         elsewhere = null
         last = fix
-        val gap = before != null && fix.atMs - before.atMs > TripRules.LOST_MS
-        val speed = TripRules.speedOf(fix) ?: before?.takeIf { !gap }?.let { speedBetween(it, fix) }
+        val gap = TripRules.isGap(before, fix)
+        val speed = TripRules.speedAt(before, fix)
         // Under the ground a bike stops unseen, and with its panel gone too the walk out would go on as the ride: it has to start again, which one that only went through a tunnel does at once.
         val stop = if (gap && panel == TripPanel.GONE) end() else emptyList()
-        return stop + if (moving) whileMoving(fix, speed, gap) else whileStanding(fix, speed, gap)
+        return stop + if (moving) whileMoving(fix, speed, gap) else whileStanding(fix, speed, gap, panel)
     }
 
     private fun whileMoving(fix: TripFix, speed: Float?, gap: Boolean): List<TripMark> {
         // What was held before a stretch with no GPS was no stop: too few readings.
-        val marks = if (gap) released(TripKind.MOVE) else ArrayList()
+        val marks = if (gap) released() else ArrayList()
         if (speed == null || speed >= TripRules.STOP_MPS) {
-            marks += released(TripKind.MOVE)
+            marks += released()
             marks += TripMark(TripKind.MOVE, fix)
             return marks
         }
@@ -62,15 +64,36 @@ internal class TripMotion {
         return marks
     }
 
-    private fun whileStanding(fix: TripFix, speed: Float?, gap: Boolean): List<TripMark> {
+    private fun whileStanding(fix: TripFix, speed: Float?, gap: Boolean, panel: TripPanel): List<TripMark> {
         val fast = speed != null && speed > TripRules.GO_MPS
         if (gap || !fast) held.clear()
         if (fast) held += fix
-        if (held.size < TripRules.GO_READINGS) return emptyList()
+        val crept = queue.crept(fix, panel)
+        return when {
+            crept.isNotEmpty() -> started(seenAgain(crept))
+            held.size >= TripRules.GO_READINGS -> started(released())
+            else -> emptyList()
+        }
+    }
+
+    private fun started(marks: ArrayList<TripMark>): List<TripMark> {
         moving = true
-        val first = if (displaced) TripKind.JUMP else TripKind.MOVE
+        if (displaced) marks[0] = marks[0].copy(kind = TripKind.JUMP)
         displaced = false
-        return released(first)
+        return marks
+    }
+
+    /** The [readings] since the stop, of a bike now known to have crept: it moves from the first that says so, and again after each stop among them. */
+    private fun seenAgain(readings: List<TripFix>): ArrayList<TripMark> {
+        held.clear()
+        val marks = ArrayList<TripMark>()
+        var before: TripFix? = null
+        for (fix in readings) {
+            moving = moving || TripRules.goes(fix)
+            if (moving) marks += whileMoving(fix, TripRules.speedAt(before, fix), TripRules.isGap(before, fix))
+            before = fix
+        }
+        return marks
     }
 
     private fun seenElsewhere(fix: TripFix): List<TripMark> {
@@ -82,20 +105,54 @@ internal class TripMotion {
     private fun placeChanged(fix: TripFix): List<TripMark> {
         elsewhere = null
         last = fix
-        if (moving) return released(TripKind.MOVE).apply { add(TripMark(TripKind.JUMP, fix)) }
+        if (moving) return released().apply { add(TripMark(TripKind.JUMP, fix)) }
         held.clear()
+        queue.foundAt(fix)
         displaced = true
         return emptyList()
     }
 
-    /** The readings held, as movement after all; the first of them is [first]. */
-    private fun released(first: TripKind): ArrayList<TripMark> {
-        val marks = held.mapIndexedTo(ArrayList()) { i, fix -> TripMark(if (i == 0) first else TripKind.MOVE, fix) }
+    /** The readings held, as movement after all. */
+    private fun released(): ArrayList<TripMark> {
+        val marks = held.mapTo(ArrayList()) { TripMark(TripKind.MOVE, it) }
         held.clear()
         return marks
     }
+}
 
-    private fun speedBetween(from: TripFix, to: TripFix): Float = (TripGeo.meters(from, to) / ((to.atMs - from.atMs) / 1000.0)).toFloat()
+/**
+ * Tells a bike that goes as slowly as a walk, in a queue, from one that stands ([TripRules.CREPT_M]). A walk is all it could be when the bike has not moved yet, or when its panel is gone or says nothing, so then it tells
+ * nothing.
+ */
+private class TripQueue {
+    /** Where the bike has stood since it last moved; null while it never did. */
+    private var from: TripFix? = null
+
+    /** The readings since then, the last [TripRules.CREPT_MS] of them. */
+    private val readings = ArrayDeque<TripFix>()
+
+    fun stoppedAt(fix: TripFix?) {
+        from = fix
+        readings.clear()
+    }
+
+    /** The place changed all at once: it is from there that the bike would creep. */
+    fun foundAt(fix: TripFix) {
+        if (from != null) stoppedAt(fix)
+    }
+
+    /** The readings kept, if by [fix] they are of a bike that goes after all; else none. */
+    fun crept(fix: TripFix, panel: TripPanel): List<TripFix> {
+        val from = from
+        if (from == null || panel != TripPanel.HERE) {
+            readings.clear()
+            return emptyList()
+        }
+        readings += fix
+        while (fix.atMs - readings.first().atMs > TripRules.CREPT_MS) readings.removeFirst()
+        val goes = TripRules.goes(fix) && TripGeo.meters(from, fix) >= TripRules.CREPT_M && readings.count(TripRules::goes) >= TripRules.CREPT_READINGS
+        return if (goes) readings.toList() else emptyList()
+    }
 }
 
 /**

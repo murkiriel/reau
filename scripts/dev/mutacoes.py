@@ -21753,12 +21753,13 @@ MUTATIONS += [
     ("trajetos movimento: a leitura longe de antes ainda vale depois de uma boa", _TR + "TripMotion.kt",
      "        elsewhere = null\n        last = fix\n        val gap", "        last = fix\n        val gap", _TRR),
     ("trajetos movimento: a mudança de lugar conta como caminho", _TR + "TripMotion.kt", "add(TripMark(TripKind.JUMP, fix))", "add(TripMark(TripKind.MOVE, fix))", _TRR),
-    ("trajetos movimento: a mudança de lugar na parada conta como caminho", _TR + "TripMotion.kt", "if (displaced) TripKind.JUMP else TripKind.MOVE", "TripKind.MOVE", _TRR),
+    ("trajetos movimento: a mudança de lugar na parada conta como caminho", _TR + "TripMotion.kt",
+     "        if (displaced) marks[0] = marks[0].copy(kind = TripKind.JUMP)\n", "", _TRR),
     ("trajetos movimento: um silêncio no meio não recomeça a saída", _TR + "TripMotion.kt", "if (gap || !fast) held.clear()", "if (!fast) held.clear()", _TRR),
-    ("trajetos movimento: um silêncio no meio não desfaz a parada", _TR + "TripMotion.kt", "if (gap) released(TripKind.MOVE) else ArrayList()", "ArrayList<TripMark>()", _TRR),
+    ("trajetos movimento: um silêncio no meio não desfaz a parada", _TR + "TripMotion.kt", "if (gap) released() else ArrayList()", "ArrayList<TripMark>()", _TRR),
     ("trajetos movimento: a parada conta da última leitura lenta", _TR + "TripMotion.kt", "if (moving) held.firstOrNull()", "if (moving) held.lastOrNull()", _TRR),
     ("trajetos movimento: sem velocidade na leitura nada anda", _TR + "TripMotion.kt",
-     "TripRules.speedOf(fix) ?: before?.takeIf { !gap }?.let { speedBetween(it, fix) }", "TripRules.speedOf(fix)", _TRR),
+     "        val speed = TripRules.speedAt(before, fix)\n", "        val speed = TripRules.speedOf(fix)\n", _TRR),
     ("trajetos limites: grava sem ter visto o painel", _TR + "TripBoundary.kt", "if (open) return marks.forEach(::write)", "if (true) return marks.forEach(::write)", _TRB),
     ("trajetos limites: o que andou antes do painel se perde", _TR + "TripBoundary.kt", ") early.forEach(::write)\n", ") Unit\n", _TRB),
     ("trajetos limites: a lembrança de antes do painel não tem fim", _TR + "TripBoundary.kt",
@@ -22027,6 +22028,27 @@ MUTATIONS += [
     ("trajetos painel: antes dele a moto andando não segura o GPS", _TR + "TripRecorder.kt", "(boundary.open || !panelSeen)", "boundary.open", _TRC),
     ("trajetos painel: a perda dele só é vista de dez em dez segundos", _TR + "TripRecorder.kt", "            heed(now)\n", "", _TRC),
     ("trajetos painel: a página diz que grava outro veículo", _TR + "TripRecorder.kt", "!boundary.open || !listening -> TripMoment.WAITING", "!panelSeen || !listening -> TripMoment.WAITING", _TRC),
+]
+
+# A fila mais lenta que uma saída, depois de uma parada: volta a andar pelo deslocamento.
+MUTATIONS += [
+    ("trajetos fila: mais lenta que uma saída, é uma parada", _TR + "TripMotion.kt", "            crept.isNotEmpty() -> started(seenAgain(crept))\n", "", _TRR),
+    ("trajetos fila: a saída rápida joga fora a fila de antes", _TR + "TripMotion.kt",
+     "            crept.isNotEmpty() -> started(seenAgain(crept))\n            held.size >= TripRules.GO_READINGS -> started(released())\n",
+     "            held.size >= TripRules.GO_READINGS -> started(released())\n            crept.isNotEmpty() -> started(seenAgain(crept))\n", _TRR),
+    ("trajetos fila: cinquenta metros já são uma saída", _TR + "TripRules.kt", "const val CREPT_M = 100.0", "const val CREPT_M = 50.0", _TRR),
+    ("trajetos fila: vinte e quatro leituras já bastam", _TR + "TripRules.kt", "const val CREPT_READINGS = 25", "const val CREPT_READINGS = 24", _TRR),
+    ("trajetos fila: basta o GPS pôr a moto longe", _TR + "TripMotion.kt", " && readings.count(TripRules::goes) >= TripRules.CREPT_READINGS\n", "\n", _TRR),
+    ("trajetos fila: vale o que andou há mais de cinco minutos", _TR + "TripMotion.kt", "        while (fix.atMs - readings.first().atMs > TripRules.CREPT_MS) readings.removeFirst()\n", "", _TRR),
+    ("trajetos fila: a caminhada sem o painel é uma fila", _TR + "TripMotion.kt", "if (from == null || panel != TripPanel.HERE) {", "if (from == null) {", _TRR),
+    ("trajetos fila: a caminhada antes da primeira saída é uma fila", _TR + "TripMotion.kt", "        if (from != null) stoppedAt(fix)\n", "        stoppedAt(fix)\n", _TRR),
+    ("trajetos fila: conta de onde a moto não está mais", _TR + "TripMotion.kt", "        queue.foundAt(fix)\n", "", _TRR),
+    ("trajetos fila: conta da primeira parada de todas", _TR + "TripMotion.kt", "        from = fix\n        readings.clear()\n", "        from = from ?: fix\n        readings.clear()\n", _TRR),
+    ("trajetos fila: o que andou antes da parada conta de novo", _TR + "TripMotion.kt", "        from = fix\n        readings.clear()\n", "        from = fix\n", _TRR),
+    ("trajetos fila: sem velocidade na leitura, a deriva é uma fila", _TR + "TripRules.kt", "(speedOf(fix) ?: 0f) >= STOP_MPS", "(speedOf(fix) ?: STOP_MPS) >= STOP_MPS", _TRR),
+    ("trajetos fila: as paradas dela somem", _TR + "TripMotion.kt", "            moving = moving || TripRules.goes(fix)\n", "            moving = true\n", _TRR),
+    ("trajetos fila: o silêncio no meio dela vira parada", _TR + "TripMotion.kt", "TripRules.speedAt(before, fix), TripRules.isGap(before, fix))\n            before", "TripRules.speedAt(before, fix), false)\n            before", _TRR),
+    ("trajetos fila: a leitura guardada para a saída entra fora de ordem", _TR + "TripMotion.kt", "        held.clear()\n        val marks = ArrayList<TripMark>()\n", "        val marks = ArrayList<TripMark>()\n", _TRR),
 ]
 
 if __name__ == "__main__":

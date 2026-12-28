@@ -113,6 +113,109 @@ class TripRulesTest {
         assertEquals("a stop that was beginning is one", listOf(TripKind.STOP to 4L), stopping.at(fix(20.0, 32.0, mps = 0f), TripPanel.GONE))
     }
 
+    /** A bike that stopped at 0 m, seen standing from second 4 to second 8. */
+    private fun stopped() = moving().apply { for (s in 4..8) at(fix(s.toDouble(), 30.0, mps = 0f)) }
+
+    /** [seconds] of a queue from 30 m on, at [mps] by its places, each reading saying [said]. */
+    private fun TripMotion.creep(seconds: IntRange, mps: Double = 1.5, said: Float? = 1.5f, panel: TripPanel = TripPanel.HERE) =
+        seconds.map { at(fix(it.toDouble(), 30 + (it - 8) * mps, said), panel) }
+
+    @Test
+    fun `after a stop it moves at walking pace too, once a hundred metres away, and since the first reading`() {
+        val queue = stopped()
+        assertEquals("99 m", emptyList<Any>(), queue.creep(9..74).flatten())
+        assertFalse(queue.moving)
+        assertEquals((9L..75L).map { TripKind.MOVE to it }, queue.creep(75..75).single())
+        assertTrue(queue.moving)
+        assertEquals(listOf(TripKind.MOVE to 76L), queue.creep(76..76).single())
+    }
+
+    @Test
+    fun `with no stop before, with the panel gone or saying nothing, or with no speed in the readings, that is a walk`() {
+        assertEquals(emptyList<Any>(), TripMotion().creep(9..400).flatten())
+        val begins = TripMotion()
+        for (s in 1..3) begins.at(fix(s.toDouble(), if (s == 1) 0.0 else 9_000.0, mps = 0f))
+        assertEquals("the first place of all was an old one", emptyList<Any>(), (4..400).flatMap { s -> begins.at(fix(s.toDouble(), 9_000 + s * 1.5, mps = 1.5f)) })
+        for (panel in listOf(TripPanel.GONE, TripPanel.SILENT)) assertEquals("$panel", emptyList<Any>(), stopped().creep(9..400, panel = panel).flatten())
+        assertEquals(emptyList<Any>(), stopped().creep(9..400, said = null).flatten())
+        val back = stopped()
+        back.creep(9..70, panel = TripPanel.GONE)
+        assertEquals("what was walked before the panel was back is no part of it", (71L..95L).map { TripKind.MOVE to it }, back.creep(71..95).flatten())
+    }
+
+    @Test
+    fun `twenty-five readings of five minutes have to say that it goes`() {
+        // The places alone, as those of a bad GPS around a parked bike.
+        assertEquals(emptyList<Any>(), stopped().creep(9..300, said = 0.99f).flatten())
+        val enough = stopped()
+        assertEquals("200 m away with 24 of them", emptyList<Any>(), enough.creep(9..32, mps = 8.0, said = 1f).flatten())
+        assertEquals((9L..33L).map { TripKind.MOVE to it }, enough.creep(33..33, mps = 8.0, said = 1f).single())
+        fun after(standing: Int): List<Pair<TripKind, Long>> = stopped().run {
+            creep(9..32, mps = 8.0, said = 1f)
+            for (s in 33 until 9 + standing) at(fix(s.toDouble(), 222.0, mps = 0f))
+            at(fix(9.0 + standing, 222.0, mps = 1f))
+        }
+        assertEquals("with the first of them five minutes ago", (9L..32L).map { TripKind.MOVE to it } + listOf(TripKind.STOP to 33L, TripKind.MOVE to 309L), after(300))
+        assertEquals("and a second more", emptyList<Any>(), after(301))
+    }
+
+    @Test
+    fun `a parked bike whose place goes ninety metres and back at a walk, its speed too, has not moved`() {
+        val parked = stopped()
+        for (s in 9..1_808) {
+            val swing = (s - 8) % 120
+            assertEquals("second $s", emptyList<Any>(), parked.at(fix(s.toDouble(), 30 + 1.5 * minOf(swing, 120 - swing), mps = 1.5f)))
+        }
+    }
+
+    @Test
+    fun `a queue given back has its own stops and holes`() {
+        val queue = stopped()
+        for (s in 9..19) queue.at(fix(s.toDouble(), 30.0, mps = 0f))
+        queue.creep(20..40)
+        for (s in 41..50) queue.at(fix(s.toDouble(), 78.0, mps = 0f))
+        for (s in 51..60) queue.at(fix(s.toDouble(), 78 + (s - 50) * 1.5, mps = 1.5f))
+        // Two slow readings, a silence and three more are not five in a row.
+        for (s in listOf(61, 62, 75, 76, 77)) queue.at(fix(s.toDouble(), 93.0, mps = 0.5f))
+        val marks = (78..110).flatMap { s -> queue.at(fix(s.toDouble(), 93 + (s - 77) * 1.5, mps = 1.5f)) }
+        assertEquals(((20L..40L).toList() + (51L..62L) + (75L..102L)).map { TripKind.MOVE to it }.toMutableList().apply { add(21, TripKind.STOP to 41L) }, marks.takeWhile { it.second <= 102 })
+        assertEquals((103L..110L).map { TripKind.MOVE to it }, marks.drop(62))
+    }
+
+    @Test
+    fun `a fast start is from its own first reading, and the next queue counts from the next stop`() {
+        val motion = stopped()
+        motion.creep(9..40)
+        motion.at(fix(41.0, 88.0))
+        motion.at(fix(42.0, 98.0))
+        assertEquals((41L..43L).map { TripKind.MOVE to it }, motion.at(fix(43.0, 108.0)))
+        for (s in 44..63) motion.at(fix(s.toDouble(), 108 + (s - 43) * 1.5, mps = 1.5f))
+        for (s in 64..68) motion.at(fix(s.toDouble(), 138.0, mps = 0f))
+        assertEquals(emptyList<Any>(), (69..134).flatMap { s -> motion.at(fix(s.toDouble(), 138 + (s - 68) * 1.5, mps = 1.5f)) })
+        assertEquals((69L..135L).map { TripKind.MOVE to it }, motion.at(fix(135.0, 238.5, mps = 1.5f)))
+    }
+
+    @Test
+    fun `a fast start that gets to the hundred metres gives back the queue before it`() {
+        for (slow in listOf(60, 70)) {
+            val motion = stopped()
+            motion.creep(9..slow)
+            val marks = (1..3).flatMap { motion.at(fix(slow + it.toDouble(), 30 + (slow - 8) * 1.5 + it * 10)) }
+            assertEquals("$slow", (9L..slow + 3L).map { TripKind.MOVE to it }, marks)
+        }
+    }
+
+    @Test
+    fun `a place that changed while it stood is where the queue counts from`() {
+        val motion = stopped()
+        motion.at(fix(9.0, 5_000.0, mps = 0f))
+        motion.at(fix(10.0, 5_000.0, mps = 0f))
+        assertEquals(emptyList<Any>(), (11..76).flatMap { s -> motion.at(fix(s.toDouble(), 5_000 + (s - 10) * 1.5, mps = 1.5f)) })
+        val marks = motion.at(fix(77.0, 5_100.5, mps = 1.5f))
+        assertEquals(listOf(TripKind.JUMP to 11L, TripKind.MOVE to 12L), marks.take(2))
+        assertEquals(67, marks.size)
+    }
+
     @Test
     fun `the end of the recording is a stop when one was beginning`() {
         val motion = moving()

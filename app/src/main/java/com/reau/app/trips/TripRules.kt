@@ -22,6 +22,14 @@ internal object TripRules {
     const val STOP_MPS = 1f
     const val STOP_READINGS = 5
 
+    /**
+     * After a stop, a bike that never gets to [GO_MPS], as in a queue, moves too: when it is this far from where it stopped and this many readings of the last [CREPT_MS] say that it was not standing ([STOP_MPS]). A bad GPS
+     * puts a parked bike as far as that now and then, but not with so many of them. The readings are given back from the first, so waiting for the distance loses nothing.
+     */
+    const val CREPT_M = 100.0
+    const val CREPT_READINGS = 25
+    const val CREPT_MS = 5 * 60_000L
+
     /** No bike goes faster than this: a reading that asks for it is wrong. */
     const val MOST_MPS = 70f
 
@@ -71,6 +79,16 @@ internal object TripRules {
 
     /** The speed [fix] says, or null when it says none or one that no bike has. */
     fun speedOf(fix: TripFix): Float? = fix.speedMps?.takeIf { it in 0f..MOST_MPS }
+
+    /** Whether [fix] itself says that the bike is not standing. What its place gives does not do: one after the other, the places of a parked bike are as far apart as those of a slow queue. */
+    fun goes(fix: TripFix): Boolean = (speedOf(fix) ?: 0f) >= STOP_MPS
+
+    /** Whether nothing good was heard for too long between [before] and [fix] ([LOST_MS]). */
+    fun isGap(before: TripFix?, fix: TripFix): Boolean = before != null && fix.atMs - before.atMs > LOST_MS
+
+    /** The speed [fix] says or, when it says none, the one its place gives; null right after a gap, or with nothing [before]. */
+    fun speedAt(before: TripFix?, fix: TripFix): Float? =
+        speedOf(fix) ?: before?.takeIf { !isGap(it, fix) }?.let { (TripGeo.meters(it, fix) / ((fix.atMs - it.atMs) / 1000.0)).toFloat() }
 
     /** The altitude [fix] says, or null when it says none or is too unsure of it. */
     fun altitudeOf(fix: TripFix): Double? = fix.altitudeM?.takeIf { it in ALTITUDES && (fix.altitudeErrorM ?: 0f) in 0f..MOST_ALTITUDE_ERROR_M }

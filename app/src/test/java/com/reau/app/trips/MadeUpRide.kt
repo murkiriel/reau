@@ -7,7 +7,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** Made-up rides for the tests: a reading a second, with the wavering of a GPS. Nobody was ever here. */
-internal class MadeUpRide(seed: Long, private val waver: Double = 4.0, private var lat: Double = 10.0, private var lon: Double = 20.0) {
+internal class MadeUpRide(seed: Long, private val waver: Double = 4.0, private var lat: Double = 10.0, private var lon: Double = 20.0, private val speedNoise: Double = 0.25) {
     private val random = Random(seed)
     private var heading = 0.7
     private var offEast = 0.0
@@ -48,7 +48,7 @@ internal class MadeUpRide(seed: Long, private val waver: Double = 4.0, private v
         offEast = KEPT * offEast + random.nextGaussian() * fresh
         offNorth = KEPT * offNorth + random.nextGaussian() * fresh
         if (!heard) return
-        val speed = max(0.0, mps + random.nextGaussian() * 0.25)
+        val speed = max(0.0, mps + random.nextGaussian() * speedNoise)
         fixes += TripFix(
             atMs, lat + offNorth / DEGREE_M, lon + (offEast + offM) / eastDegreeM(),
             errorM = errorM ?: (4 + random.nextFloat() * 8), speedMps = speed.toFloat(),

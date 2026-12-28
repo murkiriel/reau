@@ -118,6 +118,19 @@ class TripRecorderTest {
     }
 
     @Test
+    fun `a slow queue after a stop is in the trip, and the walk away from a parked bike is not`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).stand(20).ride(360, mps = 1.5)
+        assertEquals(TripMoment.MOVING, rig.moment)
+        rig.ride(60).turnOff()
+        assertEquals(TripTotals(meters = only().totals.meters, movingMeters = only().totals.movingMeters, movingMs = 479_000, standingMs = 20_000, topCms = 1_500, climbM = 0), only().totals)
+        assertEquals(119 * 15.0 + 360 * 1.5, only().totals.meters.toDouble(), 20.0)
+        for ((name, here, away) in listOf(Triple("dash", TripRig.DASH, TripRig.DASH_LOST), Triple("clock", TripRig.POD, TripRig.POD_ON_CLOCK))) {
+            val parked = TripRig(File(folder.root, name)).turnOn(here).ride(60).stand(20).now(away).ride(900, mps = 1.5)
+            assertEquals(name, 60_000, parked.trips.single().totals.totalMs)
+        }
+    }
+
+    @Test
     fun `with the dash gone and the bike parked, another vehicle is no part of the trip and does not hold the GPS`() {
         rig.turnOn().now(TripRig.DASH).ride(60).stand(10).now(TripRig.DASH_LOST).stand(180)
         assertTrue(rig.phone.gps)

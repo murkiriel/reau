@@ -39,10 +39,15 @@ class TripRidesTest {
     }
 
     @Test
-    fun `a bike parked for half an hour makes no trip`() {
-        val ride = MadeUpRide(3, waver = 6.0).stand(1_800)
-        assertTrue("the readings wander: ${ride.naiveMeters}", ride.naiveMeters > 2_000)
-        assertEquals(0, ListBook.of(ride.fixes).begun.size)
+    fun `a bike parked for half an hour makes no trip, and adds nothing to one, however far the GPS wanders`() {
+        for (waver in listOf(6.0, 15.0, 25.0)) for (noise in listOf(0.25, 0.5)) {
+            val parked = MadeUpRide(3, waver, speedNoise = noise).stand(1_800)
+            val farthest = parked.fixes.maxOf { TripGeo.meters(parked.fixes[0], it) }
+            assertTrue("the readings wander by $waver: ${parked.naiveMeters}, $farthest", parked.naiveMeters > 2_000 && farthest > 2 * waver)
+            assertEquals(0, ListBook.of(parked.fixes).begun.size)
+            fun after(standing: Int) = only(MadeUpRide(4, waver, speedNoise = noise).ride(300, 15.0).stand(standing))
+            assertEquals("parked at the end of a ride, wandering by $waver", after(10), after(1_800))
+        }
     }
 
     @Test
@@ -56,6 +61,32 @@ class TripRidesTest {
         repeat(100) { ride.ride(6, 1.2 + it % 10 / 10.0) }
         ride.ride(120, 15.0)
         assertNear("distance", ride.realMeters, only(ride).meters, ride.realMeters * 0.03)
+    }
+
+    @Test
+    fun `a queue slower than any start is a ride too, after a stop and for however long`() {
+        for (minutes in listOf(3, 6, 25)) {
+            val ride = MadeUpRide(20L + minutes).ride(300, 15.0).stand(60).ride(minutes * 60, 1.5).ride(300, 15.0)
+            val queue = ride.fixes.subList(360, 360 + minutes * 60).map { it.speedMps!! }
+            assertTrue("nothing in it is a start as usual", queue.windowed(3).none { three -> three.all { it > TripRules.GO_MPS } })
+            val totals = only(ride)
+            assertNear("$minutes min, distance", ride.realMeters, totals.meters, ride.realMeters * 0.02)
+            assertEquals("$minutes min, and the GPS was good all along", 0, totals.lostMs)
+            assertNear("$minutes min, time moving", 600.0 + minutes * 60, totals.movingMs / 1000, 5.0)
+        }
+    }
+
+    @Test
+    fun `a queue that goes a few metres at a time is a ride with many stops`() {
+        for ((going, standing) in listOf(10 to 20, 10 to 50, 20 to 100)) {
+            val ride = MadeUpRide(30L + standing).ride(300, 15.0).stand(30)
+            repeat(1_800 / (going + standing)) { ride.ride(going, 1.5).stand(standing) }
+            ride.ride(300, 15.0)
+            val totals = only(ride)
+            assertNear("$going s in ${going + standing}, distance", ride.realMeters, totals.meters, ride.realMeters * 0.02)
+            assertEquals(0, totals.lostMs)
+            assertNear("time moving", 600.0 + 1_800 / (going + standing) * going, totals.movingMs / 1000, 100.0)
+        }
     }
 
     @Test
