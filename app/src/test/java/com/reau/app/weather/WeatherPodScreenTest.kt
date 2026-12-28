@@ -31,7 +31,7 @@ class WeatherPodScreenTest {
     @Test
     fun `the keeper asks the extra want at each of its three reads and the place step at its two, and the screen counts itself in only in the pod mode`() {
         val keeper = File("src/main/java/com/reau/app/weather/WeatherKeeper.kt").readText()
-        assertEquals("the three reads of the settings go through WeatherWanting.of()", 3, Regex("""WeatherWanting\.of\(SettingsStore\.open\(app\)\.load\(\)\.weatherWanted\)""").findAll(keeper).count())
+        assertEquals("the three reads of the settings go through WeatherWanting.of(), and each stops when it is not wanted", 3, Regex("""if \(!WeatherWanting\.of\(SettingsStore\.open\(app\)\.load\(\)\.weatherWanted\)""").findAll(keeper).count())
         assertFalse("none reads the settings alone", Regex("""if \(!SettingsStore\.open\(app\)\.load\(\)\.weatherWanted\)""").containsMatchIn(keeper))
         assertTrue(keeper.contains("extraWanted = { WeatherWanting.podScreens() > 0 }"))
         val step = File("src/main/java/com/reau/app/weather/WeatherPlaceStep.kt").readText()
