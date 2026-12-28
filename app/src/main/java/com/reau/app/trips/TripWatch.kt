@@ -22,7 +22,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** One recording, from Ligar to Desligar. */
 internal interface TripRun {
@@ -97,6 +99,7 @@ internal object TripWatch {
     private val told = MutableStateFlow(TripStatus())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     @Volatile private var runs: TripRuns? = null
+    @Volatile private var kept: TripStore? = null
 
     /** What the page and its shortcut say. */
     val status: StateFlow<TripStatus> = told.asStateFlow()
@@ -118,8 +121,20 @@ internal object TripWatch {
      */
     fun movedMs(): Long? = runs?.run?.movedMs?.let { MonotonicClock.nowMs() - (SystemClock.elapsedRealtime() - it) }
 
-    /** The trips kept on this phone. */
-    fun store(context: Context): TripStore = TripStore(File(context.noBackupFilesDir, FOLDER), AndroidTripPhone::offsetOf)
+    /** The permission, the phone's Location or its room may have changed outside of REau, and the page is on show. A phone that does not answer leaves it saying what it said. */
+    suspend fun look(context: Context) = withContext(Dispatchers.IO) {
+        runCatching { runs?.run?.look() ?: seeOff(context) }
+        Unit
+    }
+
+    private fun seeOff(context: Context) {
+        val room = TripRoom.isEnough(AndroidTripPhone.freeBytesOf(context), recording = true)
+        val facts = AndroidTripPhone.factsOf(context, settings).copy(room = room)
+        told.update { it.seenOff(facts) }
+    }
+
+    /** The trips kept on this phone. One for the whole app, which remembers what it has read. */
+    fun store(context: Context): TripStore = kept ?: TripStore(File(context.noBackupFilesDir, FOLDER), AndroidTripPhone::offsetOf).also { kept = it }
 
     /** The recorder on its thread. */
     private class TripThread(context: Context) : TripRun {

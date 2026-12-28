@@ -136,7 +136,7 @@ class TripLeakTest {
         val thrown = dirt.mapNotNull { bytes ->
             file.writeBytes(bytes)
             runCatching {
-                rig.store.entries()
+                TripStore(rig.dir) { 0 }.entries()
                 rig.store.read(trip.id)
                 rig.turnOn(TripRig.DASH).ride(30).turnOff()
             }.exceptionOrNull()
@@ -144,7 +144,7 @@ class TripLeakTest {
         assertEquals(emptyList<Throwable>(), thrown)
         file.delete()
         file.mkdirs()
-        val folder = runCatching { rig.store.entries() }.exceptionOrNull()
+        val folder = runCatching { TripStore(rig.dir) { 0 }.entries() }.exceptionOrNull()
         assertEquals("a folder in the file's place is no trip", null, folder)
         // What would come out if some of it did: the report of a crash has the error's whole text.
         val report = CrashRecorder(tmp.newFolder("crash")).record(Thread.currentThread(), IllegalStateException(texts.joinToString()), 1)!!.readText()
@@ -158,11 +158,15 @@ class TripLeakTest {
 
     private fun codeOf(file: File) = file.readLines().filterNot { line -> line.trimStart().let { it.startsWith("*") || it.startsWith("/*") || it.startsWith("//") } }.joinToString("\n")
 
+    /** The trips' own code: the recording, and the screens with what they say. */
+    private fun isOfTrips(name: String) = name.startsWith("trips/") || name.startsWith("ui/Trip")
+
     @Test
     fun `only the app's start, the activity and the screens know of the trips`() {
-        val know = sources().filter { (name, code) -> !name.startsWith("trips/") && Regex("""\bapp\.trips\b|\bTrip[A-Z]\w+""").containsMatchIn(code) }.keys
-        val allowed = setOf("REauApp.kt", "MainActivity.kt", "service/ProjectionService.kt")
-        assertEquals("the web server, the dash, the Pod, the video, the recordings and the log do not", emptySet<String>(), know - allowed)
+        val names = Regex("""\bapp\.trips\b|\bTrips?[A-Z]\w+|\btrips?(?!History)[A-Z]\w+\(""")
+        val know = sources().filter { (name, code) -> !isOfTrips(name) && names.containsMatchIn(code) }.keys
+        val allowed = setOf("REauApp.kt", "MainActivity.kt", "MainScreens.kt", "ui/MainParts.kt", "ui/MainShortcutRows.kt", "service/ProjectionService.kt")
+        assertEquals("the web server, the dash, the Pod, the video, the recordings and the log do not", allowed, know)
         val service = Regex("""\bapp\.trips\.\w+(\.\w+)?|\bTrip[A-Z]\w+(\.\w+)?""").findAll(sources().getValue("service/ProjectionService.kt")).map { it.value }.toList()
         assertEquals("the service asks when the bike last moved, and nothing else", listOf("app.trips.TripWatch.movedMs"), service)
         val folder = sources().filterValues { "noBackupFilesDir" in it }.keys
@@ -172,7 +176,7 @@ class TripLeakTest {
     @Test
     fun `the trips' own code has one way to the log, and none to the network, to another app or to a text with a number of the ride`() {
         val ways = Regex("""\bLog\.|println|printStackTrace|java\.net|Socket|HttpURL|android\.content\.Intent|ContentResolver|ClipData|SharedPreferences|getExternal|Toast|Notification""")
-        for ((name, code) in sources().filterKeys { it.startsWith("trips/") }) {
+        for ((name, code) in sources().filterKeys(::isOfTrips)) {
             assertFalse("$name: ${ways.find(code)?.value}", ways.containsMatchIn(code))
             assertFalse("$name throws a text of its own", Regex("""\b(require|check|error|Exception)\w*\([^\n]*"""").containsMatchIn(code))
             if (name != "trips/TripWatch.kt") assertFalse(name, "RideDiagnostics.log" in code)

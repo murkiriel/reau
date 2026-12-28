@@ -19127,8 +19127,8 @@ WHSCREEN = MAIN + "ui/WallpaperScreen.kt"
 _WH = "Wallpaper na tela inicial: "
 MUTATIONS += [
     (_WH + "o atalho vem depois do Clima", WHROWS,
-     "{ if (pod) WeatherTile(weather, extras, it) else WallpaperTile(extras, it) })\n    TileRow(single, { if (pod) DataTile(extras, it) else WeatherTile(weather, extras, it) }, if (pod) null",
-     "{ if (pod) WeatherTile(weather, extras, it) else WeatherTile(weather, extras, it) })\n    TileRow(single, { if (pod) DataTile(extras, it) else WallpaperTile(extras, it) }, if (pod) null", WH),
+     "{ if (pod) WeatherTile(weather, extras, it) else WallpaperTile(extras, it) })\n    if (trips == null) {\n        TileRow(single, { if (pod) DataTile(extras, it) else WeatherTile(weather, extras, it) }, if (pod) null",
+     "{ if (pod) WeatherTile(weather, extras, it) else WeatherTile(weather, extras, it) })\n    if (trips == null) {\n        TileRow(single, { if (pod) DataTile(extras, it) else WallpaperTile(extras, it) }, if (pod) null", WH),
     (_WH + "Seus dados deixa de ser o último", WHROWS,
      "TileRow(single, { if (pod) DataTile(extras, it) else WeatherTile(weather, extras, it) }, if (pod) null else { m -> DataTile(extras, m) })",
      "TileRow(single, { DataTile(extras, it) }, if (pod) null else { m -> WeatherTile(weather, extras, m) })", WH),
@@ -21858,7 +21858,7 @@ MUTATIONS += [
     ("trajetos gravador: o sinal do piloto no Pod não traz o GPS de volta", _TR + "TripRecorder.kt",
      "        phone.riderSignMs()?.let { signMs = maxOf(signMs, it) }\n", "", _TRC),
     ("trajetos gravador: o celular cheio não para a gravação", _TR + "TripRecorder.kt", "phone.facts().copy(room = room.look())", "phone.facts()", _TRC),
-    ("trajetos gravador: o que impede não é dito", _TR + "TripRecorder.kt", "hindrance = TripGpsRule.hindrance(facts)", "hindrance = null", _TRC),
+    ("trajetos gravador: o que impede não é dito", _TR + "TripRecorder.kt", "        hindrance = TripGpsRule.hindrance(facts)\n", "        hindrance = null\n", _TRC),
     ("trajetos gravador: os pontos só vão ao arquivo no fim", _TR + "TripRecorder.kt",
      "val wrote = writer.flush(toDisk = ++ticks % TICKS_PER_DISK == 0)", "val wrote = false", _TRC),
     ("trajetos gravador: o trajeto acabado fica aberto", _TR + "TripRecorder.kt", "            if (over) writer.finish()\n", "", _TRC),
@@ -21916,6 +21916,49 @@ MUTATIONS += [
     ("trajetos Pod sem rota: a hora da moto vem no outro relógio", _TR + "TripWatch.kt", "MonotonicClock.nowMs() - (SystemClock.elapsedRealtime() - it)", "it", _TRP),
     ("trajetos Pod sem rota: o GPS oscilando na moto parada segura o REau", _TR + "TripMotion.kt", "TripGeo.meters(it, fix) >= TripRules.AROUND_M", "true", _TRC),
     ("trajetos Pod sem rota: o chão conta de onde a moto passou, e não de onde parou", _TR + "TripMotion.kt", "if (far || parked || from == null) from = fix", "if (far || from == null) from = fix", _TRC),
+]
+
+# A página dos trajetos, a lista por dia e o atalho (passo 4).
+_TRI = MAIN + "ui/"
+_TRD = ["TripDaysTest"]
+_TRN = ["TripNumbersTest"]
+_TRK = ["TripLookTest"]
+_TRJ = ["TripsScreenIsWiredTest"]
+MUTATIONS += [
+    ("trajetos lista: o dia é o de UTC, e não o do relógio de lá", _TR + "TripDays.kt", "wallMs + offsetMin * MINUTE_MS", "wallMs", _TRD),
+    ("trajetos lista: antes de 1970 dois dias viram um", _TR + "TripDays.kt", "Math.floorDiv(wallMs + offsetMin * MINUTE_MS, DAY_MS)", "(wallMs + offsetMin * MINUTE_MS) / DAY_MS", _TRD),
+    ("trajetos lista: o tempo do dia deixa a parada de fora", _TR + "TripDays.kt", "it.totals.totalMs.toLong()", "it.totals.movingMs.toLong()", _TRD),
+    ("trajetos lista: os quilômetros de anos passam do limite", _TR + "TripDays.kt", "trips.sumOf { it.totals.meters.toLong() }", "trips.sumOf { it.totals.meters }.toLong()", _TRD),
+    ("trajetos lista: o texto do dia diz a data", _TR + "TripDays.kt", "    override fun toString(): String = \"TripDay\"\n", "", _TRD),
+    ("trajetos lista: um arquivo que cresceu não é lido de novo", _TR + "TripStore.kt", "before[id]?.takeIf { it.first == length }", "before[id]", _TRT),
+    ("trajetos lista: todos os arquivos são abertos a cada olhada", _TR + "TripStore.kt", "before[id]?.takeIf { it.first == length } ?: (length to entry(id))", "length to entry(id)", _TRT),
+    ("trajetos lista: o arquivo apagado continua na lista", _TR + "TripStore.kt", "        seen = ids().associateWith { id ->", "        seen = (ids() + before.keys).associateWith { id ->", _TRT),
+    ("trajetos números: em milhas sai a conta em quilômetros", _TRI + "TripNumbers.kt", "if (miles) METRES_PER_MILE else METRES_PER_KM", "METRES_PER_KM", _TRN),
+    ("trajetos números: cem quilômetros com uma casa", _TRI + "TripNumbers.kt", "NO_DECIMALS = 99.95", "NO_DECIMALS = 1_000.0", _TRN),
+    ("trajetos números: a velocidade dez vezes maior", _TRI + "TripNumbers.kt", "KMH_PER_CMS = 0.036", "KMH_PER_CMS = 0.36", _TRN),
+    ("trajetos números: a altura em pés sai em metros", _TRI + "TripNumbers.kt", "(meters * FEET_PER_METRE).roundToInt()", "meters", _TRN),
+    ("trajetos números: o espaço em milhões de bytes", _TRI + "TripNumbers.kt", "BYTES_PER_MB = 1024.0 * 1024.0", "BYTES_PER_MB = 1_000_000.0", _TRN),
+    ("trajetos números: o minuto cortado em vez de arredondado", _TRI + "TripNumbers.kt", "((ms + MINUTE_MS / 2) / MINUTE_MS)", "(ms / MINUTE_MS)", _TRN),
+    ("trajetos números: a vírgula do idioma se perde", _TRI + "TripNumbers.kt", "String.format(locale, \"%.1f MB\"", "String.format(Locale.ROOT, \"%.1f MB\"", _TRN),
+    ("trajetos tela: a versão publicada mostra o atalho", _TRI + "TripLook.kt", "settings.tripHistory.takeIf { debugBuild }", "settings.tripHistory", _TRK),
+    ("trajetos tela: o que impede não é dito", _TRI + "TripLook.kt", "status.hindrance?.let(::hindrance) ?: when (status.moment) {", "when (status.moment) {", _TRK),
+    ("trajetos tela: no Pod espera pelo painel", _TRI + "TripLook.kt", "if (pod) R.string.trips_state_waiting_pod else R.string.trips_state_waiting", "R.string.trips_state_waiting", _TRK),
+    ("trajetos tela: sem botão para a localização aproximada", _TRI + "TripLook.kt", "TripHindrance.NO_PERMISSION, TripHindrance.ONLY_APPROXIMATE -> Way.ASK_PRECISE", "TripHindrance.NO_PERMISSION -> Way.ASK_PRECISE", _TRK),
+    ("trajetos atalho: desligado, diz outra coisa", _TRI + "TripLook.kt", "        !on -> R.string.trips_tile_off\n", "", _TRK),
+    ("trajetos atalho: o celular cheio não é dito", _TRI + "TripLook.kt", "        status.hindrance == TripHindrance.NO_ROOM -> R.string.trips_tile_no_room\n", "", _TRK),
+    ("trajetos atalho: o que impede não aparece", _TRI + "TripLook.kt", "status.hindrance != null || status.moment == TripMoment.FAILED ->", "status.moment == TripMoment.FAILED ->", _TRK),
+    ("trajetos atalho: gravando, mostra a contagem", _TRI + "TripLook.kt", "        status.current != null -> R.string.trips_state_moving\n", "", _TRK),
+    ("trajetos tela: a economia de bateria acusa o Android que poupa o REau", _TRI + "TripLook.kt", "mode in SAVER_STOPS", "mode != PowerManager.LOCATION_MODE_NO_CHANGE", _TRK),
+    ("trajetos tela: a gravação em curso perde o que ela diz", _TR + "TripRecorder.kt", "if (moment == TripMoment.OFF) copy(hindrance = TripGpsRule.hindrance(facts)) else this", "copy(hindrance = TripGpsRule.hindrance(facts))", _TRG),
+    ("trajetos tela: com o REau desligado nada é olhado", _TR + "TripWatch.kt", "        told.update { it.seenOff(facts) }\n", "", _TRP),
+    ("trajetos tela: a página decide no lugar da gravação", _TR + "TripWatch.kt", "runs?.run?.look() ?: seeOff(context)", "seeOff(context)", _TRP),
+    ("trajetos tela: a página lê os arquivos na hora de desenhar", _TRI + "TripsScreen.kt", "{ value = withContext(Dispatchers.IO) { store.entries() to store.bytes() } }", "{ value = store.entries() to store.bytes() }", _TRJ),
+    ("trajetos tela: a lista não acompanha os arquivos", _TRI + "TripsScreen.kt", "(null, status.changes) {", "(null) {", _TRJ),
+    ("trajetos tela: a permissão dada só aparece ao reabrir", _TRI + "TripsScreen.kt", "LaunchedEffect(focused, ", "LaunchedEffect(", _TRJ),
+    ("trajetos tela: a chave pede a localização sozinha", _TRI + "TripsScreen.kt", "onSwitch = { save(settings.copy(tripHistory = it)) }", "onSwitch = { save(settings.copy(tripHistory = it)); onAskPrecise() }", _TRJ),
+    ("trajetos atalho: conta os arquivos enquanto grava", _TRI + "TripTile.kt", "if (words == null) value = ", "value = ", _TRJ),
+    ("trajetos atalho: Seus dados deixa de ser o último", _TRI + "MainShortcutRows.kt", "TileRow(single, { TripsTile(trips, extras, it) }, { DataTile(extras, it) })", "TileRow(single, { DataTile(extras, it) }, { TripsTile(trips, extras, it) })", _TRJ),
+    ("trajetos atalho: a versão publicada recebe a chave crua", MAIN + "MainActivity.kt", "tripsOn = com.reau.app.ui.TripLook.switch(settings)", "tripsOn = settings.tripHistory", _TRJ),
 ]
 
 if __name__ == "__main__":

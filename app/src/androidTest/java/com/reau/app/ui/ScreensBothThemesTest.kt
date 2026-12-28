@@ -19,12 +19,17 @@ import com.reau.app.service.Phase
 import com.reau.app.service.Projection
 import com.reau.app.settings.AppPermissions
 import com.reau.app.settings.REauSettings
+import com.reau.app.trips.TripEntry
+import com.reau.app.trips.TripMoment
+import com.reau.app.trips.TripStatus
+import com.reau.app.trips.TripTotals
 import com.reau.app.ui.theme.LocalREauNight
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.Locale
 
 /**
  * The redesign: every screen drawn in the dark and in the light theme, each saved as a picture
@@ -51,6 +56,9 @@ class ScreensBothThemesTest {
         batteryExempt = false,
     )
 
+    /** Three made-up trips, one of them on the second day of 1970. */
+    private val trips = listOf(26, 20, 7).map { hours -> TripEntry(hours * 3_600_000L, 0, 0, TripTotals(meters = hours * 2_100, movingMs = hours * 170_000)) }
+
     private val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
         "main_stopped" to { MainScreen(MainUiState(Projection(), "17.9.664004", battery = BatteryUi(exempt = false)), {}, {}, {}) },
         "main_streaming" to {
@@ -72,6 +80,7 @@ class ScreensBothThemesTest {
         "terms" to { TermsScreen(gate = true, onAccept = {}, onDecline = {}, onBack = {}) },
         "credits" to { CreditsScreen({}, {}) },
         "log" to { LogViewerScreen(logs, {}) },
+        "trips" to { TripsPage(TripsUi(true, TripStatus(TripMoment.READY), trips, 1_363_149, today = 1, TripNumbers(miles = false, Locale.ROOT)), TripsActions()) },
     )
 
     @Test

@@ -3,6 +3,7 @@ package com.reau.app.ui
 import com.reau.app.ui.components.StatusKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -36,6 +37,7 @@ class UiStateTest {
         assertTrue(state.battery.notices.isEmpty())
         assertFalse(state.server.networkOn)
         assertFalse(state.weatherOn)
+        assertNull("no shortcut to the trips", state.tripsOn)
         assertFalse(state.vpnHoldsREau)
         assertFalse(state.locationOff)
         assertFalse("the radio is taken as on until read", state.wifiRadioOff)

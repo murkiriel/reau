@@ -34,6 +34,9 @@ internal enum class TripMoment {
  */
 internal data class TripStatus(val moment: TripMoment = TripMoment.OFF, val hindrance: TripHindrance? = null, val current: Long? = null, val changes: Int = 0) {
     override fun toString(): String = "TripStatus $moment"
+
+    /** With no recording under way, what [facts] say would be in the way of one; the recording under way says it by itself. */
+    fun seenOff(facts: TripFacts): TripStatus = if (moment == TripMoment.OFF) copy(hindrance = TripGpsRule.hindrance(facts)) else this
 }
 
 /**

@@ -1057,6 +1057,53 @@
     <string name="weather_moon_last_quarter">Last quarter</string>
     <string name="weather_moon_waning_crescent">Waning crescent</string>
     <string name="weather_credit">Weather data by Open-Meteo.com (CC BY 4.0)\nopen-meteo.com</string>
+    <!-- The trip history (ui/TripsScreen, ui/TripTile), only on the Dev build for now. -->
+    <string name="trips_title">Trips</string>
+    <string name="trips_tile_off">Recording off</string>
+    <string name="trips_tile_none">None recorded yet</string>
+    <plurals name="trips_tile_count">
+        <item quantity="one">%d recorded</item>
+        <item quantity="other">%d recorded</item>
+    </plurals>
+    <string name="trips_tile_not">Can’t record right now</string>
+    <string name="trips_tile_no_room">Phone almost out of space</string>
+    <string name="trips_switch">Record trips</string>
+    <string name="trips_switch_sub">Path, time and speed, on this phone only</string>
+    <string name="trips_switch_sub_off">Off: nothing new is recorded. The ones already saved stay here</string>
+    <string name="trips_switch_info">With REau on and the dash or the Pod connected, it keeps where you ride, the times and the speed, by the phone’s GPS, which may use more battery. It all stays on this phone: nothing goes to the internet, to the log, to what you share in Debug or to Android’s backup. The trips stay until you delete them; uninstalling REau or changing phones loses them too.</string>
+    <string name="trips_state_off">Starts when you turn REau on and the bike moves</string>
+    <string name="trips_state_waiting">Waiting for the dash to connect</string>
+    <string name="trips_state_waiting_pod">Waiting for the Pod to connect</string>
+    <string name="trips_state_searching">Looking for the GPS signal</string>
+    <string name="trips_state_ready">Ready: starts when the bike moves</string>
+    <string name="trips_state_moving">Recording now</string>
+    <string name="trips_state_standing">Recording, bike stopped</string>
+    <string name="trips_state_failed">Couldn’t record just now. REau tries again by itself</string>
+    <string name="trips_no_permission">The precise location permission is missing</string>
+    <string name="trips_only_approximate">Android gives only the approximate location. To record, change it to precise</string>
+    <string name="trips_location_not_used">\"Use location\" is off (Settings \u2192 Theme)</string>
+    <string name="trips_no_room">The phone is almost out of space, and nothing new is recorded. Free up space, and it records again by itself</string>
+    <string name="trips_server_only">With the network server on and no dash, nothing is recorded</string>
+    <string name="trips_turn_on_again">Turn REau off and on to start recording</string>
+    <string name="trips_saver">With battery saver on and the screen off, this Android stops the GPS, and the trip has gaps</string>
+    <string name="trips_ask_precise">Allow precise location</string>
+    <string name="trips_use_location">Turn on location in REau</string>
+    <string name="trips_none">No trips yet</string>
+    <string name="trips_none_off">Turn on the switch above, and your next ride shows up here</string>
+    <string name="trips_none_on">Your path shows up here when you ride with REau on</string>
+    <string name="trips_total">In total</string>
+    <plurals name="trips_count">
+        <item quantity="one">%d trip</item>
+        <item quantity="other">%d trips</item>
+    </plurals>
+    <string name="trips_space">Space used: %1$s</string>
+    <string name="trips_today">Today</string>
+    <string name="trips_yesterday">Yesterday</string>
+    <string name="trip_now">now</string>
+    <string name="trip_time_h_min">%1$d h %2$d min</string>
+    <string name="trip_time_min">%1$d min</string>
+    <string name="trip_time_none">under 1 min</string>
+    <string name="trip_newer">Recorded by a newer version of REau</string>
     <!-- O ícone do servidor do Android Auto e a janela dele. -->
     <string name="server_badge_on">Network server on. Tap to see the data.</string>
     <string name="server_badge_off">Network server off. Tap to see the data.</string>

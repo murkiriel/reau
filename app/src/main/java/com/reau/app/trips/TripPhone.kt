@@ -77,7 +77,7 @@ internal class AndroidTripPhone(
         return PodRiderSigns.shared.look(onCall = false)?.let { sinceStartMs() - (MonotonicClock.nowMs() - it) }
     }
 
-    override fun freeBytes(): Long = StatFs(context.noBackupFilesDir.path).availableBytes
+    override fun freeBytes(): Long = freeBytesOf(context)
 
     @SuppressLint("MissingPermission") // the rule asks for the GPS only with the permission given, and a refusal is caught
     override fun startGps(): Boolean = runCatching {
@@ -94,6 +94,8 @@ internal class AndroidTripPhone(
         private const val MS_PER_MINUTE = 60_000
 
         fun offsetOf(wallMs: Long): Int = TimeZone.getDefault().getOffset(wallMs) / MS_PER_MINUTE
+
+        fun freeBytesOf(context: Context): Long = StatFs(context.noBackupFilesDir.path).availableBytes
 
         fun factsOf(context: Context, settings: REauSettings): TripFacts {
             fun granted(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED

@@ -24,7 +24,8 @@ class TripWriterTest {
         files = TripFiles(File(folder.root, "trips"))
     }
 
-    private fun only() = store.entries().single()
+    /** The one trip there is, as REau reads it when it has just been opened. */
+    private fun only() = TripStore(files.dir) { files.clock.offset }.entries().single()
 
     @Test
     fun `turned off and on again within the pause it is one trip`() {

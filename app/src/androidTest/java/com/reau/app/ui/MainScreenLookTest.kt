@@ -1,6 +1,9 @@
 package com.reau.app.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertTextEquals
@@ -157,6 +160,22 @@ class MainScreenLookTest {
         tileSub("open_wallpaper", "Imagem para o painel")
         tile("open_wallpaper").performClick()
         assertEquals(listOf("wallpaper"), opened)
+    }
+
+    /** The trips' shortcut, a debug build's: beside the weather, and "Seus dados" goes to a line of its own; without it (a release) there is none. */
+    @Test
+    fun theTripsShortcutIsThereOnlyWhenGivenAndOpensItsScreen() {
+        var state by mutableStateOf(MainUiState(Projection()))
+        val extras = MainExtras(onOpenTrips = { opened += "trips" })
+        compose.setContent { CompositionLocalProvider(LocalREauNight provides true) { MainScreen(state, {}, {}, {}, extras) } }
+        compose.onNodeWithTag("open_trips").assertDoesNotExist()
+        state = state.copy(tripsOn = false)
+        tileSub("open_trips", "Gravação desligada")
+        tile("open_trips").performClick()
+        assertEquals(listOf("trips"), opened)
+        val trips = compose.onNodeWithTag("open_trips").getUnclippedBoundsInRoot()
+        val data = compose.onNodeWithTag("open_about_data").performScrollTo().getUnclippedBoundsInRoot()
+        assertTrue("$trips / $data", (data.right - data.left) > (trips.right - trips.left) * 1.8f)
     }
 
     /** The wallpaper comes before the weather, and "Seus dados" is the last shortcut, side by side with the weather. */

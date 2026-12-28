@@ -24,6 +24,9 @@ class TripStoreTest {
         files = TripFiles(File(folder.root, "trips"))
     }
 
+    /** What REau reads when it has just been opened, with nothing of before in the memory. */
+    private fun opened() = TripStore(files.dir) { files.clock.offset }.entries()
+
     /** One trip of a minute, over; its file. */
     private fun oneTrip(): File {
         files.ride(60).turnOff()
@@ -57,6 +60,25 @@ class TripStoreTest {
         assertEquals("the header, the offset and sixty points", 64L + 61 * 20, file.length())
         assertEquals(file.length(), store.bytes())
         assertTrue(store.read(entry.id, keepPoints = false)!!.points.isEmpty())
+    }
+
+    @Test
+    fun `a file is opened again only when its length is another`() {
+        val file = oneTrip()
+        val first = store.entries().single()
+        val whole = file.readBytes()
+        file.writeBytes(ByteArray(whole.size) { -1 })
+        assertEquals("the same length: what it said before, and it was not opened", listOf(first), store.entries())
+        file.writeBytes(whole.copyOf(whole.size - 20))
+        assertEquals(first.totals.totalMs - 1_000, store.entries().single().totals.totalMs)
+        files.turnOn().ride(120)
+        files.writer.flush(toDisk = false)
+        val growing = store.entries().single().totals.meters
+        files.ride(60)
+        files.writer.flush(toDisk = false)
+        assertTrue("the trip under way grows from one look to the next", store.entries().single().totals.meters > growing + 800)
+        file.delete()
+        assertEquals("and one that is gone is out", emptyList<TripEntry>(), store.entries())
     }
 
     @Test
@@ -99,10 +121,10 @@ class TripStoreTest {
         val file = oneTrip()
         val wanted = store.entries().single()
         file.writeBytes(file.readBytes().also { it[20] = 99 })
-        assertEquals(wanted, store.entries().single())
+        assertEquals(wanted, opened().single())
         assertFalse(store.isSettled(wanted.id))
         file.writeBytes(ByteArray(64) + file.readBytes().drop(64))
-        assertEquals(wanted, store.entries().single())
+        assertEquals(wanted, opened().single())
     }
 
     @Test
@@ -111,10 +133,10 @@ class TripStoreTest {
         val wanted = store.entries().single()
         val old = TripFormat.header(TripHeader(-180, -180, TripTotals(meters = 999_999), covered = 61 * 20, rules = 0))
         file.writeBytes(old + file.readBytes().drop(64))
-        assertEquals(wanted, store.entries().single())
+        assertEquals(wanted, opened().single())
         val now = TripFormat.header(TripHeader(-180, -180, TripTotals(meters = 999_999), covered = 61 * 20))
         file.writeBytes(now + file.readBytes().drop(64))
-        assertEquals("the list opens no more than the top of a file", 999_999, store.entries().single().totals.meters)
+        assertEquals("the list opens no more than the top of a file", 999_999, opened().single().totals.meters)
     }
 
     @Test

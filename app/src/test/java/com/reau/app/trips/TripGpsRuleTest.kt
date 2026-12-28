@@ -22,6 +22,17 @@ class TripGpsRuleTest {
     }
 
     @Test
+    fun `with REau off the page is told what would be in the way, and a recording under way says it by itself`() {
+        val off = TripStatus(changes = 7)
+        assertEquals(TripStatus(TripMoment.OFF, TripHindrance.NO_PERMISSION, changes = 7), off.seenOff(TripFacts(wanted = true, place = PlaceAccess.NONE)))
+        assertEquals("and that it is no longer there", off, off.copy(hindrance = TripHindrance.NO_ROOM).seenOff(TripFacts(wanted = true)))
+        for (moment in TripMoment.entries - TripMoment.OFF) {
+            val status = TripStatus(moment, current = 5)
+            assertEquals(status, status.seenOff(TripFacts(wanted = true, place = PlaceAccess.NONE)))
+        }
+    }
+
+    @Test
     fun `each thing in the way turns it off, and is what the page says`() {
         val inTheWay = mapOf(
             riding.copy(place = PlaceAccess.NONE) to TripHindrance.NO_PERMISSION,

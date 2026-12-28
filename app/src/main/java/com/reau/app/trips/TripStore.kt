@@ -50,8 +50,19 @@ internal class TripReading(private val id: Long, private var startOffsetMin: Int
  * nothing: what is whole in it counts. [offsetMin] is the phone's offset from UTC at a time.
  */
 internal class TripStore(private val dir: File, private val offsetMin: (Long) -> Int) {
-    /** The trips, the newest first; the ones too short to be kept are left out. */
-    fun entries(): List<TripEntry> = ids().mapNotNull(::entry).filter { !it.readable || it.totals.meters >= TripRules.LEAST_TRIP_M }
+    /** What each file said, by the length it had then: a file only grows, so one of the same length says the same. */
+    private var seen = emptyMap<Long, Pair<Long, TripEntry?>>()
+
+    /** The trips, the newest first; the ones too short to be kept are left out. With years of them only the new and the grown files are opened again. */
+    @Synchronized
+    fun entries(): List<TripEntry> {
+        val before = seen
+        seen = ids().associateWith { id ->
+            val length = fileOf(id).length()
+            before[id]?.takeIf { it.first == length } ?: (length to entry(id))
+        }
+        return seen.values.mapNotNull { it.second }.filter { !it.readable || it.totals.meters >= TripRules.LEAST_TRIP_M }
+    }
 
     /** The starts of all the files there are, the newest first. */
     fun ids(): List<Long> = dir.list().orEmpty().mapNotNull(::idOf).sortedDescending()

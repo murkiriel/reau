@@ -41,7 +41,22 @@ class TripPhoneIsWiredTest {
             "ProjectionService.acceptedTypes and ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION != 0", ".with(ProjectionService.projection.value)",
         )) assertTrue(read, read in facts)
         assertTrue("ProjectionService.projection.value.phase == Phase.RUNNING" in phone)
-        assertTrue("StatFs(context.noBackupFilesDir.path).availableBytes" in phone)
+        assertTrue("fun freeBytesOf(context: Context): Long = StatFs(context.noBackupFilesDir.path).availableBytes" in phone)
+        assertTrue("override fun freeBytes(): Long = freeBytesOf(context)" in phone)
+    }
+
+    @Test
+    fun `the page has the recording under way look again, and with none it looks by itself, off the main thread`() {
+        fun body(after: String) = watch.substringAfter(after).substringBefore("\n    }\n").lines().map { it.trim() }.filter { it.isNotEmpty() }
+        assertEquals(listOf("runCatching { runs?.run?.look() ?: seeOff(context) }", "Unit"), body("suspend fun look(context: Context) = withContext(Dispatchers.IO) {"))
+        assertEquals(
+            listOf(
+                "val room = TripRoom.isEnough(AndroidTripPhone.freeBytesOf(context), recording = true)", "val facts = AndroidTripPhone.factsOf(context, settings).copy(room = room)",
+                "told.update { it.seenOff(facts) }",
+            ),
+            body("private fun seeOff(context: Context) {"),
+        )
+        assertTrue("one store for the app, or each screen would open every file again", "TripStore = kept ?: TripStore(" in watch && "::offsetOf).also { kept = it }" in watch)
     }
 
     @Test
