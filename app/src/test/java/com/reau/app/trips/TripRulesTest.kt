@@ -144,6 +144,16 @@ class TripRulesTest {
     }
 
     @Test
+    fun `with the panel gone a start takes more than a jog, and what moves already goes on at any pace`() {
+        for (panel in TripPanel.entries) {
+            val pace = stopped().creep(9..60, mps = 4.0, said = 4f, panel = panel).flatten()
+            assertEquals("$panel, at 4 m per second", if (panel == TripPanel.GONE) emptyList() else (9L..60L).map { TripKind.MOVE to it }, pace)
+            assertEquals("$panel, at more", (9L..60L).map { TripKind.MOVE to it }, stopped().creep(9..60, mps = 4.1, said = 4.1f, panel = panel).flatten())
+        }
+        assertEquals(listOf(TripKind.MOVE to 4L), moving().at(fix(4.0, 31.5, mps = 1.5f), TripPanel.GONE))
+    }
+
+    @Test
     fun `twenty-five readings of five minutes have to say that it goes`() {
         // The places alone, as those of a bad GPS around a parked bike.
         assertEquals(emptyList<Any>(), stopped().creep(9..300, said = 0.99f).flatten())

@@ -54,6 +54,12 @@ internal object TripRules {
      */
     const val ALONE_MS = 2 * 60_000L
 
+    /**
+     * And how fast it must go then to start again, in place of [GO_MPS]: a walk is often read as faster than that, and the rider who leaves the parked bike at once would go on as the ride. This is more than a jog, and a bike
+     * is over it within seconds.
+     */
+    const val ALONE_GO_MPS = 4f
+
     /** A trip shorter than this is not kept. */
     const val LEAST_TRIP_M = 150.0
 

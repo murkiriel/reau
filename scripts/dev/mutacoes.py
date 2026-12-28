@@ -21907,11 +21907,11 @@ MUTATIONS += [
 _TPO = ["PodAutoOffTest"]
 MUTATIONS += [
     ("trajetos Pod sem rota: a moto andando não segura o REau", MAIN + "service/PodAway.kt",
-     "if (movedMs == null || !state.podOnClock) riderSignMs else maxOf(movedMs, riderSignMs ?: movedMs)", "riderSignMs", _TPO),
-    ("trajetos Pod sem rota: com o Pod perdido também segura", MAIN + "service/PodAway.kt", "movedMs == null || !state.podOnClock", "movedMs == null", _TPO),
+     "if (movedMs == null || state.podLostAtMs == null) riderSignMs else maxOf(movedMs, riderSignMs ?: movedMs)", "riderSignMs", _TPO),
+    ("trajetos Pod sem rota: um Pod que ainda não conectou também segura", MAIN + "service/PodAway.kt", "movedMs == null || state.podLostAtMs == null", "movedMs == null", _TPO),
     ("trajetos Pod sem rota: o toque do piloto deixa de contar", MAIN + "service/PodAway.kt", "maxOf(movedMs, riderSignMs ?: movedMs)", "movedMs", _TPO),
     ("trajetos Pod sem rota: com o histórico desligado o sinal do piloto se perde", MAIN + "service/PodAway.kt",
-     "if (movedMs == null || !state.podOnClock) riderSignMs else", "if (movedMs == null) null else if (!state.podOnClock) riderSignMs else", _TPO),
+     "if (movedMs == null || state.podLostAtMs == null) riderSignMs else", "if (movedMs == null) null else if (state.podLostAtMs == null) riderSignMs else", _TPO),
     ("trajetos Pod sem rota: com o histórico desligado o REau não se desliga mais", _TR + "TripWatch.kt",
      "(SystemClock.elapsedRealtime() - it) }", "(SystemClock.elapsedRealtime() - it) } ?: MonotonicClock.nowMs()", _TPO),
     ("trajetos Pod sem rota: o serviço não pergunta pela moto", MAIN + "service/ProjectionService.kt", "com.reau.app.trips.TripWatch.movedMs())", "null)", _TPO),
@@ -22210,6 +22210,23 @@ MUTATIONS += [
     ("trajetos sem tela: a gravação acaba quando a tela sai da frente", MAIN + "MainActivity.kt",
      "        lockMode.stopped()\n", "        lockMode.stopped()\n        com.reau.app.trips.TripWatch.follow(this, com.reau.app.settings.REauSettings())\n", _TNS),
     ("trajetos sem tela: limpo pelo fabricante, o REau volta sozinho", MAIN + "service/ProjectionResume.kt", "mark.removedAtMs > 0 ->", "mark.removedAtMs < 0 ->", _TNS),
+]
+
+# Trajetos: o Pod que some no meio de uma rota (decisão do dono de 28/12/2026). A moto que segue, com o caminho sendo gravado, segura o REau ligado; parada, em outro veículo ou sem gravar, é o desligamento de sempre.
+_TPL = ["TripPodLostTest"]
+MUTATIONS += [
+    ("trajetos Pod perdido: a moto que segue não segura o REau", MAIN + "service/PodAway.kt", "movedMs == null || state.podLostAtMs == null", "movedMs == null || !state.podOnClock", _TPL),
+    ("trajetos Pod perdido: a regra do desligamento volta à do relógio", MAIN + "service/PodAway.kt", "movedMs == null || state.podLostAtMs == null", "movedMs == null || !state.podOnClock", _TPO),
+    ("trajetos Pod perdido: o que anda sem ser gravado segura o REau", _TR + "TripRecorder.kt",
+     "ground.covers(fix, motion.moving) && (boundary.open || podOnClock)", "ground.covers(fix, motion.moving)", _TPL),
+    ("trajetos Pod perdido: só o relógio do Pod conta no gravador", _TR + "TripRecorder.kt", "(boundary.open || podOnClock)", "podOnClock", _TPL),
+    ("trajetos Pod perdido: qualquer oscilação do GPS conta", _TR + "TripRecorder.kt", "ground.covers(fix, motion.moving) && (boundary.open", "(boundary.open", _TPL),
+    ("trajetos Pod perdido: com o Pod no relógio só conta o que é gravado", _TR + "TripRecorder.kt", "(boundary.open || podOnClock)", "boundary.open", _TRC),
+    ("trajetos Pod perdido: o gravador não sabe do relógio do Pod", _TR + "TripRecorder.kt", "        podOnClock = facts.podOnClock\n", "", _TRC),
+    ("trajetos Pod perdido: a parada longa não separa a moto do carro", _TR + "TripBoundary.kt", "nowMs - (bikeMs ?: nowMs) <= TripRules.ALONE_MS", "true", _TPL),
+    ("trajetos Pod perdido: quem sai a pé na hora é a moto", _TR + "TripMotion.kt", "if (panel == TripPanel.GONE) TripRules.ALONE_GO_MPS else TripRules.GO_MPS", "TripRules.GO_MPS", _TPL),
+    ("trajetos Pod perdido: a pressa de quem vai a pé já é partida", _TR + "TripRules.kt", "const val ALONE_GO_MPS = 4f", "const val ALONE_GO_MPS = 3.9f", _TRR),
+    ("trajetos Pod perdido: com o painel no ar a partida também pede pressa", _TR + "TripMotion.kt", "if (panel == TripPanel.GONE) TripRules.ALONE_GO_MPS", "if (true) TripRules.ALONE_GO_MPS", _TRR),
 ]
 
 if __name__ == "__main__":

@@ -31,11 +31,11 @@ internal object PodAway {
     fun stopLimitMs(onClock: Boolean, settingMs: Long): Long = if (onClock && settingMs > 0) maxOf(settingMs, ON_CLOCK_STOP_MS) else settingMs
 
     /**
-     * The last sign as the turn off by itself counts it: the rider's ([riderSignMs]) and, with the Pod on its clock, the trip history's word that the bike moved ([movedMs]): a ride with no route is no bike switched off
-     * (the owner's decision of 27/12/2026). With the history off there is no [movedMs], and it is the rider's sign as it comes. The screen's limit does not ask for this, nor does a Pod that is lost.
+     * The last sign as the turn off by itself counts it: the rider's ([riderSignMs]) and, with a Pod that was linked and is not, the trip history's word that the bike moved ([movedMs]): neither a ride with no route nor one
+     * whose Pod is gone is a bike switched off (the owner's decisions of 27 and 28/12/2026). With the history off there is no [movedMs], and it is the rider's sign as it comes. The screen's limit does not ask for this.
      */
     fun stopSignMs(state: Projection, riderSignMs: Long?, movedMs: Long?): Long? =
-        if (movedMs == null || !state.podOnClock) riderSignMs else maxOf(movedMs, riderSignMs ?: movedMs)
+        if (movedMs == null || state.podLostAtMs == null) riderSignMs else maxOf(movedMs, riderSignMs ?: movedMs)
 
     /** A link being made again: connecting, in the handshake, or waiting for the PIN. */
     fun comingBack(link: PodLink): Boolean = link == PodLink.CONNECTING || link == PodLink.PIN_NEEDED

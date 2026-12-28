@@ -66,12 +66,16 @@ internal class TripRecorder(
     private var listening = false
     private var panelSeen = false
     private var panel = TripPanel.SILENT
+    private var podOnClock = false
     private var hindrance: TripHindrance? = null
     private var restUntilMs: Long? = null
     private var ended = false
     private var ticks = 0
 
-    /** When the bike was last seen covering ground ([TripGround]), on the phone's clock ([TripClock.sinceStartMs]); null while it was not, since Ligar. Read from other threads. */
+    /**
+     * When the bike was last seen covering ground ([TripGround]), on the phone's clock ([TripClock.sinceStartMs]); null while it was not, since Ligar. What moves is the bike for as long as its way is written ([TripBoundary]),
+     * and always with the Pod on its clock, when there is no telling. Read from other threads.
+     */
     @Volatile var movedMs: Long? = null
         private set
     private val ground = TripGround()
@@ -92,6 +96,7 @@ internal class TripRecorder(
             signMs = now
         }
         panel = TripPanel.of(facts, panelSeen)
+        podOnClock = facts.podOnClock
         heed(now)
         phone.riderSignMs()?.let { signMs = maxOf(signMs, it) }
         val before = hindrance
@@ -125,7 +130,7 @@ internal class TripRecorder(
             if (motion.last === fix) {
                 heardMs = now
                 if (motion.moving && (boundary.open || !panelSeen)) signMs = now
-                if (ground.covers(fix, motion.moving)) movedMs = now
+                if (ground.covers(fix, motion.moving) && (boundary.open || podOnClock)) movedMs = now
             }
             tell()
         }

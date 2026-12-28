@@ -119,7 +119,7 @@ internal object TripWatch {
     }
 
     /**
-     * When the bike was last seen covering ground, on [MonotonicClock], for a ride whose Pod is on its clock ([com.reau.app.service.PodAway.stopSignMs]); null when it was not, and always with the trips not recorded. By its age,
+     * When the bike was last seen covering ground, on [MonotonicClock], for a ride whose Pod is on its clock or gone ([com.reau.app.service.PodAway.stopSignMs]); null when it was not, and always with the trips not recorded. By its age,
      * since the two clocks are not the same.
      */
     fun movedMs(): Long? = runs?.run?.movedMs?.let { MonotonicClock.nowMs() - (SystemClock.elapsedRealtime() - it) }

@@ -174,13 +174,18 @@ class PodAutoOffTest {
     }
 
     @Test
-    fun `a pod that is lost has the rider's time as always, moving or not`() {
+    fun `with the trips recorded a pod that is lost in the middle of a ride does not turn it off, and the rider's time counts from the last movement`() {
         val ride = Ride(minutes = 5)
         ride.linkWithScreen()
         ride.die()
-        val lost = ride.rig.clock.nowMs
-        ride.rideRecorded(7 * MINUTE)
-        ride.assertStopped(5, lost)
+        ride.rideRecorded(3 * 60 * MINUTE)
+        assertTrue("three hours with no pod", ride.running)
+        assertEquals("it is looked for as long as always", PodLink.GAVE_UP, ride.controller.state.pod)
+        val arrived = checkNotNull(ride.movedMs)
+        ride.run(4 * MINUTE)
+        assertTrue("standing, it has the time of always", ride.running)
+        ride.run(2 * MINUTE)
+        ride.assertStopped(5, arrived)
     }
 
     @Test
@@ -188,12 +193,15 @@ class PodAutoOffTest {
         val states = listOf(away, away.copy(pod = PodLink.READY), away.copy(podLostAtMs = null, pod = PodLink.READY), Projection(), Projection(phase = Phase.RUNNING, dash = DashLink.READY))
         for (state in states) for (sign in listOf(null, 0L, 5L, lost, Long.MAX_VALUE)) assertEquals("$state", sign, PodAway.stopSignMs(state, sign, movedMs = null))
         assertNull("nothing is being recorded here", com.reau.app.trips.TripWatch.movedMs())
-        val onClock = away.copy(pod = PodLink.READY)
-        assertEquals(9L, PodAway.stopSignMs(onClock, null, movedMs = 9L))
-        assertEquals(9L, PodAway.stopSignMs(onClock, 5L, movedMs = 9L))
-        assertEquals(12L, PodAway.stopSignMs(onClock, 12L, movedMs = 9L))
-        assertEquals("a lost Pod", 5L, PodAway.stopSignMs(away, 5L, movedMs = 9L))
-        assertNull(PodAway.stopSignMs(away, null, movedMs = 9L))
+        for ((name, state) in listOf("on its clock" to away.copy(pod = PodLink.READY), "lost" to away, "given up" to away.copy(pod = PodLink.GAVE_UP))) {
+            assertEquals(name, 9L, PodAway.stopSignMs(state, null, movedMs = 9L))
+            assertEquals(name, 9L, PodAway.stopSignMs(state, 5L, movedMs = 9L))
+            assertEquals(name, 12L, PodAway.stopSignMs(state, 12L, movedMs = 9L))
+        }
+        for ((name, link) in listOf("linked" to PodLink.READY, "not seen since Ligar" to PodLink.SCANNING)) {
+            assertEquals(name, 5L, PodAway.stopSignMs(away.copy(pod = link, podLostAtMs = null), 5L, movedMs = 9L))
+            assertNull(name, PodAway.stopSignMs(away.copy(pod = link, podLostAtMs = null), null, movedMs = 9L))
+        }
         val main = java.io.File("src/main/java/com/reau/app")
         val askers = main.walkTopDown().filter { it.isFile && it.extension == "kt" && ("stopSignMs(" in it.readText() || "TripWatch.movedMs" in it.readText()) }.map { it.relativeTo(main).path }.toSet()
         assertEquals("the one place that turns REau off", setOf("service/PodAway.kt", "service/ProjectionService.kt"), askers)
