@@ -20239,6 +20239,8 @@ MUTATIONS += [
      "setPairing(cleared.toUi()).also { dashSearch.again() }", "setPairing(cleared.toUi())", ["DashSearchTest"]),
     ("Esquecer o painel: com a projeção ligada a tela não é avisada", MAIN + "MainActivity.kt",
      "if (!isDestroyed) forgotten(setPairing, cleared)", "if (!isDestroyed) setPairing(cleared.toUi())", ["DashSearchTest"]),
+    ("Esquecer o painel: com a projeção ligada só a tela já fechada é avisada", MAIN + "MainActivity.kt",
+     "if (!isDestroyed) forgotten(setPairing, cleared)", "if (isDestroyed) forgotten(setPairing, cleared)", ["DashSearchTest"]),
     ("Trocar o Pod pelo painel: a busca não recomeça", MAIN + "DashSearch.kt",
      "if (before.tripperPodInUse() != after.tripperPodInUse()) again()", "Unit", ["DashSearchTest"]),
     ("Trocar o Pod pelo painel: a tela não avisa a busca", MAIN + "MainActivity.kt",
