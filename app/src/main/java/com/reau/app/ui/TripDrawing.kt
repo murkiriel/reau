@@ -26,14 +26,19 @@ import androidx.compose.ui.unit.dp
 import com.reau.app.trips.TripFrame
 import com.reau.app.trips.TripLine
 import com.reau.app.trips.TripPlace
+import com.reau.app.trips.TripScene
 import com.reau.app.trips.TripShape
+import com.reau.app.trips.TripStretch
 
 /**
  * The path of a trip, with no map under it: north up, the way ridden as a line, a ring where it started, a square where it ended ([end] is its name: "Fim", or "agora"), a dashed line where the GPS did not see
  * the way and a triangle at each of the [signs] of the log. Under it, the scale and what each mark is. It is as high as the path asks for, up to [highest]. A screen reader hears [said] and nothing else.
+ * In a replay, [now] is the bike's moment: the way behind it is drawn over the rest, which goes faint. It is asked for at each drawing.
  */
 @Composable
-internal fun TripDrawing(shape: TripShape, end: String, said: String, numbers: TripNumbers, highest: Dp, signs: List<TripPlace>) {
+internal fun TripDrawing(
+    shape: TripShape, end: String, said: String, numbers: TripNumbers, highest: Dp, signs: List<TripPlace>, now: () -> TripScene? = { null },
+) {
     BoxWithConstraints(Modifier.fillMaxWidth().testTag("trip_drawing").clearAndSetSemantics { contentDescription = said }) {
         val high = (maxWidth * TripFrame.proportion(shape)).coerceIn(LOWEST, maxOf(LOWEST, highest))
         val density = LocalDensity.current
@@ -42,7 +47,7 @@ internal fun TripDrawing(shape: TripShape, end: String, said: String, numbers: T
         val frame = remember(shape, widePx, highPx) { TripFrame(shape, widePx, highPx) }
         val bar = remember(frame, numbers) { numbers.bar(widePx / SCALE_PART / frame.pxPerMetre) }
         Column {
-            Picture(shape, frame, signs, Modifier.fillMaxWidth().height(high))
+            Picture(shape, frame, signs, now, Modifier.fillMaxWidth().height(high))
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
                 TripScale(bar.text, with(density) { (bar.meters * frame.pxPerMetre).toFloat().toDp() })
                 TripLegend(end, gaps = shape.hasGaps, signs = signs.isNotEmpty())
@@ -52,29 +57,45 @@ internal fun TripDrawing(shape: TripShape, end: String, said: String, numbers: T
 }
 
 @Composable
-private fun Picture(shape: TripShape, frame: TripFrame, signs: List<TripPlace>, modifier: Modifier) {
+private fun Picture(shape: TripShape, frame: TripFrame, signs: List<TripPlace>, now: () -> TripScene?, modifier: Modifier) {
     val ink = tripInk()
-    val known = remember(shape, frame) { pathOf(shape.lines.filter { it.known }, frame) }
-    val gaps = remember(shape, frame) { pathOf(shape.lines.filterNot { it.known }, frame) }
+    val whole = remember(shape, frame) { TripStrokes(shape.lines, frame) }
     fun at(place: TripPlace) = Offset(frame.x(place), frame.y(place))
     Canvas(modifier) {
         translate(MARGIN.toPx(), MARGIN.toPx()) {
-            drawPath(gaps, ink.gap, style = gapStroke())
-            ink.edge?.let { drawPath(known, it, style = pathStroke(PATH + EDGE * 2)) }
-            drawPath(known, ink.path, style = pathStroke(PATH))
+            val scene = now()
+            if (scene == null) strokes(whole, ink) else {
+                strokes(whole, ink, faint = true)
+                strokes(TripStrokes(shape.lines.mapNotNull { it.until(scene.tMs, scene.place) }, frame), ink)
+            }
             startMark(at(shape.start), ink)
             endMark(at(shape.end), ink)
             for (sign in signs) signMark(at(sign), ink)
+            scene?.let { bikeMark(at(it.place), ink, seen = it.stretch != TripStretch.LOST) }
         }
     }
 }
 
-private fun pathOf(lines: List<TripLine>, frame: TripFrame) = Path().apply {
-    for (line in lines) {
-        val (x, y) = line.places.map(frame::x) to line.places.map(frame::y)
-        moveTo(x.first(), y.first())
-        for (i in 1 until x.size) lineTo(x[i], y[i])
+/** The strokes of [lines] on the screen: the way ridden, and the straight lines over the ways that the GPS did not see. */
+private class TripStrokes(lines: List<TripLine>, frame: TripFrame) {
+    val known = Path()
+    val gaps = Path()
+
+    init {
+        for (line in lines) {
+            val path = if (line.known) known else gaps
+            line.places.forEachIndexed { i, place -> if (i == 0) path.moveTo(frame.x(place), frame.y(place)) else path.lineTo(frame.x(place), frame.y(place)) }
+        }
     }
+}
+
+/** [strokes] as they are drawn; [faint], the way that a replay has not come to yet. */
+private fun DrawScope.strokes(strokes: TripStrokes, ink: TripInk, faint: Boolean = false) {
+    val alpha = if (faint) FAINT else 1f
+    drawPath(strokes.gaps, ink.gap, alpha, gapStroke())
+    ink.edge?.let { drawPath(strokes.known, it, alpha, pathStroke(PATH + EDGE * 2)) }
+    // With an edge, the faint way is the edge alone: Ouro over it would be neither.
+    if (ink.edge == null || !faint) drawPath(strokes.known, ink.path, alpha, pathStroke(PATH))
 }
 
 private fun DrawScope.pathStroke(wide: Dp) = Stroke(wide.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -87,3 +108,4 @@ private val LOWEST = 160.dp
 private const val SCALE_PART = 3
 private val PATH = 4.dp
 private val EDGE = 1.5.dp
+private const val FAINT = 0.3f

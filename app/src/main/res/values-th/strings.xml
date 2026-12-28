@@ -1036,6 +1036,14 @@
     <string name="trip_end">จุดจบ</string>
     <string name="trip_no_signal">ไม่มีสัญญาณ GPS</string>
     <string name="trip_north">ทิศเหนือ</string>
+    <string name="trip_replay_play">เล่นการเดินทางซ้ำ</string>
+    <string name="trip_replay_moment">ช่วงเวลาของการเดินทาง</string>
+    <string name="trip_replay_hour">เวลา</string>
+    <string name="trip_replay_speed">ความเร็ว</string>
+    <string name="trip_replay_standing">จอดอยู่: %1$s</string>
+    <string name="trip_replay_lost">ไม่มี GPS: %1$s</string>
+    <string name="trip_replay_times">ความเร็วในการเล่นซ้ำ</string>
+    <string name="trip_pace">กราฟความเร็ว สูงสุด %1$s</string>
     <string name="trip_few_points">การเดินทางนี้มีจุดน้อยเกินไปที่จะวาด</string>
     <string name="trip_damaged">อ่านบางส่วนของการเดินทางนี้ไม่ได้</string>
     <string name="trip_log">บันทึกการทำงานของการเดินทางนี้</string>

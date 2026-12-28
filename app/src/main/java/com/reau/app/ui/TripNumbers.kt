@@ -2,6 +2,7 @@ package com.reau.app.ui
 
 import com.reau.app.weather.WeatherUnits
 import java.util.Locale
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
@@ -9,6 +10,9 @@ import kotlin.math.roundToInt
 
 /** A length for the scale of a drawing, and how it is written. */
 internal data class TripBar(val meters: Double, val text: String)
+
+/** The top line of a chart of speeds: [top] in the rider's unit, which is [cms] in cm/s. */
+internal data class TripAxis(val top: Int, val cms: Double)
 
 /** The numbers of the trips as the rider reads them: in miles and feet or in kilometres and metres, with the decimal mark of the screen's language. */
 internal class TripNumbers(val miles: Boolean, private val locale: Locale) {
@@ -20,6 +24,16 @@ internal class TripNumbers(val miles: Boolean, private val locale: Locale) {
 
     /** A speed kept in cm/s, as "54 km/h" or "34 mph". */
     fun speed(cms: Int): String = WeatherUnits(miles = miles).speed(cms * KMH_PER_CMS)
+
+    /** The unit of [speed], for the numbers of a chart, which have none. */
+    val speedUnit: String get() = if (miles) "mph" else "km/h"
+
+    /** The lowest round line that is over all of a chart whose highest speed is [most], in cm/s. */
+    fun axis(most: Int): TripAxis {
+        val perCms = if (miles) KMH_PER_CMS / (METRES_PER_MILE / METRES_PER_KM) else KMH_PER_CMS
+        val top = ceil(most * perCms / AXIS_STEP).toInt().coerceAtLeast(1) * AXIS_STEP
+        return TripAxis(top, top / perCms)
+    }
 
     /** "320 m" or "1,050 ft". */
     fun height(meters: Int): String = String.format(locale, "%,d", if (miles) (meters * FEET_PER_METRE).roundToInt() else meters) + if (miles) " ft" else " m"
@@ -47,6 +61,9 @@ internal class TripNumbers(val miles: Boolean, private val locale: Locale) {
         private const val METRES_PER_MILE = 1_609.344
         private const val FEET_PER_METRE = 3.28084
         private const val KMH_PER_CMS = 0.036
+
+        /** So that half of the top line is a round number too. */
+        private const val AXIS_STEP = 20
         private const val BYTES_PER_KB = 1024L
         private const val BYTES_PER_MB = 1024.0 * 1024.0
 

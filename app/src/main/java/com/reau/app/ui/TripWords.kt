@@ -40,6 +40,10 @@ internal fun tripHours(trip: TripEntry, current: Boolean): String {
 @Composable
 internal fun tripHour(ms: Long, offsetMin: Int): String = written(ms, offsetMin, "HHmm", displayLocale())
 
+/** The same with its seconds, for a replay, where many of them go by in one of the rider's. */
+@Composable
+internal fun tripSecond(ms: Long, offsetMin: Int): String = written(ms, offsetMin, "HHmmss", displayLocale())
+
 /** [ms] as "1 h 5 min", to the nearest minute. */
 @Composable
 internal fun tripTime(ms: Long): String {

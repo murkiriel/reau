@@ -3,8 +3,10 @@ package com.reau.app.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -12,12 +14,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reau.app.data.LogFiles
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripKind
 import com.reau.app.trips.TripLog
 import com.reau.app.trips.TripPoint
+import com.reau.app.trips.TripReading
 import com.reau.app.trips.TripShape
 import com.reau.app.trips.TripSign
 import com.reau.app.trips.TripTotals
@@ -38,6 +42,7 @@ class TripPageTest {
     private val ride = TripTotals(meters = 41_720, movingMeters = 41_400, movingMs = 2_760_000, standingMs = 360_000, lostMs = 60_000, topCms = 2_694, climbM = 320)
     private val trip = TripEntry(DAY * DAY_MS + 8 * HOUR_MS + 12 * MINUTE_MS, 0, 0, ride)
     private var ui by mutableStateOf(ui(trip, TripPath(TripShape.of(path()))))
+    private val player = TripPlayer()
 
     /** To the east, a stretch with no GPS, and to the north. */
     private fun path() = listOf(0 to 0, 40 to 0, 41 to 8, 41 to 60).mapIndexed { i, (east, north) ->
@@ -49,7 +54,7 @@ class TripPageTest {
 
     private fun show(first: TripUi) {
         ui = first
-        compose.setContent { TripPage(ui, { done += "erase" }, { done += "back" }) { done += "log ${it.at}" } }
+        compose.setContent { TripPage(ui, TripActions({ done += "back" }, { done += "erase" }, { done += "log ${it.at}" }), player = player) }
     }
 
     @Test
@@ -64,6 +69,32 @@ class TripPageTest {
         compose.onNodeWithTag("trip_climb").performScrollTo().assertTextEquals("Subida (aproximada)", "320 m")
         compose.onNodeWithTag("trip_note").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("trip_damaged").assertDoesNotExist()
+    }
+
+    /** A minute to the north at 15 m/s. */
+    private fun minute() = TripReading(trip.id, 0, keepPoints = true).apply {
+        repeat(60) { add(TripPoint(TripKind.MOVE, it * 1_000, 100_000_000 + it * 1_350, 200_000_000, 1_500)) }
+    }
+
+    @Test
+    fun theReplaySaysHowTheTripWasAtTheMomentOfItsBar() {
+        show(ui(trip, TripPath.of(minute())))
+        compose.onNodeWithTag("trip_pace").performScrollTo().assertContentDescriptionEquals("Gráfico da velocidade, até 54 km/h")
+        compose.onNodeWithTag("trip_play").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("trip_replay_hour").assertTextEquals("08:12:00", "Hora")
+        compose.onNodeWithTag("trip_moment").performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
+        compose.onNodeWithTag("trip_replay_hour").assertTextEquals("08:12:29", "Hora")
+        compose.onNodeWithTag("trip_replay_speed").assertTextEquals("54 km/h", "Velocidade")
+        compose.onNodeWithTag("trip_replay_distance").assertTextEquals("0,4 km", "Distância")
+        compose.onNodeWithTag("trip_times_60").performScrollTo().performClick().assertIsSelected()
+        assertEquals(60, player.times)
+    }
+
+    @Test
+    fun aTripWithNothingToSeeAgainHasNoReplay() {
+        show(ui)
+        compose.onNodeWithTag("trip_drawing").assertIsDisplayed()
+        compose.onNodeWithTag("trip_replay").assertDoesNotExist()
     }
 
     @Test

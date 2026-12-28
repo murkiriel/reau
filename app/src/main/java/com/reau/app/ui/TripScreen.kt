@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.reau.app.data.LogFiles
@@ -29,12 +30,13 @@ internal fun TripScreen(
     val path by produceState<TripPath?>(null, trip) { value = withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) } }
     val log by produceState<TripLog?>(null, trip.id) { value = TripWatch.logOf(context, trip) }
     val scroll = rememberScrollState()
+    val player = rememberSaveable(trip.id, saver = TripPlayer.Saver) { TripPlayer() }
     var part by remember { mutableStateOf<LogFiles.Spot?>(null) }
     val spot = part
     if (spot != null) {
         LogViewerScreen(null, { part = null }, spot, onShareLogs)
     } else {
         BackHandler(onBack = onBack)
-        TripPage(TripUi(trip, path, today, numbers, current, log), onErase, onBack, scroll) { part = it }
+        TripPage(TripUi(trip, path, today, numbers, current, log), TripActions(onBack, onErase, onOpenLog = { part = it }), scroll, player)
     }
 }

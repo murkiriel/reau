@@ -1052,6 +1052,14 @@
     <string name="trip_end">도착</string>
     <string name="trip_no_signal">GPS 신호 없음</string>
     <string name="trip_north">북쪽</string>
+    <string name="trip_replay_play">주행 다시 보기</string>
+    <string name="trip_replay_moment">주행 중 시점</string>
+    <string name="trip_replay_hour">시각</string>
+    <string name="trip_replay_speed">속도</string>
+    <string name="trip_replay_standing">정지: %1$s</string>
+    <string name="trip_replay_lost">GPS 없음: %1$s</string>
+    <string name="trip_replay_times">재생 속도</string>
+    <string name="trip_pace">속도 그래프, 최고 %1$s</string>
     <string name="trip_few_points">이 주행은 점이 너무 적어 그릴 수 없습니다</string>
     <string name="trip_damaged">이 주행 기록의 일부를 읽지 못했습니다</string>
     <string name="trip_log">이 주행의 로그</string>

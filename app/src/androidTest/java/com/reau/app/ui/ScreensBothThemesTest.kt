@@ -23,7 +23,7 @@ import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripKind
 import com.reau.app.trips.TripMoment
 import com.reau.app.trips.TripPoint
-import com.reau.app.trips.TripShape
+import com.reau.app.trips.TripReading
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripTotals
 import com.reau.app.ui.theme.LocalREauNight
@@ -66,8 +66,10 @@ class ScreensBothThemesTest {
     /** Some kilometres of a road with bends, a minute of them with no GPS. */
     private val winding = (0..200).map { i ->
         val north = (60_000 * sin(i / 25.0)).toInt() + i * 300
-        TripPoint(TripKind.MOVE, i * 5_000 + if (i > 120) 60_000 else 0, 100_000_000 + north, 200_000_000 + i * 2_500)
+        TripPoint(TripKind.MOVE, i * 1_000 + if (i > 120) 60_000 else 0, 100_000_000 + north / 5, 200_000_000 + i * 500, 1_200 + i * 5)
     }
+
+    private val ridden = TripPath.of(TripReading(trips.first().id, 0, keepPoints = true).apply { winding.forEach(::add) })
 
     private val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
         "main_stopped" to { MainScreen(MainUiState(Projection(), "17.9.664004", battery = BatteryUi(exempt = false)), {}, {}, {}) },
@@ -91,7 +93,7 @@ class ScreensBothThemesTest {
         "credits" to { CreditsScreen({}, {}) },
         "log" to { LogViewerScreen(logs, {}) },
         "trips" to { TripsPage(TripsUi(true, TripStatus(TripMoment.READY), trips, 1_363_149, today = 1, TripNumbers(miles = false, Locale.ROOT)), TripsActions()) },
-        "trip" to { TripPage(TripUi(trips.first(), TripPath(TripShape.of(winding)), today = 1, TripNumbers(miles = false, Locale.ROOT)), {}, {}) },
+        "trip" to { TripPage(TripUi(trips.first(), ridden, today = 1, TripNumbers(miles = false, Locale.ROOT))) },
     )
 
     @Test

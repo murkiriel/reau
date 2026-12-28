@@ -25,6 +25,19 @@ internal enum class TripStretch {
             }
         }
 
+        /** Whether the way from [from] to [to] was seen. If not, no path may be drawn or written as ridden from the one to the other. */
+        fun isKnown(from: TripPoint, to: TripPoint): Boolean = to.kind != TripKind.JUMP && between(from, to) != LOST
+
+        /**
+         * How much of the time between [from] and [to], which was a [stretch], the bike took from the one to the other. Found elsewhere after a stop, it stood until it left. With its panel gone for some minutes the GPS is off,
+         * and it is back when the panel is, some seconds after the ignition: only the way made by then is time with no GPS.
+         */
+        fun wayMs(stretch: TripStretch, from: TripPoint, to: TripPoint): Int {
+            val ms = to.tMs - from.tMs
+            val leftUnseen = stretch == LOST && from.kind == TripKind.STOP
+            return if (leftUnseen) min(ms.toDouble(), TripGeo.meters(from, to) / TripRules.UNSEEN_MPS * 1_000).toInt() else ms
+        }
+
         /** Found where it was last seen, the bike stood there; when it was moving then, only if it did not get [meters] away at the pace of a ride. */
         private fun isAround(meters: Double, ms: Int, stopped: Boolean): Boolean =
             meters <= TripRules.AROUND_M && (stopped || meters <= ms / 1000.0 * TripRules.STOP_MPS)
@@ -76,17 +89,20 @@ internal class TripSum {
     private var topCms = 0
     private val climb = TripClimb()
 
-    fun add(point: TripPoint) {
+    /** False for a point that counts for nothing, as only a damaged file has. */
+    fun add(point: TripPoint): Boolean {
         val from = last
-        when {
-            // A trip begins with a movement; only a damaged file says otherwise.
-            from == null -> if (point.kind == TripKind.STOP) return
-            point.tMs < from.tMs || point.kind == TripKind.STOP && from.kind == TripKind.STOP -> return
-            else -> between(from, point)
-        }
-        if (from == null) step = point
+        if (!follows(from, point)) return false
+        if (from == null) step = point else between(from, point)
         climb.add(point)
         last = point
+        return true
+    }
+
+    /** A trip begins with a movement, its time does not go back, and after a stop there is no other. */
+    private fun follows(from: TripPoint?, to: TripPoint): Boolean = when (from) {
+        null -> to.kind != TripKind.STOP
+        else -> to.tMs >= from.tMs && !(to.kind == TripKind.STOP && from.kind == TripKind.STOP)
     }
 
     val totals: TripTotals
@@ -95,10 +111,7 @@ internal class TripSum {
     private fun between(from: TripPoint, to: TripPoint) {
         val ms = to.tMs - from.tMs
         val stretch = TripStretch.between(from, to)
-        // Found elsewhere after a stop, the bike stood until it left. With its panel gone for some minutes the GPS is off, and it is back when the panel is, some seconds after the ignition: only the way made by then is time
-        // with no GPS.
-        val leftUnseen = stretch == TripStretch.LOST && from.kind == TripKind.STOP
-        val wayMs = if (leftUnseen) min(ms.toDouble(), TripGeo.meters(from, to) / TripRules.UNSEEN_MPS * 1_000).toInt() else ms
+        val wayMs = TripStretch.wayMs(stretch, from, to)
         when (stretch) {
             TripStretch.MOVING -> movingMs += ms
             TripStretch.STANDING -> standingMs += ms

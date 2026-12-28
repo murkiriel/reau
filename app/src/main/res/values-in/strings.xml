@@ -1052,6 +1052,14 @@
     <string name="trip_end">Akhir</string>
     <string name="trip_no_signal">Tanpa sinyal GPS</string>
     <string name="trip_north">Utara</string>
+    <string name="trip_replay_play">Putar ulang perjalanan</string>
+    <string name="trip_replay_moment">Waktu dalam perjalanan</string>
+    <string name="trip_replay_hour">Pukul</string>
+    <string name="trip_replay_speed">Kecepatan</string>
+    <string name="trip_replay_standing">Berhenti: %1$s</string>
+    <string name="trip_replay_lost">Tanpa GPS: %1$s</string>
+    <string name="trip_replay_times">Kecepatan putar ulang</string>
+    <string name="trip_pace">Grafik kecepatan, hingga %1$s</string>
     <string name="trip_few_points">Titik perjalanan ini terlalu sedikit untuk digambar</string>
     <string name="trip_damaged">Sebagian perjalanan ini tidak dapat dibaca</string>
     <string name="trip_log">Log perjalanan ini</string>

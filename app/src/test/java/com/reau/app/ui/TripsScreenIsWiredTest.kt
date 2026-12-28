@@ -102,9 +102,10 @@ class TripsScreenIsWiredTest {
         val one = source("ui/TripScreen.kt")
         assertTrue("not at each ten seconds of the one being recorded", "produceState<TripLog?>(null, trip.id) { value = TripWatch.logOf(context, trip) }" in one)
         assertTrue("LogViewerScreen(null, { part = null }, spot, onShareLogs)" in one)
-        assertTrue("onErase, onBack, scroll) { part = it }" in one)
+        assertTrue("TripActions(onBack, onErase, onOpenLog = { part = it }), scroll, player)" in one)
         val kept = one.substringAfter("val path by").substringBefore("if (spot != null) {")
         assertTrue("both outlive the part of the log", "val log by" in kept && "val scroll = rememberScrollState()" in kept)
+        assertTrue("so does where the replay is, and it outlives REau put aside too", "val player = rememberSaveable(trip.id, saver = TripPlayer.Saver) { TripPlayer() }" in kept)
         assertTrue("a back leaves the part of the log first", one.indexOf("BackHandler(onBack = onBack)") > one.indexOf("} else {"))
         val watch = source("trips/TripWatch.kt").substringAfter("suspend fun logOf(").substringBefore("\n    }\n")
         assertTrue(watch.indexOf("Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)") in 1 until watch.indexOf("TripLogs("))
@@ -115,7 +116,7 @@ class TripsScreenIsWiredTest {
 
     @Test
     fun `the page says what the log has, each sign with its hours, and only of a trip that this version can read`() {
-        assertTrue("if (ui.trip.readable) TripLogGroup(ui.log, onOpenLog)" in source("ui/TripPage.kt"))
+        assertTrue("if (ui.trip.readable) TripLogGroup(ui.log, actions.onOpenLog)" in source("ui/TripPage.kt"))
         val group = source("ui/TripLogGroup.kt")
         assertTrue("for ((trouble, signs) in log?.signs.orEmpty().groupBy { it.trouble }) add { SignRow(trouble, signs, onOpen) }" in group)
         assertTrue("for (words in TripLook.log(log)) add { Said(words, \"trip_log_state\") }" in group)
@@ -124,6 +125,26 @@ class TripsScreenIsWiredTest {
         val page = source("ui/TripPage.kt")
         assertTrue("where each was, on the drawing", "remember(shape, ui.log) { ui.log?.signs.orEmpty().mapNotNull { it.point }.map(shape::placeOf) }" in page)
         assertTrue("for (sign in signs) signMark(at(sign), ink)" in source("ui/TripDrawing.kt"))
+    }
+
+    @Test
+    fun `the replay is on the drawing and on the chart, frame by frame with nothing composed again, and only while the page is seen`() {
+        val page = source("ui/TripPage.kt")
+        assertTrue("path.ride?.let { TripPlaying(player, it.replay) }" in page)
+        assertTrue("numbers, highest, signs) { ride?.let { player.scene(it.replay) } }" in page)
+        assertTrue("if (ride != null) add { TripReplayControls(ui.trip, ride, ui.numbers, player) }" in page)
+        val drawing = source("ui/TripDrawing.kt").substringAfter("Canvas(modifier) {")
+        assertEquals("asked for while drawing, and nowhere else", 1, Regex("""\bnow\(\)""").findAll(source("ui/TripDrawing.kt")).count())
+        assertTrue("val scene = now()" in drawing)
+        assertEquals("the same in the chart", 1, Regex("""player\.scene\(""").findAll(source("ui/TripPaceChart.kt").substringAfter("onDrawBehind {")).count())
+        val controls = source("ui/TripReplayControls.kt")
+        assertEquals("the bar follows by whole steps", listOf("val share by remember(ride, player) { derivedStateOf { (ride.shareOf(player.atMs) * BAR_STEPS).roundToInt() / BAR_STEPS } }"), lines("ui/TripReplayControls.kt", "player.atMs"))
+        assertTrue("and what is written less often", "momentOf(trip, ride, numbers, player.saidMs)" in controls)
+        assertTrue("the screen stays on for it, and only for it", "if (player.playing) Modifier.keepScreenOn() else Modifier" in controls)
+        val playing = source("ui/TripPlayer.kt").substringAfter("internal fun TripPlaying(")
+        assertTrue("LaunchedEffect(player, player.playing, smooth) { if (player.playing) player.run(smooth) { latest } }" in playing)
+        assertTrue("val smooth = rememberAnimationsOn()" in playing && "val latest by rememberUpdatedState(replay)" in playing)
+        assertTrue("LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }" in playing && "DisposableEffect(player) { onDispose(player::pause) }" in playing)
     }
 
     @Test
@@ -137,7 +158,7 @@ class TripsScreenIsWiredTest {
         assertEquals(listOf("erase(opened.id)", "erase(null)"), Regex("""(?<!\.)\berase\([^)]*\)""").findAll(screen).map { it.value }.toList())
         assertTrue("onEraseAll = { erase(null) }" in screen)
         assertTrue("TripEraseRow(TripErasing.ALL, onEraseAll)" in source("ui/TripsPage.kt"))
-        assertTrue("TripEraseRow(TripErasing.ONE, onErase)" in source("ui/TripPage.kt"))
+        assertTrue("TripEraseRow(TripErasing.ONE, actions.onErase)" in source("ui/TripPage.kt"))
         val asks = source("ui/TripErasing.kt")
         assertEquals(listOf("if (asking) {", "EraseDialog(erasing, onCancel = { asking = false }) {", "asking = false", "onErase()", "}", "}"), asks.lines().map { it.trim() }.dropWhile { it != "if (asking) {" }.take(6))
         assertEquals("from the button alone", listOf("onErase()", "onErase,"), Regex("""\bonErase(\(\)|,)""").findAll(asks).map { it.value }.toList())

@@ -35,10 +35,13 @@ import com.reau.app.ui.components.StatusKind
 import com.reau.app.ui.components.ValueRow
 import com.reau.app.ui.components.textColor
 
-/** What the file of a trip said, for its page: the path, null when there are too few points for one, and whether some of it could not be read. */
-internal class TripPath(val shape: TripShape?, val damaged: Boolean = false) {
+/** What the file of a trip said, for its page: the path, null when there are too few points for one, whether some of it could not be read, and what its replay needs, null when there is nothing to see again. */
+internal class TripPath(val shape: TripShape?, val damaged: Boolean = false, val ride: TripRide? = null) {
     companion object {
-        fun of(reading: TripReading?) = TripPath(reading?.let { TripShape.of(it.points) }, reading?.damaged ?: false)
+        fun of(reading: TripReading?): TripPath {
+            val shape = reading?.let { TripShape.of(it.points) }
+            return TripPath(shape, reading?.damaged ?: false, shape?.let { TripRide.of(reading, it) })
+        }
     }
 }
 
@@ -47,18 +50,27 @@ internal data class TripUi(
     val trip: TripEntry, val path: TripPath?, val today: Long, val numbers: TripNumbers, val current: Boolean = false, val log: TripLog? = null,
 )
 
+/** What a tap on the page of a trip asks for. */
+internal class TripActions(
+    val onBack: () -> Unit = {},
+    /** The trip goes; the page has asked already. */
+    val onErase: () -> Unit = {},
+    val onOpenLog: (LogFiles.Spot) -> Unit = {},
+)
+
 /**
- * The page of one trip, drawn from [ui] alone: its day, its hours, its path and its numbers, side by side when there is room for the two, and its log, which opens at a [LogFiles.Spot] ([onOpenLog]). Where the page
- * stands ([scroll]) is kept by who opens the log over it.
+ * The page of one trip, drawn from [ui] alone: its day, its hours, its path with the replay and its numbers, side by side when there is room for the two, and its log. Where the page stands ([scroll]) and where the
+ * replay does ([player]) are kept by who opens another screen over it.
  */
 @Composable
 internal fun TripPage(
-    ui: TripUi, onErase: () -> Unit, onBack: () -> Unit, scroll: ScrollState = rememberScrollState(), onOpenLog: (LogFiles.Spot) -> Unit = {},
+    ui: TripUi, actions: TripActions = TripActions(), scroll: ScrollState = rememberScrollState(), player: TripPlayer = remember { TripPlayer() },
 ) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
-            REauTopBar(tripDay(TripDays.dayOf(ui.trip.id, ui.trip.startOffsetMin), ui.today), onBack, titleTag = "trip_title")
+            REauTopBar(tripDay(TripDays.dayOf(ui.trip.id, ui.trip.startOffsetMin), ui.today), actions.onBack, titleTag = "trip_title")
             val path = ui.path ?: return@Column
+            path.ride?.let { TripPlaying(player, it.replay) }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val beside = maxWidth >= TWO_COLUMNS && ui.trip.readable
                 val highest = minOf(maxHeight * DRAWING_PART, HIGHEST)
@@ -72,32 +84,35 @@ internal fun TripPage(
                         GroupLabel(null, hours, Modifier.testTag("trip_hours"))
                         if (beside) {
                             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                                PathGroup(ui, path, hours, highest, Modifier.weight(1f))
+                                PathGroup(ui, path, hours, highest, player, Modifier.weight(1f))
                                 FiguresGroup(ui, Modifier.weight(1f))
                             }
                         } else {
-                            PathGroup(ui, path, hours, highest)
+                            PathGroup(ui, path, hours, highest, player)
                         }
                     }
                     if (!beside && ui.trip.readable) FiguresGroup(ui)
-                    if (ui.trip.readable) TripLogGroup(ui.log, onOpenLog)
-                    SettingsGroup(null, null, listOf { TripEraseRow(TripErasing.ONE, onErase) })
+                    if (ui.trip.readable) TripLogGroup(ui.log, actions.onOpenLog)
+                    SettingsGroup(null, null, listOf { TripEraseRow(TripErasing.ONE, actions.onErase) })
                 }
             }
         }
     }
 }
 
-/** The path, or why there is none. */
+/** The path and its replay, or why there is none. */
 @Composable
-private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, modifier: Modifier = Modifier) {
+private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, player: TripPlayer, modifier: Modifier = Modifier) {
     SettingsGroup(null, null, buildList<@Composable () -> Unit> {
         val shape = path.shape
+        val ride = path.ride
         if (shape != null) add {
             val said = stringResource(R.string.trip_drawing, ui.numbers.distance(ui.trip.totals.meters.toLong()), hours)
             val signs = remember(shape, ui.log) { ui.log?.signs.orEmpty().mapNotNull { it.point }.map(shape::placeOf) }
-            TripDrawing(shape, stringResource(if (ui.current) R.string.trip_now else R.string.trip_end), said, ui.numbers, highest, signs)
+            val end = stringResource(if (ui.current) R.string.trip_now else R.string.trip_end)
+            TripDrawing(shape, end, said, ui.numbers, highest, signs) { ride?.let { player.scene(it.replay) } }
         }
+        if (ride != null) add { TripReplayControls(ui.trip, ride, ui.numbers, player) }
         if (!ui.trip.readable) add { Said(R.string.trip_newer, "trip_newer") } else if (shape == null) add { Said(R.string.trip_few_points, "trip_few_points") }
         if (path.damaged) add { Said(R.string.trip_damaged, "trip_damaged", StatusKind.CONNECTING.textColor()) }
     }, modifier, tag = "trip_path")

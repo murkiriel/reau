@@ -1083,6 +1083,14 @@
     <string name="trip_end">Fim</string>
     <string name="trip_no_signal">Sem sinal do GPS</string>
     <string name="trip_north">Norte</string>
+    <string name="trip_replay_play">Reproduzir o replay</string>
+    <string name="trip_replay_moment">Momento do trajeto</string>
+    <string name="trip_replay_hour">Hora</string>
+    <string name="trip_replay_speed">Velocidade</string>
+    <string name="trip_replay_standing">Parado: %1$s</string>
+    <string name="trip_replay_lost">Sem GPS: %1$s</string>
+    <string name="trip_replay_times">Velocidade do replay</string>
+    <string name="trip_pace">Gráfico da velocidade, até %1$s</string>
     <string name="trip_few_points">Este trajeto tem poucos pontos para desenhar</string>
     <string name="trip_damaged">Parte deste trajeto não pôde ser lida</string>
     <string name="trip_log">Registro deste trajeto</string>

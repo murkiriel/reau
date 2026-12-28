@@ -1,0 +1,29 @@
+package com.reau.app.ui
+
+import com.reau.app.trips.TripPace
+import com.reau.app.trips.TripReading
+import com.reau.app.trips.TripReplay
+import com.reau.app.trips.TripShape
+import kotlin.math.roundToInt
+
+/** What the replay of a trip needs ready: the trip by its time, its speeds along it, and how far ahead of UTC the phone's clock was at each of its moments ([TripReading.offsetAt]). */
+internal class TripRide(val replay: TripReplay, val pace: List<TripPace?>, val offsetAt: (Int) -> Int?) {
+    /** The highest of the [pace], or null when no speed at all is known. */
+    val top: Int? = pace.maxOfOrNull { it?.high ?: 0 }?.takeIf { it > 0 }
+
+    private val wholeMs = replay.endMs - replay.startMs
+
+    /** How much of the trip's time had gone by at [tMs], from 0 to 1. */
+    fun shareOf(tMs: Int): Float = ((tMs - replay.startMs).toDouble() / wholeMs).toFloat().coerceIn(0f, 1f)
+
+    /** The other way around. */
+    fun momentOf(share: Float): Int = replay.startMs + (wholeMs * share.toDouble()).roundToInt()
+
+    companion object {
+        /** The pieces of the trip's time that the chart has. */
+        private const val PIECES = 240
+
+        fun of(reading: TripReading, shape: TripShape): TripRide? =
+            TripReplay.of(reading.points, shape)?.let { TripRide(it, TripPace.of(it, PIECES)) { tMs -> reading.offsetAt(tMs.toLong()) } }
+    }
+}

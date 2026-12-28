@@ -1044,6 +1044,14 @@
     <string name="trip_end">अंत</string>
     <string name="trip_no_signal">GPS सिग्नल नहीं</string>
     <string name="trip_north">उत्तर</string>
+    <string name="trip_replay_play">सफ़र फिर से चलाएँ</string>
+    <string name="trip_replay_moment">सफ़र का पल</string>
+    <string name="trip_replay_hour">समय</string>
+    <string name="trip_replay_speed">गति</string>
+    <string name="trip_replay_standing">रुके हुए: %1$s</string>
+    <string name="trip_replay_lost">GPS के बिना: %1$s</string>
+    <string name="trip_replay_times">फिर से चलाने की रफ़्तार</string>
+    <string name="trip_pace">गति का ग्राफ़, %1$s तक</string>
     <string name="trip_few_points">इस सफ़र में चित्र बनाने लायक बिंदु नहीं हैं</string>
     <string name="trip_damaged">इस सफ़र का कुछ हिस्सा पढ़ा नहीं जा सका</string>
     <string name="trip_log">इस सफ़र का लॉग</string>
