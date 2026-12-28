@@ -176,6 +176,8 @@ class TripSignsTest {
         val restart = "[stream] stream restart: the keyframes start at 60 % of the bitrate and climb"
         assertEquals("a new stream begins again", emptyList<String>(), ride(60).say(cap(0.8)).ride(40).say(restart).ride(40).signs())
         assertEquals("a dash that is gone shows none", emptyList<String>(), ride(60).stand(9).say(cap(0.8)).pass(40_000).say(lost()).pass(40_000).say("[ui] x").signs())
+        val stop = "[stream] video loop stop (0 frames held back before a keyframe, 0 keyframes withheld for lack of SPS/PPS)"
+        assertEquals("nor does one whose rider went to its analog screen", emptyList<String>(), ride(60).say(cap(0.8)).ride(6).say(stop).ride(180).signs())
     }
 
     @Test
@@ -226,7 +228,7 @@ class TripSignsTest {
             "aa/VideoDecoder.kt" to listOf("\"Decoder stall detected (no output for "),
             "dash/video/DashEncoder.kt" to listOf("RideDiagnostics.log(\"stream\", KeyframeCap.changeLine(change, bps))"),
             "stream/VideoLoop.kt" to listOf(
-                "private val log: (String) -> Unit = { RideDiagnostics.log(\"stream\", it) }", "log(\"stream restart: ",
+                "private val log: (String) -> Unit = { RideDiagnostics.log(\"stream\", it) }", "log(\"stream restart: ", "log(\"video loop stop (",
                 "log(\"thermal \${ThermalCeiling.nameOf(status)}: ceiling \${ThermalCeiling.capFor(status, settings.ceilingFps)} of \${settings.ceilingFps}\")",
             ),
             "stream/StreamGovernor.kt" to listOf("\"video fps target=%d", "w.link.text()"),

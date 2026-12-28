@@ -65,6 +65,7 @@ internal class TripSigns(private val book: TripSignBook, private val rodeOn: (Lo
         "[stream] W: output stalled " to { tell(TripTrouble.PICTURE_STILL, ago(it, "output stalled ")) },
         "[stream] keyframe cap: " to { poor = if (number(it, "idrcap=") < 1.0) poor ?: now else null },
         "[stream] stream restart: " to { poor = null },
+        "[stream] video loop stop " to { poor = null },
         "[stream] video fps " to ::signal,
         "[stream] thermal " to { if (number(it, "ceiling ") < number(it, " of ")) tell(TripTrouble.PHONE_HOT) },
         "[heat] W: battery at " to { tell(TripTrouble.PHONE_HOT) },

@@ -39,6 +39,9 @@ internal object TripRules {
     /** The straight line over a stretch with no GPS counts as distance up to this long; a longer one counts nothing. */
     const val COUNTED_GAP_MS = 5 * 60_000L
 
+    /** The pace taken for a bike that left a stop with nobody seeing: slow even for a town, since the way it took is longer than the straight line. */
+    const val UNSEEN_MPS = 5.0
+
     /** The distance is added in steps of at least this, so that the wavering of the GPS adds nothing. */
     const val STEP_M = 8.0
 

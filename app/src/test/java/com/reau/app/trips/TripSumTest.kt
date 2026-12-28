@@ -41,10 +41,16 @@ class TripSumTest {
     fun `a stop that ends elsewhere was a ride nobody saw`() {
         val near = sum(move(0, 0.0), stop(1, 10.0), move(1_000, 159.0))
         assertEquals(999_000, near.standingMs)
-        val far = sum(move(0, 0.0), stop(1, 10.0), move(1_000, 161.0))
-        assertEquals("the way it took is not known", 999_000, far.lostMs)
-        assertEquals(10, far.meters)
-        assertEquals("a short one counts its straight line", 2_010, sum(move(0, 0.0), stop(1, 10.0), move(201, 2_010.0)).meters)
+        val far = sum(move(0, 0.0), stop(1, 10.0), move(1_000, 510.0))
+        assertEquals("500 m are 100 s of a slow ride", 100_000.0, far.lostMs.toDouble(), 10.0)
+        assertEquals("until then it stood", 999_000, far.standingMs + far.lostMs)
+        assertEquals("a short one counts its straight line, however long the stop", 510, far.meters)
+        assertEquals("all of a short stop", 2_010, sum(move(0, 0.0), stop(1, 10.0), move(201, 2_010.0)).meters)
+        assertEquals("a little over the 150 m", 30_200.0, sum(move(0, 0.0), stop(1, 10.0), move(1_000, 161.0)).lostMs.toDouble(), 10.0)
+        val farther = sum(move(0, 0.0), stop(1, 10.0), move(1_000, 1_520.0))
+        assertEquals("302 s, and a longer one counts nothing", 10, farther.meters)
+        val farthest = sum(move(0, 0.0), stop(1, 10.0), move(1_000, 9_000.0))
+        assertEquals("with no time to have stood", TripTotals(meters = 10, movingMeters = 10, movingMs = 1_000, lostMs = 999_000, topCms = 1_000), farthest)
     }
 
     @Test
