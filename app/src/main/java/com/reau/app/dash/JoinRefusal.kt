@@ -9,6 +9,13 @@ import com.reau.app.dash.DashSsid.maskSsid
 private fun quickRefusal(tookMs: Long, timeoutMs: Int): Boolean = tookMs < timeoutMs / 2
 
 /**
+ * The "joined before" that [JoinRules.refusal] goes by. [joinedBefore] leaves out a request that ended waiting for the rider; [everJoined] does not,
+ * and is what a dash out of the scan goes by: with the bike off no join starts, yet a network that had worked has still gone away.
+ */
+internal fun joinedFor(seenInScan: Boolean?, joinedBefore: Boolean, everJoined: Boolean): Boolean =
+    if (seenInScan == false) everJoined else joinedBefore
+
+/**
  * The rules of a request for the dash's network: how long it waits, whether it is tried again, and why it was refused. Pure decision logic
  * kept out of the Android-framework-calling methods of [DashWifiManager] so it is unit-testable without a real
  * ConnectivityManager/WifiManager (DashWifiManagerHelpersTest, DashStuckTest, DashJoinTest).
@@ -107,7 +114,10 @@ internal object JoinRules {
     ): Unavailable = when {
         shouldRetryOnUnavailable(everConnected, wantConnected) -> Unavailable.RetryMidSession
         dashNetworkUp() -> Unavailable.AdoptExisting
-        else -> Unavailable.Refused(refusal(seenInScan(), attempt.tookMs, attempt.timeoutMs, attempt.joinedBefore, attempt.earlyInARow))
+        else -> seenInScan().let { seen ->
+            val joined = joinedFor(seen, attempt.joinedBefore, attempt.everJoined)
+            Unavailable.Refused(refusal(seen, attempt.tookMs, attempt.timeoutMs, joined, attempt.earlyInARow))
+        }
     }
 
     /** What came of the adoption of a network the phone joined by itself ([adoption]). */
@@ -135,7 +145,9 @@ internal object JoinRules {
     }
 
     /** What the join that ended says of itself, for the verdict of [refusal]: how long it took, the wait it was given, whether the dash had worked, and the quick refusals in a row. */
-    internal data class Attempt(val tookMs: Long, val timeoutMs: Int, val joinedBefore: Boolean, val earlyInARow: Int)
+    internal data class Attempt(
+        val tookMs: Long, val timeoutMs: Int, val joinedBefore: Boolean, val earlyInARow: Int, val everJoined: Boolean = joinedBefore,
+    )
 
     /** The quick refusals in a row, this one included; a request that ran its wait out, or one [awaitingApproval], starts the count over. */
     internal fun earlyInARow(previous: Int, tookMs: Long, timeoutMs: Int, awaitingApproval: Boolean = false): Int =

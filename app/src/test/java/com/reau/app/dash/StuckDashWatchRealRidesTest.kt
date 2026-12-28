@@ -159,7 +159,7 @@ class StuckDashWatchRealRidesTest {
         assertTrue("before the list is judged", gate in 0 until note.indexOf("judgeStuck("))
         assertTrue("if (!pause) noteFailedTry(requestOut = callbackRegistered && !requestAnswered)" in manager)
         assertTrue("if (!wifi.isWifiEnabled || neverBeganToJoin()) return true" in manager.substringAfter("private fun awaitsRider()").substringBefore("private fun rememberJoined("))
-        assertTrue("JoinRules.Attempt(tookMs, requestTimeoutMs, joinedOnce && !awaitsRider(), early)" in manager)
-        assertTrue("refusal(seenInScan, tookMs, requestTimeoutMs, joinedOnce && !awaitsRider(), quickRefusals)" in manager)
+        assertTrue("JoinRules.Attempt(tookMs, requestTimeoutMs, joinedOnce && !awaitsRider(), early, everJoined = joinedOnce)" in manager)
+        assertTrue("refusal(seenInScan, tookMs, requestTimeoutMs, joinedFor(seenInScan, joinedOnce && !awaitsRider(), joinedOnce), quickRefusals)" in manager)
     }
 }

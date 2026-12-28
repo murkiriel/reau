@@ -933,6 +933,8 @@ MUTATIONS = [
      "if (!awaitingApproval && quickRefusal(tookMs, timeoutMs)) previous + 1 else 0", "previous + 1", ["DashStuckTest"]),
     ("P11r DashWifiManager: sem o painel no scan depois de ter entrado vira 'não achado'", MAIN + "dash/JoinRefusal.kt",
      "seenInScan == false -> if (joinedBefore) Refusal.GONE_AFTER_JOIN else Refusal.NOT_FOUND", "seenInScan == false -> Refusal.NOT_FOUND", ["DashStuckTest", "DashWifiManagerHelpersTest"]),
+    ("P10 JoinRules: o painel fora do scan olha a espera do piloto e não se já entrou", MAIN + "dash/JoinRefusal.kt",
+     "if (seenInScan == false) everJoined else joinedBefore", "joinedBefore", ["DashStuckTest"]),
     ("P11r DashSocket: o envio de controle nunca é suspenso", MAIN + "dash/DashSocket.kt",
      "crossed = txFailStreak.takeIf { !txSuppressed && it >= SUPPRESS_AFTER_STREAK }?.also { txSuppressed = true }", "crossed = null", ["DashSocketTest"]),
     ("P11r DashSocket: o RTP suspenso nunca sonda", MAIN + "dash/DashSocket.kt",
@@ -6418,8 +6420,8 @@ MUTATIONS += [
      "        shouldRetryOnUnavailable(everConnected, wantConnected) -> Unavailable.RetryMidSession\n        dashNetworkUp() -> Unavailable.AdoptExisting\n",
      "        dashNetworkUp() -> Unavailable.AdoptExisting\n        shouldRetryOnUnavailable(everConnected, wantConnected) -> Unavailable.RetryMidSession\n", ["DashStuckTest"]),
     ("P32V painel travado: a varredura é lida antes de saber se há rede de pé", MAIN + "dash/JoinRefusal.kt",
-     "        else -> Unavailable.Refused(refusal(seenInScan(), attempt.tookMs, attempt.timeoutMs, attempt.joinedBefore, attempt.earlyInARow))",
-     "        else -> Unavailable.Refused(refusal(seenInScan().also { dashNetworkUp() }, attempt.tookMs, attempt.timeoutMs, attempt.joinedBefore, attempt.earlyInARow))", ["DashStuckTest"]),
+     "        else -> seenInScan().let { seen ->",
+     "        else -> seenInScan().also { dashNetworkUp() }.let { seen ->", ["DashStuckTest"]),
     ("P32V painel travado: o pedido que acabou não é solto ao adotar", MAIN + "dash/DashWifiManager.kt",
      "            runCatching { cm.unregisterNetworkCallback(dead) }\n", "", ["DashStuckTest"]),
     ("P32V painel travado: o pedido que já não é o em curso também adota", MAIN + "dash/DashWifiManager.kt",
@@ -21092,7 +21094,7 @@ MUTATIONS += [
     ("Wi-Fi desligado: o fim do primeiro pedido é recusa do painel", _WM,
      "!wifi.isWifiEnabled || neverBeganToJoin()", "neverBeganToJoin()", _RR),
     ("Wi-Fi desligado: depois de já ter entrado, o primeiro pedido vira painel travado", _WM,
-     "requestTimeoutMs, joinedOnce && !awaitsRider(), early)", "requestTimeoutMs, joinedOnce, early)", _RR),
+     "requestTimeoutMs, joinedOnce && !awaitsRider(), early", "requestTimeoutMs, joinedOnce, early", _RR),
 ]
 
 # Fila 0.5.1: a permissão que o Android esqueceu; a janela cancelada não é recusa do painel.

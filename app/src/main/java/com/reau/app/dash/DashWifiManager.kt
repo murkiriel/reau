@@ -780,7 +780,7 @@ class DashWifiManager(
                 everConnected, wantConnected,
                 dashNetworkUp = { findAlreadyConnectedDashNetwork() != null },
                 seenInScan = { scan.verdict(pendingSsid, pendingPrefix).also { seenNow = it } },
-                JoinRules.Attempt(tookMs, requestTimeoutMs, joinedOnce && !awaitsRider(), early),
+                JoinRules.Attempt(tookMs, requestTimeoutMs, joinedOnce && !awaitsRider(), early, everJoined = joinedOnce),
             )
             when {
                 outcome == JoinRules.Unavailable.RetryMidSession -> retryAfterUnavailable(tookMs)
@@ -837,7 +837,7 @@ class DashWifiManager(
         quickRefusals = early
         // After an adoption that did not hold (the network went in between), the verdict is the one it always was.
         val ruled = (outcome as? JoinRules.Unavailable.Refused)?.refusal
-            ?: refusal(seenInScan, tookMs, requestTimeoutMs, joinedOnce && !awaitsRider(), quickRefusals)
+            ?: refusal(seenInScan, tookMs, requestTimeoutMs, joinedFor(seenInScan, joinedOnce && !awaitsRider(), joinedOnce), quickRefusals)
         // Android's window may be up: a Cancel there is no try of the dash's, so the memory and the watch of a hung dash are not asked (nor renewed).
         val refusal = if (awaitsRider()) ruled else stuckAtFirstTry(ruled)
         val message = refusal.message(pendingSsid).let { (text, name) -> context.getString(text, name) }
