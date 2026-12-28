@@ -22436,8 +22436,9 @@ MUTATIONS += [
     ("trajetos replay: o que está escrito segue os quadros", _TRI + "TripReplayControls.kt", "momentOf(trip, ride, numbers, player.saidMs)", "momentOf(trip, ride, numbers, player.atMs)", _TRJ),
 ]
 
-# Trajetos: o que se compartilha. Perto de onde um trajeto começa e acaba nada sai (nem ponto, nem linha, nem hora, nem número), e o corte não diz onde é a casa.
+# Trajetos: o que se compartilha. Perto de onde um trajeto começa e acaba nada sai (nem ponto, nem linha, nem hora, nem número), e o corte não diz onde é a casa; e o arquivo GPX, que outros programas leem.
 _TRV = ["TripHidingTest"]
+_TRZ = ["TripGpxTest"]
 MUTATIONS += [
     ("trajetos esconder: o fim aparece", _TR + "TripHiding.kt", "ends.map(::circleOf).distinct()", "ends.take(1).map(::circleOf)", _TRV),
     ("trajetos esconder: o começo aparece", _TR + "TripHiding.kt", "ends.map(::circleOf).distinct()", "ends.takeLast(1).map(::circleOf)", _TRV),
@@ -22457,6 +22458,18 @@ MUTATIONS += [
     ("trajetos esconder: o que sobra é compartilhado mesmo sem quase nada", _TR + "TripHiding.kt", ".takeIf { it.totals.meters >= TripRules.LEAST_TRIP_M }", ".takeIf { it.parts.isNotEmpty() }", _TRV),
     ("trajetos esconder: o ponto fora do tempo, do arquivo estragado, sai", _TR + "TripHiding.kt", "points.filter(whole::add)", "points.onEach { whole.add(it) }", _TRV),
     ("trajetos esconder: não esconder esconde", _TR + "TripHiding.kt", "if (meters <= 0) emptyList()", "if (meters < 0) emptyList()", _TRV),
+    ("trajetos GPX: o buraco é ligado por uma reta", _TR + "TripHiding.kt", "if (TripStretch.isKnown(part[i - 1], part[i])) runs.last() += part[i]", "if (part[i].tMs > 0) runs.last() += part[i]", _TRV + _TRZ),
+    ("trajetos GPX: a hora vem antes da altitude", _TR + "TripGpx.kt",
+     "        point.altitudeHalfM?.let { out.append(\"<ele>${it / 2.0}</ele>\") }\n        out.append(\"<time>${Instant.ofEpochMilli(startMs + point.tMs)}</time></trkpt>\\n\")\n",
+     "        out.append(\"<time>${Instant.ofEpochMilli(startMs + point.tMs)}</time>\")\n        point.altitudeHalfM?.let { out.append(\"<ele>${it / 2.0}</ele>\") }\n        out.append(\"</trkpt>\\n\")\n", _TRZ),
+    ("trajetos GPX: sem altitude ela é zero", _TR + "TripGpx.kt", "point.altitudeHalfM?.let {", "(point.altitudeHalfM ?: 0).let {", _TRZ),
+    ("trajetos GPX: a altitude sai em meios metros", _TR + "TripGpx.kt", "${it / 2.0}", "${it / 1.0}", _TRZ),
+    ("trajetos GPX: o meridiano 180 sai com o nome que o GPX não tem", _TR + "TripGpx.kt", "if (point.lonE7 == HALF_TURN_E7) -HALF_TURN_E7 else point.lonE7", "point.lonE7", _TRZ),
+    ("trajetos GPX: o lugar perde casas", _TR + "TripGpx.kt", "BigDecimal.valueOf(e7.toLong(), 7).toPlainString()", "(e7 / 1e7).toFloat().toString()", _TRZ),
+    ("trajetos GPX: o nome com & quebra o arquivo", _TR + "TripGpx.kt", "                code == '&'.code -> append(\"&amp;\")\n", "", _TRZ),
+    ("trajetos GPX: metade de um emoji quebra o arquivo", _TR + "TripGpx.kt", "code !in 0xD800..0xDFFF && ", "", _TRZ),
+    ("trajetos GPX: a origem vem antes do nome", _TR + "TripGpx.kt",
+     "\" <trk>\\n  <name>\").append(plain(name)).append(\"</name>\\n  <src>$SOURCE</src>\\n\")", "\" <trk>\\n  <src>$SOURCE</src>\\n  <name>\").append(plain(name)).append(\"</name>\\n\")", _TRZ),
 ]
 
 if __name__ == "__main__":
