@@ -44,6 +44,24 @@ class DashStuckTest {
     }
 
     @Test
+    fun `a dash that worked and left the scan has gone away, even when no join started for the request that ended`() {
+        // Bike off after a join: awaitsRider() is true, so joinedBefore is false, but the network had worked.
+        fun verdict(seen: Boolean?, everJoined: Boolean) =
+            JoinRules.refusal(seen, 5_000, timeout, joinedFor(seen, joinedBefore = false, everJoined = everJoined), earlyInARow = 0)
+        assertEquals(Refusal.GONE_AFTER_JOIN, verdict(seen = false, everJoined = true))
+        assertEquals(Refusal.NOT_FOUND, verdict(seen = false, everJoined = false))
+        // A Cancel with the dash in sight, or with no scan to read, is still no stuck dash.
+        assertEquals(Refusal.SEEN_NOT_JOINED, verdict(seen = true, everJoined = true))
+        assertEquals(Refusal.UNKNOWN, verdict(seen = null, everJoined = true))
+        fun adoptionFailed(seen: Boolean) = JoinRules.onUnavailable(
+            everConnected = false, wantConnected = true, dashNetworkUp = { false }, seenInScan = { seen },
+            JoinRules.Attempt(5_000, timeout, joinedBefore = false, earlyInARow = 0, everJoined = true),
+        )
+        assertEquals(JoinRules.Unavailable.Refused(Refusal.GONE_AFTER_JOIN), adoptionFailed(seen = false))
+        assertEquals(JoinRules.Unavailable.Refused(Refusal.SEEN_NOT_JOINED), adoptionFailed(seen = true))
+    }
+
+    @Test
     fun `the rider reads that the dash went away after connecting, and a dash never found keeps its own words`() {
         assertEquals(R.string.dash_err_dash_gone, Refusal.GONE_AFTER_JOIN.message("RE_AB12_345678").first)
         assertEquals(R.string.dash_err_ssid_not_found, Refusal.NOT_FOUND.message("RE_AB12_345678").first)
@@ -213,7 +231,7 @@ class DashStuckTest {
         assertTrue(callback, "else -> giveUpAfterUnavailable(outcome, seenNow, tookMs, early)" in callback)
         assertTrue(callback, "dashNetworkUp = { findAlreadyConnectedDashNetwork() != null }" in callback)
         val giveUp = manager.substringAfter("private fun giveUpAfterUnavailable(").substringBefore("Canonical place to read the connected SSID")
-        assertTrue("the refusal stays for an adoption that did not hold", "?: refusal(seenInScan, tookMs, requestTimeoutMs, joinedOnce && !awaitsRider(), quickRefusals)" in giveUp)
+        assertTrue("the refusal stays for an adoption that did not hold", "?: refusal(seenInScan, tookMs, requestTimeoutMs, joinedFor(seenInScan, joinedOnce && !awaitsRider(), joinedOnce), quickRefusals)" in giveUp)
         val adoption = manager.substringAfter("private fun adoptTheNetworkThePhoneJoined(").substringBefore("private fun askForTheNetwork")
         assertTrue(adoption, "synchronized(requestLock)" in adoption)
         assertTrue("a stale request or a switch-off adopts nothing", "JoinRules.adoption(wantConnected, requestIsCurrent = networkCallback === dead)" in adoption)
