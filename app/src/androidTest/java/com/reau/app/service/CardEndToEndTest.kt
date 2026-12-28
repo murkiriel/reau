@@ -12,12 +12,15 @@ import com.reau.app.aa.AaLinkState
 import com.reau.app.card.CardPainter
 import com.reau.app.card.LegibilityCard
 import com.reau.app.card.PicturePlacement
+import com.reau.app.card.WallpaperGalleryState
+import com.reau.app.card.WallpaperImaging
 import com.reau.app.dash.DashSocket
 import com.reau.app.dash.FakeDashPeer
 import com.reau.app.video.H264TestDecoder
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -37,6 +40,19 @@ class CardEndToEndTest {
         override fun stop() = Unit
     }
 
+    private val gallery = WallpaperImaging.galleryOf(context)
+
+    /** The device's wallpaper gallery as it was, when it had pictures marked. */
+    private var marks: WallpaperGalleryState? = null
+
+    // A marked picture of the device's gallery would be shown over the test's: a video plays on it, and slides take its place. The marks come off for the test.
+    @Before
+    fun unmarkTheDevicesWallpaper() {
+        if (gallery.playlist().isEmpty()) return
+        marks = gallery.state()
+        gallery.update { it.unmarkedAll() }
+    }
+
     private fun startCard(picture: () -> Bitmap) {
         ProjectionService.cardSidesFactory = { ctx, report ->
             LiveSides(
@@ -54,11 +70,15 @@ class CardEndToEndTest {
 
     @After
     fun tearDown() {
-        ProjectionService.stop(context)
-        await("stopped", 10_000) { ProjectionService.projection.value.phase == Phase.STOPPED }
-        await("the service gone", 10_000) { !serviceRunning() }
-        dash.close()
-        ProjectionService.cardSidesFactory = originalCardSides
+        try {
+            ProjectionService.stop(context)
+            await("stopped", 10_000) { ProjectionService.projection.value.phase == Phase.STOPPED }
+            await("the service gone", 10_000) { !serviceRunning() }
+            dash.close()
+            ProjectionService.cardSidesFactory = originalCardSides
+        } finally {
+            marks?.let { before -> gallery.update { before } }
+        }
     }
 
     private fun await(what: String, timeoutMs: Long, condition: () -> Boolean) {
