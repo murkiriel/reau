@@ -61,8 +61,13 @@ class TripNumbersTest {
     }
 
     @Test
-    fun `the room on the phone in megabytes`() {
-        assertEquals("0,0 MB", km.size(10_000))
+    fun `the room on the phone in megabytes, and in kilobytes below one`() {
+        assertEquals("0 KB", km.size(0))
+        assertEquals("1 KB", km.size(1))
+        assertEquals("1 KB", km.size(1024))
+        assertEquals("10 KB", km.size(10_000))
+        assertEquals("1024 KB", km.size(1024 * 1024 - 1))
+        assertEquals("1,0 MB", km.size(1024 * 1024))
         assertEquals("1,3 MB", km.size(1_363_149))
         assertEquals("250.0 MB", mi.size(250L * 1024 * 1024))
     }

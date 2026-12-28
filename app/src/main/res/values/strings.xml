@@ -1152,10 +1152,12 @@
     <string name="trip_erase_ask">Delete this trip?</string>
     <string name="trip_erase_text">Its path and numbers are removed from this phone. This can’t be undone.</string>
     <string name="trip_erased">Trip deleted</string>
+    <string name="trip_erase_failed">This trip could not be deleted. Try again</string>
     <string name="trips_erase">Delete all trips</string>
     <string name="trips_erase_ask">Delete all trips?</string>
     <string name="trips_erase_text">All saved trips are removed from this phone, including the one being recorded. This can’t be undone.</string>
     <string name="trips_erased">Trips deleted</string>
+    <string name="trips_erase_failed">Some trips could not be deleted. Try again</string>
     <!-- O ícone do servidor do Android Auto e a janela dele. -->
     <string name="server_badge_on">Network server on. Tap to see the data.</string>
     <string name="server_badge_off">Network server off. Tap to see the data.</string>

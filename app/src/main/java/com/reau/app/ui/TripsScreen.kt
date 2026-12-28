@@ -70,14 +70,21 @@ internal fun TripsScreen(
     }
 }
 
-/** Erases a trip, or all of them (null), and once they are gone says so in the [snackbar] of the list. */
+/** Erases a trip, or all of them (null), and says in the [snackbar] of the list that they are gone, or that they are not. */
 @Composable
 private fun eraser(snackbar: SnackbarHostState): (Long?) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val one = stringResource(R.string.trip_erased)
     val all = stringResource(R.string.trips_erased)
-    return { id -> scope.launch { if (TripWatch.erase(context, id)) snackbar.showSnackbar(if (id == null) all else one) } }
+    val oneLeft = stringResource(R.string.trip_erase_failed)
+    val someLeft = stringResource(R.string.trips_erase_failed)
+    return { id ->
+        scope.launch {
+            val gone = TripWatch.erase(context, id)
+            snackbar.showSnackbar(if (id == null) if (gone) all else someLeft else if (gone) one else oneLeft)
+        }
+    }
 }
 
 private fun saverMode(context: Context): Int = context.getSystemService(PowerManager::class.java)?.locationPowerSaveMode ?: PowerManager.LOCATION_MODE_NO_CHANGE

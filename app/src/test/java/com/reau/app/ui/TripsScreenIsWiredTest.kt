@@ -127,9 +127,13 @@ class TripsScreenIsWiredTest {
     }
 
     @Test
-    fun `nothing is erased but at the question's own button, and it is said only when it is gone`() {
+    fun `nothing is erased but at the question's own button, and it is said whether it is gone`() {
         assertEquals(setOf("trips/TripWatch.kt", "ui/TripsScreen.kt"), all.filterValues { "TripWatch.erase(" in it || "?.erase(" in it }.keys)
-        assertTrue("if (TripWatch.erase(context, id)) snackbar.showSnackbar(if (id == null) all else one)" in screen)
+        assertTrue("val gone = TripWatch.erase(context, id)" in screen)
+        assertTrue("snackbar.showSnackbar(if (id == null) if (gone) all else someLeft else if (gone) one else oneLeft)" in screen)
+        for ((name, text) in listOf("one" to "trip_erased", "all" to "trips_erased", "oneLeft" to "trip_erase_failed", "someLeft" to "trips_erase_failed")) {
+            assertTrue(name, "val $name = stringResource(R.string.$text)" in screen)
+        }
         assertEquals(listOf("erase(opened.id)", "erase(null)"), Regex("""(?<!\.)\berase\([^)]*\)""").findAll(screen).map { it.value }.toList())
         assertTrue("onEraseAll = { erase(null) }" in screen)
         assertTrue("TripEraseRow(TripErasing.ALL, onEraseAll)" in source("ui/TripsPage.kt"))

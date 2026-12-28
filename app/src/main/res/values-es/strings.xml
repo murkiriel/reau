@@ -1114,10 +1114,12 @@
     <string name="trip_erase_ask">¿Borrar este trayecto?</string>
     <string name="trip_erase_text">Su recorrido y sus números desaparecen de este teléfono. Esto no se puede deshacer.</string>
     <string name="trip_erased">Trayecto borrado</string>
+    <string name="trip_erase_failed">No se pudo borrar este trayecto. Inténtalo de nuevo</string>
     <string name="trips_erase">Borrar todos los trayectos</string>
     <string name="trips_erase_ask">¿Borrar todos los trayectos?</string>
     <string name="trips_erase_text">Todos los trayectos guardados desaparecen de este teléfono, también el que se esté grabando. Esto no se puede deshacer.</string>
     <string name="trips_erased">Trayectos borrados</string>
+    <string name="trips_erase_failed">No se pudieron borrar algunos trayectos. Inténtalo de nuevo</string>
     <!-- O ícone do servidor do Android Auto e a janela dele. -->
     <string name="server_badge_on">Servidor de red encendido. Toca para ver los datos.</string>
     <string name="server_badge_off">Servidor de red apagado. Toca para ver los datos.</string>

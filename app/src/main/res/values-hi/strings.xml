@@ -1073,10 +1073,12 @@
     <string name="trip_erase_ask">यह सफ़र मिटाएँ?</string>
     <string name="trip_erase_text">इसका रास्ता और आँकड़े इस फ़ोन से मिट जाएँगे। इसे वापस नहीं किया जा सकता।</string>
     <string name="trip_erased">सफ़र मिटा दिया गया</string>
+    <string name="trip_erase_failed">यह सफ़र मिटाया नहीं जा सका। फिर से कोशिश करें</string>
     <string name="trips_erase">सभी सफ़र मिटाएँ</string>
     <string name="trips_erase_ask">सभी सफ़र मिटाएँ?</string>
     <string name="trips_erase_text">सहेजे हुए सभी सफ़र इस फ़ोन से मिट जाएँगे, अभी रिकॉर्ड हो रहा सफ़र भी। इसे वापस नहीं किया जा सकता।</string>
     <string name="trips_erased">सभी सफ़र मिटा दिए गए</string>
+    <string name="trips_erase_failed">कुछ सफ़र मिटाए नहीं जा सके। फिर से कोशिश करें</string>
     <string name="server_badge_on">नेटवर्क सर्वर चालू। डेटा देखने के लिए टैप करें।</string>
     <string name="server_badge_off">नेटवर्क सर्वर बंद। डेटा देखने के लिए टैप करें।</string>
     <string name="server_screen_title">नेटवर्क पर Android Auto</string>

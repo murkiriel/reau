@@ -22174,7 +22174,12 @@ MUTATIONS += [
     ("trajetos apagar: a lista não sabe que mudou", _TR + "TripWatch.kt", "        told.update { it.copy(changes = it.changes + 1) }\n", "", _TCO),
     ("trajetos apagar: o botão apaga sem perguntar", _TRI + "TripErasing.kt", "danger = true) { asking = true }", "danger = true) { onErase() }", _TRJ),
     ("trajetos apagar: tocar fora da pergunta apaga", _TRI + "TripErasing.kt", "onDismissRequest = onCancel,", "onDismissRequest = onErase,", _TRJ),
-    ("trajetos apagar: a tela diz apagado e o trajeto continua lá", _TRI + "TripsScreen.kt", "if (TripWatch.erase(context, id)) snackbar", "TripWatch.erase(context, id); snackbar", _TRJ),
+    ("trajetos apagar: a tela diz apagado e o trajeto continua lá", _TRI + "TripsScreen.kt", "if (gone) one else oneLeft", "one", _TRJ),
+    ("trajetos apagar: alguns ficaram e a tela diz que foram todos", _TRI + "TripsScreen.kt", "if (gone) all else someLeft", "all", _TRJ),
+    ("trajetos apagar: um que já não estava lá conta como falha", _TR + "TripStore.kt", "it.delete() || !it.exists()", "it.delete()", ["TripStoreTest", "TripRecorderTest"]),
+    ("trajetos apagar: um que não sai conta como apagado", _TR + "TripStore.kt", "it.delete() || !it.exists()", "it.delete() || it.exists()", ["TripStoreTest"]),
+    ("trajetos números: menos de um MB volta a ser 0,0 MB", _TRI + "TripNumbers.kt", "if (bytes < BYTES_PER_MB)", "if (bytes < 0)", _TRN),
+    ("trajetos números: um arquivo pequeno vira 0 KB", _TRI + "TripNumbers.kt", "(bytes + BYTES_PER_KB - 1) / BYTES_PER_KB", "bytes / BYTES_PER_KB", _TRN),
     ("trajetos apagar: apagar um apaga todos", _TRI + "TripsScreen.kt", "onErase = { erase(opened.id) }", "onErase = { erase(null) }", _TRJ),
 ]
 

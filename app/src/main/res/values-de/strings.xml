@@ -1088,10 +1088,12 @@
     <string name="trip_erase_ask">Diese Fahrt löschen?</string>
     <string name="trip_erase_text">Ihre Strecke und ihre Zahlen verschwinden von diesem Handy. Das lässt sich nicht rückgängig machen.</string>
     <string name="trip_erased">Fahrt gelöscht</string>
+    <string name="trip_erase_failed">Diese Fahrt konnte nicht gelöscht werden. Versuch es noch einmal</string>
     <string name="trips_erase">Alle Fahrten löschen</string>
     <string name="trips_erase_ask">Alle Fahrten löschen?</string>
     <string name="trips_erase_text">Alle gespeicherten Fahrten verschwinden von diesem Handy, auch die, die gerade aufgezeichnet wird. Das lässt sich nicht rückgängig machen.</string>
     <string name="trips_erased">Fahrten gelöscht</string>
+    <string name="trips_erase_failed">Einige Fahrten konnten nicht gelöscht werden. Versuch es noch einmal</string>
     <string name="server_badge_on">Netzwerkserver an. Tippe, um die Daten zu sehen.</string>
     <string name="server_badge_off">Netzwerkserver aus. Tippe, um die Daten zu sehen.</string>
     <string name="server_screen_title">Android Auto im Netzwerk</string>

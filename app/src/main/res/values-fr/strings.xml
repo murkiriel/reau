@@ -1096,10 +1096,12 @@
     <string name="trip_erase_ask">Supprimer ce trajet ?</string>
     <string name="trip_erase_text">Son parcours et ses chiffres disparaissent de ce téléphone. Cette action est irréversible.</string>
     <string name="trip_erased">Trajet supprimé</string>
+    <string name="trip_erase_failed">Impossible de supprimer ce trajet. Réessayez</string>
     <string name="trips_erase">Supprimer tous les trajets</string>
     <string name="trips_erase_ask">Supprimer tous les trajets ?</string>
     <string name="trips_erase_text">Tous les trajets gardés disparaissent de ce téléphone, même celui en cours d\'enregistrement. Cette action est irréversible.</string>
     <string name="trips_erased">Trajets supprimés</string>
+    <string name="trips_erase_failed">Impossible de supprimer certains trajets. Réessayez</string>
     <string name="server_badge_on">Serveur réseau activé. Touchez pour voir les données.</string>
     <string name="server_badge_off">Serveur réseau désactivé. Touchez pour voir les données.</string>
     <string name="server_screen_title">Android Auto sur le réseau</string>

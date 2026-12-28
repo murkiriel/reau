@@ -1113,10 +1113,12 @@
     <string name="trip_erase_ask">Apagar este trajeto?</string>
     <string name="trip_erase_text">O caminho e os números dele somem deste celular. Não dá para desfazer.</string>
     <string name="trip_erased">Trajeto apagado</string>
+    <string name="trip_erase_failed">Não deu para apagar este trajeto. Tente de novo</string>
     <string name="trips_erase">Apagar todos os trajetos</string>
     <string name="trips_erase_ask">Apagar todos os trajetos?</string>
     <string name="trips_erase_text">Todos os trajetos guardados somem deste celular, inclusive o que estiver sendo gravado. Não dá para desfazer.</string>
     <string name="trips_erased">Trajetos apagados</string>
+    <string name="trips_erase_failed">Não deu para apagar alguns trajetos. Tente de novo</string>
     <!-- O ícone do servidor do Android Auto e a janela dele. -->
     <string name="server_badge_on">Servidor de rede ligado. Toque para ver os dados.</string>
     <string name="server_badge_off">Servidor de rede desligado. Toque para ver os dados.</string>

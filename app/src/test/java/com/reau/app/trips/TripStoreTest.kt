@@ -40,7 +40,7 @@ class TripStoreTest {
         assertNull(store.entry(5))
         assertEquals(0L, store.bytes())
         store.eraseAll()
-        assertFalse(store.erase(5))
+        assertTrue("what is not there is gone", store.erase(5))
     }
 
     @Test
@@ -219,6 +219,7 @@ class TripStoreTest {
         val stuck = File(files.dir, "${files.clock.wallMs()}.trip").apply { mkdirs() }
         File(stuck, "inside").writeText("x")
         assertFalse(store.eraseAll())
+        assertFalse("and alone", store.erase(files.clock.wallMs()))
         assertEquals(listOf(stuck.name), files.dir.list()!!.toList())
     }
 
