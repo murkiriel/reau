@@ -281,6 +281,13 @@ class TripLogsTest {
     }
 
     @Test
+    fun `a stop that ended far away, and a bike found where it was last seen, are no fault of the GPS's`() {
+        // With the bike parked and its panel gone REau itself lets go of the GPS, and the panel may be back only when the bike is on its way.
+        phone.process().turnOn().begin().ride(120).stand(600).ride(20, heard = false).ride(60).pass(90_000).ride(60)
+        assertEquals(emptyList<String>(), phone.signs())
+    }
+
+    @Test
     fun `it only reads - neither the log nor its time of change is another afterwards`() {
         phone.process().turnOn().begin().ride(600)
         val (bytes, at) = phone.file.readBytes() to phone.file.lastModified()

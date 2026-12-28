@@ -27,11 +27,13 @@ internal class TripLogLook(private val trip: TripEntry, private val reading: Tri
     /** When each long stretch with no GPS began, REau being there to see it: the ones that the log's lines have not come to yet. */
     private val noGps = ArrayDeque<Long>()
 
+    /** What follows a stop is no fault of the GPS's: with the bike parked and its panel gone REau itself lets go of it ([TripGpsRule]), and the bike may be on its way again before the panel is back. */
     fun lookForNoGps(parts: List<TripLogPart>) {
         reading.points.zipWithNext { from, to ->
             val hole = trip.id + from.tMs..trip.id + to.tMs
             val seen = parts.any { it.startMs <= hole.first && it.endMs >= hole.last }
-            if (to.tMs - from.tMs >= NO_GPS_MS && seen && TripStretch.between(from, to) == TripStretch.LOST) noGps += hole.first
+            val lost = from.kind != TripKind.STOP && TripStretch.between(from, to) == TripStretch.LOST
+            if (to.tMs - from.tMs >= NO_GPS_MS && seen && lost) noGps += hole.first
         }
     }
 
