@@ -3,7 +3,6 @@ package com.reau.app.settings
 import com.reau.app.aa.AaApp
 import com.reau.app.aa.AaScreen
 import com.reau.app.aa.AaScreenWatch
-import com.reau.app.aa.AaScreens
 import com.reau.app.aa.SwapMapMusic
 import com.reau.app.data.KeystoreBackedPrefsTest
 import com.reau.app.ui.advancedRows
@@ -76,17 +75,5 @@ class CropIsNativeTest {
         val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
         assertTrue("val onNavigation = { com.reau.app.aa.AaScreens.watch.screen.value == com.reau.app.aa.AaScreen.NAV }" in sides)
         assertEquals(2, sides.split("session.ringFollowsScreen(com.reau.app.aa.AaScreens.watch.crop.value)").size - 1)
-    }
-
-    @Test
-    fun `the last screen known, which the video's pace goes by, is forgotten at a projection's end and at the next start`() {
-        for (over in listOf({ AaScreens.projection(false) }, { AaScreens.projectionStarting() })) {
-            AaScreens.watch.reset()
-            AaScreens.watch.homeSent()
-            assertEquals(AaScreen.MENU, AaScreens.watch.lastKnown)
-            over()
-            assertEquals(AaScreen.UNKNOWN, AaScreens.watch.lastKnown)
-        }
-        AaScreens.projection(false)
     }
 }

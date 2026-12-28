@@ -14,7 +14,7 @@ import com.reau.app.dash.DashConfig
  * It always runs ([com.reau.app.settings.REauSettings.lightScreenFps]; it is no longer a setting).
  *
  * Only the app menu is told with certainty (the display of `GhAppLauncherService`); a music screen and the map are the same display. A screen not recognised counts as the last one recognised
- * ([com.reau.app.aa.AaScreenWatch.lastKnown]). Pure, so the JVM tests cover it.
+ * ([com.reau.app.aa.AaScreenWatch]: an unsure look keeps it). Pure, so the JVM tests cover it.
  */
 internal class LightScreen(private val holdMs: Long = HOLD_MS) {
     private var on = false

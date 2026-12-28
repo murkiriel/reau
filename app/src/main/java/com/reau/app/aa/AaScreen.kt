@@ -70,7 +70,6 @@ object AaScreens {
 
     /** Android Auto's side of the projection stopped (LiveSides); [projectionStarting] is the start. */
     fun projection(on: Boolean) {
-        if (!on) watch.forget()
         // The next session starts from nothing: a screen left over from this one (the menu, say) must not shape its first moments.
         if (!on) watch.reset()
     }
@@ -81,7 +80,6 @@ object AaScreens {
      * picture, and a look of it marks the start of the first moments (`FIRST_LOOKS_MS`): the next projection's 3 s shrank to 0 to 1.3 s.
      */
     fun projectionStarting() {
-        watch.forget()
         watch.reset()
     }
 }
@@ -109,13 +107,6 @@ class AaScreenWatch(private val say: (String) -> Unit) {
 
     /** Whether the side bar is at the right of the picture, as the last look that recognised it saw ([com.reau.app.video.BarLook]); null while none has. */
     @Volatile var barAtRight: Boolean? = null
-        private set
-
-    /**
-     * [screen], or, while it is not known, the last one it was in this Android Auto session ([forget]); unknown with none. What the pace of the video goes by ([com.reau.app.stream.LightScreen]), so a
-     * screen not recognised right after the menu or an app keeps theirs.
-     */
-    @Volatile var lastKnown = AaScreen.UNKNOWN
         private set
 
     // The watch of the crop while the side bar has a say (null otherwise): a copy of this one, made at the bar's first word.
@@ -151,12 +142,6 @@ class AaScreenWatch(private val say: (String) -> Unit) {
     private var appKeyMs = APP_KEY_NONE
     private var appKeyWhat = ""
 
-    /** The Android Auto session is over, or a new one starts: no screen of it has been read. */
-    @Synchronized
-    fun forget() {
-        lastKnown = AaScreen.UNKNOWN
-    }
-
     /** Forgets the screen shown and everything waiting: the projection ended, the next session knows nothing yet. */
     @Synchronized
     fun reset() {
@@ -186,7 +171,6 @@ class AaScreenWatch(private val say: (String) -> Unit) {
     private fun publishCrop() {
         val crop = byBar?.current?.value ?: current.value
         cropped.value = crop
-        if (current.value != AaScreen.UNKNOWN) lastKnown = current.value
     }
 
     /**

@@ -44,13 +44,12 @@ MUTATIONS = [
     ("26/12 Fora da navegação: o Original fica em 4", MAIN + "settings/SettingsModels.kt",
      "val lightScreenFps: Int get() = DashConfig.LIGHT_SCREEN_FPS", "val lightScreenFps: Int get() = fullFps", ["VideoPaceSettingsTest", "VideoPaceGovernorTest"]),
     ("26/12 Fora da navegação: a tela não reconhecida depois de APPS volta ao perfil", MAIN + "aa/AaScreen.kt",
-     "if (current.value != AaScreen.UNKNOWN) lastKnown = current.value", "lastKnown = current.value", ["AaScreenLastKnownTest"]),
-    ("26/12 Fora da navegação: o laço pergunta pela tela de agora", MAIN + "service/LiveSides.kt",
-     "LightScreen.wanted(com.reau.app.aa.AaScreens.watch.lastKnown)", "LightScreen.wanted(com.reau.app.aa.AaScreens.watch.screen.value)", ["AaScreenLastKnownTest"]),
-    ("26/12 Fora da navegação: a tela não reconhecida depois do mapa vira 6", MAIN + "aa/AaScreen.kt",
-     "if (current.value != AaScreen.UNKNOWN) lastKnown = current.value", "if (current.value == AaScreen.MENU || current.value == AaScreen.APPS) lastKnown = current.value", ["AaScreenLastKnownTest"]),
-    ("26/12 Fora da navegação: a lembrança passa de uma sessão para outra", MAIN + "aa/AaScreen.kt",
-     "        lastKnown = AaScreen.UNKNOWN\n", "", ["AaScreenLastKnownTest"]),
+     "        val assumed = appKeyWait(to, kind, counted, nowMs)\n", "        if (kind == PictureLook.Kind.UNSURE) current.value = AaScreen.UNKNOWN\n        val assumed = appKeyWait(to, kind, counted, nowMs)\n",
+     ["AaScreenLastKnownTest"]),
+    ("26/12 Fora da navegação: o laço pergunta pela tela do recorte, que a barra lateral muda", MAIN + "service/LiveSides.kt",
+     "LightScreen.wanted(com.reau.app.aa.AaScreens.watch.screen.value)", "LightScreen.wanted(com.reau.app.aa.AaScreens.watch.crop.value)", ["AaScreenLastKnownTest"]),
+    ("26/12 Fora da navegação: a sessão sem tela reconhecida começa em 6", MAIN + "stream/LightScreen.kt",
+     "screen == com.reau.app.aa.AaScreen.MENU || screen == com.reau.app.aa.AaScreen.APPS", "screen != com.reau.app.aa.AaScreen.NAV", ["AaScreenLastKnownTest"]),
     ("26/12 Fora da navegação: o wallpaper pede telas leves", MAIN + "service/LiveSides.kt",
      "if (wallpaper) video.withoutAndroidAuto() else video", "video", ["AaScreenLastKnownTest"]),
     ("PictureGate: no modo sem displays a imagem não diz o menu", MAIN + "aa/AaScreen.kt",
@@ -19349,7 +19348,6 @@ MUTATIONS += [
 ]
 
 # 22/12/2026: "Trocar o recorte automaticamente". Desligado, um recorte só para todas as telas, sem a rede neural, sem teclas mudando a tela.
-_RNSCREEN = MAIN + "aa/AaScreen.kt"
 _RNSIDES = MAIN + "service/LiveSides.kt"
 _RNSHOWN = MAIN + "service/ShownFit.kt"
 _RNSTORE = MAIN + "settings/SettingsStore.kt"
@@ -19388,10 +19386,6 @@ MUTATIONS += [
      'now = fit.now?.let { mapping }', 'now = fit.now', ["ShownFitTest"]),
     ("Recorte nativo: a chegada atrasada repõe o ajuste antigo", _RNSHOWN,
      'glass = it.now ?: it.glass ?: mapping', 'glass = mapping', ["ShownFitTest"]),
-    ("Recorte nativo: a tela lida passa do fim da projeção", _RNSCREEN,
-     "        if (!on) watch.forget()\n", "", ["CropIsNativeTest"]),
-    ("Recorte nativo: a tela lida passa para o começo da projeção", _RNSCREEN,
-     "        watch.forget()\n        watch.reset()\n", "        watch.reset()\n", ["CropIsNativeTest"]),
     ("Recorte nativo: a sessão nova usa o ajuste de antes da troca", _RNSIDES,
      "shown.await(fitOf(tuned ?: settings))", "shown.await(fitOf(settings))", ["PictureIsReadTest"]),
 ]

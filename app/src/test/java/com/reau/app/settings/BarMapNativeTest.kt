@@ -52,7 +52,7 @@ class BarMapNativeTest {
         }
         assertEquals(2, sides.split("session.ringFollowsScreen($watch.crop.value)").size - 1)
         assertTrue("val screen = $watch.crop.value\n        if (com.reau.app.video.LiveZoom" in sides)
-        for (net in listOf("screen = { $watch.screen.value }", "$watch.screen.value == com.reau.app.aa.AaScreen.NAV", "LightScreen.wanted($watch.lastKnown)")) {
+        for (net in listOf("screen = { $watch.screen.value }", "$watch.screen.value == com.reau.app.aa.AaScreen.NAV", "LightScreen.wanted($watch.screen.value)")) {
             assertTrue(net, net in sides)
         }
     }

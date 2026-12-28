@@ -14,7 +14,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * What the pace of the video goes by ([AaScreenWatch.lastKnown], owner, 26/12/2026): a screen not recognised counts as the last one recognised in the same Android Auto session.
+ * What the pace of the video goes by ([AaScreenWatch.screen], owner, 26/12/2026): a screen not recognised counts as the last one recognised in the same Android Auto session.
  */
 class AaScreenLastKnownTest {
     private val watch = AaScreens.watch
@@ -25,27 +25,28 @@ class AaScreenLastKnownTest {
     @After
     fun tearDown() = AaScreens.projectionStarting()
 
-    private fun faster() = LightScreen.wanted(watch.lastKnown)
+    private fun faster() = LightScreen.wanted(watch.screen.value)
+
+    /** For 20 s from [fromMs] on, the net is sure of nothing in the picture. */
+    private fun notRecognised(fromMs: Long) = (fromMs..fromMs + 20_000 step 500).forEach { watch.look(PictureLook.Kind.UNSURE, it) }
 
     @Test
     fun `with no screen read yet the pace is the navigation's`() {
-        assertEquals(AaScreen.UNKNOWN, watch.lastKnown)
+        notRecognised(1_000)
+        assertEquals(AaScreen.UNKNOWN, watch.screen.value)
         assertFalse(faster())
     }
 
     @Test
     fun `a screen not recognised right after the menu or an app keeps theirs`() {
         watch.homeSent(1_000)
-        assertEquals(AaScreen.MENU, watch.lastKnown)
-        watch.reset()
-        assertEquals(AaScreen.UNKNOWN, watch.screen.value)
-        assertEquals(AaScreen.MENU, watch.lastKnown)
+        notRecognised(1_500)
+        assertEquals(AaScreen.MENU, watch.screen.value)
         assertTrue(faster())
 
-        watch.homeSent(2_000)
-        watch.selectSent(3_000)
-        watch.reset()
-        assertEquals(AaScreen.APPS, watch.lastKnown)
+        watch.selectSent(30_000)
+        notRecognised(30_500)
+        assertEquals(AaScreen.APPS, watch.screen.value)
         assertTrue(faster())
     }
 
@@ -54,27 +55,25 @@ class AaScreenLastKnownTest {
         watch.homeSent(500)
         for (at in listOf(1_000L, 4_000L, 4_500L, 5_000L, 5_500L)) watch.look(PictureLook.Kind.MAP, at)
         assertEquals(AaScreen.NAV, watch.screen.value)
-        assertEquals(AaScreen.NAV, watch.lastKnown)
-        watch.reset()
-        assertEquals(AaScreen.NAV, watch.lastKnown)
+        notRecognised(6_000)
+        assertEquals(AaScreen.NAV, watch.screen.value)
         assertFalse(faster())
     }
 
     @Test
     fun `the memory does not pass from one Android Auto session to the next`() {
-        watch.homeSent(1_000)
-        AaScreens.projection(false)
-        assertEquals("the session ended", AaScreen.UNKNOWN, watch.lastKnown)
-        watch.homeSent(2_000)
-        AaScreens.projectionStarting()
-        assertEquals("a new one starts", AaScreen.UNKNOWN, watch.lastKnown)
-        assertFalse(faster())
+        for (over in listOf({ AaScreens.projection(false) }, { AaScreens.projectionStarting() })) {
+            watch.homeSent(1_000)
+            assertTrue(faster())
+            over()
+            assertFalse(faster())
+        }
     }
 
     @Test
     fun `the video loop asks by the last screen recognised`() {
         val wired = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
-        assertTrue("LightScreen.wanted(com.reau.app.aa.AaScreens.watch.lastKnown)" in wired)
+        assertTrue("LightScreen.wanted(com.reau.app.aa.AaScreens.watch.screen.value)" in wired)
     }
 
     @Test
