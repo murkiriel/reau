@@ -22436,5 +22436,28 @@ MUTATIONS += [
     ("trajetos replay: o que está escrito segue os quadros", _TRI + "TripReplayControls.kt", "momentOf(trip, ride, numbers, player.saidMs)", "momentOf(trip, ride, numbers, player.atMs)", _TRJ),
 ]
 
+# Trajetos: o que se compartilha. Perto de onde um trajeto começa e acaba nada sai (nem ponto, nem linha, nem hora, nem número), e o corte não diz onde é a casa.
+_TRV = ["TripHidingTest"]
+MUTATIONS += [
+    ("trajetos esconder: o fim aparece", _TR + "TripHiding.kt", "ends.map(::circleOf).distinct()", "ends.take(1).map(::circleOf)", _TRV),
+    ("trajetos esconder: o começo aparece", _TR + "TripHiding.kt", "ends.map(::circleOf).distinct()", "ends.takeLast(1).map(::circleOf)", _TRV),
+    ("trajetos esconder: a casa fica no meio do corte", _TR + "TripHiding.kt", "(floor(at / side) + 0.5) * side", "at + 0 * floor(side)", _TRV),
+    ("trajetos esconder: na beira do quadrado a casa aparece", _TR + "TripHiding.kt", "side * (1 + sqrt(0.5)) * SURE", "side * (0.9 + sqrt(0.0)) * SURE", _TRV),
+    ("trajetos esconder: o canto do quadrado fica de fora do círculo", _TR + "TripHiding.kt", "side * (1 + sqrt(0.5)) * SURE", "side * (1.3 + sqrt(0.0)) * SURE", _TRV),
+    ("trajetos esconder: some mais do que o escolhido", _TR + "TripHiding.kt", "side * (1 + sqrt(0.5)) * SURE", "side * (2.5 + sqrt(0.0)) * SURE", _TRV),
+    ("trajetos esconder: longe do equador o círculo é outro", _TR + "TripHiding.kt", "TripGeo.DEGREE_M * max(LEAST_COS, cos(Math.toRadians(lat)))", "TripGeo.DEGREE_M * max(LEAST_COS, cos(0 * Math.toRadians(lat)))", _TRV),
+    ("trajetos esconder: quem mora no meridiano 180 aparece", _TR + "TripHiding.kt", "Math.IEEEremainder(point.lon - lon, FULL_TURN) * eastM", "(point.lon - lon) * eastM", _TRV),
+    ("trajetos esconder: a linha reta de um túnel passa por cima da casa", _TR + "TripHiding.kt", "if (before == null || isHidden(before, point))", "if (before == null || isHidden(before, before) || isHidden(point, point))", _TRV),
+    ("trajetos esconder: o ponto de perto fica, sozinho", _TR + "TripHiding.kt", "parts.filter { it.size > 1 }", "parts.filter { it.isNotEmpty() }", _TRV),
+    ("trajetos esconder: a volta perto de casa no meio do caminho aparece", _TR + "TripHiding.kt", "if (before == null || isHidden(before, point))",
+     "if (before == null || parts.none { it.size > 1 } && isHidden(before, point))", _TRV),
+    ("trajetos esconder: os números são os do trajeto inteiro", _TR + "TripHiding.kt", "TripSeen(seen, totalsOf(seen))", "TripSeen(seen, whole.totals)", _TRV),
+    ("trajetos esconder: o tempo entre duas partes aparece no total", _TR + "TripHiding.kt", "each.sumOf { it.standingMs }", "each.sumOf { it.standingMs } + if (parts.size > 1) parts[1].first().tMs - parts[0].last().tMs else 0", _TRV),
+    ("trajetos esconder: a máxima é a da última parte", _TR + "TripHiding.kt", "each.maxOfOrNull { it.topCms } ?: 0", "each.lastOrNull()?.topCms ?: 0", _TRV),
+    ("trajetos esconder: o que sobra é compartilhado mesmo sem quase nada", _TR + "TripHiding.kt", ".takeIf { it.totals.meters >= TripRules.LEAST_TRIP_M }", ".takeIf { it.parts.isNotEmpty() }", _TRV),
+    ("trajetos esconder: o ponto fora do tempo, do arquivo estragado, sai", _TR + "TripHiding.kt", "points.filter(whole::add)", "points.onEach { whole.add(it) }", _TRV),
+    ("trajetos esconder: não esconder esconde", _TR + "TripHiding.kt", "if (meters <= 0) emptyList()", "if (meters < 0) emptyList()", _TRV),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
