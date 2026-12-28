@@ -1013,7 +1013,7 @@
     <string name="trips_switch">Registra i tragitti</string>
     <string name="trips_switch_sub">Percorso, tempo e velocità, solo su questo telefono</string>
     <string name="trips_switch_sub_off">Spento: non si registra nulla di nuovo. Quelli già salvati restano qui</string>
-    <string name="trips_switch_info">Con REau attivo e il cruscotto o il Pod collegato, salva dove vai, gli orari e la velocità, con il GPS del telefono, e può consumare più batteria. Tutto resta su questo telefono: nulla va su internet, nel registro, in ciò che condividi in Debug o nel backup di Android. I tragitti restano finché non li elimini; anche disinstallando REau o cambiando telefono si perdono.</string>
+    <string name="trips_switch_info">Da quando il cruscotto o il Pod si collega, REau salva dove vai, gli orari e la velocità, con il GPS del telefono, e può consumare più batteria. Se la connessione cade, registra fino a una sosta di più di 2 minuti; con il Pod sull\'orologio (nessun percorso), finché REau è attivo, anche se te ne vai con un altro veicolo. Tutto resta su questo telefono finché non elimini i tragitti, disinstalli REau o cambi telefono: nulla va su internet, nel registro, in ciò che condividi in Debug o nel backup di Android.</string>
     <string name="trips_state_off">Inizia quando attivi REau e la moto si muove</string>
     <string name="trips_state_waiting">In attesa che il cruscotto si colleghi</string>
     <string name="trips_state_waiting_pod">In attesa che il Pod si colleghi</string>

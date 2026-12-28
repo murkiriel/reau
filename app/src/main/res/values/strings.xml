@@ -1070,7 +1070,7 @@
     <string name="trips_switch">Record trips</string>
     <string name="trips_switch_sub">Path, time and speed, on this phone only</string>
     <string name="trips_switch_sub_off">Off: nothing new is recorded. The ones already saved stay here</string>
-    <string name="trips_switch_info">With REau on and the dash or the Pod connected, it keeps where you ride, the times and the speed, by the phone’s GPS, which may use more battery. It all stays on this phone: nothing goes to the internet, to the log, to what you share in Debug or to Android’s backup. The trips stay until you delete them; uninstalling REau or changing phones loses them too.</string>
+    <string name="trips_switch_info">Once the dash or the Pod connects, REau keeps where you ride, the times and the speed, by the phone’s GPS, which may use more battery. If the connection drops, it records until a stop of more than 2 minutes; with the Pod on its clock (no route), for as long as REau is on, even if you leave in another vehicle. It all stays on this phone until you delete the trips, uninstall REau or change phones: nothing goes to the internet, to the log, to what you share in Debug or to Android’s backup.</string>
     <string name="trips_state_off">Starts when you turn REau on and the bike moves</string>
     <string name="trips_state_waiting">Waiting for the dash to connect</string>
     <string name="trips_state_waiting_pod">Waiting for the Pod to connect</string>
