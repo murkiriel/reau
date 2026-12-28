@@ -8,6 +8,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Append-only ride/connection log written to the app's internal files dir so it can be pulled
@@ -48,6 +49,12 @@ object RideDiagnostics {
     private const val MAX_FILE_BYTES = 50L * 1024 * 1024
     // One formatter a thread: a SimpleDateFormat is not thread-safe, and a new one for every line is a lot to throw away.
     private val clock: ThreadLocal<SimpleDateFormat> = ThreadLocal.withInitial { SimpleDateFormat("HH:mm:ss.SSS", Locale.US) }
+
+    /**
+     * This moment in the phone's time zone of now. A formatter keeps the zone it was made in: on a phone that went into another zone with the app running, the threads that had
+     * already logged wrote the old hour beside the new one of the others and, near midnight, two threads that did not agree on the day would open a new file at each line.
+     */
+    private fun ThreadLocal<SimpleDateFormat>.now(): String = get()!!.apply { timeZone = TimeZone.getDefault() }.format(Date())
     // Two locks. [lock] guards the memory of the log (which file is open, the buffers, the counters) and is the one every caller of log() takes, the
     // video and Android Auto threads among them: nothing under it touches the disk -- the lines go to the writer's queue, and the file system is
     // asked (creating a file, listing and deleting, the rider's cleaning) outside it. [maintenance] serialises the operations that change which file
@@ -84,7 +91,7 @@ object RideDiagnostics {
     @Volatile internal var spaceCapBytes = DiagSpace.capBytes()
     private var spaceNote: String? = null
     private val dayFormat: ThreadLocal<SimpleDateFormat> = ThreadLocal.withInitial { SimpleDateFormat("yyyyMMdd", Locale.US) }
-    private val defaultToday: () -> String = { dayFormat.get()!!.format(Date()) }
+    private val defaultToday: () -> String = { dayFormat.now() }
     private var today: () -> String = defaultToday
     private var fileDay = ""
     private var fileBytes = 0L
@@ -378,7 +385,7 @@ object RideDiagnostics {
     private fun offsetText() =
         if (sessionActive && sessionStartMs > 0) "+%6dms".format(Locale.US, System.currentTimeMillis() - sessionStartMs) else "         "
 
-    private fun clockNow(): String = clock.get()!!.format(Date())
+    private fun clockNow(): String = clock.now()
 
     /**
      * A line that says something went wrong or is going wrong carries its level at the start of its text
@@ -483,8 +490,8 @@ object RideDiagnostics {
         sessionStartMs = System.currentTimeMillis()
     }
 
-    /** Test-only: a directory without a Context, and the day as the test wants it. */
-    internal fun testOnlyUseDir(d: File, today: () -> String) {
+    /** Test-only: a directory without a Context, and the day as the test wants it (the phone's own by default). */
+    internal fun testOnlyUseDir(d: File, today: () -> String = defaultToday) {
         testOnlyReset()
         dir = d
         this.today = today

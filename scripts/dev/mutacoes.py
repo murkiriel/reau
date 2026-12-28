@@ -1827,6 +1827,10 @@ MUTATIONS = [
      "val keep = synchronized(lock) { setOfNotNull(opened, file?.name, OwnLogcat.currentFile()?.name) }", "val keep = emptySet<String>()", ["RideDiagnosticsProcessTest"]),
     ("Arquivo do processo: a rotação por contagem não poupa o arquivo aberto", MAIN + "data/RideDiagnostics.kt",
      "val others = logs.filter { it.name !in keep }.sortedBy", "val others = logs.filter { true }.sortedBy", ["RideDiagnosticsRotateTest"]),
+    ("Fuso do registro: a hora fica no fuso em que a thread escreveu a primeira linha", MAIN + "data/RideDiagnostics.kt",
+     "private fun clockNow(): String = clock.now()", "private fun clockNow(): String = clock.get()!!.format(Date())", ["RideDiagnosticsTimeZoneTest"]),
+    ("Fuso do registro: o dia do arquivo fica no fuso em que a thread escreveu a primeira linha", MAIN + "data/RideDiagnostics.kt",
+     "private val defaultToday: () -> String = { dayFormat.now() }", "private val defaultToday: () -> String = { dayFormat.get()!!.format(Date()) }", ["RideDiagnosticsTimeZoneTest"]),
     # A send made on the main thread (NetworkOnMainThreadException) is the caller's bug, not a dead link: it stays out of the streak that suppresses the control channel.
     ("DashSocket: a exceção da thread principal volta a contar na sequência de falhas", MAIN + "dash/DashSocket.kt",
      "        if (isMainThreadViolation(e)) {\n            mainThreadViolation(e)\n            return\n        }\n", "", ["DashSocketTest"]),
