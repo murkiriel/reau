@@ -22385,9 +22385,10 @@ MUTATIONS += [
     ("trajetos Pod perdido: com o Pod no relógio só conta o que é gravado", _TR + "TripRecorder.kt", "(boundary.open || podOnClock)", "boundary.open", _TRC),
     ("trajetos Pod perdido: o gravador não sabe do relógio do Pod", _TR + "TripRecorder.kt", "        podOnClock = facts.podOnClock\n", "", _TRC),
     ("trajetos Pod perdido: a parada longa não separa a moto do carro", _TR + "TripBoundary.kt", "nowMs - (bikeMs ?: nowMs) <= TripRules.ALONE_MS", "true", _TPL),
-    ("trajetos Pod perdido: quem sai a pé na hora é a moto", _TR + "TripMotion.kt", "if (panel == TripPanel.GONE) TripRules.ALONE_GO_MPS else TripRules.GO_MPS", "TripRules.GO_MPS", _TPL),
+    ("trajetos Pod perdido: quem sai a pé na hora é a moto", _TR + "TripMotion.kt", "if (panel == TripPanel.HERE) TripRules.GO_MPS else TripRules.ALONE_GO_MPS", "TripRules.GO_MPS", _TPL),
     ("trajetos Pod perdido: a pressa de quem vai a pé já é partida", _TR + "TripRules.kt", "const val ALONE_GO_MPS = 4f", "const val ALONE_GO_MPS = 3.9f", _TRR),
-    ("trajetos Pod perdido: com o painel no ar a partida também pede pressa", _TR + "TripMotion.kt", "if (panel == TripPanel.GONE) TripRules.ALONE_GO_MPS", "if (true) TripRules.ALONE_GO_MPS", _TRR),
+    ("trajetos Pod perdido: com o painel no ar a partida também pede pressa", _TR + "TripMotion.kt", "if (panel == TripPanel.HERE) TripRules.GO_MPS else", "if (false) TripRules.GO_MPS else", _TRR),
+    ("trajetos Pod no relógio: a caminhada depois de estacionar volta a ser a moto", _TR + "TripMotion.kt", "speed > if (panel == TripPanel.HERE)", "speed > if (panel != TripPanel.GONE)", _TPL),
 ]
 
 if __name__ == "__main__":

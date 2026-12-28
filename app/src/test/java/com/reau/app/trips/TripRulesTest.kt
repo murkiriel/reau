@@ -144,12 +144,13 @@ class TripRulesTest {
     }
 
     @Test
-    fun `with the panel gone a start takes more than a jog, and what moves already goes on at any pace`() {
+    fun `with the panel gone or silent a start takes more than a jog, and what moves already goes on at any pace`() {
         for (panel in TripPanel.entries) {
             val pace = stopped().creep(9..60, mps = 4.0, said = 4f, panel = panel).flatten()
-            assertEquals("$panel, at 4 m per second", if (panel == TripPanel.GONE) emptyList() else (9L..60L).map { TripKind.MOVE to it }, pace)
+            assertEquals("$panel, at 4 m per second", if (panel != TripPanel.HERE) emptyList() else (9L..60L).map { TripKind.MOVE to it }, pace)
             assertEquals("$panel, at more", (9L..60L).map { TripKind.MOVE to it }, stopped().creep(9..60, mps = 4.1, said = 4.1f, panel = panel).flatten())
         }
+        assertEquals("with the panel here, at once", (9L..11L).map { TripKind.MOVE to it }, stopped().creep(9..11, mps = 4.0, said = 4f, panel = TripPanel.HERE).flatten())
         assertEquals(listOf(TripKind.MOVE to 4L), moving().at(fix(4.0, 31.5, mps = 1.5f), TripPanel.GONE))
     }
 
