@@ -842,6 +842,8 @@
 
     <!-- The redesign's log page. -->
     <string name="log_viewer_end_title">Fim do arquivo</string>
+    <string name="log_viewer_part_title">Trecho do registro</string>
+    <string name="log_viewer_part_note">Mostrando só o trecho do arquivo em volta do momento escolhido. O arquivo inteiro sai por \"Compartilhar os registros\".</string>
     <plurals name="log_viewer_summary">
         <item quantity="one">%1$d arquivo · %2$s</item>
         <item quantity="other">%1$d arquivos · %2$s</item>
@@ -1083,6 +1085,30 @@
     <string name="trip_north">Norte</string>
     <string name="trip_few_points">Este trajeto tem poucos pontos para desenhar</string>
     <string name="trip_damaged">Parte deste trajeto não pôde ser lida</string>
+    <string name="trip_log">Registro deste trajeto</string>
+    <string name="trip_log_reading">Lendo o registro…</string>
+    <string name="trip_log_quiet">Nada chamou atenção no registro deste trajeto</string>
+    <string name="trip_log_none">Não há registro deste trajeto: ele estava desligado ou foi apagado</string>
+    <string name="trip_log_part">O registro só cobre parte deste trajeto</string>
+    <string name="trip_sign">Ponto de atenção</string>
+    <string name="trip_sign_dash_gone">O painel ficou sem conexão com a moto ligada</string>
+    <string name="trip_sign_pod_gone">O Pod ficou sem conexão com a moto ligada</string>
+    <string name="trip_sign_dash_mute">O painel parou de responder por alguns segundos</string>
+    <string name="trip_sign_auto_closed">O Android Auto caiu</string>
+    <string name="trip_sign_auto_usb">O Android Auto caiu: o USB do celular mudou com a moto andando</string>
+    <string name="trip_sign_auto_no_picture">O Android Auto não respondeu ou não mandou imagem</string>
+    <string name="trip_sign_picture_still">A imagem do painel ficou parada</string>
+    <string name="trip_sign_picture_poor">A imagem ficou com menos qualidade por mais de 1 minuto</string>
+    <string name="trip_sign_weak_signal">O Wi-Fi do painel ficou fraco por mais de 1 minuto</string>
+    <string name="trip_sign_phone_hot">O celular ficou quente demais</string>
+    <string name="trip_sign_cleared">O REau fechou quando os apps recentes foram limpos</string>
+    <string name="trip_sign_crashed">O REau fechou por causa de um erro</string>
+    <string name="trip_sign_no_gps">O GPS ficou sem sinal por mais de 1 minuto</string>
+    <plurals name="trip_sign_times">
+        <item quantity="one">%d vez</item>
+        <item quantity="other">%d vezes</item>
+        <item quantity="many">%d vezes</item>
+    </plurals>
     <string name="trip_erase">Apagar este trajeto</string>
     <string name="trip_erase_ask">Apagar este trajeto?</string>
     <string name="trip_erase_text">O caminho e os números dele somem deste celular. Não dá para desfazer.</string>

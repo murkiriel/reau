@@ -36,6 +36,10 @@ internal fun tripHours(trip: TripEntry, current: Boolean): String {
     }
 }
 
+/** The hour and minute of [ms], by a clock [offsetMin] ahead of UTC. */
+@Composable
+internal fun tripHour(ms: Long, offsetMin: Int): String = written(ms, offsetMin, "HHmm", displayLocale())
+
 /** [ms] as "1 h 5 min", to the nearest minute. */
 @Composable
 internal fun tripTime(ms: Long): String {

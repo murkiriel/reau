@@ -17,12 +17,15 @@ internal class TripLine(val places: List<TripPlace>, val known: Boolean)
  * The path of a trip as it is drawn, with no map under it: flat, north up, [wide] by [high] metres, its [lines] in the order they were ridden. The Earth is taken as flat around the middle of the trip: over
  * a hundred kilometres that moves nothing by as much as the width of the line.
  */
-internal class TripShape private constructor(val lines: List<TripLine>, val wide: Double, val high: Double) {
+internal class TripShape private constructor(val lines: List<TripLine>, val wide: Double, val high: Double, private val plane: TripPlane) {
     val start: TripPlace get() = lines.first().places.first()
     val end: TripPlace get() = lines.last().places.last()
 
     /** Some of the way is not known. */
     val hasGaps: Boolean get() = lines.any { !it.known }
+
+    /** Where [point], one of the trip's, is on the drawing. */
+    fun placeOf(point: TripPoint): TripPlace = plane.placeOf(point)
 
     companion object {
         /** No drawing needs more places than this; a ride of a whole day has forty thousand. */
@@ -34,7 +37,8 @@ internal class TripShape private constructor(val lines: List<TripLine>, val wide
         /** The drawing of [points], or null when they are too few for one. */
         fun of(points: List<TripPoint>): TripShape? {
             if (points.size < 2) return null
-            val places = flat(points)
+            val plane = TripPlane(points)
+            val places = points.map(plane::placeOf)
             val wide = places.maxOf { it.east }
             val high = places.maxOf { it.north }
             val size = max(wide, high)
@@ -44,17 +48,7 @@ internal class TripShape private constructor(val lines: List<TripLine>, val wide
                 lines = lines.map { if (it.known) TripLine(simplified(it.places, off), known = true) else it }
                 off *= 2
             } while (lines.sumOf { it.places.size } > MOST_PLACES && off < size)
-            return TripShape(lines, wide, high)
-        }
-
-        /** The points on the plane. The longitude counts from the first point's, or a ride across the 180th meridian would go around the Earth. */
-        private fun flat(points: List<TripPoint>): List<TripPlace> {
-            val first = points.first().lon
-            val lons = points.map { Math.IEEEremainder(it.lon - first, FULL_TURN) }
-            val west = lons.min()
-            val south = points.minOf { it.lat }
-            val eastM = TripGeo.DEGREE_M * cos(Math.toRadians((south + points.maxOf { it.lat }) / 2))
-            return points.mapIndexed { i, point -> TripPlace((lons[i] - west) * eastM, (point.lat - south) * TripGeo.DEGREE_M) }
+            return TripShape(lines, wide, high, plane)
         }
 
         private fun linesOf(points: List<TripPoint>, places: List<TripPlace>): List<TripLine> {
@@ -101,8 +95,22 @@ internal class TripShape private constructor(val lines: List<TripLine>, val wide
             val near = max(0.0, min(1.0, along))
             return hypot(this.east - a.east - near * east, this.north - a.north - near * north)
         }
+    }
+}
 
-        private const val FULL_TURN = 360.0
+/** The flat ground that [points] are drawn on. The longitude counts from the first point's, or a ride across the 180th meridian would go around the Earth. */
+private class TripPlane(points: List<TripPoint>) {
+    private val first = points.first().lon
+    private val west = points.minOf(::lonOf)
+    private val south = points.minOf { it.lat }
+    private val eastM = TripGeo.DEGREE_M * cos(Math.toRadians((south + points.maxOf { it.lat }) / 2))
+
+    fun placeOf(point: TripPoint) = TripPlace((lonOf(point) - west) * eastM, (point.lat - south) * TripGeo.DEGREE_M)
+
+    private fun lonOf(point: TripPoint) = Math.IEEEremainder(point.lon - first, FULL_TURN)
+
+    private companion object {
+        const val FULL_TURN = 360.0
     }
 }
 

@@ -2,10 +2,15 @@ package com.reau.app.ui
 
 import android.os.PowerManager
 import com.reau.app.R
+import com.reau.app.data.LogFiles
 import com.reau.app.settings.REauSettings
 import com.reau.app.trips.TripHindrance
+import com.reau.app.trips.TripLog
 import com.reau.app.trips.TripMoment
+import com.reau.app.trips.TripSign
 import com.reau.app.trips.TripStatus
+import com.reau.app.trips.TripTrouble
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -67,6 +72,27 @@ class TripLookTest {
             assertEquals("$moment", R.string.trips_state_moving, TripLook.tile(on = true, TripStatus(moment, current = 5)))
         }
         for (moment in TripMoment.entries - TripMoment.FAILED) assertNull("$moment", TripLook.tile(on = true, TripStatus(moment)))
+    }
+
+    @Test
+    fun `each thing that may call attention has its own words`() {
+        val said = TripTrouble.entries.map(TripLook::sign)
+        assertEquals(said, said.distinct())
+        assertFalse(0 in said)
+        assertEquals("what the main screen's notice says of the same", R.string.warn_system_closed_title, TripLook.sign(TripTrouble.ENDED))
+    }
+
+    @Test
+    fun `of the log it is said that nothing called attention, that it is not all, or that there is none`() {
+        val spot = LogFiles.Spot(File("ride-1.log"), 0)
+        val sign = TripSign(TripTrouble.PHONE_HOT, 1, 0, spot, null)
+        assertEquals("while it is read, nothing is said of what is in it", listOf(R.string.trip_log_reading), TripLook.log(null))
+        assertEquals(listOf(R.string.trip_log_none), TripLook.log(TripLog()))
+        assertEquals(listOf(R.string.trip_log_quiet), TripLook.log(TripLog(listOf(spot), whole = true)))
+        assertEquals("quiet in the part that there is", listOf(R.string.trip_log_quiet, R.string.trip_log_part), TripLook.log(TripLog(listOf(spot), whole = false)))
+        assertEquals("the signs speak for themselves", emptyList<Int>(), TripLook.log(TripLog(listOf(spot), whole = true, listOf(sign))))
+        assertEquals(listOf(R.string.trip_log_part), TripLook.log(TripLog(listOf(spot), whole = false, listOf(sign))))
+        assertEquals("the trip's own log is gone, and the next process told how it ended", listOf(R.string.trip_log_part), TripLook.log(TripLog(emptyList(), whole = false, listOf(sign))))
     }
 
     @Test

@@ -54,7 +54,8 @@ class TripsScreenIsWiredTest {
             listOf(
                 "BackHandler { nav.page = SettingsPage.NONE }", "com.reau.app.ui.TripsScreen(",
                 "settings, live.saveSettings, com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),",
-                "onAskPrecise = { live.activity.askRuntime(com.reau.app.settings.StartAsks.LOCATION) },", ") { nav.page = SettingsPage.NONE }",
+                "onAskPrecise = { live.activity.askRuntime(com.reau.app.settings.StartAsks.LOCATION) },",
+                "onShareLogs = { com.reau.app.util.DiagnosticsExport.shareFrom(live.activity, withRecordings = false) },", ") { nav.page = SettingsPage.NONE }",
             ),
             opened,
         )
@@ -75,7 +76,8 @@ class TripsScreenIsWiredTest {
         assertTrue("while a trip is recorded nothing is counted", "if (words == null) value = withContext(Dispatchers.IO) { store.entries().size }" in tile)
         assertFalse(
             "nothing here reads a file while composing",
-            Regex("""remember[^\n]*(entries|bytes|read)\(""").containsMatchIn(screen + tile + source("ui/TripsPage.kt") + source("ui/TripScreen.kt") + source("ui/TripPage.kt")),
+            Regex("""remember[^\n]*(entries|bytes|read|logOf|around)\(""")
+                .containsMatchIn(screen + tile + listOf("TripsPage", "TripScreen", "TripPage", "TripLogGroup", "LogAround").joinToString("") { source("ui/$it.kt") }),
         )
     }
 
@@ -85,7 +87,7 @@ class TripsScreenIsWiredTest {
         assertTrue("NavRow(tripHours(trip, current = trip.id == ui.status.current), onOpen, \"trip\"," in source("ui/TripsPage.kt"))
         assertTrue("one that is no longer in the list has no page", "val opened = open?.let { id -> kept?.first?.find { it.id == id } }" in screen)
         assertTrue(
-            "TripScreen(opened, current = opened.id == status.current, today, numbers, store, onErase = { erase(opened.id) }, onBack = { open = null })" in screen,
+            "TripScreen(opened, current = opened.id == status.current, today, numbers, store, onErase = { erase(opened.id) }, onShareLogs) { open = null }" in screen,
         )
         val around = screen.substringAfter("var open by").substringBefore("if (opened != null) {")
         assertTrue("both outlive the page of a trip", "val list = rememberLazyListState()" in around && "val snackbar = remember { SnackbarHostState() }" in around)
@@ -93,6 +95,35 @@ class TripsScreenIsWiredTest {
         val one = source("ui/TripScreen.kt")
         assertTrue("a back leaves the trip, not the trips", "BackHandler(onBack = onBack)" in one)
         assertTrue("produceState<TripPath?>(null, trip) { value = withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) } }" in one)
+    }
+
+    @Test
+    fun `the log of a trip is read once each time the trip is opened, at the lowest pace, and its part opens over the page, which keeps its place`() {
+        val one = source("ui/TripScreen.kt")
+        assertTrue("not at each ten seconds of the one being recorded", "produceState<TripLog?>(null, trip.id) { value = TripWatch.logOf(context, trip) }" in one)
+        assertTrue("LogViewerScreen(null, { part = null }, spot, onShareLogs)" in one)
+        assertTrue("onErase, onBack, scroll) { part = it }" in one)
+        val kept = one.substringAfter("val path by").substringBefore("if (spot != null) {")
+        assertTrue("both outlive the part of the log", "val log by" in kept && "val scroll = rememberScrollState()" in kept)
+        assertTrue("a back leaves the part of the log first", one.indexOf("BackHandler(onBack = onBack)") > one.indexOf("} else {"))
+        val watch = source("trips/TripWatch.kt").substringAfter("suspend fun logOf(").substringBefore("\n    }\n")
+        assertTrue(watch.indexOf("Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)") in 1 until watch.indexOf("TripLogs("))
+        assertTrue("the thread is not ours: it goes back as it came", "} finally {\n            Process.setThreadPriority(before)\n" in watch)
+        assertTrue("no further once nobody waits", ".of(trip, reading) { isActive }" in watch)
+        assertEquals("nobody else reads it", setOf("ui/TripScreen.kt"), all.filterValues { "TripWatch.logOf(" in it }.keys)
+    }
+
+    @Test
+    fun `the page says what the log has, each sign with its hours, and only of a trip that this version can read`() {
+        assertTrue("if (ui.trip.readable) TripLogGroup(ui.log, onOpenLog)" in source("ui/TripPage.kt"))
+        val group = source("ui/TripLogGroup.kt")
+        assertTrue("for ((trouble, signs) in log?.signs.orEmpty().groupBy { it.trouble }) add { SignRow(trouble, signs, onOpen) }" in group)
+        assertTrue("for (words in TripLook.log(log)) add { Said(words, \"trip_log_state\") }" in group)
+        assertTrue("the hour of where it was", "RowAction(tripHour(sign.atMs, sign.offsetMin), \"trip_sign_hour\") { onOpen(sign.spot) }" in group)
+        assertTrue("each file at where the trip begins in it", "for (spot in log?.spots.orEmpty()) add {" in group && "{ onOpen(spot) }, \"trip_log_open\", spot.file.name" in group)
+        val page = source("ui/TripPage.kt")
+        assertTrue("where each was, on the drawing", "remember(shape, ui.log) { ui.log?.signs.orEmpty().mapNotNull { it.point }.map(shape::placeOf) }" in page)
+        assertTrue("for (sign in signs) signMark(at(sign), ink)" in source("ui/TripDrawing.kt"))
     }
 
     @Test

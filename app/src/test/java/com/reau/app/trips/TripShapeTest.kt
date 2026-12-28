@@ -45,6 +45,17 @@ class TripShapeTest {
     }
 
     @Test
+    fun `any point of the trip has its place on the drawing, also one that the line left out`() {
+        val points = ride(100.0 to 50.0, 100.0 to 200.0, 100.0 to 350.0, 500.0 to 350.0)
+        val shape = TripShape.of(points)!!
+        assertEquals("the second is on the straight line", 3, shape.lines.single().places.size)
+        assertPlace(0.0, 150.0, shape.placeOf(points[1]))
+        for ((point, place) in listOf(points.first() to shape.start, points.last() to shape.end)) assertPlace(place.east, place.north, shape.placeOf(point), 0.001)
+        val far = ride(0.0 to 0.0, 3_000.0 to 1_000.0, lat = -16.5, lon = 180.0)
+        assertPlace(3_000.0, 1_000.0, TripShape.of(far)!!.placeOf(far[1]), 5.0)
+    }
+
+    @Test
     fun `it has the same shape anywhere on Earth`() {
         for ((lat, lon) in listOf(0.0 to 0.0, 60.0 to 20.0, -33.0 to -70.0, -16.5 to 180.0, 70.0 to -180.0)) {
             val shape = TripShape.of(ride(0.0 to 0.0, 3_000.0 to 1_000.0, -2_000.0 to 2_500.0, lat = lat, lon = lon))!!

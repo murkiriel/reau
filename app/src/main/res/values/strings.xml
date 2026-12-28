@@ -883,6 +883,8 @@
 
     <!-- The redesign's log page. -->
     <string name="log_viewer_end_title">End of file</string>
+    <string name="log_viewer_part_title">Part of the log</string>
+    <string name="log_viewer_part_note">Showing only the part of the file around the chosen moment. The whole file leaves through \"Share the logs\".</string>
     <plurals name="log_viewer_summary">
         <item quantity="one">%1$d file · %2$s</item>
         <item quantity="other">%1$d files · %2$s</item>
@@ -1123,6 +1125,29 @@
     <string name="trip_north">North</string>
     <string name="trip_few_points">This trip has too few points to draw</string>
     <string name="trip_damaged">Part of this trip couldn’t be read</string>
+    <string name="trip_log">Log of this trip</string>
+    <string name="trip_log_reading">Reading the log…</string>
+    <string name="trip_log_quiet">Nothing stood out in the log of this trip</string>
+    <string name="trip_log_none">There is no log of this trip: it was off or has been deleted</string>
+    <string name="trip_log_part">The log covers only part of this trip</string>
+    <string name="trip_sign">Worth checking</string>
+    <string name="trip_sign_dash_gone">The dash lost the connection with the bike on</string>
+    <string name="trip_sign_pod_gone">The Pod lost the connection with the bike on</string>
+    <string name="trip_sign_dash_mute">The dash stopped answering for a few seconds</string>
+    <string name="trip_sign_auto_closed">Android Auto dropped</string>
+    <string name="trip_sign_auto_usb">Android Auto dropped: the phone’s USB changed while riding</string>
+    <string name="trip_sign_auto_no_picture">Android Auto didn’t answer or sent no picture</string>
+    <string name="trip_sign_picture_still">The picture on the dash stood still</string>
+    <string name="trip_sign_picture_poor">The picture had less quality for over a minute</string>
+    <string name="trip_sign_weak_signal">The dash’s Wi-Fi was weak for over a minute</string>
+    <string name="trip_sign_phone_hot">The phone got too hot</string>
+    <string name="trip_sign_cleared">REau closed when the recent apps were cleared</string>
+    <string name="trip_sign_crashed">REau closed because of an error</string>
+    <string name="trip_sign_no_gps">The GPS had no signal for over a minute</string>
+    <plurals name="trip_sign_times">
+        <item quantity="one">%d time</item>
+        <item quantity="other">%d times</item>
+    </plurals>
     <string name="trip_erase">Delete this trip</string>
     <string name="trip_erase_ask">Delete this trip?</string>
     <string name="trip_erase_text">Its path and numbers are removed from this phone. This can’t be undone.</string>

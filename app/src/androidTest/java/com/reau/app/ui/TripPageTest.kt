@@ -7,15 +7,22 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.reau.app.data.LogFiles
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripKind
+import com.reau.app.trips.TripLog
 import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripShape
+import com.reau.app.trips.TripSign
 import com.reau.app.trips.TripTotals
+import com.reau.app.trips.TripTrouble
+import java.io.File
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -42,7 +49,7 @@ class TripPageTest {
 
     private fun show(first: TripUi) {
         ui = first
-        compose.setContent { TripPage(ui, { done += "erase" }, { done += "back" }) }
+        compose.setContent { TripPage(ui, { done += "erase" }, { done += "back" }) { done += "log ${it.at}" } }
     }
 
     @Test
@@ -82,6 +89,30 @@ class TripPageTest {
         compose.onNodeWithTag("trip_few_points").assertDoesNotExist()
         compose.onNodeWithTag("trip_numbers").assertDoesNotExist()
         compose.onNodeWithTag("trip_erase").assertIsDisplayed()
+    }
+
+    @Test
+    fun itsLogSaysWhatMayCallAttentionAndOpensThere() {
+        show(ui)
+        compose.onNodeWithTag("trip_log_state").performScrollTo().assertTextEquals("Lendo o registro…")
+        compose.onNodeWithTag("trip_log_open").assertDoesNotExist()
+        val file = File("ride-20260321-081000.log")
+        fun sign(trouble: TripTrouble, minute: Int) = TripSign(trouble, trip.id + minute * MINUTE_MS, 0, LogFiles.Spot(file, minute * 100L), path()[1])
+        val signs = listOf(sign(TripTrouble.DASH_GONE, 5), sign(TripTrouble.PHONE_HOT, 9), sign(TripTrouble.DASH_GONE, 12))
+        ui = ui.copy(log = TripLog(listOf(LogFiles.Spot(file, 7)), whole = true, signs))
+        compose.onNodeWithTag("trip_log_state").assertDoesNotExist()
+        compose.onAllNodesWithTag("trip_sign")[0].performScrollTo().assertTextEquals("O painel ficou sem conexão com a moto ligada", "2 vezes")
+        compose.onAllNodesWithTag("trip_sign")[1].performScrollTo().assertTextEquals("O celular ficou quente demais", "1 vez")
+        compose.onNodeWithText("08:24").performScrollTo().performClick()
+        compose.onNodeWithText("08:21").performScrollTo().performClick()
+        compose.onNodeWithTag("trip_log_open").performScrollTo().assertTextEquals("Ver o registro", file.name).performClick()
+        assertEquals(listOf("log 1200", "log 900", "log 7"), done)
+        ui = ui.copy(log = TripLog(listOf(LogFiles.Spot(file, 7)), whole = false))
+        compose.onAllNodesWithTag("trip_log_state")[0].performScrollTo().assertTextEquals("Nada chamou atenção no registro deste trajeto")
+        compose.onAllNodesWithTag("trip_log_state")[1].performScrollTo().assertTextEquals("O registro só cobre parte deste trajeto")
+        ui = ui.copy(log = TripLog())
+        compose.onNodeWithTag("trip_log_state").performScrollTo().assertTextEquals("Não há registro deste trajeto: ele estava desligado ou foi apagado")
+        compose.onNodeWithTag("trip_log_open").assertDoesNotExist()
     }
 
     @Test

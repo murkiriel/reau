@@ -820,6 +820,8 @@
     <string name="credits_thanks_help">Terima kasih tersendiri kepada <b>Matheus Castellar</b>, atas bantuan teknis. Dan kepada semua yang sudah menguji: masing-masing membuat REau lebih baik.</string>
 
     <string name="log_viewer_end_title">Akhir file</string>
+    <string name="log_viewer_part_title">Bagian dari log</string>
+    <string name="log_viewer_part_note">Hanya menampilkan bagian file di sekitar saat yang dipilih. Seluruh file keluar lewat \"Bagikan log\".</string>
     <plurals name="log_viewer_summary">
         <item quantity="other">%1$d file · %2$s</item>
     </plurals>
@@ -1052,6 +1054,28 @@
     <string name="trip_north">Utara</string>
     <string name="trip_few_points">Titik perjalanan ini terlalu sedikit untuk digambar</string>
     <string name="trip_damaged">Sebagian perjalanan ini tidak dapat dibaca</string>
+    <string name="trip_log">Log perjalanan ini</string>
+    <string name="trip_log_reading">Membaca log…</string>
+    <string name="trip_log_quiet">Tidak ada yang menonjol di log perjalanan ini</string>
+    <string name="trip_log_none">Tidak ada log untuk perjalanan ini: log sedang mati atau sudah dihapus</string>
+    <string name="trip_log_part">Log hanya mencakup sebagian perjalanan ini</string>
+    <string name="trip_sign">Perlu dicek</string>
+    <string name="trip_sign_dash_gone">Dasbor kehilangan koneksi saat motor menyala</string>
+    <string name="trip_sign_pod_gone">Pod kehilangan koneksi saat motor menyala</string>
+    <string name="trip_sign_dash_mute">Dasbor berhenti menjawab selama beberapa detik</string>
+    <string name="trip_sign_auto_closed">Android Auto terputus</string>
+    <string name="trip_sign_auto_usb">Android Auto terputus: USB ponsel berubah saat motor berjalan</string>
+    <string name="trip_sign_auto_no_picture">Android Auto tidak menjawab atau tidak mengirim gambar</string>
+    <string name="trip_sign_picture_still">Gambar di dasbor macet</string>
+    <string name="trip_sign_picture_poor">Kualitas gambar berkurang selama lebih dari 1 menit</string>
+    <string name="trip_sign_weak_signal">Wi-Fi dasbor lemah selama lebih dari 1 menit</string>
+    <string name="trip_sign_phone_hot">Ponsel terlalu panas</string>
+    <string name="trip_sign_cleared">REau tertutup saat aplikasi terbaru dibersihkan</string>
+    <string name="trip_sign_crashed">REau tertutup karena kesalahan</string>
+    <string name="trip_sign_no_gps">GPS tanpa sinyal selama lebih dari 1 menit</string>
+    <plurals name="trip_sign_times">
+        <item quantity="other">%d kali</item>
+    </plurals>
     <string name="trip_erase">Hapus perjalanan ini</string>
     <string name="trip_erase_ask">Hapus perjalanan ini?</string>
     <string name="trip_erase_text">Jalur dan angkanya hilang dari ponsel ini. Tindakan ini tidak dapat dibatalkan.</string>

@@ -20059,7 +20059,7 @@ MUTATIONS += [
     ("Nomes da tela: o aviso do nome do painel cita outro campo em hindi", RES + "values-hi/strings.xml",
      '\\"वाई-फ़ाई का पूरा नाम\\" फ़ील्ड में', '\\"पूरा वाई-फ़ाई नाम\\" फ़ील्ड में', ["StringsParityTest"]),
     ("Nomes da tela: o leitor de registros cita outro botão em português", RES + "values-pt/strings.xml",
-     'O arquivo inteiro sai por \\"Compartilhar os registros\\".', 'O arquivo inteiro sai por \\"Compartilhar registros\\".', ["StringsParityTest"]),
+     '(em KB: %1$d). O arquivo inteiro sai por \\"Compartilhar os registros\\".', '(em KB: %1$d). O arquivo inteiro sai por \\"Compartilhar registros\\".', ["StringsParityTest"]),
     ("Primeira conexão sem localização: pede o nome pela metade", MAIN + "service/DashLinkUp.kt", "if (!settled || known", "if (known", ["WifiDashLinkUpFirstJoinTest"]),
     ("Primeira conexão sem localização: um nome corrigido não é pedido", MAIN + "service/DashLinkUp.kt",
      "known == askedBlindFor || pairing", "askedBlindFor != null || pairing", ["WifiDashLinkUpFirstJoinTest"]),
@@ -21970,7 +21970,7 @@ _TRE = ["TripFigureTest"]
 _TRH = ["TripPathTest"]
 MUTATIONS += [
     ("trajetos desenho: a longitude não é corrigida pela latitude", _TR + "TripShape.kt", "TripGeo.DEGREE_M * cos(Math.toRadians((south + points.maxOf { it.lat }) / 2))", "TripGeo.DEGREE_M", _TRQ),
-    ("trajetos desenho: quem cruza o meridiano 180 dá a volta na Terra", _TR + "TripShape.kt", "Math.IEEEremainder(it.lon - first, FULL_TURN)", "it.lon - first", _TRQ),
+    ("trajetos desenho: quem cruza o meridiano 180 dá a volta na Terra", _TR + "TripShape.kt", "Math.IEEEremainder(point.lon - first, FULL_TURN)", "point.lon - first", _TRQ),
     ("trajetos desenho: o trecho sem GPS vira linha cheia", _TR + "TripShape.kt",
      "points[i].kind == TripKind.JUMP || TripStretch.between(points[i - 1], points[i]) == TripStretch.LOST", "points[i].kind == TripKind.JUMP", _TRQ),
     ("trajetos desenho: o salto depois de uma parada vira linha cheia", _TR + "TripShape.kt", "points[i].kind == TripKind.JUMP || ", "", _TRQ),
@@ -22089,6 +22089,7 @@ _TLF = ["TripLogFileTest"]
 _TLG = ["TripLogsTest"]
 _TLS = ["TripSignsTest"]
 _TLM = ["TripMovesTest"]
+_TLV = ["LogAroundTest"]
 _TLA = ["LogFilesTest"]
 MUTATIONS += [
     ("trajetos registro: uma linha comprida desloca as seguintes", _TR + "TripLogReader.kt",
@@ -22156,10 +22157,26 @@ MUTATIONS += [
     ("trajetos sinais: a moto parada seguiu viagem", _TR + "TripMoves.kt", "it.kind != TripKind.STOP && ", "", _TLM),
     ("trajetos sinais: quem o GPS não via seguiu viagem", _TR + "TripMoves.kt", " && at - it.tMs <= TripRules.LOST_MS", "", _TLM),
     ("trajetos sinais: o ponto do caminho é o seguinte", _TR + "TripStore.kt", "if (it < 0) -it - 2 else it", "if (it < 0) -it - 1 else it", _TLM),
+    ("trajetos sinais: o ponto sai na partida do desenho", _TR + "TripShape.kt", "fun placeOf(point: TripPoint): TripPlace = plane.placeOf(point)\n\n", "fun placeOf(point: TripPoint): TripPlace = start.also { plane.placeOf(point) }\n\n", _TRQ),
+    ("trajetos registro: enquanto lê, a página não diz nada", _TRI + "TripLook.kt", "log == null -> listOf(R.string.trip_log_reading)", "log == null -> emptyList()", _TRK),
+    ("trajetos registro: sem registro nenhum, nada chamou atenção", _TRI + "TripLook.kt", "        log.spots.isEmpty() && log.signs.isEmpty() -> listOf(R.string.trip_log_none)\n", "", _TRK),
+    ("trajetos registro: a página não diz que é só uma parte", _TRI + "TripLook.kt", ", R.string.trip_log_part.takeIf { !log.whole })", ")", _TRK),
     ("trajetos registro: a busca segura a tela", _TR + "TripWatch.kt",
      "suspend fun logOf(context: Context, trip: TripEntry): TripLog? = withContext(Dispatchers.IO)", "suspend fun logOf(context: Context, trip: TripEntry): TripLog? = withContext(Dispatchers.Unconfined)", _TCO),
     ("trajetos registro: um erro na busca derruba o app", _TR + "TripWatch.kt",
      "runCatching { TripLogs(AppFolders.diag(context)).of(trip, reading) { isActive } }.getOrDefault(TripLog())", "TripLogs(AppFolders.diag(context)).of(trip, reading) { isActive }", _TCO),
+    ("trajetos registro: a busca disputa com a projeção", _TR + "TripWatch.kt", "        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)\n", "", _TRJ),
+    ("trajetos registro: a linha emprestada volta lenta", _TR + "TripWatch.kt", "            Process.setThreadPriority(before)\n", "", _TRJ),
+    ("trajetos registro: a busca vai até o fim com a página fechada", _TR + "TripWatch.kt", "{ isActive }", "{ true }", _TRJ),
+    ("trajetos registro: o do trajeto em curso é lido de dez em dez segundos", _TRI + "TripScreen.kt", "produceState<TripLog?>(null, trip.id)", "produceState<TripLog?>(null, trip)", _TRJ),
+    ("trajetos registro: a página volta ao começo depois do registro", _TRI + "TripScreen.kt", "onErase, onBack, scroll) { part = it }", "onErase, onBack) { part = it }", _TRJ),
+    ("trajetos registro: toda hora abre a mesma linha", _TRI + "TripLogGroup.kt", "{ onOpen(sign.spot) }", "{ onOpen(signs.first().spot) }", _TRJ),
+    ("trajetos registro: a hora do ponto sai em UTC", _TRI + "TripLogGroup.kt", "tripHour(sign.atMs, sign.offsetMin)", "tripHour(sign.atMs, 0)", _TRJ),
+    ("trajetos registro: compartilhar leva também as gravações", MAIN + "MainScreens.kt", "shareFrom(live.activity, withRecordings = false)", "shareFrom(live.activity, withRecordings = true)", _TRJ),
+    ("visualizador: o trecho abre a lista dos arquivos", _TRI + "LogViewerScreen.kt", "if (spot != null) LogAround(spot) else if (file == null)", "if (file == null)", _TLV),
+    ("visualizador: o trecho abre no começo dele", _TRI + "LogAround.kt", "    LaunchedEffect(part) { if (part != null) list.scrollToItem(part.line, -above) }\n", "", _TLV),
+    ("visualizador: a linha marcada é a de antes", _TRI + "LogAround.kt", "val line = before.size", "val line = before.lastIndex", _TLV),
+    ("visualizador: o trecho é lido na linha da tela", _TRI + "LogAround.kt", "withContext(Dispatchers.IO) { runCatching {", "run { runCatching {", _TLV),
     ("visualizador: o trecho começa no meio de uma linha", MAIN + "data/LogFiles.kt", "if (start == 0L) 0 else minOf(afterFirstNewline(bytes), at)", "0", _TLA),
     ("visualizador: o trecho acaba no meio de uma linha", MAIN + "data/LogFiles.kt", "if (end == raf.length()) bytes.size else bytes.lastIndexOf(NEWLINE)", "bytes.size", _TLA),
     ("visualizador: um registro que encolheu derruba a tela", MAIN + "data/LogFiles.kt", "if (from < to) String(bytes, from, to - from, Charsets.UTF_8) else \"\"", "String(bytes, from, to - from, Charsets.UTF_8)", _TLA),

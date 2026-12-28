@@ -5,8 +5,10 @@ import androidx.annotation.StringRes
 import com.reau.app.R
 import com.reau.app.settings.REauSettings
 import com.reau.app.trips.TripHindrance
+import com.reau.app.trips.TripLog
 import com.reau.app.trips.TripMoment
 import com.reau.app.trips.TripStatus
+import com.reau.app.trips.TripTrouble
 
 /** What the page of the trips and its shortcut say, and when they are there. No Android in it but the names of the texts: tested on the JVM. */
 internal object TripLook {
@@ -56,6 +58,31 @@ internal object TripLook {
         status.hindrance != null || status.moment == TripMoment.FAILED -> R.string.trips_tile_not
         status.current != null -> R.string.trips_state_moving
         else -> null
+    }
+
+    /** What is said of the ride log of a trip, besides its signs; [log] is null while it is being read. */
+    fun log(log: TripLog?): List<Int> = when {
+        log == null -> listOf(R.string.trip_log_reading)
+        log.spots.isEmpty() && log.signs.isEmpty() -> listOf(R.string.trip_log_none)
+        else -> listOfNotNull(R.string.trip_log_quiet.takeIf { log.signs.isEmpty() }, R.string.trip_log_part.takeIf { !log.whole })
+    }
+
+    @StringRes
+    fun sign(trouble: TripTrouble): Int = when (trouble) {
+        TripTrouble.DASH_GONE -> R.string.trip_sign_dash_gone
+        TripTrouble.POD_GONE -> R.string.trip_sign_pod_gone
+        TripTrouble.DASH_MUTE -> R.string.trip_sign_dash_mute
+        TripTrouble.AUTO_CLOSED -> R.string.trip_sign_auto_closed
+        TripTrouble.AUTO_USB -> R.string.trip_sign_auto_usb
+        TripTrouble.AUTO_NO_PICTURE -> R.string.trip_sign_auto_no_picture
+        TripTrouble.PICTURE_STILL -> R.string.trip_sign_picture_still
+        TripTrouble.PICTURE_POOR -> R.string.trip_sign_picture_poor
+        TripTrouble.WEAK_SIGNAL -> R.string.trip_sign_weak_signal
+        TripTrouble.PHONE_HOT -> R.string.trip_sign_phone_hot
+        TripTrouble.ENDED -> R.string.warn_system_closed_title
+        TripTrouble.CLEARED -> R.string.trip_sign_cleared
+        TripTrouble.CRASHED -> R.string.trip_sign_crashed
+        TripTrouble.NO_GPS -> R.string.trip_sign_no_gps
     }
 
     /** Whether Android stops the GPS with the screen off, by [mode] ([PowerManager.getLocationPowerSaveMode], which says nothing while the battery saver is off). Since Android 12 it spares an app like REau. */

@@ -16,7 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
@@ -45,6 +47,19 @@ internal fun DrawScope.endMark(at: Offset, ink: TripInk) {
     drawRect(ink.mark, Offset(at.x - side / 2, at.y - side / 2), Size(side, side))
 }
 
+/** Where something may call attention: a triangle, with a ground of its own around it, for it is on the path. */
+internal fun DrawScope.signMark(at: Offset, ink: TripInk) {
+    val half = TRIANGLE.toPx() / 2
+    val triangle = Path().apply {
+        moveTo(at.x, at.y - half)
+        lineTo(at.x + half, at.y + half)
+        lineTo(at.x - half, at.y + half)
+        close()
+    }
+    drawPath(triangle, ink.ground, style = Stroke(RING_LINE.toPx() * 2, join = StrokeJoin.Round))
+    drawPath(triangle, ink.mark)
+}
+
 /** The line of a way that the GPS did not see. */
 internal fun DrawScope.gapStroke() = Stroke(LINE.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH.toPx(), DASH.toPx())))
 
@@ -63,15 +78,16 @@ internal fun TripScale(text: String, length: Dp) {
     }
 }
 
-/** What each mark of the drawing is; the line of the [gaps] only when there is one. */
+/** What each mark of the drawing is; the line of the [gaps] and the mark of the [signs] only when there is one. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TripLegend(end: String, gaps: Boolean) {
+internal fun TripLegend(end: String, gaps: Boolean, signs: Boolean) {
     val ink = tripInk()
     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), Arrangement.spacedBy(6.dp)) {
         Item(stringResource(R.string.trip_start), SAMPLE) { startMark(center, ink) }
         Item(end, SAMPLE) { endMark(center, ink) }
         if (gaps) Item(stringResource(R.string.trip_no_signal), SAMPLE_LINE) { gapSample(ink) }
+        if (signs) Item(stringResource(R.string.trip_sign), SAMPLE) { signMark(center, ink) }
     }
 }
 
@@ -95,5 +111,6 @@ private val DASH = 6.dp
 private val RING = 8.dp
 private val RING_LINE = 2.5.dp
 private val SQUARE = 8.dp
+private val TRIANGLE = 12.dp
 private val SAMPLE = 20.dp
 private val SAMPLE_LINE = 30.dp

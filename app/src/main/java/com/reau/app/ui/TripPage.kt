@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -20,8 +22,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
+import com.reau.app.data.LogFiles
 import com.reau.app.trips.TripDays
 import com.reau.app.trips.TripEntry
+import com.reau.app.trips.TripLog
 import com.reau.app.trips.TripReading
 import com.reau.app.trips.TripShape
 import com.reau.app.ui.components.GroupLabel
@@ -38,12 +42,19 @@ internal class TripPath(val shape: TripShape?, val damaged: Boolean = false) {
     }
 }
 
-/** What the page of one trip shows: [trip], its line in the list, and its [path], null until its file has been read. [current]: it is the one being recorded. */
-internal data class TripUi(val trip: TripEntry, val path: TripPath?, val today: Long, val numbers: TripNumbers, val current: Boolean = false)
+/** What the page of one trip shows: [trip], its line in the list, its [path] and what the ride log has of it ([log]), each null until it has been read. [current]: it is the one being recorded. */
+internal data class TripUi(
+    val trip: TripEntry, val path: TripPath?, val today: Long, val numbers: TripNumbers, val current: Boolean = false, val log: TripLog? = null,
+)
 
-/** The page of one trip, drawn from [ui] alone: its day, its hours, its path and its numbers, side by side when there is room for the two. */
+/**
+ * The page of one trip, drawn from [ui] alone: its day, its hours, its path and its numbers, side by side when there is room for the two, and its log, which opens at a [LogFiles.Spot] ([onOpenLog]). Where the page
+ * stands ([scroll]) is kept by who opens the log over it.
+ */
 @Composable
-internal fun TripPage(ui: TripUi, onErase: () -> Unit, onBack: () -> Unit) {
+internal fun TripPage(
+    ui: TripUi, onErase: () -> Unit, onBack: () -> Unit, scroll: ScrollState = rememberScrollState(), onOpenLog: (LogFiles.Spot) -> Unit = {},
+) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
             REauTopBar(tripDay(TripDays.dayOf(ui.trip.id, ui.trip.startOffsetMin), ui.today), onBack, titleTag = "trip_title")
@@ -52,7 +63,7 @@ internal fun TripPage(ui: TripUi, onErase: () -> Unit, onBack: () -> Unit) {
                 val beside = maxWidth >= TWO_COLUMNS && ui.trip.readable
                 val highest = minOf(maxHeight * DRAWING_PART, HIGHEST)
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()
+                    Modifier.fillMaxSize().verticalScroll(scroll).navigationBarsPadding()
                         .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
@@ -69,6 +80,7 @@ internal fun TripPage(ui: TripUi, onErase: () -> Unit, onBack: () -> Unit) {
                         }
                     }
                     if (!beside && ui.trip.readable) FiguresGroup(ui)
+                    if (ui.trip.readable) TripLogGroup(ui.log, onOpenLog)
                     SettingsGroup(null, null, listOf { TripEraseRow(TripErasing.ONE, onErase) })
                 }
             }
@@ -83,7 +95,8 @@ private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, mo
         val shape = path.shape
         if (shape != null) add {
             val said = stringResource(R.string.trip_drawing, ui.numbers.distance(ui.trip.totals.meters.toLong()), hours)
-            TripDrawing(shape, stringResource(if (ui.current) R.string.trip_now else R.string.trip_end), said, ui.numbers, highest)
+            val signs = remember(shape, ui.log) { ui.log?.signs.orEmpty().mapNotNull { it.point }.map(shape::placeOf) }
+            TripDrawing(shape, stringResource(if (ui.current) R.string.trip_now else R.string.trip_end), said, ui.numbers, highest, signs)
         }
         if (!ui.trip.readable) add { Said(R.string.trip_newer, "trip_newer") } else if (shape == null) add { Said(R.string.trip_few_points, "trip_few_points") }
         if (path.damaged) add { Said(R.string.trip_damaged, "trip_damaged", StatusKind.CONNECTING.textColor()) }
@@ -106,8 +119,9 @@ private fun FiguresGroup(ui: TripUi, modifier: Modifier = Modifier) {
     }
 }
 
+/** A line of a group that is words alone. */
 @Composable
-private fun Said(text: Int, tag: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+internal fun Said(text: Int, tag: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     Text(
         stringResource(text), style = MaterialTheme.typography.bodyMedium, color = color,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp).testTag(tag),

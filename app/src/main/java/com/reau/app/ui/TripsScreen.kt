@@ -31,11 +31,13 @@ import kotlinx.coroutines.withContext
 
 /**
  * The trips, on a screen of their own, from a shortcut of the main screen: the switch "Gravar os trajetos" with how the recording stands, the trips kept, day by day, and over them the one tapped ([TripScreen]).
- * It says what is in the way of the recording and offers what REau can do about it; nowhere else does REau speak of it. [onAskPrecise] asks Android for the precise location. In a release nothing leads here
- * ([TripLook.switch]).
+ * It says what is in the way of the recording and offers what REau can do about it; nowhere else does REau speak of it. [onAskPrecise] asks Android for the precise location, and [onShareLogs] shares the ride log
+ * as the settings do. In a release nothing leads here ([TripLook.switch]).
  */
 @Composable
-internal fun TripsScreen(settings: REauSettings, save: (REauSettings) -> Unit, pod: Boolean, onAskPrecise: () -> Unit, onBack: () -> Unit) {
+internal fun TripsScreen(
+    settings: REauSettings, save: (REauSettings) -> Unit, pod: Boolean, onAskPrecise: () -> Unit, onShareLogs: () -> Unit, onBack: () -> Unit,
+) {
     val context = LocalContext.current
     val status by TripWatch.status.collectAsStateWithLifecycle()
     // The permission, the phone's Location and its room change outside: they are looked at again whenever this window has the focus back, at each change made here and at Desligar.
@@ -52,7 +54,7 @@ internal fun TripsScreen(settings: REauSettings, save: (REauSettings) -> Unit, p
     // An erased trip is in the list no more, and its page goes with it.
     val opened = open?.let { id -> kept?.first?.find { it.id == id } }
     if (opened != null) {
-        TripScreen(opened, current = opened.id == status.current, today, numbers, store, onErase = { erase(opened.id) }, onBack = { open = null })
+        TripScreen(opened, current = opened.id == status.current, today, numbers, store, onErase = { erase(opened.id) }, onShareLogs) { open = null }
     } else {
         TripsPage(
             TripsUi(

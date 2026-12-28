@@ -153,6 +153,7 @@ private fun PageScreen(nav: Nav, live: Live) {
         com.reau.app.ui.TripsScreen(
             settings, live.saveSettings, com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),
             onAskPrecise = { live.activity.askRuntime(com.reau.app.settings.StartAsks.LOCATION) },
+            onShareLogs = { com.reau.app.util.DiagnosticsExport.shareFrom(live.activity, withRecordings = false) },
         ) { nav.page = SettingsPage.NONE }
     } else if (page == SettingsPage.WALLPAPER) {
         BackHandler(onBack = nav::leaveWallpaper)

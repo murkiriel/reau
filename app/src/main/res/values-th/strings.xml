@@ -807,6 +807,8 @@
     <string name="credits_thanks_road">ทดสอบบนถนนจริงโดยเหล่าไบค์เกอร์จาก <b>Brazil Riders Community</b> ขอบคุณเป็นพิเศษถึง <b>Marcus Pessoa</b> (IG: @pessoa.trips) และ <b>João Henrique</b> ผู้ร่วมก่อตั้งกลุ่มสนับสนุน <b>Benjamim Vilela</b> ผู้ดูแลและผู้ทดสอบมาตั้งแต่แรกเริ่ม รวมถึง <b>Cláudio Vianna</b>, <b>Luiz Henrique</b> และ <b>Léo Amato</b></string>
     <string name="credits_thanks_help">ขอบคุณ <b>Matheus Castellar</b> เป็นการเฉพาะ สำหรับความช่วยเหลือด้านเทคนิค และขอบคุณทุกคนที่ช่วยทดสอบ ทุกคนมีส่วนทำให้ REau ดีขึ้น</string>
     <string name="log_viewer_end_title">สิ้นสุดไฟล์</string>
+    <string name="log_viewer_part_title">ส่วนหนึ่งของบันทึกการทำงาน</string>
+    <string name="log_viewer_part_note">แสดงเฉพาะส่วนของไฟล์ในช่วงเวลาที่เลือก ทั้งไฟล์ออกไปได้ผ่าน \"แชร์บันทึกการทำงาน\"</string>
     <plurals name="log_viewer_summary">
         <item quantity="other">%1$d ไฟล์ · %2$s</item>
     </plurals>
@@ -1036,6 +1038,28 @@
     <string name="trip_north">ทิศเหนือ</string>
     <string name="trip_few_points">การเดินทางนี้มีจุดน้อยเกินไปที่จะวาด</string>
     <string name="trip_damaged">อ่านบางส่วนของการเดินทางนี้ไม่ได้</string>
+    <string name="trip_log">บันทึกการทำงานของการเดินทางนี้</string>
+    <string name="trip_log_reading">กำลังอ่านบันทึกการทำงาน…</string>
+    <string name="trip_log_quiet">ไม่พบสิ่งผิดสังเกตในบันทึกการทำงานของการเดินทางนี้</string>
+    <string name="trip_log_none">ไม่มีบันทึกการทำงานของการเดินทางนี้ เพราะปิดไว้หรือถูกลบไปแล้ว</string>
+    <string name="trip_log_part">บันทึกการทำงานมีการเดินทางนี้เพียงบางส่วน</string>
+    <string name="trip_sign">จุดที่ควรตรวจดู</string>
+    <string name="trip_sign_dash_gone">หน้าปัดขาดการเชื่อมต่อทั้งที่เปิดสวิตช์กุญแจอยู่</string>
+    <string name="trip_sign_pod_gone">Pod ขาดการเชื่อมต่อทั้งที่เปิดสวิตช์กุญแจอยู่</string>
+    <string name="trip_sign_dash_mute">หน้าปัดหยุดตอบอยู่ไม่กี่วินาที</string>
+    <string name="trip_sign_auto_closed">Android Auto หลุด</string>
+    <string name="trip_sign_auto_usb">Android Auto หลุด: USB ของโทรศัพท์เปลี่ยนขณะขับขี่</string>
+    <string name="trip_sign_auto_no_picture">Android Auto ไม่ตอบหรือไม่ส่งภาพ</string>
+    <string name="trip_sign_picture_still">ภาพบนหน้าปัดค้าง</string>
+    <string name="trip_sign_picture_poor">คุณภาพของภาพลดลงนานกว่า 1 นาที</string>
+    <string name="trip_sign_weak_signal">Wi-Fi ของหน้าปัดอ่อนนานกว่า 1 นาที</string>
+    <string name="trip_sign_phone_hot">โทรศัพท์ร้อนเกินไป</string>
+    <string name="trip_sign_cleared">REau ปิดไปเมื่อล้างแอปล่าสุด</string>
+    <string name="trip_sign_crashed">REau ปิดไปเพราะข้อผิดพลาด</string>
+    <string name="trip_sign_no_gps">GPS ไม่มีสัญญาณนานกว่า 1 นาที</string>
+    <plurals name="trip_sign_times">
+        <item quantity="other">%d ครั้ง</item>
+    </plurals>
     <string name="trip_erase">ลบการเดินทางนี้</string>
     <string name="trip_erase_ask">ลบการเดินทางนี้หรือไม่?</string>
     <string name="trip_erase_text">เส้นทางและตัวเลขของเที่ยวนี้จะหายไปจากโทรศัพท์นี้ ย้อนกลับไม่ได้</string>
