@@ -15,11 +15,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reau.app.data.LogFiles
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripKind
 import com.reau.app.trips.TripLog
+import com.reau.app.trips.TripNote
 import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripReading
 import com.reau.app.trips.TripShape
@@ -54,7 +56,7 @@ class TripPageTest {
 
     private fun show(first: TripUi) {
         ui = first
-        compose.setContent { TripPage(ui, TripActions({ done += "back" }, { done += "erase" }, { done += "log ${it.at}" }), player = player) }
+        compose.setContent { TripPage(ui, TripActions({ done += "back" }, { done += "erase" }, { done += "log ${it.at}" }, { done += "name ${it.name}, note ${it.text}" }), player = player) }
     }
 
     @Test
@@ -144,6 +146,26 @@ class TripPageTest {
         ui = ui.copy(log = TripLog())
         compose.onNodeWithTag("trip_log_state").performScrollTo().assertTextEquals("Não há registro deste trajeto: ele estava desligado ou foi apagado")
         compose.onNodeWithTag("trip_log_open").assertDoesNotExist()
+    }
+
+    @Test
+    fun theNameAndTheNoteAreKeptAtSalvarAlone() {
+        show(ui)
+        compose.onNodeWithTag("trip_page_name").assertDoesNotExist()
+        compose.onNodeWithTag("trip_naming").performScrollTo().performClick()
+        compose.onNodeWithTag("trip_name_field").performTextInput("Volta")
+        compose.onNodeWithTag("trip_naming_cancel").performClick()
+        assertEquals(emptyList<String>(), done)
+        compose.onNodeWithTag("trip_naming").performClick()
+        compose.onNodeWithTag("trip_name_field").performTextInput("  Volta da serra ")
+        compose.onNodeWithTag("trip_text_field").performTextInput("Chuva na descida")
+        compose.onNodeWithTag("trip_naming_save").performClick()
+        compose.onNodeWithTag("trip_name_field").assertDoesNotExist()
+        assertEquals(listOf("name Volta da serra, note Chuva na descida"), done)
+        ui = ui.copy(trip = trip.copy(note = TripNote("Volta da serra", "Chuva na descida")))
+        compose.onNodeWithTag("trip_naming").performScrollTo().assertTextEquals("Nome e observação", "Chuva na descida")
+        compose.onNodeWithTag("trip_page_name").performScrollTo().assertTextEquals("Volta da serra")
+        compose.onNodeWithTag("trip_hours").assertTextEquals("08:12 – 09:05")
     }
 
     @Test

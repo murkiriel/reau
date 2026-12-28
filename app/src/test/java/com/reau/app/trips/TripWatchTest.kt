@@ -8,6 +8,8 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -108,6 +110,33 @@ class TripWatchTest {
         record().erased = null
         assertTrue(TripWatch.erase(android.context, 2))
         assertEquals(listOf(true, false, true), files.map { it.exists() })
+    }
+
+    @Test
+    fun `what the rider asks of the files is done off the screen's thread, and the list is told, also when it failed`() = runBlocking {
+        var on: Thread? = null
+        assertTrue(TripWatch.change(android.context) { store -> store.notes.write(2, TripNote("a name")).also { on = Thread.currentThread() } })
+        assertNotSame("it waits for a disk", Thread.currentThread(), on)
+        assertEquals("a name", TripWatch.store(android.context).notes.of(2)!!.name)
+        assertEquals(1, TripWatch.status.value.changes)
+        assertFalse("nothing of it comes out", TripWatch.change(android.context) { throw java.io.IOException(files[0].path) })
+        assertFalse(TripWatch.change(android.context) { false })
+        assertEquals("some of it may have been done", 3, TripWatch.status.value.changes)
+    }
+
+    @Test
+    fun `what the rider asked for is done, with the page left at once too`() = runBlocking {
+        var done = false
+        launch {
+            coroutineContext.job.cancel()
+            TripWatch.change(android.context) { true.also { done = true } }
+        }.join()
+        assertTrue(done)
+        launch {
+            coroutineContext.job.cancel()
+            TripWatch.erase(android.context, 2)
+        }.join()
+        assertEquals("an erasing too, which was said to be done", listOf(true, false, true), files.map { it.exists() })
     }
 
     @Test

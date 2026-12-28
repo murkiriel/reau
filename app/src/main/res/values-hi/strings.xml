@@ -1039,6 +1039,11 @@
     <string name="trip_top">अधिकतम गति</string>
     <string name="trip_climb">चढ़ाई (अनुमानित)</string>
     <string name="trip_note">ये आँकड़े फ़ोन के GPS से आते हैं और बाइक के आँकड़ों से थोड़े अलग हो सकते हैं</string>
+    <string name="trip_naming">नाम और टिप्पणी</string>
+    <string name="trip_naming_sub">सफ़र साझा करने पर नाम साथ जाता है; टिप्पणी सिर्फ़ REau में रहती है</string>
+    <string name="trip_name">नाम</string>
+    <string name="trip_text">टिप्पणी</string>
+    <string name="trip_naming_failed">नाम और टिप्पणी सहेजी नहीं जा सकी। फिर से कोशिश करें</string>
     <string name="trip_drawing">रास्ते का चित्र: %1$s, %2$s</string>
     <string name="trip_start">शुरुआत</string>
     <string name="trip_end">अंत</string>

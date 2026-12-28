@@ -84,7 +84,8 @@ class TripsScreenIsWiredTest {
     @Test
     fun `a trip opens over the list, which keeps its place, and is read off the main thread, again only when its line says something else`() {
         assertTrue("onOpen = { open = it }," in screen)
-        assertTrue("NavRow(tripHours(trip, current = trip.id == ui.status.current), onOpen, \"trip\"," in source("ui/TripsPage.kt"))
+        val row = source("ui/TripsPage.kt").substringAfter("private fun TripRow(")
+        assertTrue("one with no name is called by its hours, and one with a name says them under it", "if (name.isEmpty()) NavRow(hours, onOpen, \"trip\", sub = said) else NavRow(name, onOpen, \"trip\", sub = \"\$hours · \$said\")" in row)
         assertTrue("one that is no longer in the list has no page", "val opened = open?.let { id -> kept?.first?.find { it.id == id } }" in screen)
         assertTrue(
             "TripScreen(opened, current = opened.id == status.current, today, numbers, store, onErase = { erase(opened.id) }, onShareLogs) { open = null }" in screen,
@@ -102,7 +103,7 @@ class TripsScreenIsWiredTest {
         val one = source("ui/TripScreen.kt")
         assertTrue("not at each ten seconds of the one being recorded", "produceState<TripLog?>(null, trip.id) { value = TripWatch.logOf(context, trip) }" in one)
         assertTrue("LogViewerScreen(null, { part = null }, spot, onShareLogs)" in one)
-        assertTrue("TripActions(onBack, onErase, onOpenLog = { part = it }), scroll, player)" in one)
+        assertTrue("TripActions(onBack, onErase, onOpenLog = { part = it }," in one && "            scroll, player, snackbar,\n" in one)
         val kept = one.substringAfter("val path by").substringBefore("if (spot != null) {")
         assertTrue("both outlive the part of the log", "val log by" in kept && "val scroll = rememberScrollState()" in kept)
         assertTrue("so does where the replay is, and it outlives REau put aside too", "val player = rememberSaveable(trip.id, saver = TripPlayer.Saver) { TripPlayer() }" in kept)
@@ -145,6 +146,22 @@ class TripsScreenIsWiredTest {
         assertTrue("LaunchedEffect(player, player.playing, smooth) { if (player.playing) player.run(smooth) { latest } }" in playing)
         assertTrue("val smooth = rememberAnimationsOn()" in playing && "val latest by rememberUpdatedState(replay)" in playing)
         assertTrue("LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }" in playing && "DisposableEffect(player) { onDispose(player::pause) }" in playing)
+    }
+
+    @Test
+    fun `the name and the note are kept only at Salvar, whole even when the page is left at once, and it is said when they are not`() {
+        val naming = source("ui/TripNaming.kt")
+        assertEquals("the button's, with what was typed as it is kept", listOf("{ onSave(TripNote.of(name, text)) }, Modifier.heightIn(min = REauSpace.touch).testTag(\"trip_naming_save\"), shape = MaterialTheme.shapes.small,"), lines("ui/TripNaming.kt", "onSave("))
+        assertTrue("a tap beside it does not lose what was typed", "properties = DialogProperties(dismissOnClickOutside = false)" in naming && "onDismissRequest = onCancel," in naming)
+        assertTrue("nor does the phone put REau aside", "var name by rememberSaveable { mutableStateOf(note.name) }" in naming && "var text by rememberSaveable { mutableStateOf(note.text) }" in naming)
+        assertTrue("a touch there counts for the lock mode", "modifier = Modifier.countsAsTouch()," in naming)
+        val one = source("ui/TripScreen.kt")
+        assertTrue("onNote = { note -> change(unnamed) { it.notes.write(trip.id, note) } })" in one && "val unnamed = stringResource(R.string.trip_naming_failed)" in one)
+        assertTrue("if (!TripWatch.change(context, step)) snackbar.showSnackbar(failed)" in one)
+        val change = source("trips/TripWatch.kt").substringAfter("suspend fun change(").substringBefore("\n    }\n")
+        assertTrue(change, "withContext(Dispatchers.IO + NonCancellable) {" in change && "told.update { it.copy(changes = it.changes + 1) }" in change)
+        val page = source("ui/TripPage.kt")
+        assertTrue("SettingsGroup(null, null, listOf { TripNamingRow(ui.trip.note, actions.onNote) })" in page && "TripHead(ui.trip.note.name, hours)" in page)
     }
 
     @Test

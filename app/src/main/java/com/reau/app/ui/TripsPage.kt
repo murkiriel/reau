@@ -2,6 +2,7 @@ package com.reau.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -82,11 +83,17 @@ internal fun TripsPage(
             REauTopBar(stringResource(R.string.trips_title), actions.onBack, titleTag = "trips_title")
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 TripsList(ui, actions, list)
-                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding()) {
-                    Snackbar(it, Modifier.testTag("snackbar"), shape = MaterialTheme.shapes.small)
-                }
+                TripSnackbar(snackbar)
             }
         }
+    }
+}
+
+/** Where a page of the trips says, for a moment, how something went. */
+@Composable
+internal fun BoxScope.TripSnackbar(state: SnackbarHostState) {
+    SnackbarHost(state, Modifier.align(Alignment.BottomCenter).navigationBarsPadding()) {
+        Snackbar(it, Modifier.testTag("snackbar"), shape = MaterialTheme.shapes.small)
     }
 }
 
@@ -185,6 +192,9 @@ private fun DayGroup(day: TripDay, ui: TripsUi, onOpen: (Long) -> Unit) {
 @Composable
 private fun TripRow(trip: TripEntry, ui: TripsUi, onOpen: () -> Unit) {
     val totals = trip.totals
-    val said = "${ui.numbers.distance(totals.meters.toLong())} · ${tripTime(totals.totalMs.toLong())}"
-    NavRow(tripHours(trip, current = trip.id == ui.status.current), onOpen, "trip", sub = if (trip.readable) said else stringResource(R.string.trip_newer))
+    val name = trip.note.name
+    val hours = tripHours(trip, current = trip.id == ui.status.current)
+    val lengths = "${ui.numbers.distance(totals.meters.toLong())} · ${tripTime(totals.totalMs.toLong())}"
+    val said = if (trip.readable) lengths else stringResource(R.string.trip_newer)
+    if (name.isEmpty()) NavRow(hours, onOpen, "trip", sub = said) else NavRow(name, onOpen, "trip", sub = "$hours · $said")
 }

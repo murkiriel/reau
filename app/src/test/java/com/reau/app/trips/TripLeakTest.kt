@@ -6,6 +6,8 @@ import com.reau.app.data.LogFiles
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.ui.TripNumbers
 import com.reau.app.ui.TripPath
+import com.reau.app.ui.TripPlayer
+import com.reau.app.ui.TripRide
 import com.reau.app.ui.TripUi
 import com.reau.app.ui.TripsUi
 import com.reau.app.ui.tripFigures
@@ -63,13 +65,16 @@ class TripLeakTest {
         broken.phone.refuses = true
         broken.turnOn(TripRig.DASH).ride(30).turnOff()
         rig.log += broken.log
+        for (trip in rig.trips) assertTrue(rig.store.notes.write(trip.id, TripNote(NAME, NOTE)))
         rig.log.forEach { RideDiagnostics.log("trips", it) }
         RideDiagnostics.logAndWait("trips", "the end of the day", timeoutMs = 20_000)
         return rig
     }
 
-    /** Every way of writing where and when: the places in three to seven decimals and as whole numbers, the hours here and in UTC, and the files' names. */
+    /** Every way of writing where and when: the places in three to seven decimals and as whole numbers, the hours here and in UTC, and the files' names; and what the rider calls the trips and wrote of them. */
     private fun secrets(places: Boolean = true, hours: Boolean = true): Set<String> = buildSet {
+        addAll(NAME.split(' '))
+        addAll(NOTE.split(' '))
         for (trip in rig.trips) {
             add(trip.id.toString())
             add((trip.id / 1_000).toString())
@@ -88,6 +93,8 @@ class TripLeakTest {
     private companion object {
         /** Above 60, or three decimals of it would be the seconds of some line of the log. */
         const val LAT = 67.421
+        const val NAME = "Fjordtur bestemor"
+        const val NOTE = "Hytta nøkkelen"
     }
 
     private fun assertHoldsNone(where: String, text: String, secrets: Set<String>) {
@@ -136,7 +143,10 @@ class TripLeakTest {
         val shape = TripShape.of(reading.points)!!
         val numbers = TripNumbers(miles = false, Locale.ROOT)
         val log = LogFiles.Spot(file, trip.id).let { spot -> TripLog(listOf(spot), true, listOf(TripSign(TripTrouble.DASH_GONE, trip.id, trip.startOffsetMin, spot, point))) }
+        val replay = TripReplay.of(reading.points, shape)!!
+        val hiding = TripHiding(listOf(point), 500)
         val texts = arrayListOf(
+            trip.note, rig.store.notes, rig.store, replay, replay.at(5_000), replay.legs.first(), TripPace.of(replay, 10), hiding, hiding.of(reading.points)!!, TripRide.of(reading, shape)!!, TripPlayer(),
             trip, point, rig.reading(), TripMark(TripKind.MOVE, rig.reading()), TripStatus(TripMoment.MOVING, current = trip.id), TripFormat.header(file.readBytes()), rig.trips,
             TripReading(trip.id, 0, true), TripFormat.record(file.readBytes(), 64 + 20), reading.points, shape, shape.start, shape.lines, shape.lines.map { it.places }, TripDays.of(rig.trips),
             log, log.spots, log.signs, log.signs.first().spot, TripUi(trip, TripPath.of(reading), 0, numbers, log = log), TripsUi(true, TripStatus(current = trip.id), rig.trips, 0, 0, numbers), tripFigures(trip.totals, numbers),

@@ -1047,6 +1047,11 @@
     <string name="trip_top">최고 속도</string>
     <string name="trip_climb">오른 높이(대략)</string>
     <string name="trip_note">수치는 휴대전화의 GPS에서 오며 오토바이의 수치와 조금 다를 수 있습니다</string>
+    <string name="trip_naming">이름과 메모</string>
+    <string name="trip_naming_sub">주행을 공유하면 이름도 함께 나가고, 메모는 REau에만 남습니다</string>
+    <string name="trip_name">이름</string>
+    <string name="trip_text">메모</string>
+    <string name="trip_naming_failed">이름과 메모를 저장하지 못했습니다. 다시 시도하세요</string>
     <string name="trip_drawing">경로 그림: %1$s, %2$s</string>
     <string name="trip_start">출발</string>
     <string name="trip_end">도착</string>

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -19,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
@@ -26,6 +29,7 @@ import com.reau.app.data.LogFiles
 import com.reau.app.trips.TripDays
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripLog
+import com.reau.app.trips.TripNote
 import com.reau.app.trips.TripReading
 import com.reau.app.trips.TripShape
 import com.reau.app.ui.components.GroupLabel
@@ -56,15 +60,17 @@ internal class TripActions(
     /** The trip goes; the page has asked already. */
     val onErase: () -> Unit = {},
     val onOpenLog: (LogFiles.Spot) -> Unit = {},
+    val onNote: (TripNote) -> Unit = {},
 )
 
 /**
- * The page of one trip, drawn from [ui] alone: its day, its hours, its path with the replay and its numbers, side by side when there is room for the two, and its log. Where the page stands ([scroll]) and where the
- * replay does ([player]) are kept by who opens another screen over it.
+ * The page of one trip, drawn from [ui] alone: its day, its name if it has one, its hours, its path with the replay and its numbers, side by side when there is room for the two, its note and its log. Where the page
+ * stands ([scroll]) and where the replay does ([player]) are kept by who opens another screen over it.
  */
 @Composable
 internal fun TripPage(
     ui: TripUi, actions: TripActions = TripActions(), scroll: ScrollState = rememberScrollState(), player: TripPlayer = remember { TripPlayer() },
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
@@ -81,7 +87,7 @@ internal fun TripPage(
                 ) {
                     val hours = tripHours(ui.trip, ui.current)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GroupLabel(null, hours, Modifier.testTag("trip_hours"))
+                        TripHead(ui.trip.note.name, hours)
                         if (beside) {
                             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                                 PathGroup(ui, path, hours, highest, player, Modifier.weight(1f))
@@ -92,12 +98,26 @@ internal fun TripPage(
                         }
                     }
                     if (!beside && ui.trip.readable) FiguresGroup(ui)
+                    SettingsGroup(null, null, listOf { TripNamingRow(ui.trip.note, actions.onNote) })
                     if (ui.trip.readable) TripLogGroup(ui.log, actions.onOpenLog)
                     SettingsGroup(null, null, listOf { TripEraseRow(TripErasing.ONE, actions.onErase) })
                 }
+                TripSnackbar(snackbar)
             }
         }
     }
+}
+
+/** What the rider calls the trip, if anything, over its hours. */
+@Composable
+private fun TripHead(name: String, hours: String) {
+    if (name.isNotEmpty()) {
+        Text(
+            name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }.testTag("trip_page_name"),
+        )
+    }
+    GroupLabel(null, hours, Modifier.testTag("trip_hours"))
 }
 
 /** The path and its replay, or why there is none. */

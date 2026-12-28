@@ -14,6 +14,7 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
@@ -137,9 +138,21 @@ internal object TripWatch {
     }
 
     /**
-     * The rider erases the trip [id], or all of them (null), the one being recorded too. While REau records, the files are the recorder's, and it is the one to do it. True when all that was to go is gone.
+     * The rider erases the trip [id], or all of them (null), the one being recorded too, and that is done even when the page is left at once. While REau records, the files are the recorder's, and it is the one to do
+     * it. True when all that was to go is gone.
      */
-    suspend fun erase(context: Context, id: Long?): Boolean = withContext(Dispatchers.IO) { runs?.run?.erase(id) ?: eraseOff(store(context), id) }
+    suspend fun erase(context: Context, id: Long?): Boolean =
+        withContext(Dispatchers.IO + NonCancellable) { runs?.run?.erase(id) ?: eraseOff(store(context), id) }
+
+    /**
+     * Does [step] to the trips' files, as the rider asked, and has the list read again; what is being recorded is not for it. Whole, even when the page that asked is left at once. False when it did not go: what went
+     * wrong is said nowhere, since the name of a file may be in it.
+     */
+    suspend fun change(context: Context, step: (TripStore) -> Boolean): Boolean = withContext(Dispatchers.IO + NonCancellable) {
+        val done = runCatching { step(store(context)) }.getOrDefault(false)
+        told.update { it.copy(changes = it.changes + 1) }
+        done
+    }
 
     private fun eraseOff(store: TripStore, id: Long?): Boolean {
         val gone = if (id == null) store.eraseAll() else store.erase(id)

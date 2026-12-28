@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripHindrance
 import com.reau.app.trips.TripMoment
+import com.reau.app.trips.TripNote
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripTotals
 import java.util.Locale
@@ -91,6 +92,13 @@ class TripsScreenTest {
         compose.onAllNodesWithTag("trip")[0].assertTextEquals("14:00 – agora", "12,3 km · 5 min")
         compose.onAllNodesWithTag("trip")[1].assertTextEquals("08:00 – 08:53", "41,7 km · 53 min")
         compose.onAllNodesWithTag("trips_day")[0].assertTextEquals("HOJE", "54,0 km")
+    }
+
+    @Test
+    fun aTripWithANameIsCalledByItWithItsHoursUnderIt() {
+        show(ui(trips = listOf(trip(TODAY, 8, 53, 41_720).copy(note = TripNote("Volta da serra", "Chuva")))))
+        scrollTo("trip")
+        compose.onNodeWithTag("trip").assertTextEquals("Volta da serra", "08:00 – 08:53 · 41,7 km · 53 min")
     }
 
     @Test

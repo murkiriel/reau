@@ -1118,6 +1118,11 @@
     <string name="trip_top">Top speed</string>
     <string name="trip_climb">Climb (approximate)</string>
     <string name="trip_note">The numbers come from the phone’s GPS and may differ a little from the bike’s</string>
+    <string name="trip_naming">Name and note</string>
+    <string name="trip_naming_sub">The name goes along when you share the trip; the note stays only in REau</string>
+    <string name="trip_name">Name</string>
+    <string name="trip_text">Note</string>
+    <string name="trip_naming_failed">The name and the note could not be saved. Try again</string>
     <string name="trip_drawing">Drawing of the path: %1$s, %2$s</string>
     <string name="trip_start">Start</string>
     <string name="trip_end">End</string>

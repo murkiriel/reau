@@ -1079,6 +1079,11 @@
     <string name="trip_top">Velocidad máxima</string>
     <string name="trip_climb">Subida (aproximada)</string>
     <string name="trip_note">Los números vienen del GPS del teléfono y pueden diferir un poco de los de la moto</string>
+    <string name="trip_naming">Nombre y nota</string>
+    <string name="trip_naming_sub">El nombre va incluido cuando compartes el trayecto; la nota se queda solo en REau</string>
+    <string name="trip_name">Nombre</string>
+    <string name="trip_text">Nota</string>
+    <string name="trip_naming_failed">No se pudieron guardar el nombre y la nota. Inténtalo de nuevo</string>
     <string name="trip_drawing">Dibujo del recorrido: %1$s, %2$s</string>
     <string name="trip_start">Inicio</string>
     <string name="trip_end">Fin</string>

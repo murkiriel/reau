@@ -1031,6 +1031,11 @@
     <string name="trip_top">ความเร็วสูงสุด</string>
     <string name="trip_climb">ความสูงที่ไต่ขึ้น (โดยประมาณ)</string>
     <string name="trip_note">ตัวเลขมาจาก GPS ของโทรศัพท์ และอาจต่างจากของมอเตอร์ไซค์เล็กน้อย</string>
+    <string name="trip_naming">ชื่อและโน้ต</string>
+    <string name="trip_naming_sub">ชื่อจะไปด้วยเมื่อคุณแชร์การเดินทาง ส่วนโน้ตจะอยู่ใน REau เท่านั้น</string>
+    <string name="trip_name">ชื่อ</string>
+    <string name="trip_text">โน้ต</string>
+    <string name="trip_naming_failed">บันทึกชื่อและโน้ตไม่ได้ ลองอีกครั้ง</string>
     <string name="trip_drawing">ภาพวาดเส้นทาง: %1$s, %2$s</string>
     <string name="trip_start">จุดเริ่ม</string>
     <string name="trip_end">จุดจบ</string>
