@@ -17,6 +17,8 @@
 #   - uids-dos-apps.txt (`cmd package list packages -U`): de que app é cada uid do batterystats (u0a123 = uid 10123);
 #   - brilho.txt: o ajuste de brilho e o modo (`settings get system screen_brightness` e `screen_brightness_mode`; 1 = automático) e as linhas de brilho do `dumpsys display`
 #     e do `dumpsys power`. É o brilho na hora da coleta, não o da corrida (o da corrida é o tempo por faixa, no batterystats.txt).
+# E o número de camadas do SurfaceFlinger (27/12/2026), no INFO.txt: só a contagem das linhas de `dumpsys SurfaceFlinger --list` (os nomes, que dizem o app e a tela, não
+# são guardados), com o tempo limite próprio de 10 s (REAU_LIMITE_S, se dado); o aparelho que não responda deixa «não lido».
 # Cada uma dessas leituras tem tempo limite (REAU_LIMITE_S, padrão 60 s); a que falha ou passa dele fica registrada no arquivo, e a coleta segue.
 # Nunca `logcat -G` (mudar o tamanho do buffer seria escrever no aparelho): só `-g`, que lê.
 #
@@ -249,6 +251,13 @@ rmdir "$OUT/antigo-lite" 2>/dev/null || true
   no_celular dumpsys activity processes 2>/dev/null | awk -v alvo="$GEARHEAD:projection" '
     /^  \*(APP|PERS)\*/ {dentro = index($0, alvo) > 0}
     dentro && /ProcessRecord\{|[Ff]rozen|[Cc]ached|curAdj|setAdj|procState|importance|[Ss]tartTime|lastActivityTime/ {print}' | head -20 || true
+  echo "--- camadas do SurfaceFlinger (a contagem de dumpsys SurfaceFlinger --list)"
+  camadas=""
+  if lista="$(timeout "${REAU_LIMITE_S:-10}" "$ADB" -s "$SERIAL" shell dumpsys SurfaceFlinger --list 2>/dev/null)" &&
+    [[ "$lista" != *"Can't find service"* && "$lista" != *"Permission Denial"* ]]; then
+    camadas="$(tr -d '\r' <<< "$lista" | awk 'NF {n++} END {print n + 0}')"
+  fi
+  if [ "${camadas:-0}" -gt 0 ]; then echo "camadas: $camadas"; else echo "camadas: não lido"; fi
 } >> "$OUT/INFO.txt" 2>&1
 
 # O espaço das gravações (sessions/ e video/), pelo `left of` que o app escreve ao apagar o mais antigo e pelo tamanho do que veio na cópia. Só lê arquivos já copiados.

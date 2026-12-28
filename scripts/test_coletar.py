@@ -189,6 +189,43 @@ class MemoryAndDeathsTest(unittest.TestCase):
         self.assertFalse([l for l in code if " -G " in f" {l} " or "logcat -c" in l], code)
 
 
+class SurfaceLayersTest(unittest.TestCase):
+    """27/12/2026: the number of SurfaceFlinger's layers goes to INFO.txt, the count only, and a phone that does not answer does not stop the collection."""
+
+    def collected(self, cases="", env=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            log = fake_adb(tmp, ["ABC123"])
+            adb = tmp / "adb"
+            adb.write_text(adb.read_text(encoding="utf-8").replace("echo fake", cases + "echo fake", 1), encoding="utf-8")
+            out = tmp / "saida"
+            full_env = {**os.environ, "ADB": str(adb), "REAU_SAIDA": str(out), **(env or {})}
+            done = subprocess.run(["bash", str(SCRIPT), "ABC123"], env=full_env, capture_output=True, text=True, timeout=60)
+            self.assertEqual(0, done.returncode, done.stderr)
+            info = (out / "INFO.txt").read_text(encoding="utf-8")
+            kept = "".join(p.read_text(encoding="utf-8", errors="replace") for p in out.rglob("*") if p.is_file())
+            lines = [l for l in info.splitlines() if l.startswith("camadas: ")]
+            return lines, kept, log.read_text(encoding="utf-8").splitlines()
+
+    def test_the_layers_are_counted_and_their_names_are_not_kept(self):
+        lines, kept, commands = self.collected(
+            'case "$*" in *"SurfaceFlinger --list") printf "camada-um#1\\r\\ncamada-dois#2\\n\\r\\ncamada-tres#3\\n"; exit 0;; esac\n')
+        self.assertEqual(["camadas: 3"], lines)
+        self.assertIn("-s ABC123 shell dumpsys SurfaceFlinger --list", commands)
+        self.assertNotIn("camada-um", kept)
+
+    def test_a_phone_that_refuses_or_fails_the_command_is_told_as_not_read(self):
+        for answer in ('echo "oops"; exit 1', 'echo "Can\'t find service: SurfaceFlinger"; exit 0',
+                       'echo "Permission Denial: can\'t dump SurfaceFlinger"; exit 0', "exit 0"):
+            with self.subTest(answer):
+                lines, _, _ = self.collected(f'case "$*" in *"SurfaceFlinger --list") {answer};; esac\n')
+                self.assertEqual(["camadas: não lido"], lines)
+
+    def test_a_command_that_hangs_is_cut_at_the_time_limit(self):
+        lines, _, _ = self.collected('case "$*" in *"SurfaceFlinger --list") echo camada; exec sleep 30;; esac\n', env={"REAU_LIMITE_S": "1"})
+        self.assertEqual(["camadas: não lido"], lines)
+
+
 class BatteryAndBrightnessTest(unittest.TestCase):
     """Item 126: the battery use per app since the last charge and the screen brightness are collected, read only, in sistema/."""
 
@@ -268,7 +305,7 @@ class ReadOnlyTest(unittest.TestCase):
             rest = command.removeprefix("-s ABC123 ")
             if rest.startswith("shell dumpsys"):
                 self.assertRegex(rest, r"^shell dumpsys (package \S+|deviceidle whitelist|power|battery|wifi|connectivity|location|meminfo|activity processes"
-                                       r"|activity exit-info \S+|-t 60 batterystats --charged|display)$", command)
+                                       r"|activity exit-info \S+|-t 60 batterystats --charged|display|SurfaceFlinger --list)$", command)
             if rest.startswith("logcat"):
                 self.assertRegex(rest, r"^logcat (-b (all|crash|events|kernel) -d -v threadtime|-b (main|system|crash) -d -v threadtime -m 3|-g)$", command)
 

@@ -1589,3 +1589,13 @@ MUTATIONS_SCRIPTS = [
     ('Item 138 leitor: o dark= do resumo novo tem a última descontada outra vez', REG + 'ler_registro.py',
      'if nao_voltou and int(nao_voltou.group(1)):', 'if False:', ['registro/test_leitor_ressalva_do_resumo.py']),
 ]
+
+# As camadas do SurfaceFlinger no INFO.txt (27/12/2026).
+_CAM = ["test_coletar.py"]
+MUTATIONS_SCRIPTS += [
+    ("051V/coleta: a contagem inclui linhas vazias", COLETA, "awk 'NF {n++} END {print n + 0}'", "awk '{n++} END {print n + 0}'", _CAM),
+    ("051V/coleta: a falha do comando vale como resposta", COLETA, 'shell dumpsys SurfaceFlinger --list 2>/dev/null)" &&\n', 'shell dumpsys SurfaceFlinger --list 2>/dev/null || true)" &&\n', _CAM),
+    ("051V/coleta: a recusa do aparelho é contada como camada", COLETA, '[[ "$lista" != *"Can\'t find service"* && "$lista" != *"Permission Denial"* ]]', "true", _CAM),
+    ("051V/coleta: sem tempo limite nas camadas", COLETA, 'lista="$(timeout "${REAU_LIMITE_S:-10}" "$ADB"', 'lista="$("$ADB"', _CAM),
+    ("051V/coleta: nenhuma camada vira zero e não \"não lido\"", COLETA, '[ "${camadas:-0}" -gt 0 ]', '[ -n "$camadas" ]', _CAM),
+]
