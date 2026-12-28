@@ -2,6 +2,7 @@ package com.reau.app.trips
 
 import com.reau.app.data.ExitReasons
 import com.reau.app.data.PastExit
+import com.reau.app.data.ProcessStateSummary
 import java.io.File
 import java.util.TimeZone
 import org.junit.After
@@ -28,8 +29,8 @@ class TripLogsTest {
     fun tearDown() = TimeZone.setDefault(zone)
 
     /** What Android told of the end of the process before, as REau writes it at its next start. */
-    private fun exit(atMs: Long, reason: Int, importance: Int = 125, said: String? = null) =
-        "[exit] " + ExitReasons.describe(PastExit(atMs, "com.reau.app", 4321, reason, 0, importance, 90_000, 190_000, said, "projecting=yes"))
+    private fun exit(atMs: Long, reason: Int, importance: Int = 125, said: String? = null, state: String? = null) =
+        "[exit] " + ExitReasons.describe(PastExit(atMs, "com.reau.app", 4321, reason, 0, importance, 90_000, 190_000, said, state))
 
     private fun files(log: TripLog) = log.spots.map { it.file }
 
@@ -109,6 +110,20 @@ class TripLogsTest {
         for (reason in listOf(1, 7, 8, 15, 16)) assertEquals("$reason", emptyList<String>(), signs(reason))
         assertEquals("the app was in the background: Desligar had come first", emptyList<String>(), signs(10, importance = 400, said = "[REMOVE TASK] remove task"))
         assertEquals("long after the trip", emptyList<String>(), signs(3, afterMs = 121_000))
+    }
+
+    @Test
+    fun `REau ended after Desligar, still in front of the rider, is no end of the trip's`() {
+        fun signs(reason: Int, projecting: Boolean): List<String> {
+            val look = ProcessStateSummary.Look(projecting, dashUp = projecting, screenOn = true, attempt = 0, batteryPct = 65, charging = false)
+            val state = String(ProcessStateSummary.encode(ProcessStateSummary.State(look, screenOffAtSec = null, screenKnown = true)))
+            val other = MadeUpPhone(tmp.newFolder()).process().turnOn().begin().ride(60)
+            val at = other.nowMs + 20_000
+            return other.pass(600_000).process().say(exit(at, reason, importance = 100, said = "[FORCE STOP] stop com.reau.app due to from pid 1", state)).signs()
+        }
+        for ((reason, trouble) in listOf(4 to "CRASHED", 6 to "CRASHED", 10 to "ENDED")) {
+            assertEquals("$reason", listOf("$trouble 12:01:20") to emptyList<String>(), signs(reason, projecting = true) to signs(reason, projecting = false))
+        }
     }
 
     @Test

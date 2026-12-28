@@ -22138,6 +22138,7 @@ MUTATIONS += [
     ("trajetos registro: o REau desligado vira falta de GPS", _TR + "TripLogLook.kt", " && seen && ", " && ", _TLG),
     ("trajetos registro: a moto parada vira falta de GPS", _TR + "TripLogLook.kt", " && TripStretch.between(from, to) == TripStretch.LOST", "", _TLG),
     ("trajetos registro: a hora do fim do REau é lida em UTC", _TR + "TripLogLook.kt", " - trip.endOffsetMin * 60_000L", "", _TLG),
+    ("trajetos registro: o fim do REau já desligado vira problema", _TR + "TripLogLook.kt", "log.exits.filter { IDLE !in it.text }.forEach", "log.exits.forEach", _TLG),
     ("trajetos registro: o fim que o próprio REau pediu vira problema", _TR + "TripLogLook.kt",
      "SystemClosedRide.decide(reason, importance, line, 0, 0) -> TripTrouble.ENDED\n            else -> null", "else -> TripTrouble.ENDED", _TLG),
     ("trajetos registro: limpar os recentes passa por fim do sistema", _TR + "TripLogLook.kt",
