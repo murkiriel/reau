@@ -115,8 +115,8 @@ class OfflineTest(unittest.TestCase):
         self.assertNotIn("--offline", self.gradle_command("0"))
         self.assertNotIn("--offline", self.gradle_command(""))
 
-    def test_the_baseline_goes_online_and_the_mutations_offline(self):
-        """mutacoes.main: the variable is taken out of the environment of the baseline and put back, as "1", for the mutations."""
+    def test_with_1_all_is_offline_and_after_baseline_leaves_the_baseline_online(self):
+        """mutacoes.main: what the baseline and the mutations find in the variable (run_unit.py adds --offline only for "1")."""
         seen = {}
 
         def preflight(wanted):
@@ -145,7 +145,11 @@ class OfflineTest(unittest.TestCase):
 
         code, got, said = go("1")
         self.assertEqual(0, code)
-        self.assertEqual({"baseline": None, "mutation": "1"}, got)
+        self.assertEqual({"baseline": "1", "mutation": "1"}, got)
+        self.assertIn("Gradle offline", said)
+        code, got, said = go("after-baseline")
+        self.assertEqual({"baseline": "after-baseline", "mutation": "1"}, got)
+        self.assertNotIn("--offline", self.gradle_command("after-baseline"))
         self.assertIn("Tempo médio por mutação", said)
         self.assertIn("Gradle offline", said)
         code, got, said = go(None)

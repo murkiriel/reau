@@ -313,7 +313,7 @@ jobs:
     # perto de 3 604, 34 fatias de 106). Em 04/12/2026 a lista chegou a 4 773: com 34 seriam fatias de 141, e com 44 são de 109, perto das 100 de antes; a folga de 14 min para a partida
     # já é de 11 min, e acaba de vez perto de 4 840 mutações (44 fatias de 110, 10 min de folga): passando disso, mais fatias (em 04/12/2026, com 4 866, já eram fatias de 111 e 9 min de folga: por isso 52, fatias de 94 e 26 min de folga; com 10 % a mais, 5 353 mutações, seriam fatias de 103 e 17 min de folga, e a folga de 14 min só acaba perto de 5 510 mutações, fatias de 106).
     # Em 03/12/2026 cada mutação passou a levar 2 min 35 s no GitHub (antes uns 8 s; local, de 8 a 18 s), e o mesmo dia teve falhas ao resolver o plugin
-    # org.gradle.toolchains.foojay-resolver-convention no Plugin Portal: o Gradle esperava a rede a cada partida. Por isso REAU_GRADLE_OFFLINE=1 (abaixo): a linha de base
+    # org.gradle.toolchains.foojay-resolver-convention no Plugin Portal: o Gradle esperava a rede a cada partida. Por isso REAU_GRADLE_OFFLINE=after-baseline (abaixo; com 1 até a linha de base seria offline): a linha de base
     # (o primeiro Gradle, sem mutação, que baixa tudo) roda online e as mutações rodam com --offline. O resumo de cada fatia traz o tempo médio por mutação, para ver lentidão cedo.
     # Medir a cada execução e ajustar o número de fatias se a lista crescer (o script aceita qualquer N; mudar o 52 aqui, no nome, na matriz, na linha do script e no resumo).
     # (mutacao-mensal.yml roda uma fatia de doze por mês, como rede mais leve, e não depende deste número.)
@@ -365,7 +365,7 @@ jobs:
         shell: bash # com -e e -o pipefail: o código de saída do Python (1 se uma mutação sobrevive) não é engolido pelo tee
         env:
           # A linha de base roda online e as mutações com `gradlew --offline` (ver o comentário do trabalho): sem a espera da rede a cada Gradle.
-          REAU_GRADLE_OFFLINE: "1"
+          REAU_GRADLE_OFFLINE: "after-baseline"
           # O mutacoes.py (run_unit.py) repete o Gradle que falhou só por causa da rede (scripts/dev/gradle_retry.py) e anota cada repetição neste arquivo, que vai para o resumo e para o log guardado.
           REAU_RETRY_LOG: retries.log
         run: python3 scripts/dev/mutacoes.py --fatia ${{ matrix.fatia }}/52 2>&1 | tee mutacoes.log

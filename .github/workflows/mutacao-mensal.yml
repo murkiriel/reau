@@ -86,7 +86,7 @@ jobs:
         shell: bash # com -e e -o pipefail: o código de saída do Python não é engolido pelo tee
         env:
           # Como no qualidade.yml: a linha de base roda online e as mutações com `gradlew --offline`, sem a espera da rede a cada Gradle.
-          REAU_GRADLE_OFFLINE: "1"
+          REAU_GRADLE_OFFLINE: "after-baseline"
           # Cada repetição do Gradle por falha de rede (scripts/dev/gradle_retry.py) é anotada neste arquivo, que vai para o resumo e para o log guardado.
           REAU_RETRY_LOG: retries.log
         run: python3 scripts/dev/mutacoes.py --fatia "$FATIA/12" 2>&1 | tee mutacoes.log

@@ -11482,6 +11482,7 @@ MUTATIONS += [
 
 
 OFFLINE_VAR = "REAU_GRADLE_OFFLINE"
+AFTER_BASELINE = "after-baseline"
 
 
 # 07/12/2026: o download direto. A escolha do APK pelo nome e a validação do endereço (o do projeto, a tag da própria release, https, um nome .apk simples), o que é guardado,
@@ -13123,9 +13124,11 @@ def main(argv):
     back = mutate.recover()
     if back:
         print(f"{back} arquivo(s) deixado(s) mutado(s) por uma execução interrompida foram restaurados", flush=True)
-    # REAU_GRADLE_OFFLINE=1 means "offline after the baseline": the baseline run (the first Gradle, with nothing mutated) goes online and downloads what it needs;
-    # the mutations then run with --offline (run_unit.py), with no wait on the network at each Gradle start (03/12/2026: 2 min 35 s a mutation on GitHub).
-    offline = mutate.ENV.pop(OFFLINE_VAR, "") == "1"
+    # REAU_GRADLE_OFFLINE=1: offline from the first Gradle. "after-baseline" (the GitHub workflows, whose cache may be cold): the baseline run (the first Gradle, with nothing
+    # mutated) goes online and downloads what it needs, and the mutations then run with --offline (run_unit.py), with no wait on the network at each Gradle start
+    # (03/12/2026: 2 min 35 s a mutation on GitHub).
+    asked = mutate.ENV.get(OFFLINE_VAR, "")
+    offline = asked in ("1", AFTER_BASELINE)
     if not preflight(wanted):
         return 3
     if offline:
