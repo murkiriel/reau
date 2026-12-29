@@ -16,12 +16,16 @@ internal class TripsBack(val added: Int, val had: Int, val lacking: Boolean)
  * is called before each trip, and throws when there is no room for more, or when nobody waits for it.
  */
 internal class TripCopy(private val store: TripStore, private val goOn: () -> Unit = {}) {
-    /** Writes all the trips to [out], and is done with it; how many they are. */
+    /**
+     * Writes all the trips to [out], and is done with it; how many they are. It may take minutes, and the rider may cut a trip meanwhile: its second part is a trip that was not there, so the list is read until it has
+     * no new one, or that part would be in no copy.
+     */
     fun write(out: OutputStream): Int {
-        val trips = store.entries()
+        val written = HashSet<Long>()
         ZipOutputStream(out).use { zip ->
-            for (trip in trips) {
+            for (trip in generateSequence { store.entries().filter { it.id !in written }.ifEmpty { null } }.flatten()) {
                 goOn()
+                written += trip.id
                 // Before its trip, so that a copy that ends in the middle has no trip whose name is lacking.
                 if (!trip.note.isEmpty) {
                     zip.putNextEntry(ZipEntry("${trip.id}$NOTE"))
@@ -31,7 +35,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                 store.fileOf(trip.id).inputStream().use { it.copyTo(zip) }
             }
         }
-        return trips.size
+        return written.size
     }
 
     /**
