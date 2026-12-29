@@ -19,7 +19,7 @@ import kotlin.math.sin
  * The eye goes slowly around it, from one side of [middle] to the other, as near all the way ([TripOrbit]). [taller] says how many times as high the road is drawn, null when it is as it is.
  */
 internal class TripFilmSolid(private val solid: TripSolid, private val heights: TripHeights, middle: TripView, val taller: String?) {
-    private val plot = TripPlot(solid)
+    private val plot = TripPlot(solid.nodes)
     private var corner = TripSpot(0f, 0f)
     private var sized: TripSpot? = null
     private var lens: TripLens? = null

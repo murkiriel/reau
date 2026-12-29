@@ -48,7 +48,7 @@ class TripLensTest {
 
     @Test
     fun `the whole path fits at any turn and tilt`() {
-        val plot = TripPlot(solid)
+        val plot = TripPlot(solid.nodes)
         for (yaw in 0..350 step 10) for (pitch in listOf(15f, 35f, 75f)) {
             plot.seen(lens(TripView(yaw = yaw.toFloat(), pitch = pitch)))
             for (i in 0 until solid.nodes.size) {
@@ -67,7 +67,7 @@ class TripLensTest {
 
     @Test
     fun `the pieces are drawn from the farthest to the nearest, whatever the turn`() {
-        val plot = TripPlot(solid)
+        val plot = TripPlot(solid.nodes)
         for (yaw in listOf(0f, 90f, 200f)) {
             val lens = lens(TripView(yaw = yaw))
             plot.seen(lens)

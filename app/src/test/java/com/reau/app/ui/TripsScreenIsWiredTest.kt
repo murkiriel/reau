@@ -332,13 +332,28 @@ class TripsScreenIsWiredTest {
         assertEquals("only the fingers", 2, Regex("""viewer\.view = viewer\.view\.""").findAll(drawing).count())
         assertFalse("no animation at all", "animate" in drawing || "LaunchedEffect" in drawing)
         assertTrue("if (now == null || seen != viewer.view) {" in drawing)
-        assertTrue("in the light theme the line is no string of beads", "(wide + EDGE * 2).toPx(), if (ahead) StrokeCap.Round else StrokeCap.Butt)" in drawing)
+        assertTrue("in the light theme the line is no string of beads", "(wide + EDGE * 2).toPx(), if (ahead) end() else StrokeCap.Butt)" in drawing)
         assertFalse("and a finger makes nothing again but the view", "viewer.view" in drawing.substringAfter("drawWithCache {").substringBefore("onDrawBehind {"))
         assertEquals("the moment is asked for while drawing", 1, Regex("""player\.scene\(""").findAll(drawing.substringAfter("onDrawBehind {")).count())
-        assertTrue("if (grip == TripGrip.TURN || grip == TripGrip.PINCH) event.changes.forEach { it.consume() }" in drawing)
+        assertTrue("val holds = grip == TripGrip.TURN || grip == TripGrip.PINCH\n" in drawing)
+        assertTrue("if (holds) event.changes.forEach { it.consume() }" in drawing)
         assertEquals("the button is the other way back", 1, Regex("""viewer\.view = TripView\(\)""").findAll(source("ui/TripStage.kt")).count())
     }
 
+
+    @Test
+    fun `in three dimensions what moves is drawn the quick way with few nodes, and at rest it is drawn whole again`() {
+        val drawing = source("ui/TripSolidDrawing.kt")
+        assertTrue("val quick = viewer.moving || player.gliding\n" in drawing)
+        assertTrue("val pen = if (quick) light else whole\n" in drawing)
+        assertTrue("val light = if (solid.few === solid.nodes) whole else SolidPen(ink, TripPlot(solid.few))\n" in drawing)
+        assertTrue("with(pen) { path(bike, quick) }" in drawing)
+        assertTrue("a finger that holds the drawing moves it", "if (holds) viewer.moving = true\n" in drawing)
+        assertTrue("and lets it go at the end of the gesture", "viewer.moved {\n            while (true) {" in drawing)
+        assertTrue("its picture is kept, and the page scrolls over it", "graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {" in drawing)
+        assertTrue("one path of curtain for each strength", "drawPath(curtainAhead, ink.path, CURTAIN_AHEAD)\n            drawPath(curtain, ink.path, CURTAIN)\n" in drawing)
+        assertTrue("fun end() = if (quick) StrokeCap.Square else StrokeCap.Round" in drawing)
+    }
 
     @Test
     fun `the main screen has the card of the one trip over the shortcuts' name, read off the main thread, with its place held meanwhile`() {

@@ -23,6 +23,18 @@ internal class TripViewer(solid: Boolean = false, view: TripView = TripView(), p
         private set
     var view by mutableStateOf(view)
 
+    /** A finger is turning the drawing, or bringing it near: it is drawn the quick way ([TripSolidDrawing]). */
+    var moving by mutableStateOf(false)
+
+    /** Fingers may move it while [gestures] goes on. However that ends, none does afterwards. */
+    inline fun moved(gestures: () -> Unit) {
+        try {
+            gestures()
+        } finally {
+            moving = false
+        }
+    }
+
     /** Whether the rider has chosen on this page: what was kept, read off the main thread, comes too late to change it. */
     private var chosen = false
 

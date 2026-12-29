@@ -6,6 +6,7 @@ import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -78,6 +79,28 @@ class TripSolidTest {
         assertTrue("${nodes.size}", nodes.size > 60)
         for (i in 1 until nodes.size) assertTrue(hypot(nodes.east[i] - nodes.east[i - 1], nodes.north[i] - nodes.north[i - 1]) < 216_000 / 8)
         assertEquals(200.0 * solid.taller, (solid.highest() - solid.lowest()).toDouble(), 10.0 * solid.taller)
+    }
+
+    @Test
+    fun `while it moves a road of many nodes is drawn with few of them, the same ends and nothing across what is hidden`() {
+        val points = (0..6_000).map { s -> point(s, s * 8.0, 300.0 + s % 500, east = 900 * kotlin.math.sin(s / 40.0)) }
+        val cut = setOf(3_000_000)
+        val solid = TripSolid.of(points, TripShape.of(points)!!, TripHeights.of(points)!!, cut)!!
+        val all = solid.nodes
+        val few = solid.few
+        assertTrue("${all.size}", all.size > TripSolid.MOVING_NODES)
+        assertTrue("${few.size}", few.size in 40..TripSolid.MOVING_NODES)
+        assertEquals(all.times.first() to all.times.last(), few.times.first() to few.times.last())
+        fun TripNodes.hidden() = ribs.indices.filter { ribs[it] == TripRib.CUT }.map { times[it] to times[it + 1] }
+        assertEquals("the same piece is left out", all.hidden(), few.hidden())
+        assertEquals(1, few.hidden().size)
+        assertTrue("only nodes of the whole one", few.times.all { it in all.times })
+    }
+
+    @Test
+    fun `a road of few nodes has no other drawing for when it moves`() {
+        val solid = solid(ride(600) { 100.0 })
+        assertSame(solid.nodes, solid.few)
     }
 
     @Test
