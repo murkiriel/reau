@@ -162,7 +162,8 @@ private class SolidPen(private val ink: TripInk, private val plot: TripPlot, rid
     /** A piece of the line as the flat drawing has it: with its edge where the theme asks for one, and of what is ahead the edge alone there. */
     private fun DrawScope.line(a: Offset, b: Offset, ahead: Boolean, wide: Dp) {
         val edge = if (ahead) faintEdge else ink.edge
-        edge?.let { drawLine(it, a, b, (wide + EDGE * 2).toPx(), StrokeCap.Round) }
+        // The edge under the line ends flat: round, that of each piece would be a ring over the end of the one before, and the line a string of beads.
+        edge?.let { drawLine(it, a, b, (wide + EDGE * 2).toPx(), if (ahead) StrokeCap.Round else StrokeCap.Butt) }
         if (edge == null || !ahead) drawLine(if (ahead) faintPath else ink.path, a, b, wide.toPx(), StrokeCap.Round)
     }
 }

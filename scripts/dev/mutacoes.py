@@ -22810,6 +22810,7 @@ MUTATIONS += [
     ("trajetos 3D: o que foi guardado desfaz o toque", _TVU, "if (!chosen) solid = three", "solid = three", _TRVR),
     ("trajetos 3D: a escolha não vai para o arquivo", _TR + "TripChoices.kt", "if (value) runCatching { file.createNewFile() } else file.vanish()", "if (!value) file.vanish()", _TRVR),
     ("trajetos 3D: o replay calcula a cena toda a cada quadro", _TSD, "if (now == null || seen != viewer.view) {", "if (now == null || seen != viewer.view || true) {", _TRJ),
+    ("trajetos 3D: no tema claro a linha vira um colar de contas", _TSD, "if (ahead) StrokeCap.Round else StrokeCap.Butt", "StrokeCap.Round", _TRJ),
     ("trajetos 3D: o dedo refaz a cena toda", _TSD, "var seen: TripView? = null", "var seen: TripView? = viewer.view", _TRJ),
     ("trajetos 3D: o toque de girar não é tomado da página", _TSD, "event.changes.forEach { it.consume() }", "Unit", _TRJ),
 ]
