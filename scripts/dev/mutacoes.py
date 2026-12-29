@@ -22170,7 +22170,7 @@ MUTATIONS += [
     ("trajetos apagar: a página não espera o gravador", _TR + "TripThread.kt",
      "return runCatching { done.get(END_MS, TimeUnit.MILLISECONDS) }.getOrDefault(false)", "return true", _TCL),
     ("trajetos apagar: a página mexe no arquivo do gravador", _TR + "TripWatch.kt", "runs?.run?.erase(id) ?: eraseOff(store(context), id)", "eraseOff(store(context), id)", _TCO),
-    ("trajetos apagar: sair da tela na hora desiste de apagar", _TR + "TripWatch.kt", "withContext(Dispatchers.IO + NonCancellable) { runs?.run?.erase(id)", "withContext(Dispatchers.IO) { runs?.run?.erase(id)", _TCO),
+    ("trajetos apagar: sair da tela na hora desiste de apagar", _TR + "TripWatch.kt", "withContext(Dispatchers.IO + NonCancellable) {\n        val gone", "withContext(Dispatchers.IO) {\n        val gone", _TCO),
     ("trajetos apagar: a lista não sabe que mudou", _TR + "TripWatch.kt",
      "        val gone = if (id == null) store.eraseAll() else store.erase(id)\n        told.update { it.copy(changes = it.changes + 1) }\n",
      "        val gone = if (id == null) store.eraseAll() else store.erase(id)\n", _TCO),
@@ -22252,7 +22252,7 @@ MUTATIONS += [
      "                phoneLocation = managerOf(context)?.isLocationEnabled != false,\n", "", _TCA),
     ("trajetos celular: o sinal do piloto vem no outro relógio", _TR + "TripPhone.kt", "?.let { sinceStartMs() - (MonotonicClock.nowMs() - it) }", "", _TCA),
     ("trajetos celular: olhar o sinal do piloto conta como um sinal", _TR + "TripPhone.kt", "PodRiderSigns.shared.look(onCall = false)", "PodRiderSigns.shared.look(onCall = true)", _TCA),
-    ("trajetos observador: cada tela abre a sua lista de arquivos", _TR + "TripWatch.kt", "::offsetOf).also { kept = it }", "::offsetOf)", _TCO),
+    ("trajetos observador: cada tela abre a sua lista de arquivos", _TR + "TripWatch.kt", "::offsetOf).also {\n        kept = it\n", "::offsetOf).also {\n", _TCO),
 ]
 
 # O registro de um trajeto: achado pelos horários, sem que um saiba do outro, e o que nele pode merecer atenção.
@@ -22496,6 +22496,49 @@ MUTATIONS += [
      "        val done = runCatching { step(store(context)) }.getOrDefault(false)\n", _TCO),
     ("trajetos nome: com nome, as horas somem da lista", _TRI + "TripsPage.kt", "sub = \"$hours · $said\"", "sub = said", _TRJ),
     ("trajetos nome: não dizer que não salvou", _TRI + "TripScreen.kt", "if (!TripWatch.change(context, step)) snackbar.showSnackbar(failed)", "if (TripWatch.change(context, step)) snackbar.currentSnackbarData?.dismiss()", _TRJ),
+]
+
+# Trajetos: a imagem e o arquivo que saem do REau, só com o toque do piloto e com as pontas escondidas a menos que ele diga o contrário.
+_TRK = ["TripCardTest"]
+_TRE = ["TripExportTest"]
+_TRP = ["TripPostTest"]
+MUTATIONS += [
+    ("trajetos imagem: as pontas escondidas ganham marca", _TRI + "TripCard.kt", "        if (words.hidden == null) {\n            brush.mark(", "        if (words.name.isNotEmpty()) {\n            brush.mark(", _TRK),
+    ("trajetos imagem: a legenda fala de um início que não aparece", _TRI + "TripCard.kt", ".takeIf { words.hidden == null }.orEmpty()", "", _TRK),
+    ("trajetos imagem: não diz que as pontas estão escondidas", _TRI + "TripCard.kt",
+     "words.hidden?.let { lines(brush, it, TripType.LABEL, room) }.orEmpty()", "words.hidden?.let { lines(brush, it, TripType.LABEL, room).drop(2) }.orEmpty()", _TRK),
+    ("trajetos imagem: uma fileira de números cobre a outra", _TRI + "TripCard.kt", "y -= high + TripType.NUMBER.size * LINE + GAP", "y -= high + GAP", _TRK),
+    ("trajetos imagem: o nome comprido passa da borda", _TRI + "TripCard.kt", "        if (brush.width(rest, type) > wide) {\n", "        if (brush.width(rest, type) > wide * 3) {\n", _TRK),
+    ("trajetos imagem: o que não coube some sem aviso", _TRI + "TripCard.kt", "rest = \"${rest.take(at).trimEnd()}…\"", "rest = rest.take(at).trimEnd()", _TRK),
+    ("trajetos imagem: um emoji é cortado ao meio", _TRI + "TripCard.kt", "BreakIterator.getCharacterInstance(locale)) { brush.width(\"${it.trimEnd()}…\", type) <= wide } ?: 0",
+     "BreakIterator.getCharacterInstance(locale)) { brush.width(\"${it.trimEnd()}…\", type) <= wide }?.minus(1) ?: 0", _TRK),
+    ("trajetos imagem: a escala não mede o que diz", _TRI + "TripCard.kt", "(bar.meters * frame.pxPerMetre).toFloat()", "(bar.meters * frame.pxPerMetre * 1.1).toFloat()", _TRK),
+    ("trajetos imagem: a segunda linha da legenda encosta na borda", _TRI + "TripCard.kt", "while (legend.rows(frame) > rows) {", "while (legend.rows(frame) > rows + 1) {", _TRK),
+    ("trajetos enviar: o fim de um trajeto aparece no outro", _TR + "TripExport.kt", "oldest.flatMap { trip ->", "oldest.take(1).flatMap { trip ->", _TRE),
+    ("trajetos enviar: o ponto fora do tempo conta como o fim", _TR + "TripHiding.kt", "return points.filter(sum::add).let {", "return points.onEach { sum.add(it) }.let {", _TRE),
+    ("trajetos enviar: a observação vai junto", _TR + "TripSent.kt", "TripSent(trip.id, trip.note.name, seen,", "TripSent(trip.id, trip.note.name + trip.note.text, seen,", _TRE + _TRL),
+    ("trajetos enviar: o nome diz quando ele começou", _TR + "TripSent.kt", "val startMs: Long get() = id + seen.first.tMs", "val startMs: Long get() = id", _TRE),
+    ("trajetos enviar: a hora é a do fuso da saída", _TR + "TripSent.kt", "TripSent(trip.id, trip.note.name, seen, offsetAt(seen.first), offsetAt(seen.last))", "TripSent(trip.id, trip.note.name, seen, trip.startOffsetMin, trip.startOffsetMin)", _TRE),
+    ("trajetos enviar: o arquivo sai cortado no fim", _TR + "TripExport.kt", "        text.flush()\n", "", _TRE),
+    ("trajetos enviar: sem nada para ver sai um arquivo vazio", _TR + "TripExport.kt", "days.takeIf { it.isNotEmpty() }?.let {", "days.ifEmpty { listOf(\"\") }.let {", _TRE),
+    ("trajetos enviar: o que ficou de fora não é contado", _TR + "TripExport.kt", "Written(days, trips.size - days.size)", "Written(days, 0)", _TRE),
+    ("trajetos enviar: segue lendo anos de trajetos depois que a página fechou", _TR + "TripExport.kt", "        alive()\n", "", _TRE),
+    ("trajetos enviar: a cópia de uma hora atrás fica", _TR + "TripPost.kt", "!in -AHEAD_MS..<KEEP_MS }", "!in -AHEAD_MS..<KEEP_MS * 2 }", _TRP),
+    ("trajetos enviar: a cópia de um relógio errado fica para sempre", _TR + "TripPost.kt", "now - it.lastModified() !in -AHEAD_MS..<KEEP_MS }", "now - it.lastModified() >= KEEP_MS }", _TRP),
+    ("trajetos enviar: a cópia pela metade fica no celular", _TR + "TripPost.kt", "        if (file == null) own.deleteRecursively()\n", "", _TRP),
+    ("trajetos enviar: um arquivo qualquer do celular é achado", _TR + "TripPost.kt", "it.isFile && it.parentFile?.parentFile == dir", "it.isFile", _TRP),
+    ("trajetos enviar: a cópia tem a data no caminho", _TR + "TripPost.kt", "UUID.randomUUID().toString()", "clock().toString()", _TRP),
+    ("trajetos enviar: apagar o trajeto deixa a cópia", _TR + "TripWatch.kt", "TripPost.of(context).tidy(all = true) && gone", "gone", _TCO),
+    ("trajetos enviar: as cópias do REau anterior nunca saem", _TR + "TripWatch.kt", "        TripPost.tidyLater(context, afterMs = 0)\n", "", _TCO),
+    ("trajetos enviar: a página abre sem esconder nada", _TRI + "TripShareScreen.kt", "private const val HIDING = 2", "private const val HIDING = 0", _TRJ),
+    ("trajetos enviar: a imagem de outra distância ainda pode ir", _TRI + "TripShareScreen.kt", "var made by remember(*keys) {", "var made by remember {", _TRJ),
+    ("trajetos enviar: o GPX sai com as pontas", _TRI + "TripShareScreen.kt", "TripExport(store, meters, alive)", "TripExport(store, 0, alive)", _TRJ),
+    ("trajetos enviar: o botão da imagem vale antes de ela existir", _TRI + "TripSharePage.kt", "ready = ui.picture != null && !ui.nothing && !ui.busy", "ready = !ui.nothing && !ui.busy", _TRJ),
+    ("trajetos enviar: o que está sendo gravado vai com o lugar de agora no fim", _TRI + "TripScreen.kt", "} else if (sharing && !current) {", "} else if (sharing) {", _TRJ),
+    ("trajetos enviar: salvar por cima deixa o fim do arquivo de antes", _TRI + "TripOut.kt", "private const val ANEW = \"wt\"", "private const val ANEW = \"w\"", _TRJ),
+    ("trajetos enviar: o outro app pode escrever no arquivo", _TRI + "TripOut.kt", ".addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)", ".addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)", _TRL),
+    ("trajetos enviar: a versão publicada ganha a pasta", "app/src/main/res/xml/file_paths.xml", "</paths>", "    <cache-path name=\"trips\" path=\"trips/\" />\n</paths>", _TRL),
+    ("trajetos enviar: outro app alcança o cache inteiro", "app/src/debug/res/xml/file_paths.xml", "path=\"trips/\"", "path=\".\"", _TRL),
 ]
 
 if __name__ == "__main__":

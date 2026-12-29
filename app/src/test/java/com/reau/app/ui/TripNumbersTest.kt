@@ -51,6 +51,13 @@ class TripNumbersTest {
     }
 
     @Test
+    fun `what is near a place is picked from four round distances of the rider's unit`() {
+        assertEquals(listOf(200 to "200 m", 500 to "500 m", 1_000 to "1 km", 2_000 to "2 km"), km.nearby)
+        assertEquals(listOf(161 to "0.1 mi", 483 to "0.3 mi", 805 to "0.5 mi", 1_609 to "1 mi"), mi.nearby)
+        assertEquals("0,3 mi", TripNumbers(miles = true, brazil).nearby[1].second)
+    }
+
+    @Test
     fun `a height in metres or in feet`() {
         assertEquals("320 m", km.height(320))
         assertEquals("1.250 m", km.height(1_250))

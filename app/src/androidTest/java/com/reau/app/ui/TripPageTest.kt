@@ -56,7 +56,8 @@ class TripPageTest {
 
     private fun show(first: TripUi) {
         ui = first
-        compose.setContent { TripPage(ui, TripActions({ done += "back" }, { done += "erase" }, { done += "log ${it.at}" }, { done += "name ${it.name}, note ${it.text}" }), player = player) }
+        val actions = TripActions({ done += "back" }, { done += "erase" }, { done += "log ${it.at}" }, { done += "name ${it.name}, note ${it.text}" }, { done += "share" })
+        compose.setContent { TripPage(ui, actions, player = player) }
     }
 
     @Test
@@ -166,6 +167,21 @@ class TripPageTest {
         compose.onNodeWithTag("trip_naming").performScrollTo().assertTextEquals("Nome e observação", "Chuva na descida")
         compose.onNodeWithTag("trip_page_name").performScrollTo().assertTextEquals("Volta da serra")
         compose.onNodeWithTag("trip_hours").assertTextEquals("08:12 – 09:05")
+    }
+
+    @Test
+    fun aTripThatIsOverCanBeShared() {
+        show(ui)
+        compose.onNodeWithTag("trip_share_top").assertContentDescriptionEquals("Compartilhar ou salvar").performClick()
+        compose.onNodeWithTag("trip_share").performScrollTo().assertTextEquals("Compartilhar ou salvar", "Como imagem ou como arquivo GPX").performClick()
+        assertEquals(listOf("share", "share"), done)
+        ui = ui(trip, TripPath(TripShape.of(path())), current = true)
+        compose.onNodeWithTag("trip_share_top").assertDoesNotExist()
+        compose.onNodeWithTag("trip_share").assertDoesNotExist()
+        compose.onNodeWithTag("trip_share_later").performScrollTo().assertTextEquals("Compartilhar ou salvar", "Disponível quando este trajeto terminar")
+        ui = ui(trip, TripPath(null))
+        compose.onNodeWithTag("trip_share_top").assertDoesNotExist()
+        compose.onNodeWithTag("trip_share").assertDoesNotExist()
     }
 
     @Test

@@ -103,7 +103,7 @@ class TripsScreenIsWiredTest {
         val one = source("ui/TripScreen.kt")
         assertTrue("not at each ten seconds of the one being recorded", "produceState<TripLog?>(null, trip.id) { value = TripWatch.logOf(context, trip) }" in one)
         assertTrue("LogViewerScreen(null, { part = null }, spot, onShareLogs)" in one)
-        assertTrue("TripActions(onBack, onErase, onOpenLog = { part = it }," in one && "            scroll, player, snackbar,\n" in one)
+        assertTrue("onBack, onErase, onOpenLog = { part = it }," in one && "            scroll, player, snackbar,\n" in one)
         val kept = one.substringAfter("val path by").substringBefore("if (spot != null) {")
         assertTrue("both outlive the part of the log", "val log by" in kept && "val scroll = rememberScrollState()" in kept)
         assertTrue("so does where the replay is, and it outlives REau put aside too", "val player = rememberSaveable(trip.id, saver = TripPlayer.Saver) { TripPlayer() }" in kept)
@@ -156,12 +156,47 @@ class TripsScreenIsWiredTest {
         assertTrue("nor does the phone put REau aside", "var name by rememberSaveable { mutableStateOf(note.name) }" in naming && "var text by rememberSaveable { mutableStateOf(note.text) }" in naming)
         assertTrue("a touch there counts for the lock mode", "modifier = Modifier.countsAsTouch()," in naming)
         val one = source("ui/TripScreen.kt")
-        assertTrue("onNote = { note -> change(unnamed) { it.notes.write(trip.id, note) } })" in one && "val unnamed = stringResource(R.string.trip_naming_failed)" in one)
+        assertTrue("onNote = { note -> change(unnamed) { it.notes.write(trip.id, note) } },\n" in one && "val unnamed = stringResource(R.string.trip_naming_failed)" in one)
         assertTrue("if (!TripWatch.change(context, step)) snackbar.showSnackbar(failed)" in one)
         val change = source("trips/TripWatch.kt").substringAfter("suspend fun change(").substringBefore("\n    }\n")
         assertTrue(change, "withContext(Dispatchers.IO + NonCancellable) {" in change && "told.update { it.copy(changes = it.changes + 1) }" in change)
         val page = source("ui/TripPage.kt")
-        assertTrue("SettingsGroup(null, null, listOf { TripNamingRow(ui.trip.note, actions.onNote) })" in page && "TripHead(ui.trip.note.name, hours)" in page)
+        assertTrue("add { TripNamingRow(ui.trip.note, actions.onNote) }" in page && "TripHead(ui.trip.note.name, hours)" in page)
+    }
+
+    @Test
+    fun `a trip that is over, and that can be drawn, has the button that shares it at the top of its page and again further down`() {
+        val page = source("ui/TripPage.kt")
+        assertTrue("val seen = ui.path?.shape != null" in page)
+        assertEquals(listOf("if (seen && !ui.current) ShareButton(actions.onShare)", "if (seen) add { ShareRow(ui.current, actions.onShare) }"), lines("ui/TripPage.kt", "actions.onShare"))
+        val row = page.substringAfter("private fun ShareRow(").substringBefore("\n}\n")
+        assertTrue("the one being recorded says that it has to be over", "if (current) {\n        ButtonRow(title, stringResource(R.string.trip_share_later), \"trip_share_later\", null)\n    } else {\n        NavRow(title, onShare," in row)
+        val one = source("ui/TripScreen.kt")
+        assertTrue("onShare = { sharing = true }," in one && "var sharing by rememberSaveable(trip.id) { mutableStateOf(false) }" in one)
+        assertTrue("nor does one that goes on being recorded stay on that page", "} else if (sharing && !current) {\n        TripShareScreen(trip, numbers, store) { sharing = false }\n" in one)
+    }
+
+    @Test
+    fun `nothing is shared nor saved but at its button, with the ends hidden unless the rider says so, and as the page shows it`() {
+        val screen = source("ui/TripShareScreen.kt")
+        assertEquals("each time the page is opened", listOf("var hiding by rememberSaveable { mutableIntStateOf(HIDING) }", "private const val HIDING = 2"), lines("ui/TripShareScreen.kt", "HIDING"))
+        assertTrue("val meters = if (hiding == 0) 0 else numbers.nearby[hiding - 1].first" in screen)
+        assertTrue("the picture and the file hide the same", "TripHiding(TripHiding.endsOf(it.points), meters)" in screen && "TripExport(store, meters, alive).write(listOf(trip), bytes).fileName" in screen)
+        assertEquals("only at a tap", listOf("onSend = { out.send(writing(it)) }, onSave = { out.save(writing(it)) }"), Regex("onSend = .*?\\{ out\\.save\\(writing\\(it\\)\\) \\}|LaunchedEffect[^\n]*out\\.").findAll(screen).map { it.value }.toList())
+        assertEquals(2, Regex("""\bout\.(send|save)\(""").findAll(screen).count())
+        assertTrue("what was made with another distance is there no more", "var made by remember(*keys) { mutableStateOf<T?>(null) }\n    LaunchedEffect(*keys) { made = withContext(Dispatchers.IO) { make() } }" in screen)
+        assertTrue("rememberMade(trip, meters) { TripMade(" in screen && "return rememberMade(sent, numbers, speeds, locale) {" in screen)
+        assertTrue("and the picture says that the ends are hidden", "rememberPicture(seen.sent, seen.shape, numbers, speeds, hidden = meters > 0)" in screen)
+        val page = source("ui/TripSharePage.kt")
+        assertTrue("it is said each time what the path may give away", "{ Said(R.string.trip_share_warning, \"trip_share_warning\", StatusKind.CONNECTING.textColor()) }," in page)
+        assertTrue("with no picture there is nothing to send", "OutRow(TripFile.PICTURE, ready = ui.picture != null && !ui.nothing && !ui.busy, actions)" in page)
+        assertTrue("OutRow(TripFile.GPX, ready = !ui.nothing && !ui.busy, actions, stringResource(R.string.trip_gpx_sub))" in page)
+        assertEquals("the buttons' own", listOf("enabled = ready) { actions.onSend(file) }", "enabled = ready) { actions.onSave(file) }"), Regex("""enabled = \w+\) \{ actions\.on\w+\(file\) \}|actions\.on(Send|Save)\((?!file)""").findAll(page).map { it.value }.toList())
+        val out = source("ui/TripOut.kt")
+        assertTrue("one at a time", "        if (busy) return\n        busy = true\n" in out && "            } finally {\n                busy = false\n" in out)
+        assertTrue("one that nobody waits for any more is written no further", "writing(out) { ensureActive() }" in out)
+        assertTrue("over a file that was there nothing of it is left", "private const val ANEW = \"wt\"" in out)
+        assertTrue("what is saved is whole even when the page is left", "withContext(Dispatchers.IO + NonCancellable) {" in out && "if (begun && !whole) runCatching {" in out)
     }
 
     @Test

@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -32,7 +35,10 @@ import com.reau.app.trips.TripLog
 import com.reau.app.trips.TripNote
 import com.reau.app.trips.TripReading
 import com.reau.app.trips.TripShape
+import com.reau.app.ui.components.ButtonRow
 import com.reau.app.ui.components.GroupLabel
+import com.reau.app.ui.components.MsIcon
+import com.reau.app.ui.components.NavRow
 import com.reau.app.ui.components.REauTopBar
 import com.reau.app.ui.components.SettingsGroup
 import com.reau.app.ui.components.StatusKind
@@ -61,6 +67,7 @@ internal class TripActions(
     val onErase: () -> Unit = {},
     val onOpenLog: (LogFiles.Spot) -> Unit = {},
     val onNote: (TripNote) -> Unit = {},
+    val onShare: () -> Unit = {},
 )
 
 /**
@@ -74,7 +81,10 @@ internal fun TripPage(
 ) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
-            REauTopBar(tripDay(TripDays.dayOf(ui.trip.id, ui.trip.startOffsetMin), ui.today), actions.onBack, titleTag = "trip_title")
+            val seen = ui.path?.shape != null
+            REauTopBar(tripDay(TripDays.dayOf(ui.trip.id, ui.trip.startOffsetMin), ui.today), actions.onBack, titleTag = "trip_title") {
+                if (seen && !ui.current) ShareButton(actions.onShare)
+            }
             val path = ui.path ?: return@Column
             path.ride?.let { TripPlaying(player, it.replay) }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
@@ -98,13 +108,35 @@ internal fun TripPage(
                         }
                     }
                     if (!beside && ui.trip.readable) FiguresGroup(ui)
-                    SettingsGroup(null, null, listOf { TripNamingRow(ui.trip.note, actions.onNote) })
+                    SettingsGroup(null, null, buildList<@Composable () -> Unit> {
+                        add { TripNamingRow(ui.trip.note, actions.onNote) }
+                        if (seen) add { ShareRow(ui.current, actions.onShare) }
+                    })
                     if (ui.trip.readable) TripLogGroup(ui.log, actions.onOpenLog)
                     SettingsGroup(null, null, listOf { TripEraseRow(TripErasing.ONE, actions.onErase) })
                 }
                 TripSnackbar(snackbar)
             }
         }
+    }
+}
+
+/** Always in sight, at the top of the page. */
+@Composable
+private fun ShareButton(onShare: () -> Unit) {
+    IconButton(onShare, Modifier.size(48.dp).testTag("trip_share_top")) {
+        MsIcon(R.drawable.ic_ms_share, 24.dp, LocalContentColor.current, description = stringResource(R.string.trip_share))
+    }
+}
+
+/** The same with what it does; the trip being recorded ([current]) has to be over first, or it would go with where the rider is now at its end. */
+@Composable
+private fun ShareRow(current: Boolean, onShare: () -> Unit) {
+    val title = stringResource(R.string.trip_share)
+    if (current) {
+        ButtonRow(title, stringResource(R.string.trip_share_later), "trip_share_later", null)
+    } else {
+        NavRow(title, onShare, "trip_share", stringResource(R.string.trip_share_sub))
     }
 }
 

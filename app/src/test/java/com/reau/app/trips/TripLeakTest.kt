@@ -4,10 +4,13 @@ import com.reau.app.data.AppFolders
 import com.reau.app.data.CrashRecorder
 import com.reau.app.data.LogFiles
 import com.reau.app.data.RideDiagnostics
+import com.reau.app.ui.TripCard
+import com.reau.app.ui.TripCardWords
 import com.reau.app.ui.TripNumbers
 import com.reau.app.ui.TripPath
 import com.reau.app.ui.TripPlayer
 import com.reau.app.ui.TripRide
+import com.reau.app.ui.TripShareUi
 import com.reau.app.ui.TripUi
 import com.reau.app.ui.TripsUi
 import com.reau.app.ui.tripFigures
@@ -35,6 +38,9 @@ class TripLeakTest {
     private lateinit var diag: File
     private lateinit var rig: TripRig
 
+    /** Where the files that the rider hands to another app wait. */
+    private val post by lazy { TripPost(File(tmp.root, "cache/${TripPost.FOLDER}")) }
+
     @Before
     fun setUp() {
         diag = tmp.newFolder("files", "diag")
@@ -46,7 +52,7 @@ class TripLeakTest {
     @After
     fun tearDown() = RideDiagnostics.testOnlyReset()
 
-    /** A day with everything in it: two trips, a pause, a tunnel, each thing that gets in the way, a disk that fails, trips erased, and all of what the recorder says written to the real log. */
+    /** A day with everything in it: two trips, a pause, a tunnel, each thing that gets in the way, a disk that fails, trips erased, one file handed to another app, and all of what the recorder says written to the real log. */
     private fun day(): TripRig {
         rig.turnOn().ride(20).now(TripRig.DASH).ride(120).stand(60).ride(60, errorM = 60f).ride(60)
         rig.phone.settings = rig.phone.settings.copy(phoneLocation = false)
@@ -66,6 +72,8 @@ class TripLeakTest {
         broken.turnOn(TripRig.DASH).ride(30).turnOff()
         rig.log += broken.log
         for (trip in rig.trips) assertTrue(rig.store.notes.write(trip.id, TripNote(NAME, NOTE)))
+        val sent = checkNotNull(post.put { TripExport(rig.store, meters = 0).write(rig.trips, it).fileName })
+        assertTrue("what the rider sends has the name, and not the note", sent.readText().let { NAME in it && NOTE !in it })
         rig.log.forEach { RideDiagnostics.log("trips", it) }
         RideDiagnostics.logAndWait("trips", "the end of the day", timeoutMs = 20_000)
         return rig
@@ -93,6 +101,7 @@ class TripLeakTest {
     private companion object {
         /** Above 60, or three decimals of it would be the seconds of some line of the log. */
         const val LAT = 67.421
+        const val OUT = "ui/TripOut.kt"
         const val NAME = "Fjordtur bestemor"
         const val NOTE = "Hytta nøkkelen"
     }
@@ -127,6 +136,7 @@ class TripLeakTest {
         assertHoldsNone("the zip", texts.joinToString("\n"), secrets(hours = false) + ".trip" + "RTRP")
         // The folders are the ones above: the export takes the log's and these two, and the trips are in none of them.
         val export = File("src/main/java/com/reau/app/util/DiagnosticsExport.kt").readText()
+        assertTrue("the zips wait in another folder than the trips' files do", DiagnosticsExport.SHARED_DIR != TripPost.FOLDER && "File(context.cacheDir, SHARED_DIR)" in export)
         assertTrue("private val RECORDINGS = listOf(\"video\", \"sessions\")" in export)
         assertEquals(2, Regex("""listOf\("" to sourceDir\)""").findAll(export).count())
         assertEquals(listOf("diag", "video", "sessions"), AppFolders.NAMES)
@@ -145,8 +155,11 @@ class TripLeakTest {
         val log = LogFiles.Spot(file, trip.id).let { spot -> TripLog(listOf(spot), true, listOf(TripSign(TripTrouble.DASH_GONE, trip.id, trip.startOffsetMin, spot, point))) }
         val replay = TripReplay.of(reading.points, shape)!!
         val hiding = TripHiding(listOf(point), 500)
+        val sent = TripSent.of(trip, reading, TripHiding(emptyList(), 0))!!
+        val words = TripCardWords(sent.name, sent.day, listOf(sent.startMs.toString() to ""), TripCardWords.Marks("", "", "", ""), null)
         val texts = arrayListOf(
-            trip.note, rig.store.notes, rig.store, replay, replay.at(5_000), replay.legs.first(), TripPace.of(replay, 10), hiding, hiding.of(reading.points)!!, TripRide.of(reading, shape)!!, TripPlayer(),
+            sent, sent.seen, post, TripExport(rig.store, 500), TripExport(rig.store, 0).write(rig.trips, java.io.ByteArrayOutputStream()), words, words.marks, TripCard(shape, words, numbers, Locale.ROOT),
+            TripShareUi(numbers, 2), trip.note, rig.store.notes, rig.store, replay, replay.at(5_000), replay.legs.first(), TripPace.of(replay, 10), hiding, hiding.of(reading.points)!!, TripRide.of(reading, shape)!!, TripPlayer(),
             trip, point, rig.reading(), TripMark(TripKind.MOVE, rig.reading()), TripStatus(TripMoment.MOVING, current = trip.id), TripFormat.header(file.readBytes()), rig.trips,
             TripReading(trip.id, 0, true), TripFormat.record(file.readBytes(), 64 + 20), reading.points, shape, shape.start, shape.lines, shape.lines.map { it.places }, TripDays.of(rig.trips),
             log, log.spots, log.signs, log.signs.first().spot, TripUi(trip, TripPath.of(reading), 0, numbers, log = log), TripsUi(true, TripStatus(current = trip.id), rig.trips, 0, 0, numbers), tripFigures(trip.totals, numbers),
@@ -196,9 +209,11 @@ class TripLeakTest {
 
     @Test
     fun `the trips' own code has one way to the log, and none to the network, to another app or to a text with a number of the ride`() {
-        val ways = Regex("""\bLog\.|println|printStackTrace|java\.net|Socket|HttpURL|android\.content\.Intent|ContentResolver|ClipData|SharedPreferences|getExternal|Toast|Notification""")
+        val ways = Regex("""\bLog\.|println|printStackTrace|java\.net|Socket|HttpURL|SharedPreferences|getExternal|Toast|Notification""")
+        val apps = Regex("""android\.content\.Intent|[cC]ontentResolver|ClipData|FileProvider|startActivity|ActivityResult|Clipboard|DocumentsContract""")
         for ((name, code) in sources().filterKeys(::isOfTrips)) {
             assertFalse("$name: ${ways.find(code)?.value}", ways.containsMatchIn(code))
+            if (name != OUT) assertFalse("$name: ${apps.find(code)?.value}", apps.containsMatchIn(code))
             assertFalse("$name throws a text of its own", Regex("""\b(require|check|error|Exception)\w*\([^\n]*"""").containsMatchIn(code))
             if (name != "trips/TripWatch.kt") assertFalse(name, "RideDiagnostics.log" in code)
         }
@@ -219,11 +234,29 @@ class TripLeakTest {
     }
 
     @Test
+    fun `a trip goes to another app only from its share page, one file at a time, to be read and nothing else`() {
+        val out = sources().getValue(OUT)
+        assertEquals("nobody else has a file handed over or saved", setOf(OUT, "ui/TripShareScreen.kt"), sources().filterValues { Regex("""\brememberTripOut\(|\bTripOut\(""").containsMatchIn(it) }.keys)
+        assertEquals("nor written in the folder that other apps are handed from", setOf(OUT, "trips/TripPost.kt", "trips/TripWatch.kt"), sources().filterValues { "TripPost" in it }.keys)
+        assertEquals(1, Regex("startActivity\\(").findAll(out).count())
+        assertEquals("the file, its name and its kind, with no words beside it", listOf("Intent.EXTRA_STREAM"), Regex("Intent\\.EXTRA_\\w+").findAll(out).map { it.value }.toList())
+        assertEquals("to be read", listOf("Intent.FLAG_GRANT_READ_URI_PERMISSION"), Regex("Intent\\.FLAG_\\w+").findAll(out).map { it.value }.toList())
+        assertEquals("only what the rider picked is written on", listOf("openOutputStream(place, ANEW)", "deleteDocument(resolver, place)"), Regex("""(open|delete|create|query|insert|update|call)\w*\((resolver, )?place[^)]*\)""").findAll(out).map { it.value }.toList())
+        assertFalse(Regex("takePersistable|getContentResolver").containsMatchIn(out))
+        val provided = Regex("""<[\w-]+-path .*/>""").findAll(File("src/debug/res/xml/file_paths.xml").readText()).map { it.value }.toList()
+        val trips = "<cache-path name=\"trips\" path=\"${TripPost.FOLDER}/\" />"
+        assertEquals("in REau Dev there is the folder of these files too, and not the one where the trips are kept", listOf("<cache-path name=\"shared\" path=\"shared/\" />", trips), provided)
+        assertTrue("File(context.cacheDir, FOLDER)" in sources().getValue("trips/TripPost.kt"))
+        val provider = File("src/main/AndroidManifest.xml").readText().substringAfter("androidx.core.content.FileProvider").substringBefore("</provider>")
+        assertTrue(provider, "android:exported=\"false\"" in provider && "android:grantUriPermissions=\"true\"" in provider)
+    }
+
+    @Test
     fun `the other ways out of the phone are the ones they were`() {
         val routes = Regex("""request\.path (?:==|in) ([^>&]+?) (?:->|&&)""").findAll(File(main, "web/WebServer.kt").readText()).map { it.groupValues[1] }.toList()
         assertEquals("the browser asks for the page, the PIN and the picture", listOf("\"/\"", "listOf(\"/auth\", \"/ws\")", "\"/auth\"", "\"/ws\""), routes)
         val shared = Regex("""<[\w-]+-path .*/>""").findAll(File("src/main/res/xml/file_paths.xml").readText()).map { it.value }.toList()
-        assertEquals("another app is handed the zips alone", listOf("<cache-path name=\"shared\" path=\"shared/\" />"), shared)
+        assertEquals("a release hands another app the zips alone", listOf("<cache-path name=\"shared\" path=\"shared/\" />"), shared)
         val manifest = File("src/main/AndroidManifest.xml").readText()
         assertTrue("android:allowBackup=\"false\"" in manifest)
         val collected = File("../scripts/coletar_do_celular.sh").readText()

@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * One trip, over the list it was opened from, and over it the part of the ride log that was tapped. Its file is read off the main thread, and again only when its line in the list says something else: every ten
+ * One trip, over the list it was opened from, and over it the part of the ride log that was tapped, or how it can go out ([TripShareScreen]). Its file is read off the main thread, and again only when its line in the list says something else: every ten
  * seconds for the one being recorded while the bike moves, never for the others. The log is read once each time the trip is opened.
  */
 @Composable
@@ -40,14 +40,20 @@ internal fun TripScreen(
     val change = changer(snackbar)
     val unnamed = stringResource(R.string.trip_naming_failed)
     var part by remember { mutableStateOf<LogFiles.Spot?>(null) }
+    var sharing by rememberSaveable(trip.id) { mutableStateOf(false) }
     val spot = part
     if (spot != null) {
         LogViewerScreen(null, { part = null }, spot, onShareLogs)
+    } else if (sharing && !current) {
+        TripShareScreen(trip, numbers, store) { sharing = false }
     } else {
         BackHandler(onBack = onBack)
         TripPage(
             TripUi(trip, path, today, numbers, current, log),
-            TripActions(onBack, onErase, onOpenLog = { part = it }, onNote = { note -> change(unnamed) { it.notes.write(trip.id, note) } }),
+            TripActions(
+                onBack, onErase, onOpenLog = { part = it }, onNote = { note -> change(unnamed) { it.notes.write(trip.id, note) } },
+                onShare = { sharing = true },
+            ),
             scroll, player, snackbar,
         )
     }

@@ -27,6 +27,8 @@ internal class TestAndroid(files: File) {
 
         override fun getNoBackupFilesDir(): File = files
 
+        override fun getCacheDir(): File = File(files, "cache")
+
         override fun getFilesDir(): File {
             filesAskedOn = Thread.currentThread()
             check(!broken)

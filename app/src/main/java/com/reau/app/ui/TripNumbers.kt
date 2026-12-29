@@ -52,6 +52,14 @@ internal class TripNumbers(val miles: Boolean, private val locale: Locale) {
         return TripBar(round * unit, String.format(locale, "%,.0f", round) + mark)
     }
 
+    /** What can be picked as near a place: each in metres and as it is written, the shortest first. */
+    val nearby: List<Pair<Int, String>>
+        get() = if (miles) {
+            NEAR_MILES.map { (it * METRES_PER_MILE).roundToInt() to String.format(locale, if (it < 1) "%.1f mi" else "%.0f mi", it) }
+        } else {
+            NEAR_METRES.map { it to if (it < METRES_PER_KM) "$it m" else "${it / METRES_PER_KM.toInt()} km" }
+        }
+
     /** "1,3 MB", and "12 KB" below one: the first trips are far less than a tenth of one. Anything at all is 1 KB at least. */
     fun size(bytes: Long): String =
         if (bytes < BYTES_PER_MB) "${(bytes + BYTES_PER_KB - 1) / BYTES_PER_KB} KB" else String.format(locale, "%.1f MB", bytes / BYTES_PER_MB)
@@ -73,6 +81,9 @@ internal class TripNumbers(val miles: Boolean, private val locale: Locale) {
 
         /** The lengths a scale is read by at a glance, times ten, a hundred and so on. */
         private val ROUND = listOf(1, 2, 5)
+
+        private val NEAR_METRES = listOf(200, 500, 1_000, 2_000)
+        private val NEAR_MILES = listOf(0.1, 0.3, 0.5, 1.0)
 
         /** [ms] in whole minutes, to the nearest: 0 is less than half a minute. */
         fun minutesOf(ms: Long): Int = ((ms + MINUTE_MS / 2) / MINUTE_MS).toInt()

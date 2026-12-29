@@ -7,6 +7,7 @@ import com.reau.app.util.MonotonicClock
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -110,6 +111,31 @@ class TripWatchTest {
         record().erased = null
         assertTrue(TripWatch.erase(android.context, 2))
         assertEquals(listOf(true, false, true), files.map { it.exists() })
+    }
+
+    @Test
+    fun `an erasing takes what was handed to another app too, with a recording under way or with none`() = runBlocking {
+        val post = TripPost.of(android.context)
+        val sent = checkNotNull(post.put { it.write(1); "REau_2026-03-21.gpx" })
+        assertTrue(TripWatch.erase(android.context, 2))
+        assertFalse(sent.exists())
+        val run = record()
+        val again = checkNotNull(post.put { it.write(1); "REau_2026-03-21.png" })
+        run.erased = false
+        assertFalse("the trip is still there", TripWatch.erase(android.context, 3))
+        assertFalse("and its copy is not", again.exists())
+    }
+
+    @Test
+    fun `what another REau left to other apps an hour ago is taken away when the trips are first asked for`() = runBlocking {
+        val post = TripPost.of(android.context)
+        val (old, young) = (1..2).map { checkNotNull(post.put { it.write(1); "REau_2026-03-21.gpx" }) }
+        old.parentFile!!.setLastModified(System.currentTimeMillis() - TripPost.KEEP_MS - 60_000)
+        android.ofWatch("kept", null)
+        TripWatch.store(android.context)
+        val until = System.nanoTime() + 20_000_000_000
+        while (old.exists() && System.nanoTime() < until) delay(5)
+        assertEquals("the other may still be read", listOf(false, true), listOf(old.exists(), young.exists()))
     }
 
     @Test

@@ -44,6 +44,10 @@ internal fun tripHour(ms: Long, offsetMin: Int): String = written(ms, offsetMin,
 @Composable
 internal fun tripSecond(ms: Long, offsetMin: Int): String = written(ms, offsetMin, "HHmmss", displayLocale())
 
+/** The date of [ms], with its year, by a clock [offsetMin] ahead of UTC. */
+@Composable
+internal fun tripDate(ms: Long, offsetMin: Int): String = written(ms, offsetMin, "dMMMMy", displayLocale())
+
 /** [ms] as "1 h 5 min", to the nearest minute. */
 @Composable
 internal fun tripTime(ms: Long): String {

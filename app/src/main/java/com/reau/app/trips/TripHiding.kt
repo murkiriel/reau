@@ -3,6 +3,7 @@ package com.reau.app.trips
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 
 /** What of a trip others are let see: its [parts], each some of its points in a row, and the numbers of them alone, as of a trip that never had the rest. */
@@ -64,19 +65,30 @@ internal class TripHiding(ends: List<TripPoint>, private val meters: Int) {
 
     /** All that is less than [radius] metres from a place is hidden. The Earth is flat over so little. */
     private data class Circle(val lat: Double, val lon: Double, val eastM: Double, val radius: Double) {
-        fun isCrossed(from: TripPoint, to: TripPoint): Boolean = MIDDLE.awayFrom(placeOf(from), placeOf(to)) < radius
+        fun isCrossed(from: TripPoint, to: TripPoint): Boolean {
+            val a = (from.lat - lat) * TripGeo.DEGREE_M
+            val b = (to.lat - lat) * TripGeo.DEGREE_M
+            // With years of trips there are hundreds of circles, and nearly every point is far to the north or to the south of nearly all of them.
+            return min(a, b) < radius && max(a, b) > -radius && MIDDLE.awayFrom(TripPlace(eastOf(from), a), TripPlace(eastOf(to), b)) < radius
+        }
 
-        private fun placeOf(point: TripPoint) = TripPlace(Math.IEEEremainder(point.lon - lon, FULL_TURN) * eastM, (point.lat - lat) * TripGeo.DEGREE_M)
+        private fun eastOf(point: TripPoint) = Math.IEEEremainder(point.lon - lon, FULL_TURN) * eastM
 
         override fun toString(): String = "Circle"
     }
 
-    private companion object {
-        val MIDDLE = TripPlace(0.0, 0.0)
-        const val FULL_TURN = 360.0
+    companion object {
+        private val MIDDLE = TripPlace(0.0, 0.0)
+        private const val FULL_TURN = 360.0
 
         /** For the little that the Earth is not flat, up to the last towns before the poles. */
-        const val SURE = 1.01
-        const val LEAST_COS = 0.01
+        private const val SURE = 1.01
+        private const val LEAST_COS = 0.01
+
+        /** Where the trip with these [points] starts and where it ends, none when it has none. A damaged file may have points out of their time, which are nowhere shown: neither of the two is one of them. */
+        fun endsOf(points: List<TripPoint>): List<TripPoint> {
+            val sum = TripSum()
+            return points.filter(sum::add).let { listOfNotNull(it.firstOrNull(), it.lastOrNull()) }
+        }
     }
 }

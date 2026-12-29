@@ -139,10 +139,12 @@ internal object TripWatch {
 
     /**
      * The rider erases the trip [id], or all of them (null), the one being recorded too, and that is done even when the page is left at once. While REau records, the files are the recorder's, and it is the one to do
-     * it. True when all that was to go is gone.
+     * it. What was being handed to another app ([TripPost]) goes with it. True when all that was to go is gone.
      */
-    suspend fun erase(context: Context, id: Long?): Boolean =
-        withContext(Dispatchers.IO + NonCancellable) { runs?.run?.erase(id) ?: eraseOff(store(context), id) }
+    suspend fun erase(context: Context, id: Long?): Boolean = withContext(Dispatchers.IO + NonCancellable) {
+        val gone = runs?.run?.erase(id) ?: eraseOff(store(context), id)
+        TripPost.of(context).tidy(all = true) && gone
+    }
 
     /**
      * Does [step] to the trips' files, as the rider asked, and has the list read again; what is being recorded is not for it. Whole, even when the page that asked is left at once. False when it did not go: what went
@@ -160,8 +162,11 @@ internal object TripWatch {
         return gone
     }
 
-    /** The trips kept on this phone. One for the whole app, which remembers what it has read. */
-    fun store(context: Context): TripStore = kept ?: TripStore(File(context.noBackupFilesDir, FOLDER), AndroidTripPhone::offsetOf).also { kept = it }
+    /** The trips kept on this phone. One for the whole app, which remembers what it has read. The first time it is asked for, what was left of those handed to other apps ([TripPost]) is taken away. */
+    fun store(context: Context): TripStore = kept ?: TripStore(File(context.noBackupFilesDir, FOLDER), AndroidTripPhone::offsetOf).also {
+        kept = it
+        TripPost.tidyLater(context, afterMs = 0)
+    }
 
     /** What the ride log has of [trip]; null when its file cannot be read. At the lowest pace, since REau may be projecting, and no further once nobody waits for it. Whatever goes wrong with the log is a log not found. */
     suspend fun logOf(context: Context, trip: TripEntry): TripLog? = withContext(Dispatchers.IO) {
