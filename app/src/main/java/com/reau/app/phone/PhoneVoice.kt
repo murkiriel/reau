@@ -1,7 +1,8 @@
 // Written for REau after OpenCfMoto (AGPL-3.0): app/src/main/java/dev/zanderp/opencfmoto/aa/AaMicrophone.kt,
 // commit 0abbe2a. Kept: the VOICE_RECOGNITION input at 16 kHz, 16-bit mono, a buffer of at least four chunks, and the
 // Bluetooth headset's microphone preferred (setCommunicationDevice on Android 12+, Bluetooth SCO before), let go when
-// it closes. Changes: behind VoiceSource; the recorder is also pointed at the headset's input (setPreferredDevice);
+// it closes. Changes: behind VoiceSource; the recorder is also pointed at the headset's input (setPreferredDevice) once
+// its link is proven open;
 // a recorder that does not start is refused at once instead of reading silence; the headset is asked for and watched
 // by HeadsetRoute, which never stops the recording; no change to the service's type here
 // (the projection asks for the microphone type when it starts, ForegroundTypes).
@@ -33,7 +34,7 @@ class PhoneVoice(
     private val log: (String) -> Unit,
 ) : VoiceSource {
     private val audio = context.getSystemService(AudioManager::class.java)
-    private val headsets = AndroidHeadsetAudio(audio)
+    private val headsets = AndroidHeadsetAudio(context, audio)
     private val holds = AtomicInteger()
     @Volatile private var listening: Listening? = null
 
@@ -41,7 +42,7 @@ class PhoneVoice(
     private class Listening(val record: AudioRecord, val route: HeadsetRoute) : VoiceRecording {
         override fun routedType(): Int? = record.routedDevice?.type
 
-        override fun prefer(input: HeadsetInput): Boolean = record.setPreferredDevice(input.device as AudioDeviceInfo)
+        override fun prefer(input: HeadsetInput?): Boolean = record.setPreferredDevice(input?.device as AudioDeviceInfo?)
     }
 
     fun permitted(): Boolean = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -82,9 +83,8 @@ class PhoneVoice(
         return r?.takeIf { it.state == AudioRecord.STATE_INITIALIZED }
     }
 
-    /** [new] pointed at the headset's input and recording, or null (released) if it would not start. */
+    /** [new] recording, or null (released) if it would not start. */
     private fun start(new: Listening): Listening? {
-        new.route.pointAtStart(new)
         runCatching { new.record.startRecording() }
         if (new.record.recordingState == AudioRecord.RECORDSTATE_RECORDING) return new
         log("microphone: the recorder did not start (the microphone busy?)")
