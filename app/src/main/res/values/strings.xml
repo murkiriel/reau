@@ -376,8 +376,9 @@
     <string name="quiet_reaction">When the dash stops answering with its Wi-Fi still joined, REau stops sending video after 2 s (the heartbeat goes on) and, if the dash speaks again, sends it again with the first keyframes smaller. If it does not, after 10 s REau stays out of its way until 80 s after its last sign (no connection, no Wi-Fi request from the app), so it can restart itself. Off, it reconnects after 4 s with the video going on; this is a test and may be removed in a later version, to compare the two on the rides.</string>
     <string name="trial_video_numbers_title">Continuous video numbering (experimental)</string>
     <string name="trial_video_numbers_sub">When the video starts again, it goes on counting from where it was, so the first picture is not lost</string>
-    <string name="trial_picture_sooner_title">Show each picture sooner (experimental)</string>
+    <string name="trial_picture_sooner_title">Show each picture sooner</string>
     <string name="trial_picture_sooner_sub">A small packet after each picture, to cut the delay on the dash</string>
+    <string name="trial_picture_sooner_info">On by default: after each picture goes a small packet that tells the dash it is complete. A change counts from the next time the video starts. Turn it off if the picture or the dash misbehaves.</string>
     <string name="trial_direct_commands_title">Commands straight to the dash (experimental)</string>
     <string name="trial_direct_commands_sub">They go to the dash only, not to its whole network</string>
     <string name="trial_second_keyframe_title">Second full picture at the start (experimental)</string>

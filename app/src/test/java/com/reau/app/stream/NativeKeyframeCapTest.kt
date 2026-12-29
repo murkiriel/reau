@@ -63,7 +63,7 @@ class NativeKeyframeCapTest {
         assertFalse(DashTrial.entries.any { it.key == "trial_light_keyframes" })
         assertEquals(9, DashTrial.entries.size)
         val stored = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putBoolean("trial_light_keyframes", true).putBoolean("trial_video_numbers", true).apply() }
-        assertEquals(setOf(DashTrial.VIDEO_NUMBERS), SettingsStore(stored, debugBuild = true).load().dashTrials.on)
+        assertEquals(setOf(DashTrial.VIDEO_NUMBERS, DashTrial.PICTURE_SOONER), SettingsStore(stored, debugBuild = true).load().dashTrials.on)
     }
 
     @Test

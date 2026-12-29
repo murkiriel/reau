@@ -21,11 +21,13 @@ class DashTrialsTest {
     }
 
     @Test
-    fun `a release takes no trial, and lets go of one that was on`() {
+    fun `a release takes only the standard trial, and lets go of the others that were on`() {
         DashTrials.apply(DashTrial.entries.toSet(), NoTimeTrial.DASHES, debugBuild = true)
         assertTrue(DashTrials.on(DashTrial.VIDEO_NUMBERS))
         DashTrials.apply(DashTrial.entries.toSet(), NoTimeTrial.DASHES, debugBuild = false)
-        assertEquals("dash trials on: none", DashTrials.line())
+        assertEquals("dash trials on: trial_picture_sooner", DashTrials.line())
+        DashTrials.apply(DashTrial.entries.toSet() - DashTrial.PICTURE_SOONER, NoTimeTrial.DASHES, debugBuild = false)
+        assertEquals("turned off, it is off in a release too", "dash trials on: none", DashTrials.line())
         assertEquals(NoTimeTrial.AS_NOW, DashTrials.noTime)
     }
 

@@ -32,7 +32,7 @@ import com.reau.app.ui.components.hairline
 /**
  * The rows of the group "Avançado" ([AdvancedGroup]), in the order the owner gave (18/12/2026): the Google head unit identity ([GoogleHeadUnit]), the kind of
  * vehicle announced ([AaVehicleChoice], 25/12/2026), "Retomar sozinho" ([ResumeAfterKill]) and "Reação ao painel mudo" ([QuietReaction]);
- * then the dash's trials ([dashTrialRows]). A release shows only two ([Advanced.RELEASE_SHOWN]); the others are not
+ * then the dash's trials ([dashTrialRows]). A release shows only those of [Advanced.RELEASE_SHOWN] (two keys and the standard trials); the others are not
  * there, and what they do is off whatever a file stored ([REauSettings.resumeAfterKillInUse] and its sister). The identity's and the vehicle's rows have no "(experimental)" mark ([ExperimentalMark]). In the pod mode ([pod]) the ones that serve both panels (the identity, the vehicle, "Retomar sozinho")
  * are as they are ("Retomar sozinho" says so in its line) and the dash's own are dimmed ([ExperimentalMode]); the identity's line is never replaced.
  */
@@ -52,7 +52,7 @@ internal fun advancedRows(
 
 /**
  * The group "Avançado", the last before "Depuração": folded until tapped, as "Depuração" is (tag `group_advanced`, its header `advanced_toggle`), in every build. Closed it is only its title and a line;
- * open, the rows of [advancedRows] and, in the pod mode ([pod]), a line that says what the dimmed ones are, when there are any (`experimental_dim_note`; a release has none). Whether it is open is kept across the screen's recreation ([rememberSaveable], a rotation or the process's death), and it starts closed the first time.
+ * open, the rows of [advancedRows] and, in the pod mode ([pod]), a line that says what the dimmed ones are, when there are any (`experimental_dim_note`). Whether it is open is kept across the screen's recreation ([rememberSaveable], a rotation or the process's death), and it starts closed the first time.
  */
 @Composable
 internal fun AdvancedGroup(s: REauSettings, change: (REauSettings) -> Unit, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG, pod: Boolean = false) {

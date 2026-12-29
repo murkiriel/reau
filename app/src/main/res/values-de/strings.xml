@@ -328,8 +328,9 @@
     <string name="quiet_reaction">Antwortet das Dashboard nicht mehr, obwohl sein WLAN noch verbunden ist, hört REau nach 2 s auf, Video zu senden (der Herzschlag läuft weiter) und sendet es, wenn sich das Dashboard wieder meldet, erneut mit kleineren ersten Keyframes. Tut es das nicht, hält sich REau nach 10 s heraus, bis 80 s nach seinem letzten Lebenszeichen vergangen sind (keine Verbindung, keine WLAN-Anfrage der App), damit es sich selbst neu starten kann. Aus, verbindet er sich nach 4 s neu, während das Video weiterläuft; dies ist ein Test und kann in einer späteren Version entfernt werden, um beides auf den Fahrten zu vergleichen.</string>
     <string name="trial_video_numbers_title">Fortlaufende Videonummerierung (experimentell)</string>
     <string name="trial_video_numbers_sub">Startet das Video neu, zählt es dort weiter, wo es war, damit das erste Bild nicht verloren geht</string>
-    <string name="trial_picture_sooner_title">Jedes Bild früher zeigen (experimentell)</string>
+    <string name="trial_picture_sooner_title">Jedes Bild früher zeigen</string>
     <string name="trial_picture_sooner_sub">Ein kleines Paket nach jedem Bild, um die Verzögerung auf dem Dashboard zu verringern</string>
+    <string name="trial_picture_sooner_info">Standardmäßig an: Nach jedem Bild geht ein kleines Paket raus, das dem Dashboard sagt, dass es vollständig ist. Eine Änderung gilt ab dem nächsten Start des Videos. Schalte es aus, wenn das Bild oder das Dashboard spinnt.</string>
     <string name="trial_direct_commands_title">Befehle direkt ans Dashboard (experimentell)</string>
     <string name="trial_direct_commands_sub">Sie gehen nur ans Dashboard, nicht an sein ganzes Netzwerk</string>
     <string name="trial_second_keyframe_title">Zweites Vollbild am Anfang (experimentell)</string>

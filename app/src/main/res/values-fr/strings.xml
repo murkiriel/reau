@@ -331,8 +331,9 @@
     <string name="quiet_reaction">Quand le tableau de bord ne répond plus alors que son Wi-Fi est toujours connecté, REau cesse d\'envoyer la vidéo après 2 s (le signal de vie continue) et, si le tableau de bord répond de nouveau, la renvoie avec les premières images clés plus petites. Sinon, après 10 s REau se tient à l\'écart jusqu\'à 80 s après son dernier signe (ni connexion ni demande Wi-Fi de l\'appli), pour qu\'il puisse redémarrer. Désactivé, il se reconnecte après 4 s avec la vidéo qui continue ; c\'est un test qui peut être retiré dans une version ultérieure, pour comparer les deux sur les trajets.</string>
     <string name="trial_video_numbers_title">Numérotation continue de la vidéo (expérimental)</string>
     <string name="trial_video_numbers_sub">Quand la vidéo redémarre, le compte reprend là où il en était, pour ne pas perdre la première image</string>
-    <string name="trial_picture_sooner_title">Afficher chaque image plus tôt (expérimental)</string>
+    <string name="trial_picture_sooner_title">Afficher chaque image plus tôt</string>
     <string name="trial_picture_sooner_sub">Un petit paquet après chaque image, pour réduire le retard sur le tableau de bord</string>
+    <string name="trial_picture_sooner_info">Activé par défaut : après chaque image part un petit paquet qui indique au tableau de bord qu\'elle est complète. Un changement compte à partir du prochain démarrage de la vidéo. Désactivez-le si l\'image ou le tableau de bord se comporte mal.</string>
     <string name="trial_direct_commands_title">Commandes directes au tableau de bord (expérimental)</string>
     <string name="trial_direct_commands_sub">Elles vont au tableau de bord seul, pas à tout son réseau</string>
     <string name="trial_second_keyframe_title">Deuxième image complète au début (expérimental)</string>

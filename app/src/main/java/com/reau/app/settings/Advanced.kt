@@ -6,9 +6,9 @@ import com.reau.app.dash.DashTrial
  * The group "Avançado" of the settings (the owner's decision of 18/12/2026; it replaces the debug build's section "Experimental"): which of its keys a build shows and how they start.
  *
  * The Dev build (`debugBuild`) shows these four and, after them, the trials of the dash ([DashTrial] and the arrival with no time): they start OFF in every build, the Dev one
- * too, unlike the other experiments, and a release has neither their rows nor any of them on ([REauSettings.sanitized]). The four are: the Google head unit identity, the kind of vehicle announced ("Moto" or "Carro", 25/12/2026),
- * "Retomar sozinho" and "Reação ao painel mudo". A release shows only two,
- * [RELEASE_SHOWN]. The other three start ON in the Dev build and OFF in a
+ * too, unlike the other experiments, and a release has neither their rows nor any of them on ([REauSettings.sanitized]); the [DashTrial.standard] ones start ON and are in every build. The four are: the Google head unit identity, the kind of vehicle announced ("Moto" or "Carro", 25/12/2026),
+ * "Retomar sozinho" and "Reação ao painel mudo". A release shows only two of them,
+ * and the standard trials ([RELEASE_SHOWN]). The other three start ON in the Dev build and OFF in a
  * release ([onByDefault]). The last two are hidden in a release and always off ([REauSettings.resumeAfterKillInUse], [REauSettings.quietReactionInUse]),
  * whatever a file stored. Someone who already has a key stored keeps his choice: the default is only what a missing
  * key reads.
@@ -24,7 +24,7 @@ object Advanced {
     /** The arrival with no time ([com.reau.app.dash.NoTimeTrial]): the row's tag and the name its choice is stored under. The other trials' are their [DashTrial.key]. */
     const val NO_TIME = "trial_no_time"
 
-    /** The rows of the dash's trials, after the others: the Dev build's alone. */
+    /** The rows of the dash's trials, after the others: the Dev build's, and in a release only the standard ones. */
     val TRIALS = DashTrial.entries.map { it.key } + NO_TIME
 
     /** Every key of the group, as the Dev build shows them. */
@@ -33,8 +33,8 @@ object Advanced {
         RESUME_AFTER_KILL, QUIET_REACTION,
     ) + TRIALS
 
-    /** The two keys a release shows; the others are the Dev build's. */
-    val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, VEHICLE)
+    /** The keys a release shows; the others are the Dev build's. */
+    val RELEASE_SHOWN = listOf(GOOGLE_HEAD_UNIT, VEHICLE) + DashTrial.entries.filter { it.standard }.map { it.key }
 
     /** The keys the group shows in a build. */
     fun shown(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): List<String> =
@@ -48,5 +48,13 @@ object Advanced {
 data class TrialSet(val on: Set<DashTrial> = emptySet()) {
     fun with(trial: DashTrial, chosen: Boolean) = TrialSet(if (chosen) on + trial else on - trial)
 
+    /** What a release keeps of the choice. */
+    fun standardOnly() = TrialSet(on.filter { it.standard }.toSet())
+
     override fun toString() = DashTrial.entries.filter { it in on }.joinToString(".") { it.name }.ifEmpty { "none" }
+
+    companion object {
+        /** As a build comes: the standard trials on. */
+        val AS_IT_COMES = TrialSet(DashTrial.entries.filter { it.standard }.toSet())
+    }
 }

@@ -335,8 +335,9 @@
     <string name="quiet_reaction">Quando o painel para de responder com o Wi-Fi ainda unido, o REau para de mandar vídeo depois de 2 s (o batimento continua) e, se o painel falar de novo, manda outra vez com os primeiros quadros-chave menores. Se não falar, depois de 10 s o REau sai da frente até 80 s do último sinal dele (sem conexão e sem pedido de Wi-Fi do app), para ele poder reiniciar sozinho. Desligado, reconecta depois de 4 s com o vídeo seguindo; isto é um teste e pode sair numa próxima versão, para comparar nas viagens.</string>
     <string name="trial_video_numbers_title">Numeração contínua do vídeo (experimental)</string>
     <string name="trial_video_numbers_sub">Quando o vídeo recomeça, a contagem segue de onde estava, para não perder a primeira imagem</string>
-    <string name="trial_picture_sooner_title">Mostrar cada imagem antes (experimental)</string>
+    <string name="trial_picture_sooner_title">Mostrar cada imagem antes</string>
     <string name="trial_picture_sooner_sub">Um pacotinho depois de cada imagem, para cortar o atraso no painel</string>
+    <string name="trial_picture_sooner_info">Vem ligado: depois de cada imagem vai um pacotinho que diz ao painel que ela está completa. A mudança vale a partir da próxima vez que o vídeo começar. Desligue se a imagem ou o painel se comportarem mal.</string>
     <string name="trial_direct_commands_title">Comandos direto ao painel (experimental)</string>
     <string name="trial_direct_commands_sub">Vão só para o painel, e não para toda a rede dele</string>
     <string name="trial_second_keyframe_title">Segunda imagem completa no início (experimental)</string>

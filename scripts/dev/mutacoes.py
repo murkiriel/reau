@@ -21390,7 +21390,7 @@ MUTATIONS += [
 # Fila 0.5.1: as chaves de teste do painel em Ajustes → Avançado (desligadas até o piloto ligar, nenhuma na versão publicada, valendo desde a partida e a cada gravação).
 MUTATIONS += [
     ("Testes do painel: a versão publicada guarda as chaves", MAIN + "settings/REauSettings.kt",
-     "dashTrials = if (debugBuild) dashTrials else TrialSet(),", "dashTrials = dashTrials,", ["DashTrialsSettingTest"]),
+     "dashTrials = if (debugBuild) dashTrials else dashTrials.standardOnly(),", "dashTrials = dashTrials,", ["DashTrialsSettingTest"]),
     ("Testes do painel: a versão publicada guarda a chegada sem horário", MAIN + "settings/REauSettings.kt",
      "noTimeTrial = if (debugBuild) noTimeTrial else NoTimeTrial.AS_NOW,", "noTimeTrial = noTimeTrial,", ["DashTrialsSettingTest"]),
     ("Testes do painel: gravar o ajuste não põe nada em vigor", MAIN + "settings/SettingsStore.kt",
@@ -21398,7 +21398,7 @@ MUTATIONS += [
     ("Testes do painel: a partida do processo não põe nada em vigor", MAIN + "REauApp.kt",
      "        com.reau.app.dash.DashTrials.apply(settings.dashTrials.on, settings.noTimeTrial)\n", "", ["DashTrialsSettingTest"]),
     ("Testes do painel: uma chave sem valor guardado vem ligada", MAIN + "settings/SettingsStore.kt",
-     "prefs.getBoolean(it.key, false) }", "prefs.getBoolean(it.key, debugBuild) }", ["DashTrialsSettingTest"]),
+     "prefs.getBoolean(it.stored, it.standard) }", "prefs.getBoolean(it.stored, debugBuild) }", ["DashTrialsSettingTest"]),
     ("Testes do painel: a chegada guardada não é lida", MAIN + "settings/SettingsStore.kt",
      "NoTimeTrial.entries.find { it.key == stored }", "NoTimeTrial.entries.find { it.name == stored }", ["DashTrialsSettingTest"]),
     ("Testes do painel: desligar uma chave não a tira", MAIN + "settings/Advanced.kt",
@@ -21804,7 +21804,7 @@ MUTATIONS += [
      "false -> Choice.Usual(Kept.BIKE_NETWORK)", _TD),
     ("051T Painel de teste: vale com a chave desligada", _TDF, "if (!on) return Choice.Usual(null)\n", "", _TD),
     ("051T Painel de teste: a release o aceita", MAIN + "dash/DashTrials.kt",
-     "val next = if (debugBuild) Choice(on.toSet(), noTime) else Choice()", "val next = Choice(on.toSet(), noTime)", _TD),
+     "val next = if (debugBuild) Choice(on.toSet(), noTime) else Choice(on.filter { it.standard }.toSet())", "val next = Choice(on.toSet(), noTime)", _TD),
     ("051T Painel de teste: o soquete da rede sai sem a amarração", MAIN + "dash/DashSocket.kt",
      "return open(network, network, null, routes)", "return open(null, network, null, routes)", _TD),
     ("051T Painel de teste: nos destinos de sempre o soquete sai sem a amarração", MAIN + "dash/DashSocket.kt",
@@ -22985,6 +22985,16 @@ MUTATIONS += [
     ("Ritmo 8: no Original só vale no próximo Ligar", MAIN + "service/LiveTuning.kt", "keyframeSec, topFps(),", "keyframeSec,", ["Fps8TrialTest"]),
     ("Ritmo 8: o vídeo do wallpaper é guardado a 6", MAIN + "card/motion/MotionOutput.kt", ".coerceIn(MotionLimits.leastMs, SLOWEST_MS)", ".coerceIn(MotionLimits.FRAME_MS, SLOWEST_MS)", ["Fps8TrialTest"]),
     ("Ritmo 8: o minuto a 8 é cortado", MAIN + "card/motion/MotionDecoder.kt", "(MAX_MS / minOf(frameMs, FRAME_MS)).toInt()", "(MAX_MS / FRAME_MS).toInt()", ["Fps8TrialTest"]),
+]
+
+# "Mostrar cada imagem antes" ligada de fábrica em todo build (29/12/2026).
+_PSD = ["DashTrialsSettingTest"]
+MUTATIONS += [
+    ("Imagem antes padrão: vem desligada", MAIN + "dash/DashTrials.kt", 'PICTURE_SOONER("trial_picture_sooner", standard = true),', 'PICTURE_SOONER("trial_picture_sooner"),', _PSD),
+    ("Imagem antes padrão: o off antigo vale como escolha", MAIN + "dash/DashTrials.kt", 'if (standard) "${key}_choice" else key', "key", _PSD),
+    ("Imagem antes padrão: a versão publicada não a põe em vigor", MAIN + "dash/DashTrials.kt", "else Choice(on.filter { it.standard }.toSet())", "else Choice()", _PSD),
+    ("Imagem antes padrão: a versão publicada apaga a escolha", MAIN + "settings/REauSettings.kt", "else dashTrials.standardOnly(),", "else TrialSet(),", _PSD),
+    ("Imagem antes padrão: sem chave na versão publicada", MAIN + "settings/Advanced.kt", "VEHICLE) + DashTrial.entries.filter { it.standard }.map { it.key }", "VEHICLE)", ["AdvancedGroupTest"]),
 ]
 
 if __name__ == "__main__":

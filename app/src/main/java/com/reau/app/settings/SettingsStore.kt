@@ -381,7 +381,7 @@ class SettingsStore(
             webAudio = WebAudioMode.entries.firstOrNull { it.name == prefs.getString(KEY_WEB_AUDIO, null) } ?: defaults.webAudio,
             lockMode = if (prefs.contains(KEY_LOCK_MODE)) prefs.getBoolean(KEY_LOCK_MODE, false) else REauSettings.lockModeDefault(lockListed()),
             updateNotice = prefs.getBoolean(KEY_UPDATE_NOTICE, defaults.updateNotice),
-            dashTrials = TrialSet(DashTrial.entries.filter { prefs.getBoolean(it.key, false) }.toSet()),
+            dashTrials = TrialSet(DashTrial.entries.filter { prefs.getBoolean(it.stored, it.standard) }.toSet()),
             noTimeTrial = prefs.getString(Advanced.NO_TIME, null).let { stored -> NoTimeTrial.entries.find { it.key == stored } ?: NoTimeTrial.AS_NOW },
             tripHistory = prefs.getBoolean(KEY_TRIP_HISTORY, defaults.tripHistory),
         ).sanitized(debugBuild)
@@ -485,7 +485,7 @@ class SettingsStore(
             putInt(KEY_NO_DASH_STOP_MINUTES, s.noDashStopMinutes)
             putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
             putBoolean(KEY_QUIET_REACTION, s.quietReaction)
-            DashTrial.entries.forEach { putBoolean(it.key, it in s.dashTrials.on) }
+            DashTrial.entries.forEach { putBoolean(it.stored, it in s.dashTrials.on) }
             putString(Advanced.NO_TIME, s.noTimeTrial.key)
             putBoolean(KEY_TRIP_HISTORY, s.tripHistory)
             putBoolean(KEY_GOOGLE_HEAD_UNIT, s.googleHeadUnit)
@@ -545,7 +545,7 @@ class SettingsStore(
             putBoolean(KEY_LOCK_MODE_0_3_100, true)
             putBoolean(KEY_UPDATE_NOTICE, s.updateNotice)
         }
-        // Every change of a setting comes through here (the screen, with the projection on too): the dash's trials in force follow it. None in a release ([DashTrials.apply]).
+        // Every change of a setting comes through here (the screen, with the projection on too): the dash's trials in force follow it. A release takes only the standard ones ([DashTrials.apply]).
         DashTrials.apply(s.dashTrials.on, s.noTimeTrial, debugBuild)
     }
 
