@@ -28,7 +28,7 @@ object CallAudioRoute {
     /** AudioDeviceInfo's TYPE_* numbers that a call can meet on a bike. */
     private val DEVICES = mapOf(
         1 to "BUILTIN_EARPIECE", 2 to "BUILTIN_SPEAKER", 3 to "WIRED_HEADSET", 4 to "WIRED_HEADPHONES",
-        7 to "BLUETOOTH_SCO", 8 to "BLUETOOTH_A2DP", 22 to "USB_HEADSET", 23 to "HEARING_AID", 26 to "BLE_HEADSET", 27 to "BLE_SPEAKER",
+        7 to "BLUETOOTH_SCO", 8 to "BLUETOOTH_A2DP", 15 to "BUILTIN_MIC", 22 to "USB_HEADSET", 23 to "HEARING_AID", 26 to "BLE_HEADSET", 27 to "BLE_SPEAKER",
     )
 
     fun deviceName(type: Int?): String = if (type == null) "none" else DEVICES[type] ?: "type $type"
@@ -36,6 +36,10 @@ object CallAudioRoute {
     /** The line for the microphone the assistant's voice is heard on: the kind of the headset ([headsetType]), never its name; null, the phone's own. */
     fun microphoneLine(headsetType: Int?): String =
         "microphone: listening on ${headsetType?.let { "a Bluetooth headset (${deviceName(it)})" } ?: "the phone's own microphone"}"
+
+    /** The headset's microphone was asked for: not yet what the recording is on. */
+    fun askedLine(type: Int, accepted: Boolean): String =
+        "microphone: asked for a Bluetooth headset (${deviceName(type)}), the request was ${if (accepted) "accepted" else "refused"}"
 
     /** The line for how long the microphone took to be up (the headset link's choice and the recorder's start), in the ride log's measuring of the assistant's voice. */
     fun microphoneUpLine(ms: Long): String = "microphone: up in $ms ms (headset choice and recorder start)"
