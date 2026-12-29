@@ -36,6 +36,9 @@ internal interface TripBrush {
     /** [text] from [x] on, standing on [y]. */
     fun text(text: String, x: Float, y: Float, type: TripType)
 
+    /** The same with the letters at [by] of their size, under 1: a number too wide for its column. */
+    fun smaller(text: String, x: Float, y: Float, type: TripType, by: Float) = text(text, x, y, type)
+
     /** The ground of the drawing, from the corner [from] to the corner [to]. */
     fun panel(from: TripSpot, to: TripSpot)
 
@@ -127,12 +130,18 @@ internal class TripCard(
             val high = names.maxOf { it.size } * TripType.LABEL.size * LINE
             for ((column, figure) in row.withIndex()) {
                 val x = MARGIN + column * room
-                brush.text(lines(brush, figure.first, TripType.NUMBER, room - GAP / 4, most = 1).first(), x, y - high - GAP / 4, TripType.NUMBER)
+                number(brush, figure.first, x, y - high - GAP / 4, room - GAP / 4)
                 for ((i, line) in names[column].withIndex()) brush.text(line, x, y - high + (i + 1) * TripType.LABEL.size * LINE - GAP / 4, TripType.LABEL)
             }
             y -= high + TripType.NUMBER.size * LINE + GAP
         }
         return y + GAP / 4
+    }
+
+    /** A number is never cut: one wider than [wide] (a time of 10 h or more, in the longest words) has smaller letters. */
+    private fun number(brush: TripBrush, text: String, x: Float, y: Float, wide: Float) {
+        val by = wide / brush.width(text, TripType.NUMBER)
+        if (by < 1) brush.smaller(text, x, y, TripType.NUMBER, by) else brush.text(text, x, y, TripType.NUMBER)
     }
 
     /**

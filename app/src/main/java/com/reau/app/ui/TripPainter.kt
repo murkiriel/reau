@@ -45,6 +45,13 @@ internal class TripPainter private constructor(context: Context, private var can
 
     override fun text(text: String, x: Float, y: Float, type: TripType) = canvas.drawText(text, x, y, letters.getValue(type))
 
+    override fun smaller(text: String, x: Float, y: Float, type: TripType, by: Float) {
+        val pen = letters.getValue(type)
+        pen.textSize = type.size * by
+        canvas.drawText(text, x, y, pen)
+        pen.textSize = type.size
+    }
+
     override fun panel(from: TripSpot, to: TripSpot) = canvas.drawRoundRect(from.x, from.y, to.x, to.y, CORNER, CORNER, panel)
 
     override fun line(through: List<TripSpot>, stroke: TripStroke) {

@@ -13219,6 +13219,10 @@ MUTATIONS += [
      '                if (!scope.isActive) onLeft()\n', '', ['TripsScreenIsWiredTest']),
     ('leva10: a página de trajetos não diz que a cópia foi largada', MAIN + "ui/TripsCopying.kt",
      'onLeft = { sayAfterLeaving(context, R.string.trips_copy_left) }', 'onLeft = {}', ['TripsScreenIsWiredTest']),
+    ('leva10: o número largo demais volta a ser escrito inteiro por cima do vizinho', MAIN + "ui/TripCard.kt",
+     'if (by < 1) brush.smaller', 'if (by < 0) brush.smaller', ['TripCardTest']),
+    ('leva10: todo número sai com letra menor', MAIN + "ui/TripCard.kt",
+     'if (by < 1) brush.smaller', 'if (by < 100) brush.smaller', ['TripCardTest']),
 ]
 
 

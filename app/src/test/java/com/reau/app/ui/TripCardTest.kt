@@ -4,6 +4,7 @@ import com.reau.app.trips.TripGeo
 import com.reau.app.trips.TripKind
 import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripShape
+import java.io.File
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,6 +32,14 @@ class TripCardTest {
 
         override fun text(text: String, x: Float, y: Float, type: TripType) {
             texts += Written(text, x, y, width(text, type), type)
+        }
+
+        /** The numbers written smaller, with how much. */
+        val small = HashMap<String, Float>()
+
+        override fun smaller(text: String, x: Float, y: Float, type: TripType, by: Float) {
+            small[text] = by
+            texts += Written(text, x, y, width(text, type) * by, type)
         }
 
         override fun panel(from: TripSpot, to: TripSpot) {
@@ -75,6 +84,30 @@ class TripCardTest {
         "with a tunnel" to shape(0 to 0, 5_000 to 0, 5_000 to 3_000, 9_000 to 3_000, lost = setOf(2)),
     )
     private val names = listOf("Serra", "Uma volta bem comprida pela serra e de novo pela beira do mar", "W".repeat(60), "\uD83C\uDFCD\uFE0F".repeat(20), "28 de dezembro de 2026")
+
+    @Test
+    fun `a time of 10 hours or more is whole in the 10 languages, in smaller letters only when its column is too narrow`() {
+        val column = (TripCard.WIDE - 2 * 72) / 3 - 10
+        var smaller = 0
+        for (folder in listOf("values", "values-de", "values-es", "values-fr", "values-hi", "values-in", "values-it", "values-ko", "values-pt", "values-th")) {
+            val strings = File("src/main/res/$folder/strings.xml").readText()
+            val format = checkNotNull(Regex("""<string name="trip_time_h_min">(.*?)</string>""").find(strings)) { folder }.groupValues[1]
+            for ((hours, minutes) in listOf(1 to 5, 10 to 59, 999 to 59)) {
+                val time = format.replace("%1\$d", "$hours").replace("%2\$d", "$minutes")
+                val words = TripCardWords("Serra", "28 de dezembro", listOf(time to "Tempo total"), marks, null)
+                // Narrower letters than in the other tests: about those of the font of the app.
+                val paper = Paper(0.44f).also { TripCard(shapes.getValue("a square"), words, TripNumbers(false, brazil), brazil).paint(it) }
+                val written = paper.texts.single { it.type == TripType.NUMBER }
+                assertEquals(folder, time, written.text)
+                assertTrue("$folder $time is ${written.wide}", written.wide <= column + 0.01f)
+                val fits = paper.width(time, TripType.NUMBER) <= column
+                assertEquals("$folder $time: smaller only when it does not fit", !fits, time in paper.small)
+                if (hours < 10) assertTrue("$folder $time: under 10 hours nothing changes", fits)
+                if (!fits) smaller++
+            }
+        }
+        assertTrue("some did not fit", smaller > 0)
+    }
 
     @Test
     fun `nothing is written over anything else nor out of the picture, whatever there is to write`() {
