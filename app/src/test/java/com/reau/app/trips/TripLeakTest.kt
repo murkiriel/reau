@@ -243,7 +243,7 @@ class TripLeakTest {
         assertEquals("the file, its name and its kind, with no words beside it", listOf("Intent.EXTRA_STREAM"), Regex("Intent\\.EXTRA_\\w+").findAll(out).map { it.value }.toList())
         assertEquals("to be read", listOf("Intent.FLAG_GRANT_READ_URI_PERMISSION"), Regex("Intent\\.FLAG_\\w+").findAll(out).map { it.value }.toList())
         assertEquals("the copy of them all goes only where the rider picks", listOf("out.save"), Regex("""\bout\.(send|save)\b""").findAll(sources().getValue("ui/TripsCopying.kt")).map { it.value }.toList())
-        assertEquals("only what the rider picked is written on, and read", listOf("openOutputStream(place, ANEW)", "deleteDocument(resolver, place)", "openInputStream(place)"), Regex("""(open|delete|create|query|insert|update|call)\w*\((resolver, )?place[^)]*\)""").findAll(out).map { it.value }.toList())
+        assertEquals("only what the rider picked is written on, and read", listOf("openOutputStream(place, ANEW)", "openInputStream(place)", "deleteDocument(resolver, place)", "openInputStream(place)"), Regex("""(open|delete|create|query|insert|update|call)\w*\((resolver, )?place[^)]*\)""").findAll(out).map { it.value }.toList())
         assertFalse(Regex("takePersistable|getContentResolver").containsMatchIn(out))
         val provided = Regex("""<[\w-]+-path .*/>""").findAll(File("src/debug/res/xml/file_paths.xml").readText()).map { it.value }.toList()
         val trips = "<cache-path name=\"trips\" path=\"${TripPost.FOLDER}/\" />"

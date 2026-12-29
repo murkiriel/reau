@@ -2,6 +2,7 @@ package com.reau.app.trips
 
 import android.content.Context
 import java.io.File
+import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +53,28 @@ internal class TripPost(private val dir: File, private val clock: () -> Long = S
             file.parentFile?.deleteRecursively()
         }
 
+        /**
+         * Copies [file] to where the rider picked, and drops it; true when it went whole. If it did not, what is [there] is taken away when REau had begun to write on it, or when it is empty, as Android's page makes it:
+         * either would pass for what was to be saved. One that was there with something in it, and was not begun on, stays as it was.
+         */
+        fun place(file: File?, there: TripTarget): Boolean {
+            var begun = false
+            val whole = runCatching {
+                // Opened before the place is, which may take a while: once open, the trips may be erased, and this with them, and it is still read whole.
+                checkNotNull(file).inputStream().use { from ->
+                    checkNotNull(there.write()).use { to ->
+                        begun = true
+                        from.copyTo(to)
+                    }
+                }
+            }.isSuccess
+            if (!whole && (begun || isEmpty(there))) runCatching { there.delete() }
+            file?.let(::drop)
+            return whole
+        }
+
+        private fun isEmpty(there: TripTarget): Boolean = runCatching { there.read()?.use { it.read() < 0 } }.getOrNull() == true
+
         /** Tidies them [afterMs] from now, if REau is still there then: when the ones of now are an hour old, or else at its next start ([TripWatch.store]). */
         fun tidyLater(context: Context, afterMs: Long = KEEP_MS + AHEAD_MS) {
             val post = of(context)
@@ -64,3 +87,6 @@ internal class TripPost(private val dir: File, private val clock: () -> Long = S
         private val later = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }
+
+/** The file that the rider picked outside of REau, and what may be done to it: [write] opens it with nothing left of what it had, and [read] as it is. Each may give null or throw. */
+internal class TripTarget(val write: () -> OutputStream?, val read: () -> InputStream?, val delete: () -> Unit)

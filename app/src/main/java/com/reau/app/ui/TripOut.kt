@@ -22,6 +22,7 @@ import com.reau.app.trips.TripCopy
 import com.reau.app.trips.TripGpx
 import com.reau.app.trips.TripPost
 import com.reau.app.trips.TripRoom
+import com.reau.app.trips.TripTarget
 import com.reau.app.trips.TripWatch
 import com.reau.app.trips.TripsBack
 import java.io.File
@@ -143,19 +144,15 @@ private object TripPlaces : ActivityResultContracts.CreateDocument("*/*") {
 /** From the first byte on, with nothing left of what the file had: the rider may have picked one that was there. */
 private const val ANEW = "wt"
 
-/** Copies [file] to the [place] picked, also when the page is left meanwhile. One that did not go whole is taken away, or it would pass for the trip; what REau did not begin to write on stays as it was. */
+/** Copies [file] to the [place] picked, also when the page is left meanwhile; true when it went whole. */
 private suspend fun copied(context: Context, file: File?, place: Uri): Boolean = withContext(Dispatchers.IO + NonCancellable) {
     val resolver = context.contentResolver
-    var begun = false
-    val whole = file != null && runCatching {
-        checkNotNull(resolver.openOutputStream(place, ANEW)).use { out ->
-            begun = true
-            file.inputStream().use { it.copyTo(out) }
-        }
-    }.isSuccess
-    if (begun && !whole) runCatching { DocumentsContract.deleteDocument(resolver, place) }
-    file?.let(TripPost::drop)
-    whole
+    val there = TripTarget(
+        write = { resolver.openOutputStream(place, ANEW) },
+        read = { resolver.openInputStream(place) },
+        delete = { DocumentsContract.deleteDocument(resolver, place) },
+    )
+    TripPost.place(file, there)
 }
 
 /** The way in: [pick] has the rider pick a copy of the trips in Android's own page, and that is all that REau reads. [busy] while it does. */

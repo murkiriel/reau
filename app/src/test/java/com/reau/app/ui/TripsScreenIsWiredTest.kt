@@ -225,7 +225,7 @@ class TripsScreenIsWiredTest {
         assertTrue("private fun seeRoom(context: Context) = check(TripRoom.isEnough(AndroidTripPhone.freeBytesOf(context), recording = true))\n" in out)
         assertTrue("writing(out, ::goOn)" in out)
         assertTrue("over a file that was there nothing of it is left", "private const val ANEW = \"wt\"" in out)
-        assertTrue("what is saved is whole even when the page is left", "withContext(Dispatchers.IO + NonCancellable) {" in out && "if (begun && !whole) runCatching {" in out)
+        assertTrue("what is saved is whole even when the page is left", "withContext(Dispatchers.IO + NonCancellable) {\n    val resolver = context.contentResolver\n" in out && "    TripPost.place(file, there)\n" in out)
     }
 
     @Test

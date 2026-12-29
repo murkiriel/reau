@@ -2,7 +2,10 @@ package com.reau.app.trips
 
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -92,5 +95,83 @@ class TripPostTest {
         assertNull("one that is gone", post.find(File(file.parentFile, "another.gpx").path))
         val other = File(folder.root, "other.txt").apply { writeText("x") }
         for (path in listOf(other.path, dir.path, file.parentFile!!.path, "", File(dir, "loose.txt").apply { writeText("x") }.path)) assertNull(path, post.find(path))
+    }
+
+    /** What the rider picked in Android's page: a file that it made, empty, or one that was there with [had] in it. */
+    private inner class Place(had: String = "") {
+        val file = File(folder.root, "picked").apply { writeText(had) }
+        var opens: () -> OutputStream? = { file.outputStream() }
+        var reads: () -> InputStream? = { file.inputStream() }
+        var goes: () -> Unit = { check(file.delete()) }
+        val target = TripTarget({ opens() }, { reads() }, { goes() })
+        val left get() = if (file.exists()) file.readText() else null
+    }
+
+    /** Lets [bytes] of it through, and then there is no more room. */
+    private class Full(private val out: OutputStream, private var bytes: Int) : OutputStream() {
+        override fun write(b: Int) = if (bytes-- > 0) out.write(b) else throw IOException()
+
+        override fun close() = out.close()
+    }
+
+    @Test
+    fun `it goes whole to the place picked, over whatever was there, and is in the cache no more`() {
+        for (had in listOf("", "a longer trip, of another day")) {
+            val place = Place(had)
+            assertTrue(TripPost.place(put(text = "a trip"), place.target))
+            assertEquals("a trip", place.left)
+            assertEquals(emptyList<String>(), left())
+        }
+    }
+
+    @Test
+    fun `one that cannot go leaves no empty file that would pass for it, and nothing is done to one that had something`() {
+        val ways = mapOf<String, (Place) -> Unit>(
+            "refused" to { it.opens = { throw IOException() } }, "not given" to { it.opens = { null } }, "gone from the cache" to { },
+        )
+        for ((why, how) in ways) for ((had, stays) in listOf("" to null, "of another day" to "of another day")) {
+            val place = Place(had).also(how)
+            val file = if (why == "gone from the cache") null else put()
+            assertFalse(why, TripPost.place(file, place.target))
+            assertEquals("$why, over \"$had\"", stays, place.left)
+            assertEquals(why, emptyList<String>(), left())
+        }
+        val gone = put()
+        post.tidy(all = true)
+        val place = Place()
+        assertFalse("erased before it was read", TripPost.place(gone, place.target))
+        assertEquals(null, place.left)
+    }
+
+    @Test
+    fun `half of one is taken away, also from over another, of which nothing is left`() {
+        for (had in listOf("", "of another day")) {
+            val place = Place(had)
+            place.opens = { Full(place.file.outputStream(), bytes = 3) }
+            assertFalse(TripPost.place(put(), place.target))
+            assertEquals(null, place.left)
+        }
+    }
+
+    @Test
+    fun `the trips erased while the place is being opened, what goes there is still whole`() {
+        val place = Place()
+        place.opens = { post.tidy(all = true).let { place.file.outputStream() } }
+        assertTrue("it was asked for before", TripPost.place(put(text = "all the trips"), place.target))
+        assertEquals("all the trips", place.left)
+    }
+
+    @Test
+    fun `a place that lets nothing be done to it throws nothing here`() {
+        val place = Place()
+        place.opens = { throw SecurityException() }
+        place.reads = { throw SecurityException() }
+        place.goes = { throw UnsupportedOperationException() }
+        assertFalse(TripPost.place(put(), place.target))
+        assertEquals("nobody knows what is in it, so it stays", "", place.left)
+        place.reads = { null }
+        assertFalse(TripPost.place(put(), place.target))
+        place.opens = { Full(place.file.outputStream(), bytes = 0) }
+        assertFalse(TripPost.place(put(), place.target))
     }
 }
