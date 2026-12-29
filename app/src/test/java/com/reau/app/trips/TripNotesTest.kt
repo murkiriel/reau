@@ -57,6 +57,19 @@ class TripNotesTest {
     }
 
     @Test
+    fun `a trip made of two has what both had, once when it is the same`() {
+        assertEquals(TripNote("Ida + Volta", "sol\nchuva"), TripNote.both(TripNote("Ida", "sol"), TripNote("Volta", "chuva")))
+        assertEquals("one that was cut has the same on each side", note, TripNote.both(note, note))
+        assertEquals(note, TripNote.both(note, null))
+        assertEquals(note, TripNote.both(null, note))
+        assertEquals(note, TripNote.both(TripNote(note.name), TripNote("", note.text)))
+        assertTrue(TripNote.both(null, null).isEmpty)
+        val long = TripNote.both(TripNote("a".repeat(50), "c".repeat(900)), TripNote("b".repeat(50), "d".repeat(900)))
+        assertEquals("no longer than they may be", 60 to 1_000, long.name.length to long.text.length)
+        assertTrue("and the first is whole", long.name.startsWith("a".repeat(50) + " + b") && long.text.startsWith("c".repeat(900) + "\nd"))
+    }
+
+    @Test
     fun `it is read back as it was written, by the list too`() {
         val id = trip()
         assertEquals("one with no name says so", TripNote(), store.entries().single().note)

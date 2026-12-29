@@ -30,11 +30,13 @@ import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.data.LogFiles
 import com.reau.app.trips.TripDays
+import com.reau.app.trips.TripEdit
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripLog
 import com.reau.app.trips.TripNote
 import com.reau.app.trips.TripReading
 import com.reau.app.trips.TripShape
+import com.reau.app.trips.TripStatus
 import com.reau.app.ui.components.ButtonRow
 import com.reau.app.ui.components.GroupLabel
 import com.reau.app.ui.components.MsIcon
@@ -58,6 +60,10 @@ internal class TripPath(val shape: TripShape?, val damaged: Boolean = false, val
 /** What the page of one trip shows: [trip], its line in the list, its [path] and what the ride log has of it ([log]), each null until it has been read. [current]: it is the one being recorded. */
 internal data class TripUi(
     val trip: TripEntry, val path: TripPath?, val today: Long, val numbers: TripNumbers, val current: Boolean = false, val log: TripLog? = null,
+    /** The recorder may still write to it ([TripStatus.held]). */
+    val held: Boolean = false,
+    /** The trips right before and right after it, when it can be made one with them. */
+    val before: TripEntry? = null, val after: TripEntry? = null,
 )
 
 /** What a tap on the page of a trip asks for. */
@@ -68,6 +74,8 @@ internal class TripActions(
     val onOpenLog: (LogFiles.Spot) -> Unit = {},
     val onNote: (TripNote) -> Unit = {},
     val onShare: () -> Unit = {},
+    /** The trip is cut or joined; the page has asked already. */
+    val onEdit: (TripEdit) -> Unit = {},
 )
 
 /**
@@ -113,6 +121,7 @@ internal fun TripPage(
                         if (seen) add { ShareRow(ui.current, actions.onShare) }
                     })
                     if (ui.trip.readable) TripLogGroup(ui.log, actions.onOpenLog)
+                    path.ride?.let { if (!path.damaged) TripEditGroup(ui, it, player, actions.onEdit) }
                     SettingsGroup(null, null, listOf { TripEraseRow(TripErasing.ONE, actions.onErase) })
                 }
                 TripSnackbar(snackbar)

@@ -56,23 +56,24 @@ internal class TripReading(private val id: Long, private var startOffsetMin: Int
 
 /**
  * The trips' files, in [dir]: one for each trip, named by its start, and beside it another when the rider gave it a name or a note ([TripNotes]). A folder of the app's own that nothing else reads (the log, the zip
- * the rider shares, the web server, the backup), and nothing here goes to the log. Of the trips it only reads and erases; [TripWriter] writes, on the recorder's thread. Nothing is erased but at the rider's word, save
+ * the rider shares, the web server, the backup), and nothing here goes to the log. Of the trips it only reads and erases; [TripWriter] writes, on the recorder's thread, and [TripEditor] cuts and joins the ones that are over. Nothing is erased but at the rider's word, save
  * what never was a trip ([TripRules.LEAST_TRIP_M]). A file that cannot be read stops nothing: what is whole in it counts. [offsetMin] is the phone's offset from UTC at a time.
  */
 internal class TripStore(private val dir: File, private val offsetMin: (Long) -> Int) {
-    /** What each file said, by the length it had then: a file only grows, so one of the same length says the same. */
-    private var seen = emptyMap<Long, Pair<Long, TripEntry?>>()
+    /** What each file said, by its length and the time it was written then: one with the same two says the same. */
+    private var seen = emptyMap<Long, Pair<Pair<Long, Long>, TripEntry?>>()
 
     /** What the rider calls the trips and wrote of them. */
     val notes = TripNotes(dir) { fileOf(it).isFile }
 
-    /** The trips, the newest first; the ones too short to be kept are left out. With years of them only the new and the grown files are opened again. */
+    /** The trips, the newest first; the ones too short to be kept are left out. With years of them only the new and the changed files are opened again. */
     @Synchronized
     fun entries(): List<TripEntry> {
         val before = seen
         seen = ids().associateWith { id ->
-            val length = fileOf(id).length()
-            before[id]?.takeIf { it.first == length } ?: (length to entry(id))
+            val file = fileOf(id)
+            val stamp = file.length() to file.lastModified()
+            before[id]?.takeIf { it.first == stamp } ?: (stamp to entry(id))
         }
         val kept = seen.values.mapNotNull { it.second }.filter { !it.readable || it.totals.meters >= TripRules.LEAST_TRIP_M }
         return kept.map { it.copy(note = notes.of(it.id) ?: it.note) }

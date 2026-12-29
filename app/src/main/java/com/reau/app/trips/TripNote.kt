@@ -21,6 +21,12 @@ internal data class TripNote(val name: String = "", val text: String = "") {
             cut(seen(text.replace("\r\n", "\n").replace('\t', ' ')).trim(), TEXT_MOST).trim(),
         )
 
+        /** What a trip made of two is called and has written of it: all that both had, once when it is the same. */
+        fun both(first: TripNote?, second: TripNote?): TripNote {
+            fun all(by: String, words: (TripNote) -> String) = listOfNotNull(first, second).map(words).filter { it.isNotEmpty() }.distinct().joinToString(by)
+            return of(all(" + ") { it.name }, all("\n") { it.text })
+        }
+
         fun read(content: String): TripNote = of(content.substringBefore('\n'), content.substringAfter('\n', ""))
 
         /** The first [most] characters of [text], or one fewer where the last would be half of a pair, as an emoji is. */

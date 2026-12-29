@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reau.app.data.LogFiles
+import com.reau.app.trips.TripEdit
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripKind
 import com.reau.app.trips.TripLog
@@ -56,7 +58,9 @@ class TripPageTest {
 
     private fun show(first: TripUi) {
         ui = first
-        val actions = TripActions({ done += "back" }, { done += "erase" }, { done += "log ${it.at}" }, { done += "name ${it.name}, note ${it.text}" }, { done += "share" })
+        val actions = TripActions({ done += "back" }, { done += "erase" }, { done += "log ${it.at}" }, { done += "name ${it.name}, note ${it.text}" }, { done += "share" }) {
+            done += if (it is TripEdit.Join) "join ${trip.id - it.first}, ${trip.id - it.second}" else "cut ${(it as TripEdit.Cut).tMs}"
+        }
         compose.setContent { TripPage(ui, actions, player = player) }
     }
 
@@ -182,6 +186,32 @@ class TripPageTest {
         ui = ui(trip, TripPath(null))
         compose.onNodeWithTag("trip_share_top").assertDoesNotExist()
         compose.onNodeWithTag("trip_share").assertDoesNotExist()
+    }
+
+    @Test
+    fun itIsCutWhereTheReplayStandsAndJoinedWithTheOnesBesideIt() {
+        val before = trip.copy(id = trip.id - 2 * HOUR_MS, note = TripNote("Ida"))
+        show(ui(trip, TripPath.of(minute())).copy(before = before, after = trip.copy(id = trip.id + DAY_MS / 2)))
+        compose.onNodeWithTag("trip_cut").assertDoesNotExist()
+        compose.onNodeWithTag("trip_cut_where").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("trip_moment").performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
+        compose.onNodeWithTag("trip_cut").performScrollTo().assertTextEquals("Cortar em dois", "No momento escolhido acima: 08:12:29 · 0,4 km").performClick()
+        compose.onNodeWithTag("trip_edit_text").assertTextContains("08:12:29 · 0,4 km", substring = true)
+        compose.onNodeWithTag("trip_edit_cancel").performClick()
+        assertEquals(emptyList<String>(), done)
+        compose.onNodeWithTag("trip_cut").performClick()
+        compose.onNodeWithTag("trip_edit_confirm").performClick()
+        compose.onNodeWithTag("trip_edit_confirm").assertDoesNotExist()
+        compose.onNodeWithTag("trip_join_before").performScrollTo().assertTextEquals("Juntar com o anterior", "Ida · 06:12 – 07:05 · 41,7 km").performClick()
+        compose.onNodeWithTag("trip_edit_text").assertTextContains("(1 h 7 min)", substring = true)
+        compose.onNodeWithTag("trip_edit_confirm").performClick()
+        compose.onNodeWithTag("trip_join_after").performScrollTo().assertTextEquals("Juntar com o seguinte", "20:12 – 21:05 · 41,7 km").performClick()
+        compose.onNodeWithTag("trip_edit_confirm").performClick()
+        assertEquals(listOf("cut 29500", "join ${2 * HOUR_MS}, 0", "join 0, ${-DAY_MS / 2}"), done)
+        ui = ui.copy(held = true, before = null, after = null)
+        compose.onNodeWithTag("trip_edit_later").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("trip_cut").assertDoesNotExist()
+        compose.onNodeWithTag("trip_join_before").assertDoesNotExist()
     }
 
     @Test

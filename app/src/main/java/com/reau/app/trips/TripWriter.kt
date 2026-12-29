@@ -35,6 +35,9 @@ internal class TripWriter(private val store: TripStore, private val clock: TripC
     /** The trip being written, or null. */
     val current: Long? get() = open?.id
 
+    /** The trip being written or, with none, the last one that was, which goes on in its file if the bike moves in time ([TripBoundary.mayGoOn]). */
+    val latest: Long? get() = open?.id ?: earlier?.id
+
     /**
      * Tells [boundary] of the last trip there was, so that it goes on if the bike moves before a pause is over (REau turned off and on again, or ended by the phone). How long ago it ended comes from the time of
      * day, since the other clock starts again with the phone.

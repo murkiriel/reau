@@ -40,6 +40,14 @@ internal class TripBoundary(private val book: TripBook) {
     /** Whether what moves at [nowMs] is of another trip than the last. */
     fun isOver(nowMs: Long): Boolean = lastMs?.let { nowMs - it > TripRules.PAUSE_MS } ?: true
 
+    /**
+     * Whether the last trip may still be added to at [nowMs]: a movement is told of up to [TripRules.CREPT_MS] after it began, and what waits in the memory may yet turn out to be the bike.
+     */
+    fun mayGoOn(nowMs: Long): Boolean {
+        val soonest = minOf(nowMs - TripRules.CREPT_MS, early.firstOrNull()?.fix?.atMs ?: nowMs)
+        return lastMs?.let { soonest - it <= TripRules.PAUSE_MS } ?: false
+    }
+
     /** The trip was erased: the next movement begins another. */
     fun forget() {
         lastMs = null

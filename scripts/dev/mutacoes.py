@@ -22099,8 +22099,8 @@ MUTATIONS += [
     ("trajetos lista: o tempo do dia deixa a parada de fora", _TR + "TripDays.kt", "it.totals.totalMs.toLong()", "it.totals.movingMs.toLong()", _TRD),
     ("trajetos lista: os quilômetros de anos passam do limite", _TR + "TripDays.kt", "trips.sumOf { it.totals.meters.toLong() }", "trips.sumOf { it.totals.meters }.toLong()", _TRD),
     ("trajetos lista: o texto do dia diz a data", _TR + "TripDays.kt", "    override fun toString(): String = \"TripDay\"\n", "", _TRD),
-    ("trajetos lista: um arquivo que cresceu não é lido de novo", _TR + "TripStore.kt", "before[id]?.takeIf { it.first == length }", "before[id]", _TRT),
-    ("trajetos lista: todos os arquivos são abertos a cada olhada", _TR + "TripStore.kt", "before[id]?.takeIf { it.first == length } ?: (length to entry(id))", "length to entry(id)", _TRT),
+    ("trajetos lista: um arquivo que cresceu não é lido de novo", _TR + "TripStore.kt", "before[id]?.takeIf { it.first == stamp }", "before[id]", _TRT),
+    ("trajetos lista: todos os arquivos são abertos a cada olhada", _TR + "TripStore.kt", "before[id]?.takeIf { it.first == stamp } ?: (stamp to entry(id))", "stamp to entry(id)", _TRT),
     ("trajetos números: em milhas sai a conta em quilômetros", _TRI + "TripNumbers.kt", "meters / if (miles) METRES_PER_MILE else METRES_PER_KM", "meters / METRES_PER_KM", _TRN),
     ("trajetos números: cem quilômetros com uma casa", _TRI + "TripNumbers.kt", "NO_DECIMALS = 99.95", "NO_DECIMALS = 1_000.0", _TRN),
     ("trajetos números: a velocidade dez vezes maior", _TRI + "TripNumbers.kt", "KMH_PER_CMS = 0.036", "KMH_PER_CMS = 0.36", _TRN),
@@ -22353,7 +22353,7 @@ MUTATIONS += [
     ("trajetos registro: a busca disputa com a projeção", _TR + "TripWatch.kt", "        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)\n", "", _TRJ),
     ("trajetos registro: a linha emprestada volta lenta", _TR + "TripWatch.kt", "            Process.setThreadPriority(before)\n", "", _TRJ),
     ("trajetos registro: a busca vai até o fim com a página fechada", _TR + "TripWatch.kt", "{ isActive }", "{ true }", _TRJ),
-    ("trajetos registro: o do trajeto em curso é lido de dez em dez segundos", _TRI + "TripScreen.kt", "produceState<TripLog?>(null, trip.id)", "produceState<TripLog?>(null, trip)", _TRJ),
+    ("trajetos registro: o do trajeto em curso é lido de dez em dez segundos", _TRI + "TripScreen.kt", "produceState<TripLog?>(null, trip.id, trip.endMs.takeIf { !current })", "produceState<TripLog?>(null, trip)", _TRJ),
     ("trajetos registro: a página volta ao começo depois do registro", _TRI + "TripScreen.kt", "            scroll, player, snackbar,\n", "            player = player, snackbar = snackbar,\n", _TRJ),
     ("trajetos registro: toda hora abre a mesma linha", _TRI + "TripLogGroup.kt", "{ onOpen(sign.spot) }", "{ onOpen(signs.first().spot) }", _TRJ),
     ("trajetos registro: a hora do ponto sai em UTC", _TRI + "TripLogGroup.kt", "tripHour(sign.atMs, sign.offsetMin)", "tripHour(sign.atMs, 0)", _TRJ),
@@ -22495,7 +22495,7 @@ MUTATIONS += [
      "        val done = runCatching { step(store(context)) }.getOrDefault(false)\n        told.update { it.copy(changes = it.changes + 1) }\n",
      "        val done = runCatching { step(store(context)) }.getOrDefault(false)\n", _TCO),
     ("trajetos nome: com nome, as horas somem da lista", _TRI + "TripsPage.kt", "sub = \"$hours · $said\"", "sub = said", _TRJ),
-    ("trajetos nome: não dizer que não salvou", _TRI + "TripScreen.kt", "if (!TripWatch.change(context, step)) snackbar.showSnackbar(failed)", "if (TripWatch.change(context, step)) snackbar.currentSnackbarData?.dismiss()", _TRJ),
+    ("trajetos nome: não dizer que não salvou", _TRI + "TripScreen.kt", "(if (went) done else failed)?.let { snackbar.showSnackbar(it) }", "done?.let { snackbar.showSnackbar(it) }", _TRJ),
 ]
 
 # Trajetos: a imagem e o arquivo que saem do REau, só com o toque do piloto e com as pontas escondidas a menos que ele diga o contrário.
@@ -22562,6 +22562,39 @@ MUTATIONS += [
     ("trajetos vários: não diz quantos ficaram de fora", _TRI + "TripSharePage.kt", "if (ui.left > 0) add", "if (ui.left > 99) add", _TRJ),
     ("trajetos vários: o arquivo enche o celular", _TRI + "TripOut.kt", "                        check(TripRoom.isEnough(AndroidTripPhone.freeBytesOf(context), recording = true))\n", "", _TRJ),
     ("trajetos semana: a da região não conta", _TRI + "TripLook.kt", "WeekFields.of(Locale.Builder().setRegion(region).build())", "WeekFields.ISO", ["TripLookTest"]),
+]
+
+# Trajetos: cortar um em dois e juntar dois em um, sem perder nem inventar nada, e sem tocar no que o gravador ainda pode escrever.
+_TRD = ["TripEditorTest"]
+_TED = _TR + "TripEditor.kt"
+MUTATIONS += [
+    ("trajetos cortar: o segundo começa por uma parada", _TED, "it.tMs > tMs && it.kind != TripKind.STOP", "it.tMs > tMs", _TRD),
+    ("trajetos cortar: o segundo guarda o tempo do primeiro", _TED, "laterMs = -sinceMs", "laterMs = 0", _TRD),
+    ("trajetos cortar: um lado curto demais some da lista", _TED, "        if (totals.meters < TripRules.LEAST_TRIP_M) return null\n", "", _TRD),
+    ("trajetos cortar: escreve por cima de outro trajeto", _TED, " || store.fileOf(id + sinceMs).exists()) return false", ") return false", _TRD),
+    ("trajetos cortar: a falha deixa o caminho em dois", _TED, "        if (!done) store.erase(id + sinceMs)\n", "", _TRD),
+    ("trajetos cortar: o segundo perde o nome", _TED, "(called == null || store.notes.write(id + sinceMs, called)) && ", "", _TRD),
+    ("trajetos cortar: mexe no que o gravador ainda escreve", _TED, "if (id == held) null else store.read(id)", "store.read(id)", _TRD),
+    ("trajetos cortar: um arquivo danificado é reescrito", _TED, "!it.damaged && it.offsetAt(0) != null", "it.offsetAt(0) != null", _TRD),
+    ("trajetos cortar: a página oferece onde não dá", _TED, "(TripRules.LEAST_TRIP_M + 3 * TripRules.STEP_M).toInt()", "TripRules.LEAST_TRIP_M.toInt()", _TRD),
+    ("trajetos cortar: o túnel conta como caminho do segundo", _TR + "TripReplay.kt", ".takeWhile { legs[it].stretch != TripStretch.MOVING }.lastOrNull() ?: at", ".take(0).lastOrNull() ?: at", _TRY),
+    ("trajetos cortar: a lista mostra o arquivo de antes", _TR + "TripStore.kt", "file.length() to file.lastModified()", "file.length() to 0L", _TRT + _TRD),
+    ("trajetos cortar: a hora do outro fuso se perde", _TED, "            if (now != offset) put(TripOffset(point.tMs, now))\n", "", _TRD),
+    ("trajetos juntar: a chegada fica com a hora do primeiro fuso", _TED, "TripHeader(start, offset, totals", "TripHeader(start, start, totals", _TRD),
+    ("trajetos juntar: dois de dias diferentes viram um", _TED, "second.id - first.endMs in 0..MOST_BETWEEN_MS", "second.id - first.endMs >= 0", _TRD),
+    ("trajetos juntar: um por cima do outro", _TED, "in 0..MOST_BETWEEN_MS", "in -MOST_BETWEEN_MS..MOST_BETWEEN_MS", _TRD),
+    ("trajetos juntar: passa por cima do que não dá para ler", _TED, "!first.readable || !second.readable", "!first.readable", _TRD),
+    ("trajetos juntar: o segundo que não saiu fica duas vezes", _TED, "val done = written && !store.fileOf(second).exists()", "val done = written", _TRD),
+    ("trajetos juntar: o segundo some sem o primeiro ter crescido", _TED, "if (written) erase(second)", "erase(second)", _TRD),
+    ("trajetos juntar: a falha não devolve o primeiro", _TED, "            put(first, was)\n", "", _TRD),
+    ("trajetos juntar: o nome igual aparece duas vezes", _TR + "TripNote.kt", ".filter { it.isNotEmpty() }.distinct().joinToString(by)", ".filter { it.isNotEmpty() }.joinToString(by)", _TRO + _TRD),
+    ("trajetos juntar: oferece o que está sendo gravado", _TED, "canJoin(trip, it) && held != it.id", "canJoin(trip, it)", _TRD),
+    ("trajetos juntar: o que espera o painel na memória não conta", _TR + "TripBoundary.kt", "minOf(nowMs - TripRules.CREPT_MS, early.firstOrNull()?.fix?.atMs ?: nowMs)", "nowMs - TripRules.CREPT_MS", ["TripBoundaryTest"]),
+    ("trajetos juntar: a fila que o gravador ainda vai contar não conta", _TR + "TripBoundary.kt", "minOf(nowMs - TripRules.CREPT_MS, ", "minOf(nowMs, ", ["TripBoundaryTest"]),
+    ("trajetos juntar: o trajeto terminado nunca é liberado", _TR + "TripRecorder.kt", "writer.latest?.takeIf { writer.current != null || boundary.mayGoOn(now) }", "writer.latest", ["TripRecorderTest"]),
+    ("trajetos juntar: com a moto desligada o trajeto parece livre", _TR + "TripRecorder.kt", "TripStatus(moment, hindrance, current, if (filesChanged) it.changes + 1 else it.changes, held)", "TripStatus(moment, hindrance, current, if (filesChanged) it.changes + 1 else it.changes, current)", ["TripRecorderTest"]),
+    ("trajetos juntar: o registro na página é o do trajeto de antes do corte", _TRI + "TripScreen.kt", "produceState<TripLog?>(null, trip.id, trip.endMs.takeIf { !current })", "produceState<TripLog?>(null, trip.id)", _TRJ),
+    ("trajetos juntar: a página fecha com o trajeto que virou outro", _TRI + "TripScreen.kt", "            if (went) then()\n", "", _TRJ),
 ]
 
 if __name__ == "__main__":

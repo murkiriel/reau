@@ -29,10 +29,13 @@ internal enum class TripMoment {
 }
 
 /**
- * What the page is told: the [moment], what keeps the trips from being recorded, if anything does, the trip under way ([current], by its [TripEntry.id]), and a number that goes up whenever the files may say
- * something else than before. Its text says no more than the moment: when a trip began goes nowhere but its file and the page.
+ * What the page is told: the [moment], what keeps the trips from being recorded, if anything does, the trip under way ([current], by its [TripEntry.id]), a number that goes up whenever the files may say
+ * something else than before, and the trip that the recorder may still write to ([held]), which is also one that stands with nothing recorded while its pause is not over. Its text says no more than the moment: when a
+ * trip began goes nowhere but its file and the page.
  */
-internal data class TripStatus(val moment: TripMoment = TripMoment.OFF, val hindrance: TripHindrance? = null, val current: Long? = null, val changes: Int = 0) {
+internal data class TripStatus(
+    val moment: TripMoment = TripMoment.OFF, val hindrance: TripHindrance? = null, val current: Long? = null, val changes: Int = 0, val held: Long? = null,
+) {
     override fun toString(): String = "TripStatus $moment"
 
     /** With no recording under way, what [facts] say would be in the way of one; the recording under way says it by itself. */
@@ -200,9 +203,11 @@ internal class TripRecorder(
     }
 
     private fun tell(filesChanged: Boolean = false) {
-        val moment = momentAt(phone.sinceStartMs())
+        val now = phone.sinceStartMs()
+        val moment = momentAt(now)
         val current = writer.current.takeIf { moment in UNDER_WAY }
-        status.update { TripStatus(moment, hindrance, current, if (filesChanged) it.changes + 1 else it.changes) }
+        val held = writer.latest?.takeIf { writer.current != null || boundary.mayGoOn(now) }
+        status.update { TripStatus(moment, hindrance, current, if (filesChanged) it.changes + 1 else it.changes, held) }
     }
 
     private fun momentAt(now: Long): TripMoment = when {

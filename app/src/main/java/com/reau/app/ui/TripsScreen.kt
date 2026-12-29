@@ -65,7 +65,10 @@ internal fun TripsScreen(
     val saver = remember(focused) { TripLook.saverStopsGps(saverMode(context)) }
     val ui = TripsUi(settings.tripHistory, status, kept?.first, kept?.second ?: 0, today, numbers, pod, saver, wish, picked)
     if (opened != null) {
-        TripScreen(opened, current = opened.id == status.current, today, numbers, store, onErase = { erase(opened.id) }, onShareLogs) { open = null }
+        TripScreen(
+            opened, kept?.first.orEmpty(), status, today, numbers, store,
+            onErase = { erase(opened.id) }, onShareLogs, onOpen = { open = it }, onBack = { open = null },
+        )
     } else if (sharing && ui.toShare.isNotEmpty()) {
         TripShareScreen(ui.toShare, numbers, store) { sharing = false }
     } else {

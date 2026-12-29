@@ -26,7 +26,7 @@ internal data class TripHeader(
 }
 
 /**
- * The bytes of a trip's file: a header of [HEADER_BYTES] and after it records of [RECORD_BYTES], only ever added at the end. One second of ride is one record, 72 kB an hour. Each record says by itself whether it
+ * The bytes of a trip's file: a header of [HEADER_BYTES] and after it records of [RECORD_BYTES], only added at the end while it is recorded. One second of ride is one record, 72 kB an hour. Each record says by itself whether it
  * is whole, so an app ended in the middle of a write loses the last ones and nothing else, and no number is ever read from a text (a parser's error has the text in its message). The header may be written over in place;
  * if it is damaged, the records have all it had. In every version to come the first bytes keep the mark, the version and, at the end of them, their sum.
  */

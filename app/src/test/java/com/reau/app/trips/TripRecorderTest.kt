@@ -412,6 +412,28 @@ class TripRecorderTest {
     }
 
     @Test
+    fun `the page is told which trip may still be written to, also when nothing is being recorded`() {
+        rig.turnOn().now(TripRig.DASH)
+        assertNull("there is none yet", rig.status.value.held)
+        rig.ride(60)
+        assertEquals(only().id, rig.status.value.held)
+        rig.now(TripRig.DASH_LOST).stand(400)
+        assertNull("with the bike switched off it is not being recorded", rig.status.value.current)
+        assertEquals("and goes on if the bike does", only().id, rig.status.value.held)
+        rig.stand(1_110)
+        assertNull("its pause is over, and what may still be told of it too", rig.status.value.held)
+        rig.now(TripRig.DASH).ride(60)
+        assertEquals("the next one", rig.trips.first().id, rig.status.value.held)
+        assertEquals(2, rig.trips.size)
+        rig.recorder.erase(rig.trips.first().id)
+        assertNull(rig.status.value.held)
+        rig.ride(60).turnOff()
+        assertNull("off, REau writes to none", rig.status.value.held)
+        rig.turnOn()
+        assertEquals("and on again, to the last one", rig.trips.first().id, rig.status.value.held)
+    }
+
+    @Test
     fun `the trip under way erased, its way begins again as another`() {
         rig.turnOn().now(TripRig.DASH).ride(60)
         val first = only().id
