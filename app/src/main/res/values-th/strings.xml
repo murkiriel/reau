@@ -1397,7 +1397,7 @@
     <string name="keepalive_open_failed">เปิดการตั้งค่าของโทรศัพท์ไม่ได้ ให้เปิดการตั้งค่า ไปที่แอป แล้วเลือก REau และทำตามขั้นตอนจากตรงนั้น</string>
     <string name="group_screen_keep">ความเข้ากันได้ของโทรศัพท์</string>
     <string name="group_advanced">ขั้นสูง</string>
-    <string name="advanced_sub">ตัวตนและยานพาหนะบน Android Auto</string>
+    <string name="advanced_sub">Android Auto ภาพ และหน้าปัด</string>
     <string name="google_head_unit_title">แนะนำตัวเป็น Desktop Head Unit ของ Google</string>
     <string name="google_head_unit_sub">เปลี่ยนชื่อที่ REau ใช้แนะนำตัวกับ Android Auto</string>
     <string name="google_head_unit">โดยค่าเริ่มต้น REau แนะนำตัวกับ Android Auto ด้วยชื่อของตัวเอง เมื่อเปิด REau จะแนะนำตัวเป็น Desktop Head Unit ตัวจำลองเฮดยูนิตของ Google ซึ่งอาจทำให้ Android Auto แสดงแอปที่ติดตั้งจากนอก Play Store ส่วนเมื่อใช้ชื่อของ REau แอปเหล่านั้นจะแสดงก็ต่อเมื่อคุณเปิด “แหล่งที่มาที่ไม่รู้จัก” ในการตั้งค่านักพัฒนาซอฟต์แวร์ของ Android Auto ครั้งแรกที่ใช้แต่ละชื่อ Android Auto อาจขอสิทธิ์บนโทรศัพท์อีกครั้ง และมีผลตั้งแต่การเปิดครั้งถัดไป</string>

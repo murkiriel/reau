@@ -1411,7 +1411,7 @@
     <!-- 0.4.1: o modo de bloqueio do REau e a tela de bloqueio, vindos da 0.3.100; o selo “reconectando” e os textos da opção, de 30/11/2026 (tradução sem revisão de falante nativo, 28/11/2026). -->
     <string name="group_screen_keep">फ़ोन संगतता</string>
     <string name="group_advanced">उन्नत</string>
-    <string name="advanced_sub">Android Auto पर पहचान और वाहन</string>
+    <string name="advanced_sub">Android Auto, तस्वीर और डैश</string>
     <string name="google_head_unit_title">Google की Desktop Head Unit के रूप में पेश हों</string>
     <string name="google_head_unit_sub">REau Android Auto को जो नाम बताता है, उसे बदलता है</string>
     <string name="google_head_unit">डिफ़ॉल्ट रूप से REau, Android Auto के सामने अपने ही नाम से पेश होता है। चालू करने पर वह Google के हेड यूनिट एमुलेटर Desktop Head Unit के रूप में पेश होता है, जिससे Android Auto शायद Play Store के बाहर से इंस्टॉल किए ऐप भी दिखाए; REau के नाम के साथ वे तभी दिखते हैं जब आप Android Auto की डेवलपर सेटिंग्स में “अनजान स्रोत” चालू करें। हर नाम के साथ पहली बार Android Auto फ़ोन पर अनुमतियाँ फिर माँग सकता है, और यह अगली बार चालू करने से लागू होता है।</string>
