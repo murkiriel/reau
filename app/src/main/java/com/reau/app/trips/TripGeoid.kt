@@ -7,7 +7,7 @@ import kotlin.math.min
  * How high the sea level of the Earth's model (the EGM96 geoid) is over the ellipsoid that the GPS counts from, so that an altitude is shown as a road sign says it: the phone's ([TripPoint.altitudeHalfM]) is over the
  * ellipsoid, some metres off in Brazil and up to a hundred in India. It is for what is shown and what goes out; what is recorded and the climb stay as the phone gave them.
  *
- * The table has the geoid every half degree, in whole metres (scripts/geoid_table.py says where it came from), and between four of its nodes it goes straight: no step, and no more than some 3 m from the full model.
+ * The table has the geoid every half degree, in whole metres (scripts/geoid_table.py says where it came from), and between four of its nodes it goes straight: no step, and no more than some 4 m from the full model.
  */
 internal class TripGeoid private constructor(private val nodes: ByteArray?) {
     /** Without its table it takes nothing off: the altitudes stay over the ellipsoid. */

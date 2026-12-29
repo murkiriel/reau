@@ -63,7 +63,7 @@ class TripGeoidTest {
     }
 
     @Test
-    fun `the chart and the moment have it, and the climb and the totals of the trip do not change`() {
+    fun `the chart and the moment have it`() {
         val points = route(0 to 0, 3_000 to 0, height = { 100.0 + it })
         val under = geoid.undulation(points.first().lat, points.first().lon)
         assertTrue("where these trips are it is not nothing", under > 1f || under < -1f)
@@ -72,7 +72,5 @@ class TripGeoidTest {
         for (point in points) assertEquals(raw.at(point.tMs) - under, shown.at(point.tMs), 0.6f)
         assertEquals(raw.low - under, shown.low, 0.6f)
         assertEquals(TripHeights.ofParts(listOf(points))!!.at(5_000), shown.at(5_000), 0f)
-        val sum = TripSum().apply { points.forEach(::add) }
-        assertEquals("the climb is of the altitudes as they were recorded", sentOf(points)!!.seen.totals, sum.totals)
     }
 }

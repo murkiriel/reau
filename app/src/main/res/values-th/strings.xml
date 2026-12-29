@@ -1103,7 +1103,7 @@
     <string name="trip_view_reset">มุมมองเริ่มต้น</string>
     <string name="trip_view_no_height">ไม่มี 3D: เส้นทางส่วนใหญ่ไม่มีข้อมูลระดับความสูง</string>
     <string name="trip_solid_drawing">ภาพวาด 3D ของเส้นทาง: %1$s, %2$s</string>
-    <string name="trip_solid_taller">เพิ่มความสูง %1$d×</string>
+    <string name="trip_solid_taller">ขยายมาตราส่วน %1$d×</string>
     <string name="trip_no_height">ไม่มีข้อมูลระดับความสูง</string>
     <string name="trip_home">แสดงที่หน้าแรก</string>
     <string name="trip_home_sub">ครั้งละหนึ่งการเดินทาง</string>
