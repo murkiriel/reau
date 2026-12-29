@@ -230,13 +230,16 @@ class TripCopyTest {
         val (last, middle, first) = store.ids()
         fun during(at: Int, what: TripEdit) {
             var entry = 0
-            val made = runCatching { TripCopy(store) { if (entry++ == at) assertTrue(TripEditor(store, null).edit(what)) }.write(ByteArrayOutputStream()) }
+            var edited = false
+            val made = runCatching { TripCopy(store) { if (entry++ == at) edited = TripEditor(store, null).edit(what) }.write(ByteArrayOutputStream()) }
+            assertTrue("$what was done", edited)
             assertTrue("$what before the entry $at", made.isFailure)
         }
+        // The second is in the copy already, and would be in it again with the first.
+        during(2, TripEdit.Join(first, middle))
         during(0, TripEdit.Cut(last, 40_000))
         during(1, TripEdit.Cut(last, 20_000))
         during(2, TripEdit.Cut(first, 40_000))
-        during(1, TripEdit.Join(first, middle))
         assertEquals("the next one has them all", Triple(store.ids().size, 0, false), bring(copy()))
         assertEquals(trips, brought)
     }
