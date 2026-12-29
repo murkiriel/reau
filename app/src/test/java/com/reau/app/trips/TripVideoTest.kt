@@ -19,7 +19,7 @@ class TripVideoTest {
     private var projecting = false
 
     private inner class Camera(
-        val name: String, override val hardware: Boolean = false, val opens: Boolean = true, val failsAt: Int = -1, val finishes: Boolean = true, val fileFails: Boolean = false,
+        val name: String, override val hardware: Boolean = false, val opens: Boolean = true, val failsAt: Int = -1, val atEnd: Exception? = null, val fileFails: Boolean = false,
     ) : TripCamera {
         override fun open(file: File): TripTake {
             opened += name
@@ -33,7 +33,9 @@ class TripVideoTest {
                     shot += "$name$frame"
                 }
 
-                override fun finish() = check(finishes)
+                override fun finish() {
+                    atEnd?.let { throw it }
+                }
 
                 override fun close() {
                     closed++
@@ -85,20 +87,48 @@ class TripVideoTest {
     }
 
     @Test
-    fun `when it is the file that fails, at its end or before, no other is tried`() {
-        for (broken in listOf(Camera("a", finishes = false), Camera("a", fileFails = true))) {
-            opened.clear()
-            assertFalse(make(broken, Camera("b")))
-            assertEquals(listOf("a"), opened)
-            assertFalse(file.exists())
-        }
+    fun `when a picture cannot be written in the file, no other is tried`() = fileFails(Camera("a", fileFails = true))
+
+    @Test
+    fun `when the muxer cannot end the file, no other is tried`() = fileFails(Camera("a", atEnd = TripFileFailed(IllegalStateException())))
+
+    private fun fileFails(broken: Camera) {
+        assertFalse(make(broken, Camera("b")))
+        assertEquals(listOf("a"), opened)
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun `an encoder that gives nothing leaves it to the next`() = endFails(IllegalStateException("Check failed."))
+
+    @Test
+    fun `an encoder that does not end in time leaves it to the next`() = endFails(IllegalStateException("too long"))
+
+    @Test
+    fun `an encoder that fails at the end leaves it to the next`() = endFails(RuntimeException("codec"))
+
+    private fun endFails(how: Exception) {
+        assertTrue(make(Camera("a", atEnd = how), Camera("b")))
+        assertEquals(listOf("a", "b"), opened)
+        assertEquals("xxxx", file.readText())
+        opened.clear()
+        assertFalse("and it counts among the three", make(Camera("c", atEnd = how), Camera("d", atEnd = how), Camera("e", atEnd = how), Camera("f")))
+        assertEquals(listOf("c", "d", "e"), opened)
+    }
+
+    @Test
+    fun `at the end only what the muxer does is the file's, what the encoder fails to give is its own`() {
+        val encoder = File("src/main/java/com/reau/app/trips/TripEncoder.kt").readText()
+        assertTrue("\n            check(written > 0)\n            writing { muxer.stop() }\n" in encoder)
+        assertTrue("\n                check(ended || SystemClock.elapsedRealtime() < until)\n" in encoder)
+        assertTrue("\n                check(track >= 0)\n                writing { muxer.writeSampleData(track, picture, info) }\n" in encoder)
     }
 
     @Test
     fun `with none that can, or none at all, there is no file`() {
         assertFalse(make(Camera("a", failsAt = 3)))
         assertFalse(file.exists())
-        assertFalse(make(Camera("b", finishes = false)))
+        assertFalse(make(Camera("b", atEnd = IllegalStateException())))
         assertFalse(file.exists())
         assertFalse(make())
     }
