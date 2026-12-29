@@ -1085,7 +1085,7 @@
     <string name="trip_climb">Salita (approssimativa)</string>
     <string name="trip_note">I numeri vengono dal GPS del telefono e possono differire un po\' da quelli della moto</string>
     <string name="trip_naming">Nome e nota</string>
-    <string name="trip_naming_sub">Il nome viene incluso quando condividi il tragitto; la nota resta solo in REau</string>
+    <string name="trip_naming_sub">Il nome viene incluso quando condividi il tragitto; la nota no</string>
     <string name="trip_name">Nome</string>
     <string name="trip_text">Nota</string>
     <string name="trip_naming_failed">Impossibile salvare il nome e la nota. Riprova</string>

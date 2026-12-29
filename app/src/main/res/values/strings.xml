@@ -1141,7 +1141,7 @@
     <string name="trip_climb">Climb (approximate)</string>
     <string name="trip_note">The numbers come from the phone’s GPS and may differ a little from the bike’s</string>
     <string name="trip_naming">Name and note</string>
-    <string name="trip_naming_sub">The name goes along when you share the trip; the note stays only in REau</string>
+    <string name="trip_naming_sub">The name goes along when you share the trip; the note does not</string>
     <string name="trip_name">Name</string>
     <string name="trip_text">Note</string>
     <string name="trip_naming_failed">The name and the note could not be saved. Try again</string>

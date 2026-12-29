@@ -1077,7 +1077,7 @@
     <string name="trip_climb">Anstieg (ungefähr)</string>
     <string name="trip_note">Die Zahlen kommen vom GPS des Handys und können etwas von denen des Motorrads abweichen</string>
     <string name="trip_naming">Name und Notiz</string>
-    <string name="trip_naming_sub">Der Name geht mit, wenn du die Fahrt teilst; die Notiz bleibt nur in REau</string>
+    <string name="trip_naming_sub">Der Name geht mit, wenn du die Fahrt teilst; die Notiz nicht</string>
     <string name="trip_name">Name</string>
     <string name="trip_text">Notiz</string>
     <string name="trip_naming_failed">Name und Notiz konnten nicht gespeichert werden. Versuch es noch einmal</string>

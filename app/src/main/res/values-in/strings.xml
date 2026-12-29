@@ -1069,7 +1069,7 @@
     <string name="trip_climb">Tanjakan (perkiraan)</string>
     <string name="trip_note">Angkanya berasal dari GPS ponsel dan bisa sedikit berbeda dari angka di motor</string>
     <string name="trip_naming">Nama dan catatan</string>
-    <string name="trip_naming_sub">Nama ikut terkirim saat Anda membagikan perjalanan; catatan hanya ada di REau</string>
+    <string name="trip_naming_sub">Nama ikut terkirim saat Anda membagikan perjalanan; catatan tidak</string>
     <string name="trip_name">Nama</string>
     <string name="trip_text">Catatan</string>
     <string name="trip_naming_failed">Nama dan catatan tidak dapat disimpan. Coba lagi</string>

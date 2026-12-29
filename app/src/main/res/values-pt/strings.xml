@@ -1102,7 +1102,7 @@
     <string name="trip_climb">Subida (aproximada)</string>
     <string name="trip_note">Os números vêm do GPS do celular e podem diferir um pouco dos da moto</string>
     <string name="trip_naming">Nome e observação</string>
-    <string name="trip_naming_sub">O nome vai junto quando você compartilha o trajeto; a observação fica só no REau</string>
+    <string name="trip_naming_sub">O nome vai junto quando você compartilha o trajeto; a observação, não</string>
     <string name="trip_name">Nome</string>
     <string name="trip_text">Observação</string>
     <string name="trip_naming_failed">Não deu para salvar o nome e a observação. Tente de novo</string>
