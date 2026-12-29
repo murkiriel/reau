@@ -22,6 +22,7 @@ object CallAudioRoute {
         MODE_IN_CALL -> "IN_CALL"
         MODE_IN_COMMUNICATION -> "IN_COMMUNICATION"
         MODE_CALL_SCREENING -> "CALL_SCREENING"
+        VoiceLinkWatch.MODE_ASSISTANT -> "ASSISTANT_CONVERSATION"
         else -> "mode $mode"
     }
 
