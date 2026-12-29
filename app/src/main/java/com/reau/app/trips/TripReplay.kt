@@ -71,13 +71,6 @@ internal class TripReplay private constructor(val legs: List<TripLeg>, private v
         return endMs
     }
 
-    /** The distance made before [tMs] and after it, for a trip that would be cut there: with none of what was made between the two readings around it, nor in the stop or the stretch with no GPS that comes right after them. */
-    fun sidesAt(tMs: Int): Pair<Int, Int> {
-        val at = indexAt(tMs)
-        val idle = (at + 1..legs.lastIndex).takeWhile { legs[it].stretch != TripStretch.MOVING }.lastOrNull() ?: at
-        return legs[at].meters.first to last.meters - legs[idle].meters.last
-    }
-
     private fun indexAt(tMs: Int): Int = legs.binarySearchBy(tMs) { it.from }.let { if (it < 0) max(0, -it - 2) else it }
 
     companion object {

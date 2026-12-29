@@ -116,22 +116,6 @@ class TripReplayTest {
     }
 
     @Test
-    fun `what a cut would leave on each side has nothing of the way between the two readings, nor of what comes right after it`() {
-        val straight = replay(*(0..20).map { point(it, it * 15) }.toTypedArray())
-        assertEquals("at a reading, the way to the next is in neither", 150 to 135, straight.sidesAt(10_000))
-        assertEquals(150 to 135, straight.sidesAt(10_999))
-        assertEquals(0 to 285, straight.sidesAt(-5))
-        assertEquals(285 to 0, straight.sidesAt(20_000))
-        assertEquals(285 to 0, straight.sidesAt(99_999))
-        val stop = withStop()
-        assertEquals("in the stop", 150 to 150, stop.sidesAt(300_000))
-        assertEquals("on the way to it the stop is no part of the second", 135 to 150, stop.sidesAt(9_500))
-        val tunnel = withTunnel()
-        assertEquals("in the tunnel", 30 to 30, tunnel.sidesAt(50_000))
-        assertEquals("right before it", 15 to 30, tunnel.sidesAt(1_500))
-    }
-
-    @Test
     fun `it goes so many times as fast as the trip did`() {
         val replay = replay(*(0..600).map { point(it, it * 15) }.toTypedArray())
         assertEquals(16, replay.after(0, shownMs = 16, times = 1))

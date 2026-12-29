@@ -92,12 +92,11 @@ class TripEditorTest {
             val trip = ListBook.of(made.fixes).trips.maxBy { it.points.size }
             val id = keep(FakeClock.NOON + seed, trip.points)
             val was = all()
-            val replay = TripReplay.of(trip.points, TripShape.of(trip.points)!!)!!
+            assertTrue(TripEditor.canCut(trip.points))
             repeat(40) {
-                val at = random.nextInt(replay.endMs + 4_000) - 2_000
-                val offered = TripEditor.canCut(replay, at)
+                val at = random.nextInt(trip.points.last().tMs + 4_000) - 2_000
                 val done = cut(id, at)
-                assertTrue("where the page offers it, it can be done", done || !offered)
+                assertEquals("the page offers it where it can be done, and only there", done, TripEditor.canCut(trip.points, at))
                 if (done) {
                     cuts++
                     val (first, second) = trips()
@@ -159,13 +158,30 @@ class TripEditorTest {
 
     @Test
     fun `what the page offers to cut leaves a trip on each side`() {
-        val points = way(100)
-        val replay = TripReplay.of(points, TripShape.of(points)!!)!!
-        val offered = (0..100_000 step 1_000).filter { TripEditor.canCut(replay, it) }
-        assertEquals("174 m on each side", 12_000 to 87_000, offered.first() to offered.last())
-        assertEquals(76, offered.size)
-        assertTrue(TripEditor.canCut(TripTotals(meters = 348)))
-        assertFalse(TripEditor.canCut(TripTotals(meters = 347)))
+        val offered = (-1_000..101_000 step 1_000).filter { TripEditor.canCut(way(100), it) }
+        assertEquals("150 m on each side", (10_000..89_000 step 1_000).toList(), offered)
+        assertEquals("and the way from one reading to the next is in neither", listOf(false, true), listOf(20, 21).map { TripEditor.canCut(way(it)) })
+        val tunnel = way(9) + way(9, north = 4_000).map { it.copy(tMs = it.tMs + 100_000) }
+        assertClose(4_135, TripSum().apply { tunnel.forEach(::add) }.totals.meters)
+        assertFalse("however long, with too little of it before or after a tunnel", TripEditor.canCut(tunnel))
+        for (few in listOf(emptyList(), way(0), way(1))) assertFalse(TripEditor.canCut(few) || TripEditor.canCut(few, 0))
+    }
+
+    @Test
+    fun `the two shortest trips there are, made one, are offered to be cut apart where they were joined`() {
+        for ((what, stops, north) in listOf(Triple("a stop", true, 150), Triple("REau off as it moved", false, 150), Triple("elsewhere", true, 9_000), Triple("elsewhere, off", false, 9_000))) {
+            val first = keep(1_000_000, way(10, stops = stops))
+            val second = keep(4_000_000, way(10, north = north, stops = stops))
+            assertEquals(what, listOf(150, 150), trips().map { it.totals.meters })
+            val was = all()
+            assertTrue(what, join(first, second))
+            val points = store.read(first)!!.points
+            for (at in listOf(10_000, 1_500_000, 2_999_999)) assertTrue("$what, $at", TripEditor.canCut(points, at))
+            assertTrue("$what, and the page has the row that cuts", TripEditor.canCut(points))
+            assertTrue(what, cut(first, 1_500_000))
+            assertEquals(what, was, all())
+            store.eraseAll()
+        }
     }
 
     @Test

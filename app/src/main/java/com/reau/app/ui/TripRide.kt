@@ -1,13 +1,14 @@
 package com.reau.app.ui
 
 import com.reau.app.trips.TripPace
+import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripReading
 import com.reau.app.trips.TripReplay
 import com.reau.app.trips.TripShape
 import kotlin.math.roundToInt
 
-/** What the replay of a trip needs ready: the trip by its time, its speeds along it, and how far ahead of UTC the phone's clock was at each of its moments ([TripReading.offsetAt]). */
-internal class TripRide(val replay: TripReplay, val pace: List<TripPace?>, val offsetAt: (Int) -> Int?) {
+/** What the replay of a trip needs ready: its [points], the trip by its time, its speeds along it, and how far ahead of UTC the phone's clock was at each of its moments ([TripReading.offsetAt]). */
+internal class TripRide(val points: List<TripPoint>, val replay: TripReplay, val pace: List<TripPace?>, val offsetAt: (Int) -> Int?) {
     /** The highest of the [pace], or null when no speed at all is known. */
     val top: Int? = pace.maxOfOrNull { it?.high ?: 0 }?.takeIf { it > 0 }
 
@@ -24,6 +25,6 @@ internal class TripRide(val replay: TripReplay, val pace: List<TripPace?>, val o
         private const val PIECES = 240
 
         fun of(reading: TripReading, shape: TripShape): TripRide? =
-            TripReplay.of(reading.points, shape)?.let { TripRide(it, TripPace.of(it, PIECES)) { tMs -> reading.offsetAt(tMs.toLong()) } }
+            TripReplay.of(reading.points, shape)?.let { TripRide(reading.points, it, TripPace.of(it, PIECES)) { tMs -> reading.offsetAt(tMs.toLong()) } }
     }
 }

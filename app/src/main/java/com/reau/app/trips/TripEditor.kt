@@ -27,8 +27,7 @@ internal class TripEditor(private val store: TripStore, private val held: Long?,
 
     private fun cut(id: Long, tMs: Int): Boolean {
         val trip = whole(id) ?: return false
-        // A stop goes with the way to it, since a trip begins with a movement.
-        val at = trip.points.indexOfFirst { it.tMs > tMs && it.kind != TripKind.STOP }
+        val at = secondAt(trip.points, tMs)
         return at > 0 && cut(id, trip, at)
     }
 
@@ -92,14 +91,23 @@ internal class TripEditor(private val store: TripStore, private val held: Long?,
         /** The longest time between two trips that can be made one. With a night between them they are two days of a journey, and go out together as they are ([TripExport]). */
         const val MOST_BETWEEN_MS = 12 * 3_600_000L
 
-        /** What a cut has to leave on each side: a trip, and a little more for the steps that the distance of each of the two begins and ends without. */
-        const val LEAST_SIDE_M = (TripRules.LEAST_TRIP_M + 3 * TripRules.STEP_M).toInt()
+        /** Whether the trip with these [points] can be cut [tMs] after its start: each of the two has to have enough of a way for a trip, as any two that were made one have where they were joined. */
+        fun canCut(points: List<TripPoint>, tMs: Int): Boolean {
+            val at = secondAt(points, tMs)
+            return at > 0 && enoughBy(points.subList(0, at)) != null && enoughBy(points.subList(at, points.size)) != null
+        }
 
-        /** Whether a trip of these [totals] can be cut anywhere at all. */
-        fun canCut(totals: TripTotals): Boolean = totals.meters >= 2 * LEAST_SIDE_M
+        /** Whether it can be cut anywhere at all: if what comes after the first place with enough before it is too short, so it is further on. */
+        fun canCut(points: List<TripPoint>): Boolean = enoughBy(points)?.let { canCut(points, it.tMs) } ?: false
 
-        /** Whether the trip of this [replay] can be cut [tMs] after its start. */
-        fun canCut(replay: TripReplay, tMs: Int): Boolean = replay.sidesAt(tMs).toList().all { it >= LEAST_SIDE_M }
+        /** Which of the [points] is the first of the second trip, cut [tMs] after the start; not over 0 when there would be none on one side. A stop goes with the way to it, since a trip begins with a movement. */
+        private fun secondAt(points: List<TripPoint>, tMs: Int): Int = points.indexOfFirst { it.tMs > tMs && it.kind != TripKind.STOP }
+
+        /** The first of the [points] by which there is enough of a way for a trip, null when there never is. */
+        private fun enoughBy(points: List<TripPoint>): TripPoint? {
+            val sum = TripSum()
+            return points.find { sum.add(it) && sum.totals.meters >= TripRules.LEAST_TRIP_M }
+        }
 
         /** Whether [second] can go on in the [first], which ended before it. */
         fun canJoin(first: TripEntry?, second: TripEntry?): Boolean = when {

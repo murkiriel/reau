@@ -13,6 +13,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,9 +33,10 @@ import com.reau.app.ui.theme.REauSpace
 /** The trip cut in two at the moment where its replay ([ride], [player]) stands, and made one with the one right before it or right after it; [onEdit] comes only from a question's own button. One that the recorder may still write to says when. */
 @Composable
 internal fun TripEditGroup(ui: TripUi, ride: TripRide, player: TripPlayer, onEdit: (TripEdit) -> Unit) {
+    val canCut = remember(ride) { TripEditor.canCut(ride.points) }
     val rows = buildList<@Composable () -> Unit> {
         val id = ui.trip.id
-        if (TripEditor.canCut(ui.trip.totals)) add {
+        if (canCut) add {
             if (ui.held) Said(R.string.trip_edit_later, "trip_edit_later") else CutRow(ui, ride, player) { onEdit(TripEdit.Cut(id, it)) }
         }
         ui.before?.let { add { JoinRow(R.string.trip_join_before, "trip_join_before", it, ui) { onEdit(TripEdit.Join(it.id, id)) } } }
@@ -50,9 +52,9 @@ private fun CutRow(ui: TripUi, ride: TripRide, player: TripPlayer, onCut: (Int) 
     val title = stringResource(R.string.trip_cut)
     fun ask() {
         player.pause()
-        asking = player.saidMs.takeIf { TripEditor.canCut(ride.replay, it) }
+        asking = player.saidMs.takeIf { TripEditor.canCut(ride.points, it) }
     }
-    if (TripEditor.canCut(ride.replay, player.saidMs)) {
+    if (TripEditor.canCut(ride.points, player.saidMs)) {
         NavRow(title, ::ask, "trip_cut", stringResource(R.string.trip_cut_at, placeOf(ui, ride, player.saidMs)))
     } else {
         ButtonRow(title, stringResource(R.string.trip_cut_where), "trip_cut_where", null)
