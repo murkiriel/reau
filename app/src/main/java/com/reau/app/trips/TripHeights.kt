@@ -7,7 +7,7 @@ import kotlin.math.min
 internal data class TripRise(val low: Float, val mean: Float, val high: Float)
 
 /**
- * The altitude along a trip, smoothed for the eyes: the phone's wavers by some metres all the time, so each is the mean of those within [HALF_MS] of it, before and after. It is the average of nothing that was not
+ * The altitude along a trip, over the sea level ([TripGeoid]) and smoothed for the eyes: the phone's wavers by some metres all the time, so each is the mean of those within [HALF_MS] of it, before and after. It is the average of nothing that was not
  * read: where an altitude is missing for longer than a stretch with no GPS takes ([TripRules.LOST_MS]), or the way was not seen, there is a gap. As in [TripClimb], only differences are to be trusted.
  */
 internal class TripHeights private constructor(
@@ -68,11 +68,11 @@ internal class TripHeights private constructor(
          * The altitudes of [points], or null when the phone gave none for most of the way: of the time that the bike moved, or went by a way that the GPS did not see, at least half has to have it. The points that the
          * numbers of the trip leave out are left out here too.
          */
-        fun of(points: List<TripPoint>): TripHeights? = of(TripAltitudes().apply { points.forEach(::add) })
+        fun of(points: List<TripPoint>, geoid: TripGeoid = TripGeoid.phone): TripHeights? = of(TripAltitudes(geoid).apply { points.forEach(::add) })
 
         /** The same of a trip in [parts], with something between them that is not to be told: each is smoothed with its own altitudes alone, and nothing is known between two of them. */
-        fun ofParts(parts: List<List<TripPoint>>): TripHeights? {
-            val read = TripAltitudes()
+        fun ofParts(parts: List<List<TripPoint>>, geoid: TripGeoid = TripGeoid.phone): TripHeights? {
+            val read = TripAltitudes(geoid)
             for (part in parts) {
                 read.cut()
                 part.forEach(read::add)
@@ -115,7 +115,7 @@ internal class TripHeights private constructor(
 }
 
 /** The altitudes of a trip as they were read, taken in point by point. */
-private class TripAltitudes {
+private class TripAltitudes(private val geoid: TripGeoid) {
     val times = ArrayList<Int>()
     val metres = ArrayList<Float>()
     private val links = ArrayList<Boolean>()
@@ -150,10 +150,10 @@ private class TripAltitudes {
         val stretch = before?.let { TripStretch.between(it, point) }
         if (before != null && stretch != null && stretch != TripStretch.STANDING) way += TripStretch.wayMs(stretch, before, point)
         if (stretch == TripStretch.LOST) broken = true
-        val altitude = point.altitudeHalfM ?: return
+        val altitude = geoid.seaLevel(point) ?: return
         link(point, before, stretch)
         times += point.tMs
-        metres += altitude / 2f
+        metres += altitude
         latest = point
         broken = false
     }
