@@ -43,7 +43,8 @@ internal interface VoiceRecording {
  *
  * Asking is only asking: the link takes a moment to come up and the request may be refused or ignored. For [WATCH_MS], every [EVERY_MS], the watch looks which microphone the
  * recording really gets; while it is not the headset's, the live recorder is pointed at the headset's input as soon as there is one, and a request that was refused is made once
- * more after [AGAIN_MS]. The recorder is never stopped, restarted or swapped, and the headset is never let go before the close: the voice runs from the start without a gap.
+ * more after [AGAIN_MS]. The recorder is pointed only at an accepted headset (a link that was not opened could be silent), and never below Android 12, where the link alone is
+ * asked for and the watch only says what took. The recorder is never stopped, restarted or swapped, and the headset is never let go before the close: the voice runs from the start without a gap.
  *
  * [close] may come from another thread than the reads. Its lock only guards flags: no call to Android is made under it, and it never waits for a look; a look that is under
  * way releases the recorder itself when it ends, and a request accepted after the close is let go. [holds] counts the listenings that hold the headset.
@@ -99,10 +100,8 @@ internal class HeadsetRoute(
         }
     }.onFailure { log("microphone: the headset could not be chosen ($it), the phone's own microphone goes") }.getOrNull()
 
-    /** Before the recording starts: pointed at the input of an accepted headset, if it is already there. */
-    fun pointAtStart(recording: VoiceRecording) {
-        if (accepted) point(recording)
-    }
+    /** Before the recording starts: pointed at the headset's input, if it is already there. */
+    fun pointAtStart(recording: VoiceRecording) = point(recording)
 
     /** The recording is up: what was asked, or with no headset the line that was always said. */
     fun opened(headsetType: Int?) {
@@ -201,6 +200,7 @@ internal class HeadsetRoute(
 
     private fun point(recording: VoiceRecording) {
         val wanted = headset ?: return
+        if (!accepted || audio.legacy) return
         runCatching {
             val inputs = audio.inputs()
             val input = pickInput(inputs, wanted)

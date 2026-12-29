@@ -16660,6 +16660,8 @@ MUTATIONS += [
     ('Microfone: olha a escuta inteira', MAIN + 'phone/HeadsetRoute.kt', 'now - askedAtMs > WATCH_MS', 'now < 0', ['HeadsetRouteTest']),
     ('Microfone: a rota não dita leva a apontar', MAIN + 'phone/HeadsetRoute.kt', 'if (on != null && !isHeadset(on) &&', 'if ((on == null || !isHeadset(on)) &&', ['HeadsetRouteTest']),
     ('Microfone: não aponta no gravador vivo', MAIN + 'phone/HeadsetRoute.kt', '!synchronized(this) { closed }) point(recording)', '!synchronized(this) { closed }) Unit', ['HeadsetRouteTest']),
+    ('Microfone: aponta para o fone recusado', MAIN + 'phone/HeadsetRoute.kt', 'if (!accepted || audio.legacy) return', 'if (audio.legacy) return', ['HeadsetRouteTest']),
+    ('Microfone: aponta o gravador abaixo do Android 12', MAIN + 'phone/HeadsetRoute.kt', 'if (!accepted || audio.legacy) return', 'if (!accepted) return', ['HeadsetRouteTest']),
     ('Microfone: aponta a mesma entrada sem parar', MAIN + 'phone/HeadsetRoute.kt', 'input?.takeIf { it.id != pointedId }', 'input', ['HeadsetRouteTest']),
     ('Microfone: entrada recusada conta como apontada', MAIN + 'phone/HeadsetRoute.kt', 'fresh != null && recording.prefer(fresh)) {', 'fresh != null && (recording.prefer(fresh) || true)) {', ['HeadsetRouteTest']),
     ('Microfone: depois de fechar ainda olha', MAIN + 'phone/HeadsetRoute.kt', 'if (closed || now - askedAtMs', 'if (now - askedAtMs', ['HeadsetRouteTest']),
