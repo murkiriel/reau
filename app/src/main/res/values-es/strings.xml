@@ -1132,6 +1132,9 @@
     <string name="trip_video_sub">Un vídeo corto del recorrido, sin sonido, plano o en 3D como en la página del trayecto</string>
     <string name="trip_video_making">Creando el vídeo: %1$d%%</string>
     <string name="trip_video_failed">Este teléfono no pudo crear el vídeo. La imagen y el archivo GPX siguen funcionando</string>
+    <string name="trip_video_moving">Moving camera</string>
+    <string name="trip_video_full_sub">1080×1920. Takes longer to make, and the file is larger</string>
+    <string name="trip_video_smaller">This phone could not make it that large: the video is %1$s</string>
     <string name="trip_gpx">Archivo GPX</string>
     <string name="trip_gpx_sub">El recorrido con la hora de cada punto, que también revela la velocidad. Para mapas y otras apps</string>
     <string name="trip_saved">Guardado</string>
