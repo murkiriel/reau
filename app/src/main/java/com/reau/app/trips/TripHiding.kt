@@ -13,18 +13,22 @@ internal class TripSeen(val parts: List<List<TripPoint>>, val totals: TripTotals
     val last: TripPoint get() = parts.last().last()
 
     /**
-     * Whether, somewhere in what is seen, the bike stayed [TripRules.LONG_STOP_MS] within [TripRules.AROUND_M] of a point, or nothing was heard of it for that long, as in a trip made of two: a place that whoever sees the
-     * drawing may take for a home or a job. Nothing is hidden for it: the rider is told.
+     * Whether, somewhere in what is seen, the bike stayed [TripRules.LONG_STOP_MS] within [TripRules.AROUND_M] of a point, or was not heard of for that long and more than the way it made meanwhile takes, as in a trip made
+     * of two: a place that whoever sees the drawing may take for a home or a job. A way with no GPS is no stop. Nothing is hidden for it: the rider is told.
      */
     fun hasLongStop(): Boolean = parts.any(::stays)
 
     private fun stays(part: List<TripPoint>): Boolean {
         var near = part.first()
         return part.zipWithNext().any { (from, to) ->
-            val unheard = to.tMs - from.tMs >= TripRules.LONG_STOP_MS
             if (TripGeo.meters(near, to) > TripRules.AROUND_M) near = to
-            unheard || to.tMs - near.tMs >= TripRules.LONG_STOP_MS
+            to.tMs - near.tMs >= TripRules.LONG_STOP_MS || isUnheardStop(from, to)
         }
+    }
+
+    private fun isUnheardStop(from: TripPoint, to: TripPoint): Boolean {
+        val ms = to.tMs - from.tMs
+        return ms >= TripRules.LONG_STOP_MS && ms - TripGeo.meters(from, to) / TripRules.UNSEEN_MPS * 1_000 >= TripRules.LONG_STOP_MS
     }
 
     /** The parts cut again wherever the way was not seen: each of these was ridden from its first point to its last. */

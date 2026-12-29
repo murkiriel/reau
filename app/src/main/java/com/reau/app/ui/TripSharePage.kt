@@ -185,7 +185,7 @@ private fun GpxGroup(ui: TripShareUi, actions: TripShareActions) {
         ui.several?.let { sum -> add { ButtonRow(tripsSum(sum, ui.numbers), null, "trips_share_sum", null) } }
         add { OutRow(TripFile.GPX, ready = !ui.nothing && !ui.busy && !ui.checking, actions, stringResource(R.string.trip_gpx_sub)) }
         // One alone is there at once; years of them take a while.
-        if (ui.several != null && ui.busy) add { Said(R.string.headline_preparing, "trips_share_busy") }
+        if (ui.several != null && (ui.busy || ui.checking)) add { Said(R.string.headline_preparing, "trips_share_busy") }
         if (ui.left > 0) add { Said(pluralStringResource(R.plurals.trips_left_out, ui.left, ui.left), "trips_left_out") }
     })
 }

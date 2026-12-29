@@ -27,6 +27,7 @@ import com.reau.app.trips.TripShape
 import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -89,11 +90,7 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
 /** Whether what would leave has a long stop in it; null while that is being looked for. */
 @Composable
 private fun rememberLongStop(trips: List<TripEntry>, seen: TripMade?, store: TripStore, meters: Int): Boolean? =
-    if (trips.size == 1) {
-        seen?.let { it.sent?.seen?.hasLongStop() == true }
-    } else {
-        rememberMade(trips, meters) { TripExport(store, meters).hasLongStop(trips) }
-    }
+    if (trips.size == 1) seen?.longStop else rememberMade(trips, meters) { TripExport(store, meters, it).hasLongStop(trips) }
 
 /** How far goes of the one [trip], as [sent], and how far the whole of it is. */
 private fun keptOf(sent: TripSent, trip: TripEntry, numbers: TripNumbers): Pair<String, String> =
@@ -127,16 +124,22 @@ private fun rememberVideo(sheet: TripSheet?, store: TripStore, view: TripView, o
     return remember(store, out) { TripVideoOfPage({ latest }, store, { seen }, out) }
 }
 
-/** What may be seen of a trip, [sent], and its drawing; null when that is nothing. [keep] writes down what is hidden of it ([com.reau.app.trips.TripHidingPlan.keep]). */
+/**
+ * What may be seen of a trip, [sent], its drawing, and whether there is a long stop in it; null when that is nothing. [keep] writes down what is hidden of it ([com.reau.app.trips.TripHidingPlan.keep]).
+ */
 private class TripMade(val sent: TripSent?, val keep: () -> Boolean) {
     val shape = sent?.let { TripShape.ofParts(it.seen.parts) }
+    val longStop = sent?.seen?.hasLongStop() == true
 }
 
-/** What [make] makes out of [keys], off the main thread: null until it is there, and again as soon as one of them is another. What was made out of the ones before is never taken for it. */
+/**
+ * What [make] makes out of [keys], off the main thread: null until it is there, and again as soon as one of them is another. What was made out of the ones before is never taken for it, and what [make] is given throws
+ * when nobody waits for it any more.
+ */
 @Composable
-private fun <T : Any> rememberMade(vararg keys: Any?, make: () -> T): T? {
+private fun <T : Any> rememberMade(vararg keys: Any?, make: (alive: () -> Unit) -> T): T? {
     var made by remember(*keys) { mutableStateOf<T?>(null) }
-    LaunchedEffect(*keys) { made = withContext(Dispatchers.IO) { make() } }
+    LaunchedEffect(*keys) { made = withContext(Dispatchers.IO) { make { ensureActive() } } }
     return made
 }
 

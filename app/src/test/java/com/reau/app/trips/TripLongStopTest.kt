@@ -14,11 +14,11 @@ class TripLongStopTest {
 
     private val minute = 60_000
 
-    /** North, a point every 10 s and 150 m, [points] of them; then a stop of [stopMs] and on. */
+    /** North, a point every 10 s and 150 m, [before] of them; then a stop of [stopMs], and on from there for [after] more. */
     private fun stopped(stopMs: Int, before: Int = 100, after: Int = 100): List<TripPoint> {
         fun at(i: Int, tMs: Int, kind: TripKind = TripKind.MOVE) = TripPoint(kind, tMs, 100_000_000 + i * 13_500, 200_000_000, 1_500)
         val there = before * 10_000
-        return (0 until before).map { at(it, it * 10_000) } + at(before, there, TripKind.STOP) + (1..after).map { at(before + it, there + stopMs + (it - 1) * 10_000) }
+        return (0 until before).map { at(it, it * 10_000) } + at(before, there, TripKind.STOP) + (0..after).map { at(before + it, there + stopMs + it * 10_000) }
     }
 
     private fun seen(points: List<TripPoint>, meters: Int = 0) = TripHiding(TripHiding.endsOf(points), meters).of(points)!!
@@ -57,6 +57,22 @@ class TripLongStopTest {
         val around = (0..72).map { TripPoint(TripKind.MOVE, it * 10_000, 100_000_000 + (it % 2) * 9_000, 200_000_000, 100) }
         assertTrue(seen(around).hasLongStop())
         assertFalse("the same time on the way is not a stop", seen(stopped(0, before = 200)).hasLongStop())
+    }
+
+    @Test
+    fun `a way with no GPS is no stop, and standing on it is`() {
+        // 100 points to the north, nothing for [ms], and 100 more from [meters] further on.
+        fun unheard(ms: Int, meters: Int): Boolean {
+            fun way(fromMs: Int, north: Int) = (0 until 100).map { TripPoint(TripKind.MOVE, fromMs + it * 10_000, 100_000_000 + (north + it * 150) * 90, 200_000_000, 1_500) }
+            val before = way(0, 0)
+            return seen(before + way(before.last().tMs + ms, 99 * 150 + meters)).hasLongStop()
+        }
+        assertFalse("twelve minutes on a road, with no signal", unheard(12 * minute, 15_000))
+        assertFalse("half an hour on a slow one", unheard(30 * minute, 9_000))
+        assertTrue("found where it was", unheard(10 * minute, 100))
+        assertTrue("found not far, as with the first metres lost", unheard(12 * minute, 400))
+        assertFalse("too soon", unheard(10 * minute - 1_000, 100))
+        assertTrue("hours, however far", unheard(3 * 60 * minute, 20_000))
     }
 
     @Test
