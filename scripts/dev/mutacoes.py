@@ -22608,6 +22608,22 @@ MUTATIONS += [
      ' || (factor < SUSTAINED_FLOOR && wanted >= SUSTAINED_FLOOR)', ' ', ['KeyframeCapSustainedTest']),
     ('Piso sustentado 28/12: o primeiro corte depois do reinício não é passageiro', MAIN + "dash/video/KeyframeCap.kt",
      '        quiet = CALM_KEYFRAMES\n        fresh = true\n', '        fresh = true\n', ['KeyframeCapRampTest', 'KeyframeCapSceneTest', 'KeyframeCapSustainedTest']),
+    ('Janela do Android 28/12: a tela apagada não conta', MAIN + "dash/DashStuck.kt",
+     'onAnotherWifi = false) && screenOn && !locked', 'onAnotherWifi = false) && !locked', ['DashJoinWindowTest']),
+    ('Janela do Android 28/12: a tela bloqueada não conta', MAIN + "dash/DashStuck.kt",
+     'onAnotherWifi = false) && screenOn && !locked', 'onAnotherWifi = false) && screenOn', ['DashJoinWindowTest']),
+    ('Janela do Android 28/12: entrada já começada é ignorada', MAIN + "dash/DashStuck.kt",
+     'neverBeganToJoin(joinsHeard, joinsBegun, onAnotherWifi = false)', 'neverBeganToJoin(joinsHeard, 0L, onAnotherWifi = false)', ['DashJoinWindowTest']),
+    ('Janela do Android 28/12: celular que não ouve entradas conta', MAIN + "dash/DashStuck.kt",
+     'neverBeganToJoin(joinsHeard, joinsBegun, onAnotherWifi = false)', 'neverBeganToJoin(true, joinsBegun, onAnotherWifi = false)', ['DashJoinWindowTest']),
+    ('Janela do Android 28/12: o pedido é refeito sob a janela', MAIN + "dash/DashWifiManager.kt",
+     'if (slow && windowMayBeUp()) return@launch leaveForTheRider(waited, request)', 'if (slow && windowMayBeUp()) leaveForTheRider(waited, request)', ['DashJoinWindowTest']),
+    ('Janela do Android 28/12: o vigia segue depois da janela', MAIN + "dash/DashWifiManager.kt",
+     'if (slow && windowMayBeUp()) return@launch leaveForTheRider(waited, request)', 'if (slow && windowMayBeUp()) continue', ['DashJoinWindowTest']),
+    ('Janela do Android 28/12: entradas contadas desde o início do processo', MAIN + "dash/DashWifiManager.kt",
+     'joinsBegun = JoinTries.shared.totalStarted() - joinsAtRequest,', 'joinsBegun = JoinTries.shared.totalStarted(),', ['DashJoinWindowTest']),
+    ('Janela do Android 28/12: bloqueio ilegível vira desbloqueado', MAIN + "dash/DashWifiManager.kt",
+     'locked = keyguard?.isKeyguardLocked != false,', 'locked = keyguard?.isKeyguardLocked == true,', ['DashJoinWindowTest']),
 ]
 
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.

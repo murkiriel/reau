@@ -124,6 +124,16 @@ internal object DashStuck {
     internal fun neverBeganToJoin(heard: Boolean, began: Long, onAnotherWifi: Boolean): Boolean = heard && began == 0L && !onAnotherWifi
 
     /**
+     * Whether a request of a network the app remembers as approved may be waiting for the rider's tap: Android shows its window again when the
+     * approval is gone (forgotten, or the dash answers from another address), and putting the request out again closes that window under the
+     * rider's finger. Only when the phone's joins are heard here ([joinsHeard]), none began under the request ([joinsBegun]) and the screen is
+     * on and unlocked, so the window can be tapped. A join that starts by itself begins within a few seconds and is not this. Being on another
+     * Wi-Fi does not rule it out (unlike in [neverBeganToJoin]'s other use): the window waits with the phone still joined there.
+     */
+    fun windowMayBeUp(joinsHeard: Boolean, joinsBegun: Long, screenOn: Boolean, locked: Boolean): Boolean =
+        neverBeganToJoin(joinsHeard, joinsBegun, onAnotherWifi = false) && screenOn && !locked
+
+    /**
      * The line for the ride log, said once for an absence: the time since the first sighting ([visibleMs], what the verdict stands on) and the one since the
      * loss. [joins]: the verdict stands on the joins of the phone's Wi-Fi that ended before the handshake ([Verdict.joins]), said at the end of the brackets.
      */

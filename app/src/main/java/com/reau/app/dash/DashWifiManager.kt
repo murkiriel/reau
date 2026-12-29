@@ -522,6 +522,8 @@ class DashWifiManager(
                 val slow = DashJoin.refileSightedAndSlow(requestFirstApproval, everConnected, seenAtRequest, waited, sightedRefiles)
                 if (sighted || slow) {
                     if (hold.holds(request)) continue
+                    // The watch ends here for good: a join that begins after this is the rider's tap, and must not be cut short.
+                    if (slow && windowMayBeUp()) return@launch leaveForTheRider(waited, request)
                     if (slow) sightedRefiles++
                     com.reau.app.data.RideDiagnostics.log("wifi", "the dash ${refileWhy(slow)} $waited ms into request #$request: asking again")
                     requestNetwork()
@@ -530,6 +532,22 @@ class DashWifiManager(
             }
         }
     }
+
+    /** [DashStuck.windowMayBeUp] for the request out; what cannot be read says no window, and the request is put out again as before. */
+    private fun windowMayBeUp(): Boolean {
+        val power = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        return DashStuck.windowMayBeUp(
+            joinsHeard = runCatching { joinMemory?.joinsHeard == true }.getOrDefault(false),
+            joinsBegun = JoinTries.shared.totalStarted() - joinsAtRequest,
+            screenOn = power?.isInteractive == true,
+            locked = keyguard?.isKeyguardLocked != false,
+        )
+    }
+
+    private fun leaveForTheRider(waitedMs: Long, request: Int) = com.reau.app.data.RideDiagnostics.log(
+        "wifi", "no join begun $waitedMs ms into request #$request and the screen is unlocked: Android's window may be up, leaving it to be answered",
+    )
 
     /** The request numbered [request] is the one out, the rider still wants the dash and the system has not answered it. */
     private fun stillRequesting(request: Int) = requests == request && wantConnected && _state.value.status == WifiConnStatus.REQUESTING
