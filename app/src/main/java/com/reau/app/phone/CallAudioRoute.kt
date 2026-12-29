@@ -37,10 +37,6 @@ object CallAudioRoute {
     fun microphoneLine(headsetType: Int?): String =
         "microphone: listening on ${headsetType?.let { "a Bluetooth headset (${deviceName(it)})" } ?: "the phone's own microphone"}"
 
-    /** The headset's microphone was asked for: not yet what the recording is on. */
-    fun askedLine(type: Int, accepted: Boolean): String =
-        "microphone: asked for a Bluetooth headset (${deviceName(type)}), the request was ${if (accepted) "accepted" else "refused"}"
-
     /** The line for how long the microphone took to be up (the headset link's choice and the recorder's start), in the ride log's measuring of the assistant's voice. */
     fun microphoneUpLine(ms: Long): String = "microphone: up in $ms ms (headset choice and recorder start)"
 
