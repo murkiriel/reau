@@ -108,7 +108,9 @@ class DashWindowIsWiredTest {
             "windowNotices = { wifi.onWindowMayBeUp = it }", "awayNotices = { wifi.onDashAway = it }",
             "up.onWindowMayBeUp { report(ProjectionEvent.DashWindow(it)) }", "up.onDashAway { report(ProjectionEvent.DashAway(it)) }",
         )
-        File("${main}ui/MainScreen.kt").readText().has("resources.getString(R.string.dash_err_dash_gone, away)")
+        File("${main}ui/MainScreen.kt").readText().has(
+            "if (p.headline == Headline.DASH_LOST && away != null) {", "resources.getString(R.string.dash_err_dash_gone, away)",
+        )
         val logged = wifi.lines().filter { "RideDiagnostics" in it || "Log." in it }
         assertFalse(logged.any { "\$address" in it || "bssid" in it.lowercase() || "pin.out}" in it })
     }
