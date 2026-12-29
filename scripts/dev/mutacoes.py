@@ -22452,6 +22452,21 @@ MUTATIONS += [
      "lightScreen = { !wallpaper && com.reau.app.stream.LightScreen.wanted(", "lightScreen = { com.reau.app.stream.LightScreen.wanted(", ["MovingWallpaperIsWiredTest"]),
 ]
 
+# 28/12/2026: an encoder that lets two of its keyframe intervals go by is asked for one (the software one made one every 1000 frames).
+_OK = ["OverdueKeyframeTest"]
+MUTATIONS += [
+    ("Quadro-chave vencido 28/12: nunca é pedido", MAIN + "stream/DashLogic.kt",
+     "framesSinceKey >= OVERDUE_INTERVALS * encoderFps * encoderKeyframeSec", "false", _OK),
+    ("Quadro-chave vencido 28/12: sem folga sobre o intervalo do codificador", MAIN + "stream/DashLogic.kt",
+     "const val OVERDUE_INTERVALS = 2", "const val OVERDUE_INTERVALS = 1", _OK),
+    ("Quadro-chave vencido 28/12: o quadro-chave que sai não zera a conta", MAIN + "stream/StreamGovernor.kt",
+     "if (p.keyframes > 0) framesSinceKey = 0 else if", "if (p.keyframes > 0 && framesSinceKey < 0) framesSinceKey = 0 else if", _OK),
+    ("Quadro-chave vencido 28/12: o pedido não zera a conta", MAIN + "stream/StreamGovernor.kt",
+     "        if (framesSinceKey > 0) framesSinceKey = 0\n", "", _OK),
+    ("Quadro-chave vencido 28/12: conta antes do primeiro quadro-chave", MAIN + "stream/StreamGovernor.kt",
+     "else if (framesSinceKey >= 0) framesSinceKey += p.framesOut", "else framesSinceKey += p.framesOut", _OK),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

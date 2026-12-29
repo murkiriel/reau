@@ -232,7 +232,8 @@ class KeyframeRateTest {
     @Test
     fun `a request of someone else (a restart, the focus coming back) is waited for and its keyframe is counted as asked`() {
         val line = firstWindowLine(keyAtPoll = setOf(2, 9), askedByOthersAtPoll = mapOf(8 to "video focus back"))
-        assertTrue(line, "sync=2[stream start:1,video focus back:1]" in line)
+        // The window ends with 12 frames and no keyframe after poll 9, two intervals of this encoder of 6: the loop asks for the overdue one too.
+        assertTrue(line, "sync=3[stream start:1,video focus back:1,overdue:1]" in line)
         assertTrue(line, "[encoder:0,asked:2]" in line)
     }
 

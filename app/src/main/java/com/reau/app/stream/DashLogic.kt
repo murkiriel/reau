@@ -69,6 +69,17 @@ internal object DashLogic {
     /** Whether a keyframe withheld at [nowMs] may ask for a new one: none was asked for yet ([lastAskMs] null), or [WITHHELD_ASK_EVERY_MS] has passed. */
     internal fun withheldAskDue(nowMs: Long, lastAskMs: Long?): Boolean = lastAskMs == null || nowMs - lastAskMs >= WITHHELD_ASK_EVERY_MS
 
+    /**
+     * Whether the encoder has missed its own keyframe: [framesSinceKey] frames went out after the last keyframe or request, two whole intervals of the ones it was built for
+     * ([encoderFps] × [encoderKeyframeSec], counted in frames as the encoder counts them). One that keeps its interval never gets there, at any pace, so it is never asked; Android's old
+     * software encoder was seen to make a keyframe only every 1000 frames, whatever it was asked for, which on a still picture was minutes with none (bench of 28/12/2026).
+     */
+    internal fun keyframeOverdue(framesSinceKey: Int, encoderFps: Int, encoderKeyframeSec: Int): Boolean =
+        framesSinceKey >= OVERDUE_INTERVALS * encoderFps * encoderKeyframeSec
+
+    /** The intervals with no keyframe before one is asked for: the slack over the encoder's own, and the limit of the requests to one that does not answer. */
+    internal const val OVERDUE_INTERVALS = 2
+
     /** Whether the loop must ask for keyframes itself while the map is still: the encoder
      *  places them every `hintFps × keyframeIntervalSec` FRAMES, so at the capped idle rate a high
      *  fps hint would space them further than [IDLE_SYNC_EVERY_MS] apart. 10% slack so interval
