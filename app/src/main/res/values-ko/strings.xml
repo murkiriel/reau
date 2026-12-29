@@ -1024,7 +1024,17 @@
     <string name="trips_none">아직 주행 기록이 없습니다</string>
     <string name="trips_none_off">위의 스위치를 켜면 다음 주행이 여기에 나타납니다</string>
     <string name="trips_none_on">REau를 켜고 달리면 여기에 나타납니다</string>
-    <string name="trips_total">합계</string>
+    <string name="trips_summary">요약</string>
+    <string name="trips_period">기간</string>
+    <string name="trips_week">주</string>
+    <string name="trips_month">월</string>
+    <string name="trips_year">년</string>
+    <string name="trips_all">전체</string>
+    <string name="trips_before">이전 기간</string>
+    <string name="trips_after">다음 기간</string>
+    <string name="trips_search">이름이나 메모로 검색</string>
+    <string name="trips_search_none">이 단어가 들어간 주행이 없습니다</string>
+    <string name="trips_share_sub">여기에 보이는 주행을 GPX 파일 하나로</string>
     <plurals name="trips_count">
         <item quantity="other">주행 %d회</item>
     </plurals>
@@ -1060,6 +1070,10 @@
     <string name="trip_hide_none">숨기지 않음</string>
     <string name="trip_hide_info">주행이 시작되고 끝난 곳에서 이 거리 안에 있는 것은 경로와 시간, 수치에 들어간 몫까지 모두 이미지와 파일에서 빠집니다. 주행 중간에 그곳을 지날 때도 마찬가지입니다. 잘라 내는 범위는 조금 더 넓고 정확한 장소를 중심으로 하지 않아 그 위치가 드러나지 않습니다.</string>
     <string name="trip_hide_nothing">이 거리로는 공유할 것이 남지 않습니다. 더 짧은 거리를 고르세요</string>
+    <string name="trips_hide_all">어느 한 주행의 출발지나 도착지 근처는 모든 주행에서 빠집니다</string>
+    <plurals name="trips_left_out">
+        <item quantity="other">주행 %d회가 빠졌습니다: 이 거리로는 남는 것이 없습니다</item>
+    </plurals>
     <string name="trip_hidden">출발지와 도착지를 숨겼습니다</string>
     <string name="trip_picture">이미지</string>
     <string name="trip_picture_said">공유할 이미지: %1$s</string>

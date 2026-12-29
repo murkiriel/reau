@@ -77,13 +77,13 @@ class TripsScreenIsWiredTest {
         assertFalse(
             "nothing here reads a file while composing",
             Regex("""remember[^\n]*(entries|bytes|read|logOf|around)\(""")
-                .containsMatchIn(screen + tile + listOf("TripsPage", "TripScreen", "TripPage", "TripLogGroup", "LogAround").joinToString("") { source("ui/$it.kt") }),
+                .containsMatchIn(screen + tile + listOf("TripsPage", "TripsSummary", "TripScreen", "TripPage", "TripLogGroup", "LogAround").joinToString("") { source("ui/$it.kt") }),
         )
     }
 
     @Test
     fun `a trip opens over the list, which keeps its place, and is read off the main thread, again only when its line says something else`() {
-        assertTrue("onOpen = { open = it }," in screen)
+        assertTrue("kept = TripsKeptActions(onOpen = { open = it }," in screen)
         val row = source("ui/TripsPage.kt").substringAfter("private fun TripRow(")
         assertTrue("one with no name is called by its hours, and one with a name says them under it", "if (name.isEmpty()) NavRow(hours, onOpen, \"trip\", sub = said) else NavRow(name, onOpen, \"trip\", sub = \"\$hours · \$said\")" in row)
         assertTrue("one that is no longer in the list has no page", "val opened = open?.let { id -> kept?.first?.find { it.id == id } }" in screen)
@@ -173,7 +173,7 @@ class TripsScreenIsWiredTest {
         assertTrue("the one being recorded says that it has to be over", "if (current) {\n        ButtonRow(title, stringResource(R.string.trip_share_later), \"trip_share_later\", null)\n    } else {\n        NavRow(title, onShare," in row)
         val one = source("ui/TripScreen.kt")
         assertTrue("onShare = { sharing = true }," in one && "var sharing by rememberSaveable(trip.id) { mutableStateOf(false) }" in one)
-        assertTrue("nor does one that goes on being recorded stay on that page", "} else if (sharing && !current) {\n        TripShareScreen(trip, numbers, store) { sharing = false }\n" in one)
+        assertTrue("nor does one that goes on being recorded stay on that page", "} else if (sharing && !current) {\n        TripShareScreen(listOf(trip), numbers, store) { sharing = false }\n" in one)
     }
 
     @Test
@@ -181,7 +181,7 @@ class TripsScreenIsWiredTest {
         val screen = source("ui/TripShareScreen.kt")
         assertEquals("each time the page is opened", listOf("var hiding by rememberSaveable { mutableIntStateOf(HIDING) }", "private const val HIDING = 2"), lines("ui/TripShareScreen.kt", "HIDING"))
         assertTrue("val meters = if (hiding == 0) 0 else numbers.nearby[hiding - 1].first" in screen)
-        assertTrue("the picture and the file hide the same", "TripHiding(TripHiding.endsOf(it.points), meters)" in screen && "TripExport(store, meters, alive).write(listOf(trip), bytes).fileName" in screen)
+        assertTrue("the picture and the file hide the same", "TripHiding(TripHiding.endsOf(it.points), meters)" in screen && "TripExport(store, meters, alive).write(trips, bytes).run {" in screen)
         assertEquals("only at a tap", listOf("onSend = { out.send(writing(it)) }, onSave = { out.save(writing(it)) }"), Regex("onSend = .*?\\{ out\\.save\\(writing\\(it\\)\\) \\}|LaunchedEffect[^\n]*out\\.").findAll(screen).map { it.value }.toList())
         assertEquals(2, Regex("""\bout\.(send|save)\(""").findAll(screen).count())
         assertTrue("what was made with another distance is there no more", "var made by remember(*keys) { mutableStateOf<T?>(null) }\n    LaunchedEffect(*keys) { made = withContext(Dispatchers.IO) { make() } }" in screen)
@@ -194,9 +194,30 @@ class TripsScreenIsWiredTest {
         assertEquals("the buttons' own", listOf("enabled = ready) { actions.onSend(file) }", "enabled = ready) { actions.onSave(file) }"), Regex("""enabled = \w+\) \{ actions\.on\w+\(file\) \}|actions\.on(Send|Save)\((?!file)""").findAll(page).map { it.value }.toList())
         val out = source("ui/TripOut.kt")
         assertTrue("one at a time", "        if (busy) return\n        busy = true\n" in out && "            } finally {\n                busy = false\n" in out)
-        assertTrue("one that nobody waits for any more is written no further", "writing(out) { ensureActive() }" in out)
+        val writing = out.substringAfter("fun goOn() {").substringBefore("\n                }\n")
+        assertTrue("one that nobody waits for any more is written no further, nor one that would fill the phone", "ensureActive()" in writing && "check(TripRoom.isEnough(AndroidTripPhone.freeBytesOf(context), recording = true))" in writing)
+        assertTrue("writing(out, ::goOn)" in out)
         assertTrue("over a file that was there nothing of it is left", "private const val ANEW = \"wt\"" in out)
         assertTrue("what is saved is whole even when the page is left", "withContext(Dispatchers.IO + NonCancellable) {" in out && "if (begun && !whole) runCatching {" in out)
+    }
+
+    @Test
+    fun `the list, its sum and what is shared are the same trips, the ones of the period and the words on show`() {
+        assertTrue("val picked = remember(kept, wish) { TripPicked.of(kept?.first.orEmpty(), wish, weekStart) }" in screen)
+        assertTrue("today, numbers, pod, saver, wish, picked)" in screen)
+        assertTrue("and they stay so when Android gives the page back", "var wish by rememberSaveable(stateSaver = Wishes) { mutableStateOf(TripWish()) }" in screen)
+        assertTrue("} else if (sharing && ui.toShare.isNotEmpty()) {\n        TripShareScreen(ui.toShare, numbers, store) { sharing = false }\n" in screen)
+        val page = source("ui/TripsPage.kt")
+        assertTrue("not the one being recorded, nor one that cannot be read", "get() = picked.trips.filter { it.readable && it.id != status.current }" in page)
+        assertTrue("remember(ui.picked) { TripDays.of(ui.picked.trips) }" in page)
+        val summary = source("ui/TripsSummary.kt")
+        assertTrue("remember(ui.picked) { TripDays.sumOf(ui.picked.trips) }" in summary && "if (ui.toShare.isNotEmpty()) add {\n" in summary)
+        assertTrue("words that find nothing are still in sight", "if (named || ui.wish.words.isNotEmpty()) add { SearchRow(ui.wish, actions.onWish) }" in summary)
+        assertTrue("each arrow to its side", "R.string.trips_before, \"trips_before\", ui.picked.before, ::go)" in summary && "R.string.trips_after, \"trips_after\", ui.picked.after, ::go)" in summary)
+        val share = source("ui/TripSharePage.kt")
+        assertTrue("several have no picture", "if (ui.several == null) PictureGroup(ui, actions, highest)" in share && "maxWidth >= TWO_COLUMNS && ui.several == null" in share)
+        assertTrue("and how many were left out is said", "if (ui.left > 0) add { Said(pluralStringResource(R.plurals.trips_left_out, ui.left, ui.left), \"trips_left_out\") }" in share)
+        assertTrue("var left by remember(trips, meters) { mutableIntStateOf(0) }" in source("ui/TripShareScreen.kt"))
     }
 
     @Test
@@ -209,7 +230,8 @@ class TripsScreenIsWiredTest {
         }
         assertEquals(listOf("erase(opened.id)", "erase(null)"), Regex("""(?<!\.)\berase\([^)]*\)""").findAll(screen).map { it.value }.toList())
         assertTrue("onEraseAll = { erase(null) }" in screen)
-        assertTrue("TripEraseRow(TripErasing.ALL, onEraseAll)" in source("ui/TripsPage.kt"))
+        assertEquals("only with all of them on show", listOf("if (all && ui.wish.words.isBlank()) add { TripEraseRow(TripErasing.ALL, actions.onEraseAll) }"), lines("ui/TripsSummary.kt", "TripErasing.ALL"))
+        assertTrue("val all = ui.wish.span == TripSpan.ALL" in source("ui/TripsSummary.kt"))
         assertTrue("TripEraseRow(TripErasing.ONE, actions.onErase)" in source("ui/TripPage.kt"))
         val asks = source("ui/TripErasing.kt")
         assertEquals(listOf("if (asking) {", "EraseDialog(erasing, onCancel = { asking = false }) {", "asking = false", "onErase()", "}", "}"), asks.lines().map { it.trim() }.dropWhile { it != "if (asking) {" }.take(6))

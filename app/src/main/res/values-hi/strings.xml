@@ -1015,7 +1015,17 @@
     <string name="trips_none">अभी कोई सफ़र नहीं</string>
     <string name="trips_none_off">ऊपर का स्विच चालू करें, अगला रास्ता यहाँ दिखेगा</string>
     <string name="trips_none_on">REau चालू रखकर बाइक चलाने पर रास्ता यहाँ दिखेगा</string>
-    <string name="trips_total">कुल मिलाकर</string>
+    <string name="trips_summary">सारांश</string>
+    <string name="trips_period">अवधि</string>
+    <string name="trips_week">हफ़्ता</string>
+    <string name="trips_month">महीना</string>
+    <string name="trips_year">साल</string>
+    <string name="trips_all">सभी</string>
+    <string name="trips_before">पिछली अवधि</string>
+    <string name="trips_after">अगली अवधि</string>
+    <string name="trips_search">नाम या टिप्पणी से खोजें</string>
+    <string name="trips_search_none">किसी सफ़र में ये शब्द नहीं हैं</string>
+    <string name="trips_share_sub">यहाँ दिख रहे सफ़र, एक ही GPX फ़ाइल में</string>
     <plurals name="trips_count">
         <item quantity="one">%d सफ़र</item>
         <item quantity="other">%d सफ़र</item>
@@ -1052,6 +1062,11 @@
     <string name="trip_hide_none">न छिपाएँ</string>
     <string name="trip_hide_info">सफ़र जहाँ शुरू और ख़त्म होता है, उससे इस दूरी के भीतर का सब कुछ तस्वीर और फ़ाइल से हट जाता है: रास्ता, समय और आँकड़ों में उनका हिस्सा। सफ़र के बीच में वहाँ से गुज़रने पर भी यही होता है। हटाया गया हिस्सा थोड़ा बड़ा होता है और ठीक उसी जगह पर केंद्रित नहीं होता, ताकि जगह का पता न चले।</string>
     <string name="trip_hide_nothing">इस दूरी पर साझा करने को कुछ नहीं बचता। छोटी दूरी चुनें</string>
+    <string name="trips_hide_all">किसी एक की शुरुआत या अंत के पास का हिस्सा सभी से हट जाता है</string>
+    <plurals name="trips_left_out">
+        <item quantity="one">%d सफ़र छूट गया: इस दूरी पर उसका कुछ नहीं बचता</item>
+        <item quantity="other">%d सफ़र छूट गए: इस दूरी पर उनका कुछ नहीं बचता</item>
+    </plurals>
     <string name="trip_hidden">शुरुआत और अंत छिपे हैं</string>
     <string name="trip_picture">तस्वीर</string>
     <string name="trip_picture_said">साझा होने वाली तस्वीर: %1$s</string>

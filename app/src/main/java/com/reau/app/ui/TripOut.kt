@@ -17,8 +17,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import com.reau.app.trips.AndroidTripPhone
 import com.reau.app.trips.TripGpx
 import com.reau.app.trips.TripPost
+import com.reau.app.trips.TripRoom
 import java.io.File
 import java.io.OutputStream
 import kotlinx.coroutines.CoroutineScope
@@ -56,7 +58,14 @@ internal class TripOut(
         scope.launch {
             try {
                 var nothing = false
-                val file = withContext(Dispatchers.IO) { TripPost.of(context).put { out -> writing(out) { ensureActive() }.also { nothing = it == null } } }
+                val file = withContext(Dispatchers.IO) {
+                    fun goOn() {
+                        ensureActive()
+                        // Years of trips take hundreds of megabytes as text, and the phone is not to be filled for them: what stops the recording stops this too.
+                        check(TripRoom.isEnough(AndroidTripPhone.freeBytesOf(context), recording = true))
+                    }
+                    TripPost.of(context).put { out -> writing(out, ::goOn).also { nothing = it == null } }
+                }
                 // A phone with no app for it, or with no page to pick a place in, throws.
                 if (file != null && runCatching { next(file) }.isSuccess) {
                     TripPost.tidyLater(context)

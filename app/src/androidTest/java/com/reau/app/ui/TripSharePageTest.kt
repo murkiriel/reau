@@ -25,6 +25,7 @@ import com.reau.app.trips.TripKind
 import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripPost
 import com.reau.app.trips.TripStore
+import com.reau.app.trips.TripsSum
 import java.io.File
 import java.util.Locale
 import org.junit.After
@@ -85,6 +86,20 @@ class TripSharePageTest {
         for (tag in listOf("trip_picture_send", "trip_gpx_send")) compose.onNodeWithTag(tag).performScrollTo().assertIsNotEnabled()
     }
 
+    @Test
+    fun severalTripsGoInOneFileAndHaveNoPicture() {
+        ui = TripShareUi(numbers, hiding = 2, several = TripsSum(12, 523_000, 51_600_000), left = 2)
+        show()
+        compose.onNodeWithTag("trip_picture_preview").assertDoesNotExist()
+        compose.onNodeWithTag("trip_picture_send").assertDoesNotExist()
+        compose.onNodeWithTag("trips_share_sum").performScrollTo().assertTextEquals("12 trajetos · 523 km · 14 h 20 min")
+        compose.onNodeWithTag("trips_left_out").performScrollTo().assertTextEquals("2 trajetos ficaram de fora: com esta distância não sobra nada deles")
+        compose.onNodeWithTag("trip_gpx_save").performScrollTo().performClick()
+        assertEquals(listOf("save GPX"), done)
+        ui = ui.copy(busy = true)
+        compose.onNodeWithTag("trips_share_busy").performScrollTo().assertIsDisplayed()
+    }
+
     /** Ten kilometres to the north at 15 m/s, in a file of its own. */
     private fun madeUp(): TripStore {
         folder.mkdirs()
@@ -103,7 +118,7 @@ class TripSharePageTest {
     fun thePictureSaysThatTheEndsAreHiddenAndIsMadeAgainWhenTheyAreNot() {
         val store = madeUp()
         val trip = store.entries().single()
-        compose.setContent { TripShareScreen(trip, numbers, store) { done += "back" } }
+        compose.setContent { TripShareScreen(listOf(trip), numbers, store) { done += "back" } }
         compose.waitUntil(WAIT_MS) { said() != null }
         val hidden = said()!!
         assertTrue(hidden, hidden.startsWith("Imagem que será compartilhada: ") && "O início e o fim estão escondidos" in hidden && "10,0 km" !in hidden)

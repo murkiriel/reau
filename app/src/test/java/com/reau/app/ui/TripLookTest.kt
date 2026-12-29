@@ -11,6 +11,7 @@ import com.reau.app.trips.TripSign
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripTrouble
 import java.io.File
+import java.time.DayOfWeek
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -29,6 +30,12 @@ class TripLookTest {
             assertNull(TripLook.switch(settings, debugBuild = false))
             assertEquals(on, TripLook.switch(settings, debugBuild = true))
         }
+    }
+
+    @Test
+    fun `a week begins as it does where the phone is from`() {
+        assertEquals(listOf(DayOfWeek.SUNDAY, DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.MONDAY, DayOfWeek.SUNDAY), listOf("BR", "US", "DE", "IT", "IN").map(TripLook::weekStart))
+        assertEquals("a phone that does not say", DayOfWeek.MONDAY, TripLook.weekStart(""))
     }
 
     @Test

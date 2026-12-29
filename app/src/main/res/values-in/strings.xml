@@ -1024,7 +1024,17 @@
     <string name="trips_none">Belum ada perjalanan</string>
     <string name="trips_none_off">Nyalakan sakelar di atas, dan jalur berikutnya akan muncul di sini</string>
     <string name="trips_none_on">Jalur muncul di sini saat Anda berkendara dengan REau aktif</string>
-    <string name="trips_total">Total</string>
+    <string name="trips_summary">Ringkasan</string>
+    <string name="trips_period">Periode</string>
+    <string name="trips_week">Minggu</string>
+    <string name="trips_month">Bulan</string>
+    <string name="trips_year">Tahun</string>
+    <string name="trips_all">Semua</string>
+    <string name="trips_before">Periode sebelumnya</string>
+    <string name="trips_after">Periode berikutnya</string>
+    <string name="trips_search">Cari menurut nama atau catatan</string>
+    <string name="trips_search_none">Tidak ada perjalanan dengan kata-kata ini</string>
+    <string name="trips_share_sub">Perjalanan yang tampil di sini, dalam satu file GPX</string>
     <plurals name="trips_count">
         <item quantity="other">%d perjalanan</item>
     </plurals>
@@ -1060,6 +1070,10 @@
     <string name="trip_hide_none">Jangan sembunyikan</string>
     <string name="trip_hide_info">Semua yang berada dalam jarak ini dari awal dan akhir perjalanan tidak masuk ke gambar dan file: jalur, waktu, dan bagiannya dalam angka. Ini juga berlaku saat Anda melewati tempat itu di tengah perjalanan. Potongannya sedikit lebih besar dan tidak berpusat di tempat persisnya, supaya tempat itu tidak ketahuan.</string>
     <string name="trip_hide_nothing">Dengan jarak ini tidak ada yang tersisa untuk dibagikan. Pilih jarak yang lebih pendek</string>
+    <string name="trips_hide_all">Yang dekat dengan awal atau akhir salah satunya tidak masuk ke semuanya</string>
+    <plurals name="trips_left_out">
+        <item quantity="other">%d perjalanan tidak disertakan: dengan jarak ini tidak ada yang tersisa</item>
+    </plurals>
     <string name="trip_hidden">Awal dan akhir disembunyikan</string>
     <string name="trip_picture">Gambar</string>
     <string name="trip_picture_said">Gambar yang akan dibagikan: %1$s</string>

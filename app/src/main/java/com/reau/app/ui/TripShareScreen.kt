@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.reau.app.R
+import com.reau.app.trips.TripDays
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripExport
 import com.reau.app.trips.TripHiding
@@ -26,21 +27,27 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * "Compartilhar ou salvar" of a trip, over its page. Each time it is opened the two ends are hidden, whatever was picked the time before. Nothing leaves but at a tap on one of the buttons, and what leaves is what the
+ * "Compartilhar ou salvar" of a trip, over its page, or of the several on show, over their list: one has a picture, and all of them go in one GPX file. Each time it is opened the two ends are hidden, whatever was picked the time before. Nothing leaves but at a tap on one of the buttons, and what leaves is what the
  * page shows: a picture made with another distance is there no more once a new one is picked, and the GPX file is made at the tap.
  */
 @Composable
-internal fun TripShareScreen(trip: TripEntry, numbers: TripNumbers, store: TripStore, onBack: () -> Unit) {
+internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store: TripStore, onBack: () -> Unit) {
     var hiding by rememberSaveable { mutableIntStateOf(HIDING) }
     var speeds by rememberSaveable { mutableStateOf(true) }
     val meters = if (hiding == 0) 0 else numbers.nearby[hiding - 1].first
     val snackbar = remember { SnackbarHostState() }
     val out = rememberTripOut(teller(snackbar))
-    val seen = rememberMade(trip, meters) { TripMade(store.read(trip.id)?.let { TripSent.of(trip, it, TripHiding(TripHiding.endsOf(it.points), meters)) }) }
+    var left by remember(trips, meters) { mutableIntStateOf(0) }
+    val seen = trips.singleOrNull()?.let { trip ->
+        rememberMade(trip, meters) { TripMade(store.read(trip.id)?.let { TripSent.of(trip, it, TripHiding(TripHiding.endsOf(it.points), meters)) }) }
+    }
     val picture = if (seen?.sent != null && seen.shape != null) rememberPicture(seen.sent, seen.shape, numbers, speeds, hidden = meters > 0) else null
     fun writing(file: TripFile): TripWriting = { bytes, alive ->
         when (file) {
-            TripFile.GPX -> TripExport(store, meters, alive).write(listOf(trip), bytes).fileName
+            TripFile.GPX -> TripExport(store, meters, alive).write(trips, bytes).run {
+                left = if (fileName == null) 0 else this.left
+                fileName
+            }
             TripFile.PICTURE -> picture?.let {
                 check(it.image.compress(Bitmap.CompressFormat.PNG, QUALITY, bytes))
                 it.fileName
@@ -49,7 +56,10 @@ internal fun TripShareScreen(trip: TripEntry, numbers: TripNumbers, store: TripS
     }
     BackHandler(onBack = onBack)
     TripSharePage(
-        TripShareUi(numbers, hiding, speeds, picture, nothing = seen != null && seen.shape == null, out.busy),
+        TripShareUi(
+            numbers, hiding, speeds, picture, nothing = seen != null && seen.shape == null, out.busy,
+            several = if (trips.size == 1) null else TripDays.sumOf(trips), left,
+        ),
         TripShareActions(onBack, { hiding = it }, { speeds = it }, onSend = { out.send(writing(it)) }, onSave = { out.save(writing(it)) }),
         snackbar,
     )

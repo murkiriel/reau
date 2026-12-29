@@ -1053,7 +1053,17 @@
     <string name="trips_none">Nenhum trajeto ainda</string>
     <string name="trips_none_off">Ligue a chave acima, e o próximo caminho aparece aqui</string>
     <string name="trips_none_on">O caminho aparece aqui quando você rodar com o REau ligado</string>
-    <string name="trips_total">No total</string>
+    <string name="trips_summary">Resumo</string>
+    <string name="trips_period">Período</string>
+    <string name="trips_week">Semana</string>
+    <string name="trips_month">Mês</string>
+    <string name="trips_year">Ano</string>
+    <string name="trips_all">Tudo</string>
+    <string name="trips_before">Período anterior</string>
+    <string name="trips_after">Próximo período</string>
+    <string name="trips_search">Procurar por nome ou observação</string>
+    <string name="trips_search_none">Nenhum trajeto tem estas palavras</string>
+    <string name="trips_share_sub">Os trajetos mostrados aqui, em um só arquivo GPX</string>
     <plurals name="trips_count">
         <item quantity="one">%d trajeto</item>
         <item quantity="other">%d trajetos</item>
@@ -1091,6 +1101,12 @@
     <string name="trip_hide_none">Não esconder</string>
     <string name="trip_hide_info">Tudo o que fica a menos desta distância de onde o trajeto começa e termina sai da imagem e do arquivo: o caminho, os horários e a parte deles nos números. Vale também quando você passa por ali no meio do trajeto. O corte é um pouco maior e não fica centrado no lugar exato, para não entregar onde ele é.</string>
     <string name="trip_hide_nothing">Com esta distância não sobra nada para compartilhar. Escolha uma menor</string>
+    <string name="trips_hide_all">O que fica perto do início ou do fim de um deles sai de todos</string>
+    <plurals name="trips_left_out">
+        <item quantity="one">%d trajeto ficou de fora: com esta distância não sobra nada dele</item>
+        <item quantity="other">%d trajetos ficaram de fora: com esta distância não sobra nada deles</item>
+        <item quantity="many">%d trajetos ficaram de fora: com esta distância não sobra nada deles</item>
+    </plurals>
     <string name="trip_hidden">O início e o fim estão escondidos</string>
     <string name="trip_picture">Imagem</string>
     <string name="trip_picture_said">Imagem que será compartilhada: %1$s</string>

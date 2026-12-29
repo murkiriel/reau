@@ -22541,5 +22541,28 @@ MUTATIONS += [
     ("trajetos enviar: outro app alcança o cache inteiro", "app/src/debug/res/xml/file_paths.xml", "path=\"trips/\"", "path=\".\"", _TRL),
 ]
 
+# Trajetos: a semana, o mês e o ano, de um com trajetos ao seguinte, a busca pelas palavras do piloto, e vários trajetos em um arquivo.
+_TRF = ["TripPickedTest"]
+MUTATIONS += [
+    ("trajetos período: a semana começa sempre na segunda", _TR + "TripPicked.kt", "TemporalAdjusters.previousOrSame(weekStart)", "TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)", _TRF),
+    ("trajetos período: o último dia fica de fora", _TR + "TripPicked.kt", "first.toEpochDay()..<next.toEpochDay()", "first.toEpochDay()..<next.toEpochDay() - 1", _TRF),
+    ("trajetos período: a seta de voltar pula o mais perto", _TR + "TripPicked.kt", "days.filter { it < period.first }.maxOrNull()", "days.filter { it < period.first }.minOrNull()", _TRF),
+    ("trajetos período: a seta de ir pula o mais perto", _TR + "TripPicked.kt", "days.filter { it > period.last }.minOrNull()", "days.filter { it > period.last }.maxOrNull()", _TRF),
+    ("trajetos período: com um trajeto apagado o mês muda", _TR + "TripPicked.kt", "days.find { asked != null && it in asked } ?: ", "", _TRF),
+    ("trajetos período: um mês vazio aparece", _TR + "TripPicked.kt", " ?: days.minOrNull()\n", "\n", _TRF),
+    ("trajetos período: o dia é o do relógio de quem olha", _TR + "TripPicked.kt", "TripDays.dayOf(it.id, it.startOffsetMin)", "TripDays.dayOf(it.id, -180)", _TRF),
+    ("trajetos busca: o acento importa", _TR + "TripPicked.kt", ".replace(MARKS, \"\")", "", _TRF),
+    ("trajetos busca: a maiúscula importa", _TR + "TripPicked.kt", ".lowercase(Locale.ROOT).trim()", ".trim()", _TRF),
+    ("trajetos busca: basta uma das palavras", _TR + "TripPicked.kt", "words.all { it in text }", "words.any { it in text }", _TRF),
+    ("trajetos busca: a observação não conta", _TR + "TripPicked.kt", "${trip.note.name}\\n${trip.note.text}", "${trip.note.name}", _TRF),
+    ("trajetos busca: as palavras saem no texto de uma queda", _TR + "TripPicked.kt", "override fun toString(): String = \"TripWish $span\"", "override fun toString(): String = \"TripWish $span $words\"", _TRF + _TRL),
+    ("trajetos vários: o que está sendo gravado vai junto", _TRI + "TripsPage.kt", "it.readable && it.id != status.current", "it.readable", _TRJ),
+    ("trajetos vários: vão os que não estão à vista", _TRI + "TripsScreen.kt", "TripShareScreen(ui.toShare, numbers, store)", "TripShareScreen(ui.trips.orEmpty(), numbers, store)", _TRJ),
+    ("trajetos vários: apagar todos aparece com só alguns à vista", _TRI + "TripsSummary.kt", "if (all && ui.wish.words.isBlank()) add", "if (all) add", _TRJ),
+    ("trajetos vários: não diz quantos ficaram de fora", _TRI + "TripSharePage.kt", "if (ui.left > 0) add", "if (ui.left > 99) add", _TRJ),
+    ("trajetos vários: o arquivo enche o celular", _TRI + "TripOut.kt", "                        check(TripRoom.isEnough(AndroidTripPhone.freeBytesOf(context), recording = true))\n", "", _TRJ),
+    ("trajetos semana: a da região não conta", _TRI + "TripLook.kt", "WeekFields.of(Locale.Builder().setRegion(region).build())", "WeekFields.ISO", ["TripLookTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

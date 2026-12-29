@@ -188,9 +188,12 @@ private fun FiguresGroup(ui: TripUi, modifier: Modifier = Modifier) {
 
 /** A line of a group that is words alone. */
 @Composable
-internal fun Said(text: Int, tag: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+internal fun Said(text: Int, tag: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) = Said(stringResource(text), tag, color)
+
+@Composable
+internal fun Said(text: String, tag: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     Text(
-        stringResource(text), style = MaterialTheme.typography.bodyMedium, color = color,
+        text, style = MaterialTheme.typography.bodyMedium, color = color,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp).testTag(tag),
     )
 }

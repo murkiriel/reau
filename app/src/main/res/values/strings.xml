@@ -1093,7 +1093,17 @@
     <string name="trips_none">No trips yet</string>
     <string name="trips_none_off">Turn on the switch above, and your next ride shows up here</string>
     <string name="trips_none_on">Your path shows up here when you ride with REau on</string>
-    <string name="trips_total">In total</string>
+    <string name="trips_summary">Summary</string>
+    <string name="trips_period">Period</string>
+    <string name="trips_week">Week</string>
+    <string name="trips_month">Month</string>
+    <string name="trips_year">Year</string>
+    <string name="trips_all">All</string>
+    <string name="trips_before">Previous period</string>
+    <string name="trips_after">Next period</string>
+    <string name="trips_search">Search by name or note</string>
+    <string name="trips_search_none">No trip has these words</string>
+    <string name="trips_share_sub">The trips shown here, in one GPX file</string>
     <plurals name="trips_count">
         <item quantity="one">%d trip</item>
         <item quantity="other">%d trips</item>
@@ -1131,6 +1141,11 @@
     <string name="trip_hide_none">Don’t hide</string>
     <string name="trip_hide_info">All that is within this distance of where the trip starts and ends stays out of the picture and of the file: the path, the times and their share of the numbers. It also counts when you pass there in the middle of the trip. The cut is a little larger and is not centered on the exact place, so as not to give it away.</string>
     <string name="trip_hide_nothing">Nothing is left to share with this distance. Choose a shorter one</string>
+    <string name="trips_hide_all">What is near the start or the end of one of them stays out of all of them</string>
+    <plurals name="trips_left_out">
+        <item quantity="one">%d trip was left out: with this distance nothing of it is left</item>
+        <item quantity="other">%d trips were left out: with this distance nothing of them is left</item>
+    </plurals>
     <string name="trip_hidden">The start and the end are hidden</string>
     <string name="trip_picture">Picture</string>
     <string name="trip_picture_said">Picture that will be shared: %1$s</string>

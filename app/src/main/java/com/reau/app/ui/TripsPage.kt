@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -33,7 +32,9 @@ import com.reau.app.R
 import com.reau.app.trips.TripDay
 import com.reau.app.trips.TripDays
 import com.reau.app.trips.TripEntry
+import com.reau.app.trips.TripPicked
 import com.reau.app.trips.TripStatus
+import com.reau.app.trips.TripWish
 import com.reau.app.ui.components.ActionsRow
 import com.reau.app.ui.components.BesideOrBelow
 import com.reau.app.ui.components.BesideOrBelowRule
@@ -47,6 +48,7 @@ import com.reau.app.ui.components.StatusKind
 import com.reau.app.ui.components.SwitchRow
 import com.reau.app.ui.components.textColor
 import com.reau.app.ui.theme.REauMono
+import java.time.DayOfWeek
 
 /** What the page of the trips shows. [trips] is null until the folder has been read; [today] is the day of [TripDay.epochDay]. */
 internal data class TripsUi(
@@ -59,18 +61,32 @@ internal data class TripsUi(
     val pod: Boolean = false,
     /** The battery saver is on, and this Android stops the GPS with the screen off. */
     val saverStopsGps: Boolean = false,
-)
+    /** What the rider wants to see of the trips, and the ones that are so. */
+    val wish: TripWish = TripWish(),
+    val picked: TripPicked = TripPicked.of(trips.orEmpty(), wish, DayOfWeek.MONDAY),
+) {
+    /** The trips on show that can go out of REau: not the one being recorded, nor one that cannot be read. */
+    val toShare: List<TripEntry> get() = picked.trips.filter { it.readable && it.id != status.current }
+}
 
 /** What a tap on the page asks for. */
 internal class TripsActions(
     val onSwitch: (Boolean) -> Unit = {},
     val onAskPrecise: () -> Unit = {},
     val onUseLocation: () -> Unit = {},
+    val kept: TripsKeptActions = TripsKeptActions(),
+    val onBack: () -> Unit = {},
+)
+
+/** The same for the trips that are there. */
+internal class TripsKeptActions(
     /** The trip with this [TripEntry.id] was tapped. */
     val onOpen: (Long) -> Unit = {},
+    val onWish: (TripWish) -> Unit = {},
+    /** The ones on show go out ([TripsUi.toShare]). */
+    val onShare: () -> Unit = {},
     /** Every trip goes; the page has asked already. */
     val onEraseAll: () -> Unit = {},
-    val onBack: () -> Unit = {},
 )
 
 /** The page itself, drawn from [ui] alone. Where the [list] stands and what the [snackbar] says are kept by who opens a trip over it. */
@@ -99,15 +115,15 @@ internal fun BoxScope.TripSnackbar(state: SnackbarHostState) {
 
 @Composable
 private fun TripsList(ui: TripsUi, actions: TripsActions, state: LazyListState) {
-    val days = remember(ui.trips) { ui.trips?.let(TripDays::of) }
+    val days = remember(ui.picked) { TripDays.of(ui.picked.trips) }
     LazyColumn(
         Modifier.fillMaxSize().navigationBarsPadding().testTag("trips_list"), state,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item("switch") { RecordingGroup(ui, actions) }
-        if (days == null) return@LazyColumn
-        if (days.isEmpty()) item("none") { NoTrips(ui.on) } else item("total") { TotalGroup(ui, actions.onEraseAll) }
-        items(days, key = { it.epochDay }) { DayGroup(it, ui, actions.onOpen) }
+        if (ui.trips == null) return@LazyColumn
+        if (ui.trips.isEmpty()) item("none") { NoTrips(ui.on) } else item("summary") { TripsSummary(ui, actions.kept) }
+        items(days, key = { it.epochDay }) { DayGroup(it, ui, actions.kept.onOpen) }
     }
 }
 
@@ -160,18 +176,6 @@ private fun NoTrips(on: Boolean) {
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
     }
-}
-
-/** All the trips added up, the room they take, and the button that erases them: here and not under the last one, which with years of trips is far away. */
-@Composable
-private fun TotalGroup(ui: TripsUi, onEraseAll: () -> Unit) {
-    val sum = remember(ui.trips) { TripDays.sumOf(ui.trips.orEmpty()) }
-    val trips = pluralStringResource(R.plurals.trips_count, sum.count, sum.count)
-    val said = "$trips · ${ui.numbers.distance(sum.meters)} · ${tripTime(sum.ms)}"
-    SettingsGroup(null, stringResource(R.string.trips_total), listOf(
-        { ButtonRow(said, stringResource(R.string.trips_space, ui.numbers.size(ui.bytes)), "trips_total", null) },
-        { TripEraseRow(TripErasing.ALL, onEraseAll) },
-    ))
 }
 
 /** The trips of one day, under its name and the distance of them all. */

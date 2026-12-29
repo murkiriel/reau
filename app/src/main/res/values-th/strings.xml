@@ -1008,7 +1008,17 @@
     <string name="trips_none">ยังไม่มีการเดินทาง</string>
     <string name="trips_none_off">เปิดสวิตช์ด้านบน แล้วเส้นทางครั้งต่อไปจะแสดงที่นี่</string>
     <string name="trips_none_on">เส้นทางจะแสดงที่นี่เมื่อคุณขี่โดยเปิด REau ไว้</string>
-    <string name="trips_total">รวมทั้งหมด</string>
+    <string name="trips_summary">สรุป</string>
+    <string name="trips_period">ช่วงเวลา</string>
+    <string name="trips_week">สัปดาห์</string>
+    <string name="trips_month">เดือน</string>
+    <string name="trips_year">ปี</string>
+    <string name="trips_all">ทั้งหมด</string>
+    <string name="trips_before">ช่วงก่อนหน้า</string>
+    <string name="trips_after">ช่วงถัดไป</string>
+    <string name="trips_search">ค้นหาจากชื่อหรือโน้ต</string>
+    <string name="trips_search_none">ไม่มีการเดินทางที่มีคำเหล่านี้</string>
+    <string name="trips_share_sub">การเดินทางที่แสดงอยู่นี้ ในไฟล์ GPX ไฟล์เดียว</string>
     <plurals name="trips_count">
         <item quantity="other">การเดินทาง %d เที่ยว</item>
     </plurals>
@@ -1044,6 +1054,10 @@
     <string name="trip_hide_none">ไม่ซ่อน</string>
     <string name="trip_hide_info">ทุกอย่างที่อยู่ภายในระยะนี้จากจุดเริ่มและจุดจบของการเดินทางจะไม่อยู่ในรูปภาพและไฟล์ ทั้งเส้นทาง เวลา และส่วนที่นับรวมในตัวเลข รวมถึงเมื่อคุณผ่านบริเวณนั้นระหว่างทางด้วย ส่วนที่ตัดออกจะกว้างกว่าเล็กน้อยและไม่ได้อยู่กึ่งกลางที่ตำแหน่งจริง เพื่อไม่ให้รู้ว่าอยู่ตรงไหน</string>
     <string name="trip_hide_nothing">ระยะนี้ไม่เหลืออะไรให้แชร์ เลือกระยะที่สั้นลง</string>
+    <string name="trips_hide_all">ส่วนที่อยู่ใกล้จุดเริ่มหรือจุดจบของเที่ยวใดเที่ยวหนึ่งจะไม่อยู่ในทุกเที่ยว</string>
+    <plurals name="trips_left_out">
+        <item quantity="other">การเดินทาง %d เที่ยวไม่ได้รวมอยู่ด้วย: ระยะนี้ไม่เหลืออะไรเลย</item>
+    </plurals>
     <string name="trip_hidden">ซ่อนจุดเริ่มและจุดจบไว้</string>
     <string name="trip_picture">รูปภาพ</string>
     <string name="trip_picture_said">รูปภาพที่จะแชร์: %1$s</string>

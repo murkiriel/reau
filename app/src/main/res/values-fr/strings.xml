@@ -1036,7 +1036,17 @@
     <string name="trips_none">Aucun trajet pour l\'instant</string>
     <string name="trips_none_off">Activez l\'interrupteur ci-dessus, et le prochain parcours apparaîtra ici</string>
     <string name="trips_none_on">Le parcours apparaît ici quand vous roulez avec REau activé</string>
-    <string name="trips_total">Au total</string>
+    <string name="trips_summary">Résumé</string>
+    <string name="trips_period">Période</string>
+    <string name="trips_week">Semaine</string>
+    <string name="trips_month">Mois</string>
+    <string name="trips_year">Année</string>
+    <string name="trips_all">Tout</string>
+    <string name="trips_before">Période précédente</string>
+    <string name="trips_after">Période suivante</string>
+    <string name="trips_search">Rechercher par nom ou note</string>
+    <string name="trips_search_none">Aucun trajet ne contient ces mots</string>
+    <string name="trips_share_sub">Les trajets affichés ici, dans un seul fichier GPX</string>
     <plurals name="trips_count">
         <item quantity="one">%d trajet</item>
         <item quantity="many">%d de trajets</item>
@@ -1074,6 +1084,12 @@
     <string name="trip_hide_none">Ne pas masquer</string>
     <string name="trip_hide_info">Tout ce qui se trouve à moins de cette distance du départ et de l\'arrivée disparaît de l\'image et du fichier : le parcours, les horaires et leur part dans les chiffres. Cela vaut aussi quand vous y repassez en cours de trajet. La coupe est un peu plus large et n\'est pas centrée sur le lieu exact, pour ne pas le révéler.</string>
     <string name="trip_hide_nothing">Avec cette distance, il ne reste rien à partager. Choisissez-en une plus courte</string>
+    <string name="trips_hide_all">Ce qui est près du départ ou de l\'arrivée de l\'un d\'eux disparaît de tous</string>
+    <plurals name="trips_left_out">
+        <item quantity="one">%d trajet a été laissé de côté : avec cette distance, il n\'en reste rien</item>
+        <item quantity="many">%d trajets ont été laissés de côté : avec cette distance, il n\'en reste rien</item>
+        <item quantity="other">%d trajets ont été laissés de côté : avec cette distance, il n\'en reste rien</item>
+    </plurals>
     <string name="trip_hidden">Le départ et l\'arrivée sont masqués</string>
     <string name="trip_picture">Image</string>
     <string name="trip_picture_said">Image qui sera partagée : %1$s</string>
