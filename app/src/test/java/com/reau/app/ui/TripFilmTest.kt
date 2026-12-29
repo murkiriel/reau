@@ -1,6 +1,8 @@
 package com.reau.app.ui
 
+import com.reau.app.trips.TripKind
 import com.reau.app.trips.TripPlace
+import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripReel
 import com.reau.app.trips.TripSent
 import com.reau.app.trips.TripShape
@@ -21,12 +23,15 @@ import org.junit.Test
 
 /** What is painted on the frames of a video, asked for frame by frame as the picture's is ([TripCardTest]). */
 class TripFilmTest {
+    private class Placed(val text: String, val x: Float, val y: Float, val type: TripType)
+
     private class Frame : TripBrush {
         val texts = ArrayList<Pair<String, TripType>>()
         val lines = ArrayList<Pair<TripStroke, List<TripSpot>>>()
         val marks = ArrayList<Pair<TripSpot, Boolean>>()
         val fills = ArrayList<List<TripSpot>>()
         val bikes = ArrayList<TripSpot>()
+        val placed = ArrayList<Placed>()
         var panel: Pair<TripSpot, TripSpot>? = null
 
         override fun width(text: String, type: TripType) = text.length * type.size * 0.52f
@@ -34,6 +39,7 @@ class TripFilmTest {
         override fun text(text: String, x: Float, y: Float, type: TripType) {
             assertTrue("$text is in the frame", x >= 71.9f && y > 0 && y <= TripFilmFrames.HIGH - 71.9f)
             texts += text to type
+            placed += Placed(text, x, y, type)
         }
 
         override fun panel(from: TripSpot, to: TripSpot) {
@@ -64,10 +70,11 @@ class TripFilmTest {
     private val names = listOf("Distance", "Total time", "Moving", "Top speed")
     private val numbers = listOf("41,7 km", "1 h 5 min", "52 min", "97 km/h")
     private val trip = route(0 to 0, 0 to 6_000, 6_000 to 6_000, 6_000 to 0, 0 to 0, -6_000 to 0, -6_000 to -6_000, height = { 100 + 300.0 * sin(it / 200.0) })
+        .mapIndexed { i, point -> point.copy(speedCms = 1_200 + i % 900) }
 
-    private fun frames(meters: Int = 0, solid: Boolean = false, view: TripView = TripView(), figures: Int = 4, points: List<com.reau.app.trips.TripPoint> = trip): Pair<TripFilmFrames, TripSent> {
+    private fun frames(meters: Int = 0, solid: Boolean = false, view: TripView = TripView(), figures: Int = 4, points: List<TripPoint> = trip): Pair<TripFilmFrames, TripSent> {
         val sent = sentOf(points, meters)!!
-        val words = TripCardWords("Saturday", "today", numbers.zip(names).take(figures), marks, "Hidden".takeIf { meters > 0 })
+        val words = TripCardWords("Saturday", "today", numbers.zip(names).take(figures), marks, "Hidden".takeIf { meters > 0 }, TAGS.take(figures))
         val story = TripFilmStory(sent, TripShape.ofParts(sent.seen.parts)!!, words, TripNumbers(false, brazil), brazil)
         return TripFilmFrames.of(story, TripFilmWish(solid, view), { "${it / 1_000} s" }, { "taller $it" })!! to sent
     }
@@ -81,19 +88,111 @@ class TripFilmTest {
         assertEquals(TripCard.WIDE * 1_280 / 720, TripFilmFrames.HIGH)
     }
 
+    /** The frames with the numbers that the trip does come to, as the screen writes them, with or without the speeds. */
+    private fun told(points: List<TripPoint> = trip, meters: Int = 0, speeds: Boolean = true, solid: Boolean = false): TripFilmFrames {
+        val sent = sentOf(points, meters)!!
+        val numbers = TripNumbers(false, brazil)
+        val shown = tripFigures(sent.seen.totals, numbers).filter { it.tag in TAGS && (speeds || it.tag !in SPEEDS) }
+        fun time(ms: Long) = "${ms / 1_000} s"
+        val words = TripCardWords("Saturday", "today", shown.map { (it.text ?: time((it.ms ?: 0).toLong())) to it.tag }, marks, null, shown.map { it.tag })
+        val story = TripFilmStory(sent, TripShape.ofParts(sent.seen.parts)!!, words, numbers, brazil)
+        return TripFilmFrames.of(story, TripFilmWish(solid, TripView()), ::time) { "taller $it" }!!
+    }
+
+    /** Each number of a frame by its name, which is over its label. */
+    private fun read(frame: Frame): Map<String, String> {
+        val numbers = frame.placed.filter { it.type == TripType.NUMBER }
+        return numbers.associate { number -> frame.placed.filter { it.type == TripType.LABEL && it.x == number.x && it.y > number.y }.minBy { it.y }.text to number.text }
+    }
+
+    private fun value(text: String) = if (text == "–") 0.0 else text.substringBefore(' ').replace(".", "").replace(',', '.').toDouble()
+
+    /** Trips with all that can be in one: a tunnel, two of them joined, ends to hide, stops (one of them about where the start is cut), and a phone that loses the altitude on the way. */
+    private fun trips(): Map<String, Pair<List<TripPoint>, Int>> {
+        val later = trip.map { it.copy(tMs = it.tMs + trip.last().tMs + 1_800_000) }
+        val gaps = trip.mapIndexed { i, point -> if (i in trip.size * 3 / 10..trip.size * 13 / 20) point.copy(altitudeHalfM = null) else point }
+        val stops = listOf(134, 700)
+        val halting = trip.mapIndexed { i, point -> point.copy(tMs = point.tMs + 300_000 * stops.count { it < i }, kind = if (i in stops) TripKind.STOP else point.kind) }
+        return mapOf(
+            "stops" to (halting to 0), "stops, hidden" to (halting to 2_000),
+            "plain" to (trip to 0), "a tunnel" to (trip.take(500) + trip.drop(900) to 0), "joined" to (trip + later.first().copy(kind = TripKind.JUMP) + later.drop(1) to 0),
+            "hidden" to (trip to 500), "hidden more" to (trip to 2_000), "altitude with a hole" to (gaps to 0),
+        )
+    }
+
     @Test
-    fun `on the way there are the distance and the time alone, which grow, and the numbers of the whole ride come at the end`() {
-        val (frames, sent) = frames()
-        val start = paint(frames, 0)
-        assertEquals(listOf("0,0 km", "0 s"), start.said(TripType.NUMBER))
-        assertFalse(start.said(TripType.LABEL).any { it == "Moving" || it == "Top speed" })
-        val half = paint(frames, TripReel.RIDE_FRAMES / 2).said(TripType.NUMBER)
-        val at = TripReel.of(sent.seen, TripShape.ofParts(sent.seen.parts)!!)!!.at(TripReel.RIDE_FRAMES / 2)
-        assertEquals("${at.elapsedMs / 1_000} s", half[1])
-        assertEquals(2, half.size)
-        // The rows are painted from the lowest up: the fourth number, and then the first three.
-        for (frame in listOf(TripReel.RIDE_FRAMES, TripReel.FRAMES - 1)) assertEquals(numbers.takeLast(1) + numbers.take(3), paint(frames, frame).said(TripType.NUMBER))
-        assertEquals("the drawing does not move when they come", start.panel, paint(frames, TripReel.FRAMES - 1).panel)
+    fun `every number is on the way from the first frame, and the last one of the ride says what the whole does`() {
+        for ((what, made) in trips()) for (solid in listOf(false, true)) {
+            val frames = told(made.first, made.second, solid = solid)
+            val whole = read(paint(frames, TripReel.FRAMES - 1))
+            assertEquals("$what", TAGS.toSet(), whole.keys)
+            assertEquals("$what, $solid", whole, read(paint(frames, TripReel.RIDE_FRAMES - 1)))
+            for (frame in some) assertEquals("$what at $frame", whole.keys, read(paint(frames, frame)).keys)
+        }
+    }
+
+    @Test
+    fun `but for the average, no number gets less on the way`() {
+        for ((what, made) in trips()) {
+            val frames = told(made.first, made.second)
+            var before = read(paint(frames, 0))
+            for (frame in 1 until TripReel.FRAMES) {
+                val now = read(paint(frames, frame))
+                for (tag in TAGS - "trip_average_moving") {
+                    assertTrue("$what, $tag at $frame: ${before[tag]} then ${now[tag]}", value(now.getValue(tag)) >= value(before.getValue(tag)))
+                }
+                before = now
+            }
+        }
+    }
+
+    @Test
+    fun `they grow with the bike, and are not the ones of the whole ride before it ends`() {
+        val frames = told()
+        val whole = read(paint(frames, TripReel.FRAMES - 1))
+        val half = read(paint(frames, TripReel.RIDE_FRAMES / 2))
+        for (tag in listOf("trip_distance", "trip_total_time", "trip_moving", "trip_climb")) {
+            assertTrue("$tag: ${half[tag]}", value(half.getValue(tag)) in value(whole.getValue(tag)) * 0.1..value(whole.getValue(tag)) * 0.9)
+        }
+        val start = read(paint(frames, 0))
+        assertEquals("–", start["trip_average_moving"])
+        assertEquals("0 s", start["trip_moving"])
+        assertEquals("0 m", start["trip_climb"])
+    }
+
+    @Test
+    fun `numbers and names stand where they are from the first frame to the last`() {
+        val frames = told()
+        fun places(frame: Int) = paint(frames, frame).placed.filter { it.type == TripType.NUMBER || it.type == TripType.LABEL && it.text.startsWith("trip_") }.map { Triple(it.type, it.x, it.y) }
+        val first = places(0)
+        assertEquals(12, first.size)
+        for (frame in some) assertEquals("at $frame", first, places(frame))
+        assertEquals(paint(frames, 0).panel, paint(frames, TripReel.FRAMES - 1).panel)
+    }
+
+    @Test
+    fun `with the speeds off none is in any frame, and with no altitude no climb is`() {
+        val quiet = told(speeds = false)
+        for (frame in some) {
+            val painted = paint(quiet, frame)
+            assertEquals(TAGS.toSet() - SPEEDS, read(painted).keys)
+            assertFalse(painted.texts.any { "km/h" in it.first })
+        }
+        val flat = told(trip.map { it.copy(altitudeHalfM = null) })
+        for (frame in some) assertEquals(TAGS.toSet() - "trip_climb", read(paint(flat, frame)).keys)
+    }
+
+    @Test
+    fun `the times are in the same words to the last frame, also under a minute`() {
+        val short = trip.take(20)
+        val sent = sentOf(short)!!
+        val names = listOf("trip_distance", "trip_total_time", "trip_moving")
+        val words = TripCardWords("Saturday", "today", listOf("0,3 km", "less than 1 min", "less than 1 min").zip(names), marks, null, names)
+        val story = TripFilmStory(sent, TripShape.ofParts(sent.seen.parts)!!, words, TripNumbers(false, brazil), brazil)
+        val frames = TripFilmFrames.of(story, TripFilmWish(false, TripView()), { ms -> tripFilmTime(ms, { "$it min" }) { h, min -> "$h h $min min" } }) { "" }!!
+        val end = read(paint(frames, TripReel.FRAMES - 1))
+        assertEquals(mapOf("trip_distance" to "0,3 km", "trip_total_time" to "0 min", "trip_moving" to "0 min"), end)
+        assertEquals(end, read(paint(frames, TripReel.RIDE_FRAMES - 1)))
     }
 
     @Test
@@ -103,12 +202,6 @@ class TripFilmTest {
         assertEquals("0 min", said(29_000))
         assertEquals("59 min", said(59 * 60_000L))
         assertEquals("1 h 5 min", said(65 * 60_000L))
-    }
-
-    @Test
-    fun `with the speeds off none is in any frame`() {
-        val (frames, _) = frames(figures = 3)
-        for (frame in some) assertFalse(paint(frames, frame).texts.any { "km/h" in it.first || "speed" in it.first })
     }
 
     @Test
@@ -282,5 +375,10 @@ class TripFilmTest {
         val (frames, _) = frames(solid = true, points = flat)
         assertNull(frames.solid)
         assertTrue(paint(frames, 100).fills.isEmpty())
+    }
+
+    private companion object {
+        val TAGS = listOf("trip_distance", "trip_total_time", "trip_moving", "trip_average_moving", "trip_top", "trip_climb")
+        val SPEEDS = setOf("trip_average_moving", "trip_top")
     }
 }

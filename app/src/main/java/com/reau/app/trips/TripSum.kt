@@ -73,6 +73,12 @@ internal data class TripTotals(
     }
 }
 
+/** What some parts of a trip come to together, each added up on its own: the sum of them, the highest of their top speeds, and the climb of the ones that say it. */
+internal fun together(parts: List<TripTotals>): TripTotals = TripTotals(
+    parts.sumOf { it.meters }, parts.sumOf { it.movingMeters }, parts.sumOf { it.movingMs }, parts.sumOf { it.standingMs }, parts.sumOf { it.lostMs },
+    parts.maxOfOrNull { it.topCms } ?: 0, parts.mapNotNull { it.climbM }.takeIf { it.isNotEmpty() }?.sum(),
+)
+
 /** Adds up a trip point by point, the same way while it is recorded and when its file is read again; with [begun], a part of one that had begun before it, whose first point may be a stop. */
 internal class TripSum(private val begun: Boolean = false) {
     /** The last point added, or null while there is none. */
@@ -104,6 +110,9 @@ internal class TripSum(private val begun: Boolean = false) {
         null -> begun || to.kind != TripKind.STOP
         else -> to.tMs >= from.tMs && !(to.kind == TripKind.STOP && from.kind == TripKind.STOP)
     }
+
+    /** The metres climbed by now, whether or not the altitudes so far are enough for [totals] to say it; it never gets less. */
+    val climbedM: Int get() = climb.climbed
 
     val totals: TripTotals
         get() = TripTotals(meters.roundToInt(), movingMeters.roundToInt(), movingMs, standingMs, lostMs, topCms, climb.meters)
@@ -151,7 +160,8 @@ private class TripClimb {
     private var peak = 0.0
     private var climbing = false
 
-    val meters: Int? get() = if (known * 2 < points || known == 0) null else (done + current()).roundToInt()
+    val meters: Int? get() = if (known * 2 < points || known == 0) null else climbed
+    val climbed: Int get() = (done + current()).roundToInt()
 
     fun add(point: TripPoint) {
         points++

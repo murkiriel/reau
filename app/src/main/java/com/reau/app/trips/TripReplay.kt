@@ -76,9 +76,12 @@ internal class TripReplay private constructor(val legs: List<TripLeg>, private v
     companion object {
         const val IDLE_MS = 1_000.0
 
-        /** The replay of [points] over the drawing [shape] of them; null when no time went by between them. */
-        fun of(points: List<TripPoint>, shape: TripShape): TripReplay? {
-            val sum = TripSum()
+        /**
+         * The replay of [points] over the drawing [shape] of them; null when no time went by between them. With [begun] they are part of a trip that had begun before them, whose first point may be a stop, as
+         * [TripSum] takes them.
+         */
+        fun of(points: List<TripPoint>, shape: TripShape, begun: Boolean = false): TripReplay? {
+            val sum = TripSum(begun)
             val legs = ArrayList<TripLeg>()
             for (point in points) {
                 val before = sum.last

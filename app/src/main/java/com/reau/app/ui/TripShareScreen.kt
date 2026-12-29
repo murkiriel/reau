@@ -139,13 +139,15 @@ private fun rememberSheet(seen: TripMade?, numbers: TripNumbers, speeds: Boolean
 internal fun tripCardWords(sent: TripSent, numbers: TripNumbers, speeds: Boolean, hidden: Boolean): TripCardWords {
     val day = tripDate(sent.startMs, sent.startOffsetMin)
     val hours = "${tripHour(sent.startMs, sent.startOffsetMin)} – ${tripHour(sent.endMs, sent.endOffsetMin)}"
-    val figures = tripFigures(sent.seen.totals, numbers).filter { it.tag in SHOWN || speeds && it.tag in SPEEDS }
-        .map { (it.text ?: tripTime((it.ms ?: 0).toLong())) to stringResource(it.label) }
+    val shown = tripFigures(sent.seen.totals, numbers).filter { it.tag in SHOWN || speeds && it.tag in SPEEDS }
+    val figures = shown.map { (it.text ?: tripTime((it.ms ?: 0).toLong())) to stringResource(it.label) }
+    val tags = shown.map { it.tag }
     val marks = TripCardWords.Marks(
         stringResource(R.string.trip_start), stringResource(R.string.trip_end), stringResource(R.string.trip_no_signal), stringResource(R.string.trip_north),
     )
     val said = if (hidden) stringResource(R.string.trip_hidden) else null
-    return if (sent.called.isEmpty()) TripCardWords(day, hours, figures, marks, said) else TripCardWords(sent.called, "$day · $hours", figures, marks, said)
+    val (name, under) = if (sent.called.isEmpty()) day to hours else sent.called to "$day · $hours"
+    return TripCardWords(name, under, figures, marks, said, tags)
 }
 
 /** Says in the [snackbar] how it went. */
