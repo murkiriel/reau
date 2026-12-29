@@ -39,6 +39,12 @@ class StringsParityTest {
         if (!key.startsWith("credit_") && !key.startsWith("credits_")) text
         else (Credits.THANKED + "André Rinas" + "(IG:\u00A0@pessoa.trips)" + "(IG\u00A0:\u00A0@pessoa.trips)").fold(text) { left, name -> left.replace(name, "") }
 
+    /**
+     * Texts that are in English in the eight languages besides Portuguese until they are translated: the checks for another language pass them over. Each is in the
+     * list for who translates; once one is translated, it leaves this set ([`a text waiting for its translation is the English one, and no other`]).
+     */
+    private val waiting = setOf("trip_hide_kept")
+
     private val english = read("values")
     private val portuguese = read("values-pt")
     private val spanish = read("values-es")
@@ -200,7 +206,7 @@ class StringsParityTest {
     fun `no Hindi text is still the Portuguese, Spanish or English sentence`() {
         val shared = Regex("""[A-Za-zÀ-ÿ]{4,}(?:\s+[A-Za-zÀ-ÿ]{3,}){3,}""")
         for ((name, hi) in hindi) {
-            if (!hi.translatable) continue
+            if (!hi.translatable || name in waiting) continue
             // Four Latin words in a row only in the lines that quote what Android Auto or Android show in English.
             val runs = shared.findAll(hi.value.replace(Regex("""\\"[^"]*\\""""), "").replace(Regex("""<[^>]+>"""), "")).map { it.value }.toList()
             val holder = name.startsWith("credit_holder_") || name.startsWith("credit_name_")
@@ -268,7 +274,7 @@ class StringsParityTest {
         val foreignLetters = Regex("[ãõçñ¿¡ÃÕÇÑ]")
         val quoted = Regex("""\\"[^"]*\\"|“[^”]*”|<[^>]+>""")
         for ((name, it) in italian) {
-            if (!it.translatable) continue
+            if (!it.translatable || name in waiting) continue
             val text = names(name, it.value).replace(quoted, "")
             assertFalse("$name has a letter the Italian does not use: ${it.value.take(80)}", foreignLetters.containsMatchIn(text))
             // "moto" is Italian too (a motorbike), so it is not among the words that give another language away.
@@ -344,7 +350,7 @@ class StringsParityTest {
         val foreignLetters = Regex("[ãõçñ¿¡ÃÕÇÑáéíóúàèìòù]")
         val quoted = Regex("""\\"[^"]*\\"|“[^”]*”|<[^>]+>""")
         for ((name, th) in thai) {
-            if (!th.translatable) continue
+            if (!th.translatable || name in waiting) continue
             // A person's name is the same in every language (André Rinas, in the credits).
             val text = names(name, th.value.replace(quoted, "")) // a person's name is the same in every language (André Rinas, and who is thanked in the credits)
             assertFalse("$name has a letter the Thai text does not use: ${th.value.take(80)}", foreignLetters.containsMatchIn(text))
@@ -450,7 +456,7 @@ class StringsParityTest {
         val quoted = Regex("""\\"[^"]*\\"|“[^”]*”|„[^“]*“|«[^»]*»|<[^>]+>""")
         for (language in newLanguages) {
             for ((name, text) in language.texts) {
-                if (!text.translatable) continue
+                if (!text.translatable || name in waiting) continue
                 val outside = names(name, text.value.replace(quoted, "")) // a person's name is the same in every language (André Rinas, and who is thanked in the credits)
                 assertFalse("${language.name} $name has a letter it does not use: ${text.value.take(80)}", language.foreignLetters.containsMatchIn(outside))
                 assertFalse("${language.name} $name looks like another language: ${text.value.take(80)}", language.foreignWords.containsMatchIn(outside))
@@ -499,13 +505,13 @@ class StringsParityTest {
     @Test
     fun `Korean texts are in Hangul, the ones that are not are only names, units and codes that English has too, and the compass is the Korean one`() {
         val hangul = Regex("[\uAC00-\uD7A3]")
-        val latinOnly = korean.filter { (_, ko) -> ko.translatable && !hangul.containsMatchIn(ko.value) && ko.value.any { it.isLetter() } }
+        val latinOnly = korean.filter { (name, ko) -> name !in waiting && ko.translatable && !hangul.containsMatchIn(ko.value) && ko.value.any { it.isLetter() } }
         for ((name, ko) in latinOnly) assertEquals("$name is Latin only but is not the English text (untranslated, or a name?)", english.getValue(name).value, ko.value)
         assertTrue("Latin-only texts, check they are names or codes: ${latinOnly.keys}", latinOnly.size < 40)
         // No run of English words left outside the names of the credits (Android Auto's own menu is named as its Korean package writes it).
         val run = Regex("""[A-Za-z]{4,}(?:\s+[A-Za-z]{3,}){3,}""")
         for ((name, ko) in korean) {
-            if (!ko.translatable || name.startsWith("credit_holder_") || name.startsWith("credit_name_")) continue
+            if (!ko.translatable || name in waiting || name.startsWith("credit_holder_") || name.startsWith("credit_name_")) continue
             val outside = ko.value.replace(Regex("""\\"[^"]*\\"|“[^”]*”|<[^>]+>"""), "")
             assertFalse("$name has a run of Latin words (left in English?): ${ko.value.take(80)}", run.containsMatchIn(outside))
         }
@@ -531,6 +537,12 @@ class StringsParityTest {
             assertFalse("$name: a plain space before a colon, a semicolon, a question or exclamation mark: ${text.value.take(80)}", Regex("""[^\s] [:;?!](\s|$)""").containsMatchIn(text.value))
             assertFalse("$name: a plain space inside the guillemets: ${text.value.take(80)}", Regex("""« | »""").containsMatchIn(text.value))
         }
+    }
+
+    @Test
+    fun `a text waiting for its translation is the English one, and no other`() {
+        val others = listOf(spanish, hindi, italian, thai, german, french, indonesian, korean)
+        for (name in waiting) for (texts in others) assertEquals("$name: translated, so take it out of the list", english.getValue(name).value, texts.getValue(name).value)
     }
 
     private val translations = mapOf(

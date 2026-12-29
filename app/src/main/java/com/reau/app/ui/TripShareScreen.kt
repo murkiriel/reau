@@ -61,10 +61,11 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
             }
         }
     }
+    val kept = seen?.sent?.takeIf { meters > 0 }?.let { numbers.distance(it.seen.totals.meters.toLong()) to numbers.distance(trips.single().totals.meters.toLong()) }
     BackHandler(onBack = onBack)
     TripSharePage(
         TripShareUi(
-            numbers, hiding, speeds, picture, nothing = seen != null && seen.shape == null, out.busy,
+            numbers, hiding, speeds, picture, kept, nothing = seen != null && seen.shape == null, out.busy,
             several = if (trips.size == 1) null else TripDays.sumOf(trips), left, video.percent,
         ),
         TripShareActions(

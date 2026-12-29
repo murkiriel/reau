@@ -65,6 +65,8 @@ internal data class TripShareUi(
     val speeds: Boolean = true,
     /** What was made with the two above; null while it is being made. */
     val picture: TripPicture? = null,
+    /** How far the trip goes in what is shared and how far it went, with a distance to hide and one trip alone; null otherwise. */
+    val kept: Pair<String, String>? = null,
     /** With this distance nothing is left to be seen. */
     val nothing: Boolean = false,
     /** A file is being written. */
@@ -130,7 +132,10 @@ private fun HidingGroup(ui: TripShareUi, onHide: (Int) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val title = stringResource(R.string.trip_hide)
     val distances = listOf(stringResource(R.string.trip_hide_none)) + ui.numbers.nearby.map { it.second }
-    val sub = if (ui.several == null) null else stringResource(R.string.trips_hide_all)
+    val sub = when {
+        ui.several != null -> stringResource(R.string.trips_hide_all)
+        else -> ui.kept?.let { (shown, whole) -> stringResource(R.string.trip_hide_kept, shown, whole) }
+    }
     SettingsGroup(null, null, listOf(
         { Said(R.string.trip_share_warning, "trip_share_warning", StatusKind.CONNECTING.textColor()) },
         { PickerRow(title, distances[ui.hiding], { picking = true }, "trip_hide", sub, info = Info(title, stringResource(R.string.trip_hide_info))) },

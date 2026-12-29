@@ -91,6 +91,24 @@ class TripHidingTest {
     }
 
     @Test
+    fun `there and back loses the two ends, and each pass by them in the middle too`() {
+        fun metresOf(points: List<TripPoint>) = TripSum().apply { points.forEach(::add) }.totals.meters
+        // Ten kilometres out and ten back: all that goes is what is near home, once on the way out and once on the way in.
+        val once = ride(0 to 0, 0 to 10_000, 0 to 0)
+        assertEquals(20_000.0, metresOf(once).toDouble(), 100.0)
+        val oneWayLost = metresOf(once) - seen(once, 500)!!.totals.meters
+        assertTrue("$oneWayLost", oneWayLost in 1_000..2_500)
+        // The same way as seven times there and back over a kilometre and a half: home is passed fourteen times, and a great part of the way goes.
+        val laps = ride(0 to 0, *Array(14) { if (it % 2 == 0) 0 to 1_500 else 0 to 0 })
+        val whole = metresOf(laps)
+        assertEquals(21_000.0, whole.toDouble(), 100.0)
+        val seen = seen(laps, 500)!!
+        assertTrue("$whole and ${seen.totals.meters}", whole - seen.totals.meters > 5 * oneWayLost)
+        assertEquals("one part for each time away", 7, seen.parts.size)
+        for (point in seen.parts.flatten()) assertTrue(TripGeo.meters(point, laps.first()) >= 500)
+    }
+
+    @Test
     fun `the same home is hidden in the same way in every trip, however the GPS wavers`() {
         // In the middle of a square of 500 m, with the readings some metres around it.
         val middle = 500 * 2_224.5

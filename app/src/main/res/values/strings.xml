@@ -1151,8 +1151,9 @@
     <string name="trip_share_later">Available when this trip is over, or with REau off</string>
     <string name="trip_share_warning">The path can show where you live or work, and the stops along the way stay in it. Check before you send it</string>
     <string name="trip_hide">Hide the start and the end</string>
+    <string name="trip_hide_kept">%1$s of %2$s go: everything that passes near the start or the end stays out, in the middle too</string>
     <string name="trip_hide_none">Don’t hide</string>
-    <string name="trip_hide_info">All that is within this distance of where the trip starts and ends stays out of the picture, the video and the file: the path, the times and their share of the numbers. It also counts when you pass there in the middle of the trip. The cut is a little larger and is not centered on the exact place, so as not to give it away.</string>
+    <string name="trip_hide_info">All that is within this distance of where the trip starts and ends stays out of the picture, the video and the file: the path, the times and their share of the numbers. It also counts every time you pass there in the middle of the trip, so much less than the whole may be left. The distance is the least that is hidden: the cut is not centered on the exact place, so as not to give it away, and may be more than twice as large.</string>
     <string name="trip_hide_nothing">Nothing is left to share with this distance. Choose a shorter one</string>
     <string name="trips_hide_all">What is near the start or the end of one of them stays out of all of them</string>
     <plurals name="trips_left_out">

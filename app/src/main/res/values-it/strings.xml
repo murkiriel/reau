@@ -1095,6 +1095,7 @@
     <string name="trip_share_later">Disponibile quando questo tragitto sarà finito o con REau disattivato</string>
     <string name="trip_share_warning">Il percorso può mostrare dove abiti o lavori, e le soste lungo la strada restano. Controlla prima di inviare</string>
     <string name="trip_hide">Nascondi la partenza e l\'arrivo</string>
+    <string name="trip_hide_kept">%1$s of %2$s go: everything that passes near the start or the end stays out, in the middle too</string>
     <string name="trip_hide_none">Non nascondere</string>
     <string name="trip_hide_info">Tutto ciò che si trova entro questa distanza dalla partenza e dall\'arrivo del tragitto resta fuori dall\'immagine, dal video e dal file: il percorso, gli orari e la loro parte nei numeri. Vale anche quando ci ripassi a metà tragitto. Il taglio è un po\' più grande e non è centrato sul luogo esatto, per non rivelarlo.</string>
     <string name="trip_hide_nothing">Con questa distanza non resta nulla da condividere. Scegline una più corta</string>
