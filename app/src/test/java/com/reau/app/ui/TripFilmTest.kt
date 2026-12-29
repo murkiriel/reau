@@ -203,6 +203,17 @@ class TripFilmTest {
     }
 
     @Test
+    fun `a ride of some metres is not blown up to fill the frame, in three dimensions either`() {
+        val yard = route(0 to 0, 0 to 20, 20 to 20, 20 to 0, height = { 100.0 })
+        for (solid in listOf(false, true)) {
+            val end = paint(frames(solid = solid, points = yard).first, TripReel.FRAMES - 1)
+            val spots = end.lines.filter { it.first == TripStroke.PATH }.flatMap { it.second }
+            val wide = spots.maxOf { it.x } - spots.minOf { it.x }
+            assertTrue("$solid: $wide", wide in 40f..(end.panel!!.second.x - end.panel!!.first.x) / 3)
+        }
+    }
+
+    @Test
     fun `with the view not moved it is looked down on more than on the page, to use the height`() {
         fun tall(view: TripView) = drawn(frames(solid = true, view = view).first).first.let { spots -> spots.maxOf { it.y } - spots.minOf { it.y } }
         assertTrue(tall(TripView()) > tall(TripView(pitch = TripView.HOME_PITCH + 0.1f)) * 1.2f)

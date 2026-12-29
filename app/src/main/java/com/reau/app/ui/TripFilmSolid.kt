@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import com.reau.app.trips.TripDot
+import com.reau.app.trips.TripFrame
 import com.reau.app.trips.TripHeights
 import com.reau.app.trips.TripLens
 import com.reau.app.trips.TripPlace
@@ -29,7 +30,7 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
         corner = from
         val now = lens?.takeIf { sized == size } ?: TripLens(solid, view, size.x, size.y, 0f).also {
             plot.seen(it)
-            fit = TripFit.of(plot, size)
+            fit = TripFit.of(plot, size, min(size.x, size.y) / TripFrame.LEAST_M.toFloat() / it.scale)
             lens = it
             sized = size
         }
@@ -125,7 +126,7 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
 
 /**
  * How what a lens draws is made to fill its area: the lens keeps room for the drawing to be turned, which here it never is. The road and its shadow, which are all that is seen of the trip, are made as large as the
- * width or the height allows, with room for the marks, and put in the middle.
+ * width or the height allows, with room for the marks, and put in the middle. One of some metres is not blown up to fill it, as in the flat drawing ([TripFrame]).
  */
 private class TripFit(private val scale: Float, private val dx: Float, private val dy: Float) {
     /** Where what the lens puts at [x] and [y] is on the frame, in the area that begins at [corner]. */
@@ -134,12 +135,12 @@ private class TripFit(private val scale: Float, private val dx: Float, private v
     companion object {
         private const val ROOM = 24f
 
-        fun of(plot: TripPlot, size: TripSpot): TripFit {
+        fun of(plot: TripPlot, size: TripSpot, most: Float): TripFit {
             val left = min(plot.topX.min(), plot.footX.min())
             val right = max(plot.topX.max(), plot.footX.max())
             val top = min(plot.topY.min(), plot.footY.min())
             val bottom = max(plot.topY.max(), plot.footY.max())
-            val scale = min((size.x - ROOM * 2) / max(right - left, 1f), (size.y - ROOM * 2) / max(bottom - top, 1f))
+            val scale = min((size.x - ROOM * 2) / max(right - left, 1f), (size.y - ROOM * 2) / max(bottom - top, 1f)).coerceAtMost(most)
             return TripFit(scale, size.x / 2 - (left + right) / 2 * scale, size.y / 2 - (top + bottom) / 2 * scale)
         }
     }

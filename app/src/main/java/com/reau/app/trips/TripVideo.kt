@@ -3,7 +3,6 @@ package com.reau.app.trips
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.math.min
 
 /** A video being written by one encoder: [shoot] each frame in its order, then [finish]; [close] lets go of the encoder, however it went. */
 internal interface TripTake : AutoCloseable {
@@ -32,7 +31,8 @@ internal class TripTempo(private val nanos: () -> Long = System::nanoTime, priva
         val due = last?.plus(apart)
         while (due != null && nanos() < due) {
             wanted()
-            sleep(min(TimeUnit.NANOSECONDS.toMillis(due - nanos()) + 1, SLICE_MS))
+            // The time may have come while [wanted] was asked: a sleep of less than nothing throws, and would pass for an encoder that failed.
+            sleep((TimeUnit.NANOSECONDS.toMillis(due - nanos()) + 1).coerceIn(1, SLICE_MS))
         }
         last = nanos()
     }
@@ -47,7 +47,7 @@ internal class TripTempo(private val nanos: () -> Long = System::nanoTime, priva
 /** Runs [block] on a thread of its own and waits for it; [lower] is run there first, and what it gives, at the end. What [block] throws comes out here. */
 internal fun <T> onOwnThread(lower: () -> () -> Unit, block: () -> T): T {
     var result: Result<T>? = null
-    val thread = Thread {
+    val work = Runnable {
         result = runCatching {
             val restore = lower()
             try {
@@ -57,6 +57,7 @@ internal fun <T> onOwnThread(lower: () -> () -> Unit, block: () -> T): T {
             }
         }
     }
+    val thread = Thread(work, "trip-video")
     thread.start()
     thread.join()
     return checkNotNull(result).getOrThrow()

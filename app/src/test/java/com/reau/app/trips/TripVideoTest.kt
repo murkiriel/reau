@@ -185,4 +185,15 @@ class TripVideoTest {
         }!!
         assertTrue(whole.exists())
     }
+
+    @Test
+    fun `when the time of the next frame comes while it is asked whether to go on, it is not an encoder that failed`() {
+        val strict = TripTempo({ now }) { ms ->
+            require(ms >= 0)
+            now += ms * 1_000_000
+        }
+        strict.await(projecting = false) {}
+        for (late in listOf(1L, 30L, 40L, 500L)) strict.await(projecting = false) { now += late * 1_000_000 }
+        assertTrue(waits.isEmpty())
+    }
 }

@@ -25,7 +25,9 @@ internal class TripLens(solid: TripSolid, view: TripView, wide: Float, high: Flo
 
     /** How far the eye is from the middle of the drawing. */
     val distance: Float = max(solid.radius, solid.top) * DISTANCE
-    private var scale = 1f
+    /** How many pixels a metre takes in the middle of the drawing. */
+    var scale = 1f
+        private set
     private var centreX = 0f
     private var centreY = 0f
 
