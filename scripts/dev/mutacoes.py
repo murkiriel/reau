@@ -22775,6 +22775,7 @@ MUTATIONS += [
     ("trajetos altitude: o plano vira montanha", _TAX, "LEAST_STEP_M = 25", "LEAST_STEP_M = 1", ["TripRiseAxisTest"]),
     ("trajetos altitude: em pés as linhas são em metros", _TAX, "val per = if (miles) FEET_PER_METRE else 1.0", "val per = 1.0", ["TripRiseAxisTest"]),
     ("trajetos altitude: o número aproximado sai como exato", _TAX, "val about = (inUnit / ROUND).roundToInt() * ROUND", "val about = inUnit.roundToInt()", ["TripRiseAxisTest"]),
+    ("trajetos altitude: em pés, passa por metros e quebra", _TAX, "return heightOf(about)", "return height(if (miles) (about / FEET_PER_METRE).roundToInt() else about)", ["TripRiseAxisTest"]),
 ]
 
 # Trajetos: o caminho em três dimensões.
@@ -22809,6 +22810,7 @@ MUTATIONS += [
     ("trajetos 3D: o que foi guardado desfaz o toque", _TVU, "if (!chosen) solid = three", "solid = three", _TRVR),
     ("trajetos 3D: a escolha não vai para o arquivo", _TR + "TripChoices.kt", "if (value) runCatching { file.createNewFile() } else file.vanish()", "if (!value) file.vanish()", _TRVR),
     ("trajetos 3D: o replay calcula a cena toda a cada quadro", _TSD, "if (now == null || seen != viewer.view) {", "if (now == null || seen != viewer.view || true) {", _TRJ),
+    ("trajetos 3D: o dedo refaz a cena toda", _TSD, "var seen: TripView? = null", "var seen: TripView? = viewer.view", _TRJ),
     ("trajetos 3D: o toque de girar não é tomado da página", _TSD, "event.changes.forEach { it.consume() }", "Unit", _TRJ),
 ]
 
@@ -22823,6 +22825,7 @@ MUTATIONS += [
     ("trajetos tela inicial: apagar tudo deixa a escolha", _TR + "TripStore.kt", "        choices.home = null\n", "", _TCH),
     ("trajetos tela inicial: o trajeto que sumiu fica escolhido", _TCF, "    if (trip == null) choices.drop(id)\n", "", _TCH),
     ("trajetos tela inicial: esquecer um esquece o outro", _TCF, "if (home == id) home = null", "home = null", _TCH),
+    ("trajetos tela inicial: a escolha estragada guarda um lugar vazio", _TCF, "?: null.also { file.vanish() }", "", _TCH),
     ("trajetos tela inicial: a junção perde a escolha", _TR + "TripEditor.kt", "if (chosen == first || chosen == second) store.choices.home = if (done) first else chosen", "Unit", _TCH),
     ("trajetos tela inicial: a junção que não foi muda a escolha", _TR + "TripEditor.kt", "if (done) first else chosen", "first", _TCH),
     ("trajetos tela inicial: a versão publicada mostra o cartão", _THC, "    if (state.tripsOn == null) return\n", "", _TRJ),

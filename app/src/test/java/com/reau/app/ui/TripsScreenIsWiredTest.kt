@@ -310,6 +310,7 @@ class TripsScreenIsWiredTest {
         assertEquals("only the fingers", 2, Regex("""viewer\.view = viewer\.view\.""").findAll(drawing).count())
         assertFalse("no animation at all", "animate" in drawing || "LaunchedEffect" in drawing)
         assertTrue("if (now == null || seen != viewer.view) {" in drawing)
+        assertFalse("and a finger makes nothing again but the view", "viewer.view" in drawing.substringAfter("drawWithCache {").substringBefore("onDrawBehind {"))
         assertEquals("the moment is asked for while drawing", 1, Regex("""player\.scene\(""").findAll(drawing.substringAfter("onDrawBehind {")).count())
         assertTrue("if (grip == TripGrip.TURN || grip == TripGrip.PINCH) event.changes.forEach { it.consume() }" in drawing)
         assertEquals("the button is the other way back", 1, Regex("""viewer\.view = TripView\(\)""").findAll(source("ui/TripStage.kt")).count())

@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -42,12 +43,14 @@ internal fun TripStage(ride: TripRide, picture: TripSketch, viewer: TripViewer, 
     val three = viewer.solid && solid != null
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (three && !viewer.view.isHome) {
-                TextButton({ viewer.view = TripView() }, Modifier.heightIn(min = REauSpace.touch).testTag("trip_view_reset")) {
-                    Text(stringResource(R.string.trip_view_reset))
+            // It has what the two buttons leave, and not the other way round: in large letters they would be squeezed out.
+            Box(Modifier.weight(1f)) {
+                if (three && !viewer.view.isHome) {
+                    TextButton({ viewer.view = TripView() }, Modifier.heightIn(min = REauSpace.touch).testTag("trip_view_reset")) {
+                        Text(stringResource(R.string.trip_view_reset))
+                    }
                 }
             }
-            Spacer(Modifier.weight(1f))
             ViewButton(R.string.trip_view_flat, R.string.trip_view_flat_said, !three, "trip_view_flat") { viewer.choose(false) }
             Spacer(Modifier.width(6.dp))
             ViewButton(R.string.trip_view_solid, R.string.trip_view_solid_said, three, "trip_view_solid", enabled = solid != null) { viewer.choose(true) }

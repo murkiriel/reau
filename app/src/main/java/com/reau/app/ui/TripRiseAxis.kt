@@ -48,5 +48,6 @@ internal fun TripNumbers.riseAxis(low: Float, high: Float): TripRiseAxis {
 internal fun TripNumbers.aboutHeight(metres: Float): String {
     val inUnit = metres * if (miles) FEET_PER_METRE else 1.0
     val about = (inUnit / ROUND).roundToInt() * ROUND
-    return height(if (miles) (about / FEET_PER_METRE).roundToInt() else about)
+    // Written as it is: back in metres first, 110 ft would be read as 112.
+    return heightOf(about)
 }
