@@ -509,6 +509,8 @@ class StringsParityTest {
             val outside = ko.value.replace(Regex("""\\"[^"]*\\"|“[^”]*”|<[^>]+>"""), "")
             assertFalse("$name has a run of Latin words (left in English?): ${ko.value.take(80)}", run.containsMatchIn(outside))
         }
+        // By itself the year is 연: 년 is only for years that are counted, after their number.
+        assertEquals(emptySet<String>(), korean.filterValues { Regex("""(?<![\dds가-힣])(?<!\d )년""").containsMatchIn(it.value) }.keys)
         val extra = File("src/main/res/values-ko/strings_extra.xml").readText()
         val items = Regex("""<string-array name="wind_points">(.*?)</string-array>""", RegexOption.DOT_MATCHES_ALL).find(extra)!!.groupValues[1]
         val points = Regex("""<item>(.*?)</item>""").findAll(items).map { it.groupValues[1] }.toList()

@@ -22573,6 +22573,7 @@ MUTATIONS += [
     ("trajetos período: a seta de ir pula o mais perto", _TR + "TripPicked.kt", "days.filter { it > period.last }.minOrNull()", "days.filter { it > period.last }.maxOrNull()", _TRF),
     ("trajetos período: com um trajeto apagado o mês muda", _TR + "TripPicked.kt", "days.find { asked != null && it in asked } ?: ", "", _TRF),
     ("trajetos período: um mês vazio aparece", _TR + "TripPicked.kt", " ?: days.minOrNull()\n", "\n", _TRF),
+    ("trajetos período: em coreano a aba do ano tem a palavra de contar anos", "app/src/main/res/values-ko/strings.xml", "<string name=\"trips_year\">연</string>", "<string name=\"trips_year\">년</string>", ["StringsParityTest"]),
     ("trajetos período: o dia é o do relógio de quem olha", _TR + "TripPicked.kt", "TripDays.dayOf(it.id, it.startOffsetMin)", "TripDays.dayOf(it.id, -180)", _TRF),
     ("trajetos busca: o acento importa", _TR + "TripPicked.kt", ".replace(ACCENTS, \"\")", "", _TRF),
     ("trajetos busca: em hindi e em tailandês as vogais não contam", _TR + "TripPicked.kt", "[\\u0300-\\u036F]+", "\\\\p{Mn}+", _TRF),
