@@ -1156,7 +1156,7 @@
     <string name="trip_join_text">Os dois viram um só. O tempo entre eles (%1$s) entra como parada ou, se a moto já estava em outro lugar, como trecho sem GPS. Para separar de novo, corte o trajeto nesse ponto.</string>
     <string name="trip_join_do">Juntar</string>
     <string name="trip_join_done">Trajetos juntados em um só</string>
-    <string name="trip_edit_later">Para cortar ou juntar, espere este trajeto terminar ou desligue o REau</string>
+    <string name="trip_edit_later">Para cortar ou juntar o último trajeto, espere ele terminar ou desligue o REau</string>
     <string name="trip_log">Registro deste trajeto</string>
     <string name="trip_log_reading">Lendo o registro…</string>
     <string name="trip_log_quiet">Nada chamou atenção no registro deste trajeto</string>

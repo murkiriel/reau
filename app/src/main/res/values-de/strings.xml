@@ -1130,7 +1130,7 @@
     <string name="trip_join_text">Aus beiden wird eine. Die Zeit dazwischen (%1$s) zählt als Halt oder, wenn das Motorrad dann woanders war, als Abschnitt ohne GPS. Um sie wieder zu trennen, teile die Fahrt dort auf.</string>
     <string name="trip_join_do">Zusammenfügen</string>
     <string name="trip_join_done">Fahrten zusammengefügt</string>
-    <string name="trip_edit_later">Zum Aufteilen oder Zusammenfügen warte, bis diese Fahrt zu Ende ist, oder schalte REau aus</string>
+    <string name="trip_edit_later">Zum Aufteilen oder Zusammenfügen der letzten Fahrt warte, bis sie zu Ende ist, oder schalte REau aus</string>
     <string name="trip_log">Protokoll dieser Fahrt</string>
     <string name="trip_log_reading">Protokoll wird gelesen…</string>
     <string name="trip_log_quiet">Im Protokoll dieser Fahrt ist nichts aufgefallen</string>

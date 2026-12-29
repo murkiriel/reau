@@ -102,7 +102,7 @@ class TripEditorTest {
                     val (first, second) = trips()
                     assertEquals(trip.points.map { (id + it.tMs) to it.copy(tMs = 0) }, seen(first.id) + seen(second.id))
                     assertTrue(minOf(first.totals.meters, second.totals.meters) >= TripRules.LEAST_TRIP_M)
-                    assertTrue("it is offered back", TripEditor.beside(first, trips().reversed(), held = null).second == second)
+                    assertTrue("it is offered back", TripEditor.beside(first, trips().reversed(), held = null).after == second)
                     assertTrue(join(first.id, second.id))
                 }
                 assertEquals("seed $seed, cut at $at", was, all())
@@ -281,7 +281,7 @@ class TripEditorTest {
     fun `the page is given the two beside it, and none across another`() {
         fun trip(id: Long, readable: Boolean = true) = TripEntry(id * 3_600_000, 0, 0, TripTotals(meters = 900, movingMeters = 900, movingMs = 60_000), readable)
         val trips = listOf(trip(40), trip(5), trip(4, readable = false), trip(3), trip(2), trip(1))
-        fun beside(i: Int, held: Long? = null) = TripEditor.beside(trips[i], trips, held).let { (before, after) -> trips.indexOf(before) to trips.indexOf(after) }
+        fun beside(i: Int, held: Long? = null) = TripEditor.beside(trips[i], trips, held).run { trips.indexOf(before) to trips.indexOf(after) }
         assertEquals(5 to 3, beside(4))
         assertEquals("the first of all", -1 to 4, beside(5))
         assertEquals("the one that cannot be read is between them", 4 to -1, beside(3))
@@ -290,6 +290,20 @@ class TripEditorTest {
         assertEquals("the recorder has it", 5 to -1, beside(4, held = trips[3].id))
         assertEquals(-1 to 3, beside(4, held = trips[5].id))
         assertEquals(-1 to -1, beside(4, held = trips[4].id))
+    }
+
+    @Test
+    fun `the page says to wait when the recorder is all that is in the way of a join`() {
+        fun trip(id: Long, readable: Boolean = true) = TripEntry(id * 3_600_000, 0, 0, TripTotals(meters = 160, movingMeters = 160, movingMs = 11_000), readable)
+        val trips = listOf(trip(43), trip(42), trip(41, readable = false), trip(5), trip(4), trip(3))
+        fun waits(i: Int, held: Int?) = TripEditor.beside(trips[i], trips, held?.let { trips[it].id }).waits
+        assertTrue("one that may go on, however short", waits(0, held = 0))
+        assertTrue("nor can the one right before it be joined with it yet", waits(1, held = 0))
+        assertFalse("one that has nothing to do with it", waits(4, held = 0))
+        assertTrue("on either side", waits(4, held = 3) && waits(4, held = 5))
+        assertFalse("with nobody in the way", (0..5).any { waits(it, held = null) })
+        assertFalse("nor would it be joined later", waits(3, held = 2) || waits(2, held = 2))
+        assertFalse("alone it has nobody to wait for", TripEditor.beside(trips[0], trips.take(1), trips[0].id).waits)
     }
 
     @Test

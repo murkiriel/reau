@@ -30,6 +30,7 @@ import com.reau.app.trips.TripShape
 import com.reau.app.trips.TripSign
 import com.reau.app.trips.TripTotals
 import com.reau.app.trips.TripTrouble
+import com.reau.app.trips.TripsBeside
 import java.io.File
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -205,7 +206,8 @@ class TripPageTest {
     @Test
     fun itIsCutWhereTheReplayStandsAndJoinedWithTheOnesBesideIt() {
         val before = trip.copy(id = trip.id - 2 * HOUR_MS, note = TripNote("Ida"))
-        show(ui(trip, TripPath.of(minute())).copy(before = before, after = trip.copy(id = trip.id + DAY_MS / 2)))
+        val after = trip.copy(id = trip.id + DAY_MS / 2)
+        show(ui(trip, TripPath.of(minute())).copy(beside = TripsBeside(before, after)))
         compose.onNodeWithTag("trip_cut").assertDoesNotExist()
         compose.onNodeWithTag("trip_cut_where").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("trip_moment").performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
@@ -222,10 +224,26 @@ class TripPageTest {
         compose.onNodeWithTag("trip_join_after").performScrollTo().assertTextEquals("Juntar com o seguinte", "20:12 – 21:05 · 41,7 km").performClick()
         compose.onNodeWithTag("trip_edit_confirm").performClick()
         assertEquals(listOf("cut 29500", "join ${2 * HOUR_MS}, 0", "join 0, ${-DAY_MS / 2}"), done)
-        ui = ui.copy(held = true, before = null, after = null)
+        compose.onNodeWithTag("trip_edit_later").assertDoesNotExist()
+        ui = ui.copy(beside = TripsBeside(before, waits = true))
+        compose.onNodeWithTag("trip_cut").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("trip_join_before").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("trip_join_after").assertDoesNotExist()
+        compose.onNodeWithTag("trip_edit_later").performScrollTo().assertTextEquals("Para cortar ou juntar o último trajeto, espere ele terminar ou desligue o REau")
+        ui = ui.copy(held = true, beside = TripsBeside())
         compose.onNodeWithTag("trip_edit_later").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("trip_cut").assertDoesNotExist()
         compose.onNodeWithTag("trip_join_before").assertDoesNotExist()
+    }
+
+    /** With too little of a way to be cut, it is only of a join that there is something to say. */
+    @Test
+    fun aShortTripThatMayGoOnSaysThatAJoinHasToWait() {
+        val short = TripReading(trip.id, 0, keepPoints = true).apply { minute().points.take(12).forEach(::add) }
+        show(ui(trip, TripPath.of(short), current = true).copy(beside = TripsBeside(waits = true)))
+        compose.onNodeWithTag("trip_edit_later").performScrollTo().assertIsDisplayed()
+        ui = ui.copy(beside = TripsBeside())
+        compose.onNodeWithTag("trip_edit").assertDoesNotExist()
     }
 
     @Test

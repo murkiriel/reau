@@ -115,14 +115,18 @@ internal class TripEditor(private val store: TripStore, private val held: Long?,
             else -> second.id - first.endMs in 0..MOST_BETWEEN_MS && second.endMs - first.id <= TripRules.LONGEST_MS
         }
 
-        /** The ones that [trip] can be made one with among [trips], the newest first: the one right before it and the one right after it, each null when it cannot, as with the one [held]. */
-        fun beside(trip: TripEntry, trips: List<TripEntry>, held: Long?): Pair<TripEntry?, TripEntry?> {
-            val before = trips.firstOrNull { it.id < trip.id }?.takeIf { canJoin(it, trip) && held != it.id && held != trip.id }
-            val after = trips.lastOrNull { it.id > trip.id }?.takeIf { canJoin(trip, it) && held != it.id && held != trip.id }
-            return before to after
+        /** The ones that [trip] can be made one with among [trips], the newest first: not when it is the one [held], nor with that one. */
+        fun beside(trip: TripEntry, trips: List<TripEntry>, held: Long?): TripsBeside {
+            val before = trips.firstOrNull { it.id < trip.id }?.takeIf { canJoin(it, trip) }
+            val after = trips.lastOrNull { it.id > trip.id }?.takeIf { canJoin(trip, it) }
+            fun isFree(other: TripEntry) = held != other.id && held != trip.id
+            return TripsBeside(before?.takeIf(::isFree), after?.takeIf(::isFree), waits = listOfNotNull(before, after).any { !isFree(it) })
         }
     }
 }
+
+/** The trips that one can be made one with, the one right [before] it and the one right [after] it, each null when it cannot. [waits]: it could be with one more, were the recorder done with the two. */
+internal class TripsBeside(val before: TripEntry? = null, val after: TripEntry? = null, val waits: Boolean = false)
 
 /** Some [points] in a row of a [trip], to be written [laterMs] later than its file has them. */
 private class TripPart(private val trip: TripReading, val points: List<TripPoint>, private val laterMs: Int = 0) {

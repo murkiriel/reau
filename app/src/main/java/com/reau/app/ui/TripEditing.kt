@@ -30,17 +30,19 @@ import com.reau.app.ui.components.NavRow
 import com.reau.app.ui.components.SettingsGroup
 import com.reau.app.ui.theme.REauSpace
 
-/** The trip cut in two at the moment where its replay ([ride], [player]) stands, and made one with the one right before it or right after it; [onEdit] comes only from a question's own button. One that the recorder may still write to says when. */
+/**
+ * The trip cut in two at the moment where its replay ([ride], [player]) stands, and made one with the one right before it or right after it; [onEdit] comes only from a question's own button. When any of it has to wait for
+ * the trip that the recorder may still write to, be it this one or the one beside it, that is said.
+ */
 @Composable
 internal fun TripEditGroup(ui: TripUi, ride: TripRide, player: TripPlayer, onEdit: (TripEdit) -> Unit) {
     val canCut = remember(ride) { TripEditor.canCut(ride.points) }
     val rows = buildList<@Composable () -> Unit> {
         val id = ui.trip.id
-        if (canCut) add {
-            if (ui.held) Said(R.string.trip_edit_later, "trip_edit_later") else CutRow(ui, ride, player) { onEdit(TripEdit.Cut(id, it)) }
-        }
-        ui.before?.let { add { JoinRow(R.string.trip_join_before, "trip_join_before", it, ui) { onEdit(TripEdit.Join(it.id, id)) } } }
-        ui.after?.let { add { JoinRow(R.string.trip_join_after, "trip_join_after", it, ui) { onEdit(TripEdit.Join(id, it.id)) } } }
+        if (canCut && !ui.held) add { CutRow(ui, ride, player) { onEdit(TripEdit.Cut(id, it)) } }
+        ui.beside.before?.let { add { JoinRow(R.string.trip_join_before, "trip_join_before", it, ui) { onEdit(TripEdit.Join(it.id, id)) } } }
+        ui.beside.after?.let { add { JoinRow(R.string.trip_join_after, "trip_join_after", it, ui) { onEdit(TripEdit.Join(id, it.id)) } } }
+        if (canCut && ui.held || ui.beside.waits) add { Said(R.string.trip_edit_later, "trip_edit_later") }
     }
     if (rows.isNotEmpty()) SettingsGroup(null, null, rows, tag = "trip_edit")
 }

@@ -1121,7 +1121,7 @@
     <string name="trip_join_text">Keduanya menjadi satu. Waktu di antaranya (%1$s) dihitung sebagai berhenti atau, jika motor saat itu sudah di tempat lain, sebagai bagian tanpa GPS. Untuk memisahkannya lagi, potong perjalanan di titik itu.</string>
     <string name="trip_join_do">Gabungkan</string>
     <string name="trip_join_done">Kedua perjalanan digabungkan</string>
-    <string name="trip_edit_later">Untuk memotong atau menggabungkan, tunggu perjalanan ini selesai atau nonaktifkan REau</string>
+    <string name="trip_edit_later">Untuk memotong atau menggabungkan perjalanan terakhir, tunggu hingga selesai atau nonaktifkan REau</string>
     <string name="trip_log">Log perjalanan ini</string>
     <string name="trip_log_reading">Membaca log…</string>
     <string name="trip_log_quiet">Tidak ada yang menonjol di log perjalanan ini</string>

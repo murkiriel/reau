@@ -1121,7 +1121,7 @@
     <string name="trip_join_text">두 주행이 하나가 됩니다. 그 사이의 시간(%1$s)은 정지로, 오토바이가 이미 다른 곳에 있었다면 GPS 없는 구간으로 들어갑니다. 다시 나누려면 그 지점에서 주행을 나누세요.</string>
     <string name="trip_join_do">합치기</string>
     <string name="trip_join_done">두 주행을 하나로 합쳤습니다</string>
-    <string name="trip_edit_later">나누거나 합치려면 이 주행이 끝날 때까지 기다리거나 REau를 끄세요</string>
+    <string name="trip_edit_later">마지막 주행을 나누거나 합치려면 주행이 끝날 때까지 기다리거나 REau를 끄세요</string>
     <string name="trip_log">이 주행의 로그</string>
     <string name="trip_log_reading">로그 읽는 중…</string>
     <string name="trip_log_quiet">이 주행의 로그에 눈에 띄는 점이 없습니다</string>

@@ -37,6 +37,7 @@ import com.reau.app.trips.TripNote
 import com.reau.app.trips.TripReading
 import com.reau.app.trips.TripShape
 import com.reau.app.trips.TripStatus
+import com.reau.app.trips.TripsBeside
 import com.reau.app.ui.components.ButtonRow
 import com.reau.app.ui.components.GroupLabel
 import com.reau.app.ui.components.MsIcon
@@ -62,8 +63,7 @@ internal data class TripUi(
     val trip: TripEntry, val path: TripPath?, val today: Long, val numbers: TripNumbers, val current: Boolean = false, val log: TripLog? = null,
     /** The recorder may still write to it ([TripStatus.mayChange]). */
     val held: Boolean = false,
-    /** The trips right before and right after it, when it can be made one with them. */
-    val before: TripEntry? = null, val after: TripEntry? = null,
+    val beside: TripsBeside = TripsBeside(),
 )
 
 /** What a tap on the page of a trip asks for. */

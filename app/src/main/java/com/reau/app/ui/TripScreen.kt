@@ -49,7 +49,7 @@ internal fun TripScreen(
     val changer = TripChanger(context, rememberCoroutineScope(), snackbar)
     val unnamed = stringResource(R.string.trip_naming_failed)
     val edit = editor(changer, status.held, onOpen)
-    val (before, after) = remember(trip, trips, status.held) { TripEditor.beside(trip, trips, status.held) }
+    val beside = remember(trip, trips, status.held) { TripEditor.beside(trip, trips, status.held) }
     var part by remember { mutableStateOf<LogFiles.Spot?>(null) }
     var sharing by rememberSaveable(trip.id) { mutableStateOf(false) }
     val spot = part
@@ -60,7 +60,7 @@ internal fun TripScreen(
     } else {
         BackHandler(onBack = onBack)
         TripPage(
-            TripUi(trip, path, today, numbers, current, log, held, before, after),
+            TripUi(trip, path, today, numbers, current, log, held, beside),
             TripActions(
                 onBack, onErase, onOpenLog = { part = it }, onNote = { note -> changer.change(unnamed) { it.notes.write(trip.id, note) } },
                 onShare = { sharing = true }, onEdit = edit,
