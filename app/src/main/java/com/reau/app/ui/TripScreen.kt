@@ -25,6 +25,7 @@ import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripWatch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -41,7 +42,11 @@ internal fun TripScreen(
     val context = LocalContext.current
     val current = trip.id == status.current
     val held = status.mayChange(trip.id)
-    val path by produceState<TripPath?>(null, trip) { value = withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) } }
+    val viewer = rememberTripViewer(trip.id, store)
+    val path by produceState<TripPath?>(null, trip) {
+        viewer.opened(withContext(Dispatchers.IO) { store.choices.solid })
+        value = withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) }
+    }
     val log by produceState<TripLog?>(null, trip.id, trip.endMs.takeIf { !current }) { value = TripWatch.logOf(context, trip) }
     val scroll = rememberScrollState()
     val player = rememberSaveable(trip.id, saver = TripPlayer.Saver) { TripPlayer() }
@@ -65,9 +70,17 @@ internal fun TripScreen(
                 onBack, onErase, onOpenLog = { part = it }, onNote = { note -> changer.change(unnamed) { it.notes.write(trip.id, note) } },
                 onShare = { sharing = true }, onEdit = edit,
             ),
-            scroll, player, snackbar,
+            scroll, player, snackbar, viewer,
         )
     }
+}
+
+/** How the path of the trip [id] is looked at; a choice made there is kept off the main thread, also when the page is left at once. */
+@Composable
+private fun rememberTripViewer(id: Long, store: TripStore): TripViewer {
+    val scope = rememberCoroutineScope()
+    val keep = { three: Boolean -> scope.launch(Dispatchers.IO + NonCancellable) { store.choices.solid = three }.let {} }
+    return rememberSaveable(id, saver = TripViewer.saver(keep)) { TripViewer(keep = keep) }
 }
 
 /** Cuts a trip or joins two; the one that has what was on the page stays open. */

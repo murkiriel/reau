@@ -63,6 +63,9 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
     /** What each file said, by its length and the time it was written then: one with the same two says the same. */
     private var seen = emptyMap<Long, Pair<Pair<Long, Long>, TripEntry?>>()
 
+    /** What the rider chose of the way the trips are shown. */
+    val choices = TripChoices(dir)
+
     /** What the rider calls the trips and wrote of them. */
     val notes = TripNotes(dir) { fileOf(it).isFile }
 

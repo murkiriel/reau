@@ -1144,6 +1144,13 @@
     <string name="trip_replay_times">Velocidade do replay</string>
     <string name="trip_pace">Gráfico da velocidade, até %1$s</string>
     <string name="trip_height_range">Altitude aproximada: de %1$s a %2$s</string>
+    <string name="trip_view_flat_said">Desenho plano</string>
+    <string name="trip_view_solid_said">Desenho em 3D</string>
+    <string name="trip_view_reset">Vista inicial</string>
+    <string name="trip_view_no_height">Sem 3D: falta altitude em boa parte do caminho</string>
+    <string name="trip_solid_drawing">Desenho em 3D do caminho: %1$s, %2$s</string>
+    <string name="trip_solid_taller">Altura aumentada %1$d×</string>
+    <string name="trip_no_height">Sem altitude</string>
     <string name="trip_few_points">Este trajeto tem poucos pontos para desenhar</string>
     <string name="trip_damaged">Parte deste trajeto não pôde ser lida</string>
     <string name="trip_cut">Cortar em dois</string>

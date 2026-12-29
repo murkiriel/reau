@@ -1127,6 +1127,13 @@
     <string name="trip_replay_times">Vitesse de lecture</string>
     <string name="trip_pace">Graphique de la vitesse, jusqu\'à %1$s</string>
     <string name="trip_height_range">Altitude: about %1$s to %2$s</string>
+    <string name="trip_view_flat_said">Flat drawing</string>
+    <string name="trip_view_solid_said">3D drawing</string>
+    <string name="trip_view_reset">Reset view</string>
+    <string name="trip_view_no_height">No 3D: too little altitude</string>
+    <string name="trip_solid_drawing">3D drawing: %1$s, %2$s</string>
+    <string name="trip_solid_taller">Height increased %1$d×</string>
+    <string name="trip_no_height">No altitude</string>
     <string name="trip_few_points">Ce trajet a trop peu de points pour être dessiné</string>
     <string name="trip_damaged">Une partie de ce trajet n\'a pas pu être lue</string>
     <string name="trip_cut">Couper en deux</string>

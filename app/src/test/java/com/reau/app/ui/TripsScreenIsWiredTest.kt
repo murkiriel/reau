@@ -97,7 +97,7 @@ class TripsScreenIsWiredTest {
         val one = source("ui/TripScreen.kt")
         assertTrue("val current = trip.id == status.current\n" in one && "TripUi(trip, path, today, numbers, current, log," in one)
         assertTrue("a back leaves the trip, not the trips", "BackHandler(onBack = onBack)" in one)
-        assertTrue("produceState<TripPath?>(null, trip) { value = withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) } }" in one)
+        assertTrue("produceState<TripPath?>(null, trip) {\n" in one && "value = withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) }\n" in one)
     }
 
     @Test
@@ -108,7 +108,7 @@ class TripsScreenIsWiredTest {
             "produceState<TripLog?>(null, trip.id, trip.endMs.takeIf { !current }) { value = TripWatch.logOf(context, trip) }" in one,
         )
         assertTrue("LogViewerScreen(null, { part = null }, spot, onShareLogs)" in one)
-        assertTrue("onBack, onErase, onOpenLog = { part = it }," in one && "            scroll, player, snackbar,\n" in one)
+        assertTrue("onBack, onErase, onOpenLog = { part = it }," in one && "            scroll, player, snackbar, viewer,\n" in one)
         val kept = one.substringAfter("val path by").substringBefore("if (spot != null) {")
         assertTrue("both outlive the part of the log", "val log by" in kept && "val scroll = rememberScrollState()" in kept)
         assertTrue("so does where the replay is, and it outlives REau put aside too", "val player = rememberSaveable(trip.id, saver = TripPlayer.Saver) { TripPlayer() }" in kept)
@@ -129,7 +129,7 @@ class TripsScreenIsWiredTest {
         assertTrue("the hour of where it was", "RowAction(tripHour(sign.atMs, sign.offsetMin), \"trip_sign_hour\") { onOpen(sign.spot) }" in group)
         assertTrue("each file at where the trip begins in it", "for (spot in log?.spots.orEmpty()) add {" in group && "{ onOpen(spot) }, \"trip_log_open\", spot.file.name" in group)
         val page = source("ui/TripPage.kt")
-        assertTrue("where each was, on the drawing", "remember(shape, ui.log) { ui.log?.signs.orEmpty().mapNotNull { it.point }.map(shape::placeOf) }" in page)
+        assertTrue("where each was, on the drawing", "remember(ui.log) { ui.log?.signs.orEmpty().mapNotNull { it.point } }" in page && "remember(shape, points) { points.map(shape::placeOf) }" in page)
         assertTrue("for (sign in signs) signMark(at(sign), ink)" in source("ui/TripDrawing.kt"))
     }
 
@@ -292,4 +292,27 @@ class TripsScreenIsWiredTest {
         assertTrue(Regex("""OutlinedButton\(\s+onErase, """).containsMatchIn(asks))
         assertTrue("onDismissRequest = onCancel," in asks && "TextButton(onCancel," in asks)
     }
+
+    @Test
+    fun `the path is flat until the rider asks for the other, which is kept, and the replay is the same one in both`() {
+        val screen = source("ui/TripScreen.kt")
+        assertTrue("return rememberSaveable(id, saver = TripViewer.saver(keep)) { TripViewer(keep = keep) }" in screen)
+        assertTrue("read off the main thread, before the path is shown", "viewer.opened(withContext(Dispatchers.IO) { store.choices.solid })\n" in screen)
+        assertTrue("and written there too", "scope.launch(Dispatchers.IO + NonCancellable) { store.choices.solid = three }" in screen)
+        val page = source("ui/TripPage.kt")
+        assertTrue("if (ride == null) flat() else TripStage(ride, TripSketch(end, distance, hours, highest, points), seeing.viewer, player, flat)" in page)
+        assertTrue("if (three) Solid(ride, solid, picture, viewer, player) else flat()" in source("ui/TripStage.kt"))
+    }
+
+    @Test
+    fun `in three dimensions nothing moves the view but a finger or the button, and a frame of the replay works out nothing again`() {
+        val drawing = source("ui/TripSolidDrawing.kt")
+        assertEquals("only the fingers", 2, Regex("""viewer\.view = viewer\.view\.""").findAll(drawing).count())
+        assertFalse("no animation at all", "animate" in drawing || "LaunchedEffect" in drawing)
+        assertTrue("if (now == null || seen != viewer.view) {" in drawing)
+        assertEquals("the moment is asked for while drawing", 1, Regex("""player\.scene\(""").findAll(drawing.substringAfter("onDrawBehind {")).count())
+        assertTrue("if (grip == TripGrip.TURN || grip == TripGrip.PINCH) event.changes.forEach { it.consume() }" in drawing)
+        assertEquals("the button is the other way back", 1, Regex("""viewer\.view = TripView\(\)""").findAll(source("ui/TripStage.kt")).count())
+    }
+
 }

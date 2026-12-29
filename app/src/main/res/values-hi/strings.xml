@@ -1103,6 +1103,13 @@
     <string name="trip_replay_times">फिर से चलाने की रफ़्तार</string>
     <string name="trip_pace">गति का ग्राफ़, %1$s तक</string>
     <string name="trip_height_range">Altitude: about %1$s to %2$s</string>
+    <string name="trip_view_flat_said">Flat drawing</string>
+    <string name="trip_view_solid_said">3D drawing</string>
+    <string name="trip_view_reset">Reset view</string>
+    <string name="trip_view_no_height">No 3D: too little altitude</string>
+    <string name="trip_solid_drawing">3D drawing: %1$s, %2$s</string>
+    <string name="trip_solid_taller">Height increased %1$d×</string>
+    <string name="trip_no_height">No altitude</string>
     <string name="trip_few_points">इस सफ़र में चित्र बनाने लायक बिंदु नहीं हैं</string>
     <string name="trip_damaged">इस सफ़र का कुछ हिस्सा पढ़ा नहीं जा सका</string>
     <string name="trip_cut">दो हिस्सों में काटें</string>
