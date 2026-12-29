@@ -322,7 +322,7 @@ class TripsScreenIsWiredTest {
         assertTrue("read off the main thread, before the path is shown", "viewer.opened(withContext(Dispatchers.IO) { store.choices.solid })\n" in screen)
         assertTrue("and written there too", "scope.launch(Dispatchers.IO + NonCancellable) { store.choices.solid = three }" in screen)
         val page = source("ui/TripPage.kt")
-        assertTrue("if (ride == null) flat() else TripStage(ride, TripSketch(end, distance, hours, highest, points), seeing.viewer, player, flat)" in page)
+        assertTrue("if (ride == null) flat() else TripStage(ride, TripSketch(end, arrived, distance, hours, highest, points), seeing.viewer, player, flat)" in page)
         assertTrue("if (three) Solid(ride, solid, picture, viewer, player) else flat()" in source("ui/TripStage.kt"))
     }
 

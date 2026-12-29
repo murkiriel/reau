@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.ui.theme.LocalREauDark
+import com.reau.app.ui.theme.StatusErro
+import com.reau.app.ui.theme.StatusSucesso
 
 /** The colours of a trip's drawing in the theme in force. Ouro fades into the light theme's Marfim, so there the path has an [edge] in the colour of the text. */
 internal class TripInk(val path: Color, val edge: Color?, val gap: Color, val mark: Color, val ground: Color)
@@ -35,16 +37,20 @@ internal fun tripInk(): TripInk = with(MaterialTheme.colorScheme) {
     TripInk(path = primary, edge = if (LocalREauDark.current) null else onSurface, gap = onSurfaceVariant, mark = onSurface, ground = surfaceContainer)
 }
 
-/** Where the trip started: a ring that the square of [endMark] fits in, since a round trip ends there too and both are to be seen. */
-internal fun DrawScope.startMark(at: Offset, ink: TripInk) {
-    drawCircle(ink.ground, RING.toPx(), at)
-    drawCircle(ink.mark, RING.toPx(), at, style = Stroke(RING_LINE.toPx()))
-}
+/** Where the trip started: a green dot, larger than the red one of [endMark], since a round trip ends there too and both are to be seen, also by who does not tell the two colours apart. */
+internal fun DrawScope.startMark(at: Offset, ink: TripInk) = dot(at, START.toPx(), StatusSucesso, ink)
 
-/** Where it ended, or where the bike is. */
-internal fun DrawScope.endMark(at: Offset, ink: TripInk) {
+/** Where it ended, a red dot; with the trip not over ([arrived] false) this is only where the bike is, a square with no colour of its own. */
+internal fun DrawScope.endMark(at: Offset, ink: TripInk, arrived: Boolean) {
+    if (arrived) return dot(at, END.toPx(), StatusErro, ink)
     val side = SQUARE.toPx()
     drawRect(ink.mark, Offset(at.x - side / 2, at.y - side / 2), Size(side, side))
+}
+
+/** A dot with a thin edge in the colour of the text, which holds it apart from the path and from the ground in both themes. */
+private fun DrawScope.dot(at: Offset, radius: Float, color: Color, ink: TripInk) {
+    drawCircle(color, radius, at)
+    drawCircle(ink.mark, radius, at, style = Stroke(DOT_EDGE.toPx()))
 }
 
 /** Where the bike is in the replay; hollow while the GPS did not see it, for then it is only where it was last seen. */
@@ -88,12 +94,15 @@ internal fun TripScale(text: String, length: Dp) {
 /** What each mark of the drawing is; the line of the [gaps], the mark of the [signs] and, in three dimensions, the line with no altitude ([flat]) only when there is one. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TripLegend(end: String, gaps: Boolean, signs: Boolean, flat: Boolean = false) {
+internal fun TripLegend(end: String, arrived: Boolean, gaps: Boolean, signs: Boolean, flat: Boolean = false) {
     val ink = tripInk()
     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), Arrangement.spacedBy(6.dp)) {
         Item(stringResource(R.string.trip_start), SAMPLE) { startMark(center, ink) }
-        Item(end, SAMPLE) { endMark(center, ink) }
-        if (gaps) Item(stringResource(R.string.trip_no_signal), SAMPLE_LINE) { gapSample(ink) }
+        Item(end, SAMPLE) { endMark(center, ink, arrived) }
+        if (gaps) Item(stringResource(R.string.trip_no_signal), SAMPLE_LINE) {
+            val stroke = gapStroke()
+            drawLine(ink.gap, Offset(0f, center.y), Offset(size.width, center.y), stroke.width, pathEffect = stroke.pathEffect)
+        }
         if (signs) Item(stringResource(R.string.trip_sign), SAMPLE) { signMark(center, ink) }
         if (flat) {
             Item(stringResource(R.string.trip_no_height), SAMPLE_LINE) {
@@ -101,11 +110,6 @@ internal fun TripLegend(end: String, gaps: Boolean, signs: Boolean, flat: Boolea
             }
         }
     }
-}
-
-private fun DrawScope.gapSample(ink: TripInk) {
-    val stroke = gapStroke()
-    drawLine(ink.gap, Offset(0f, center.y), Offset(size.width, center.y), stroke.width, pathEffect = stroke.pathEffect)
 }
 
 /** A mark, [wide], and what it is. */
@@ -120,7 +124,9 @@ private fun Item(text: String, wide: Dp, mark: DrawScope.() -> Unit) {
 private val LINE = 2.dp
 private val TICK = 4.dp
 private val DASH = 6.dp
-private val RING = 8.dp
+private val START = 8.dp
+private val END = 5.dp
+private val DOT_EDGE = 1.5.dp
 private val RING_LINE = 2.5.dp
 private val SQUARE = 8.dp
 private val BIKE = 7.dp

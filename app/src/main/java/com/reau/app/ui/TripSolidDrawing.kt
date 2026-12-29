@@ -43,7 +43,7 @@ private class SolidBike(val tMs: Int, val seen: Boolean) {
  * is behind the bike is drawn over the rest, which goes faint. A finger that goes sideways turns it, two bring it near; up and down the page scrolls. A screen reader hears [said] alone.
  */
 @Composable
-internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPlayer, signs: List<TripPoint>, said: String, high: Dp) {
+internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPlayer, arrived: Boolean, signs: List<TripPoint>, said: String, high: Dp) {
     val solid = ride.land.solid ?: return
     val ink = tripInk()
     Spacer(
@@ -75,7 +75,7 @@ internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPl
                     with(pen) { path(bike) }
                     val last = solid.nodes.size - 1
                     startMark(Offset(plot.topX[0], plot.topY[0]), ink)
-                    endMark(Offset(plot.topX[last], plot.topY[last]), ink)
+                    endMark(Offset(plot.topX[last], plot.topY[last]), ink, arrived)
                     for (sign in signs) {
                         val place = ride.land.shape.placeOf(sign)
                         now.project(solid.east(place), solid.north(place), solid.up(ride.heights?.at(sign.tMs) ?: Float.NaN), dot)

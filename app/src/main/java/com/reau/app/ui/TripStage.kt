@@ -74,7 +74,7 @@ private fun Solid(ride: TripRide, solid: TripSolid, picture: TripSketch, viewer:
     val raised = solid.taller.takeIf { it > 1 }?.let { stringResource(R.string.trip_solid_taller, it) }
     val said = listOfNotNull(stringResource(R.string.trip_solid_drawing, picture.distance, picture.hours), raised).joinToString(". ")
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        TripSolidDrawing(ride, viewer, player, picture.signs, said, (maxWidth * PROPORTION).coerceIn(LOWEST, maxOf(LOWEST, picture.highest)))
+        TripSolidDrawing(ride, viewer, player, picture.arrived, picture.signs, said, (maxWidth * PROPORTION).coerceIn(LOWEST, maxOf(LOWEST, picture.highest)))
     }
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
         FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.spacedBy(6.dp)) {
@@ -88,7 +88,7 @@ private fun Solid(ride: TripRide, solid: TripSolid, picture: TripSketch, viewer:
                 Text(north, style = small, color = color)
             }
         }
-        TripLegend(picture.end, gaps = ride.land.shape.hasGaps, signs = picture.signs.isNotEmpty(), flat = solid.hasFlat)
+        TripLegend(picture.end, picture.arrived, gaps = ride.land.shape.hasGaps, signs = picture.signs.isNotEmpty(), flat = solid.hasFlat)
     }
 }
 
