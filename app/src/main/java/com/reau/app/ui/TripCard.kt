@@ -51,8 +51,13 @@ internal interface TripBrush {
     fun bike(at: TripSpot, known: Boolean)
 }
 
-/** One frame of the video: the bike at [here] [tMs] after the start of the trip, [known] or only last seen there. [done]: the ride is over, and the whole of it is shown. */
-internal class TripCardRide(val tMs: Int, val here: TripPlace, val known: Boolean = true, val done: Boolean = false, val solid: TripFilmSolid? = null)
+/**
+ * One frame of the video: the bike at [here] [tMs] after the start of the trip, [known] or only last seen there. [done]: the ride is over, and the whole of it is shown. [gone] is how much of the video there was before it,
+ * from 0 to 1.
+ */
+internal class TripCardRide(
+    val tMs: Int, val here: TripPlace, val known: Boolean = true, val done: Boolean = false, val solid: TripFilmSolid? = null, val gone: Float = 0f,
+)
 
 /** What is written on a [TripCard], in the language and the units of the screen. [figures] are numbers with their names under them; [hidden] says that the two ends are not there, and is null when they are. */
 internal class TripCardWords(val name: String, val day: String, val figures: List<Pair<String, String>>, val marks: Marks, val hidden: String?) {
@@ -174,7 +179,7 @@ internal class TripCard(
         private fun ground(frame: TripFrame?): List<Item> {
             if (frame == null) {
                 val solid = checkNotNull(ride?.solid)
-                val north = Item(words.marks.north, SAMPLE) { x, y -> solid.north(brush, TripSpot(x + SAMPLE / 2, y)) }
+                val north = Item(words.marks.north, SAMPLE) { x, y -> northArrow(brush, TripSpot(x + SAMPLE / 2, y), solid.view) }
                 return listOfNotNull(solid.taller?.let { Item(it, 0f) { _, _ -> } }, north)
             }
             val bar = numbers.bar(LEGEND / SCALE_PART / frame.pxPerMetre)

@@ -42,7 +42,7 @@ internal class TripFilmFrames private constructor(
             }
             number to name
         }
-        val ride = TripCardRide(at.tMs, at.place, at.known, at.done, solid)
+        val ride = TripCardRide(at.tMs, at.place, at.known, at.done, solid, gone = frame / (TripReel.FRAMES - 1f))
         return TripCard(story.shape, TripCardWords(words.name, words.day, figures, words.marks, words.hidden), story.numbers, story.locale, HIGH, ride)
     }
 
@@ -50,8 +50,8 @@ internal class TripFilmFrames private constructor(
         /** The card of a video is as wide as the picture's, and as high as a standing screen's. */
         const val HIGH = TripCard.WIDE * TripEncoder.HIGH / TripEncoder.WIDE
 
-        /** How much the road is looked down on when the rider has not moved the view: more than on the page, whose drawing lies, since the video stands. */
-        private const val PITCH = 55f
+        /** How much the road is looked down on when the rider has not moved the view: more than on the page, whose drawing lies, since the video stands, and not so much that the climbs are lost. */
+        private const val PITCH = 46f
 
         /** The frames of [story] as [wish] has them; flat when the trip has not the altitudes for more. Null when there is no ride to see. */
         fun of(story: TripFilmStory, wish: TripFilmWish, time: (Long) -> String, taller: (Int) -> String): TripFilmFrames? {
@@ -62,7 +62,7 @@ internal class TripFilmFrames private constructor(
         private fun solidOf(story: TripFilmStory, view: TripView, taller: (Int) -> String): TripFilmSolid? {
             val parts = story.sent.seen.parts
             val points = parts.flatten()
-            // Turned and tilted as the rider left it. How near and to which side it was does not matter: the video frames what there is to see.
+            // Tilted as the rider left it, and going around from one side to the other of how it was turned. How near and to which side it was does not matter: the video frames what there is to see.
             val still = if (view.isHome) view.copy(pitch = PITCH) else view
             return TripHeights.of(points)?.let { heights ->
                 TripSolid.of(points, story.shape, heights, parts.drop(1).map { it.first().tMs }.toSet())?.let { solid ->

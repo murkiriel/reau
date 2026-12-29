@@ -186,19 +186,22 @@ class TripFilmTest {
     }
 
     /** The road and its shadow, of the frame where all of it is there. */
-    private fun drawn(frames: TripFilmFrames): Pair<List<TripSpot>, Pair<TripSpot, TripSpot>> {
-        val end = paint(frames, TripReel.FRAMES - 1)
+    private fun drawn(frames: TripFilmFrames, frame: Int = TripReel.FRAMES - 1): Pair<List<TripSpot>, Pair<TripSpot, TripSpot>> {
+        val end = paint(frames, frame)
         return end.lines.filter { it.first == TripStroke.SHADOW || it.first == TripStroke.PATH }.flatMap { it.second } to end.panel!!
     }
 
     @Test
     fun `what there is of it in three dimensions is as large as the frame allows`() {
         for (view in listOf(TripView(), TripView(yaw = 40f, pitch = 20f, zoom = 6f, panX = 2f))) for (meters in listOf(0, 1_000)) {
-            val (spots, panel) = drawn(frames(meters, solid = true, view = view).first)
-            val (from, to) = panel
-            for (spot in spots) assertTrue("$view $meters: $spot", spot.x in from.x + 40..to.x - 40 && spot.y in from.y + 40..to.y - 40)
-            val wide = spots.maxOf { it.x } - spots.minOf { it.x }
-            assertEquals("$view $meters", to.x - from.x - 2 * (44 + 24), wide, 3f)
+            val (frames, _) = frames(meters, solid = true, view = view)
+            val widest = some.maxOf { frame ->
+                val (spots, panel) = drawn(frames, frame)
+                val (from, to) = panel
+                for (spot in spots) assertTrue("$view $meters $frame: $spot", spot.x in from.x + 40..to.x - 40 && spot.y in from.y + 40..to.y - 40)
+                (spots.maxOf { it.x } - spots.minOf { it.x }) / (to.x - from.x - 2 * (44 + 24))
+            }
+            assertEquals("$view $meters: at its widest it takes the whole width", 1f, widest, 0.02f)
         }
     }
 
@@ -216,7 +219,7 @@ class TripFilmTest {
     @Test
     fun `with the view not moved it is looked down on more than on the page, to use the height`() {
         fun tall(view: TripView) = drawn(frames(solid = true, view = view).first).first.let { spots -> spots.maxOf { it.y } - spots.minOf { it.y } }
-        assertTrue(tall(TripView()) > tall(TripView(pitch = TripView.HOME_PITCH + 0.1f)) * 1.2f)
+        assertTrue(tall(TripView()) > tall(TripView(pitch = TripView.HOME_PITCH + 0.1f)) * 1.1f)
     }
 
     @Test
@@ -232,7 +235,7 @@ class TripFilmTest {
     }
 
     @Test
-    fun `three dimensions have the road up, what it is drawn taller and a north, and do not turn by themselves`() {
+    fun `three dimensions have the road up, what it is drawn taller and a north, around what the rider left`() {
         val (frames, _) = frames(solid = true, view = TripView(yaw = 90f, pitch = 50f))
         val first = paint(frames, 0)
         assertTrue(first.fills.isNotEmpty())
@@ -240,9 +243,27 @@ class TripFilmTest {
         assertTrue(first.said(TripType.LABEL).any { it.startsWith("taller ") })
         assertTrue("North" in first.said(TripType.LABEL))
         fun shadow(frame: Frame) = frame.lines.filter { it.first == TripStroke.SHADOW }.map { it.second }
-        assertEquals("the same place to see it from", shadow(first), shadow(paint(frames, TripReel.FRAMES - 1)))
         val (north, _) = frames(solid = true)
         assertTrue("it is turned as the rider left it", shadow(paint(north, 0)) != shadow(first))
+    }
+
+    /** How many degrees the drawing has gone around at [frame]: the way of the arrow to the north, which is the last line but one of the long ones in the legend. */
+    private fun north(frames: TripFilmFrames, frame: Int): Double {
+        val arrow = paint(frames, frame).lines.last { it.first == TripStroke.SCALE && it.second.size == 2 }.second
+        return Math.toDegrees(kotlin.math.atan2((arrow[1].x - arrow[0].x).toDouble(), (arrow[0].y - arrow[1].y).toDouble()))
+    }
+
+    @Test
+    fun `the eye goes around it once, softly, half to each side of how the rider left it, and as near all the way`() {
+        for (yaw in listOf(0f, 40f)) {
+            val (frames, _) = frames(solid = true, view = TripView(yaw = yaw, pitch = 50f))
+            val turns = (0 until TripReel.FRAMES).map { north(frames, it) }
+            val steps = turns.zipWithNext { a, b -> a - b }
+            assertTrue("one way alone, and never by a jump", steps.all { it in -0.01..0.35 })
+            assertEquals(130.0, turns.first() - turns.last(), 0.5)
+            assertEquals("half way it is as the rider left it", -yaw.toDouble(), turns[TripReel.FRAMES / 2], 0.5)
+            assertTrue("it sets off and stops softly", steps.first() < 0.01 && steps.last() < 0.01)
+        }
     }
 
     @Test
