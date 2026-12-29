@@ -52,7 +52,7 @@ internal class TripNotes(private val dir: File, private val isTrip: (Long) -> Bo
 
     private fun fileOf(id: Long) = File(dir, "$id$EXTENSION")
 
-    private fun files(): List<File> = dir.listFiles { file -> file.name.endsWith(EXTENSION) || file.name.endsWith(NEW) }.orEmpty().toList()
+    private fun files(): List<File> = dir.listFiles { file -> file.name.endsWith(EXTENSION) || file.name.endsWith(NEW) && TripCuts.EXTENSION !in file.name }.orEmpty().toList()
 
     /** The first time, what an end of the app in the middle of something left behind goes: a note whose trip was erased, and a file that was not written whole. */
     private fun read(): HashMap<Long, TripNote> = kept ?: HashMap<Long, TripNote>().also { all ->

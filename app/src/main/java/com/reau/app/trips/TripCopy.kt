@@ -29,6 +29,11 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                     zip.putNextEntry(ZipEntry("${trip.id}$NOTE"))
                     zip.write(trip.note.content().toByteArray())
                 }
+                val hidden = store.cuts.of(trip.id)
+                if (hidden.isNotEmpty()) {
+                    zip.putNextEntry(ZipEntry("${trip.id}${TripCuts.EXTENSION}"))
+                    zip.write(hidden.joinToString("\n") { it.line() }.toByteArray())
+                }
                 zip.putNextEntry(ZipEntry("${trip.id}$TRIP"))
                 store.fileOf(trip.id).inputStream().use { it.copyTo(zip) }
             }
@@ -58,6 +63,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                 when {
                     id == null -> Unit
                     name == "$id$NOTE" -> got.take(id, TripNote.read(zip.all(TripNote.BYTES_KEPT).decodeToString()))
+                    name == "$id${TripCuts.EXTENSION}" -> got.hide(id, TripCut.read(zip.all(TripNote.BYTES_KEPT).decodeToString()))
                     name == "$id$TRIP" -> got.take(id) { zip.all(MOST_TRIP) }
                 }
             }
@@ -94,6 +100,19 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         private val early = HashMap<Long, TripNote>()
         private var waiting = 0
 
+        /** What was hidden of the trips that have not come yet. */
+        private val hidden = HashMap<Long, List<TripCut>>()
+
+        /** Only for a trip that the copy brings: what is hidden of one that was here is this phone's own. */
+        fun hide(id: Long, cuts: List<TripCut>) {
+            if (id in added) {
+                if (!store.cuts.add(id, cuts)) lacking = true
+            } else if (id !in here) {
+                waiting += cuts.size * EACH - (hidden.put(id, cuts)?.size ?: 0) * EACH
+                check(waiting <= mostWaiting)
+            }
+        }
+
         fun take(id: Long, note: TripNote) {
             if (id !in added && note.fits) wait(id, note) else if (!store.notes.write(id, note)) lacking = true
         }
@@ -107,22 +126,27 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
 
         fun take(id: Long, bytes: () -> ByteArray) {
             val note = early.remove(id)
-            waiting -= sizeOf(note)
+            val cuts = hidden.remove(id).orEmpty()
+            waiting -= sizeOf(note) + cuts.size * EACH
             when (id) {
                 in added -> Unit
                 in here -> had++
-                else -> put(id, bytes(), note)
+                else -> put(id, bytes(), note, cuts)
             }
         }
 
         /** Holding the store for this one trip alone, and not while the copy is read: an erasing never has to wait for long. */
-        private fun put(id: Long, bytes: ByteArray, note: TripNote?) = synchronized(store) {
+        private fun put(id: Long, bytes: ByteArray, note: TripNote?, cuts: List<TripCut>) = synchronized(store) {
             check(store.emptied == emptied)
             when {
                 // Another copy read at the same time brought it.
                 store.fileOf(id).exists() -> had++
-                keep(id, bytes, note) -> added += id
-                else -> lacking = true
+                // What is hidden comes first: a trip is never here without it.
+                store.cuts.add(id, cuts, ahead = true) && keep(id, bytes, note) -> added += id
+                else -> {
+                    store.cuts.erase(id)
+                    lacking = true
+                }
             }
         }
     }

@@ -16,18 +16,21 @@ internal class TripExport(private val store: TripStore, private val meters: Int,
     /** Writes what may be seen of [trips], the oldest first; all of it is in [out] when this returns. */
     fun write(trips: List<TripEntry>, out: OutputStream): Written {
         val oldest = trips.sortedBy { it.id }
-        val hiding = TripHiding(if (meters > 0) oldest.flatMap { trip -> read(trip)?.let { TripHiding.endsOf(it.points) }.orEmpty() } else emptyList(), meters)
+        val ends = if (meters <= 0) emptyMap() else oldest.mapNotNull { trip -> read(trip)?.let { trip.id to TripHiding.endsOf(it.points) } }.toMap()
+        val plan = store.cuts.plan(ends, meters)
         val text = out.writer()
         val gpx = TripGpx(text)
         gpx.begin()
         val days = ArrayList<String>()
         for (trip in oldest) {
-            val sent = read(trip)?.let { TripSent.of(trip, it, hiding) } ?: continue
+            val sent = read(trip)?.let { TripSent.of(trip, it, plan.hiding) } ?: continue
             gpx.track(sent.name, trip.id, sent.seen)
             days += sent.day
         }
         gpx.end()
         text.flush()
+        // Before the file leaves: what it hides stays hidden in every one after it.
+        if (days.isNotEmpty()) check(plan.keep())
         return Written(days, trips.size - days.size)
     }
 

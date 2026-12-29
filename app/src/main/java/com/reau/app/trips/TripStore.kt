@@ -55,7 +55,7 @@ internal class TripReading(private val id: Long, private var startOffsetMin: Int
 }
 
 /**
- * The trips' files, in [dir]: one for each trip, named by its start, and beside it another when the rider gave it a name or a note ([TripNotes]). A folder of the app's own that nothing else reads (the log, the zip
+ * The trips' files, in [dir]: one for each trip, named by its start, and beside it another when the rider gave it a name or a note ([TripNotes]), and one for what was hidden of it ([TripCuts]). A folder of the app's own that nothing else reads (the log, the zip
  * the rider shares, the web server, the backup), and nothing here goes to the log. Of the trips it only reads and erases; [TripWriter] writes, on the recorder's thread, and [TripEditor] cuts and joins the ones that are over. Nothing is erased but at the rider's word, save
  * what never was a trip ([TripRules.LEAST_TRIP_M]). A file that cannot be read stops nothing: what is whole in it counts. [offsetMin] is the phone's offset from UTC at a time.
  */
@@ -68,6 +68,9 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
 
     /** What the rider calls the trips and wrote of them. */
     val notes = TripNotes(dir, { fileOf(it).isFile }, choices::drop)
+
+    /** What was hidden of the trips in the files that left. */
+    val cuts = TripCuts(dir) { fileOf(it).isFile }
 
     /** The trips, the newest first; the ones too short to be kept are left out. With years of them only the new and the changed files are opened again. */
     @Synchronized
@@ -119,22 +122,22 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
     @Volatile var edits = 0
 
     /**
-     * Erases the trip [id], with its name and its note; true when nothing of it is there any more, also when it was not before. Whoever puts whole trips here ([TripEditor], [TripCopy]) does it holding this store, and an
+     * Erases the trip [id], with its name, its note and what was hidden of it; true when nothing of it is there any more, also when it was not before. Whoever puts whole trips here ([TripEditor], [TripCopy]) does it holding this store, and an
      * erasing waits for the one that is being put.
      */
     @Synchronized
-    fun erase(id: Long): Boolean = fileOf(id).vanish() && notes.erase(id)
+    fun erase(id: Long): Boolean = fileOf(id).vanish() && notes.erase(id) && cuts.erase(id)
 
     /** Erases every trip, the ones that cannot be read too, and every name and note; true when none is left. */
     @Synchronized
     fun eraseAll(): Boolean {
         emptied++
         choices.home = null
-        return (ids().map(::erase) + notes.eraseAll()).all { it }
+        return (ids().map(::erase) + notes.eraseAll() + cuts.eraseAll()).all { it }
     }
 
     /** What the trips take on the phone, with their notes. */
-    fun bytes(): Long = ids().sumOf { fileOf(it).length() } + notes.bytes()
+    fun bytes(): Long = ids().sumOf { fileOf(it).length() } + notes.bytes() + cuts.bytes()
 
     fun fileOf(id: Long): File = File(dir, "$id$EXTENSION")
 

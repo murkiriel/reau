@@ -2,6 +2,7 @@ package com.reau.app.trips
 
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -24,11 +25,11 @@ internal class TripSeen(val parts: List<List<TripPoint>>, val totals: TripTotals
  * distance; with 0 nothing is.
  *
  * A circle with the home in its middle would give it away: from where the paths of two trips are cut, anybody works the middle out. So the circle is that of the square the place is in, on a grid that is always the
- * same and as wide as [meters]: a trip that is shared says only in which square it started. A home right at the edge of two squares is in one of them on some days and in the other on others, as the GPS has it, so many
- * trips together may still say that it is near that edge.
+ * same and as wide as the distance: a trip that is shared says only in which square it started. The square that a place was first given stays its own ([cuts], [TripCuts]): another distance makes the circle around its
+ * middle larger or smaller, and no other square says more of where the place is. A home right at the edge of two squares, shared for the first time with two distances, may still be said to be near that edge.
  */
-internal class TripHiding(ends: List<TripPoint>, private val meters: Int) {
-    private val circles = if (meters <= 0) emptyList() else ends.map(::circleOf).distinct()
+internal class TripHiding(ends: List<TripPoint>, private val meters: Int, cuts: List<TripCut> = TripCut.fix(ends.map(TripCut::at), emptyList(), emptyList(), meters)) {
+    private val circles = if (meters <= 0) emptyList() else cuts.map { circleOf(it, meters) }.distinct()
 
     /** What may be seen of the trip with these [points], or null when that is less than a trip has at least. The points that its numbers leave out (a damaged file) are left out here too. */
     fun of(points: List<TripPoint>): TripSeen? {
@@ -46,16 +47,6 @@ internal class TripHiding(ends: List<TripPoint>, private val meters: Int) {
 
     private fun isHidden(from: TripPoint, to: TripPoint): Boolean = circles.any { it.isCrossed(from, to) }
 
-    private fun circleOf(place: TripPoint): Circle {
-        val side = meters.toDouble()
-        val lat = middle(place.lat * TripGeo.DEGREE_M, side) / TripGeo.DEGREE_M
-        // As wide as they are high all over the Earth: the squares of a row have the width that they have at the row's middle.
-        val eastM = TripGeo.DEGREE_M * max(LEAST_COS, cos(Math.toRadians(lat)))
-        return Circle(lat, middle(place.lon * eastM, side) / eastM, eastM, side * (1 + sqrt(0.5)) * SURE)
-    }
-
-    private fun middle(at: Double, side: Double) = (floor(at / side) + 0.5) * side
-
     private fun totalsOf(parts: List<List<TripPoint>>): TripTotals = together(parts.map { part -> TripSum(begun = true).apply { part.forEach(::add) }.totals })
 
     /** All that is less than [radius] metres from a place is hidden. The Earth is flat over so little. */
@@ -67,12 +58,33 @@ internal class TripHiding(ends: List<TripPoint>, private val meters: Int) {
             return min(a, b) < radius && max(a, b) > -radius && MIDDLE.awayFrom(TripPlace(eastOf(from), a), TripPlace(eastOf(to), b)) < radius
         }
 
-        private fun eastOf(point: TripPoint) = Math.IEEEremainder(point.lon - lon, FULL_TURN) * eastM
+        fun awayFrom(atLat: Double, atLon: Double): Double = hypot(eastOf(atLon), (atLat - lat) * TripGeo.DEGREE_M)
+
+        private fun eastOf(point: TripPoint) = eastOf(point.lon)
+
+        private fun eastOf(atLon: Double) = Math.IEEEremainder(atLon - lon, FULL_TURN) * eastM
 
         override fun toString(): String = "Circle"
     }
 
     companion object {
+        /**
+         * The circle of the square of [cut], for a distance of [meters]: nothing within that distance of any place that the square covers is outside of it. Its middle is the square's, whatever the distance.
+         */
+        private fun circleOf(cut: TripCut, meters: Int): Circle {
+            val side = cut.side.toDouble()
+            val lat = middle(cut.latE7 / E7 * TripGeo.DEGREE_M, side) / TripGeo.DEGREE_M
+            // As wide as they are high all over the Earth: the squares of a row have the width that they have at the row's middle.
+            val eastM = TripGeo.DEGREE_M * max(LEAST_COS, cos(Math.toRadians(lat)))
+            return Circle(lat, middle(cut.lonE7 / E7 * eastM, side) / eastM, eastM, (side * sqrt(0.5) + meters) * SURE)
+        }
+
+        private fun middle(at: Double, side: Double) = (floor(at / side) + 0.5) * side
+
+        /** How far [place] is from the middle of the square of [cut], in metres. */
+        fun awayFromSquare(cut: TripCut, place: TripCut): Double = circleOf(cut, 0).awayFrom(place.latE7 / E7, place.lonE7 / E7)
+
+        private const val E7 = 1e7
         private val MIDDLE = TripPlace(0.0, 0.0)
         private const val FULL_TURN = 360.0
 

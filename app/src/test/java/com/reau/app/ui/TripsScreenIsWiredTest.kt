@@ -217,7 +217,9 @@ class TripsScreenIsWiredTest {
         val screen = source("ui/TripShareScreen.kt")
         assertEquals("each time the page is opened", listOf("var hiding by rememberSaveable { mutableIntStateOf(HIDING) }", "private const val HIDING = 2"), lines("ui/TripShareScreen.kt", "HIDING"))
         assertTrue("val meters = if (hiding == 0) 0 else numbers.nearby[hiding - 1].first" in screen)
-        assertTrue("the picture and the file hide the same", "TripHiding(TripHiding.endsOf(it.points), meters)" in screen && "TripExport(store, meters, alive).write(trips, bytes).run {" in screen)
+        assertTrue("the picture and the file hide the same", "store.cuts.plan(reading?.let { mapOf(trip.id to TripHiding.endsOf(it.points)) }.orEmpty(), meters)" in screen && "TripExport(store, meters, alive).write(trips, bytes).run {" in screen)
+        assertTrue("the picture leaves only with what it hides written down", "check(sheet.keep())\n                check(it.image.compress(" in screen)
+        assertTrue("and the video", "check(of.keep())\n                of.film.make(file," in screen)
         assertEquals(
             "only at a tap",
             listOf(
@@ -229,7 +231,7 @@ class TripsScreenIsWiredTest {
         assertEquals(4, Regex("""\bout\.(send|save)(Video)?\(""").findAll(screen).count())
         assertTrue("a video being made with other choices than the page's is given up", "fun giveUp() = out.cancel()" in screen && "onBack, { video.giveUp(); hiding = it }, { video.giveUp(); speeds = it }," in screen)
         assertTrue("what was made with another distance is there no more", "var made by remember(*keys) { mutableStateOf<T?>(null) }\n    LaunchedEffect(*keys) { made = withContext(Dispatchers.IO) { make() } }" in screen)
-        assertTrue("rememberMade(trip, meters) { TripMade(" in screen && "val picture = rememberMade(sent, numbers, speeds, locale) {" in screen)
+        assertTrue("rememberMade(trip, meters) {" in screen && "val picture = rememberMade(sent, numbers, speeds, locale) {" in screen)
         assertTrue("and the picture says that the ends are hidden", "rememberSheet(seen, numbers, speeds, hidden = meters > 0)" in screen)
         val page = source("ui/TripSharePage.kt")
         assertTrue("it is said each time what the path may give away", "{ Said(R.string.trip_share_warning, \"trip_share_warning\", StatusKind.CONNECTING.textColor()) }," in page)

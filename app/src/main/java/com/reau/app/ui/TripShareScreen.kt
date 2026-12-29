@@ -43,11 +43,15 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
     val out = rememberTripOut(teller(snackbar))
     var left by remember(trips, meters) { mutableIntStateOf(0) }
     val seen = trips.singleOrNull()?.let { trip ->
-        rememberMade(trip, meters) { TripMade(store.read(trip.id)?.let { TripSent.of(trip, it, TripHiding(TripHiding.endsOf(it.points), meters)) }) }
+        rememberMade(trip, meters) {
+            val reading = store.read(trip.id)
+            val plan = store.cuts.plan(reading?.let { mapOf(trip.id to TripHiding.endsOf(it.points)) }.orEmpty(), meters)
+            TripMade(reading?.let { TripSent.of(trip, it, plan.hiding) }, plan::keep)
+        }
     }
     val sheet = rememberSheet(seen, numbers, speeds, hidden = meters > 0)
     val picture = sheet?.picture
-    val video = rememberVideo(sheet?.film, store, view, out)
+    val video = rememberVideo(sheet, store, view, out)
     fun writing(file: TripFile): TripWriting = { bytes, alive ->
         when (file) {
             TripFile.GPX -> TripExport(store, meters, alive).write(trips, bytes).run {
@@ -56,6 +60,8 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
             }
             TripFile.VIDEO -> null
             TripFile.PICTURE -> picture?.let {
+                // What it hides is written down before it leaves, or it does not leave.
+                check(sheet.keep())
                 check(it.image.compress(Bitmap.CompressFormat.PNG, QUALITY, bytes))
                 it.fileName
             }
@@ -78,15 +84,18 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
     )
 }
 
-/** The video of the page: [filming] makes it with [film] as the choices are now, and says on the way how far it is ([percent], null while none is being made). */
-private class TripVideoOfPage(private val film: () -> TripFilm?, private val store: TripStore, private val view: () -> TripView, private val out: TripOut) {
+/** The video of the page: [filming] makes it with the film of [sheet] as the choices are now, and says on the way how far it is ([percent], null while none is being made). */
+private class TripVideoOfPage(private val sheet: () -> TripSheet?, private val store: TripStore, private val view: () -> TripView, private val out: TripOut) {
     var percent by mutableStateOf<Int?>(null)
         private set
 
     val filming: TripFilming = { file, goOn ->
         percent = 0
         try {
-            film()?.make(file, TripFilmWish(store.choices.solid, view()), goOn) { percent = it }
+            sheet()?.let { of ->
+                check(of.keep())
+                of.film.make(file, TripFilmWish(store.choices.solid, view()), goOn) { percent = it }
+            }
         } finally {
             percent = null
         }
@@ -97,14 +106,14 @@ private class TripVideoOfPage(private val film: () -> TripFilm?, private val sto
 }
 
 @Composable
-private fun rememberVideo(film: TripFilm?, store: TripStore, view: TripView, out: TripOut): TripVideoOfPage {
-    val latest by rememberUpdatedState(film)
+private fun rememberVideo(sheet: TripSheet?, store: TripStore, view: TripView, out: TripOut): TripVideoOfPage {
+    val latest by rememberUpdatedState(sheet)
     val seen by rememberUpdatedState(view)
     return remember(store, out) { TripVideoOfPage({ latest }, store, { seen }, out) }
 }
 
-/** What may be seen of a trip, [sent], and its drawing; null when that is nothing. */
-private class TripMade(val sent: TripSent?) {
+/** What may be seen of a trip, [sent], and its drawing; null when that is nothing. [keep] writes down what is hidden of it ([com.reau.app.trips.TripHidingPlan.keep]). */
+private class TripMade(val sent: TripSent?, val keep: () -> Boolean) {
     val shape = sent?.let { TripShape.ofParts(it.seen.parts) }
 }
 
@@ -116,8 +125,8 @@ private fun <T : Any> rememberMade(vararg keys: Any?, make: () -> T): T? {
     return made
 }
 
-/** The [picture] of what is seen of a trip, null while it is being made, and what makes its video. */
-private class TripSheet(val picture: TripPicture?, val film: TripFilm)
+/** The [picture] of what is seen of a trip, null while it is being made, what makes its video, and what is done before either leaves ([TripMade.keep]). */
+private class TripSheet(val picture: TripPicture?, val film: TripFilm, val keep: () -> Boolean)
 
 /** Null while the trip is being read, and when nothing of it is left to be seen. */
 @Composable
@@ -132,7 +141,7 @@ private fun rememberSheet(seen: TripMade?, numbers: TripNumbers, speeds: Boolean
         TripPicture(TripPainter.picture(context, TripCard(shape, words, numbers, locale)), words.said, TripSent.fileName(listOf(sent.day), "png"))
     }
     val story = TripFilmStory(sent, shape, words, numbers, locale, stringResource(R.string.trip_altitude))
-    return TripSheet(picture, TripFilm(context, story) { ProjectionService.projection.value.phase != Phase.STOPPED })
+    return TripSheet(picture, TripFilm(context, story) { ProjectionService.projection.value.phase != Phase.STOPPED }, seen.keep)
 }
 
 /** What is written on the picture of [sent]: its days, hours and numbers are those of what is seen of it. */

@@ -1114,7 +1114,7 @@
     <string name="trip_hide">Esconder o início e o fim</string>
     <string name="trip_hide_kept">Vão %1$s de %2$s: sai tudo o que passa perto do início ou do fim, também no meio</string>
     <string name="trip_hide_none">Não esconder</string>
-    <string name="trip_hide_info">Tudo o que fica a menos desta distância de onde o trajeto começa e termina sai da imagem, do vídeo e do arquivo: o caminho, os horários e a parte deles nos números. Vale também cada vez que você passa por ali no meio do trajeto, então pode sobrar bem menos que o todo. A distância é o mínimo escondido: o corte não fica centrado no lugar exato, para não entregar onde ele é, e pode passar do dobro.</string>
+    <string name="trip_hide_info">Tudo o que fica a menos desta distância de onde o trajeto começa e termina sai da imagem, do vídeo e do arquivo: o caminho, os horários e a parte deles nos números. Vale também cada vez que você passa por ali no meio do trajeto, então pode sobrar bem menos que o todo. A distância é o mínimo escondido: o corte não fica centrado no lugar exato, para não entregar onde ele é, e pode passar do dobro. O primeiro arquivo enviado fixa esse centro para o trajeto: outra distância depois só muda o tamanho do círculo.</string>
     <string name="trip_hide_nothing">Com esta distância não sobra nada para compartilhar. Escolha uma menor</string>
     <string name="trips_hide_all">O que fica perto do início ou do fim de um deles sai de todos</string>
     <plurals name="trips_left_out">
@@ -1173,7 +1173,7 @@
     <string name="trip_join_after">Juntar com o seguinte</string>
     <string name="trip_join_ask">Juntar os dois trajetos?</string>
     <string name="trip_join_text">Os dois viram um só. O tempo entre eles (%1$s) entra como parada ou, se a moto já estava em outro lugar, como trecho sem GPS. Para separar de novo, corte o trajeto nesse ponto.</string>
-    <string name="trip_join_home">O ponto onde um termina e o outro começa pode ficar no meio do desenho. Se for a sua casa, ela pode aparecer ao compartilhar.</string>
+    <string name="trip_join_home">O ponto onde um termina e o outro começa pode ficar no meio do desenho. Se for a sua casa, ela pode aparecer ao compartilhar, a não ser que já tenha sido escondida num arquivo que você enviou.</string>
     <string name="trip_join_do">Juntar</string>
     <string name="trip_join_done">Trajetos juntados em um só</string>
     <string name="trip_edit_later">Para cortar ou juntar o último trajeto, espere ele terminar ou desligue o REau</string>

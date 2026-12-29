@@ -35,7 +35,8 @@ class TripEditorTest {
     private fun trips() = TripStore(files.dir) { files.clock.offset }.entries().reversed()
 
     /** Every file there is, by its name, with all that it has. */
-    private fun all(): Map<String, List<Byte>> = files.dir.listFiles().orEmpty().filter { it.isFile }.associate { it.name to it.readBytes().toList() }
+    /** The trips and their notes; what is kept of the hiding ([TripCutsTest]) is not of them. */
+    private fun all(): Map<String, List<Byte>> = files.dir.listFiles().orEmpty().filter { it.isFile && !it.name.endsWith(".cut") }.associate { it.name to it.readBytes().toList() }
 
     /** The points of the trip [id] by the time of day, and all that each says. */
     private fun seen(id: Long) = store.read(id)!!.points.map { (id + it.tMs) to it.copy(tMs = 0) }
