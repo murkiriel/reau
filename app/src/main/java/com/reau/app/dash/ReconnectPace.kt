@@ -64,13 +64,15 @@ internal class AbsenceClock {
  * and giving up on the next refusal) and cancelled the request already out. Pure, as the helpers of [JoinRules]
  * (DashWifiReconnectUnderWayTest).
  */
+@Suppress("LongParameterList") // one decision with its facts
 internal fun reconnectUnderWay(
     wantConnected: Boolean,
     everConnected: Boolean,
     status: WifiConnStatus,
     sinceMs: Long,
     pauseMs: Long = RECONNECT_DELAY,
-): Boolean = wantConnected && everConnected && status == WifiConnStatus.REQUESTING && sinceMs in 0..(RECONNECT_TIMEOUT + pauseMs + 2_000L)
+    timeoutMs: Int = RECONNECT_TIMEOUT,
+): Boolean = wantConnected && everConnected && status == WifiConnStatus.REQUESTING && sinceMs in 0..(timeoutMs + pauseMs + 2_000L)
 
 /**
  * The pause between requests for a dash that is **in sight and refuses the join again and again** (ride log of 04/12/2026, 08:57:48 to 09:01:39: the dash on the air at

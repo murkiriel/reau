@@ -31,8 +31,10 @@ private data class DashFound(val name: String?, val fresh: Boolean)
  * manager's own), while [dashSearches] is one for the whole process.
  *
  * The list is read from the system in five places on purpose: [search] and [read] note the reading in [ScanHistory.trail], [verdict],
- * [newestSightingUs] and [dashBssids] do not. It is only read: no scan is asked for ([android.net.wifi.WifiManager.startScan] is limited by Android and costs battery).
+ * [newestSightingUs], [dashBssids] and [accessPoints] do not. A scan is asked for in one case only ([askForScan]): Android 10 to 12 with no request
+ * out for the dash ([DashWindow]), since [android.net.wifi.WifiManager.startScan] is limited by Android and costs battery.
  */
+@Suppress("TooManyFunctions") // one reading of Android's Wi-Fi list for each question asked of it
 internal class DashScan(
     private val context: Context,
     private val wifi: WifiManager,
@@ -143,6 +145,31 @@ internal class DashScan(
             r.SSID?.trim('"')?.let { it.isNotBlank() && matchesPendingSsid(it, ssid, prefix) } == true
         }.maxOfOrNull { it.timestamp }
     }.getOrNull()
+
+    private var scanAskedMs: Long? = null
+
+    /** Asks Android to scan, at most once in [DashWindow.SCAN_ASK_EVERY_MS]; a refusal costs nothing. */
+    @Suppress("DEPRECATION") // startScan: the only way to refresh the list with no request out
+    fun askForScan(nowMs: Long = SystemClock.elapsedRealtime()) {
+        if (scanAskedMs?.let { nowMs - it < DashWindow.SCAN_ASK_EVERY_MS } == true) return
+        scanAskedMs = nowMs
+        runCatching { wifi.startScan() }
+    }
+
+    /** [DashWindow.presence] of the dash in the last scan. */
+    fun presence(ssid: String, prefix: Boolean): Boolean? {
+        // The look of every watch, with its log line and its note to the stuck dash's memory, then the list judged as a whole.
+        seenRecently(ssid, prefix)
+        return DashWindow.presence(read(), ssid, prefix, SystemClock.elapsedRealtime() * MICROS_PER_MILLI)
+    }
+
+    /** The dash's access points in the last scan, for the request that names one ([AccessPointPin]); empty when none or unreadable. */
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION") // ScanResult.SSID, as in search
+    fun accessPoints(ssid: String): List<ApSeen> = runCatching {
+        wifi.scanResults.filter { r -> r.SSID?.trim('"') == ssid }
+            .mapNotNull { r -> r.BSSID?.let { ApSeen(it, r.level, r.timestamp) } }
+    }.getOrDefault(emptyList())
 
     /** The addresses of the dash in the last scan, lowercase (for [AssociationInFlight.ofTheDash]; compared in memory, never written); empty when none or unreadable. */
     @SuppressLint("MissingPermission")
