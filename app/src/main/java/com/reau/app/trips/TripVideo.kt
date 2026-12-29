@@ -60,24 +60,43 @@ internal class TripTempo(private val nanos: () -> Long = System::nanoTime, priva
 }
 
 /**
- * With more than [MOST_BEHIND] pictures still in the encoder, what it has ready is taken ([drain], which waits a little for it) before another is drawn: with no room left for one more, the phone's own call
- * that hands it over does not come back, and a video could not be given up there. It fails, for the next encoder to be tried, when nothing comes out in [STUCK_NS].
+ * With more than [room] pictures still in the encoder, what it has ready is taken ([drain], which waits a little for it) before another is drawn: with no room left for one more, the phone's own call that hands it
+ * over does not come back, and a video could not be given up there.
+ *
+ * An encoder may keep more than [MOST_BEHIND] pictures until it is given more, or lose one: after [PATIENCE_NS] with nothing out, what it has is taken for what it keeps, and one more is drawn. It fails, for the next
+ * encoder to be tried, when [MOST_DRY] such waits go by with nothing out in between.
  */
-internal fun tripCatchUp(behind: () -> Int, drain: () -> Unit, wanted: () -> Unit, nanos: () -> Long = System::nanoTime) {
-    var left = behind()
-    var since = nanos()
-    while (left > MOST_BEHIND) {
-        wanted()
-        drain()
-        val now = behind()
-        if (now < left) since = nanos()
-        left = now
-        check(left <= MOST_BEHIND || nanos() - since < STUCK_NS)
+internal class TripBacklog(private val behind: () -> Int, private val drain: () -> Unit, private val nanos: () -> Long = System::nanoTime) {
+    private var room = MOST_BEHIND
+    private var dry = 0
+
+    fun catchUp(wanted: () -> Unit) {
+        var left = behind()
+        // With no more in it than there was room for, something came out since the last wait that brought nothing.
+        if (left <= room) dry = 0
+        var since = nanos()
+        while (left > room) {
+            wanted()
+            drain()
+            val now = behind()
+            if (now < left) {
+                since = nanos()
+                dry = 0
+            }
+            left = now
+            if (left > room && nanos() - since >= PATIENCE_NS) {
+                check(++dry < MOST_DRY)
+                room = left
+            }
+        }
+    }
+
+    private companion object {
+        const val MOST_BEHIND = 6
+        const val MOST_DRY = 5
+        val PATIENCE_NS = TimeUnit.SECONDS.toNanos(2)
     }
 }
-
-private const val MOST_BEHIND = 6
-private val STUCK_NS = TimeUnit.SECONDS.toNanos(10)
 
 /** Runs [block] on a thread of its own and waits for it; [lower] is run there first, and what it gives, at the end. What [block] throws comes out here. */
 internal fun <T> onOwnThread(lower: () -> () -> Unit, block: () -> T): T {

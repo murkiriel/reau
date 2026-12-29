@@ -43,9 +43,10 @@ internal class TripEncoder private constructor(private val pick: TripPick, priva
         private var posted = 0
         private var written = 0
         private var ended = false
+        private val backlog = TripBacklog({ posted - written }, { drain(WAIT_US) })
 
         override fun shoot(frame: Int, wanted: () -> Unit) {
-            tripCatchUp({ posted - written }, { drain(WAIT_US) }, wanted)
+            backlog.catchUp(wanted)
             val canvas = surface.lockHardwareCanvas()
             try {
                 stand(canvas)

@@ -192,11 +192,36 @@ class TripVideoTest {
         var left = behind
         var drains = 0
         now = 0
-        tripCatchUp({ left }, {
+        TripBacklog({ left }, {
             now += 20_000_000
             if (gives(drains++)) left--
-        }, wanted, { now })
+        }, { now }).catchUp(wanted)
         return left to drains
+    }
+
+    /**
+     * An encoder as [TripEncoder] sees it over a whole video: it keeps [keeps] pictures until it is given more, loses those that [loses] says, gives out none after [deadAfter] of them, and has each one ready one
+     * drain after it may. Gives how many were drawn before it was given up, and how many came out.
+     */
+    private fun filmed(keeps: Int = 0, loses: (Int) -> Boolean = { false }, deadAfter: Int = Int.MAX_VALUE, frames: Int = 720): Pair<Int, Int> {
+        var posted = 0
+        var written = 0
+        var lost = 0
+        now = 0
+        val drain = {
+            now += 20_000_000
+            if (written < deadAfter && posted - written - lost > keeps) written++
+        }
+        val backlog = TripBacklog({ posted - written }, drain, { now })
+        runCatching {
+            repeat(frames) { frame ->
+                backlog.catchUp {}
+                posted++
+                if (loses(frame)) lost++
+                drain()
+            }
+        }
+        return posted to written
     }
 
     @Test
@@ -207,12 +232,37 @@ class TripVideoTest {
     }
 
     @Test
-    fun `one that gives nothing for ten seconds is stuck, and one that goes on giving, however slowly, is not`() {
-        assertThrows(IllegalStateException::class.java) { caught(7, gives = { false }) }
-        assertEquals(10_000L, now / 1_000_000)
-        // One in every 9.98 s, three times: thirty seconds in all, and never stuck.
-        assertEquals(6, caught(9, gives = { it % 499 == 498 }).first)
-        assertTrue(now / 1_000_000 > 29_000)
+    fun `one that keeps more than six, or loses some, still makes the whole video`() {
+        assertEquals(720 to 712, filmed(keeps = 8))
+        assertEquals(720 to 710, filmed(keeps = 10))
+        // One in every 50 never comes out: 14 of them.
+        assertEquals(720 to 706, filmed(loses = { it % 50 == 49 }))
+        // Each wait that brought nothing is followed by pictures that came out: they do not add up.
+        assertTrue(now / 1_000_000 < 60_000)
+    }
+
+    @Test
+    fun `one that stops giving is left after ten seconds, with few more pictures handed to it`() {
+        val (drawn, out) = filmed(deadAfter = 100)
+        assertEquals(100, out)
+        assertEquals(111, drawn)
+        // Two seconds of the hundred that came out, and ten waiting.
+        assertTrue(now / 1_000_000 in 12_000..13_000)
+        assertThrows(IllegalStateException::class.java) {
+            var held = 20
+            val stuck = TripBacklog({ held }, { now += 20_000_000 }, { now })
+            repeat(5) {
+                stuck.catchUp {}
+                held++
+            }
+        }
+    }
+
+    @Test
+    fun `one that goes on giving, however slowly, is not stuck`() {
+        // One in every 1.98 s, three times: six seconds in all, and no wait with nothing out in it.
+        assertEquals(6, caught(9, gives = { it % 99 == 98 }).first)
+        assertTrue(now / 1_000_000 > 5_000)
     }
 
     @Test
@@ -225,7 +275,8 @@ class TripVideoTest {
     @Test
     fun `the encoder is emptied before the picture is drawn`() {
         val encoder = File("src/main/java/com/reau/app/trips/TripEncoder.kt").readText()
-        assertTrue("            tripCatchUp({ posted - written }, { drain(WAIT_US) }, wanted)\n            val canvas = surface.lockHardwareCanvas()\n" in encoder)
+        assertTrue("TripBacklog({ posted - written }, { drain(WAIT_US) })" in encoder)
+        assertTrue("            backlog.catchUp(wanted)\n            val canvas = surface.lockHardwareCanvas()\n" in encoder)
     }
 
     /** When each frame was begun, in milliseconds, with [workMs] taken by each. */
