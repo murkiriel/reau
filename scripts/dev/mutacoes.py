@@ -22714,7 +22714,7 @@ MUTATIONS += [
     ("trajetos esconder: a máxima é a da última parte", _TR + "TripSum.kt", "parts.maxOfOrNull { it.topCms } ?: 0", "parts.lastOrNull()?.topCms ?: 0", _TRV),
     ("trajetos esconder: o que sobra é compartilhado mesmo sem quase nada", _TR + "TripHiding.kt", ".takeIf { it.totals.meters >= TripRules.LEAST_TRIP_M }", ".takeIf { it.parts.isNotEmpty() }", _TRV),
     ("trajetos esconder: o ponto fora do tempo, do arquivo estragado, sai", _TR + "TripHiding.kt", "points.filter(whole::add)", "points.onEach { whole.add(it) }", _TRV),
-    ("trajetos esconder: não esconder esconde", _TR + "TripHiding.kt", "if (meters <= 0) emptyList()", "if (meters < 0) emptyList()", _TRV),
+    ("trajetos esconder: não esconder esconde", _TR + "TripCuts.kt", "if (meters <= 0) return emptyList()", "if (meters < 0) return emptyList()", ["TripCutsTest"]),
     ("trajetos GPX: o buraco é ligado por uma reta", _TR + "TripHiding.kt", "if (TripStretch.isKnown(part[i - 1], part[i])) runs.last() += part[i]", "if (part[i].tMs > 0) runs.last() += part[i]", _TRV + _TRZ),
     ("trajetos GPX: a hora vem antes da altitude", _TR + "TripGpx.kt",
      "        geoid.seaLevel(point)?.let { out.append(\"<ele>${(it * TENTHS).roundToInt() / TENTHS}</ele>\") }\n        out.append(\"<time>${Instant.ofEpochMilli(startMs + point.tMs)}</time></trkpt>\\n\")\n",

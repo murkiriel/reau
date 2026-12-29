@@ -182,7 +182,9 @@ class TripCutsTest {
                 send(first, 500)
                 send(second, 500)
             }
+            val ofSecond = store.cuts.of(second)
             assertTrue(TripEditor(store, null).edit(TripEdit.Join(first, second)))
+            assertTrue("$sentBefore", store.cuts.of(first).containsAll(ofSecond))
             val meeting = out.last()
             val seen = send(first, 500)
             // Never shared: the owner's decision is to say so before joining, and to hide nothing by itself.
@@ -226,6 +228,31 @@ class TripCutsTest {
         val id = file(ride(0 to 100, -9_000 to 100))
         send(id, 200)
         assertEquals(listOf(200, 200), sides(id))
+    }
+
+    @Test
+    fun `a place farther than a square covers gets one of its own, or what is near it would show`() {
+        send(file(line), 500)
+        val other = file(ride(1_000 to 0, 1_000 to 12_000))
+        assertTrue(near(send(other, 500), points(other).first()) >= 500)
+    }
+
+    @Test
+    fun `what is kept of a trip is added to, never put in the place of what was`() {
+        val id = file(line)
+        val one = TripCut(1, 2, 500)
+        val two = TripCut(3, 4, 200)
+        assertTrue(store.cuts.add(id, listOf(one)) && store.cuts.add(id, listOf(two)))
+        assertEquals(listOf(one, two), store.cuts.of(id))
+    }
+
+    @Test
+    fun `trips that leave in one file keep the same square for the same place`() {
+        val first = file(line)
+        val second = file(ride(20 to 0, 9_000 to 0))
+        gpx(500, first, second)
+        assertEquals(store.cuts.of(first).first(), store.cuts.of(second).first())
+        assertTrue("with a distance of nothing there is nothing to fix", TripCut.fix(listOf(TripCut(1, 2)), emptyList(), emptyList(), 0).isEmpty())
     }
 
     @Test

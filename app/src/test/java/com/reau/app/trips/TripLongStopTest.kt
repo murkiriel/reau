@@ -42,6 +42,16 @@ class TripLongStopTest {
     }
 
     @Test
+    fun `before sharing, a stop that the hiding takes is not told of`() {
+        val store = TripStore(folder.newFolder("hidden")) { 0 }
+        val records = listOf<TripRecord>(TripOffset(0, 0)) + stopped(15 * minute, before = 3, after = 200)
+        store.fileOf(FakeClock.NOON).writeBytes(TripFormat.header(TripHeader(0)) + records.fold(ByteArray(0)) { all, record -> all + TripFormat.record(record) })
+        val trips = listOf(store.entry(FakeClock.NOON)!!)
+        assertTrue(TripExport(store, 0).hasLongStop(trips))
+        assertFalse(TripExport(store, 500).hasLongStop(trips))
+    }
+
+    @Test
     fun `short stops and slow goes around one place add up`() {
         // Twelve minutes going to and fro across 100 m, as looking for a place to park, with no point far enough apart in time.
         val around = (0..72).map { TripPoint(TripKind.MOVE, it * 10_000, 100_000_000 + (it % 2) * 9_000, 200_000_000, 100) }
