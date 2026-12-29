@@ -2,7 +2,8 @@
 // commit 0abbe2a. Kept: the VOICE_RECOGNITION input at 16 kHz, 16-bit mono, a buffer of at least four chunks, and the
 // Bluetooth headset's microphone preferred (setCommunicationDevice on Android 12+, Bluetooth SCO before), let go when
 // it closes. Changes: behind VoiceSource; the recorder is also pointed at the headset's input (setPreferredDevice);
-// a recorder that does not start is refused at once instead of reading silence; no change to the service's type here
+// a recorder that does not start is refused at once instead of reading silence; the headset is asked for and watched
+// by HeadsetRoute, which never stops the recording; no change to the service's type here
 // (the projection asks for the microphone type when it starts, ForegroundTypes).
 package com.reau.app.phone
 
@@ -15,10 +16,10 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
-import android.os.Build
 import android.os.SystemClock
 import com.reau.app.aa.AaMicrophone
 import com.reau.app.aa.VoiceSource
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The rider's voice for Gemini: the Bluetooth headset's microphone (the helmet's intercom) when one is connected, else
@@ -32,9 +33,16 @@ class PhoneVoice(
     private val log: (String) -> Unit,
 ) : VoiceSource {
     private val audio = context.getSystemService(AudioManager::class.java)
-    @Volatile private var recorder: AudioRecord? = null
-    private var routed = false
-    private var routedAtMs = 0L
+    private val headsets = AndroidHeadsetAudio(audio)
+    private val holds = AtomicInteger()
+    @Volatile private var listening: Listening? = null
+
+    /** One listening's recorder and its headset. */
+    private class Listening(val record: AudioRecord, val route: HeadsetRoute) : VoiceRecording {
+        override fun routedType(): Int? = record.routedDevice?.type
+
+        override fun prefer(input: HeadsetInput): Boolean = record.setPreferredDevice(input.device as AudioDeviceInfo)
+    }
 
     fun permitted(): Boolean = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
@@ -46,17 +54,18 @@ class PhoneVoice(
             return false
         }
         val beganMs = clockMs()
-        val headset = preferHeadset()
-        val started = newRecorder()?.let { start(it, headset) }
+        val route = HeadsetRoute(headsets, holds, clockMs, log)
+        val headsetType = route.ask()
+        val started = newRecorder()?.let { start(Listening(it, route)) }
         if (started == null) {
-            releaseHeadset()
+            route.close(null) {}
         } else {
-            recorder = started
-            log(CallAudioRoute.microphoneLine(headset?.type))
+            listening = started
+            route.opened(headsetType)
             // The measuring line comes after what was always said, and can never keep the voice from opening.
             runCatching { log(CallAudioRoute.microphoneUpLine(clockMs() - beganMs)) }
             // The wind's notice (a phone's own microphone, no helmet): also only a line, never in the way of the voice.
-            runCatching { HelmetMic.afterOpen(windNotice, headset?.type) { HelmetMic.read(context) }?.let(log) }
+            runCatching { HelmetMic.afterOpen(windNotice, headsetType) { HelmetMic.read(context) }?.let(log) }
         }
         return started != null
     }
@@ -73,66 +82,31 @@ class PhoneVoice(
         return r?.takeIf { it.state == AudioRecord.STATE_INITIALIZED }
     }
 
-    /** [r] pointed at the headset's input and recording, or null (released) if it would not start. */
-    private fun start(r: AudioRecord, headset: AudioDeviceInfo?): AudioRecord? {
-        headset?.let { device -> inputOf(device)?.let { r.preferredDevice = it } }
-        runCatching { r.startRecording() }
-        if (r.recordingState == AudioRecord.RECORDSTATE_RECORDING) return r
+    /** [new] pointed at the headset's input and recording, or null (released) if it would not start. */
+    private fun start(new: Listening): Listening? {
+        new.route.pointAtStart(new)
+        runCatching { new.record.startRecording() }
+        if (new.record.recordingState == AudioRecord.RECORDSTATE_RECORDING) return new
         log("microphone: the recorder did not start (the microphone busy?)")
-        r.release()
+        new.record.release()
         return null
     }
 
-    override fun read(into: ShortArray): Int = recorder?.read(into, 0, into.size) ?: -1
+    override fun read(into: ShortArray): Int {
+        val now = listening ?: return -1
+        val n = now.record.read(into, 0, into.size)
+        if (n >= 0) now.route.look(now)
+        return n
+    }
 
     @Synchronized
     override fun close() {
-        recorder?.let { r ->
-            runCatching { r.stop() }
-            r.release()
+        val was = listening ?: return
+        listening = null
+        was.route.close(was) {
+            runCatching { was.record.stop() }
+            was.record.release()
         }
-        recorder = null
-        releaseHeadset()
-    }
-
-    /** The headset for the voice, if one is connected; null for the phone's own microphone. */
-    private fun preferHeadset(): AudioDeviceInfo? = runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val headset = audio.availableCommunicationDevices.firstOrNull {
-                it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == AudioDeviceInfo.TYPE_BLE_HEADSET
-            }
-            routedAtMs = clockMs()
-            if (headset != null) routed = audio.setCommunicationDevice(headset)
-            headset?.takeIf { routed }
-        } else {
-            @Suppress("DEPRECATION")
-            if (audio.isBluetoothScoAvailableOffCall) {
-                routedAtMs = clockMs()
-                audio.startBluetoothSco()
-                routed = true
-            }
-            null
-        }
-    }.onFailure { log("microphone: the headset could not be chosen ($it), the phone's own microphone goes") }.getOrNull()
-
-    /** The input side of [device] (the headset's microphone), to point the recorder at. */
-    private fun inputOf(device: AudioDeviceInfo): AudioDeviceInfo? =
-        audio.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull { it.type == device.type && it.address == device.address }
-
-    private fun releaseHeadset() {
-        if (!routed) return
-        routed = false
-        val heldMs = clockMs() - routedAtMs
-        runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                audio.clearCommunicationDevice()
-            } else {
-                @Suppress("DEPRECATION")
-                audio.stopBluetoothSco()
-            }
-        }
-        // The measuring line comes after the link is let go, and can never keep it held.
-        runCatching { log(CallAudioRoute.headsetHeldLine(heldMs)) }
     }
 
     private companion object {

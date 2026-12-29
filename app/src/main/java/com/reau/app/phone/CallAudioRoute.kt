@@ -28,7 +28,7 @@ object CallAudioRoute {
     /** AudioDeviceInfo's TYPE_* numbers that a call can meet on a bike. */
     private val DEVICES = mapOf(
         1 to "BUILTIN_EARPIECE", 2 to "BUILTIN_SPEAKER", 3 to "WIRED_HEADSET", 4 to "WIRED_HEADPHONES",
-        7 to "BLUETOOTH_SCO", 8 to "BLUETOOTH_A2DP", 22 to "USB_HEADSET", 23 to "HEARING_AID", 26 to "BLE_HEADSET", 27 to "BLE_SPEAKER",
+        7 to "BLUETOOTH_SCO", 8 to "BLUETOOTH_A2DP", 15 to "BUILTIN_MIC", 22 to "USB_HEADSET", 23 to "HEARING_AID", 26 to "BLE_HEADSET", 27 to "BLE_SPEAKER",
     )
 
     fun deviceName(type: Int?): String = if (type == null) "none" else DEVICES[type] ?: "type $type"

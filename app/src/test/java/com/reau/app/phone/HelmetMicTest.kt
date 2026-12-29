@@ -97,9 +97,9 @@ class HelmetMicTest {
     fun `the voice writes the notice after the lines it always said, where it cannot keep the voice from opening`() {
         val voice = File("src/main/java/com/reau/app/phone/PhoneVoice.kt").readText()
         val open = voice.substringAfter("override fun open(): Boolean {").substringBefore("/** A recorder ready to start").replace(Regex("\\s+"), " ")
-        val route = open.indexOf("log(CallAudioRoute.microphoneLine(headset?.type))")
+        val route = open.indexOf("route.opened(headsetType)")
         val up = open.indexOf("runCatching { log(CallAudioRoute.microphoneUpLine(clockMs() - beganMs)) }")
-        val wind = open.indexOf("runCatching { HelmetMic.afterOpen(windNotice, headset?.type) { HelmetMic.read(context) }?.let(log) }")
+        val wind = open.indexOf("runCatching { HelmetMic.afterOpen(windNotice, headsetType) { HelmetMic.read(context) }?.let(log) }")
         assertTrue(open, route in 0 until up && up < wind)
         assertEquals("said once, and only where the voice is up", 1, Regex("afterOpen").findAll(voice).count())
     }
