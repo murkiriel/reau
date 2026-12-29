@@ -22756,5 +22756,24 @@ MUTATIONS += [
     ("trajetos cópia: o arquivo é dito uma imagem", _TRI + "TripOut.kt", "            \"zip\" -> \"application/zip\"\n", "", ["TripsCopyingTest"]),
 ]
 
+# Trajetos: a altitude ao longo do caminho e o gráfico dela.
+_TRZ = ["TripHeightsTest"]
+_THG = _TR + "TripHeights.kt"
+_TAX = _TRI + "TripRiseAxis.kt"
+MUTATIONS += [
+    ("trajetos altitude: o ruído aparece como o GPS o deu", _THG, "const val HALF_MS = 15_000", "const val HALF_MS = 0", _TRZ),
+    ("trajetos altitude: a suavização olha só para trás e atrasa o relevo", _THG, "read.times[to] - read.times[i] <= HALF_MS", "read.times[to] - read.times[i] <= 0", _TRZ),
+    ("trajetos altitude: a média atravessa o buraco", _THG, "                    from = i\n                    to = i\n                    sum = 0.0\n", "", _TRZ),
+    ("trajetos altitude: o silêncio longo vira linha", _THG, " || point.tMs - last.tMs <= TripRules.LOST_MS)", " || true)", _TRZ),
+    ("trajetos altitude: o trecho sem GPS vira linha", _THG, "val join = !broken && (", "val join = (", _TRZ),
+    ("trajetos altitude: fora do que foi lido sai um número", _THG, "next == 0 || next == times.size || !joined[next - 1] -> Float.NaN", "next == 0 || next == times.size -> Float.NaN", _TRZ),
+    ("trajetos altitude: basta um pedaço com altitude", _THG, "read.covered == 0L || read.covered * 2 < read.way", "read.covered == 0L", _TRZ),
+    ("trajetos altitude: o caminho sem GPS não conta como caminho", _THG, "stretch != TripStretch.STANDING) way +=", "stretch == TripStretch.MOVING) way +=", _TRZ),
+    ("trajetos altitude: o pedaço sem nada vira zero", _THG, "if (ms[it] > 0) TripRise(", "if (ms[it] >= 0) TripRise(", _TRZ),
+    ("trajetos altitude: o plano vira montanha", _TAX, "LEAST_STEP_M = 25", "LEAST_STEP_M = 1", ["TripRiseAxisTest"]),
+    ("trajetos altitude: em pés as linhas são em metros", _TAX, "val per = if (miles) FEET_PER_METRE else 1.0", "val per = 1.0", ["TripRiseAxisTest"]),
+    ("trajetos altitude: o número aproximado sai como exato", _TAX, "val about = (inUnit / ROUND).roundToInt() * ROUND", "val about = inUnit.roundToInt()", ["TripRiseAxisTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

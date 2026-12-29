@@ -1181,6 +1181,7 @@
     <string name="trip_replay_lost">No GPS: %1$s</string>
     <string name="trip_replay_times">Replay speed</string>
     <string name="trip_pace">Speed chart, up to %1$s</string>
+    <string name="trip_height_range">Altitude: about %1$s to %2$s</string>
     <string name="trip_few_points">This trip has too few points to draw</string>
     <string name="trip_damaged">Part of this trip couldn’t be read</string>
     <string name="trip_cut">Cut in two</string>

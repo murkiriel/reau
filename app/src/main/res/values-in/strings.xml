@@ -1108,6 +1108,7 @@
     <string name="trip_replay_lost">Tanpa GPS: %1$s</string>
     <string name="trip_replay_times">Kecepatan putar ulang</string>
     <string name="trip_pace">Grafik kecepatan, hingga %1$s</string>
+    <string name="trip_height_range">Altitude: about %1$s to %2$s</string>
     <string name="trip_few_points">Titik perjalanan ini terlalu sedikit untuk digambar</string>
     <string name="trip_damaged">Sebagian perjalanan ini tidak dapat dibaca</string>
     <string name="trip_cut">Potong jadi dua</string>

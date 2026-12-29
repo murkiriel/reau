@@ -1144,6 +1144,7 @@
     <string name="trip_replay_lost">Sin GPS: %1$s</string>
     <string name="trip_replay_times">Velocidad de la reproducción</string>
     <string name="trip_pace">Gráfico de la velocidad, hasta %1$s</string>
+    <string name="trip_height_range">Altitude: about %1$s to %2$s</string>
     <string name="trip_few_points">Este trayecto tiene pocos puntos para dibujarlo</string>
     <string name="trip_damaged">No se pudo leer una parte de este trayecto</string>
     <string name="trip_cut">Cortar en dos</string>

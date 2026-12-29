@@ -1117,6 +1117,7 @@
     <string name="trip_replay_lost">Ohne GPS: %1$s</string>
     <string name="trip_replay_times">Wiedergabetempo</string>
     <string name="trip_pace">Diagramm des Tempos, bis %1$s</string>
+    <string name="trip_height_range">Altitude: about %1$s to %2$s</string>
     <string name="trip_few_points">Diese Fahrt hat zu wenige Punkte für eine Zeichnung</string>
     <string name="trip_damaged">Ein Teil dieser Fahrt ist nicht lesbar</string>
     <string name="trip_cut">In zwei aufteilen</string>

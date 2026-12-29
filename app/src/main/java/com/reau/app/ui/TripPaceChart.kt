@@ -39,25 +39,23 @@ import com.reau.app.ui.components.hairline
 internal fun TripPaceChart(ride: TripRide, axis: TripAxis, words: TripPaceWords, side: Dp, said: String, player: TripPlayer) {
     val ink = tripInk()
     val rule = hairline(RULE, RULE_LIGHT)
-    val high = with(LocalDensity.current) { maxOf(LOWEST, words.high.toDp() * LINES) + words.high.toDp() * 2 }
+    val high = chartHigh(words)
     // The trip being recorded is read again every ten seconds, with a finger on it or not: the finger goes on with the new reading.
     val latest by rememberUpdatedState(ride)
     val moved = Modifier.testTag("trip_pace").clearAndSetSemantics { contentDescription = said }.movedOver({ latest }, side, player)
     Spacer(
         moved.fillMaxWidth().height(high).drawWithCache {
-            val area = PaceArea(side.toPx() + THUMB.toPx() / 2, size.width - THUMB.toPx() / 2, words.high * 1.5f, size.height - words.high / 2f)
-            val runs = TripPace.runs(ride.pace).map { PaceRun(ride.pace, it, axis, area) }
+            val area = PaceArea.of(size.width, size.height, side.toPx(), CHART_THUMB.toPx(), words.high)
+            fun level(cms: Int) = (cms / axis.cms).toFloat()
+            val runs = TripPace.runs(ride.pace).map { run ->
+                ChartBand(run, ride.pace.size, area) { i -> ride.pace[i]!!.let { ChartLevel(level(it.low), level(it.mean), level(it.high)) } }
+            }
             onDrawBehind {
                 sideWords(words, area, rule)
                 for ((from, to) in ride.lost) lost(area.x(from), area.x(to), area.bottom, ink)
-                for (run in runs) {
-                    drawPath(run.shade, ink.path, SHADE)
-                    drawPath(run.line, ink.edge ?: ink.path, style = Stroke(LINE.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                }
+                for (run in runs) band(run, ink)
                 player.scene(ride.replay)?.let { scene ->
-                    val x = area.x(ride.shareOf(scene.tMs))
-                    drawLine(ink.mark, Offset(x, area.top), Offset(x, area.bottom), CURSOR.toPx())
-                    scene.speedCms?.let { drawCircle(ink.mark, DOT.toPx(), Offset(x, area.y(it, axis))) }
+                    cursor(area, area.x(ride.shareOf(scene.tMs)), scene.speedCms?.let { area.y(level(it)) } ?: Float.NaN, ink)
                 }
             }
         },
@@ -65,7 +63,7 @@ internal fun TripPaceChart(ride: TripRide, axis: TripAxis, words: TripPaceWords,
 }
 
 /** A tap, or a finger going sideways, takes the replay to the moment under it. */
-private fun Modifier.movedOver(ride: () -> TripRide, side: Dp, player: TripPlayer): Modifier {
+internal fun Modifier.movedOver(ride: () -> TripRide, side: Dp, player: TripPlayer): Modifier {
     fun PointerInputScope.momentAt(x: Float) = ride().momentOf(((x - side.toPx()) / (size.width - side.toPx())).coerceIn(0f, 1f))
     return pointerInput(player, side) { detectTapGestures { player.moveTo(momentAt(it.x)) } }.pointerInput(player, side) {
         player.heldIn {
@@ -74,28 +72,55 @@ private fun Modifier.movedOver(ride: () -> TripRide, side: Dp, player: TripPlaye
     }
 }
 
-/** Where the lines of the chart are, in pixels. */
-private class PaceArea(val left: Float, val right: Float, val top: Float, val bottom: Float) {
+/** Where the lines of a chart are, in pixels. */
+internal class PaceArea(val left: Float, val right: Float, val top: Float, val bottom: Float) {
     /** From 0, the start of the trip, to 1, its end. */
     fun x(share: Float) = left + (right - left) * share
 
-    fun y(cms: Int, axis: TripAxis) = bottom - (bottom - top) * (cms / axis.cms).toFloat()
+    /** From 0, the lowest line of the chart, to 1, its top one. */
+    fun y(level: Float) = bottom - (bottom - top) * level
+
+    companion object {
+        /** That of a chart [wide] by [high] pixels, with [side] for the words and the button, the bar's [thumb], and words [line] high. */
+        fun of(wide: Float, high: Float, side: Float, thumb: Float, line: Int) = PaceArea(side + thumb / 2, wide - thumb / 2, line * 1.5f, high - line / 2f)
+    }
 }
 
-/** The line and the shade of the pieces [run], which have none missing between them. They go from the edge of the first one to that of the last: a piece alone would be a point. */
-private class PaceRun(pace: List<TripPace?>, run: IntRange, axis: TripAxis, area: PaceArea) {
-    private val pieces = run.map { pace[it]!! }
-    private val xs = (listOf(run.first.toFloat()) + run.map { it + 0.5f } + listOf(run.last + 1f)).map { area.x(it / pace.size) }
-    private val through = listOf(pieces.first()) + pieces + listOf(pieces.last())
-    val line = path(places(axis, area) { it.mean })
-    val shade = path(places(axis, area) { it.high } + places(axis, area) { it.low }.asReversed())
+/** A piece of a chart: its lowest, its mean and its highest, each as a level of [PaceArea.y]. */
+internal class ChartLevel(val low: Float, val mean: Float, val high: Float)
 
-    private fun places(axis: TripAxis, area: PaceArea, speed: (TripPace) -> Int) = xs.zip(through) { x, piece -> Offset(x, area.y(speed(piece), axis)) }
+/** The line and the shade of the pieces [run] of [count], which have none missing between them. They go from the edge of the first one to that of the last: a piece alone would be a point. */
+internal class ChartBand(run: IntRange, count: Int, area: PaceArea, level: (Int) -> ChartLevel) {
+    private val pieces = run.map(level)
+    private val xs = (listOf(run.first.toFloat()) + run.map { it + 0.5f } + listOf(run.last + 1f)).map { area.x(it / count) }
+    private val through = listOf(pieces.first()) + pieces + listOf(pieces.last())
+    val line = path(places(area) { it.mean })
+    val shade = path(places(area) { it.high } + places(area) { it.low }.asReversed())
+
+    private fun places(area: PaceArea, of: (ChartLevel) -> Float) = xs.zip(through) { x, piece -> Offset(x, area.y(of(piece))) }
 
     private fun path(places: List<Offset>) = Path().apply { places.forEachIndexed { i, at -> if (i == 0) moveTo(at.x, at.y) else lineTo(at.x, at.y) } }
 }
 
-private fun DrawScope.sideWords(words: TripPaceWords, area: PaceArea, rule: Color) {
+internal fun DrawScope.band(band: ChartBand, ink: TripInk) {
+    drawPath(band.shade, ink.path, SHADE)
+    drawPath(band.line, ink.edge ?: ink.path, style = Stroke(LINE.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+/** The upright line of the moment that the replay shows, at [x], with a dot on the chart's line when something is known there ([y], NaN when not). */
+internal fun DrawScope.cursor(area: PaceArea, x: Float, y: Float, ink: TripInk) {
+    drawLine(ink.mark, Offset(x, area.top), Offset(x, area.bottom), CURSOR.toPx())
+    if (!y.isNaN()) drawCircle(ink.mark, DOT.toPx(), Offset(x, y))
+}
+
+/** How high a chart with these [words] is. */
+@Composable
+internal fun chartHigh(words: TripPaceWords): Dp = with(LocalDensity.current) { maxOf(LOWEST, words.high.toDp() * LINES) + words.high.toDp() * 2 }
+
+/** The bar's thumb (Material 3), whose middle goes from half of it to half of it before the end of the bar. */
+internal val CHART_THUMB = 4.dp
+
+internal fun DrawScope.sideWords(words: TripPaceWords, area: PaceArea, rule: Color) {
     fun at(word: TextLayoutResult, y: Float) = Offset(area.left - PAD.toPx() - word.size.width, y)
     drawText(words.unit, topLeft = at(words.unit, 0f))
     words.lines.forEachIndexed { i, line ->
@@ -105,7 +130,7 @@ private fun DrawScope.sideWords(words: TripPaceWords, area: PaceArea, rule: Colo
     }
 }
 
-private fun DrawScope.lost(from: Float, to: Float, y: Float, ink: TripInk) {
+internal fun DrawScope.lost(from: Float, to: Float, y: Float, ink: TripInk) {
     val stroke = gapStroke()
     drawLine(ink.gap, Offset(from, y), Offset(to, y), stroke.width, pathEffect = stroke.pathEffect)
 }
@@ -113,9 +138,6 @@ private fun DrawScope.lost(from: Float, to: Float, y: Float, ink: TripInk) {
 /** The chart is at least this high, and as many lines of its words. */
 private val LOWEST = 72.dp
 private const val LINES = 3
-
-/** The bar's thumb (Material 3), whose middle goes from half of it to half of it before the end of the bar. */
-private val THUMB = 4.dp
 
 /** From the words to the lines they are of. */
 private val PAD = 10.dp

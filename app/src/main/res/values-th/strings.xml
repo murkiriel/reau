@@ -1092,6 +1092,7 @@
     <string name="trip_replay_lost">ไม่มี GPS: %1$s</string>
     <string name="trip_replay_times">ความเร็วในการเล่นซ้ำ</string>
     <string name="trip_pace">กราฟความเร็ว สูงสุด %1$s</string>
+    <string name="trip_height_range">Altitude: about %1$s to %2$s</string>
     <string name="trip_few_points">การเดินทางนี้มีจุดน้อยเกินไปที่จะวาด</string>
     <string name="trip_damaged">อ่านบางส่วนของการเดินทางนี้ไม่ได้</string>
     <string name="trip_cut">ตัดเป็นสองเที่ยว</string>
