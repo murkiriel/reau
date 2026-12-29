@@ -74,9 +74,9 @@ internal class TripLens(solid: TripSolid, view: TripView, wide: Float, high: Flo
     }
 }
 
-/** Where each node of [solid] and its foot on the ground are on the screen, and the order its ribs are drawn in, the farthest first. All is set aside once: [seen] fills it again for another view. */
-internal class TripPlot(private val solid: TripSolid) {
-    private val count = solid.nodes.size
+/** Where each of [nodes] (those of a [TripSolid], all or the few) and its foot on the ground are on the screen, and the order its ribs are drawn in, the farthest first. All is set aside once: [seen] fills it again for another view. */
+internal class TripPlot(val nodes: TripNodes) {
+    private val count = nodes.size
     val topX = FloatArray(count)
     val topY = FloatArray(count)
     val footX = FloatArray(count)
@@ -89,7 +89,6 @@ internal class TripPlot(private val solid: TripSolid) {
     private val dot = TripDot()
 
     fun seen(lens: TripLens) {
-        val nodes = solid.nodes
         for (i in 0 until count) {
             lens.project(nodes.east[i], nodes.north[i], nodes.up[i], dot)
             topX[i] = dot.x

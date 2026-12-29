@@ -11,6 +11,9 @@ internal interface TripTake : AutoCloseable {
     fun finish()
 }
 
+/** The file of the video could not be written: another size, or another encoder, would do no better. */
+internal class TripFileFailed(cause: Throwable) : Exception(cause)
+
 /** One encoder of the phone that may make the video; [hardware] when it is one of those that the projection needs. */
 internal interface TripCamera {
     val hardware: Boolean
@@ -74,46 +77,72 @@ internal class TripVideoMaker(
     /**
      * Writes the video in [file] and says whether it did; when it did not, no file is left. What [alive] throws, for one that is not wanted any more, goes out of here. [progress] is told how much is made, in
      * hundredths.
+     *
+     * Each try that fails is followed by the next, but for two things: a video takes long, so no more than [MOST_LATE] tries may fail after pictures were written; and when it is the file that failed, at its end
+     * or before, none follows.
      */
     fun make(file: File, alive: () -> Unit, progress: (Int) -> Unit): Boolean {
-        for (camera in cameras) {
+        var late = 0
+        var end = TripTry.NEXT
+        val left = cameras.iterator()
+        while (end.goesOn && late < MOST_LATE && left.hasNext()) {
+            val camera = left.next()
             if (camera.hardware && projecting()) continue
-            if (made(camera, file, alive, progress)) return true
+            end = made(camera, file, alive, progress)
+            if (end == TripTry.LATE) late++
         }
-        return false
+        return end == TripTry.MADE
     }
 
     @Suppress("TooGenericExceptionCaught") // an encoder fails by many kinds of exception: the next one is tried
-    private fun made(camera: TripCamera, file: File, alive: () -> Unit, progress: (Int) -> Unit): Boolean {
+    private fun made(camera: TripCamera, file: File, alive: () -> Unit, progress: (Int) -> Unit): TripTry {
         var stopped: Throwable? = null
         fun wanted() = runCatching(alive).onFailure { stopped = it }.getOrThrow()
+        val gone = TripGone()
         return try {
-            camera.open(file).use { take -> shootAll(take, camera.hardware, ::wanted, progress) }
+            val whole = camera.open(file).use { take -> shootAll(take, camera.hardware, gone, ::wanted, progress) }
+            if (whole) TripTry.MADE else TripTry.NEXT.also { file.delete() }
         } catch (e: CancellationException) {
             file.delete()
             throw e
+        } catch (ignored: TripFileFailed) {
+            file.delete()
+            TripTry.HOPELESS
         } catch (e: Exception) {
             file.delete()
             if (e === stopped) throw e
-            false
-        }.also { if (!it) file.delete() }
+            when {
+                gone.ending -> TripTry.HOPELESS
+                gone.shot -> TripTry.LATE
+                else -> TripTry.NEXT
+            }
+        }
     }
 
     /** False when it was left for the projection's sake. */
-    private fun shootAll(take: TripTake, hardware: Boolean, wanted: () -> Unit, progress: (Int) -> Unit): Boolean {
+    private fun shootAll(take: TripTake, hardware: Boolean, gone: TripGone, wanted: () -> Unit, progress: (Int) -> Unit): Boolean {
         for (frame in 0 until frames) {
             wanted()
             tempo.await(projecting(), wanted)
             if (hardware && projecting()) return false
             take.shoot(frame)
+            gone.shot = true
             progress(frame * WHOLE / frames)
         }
+        gone.ending = true
         take.finish()
         wanted()
         return true
     }
 
+    /** How far a try went: whether a picture was written, and whether the file was being ended. */
+    private class TripGone(var shot: Boolean = false, var ending: Boolean = false)
+
+    /** How a try ended: [LATE] failed with pictures already written, [HOPELESS] by the file. */
+    private enum class TripTry(val goesOn: Boolean) { MADE(false), NEXT(true), LATE(true), HOPELESS(false) }
+
     private companion object {
         const val WHOLE = 100
+        const val MOST_LATE = 3
     }
 }

@@ -39,7 +39,10 @@ internal class TripPlayer(atMs: Int = 0, times: Int = TIMES[2]) {
         private set
 
     /** A finger has it: it goes nowhere by itself. */
-    private var held = false
+    private var held by mutableStateOf(false)
+
+    /** The moment shown is changing from frame to frame, by the replay or by a finger: the drawing in three dimensions is made the quick way. */
+    val gliding: Boolean get() = playing || held
     private var unsaidMs = 0L
 
     /** How the trip was at the moment shown; null at rest, when the whole of it is drawn as if there were no replay. */

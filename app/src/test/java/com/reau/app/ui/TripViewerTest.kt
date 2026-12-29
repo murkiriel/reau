@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.ui.geometry.Offset
 import com.reau.app.trips.TripKind
 import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripReading
@@ -10,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -88,5 +90,34 @@ class TripViewerTest {
             assertNull(ride.heights)
             assertTrue(ride.rise.isEmpty())
         }
+    }
+
+    @Test
+    fun `it is moving only while the fingers have it, however the gesture ends`() {
+        val viewer = TripViewer()
+        assertFalse(viewer.moving)
+        viewer.moved {
+            viewer.moving = true
+            assertTrue(viewer.moving)
+        }
+        assertFalse(viewer.moving)
+        assertThrows(IllegalStateException::class.java) {
+            viewer.moved {
+                viewer.moving = true
+                error("cut short")
+            }
+        }
+        assertFalse(viewer.moving)
+    }
+
+    @Test
+    fun `the four corners of a piece of curtain are known to go with the clock or against it`() {
+        val footA = Offset(10f, 100f)
+        val a = Offset(10f, 40f)
+        val b = Offset(30f, 50f)
+        val footB = Offset(30f, 110f)
+        assertTrue(goesClockwise(footA, a, b, footB))
+        assertFalse("seen from the other side", goesClockwise(footB, b, a, footA))
+        assertFalse("and going the other way on the screen", goesClockwise(Offset(30f, 100f), Offset(30f, 40f), Offset(10f, 50f), Offset(10f, 110f)))
     }
 }

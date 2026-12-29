@@ -12,10 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -48,9 +50,10 @@ internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPl
     val ink = tripInk()
     Spacer(
         Modifier.fillMaxWidth().height(high).clipToBounds().testTag("trip_solid").clearAndSetSemantics { contentDescription = said }
-            .turnedBy(viewer).drawWithCache {
-                val plot = TripPlot(solid)
-                val pen = SolidPen(ink, plot, ride)
+            // Kept as a picture of its own: the page scrolls over it without the path being drawn again.
+            .turnedBy(viewer).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
+                val whole = SolidPen(ink, TripPlot(solid.nodes))
+                val light = if (solid.few === solid.nodes) whole else SolidPen(ink, TripPlot(solid.few))
                 val dot = TripDot()
                 var lens: TripLens? = null
                 // Not read here: what is read out of the drawing makes all of this again at each move of a finger.
@@ -62,9 +65,11 @@ internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPl
                         val view = viewer.view
                         seen = view
                         now = TripLens(solid, view, size.width, size.height, MARGIN.toPx())
-                        plot.seen(now)
                         lens = now
                     }
+                    val quick = viewer.moving || player.gliding
+                    val pen = if (quick) light else whole
+                    pen.seen(now)
                     val bike = player.scene(ride.replay)?.let { scene ->
                         SolidBike(scene.tMs, scene.stretch != TripStretch.LOST).also {
                             val up = solid.up(ride.heights?.at(scene.tMs) ?: Float.NaN)
@@ -72,8 +77,9 @@ internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPl
                             now.project(solid.east(scene.place), solid.north(scene.place), 0f, it.foot)
                         }
                     }
-                    with(pen) { path(bike) }
-                    val last = solid.nodes.size - 1
+                    with(pen) { path(bike, quick) }
+                    val plot = pen.plot
+                    val last = plot.nodes.size - 1
                     tripMarks(Offset(plot.topX[0], plot.topY[0]), Offset(plot.topX[last], plot.topY[last]), ink, arrived)
                     for (sign in signs) {
                         val place = ride.land.shape.placeOf(sign)
@@ -89,10 +95,21 @@ internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPl
     )
 }
 
-/** What draws the ground, the curtain and the line, with what it needs made once: a frame of the replay makes nothing of them again. */
-private class SolidPen(private val ink: TripInk, private val plot: TripPlot, ride: TripRide) {
-    private val nodes = ride.land.solid!!.nodes
+/**
+ * What draws the ground, the curtain and the line, with what it needs made once: a frame of the replay makes nothing of them again.
+ *
+ * While the drawing is moving (a finger on it or on the replay, or the replay playing) it is drawn the quick way: what costs a slow phone most are the curtains, one path for each piece, and the round ends of
+ * the lines. All the curtains of a strength are then one path, under all the lines, and the lines end square. At rest it is drawn piece by piece again.
+ */
+private class SolidPen(private val ink: TripInk, val plot: TripPlot) {
+    private val nodes = plot.nodes
+    private var placed: TripLens? = null
     private val curtain = Path()
+    private val curtainAhead = Path()
+    private var quick = false
+
+    /** Of the quick way: the curtains are being put together, and no line is drawn yet. */
+    private var curtains = false
     private var dashes: PathEffect? = null
 
     // Faint by being mixed with the ground and not by being seen through: where the round ends of two pieces overlap, that would show as beads.
@@ -101,13 +118,36 @@ private class SolidPen(private val ink: TripInk, private val plot: TripPlot, rid
     private val faintEdge = ink.edge?.let { lerp(ink.ground, it, FAINT) }
     private val faintGap = lerp(ink.ground, ink.gap, FAINT)
 
+    /** Puts its nodes where [lens] sees them; once for each lens. */
+    fun seen(lens: TripLens) {
+        if (placed === lens) return
+        placed = lens
+        plot.seen(lens)
+    }
+
     /** The shadow of the whole path on the ground first, and then each piece of it from the farthest to the nearest. */
-    fun DrawScope.path(bike: SolidBike?) {
+    fun DrawScope.path(bike: SolidBike?, quick: Boolean) {
+        this@SolidPen.quick = quick
         for (i in plot.order) {
             if (nodes.ribs[i] == TripRib.GAP) continue
             val from = Offset(plot.footX[i], plot.footY[i])
-            drawLine(shadow, from, Offset(plot.footX[i + 1], plot.footY[i + 1]), SHADOW.toPx(), StrokeCap.Round)
+            drawLine(shadow, from, Offset(plot.footX[i + 1], plot.footY[i + 1]), SHADOW.toPx(), end())
         }
+        if (quick) {
+            curtain.rewind()
+            curtainAhead.rewind()
+            curtains = true
+            ribs(bike)
+            curtains = false
+            drawPath(curtainAhead, ink.path, CURTAIN_AHEAD)
+            drawPath(curtain, ink.path, CURTAIN)
+        }
+        ribs(bike)
+    }
+
+    private fun end() = if (quick) StrokeCap.Square else StrokeCap.Round
+
+    private fun DrawScope.ribs(bike: SolidBike?) {
         for (i in plot.order) {
             val from = nodes.times[i]
             val to = nodes.times[i + 1]
@@ -130,7 +170,7 @@ private class SolidPen(private val ink: TripInk, private val plot: TripPlot, rid
             TripRib.RAISED -> raised(a, b, Offset(plot.topX[i], plot.topY[i]), Offset(plot.topX[i + 1], plot.topY[i + 1]), ahead)
             TripRib.FLAT -> line(a, b, ahead, FLAT)
             TripRib.CUT -> Unit
-            TripRib.GAP -> {
+            TripRib.GAP -> if (!curtains) {
                 val effect = dashes ?: PathEffect.dashPathEffect(floatArrayOf(DASH.toPx(), DASH.toPx())).also { dashes = it }
                 drawLine(if (ahead) faintGap else ink.gap, a, b, FLAT.toPx(), pathEffect = effect)
             }
@@ -149,24 +189,40 @@ private class SolidPen(private val ink: TripInk, private val plot: TripPlot, rid
     }
 
     private fun DrawScope.raised(footA: Offset, footB: Offset, a: Offset, b: Offset, ahead: Boolean) {
-        curtain.rewind()
-        curtain.moveTo(footA.x, footA.y)
-        curtain.lineTo(a.x, a.y)
-        curtain.lineTo(b.x, b.y)
-        curtain.lineTo(footB.x, footB.y)
-        curtain.close()
-        drawPath(curtain, ink.path, if (ahead) CURTAIN_AHEAD else CURTAIN)
+        if (!quick) {
+            curtain.rewind()
+            curtain.add(footA, a, b, footB)
+            drawPath(curtain, ink.path, if (ahead) CURTAIN_AHEAD else CURTAIN)
+        } else if (curtains) {
+            // All the same way round: in one path, two that went opposite ways would leave a hole where they are over one another.
+            val into = if (ahead) curtainAhead else curtain
+            if (goesClockwise(footA, a, b, footB)) into.add(footA, a, b, footB) else into.add(footB, b, a, footA)
+        }
         line(a, b, ahead, PATH)
+    }
+
+    private fun Path.add(first: Offset, second: Offset, third: Offset, fourth: Offset) {
+        moveTo(first.x, first.y)
+        lineTo(second.x, second.y)
+        lineTo(third.x, third.y)
+        lineTo(fourth.x, fourth.y)
+        close()
     }
 
     /** A piece of the line as the flat drawing has it: with its edge where the theme asks for one, and of what is ahead the edge alone there. */
     private fun DrawScope.line(a: Offset, b: Offset, ahead: Boolean, wide: Dp) {
+        if (curtains) return
         val edge = if (ahead) faintEdge else ink.edge
         // The edge under the line ends flat: round, that of each piece would be a ring over the end of the one before, and the line a string of beads.
-        edge?.let { drawLine(it, a, b, (wide + EDGE * 2).toPx(), if (ahead) StrokeCap.Round else StrokeCap.Butt) }
-        if (edge == null || !ahead) drawLine(if (ahead) faintPath else ink.path, a, b, wide.toPx(), StrokeCap.Round)
+        edge?.let { drawLine(it, a, b, (wide + EDGE * 2).toPx(), if (ahead) end() else StrokeCap.Butt) }
+        if (edge == null || !ahead) drawLine(if (ahead) faintPath else ink.path, a, b, wide.toPx(), end())
     }
 }
+
+/** Whether the four corners of a piece of curtain, one after the other, go with the clock on the screen. */
+internal fun goesClockwise(first: Offset, second: Offset, third: Offset, fourth: Offset): Boolean =
+    // Twice the area of the four-sided figure, by its diagonals: on a screen, where y goes down, more than 0 is with the clock.
+    (third.x - first.x) * (fourth.y - second.y) - (fourth.x - second.x) * (third.y - first.y) >= 0
 
 /** One finger that goes sideways turns the drawing, two bring it near and move it; nothing is held when they are gone, however they went. */
 private fun Modifier.turnedBy(viewer: TripViewer): Modifier = pointerInput(viewer) {
@@ -174,16 +230,20 @@ private fun Modifier.turnedBy(viewer: TripViewer): Modifier = pointerInput(viewe
         awaitFirstDown(requireUnconsumed = false)
         var grip = TripGrip.UNDECIDED
         var way = Offset.Zero
-        while (true) {
-            val event = awaitPointerEvent()
-            val fingers = event.changes.count { it.pressed }
-            if (fingers == 0) break
-            val pan = event.calculatePan()
-            way += pan
-            grip = grip.next(fingers, way.x, way.y, viewConfiguration.touchSlop, event.changes.any { it.isConsumed })
-            if (grip == TripGrip.TURN) viewer.view = viewer.view.turned(pan.x.toDp().value, pan.y.toDp().value)
-            if (grip == TripGrip.PINCH) viewer.view = viewer.view.pinched(event.calculateZoom(), pan.x / size.width, pan.y / size.height)
-            if (grip == TripGrip.TURN || grip == TripGrip.PINCH) event.changes.forEach { it.consume() }
+        viewer.moved {
+            while (true) {
+                val event = awaitPointerEvent()
+                val fingers = event.changes.count { it.pressed }
+                if (fingers == 0) break
+                val pan = event.calculatePan()
+                way += pan
+                grip = grip.next(fingers, way.x, way.y, viewConfiguration.touchSlop, event.changes.any { it.isConsumed })
+                val holds = grip == TripGrip.TURN || grip == TripGrip.PINCH
+                if (holds) viewer.moving = true
+                if (grip == TripGrip.TURN) viewer.view = viewer.view.turned(pan.x.toDp().value, pan.y.toDp().value)
+                if (grip == TripGrip.PINCH) viewer.view = viewer.view.pinched(event.calculateZoom(), pan.x / size.width, pan.y / size.height)
+                if (holds) event.changes.forEach { it.consume() }
+            }
         }
     }
 }

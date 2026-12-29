@@ -17,15 +17,20 @@ import java.io.File
  *
  * Only proved on a phone: the tests on the computer have no encoder.
  */
-internal class TripEncoder private constructor(private val name: String, override val hardware: Boolean, private val draw: (Canvas, Int) -> Unit) : TripCamera {
+internal class TripEncoder private constructor(private val pick: TripPick, private val draw: (Canvas, Int) -> Unit) : TripCamera {
+    override val hardware: Boolean get() = pick.hardware
+
     override fun open(file: File): TripTake {
-        val codec = MediaCodec.createByCodecName(name)
+        val codec = MediaCodec.createByCodecName(pick.name)
         var surface: Surface? = null
         return runCatching {
-            codec.configure(format(), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            codec.configure(format(pick), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             val input = codec.createInputSurface().also { surface = it }
             codec.start()
-            Take(codec, input, MediaMuxer(file.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4))
+            val muxer = writing { MediaMuxer(file.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4) }
+            // A picture that lies in the file, its top to the left: a player turns it a quarter the way of the clock.
+            muxer.setOrientationHint(pick.size.hint)
+            Take(codec, input, muxer)
         }.onFailure {
             codec.release()
             surface?.release()
@@ -42,6 +47,7 @@ internal class TripEncoder private constructor(private val name: String, overrid
         override fun shoot(frame: Int) {
             val canvas = surface.lockHardwareCanvas()
             try {
+                stand(canvas)
                 draw(canvas, frame)
             } finally {
                 surface.unlockCanvasAndPost(canvas)
@@ -49,6 +55,14 @@ internal class TripEncoder private constructor(private val name: String, overrid
             posted++
             // With the encoder behind, it is waited for a little, so that pictures do not pile up.
             drain(if (posted - written > BEHIND) WAIT_US else 0)
+        }
+
+        /** Has [draw] paint the standing picture of [WIDE] by [HIGH], whatever the size and the side of what the encoder takes. */
+        private fun stand(canvas: Canvas) {
+            val stand = pick.size.stand(WIDE)
+            canvas.translate(0f, stand.down)
+            canvas.rotate(stand.turn)
+            canvas.scale(stand.scale, stand.scale)
         }
 
         override fun finish() {
@@ -84,7 +98,8 @@ internal class TripEncoder private constructor(private val name: String, overrid
             val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
             if (info.size > 0 && !config) {
                 info.presentationTimeUs = written * US_PER_S / TripReel.FPS
-                muxer.writeSampleData(track, checkNotNull(codec.getOutputBuffer(out)), info)
+                val picture = checkNotNull(codec.getOutputBuffer(out))
+                writing { muxer.writeSampleData(track, picture, info) }
                 written++
             }
             ended = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
@@ -103,7 +118,6 @@ internal class TripEncoder private constructor(private val name: String, overrid
         const val WIDE = 720
         const val HIGH = 1_280
         private const val MIME = MediaFormat.MIMETYPE_VIDEO_AVC
-        private const val BITRATE = 4_000_000
         private const val KEY_INTERVAL_S = 1
         private const val US_PER_S = 1_000_000L
         private const val WAIT_US = 20_000L
@@ -114,13 +128,16 @@ internal class TripEncoder private constructor(private val name: String, overrid
         /** Android's `KEY_PRIORITY` for what may wait. */
         private const val NOT_REAL_TIME = 1
 
-        private fun format() = MediaFormat.createVideoFormat(MIME, WIDE, HIGH).apply {
+        private fun format(pick: TripPick) = MediaFormat.createVideoFormat(MIME, pick.size.wide, pick.size.high).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-            setInteger(MediaFormat.KEY_BIT_RATE, BITRATE)
+            setInteger(MediaFormat.KEY_BIT_RATE, pick.bitrate)
             setInteger(MediaFormat.KEY_FRAME_RATE, TripReel.FPS)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, KEY_INTERVAL_S)
             setInteger(MediaFormat.KEY_PRIORITY, NOT_REAL_TIME)
         }
+
+        /** What [block] does to the file: what fails there would fail in any size, by any encoder ([TripFileFailed]). */
+        private fun <T> writing(block: () -> T): T = runCatching(block).getOrElse { throw TripFileFailed(it) }
 
         /** Has the thread that calls it give way to what matters now; gives what puts it back. */
         fun behind(): () -> Unit {
@@ -130,12 +147,18 @@ internal class TripEncoder private constructor(private val name: String, overrid
             return { Process.setThreadPriority(tid, was) }
         }
 
-        /** The phone's encoders that take a picture of this size standing, the hardware ones first. */
-        fun cameras(draw: (Canvas, Int) -> Unit): List<TripCamera> = runCatching {
-            MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { info ->
-                info.isEncoder && info.supportedTypes.any { it.equals(MIME, ignoreCase = true) } &&
-                    info.getCapabilitiesForType(MIME).videoCapabilities?.isSizeSupported(WIDE, HIGH) == true
-            }.map { TripEncoder(it.name, it.isHardwareAccelerated && !it.isSoftwareOnly, draw) }.sortedByDescending { it.hardware }
+        /** The phone's encoders, each with the sizes that it takes, in the order that they are to be tried ([tripPicks]); [only] leaves sizes out, for the test on a phone. */
+        fun cameras(draw: (Canvas, Int) -> Unit, only: (TripSize) -> Boolean = { true }): List<TripCamera> = runCatching {
+            val codecs = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { it.isEncoder }.mapNotNull(::codecOf)
+            tripPicks(codecs).filter { only(it.size) }.map { TripEncoder(it, draw) }
         }.getOrDefault(emptyList())
+
+        /** Null when [info] is no H.264 encoder, or says nothing of its pictures. */
+        private fun codecOf(info: MediaCodecInfo): TripCodec? {
+            val mime = info.supportedTypes.firstOrNull { it.equals(MIME, ignoreCase = true) } ?: return null
+            val video = runCatching { info.getCapabilitiesForType(mime).videoCapabilities }.getOrNull() ?: return null
+            val rates = video.bitrateRange
+            return TripCodec(info.name, info.isHardwareAccelerated && !info.isSoftwareOnly, video::isSizeSupported, rates.lower..rates.upper)
+        }
     }
 }

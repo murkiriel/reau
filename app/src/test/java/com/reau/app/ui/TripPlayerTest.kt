@@ -114,6 +114,21 @@ class TripPlayerTest {
     }
 
     @Test
+    fun `it glides while it plays and while a finger has it, and not at rest`() {
+        val replay = replay(100)
+        val player = TripPlayer()
+        assertFalse(player.gliding)
+        player.toggle(replay)
+        assertTrue(player.gliding)
+        player.pause()
+        assertFalse(player.gliding)
+        player.hold(20_000)
+        assertTrue("paused, but the finger takes it along", player.gliding)
+        player.release()
+        assertFalse(player.gliding)
+    }
+
+    @Test
     fun `a screen reader takes it ten seconds at a time, as its words say, and no further than the trip goes`() {
         val steps = listOf(1, 1, 1, -1, -1, -1, -1).map {
             player.step(replay, it * TripPlayer.STEP_MS)

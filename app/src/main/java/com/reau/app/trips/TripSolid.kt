@@ -38,6 +38,8 @@ internal class TripSolid private constructor(
     /** The height of the ground of the drawing, in metres of altitude. */
     private val ground: Float,
     private val middle: TripPlace,
+    /** About [MOVING_NODES] of the [nodes] at the most (more when the way has many gaps), or all of them when there are no more: what is drawn while the drawing moves. */
+    val few: TripNodes,
 ) {
     /** The farthest a node is from the middle, over the ground, and the highest one over it; neither is 0. */
     val radius: Float = max((0 until nodes.size).maxOf { hypot(nodes.east[it], nodes.north[it]) }, LEAST_RADIUS_M)
@@ -56,6 +58,12 @@ internal class TripSolid private constructor(
     companion object {
         /** More than the eye tells apart on a phone, and few enough to be drawn again at each frame. */
         const val MOST_NODES = 700
+
+        /**
+         * As many as a slow phone draws some thirty times a second, while a finger turns the drawing. It is about so many when there are gaps: the nodes at each side of a gap or a cut stay, however coarse the rest
+         * is made.
+         */
+        const val MOVING_NODES = 160
 
         /** The road is made taller until its relief is about this part of the drawing's size, never more than [MOST_TALLER] times. */
         private const val RELIEF_PART = 0.15
@@ -84,7 +92,8 @@ internal class TripSolid private constructor(
             val ground = heights.low - relief * GROUND_PART
             val middle = TripPlace(shape.wide / 2, shape.high / 2)
             val whole = nodesOf(read, TripUnder(shape, middle, cuts), heights) { (it - ground) * taller }
-            return TripSolid(reduced(whole, size), taller, ground, middle)
+            val nodes = reduced(whole, size, MOST_NODES)
+            return TripSolid(nodes, taller, ground, middle, if (nodes.size > MOVING_NODES) reduced(nodes, size, MOVING_NODES) else nodes)
         }
 
         private fun nodesOf(read: List<TripPoint>, under: TripUnder, heights: TripHeights, upOf: (Float) -> Float): TripNodes {
@@ -110,8 +119,11 @@ internal class TripSolid private constructor(
             return TripNodes(east, north, up, IntArray(read.size) { read[it].tMs }, ribs)
         }
 
-        /** [whole] with only the nodes that are to be seen (Douglas and Peucker's way, as in [TripShape], with the height in it). Where the way of drawing changes, the node stays. */
-        private fun reduced(whole: TripNodes, size: Double): TripNodes {
+        /**
+         * [whole] with only the nodes that are to be seen (Douglas and Peucker's way, as in [TripShape], with the height in it), coarser until there are no more than [most] of them. Where the way of drawing changes,
+         * the node stays.
+         */
+        private fun reduced(whole: TripNodes, size: Double, most: Int): TripNodes {
             var kept = IntArray(whole.size) { it }
             var off = size / OFF_PART
             var long = size / LONG_PART
@@ -119,7 +131,7 @@ internal class TripSolid private constructor(
                 kept = simplified(whole, kept, TripCoarse(off.toFloat(), long.toFloat()))
                 off *= 2
                 long *= 2
-            } while (kept.size > MOST_NODES && off < size)
+            } while (kept.size > most && off < size)
             return TripNodes(
                 FloatArray(kept.size) { whole.east[kept[it]] }, FloatArray(kept.size) { whole.north[kept[it]] }, FloatArray(kept.size) { whole.up[kept[it]] },
                 IntArray(kept.size) { whole.times[kept[it]] }, Array(kept.size - 1) { whole.ribs[kept[it]] },
