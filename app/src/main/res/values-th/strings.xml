@@ -1597,6 +1597,8 @@
     <string name="brand_instagram_none">ไม่พบแอปสำหรับเปิด Instagram</string>
     <string name="trial_aa_high_res_title">Android Auto ความละเอียดสูง (ทดลอง)</string>
     <string name="trial_aa_high_res_sub">ภาพจาก Android Auto คมชัดขึ้น โดยหน้าปัดยังได้รับขนาดเท่าเดิม มีผลในเซสชัน Android Auto ครั้งถัดไป</string>
+    <string name="trial_fps_8_title">8 fps แทน 6 (ทดลอง)</string>
+    <string name="trial_fps_8_sub">ทุกส่วนที่ทำงานที่ 6 fps จะเพิ่มเป็น 8 ได้แก่ โปรไฟล์ A ของอัตราเฟรม REau เมนูแอป แอปอื่น ๆ และวอลเปเปอร์ ไอคอนน้ำมันสำรองบนหน้าปัดอาจกะพริบ</string>
     <string name="trial_test_dash_title">หน้าปัดทดสอบบนโทรศัพท์อีกเครื่อง (ทดลอง)</string>
     <string name="trial_test_dash_sub">ใช้ทดสอบ REau โดยไม่มีรถ ปิดไว้เมื่อขับขี่</string>
     <string name="trial_test_dash_info">REau จะรับโทรศัพท์ทดสอบที่เปิดฮอตสปอตของตัวเองเป็นหน้าปัด โดยใช้ชื่อและรหัสผ่านเดียวกับเครือข่ายของหน้าปัดที่บันทึกไว้ หากยังไม่มีหน้าปัดที่บันทึกไว้ ใช้ชื่อที่ขึ้นต้นด้วย RE_ และรหัสผ่านที่ REau ใช้กับหน้าปัดก็พอ คำสั่งและภาพจะส่งไปยังที่อยู่ของโทรศัพท์เครื่องนั้น และไม่มีอะไรเปลี่ยนในเครือข่ายของรถ มีผลตั้งแต่การเชื่อมต่อกับหน้าปัดครั้งถัดไป</string>

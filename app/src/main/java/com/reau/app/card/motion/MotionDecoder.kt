@@ -2,6 +2,8 @@ package com.reau.app.card.motion
 
 import android.graphics.Bitmap
 import com.reau.app.dash.DashConfig
+import com.reau.app.dash.DashTrial
+import com.reau.app.dash.DashTrials
 import java.io.File
 
 /**
@@ -16,6 +18,12 @@ object MotionLimits {
     /** The longest excerpt kept of a video. */
     const val MAX_MS = 60_000L
     const val MAX_FRAMES = (MAX_MS / FRAME_MS).toInt()
+
+    /** The least step of now: [FRAME_MS], or 125 ms (8 pictures a second) while the Dev build's trial [DashTrial.FPS_8] is on. */
+    val leastMs: Int get() = if (DashTrials.on(DashTrial.FPS_8)) 1000 / DashConfig.TRIAL_FULL_FPS else FRAME_MS
+
+    /** The most pictures of a pack whose step is [frameMs]: [MAX_FRAMES], or a whole minute of a quicker one. */
+    fun maxFrames(frameMs: Int): Int = (MAX_MS / minOf(frameMs, FRAME_MS)).toInt()
 
     /** The step of the packs made before, at 12 pictures a second: they are on riders' phones and must go on opening. */
     private const val EARLIER_FRAME_MS = 1000 / 12

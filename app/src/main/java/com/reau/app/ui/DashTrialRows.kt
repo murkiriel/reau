@@ -28,6 +28,7 @@ private fun DashTrialSwitch(trial: DashTrial, s: REauSettings, change: (REauSett
         DashTrial.SIGNAL_STEPS -> R.string.trial_signal_steps_title to R.string.trial_signal_steps_sub
         DashTrial.ROUTE_PLACE -> R.string.trial_route_place_title to R.string.trial_route_place_sub
         DashTrial.AA_HIGH_RES -> R.string.trial_aa_high_res_title to R.string.trial_aa_high_res_sub
+        DashTrial.FPS_8 -> R.string.trial_fps_8_title to R.string.trial_fps_8_sub
         DashTrial.TEST_DASH -> R.string.trial_test_dash_title to R.string.trial_test_dash_sub
     }
     val info = if (trial == DashTrial.TEST_DASH) R.string.trial_test_dash_info else R.string.trial_info

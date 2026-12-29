@@ -1664,6 +1664,8 @@
     <string name="brand_instagram_none">No se encontró ninguna app para abrir Instagram.</string>
     <string name="trial_aa_high_res_title">Android Auto en alta resolución (experimental)</string>
     <string name="trial_aa_high_res_sub">Una imagen más nítida de Android Auto; el panel recibe el mismo tamaño. Se aplica en la próxima sesión de Android Auto.</string>
+    <string name="trial_fps_8_title">8 fps en lugar de 6 (experimental)</string>
+    <string name="trial_fps_8_sub">Todo lo que va a 6 fps pasa a 8: el perfil A del ritmo REau, el menú de apps, las otras apps y el wallpaper. El icono de la reserva puede parpadear en el tablero.</string>
     <string name="trial_test_dash_title">Panel de prueba en otro teléfono (experimental)</string>
     <string name="trial_test_dash_sub">Para probar REau sin la moto. Déjalo apagado para rodar.</string>
     <string name="trial_test_dash_info">REau acepta como panel un teléfono de prueba que creó su propio punto de acceso, con el mismo nombre y la misma contraseña que la red del panel guardado; sin panel guardado, basta con que el nombre empiece por RE_ y la contraseña sea la que REau usa para el panel. Los comandos y la imagen van a la dirección de ese teléfono, y en la red de la moto no cambia nada. Vale desde la próxima conexión con el panel.</string>

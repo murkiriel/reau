@@ -1616,6 +1616,8 @@
     <string name="brand_instagram_none">Tidak ada aplikasi untuk membuka Instagram.</string>
     <string name="trial_aa_high_res_title">Android Auto resolusi tinggi (eksperimental)</string>
     <string name="trial_aa_high_res_sub">Gambar Android Auto lebih tajam, sedangkan dasbor menerima ukuran yang sama. Berlaku pada sesi Android Auto berikutnya.</string>
+    <string name="trial_fps_8_title">8 fps menggantikan 6 (eksperimental)</string>
+    <string name="trial_fps_8_sub">Semua yang berjalan di 6 fps naik ke 8: profil A pada laju REau, menu aplikasi, aplikasi lain, dan wallpaper. Ikon cadangan bahan bakar bisa berkedip di dasbor.</string>
     <string name="trial_test_dash_title">Dasbor uji di ponsel lain (eksperimental)</string>
     <string name="trial_test_dash_sub">Untuk menguji REau tanpa motor. Biarkan mati saat berkendara.</string>
     <string name="trial_test_dash_info">REau menerima ponsel uji yang membuat hotspot sendiri sebagai dasbor, dengan nama dan kata sandi yang sama seperti jaringan dasbor yang tersimpan; jika belum ada dasbor tersimpan, cukup nama yang diawali RE_ dan kata sandi yang dipakai REau untuk dasbor. Perintah dan gambar dikirim ke alamat ponsel itu, dan di jaringan motor tidak ada yang berubah. Berlaku mulai koneksi berikutnya ke dasbor.</string>

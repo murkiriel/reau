@@ -33,8 +33,8 @@ enum class VideoPace(val fullFps: Int, val reducedFps: Int) {
     /** The pace on the light screens of Android Auto, the ones that are not the navigation's: 6 in both paces ([com.reau.app.stream.LightScreen]). */
     val lightScreenFps: Int get() = DashConfig.LIGHT_SCREEN_FPS
 
-    /** The ride log's line when the rider picks this pace, e.g. "video pace: REAU (A 6 fps / B 4 fps)". */
-    fun logLine(): String = "video pace: $name (A $fullFps fps / B $reducedFps fps)"
+    /** The ride log's line when the rider picks this pace, e.g. "video pace: REAU (A 6 fps / B 4 fps)"; [full] is A's pace in force ([REauSettings.fpsCeiling]). */
+    fun logLine(full: Int = fullFps): String = "video pace: $name (A $full fps / B $reducedFps fps)"
 }
 
 /**

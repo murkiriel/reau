@@ -61,7 +61,7 @@ class NativeKeyframeCapTest {
     @Test
     fun `the trial's switch is gone and what was stored for it is ignored`() {
         assertFalse(DashTrial.entries.any { it.key == "trial_light_keyframes" })
-        assertEquals(8, DashTrial.entries.size)
+        assertEquals(9, DashTrial.entries.size)
         val stored = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putBoolean("trial_light_keyframes", true).putBoolean("trial_video_numbers", true).apply() }
         assertEquals(setOf(DashTrial.VIDEO_NUMBERS), SettingsStore(stored, debugBuild = true).load().dashTrials.on)
     }

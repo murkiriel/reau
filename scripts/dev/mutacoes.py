@@ -2261,7 +2261,7 @@ MUTATIONS = [
     ("Comportamento 11/11 Vídeo: o intervalo de quadro-chave do dono não chega ao laço", MAIN + "stream/VideoLoop.kt",
      "            keyframeSec = rider.keyframeSec,\n", "", ["VideoLoopSettingsTest"]),
     ("Comportamento 11/11 Vídeo: o ritmo da tela leve não chega ao laço", MAIN + "stream/VideoLoop.kt",
-     "            lightScreenFps = REauSettings.lightScreenFps(rider.videoPace),\n", "", ["VideoLoopSettingsTest"]),
+     "            lightScreenFps = maxOf(REauSettings.lightScreenFps(rider.videoPace), rider.topFps()),\n", "", ["VideoLoopSettingsTest"]),
     # (The three of BandChoice.kt that were here left with the 2.4 GHz switch on 15/11/2026.)
     ("Comportamento 11/11 Pareamento: o nome digitado é gravado mesmo sem mudar", MAIN + "MainActivity.kt",
      "    if (typed.ssid != pairingStore.ssid) pairingStore.ssid = typed.ssid\n", "    pairingStore.ssid = typed.ssid\n", ["SavePairingTest"]),
@@ -6156,9 +6156,9 @@ MUTATIONS += [
     ("P32G governador: o laço não tem o B na linha do rótulo", MAIN + "stream/StreamGovernor.kt",
      "navTier == QualityTier.REDUCED -> PaceBitrateLog.Kind.B", "navTier == QualityTier.REDUCED -> PaceBitrateLog.Kind.A", ["PaceGovernorTest"]),
     ("P32G telas leves: o ritmo passa dos 6 fps", MAIN + "stream/LightScreen.kt",
-     "minOf(light, DashConfig.PROFILE_FULL_FPS)", "light", ["LightScreenTest", "PaceGovernorTest"]),
+     "minOf(light, top)", "light", ["LightScreenTest", "PaceGovernorTest"]),
     ("P32G telas leves: o teto é de 8 fps", MAIN + "stream/LightScreen.kt",
-     "minOf(light, DashConfig.PROFILE_FULL_FPS)", "minOf(light, DashConfig.PROFILE_FULL_FPS + 2)", ["LightScreenTest", "PaceGovernorTest"]),
+     "minOf(light, top)", "minOf(light, top + 2)", ["LightScreenTest", "PaceGovernorTest"]),
     ("P32G constantes: o perfil A passa a 8 fps", MAIN + "dash/DashConfig.kt",
      "const val PROFILE_FULL_FPS = 6", "const val PROFILE_FULL_FPS = 8", ["FixedProfilesTest", "FixedVideoStoreTest"]),
     ("P32G constantes: o perfil A volta a 4 fps", MAIN + "dash/DashConfig.kt",
@@ -6177,8 +6177,8 @@ MUTATIONS += [
      "fun macroblocks(frame: FrameSize): Int = (frame.width + MB - 1) / MB * ((frame.height + MB - 1) / MB)", "fun macroblocks(frame: FrameSize): Int = frame.width / MB * (frame.height / MB)", ["PictureSizeTest"]),
     ("P32G carga: a carga ignora o ritmo", MAIN + "dash/DashConfig.kt",
      "fun loadMbPerSec(fps: Int, frame: FrameSize): Int = fps * macroblocks(frame)", "fun loadMbPerSec(fps: Int, frame: FrameSize): Int = macroblocks(frame)", ["PictureSizeTest"]),
-    ('P32G ajustes: o sanitized deixa o ritmo guardado valer', 'app/src/main/java/com/reau/app/settings/REauSettings.kt', '            fpsCeiling = videoProfiles().fullFps,\n', '            fpsCeiling = fpsCeiling,\n', ['FixedVideoStoreTest', 'FixedProfilesTest', 'VideoPaceSettingsTest']),
-    ('P32G ajustes: o sanitized deixa o teto guardado valer', 'app/src/main/java/com/reau/app/settings/REauSettings.kt', '            streamBitrateBps = videoProfiles().fullBps,\n', '            streamBitrateBps = streamBitrateBps,\n', ['FixedVideoStoreTest', 'FixedProfilesTest']),
+    ('P32G ajustes: o sanitized deixa o ritmo guardado valer', 'app/src/main/java/com/reau/app/settings/REauSettings.kt', '            fpsCeiling = videoProfiles(debugBuild).fullFps,\n', '            fpsCeiling = fpsCeiling,\n', ['FixedVideoStoreTest', 'FixedProfilesTest', 'VideoPaceSettingsTest']),
+    ('P32G ajustes: o sanitized deixa o teto guardado valer', 'app/src/main/java/com/reau/app/settings/REauSettings.kt', '            streamBitrateBps = videoProfiles(debugBuild).fullBps,\n', '            streamBitrateBps = streamBitrateBps,\n', ['FixedVideoStoreTest', 'FixedProfilesTest']),
     ("P32G ajustes: o sanitized deixa a imagem guardada valer", MAIN + "settings/REauSettings.kt",
      "            videoFrame = DashConfig.VIDEO_FRAME.id,\n", "            videoFrame = videoFrame,\n", ["FixedVideoStoreTest", "PictureSizeTest"]),
     ("P32G ajustes: o ajuste vê sempre o quadro de 528x304", MAIN + "settings/REauSettings.kt",
@@ -6319,8 +6319,8 @@ MUTATIONS += [
     ("P32T ritmo: o ritmo do teste é ignorado e o perfil manda", MAIN + "stream/StreamGovernor.kt",
      "val fps: Int get() = testFps ?: if (lightOn)", "val fps: Int get() = if (lightOn)", ["FpsTestCardGovernorTest"]),
     ("P32T ritmo: a tela leve vence o ritmo do teste", MAIN + "stream/StreamGovernor.kt",
-     "val fps: Int get() = testFps ?: if (lightOn) LightScreen.fps(lightScreenFps) else profileFps",
-     "val fps: Int get() = if (lightOn) LightScreen.fps(lightScreenFps) else testFps ?: profileFps", ["FpsTestCardGovernorTest"]),
+     "val fps: Int get() = testFps ?: if (lightOn) LightScreen.fps(lightScreenFps, topFps) else profileFps",
+     "val fps: Int get() = if (lightOn) LightScreen.fps(lightScreenFps, topFps) else testFps ?: profileFps", ["FpsTestCardGovernorTest"]),
     ("P32T ritmo: o ritmo do teste acima do codificador não alonga o intervalo do quadro-chave", MAIN + "stream/StreamGovernor.kt",
      "else encoderFps, testFps ?: 0)", "else encoderFps, 0)", ["FpsTestCardGovernorTest"]),
     ("P32T ritmo: o teste volta ao ritmo do perfil sem pedir o codificador de antes", MAIN + "stream/StreamGovernor.kt",
@@ -6398,7 +6398,7 @@ MUTATIONS += [
     ("P32R ritmo: o ritmo da tela é o primeiro segmento sempre", MAIN + "ui/SettingsVideoPace.kt",
      "VideoPace.entries.indexOf(s.videoPace),", "0,", ["VideoPaceChoiceTest"]),
     ("P32R ritmo: a troca ao vivo não diz o ritmo no registro", MAIN + "service/LiveSides.kt",
-     'if (before.videoPace != settings.videoPace) RideDiagnostics.log("stream", settings.videoPace.logLine())', "", ["VideoPaceSettingsTest"]),
+     'if (before.videoPace != settings.videoPace) RideDiagnostics.log("stream", settings.videoPace.logLine(settings.fpsCeiling))', "", ["VideoPaceSettingsTest"]),
 ]
 
 # Plano 32 (20/11/2026, triviais do app): as linhas de registro que enganavam (P32V): o fim normal da gravação do vídeo, o "painel travado" que era a rede do painel já de pé e o
@@ -11391,10 +11391,10 @@ MUTATIONS += [
      'const val STRONG_REDUCED_BPS = 256_000', 'const val STRONG_REDUCED_BPS = 200_000',
      ['FixedBitratesTest']),
     ('R86 REauSettings: o teto de quadros por segundo não é o do ritmo escolhido', 'app/src/main/java/com/reau/app/settings/REauSettings.kt',
-     '            fpsCeiling = videoProfiles().fullFps,', '            fpsCeiling = DashConfig.PROFILE_FULL_FPS,',
+     '            fpsCeiling = videoProfiles(debugBuild).fullFps,', '            fpsCeiling = DashConfig.PROFILE_FULL_FPS,',
      ['FixedBitratesTest']),
     ('R86 REauSettings: o teto de bitrate volta aos 400 kbps', 'app/src/main/java/com/reau/app/settings/REauSettings.kt',
-     '            streamBitrateBps = videoProfiles().fullBps,', '            streamBitrateBps = DashConfig.PROFILE_FULL_BPS,',
+     '            streamBitrateBps = videoProfiles(debugBuild).fullBps,', '            streamBitrateBps = DashConfig.PROFILE_FULL_BPS,',
      ['FixedBitratesTest']),
     ('R86 StreamGovernor: o B próprio vale mesmo com o A baixado pelo calor', MAIN + 'stream/StreamGovernor.kt',
      'reducedFpsOverride?.takeIf { it < full }', 'reducedFpsOverride?.takeIf { it <= full }',
@@ -17623,7 +17623,7 @@ MUTATIONS += [
      "            profileBFps = profiles.reducedFps,\n", "            profileBFps = null,\n",
      ['FixedBitratesTest']),
     ('Nativas 16/12: o perfil A volta a ter um fps que não é o do ritmo', MAIN + "settings/VideoProfiles.kt",
-     '            pace.fullFps, DashConfig.STRONG_FULL_BPS', '            6, DashConfig.STRONG_FULL_BPS',
+     '            if (pace == VideoPace.REAU) top else pace.fullFps, DashConfig.STRONG_FULL_BPS', '            6, DashConfig.STRONG_FULL_BPS',
      ['FixedBitratesTest']),
     ('Nativas 16/12: o perfil B volta a ter um fps que não é o do ritmo', MAIN + "settings/VideoProfiles.kt",
      '            pace.reducedFps, DashConfig.STRONG_REDUCED_BPS', '            4, DashConfig.STRONG_REDUCED_BPS',
@@ -17632,7 +17632,7 @@ MUTATIONS += [
      'pace.reducedFps, DashConfig.STRONG_REDUCED_BPS,', 'pace.reducedFps, if (pace == VideoPace.REAU) DashConfig.STRONG_REDUCED_BPS else 200_000,',
      ['FixedBitratesTest']),
     ("Nativas 16/12: o texto do ritmo REau volta a dizer 6 e 3", MAIN + "settings/SettingsModels.kt",
-     '"video pace: $name (A $fullFps fps / B $reducedFps fps)"', '"video pace: $name (A $fullFps fps / B ${reducedFps - 1} fps)"', ["NativeSettingsTest"]),
+     '"video pace: $name (A $full fps / B $reducedFps fps)"', '"video pace: $name (A $full fps / B ${reducedFps - 1} fps)"', ["NativeSettingsTest"]),
 ]
 
 # Alemão, francês e indonésio (16/12/2026): o app também em alemão (values-de), francês (values-fr) e indonésio (values-in: a pasta é a do código antigo "in", que o Locale do Android
@@ -21435,7 +21435,7 @@ _MOTION = MAIN + "card/motion/"
 MUTATIONS += [
     ("Papel em movimento: o GIF é tratado como foto", _MOTION + "MotionSniff.kt", 'head.says(0, "GIF89a") -> MotionKind.GIF', 'head.says(0, "GIF89a") -> MotionKind.STILL', _MR),
     ("Papel em movimento: a sequência AVIF é tratada como foto parada", _MOTION + "MotionSniff.kt", "MotionKind.SEQUENCE else MotionKind.STILL", "MotionKind.STILL else MotionKind.STILL", _MR),
-    ("Papel em movimento: passa de 12 imagens por segundo", _MOTION + "MotionOutput.kt", ".coerceIn(MotionLimits.FRAME_MS, SLOWEST_MS)", ".coerceIn(1, SLOWEST_MS)", _MR),
+    ("Papel em movimento: passa de 12 imagens por segundo", _MOTION + "MotionOutput.kt", ".coerceIn(MotionLimits.leastMs, SLOWEST_MS)", ".coerceIn(1, SLOWEST_MS)", _MR),
     ("Papel em movimento: o passo arredonda para baixo", _MOTION + "MotionOutput.kt", "* 1000L) + 999) / 1000)", "* 1000L)) / 1000)", _MR),
     ("Papel em movimento: os tempos do vídeo não são ordenados", _MOTION + "MotionOutput.kt", "timesUs.sorted().zipWithNext", "timesUs.zipWithNext", _MR),
     ("Papel em movimento: o instante do fim de um quadro é dele", _MOTION + "MotionOutput.kt", "while (!full && count * frameUs < endUs)", "while (!full && count * frameUs <= endUs)", _MR),
@@ -21749,8 +21749,8 @@ _MW = ["MovingWallpaperIsWiredTest"]
 _WL = MAIN + "stream/VideoLoop.kt"
 _MP = MAIN + "card/MotionPlayback.kt"
 MUTATIONS += [
-    ("051W Movimento: o fluxo passa de 6 fps", _WL, "ceilingFps = DashConfig.PROFILE_FULL_FPS, bitrateBps", "ceilingFps = 12, bitrateBps", _MW),
-    ("051W Movimento: o Original fica em 4", _WL, "ceilingFps = DashConfig.PROFILE_FULL_FPS, bitrateBps", "bitrateBps", _MW),
+    ("051W Movimento: o fluxo passa de 6 fps", _WL, "ceilingFps = topFps, bitrateBps", "ceilingFps = 12, bitrateBps", _MW),
+    ("051W Movimento: o Original fica em 4", _WL, "ceilingFps = topFps, bitrateBps", "bitrateBps", _MW),
     ("051W Movimento: o bitrate de 1024 volta", _WL, "bitrateBps = DashConfig.STRONG_FULL_BPS, profileBBps = DashConfig.STRONG_FULL_BPS",
      "bitrateBps = DashConfig.MAX_STREAM_BITRATE_BPS, profileBBps = DashConfig.MAX_STREAM_BITRATE_BPS", _MW),
     ("051W Movimento: o teto de 32 kB volta", _WL, "KeyframeCap(settings.keyframeCap)", "KeyframeCap(settings.keyframeCap, 32_000)", _MW),
@@ -21759,7 +21759,7 @@ MUTATIONS += [
     ("051W Movimento: volta a guardar 12 imagens por segundo", MAIN + "card/motion/MotionDecoder.kt", "const val FPS = DashConfig.PROFILE_FULL_FPS", "const val FPS = 12", ["MotionReadingTest"]),
     ("051W Movimento: o pacote antigo é recusado", MAIN + "card/motion/MotionPack.kt", "n in 1..MotionLimits.MAX_READ_FRAMES", "n in 1..MotionLimits.MAX_FRAMES", ["MotionPackTest"]),
     ("051W Movimento: o pacote antigo toca na velocidade errada", _MP, "val due = shownMs / stepMs * stepMs / frameMs", "val due = shownMs / stepMs", ["WallpaperMovieTest"]),
-    ("051W Movimento: o pacote antigo é lido imagem por imagem", _MP, "val stepMs = maxOf(frameMs, MotionLimits.FRAME_MS.toLong())", "val stepMs = frameMs", ["WallpaperMovieTest"]),
+    ("051W Movimento: o pacote antigo é lido imagem por imagem", _MP, "val stepMs = maxOf(frameMs, MotionLimits.leastMs.toLong())", "val stepMs = frameMs", ["WallpaperMovieTest"]),
 ]
 
 # Fora da navegação o calor vale como no perfil A: só o do início do fluxo (26/12/2026).
@@ -22449,9 +22449,9 @@ MUTATIONS += [
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.
 MUTATIONS += [
     ("Wallpaper 6 fps 28/12: a imagem parada fica no ritmo do piloto", MAIN + "stream/VideoLoop.kt",
-     "copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = DashConfig.PROFILE_FULL_FPS)", "copy(lightScreenFps = DashConfig.PROFILE_FULL_FPS)", ["MovingWallpaperIsWiredTest"]),
+     "copy(ceilingFps = topFps, lightScreenFps = topFps)", "copy(lightScreenFps = topFps)", ["MovingWallpaperIsWiredTest"]),
     ("Wallpaper 6 fps 28/12: a tela leve volta a pedir o ritmo do piloto", MAIN + "stream/VideoLoop.kt",
-     "copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = DashConfig.PROFILE_FULL_FPS)", "copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = ceilingFps)",
+     "copy(ceilingFps = topFps, lightScreenFps = topFps)", "copy(ceilingFps = topFps, lightScreenFps = ceilingFps)",
      ["MovingWallpaperIsWiredTest", "AaScreenLastKnownTest"]),
     ("Wallpaper 6 fps 28/12: o laço do wallpaper ouve a tela do Android Auto", MAIN + "service/LiveSides.kt",
      "lightScreen = { !wallpaper && com.reau.app.stream.LightScreen.wanted(", "lightScreen = { com.reau.app.stream.LightScreen.wanted(", ["MovingWallpaperIsWiredTest"]),
@@ -22919,6 +22919,16 @@ MUTATIONS += [
     ("trajetos vídeo: abaixo de um minuto a frase não cabe", _TRI + "TripFilm.kt", "return if (all < MINUTES_PER_HOUR) minutes(all)", "return if (all == 0) \"menos de 1 min\" else if (all < MINUTES_PER_HOUR) minutes(all)", _TVF),
     ("trajetos vídeo: abre a lista com o app atrás e ela se perde", _TRI + "TripOut.kt", "lifecycle.withResumed(open)", "open()", _TRJ),
     ("trajetos vídeo: mudar a escolha não larga o vídeo que espera", _TRI + "TripShareScreen.kt", "fun giveUp() = out.cancel()", "fun giveUp() = Unit", _TRJ),
+    ("Ritmo 8: a chave não muda nada", MAIN + "settings/REauSettings.kt", "if (debugBuild && DashTrial.FPS_8 in dashTrials.on)", "if (false)", ["Fps8TrialTest"]),
+    ("Ritmo 8: vale na versão publicada", MAIN + "settings/REauSettings.kt", "if (debugBuild && DashTrial.FPS_8 in dashTrials.on)", "if (DashTrial.FPS_8 in dashTrials.on)", ["Fps8TrialTest"]),
+    ("Ritmo 8: ligado de fábrica", MAIN + "settings/REauSettings.kt", "if (debugBuild && DashTrial.FPS_8 in dashTrials.on)", "if (debugBuild)", ["Fps8TrialTest"]),
+    ("Ritmo 8: o mapa do Original sobe junto", MAIN + "settings/VideoProfiles.kt", "if (pace == VideoPace.REAU) top else pace.fullFps", "top", ["Fps8TrialTest"]),
+    ("Ritmo 8: o menu e os outros apps ficam em 6", MAIN + "stream/VideoLoop.kt", "maxOf(REauSettings.lightScreenFps(rider.videoPace), rider.topFps())", "REauSettings.lightScreenFps(rider.videoPace)", ["Fps8TrialTest"]),
+    ("Ritmo 8: o wallpaper fica em 6", MAIN + "stream/VideoLoop.kt", "copy(ceilingFps = topFps, lightScreenFps = topFps)", "copy(ceilingFps = 6, lightScreenFps = 6)", ["Fps8TrialTest"]),
+    ("Ritmo 8: o wallpaper em movimento fica em 6", MAIN + "stream/VideoLoop.kt", "ceilingFps = topFps, bitrateBps", "ceilingFps = 6, bitrateBps", ["Fps8TrialTest"]),
+    ("Ritmo 8: no Original só vale no próximo Ligar", MAIN + "service/LiveTuning.kt", "keyframeSec, topFps(),", "keyframeSec,", ["Fps8TrialTest"]),
+    ("Ritmo 8: o vídeo do wallpaper é guardado a 6", MAIN + "card/motion/MotionOutput.kt", ".coerceIn(MotionLimits.leastMs, SLOWEST_MS)", ".coerceIn(MotionLimits.FRAME_MS, SLOWEST_MS)", ["Fps8TrialTest"]),
+    ("Ritmo 8: o minuto a 8 é cortado", MAIN + "card/motion/MotionDecoder.kt", "(MAX_MS / minOf(frameMs, FRAME_MS)).toInt()", "(MAX_MS / FRAME_MS).toInt()", ["Fps8TrialTest"]),
 ]
 
 if __name__ == "__main__":

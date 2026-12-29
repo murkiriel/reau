@@ -128,7 +128,7 @@ class VideoPaceSettingsTest {
         val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
         val branch = sides.substringAfter("if (LiveTuning.Step.NEW_STREAM in steps) {").substringBefore("if (LiveTuning.Step.NIGHT_NOW in steps)")
         assertTrue(branch, branch.contains("before.videoPace != settings.videoPace"))
-        assertTrue(branch, branch.contains("RideDiagnostics.log(\"stream\", settings.videoPace.logLine())"))
+        assertTrue(branch, branch.contains("RideDiagnostics.log(\"stream\", settings.videoPace.logLine(settings.fpsCeiling))"))
         assertTrue(branch, branch.contains("newStream(settings)"))
         val stream = sides.substringAfter("fun newStream(settings: REauSettings) {").substringBefore("fun followFallback")
         assertTrue(stream, stream.contains("riderVideo = ofThisMode(riderVideo.withRider(settings))") && stream.contains("videoSettings = riderVideo.forMovingWallpaper(motionMarked)"))

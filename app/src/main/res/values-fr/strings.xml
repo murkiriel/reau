@@ -1636,6 +1636,8 @@
     <string name="brand_instagram_none">Aucune application trouvée pour ouvrir Instagram.</string>
     <string name="trial_aa_high_res_title">Android Auto en haute résolution (expérimental)</string>
     <string name="trial_aa_high_res_sub">Une image plus nette d\'Android Auto, à la même taille sur le tableau de bord. Prend effet à la prochaine session Android Auto.</string>
+    <string name="trial_fps_8_title">8 i/s au lieu de 6 (expérimental)</string>
+    <string name="trial_fps_8_sub">Tout ce qui tourne à 6 i/s passe à 8 : le profil A du rythme REau, le menu des applis, les autres applis et le wallpaper. L\'icône de réserve peut clignoter sur le tableau de bord.</string>
     <string name="trial_test_dash_title">Tableau de bord de test sur un autre téléphone (expérimental)</string>
     <string name="trial_test_dash_sub">Pour tester REau sans la moto. À laisser désactivé pour rouler.</string>
     <string name="trial_test_dash_info">REau accepte comme tableau de bord un téléphone de test qui a créé son propre point d\'accès, avec le même nom et le même mot de passe que le réseau du tableau de bord enregistré ; sans tableau de bord enregistré, il suffit que le nom commence par RE_ et que le mot de passe soit celui que REau utilise. Les commandes et l\'image vont à l\'adresse de ce téléphone, et rien ne change sur le réseau de la moto. Cela compte dès la prochaine connexion au tableau de bord.</string>

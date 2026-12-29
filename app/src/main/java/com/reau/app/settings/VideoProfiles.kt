@@ -9,9 +9,9 @@ import com.reau.app.dash.DashConfig
  */
 data class VideoProfiles(val fullFps: Int, val fullBps: Int, val reducedFps: Int, val reducedBps: Int) {
     companion object {
-        /** The profiles for the rider's [pace]. */
-        fun of(pace: VideoPace): VideoProfiles = VideoProfiles(
-            pace.fullFps, DashConfig.STRONG_FULL_BPS,
+        /** The profiles for the rider's [pace]; [top] is what A runs at in REau's ([REauSettings.topFps]). */
+        fun of(pace: VideoPace, top: Int = DashConfig.PROFILE_FULL_FPS): VideoProfiles = VideoProfiles(
+            if (pace == VideoPace.REAU) top else pace.fullFps, DashConfig.STRONG_FULL_BPS,
             pace.reducedFps, DashConfig.STRONG_REDUCED_BPS,
         )
     }

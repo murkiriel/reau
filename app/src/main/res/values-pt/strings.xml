@@ -1663,6 +1663,8 @@
     <string name="brand_instagram_none">Nenhum app encontrado para abrir o Instagram.</string>
     <string name="trial_aa_high_res_title">Android Auto em alta resolução (experimental)</string>
     <string name="trial_aa_high_res_sub">Uma imagem mais nítida do Android Auto; o painel recebe o mesmo tamanho. Vale na próxima sessão do Android Auto.</string>
+    <string name="trial_fps_8_title">8 fps no lugar de 6 (experimental)</string>
+    <string name="trial_fps_8_sub">Tudo o que roda a 6 fps passa a 8: o perfil A do ritmo REau, o menu de apps, os outros apps e o wallpaper. O ícone da reserva pode piscar no painel.</string>
     <string name="trial_test_dash_title">Painel de teste em outro celular (experimental)</string>
     <string name="trial_test_dash_sub">Para testar o REau sem a moto. Deixe desligado para andar.</string>
     <string name="trial_test_dash_info">O REau aceita como painel um celular de teste que criou o próprio ponto de acesso, com o mesmo nome e a mesma senha da rede do painel salvo; sem painel salvo, basta o nome começar com RE_ e a senha ser a que o REau usa para o painel. Os comandos e a imagem vão para o endereço desse celular, e na rede da moto nada muda. Vale a partir da próxima conexão com o painel.</string>

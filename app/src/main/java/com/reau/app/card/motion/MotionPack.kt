@@ -29,7 +29,7 @@ object MotionPack {
 
         fun add(jpeg: ByteArray) {
             require(jpeg.isNotEmpty()) { "an empty picture" }
-            check(count < MotionLimits.MAX_FRAMES) { "more than ${MotionLimits.MAX_FRAMES} pictures" }
+            check(count < MotionLimits.maxFrames(frameMs)) { "more than ${MotionLimits.maxFrames(frameMs)} pictures" }
             out.write(jpeg)
             offsets += offsets.last() + jpeg.size
         }

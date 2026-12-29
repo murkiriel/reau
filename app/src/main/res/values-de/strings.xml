@@ -1626,6 +1626,8 @@
     <string name="brand_instagram_none">Keine App zum Öffnen von Instagram gefunden.</string>
     <string name="trial_aa_high_res_title">Android Auto in hoher Auflösung (experimentell)</string>
     <string name="trial_aa_high_res_sub">Ein schärferes Bild von Android Auto, während das Dashboard dieselbe Größe bekommt. Gilt ab der nächsten Android-Auto-Sitzung.</string>
+    <string name="trial_fps_8_title">8 statt 6 fps (experimentell)</string>
+    <string name="trial_fps_8_sub">Alles, was mit 6 fps läuft, läuft mit 8: Profil A im REau-Tempo, das App-Menü, die anderen Apps und das Wallpaper. Das Reservesymbol kann auf dem Dashboard flackern.</string>
     <string name="trial_test_dash_title">Test-Dashboard auf einem anderen Handy (experimentell)</string>
     <string name="trial_test_dash_sub">Zum Testen von REau ohne Motorrad. Zum Fahren ausgeschaltet lassen.</string>
     <string name="trial_test_dash_info">REau nimmt als Dashboard ein Test-Handy mit eigenem Hotspot an, der denselben Namen und dasselbe Passwort hat wie das Netzwerk des gespeicherten Dashboards; ohne gespeichertes Dashboard genügen ein Name, der mit RE_ beginnt, und das Passwort, das REau für das Dashboard verwendet. Die Befehle und das Bild gehen an die Adresse dieses Handys, und im Netz des Motorrads ändert sich nichts. Es gilt ab der nächsten Verbindung mit dem Dashboard.</string>
