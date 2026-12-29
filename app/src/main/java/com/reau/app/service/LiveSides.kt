@@ -308,6 +308,8 @@ internal class LiveSides(
                     radioOn = { wifi.isWifiEnabled() },
                 ).apply {
                     onBindResult = wifi::bindResult
+                    windowNotices = { wifi.onWindowMayBeUp = it }
+                    awayNotices = { wifi.onDashAway = it }
                     wifi.onNetworkAvailable = { bikeNetworkAvailable() }
                     // The dash's network is gone: the session's sockets, bound to it, send nothing more ([DashSocket.networkLost]).
                     wifi.onNetworkLost = { lost -> bikeNetworkLost(lost) }
@@ -409,6 +411,8 @@ internal class LiveSides(
         up.onFirstJoin { report(ProjectionEvent.DashFirstJoin(it, later = up.windowLater)) }
         up.onAskSpent { report(ProjectionEvent.DashAskSpent(it)) }
         up.onNameUnseen { report(ProjectionEvent.DashNameUnseen(it)) }
+        up.onWindowMayBeUp { report(ProjectionEvent.DashWindow(it)) }
+        up.onDashAway { report(ProjectionEvent.DashAway(it)) }
         session.onBindResult = { network, refused -> up.onBindResult?.invoke(network, refused) }
     }
 

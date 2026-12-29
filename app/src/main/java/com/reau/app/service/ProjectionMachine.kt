@@ -153,6 +153,10 @@ data class Projection(
     val dashAskSpent: Boolean = false,
     /** There is no name of the dash to ask Android for and no Wi-Fi list to find one in, as the last try found it ([Headline.DASH_UNSEEN]). */
     val dashNameUnseen: Boolean = false,
+    /** Android's "Connect to device" window may be waiting for the rider, also for a dash joined before (Android 10 to 12): the screen says to tap it. */
+    val dashWindowUp: Boolean = false,
+    /** The dash's masked name while its Wi-Fi, which had worked, is not in the scan (Android 10 to 12): the screen says it went away. */
+    val dashAwayName: String? = null,
     /** The phone's Wi-Fi radio is off (as the Wi-Fi link or Android's broadcast said last); only a running projection keeps it. */
     val wifiOff: Boolean = false,
     /** The radio has stayed off for [ProjectionMachine.WIFI_OFF_WAIT_MS]: only then is the rider told ([wifiOffAlarm]). Never true with [wifiOff] false. */
@@ -262,6 +266,8 @@ data class Projection(
         dash == DashLink.NAME_NEEDED -> Headline.DASH_NAME_NEEDED
         // The Wi-Fi never joined from here: Android's own question is what the rider may be waiting to answer.
         dashFirstJoin && !dashWasReady && (dash == DashLink.CONNECTING || dash == DashLink.DROPPED) -> Headline.DASH_JOIN_ASK
+        // The same window for a dash joined before, on Android 10 to 12: also in the middle of a ride.
+        dashWindowUp && (dash == DashLink.CONNECTING || dash == DashLink.DROPPED) -> Headline.DASH_JOIN_ASK
         // "Lost" only after a connection that really existed; before it, the Wi-Fi is being looked for.
         dash == DashLink.DROPPED -> when {
             dashWasReady -> Headline.DASH_LOST
@@ -337,6 +343,12 @@ sealed interface ProjectionEvent {
 
     /** The Wi-Fi link says whether it has neither a name to ask Android for nor a list to find one in ([on]). */
     data class DashNameUnseen(val on: Boolean) : ProjectionEvent
+
+    /** Android's window about the dash's network may be up ([Projection.dashWindowUp]). */
+    data class DashWindow(val on: Boolean) : ProjectionEvent
+
+    /** The dash's Wi-Fi left the scan after it had worked ([name], masked), or is back (null). */
+    data class DashAway(val name: String?) : ProjectionEvent
 
     /** Said before [Prepared] when this start may make Android ask the rider about the dash's Wi-Fi: Android Auto waits for it ([AndroidAutoHold]). */
     data object FirstApprovalAhead : ProjectionEvent
@@ -512,6 +524,8 @@ object ProjectionMachine {
         is ProjectionEvent.DashFirstJoin -> dashFirstJoin(state, event)
         is ProjectionEvent.DashAskSpent -> Step(state.copy(dashAskSpent = event.on && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.DashNameUnseen -> Step(state.copy(dashNameUnseen = event.on && state.phase == Phase.RUNNING), emptyList())
+        is ProjectionEvent.DashWindow -> Step(state.copy(dashWindowUp = event.on && state.phase == Phase.RUNNING), emptyList())
+        is ProjectionEvent.DashAway -> Step(state.copy(dashAwayName = event.name.takeIf { state.phase == Phase.RUNNING }), emptyList())
         is ProjectionEvent.WifiRadio -> wifiRadio(state, event.on, nowMs)
         ProjectionEvent.WifiOffWaitOver -> Step(state.copy(wifiOffLasted = state.wifiOff), emptyList())
         is ProjectionEvent.PodChanged -> podChanged(state, event, nowMs)

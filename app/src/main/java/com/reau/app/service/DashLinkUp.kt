@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** How the dash side gets to where the dash session can connect: on the phone, onto the bike's Wi-Fi. */
+@Suppress("TooManyFunctions") // one listener for each thing the screen is told
 interface DashLinkUp {
     /** Gets there, then [onReady] with the dash's exact network name and the network; or [onFailed] with why. */
     fun start(onReady: (ssid: String, network: Network?) -> Unit, onFailed: (String) -> Unit)
@@ -66,6 +67,12 @@ interface DashLinkUp {
      * the caller is to bring on, asks once more. False otherwise, a second tap included.
      */
     fun askAgain(): Boolean = false
+
+    /** [listener] is told, on any thread, `true` when Android's window may be waiting for the rider's tap on the dash's network (Android 10 to 12), `false` when over. */
+    fun onWindowMayBeUp(listener: (Boolean) -> Unit) = Unit
+
+    /** [listener] is told, on any thread, the dash's masked name when its network had worked and it left the Wi-Fi scan (Android 10 to 12), null when back. */
+    fun onDashAway(listener: (String?) -> Unit) = Unit
 
     /** Told at each start whether there is neither a name of the dash to ask for nor a Wi-Fi list to find one in. */
     fun onNameUnseen(listener: (Boolean) -> Unit) = Unit
@@ -239,6 +246,14 @@ internal class WifiDashLinkUp(
     override fun onAskSpent(listener: (Boolean) -> Unit) {
         askSpentListener = listener
     }
+
+    /** How the Wi-Fi manager's two notices reach a listener ([DashLinkUp.onWindowMayBeUp], [DashLinkUp.onDashAway]); set before the first [start]. */
+    @Volatile var windowNotices: (((Boolean) -> Unit) -> Unit) = {}
+    @Volatile var awayNotices: (((String?) -> Unit) -> Unit) = {}
+
+    override fun onWindowMayBeUp(listener: (Boolean) -> Unit) = windowNotices(listener)
+
+    override fun onDashAway(listener: (String?) -> Unit) = awayNotices(listener)
 
     @Volatile private var nameUnseenListener: ((Boolean) -> Unit)? = null
 
