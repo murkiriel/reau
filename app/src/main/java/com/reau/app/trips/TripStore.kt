@@ -11,6 +11,8 @@ internal data class TripEntry(
     val totals: TripTotals,
     /** False for a file that this version of REau cannot read: a later one wrote it. */
     val readable: Boolean = true,
+    /** What the rider calls it and wrote of it; empty when nothing was. */
+    val note: TripNote = TripNote(),
 ) {
     val endMs: Long get() = id + totals.totalMs
 
@@ -53,23 +55,28 @@ internal class TripReading(private val id: Long, private var startOffsetMin: Int
 }
 
 /**
- * The trips' files, in [dir]: one for each trip, named by its start. A folder of the app's own that nothing else reads (the log, the zip the rider shares, the web server, the backup), and nothing here goes to the log.
- * It only reads and erases; [TripWriter] writes, on the recorder's thread. Nothing is erased but at the rider's word, save what never was a trip ([TripRules.LEAST_TRIP_M]). A file that cannot be read stops
- * nothing: what is whole in it counts. [offsetMin] is the phone's offset from UTC at a time.
+ * The trips' files, in [dir]: one for each trip, named by its start, and beside it another when the rider gave it a name or a note ([TripNotes]). A folder of the app's own that nothing else reads (the log, the zip
+ * the rider shares, the web server, the backup), and nothing here goes to the log. Of the trips it only reads and erases; [TripWriter] writes, on the recorder's thread, and [TripEditor] cuts and joins the ones that are over. Nothing is erased but at the rider's word, save
+ * what never was a trip ([TripRules.LEAST_TRIP_M]). A file that cannot be read stops nothing: what is whole in it counts. [offsetMin] is the phone's offset from UTC at a time.
  */
-internal class TripStore(private val dir: File, private val offsetMin: (Long) -> Int) {
-    /** What each file said, by the length it had then: a file only grows, so one of the same length says the same. */
-    private var seen = emptyMap<Long, Pair<Long, TripEntry?>>()
+internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
+    /** What each file said, by its length and the time it was written then: one with the same two says the same. */
+    private var seen = emptyMap<Long, Pair<Pair<Long, Long>, TripEntry?>>()
 
-    /** The trips, the newest first; the ones too short to be kept are left out. With years of them only the new and the grown files are opened again. */
+    /** What the rider calls the trips and wrote of them. */
+    val notes = TripNotes(dir) { fileOf(it).isFile }
+
+    /** The trips, the newest first; the ones too short to be kept are left out. With years of them only the new and the changed files are opened again. */
     @Synchronized
     fun entries(): List<TripEntry> {
         val before = seen
         seen = ids().associateWith { id ->
-            val length = fileOf(id).length()
-            before[id]?.takeIf { it.first == length } ?: (length to entry(id))
+            val file = fileOf(id)
+            val stamp = file.length() to file.lastModified()
+            before[id]?.takeIf { it.first == stamp } ?: (stamp to entry(id))
         }
-        return seen.values.mapNotNull { it.second }.filter { !it.readable || it.totals.meters >= TripRules.LEAST_TRIP_M }
+        val kept = seen.values.mapNotNull { it.second }.filter { !it.readable || it.totals.meters >= TripRules.LEAST_TRIP_M }
+        return kept.map { it.copy(note = notes.of(it.id) ?: it.note) }
     }
 
     /** The starts of all the files there are, the newest first. */
@@ -101,14 +108,26 @@ internal class TripStore(private val dir: File, private val offsetMin: (Long) ->
         return reading
     }
 
-    /** Erases the trip [id]; true when it is not there any more, also when it was not before. */
-    fun erase(id: Long): Boolean = fileOf(id).let { it.delete() || !it.exists() }
+    /** How many times all of them were erased since REau opened. */
+    @Volatile var emptied = 0
+        private set
 
-    /** Erases every trip, the ones that cannot be read too; true when none is left. */
-    fun eraseAll(): Boolean = ids().map(::erase).all { it }
+    /**
+     * Erases the trip [id], with its name and its note; true when nothing of it is there any more, also when it was not before. Whoever puts whole trips here ([TripEditor], [TripCopy]) does it holding this store, and an
+     * erasing waits for the one that is being put.
+     */
+    @Synchronized
+    fun erase(id: Long): Boolean = fileOf(id).vanish() && notes.erase(id)
 
-    /** What the trips take on the phone. */
-    fun bytes(): Long = ids().sumOf { fileOf(it).length() }
+    /** Erases every trip, the ones that cannot be read too, and every name and note; true when none is left. */
+    @Synchronized
+    fun eraseAll(): Boolean {
+        emptied++
+        return (ids().map(::erase) + notes.eraseAll()).all { it }
+    }
+
+    /** What the trips take on the phone, with their notes. */
+    fun bytes(): Long = ids().sumOf { fileOf(it).length() } + notes.bytes()
 
     fun fileOf(id: Long): File = File(dir, "$id$EXTENSION")
 

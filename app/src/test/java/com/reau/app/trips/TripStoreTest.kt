@@ -63,13 +63,18 @@ class TripStoreTest {
     }
 
     @Test
-    fun `a file is opened again only when its length is another`() {
+    fun `a file is opened again only when its length is another, or it was written since`() {
         val file = oneTrip()
+        val written = file.lastModified()
         val first = store.entries().single()
         val whole = file.readBytes()
         file.writeBytes(ByteArray(whole.size) { -1 })
-        assertEquals("the same length: what it said before, and it was not opened", listOf(first), store.entries())
+        file.setLastModified(written)
+        assertEquals("the same length and time: what it said before, and it was not opened", listOf(first), store.entries())
+        file.setLastModified(written + 5_000)
+        assertEquals("cut and joined it may have the length it had, and say something else", emptyList<TripEntry>(), store.entries())
         file.writeBytes(whole.copyOf(whole.size - 20))
+        file.setLastModified(written)
         assertEquals(first.totals.totalMs - 1_000, store.entries().single().totals.totalMs)
         files.turnOn().ride(120)
         files.writer.flush(toDisk = false)

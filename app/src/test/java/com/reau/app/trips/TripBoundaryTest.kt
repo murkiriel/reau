@@ -79,6 +79,27 @@ class TripBoundaryTest {
     }
 
     @Test
+    fun `it may still be added to for as long as a movement of its pause may be told of`() {
+        assertFalse("there is none", boundary.mayGoOn(1_000))
+        connected(0)
+        move(1, 2)
+        assertTrue(boundary.mayGoOn(2_000))
+        val over = 2_000 + TripRules.PAUSE_MS + TripRules.CREPT_MS
+        assertTrue("a queue is told of five minutes after it began", boundary.mayGoOn(over))
+        assertFalse(boundary.mayGoOn(over + 1))
+        gone(over)
+        move(1_200)
+        assertTrue("it waits for the panel, however late that comes", boundary.mayGoOn(20 * over))
+        boundary.connected(20 * over)
+        assertEquals("but this one had stopped long before", listOf(1L to 2), begun())
+        assertFalse(boundary.mayGoOn(20 * over))
+        boundary.resume(startMs = 1_000, lastMs = 60_000)
+        assertTrue(boundary.mayGoOn(60_000))
+        boundary.forget()
+        assertFalse("nor when it was erased", boundary.mayGoOn(60_000))
+    }
+
+    @Test
     fun `the trip of before is over when it moves too late, or was erased`() {
         book.begin(1_000)
         connected(0)

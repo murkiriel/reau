@@ -2,10 +2,13 @@ package com.reau.app.ui
 
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.reau.app.R
 import com.reau.app.trips.TripDays
 import com.reau.app.trips.TripEntry
+import com.reau.app.trips.TripSpan
+import com.reau.app.trips.TripsSum
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.util.Date
@@ -24,6 +27,23 @@ internal fun tripDay(epochDay: Long, today: Long): String = when (epochDay) {
     }
 }
 
+/** The part of the calendar that goes over [days], by its name: "21 de dez. – 27 de dez. de 2026", "Dezembro de 2026" or "2026". */
+@Composable
+internal fun tripPeriod(days: LongRange, span: TripSpan): String {
+    val locale = displayLocale()
+    fun name(day: Long, skeleton: String) = written(day * TripDays.DAY_MS, 0, skeleton, locale)
+    return when (span) {
+        TripSpan.WEEK -> "${name(days.first, "dMMM")} – ${name(days.last, "dMMMy")}"
+        TripSpan.MONTH -> name(days.first, "MMMMy").replaceFirstChar { it.titlecase(locale) }
+        TripSpan.YEAR, TripSpan.ALL -> name(days.first, "y")
+    }
+}
+
+/** How many trips, how far and for how long: "12 trajetos · 523 km · 14 h 20 min". */
+@Composable
+internal fun tripsSum(sum: TripsSum, numbers: TripNumbers): String =
+    "${pluralStringResource(R.plurals.trips_count, sum.count, sum.count)} · ${numbers.distance(sum.meters)} · ${tripTime(sum.ms)}"
+
 /** From when to when [trip] was, by the clock of where it was; the one being recorded ([current]) goes to now. */
 @Composable
 internal fun tripHours(trip: TripEntry, current: Boolean): String {
@@ -39,6 +59,14 @@ internal fun tripHours(trip: TripEntry, current: Boolean): String {
 /** The hour and minute of [ms], by a clock [offsetMin] ahead of UTC. */
 @Composable
 internal fun tripHour(ms: Long, offsetMin: Int): String = written(ms, offsetMin, "HHmm", displayLocale())
+
+/** The same with its seconds, for a replay, where many of them go by in one of the rider's. */
+@Composable
+internal fun tripSecond(ms: Long, offsetMin: Int): String = written(ms, offsetMin, "HHmmss", displayLocale())
+
+/** The date of [ms], with its year, by a clock [offsetMin] ahead of UTC. */
+@Composable
+internal fun tripDate(ms: Long, offsetMin: Int): String = written(ms, offsetMin, "dMMMMy", displayLocale())
 
 /** [ms] as "1 h 5 min", to the nearest minute. */
 @Composable

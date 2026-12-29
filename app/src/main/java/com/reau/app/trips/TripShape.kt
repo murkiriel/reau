@@ -7,11 +7,32 @@ import kotlin.math.min
 
 /** A place on the drawing of a trip, in metres to the east and to the north of the drawing's lower left corner. Where on Earth that is, it does not know. */
 internal data class TripPlace(val east: Double, val north: Double) {
+    /** How far it is from the straight line that goes from [a] to [b] and no further. */
+    fun awayFrom(a: TripPlace, b: TripPlace): Double {
+        val lineEast = b.east - a.east
+        val lineNorth = b.north - a.north
+        val length2 = lineEast * lineEast + lineNorth * lineNorth
+        val along = if (length2 == 0.0) 0.0 else ((east - a.east) * lineEast + (north - a.north) * lineNorth) / length2
+        val near = max(0.0, min(1.0, along))
+        return hypot(east - a.east - near * lineEast, north - a.north - near * lineNorth)
+    }
+
     override fun toString(): String = "TripPlace"
 }
 
-/** Some of the path in one stroke: ridden through these [places], or, when it is not [known], from the first to the second by a way that the GPS did not see. */
-internal class TripLine(val places: List<TripPlace>, val known: Boolean)
+/**
+ * Some of the path in one stroke: ridden through these [places], or, when it is not [known], from the first to the second by a way that the GPS did not see. The bike was at each of them at its time in [times]
+ * ([TripPoint.tMs]).
+ */
+internal class TripLine(val places: List<TripPlace>, val times: List<Int>, val known: Boolean) {
+    /** What of it was behind the bike [tMs] after the start of the trip, when the bike was [here]; null when none was. A way that the GPS did not see is behind only when the bike is out of it. */
+    fun until(tMs: Int, here: TripPlace): TripLine? {
+        if (times.last() <= tMs) return this
+        if (!known || times.first() >= tMs) return null
+        val passed = times.binarySearch(tMs).let { if (it < 0) -it - 1 else it + 1 }
+        return TripLine(places.subList(0, passed) + here, times.subList(0, passed) + tMs, known)
+    }
+}
 
 /**
  * The path of a trip as it is drawn, with no map under it: flat, north up, [wide] by [high] metres, its [lines] in the order they were ridden. The Earth is taken as flat around the middle of the trip: over
@@ -35,40 +56,45 @@ internal class TripShape private constructor(val lines: List<TripLine>, val wide
         private const val PART = 1_500
 
         /** The drawing of [points], or null when they are too few for one. */
-        fun of(points: List<TripPoint>): TripShape? {
-            if (points.size < 2) return null
-            val plane = TripPlane(points)
+        fun of(points: List<TripPoint>): TripShape? = ofParts(listOf(points))
+
+        /** The drawing of a trip of which only these [parts] are to be seen, each some of its points in a row. Between one part and the next nothing is drawn, and its size is that of what is seen. */
+        fun ofParts(parts: List<List<TripPoint>>): TripShape? {
+            val points = parts.flatten()
+            val plane = points.firstOrNull()?.let { TripPlane(points) }
+            var lines = plane?.let { parts.flatMap { linesOf(it, it.map(plane::placeOf)) } }.orEmpty()
+            if (plane == null || lines.isEmpty()) return null
             val places = points.map(plane::placeOf)
             val wide = places.maxOf { it.east }
             val high = places.maxOf { it.north }
             val size = max(wide, high)
-            var lines = linesOf(points, places)
             var off = size / PART
             do {
-                lines = lines.map { if (it.known) TripLine(simplified(it.places, off), known = true) else it }
+                lines = lines.map { if (it.known) simplified(it, off) else it }
                 off *= 2
             } while (lines.sumOf { it.places.size } > MOST_PLACES && off < size)
             return TripShape(lines, wide, high, plane)
         }
 
         private fun linesOf(points: List<TripPoint>, places: List<TripPlace>): List<TripLine> {
+            fun line(from: Int, to: Int, known: Boolean) = TripLine(places.subList(from, to + 1), (from..to).map { points[it].tMs }, known)
             val lines = ArrayList<TripLine>()
-            var way = arrayListOf(places.first())
+            var first = 0
             for (i in 1 until points.size) {
-                if (points[i].kind == TripKind.JUMP || TripStretch.between(points[i - 1], points[i]) == TripStretch.LOST) {
-                    lines += TripLine(way, known = true)
-                    lines += TripLine(listOf(places[i - 1], places[i]), known = false)
-                    way = arrayListOf()
+                if (!TripStretch.isKnown(points[i - 1], points[i])) {
+                    lines += line(first, i - 1, known = true)
+                    lines += line(i - 1, i, known = false)
+                    first = i
                 }
-                way += places[i]
             }
-            lines += TripLine(way, known = true)
+            lines += line(first, points.lastIndex, known = true)
             // A place alone between two stretches with no GPS is no line.
             return lines.filter { it.places.size > 1 }
         }
 
-        /** [places] with none of the ones that the line would pass within [off] of anyway (Douglas and Peucker's way, with no recursion: a day's ride would be too deep for it). */
-        private fun simplified(places: List<TripPlace>, off: Double): List<TripPlace> {
+        /** [line] with none of the places that it would pass within [off] of anyway (Douglas and Peucker's way, with no recursion: a day's ride would be too deep for it). */
+        private fun simplified(line: TripLine, off: Double): TripLine {
+            val places = line.places
             val kept = BooleanArray(places.size)
             kept[0] = true
             kept[places.lastIndex] = true
@@ -83,17 +109,7 @@ internal class TripShape private constructor(val lines: List<TripLine>, val wide
                     stretches += farthest..stretch.last
                 }
             }
-            return places.filterIndexed { i, _ -> kept[i] }
-        }
-
-        /** How far it is from the straight line that goes from [a] to [b] and no further. */
-        private fun TripPlace.awayFrom(a: TripPlace, b: TripPlace): Double {
-            val east = b.east - a.east
-            val north = b.north - a.north
-            val length2 = east * east + north * north
-            val along = if (length2 == 0.0) 0.0 else ((this.east - a.east) * east + (this.north - a.north) * north) / length2
-            val near = max(0.0, min(1.0, along))
-            return hypot(this.east - a.east - near * east, this.north - a.north - near * north)
+            return TripLine(places.filterIndexed { i, _ -> kept[i] }, line.times.filterIndexed { i, _ -> kept[i] }, known = true)
         }
     }
 }

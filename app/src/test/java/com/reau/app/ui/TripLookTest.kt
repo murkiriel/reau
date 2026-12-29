@@ -4,13 +4,17 @@ import android.os.PowerManager
 import com.reau.app.R
 import com.reau.app.data.LogFiles
 import com.reau.app.settings.REauSettings
+import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripHindrance
 import com.reau.app.trips.TripLog
 import com.reau.app.trips.TripMoment
 import com.reau.app.trips.TripSign
 import com.reau.app.trips.TripStatus
+import com.reau.app.trips.TripTotals
 import com.reau.app.trips.TripTrouble
 import java.io.File
+import java.time.DayOfWeek
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -29,6 +33,12 @@ class TripLookTest {
             assertNull(TripLook.switch(settings, debugBuild = false))
             assertEquals(on, TripLook.switch(settings, debugBuild = true))
         }
+    }
+
+    @Test
+    fun `a week begins as it does where the phone is from`() {
+        assertEquals(listOf(DayOfWeek.SUNDAY, DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.MONDAY, DayOfWeek.SUNDAY), listOf("BR", "US", "DE", "IT", "IN").map(TripLook::weekStart))
+        assertEquals("a phone that does not say", DayOfWeek.MONDAY, TripLook.weekStart(""))
     }
 
     @Test
@@ -93,6 +103,15 @@ class TripLookTest {
         assertEquals("the signs speak for themselves", emptyList<Int>(), TripLook.log(TripLog(listOf(spot), whole = true, listOf(sign))))
         assertEquals(listOf(R.string.trip_log_part), TripLook.log(TripLog(listOf(spot), whole = false, listOf(sign))))
         assertEquals("the trip's own log is gone, and the next process told how it ended", listOf(R.string.trip_log_part), TripLook.log(TripLog(emptyList(), whole = false, listOf(sign))))
+    }
+
+    @Test
+    fun `what can go out of REau is over, and can be read`() {
+        val trips = listOf(4L, 3L, 2L, 1L).map { TripEntry(it, 0, 0, TripTotals(meters = 900), readable = it != 2L) }
+        fun shared(status: TripStatus) = TripsUi(true, status, trips, 0, 0, TripNumbers(miles = false, Locale.ROOT)).toShare.map { it.id }
+        assertEquals(listOf(4L, 3L, 1L), shared(TripStatus()))
+        assertEquals("not the one being recorded", listOf(3L, 1L), shared(TripStatus(TripMoment.MOVING, current = 4, held = 4)))
+        for (moment in listOf(TripMoment.WAITING, TripMoment.FAILED)) assertEquals("nor one that may still go on", listOf(3L, 1L), shared(TripStatus(moment, held = 4)))
     }
 
     @Test

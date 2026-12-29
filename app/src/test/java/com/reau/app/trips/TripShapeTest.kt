@@ -89,6 +89,35 @@ class TripShapeTest {
     }
 
     @Test
+    fun `behind the bike is what it went by, up to where it is, and a way not seen only once it is out of it`() {
+        val shape = TripShape.of(ride(0.0 to 0.0, 0.0 to 100.0, 100.0 to 100.0, 100.0 to 200.0))!!
+        val line = shape.lines.single()
+        assertEquals("each place has its time", listOf(0, 1_000, 2_000, 3_000), line.times)
+        val here = TripPlace(50.0, 100.0)
+        assertEquals(line.places.take(2) + here to listOf(0, 1_000, 1_500), line.until(1_500, here)!!.let { it.places to it.times })
+        assertEquals("at a corner it is not there twice over a length", listOf(0, 1_000, 1_000), line.until(1_000, line.places[1])!!.times)
+        assertNull("nothing is behind it at the start", line.until(0, shape.start))
+        assertNull(line.until(-1, shape.start))
+        for (tMs in listOf(3_000, 99_999)) assertEquals("all of it", line, line.until(tMs, shape.end))
+        val tunnel = TripShape.of(listOf(point(0, 10.0, 20.0), point(1_000, 10.001, 20.0), point(90_000, 10.02, 20.0), point(91_000, 10.021, 20.0)))!!
+        fun behind(tMs: Int) = tunnel.lines.mapNotNull { it.until(tMs, tunnel.start) }.map { it.known }
+        assertEquals(listOf(listOf(true), listOf(true), listOf(true, false), listOf(true, false, true)), listOf(500, 89_999, 90_000, 90_500).map(::behind))
+    }
+
+    @Test
+    fun `of a trip in parts nothing is drawn between them, and it is as big as what is seen`() {
+        val points = ride(0.0 to 0.0, 0.0 to 5_000.0, 0.0 to 5_100.0, 100.0 to 5_100.0, 9_000.0 to 5_100.0, 9_000.0 to 5_000.0, 9_000.0 to 4_900.0)
+        val shape = TripShape.ofParts(listOf(points.subList(1, 4), points.subList(5, 7)))!!
+        assertEquals(listOf(listOf(1_000, 2_000, 3_000), listOf(5_000, 6_000)), shape.lines.map { it.times })
+        assertTrue(shape.lines.all { it.known })
+        assertEquals("from 4 900 to 5 100", 200.0, shape.high, 1.0)
+        assertPlace(0.0, 100.0, shape.start)
+        assertPlace(9_000.0, 0.0, shape.end, 5.0)
+        assertNull(TripShape.ofParts(emptyList()))
+        assertNull("points alone", TripShape.ofParts(listOf(points.take(1), points.takeLast(1))))
+    }
+
+    @Test
     fun `too few points are no drawing`() {
         assertNull(TripShape.of(emptyList()))
         assertNull(TripShape.of(listOf(point(0, 10.0, 20.0))))

@@ -39,6 +39,25 @@ class TripNumbersTest {
     }
 
     @Test
+    fun `a chart of speeds goes up to a round line over the highest of them, and half of it is round too`() {
+        fun kmh(speed: Int) = speed * 100_000 / 3_600
+        assertEquals(listOf(20, 20, 40, 60, 100, 120, 260), listOf(0, 19, 21, 60, 97, 119, 252).map { km.axis(kmh(it)).top })
+        assertEquals("67 and 89 mph", listOf(80, 100), listOf(3_000, 3_980).map { mi.axis(it).top })
+        for (numbers in listOf(km, mi)) for (most in 0..7_000 step 7) {
+            val axis = numbers.axis(most)
+            assertTrue("$most under ${axis.cms}", most <= axis.cms + 0.001 && axis.top % 20 == 0)
+            assertEquals("the line is where its number is", "${axis.top} ${numbers.speedUnit}", numbers.speed(Math.round(axis.cms).toInt()))
+        }
+    }
+
+    @Test
+    fun `what is near a place is picked from four round distances of the rider's unit`() {
+        assertEquals(listOf(200 to "200 m", 500 to "500 m", 1_000 to "1 km", 2_000 to "2 km"), km.nearby)
+        assertEquals(listOf(161 to "0.1 mi", 483 to "0.3 mi", 805 to "0.5 mi", 1_609 to "1 mi"), mi.nearby)
+        assertEquals("0,3 mi", TripNumbers(miles = true, brazil).nearby[1].second)
+    }
+
+    @Test
     fun `a height in metres or in feet`() {
         assertEquals("320 m", km.height(320))
         assertEquals("1.250 m", km.height(1_250))

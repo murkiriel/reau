@@ -35,9 +35,10 @@ internal enum class TripErasing(@param:StringRes val label: Int, @param:StringRe
 
 /** The button of [erasing]. There is no way back from it, so it asks first: [onErase] comes only from the question's own button. */
 @Composable
-internal fun TripEraseRow(erasing: TripErasing, onErase: () -> Unit) {
+internal fun TripEraseRow(erasing: TripErasing, enabled: Boolean = true, onErase: () -> Unit) {
     var asking by rememberSaveable { mutableStateOf(false) }
-    ActionsRow(null, listOf(RowAction(stringResource(erasing.label), erasing.tag, R.drawable.ic_ms_delete, danger = true) { asking = true }))
+    val button = RowAction(stringResource(erasing.label), erasing.tag, R.drawable.ic_ms_delete, danger = true, enabled = enabled) { asking = true }
+    ActionsRow(null, listOf(button))
     if (asking) {
         EraseDialog(erasing, onCancel = { asking = false }) {
             asking = false

@@ -53,7 +53,8 @@ class TripWithNoScreenTest {
         assertEquals(
             mapOf(
                 "REauApp.kt" to listOf("follow"), "MainActivity.kt" to listOf("follow"), "service/ProjectionService.kt" to listOf("movedMs"),
-                "ui/TripsScreen.kt" to listOf("erase", "look", "status", "store"), "ui/TripTile.kt" to listOf("look", "status", "store"), "ui/TripScreen.kt" to listOf("logOf"),
+                "ui/TripsScreen.kt" to listOf("erase", "look", "status", "store"), "ui/TripTile.kt" to listOf("look", "status", "store"), "ui/TripScreen.kt" to listOf("change", "logOf"),
+                "ui/TripOut.kt" to listOf("change"),
             ),
             asked,
         )

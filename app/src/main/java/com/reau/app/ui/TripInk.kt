@@ -47,6 +47,13 @@ internal fun DrawScope.endMark(at: Offset, ink: TripInk) {
     drawRect(ink.mark, Offset(at.x - side / 2, at.y - side / 2), Size(side, side))
 }
 
+/** Where the bike is in the replay; hollow while the GPS did not see it, for then it is only where it was last seen. */
+internal fun DrawScope.bikeMark(at: Offset, ink: TripInk, seen: Boolean) {
+    drawCircle(ink.ground, (BIKE + RING_LINE).toPx(), at)
+    if (seen) drawCircle(ink.path, BIKE.toPx(), at)
+    drawCircle(ink.mark, BIKE.toPx(), at, style = Stroke(RING_LINE.toPx()))
+}
+
 /** Where something may call attention: a triangle, with a ground of its own around it, for it is on the path. */
 internal fun DrawScope.signMark(at: Offset, ink: TripInk) {
     val half = TRIANGLE.toPx() / 2
@@ -111,6 +118,7 @@ private val DASH = 6.dp
 private val RING = 8.dp
 private val RING_LINE = 2.5.dp
 private val SQUARE = 8.dp
+private val BIKE = 7.dp
 private val TRIANGLE = 12.dp
 private val SAMPLE = 20.dp
 private val SAMPLE_LINE = 30.dp

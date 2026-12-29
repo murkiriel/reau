@@ -51,8 +51,8 @@ SUSPICIOUS = re.compile(
     re.I,
 )
 URL_RE = re.compile(rb"https?://([A-Za-z0-9][A-Za-z0-9.-]*[A-Za-z0-9])")
-# Placeholders and XML namespaces that every APK carries; not hosts the app talks to.
-IGNORED_HOSTS = {"localhost", "127.0.0.1", "schemas.android.com", "www.w3.org", "ns.adobe.com", "xml.org",
+# Placeholders and XML namespaces that every APK carries; not hosts the app talks to. www.topografix.com is the namespace of the GPX files that the app writes.
+IGNORED_HOSTS = {"localhost", "127.0.0.1", "schemas.android.com", "www.w3.org", "ns.adobe.com", "xml.org", "www.topografix.com",
                  "xmlpull.org", "apache.org", "www.apache.org", "purl.org", "example.com", "www.example.com"}
 
 

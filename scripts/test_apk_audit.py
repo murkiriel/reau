@@ -129,7 +129,7 @@ class ScanZipTest(unittest.TestCase):
 
     def test_libraries_natives_and_hosts_come_from_the_zip(self):
         with tempfile.TemporaryDirectory() as d:
-            apk = make_apk(d, dex=b"\x00https://raw.githubusercontent.com/x\x00http://schemas.android.com/apk/res\x00"
+            apk = make_apk(d, dex=b"\x00https://raw.githubusercontent.com/x\x00http://schemas.android.com/apk/res\x00http://www.topografix.com/GPX/1/1\x00"
                                   b"https://Routing.Example.ORG/route\x00http://localhost:8002\x00",
                            extra={"classes2.dex": b"https://tiles.example.net/{z}"})
             libraries, natives, hosts = apk_audit.scan_zip(apk)

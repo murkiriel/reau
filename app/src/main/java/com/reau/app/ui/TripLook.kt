@@ -9,6 +9,9 @@ import com.reau.app.trips.TripLog
 import com.reau.app.trips.TripMoment
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripTrouble
+import java.time.DayOfWeek
+import java.time.temporal.WeekFields
+import java.util.Locale
 
 /** What the page of the trips and its shortcut say, and when they are there. No Android in it but the names of the texts: tested on the JVM. */
 internal object TripLook {
@@ -84,6 +87,10 @@ internal object TripLook {
         TripTrouble.CRASHED -> R.string.trip_sign_crashed
         TripTrouble.NO_GPS -> R.string.trip_sign_no_gps
     }
+
+    /** The day that a week begins with in [region] ("BR"), as calendars there have it; Monday when the phone does not say where it is from. */
+    fun weekStart(region: String): DayOfWeek =
+        if (region.isEmpty()) DayOfWeek.MONDAY else WeekFields.of(Locale.Builder().setRegion(region).build()).firstDayOfWeek
 
     /** Whether Android stops the GPS with the screen off, by [mode] ([PowerManager.getLocationPowerSaveMode], which says nothing while the battery saver is off). Since Android 12 it spares an app like REau. */
     fun saverStopsGps(mode: Int): Boolean = mode in SAVER_STOPS

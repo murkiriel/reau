@@ -4,10 +4,14 @@ import com.reau.app.service.Phase
 import com.reau.app.service.Projection
 import com.reau.app.settings.REauSettings
 import com.reau.app.util.MonotonicClock
+import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -28,6 +32,9 @@ class TripWatchTest {
     private class Run(var erased: Boolean? = true) : TripRun {
         val asked = ArrayList<String>()
         val threads = ArrayList<Thread>()
+
+        /** The files that it erases, as the real one does. */
+        var erasing: TripStore? = null
         override var movedMs: Long? = null
 
         override fun look() {
@@ -38,7 +45,7 @@ class TripWatchTest {
         override fun erase(id: Long?): Boolean? {
             asked += "erase $id"
             threads += Thread.currentThread()
-            return erased
+            return erasing?.run { if (id == null) eraseAll() else erase(id) } ?: erased
         }
 
         override fun end() = Unit
@@ -108,6 +115,100 @@ class TripWatchTest {
         record().erased = null
         assertTrue(TripWatch.erase(android.context, 2))
         assertEquals(listOf(true, false, true), files.map { it.exists() })
+    }
+
+    @Test
+    fun `an erasing takes what was handed to another app too, with a recording under way or with none`() = runBlocking {
+        val post = TripPost.of(android.context)
+        val sent = checkNotNull(post.put { it.write(1); "REau_2026-03-21.gpx" })
+        assertTrue(TripWatch.erase(android.context, 2))
+        assertFalse(sent.exists())
+        val run = record()
+        val again = checkNotNull(post.put { it.write(1); "REau_2026-03-21.png" })
+        run.erased = false
+        assertFalse("the trip is still there", TripWatch.erase(android.context, 3))
+        assertFalse("and its copy is not", again.exists())
+    }
+
+    @Test
+    fun `what another REau left to other apps an hour ago is taken away when the trips are first asked for`() = runBlocking {
+        val post = TripPost.of(android.context)
+        val (old, young) = (1..2).map { checkNotNull(post.put { it.write(1); "REau_2026-03-21.gpx" }) }
+        old.parentFile!!.setLastModified(System.currentTimeMillis() - TripPost.KEEP_MS - 60_000)
+        android.ofWatch("kept", null)
+        TripWatch.store(android.context)
+        waitFor { !old.exists() }
+        assertEquals("the other may still be read", listOf(false, true), listOf(old.exists(), young.exists()))
+    }
+
+    private suspend fun waitFor(what: () -> Boolean) {
+        val until = System.nanoTime() + 10_000_000_000
+        while (!what() && System.nanoTime() < until) delay(5)
+    }
+
+    @Test
+    fun `and what it left a moment ago goes when its hour is over, with nobody asking again`() = runBlocking {
+        val sent = checkNotNull(TripPost.of(android.context).put { it.write(1); "REau_2026-03-21.gpx" })
+        val left = 700
+        sent.parentFile!!.setLastModified(System.currentTimeMillis() - TripPost.KEEP_MS + left)
+        android.ofWatch("kept", null)
+        TripWatch.store(android.context)
+        delay(left / 3L)
+        assertTrue("not before", sent.exists())
+        waitFor { !sent.exists() }
+        assertFalse(sent.exists())
+    }
+
+    @Test
+    fun `what the rider asks of the files is done off the screen's thread, and the list is told, also when it failed`() = runBlocking {
+        var on: Thread? = null
+        assertTrue(TripWatch.change(android.context) { store -> store.notes.write(2, TripNote("a name")).also { on = Thread.currentThread() } })
+        assertNotSame("it waits for a disk", Thread.currentThread(), on)
+        assertEquals("a name", TripWatch.store(android.context).notes.of(2)!!.name)
+        assertEquals(1, TripWatch.status.value.changes)
+        assertFalse("nothing of it comes out", TripWatch.change(android.context) { throw java.io.IOException(files[0].path) })
+        assertFalse(TripWatch.change(android.context) { false })
+        assertEquals("some of it may have been done", 3, TripWatch.status.value.changes)
+    }
+
+    @Test
+    fun `what the rider asked for is done, with the page left at once too`() = runBlocking {
+        var done = false
+        launch {
+            coroutineContext.job.cancel()
+            TripWatch.change(android.context) { true.also { done = true } }
+        }.join()
+        assertTrue(done)
+        launch {
+            coroutineContext.job.cancel()
+            TripWatch.erase(android.context, 2)
+        }.join()
+        assertEquals("an erasing too, which was said to be done", listOf(true, false, true), files.map { it.exists() })
+    }
+
+    /** The page may have been left and opened again: the new one does not know that a copy is still coming back. */
+    @Test(timeout = 30_000)
+    fun `all erased from another page while a copy comes back, they are gone, with a recording under way or with none`() = runBlocking {
+        val other = TripFiles(File(tmp.root, "another phone"))
+        repeat(4) {
+            other.turnOn().ride(60).turnOff()
+            other.clock.pass(2 * TripRules.PAUSE_MS)
+        }
+        val copy = ByteArrayOutputStream().also { TripCopy(other.store).write(it) }.toByteArray()
+        for (recording in listOf(false, true)) {
+            if (recording) record().erasing = TripWatch.store(android.context)
+            var entry = 0
+            var back: TripsBack? = null
+            val coming = launch(Dispatchers.IO) {
+                TripWatch.change(android.context) { store ->
+                    back = TripCopy(store) { if (entry++ == 2) runBlocking { assertTrue(TripWatch.erase(android.context, null)) } }.read(copy.inputStream())
+                    true
+                }
+            }
+            coming.join()
+            assertEquals(2 to true, back!!.added to back!!.lacking)
+            assertEquals(emptyList<Long>(), TripWatch.store(android.context).ids())
+        }
     }
 
     @Test

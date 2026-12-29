@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only, in the place of the main one: the trips have a way out only here, and a release hands other apps the logs' zips alone. -->
+<paths>
+    <!-- The logs zip (DiagnosticsExport) shared from Ajustes. -->
+    <cache-path name="shared" path="shared/" />
+    <!-- The picture and the GPX file of a trip (TripPost). -->
+    <cache-path name="trips" path="trips/" />
+</paths>
