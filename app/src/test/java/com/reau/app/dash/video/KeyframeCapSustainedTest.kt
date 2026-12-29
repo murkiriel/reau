@@ -125,4 +125,90 @@ class KeyframeCapSustainedTest {
             assertTrue("run $run over=$over: ${c.factor}", c.factor >= floor)
         }
     }
+
+    /** At the sustained floor for good: every keyframe is over the cap. */
+    private fun resting() = KeyframeCap().also { c -> repeat(10) { c.onKeyframe(23_000) } }
+
+    @Test
+    fun `a phone resting at the sustained floor is not cut deeper by a big frame after some keyframes under the cap`() {
+        val key = resting()
+        repeat(5) { key.onKeyframe(13_500) }
+        assertEquals("no calm, no climb", floor, key.factor, 0.0)
+        assertNull(key.onKeyframe(23_000))
+        assertEquals(floor, key.factor, 0.0)
+        val p = resting()
+        repeat(5) { p.onKeyframe(13_500) }
+        assertNull(p.p(40_000))
+        assertEquals(floor, p.factor, 0.0)
+    }
+
+    @Test
+    fun `the first big frame after a restart may be cut deep, and only the first`() {
+        val c = resting()
+        c.startRamp()
+        c.onKeyframe(23_000)
+        assertEquals("the first", KeyframeCap.FLOOR, c.factor, 0.0)
+        val p = resting()
+        p.startRamp()
+        p.p(40_000)
+        repeat(4) { p.onKeyframe(13_500) }
+        assertEquals(floor, p.factor, 0.0)
+        assertNull("the second", p.onKeyframe(23_000))
+    }
+
+    @Test
+    fun `the keyframe that closes a repeated change of scene keeps the climb to the full bitrate`() {
+        for (closing in listOf(16_600, 20_000)) {
+            val c = KeyframeCap()
+            c.p(60_000)
+            c.onKeyframe(5_000)
+            c.p(16_600)
+            c.onKeyframe(closing)
+            repeat(4) { c.onKeyframe(13_500) }
+            assertEquals("closed by $closing B", 1.0, c.factor, 1e-9)
+        }
+    }
+
+    @Test
+    fun `a step back up is written as one, not as a cut`() {
+        val c = KeyframeCap()
+        c.onKeyframe(60_000)
+        val line = KeyframeCap.changeLine(c.onKeyframe(23_000)!!, c.effective(a))
+        assertEquals("keyframe cap: IDR of 23000 B, a step back up to the lasting floor -> bitrate 307 kbps (idrcap=0.60)", line)
+    }
+
+    @Test
+    fun `whatever comes, only a cut that began after three quiet keyframes goes under the sustained floor`() {
+        val random = Random(28L)
+        repeat(5_000) {
+            val c = KeyframeCap()
+            var quiet = KeyframeCap.CALM_KEYFRAMES
+            var scene: Boolean? = null // whether the open change of scene began quiet
+            var byKeyframe = false
+            repeat(30) {
+                val keyframe = random.nextInt(3) > 0
+                val bytes = 8_000 + random.nextInt(if (random.nextBoolean()) 10_000 else 50_000)
+                val over = bytes > KeyframeCap.CAP_BYTES
+                val before = c.factor
+                if (keyframe) c.onKeyframe(bytes) else c.p(bytes)
+                val open = scene
+                val passing = if (open != null && !(keyframe && byKeyframe)) open else quiet >= KeyframeCap.CALM_KEYFRAMES
+                if (c.factor < before && c.factor < floor) assertTrue("cut to ${c.factor} by $bytes B", over && passing)
+                if (!over) {
+                    if (keyframe) {
+                        scene = null
+                        quiet++
+                    }
+                } else {
+                    quiet = 0
+                    if (keyframe && open != null && !byKeyframe) {
+                        scene = null
+                    } else if (keyframe || open == null) {
+                        scene = passing
+                        byKeyframe = keyframe
+                    }
+                }
+            }
+        }
+    }
 }

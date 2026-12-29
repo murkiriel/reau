@@ -13301,7 +13301,7 @@ MUTATIONS += [
      "        rampGoal = goalNow()\n",
      "        rampGoal = max(wanted, RAMP_START)\n", ["KeyframeCapOversizeTest"]),
     ("R01 quadros grandes: a queda da taxa não volta com os quadros-chave", MAIN + "dash/video/KeyframeCap.kt",
-     "        quiet = 0\n        ramping = wanted < rampGoal\n        return if (lowered()) Change(factor, bytes, overCap = false", "        quiet = 0\n        ramping = false\n        return if (lowered()) Change(factor, bytes, overCap = false", ["KeyframeCapOversizeTest"]),
+     "        quiet = 0\n        fresh = false\n        ramping = wanted < rampGoal\n        return if (lowered()) Change(factor, bytes, overCap = false", "        quiet = 0\n        fresh = false\n        ramping = false\n        return if (lowered()) Change(factor, bytes, overCap = false", ["KeyframeCapOversizeTest"]),
     ("R01 quadros grandes: a mudança da taxa não diz que veio de um quadro grande", MAIN + "dash/video/KeyframeCap.kt",
      "ramp = ramping, oversize = true)", "ramp = ramping, oversize = false)", ["KeyframeCapOversizeTest"]),
     ("R01 quadros grandes: a linha da queda não diz o teto de quadro grande", MAIN + "dash/video/KeyframeCap.kt",
@@ -22403,6 +22403,22 @@ MUTATIONS += [
 
 # 28/12/2026: the cap never leaves the video, for more than a passing cut, under the bitrate of the published 0.5.0.
 MUTATIONS += [
+    ('Piso sustentado 28/12: o celular parado no piso ainda leva corte fundo', MAIN + "dash/video/KeyframeCap.kt",
+     '(fresh || goalNow() > SUSTAINED_FLOOR)', 'true', ['KeyframeCapSustainedTest']),
+    ('Piso sustentado 28/12: o primeiro corte depois do reinício para no piso', MAIN + "dash/video/KeyframeCap.kt",
+     '(fresh || goalNow() > SUSTAINED_FLOOR)', 'goalNow() > SUSTAINED_FLOOR', ['KeyframeCapSustainedTest']),
+    ('Piso sustentado 28/12: o corte fundo não espera três quadros-chave', MAIN + "dash/video/KeyframeCap.kt",
+     'quiet >= CALM_KEYFRAMES && (fresh', '(fresh', ['KeyframeCapSustainedTest']),
+    ('Piso sustentado 28/12: o quadro-chave grande não encerra o recomeço', MAIN + "dash/video/KeyframeCap.kt",
+     '        if (over) fresh = false\n', '', ['KeyframeCapSustainedTest']),
+    ('Piso sustentado 28/12: o quadro P grande não encerra o recomeço', MAIN + "dash/video/KeyframeCap.kt",
+     '        quiet = 0\n        fresh = false\n', '        quiet = 0\n', ['KeyframeCapSustainedTest']),
+    ('Piso sustentado 28/12: o quadro-chave que fecha a cena repetida perde a volta à taxa cheia', MAIN + "dash/video/KeyframeCap.kt",
+     'ramping = climbs && wanted < rampGoal', 'ramping = false', ['KeyframeCapSustainedTest']),
+    ('Piso sustentado 28/12: todo passo de volta sobe até a taxa cheia', MAIN + "dash/video/KeyframeCap.kt",
+     'ramping = climbs && wanted < rampGoal', 'ramping = wanted < rampGoal', ['KeyframeCapSustainedTest']),
+    ('Piso sustentado 28/12: a volta ao piso sai no registro como corte', MAIN + "dash/video/KeyframeCap.kt",
+     'ramp = climbing || back).also { it.back = back }', 'ramp = climbing || back)', ['KeyframeCapSustainedTest']),
     ('Piso sustentado 28/12: o piso sustentado cai para o piso de 40 %', MAIN + "dash/video/KeyframeCap.kt",
      'const val SUSTAINED_FLOOR = DashConfig.PROFILE_FULL_BPS.toDouble() / DashConfig.STRONG_FULL_BPS', 'const val SUSTAINED_FLOOR = FLOOR', ['KeyframeCapSustainedTest']),
     ('Piso sustentado 28/12: todo corte é passageiro', MAIN + "dash/video/KeyframeCap.kt",
@@ -22422,7 +22438,7 @@ MUTATIONS += [
     ('Piso sustentado 28/12: a volta ao piso fica presa na histerese', MAIN + "dash/video/KeyframeCap.kt",
      ' || (factor < SUSTAINED_FLOOR && wanted >= SUSTAINED_FLOOR)', ' ', ['KeyframeCapSustainedTest']),
     ('Piso sustentado 28/12: o primeiro corte depois do reinício não é passageiro', MAIN + "dash/video/KeyframeCap.kt",
-     '        quiet = CALM_KEYFRAMES\n        if (wanted == factor)', '        if (wanted == factor)', ['KeyframeCapRampTest', 'KeyframeCapSceneTest', 'KeyframeCapSustainedTest']),
+     '        quiet = CALM_KEYFRAMES\n        fresh = true\n', '        fresh = true\n', ['KeyframeCapRampTest', 'KeyframeCapSceneTest', 'KeyframeCapSustainedTest']),
 ]
 
 

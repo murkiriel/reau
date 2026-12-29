@@ -2,6 +2,7 @@ package com.reau.app.dash.video
 
 import java.util.Random
 import kotlin.math.max
+import kotlin.math.min
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -107,7 +108,9 @@ class KeyframeCapSceneTest {
             var biggest = ceiling + 1 + random.nextInt(60_000)
             if (byKeyframe) c.onKeyframe(biggest) else c.p(biggest)
             fun check() {
-                val alone = max(KeyframeCap.FLOOR, start * KeyframeCap.OVERSHOOT_AIM * ceiling / biggest)
+                // A cut that begins with the factor at the sustained floor, or under it, may stop there.
+                val lowest = if (start > KeyframeCap.SUSTAINED_FLOOR + KeyframeCap.MIN_CHANGE) KeyframeCap.FLOOR else min(start, KeyframeCap.SUSTAINED_FLOOR)
+                val alone = max(lowest, start * KeyframeCap.OVERSHOOT_AIM * ceiling / biggest)
                 assertTrue("run $run: ${c.factor} over $alone", c.factor <= alone + minChange + 1e-9)
                 assertTrue("run $run: under the floor", c.factor >= KeyframeCap.FLOOR)
             }
@@ -171,8 +174,10 @@ class KeyframeCapSceneTest {
     fun `the second keyframe over the cap in a row is cut on top of the first, down to the sustained floor`() {
         val c = KeyframeCap()
         val first = c.onKeyframe(16_200)!!.factor
-        assertEquals(first * 0.9 * 16_000 / 16_200, c.onKeyframe(16_200)!!.factor, 1e-9)
-        assertEquals("a P frame after them does not take it under the sustained floor", KeyframeCap.SUSTAINED_FLOOR, c.p(17_000)?.factor ?: c.factor, 0.03)
+        val second = c.onKeyframe(16_200)!!.factor
+        assertEquals(first * 0.9 * 16_000 / 16_200, second, 1e-9)
+        assertNull("a P frame after them would stop at the sustained floor, too near to ask for", c.p(17_000))
+        assertEquals(second, c.factor, 0.0)
     }
 
     @Test
