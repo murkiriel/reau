@@ -32,6 +32,7 @@ class TripFilmTest {
         val marks = ArrayList<Pair<TripSpot, Boolean>>()
         val fills = ArrayList<List<TripSpot>>()
         val bikes = ArrayList<TripSpot>()
+        val both = ArrayList<TripSpot>()
         val placed = ArrayList<Placed>()
         var panel: Pair<TripSpot, TripSpot>? = null
 
@@ -53,6 +54,10 @@ class TripFilmTest {
 
         override fun mark(at: TripSpot, start: Boolean) {
             marks += at to start
+        }
+
+        override fun bothMark(at: TripSpot) {
+            both += at
         }
 
         override fun fill(corners: List<TripSpot>, ahead: Boolean) {
@@ -253,6 +258,25 @@ class TripFilmTest {
         assertEquals("0 min", said(29_000))
         assertEquals("59 min", said(59 * 60_000L))
         assertEquals("1 h 5 min", said(65 * 60_000L))
+    }
+
+    @Test
+    fun `a trip that ends where it started has one mark of both when the bike arrives, and two apart before it moves off`() {
+        val round = route(0 to 0, 0 to 6_000, 6_000 to 6_000, 6_000 to 0, 0 to 0, height = { 100.0 })
+        for (solid in listOf(false, true)) {
+            val (frames, _) = frames(solid = solid, points = round)
+            val start = paint(frames, TripReel.RIDE_FRAMES / 2)
+            assertTrue("$solid", start.both.isEmpty())
+            assertEquals("the start on the path and in the legend, the end in the legend alone", listOf(2, 1), listOf(true, false).map { s -> start.marks.count { it.second == s } })
+            val end = paint(frames, TripReel.FRAMES - 1)
+            assertEquals("$solid", 1, end.both.size)
+            assertEquals("whole in the legend alone, the start before the end", listOf(true, false), end.marks.map { it.second })
+            assertTrue(end.marks[0].first.x < end.marks[1].first.x)
+            val (there, _) = frames(solid = solid)
+            assertTrue(paint(there, TripReel.FRAMES - 1).both.isEmpty())
+            val (hidden, _) = frames(meters = 1_000, solid = solid, points = round)
+            for (frame in some) assertTrue(paint(hidden, frame).let { it.both.isEmpty() && it.marks.isEmpty() })
+        }
     }
 
     @Test
