@@ -61,7 +61,7 @@ internal class TripOut(
     var busy by mutableStateOf(false)
         private set
 
-    private var video: Job? = null
+    private var making: Job? = null
 
     /** Hands the file to the app that the rider picks in Android's own list. */
     fun send(writing: TripWriting) = ready(written(writing), ::share)
@@ -74,9 +74,9 @@ internal class TripOut(
 
     fun saveVideo(filming: TripFilming) = ready(filmed(filming), pick)
 
-    /** The video being made, or waiting to go, is not wanted any more: nothing of it stays. */
+    /** The file being made, or waiting to go, is not wanted any more: nothing of it stays. */
     fun cancel() {
-        video?.cancel()
+        making?.cancel()
     }
 
     private fun share(file: File) = context.startActivity(Intent.createChooser(intentOf(context, file), null))
@@ -101,7 +101,7 @@ internal class TripOut(
     private fun ready(job: TripJob, next: (File) -> Unit) {
         if (busy) return
         busy = true
-        val started = scope.launch {
+        making = scope.launch {
             var made: File? = null
             try {
                 var nothing = false
@@ -127,7 +127,6 @@ internal class TripOut(
                 made?.let(TripPost::drop)
             }
         }
-        video = started.takeIf { job.none == TripOutcome.NO_VIDEO }
     }
 
     companion object {

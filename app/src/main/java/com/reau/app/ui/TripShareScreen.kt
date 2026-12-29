@@ -113,7 +113,7 @@ private class TripVideoOfPage(private val sheet: () -> TripSheet?, private val s
         }
     }
 
-    /** A video being made, or waiting to go, with other choices than the ones on the page is given up: it could show what is now to be hidden. */
+    /** A file being made, or waiting to go, with other choices than the ones on the page is given up, also when it is no video: it could show what is now to be hidden. */
     fun giveUp() = out.cancel()
 }
 
