@@ -108,11 +108,23 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
         return reading
     }
 
-    /** Erases the trip [id], with its name and its note; true when nothing of it is there any more, also when it was not before. */
+    /** How many times all of them were erased since REau opened. */
+    @Volatile var emptied = 0
+        private set
+
+    /**
+     * Erases the trip [id], with its name and its note; true when nothing of it is there any more, also when it was not before. Whoever puts whole trips here ([TripEditor], [TripCopy]) does it holding this store, and an
+     * erasing waits for the one that is being put.
+     */
+    @Synchronized
     fun erase(id: Long): Boolean = fileOf(id).vanish() && notes.erase(id)
 
     /** Erases every trip, the ones that cannot be read too, and every name and note; true when none is left. */
-    fun eraseAll(): Boolean = (ids().map(::erase) + notes.eraseAll()).all { it }
+    @Synchronized
+    fun eraseAll(): Boolean {
+        emptied++
+        return (ids().map(::erase) + notes.eraseAll()).all { it }
+    }
 
     /** What the trips take on the phone, with their notes. */
     fun bytes(): Long = ids().sumOf { fileOf(it).length() } + notes.bytes()

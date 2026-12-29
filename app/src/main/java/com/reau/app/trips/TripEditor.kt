@@ -17,10 +17,12 @@ internal sealed interface TripEdit {
  * leaves, at the worst, some of the way in two trips. [held] is the one that the recorder may still write to ([TripStatus.held]): it is not touched. [erase] is another in the tests.
  */
 internal class TripEditor(private val store: TripStore, private val held: Long?, private val erase: (Long) -> Boolean = store::erase) {
-    /** True when it was done; if not, the trips are as they were. */
-    fun edit(what: TripEdit): Boolean = when (what) {
-        is TripEdit.Cut -> cut(what.id, what.tMs)
-        is TripEdit.Join -> join(what.first, what.second)
+    /** True when it was done; if not, the trips are as they were. Nothing else is done to them meanwhile. */
+    fun edit(what: TripEdit): Boolean = synchronized(store) {
+        when (what) {
+            is TripEdit.Cut -> cut(what.id, what.tMs)
+            is TripEdit.Join -> join(what.first, what.second)
+        }
     }
 
     private fun cut(id: Long, tMs: Int): Boolean {

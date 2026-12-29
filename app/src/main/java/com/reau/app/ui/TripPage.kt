@@ -122,7 +122,7 @@ internal fun TripPage(
                     })
                     if (ui.trip.readable) TripLogGroup(ui.log, actions.onOpenLog)
                     path.ride?.let { if (!path.damaged) TripEditGroup(ui, it, player, actions.onEdit) }
-                    SettingsGroup(null, null, listOf { TripEraseRow(TripErasing.ONE, actions.onErase) })
+                    SettingsGroup(null, null, listOf { TripEraseRow(TripErasing.ONE, onErase = actions.onErase) })
                 }
                 TripSnackbar(snackbar)
             }

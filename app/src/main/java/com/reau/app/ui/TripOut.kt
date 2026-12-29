@@ -41,7 +41,7 @@ internal enum class TripOutcome { SAVED, NOTHING, FAILED }
 
 /**
  * The way out of REau for a trip, in the only file of the trips' code that speaks with another app: a tap on "Compartilhar" ([send]) or on "Salvar" ([save]), and nothing else, gets here. The file is written in the
- * cache first ([TripPost]), so that neither the other app nor the place picked is ever given half of one. [busy] while it is being written.
+ * cache first ([TripPost]), so that neither the other app nor the place picked is ever given half of one. [busy] while it is being written, there or in the place picked ([put]).
  */
 internal class TripOut(
     private val context: Context, private val scope: CoroutineScope, private val pick: (File) -> Unit, private val onEnd: (TripOutcome) -> Unit,
@@ -52,8 +52,17 @@ internal class TripOut(
     /** Hands the file to the app that the rider picks in Android's own list. */
     fun send(writing: TripWriting) = ready(writing) { file -> context.startActivity(Intent.createChooser(intentOf(context, file), null)) }
 
-    /** Has the rider pick a place in Android's own page, and puts the file there. */
+    /** Has the rider pick a place in Android's own page, for the file to be [put] there. */
     fun save(writing: TripWriting) = ready(writing, pick)
+
+    /** Puts [file] in the [place] picked. */
+    fun put(file: File?, place: Uri) {
+        busy = true
+        scope.launch {
+            onEnd(if (copied(context, file, place)) TripOutcome.SAVED else TripOutcome.FAILED)
+            busy = false
+        }
+    }
 
     private fun ready(writing: TripWriting, next: (File) -> Unit) {
         if (busy) return
@@ -110,17 +119,19 @@ internal fun rememberTripOut(onEnd: (TripOutcome) -> Unit): TripOut {
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(onEnd)
     var waiting by rememberSaveable { mutableStateOf<String?>(null) }
+    lateinit var out: TripOut
     val places = rememberLauncherForActivityResult(TripPlaces) { place ->
         val file = waiting?.let(TripPost.of(context)::find)
         waiting = null
-        if (place != null) scope.launch { latest(if (copied(context, file, place)) TripOutcome.SAVED else TripOutcome.FAILED) } else file?.let(TripPost::drop)
+        if (place != null) out.put(file, place) else file?.let(TripPost::drop)
     }
-    return remember(context, scope, places) {
+    out = remember(context, scope, places) {
         TripOut(context, scope, pick = { file ->
             waiting = file.path
             places.launch(file.name)
         }) { latest(it) }
     }
+    return out
 }
 
 /** Android's page to pick where a file goes, given the name it is to have. It needs no permission: REau may write in the file that the rider made there, and sees nothing else. */

@@ -40,8 +40,11 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
      */
     class Most(val files: Int = 500_000, val bytes: Long = 8L shl 30, val waiting: Int = 16 shl 20)
 
-    /** Keeps the trips of [from] that are not here yet, with their names and notes. One copy at a time, or two could be at the same file. */
-    fun read(from: InputStream, most: Most = Most()): TripsBack = synchronized(one) {
+    /**
+     * Keeps the trips of [from] that are not here yet, with their names and notes. It may take minutes, and what the rider does to the trips meanwhile stands: one that is erased, or joined to another, does not come back,
+     * and once all of them are erased nothing more comes.
+     */
+    fun read(from: InputStream, most: Most = Most()): TripsBack {
         val got = Bringing(most.waiting)
         val whole = runCatching {
             val zip = Counted(from, most)
@@ -56,7 +59,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                 }
             }
         }.isSuccess
-        TripsBack(got.added.size, got.had, got.lacking || !whole)
+        return TripsBack(got.added.size, got.had, got.lacking || !whole)
     }
 
     /** Counts all that comes out of the zip, also of the files that are passed over: to come to the next one they have to be read. More than [most] ends the reading. */
@@ -74,6 +77,10 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
 
     /** What came of the copy until now. */
     private inner class Bringing(private val mostWaiting: Int) {
+        private val emptied = store.emptied
+
+        /** The trips that were here before it. */
+        private val here = store.ids().toHashSet()
         val added = HashSet<Long>()
         var had = 0
             private set
@@ -98,10 +105,20 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         fun take(id: Long, bytes: () -> ByteArray) {
             val note = early.remove(id)
             waiting -= sizeOf(note)
+            when (id) {
+                in added -> Unit
+                in here -> had++
+                else -> put(id, bytes(), note)
+            }
+        }
+
+        /** Holding the store for this one trip alone, and not while the copy is read: an erasing never has to wait for long. */
+        private fun put(id: Long, bytes: ByteArray, note: TripNote?) = synchronized(store) {
+            check(store.emptied == emptied)
             when {
-                id in added -> Unit
+                // Another copy read at the same time brought it.
                 store.fileOf(id).exists() -> had++
-                keep(id, bytes(), note) -> added += id
+                keep(id, bytes, note) -> added += id
                 else -> lacking = true
             }
         }
@@ -145,7 +162,6 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         /** What a note takes in memory besides its characters, in characters. */
         private const val EACH = 100
         private const val BUFFER = 16 * 1024
-        private val one = Any()
 
         /** The name for the file of a copy made on [day], "2026-12-28". */
         fun fileName(day: String): String = "REau_trips_$day.zip"

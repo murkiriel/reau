@@ -218,6 +218,8 @@ class TripsScreenIsWiredTest {
         assertEquals("the buttons' own", listOf("enabled = ready) { actions.onSend(file) }", "enabled = ready) { actions.onSave(file) }"), Regex("""enabled = \w+\) \{ actions\.on\w+\(file\) \}|actions\.on(Send|Save)\((?!file)""").findAll(page).map { it.value }.toList())
         val out = source("ui/TripOut.kt")
         assertTrue("one at a time", "        if (busy) return\n        busy = true\n" in out && "            } finally {\n                busy = false\n" in out)
+        assertTrue("and until it is where the rider picked", "        busy = true\n        scope.launch {\n            onEnd(if (copied(context, file, place)) TripOutcome.SAVED else TripOutcome.FAILED)\n            busy = false\n" in out)
+        assertTrue("if (place != null) out.put(file, place) else file?.let(TripPost::drop)\n" in out)
         val writing = out.substringAfter("fun goOn() {").substringBefore("\n                    }\n").lines().map { it.trim() }.filter { it.isNotEmpty() }
         assertEquals("one that nobody waits for any more is written no further, nor one that would fill the phone", listOf("ensureActive()", "seeRoom(context)"), writing)
         assertTrue("private fun seeRoom(context: Context) = check(TripRoom.isEnough(AndroidTripPhone.freeBytesOf(context), recording = true))\n" in out)
@@ -272,9 +274,9 @@ class TripsScreenIsWiredTest {
         }
         assertEquals(listOf("erase(opened.id)", "erase(null)"), Regex("""(?<!\.)\berase\([^)]*\)""").findAll(screen).map { it.value }.toList())
         assertTrue("onEraseAll = { erase(null) }" in screen)
-        assertEquals("only with all of them on show", listOf("if (whole) add { TripEraseRow(TripErasing.ALL, actions.onEraseAll) }"), lines("ui/TripsSummary.kt", "TripErasing.ALL"))
+        assertEquals("only with all of them on show", listOf("if (whole) add { TripEraseRow(TripErasing.ALL, enabled = !ui.copying, actions.onEraseAll) }"), lines("ui/TripsSummary.kt", "TripErasing.ALL"))
         assertTrue("val all = ui.wish.span == TripSpan.ALL\n" in source("ui/TripsSummary.kt") && "val whole = all && ui.wish.words.isBlank()\n" in source("ui/TripsSummary.kt"))
-        assertTrue("TripEraseRow(TripErasing.ONE, actions.onErase)" in source("ui/TripPage.kt"))
+        assertTrue("TripEraseRow(TripErasing.ONE, onErase = actions.onErase)" in source("ui/TripPage.kt"))
         val asks = source("ui/TripErasing.kt")
         assertEquals(listOf("if (asking) {", "EraseDialog(erasing, onCancel = { asking = false }) {", "asking = false", "onErase()", "}", "}"), asks.lines().map { it.trim() }.dropWhile { it != "if (asking) {" }.take(6))
         assertEquals("from the button alone", listOf("onErase()", "onErase,"), Regex("""\bonErase(\(\)|,)""").findAll(asks).map { it.value }.toList())

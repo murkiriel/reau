@@ -184,6 +184,8 @@ class TripsScreenTest {
         ui = ui.copy(copying = true)
         compose.onNodeWithTag("trips_copy").performClick()
         compose.onNodeWithTag("trip_ask_text").assertDoesNotExist()
+        scrollTo("trips_erase")
+        compose.onNodeWithTag("trips_erase").assertIsNotEnabled()
     }
 
     private fun trip(day: Long, hour: Int, minutes: Int, meters: Int) =

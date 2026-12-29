@@ -53,7 +53,8 @@ internal fun TripsSummary(ui: TripsUi, actions: TripsKeptActions) {
             NavRow(stringResource(R.string.trip_share), actions.onShare, "trips_share", stringResource(R.string.trips_share_sub))
         }
         if (whole) add { TripsCopyRow(ui, actions) }
-        if (whole) add { TripEraseRow(TripErasing.ALL, actions.onEraseAll) }
+        // The copy may be the one to be left when they are gone: it has to be whole first.
+        if (whole) add { TripEraseRow(TripErasing.ALL, enabled = !ui.copying, actions.onEraseAll) }
     })
 }
 

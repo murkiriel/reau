@@ -4,6 +4,7 @@ import com.reau.app.service.Phase
 import com.reau.app.service.Projection
 import com.reau.app.settings.REauSettings
 import com.reau.app.util.MonotonicClock
+import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,9 @@ class TripWatchTest {
     private class Run(var erased: Boolean? = true) : TripRun {
         val asked = ArrayList<String>()
         val threads = ArrayList<Thread>()
+
+        /** The files that it erases, as the real one does. */
+        var erasing: TripStore? = null
         override var movedMs: Long? = null
 
         override fun look() {
@@ -41,7 +45,7 @@ class TripWatchTest {
         override fun erase(id: Long?): Boolean? {
             asked += "erase $id"
             threads += Thread.currentThread()
-            return erased
+            return erasing?.run { if (id == null) eraseAll() else erase(id) } ?: erased
         }
 
         override fun end() = Unit
@@ -163,6 +167,31 @@ class TripWatchTest {
             TripWatch.erase(android.context, 2)
         }.join()
         assertEquals("an erasing too, which was said to be done", listOf(true, false, true), files.map { it.exists() })
+    }
+
+    /** The page may have been left and opened again: the new one does not know that a copy is still coming back. */
+    @Test(timeout = 30_000)
+    fun `all erased from another page while a copy comes back, they are gone, with a recording under way or with none`() = runBlocking {
+        val other = TripFiles(File(tmp.root, "another phone"))
+        repeat(4) {
+            other.turnOn().ride(60).turnOff()
+            other.clock.pass(2 * TripRules.PAUSE_MS)
+        }
+        val copy = ByteArrayOutputStream().also { TripCopy(other.store).write(it) }.toByteArray()
+        for (recording in listOf(false, true)) {
+            if (recording) record().erasing = TripWatch.store(android.context)
+            var entry = 0
+            var back: TripsBack? = null
+            val coming = launch(Dispatchers.IO) {
+                TripWatch.change(android.context) { store ->
+                    back = TripCopy(store) { if (entry++ == 2) runBlocking { assertTrue(TripWatch.erase(android.context, null)) } }.read(copy.inputStream())
+                    true
+                }
+            }
+            coming.join()
+            assertEquals(2 to true, back!!.added to back!!.lacking)
+            assertEquals(emptyList<Long>(), TripWatch.store(android.context).ids())
+        }
     }
 
     @Test

@@ -3,6 +3,8 @@ package com.reau.app.trips
 import com.reau.app.fuzz.Seeded
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -344,6 +346,22 @@ class TripEditorTest {
         assertTrue("its name alone stayed behind", TripEditor(store, null) { !store.fileOf(it).delete() }.edit(TripEdit.Join(first, second)))
         assertEquals(listOf("Ida + Volta"), trips().map { it.note.name })
         assertClose(120 * 15, trips().single().totals.meters, off = 20)
+    }
+
+    @Test
+    fun `all erased while two are being joined, the erasing waits for the join and nothing is left`() {
+        val first = keep(1_000_000, way(60))
+        val second = keep(1_100_000, way(60, north = 900))
+        lateinit var all: CompletableFuture<Boolean>
+        val editor = TripEditor(store, null) { id ->
+            all = CompletableFuture.supplyAsync { store.eraseAll() }
+            Thread.sleep(200)
+            assertFalse("not in the middle of it", all.isDone)
+            store.erase(id)
+        }
+        assertTrue(editor.edit(TripEdit.Join(first, second)))
+        assertTrue(all.get(20, TimeUnit.SECONDS))
+        assertEquals(emptySet<String>(), all().keys)
     }
 
     @Test

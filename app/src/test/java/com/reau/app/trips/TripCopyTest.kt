@@ -6,10 +6,12 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -165,6 +167,48 @@ class TripCopyTest {
             assertEquals(trips, brought)
             new.eraseAll()
         }
+    }
+
+    @Test
+    fun `all erased while a copy comes back, no trip comes after it`() {
+        val copy = copy()
+        for (at in 0..4) {
+            var entry = 0
+            val back = TripCopy(new) { if (entry++ == at) assertTrue(new.eraseAll()) }.read(ByteArrayInputStream(copy))
+            assertEquals("erased before the entry $at", emptySet<String>(), brought.keys)
+            assertTrue("and it is not said that all came back", back.lacking)
+        }
+        repeat(40) { round ->
+            val begun = CountDownLatch(1)
+            val back = CompletableFuture.supplyAsync { TripCopy(new) { begun.countDown() }.read(ByteArrayInputStream(copy)) }
+            begun.await()
+            Thread.sleep(0, round * 20_000)
+            assertTrue(new.eraseAll())
+            back.get()
+            assertEquals("whatever the moment", emptySet<String>(), brought.keys)
+        }
+        assertEquals("and the next copy is another matter", Triple(3, 0, false), bring(copy))
+    }
+
+    @Test
+    fun `one erased, or joined to another, while a copy comes back stays so`() {
+        val copy = copy()
+        bring(copy)
+        val (last, middle, first) = new.ids()
+        fun during(at: Int, what: () -> Unit): TripsBack {
+            var entry = 0
+            return TripCopy(new) { if (entry++ == at) what() }.read(ByteArrayInputStream(copy))
+        }
+        val joined = during(0) { assertTrue(TripEditor(new, null).edit(TripEdit.Join(first, middle))) }
+        assertEquals(listOf(last, first), new.ids())
+        assertEquals("they were here when it began", Triple(0, 3, false), Triple(joined.added, joined.had, joined.lacking))
+        during(0) { assertTrue(new.erase(last)) }
+        assertFalse(last in new.ids())
+        new.eraseAll()
+        val erased = during(4) { assertTrue(new.erase(last)) }
+        assertEquals("one that had just come back too", listOf(middle, first), new.ids())
+        assertEquals(3, erased.added)
+        assertEquals("asked for again, they come", Triple(1, 2, false), bring(copy))
     }
 
     @Test
