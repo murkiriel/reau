@@ -4,6 +4,7 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -65,6 +66,43 @@ class TripPostTest {
         now -= 86_400_000
         post.tidy()
         assertEquals(emptyList<String>(), left())
+    }
+
+    @Test
+    fun `it tidies again for as long as any is left, each when its hour is over`() = runBlocking {
+        val first = now
+        put(text = "one")
+        now += 600_000
+        put(text = "two")
+        put(text = "with it")
+        now += 60_000
+        put(text = "three")
+        val rounds = ArrayList<Pair<Long, List<String>>>()
+        post.tidyWhileAny(afterMs = 0) { ms ->
+            now += ms
+            rounds += (now - first) / 60_000 to left()
+        }
+        assertEquals(listOf(11L to listOf("one", "three", "two", "with it"), 60L to listOf("one", "three", "two", "with it"), 70L to listOf("three", "two", "with it"), 71L to listOf("three")), rounds)
+        assertEquals(emptyList<String>(), left())
+    }
+
+    @Test
+    fun `one that would not go is tried again a minute later, and not at each moment`() = runBlocking {
+        val began = now
+        val waits = ArrayList<Long>()
+        val stuck = object : File(dir, "stuck") {
+            override fun lastModified() = began
+
+            override fun delete() = false
+        }
+        val post = TripPost(object : File(dir.path) {
+            override fun listFiles() = if (waits.size < 4) arrayOf<File>(stuck) else emptyArray()
+        }) { now }
+        post.tidyWhileAny(afterMs = TripPost.KEEP_MS) { ms ->
+            waits += ms
+            now += ms
+        }
+        assertEquals(listOf(TripPost.KEEP_MS, 60_000L, 60_000L, 60_000L), waits)
     }
 
     @Test

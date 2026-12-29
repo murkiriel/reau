@@ -38,6 +38,19 @@ internal class TripPost(private val dir: File, private val clock: () -> Long = S
         return dir.listFiles().orEmpty().filter { all || now - it.lastModified() !in -AHEAD_MS..<KEEP_MS }.map { it.deleteRecursively() }.all { it }
     }
 
+    /** Tidies them after [afterMs] and, for as long as any is left, again when the next one is old enough. */
+    suspend fun tidyWhileAny(afterMs: Long, wait: suspend (Long) -> Unit = { delay(it) }) {
+        var next: Long? = afterMs
+        while (next != null) {
+            wait(next)
+            tidy()
+            next = nextMs()
+        }
+    }
+
+    /** How long until the first of these is to go, null with none. One that should have gone already is tried again a minute later. */
+    private fun nextMs(): Long? = dir.listFiles().orEmpty().minOfOrNull { it.lastModified() + KEEP_MS - clock() }?.let { if (it > 0) it else AHEAD_MS }
+
     companion object {
         /** An app that was given a file reads it when the rider sends it, which may be some minutes later. */
         const val KEEP_MS = 3_600_000L
@@ -75,13 +88,10 @@ internal class TripPost(private val dir: File, private val clock: () -> Long = S
 
         private fun isEmpty(there: TripTarget): Boolean = runCatching { there.read()?.use { it.read() < 0 } }.getOrNull() == true
 
-        /** Tidies them [afterMs] from now, if REau is still there then: when the ones of now are an hour old, or else at its next start ([TripWatch.store]). */
+        /** Tidies them [afterMs] from now, when the ones of now are an hour old, and until none is left, for as long as REau is there; what it leaves behind is seen to at its next start ([TripWatch.store]). */
         fun tidyLater(context: Context, afterMs: Long = KEEP_MS + AHEAD_MS) {
             val post = of(context)
-            later.launch {
-                delay(afterMs)
-                post.tidy()
-            }
+            later.launch { post.tidyWhileAny(afterMs) }
         }
 
         private val later = CoroutineScope(SupervisorJob() + Dispatchers.IO)

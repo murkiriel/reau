@@ -137,9 +137,26 @@ class TripWatchTest {
         old.parentFile!!.setLastModified(System.currentTimeMillis() - TripPost.KEEP_MS - 60_000)
         android.ofWatch("kept", null)
         TripWatch.store(android.context)
-        val until = System.nanoTime() + 20_000_000_000
-        while (old.exists() && System.nanoTime() < until) delay(5)
+        waitFor { !old.exists() }
         assertEquals("the other may still be read", listOf(false, true), listOf(old.exists(), young.exists()))
+    }
+
+    private suspend fun waitFor(what: () -> Boolean) {
+        val until = System.nanoTime() + 10_000_000_000
+        while (!what() && System.nanoTime() < until) delay(5)
+    }
+
+    @Test
+    fun `and what it left a moment ago goes when its hour is over, with nobody asking again`() = runBlocking {
+        val sent = checkNotNull(TripPost.of(android.context).put { it.write(1); "REau_2026-03-21.gpx" })
+        val left = 700
+        sent.parentFile!!.setLastModified(System.currentTimeMillis() - TripPost.KEEP_MS + left)
+        android.ofWatch("kept", null)
+        TripWatch.store(android.context)
+        delay(left / 3L)
+        assertTrue("not before", sent.exists())
+        waitFor { !sent.exists() }
+        assertFalse(sent.exists())
     }
 
     @Test
