@@ -43,7 +43,7 @@ class StringsParityTest {
      * Texts that are in English in the eight languages besides Portuguese until they are translated: the checks for another language pass them over. Each is in the
      * list for who translates; once one is translated, it leaves this set ([`a text waiting for its translation is the English one, and no other`]).
      */
-    private val waiting = setOf("trip_hide_kept", "trip_share_long_stop")
+    private val waiting = emptySet<String>()
 
     private val english = read("values")
     private val portuguese = read("values-pt")
