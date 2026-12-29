@@ -182,6 +182,17 @@ class TripPostTest {
     }
 
     @Test
+    fun `one that cannot be read either stays, for nobody knows whether it is empty`() {
+        for (reads in listOf<() -> InputStream?>({ throw SecurityException() }, { null })) {
+            val place = Place("a picture")
+            place.opens = { null }
+            place.reads = reads
+            assertFalse(TripPost.place(put(), place.target))
+            assertEquals("a picture", place.left)
+        }
+    }
+
+    @Test
     fun `half of one is taken away, also from over another, of which nothing is left`() {
         for (had in listOf("", "of another day")) {
             val place = Place(had)

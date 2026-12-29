@@ -286,6 +286,7 @@ class TripsScreenIsWiredTest {
         assertTrue("val all = ui.wish.span == TripSpan.ALL\n" in source("ui/TripsSummary.kt") && "val whole = all && ui.wish.words.isBlank()\n" in source("ui/TripsSummary.kt"))
         assertTrue("TripEraseRow(TripErasing.ONE, onErase = actions.onErase)" in source("ui/TripPage.kt"))
         val asks = source("ui/TripErasing.kt")
+        assertTrue("a tap on the row does no more than ask", "danger = true, enabled = enabled) { asking = true }\n" in asks)
         assertEquals(listOf("if (asking) {", "EraseDialog(erasing, onCancel = { asking = false }) {", "asking = false", "onErase()", "}", "}"), asks.lines().map { it.trim() }.dropWhile { it != "if (asking) {" }.take(6))
         assertEquals("from the button alone", listOf("onErase()", "onErase,"), Regex("""\bonErase(\(\)|,)""").findAll(asks).map { it.value }.toList())
         assertTrue(Regex("""OutlinedButton\(\s+onErase, """).containsMatchIn(asks))

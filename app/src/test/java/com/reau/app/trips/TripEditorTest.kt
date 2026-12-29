@@ -387,6 +387,8 @@ class TripEditorTest {
             all = CompletableFuture.supplyAsync { store.eraseAll() }
             Thread.sleep(200)
             assertFalse("not in the middle of it", all.isDone)
+            // What is put by then goes with the others.
+            keep(1_200_000, way(60, north = 1_800))
             store.erase(id)
         }
         assertTrue(editor.edit(TripEdit.Join(first, second)))
