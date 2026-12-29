@@ -22898,7 +22898,7 @@ MUTATIONS += [
     ("trajetos desenho: em andamento a marca sai dividida", _TRI + "TripMarks.kt", "if (arrived && tripMarksMeet(", "if (tripMarksMeet(", ["TripMarksTest"]),
     ("trajetos desenho: as duas metades da mesma cor", _TRI + "TripMarks.kt", "drawArc(StatusErro, -QUARTER", "drawArc(StatusSucesso, -QUARTER", ["TripMarksTest"]),
     ("trajetos desenho: perto conta como longe", _TRI + "TripMarks.kt", "dx * dx + dy * dy < radius * radius", "dx * dx + dy * dy <= 0", ["TripMarksTest", "TripFilmTest"]),
-    ("trajetos imagem: a volta ao começo cobre a partida", _TRI + "TripMarks.kt", "end != null && tripMarksMeet(", "end == null && tripMarksMeet(", ["TripFilmTest"]),
+    ("trajetos imagem: a volta ao começo cobre a partida", _TRI + "TripMarks.kt", "end != null && tripMarksMeet(", "end != null && false && tripMarksMeet(", ["TripFilmTest"]),
     ("trajetos imagem: a chegada menor que a partida", _TRI + "TripPainter.kt", "canvas.drawCircle(at.x, at.y, TripCard.DOT, if (start) startDot else endDot)", "canvas.drawCircle(at.x, at.y, if (start) TripCard.DOT else 11f, if (start) startDot else endDot)", ["TripMarksTest"]),
     ("trajetos imagem: as metades trocadas", _TRI + "TripPainter.kt", "QUARTER, HALF, true, startDot)", "QUARTER, HALF, true, endDot)", ["TripMarksTest"]),
     ("trajetos vídeo: o último quadro andando não chega ao fim", _TREEL, "/ (RIDE_FRAMES - 1)", "/ RIDE_FRAMES", _TVF),
