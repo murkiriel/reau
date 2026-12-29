@@ -147,12 +147,23 @@ class HeadsetRouteTest {
     }
 
     @Test
+    fun `a refused headset is never pointed at, until a second request is accepted`() {
+        audio.answers += { false }
+        val r = opened()
+        r.until(2_900L)
+        assertEquals("a link that was not opened could be silent", emptyList<Int>(), recording.pointed)
+        r.until(3_200L)
+        assertEquals(listOf(2), recording.pointed)
+    }
+
+    @Test
     fun `refused twice, or throwing, asks no third time and holds nothing`() {
         audio.answers += { throw IllegalArgumentException("x") }
         audio.answers += { throw IllegalStateException("y") }
         val r = opened()
         r.until(9_000L)
         r.end()
+        assertEquals(emptyList<Int>(), recording.pointed)
         assertEquals(2, audio.requests)
         assertEquals(1, said("could not be chosen"))
         assertEquals(1, said("asked for the headset again after 2100 ms, the request was not accepted"))
@@ -322,6 +333,19 @@ class HeadsetRouteTest {
     }
 
     @Test
+    fun `below Android 12 what took is still said`() {
+        val legacy = FakeAudio(legacy = true)
+        legacy.there = Headset(sco, null)
+        val r = opened(legacy)
+        r.until(2_000L)
+        routed = sco
+        r.until(3_000L)
+        r.end()
+        assertEquals(1, said("microphone: listening on a Bluetooth headset (BLUETOOTH_SCO)"))
+        assertEquals(emptyList<Int>(), recording.pointed)
+    }
+
+    @Test
     fun `below Android 12 the link is asked for once and let go only at the close`() {
         val legacy = FakeAudio(legacy = true)
         legacy.there = Headset(sco, null)
@@ -329,8 +353,10 @@ class HeadsetRouteTest {
         r.until(20_000L)
         assertEquals(1, legacy.requests)
         assertEquals(0, legacy.releases)
-        assertEquals("the only headset microphone there is", listOf(2), recording.pointed)
+        assertEquals("the recorder is never pointed below Android 12", emptyList<Int>(), recording.pointed)
+        assertEquals(0, legacy.looksAtInputs)
         r.end()
+        assertEquals("the link never came up: the phone's own microphone goes on", 1, said("recording on BUILTIN_MIC, the headset never took"))
         assertEquals(1, legacy.releases)
     }
 
