@@ -24,7 +24,8 @@ internal class TripSeen(val parts: List<List<TripPoint>>, val totals: TripTotals
  * distance; with 0 nothing is.
  *
  * A circle with the home in its middle would give it away: from where the paths of two trips are cut, anybody works the middle out. So the circle is that of the square the place is in, on a grid that is always the
- * same and as wide as [meters]. However many trips are shared, they say only that it is somewhere in that square.
+ * same and as wide as [meters]: a trip that is shared says only in which square it started. A home right at the edge of two squares is in one of them on some days and in the other on others, as the GPS has it, so many
+ * trips together may still say that it is near that edge.
  */
 internal class TripHiding(ends: List<TripPoint>, private val meters: Int) {
     private val circles = if (meters <= 0) emptyList() else ends.map(::circleOf).distinct()
