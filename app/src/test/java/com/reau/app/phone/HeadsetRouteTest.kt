@@ -1222,5 +1222,9 @@ class HeadsetRouteTest {
         assertTrue("forEach { (service as BluetoothHeadset).stopVoiceRecognition(it) } } note.edit { remove(ON) } runCatching { adapter.closeProfileProxy(profile, service) }" in profile)
         val voice = File("src/main/java/com/reau/app/phone/PhoneVoice.kt").readText()
         assertTrue("once in a process, before it has any of its own", "if (first.compareAndSet(true, false)) runCatching { AndroidVoiceLink.endLeftover(context) }" in voice)
+        assertTrue(
+            "and when the app opens, with no projection",
+            "runCatching { com.reau.app.phone.AndroidVoiceLink.endLeftover(this) }" in java.io.File("src/main/java/com/reau/app/REauApp.kt").readText(),
+        )
     }
 }

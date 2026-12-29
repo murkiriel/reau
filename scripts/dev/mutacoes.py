@@ -16757,6 +16757,7 @@ MUTATIONS += [
     ('Microfone: o comando de voz começa sem ser anotado', MAIN + 'phone/AndroidVoiceLink.kt', '        note.edit { putBoolean(ON, true) }\n', '', ['HeadsetRouteTest']),
     ('Microfone: o comando de voz recusado fica anotado', MAIN + 'phone/AndroidVoiceLink.kt', '.also { if (!it) note.edit { remove(ON) } }', '', ['HeadsetRouteTest']),
     ('Microfone: o comando de voz parado fica anotado', MAIN + 'phone/AndroidVoiceLink.kt', '        runCatching { up.stopVoiceRecognition(device) }\n        note.edit { remove(ON) }\n', '        runCatching { up.stopVoiceRecognition(device) }\n', ['HeadsetRouteTest']),
+    ('Microfone: o comando que ficou só é parado na próxima projeção', MAIN + 'REauApp.kt', '        runCatching { com.reau.app.phone.AndroidVoiceLink.endLeftover(this) }\n', '', ['HeadsetRouteTest']),
     ('Microfone: o comando que ficou de outro processo não é parado', MAIN + 'phone/PhoneVoice.kt', '        if (first.compareAndSet(true, false)) runCatching { AndroidVoiceLink.endLeftover(context) }\n', '', ['HeadsetRouteTest']),
     ('Microfone: toda voz nova para o comando de voz', MAIN + 'phone/PhoneVoice.kt', 'if (first.compareAndSet(true, false)) runCatching', 'runCatching', ['HeadsetRouteTest']),
     ('Pod voz E2: o registro avisa o vento também com o fone', HELMET, 'NO_HELMET_LINE.takeIf { headsetType == null && helmet == Presence.NONE }', 'NO_HELMET_LINE.takeIf { helmet == Presence.NONE }', PODVOZ2_MIC),
