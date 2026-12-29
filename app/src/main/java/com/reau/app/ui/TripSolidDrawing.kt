@@ -74,8 +74,7 @@ internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPl
                     }
                     with(pen) { path(bike) }
                     val last = solid.nodes.size - 1
-                    startMark(Offset(plot.topX[0], plot.topY[0]), ink)
-                    endMark(Offset(plot.topX[last], plot.topY[last]), ink, arrived)
+                    tripMarks(Offset(plot.topX[0], plot.topY[0]), Offset(plot.topX[last], plot.topY[last]), ink, arrived)
                     for (sign in signs) {
                         val place = ride.land.shape.placeOf(sign)
                         now.project(solid.east(place), solid.north(place), solid.up(ride.heights?.at(sign.tMs) ?: Float.NaN), dot)

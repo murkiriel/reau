@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -26,8 +25,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.ui.theme.LocalREauDark
-import com.reau.app.ui.theme.StatusErro
-import com.reau.app.ui.theme.StatusSucesso
 
 /** The colours of a trip's drawing in the theme in force. Ouro fades into the light theme's Marfim, so there the path has an [edge] in the colour of the text. */
 internal class TripInk(val path: Color, val edge: Color?, val gap: Color, val mark: Color, val ground: Color)
@@ -35,22 +32,6 @@ internal class TripInk(val path: Color, val edge: Color?, val gap: Color, val ma
 @Composable
 internal fun tripInk(): TripInk = with(MaterialTheme.colorScheme) {
     TripInk(path = primary, edge = if (LocalREauDark.current) null else onSurface, gap = onSurfaceVariant, mark = onSurface, ground = surfaceContainer)
-}
-
-/** Where the trip started: a green dot, larger than the red one of [endMark], since a round trip ends there too and both are to be seen, also by who does not tell the two colours apart. */
-internal fun DrawScope.startMark(at: Offset, ink: TripInk) = dot(at, START.toPx(), StatusSucesso, ink)
-
-/** Where it ended, a red dot; with the trip not over ([arrived] false) this is only where the bike is, a square with no colour of its own. */
-internal fun DrawScope.endMark(at: Offset, ink: TripInk, arrived: Boolean) {
-    if (arrived) return dot(at, END.toPx(), StatusErro, ink)
-    val side = SQUARE.toPx()
-    drawRect(ink.mark, Offset(at.x - side / 2, at.y - side / 2), Size(side, side))
-}
-
-/** A dot with a thin edge in the colour of the text, which holds it apart from the path and from the ground in both themes. */
-private fun DrawScope.dot(at: Offset, radius: Float, color: Color, ink: TripInk) {
-    drawCircle(color, radius, at)
-    drawCircle(ink.mark, radius, at, style = Stroke(DOT_EDGE.toPx()))
 }
 
 /** Where the bike is in the replay; hollow while the GPS did not see it, for then it is only where it was last seen. */
@@ -124,11 +105,7 @@ private fun Item(text: String, wide: Dp, mark: DrawScope.() -> Unit) {
 private val LINE = 2.dp
 private val TICK = 4.dp
 private val DASH = 6.dp
-private val START = 8.dp
-private val END = 5.dp
-private val DOT_EDGE = 1.5.dp
 private val RING_LINE = 2.5.dp
-private val SQUARE = 8.dp
 private val BIKE = 7.dp
 private val TRIANGLE = 12.dp
 private val SAMPLE = 20.dp

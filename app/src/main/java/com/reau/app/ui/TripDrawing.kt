@@ -31,7 +31,7 @@ import com.reau.app.trips.TripShape
 import com.reau.app.trips.TripStretch
 
 /**
- * The path of a trip, with no map under it: north up, the way ridden as a line, a green dot where it started, a red one where it ended ([end] is its name: "Fim", or "agora" with a square, when it has not [arrived]), a dashed line where the GPS did not see
+ * The path of a trip, with no map under it: north up, the way ridden as a line, a green dot where it started, a red one where it ended ([tripMarks]; [end] is its name: "Fim", or "agora" with a square, when it has not [arrived]), a dashed line where the GPS did not see
  * the way and a triangle at each of the [signs] of the log. Under it, the scale and what each mark is. It is as high as the path asks for, up to [highest]. A screen reader hears [said] and nothing else.
  * In a replay, [now] is the bike's moment: the way behind it is drawn over the rest, which goes faint. It is asked for at each drawing.
  */
@@ -68,8 +68,7 @@ private fun Picture(shape: TripShape, frame: TripFrame, arrived: Boolean, signs:
                 strokes(whole, ink, faint = true)
                 strokes(TripStrokes(shape.lines.mapNotNull { it.until(scene.tMs, scene.place) }, frame), ink)
             }
-            startMark(at(shape.start), ink)
-            endMark(at(shape.end), ink, arrived)
+            tripMarks(at(shape.start), at(shape.end), ink, arrived)
             for (sign in signs) signMark(at(sign), ink)
             scene?.let { bikeMark(at(it.place), ink, seen = it.stretch != TripStretch.LOST) }
         }

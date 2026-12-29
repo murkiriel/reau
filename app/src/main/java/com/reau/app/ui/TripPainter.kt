@@ -52,9 +52,16 @@ internal class TripPainter private constructor(context: Context, private var can
     }
 
     override fun mark(at: TripSpot, start: Boolean) {
-        // What is shared is over: its end is an arrival. The larger green dot shows around the red one of a round trip.
-        val radius = if (start) START_DOT else END_DOT
-        canvas.drawCircle(at.x, at.y, radius, if (start) startDot else endDot)
+        // What is shared is over: its end is an arrival.
+        canvas.drawCircle(at.x, at.y, TripCard.DOT, if (start) startDot else endDot)
+        canvas.drawCircle(at.x, at.y, TripCard.DOT, dotEdge)
+    }
+
+    override fun bothMark(at: TripSpot) {
+        val radius = TripCard.DOT
+        // The start's half on the left and the end's on the right; degrees from three o'clock the way of the clock.
+        canvas.drawArc(at.x - radius, at.y - radius, at.x + radius, at.y + radius, QUARTER, HALF, true, startDot)
+        canvas.drawArc(at.x - radius, at.y - radius, at.x + radius, at.y + radius, -QUARTER, HALF, true, endDot)
         canvas.drawCircle(at.x, at.y, radius, dotEdge)
     }
 
@@ -69,23 +76,14 @@ internal class TripPainter private constructor(context: Context, private var can
     /** The next frame of a video goes on [next], with the same letters and pens. */
     fun on(next: Canvas): TripPainter = apply { canvas = next }
 
-    private fun paint(ink: Int) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { color = ink }
-
-    private fun pen(ink: Int, wide: Float, end: Paint.Cap) = paint(ink).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = wide
-        strokeCap = end
-        strokeJoin = Paint.Join.ROUND
-    }
-
     companion object {
         private const val PATH = 9f
         private const val GAP = 5f
         private const val DASH = 14f
         private const val SCALE = 4f
         private const val CORNER = 32f
-        private const val START_DOT = 18f
-        private const val END_DOT = 11f
+        private const val QUARTER = 90f
+        private const val HALF = 180f
         private const val DOT_EDGE = 3f
         private const val RING_LINE = 5f
 
@@ -110,6 +108,15 @@ internal class TripPainter private constructor(context: Context, private var can
             return picture
         }
     }
+}
+
+private fun paint(ink: Int) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { color = ink }
+
+private fun pen(ink: Int, wide: Float, end: Paint.Cap) = paint(ink).apply {
+    style = Paint.Style.STROKE
+    strokeWidth = wide
+    strokeCap = end
+    strokeJoin = Paint.Join.ROUND
 }
 
 private fun fontOf(type: TripType): Int = when (type) {

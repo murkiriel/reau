@@ -48,8 +48,7 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
         }
         path(brush, bike)
         if (marked) {
-            brush.mark(top(0), start = true)
-            if (bike == null) brush.mark(top(solid.nodes.size - 1), start = false)
+            brush.marks(top(0), if (bike == null) top(solid.nodes.size - 1) else null)
         }
         bike?.let {
             brush.line(listOf(it.foot, it.top), TripStroke.STEM)

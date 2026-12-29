@@ -44,6 +44,9 @@ internal interface TripBrush {
     /** The mark of where the trip started, or of where it ended. */
     fun mark(at: TripSpot, start: Boolean)
 
+    /** The one mark of a trip that ended where it started, half of each ([marks]). */
+    fun bothMark(at: TripSpot)
+
     /** A piece of the curtain under the road in three dimensions, [ahead] of the bike or behind it. */
     fun fill(corners: List<TripSpot>, ahead: Boolean)
 
@@ -175,8 +178,7 @@ internal class TripCard(
             for (line in lines) line.until(moving.tMs, moving.here)?.let { draw(it, TripStroke.PATH, TripStroke.GAP) }
         }
         if (words.hidden == null) {
-            brush.mark(spot(shape.start), start = true)
-            if (moving == null) brush.mark(spot(shape.end), start = false)
+            brush.marks(spot(shape.start), if (moving == null) spot(shape.end) else null)
         }
         moving?.let { brush.bike(spot(it.here), it.known) }
     }
@@ -265,6 +267,9 @@ internal class TripCard(
     companion object {
         const val WIDE = 1_080f
         const val HIGH = 1_350f
+
+        /** The radius of the marks of where a trip started and ended ([marks]). */
+        const val DOT = 18f
 
         /** The colours of REau's dark theme, which a picture has whatever the theme in force. */
         const val MARFIM = 0xFFECE7DD.toInt()
