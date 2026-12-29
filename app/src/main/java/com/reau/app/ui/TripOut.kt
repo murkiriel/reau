@@ -17,6 +17,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import com.reau.app.trips.AndroidTripPhone
 import com.reau.app.trips.TripCopy
 import com.reau.app.trips.TripGpx
@@ -53,11 +55,13 @@ private class TripJob(val none: TripOutcome, val make: (TripPost, () -> Unit, ()
  */
 internal class TripOut(
     private val context: Context, private val scope: CoroutineScope, private val pick: (File) -> Unit, private val onEnd: (TripOutcome) -> Unit,
+    /** Runs what opens another app's page once this one is in front: at once, or when the rider comes back to it. */
+    private val inFront: suspend (() -> Boolean) -> Boolean,
 ) {
     var busy by mutableStateOf(false)
         private set
 
-    private var making: Job? = null
+    private var video: Job? = null
 
     /** Hands the file to the app that the rider picks in Android's own list. */
     fun send(writing: TripWriting) = ready(written(writing), ::share)
@@ -70,9 +74,9 @@ internal class TripOut(
 
     fun saveVideo(filming: TripFilming) = ready(filmed(filming), pick)
 
-    /** What is being made is not wanted any more: nothing of it stays. */
+    /** The video being made, or waiting to go, is not wanted any more: nothing of it stays. */
     fun cancel() {
-        making?.cancel()
+        video?.cancel()
     }
 
     private fun share(file: File) = context.startActivity(Intent.createChooser(intentOf(context, file), null))
@@ -97,7 +101,7 @@ internal class TripOut(
     private fun ready(job: TripJob, next: (File) -> Unit) {
         if (busy) return
         busy = true
-        making = scope.launch {
+        val started = scope.launch {
             var made: File? = null
             try {
                 var nothing = false
@@ -110,7 +114,8 @@ internal class TripOut(
                 }
                 val file = made
                 // A phone with no app for it, or with no page to pick a place in, throws.
-                if (file != null && runCatching { next(file) }.isSuccess) {
+                // The system does not let a page be opened from behind, and says nothing of it. One that waited too long may be gone by then.
+                if (file != null && inFront { runCatching { check(file.isFile).also { next(file) } }.isSuccess }) {
                     TripPost.tidyLater(context)
                     made = null
                 } else {
@@ -122,6 +127,7 @@ internal class TripOut(
                 made?.let(TripPost::drop)
             }
         }
+        video = started.takeIf { job.none == TripOutcome.NO_VIDEO }
     }
 
     companion object {
@@ -154,17 +160,18 @@ internal fun rememberTripOut(onEnd: (TripOutcome) -> Unit): TripOut {
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(onEnd)
     var waiting by rememberSaveable { mutableStateOf<String?>(null) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     lateinit var out: TripOut
     val places = rememberLauncherForActivityResult(TripPlaces) { place ->
         val file = waiting?.let(TripPost.of(context)::find)
         waiting = null
         if (place != null) out.put(file, place) else file?.let(TripPost::drop)
     }
-    out = remember(context, scope, places) {
+    out = remember(context, scope, places, lifecycle) {
         TripOut(context, scope, pick = { file ->
             waiting = file.path
             places.launch(file.name)
-        }) { latest(it) }
+        }, onEnd = { latest(it) }) { open -> lifecycle.withResumed(open) }
     }
     return out
 }

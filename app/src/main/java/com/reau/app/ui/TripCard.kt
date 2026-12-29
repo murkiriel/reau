@@ -110,10 +110,13 @@ internal class TripCard(
     private fun figures(brush: TripBrush, bottom: Float): Float {
         val room = INSIDE / COLUMNS
         var y = bottom
-        for (row in words.figures.chunked(COLUMNS).asReversed()) {
+        // On the way of a video only the first ones are there; the room of the others is kept, so that the drawing does not move when they come.
+        val shown = if (ride?.done == false) ON_THE_WAY else words.figures.size
+        for ((above, row) in words.figures.chunked(COLUMNS).withIndex().reversed()) {
             val names = row.map { (_, name) -> lines(brush, name, TripType.LABEL, room - GAP / 2) }
             val high = names.maxOf { it.size } * TripType.LABEL.size * LINE
             for ((column, figure) in row.withIndex()) {
+                if (above * COLUMNS + column >= shown) continue
                 val x = MARGIN + column * room
                 brush.text(lines(brush, figure.first, TripType.NUMBER, room - GAP / 2, most = 1).first(), x, y - high - GAP / 4, TripType.NUMBER)
                 for ((i, line) in names[column].withIndex()) brush.text(line, x, y - high + (i + 1) * TripType.LABEL.size * LINE - GAP / 4, TripType.LABEL)
@@ -260,6 +263,7 @@ internal class TripCard(
         private const val LEGEND = INSIDE - INSET * 2
         private const val GAP = 40f
         private const val COLUMNS = 3
+        private const val ON_THE_WAY = 2
 
         /** From the line that letters stand on to their top, and from one line to the next, as parts of their size. */
         private const val RISE = 0.75f

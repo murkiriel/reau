@@ -224,7 +224,7 @@ class TripsScreenIsWiredTest {
             lines("ui/TripShareScreen.kt", "onSend = ") + lines("ui/TripShareScreen.kt", "onSave = "),
         )
         assertEquals(4, Regex("""\bout\.(send|save)(Video)?\(""").findAll(screen).count())
-        assertTrue("a video being made with other choices than the page's is given up", "if (percent != null) out.cancel()" in screen && "onBack, { video.giveUp(); hiding = it }, { video.giveUp(); speeds = it }," in screen)
+        assertTrue("a video being made with other choices than the page's is given up", "fun giveUp() = out.cancel()" in screen && "onBack, { video.giveUp(); hiding = it }, { video.giveUp(); speeds = it }," in screen)
         assertTrue("what was made with another distance is there no more", "var made by remember(*keys) { mutableStateOf<T?>(null) }\n    LaunchedEffect(*keys) { made = withContext(Dispatchers.IO) { make() } }" in screen)
         assertTrue("rememberMade(trip, meters) { TripMade(" in screen && "val picture = rememberMade(sent, numbers, speeds, locale) {" in screen)
         assertTrue("and the picture says that the ends are hidden", "rememberSheet(seen, numbers, speeds, hidden = meters > 0)" in screen)
@@ -243,6 +243,17 @@ class TripsScreenIsWiredTest {
         assertTrue("job.make(TripPost.of(context), ::goOn)" in out && "writing(out, goOn)" in out && "filming(file, goOn)" in out)
         assertTrue("over a file that was there nothing of it is left", "private const val ANEW = \"wt\"" in out)
         assertTrue("what is saved is whole even when the page is left", "withContext(Dispatchers.IO + NonCancellable) {\n    val resolver = context.contentResolver\n" in out && "    TripPost.place(file, there)\n" in out)
+    }
+
+    @Test
+    fun `no page of another app is opened from behind, and what is given up while it waits goes`() {
+        val out = source("ui/TripOut.kt")
+        assertTrue("if (file != null && inFront { runCatching { check(file.isFile).also { next(file) } }.isSuccess }) {" in out)
+        assertEquals("by no other way", 1, Regex("""\bnext\(file\)""").findAll(out).count())
+        assertTrue("{ open -> lifecycle.withResumed(open) }" in out)
+        assertTrue("                busy = false\n                // Not handed to anyone, or given up when it was just ready.\n                made?.let(TripPost::drop)\n" in out)
+        assertTrue("video = started.takeIf { job.none == TripOutcome.NO_VIDEO }" in out && "        video?.cancel()\n" in out)
+        assertTrue("its words are those of the screen", "TripFilm(context, story)" in source("ui/TripShareScreen.kt"))
     }
 
     @Test

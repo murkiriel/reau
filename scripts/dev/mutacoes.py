@@ -22838,7 +22838,7 @@ MUTATIONS += [
 ]
 
 # Trajetos: o vídeo do trajeto. O que está escondido não passa em quadro nenhum, o codificador da projeção é da projeção, e nada fica pela metade.
-_TRE = _TR + "TripReel.kt"
+_TREEL = _TR + "TripReel.kt"
 _TVM = _TR + "TripVideo.kt"
 _TFI = _TRI + "TripFilm.kt"
 _TFS = _TRI + "TripFilmSolid.kt"
@@ -22847,15 +22847,13 @@ _TVR = ["TripReelTest"]
 _TVT = ["TripVideoTest"]
 _TVF = ["TripFilmTest"]
 MUTATIONS += [
-    ("trajetos vídeo: a moto passa pelo que está escondido", _TRE, "for (part in seen.parts) {", "for (part in listOf(seen.parts.flatten())) {", _TVR),
-    ("trajetos vídeo: o vídeo passa dos 30 s", _TRE, "const val RIDE_FRAMES = 22 * FPS", "const val RIDE_FRAMES = 32 * FPS", _TVR),
-    ("trajetos vídeo: acaba sem parar nos totais", _TRE, "const val HOLD_FRAMES = 2 * FPS", "const val HOLD_FRAMES = 1", _TVR),
-    ("trajetos vídeo: uma parada comprida toma o vídeo", _TRE, "else min(ms, moving / ONE_IDLE)", "else ms", _TVR),
-    ("trajetos vídeo: muitas paradas tomam o vídeo", _TRE, "moving / ALL_IDLE / idle else 1.0", "1.0 else 1.0", _TVR),
-    ("trajetos vídeo: a distância recomeça a cada parte", _TRE, "                meters += replay.legs.last().meters.last\n", "", _TVR + _TVF),
-    ("trajetos vídeo: os números do trajeto inteiro aparecem no meio dele", _TFI, "else -> LATER", "else -> words.figures[i].first", _TVF),
+    ("trajetos vídeo: a moto passa pelo que está escondido", _TREEL, "for (part in seen.parts) {", "for (part in listOf(seen.parts.flatten())) {", _TVR),
+    ("trajetos vídeo: o vídeo passa dos 30 s", _TREEL, "const val RIDE_FRAMES = 21 * FPS", "const val RIDE_FRAMES = 32 * FPS", _TVR),
+    ("trajetos vídeo: acaba sem parar nos totais", _TREEL, "const val HOLD_FRAMES = 3 * FPS", "const val HOLD_FRAMES = 1", _TVR),
+    ("trajetos vídeo: uma parada comprida toma o vídeo", _TREEL, "else min(ms, moving / ONE_IDLE)", "else ms", _TVR),
+    ("trajetos vídeo: muitas paradas tomam o vídeo", _TREEL, "moving / ALL_IDLE / idle else 1.0", "1.0 else 1.0", _TVR),
+    ("trajetos vídeo: a distância recomeça a cada parte", _TREEL, "                meters += replay.legs.last().meters.last\n", "", _TVR + _TVF),
     ("trajetos vídeo: o 3D desenha por cima do que está escondido", _TFI, "parts.drop(1).map { it.first().tMs }.toSet()", "emptySet()", _TVF),
-    ("trajetos vídeo: o 3D fica perto como o piloto deixou e corta o caminho", _TFI, "val still = TripView(view.yaw, view.pitch)", "val still = view", _TVF),
     ("trajetos vídeo: a vista 3D ignora a escolha", _TFI, "if (wish.solid) solidOf(", "if (true) solidOf(", _TVF),
     ("trajetos vídeo: o caminho já vem todo feito", _TKD, "if (moving == null) {\n            for (line in lines)", "if (moving == null || moving.tMs >= 0) {\n            for (line in lines)", _TVF),
     ("trajetos vídeo: o fim aparece antes de a moto chegar", _TKD, "if (moving == null) brush.mark(spot(shape.end), start = false)", "brush.mark(spot(shape.end), start = false)", _TVF),
@@ -22866,6 +22864,16 @@ MUTATIONS += [
     ("trajetos vídeo: o codificador que falha deixa a metade", _TVM, "            file.delete()\n            if (e", "            if (e", _TVT),
     ("trajetos vídeo: a metade deixada por um REau fechado fica uma hora", _TR + "TripPost.kt", "..<KEEP_MS || isLeft(it) }", "..<KEEP_MS }", _TVT),
     ("trajetos vídeo: a limpeza apaga o que está sendo escrito", _TR + "TripPost.kt", "own.path !in writing && File(own, WHOLE).exists()", "File(own, WHOLE).exists()", _TVT),
+    ("trajetos vídeo: os números do trajeto inteiro aparecem no meio dele", _TKD, "                if (above * COLUMNS + column >= shown) continue\n", "", _TVF),
+    ("trajetos vídeo: o enquadramento do 3D fica com a folga de girar", _TFS, "fit = TripFit.of(plot, size)", "fit = TripFit(1f, 0f, 0f)", _TVF),
+    ("trajetos vídeo: o vídeo em pé fica inclinado como a página", _TFI, "if (view.isHome) view.copy(pitch = PITCH) else view", "view", _TVF),
+    ("trajetos vídeo: faz os quadros o mais depressa que pode", _TVM, "            tempo.await(projecting(), wanted)\n", "", _TVT),
+    ("trajetos vídeo: com o REau ligado vai no mesmo passo", _TVM, "const val FPS_PROJECTING = 15", "const val FPS_PROJECTING = 30", _TVT),
+    ("trajetos vídeo: a espera não se deixa cancelar", _TVM, "            wanted()\n            sleep(", "            sleep(", _TVT),
+    ("trajetos vídeo: a thread não volta à prioridade", _TVM, "                restore()\n", "                Unit\n", _TVT),
+    ("trajetos vídeo: abaixo de um minuto a frase não cabe", _TRI + "TripFilm.kt", "return if (all < MINUTES_PER_HOUR) minutes(all)", "return if (all == 0) \"menos de 1 min\" else if (all < MINUTES_PER_HOUR) minutes(all)", _TVF),
+    ("trajetos vídeo: abre a lista com o app atrás e ela se perde", _TRI + "TripOut.kt", "lifecycle.withResumed(open)", "open()", _TRJ),
+    ("trajetos vídeo: mudar a escolha não larga o vídeo que espera", _TRI + "TripShareScreen.kt", "fun giveUp() = out.cancel()", "fun giveUp() = Unit", _TRJ),
 ]
 
 if __name__ == "__main__":

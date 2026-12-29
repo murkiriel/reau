@@ -43,8 +43,8 @@ internal class TripReel private constructor(private val legs: List<ReelLeg>, pri
 
     companion object {
         const val FPS = 30
-        const val RIDE_FRAMES = 22 * FPS
-        const val HOLD_FRAMES = 2 * FPS
+        const val RIDE_FRAMES = 21 * FPS
+        const val HOLD_FRAMES = 3 * FPS
         const val FRAMES = RIDE_FRAMES + HOLD_FRAMES
 
         /** One stop takes at most this part of the time that the bike moves, and all of them at most this other. */

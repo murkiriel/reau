@@ -1,7 +1,9 @@
 package com.reau.app.trips
 
 import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.min
 
 /** A video being written by one encoder: [shoot] each frame in its order, then [finish]; [close] lets go of the encoder, however it went. */
 internal interface TripTake : AutoCloseable {
@@ -18,10 +20,56 @@ internal interface TripCamera {
 }
 
 /**
+ * No more than so many frames of a video are made in a second of the clock: the phone is left with room for the projection, which on some phones encodes by software too, and the encoder sees times near the ones that the
+ * file says. The wait is in short [sleep]s, so that a video that is not wanted any more is left at once.
+ */
+internal class TripTempo(private val nanos: () -> Long = System::nanoTime, private val sleep: (Long) -> Unit = Thread::sleep) {
+    private var last: Long? = null
+
+    /** Waits until the next frame may be made, asking [wanted] on the way. */
+    fun await(projecting: Boolean, wanted: () -> Unit) {
+        val apart = TimeUnit.SECONDS.toNanos(1) / if (projecting) FPS_PROJECTING else FPS_ALONE
+        val due = last?.plus(apart)
+        while (due != null && nanos() < due) {
+            wanted()
+            sleep(min(TimeUnit.NANOSECONDS.toMillis(due - nanos()) + 1, SLICE_MS))
+        }
+        last = nanos()
+    }
+
+    private companion object {
+        const val FPS_ALONE = 30
+        const val FPS_PROJECTING = 15
+        const val SLICE_MS = 10L
+    }
+}
+
+/** Runs [block] on a thread of its own and waits for it; [lower] is run there first, and what it gives, at the end. What [block] throws comes out here. */
+internal fun <T> onOwnThread(lower: () -> () -> Unit, block: () -> T): T {
+    var result: Result<T>? = null
+    val thread = Thread {
+        result = runCatching {
+            val restore = lower()
+            try {
+                block()
+            } finally {
+                restore()
+            }
+        }
+    }
+    thread.start()
+    thread.join()
+    return checkNotNull(result).getOrThrow()
+}
+
+/**
  * Has the [frames] of a video written by the first of the [cameras] that can, one frame at a time. While REau is [projecting], the hardware encoders are the projection's alone: none is opened, and one that was is let go
  * of as soon as the projection begins, and the video is begun again with the next.
  */
-internal class TripVideoMaker(private val cameras: List<TripCamera>, private val projecting: () -> Boolean, private val frames: Int = TripReel.FRAMES) {
+internal class TripVideoMaker(
+    private val cameras: List<TripCamera>, private val projecting: () -> Boolean, private val frames: Int = TripReel.FRAMES,
+    private val tempo: TripTempo = TripTempo(),
+) {
     /**
      * Writes the video in [file] and says whether it did; when it did not, no file is left. What [alive] throws, for one that is not wanted any more, goes out of here. [progress] is told how much is made, in
      * hundredths.
@@ -54,6 +102,7 @@ internal class TripVideoMaker(private val cameras: List<TripCamera>, private val
     private fun shootAll(take: TripTake, hardware: Boolean, wanted: () -> Unit, progress: (Int) -> Unit): Boolean {
         for (frame in 0 until frames) {
             wanted()
+            tempo.await(projecting(), wanted)
             if (hardware && projecting()) return false
             take.shoot(frame)
             progress(frame * WHOLE / frames)

@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import com.reau.app.trips.TripPlace
 import com.reau.app.trips.TripReel
 import com.reau.app.trips.TripSent
 import com.reau.app.trips.TripShape
@@ -7,6 +8,9 @@ import com.reau.app.trips.TripView
 import com.reau.app.trips.route
 import com.reau.app.trips.sentOf
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,7 +63,7 @@ class TripFilmTest {
     private val brazil = Locale.forLanguageTag("pt-BR")
     private val names = listOf("Distance", "Total time", "Moving", "Top speed")
     private val numbers = listOf("41,7 km", "1 h 5 min", "52 min", "97 km/h")
-    private val trip = route(0 to 0, 0 to 6_000, 6_000 to 6_000, 6_000 to 0, 0 to 0, -6_000 to 0, -6_000 to -6_000, height = { 100 + 300.0 * Math.sin(it / 200.0) })
+    private val trip = route(0 to 0, 0 to 6_000, 6_000 to 6_000, 6_000 to 0, 0 to 0, -6_000 to 0, -6_000 to -6_000, height = { 100 + 300.0 * sin(it / 200.0) })
 
     private fun frames(meters: Int = 0, solid: Boolean = false, view: TripView = TripView(), figures: Int = 4, points: List<com.reau.app.trips.TripPoint> = trip): Pair<TripFilmFrames, TripSent> {
         val sent = sentOf(points, meters)!!
@@ -78,14 +82,27 @@ class TripFilmTest {
     }
 
     @Test
-    fun `on the way the distance and the time grow, and the numbers of the whole ride come at the end`() {
+    fun `on the way there are the distance and the time alone, which grow, and the numbers of the whole ride come at the end`() {
         val (frames, sent) = frames()
-        // The rows are painted from the lowest up: the fourth number, and then the first three.
-        assertEquals(listOf("–", "0,0 km", "0 s", "–"), paint(frames, 0).said(TripType.NUMBER))
+        val start = paint(frames, 0)
+        assertEquals(listOf("0,0 km", "0 s"), start.said(TripType.NUMBER))
+        assertFalse(start.said(TripType.LABEL).any { it == "Moving" || it == "Top speed" })
         val half = paint(frames, TripReel.RIDE_FRAMES / 2).said(TripType.NUMBER)
-        assertEquals(listOf("–", "–"), listOf(half[0], half[3]))
-        assertEquals("${TripReel.of(sent.seen, TripShape.ofParts(sent.seen.parts)!!)!!.at(TripReel.RIDE_FRAMES / 2).elapsedMs / 1_000} s", half[2])
+        val at = TripReel.of(sent.seen, TripShape.ofParts(sent.seen.parts)!!)!!.at(TripReel.RIDE_FRAMES / 2)
+        assertEquals("${at.elapsedMs / 1_000} s", half[1])
+        assertEquals(2, half.size)
+        // The rows are painted from the lowest up: the fourth number, and then the first three.
         for (frame in listOf(TripReel.RIDE_FRAMES, TripReel.FRAMES - 1)) assertEquals(numbers.takeLast(1) + numbers.take(3), paint(frames, frame).said(TripType.NUMBER))
+        assertEquals("the drawing does not move when they come", start.panel, paint(frames, TripReel.FRAMES - 1).panel)
+    }
+
+    @Test
+    fun `under a minute on the way is zero minutes, in the words of the minutes`() {
+        fun said(ms: Long) = tripFilmTime(ms, { "$it min" }) { h, min -> "$h h $min min" }
+        assertEquals("0 min", said(0))
+        assertEquals("0 min", said(29_000))
+        assertEquals("59 min", said(59 * 60_000L))
+        assertEquals("1 h 5 min", said(65 * 60_000L))
     }
 
     @Test
@@ -126,7 +143,7 @@ class TripFilmTest {
                 assertTrue(painted.marks.isEmpty())
                 assertFalse(painted.said(TripType.LABEL).any { it == "Start" || it == "End" })
                 assertTrue("Hidden" in painted.said(TripType.LABEL))
-                if (!solid) assertNothingNear(painted, sent, 1_000)
+                if (solid) assertNothingOnHidden(frames, painted, sent, 1_000) else assertNothingNear(painted, sent, 1_000)
             }
         }
     }
@@ -146,6 +163,51 @@ class TripFilmTest {
         }
     }
 
+    /** In three dimensions: no foot of the road, nor of the bike, nor anything between two of them, is on the ground within [meters] of the trip's two ends, as the frame shows that ground. */
+    private fun assertNothingOnHidden(frames: TripFilmFrames, painted: Frame, sent: TripSent, meters: Int) {
+        val shape = TripShape.ofParts(sent.seen.parts)!!
+        val solid = frames.solid!!
+        val pieces = painted.lines.filter { it.first == TripStroke.SHADOW }.map { it.second } +
+            painted.lines.filter { it.first == TripStroke.STEM }.map { listOf(it.second.first(), it.second.first()) }
+        assertTrue(pieces.size > 4)
+        val spots = pieces.flatMap { (a, b) -> (0..4).map { TripSpot(a.x + (b.x - a.x) * it / 4, a.y + (b.y - a.y) * it / 4) } }
+        for (end in listOf(trip.first(), trip.last()).map(shape::placeOf)) {
+            val around = (0 until 72).map { solid.ground(TripPlace(end.east + meters * 0.97 * cos(it * PI / 36), end.north + meters * 0.97 * sin(it * PI / 36))) }
+            for (spot in spots) assertFalse("$spot is where it is hidden", inside(spot, around))
+        }
+    }
+
+    private fun inside(at: TripSpot, around: List<TripSpot>): Boolean {
+        var odd = false
+        for ((a, b) in around.zip(around.drop(1) + around.first())) {
+            if (a.y > at.y != b.y > at.y && at.x < a.x + (at.y - a.y) / (b.y - a.y) * (b.x - a.x)) odd = !odd
+        }
+        return odd
+    }
+
+    /** The road and its shadow, of the frame where all of it is there. */
+    private fun drawn(frames: TripFilmFrames): Pair<List<TripSpot>, Pair<TripSpot, TripSpot>> {
+        val end = paint(frames, TripReel.FRAMES - 1)
+        return end.lines.filter { it.first == TripStroke.SHADOW || it.first == TripStroke.PATH }.flatMap { it.second } to end.panel!!
+    }
+
+    @Test
+    fun `what there is of it in three dimensions is as large as the frame allows`() {
+        for (view in listOf(TripView(), TripView(yaw = 40f, pitch = 20f, zoom = 6f, panX = 2f))) for (meters in listOf(0, 1_000)) {
+            val (spots, panel) = drawn(frames(meters, solid = true, view = view).first)
+            val (from, to) = panel
+            for (spot in spots) assertTrue("$view $meters: $spot", spot.x in from.x + 40..to.x - 40 && spot.y in from.y + 40..to.y - 40)
+            val wide = spots.maxOf { it.x } - spots.minOf { it.x }
+            assertEquals("$view $meters", to.x - from.x - 2 * (44 + 24), wide, 3f)
+        }
+    }
+
+    @Test
+    fun `with the view not moved it is looked down on more than on the page, to use the height`() {
+        fun tall(view: TripView) = drawn(frames(solid = true, view = view).first).first.let { spots -> spots.maxOf { it.y } - spots.minOf { it.y } }
+        assertTrue(tall(TripView()) > tall(TripView(pitch = TripView.HOME_PITCH + 0.1f)) * 1.2f)
+    }
+
     @Test
     fun `in three dimensions nothing is drawn across a cut`() {
         val (frames, sent) = frames(meters = 2_000, solid = true)
@@ -160,7 +222,7 @@ class TripFilmTest {
 
     @Test
     fun `three dimensions have the road up, what it is drawn taller and a north, and do not turn by themselves`() {
-        val (frames, _) = frames(solid = true, view = TripView(yaw = 90f, pitch = 50f, zoom = 4f, panX = 1f))
+        val (frames, _) = frames(solid = true, view = TripView(yaw = 90f, pitch = 50f))
         val first = paint(frames, 0)
         assertTrue(first.fills.isNotEmpty())
         assertEquals("the bike is on it", 1, paint(frames, TripReel.RIDE_FRAMES / 2).bikes.size)
@@ -168,8 +230,6 @@ class TripFilmTest {
         assertTrue("North" in first.said(TripType.LABEL))
         fun shadow(frame: Frame) = frame.lines.filter { it.first == TripStroke.SHADOW }.map { it.second }
         assertEquals("the same place to see it from", shadow(first), shadow(paint(frames, TripReel.FRAMES - 1)))
-        val (from, to) = first.panel!!
-        for (spot in shadow(first).flatten()) assertTrue("near as the rider was does not crop it", spot.x in from.x..to.x && spot.y in from.y..to.y)
         val (north, _) = frames(solid = true)
         assertTrue("it is turned as the rider left it", shadow(paint(north, 0)) != shadow(first))
     }

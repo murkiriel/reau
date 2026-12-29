@@ -6,6 +6,7 @@ import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import android.os.Process
 import android.os.SystemClock
 import android.view.Surface
 import java.io.File
@@ -51,6 +52,9 @@ internal class TripEncoder private constructor(private val name: String, overrid
         }
 
         override fun finish() {
+            // A picture drawn by the hardware may still be on its way to the encoder, and one that comes after the end is lost: the ones drawn are waited for first.
+            val settled = SystemClock.elapsedRealtime() + SETTLE_MS
+            while (written < posted && SystemClock.elapsedRealtime() < settled) drain(WAIT_US)
             codec.signalEndOfInputStream()
             val until = SystemClock.elapsedRealtime() + END_MS
             while (!ended) {
@@ -104,6 +108,7 @@ internal class TripEncoder private constructor(private val name: String, overrid
         private const val US_PER_S = 1_000_000L
         private const val WAIT_US = 20_000L
         private const val END_MS = 15_000L
+        private const val SETTLE_MS = 1_000L
         private const val BEHIND = 4
 
         /** Android's `KEY_PRIORITY` for what may wait. */
@@ -115,6 +120,14 @@ internal class TripEncoder private constructor(private val name: String, overrid
             setInteger(MediaFormat.KEY_FRAME_RATE, TripReel.FPS)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, KEY_INTERVAL_S)
             setInteger(MediaFormat.KEY_PRIORITY, NOT_REAL_TIME)
+        }
+
+        /** Has the thread that calls it give way to what matters now; gives what puts it back. */
+        fun behind(): () -> Unit {
+            val tid = Process.myTid()
+            val was = Process.getThreadPriority(tid)
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            return { Process.setThreadPriority(tid, was) }
         }
 
         /** The phone's encoders that take a picture of this size standing, the hardware ones first. */

@@ -43,8 +43,16 @@ class TripVideoTest {
 
     private val file by lazy { File(tmp.root, "video") }
 
+    /** A clock that only waiting, or the work of a frame, moves. */
+    private var now = 0L
+    private val waits = ArrayList<Long>()
+    private val tempo = TripTempo({ now }) { ms ->
+        waits += ms
+        now += ms * 1_000_000
+    }
+
     private fun make(vararg cameras: TripCamera, alive: () -> Unit = {}, progress: (Int) -> Unit = {}) =
-        TripVideoMaker(cameras.toList(), { projecting }, frames = 4).make(file, alive, progress)
+        TripVideoMaker(cameras.toList(), { projecting }, frames = 4, tempo).make(file, alive, progress)
 
     @Test
     fun `every frame is shot once in its order, and it says how far it is`() {
@@ -104,6 +112,57 @@ class TripVideoTest {
         assertEquals(listOf("hard0", "hard1", "soft0", "soft1", "soft2", "soft3"), shot)
         assertEquals("xxxx", file.readText())
         assertEquals(2, closed)
+    }
+
+    /** When each frame was begun, in milliseconds, with [workMs] taken by each. */
+    private fun beginnings(workMs: Long = 0, after: (Int) -> Unit = {}): List<Long> {
+        val at = ArrayList<Long>()
+        var frame = 0
+        now = 0
+        assertTrue(make(Camera("a"), progress = {
+            at += now / 1_000_000
+            now += workMs * 1_000_000
+            after(frame++)
+        }))
+        return at
+    }
+
+    private fun apart(at: List<Long>) = at.zipWithNext { a, b -> b - a }
+
+    @Test
+    fun `no more than 30 frames a second are made, and 15 while REau is on, read anew for each`() {
+        assertTrue(apart(beginnings()).all { it in 33..35 })
+        assertTrue("waited in short turns, to be left at once", waits.all { it in 1..10 })
+        assertTrue("a slow phone waits for nothing", apart(beginnings(workMs = 80)).all { it == 80L })
+        val at = apart(beginnings { if (it == 1) projecting = true })
+        assertTrue("$at", at[0] in 33..35 && at[1] in 66..69 && at[2] in 66..69)
+        projecting = false
+    }
+
+    @Test
+    fun `given up while it waits, it waits no more`() {
+        var asked = 0
+        assertThrows(CancellationException::class.java) { make(Camera("a"), alive = { if (++asked == 4) throw CancellationException() }) }
+        assertEquals(listOf("a0"), shot)
+        assertTrue("$waits", waits.sum() <= 20)
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun `it is made on a thread of its own, put back as it was, and what it throws comes out`() {
+        val order = ArrayList<String>()
+        val here = Thread.currentThread()
+        val lower = {
+            order += "lowered"
+            val restore = { order += "restored"; Unit }
+            restore
+        }
+        assertEquals(7, onOwnThread(lower) { order += if (Thread.currentThread() === here) "here" else "apart"; 7 })
+        assertEquals(listOf("lowered", "apart", "restored"), order)
+        val thrown = CancellationException()
+        order.clear()
+        assertTrue(assertThrows(CancellationException::class.java) { onOwnThread<Unit>(lower) { throw thrown } } === thrown)
+        assertEquals(listOf("lowered", "restored"), order)
     }
 
     @Test

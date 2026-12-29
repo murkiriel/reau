@@ -91,10 +91,8 @@ private class TripVideoOfPage(private val film: () -> TripFilm?, private val sto
         }
     }
 
-    /** What is being made with other choices than the ones on the page is given up: it could show what is now to be hidden. */
-    fun giveUp() {
-        if (percent != null) out.cancel()
-    }
+    /** A video being made, or waiting to go, with other choices than the ones on the page is given up: it could show what is now to be hidden. */
+    fun giveUp() = out.cancel()
 }
 
 @Composable
@@ -133,7 +131,7 @@ private fun rememberSheet(seen: TripMade?, numbers: TripNumbers, speeds: Boolean
         TripPicture(TripPainter.picture(context, TripCard(shape, words, numbers, locale)), words.said, TripSent.fileName(listOf(sent.day), "png"))
     }
     val story = TripFilmStory(sent, shape, words, numbers, locale)
-    return TripSheet(picture, TripFilm(context.applicationContext, story) { ProjectionService.projection.value.phase != Phase.STOPPED })
+    return TripSheet(picture, TripFilm(context, story) { ProjectionService.projection.value.phase != Phase.STOPPED })
 }
 
 /** What is written on the picture of [sent]: its days, hours and numbers are those of what is seen of it. */

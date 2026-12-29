@@ -24,11 +24,12 @@ class TripReelTest {
     }
 
     @Test
-    fun `a video is from 20 to 30 seconds, of 30 frames each, with the last 2 standing still, however long the trip`() {
+    fun `a video is from 20 to 30 seconds, of 30 frames each, with the last 3 standing still, however long the trip`() {
         assertEquals(30, TripReel.FPS)
         val seconds = TripReel.FRAMES / TripReel.FPS
         assertTrue("$seconds", seconds in 20..30)
-        assertEquals(2 * TripReel.FPS, TripReel.FRAMES - TripReel.RIDE_FRAMES)
+        assertEquals(3 * TripReel.FPS, TripReel.FRAMES - TripReel.RIDE_FRAMES)
+        assertEquals(24, seconds)
         for (trip in listOf(route(0 to 0, 90 to 0), route(0 to 0, 200_000 to 0, 200_000 to 100_000))) {
             val (reel, sent) = reel(trip)
             val all = frames(reel)

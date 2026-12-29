@@ -3,11 +3,14 @@ package com.reau.app.ui
 import com.reau.app.trips.TripDot
 import com.reau.app.trips.TripHeights
 import com.reau.app.trips.TripLens
+import com.reau.app.trips.TripPlace
 import com.reau.app.trips.TripPlot
 import com.reau.app.trips.TripRib
 import com.reau.app.trips.TripSolid
 import com.reau.app.trips.TripView
 import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 
 /**
@@ -19,12 +22,14 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
     private var corner = TripSpot(0f, 0f)
     private var sized: TripSpot? = null
     private var lens: TripLens? = null
+    private var fit = TripFit(1f, 0f, 0f)
 
     /** The drawing in the area that begins at [from] and is [size] large, as the [ride] is; [marked] with where it started and where it ended. */
     fun paint(brush: TripBrush, from: TripSpot, size: TripSpot, ride: TripCardRide, marked: Boolean) {
         corner = from
         val now = lens?.takeIf { sized == size } ?: TripLens(solid, view, size.x, size.y, 0f).also {
             plot.seen(it)
+            fit = TripFit.of(plot, size)
             lens = it
             sized = size
         }
@@ -59,12 +64,15 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
     private fun spot(lens: TripLens, east: Float, north: Float, up: Float): TripSpot {
         val dot = TripDot()
         lens.project(east, north, up, dot)
-        return TripSpot(corner.x + dot.x, corner.y + dot.y)
+        return fit.spot(corner, dot.x, dot.y)
     }
 
-    private fun top(i: Int) = TripSpot(corner.x + plot.topX[i], corner.y + plot.topY[i])
+    /** Where the place on the ground is in the frame painted last. */
+    fun ground(place: TripPlace): TripSpot = spot(checkNotNull(lens), solid.east(place), solid.north(place), 0f)
 
-    private fun foot(i: Int) = TripSpot(corner.x + plot.footX[i], corner.y + plot.footY[i])
+    private fun top(i: Int) = fit.spot(corner, plot.topX[i], plot.topY[i])
+
+    private fun foot(i: Int) = fit.spot(corner, plot.footX[i], plot.footY[i])
 
     private fun path(brush: TripBrush, bike: TripBikeAt?) {
         val nodes = solid.nodes
@@ -112,5 +120,27 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
     private companion object {
         const val ARROW = 16f
         const val HEAD = 7f
+    }
+}
+
+/**
+ * How what a lens draws is made to fill its area: the lens keeps room for the drawing to be turned, which here it never is. The road and its shadow, which are all that is seen of the trip, are made as large as the
+ * width or the height allows, with room for the marks, and put in the middle.
+ */
+private class TripFit(private val scale: Float, private val dx: Float, private val dy: Float) {
+    /** Where what the lens puts at [x] and [y] is on the frame, in the area that begins at [corner]. */
+    fun spot(corner: TripSpot, x: Float, y: Float) = TripSpot(corner.x + dx + x * scale, corner.y + dy + y * scale)
+
+    companion object {
+        private const val ROOM = 24f
+
+        fun of(plot: TripPlot, size: TripSpot): TripFit {
+            val left = min(plot.topX.min(), plot.footX.min())
+            val right = max(plot.topX.max(), plot.footX.max())
+            val top = min(plot.topY.min(), plot.footY.min())
+            val bottom = max(plot.topY.max(), plot.footY.max())
+            val scale = min((size.x - ROOM * 2) / max(right - left, 1f), (size.y - ROOM * 2) / max(bottom - top, 1f))
+            return TripFit(scale, size.x / 2 - (left + right) / 2 * scale, size.y / 2 - (top + bottom) / 2 * scale)
+        }
     }
 }
