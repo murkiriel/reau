@@ -9,6 +9,7 @@ import com.reau.app.trips.TripReplay
 import com.reau.app.trips.TripShape
 import com.reau.app.trips.TripStretch
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -93,6 +94,23 @@ class TripPlayerTest {
         player.toggle(replay)
         player.advance(replay, 1_000)
         assertEquals(1_000, player.atMs)
+    }
+
+    @Test
+    fun `a gesture that is cut short with the finger still down leaves it to nobody`() = runBlocking {
+        player.toggle(replay)
+        val gesture = launch(start = CoroutineStart.UNDISPATCHED) {
+            player.heldIn {
+                player.hold(300_000)
+                awaitCancellation()
+            }
+        }
+        player.advance(replay, 1_000)
+        assertEquals("the finger has it", 300_000, player.atMs)
+        // As when the chart is laid out another way under it: Android says neither that it was lifted nor that it was lost.
+        gesture.cancelAndJoin()
+        player.advance(replay, 1_000)
+        assertEquals("it goes on playing", 301_000, player.atMs)
     }
 
     @Test

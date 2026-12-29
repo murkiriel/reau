@@ -3,6 +3,7 @@ package com.reau.app.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reau.app.data.LogFiles
 import com.reau.app.trips.TripEdit
@@ -34,6 +36,7 @@ import com.reau.app.trips.TripsBeside
 import java.io.File
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,6 +99,21 @@ class TripPageTest {
         compose.onNodeWithTag("trip_replay_distance").assertTextEquals("0,4 km", "Distância")
         compose.onNodeWithTag("trip_times_60").performScrollTo().performClick().assertIsSelected()
         assertEquals(60, player.times)
+    }
+
+    /** The one being recorded is read again every ten seconds, whatever the rider is doing with its page. */
+    @Test
+    fun aFingerOnTheChartKeepsTheReplayWhenTheTripIsReadAgain() {
+        show(ui(trip, TripPath.of(minute())))
+        compose.onNodeWithTag("trip_pace").performScrollTo().performTouchInput {
+            down(center)
+            moveBy(Offset(-width / 8f, 0f))
+        }
+        assertTrue(compose.runOnIdle { player.atMs } > 0)
+        ui = ui.copy(path = TripPath.of(minute()))
+        compose.onNodeWithTag("trip_pace").performTouchInput { moveTo(centerRight) }
+        assertEquals("to its end", 59_000, compose.runOnIdle { player.atMs })
+        compose.onNodeWithTag("trip_pace").performTouchInput { up() }
     }
 
     @Test

@@ -22427,6 +22427,8 @@ MUTATIONS += [
     ("trajetos replay: anda sem ninguém tocar", _TRI + "TripPlayer.kt", "if (!playing || held) return", "if (held) return", _TRX),
     ("trajetos replay: puxa contra o dedo", _TRI + "TripPlayer.kt", "if (!playing || held) return", "if (!playing) return", _TRX),
     ("trajetos replay: o dedo que saiu com a página segura o replay", _TRI + "TripPlayer.kt", "        playing = false\n        held = false\n", "        playing = false\n", _TRX),
+    ("trajetos replay: o gesto interrompido segura o replay", _TRI + "TripPlayer.kt", "        try {\n            gestures()\n        } finally {\n            release()\n        }\n", "        gestures()\n        release()\n", _TRX),
+    ("trajetos replay: o dedo no gráfico perde o trajeto que foi lido de novo", _TRI + "TripPaceChart.kt", "pointerInput(player, side) {\n        player.heldIn {", "pointerInput(ride, side) {\n        player.heldIn {", _TRJ),
     ("trajetos replay: um quadro demorado faz a moto saltar", _TRI + "TripPlayer.kt", "min(it - last, LONGEST_FRAME_MS)", "it - last", _TRX),
     ("trajetos replay: com as animações removidas ele desliza", _TRI + "TripPlayer.kt", "while (!smooth) {", "while (false) {", _TRX),
     ("trajetos replay: o que está escrito muda a cada quadro", _TRI + "TripPlayer.kt", "if (unsaidMs >= SAID_MS)", "if (unsaidMs >= 0)", _TRX),

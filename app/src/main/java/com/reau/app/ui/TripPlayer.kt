@@ -74,6 +74,15 @@ internal class TripPlayer(atMs: Int = 0, times: Int = TIMES[2]) {
         held = false
     }
 
+    /** Fingers may take it while [gestures] goes on. However that ends, none has it afterwards: of a gesture that is cut short nothing says that the finger was lifted, nor that it was lost. */
+    suspend fun heldIn(gestures: suspend () -> Unit) {
+        try {
+            gestures()
+        } finally {
+            release()
+        }
+    }
+
     /** Goes on by [shownMs] of the screen's time, and stops at the end. */
     fun advance(replay: TripReplay, shownMs: Long) {
         if (!playing || held) return

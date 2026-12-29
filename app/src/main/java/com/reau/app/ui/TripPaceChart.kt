@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -39,7 +41,9 @@ internal fun TripPaceChart(ride: TripRide, axis: TripAxis, words: TripPaceWords,
     val ink = tripInk()
     val rule = hairline(RULE, RULE_LIGHT)
     val high = with(LocalDensity.current) { maxOf(LOWEST, words.high.toDp() * LINES) + words.high.toDp() * 2 }
-    val moved = Modifier.testTag("trip_pace").clearAndSetSemantics { contentDescription = said }.movedOver(ride, side, player)
+    // The trip being recorded is read again every ten seconds, with a finger on it or not: the finger goes on with the new reading.
+    val latest by rememberUpdatedState(ride)
+    val moved = Modifier.testTag("trip_pace").clearAndSetSemantics { contentDescription = said }.movedOver({ latest }, side, player)
     Spacer(
         moved.fillMaxWidth().height(high).drawWithCache {
             val area = PaceArea(side.toPx() + THUMB.toPx() / 2, size.width - THUMB.toPx() / 2, words.high * 1.5f, size.height - words.high / 2f)
@@ -64,10 +68,12 @@ internal fun TripPaceChart(ride: TripRide, axis: TripAxis, words: TripPaceWords,
 }
 
 /** A tap, or a finger going sideways, takes the replay to the moment under it. */
-private fun Modifier.movedOver(ride: TripRide, side: Dp, player: TripPlayer): Modifier {
-    fun PointerInputScope.momentAt(x: Float) = ride.momentOf(((x - side.toPx()) / (size.width - side.toPx())).coerceIn(0f, 1f))
-    return pointerInput(ride, side) { detectTapGestures { player.moveTo(momentAt(it.x)) } }.pointerInput(ride, side) {
-        detectHorizontalDragGestures(onDragEnd = player::release, onDragCancel = player::release) { change, _ -> player.hold(momentAt(change.position.x)) }
+private fun Modifier.movedOver(ride: () -> TripRide, side: Dp, player: TripPlayer): Modifier {
+    fun PointerInputScope.momentAt(x: Float) = ride().momentOf(((x - side.toPx()) / (size.width - side.toPx())).coerceIn(0f, 1f))
+    return pointerInput(player, side) { detectTapGestures { player.moveTo(momentAt(it.x)) } }.pointerInput(player, side) {
+        player.heldIn {
+            detectHorizontalDragGestures(onDragEnd = player::release, onDragCancel = player::release) { change, _ -> player.hold(momentAt(change.position.x)) }
+        }
     }
 }
 
