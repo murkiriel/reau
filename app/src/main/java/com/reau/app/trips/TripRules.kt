@@ -52,6 +52,12 @@ internal object TripRules {
     const val PAUSE_MS = 20 * 60_000L
 
     /**
+     * The rider is told before sharing of a place on the drawing where the bike stayed this long ([TripSeen.hasLongStop]): longer than the lights, the traffic and most stops for fuel, and shorter than [PAUSE_MS], so that a
+     * call at somebody's is told of too.
+     */
+    const val LONG_STOP_MS = 10 * 60_000L
+
+    /**
      * With the dash or the Pod gone, how long the bike may stand and still be the one that moves next (a red light or a quick stop, with only the link fallen). After longer the rider may be in something else, and what moves is of the
      * trip only if the panel comes back while it does, or no later than [BACK_MS] after.
      */

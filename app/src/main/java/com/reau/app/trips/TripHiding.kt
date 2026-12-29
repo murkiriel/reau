@@ -12,6 +12,22 @@ internal class TripSeen(val parts: List<List<TripPoint>>, val totals: TripTotals
     val first: TripPoint get() = parts.first().first()
     val last: TripPoint get() = parts.last().last()
 
+    /**
+     * Whether, somewhere in what is seen, the bike stayed [TripRules.LONG_STOP_MS] within [TripRules.AROUND_M] of a point, or nothing was heard of it for that long, as in a trip made of two: a place that whoever sees the
+     * drawing may take for a home or a job. Nothing is hidden for it: the rider is told.
+     */
+    fun hasLongStop(): Boolean = parts.any(::stays)
+
+    private fun stays(part: List<TripPoint>): Boolean {
+        var near = part.first()
+        for ((from, to) in part.zipWithNext()) {
+            if (to.tMs - from.tMs >= TripRules.LONG_STOP_MS) return true
+            if (TripGeo.meters(near, to) > TripRules.AROUND_M) near = to
+            if (to.tMs - near.tMs >= TripRules.LONG_STOP_MS) return true
+        }
+        return false
+    }
+
     /** The parts cut again wherever the way was not seen: each of these was ridden from its first point to its last. */
     fun runs(): List<List<TripPoint>> = parts.flatMap { part ->
         val runs = arrayListOf(arrayListOf(part.first()))

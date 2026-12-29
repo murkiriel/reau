@@ -16,8 +16,7 @@ internal class TripExport(private val store: TripStore, private val meters: Int,
     /** Writes what may be seen of [trips], the oldest first; all of it is in [out] when this returns. */
     fun write(trips: List<TripEntry>, out: OutputStream): Written {
         val oldest = trips.sortedBy { it.id }
-        val ends = if (meters <= 0) emptyMap() else oldest.mapNotNull { trip -> read(trip)?.let { trip.id to TripHiding.endsOf(it.points) } }.toMap()
-        val plan = store.cuts.plan(ends, meters)
+        val plan = planFor(oldest)
         val text = out.writer()
         val gpx = TripGpx(text)
         gpx.begin()
@@ -32,6 +31,18 @@ internal class TripExport(private val store: TripStore, private val meters: Int,
         // Before the file leaves: what it hides stays hidden in every one after it.
         if (days.isNotEmpty()) check(plan.keep())
         return Written(days, trips.size - days.size)
+    }
+
+    /** Whether any of [trips], hidden as [write] would hide them now, has a long stop in what is seen of it ([TripSeen.hasLongStop]). Nothing is written. */
+    fun hasLongStop(trips: List<TripEntry>): Boolean {
+        val oldest = trips.sortedBy { it.id }
+        val hiding = planFor(oldest).hiding
+        return oldest.any { trip -> read(trip)?.let { hiding.of(it.points)?.hasLongStop() } == true }
+    }
+
+    private fun planFor(oldest: List<TripEntry>): TripHidingPlan {
+        val ends = if (meters <= 0) emptyMap() else oldest.mapNotNull { trip -> read(trip)?.let { trip.id to TripHiding.endsOf(it.points) } }.toMap()
+        return store.cuts.plan(ends, meters)
     }
 
     private fun read(trip: TripEntry): TripReading? {

@@ -49,6 +49,8 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
             TripMade(reading?.let { TripSent.of(trip, it, plan.hiding) }, plan::keep)
         }
     }
+    // Looked for before anything may leave: the buttons wait for it.
+    val longStop = if (trips.size == 1) seen?.let { it.sent?.seen?.hasLongStop() == true } else rememberMade(trips, meters) { TripExport(store, meters).hasLongStop(trips) }
     val sheet = rememberSheet(seen, numbers, speeds, hidden = meters > 0)
     val picture = sheet?.picture
     val video = rememberVideo(sheet, store, view, out)
@@ -72,7 +74,7 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
     TripSharePage(
         TripShareUi(
             numbers, hiding, speeds, picture, kept, nothing = seen != null && seen.shape == null, out.busy,
-            several = if (trips.size == 1) null else TripDays.sumOf(trips), left, video.percent,
+            several = if (trips.size == 1) null else TripDays.sumOf(trips), left, video.percent, checking = longStop == null, longStop = longStop == true,
         ),
         TripShareActions(
             onBack, { video.giveUp(); hiding = it }, { video.giveUp(); speeds = it },

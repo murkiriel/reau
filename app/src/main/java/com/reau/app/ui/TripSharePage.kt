@@ -77,6 +77,10 @@ internal data class TripShareUi(
     val left: Int = 0,
     /** How much of the video is made, in hundredths; null while none is being made. */
     val making: Int? = null,
+    /** What is to go is still being looked at: nothing may leave yet. */
+    val checking: Boolean = false,
+    /** Some place of what is to go had the bike a long while ([com.reau.app.trips.TripSeen.hasLongStop]). */
+    val longStop: Boolean = false,
 )
 
 /** What a tap on the page asks for. */
@@ -136,10 +140,11 @@ private fun HidingGroup(ui: TripShareUi, onHide: (Int) -> Unit) {
         ui.several != null -> stringResource(R.string.trips_hide_all)
         else -> ui.kept?.let { (shown, whole) -> stringResource(R.string.trip_hide_kept, shown, whole) }
     }
-    SettingsGroup(null, null, listOf(
-        { Said(R.string.trip_share_warning, "trip_share_warning", StatusKind.CONNECTING.textColor()) },
-        { PickerRow(title, distances[ui.hiding], { picking = true }, "trip_hide", sub, info = Info(title, stringResource(R.string.trip_hide_info))) },
-    ))
+    SettingsGroup(null, null, buildList<@Composable () -> Unit> {
+        add { Said(R.string.trip_share_warning, "trip_share_warning", StatusKind.CONNECTING.textColor()) }
+        add { PickerRow(title, distances[ui.hiding], { picking = true }, "trip_hide", sub, info = Info(title, stringResource(R.string.trip_hide_info))) }
+        if (ui.longStop) add { Said(R.string.trip_share_long_stop, "trip_share_long_stop", StatusKind.CONNECTING.textColor()) }
+    })
     if (picking) {
         val options = distances.mapIndexed { i, distance -> distance to "trip_hide_$i" }
         PickSheet(title, options, ui.hiding, onPick = { picking = false; onHide(it) }, onDismiss = { picking = false })
@@ -151,7 +156,7 @@ private fun PictureGroup(ui: TripShareUi, actions: TripShareActions, highest: Dp
     SettingsGroup(null, stringResource(R.string.trip_picture), listOf(
         { if (ui.nothing) Said(R.string.trip_hide_nothing, "trip_hide_nothing") else Preview(ui.picture, highest) },
         { SwitchRow(stringResource(R.string.trip_picture_speeds), ui.speeds, actions.onSpeeds, "trip_picture_speeds") },
-        { OutRow(TripFile.PICTURE, ready = ui.picture != null && !ui.nothing && !ui.busy, actions) },
+        { OutRow(TripFile.PICTURE, ready = ui.picture != null && !ui.nothing && !ui.busy && !ui.checking, actions) },
     ), modifier)
 }
 
@@ -161,7 +166,7 @@ private fun VideoGroup(ui: TripShareUi, actions: TripShareActions) {
     val making = ui.making
     SettingsGroup(null, stringResource(R.string.trip_video), listOf {
         if (making == null) {
-            OutRow(TripFile.VIDEO, ready = ui.picture != null && !ui.busy && !ui.nothing, actions, stringResource(R.string.trip_video_sub))
+            OutRow(TripFile.VIDEO, ready = ui.picture != null && !ui.busy && !ui.nothing && !ui.checking, actions, stringResource(R.string.trip_video_sub))
         } else {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.trip_video_making, making), Modifier.testTag("trip_video_making"), style = MaterialTheme.typography.bodyMedium)
@@ -178,7 +183,7 @@ private fun VideoGroup(ui: TripShareUi, actions: TripShareActions) {
 private fun GpxGroup(ui: TripShareUi, actions: TripShareActions) {
     SettingsGroup(null, stringResource(R.string.trip_gpx), buildList<@Composable () -> Unit> {
         ui.several?.let { sum -> add { ButtonRow(tripsSum(sum, ui.numbers), null, "trips_share_sum", null) } }
-        add { OutRow(TripFile.GPX, ready = !ui.nothing && !ui.busy, actions, stringResource(R.string.trip_gpx_sub)) }
+        add { OutRow(TripFile.GPX, ready = !ui.nothing && !ui.busy && !ui.checking, actions, stringResource(R.string.trip_gpx_sub)) }
         // One alone is there at once; years of them take a while.
         if (ui.several != null && ui.busy) add { Said(R.string.headline_preparing, "trips_share_busy") }
         if (ui.left > 0) add { Said(pluralStringResource(R.plurals.trips_left_out, ui.left, ui.left), "trips_left_out") }

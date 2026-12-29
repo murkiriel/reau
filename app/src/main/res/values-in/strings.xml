@@ -1079,6 +1079,7 @@
     <string name="trip_share_later">Tersedia setelah perjalanan ini selesai atau REau dinonaktifkan</string>
     <string name="trip_share_warning">Jalur bisa menunjukkan tempat tinggal atau tempat kerja Anda, dan perhentian di tengah jalan tetap ada di dalamnya. Periksa sebelum mengirim</string>
     <string name="trip_hide">Sembunyikan awal dan akhir</string>
+    <string name="trip_share_long_stop">There is a stop of 10 min or more on the way that goes. The place of it goes too: check before you send it</string>
     <string name="trip_hide_kept">%1$s of %2$s go: everything that passes near the start or the end stays out, in the middle too</string>
     <string name="trip_hide_none">Jangan sembunyikan</string>
     <string name="trip_hide_info">Semua yang berada dalam jarak ini dari awal dan akhir perjalanan tidak masuk ke gambar, video, dan file: jalur, waktu, dan bagiannya dalam angka. Ini juga berlaku saat Anda melewati tempat itu di tengah perjalanan. Potongannya sedikit lebih besar dan tidak berpusat di tempat persisnya, supaya tempat itu tidak ketahuan.</string>

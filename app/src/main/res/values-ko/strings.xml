@@ -1079,6 +1079,7 @@
     <string name="trip_share_later">이 주행이 끝나거나 REau를 끄면 사용할 수 있습니다</string>
     <string name="trip_share_warning">경로를 보면 집이나 직장의 위치가 드러날 수 있고, 중간에 멈춘 곳도 그대로 남습니다. 보내기 전에 확인하세요</string>
     <string name="trip_hide">출발지와 도착지 숨기기</string>
+    <string name="trip_share_long_stop">There is a stop of 10 min or more on the way that goes. The place of it goes too: check before you send it</string>
     <string name="trip_hide_kept">%1$s of %2$s go: everything that passes near the start or the end stays out, in the middle too</string>
     <string name="trip_hide_none">숨기지 않음</string>
     <string name="trip_hide_info">주행이 시작되고 끝난 곳에서 이 거리 안에 있는 것은 경로와 시간, 수치에 들어간 몫까지 모두 이미지와 동영상, 파일에서 빠집니다. 주행 중간에 그곳을 지날 때도 마찬가지입니다. 잘라 내는 범위는 조금 더 넓고 정확한 장소를 중심으로 하지 않아 그 위치가 드러나지 않습니다.</string>

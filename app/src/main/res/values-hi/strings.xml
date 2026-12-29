@@ -1072,6 +1072,7 @@
     <string name="trip_share_later">यह सफ़र ख़त्म होने या REau बंद करने पर उपलब्ध</string>
     <string name="trip_share_warning">रास्ते से पता चल सकता है कि आप कहाँ रहते या काम करते हैं, और बीच के ठहराव उसमें बने रहते हैं। भेजने से पहले देख लें</string>
     <string name="trip_hide">शुरुआत और अंत छिपाएँ</string>
+    <string name="trip_share_long_stop">There is a stop of 10 min or more on the way that goes. The place of it goes too: check before you send it</string>
     <string name="trip_hide_kept">%1$s of %2$s go: everything that passes near the start or the end stays out, in the middle too</string>
     <string name="trip_hide_none">न छिपाएँ</string>
     <string name="trip_hide_info">सफ़र जहाँ शुरू और ख़त्म होता है, उससे इस दूरी के भीतर का सब कुछ तस्वीर, वीडियो और फ़ाइल से हट जाता है: रास्ता, समय और आँकड़ों में उनका हिस्सा। सफ़र के बीच में वहाँ से गुज़रने पर भी यही होता है। हटाया गया हिस्सा थोड़ा बड़ा होता है और ठीक उसी जगह पर केंद्रित नहीं होता, ताकि जगह का पता न चले।</string>

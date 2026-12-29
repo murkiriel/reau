@@ -1095,6 +1095,7 @@
     <string name="trip_share_later">Disponible une fois ce trajet terminé ou REau désactivé</string>
     <string name="trip_share_warning">Le parcours peut montrer où vous habitez ou travaillez, et les arrêts en route y restent. Vérifiez avant d\'envoyer</string>
     <string name="trip_hide">Masquer le départ et l\'arrivée</string>
+    <string name="trip_share_long_stop">There is a stop of 10 min or more on the way that goes. The place of it goes too: check before you send it</string>
     <string name="trip_hide_kept">%1$s of %2$s go: everything that passes near the start or the end stays out, in the middle too</string>
     <string name="trip_hide_none">Ne pas masquer</string>
     <string name="trip_hide_info">Tout ce qui se trouve à moins de cette distance du départ et de l\'arrivée disparaît de l\'image, de la vidéo et du fichier : le parcours, les horaires et leur part dans les chiffres. Cela vaut aussi quand vous y repassez en cours de trajet. La coupe est un peu plus large et n\'est pas centrée sur le lieu exact, pour ne pas le révéler.</string>
