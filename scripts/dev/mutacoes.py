@@ -22613,8 +22613,8 @@ MUTATIONS += [
     ("trajetos enviar: sem nada para ver sai um arquivo vazio", _TR + "TripExport.kt", "days.takeIf { it.isNotEmpty() }?.let {", "days.ifEmpty { listOf(\"\") }.let {", _TRE),
     ("trajetos enviar: o que ficou de fora não é contado", _TR + "TripExport.kt", "Written(days, trips.size - days.size)", "Written(days, 0)", _TRE),
     ("trajetos enviar: segue lendo anos de trajetos depois que a página fechou", _TR + "TripExport.kt", "        alive()\n", "", _TRE),
-    ("trajetos enviar: a cópia de uma hora atrás fica", _TR + "TripPost.kt", "!in -AHEAD_MS..<KEEP_MS }", "!in -AHEAD_MS..<KEEP_MS * 2 }", _TRP),
-    ("trajetos enviar: a cópia de um relógio errado fica para sempre", _TR + "TripPost.kt", "now - it.lastModified() !in -AHEAD_MS..<KEEP_MS }", "now - it.lastModified() >= KEEP_MS }", _TRP),
+    ("trajetos enviar: a cópia de uma hora atrás fica", _TR + "TripPost.kt", "!in -AHEAD_MS..<KEEP_MS || isLeft(it) }", "!in -AHEAD_MS..<KEEP_MS * 2 || isLeft(it) }", _TRP),
+    ("trajetos enviar: a cópia de um relógio errado fica para sempre", _TR + "TripPost.kt", "now - it.lastModified() !in -AHEAD_MS..<KEEP_MS || isLeft(it) }", "now - it.lastModified() >= KEEP_MS || isLeft(it) }", _TRP),
     ("trajetos enviar: a cópia pela metade fica no celular", _TR + "TripPost.kt", "        if (file == null) own.deleteRecursively()\n", "", _TRP),
     ("trajetos enviar: um arquivo qualquer do celular é achado", _TR + "TripPost.kt", "it.isFile && it.parentFile?.parentFile == dir", "it.isFile", _TRP),
     ("trajetos enviar: a cópia tem a data no caminho", _TR + "TripPost.kt", "UUID.randomUUID().toString()", "clock().toString()", _TRP),
@@ -22831,6 +22831,37 @@ MUTATIONS += [
     ("trajetos tela inicial: voltar cai na lista", _TRI + "TripsScreen.kt", "onBack = { if (only != null) onBack() else open = null }", "onBack = { open = null }", _TRJ),
     ("trajetos tela inicial: a chave liga um sem nome sem perguntar", _TRI + "TripNaming.kt", "if (on && note.name.isEmpty()) naming = true else onChoose(on)", "onChoose(on)", _TRJ),
     ("trajetos tela inicial: o diálogo não liga a chave", _TRI + "TripScreen.kt", " && (note.name.isEmpty() || it.chooseHome(trip.id))", "", _TRJ),
+]
+
+# Trajetos: o vídeo do trajeto. O que está escondido não passa em quadro nenhum, o codificador da projeção é da projeção, e nada fica pela metade.
+_TRE = _TR + "TripReel.kt"
+_TVM = _TR + "TripVideo.kt"
+_TFI = _TRI + "TripFilm.kt"
+_TFS = _TRI + "TripFilmSolid.kt"
+_TKD = _TRI + "TripCard.kt"
+_TVR = ["TripReelTest"]
+_TVT = ["TripVideoTest"]
+_TVF = ["TripFilmTest"]
+MUTATIONS += [
+    ("trajetos vídeo: a moto passa pelo que está escondido", _TRE, "for (part in seen.parts) {", "for (part in listOf(seen.parts.flatten())) {", _TVR),
+    ("trajetos vídeo: o vídeo passa dos 30 s", _TRE, "const val RIDE_FRAMES = 22 * FPS", "const val RIDE_FRAMES = 32 * FPS", _TVR),
+    ("trajetos vídeo: acaba sem parar nos totais", _TRE, "const val HOLD_FRAMES = 2 * FPS", "const val HOLD_FRAMES = 1", _TVR),
+    ("trajetos vídeo: uma parada comprida toma o vídeo", _TRE, "else min(ms, moving / ONE_IDLE)", "else ms", _TVR),
+    ("trajetos vídeo: muitas paradas tomam o vídeo", _TRE, "moving / ALL_IDLE / idle else 1.0", "1.0 else 1.0", _TVR),
+    ("trajetos vídeo: a distância recomeça a cada parte", _TRE, "                meters += replay.legs.last().meters.last\n", "", _TVR + _TVF),
+    ("trajetos vídeo: os números do trajeto inteiro aparecem no meio dele", _TFI, "else -> LATER", "else -> words.figures[i].first", _TVF),
+    ("trajetos vídeo: o 3D desenha por cima do que está escondido", _TFI, "parts.drop(1).map { it.first().tMs }.toSet()", "emptySet()", _TVF),
+    ("trajetos vídeo: o 3D fica perto como o piloto deixou e corta o caminho", _TFI, "val still = TripView(view.yaw, view.pitch)", "val still = view", _TVF),
+    ("trajetos vídeo: a vista 3D ignora a escolha", _TFI, "if (wish.solid) solidOf(", "if (true) solidOf(", _TVF),
+    ("trajetos vídeo: o caminho já vem todo feito", _TKD, "if (moving == null) {\n            for (line in lines)", "if (moving == null || moving.tMs >= 0) {\n            for (line in lines)", _TVF),
+    ("trajetos vídeo: o fim aparece antes de a moto chegar", _TKD, "if (moving == null) brush.mark(spot(shape.end), start = false)", "brush.mark(spot(shape.end), start = false)", _TVF),
+    ("trajetos vídeo: a moto do 3D some", _TFS, "            brush.bike(it.top, it.ride.known)\n", "", _TVF),
+    ("trajetos vídeo: o codificador da projeção é aberto com o REau ligado", _TVM, "            if (camera.hardware && projecting()) continue\n", "", _TVT),
+    ("trajetos vídeo: o REau ligado no meio não toma o codificador de volta", _TVM, "            if (hardware && projecting()) return false\n", "", _TVT),
+    ("trajetos vídeo: cancelar tenta o próximo codificador", _TVM, "if (e === stopped) throw e", "if (e !== stopped) Unit", _TVT),
+    ("trajetos vídeo: o codificador que falha deixa a metade", _TVM, "            file.delete()\n            if (e", "            if (e", _TVT),
+    ("trajetos vídeo: a metade deixada por um REau fechado fica uma hora", _TR + "TripPost.kt", "..<KEEP_MS || isLeft(it) }", "..<KEEP_MS }", _TVT),
+    ("trajetos vídeo: a limpeza apaga o que está sendo escrito", _TR + "TripPost.kt", "own.path !in writing && File(own, WHOLE).exists()", "File(own, WHOLE).exists()", _TVT),
 ]
 
 if __name__ == "__main__":

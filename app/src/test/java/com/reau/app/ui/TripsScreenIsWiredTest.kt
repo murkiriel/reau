@@ -206,7 +206,7 @@ class TripsScreenIsWiredTest {
         assertTrue("one that the recorder may still write to says that it has to be over", "if (held) {\n        ButtonRow(title, stringResource(R.string.trip_share_later), \"trip_share_later\", null)\n    } else {\n        NavRow(title, onShare," in row)
         val one = source("ui/TripScreen.kt")
         assertTrue("onShare = { sharing = true }," in one && "var sharing by rememberSaveable(trip.id) { mutableStateOf(false) }" in one)
-        assertTrue("nor does one that goes on being recorded stay on that page", "} else if (sharing && !held) {\n        TripShareScreen(listOf(trip), numbers, store) { sharing = false }\n" in one)
+        assertTrue("nor does one that goes on being recorded stay on that page", "} else if (sharing && !held) {\n        TripShareScreen(listOf(trip), numbers, store, viewer.view) { sharing = false }\n" in one)
     }
 
     @Test
@@ -215,11 +215,19 @@ class TripsScreenIsWiredTest {
         assertEquals("each time the page is opened", listOf("var hiding by rememberSaveable { mutableIntStateOf(HIDING) }", "private const val HIDING = 2"), lines("ui/TripShareScreen.kt", "HIDING"))
         assertTrue("val meters = if (hiding == 0) 0 else numbers.nearby[hiding - 1].first" in screen)
         assertTrue("the picture and the file hide the same", "TripHiding(TripHiding.endsOf(it.points), meters)" in screen && "TripExport(store, meters, alive).write(trips, bytes).run {" in screen)
-        assertEquals("only at a tap", listOf("onSend = { out.send(writing(it)) }, onSave = { out.save(writing(it)) }"), Regex("onSend = .*?\\{ out\\.save\\(writing\\(it\\)\\) \\}|LaunchedEffect[^\n]*out\\.").findAll(screen).map { it.value }.toList())
-        assertEquals(2, Regex("""\bout\.(send|save)\(""").findAll(screen).count())
+        assertEquals(
+            "only at a tap",
+            listOf(
+                "onSend = { if (it == TripFile.VIDEO) out.sendVideo(video.filming) else out.send(writing(it)) },",
+                "onSave = { if (it == TripFile.VIDEO) out.saveVideo(video.filming) else out.save(writing(it)) },",
+            ),
+            lines("ui/TripShareScreen.kt", "onSend = ") + lines("ui/TripShareScreen.kt", "onSave = "),
+        )
+        assertEquals(4, Regex("""\bout\.(send|save)(Video)?\(""").findAll(screen).count())
+        assertTrue("a video being made with other choices than the page's is given up", "if (percent != null) out.cancel()" in screen && "onBack, { video.giveUp(); hiding = it }, { video.giveUp(); speeds = it }," in screen)
         assertTrue("what was made with another distance is there no more", "var made by remember(*keys) { mutableStateOf<T?>(null) }\n    LaunchedEffect(*keys) { made = withContext(Dispatchers.IO) { make() } }" in screen)
-        assertTrue("rememberMade(trip, meters) { TripMade(" in screen && "return rememberMade(sent, numbers, speeds, locale) {" in screen)
-        assertTrue("and the picture says that the ends are hidden", "rememberPicture(seen.sent, seen.shape, numbers, speeds, hidden = meters > 0)" in screen)
+        assertTrue("rememberMade(trip, meters) { TripMade(" in screen && "val picture = rememberMade(sent, numbers, speeds, locale) {" in screen)
+        assertTrue("and the picture says that the ends are hidden", "rememberSheet(seen, numbers, speeds, hidden = meters > 0)" in screen)
         val page = source("ui/TripSharePage.kt")
         assertTrue("it is said each time what the path may give away", "{ Said(R.string.trip_share_warning, \"trip_share_warning\", StatusKind.CONNECTING.textColor()) }," in page)
         assertTrue("with no picture there is nothing to send", "OutRow(TripFile.PICTURE, ready = ui.picture != null && !ui.nothing && !ui.busy, actions)" in page)
@@ -232,7 +240,7 @@ class TripsScreenIsWiredTest {
         val writing = out.substringAfter("fun goOn() {").substringBefore("\n                    }\n").lines().map { it.trim() }.filter { it.isNotEmpty() }
         assertEquals("one that nobody waits for any more is written no further, nor one that would fill the phone", listOf("ensureActive()", "seeRoom(context)"), writing)
         assertTrue("private fun seeRoom(context: Context) = check(TripRoom.isEnough(AndroidTripPhone.freeBytesOf(context), recording = true))\n" in out)
-        assertTrue("writing(out, ::goOn)" in out)
+        assertTrue("job.make(TripPost.of(context), ::goOn)" in out && "writing(out, goOn)" in out && "filming(file, goOn)" in out)
         assertTrue("over a file that was there nothing of it is left", "private const val ANEW = \"wt\"" in out)
         assertTrue("what is saved is whole even when the page is left", "withContext(Dispatchers.IO + NonCancellable) {\n    val resolver = context.contentResolver\n" in out && "    TripPost.place(file, there)\n" in out)
     }

@@ -1098,6 +1098,10 @@
     <string name="trip_picture">Bild</string>
     <string name="trip_picture_said">Bild, das geteilt wird: %1$s</string>
     <string name="trip_picture_speeds">Tempo anzeigen</string>
+    <string name="trip_video">Video</string>
+    <string name="trip_video_sub">A short video of the path being ridden, with no sound, flat or in 3D as on the page of the trip</string>
+    <string name="trip_video_making">Making the video: %1$d%%</string>
+    <string name="trip_video_failed">This phone could not make the video. The picture and the GPX file still work</string>
     <string name="trip_gpx">GPX-Datei</string>
     <string name="trip_gpx_sub">Die Strecke mit der Uhrzeit jedes Punkts, die auch das Tempo verrät. Für Karten und andere Apps</string>
     <string name="trip_saved">Gespeichert</string>

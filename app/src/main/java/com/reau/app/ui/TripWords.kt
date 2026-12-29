@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import android.content.res.Resources
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
@@ -76,6 +77,16 @@ internal fun tripTime(ms: Long): String {
         minutes == 0 -> stringResource(R.string.trip_time_none)
         minutes < MINUTES_PER_HOUR -> stringResource(R.string.trip_time_min, minutes)
         else -> stringResource(R.string.trip_time_h_min, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR)
+    }
+}
+
+/** The same out of the composition, for the frames of a video. */
+internal fun tripTimeOf(words: Resources, ms: Long): String {
+    val minutes = TripNumbers.minutesOf(ms)
+    return when {
+        minutes == 0 -> words.getString(R.string.trip_time_none)
+        minutes < MINUTES_PER_HOUR -> words.getString(R.string.trip_time_min, minutes)
+        else -> words.getString(R.string.trip_time_h_min, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR)
     }
 }
 

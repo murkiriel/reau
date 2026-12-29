@@ -1146,12 +1146,12 @@
     <string name="trip_text">Note</string>
     <string name="trip_naming_failed">The name and the note could not be saved. Try again</string>
     <string name="trip_share">Share or save</string>
-    <string name="trip_share_sub">As a picture or as a GPX file</string>
+    <string name="trip_share_sub">As a picture, a video or a GPX file</string>
     <string name="trip_share_later">Available when this trip is over, or with REau off</string>
     <string name="trip_share_warning">The path can show where you live or work, and the stops along the way stay in it. Check before you send it</string>
     <string name="trip_hide">Hide the start and the end</string>
     <string name="trip_hide_none">Don’t hide</string>
-    <string name="trip_hide_info">All that is within this distance of where the trip starts and ends stays out of the picture and of the file: the path, the times and their share of the numbers. It also counts when you pass there in the middle of the trip. The cut is a little larger and is not centered on the exact place, so as not to give it away.</string>
+    <string name="trip_hide_info">All that is within this distance of where the trip starts and ends stays out of the picture, the video and the file: the path, the times and their share of the numbers. It also counts when you pass there in the middle of the trip. The cut is a little larger and is not centered on the exact place, so as not to give it away.</string>
     <string name="trip_hide_nothing">Nothing is left to share with this distance. Choose a shorter one</string>
     <string name="trips_hide_all">What is near the start or the end of one of them stays out of all of them</string>
     <plurals name="trips_left_out">
@@ -1162,6 +1162,10 @@
     <string name="trip_picture">Picture</string>
     <string name="trip_picture_said">Picture that will be shared: %1$s</string>
     <string name="trip_picture_speeds">Show the speeds</string>
+    <string name="trip_video">Video</string>
+    <string name="trip_video_sub">A short video of the path being ridden, with no sound, flat or in 3D as on the page of the trip</string>
+    <string name="trip_video_making">Making the video: %1$d%%</string>
+    <string name="trip_video_failed">This phone could not make the video. The picture and the GPX file still work</string>
     <string name="trip_gpx">GPX file</string>
     <string name="trip_gpx_sub">The path with the time of each point, which also tells the speed. For maps and other apps</string>
     <string name="trip_saved">Saved</string>

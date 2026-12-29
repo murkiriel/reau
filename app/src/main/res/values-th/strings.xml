@@ -1073,6 +1073,10 @@
     <string name="trip_picture">รูปภาพ</string>
     <string name="trip_picture_said">รูปภาพที่จะแชร์: %1$s</string>
     <string name="trip_picture_speeds">แสดงความเร็ว</string>
+    <string name="trip_video">Video</string>
+    <string name="trip_video_sub">A short video of the path being ridden, with no sound, flat or in 3D as on the page of the trip</string>
+    <string name="trip_video_making">Making the video: %1$d%%</string>
+    <string name="trip_video_failed">This phone could not make the video. The picture and the GPX file still work</string>
     <string name="trip_gpx">ไฟล์ GPX</string>
     <string name="trip_gpx_sub">เส้นทางพร้อมเวลาของแต่ละจุด ซึ่งบอกความเร็วได้ด้วย ใช้กับแผนที่และแอปอื่น</string>
     <string name="trip_saved">บันทึกแล้ว</string>

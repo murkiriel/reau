@@ -1083,6 +1083,10 @@
     <string name="trip_picture">तस्वीर</string>
     <string name="trip_picture_said">साझा होने वाली तस्वीर: %1$s</string>
     <string name="trip_picture_speeds">गति दिखाएँ</string>
+    <string name="trip_video">Video</string>
+    <string name="trip_video_sub">A short video of the path being ridden, with no sound, flat or in 3D as on the page of the trip</string>
+    <string name="trip_video_making">Making the video: %1$d%%</string>
+    <string name="trip_video_failed">This phone could not make the video. The picture and the GPX file still work</string>
     <string name="trip_gpx">GPX फ़ाइल</string>
     <string name="trip_gpx_sub">हर बिंदु के समय के साथ रास्ता, जिससे गति भी पता चलती है। नक्शों और दूसरे ऐप के लिए</string>
     <string name="trip_saved">सहेजा गया</string>

@@ -1089,6 +1089,10 @@
     <string name="trip_picture">이미지</string>
     <string name="trip_picture_said">공유할 이미지: %1$s</string>
     <string name="trip_picture_speeds">속도 표시</string>
+    <string name="trip_video">Video</string>
+    <string name="trip_video_sub">A short video of the path being ridden, with no sound, flat or in 3D as on the page of the trip</string>
+    <string name="trip_video_making">Making the video: %1$d%%</string>
+    <string name="trip_video_failed">This phone could not make the video. The picture and the GPX file still work</string>
     <string name="trip_gpx">GPX 파일</string>
     <string name="trip_gpx_sub">각 지점의 시간이 담긴 경로로, 속도도 알 수 있습니다. 지도와 다른 앱에서 쓸 수 있습니다</string>
     <string name="trip_saved">저장했습니다</string>

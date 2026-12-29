@@ -16,8 +16,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,9 +49,10 @@ import com.reau.app.ui.components.SettingsGroup
 import com.reau.app.ui.components.StatusKind
 import com.reau.app.ui.components.SwitchRow
 import com.reau.app.ui.components.textColor
+import com.reau.app.ui.theme.REauSpace
 
 /** The file that a trip goes in. */
-internal enum class TripFile(val tag: String) { PICTURE("trip_picture"), GPX("trip_gpx") }
+internal enum class TripFile(val tag: String) { PICTURE("trip_picture"), VIDEO("trip_video"), GPX("trip_gpx") }
 
 /** The picture of a trip as others will get it, all that is written on it ([said]), and the name of its file. */
 internal class TripPicture(val image: Bitmap, val said: String, val fileName: String)
@@ -69,6 +73,8 @@ internal data class TripShareUi(
     val several: TripsSum? = null,
     /** How many of them are not in the last file, for having nothing left to be seen. */
     val left: Int = 0,
+    /** How much of the video is made, in hundredths; null while none is being made. */
+    val making: Int? = null,
 )
 
 /** What a tap on the page asks for. */
@@ -78,6 +84,8 @@ internal class TripShareActions(
     val onSpeeds: (Boolean) -> Unit = {},
     val onSend: (TripFile) -> Unit = {},
     val onSave: (TripFile) -> Unit = {},
+    /** The video being made is not wanted. */
+    val onCancel: () -> Unit = {},
 )
 
 /** The page itself, drawn from [ui] alone: what the path may give away with the distance to hide, the picture as others will get it, and the GPX file; the picture beside the rest when there is room for the two. */
@@ -99,12 +107,14 @@ internal fun TripSharePage(ui: TripShareUi, actions: TripShareActions = TripShar
                             PictureGroup(ui, actions, highest, Modifier.weight(1f))
                             Column(Modifier.weight(1f), Arrangement.spacedBy(18.dp)) {
                                 HidingGroup(ui, actions.onHide)
+                                VideoGroup(ui, actions)
                                 GpxGroup(ui, actions)
                             }
                         }
                     } else {
                         HidingGroup(ui, actions.onHide)
                         if (ui.several == null) PictureGroup(ui, actions, highest)
+                        if (ui.several == null) VideoGroup(ui, actions)
                         GpxGroup(ui, actions)
                     }
                 }
@@ -138,6 +148,25 @@ private fun PictureGroup(ui: TripShareUi, actions: TripShareActions, highest: Dp
         { SwitchRow(stringResource(R.string.trip_picture_speeds), ui.speeds, actions.onSpeeds, "trip_picture_speeds") },
         { OutRow(TripFile.PICTURE, ready = ui.picture != null && !ui.nothing && !ui.busy, actions) },
     ), modifier)
+}
+
+/** The video has what the picture has, by the same two choices above; while it is being made, how far it is and the way to give it up take the place of its buttons. */
+@Composable
+private fun VideoGroup(ui: TripShareUi, actions: TripShareActions) {
+    val making = ui.making
+    SettingsGroup(null, stringResource(R.string.trip_video), listOf {
+        if (making == null) {
+            OutRow(TripFile.VIDEO, ready = ui.picture != null && !ui.busy && !ui.nothing, actions, stringResource(R.string.trip_video_sub))
+        } else {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.trip_video_making, making), Modifier.testTag("trip_video_making"), style = MaterialTheme.typography.bodyMedium)
+                LinearProgressIndicator({ making / WHOLE }, Modifier.fillMaxWidth())
+                TextButton(actions.onCancel, Modifier.heightIn(min = REauSpace.touch).testTag("trip_video_cancel")) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        }
+    })
 }
 
 @Composable
@@ -179,3 +208,4 @@ private val TWO_COLUMNS = 600.dp
 /** The picture takes no more than this part of the window's height, so that it is seen whole, and with it what comes after it. */
 private const val PICTURE_PART = 0.6f
 private const val PICTURE_BESIDE = 0.85f
+private const val WHOLE = 100f

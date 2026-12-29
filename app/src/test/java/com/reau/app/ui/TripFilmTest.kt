@@ -1,0 +1,186 @@
+package com.reau.app.ui
+
+import com.reau.app.trips.TripReel
+import com.reau.app.trips.TripSent
+import com.reau.app.trips.TripShape
+import com.reau.app.trips.TripView
+import com.reau.app.trips.route
+import com.reau.app.trips.sentOf
+import java.util.Locale
+import kotlin.math.hypot
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** What is painted on the frames of a video, asked for frame by frame as the picture's is ([TripCardTest]). */
+class TripFilmTest {
+    private class Frame : TripBrush {
+        val texts = ArrayList<Pair<String, TripType>>()
+        val lines = ArrayList<Pair<TripStroke, List<TripSpot>>>()
+        val marks = ArrayList<Pair<TripSpot, Boolean>>()
+        val fills = ArrayList<List<TripSpot>>()
+        val bikes = ArrayList<TripSpot>()
+        var panel: Pair<TripSpot, TripSpot>? = null
+
+        override fun width(text: String, type: TripType) = text.length * type.size * 0.52f
+
+        override fun text(text: String, x: Float, y: Float, type: TripType) {
+            assertTrue("$text is in the frame", x >= 71.9f && y > 0 && y <= TripFilmFrames.HIGH - 71.9f)
+            texts += text to type
+        }
+
+        override fun panel(from: TripSpot, to: TripSpot) {
+            panel = from to to
+        }
+
+        override fun line(through: List<TripSpot>, stroke: TripStroke) {
+            lines += stroke to through
+        }
+
+        override fun mark(at: TripSpot, start: Boolean) {
+            marks += at to start
+        }
+
+        override fun fill(corners: List<TripSpot>, ahead: Boolean) {
+            fills += corners
+        }
+
+        override fun bike(at: TripSpot, known: Boolean) {
+            bikes += at
+        }
+
+        fun said(type: TripType) = texts.filter { it.second == type }.map { it.first }
+    }
+
+    private val marks = TripCardWords.Marks("Start", "End", "No GPS", "North")
+    private val brazil = Locale.forLanguageTag("pt-BR")
+    private val names = listOf("Distance", "Total time", "Moving", "Top speed")
+    private val numbers = listOf("41,7 km", "1 h 5 min", "52 min", "97 km/h")
+    private val trip = route(0 to 0, 0 to 6_000, 6_000 to 6_000, 6_000 to 0, 0 to 0, -6_000 to 0, -6_000 to -6_000, height = { 100 + 300.0 * Math.sin(it / 200.0) })
+
+    private fun frames(meters: Int = 0, solid: Boolean = false, view: TripView = TripView(), figures: Int = 4, points: List<com.reau.app.trips.TripPoint> = trip): Pair<TripFilmFrames, TripSent> {
+        val sent = sentOf(points, meters)!!
+        val words = TripCardWords("Saturday", "today", numbers.zip(names).take(figures), marks, "Hidden".takeIf { meters > 0 })
+        val story = TripFilmStory(sent, TripShape.ofParts(sent.seen.parts)!!, words, TripNumbers(false, brazil), brazil)
+        return TripFilmFrames.of(story, TripFilmWish(solid, view), { "${it / 1_000} s" }, { "taller $it" })!! to sent
+    }
+
+    private fun paint(frames: TripFilmFrames, frame: Int) = Frame().also { frames.card(frame).paint(it) }
+
+    private val some = (0 until TripReel.FRAMES step 7) + (TripReel.FRAMES - 1)
+
+    @Test
+    fun `it stands as a screen does, 720 by 1280`() {
+        assertEquals(TripCard.WIDE * 1_280 / 720, TripFilmFrames.HIGH)
+    }
+
+    @Test
+    fun `on the way the distance and the time grow, and the numbers of the whole ride come at the end`() {
+        val (frames, sent) = frames()
+        // The rows are painted from the lowest up: the fourth number, and then the first three.
+        assertEquals(listOf("–", "0,0 km", "0 s", "–"), paint(frames, 0).said(TripType.NUMBER))
+        val half = paint(frames, TripReel.RIDE_FRAMES / 2).said(TripType.NUMBER)
+        assertEquals(listOf("–", "–"), listOf(half[0], half[3]))
+        assertEquals("${TripReel.of(sent.seen, TripShape.ofParts(sent.seen.parts)!!)!!.at(TripReel.RIDE_FRAMES / 2).elapsedMs / 1_000} s", half[2])
+        for (frame in listOf(TripReel.RIDE_FRAMES, TripReel.FRAMES - 1)) assertEquals(numbers.takeLast(1) + numbers.take(3), paint(frames, frame).said(TripType.NUMBER))
+    }
+
+    @Test
+    fun `with the speeds off none is in any frame`() {
+        val (frames, _) = frames(figures = 3)
+        for (frame in some) assertFalse(paint(frames, frame).texts.any { "km/h" in it.first || "speed" in it.first })
+    }
+
+    @Test
+    fun `the way is gone over as the bike goes, over the whole of it faint, and at the end it is all there`() {
+        val (frames, _) = frames()
+        fun done(frame: Frame) = frame.lines.filter { it.first == TripStroke.PATH }.sumOf { (_, spots) -> spots.zipWithNext().sumOf { (a, b) -> hypot(b.x - a.x, b.y - a.y).toDouble() } }
+        val whole = done(paint(frames, TripReel.FRAMES - 1))
+        var before = 0.0
+        for (frame in (0 until TripReel.RIDE_FRAMES step 30)) {
+            val painted = paint(frames, frame)
+            assertTrue(painted.lines.any { it.first == TripStroke.AHEAD })
+            assertEquals(1, painted.bikes.size)
+            assertEquals("its own and the legend's of the start, and only the legend's of the end", listOf(1, 2), listOf(false, true).map { start -> painted.marks.count { it.second == start } })
+            val now = done(painted)
+            assertTrue("$frame: $now after $before", now >= before - 1 && now <= whole + 1)
+            before = now
+        }
+        assertTrue(before > whole * 0.9)
+        val end = paint(frames, TripReel.FRAMES - 1)
+        assertTrue(end.bikes.isEmpty() && end.lines.none { it.first == TripStroke.AHEAD })
+        assertEquals("the start and the end, and their two in the legend", 4, end.marks.size)
+    }
+
+    @Test
+    fun `with the ends hidden no frame has a mark, nor a bike, a line or a curtain near them`() {
+        for (solid in listOf(false, true)) {
+            val (frames, sent) = frames(meters = 1_000, solid = solid)
+            assertTrue(sent.seen.parts.size > 1)
+            assertEquals(solid, frames.solid != null)
+            for (frame in some) {
+                val painted = paint(frames, frame)
+                assertTrue(painted.marks.isEmpty())
+                assertFalse(painted.said(TripType.LABEL).any { it == "Start" || it == "End" })
+                assertTrue("Hidden" in painted.said(TripType.LABEL))
+                if (!solid) assertNothingNear(painted, sent, 1_000)
+            }
+        }
+    }
+
+    /** Nothing that is painted of the path is within [meters] of the trip's two ends: where a metre is on the frame is told by two points of the path. */
+    private fun assertNothingNear(painted: Frame, sent: TripSent, meters: Int) {
+        val shape = TripShape.ofParts(sent.seen.parts)!!
+        val (from, to) = painted.panel!!
+        val path = painted.lines.filter { it.second.all { spot -> spot.y > from.y && spot.y < to.y - 100 } }.filter { it.first == TripStroke.PATH || it.first == TripStroke.AHEAD }
+        val spots = path.flatMap { it.second } + painted.bikes
+        val places = shape.lines.flatMap { it.places }
+        val perMetre = (path.flatMap { it.second }.maxOf { it.x } - path.flatMap { it.second }.minOf { it.x }) / (places.maxOf { it.east } - places.minOf { it.east })
+        val left = path.flatMap { it.second }.minOf { it.x } - places.minOf { it.east } * perMetre
+        val bottom = path.flatMap { it.second }.maxOf { it.y } + places.minOf { it.north } * perMetre
+        for (end in listOf(trip.first(), trip.last()).map(shape::placeOf)) {
+            for (spot in spots) assertTrue(hypot(spot.x - (left + end.east * perMetre), spot.y - (bottom - end.north * perMetre)) >= meters * perMetre * 0.98)
+        }
+    }
+
+    @Test
+    fun `in three dimensions nothing is drawn across a cut`() {
+        val (frames, sent) = frames(meters = 2_000, solid = true)
+        val end = paint(frames, TripReel.FRAMES - 1)
+        val road = end.lines.filter { it.first == TripStroke.PATH && it.second.size == 2 }.map { it.second }
+        assertTrue(road.size > 4 && end.fills.isNotEmpty())
+        val lengths = road.map { (a, b) -> hypot(b.x - a.x, b.y - a.y) }.sorted()
+        assertTrue("no piece crosses the drawing", lengths.last() < (end.panel!!.second.x - end.panel!!.first.x) / 5)
+        assertTrue(sent.seen.parts.size > 1)
+        assertTrue("and it is not taken for a way that the GPS did not see", end.lines.none { it.first == TripStroke.GAP })
+    }
+
+    @Test
+    fun `three dimensions have the road up, what it is drawn taller and a north, and do not turn by themselves`() {
+        val (frames, _) = frames(solid = true, view = TripView(yaw = 90f, pitch = 50f, zoom = 4f, panX = 1f))
+        val first = paint(frames, 0)
+        assertTrue(first.fills.isNotEmpty())
+        assertEquals("the bike is on it", 1, paint(frames, TripReel.RIDE_FRAMES / 2).bikes.size)
+        assertTrue(first.said(TripType.LABEL).any { it.startsWith("taller ") })
+        assertTrue("North" in first.said(TripType.LABEL))
+        fun shadow(frame: Frame) = frame.lines.filter { it.first == TripStroke.SHADOW }.map { it.second }
+        assertEquals("the same place to see it from", shadow(first), shadow(paint(frames, TripReel.FRAMES - 1)))
+        val (from, to) = first.panel!!
+        for (spot in shadow(first).flatten()) assertTrue("near as the rider was does not crop it", spot.x in from.x..to.x && spot.y in from.y..to.y)
+        val (north, _) = frames(solid = true)
+        assertTrue("it is turned as the rider left it", shadow(paint(north, 0)) != shadow(first))
+    }
+
+    @Test
+    fun `flat when it was chosen so, or when the altitudes are not enough`() {
+        assertNull(frames(solid = false).first.solid)
+        assertNotNull(frames(solid = true).first.solid)
+        val flat = route(0 to 0, 6_000 to 0, 6_000 to 6_000)
+        val (frames, _) = frames(solid = true, points = flat)
+        assertNull(frames.solid)
+        assertTrue(paint(frames, 100).fills.isEmpty())
+    }
+}

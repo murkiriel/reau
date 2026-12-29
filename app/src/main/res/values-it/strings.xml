@@ -1107,6 +1107,10 @@
     <string name="trip_picture">Immagine</string>
     <string name="trip_picture_said">Immagine che verrà condivisa: %1$s</string>
     <string name="trip_picture_speeds">Mostra le velocità</string>
+    <string name="trip_video">Video</string>
+    <string name="trip_video_sub">A short video of the path being ridden, with no sound, flat or in 3D as on the page of the trip</string>
+    <string name="trip_video_making">Making the video: %1$d%%</string>
+    <string name="trip_video_failed">This phone could not make the video. The picture and the GPX file still work</string>
     <string name="trip_gpx">File GPX</string>
     <string name="trip_gpx_sub">Il percorso con l\'ora di ogni punto, che rivela anche la velocità. Per mappe e altre app</string>
     <string name="trip_saved">Salvato</string>
