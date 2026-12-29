@@ -14,6 +14,9 @@ internal enum class TripRib {
 
     /** A way that the GPS did not see: dashed, on the ground. */
     GAP,
+
+    /** No way at all: what was between the two is kept to the rider ([TripHiding]), and nothing is drawn over it. */
+    CUT,
 }
 
 /**
@@ -70,8 +73,8 @@ internal class TripSolid private constructor(
         private const val OFF_PART = 1_200.0
         private const val LONG_PART = 40.0
 
-        /** The one of [points], on the ground of [shape] and as high as [heights] say. */
-        fun of(points: List<TripPoint>, shape: TripShape, heights: TripHeights): TripSolid? {
+        /** The one of [points], on the ground of [shape] and as high as [heights] say; nothing is drawn across any of the times in [cuts]. */
+        fun of(points: List<TripPoint>, shape: TripShape, heights: TripHeights, cuts: Set<Int> = emptySet()): TripSolid? {
             val sum = TripSum()
             val read = points.filter(sum::add)
             if (read.size < 2) return null
@@ -80,24 +83,25 @@ internal class TripSolid private constructor(
             val taller = TALLER.lastOrNull { it <= RELIEF_PART * size / relief } ?: 1
             val ground = heights.low - relief * GROUND_PART
             val middle = TripPlace(shape.wide / 2, shape.high / 2)
-            val whole = nodesOf(read, shape, heights, middle) { (it - ground) * taller }
+            val whole = nodesOf(read, TripUnder(shape, middle, cuts), heights) { (it - ground) * taller }
             return TripSolid(reduced(whole, size), taller, ground, middle)
         }
 
-        private fun nodesOf(read: List<TripPoint>, shape: TripShape, heights: TripHeights, middle: TripPlace, upOf: (Float) -> Float): TripNodes {
+        private fun nodesOf(read: List<TripPoint>, under: TripUnder, heights: TripHeights, upOf: (Float) -> Float): TripNodes {
             val east = FloatArray(read.size)
             val north = FloatArray(read.size)
             val up = FloatArray(read.size)
             read.forEachIndexed { i, point ->
-                val place = shape.placeOf(point)
-                east[i] = (place.east - middle.east).toFloat()
-                north[i] = (place.north - middle.north).toFloat()
+                val place = under.shape.placeOf(point)
+                east[i] = (place.east - under.middle.east).toFloat()
+                north[i] = (place.north - under.middle.north).toFloat()
                 up[i] = upOf(heights.at(point.tMs))
             }
             val ribs = Array(read.size - 1) { i ->
                 val a = read[i]
                 val b = read[i + 1]
                 when {
+                    under.cuts.any { it > a.tMs && it <= b.tMs } -> TripRib.CUT
                     !TripStretch.isKnown(a, b) -> TripRib.GAP
                     up[i].isNaN() || up[i + 1].isNaN() -> TripRib.FLAT
                     else -> TripRib.RAISED
@@ -126,7 +130,8 @@ internal class TripSolid private constructor(
             val kept = BooleanArray(from.size)
             var first = 0
             for (i in 1 until from.size) {
-                val ends = i == from.lastIndex || whole.ribs[from[i]] != whole.ribs[from[first]] || whole.ribs[from[first]] == TripRib.GAP
+                val rib = whole.ribs[from[first]]
+                val ends = i == from.lastIndex || whole.ribs[from[i]] != rib || rib == TripRib.GAP || rib == TripRib.CUT
                 if (ends) {
                     keep(whole, from, first..i, coarse, kept)
                     first = i
@@ -184,6 +189,9 @@ internal class TripSolid private constructor(
         }
     }
 }
+
+/** The ground that the nodes are put on: the flat drawing, where its [middle] is, and where it is cut. */
+private class TripUnder(val shape: TripShape, val middle: TripPlace, val cuts: Set<Int>)
 
 /** How coarse a [TripSolid] is made: what a node may be [off], and how [long] the way from one to the next may be, in metres. */
 private class TripCoarse(val off: Float, val long: Float)

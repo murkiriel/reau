@@ -64,6 +64,7 @@ class ThreadCensusTest {
         Entry("util/DiagnosticsExport.kt", "share-logs", "zips the logs to share, off the main thread"),
         Entry("REauApp.kt", "exit-history", "tells how the process before ended, at every opening of the app"),
         Entry("trips/TripThread.kt", "trip-recorder", "the trip history, for who turned it on and only while a projection runs: a reading of the GPS a second and a small write every ten, in order and off the main thread, the service's worker and the video's threads"),
+        Entry("trips/TripVideo.kt", "trip-video", "draws the video of a trip at the background priority, which a shared thread cannot be left with; it ends with the video"),
     )
 
     private val main: File = listOf(File("src"), File("app/src")).first { File(it, "main").isDirectory }.let { File(it, "main/java/com/reau/app") }

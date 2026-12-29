@@ -130,6 +130,7 @@ private class SolidPen(private val ink: TripInk, private val plot: TripPlot, rid
         when (nodes.ribs[i]) {
             TripRib.RAISED -> raised(a, b, Offset(plot.topX[i], plot.topY[i]), Offset(plot.topX[i + 1], plot.topY[i + 1]), ahead)
             TripRib.FLAT -> line(a, b, ahead, FLAT)
+            TripRib.CUT -> Unit
             TripRib.GAP -> {
                 val effect = dashes ?: PathEffect.dashPathEffect(floatArrayOf(DASH.toPx(), DASH.toPx())).also { dashes = it }
                 drawLine(if (ahead) faintGap else ink.gap, a, b, FLAT.toPx(), pathEffect = effect)

@@ -1,0 +1,106 @@
+package com.reau.app.ui
+
+import android.content.Context
+import android.content.res.Resources
+import android.graphics.Canvas
+import androidx.core.graphics.withScale
+import com.reau.app.R
+import com.reau.app.trips.TripEncoder
+import com.reau.app.trips.TripHeights
+import com.reau.app.trips.TripReel
+import com.reau.app.trips.TripSent
+import com.reau.app.trips.TripShape
+import com.reau.app.trips.TripSolid
+import com.reau.app.trips.TripVideoMaker
+import com.reau.app.trips.TripView
+import com.reau.app.trips.onOwnThread
+import java.io.File
+import java.util.Locale
+
+/** What a video is made of: the same as the picture of what is seen of a trip ([sent]), drawn and written the same way. */
+internal class TripFilmStory(val sent: TripSent, val shape: TripShape, val words: TripCardWords, val numbers: TripNumbers, val locale: Locale)
+
+/** How the rider looks at the paths: in three dimensions when [solid] was chosen, turned and tilted as [view] is. */
+internal class TripFilmWish(val solid: Boolean, val view: TripView)
+
+/**
+ * The frames of a video, each a [TripCard]. On the way, there are the distance and the time, which grow with the bike; the other numbers, which are of the whole ride, come at the end. [time] writes a time, and [taller] how many times
+ * as high the road is drawn.
+ */
+internal class TripFilmFrames private constructor(
+    private val story: TripFilmStory, private val reel: TripReel, val solid: TripFilmSolid?, private val time: (Long) -> String,
+) {
+    fun card(frame: Int): TripCard {
+        val at = reel.at(frame)
+        val words = story.words
+        // The first two numbers of a picture are the distance and the total time ([tripFigures]); the others are not painted on the way ([TripCard]).
+        val figures = if (at.done) words.figures else words.figures.mapIndexed { i, (_, name) ->
+            val number = when (i) {
+                0 -> story.numbers.distance(at.meters.toLong())
+                1 -> time(at.elapsedMs.toLong())
+                else -> ""
+            }
+            number to name
+        }
+        val ride = TripCardRide(at.tMs, at.place, at.known, at.done, solid, gone = frame / (TripReel.FRAMES - 1f))
+        return TripCard(story.shape, TripCardWords(words.name, words.day, figures, words.marks, words.hidden), story.numbers, story.locale, HIGH, ride)
+    }
+
+    companion object {
+        /** The card of a video is as wide as the picture's, and as high as a standing screen's. */
+        const val HIGH = TripCard.WIDE * TripEncoder.HIGH / TripEncoder.WIDE
+
+        /** How much the road is looked down on when the rider has not moved the view: more than on the page, whose drawing lies, since the video stands, and not so much that the climbs are lost. */
+        private const val PITCH = 46f
+
+        /** The frames of [story] as [wish] has them; flat when the trip has not the altitudes for more. Null when there is no ride to see. */
+        fun of(story: TripFilmStory, wish: TripFilmWish, time: (Long) -> String, taller: (Int) -> String): TripFilmFrames? {
+            val reel = TripReel.of(story.sent.seen, story.shape) ?: return null
+            return TripFilmFrames(story, reel, if (wish.solid) solidOf(story, wish.view, taller) else null, time)
+        }
+
+        private fun solidOf(story: TripFilmStory, view: TripView, taller: (Int) -> String): TripFilmSolid? {
+            val parts = story.sent.seen.parts
+            val points = parts.flatten()
+            // Tilted as the rider left it, and going around from one side to the other of how it was turned. How near and to which side it was does not matter: the video frames what there is to see.
+            val still = if (view.isHome) view.copy(pitch = PITCH) else view
+            return TripHeights.of(points)?.let { heights ->
+                TripSolid.of(points, story.shape, heights, parts.drop(1).map { it.first().tMs }.toSet())?.let { solid ->
+                    TripFilmSolid(solid, heights, still, solid.taller.takeIf { it > 1 }?.let(taller))
+                }
+            }
+        }
+    }
+}
+
+/** Makes the video of a trip with the phone's encoders; [projecting] says whether REau is on. Not for the main thread. */
+internal class TripFilm(private val context: Context, private val story: TripFilmStory, private val projecting: () -> Boolean) {
+    /** Writes it in [file] and gives the name it is to have, or null when this phone could not make it; [goOn] and [progress] as in [TripVideoMaker]. */
+    fun make(file: File, wish: TripFilmWish, goOn: () -> Unit, progress: (Int) -> Unit): String? {
+        val words = context.resources
+        val frames = TripFilmFrames.of(story, wish, { tripTimeOf(words, it) }) { words.getString(R.string.trip_solid_taller, it) } ?: return null
+        var painter: TripPainter? = null
+        fun draw(canvas: Canvas, frame: Int) {
+            canvas.drawColor(TripCard.GROUND)
+            canvas.withScale(TripEncoder.WIDE / TripCard.WIDE, TripEncoder.WIDE / TripCard.WIDE) {
+                val brush = painter?.on(this) ?: TripPainter.brush(context, this).also { painter = it }
+                frames.card(frame).paint(brush)
+            }
+        }
+        val maker = TripVideoMaker(TripEncoder.cameras(::draw), projecting)
+        val made = onOwnThread(TripEncoder::behind) { maker.make(file, goOn, progress) }
+        return TripSent.fileName(listOf(story.sent.day), "mp4").takeIf { made }
+    }
+}
+
+/** [ms] on the way of a video, out of the composition: under a minute it is 0 [minutes], since the words for that do not fit in its column. */
+internal fun tripFilmTime(ms: Long, minutes: (Int) -> String, hours: (Int, Int) -> String): String {
+    val all = TripNumbers.minutesOf(ms)
+    return if (all < MINUTES_PER_HOUR) minutes(all) else hours(all / MINUTES_PER_HOUR, all % MINUTES_PER_HOUR)
+}
+
+/** The same in the words of the screen. */
+internal fun tripTimeOf(words: Resources, ms: Long): String =
+    tripFilmTime(ms, { words.getString(R.string.trip_time_min, it) }) { h, min -> words.getString(R.string.trip_time_h_min, h, min) }
+
+private const val MINUTES_PER_HOUR = 60

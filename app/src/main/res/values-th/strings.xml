@@ -1058,12 +1058,12 @@
     <string name="trip_text">โน้ต</string>
     <string name="trip_naming_failed">บันทึกชื่อและโน้ตไม่ได้ ลองอีกครั้ง</string>
     <string name="trip_share">แชร์หรือบันทึก</string>
-    <string name="trip_share_sub">เป็นรูปภาพหรือไฟล์ GPX</string>
+    <string name="trip_share_sub">เป็นรูปภาพ วิดีโอ หรือไฟล์ GPX</string>
     <string name="trip_share_later">ใช้ได้เมื่อการเดินทางนี้สิ้นสุดหรือเมื่อปิด REau</string>
     <string name="trip_share_warning">เส้นทางอาจเผยให้เห็นที่อยู่หรือที่ทำงานของคุณ และจุดแวะระหว่างทางยังคงอยู่ ตรวจดูก่อนส่ง</string>
     <string name="trip_hide">ซ่อนจุดเริ่มและจุดจบ</string>
     <string name="trip_hide_none">ไม่ซ่อน</string>
-    <string name="trip_hide_info">ทุกอย่างที่อยู่ภายในระยะนี้จากจุดเริ่มและจุดจบของการเดินทางจะไม่อยู่ในรูปภาพและไฟล์ ทั้งเส้นทาง เวลา และส่วนที่นับรวมในตัวเลข รวมถึงเมื่อคุณผ่านบริเวณนั้นระหว่างทางด้วย ส่วนที่ตัดออกจะกว้างกว่าเล็กน้อยและไม่ได้อยู่กึ่งกลางที่ตำแหน่งจริง เพื่อไม่ให้รู้ว่าอยู่ตรงไหน</string>
+    <string name="trip_hide_info">ทุกอย่างที่อยู่ภายในระยะนี้จากจุดเริ่มและจุดจบของการเดินทางจะไม่อยู่ในรูปภาพ วิดีโอ และไฟล์ ทั้งเส้นทาง เวลา และส่วนที่นับรวมในตัวเลข รวมถึงเมื่อคุณผ่านบริเวณนั้นระหว่างทางด้วย ส่วนที่ตัดออกจะกว้างกว่าเล็กน้อยและไม่ได้อยู่กึ่งกลางที่ตำแหน่งจริง เพื่อไม่ให้รู้ว่าอยู่ตรงไหน</string>
     <string name="trip_hide_nothing">ระยะนี้ไม่เหลืออะไรให้แชร์ เลือกระยะที่สั้นลง</string>
     <string name="trips_hide_all">ส่วนที่อยู่ใกล้จุดเริ่มหรือจุดจบของเที่ยวใดเที่ยวหนึ่งจะไม่อยู่ในทุกเที่ยว</string>
     <plurals name="trips_left_out">
@@ -1073,6 +1073,10 @@
     <string name="trip_picture">รูปภาพ</string>
     <string name="trip_picture_said">รูปภาพที่จะแชร์: %1$s</string>
     <string name="trip_picture_speeds">แสดงความเร็ว</string>
+    <string name="trip_video">วิดีโอ</string>
+    <string name="trip_video_sub">วิดีโอสั้นของการขี่ตามเส้นทาง ไม่มีเสียง แบบแบนหรือ 3D ตามที่เลือกในหน้าการเดินทาง</string>
+    <string name="trip_video_making">กำลังสร้างวิดีโอ: %1$d%%</string>
+    <string name="trip_video_failed">โทรศัพท์เครื่องนี้สร้างวิดีโอไม่ได้ รูปภาพและไฟล์ GPX ยังใช้ได้ตามปกติ</string>
     <string name="trip_gpx">ไฟล์ GPX</string>
     <string name="trip_gpx_sub">เส้นทางพร้อมเวลาของแต่ละจุด ซึ่งบอกความเร็วได้ด้วย ใช้กับแผนที่และแอปอื่น</string>
     <string name="trip_saved">บันทึกแล้ว</string>

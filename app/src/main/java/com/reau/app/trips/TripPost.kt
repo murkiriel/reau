@@ -5,6 +5,7 @@ import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -17,26 +18,37 @@ import kotlinx.coroutines.launch
  */
 internal class TripPost(private val dir: File, private val clock: () -> Long = System::currentTimeMillis) {
     /** A new file with what [write] writes, called by it when it is done; null when there is nothing to send, or it could not be written. */
-    fun put(write: (OutputStream) -> String?): File? {
+    fun put(write: (OutputStream) -> String?): File? = putFile { whole -> whole.outputStream().buffered().use(write) }
+
+    /** The same for what is written by the file's path, as a video is. */
+    fun putFile(write: (File) -> String?): File? {
         tidy()
         val own = File(dir, UUID.randomUUID().toString())
-        val whole = File(own, "whole")
+        val whole = File(own, WHOLE)
+        writing += own.path
         val file = runCatching {
             own.mkdirs()
-            whole.outputStream().buffered().use(write)?.let { File(own, it) }?.takeIf(whole::renameTo)
+            write(whole)?.let { File(own, it) }?.takeIf(whole::renameTo)
         }.getOrNull()
         if (file == null) own.deleteRecursively()
+        writing -= own.path
         return file
     }
 
     /** The file at [path], if it is still one of these. */
     fun find(path: String): File? = File(path).takeIf { it.isFile && it.parentFile?.parentFile == dir }
 
-    /** Takes away the ones that have been there for long enough, or [all] of them; also one from ahead of now, from when the phone's clock was wrong. True when all that was to go is gone. */
+    /**
+     * Takes away the ones that have been there for long enough, or [all] of them; also one from ahead of now, from when the phone's clock was wrong, and at once a half one that nobody is writing, left by a REau that was
+     * ended in the middle of it. True when all that was to go is gone.
+     */
     fun tidy(all: Boolean = false): Boolean {
         val now = clock()
-        return dir.listFiles().orEmpty().filter { all || now - it.lastModified() !in -AHEAD_MS..<KEEP_MS }.map { it.deleteRecursively() }.all { it }
+        val gone = dir.listFiles().orEmpty().filter { all || now - it.lastModified() !in -AHEAD_MS..<KEEP_MS || isLeft(it) }
+        return gone.map { it.deleteRecursively() }.all { it }
     }
+
+    private fun isLeft(own: File) = own.path !in writing && File(own, WHOLE).exists()
 
     /** Tidies them after [afterMs] and, for as long as any is left, again when the next one is old enough. */
     suspend fun tidyWhileAny(afterMs: Long, wait: suspend (Long) -> Unit = { delay(it) }) {
@@ -55,6 +67,12 @@ internal class TripPost(private val dir: File, private val clock: () -> Long = S
         /** An app that was given a file reads it when the rider sends it, which may be some minutes later. */
         const val KEEP_MS = 3_600_000L
         private const val AHEAD_MS = 60_000L
+
+        /** The name of one while it is being written. */
+        private const val WHOLE = "whole"
+
+        /** The folders being written now, by this process. */
+        private val writing: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
         /** The folder that REau's provider of files may hand from, in a debug build (file_paths.xml). */
         const val FOLDER = "trips"

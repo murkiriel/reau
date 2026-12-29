@@ -1107,12 +1107,12 @@
     <string name="trip_text">Observação</string>
     <string name="trip_naming_failed">Não deu para salvar o nome e a observação. Tente de novo</string>
     <string name="trip_share">Compartilhar ou salvar</string>
-    <string name="trip_share_sub">Como imagem ou como arquivo GPX</string>
+    <string name="trip_share_sub">Como imagem, vídeo ou arquivo GPX</string>
     <string name="trip_share_later">Disponível quando este trajeto terminar ou com o REau desligado</string>
     <string name="trip_share_warning">O caminho pode mostrar onde você mora ou trabalha, e as paradas no meio continuam nele. Confira antes de enviar</string>
     <string name="trip_hide">Esconder o início e o fim</string>
     <string name="trip_hide_none">Não esconder</string>
-    <string name="trip_hide_info">Tudo o que fica a menos desta distância de onde o trajeto começa e termina sai da imagem e do arquivo: o caminho, os horários e a parte deles nos números. Vale também quando você passa por ali no meio do trajeto. O corte é um pouco maior e não fica centrado no lugar exato, para não entregar onde ele é.</string>
+    <string name="trip_hide_info">Tudo o que fica a menos desta distância de onde o trajeto começa e termina sai da imagem, do vídeo e do arquivo: o caminho, os horários e a parte deles nos números. Vale também quando você passa por ali no meio do trajeto. O corte é um pouco maior e não fica centrado no lugar exato, para não entregar onde ele é.</string>
     <string name="trip_hide_nothing">Com esta distância não sobra nada para compartilhar. Escolha uma menor</string>
     <string name="trips_hide_all">O que fica perto do início ou do fim de um deles sai de todos</string>
     <plurals name="trips_left_out">
@@ -1124,6 +1124,10 @@
     <string name="trip_picture">Imagem</string>
     <string name="trip_picture_said">Imagem que será compartilhada: %1$s</string>
     <string name="trip_picture_speeds">Mostrar as velocidades</string>
+    <string name="trip_video">Vídeo</string>
+    <string name="trip_video_sub">Um vídeo curto do caminho sendo percorrido, sem som, plano ou em 3D como na página do trajeto</string>
+    <string name="trip_video_making">Fazendo o vídeo: %1$d%%</string>
+    <string name="trip_video_failed">Este celular não conseguiu fazer o vídeo. A imagem e o arquivo GPX continuam funcionando</string>
     <string name="trip_gpx">Arquivo GPX</string>
     <string name="trip_gpx_sub">O caminho com o horário de cada ponto, que também revela a velocidade. Para mapas e outros apps</string>
     <string name="trip_saved">Salvo</string>

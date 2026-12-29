@@ -46,6 +46,10 @@ class TripCardTest {
             marks += at to start
         }
 
+        override fun fill(corners: List<TripSpot>, ahead: Boolean) = Unit
+
+        override fun bike(at: TripSpot, known: Boolean) = Unit
+
         fun said(type: TripType) = texts.filter { it.type == type }.map { it.text }
     }
 

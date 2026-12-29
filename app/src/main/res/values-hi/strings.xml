@@ -1067,12 +1067,12 @@
     <string name="trip_text">टिप्पणी</string>
     <string name="trip_naming_failed">नाम और टिप्पणी सहेजी नहीं जा सकी। फिर से कोशिश करें</string>
     <string name="trip_share">साझा करें या सहेजें</string>
-    <string name="trip_share_sub">तस्वीर या GPX फ़ाइल के रूप में</string>
+    <string name="trip_share_sub">तस्वीर, वीडियो या GPX फ़ाइल के रूप में</string>
     <string name="trip_share_later">यह सफ़र ख़त्म होने या REau बंद करने पर उपलब्ध</string>
     <string name="trip_share_warning">रास्ते से पता चल सकता है कि आप कहाँ रहते या काम करते हैं, और बीच के ठहराव उसमें बने रहते हैं। भेजने से पहले देख लें</string>
     <string name="trip_hide">शुरुआत और अंत छिपाएँ</string>
     <string name="trip_hide_none">न छिपाएँ</string>
-    <string name="trip_hide_info">सफ़र जहाँ शुरू और ख़त्म होता है, उससे इस दूरी के भीतर का सब कुछ तस्वीर और फ़ाइल से हट जाता है: रास्ता, समय और आँकड़ों में उनका हिस्सा। सफ़र के बीच में वहाँ से गुज़रने पर भी यही होता है। हटाया गया हिस्सा थोड़ा बड़ा होता है और ठीक उसी जगह पर केंद्रित नहीं होता, ताकि जगह का पता न चले।</string>
+    <string name="trip_hide_info">सफ़र जहाँ शुरू और ख़त्म होता है, उससे इस दूरी के भीतर का सब कुछ तस्वीर, वीडियो और फ़ाइल से हट जाता है: रास्ता, समय और आँकड़ों में उनका हिस्सा। सफ़र के बीच में वहाँ से गुज़रने पर भी यही होता है। हटाया गया हिस्सा थोड़ा बड़ा होता है और ठीक उसी जगह पर केंद्रित नहीं होता, ताकि जगह का पता न चले।</string>
     <string name="trip_hide_nothing">इस दूरी पर साझा करने को कुछ नहीं बचता। छोटी दूरी चुनें</string>
     <string name="trips_hide_all">किसी एक की शुरुआत या अंत के पास का हिस्सा सभी से हट जाता है</string>
     <plurals name="trips_left_out">
@@ -1083,6 +1083,10 @@
     <string name="trip_picture">तस्वीर</string>
     <string name="trip_picture_said">साझा होने वाली तस्वीर: %1$s</string>
     <string name="trip_picture_speeds">गति दिखाएँ</string>
+    <string name="trip_video">वीडियो</string>
+    <string name="trip_video_sub">रास्ते पर आगे बढ़ते सफ़र का छोटा वीडियो, बिना आवाज़, सफ़र के पेज की तरह सपाट या 3D में</string>
+    <string name="trip_video_making">वीडियो बन रहा है: %1$d%%</string>
+    <string name="trip_video_failed">यह फ़ोन वीडियो नहीं बना सका। तस्वीर और GPX फ़ाइल अब भी काम करते हैं</string>
     <string name="trip_gpx">GPX फ़ाइल</string>
     <string name="trip_gpx_sub">हर बिंदु के समय के साथ रास्ता, जिससे गति भी पता चलती है। नक्शों और दूसरे ऐप के लिए</string>
     <string name="trip_saved">सहेजा गया</string>
