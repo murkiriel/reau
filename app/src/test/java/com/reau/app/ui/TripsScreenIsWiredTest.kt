@@ -239,7 +239,7 @@ class TripsScreenIsWiredTest {
         assertTrue("OutRow(TripFile.GPX, ready = !ui.nothing && !ui.busy && !ui.checking, actions, stringResource(R.string.trip_gpx_sub))" in page)
         assertEquals("the buttons' own", listOf("enabled = ready) { actions.onSend(file) }", "enabled = ready) { actions.onSave(file) }"), Regex("""enabled = \w+\) \{ actions\.on\w+\(file\) \}|actions\.on(Send|Save)\((?!file)""").findAll(page).map { it.value }.toList())
         assertTrue("and the video", "ready = ui.picture != null && !ui.busy && !ui.nothing && !ui.checking, actions," in page)
-        assertTrue("a long stop is looked for before anything may leave, in one trip or in several", "val longStop = if (trips.size == 1) seen?.let { it.sent?.seen?.hasLongStop() == true } else rememberMade(trips, meters) { TripExport(store, meters).hasLongStop(trips) }" in screen && "checking = longStop == null, longStop = longStop == true," in screen)
+        assertTrue("a long stop is looked for before anything may leave, in one trip or in several", "val longStop = rememberLongStop(trips, seen, store, meters)" in screen && "rememberMade(trips, meters) { TripExport(store, meters).hasLongStop(trips) }" in screen && "checking = longStop == null, longStop = longStop == true," in screen)
         assertTrue("and it is only told", "if (ui.longStop) add { Said(R.string.trip_share_long_stop, \"trip_share_long_stop\", StatusKind.CONNECTING.textColor()) }" in page)
         val out = source("ui/TripOut.kt")
         assertTrue("one at a time", "        if (busy) return\n        busy = true\n" in out && "            } finally {\n                busy = false\n" in out)

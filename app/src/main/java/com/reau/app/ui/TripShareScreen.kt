@@ -50,7 +50,7 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
         }
     }
     // Looked for before anything may leave: the buttons wait for it.
-    val longStop = if (trips.size == 1) seen?.let { it.sent?.seen?.hasLongStop() == true } else rememberMade(trips, meters) { TripExport(store, meters).hasLongStop(trips) }
+    val longStop = rememberLongStop(trips, seen, store, meters)
     val sheet = rememberSheet(seen, numbers, speeds, hidden = meters > 0)
     val picture = sheet?.picture
     val video = rememberVideo(sheet, store, view, out)
@@ -69,12 +69,12 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
             }
         }
     }
-    val kept = seen?.sent?.takeIf { meters > 0 }?.let { numbers.distance(it.seen.totals.meters.toLong()) to numbers.distance(trips.single().totals.meters.toLong()) }
+    val kept = seen?.sent?.takeIf { meters > 0 }?.let { keptOf(it, trips.single(), numbers) }
     BackHandler(onBack = onBack)
     TripSharePage(
         TripShareUi(
             numbers, hiding, speeds, picture, kept, nothing = seen != null && seen.shape == null, out.busy,
-            several = if (trips.size == 1) null else TripDays.sumOf(trips), left, video.percent, checking = longStop == null, longStop = longStop == true,
+            several = trips.takeIf { it.size > 1 }?.let(TripDays::sumOf), left, video.percent, checking = longStop == null, longStop = longStop == true,
         ),
         TripShareActions(
             onBack, { video.giveUp(); hiding = it }, { video.giveUp(); speeds = it },
@@ -85,6 +85,19 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
         snackbar,
     )
 }
+
+/** Whether what would leave has a long stop in it; null while that is being looked for. */
+@Composable
+private fun rememberLongStop(trips: List<TripEntry>, seen: TripMade?, store: TripStore, meters: Int): Boolean? =
+    if (trips.size == 1) {
+        seen?.let { it.sent?.seen?.hasLongStop() == true }
+    } else {
+        rememberMade(trips, meters) { TripExport(store, meters).hasLongStop(trips) }
+    }
+
+/** How far goes of the one [trip], as [sent], and how far the whole of it is. */
+private fun keptOf(sent: TripSent, trip: TripEntry, numbers: TripNumbers): Pair<String, String> =
+    numbers.distance(sent.seen.totals.meters.toLong()) to numbers.distance(trip.totals.meters.toLong())
 
 /** The video of the page: [filming] makes it with the film of [sheet] as the choices are now, and says on the way how far it is ([percent], null while none is being made). */
 private class TripVideoOfPage(private val sheet: () -> TripSheet?, private val store: TripStore, private val view: () -> TripView, private val out: TripOut) {

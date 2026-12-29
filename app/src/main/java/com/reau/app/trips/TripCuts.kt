@@ -104,7 +104,8 @@ internal class TripCuts(private val dir: File, private val isTrip: (Long) -> Boo
     private fun fileOf(id: Long) = File(dir, "$id$EXTENSION")
 
     /** The files there are; with [whole] false, a half-written one that was left behind too. */
-    private fun files(whole: Boolean = true): List<File> = dir.listFiles { file -> if (whole) file.name.endsWith(EXTENSION) else EXTENSION in file.name }.orEmpty().toList()
+    private fun files(whole: Boolean = true): List<File> =
+        dir.listFiles { file -> if (whole) file.name.endsWith(EXTENSION) else EXTENSION in file.name }.orEmpty().toList()
 
     private fun read(file: File): List<TripCut> = runCatching { TripCut.read(file.readText()) }.getOrDefault(emptyList())
 

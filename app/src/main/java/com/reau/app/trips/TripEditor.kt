@@ -40,7 +40,8 @@ internal class TripEditor(private val store: TripStore, private val held: Long?,
         val called = store.notes.of(id)
         // Where the whole trip started and ended stays hidden in what either part gives, also where one of the two is now on the way of a part.
         val hidden = store.cuts.of(id) + TripHiding.endsOf(trip.points).map(TripCut::at)
-        val done = store.cuts.add(id + sinceMs, hidden, ahead = true) && store.cuts.add(id, hidden) && put(id + sinceMs, second) && (called == null || store.notes.write(id + sinceMs, called)) && put(id, first)
+        val done = store.cuts.add(id + sinceMs, hidden, ahead = true) && store.cuts.add(id, hidden) && put(id + sinceMs, second) &&
+            (called == null || store.notes.write(id + sinceMs, called)) && put(id, first)
         if (!done) store.erase(id + sinceMs)
         return done
     }
@@ -55,7 +56,8 @@ internal class TripEditor(private val store: TripStore, private val held: Long?,
         val was = store.fileOf(first).readBytes()
         val chosen = store.choices.home
         // What was hidden of either stays hidden in the one they become, also where they meet.
-        val written = store.cuts.add(first, store.cuts.of(second)) && store.notes.write(first, TripNote.both(called, store.notes.of(second))) && put(first, joined)
+        val written = store.cuts.add(first, store.cuts.of(second)) && store.notes.write(first, TripNote.both(called, store.notes.of(second))) &&
+            put(first, joined)
         if (written) erase(second)
         // Its name may stay behind, and goes the next time REau opens; its way may not, or it would be in two trips.
         val done = written && !store.fileOf(second).exists()

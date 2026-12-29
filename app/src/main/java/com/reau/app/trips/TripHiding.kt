@@ -20,12 +20,11 @@ internal class TripSeen(val parts: List<List<TripPoint>>, val totals: TripTotals
 
     private fun stays(part: List<TripPoint>): Boolean {
         var near = part.first()
-        for ((from, to) in part.zipWithNext()) {
-            if (to.tMs - from.tMs >= TripRules.LONG_STOP_MS) return true
+        return part.zipWithNext().any { (from, to) ->
+            val unheard = to.tMs - from.tMs >= TripRules.LONG_STOP_MS
             if (TripGeo.meters(near, to) > TripRules.AROUND_M) near = to
-            if (to.tMs - near.tMs >= TripRules.LONG_STOP_MS) return true
+            unheard || to.tMs - near.tMs >= TripRules.LONG_STOP_MS
         }
-        return false
     }
 
     /** The parts cut again wherever the way was not seen: each of these was ridden from its first point to its last. */
@@ -44,7 +43,11 @@ internal class TripSeen(val parts: List<List<TripPoint>>, val totals: TripTotals
  * same and as wide as the distance: a trip that is shared says only in which square it started. The square that a place was first given stays its own ([cuts], [TripCuts]): another distance makes the circle around its
  * middle larger or smaller, and no other square says more of where the place is. A home right at the edge of two squares, shared for the first time with two distances, may still be said to be near that edge.
  */
-internal class TripHiding(ends: List<TripPoint>, private val meters: Int, cuts: List<TripCut> = TripCut.fix(ends.map(TripCut::at), emptyList(), emptyList(), meters)) {
+internal class TripHiding(
+    ends: List<TripPoint>,
+    private val meters: Int,
+    cuts: List<TripCut> = TripCut.fix(ends.map(TripCut::at), emptyList(), emptyList(), meters),
+) {
     private val circles = if (meters <= 0) emptyList() else cuts.map { circleOf(it, meters) }.distinct()
 
     /** What may be seen of the trip with these [points], or null when that is less than a trip has at least. The points that its numbers leave out (a damaged file) are left out here too. */
