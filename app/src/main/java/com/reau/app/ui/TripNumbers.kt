@@ -36,7 +36,10 @@ internal class TripNumbers(val miles: Boolean, private val locale: Locale) {
     }
 
     /** "320 m" or "1,050 ft". */
-    fun height(meters: Int): String = String.format(locale, "%,d", if (miles) (meters * FEET_PER_METRE).roundToInt() else meters) + if (miles) " ft" else " m"
+    fun height(meters: Int): String = heightOf(if (miles) (meters * FEET_PER_METRE).roundToInt() else meters)
+
+    /** The same for a [number] that is in the rider's unit already. */
+    fun heightOf(number: Int): String = String.format(locale, "%,d", number) + if (miles) " ft" else " m"
 
     /** The longest round length of up to [most] metres: "200 m", "5 km", "500 ft" or "2 mi". */
     fun bar(most: Double): TripBar {

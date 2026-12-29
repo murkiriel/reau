@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -8,12 +9,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,8 +28,8 @@ import com.reau.app.R
 import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripSolid
 import com.reau.app.trips.TripView
+import com.reau.app.ui.components.GhostButton
 import com.reau.app.ui.components.Segment
-import com.reau.app.ui.theme.REauSpace
 
 /**
  * The drawing of a path with the two buttons that choose it, on it: flat ([flat]), or in three dimensions when the trip has its altitudes; when it has not, that one cannot be chosen, and why is written. The
@@ -42,12 +41,12 @@ internal fun TripStage(ride: TripRide, picture: TripSketch, viewer: TripViewer, 
     val three = viewer.solid && solid != null
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (three && !viewer.view.isHome) {
-                TextButton({ viewer.view = TripView() }, Modifier.heightIn(min = REauSpace.touch).testTag("trip_view_reset")) {
-                    Text(stringResource(R.string.trip_view_reset))
+            // It has what the two buttons leave, and not the other way round: in large letters they would be squeezed out.
+            Box(Modifier.weight(1f)) {
+                if (three && !viewer.view.isHome) {
+                    GhostButton(R.drawable.ic_ms_restart_alt, stringResource(R.string.trip_view_reset), "trip_view_reset", { viewer.view = TripView() })
                 }
             }
-            Spacer(Modifier.weight(1f))
             ViewButton(R.string.trip_view_flat, R.string.trip_view_flat_said, !three, "trip_view_flat") { viewer.choose(false) }
             Spacer(Modifier.width(6.dp))
             ViewButton(R.string.trip_view_solid, R.string.trip_view_solid_said, three, "trip_view_solid", enabled = solid != null) { viewer.choose(true) }

@@ -30,6 +30,7 @@ import com.reau.app.trips.TripPlot
 import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripRib
 import com.reau.app.trips.TripStretch
+import com.reau.app.trips.TripView
 
 /** The bike at a moment of the replay, on the drawing in three dimensions. */
 private class SolidBike(val tMs: Int, val seen: Boolean) {
@@ -52,13 +53,15 @@ internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPl
                 val pen = SolidPen(ink, plot, ride)
                 val dot = TripDot()
                 var lens: TripLens? = null
-                var seen = viewer.view
+                // Not read here: what is read out of the drawing makes all of this again at each move of a finger.
+                var seen: TripView? = null
                 onDrawBehind {
                     // Only a turn of the view asks for all of it to be worked out again; the replay, at each frame, does not.
                     var now = lens
                     if (now == null || seen != viewer.view) {
-                        seen = viewer.view
-                        now = TripLens(solid, seen, size.width, size.height, MARGIN.toPx())
+                        val view = viewer.view
+                        seen = view
+                        now = TripLens(solid, view, size.width, size.height, MARGIN.toPx())
                         plot.seen(now)
                         lens = now
                     }
@@ -160,7 +163,8 @@ private class SolidPen(private val ink: TripInk, private val plot: TripPlot, rid
     /** A piece of the line as the flat drawing has it: with its edge where the theme asks for one, and of what is ahead the edge alone there. */
     private fun DrawScope.line(a: Offset, b: Offset, ahead: Boolean, wide: Dp) {
         val edge = if (ahead) faintEdge else ink.edge
-        edge?.let { drawLine(it, a, b, (wide + EDGE * 2).toPx(), StrokeCap.Round) }
+        // The edge under the line ends flat: round, that of each piece would be a ring over the end of the one before, and the line a string of beads.
+        edge?.let { drawLine(it, a, b, (wide + EDGE * 2).toPx(), if (ahead) StrokeCap.Round else StrokeCap.Butt) }
         if (edge == null || !ahead) drawLine(if (ahead) faintPath else ink.path, a, b, wide.toPx(), StrokeCap.Round)
     }
 }

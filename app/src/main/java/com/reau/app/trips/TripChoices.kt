@@ -36,7 +36,12 @@ internal class TripChoices(private val dir: File) {
      * The trip that the rider chose to see on the main screen, one alone; null when none is. Its number is all that is kept: the name and the numbers are read from the trip itself.
      */
     var home: Long?
-        @Synchronized get() = runCatching { File(dir, HOME).readText().toLong() }.getOrNull()
+        @Synchronized get() {
+            val file = File(dir, HOME)
+            val text = runCatching { file.readText() }.getOrNull() ?: return null
+            // One cut short while it was written says nothing, and would hold a place on the main screen for ever.
+            return text.toLongOrNull() ?: null.also { file.vanish() }
+        }
         @Synchronized set(value) {
             val file = File(dir, HOME)
             if (value == null) file.vanish() else runCatching { file.writeText("$value") }

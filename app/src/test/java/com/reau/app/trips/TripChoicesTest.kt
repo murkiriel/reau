@@ -89,8 +89,12 @@ class TripChoicesTest {
         assertTrue(store.fileOf(first).delete())
         assertNull(again().homeTrip())
         assertNull(store.choices.home)
-        files.dir.resolve("home.pick").writeText("not a number")
-        assertNull(store.homeTrip())
+        for (broken in listOf("not a number", "")) {
+            files.dir.resolve("home.pick").writeText(broken)
+            assertTrue(store.choices.hasHome)
+            assertNull(store.homeTrip())
+            assertFalse("no place is held for it again", store.choices.hasHome)
+        }
     }
 
     @Test

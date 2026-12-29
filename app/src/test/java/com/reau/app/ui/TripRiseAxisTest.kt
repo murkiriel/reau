@@ -39,6 +39,7 @@ class TripRiseAxisTest {
         assertEquals("710 m", metric.aboutHeight(705f))
         assertEquals("-90 m", metric.aboutHeight(-92f))
         assertEquals("2,310 ft", imperial.aboutHeight(703.4f))
+        for (tens in 0..1_500) assertEquals("%,d ft".format(Locale.US, tens * 10), imperial.aboutHeight(tens * 10 / 3.28084f))
         assertEquals("ft" to "m", imperial.heightUnit to metric.heightUnit)
     }
 }
