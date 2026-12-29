@@ -1130,6 +1130,7 @@
     <string name="trip_replay_lost">Senza GPS: %1$s</string>
     <string name="trip_replay_times">Velocità del replay</string>
     <string name="trip_pace">Grafico della velocità, fino a %1$s</string>
+    <string name="trip_altitude">Altitudine</string>
     <string name="trip_height_range">Altitudine approssimativa: da %1$s a %2$s</string>
     <string name="trip_view_flat_said">Disegno piatto</string>
     <string name="trip_view_solid_said">Disegno in 3D</string>

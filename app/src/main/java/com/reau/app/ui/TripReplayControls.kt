@@ -43,8 +43,10 @@ import com.reau.app.ui.components.SegmentRow
 import com.reau.app.ui.theme.REauMono
 import kotlin.math.roundToInt
 
-/** What is said of a moment of the replay: its hour, how fast the bike went or why that is not known ([how]), and how far it had gone. */
-private class Moment(val hour: String, val speed: String, val how: String, val distance: String)
+/**
+ * What is said of a moment of the replay: its hour, how fast the bike went or why that is not known ([how]), how far it had gone and, when the trip has its altitudes, how high it was ([height], with its name).
+ */
+private class Moment(val hour: String, val speed: String, val how: String, val distance: String, val height: Pair<String, String>?)
 
 /** The replay's part of the path's card: the moment shown, the speeds along the trip with that moment on them, the button, the bar that moves it, and how fast it goes. */
 @Composable
@@ -101,17 +103,30 @@ private fun momentOf(trip: TripEntry, ride: TripRide, numbers: TripNumbers, said
             TripStretch.LOST -> stringResource(R.string.trip_replay_lost, tripTime(scene.idleMs.toLong()))
         },
         numbers.distance(scene.meters.toLong()),
+        ride.heights?.let { numbers.heightAt(it, tMs) to stringResource(R.string.trip_altitude) },
     )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MomentRow(moment: Moment) {
+    // In two pairs, so that where the four do not fit in one row they are two and two, and not one left alone.
     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), Arrangement.spacedBy(8.dp)) {
-        MomentNumber(moment.hour, stringResource(R.string.trip_replay_hour), "trip_replay_hour")
-        MomentNumber(moment.speed, moment.how, "trip_replay_speed")
-        MomentNumber(moment.distance, stringResource(R.string.trip_distance), "trip_replay_distance")
+        MomentPair {
+            MomentNumber(moment.hour, stringResource(R.string.trip_replay_hour), "trip_replay_hour")
+            MomentNumber(moment.speed, moment.how, "trip_replay_speed")
+        }
+        MomentPair {
+            MomentNumber(moment.distance, stringResource(R.string.trip_distance), "trip_replay_distance")
+            moment.height?.let { (value, name) -> MomentNumber(value, name, "trip_replay_altitude") }
+        }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MomentPair(numbers: @Composable () -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { numbers() }
 }
 
 /** One number of the moment over its name; as wide as the usual ones at least, so that the next does not move at each digit. */
@@ -136,7 +151,8 @@ private fun MomentBar(ride: TripRide, moment: Moment, player: TripPlayer, side: 
         // By a thousandth of itself, about a pixel: at each frame the bar would be made again for nothing.
         val share by remember(ride, player) { derivedStateOf { (ride.shareOf(player.atMs) * BAR_STEPS).roundToInt() / BAR_STEPS } }
         val name = stringResource(R.string.trip_replay_moment)
-        val said = "${moment.hour}, ${moment.speed}, ${moment.how}, ${moment.distance}".takeIf { !player.playing }
+        val height = moment.height?.let { (value, name) -> "$name $value" }
+        val said = listOfNotNull(moment.hour, moment.speed, moment.how, moment.distance, height).joinToString().takeIf { !player.playing }
         val steps = listOf(stringResource(R.string.trip_replay_ahead) to TripPlayer.STEP_MS, stringResource(R.string.trip_replay_back) to -TripPlayer.STEP_MS)
         Slider(
             share, { player.hold(ride.momentOf(it)) },

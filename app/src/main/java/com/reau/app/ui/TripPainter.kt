@@ -6,9 +6,12 @@ import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
 import com.reau.app.R
+import com.reau.app.ui.theme.StatusErro
+import com.reau.app.ui.theme.StatusSucesso
 
 /** Paints a [TripCard] with Android's canvas and REau's letters. What these have no shape for (an emoji, another alphabet) comes from the phone's, as on the screen. */
 internal class TripPainter private constructor(context: Context, private var canvas: Canvas) : TripBrush {
@@ -32,6 +35,9 @@ internal class TripPainter private constructor(context: Context, private var can
     private val panel = paint(TripCard.PANEL)
     private val mark = paint(TripCard.MARFIM)
     private val ring = pen(TripCard.MARFIM, RING_LINE, Paint.Cap.BUTT)
+    private val startDot = paint(StatusSucesso.toArgb())
+    private val endDot = paint(StatusErro.toArgb())
+    private val dotEdge = pen(TripCard.MARFIM, DOT_EDGE, Paint.Cap.BUTT)
     private val curtain = paint(CURTAIN)
     private val curtainAhead = paint(CURTAIN_AHEAD)
 
@@ -46,12 +52,10 @@ internal class TripPainter private constructor(context: Context, private var can
     }
 
     override fun mark(at: TripSpot, start: Boolean) {
-        if (start) {
-            canvas.drawCircle(at.x, at.y, RING, panel)
-            canvas.drawCircle(at.x, at.y, RING, ring)
-        } else {
-            canvas.drawRect(at.x - SQUARE, at.y - SQUARE, at.x + SQUARE, at.y + SQUARE, mark)
-        }
+        // What is shared is over: its end is an arrival. The larger green dot shows around the red one of a round trip.
+        val radius = if (start) START_DOT else END_DOT
+        canvas.drawCircle(at.x, at.y, radius, if (start) startDot else endDot)
+        canvas.drawCircle(at.x, at.y, radius, dotEdge)
     }
 
     override fun fill(corners: List<TripSpot>, ahead: Boolean) =
@@ -80,11 +84,11 @@ internal class TripPainter private constructor(context: Context, private var can
         private const val DASH = 14f
         private const val SCALE = 4f
         private const val CORNER = 32f
-        private const val RING = 16f
+        private const val START_DOT = 18f
+        private const val END_DOT = 11f
+        private const val DOT_EDGE = 3f
         private const val RING_LINE = 5f
 
-        /** Half of the side of the square of the end, which fits in the ring of the start. */
-        private const val SQUARE = 8f
         private const val BIKE = 15f
 
         /** Ouro, the grey of the gaps and Marfim, faint by being mixed with the ground of the drawing: where two pieces overlap, seeing through would show as beads. */

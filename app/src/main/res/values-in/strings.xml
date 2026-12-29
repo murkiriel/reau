@@ -1112,6 +1112,7 @@
     <string name="trip_replay_lost">Tanpa GPS: %1$s</string>
     <string name="trip_replay_times">Kecepatan putar ulang</string>
     <string name="trip_pace">Grafik kecepatan, hingga %1$s</string>
+    <string name="trip_altitude">Ketinggian</string>
     <string name="trip_height_range">Ketinggian: sekitar %1$s sampai %2$s</string>
     <string name="trip_view_flat_said">Gambar datar</string>
     <string name="trip_view_solid_said">Gambar 3D</string>

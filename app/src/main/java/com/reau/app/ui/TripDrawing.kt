@@ -31,13 +31,13 @@ import com.reau.app.trips.TripShape
 import com.reau.app.trips.TripStretch
 
 /**
- * The path of a trip, with no map under it: north up, the way ridden as a line, a ring where it started, a square where it ended ([end] is its name: "Fim", or "agora"), a dashed line where the GPS did not see
+ * The path of a trip, with no map under it: north up, the way ridden as a line, a green dot where it started, a red one where it ended ([end] is its name: "Fim", or "agora" with a square, when it has not [arrived]), a dashed line where the GPS did not see
  * the way and a triangle at each of the [signs] of the log. Under it, the scale and what each mark is. It is as high as the path asks for, up to [highest]. A screen reader hears [said] and nothing else.
  * In a replay, [now] is the bike's moment: the way behind it is drawn over the rest, which goes faint. It is asked for at each drawing.
  */
 @Composable
 internal fun TripDrawing(
-    shape: TripShape, end: String, said: String, numbers: TripNumbers, highest: Dp, signs: List<TripPlace>, now: () -> TripScene? = { null },
+    shape: TripShape, end: String, arrived: Boolean, said: String, numbers: TripNumbers, highest: Dp, signs: List<TripPlace>, now: () -> TripScene? = { null },
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth().testTag("trip_drawing").clearAndSetSemantics { contentDescription = said }) {
         val high = (maxWidth * TripFrame.proportion(shape)).coerceIn(LOWEST, maxOf(LOWEST, highest))
@@ -47,17 +47,17 @@ internal fun TripDrawing(
         val frame = remember(shape, widePx, highPx) { TripFrame(shape, widePx, highPx) }
         val bar = remember(frame, numbers) { numbers.bar(widePx / SCALE_PART / frame.pxPerMetre) }
         Column {
-            Picture(shape, frame, signs, now, Modifier.fillMaxWidth().height(high))
+            Picture(shape, frame, arrived, signs, now, Modifier.fillMaxWidth().height(high))
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
                 TripScale(bar.text, with(density) { (bar.meters * frame.pxPerMetre).toFloat().toDp() })
-                TripLegend(end, gaps = shape.hasGaps, signs = signs.isNotEmpty())
+                TripLegend(end, arrived, gaps = shape.hasGaps, signs = signs.isNotEmpty())
             }
         }
     }
 }
 
 @Composable
-private fun Picture(shape: TripShape, frame: TripFrame, signs: List<TripPlace>, now: () -> TripScene?, modifier: Modifier) {
+private fun Picture(shape: TripShape, frame: TripFrame, arrived: Boolean, signs: List<TripPlace>, now: () -> TripScene?, modifier: Modifier) {
     val ink = tripInk()
     val whole = remember(shape, frame) { TripStrokes(shape.lines, frame) }
     fun at(place: TripPlace) = Offset(frame.x(place), frame.y(place))
@@ -69,7 +69,7 @@ private fun Picture(shape: TripShape, frame: TripFrame, signs: List<TripPlace>, 
                 strokes(TripStrokes(shape.lines.mapNotNull { it.until(scene.tMs, scene.place) }, frame), ink)
             }
             startMark(at(shape.start), ink)
-            endMark(at(shape.end), ink)
+            endMark(at(shape.end), ink, arrived)
             for (sign in signs) signMark(at(sign), ink)
             scene?.let { bikeMark(at(it.place), ink, seen = it.stretch != TripStretch.LOST) }
         }

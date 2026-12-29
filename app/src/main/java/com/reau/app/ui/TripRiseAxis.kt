@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import com.reau.app.trips.TripHeights
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -51,3 +52,6 @@ internal fun TripNumbers.aboutHeight(metres: Float): String {
     // Written as it is: back in metres first, 110 ft would be read as 112.
     return heightOf(about)
 }
+
+/** The altitude [tMs] after the start of the trip, as it is said; a dash where it is not known. */
+internal fun TripNumbers.heightAt(heights: TripHeights, tMs: Int): String = heights.at(tMs).let { if (it.isNaN()) "–" else aboutHeight(it) }
