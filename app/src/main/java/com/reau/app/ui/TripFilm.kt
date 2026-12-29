@@ -35,7 +35,9 @@ internal class TripFilmFrames private constructor(
     fun card(frame: Int): TripCard {
         val at = reel.at(frame)
         val words = story.words
-        val figures = if (at.done) words.figures else onTheWay(at)
+        val now = onTheWay(at)
+        // At the end, the whole ride's, but for the times, written all along in the same words: those of the picture for less than a minute would come in at the last moment, and do not fit.
+        val figures = if (at.done) words.figures.mapIndexed { i, whole -> if (words.tags[i] in TIMES) now[i] else whole } else now
         val ride = TripCardRide(at.tMs, at.place, at.known, at.done, solid, gone = frame / (TripReel.FRAMES - 1f))
         return TripCard(story.shape, TripCardWords(words.name, words.day, figures, words.marks, words.hidden), story.numbers, story.locale, HIGH, ride)
     }
@@ -56,6 +58,7 @@ internal class TripFilmFrames private constructor(
 
     companion object {
         private const val NOT_YET = "–"
+        private val TIMES = setOf("trip_total_time", "trip_moving")
 
         /** The card of a video is as wide as the picture's, and as high as a standing screen's. */
         const val HIGH = TripCard.WIDE * TripEncoder.HIGH / TripEncoder.WIDE

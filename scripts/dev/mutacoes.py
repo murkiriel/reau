@@ -22883,6 +22883,7 @@ MUTATIONS += [
     ("trajetos vídeo: com o REau ligado vai no mesmo passo", _TVM, "const val FPS_PROJECTING = 15", "const val FPS_PROJECTING = 30", _TVT),
     ("trajetos vídeo: a espera não se deixa cancelar", _TVM, "            wanted()\n            sleep(", "            sleep(", _TVT),
     ("trajetos vídeo: a thread não volta à prioridade", _TVM, "                restore()\n", "                Unit\n", _TVT),
+    ("trajetos vídeo: o tempo troca de frase no último instante", _TFI, "if (words.tags[i] in TIMES) now[i] else whole", "whole", _TVF),
     ("trajetos vídeo: abaixo de um minuto a frase não cabe", _TRI + "TripFilm.kt", "return if (all < MINUTES_PER_HOUR) minutes(all)", "return if (all == 0) \"menos de 1 min\" else if (all < MINUTES_PER_HOUR) minutes(all)", _TVF),
     ("trajetos vídeo: abre a lista com o app atrás e ela se perde", _TRI + "TripOut.kt", "lifecycle.withResumed(open)", "open()", _TRJ),
     ("trajetos vídeo: mudar a escolha não larga o vídeo que espera", _TRI + "TripShareScreen.kt", "fun giveUp() = out.cancel()", "fun giveUp() = Unit", _TRJ),

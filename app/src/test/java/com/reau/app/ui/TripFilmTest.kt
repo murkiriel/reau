@@ -107,11 +107,14 @@ class TripFilmTest {
 
     private fun value(text: String) = if (text == "–") 0.0 else text.substringBefore(' ').replace(".", "").replace(',', '.').toDouble()
 
-    /** Trips with all that can be in one: a tunnel, two of them joined, ends to hide, a stop right where they are cut, and a phone that loses the altitude on the way. */
+    /** Trips with all that can be in one: a tunnel, two of them joined, ends to hide, stops (one of them about where the start is cut), and a phone that loses the altitude on the way. */
     private fun trips(): Map<String, Pair<List<TripPoint>, Int>> {
         val later = trip.map { it.copy(tMs = it.tMs + trip.last().tMs + 1_800_000) }
         val gaps = trip.mapIndexed { i, point -> if (i in trip.size * 3 / 10..trip.size * 13 / 20) point.copy(altitudeHalfM = null) else point }
+        val stops = listOf(134, 700)
+        val halting = trip.mapIndexed { i, point -> point.copy(tMs = point.tMs + 300_000 * stops.count { it < i }, kind = if (i in stops) TripKind.STOP else point.kind) }
         return mapOf(
+            "stops" to (halting to 0), "stops, hidden" to (halting to 2_000),
             "plain" to (trip to 0), "a tunnel" to (trip.take(500) + trip.drop(900) to 0), "joined" to (trip + later.first().copy(kind = TripKind.JUMP) + later.drop(1) to 0),
             "hidden" to (trip to 500), "hidden more" to (trip to 2_000), "altitude with a hole" to (gaps to 0),
         )
@@ -177,6 +180,19 @@ class TripFilmTest {
         }
         val flat = told(trip.map { it.copy(altitudeHalfM = null) })
         for (frame in some) assertEquals(TAGS.toSet() - "trip_climb", read(paint(flat, frame)).keys)
+    }
+
+    @Test
+    fun `the times are in the same words to the last frame, also under a minute`() {
+        val short = trip.take(20)
+        val sent = sentOf(short)!!
+        val names = listOf("trip_distance", "trip_total_time", "trip_moving")
+        val words = TripCardWords("Saturday", "today", listOf("0,3 km", "less than 1 min", "less than 1 min").zip(names), marks, null, names)
+        val story = TripFilmStory(sent, TripShape.ofParts(sent.seen.parts)!!, words, TripNumbers(false, brazil), brazil)
+        val frames = TripFilmFrames.of(story, TripFilmWish(false, TripView()), { ms -> tripFilmTime(ms, { "$it min" }) { h, min -> "$h h $min min" } }) { "" }!!
+        val end = read(paint(frames, TripReel.FRAMES - 1))
+        assertEquals(mapOf("trip_distance" to "0,3 km", "trip_total_time" to "0 min", "trip_moving" to "0 min"), end)
+        assertEquals(end, read(paint(frames, TripReel.RIDE_FRAMES - 1)))
     }
 
     @Test
