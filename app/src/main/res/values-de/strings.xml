@@ -1128,7 +1128,7 @@
     <string name="trip_view_reset">Ansicht zurücksetzen</string>
     <string name="trip_view_no_height">Kein 3D: Für einen großen Teil der Strecke fehlt die Höhe</string>
     <string name="trip_solid_drawing">3D-Zeichnung der Strecke: %1$s, %2$s</string>
-    <string name="trip_solid_taller">Höhe %1$d× verstärkt</string>
+    <string name="trip_solid_taller">Maßstab %1$d× vergrößert</string>
     <string name="trip_no_height">Ohne Höhe</string>
     <string name="trip_home">Auf dem Startbildschirm anzeigen</string>
     <string name="trip_home_sub">Immer nur eine Fahrt</string>

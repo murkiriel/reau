@@ -1119,7 +1119,7 @@
     <string name="trip_view_reset">처음 시점으로</string>
     <string name="trip_view_no_height">3D 불가: 경로 상당 부분에 고도 정보가 없습니다</string>
     <string name="trip_solid_drawing">경로 3D 그림: %1$s, %2$s</string>
-    <string name="trip_solid_taller">높이 %1$d배 확대</string>
+    <string name="trip_solid_taller">축척 %1$d배 확대</string>
     <string name="trip_no_height">고도 정보 없음</string>
     <string name="trip_home">홈 화면에 표시</string>
     <string name="trip_home_sub">한 번에 주행 하나만</string>

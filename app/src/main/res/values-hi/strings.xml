@@ -1113,7 +1113,7 @@
     <string name="trip_view_reset">शुरुआती दृश्य</string>
     <string name="trip_view_no_height">3D नहीं: रास्ते के बड़े हिस्से में ऊँचाई की जानकारी नहीं है</string>
     <string name="trip_solid_drawing">रास्ते का 3D चित्र: %1$s, %2$s</string>
-    <string name="trip_solid_taller">ऊँचाई %1$d× बढ़ाई गई</string>
+    <string name="trip_solid_taller">पैमाना %1$d× बढ़ाया गया</string>
     <string name="trip_no_height">ऊँचाई की जानकारी नहीं</string>
     <string name="trip_home">होम स्क्रीन पर दिखाएँ</string>
     <string name="trip_home_sub">एक बार में एक सफ़र</string>

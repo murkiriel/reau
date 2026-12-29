@@ -1119,7 +1119,7 @@
     <string name="trip_view_reset">Tampilan awal</string>
     <string name="trip_view_no_height">Tanpa 3D: data ketinggian kurang di sebagian besar jalur</string>
     <string name="trip_solid_drawing">Gambar 3D jalur: %1$s, %2$s</string>
-    <string name="trip_solid_taller">Ketinggian diperbesar %1$d×</string>
+    <string name="trip_solid_taller">Skala diperbesar %1$d×</string>
     <string name="trip_no_height">Tanpa data ketinggian</string>
     <string name="trip_home">Tampilkan di layar utama</string>
     <string name="trip_home_sub">Satu perjalanan saja</string>

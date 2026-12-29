@@ -2,12 +2,13 @@ package com.reau.app.trips
 
 import java.math.BigDecimal
 import java.time.Instant
+import kotlin.math.roundToInt
 
 /**
  * Writes trips as a GPX 1.1 file, the one that maps and other apps read: a track for each trip, and in it a segment for each piece of the way that was seen, so that no program joins two places by a way nobody saw. A
- * point has its place, its height when the phone said one, and its time in UTC. Nothing else goes: not REau's marks, not the note of the trip, not when the file was made.
+ * point has its place, its height over the sea level ([TripGeoid]), as GPX has it, when the phone said one, and its time in UTC. Nothing else goes: not REau's marks, not the note of the trip, not when the file was made.
  */
-internal class TripGpx(private val out: Appendable) {
+internal class TripGpx(private val out: Appendable, private val geoid: TripGeoid = TripGeoid.phone) {
     fun begin() {
         out.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"REau\" xmlns=\"$SCHEMA\"")
         out.append(" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"$SCHEMA $SCHEMA/gpx.xsd\">\n")
@@ -15,7 +16,7 @@ internal class TripGpx(private val out: Appendable) {
 
     /** One trip more, that started at [startMs] and is called [name]; only what is [seen] of it. */
     fun track(name: String, startMs: Long, seen: TripSeen) {
-        out.append(" <trk>\n  <name>").append(plain(name)).append("</name>\n  <src>$SOURCE</src>\n")
+        out.append(" <trk>\n  <name>").append(plain(name)).append("</name>\n  <src>${if (geoid.known) SOURCE else SOURCE_ELLIPSOID}</src>\n")
         for (run in seen.runs()) {
             out.append("  <trkseg>\n")
             for (point in run) point(point, startMs)
@@ -32,7 +33,8 @@ internal class TripGpx(private val out: Appendable) {
         // The meridian of 180 degrees has two names, and GPX takes only the one with the minus.
         val lon = if (point.lonE7 == HALF_TURN_E7) -HALF_TURN_E7 else point.lonE7
         out.append("   <trkpt lat=\"${degrees(point.latE7)}\" lon=\"${degrees(lon)}\">")
-        point.altitudeHalfM?.let { out.append("<ele>${it / 2.0}</ele>") }
+        // To the tenth of a metre, which is finer than the phone knows it.
+        geoid.seaLevel(point)?.let { out.append("<ele>${(it * TENTHS).roundToInt() / TENTHS}</ele>") }
         out.append("<time>${Instant.ofEpochMilli(startMs + point.tMs)}</time></trkpt>\n")
     }
 
@@ -42,8 +44,11 @@ internal class TripGpx(private val out: Appendable) {
         const val MIME = "application/gpx+xml"
         private const val SCHEMA = "http://www.topografix.com/GPX/1/1"
 
-        /** The heights of Android are not those of a map: they may be some tens of metres off, all by the same. */
-        private const val SOURCE = "Phone GPS; heights over the WGS 84 ellipsoid"
+        private const val SOURCE = "Phone GPS; heights over mean sea level (EGM96)"
+
+        /** Without the table of the geoid they are as the phone gave them, which may be tens of metres off the heights of a map. */
+        private const val SOURCE_ELLIPSOID = "Phone GPS; heights over the WGS 84 ellipsoid"
+        private const val TENTHS = 10f
         private const val HALF_TURN_E7 = 1_800_000_000
 
         /** [text] as it may be in the file: with none of the marks of XML, nor of the characters that it does not have (half of a pair, as a name cut in the middle of one would end in, too). */

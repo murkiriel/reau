@@ -16,7 +16,7 @@ class TripHeightsTest {
 
     private fun ride(seconds: Int, metres: (Int) -> Double?) = (0..seconds).map { point(it, metres(it)) }
 
-    private fun heights(points: List<TripPoint>) = TripHeights.of(points)!!
+    private fun heights(points: List<TripPoint>) = TripHeights.of(points, TripGeoid.NONE)!!
 
     @Test
     fun `a flat road with the noise of the phone stays flat`() {
@@ -88,18 +88,18 @@ class TripHeightsTest {
 
     @Test
     fun `with no altitude for most of the way there is none at all`() {
-        assertNull(TripHeights.of(ride(100) { null }))
-        assertNull(TripHeights.of(ride(100) { if (it < 40) 100.0 else null }))
-        assertNotNull(TripHeights.of(ride(100) { if (it < 60) 100.0 else null }))
-        assertNull("a way with no GPS is part of the way", TripHeights.of(ride(60) { 100.0 } + point(300, 100.0, north = 20_000)))
-        assertNotNull("a stop is not: it is no way", TripHeights.of(ride(60) { 100.0 } + point(61, null, TripKind.STOP) + (900..930).map { point(it, 100.0, north = 915 + (it - 900) * 15) }))
+        assertNull(TripHeights.of(ride(100) { null }, TripGeoid.NONE))
+        assertNull(TripHeights.of(ride(100) { if (it < 40) 100.0 else null }, TripGeoid.NONE))
+        assertNotNull(TripHeights.of(ride(100) { if (it < 60) 100.0 else null }, TripGeoid.NONE))
+        assertNull("a way with no GPS is part of the way", TripHeights.of(ride(60) { 100.0 } + point(300, 100.0, north = 20_000), TripGeoid.NONE))
+        assertNotNull("a stop is not: it is no way", TripHeights.of(ride(60) { 100.0 } + point(61, null, TripKind.STOP) + (900..930).map { point(it, 100.0, north = 915 + (it - 900) * 15) }, TripGeoid.NONE))
     }
 
     @Test
     fun `one point, or altitudes with nothing beside them, make no profile`() {
-        assertNull(TripHeights.of(listOf(point(0, 100.0))))
-        assertNull(TripHeights.of(emptyList()))
-        assertNull("one in every twenty readings", TripHeights.of(ride(200) { if (it % 20 == 0) 100.0 else null }))
+        assertNull(TripHeights.of(listOf(point(0, 100.0)), TripGeoid.NONE))
+        assertNull(TripHeights.of(emptyList(), TripGeoid.NONE))
+        assertNull("one in every twenty readings", TripHeights.of(ride(200) { if (it % 20 == 0) 100.0 else null }, TripGeoid.NONE))
     }
 
     @Test
@@ -125,23 +125,23 @@ class TripHeightsTest {
         val points = route(0 to 0, 2_000 to 0, height = { if (it < 66) 100.0 else 500.0 })
         val half = points.indexOfFirst { it.altitudeHalfM!! > 600 }
         val parts = listOf(points.take(half - 3), points.drop(half + 3))
-        val cut = TripHeights.ofParts(parts)!!
+        val cut = TripHeights.ofParts(parts, TripGeoid.NONE)!!
         assertEquals(100f, cut.at(parts[0].last().tMs), 0.01f)
         assertEquals(500f, cut.at(parts[1].first().tMs), 0.01f)
         assertTrue(cut.at((parts[0].last().tMs + parts[1].first().tMs) / 2).isNaN())
-        assertTrue("in one, they run into each other", TripHeights.of(parts.flatten())!!.at(parts[0].last().tMs) > 150f)
-        for (point in parts[0]) assertEquals(TripHeights.of(parts[0])!!.at(point.tMs), cut.at(point.tMs), 0f)
+        assertTrue("in one, they run into each other", TripHeights.of(parts.flatten(), TripGeoid.NONE)!!.at(parts[0].last().tMs) > 150f)
+        for (point in parts[0]) assertEquals(TripHeights.of(parts[0], TripGeoid.NONE)!!.at(point.tMs), cut.at(point.tMs), 0f)
     }
 
     @Test
     fun `what is between two parts counts for nothing, also when the first has no altitude at all, and a part may begin with a stop`() {
         val silent = (0..20).map { point(it, null) }
         val said = (0..100).map { point(5_000 + it, 300.0) }
-        assertNull("in one, most of the way has none", TripHeights.of(silent + said))
-        val cut = TripHeights.ofParts(listOf(silent, said))!!
+        assertNull("in one, most of the way has none", TripHeights.of(silent + said, TripGeoid.NONE))
+        val cut = TripHeights.ofParts(listOf(silent, said), TripGeoid.NONE)!!
         assertEquals(300f, cut.at(5_000_000), 0f)
         assertTrue(cut.at(2_000_000).isNaN())
         val stop = point(4_900, 300.0, TripKind.STOP, north = 5_000 * 15)
-        assertEquals("standing there from the first moment", 300f, TripHeights.ofParts(listOf(listOf(stop) + said))!!.at(4_950_000), 0f)
+        assertEquals("standing there from the first moment", 300f, TripHeights.ofParts(listOf(listOf(stop) + said), TripGeoid.NONE)!!.at(4_950_000), 0f)
     }
 }

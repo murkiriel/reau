@@ -25,7 +25,8 @@ class TripGpxTest {
     private fun seen(points: List<TripPoint>) = TripSeen(listOf(points), TripSum().apply { points.forEach(::add) }.totals)
 
     private fun write(vararg tracks: Triple<String, Long, TripSeen>): String = StringBuilder().also { out ->
-        with(TripGpx(out)) {
+        // The heights as they are: what the sea level takes off them has its own test.
+        with(TripGpx(out, TripGeoid.NONE)) {
             begin()
             for ((name, startMs, seen) in tracks) track(name, startMs, seen)
             end()
@@ -55,6 +56,24 @@ class TripGpxTest {
         assertThrows("the time before the height", SAXException::class.java) { assertValid(xml.replace(time, "$2<ele>$1</ele>")) }
         assertThrows("the source before the name", SAXException::class.java) { assertValid(xml.replace(Regex("(<name>.*</name>)\\s+(<src>.*</src>)"), "$2$1")) }
         assertThrows("a point that is not on Earth", SAXException::class.java) { assertValid(xml.replace("lon=\"20.", "lon=\"180.")) }
+    }
+
+    @Test
+    fun `the heights are over the sea level, as GPX has them, and the file says so`() {
+        val out = StringBuilder()
+        TripGpx(out).apply {
+            begin()
+            track("Ride", START_MS, seen(tunnel))
+            end()
+        }
+        val xml = out.toString()
+        assertValid(xml)
+        assertTrue("<src>Phone GPS; heights over mean sea level (EGM96)</src>" in xml)
+        val track = parsed(xml).children().single().children("trkseg").flatMap { it.children() }
+        val said = track.map { point -> point.children("ele").singleOrNull()?.textContent?.toFloat() }
+        assertEquals(tunnel.map { point -> TripGeoid.phone.seaLevel(point) == null }, said.map { it == null })
+        for ((point, ele) in tunnel.zip(said)) if (ele != null) assertEquals(TripGeoid.phone.seaLevel(point)!!, ele, 0.051f)
+        assertTrue("here the sea is not at the ellipsoid", kotlin.math.abs(said.first()!! - 100.5f) > 1f)
     }
 
     @Test

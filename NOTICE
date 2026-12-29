@@ -469,6 +469,12 @@ NOAA solar position equations (public domain)
   the page above holds them). The equations are published for anyone's use; no
   third-party code is in the file.
 
+EGM96 geoid model (public domain)
+  US National Geospatial-Intelligence Agency (NGA), obtained through the PROJ-data
+  project (https://cdn.proj.org/us_nga_egm96_15.tif, "License: Public Domain").
+  app/src/main/resources/geoid/egm96_half.bin is every other node of its 15' grid,
+  in whole metres, written by scripts/geoid_table.py.
+
 Open-Meteo (data under Creative Commons Attribution 4.0)
   Weather data by Open-Meteo.com (https://open-meteo.com), licensed under CC BY 4.0
   (https://creativecommons.org/licenses/by/4.0/). The forecast and the air quality

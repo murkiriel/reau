@@ -7,6 +7,8 @@
 *.jar binary
 *.ttf binary
 *.webp binary
+# The table of the geoid (scripts/geoid_table.py).
+*.bin binary
 # Fuzz seeds are raw bytes (HTTP heads keep their CRLF).
 app/src/test/resources/com/reau/app/fuzz/** binary
 # The protobuf classes copied from OpenCfMoto are generated code: kept out of the language bar and the diffs on GitHub.

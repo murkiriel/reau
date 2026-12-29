@@ -1154,7 +1154,7 @@
     <string name="trip_view_reset">Vista inicial</string>
     <string name="trip_view_no_height">Sem 3D: falta altitude em boa parte do caminho</string>
     <string name="trip_solid_drawing">Desenho em 3D do caminho: %1$s, %2$s</string>
-    <string name="trip_solid_taller">Altura aumentada %1$d×</string>
+    <string name="trip_solid_taller">Escala aumentada %1$d×</string>
     <string name="trip_no_height">Sem altitude</string>
     <string name="trip_home">Mostrar na tela inicial</string>
     <string name="trip_home_sub">Um trajeto por vez</string>
