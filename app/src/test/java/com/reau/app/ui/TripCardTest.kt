@@ -42,11 +42,7 @@ class TripCardTest {
             lines += stroke to through
         }
 
-        val both = ArrayList<TripSpot>()
-
-        override fun bothMark(at: TripSpot) {
-            both += at
-        }
+        override fun bothMark(at: TripSpot) = Unit
 
         override fun mark(at: TripSpot, start: Boolean) {
             marks += at to start

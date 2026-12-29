@@ -9,13 +9,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** A short video by the phone's own encoders: an MP4 with one H.264 track, standing, as long as its frames say, and nothing else in it. */
+/** A short video by the phone's own encoders: an MP4 with one H.264 track, standing as it is seen, as long as its frames say, and nothing else in it. */
 class TripVideoOnDeviceTest {
     @Test
     fun aShortVideoIsWrittenByAnEncoderOfThePhone() {
         val file = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "trip_video_test.mp4")
         val cameras = TripEncoder.cameras { canvas, frame -> canvas.drawColor(if (frame % 2 == 0) Color.BLACK else Color.YELLOW) }
-        assertTrue("an encoder takes 720 by 1280", cameras.isNotEmpty())
+        assertTrue("an encoder takes one of the sizes", cameras.isNotEmpty())
         try {
             // While REau is on, by the encoders that the projection does not need; and then by any.
             for (projecting in listOf(true, false)) {
@@ -26,8 +26,11 @@ class TripVideoOnDeviceTest {
                     assertEquals(1, extractor.trackCount)
                     val format = extractor.getTrackFormat(0)
                     assertEquals(MediaFormat.MIMETYPE_VIDEO_AVC, format.getString(MediaFormat.KEY_MIME))
-                    assertEquals(TripEncoder.WIDE, format.getInteger(MediaFormat.KEY_WIDTH))
-                    assertEquals(TripEncoder.HIGH, format.getInteger(MediaFormat.KEY_HEIGHT))
+                    // Standing in the file, or on its side with the turn that stands it.
+                    val wide = format.getInteger(MediaFormat.KEY_WIDTH)
+                    val high = format.getInteger(MediaFormat.KEY_HEIGHT)
+                    val turn = if (format.containsKey(MediaFormat.KEY_ROTATION)) format.getInteger(MediaFormat.KEY_ROTATION) else 0
+                    assertTrue("$wide by $high turned $turn", TRIP_SIZES.any { it.wide == wide && it.high == high && turn == if (it.turned) 90 else 0 })
                     extractor.selectTrack(0)
                     var frames = 0
                     var last = 0L
