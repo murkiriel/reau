@@ -144,6 +144,8 @@ class TripsScreenIsWiredTest {
         assertTrue("val scene = now()" in drawing)
         val chart = source("ui/TripPaceChart.kt")
         assertEquals("the same in the chart", 1, Regex("""player\.scene\(""").findAll(chart.substringAfter("onDrawBehind {")).count())
+        assertFalse("where no frame goes through the whole trip", "legs" in chart)
+        assertTrue("for ((from, to) in ride.lost) lost(area.x(from), area.x(to), area.bottom, ink)\n" in chart)
         assertTrue("a finger on it stays with the trip when that is read again", "val latest by rememberUpdatedState(ride)\n" in chart && ".movedOver({ latest }, side, player)\n" in chart)
         assertEquals(List(2) { "pointerInput(player, side)" }, Regex("""pointerInput\([^)]*\)""").findAll(chart).map { it.value }.toList())
         assertTrue("and lets it go however the gesture ends", "        player.heldIn {\n            detectHorizontalDragGestures(" in chart)

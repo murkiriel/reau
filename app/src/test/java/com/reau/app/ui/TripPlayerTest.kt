@@ -169,6 +169,15 @@ class TripPlayerTest {
     }
 
     @Test
+    fun `the chart has the stretches with no GPS ready, each where it is in the time of the trip`() {
+        val tunnels = TripReading(1, -180, keepPoints = true).apply {
+            for ((s, north) in listOf(0 to 0, 1 to 15, 101 to 1_515, 102 to 1_530, 152 to 3_030, 199 to 3_035, 200 to 3_050)) add(TripPoint(TripKind.MOVE, s * 1_000, 100_000_000 + north * 90, 200_000_000, 1_500))
+        }
+        assertEquals("a stop is none of them", listOf(0.005f to 0.505f, 0.51f to 0.76f), TripPath.of(tunnels).ride!!.lost)
+        assertEquals(emptyList<Pair<Float, Float>>(), TripPath.of(reading(600)).ride!!.lost)
+    }
+
+    @Test
     fun `the bar and the chart say the same moment, from the first to the last`() {
         val ride = TripRide.of(reading(600), TripShape.of(reading(600).points)!!)!!
         assertEquals(listOf(0f, 0.5f, 1f, 1f, 0f), listOf(0, 300_000, 600_000, 700_000, -5).map(ride::shareOf))

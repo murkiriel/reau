@@ -22429,6 +22429,8 @@ MUTATIONS += [
     ("trajetos replay: o dedo que saiu com a página segura o replay", _TRI + "TripPlayer.kt", "        playing = false\n        held = false\n", "        playing = false\n", _TRX),
     ("trajetos replay: o gesto interrompido segura o replay", _TRI + "TripPlayer.kt", "        try {\n            gestures()\n        } finally {\n            release()\n        }\n", "        gestures()\n        release()\n", _TRX),
     ("trajetos replay: o dedo no gráfico perde o trajeto que foi lido de novo", _TRI + "TripPaceChart.kt", "pointerInput(player, side) {\n        player.heldIn {", "pointerInput(ride, side) {\n        player.heldIn {", _TRJ),
+    ("trajetos replay: a parada aparece no gráfico como trecho sem GPS", _TRI + "TripRide.kt", "replay.legs.filter { it.stretch == TripStretch.LOST }", "replay.legs.filter { it.stretch != TripStretch.MOVING }", _TRX),
+    ("trajetos replay: cada quadro percorre o trajeto inteiro", _TRI + "TripPaceChart.kt", "for ((from, to) in ride.lost) lost(area.x(from), area.x(to), area.bottom, ink)", "for (leg in ride.replay.legs) if (leg.speedCms == null) lost(area.x(ride.shareOf(leg.from)), area.x(ride.shareOf(leg.to)), area.bottom, ink)", _TRJ),
     ("trajetos replay: um quadro demorado faz a moto saltar", _TRI + "TripPlayer.kt", "min(it - last, LONGEST_FRAME_MS)", "it - last", _TRX),
     ("trajetos replay: com as animações removidas ele desliza", _TRI + "TripPlayer.kt", "while (!smooth) {", "while (false) {", _TRX),
     ("trajetos replay: o que está escrito muda a cada quadro", _TRI + "TripPlayer.kt", "if (unsaidMs >= SAID_MS)", "if (unsaidMs >= 0)", _TRX),

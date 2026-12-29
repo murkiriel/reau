@@ -28,7 +28,6 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.reau.app.trips.TripPace
-import com.reau.app.trips.TripStretch
 import com.reau.app.ui.components.hairline
 
 /**
@@ -50,9 +49,7 @@ internal fun TripPaceChart(ride: TripRide, axis: TripAxis, words: TripPaceWords,
             val runs = TripPace.runs(ride.pace).map { PaceRun(ride.pace, it, axis, area) }
             onDrawBehind {
                 sideWords(words, area, rule)
-                for (leg in ride.replay.legs) {
-                    if (leg.stretch == TripStretch.LOST) lost(area.x(ride.shareOf(leg.from)), area.x(ride.shareOf(leg.to)), area.bottom, ink)
-                }
+                for ((from, to) in ride.lost) lost(area.x(from), area.x(to), area.bottom, ink)
                 for (run in runs) {
                     drawPath(run.shade, ink.path, SHADE)
                     drawPath(run.line, ink.edge ?: ink.path, style = Stroke(LINE.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
