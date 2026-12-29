@@ -245,9 +245,9 @@ class TripLeakTest {
         assertEquals("the copy of them all goes only where the rider picks", listOf("out.save"), Regex("""\bout\.(send|save)\b""").findAll(sources().getValue("ui/TripsCopying.kt")).map { it.value }.toList())
         assertEquals("only what the rider picked is written on, and read", listOf("openOutputStream(place, ANEW)", "openInputStream(place)", "deleteDocument(resolver, place)", "openInputStream(place)"), Regex("""(open|delete|create|query|insert|update|call)\w*\((resolver, )?place[^)]*\)""").findAll(out).map { it.value }.toList())
         assertFalse(Regex("takePersistable|getContentResolver").containsMatchIn(out))
-        val provided = Regex("""<[\w-]+-path .*/>""").findAll(File("src/debug/res/xml/file_paths.xml").readText()).map { it.value }.toList()
+        val provided = Regex("""<[\w-]+-path .*/>""").findAll(File("src/main/res/xml/file_paths.xml").readText()).map { it.value }.toList()
         val trips = "<cache-path name=\"trips\" path=\"${TripPost.FOLDER}/\" />"
-        assertEquals("in REau Dev there is the folder of these files too, and not the one where the trips are kept", listOf("<cache-path name=\"shared\" path=\"shared/\" />", trips), provided)
+        assertEquals("there is the folder of these files beside that of the zips, and not the one where the trips are kept", listOf("<cache-path name=\"shared\" path=\"shared/\" />", trips), provided)
         assertTrue("File(context.cacheDir, FOLDER)" in sources().getValue("trips/TripPost.kt"))
         val provider = File("src/main/AndroidManifest.xml").readText().substringAfter("androidx.core.content.FileProvider").substringBefore("</provider>")
         assertTrue(provider, "android:exported=\"false\"" in provider && "android:grantUriPermissions=\"true\"" in provider)
@@ -257,8 +257,7 @@ class TripLeakTest {
     fun `the other ways out of the phone are the ones they were`() {
         val routes = Regex("""request\.path (?:==|in) ([^>&]+?) (?:->|&&)""").findAll(File(main, "web/WebServer.kt").readText()).map { it.groupValues[1] }.toList()
         assertEquals("the browser asks for the page, the PIN and the picture", listOf("\"/\"", "listOf(\"/auth\", \"/ws\")", "\"/auth\"", "\"/ws\""), routes)
-        val shared = Regex("""<[\w-]+-path .*/>""").findAll(File("src/main/res/xml/file_paths.xml").readText()).map { it.value }.toList()
-        assertEquals("a release hands another app the zips alone", listOf("<cache-path name=\"shared\" path=\"shared/\" />"), shared)
+        assertFalse("one list of them for both builds", File("src/debug/res/xml/file_paths.xml").exists())
         val manifest = File("src/main/AndroidManifest.xml").readText()
         assertTrue("android:allowBackup=\"false\"" in manifest)
         val collected = File("../scripts/coletar_do_celular.sh").readText()

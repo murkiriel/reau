@@ -17,12 +17,12 @@ class TripsScreenIsWiredTest {
     private fun lines(name: String, text: String) = source(name).lines().map { it.trim() }.filter { text in it }
 
     @Test
-    fun `the one way to the page is the shortcut, which a release does not have`() {
+    fun `the one way to the page is the shortcut, which every build has`() {
         assertEquals(setOf("MainScreens.kt"), all.filterValues { "SettingsPage.TRIPS" in it }.keys)
         assertEquals("the shortcut, and the card of the one trip", listOf("onOpenWeather = { nav.page = SettingsPage.WEATHER }, onOpenTrips = { nav.openTrips(null) }, onOpenHomeTrip = nav::openTrips,"), lines("MainActivity.kt", "openTrips"))
         assertEquals("only where it is opened", listOf("page = SettingsPage.TRIPS", "} else if (page == SettingsPage.TRIPS) {"), lines("MainScreens.kt", "SettingsPage.TRIPS"))
         assertEquals(setOf("ui/UiState.kt", "MainActivity.kt", "ui/TripTile.kt"), all.filterValues { "onOpenTrips" in it }.keys)
-        assertEquals("what a release says of it is null", listOf("weatherOn = settings.dashWeather, tripsOn = com.reau.app.ui.TripLook.switch(settings), podDistanceUnit = settings.podDistanceUnit,"), lines("MainActivity.kt", "tripsOn"))
+        assertEquals("the switch as it is", listOf("weatherOn = settings.dashWeather, tripsOn = settings.tripHistory, podDistanceUnit = settings.podDistanceUnit,"), lines("MainActivity.kt", "tripsOn"))
         val parts = source("ui/MainParts.kt")
         assertTrue("val trips = state.tripsOn?.let { tripsSub(it) }" in parts)
         assertTrue("its words count for the one column", ".map { it.first } + ofTrips.map { it.first }" in parts && ".map { it.second } + ofTrips.map { it.second }" in parts)

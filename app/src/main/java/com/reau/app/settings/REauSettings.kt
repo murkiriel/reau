@@ -367,7 +367,7 @@ data class REauSettings(
     val updateNotice: Boolean = true,
     /**
      * "Gravar os trajetos" ([com.reau.app.trips.TripWatch]): with REau projecting and the dash or the Pod connected, the way, the hours and the speed of each ride are kept on this phone alone until the rider erases them.
-     * Off until the rider turns it on, and a debug build's only for now ([tripHistoryInUse]). Turned off, nothing new is recorded and what is kept stays.
+     * Off until the rider turns it on, in every build. Turned off, nothing new is recorded and what is kept stays.
      */
     val tripHistory: Boolean = false,
     /**
@@ -391,9 +391,6 @@ data class REauSettings(
 
     /** Whether the new reaction to a quiet dash is in force: the rider's choice ([quietReaction]) in a debug build, where the row is; never in a release (the owner's decision of 04/12/2026). */
     fun quietReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && quietReaction
-
-    /** Whether the trips are recorded, and their page is there at all: the rider's choice ([tripHistory]) in a debug build; never in a release (the owner's decision of 27/12/2026: first on the Dev build alone). */
-    fun tripHistoryInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && tripHistory
 
     /** Whether the Tripper Pod is the panel in force: the rider's choice ([tripperPod]) in a build that has the choice of the panel ([PanelChoice.enabled]: every build since 18/12/2026; the Dash until the rider chooses the Pod). */
     fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod
@@ -569,8 +566,6 @@ data class REauSettings(
             // The dash's trials are a debug build's, but for the standard ones: a release reads, logs and stores no other.
             dashTrials = if (debugBuild) dashTrials else dashTrials.standardOnly(),
             noTimeTrial = if (debugBuild) noTimeTrial else NoTimeTrial.AS_NOW,
-            // The trip history is a debug build's too: a release reads, logs and stores it off.
-            tripHistory = tripHistoryInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,
             phoneTouch = true,

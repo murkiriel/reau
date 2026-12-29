@@ -47,7 +47,7 @@ internal fun ShortcutsHead(state: MainUiState, extras: MainExtras) {
     GroupLabel(null, stringResource(R.string.shortcuts_label))
 }
 
-/** The card of the main screen, in the units of the panel in use; a release has none, as it has no trips. */
+/** The card of the main screen, in the units of the panel in use; there is none where the trips' shortcut is not drawn. */
 @Composable
 private fun TripHomeCard(state: MainUiState, onOpen: (Long) -> Unit) {
     if (state.tripsOn == null) return

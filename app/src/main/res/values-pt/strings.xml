@@ -295,7 +295,7 @@
     <string name="about_data_sensors_title">Sensores do celular</string>
     <string name="about_data_sensors">O modo de bloqueio lê proximidade e luz só no celular; nada sai dele, e o registro guarda nome, fabricante, tipo e leituras dos sensores, sem posição nem nada que identifique você.</string>
     <string name="about_data_kept_title">O que o REau lembra do painel</string>
-    <string name="about_data_kept">Nome e senha do Wi-Fi do painel e o que ele informou, cifrados por uma chave do Android, e a posição arredondada e o último clima, se existirem, na pasta do app.</string>
+    <string name="about_data_kept">O Wi-Fi do painel (nome e senha) e o que ele informou, cifrados por uma chave do Android, a posição arredondada, o último clima e os trajetos gravados, na pasta do app.</string>
     <string name="about_data_control_title">O que você controla</string>
     <string name="about_data_control">Em Ajustes → Depuração você desliga o registro e apaga registros e gravações, e em Ajustes → No Dash desliga os cartões de música e de quem liga.</string>
     <string name="about_data_reach_title">O que fica fora do alcance do REau</string>
@@ -309,7 +309,7 @@
     <string name="credits_dash">Painel Tripper</string>
     <string name="credits_libraries">Bibliotecas e fontes</string>
     <string name="permissions_ask_all_note">Pede de uma vez as que o Android pergunta; a bateria tem o botão na própria linha. Se o Android não mostrar o pedido (você recusou antes), use \"Abrir as permissões do REau no Android\".</string>
-    <string name="use_location">Ligada por padrão, mas só funciona com a permissão de localização liberada. O REau lê, ao abrir, a última posição que o Android tem e, com o clima ligado, pede uma atual antes de atualizá-lo (cerca de 10 em 10 minutos projetando), para o tema pelo sol, o wallpaper e o clima; arredondada a uns 11 km, ela só sai do celular para o serviço de clima, nunca vai ao registro e é esquecida ao desligar isto. Ela também deixa o REau ver as redes Wi-Fi para achar o painel, sem ler a posição; o Android pode mostrar o ícone.</string>
+    <string name="use_location">Ligada por padrão, exige a permissão de localização do Android: o REau lê a posição ao abrir e, com o clima ligado, cerca de 10 em 10 minutos projetando, para o tema pelo sol, o wallpaper e o clima. Arredondada a uns 11 km, ela só sai do celular para o serviço de clima, nunca vai ao registro e é esquecida ao desligar isto; com \"Gravar os trajetos\" ligado (vem desligado), o caminho preciso fica só neste celular. A permissão também deixa o REau achar o Wi-Fi do painel sem ler a posição; o Android pode mostrar o ícone.</string>
     <string name="log_keep_days">Apaga sozinho o registro e as gravações mais velhos que o prazo escolhido (vale na hora ao escolher e, de novo, ao abrir o app e a cada arquivo novo). Passando de %1$d MB, os registros mais antigos saem primeiro, qualquer que seja o prazo; as gravações têm o teto delas, de %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d dia</item>
@@ -1115,7 +1115,7 @@
     <string name="trip_share_long_stop">Há uma parada de 10 min ou mais no meio do caminho que vai. O lugar dela vai junto: confira antes de enviar</string>
     <string name="trip_hide_kept">Vão %1$s de %2$s: sai tudo o que passa perto do início ou do fim, também no meio</string>
     <string name="trip_hide_none">Não esconder</string>
-    <string name="trip_hide_info">Tudo o que fica a menos desta distância de onde o trajeto começa e termina sai da imagem, do vídeo e do arquivo: o caminho, os horários e a parte deles nos números. Vale também cada vez que você passa por ali no meio do trajeto, então pode sobrar bem menos que o todo. A distância é o mínimo escondido: o corte não fica centrado no lugar exato, para não entregar onde ele é, e pode passar do dobro. O primeiro arquivo enviado fixa esse centro para o trajeto: outra distância depois só muda o tamanho do círculo.</string>
+    <string name="trip_hide_info">O que fica a menos desta distância de onde o trajeto começa e termina sai da imagem, do vídeo e do arquivo, com horários e números, cada vez que você passa ali, então pode sobrar bem menos que o todo. A distância é o mínimo escondido: o corte não é centrado no lugar exato, para não o entregar, e pode passar do dobro. O primeiro arquivo enviado fixa esse centro para o trajeto.</string>
     <string name="trip_hide_nothing">Com esta distância não sobra nada para compartilhar. Escolha uma menor</string>
     <string name="trips_hide_all">O que fica perto do início ou do fim de um deles sai de todos</string>
     <plurals name="trips_left_out">

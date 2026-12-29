@@ -102,7 +102,7 @@ internal class AndroidTripPhone(
         fun factsOf(context: Context, settings: REauSettings): TripFacts {
             fun granted(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
             return TripFacts(
-                wanted = settings.tripHistoryInUse(),
+                wanted = settings.tripHistory,
                 useLocation = settings.useLocation,
                 place = when {
                     granted(Manifest.permission.ACCESS_FINE_LOCATION) -> PlaceAccess.PRECISE

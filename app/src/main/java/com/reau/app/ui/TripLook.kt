@@ -3,7 +3,6 @@ package com.reau.app.ui
 import android.os.PowerManager
 import androidx.annotation.StringRes
 import com.reau.app.R
-import com.reau.app.settings.REauSettings
 import com.reau.app.trips.TripHindrance
 import com.reau.app.trips.TripLog
 import com.reau.app.trips.TripMoment
@@ -15,12 +14,6 @@ import java.util.Locale
 
 /** What the page of the trips and its shortcut say, and when they are there. No Android in it but the names of the texts: tested on the JVM. */
 internal object TripLook {
-    /**
-     * The switch "Gravar os trajetos" as the shortcut shows it; null in a release, which has neither the shortcut nor another way to the page, and records nothing
-     * ([REauSettings.tripHistoryInUse]).
-     */
-    fun switch(settings: REauSettings, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean? = settings.tripHistory.takeIf { debugBuild }
-
     /** The line "Situação" with the switch on: what is in the way, or else how the recording stands. */
     @StringRes
     fun state(status: TripStatus, pod: Boolean): Int = status.hindrance?.let(::hindrance) ?: when (status.moment) {

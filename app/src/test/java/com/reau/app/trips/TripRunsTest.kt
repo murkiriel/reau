@@ -61,7 +61,7 @@ class TripRunsTest {
 
     @Test
     fun `with the switch off nobody looks at the projection and nothing is opened`() {
-        runs.follow(REauSettings(), debugBuild = true)
+        runs.follow(REauSettings())
         turnOn(1)
         assertEquals(0, watchers())
         assertEquals(0, opened.size)
@@ -69,16 +69,8 @@ class TripRunsTest {
     }
 
     @Test
-    fun `in a release the stored switch opens nothing either`() {
-        runs.follow(on, debugBuild = false)
-        turnOn(1)
-        assertEquals(0, watchers())
-        assertEquals(0, opened.size)
-    }
-
-    @Test
     fun `one is opened with the projection running, looks at its changes and ends with it`() {
-        runs.follow(on, debugBuild = true)
+        runs.follow(on)
         startedAt.value = 1
         projection.value = Projection(Phase.PREPARING)
         assertEquals("not while it prepares", 0, opened.size)
@@ -97,7 +89,7 @@ class TripRunsTest {
 
     @Test
     fun `another Ligar is another recording, even with the Desligar unseen`() {
-        runs.follow(on, debugBuild = true)
+        runs.follow(on)
         turnOn(1)
         startedAt.value = 2
         assertEquals(1, opened[0].ends)
@@ -108,22 +100,22 @@ class TripRunsTest {
     @Test
     fun `the switch turned on and off with REau projecting counts at once`() {
         turnOn(1)
-        runs.follow(on, debugBuild = true)
+        runs.follow(on)
         assertEquals(1, opened.size)
-        runs.follow(REauSettings(), debugBuild = true)
+        runs.follow(REauSettings())
         assertEquals(1, opened.single().ends)
         assertNull(runs.run)
         assertEquals("nobody is left looking", 0, watchers())
-        runs.follow(on, debugBuild = true)
+        runs.follow(on)
         assertEquals(2, opened.size)
         assertEquals(0, opened[1].ends)
     }
 
     @Test
     fun `another setting changed is another look, not another recording`() {
-        runs.follow(on, debugBuild = true)
+        runs.follow(on)
         turnOn(1)
-        runs.follow(on.copy(useLocation = false), debugBuild = true)
+        runs.follow(on.copy(useLocation = false))
         assertEquals(1, opened.single().looks)
         assertEquals(0, opened.single().ends)
     }
@@ -131,7 +123,7 @@ class TripRunsTest {
     @Test
     fun `a recording that cannot be opened is a trip lost and nothing else`() {
         fails = true
-        runs.follow(on, debugBuild = true)
+        runs.follow(on)
         turnOn(1)
         projection.value = Projection(Phase.RUNNING, dash = DashLink.READY)
         assertNull(runs.run)

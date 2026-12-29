@@ -108,7 +108,7 @@ class REauApp : Application() {
         // the sync of always. The rider's own changes (the switch, forgetting the dash) still sync.
         if (!com.reau.app.service.SidesChoice.podMode(card = false) { settings }) DashWifiSuggestions.syncSoon(this)
         // The trip history, for whoever turned it on (a debug build's, off by default): it waits for the projection, and with the switch off nothing of it exists.
-        if (settings.tripHistoryInUse()) com.reau.app.trips.TripWatch.follow(this, settings)
+        if (settings.tripHistory) com.reau.app.trips.TripWatch.follow(this, settings)
         // The daily check for a newer version, in step with its switch (scheduled once, cancelled when off); the job is not kept across a reboot, so every start puts it back.
         kotlin.concurrent.thread(name = "update-job") {
             runCatching { com.reau.app.update.UpdateNoticeAndroid.sync(this, settings.updateNotice) }

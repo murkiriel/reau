@@ -43,7 +43,7 @@ internal interface TripRun {
 }
 
 /**
- * Has one recording open while REau projects with the trips wanted, and none otherwise: with the switch off, or in a release, nobody looks at the projection, and there is no thread, no GPS and no file. Each Ligar
+ * Has one recording open while REau projects with the trips wanted, and none otherwise: with the switch off nobody looks at the projection, and there is no thread, no GPS and no file. Each Ligar
  * ([startedAt]) is another recording, also when the Desligar before it went unseen.
  */
 internal class TripRuns(
@@ -59,8 +59,8 @@ internal class TripRuns(
     private var watching: Job? = null
 
     /** The settings are now [settings]. On the main thread. */
-    fun follow(settings: REauSettings, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG) {
-        val want = settings.tripHistoryInUse(debugBuild)
+    fun follow(settings: REauSettings) {
+        val want = settings.tripHistory
         if (want == wanted) {
             run?.look()
             return

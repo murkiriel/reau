@@ -68,7 +68,7 @@ class TripWatchTest {
     private fun record(): Run {
         val run = Run()
         val runs = TripRuns(MutableStateFlow(Projection(Phase.RUNNING)), MutableStateFlow(1L), CoroutineScope(Dispatchers.Unconfined)) { run }
-        runs.follow(REauSettings(tripHistory = true), debugBuild = true)
+        runs.follow(REauSettings(tripHistory = true))
         android.ofWatch("runs", runs)
         return run
     }

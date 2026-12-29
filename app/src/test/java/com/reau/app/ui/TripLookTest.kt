@@ -3,7 +3,6 @@ package com.reau.app.ui
 import android.os.PowerManager
 import com.reau.app.R
 import com.reau.app.data.LogFiles
-import com.reau.app.settings.REauSettings
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripHindrance
 import com.reau.app.trips.TripLog
@@ -25,15 +24,6 @@ import org.junit.Test
 class TripLookTest {
     private val moments = TripMoment.entries.map { TripStatus(it) }
     private val hindrances = TripHindrance.entries.map { TripStatus(TripMoment.WAITING, it) }
-
-    @Test
-    fun `in a release there is no shortcut, whatever was chosen, and in a debug build it is always there`() {
-        for (on in listOf(true, false)) {
-            val settings = REauSettings(tripHistory = on)
-            assertNull(TripLook.switch(settings, debugBuild = false))
-            assertEquals(on, TripLook.switch(settings, debugBuild = true))
-        }
-    }
 
     @Test
     fun `a week begins as it does where the phone is from`() {

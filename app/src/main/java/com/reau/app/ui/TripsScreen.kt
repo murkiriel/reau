@@ -38,7 +38,7 @@ import kotlinx.coroutines.withContext
  * The trips, on a screen of their own, from a shortcut of the main screen: the switch "Gravar os trajetos" with how the recording stands, the trips kept, day by day, and over them the one tapped ([TripScreen]) or
  * the way out of the ones on show ([TripShareScreen]).
  * It says what is in the way of the recording and offers what REau can do about it; nowhere else does REau speak of it. [onAskPrecise] asks Android for the precise location, and [onShareLogs] shares the ride log
- * as the settings do. In a release nothing leads here ([TripLook.switch]).
+ * as the settings do.
  */
 @Composable
 internal fun TripsScreen(

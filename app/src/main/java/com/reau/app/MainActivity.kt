@@ -530,7 +530,7 @@ class MainActivity : ComponentActivity() {
             wifiRadioOff = wifiRadioOff,
             alertLevel = alertLevel,
             alertRoute = alertRoute,
-            weatherOn = settings.dashWeather, tripsOn = com.reau.app.ui.TripLook.switch(settings), podDistanceUnit = settings.podDistanceUnit,
+            weatherOn = settings.dashWeather, tripsOn = settings.tripHistory, podDistanceUnit = settings.podDistanceUnit,
             aaUpdatedServerOff = aaUpdatedServerOff,
             lockModeOn = settings.lockMode,
             podBluetoothOff = podBackHost.bluetooth.off, podPermissionMissing = podBackHost.bluetooth.permissionMissing,

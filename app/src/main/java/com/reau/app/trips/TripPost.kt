@@ -74,7 +74,7 @@ internal class TripPost(private val dir: File, private val clock: () -> Long = S
         /** The folders being written now, by this process. */
         private val writing: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-        /** The folder that REau's provider of files may hand from, in a debug build (file_paths.xml). */
+        /** The folder that REau's provider of files may hand from (file_paths.xml). */
         const val FOLDER = "trips"
 
         fun of(context: Context): TripPost = TripPost(File(context.cacheDir, FOLDER))

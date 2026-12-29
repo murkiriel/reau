@@ -2,4 +2,6 @@
 <paths>
     <!-- The logs zip (DiagnosticsExport) shared from Ajustes. -->
     <cache-path name="shared" path="shared/" />
+    <!-- The picture, the video and the GPX file of a trip, and the copy of them all (TripPost): made at the rider's tap, and each handed over to the app the rider picks. -->
+    <cache-path name="trips" path="trips/" />
 </paths>

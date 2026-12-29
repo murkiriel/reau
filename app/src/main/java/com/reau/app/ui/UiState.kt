@@ -39,7 +39,7 @@ data class MainUiState(
     val reauVersion: String = com.reau.app.BuildConfig.VERSION_NAME,
     /** The switch "Clima no painel", which the weather section of the main screen shows. */
     val weatherOn: Boolean = false,
-    /** The switch "Gravar os trajetos", for the trips' shortcut; null in a release, which has none ([TripLook.switch]). */
+    /** The switch "Gravar os trajetos", for the trips' shortcut; null draws none, as in a preview. */
     val tripsOn: Boolean? = null,
     /** The unit of distance chosen for the Pod, which what the main screen says of a trip goes by in the pod mode. */
     val podDistanceUnit: com.reau.app.settings.PodDistanceUnit = com.reau.app.settings.PodDistanceUnit.AUTO,
