@@ -22871,7 +22871,7 @@ MUTATIONS += [
     ("trajetos vídeo: o tempo andando pula de ponto em ponto", _TR + "TripSoFar.kt", "movingMs = between(from.movingMs, to.movingMs),", "movingMs = from.movingMs,", ["TripSoFarTest"]),
     ("trajetos vídeo: a altitude é suavizada por cima do que está escondido", _TFI, "TripHeights.ofParts(story.sent.seen.parts)", "TripHeights.of(story.sent.seen.parts.flatten())", _TVF + ["TripHeightsTest"]),
     ("trajetos vídeo: as partes da altitude se emendam", _TR + "TripHeights.kt", "                read.cut()\n", "", ["TripHeightsTest"]),
-    ("trajetos vídeo: a altitude não aparece", _TFI, "if (heights == null) ridden else", "if (true) ridden else", _TVF),
+    ("trajetos vídeo: a altitude não aparece", _TFI, "ridden else ridden + (story.numbers.heightAt(heights, at.tMs) to story.altitude)", "ridden else ridden", _TVF),
     ("trajetos vídeo: a altitude fica a do começo", _TFI, "story.numbers.heightAt(heights, at.tMs)", "story.numbers.heightAt(heights, 0)", _TVF),
     ("trajetos vídeo: quatro números deixam um sozinho", _TKD, "ride != null && all.size == COLUMNS + 1 ->", "false ->", _TVF),
     ("trajetos vídeo: sete números deixam um sozinho", _TKD, "ride != null && all.size == COLUMNS * 2 + 1 ->", "false ->", _TVF),

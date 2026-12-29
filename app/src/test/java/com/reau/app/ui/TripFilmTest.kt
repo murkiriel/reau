@@ -209,6 +209,19 @@ class TripFilmTest {
     }
 
     @Test
+    fun `the two sides of a short cut are not smoothed into each other`() {
+        // A road that goes by the start so far from it that only some seconds of it are hidden: less than the altitudes are smoothed over.
+        fun past(north: Int) = route(0 to 0, 0 to 2_000, 2_000 to 2_000, 2_000 to north, -2_000 to north, -2_000 to -2_000, height = { 100.0 })
+        fun cuts(points: List<TripPoint>) = sentOf(points, 100)!!.seen.parts.zipWithNext { a, b -> a.last().tMs to b.first().tMs }.filter { (from, to) -> to - from < TripHeights.HALF_MS }
+        val road = (-300..300 step 5).asSequence().map(::past).first { cuts(it).isNotEmpty() }
+        val (from, to) = cuts(road).single()
+        val climbed = road.map { if (it.tMs > (from + to) / 2) it.copy(altitudeHalfM = 1_000) else it }
+        val frames = told(climbed, 100)
+        val said = (0 until TripReel.FRAMES).map { read(paint(frames, it)).getValue("trip_altitude") }.toSet()
+        assertEquals(setOf("100 m", "500 m"), said - "–")
+    }
+
+    @Test
     fun `the numbers of a video leave none alone in a row, and seven take two rows`() {
         fun rows(frames: TripFilmFrames) = paint(frames, 0).placed.filter { it.type == TripType.NUMBER }.groupBy { it.y }.toSortedMap().values.map { it.size }
         val flat = trip.map { it.copy(altitudeHalfM = null) }
