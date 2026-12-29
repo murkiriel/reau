@@ -71,7 +71,10 @@ private fun CutRow(ui: TripUi, ride: TripRide, player: TripPlayer, onCut: (Int) 
 private fun placeOf(ui: TripUi, ride: TripRide, atMs: Int): String =
     "${tripSecond(ui.trip.id + atMs, ride.offsetAt(atMs) ?: ui.trip.startOffsetMin)} · ${ui.numbers.distance(ride.replay.at(atMs).meters.toLong())}"
 
-/** The [other] trip is told by its name, by its day when it is not the same, and by its hours. */
+/**
+ * The [other] trip is told by its name, by its day when it is not the same, and by its hours. Joined, where one ended and the other started is no longer an end of a trip, which is what sharing hides
+ * ([com.reau.app.trips.TripHiding]): the question says that it may be seen, should it be a home.
+ */
 @Composable
 private fun JoinRow(@StringRes title: Int, tag: String, other: TripEntry, ui: TripUi, onJoin: () -> Unit) {
     var asking by rememberSaveable { mutableStateOf(false) }
@@ -81,7 +84,8 @@ private fun JoinRow(@StringRes title: Int, tag: String, other: TripEntry, ui: Tr
     NavRow(stringResource(title), { asking = true }, tag, said.filter { it.isNotEmpty() }.joinToString(" · "))
     if (!asking) return
     val betweenMs = if (other.id < ui.trip.id) ui.trip.id - other.endMs else other.id - ui.trip.endMs
-    Asking(R.string.trip_join_ask, stringResource(R.string.trip_join_text, tripTime(betweenMs)), R.string.trip_join_do, { asking = false }, onJoin)
+    val text = "${stringResource(R.string.trip_join_text, tripTime(betweenMs))}\n\n${stringResource(R.string.trip_join_home)}"
+    Asking(R.string.trip_join_ask, text, R.string.trip_join_do, { asking = false }, onJoin)
 }
 
 /** The question before a cut or a join. Whatever the answer, it goes. */

@@ -1173,6 +1173,7 @@
     <string name="trip_join_after">Unir con el siguiente</string>
     <string name="trip_join_ask">¿Unir los dos trayectos?</string>
     <string name="trip_join_text">Se convierten en uno solo. El tiempo entre ellos (%1$s) entra como parada o, si la moto ya estaba en otro lugar, como tramo sin GPS. Para separarlos de nuevo, corta el trayecto en ese punto.</string>
+    <string name="trip_join_home">El punto donde uno termina y el otro empieza puede quedar en medio del dibujo. Si es tu casa, puede verse al compartir.</string>
     <string name="trip_join_do">Unir</string>
     <string name="trip_join_done">Trayectos unidos en uno solo</string>
     <string name="trip_edit_later">Para cortar o unir el último trayecto, espera a que termine o apaga REau</string>

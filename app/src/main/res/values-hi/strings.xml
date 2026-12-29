@@ -1131,6 +1131,7 @@
     <string name="trip_join_after">अगले सफ़र से जोड़ें</string>
     <string name="trip_join_ask">दोनों सफ़र जोड़ें?</string>
     <string name="trip_join_text">दोनों एक हो जाएँगे। इनके बीच का समय (%1$s) ठहराव गिना जाएगा या, अगर बाइक तब तक कहीं और थी, तो GPS के बिना का हिस्सा। फिर से अलग करने के लिए सफ़र को वहीं काटें।</string>
+    <string name="trip_join_home">जहाँ एक सफ़र खत्म होता है और दूसरा शुरू होता है, वह जगह चित्र के बीच में आ सकती है। अगर वह आपका घर है, तो साझा करते समय वह दिख सकता है।</string>
     <string name="trip_join_do">जोड़ें</string>
     <string name="trip_join_done">दोनों सफ़र जोड़ दिए गए</string>
     <string name="trip_edit_later">आख़िरी सफ़र को काटने या जोड़ने के लिए उसके ख़त्म होने का इंतज़ार करें या REau बंद करें</string>

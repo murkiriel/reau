@@ -1155,6 +1155,7 @@
     <string name="trip_join_after">Réunir avec le suivant</string>
     <string name="trip_join_ask">Réunir les deux trajets ?</string>
     <string name="trip_join_text">Ils n\'en font plus qu\'un. Le temps entre les deux (%1$s) compte comme un arrêt ou, si la moto était déjà ailleurs, comme un passage sans GPS. Pour les séparer de nouveau, coupez le trajet à cet endroit.</string>
+    <string name="trip_join_home">Le point où l\'un finit et l\'autre commence peut se retrouver au milieu du dessin. Si c\'est chez vous, cet endroit peut apparaître au partage.</string>
     <string name="trip_join_do">Réunir</string>
     <string name="trip_join_done">Trajets réunis en un seul</string>
     <string name="trip_edit_later">Pour couper ou réunir le dernier trajet, attendez sa fin ou désactivez REau</string>

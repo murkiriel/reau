@@ -1146,6 +1146,7 @@
     <string name="trip_join_after">Mit der nächsten zusammenfügen</string>
     <string name="trip_join_ask">Beide Fahrten zusammenfügen?</string>
     <string name="trip_join_text">Aus beiden wird eine. Die Zeit dazwischen (%1$s) zählt als Halt oder, wenn das Motorrad dann woanders war, als Abschnitt ohne GPS. Um sie wieder zu trennen, teile die Fahrt dort auf.</string>
+    <string name="trip_join_home">Der Punkt, an dem die eine endet und die andere beginnt, kann mitten in der Zeichnung liegen. Ist es dein Zuhause, kann es beim Teilen zu sehen sein.</string>
     <string name="trip_join_do">Zusammenfügen</string>
     <string name="trip_join_done">Fahrten zusammengefügt</string>
     <string name="trip_edit_later">Zum Aufteilen oder Zusammenfügen der letzten Fahrt warte, bis sie zu Ende ist, oder schalte REau aus</string>

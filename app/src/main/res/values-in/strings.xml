@@ -1137,6 +1137,7 @@
     <string name="trip_join_after">Gabungkan dengan yang berikutnya</string>
     <string name="trip_join_ask">Gabungkan kedua perjalanan?</string>
     <string name="trip_join_text">Keduanya menjadi satu. Waktu di antaranya (%1$s) dihitung sebagai berhenti atau, jika motor saat itu sudah di tempat lain, sebagai bagian tanpa GPS. Untuk memisahkannya lagi, potong perjalanan di titik itu.</string>
+    <string name="trip_join_home">Titik tempat yang satu berakhir dan yang lain dimulai bisa berada di tengah gambar. Jika itu rumah Anda, rumah itu bisa terlihat saat dibagikan.</string>
     <string name="trip_join_do">Gabungkan</string>
     <string name="trip_join_done">Kedua perjalanan digabungkan</string>
     <string name="trip_edit_later">Untuk memotong atau menggabungkan perjalanan terakhir, tunggu hingga selesai atau nonaktifkan REau</string>

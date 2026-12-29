@@ -22997,5 +22997,13 @@ MUTATIONS += [
     ("Imagem antes padrão: sem chave na versão publicada", MAIN + "settings/Advanced.kt", "VEHICLE) + DashTrial.entries.filter { it.standard }.map { it.key }", "VEHICLE)", ["AdvancedGroupTest"]),
 ]
 
+# Trajetos: a pergunta de juntar à mão avisa que o ponto do meio pode aparecer ao compartilhar (29/12/2026).
+_TJW = ["TripJoinWarningTest"]
+MUTATIONS += [
+    ("trajetos juntar: a pergunta sai sem o aviso", MAIN + "ui/TripEditing.kt", "\\n\\n${stringResource(R.string.trip_join_home)}", "", _TJW),
+    ("trajetos juntar: o ponto do meio some do que se compartilha", MAIN + "trips/TripHiding.kt",
+     "return points.filter(sum::add).let { listOfNotNull(it.firstOrNull(), it.lastOrNull()) }", "return points.filter(sum::add).let { listOfNotNull(it.firstOrNull(), it.lastOrNull(), it.getOrNull(it.size / 2)) }", _TJW),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
