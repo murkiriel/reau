@@ -65,6 +65,20 @@ class TripHeightsTest {
     }
 
     @Test
+    fun `a gap shorter than the time of the mean is not gone across either`() {
+        val heights = heights(ride(120) { if (it in 41..51) null else if (it <= 40) 100.0 else 500.0 })
+        assertEquals(100f, heights.at(40_000), 0.01f)
+        assertEquals(500f, heights.at(52_000), 0.01f)
+    }
+
+    @Test
+    fun `a jump of the GPS is a gap, however soon after`() {
+        val heights = heights(ride(60) { 100.0 } + point(61, 500.0, TripKind.JUMP, north = 9_000) + (62..90).map { point(it, 500.0, north = 9_000 + (it - 61) * 15) })
+        assertTrue(heights.at(60_500).isNaN())
+        assertEquals(100f, heights.at(60_000), 0.01f)
+    }
+
+    @Test
     fun `in a stop the altitude goes from the one it had to the one it left with`() {
         val points = ride(20) { 100.0 } + point(21, 100.0, TripKind.STOP) + (600..620).map { point(it, 110.0, north = 315 + (it - 600) * 15) }
         val heights = heights(points)

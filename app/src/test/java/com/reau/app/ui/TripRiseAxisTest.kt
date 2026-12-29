@@ -16,7 +16,9 @@ class TripRiseAxisTest {
         assertEquals(TripRiseAxis(675, 25, 1.0), axis)
         assertEquals(listOf("725", "700", "675"), axis.words)
         assertTrue("four metres are less than a tenth of it", axis.level(704f) - axis.level(700f) < 0.1f)
-        assertEquals("in feet, two hundred", 200, imperial.riseAxis(700f, 704f).step * 2)
+        val feet = imperial.riseAxis(700f, 704f)
+        assertEquals("in feet, two hundred", 200, feet.step * 2)
+        assertEquals("and the numbers of its lines are feet", listOf("2400", "2300", "2200"), feet.words)
     }
 
     @Test

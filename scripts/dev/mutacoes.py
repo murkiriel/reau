@@ -22358,7 +22358,7 @@ MUTATIONS += [
     ("trajetos registro: a linha emprestada volta lenta", _TR + "TripWatch.kt", "            Process.setThreadPriority(before)\n", "", _TRJ),
     ("trajetos registro: a busca vai até o fim com a página fechada", _TR + "TripWatch.kt", "{ isActive }", "{ true }", _TRJ),
     ("trajetos registro: o do trajeto em curso é lido de dez em dez segundos", _TRI + "TripScreen.kt", "produceState<TripLog?>(null, trip.id, trip.endMs.takeIf { !current })", "produceState<TripLog?>(null, trip)", _TRJ),
-    ("trajetos registro: a página volta ao começo depois do registro", _TRI + "TripScreen.kt", "            scroll, player, snackbar, viewer,\n", "            player = player, snackbar = snackbar,\n", _TRJ),
+    ("trajetos registro: a página volta ao começo depois do registro", _TRI + "TripScreen.kt", "            scroll, player, snackbar, viewer,\n", "            rememberScrollState(), player, snackbar, viewer,\n", _TRJ),
     ("trajetos registro: toda hora abre a mesma linha", _TRI + "TripLogGroup.kt", "{ onOpen(sign.spot) }", "{ onOpen(signs.first().spot) }", _TRJ),
     ("trajetos registro: a hora do ponto sai em UTC", _TRI + "TripLogGroup.kt", "tripHour(sign.atMs, sign.offsetMin)", "tripHour(sign.atMs, 0)", _TRJ),
     ("trajetos registro: compartilhar leva também as gravações", MAIN + "MainScreens.kt", "shareFrom(live.activity, withRecordings = false)", "shareFrom(live.activity, withRecordings = true)", _TRJ),
@@ -22790,7 +22790,7 @@ MUTATIONS += [
     ("trajetos 3D: o ruído de um caminho plano vira montanha", _TSO, "const val LEAST_RELIEF_M = 50f", "const val LEAST_RELIEF_M = 1f", _TRS3),
     ("trajetos 3D: o chão fica no ponto mais baixo e a cortina some ali", _TSO, "val ground = heights.low - relief * GROUND_PART", "val ground = heights.low", _TRS3),
     ("trajetos 3D: o trecho sem GPS fica no ar", _TSO, "!TripStretch.isKnown(a, b) -> TripRib.GAP\n", "a.tMs < 0 -> TripRib.GAP\n", _TRS3),
-    ("trajetos 3D: o trecho sem altitude fica no ar", _TSO, "up[i].isNaN() || up[i + 1].isNaN() || ", "", _TRS3),
+    ("trajetos 3D: o trecho sem altitude fica no ar", _TSO, "up[i].isNaN() || up[i + 1].isNaN() ->", "up[i].isNaN() && up[i + 1].isNaN() ->", _TRS3),
     ("trajetos 3D: os pontos não são reduzidos", _TSO, "if (farthest >= 0) {", "if (stretch.last - stretch.first >= 2) {\n                    farthest = stretch.first + 1", _TRS3),
     ("trajetos 3D: uma reta longa fica num pedaço só", _TSO, "if (farthest < 0 && long) farthest", "if (farthest < 0 && !long) farthest", _TRS3),
     ("trajetos 3D: o que está alto não aparece mais alto", _TLN, "(away * downSin + height * downCos)", "(away * downSin)", _TRL3),
@@ -22806,7 +22806,7 @@ MUTATIONS += [
     ("trajetos 3D: a escolha não é guardada", _TVU, "        solid = three\n        keep(three)\n", "        solid = three\n", _TRVR),
     ("trajetos 3D: o que foi guardado desfaz o toque", _TVU, "if (!chosen) solid = three", "solid = three", _TRVR),
     ("trajetos 3D: a escolha não vai para o arquivo", _TR + "TripChoices.kt", "if (value) runCatching { file.createNewFile() } else file.vanish()", "if (!value) file.vanish()", _TRVR),
-    ("trajetos 3D: o replay calcula a cena toda a cada quadro", _TSD, "if (now == null || seen != viewer.view) {", "if (true) {", _TRJ),
+    ("trajetos 3D: o replay calcula a cena toda a cada quadro", _TSD, "if (now == null || seen != viewer.view) {", "if (now == null || seen != viewer.view || true) {", _TRJ),
     ("trajetos 3D: o toque de girar não é tomado da página", _TSD, "event.changes.forEach { it.consume() }", "Unit", _TRJ),
 ]
 

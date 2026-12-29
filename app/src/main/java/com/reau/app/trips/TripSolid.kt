@@ -99,7 +99,7 @@ internal class TripSolid private constructor(
                 val b = read[i + 1]
                 when {
                     !TripStretch.isKnown(a, b) -> TripRib.GAP
-                    up[i].isNaN() || up[i + 1].isNaN() || heights.at(a.tMs + (b.tMs - a.tMs) / 2).isNaN() -> TripRib.FLAT
+                    up[i].isNaN() || up[i + 1].isNaN() -> TripRib.FLAT
                     else -> TripRib.RAISED
                 }
             }

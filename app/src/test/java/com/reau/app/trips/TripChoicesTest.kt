@@ -66,6 +66,10 @@ class TripChoicesTest {
             assertNull(store.homeTrip())
         }
         assertEquals(emptyList<Long>(), store.ids())
+        // One whose trip went by another way is let go of too.
+        store.choices.home = 12L
+        assertTrue(store.eraseAll())
+        assertFalse(store.choices.hasHome)
         files.turnOn().ride(60).turnOff()
         val third = store.ids().single()
         for (emptied in listOf(TripNote(), TripNote(text = "only a note"))) {
