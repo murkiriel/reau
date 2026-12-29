@@ -141,6 +141,19 @@ class TripHidingTest {
     }
 
     @Test
+    fun `a part that begins as the bike stops has that stop in its numbers, as it has it in its times`() {
+        val out = ride(0 to 0, 0 to 4_000)
+        val hiding = TripHiding(out.take(1), 500)
+        val edge = out.indexOf(hiding.of(out)!!.first)
+        // It stands for a minute and a half at the first place that is seen.
+        val points = out.take(edge) + out[edge].copy(kind = TripKind.STOP) + out.drop(edge).map { it.copy(tMs = it.tMs + 90_000) }
+        val seen = hiding.of(points)!!
+        assertEquals(TripKind.STOP, seen.first.kind)
+        assertEquals(90_000, seen.totals.standingMs)
+        assertEquals("from the first moment seen to the last", seen.last.tMs - seen.first.tMs, seen.totals.totalMs)
+    }
+
+    @Test
     fun `of more parts than one the numbers are added up`() {
         val points = ride(0 to 0, 0 to 4_000, 3_000 to 4_000, 3_000 to 0, -5_000 to 0, -5_000 to -6_000).mapIndexed { i, p -> if (i < 300) p.copy(speedCms = 2_000) else if (i > 700) p.copy(altitudeHalfM = null) else p }
         val seen = seen(points, 500)!!

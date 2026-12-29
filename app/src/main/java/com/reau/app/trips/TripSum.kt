@@ -73,8 +73,8 @@ internal data class TripTotals(
     }
 }
 
-/** Adds up a trip point by point, the same way while it is recorded and when its file is read again. */
-internal class TripSum {
+/** Adds up a trip point by point, the same way while it is recorded and when its file is read again; with [begun], a part of one that had begun before it, whose first point may be a stop. */
+internal class TripSum(private val begun: Boolean = false) {
     /** The last point added, or null while there is none. */
     var last: TripPoint? = null
         private set
@@ -101,7 +101,7 @@ internal class TripSum {
 
     /** A trip begins with a movement, its time does not go back, and after a stop there is no other. */
     private fun follows(from: TripPoint?, to: TripPoint): Boolean = when (from) {
-        null -> to.kind != TripKind.STOP
+        null -> begun || to.kind != TripKind.STOP
         else -> to.tMs >= from.tMs && !(to.kind == TripKind.STOP && from.kind == TripKind.STOP)
     }
 

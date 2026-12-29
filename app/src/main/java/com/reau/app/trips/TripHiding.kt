@@ -57,7 +57,7 @@ internal class TripHiding(ends: List<TripPoint>, private val meters: Int) {
     private fun middle(at: Double, side: Double) = (floor(at / side) + 0.5) * side
 
     private fun totalsOf(parts: List<List<TripPoint>>): TripTotals {
-        val each = parts.map { part -> TripSum().apply { part.forEach(::add) }.totals }
+        val each = parts.map { part -> TripSum(begun = true).apply { part.forEach(::add) }.totals }
         return TripTotals(
             each.sumOf { it.meters }, each.sumOf { it.movingMeters }, each.sumOf { it.movingMs }, each.sumOf { it.standingMs }, each.sumOf { it.lostMs },
             each.maxOfOrNull { it.topCms } ?: 0, each.mapNotNull { it.climbM }.takeIf { it.isNotEmpty() }?.sum(),
