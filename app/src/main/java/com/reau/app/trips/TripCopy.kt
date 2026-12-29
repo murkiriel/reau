@@ -22,11 +22,13 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         ZipOutputStream(out).use { zip ->
             for (trip in trips) {
                 goOn()
+                // Before its trip, so that a copy that ends in the middle has no trip whose name is lacking.
+                if (!trip.note.isEmpty) {
+                    zip.putNextEntry(ZipEntry("${trip.id}$NOTE"))
+                    zip.write(trip.note.content().toByteArray())
+                }
                 zip.putNextEntry(ZipEntry("${trip.id}$TRIP"))
                 store.fileOf(trip.id).inputStream().use { it.copyTo(zip) }
-                if (trip.note.isEmpty) continue
-                zip.putNextEntry(ZipEntry("${trip.id}$NOTE"))
-                zip.write(trip.note.content().toByteArray())
             }
         }
         return trips.size
@@ -34,10 +36,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
 
     /** Keeps the trips of [from] that are not here yet, with their names and notes. One copy at a time, or two could be at the same file. */
     fun read(from: InputStream): TripsBack = synchronized(one) {
-        val added = HashSet<Long>()
-        val notes = HashMap<Long, TripNote>()
-        var had = 0
-        var lacking = false
+        val got = Bringing()
         val whole = runCatching {
             val zip = ZipInputStream(from)
             for (entry in generateSequence { zip.nextEntry }) {
@@ -46,32 +45,63 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                 val id = name.substringBefore('.').toLongOrNull()?.takeIf { it in STARTS }
                 when {
                     id == null -> Unit
-                    name == "$id$NOTE" -> notes[id] = TripNote.read(zip.all(TripNote.BYTES_KEPT).decodeToString())
-                    name != "$id$TRIP" || id in added -> Unit
-                    store.fileOf(id).exists() -> had++
-                    keep(id, zip.all(MOST_TRIP)) -> added += id
-                    else -> lacking = true
+                    name == "$id$NOTE" -> got.take(id, TripNote.read(zip.all(TripNote.BYTES_KEPT).decodeToString()))
+                    name == "$id$TRIP" -> got.take(id) { zip.all(MOST_TRIP) }
                 }
             }
         }.isSuccess
-        for ((id, note) in notes) if (id in added) store.notes.write(id, note)
-        TripsBack(added.size, had, lacking || !whole)
+        TripsBack(got.added.size, got.had, got.lacking || !whole)
     }
 
-    /** Keeps the trip whose file has these [bytes]; false when it is none, or one that a later version wrote. The numbers at its top are not believed. */
-    private fun keep(id: Long, bytes: ByteArray): Boolean {
+    /** What came of the copy until now. */
+    private inner class Bringing {
+        val added = HashSet<Long>()
+        var had = 0
+            private set
+        var lacking = false
+            private set
+
+        /** The notes whose trips have not come yet. */
+        private val early = HashMap<Long, TripNote>()
+
+        fun take(id: Long, note: TripNote) {
+            if (id !in added && note.fits) early[id] = note else if (!store.notes.write(id, note)) lacking = true
+        }
+
+        fun take(id: Long, bytes: () -> ByteArray) {
+            val note = early.remove(id)
+            when {
+                id in added -> Unit
+                store.fileOf(id).exists() -> had++
+                keep(id, bytes(), note) -> added += id
+                else -> lacking = true
+            }
+        }
+    }
+
+    /** Keeps the trip whose file has these [bytes], with its [note]; false when it is none, or one that a later version wrote, or cannot be kept. The numbers at its top are not believed. */
+    private fun keep(id: Long, bytes: ByteArray, note: TripNote?): Boolean {
         val records = (bytes.size - TripFormat.HEADER_BYTES) / TripFormat.RECORD_BYTES
         if (records <= 0 || TripFormat.isNewer(bytes)) return false
         val reading = TripReading(id, TripFormat.header(bytes)?.startOffsetMin, keepPoints = false)
         for (i in 0 until records) TripFormat.record(bytes, TripFormat.HEADER_BYTES + i * TripFormat.RECORD_BYTES)?.let(reading::add)
         val trip = reading.entry(store.offsetMin)
-        val covered = records * TripFormat.RECORD_BYTES
-        val file = store.fileOf(id)
+        return trip.totals.meters >= TripRules.LEAST_TRIP_M && put(trip, bytes, records * TripFormat.RECORD_BYTES, note)
+    }
+
+    /**
+     * Writes the [trip], with the first [covered] bytes of the records in [bytes], and before it its [note]: REau may be ended between the two, and a note with no trip goes ([TripNotes]), while a trip that is here is given
+     * its name by no other copy.
+     */
+    private fun put(trip: TripEntry, bytes: ByteArray, covered: Int, note: TripNote?): Boolean {
+        val file = store.fileOf(trip.id)
         file.parentFile?.mkdirs()
-        return trip.totals.meters >= TripRules.LEAST_TRIP_M && file.writeWhole {
+        val done = (note == null || store.notes.write(trip.id, note, ahead = true)) && file.writeWhole {
             it.write(TripFormat.header(TripHeader(trip.startOffsetMin, trip.endOffsetMin, trip.totals, covered)))
             it.write(bytes, TripFormat.HEADER_BYTES, covered)
         }
+        if (!done) store.notes.erase(trip.id)
+        return done
     }
 
     companion object {

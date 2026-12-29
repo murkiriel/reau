@@ -136,14 +136,11 @@ class TripCopyTest {
     }
 
     @Test
-    fun `a name and a note longer than can be typed, as those of trips made one, come back whole, and none longer than any trip has`() {
+    fun `a name and a note longer than can be typed, as those of trips made one, come back whole`() {
         val good = bytesOf(store.ids().first())
         val long = TripNote("n".repeat(500), "t".repeat(5_000))
         assertEquals(Triple(1, 0, false), bring(zip("5.note" to long.content().toByteArray(), "5.trip" to good)))
         assertEquals(long, new.entries().single().note)
-        new.eraseAll()
-        bring(zip("5.note" to ("n".repeat(1_501)).toByteArray(), "5.trip" to good))
-        assertEquals(TripNote(), new.entries().single().note)
     }
 
     @Test
@@ -193,6 +190,56 @@ class TripCopyTest {
         assertTrue("nor is a copy made that nobody waits for", runCatching { TripCopy(store) { if (left-- == 0) throw IOException() }.write(ByteArrayOutputStream()) }.exceptionOrNull() is IOException)
     }
 
+    /** The ids of the trips that have a name or a note here, and are on the other phone without it. */
+    private fun unnamed(): List<Long> {
+        val there = TripStore(File(folder.root, "another phone/trips")) { 0 }.entries().associate { it.id to it.note }
+        return store.entries().filter { !it.note.isEmpty && there[it.id]?.isEmpty == true }.map { it.id }
+    }
+
+    @Test
+    fun `ended by the phone at any moment, no trip was brought without its name and its note, which no other copy would give it`() {
+        val copy = copy()
+        var seen = 0
+        TripCopy(new) {
+            assertEquals("before the entry ${seen++}", emptyList<Long>(), unnamed())
+        }.read(ByteArrayInputStream(copy)).run { assertEquals(3 to false, added to lacking) }
+        assertEquals("three trips and two notes", 5, seen)
+        for (size in 0..copy.size step 7) {
+            new.eraseAll()
+            bring(copy.copyOf(size))
+            assertEquals("the file ends after $size bytes", emptyList<Long>(), unnamed())
+        }
+    }
+
+    @Test
+    fun `one whose name cannot be written waits for the next time, and leaves no name behind when it cannot be itself`() {
+        val (last, middle, first) = store.ids()
+        val copy = copy()
+        for (name in listOf("$first.note.new", "$first.trip.new")) {
+            val stuck = File(folder.root, "another phone/trips/$name").apply { mkdirs() }
+            File(stuck, "inside").writeText("x")
+            assertEquals(name, Triple(2, 0, true), bring(copy))
+            stuck.deleteRecursively()
+            assertEquals(name, setOf("$last.note", "$last.trip", "$middle.trip"), brought.keys)
+            assertEquals("and then it comes with it", Triple(1, 2, false), bring(copy))
+            assertEquals(trips, brought)
+            new.eraseAll()
+        }
+    }
+
+    @Test
+    fun `its name may come before it or after it, and one longer than any trip has is said to be lacking`() {
+        val good = bytesOf(store.ids().first())
+        val named = "Ida\nsol".toByteArray()
+        assertEquals(Triple(2, 0, false), bring(zip("5.trip" to good, "5.note" to named, "6.note" to named, "9.note" to named, "6.trip" to good)))
+        assertEquals(listOf(TripNote("Ida", "sol"), TripNote("Ida", "sol")), new.entries().map { it.note })
+        assertEquals(setOf("5.trip", "5.note", "6.trip", "6.note"), brought.keys)
+        new.eraseAll()
+        val long = "n".repeat(1_501).toByteArray()
+        assertEquals(Triple(2, 0, true), bring(zip("5.note" to long, "5.trip" to good, "6.trip" to good, "6.note" to long)))
+        assertEquals("the trip is worth more than its name", setOf("5.trip", "6.trip"), brought.keys)
+    }
+
     @Test(timeout = 20_000)
     fun `a file made to fill the phone or its memory is left at once`() {
         val good = bytesOf(store.ids().first())
@@ -234,6 +281,6 @@ class TripCopyTest {
     fun `the zip has the trips and nothing else, each as its own file is`() {
         val names = ZipInputStream(ByteArrayInputStream(copy())).use { zip -> generateSequence { zip.nextEntry }.map { it.name }.toList() }
         val (last, middle, first) = store.ids()
-        assertEquals(listOf("$last.trip", "$last.note", "$middle.trip", "$first.trip", "$first.note"), names)
+        assertEquals(listOf("$last.note", "$last.trip", "$middle.trip", "$first.note", "$first.trip"), names)
     }
 }
