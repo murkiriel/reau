@@ -130,7 +130,7 @@ private fun rememberSheet(seen: TripMade?, numbers: TripNumbers, speeds: Boolean
     val picture = rememberMade(sent, numbers, speeds, locale) {
         TripPicture(TripPainter.picture(context, TripCard(shape, words, numbers, locale)), words.said, TripSent.fileName(listOf(sent.day), "png"))
     }
-    val story = TripFilmStory(sent, shape, words, numbers, locale)
+    val story = TripFilmStory(sent, shape, words, numbers, locale, stringResource(R.string.trip_altitude))
     return TripSheet(picture, TripFilm(context, story) { ProjectionService.projection.value.phase != Phase.STOPPED })
 }
 

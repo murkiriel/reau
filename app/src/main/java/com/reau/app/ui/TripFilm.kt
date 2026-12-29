@@ -20,24 +20,31 @@ import java.io.File
 import java.util.Locale
 
 /** What a video is made of: the same as the picture of what is seen of a trip ([sent]), drawn and written the same way. */
-internal class TripFilmStory(val sent: TripSent, val shape: TripShape, val words: TripCardWords, val numbers: TripNumbers, val locale: Locale)
+internal class TripFilmStory(
+    val sent: TripSent, val shape: TripShape, val words: TripCardWords, val numbers: TripNumbers, val locale: Locale,
+    /** The name of the altitude, which the video alone has: it is of a moment, and the picture is of the whole ride. */
+    val altitude: String,
+)
 
 /** How the rider looks at the paths: in three dimensions when [solid] was chosen, turned and tilted as [view] is. */
 internal class TripFilmWish(val solid: Boolean, val view: TripView)
 
 /**
  * The frames of a video, each a [TripCard]. On the way, every number is what it was where the bike is, added up as the page does ([TripSoFar]), so that they end in those of the whole ride. [time] writes a time, and [taller] how many times
- * as high the road is drawn.
+ * as high the road is drawn. After those of the picture comes how high the bike is, when the phone gave the altitude for most of what is seen; each part of it is
+ * smoothed on its own ([TripHeights.ofParts]).
  */
 internal class TripFilmFrames private constructor(
-    private val story: TripFilmStory, private val reel: TripReel, private val soFar: TripSoFar, val solid: TripFilmSolid?, private val time: (Long) -> String,
+    private val story: TripFilmStory, private val reel: TripReel, private val soFar: TripSoFar, private val heights: TripHeights?, val solid: TripFilmSolid?,
+    private val time: (Long) -> String,
 ) {
     fun card(frame: Int): TripCard {
         val at = reel.at(frame)
         val words = story.words
         val now = onTheWay(at)
         // At the end, the whole ride's, but for the times, written all along in the same words: those of the picture for less than a minute would come in at the last moment, and do not fit.
-        val figures = if (at.done) words.figures.mapIndexed { i, whole -> if (words.tags[i] in TIMES) now[i] else whole } else now
+        val ridden = if (at.done) words.figures.mapIndexed { i, whole -> if (words.tags[i] in TIMES) now[i] else whole } else now
+        val figures = if (heights == null) ridden else ridden + (story.numbers.heightAt(heights, at.tMs) to story.altitude)
         val ride = TripCardRide(at.tMs, at.place, at.known, at.done, solid, gone = frame / (TripReel.FRAMES - 1f))
         return TripCard(story.shape, TripCardWords(words.name, words.day, figures, words.marks, words.hidden), story.numbers, story.locale, HIGH, ride)
     }
@@ -71,18 +78,17 @@ internal class TripFilmFrames private constructor(
             val reel = TripReel.of(story.sent.seen, story.shape)
             val soFar = TripSoFar.of(story.sent.seen.parts)
             if (reel == null || soFar == null) return null
-            return TripFilmFrames(story, reel, soFar, if (wish.solid) solidOf(story, wish.view, taller) else null, time)
+            val heights = TripHeights.ofParts(story.sent.seen.parts)
+            val solid = heights?.takeIf { wish.solid }?.let { solidOf(story, it, wish.view, taller) }
+            return TripFilmFrames(story, reel, soFar, heights, solid, time)
         }
 
-        private fun solidOf(story: TripFilmStory, view: TripView, taller: (Int) -> String): TripFilmSolid? {
+        private fun solidOf(story: TripFilmStory, heights: TripHeights, view: TripView, taller: (Int) -> String): TripFilmSolid? {
             val parts = story.sent.seen.parts
-            val points = parts.flatten()
             // Tilted as the rider left it, and going around from one side to the other of how it was turned. How near and to which side it was does not matter: the video frames what there is to see.
             val still = if (view.isHome) view.copy(pitch = PITCH) else view
-            return TripHeights.of(points)?.let { heights ->
-                TripSolid.of(points, story.shape, heights, parts.drop(1).map { it.first().tMs }.toSet())?.let { solid ->
-                    TripFilmSolid(solid, heights, still, solid.taller.takeIf { it > 1 }?.let(taller))
-                }
+            return TripSolid.of(parts.flatten(), story.shape, heights, parts.drop(1).map { it.first().tMs }.toSet())?.let { solid ->
+                TripFilmSolid(solid, heights, still, solid.taller.takeIf { it > 1 }?.let(taller))
             }
         }
     }

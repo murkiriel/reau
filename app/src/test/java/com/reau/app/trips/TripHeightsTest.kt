@@ -119,4 +119,17 @@ class TripHeightsTest {
         assertEquals(150.0, heights.at(1_500_000).toDouble(), 1.0)
         assertEquals(240, heights.pieces(0, 43_200_000, 240).count { it != null })
     }
+
+    @Test
+    fun `in parts, each is smoothed on its own and nothing is known between two of them`() {
+        val points = route(0 to 0, 2_000 to 0, height = { if (it < 66) 100.0 else 500.0 })
+        val half = points.indexOfFirst { it.altitudeHalfM!! > 600 }
+        val parts = listOf(points.take(half - 3), points.drop(half + 3))
+        val cut = TripHeights.ofParts(parts)!!
+        assertEquals(100f, cut.at(parts[0].last().tMs), 0.01f)
+        assertEquals(500f, cut.at(parts[1].first().tMs), 0.01f)
+        assertTrue(cut.at((parts[0].last().tMs + parts[1].first().tMs) / 2).isNaN())
+        assertTrue("in one, they run into each other", TripHeights.of(parts.flatten())!!.at(parts[0].last().tMs) > 150f)
+        for (point in parts[0]) assertEquals(TripHeights.of(parts[0])!!.at(point.tMs), cut.at(point.tMs), 0f)
+    }
 }

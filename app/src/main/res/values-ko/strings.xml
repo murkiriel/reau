@@ -1112,6 +1112,7 @@
     <string name="trip_replay_lost">GPS 없음: %1$s</string>
     <string name="trip_replay_times">재생 속도</string>
     <string name="trip_pace">속도 그래프, 최고 %1$s</string>
+    <string name="trip_altitude">고도</string>
     <string name="trip_height_range">고도: 약 %1$s~%2$s</string>
     <string name="trip_view_flat_said">평면 그림</string>
     <string name="trip_view_solid_said">3D 그림</string>

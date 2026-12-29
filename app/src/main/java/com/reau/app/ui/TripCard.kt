@@ -117,9 +117,9 @@ internal class TripCard(
 
     /** The numbers, in rows that end at [bottom]; gives where the drawing over them ends. */
     private fun figures(brush: TripBrush, bottom: Float): Float {
-        val room = INSIDE / COLUMNS
         var y = bottom
-        for (row in words.figures.chunked(COLUMNS).asReversed()) {
+        for ((row, columns) in rows().asReversed()) {
+            val room = INSIDE / columns
             val names = row.map { (_, name) -> lines(brush, name, TripType.LABEL, room - GAP / 2) }
             val high = names.maxOf { it.size } * TripType.LABEL.size * LINE
             for ((column, figure) in row.withIndex()) {
@@ -130,6 +130,19 @@ internal class TripCard(
             y -= high + TripType.NUMBER.size * LINE + GAP
         }
         return y + GAP / 4
+    }
+
+    /**
+     * The numbers in rows, each with how many columns it has. The picture's are three to a row. A video's leave none alone in one: four are two and two, and seven three and then four, since of these the last four are
+     * short (speeds and heights) and a row less is more room for the drawing.
+     */
+    private fun rows(): List<Pair<List<Pair<String, String>>, Int>> {
+        val all = words.figures
+        return when {
+            ride != null && all.size == COLUMNS + 1 -> all.chunked(2).map { it to 2 }
+            ride != null && all.size == COLUMNS * 2 + 1 -> listOf(all.take(COLUMNS) to COLUMNS, all.drop(COLUMNS) to COLUMNS + 1)
+            else -> all.chunked(COLUMNS).map { it to COLUMNS }
+        }
     }
 
     /** The path, and under it its scale and what each mark is, between [top] and [bottom]. */

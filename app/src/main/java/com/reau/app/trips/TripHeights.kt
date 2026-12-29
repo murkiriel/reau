@@ -68,9 +68,15 @@ internal class TripHeights private constructor(
          * The altitudes of [points], or null when the phone gave none for most of the way: of the time that the bike moved, or went by a way that the GPS did not see, at least half has to have it. The points that the
          * numbers of the trip leave out are left out here too.
          */
-        fun of(points: List<TripPoint>): TripHeights? {
+        fun of(points: List<TripPoint>): TripHeights? = ofParts(listOf(points))
+
+        /** The same of a trip in [parts], with something between them that is not to be told: each is smoothed with its own altitudes alone, and nothing is known between two of them. */
+        fun ofParts(parts: List<List<TripPoint>>): TripHeights? {
             val read = TripAltitudes()
-            points.forEach(read::add)
+            for (part in parts) {
+                read.cut()
+                part.forEach(read::add)
+            }
             if (read.covered == 0L || read.covered * 2 < read.way) return null
             // One with nothing on either side draws no line, and says nothing of the way.
             val kept = read.times.indices.filter { read.joined(it - 1) || read.joined(it) }
@@ -116,7 +122,7 @@ private class TripAltitudes {
     var covered = 0L
         private set
 
-    private val sum = TripSum()
+    private var sum = TripSum()
     private var latest: TripPoint? = null
 
     /** The way was not seen since the latest altitude. */
@@ -128,6 +134,13 @@ private class TripAltitudes {
     /** Whether the altitude [i] is in the run that begins with [first], when all before it are. */
     fun sameRun(first: Int, i: Int): Boolean = i == first || joined(i - 1)
 
+    /** What comes next is another part of the trip, which may begin with a stop and follows nothing. */
+    fun cut() {
+        if (times.isEmpty()) return
+        sum = TripSum(begun = true)
+        latest = null
+    }
+
     fun add(point: TripPoint) {
         val before = sum.last
         if (!sum.add(point)) return
@@ -135,16 +148,23 @@ private class TripAltitudes {
         if (before != null && stretch != null && stretch != TripStretch.STANDING) way += TripStretch.wayMs(stretch, before, point)
         if (stretch == TripStretch.LOST) broken = true
         val altitude = point.altitudeHalfM ?: return
+        link(point, before, stretch)
+        times += point.tMs
+        metres += altitude / 2f
+        latest = point
+        broken = false
+    }
+
+    /** Whether the way from the latest altitude to the one of [point] has its altitude; [before] is the point before it, and [stretch] what there was between the two. */
+    private fun link(point: TripPoint, before: TripPoint?, stretch: TripStretch?) {
         val last = latest
         if (last != null) {
             val stood = last === before && stretch == TripStretch.STANDING
             val join = !broken && (stood || point.tMs - last.tMs <= TripRules.LOST_MS)
             links += join
             if (join && !stood) covered += point.tMs - last.tMs
+        } else if (times.isNotEmpty()) {
+            links += false
         }
-        times += point.tMs
-        metres += altitude / 2f
-        latest = point
-        broken = false
     }
 }

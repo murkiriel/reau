@@ -1096,6 +1096,7 @@
     <string name="trip_replay_lost">ไม่มี GPS: %1$s</string>
     <string name="trip_replay_times">ความเร็วในการเล่นซ้ำ</string>
     <string name="trip_pace">กราฟความเร็ว สูงสุด %1$s</string>
+    <string name="trip_altitude">ระดับความสูง</string>
     <string name="trip_height_range">ระดับความสูง: ประมาณ %1$s ถึง %2$s</string>
     <string name="trip_view_flat_said">ภาพวาดแบบแบน</string>
     <string name="trip_view_solid_said">ภาพวาด 3D</string>

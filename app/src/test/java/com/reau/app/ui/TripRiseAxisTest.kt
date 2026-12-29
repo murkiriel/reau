@@ -1,5 +1,7 @@
 package com.reau.app.ui
 
+import com.reau.app.trips.route
+import com.reau.app.trips.TripHeights
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,5 +43,15 @@ class TripRiseAxisTest {
         assertEquals("2,310 ft", imperial.aboutHeight(703.4f))
         for (tens in 0..1_500) assertEquals("%,d ft".format(Locale.US, tens * 10), imperial.aboutHeight(tens * 10 / 3.28084f))
         assertEquals("ft" to "m", imperial.heightUnit to metric.heightUnit)
+    }
+
+    @Test
+    fun `the height of a moment is said about, and a dash where it is not known`() {
+        val points = route(0 to 0, 2_000 to 0, height = { 123.0 }).mapIndexed { i, point -> if (i in 60..100) point.copy(altitudeHalfM = null) else point }
+        val heights = TripHeights.of(points)!!
+        val numbers = TripNumbers(false, Locale.US)
+        assertEquals("120 m", numbers.heightAt(heights, points[10].tMs))
+        assertEquals("–", numbers.heightAt(heights, points[80].tMs))
+        assertEquals("400 ft", TripNumbers(true, Locale.US).heightAt(heights, points[10].tMs))
     }
 }
