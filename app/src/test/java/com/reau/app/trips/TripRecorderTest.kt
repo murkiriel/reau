@@ -25,10 +25,10 @@ class TripRecorderTest {
     private fun files() = rig.dir.list().orEmpty().size
 
     @Test
-    fun `with no panel the GPS is on for five minutes and nothing goes to the disk`() {
+    fun `with no panel the GPS is on for eight minutes and nothing goes to the disk`() {
         rig.turnOn()
         assertTrue(rig.phone.gps)
-        rig.stand(300)
+        rig.stand(480)
         assertTrue(rig.phone.gps)
         rig.stand(10)
         assertFalse(rig.phone.gps)
@@ -79,14 +79,14 @@ class TripRecorderTest {
     }
 
     @Test
-    fun `the bike switched off lets go of the GPS after five minutes, and leaves the trip closed`() {
-        rig.turnOn().now(TripRig.DASH).ride(60).stand(10).now(TripRig.DASH_LOST).stand(290)
+    fun `the bike switched off lets go of the GPS after eight minutes, and leaves the trip closed`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).stand(10).now(TripRig.DASH_LOST).stand(470)
         assertTrue(rig.phone.gps)
         rig.stand(20)
         assertFalse(rig.phone.gps)
         assertEquals(TripMoment.WAITING, rig.moment)
         assertNull("it is not being recorded any more", rig.status.value.current)
-        rig.stand(900)
+        rig.stand(720)
         assertTrue("its pause is over", rig.store.isSettled(only().id))
         assertEquals(60_000, only().totals.totalMs)
     }
@@ -107,14 +107,14 @@ class TripRecorderTest {
     }
 
     @Test
-    fun `a Pod that is lost has the five minutes of the dash, and any sign of the rider brings the GPS back`() {
-        rig.turnOn(TripRig.POD).ride(60).now(TripRig.POD_LOST).stand(320)
+    fun `a Pod that is lost has the eight minutes of the dash, and any sign of the rider brings the GPS back`() {
+        rig.turnOn(TripRig.POD).ride(60).now(TripRig.POD_LOST).stand(500)
         assertFalse(rig.phone.gps)
         rig.phone.signMs = rig.clock.sinceStartMs()
         rig.stand(10)
         assertTrue(rig.phone.gps)
-        rig.stand(320)
-        assertFalse("for five minutes more", rig.phone.gps)
+        rig.stand(500)
+        assertFalse("for eight minutes more", rig.phone.gps)
     }
 
     @Test
@@ -132,7 +132,7 @@ class TripRecorderTest {
 
     @Test
     fun `with the dash gone and the bike parked, another vehicle is no part of the trip and does not hold the GPS`() {
-        rig.turnOn().now(TripRig.DASH).ride(60).stand(10).now(TripRig.DASH_LOST).stand(180)
+        rig.turnOn().now(TripRig.DASH).ride(60).stand(10).now(TripRig.DASH_LOST).stand(360)
         assertTrue(rig.phone.gps)
         rig.ride(100)
         assertTrue("it is still listened to for the bike, whose dash may come back", rig.phone.gps)
@@ -147,9 +147,9 @@ class TripRecorderTest {
     }
 
     @Test
-    fun `a stop of up to two minutes with the dash gone does not cut the trip`() {
-        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).ride(300).stand(118).ride(600).stand(20)
-        assertEquals(1_078_000, only().totals.totalMs)
+    fun `a stop of up to five minutes with the dash gone does not cut the trip`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).ride(300).stand(298).ride(600).stand(20)
+        assertEquals(1_258_000, only().totals.totalMs)
         assertEquals(TripMoment.STANDING, rig.moment)
         assertTrue(rig.phone.gps)
     }
@@ -157,20 +157,20 @@ class TripRecorderTest {
     @Test
     fun `after a longer one the way waits in the memory for the dash, and is in the trip when it comes back`() {
         // It leaves between two looks at the phone, which are ten seconds apart.
-        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).stand(125).ride(40)
+        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).stand(305).ride(40)
         assertEquals(60_000, only().totals.totalMs)
         assertEquals(TripMoment.WAITING, rig.moment)
         rig.now(TripRig.DASH).ride(60).turnOff()
-        assertEquals(284_000, only().totals.totalMs)
-        assertEquals(125_000, only().totals.standingMs)
+        assertEquals(464_000, only().totals.totalMs)
+        assertEquals(305_000, only().totals.standingMs)
     }
 
     @Test
     fun `what moved and stopped long before the dash came back was something else`() {
-        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).stand(150).ride(40).stand(130)
+        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).stand(330).ride(40).stand(130)
         rig.now(TripRig.DASH).ride(60).turnOff()
         assertEquals("the 615 m made meanwhile are of a way that is not known", 123_000.0, only().totals.lostMs.toDouble(), 10.0)
-        assertEquals(320_000, only().totals.run { standingMs + lostMs })
+        assertEquals(500_000, only().totals.run { standingMs + lostMs })
         assertEquals(119_000, only().totals.movingMs)
     }
 
@@ -201,16 +201,16 @@ class TripRecorderTest {
 
     @Test
     fun `a Pod that is lost is like the dash, and one on its clock says nothing`() {
-        rig.turnOn(TripRig.POD).ride(60).now(TripRig.POD_LOST).stand(180).ride(40)
+        rig.turnOn(TripRig.POD).ride(60).now(TripRig.POD_LOST).stand(310).ride(40)
         assertEquals(60_000, only().totals.totalMs)
         rig.now(TripRig.POD).ride(10).stand(20)
-        assertEquals(290_000, only().totals.totalMs)
+        assertEquals(420_000, only().totals.totalMs)
         // On its clock it may be a ride with no route: however long the stop, what leaves is written.
         rig.now(TripRig.POD_ON_CLOCK).stand(600).ride(10).stand(600)
-        // A new route is a sign of the rider and has the Pod looked for: the two minutes begin only there.
+        // A new route is a sign of the rider and has the Pod looked for: the five minutes begin only there.
         rig.phone.signMs = rig.clock.sinceStartMs()
-        rig.now(TripRig.POD_LOST).stand(100).ride(60).turnOff()
-        assertEquals(1_679_000, only().totals.totalMs)
+        rig.now(TripRig.POD_LOST).stand(280).ride(60).turnOff()
+        assertEquals(1_989_000, only().totals.totalMs)
     }
 
     @Test
@@ -394,7 +394,7 @@ class TripRecorderTest {
 
     @Test
     fun `readings with too much error hold nothing on once the panel is gone`() {
-        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).ride(290, errorM = 60f)
+        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).ride(470, errorM = 60f)
         assertTrue(rig.phone.gps)
         rig.ride(20, errorM = 60f)
         assertFalse(rig.phone.gps)
@@ -521,7 +521,7 @@ class TripRecorderTest {
 
     @Test
     fun `the log says when the GPS is on and off and why nothing is recorded, once each`() {
-        rig.turnOn().now(TripRig.DASH).ride(60).stand(60).now(TripRig.DASH_LOST).stand(400).now(TripRig.DASH).stand(100).turnOff()
+        rig.turnOn().now(TripRig.DASH).ride(60).stand(60).now(TripRig.DASH_LOST).stand(500).now(TripRig.DASH).stand(100).turnOff()
         assertEquals(listOf("the GPS is on", "the GPS is off", "the GPS is on", "the GPS is off"), rig.log)
     }
 }

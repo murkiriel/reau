@@ -59,7 +59,7 @@ internal class TripBoundary(private val book: TripBook) {
      * unless it went on until just now: a bike that left before its panel was back did, and whatever the rider took with the bike parked was over long before.
      */
     fun connected(nowMs: Long) {
-        if (!open && (bikeMs == null || early.any { nowMs - it.fix.atMs <= TripRules.ALONE_MS })) early.forEach(::write)
+        if (!open && (bikeMs == null || early.any { nowMs - it.fix.atMs <= TripRules.BACK_MS })) early.forEach(::write)
         early.clear()
         open = true
         bikeMs = nowMs

@@ -122,30 +122,30 @@ class TripBoundaryTest {
     }
 
     @Test
-    fun `with the panel gone what moves is the bike, until it has stood for more than two minutes`() {
+    fun `with the panel gone what moves is the bike, until it has stood for more than five minutes`() {
         connected(10)
         for (second in 11..400) {
             gone(second * 1000L)
             move(second)
         }
-        gone(520_000)
-        assertTrue("a long light", boundary.open)
-        move(520)
+        gone(700_000)
+        assertTrue("a quick stop", boundary.open)
+        move(700)
         assertEquals(listOf(11L to 391), begun())
-        gone(640_001)
+        gone(1_000_001)
         assertFalse(boundary.open)
-        move(641, 642)
+        move(1_001, 1_002)
         assertEquals("nobody knows what it is", listOf(11L to 391), begun())
     }
 
     @Test
-    fun `the two minutes begin when the panel goes, if the bike stood before that`() {
+    fun `the five minutes begin when the panel goes, if the bike stood before that`() {
         move(1)
         connected(1)
         for (second in 2..900) connected(second)
-        gone(1_020_000)
+        gone(1_200_000)
         assertTrue(boundary.open)
-        gone(1_020_001)
+        gone(1_200_001)
         assertFalse(boundary.open)
     }
 
@@ -155,15 +155,15 @@ class TripBoundaryTest {
             val book = ListBook()
             val boundary = TripBoundary(book).apply { connected(1_000) }
             boundary.take(listOf(mark(1)))
-            boundary.gone(300_000)
-            boundary.take(listOf(mark(300), mark(301), mark(302), mark(303, TripKind.STOP)))
-            boundary.connected(303_000 + late)
+            boundary.gone(305_000)
+            boundary.take(listOf(mark(305), mark(306), mark(307), mark(308, TripKind.STOP)))
+            boundary.connected(308_000 + late)
             assertEquals("$late", points, book.begun.single().points.size)
-            boundary.take(listOf(mark(425)))
+            boundary.take(listOf(mark(430)))
             assertEquals("and the trip goes on", points + 1, book.begun.single().points.size)
-            boundary.gone(546_000)
-            boundary.take(listOf(mark(546)))
-            boundary.connected(547_000)
+            boundary.gone(731_000)
+            boundary.take(listOf(mark(731)))
+            boundary.connected(732_000)
             assertEquals("with nothing left of before", points + 2, book.begun.single().points.size)
         }
     }
@@ -172,7 +172,7 @@ class TripBoundaryTest {
     fun `it waits for five minutes at most, and the panel gone before it ever came changes nothing`() {
         connected(0)
         move(1)
-        gone(200_000)
+        gone(310_000)
         move(*(200..600).toList().toIntArray())
         connected(600)
         assertEquals("from 300 on", listOf(1L to 302), begun())

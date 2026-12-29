@@ -1033,7 +1033,7 @@
     <string name="trips_switch">Grabar los trayectos</string>
     <string name="trips_switch_sub">Recorrido, tiempo y velocidad, solo en este teléfono</string>
     <string name="trips_switch_sub_off">Apagado: no se graba nada nuevo. Los ya guardados siguen aquí</string>
-    <string name="trips_switch_info">Desde que se conecta el tablero o el Pod, REau guarda por dónde vas, las horas y la velocidad, con el GPS del teléfono, lo que puede gastar más batería. Si se cae la conexión, graba hasta una parada de más de 2 minutos; con el Pod en su reloj (sin ruta), mientras REau esté encendido, aunque te vayas en otro vehículo. Todo queda en este teléfono hasta que borres los trayectos, desinstales REau o cambies de teléfono, y solo sale si compartes o guardas alguno: nada va a internet, al registro ni a la copia de seguridad de Android.</string>
+    <string name="trips_switch_info">Desde que se conecta el tablero o el Pod, REau guarda por dónde vas, las horas y la velocidad, con el GPS del teléfono, lo que puede gastar más batería. Si se cae la conexión, graba hasta una parada de más de 5 minutos; con el Pod en su reloj (sin ruta), mientras REau esté encendido, aunque te vayas en otro vehículo. Todo queda en este teléfono hasta que borres los trayectos, desinstales REau o cambies de teléfono, y solo sale si compartes o guardas alguno: nada va a internet, al registro ni a la copia de seguridad de Android.</string>
     <string name="trips_state_off">Empieza cuando enciendas REau y la moto se mueva</string>
     <string name="trips_state_waiting">Esperando a que se conecte el tablero</string>
     <string name="trips_state_waiting_pod">Esperando a que se conecte el Pod</string>
