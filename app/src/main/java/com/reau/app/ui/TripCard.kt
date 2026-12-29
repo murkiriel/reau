@@ -60,7 +60,11 @@ internal class TripCardRide(
 )
 
 /** What is written on a [TripCard], in the language and the units of the screen. [figures] are numbers with their names under them; [hidden] says that the two ends are not there, and is null when they are. */
-internal class TripCardWords(val name: String, val day: String, val figures: List<Pair<String, String>>, val marks: Marks, val hidden: String?) {
+internal class TripCardWords(
+    val name: String, val day: String, val figures: List<Pair<String, String>>, val marks: Marks, val hidden: String?,
+    /** Which number each of the [figures] is, by [TripFigure.tag]: the video says each as it was on the way. */
+    val tags: List<String> = emptyList(),
+) {
     /** All of it in one text, for who does not see the picture. */
     val said: String get() = (listOf(name, day) + figures.map { (number, name) -> "$name $number" } + listOfNotNull(hidden)).joinToString()
 
@@ -115,15 +119,12 @@ internal class TripCard(
     private fun figures(brush: TripBrush, bottom: Float): Float {
         val room = INSIDE / COLUMNS
         var y = bottom
-        // On the way of a video only the first ones are there; the room of the others is kept, so that the drawing does not move when they come.
-        val shown = if (ride?.done == false) ON_THE_WAY else words.figures.size
-        for ((above, row) in words.figures.chunked(COLUMNS).withIndex().reversed()) {
+        for (row in words.figures.chunked(COLUMNS).asReversed()) {
             val names = row.map { (_, name) -> lines(brush, name, TripType.LABEL, room - GAP / 2) }
             val high = names.maxOf { it.size } * TripType.LABEL.size * LINE
             for ((column, figure) in row.withIndex()) {
-                if (above * COLUMNS + column >= shown) continue
                 val x = MARGIN + column * room
-                brush.text(lines(brush, figure.first, TripType.NUMBER, room - GAP / 2, most = 1).first(), x, y - high - GAP / 4, TripType.NUMBER)
+                brush.text(lines(brush, figure.first, TripType.NUMBER, room - GAP / 4, most = 1).first(), x, y - high - GAP / 4, TripType.NUMBER)
                 for ((i, line) in names[column].withIndex()) brush.text(line, x, y - high + (i + 1) * TripType.LABEL.size * LINE - GAP / 4, TripType.LABEL)
             }
             y -= high + TripType.NUMBER.size * LINE + GAP
@@ -268,7 +269,6 @@ internal class TripCard(
         private const val LEGEND = INSIDE - INSET * 2
         private const val GAP = 40f
         private const val COLUMNS = 3
-        private const val ON_THE_WAY = 2
 
         /** From the line that letters stand on to their top, and from one line to the next, as parts of their size. */
         private const val RISE = 0.75f

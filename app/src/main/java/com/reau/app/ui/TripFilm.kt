@@ -8,8 +8,10 @@ import com.reau.app.R
 import com.reau.app.trips.TripEncoder
 import com.reau.app.trips.TripHeights
 import com.reau.app.trips.TripReel
+import com.reau.app.trips.TripReelMoment
 import com.reau.app.trips.TripSent
 import com.reau.app.trips.TripShape
+import com.reau.app.trips.TripSoFar
 import com.reau.app.trips.TripSolid
 import com.reau.app.trips.TripVideoMaker
 import com.reau.app.trips.TripView
@@ -24,29 +26,37 @@ internal class TripFilmStory(val sent: TripSent, val shape: TripShape, val words
 internal class TripFilmWish(val solid: Boolean, val view: TripView)
 
 /**
- * The frames of a video, each a [TripCard]. On the way, there are the distance and the time, which grow with the bike; the other numbers, which are of the whole ride, come at the end. [time] writes a time, and [taller] how many times
+ * The frames of a video, each a [TripCard]. On the way, every number is what it was where the bike is, added up as the page does ([TripSoFar]), so that they end in those of the whole ride. [time] writes a time, and [taller] how many times
  * as high the road is drawn.
  */
 internal class TripFilmFrames private constructor(
-    private val story: TripFilmStory, private val reel: TripReel, val solid: TripFilmSolid?, private val time: (Long) -> String,
+    private val story: TripFilmStory, private val reel: TripReel, private val soFar: TripSoFar, val solid: TripFilmSolid?, private val time: (Long) -> String,
 ) {
     fun card(frame: Int): TripCard {
         val at = reel.at(frame)
         val words = story.words
-        // The first two numbers of a picture are the distance and the total time ([tripFigures]); the others are not painted on the way ([TripCard]).
-        val figures = if (at.done) words.figures else words.figures.mapIndexed { i, (_, name) ->
-            val number = when (i) {
-                0 -> story.numbers.distance(at.meters.toLong())
-                1 -> time(at.elapsedMs.toLong())
-                else -> ""
-            }
-            number to name
-        }
+        val figures = if (at.done) words.figures else onTheWay(at)
         val ride = TripCardRide(at.tMs, at.place, at.known, at.done, solid, gone = frame / (TripReel.FRAMES - 1f))
         return TripCard(story.shape, TripCardWords(words.name, words.day, figures, words.marks, words.hidden), story.numbers, story.locale, HIGH, ride)
     }
 
+    /** The numbers as they were at this moment, each under its name; one that there is nothing of yet (no speed seen) is a dash. */
+    private fun onTheWay(at: TripReelMoment): List<Pair<String, String>> {
+        val now = tripFigures(soFar.at(at.tMs), story.numbers).associateBy { it.tag }
+        return story.words.tags.zip(story.words.figures) { tag, (_, name) ->
+            val number = when (tag) {
+                // Where the bike is between two points, as the drawing has it.
+                "trip_distance" -> story.numbers.distance(at.meters.toLong())
+                "trip_total_time" -> time(at.elapsedMs.toLong())
+                else -> now[tag]?.let { it.text ?: time((it.ms ?: 0).toLong()) }
+            }
+            (number ?: NOT_YET) to name
+        }
+    }
+
     companion object {
+        private const val NOT_YET = "–"
+
         /** The card of a video is as wide as the picture's, and as high as a standing screen's. */
         const val HIGH = TripCard.WIDE * TripEncoder.HIGH / TripEncoder.WIDE
 
@@ -55,8 +65,10 @@ internal class TripFilmFrames private constructor(
 
         /** The frames of [story] as [wish] has them; flat when the trip has not the altitudes for more. Null when there is no ride to see. */
         fun of(story: TripFilmStory, wish: TripFilmWish, time: (Long) -> String, taller: (Int) -> String): TripFilmFrames? {
-            val reel = TripReel.of(story.sent.seen, story.shape) ?: return null
-            return TripFilmFrames(story, reel, if (wish.solid) solidOf(story, wish.view, taller) else null, time)
+            val reel = TripReel.of(story.sent.seen, story.shape)
+            val soFar = TripSoFar.of(story.sent.seen.parts)
+            if (reel == null || soFar == null) return null
+            return TripFilmFrames(story, reel, soFar, if (wish.solid) solidOf(story, wish.view, taller) else null, time)
         }
 
         private fun solidOf(story: TripFilmStory, view: TripView, taller: (Int) -> String): TripFilmSolid? {

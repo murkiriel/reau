@@ -21,7 +21,8 @@ internal class TripReel private constructor(private val legs: List<ReelLeg>, pri
             val last = legs.last().leg
             return TripReelMoment(last.to, last.there, known = true, totals.meters, totals.totalMs, done = true)
         }
-        val x = whole * max(0, frame) / RIDE_FRAMES
+        // The last frame of the ride is at the very end of it, so that no number jumps when the whole is shown.
+        val x = whole * max(0, frame) / (RIDE_FRAMES - 1)
         val found = legs.binarySearchBy(x) { it.start }
         val cut = legs[if (found < 0) max(0, -found - 2) else found]
         val leg = cut.leg
@@ -57,7 +58,7 @@ internal class TripReel private constructor(private val legs: List<ReelLeg>, pri
             var meters = 0
             var ms = 0
             for (part in seen.parts) {
-                val replay = TripReplay.of(part, shape) ?: continue
+                val replay = TripReplay.of(part, shape, begun = true) ?: continue
                 for (leg in replay.legs) legs += ReelLeg(leg, meters, ms + leg.from - replay.startMs)
                 meters += replay.legs.last().meters.last
                 ms += replay.endMs - replay.startMs

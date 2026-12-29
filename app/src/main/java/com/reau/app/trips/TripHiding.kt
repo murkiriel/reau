@@ -56,13 +56,7 @@ internal class TripHiding(ends: List<TripPoint>, private val meters: Int) {
 
     private fun middle(at: Double, side: Double) = (floor(at / side) + 0.5) * side
 
-    private fun totalsOf(parts: List<List<TripPoint>>): TripTotals {
-        val each = parts.map { part -> TripSum(begun = true).apply { part.forEach(::add) }.totals }
-        return TripTotals(
-            each.sumOf { it.meters }, each.sumOf { it.movingMeters }, each.sumOf { it.movingMs }, each.sumOf { it.standingMs }, each.sumOf { it.lostMs },
-            each.maxOfOrNull { it.topCms } ?: 0, each.mapNotNull { it.climbM }.takeIf { it.isNotEmpty() }?.sum(),
-        )
-    }
+    private fun totalsOf(parts: List<List<TripPoint>>): TripTotals = together(parts.map { part -> TripSum(begun = true).apply { part.forEach(::add) }.totals })
 
     /** All that is less than [radius] metres from a place is hidden. The Earth is flat over so little. */
     private data class Circle(val lat: Double, val lon: Double, val eastM: Double, val radius: Double) {

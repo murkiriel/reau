@@ -74,6 +74,18 @@ class TripReelTest {
     }
 
     @Test
+    fun `a part that begins with a stop has its time, and the last frame of the ride is at its end`() {
+        val points = route(0 to 0, 9_000 to 0)
+        val stop = points[0].copy(kind = TripKind.STOP, speedCms = 0)
+        val later = points.drop(1).map { it.copy(tMs = it.tMs + 600_000) }
+        val seen = TripSeen(listOf(listOf(stop) + later), TripSum(begun = true).apply { (listOf(stop) + later).forEach(::add) }.totals)
+        val reel = TripReel.of(seen, TripShape.ofParts(seen.parts)!!)!!
+        val near = reel.at(TripReel.RIDE_FRAMES - 1)
+        assertEquals(seen.totals.totalMs, near.elapsedMs)
+        assertEquals(seen.totals.meters, near.meters)
+    }
+
+    @Test
     fun `no frame is near what is hidden, also when the trip goes by home in the middle of it`() {
         val trip = route(0 to 0, 0 to 6_000, 6_000 to 6_000, 6_000 to 0, 0 to 0, -6_000 to 0, -6_000 to -6_000)
         for (meters in listOf(500, 1_000, 2_000)) {
