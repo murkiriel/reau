@@ -120,6 +120,14 @@ class TripPickedTest {
     }
 
     @Test
+    fun `only the accents of the Latin letters do not count, a mark in Hindi or in Thai makes another word`() {
+        fun found(name: String, words: String) = pick(TripSpan.ALL, words = words, of = listOf(trip("2026-12-28", name))).trips.size
+        assertEquals("a bridge, and not a moment", 1 to 0, found("पुल तक", "पुल") to found("पुल तक", "पल"))
+        assertEquals("a home, and not something that opens", 1 to 0, found("กลับบ้าน", "บ้าน") to found("กลับบ้าน", "บาน"))
+        assertEquals("a letter in one sign or in two is the same", 1, found("\u0938\u092B\u093C\u0930", "\u0938\u095E\u0930"))
+    }
+
+    @Test
     fun `its text has none of the words`() {
         assertEquals("TripWish MONTH", TripWish(TripSpan.MONTH, 20_000, "casa").toString())
         assertTrue(pick(TripSpan.ALL).toString().startsWith("com.reau.app.trips.TripPicked@"))

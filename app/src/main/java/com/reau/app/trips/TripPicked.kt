@@ -21,7 +21,9 @@ internal data class TripWish(val span: TripSpan = TripSpan.ALL, val day: Long? =
 internal class TripPicked(val trips: List<TripEntry>, val days: LongRange, val before: Long?, val after: Long?) {
     companion object {
         private val ALWAYS = Long.MIN_VALUE..Long.MAX_VALUE
-        private val MARKS = Regex("\\p{Mn}+")
+
+        /** The accents of the Latin letters alone: in Hindi and in Thai such a mark is a vowel or a tone, and another one is another word. */
+        private val ACCENTS = Regex("[\u0300-\u036F]+")
         private val BLANKS = Regex("\\s+")
 
         /** What [all] the trips have for [wish]. A period with no such trip is never shown while another has some: the nearest one before it is, or else the nearest after it. */
@@ -54,6 +56,6 @@ internal class TripPicked(val trips: List<TripEntry>, val days: LongRange, val b
         }
 
         /** [text] with its capitals and its accents gone, so that "sao joao" finds "São João". */
-        private fun plain(text: String) = Normalizer.normalize(text, Normalizer.Form.NFD).replace(MARKS, "").lowercase(Locale.ROOT).trim()
+        private fun plain(text: String) = Normalizer.normalize(text, Normalizer.Form.NFD).replace(ACCENTS, "").lowercase(Locale.ROOT).trim()
     }
 }
