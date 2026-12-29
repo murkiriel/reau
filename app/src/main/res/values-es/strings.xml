@@ -1152,6 +1152,8 @@
     <string name="trip_solid_drawing">3D drawing: %1$s, %2$s</string>
     <string name="trip_solid_taller">Height increased %1$d×</string>
     <string name="trip_no_height">No altitude</string>
+    <string name="trip_home">Show on home screen</string>
+    <string name="trip_home_sub">One trip at a time</string>
     <string name="trip_few_points">Este trayecto tiene pocos puntos para dibujarlo</string>
     <string name="trip_damaged">No se pudo leer una parte de este trayecto</string>
     <string name="trip_cut">Cortar en dos</string>

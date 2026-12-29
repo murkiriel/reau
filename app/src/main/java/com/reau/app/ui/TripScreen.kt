@@ -23,6 +23,7 @@ import com.reau.app.trips.TripLog
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripWatch
+import com.reau.app.trips.chooseHome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -55,6 +56,7 @@ internal fun TripScreen(
     val unnamed = stringResource(R.string.trip_naming_failed)
     val edit = editor(changer, status.held, onOpen)
     val beside = remember(trip, trips, status.held) { TripEditor.beside(trip, trips, status.held) }
+    val onHome by produceState(false, trip.id, status.changes) { value = withContext(Dispatchers.IO) { store.choices.home == trip.id } }
     var part by remember { mutableStateOf<LogFiles.Spot?>(null) }
     var sharing by rememberSaveable(trip.id) { mutableStateOf(false) }
     val spot = part
@@ -65,12 +67,16 @@ internal fun TripScreen(
     } else {
         BackHandler(onBack = onBack)
         TripPage(
-            TripUi(trip, path, today, numbers, current, log, held, beside),
+            TripUi(trip, path, today, numbers, current, log, held, beside, onHome),
             TripActions(
                 onBack, onErase, onOpenLog = { part = it }, onNote = { note -> changer.change(unnamed) { it.notes.write(trip.id, note) } },
                 onShare = { sharing = true }, onEdit = edit,
             ),
             scroll, player, snackbar, viewer,
+            TripHomeActions(
+                onChoose = { on -> changer.change(unnamed) { if (on) it.chooseHome(trip.id) else it.choices.drop(trip.id).let { true } } },
+                onNamed = { note -> changer.change(unnamed) { it.notes.write(trip.id, note) && (note.name.isEmpty() || it.chooseHome(trip.id)) } },
+            ),
         )
     }
 }

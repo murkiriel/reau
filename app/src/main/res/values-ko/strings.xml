@@ -1116,6 +1116,8 @@
     <string name="trip_solid_drawing">3D drawing: %1$s, %2$s</string>
     <string name="trip_solid_taller">Height increased %1$d×</string>
     <string name="trip_no_height">No altitude</string>
+    <string name="trip_home">Show on home screen</string>
+    <string name="trip_home_sub">One trip at a time</string>
     <string name="trip_few_points">이 주행은 점이 너무 적어 그릴 수 없습니다</string>
     <string name="trip_damaged">이 주행 기록의 일부를 읽지 못했습니다</string>
     <string name="trip_cut">둘로 나누기</string>

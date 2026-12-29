@@ -22810,5 +22810,26 @@ MUTATIONS += [
     ("trajetos 3D: o toque de girar não é tomado da página", _TSD, "event.changes.forEach { it.consume() }", "Unit", _TRJ),
 ]
 
+# Trajetos: o trajeto que o piloto pôs na tela inicial.
+_TCH = ["TripChoicesTest"]
+_TCF = _TR + "TripChoices.kt"
+_THC = _TRI + "TripHomeCard.kt"
+MUTATIONS += [
+    ("trajetos tela inicial: um sem nome é escolhido", _TCF, "notes.peek(id)?.name.isNullOrEmpty() || ", "", _TCH),
+    ("trajetos tela inicial: o nome tirado deixa o cartão", _TR + "TripNotes.kt", "        if (done && note.name.isEmpty()) unnamed(id)\n", "", _TCH),
+    ("trajetos tela inicial: o apagado continua escolhido", _TR + "TripNotes.kt", "        read().remove(id)\n        unnamed(id)\n", "        read().remove(id)\n", _TCH),
+    ("trajetos tela inicial: apagar tudo deixa a escolha", _TR + "TripStore.kt", "        choices.home = null\n", "", _TCH),
+    ("trajetos tela inicial: o trajeto que sumiu fica escolhido", _TCF, "    if (trip == null) choices.drop(id)\n", "", _TCH),
+    ("trajetos tela inicial: esquecer um esquece o outro", _TCF, "if (home == id) home = null", "home = null", _TCH),
+    ("trajetos tela inicial: a junção perde a escolha", _TR + "TripEditor.kt", "if (chosen == first || chosen == second) store.choices.home = if (done) first else chosen", "Unit", _TCH),
+    ("trajetos tela inicial: a junção que não foi muda a escolha", _TR + "TripEditor.kt", "if (done) first else chosen", "first", _TCH),
+    ("trajetos tela inicial: a versão publicada mostra o cartão", _THC, "    if (state.tripsOn == null) return\n", "", _TRJ),
+    ("trajetos tela inicial: o arquivo é lido na hora de desenhar", _THC, "value = withContext(Dispatchers.IO) { HomeRead(store.homeTrip()) }", "value = HomeRead(store.homeTrip())", _TRJ),
+    ("trajetos tela inicial: o cartão empurra o que está embaixo ao chegar", _THC, "if (if (there == null) !waiting else trip == null) return", "if (trip == null) return", _TRJ),
+    ("trajetos tela inicial: voltar cai na lista", _TRI + "TripsScreen.kt", "onBack = { if (only != null) onBack() else open = null }", "onBack = { open = null }", _TRJ),
+    ("trajetos tela inicial: a chave liga um sem nome sem perguntar", _TRI + "TripNaming.kt", "if (on && note.name.isEmpty()) naming = true else onChoose(on)", "onChoose(on)", _TRJ),
+    ("trajetos tela inicial: o diálogo não liga a chave", _TRI + "TripScreen.kt", " && (note.name.isEmpty() || it.chooseHome(trip.id))", "", _TRJ),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

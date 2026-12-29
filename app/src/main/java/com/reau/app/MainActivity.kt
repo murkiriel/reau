@@ -438,7 +438,7 @@ class MainActivity : ComponentActivity() {
             }.copy(
                 onOpenPermissions = { nav.page = SettingsPage.PERMISSIONS }, onOpenAboutData = { nav.page = SettingsPage.ABOUT_DATA },
                 onOpenWifi = { live.reload(); nav.page = SettingsPage.WIFI },
-                onOpenWeather = { nav.page = SettingsPage.WEATHER }, onOpenTrips = { nav.page = SettingsPage.TRIPS },
+                onOpenWeather = { nav.page = SettingsPage.WEATHER }, onOpenTrips = { nav.openTrips(null) }, onOpenHomeTrip = nav::openTrips,
                 onOpenWallpaper = { live.reload(); nav.page = SettingsPage.WALLPAPER },
                 onOpenServer = { nav.page = SettingsPage.SERVER },
                 // The lock mode's screen goes over this one in another view while this one stays composed: the heart's beat waits for it to leave.
@@ -530,7 +530,7 @@ class MainActivity : ComponentActivity() {
             wifiRadioOff = wifiRadioOff,
             alertLevel = alertLevel,
             alertRoute = alertRoute,
-            weatherOn = settings.dashWeather, tripsOn = com.reau.app.ui.TripLook.switch(settings),
+            weatherOn = settings.dashWeather, tripsOn = com.reau.app.ui.TripLook.switch(settings), podDistanceUnit = settings.podDistanceUnit,
             aaUpdatedServerOff = aaUpdatedServerOff,
             lockModeOn = settings.lockMode,
             podBluetoothOff = podBackHost.bluetooth.off, podPermissionMissing = podBackHost.bluetooth.permissionMissing,

@@ -43,7 +43,6 @@ import com.reau.app.ui.components.BridgeCard
 import com.reau.app.ui.components.BridgeSide
 import com.reau.app.ui.components.CardAction
 import com.reau.app.ui.components.ComponentLogic
-import com.reau.app.ui.components.GroupLabel
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.PrimaryPowerButton
 import com.reau.app.ui.components.REauTopBar
@@ -129,7 +128,7 @@ fun MainScreen(
                         stopping = p.stopping, action = tryAgain(p, extras),
                     )
                     ModeButtons(p, state.lockModeOn, extras, PodLook.podSide(p, state.podInUse))
-                    GroupLabel(null, stringResource(R.string.shortcuts_label))
+                    ShortcutsHead(state, extras)
                     Shortcuts(state, onOpenAndroidAutoSettings, onOpenSettings, extras, say)
                     FootLines(state)
                 }
