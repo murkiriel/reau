@@ -21964,7 +21964,7 @@ MUTATIONS += [
     ("trajetos GPS: o celular sem espaço serve", _TR + "TripGpsRule.kt", "        !facts.room -> TripHindrance.NO_ROOM\n", "", _TRG),
     ("trajetos GPS: o servidor de rede sem painel grava", _TR + "TripGpsRule.kt", "        facts.running && facts.serverOnly -> TripHindrance.SERVER_ONLY\n", "", _TRG),
     ("trajetos GPS: ligado para sempre sem o painel", _TR + "TripGpsRule.kt", "(facts.linked || quietMs <= if (facts.podOnClock) ON_CLOCK_MS else QUIET_MS)", "true", _TRG),
-    ("trajetos GPS: o Pod no relógio tem só cinco minutos", _TR + "TripGpsRule.kt", "if (facts.podOnClock) ON_CLOCK_MS else QUIET_MS", "QUIET_MS", _TRG),
+    ("trajetos GPS: o Pod no relógio tem só oito minutos", _TR + "TripGpsRule.kt", "if (facts.podOnClock) ON_CLOCK_MS else QUIET_MS", "QUIET_MS", _TRG),
     ("trajetos GPS: no Pod vale o servidor de rede", _TR + "TripGpsRule.kt", "state.networkServer && !state.podMode && !state.card", "state.networkServer", _TRG),
 ]
 
@@ -22195,7 +22195,7 @@ MUTATIONS += [
     ("trajetos painel: sem ele a moto andando não conta", _TR + "TripBoundary.kt", "        bikeMs = at\n", "", _TRB),
     ("trajetos painel: o prazo conta da última vez que a moto andou, não da perda dele", _TR + "TripBoundary.kt", "        bikeMs = nowMs\n", "        bikeMs = bikeMs ?: nowMs\n", _TRB),
     ("trajetos painel: o que andou bem antes de ele voltar entra", _TR + "TripBoundary.kt",
-     "if (!open && (bikeMs == null || early.any { nowMs - it.fix.atMs <= TripRules.ALONE_MS })) early", "if (!open) early", _TRB),
+     "if (!open && (bikeMs == null || early.any { nowMs - it.fix.atMs <= TripRules.BACK_MS })) early", "if (!open) early", _TRB),
     ("trajetos painel: na primeira conexão o que andou bem antes se perde", _TR + "TripBoundary.kt", "(bikeMs == null || early.any {", "(early.any {", _TRB),
     ("trajetos painel: o que não era da moto entra na volta seguinte", _TR + "TripBoundary.kt", "        early.clear()\n        open = true\n", "        open = true\n", _TRB),
     ("trajetos painel: sem ele, a caminhada depois da garagem segue como viagem", _TR + "TripMotion.kt", "if (gap && panel == TripPanel.GONE) end() else emptyList()", "emptyList<TripMark>()", _TRR),
@@ -22397,7 +22397,9 @@ MUTATIONS += [
     ("trajetos Pod perdido: qualquer oscilação do GPS conta", _TR + "TripRecorder.kt", "ground.covers(fix, motion.moving) && (boundary.open", "(boundary.open", _TPL),
     ("trajetos Pod perdido: com o Pod no relógio só conta o que é gravado", _TR + "TripRecorder.kt", "(boundary.open || podOnClock)", "boundary.open", _TRC),
     ("trajetos Pod perdido: o gravador não sabe do relógio do Pod", _TR + "TripRecorder.kt", "        podOnClock = facts.podOnClock\n", "", _TRC),
-    ("trajetos Pod perdido: a parada longa não separa a moto do carro", _TR + "TripBoundary.kt", "nowMs - (bikeMs ?: nowMs) <= TripRules.ALONE_MS", "true", _TPL),
+    ("trajetos Pod perdido: a parada volta a separar em menos de cinco minutos", _TR + "TripRules.kt", "const val ALONE_MS = 5 * 60_000L", "const val ALONE_MS = 5 * 60_000L - 1", _TRB),
+    ("trajetos Pod perdido: a volta de carro até a moto entra no trajeto", _TR + "TripRules.kt", "const val BACK_MS = 2 * 60_000L", "const val BACK_MS = ALONE_MS", _TRB),
+    ("trajetos Pod perdido: a parada longa não separa a moto do carro", _TR + "TripBoundary.kt", "nowMs - (bikeMs ?: nowMs) <= TripRules.ALONE_MS", "true", _TPL + _TRB),
     ("trajetos Pod perdido: quem sai a pé na hora é a moto", _TR + "TripMotion.kt", "if (panel == TripPanel.HERE) TripRules.GO_MPS else TripRules.ALONE_GO_MPS", "TripRules.GO_MPS", _TPL),
     ("trajetos Pod perdido: a pressa de quem vai a pé já é partida", _TR + "TripRules.kt", "const val ALONE_GO_MPS = 4f", "const val ALONE_GO_MPS = 3.9f", _TRR),
     ("trajetos Pod perdido: com o painel no ar a partida também pede pressa", _TR + "TripMotion.kt", "if (panel == TripPanel.HERE) TripRules.GO_MPS else", "if (false) TripRules.GO_MPS else", _TRR),
