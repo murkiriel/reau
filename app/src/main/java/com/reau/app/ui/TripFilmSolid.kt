@@ -16,15 +16,16 @@ import kotlin.math.sin
 
 /**
  * The path in three dimensions on a frame of the video, as the page of the trip draws it ([TripSolidDrawing]): the shadow, then each piece from the farthest to the nearest, what the bike has not come to yet faint.
- * The eye goes slowly around it, from one side of [middle] to the other, as near all the way ([TripOrbit]). [taller] says how many times as high the road is drawn, null when it is as it is.
+ * The eye goes slowly around it, from one side of [middle] to the other, as near all the way ([TripOrbit]); not [moving], it stays at [middle]. [taller] says how many times as high the road is drawn, null when it
+ * is as it is.
  */
-internal class TripFilmSolid(private val solid: TripSolid, private val heights: TripHeights, middle: TripView, val taller: String?) {
+internal class TripFilmSolid(private val solid: TripSolid, private val heights: TripHeights, middle: TripView, val taller: String?, moving: Boolean = true) {
     private val plot = TripPlot(solid.nodes)
     private var corner = TripSpot(0f, 0f)
     private var sized: TripSpot? = null
     private var lens: TripLens? = null
     private var fit = TripFit(1f, 0f, 0f)
-    private val orbit = TripOrbit(middle)
+    private val orbit = TripOrbit(middle, moving)
 
     /** From where the frame painted last is seen. */
     var view = middle
@@ -121,12 +122,14 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
     }
 }
 
-/** From where the path is seen all along the video: it goes [SWEEP] degrees around, with [middle] half way, and sets off and stops softly. */
-private class TripOrbit(private val middle: TripView) {
+/** From where the path is seen all along the video: [moving], it goes [SWEEP] degrees around, with [middle] half way, and sets off and stops softly; else it is [middle] all along. */
+private class TripOrbit(private val middle: TripView, moving: Boolean) {
+    private val sweep = if (moving) SWEEP else 0f
+
     /** The view when [gone] of the video, from 0 to 1, has gone by. */
     fun at(gone: Float): TripView {
         val soft = gone * gone * (3 - 2 * gone)
-        return TripView(middle.yaw + SWEEP * (soft - HALF), middle.pitch)
+        return TripView(middle.yaw + sweep * (soft - HALF), middle.pitch)
     }
 
     /** Some of the views, close to one another, from the first to the last. */

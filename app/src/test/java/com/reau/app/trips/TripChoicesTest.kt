@@ -133,4 +133,21 @@ class TripChoicesTest {
         assertEquals(2, other.ids().size)
         assertNull(other.choices.home)
     }
+
+    @Test
+    fun `the video's camera moves until it is stopped, and Full HD is off until it is chosen, both remembered`() {
+        fun choices() = TripChoices(tmp.root)
+        assertTrue(choices().moving)
+        assertFalse(choices().fullHd)
+        choices().moving = false
+        choices().fullHd = true
+        assertFalse(choices().moving)
+        assertTrue(choices().fullHd)
+        assertFalse("one is not the other's", choices().solid)
+        choices().moving = true
+        choices().fullHd = false
+        assertTrue(choices().moving)
+        assertFalse(choices().fullHd)
+        assertEquals("nothing is left of them", emptyList<String>(), tmp.root.list()!!.toList())
+    }
 }

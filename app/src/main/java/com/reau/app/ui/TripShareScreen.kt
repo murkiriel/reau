@@ -19,8 +19,10 @@ import com.reau.app.R
 import com.reau.app.service.Phase
 import com.reau.app.service.ProjectionService
 import com.reau.app.trips.TripDays
+import com.reau.app.trips.TripEncoder
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripExport
+import com.reau.app.trips.TripHeights
 import com.reau.app.trips.TripHiding
 import com.reau.app.trips.TripSent
 import com.reau.app.trips.TripShape
@@ -75,12 +77,13 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
         TripShareUi(
             numbers, hiding, speeds, picture, kept, nothing = seen != null && seen.shape == null, out.busy,
             several = trips.takeIf { it.size > 1 }?.let(TripDays::sumOf), left, video.percent, checking = longStop == null, longStop = longStop == true,
+            moving = video.camera(seen), fullHd = video.fullHd, smaller = video.smaller,
         ),
         TripShareActions(
             onBack, { video.giveUp(); hiding = it }, { video.giveUp(); speeds = it },
             onSend = { if (it == TripFile.VIDEO) out.sendVideo(video.filming) else out.send(writing(it)) },
             onSave = { if (it == TripFile.VIDEO) out.saveVideo(video.filming) else out.save(writing(it)) },
-            onCancel = out::cancel,
+            onCancel = out::cancel, onMoving = video::move, onFullHd = video::inFullHd,
         ),
         snackbar,
     )
@@ -104,12 +107,41 @@ private class TripVideoOfPage(private val sheet: () -> TripSheet?, private val s
     var percent by mutableStateOf<Int?>(null)
         private set
 
+    /** The paths were chosen in three dimensions, on the page of the trip. */
+    val solid = store.choices.solid
+
+    var moving by mutableStateOf(store.choices.moving)
+        private set
+    var fullHd by mutableStateOf(store.choices.fullHd)
+        private set
+
+    /** The size of the last video made when it came out smaller than wished, as it is said; null when it did not. */
+    var smaller by mutableStateOf<String?>(null)
+        private set
+
+    /** What the camera's switch shows; null when it has no place: the video is flat. */
+    fun camera(seen: TripMade?): Boolean? = moving.takeIf { solid && seen?.rises == true }
+
+    fun move(on: Boolean) {
+        giveUp()
+        store.choices.moving = on
+        moving = on
+    }
+
+    fun inFullHd(on: Boolean) {
+        giveUp()
+        store.choices.fullHd = on
+        fullHd = on
+    }
+
     val filming: TripFilming = { file, goOn ->
         percent = 0
+        smaller = null
         try {
             sheet()?.let { of ->
                 check(of.keep())
-                of.film.make(file, TripFilmWish(store.choices.solid, view()), goOn) { percent = it }
+                of.film.make(file, TripFilmWish(store.choices.solid, view(), moving, fullHd), goOn) { percent = it }
+                    ?.also { made -> smaller = made.smaller?.let { "$it×${it * TripEncoder.HIGH / TripEncoder.WIDE}" } }?.name
             }
         } finally {
             percent = null
@@ -117,7 +149,7 @@ private class TripVideoOfPage(private val sheet: () -> TripSheet?, private val s
     }
 
     /** A video being made, or waiting to go, with other choices than the ones on the page is given up: it could show what is now to be hidden. */
-    fun giveUp() = out.cancel()
+    fun giveUp() = out.cancel().also { smaller = null }
 }
 
 @Composable
@@ -130,6 +162,9 @@ private fun rememberVideo(sheet: TripSheet?, store: TripStore, view: TripView, o
 /** What may be seen of a trip, [sent], and its drawing; null when that is nothing. [keep] writes down what is hidden of it ([com.reau.app.trips.TripHidingPlan.keep]). */
 private class TripMade(val sent: TripSent?, val keep: () -> Boolean) {
     val shape = sent?.let { TripShape.ofParts(it.seen.parts) }
+
+    /** There are altitudes enough to draw it in three dimensions. */
+    val rises = shape != null && sent?.let { TripHeights.ofParts(it.seen.parts) } != null
 }
 
 /** What [make] makes out of [keys], off the main thread: null until it is there, and again as soon as one of them is another. What was made out of the ones before is never taken for it. */
