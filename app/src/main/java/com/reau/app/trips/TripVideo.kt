@@ -30,8 +30,8 @@ internal class TripTempo(private val nanos: () -> Long = System::nanoTime, priva
         val apart = TimeUnit.SECONDS.toNanos(1) / if (projecting) FPS_PROJECTING else FPS_ALONE
         val due = last?.plus(apart)
         while (due != null && nanos() < due) {
-            wanted()
             // The time may have come while [wanted] was asked: a sleep of less than nothing throws, and would pass for an encoder that failed.
+            wanted()
             sleep((TimeUnit.NANOSECONDS.toMillis(due - nanos()) + 1).coerceIn(1, SLICE_MS))
         }
         last = nanos()
