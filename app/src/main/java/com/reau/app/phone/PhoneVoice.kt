@@ -1,8 +1,8 @@
 // Written for REau after OpenCfMoto (AGPL-3.0): app/src/main/java/dev/zanderp/opencfmoto/aa/AaMicrophone.kt,
-// commit 0abbe2a. Kept: the VOICE_RECOGNITION input at 16 kHz, 16-bit mono, a buffer of at least four chunks, and the
+// commit 0abbe2a. Kept: the VOICE_RECOGNITION input at 16 kHz, 16-bit mono, and the
 // Bluetooth headset's microphone preferred (setCommunicationDevice on Android 12+, Bluetooth SCO before), let go when
-// it closes. Changes: behind VoiceSource; the recorder is also pointed at the headset's input (setPreferredDevice) once
-// its link is proven open;
+// it closes. Changes: behind VoiceSource; a buffer of a second instead of four chunks; the recorder is also pointed at
+// the headset's input (setPreferredDevice), once its link is proven open or, for a BLE one, from the start;
 // a recorder that does not start is refused at once instead of reading silence; the headset is asked for and watched
 // by HeadsetRoute, which never stops the recording; no change to the service's type here
 // (the projection asks for the microphone type when it starts, ForegroundTypes).
@@ -20,6 +20,7 @@ import android.media.MediaRecorder
 import android.os.SystemClock
 import com.reau.app.aa.AaMicrophone
 import com.reau.app.aa.VoiceSource
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -45,6 +46,10 @@ class PhoneVoice(
         override fun prefer(input: HeadsetInput?): Boolean = record.setPreferredDevice(input?.device as AudioDeviceInfo?)
     }
 
+    init {
+        if (first.compareAndSet(true, false)) runCatching { AndroidVoiceLink.endLeftover(context) }
+    }
+
     fun permitted(): Boolean = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     // The permission is checked first: without it, open() refuses and Android Auto is told the microphone failed.
@@ -55,7 +60,7 @@ class PhoneVoice(
             return false
         }
         val beganMs = clockMs()
-        val route = HeadsetRoute(headsets, holds, clockMs, log)
+        val route = HeadsetRoute(headsets, holds, memory, clockMs, log)
         val headsetType = route.ask()
         val started = newRecorder()?.let { start(Listening(it, route)) }
         if (started == null) {
@@ -85,6 +90,7 @@ class PhoneVoice(
 
     /** [new] recording, or null (released) if it would not start. */
     private fun start(new: Listening): Listening? {
+        new.route.pointAtStart(new)
         runCatching { new.record.startRecording() }
         if (new.record.recordingState == AudioRecord.RECORDSTATE_RECORDING) return new
         log("microphone: the recorder did not start (the microphone busy?)")
@@ -112,6 +118,17 @@ class PhoneVoice(
     private companion object {
         const val CHANNEL = AudioFormat.CHANNEL_IN_MONO
         const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
-        const val MIN_CHUNKS = 4
+
+        /**
+         * A second of voice. The looks ([HeadsetRoute.look]) are done on the thread that reads it, and one that takes the audio mode or opens a link may take some tenths: the
+         * voice waits here meanwhile. It delays nothing, for a read comes back as soon as its samples are there.
+         */
+        const val MIN_CHUNKS = 50
+
+        /** What did not open a headset's link is the phone's: it outlives the connection to Android Auto that this voice is for. */
+        val memory = LinkMemory(SystemClock::elapsedRealtime)
+
+        /** No voice was made in this process yet. */
+        val first = AtomicBoolean(true)
     }
 }

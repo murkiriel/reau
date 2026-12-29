@@ -38,7 +38,7 @@ class MicrophoneLineTest {
         val open = voice.substringAfter("override fun open(): Boolean {").substringBefore("/** A recorder ready to start")
         assertTrue(open.indexOf("route.opened(headsetType)") in 0 until open.indexOf("runCatching { log(CallAudioRoute.microphoneUpLine(clockMs() - beganMs)) }"))
         val route = File("src/main/java/com/reau/app/phone/HeadsetRoute.kt").readText()
-        val close = route.substringAfter("fun close(recording").substringBefore("private fun hold()")
+        val close = route.substringAfter("fun close(recording").substringBefore("private fun request(")
         val taken = close.indexOf("val heldMs = since")
         val letGo = close.indexOf("audio.release()")
         val said = close.indexOf("runCatching { log(CallAudioRoute.headsetHeldLine(heldMs)) }")

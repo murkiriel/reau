@@ -9,15 +9,19 @@ import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.content.edit
 
 /**
  * [VoiceLink] on [BluetoothHeadset]. It needs BLUETOOTH_CONNECT, which is not asked for here: without it the link is unknown and nothing is started. The profile proxy
  * comes on the main thread; nothing waits for it, and one that comes after [close] is let go at once.
+ *
+ * Android does not end a voice recognition when its app's process dies: the headset would stay on its call link, without music, until it went away. So one that is on is
+ * noted on disk, and the next process ends it ([endLeftover]).
  */
 internal class AndroidVoiceLink(context: Context) : VoiceLink, BluetoothProfile.ServiceListener {
-    private val allowed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-        context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+    private val allowed = permitted(context)
     private val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
+    private val note = note(context)
 
     // Guarded by this object's lock.
     private var proxy: BluetoothHeadset? = null
@@ -49,7 +53,7 @@ internal class AndroidVoiceLink(context: Context) : VoiceLink, BluetoothProfile.
         return when {
             !up.isVoiceRecognitionSupported(device) -> LinkStart.UNSUPPORTED
             all.any { up.isAudioConnected(it) } -> LinkStart.IN_USE
-            !up.startVoiceRecognition(device) -> LinkStart.REFUSED
+            !begin(up, device) -> LinkStart.REFUSED
             else -> {
                 synchronized(this) { started = device }
                 LinkStart.STARTED
@@ -58,9 +62,17 @@ internal class AndroidVoiceLink(context: Context) : VoiceLink, BluetoothProfile.
     }
 
     @SuppressLint("MissingPermission") // [allowed]
+    private fun begin(up: BluetoothHeadset, device: BluetoothDevice): Boolean {
+        note.edit { putBoolean(ON, true) }
+        return up.startVoiceRecognition(device).also { if (!it) note.edit { remove(ON) } }
+    }
+
+    @SuppressLint("MissingPermission") // [allowed]
     override fun stop() {
         val (up, device) = synchronized(this) { (proxy to started).also { started = null } }
-        if (up != null && device != null) runCatching { up.stopVoiceRecognition(device) }
+        if (up == null || device == null) return
+        runCatching { up.stopVoiceRecognition(device) }
+        note.edit { remove(ON) }
     }
 
     override fun close() = synchronized(this) {
@@ -81,8 +93,33 @@ internal class AndroidVoiceLink(context: Context) : VoiceLink, BluetoothProfile.
         return all.singleOrNull() ?: tail?.let { end -> all.singleOrNull { it.address.endsWith(end, ignoreCase = true) } }
     }
 
-    private companion object {
+    companion object {
         /** "ab:cd". */
-        const val TAIL = 5
+        private const val TAIL = 5
+        private const val ON = "on"
+
+        private fun permitted(context: Context) = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+
+        private fun note(context: Context) = context.getSharedPreferences("voice_link", Context.MODE_PRIVATE)
+
+        /** Ends the voice recognition that a process of REau's left on when it died, if one did. Only before this process starts its own; nothing waits for it. */
+        @SuppressLint("MissingPermission") // [permitted]
+        fun endLeftover(context: Context) {
+            val note = note(context)
+            if (!note.contains(ON) || !permitted(context)) return
+            val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return
+            val ending = object : BluetoothProfile.ServiceListener {
+                override fun onServiceConnected(profile: Int, service: BluetoothProfile) {
+                    // Android ignores it on a headset with none on.
+                    runCatching { service.connectedDevices.forEach { (service as BluetoothHeadset).stopVoiceRecognition(it) } }
+                    note.edit { remove(ON) }
+                    runCatching { adapter.closeProfileProxy(profile, service) }
+                }
+
+                override fun onServiceDisconnected(profile: Int) = Unit
+            }
+            adapter.getProfileProxy(context.applicationContext, ending, BluetoothProfile.HEADSET)
+        }
     }
 }

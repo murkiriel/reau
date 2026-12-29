@@ -2,6 +2,7 @@ package com.reau.app.phone
 
 import android.media.AudioDeviceInfo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,6 +21,7 @@ class HeadsetRouteTest {
     private var now = 1_000L
     private val lines = mutableListOf<String>()
     private val holds = AtomicInteger()
+    private var memory = LinkMemory { now }
 
     private inner class FakeAudio(override val legacy: Boolean = false) : HeadsetAudio {
         var there: Headset? = Headset(sco, "A")
@@ -31,17 +33,21 @@ class HeadsetRouteTest {
         var releases = 0
         var looksAtInputs = 0
 
+        /** An accepted request nobody let go: Android would keep the headset for REau. */
+        @Volatile var asked = false
+
         override fun headset() = there
 
         override fun linkAvailable() = outsideCalls
 
         override fun request(headset: Headset?): Boolean {
             requests++
-            return answers.removeFirstOrNull()?.invoke() ?: true
+            return (answers.removeFirstOrNull()?.invoke() ?: true).also { if (it) asked = true }
         }
 
         override fun release() {
             releases++
+            asked = false
         }
 
         override fun inputs(): List<HeadsetInput> {
@@ -50,6 +56,13 @@ class HeadsetRouteTest {
         }
 
         override fun mode() = audioMode
+
+        override var assistantShutsLink = false
+
+        /** Android's word that the call's audio is on the headset. */
+        var onCall = false
+
+        override fun callOnHeadset() = onCall
 
         /** Whether a mode taken by REau wins over the one there (a favoured owner keeps it). */
         var modeWins = true
@@ -122,7 +135,7 @@ class HeadsetRouteTest {
     private val recording = FakeRecording { routed }
     private var released = 0
 
-    private fun route(a: HeadsetAudio = audio) = HeadsetRoute(a, holds, { now }, { lines += it })
+    private fun route(a: HeadsetAudio = audio) = HeadsetRoute(a, holds, memory, { now }, { lines += it })
 
     /** As PhoneVoice opens: ask, say. */
     private fun opened(a: HeadsetAudio = audio): HeadsetRoute = route(a).also { it.opened(it.ask()) }
@@ -232,10 +245,10 @@ class HeadsetRouteTest {
         recording.takes = false
         val r = opened()
         r.until(1_600L)
-        assertEquals("at each look", listOf<Int?>(2, 2, 2), recording.pointed)
+        assertEquals("at each look but the first", listOf<Int?>(2, 2), recording.pointed)
         routed = sco
         r.until(5_000L)
-        assertEquals(3, recording.pointed.size)
+        assertEquals(2, recording.pointed.size)
     }
 
     @Test
@@ -393,12 +406,15 @@ class HeadsetRouteTest {
         assertEquals("not pointed while the link is shut", emptyList<Int?>(), recording.pointed)
         audio.link.on = { true }
         r.until(2_400L)
-        assertEquals(listOf<Int?>(2), recording.pointed)
         assertEquals(1, said("the headset took after 1320 ms, by taking the audio mode"))
+        assertEquals("Android has a look's time to move it by itself", emptyList<Int?>(), recording.pointed)
+        r.until(2_600L)
+        assertEquals(listOf<Int?>(2), recording.pointed)
         routed = sco
         r.until(12_000L)
         assertEquals("held to the end of the listening", 0, audio.leaves)
         r.end()
+        assertEquals("it took: not asked for again", 2, audio.requests)
         assertEquals(1, audio.takes)
         assertEquals(1, audio.leaves)
         assertEquals("voice recognition is not needed", 0, audio.link.starts)
@@ -422,6 +438,238 @@ class HeadsetRouteTest {
         assertEquals(1, said("by taking the audio mode"))
         r.end()
         assertEquals(1, audio.leaves)
+    }
+
+    @Test
+    fun `without the permission, the call's audio on the headset is the proof of the link`() {
+        audio.link.on = { null }
+        val r = opened()
+        audio.audioMode = 7
+        r.until(2_100L)
+        assertEquals(1, audio.takes)
+        audio.onCall = true
+        r.until(2_400L)
+        assertEquals(1, said("by taking the audio mode"))
+        r.until(2_600L)
+        assertEquals("left behind by Android", listOf<Int?>(2), recording.pointed)
+        r.until(4_000L)
+        audio.onCall = false
+        r.until(4_300L)
+        assertEquals("without the proof it is not pointed", listOf<Int?>(2, null), recording.pointed)
+        assertEquals(1, said("the headset link is no longer seen open"))
+        assertEquals(1, said("the link is no longer seen open, the recorder is no longer pointed"))
+    }
+
+    @Test
+    fun `a link the profile knows to be shut is shut, whatever Android says of the call's audio`() {
+        audio.link.on = { false }
+        audio.onCall = true
+        audio.audioMode = 7
+        opened().until(2_100L)
+        assertEquals(1, audio.takes)
+        assertEquals(emptyList<Int?>(), recording.pointed)
+    }
+
+    @Test
+    fun `a link no longer known, like one that closed, leaves the recorder pointed at none`() {
+        val r = opened()
+        r.until(1_500L)
+        assertEquals(listOf<Int?>(2), recording.pointed)
+        audio.link.on = { null }
+        r.until(2_000L)
+        assertEquals(listOf<Int?>(2, null), recording.pointed)
+    }
+
+    @Test
+    fun `a link that closes before the recorder was pointed is not pointed at`() {
+        val r = opened()
+        r.until(1_020L)
+        audio.link.on = { false }
+        r.until(3_000L)
+        assertEquals(emptyList<Int?>(), recording.pointed)
+    }
+
+    @Test
+    fun `a recorder that Android moves by itself once the link opens is never pointed`() {
+        audio.link.on = { false }
+        val r = opened()
+        r.until(2_000L)
+        audio.link.on = { true }
+        r.until(2_100L)
+        assertEquals(1, said("by the call request"))
+        routed = sco
+        r.until(9_000L)
+        assertEquals("pointing starts the recording over", emptyList<Int?>(), recording.pointed)
+    }
+
+    @Test
+    fun `from Android 17 the mode is taken as soon as the assistant has it, for the link will not open by itself`() {
+        audio.assistantShutsLink = true
+        audio.link.on = { false }
+        val r = opened()
+        r.until(1_300L)
+        assertEquals("not in mode NORMAL", 0, audio.takes)
+        audio.audioMode = 7
+        r.until(1_600L)
+        assertEquals(1, audio.takes)
+        assertEquals("asked again as the owner of the mode", 2, audio.requests)
+        assertEquals(1, said("the headset not taken after 540 ms, taking the audio mode for this listening"))
+        r.end()
+
+        now = 1_000L
+        audio.audioMode = 7
+        opened().until(1_020L)
+        assertEquals("with the mode there from the start, at the first look", 2, audio.takes)
+    }
+
+    @Test
+    fun `from Android 17 voice recognition still waits for its time`() {
+        audio.assistantShutsLink = true
+        audio.onTake = { throw SecurityException("x") }
+        val r = favoured()
+        r.until(1_700L)
+        assertEquals("the mode failed at the first look", 1, audio.leaves)
+        assertEquals("a link asked for first may be coming down", 0, audio.link.starts)
+        r.until(1_800L)
+        assertEquals(1, audio.link.starts)
+    }
+
+    @Test
+    fun `with the mode taken and no link the headset is asked for once more, and only once`() {
+        val r = opened()
+        assistantTakesTheMode(r)
+        r.until(2_700L)
+        assertEquals("at the opening and as the owner of the mode", 2, audio.requests)
+        r.until(2_900L)
+        assertEquals(3, audio.requests)
+        assertEquals(1, said("no link 1040 ms after the audio mode was taken, asked for the headset once more, the request was accepted"))
+        r.until(4_300L)
+        assertEquals(3, audio.requests)
+        assertEquals("still held, for it to open", 0, audio.leaves)
+    }
+
+    /** A whole listening of [ms] with the assistant's mode there from the start: the mode is taken 800 ms on, and given back 3400 ms on if it brings no link. */
+    private fun listen(ms: Long) {
+        audio.audioMode = 7
+        val r = opened()
+        r.until(now + ms)
+        r.end()
+    }
+
+    @Test
+    fun `a mode that brought no link twice in a row is skipped, said, and voice recognition goes in its place`() {
+        audio.link.on = { false }
+        repeat(2) { listen(3_500L) }
+        assertEquals(2, audio.takes)
+        assertEquals("closed before its time came", 0, audio.link.starts)
+        listen(2_000L)
+        assertEquals(2, audio.takes)
+        assertEquals(1, said("the audio mode is not taken this time, it opened no link the last 2 times"))
+        assertEquals(1, said("voice recognition at 1060 ms: started"))
+        now += LinkMemory.FORGET_MS
+        listen(2_000L)
+        assertEquals("it may have been the headset's doing: tried again later", 3, audio.takes)
+    }
+
+    @Test
+    fun `an owner that keeps the mode, and a mode that cannot be taken, count as failures too`() {
+        audio.link.on = { false }
+        audio.modeWins = false
+        listen(1_500L)
+        audio.onTake = { throw SecurityException("x") }
+        listen(1_500L)
+        audio.onTake = {}
+        audio.modeWins = true
+        listen(1_500L)
+        assertEquals("the second never got to be taken", 1, audio.takes)
+        assertEquals(1, said("not taken this time, it opened no link the last 2 times"))
+    }
+
+    @Test
+    fun `a listening that closes before the mode had its time is no failure, nor is one that a call took`() {
+        audio.link.on = { false }
+        repeat(5) { listen(2_500L) }
+        assertEquals(5, audio.takes)
+        repeat(3) {
+            audio.audioMode = 7
+            val r = opened()
+            r.until(now + 1_200L)
+            audio.audioMode = 2
+            r.until(now + 500L)
+            r.end()
+        }
+        listen(2_500L)
+        assertEquals(9, audio.takes)
+        assertEquals(0, said("not taken this time"))
+    }
+
+    @Test
+    fun `a mode that works clears the failures before it`() {
+        audio.link.on = { false }
+        listen(3_500L)
+        audio.link.on = { audio.audioMode == 3 }
+        listen(3_500L)
+        audio.link.on = { false }
+        listen(3_500L)
+        listen(3_500L)
+        assertEquals("one failure, one that worked, two failures", 4, audio.takes)
+        listen(3_500L)
+        assertEquals(4, audio.takes)
+    }
+
+    @Test
+    fun `listenings that close as soon as the mode is taken, three in a row, leave the mode alone for good`() {
+        audio.link.on = { audio.audioMode == 3 }
+        repeat(2) { listen(1_500L) }
+        listen(2_500L)
+        repeat(3) { listen(1_500L) }
+        assertEquals("two, one that went on, and three", 6, audio.takes)
+        now += 10 * LinkMemory.FORGET_MS
+        listen(2_500L)
+        assertEquals("an assistant that stops listening without its mode is worse than no headset", 6, audio.takes)
+        assertEquals(1, said("the audio mode is not taken this time, the last 3 listenings closed as soon as it was taken"))
+    }
+
+    @Test
+    fun `a listening closed while the mode is being taken counts as closed at once`() {
+        audio.link.on = { false }
+        repeat(3) {
+            audio.audioMode = 7
+            lateinit var r: HeadsetRoute
+            audio.onTake = { r.end() }
+            r = opened()
+            r.until(now + 1_000L)
+        }
+        assertEquals(3, audio.leaves)
+        audio.onTake = {}
+        listen(2_500L)
+        assertEquals(3, audio.takes)
+        assertEquals(1, said("closed as soon as it was taken"))
+    }
+
+    @Test
+    fun `voice recognition that brought no link twice in a row is not started again, for the headset beeps`() {
+        audio.link.on = { false }
+        repeat(2) { listen(7_600L) }
+        assertEquals(2, audio.link.starts)
+        assertEquals(2, said("voice recognition stopped after 7560 ms: no link"))
+        listen(7_600L)
+        assertEquals(2, audio.link.starts)
+        assertEquals("once in the listening", 1, said("voice recognition is not started this time, it opened no link the last 2 times"))
+    }
+
+    @Test
+    fun `voice recognition that works clears the failure before it`() {
+        audio.link.on = { false }
+        listen(7_600L)
+        audio.link.onStart = { audio.link.on = { true } }
+        listen(7_600L)
+        audio.link.onStart = {}
+        audio.link.on = { false }
+        repeat(2) { listen(7_600L) }
+        assertEquals("one failure, one that worked, two failures", 4, audio.link.starts)
+        listen(7_600L)
+        assertEquals(4, audio.link.starts)
     }
 
     @Test
@@ -590,7 +838,7 @@ class HeadsetRouteTest {
 
     @Test
     fun `a call or another's conversation stops voice recognition`() {
-        for (call in listOf(1, 3)) {
+        for (call in listOf(1, 3, 3)) {
             now = 1_000L
             audio.link.stops = 0
             audio.audioMode = 0
@@ -604,6 +852,7 @@ class HeadsetRouteTest {
             r.end()
             assertEquals(1, audio.link.stops)
         }
+        assertNull("the phone's doing, no failure of the headset's", memory.noRecognition)
     }
 
     @Test
@@ -689,13 +938,50 @@ class HeadsetRouteTest {
     }
 
     @Test
-    fun `a BLE headset has nothing else to try and is never pointed at`() {
+    fun `a BLE headset that accepted is pointed at before the recording starts, as always, and nothing else is tried`() {
         audio.there = Headset(ble, "A")
+        audio.mics = listOf(HeadsetInput(own, "", 1), HeadsetInput(ble, "A", 4))
         audio.audioMode = 7
-        val r = opened()
-        r.until(9_000L)
+        val r = route()
+        val type = r.ask()
+        r.pointAtStart(recording)
+        r.opened(type)
+        assertEquals("Android takes no voice recognition recording to it by itself", listOf<Int?>(4), recording.pointed)
+        r.until(12_000L)
         r.end()
+        assertEquals("once, and never undone", listOf<Int?>(4), recording.pointed)
         assertEquals(0, audio.takes + audio.link.starts + audio.link.closes)
+    }
+
+    @Test
+    fun `a BLE input that comes late is pointed at too, and one that was refused never`() {
+        audio.there = Headset(ble, "A")
+        val r = route()
+        r.opened(r.ask())
+        audio.mics = listOf(HeadsetInput(own, "", 1))
+        r.pointAtStart(recording)
+        r.until(2_000L)
+        assertEquals(emptyList<Int?>(), recording.pointed)
+        audio.mics += HeadsetInput(ble, "A", 5)
+        r.until(3_000L)
+        assertEquals(listOf<Int?>(5), recording.pointed)
+        r.end()
+
+        now = 1_000L
+        recording.pointed.clear()
+        repeat(2) { audio.answers += { false } }
+        val refused = route()
+        refused.opened(refused.ask())
+        refused.pointAtStart(recording)
+        refused.until(9_000L)
+        assertEquals(emptyList<Int?>(), recording.pointed)
+    }
+
+    @Test
+    fun `a hands-free headset is not pointed at before the recording starts, its link may be shut`() {
+        val r = route()
+        r.opened(r.ask())
+        r.pointAtStart(recording)
         assertEquals(emptyList<Int?>(), recording.pointed)
     }
 
@@ -728,9 +1014,34 @@ class HeadsetRouteTest {
         }
         assertEquals(1, audio.takes)
         assertEquals(1, audio.leaves)
+        assertEquals("nothing is asked for after the close", 1, audio.requests)
         assertEquals(7, audio.audioMode)
         assertEquals(1, audio.link.closes)
         assertEquals(1, released)
+    }
+
+    @Test
+    fun `closed while the headset is asked for as the owner of the mode, a request accepted late is let go`() {
+        val inside = CountDownLatch(1)
+        val go = CountDownLatch(1)
+        audio.audioMode = 7
+        audio.link.on = { false }
+        audio.answers += { true }
+        audio.answers += {
+            inside.countDown()
+            go.await(2, TimeUnit.SECONDS)
+            true
+        }
+        val r = opened()
+        closeDuring(r, inside, go) {
+            assertEquals("the mode is given back at the close", 1, audio.leaves)
+            assertFalse(audio.asked)
+        }
+        assertEquals(2, audio.requests)
+        assertFalse("nothing else would let it go, and the headset would stay on a call", audio.asked)
+        assertEquals(0, holds.get())
+        assertEquals(1, audio.leaves)
+        assertEquals(7, audio.audioMode)
     }
 
     @Test
@@ -875,7 +1186,7 @@ class HeadsetRouteTest {
         assertTrue("no permission is asked for", "requestPermissions" !in profile && "if (allowed) runCatching { adapter?.getProfileProxy(" in profile)
         assertTrue("only the name of no device", "device.name" !in profile && ".alias" !in profile)
         assertTrue("if (closed) letGo(service) else proxy = service as BluetoothHeadset" in profile)
-        assertTrue("all.any { up.isAudioConnected(it) } -> LinkStart.IN_USE !up.startVoiceRecognition(device) -> LinkStart.REFUSED" in profile)
+        assertTrue("all.any { up.isAudioConnected(it) } -> LinkStart.IN_USE !begin(up, device) -> LinkStart.REFUSED" in profile)
         sources.forEach { (name, text) ->
             assertTrue(name, "productName" !in text)
             assertTrue("$name sets no audio mode", name == "AndroidHeadsetAudio" || ("setMode(" !in text && "audio.mode = " !in text))
@@ -883,5 +1194,33 @@ class HeadsetRouteTest {
         val android = sources.getValue("AndroidHeadsetAudio")
         assertTrue("audio.mode = AudioManager.MODE_IN_COMMUNICATION" in android && "audio.mode = AudioManager.MODE_NORMAL" in android)
         assertTrue("USAGE_VOICE_COMMUNICATION" in android && "track.release()" in android)
+    }
+
+    /** What only a phone with a headset could show, held by the code that says it. */
+    @Test
+    fun `the voice waits a second for a slow look, points a BLE headset before it records, and knows Android 17`() {
+        fun flat(name: String) = File("src/main/java/com/reau/app/phone/$name.kt").readText().replace(Regex("\\s+"), " ")
+        val voice = flat("PhoneVoice")
+        assertTrue("fifty chunks of 20 ms", "const val MIN_CHUNKS = 50" in voice && "maxOf(min, AaMicrophone.CHUNK_SAMPLES * 2 * MIN_CHUNKS)" in voice)
+        assertTrue("new.route.pointAtStart(new) runCatching { new.record.startRecording() }" in voice)
+        assertTrue("of the process, not of one connection", "private companion object {" in voice.substringBefore("val memory = LinkMemory(SystemClock::elapsedRealtime)"))
+        assertTrue("HeadsetRoute(headsets, holds, memory, clockMs, log)" in voice)
+        val android = flat("AndroidHeadsetAudio")
+        assertTrue("override val assistantShutsLink: Boolean get() = Build.VERSION.SDK_INT >= 37 " in android)
+        assertTrue("SDK_INT >= Build.VERSION_CODES.S && audio.communicationDevice?.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO" in android)
+        assertTrue("two listenings share the mode", "override fun takeMode() = ownMode.hold() override fun leaveMode() = ownMode.letGo()" in android)
+        assertTrue("and one track", "if (silence == null) silence = runCatching { silentTrack() }.getOrNull()" in android)
+        assertTrue("a track that would not play is let go", "}.onFailure { track.release() }.getOrThrow()" in android)
+    }
+
+    @Test
+    fun `a voice recognition is noted before it starts, and the next process ends one left on`() {
+        val profile = File("src/main/java/com/reau/app/phone/AndroidVoiceLink.kt").readText().replace(Regex("\\s+"), " ")
+        assertTrue("note.edit { putBoolean(ON, true) } return up.startVoiceRecognition(device).also { if (!it) note.edit { remove(ON) } }" in profile)
+        assertTrue("runCatching { up.stopVoiceRecognition(device) } note.edit { remove(ON) }" in profile)
+        assertTrue("if (!note.contains(ON) || !permitted(context)) return" in profile)
+        assertTrue("forEach { (service as BluetoothHeadset).stopVoiceRecognition(it) } } note.edit { remove(ON) } runCatching { adapter.closeProfileProxy(profile, service) }" in profile)
+        val voice = File("src/main/java/com/reau/app/phone/PhoneVoice.kt").readText()
+        assertTrue("once in a process, before it has any of its own", "if (first.compareAndSet(true, false)) runCatching { AndroidVoiceLink.endLeftover(context) }" in voice)
     }
 }
