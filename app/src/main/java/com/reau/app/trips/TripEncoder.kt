@@ -76,7 +76,7 @@ internal class TripEncoder private constructor(private val pick: TripPick, priva
                 check(ended || SystemClock.elapsedRealtime() < until)
             }
             check(written > 0)
-            muxer.stop()
+            writing { muxer.stop() }
         }
 
         /** Writes what the encoder has ready, waiting up to [waitUs] for the first. */
@@ -99,6 +99,8 @@ internal class TripEncoder private constructor(private val pick: TripPick, priva
             if (info.size > 0 && !config) {
                 info.presentationTimeUs = written * US_PER_S / TripReel.FPS
                 val picture = checkNotNull(codec.getOutputBuffer(out))
+                // With no track the encoder never said what it writes: its own failure, not the file's.
+                check(track >= 0)
                 writing { muxer.writeSampleData(track, picture, info) }
                 written++
             }

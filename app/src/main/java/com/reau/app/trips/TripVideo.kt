@@ -78,8 +78,8 @@ internal class TripVideoMaker(
      * Writes the video in [file] and says whether it did; when it did not, no file is left. What [alive] throws, for one that is not wanted any more, goes out of here. [progress] is told how much is made, in
      * hundredths.
      *
-     * Each try that fails is followed by the next, but for two things: a video takes long, so no more than [MOST_LATE] tries may fail after pictures were written; and when it is the file that failed, at its end
-     * or before, none follows.
+     * Each try that fails is followed by the next, but for two things: a video takes long, so no more than [MOST_LATE] tries may fail after pictures were written, their end included; and when it is the file
+     * that failed ([TripFileFailed]), none follows.
      */
     fun make(file: File, alive: () -> Unit, progress: (Int) -> Unit): Boolean {
         var late = 0
@@ -111,11 +111,7 @@ internal class TripVideoMaker(
         } catch (e: Exception) {
             file.delete()
             if (e === stopped) throw e
-            when {
-                gone.ending -> TripTry.HOPELESS
-                gone.shot -> TripTry.LATE
-                else -> TripTry.NEXT
-            }
+            if (gone.shot) TripTry.LATE else TripTry.NEXT
         }
     }
 
@@ -129,14 +125,13 @@ internal class TripVideoMaker(
             gone.shot = true
             progress(frame * WHOLE / frames)
         }
-        gone.ending = true
         take.finish()
         wanted()
         return true
     }
 
-    /** How far a try went: whether a picture was written, and whether the file was being ended. */
-    private class TripGone(var shot: Boolean = false, var ending: Boolean = false)
+    /** How far a try went: whether a picture was written. */
+    private class TripGone(var shot: Boolean = false)
 
     /** How a try ended: [LATE] failed with pictures already written, [HOPELESS] by the file. */
     private enum class TripTry(val goesOn: Boolean) { MADE(false), NEXT(true), LATE(true), HOPELESS(false) }
