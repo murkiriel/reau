@@ -1074,12 +1074,12 @@
     <string name="trip_text">Catatan</string>
     <string name="trip_naming_failed">Nama dan catatan tidak dapat disimpan. Coba lagi</string>
     <string name="trip_share">Bagikan atau simpan</string>
-    <string name="trip_share_sub">Sebagai gambar atau file GPX</string>
+    <string name="trip_share_sub">Sebagai gambar, video, atau file GPX</string>
     <string name="trip_share_later">Tersedia setelah perjalanan ini selesai atau REau dinonaktifkan</string>
     <string name="trip_share_warning">Jalur bisa menunjukkan tempat tinggal atau tempat kerja Anda, dan perhentian di tengah jalan tetap ada di dalamnya. Periksa sebelum mengirim</string>
     <string name="trip_hide">Sembunyikan awal dan akhir</string>
     <string name="trip_hide_none">Jangan sembunyikan</string>
-    <string name="trip_hide_info">Semua yang berada dalam jarak ini dari awal dan akhir perjalanan tidak masuk ke gambar dan file: jalur, waktu, dan bagiannya dalam angka. Ini juga berlaku saat Anda melewati tempat itu di tengah perjalanan. Potongannya sedikit lebih besar dan tidak berpusat di tempat persisnya, supaya tempat itu tidak ketahuan.</string>
+    <string name="trip_hide_info">Semua yang berada dalam jarak ini dari awal dan akhir perjalanan tidak masuk ke gambar, video, dan file: jalur, waktu, dan bagiannya dalam angka. Ini juga berlaku saat Anda melewati tempat itu di tengah perjalanan. Potongannya sedikit lebih besar dan tidak berpusat di tempat persisnya, supaya tempat itu tidak ketahuan.</string>
     <string name="trip_hide_nothing">Dengan jarak ini tidak ada yang tersisa untuk dibagikan. Pilih jarak yang lebih pendek</string>
     <string name="trips_hide_all">Yang dekat dengan awal atau akhir salah satunya tidak masuk ke semuanya</string>
     <plurals name="trips_left_out">
@@ -1090,9 +1090,9 @@
     <string name="trip_picture_said">Gambar yang akan dibagikan: %1$s</string>
     <string name="trip_picture_speeds">Tampilkan kecepatan</string>
     <string name="trip_video">Video</string>
-    <string name="trip_video_sub">A short video of the path being ridden, with no sound, flat or in 3D as on the page of the trip</string>
-    <string name="trip_video_making">Making the video: %1$d%%</string>
-    <string name="trip_video_failed">This phone could not make the video. The picture and the GPX file still work</string>
+    <string name="trip_video_sub">Video singkat jalur yang ditempuh, tanpa suara, datar atau 3D seperti di halaman perjalanan</string>
+    <string name="trip_video_making">Membuat video: %1$d%%</string>
+    <string name="trip_video_failed">Ponsel ini tidak dapat membuat video. Gambar dan file GPX tetap berfungsi</string>
     <string name="trip_gpx">File GPX</string>
     <string name="trip_gpx_sub">Jalur dengan waktu setiap titik, yang juga mengungkap kecepatan. Untuk peta dan aplikasi lain</string>
     <string name="trip_saved">Tersimpan</string>
