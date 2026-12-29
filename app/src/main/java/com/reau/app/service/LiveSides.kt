@@ -1956,7 +1956,8 @@ internal class LiveSides(
             // The first loop of a reconnection (the dash was already shown a picture in this projection) opens with small keyframes that climb (KeyframeCap.startRamp); the loops built again for a change of pace, of the navigation or of the analog screen do not.
             val loopSettings = if (session.takeRestream()) videoSettings.copy(rampKeyframes = true) else videoSettings
             val fresh = VideoLoop(compositor, dash, loopSettings, thermalStatus, link = linkSample, navSample = navSample,
-                lightScreen = { com.reau.app.stream.LightScreen.wanted(com.reau.app.aa.AaScreens.watch.screen.value) },
+                // The wallpaper has no screen of Android Auto: what the compositor's looks say of its own picture is no light screen.
+                lightScreen = { !wallpaper && com.reau.app.stream.LightScreen.wanted(com.reau.app.aa.AaScreens.watch.screen.value) },
                 stats = statsFeed,
                 // The debug build's FPS test card, read from the live settings at each poll of the loop: on, off or another pace takes effect at once, with no new stream.
                 fpsTest = { tuned?.fpsTestRate },

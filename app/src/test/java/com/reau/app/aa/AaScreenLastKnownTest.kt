@@ -81,7 +81,7 @@ class AaScreenLastKnownTest {
         for (pace in VideoPace.entries) {
             val rider = VideoLoop.Settings().withRider(REauSettings(videoPace = pace).sanitized(debugBuild = false))
             assertEquals("$pace", 6, rider.lightScreenFps)
-            assertEquals("$pace", pace.fullFps, rider.withoutAndroidAuto().lightScreenFps)
+            assertEquals("$pace", 6, rider.withoutAndroidAuto().lightScreenFps)
         }
         val wired = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
         assertTrue("if (wallpaper) video.withoutAndroidAuto() else video" in wired)

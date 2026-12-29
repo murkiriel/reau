@@ -328,6 +328,9 @@ internal class StreamGovernor(
     private var lastKeyMs = -1L
     private var askOutstanding = false
     private var askedAtMs = 0L
+
+    // The frames sent since the last keyframe or request, for an encoder that does not keep its interval ([DashLogic.keyframeOverdue]); -1 until the stream's first keyframe has come.
+    private var framesSinceKey = -1
     private var window: Window? = null
 
     // The stats text's own second: updated every second, not every 5 s window.
@@ -349,6 +352,7 @@ internal class StreamGovernor(
         pace = null
         bitrateBps = 0
         builtKeyframeSec = encoderKeyframeSec
+        framesSinceKey = -1
         paceLog.start(nowMs)
         lastPictureAtMs = null
         window = null
@@ -381,7 +385,10 @@ internal class StreamGovernor(
         // A tier change, a light screen and a profile switched on or off move the pace only: what the
         // encoder is built for ([encoderFps]) never moves, so no poll asks for a new encoder here.
         val keyframes = tellKeyframes(p)
+        countSinceKey(p)
         actions += idleSync(full, p.nowMs)
+        // After the pace's and the still picture's own requests: each starts the count again, so this one never comes on top of theirs.
+        actions += overdueSync(p.nowMs)
         actions += account(p, full, keyframes)
         actions += statsSecond(p)
         return actions
@@ -568,8 +575,17 @@ internal class StreamGovernor(
         return PollKeyframes(own, asked, gap)
     }
 
+    private fun countSinceKey(p: Poll) {
+        if (p.keyframes > 0) framesSinceKey = 0 else if (framesSinceKey >= 0) framesSinceKey += p.framesOut
+    }
+
+    /** A keyframe asked of an encoder that let two of its intervals go by with none ([DashLogic.keyframeOverdue]). */
+    private fun overdueSync(nowMs: Long): List<Action> =
+        if (DashLogic.keyframeOverdue(framesSinceKey, encoderFps, encoderKeyframeSec)) sync(DashLogic.OVERDUE, nowMs) else emptyList()
+
     private fun sync(reason: String, nowMs: Long): List<Action> {
         lastSyncAtMs = nowMs
+        if (framesSinceKey > 0) framesSinceKey = 0
         askOutstanding = true
         askedAtMs = nowMs
         syncReasons[reason] = (syncReasons[reason] ?: 0) + 1
