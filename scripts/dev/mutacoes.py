@@ -22441,6 +22441,17 @@ MUTATIONS += [
      '        quiet = CALM_KEYFRAMES\n        fresh = true\n', '        fresh = true\n', ['KeyframeCapRampTest', 'KeyframeCapSceneTest', 'KeyframeCapSustainedTest']),
 ]
 
+# 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.
+MUTATIONS += [
+    ("Wallpaper 6 fps 28/12: a imagem parada fica no ritmo do piloto", MAIN + "stream/VideoLoop.kt",
+     "copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = DashConfig.PROFILE_FULL_FPS)", "copy(lightScreenFps = DashConfig.PROFILE_FULL_FPS)", ["MovingWallpaperIsWiredTest"]),
+    ("Wallpaper 6 fps 28/12: a tela leve volta a pedir o ritmo do piloto", MAIN + "stream/VideoLoop.kt",
+     "copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = DashConfig.PROFILE_FULL_FPS)", "copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = ceilingFps)",
+     ["MovingWallpaperIsWiredTest", "AaScreenLastKnownTest"]),
+    ("Wallpaper 6 fps 28/12: o laço do wallpaper ouve a tela do Android Auto", MAIN + "service/LiveSides.kt",
+     "lightScreen = { !wallpaper && com.reau.app.stream.LightScreen.wanted(", "lightScreen = { com.reau.app.stream.LightScreen.wanted(", ["MovingWallpaperIsWiredTest"]),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

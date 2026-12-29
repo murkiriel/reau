@@ -46,6 +46,22 @@ class MovingWallpaperIsWiredTest {
     }
 
     @Test
+    fun `the wallpaper is 6 fps in either pace, still or moving, and no screen of Android Auto slows it`() {
+        for (pace in VideoPace.entries) {
+            val still = VideoLoop.Settings().withRider(REauSettings(videoPace = pace)).withoutAndroidAuto()
+            for (settings in listOf(still, still.forMovingWallpaper(true), still.forMovingWallpaper(true).forMovingWallpaper(false))) {
+                val g = VideoLoop.governorFor(settings, 0).also { it.start(0) }
+                for (i in 1..40) {
+                    // The screen's word comes and goes: the pace is the same with it and without it.
+                    g.onPoll(poll(i * 250L).copy(lightScreen = i > 20))
+                    assertEquals("$pace movingWallpaper=${settings.movingWallpaper}", 6, g.fps)
+                }
+            }
+        }
+        assertTrue("lightScreen = { !wallpaper && com.reau.app.stream.LightScreen.wanted(" in live)
+    }
+
+    @Test
     fun `the moving wallpaper's keyframe cap is the app's 16 kB and it has no profile B, far from a maneuver or fast`() {
         val moving = VideoLoop.Settings().withRider(REauSettings()).forMovingWallpaper(true)
         assertEquals(16_000, KeyframeCap.CAP_BYTES)

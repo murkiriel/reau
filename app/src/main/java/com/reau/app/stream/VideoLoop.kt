@@ -172,10 +172,11 @@ internal class VideoLoop(
         }
 
         /**
-         * These settings for a projection with no Android Auto (the wallpaper): it has no light screen, so the light screens' pace is the stream's own and asks nothing of the encoder's keyframe interval
-         * ([StreamGovernor.gopFps]).
+         * These settings for a projection with no Android Auto (the wallpaper): [DashConfig.PROFILE_FULL_FPS] frames a second in either video pace, a still picture or a moving one (the owner's decision: the
+         * wallpaper is always 6). It has no light screen, so the light screens' pace is the stream's own and asks nothing of the encoder's keyframe interval ([StreamGovernor.gopFps]); the loop is not told of any
+         * screen either.
          */
-        fun withoutAndroidAuto(): Settings = copy(lightScreenFps = ceilingFps)
+        fun withoutAndroidAuto(): Settings = copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = DashConfig.PROFILE_FULL_FPS)
 
         /** The kind of the opening of this stream ([TransitionKind]): a reconnection, the return from the analog screen, or a plain opening. */
         val openingKind: TransitionKind
