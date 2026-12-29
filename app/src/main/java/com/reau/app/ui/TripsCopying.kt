@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -33,7 +34,9 @@ internal class TripsCopier(val busy: Boolean, val onCopy: () -> Unit, val onBrin
 internal fun rememberTripsCopier(store: TripStore, today: Long, snackbar: SnackbarHostState): TripsCopier {
     val scope = rememberCoroutineScope()
     val words = backWords()
-    val out = rememberTripOut(teller(snackbar))
+    val context = LocalContext.current
+    // A copy that was still being made when the page was left is given up: a message of Android's, which outlives the page, says so.
+    val out = rememberTripOut(teller(snackbar), onLeft = { sayAfterLeaving(context, R.string.trips_copy_left) })
     val back = rememberTripIn { scope.launch { snackbar.showSnackbar(words.of(it)) } }
     val onCopy = {
         out.save { bytes, alive ->

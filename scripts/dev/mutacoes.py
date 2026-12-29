@@ -13213,6 +13213,15 @@ MUTATIONS += [
 ]
 
 
+# ---- leva10: the small batch of 29/12/2026
+MUTATIONS += [
+    ('leva10: a cópia largada ao sair da página não avisa', MAIN + "ui/TripOut.kt",
+     '                if (!scope.isActive) onLeft()\n', '', ['TripsScreenIsWiredTest']),
+    ('leva10: a página de trajetos não diz que a cópia foi largada', MAIN + "ui/TripsCopying.kt",
+     'onLeft = { sayAfterLeaving(context, R.string.trips_copy_left) }', 'onLeft = {}', ['TripsScreenIsWiredTest']),
+]
+
+
 def main(argv):
     part, only_list, filters = parse(argv)
     wanted = [m for m in MUTATIONS if not filters or any(a in m[0] for a in filters)]

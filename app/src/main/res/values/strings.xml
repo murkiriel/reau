@@ -1108,6 +1108,7 @@
     <string name="trips_copy">Save a copy or restore</string>
     <string name="trips_copy_sub">All the trips in one file, for when you change phones or reinstall REau</string>
     <string name="trips_copy_text">The file has every trip whole, with the start, the end, the times, the names and the notes. Whoever opens it can see where you live and where you go: keep it only where you trust.</string>
+    <string name="trips_copy_left">The copy of the trips was not saved: the page was left before it was ready.</string>
     <string name="trips_back_text">To restore, pick a file saved here before. Its trips are added, and the ones already on this phone stay as they are.</string>
     <string name="trips_back">Restore</string>
     <plurals name="trips_back_done">

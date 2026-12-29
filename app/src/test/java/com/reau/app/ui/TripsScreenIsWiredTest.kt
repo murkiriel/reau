@@ -263,6 +263,8 @@ class TripsScreenIsWiredTest {
         assertTrue("{ open -> lifecycle.withResumed(open) }" in out)
         assertTrue("                busy = false\n                // Not handed to anyone, or given up when it was just ready.\n                made?.let(TripPost::drop)\n" in out)
         assertTrue("whatever file it is", "        making = scope.launch {\n            var made: File? = null\n" in out && "    fun cancel() {\n        making?.cancel()\n    }\n" in out)
+        assertTrue("one given up because the page was left is told of", "                made?.let(TripPost::drop)\n                if (!scope.isActive) onLeft()\n" in out && "onEnd = { latest(it) }, onLeft = onLeft)" in out)
+        assertTrue("by a message that outlives the page, for the copy of them all", "rememberTripOut(teller(snackbar), onLeft = { sayAfterLeaving(context, R.string.trips_copy_left) })" in source("ui/TripsCopying.kt"))
         assertTrue("its words are those of the screen", "TripFilm(context, story)" in source("ui/TripShareScreen.kt"))
     }
 

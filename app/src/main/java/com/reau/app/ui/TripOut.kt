@@ -34,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -55,6 +56,8 @@ private class TripJob(val none: TripOutcome, val make: (TripPost, () -> Unit, ()
  */
 internal class TripOut(
     private val context: Context, private val scope: CoroutineScope, private val pick: (File) -> Unit, private val onEnd: (TripOutcome) -> Unit,
+    /** The page was left before the file could go: it is not made, and there is no page to say it on. */
+    private val onLeft: () -> Unit,
     /** Runs what opens another app's page once this one is in front: at once, or when the rider comes back to it. */
     private val inFront: suspend (() -> Boolean) -> Boolean,
 ) {
@@ -125,6 +128,7 @@ internal class TripOut(
                 busy = false
                 // Not handed to anyone, or given up when it was just ready.
                 made?.let(TripPost::drop)
+                if (!scope.isActive) onLeft()
             }
         }
     }
@@ -154,7 +158,7 @@ private fun seeRoom(context: Context) = check(TripRoom.isEnough(AndroidTripPhone
 
 /** The way out from a page; [onEnd] is told how it went. The file waits for its place also when Android ends REau while the rider picks one. */
 @Composable
-internal fun rememberTripOut(onEnd: (TripOutcome) -> Unit): TripOut {
+internal fun rememberTripOut(onEnd: (TripOutcome) -> Unit, onLeft: () -> Unit = {}): TripOut {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(onEnd)
@@ -170,7 +174,7 @@ internal fun rememberTripOut(onEnd: (TripOutcome) -> Unit): TripOut {
         TripOut(context, scope, pick = { file ->
             waiting = file.path
             places.launch(file.name)
-        }, onEnd = { latest(it) }) { open -> lifecycle.withResumed(open) }
+        }, onEnd = { latest(it) }, onLeft = onLeft) { open -> lifecycle.withResumed(open) }
     }
     return out
 }
