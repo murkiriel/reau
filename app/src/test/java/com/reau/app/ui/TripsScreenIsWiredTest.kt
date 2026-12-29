@@ -18,11 +18,11 @@ class TripsScreenIsWiredTest {
 
     @Test
     fun `the one way to the page is the shortcut, which a release does not have`() {
-        assertEquals(setOf("MainActivity.kt", "MainScreens.kt"), all.filterValues { "SettingsPage.TRIPS" in it }.keys)
-        assertEquals(listOf("onOpenWeather = { nav.page = SettingsPage.WEATHER }, onOpenTrips = { nav.page = SettingsPage.TRIPS },"), lines("MainActivity.kt", "SettingsPage.TRIPS"))
-        assertEquals("only where it is opened", listOf("} else if (page == SettingsPage.TRIPS) {"), lines("MainScreens.kt", "SettingsPage.TRIPS"))
+        assertEquals(setOf("MainScreens.kt"), all.filterValues { "SettingsPage.TRIPS" in it }.keys)
+        assertEquals("the shortcut, and the card of the one trip", listOf("onOpenWeather = { nav.page = SettingsPage.WEATHER }, onOpenTrips = { nav.openTrips(null) }, onOpenHomeTrip = nav::openTrips,"), lines("MainActivity.kt", "openTrips"))
+        assertEquals("only where it is opened", listOf("page = SettingsPage.TRIPS", "} else if (page == SettingsPage.TRIPS) {"), lines("MainScreens.kt", "SettingsPage.TRIPS"))
         assertEquals(setOf("ui/UiState.kt", "MainActivity.kt", "ui/TripTile.kt"), all.filterValues { "onOpenTrips" in it }.keys)
-        assertEquals("what a release says of it is null", listOf("weatherOn = settings.dashWeather, tripsOn = com.reau.app.ui.TripLook.switch(settings),"), lines("MainActivity.kt", "tripsOn"))
+        assertEquals("what a release says of it is null", listOf("weatherOn = settings.dashWeather, tripsOn = com.reau.app.ui.TripLook.switch(settings), podDistanceUnit = settings.podDistanceUnit,"), lines("MainActivity.kt", "tripsOn"))
         val parts = source("ui/MainParts.kt")
         assertTrue("val trips = state.tripsOn?.let { tripsSub(it) }" in parts)
         assertTrue("its words count for the one column", ".map { it.first } + ofTrips.map { it.first }" in parts && ".map { it.second } + ofTrips.map { it.second }" in parts)
@@ -55,7 +55,7 @@ class TripsScreenIsWiredTest {
                 "BackHandler { nav.page = SettingsPage.NONE }", "com.reau.app.ui.TripsScreen(",
                 "settings, live.saveSettings, com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),",
                 "onAskPrecise = { live.activity.askRuntime(com.reau.app.settings.StartAsks.LOCATION) },",
-                "onShareLogs = { com.reau.app.util.DiagnosticsExport.shareFrom(live.activity, withRecordings = false) },", ") { nav.page = SettingsPage.NONE }",
+                "onShareLogs = { com.reau.app.util.DiagnosticsExport.shareFrom(live.activity, withRecordings = false) },", "only = nav.trip,", ") { nav.page = SettingsPage.NONE }",
             ),
             opened,
         )
@@ -89,7 +89,7 @@ class TripsScreenIsWiredTest {
         assertTrue("one that is no longer in the list has no page", "val opened = open?.let { id -> kept?.first?.find { it.id == id } }" in screen)
         assertTrue(
             "        TripScreen(\n            opened, kept?.first.orEmpty(), status, today, numbers, store,\n" +
-                "            onErase = { erase(opened.id) }, onShareLogs, onOpen = { open = it }, onBack = { open = null },\n        )\n" in screen,
+                "            onErase = { erase(opened.id) }, onShareLogs, onOpen = { open = it }, onBack = { if (only != null) onBack() else open = null },\n        )\n" in screen,
         )
         val around = screen.substringAfter("var open by").substringBefore("if (opened != null) {")
         assertTrue("both outlive the page of a trip", "val list = rememberLazyListState()" in around && "val snackbar = remember { SnackbarHostState() }" in around)
@@ -97,7 +97,7 @@ class TripsScreenIsWiredTest {
         val one = source("ui/TripScreen.kt")
         assertTrue("val current = trip.id == status.current\n" in one && "TripUi(trip, path, today, numbers, current, log," in one)
         assertTrue("a back leaves the trip, not the trips", "BackHandler(onBack = onBack)" in one)
-        assertTrue("produceState<TripPath?>(null, trip) { value = withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) } }" in one)
+        assertTrue("produceState<TripPath?>(null, trip) {\n" in one && "value = withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) }\n" in one)
     }
 
     @Test
@@ -108,7 +108,7 @@ class TripsScreenIsWiredTest {
             "produceState<TripLog?>(null, trip.id, trip.endMs.takeIf { !current }) { value = TripWatch.logOf(context, trip) }" in one,
         )
         assertTrue("LogViewerScreen(null, { part = null }, spot, onShareLogs)" in one)
-        assertTrue("onBack, onErase, onOpenLog = { part = it }," in one && "            scroll, player, snackbar,\n" in one)
+        assertTrue("onBack, onErase, onOpenLog = { part = it }," in one && "            scroll, player, snackbar, viewer,\n" in one)
         val kept = one.substringAfter("val path by").substringBefore("if (spot != null) {")
         assertTrue("both outlive the part of the log", "val log by" in kept && "val scroll = rememberScrollState()" in kept)
         assertTrue("so does where the replay is, and it outlives REau put aside too", "val player = rememberSaveable(trip.id, saver = TripPlayer.Saver) { TripPlayer() }" in kept)
@@ -129,7 +129,7 @@ class TripsScreenIsWiredTest {
         assertTrue("the hour of where it was", "RowAction(tripHour(sign.atMs, sign.offsetMin), \"trip_sign_hour\") { onOpen(sign.spot) }" in group)
         assertTrue("each file at where the trip begins in it", "for (spot in log?.spots.orEmpty()) add {" in group && "{ onOpen(spot) }, \"trip_log_open\", spot.file.name" in group)
         val page = source("ui/TripPage.kt")
-        assertTrue("where each was, on the drawing", "remember(shape, ui.log) { ui.log?.signs.orEmpty().mapNotNull { it.point }.map(shape::placeOf) }" in page)
+        assertTrue("where each was, on the drawing", "remember(ui.log) { ui.log?.signs.orEmpty().mapNotNull { it.point } }" in page && "remember(shape, points) { points.map(shape::placeOf) }" in page)
         assertTrue("for (sign in signs) signMark(at(sign), ink)" in source("ui/TripDrawing.kt"))
     }
 
@@ -191,7 +191,7 @@ class TripsScreenIsWiredTest {
         assertTrue("nor one of which some could not be read", "path.ride?.let { if (!path.damaged) TripEditGroup(ui, it, player, actions.onEdit) }" in source("ui/TripPage.kt"))
         val one = source("ui/TripScreen.kt")
         assertTrue("remember(trip, trips, status.held) { TripEditor.beside(trip, trips, status.held) }" in one)
-        assertTrue("val held = status.mayChange(trip.id)\n" in one && "current, log, held, beside)," in one && "onEdit = edit,\n" in one)
+        assertTrue("val held = status.mayChange(trip.id)\n" in one && "current, log, held, beside, onHome)," in one && "onEdit = edit,\n" in one)
         assertTrue("and it is looked at again when it is done", "val edit = editor(changer, status.held, onOpen)" in one && "TripEditor(store, held).edit(edit)" in one)
         assertTrue("then = { onOpen(edit.first) }" in one && "if (went) then()\n" in one)
         assertEquals("nobody else changes a trip", setOf("ui/TripScreen.kt"), all.filterValues { "TripEditor(" in it && "class TripEditor(" !in it }.keys)
@@ -292,4 +292,51 @@ class TripsScreenIsWiredTest {
         assertTrue(Regex("""OutlinedButton\(\s+onErase, """).containsMatchIn(asks))
         assertTrue("onDismissRequest = onCancel," in asks && "TextButton(onCancel," in asks)
     }
+
+    @Test
+    fun `the path is flat until the rider asks for the other, which is kept, and the replay is the same one in both`() {
+        val screen = source("ui/TripScreen.kt")
+        assertTrue("return rememberSaveable(id, saver = TripViewer.saver(keep)) { TripViewer(keep = keep) }" in screen)
+        assertTrue("read off the main thread, before the path is shown", "viewer.opened(withContext(Dispatchers.IO) { store.choices.solid })\n" in screen)
+        assertTrue("and written there too", "scope.launch(Dispatchers.IO + NonCancellable) { store.choices.solid = three }" in screen)
+        val page = source("ui/TripPage.kt")
+        assertTrue("if (ride == null) flat() else TripStage(ride, TripSketch(end, distance, hours, highest, points), seeing.viewer, player, flat)" in page)
+        assertTrue("if (three) Solid(ride, solid, picture, viewer, player) else flat()" in source("ui/TripStage.kt"))
+    }
+
+    @Test
+    fun `in three dimensions nothing moves the view but a finger or the button, and a frame of the replay works out nothing again`() {
+        val drawing = source("ui/TripSolidDrawing.kt")
+        assertEquals("only the fingers", 2, Regex("""viewer\.view = viewer\.view\.""").findAll(drawing).count())
+        assertFalse("no animation at all", "animate" in drawing || "LaunchedEffect" in drawing)
+        assertTrue("if (now == null || seen != viewer.view) {" in drawing)
+        assertEquals("the moment is asked for while drawing", 1, Regex("""player\.scene\(""").findAll(drawing.substringAfter("onDrawBehind {")).count())
+        assertTrue("if (grip == TripGrip.TURN || grip == TripGrip.PINCH) event.changes.forEach { it.consume() }" in drawing)
+        assertEquals("the button is the other way back", 1, Regex("""viewer\.view = TripView\(\)""").findAll(source("ui/TripStage.kt")).count())
+    }
+
+
+    @Test
+    fun `the main screen has the card of the one trip over the shortcuts' name, read off the main thread, with its place held meanwhile`() {
+        assertTrue("ShortcutsHead(state, extras)\n" in source("ui/MainScreen.kt"))
+        val card = source("ui/TripHomeCard.kt")
+        assertTrue("TripHomeCard(state, extras.onOpenHomeTrip)\n    GroupLabel(" in card)
+        assertTrue("a release has none", "if (state.tripsOn == null) return\n" in card)
+        assertTrue("value = withContext(Dispatchers.IO) { HomeRead(store.homeTrip()) }" in card)
+        assertTrue("if (if (there == null) !waiting else trip == null) return" in card)
+        assertEquals("one line each, so that it is as high before as after", 2, Regex("maxLines = 1, overflow = TextOverflow.Ellipsis").findAll(card).count())
+        assertFalse("nothing of it is written anywhere", "RideDiagnostics" in card)
+    }
+
+    @Test
+    fun `a back from the page that the card opened goes to the main screen, and so does the page when its trip is gone`() {
+        assertTrue("var open by rememberSaveable(only) { mutableStateOf(only) }" in screen)
+        assertTrue("    } else if (only != null) {\n        if (kept != null) LaunchedEffect(Unit) { onBack() }\n" in screen)
+        val one = source("ui/TripScreen.kt")
+        assertTrue("produceState(false, trip.id, status.changes) { value = withContext(Dispatchers.IO) { store.choices.home == trip.id } }" in one)
+        assertTrue("if (on) it.chooseHome(trip.id) else it.choices.drop(trip.id)" in one)
+        assertTrue("the name first", "it.notes.write(trip.id, note) && (note.name.isEmpty() || it.chooseHome(trip.id))" in one)
+        assertTrue("if (on && note.name.isEmpty()) naming = true else onChoose(on)" in source("ui/TripNaming.kt"))
+    }
+
 }

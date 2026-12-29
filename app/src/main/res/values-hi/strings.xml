@@ -1102,6 +1102,16 @@
     <string name="trip_replay_lost">GPS के बिना: %1$s</string>
     <string name="trip_replay_times">फिर से चलाने की रफ़्तार</string>
     <string name="trip_pace">गति का ग्राफ़, %1$s तक</string>
+    <string name="trip_height_range">समुद्र तल से ऊँचाई: लगभग %1$s से %2$s</string>
+    <string name="trip_view_flat_said">सपाट चित्र</string>
+    <string name="trip_view_solid_said">3D चित्र</string>
+    <string name="trip_view_reset">शुरुआती दृश्य</string>
+    <string name="trip_view_no_height">3D नहीं: रास्ते के बड़े हिस्से में ऊँचाई की जानकारी नहीं है</string>
+    <string name="trip_solid_drawing">रास्ते का 3D चित्र: %1$s, %2$s</string>
+    <string name="trip_solid_taller">ऊँचाई %1$d× बढ़ाई गई</string>
+    <string name="trip_no_height">ऊँचाई की जानकारी नहीं</string>
+    <string name="trip_home">होम स्क्रीन पर दिखाएँ</string>
+    <string name="trip_home_sub">एक बार में एक सफ़र</string>
     <string name="trip_few_points">इस सफ़र में चित्र बनाने लायक बिंदु नहीं हैं</string>
     <string name="trip_damaged">इस सफ़र का कुछ हिस्सा पढ़ा नहीं जा सका</string>
     <string name="trip_cut">दो हिस्सों में काटें</string>

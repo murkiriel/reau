@@ -1092,6 +1092,16 @@
     <string name="trip_replay_lost">ไม่มี GPS: %1$s</string>
     <string name="trip_replay_times">ความเร็วในการเล่นซ้ำ</string>
     <string name="trip_pace">กราฟความเร็ว สูงสุด %1$s</string>
+    <string name="trip_height_range">ระดับความสูง: ประมาณ %1$s ถึง %2$s</string>
+    <string name="trip_view_flat_said">ภาพวาดแบบแบน</string>
+    <string name="trip_view_solid_said">ภาพวาด 3D</string>
+    <string name="trip_view_reset">มุมมองเริ่มต้น</string>
+    <string name="trip_view_no_height">ไม่มี 3D: เส้นทางส่วนใหญ่ไม่มีข้อมูลระดับความสูง</string>
+    <string name="trip_solid_drawing">ภาพวาด 3D ของเส้นทาง: %1$s, %2$s</string>
+    <string name="trip_solid_taller">เพิ่มความสูง %1$d×</string>
+    <string name="trip_no_height">ไม่มีข้อมูลระดับความสูง</string>
+    <string name="trip_home">แสดงที่หน้าแรก</string>
+    <string name="trip_home_sub">ครั้งละหนึ่งการเดินทาง</string>
     <string name="trip_few_points">การเดินทางนี้มีจุดน้อยเกินไปที่จะวาด</string>
     <string name="trip_damaged">อ่านบางส่วนของการเดินทางนี้ไม่ได้</string>
     <string name="trip_cut">ตัดเป็นสองเที่ยว</string>

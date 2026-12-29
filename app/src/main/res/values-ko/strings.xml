@@ -1108,6 +1108,16 @@
     <string name="trip_replay_lost">GPS 없음: %1$s</string>
     <string name="trip_replay_times">재생 속도</string>
     <string name="trip_pace">속도 그래프, 최고 %1$s</string>
+    <string name="trip_height_range">고도: 약 %1$s~%2$s</string>
+    <string name="trip_view_flat_said">평면 그림</string>
+    <string name="trip_view_solid_said">3D 그림</string>
+    <string name="trip_view_reset">처음 시점으로</string>
+    <string name="trip_view_no_height">3D 불가: 경로 상당 부분에 고도 정보가 없습니다</string>
+    <string name="trip_solid_drawing">경로 3D 그림: %1$s, %2$s</string>
+    <string name="trip_solid_taller">높이 %1$d배 확대</string>
+    <string name="trip_no_height">고도 정보 없음</string>
+    <string name="trip_home">홈 화면에 표시</string>
+    <string name="trip_home_sub">한 번에 주행 하나만</string>
     <string name="trip_few_points">이 주행은 점이 너무 적어 그릴 수 없습니다</string>
     <string name="trip_damaged">이 주행 기록의 일부를 읽지 못했습니다</string>
     <string name="trip_cut">둘로 나누기</string>

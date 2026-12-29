@@ -5,13 +5,17 @@ import java.io.OutputStream
 
 /**
  * The names and the notes of the trips, in [dir]: each in a small text file beside that of its trip, so that the recorder never waits for them and no failure of one harms the other. Nobody else writes them, so they
- * are read once. [isTrip]: whether there is a trip that began then.
+ * are read once. [isTrip]: whether there is a trip that began then; [unnamed] is told of one that has no name from now on.
  */
-internal class TripNotes(private val dir: File, private val isTrip: (Long) -> Boolean) {
+internal class TripNotes(private val dir: File, private val isTrip: (Long) -> Boolean, private val unnamed: (Long) -> Unit = {}) {
     private var kept: HashMap<Long, TripNote>? = null
 
     @Synchronized
     fun of(id: Long): TripNote? = read()[id]
+
+    /** As [of], reading the note of this one alone when the others have not been read. */
+    @Synchronized
+    fun peek(id: Long): TripNote? = kept?.let { it[id] } ?: runCatching { TripNote.read(fileOf(id).readText()) }.getOrNull()
 
     /**
      * Keeps [note] for the trip [id]; an empty one takes away the one it had. False when it could not be done, or is too long to be ([TripNote.fits]), and then the trip has what it had. [ahead]: the trip is not here yet,
@@ -25,6 +29,7 @@ internal class TripNotes(private val dir: File, private val isTrip: (Long) -> Bo
         val all = read()
         val done = fileOf(id).writeWhole { it.write(note.content().toByteArray()) }
         if (done) all[id] = note
+        if (done && note.name.isEmpty()) unnamed(id)
         return done
     }
 
@@ -32,6 +37,7 @@ internal class TripNotes(private val dir: File, private val isTrip: (Long) -> Bo
     @Synchronized
     fun erase(id: Long): Boolean {
         read().remove(id)
+        unnamed(id)
         return fileOf(id).vanish()
     }
 

@@ -1108,6 +1108,16 @@
     <string name="trip_replay_lost">Tanpa GPS: %1$s</string>
     <string name="trip_replay_times">Kecepatan putar ulang</string>
     <string name="trip_pace">Grafik kecepatan, hingga %1$s</string>
+    <string name="trip_height_range">Ketinggian: sekitar %1$s sampai %2$s</string>
+    <string name="trip_view_flat_said">Gambar datar</string>
+    <string name="trip_view_solid_said">Gambar 3D</string>
+    <string name="trip_view_reset">Tampilan awal</string>
+    <string name="trip_view_no_height">Tanpa 3D: data ketinggian kurang di sebagian besar jalur</string>
+    <string name="trip_solid_drawing">Gambar 3D jalur: %1$s, %2$s</string>
+    <string name="trip_solid_taller">Ketinggian diperbesar %1$d×</string>
+    <string name="trip_no_height">Tanpa data ketinggian</string>
+    <string name="trip_home">Tampilkan di layar utama</string>
+    <string name="trip_home_sub">Satu perjalanan saja</string>
     <string name="trip_few_points">Titik perjalanan ini terlalu sedikit untuk digambar</string>
     <string name="trip_damaged">Sebagian perjalanan ini tidak dapat dibaca</string>
     <string name="trip_cut">Potong jadi dua</string>

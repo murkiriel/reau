@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
 import com.reau.app.dash.DashReadings
+import com.reau.app.settings.PodDistanceUnit
 import com.reau.app.dash.nav.NavUnits
 import com.reau.app.settings.REauSettings
 import com.reau.app.trips.TripEntry
@@ -41,7 +42,8 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 internal fun TripsScreen(
-    settings: REauSettings, save: (REauSettings) -> Unit, pod: Boolean, onAskPrecise: () -> Unit, onShareLogs: () -> Unit, onBack: () -> Unit,
+    settings: REauSettings, save: (REauSettings) -> Unit, pod: Boolean, onAskPrecise: () -> Unit, onShareLogs: () -> Unit,
+    only: Long? = null, onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val status by TripWatch.status.collectAsStateWithLifecycle()
@@ -51,8 +53,8 @@ internal fun TripsScreen(
     val store = remember { TripWatch.store(context) }
     val kept by produceState<Pair<List<TripEntry>, Long>?>(null, status.changes) { value = withContext(Dispatchers.IO) { store.entries() to store.bytes() } }
     val today = rememberToday().toEpochDay()
-    val numbers = rememberTripNumbers(settings, pod)
-    var open by rememberSaveable { mutableStateOf<Long?>(null) }
+    val numbers = rememberTripNumbers(settings.podDistanceUnit, pod)
+    var open by rememberSaveable(only) { mutableStateOf(only) }
     var sharing by rememberSaveable { mutableStateOf(false) }
     var wish by rememberSaveable(stateSaver = Wishes) { mutableStateOf(TripWish()) }
     val weekStart = remember { TripLook.weekStart(NavUnits.phoneRegion(context)) }
@@ -65,11 +67,14 @@ internal fun TripsScreen(
     val opened = open?.let { id -> kept?.first?.find { it.id == id } }
     val saver = remember(focused) { TripLook.saverStopsGps(saverMode(context)) }
     val ui = TripsUi(settings.tripHistory, status, kept?.first, kept?.second ?: 0, today, numbers, pod, saver, wish, picked, copier.busy)
+    // Opened from the main screen for one trip, a back goes there, and so does the page when that trip is gone; the list is not on the way.
     if (opened != null) {
         TripScreen(
             opened, kept?.first.orEmpty(), status, today, numbers, store,
-            onErase = { erase(opened.id) }, onShareLogs, onOpen = { open = it }, onBack = { open = null },
+            onErase = { erase(opened.id) }, onShareLogs, onOpen = { open = it }, onBack = { if (only != null) onBack() else open = null },
         )
+    } else if (only != null) {
+        if (kept != null) LaunchedEffect(Unit) { onBack() }
     } else if (sharing && ui.toShare.isNotEmpty()) {
         TripShareScreen(ui.toShare, numbers, store) { sharing = false }
     } else {
@@ -114,12 +119,12 @@ private fun saverMode(context: Context): Int = context.getSystemService(PowerMan
 
 /** The units of the panel in use: the ones the dash says, or the ones chosen for the Pod; else those of the phone's region. */
 @Composable
-internal fun rememberTripNumbers(settings: REauSettings, pod: Boolean): TripNumbers {
+internal fun rememberTripNumbers(podUnit: PodDistanceUnit, pod: Boolean): TripNumbers {
     val context = LocalContext.current
     val dash by DashReadings.settings.collectAsStateWithLifecycle()
     val locale = displayLocale()
-    return remember(settings.podDistanceUnit, pod, dash.distance, locale) {
+    return remember(podUnit, pod, dash.distance, locale) {
         val region = NavUnits.phoneRegion(context)
-        TripNumbers(if (pod) NavUnits.podImperial(settings.podDistanceUnit, region) else NavUnits.imperial(dash.distance, region), locale)
+        TripNumbers(if (pod) NavUnits.podImperial(podUnit, region) else NavUnits.imperial(dash.distance, region), locale)
     }
 }

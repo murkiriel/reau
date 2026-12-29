@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -52,18 +53,37 @@ internal fun TripReplayControls(trip: TripEntry, ride: TripRide, numbers: TripNu
     Column(Modifier.fillMaxWidth().then(awake).padding(horizontal = 16.dp, vertical = 14.dp).testTag("trip_replay"), Arrangement.spacedBy(10.dp)) {
         val moment = momentOf(trip, ride, numbers, player.saidMs)
         MomentRow(moment)
-        Column {
-            val top = ride.top
-            if (top == null) MomentBar(ride, moment, player, BUTTON) else {
-                val axis = remember(top, numbers) { numbers.axis(top) }
-                val words = tripPaceWords(axis, numbers)
-                val side = with(LocalDensity.current) { maxOf(BUTTON, words.wide.toDp()) } + GAP
-                TripPaceChart(ride, axis, words, side, stringResource(R.string.trip_pace, numbers.speed(top)), player)
-                MomentBar(ride, moment, player, side)
-            }
-        }
+        Charts(ride, numbers, moment, player)
         Text(stringResource(R.string.trip_replay_times), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         SegmentRow { for (times in TripPlayer.TIMES) Segment("$times×", player.times == times, "trip_times_$times", Modifier) { player.times = times } }
+    }
+}
+
+/** The charts of the altitude and of the speed, each when it has something to say, over the button and the bar, which all have the same room at their side. */
+@Composable
+private fun Charts(ride: TripRide, numbers: TripNumbers, moment: Moment, player: TripPlayer) {
+    Column {
+        val rise = ride.heights?.let { heights -> remember(heights, numbers) { numbers.riseAxis(heights.low, heights.high) } }
+        val pace = ride.top?.let { top -> remember(top, numbers) { numbers.axis(top) } }
+        val riseWords = rise?.let { chartWords(numbers.heightUnit, it.words) }
+        val paceWords = pace?.let { tripPaceWords(it, numbers) }
+        val wide = listOfNotNull(riseWords?.wide, paceWords?.wide).maxOrNull()
+        val side = if (wide == null) BUTTON else with(LocalDensity.current) { maxOf(BUTTON, wide.toDp()) } + GAP
+        val heights = ride.heights
+        if (heights != null && rise != null && riseWords != null) {
+            val said = stringResource(R.string.trip_height_range, numbers.aboutHeight(heights.low), numbers.aboutHeight(heights.high))
+            // The chart says it to a screen reader; once is enough.
+            Text(
+                said, Modifier.padding(bottom = 4.dp).clearAndSetSemantics {}.testTag("trip_height_range"),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TripRiseChart(ride, rise, riseWords, side, said, player)
+        }
+        val top = ride.top
+        if (top != null && pace != null && paceWords != null) {
+            TripPaceChart(ride, pace, paceWords, side, stringResource(R.string.trip_pace, numbers.speed(top)), player)
+        }
+        MomentBar(ride, moment, player, side)
     }
 }
 

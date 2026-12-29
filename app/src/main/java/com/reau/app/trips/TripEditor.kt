@@ -51,6 +51,7 @@ internal class TripEditor(private val store: TripStore, private val held: Long?,
         if (joined == null) return false
         val called = store.notes.of(first) ?: TripNote()
         val was = store.fileOf(first).readBytes()
+        val chosen = store.choices.home
         val written = store.notes.write(first, TripNote.both(called, store.notes.of(second))) && put(first, joined)
         if (written) erase(second)
         // Its name may stay behind, and goes the next time REau opens; its way may not, or it would be in two trips.
@@ -59,6 +60,8 @@ internal class TripEditor(private val store: TripStore, private val held: Long?,
             put(first, was)
             store.notes.write(first, called)
         }
+        // The main screen goes on with what either of the two has become.
+        if (chosen == first || chosen == second) store.choices.home = if (done) first else chosen
         return done
     }
 

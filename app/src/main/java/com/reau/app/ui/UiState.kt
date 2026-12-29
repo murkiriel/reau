@@ -41,6 +41,8 @@ data class MainUiState(
     val weatherOn: Boolean = false,
     /** The switch "Gravar os trajetos", for the trips' shortcut; null in a release, which has none ([TripLook.switch]). */
     val tripsOn: Boolean? = null,
+    /** The unit of distance chosen for the Pod, which what the main screen says of a trip goes by in the pod mode. */
+    val podDistanceUnit: com.reau.app.settings.PodDistanceUnit = com.reau.app.settings.PodDistanceUnit.AUTO,
     /** The head unit server is off because Android Auto was updated since it last worked ([com.reau.app.aa.AaUpdatedServerOff]): the card of the server says so. */
     val aaUpdatedServerOff: Boolean = false,
     /** When the system closed REau during the last ride, until the rider dismisses the notice ([com.reau.app.data.SystemClosedRide]); null with none to tell. */
@@ -124,6 +126,8 @@ data class MainExtras(
     val onOpenWeather: () -> Unit = {},
     /** The trips' own screen, from its shortcut. */
     val onOpenTrips: () -> Unit = {},
+    /** The page of the one trip that the main screen shows, from its card. */
+    val onOpenHomeTrip: (Long) -> Unit = {},
     /** The wallpaper's own screen, from its shortcut (the dash mode's only). */
     val onOpenWallpaper: () -> Unit = {},
     /** The network server's screen, from its icon. */

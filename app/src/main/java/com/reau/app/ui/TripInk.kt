@@ -85,16 +85,21 @@ internal fun TripScale(text: String, length: Dp) {
     }
 }
 
-/** What each mark of the drawing is; the line of the [gaps] and the mark of the [signs] only when there is one. */
+/** What each mark of the drawing is; the line of the [gaps], the mark of the [signs] and, in three dimensions, the line with no altitude ([flat]) only when there is one. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TripLegend(end: String, gaps: Boolean, signs: Boolean) {
+internal fun TripLegend(end: String, gaps: Boolean, signs: Boolean, flat: Boolean = false) {
     val ink = tripInk()
     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), Arrangement.spacedBy(6.dp)) {
         Item(stringResource(R.string.trip_start), SAMPLE) { startMark(center, ink) }
         Item(end, SAMPLE) { endMark(center, ink) }
         if (gaps) Item(stringResource(R.string.trip_no_signal), SAMPLE_LINE) { gapSample(ink) }
         if (signs) Item(stringResource(R.string.trip_sign), SAMPLE) { signMark(center, ink) }
+        if (flat) {
+            Item(stringResource(R.string.trip_no_height), SAMPLE_LINE) {
+                drawLine(ink.edge ?: ink.path, Offset(0f, center.y), Offset(size.width, center.y), LINE.toPx())
+            }
+        }
     }
 }
 

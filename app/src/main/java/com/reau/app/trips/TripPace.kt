@@ -27,7 +27,7 @@ internal data class TripPace(val low: Int, val mean: Int, val high: Int) {
         }
 
         /** The parts of [paces] that something is known of, as they follow one another with none missing between them. */
-        fun runs(paces: List<TripPace?>): List<IntRange> {
+        fun <T : Any> runs(paces: List<T?>): List<IntRange> {
             val runs = ArrayList<IntRange>()
             for (i in paces.indices) {
                 val last = runs.lastOrNull()

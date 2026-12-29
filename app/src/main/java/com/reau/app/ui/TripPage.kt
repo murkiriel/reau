@@ -64,7 +64,12 @@ internal data class TripUi(
     /** The recorder may still write to it ([TripStatus.mayChange]). */
     val held: Boolean = false,
     val beside: TripsBeside = TripsBeside(),
+    /** It is the one on the main screen. */
+    val onHome: Boolean = false,
 )
+
+/** How the trip is being looked at: where its replay is, and the drawing. */
+private class TripSeeing(val player: TripPlayer, val viewer: TripViewer)
 
 /** What a tap on the page of a trip asks for. */
 internal class TripActions(
@@ -78,6 +83,14 @@ internal class TripActions(
     val onEdit: (TripEdit) -> Unit = {},
 )
 
+/** What the switch of the main screen asks for. */
+internal class TripHomeActions(
+    /** The trip is to be on the main screen, or not. */
+    val onChoose: (Boolean) -> Unit = {},
+    /** It is to be there after it is given the name and note typed, when it had no name. */
+    val onNamed: (TripNote) -> Unit = {},
+)
+
 /**
  * The page of one trip, drawn from [ui] alone: its day, its name if it has one, its hours, its path with the replay and its numbers, side by side when there is room for the two, its note and its log. Where the page
  * stands ([scroll]) and where the replay does ([player]) are kept by who opens another screen over it.
@@ -85,7 +98,8 @@ internal class TripActions(
 @Composable
 internal fun TripPage(
     ui: TripUi, actions: TripActions = TripActions(), scroll: ScrollState = rememberScrollState(), player: TripPlayer = remember { TripPlayer() },
-    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    snackbar: SnackbarHostState = remember { SnackbarHostState() }, viewer: TripViewer = remember { TripViewer() },
+    home: TripHomeActions = TripHomeActions(),
 ) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
@@ -94,6 +108,7 @@ internal fun TripPage(
                 if (seen && !ui.held) ShareButton(actions.onShare)
             }
             val path = ui.path ?: return@Column
+            val seeing = TripSeeing(player, viewer)
             path.ride?.let { TripPlaying(player, it.replay) }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val beside = maxWidth >= TWO_COLUMNS && ui.trip.readable
@@ -108,16 +123,17 @@ internal fun TripPage(
                         TripHead(ui.trip.note.name, hours)
                         if (beside) {
                             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                                PathGroup(ui, path, hours, highest, player, Modifier.weight(1f))
+                                PathGroup(ui, path, hours, highest, seeing, Modifier.weight(1f))
                                 FiguresGroup(ui, Modifier.weight(1f))
                             }
                         } else {
-                            PathGroup(ui, path, hours, highest, player)
+                            PathGroup(ui, path, hours, highest, seeing)
                         }
                     }
                     if (!beside && ui.trip.readable) FiguresGroup(ui)
                     SettingsGroup(null, null, buildList<@Composable () -> Unit> {
                         add { TripNamingRow(ui.trip.note, actions.onNote) }
+                        if (ui.trip.readable) add { TripHomeRow(ui.trip.note, ui.onHome, home.onChoose, home.onNamed) }
                         if (seen) add { ShareRow(ui.held, actions.onShare) }
                     })
                     if (ui.trip.readable) TripLogGroup(ui.log, actions.onOpenLog)
@@ -163,15 +179,19 @@ private fun TripHead(name: String, hours: String) {
 
 /** The path and its replay, or why there is none. */
 @Composable
-private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, player: TripPlayer, modifier: Modifier = Modifier) {
+private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, seeing: TripSeeing, modifier: Modifier = Modifier) {
     SettingsGroup(null, null, buildList<@Composable () -> Unit> {
         val shape = path.shape
         val ride = path.ride
+        val player = seeing.player
         if (shape != null) add {
-            val said = stringResource(R.string.trip_drawing, ui.numbers.distance(ui.trip.totals.meters.toLong()), hours)
-            val signs = remember(shape, ui.log) { ui.log?.signs.orEmpty().mapNotNull { it.point }.map(shape::placeOf) }
+            val distance = ui.numbers.distance(ui.trip.totals.meters.toLong())
+            val said = stringResource(R.string.trip_drawing, distance, hours)
+            val points = remember(ui.log) { ui.log?.signs.orEmpty().mapNotNull { it.point } }
+            val signs = remember(shape, points) { points.map(shape::placeOf) }
             val end = stringResource(if (ui.current) R.string.trip_now else R.string.trip_end)
-            TripDrawing(shape, end, said, ui.numbers, highest, signs) { ride?.let { player.scene(it.replay) } }
+            val flat: @Composable () -> Unit = { TripDrawing(shape, end, said, ui.numbers, highest, signs) { ride?.let { player.scene(it.replay) } } }
+            if (ride == null) flat() else TripStage(ride, TripSketch(end, distance, hours, highest, points), seeing.viewer, player, flat)
         }
         if (ride != null) add { TripReplayControls(ui.trip, ride, ui.numbers, player) }
         if (!ui.trip.readable) add { Said(R.string.trip_newer, "trip_newer") } else if (shape == null) add { Said(R.string.trip_few_points, "trip_few_points") }

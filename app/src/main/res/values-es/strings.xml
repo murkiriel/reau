@@ -1144,6 +1144,16 @@
     <string name="trip_replay_lost">Sin GPS: %1$s</string>
     <string name="trip_replay_times">Velocidad de la reproducción</string>
     <string name="trip_pace">Gráfico de la velocidad, hasta %1$s</string>
+    <string name="trip_height_range">Altitud aproximada: de %1$s a %2$s</string>
+    <string name="trip_view_flat_said">Dibujo plano</string>
+    <string name="trip_view_solid_said">Dibujo en 3D</string>
+    <string name="trip_view_reset">Vista inicial</string>
+    <string name="trip_view_no_height">Sin 3D: falta la altitud en buena parte del recorrido</string>
+    <string name="trip_solid_drawing">Dibujo en 3D del recorrido: %1$s, %2$s</string>
+    <string name="trip_solid_taller">Altura aumentada %1$d×</string>
+    <string name="trip_no_height">Sin altitud</string>
+    <string name="trip_home">Mostrar en la pantalla de inicio</string>
+    <string name="trip_home_sub">Un trayecto a la vez</string>
     <string name="trip_few_points">Este trayecto tiene pocos puntos para dibujarlo</string>
     <string name="trip_damaged">No se pudo leer una parte de este trayecto</string>
     <string name="trip_cut">Cortar en dos</string>
