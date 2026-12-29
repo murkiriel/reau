@@ -83,18 +83,24 @@ private fun JoinRow(@StringRes title: Int, tag: String, other: TripEntry, ui: Tr
 /** The question before a cut or a join. Whatever the answer, it goes. */
 @Composable
 private fun Asking(@StringRes question: Int, text: String, @StringRes yes: Int, onClose: () -> Unit, onYes: () -> Unit) {
+    TripAsking(question, text, onClose) {
+        Button({ onClose(); onYes() }, Modifier.heightIn(min = REauSpace.touch).testTag("trip_edit_confirm"), shape = MaterialTheme.shapes.small) {
+            Text(stringResource(yes))
+        }
+    }
+}
+
+/** What is asked before something is done with the trips' files: the buttons of its [answers] have "Cancelar" beside them. */
+@Composable
+internal fun TripAsking(@StringRes title: Int, text: String, onClose: () -> Unit, answers: @Composable () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         modifier = Modifier.countsAsTouch(),
-        title = { Text(stringResource(question), style = MaterialTheme.typography.titleLarge) },
-        text = { Text(text, Modifier.verticalScroll(rememberScrollState()).testTag("trip_edit_text")) },
-        confirmButton = {
-            Button({ onClose(); onYes() }, Modifier.heightIn(min = REauSpace.touch).testTag("trip_edit_confirm"), shape = MaterialTheme.shapes.small) {
-                Text(stringResource(yes))
-            }
-        },
+        title = { Text(stringResource(title), style = MaterialTheme.typography.titleLarge) },
+        text = { Text(text, Modifier.verticalScroll(rememberScrollState()).testTag("trip_ask_text")) },
+        confirmButton = answers,
         dismissButton = {
-            TextButton(onClose, Modifier.heightIn(min = REauSpace.touch).testTag("trip_edit_cancel")) {
+            TextButton(onClose, Modifier.heightIn(min = REauSpace.touch).testTag("trip_ask_cancel")) {
                 Text(stringResource(R.string.action_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },

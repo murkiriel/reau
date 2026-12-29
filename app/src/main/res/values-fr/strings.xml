@@ -1047,6 +1047,19 @@
     <string name="trips_search">Rechercher par nom ou note</string>
     <string name="trips_search_none">Aucun trajet ne contient ces mots</string>
     <string name="trips_share_sub">Les trajets affichés ici, dans un seul fichier GPX</string>
+    <string name="trips_copy">Enregistrer une copie ou restaurer</string>
+    <string name="trips_copy_sub">Tous les trajets dans un fichier, pour changer de téléphone ou réinstaller REau</string>
+    <string name="trips_copy_text">Le fichier contient tous les trajets en entier, avec le départ, l\'arrivée, les horaires, les noms et les notes. Qui l\'ouvre peut voir où vous habitez et où vous allez : gardez-le seulement dans un endroit de confiance.</string>
+    <string name="trips_back_text">Pour restaurer, choisissez un fichier déjà enregistré ici. Ses trajets sont ajoutés, et ceux qui sont déjà sur ce téléphone restent tels quels.</string>
+    <string name="trips_back">Restaurer</string>
+    <plurals name="trips_back_done">
+        <item quantity="one">%d trajet restauré</item>
+        <item quantity="many">%d de trajets restaurés</item>
+        <item quantity="other">%d trajets restaurés</item>
+    </plurals>
+    <string name="trips_back_part">%1$s. Une partie de la copie n\'a pas pu être lue</string>
+    <string name="trips_back_had">Les trajets de cette copie sont déjà ici</string>
+    <string name="trips_back_none">Ce fichier ne contient aucun trajet que REau puisse lire</string>
     <plurals name="trips_count">
         <item quantity="one">%d trajet</item>
         <item quantity="many">%d de trajets</item>

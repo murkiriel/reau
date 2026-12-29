@@ -22558,9 +22558,9 @@ MUTATIONS += [
     ("trajetos busca: as palavras saem no texto de uma queda", _TR + "TripPicked.kt", "override fun toString(): String = \"TripWish $span\"", "override fun toString(): String = \"TripWish $span $words\"", _TRF + _TRL),
     ("trajetos vários: o que está sendo gravado vai junto", _TRI + "TripsPage.kt", "it.readable && it.id != status.current", "it.readable", _TRJ),
     ("trajetos vários: vão os que não estão à vista", _TRI + "TripsScreen.kt", "TripShareScreen(ui.toShare, numbers, store)", "TripShareScreen(ui.trips.orEmpty(), numbers, store)", _TRJ),
-    ("trajetos vários: apagar todos aparece com só alguns à vista", _TRI + "TripsSummary.kt", "if (all && ui.wish.words.isBlank()) add", "if (all) add", _TRJ),
+    ("trajetos vários: apagar todos aparece com só alguns à vista", _TRI + "TripsSummary.kt", "val whole = all && ui.wish.words.isBlank()", "val whole = all", _TRJ),
     ("trajetos vários: não diz quantos ficaram de fora", _TRI + "TripSharePage.kt", "if (ui.left > 0) add", "if (ui.left > 99) add", _TRJ),
-    ("trajetos vários: o arquivo enche o celular", _TRI + "TripOut.kt", "                        check(TripRoom.isEnough(AndroidTripPhone.freeBytesOf(context), recording = true))\n", "", _TRJ),
+    ("trajetos vários: o arquivo enche o celular", _TRI + "TripOut.kt", "                        seeRoom(context)\n", "", _TRJ),
     ("trajetos semana: a da região não conta", _TRI + "TripLook.kt", "WeekFields.of(Locale.Builder().setRegion(region).build())", "WeekFields.ISO", ["TripLookTest"]),
 ]
 
@@ -22595,6 +22595,35 @@ MUTATIONS += [
     ("trajetos juntar: com a moto desligada o trajeto parece livre", _TR + "TripRecorder.kt", "TripStatus(moment, hindrance, current, if (filesChanged) it.changes + 1 else it.changes, held)", "TripStatus(moment, hindrance, current, if (filesChanged) it.changes + 1 else it.changes, current)", ["TripRecorderTest"]),
     ("trajetos juntar: o registro na página é o do trajeto de antes do corte", _TRI + "TripScreen.kt", "produceState<TripLog?>(null, trip.id, trip.endMs.takeIf { !current })", "produceState<TripLog?>(null, trip.id)", _TRJ),
     ("trajetos juntar: a página fecha com o trajeto que virou outro", _TRI + "TripScreen.kt", "            if (went) then()\n", "", _TRJ),
+]
+
+# Trajetos: a cópia de todos e a volta dela, que pode ser o arquivo de qualquer um: nada do que está no celular muda, e só entra o que é trajeto.
+_TRM = ["TripCopyTest"]
+_TCP = _TR + "TripCopy.kt"
+_TCU = _TRI + "TripsCopying.kt"
+MUTATIONS += [
+    ("trajetos cópia: a volta passa por cima do trajeto que está aqui", _TCP, "store.fileOf(id).exists() -> had++", "store.fileOf(id).length() < 0 -> had++", _TRM),
+    ("trajetos cópia: a observação da cópia troca a que está aqui", _TCP, "if (id in added) store.notes.write(id, note)", "store.notes.write(id, note)", _TRM),
+    ("trajetos cópia: os números do topo do arquivo são acreditados", _TCP, "it.write(TripFormat.header(TripHeader(trip.startOffsetMin, trip.endOffsetMin, trip.totals, covered)))", "it.write(bytes, 0, TripFormat.HEADER_BYTES)", _TRM),
+    ("trajetos cópia: o de uma versão mais nova é reescrito por esta", _TCP, "records <= 0 || TripFormat.isNewer(bytes)", "records <= 0", _TRM),
+    ("trajetos cópia: entra o que é curto demais para ser trajeto", _TCP, "trip.totals.meters >= TripRules.LEAST_TRIP_M && file.writeWhole", "file.writeWhole", _TRM),
+    ("trajetos cópia: a hora do celular não vale para o topo danificado", _TCP, "reading.entry(store.offsetMin)", "reading.entry { 0 }", _TRM),
+    ("trajetos cópia: a pasta no nome esconde o trajeto", _TCP, "entry.name.substringAfterLast('/')", "entry.name", _TRM),
+    ("trajetos cópia: entra uma data que não existe", _TCP, "?.takeIf { it in STARTS }", "", _TRM),
+    ("trajetos cópia: um arquivo sem fim enche a memória", _TCP, "                check(all.size() <= most)\n", "", _TRM),
+    ("trajetos cópia: a volta enche o celular", _TCP, "                goOn()\n                val name", "                val name", _TRM),
+    ("trajetos cópia: ninguém espera e ela continua a ser escrita", _TCP, "                goOn()\n                zip.putNextEntry", "                zip.putNextEntry", _TRM),
+    ("trajetos cópia: a parte que não deu para ler não é dita", _TCP, "lacking || !whole", "lacking", _TRM),
+    ("trajetos cópia: o trajeto recusado não é dito", _TCP, "else -> lacking = true", "else -> Unit", _TRM),
+    ("trajetos cópia: duas ao mesmo tempo no mesmo arquivo", _TCP, "synchronized(one) {", "run {", _TRM),
+    ("trajetos cópia: vai sem os nomes e as observações", _TCP, "                if (trip.note.isEmpty) continue\n", "                if (trip.id > 0) continue\n", _TRM),
+    ("trajetos cópia: sem trajeto oferece salvar", _TCU, "if (some) Button({", "Button({", _TRJ),
+    ("trajetos cópia: não diz o que o arquivo mostra", _TCU, "if (some) \"${stringResource(R.string.trips_copy_text)}\\n\\n$text\" else text", "text", _TRJ),
+    ("trajetos cópia: salva uma vazia", _TCU, "            check(TripCopy(store, alive).write(bytes) > 0)\n", "            TripCopy(store, alive).write(bytes)\n", _TRJ),
+    ("trajetos cópia: a volta não olha o espaço", _TRI + "TripOut.kt", "TripCopy(store) { seeRoom(context) }", "TripCopy(store)", _TRJ),
+    ("trajetos cópia: diz que todos voltaram quando faltou parte", _TCU, "        back.lacking -> part(done(back.added))\n", "", ["TripsCopyingTest"]),
+    ("trajetos cópia: um arquivo qualquer passa por cópia já restaurada", _TCU, "        back.added + back.had == 0 -> none\n", "", ["TripsCopyingTest"]),
+    ("trajetos cópia: o arquivo é dito uma imagem", _TRI + "TripOut.kt", "            \"zip\" -> \"application/zip\"\n", "", ["TripsCopyingTest"]),
 ]
 
 if __name__ == "__main__":

@@ -104,7 +104,7 @@ internal fun tripCardWords(sent: TripSent, numbers: TripNumbers, speeds: Boolean
 
 /** Says in the [snackbar] how it went. */
 @Composable
-private fun teller(snackbar: SnackbarHostState): (TripOutcome) -> Unit {
+internal fun teller(snackbar: SnackbarHostState): (TripOutcome) -> Unit {
     val scope = rememberCoroutineScope()
     val words = mapOf(
         TripOutcome.SAVED to stringResource(R.string.trip_saved), TripOutcome.NOTHING to stringResource(R.string.trip_hide_nothing),

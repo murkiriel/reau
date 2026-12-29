@@ -60,10 +60,11 @@ internal fun TripsScreen(
     val list = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
     val erase = eraser(snackbar)
+    val copier = rememberTripsCopier(store, today, snackbar)
     // An erased trip is in the list no more, and its page goes with it.
     val opened = open?.let { id -> kept?.first?.find { it.id == id } }
     val saver = remember(focused) { TripLook.saverStopsGps(saverMode(context)) }
-    val ui = TripsUi(settings.tripHistory, status, kept?.first, kept?.second ?: 0, today, numbers, pod, saver, wish, picked)
+    val ui = TripsUi(settings.tripHistory, status, kept?.first, kept?.second ?: 0, today, numbers, pod, saver, wish, picked, copier.busy)
     if (opened != null) {
         TripScreen(
             opened, kept?.first.orEmpty(), status, today, numbers, store,
@@ -76,7 +77,10 @@ internal fun TripsScreen(
             ui,
             TripsActions(
                 onSwitch = { save(settings.copy(tripHistory = it)) }, onAskPrecise = onAskPrecise, onUseLocation = { save(settings.copy(useLocation = true)) },
-                kept = TripsKeptActions(onOpen = { open = it }, onWish = { wish = it }, onShare = { sharing = true }, onEraseAll = { erase(null) }),
+                kept = TripsKeptActions(
+                    onOpen = { open = it }, onWish = { wish = it }, onShare = { sharing = true }, onEraseAll = { erase(null) },
+                    onCopy = copier.onCopy, onBring = copier.onBring,
+                ),
                 onBack = onBack,
             ),
             list, snackbar,

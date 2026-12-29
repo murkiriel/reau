@@ -74,6 +74,7 @@ class TripLeakTest {
         for (trip in rig.trips) assertTrue(rig.store.notes.write(trip.id, TripNote(NAME, NOTE)))
         val sent = checkNotNull(post.put { TripExport(rig.store, meters = 0).write(rig.trips, it).fileName })
         assertTrue("what the rider sends has the name, and not the note", sent.readText().let { NAME in it && NOTE !in it })
+        assertTrue(post.put { TripCopy(rig.store).write(it); TripCopy.fileName("2026-03-21") } != null)
         rig.log.forEach { RideDiagnostics.log("trips", it) }
         RideDiagnostics.logAndWait("trips", "the end of the day", timeoutMs = 20_000)
         return rig
@@ -158,7 +159,7 @@ class TripLeakTest {
         val sent = TripSent.of(trip, reading, TripHiding(emptyList(), 0))!!
         val words = TripCardWords(sent.name, sent.day, listOf(sent.startMs.toString() to ""), TripCardWords.Marks("", "", "", ""), null)
         val texts = arrayListOf(
-            sent, sent.seen, post, TripExport(rig.store, 500), TripExport(rig.store, 0).write(rig.trips, java.io.ByteArrayOutputStream()), words, words.marks, TripCard(shape, words, numbers, Locale.ROOT),
+            sent, sent.seen, post, TripCopy(rig.store), TripCopy(rig.store).read(java.io.ByteArrayInputStream(file.readBytes())), TripExport(rig.store, 500), TripExport(rig.store, 0).write(rig.trips, java.io.ByteArrayOutputStream()), words, words.marks, TripCard(shape, words, numbers, Locale.ROOT),
             TripShareUi(numbers, 2), TripWish(TripSpan.WEEK, TripDays.dayOf(trip.id, 0), NAME), TripPicked.of(rig.trips, TripWish(words = NAME), java.time.DayOfWeek.MONDAY), trip.note, rig.store.notes, rig.store, replay, replay.at(5_000), replay.legs.first(), TripPace.of(replay, 10), hiding, hiding.of(reading.points)!!, TripRide.of(reading, shape)!!, TripPlayer(),
             trip, point, rig.reading(), TripMark(TripKind.MOVE, rig.reading()), TripStatus(TripMoment.MOVING, current = trip.id), TripFormat.header(file.readBytes()), rig.trips,
             TripReading(trip.id, 0, true), TripFormat.record(file.readBytes(), 64 + 20), reading.points, shape, shape.start, shape.lines, shape.lines.map { it.places }, TripDays.of(rig.trips),
@@ -236,12 +237,13 @@ class TripLeakTest {
     @Test
     fun `a trip goes to another app only from its share page, one file at a time, to be read and nothing else`() {
         val out = sources().getValue(OUT)
-        assertEquals("nobody else has a file handed over or saved", setOf(OUT, "ui/TripShareScreen.kt"), sources().filterValues { Regex("""\brememberTripOut\(|\bTripOut\(""").containsMatchIn(it) }.keys)
+        assertEquals("nobody else has a file handed over or saved", setOf(OUT, "ui/TripShareScreen.kt", "ui/TripsCopying.kt"), sources().filterValues { Regex("""\brememberTripOut\(|\bTripOut\(""").containsMatchIn(it) }.keys)
         assertEquals("nor written in the folder that other apps are handed from", setOf(OUT, "trips/TripPost.kt", "trips/TripWatch.kt"), sources().filterValues { "TripPost" in it }.keys)
         assertEquals(1, Regex("startActivity\\(").findAll(out).count())
         assertEquals("the file, its name and its kind, with no words beside it", listOf("Intent.EXTRA_STREAM"), Regex("Intent\\.EXTRA_\\w+").findAll(out).map { it.value }.toList())
         assertEquals("to be read", listOf("Intent.FLAG_GRANT_READ_URI_PERMISSION"), Regex("Intent\\.FLAG_\\w+").findAll(out).map { it.value }.toList())
-        assertEquals("only what the rider picked is written on", listOf("openOutputStream(place, ANEW)", "deleteDocument(resolver, place)"), Regex("""(open|delete|create|query|insert|update|call)\w*\((resolver, )?place[^)]*\)""").findAll(out).map { it.value }.toList())
+        assertEquals("the copy of them all goes only where the rider picks", listOf("out.save"), Regex("""\bout\.(send|save)\b""").findAll(sources().getValue("ui/TripsCopying.kt")).map { it.value }.toList())
+        assertEquals("only what the rider picked is written on, and read", listOf("openOutputStream(place, ANEW)", "deleteDocument(resolver, place)", "openInputStream(place)"), Regex("""(open|delete|create|query|insert|update|call)\w*\((resolver, )?place[^)]*\)""").findAll(out).map { it.value }.toList())
         assertFalse(Regex("takePersistable|getContentResolver").containsMatchIn(out))
         val provided = Regex("""<[\w-]+-path .*/>""").findAll(File("src/debug/res/xml/file_paths.xml").readText()).map { it.value }.toList()
         val trips = "<cache-path name=\"trips\" path=\"${TripPost.FOLDER}/\" />"

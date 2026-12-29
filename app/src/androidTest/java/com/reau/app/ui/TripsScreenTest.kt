@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -50,7 +51,7 @@ class TripsScreenTest {
                 ui,
                 TripsActions(
                     onSwitch = { done += "switch $it" }, onAskPrecise = { done += "precise" }, onUseLocation = { done += "location" },
-                    TripsKeptActions({ done += "open $it" }, { wish(it) }, { done += "share" }, { done += "erase" }), onBack = { done += "back" },
+                    TripsKeptActions({ done += "open $it" }, { wish(it) }, { done += "share" }, { done += "erase" }, { done += "copy" }, { done += "bring" }), onBack = { done += "back" },
                 ),
             )
         }
@@ -161,6 +162,28 @@ class TripsScreenTest {
         compose.onNodeWithTag("trips_erase").performClick()
         compose.onNodeWithTag("erase_confirm").performClick()
         assertEquals(listOf("open ${one.id}", "erase"), done)
+    }
+
+    @Test
+    fun allOfThemGoInACopyAndWithNoneThereIsOnlyTheWayBackFromOne() {
+        show(ui())
+        scrollTo("trips_copy")
+        compose.onNodeWithTag("trips_copy").performClick()
+        compose.onNodeWithTag("trips_copy_save").assertDoesNotExist()
+        compose.onNodeWithTag("trips_back").performClick()
+        compose.onNodeWithTag("trip_ask_text").assertDoesNotExist()
+        ui = ui(trips = listOf(trip(TODAY, 8, 53, 41_720)))
+        scrollTo("trips_copy")
+        compose.onNodeWithTag("trips_copy").performClick()
+        compose.onNodeWithTag("trip_ask_text").assertTextContains("por inteiro", substring = true)
+        compose.onNodeWithTag("trip_ask_cancel").performClick()
+        assertEquals(listOf("bring"), done)
+        compose.onNodeWithTag("trips_copy").performClick()
+        compose.onNodeWithTag("trips_copy_save").performClick()
+        assertEquals(listOf("bring", "copy"), done)
+        ui = ui.copy(copying = true)
+        compose.onNodeWithTag("trips_copy").performClick()
+        compose.onNodeWithTag("trip_ask_text").assertDoesNotExist()
     }
 
     private fun trip(day: Long, hour: Int, minutes: Int, meters: Int) =

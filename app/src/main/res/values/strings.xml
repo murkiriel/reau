@@ -1104,6 +1104,18 @@
     <string name="trips_search">Search by name or note</string>
     <string name="trips_search_none">No trip has these words</string>
     <string name="trips_share_sub">The trips shown here, in one GPX file</string>
+    <string name="trips_copy">Save a copy or restore</string>
+    <string name="trips_copy_sub">All the trips in one file, for when you change phones or reinstall REau</string>
+    <string name="trips_copy_text">The file has every trip whole, with the start, the end, the times, the names and the notes. Whoever opens it can see where you live and where you go: keep it only where you trust.</string>
+    <string name="trips_back_text">To restore, pick a file saved here before. Its trips are added, and the ones already on this phone stay as they are.</string>
+    <string name="trips_back">Restore</string>
+    <plurals name="trips_back_done">
+        <item quantity="one">%d trip restored</item>
+        <item quantity="other">%d trips restored</item>
+    </plurals>
+    <string name="trips_back_part">%1$s. Part of the copy could not be read</string>
+    <string name="trips_back_had">The trips of this copy are already here</string>
+    <string name="trips_back_none">This file has no trips that REau can read</string>
     <plurals name="trips_count">
         <item quantity="one">%d trip</item>
         <item quantity="other">%d trips</item>

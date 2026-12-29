@@ -59,7 +59,7 @@ internal class TripReading(private val id: Long, private var startOffsetMin: Int
  * the rider shares, the web server, the backup), and nothing here goes to the log. Of the trips it only reads and erases; [TripWriter] writes, on the recorder's thread, and [TripEditor] cuts and joins the ones that are over. Nothing is erased but at the rider's word, save
  * what never was a trip ([TripRules.LEAST_TRIP_M]). A file that cannot be read stops nothing: what is whole in it counts. [offsetMin] is the phone's offset from UTC at a time.
  */
-internal class TripStore(private val dir: File, private val offsetMin: (Long) -> Int) {
+internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
     /** What each file said, by its length and the time it was written then: one with the same two says the same. */
     private var seen = emptyMap<Long, Pair<Pair<Long, Long>, TripEntry?>>()
 

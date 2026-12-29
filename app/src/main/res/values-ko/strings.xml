@@ -1035,6 +1035,17 @@
     <string name="trips_search">이름이나 메모로 검색</string>
     <string name="trips_search_none">이 단어가 들어간 주행이 없습니다</string>
     <string name="trips_share_sub">여기에 보이는 주행을 GPX 파일 하나로</string>
+    <string name="trips_copy">사본 저장 또는 복원</string>
+    <string name="trips_copy_sub">모든 주행을 파일 하나에 담아 휴대전화를 바꾸거나 REau를 다시 설치할 때 사용합니다</string>
+    <string name="trips_copy_text">파일에는 모든 주행이 시작과 끝, 시간, 이름, 메모까지 그대로 들어 있습니다. 파일을 여는 사람은 사는 곳과 다니는 곳을 알 수 있으니, 믿을 수 있는 곳에만 보관하세요.</string>
+    <string name="trips_back_text">복원하려면 전에 여기서 저장한 파일을 고르세요. 파일의 주행이 추가되고, 이 휴대전화에 이미 있는 주행은 그대로 유지됩니다.</string>
+    <string name="trips_back">복원</string>
+    <plurals name="trips_back_done">
+        <item quantity="other">주행 %d회를 복원했습니다</item>
+    </plurals>
+    <string name="trips_back_part">%1$s. 사본의 일부는 읽을 수 없었습니다</string>
+    <string name="trips_back_had">이 사본의 주행은 이미 여기에 있습니다</string>
+    <string name="trips_back_none">이 파일에는 REau가 읽을 수 있는 주행이 없습니다</string>
     <plurals name="trips_count">
         <item quantity="other">주행 %d회</item>
     </plurals>

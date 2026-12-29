@@ -1026,6 +1026,18 @@
     <string name="trips_search">नाम या टिप्पणी से खोजें</string>
     <string name="trips_search_none">किसी सफ़र में ये शब्द नहीं हैं</string>
     <string name="trips_share_sub">यहाँ दिख रहे सफ़र, एक ही GPX फ़ाइल में</string>
+    <string name="trips_copy">कॉपी सहेजें या वापस लाएँ</string>
+    <string name="trips_copy_sub">सभी सफ़र एक फ़ाइल में, फ़ोन बदलने या REau फिर से इंस्टॉल करने के लिए</string>
+    <string name="trips_copy_text">फ़ाइल में हर सफ़र पूरा रहता है, उसकी शुरुआत, अंत, समय, नाम और टिप्पणियों के साथ। जो इसे खोलेगा, वह देख सकेगा कि आप कहाँ रहते हैं और कहाँ जाते हैं: इसे सिर्फ़ भरोसे की जगह पर रखें।</string>
+    <string name="trips_back_text">वापस लाने के लिए, यहाँ से पहले सहेजी हुई फ़ाइल चुनें। उसके सफ़र जुड़ जाएँगे, और जो इस फ़ोन में पहले से हैं, वे वैसे ही रहेंगे।</string>
+    <string name="trips_back">वापस लाएँ</string>
+    <plurals name="trips_back_done">
+        <item quantity="one">%d सफ़र वापस आया</item>
+        <item quantity="other">%d सफ़र वापस आए</item>
+    </plurals>
+    <string name="trips_back_part">%1$s। कॉपी का कुछ हिस्सा पढ़ा नहीं जा सका</string>
+    <string name="trips_back_had">इस कॉपी के सफ़र यहाँ पहले से हैं</string>
+    <string name="trips_back_none">इस फ़ाइल में ऐसा कोई सफ़र नहीं है जिसे REau पढ़ सके</string>
     <plurals name="trips_count">
         <item quantity="one">%d सफ़र</item>
         <item quantity="other">%d सफ़र</item>

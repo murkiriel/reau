@@ -1041,6 +1041,18 @@
     <string name="trips_search">Nach Name oder Notiz suchen</string>
     <string name="trips_search_none">Keine Fahrt enthält diese Wörter</string>
     <string name="trips_share_sub">Die hier gezeigten Fahrten in einer GPX-Datei</string>
+    <string name="trips_copy">Kopie speichern oder wiederherstellen</string>
+    <string name="trips_copy_sub">Alle Fahrten in einer Datei, für ein neues Handy oder wenn du REau neu installierst</string>
+    <string name="trips_copy_text">Die Datei enthält alle Fahrten vollständig, mit Start, Ende, Zeiten, Namen und Notizen. Wer sie öffnet, sieht, wo du wohnst und wo du fährst: Bewahre sie nur an einem Ort auf, dem du vertraust.</string>
+    <string name="trips_back_text">Zum Wiederherstellen wähle eine Datei, die du hier gespeichert hast. Ihre Fahrten kommen dazu, und die auf diesem Handy bleiben, wie sie sind.</string>
+    <string name="trips_back">Wiederherstellen</string>
+    <plurals name="trips_back_done">
+        <item quantity="one">%d Fahrt wiederhergestellt</item>
+        <item quantity="other">%d Fahrten wiederhergestellt</item>
+    </plurals>
+    <string name="trips_back_part">%1$s. Ein Teil der Kopie war nicht lesbar</string>
+    <string name="trips_back_had">Die Fahrten dieser Kopie sind schon hier</string>
+    <string name="trips_back_none">Diese Datei enthält keine Fahrten, die REau lesen kann</string>
     <plurals name="trips_count">
         <item quantity="one">%d Fahrt</item>
         <item quantity="other">%d Fahrten</item>

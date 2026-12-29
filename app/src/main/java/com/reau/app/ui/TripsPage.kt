@@ -64,6 +64,8 @@ internal data class TripsUi(
     /** What the rider wants to see of the trips, and the ones that are so. */
     val wish: TripWish = TripWish(),
     val picked: TripPicked = TripPicked.of(trips.orEmpty(), wish, DayOfWeek.MONDAY),
+    /** A copy of them all is being made or read ([TripsCopier]). */
+    val copying: Boolean = false,
 ) {
     /** The trips on show that can go out of REau: not the one being recorded, nor one that cannot be read. */
     val toShare: List<TripEntry> get() = picked.trips.filter { it.readable && it.id != status.current }
@@ -87,6 +89,10 @@ internal class TripsKeptActions(
     val onShare: () -> Unit = {},
     /** Every trip goes; the page has asked already. */
     val onEraseAll: () -> Unit = {},
+    /** All of them go in a file for the rider to keep; the page has said what is in it. */
+    val onCopy: () -> Unit = {},
+    /** The ones of such a file come back, also with none here. */
+    val onBring: () -> Unit = {},
 )
 
 /** The page itself, drawn from [ui] alone. Where the [list] stands and what the [snackbar] says are kept by who opens a trip over it. */
@@ -122,7 +128,12 @@ private fun TripsList(ui: TripsUi, actions: TripsActions, state: LazyListState) 
     ) {
         item("switch") { RecordingGroup(ui, actions) }
         if (ui.trips == null) return@LazyColumn
-        if (ui.trips.isEmpty()) item("none") { NoTrips(ui.on) } else item("summary") { TripsSummary(ui, actions.kept) }
+        if (ui.trips.isEmpty()) {
+            item("none") { NoTrips(ui.on) }
+            item("copy") { SettingsGroup(null, null, listOf({ TripsCopyRow(ui, actions.kept) })) }
+        } else {
+            item("summary") { TripsSummary(ui, actions.kept) }
+        }
         items(days, key = { it.epochDay }) { DayGroup(it, ui, actions.kept.onOpen) }
     }
 }

@@ -18,9 +18,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import com.reau.app.trips.AndroidTripPhone
+import com.reau.app.trips.TripCopy
 import com.reau.app.trips.TripGpx
 import com.reau.app.trips.TripPost
 import com.reau.app.trips.TripRoom
+import com.reau.app.trips.TripWatch
+import com.reau.app.trips.TripsBack
 import java.io.File
 import java.io.OutputStream
 import kotlinx.coroutines.CoroutineScope
@@ -37,7 +40,7 @@ internal typealias TripWriting = (OutputStream, () -> Unit) -> String?
 internal enum class TripOutcome { SAVED, NOTHING, FAILED }
 
 /**
- * The way out of REau for a trip, and the only place of the trips' code that speaks with another app: a tap on "Compartilhar" ([send]) or on "Salvar" ([save]), and nothing else, gets here. The file is written in the
+ * The way out of REau for a trip, in the only file of the trips' code that speaks with another app: a tap on "Compartilhar" ([send]) or on "Salvar" ([save]), and nothing else, gets here. The file is written in the
  * cache first ([TripPost]), so that neither the other app nor the place picked is ever given half of one. [busy] while it is being written.
  */
 internal class TripOut(
@@ -61,8 +64,7 @@ internal class TripOut(
                 val file = withContext(Dispatchers.IO) {
                     fun goOn() {
                         ensureActive()
-                        // Years of trips take hundreds of megabytes as text, and the phone is not to be filled for them: what stops the recording stops this too.
-                        check(TripRoom.isEnough(AndroidTripPhone.freeBytesOf(context), recording = true))
+                        seeRoom(context)
                     }
                     TripPost.of(context).put { out -> writing(out, ::goOn).also { nothing = it == null } }
                 }
@@ -80,7 +82,11 @@ internal class TripOut(
     }
 
     companion object {
-        fun typeOf(name: String): String = if (name.endsWith(".gpx")) TripGpx.MIME else "image/png"
+        fun typeOf(name: String): String = when (name.substringAfterLast('.')) {
+            "gpx" -> TripGpx.MIME
+            "zip" -> "application/zip"
+            else -> "image/png"
+        }
 
         /** The other app may read this one file, and only while it is at it. */
         private fun intentOf(context: Context, file: File): Intent {
@@ -93,6 +99,9 @@ internal class TripOut(
         }
     }
 }
+
+/** Years of trips take hundreds of megabytes as text, and the phone is not to be filled for them, nor for the ones of a copy: what stops the recording stops this too, by throwing. */
+private fun seeRoom(context: Context) = check(TripRoom.isEnough(AndroidTripPhone.freeBytesOf(context), recording = true))
 
 /** The way out from a page; [onEnd] is told how it went. The file waits for its place also when Android ends REau while the rider picks one. */
 @Composable
@@ -136,4 +145,40 @@ private suspend fun copied(context: Context, file: File?, place: Uri): Boolean =
     if (begun && !whole) runCatching { DocumentsContract.deleteDocument(resolver, place) }
     file?.let(TripPost::drop)
     whole
+}
+
+/** The way in: [pick] has the rider pick a copy of the trips in Android's own page, and that is all that REau reads. [busy] while it does. */
+internal class TripIn(val busy: Boolean, val pick: () -> Unit)
+
+/** The way in for a page; [onEnd] is told what came of the copy, or null when it could not even be opened. */
+@Composable
+internal fun rememberTripIn(onEnd: (TripsBack?) -> Unit): TripIn {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val latest by rememberUpdatedState(onEnd)
+    var busy by remember { mutableStateOf(false) }
+    val copies = rememberLauncherForActivityResult(TripCopies) { place ->
+        if (place != null) scope.launch {
+            busy = true
+            latest(brought(context, place))
+            busy = false
+        }
+    }
+    // A phone with no page to pick a file in throws.
+    return TripIn(busy) { if (!busy && runCatching { copies.launch(arrayOf("*/*")) }.isFailure) latest(null) }
+}
+
+/** Android's page to pick a file that is there. All of them can be picked, since not every app that keeps files says that a zip is one: what is no copy brings nothing. */
+private object TripCopies : ActivityResultContracts.OpenDocument() {
+    override fun createIntent(context: Context, input: Array<String>): Intent = super.createIntent(context, input).addCategory(Intent.CATEGORY_OPENABLE)
+}
+
+/** Keeps the trips of the copy at [place], also when the page is left meanwhile. */
+private suspend fun brought(context: Context, place: Uri): TripsBack? {
+    var back: TripsBack? = null
+    TripWatch.change(context) { store ->
+        checkNotNull(context.contentResolver.openInputStream(place)).use { back = TripCopy(store) { seeRoom(context) }.read(it) }
+        true
+    }
+    return back
 }

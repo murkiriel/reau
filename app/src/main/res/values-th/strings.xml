@@ -1019,6 +1019,17 @@
     <string name="trips_search">ค้นหาจากชื่อหรือโน้ต</string>
     <string name="trips_search_none">ไม่มีการเดินทางที่มีคำเหล่านี้</string>
     <string name="trips_share_sub">การเดินทางที่แสดงอยู่นี้ ในไฟล์ GPX ไฟล์เดียว</string>
+    <string name="trips_copy">บันทึกสำเนาหรือกู้คืน</string>
+    <string name="trips_copy_sub">การเดินทางทั้งหมดในไฟล์เดียว สำหรับเวลาเปลี่ยนโทรศัพท์หรือติดตั้ง REau ใหม่</string>
+    <string name="trips_copy_text">ไฟล์นี้มีการเดินทางทุกเที่ยวแบบครบถ้วน ทั้งจุดเริ่มต้น จุดสิ้นสุด เวลา ชื่อ และโน้ต คนที่เปิดไฟล์จะเห็นว่าคุณอยู่ที่ไหนและไปที่ไหนบ้าง: เก็บไว้เฉพาะในที่ที่คุณไว้ใจ</string>
+    <string name="trips_back_text">หากต้องการกู้คืน ให้เลือกไฟล์ที่เคยบันทึกจากที่นี่ การเดินทางในไฟล์จะถูกเพิ่มเข้ามา และที่มีอยู่แล้วในโทรศัพท์นี้จะคงเดิม</string>
+    <string name="trips_back">กู้คืน</string>
+    <plurals name="trips_back_done">
+        <item quantity="other">กู้คืนการเดินทางแล้ว %d เที่ยว</item>
+    </plurals>
+    <string name="trips_back_part">%1$s แต่อ่านสำเนาบางส่วนไม่ได้</string>
+    <string name="trips_back_had">การเดินทางในสำเนานี้มีอยู่ที่นี่แล้ว</string>
+    <string name="trips_back_none">ไฟล์นี้ไม่มีการเดินทางที่ REau อ่านได้</string>
     <plurals name="trips_count">
         <item quantity="other">การเดินทาง %d เที่ยว</item>
     </plurals>

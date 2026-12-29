@@ -35,12 +35,13 @@ import com.reau.app.ui.components.SettingsGroup
 
 /**
  * The trips on show added up, with what chooses them: how much of the calendar at a time and which part of it, and the words to look for once any of them has a name or a note. Then what can be done with them: the
- * ones on show can be shared, and all of them erased, here and not under the last one, which with years of trips is far away.
+ * ones on show can be shared, and all of them copied and erased, here and not under the last one, which with years of trips is far away.
  */
 @Composable
 internal fun TripsSummary(ui: TripsUi, actions: TripsKeptActions) {
     val all = ui.wish.span == TripSpan.ALL
     val none = ui.picked.trips.isEmpty()
+    val whole = all && ui.wish.words.isBlank()
     val named = remember(ui.trips) { ui.trips.orEmpty().any { !it.note.isEmpty } }
     SettingsGroup(null, stringResource(R.string.trips_summary), buildList<@Composable () -> Unit> {
         add { SpanRow(ui.wish, actions.onWish) }
@@ -51,7 +52,8 @@ internal fun TripsSummary(ui: TripsUi, actions: TripsKeptActions) {
         if (ui.toShare.isNotEmpty()) add {
             NavRow(stringResource(R.string.trip_share), actions.onShare, "trips_share", stringResource(R.string.trips_share_sub))
         }
-        if (all && ui.wish.words.isBlank()) add { TripEraseRow(TripErasing.ALL, actions.onEraseAll) }
+        if (whole) add { TripsCopyRow(ui, actions) }
+        if (whole) add { TripEraseRow(TripErasing.ALL, actions.onEraseAll) }
     })
 }
 

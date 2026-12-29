@@ -1047,6 +1047,19 @@
     <string name="trips_search">Cerca per nome o nota</string>
     <string name="trips_search_none">Nessun tragitto contiene queste parole</string>
     <string name="trips_share_sub">I tragitti mostrati qui, in un solo file GPX</string>
+    <string name="trips_copy">Salva una copia o ripristina</string>
+    <string name="trips_copy_sub">Tutti i tragitti in un file, per quando cambi telefono o reinstalli REau</string>
+    <string name="trips_copy_text">Il file contiene tutti i tragitti per intero, con l\'inizio, la fine, gli orari, i nomi e le note. Chi lo apre può vedere dove abiti e dove vai: conservalo solo dove ti fidi.</string>
+    <string name="trips_back_text">Per ripristinare, scegli un file salvato qui in precedenza. I suoi tragitti si aggiungono, e quelli già su questo telefono restano come sono.</string>
+    <string name="trips_back">Ripristina</string>
+    <plurals name="trips_back_done">
+        <item quantity="one">%d tragitto ripristinato</item>
+        <item quantity="many">%d di tragitti ripristinati</item>
+        <item quantity="other">%d tragitti ripristinati</item>
+    </plurals>
+    <string name="trips_back_part">%1$s. Una parte della copia non è stata letta</string>
+    <string name="trips_back_had">I tragitti di questa copia sono già qui</string>
+    <string name="trips_back_none">Questo file non contiene tragitti che REau possa leggere</string>
     <plurals name="trips_count">
         <item quantity="one">%d tragitto</item>
         <item quantity="many">%d di tragitti</item>
