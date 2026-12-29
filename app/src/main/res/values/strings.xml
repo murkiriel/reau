@@ -296,7 +296,7 @@
     <string name="about_data_sensors_title">The phone’s sensors</string>
     <string name="about_data_sensors">Lock mode reads proximity and light only on the phone; nothing leaves it, and the log keeps each sensor’s name, maker, type and readings (near/far, light), never a position or what identifies you.</string>
     <string name="about_data_kept_title">What REau remembers about the dash</string>
-    <string name="about_data_kept">The dash’s Wi-Fi name, password and what it reported, encrypted with an Android key, the rounded position, the last weather and, if recorded, your trips, in the app’s folder.</string>
+    <string name="about_data_kept">The dash’s Wi-Fi name and password and what it reported, encrypted; the rounded position, the last weather and your trips, if recorded, not encrypted; all in the app’s folder.</string>
     <string name="about_data_control_title">What you control</string>
     <string name="about_data_control">Turn off the log and delete logs and recordings in Settings → Debug, and turn off the music and caller cards in Settings → On the Dash.</string>
     <string name="about_data_reach_title">What’s out of REau’s reach</string>
@@ -351,7 +351,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Libraries and fonts</string>
     <string name="permissions_ask_all_note">Asks at once for the permissions Android prompts for; battery has its own button on its row. If Android doesn’t show the request (you declined before), use \"Open REau’s permissions in Android\".</string>
-    <string name="use_location">On by default, it needs Android’s location permission: REau reads your position on opening and, with the weather on, about every 10 minutes while projecting, for the sun theme, wallpaper and weather. Rounded to about 11 km, it leaves the phone only for the weather service, never goes to the log and is forgotten when this is off; with \"Record trips\" on (it comes off), your precise path is also kept, on this phone only. That permission also lets REau find the dash’s Wi-Fi without reading your position; Android may show the location icon.</string>
+    <string name="use_location">On by default, for the sun theme, the wallpaper and the weather, but it only works with Android’s location permission. Your position is rounded to about 11 km, leaves the phone only for the weather service, never goes to the log and is forgotten when this is off. With \"Record trips\" on (it comes off), REau also keeps your exact path, on this phone only.</string>
     <string name="log_keep_days">Automatically deletes the log and recordings older than the chosen time (applies right away when you choose, and again when you open the app and with each new file). Past %1$d MB, the oldest logs go first whatever you choose; recordings have their own ceiling, %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d day</item>
@@ -1060,7 +1060,7 @@
     <string name="weather_moon_last_quarter">Last quarter</string>
     <string name="weather_moon_waning_crescent">Waning crescent</string>
     <string name="weather_credit">Weather data by Open-Meteo.com (CC BY 4.0)\nopen-meteo.com</string>
-    <!-- The trip history (ui/TripsScreen, ui/TripTile), only on the Dev build for now. -->
+    <!-- The trip history (ui/TripsScreen, ui/TripTile). -->
     <string name="trips_title">Trips</string>
     <string name="trips_tile_off">Recording off</string>
     <string name="trips_tile_none">None recorded yet</string>
@@ -1073,7 +1073,7 @@
     <string name="trips_switch">Record trips</string>
     <string name="trips_switch_sub">Path, time and speed, on this phone only</string>
     <string name="trips_switch_sub_off">Off: nothing new is recorded. The ones already saved stay here</string>
-    <string name="trips_switch_info">Once the dash or the Pod connects, REau keeps where you ride, the times and the speed, by the phone’s GPS, which may use more battery. If the connection drops, it records until a stop of more than 5 minutes; with the Pod on its clock (no route), for as long as REau is on, even if you leave in another vehicle. It all stays on this phone until you delete the trips, uninstall REau or change phones, and leaves it only if you share or save a trip: nothing goes to the internet, the log or Android’s backup.</string>
+    <string name="trips_switch_info">When the dash or the Pod connects, REau keeps your path from where you set off, with times, speed and altitude, by the phone’s GPS, which may use more battery. If the connection drops, it records until a stop of more than 5 minutes; with the Pod on its clock (no route), while REau is on, even if you leave in another vehicle. It all stays on this phone until you delete the trips, uninstall REau or change phones, and only leaves if you share or save a trip: nothing goes to the internet, the log or Android’s backup.</string>
     <string name="trips_state_off">Starts when you turn REau on and the bike moves</string>
     <string name="trips_state_waiting">Waiting for the dash to connect</string>
     <string name="trips_state_waiting_pod">Waiting for the Pod to connect</string>
@@ -1151,10 +1151,10 @@
     <string name="trip_share_later">Available when this trip is over, or with REau off</string>
     <string name="trip_share_warning">The path can show where you live or work, and the stops along the way stay in it. Check before you send it</string>
     <string name="trip_hide">Hide the start and the end</string>
-    <string name="trip_share_long_stop">There is a stop of 10 min or more on the way that goes. The place of it goes too: check before you send it</string>
+    <string name="trip_share_long_stop">There is a stop of 10 min or more in what you are sending, and anyone can see where it was. Check before you send it</string>
     <string name="trip_hide_kept">%1$s of %2$s go: everything that passes near the start or the end stays out, in the middle too</string>
     <string name="trip_hide_none">Don’t hide</string>
-    <string name="trip_hide_info">What is within this distance of where the trip starts and ends stays out of the picture, video and file, with its times and numbers, every time you pass there, so much less than the whole may be left. The distance is the least hidden: the cut is not centered on the exact place, so as not to give it away, and may be over twice as large. The first file sent fixes that center for the trip.</string>
+    <string name="trip_hide_info">What is within this distance of the start or the end stays out of the picture, the video and the file, every time you pass there. REau hides more than that, sometimes over twice as much, so that the cut does not show the exact place. Where there are few houses, choose a longer distance; sending it again with a shorter one shows more of the way.</string>
     <string name="trip_hide_nothing">Nothing is left to share with this distance. Choose a shorter one</string>
     <string name="trips_hide_all">What is near the start or the end of one of them stays out of all of them</string>
     <plurals name="trips_left_out">
@@ -1214,7 +1214,7 @@
     <string name="trip_join_after">Join with the one after</string>
     <string name="trip_join_ask">Join the two trips?</string>
     <string name="trip_join_text">They become one. The time between them (%1$s) goes in as a stop or, if the bike was elsewhere by then, as a stretch with no GPS. To separate them again, cut the trip there.</string>
-    <string name="trip_join_home">The point where one ends and the other starts may end up in the middle of the drawing. If it is your home, it may show when you share, unless it was already hidden in a file you shared.</string>
+    <string name="trip_join_home">The point where one ends and the other starts may end up in the middle of the drawing. If it is your home, it may show when you share.</string>
     <string name="trip_join_do">Join</string>
     <string name="trip_join_done">Two trips joined into one</string>
     <string name="trip_edit_later">To cut or join the latest trip, wait until it is over, or turn REau off</string>

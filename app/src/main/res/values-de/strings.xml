@@ -1087,7 +1087,7 @@
     <string name="trip_share_later">Verfügbar, sobald diese Fahrt zu Ende oder REau ausgeschaltet ist</string>
     <string name="trip_share_warning">Die Strecke kann zeigen, wo du wohnst oder arbeitest, und Stopps unterwegs bleiben darin. Prüfe sie vor dem Senden</string>
     <string name="trip_hide">Start und Ende ausblenden</string>
-    <string name="trip_share_long_stop">There is a stop of 10 min or more on the way that goes. The place of it goes too: check before you send it</string>
+    <string name="trip_share_long_stop">There is a stop of 10 min or more in what you are sending, and anyone can see where it was. Check before you send it</string>
     <string name="trip_hide_kept">%1$s of %2$s go: everything that passes near the start or the end stays out, in the middle too</string>
     <string name="trip_hide_none">Nicht ausblenden</string>
     <string name="trip_hide_info">Alles, was näher als diese Entfernung an Start und Ende der Fahrt liegt, fehlt im Bild, im Video und in der Datei: die Strecke, die Zeiten und ihr Anteil an den Zahlen. Das gilt auch, wenn du mitten in der Fahrt dort vorbeikommst. Der Ausschnitt ist etwas größer und liegt nicht genau um den Ort, damit er ihn nicht verrät.</string>

@@ -26,7 +26,7 @@ class TripJoinWarningTest {
 
     @Test
     fun `the warning is in the ten languages, and names the home`() {
-        assertEquals("O ponto onde um termina e o outro começa pode ficar no meio do desenho. Se for a sua casa, ela pode aparecer ao compartilhar, a não ser que já tenha sido escondida num arquivo que você enviou.", string("values-pt"))
+        assertEquals("O ponto onde um termina e o outro começa pode ficar no meio do desenho. Se for a sua casa, ela pode aparecer ao compartilhar.", string("values-pt"))
         for (folder in listOf("values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             assertNotEquals(folder, string("values"), string(folder))
         }
