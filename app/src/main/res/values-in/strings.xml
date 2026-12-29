@@ -1075,7 +1075,7 @@
     <string name="trip_naming_failed">Nama dan catatan tidak dapat disimpan. Coba lagi</string>
     <string name="trip_share">Bagikan atau simpan</string>
     <string name="trip_share_sub">Sebagai gambar atau file GPX</string>
-    <string name="trip_share_later">Tersedia setelah perjalanan ini selesai</string>
+    <string name="trip_share_later">Tersedia setelah perjalanan ini selesai atau REau dinonaktifkan</string>
     <string name="trip_share_warning">Jalur bisa menunjukkan tempat tinggal atau tempat kerja Anda, dan perhentian di tengah jalan tetap ada di dalamnya. Periksa sebelum mengirim</string>
     <string name="trip_hide">Sembunyikan awal dan akhir</string>
     <string name="trip_hide_none">Jangan sembunyikan</string>

@@ -1059,7 +1059,7 @@
     <string name="trip_naming_failed">บันทึกชื่อและโน้ตไม่ได้ ลองอีกครั้ง</string>
     <string name="trip_share">แชร์หรือบันทึก</string>
     <string name="trip_share_sub">เป็นรูปภาพหรือไฟล์ GPX</string>
-    <string name="trip_share_later">ใช้ได้เมื่อการเดินทางนี้สิ้นสุด</string>
+    <string name="trip_share_later">ใช้ได้เมื่อการเดินทางนี้สิ้นสุดหรือเมื่อปิด REau</string>
     <string name="trip_share_warning">เส้นทางอาจเผยให้เห็นที่อยู่หรือที่ทำงานของคุณ และจุดแวะระหว่างทางยังคงอยู่ ตรวจดูก่อนส่ง</string>
     <string name="trip_hide">ซ่อนจุดเริ่มและจุดจบ</string>
     <string name="trip_hide_none">ไม่ซ่อน</string>

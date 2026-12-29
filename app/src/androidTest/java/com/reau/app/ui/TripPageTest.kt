@@ -53,8 +53,8 @@ class TripPageTest {
         TripPoint(TripKind.MOVE, if (i < 2) i * 9_000 else 60_000 + i * 9_000, 100_000_000 + north * 10_000, 200_000_000 + east * 10_000)
     }
 
-    private fun ui(trip: TripEntry, path: TripPath?, current: Boolean = false) =
-        TripUi(trip, path, today = DAY, numbers = TripNumbers(miles = false, Locale.forLanguageTag("pt-BR")), current = current)
+    private fun ui(trip: TripEntry, path: TripPath?, current: Boolean = false, held: Boolean = current) =
+        TripUi(trip, path, today = DAY, numbers = TripNumbers(miles = false, Locale.forLanguageTag("pt-BR")), current = current, held = held)
 
     private fun show(first: TripUi) {
         ui = first
@@ -191,10 +191,12 @@ class TripPageTest {
         compose.onNodeWithTag("trip_share_top").assertContentDescriptionEquals("Compartilhar ou salvar").performClick()
         compose.onNodeWithTag("trip_share").performScrollTo().assertTextEquals("Compartilhar ou salvar", "Como imagem ou como arquivo GPX").performClick()
         assertEquals(listOf("share", "share"), done)
-        ui = ui(trip, TripPath(TripShape.of(path())), current = true)
-        compose.onNodeWithTag("trip_share_top").assertDoesNotExist()
-        compose.onNodeWithTag("trip_share").assertDoesNotExist()
-        compose.onNodeWithTag("trip_share_later").performScrollTo().assertTextEquals("Compartilhar ou salvar", "Disponível quando este trajeto terminar")
+        for (current in listOf(true, false)) {
+            ui = ui(trip, TripPath(TripShape.of(path())), current, held = true)
+            compose.onNodeWithTag("trip_share_top").assertDoesNotExist()
+            compose.onNodeWithTag("trip_share").assertDoesNotExist()
+            compose.onNodeWithTag("trip_share_later").performScrollTo().assertTextEquals("Compartilhar ou salvar", "Disponível quando este trajeto terminar ou com o REau desligado")
+        }
         ui = ui(trip, TripPath(null))
         compose.onNodeWithTag("trip_share_top").assertDoesNotExist()
         compose.onNodeWithTag("trip_share").assertDoesNotExist()

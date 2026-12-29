@@ -147,6 +147,8 @@ class TripsScreenTest {
         show(ui(status = TripStatus(TripMoment.MOVING, current = now.id), trips = listOf(now)))
         compose.onNodeWithTag("trips_search").assertDoesNotExist()
         compose.onNodeWithTag("trips_share").assertDoesNotExist()
+        ui = ui(status = TripStatus(TripMoment.WAITING, held = now.id), trips = listOf(now))
+        compose.onNodeWithTag("trips_share").assertDoesNotExist()
     }
 
     @Test

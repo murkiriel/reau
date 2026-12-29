@@ -1147,7 +1147,7 @@
     <string name="trip_naming_failed">The name and the note could not be saved. Try again</string>
     <string name="trip_share">Share or save</string>
     <string name="trip_share_sub">As a picture or as a GPX file</string>
-    <string name="trip_share_later">Available when this trip is over</string>
+    <string name="trip_share_later">Available when this trip is over, or with REau off</string>
     <string name="trip_share_warning">The path can show where you live or work, and the stops along the way stay in it. Check before you send it</string>
     <string name="trip_hide">Hide the start and the end</string>
     <string name="trip_hide_none">Don’t hide</string>

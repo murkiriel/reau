@@ -38,6 +38,9 @@ internal data class TripStatus(
 ) {
     override fun toString(): String = "TripStatus $moment"
 
+    /** Whether the trip [id] is not over: it is being recorded, or the recorder may go on with it, as with the bike switched off a moment ago and REau still on. */
+    fun mayChange(id: Long): Boolean = id == current || id == held
+
     /** With no recording under way, what [facts] say would be in the way of one; the recording under way says it by itself. */
     fun seenOff(facts: TripFacts): TripStatus = if (moment == TripMoment.OFF) copy(hindrance = TripGpsRule.hindrance(facts)) else this
 }

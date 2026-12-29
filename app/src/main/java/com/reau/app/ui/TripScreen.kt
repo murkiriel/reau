@@ -40,6 +40,7 @@ internal fun TripScreen(
 ) {
     val context = LocalContext.current
     val current = trip.id == status.current
+    val held = status.mayChange(trip.id)
     val path by produceState<TripPath?>(null, trip) { value = withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) } }
     val log by produceState<TripLog?>(null, trip.id, trip.endMs.takeIf { !current }) { value = TripWatch.logOf(context, trip) }
     val scroll = rememberScrollState()
@@ -54,12 +55,12 @@ internal fun TripScreen(
     val spot = part
     if (spot != null) {
         LogViewerScreen(null, { part = null }, spot, onShareLogs)
-    } else if (sharing && !current) {
+    } else if (sharing && !held) {
         TripShareScreen(listOf(trip), numbers, store) { sharing = false }
     } else {
         BackHandler(onBack = onBack)
         TripPage(
-            TripUi(trip, path, today, numbers, current, log, held = trip.id == status.held, before, after),
+            TripUi(trip, path, today, numbers, current, log, held, before, after),
             TripActions(
                 onBack, onErase, onOpenLog = { part = it }, onNote = { note -> changer.change(unnamed) { it.notes.write(trip.id, note) } },
                 onShare = { sharing = true }, onEdit = edit,

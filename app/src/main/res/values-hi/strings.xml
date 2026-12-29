@@ -1068,7 +1068,7 @@
     <string name="trip_naming_failed">नाम और टिप्पणी सहेजी नहीं जा सकी। फिर से कोशिश करें</string>
     <string name="trip_share">साझा करें या सहेजें</string>
     <string name="trip_share_sub">तस्वीर या GPX फ़ाइल के रूप में</string>
-    <string name="trip_share_later">यह सफ़र ख़त्म होने पर उपलब्ध</string>
+    <string name="trip_share_later">यह सफ़र ख़त्म होने या REau बंद करने पर उपलब्ध</string>
     <string name="trip_share_warning">रास्ते से पता चल सकता है कि आप कहाँ रहते या काम करते हैं, और बीच के ठहराव उसमें बने रहते हैं। भेजने से पहले देख लें</string>
     <string name="trip_hide">शुरुआत और अंत छिपाएँ</string>
     <string name="trip_hide_none">न छिपाएँ</string>

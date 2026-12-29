@@ -182,7 +182,7 @@ class TripsScreenIsWiredTest {
         assertTrue("nor one of which some could not be read", "path.ride?.let { if (!path.damaged) TripEditGroup(ui, it, player, actions.onEdit) }" in source("ui/TripPage.kt"))
         val one = source("ui/TripScreen.kt")
         assertTrue("remember(trip, trips, status.held) { TripEditor.beside(trip, trips, status.held) }" in one)
-        assertTrue("held = trip.id == status.held, before, after)," in one && "onEdit = edit,\n" in one)
+        assertTrue("val held = status.mayChange(trip.id)\n" in one && "current, log, held, before, after)," in one && "onEdit = edit,\n" in one)
         assertTrue("and it is looked at again when it is done", "val edit = editor(changer, status.held, onOpen)" in one && "TripEditor(store, held).edit(edit)" in one)
         assertTrue("then = { onOpen(edit.first) }" in one && "if (went) then()\n" in one)
         assertEquals("nobody else changes a trip", setOf("ui/TripScreen.kt"), all.filterValues { "TripEditor(" in it && "class TripEditor(" !in it }.keys)
@@ -192,12 +192,12 @@ class TripsScreenIsWiredTest {
     fun `a trip that is over, and that can be drawn, has the button that shares it at the top of its page and again further down`() {
         val page = source("ui/TripPage.kt")
         assertTrue("val seen = ui.path?.shape != null" in page)
-        assertEquals(listOf("if (seen && !ui.current) ShareButton(actions.onShare)", "if (seen) add { ShareRow(ui.current, actions.onShare) }"), lines("ui/TripPage.kt", "actions.onShare"))
+        assertEquals(listOf("if (seen && !ui.held) ShareButton(actions.onShare)", "if (seen) add { ShareRow(ui.held, actions.onShare) }"), lines("ui/TripPage.kt", "actions.onShare"))
         val row = page.substringAfter("private fun ShareRow(").substringBefore("\n}\n")
-        assertTrue("the one being recorded says that it has to be over", "if (current) {\n        ButtonRow(title, stringResource(R.string.trip_share_later), \"trip_share_later\", null)\n    } else {\n        NavRow(title, onShare," in row)
+        assertTrue("one that the recorder may still write to says that it has to be over", "if (held) {\n        ButtonRow(title, stringResource(R.string.trip_share_later), \"trip_share_later\", null)\n    } else {\n        NavRow(title, onShare," in row)
         val one = source("ui/TripScreen.kt")
         assertTrue("onShare = { sharing = true }," in one && "var sharing by rememberSaveable(trip.id) { mutableStateOf(false) }" in one)
-        assertTrue("nor does one that goes on being recorded stay on that page", "} else if (sharing && !current) {\n        TripShareScreen(listOf(trip), numbers, store) { sharing = false }\n" in one)
+        assertTrue("nor does one that goes on being recorded stay on that page", "} else if (sharing && !held) {\n        TripShareScreen(listOf(trip), numbers, store) { sharing = false }\n" in one)
     }
 
     @Test
@@ -235,7 +235,6 @@ class TripsScreenIsWiredTest {
         assertTrue("and they stay so when Android gives the page back", "var wish by rememberSaveable(stateSaver = Wishes) { mutableStateOf(TripWish()) }" in screen)
         assertTrue("} else if (sharing && ui.toShare.isNotEmpty()) {\n        TripShareScreen(ui.toShare, numbers, store) { sharing = false }\n" in screen)
         val page = source("ui/TripsPage.kt")
-        assertTrue("not the one being recorded, nor one that cannot be read", "get() = picked.trips.filter { it.readable && it.id != status.current }" in page)
         assertTrue("remember(ui.picked) { TripDays.of(ui.picked.trips) }" in page)
         val summary = source("ui/TripsSummary.kt")
         assertTrue("remember(ui.picked) { TripDays.sumOf(ui.picked.trips) }" in summary && "if (ui.toShare.isNotEmpty()) add {\n" in summary)

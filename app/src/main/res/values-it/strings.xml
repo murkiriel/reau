@@ -1091,7 +1091,7 @@
     <string name="trip_naming_failed">Impossibile salvare il nome e la nota. Riprova</string>
     <string name="trip_share">Condividi o salva</string>
     <string name="trip_share_sub">Come immagine o come file GPX</string>
-    <string name="trip_share_later">Disponibile quando questo tragitto sarà finito</string>
+    <string name="trip_share_later">Disponibile quando questo tragitto sarà finito o con REau disattivato</string>
     <string name="trip_share_warning">Il percorso può mostrare dove abiti o lavori, e le soste lungo la strada restano. Controlla prima di inviare</string>
     <string name="trip_hide">Nascondi la partenza e l\'arrivo</string>
     <string name="trip_hide_none">Non nascondere</string>

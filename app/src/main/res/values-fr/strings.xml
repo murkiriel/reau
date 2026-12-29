@@ -1091,7 +1091,7 @@
     <string name="trip_naming_failed">Impossible d\'enregistrer le nom et la note. Réessayez</string>
     <string name="trip_share">Partager ou enregistrer</string>
     <string name="trip_share_sub">En image ou en fichier GPX</string>
-    <string name="trip_share_later">Disponible une fois ce trajet terminé</string>
+    <string name="trip_share_later">Disponible une fois ce trajet terminé ou REau désactivé</string>
     <string name="trip_share_warning">Le parcours peut montrer où vous habitez ou travaillez, et les arrêts en route y restent. Vérifiez avant d\'envoyer</string>
     <string name="trip_hide">Masquer le départ et l\'arrivée</string>
     <string name="trip_hide_none">Ne pas masquer</string>

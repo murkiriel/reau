@@ -67,8 +67,8 @@ internal data class TripsUi(
     /** A copy of them all is being made or read ([TripsCopier]). */
     val copying: Boolean = false,
 ) {
-    /** The trips on show that can go out of REau: not the one being recorded, nor one that cannot be read. */
-    val toShare: List<TripEntry> get() = picked.trips.filter { it.readable && it.id != status.current }
+    /** The trips on show that can go out of REau: not one that is not over yet, nor one that cannot be read. */
+    val toShare: List<TripEntry> get() = picked.trips.filter { it.readable && !status.mayChange(it.id) }
 }
 
 /** What a tap on the page asks for. */

@@ -1083,7 +1083,7 @@
     <string name="trip_naming_failed">Name und Notiz konnten nicht gespeichert werden. Versuch es noch einmal</string>
     <string name="trip_share">Teilen oder speichern</string>
     <string name="trip_share_sub">Als Bild oder als GPX-Datei</string>
-    <string name="trip_share_later">Verfügbar, sobald diese Fahrt zu Ende ist</string>
+    <string name="trip_share_later">Verfügbar, sobald diese Fahrt zu Ende oder REau ausgeschaltet ist</string>
     <string name="trip_share_warning">Die Strecke kann zeigen, wo du wohnst oder arbeitest, und Stopps unterwegs bleiben darin. Prüfe sie vor dem Senden</string>
     <string name="trip_hide">Start und Ende ausblenden</string>
     <string name="trip_hide_none">Nicht ausblenden</string>

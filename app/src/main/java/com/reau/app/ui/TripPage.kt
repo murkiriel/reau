@@ -60,7 +60,7 @@ internal class TripPath(val shape: TripShape?, val damaged: Boolean = false, val
 /** What the page of one trip shows: [trip], its line in the list, its [path] and what the ride log has of it ([log]), each null until it has been read. [current]: it is the one being recorded. */
 internal data class TripUi(
     val trip: TripEntry, val path: TripPath?, val today: Long, val numbers: TripNumbers, val current: Boolean = false, val log: TripLog? = null,
-    /** The recorder may still write to it ([TripStatus.held]). */
+    /** The recorder may still write to it ([TripStatus.mayChange]). */
     val held: Boolean = false,
     /** The trips right before and right after it, when it can be made one with them. */
     val before: TripEntry? = null, val after: TripEntry? = null,
@@ -91,7 +91,7 @@ internal fun TripPage(
         Column(Modifier.fillMaxSize()) {
             val seen = ui.path?.shape != null
             REauTopBar(tripDay(TripDays.dayOf(ui.trip.id, ui.trip.startOffsetMin), ui.today), actions.onBack, titleTag = "trip_title") {
-                if (seen && !ui.current) ShareButton(actions.onShare)
+                if (seen && !ui.held) ShareButton(actions.onShare)
             }
             val path = ui.path ?: return@Column
             path.ride?.let { TripPlaying(player, it.replay) }
@@ -118,7 +118,7 @@ internal fun TripPage(
                     if (!beside && ui.trip.readable) FiguresGroup(ui)
                     SettingsGroup(null, null, buildList<@Composable () -> Unit> {
                         add { TripNamingRow(ui.trip.note, actions.onNote) }
-                        if (seen) add { ShareRow(ui.current, actions.onShare) }
+                        if (seen) add { ShareRow(ui.held, actions.onShare) }
                     })
                     if (ui.trip.readable) TripLogGroup(ui.log, actions.onOpenLog)
                     path.ride?.let { if (!path.damaged) TripEditGroup(ui, it, player, actions.onEdit) }
@@ -138,11 +138,11 @@ private fun ShareButton(onShare: () -> Unit) {
     }
 }
 
-/** The same with what it does; the trip being recorded ([current]) has to be over first, or it would go with where the rider is now at its end. */
+/** The same with what it does; one that the recorder may still write to ([held]) has to be over first, or it would go in part, with where the rider is now at its end. */
 @Composable
-private fun ShareRow(current: Boolean, onShare: () -> Unit) {
+private fun ShareRow(held: Boolean, onShare: () -> Unit) {
     val title = stringResource(R.string.trip_share)
-    if (current) {
+    if (held) {
         ButtonRow(title, stringResource(R.string.trip_share_later), "trip_share_later", null)
     } else {
         NavRow(title, onShare, "trip_share", stringResource(R.string.trip_share_sub))
