@@ -22612,7 +22612,7 @@ _TCP = _TR + "TripCopy.kt"
 _TCU = _TRI + "TripsCopying.kt"
 MUTATIONS += [
     ("trajetos cópia: a volta passa por cima do trajeto que está aqui", _TCP, "store.fileOf(id).exists() -> had++", "store.fileOf(id).length() < 0 -> had++", _TRM),
-    ("trajetos cópia: a observação da cópia troca a que está aqui", _TCP, "if (id !in added && note.fits) early[id] = note else if", "if", _TRM),
+    ("trajetos cópia: a observação da cópia troca a que está aqui", _TCP, "if (id !in added && note.fits) wait(id, note) else if", "if", _TRM),
     ("trajetos cópia: os números do topo do arquivo são acreditados", _TCP, "it.write(TripFormat.header(TripHeader(trip.startOffsetMin, trip.endOffsetMin, trip.totals, covered)))", "it.write(bytes, 0, TripFormat.HEADER_BYTES)", _TRM),
     ("trajetos cópia: o de uma versão mais nova é reescrito por esta", _TCP, "records <= 0 || TripFormat.isNewer(bytes)", "records <= 0", _TRM),
     ("trajetos cópia: entra o que é curto demais para ser trajeto", _TCP, "trip.totals.meters >= TripRules.LEAST_TRIP_M && put(", "put(", _TRM),
@@ -22630,6 +22630,12 @@ MUTATIONS += [
     ("trajetos cópia: o trajeto entra mesmo sem poder guardar o nome", _TCP, "val done = (note == null || store.notes.write(trip.id, note, ahead = true)) && file.writeWhole {", "if (note != null) store.notes.write(trip.id, note, ahead = true)\n        val done = file.writeWhole {", _TRM),
     ("trajetos cópia: o nome fica no celular sem o trajeto", _TCP, "        if (!done) store.notes.erase(trip.id)\n", "", _TRM),
     ("trajetos cópia: a observação que não coube não é dita", _TCP, "else if (!store.notes.write(id, note)) lacking = true", "else store.notes.write(id, note)", _TRM),
+    ("trajetos cópia: um zip pequeno com gigabytes dentro prende o REau", _TCP, "            check(bytes <= most.bytes)\n", "", _TRM),
+    ("trajetos cópia: arquivos sem fim prendem o REau", _TCP, "super.getNextEntry()?.also { check(++files <= most.files) }", "super.getNextEntry()", _TRM),
+    ("trajetos cópia: nomes sem trajeto enchem a memória", _TCP, "            check(waiting <= mostWaiting)\n", "", _TRM),
+    ("trajetos cópia: o nome que já foi gravado conta como à espera", _TCP, "            waiting -= sizeOf(note)\n", "", _TRM),
+    ("trajetos cópia: um nome curto não ocupa memória", _TCP, "note.content().length + EACH", "note.content().length", _TRM),
+    ("trajetos cópia: anos de trajetos não cabem no teto", _TCP, "val bytes: Long = 8L shl 30", "val bytes: Long = 4L shl 30", _TRM),
     ("trajetos nome: a primeira leitura apaga o nome que veio antes do trajeto", _TR + "TripNotes.kt", "        val all = read()\n        val done = fileOf(id).writeWhole { it.write(note.content().toByteArray()) }\n        if (done) all[id] = note\n", "        val done = fileOf(id).writeWhole { it.write(note.content().toByteArray()) }\n        if (done) read()[id] = note\n", _TRM),
     ("trajetos cópia: sem trajeto oferece salvar", _TCU, "if (some) Button({", "Button({", _TRJ),
     ("trajetos cópia: não diz o que o arquivo mostra", _TCU, "if (some) \"${stringResource(R.string.trips_copy_text)}\\n\\n$text\" else text", "text", _TRJ),

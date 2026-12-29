@@ -39,7 +39,8 @@ class TripCopyTest {
 
     private fun copy(): ByteArray = ByteArrayOutputStream().also { TripCopy(store).write(it) }.toByteArray()
 
-    private fun bring(bytes: ByteArray, to: TripStore = new) = TripCopy(to).read(ByteArrayInputStream(bytes)).run { Triple(added, had, lacking) }
+    private fun bring(bytes: ByteArray, to: TripStore = new, most: TripCopy.Most = TripCopy.Most()) =
+        TripCopy(to).read(ByteArrayInputStream(bytes), most).run { Triple(added, had, lacking) }
 
     private fun zip(vararg files: Pair<String, ByteArray>): ByteArray = ByteArrayOutputStream().also { out ->
         ZipOutputStream(out).use { zip -> for ((name, bytes) in files) zip.run { putNextEntry(ZipEntry(name)); write(bytes) } }
@@ -245,6 +246,60 @@ class TripCopyTest {
         val good = bytesOf(store.ids().first())
         assertEquals(Triple(1, 0, true), bring(zip("5.trip" to good, "6.trip" to good + ByteArray(40 * 1024 * 1024), "7.trip" to good)))
         assertEquals(setOf("5.trip"), brought.keys)
+    }
+
+    @Test(timeout = 20_000)
+    fun `no more is read than a copy may have in all, whatever the files are, and what came until then stays`() {
+        val copy = copy()
+        val whole = trips.values.sumOf { it.size }.toLong()
+        assertEquals(Triple(3, 0, false), bring(copy, most = TripCopy.Most(files = 5, bytes = whole)))
+        new.eraseAll()
+        assertEquals("the last one is the fifth file", Triple(2, 0, true), bring(copy, most = TripCopy.Most(files = 4)))
+        new.eraseAll()
+        assertEquals("nor does it come by halves", Triple(2, 0, true), bring(copy, most = TripCopy.Most(bytes = whole - 1)))
+        assertEquals(store.entries().take(2), new.entries())
+        new.eraseAll()
+        val good = bytesOf(store.ids().first())
+        val passed = zip("5.trip" to good, "film.mp4" to ByteArray(30 * 1024 * 1024), "6.trip" to good)
+        assertTrue("${passed.size} bytes with thirty megabytes in them", passed.size < 200_000)
+        assertEquals("what is passed over counts too", Triple(1, 0, true), bring(passed, most = TripCopy.Most(bytes = 20L * 1024 * 1024)))
+        assertEquals(setOf("5.trip"), brought.keys)
+        assertEquals("and with room for it does no harm", Triple(1, 1, false), bring(passed))
+    }
+
+    @Test
+    fun `the names of trips that do not come fill no memory, and the ones of trips that do are not counted for long`() {
+        val good = bytesOf(store.ids().first())
+        val note = ("n".repeat(100) + "\n" + "t".repeat(800)).toByteArray()
+        val few = TripCopy.Most(waiting = 10_000)
+        val alone = (1..50).map { "$it.note" to note }.toTypedArray()
+        assertEquals(Triple(1, 0, true), bring(zip("100.trip" to good, *alone, "101.trip" to good), most = few))
+        assertEquals(setOf("100.trip"), brought.keys)
+        val small = (1..500).map { "$it.note" to "n".toByteArray() }.toTypedArray()
+        assertEquals("each takes more than its letters", Triple(0, 0, true), bring(zip(*small, "101.trip" to good), most = few))
+        val each = (1..50).flatMap { listOf("$it.note" to note, "$it.trip" to good) }.toTypedArray()
+        assertEquals(Triple(50, 0, false), bring(zip(*each), most = few))
+        assertEquals("also with the trips here already", Triple(0, 50, false), bring(zip(*each), most = few))
+        val again = (1..50).map { "200.note" to note }
+        assertEquals("the same trip's name again takes the place of the one before", Triple(1, 0, false), bring(twice(again + ("200.trip" to good)), most = few))
+        assertTrue(new.entries().all { it.id == 100L || it.note.text.length == 800 })
+    }
+
+    /** A zip with files of the same name, which Java makes none of: they are written with names of the same length, changed afterwards. */
+    private fun twice(files: List<Pair<String, ByteArray>>): ByteArray {
+        val made = zip(*files.mapIndexed { i, (name, bytes) -> name.replace("200", "${300 + i}") to bytes }.toTypedArray())
+        var text = made.toString(Charsets.ISO_8859_1)
+        for (i in files.indices) text = text.replace("${300 + i}.", "200.")
+        return text.toByteArray(Charsets.ISO_8859_1)
+    }
+
+    @Test
+    fun `ten years of riding all day long fit in a copy more than twice over`() {
+        val most = TripCopy.Most()
+        val days = 3_650L
+        assertTrue("sixteen trips a day, each with a note", most.files > 2 * days * 16 * 2)
+        assertTrue("twelve hours a day with a point each second", most.bytes > 2 * days * 12 * 3_600 * TripFormat.RECORD_BYTES)
+        assertTrue("and a zip made again elsewhere may have all the notes first", most.waiting > days * 16 * (100 + 100))
     }
 
     @Test

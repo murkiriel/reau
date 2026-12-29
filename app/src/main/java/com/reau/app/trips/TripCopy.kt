@@ -34,11 +34,17 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         return trips.size
     }
 
+    /**
+     * The most that is read of a copy, or a small file could keep REau at it for hours, or take all its memory: so many [files], so many [bytes] once out of the zip, and no more names and notes [waiting] for their trips
+     * than these characters. Ten years of riding twelve hours a day are about 120,000 files and 3 GB, with no more than one of them waiting.
+     */
+    class Most(val files: Int = 500_000, val bytes: Long = 8L shl 30, val waiting: Int = 16 shl 20)
+
     /** Keeps the trips of [from] that are not here yet, with their names and notes. One copy at a time, or two could be at the same file. */
-    fun read(from: InputStream): TripsBack = synchronized(one) {
-        val got = Bringing()
+    fun read(from: InputStream, most: Most = Most()): TripsBack = synchronized(one) {
+        val got = Bringing(most.waiting)
         val whole = runCatching {
-            val zip = ZipInputStream(from)
+            val zip = Counted(from, most)
             for (entry in generateSequence { zip.nextEntry }) {
                 goOn()
                 val name = entry.name.substringAfterLast('/')
@@ -53,23 +59,45 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         TripsBack(got.added.size, got.had, got.lacking || !whole)
     }
 
+    /** Counts all that comes out of the zip, also of the files that are passed over: to come to the next one they have to be read. More than [most] ends the reading. */
+    private class Counted(from: InputStream, private val most: Most) : ZipInputStream(from) {
+        private var files = 0
+        private var bytes = 0L
+
+        override fun getNextEntry(): ZipEntry? = super.getNextEntry()?.also { check(++files <= most.files) }
+
+        override fun read(some: ByteArray, at: Int, size: Int): Int = super.read(some, at, size).also {
+            bytes += it.coerceAtLeast(0)
+            check(bytes <= most.bytes)
+        }
+    }
+
     /** What came of the copy until now. */
-    private inner class Bringing {
+    private inner class Bringing(private val mostWaiting: Int) {
         val added = HashSet<Long>()
         var had = 0
             private set
         var lacking = false
             private set
 
-        /** The notes whose trips have not come yet. */
+        /** The notes whose trips have not come yet, and what they take together. */
         private val early = HashMap<Long, TripNote>()
+        private var waiting = 0
 
         fun take(id: Long, note: TripNote) {
-            if (id !in added && note.fits) early[id] = note else if (!store.notes.write(id, note)) lacking = true
+            if (id !in added && note.fits) wait(id, note) else if (!store.notes.write(id, note)) lacking = true
         }
+
+        private fun wait(id: Long, note: TripNote) {
+            waiting += sizeOf(note) - sizeOf(early.put(id, note))
+            check(waiting <= mostWaiting)
+        }
+
+        private fun sizeOf(note: TripNote?) = if (note == null) 0 else note.content().length + EACH
 
         fun take(id: Long, bytes: () -> ByteArray) {
             val note = early.remove(id)
+            waiting -= sizeOf(note)
             when {
                 id in added -> Unit
                 store.fileOf(id).exists() -> had++
@@ -113,6 +141,9 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
 
         /** The longest trip there may be ([TripRules.LONGEST_MS]) is of twelve megabytes. */
         private const val MOST_TRIP = 16 * 1024 * 1024
+
+        /** What a note takes in memory besides its characters, in characters. */
+        private const val EACH = 100
         private const val BUFFER = 16 * 1024
         private val one = Any()
 
