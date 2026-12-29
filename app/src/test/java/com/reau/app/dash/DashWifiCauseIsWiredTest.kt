@@ -26,14 +26,14 @@ class DashWifiCauseIsWiredTest {
     @Test
     fun `every state whose error is a text in the rider's language has its cause in fixed English`() {
         val localized = constructions().filter { "context.getString(" in it || "refusal.message(" in it || "error  = message" in it }
-        assertEquals("the states with a screen text: the mid-session loss, the first refusal, the loss, the refused bind, the wait for a quiet dash, the radio off", 6, localized.size)
+        assertEquals("the states with a screen text: the mid-session loss, the first refusal, the loss, the refused bind, the wait for a quiet dash, the radio off, the two requests Android 10 to 12 holds", 8, localized.size)
         for (state in localized) assertTrue(state, Regex("""cause  = "[^"]+"""").containsMatchIn(state))
     }
 
     @Test
     fun `the causes are plain English, one line, and say no name, address or password`() {
         val causes = Regex("""cause\s+= "([^"]+)"""").findAll(manager).map { it.groupValues[1] }.toList()
-        assertEquals(6, causes.size)
+        assertEquals(8, causes.size)
         for (cause in causes) {
             assertTrue(cause, cause.all { it in ' '..'~' })
             assertTrue(cause, !cause.contains("\$ssid") && !cause.contains("pendingSsid") && !cause.contains("password", ignoreCase = true))
@@ -44,7 +44,7 @@ class DashWifiCauseIsWiredTest {
     @Test
     fun `every error says which request it ended`() {
         val errors = constructions().filter { "WifiConnStatus.ERROR" in it }
-        assertEquals("the request that threw, the one Android ended, the password and the name it does not take, the radio off", 5, errors.size)
+        assertEquals("the request that threw, the one Android ended, the password and the name it does not take, the radio off, the request not made", 6, errors.size)
         for (state in errors) assertTrue(state, Regex("""\brequest = requests\b""").containsMatchIn(state))
     }
 

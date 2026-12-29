@@ -182,7 +182,10 @@ class NetNotesTest {
     fun `the manager hands the access point address to the fingerprint and writes it nowhere`() {
         val manager = java.io.File("src/main/java/com/reau/app/dash/DashWifiManager.kt").readText()
         assertTrue(manager, "apFingerprint = NetNotes.apFingerprint(info?.bssid)" in manager)
-        val others = manager.lines().filter { "bssid" in it.lowercase() && "NetNotes.apFingerprint(info?.bssid)" !in it }
+        // Android 10 to 12 also gives it back to Android, in the request that names it (DashWindow).
+        val others = manager.lines().filter {
+            "bssid" in it.lowercase() && "NetNotes.apFingerprint(info?.bssid)" !in it && "?.let(specBuilder::setBssid)" !in it
+        }
         assertFalse("the address is read in one place only: $others", others.isNotEmpty())
     }
 }
