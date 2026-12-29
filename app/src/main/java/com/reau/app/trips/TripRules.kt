@@ -52,10 +52,13 @@ internal object TripRules {
     const val PAUSE_MS = 20 * 60_000L
 
     /**
-     * With the dash or the Pod gone, how long the bike may stand and still be the one that moves next (a red light, with only the link fallen). After longer the rider may be in something else, and what moves is of the
-     * trip only if the panel comes back while it does, or no later than this after.
+     * With the dash or the Pod gone, how long the bike may stand and still be the one that moves next (a red light or a quick stop, with only the link fallen). After longer the rider may be in something else, and what moves is of the
+     * trip only if the panel comes back while it does, or no later than [BACK_MS] after.
      */
-    const val ALONE_MS = 2 * 60_000L
+    const val ALONE_MS = 5 * 60_000L
+
+    /** How long after a movement the panel may come back for it to have been the bike's. Shorter than [ALONE_MS]: a ride in a car that brings the rider back to the parked bike ends minutes before the bike is turned on. */
+    const val BACK_MS = 2 * 60_000L
 
     /**
      * How fast a bike must go to start again with nothing to say that it is the one that moves, in place of [GO_MPS]: with the dash or the Pod gone, and with the Pod on its clock, which goes on after the bike is

@@ -121,9 +121,9 @@ class TripPodLostTest {
     fun `with the bike parked and the Pod gone with it, a walk and another vehicle change nothing of when REau turns itself off, and are in no trip`() {
         val leaving = mapOf<String, Ride.() -> Ride>(
             "nobody" to { stand(2 * 3_600) },
-            "a walk" to { stand(130).go(2 * 3_600, 1.4) },
-            "a car" to { stand(130).go(2 * 3_600, 20.0) },
-            "a walk at once, in a hurry, and a car from where it ends" to { go(180, 3.9).go(2 * 3_600, 20.0) },
+            "a walk" to { stand(310).go(2 * 3_600, 1.4) },
+            "a car" to { stand(310).go(2 * 3_600, 20.0) },
+            "a walk at once, in a hurry, and a car from where it ends" to { go(310, 3.9).go(2 * 3_600, 20.0) },
         )
         for (minutes in listOf(5, 20)) for ((what, leave) in leaving) {
             fun parked(recorded: Boolean) = riding(minutes, recorded).stand(20).pod(PodLink.DROPPED).stand(20).leave()
@@ -150,11 +150,11 @@ class TripPodLostTest {
     }
 
     @Test
-    fun `what leaves within two minutes of the bike standing is taken for it, up to its own stop of two minutes`() {
-        val ride = riding(minutes = 5).stand(20).pod(PodLink.DROPPED).stand(80).go(3_600)
+    fun `what leaves within five minutes of the bike standing is taken for it, up to its own stop of five minutes`() {
+        val ride = riding(minutes = 20).stand(20).pod(PodLink.DROPPED).stand(270).go(3_600)
         assertTrue(ride.running)
         val stopped = ride.now()
-        ride.stand(130).go(3_600)
+        ride.stand(310).go(3_600)
         assertTrue("${ride.offMs} from $stopped", ride.wasOffAfter(stopped))
     }
 
@@ -168,7 +168,7 @@ class TripPodLostTest {
         // Out of a longer one it is not known to be the bike any more.
         val out = riding().pod(PodLink.DROPPED).go(600)
         val under = out.now()
-        out.go(150, errorM = 60f).go(3_600)
+        out.go(310, errorM = 60f).go(3_600)
         assertTrue("${out.offMs} from $under", out.wasOffAfter(under))
     }
 
