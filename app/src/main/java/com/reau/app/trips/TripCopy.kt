@@ -17,15 +17,13 @@ internal class TripsBack(val added: Int, val had: Int, val lacking: Boolean)
  */
 internal class TripCopy(private val store: TripStore, private val goOn: () -> Unit = {}) {
     /**
-     * Writes all the trips to [out], and is done with it; how many they are. It may take minutes, and the rider may cut a trip meanwhile: its second part is a trip that was not there, so the list is read until it has
-     * no new one, or that part would be in no copy.
+     * Writes all the trips to [out], and is done with it; how many they are. It may take minutes, and once the rider cuts or joins any of them it fails: a part would be in it twice, or not at all.
      */
     fun write(out: OutputStream): Int {
-        val written = HashSet<Long>()
+        val (edits, trips) = synchronized(store) { store.edits to store.entries() }
         ZipOutputStream(out).use { zip ->
-            for (trip in generateSequence { store.entries().filter { it.id !in written }.ifEmpty { null } }.flatten()) {
+            for (trip in trips) {
                 goOn()
-                written += trip.id
                 // Before its trip, so that a copy that ends in the middle has no trip whose name is lacking.
                 if (!trip.note.isEmpty) {
                     zip.putNextEntry(ZipEntry("${trip.id}$NOTE"))
@@ -35,7 +33,8 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                 store.fileOf(trip.id).inputStream().use { it.copyTo(zip) }
             }
         }
-        return written.size
+        check(store.edits == edits)
+        return trips.size
     }
 
     /**

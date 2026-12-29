@@ -19,6 +19,7 @@ internal sealed interface TripEdit {
 internal class TripEditor(private val store: TripStore, private val held: Long?, private val erase: (Long) -> Boolean = store::erase) {
     /** True when it was done; if not, the trips are as they were. Nothing else is done to them meanwhile. */
     fun edit(what: TripEdit): Boolean = synchronized(store) {
+        store.edits += 1
         when (what) {
             is TripEdit.Cut -> cut(what.id, what.tMs)
             is TripEdit.Join -> join(what.first, what.second)

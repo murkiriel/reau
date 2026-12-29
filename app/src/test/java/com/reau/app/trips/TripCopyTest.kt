@@ -226,21 +226,19 @@ class TripCopyTest {
     }
 
     @Test
-    fun `one that is cut while the copy is made is in it whole, whenever it was`() {
-        val points = store.ids().associateWith { store.read(it)!!.points.size }
-        for (at in 0..2) for (id in points.keys) {
-            val was = files.dir.listFiles().orEmpty().associateWith { it.readBytes() }
+    fun `once a trip is cut or two are joined while the copy is made, no copy is made`() {
+        val (last, middle, first) = store.ids()
+        fun during(at: Int, what: TripEdit) {
             var entry = 0
-            val out = ByteArrayOutputStream()
-            val many = TripCopy(store) { if (entry++ == at) assertTrue(TripEditor(store, null).edit(TripEdit.Cut(id, 40_000))) }.write(out)
-            assertEquals("cut $id before the entry $at", Triple(4, 0, false), bring(out.toByteArray()))
-            assertEquals(4, many)
-            assertEquals("the second part", store.ids(), new.ids())
-            for (there in store.ids()) assertTrue(new.read(there)!!.points.size >= store.read(there)!!.points.size)
-            new.eraseAll()
-            store.eraseAll()
-            was.forEach { (file, bytes) -> file.writeBytes(bytes) }
+            val made = runCatching { TripCopy(store) { if (entry++ == at) assertTrue(TripEditor(store, null).edit(what)) }.write(ByteArrayOutputStream()) }
+            assertTrue("$what before the entry $at", made.isFailure)
         }
+        during(0, TripEdit.Cut(last, 40_000))
+        during(1, TripEdit.Cut(last, 20_000))
+        during(2, TripEdit.Cut(first, 40_000))
+        during(1, TripEdit.Join(first, middle))
+        assertEquals("the next one has them all", Triple(store.ids().size, 0, false), bring(copy()))
+        assertEquals(trips, brought)
     }
 
     @Test
