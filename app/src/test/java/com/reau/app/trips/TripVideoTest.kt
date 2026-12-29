@@ -19,7 +19,7 @@ class TripVideoTest {
     private var projecting = false
 
     private inner class Camera(
-        val name: String, override val hardware: Boolean = false, val opens: Boolean = true, val failsAt: Int = -1, val finishes: Boolean = true,
+        val name: String, override val hardware: Boolean = false, val opens: Boolean = true, val failsAt: Int = -1, val finishes: Boolean = true, val fileFails: Boolean = false,
     ) : TripCamera {
         override fun open(file: File): TripTake {
             opened += name
@@ -28,6 +28,7 @@ class TripVideoTest {
             return object : TripTake {
                 override fun shoot(frame: Int) {
                     check(frame != failsAt)
+                    if (fileFails && frame == 1) throw TripFileFailed(IllegalStateException())
                     file.appendText("x")
                     shot += "$name$frame"
                 }
@@ -65,11 +66,32 @@ class TripVideoTest {
     }
 
     @Test
-    fun `an encoder that fails at any step leaves it to the next, which begins again`() {
-        assertTrue(make(Camera("a", opens = false), Camera("b", failsAt = 2), Camera("c", finishes = false), Camera("d")))
+    fun `an encoder that fails to open or in the middle leaves it to the next, which begins again`() {
+        assertTrue(make(Camera("a", opens = false), Camera("b", failsAt = 2), Camera("c", failsAt = 0), Camera("d")))
         assertEquals(listOf("a", "b", "c", "d"), opened)
         assertEquals("xxxx", file.readText())
         assertEquals("all that was opened is let go", 3, closed)
+    }
+
+    @Test
+    fun `no more than three tries fail with pictures written, and those that wrote none do not count`() {
+        val none = arrayOf(Camera("a", opens = false), Camera("b", failsAt = 0), Camera("c", opens = false), Camera("d", failsAt = 0))
+        assertTrue(make(*none, Camera("e", failsAt = 1), Camera("f", failsAt = 3), Camera("g")))
+        assertEquals(listOf("a", "b", "c", "d", "e", "f", "g"), opened)
+        opened.clear()
+        assertFalse(make(Camera("h", failsAt = 1), Camera("i", failsAt = 1), Camera("j", failsAt = 1), Camera("k")))
+        assertEquals(listOf("h", "i", "j"), opened)
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun `when it is the file that fails, at its end or before, no other is tried`() {
+        for (broken in listOf(Camera("a", finishes = false), Camera("a", fileFails = true))) {
+            opened.clear()
+            assertFalse(make(broken, Camera("b")))
+            assertEquals(listOf("a"), opened)
+            assertFalse(file.exists())
+        }
     }
 
     @Test

@@ -352,6 +352,10 @@ class TripsScreenIsWiredTest {
         assertTrue("and lets it go at the end of the gesture", "viewer.moved {\n            while (true) {" in drawing)
         assertTrue("its picture is kept, and the page scrolls over it", "graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {" in drawing)
         assertTrue("one path of curtain for each strength", "drawPath(curtainAhead, ink.path, CURTAIN_AHEAD)\n            drawPath(curtain, ink.path, CURTAIN)\n" in drawing)
+        assertTrue(
+            "each curtain goes into the path the same way round",
+            "if (goesClockwise(footA, a, b, footB)) into.add(footA, a, b, footB) else into.add(footB, b, a, footA)\n" in drawing,
+        )
         assertTrue("fun end() = if (quick) StrokeCap.Square else StrokeCap.Round" in drawing)
     }
 

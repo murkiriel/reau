@@ -38,7 +38,7 @@ internal class TripSolid private constructor(
     /** The height of the ground of the drawing, in metres of altitude. */
     private val ground: Float,
     private val middle: TripPlace,
-    /** No more than [MOVING_NODES] of the [nodes], or all of them when there are no more: what is drawn while the drawing moves. */
+    /** About [MOVING_NODES] of the [nodes] at the most (more when the way has many gaps), or all of them when there are no more: what is drawn while the drawing moves. */
     val few: TripNodes,
 ) {
     /** The farthest a node is from the middle, over the ground, and the highest one over it; neither is 0. */
@@ -59,7 +59,10 @@ internal class TripSolid private constructor(
         /** More than the eye tells apart on a phone, and few enough to be drawn again at each frame. */
         const val MOST_NODES = 700
 
-        /** As many as a slow phone draws some thirty times a second, while a finger turns the drawing. */
+        /**
+         * As many as a slow phone draws some thirty times a second, while a finger turns the drawing. It is about so many when there are gaps: the nodes at each side of a gap or a cut stay, however coarse the rest
+         * is made.
+         */
         const val MOVING_NODES = 160
 
         /** The road is made taller until its relief is about this part of the drawing's size, never more than [MOST_TALLER] times. */

@@ -7,7 +7,20 @@ package com.reau.app.trips
 internal data class TripSize(val wide: Int, val high: Int, val turned: Boolean, val most: Int) {
     /** How wide the standing picture is in it. */
     val upright: Int get() = if (turned) high else wide
+
+    /** What the file says a player is to turn its pictures by, in degrees the way of the clock. */
+    val hint: Int get() = if (turned) QUARTER else 0
+
+    /** How a standing picture [drawn] pixels wide is drawn in it. */
+    fun stand(drawn: Int): TripStand = TripStand(if (turned) high.toFloat() else 0f, -hint.toFloat(), upright / drawn.toFloat())
+
+    private companion object {
+        const val QUARTER = 90
+    }
 }
+
+/** What a canvas does, in this order, before the standing picture is drawn on it: goes [down] so many pixels, turns by [turn] degrees and takes the [scale]. */
+internal data class TripStand(val down: Float, val turn: Float, val scale: Float)
 
 /** One H.264 encoder of the phone, as much of it as picking takes: whether it is one of the chip's, which sizes it takes, and its bitrates. */
 internal class TripCodec(val name: String, val hardware: Boolean, val takes: (Int, Int) -> Boolean, val bitrates: IntRange)
@@ -25,14 +38,13 @@ internal val TRIP_SIZES = listOf(
 )
 
 /**
- * What to try to make a video with, in order: the chip's encoders first, each with the sizes that it takes from the best on; then those in software, the largest pictures first whoever takes them. One that fails is
- * followed by the next.
+ * What to try to make a video with, in order: size by size, from the best on, and of each the chip's encoders before those in software. So a phone that takes the standing picture gets it from whoever takes it, before
+ * any that would lay it on its side or make it smaller. One that fails is followed by the next.
  */
 internal fun tripPicks(codecs: List<TripCodec>): List<TripPick> {
-    val all = codecs.flatMap { codec ->
-        TRIP_SIZES.filter { codec.takes(it.wide, it.high) }.map { TripPick(codec.name, codec.hardware, it, it.most.coerceIn(codec.bitrates)) }
+    // The sorting keeps, among equals, the order that they were in.
+    val chipFirst = codecs.sortedByDescending { it.hardware }
+    return TRIP_SIZES.flatMap { size ->
+        chipFirst.filter { it.takes(size.wide, size.high) }.map { TripPick(it.name, it.hardware, size, size.most.coerceIn(it.bitrates)) }
     }
-    val (chip, software) = all.partition { it.hardware }
-    // The sorting keeps, among equals, the order that they were in: an encoder's standing picture before its turned one.
-    return chip + software.sortedByDescending { it.size.wide * it.size.high }
 }

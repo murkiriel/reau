@@ -27,9 +27,9 @@ internal class TripEncoder private constructor(private val pick: TripPick, priva
             codec.configure(format(pick), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             val input = codec.createInputSurface().also { surface = it }
             codec.start()
-            val muxer = MediaMuxer(file.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val muxer = writing { MediaMuxer(file.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4) }
             // A picture that lies in the file, its top to the left: a player turns it a quarter the way of the clock.
-            if (pick.size.turned) muxer.setOrientationHint(QUARTER)
+            muxer.setOrientationHint(pick.size.hint)
             Take(codec, input, muxer)
         }.onFailure {
             codec.release()
@@ -59,12 +59,10 @@ internal class TripEncoder private constructor(private val pick: TripPick, priva
 
         /** Has [draw] paint the standing picture of [WIDE] by [HIGH], whatever the size and the side of what the encoder takes. */
         private fun stand(canvas: Canvas) {
-            if (pick.size.turned) {
-                canvas.translate(0f, pick.size.high.toFloat())
-                canvas.rotate(-QUARTER.toFloat())
-            }
-            val scale = pick.size.upright / WIDE.toFloat()
-            canvas.scale(scale, scale)
+            val stand = pick.size.stand(WIDE)
+            canvas.translate(0f, stand.down)
+            canvas.rotate(stand.turn)
+            canvas.scale(stand.scale, stand.scale)
         }
 
         override fun finish() {
@@ -100,7 +98,8 @@ internal class TripEncoder private constructor(private val pick: TripPick, priva
             val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
             if (info.size > 0 && !config) {
                 info.presentationTimeUs = written * US_PER_S / TripReel.FPS
-                muxer.writeSampleData(track, checkNotNull(codec.getOutputBuffer(out)), info)
+                val picture = checkNotNull(codec.getOutputBuffer(out))
+                writing { muxer.writeSampleData(track, picture, info) }
                 written++
             }
             ended = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
@@ -119,7 +118,6 @@ internal class TripEncoder private constructor(private val pick: TripPick, priva
         const val WIDE = 720
         const val HIGH = 1_280
         private const val MIME = MediaFormat.MIMETYPE_VIDEO_AVC
-        private const val QUARTER = 90
         private const val KEY_INTERVAL_S = 1
         private const val US_PER_S = 1_000_000L
         private const val WAIT_US = 20_000L
@@ -138,6 +136,9 @@ internal class TripEncoder private constructor(private val pick: TripPick, priva
             setInteger(MediaFormat.KEY_PRIORITY, NOT_REAL_TIME)
         }
 
+        /** What [block] does to the file: what fails there would fail in any size, by any encoder ([TripFileFailed]). */
+        private fun <T> writing(block: () -> T): T = runCatching(block).getOrElse { throw TripFileFailed(it) }
+
         /** Has the thread that calls it give way to what matters now; gives what puts it back. */
         fun behind(): () -> Unit {
             val tid = Process.myTid()
@@ -146,9 +147,10 @@ internal class TripEncoder private constructor(private val pick: TripPick, priva
             return { Process.setThreadPriority(tid, was) }
         }
 
-        /** The phone's encoders, each with the sizes that it takes, in the order that they are to be tried ([tripPicks]). */
-        fun cameras(draw: (Canvas, Int) -> Unit): List<TripCamera> = runCatching {
-            tripPicks(MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { it.isEncoder }.mapNotNull(::codecOf)).map { TripEncoder(it, draw) }
+        /** The phone's encoders, each with the sizes that it takes, in the order that they are to be tried ([tripPicks]); [only] leaves sizes out, for the test on a phone. */
+        fun cameras(draw: (Canvas, Int) -> Unit, only: (TripSize) -> Boolean = { true }): List<TripCamera> = runCatching {
+            val codecs = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { it.isEncoder }.mapNotNull(::codecOf)
+            tripPicks(codecs).filter { only(it.size) }.map { TripEncoder(it, draw) }
         }.getOrDefault(emptyList())
 
         /** Null when [info] is no H.264 encoder, or says nothing of its pictures. */
