@@ -1094,6 +1094,8 @@
     <string name="trip_north">उत्तर</string>
     <string name="trip_replay_play">सफ़र फिर से चलाएँ</string>
     <string name="trip_replay_moment">सफ़र का पल</string>
+    <string name="trip_replay_ahead">10 सेकंड आगे</string>
+    <string name="trip_replay_back">10 सेकंड पीछे</string>
     <string name="trip_replay_hour">समय</string>
     <string name="trip_replay_speed">गति</string>
     <string name="trip_replay_standing">रुके हुए: %1$s</string>

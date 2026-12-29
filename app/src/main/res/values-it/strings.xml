@@ -1118,6 +1118,8 @@
     <string name="trip_north">Nord</string>
     <string name="trip_replay_play">Riproduci il replay</string>
     <string name="trip_replay_moment">Momento del tragitto</string>
+    <string name="trip_replay_ahead">Avanti di 10 secondi</string>
+    <string name="trip_replay_back">Indietro di 10 secondi</string>
     <string name="trip_replay_hour">Ora</string>
     <string name="trip_replay_speed">Velocità</string>
     <string name="trip_replay_standing">Da fermo: %1$s</string>

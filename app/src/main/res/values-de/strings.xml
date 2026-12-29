@@ -1109,6 +1109,8 @@
     <string name="trip_north">Norden</string>
     <string name="trip_replay_play">Fahrt abspielen</string>
     <string name="trip_replay_moment">Zeitpunkt der Fahrt</string>
+    <string name="trip_replay_ahead">10 Sekunden vor</string>
+    <string name="trip_replay_back">10 Sekunden zurück</string>
     <string name="trip_replay_hour">Uhrzeit</string>
     <string name="trip_replay_speed">Tempo</string>
     <string name="trip_replay_standing">Im Stand: %1$s</string>

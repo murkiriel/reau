@@ -1173,6 +1173,8 @@
     <string name="trip_north">North</string>
     <string name="trip_replay_play">Play the replay</string>
     <string name="trip_replay_moment">Moment of the trip</string>
+    <string name="trip_replay_ahead">Forward 10 seconds</string>
+    <string name="trip_replay_back">Back 10 seconds</string>
     <string name="trip_replay_hour">Time</string>
     <string name="trip_replay_speed">Speed</string>
     <string name="trip_replay_standing">Stopped: %1$s</string>

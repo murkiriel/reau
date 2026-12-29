@@ -1084,6 +1084,8 @@
     <string name="trip_north">ทิศเหนือ</string>
     <string name="trip_replay_play">เล่นการเดินทางซ้ำ</string>
     <string name="trip_replay_moment">ช่วงเวลาของการเดินทาง</string>
+    <string name="trip_replay_ahead">ไปข้างหน้า 10 วินาที</string>
+    <string name="trip_replay_back">ย้อนกลับ 10 วินาที</string>
     <string name="trip_replay_hour">เวลา</string>
     <string name="trip_replay_speed">ความเร็ว</string>
     <string name="trip_replay_standing">จอดอยู่: %1$s</string>

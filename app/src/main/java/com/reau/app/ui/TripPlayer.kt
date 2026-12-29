@@ -64,6 +64,12 @@ internal class TripPlayer(atMs: Int = 0, times: Int = TIMES[2]) {
         unsaidMs = 0
     }
 
+    /** Goes on by [ms] of the trip's own time, or back when that is less than 0, as far as its start and its end. */
+    fun step(replay: TripReplay, ms: Int) {
+        val whole = replay.startMs..replay.endMs
+        moveTo((atMs.coerceIn(whole) + ms).coerceIn(whole))
+    }
+
     /** A finger takes it to [ms]; if it was playing it goes on from there when the finger is up ([release]). */
     fun hold(ms: Int) {
         held = true
@@ -109,6 +115,9 @@ internal class TripPlayer(atMs: Int = 0, times: Int = TIMES[2]) {
     companion object {
         val TIMES = listOf(1, 10, 30, 60)
         const val JUMP_MS = 1_000L
+
+        /** How far a screen reader takes it at a time. The bar by itself goes by a twentieth of the trip there: too far to say where to cut it. */
+        const val STEP_MS = 10_000
 
         /** What is written changes no more often than this. */
         const val SAID_MS = 250L

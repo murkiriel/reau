@@ -25,7 +25,9 @@ import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
@@ -115,12 +117,14 @@ private fun MomentBar(ride: TripRide, moment: Moment, player: TripPlayer, side: 
         val share by remember(ride, player) { derivedStateOf { (ride.shareOf(player.atMs) * BAR_STEPS).roundToInt() / BAR_STEPS } }
         val name = stringResource(R.string.trip_replay_moment)
         val said = "${moment.hour}, ${moment.speed}, ${moment.how}, ${moment.distance}".takeIf { !player.playing }
+        val steps = listOf(stringResource(R.string.trip_replay_ahead) to TripPlayer.STEP_MS, stringResource(R.string.trip_replay_back) to -TripPlayer.STEP_MS)
         Slider(
             share, { player.hold(ride.momentOf(it)) },
             Modifier.weight(1f).systemGestureExclusion().testTag("trip_moment").semantics {
                 contentDescription = name
                 // Said at each change, which while it plays would never end.
                 said?.let { stateDescription = it }
+                customActions = steps.map { (words, ms) -> CustomAccessibilityAction(words) { player.step(ride.replay, ms); true } }
             },
             onValueChangeFinished = player::release,
         )

@@ -1100,6 +1100,8 @@
     <string name="trip_north">북쪽</string>
     <string name="trip_replay_play">주행 다시 보기</string>
     <string name="trip_replay_moment">주행 중 시점</string>
+    <string name="trip_replay_ahead">10초 앞으로</string>
+    <string name="trip_replay_back">10초 뒤로</string>
     <string name="trip_replay_hour">시각</string>
     <string name="trip_replay_speed">속도</string>
     <string name="trip_replay_standing">정지: %1$s</string>

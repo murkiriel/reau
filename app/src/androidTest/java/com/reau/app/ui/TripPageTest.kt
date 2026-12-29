@@ -101,6 +101,18 @@ class TripPageTest {
         assertEquals(60, player.times)
     }
 
+    /** The bar by itself goes by a twentieth of the trip there. */
+    @Test
+    fun aScreenReaderTakesTheReplayTenSecondsAheadOrBack() {
+        show(ui(trip, TripPath.of(minute())))
+        val steps = compose.onNodeWithTag("trip_moment").performScrollTo().fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf("Avançar 10 segundos", "Voltar 10 segundos"), steps.map { it.label })
+        for ((step, hour) in listOf(0 to "08:12:10", 0 to "08:12:20", 1 to "08:12:10")) {
+            compose.runOnIdle { steps[step].action() }
+            compose.onNodeWithTag("trip_replay_hour").assertTextEquals(hour, "Hora")
+        }
+    }
+
     /** The one being recorded is read again every ten seconds, whatever the rider is doing with its page. */
     @Test
     fun aFingerOnTheChartKeepsTheReplayWhenTheTripIsReadAgain() {

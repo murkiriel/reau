@@ -114,6 +114,20 @@ class TripPlayerTest {
     }
 
     @Test
+    fun `a screen reader takes it ten seconds at a time, as its words say, and no further than the trip goes`() {
+        val steps = listOf(1, 1, 1, -1, -1, -1, -1).map {
+            player.step(replay, it * TripPlayer.STEP_MS)
+            player.atMs to player.saidMs
+        }
+        assertEquals(listOf(10, 20, 30, 20, 10, 0, 0).map { it * 1_000 to it * 1_000 }, steps)
+        player.moveTo(595_000)
+        player.step(replay, TripPlayer.STEP_MS)
+        assertEquals(600_000, player.atMs)
+        player.step(replay(60), -TripPlayer.STEP_MS)
+        assertEquals("of a trip that was cut since", 50_000, player.atMs)
+    }
+
+    @Test
     fun `what is written changes four times in a second, and is right at a pause`() {
         player.toggle(replay)
         val said = (1..64).map {

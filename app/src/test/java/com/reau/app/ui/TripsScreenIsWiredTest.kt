@@ -152,6 +152,8 @@ class TripsScreenIsWiredTest {
         val controls = source("ui/TripReplayControls.kt")
         assertEquals("the bar follows by whole steps", listOf("val share by remember(ride, player) { derivedStateOf { (ride.shareOf(player.atMs) * BAR_STEPS).roundToInt() / BAR_STEPS } }"), lines("ui/TripReplayControls.kt", "player.atMs"))
         assertTrue("and what is written less often", "momentOf(trip, ride, numbers, player.saidMs)" in controls)
+        assertTrue("a screen reader has two steps too, to the moment of a cut", "customActions = steps.map { (words, ms) -> CustomAccessibilityAction(words) { player.step(ride.replay, ms); true } }\n" in controls)
+        assertTrue("stringResource(R.string.trip_replay_ahead) to TripPlayer.STEP_MS, stringResource(R.string.trip_replay_back) to -TripPlayer.STEP_MS" in controls)
         assertTrue("the screen stays on for it, and only for it", "if (player.playing) Modifier.keepScreenOn() else Modifier" in controls)
         val playing = source("ui/TripPlayer.kt").substringAfter("internal fun TripPlaying(")
         assertTrue("LaunchedEffect(player, player.playing, smooth) { if (player.playing) player.run(smooth) { latest } }" in playing)
