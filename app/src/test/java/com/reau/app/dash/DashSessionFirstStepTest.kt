@@ -62,14 +62,26 @@ class DashSessionFirstStepTest {
 
     /** Time for the 1 Hz loops of the cards and the packets to have come round at least once: the 4 Hz flag five times. */
     private fun aSecondGoesBy(fake: FakeDashPeer) {
+        fake.ackIdrFrame() // the dash goes on speaking, or the silence watchdog ends the session some seconds after its only word
         val flags = fake.countOf(0x05, 0x56)
         await("a second of the loops", 10_000) { fake.countOf(0x05, 0x56) >= flags + 5 }
     }
 
     /** A moment of the 4 Hz flag (three of them), for what the loops sent at the start of the streaming to be on the wire. */
     private fun settled(fake: FakeDashPeer) {
+        fake.ackIdrFrame() // the dash goes on speaking, or the silence watchdog ends the session some seconds after its only word
         val flags = fake.countOf(0x05, 0x56)
         await("the flag three times") { fake.countOf(0x05, 0x56) >= flags + 3 }
+    }
+
+    /**
+     * A route begins with no step, and from here the cards wait: how many there are by then. Counted after a moment, since the loops' last card before it leaves with
+     * the very flag that [aSecondGoesBy] stops at (four flags to a card), and could still be on its way.
+     */
+    private fun heldBack(s: DashSession, fake: FakeDashPeer): Int {
+        guide(s, DashCommands.NAV_MANEUVER_NONE, now.get())
+        settled(fake)
+        return glyphs(fake).size
     }
 
     @Test
@@ -103,8 +115,7 @@ class DashSessionFirstStepTest {
     fun `while the 300 ms run the loops send nothing, and when they are over the loops go on with the straight arrow`() {
         val (s, fake) = streaming()
         aSecondGoesBy(fake)
-        val before = glyphs(fake).size
-        guide(s, DashCommands.NAV_MANEUVER_NONE, now.get())
+        val before = heldBack(s, fake)
         aSecondGoesBy(fake)
         assertEquals("a second of loops with the clock still", before, glyphs(fake).size)
         now.addAndGet(FirstStepWait.WAIT_MS)
@@ -116,8 +127,7 @@ class DashSessionFirstStepTest {
     fun `a step in time, with the loops running, is the first card too`() {
         val (s, fake) = streaming()
         aSecondGoesBy(fake)
-        val before = glyphs(fake).size
-        guide(s, DashCommands.NAV_MANEUVER_NONE, now.get())
+        val before = heldBack(s, fake)
         aSecondGoesBy(fake)
         now.addAndGet(40)
         guide(s, DashManeuverGlyphs.TURN_RIGHT, now.get())
@@ -132,9 +142,8 @@ class DashSessionFirstStepTest {
         await("the first route's card") { glyphs(fake).contains(0x15) }
         s.clearNavInfo(now.get())
         aSecondGoesBy(fake)
-        val before = glyphs(fake).size
         now.addAndGet(5_000)
-        guide(s, DashCommands.NAV_MANEUVER_NONE, now.get())         // the second route's ACTIVE
+        val before = heldBack(s, fake)                             // the second route's ACTIVE
         aSecondGoesBy(fake)
         assertEquals("the second route's first card waits too", before, glyphs(fake).size)
         now.addAndGet(40)
