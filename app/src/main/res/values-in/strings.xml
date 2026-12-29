@@ -327,7 +327,7 @@
     <string name="trial_video_numbers_sub">Saat video dimulai lagi, hitungannya melanjutkan dari yang terakhir, agar gambar pertama tidak hilang</string>
     <string name="trial_picture_sooner_title">Tampilkan setiap gambar lebih cepat</string>
     <string name="trial_picture_sooner_sub">Paket kecil setelah setiap gambar, untuk mengurangi keterlambatan di dasbor</string>
-    <string name="trial_picture_sooner_info">Aktif secara default: setelah setiap gambar dikirim paket kecil yang memberi tahu dasbor bahwa gambar sudah lengkap. Perubahan berlaku saat video dimulai lagi. Matikan jika gambar atau dasbor bermasalah.</string>
+    <string name="trial_picture_sooner_info">Aktif secara default: setelah setiap gambar, sebuah paket kecil dikirim untuk memberi tahu dasbor bahwa gambar itu sudah lengkap. Perubahan berlaku saat video dimulai berikutnya. Matikan jika gambar atau dasbor bermasalah.</string>
     <string name="trial_direct_commands_title">Perintah langsung ke dasbor (eksperimental)</string>
     <string name="trial_direct_commands_sub">Hanya dikirim ke dasbor, bukan ke seluruh jaringannya</string>
     <string name="trial_second_keyframe_title">Gambar penuh kedua di awal (eksperimental)</string>
@@ -1137,7 +1137,7 @@
     <string name="trip_join_after">Gabungkan dengan yang berikutnya</string>
     <string name="trip_join_ask">Gabungkan kedua perjalanan?</string>
     <string name="trip_join_text">Keduanya menjadi satu. Waktu di antaranya (%1$s) dihitung sebagai berhenti atau, jika motor saat itu sudah di tempat lain, sebagai bagian tanpa GPS. Untuk memisahkannya lagi, potong perjalanan di titik itu.</string>
-    <string name="trip_join_home">Titik tempat yang satu berakhir dan yang lain dimulai bisa berada di tengah gambar. Jika itu rumah Anda, rumah itu bisa terlihat saat dibagikan.</string>
+    <string name="trip_join_home">Titik akhir perjalanan yang satu dan awal perjalanan yang lain bisa berada di tengah gambar. Jika itu rumah Anda, rumah itu bisa terlihat saat dibagikan.</string>
     <string name="trip_join_do">Gabungkan</string>
     <string name="trip_join_done">Kedua perjalanan digabungkan</string>
     <string name="trip_edit_later">Untuk memotong atau menggabungkan perjalanan terakhir, tunggu hingga selesai atau nonaktifkan REau</string>
