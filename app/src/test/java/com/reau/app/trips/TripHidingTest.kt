@@ -2,6 +2,7 @@ package com.reau.app.trips
 
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -10,7 +11,12 @@ import org.junit.Test
 
 /** What is kept to the rider when a trip is shared: nothing near where it starts and ends is in what is seen, nor can it be worked out from where the path is cut, nor from the numbers. */
 class TripHidingTest {
-    private val choices = listOf(161, 200, 500, 1_000, 2_000, 3_219)
+    /** The distances that there are to pick, in metres and in miles, each with the side of its squares. */
+    private val sides = mapOf(161 to 250, 200 to 250, 483 to 500, 500 to 500, 805 to 1_000, 1_000 to 1_000, 1_609 to 2_000, 2_000 to 2_000)
+    private val choices = sides.keys
+
+    /** The most that is hidden from a place on, with [meters] to hide: it may be at a corner of its square, and the way go over the opposite one. */
+    private fun mostHidden(meters: Int) = (sides.getValue(meters) * sqrt(2.0) + meters) * 1.01
 
     /** Points a second apart at the places [through], in metres to the east and to the north of a made-up one, at 15 m/s in straight lines. */
     private fun ride(vararg through: Pair<Int, Int>, lat: Double = 10.0, lon: Double = 20.0, fromS: Int = 0, kind: TripKind = TripKind.MOVE): List<TripPoint> {
@@ -66,7 +72,7 @@ class TripHidingTest {
         val points = ride(0 to 0, 0 to 20_000, 20_000 to 20_000)
         for (meters in choices) {
             val seen = seen(points, meters)!!
-            val far = points.filter { p -> listOf(points.first(), points.last()).all { TripGeo.meters(p, it) > meters * 2.45 } }
+            val far = points.filter { p -> listOf(points.first(), points.last()).all { TripGeo.meters(p, it) > mostHidden(meters) } }
             assertTrue(far.isNotEmpty() && seen.parts.flatten().containsAll(far))
             assertEquals("in the order it was ridden", seen.parts.flatten().sortedBy { it.tMs }, seen.parts.flatten())
             assertEquals(1, seen.parts.size)
@@ -82,12 +88,26 @@ class TripHidingTest {
                 val road = ride(500 to 60, 500 to 9_000, lat = lat, fromS = 1_000)
                 val seen = TripHiding(listOf(street.first()), meters).of(street + road)!!
                 val away = TripGeo.meters(street.first(), seen.first)
-                assertTrue("$away", away >= meters && away <= meters * 2.45 + 15)
+                assertTrue("$away", away >= meters && away <= mostHidden(meters) + 15)
                 seen.first.latE7
             }
             val squares = 1_000 / meters + 1
             assertTrue("$cuts", cuts.distinct().size in 1..squares)
         }
+    }
+
+    @Test
+    fun `a longer distance hides all that a shorter one does, whatever home it is, anywhere on Earth`() {
+        var cut = 0
+        for ((lat, lon) in listOf(0.0 to 0.0, 10.0 to 20.0, -33.4 to -70.6, 60.2 to 24.9, -16.5 to 179.99, 78.2 to 15.6)) for (home in 0 until 40) {
+            // Homes over some kilometres, so that they are at every place of a square, and roads that go by and turn back.
+            val (x, y) = home * 173 to home * 97
+            val points = ride(x to y, x + 700 to y + 90, x + 700 to y + 6_000, x - 300 to y + 6_000, x - 300 to y - 6_000, lat = lat, lon = lon)
+            val seen = choices.sorted().map { meters -> TripHiding(points.take(1), meters).of(points)!!.parts.flatten().toSet() }
+            for ((shorter, longer) in seen.zipWithNext()) assertTrue("$home at $lat", shorter.containsAll(longer))
+            cut += seen.zipWithNext().count { (shorter, longer) -> shorter.size > longer.size }
+        }
+        assertTrue("$cut", cut > 1_000)
     }
 
     @Test

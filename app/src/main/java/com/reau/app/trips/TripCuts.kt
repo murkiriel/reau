@@ -2,27 +2,42 @@ package com.reau.app.trips
 
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
- * A place of a trip that is kept to the rider in what is shared: the point, as the trip has it, and the [side] of the grid whose square hides it, fixed by the first file in which it did; 0 until then.
- * It never says where it is in a text.
+ * A place of a trip that is kept to the rider in what is shared. With a [side] of 0 it is the point itself, which the next file is to hide. Then it is the square that hides it, of the side that the first of those files
+ * took: no more is kept of the place than the middle of the smallest square that it is in ([TripHiding.smallestSquare]), which other trips have after this one is erased. [wide]: what is hidden here is a little out of that
+ * square, and the circle is [NEAR_M] wider for it, around the same middle. [order]: which one it is of all the squares that were given, the first being 1. It never says where it is in a text.
  */
-internal data class TripCut(val latE7: Int, val lonE7: Int, val side: Int = 0) {
-    /** Whether the square of this one hides [place] too: a place so near the square's middle is as far inside its circle as one of the square itself. */
-    fun covers(place: TripCut): Boolean = side > 0 && TripHiding.awayFromSquare(this, place) <= side * sqrt(0.5)
+internal data class TripCut(val latE7: Int, val lonE7: Int, val side: Int = 0, val wide: Boolean = false, val order: Int = 0) {
+    /** How far from the middle of its square the places are that this one hides, in metres: all of the square, and what is as near the middle as its corners are. */
+    val reach: Double get() = side * sqrt(0.5) + if (wide) NEAR_M else 0.0
 
-    /** The same point, to the last digit: one of two parts of a trip, or of a copy of it. */
-    fun isAt(place: TripCut): Boolean = latE7 == place.latE7 && lonE7 == place.lonE7
+    /** Whether this one hides [place] too. */
+    fun covers(place: TripCut): Boolean = side > 0 && TripHiding.awayFromSquare(this, place) <= reach
 
-    fun line(): String = "$latE7 $lonE7 $side"
+    /** This one in a file that hides [meters]: its square is the one of that distance, or its own where that is larger. The small square of a file that hid less is not to be told by the ones that hide more. */
+    fun grown(meters: Int): TripCut = copy(side = max(side, sideFor(meters)))
+
+    fun line(): String = "$latE7 $lonE7 $side ${if (wide) 1 else 0} $order"
 
     override fun toString(): String = "TripCut"
 
     companion object {
-        private const val MOST_LAT = 900_000_000
-        private const val MOST_LON = 1_800_000_000
-        private const val MOST_SIDE = 100_000
+        const val MOST_LAT = 900_000_000
+        const val MOST_LON = 1_800_000_000
+
+        /** The sides that a square may have, in metres: each is twice the one before, so that every square is made of four whole ones of the side before it. */
+        private val SIDES = listOf(250, 500, 1_000, 2_000)
+        val SMALLEST_SIDE: Int = SIDES.first()
+        val LARGEST_SIDE: Double = SIDES.last().toDouble()
+
+        /** The side of the squares for a distance of [meters]: no shorter than it, up to the largest there is. */
+        fun sideFor(meters: Int): Int = SIDES.firstOrNull { it >= meters } ?: SIDES.last()
+
+        /** Two places this near are taken for one, in metres: the GPS often finds the bike only after it has left home, and a square of its own for each of those starts would tell, with many trips, where the home is. */
+        private const val NEAR_M = 250.0
 
         fun at(point: TripPoint): TripCut = TripCut(point.latE7, point.lonE7)
 
@@ -31,27 +46,38 @@ internal data class TripCut(val latE7: Int, val lonE7: Int, val side: Int = 0) {
 
         private const val MOST = 1_000
 
+        private val LINE = Regex("(-?\\d+) (-?\\d+) (\\d+) ([01]) (\\d+)")
+
         private fun of(line: String): TripCut? {
-            val (lat, lon, side) = line.split(' ').map { it.toIntOrNull() ?: return null }.takeIf { it.size == 3 } ?: return null
-            return TripCut(lat, lon, side).takeIf { abs(lat) <= MOST_LAT && abs(lon) <= MOST_LON && side in 0..MOST_SIDE }
+            val numbers = LINE.matchEntire(line)?.groupValues?.drop(1)?.mapNotNull(String::toIntOrNull)?.takeIf { it.size == 5 } ?: return null
+            return TripCut(numbers[0], numbers[1], numbers[2], numbers[3] == 1, numbers[4]).takeIf(::isOne)
         }
 
+        private fun isOne(cut: TripCut): Boolean = abs(cut.latE7) <= MOST_LAT && abs(cut.lonE7) <= MOST_LON && (cut.side == 0 || cut.side in SIDES)
+
         /**
-         * The squares that hide [places], and all that a trip had hidden before ([own]), with a distance of [meters]. A place keeps the square that it was first given: one of the trip's own that covers it, or else one that
-         * another trip ([known]) gave to the very same point, or gave with this distance to a place as near; only with none of those it gets a square of [meters].
+         * What hides [places], and all that a trip had hidden before ([own]), with a distance of [meters]. A place takes a square that is there already, with a wider circle if it has to: one of the trip's own, or else one
+         * that another trip ([known]) was given, and of several always the one that was there first, or a home would have another square after each new one near it. Only with none near it gets the square that it is in.
          */
-        fun fix(places: List<TripCut>, own: List<TripCut>, known: List<TripCut>, meters: Int): List<TripCut> {
+        fun fix(places: List<TripCut>, own: List<TripCut>, known: Collection<TripCut>, meters: Int): List<TripCut> {
             if (meters <= 0) return emptyList()
+            val side = sideFor(meters)
             val fixed = own.filterTo(ArrayList()) { it.side > 0 }
+            // Another trip's is taken at the side of this distance, whatever its own is: more is not hidden than was asked for.
+            val others = known.filter { it.side > 0 }.map { it.copy(side = side, wide = false) }.distinct().sortedBy { it.order }
             // What was to be hidden from before goes first: an end of a part that is by one of them takes its square, and gives it no second one.
             for (place in own.filter { it.side == 0 } + places) {
-                if (fixed.any { it.covers(place) }) continue
-                fixed += known.firstOrNull { it.side > 0 && it.isAt(place) }
-                    ?: known.firstOrNull { it.side == meters && it.covers(place) }
-                    ?: TripCut(place.latE7, place.lonE7, meters)
+                val mine = fixed.map { it.grown(meters) }
+                if (mine.any { it.covers(place) }) continue
+                val order = 1 + ((fixed + others).maxOfOrNull { it.order } ?: 0)
+                fixed += mine.firstThatHides(place) ?: others.firstThatHides(place) ?: TripHiding.smallestSquare(place).copy(side = side, order = order)
             }
             return fixed.distinct()
         }
+
+        /** With the wider circle only where the other does not hide [place]. */
+        private fun List<TripCut>.firstThatHides(place: TripCut): TripCut? =
+            firstNotNullOfOrNull { cut -> listOf(cut, cut.copy(wide = true)).firstOrNull { it.covers(place) } }
     }
 }
 
@@ -62,24 +88,26 @@ internal class TripHidingPlan(val hiding: TripHiding, private val cuts: TripCuts
 }
 
 /**
- * What was hidden in the files that left, so that no later one says more: in [dir], a small file beside that of each trip. Without it two files of one trip, with two distances, or of its two parts after a cut, would show
- * circles around two middles, and where the two squares meet is where the place is. With it each place keeps one square, and another distance only makes the circle around its middle larger or smaller.
+ * What was hidden in the files that left, so that no later one says more: in [dir], a small file beside that of each trip. Every place keeps the square that the first of them gave it, and gives it to the trips that start
+ * or end near it, so that a hundred files say of a home what the first one said: in which square it is.
  *
- * What it does not keep from anybody: a shorter distance picked later shows the way up to that distance from the place, and "Não esconder" shows all; one place may have two squares when trips that start there first left
- * with two distances; a trip that only goes by the place, shared by itself, has nothing hidden there, whatever a file with several of them had; a trip that is erased takes its squares with it, and the files already sent
- * stay where they went; a picture of the screen is no file, and fixes nothing.
+ * What it does not keep from anybody: a shorter distance picked later shows the way up to that distance from the place, and a smaller square with it, and "Não esconder" shows all; a trip that only goes by the place, or
+ * stops there on its way, has nothing hidden there when it is shared by itself; a trip that is erased takes its squares with it, and the files already sent stay where they went; a picture of the screen is no file, and
+ * fixes nothing.
  */
 internal class TripCuts(private val dir: File, private val isTrip: (Long) -> Boolean) {
+    private var tidied = false
+
     @Synchronized
     fun of(id: Long): List<TripCut> = read(fileOf(id))
 
     /** Adds [cuts] to what is kept of the trip [id]; true also when there is no such trip, and nothing to keep. [ahead]: the trip is not here yet, and comes right after. */
     @Synchronized
     fun add(id: Long, cuts: List<TripCut>, ahead: Boolean = false): Boolean {
-        if (!ahead && !isTrip(id)) return true
+        tidy()
         val had = of(id)
         val all = (had + cuts).distinct()
-        if (all == had) return true
+        if (all == had || !ahead && !isTrip(id)) return true
         dir.mkdirs()
         return fileOf(id).writeWhole { out -> out.write(all.joinToString("\n") { it.line() }.toByteArray()) }
     }
@@ -88,7 +116,8 @@ internal class TripCuts(private val dir: File, private val isTrip: (Long) -> Boo
     @Synchronized
     fun plan(ends: Map<Long, List<TripPoint>>, meters: Int): TripHidingPlan {
         if (meters <= 0) return TripHidingPlan(TripHiding(emptyList(), 0), this, emptyMap())
-        val known = files().sortedBy { it.name }.flatMapTo(ArrayList(), ::read)
+        tidy()
+        val known = files().sortedBy { it.name }.flatMapTo(LinkedHashSet(), ::read)
         val fixed = ends.mapValues { (id, points) -> TripCut.fix(points.map(TripCut::at), of(id), known, meters).also { known += it } }
         return TripHidingPlan(TripHiding(emptyList(), meters, fixed.values.flatten().distinct()), this, fixed)
     }
@@ -99,7 +128,21 @@ internal class TripCuts(private val dir: File, private val isTrip: (Long) -> Boo
     @Synchronized
     fun eraseAll(): Boolean = files(whole = false).map { it.vanish() }.all { it }
 
-    fun bytes(): Long = files().sumOf { it.length() }
+    @Synchronized
+    fun bytes(): Long {
+        tidy()
+        return files().sumOf { it.length() }
+    }
+
+    /**
+     * Deletes, the first time, what was left behind when the app ended in the middle of something: what was hidden of a trip that was erased, or that never came, and a file that was not written whole. Never after that,
+     * since what is hidden of a trip comes before it.
+     */
+    private fun tidy() {
+        if (tidied) return
+        tidied = true
+        for (file in files(whole = false)) if (file.name.removeSuffix(EXTENSION).toLongOrNull()?.let(isTrip) != true) file.delete()
+    }
 
     private fun fileOf(id: Long) = File(dir, "$id$EXTENSION")
 
