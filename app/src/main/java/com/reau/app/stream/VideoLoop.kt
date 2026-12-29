@@ -690,12 +690,17 @@ internal class VideoLoop(
                     encoder?.requestBitrate(action.bps)
                     log("bitrate=${action.bps}")
                 }
-                is StreamGovernor.Action.RequestSync -> encoder?.requestSyncFrame()
+                is StreamGovernor.Action.RequestSync -> syncFor(action.reason)
                 is StreamGovernor.Action.Rebuild -> rebuild(action)
                 is StreamGovernor.Action.Log -> log(action.line)
                 is StreamGovernor.Action.Stats -> stats?.panel(Reading(action.sentFps, action.kbps))
             }
         }
+    }
+
+    private fun syncFor(reason: String) {
+        val running = encoder ?: return
+        if (!DashLogic.syncWaits(reason, running.gradualOn)) running.requestSyncFrame()
     }
 
     /** The new encoder is prepared while the old one runs, so a failed prepare costs nothing but the change. */

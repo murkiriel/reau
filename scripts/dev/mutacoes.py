@@ -22465,6 +22465,10 @@ MUTATIONS += [
      "        if (framesSinceKey > 0) framesSinceKey = 0\n", "", _OK),
     ("Quadro-chave vencido 28/12: conta antes do primeiro quadro-chave", MAIN + "stream/StreamGovernor.kt",
      "else if (framesSinceKey >= 0) framesSinceKey += p.framesOut", "else framesSinceKey += p.framesOut", _OK),
+    ("Quadro-chave vencido 28/12: não espera a renovação gradual", MAIN + "stream/DashLogic.kt",
+     "gradualOn && reason == OVERDUE", "false", _OK),
+    ("Quadro-chave vencido 28/12: a renovação gradual segura todo pedido", MAIN + "stream/DashLogic.kt",
+     "gradualOn && reason == OVERDUE", "gradualOn", _OK),
 ]
 
 

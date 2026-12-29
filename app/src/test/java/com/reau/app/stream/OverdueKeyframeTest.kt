@@ -2,8 +2,10 @@ package com.reau.app.stream
 
 import com.reau.app.video.DashCompositor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * An encoder that does not keep its keyframe interval is asked for one ([DashLogic.keyframeOverdue]): Android's old software encoder made one only every 1000 frames, which on a still picture was
@@ -123,5 +125,15 @@ class OverdueKeyframeTest {
             )
             assertTrue("$i", said.none { it is StreamGovernor.Action.RequestSync })
         }
+    }
+
+    @Test
+    fun `an overdue keyframe waits for the gradual refresh, and the other requests do not`() {
+        assertTrue(DashLogic.syncWaits("overdue", gradualOn = true))
+        assertFalse(DashLogic.syncWaits("overdue", gradualOn = false))
+        assertFalse(DashLogic.syncWaits("pace", gradualOn = true))
+        val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
+        assertTrue("if (!DashLogic.syncWaits(reason, running.gradualOn)) running.requestSyncFrame()" in loop)
+        assertTrue("RequestSync -> syncFor(action.reason)" in loop)
     }
 }

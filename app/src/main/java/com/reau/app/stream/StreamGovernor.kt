@@ -581,7 +581,7 @@ internal class StreamGovernor(
 
     /** A keyframe asked of an encoder that let two of its intervals go by with none ([DashLogic.keyframeOverdue]). */
     private fun overdueSync(nowMs: Long): List<Action> =
-        if (DashLogic.keyframeOverdue(framesSinceKey, encoderFps, encoderKeyframeSec)) sync("overdue", nowMs) else emptyList()
+        if (DashLogic.keyframeOverdue(framesSinceKey, encoderFps, encoderKeyframeSec)) sync(DashLogic.OVERDUE, nowMs) else emptyList()
 
     private fun sync(reason: String, nowMs: Long): List<Action> {
         lastSyncAtMs = nowMs

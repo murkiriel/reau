@@ -79,6 +79,10 @@ internal object DashLogic {
 
     /** The intervals with no keyframe before one is asked for: the slack over the encoder's own, and the limit of the requests to one that does not answer. */
     internal const val OVERDUE_INTERVALS = 2
+    internal const val OVERDUE = "overdue"
+
+    /** An [OVERDUE] keyframe is not asked while the picture comes in a part at a time: it would be the big one that this avoids, and the refresh ends with a sync frame of its own. */
+    internal fun syncWaits(reason: String, gradualOn: Boolean): Boolean = gradualOn && reason == OVERDUE
 
     /** Whether the loop must ask for keyframes itself while the map is still: the encoder
      *  places them every `hintFps × keyframeIntervalSec` FRAMES, so at the capped idle rate a high
