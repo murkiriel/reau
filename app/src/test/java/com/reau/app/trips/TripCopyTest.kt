@@ -226,6 +226,24 @@ class TripCopyTest {
     }
 
     @Test
+    fun `one that is cut while the copy is made is in it whole, whenever it was`() {
+        val points = store.ids().associateWith { store.read(it)!!.points.size }
+        for (at in 0..2) for (id in points.keys) {
+            val was = files.dir.listFiles().orEmpty().associateWith { it.readBytes() }
+            var entry = 0
+            val out = ByteArrayOutputStream()
+            val many = TripCopy(store) { if (entry++ == at) assertTrue(TripEditor(store, null).edit(TripEdit.Cut(id, 40_000))) }.write(out)
+            assertEquals("cut $id before the entry $at", Triple(4, 0, false), bring(out.toByteArray()))
+            assertEquals(4, many)
+            assertEquals("the second part", store.ids(), new.ids())
+            for (there in store.ids()) assertTrue(new.read(there)!!.points.size >= store.read(there)!!.points.size)
+            new.eraseAll()
+            store.eraseAll()
+            was.forEach { (file, bytes) -> file.writeBytes(bytes) }
+        }
+    }
+
+    @Test
     fun `it stops where there is no more room, with what was brought until then whole`() {
         var left = 3
         val back = TripCopy(new) { if (left-- == 0) throw IOException() }.read(ByteArrayInputStream(copy()))

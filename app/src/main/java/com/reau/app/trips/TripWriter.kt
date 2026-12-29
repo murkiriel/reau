@@ -62,12 +62,16 @@ internal class TripWriter(private val store: TripStore, private val clock: TripC
     fun settle() {
         val kept = earlier
         for (id in store.ids().filter { it != kept?.id && !store.isSettled(it) }) {
-            // A damaged one stays as it is: what it lacks may be of the rider's.
-            if (store.read(id, keepPoints = false)?.damaged != false) continue
-            runCatching {
-                reopen(Earlier(id, 0))
-                finish()
-            }.onFailure { abandon() }
+            // Holding the store, since the rider may be cutting or joining this one.
+            synchronized(store) {
+                // A damaged one stays as it is: what it lacks may be of the rider's.
+                if (store.read(id, keepPoints = false)?.damaged == false) {
+                    runCatching {
+                        reopen(Earlier(id, 0))
+                        finish()
+                    }.onFailure { abandon() }
+                }
+            }
         }
         earlier = kept
     }
