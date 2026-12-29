@@ -256,12 +256,20 @@ class TripFilmTest {
     @Test
     fun `the eye goes around it once, softly, half to each side of how the rider left it, and as near all the way`() {
         for (yaw in listOf(0f, 40f)) {
-            val (frames, _) = frames(solid = true, view = TripView(yaw = yaw, pitch = 50f))
+            val (frames, sent) = frames(solid = true, view = TripView(yaw = yaw, pitch = 50f))
             val turns = (0 until TripReel.FRAMES).map { north(frames, it) }
+            val middle = TripShape.ofParts(sent.seen.parts)!!.let { TripPlace(it.wide / 2, it.high / 2) }
             val steps = turns.zipWithNext { a, b -> a - b }
             assertTrue("one way alone, and never by a jump", steps.all { it in -0.01..0.35 })
             assertEquals(130.0, turns.first() - turns.last(), 0.5)
             assertEquals("half way it is as the rider left it", -yaw.toDouble(), turns[TripReel.FRAMES / 2], 0.5)
+            val metres = (0 until TripReel.FRAMES step 5).map { frame ->
+                val turn = Math.toRadians(-turns[frame])
+                fun at(far: Double) = middle.let { TripPlace(it.east + far * cos(turn), it.north - far * sin(turn)) }
+                paint(frames, frame)
+                frames.solid!!.run { ground(at(50.0)).x - ground(at(-50.0)).x }
+            }
+            assertEquals("a metre in the middle takes as much of the frame all the way", 1f, metres.max() / metres.min(), 0.001f)
             assertTrue("it sets off and stops softly", steps.first() < 0.01 && steps.last() < 0.01)
         }
     }

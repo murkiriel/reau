@@ -39,7 +39,8 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
             sized = size
         }
         val now = look(orbit.at(ride.gone), size)
-        fit = TripFit.of(plot, size, near)
+        // The scale of a lens wavers a little as it turns: what is kept the same all along is how many pixels a metre takes.
+        fit = TripFit.of(plot, size, near / now.scale)
         val bike = ride.takeUnless { it.done }?.let {
             val east = solid.east(it.here)
             val north = solid.north(it.here)
@@ -150,12 +151,12 @@ private class TripFit(private val scale: Float, private val dx: Float, private v
     companion object {
         private const val ROOM = 24f
 
-        /** The largest that what is in [plot], as [lens] sees it, may be made in an area of this [size]. */
+        /** How many pixels a metre may take at most for what is in [plot], as [lens] sees it, to be whole in an area of this [size]. */
         fun largest(plot: TripPlot, size: TripSpot, lens: TripLens): Float {
             val wide = max(plot.topX.max(), plot.footX.max()) - min(plot.topX.min(), plot.footX.min())
             val high = max(plot.topY.max(), plot.footY.max()) - min(plot.topY.min(), plot.footY.min())
-            val most = min(size.x, size.y) / TripFrame.LEAST_M.toFloat() / lens.scale
-            return minOf((size.x - ROOM * 2) / max(wide, 1f), (size.y - ROOM * 2) / max(high, 1f), most)
+            val fits = min((size.x - ROOM * 2) / max(wide, 1f), (size.y - ROOM * 2) / max(high, 1f)) * lens.scale
+            return min(fits, min(size.x, size.y) / TripFrame.LEAST_M.toFloat())
         }
 
         /** What is in [plot] made [scale] times as large, in the middle of the area. */
