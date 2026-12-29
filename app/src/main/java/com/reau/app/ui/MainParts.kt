@@ -161,7 +161,6 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
     val weather = weatherSub(state.weatherOn)
     // The wallpaper's shortcut is the dash's only, so its words count only there.
     val wallpaper = if (podData == null) listOf(stringResource(R.string.group_card) to stringResource(R.string.tile_card_sub)) else emptyList()
-    // The trips' shortcut is a debug build's only, for now.
     val trips = state.tripsOn?.let { tripsSub(it) }
     val ofTrips = if (trips == null) emptyList() else listOf(stringResource(R.string.trips_title) to trips)
     val titles = listOf(

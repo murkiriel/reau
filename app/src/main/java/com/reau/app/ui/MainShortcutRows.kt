@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.ui.components.ShortcutTile
 
-/** The shortcuts' rows: eight in the dash mode, seven in the pod mode, "Seus dados" the last one. A debug build has the trips' one more, just before it ([trips], what it says). */
+/** The shortcuts' rows: nine in the dash mode, eight in the pod mode, "Seus dados" the last one and the trips' ([trips], what it says) just before it. */
 @Composable
 @Suppress("LongParameterList")
 internal fun ShortcutRows(

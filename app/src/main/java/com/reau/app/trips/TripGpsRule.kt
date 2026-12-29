@@ -55,7 +55,7 @@ internal enum class TripPanel {
 
 /** What decides whether the GPS is listened to for the trips, each read where it lives: the settings, the phone and the projection. */
 internal data class TripFacts(
-    /** "Gravar os trajetos", in a build that has it. */
+    /** "Gravar os trajetos". */
     val wanted: Boolean = false,
     val useLocation: Boolean = true,
     val place: PlaceAccess = PlaceAccess.PRECISE,
@@ -80,7 +80,7 @@ internal data class TripFacts(
 
 /**
  * When the GPS is on for the trips: while REau projects with the dash or the Pod connected, and, with them gone, while the bike moves and for a while more (not while something moves that may not be the bike:
- * [TripBoundary]). Otherwise it is off, and so it is with the switch off, in a release, or with anything of [TripHindrance] in the way.
+ * [TripBoundary]). Otherwise it is off, and so it is with the switch off, or with anything of [TripHindrance] in the way.
  */
 internal object TripGpsRule {
     /**

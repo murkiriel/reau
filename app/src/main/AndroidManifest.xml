@@ -15,7 +15,7 @@
     <!-- Reading the Wi-Fi list (WifiManager.startScan/getScanResults), to learn the dash's whole name, needs the fine
          location on every Android, and Android wants the coarse one asked with it; the nearby-devices permission does
          not open that list (Android's docs, and a test on Android 14), so it was removed. The
-         position itself is read only with the switch "Usar a localização" on (the default), for the theme by the sun, the weather and the info ring. -->
+         position itself is read only with the switch "Usar a localização" on (the default), for the theme by the sun, the weather, the info ring and, for whoever turns them on, the trips. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
@@ -136,7 +136,7 @@
             android:name=".service.ProjectionService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice|microphone|location" />
-        <!-- The logs zip handed to the app the rider picks in the share sheet. -->
+        <!-- The logs zip, and what is shared of a trip, handed to the app the rider picks in the share sheet. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
