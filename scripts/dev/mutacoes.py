@@ -22639,7 +22639,8 @@ _TRM = ["TripCopyTest"]
 _TCP = _TR + "TripCopy.kt"
 _TCU = _TRI + "TripsCopying.kt"
 MUTATIONS += [
-    ("trajetos cópia: o cortado durante a cópia fica sem a segunda parte", _TCP, "generateSequence { store.entries().filter { it.id !in written }.ifEmpty { null } }.flatten()", "store.entries()", _TRM),
+    ("trajetos cópia: o cortado durante a cópia sai repetido ou pela metade", _TCP, "        check(store.edits == edits)\n", "", _TRM),
+    ("trajetos cópia: cortar ou juntar não é dito a quem copia", _TR + "TripEditor.kt", "        store.edits += 1\n", "", _TRM),
     ("trajetos cópia: a volta passa por cima do trajeto que está aqui", _TCP, "store.fileOf(id).exists() -> had++", "store.fileOf(id).length() < 0 -> had++", _TRM),
     ("trajetos cópia: a observação da cópia troca a que está aqui", _TCP, "if (id !in added && note.fits) wait(id, note) else if", "if", _TRM),
     ("trajetos cópia: os números do topo do arquivo são acreditados", _TCP, "it.write(TripFormat.header(TripHeader(trip.startOffsetMin, trip.endOffsetMin, trip.totals, covered)))", "it.write(bytes, 0, TripFormat.HEADER_BYTES)", _TRM),
@@ -22650,7 +22651,7 @@ MUTATIONS += [
     ("trajetos cópia: entra uma data que não existe", _TCP, "?.takeIf { it in STARTS }", "", _TRM),
     ("trajetos cópia: um arquivo sem fim enche a memória", _TCP, "                check(all.size() <= most)\n", "", _TRM),
     ("trajetos cópia: a volta enche o celular", _TCP, "                goOn()\n                val name", "                val name", _TRM),
-    ("trajetos cópia: ninguém espera e ela continua a ser escrita", _TCP, "                goOn()\n                written += trip.id", "                written += trip.id", _TRM),
+    ("trajetos cópia: ninguém espera e ela continua a ser escrita", _TCP, "                goOn()\n                // Before its trip", "                // Before its trip", _TRM),
     ("trajetos cópia: a parte que não deu para ler não é dita", _TCP, "lacking || !whole", "lacking", _TRM),
     ("trajetos cópia: o trajeto recusado não é dito", _TCP, "else -> lacking = true", "else -> Unit", _TRM),
     ("trajetos cópia: duas ao mesmo tempo no mesmo arquivo", _TCP, "note: TripNote?) = synchronized(store) {\n", "note: TripNote?) = run {\n", _TRM),

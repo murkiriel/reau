@@ -112,6 +112,9 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
     @Volatile var emptied = 0
         private set
 
+    /** How many times one was to be cut, or two joined, since REau opened. [TripEditor] counts it, holding this store and before anything is done to their files. */
+    @Volatile var edits = 0
+
     /**
      * Erases the trip [id], with its name and its note; true when nothing of it is there any more, also when it was not before. Whoever puts whole trips here ([TripEditor], [TripCopy]) does it holding this store, and an
      * erasing waits for the one that is being put.
