@@ -22870,6 +22870,7 @@ MUTATIONS += [
     ("trajetos vídeo: a subida some onde faltou altitude", _TR + "TripSoFar.kt", "whole.climbM?.let { sum.climbedM }", "sum.totals.climbM", ["TripSoFarTest"]),
     ("trajetos vídeo: o tempo andando pula de ponto em ponto", _TR + "TripSoFar.kt", "movingMs = between(from.movingMs, to.movingMs),", "movingMs = from.movingMs,", ["TripSoFarTest"]),
     ("trajetos vídeo: a altitude é suavizada por cima do que está escondido", _TFI, "TripHeights.ofParts(story.sent.seen.parts)", "TripHeights.of(story.sent.seen.parts.flatten())", _TVF + ["TripHeightsTest"]),
+    ("trajetos vídeo: a primeira parte sem altitude conta o que está escondido", _THG, "    fun cut() {\n", "    fun cut() {\n        if (times.isEmpty()) return\n", ["TripHeightsTest"]),
     ("trajetos vídeo: as partes da altitude se emendam", _TR + "TripHeights.kt", "                read.cut()\n", "", ["TripHeightsTest"]),
     ("trajetos vídeo: a altitude não aparece", _TFI, "ridden else ridden + (story.numbers.heightAt(heights, at.tMs) to story.altitude)", "ridden else ridden", _TVF),
     ("trajetos vídeo: a altitude fica a do começo", _TFI, "story.numbers.heightAt(heights, at.tMs)", "story.numbers.heightAt(heights, 0)", _TVF),

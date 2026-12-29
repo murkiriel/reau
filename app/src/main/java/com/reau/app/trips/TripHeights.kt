@@ -68,7 +68,7 @@ internal class TripHeights private constructor(
          * The altitudes of [points], or null when the phone gave none for most of the way: of the time that the bike moved, or went by a way that the GPS did not see, at least half has to have it. The points that the
          * numbers of the trip leave out are left out here too.
          */
-        fun of(points: List<TripPoint>): TripHeights? = ofParts(listOf(points))
+        fun of(points: List<TripPoint>): TripHeights? = of(TripAltitudes().apply { points.forEach(::add) })
 
         /** The same of a trip in [parts], with something between them that is not to be told: each is smoothed with its own altitudes alone, and nothing is known between two of them. */
         fun ofParts(parts: List<List<TripPoint>>): TripHeights? {
@@ -77,6 +77,10 @@ internal class TripHeights private constructor(
                 read.cut()
                 part.forEach(read::add)
             }
+            return of(read)
+        }
+
+        private fun of(read: TripAltitudes): TripHeights? {
             if (read.covered == 0L || read.covered * 2 < read.way) return null
             // One with nothing on either side draws no line, and says nothing of the way.
             val kept = read.times.indices.filter { read.joined(it - 1) || read.joined(it) }
@@ -136,7 +140,6 @@ private class TripAltitudes {
 
     /** What comes next is another part of the trip, which may begin with a stop and follows nothing. */
     fun cut() {
-        if (times.isEmpty()) return
         sum = TripSum(begun = true)
         latest = null
     }

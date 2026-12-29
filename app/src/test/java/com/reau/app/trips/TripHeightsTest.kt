@@ -132,4 +132,16 @@ class TripHeightsTest {
         assertTrue("in one, they run into each other", TripHeights.of(parts.flatten())!!.at(parts[0].last().tMs) > 150f)
         for (point in parts[0]) assertEquals(TripHeights.of(parts[0])!!.at(point.tMs), cut.at(point.tMs), 0f)
     }
+
+    @Test
+    fun `what is between two parts counts for nothing, also when the first has no altitude at all, and a part may begin with a stop`() {
+        val silent = (0..20).map { point(it, null) }
+        val said = (0..100).map { point(5_000 + it, 300.0) }
+        assertNull("in one, most of the way has none", TripHeights.of(silent + said))
+        val cut = TripHeights.ofParts(listOf(silent, said))!!
+        assertEquals(300f, cut.at(5_000_000), 0f)
+        assertTrue(cut.at(2_000_000).isNaN())
+        val stop = point(4_900, 300.0, TripKind.STOP, north = 5_000 * 15)
+        assertEquals("standing there from the first moment", 300f, TripHeights.ofParts(listOf(listOf(stop) + said))!!.at(4_950_000), 0f)
+    }
 }
