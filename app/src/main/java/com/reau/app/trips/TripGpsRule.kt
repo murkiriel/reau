@@ -83,8 +83,11 @@ internal data class TripFacts(
  * [TripBoundary]). Otherwise it is off, and so it is with the switch off, in a release, or with anything of [TripHindrance] in the way.
  */
 internal object TripGpsRule {
-    /** How long the GPS stays on with the panel gone and the bike standing, and after Ligar for a panel that does not come. */
-    const val QUIET_MS = 5 * 60_000L
+    /**
+     * How long the GPS stays on with the panel gone and the bike standing, and after Ligar for a panel that does not come. Longer than [TripRules.ALONE_MS]: a bike that leaves after that is still seen, and the way it
+     * makes until its panel is back is not lost.
+     */
+    const val QUIET_MS = 8 * 60_000L
 
     /**
      * The same with the Pod on its clock, when a ride with no route and a bike switched off look alike: the hour after which REau turns itself off. With "Sem limite" picked, REau stays on past it and the GPS does not, for the

@@ -21962,7 +21962,7 @@ MUTATIONS += [
     ("trajetos GPS: o celular sem espaço serve", _TR + "TripGpsRule.kt", "        !facts.room -> TripHindrance.NO_ROOM\n", "", _TRG),
     ("trajetos GPS: o servidor de rede sem painel grava", _TR + "TripGpsRule.kt", "        facts.running && facts.serverOnly -> TripHindrance.SERVER_ONLY\n", "", _TRG),
     ("trajetos GPS: ligado para sempre sem o painel", _TR + "TripGpsRule.kt", "(facts.linked || quietMs <= if (facts.podOnClock) ON_CLOCK_MS else QUIET_MS)", "true", _TRG),
-    ("trajetos GPS: o Pod no relógio tem só cinco minutos", _TR + "TripGpsRule.kt", "if (facts.podOnClock) ON_CLOCK_MS else QUIET_MS", "QUIET_MS", _TRG),
+    ("trajetos GPS: o Pod no relógio tem só oito minutos", _TR + "TripGpsRule.kt", "if (facts.podOnClock) ON_CLOCK_MS else QUIET_MS", "QUIET_MS", _TRG),
     ("trajetos GPS: no Pod vale o servidor de rede", _TR + "TripGpsRule.kt", "state.networkServer && !state.podMode && !state.card", "state.networkServer", _TRG),
 ]
 

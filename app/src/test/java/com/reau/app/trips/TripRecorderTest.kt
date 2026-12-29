@@ -25,10 +25,10 @@ class TripRecorderTest {
     private fun files() = rig.dir.list().orEmpty().size
 
     @Test
-    fun `with no panel the GPS is on for five minutes and nothing goes to the disk`() {
+    fun `with no panel the GPS is on for eight minutes and nothing goes to the disk`() {
         rig.turnOn()
         assertTrue(rig.phone.gps)
-        rig.stand(300)
+        rig.stand(480)
         assertTrue(rig.phone.gps)
         rig.stand(10)
         assertFalse(rig.phone.gps)
@@ -79,14 +79,14 @@ class TripRecorderTest {
     }
 
     @Test
-    fun `the bike switched off lets go of the GPS after five minutes, and leaves the trip closed`() {
-        rig.turnOn().now(TripRig.DASH).ride(60).stand(10).now(TripRig.DASH_LOST).stand(290)
+    fun `the bike switched off lets go of the GPS after eight minutes, and leaves the trip closed`() {
+        rig.turnOn().now(TripRig.DASH).ride(60).stand(10).now(TripRig.DASH_LOST).stand(470)
         assertTrue(rig.phone.gps)
         rig.stand(20)
         assertFalse(rig.phone.gps)
         assertEquals(TripMoment.WAITING, rig.moment)
         assertNull("it is not being recorded any more", rig.status.value.current)
-        rig.stand(900)
+        rig.stand(720)
         assertTrue("its pause is over", rig.store.isSettled(only().id))
         assertEquals(60_000, only().totals.totalMs)
     }
@@ -107,14 +107,14 @@ class TripRecorderTest {
     }
 
     @Test
-    fun `a Pod that is lost has the five minutes of the dash, and any sign of the rider brings the GPS back`() {
-        rig.turnOn(TripRig.POD).ride(60).now(TripRig.POD_LOST).stand(320)
+    fun `a Pod that is lost has the eight minutes of the dash, and any sign of the rider brings the GPS back`() {
+        rig.turnOn(TripRig.POD).ride(60).now(TripRig.POD_LOST).stand(500)
         assertFalse(rig.phone.gps)
         rig.phone.signMs = rig.clock.sinceStartMs()
         rig.stand(10)
         assertTrue(rig.phone.gps)
-        rig.stand(320)
-        assertFalse("for five minutes more", rig.phone.gps)
+        rig.stand(500)
+        assertFalse("for eight minutes more", rig.phone.gps)
     }
 
     @Test
@@ -132,12 +132,14 @@ class TripRecorderTest {
 
     @Test
     fun `with the dash gone and the bike parked, another vehicle is no part of the trip and does not hold the GPS`() {
-        rig.turnOn().now(TripRig.DASH).ride(60).stand(10).now(TripRig.DASH_LOST).stand(270)
-        assertTrue("it is still listened to for the bike, which may go on", rig.phone.gps)
-        rig.stand(50).ride(130)
-        assertFalse("but no longer", rig.phone.gps)
+        rig.turnOn().now(TripRig.DASH).ride(60).stand(10).now(TripRig.DASH_LOST).stand(360)
+        assertTrue(rig.phone.gps)
+        rig.ride(100)
+        assertTrue("it is still listened to for the bike, whose dash may come back", rig.phone.gps)
         assertEquals(TripMoment.WAITING, rig.moment)
         assertNull(rig.status.value.current)
+        rig.ride(30)
+        assertFalse("but no longer than with nothing moving", rig.phone.gps)
         assertEquals(60_000, only().totals.totalMs)
         // An hour later the rider is back at the bike.
         rig.ride(3_600).now(TripRig.DASH).ride(60).turnOff()
@@ -392,7 +394,7 @@ class TripRecorderTest {
 
     @Test
     fun `readings with too much error hold nothing on once the panel is gone`() {
-        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).ride(290, errorM = 60f)
+        rig.turnOn().now(TripRig.DASH).ride(60).now(TripRig.DASH_LOST).ride(470, errorM = 60f)
         assertTrue(rig.phone.gps)
         rig.ride(20, errorM = 60f)
         assertFalse(rig.phone.gps)
@@ -519,7 +521,7 @@ class TripRecorderTest {
 
     @Test
     fun `the log says when the GPS is on and off and why nothing is recorded, once each`() {
-        rig.turnOn().now(TripRig.DASH).ride(60).stand(60).now(TripRig.DASH_LOST).stand(400).now(TripRig.DASH).stand(100).turnOff()
+        rig.turnOn().now(TripRig.DASH).ride(60).stand(60).now(TripRig.DASH_LOST).stand(500).now(TripRig.DASH).stand(100).turnOff()
         assertEquals(listOf("the GPS is on", "the GPS is off", "the GPS is on", "the GPS is off"), rig.log)
     }
 }
