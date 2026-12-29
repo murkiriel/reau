@@ -157,6 +157,7 @@ class TripsScreenIsWiredTest {
     fun `the name and the note are kept only at Salvar, whole even when the page is left at once, and it is said when they are not`() {
         val naming = source("ui/TripNaming.kt")
         assertEquals("the button's, with what was typed as it is kept", listOf("{ onSave(TripNote.of(name, text)) }, Modifier.heightIn(min = REauSpace.touch).testTag(\"trip_naming_save\"), shape = MaterialTheme.shapes.small,"), lines("ui/TripNaming.kt", "onSave("))
+        assertTrue("a trip made of two may have more than can be typed", "name, { name = TripNote.typed(name, it, note.nameMost) }," in naming && "text, { text = TripNote.typed(text, it, note.textMost) }," in naming)
         assertTrue("a tap beside it does not lose what was typed", "properties = DialogProperties(dismissOnClickOutside = false)" in naming && "onDismissRequest = onCancel," in naming)
         assertTrue("nor does the phone put REau aside", "var name by rememberSaveable { mutableStateOf(note.name) }" in naming && "var text by rememberSaveable { mutableStateOf(note.text) }" in naming)
         assertTrue("a touch there counts for the lock mode", "modifier = Modifier.countsAsTouch()," in naming)

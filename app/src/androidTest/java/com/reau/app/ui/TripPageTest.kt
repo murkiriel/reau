@@ -173,6 +173,18 @@ class TripPageTest {
         compose.onNodeWithTag("trip_hours").assertTextEquals("08:12 – 09:05")
     }
 
+    /** What a trip made of two is called and has written of it may be longer than can be typed. */
+    @Test
+    fun nothingOfALongNameOrNoteGoesWhenMoreIsWritten() {
+        val long = TripNote("Ida pela serra ".repeat(8).trim(), "Chuva. ".repeat(300).trim())
+        show(ui.copy(trip = trip.copy(note = long)))
+        compose.onNodeWithTag("trip_page_name").assertTextEquals(long.name)
+        compose.onNodeWithTag("trip_naming").performScrollTo().performClick()
+        compose.onNodeWithTag("trip_text_field").performTextInput("Sol. ")
+        compose.onNodeWithTag("trip_naming_save").performClick()
+        assertEquals("there was no room for more", listOf("name ${long.name}, note ${long.text}"), done)
+    }
+
     @Test
     fun aTripThatIsOverCanBeShared() {
         show(ui)

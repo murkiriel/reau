@@ -13,10 +13,10 @@ internal class TripNotes(private val dir: File, private val isTrip: (Long) -> Bo
     @Synchronized
     fun of(id: Long): TripNote? = read()[id]
 
-    /** Keeps [note] for the trip [id]; an empty one takes away the one it had. False when it could not be done, and then the trip has what it had. */
+    /** Keeps [note] for the trip [id]; an empty one takes away the one it had. False when it could not be done, or is too long to be ([TripNote.fits]), and then the trip has what it had. */
     @Synchronized
     fun write(id: Long, note: TripNote): Boolean {
-        if (!isTrip(id)) return false
+        if (!isTrip(id) || !note.fits) return false
         if (note.isEmpty) return erase(id)
         val done = fileOf(id).writeWhole { it.write(note.content().toByteArray()) }
         if (done) read()[id] = note

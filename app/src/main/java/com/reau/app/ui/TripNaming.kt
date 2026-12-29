@@ -57,12 +57,12 @@ private fun NamingDialog(note: TripNote, onCancel: () -> Unit, onSave: (TripNote
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
-                    name, { name = TripNote.cut(it, TripNote.NAME_MOST) }, Modifier.fillMaxWidth().testTag("trip_name_field"), singleLine = true,
+                    name, { name = TripNote.typed(name, it, note.nameMost) }, Modifier.fillMaxWidth().testTag("trip_name_field"), singleLine = true,
                     label = { Text(stringResource(R.string.trip_name)) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                 )
                 OutlinedTextField(
-                    text, { text = TripNote.cut(it, TripNote.TEXT_MOST) }, Modifier.fillMaxWidth().testTag("trip_text_field"), minLines = 3, maxLines = 6,
+                    text, { text = TripNote.typed(text, it, note.textMost) }, Modifier.fillMaxWidth().testTag("trip_text_field"), minLines = 3, maxLines = 6,
                     label = { Text(stringResource(R.string.trip_text)) }, supportingText = { Text(stringResource(R.string.trip_naming_sub)) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )

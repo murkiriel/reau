@@ -46,7 +46,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                 val id = name.substringBefore('.').toLongOrNull()?.takeIf { it in STARTS }
                 when {
                     id == null -> Unit
-                    name == "$id$NOTE" -> notes[id] = TripNote.read(zip.all(MOST_NOTE).decodeToString())
+                    name == "$id$NOTE" -> notes[id] = TripNote.read(zip.all(TripNote.BYTES_KEPT).decodeToString())
                     name != "$id$TRIP" || id in added -> Unit
                     store.fileOf(id).exists() -> had++
                     keep(id, zip.all(MOST_TRIP)) -> added += id
@@ -83,7 +83,6 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
 
         /** The longest trip there may be ([TripRules.LONGEST_MS]) is of twelve megabytes. */
         private const val MOST_TRIP = 16 * 1024 * 1024
-        private const val MOST_NOTE = 8 * 1024
         private const val BUFFER = 16 * 1024
         private val one = Any()
 

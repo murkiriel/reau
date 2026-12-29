@@ -133,11 +133,17 @@ class TripCopyTest {
         val said = TripFormat.header(TripHeader(-180, -180, TripTotals(meters = 999_999, topCms = -5), covered = good.size - 64))
         assertEquals(Triple(1, 0, false), bring(zip("5.trip" to said + good.drop(64))))
         assertEquals(store.entries().first().totals, new.entries().single().totals)
-        assertEquals("nor its name longer than one may be", 60 to 1_000, run {
-            new.eraseAll()
-            bring(zip("5.note" to ("n".repeat(500) + "\n" + "t".repeat(5_000)).toByteArray(), "5.trip" to good))
-            new.entries().single().note.run { name.length to text.length }
-        })
+    }
+
+    @Test
+    fun `a name and a note longer than can be typed, as those of trips made one, come back whole, and none longer than any trip has`() {
+        val good = bytesOf(store.ids().first())
+        val long = TripNote("n".repeat(500), "t".repeat(5_000))
+        assertEquals(Triple(1, 0, false), bring(zip("5.note" to long.content().toByteArray(), "5.trip" to good)))
+        assertEquals(long, new.entries().single().note)
+        new.eraseAll()
+        bring(zip("5.note" to ("n".repeat(1_501)).toByteArray(), "5.trip" to good))
+        assertEquals(TripNote(), new.entries().single().note)
     }
 
     @Test

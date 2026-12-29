@@ -45,15 +45,57 @@ class TripNotesTest {
     }
 
     @Test
-    fun `neither is longer than it may be, and no emoji is cut in half`() {
+    fun `nothing is cut off what is kept, however long it is`() {
         val long = TripNote.of("x".repeat(500), "y".repeat(5_000))
-        assertEquals(60 to 1_000, long.name.length to long.text.length)
-        assertEquals("exactly as long as it may be", "x".repeat(60), TripNote.of("x".repeat(60), "").name)
-        assertEquals("the pair does not fit whole", "x".repeat(59), TripNote.of("x".repeat(59) + "🏍" + "x", "").name)
-        assertEquals("and here it does", "x".repeat(58) + "🏍", TripNote.of("x".repeat(58) + "🏍" + "x", "").name)
-        assertEquals("a blank left at the end by the cut goes too", "x".repeat(59), TripNote.of("x".repeat(59) + " yz", "").name)
+        assertEquals(500 to 5_000, long.name.length to long.text.length)
+        assertEquals(long, TripNote.read(long.content()))
+    }
+
+    @Test
+    fun `cut at a length, no emoji is left in half`() {
+        assertEquals("exactly as long as it may be", "x".repeat(60), TripNote.cut("x".repeat(60), 60))
+        assertEquals("the pair does not fit whole", "x".repeat(59), TripNote.cut("x".repeat(59) + "🏍" + "x", 60))
+        assertEquals("and here it does", "x".repeat(58) + "🏍", TripNote.cut("x".repeat(58) + "🏍" + "x", 60))
         assertEquals("", TripNote.cut("", 5))
         assertEquals("abc", TripNote.cut("abc", 3))
+        assertEquals("", TripNote.cut("🏍", 0))
+    }
+
+    @Test
+    fun `a full field takes nothing more, and nothing that was in it goes for what is typed`() {
+        val full = "a".repeat(30) + "b".repeat(30)
+        fun typed(was: String, now: String) = TripNote.typed(was, now, 60)
+        assertEquals("with room, all of it", "abXc", typed("abc", "abXc"))
+        assertEquals("at the end", full, typed(full, full + "c"))
+        assertEquals("in the middle, where the end would have gone", full, typed(full, "a".repeat(30) + "NEW" + "b".repeat(30)))
+        assertEquals("at the start", full, typed(full, "NEW$full"))
+        assertEquals("as much of what was pasted as fits, where it was pasted", "a".repeat(30) + "12345" + "b".repeat(25), typed("a".repeat(30) + "b".repeat(25), "a".repeat(30) + "123456789" + "b".repeat(25)))
+        assertEquals("over a part that was chosen", "a".repeat(30) + "1234567890" + "b".repeat(20), typed(full, "a".repeat(30) + "1234567890!!!" + "b".repeat(20)))
+        assertEquals("into an empty one", "x".repeat(60), typed("", "x".repeat(5_000)))
+        assertEquals("less is always taken", "a".repeat(30), typed(full, "a".repeat(30)))
+        assertEquals("nor is half an emoji", "a".repeat(59), typed("a".repeat(59), "a".repeat(59) + "🏍"))
+        assertEquals("nor of two that begin alike", "a".repeat(58) + "🏎", typed("a".repeat(58) + "🏍", "a".repeat(58) + "🏎" + "b"))
+    }
+
+    @Test
+    fun `each may be typed as long as is enough for a trip, or as it is already`() {
+        assertEquals(60 to 1_000, TripNote().run { nameMost to textMost })
+        assertEquals(60 to 1_000, note.run { nameMost to textMost })
+        assertEquals("a trip made of two had more", 123 to 2_001, TripNote("n".repeat(123), "t".repeat(2_001)).run { nameMost to textMost })
+    }
+
+    @Test
+    fun `one longer than many trips made one may have is not kept, and any other is, whatever its letters are`() {
+        val id = trip()
+        store.notes.write(id, note)
+        for (long in listOf(TripNote("n".repeat(1_501), ""), TripNote("", "t".repeat(20_001)))) {
+            assertFalse(store.notes.write(id, long))
+            assertEquals("the one there was stays", note, opened().entries().single().note)
+        }
+        val most = TripNote("ก".repeat(1_500), "가".repeat(20_000))
+        assertTrue(store.notes.write(id, most))
+        assertEquals(most, opened().entries().single().note)
+        assertTrue("and a copy takes it", File(files.dir, "$id.note").length() <= TripNote.BYTES_KEPT)
     }
 
     @Test
@@ -65,8 +107,7 @@ class TripNotesTest {
         assertEquals(note, TripNote.both(TripNote(note.name), TripNote("", note.text)))
         assertTrue(TripNote.both(null, null).isEmpty)
         val long = TripNote.both(TripNote("a".repeat(50), "c".repeat(900)), TripNote("b".repeat(50), "d".repeat(900)))
-        assertEquals("no longer than they may be", 60 to 1_000, long.name.length to long.text.length)
-        assertTrue("and the first is whole", long.name.startsWith("a".repeat(50) + " + b") && long.text.startsWith("c".repeat(900) + "\nd"))
+        assertEquals("all of both, also when it is more than can be typed", TripNote("a".repeat(50) + " + " + "b".repeat(50), "c".repeat(900) + "\n" + "d".repeat(900)), long)
     }
 
     @Test
@@ -176,7 +217,7 @@ class TripNotesTest {
         for (size in listOf(0, 1, 7, 400, 5_000)) {
             File(files.dir, "$id.note").writeBytes(ByteArray(size).also(random::nextBytes))
             val read = opened().entries().single()
-            assertTrue(read.note.name.length <= 60 && read.note.text.length <= 1_000)
+            assertTrue(read.note.name.length + read.note.text.length <= size)
             assertEquals(59_000, read.totals.totalMs)
         }
         File(files.dir, "$id.note").run { delete(); mkdirs() }

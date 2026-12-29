@@ -187,6 +187,37 @@ class TripEditorTest {
     }
 
     @Test
+    fun `joined, all that was written of the two is kept, also in a copy and when more is written`() {
+        val ids = listOf(ride(60), 0L, 0L).toMutableList()
+        for (i in 1..2) {
+            files.clock.pass(3_600_000)
+            ids[i] = ride(60)
+        }
+        for ((i, id) in ids.withIndex()) store.notes.write(id, TripNote("$i".repeat(60), "${i + 3}".repeat(1_000)))
+        assertTrue(join(ids[0], ids[1]) && join(ids[0], ids[2]))
+        val whole = TripNote((0..2).joinToString(" + ") { "$it".repeat(60) }, (3..5).joinToString("\n") { "$it".repeat(1_000) })
+        assertEquals(whole, trips().single().note)
+        val more = TripNote.of(whole.name, whole.text.replace("333", "6"))
+        assertTrue(store.notes.write(ids[0], more))
+        assertEquals("what is written later cuts nothing off either", more, trips().single().note)
+        val there = TripStore(File(folder.root, "another phone")) { 0 }
+        TripCopy(there).read(ByteArrayOutputStream().also { TripCopy(store).write(it) }.toByteArray().inputStream())
+        assertEquals("nor does a copy", more, there.entries().single().note)
+    }
+
+    @Test
+    fun `two with more written of them than one trip may have are not made one`() {
+        val first = keep(1_000_000, way(60))
+        val second = keep(1_100_000, way(60, north = 900))
+        store.notes.write(first, TripNote("Ida", "a".repeat(15_000)))
+        store.notes.write(second, TripNote("Volta", "b".repeat(5_000)))
+        val was = all()
+        assertFalse(join(first, second))
+        assertEquals("rather than lose any of it", was, all())
+        assertEquals(listOf("Ida", "Volta"), store.entries().reversed().map { it.note.name })
+    }
+
+    @Test
     fun `found elsewhere, the way between the two is not made up`() {
         val first = keep(1_000_000, way(60, stops = true))
         val second = keep(1_000_000 + 3_600_000, way(60, north = 10_900), offsetMin = -120)
