@@ -157,28 +157,26 @@ internal class VideoLoop(
         val profileBFps: Int? = null,
         /** A wallpaper with a moving picture marked: one profile for the whole stream ([forMovingWallpaper]). */
         val movingWallpaper: Boolean = false,
-        /** What the screens that are not the navigation's and the wallpaper run at ([REauSettings.topFps]): 6, or 8 with the Dev build's trial. */
-        val topFps: Int = DashConfig.PROFILE_FULL_FPS,
     ) {
         /**
-         * These settings while the wallpaper has a moving picture marked ([moving]): [topFps] frames a second in either video pace and whatever the movement's own, at profile A's
+         * These settings while the wallpaper has a moving picture marked ([moving]): [DashConfig.PROFILE_FULL_FPS] frames a second in either video pace and whatever the movement's own, at profile A's
          * bitrate ([DashConfig.STRONG_FULL_BPS]) and the app's keyframe cap, with no profile B. With none, the very same settings: a still wallpaper's stream is not touched.
          */
         fun forMovingWallpaper(moving: Boolean): Settings = if (!moving) {
             this
         } else {
             copy(
-                ceilingFps = topFps, bitrateBps = DashConfig.STRONG_FULL_BPS, profileBBps = DashConfig.STRONG_FULL_BPS,
+                ceilingFps = DashConfig.PROFILE_FULL_FPS, bitrateBps = DashConfig.STRONG_FULL_BPS, profileBBps = DashConfig.STRONG_FULL_BPS,
                 movingWallpaper = true,
             )
         }
 
         /**
-         * These settings for a projection with no Android Auto (the wallpaper): [topFps] frames a second in either video pace, a still picture or a moving one (the owner's decision: the
+         * These settings for a projection with no Android Auto (the wallpaper): [DashConfig.PROFILE_FULL_FPS] frames a second in either video pace, a still picture or a moving one (the owner's decision: the
          * wallpaper is always 6). It has no light screen, so the light screens' pace is the stream's own and asks nothing of the encoder's keyframe interval ([StreamGovernor.gopFps]); the loop is not told of any
          * screen either.
          */
-        fun withoutAndroidAuto(): Settings = copy(ceilingFps = topFps, lightScreenFps = topFps)
+        fun withoutAndroidAuto(): Settings = copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = DashConfig.PROFILE_FULL_FPS)
 
         /** The kind of the opening of this stream ([TransitionKind]): a reconnection, the return from the analog screen, or a plain opening. */
         val openingKind: TransitionKind
@@ -201,8 +199,7 @@ internal class VideoLoop(
             videoEncoder = rider.videoEncoder,
             videoEncoderMediaTekDefault = rider.videoEncoderMediaTekDefault,
             keyframeSec = rider.keyframeSec,
-            lightScreenFps = maxOf(REauSettings.lightScreenFps(rider.videoPace), rider.topFps()),
-            topFps = rider.topFps(),
+            lightScreenFps = REauSettings.lightScreenFps(rider.videoPace),
             frame = rider.frameSize,
             // Fixed since 01/12/2026 (the owner validated both on the rides of 28 to 30/11): the keyframe's cap and profile B's own bitrate, with no switch.
             keyframeCap = true,
@@ -825,7 +822,7 @@ internal class VideoLoop(
                 settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec,
                 lightScreenFps = if (settings.lightScreenFps > 0) ThermalCeiling.capFor(status, settings.lightScreenFps) else 0,
                 profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,
-                navProfiles = !settings.movingWallpaper, topFps = settings.topFps,
+                navProfiles = !settings.movingWallpaper,
             )
         }
 

@@ -1855,7 +1855,7 @@ internal class LiveSides(
                 }
             }
             if (LiveTuning.Step.NEW_STREAM in steps) {
-                if (before.videoPace != settings.videoPace) RideDiagnostics.log("stream", settings.videoPace.logLine(settings.fpsCeiling))
+                if (before.videoPace != settings.videoPace) RideDiagnostics.log("stream", settings.videoPace.logLine())
                 newStream(settings)
             }
             // The side of the road is read at each guidance update from `tuned`, so the next card has it; the choice is said in the log now.

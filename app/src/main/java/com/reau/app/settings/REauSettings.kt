@@ -5,7 +5,6 @@ import com.reau.app.aa.AaVehicle
 import com.reau.app.aa.AaVideo
 import com.reau.app.dash.BitrateMode
 import com.reau.app.dash.DashConfig
-import com.reau.app.dash.DashTrial
 import com.reau.app.dash.NavProfileMode
 import com.reau.app.dash.NoTimeTrial
 import com.reau.app.dash.video.VideoEncoder
@@ -81,7 +80,7 @@ data class REauSettings(
      * (21/11/2026: the dash froze on the bike right after a burst of keyframes, probably from the load on it, and there is no definitive fix yet); whoever saved a pace keeps it.
      */
     val videoPace: VideoPace = DEFAULT_VIDEO_PACE,
-    /** The pace of profile A, always the one of [videoProfiles] ([sanitized]); nothing else sets it, whatever an older build stored. */
+    /** The pace of profile A, always [VideoPace.fullFps] of [videoPace] ([sanitized]); nothing else sets it, whatever an older build stored. */
     val fpsCeiling: Int = DEFAULT_VIDEO_PACE.fullFps,
     /** The bitrate ceiling: always the profile's own ([VideoProfiles], [sanitized]); no choice, whatever an older build stored. */
     val streamBitrateBps: Int = DEFAULT_STREAM_BITRATE,
@@ -395,12 +394,8 @@ data class REauSettings(
     /** Whether the Tripper Pod is the panel in force: the rider's choice ([tripperPod]) in a build that has the choice of the panel ([PanelChoice.enabled]: every build since 18/12/2026; the Dash until the rider chooses the Pod). */
     fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod
 
-    /** The most frames a second of the stream: 6, or 8 while the trial [DashTrial.FPS_8] is on, in a debug build alone. The menu, the other apps and the wallpaper run at it, and A of REau's pace. */
-    fun topFps(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Int =
-        if (debugBuild && DashTrial.FPS_8 in dashTrials.on) DashConfig.TRIAL_FULL_FPS else DashConfig.PROFILE_FULL_FPS
-
-    /** The numbers of the two video profiles in force: the rider's pace's ([VideoProfiles]), with REau's A at [topFps]. */
-    fun videoProfiles(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): VideoProfiles = VideoProfiles.of(videoPace, topFps(debugBuild))
+    /** The numbers of the two video profiles in force: the rider's pace's ([VideoProfiles]). */
+    fun videoProfiles(): VideoProfiles = VideoProfiles.of(videoPace)
 
     /** The stats text as the compositor takes it: never on a release build, whatever a phone saved (its switch is a debug build's only). */
     val overlay: StatsOverlay get() = StatsOverlay(
@@ -580,8 +575,8 @@ data class REauSettings(
             aaNewProtocol = true,
             maneuverFpsProfile = true,
             speedFpsProfile = true,
-            fpsCeiling = videoProfiles(debugBuild).fullFps,
-            streamBitrateBps = videoProfiles(debugBuild).fullBps,
+            fpsCeiling = videoProfiles().fullFps,
+            streamBitrateBps = videoProfiles().fullBps,
             bitrateMode = BitrateMode.CBR,
             keyframeSec = DashConfig.PROFILE_KEYFRAME_SEC,
             logKeepDays = logKeepDays.takeIf { it in LOG_KEEP_DAYS } ?: defaultLogKeepDays(debugBuild),

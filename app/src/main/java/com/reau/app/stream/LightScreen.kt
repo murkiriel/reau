@@ -45,9 +45,9 @@ internal class LightScreen(private val holdMs: Long = HOLD_MS) {
             screen == com.reau.app.aa.AaScreen.MENU || screen == com.reau.app.aa.AaScreen.APPS
 
         /**
-         * The pace's rate on such a screen: [light] fps, never above [top] ([DashConfig.PROFILE_FULL_FPS], or the Dev build's trial of 8): the dash has trouble with its buttons and its reserve icon above 6 fps (measured on the bike,
+         * The pace's rate on such a screen: [light] fps, never above [DashConfig.PROFILE_FULL_FPS]: the dash has trouble with its buttons and its reserve icon above 6 fps (measured on the bike,
          * 20/11/2026). Neither the profile's pace nor the heat of the moment enters into it: what the heat takes is taken from [light] when the stream starts ([VideoLoop.governorFor]).
          */
-        fun fps(light: Int, top: Int = DashConfig.PROFILE_FULL_FPS): Int = minOf(light, top)
+        fun fps(light: Int): Int = minOf(light, DashConfig.PROFILE_FULL_FPS)
     }
 }

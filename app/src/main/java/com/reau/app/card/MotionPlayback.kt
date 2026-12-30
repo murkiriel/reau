@@ -34,7 +34,7 @@ class MotionPlayback<B : Any>(
     suspend fun play(reader: MotionPack.Reader) {
         val frameMs = reader.frameMs.toLong()
         // One look at each step of the stream: a picture it would not send is not read.
-        val stepMs = maxOf(frameMs, MotionLimits.leastMs.toLong())
+        val stepMs = maxOf(frameMs, MotionLimits.FRAME_MS.toLong())
         var shownMs = 0L
         var last: Long? = null
         var at = 0L

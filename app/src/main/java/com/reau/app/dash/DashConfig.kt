@@ -34,12 +34,6 @@ object DashConfig {
     /** What the encoder starts with when a caller gives it no bitrate ([com.reau.app.dash.video.DashEncoder.BITRATE]); the stream always gives the profile's own ([STRONG_FULL_BPS]). */
     const val PROFILE_FULL_BPS = 400_000
     const val PROFILE_REDUCED_FPS = 4
-
-    /**
-     * What every 6 becomes with the Dev build's switch [DashTrial.FPS_8] on (the owner's decision of 29/12/2026, off as it comes): profile A of REau's pace, and in both paces the screens that are not
-     * the navigation's and the wallpaper. Profile B and the Original pace on the map keep theirs. On the bike, on 20/11/2026, the buttons answered at 8 and the reserve icon flickered.
-     */
-    const val TRIAL_FULL_FPS = 8
     const val PROFILE_KEYFRAME_SEC = 1
 
     /**

@@ -1632,8 +1632,6 @@
     <string name="brand_instagram_none">Instagram खोलने के लिए कोई ऐप नहीं मिला।</string>
     <string name="trial_aa_high_res_title">Android Auto उच्च रिज़ॉल्यूशन में (प्रायोगिक)</string>
     <string name="trial_aa_high_res_sub">Android Auto से ज़्यादा साफ़ तस्वीर, और डैश को पहले जितना ही आकार मिलता है। यह Android Auto के अगले सत्र से लागू होता है।</string>
-    <string name="trial_fps_8_title">6 की जगह 8 fps (प्रायोगिक)</string>
-    <string name="trial_fps_8_sub">जो कुछ 6 fps पर चलता है, वह 8 पर चलेगा: REau गति की प्रोफ़ाइल A, ऐप मेन्यू, दूसरे ऐप और वॉलपेपर। डैश पर रिज़र्व का आइकन टिमटिमा सकता है।</string>
     <string name="trial_test_dash_title">दूसरे फ़ोन पर टेस्ट डैश (प्रायोगिक)</string>
     <string name="trial_test_dash_sub">बाइक के बिना REau को परखने के लिए। चलाते समय इसे बंद रखें।</string>
     <string name="trial_test_dash_info">REau ऐसे टेस्ट फ़ोन को डैश मान लेता है जिसने अपना हॉटस्पॉट बनाया हो और उसका नाम और पासवर्ड वही हो जो सेव किए गए डैश के नेटवर्क का है; कोई डैश सेव न हो, तो RE_ से शुरू होने वाला नाम और वह पासवर्ड काफ़ी है जो REau डैश के लिए इस्तेमाल करता है। कमांड और तस्वीर उसी फ़ोन के पते पर जाते हैं, और बाइक के नेटवर्क पर कुछ नहीं बदलता। यह डैश से अगले कनेक्शन से लागू होता है।</string>

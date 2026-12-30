@@ -48,7 +48,7 @@ internal class StreamGovernor(
     private val bitrateCeilingBps: Int = DashConfig.MAX_STREAM_BITRATE_BPS,
     /** The keyframe interval, in seconds, for the whole stream. 0 (a stored "automatic", which is no more) or less is read as [DEFAULT_KEYFRAME_SEC]. */
     keyframeSec: Int = DashConfig.KEYFRAME_INTERVAL_AUTO,
-    /** The pace on a light screen of Android Auto ([LightScreen]); 0: off, the pace is always the profile's. Never above the full pace of the app ([topFps]); it may be above the stream's ([fullFps]). Already under what the heat allowed at the start, as [fullFps] is. */
+    /** The pace on a light screen of Android Auto ([LightScreen]); 0: off, the pace is always the profile's. Never above the full pace of the app ([DashConfig.PROFILE_FULL_FPS]); it may be above the stream's ([fullFps]). Already under what the heat allowed at the start, as [fullFps] is. */
     private val lightScreenFps: Int = 0,
     /**
      * Profile B's own bitrate ("Vídeo mais leve no perfil B", 0.4.1: [DashConfig.STRONG_REDUCED_BPS]): while the stream is at B's pace the encoder is asked for this,
@@ -60,8 +60,6 @@ internal class StreamGovernor(
      * by the heat to this or less) at the exact half of A as always.
      */
     private val reducedFpsOverride: Int? = null,
-    /** The most a light screen runs at ([LightScreen.fps]). */
-    private val topFps: Int = DashConfig.PROFILE_FULL_FPS,
     /** Whether the route's profiles move the pace. False for a wallpaper with a moving picture marked: one profile, A's, for the whole stream. */
     private val navProfiles: Boolean = true,
 ) {
@@ -269,7 +267,7 @@ internal class StreamGovernor(
      * The pace of the stream now: the FPS test card's when it is on ([testFps]: it is above the profiles, the light screens and so, in the compositor, the rest, to
      * measure the dash at the pace chosen), else the profile's, or on a light screen the light screens' ([LightScreen]).
      */
-    val fps: Int get() = testFps ?: if (lightOn) LightScreen.fps(lightScreenFps, topFps) else profileFps
+    val fps: Int get() = testFps ?: if (lightOn) LightScreen.fps(lightScreenFps) else profileFps
 
     /** The pace the debug build's FPS test card forces, null while it is off; set by [useTestRate] (the loop at the start, every poll after). */
     var testFps: Int? = null

@@ -37,7 +37,7 @@ object MotionPace {
     private const val SLOWEST_MS = 1000
 
     /** The step for a source whose pictures usually stay [sourceUs] microseconds (0 or less: not known). Rounded up, so a source slower than the most does not come out doubled. */
-    fun frameMs(sourceUs: Long): Int = ((sourceUs.coerceIn(0L, SLOWEST_MS * 1000L) + 999) / 1000).toInt().coerceIn(MotionLimits.leastMs, SLOWEST_MS)
+    fun frameMs(sourceUs: Long): Int = ((sourceUs.coerceIn(0L, SLOWEST_MS * 1000L) + 999) / 1000).toInt().coerceIn(MotionLimits.FRAME_MS, SLOWEST_MS)
 
     /** The usual time between the pictures whose times are [timesUs], in any order (a video's come in the order they are decoded); 0 with fewer than two. */
     fun usualUs(timesUs: List<Long>): Long {
@@ -65,7 +65,7 @@ internal class MotionRun(
      */
     fun sink(frameMs: Int, durationUs: Long, file: File = part): MotionSink {
         val expectedUs = if (durationUs > startUs) minOf(lengthUs, durationUs - startUs) else lengthUs
-        val half = (expectedUs / 2000).toInt().coerceAtLeast(MotionLimits.leastMs)
+        val half = (expectedUs / 2000).toInt().coerceAtLeast(MotionLimits.FRAME_MS)
         return MotionSink(file, minOf(frameMs, half), lengthUs, expectedUs, live)
     }
 
@@ -126,7 +126,7 @@ internal class MotionSink(
     fun wants(endUs: Long): Boolean = !full && count * frameUs < endUs
 
     /** How many pictures start within [us]. */
-    private fun slots(us: Long): Int = minOf(MotionLimits.maxFrames(frameMs).toLong(), (minOf(us, MAX_US).coerceAtLeast(0) + frameUs - 1) / frameUs).toInt()
+    private fun slots(us: Long): Int = minOf(MotionLimits.MAX_FRAMES.toLong(), (minOf(us, MAX_US).coerceAtLeast(0) + frameUs - 1) / frameUs).toInt()
 
     /**
      * A picture is on the screen until [endUs] (microseconds after the excerpt's start; before it, nothing goes in): it goes in for each instant it covers, and is only made if it

@@ -30,9 +30,6 @@ enum class DashTrial(val key: String, val standard: Boolean = false) {
     /** Android Auto is asked for 1280×720 ([com.reau.app.aa.AaHighRes]); the dash gets the same size as always. */
     AA_HIGH_RES("trial_aa_high_res"),
 
-    /** All that runs at 6 frames a second runs at [DashConfig.TRIAL_FULL_FPS]: profile A of REau's pace, the menu and the other apps, the wallpaper ([com.reau.app.settings.REauSettings.topFps]). */
-    FPS_8("trial_fps_8"),
-
     /** A test phone in the dash's place: off the bike's network, the commands and the video go to the network's gateway ([TestDash]). */
     TEST_DASH("trial_test_dash"),
     ;
