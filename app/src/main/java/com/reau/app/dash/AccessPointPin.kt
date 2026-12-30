@@ -123,6 +123,9 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
         return DashWindow.address(facts.seen.filter { it.timestampUs > lostAtUs }, facts.nowUs, DashWindow.PIN_FRESH_MS)
     }
 
+    /** Whether [address] is another than the one the last request named. */
+    fun moved(address: String?): Boolean = out.let { it != null && address != null && it != address }
+
     /** Whether a request naming [address] gets in with no tap: REau connected to it before, or it was [tapped]. For the name alone (null), never. */
     fun approved(address: String?): Boolean = address != null && (address == tapped || approvals.has(address))
 

@@ -23404,6 +23404,20 @@ MUTATIONS += [
      'const val DESERTED_AFTER_MS = 60_000L', 'const val DESERTED_AFTER_MS = 30_000L', _W060R),
 ]
 
+# 30/12/2026: the minute after a closed window went on with the dash already in the scan at another address.
+MUTATIONS += [
+    ('wifi060: janela de outro endereço: a que o piloto fechou segura o painel que recomeçou', MAIN + "dash/DashWindow.kt",
+     '        if (facts.present == true && pin.moved(address)) gate.moved()\n', '', _W060R),
+    ('wifi060: janela de outro endereço: a lista que não diz nada serve de prova', MAIN + "dash/DashWindow.kt",
+     'if (facts.present == true && pin.moved(address)) gate.moved()', 'if (pin.moved(address)) gate.moved()', _W060R),
+    ('wifi060: janela de outro endereço: a palavra do Android também deixa de segurar', MAIN + "dash/DashWindow.kt",
+     '        if (why == WindowHold.CANCELLED) until = 0L\n', '        until = 0L\n', _W060R),
+    ('wifi060: janela de outro endereço: o mesmo endereço conta como outro', MAIN + "dash/AccessPointPin.kt",
+     'it != null && address != null && it != address }', 'it != null && address != null }', _W060R),
+    ('wifi060: janela de outro endereço: o pedido só pelo nome conta como outro endereço', MAIN + "dash/AccessPointPin.kt",
+     'out.let { it != null && address != null && it != address }', 'out.let { address != null && it != address }', _W060R),
+]
+
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.
 MUTATIONS += [
     ("Wallpaper 6 fps 28/12: a imagem parada fica no ritmo do piloto", MAIN + "stream/VideoLoop.kt",

@@ -170,7 +170,7 @@ internal object DashWindow {
 /**
  * Whether a request that may open Android's window is made now on Android 10 to 12. No: while the scan says the dash is not there, and for up to a
  * minute after the window was closed or left unanswered, while the screen could show it again. The dash leaving the scan ends that wait, so that one
- * that comes back is asked for at once; so do a join and the rider switching off. It also says whether a window of an earlier request, or Android's word that
+ * that comes back is asked for at once, at another address with no scan in between too ([moved]); so do a join and the rider switching off. It also says whether a window of an earlier request, or Android's word that
  * REau gave up, is likely still there ([left]). The clock is given.
  */
 internal class WindowGate(val left: LeftWindow = LeftWindow(), private val nowMs: () -> Long) {
@@ -200,6 +200,12 @@ internal class WindowGate(val left: LeftWindow = LeftWindow(), private val nowMs
     fun gone() {
         left.word = false
         if (why == WindowHold.UNANSWERED) until = 0L
+    }
+
+    /** The dash is at another address than the one the last window was for: it has started again since. If the rider closed that window, nothing is in the next one's place. */
+    @Synchronized
+    fun moved() {
+        if (why == WindowHold.CANCELLED) until = 0L
     }
 
     /** Why no such request is to be made now, or null. [present] is [DashWindow.presence]; [tappable]: the screen is on and unlocked, so the window would be seen. */
@@ -323,6 +329,7 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
         val nameless = nameless(byName, facts)
         val address = pin.next(byName, facts)
         if (!joining && pin.silent(address, facts)) return WindowHold.SCANNING.takeIf { facts.scanAwaited }
+        if (facts.present == true && pin.moved(address)) gate.moved()
         val why = when {
             joining -> WindowHold.JOINING
             facts.tappable || pin.approved(address) -> waiting(facts, reconnection, nameless, looks = reconnection || !(byName || pin.approved(address)))

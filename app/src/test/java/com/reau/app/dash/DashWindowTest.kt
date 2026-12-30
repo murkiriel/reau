@@ -342,6 +342,24 @@ class DashWindowTest {
     }
 
     @Test
+    fun `a window that the rider closed is waited for no longer once the dash is at another address`() {
+        val turn = turn()
+        turn.goes(facts(true), byName = false)
+        gate.ended(WindowEnd.DISMISSED)
+        assertEquals(WindowHold.CANCELLED, turn.hold(facts(true)))
+        assertEquals("a list that says nothing", WindowHold.CANCELLED, turn.hold(facts(null, address = OTHER)))
+        assertEquals("the dash started again", WindowHold.LOOKING, turn.hold(facts(true, address = OTHER)))
+        assertNull(turn.hold(facts(true, address = OTHER)))
+        val another = turn()
+        another.goes(facts(true, address = OTHER), byName = false)
+        gate.ended(WindowEnd.UNANSWERED)
+        assertEquals("Android's word that REau gave up is still to be tapped away", WindowHold.UNANSWERED, another.hold(facts(true)))
+        turn.goes(facts(true), byName = true)
+        gate.ended(WindowEnd.DISMISSED)
+        assertEquals("a window by the name shows any address", WindowHold.CANCELLED, turn.hold(facts(true, address = OTHER)))
+    }
+
+    @Test
     fun `an approved address is asked for at once in a first connection of Android 10, whose request scans by itself`() {
         approvals.add(DASH, named = true)
         scanning = true
