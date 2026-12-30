@@ -23141,11 +23141,11 @@ MUTATIONS += [
     ('wifi060: janela sem botão: o Desligar esquece a janela', MAIN + "dash/DashWindow.kt",
      '    fun reset() {\n        until = 0L', '    fun reset() {\n        left.word = false\n        until = 0L', _W060R),
     ('wifi060: janela sem botão: o pedido fica o tempo de sempre', MAIN + "dash/DashWindow.kt",
-     '            inSight && gate.left.stuck && !pin.outScans -> DashWindow.FLUSH_WAIT_MS\n', '', _W060R),
+     '            inSight && noButton -> DashWindow.FLUSH_WAIT_MS\n', '', _W060R),
     ('wifi060: janela sem botão: no Android 10 a que fecha sozinha é tirada à força', MAIN + "dash/DashWindow.kt",
-     'inSight && gate.left.stuck && !pin.outScans', 'inSight && gate.left.stuck', _W060R),
+     'val noButton = if (pin.outScans) gate.left.hopeless else gate.left.stuck', 'val noButton = gate.left.stuck', _W060R),
     ('wifi060: janela sem botão: sem saber do painel o pedido acaba logo', MAIN + "dash/DashWindow.kt",
-     'inSight && gate.left.stuck && ', 'gate.left.stuck && ', _W060R),
+     'inSight && noButton -> ', 'noButton -> ', _W060R),
     ('wifi060: janela sem botão: o pedido que venceu conta como cortado', MAIN + "dash/DashWindow.kt",
      'tookMs < timeoutMs - EXPIRY_SLACK_MS', 'tookMs < timeoutMs', _W060R),
     ('wifi060: janela sem botão: cada Ligar começa sem saber dela', MAIN + "dash/DashWifiManager.kt",
@@ -23458,6 +23458,14 @@ MUTATIONS += [
      'if (sdk == DashWindow.ALWAYS_SHOWN_SDK && now != null) left = ', 'if (now != null) left = ', _W060P),
     ('wifi060: endereço deixado: some com o painel no mesmo lugar', MAIN + "dash/AccessPointPin.kt",
      'left = left?.takeIf { it.address == now }', 'left = null', _W060P),
+]
+
+# 30/12/2026: Android 10, a window with no button and a rider back in REau every few seconds: no request was ever over with the window in front.
+MUTATIONS += [
+    ('wifi060: janela sem botão: no Android 10 quem volta sempre fica preso nela', MAIN + "dash/DashWindow.kt",
+     'val noButton = if (pin.outScans) gate.left.hopeless else gate.left.stuck', 'val noButton = !pin.outScans && gate.left.stuck', _W060R),
+    ('wifi060: janela sem botão: no Android 10 a primeira volta depois da dúvida já encurta o pedido', MAIN + "dash/DashWindow.kt",
+     'private const val HOPELESS = 4', 'private const val HOPELESS = 3', _W060R),
 ]
 
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.

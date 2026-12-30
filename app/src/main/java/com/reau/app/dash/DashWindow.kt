@@ -277,6 +277,9 @@ internal class LeftWindow {
     /** It has likely no button: it was tapped and left behind REau's screen, or the rider came back to REau twice in a row with nothing tapped in it. */
     val stuck: Boolean get() = returns >= STUCK
 
+    /** The rider has come back to REau time and again with nothing tapped in it, each time before its request was over: nothing but an early end will close it. */
+    val hopeless: Boolean get() = returns >= HOPELESS
+
     /**
      * A request is over, answered or not, and its window had been opened. In front ([seen]) the window is told, and closes or turns into Android's word. Behind
      * another screen it is not, and one that was [tapped] (null: nothing tells) stays at "connecting", with no button: REau's own is the one that is known
@@ -311,6 +314,7 @@ internal class LeftWindow {
 
     companion object {
         private const val STUCK = 2
+        private const val HOPELESS = 4
         val shared = LeftWindow()
     }
 }
@@ -432,7 +436,7 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
      * the time the rider may take, also to unlock the phone again ([DashWindow.TAP_WAIT_MS]). It is a first approval's wait where the tap is less sure
      * (joins are not [heard], or the address had been approved) and on Android 10, whose scans stop while the screen is off: a request made there scans.
      * Once a window was left behind they are shorter, since the next ones may be hidden ([DashWindow.SWALLOWED_WAIT_MS]) or have no button
-     * ([DashWindow.FLUSH_WAIT_MS]; one that Android 10 closes by itself needs none). An address asked for with no
+     * ([DashWindow.FLUSH_WAIT_MS]; one that Android 10 closes by itself needs none, unless the rider goes on coming back from it). An address asked for with no
      * scan to say whether the dash is there gets [DashWindow.BLIND_WAIT_MS]. Behind the lock an approved address goes out too, and one that Android no longer
      * lets in opens its window there, unseen, at each request: once that shows ([AskFacts.windowCame]) a request stays out for a minute, so that the windows are few and the
      * unlock finds one with the dash in it, in place of Android's word.
@@ -443,9 +447,10 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
         val present = asked?.present
         val inSight = tappable && present == true
         val onlyTheTap = heard && !pin.outScans && !pin.approved(pin.out)
+        val noButton = if (pin.outScans) gate.left.hopeless else gate.left.stuck
         return when {
             pin.outSilent -> usualMs
-            inSight && gate.left.stuck && !pin.outScans -> DashWindow.FLUSH_WAIT_MS
+            inSight && noButton -> DashWindow.FLUSH_WAIT_MS
             inSight && gate.unanswered() -> DashWindow.SWALLOWED_WAIT_MS
             inSight && onlyTheTap -> DashWindow.TAP_WAIT_MS
             inSight -> DashJoin.FIRST_APPROVAL_TIMEOUT_MS

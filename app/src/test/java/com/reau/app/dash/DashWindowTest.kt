@@ -648,6 +648,19 @@ class DashWindowTest {
     }
 
     @Test
+    fun `on Android 10 a window with no button that the rider keeps coming back from is ended early, also for an approved address`() {
+        approvals.add(DASH, named = true)
+        fun back() = gate.left.over(tapped = false, seen = false, covered = true)
+        repeat(3) { back() }
+        assertEquals("left alone, Android closes it by itself", 60_000, wait(29, facts(true)))
+        back()
+        assertEquals(10_000, wait(29, facts(true)))
+        assertEquals("nobody would see it", 30_000, wait(29, facts(true, tappable = false)))
+        gate.left.over(tapped = false, seen = true, covered = false)
+        assertEquals("told of the end, it closed", 120_000, wait(29, facts(true)))
+    }
+
+    @Test
     fun `a request that Android ended before its time was cut short`() {
         assertTrue(DashWindow.cutShort(tookMs = 28_999, timeoutMs = 30_000))
         assertFalse(DashWindow.cutShort(tookMs = 29_000, timeoutMs = 30_000))
