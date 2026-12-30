@@ -304,8 +304,8 @@ class IgnitionCycleTest {
 
     private companion object {
         const val NAME = "RE_TEST"
-        const val DASH = "02:00:00:00:00:01"
-        const val OTHER = "02:00:00:00:00:02"
+        const val DASH = "one address"
+        const val OTHER = "another address"
         const val BOOT_MS = 10_000_000L
         const val LONG_AGO = 20 * 60_000L
         const val SCAN_MS = 4_000L

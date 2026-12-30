@@ -169,8 +169,8 @@ class AccessPointPinTest {
         assertTrue(approvals.has(DASH) && approvals.namingWorks)
         pin.choose(byName = true, facts())
         pin.lost(nowUs)
-        pin.connected(asked = true, nowUs) { listOf(ap("02:00:00:00:00:09", ageMs = 61_000)) }
-        assertFalse("an old entry may not be the one that connected", approvals.has("02:00:00:00:00:09"))
+        pin.connected(asked = true, nowUs) { listOf(ap("an old address", ageMs = 61_000)) }
+        assertFalse("an old entry may not be the one that connected", approvals.has("an old address"))
     }
 
     @Test
@@ -195,7 +195,7 @@ class AccessPointPinTest {
     }
 
     private companion object {
-        const val DASH = "02:00:00:00:00:01"
-        const val OTHER = "02:00:00:00:00:02"
+        const val DASH = "one address"
+        const val OTHER = "another address"
     }
 }

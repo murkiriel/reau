@@ -34,7 +34,7 @@ class DashWindowTest {
 
     @Test
     fun `the address is the strongest of the newest scan, not of an older one`() {
-        val list = listOf(ap(DASH, -70), ap(OTHER, -40, ageMs = 11_000), ap("02:00:00:00:00:03", -30, ageMs = 11_001))
+        val list = listOf(ap(DASH, -70), ap(OTHER, -40, ageMs = 11_000), ap("a third address", -30, ageMs = 11_001))
         assertEquals("one scan's entries are 10 s apart at most", OTHER, DashWindow.address(list, nowUs))
         assertEquals("before a restart", DASH, DashWindow.address(listOf(ap(DASH, -70), ap(OTHER, -40, ageMs = 20_000)), nowUs))
         assertEquals(DASH, DashWindow.address(listOf(ap(ageMs = 20 * 60_000)), nowUs))
@@ -380,7 +380,7 @@ class DashWindowTest {
     }
 
     private companion object {
-        const val DASH = "02:00:00:00:00:01"
-        const val OTHER = "02:00:00:00:00:02"
+        const val DASH = "one address"
+        const val OTHER = "another address"
     }
 }
