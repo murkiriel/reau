@@ -402,8 +402,8 @@
     <string name="video_encoder_phone">Del telefono</string>
     <string name="video_encoder_software">Software di Android</string>
     <string name="video_encoder_info">Chi produce il video per il cruscotto: il telefono stesso (predefinito) o il software di Android (predefinito sui telefoni MediaTek). Se l\'immagine si blocca spesso, prova l\'altro. Vale dalla prossima apertura del video.</string>
-    <string name="video_encoder_info_mediatek">Chi produce il video per il cruscotto: il telefono stesso o il software di Android. Questo telefono ha un processore MediaTek, quindi usa “Software di Android” (il predefinito): con l’encoder del telefono l’immagine del cruscotto può bloccarsi. Vale dalla prossima apertura del video.</string>
-    <string name="video_encoder_mediatek_warning">Su questo telefono l’immagine del cruscotto può bloccarsi</string>
+    <string name="video_encoder_info_mediatek">Chi produce il video per il cruscotto: il telefono stesso o il software di Android. Questo telefono ha un processore MediaTek, quindi usa “Software di Android” (il predefinito): con l\'encoder del telefono l\'immagine del cruscotto può bloccarsi. Vale dalla prossima apertura del video.</string>
+    <string name="video_encoder_mediatek_warning">Su questo telefono l\'immagine del cruscotto può bloccarsi</string>
     <string name="action_view_logs">Vedi il registro</string>
     <string name="log_viewer_title">Registro</string>
     <string name="log_viewer_none">Ancora nessun registro.</string>
