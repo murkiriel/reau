@@ -16,8 +16,11 @@ class ScaledPictureTest {
 
     @Test
     fun `the copy of the 800x480 area reads a plain texture`() {
-        assertTrue("uniform sampler2D sTexture;" in ScaledPicture.COPY_FRAGMENT)
-        assertFalse("samplerExternalOES" in ScaledPicture.COPY_FRAGMENT)
-        assertFalse("#extension" in ScaledPicture.COPY_FRAGMENT)
+        for (source in listOf(CompositorGl.BOX_FRAGMENT_SOURCE, CompositorGl.FILTER_FRAGMENT_SOURCE)) {
+            val copy = ScaledPicture.copyOf(source)
+            assertTrue("uniform sampler2D sTexture;" in copy)
+            assertFalse("samplerExternalOES" in copy)
+            assertFalse("#extension" in copy)
+        }
     }
 }

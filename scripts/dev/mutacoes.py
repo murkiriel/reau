@@ -1698,7 +1698,7 @@ MUTATIONS = [
     ("LookGate: a porta nasce fechada", MAIN + "video/LookGate.kt",
      "    private var waiting = false\n", "    private var waiting = true\n", ["AaScreenReconnectTest"]),
     ("DashCompositor: a olhada ignora a porta das olhadas", MAIN + "video/DashCompositor.kt",
-     "if (!hasImage || !lookGate.open || ", "if (!hasImage || ", ["LookGateWiredTest"]),
+     "if (!hasImage || !lookGate.open) return", "if (!hasImage) return", ["LookGateWiredTest"]),
     ("DashCompositor: a imagem nova não abre a porta das olhadas", MAIN + "video/DashCompositor.kt",
      "                        lookGate.pictureArrived()\n", "", ["LookGateWiredTest"]),
     ("DashCompositor: a porta das olhadas se fecha sem esperar o fio do GL", MAIN + "video/DashCompositor.kt",
@@ -23669,25 +23669,21 @@ MUTATIONS += [
 ]
 
 
-# 30/12/2026: the shader of the picture's look is compiled apart, so the first look after an install does not hold the dash's thread. Names start with "primeira".
-_LWU = MAIN + "video/LookWarmUp.kt"
-_LWC = MAIN + "video/DashCompositor.kt"
-_LWT = ["LookWarmUpTest"]
-_LWW = ["LookWarmUpIsWiredTest"]
+# 30/12/2026: the look reads with a short shader of its own, so the first look after an install does not hold the dash's thread. Names start with "primeira:".
+_LSG = MAIN + "video/CompositorGl.kt"
+_LSS = MAIN + "video/ScaledPicture.kt"
+_LSF = MAIN + "video/ReductionFilter.kt"
+_LST = ["LookShaderSourceTest"]
 MUTATIONS += [
-    ("primeira: a olhada não espera o shader", _LWC, " || !lookWarmUp.ready()) return", ") return", _LWW),
-    ("primeira: o compositor não começa a compilação", _LWC, "                lookWarmUp.begin(log)\n", "", _LWW),
-    ("primeira: o programa da sobreposição fica para depois", _LWC, "                gl.prepareOverlay()\n", "", _LWW),
-    ("primeira: o contexto à parte não é liberado", _LWU, "                gl.release()\n", "", _LWW),
-    ("primeira: a thread à parte não larga o EGL", _LWU, "                EGL14.eglReleaseThread()\n", "", _LWW),
-    ("primeira: pronta antes de compilar", _LWU, "if (done || startedAt == NOT_STARTED) return true", "if (true) return true", _LWT),
-    ("primeira: sem compilação começada não há olhada", _LWU, "if (done || startedAt == NOT_STARTED) return true", "if (done) return true", _LWT),
-    ("primeira: espera para sempre", _LWU, "if (now() - startedAt < LIMIT_MS) return false", "if (now() >= 0) return false", _LWT),
-    ("primeira: compila de novo a cada compositor", _LWU, "if (startedAt != NOT_STARTED) return\n", "if (done && !done) return\n", _LWT),
-    ("primeira: a falha da compilação não libera a olhada", _LWU, "        done = true\n        val ms", "        done = failure == null\n        val ms", _LWT),
-    ("primeira: thread que não sobe deixa sem olhada", _LWU, ".onFailure { finish(it) }", ".onFailure { }", _LWT),
-    ("primeira: a compilação roda na thread de quem começa", _LWU, ".apply { isDaemon = true }.start()", ".apply { isDaemon = true }.run()", _LWT),
-    ("primeira: quem pergunta se está pronta espera a compilação", _LWU, "    private fun run() = finish", "    @Synchronized\n    private fun run() = finish", _LWT),
+    ("primeira: a olhada volta a compilar o shader dos quatro filtros", _LSG, "variant.isAverage -> boxProgram()", "variant.isAverage -> filterProgram()", _LST),
+    ("primeira: o shader curto é montado com o longo", _LSG, "buildProgram(VERTEX_SOURCE, boxSource)", "buildProgram(VERTEX_SOURCE, FILTER_FRAGMENT_SOURCE)", _LST),
+    ("primeira: o shader curto lê em outro lugar", _LSG,
+     "                        sum += texture2D(sTexture, uv + (vec2(float(i), float(j)) * 0.25 - 0.375) * uDestStep);\n                    }\n                }\n                return sum / 16.0;\n            }\n\n            void main",
+     "                        sum += texture2D(sTexture, uv + (vec2(float(i), float(j)) * 0.25 - 0.5) * uDestStep);\n                    }\n                }\n                return sum / 16.0;\n            }\n\n            void main", _LST),
+    ("primeira: o realce entra no shader curto", _LSF, "kernel == Kernel.BOX && sharpen == 0f", "kernel == Kernel.BOX", _LST),
+    ("primeira: a alta resolução desenha com o shader longo", _LSS, "if (boxProgram == 0) boxProgram = build(VERTEX, boxSource)", "if (boxProgram == 0) boxProgram = build(VERTEX, CompositorGl.FILTER_FRAGMENT_SOURCE)", _LST),
+    ("primeira: a cópia da alta resolução usa o shader longo", _LSS, "copyOf(boxSource)", "copyOf(CompositorGl.FILTER_FRAGMENT_SOURCE)", _LST),
+    ("primeira: a cópia lê a textura externa", _LSS, '.replace("samplerExternalOES", "sampler2D")', "", ["ScaledPictureTest"]),
 ]
 
 

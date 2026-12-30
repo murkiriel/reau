@@ -17,9 +17,11 @@ import java.nio.FloatBuffer
  *
  * Made and used on the compositor's thread; its programs and textures die with the context.
  */
-internal class ScaledPicture(private val build: (String, String) -> Int) {
+internal class ScaledPicture(private val build: (String, String) -> Int, private val boxSource: String) {
     private var program = 0
+    private var boxProgram = 0
     private var copyProgram = 0
+    private var boxCopyProgram = 0
     private var areaFbo = 0
     private var areaTexture = 0
     private val identity = FloatArray(MATRIX).also { Matrix.setIdentityM(it, 0) }
@@ -31,10 +33,9 @@ internal class ScaledPicture(private val build: (String, String) -> Int) {
     /** Draws [window] of the 800×480 picture, which is [content] of [texture], into [viewport]; [filter] as the rider or the bench set it, the plain one taken for the average of the area. */
     @Suppress("LongParameterList") // one draw: what, where from, where to and how
     fun draw(texture: Int, matrix: FloatArray, window: CompositorMath.TexWindow, viewport: RectPx, content: CompositorMath.TexWindow, filter: ReductionFilter) {
-        if (program == 0) program = build(VERTEX, CompositorGl.FILTER_FRAGMENT_SOURCE)
         val used = filter.takeUnless { it.isCurrent } ?: AVERAGE
         val frame = AaHighRes.SIZE
-        shrink(program, Source(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture, matrix, content, frame.width, frame.height), window, viewport, used)
+        shrink(drawProgram(used), Source(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture, matrix, content, frame.width, frame.height), window, viewport, used)
     }
 
     /** The whole 800×480 picture, [content] of [texture], averaged into a texture of 800×480 of its own. Leaves that framebuffer bound. */
@@ -46,9 +47,27 @@ internal class ScaledPicture(private val build: (String, String) -> Int) {
 
     /** What [drawArea] left, into [viewport] of the framebuffer bound now, with [filter]: what the look reads of an 800×480 picture. */
     fun drawAreaCopy(viewport: RectPx, filter: ReductionFilter) {
-        if (copyProgram == 0) copyProgram = build(VERTEX, COPY_FRAGMENT)
         val whole = CompositorGl.WHOLE_PICTURE
-        shrink(copyProgram, Source(GLES20.GL_TEXTURE_2D, areaTexture, identity, whole, AaVideo.WIDTH, AaVideo.HEIGHT), whole, viewport, filter)
+        shrink(copyProgramFor(filter), Source(GLES20.GL_TEXTURE_2D, areaTexture, identity, whole, AaVideo.WIDTH, AaVideo.HEIGHT), whole, viewport, filter)
+    }
+
+    // As in [CompositorGl]: the average has a short shader of its own, and the full filters' one is compiled only if one of them is asked for.
+    private fun drawProgram(filter: ReductionFilter): Int {
+        if (filter.isAverage) {
+            if (boxProgram == 0) boxProgram = build(VERTEX, boxSource)
+            return boxProgram
+        }
+        if (program == 0) program = build(VERTEX, CompositorGl.FILTER_FRAGMENT_SOURCE)
+        return program
+    }
+
+    private fun copyProgramFor(filter: ReductionFilter): Int {
+        if (filter.isAverage) {
+            if (boxCopyProgram == 0) boxCopyProgram = build(VERTEX, copyOf(boxSource))
+            return boxCopyProgram
+        }
+        if (copyProgram == 0) copyProgram = build(VERTEX, copyOf(CompositorGl.FILTER_FRAGMENT_SOURCE))
+        return copyProgram
     }
 
     private fun makeArea() {
@@ -117,11 +136,9 @@ internal class ScaledPicture(private val build: (String, String) -> Int) {
                 .replace("vec4(u, v, 0.0, 1.0)", "vec4(uContent.xy + vec2(u, v) * uContent.zw, 0.0, 1.0)")
         }
 
-        /** The filters' shader over a plain texture, for the copy of the 800×480 area. */
-        internal val COPY_FRAGMENT by lazy {
-            CompositorGl.FILTER_FRAGMENT_SOURCE
-                .replace("#extension GL_OES_EGL_image_external : require", "")
-                .replace("samplerExternalOES", "sampler2D")
-        }
+        /** A shrinking shader [source] over a plain texture, for the copy of the 800×480 area. */
+        internal fun copyOf(source: String): String = source
+            .replace("#extension GL_OES_EGL_image_external : require", "")
+            .replace("samplerExternalOES", "sampler2D")
     }
 }
