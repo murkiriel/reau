@@ -2,6 +2,7 @@ package com.reau.app.trips
 
 import java.io.File
 import java.io.InputStream
+import java.io.RandomAccessFile
 
 /** One trip of the list. [id] is when it started, by the phone's clock, and its file's name; the offsets from UTC are those of the way, so that a trip keeps its hours wherever it is looked at. */
 internal data class TripEntry(
@@ -122,18 +123,24 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
     @Volatile var edits = 0
 
     /**
-     * Erases the trip [id], with its name, its note and what was hidden of it; true when nothing of it is there any more, also when it was not before. Whoever puts whole trips here ([TripEditor], [TripCopy]) does it holding this store, and an
+     * Erases the trip [id], with its name, its note and what was hidden of it, save what another trip needs ([TripCuts.letGo]); true when nothing of it is there any more, also when it was not before. Whoever puts whole trips here ([TripEditor], [TripCopy]) does it holding this store, and an
      * erasing waits for the one that is being put.
      */
     @Synchronized
-    fun erase(id: Long): Boolean = fileOf(id).vanish() && notes.erase(id) && cuts.erase(id)
+    fun erase(id: Long): Boolean {
+        if (!fileOf(id).vanish()) return false
+        val hidden = cuts.of(id)
+        val gone = listOf(notes.erase(id), cuts.erase(id)).all { it }
+        val way = { left: Long -> read(left)?.takeIf { !it.damaged }?.points }
+        return cuts.letGo(hidden, ids(), { endsIn(fileOf(it)) }, way) && gone
+    }
 
     /** Erases every trip, the ones that cannot be read too, and every name and note; true when none is left. */
     @Synchronized
     fun eraseAll(): Boolean {
         emptied++
         choices.home = null
-        return (ids().map(::erase) + notes.eraseAll() + cuts.eraseAll()).all { it }
+        return (ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll()).all { it }
     }
 
     /** What the trips take on the phone, with their notes. */
@@ -159,6 +166,21 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
 private const val EXTENSION = ".trip"
 
 private fun idOf(name: String): Long? = name.takeIf { it.endsWith(EXTENSION) }?.removeSuffix(EXTENSION)?.toLongOrNull()?.takeIf { it > 0 }
+
+/** The first and the last point that the trip in [file] has, read from its two ends alone, or an erasing would read years of rides. None when it cannot be read. */
+private fun endsIn(file: File): List<TripPoint> = runCatching {
+    RandomAccessFile(file, "r").use { from ->
+        val head = ByteArray(TripFormat.HEADER_BYTES).also(from::readFully)
+        val bytes = ByteArray(TripFormat.RECORD_BYTES)
+        fun point(i: Int): TripPoint? {
+            from.seek(TripFormat.HEADER_BYTES + i.toLong() * TripFormat.RECORD_BYTES)
+            from.readFully(bytes)
+            return TripFormat.record(bytes, 0) as? TripPoint
+        }
+        val records = if (TripFormat.isNewer(head)) 0 else TripStore.recordBytes(file) / TripFormat.RECORD_BYTES
+        listOfNotNull((0 until records).asSequence().mapNotNull(::point).firstOrNull(), (records - 1 downTo 0).asSequence().mapNotNull(::point).firstOrNull())
+    }
+}.getOrDefault(emptyList())
 
 /** Takes in the records of a whole file. A last one cut short was being written when the app ended: it is not damage. */
 private fun TripReading.addAll(file: InputStream) {

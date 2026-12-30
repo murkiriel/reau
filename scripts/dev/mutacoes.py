@@ -13165,7 +13165,7 @@ MUTATIONS += [
     ('leva060: a metade escrita fica ao apagar tudo', MAIN + "trips/TripCuts.kt",
      'files(whole = false).map', 'files().map', ['TripCutsTest']),
     ('leva060: apagar o trajeto deixa o corte', MAIN + "trips/TripCuts.kt",
-     'fun erase(id: Long): Boolean = fileOf(id).vanish()', 'fun erase(id: Long): Boolean = true', ['TripCutsTest']),
+     'val gone = listOf(fileOf(id), File(dir, "$id$EXTENSION.new")).map { it.vanish() }.all { it }', 'val gone = true', ['TripCutsTest']),
     ('leva060: os trajetos de um mesmo arquivo não dividem o quadrado', MAIN + "trips/TripCuts.kt",
      '.also { known += it }', '', ['TripCutsTest']),
     ('leva060: nada é guardado antes de o arquivo sair', MAIN + "trips/TripCuts.kt",
@@ -13210,6 +13210,30 @@ MUTATIONS += [
      'TripExport(store, meters, it).hasLongStop(trips)', 'TripExport(store, meters).hasLongStop(trips)', ['TripsScreenIsWiredTest']),
     ('leva060: a espera dos vários não é dita', MAIN + "ui/TripSharePage.kt",
      'ui.several != null && (ui.busy || ui.checking)', 'ui.several != null && ui.busy', ['TripsScreenIsWiredTest']),
+]
+
+# ---- the hidden areas of an erased trip
+MUTATIONS += [
+    ("trajetos apagar área: a área de quem foi apagado não passa a quem precisa", MAIN + "trips/TripCuts.kt",
+     'for (id in left) if (area.isOn(endsRead(id)))', 'for (id in left) if (area.isOn(emptyList()))', ["TripCutsTest"]),
+    ("trajetos apagar área: fica mesmo sem ninguém precisar", MAIN + "trips/TripCuts.kt",
+     'for (id in holders - staying.toSet())', 'for (id in emptyList<Long>())', ["TripCutsTest"]),
+    ("trajetos apagar área: quem passa por ela no meio do caminho a perde", MAIN + "trips/TripCuts.kt",
+     ' || way(id)?.let(area::isOn) != false', '', ["TripCutsTest"]),
+    ("trajetos apagar área: um trajeto que não se lê a perde", MAIN + "trips/TripCuts.kt",
+     'way(id)?.let(area::isOn) != false', 'way(id)?.let(area::isOn) == true', ["TripCutsTest"]),
+    ("trajetos apagar área: passa a quem não começa nem termina ali", MAIN + "trips/TripCuts.kt",
+     'if (area.isOn(endsRead(id))) now[id]', 'if (area.isOn(endsRead(id)) || true) now[id]', ["TripCutsTest"]),
+    ("trajetos apagar área: a passada esconde mais do que a emprestada", MAIN + "trips/TripCuts.kt",
+     'area.copy(side = TripCut.SMALLEST_SIDE, wide = false)', 'area.copy(wide = false)', ["TripCutsTest"]),
+    ("trajetos apagar área: o que não foi escrito passa por apagado", MAIN + "trips/TripCuts.kt",
+     '.map { (id, of) -> fileOf(id).keepCuts(of) }.all { it }', '.map { (id, of) -> fileOf(id).keepCuts(of) }.all { true }', ["TripCutsTest"]),
+    ("trajetos apagar área: o meio escrito do apagado fica", MAIN + "trips/TripCuts.kt",
+     'listOf(fileOf(id), File(dir, "$id$EXTENSION.new"))', 'listOf(fileOf(id))', ["TripCutsTest"]),
+    ("trajetos apagar área: sem nada para passar, o apagar não olha os outros", MAIN + "trips/TripStore.kt",
+     'return cuts.letGo(hidden, ids(), { endsIn(fileOf(it)) }, way) && gone', 'return gone', ["TripCutsTest"]),
+    ("trajetos apagar área: o fim do trajeto não é olhado", MAIN + "trips/TripStore.kt",
+     ', (records - 1 downTo 0).asSequence().mapNotNull(::point).firstOrNull())', ')', ["TripCutsTest"]),
 ]
 
 
@@ -22370,7 +22394,7 @@ MUTATIONS += [
     ("trajetos detalhe: o voltar sai dos trajetos", _TRI + "TripScreen.kt", "    BackHandler(onBack = onBack)\n", "", _TRJ),
     ("trajetos detalhe: a lista volta ao começo", _TRI + "TripsScreen.kt", "val list = rememberLazyListState()", "val list = androidx.compose.runtime.key(open) { rememberLazyListState() }", _TRJ),
     ('trajetos apagar: um que não sai segura os outros', _TR + "TripStore.kt",
-     '(ids().map(::erase) + notes.eraseAll() + cuts.eraseAll()).all { it }', 'ids().all(::erase) && notes.eraseAll() && cuts.eraseAll()', _TRT),
+     '(ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll()).all { it }', 'ids().all { fileOf(it).vanish() } && notes.eraseAll() && cuts.eraseAll()', _TRT),
     ("trajetos apagar: diz que apagou sem ter apagado", _TR + "TripRecorder.kt", "        return gone\n", "        return gone || true\n", _TRC),
     ("trajetos apagar: a página não espera o gravador", _TR + "TripThread.kt",
      "return runCatching { done.get(END_MS, TimeUnit.MILLISECONDS) }.getOrDefault(false)", "return true", _TCL),
@@ -22770,9 +22794,9 @@ MUTATIONS += [
 # Trajetos: o nome e a observação, que são palavras do piloto: ficam ao lado do trajeto, somem com ele e não saem em texto nenhum.
 _TRO = ["TripNotesTest"]
 MUTATIONS += [
-    ("trajetos nome: apagar o trajeto deixa o nome no celular", _TR + "TripStore.kt", "fileOf(id).vanish() && notes.erase(id)", "fileOf(id).vanish()", _TRO),
+    ("trajetos nome: apagar o trajeto deixa o nome no celular", _TR + "TripStore.kt", "listOf(notes.erase(id), cuts.erase(id))", "listOf(cuts.erase(id))", _TRO),
     ('trajetos nome: apagar tudo deixa o nome de um trajeto que já não existe', _TR + "TripStore.kt",
-     '(ids().map(::erase) + notes.eraseAll() + cuts.eraseAll())', '(ids().map(::erase) + cuts.eraseAll())', _TRO),
+     '(ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll())', '(ids().map { fileOf(it).vanish() } + cuts.eraseAll())', _TRO),
     ("trajetos nome: o nome que ficou sem trajeto não é retirado", _TR + "TripNotes.kt", "if (id == null || !isTrip(id)) file.delete()", "if (id == null) file.delete()", _TRO),
     ("trajetos nome: o trajeto apagado ganha nome", _TR + "TripNotes.kt", "if (!(ahead || isTrip(id)) || !note.fits) return false", "if (!note.fits) return false", _TRO),
     ("trajetos nome: a escrita que falha leva o nome de antes", _TR + "TripNotes.kt", "val new = File(parentFile, name + NEW)", "val new = this", _TRO),
