@@ -4,6 +4,7 @@ import com.reau.app.data.DetailedLog
 import com.reau.app.data.DetailedLogger
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -38,6 +39,28 @@ class AaDetailTest {
         AaStatsHandler(AaStats { 0L }, handler { handed++ }).handle(message())
         assertEquals(listOf("aa rx ch=10 type=32775 flags=0x0B size=10"), written)
         assertEquals(1, handed)
+    }
+
+    /** Hands [log] a message that nobody else keeps, and says where it went. */
+    private fun handled(): java.lang.ref.WeakReference<AapMessage> {
+        val message = message()
+        AaStatsHandler(AaStats { 0L }, handler { }).handle(message)
+        return java.lang.ref.WeakReference(message)
+    }
+
+    @Test
+    fun `a line waiting to be built does not keep the message and its payload`() {
+        val waiting = mutableListOf<() -> String>()
+        DetailedLog.logger = DetailedLogger(maxPerSecond = 100, nowMs = { 0L }) { _, line -> waiting += line }
+        DetailedLog.logger.enabled = true
+        val message = handled()
+        var tries = 0
+        while (message.get() != null && tries++ < 100) {
+            System.gc()
+            Thread.sleep(10)
+        }
+        assertNull("the queued line holds the message", message.get())
+        assertEquals(listOf("aa rx ch=10 type=32775 flags=0x0B size=10"), waiting.map { it() })
     }
 
     @Test

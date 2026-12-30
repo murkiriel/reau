@@ -164,9 +164,12 @@ internal class AaStatsHandler(
         } else if (message.channel == Channel.ID_VID) {
             video.add(message, nowMs())?.let { line -> com.reau.app.data.DetailedLog.offer("aa") { line } }
         } else {
-            com.reau.app.data.DetailedLog.offer("aa") {
-                "rx ch=${message.channel} type=${message.type} flags=0x%02X size=${message.size}".format(message.flags.toInt() and 0xFF)
-            }
+            // The values, not the message: the line waits for the log's writer, and the message would keep its whole payload with it.
+            val channel = message.channel
+            val type = message.type
+            val flags = message.flags.toInt() and 0xFF
+            val size = message.size
+            com.reau.app.data.DetailedLog.offer("aa") { "rx ch=$channel type=$type flags=0x%02X size=$size".format(flags) }
         }
         next.handle(message)
     }

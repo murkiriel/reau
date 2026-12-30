@@ -52,4 +52,15 @@ class DetailedLogTest {
         val lines = written.map { it.second }
         assertTrue(lines.toString(), "aa a new second" in lines && "aa still the same second" !in lines)
     }
+
+    @Test
+    fun `the count of dropped lines is the one of when it was said, however late the line is built`() {
+        val lines = mutableListOf<() -> String>()
+        var now = 10_000L
+        val later = DetailedLogger(maxPerSecond = 1, nowMs = { now }) { _, line -> lines += line }.apply { enabled = true }
+        repeat(3) { later.offer("dash") { "a" } } // one goes in, two are dropped
+        now += 1_000
+        repeat(5) { later.offer("dash") { "b" } } // the two are said, one goes in, four are dropped before anything is built
+        assertEquals(listOf("dash a", "2 lines over the ceiling of 1 a second dropped", "dash b"), lines.map { it() })
+    }
 }

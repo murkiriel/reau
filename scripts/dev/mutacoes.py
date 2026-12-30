@@ -23220,6 +23220,18 @@ MUTATIONS += [
      "Recortar a animação", "Recortar o GIF", ["AnimationWordsTest"]),
     ("espera060: o selo em tailandês volta a dizer GIF", "app/src/main/res/values-th/strings.xml",
      '<string name="wallpaper_badge_gif">แอนิเมชัน</string>', '<string name="wallpaper_badge_gif">GIF</string>', ["AnimationWordsTest"]),
+    ("espera060: a linha à espera segura a mensagem do Android Auto inteira", MAIN + "aa/AaStats.kt",
+     'type=$type flags=0x%02X size=$size".format(flags)', 'type=$type flags=0x%02X size=${message.size}".format(flags)', ["AaDetailTest"]),
+    ("espera060: a linha do pacote recebido lê o buffer do socket, que o pacote seguinte reescreve", MAIN + "dash/DashSocket.kt",
+     "DashDump.incoming(bytes) }", "DashDump.incoming(rxBuffer) }", _ESP),
+    ("espera060: a conta das linhas descartadas é lida quando a linha é montada", MAIN + "data/DetailedLog.kt",
+     '"$lost lines over', '"$dropped lines over', ["DetailedLogTest"]),
+    ("espera060: a linha detalhada segurada na troca de arquivo é montada por quem troca", MAIN + "data/RideDiagnostics.kt",
+     "it.msg, it.later, it.stamp) }", "it.msg, false, it.stamp) }", _ESP),
+    ("espera060: a linha detalhada segurada na troca de arquivo leva a hora do fim da troca", MAIN + "data/RideDiagnostics.kt",
+     "if (later) rawLater(prefix, msg, stamp)", "if (later) rawLater(prefix, msg, null)", _ESP),
+    ("espera060: a linha montada depois sai em várias linhas", MAIN + "data/RideDiagnostics.kt",
+     "oneLine(prefix + built(msg))", "(prefix + built(msg))", _ESP),
 ]
 
 if __name__ == "__main__":

@@ -177,6 +177,50 @@ class DetailedLogQueueTest {
     }
 
     @Test
+    fun `each received packet is written with its own bytes, though the socket has one buffer for all`() {
+        FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).use { fake ->
+            DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest).use { sock ->
+                holdWriter()
+                for (code in listOf(0x11, 0x22)) {
+                    fake.pressButton(code)
+                    var got: ByteArray? = null
+                    val end = System.nanoTime() + LIMIT_MS * 1_000_000L
+                    while (got == null && System.nanoTime() < end) got = sock.receiveBlocking()
+                    assertTrue("packet $code arrived", got != null)
+                }
+                letWriterGo()
+                assertEquals(listOf("dash rx 0900:0011", "dash rx 0900:0022"), said("detail"))
+            }
+        }
+    }
+
+    @Test
+    fun `lines held while the file is swapped keep their own time and are still built by the writer`() {
+        val clock = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
+        var builtOn: String? = null
+        var before = ""
+        var after = ""
+        RideDiagnostics.clearAndReopen {
+            before = clock.format(Date())
+            RideDiagnostics.logLater("detail") { builtOn = Thread.currentThread().name; "held" }
+            after = clock.format(Date())
+            Thread.sleep(60) // a time taken at the end of the swap would be past `after`
+            "nothing"
+        }
+        RideDiagnostics.flush(LIMIT_MS)
+        assertEquals("diag-writer", builtOn)
+        val line = lines().single { it.endsWith("[detail] held") }
+        if (before <= after) assertTrue("$before..$after: $line", line.substring(0, 12) in before..after)
+    }
+
+    @Test
+    fun `a built line of several lines is still one line`() {
+        RideDiagnostics.logLater("detail") { "first\nsecond" }
+        RideDiagnostics.flush(LIMIT_MS)
+        assertEquals(listOf("first ⏎ second"), said("detail"))
+    }
+
+    @Test
     fun `detail lines count towards the file's size`() {
         RideDiagnostics.maxFileBytes = 600
         repeat(30) {
