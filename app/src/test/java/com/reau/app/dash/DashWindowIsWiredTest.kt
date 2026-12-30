@@ -175,8 +175,8 @@ class DashWindowIsWiredTest {
     @Test
     fun `a window that waits for the tap with the dash switched off is let go, but not that of a first approval`() {
         wifi.between("private fun windowInVain(", "\n    }").inOrder(
-            "joinedByItself(joined) -> DashWindowLines.joinedByItself(request)",
-            "!requestFirstApproval && windowIsUp() && turn.deserted(askFacts()) -> DashWindowLines.deserted(request)", "else -> null",
+            "= when {\n        joinedByItself(joined) -> DashWindowLines.joinedByItself(request)\n",
+            "        !requestFirstApproval && windowIsUp() && turn.deserted(askFacts()) -> DashWindowLines.deserted(request)\n", "else -> null",
         )
     }
 
