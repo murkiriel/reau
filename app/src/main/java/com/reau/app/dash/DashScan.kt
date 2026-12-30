@@ -166,6 +166,10 @@ internal class DashScan(
     fun scanOnItsWay(nowMs: Long = SystemClock.elapsedRealtime()): Boolean =
         scanTaken && scanAskedMs?.let { nowMs - it < DashWindow.SCAN_WAIT_MS } == true
 
+    /** [DashWindow.looksByItself], by the last scan. */
+    @Synchronized
+    fun cameByItself(sinceMs: Long): Boolean = DashWindow.looksByItself(newestStamp(read().orEmpty()), sinceMs, scanAskedMs.takeIf { scanTaken })
+
     /** [DashWindow.presence] of the dash in the last scan. */
     fun presence(ssid: String, prefix: Boolean, lostAtUs: Long): Boolean? {
         val seen = read()

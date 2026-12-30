@@ -43,6 +43,8 @@ class IgnitionCycleTest {
         private val firstTapMs: Long? = tapMs,
         /** Android no longer has the approval that REau kept from another process: it opens its window for that address too. */
         private val lost: Boolean = false,
+        /** The phone's internet comes through Bluetooth or a cable, so Android makes no scan of its own: only its window's, and REau's. */
+        private val frozen: Boolean = false,
     ) {
         private var now = 0L
         private val pin = AccessPointPin(sdk, ApprovedAddresses().also { if (known) it.add(DASH, named = !lost) })
@@ -54,6 +56,9 @@ class IgnitionCycleTest {
         private var listed: String? = DASH
         private var askedAt = -LONG_AGO
         private var ownScanAt: Long? = null
+
+        // When the last pause began, or the loss.
+        private var pausedAt = 0L
 
         // The requests: when the last one went out, how long it waits, whether it is out or held, and when the next is due.
         private var since = -LONG_AGO
@@ -191,7 +196,11 @@ class IgnitionCycleTest {
             endedAt = now
             if (opensAWindow()) return
             // With the screen on, Android scans at once when a request that had it joining ends (WifiConnectivityManager); if not, REau asks for it.
-            if (inUse(now)) ownScanAt = now + SCAN_MS else if (due - now == RECONNECT_DELAY) askForScan(DashWindow.scanEveryMs(0L))
+            if (inUse(now) && !frozen) ownScanAt = now + SCAN_MS
+            val tooShort = !inUse(now) && due - now == RECONNECT_DELAY
+            val byItself = DashWindow.looksByItself(us(listAt), BOOT_MS + pausedAt, (BOOT_MS + askedAt).takeIf { location })
+            pausedAt = now
+            if (tooShort || !byItself) askForScan(DashWindow.scanEveryMs(0L))
         }
 
         private fun cameBack() = inFront() && fronts != frontsThen
@@ -215,7 +224,7 @@ class IgnitionCycleTest {
             if (unlocked) {
                 unlockedAt = now
                 windowScanAt = now + SCAN_MS
-                if (!elsewhere) ownScanAt = now + SCAN_MS
+                if (!elsewhere && !frozen) ownScanAt = now + SCAN_MS
                 if (window && !(out && opensAWindow())) word()
                 if (visible() && since < now) windows++
             }
@@ -303,7 +312,7 @@ class IgnitionCycleTest {
     fun `Android 11 and 12 join a dash that REau connected to before at the pace of Android 13, with no window`() {
         for (sdk in listOf(30, 32)) {
             assertEquals(11.5 to 34.5, worst { Ride(sdk, it) })
-            assertEquals(11.5 to 42.5, worst { Ride(sdk, it, pocket) })
+            assertEquals(11.5 to 34.5, worst { Ride(sdk, it, pocket) })
             assertEquals(0, tenMinutes { Ride(sdk, it) }.windows)
         }
     }
@@ -438,9 +447,19 @@ class IgnitionCycleTest {
     }
 
     @Test
+    fun `with the phone's internet through a network that stops Android's own scans, a dash at another address is found by REau's`() {
+        for (sdk in listOf(30, 32)) {
+            assertEquals(55.0 to 58.0, worst { Ride(sdk, it, backAt = OTHER, tapMs = 5_000L, frozen = true) })
+            assertEquals("at the same address, as with Android's own", 11.5 to 34.5, worst { Ride(sdk, it, frozen = true) })
+            val ride = tenMinutes { Ride(sdk, it, backAt = OTHER, tapMs = 5_000L, frozen = true) }
+            assertEquals(1 to 0L, ride.windows to ride.emptyMs)
+        }
+    }
+
+    @Test
     fun `in the pocket a phone that joins the dash by itself does it at another address too`() {
         assertEquals(33.5 to 48.5, worst { Ride(29, it, pocket, backAt = OTHER, joinsByItself = true) })
-        assertEquals(52.5 to 34.5, worst { Ride(30, it, pocket, backAt = OTHER, joinsByItself = true) })
+        assertEquals(51.5 to 33.5, worst { Ride(30, it, pocket, backAt = OTHER, joinsByItself = true) })
     }
 
     @Test

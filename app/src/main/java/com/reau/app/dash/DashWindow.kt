@@ -141,6 +141,14 @@ internal object DashWindow {
      */
     fun scanEveryMs(awayMs: Long): Long = if (awayMs < ReconnectPace.BACKOFF_AFTER_MS) 30_000L else 45_000L
 
+    /**
+     * Whether Android has looked at the air by itself since [sinceMs]: the newest entry of its list ([newestUs]) is from after that, and not from the scan that
+     * REau asked for at [askedMs] (null: none that Android took). While the phone's internet comes through a network that Android values above Wi-Fi, it does
+     * not: Bluetooth or a cable on 11, a cable on 12. Its list then stays as it was for as long as that lasts, with the dash at an address it may have left.
+     */
+    fun looksByItself(newestUs: Long, sinceMs: Long, askedMs: Long?): Boolean =
+        newestUs > maxOf(sinceMs, askedMs?.plus(SCAN_WAIT_MS) ?: 0L) * MICROS_PER_MILLI
+
     /** Whether a network has an address of its own to send from: any IPv4 that is not loopback nor made up by the phone (169.254). */
     fun hasLocalAddress(addresses: List<java.net.InetAddress>): Boolean =
         addresses.any { it is java.net.Inet4Address && !it.isLoopbackAddress && !it.isLinkLocalAddress && !it.isAnyLocalAddress }

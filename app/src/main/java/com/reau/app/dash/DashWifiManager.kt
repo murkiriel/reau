@@ -179,6 +179,8 @@ class DashWifiManager(
     // The request out: when it was made, on the clock of the joins, and whether the screen was on and unlocked then.
     @Volatile private var requestBegunAt = 0L
     @Volatile private var requestTappable = false
+    // When the last pause between two requests began; before the first of them, the loss or the rider's start ([lookInThePause]).
+    @Volatile private var pausedAt = 0L
     // How many times REau had got to the front by then ([FrontNow]): once more, and Android's window is not over it any longer.
     @Volatile private var frontAtRequest = 0
     // The last request that the system itself answered with a network ([startAndroid11SsidPolling] may take one that it did not bring).
@@ -248,6 +250,7 @@ class DashWifiManager(
         pendingPassword  = password
         pendingPrefix    = prefixMatch
         resolvedSsid     = null
+        pausedAt         = SystemClock.elapsedRealtime()
         recallApprovals()
         requestNetwork()
     }
@@ -1256,14 +1259,18 @@ class DashWifiManager(
     }
 
     /**
-     * Android 11 and 12, the screen off, the first minutes of a loss: under a request for an address it approved, Android looks for that address alone,
-     * and the few seconds between two of them are too short for its own search. A dash that came back at another address would not be found before the
-     * pauses grow, so REau asks for a scan as this one begins: the phone joins by itself from it, if it is to, and the next request names the new address.
+     * Android 11 and 12, as the pause after a request begins. Under a request for an address it approved, Android looks for that address alone, so a dash
+     * that came back at another is found by a scan or not at all: the phone joins by itself from it, if it is to, and the next request names the new
+     * address. REau asks for one when Android's own would not come: with the screen off, in the first minutes of a loss, whose pauses of a few seconds are
+     * too short for its search; and whatever the screen and the pause, when it has made none since the last one ([DashWindow.looksByItself]).
      */
     private fun lookInThePause() {
-        if (!windowRules || screenOn()) return
+        if (!windowRules) return
+        val since = pausedAt
+        pausedAt = SystemClock.elapsedRealtime()
+        if (windowShown()) return
         val short = absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY
-        if (short && !windowShown()) scan.askForScan(DashWindow.scanEveryMs(awayMs = 0L))
+        if ((short && !screenOn()) || !scan.cameByItself(since)) scan.askForScan(DashWindow.scanEveryMs(awayMs = 0L))
     }
 
     /** The first connection's request ended without the network: the refusal that [outcome] gives (or the one from the scan, after an adoption that did not hold), and the end of the attempt. */
@@ -1300,6 +1307,7 @@ class DashWifiManager(
             request = requests,
         )
         wantConnected = false
+        lookInThePause()
     }
 
     /**
@@ -1471,6 +1479,7 @@ class DashWifiManager(
             cause  = "dash network lost, retrying",
         )
         reconnectActedMs = MonotonicClock.nowMs()
+        pausedAt = SystemClock.elapsedRealtime()
         if (wantConnected) {
             scheduleReconnect()
             watchAfterLoss()

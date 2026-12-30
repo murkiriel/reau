@@ -33,7 +33,7 @@ class DashWindowIsWiredTest {
             "private fun heldForTheWindow(): Boolean {" to "if (!windowRules || firstApprovalDue()) return false",
             "private fun watchTheWindow(request: Int) {" to "if (!windowRules) return",
             "private fun noteWindowEnd(tookMs: Long): Boolean {" to "if (!windowRules) return false",
-            "private fun lookInThePause() {" to "if (!windowRules || screenOn()) return",
+            "private fun lookInThePause() {" to "if (!windowRules) return",
             "private fun recallApprovals() {" to "if (windowRules) runCatching {",
             "private fun noteTap() {" to "if (windowRules && ",
         )) assertTrue(entry.first, wifi.between(entry.first, "\n    }").trimStart().startsWith(entry.second))
@@ -208,9 +208,18 @@ class DashWindowIsWiredTest {
     }
 
     @Test
-    fun `the pause after a request that brought no list has a scan of REau's, the screen off and the pauses short`() {
-        wifi.between("private fun lookInThePause() {", "\n    }").has(
-            "absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY", "if (short && !windowShown()) scan.askForScan(DashWindow.scanEveryMs(awayMs = 0L))",
+    fun `the pause after a request that brought no list has a scan of REau's, the screen off and the pauses short, or with none of Android's since the last`() {
+        wifi.between("private fun lookInThePause() {", "\n    }").inOrder(
+            "val since = pausedAt", "pausedAt = SystemClock.elapsedRealtime()", "if (windowShown()) return",
+            "val short = absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY",
+            "if ((short && !screenOn()) || !scan.cameByItself(since)) scan.askForScan(DashWindow.scanEveryMs(awayMs = 0L))",
+        )
+        // The first pause is counted from the rider's start or the loss, and a first connection that ends has its pause too: the projection's.
+        wifi.between("fun connect(ssid: String", "\n    }").inOrder("pausedAt         = SystemClock.elapsedRealtime()", "requestNetwork()")
+        wifi.between("private fun linkLost(lost: Network) {", "watchAfterLoss()").inOrder("pausedAt = SystemClock.elapsedRealtime()", "scheduleReconnect()")
+        wifi.between("private fun giveUpAfterUnavailable(", "\n    }").inOrder("wantConnected = false", "lookInThePause()")
+        File("${main}dash/DashScan.kt").readText().has(
+            "DashWindow.looksByItself(newestStamp(read().orEmpty()), sinceMs, scanAskedMs.takeIf { scanTaken })",
         )
     }
 

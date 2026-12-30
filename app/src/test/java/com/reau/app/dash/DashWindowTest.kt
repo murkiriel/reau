@@ -509,6 +509,21 @@ class DashWindowTest {
     }
 
     @Test
+    fun `Android looks by itself when a list came since the last pause that no scan of REau's brought`() {
+        // The pause before began 14 s ago, and the last scan of REau's was asked for so long ago (null: none, or one that Android refused).
+        fun looks(listAgeMs: Long, askedAgoMs: Long? = null) =
+            DashWindow.looksByItself(us(listAgeMs), sinceMs = nowUs / 1_000 - 14_000, askedMs = askedAgoMs?.let { nowUs / 1_000 - it })
+        assertTrue("a second after the request before this one ended", looks(13_000))
+        assertFalse("the same list as then", looks(14_000))
+        assertFalse("a list that stopped minutes ago", looks(400_000))
+        assertFalse("REau's own scan brought it", looks(3_000, askedAgoMs = 5_000))
+        assertFalse("also when it took long", looks(3_000, askedAgoMs = 13_000))
+        assertTrue("too late to be REau's", looks(1_000, askedAgoMs = 12_000))
+        assertTrue("REau's was long ago", looks(5_000, askedAgoMs = 30_000))
+        assertFalse("a list that cannot be read, or is empty", DashWindow.looksByItself(0L, sinceMs = 0L, askedMs = null))
+    }
+
+    @Test
     fun `an address of its own is an IPv4 that the phone did not make up`() {
         fun has(vararg a: String) = DashWindow.hasLocalAddress(a.map { InetAddress.getByName(it) })
         assertTrue(has("fe80::1", "192.168.1.20"))
