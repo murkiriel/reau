@@ -12868,7 +12868,7 @@ MUTATIONS += [
     ('Ajuda revisada: o anel de informações no lugar do de manobras deixa de dizer que os dois se revezam', _AJUDA_PT,
      'e os dois se revezam; deixe-a desligada', 'e os dois somem juntos; deixe-a desligada', ['HelpRevisedTest']),
     ('Ajuda revisada: o codificador de vídeo volta a falar do chip', _AJUDA_PT,
-     'Quem faz o vídeo para o painel: o próprio celular', 'Por padrão, o chip do próprio celular faz o vídeo para o painel: o próprio celular', ['HelpRevisedTest']),
+     '<string name="video_encoder_info">Quem faz o vídeo para o painel: o próprio celular', '<string name="video_encoder_info">Por padrão, o chip do próprio celular faz o vídeo para o painel: o próprio celular', ['HelpRevisedTest']),
     ('Ajuda revisada: a introdução da Ajuda volta a dizer que toda tela tem o ponto de interrogação', _AJUDA_PT,
      'que fica no alto de várias telas.', 'que fica no alto de cada tela.', ['HelpRevisedTest', 'HelpTest']),
     ('Ajuda revisada: o título da estatística de vídeo volta a falar de bitrate', _AJUDA_PT,
@@ -23782,6 +23782,16 @@ MUTATIONS += [
     ('estacionei piscada: a primeira leitura espera o minuto', MAIN + 'trips/TripRecorder.kt', 'if (stopped || atOnce) keepSpot()', 'if (stopped) keepSpot()', ['TripParkedTest']),
     ('estacionei piscada: depois da primeira, cada leitura é gravada', MAIN + 'trips/TripRecorder.kt', '        atOnce = false\n', '', ['TripParkedTest']),
     ('estacionei piscada: no descanso a conexão não é vista', MAIN + 'trips/TripRecorder.kt', '        heedConnection()\n        guarded { now ->\n', '        guarded { now ->\n            heedConnection()\n', ['TripParkedTest']),
+]
+
+# 30/12/2026: o aviso do codificador do celular em MediaTek.
+_PE, _PET = MAIN + 'ui/SettingsNoDashStop.kt', ['VideoEncoderSettingTest']
+MUTATIONS += [
+    ('piloto codificador: fora de MediaTek também avisa', _PE, 'val warns = mediaTek && chosen == VideoEncoder.PHONE', 'val warns = chosen == VideoEncoder.PHONE', _PET),
+    ('piloto codificador: o software também avisa', _PE, 'val warns = mediaTek && chosen == VideoEncoder.PHONE', 'val warns = mediaTek', _PET),
+    ('piloto codificador: a ajuda em MediaTek é a de sempre', _PE, 'info = if (mediaTek) R.string.video_encoder_info_mediatek else', 'info = if (false) R.string.video_encoder_info_mediatek else', _PET),
+    ('piloto codificador: o aviso não vira a linha', _PE, 'sub = if (warns) R.string.video_encoder_mediatek_warning else', 'sub = if (false) R.string.video_encoder_mediatek_warning else', _PET),
+    ('piloto codificador: o aviso sai sem cor', _PE, 'subColor = if (texts.warns) MaterialTheme.colorScheme.error else null,', 'subColor = null,', _PET),
 ]
 
 if __name__ == "__main__":

@@ -1,9 +1,12 @@
 package com.reau.app.settings
 
+import com.reau.app.R
 import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.data.KeystoreBackedPrefsTest
 import com.reau.app.service.LiveTuning
 import com.reau.app.stream.VideoLoop
+import com.reau.app.ui.EncoderTexts
+import com.reau.app.ui.encoderTexts
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -120,8 +123,37 @@ class VideoEncoderSettingTest {
         assertTrue(row, "VideoEncoder.entries.map { stringResource(names.getValue(it)) to \"video_encoder_\${it.name}\" }," in row)
         assertTrue(row, "{ change(s.copy(videoEncoder = VideoEncoder.entries[it], videoEncoderMediaTekDefault = false)) }," in row)
         assertTrue(row, "tag = \"video_encoder\"," in row)
-        assertTrue(row, "Info(stringResource(R.string.video_encoder_title), stringResource(R.string.video_encoder_info))" in row)
+        assertTrue(row, "info = Info(stringResource(R.string.video_encoder_title), stringResource(texts.info))," in row)
         assertFalse("it does not apply at once", "now = true" in row)
+        assertTrue(row, "val texts = encoderTexts(mediaTek, s.videoEncoder)" in row)
+        assertTrue(row, "sub = stringResource(texts.sub)," in row)
+        assertTrue(row, "subColor = if (texts.warns) MaterialTheme.colorScheme.error else null," in row)
+        assertTrue(row, "mediaTek: Boolean = MediaTekPhone.currentKept(LocalContext.current)," in row)
+    }
+
+    @Test
+    fun `on a MediaTek phone the long text recommends Android's software encoder, and with the phone's own chosen the line warns`() {
+        val plain = encoderTexts(mediaTek = true, chosen = VideoEncoder.SOFTWARE)
+        assertEquals(EncoderTexts(R.string.video_encoder_sub, R.string.video_encoder_info_mediatek, warns = false), plain)
+        val warned = encoderTexts(mediaTek = true, chosen = VideoEncoder.PHONE)
+        assertEquals(EncoderTexts(R.string.video_encoder_mediatek_warning, R.string.video_encoder_info_mediatek, warns = true), warned)
+        for (chosen in VideoEncoder.entries) {
+            val other = encoderTexts(mediaTek = false, chosen = chosen)
+            assertEquals(EncoderTexts(R.string.video_encoder_sub, R.string.video_encoder_info, warns = false), other)
+        }
+    }
+
+    @Test
+    fun `the MediaTek texts are short, say which to use and what the other may do`() {
+        for ((folder, software) in listOf("values" to "Android software", "values-pt" to "Software do Android")) {
+            val info = string(folder, "video_encoder_info_mediatek")
+            assertTrue(info, software == string(folder, "video_encoder_software") && software in info && "MediaTek" in info)
+            assertTrue(info, info.split(Regex("\\s+")).size <= 100)
+            assertTrue(info, info.split(Regex("\\.(\\s|$)")).filter { it.isNotBlank() }.size <= 3)
+            assertTrue(folder, string(folder, "video_encoder_mediatek_warning").length <= 60)
+        }
+        assertTrue("may freeze" in string("values", "video_encoder_info_mediatek"))
+        assertTrue("pode congelar" in string("values-pt", "video_encoder_info_mediatek"))
     }
 
     private fun string(folder: String, name: String) =

@@ -447,6 +447,8 @@
     <string name="video_encoder_phone">Phone’s</string>
     <string name="video_encoder_software">Android software</string>
     <string name="video_encoder_info">Who makes the video for the dash: the phone itself (default) or Android’s software (default on MediaTek phones). If the picture freezes a lot, try the other one. It applies the next time the video opens.</string>
+    <string name="video_encoder_info_mediatek">Who makes the video for the dash: the phone itself or Android’s software. This phone has a MediaTek processor, so use “Android software” (the default): with the phone’s own encoder the dash’s picture may freeze. It applies the next time the video opens.</string>
+    <string name="video_encoder_mediatek_warning">On this phone the dash’s picture may freeze</string>
     <string name="action_view_logs">View the log</string>
     <string name="log_viewer_title">Log</string>
     <string name="log_viewer_none">No logs yet.</string>
