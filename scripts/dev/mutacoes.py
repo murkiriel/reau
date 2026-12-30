@@ -23880,5 +23880,26 @@ MUTATIONS += [
     ('piloto troca: a tela que muda não é contada', MAIN + 'service/LiveSides.kt', '.collect { swapMapMusic.screenChanged(it) }', '.collect { }', _PST),
 ]
 
+# 30/12/2026: the video clock after a stall of the drawing thread (a commit of its own, easy to take out).
+_VCA = MAIN + "video/DashCompositor.kt"
+_VCR = MAIN + "video/StallClock.kt"
+_VCT = ["VideoClockAfterAStallTest"]
+MUTATIONS += [
+    ("primeira relógio: depois de uma travada o carimbo fica no passado", _VCA, "val clock = if (handedAtMs == 0L) counted else", "val clock = if (handedAtMs >= 0L) counted else", _VCT),
+    ("primeira relógio: um quadro fora do tique, sem travada, muda de carimbo", _VCR, "realMs - countedMs <= SLACK_MS || ", "", _VCT),
+    ("primeira relógio: o botão do relógio lento conta como travada", _VCR, "realMs - countedMs <= SLACK_MS", "realMs - (counted.stampMs - lastStampMs) <= SLACK_MS", _VCT),
+    ("primeira relógio: a folga da travada não inclui o limite", _VCR, "realMs - countedMs <= SLACK_MS", "realMs - countedMs < SLACK_MS", _VCT),
+    ("primeira relógio: muda o carimbo que as repetições não alcançaram", _VCR, " || counted.stampMs - lastStampMs > repeatedMs) return counted", ") return counted", _VCT),
+    ("primeira relógio: o carimbo igual ao de uma repetição passa", _VCR, "lastStampMs > repeatedMs", "lastStampMs >= repeatedMs", _VCT),
+    ("primeira relógio: a repetição não conta o tempo da entrega", _VCR, "(realMs + SLACK_MS) / REPEAT_MS", "realMs / REPEAT_MS", _VCT),
+    ("primeira relógio: o novo carimbo cai na última repetição", _VCR, "lastStampMs + realMs + SLACK_MS", "lastStampMs + realMs", _VCT),
+    ("primeira relógio: o relógio não acompanha o novo carimbo", _VCR, "VideoClock(stamp.toDouble(), stamp)", "VideoClock(counted.ptsMs, stamp)", _VCT),
+    ("primeira relógio: a repetição é contada a cada segundo", _VCR, "DashEncoder.REPEAT_AFTER_US / 1_000L", "1_000L", _VCT),
+    ("primeira relógio: a saída nova herda a hora da anterior", _VCA, "        handedAtMs = 0L\n    }", "    }", _VCT),
+    ("primeira relógio: o quadro recusado conta como entregue", _VCA, "        if (posted) {\n            handedAtMs", "        run {\n            handedAtMs", _VCT),
+    ("primeira relógio: o carimbo do quadro recusado vira a base", _VCA, "StallClock.pastTheRepeats(counted, handedStampMs,", "StallClock.pastTheRepeats(counted, lastStampMs,", _VCT),
+    ("primeira relógio: o carimbo do quadro entregue não é guardado", _VCA, "            handedStampMs = stampMs\n", "", _VCT),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
