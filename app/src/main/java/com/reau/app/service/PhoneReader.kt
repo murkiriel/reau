@@ -48,7 +48,9 @@ internal object PhoneReader {
         val airplane = Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
         // The network that really has the internet, never a VPN laid over it and never the dash's Wi-Fi (which has none).
         val carrying = manager?.let { m ->
-            (listOfNotNull(m.activeNetwork) + m.allNetworks.toList()).distinct().mapNotNull { n -> m.getNetworkCapabilities(n) }.firstOrNull {
+            // Under a VPN the network in use is not said: the others go in Android's own order of preference, the mobile one last (it may be up unused).
+            val others = m.allNetworks.mapNotNull { n -> m.getNetworkCapabilities(n) }.sortedBy { mobileLast(it::hasTransport) }
+            (listOfNotNull(m.activeNetwork?.let(m::getNetworkCapabilities)) + others).firstOrNull {
                 it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && it.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) &&
                     it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             }
@@ -129,4 +131,11 @@ internal object PhoneReader {
 
     /** Android 15 is the first with the satellite transport. */
     private const val SATELLITE_SDK = 35
+}
+
+/** The place of a network among those that have the internet: Wi-Fi, then another phone's, then the mobile one. */
+internal fun mobileLast(hasTransport: (Int) -> Boolean): Int = when {
+    hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> 0
+    hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> 2
+    else -> 1
 }

@@ -56,4 +56,16 @@ class PhoneReaderTest {
         assertEquals(LinkKind.BLUETOOTH, PhoneReader.sharedKind { it == NetworkCapabilities.TRANSPORT_BLUETOOTH })
         assertEquals(LinkKind.CABLE, PhoneReader.sharedKind { it == NetworkCapabilities.TRANSPORT_ETHERNET })
     }
+
+    @Test
+    fun `under a VPN the mobile network, which may be up unused, is the last one asked`() {
+        val listed = listOf(
+            NetworkCapabilities.TRANSPORT_CELLULAR,
+            NetworkCapabilities.TRANSPORT_BLUETOOTH,
+            NetworkCapabilities.TRANSPORT_ETHERNET,
+            NetworkCapabilities.TRANSPORT_WIFI,
+        )
+        val asked = listed.sortedBy { network -> mobileLast { it == network } }
+        assertEquals(listOf(listed[3], listed[1], listed[2], listed[0]), asked)
+    }
 }

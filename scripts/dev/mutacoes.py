@@ -462,6 +462,8 @@ MUTATIONS = [
      "const val ALL = 2047", "const val ALL = 255", ["InfoRingTest", "REauSettingsTest"]),
     ("REauSettings: um 'tudo' antigo continua sem os cartões do celular", MAIN + "settings/SettingsStore.kt",
      "if (it == com.reau.app.weather.RingData.BEFORE_PHONE_CARDS) com.reau.app.weather.RingData.ALL else it", "it", ["REauSettingsTest"]),
+    ("PhoneReader: a internet sob VPN volta a ser a móvel", MAIN + "service/PhoneReader.kt",
+     "hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> 2", "hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> 0", ["PhoneReaderTest"]),
     ("PhoneReader: a internet por Bluetooth vira cabo", MAIN + "service/PhoneReader.kt",
      "if (hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) LinkKind.BLUETOOTH else LinkKind.CABLE", "LinkKind.CABLE", ["PhoneReaderTest"]),
     ("PhoneReader: a internet compartilhada vira sem rede", MAIN + "service/PhoneReader.kt",
