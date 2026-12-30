@@ -24,8 +24,8 @@ internal enum class WindowHold(val words: String) {
  * A request that ends, or is let go, under its window leaves Android's word that the app gave up, and so does one that ended behind the lock when the
  * phone is unlocked. Until that is tapped away no other request shows its window, and REau is not told that it was: at most that REau itself is back in
  * front ([com.reau.app.service.FrontNow]). So a request is left out for as long as the rider may need ([TAP_WAIT_MS]) and, with one of those words
- * likely on the screen, asked again soon ([SWALLOWED_WAIT_MS]). A window that was tapped and is behind the lock or another screen when its request ends hears
- * of nothing: it stays at "connecting", with no button, and Android brings it back like that at the next request that needs one ([FLUSH_WAIT_MS]).
+ * likely on the screen, asked again soon ([SWALLOWED_WAIT_MS]). A window that was tapped and is behind another screen when its request ends hears of nothing: it
+ * stays at "connecting", with no button, and Android brings it back like that at the next request that needs one ([FLUSH_WAIT_MS]).
  */
 internal object DashWindow {
     const val LAST_SDK = 32
@@ -265,28 +265,35 @@ internal class LeftWindow {
     /** Nobody answered it: Android's word that REau gave up is likely there, until something says that it is gone. */
     @Volatile var word = false
 
-    // How likely it is at "connecting", with no button: 0 not at all, [STUCK] or more as good as sure.
-    @Volatile private var noButton = 0
+    // It may be at "connecting", with no button: it was tapped, or may have been, with the phone locked by the end of its request.
+    @Volatile private var maybe = false
+
+    // How many times in a row the rider came back to REau with nothing tapped in it: from [STUCK] on it has as good as surely no button.
+    @Volatile private var returns = 0
 
     /** It may have no button. */
-    val doubtful: Boolean get() = noButton > 0
+    val doubtful: Boolean get() = maybe || returns > 0
 
-    /** It has likely no button: it was tapped and not told how that ended, or the rider came back to REau twice in a row with nothing tapped in it. */
-    val stuck: Boolean get() = noButton >= STUCK
+    /** It has likely no button: it was tapped and left behind REau's screen, or the rider came back to REau twice in a row with nothing tapped in it. */
+    val stuck: Boolean get() = returns >= STUCK
 
     /**
-     * A request is over, answered or not, and its window had been opened. In front ([seen]) the window is told, and closes or turns into Android's word. Behind the
-     * lock or another screen it is not, and one that was [tapped] (null: nothing tells) stays at "connecting", with no button. The rider who is back in REau
-     * ([covered]) with nothing tapped may have found it like that, unless it was Android's word that he was to find.
+     * A request is over, answered or not, and its window had been opened. In front ([seen]) the window is told, and closes or turns into Android's word. Behind
+     * another screen it is not, and one that was [tapped] (null: nothing tells) stays at "connecting", with no button: REau's own is the one that is known
+     * ([covered]). Behind the lock it is in front again as soon as the phone is unlocked, with no request out by then, and that makes Android's word of it too: only
+     * a doubt is left, for the one that had another screen over it. The rider who is back in REau with nothing tapped may have found it with no
+     * button, unless it was Android's word that he was to find.
      */
     @Synchronized
     fun over(tapped: Boolean?, seen: Boolean, covered: Boolean) {
-        noButton = when {
-            seen -> 0
-            tapped == true -> STUCK
-            covered -> if (word) noButton else noButton + 1
-            tapped == null -> maxOf(noButton, 1)
-            else -> noButton
+        when {
+            seen -> {
+                maybe = false
+                returns = 0
+            }
+            tapped == true && covered -> returns = STUCK
+            covered -> if (!word) returns++
+            tapped != false -> maybe = true
         }
     }
 
@@ -297,7 +304,7 @@ internal class LeftWindow {
     fun recall(before: Boolean) {
         if (before && !recalled) {
             word = true
-            noButton = maxOf(noButton, 1)
+            maybe = true
         }
         recalled = true
     }

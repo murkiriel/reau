@@ -175,8 +175,8 @@ class DashWindowTest {
     }
 
     @Test
-    fun `a window that was tapped and not in front when its request ended has no button, until one is seen to its end`() {
-        gate.left.over(tapped = true, seen = false, covered = false)
+    fun `a window that was tapped and is behind REau's screen when its request ends has no button, until one is seen to its end`() {
+        gate.left.over(tapped = true, seen = false, covered = true)
         assertTrue(gate.left.stuck)
         assertTrue(gate.unanswered())
         gate.up()
@@ -187,6 +187,18 @@ class DashWindowTest {
         assertTrue("nor does another request that ends behind the lock", gate.left.stuck)
         gate.left.over(tapped = true, seen = true, covered = false)
         assertFalse("told of the end, it closed or became Android's word", gate.left.stuck)
+        assertFalse(gate.unanswered())
+    }
+
+    @Test
+    fun `tapped and behind the lock, the window is Android's word once the phone is unlocked, and the next one gets its minute`() {
+        gate.left.over(tapped = true, seen = false, covered = false)
+        gate.up()
+        assertFalse("unlocked with no request out, it was told that REau gave up", gate.left.stuck)
+        assertTrue("another screen may have been over it", gate.unanswered())
+        gate.left.over(tapped = false, seen = false, covered = true)
+        assertFalse("he closed Android's word, and is back in REau with nothing tapped", gate.left.stuck)
+        gate.left.over(tapped = false, seen = true, covered = false)
         assertFalse(gate.unanswered())
     }
 
@@ -613,7 +625,7 @@ class DashWindowTest {
 
     @Test
     fun `a window that has likely no button gets the time of a join, and its request ends with it in front`() {
-        gate.left.over(tapped = true, seen = false, covered = false)
+        gate.left.over(tapped = true, seen = false, covered = true)
         assertEquals(10_000, wait(30, facts(true)))
         assertEquals("by the name alone too", 10_000, wait(29, facts(true, address = null), usualMs = 30_000))
         assertEquals("Android 10 closes that of an approved address by itself", 60_000, wait(29, facts(true)))
