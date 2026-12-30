@@ -56,6 +56,10 @@ internal fun tripHours(trip: TripEntry, current: Boolean): String {
     }
 }
 
+/** The day of [ms] as the page calls it ([tripDay]) with its hour and minute, by a clock [offsetMin] ahead of UTC. */
+@Composable
+internal fun tripDayAndHour(ms: Long, offsetMin: Int, today: Long): String = "${tripDay(TripDays.dayOf(ms, offsetMin), today)}, ${tripHour(ms, offsetMin)}"
+
 /** The hour and minute of [ms], by a clock [offsetMin] ahead of UTC. */
 @Composable
 internal fun tripHour(ms: Long, offsetMin: Int): String = written(ms, offsetMin, "HHmm", displayLocale())

@@ -1017,6 +1017,10 @@
     <string name="trips_switch_sub">Percorso, tempo e velocità, solo su questo telefono</string>
     <string name="trips_switch_sub_off">Spento: non si registra nulla di nuovo. Quelli già salvati restano qui</string>
     <string name="trips_switch_info">Quando il cruscotto o il Pod si collega, REau salva il percorso dalla partenza, con gli orari, la velocità e l\'altitudine, con il GPS del telefono, e può consumare più batteria. Se la connessione cade, registra fino a una sosta di più di 5 minuti; con il Pod sull\'orologio (nessun percorso), finché REau è attivo, anche se te ne vai con un altro veicolo. Tutto resta su questo telefono finché non elimini i tragitti, disinstalli REau o cambi telefono, ed esce solo se condividi o salvi un tragitto: nulla va su internet, nel registro o nel backup di Android.</string>
+    <string name="trips_parked">Dove ho parcheggiato</string>
+    <string name="trips_parked_sub">Fine dell\'ultimo tragitto: %1$s</string>
+    <string name="trips_parked_info">Apre nell\'app di mappe del telefono l\'ultimo punto registrato da REau, e quell\'app vede così il luogo. Con un segnale GPS debole può essere un po\' lontano.</string>
+    <string name="trips_parked_no_app">Nessuna app di mappe su questo telefono</string>
     <string name="trips_state_off">Inizia quando attivi REau e la moto si muove</string>
     <string name="trips_state_waiting">In attesa che il cruscotto si colleghi</string>
     <string name="trips_state_waiting_pod">In attesa che il Pod si colleghi</string>

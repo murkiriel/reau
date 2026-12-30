@@ -1005,6 +1005,10 @@
     <string name="trips_switch_sub">Jalur, waktu, dan kecepatan, hanya di ponsel ini</string>
     <string name="trips_switch_sub_off">Mati: tidak ada yang baru direkam. Yang sudah tersimpan tetap di sini</string>
     <string name="trips_switch_info">Saat dasbor atau Pod terhubung, REau menyimpan jalur Anda sejak berangkat, dengan waktu, kecepatan, dan ketinggian, lewat GPS ponsel, yang bisa memakai lebih banyak baterai. Jika koneksi terputus, REau merekam sampai motor berhenti lebih dari 5 menit; saat Pod menampilkan jam (tanpa rute), selama REau aktif, walaupun Anda pergi dengan kendaraan lain. Semuanya tetap di ponsel ini sampai Anda menghapus perjalanan, mencopot REau, atau mengganti ponsel, dan hanya keluar jika Anda membagikan atau menyimpan perjalanan: tidak ada yang masuk ke internet, ke log, atau ke cadangan Android.</string>
+    <string name="trips_parked">Tempat saya parkir</string>
+    <string name="trips_parked_sub">Akhir perjalanan terakhir: %1$s</string>
+    <string name="trips_parked_info">Membuka titik terakhir yang direkam REau di aplikasi peta ponsel, dan aplikasi itu jadi melihat tempatnya. Jika sinyal GPS lemah, letaknya bisa agak meleset.</string>
+    <string name="trips_parked_no_app">Tidak ada aplikasi peta di ponsel ini</string>
     <string name="trips_state_off">Mulai saat Anda mengaktifkan REau dan motor bergerak</string>
     <string name="trips_state_waiting">Menunggu dasbor terhubung</string>
     <string name="trips_state_waiting_pod">Menunggu Pod terhubung</string>

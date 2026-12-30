@@ -41,6 +41,9 @@ internal data class TripStatus(
     /** Whether the trip [id] is not over: it is being recorded, or the recorder may go on with it, as with the bike switched off a moment ago and REau still on. */
     fun mayChange(id: Long): Boolean = id == current || id == held
 
+    /** Whether the bike is, or may be, on its way: there is no telling then where it was left. With nothing under way, a trip that only waits out its pause has its end. */
+    val onTheWay: Boolean get() = current != null || moment == TripMoment.FAILED && held != null
+
     /** With no recording under way, what [facts] say would be in the way of one; the recording under way says it by itself. */
     fun seenOff(facts: TripFacts): TripStatus = if (moment == TripMoment.OFF) copy(hindrance = TripGpsRule.hindrance(facts)) else this
 }

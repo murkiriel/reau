@@ -25,6 +25,7 @@ import com.reau.app.dash.nav.NavUnits
 import com.reau.app.settings.REauSettings
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripMoment
+import com.reau.app.trips.TripParked
 import com.reau.app.trips.TripPicked
 import com.reau.app.trips.TripSpan
 import com.reau.app.trips.TripWatch
@@ -52,6 +53,9 @@ internal fun TripsScreen(
     LaunchedEffect(focused, settings.tripHistory, settings.useLocation, status.moment == TripMoment.OFF) { if (settings.tripHistory) TripWatch.look(context) }
     val store = remember { TripWatch.store(context) }
     val kept by produceState<Pair<List<TripEntry>, Long>?>(null, status.changes) { value = withContext(Dispatchers.IO) { store.entries() to store.bytes() } }
+    val parked by produceState<TripParked?>(null, kept) {
+        value = kept?.let { withContext(Dispatchers.IO) { TripParked.of(it.first, store, System.currentTimeMillis()) } }
+    }
     val today = rememberToday().toEpochDay()
     val numbers = rememberTripNumbers(settings.podDistanceUnit, pod)
     var open by rememberSaveable(only) { mutableStateOf(only) }
@@ -61,12 +65,14 @@ internal fun TripsScreen(
     val picked = remember(kept, wish) { TripPicked.of(kept?.first.orEmpty(), wish, weekStart) }
     val list = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
+    val maps = rememberTripMaps(snackbar)
     val erase = eraser(snackbar)
     val copier = rememberTripsCopier(store, today, snackbar)
     // An erased trip is in the list no more, and its page goes with it.
     val opened = open?.let { id -> kept?.first?.find { it.id == id } }
     val saver = remember(focused) { TripLook.saverStopsGps(saverMode(context)) }
     val ui = TripsUi(settings.tripHistory, status, kept?.first, kept?.second ?: 0, today, numbers, pod, saver, wish, picked, copier.busy)
+        .copy(parked = parked.takeUnless { status.onTheWay })
     // Opened from the main screen for one trip, a back goes there, and so does the page when that trip is gone; the list is not on the way.
     if (opened != null) {
         TripScreen(
@@ -86,7 +92,7 @@ internal fun TripsScreen(
                     onOpen = { open = it }, onWish = { wish = it }, onShare = { sharing = true }, onEraseAll = { erase(null) },
                     onCopy = copier.onCopy, onBring = copier.onBring,
                 ),
-                onBack = onBack,
+                onBack = onBack, onParked = maps,
             ),
             list, snackbar,
         )

@@ -20,8 +20,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripHindrance
 import com.reau.app.trips.TripMoment
+import com.reau.app.trips.TripKind
 import com.reau.app.trips.TripNote
+import com.reau.app.trips.TripParked
 import com.reau.app.trips.TripPicked
+import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripSpan
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripTotals
@@ -51,7 +54,7 @@ class TripsScreenTest {
                 ui,
                 TripsActions(
                     onSwitch = { done += "switch $it" }, onAskPrecise = { done += "precise" }, onUseLocation = { done += "location" },
-                    TripsKeptActions({ done += "open $it" }, { wish(it) }, { done += "share" }, { done += "erase" }, { done += "copy" }, { done += "bring" }), onBack = { done += "back" },
+                    TripsKeptActions({ done += "open $it" }, { wish(it) }, { done += "share" }, { done += "erase" }, { done += "copy" }, { done += "bring" }), onBack = { done += "back" }, onParked = { done += "parked" },
                 ),
             )
         }
@@ -188,6 +191,17 @@ class TripsScreenTest {
         compose.onNodeWithTag("trip_ask_text").assertDoesNotExist()
         scrollTo("trips_erase")
         compose.onNodeWithTag("trips_erase").assertIsNotEnabled()
+    }
+
+    @Test
+    fun whereTheBikeWasLeftSaysWhenAndOpensAtATap() {
+        val parked = TripParked(TODAY * DAY_MS + 14 * HOUR_MS, 0, TripPoint(TripKind.STOP, 0, 100_000_000, 200_000_000))
+        show(ui(trips = listOf(trip(TODAY, 8, 53, 41_720))))
+        compose.onNodeWithTag("trips_parked").assertDoesNotExist()
+        ui = ui.copy(parked = parked)
+        compose.onNodeWithTag("trips_parked").assertTextContains("Fim do último trajeto: Hoje, 14:00", substring = true).performClick()
+        compose.onNodeWithTag("trips_parked_info").performClick()
+        assertEquals(listOf("parked"), done)
     }
 
     private fun trip(day: Long, hour: Int, minutes: Int, meters: Int) =

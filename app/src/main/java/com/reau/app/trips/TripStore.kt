@@ -167,6 +167,9 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
     }
 }
 
+/** The last point that the file of the trip [id] has, or null; only the ends of the file are read. */
+internal fun TripStore.lastPoint(id: Long): TripPoint? = endsIn(fileOf(id)).lastOrNull()
+
 private const val EXTENSION = ".trip"
 
 private fun idOf(name: String): Long? = name.takeIf { it.endsWith(EXTENSION) }?.removeSuffix(EXTENSION)?.toLongOrNull()?.takeIf { it > 0 }

@@ -399,4 +399,14 @@ class TripsScreenIsWiredTest {
         assertTrue("if (on && note.name.isEmpty()) naming = true else onChoose(on)" in source("ui/TripNaming.kt"))
     }
 
+
+    @Test
+    fun `where the bike was left is read off the main thread, and is not offered with a trip under way`() {
+        assertTrue("value = kept?.let { withContext(Dispatchers.IO) { TripParked.of(it.first, store, System.currentTimeMillis()) } }" in screen)
+        assertTrue(".copy(parked = parked.takeUnless { status.onTheWay })" in screen)
+        assertTrue("onBack = onBack, onParked = maps," in screen)
+        assertEquals(listOf("ui.parked?.let { item(\"parked\") { TripParkedRow(it, ui.today, actions.onParked) } }"), lines("ui/TripsPage.kt", "TripParkedRow("))
+        assertTrue("if (!showOnMap(context, parked)) scope.launch { snackbar.showSnackbar(none) }" in source("ui/TripMaps.kt"))
+        assertTrue("tripDayAndHour(parked.endMs, parked.offsetMin, today)" in source("ui/TripParkedRow.kt"))
+    }
 }

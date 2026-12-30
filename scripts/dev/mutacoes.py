@@ -23669,5 +23669,27 @@ MUTATIONS += [
 ]
 
 
+# 30/12/2026 (0.6.0): "Onde estacionei", o último ponto do último trajeto aberto no app de mapas.
+MUTATIONS += [
+    ('estacionei: o fim oferecido é o do trajeto mais antigo', MAIN + "trips/TripParked.kt", '.maxByOrNull { it.endMs }', '.minByOrNull { it.endMs }', ['TripParkedTest']),
+    ('estacionei: o último é o que começou por último', MAIN + "trips/TripParked.kt", '.maxByOrNull { it.endMs }', '.maxByOrNull { it.id }', ['TripParkedTest']),
+    ('estacionei: o trajeto datado à frente do agora vale', MAIN + "trips/TripParked.kt", 'trips.filter { it.id <= nowMs + CLOCK_SET_MS }', 'trips', ['TripParkedTest']),
+    ('estacionei: um trajeto mais antigo faz as vezes do ilegível', MAIN + "trips/TripParked.kt", 'trips.filter { it.id <= nowMs + CLOCK_SET_MS }', 'trips.filter { it.readable && it.id <= nowMs + CLOCK_SET_MS }', ['TripParkedTest']),
+    ('estacionei: os números seguem o idioma do celular', MAIN + "trips/TripParked.kt", 'String.format(Locale.ROOT, ', 'String.format(Locale.getDefault(), ', ['TripParkedTest']),
+    ('estacionei: o mapa não marca o lugar', MAIN + "trips/TripParked.kt", '"geo:$it?q=$it"', '"geo:$it"', ['TripParkedTest']),
+    ('estacionei: o texto do lugar diz onde', MAIN + "trips/TripParked.kt", 'override fun toString(): String = "TripParked"', 'override fun toString(): String = place', ['TripLeakTest', 'TripParkedTest']),
+    ('estacionei: o ponto é o primeiro do trajeto', MAIN + "trips/TripStore.kt", 'endsIn(fileOf(id)).lastOrNull()', 'endsIn(fileOf(id)).firstOrNull()', ['TripParkedTest']),
+    ('estacionei: o trajeto em curso tem fim', MAIN + "trips/TripRecorder.kt", 'val onTheWay: Boolean get() = current != null ||', 'val onTheWay: Boolean get() =', ['TripParkedTest']),
+    ('estacionei: o trajeto que só espera a pausa não tem fim', MAIN + "trips/TripRecorder.kt", 'val onTheWay: Boolean get() = current != null ||', 'val onTheWay: Boolean get() = current != null || held != null ||', ['TripParkedTest']),
+    ('estacionei: depois de uma falha de escrita o fim velho vale', MAIN + "trips/TripRecorder.kt", ' || moment == TripMoment.FAILED && held != null', '', ['TripParkedTest']),
+    ('estacionei: a tela oferece o fim com o trajeto em curso', MAIN + "ui/TripsScreen.kt", '.copy(parked = parked.takeUnless { status.onTheWay })', '.copy(parked = parked)', ['TripsScreenIsWiredTest']),
+    ('estacionei: o último ponto é lido na thread principal', MAIN + "ui/TripsScreen.kt", 'value = kept?.let { withContext(Dispatchers.IO) { TripParked.of(it.first, store, System.currentTimeMillis()) } }', 'value = kept?.let { TripParked.of(it.first, store, System.currentTimeMillis()) }', ['TripsScreenIsWiredTest']),
+    ('estacionei: a linha não é desenhada', MAIN + "ui/TripsPage.kt", '        ui.parked?.let { item("parked") { TripParkedRow(it, ui.today, actions.onParked) } }\n', '', ['TripsScreenIsWiredTest']),
+    ('estacionei: o toque não abre o mapa', MAIN + "ui/TripsScreen.kt", 'onBack = onBack, onParked = maps,', 'onBack = onBack,', ['TripsScreenIsWiredTest']),
+    ('estacionei: sem app de mapas nada é dito', MAIN + "ui/TripMaps.kt", 'if (!showOnMap(context, parked)) scope.launch', 'if (false) scope.launch', ['TripsScreenIsWiredTest']),
+    ('estacionei: sem app de mapas o app fecha', MAIN + "ui/TripMaps.kt", 'runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, parked.place.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess', 'true.also { context.startActivity(Intent(Intent.ACTION_VIEW, parked.place.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }', ['TripLeakTest']),
+    ('estacionei: o lugar vai com um texto ao lado', MAIN + "ui/TripMaps.kt", '.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)', '.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(Intent.EXTRA_TEXT, parked.place)', ['TripLeakTest']),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

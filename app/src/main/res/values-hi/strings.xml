@@ -996,6 +996,10 @@
     <string name="trips_switch_sub">रास्ता, समय और गति, सिर्फ़ इसी फ़ोन में</string>
     <string name="trips_switch_sub_off">बंद: कुछ नया रिकॉर्ड नहीं होता। पहले से सहेजे सफ़र यहीं रहते हैं</string>
     <string name="trips_switch_info">डैश या Pod जुड़ने पर REau फ़ोन के GPS से आपका रास्ता निकलने की जगह से सहेजता है, समय, गति और ऊँचाई के साथ; इसमें बैटरी ज़्यादा लग सकती है। कनेक्शन टूटे तो 5 मिनट से ज़्यादा रुकने तक रिकॉर्ड करता है; Pod अपनी घड़ी पर हो (कोई रूट नहीं), तो जब तक REau चालू है, चाहे आप दूसरे वाहन से निकलें। सब कुछ इसी फ़ोन में रहता है, जब तक सफ़र न मिटाएँ, REau न हटाएँ या फ़ोन न बदलें, और साझा करने या सहेजने पर ही बाहर जाता है: इंटरनेट, लॉग या Android के बैकअप में कुछ नहीं जाता।</string>
+    <string name="trips_parked">मैंने गाड़ी कहाँ खड़ी की</string>
+    <string name="trips_parked_sub">पिछले सफ़र का अंत: %1$s</string>
+    <string name="trips_parked_info">REau का रिकॉर्ड किया आख़िरी बिंदु फ़ोन के मैप ऐप में खुलता है, और वह ऐप यह जगह देख पाता है। GPS सिग्नल कमज़ोर हो तो जगह थोड़ी दूर दिख सकती है।</string>
+    <string name="trips_parked_no_app">इस फ़ोन में कोई मैप ऐप नहीं है</string>
     <string name="trips_state_off">REau चालू करने और बाइक चलने पर शुरू होगा</string>
     <string name="trips_state_waiting">डैश के जुड़ने का इंतज़ार है</string>
     <string name="trips_state_waiting_pod">Pod के जुड़ने का इंतज़ार है</string>
