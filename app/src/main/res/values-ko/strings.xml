@@ -288,7 +288,7 @@
     <string name="about_data_sensors_title">휴대전화의 센서</string>
     <string name="about_data_sensors">잠금 모드는 근접과 조도를 휴대전화에서만 읽습니다. 아무것도 밖으로 나가지 않으며, 로그에는 각 센서의 이름, 제조사, 유형, 측정값(가까움/멂, 조도)만 남고 위치나 사용자를 식별하는 정보는 남지 않습니다.</string>
     <string name="about_data_kept_title">REau가 계기판에 대해 기억하는 것</string>
-    <string name="about_data_kept">계기판의 Wi-Fi 이름과 비밀번호, 계기판이 알려 준 정보는 암호화해서, 반올림한 위치와 마지막 날씨, 기록한 주행이 있으면 암호화하지 않고, 모두 앱 폴더에 저장합니다.</string>
+    <string name="about_data_kept">계기판의 Wi-Fi 이름, 비밀번호, 주소 코드와 계기판이 알려 준 정보는 암호화해서, 반올림한 위치와 마지막 날씨, 기록한 주행이 있으면 암호화하지 않고, 모두 앱 폴더에 저장합니다.</string>
     <string name="about_data_control_title">내가 제어하는 것</string>
     <string name="about_data_control">설정 → 디버그에서 로그를 끄고 로그와 녹화본을 삭제하며, 설정 → 계기판 표시에서 음악 카드와 발신자 카드를 끕니다.</string>
     <string name="about_data_reach_title">REau의 손이 닿지 않는 것</string>

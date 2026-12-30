@@ -292,7 +292,7 @@
     <string name="about_data_sensors_title">Les capteurs du téléphone</string>
     <string name="about_data_sensors">Le mode verrouillage lit la proximité et la lumière sur le téléphone seulement ; rien n\'en sort, et le journal garde le nom, le fabricant, le type et les mesures de chaque capteur (proche/loin, lumière), jamais une position ni rien qui vous identifie.</string>
     <string name="about_data_kept_title">Ce que REau retient du tableau de bord</string>
-    <string name="about_data_kept">Le nom Wi-Fi et le mot de passe du tableau de bord et ce qu\'il a signalé, chiffrés ; la position arrondie, la dernière météo et vos trajets, s\'ils sont enregistrés, non chiffrés ; le tout dans le dossier de l\'appli.</string>
+    <string name="about_data_kept">Le nom, le mot de passe et un code de l\'adresse du Wi-Fi du tableau de bord et ce qu\'il a signalé, chiffrés ; la position arrondie, la dernière météo et vos trajets, s\'ils sont enregistrés, non chiffrés ; le tout dans le dossier de l\'appli.</string>
     <string name="about_data_control_title">Ce que vous contrôlez</string>
     <string name="about_data_control">Désactivez le journal et supprimez journaux et enregistrements dans Réglages → Débogage, et désactivez les cartes musique et appelant dans Réglages → Sur le tableau de bord.</string>
     <string name="about_data_reach_title">Ce qui échappe à REau</string>

@@ -288,7 +288,7 @@
     <string name="about_data_sensors_title">Sensor ponsel</string>
     <string name="about_data_sensors">Mode kunci membaca jarak dekat dan cahaya hanya di ponsel; tidak ada yang keluar, dan log menyimpan nama, produsen, jenis, dan pembacaan tiap sensor (dekat/jauh, cahaya), tidak pernah posisi atau hal yang mengidentifikasi Anda.</string>
     <string name="about_data_kept_title">Yang diingat REau tentang dasbor</string>
-    <string name="about_data_kept">Nama dan kata sandi Wi-Fi dasbor serta yang dilaporkannya, terenkripsi; posisi yang dibulatkan, cuaca terakhir, dan perjalanan Anda, jika direkam, tidak terenkripsi; semuanya di folder aplikasi.</string>
+    <string name="about_data_kept">Nama, kata sandi, dan kode alamat Wi-Fi dasbor serta yang dilaporkannya, terenkripsi; posisi yang dibulatkan, cuaca terakhir, dan perjalanan Anda, jika direkam, tidak terenkripsi; semuanya di folder aplikasi.</string>
     <string name="about_data_control_title">Yang Anda kendalikan</string>
     <string name="about_data_control">Matikan log serta hapus log dan rekaman di Setelan → Debug, dan matikan kartu musik dan penelepon di Setelan → Di dasbor.</string>
     <string name="about_data_reach_title">Yang di luar jangkauan REau</string>

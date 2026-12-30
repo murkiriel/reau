@@ -296,7 +296,7 @@
     <string name="about_data_sensors_title">Sensores do celular</string>
     <string name="about_data_sensors">O modo de bloqueio lê proximidade e luz só no celular; nada sai dele, e o registro guarda nome, fabricante, tipo e leituras dos sensores, sem posição nem nada que identifique você.</string>
     <string name="about_data_kept_title">O que o REau lembra do painel</string>
-    <string name="about_data_kept">Nome e senha do Wi-Fi do painel e o que ele informou, cifrados; a posição arredondada, o último clima e os trajetos, se gravados, sem cifra; tudo na pasta do app.</string>
+    <string name="about_data_kept">Nome, senha e código de endereço do Wi-Fi do painel e o que informou, cifrados; a posição arredondada, o último clima e os trajetos, se gravados, sem cifra; tudo na pasta do app.</string>
     <string name="about_data_control_title">O que você controla</string>
     <string name="about_data_control">Em Ajustes → Depuração você desliga o registro e apaga registros e gravações, e em Ajustes → No Dash desliga os cartões de música e de quem liga.</string>
     <string name="about_data_reach_title">O que fica fora do alcance do REau</string>

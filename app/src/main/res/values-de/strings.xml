@@ -290,7 +290,7 @@
     <string name="about_data_sensors_title">Die Sensoren des Handys</string>
     <string name="about_data_sensors">Der Sperrmodus liest Nähe und Licht nur auf dem Handy; nichts verlässt es, und das Protokoll behält Name, Hersteller, Typ und Messwerte jedes Sensors (nah/fern, Licht), nie eine Position oder etwas, das dich identifiziert.</string>
     <string name="about_data_kept_title">Was REau sich über das Dashboard merkt</string>
-    <string name="about_data_kept">WLAN-Name und Passwort des Dashboards und was es gemeldet hat, verschlüsselt; die gerundete Position, das letzte Wetter und deine Fahrten, falls aufgezeichnet, unverschlüsselt; alles im Ordner der App.</string>
+    <string name="about_data_kept">WLAN-Name, Passwort und Adresscode des Dashboards und was es gemeldet hat, verschlüsselt; die gerundete Position, das letzte Wetter und deine Fahrten, falls aufgezeichnet, unverschlüsselt; alles im Ordner der App.</string>
     <string name="about_data_control_title">Was du steuerst</string>
     <string name="about_data_control">Schalte das Protokoll aus und lösche Protokolle und Aufnahmen unter Einstellungen → Debug, und schalte die Musik- und Anruferkarten unter Einstellungen → Auf dem Dashboard aus.</string>
     <string name="about_data_reach_title">Was außerhalb von REau liegt</string>

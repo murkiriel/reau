@@ -292,7 +292,7 @@
     <string name="about_data_sensors_title">I sensori del telefono</string>
     <string name="about_data_sensors">La modalità blocco legge prossimità e luce solo sul telefono; nulla ne esce, e il registro conserva nome, produttore, tipo e letture di ogni sensore (vicino/lontano, luce), mai una posizione né ciò che ti identifica.</string>
     <string name="about_data_kept_title">Cosa ricorda REau del cruscotto</string>
-    <string name="about_data_kept">Il nome e la password del Wi-Fi del cruscotto e ciò che ha comunicato, cifrati; la posizione arrotondata, l\'ultimo meteo e i tragitti, se registrati, non cifrati; tutto nella cartella dell\'app.</string>
+    <string name="about_data_kept">Nome, password e codice dell\'indirizzo del Wi-Fi del cruscotto e ciò che ha comunicato, cifrati; la posizione arrotondata, l\'ultimo meteo e i tragitti, se registrati, non cifrati; tutto nella cartella dell\'app.</string>
     <string name="about_data_control_title">Cosa controlli tu</string>
     <string name="about_data_control">Spegni il registro ed elimina registri e registrazioni in Impostazioni → Debug, e spegni le schede di musica e chiamante in Impostazioni → Sul cruscotto.</string>
     <string name="about_data_reach_title">Cosa è fuori dalla portata di REau</string>
