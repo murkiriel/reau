@@ -87,13 +87,16 @@ class AccessPointPinTest {
     }
 
     @Test
-    fun `where an address has worked, the name alone waits for four requests with a scan that says nothing`() {
-        connectedAndLost()
+    fun `where an address has worked, the name alone waits for about three minutes of requests with a scan that says nothing`() {
         val blind = facts(seen = emptyArray(), present = null)
-        repeat(AccessPointPin.PATIENT_MISSES) { assertEquals(DASH, choose(blind)) }
-        assertEquals("the scan has the dash: the address is right", DASH, pin.next(byName = false, facts()))
-        assertNull(choose(blind))
-        assertEquals(DASH, choose(blind))
+        for ((sdk, requests) in listOf(29 to 4, 30 to 12, 32 to 12)) {
+            pin = AccessPointPin(sdk, approvals)
+            connectedAndLost()
+            repeat(requests) { assertEquals("request $it on API $sdk", DASH, choose(blind)) }
+            assertEquals("the scan has the dash: the address is right", DASH, pin.next(byName = false, facts()))
+            assertNull(choose(blind))
+            assertEquals(DASH, choose(blind))
+        }
     }
 
     @Test

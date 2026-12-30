@@ -121,8 +121,10 @@ class DashWindowIsWiredTest {
             "if (!byTheWindow) noteFailedTry()", "lookInThePause()", "scheduleReconnect()",
         )
         wifi.between("private fun noteWindowEnd(", "private fun windowEnd(").inOrder(
-            "val waited = windowWaits()", "if (waited && (scan.newestSightingUs(pendingSsid, pendingPrefix) ?: 0L) > requestBegunAt * MICROS_PER_MILLI) pin.needsTap = pin.out",
-            "!pin.outSilent && !requestFirstApproval && wifi.isWifiEnabled", "gate.ended(end)", "return waited || end != null",
+            "val waited = windowWaits()",
+            "val dashInIt = waited && (scan.newestSightingUs(pendingSsid, pendingPrefix) ?: 0L) > requestBegunAt * MICROS_PER_MILLI",
+            "if (dashInIt) pin.needsTap = pin.out",
+            "!pin.outSilent && !requestFirstApproval && wifi.isWifiEnabled", "gate.ended(end, dashInIt)", "return waited || end != null",
         )
         wifi.between("private fun windowEnd(", "private fun firstApprovalDue").has(
             "tookMs, requestWaitMs,", "tappable = requestTappable && screenUsable()", "surelyShown = windowShown()",

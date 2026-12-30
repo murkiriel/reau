@@ -58,7 +58,7 @@ internal data class AskFacts(
  *
  * A request by the name alone always needs the rider's tap on these versions, so it is only the way out of an address that is wrong, or of a phone
  * that takes none, with the rider able to tap: after [MAX_MISSES] requests in a row that named one and ended with no join begun or, where naming has
- * worked, after [PATIENT_MISSES] and only if the scan says nothing. A dash known to be away explains such an end, which then counts for nothing.
+ * worked, after [patience] of them and only if the scan says nothing. A dash known to be away explains such an end, which then counts for nothing.
  */
 internal class AccessPointPin(private val sdk: Int, private val approvals: ApprovedAddresses = ApprovedAddresses.shared) {
     // The requests in a row that named an address and ended with no join begun, and whether the last one is still to be counted.
@@ -90,7 +90,7 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
     @Synchronized
     fun next(byName: Boolean, facts: AskFacts): String? {
         val inARow = missesNow(facts)
-        val wrongOne = if (approvals.namingWorks) facts.present == null && inARow >= PATIENT_MISSES else inARow >= MAX_MISSES
+        val wrongOne = if (approvals.namingWorks) facts.present == null && inARow >= patience(sdk) else inARow >= MAX_MISSES
         return if (byName || (facts.windowOk && wrongOne)) null else lastKnown(facts)
     }
 
@@ -175,6 +175,11 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
 
     companion object {
         const val MAX_MISSES = 2
-        const val PATIENT_MISSES = 4
+
+        /**
+         * About three minutes of requests: 14 s apart on Android 11 and 12, most of a minute on Android 10 ([WindowGate]). With no scan to tell, most such
+         * ends are a dash that is off, and a request by the name alone takes the turn of those that need no tap.
+         */
+        fun patience(sdk: Int): Int = if (sdk == DashWindow.ALWAYS_SHOWN_SDK) 4 else 12
     }
 }

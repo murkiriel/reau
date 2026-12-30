@@ -28,7 +28,7 @@ class IgnitionCycleTest {
         private val elsewhere: Boolean = false,
         /** The phone joins the dash by itself after any scan that shows it, as a saved network. */
         private val joinsByItself: Boolean = false,
-        /** The rider taps Connect this long after the window shows the dash; null: never. */
+        /** The rider taps Connect this long after the window shows the dash, which it does only at the address asked for, if one was; null: never. */
         private val tapMs: Long? = null,
     ) {
         private var now = 0L
@@ -119,7 +119,7 @@ class IgnitionCycleTest {
             if (age % (10_000 + SCAN_MS) != SCAN_MS) return
             scanned()
             if (listed == DASH && pin.out == DASH) joinAt = now + JOIN_MS
-            else if (listed != null && inUse(now)) joinAt = tapMs?.let { now + it + JOIN_MS }
+            else if (listed != null && inUse(now) && (pin.out == null || pin.out == listed)) joinAt = tapMs?.let { now + it + JOIN_MS }
         }
 
         private fun shown() = sdk == DashWindow.ALWAYS_SHOWN_SDK || pin.out == null || listAt > since
@@ -128,8 +128,9 @@ class IgnitionCycleTest {
 
         private fun end() {
             out = false
-            if (windowWaits() && location && listed != null && listAt > since) pin.needsTap = pin.out
-            if (!pin.outSilent) DashWindow.end(now - since, timeout, true, 0L, inUse(since) && inUse(now), shown())?.let(gate::ended)
+            val dashInIt = windowWaits() && location && listed != null && listAt > since
+            if (dashInIt) pin.needsTap = pin.out
+            if (!pin.outSilent) DashWindow.end(now - since, timeout, true, 0L, inUse(since) && inUse(now), shown())?.let { gate.ended(it, dashInIt) }
             due = now + ReconnectPace.pauseMs(now)
             joinAt = null // a join, or a tap, that comes too late goes with its request
             endedAt = now
@@ -267,10 +268,18 @@ class IgnitionCycleTest {
     @Test
     fun `with the location off, where no scan says anything, the dash is asked for all the same`() {
         assertEquals(11.5 to 42.5, worst { Ride(30, it, pocket, location = false) })
-        assertEquals(77.0 to 108.0, worst { Ride(30, it, location = false) })
+        assertEquals(11.5 to 55.5, worst { Ride(30, it, location = false) })
         assertEquals(24.0 to 55.0, worst { Ride(29, it, pocket, location = false) })
-        assertEquals(80.0 to 170.5, worst { Ride(29, it, location = false) })
-        assertTrue("the window is there a third of the time at most", tenMinutes { Ride(29, it, location = false) }.emptyMs <= 210_000L)
+        assertEquals(54.0 to 124.5, worst { Ride(29, it, location = false) })
+        assertEquals(40.0 to 55.0, worst { Ride(29, it, location = false, joinsByItself = true) })
+        assertEquals(46.0 to 51.0, worst { Ride(30, it, location = false, known = false, joinsByItself = true) })
+        assertTrue("the window is there two fifths of the time at most", tenMinutes { Ride(29, it, location = false) }.emptyMs <= 240_000L)
+        assertEquals(30_000L, tenMinutes { Ride(30, it, location = false) }.emptyMs)
+    }
+
+    @Test
+    fun `with the location off a dash at another address is asked for by its name within some three minutes, for the rider to tap`() {
+        for (sdk in listOf(29, 30)) assertTrue(Ride(sdk, 20_000L, backAt = OTHER, location = false, tapMs = 5_000L).wait()!! < 200_000L)
     }
 
     @Test

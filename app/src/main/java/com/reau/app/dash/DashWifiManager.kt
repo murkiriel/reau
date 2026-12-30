@@ -872,11 +872,12 @@ class DashWifiManager(
         if (!windowRules) return false
         val waited = windowWaits()
         // In the scans of its own window and not joined: Android does not let REau in at that address, and the next request waits longer for the rider.
-        if (waited && (scan.newestSightingUs(pendingSsid, pendingPrefix) ?: 0L) > requestBegunAt * MICROS_PER_MILLI) pin.needsTap = pin.out
+        val dashInIt = waited && (scan.newestSightingUs(pendingSsid, pendingPrefix) ?: 0L) > requestBegunAt * MICROS_PER_MILLI
+        if (dashInIt) pin.needsTap = pin.out
         windowUp.tell(false)
         val mayTell = !pin.outSilent && !requestFirstApproval && wifi.isWifiEnabled
         val end = if (mayTell) windowEnd(tookMs) else null
-        if (end != null) com.reau.app.data.RideDiagnostics.log("wifi", DashWindowLines.ended(requests, end, tookMs, gate.ended(end)))
+        if (end != null) com.reau.app.data.RideDiagnostics.log("wifi", DashWindowLines.ended(requests, end, tookMs, gate.ended(end, dashInIt)))
         return waited || end != null
     }
 

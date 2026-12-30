@@ -104,7 +104,7 @@ class DashWindowTest {
     @Test
     fun `a closed window is respected for a minute, however many times, while the screen could show it again`() {
         repeat(4) {
-            assertEquals(60_000L, gate.ended(WindowEnd.DISMISSED))
+            assertEquals(60_000L, gate.ended(WindowEnd.DISMISSED, dashInIt = true))
             clock += 59_999
             assertEquals(WindowHold.CANCELLED, gate.holds(true, tappable = true))
             assertEquals(WindowHold.CANCELLED, gate.holds(null, tappable = true))
@@ -118,9 +118,9 @@ class DashWindowTest {
     }
 
     @Test
-    fun `an unanswered window is spaced, half a minute and then one`() {
-        for (wait in listOf(30_000L, 60_000L, 60_000L)) {
-            assertEquals(wait, gate.ended(WindowEnd.UNANSWERED))
+    fun `an unanswered window is spaced, half a minute and then one if the dash is in it`() {
+        for ((wait, dashInIt) in listOf(30_000L to true, 60_000L to true, 30_000L to false, 30_000L to false, 60_000L to true)) {
+            assertEquals(wait, gate.ended(WindowEnd.UNANSWERED, dashInIt))
             assertTrue(gate.unanswered())
             assertEquals(WindowHold.UNANSWERED, gate.holds(true, tappable = true))
             clock += wait
@@ -130,12 +130,11 @@ class DashWindowTest {
 
     @Test
     fun `the dash leaving the scan ends the wait and starts the count over`() {
-        gate.ended(WindowEnd.UNANSWERED)
-        gate.ended(WindowEnd.UNANSWERED)
+        repeat(2) { gate.ended(WindowEnd.UNANSWERED, dashInIt = true) }
         assertEquals(WindowHold.DASH_AWAY, gate.holds(false, tappable = true))
         assertNull(gate.holds(true, tappable = true))
         assertFalse(gate.unanswered())
-        assertEquals(30_000L, gate.ended(WindowEnd.UNANSWERED))
+        assertEquals(30_000L, gate.ended(WindowEnd.UNANSWERED, dashInIt = true))
         gate.reset()
         assertNull(gate.holds(true, tappable = true))
     }
@@ -225,7 +224,7 @@ class DashWindowTest {
         scanning = true
         assertNull(turn.hold(facts(null), reconnection = false))
         assertEquals(WindowHold.DASH_AWAY, turn.hold(facts(false), reconnection = false))
-        gate.ended(WindowEnd.DISMISSED)
+        gate.ended(WindowEnd.DISMISSED, dashInIt = true)
         assertEquals(WindowHold.CANCELLED, turn.hold(facts(true), reconnection = false))
     }
 
@@ -262,14 +261,18 @@ class DashWindowTest {
     }
 
     @Test
-    fun `two minutes when only the rider's tap is missing, 30 s for a window that may be empty, the usual when none comes`() {
+    fun `two minutes when only the rider's tap is missing, less for a window that may be empty, the usual when none comes`() {
         fun wait(sdk: Int, facts: AskFacts, usualMs: Int = 10_000) = turn(sdk).run {
             goes(facts, byName = false)
             waitMs(usualMs)
         }
         assertEquals(120_000, wait(30, facts(true)))
         assertEquals(120_000, wait(29, facts(true), usualMs = 30_000))
-        assertEquals("the dash is not known to be there", 30_000, wait(30, facts(null)))
+        for (sdk in listOf(29, 30)) {
+            assertEquals("the dash is not known to be there", 20_000, wait(sdk, facts(null)))
+            assertEquals("nor its address: the tap is needed", 30_000, wait(sdk, facts(null, address = null)))
+            assertEquals("a first connection waits its own 30 s", 30_000, wait(sdk, facts(null), usualMs = 30_000))
+        }
         assertEquals("nobody sees the window", 10_000, wait(30, facts(true, tappable = false)))
         assertEquals("Android 10 has to scan before it joins", 30_000, wait(29, facts(true, tappable = false)))
         approvals.add(DASH, named = true)
@@ -284,7 +287,7 @@ class DashWindowTest {
         pin.needsTap = DASH
         turn.goes(facts(true, tappable = false), byName = false)
         assertEquals("the rider finds it at the unlock", 120_000, turn.waitMs(10_000))
-        gate.ended(WindowEnd.UNANSWERED)
+        gate.ended(WindowEnd.UNANSWERED, dashInIt = true)
         assertEquals(10_000, turn.waitMs(10_000))
         turn.goes(facts(true), byName = false)
         assertEquals(30_000, turn.waitMs(10_000))

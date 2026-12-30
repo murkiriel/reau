@@ -44,6 +44,12 @@ internal object DashWindow {
     /** How long a scan asked for may take to bring its list. */
     const val SCAN_WAIT_MS = 10_000L
 
+    /**
+     * How long a request that names an address waits in hand with a list that says nothing (the location is off): time for one scan of Android's and the
+     * join. The window may well be empty, and the next request, which may need no tap, is only [WindowGate.AFTER_SILENCE_MS] away.
+     */
+    const val BLIND_WAIT_MS = 20_000
+
     /** How long into a request with no join begun the rider is told to look for Android's window. */
     const val NOTICE_AFTER_MS = 3_000L
 
@@ -126,10 +132,18 @@ internal class WindowGate(private val nowMs: () -> Long) {
     private var why = WindowHold.CANCELLED
     private var awaySince: Long? = null
 
-    /** The wait that a request ending in [end] starts, in ms. */
+    /**
+     * The wait that a request ending in [end] starts, in ms. Windows left unanswered are spaced further only with the dash in them ([dashInIt]): with no
+     * sign of the dash the next request may yet join it with no tap.
+     */
     @Synchronized
-    fun ended(end: WindowEnd): Long {
-        val wait = if (end == WindowEnd.DISMISSED) AFTER_CANCEL_MS else AFTER_SILENCE_MS[minOf(ignored++, AFTER_SILENCE_MS.lastIndex)]
+    fun ended(end: WindowEnd, dashInIt: Boolean): Long {
+        val wait = when {
+            end == WindowEnd.DISMISSED -> AFTER_CANCEL_MS
+            dashInIt && ignored > 0 -> AFTER_MORE_SILENCE_MS
+            else -> AFTER_SILENCE_MS
+        }
+        if (end == WindowEnd.UNANSWERED) ignored++
         why = if (end == WindowEnd.DISMISSED) WindowHold.CANCELLED else WindowHold.UNANSWERED
         until = nowMs() + wait
         return wait
@@ -172,7 +186,8 @@ internal class WindowGate(private val nowMs: () -> Long) {
 
     companion object {
         const val AFTER_CANCEL_MS = 60_000L
-        val AFTER_SILENCE_MS = listOf(30_000L, 60_000L)
+        const val AFTER_SILENCE_MS = 30_000L
+        const val AFTER_MORE_SILENCE_MS = 60_000L
     }
 }
 
@@ -229,15 +244,18 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
      * How long that request is given, [usualMs] when no window comes of it. One whose window the rider may see, or that has to scan before it joins
      * (Android 10), gets at least a first connection's wait: 10 s close it under the finger. With the dash there and only the tap missing it gets a first
      * approval's, since a window that ends before the rider came leaves Android's word that the app gave up, and that hides every other until it is
-     * tapped away. Which is why, once one was left unanswered, the next are short: the one after that tap then comes soon.
+     * tapped away. Which is why, once one was left unanswered, the next are short: the one after that tap then comes soon. An address asked for with no
+     * scan to say whether the dash is there gets [DashWindow.BLIND_WAIT_MS].
      */
     @Synchronized
     fun waitMs(usualMs: Int): Int {
         val tappable = asked?.tappable == true
-        val onlyTheTap = pin.outNeedsTap || (tappable && asked?.present == true)
+        val present = asked?.present
+        val onlyTheTap = pin.outNeedsTap || (tappable && present == true)
         return when {
             pin.outSilent -> usualMs
             onlyTheTap && !gate.unanswered() -> DashJoin.FIRST_APPROVAL_TIMEOUT_MS
+            tappable && present == null && pin.out != null -> maxOf(usualMs, DashWindow.BLIND_WAIT_MS)
             tappable || pin.outScans -> maxOf(usualMs, JoinRules.CONNECT_TIMEOUT)
             else -> usualMs
         }
