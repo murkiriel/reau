@@ -13247,6 +13247,8 @@ MUTATIONS += [
      'onLeft = { sayAfterLeaving(context, R.string.trips_copy_left) }', 'onLeft = {}', ['TripsScreenIsWiredTest']),
     ('leva10: o número largo demais volta a ser escrito inteiro por cima do vizinho', MAIN + "ui/TripCard.kt",
      'if (by < 1) brush.smaller', 'if (by < 0) brush.smaller', ['TripCardTest']),
+    ('leva10: dois tempos longos quase se encostam na imagem do trajeto', MAIN + "ui/TripCard.kt",
+     "room - GAP / 2)\n                for", "room - GAP / 4)\n                for", ["TripCardTest"]),
     ('leva10: todo número sai com letra menor', MAIN + "ui/TripCard.kt",
      'if (by < 1) brush.smaller', 'if (by < 100) brush.smaller', ['TripCardTest']),
     ('leva10: a regra das portas não pega a trava', SHARED + "dash/PhonePorts.kt",

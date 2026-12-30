@@ -87,7 +87,7 @@ class TripCardTest {
 
     @Test
     fun `a time of 10 hours or more is whole in the 10 languages, in smaller letters only when its column is too narrow`() {
-        val column = (TripCard.WIDE - 2 * 72) / 3 - 10
+        val column = (TripCard.WIDE - 2 * 72) / 3 - 20
         var smaller = 0
         for (folder in listOf("values", "values-de", "values-es", "values-fr", "values-hi", "values-in", "values-it", "values-ko", "values-pt", "values-th")) {
             val strings = File("src/main/res/$folder/strings.xml").readText()

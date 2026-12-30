@@ -130,7 +130,7 @@ internal class TripCard(
             val high = names.maxOf { it.size } * TripType.LABEL.size * LINE
             for ((column, figure) in row.withIndex()) {
                 val x = MARGIN + column * room
-                number(brush, figure.first, x, y - high - GAP / 4, room - GAP / 4)
+                number(brush, figure.first, x, y - high - GAP / 4, room - GAP / 2)
                 for ((i, line) in names[column].withIndex()) brush.text(line, x, y - high + (i + 1) * TripType.LABEL.size * LINE - GAP / 4, TripType.LABEL)
             }
             y -= high + TripType.NUMBER.size * LINE + GAP
