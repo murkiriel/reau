@@ -22728,6 +22728,7 @@ MUTATIONS += [
 
 # 28 and 29/12/2026: the dash's Wi-Fi on Android 10 to 12, where every request that does not name an approved access point opens Android's window.
 _W060P, _W060R, _W060M, _W060C = ['AccessPointPinTest'], ['DashWindowTest'], ['DashWindowIsWiredTest'], ['DashWindowIsWiredTest', 'AssociationHoldIsWiredTest']
+_W060B = ['DashWifiManagerOnAPhoneTest']
 MUTATIONS += [
     # o endereço que o pedido leva
     ('wifi060: um pedido só pelo nome vale como prova de que o endereço funciona', MAIN + "dash/AccessPointPin.kt",
@@ -22875,7 +22876,7 @@ MUTATIONS += [
      'val untouched = byAddress && beganAfterMs', 'val untouched = beganAfterMs', _W060R),
     # Android 13 ou mais novo como na 0.5.0
     ('wifi060: o Android 13 é segurado', MAIN + "dash/DashWifiManager.kt",
-     'if (!windowRules || asksFreely()) return false', 'if (asksFreely()) return false', _W060M),
+     'if (!windowRules || asksFreely()) return false', 'if (asksFreely()) return false', _W060B),
     ('wifi060: o Android 13 leva endereço', MAIN + "dash/DashWifiManager.kt",
      'if (windowRules) chooseAddress() else null', 'chooseAddress()', _W060M),
     ('wifi060: o Android 13 tem o prazo da janela', MAIN + "dash/DashWifiManager.kt",
@@ -22890,7 +22891,7 @@ MUTATIONS += [
      '        if (!windowRules) return\n        val since = pausedAt', '        val since = pausedAt', _W060M),
     # o gerente: segurar, pedir e julgar
     ('wifi060: a primeira aprovação é segurada', MAIN + "dash/DashWifiManager.kt",
-     'if (!windowRules || asksFreely()) return false', 'if (!windowRules) return false', _W060M),
+     'if (!windowRules || asksFreely()) return false', 'if (!windowRules) return false', _W060B),
     ('wifi060: a rede que o celular já tem é segurada', MAIN + "dash/DashWifiManager.kt",
      'val why = if (findAlreadyConnectedDashNetwork() == null) windowHold() else null', 'val why = windowHold()', _W060M),
     ('wifi060: o pedido fica segurado com o Wi-Fi do celular desligado', MAIN + "dash/DashWifiManager.kt",
@@ -22960,7 +22961,7 @@ MUTATIONS += [
     ('wifi060: varredura parada: a que o Android recusou conta como pedida', MAIN + "dash/DashScan.kt",
      'sinceMs, scanAskedMs.takeIf { scanTaken })', 'sinceMs, scanAskedMs)', _W060M),
     ('wifi060: a rede que o celular abriu sob a janela não é tomada', MAIN + "dash/DashWifiManager.kt",
-     '        joinedByItself(joined) -> DashWindowLines', '        requests < 0 && joinedByItself(joined) -> DashWindowLines', _W060M),
+     '        joinedByItself(joined) -> DashWindowLines', '        requests < 0 && joinedByItself(joined) -> DashWindowLines', _W060B),
     ('wifi060: a rede que o celular abriu fica sem vigia no Android 10 e 11', MAIN + "dash/DashWifiManager.kt",
      'return@launch takeWhatNobodyAnswered(request)', 'return@launch', _W060M),
     ('wifi060: a rede que respondeu ao pedido é tomada de novo', MAIN + "dash/DashWifiManager.kt",
@@ -23087,9 +23088,9 @@ MUTATIONS += [
     ('wifi060: janela velha: a primeira conexão acaba com o painel ali e a tela travada', MAIN + "dash/DashWifiManager.kt",
      ' || heldFor == WindowHold.LOCKED', '', _W060M),
     ('wifi060: janela velha: a tela travada não manda tocar em Conectar', MAIN + "dash/DashWifiManager.kt",
-     'windowUp.tell(why == WindowHold.LOCKED && worthTelling())', 'windowUp.tell(false)', _W060M),
+     'windowUp.tell(why == WindowHold.LOCKED && worthTelling())', 'windowUp.tell(false)', _W060B),
     ('wifi060: janela velha: qualquer espera manda tocar em Conectar', MAIN + "dash/DashWifiManager.kt",
-     'windowUp.tell(why == WindowHold.LOCKED && worthTelling())', 'windowUp.tell(worthTelling())', _W060M),
+     'windowUp.tell(why == WindowHold.LOCKED && worthTelling())', 'windowUp.tell(worthTelling())', _W060B),
     ('wifi060: janela velha: a espera não vê o REau voltar à frente', MAIN + "dash/DashWifiManager.kt",
      '        if (gate.unanswered() && backInFront()) gate.gone()\n', '', _W060M),
     ('wifi060: janela velha: a volta do REau é contada do início do processo', MAIN + "dash/DashWifiManager.kt",
@@ -23178,9 +23179,9 @@ MUTATIONS += [
     ('wifi060: janela sem botão: a que o Android 10 fecha sozinho vale como tocada', MAIN + "dash/DashWifiManager.kt",
      '        pin.outScans && pin.approved(pin.out) -> false // Android 10 closes that one with nobody\'s help\n', '', _W060M),
     ('wifi060: janela sem botão: a volta do celular a outra rede vale como toque', MAIN + "dash/DashWifiManager.kt",
-     'gaveUp || joinsBegun() > 0L -> true', 'gaveUp || JoinTries.shared.totalStarted() != joinsAtRequest -> true', _W060M),
+     'gaveUp || joinsBegun() > 0L -> true', 'gaveUp || JoinTries.shared.totalStarted() != joinsAtRequest -> true', _W060B),
     ('wifi060: janela sem botão: sem ouvir as entradas ninguém tocou', MAIN + "dash/DashWifiManager.kt",
-     '        else -> if (joinsHeard() && androidLooks()) false else null\n', '        else -> false\n', _W060M),
+     '        else -> if (joinsHeard() && androidLooks()) false else null\n', '        else -> false\n', _W060B),
     ('wifi060: janela sem botão: a do pedido que trouxe a rede não é julgada', MAIN + "dash/DashWifiManager.kt",
      '            windowOver()\n            tellTheDashIsUp(asked = true)\n', '            tellTheDashIsUp(asked = true)\n', _W060M),
     ('wifi060: janela sem botão: a do pedido que acabou não é julgada', MAIN + "dash/DashWifiManager.kt",
@@ -23276,7 +23277,7 @@ MUTATIONS += [
     ('wifi060: toque: o Desligar não o esquece', MAIN + "dash/AccessPointPin.kt",
      '        dashAway()\n        tapped = null\n        lastNamed = null\n', '        dashAway()\n        lastNamed = null\n', _W060P),
     ('wifi060: toque: o pedido que acaba na entrada não o anota', MAIN + "dash/DashWifiManager.kt",
-     '                noteTap()\n            }\n', '            }\n', _W060M),
+     '                noteTap()\n            }\n', '            }\n', _W060B),
     ('wifi060: toque: o pedido largado na entrada não o anota', MAIN + "dash/DashWifiManager.kt",
      '            noteTap()\n            windowOver()\n', '            windowOver()\n', _W060M),
     ('wifi060: toque: a entrada de antes do pedido vale como toque', MAIN + "dash/DashWifiManager.kt",
@@ -23330,7 +23331,7 @@ MUTATIONS += [
     ('wifi060: outra rede: a volta a ela solta o pedido em espera', MAIN + "dash/DashWifiManager.kt",
      'joinBegun = joinsBegun() != 0L', 'joinBegun = JoinTries.shared.totalStarted() > joinsAtRequest', _W060M),
     ('wifi060: outra rede: a volta a ela tira a janela da espera do toque', MAIN + "dash/DashWifiManager.kt",
-     'untapped = joinsHeard() && joinsBegun() == 0L', 'untapped = joinsHeard() && JoinTries.shared.totalStarted() == joinsAtRequest', _W060M),
+     'untapped = joinsHeard() && joinsBegun() == 0L', 'untapped = joinsHeard() && JoinTries.shared.totalStarted() == joinsAtRequest', _W060B),
     ('wifi060: outra rede: a volta a ela esconde como a janela acabou', MAIN + "dash/DashWifiManager.kt",
      'joinsBegun = joinsBegun(), tappable', 'joinsBegun = JoinTries.shared.totalStarted() - joinsAtRequest, tappable', _W060M),
 ]
@@ -23388,21 +23389,21 @@ MUTATIONS += [
     ('wifi060: aprovação perdida no bolso: a entrada que começou não desmente a janela', MAIN + "dash/DashWifiManager.kt",
      'windowCame = joinsHeard() && joinsBegun() == 0L && scan', 'windowCame = joinsHeard() && scan', _W060M),
     ('wifi060: aprovação perdida no bolso: o celular que não ouve entradas também tem a prova', MAIN + "dash/DashWifiManager.kt",
-     'windowCame = joinsHeard() && joinsBegun() == 0L && scan', 'windowCame = joinsBegun() == 0L && scan', _W060M),
+     'windowCame = joinsHeard() && joinsBegun() == 0L && scan', 'windowCame = joinsBegun() == 0L && scan', _W060B),
     ('wifi060: aprovação perdida no bolso: a lista de antes do pedido serve de prova', MAIN + "dash/DashWifiManager.kt",
-     'joinsBegun() == 0L && scan.cameByItself(requestBegunAt)', 'joinsBegun() == 0L && scan.cameByItself(0L)', _W060M),
+     'joinsBegun() == 0L && scan.cameByItself(requestBegunAt)', 'joinsBegun() == 0L && scan.cameByItself(0L)', _W060B),
 ]
 
 # 30/12/2026: the dash switched off under a window nobody tapped, whose request stayed out for the 10 minutes that a tap may take.
 MUTATIONS += [
     ('wifi060: janela sem a moto: a janela fica os 10 minutos', MAIN + "dash/DashWifiManager.kt",
-     '        !requestFirstApproval && windowIsUp() && turn.deserted(askFacts()) -> DashWindowLines.deserted(request)\n', '', _W060M),
+     '        !requestFirstApproval && windowIsUp() && turn.deserted(askFacts()) -> DashWindowLines.deserted(request)\n', '', _W060B),
     ('wifi060: janela sem a moto: o motivo é achado e a janela fica', MAIN + "dash/DashWifiManager.kt",
-     'if (inVain != null) {', 'if (inVain != null && requests < 0) {', _W060M),
+     'if (inVain != null) {', 'if (inVain != null && requests < 0) {', _W060B),
     ('wifi060: janela sem a moto: a primeira aprovação também é largada', MAIN + "dash/DashWifiManager.kt",
-     '        !requestFirstApproval && windowIsUp() && turn', '        windowIsUp() && turn', _W060M),
+     '        !requestFirstApproval && windowIsUp() && turn', '        windowIsUp() && turn', _W060B),
     ('wifi060: janela sem a moto: larga a janela que foi tocada', MAIN + "dash/DashWifiManager.kt",
-     '!requestFirstApproval && windowIsUp() && turn.deserted', '!requestFirstApproval && turn.deserted', _W060M),
+     '!requestFirstApproval && windowIsUp() && turn.deserted', '!requestFirstApproval && turn.deserted', _W060B),
     ('wifi060: janela sem a moto: o painel de volta não zera o minuto', MAIN + "dash/DashWindow.kt",
      'desertedSinceUs = if (facts.present == true) null else desertedSinceUs ?:', 'desertedSinceUs = desertedSinceUs ?:', _W060R),
     ('wifi060: janela sem a moto: a lista que não diz nada zera o minuto', MAIN + "dash/DashWindow.kt",
@@ -23434,17 +23435,17 @@ MUTATIONS += [
 # 30/12/2026: a tap on Connect for a dash that had just gone: Android tries that address for two minutes and looks no more, and nobody saw the dash at another.
 MUTATIONS += [
     ('wifi060: toque em quem sumiu: ninguém olha o ar', MAIN + "dash/DashWifiManager.kt",
-     '                lookUnderTheWindow()\n', '', _W060M),
+     '                lookUnderTheWindow()\n', '', _W060B),
     ('wifi060: toque em quem sumiu: olha com o celular travado', MAIN + "dash/DashWifiManager.kt",
-     'if (!windowIsUp() || !screenUsable()) return', 'if (!windowIsUp()) return', _W060M),
+     'if (!windowIsUp() || !screenUsable()) return', 'if (!windowIsUp()) return', _W060B),
     ('wifi060: toque em quem sumiu: olha com a entrada do piloto em curso', MAIN + "dash/DashWifiManager.kt",
-     'if (!windowIsUp() || !screenUsable()) return', 'if (!screenUsable()) return', _W060M),
+     'if (!windowIsUp() || !screenUsable()) return', 'if (!screenUsable()) return', _W060B),
     ('wifi060: toque em quem sumiu: olha com o pedido novo, por cima da varredura do Android', MAIN + "dash/DashWifiManager.kt",
-     'if (old && !androidLooks()) scan', 'if (!androidLooks()) scan', _W060M),
+     'if (old && !androidLooks()) scan', 'if (!androidLooks()) scan', _W060B),
     ('wifi060: toque em quem sumiu: olha junto com o Android', MAIN + "dash/DashWifiManager.kt",
-     'if (old && !androidLooks()) scan', 'if (old) scan', _W060M),
+     'if (old && !androidLooks()) scan', 'if (old) scan', _W060B),
     ('wifi060: toque em quem sumiu: conta como não dado', MAIN + "dash/DashWifiManager.kt",
-     'if (joinsHeard() && androidLooks()) false else null', 'if (joinsHeard()) false else null', _W060M),
+     'if (joinsHeard() && androidLooks()) false else null', 'if (joinsHeard()) false else null', _W060B),
     ('wifi060: toque em quem sumiu: a pausa entre as varreduras do Android conta como toque', MAIN + "dash/DashWindow.kt",
      'const val SCANS_STOP_MS = 25_000L', 'const val SCANS_STOP_MS = 15_000L', _W060R),
     ('wifi060: toque em quem sumiu: o REau só olha quando o Android já desistiu', MAIN + "dash/DashWindow.kt",
@@ -23485,37 +23486,37 @@ MUTATIONS += [
     ('wifi060: primeira ligação travada: a religação que falha também vigia a pausa', MAIN + "service/DashLinkUp.kt",
      'if (leftToTheRider && outcome?.status == WifiConnStatus.ERROR)', 'if (outcome?.status == WifiConnStatus.ERROR)', ['WifiDashLinkUpPauseWatchTest']),
     ('wifi060: primeira ligação travada: cada volta da projeção pede do zero', MAIN + "dash/DashWifiManager.kt",
-     'wantConnected, everConnected || heldAtFirst, _state', 'wantConnected, everConnected, _state', _W060M),
+     'wantConnected, everConnected || heldAtFirst, _state', 'wantConnected, everConnected, _state', _W060B),
     ('wifi060: primeira ligação travada: ninguém é avisado de que a espera é longa', MAIN + "dash/DashWifiManager.kt",
-     '            untilUnlocked = untilUnlocked,\n', '', _W060M),
+     '            untilUnlocked = untilUnlocked,\n', '', _W060B),
     ('wifi060: primeira ligação travada: a trava que vem depois da varredura não é dita', MAIN + "dash/DashWifiManager.kt",
-     'isHeld(windowHold()) && waitsHere() && !lockedAtFirst()', 'isHeld(windowHold()) && waitsHere()', _W060M),
+     'isHeld(windowHold()) && waitsHere() && !lockedAtFirst()', 'isHeld(windowHold()) && waitsHere()', _W060B),
     ('wifi060: primeira ligação travada: a tentativa nova herda a espera da outra', MAIN + "dash/DashWifiManager.kt",
-     '        heldAtFirst      = false\n', '', _W060M),
+     '        heldAtFirst      = false\n', '', _W060B),
     ('wifi060: primeira ligação travada: com o Wi-Fi desligado segue em curso', MAIN + "dash/DashWifiManager.kt",
-     '        everConnected = false\n        heldAtFirst = false\n', '        everConnected = false\n', _W060M),
+     '        everConnected = false\n        heldAtFirst = false\n', '        everConnected = false\n', _W060B),
     ('wifi060: quem destravou: a projeção segue na pausa', MAIN + "dash/DashWifiManager.kt",
-     '        if (heldFor == WindowHold.LOCKED && facts.tappable) riderUnlocked()\n', '', _W060M),
+     '        if (heldFor == WindowHold.LOCKED && facts.tappable) riderUnlocked()\n', '', _W060B),
     ('wifi060: quem destravou: cada olhada recomeça o tempo do toque', MAIN + "dash/DashWifiManager.kt",
-     '        heldFor = null\n        unlockedAt', '        unlockedAt', _W060M),
+     '        heldFor = null\n        unlockedAt', '        unlockedAt', _W060B),
     ('wifi060: quem destravou: a projeção para com o dedo na janela', MAIN + "service/LiveSides.kt",
      'worthWaiting = { wifi.worthWaiting() }, ', '', _W060M),
     ('wifi060: quem destravou: um pedido qualquer prende a projeção para sempre', MAIN + "dash/DashWifiManager.kt",
-     '(heldAtFirst && !everConnected && networkCallback != null)', '(!everConnected && networkCallback != null)', _W060M),
+     '(heldAtFirst && !everConnected && networkCallback != null)', '(!everConnected && networkCallback != null)', _W060B),
 ]
 
 # 30/12/2026: a first approval, asked for whatever the screen, opened its window behind the lock and found Android's word that REau gave up at the unlock.
 MUTATIONS += [
     ('wifi060: primeira aprovação travada: a janela abre onde ninguém a vê', MAIN + "dash/DashWifiManager.kt",
-     ' && heldFor == null &&\n        (screenUsable() || gate.unanswered() || scan.presence(pendingSsid, pendingPrefix, lostAtUs) != true)', ' && heldFor == null', _W060M),
+     ' && heldFor == null &&\n        (screenUsable() || gate.unanswered() || scan.presence(pendingSsid, pendingPrefix, lostAtUs) != true)', ' && heldFor == null', _W060B),
     ('wifi060: primeira aprovação travada: sem o painel na lista também espera', MAIN + "dash/DashWifiManager.kt",
-     '(screenUsable() || gate.unanswered() || scan.presence(pendingSsid, pendingPrefix, lostAtUs) != true)', '(screenUsable() || gate.unanswered())', _W060M),
+     '(screenUsable() || gate.unanswered() || scan.presence(pendingSsid, pendingPrefix, lostAtUs) != true)', '(screenUsable() || gate.unanswered())', _W060B),
     ('wifi060: primeira aprovação travada: a janela que já está lá vira a palavra do Android', MAIN + "dash/DashWifiManager.kt",
-     '(screenUsable() || gate.unanswered() || scan.presence(', '(screenUsable() || scan.presence(', _W060M),
+     '(screenUsable() || gate.unanswered() || scan.presence(', '(screenUsable() || scan.presence(', _W060B),
     ('wifi060: primeira aprovação travada: a que já espera sai na olhada seguinte', MAIN + "dash/DashWifiManager.kt",
-     'asksFreely(): Boolean = firstApprovalDue() && heldFor == null &&', 'asksFreely(): Boolean = firstApprovalDue() &&', _W060M),
+     'asksFreely(): Boolean = firstApprovalDue() && heldFor == null &&', 'asksFreely(): Boolean = firstApprovalDue() &&', _W060B),
     ('wifi060: primeira aprovação travada: espera pelo endereço que o pedido não nomeia', MAIN + "dash/DashWifiManager.kt",
-     'turn.hold(facts, byName = pendingPrefix || firstApprovalDue(), ', 'turn.hold(facts, byName = pendingPrefix, ', _W060M),
+     'turn.hold(facts, byName = pendingPrefix || firstApprovalDue(), ', 'turn.hold(facts, byName = pendingPrefix, ', _W060B),
     ('wifi060: primeira aprovação travada: o Android Auto abre por cima da janela que vem', MAIN + "service/DashLinkUp.kt",
      '                windowLater = true\n                firstJoinListener?.invoke(false)\n            }\n            report(', '            }\n            report(', ['WifiDashLinkUpFirstJoinTest']),
 ]
@@ -23523,14 +23524,14 @@ MUTATIONS += [
 # 30/12/2026: with the phone's location off nothing tells a bike that was switched off, and the notice to tap Connect stayed until the projection stopped.
 MUTATIONS += [
     ('wifi060: aviso sem lista: fica enquanto o celular estiver travado', MAIN + "dash/DashWifiManager.kt",
-     'windowUp.tell(why == WindowHold.LOCKED && worthTelling())', 'windowUp.tell(why == WindowHold.LOCKED)', _W060M),
+     'windowUp.tell(why == WindowHold.LOCKED && worthTelling())', 'windowUp.tell(why == WindowHold.LOCKED)', _W060B),
     ('wifi060: aviso sem lista: fica enquanto a janela procura', MAIN + "dash/DashWifiManager.kt",
-     'private fun tapWaited(): Boolean = windowWaits() && worthTelling()', 'private fun tapWaited(): Boolean = windowWaits()', _W060M),
+     'private fun tapWaited(): Boolean = windowWaits() && worthTelling()', 'private fun tapWaited(): Boolean = windowWaits()', _W060B),
     ('wifi060: aviso sem lista: some também nos primeiros minutos', MAIN + "dash/DashWifiManager.kt",
-     '!scan.read().isNullOrEmpty() || absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY', '!scan.read().isNullOrEmpty()', _W060M),
+     '!scan.read().isNullOrEmpty() || absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY', '!scan.read().isNullOrEmpty()', _W060B),
     ('wifi060: aviso sem lista: com a lista também acaba nos primeiros minutos', MAIN + "dash/DashWifiManager.kt",
      '!scan.read().isNullOrEmpty() || absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY',
-     'absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY', _W060M),
+     'absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY', _W060B),
 ]
 
 # 30/12/2026: a first connection behind the lock with no Wi-Fi list, as that of a process the system started anew, was asked for only at the projection's next
@@ -23549,7 +23550,7 @@ MUTATIONS += [
     ('wifi060: primeira ligação travada sem lista: o pedido seguinte também procura', MAIN + "dash/DashWindow.kt",
      '        unseen = false\n    }\n', '    }\n', _W060R),
     ('wifi060: primeira ligação travada sem lista: o aviso fica até o fim', MAIN + "dash/DashWifiManager.kt",
-     '            absence.lost(MonotonicClock.nowMs())\n        }\n', '        }\n', _W060M),
+     '            absence.lost(MonotonicClock.nowMs())\n        }\n', '        }\n', _W060B),
 ]
 
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.
@@ -24226,7 +24227,7 @@ MUTATIONS += [
 # não diz nada e a ordem das duas notícias.
 MUTATIONS += [
     ('wifi060: a tela manda tocar na pausa, sem pedido nenhum', MAIN + "dash/DashWifiManager.kt",
-     'val waits = out() && tapWaited()', 'val waits = tapWaited()', _W060M),
+     'val waits = out() && tapWaited()', 'val waits = tapWaited()', _W060B),
     ('wifi060: o fim do pedido no meio do olhar deixa o aviso preso', MAIN + "dash/DashWifiManager.kt",
      '                if (waits && !out()) windowUp.tell(false)\n', '', _W060M),
     ('wifi060: a lista que não diz nada apaga as recusas do painel', MAIN + "dash/DashWifiManager.kt",
