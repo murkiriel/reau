@@ -11,6 +11,7 @@ On a real Wi-Fi link packets get lost, which a loopback test never sees, so this
 with a hole in it is marked damaged (the bench panel does not write it to the file nor answer it), a packet that comes late is dropped and
 the lost ones are counted.
 """
+import random
 import time
 
 import protocolo
@@ -28,6 +29,24 @@ TS_MOD = 1 << 32
 # Packets in a row from one other source id after which the stream is taken to have started again with it (a new encoder on the phone).
 SOURCE_SWITCH_AFTER = 5
 FAULTS_KEPT = 500
+
+
+class Loss:
+    """Video packets thrown away on purpose, to stand in for a bad Wi-Fi: each one with [percent] chances in 100, on its own (a real link loses them in bursts too)."""
+
+    def __init__(self, percent=0.0, rng=None):
+        if not 0 <= percent <= 100:
+            raise ValueError("the loss is a percentage, from 0 to 100")
+        self.percent = percent
+        self.dropped = 0
+        self._rng = rng or random.Random()
+
+    def drops(self):
+        """Whether the packet that has just arrived is thrown away."""
+        if self.percent and self._rng.random() * 100 < self.percent:
+            self.dropped += 1
+            return True
+        return False
 
 
 class Frame:

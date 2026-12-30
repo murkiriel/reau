@@ -385,6 +385,14 @@ def selftest(out_dir=None, verbose=False, stream=None):
 
 # ── the command line ─────────────────────────────────────────────────────────────────────────────────────────────────
 
+def _percent(text):
+    """"5" or "5%" as 5.0; argparse says why anything else is refused."""
+    value = float(text[:-1] if text.endswith("%") else text)
+    if not 0 <= value <= 100:
+        raise argparse.ArgumentTypeError("the loss is from 0 to 100")
+    return value
+
+
 def arguments(argv):
     parser = argparse.ArgumentParser(
         prog="painel_falso.py", description="A stand-in for the bike's dash on a computer: REau on a real phone connects and projects to it.",
@@ -402,6 +410,8 @@ def arguments(argv):
     parser.add_argument("--ssid", metavar="NAME", help="the access point's name: a session key sent with another name is rejected (default: any name is taken)")
     parser.add_argument("--age", type=int, default=30, metavar="SECONDS",
                         help="the dash's age when the tool starts; under %d it ignores greetings until it gets there (default 30)" % p.READY_COUNT)
+    parser.add_argument("--loss", type=_percent, default=0.0, metavar="N%",
+                        help="throw away this share of the video packets, each on its own, as a bad Wi-Fi does (default 0)")
     parser.add_argument("--ack", choices=painel.ACK_MODES, default="every", help="which frames get the dash's notice: every one, only keyframes, none (default every)")
     parser.add_argument("--reject-first-key", action="store_true", help="reject the first session key, accept the next ones")
     parser.add_argument("--ignore-greetings", type=int, default=0, metavar="N", help="ignore the first N greetings")
@@ -428,7 +438,7 @@ def main(argv=None):
     log = log_painel.Log(os.path.join(args.out, "painel-%s.log" % datetime.datetime.now().strftime("%Y%m%d-%H%M%S")), verbose=args.verbose)
     try:
         server = PanelServer(log, bind=args.bind, ctrl_port=args.ctrl_port, rtp_port=args.rtp_port, phone_port=args.phone_port,
-                             broadcast=args.broadcast, out_dir=args.out, view=args.ver, ssid=args.ssid, age=args.age, ack=args.ack,
+                             broadcast=args.broadcast, out_dir=args.out, view=args.ver, ssid=args.ssid, age=args.age, ack=args.ack, loss=args.loss,
                              reject_first_key=args.reject_first_key, ignore_greetings=args.ignore_greetings, show_text=args.show_text,
                              silence_s=args.silence, stats_every=args.stats)
     except OSError as e:

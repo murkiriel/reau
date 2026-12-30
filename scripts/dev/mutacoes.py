@@ -13239,6 +13239,10 @@ MUTATIONS += [
      'const val MAX_BYTES = com.reau.app.data.RecordingsSpace.CAP_BYTES', 'const val MAX_BYTES = 250L * 1024 * 1024', ['MarkFreezerTest']),
     ('leva10: as palavras dos números não são as de agora', MAIN + "video/StatsOverlay.kt",
      '        val words = words()\n', '        val words = StatsWords("painel", "padrão", "KB/quadro", "QC")\n', ['StatsFeedTest']),
+    ('leva10: o painel falso não joga pacote fora', "scripts/painel_falso/rtp.py",
+     'if self.percent and self._rng.random() * 100 < self.percent:', 'if False:', ["painel_falso/test_rtp.py"]),
+    ('leva10: o painel falso conta a perda e entrega o pacote', "scripts/painel_falso/painel.py",
+     'if self.silent or self.loss.drops():', 'if self.loss.drops() and self.silent:', ["painel_falso/test_painel.py"]),
 ]
 
 

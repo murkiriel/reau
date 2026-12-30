@@ -760,5 +760,18 @@ class CommandTest(unittest.TestCase):
         self.assertEqual([p.HEARTBEAT], [tlv.key for tlv in bench.answers()])
 
 
+class LossTest(unittest.TestCase):
+    def test_a_packet_thrown_away_never_reaches_the_video(self):
+        log = log_painel.Log(os.devnull, quiet=True)
+        self.addCleanup(log.close)
+        packets = rtp.Packetizer().packetize(bytes([0x65]) + bytes(100), 0)
+        for percent, frames in ((0, 1), (100, 0)):
+            panel = painel.FakePanel(log, lambda packet: True, key=KEY, loss=percent)
+            for packet in packets:
+                panel.on_rtp(packet, PHONE)
+            self.assertEqual(frames, panel.stats.frames, percent)
+            self.assertEqual(len(packets) - frames * len(packets), panel.loss.dropped, percent)
+
+
 if __name__ == "__main__":
     unittest.main()

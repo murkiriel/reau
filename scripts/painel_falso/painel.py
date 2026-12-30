@@ -100,10 +100,11 @@ class FakePanel:
     with `write(bytes)` and `close()` (and `path`, `bytes`) to keep the video in."""
 
     def __init__(self, log, send, key=None, ssid=None, age=30, ack="every", reject_first_key=False, ignore_greetings=0,
-                 show_text=False, silence_s=6.0, stats_every=5.0, clock=time.monotonic, open_video=None, keep_frames=False):
+                 show_text=False, silence_s=6.0, stats_every=5.0, clock=time.monotonic, open_video=None, keep_frames=False, loss=0.0, loss_rng=None):
         if ack not in ACK_MODES:
             raise ValueError("ack is one of %s" % ", ".join(ACK_MODES))
         self.log = log
+        self.loss = rtp.Loss(loss, loss_rng)
         self._send_packet = send
         self.key = key or cripto.generate_key()
         self.expected_ssid = ssid
@@ -167,6 +168,8 @@ class FakePanel:
         self.log.event("session", "session over: " + why)
         self.sink.restart()  # a frame left without its marker counts as damaged
         self.log.event("video", self.stats.total_line(self.sink))
+        if self.loss.dropped:
+            self.log.event("video", "%d packets thrown away on purpose so far (--loss %g%%)" % (self.loss.dropped, self.loss.percent))
         clock = self.stats.clock_line()
         if clock:
             if self.stats.clock_wrong:
@@ -339,7 +342,7 @@ class FakePanel:
 
     def on_rtp(self, data, source):
         """A video packet arrived from the address [source]."""
-        if self.silent:
+        if self.silent or self.loss.drops():
             return
         self.rtp_packets += 1
         if self.rtp_packets == 1:

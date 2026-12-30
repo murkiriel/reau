@@ -3,6 +3,7 @@
 Run from this folder:  python3 -B -m unittest discover -p "test_*.py"
 """
 import os
+import random
 import sys
 import unittest
 
@@ -326,6 +327,26 @@ class StatsTest(unittest.TestCase):
             stats.add(rtp.Frame(b"x", (0xFFFFFF00 + i * 22500) % rtp.TS_MOD, False, False, 1, i * 0.25))
         self.assertFalse(stats.clock_wrong)
         self.assertIn("10.00 s of timestamps", stats.clock_line())
+
+
+class LossOnPurposeTest(unittest.TestCase):
+    def test_with_no_loss_no_packet_is_thrown_away(self):
+        loss = rtp.Loss()
+        self.assertFalse(any(loss.drops() for _ in range(1000)))
+        self.assertEqual(0, loss.dropped)
+
+    def test_about_that_share_is_thrown_away_and_counted(self):
+        loss = rtp.Loss(10, random.Random(1))
+        dropped = sum(loss.drops() for _ in range(10_000))
+        self.assertTrue(900 < dropped < 1100, dropped)
+        self.assertEqual(dropped, loss.dropped)
+
+    def test_all_and_what_is_not_a_percentage(self):
+        loss = rtp.Loss(100)
+        self.assertTrue(all(loss.drops() for _ in range(100)))
+        for wrong in (-1, 101):
+            with self.assertRaises(ValueError):
+                rtp.Loss(wrong)
 
 
 if __name__ == "__main__":
