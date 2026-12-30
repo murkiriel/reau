@@ -37,7 +37,10 @@ import java.nio.FloatBuffer
 // One function per OpenGL step (EGL setup, program, input, the dash's output, the phone's preview, release): split
 // further, they would only pass the same EGL handles around.
 @Suppress("TooManyFunctions")
-internal class CompositorGl {
+internal class CompositorGl(
+    /** The shader that shrinks by average ([ReductionFilter.isAverage]), what the look reads with. A test hands the full filters' one, to compare the bytes of the two. */
+    private val boxSource: String = BOX_FRAGMENT_SOURCE,
+) {
 
     private var eglDisplay: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var eglContext: EGLContext = EGL14.EGL_NO_CONTEXT
@@ -59,10 +62,13 @@ internal class CompositorGl {
      * texture, and nothing here changes. With one, [ScaledPicture] draws every window, the picture for [look] taken to 800×480 by average first.
      */
     var content: CompositorMath.TexWindow? = null
-    private val scaled = ScaledPicture(::buildProgram)
+    private val scaled = ScaledPicture(::buildProgram, boxSource)
 
     // The variants of the reduction filter: one more program, built the first time one is asked for.
     private var filterProgram = 0
+
+    // The average alone ([boxSource]), a program of its own: inside the full filters' one a Moto G Play took up to 19 s to compile it (bench of 30/12/2026).
+    private var boxProgram = 0
     private var inputW = 1
     private var inputH = 1
 
@@ -665,7 +671,11 @@ internal class CompositorGl {
         content?.let { return scaled.draw(textureId, texMatrix, window, viewport, it, filter ?: reductionFilter) }
         GLES20.glViewport(viewport.x, viewport.y, viewport.w, viewport.h)
         val variant = (filter ?: reductionFilter).takeUnless { it.isCurrent }
-        val prog = if (variant != null) filterProgram() else program
+        val prog = when {
+            variant == null -> program
+            variant.isAverage -> boxProgram()
+            else -> filterProgram()
+        }
         GLES20.glUseProgram(prog)
         val position = GLES20.glGetAttribLocation(prog, "aPosition")
         val texCoord = GLES20.glGetAttribLocation(prog, "aTexCoord")
@@ -697,6 +707,11 @@ internal class CompositorGl {
 
         GLES20.glDisableVertexAttribArray(position)
         GLES20.glDisableVertexAttribArray(texCoord)
+    }
+
+    private fun boxProgram(): Int {
+        if (boxProgram == 0) boxProgram = buildProgram(VERTEX_SOURCE, boxSource)
+        return boxProgram
     }
 
     private fun filterProgram(): Int {
@@ -744,6 +759,42 @@ internal class CompositorGl {
                 float v = uWindow.y + aTexCoord.y * uWindow.w;
                 vTexCoord = (uTexMatrix * vec4(u, v, 0.0, 1.0)).xy;
                 vPicture = vec2(u, v); // where in Android Auto's picture, 0 to 1 inside it
+            }
+        """.trimIndent()
+
+        /**
+         * [FILTER_FRAGMENT_SOURCE] with only its average left ([ReductionFilter.Kernel.BOX], no sharpening): the same sixteen taps, the same precision and the same arithmetic, so the pixels
+         * come out the same ([com.reau.app.video.LookShaderTest] compares them on a phone). Nothing else goes in here: every branch is compiled into the first look.
+         */
+        val BOX_FRAGMENT_SOURCE = """
+            #extension GL_OES_EGL_image_external : require
+            #ifdef GL_FRAGMENT_PRECISION_HIGH
+            precision highp float;
+            #else
+            precision mediump float;
+            #endif
+            varying vec2 vTexCoord;
+            varying vec2 vPicture;
+            uniform samplerExternalOES sTexture;
+            uniform vec2 uDestStep;    // one destination pixel, in the picture's 0..1 coordinates
+
+            vec4 shrink(vec2 uv) {
+                vec4 sum = vec4(0.0);
+                for (int j = 0; j < 4; j++) {
+                    for (int i = 0; i < 4; i++) {
+                        sum += texture2D(sTexture, uv + (vec2(float(i), float(j)) * 0.25 - 0.375) * uDestStep);
+                    }
+                }
+                return sum / 16.0;
+            }
+
+            void main() {
+                if (vPicture.x < 0.0 || vPicture.x > 1.0 || vPicture.y < 0.0 || vPicture.y > 1.0) {
+                    gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+                    return;
+                }
+                vec4 c = shrink(vTexCoord);
+                gl_FragColor = vec4(clamp(c.rgb, 0.0, 1.0), 1.0);
             }
         """.trimIndent()
 

@@ -25,6 +25,9 @@ data class ReductionFilter(val kernel: Kernel, val sharpen: Float = 0f) {
     /** True for the filter that needs nothing but the plain program. */
     val isCurrent: Boolean get() = kernel == Kernel.BILINEAR && sharpen == 0f
 
+    /** The average of the area and nothing else, which has a shader of its own ([CompositorGl.BOX_FRAGMENT_SOURCE]). */
+    val isAverage: Boolean get() = kernel == Kernel.BOX && sharpen == 0f
+
     companion object {
         val CURRENT = ReductionFilter(Kernel.BILINEAR)
     }

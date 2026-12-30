@@ -23719,5 +23719,23 @@ MUTATIONS += [
      'switchedOff -> R.string.permission_optional', 'optional -> R.string.permission_optional', ['AppPermissionsPodTest']),
 ]
 
+# 30/12/2026: the look reads with a short shader of its own, so the first look after an install does not hold the dash's thread. Names start with "primeira:".
+_LSG = MAIN + "video/CompositorGl.kt"
+_LSS = MAIN + "video/ScaledPicture.kt"
+_LSF = MAIN + "video/ReductionFilter.kt"
+_LST = ["LookShaderSourceTest"]
+MUTATIONS += [
+    ("primeira: a olhada volta a compilar o shader dos quatro filtros", _LSG, "variant.isAverage -> boxProgram()", "variant.isAverage -> filterProgram()", _LST),
+    ("primeira: o shader curto é montado com o longo", _LSG, "buildProgram(VERTEX_SOURCE, boxSource)", "buildProgram(VERTEX_SOURCE, FILTER_FRAGMENT_SOURCE)", _LST),
+    ("primeira: o shader curto lê em outro lugar", _LSG,
+     "                        sum += texture2D(sTexture, uv + (vec2(float(i), float(j)) * 0.25 - 0.375) * uDestStep);\n                    }\n                }\n                return sum / 16.0;\n            }\n\n            void main",
+     "                        sum += texture2D(sTexture, uv + (vec2(float(i), float(j)) * 0.25 - 0.5) * uDestStep);\n                    }\n                }\n                return sum / 16.0;\n            }\n\n            void main", _LST),
+    ("primeira: o realce entra no shader curto", _LSF, "kernel == Kernel.BOX && sharpen == 0f", "kernel == Kernel.BOX", _LST),
+    ("primeira: a alta resolução desenha com o shader longo", _LSS, "if (boxProgram == 0) boxProgram = build(VERTEX, boxSource)", "if (boxProgram == 0) boxProgram = build(VERTEX, CompositorGl.FILTER_FRAGMENT_SOURCE)", _LST),
+    ("primeira: a cópia da alta resolução usa o shader longo", _LSS, "copyOf(boxSource)", "copyOf(CompositorGl.FILTER_FRAGMENT_SOURCE)", _LST),
+    ("primeira: a cópia lê a textura externa", _LSS, '.replace("samplerExternalOES", "sampler2D")', "", ["ScaledPictureTest"]),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
