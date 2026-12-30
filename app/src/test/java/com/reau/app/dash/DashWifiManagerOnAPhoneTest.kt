@@ -288,6 +288,21 @@ class DashWifiManagerOnAPhoneTest {
         assertNotNull(phone.asked)
     }
 
+    @Test
+    fun `behind the lock the rider is told no more to tap Connect once the phone's Wi-Fi is off`() {
+        val phone = TestPhone(memory = unapproved())
+        phone.hadJoinedByItself()
+        phone.locks().pass(6 * SECOND)
+        assertTrue(phone.toldToTap)
+        phone.switchesWifi(on = false)
+        phone.pass(LOOK)
+        assertFalse(phone.toldToTap)
+        phone.switchesWifi(on = true)
+        phone.start()
+        phone.pass(30 * SECOND)
+        assertTrue("the window waits for him again", phone.toldToTap)
+    }
+
     // ── What the rider is told ──
 
     @Test

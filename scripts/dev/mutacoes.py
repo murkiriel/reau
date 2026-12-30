@@ -24247,6 +24247,8 @@ MUTATIONS += [
      'if (on && off) returns.value++', 'returns.value++', ['WifiRadioTest']),
     ('wifi060: Wi-Fi religado: uma volta antiga acaba com todas as pausas', MAIN + "service/WifiRadio.kt",
      'val before = returns.value', 'val before = 0', ['WifiRadioTest']),
+    ('wifi060: Wi-Fi desligado: o aviso continua a mandar tocar em Conectar', MAIN + "dash/DashWifiManager.kt",
+     '        everConnected = false\n        windowUp.tell(false)\n', '        everConnected = false\n', _W060B),
     ('wifi060: quem destravou sem lista: cada desbloqueio adia a parada', MAIN + "dash/DashWifiManager.kt",
      '        if (!seen && unlockedAt != 0L) return\n', '', _W060B),
     ('wifi060: quem destravou sem lista: a ausência seguinte não conta', MAIN + "dash/DashWifiManager.kt",
