@@ -124,33 +124,14 @@ class AccessPointPinTest {
     }
 
     @Test
-    fun `with the screen off, an address that may have been approved before is asked for blindly, until a window comes of it`() {
-        fun blind(present: Boolean?, tappable: Boolean = false) = pin.needsNoWindow(DASH, facts(present = present, tappable = tappable))
-        assertTrue(blind(present = null))
-        assertTrue(blind(present = false))
-        assertFalse("a dash in sight waits its turn: the phone may join it by itself", blind(present = true))
-        assertFalse("the rider would see the window", blind(present = null, tappable = true))
-        assertFalse("the name alone always opens it", pin.needsNoWindow(null, facts(present = null, tappable = false)))
-        assertFalse("and Android 10 opens it for any", AccessPointPin(29, approvals).needsNoWindow(DASH, facts(present = null, tappable = false)))
-        pin.needsTap = DASH
-        assertFalse(blind(present = null))
+    fun `an address REau connected to gets in with no tap on every version, also one that is doubted, and the name alone never`() {
         connectedAndLost()
-        assertTrue("approved in this process: nothing to see", blind(present = null, tappable = true))
-    }
-
-    @Test
-    fun `an address that needs the tap is known as such until the dash connects by a request`() {
-        choose()
-        assertFalse(pin.outNeedsTap)
-        pin.needsTap = DASH
-        assertTrue(pin.outNeedsTap)
-        pin.connected(asked = false, nowUs) { listOf(ap()) }
-        assertTrue("the phone's own join taps nothing", pin.outNeedsTap)
-        pin.connected(asked = true, nowUs) { error("the request named the address") }
-        assertFalse(pin.outNeedsTap)
-        pin.needsTap = DASH
-        pin.choose(byName = true, facts())
-        assertFalse("the name alone is not that address", pin.outNeedsTap)
+        repeat(AccessPointPin.MAX_MISSES) { choose() }
+        assertFalse("doubted", pin.silent(DASH, facts()))
+        assertTrue(pin.approved(DASH))
+        assertTrue(AccessPointPin(29, approvals).approved(DASH))
+        assertFalse(pin.approved(OTHER))
+        assertFalse(pin.approved(null))
     }
 
     @Test

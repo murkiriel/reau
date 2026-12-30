@@ -102,10 +102,19 @@ internal class PodComeBack(
 internal class FrontWatch(private val isReau: (Any) -> Boolean) {
     @Volatile private var current: Any? = null
 
+    /** How many times one of them came to the front since the process began. */
+    @Volatile var resumes = 0
+        private set
+
     val resumed: Boolean get() = current != null
 
+    /** REau is in front and got there after [since], a count of [resumes]: what was over it then has been closed or left. */
+    fun cameBack(since: Int): Boolean = resumed && resumes != since
+
     fun resumed(activity: Any) {
-        if (isReau(activity)) current = activity
+        if (!isReau(activity)) return
+        resumes++
+        current = activity
     }
 
     fun paused(activity: Any) {
@@ -127,8 +136,8 @@ internal class FrontCallbacks(private val watch: FrontWatch) : android.app.Appli
 }
 
 /**
- * Whether REau's main activity is RESUMED, what [PodComeBack] asks before and after the wake. The watch starts with the process (REauApp.onCreate), so it knows from the first activity on
- * whether REau is in front; it only observes, in every mode. Read from any thread.
+ * Whether REau's main activity is RESUMED, what [PodComeBack] asks before and after the wake, and the dash's Wi-Fi after Android's window ([com.reau.app.dash.DashWifiManager]). The watch starts
+ * with the process (REauApp.onCreate), so it knows from the first activity on whether REau is in front; it only observes, in every mode. Read from any thread.
  */
 internal object FrontNow {
     private val watch = FrontWatch { isReau(it.javaClass) }
@@ -137,6 +146,11 @@ internal object FrontNow {
     fun isReau(type: Class<*>): Boolean = com.reau.app.MainActivity::class.java.isAssignableFrom(type)
 
     val resumed: Boolean get() = watch.resumed
+
+    /** [FrontWatch.resumes], kept by who wants to know later whether REau [cameBack]. */
+    val resumes: Int get() = watch.resumes
+
+    fun cameBack(since: Int): Boolean = watch.cameBack(since)
 
     @Volatile private var started = false
 

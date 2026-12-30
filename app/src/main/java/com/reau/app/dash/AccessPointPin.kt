@@ -80,12 +80,6 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
     /** The last request joins an approved address by itself as soon as its own scans, one every 10 s, show it (Android 10): asked again, it starts over. */
     val outScans: Boolean get() = out != null && sdk == DashWindow.ALWAYS_SHOWN_SDK
 
-    /** The address a request ended with, its window up, the dash in it and nobody to tap: the next ones wait longer for the rider, and only with the dash there. */
-    @Volatile var needsTap: String? = null
-
-    /** The last request named the address that [needsTap]. */
-    val outNeedsTap: Boolean get() = out != null && out == needsTap
-
     /** The address a request made now would name, null for the name alone. It changes nothing. */
     @Synchronized
     fun next(byName: Boolean, facts: AskFacts): String? {
@@ -104,24 +98,17 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
         return DashWindow.address(facts.seen.filter { it.timestampUs > lostAtUs }, facts.nowUs, DashWindow.PIN_FRESH_MS)
     }
 
+    /** Whether a request naming [address] gets in with no tap: REau connected to it before. For the name alone (null), never. */
+    fun approved(address: String?): Boolean = address != null && approvals.has(address)
+
     /**
-     * Whether a request naming [address] is answered with no window: REau connected to it before, on Android 11 or 12. Not after [MAX_MISSES] with the
-     * dash in sight: the approval may be gone.
+     * Whether a request naming [address] is answered with no window: it is [approved], on Android 11 or 12. Not after [MAX_MISSES] with the dash in
+     * sight: the approval may be gone.
      */
     @Synchronized
     fun silent(address: String?, facts: AskFacts): Boolean {
         val doubted = facts.present == true && missesNow(facts) >= MAX_MISSES
-        return address != null && sdk != DashWindow.ALWAYS_SHOWN_SDK && approvals.has(address) && !doubted
-    }
-
-    /**
-     * Whether to ask for [address] without waiting for the dash to be in the scan: the request is [silent], or it is one that the rider may have let REau
-     * join before this process, the screen is off or locked, with nobody to see a window if one comes, and none came yet ([needsTap]). A dash in the
-     * scan is asked for in its turn, a second later, which is when a phone that joins it by itself has begun to.
-     */
-    fun needsNoWindow(address: String?, facts: AskFacts): Boolean {
-        val worthATry = address != null && address != needsTap && sdk != DashWindow.ALWAYS_SHOWN_SDK
-        return silent(address, facts) || (worthATry && !facts.tappable && facts.present != true)
+        return sdk != DashWindow.ALWAYS_SHOWN_SDK && approved(address) && !doubted
     }
 
     /** [next], for the request that goes out now. */
@@ -150,10 +137,7 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
     fun connected(asked: Boolean, nowUs: Long, seen: () -> List<ApSeen>) {
         val named = out.takeIf { asked }
         link = named ?: link ?: DashWindow.address(seen(), nowUs, DashWindow.PIN_FRESH_MS)
-        if (asked) {
-            link?.let { approvals.add(it, named = named != null) }
-            needsTap = null
-        }
+        if (asked) link?.let { approvals.add(it, named = named != null) }
         dashAway()
         left = null
     }
@@ -170,7 +154,6 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
         dashAway()
         out = null
         outSilent = false
-        needsTap = null
         link = null
         left = null
     }

@@ -7,11 +7,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Ignition cycles on Android 10 to 12: how long after the dash is back on the air its Wi-Fi is joined, and how much of Android's window the rider
- * sees with the dash off. The rules are the app's own ([AccessPointPin], [WindowTurn], [WindowGate], [DashWindow], [ReconnectPace], [DashJoin]); the
- * phone and the manager's pace around them are a model (a scan takes 4 s, a join 3 s, and a phone that joins the dash by itself does it from any scan
- * or, with the screen off on Android 11 and 12, from its own look every 20 s), so the times are what the rules allow at worst, not a measurement.
- * Every name and address is made up.
+ * Ignition cycles on Android 10 to 12: how long after the dash is back on the air its Wi-Fi is joined, and what of Android's window the rider sees:
+ * with the dash off, and its word that REau gave up. The rules are the app's own ([AccessPointPin], [WindowTurn], [WindowGate], [DashWindow],
+ * [ReconnectPace], [DashJoin]); the phone and the manager's pace around them are a model (a scan takes 4 s, a join 3 s, and a phone that joins the dash
+ * by itself does it from any scan or, with the screen off on Android 11 and 12, from its own look every 20 s), so the times are what the rules allow at
+ * worst, not a measurement. Every name and address is made up.
  */
 class IgnitionCycleTest {
     /** The dash is off the air from the loss (0) to [backMs], and then at the address [backAt]. */
@@ -33,6 +33,12 @@ class IgnitionCycleTest {
         private val tapMs: Long? = null,
         /** So many of REau's first scans bring no list, as when the phone is joining another Wi-Fi. */
         private var lostScans: Int = 0,
+        /** The dash starts once more at this moment, at a third address. */
+        private val movesMs: Long = Long.MAX_VALUE,
+        /** The rider taps Ok this long after seeing Android's word that REau gave up; null: never. */
+        private val okMs: Long? = null,
+        /** Under Android's window is REau; if not, another app, and nothing tells that the window is gone. */
+        private val overReau: Boolean = true,
     ) {
         private var now = 0L
         private val pin = AccessPointPin(sdk, ApprovedAddresses().also { if (known) it.add(DASH, named = true) })
@@ -58,16 +64,29 @@ class IgnitionCycleTest {
         private var joinAt: Long? = null
         private var selfAt: Long? = null
 
+        // Android's window, also behind the lock: whether it is there, when it scans next, since when the rider sees the dash in it, and since when its word that
+        // REau gave up is in its place, which no request takes away.
+        private var window = false
+        private var windowScanAt = 0L
+        private var dashSeenAt: Long? = null
+        private var wordAt: Long? = null
+
+        // How many times REau got to the front, now and when the last request went out, and when the manager's watch saw the window gone.
+        private var fronts = 0
+        private var frontsThen = 0
+        private var goneAt: Long? = null
+
         /** The windows that came before the rider, for how long with the dash off, and the requests that cut another Wi-Fi with the dash off. */
         var windows = 0
-        /** The windows that ended before the rider answered: each leaves Android's word that the app gave up. */
-        var leftovers = 0
+        /** The windows that opened behind the lock, and the times Android's word that REau gave up came before the rider. */
+        var unseen = 0
+        var words = 0
         var emptyMs = 0L
         var kicks = 0
 
         private fun us(ms: Long) = (BOOT_MS + ms) * 1_000
 
-        private fun onAir(at: Long): String? = backAt.takeIf { at >= backMs }
+        private fun onAir(at: Long): String? = if (at >= movesMs) THIRD else backAt.takeIf { at >= backMs }
 
         private fun askForScan(everyMs: Long): Boolean {
             if (now - askedAt >= everyMs) askedAt = now
@@ -94,17 +113,35 @@ class IgnitionCycleTest {
         /** Android was told to let REau in at the dash's first address, once. */
         private fun opensAWindow() = sdk == DashWindow.ALWAYS_SHOWN_SDK || pin.out != DASH
 
-        private fun request() {
+        /** The request out is over, or let go: Android's word takes the place of its window if the rider has it before the eyes. */
+        private fun letGo() {
+            if (out && opensAWindow() && window && inUse(now)) word()
             out = false
+        }
+
+        private fun word() {
+            if (wordAt == null) words++
+            wordAt = wordAt ?: now
+        }
+
+        private fun request() {
+            if (out && windowWaits()) gate.leftUp()
+            letGo()
+            if (gate.unanswered() && cameBack()) gate.gone()
             held = turn.hold(facts(), byName = false, reconnection = true, joining = selfAt != null) != null
             if (held) return
             turn.goes(facts(), byName = false)
             out = true
             since = now
             joinAt = null
-            timeout = turn.waitMs(RECONNECT_TIMEOUT)
-            if (opensAWindow() && inUse(now)) windows++
-            if (!opensAWindow()) {
+            goneAt = null
+            frontsThen = fronts
+            timeout = turn.waitMs(RECONNECT_TIMEOUT, heard = true)
+            if (opensAWindow()) {
+                window = true
+                windowScanAt = now + SCAN_MS
+                if (!inUse(now)) unseen++ else if (wordAt == null) windows++
+            } else {
                 selfAt = null
                 if (elsewhere && onAir(now) == null) kicks++
             }
@@ -113,34 +150,86 @@ class IgnitionCycleTest {
 
         /** Android's side of the request out: the join of an approved address, tried every 5 s, or the window, which scans again 10 s after each scan. */
         private fun answer() {
-            val age = now - since
             if (joinAt != null) return
             if (!opensAWindow()) {
-                if (age % 5_000 == 0L && onAir(now) == DASH) joinAt = now + JOIN_MS
+                if ((now - since) % 5_000 == 0L && onAir(now) == DASH) joinAt = now + JOIN_MS
                 return
             }
-            if (age % (10_000 + SCAN_MS) != SCAN_MS) return
-            scanned()
-            if (listed == DASH && pin.out == DASH) joinAt = now + JOIN_MS
-            else if (listed != null && inUse(now) && (pin.out == null || pin.out == listed)) joinAt = tapMs?.let { now + it + JOIN_MS }
+            if (now == windowScanAt) {
+                windowScanAt = now + 10_000 + SCAN_MS
+                scanned()
+                if (listed == DASH && pin.out == DASH) joinAt = now + JOIN_MS
+            }
+            val seen = visible() && listAt > since && listAt >= unlockedAt && listed != null && (pin.out == null || pin.out == listed)
+            dashSeenAt = if (seen) dashSeenAt ?: now else null
+            if (joinAt == null && tapMs != null && dashSeenAt?.let { now - it >= tapMs } == true) joinAt = now + JOIN_MS
         }
+
+        private fun visible() = window && wordAt == null && inUse(now)
 
         private fun shown() = sdk == DashWindow.ALWAYS_SHOWN_SDK || pin.out == null || listAt > since
 
         private fun windowWaits() = !pin.outSilent && joinAt == null && shown()
 
         private fun end() {
-            out = false
-            val dashInIt = windowWaits() && location && listed != null && listAt > since
-            if (dashInIt) pin.needsTap = pin.out
-            if (!pin.outSilent) DashWindow.end(now - since, timeout, true, 0L, inUse(since) && inUse(now), shown())?.let { gate.ended(it, dashInIt) }
+            val waited = windowWaits()
+            val end = DashWindow.end(now - since, timeout, true, if (joinAt == null) 0L else 1L, inUse(since) && inUse(now), shown()).takeIf { !pin.outSilent }
+            if (end != null) gate.ended(end) else if (waited) gate.leftUp()
+            letGo()
             due = now + ReconnectPace.pauseMs(now)
             joinAt = null // a join, or a tap, that comes too late goes with its request
             endedAt = now
-            if (opensAWindow() && inUse(now)) leftovers++
             if (opensAWindow()) return
             // With the screen on, Android scans at once when a request that had it joining ends (WifiConnectivityManager); if not, REau asks for it.
             if (inUse(now)) ownScanAt = now + SCAN_MS else if (due - now == RECONNECT_DELAY) askForScan(DashWindow.scanEveryMs(0L))
+        }
+
+        private fun cameBack() = inFront() && fronts != frontsThen
+
+        private fun inFront() = overReau && !window && inUse(now)
+
+        // Since when the phone is unlocked, whether REau was in front at the step before, and when the rider tapped Ok.
+        private var unlockedAt = 0L
+        private var wasInFront = false
+        private var okAt = 0L
+
+        /** From the rider's tap on Ok to now. */
+        fun sinceOkMs() = now - okAt
+
+        /**
+         * The rider's side: the unlock, at which a phone on no Wi-Fi scans, as it does when the screen comes on, and which finds the window as it was, under a
+         * request, or with none Android's word; and the tap on Ok, which closes the window whatever request is out by then.
+         */
+        private fun rider() {
+            val unlocked = inUse(now) && !inUse(now - DashJoin.WATCH_PERIOD_MS)
+            if (unlocked) {
+                unlockedAt = now
+                windowScanAt = now + SCAN_MS
+                if (!elsewhere) ownScanAt = now + SCAN_MS
+                if (window && !(out && opensAWindow())) word()
+                if (visible() && since < now) windows++
+            }
+            if (okMs != null && inUse(now) && wordAt?.let { now - maxOf(it, unlockedAt) >= okMs } == true) {
+                window = false
+                wordAt = null
+                okAt = now
+            }
+            if (inFront() && !wasInFront) fronts++
+            wasInFront = inFront()
+        }
+
+        /** The manager's watch over the window: REau in front again, twice in a row, asks for it anew. */
+        private fun asksForTheWindow(): Boolean {
+            val firstLookMs = if (pin.outScans) DashWindow.NOTICE_AFTER_SCAN_MS else DashWindow.NOTICE_AFTER_MS
+            val gone = out && windowWaits() && cameBack()
+            val again = gone && goneAt?.let { now - it >= DashWindow.BACK_FOR_MS } == true
+            val looks = now - since >= firstLookMs && (now - since - firstLookMs) % DashWindow.NOTICE_AFTER_MS == 0L
+            if (!gone) goneAt = null else if (looks) goneAt = goneAt ?: now
+            if (again) {
+                out = false
+                gate.gone()
+            }
+            return again
         }
 
         /** The manager's watch over the loss: a sighting newer than the loss and than the last request asks again at once, but not under a window in use. */
@@ -161,18 +250,16 @@ class IgnitionCycleTest {
         private fun step() {
             if (now == ownScanAt || (location && now - askedAt == SCAN_MS && lostScans-- <= 0)) scanned()
             looksByItself()
+            rider()
             if (out) answer()
             if (out && now - since >= timeout && joinAt?.let { now >= it } != true) end()
             if (refiles()) {
                 refiledAt = now
                 request()
-            } else if (held || (!out && now >= due)) {
+            } else if (asksForTheWindow() || held || (!out && now >= due)) {
                 request()
             }
-            if (out && opensAWindow() && inUse(now)) {
-                if (!inUse(now - DashJoin.WATCH_PERIOD_MS) && since < now) windows++
-                if (onAir(now) == null) emptyMs += DashJoin.WATCH_PERIOD_MS
-            }
+            if (out && opensAWindow() && visible() && onAir(now) == null) emptyMs += DashJoin.WATCH_PERIOD_MS
         }
 
         /** REau takes the network the phone joined by itself: at once with nothing out, or when the hold for a join under way is over. */
@@ -212,9 +299,9 @@ class IgnitionCycleTest {
     }
 
     @Test
-    fun `in the pocket Android 11 and 12 do the same for a dash that the phone had joined by itself`() {
-        assertEquals(12.0 to 42.5, worst { Ride(30, it, pocket, known = false) })
-        assertEquals(11.5 to 29.5, worst { Ride(30, it, pocket, known = false, joinsByItself = true) })
+    fun `in the pocket a dash that only the phone had joined is left to the phone, with no request in its way`() {
+        assertEquals(null to null, worst { Ride(30, it, pocket, known = false) })
+        assertEquals(23.5 to 23.5, worst { Ride(30, it, pocket, known = false, joinsByItself = true) })
     }
 
     @Test
@@ -259,13 +346,34 @@ class IgnitionCycleTest {
     }
 
     @Test
-    fun `the rider has two minutes for that tap, and a window left unanswered is followed by shorter ones`() {
-        for (sdk in listOf(29, 30)) {
-            val late = tenMinutes { Ride(sdk, it, backAt = OTHER, tapMs = 110_000L) }
-            assertEquals(1 to 0, late.windows to late.leftovers)
-            val never = Ride(sdk, 60_000L, backAt = OTHER).also { assertNull(it.wait(limitMs = 5 * 60_000L)) }
-            assertEquals("Android API $sdk: 2 min, and 30 s every 60 to 90 s", 3, never.leftovers)
+    fun `the rider has ten minutes for that tap, two on Android 10, and finds the window there after a while with the phone locked`() {
+        for ((sdk, limitS) in listOf(29 to 120, 30 to 600)) {
+            val late = tenMinutes { Ride(sdk, it, backAt = OTHER, tapMs = (limitS - 10) * 1_000L) }
+            assertEquals("Android API $sdk", 1 to 0, late.windows to late.words)
+            // Seen in the window for a few seconds after the first scan that has the dash, not tapped, and the phone locked again.
+            fun glance(lockedS: Int) = Ride(sdk, 60_000L, { it < 80_000L || it >= 80_000L + lockedS * 1_000L }, backAt = OTHER, tapMs = 12_000L, okMs = 5_000L)
+            for (lockedS in 1..limitS - 45) {
+                val ride = glance(lockedS).also { it.wait(20 * 60_000L) }
+                assertEquals("Android API $sdk, locked for $lockedS s", 2 to 0, ride.windows to ride.words)
+            }
+            val gone = glance(limitS + 60)
+            assertTrue("Android's word meets the rider then, and one more window comes", gone.wait(20 * 60_000L) != null && gone.words == 1)
         }
+    }
+
+    @Test
+    fun `once Android's word that REau gave up is tapped away, the next window comes in seconds over REau, and over another app in a minute and a half`() {
+        /** From Ok to the window at worst, in seconds, whenever Ok is tapped. It takes 4 s more to show the dash, the rider 30 s to tap and the phone 3 s to join. */
+        fun worst(sdk: Int, overReau: Boolean) = (1..180).maxOf { okS ->
+            // The window is up for one address, and not tapped yet, when the dash starts anew at another.
+            val ride = Ride(sdk, 60_000L, backAt = OTHER, movesMs = 90_000L, tapMs = 30_000L, okMs = okS * 1_000L, overReau = overReau)
+            val what = "Android API $sdk, Ok after $okS s, over REau $overReau"
+            assertTrue(what, ride.wait(20 * 60_000L) != null)
+            assertEquals(what, 1, ride.words)
+            ride.sinceOkMs() / 1_000.0 - 37
+        }
+        assertEquals(listOf(10.0, 7.0), listOf(29, 30).map { worst(it, overReau = true) })
+        assertEquals(listOf(90.0, 90.0), listOf(29, 30).map { worst(it, overReau = false) })
     }
 
     @Test
@@ -281,7 +389,7 @@ class IgnitionCycleTest {
         assertEquals(11.5 to 42.5, worst { Ride(30, it, pocket, location = false) })
         assertEquals(11.5 to 55.5, worst { Ride(30, it, location = false) })
         assertEquals(24.0 to 55.0, worst { Ride(29, it, pocket, location = false) })
-        assertEquals(54.0 to 124.5, worst { Ride(29, it, location = false) })
+        assertEquals(40.0 to 124.5, worst { Ride(29, it, location = false) })
         assertEquals(40.0 to 55.0, worst { Ride(29, it, location = false, joinsByItself = true) })
         assertEquals(46.0 to 51.0, worst { Ride(30, it, location = false, known = false, joinsByItself = true) })
         assertTrue("the window is there two fifths of the time at most", tenMinutes { Ride(29, it, location = false) }.emptyMs <= 240_000L)
@@ -289,8 +397,11 @@ class IgnitionCycleTest {
     }
 
     @Test
-    fun `with the location off a dash at another address is asked for by its name within some three minutes, for the rider to tap`() {
-        for (sdk in listOf(29, 30)) assertTrue(Ride(sdk, 20_000L, backAt = OTHER, location = false, tapMs = 5_000L).wait()!! < 200_000L)
+    fun `with the location off a dash at another address is asked for by its name within some four minutes, for the rider to tap`() {
+        for (sdk in listOf(29, 30)) for (backS in 10..150) for (overReau in listOf(true, false)) {
+            val wait = Ride(sdk, backS * 1_000L, backAt = OTHER, location = false, tapMs = 5_000L, okMs = 5_000L, overReau = overReau).wait()
+            assertTrue("Android API $sdk, back after $backS s, over REau $overReau: $wait", wait != null && wait < 240_000L)
+        }
     }
 
     @Test
@@ -300,14 +411,21 @@ class IgnitionCycleTest {
     }
 
     @Test
-    fun `in the pocket a dash at another address waits for the rider, and is asked for soon after the phone is in hand`() {
-        for (sdk in listOf(29, 30)) {
-            assertNull(Ride(sdk, 60_000L, pocket, backAt = OTHER, tapMs = 5_000L).wait())
-            val afterTheUnlock = (300L..470L).map { it * 1_000L }.maxOf { unlock ->
-                Ride(sdk, 60_000L, { at -> at >= unlock }, backAt = OTHER, tapMs = 5_000L).wait()!! - (unlock - 60_000L)
+    fun `in the pocket a dash at another address waits for the unlock, and then for one tap in a window that Android's word does not hide`() {
+        /** At worst, in seconds, from the unlock to the dash's Wi-Fi with a tap 5 s after the window shows it, the dash back [backS] s after the loss. */
+        fun worst(sdk: Int, backS: Int): Double {
+            val never = Ride(sdk, backS * 1_000L, pocket, backAt = OTHER, tapMs = 5_000L).also { assertNull(it.wait()) }
+            assertEquals("Android API $sdk: no window behind the lock", 0, never.unseen)
+            return (0..backS + 600).maxOf { unlockS ->
+                val ride = Ride(sdk, backS * 1_000L, { at -> at >= unlockS * 1_000L }, backAt = OTHER, tapMs = 5_000L)
+                val wait = ride.wait(20 * 60_000L)!!
+                val what = "Android API $sdk, back after $backS s, unlocked $unlockS s after the loss"
+                assertEquals(what, listOf(1, 0, 0), listOf(ride.windows, ride.unseen, ride.words))
+                if (unlockS < backS) 0.0.also { assertTrue(what, wait < 36_000L) } else wait / 1_000.0 - (unlockS - backS)
             }
-            assertEquals(30.0, afterTheUnlock / 1_000.0, 0.0)
         }
+        assertEquals(listOf(16.5, 16.5), listOf(60, 255).map { worst(29, it) })
+        assertEquals("the list may be old, and one scan comes first", listOf(19.5, 19.5), listOf(60, 255).map { worst(30, it) })
     }
 
     /**
@@ -356,6 +474,7 @@ class IgnitionCycleTest {
         const val NAME = "RE_TEST"
         const val DASH = "one address"
         const val OTHER = "another address"
+        const val THIRD = "a third address"
         const val BOOT_MS = 10_000_000L
         const val LONG_AGO = 20 * 60_000L
         const val SCAN_MS = 4_000L

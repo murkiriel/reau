@@ -29,14 +29,16 @@ class DashWindowIsWiredTest {
     @Test
     fun `on Android 13 and newer every entry to these rules turns back at its first line`() {
         wifi.has("private val windowRules = DashWindow.applies(Build.VERSION.SDK_INT)")
-        wifi.between("private fun heldForTheWindow(): Boolean {", "val why").has("if (!windowRules || firstApprovalDue()) return false")
         for (entry in listOf(
+            "private fun heldForTheWindow(): Boolean {" to "if (!windowRules || firstApprovalDue()) return false",
             "private fun watchTheWindow(request: Int) {" to "if (!windowRules) return",
             "private fun noteWindowEnd(tookMs: Long): Boolean {" to "if (!windowRules) return false",
             "private fun lookInThePause() {" to "if (!windowRules || screenOn()) return",
         )) assertTrue(entry.first, wifi.between(entry.first, "\n    }").trimStart().startsWith(entry.second))
         wifi.between("private fun leftForTheWindow(): Boolean {", "\n    }").inOrder("if (heldFor != null) return true", "if (!windowRules) return false", "windowWaits()")
+        assertEquals("the door before the request is this hold too", 1, Regex("""heldBehindTheLock\(address\)""").findAll(wifi).count())
         wifi.has(
+            "private fun heldBehindTheLock(address: String?): Boolean = !requestTappable && !pin.approved(address) && heldForTheWindow()",
             "val address = if (windowRules) chooseAddress() else null",
             "if (requestFirstApproval || !windowRules) return timeoutForAttempt(everConnected, requestFirstApproval)",
             "if (windowRules) maxOf(requestWaitMs, RECONNECT_TIMEOUT) else RECONNECT_TIMEOUT",
@@ -49,6 +51,7 @@ class DashWindowIsWiredTest {
     fun `every request passes the hold, and a network the phone has joined or a first approval is not held`() {
         wifi.between("private fun requestNetwork()", "private fun heldForTheWindow").has("!heldForQuietDash() && !heldForTheWindow()")
         wifi.between("private fun heldForTheWindow(): Boolean {", "private fun isHeld(").inOrder(
+            "if (windowIsUp()) gate.leftUp()",
             "val why = if (findAlreadyConnectedDashNetwork() == null) windowHold() else null",
             "heldFor = null",
             "release()",
@@ -56,7 +59,7 @@ class DashWindowIsWiredTest {
             "if (waitsHere()) waitForTheDash() else endNotAsked(why)",
         )
         wifi.has(
-            "private fun waitsHere(): Boolean = everConnected || heldFor == WindowHold.SCANNING",
+            "private fun waitsHere(): Boolean = everConnected || heldFor == WindowHold.SCANNING || heldFor == WindowHold.LOCKED",
             "private fun stillHeld(): Boolean = findAlreadyConnectedDashNetwork() == null && isHeld(windowHold()) && waitsHere()",
         )
     }
@@ -83,6 +86,43 @@ class DashWindowIsWiredTest {
     }
 
     @Test
+    fun `behind the lock the rider is told of the window that opens at the unlock, and of none under any other hold`() {
+        wifi.between("private fun isHeld(why: WindowHold?): Boolean {", "\n    }").inOrder(
+            "if (why == null) return false", "if (why != heldFor)", "heldFor = why", "windowUp.tell(why == WindowHold.LOCKED)",
+        )
+        // Said by the hold alone, which is looked at every half second: a word more after it would take the notice away.
+        assertFalse(wifi.between("private fun heldForTheWindow(): Boolean {", "\n    }").contains("windowUp"))
+    }
+
+    @Test
+    fun `REau is back in front when it got there after the last request was made, with the screen on and unlocked`() {
+        wifi.has(
+            "frontAtRequest = FrontNow.resumes",
+            "private fun backInFront(): Boolean = FrontNow.cameBack(frontAtRequest) && screenUsable()",
+            "private fun windowIsUp(): Boolean = callbackRegistered && !requestAnswered && windowWaits()",
+            "private fun windowGone(): Boolean = windowIsUp() && backInFront()",
+        )
+        assertEquals("only a request's making sets the count", 1, Regex("""frontAtRequest = Front""").findAll(wifi).count())
+        wifi.between("private fun windowHold()", "private fun forgetRefusals").inOrder(
+            "if (!wifi.isWifiEnabled) return null", "if (gate.unanswered() && backInFront()) gate.gone()", "val facts = askFacts()", "turn.hold(",
+        )
+    }
+
+    @Test
+    fun `a window that is gone with nobody's answer is asked for anew, a moment later and only if it is still gone`() {
+        wifi.between("private fun watchTheWindow(request: Int) {", "private fun windowIsUp").inOrder(
+            "while (stillRequesting(request)) {",
+            "if (heldFor != null && !out()) return@launch",
+            "if (windowGone()) {", "delay(DashWindow.BACK_FOR_MS)", "if (askForTheWindowAgain(request)) return@launch",
+            "if (joinedByItself(joined)) {", "windowUp.tell(waits)",
+        )
+        // Let go before the gate is told that nothing is left: the new request is then looked at as any other.
+        wifi.between("private fun askForTheWindowAgain(request: Int): Boolean = synchronized(requestLock) {", "\n    }").inOrder(
+            "val due = stillRequesting(request) && windowGone()", "if (due) {", "DashWindowLines.askedAgain(request)", "release()", "gate.gone()", "requestNetwork()",
+        )
+    }
+
+    @Test
     fun `a held first connection ends, and a held reconnection stays under way and asks as soon as nothing holds it`() {
         wifi.between("private fun waitForTheDash", "private fun endNotAsked").has(
             "error  = if (everConnected) context.getString(com.reau.app.R.string.dash_err_wifi_lost) else null",
@@ -98,13 +138,14 @@ class DashWindowIsWiredTest {
     @Test
     fun `the address is chosen before the request out is let go, and named in the next`() {
         wifi.between("private fun askForTheNetwork() {", "private fun chooseAddress").inOrder(
-            "chooseAddress()", "release()", "joinsAtRequest = JoinTries.shared.totalStarted()", "val timeout = chooseTimeout()", "requestWaitMs = timeout",
-            "if (useAlreadyConnectedNetwork()) return", "dashNetworkRequest(address)", "watchTheWindow(requests)",
+            "chooseAddress()", "release()", "joinsAtRequest = JoinTries.shared.totalStarted()", "frontAtRequest = FrontNow.resumes",
+            "val timeout = chooseTimeout()", "requestWaitMs = timeout", "if (useAlreadyConnectedNetwork() || heldBehindTheLock(address)) return",
+            "dashNetworkRequest(address)", "cm.requestNetwork(request, cb, timeout)", "watchTheWindow(requests)",
         )
         wifi.between("private fun chooseAddress(): String? {", "private fun watchTheWindow").has(
             "requestTappable = facts.tappable", "turn.goes(facts, byName = pendingPrefix || firstApprovalDue())",
         )
-        wifi.has("return turn.waitMs(requestTimeoutMs).also { requestTimeoutMs = minOf(it, CONNECT_TIMEOUT) }")
+        wifi.has("return turn.waitMs(requestTimeoutMs, heard = joinsHeard()).also { requestTimeoutMs = minOf(it, CONNECT_TIMEOUT) }")
         wifi.between("private fun dashNetworkRequest(", "private fun passphraseRefusedLine").has("?.let(specBuilder::setBssid)")
     }
 
@@ -141,9 +182,8 @@ class DashWindowIsWiredTest {
         )
         wifi.between("private fun noteWindowEnd(", "private fun windowEnd(").inOrder(
             "val waited = windowWaits()",
-            "val dashInIt = waited && (scan.newestSightingUs(pendingSsid, pendingPrefix) ?: 0L) > requestBegunAt * MICROS_PER_MILLI",
-            "if (dashInIt) pin.needsTap = pin.out",
-            "!pin.outSilent && !requestFirstApproval && wifi.isWifiEnabled", "gate.ended(end, dashInIt)", "return waited || end != null",
+            "!pin.outSilent && !requestFirstApproval && wifi.isWifiEnabled", "if (end != null) {", "gate.ended(end)", "} else if (waited) {", "gate.leftUp()",
+            "return waited || end != null",
         )
         wifi.between("private fun windowEnd(", "private fun firstApprovalDue").has(
             "tookMs, requestWaitMs,", "tappable = requestTappable && screenUsable()", "val shown = windowShown()", "surelyShown = shown",
@@ -229,6 +269,6 @@ class DashWindowIsWiredTest {
             "if (p.headline == Headline.DASH_LOST && away != null) {", "resources.getString(R.string.dash_err_dash_gone, away)",
         )
         val logged = wifi.lines().filter { "RideDiagnostics" in it || "Log." in it || "DashWindowLines." in it }
-        assertFalse(logged.any { "\$address" in it || "bssid" in it.lowercase() || "needsTap" in it || Regex("""pin\.out\b(?! != null)""") in it })
+        assertFalse(logged.any { "\$address" in it || "bssid" in it.lowercase() || Regex("""pin\.out\b(?! != null)""") in it })
     }
 }

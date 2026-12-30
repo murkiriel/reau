@@ -271,6 +271,23 @@ class PodComeBackTest {
     }
 
     @Test
+    fun `REau came back when it is in front by a resume later than the count, not when it was there all along`() {
+        watch.resumed(reau)
+        val then = watch.resumes
+        assertFalse("there all along, as with Android's window beside it in split screen", watch.cameBack(then))
+        watch.paused(reau)
+        assertFalse(watch.cameBack(then))
+        watch.resumed(other)
+        assertFalse("another app is in front", watch.cameBack(then))
+        watch.resumed(reau)
+        assertTrue(watch.cameBack(then))
+        assertFalse(watch.cameBack(watch.resumes))
+        watch.paused(reau)
+        assertFalse("and left again", watch.cameBack(then))
+        assertFalse("with no activity yet", FrontNow.cameBack(FrontNow.resumes - 1))
+    }
+
+    @Test
     fun `the application's callbacks hand each activity's resume, pause and destruction to the watch`() {
         val mine = Activity()
         val callbacks = FrontCallbacks(FrontWatch { it === mine }.also { copy -> this.callbackWatch = copy })
