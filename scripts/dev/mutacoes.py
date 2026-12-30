@@ -22836,16 +22836,15 @@ MUTATIONS += [
     ('wifi060: a primeira conexão espera duas varreduras', MAIN + "dash/DashWindow.kt",
      'val scansMs = (if (reconnection) 2 else 1) * ', 'val scansMs = 2 * ', _W060R),
     ('wifi060: sem endereço a segunda varredura vem 30 s depois', MAIN + "dash/DashWindow.kt",
-     'val everyMs = if (held == null && nameless != null) DashWindow.SCAN_WAIT_MS else DashWindow.scanEveryMs(awayMs)',
-     'val everyMs = DashWindow.scanEveryMs(awayMs)', _W060R),
+     '            else -> DashWindow.SCAN_WAIT_MS\n', '            else -> DashWindow.scanEveryMs(awayMs)\n', _W060R),
     ('wifi060: o tempo sem endereço de antes conta na vez seguinte', MAIN + "dash/DashWindow.kt",
      'if (none) namelessSinceUs ?: facts.nowUs else null', 'if (none) namelessSinceUs ?: facts.nowUs else namelessSinceUs', _W060R),
     ('wifi060: o tempo sem endereço não recomeça depois do pedido', MAIN + "dash/DashWindow.kt",
      '        clearLooks = 0\n        namelessSinceUs = null\n', '        clearLooks = 0\n', _W060R),
     ('wifi060: o pedido só pelo nome de propósito espera a varredura', MAIN + "dash/DashWindow.kt",
-     'val none = !byName && facts.present == null', 'val none = facts.present == null', _W060R),
+     '(!byName && pin.lastKnown(facts) == null)', '(pin.lastKnown(facts) == null)', _W060R),
     ('wifi060: com o endereço conhecido a primeira conexão espera a varredura', MAIN + "dash/DashWindow.kt",
-     'facts.present == null && pin.lastKnown(facts) == null', 'facts.present == null', _W060R),
+     '(!byName && pin.lastKnown(facts) == null)', '!byName', _W060R),
     ('wifi060: a varredura recusada segura o pedido', MAIN + "dash/DashWindow.kt",
      'WindowHold.SCANNING.takeIf { blind && coming }', 'WindowHold.SCANNING.takeIf { blind }', _W060R),
     ('wifi060: os olhares não recomeçam depois do pedido', MAIN + "dash/DashWindow.kt",
@@ -23009,7 +23008,7 @@ MUTATIONS += [
     ('wifi060: janela velha: a reconexão no bolso dá o painel por ausente', MAIN + "dash/DashWindow.kt",
      'takeIf { reconnection || present == true }', 'takeIf { present == true }', _W060R),
     ('wifi060: janela velha: à espera do desbloqueio a varredura segue a cada 30 s', MAIN + "dash/DashWindow.kt",
-     'if (why == WindowHold.LOCKED) Long.MAX_VALUE else if (reconnection)', 'if (reconnection)', _W060R),
+     'if (why != WindowHold.DASH_AWAY) Long.MAX_VALUE else if (reconnection)', 'if (reconnection)', _W060R),
     ('wifi060: janela velha: no bolso a varredura da primeira conexão não é esperada', MAIN + "dash/DashWindow.kt",
      'return why ?: if (coming) WindowHold.SCANNING', 'return why ?: if (coming && reconnection) WindowHold.SCANNING', _W060R),
     ('wifi060: janela velha: o tempo sem endereço corre com a tela travada', MAIN + "dash/DashWindow.kt",
@@ -23532,6 +23531,25 @@ MUTATIONS += [
     ('wifi060: aviso sem lista: com a lista também acaba nos primeiros minutos', MAIN + "dash/DashWifiManager.kt",
      '!scan.read().isNullOrEmpty() || absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY',
      'absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY', _W060M),
+]
+
+# 30/12/2026: a first connection behind the lock with no Wi-Fi list, as that of a process the system started anew, was asked for only at the projection's next
+# try after the unlock.
+MUTATIONS += [
+    ('wifi060: primeira ligação travada sem lista: só a próxima volta da projeção pede', MAIN + "dash/DashWindow.kt",
+     'why ?: if (coming) WindowHold.SCANNING else WindowHold.LOCKED', 'why ?: if (coming) WindowHold.SCANNING else WindowHold.DASH_AWAY', _W060R),
+    ('wifi060: primeira ligação travada sem lista: não espera a varredura que vem', MAIN + "dash/DashWindow.kt",
+     'why ?: if (coming) WindowHold.SCANNING else WindowHold.LOCKED', 'why ?: WindowHold.LOCKED', _W060R),
+    ('wifi060: primeira ligação travada sem lista: varre no ritmo de quem está ali', MAIN + "dash/DashWindow.kt",
+     'if (why != WindowHold.DASH_AWAY) Long.MAX_VALUE', 'if (why == WindowHold.LOCKED) Long.MAX_VALUE', _W060R),
+    ('wifi060: primeira ligação travada sem lista: ao destravar abre a janela sem procurar o painel', MAIN + "dash/DashWindow.kt",
+     'facts.present == null && (unseen || (!byName && pin.lastKnown(facts) == null))', '!byName && facts.present == null && pin.lastKnown(facts) == null', _W060R),
+    ('wifi060: primeira ligação travada sem lista: a varredura recusada no bolso vale ao destravar', MAIN + "dash/DashWindow.kt",
+     '            unseen && nameless == 0L -> 0L', '            unseen && nameless == 0L -> DashWindow.SCAN_WAIT_MS', _W060R),
+    ('wifi060: primeira ligação travada sem lista: o pedido seguinte também procura', MAIN + "dash/DashWindow.kt",
+     '        unseen = false\n    }\n', '    }\n', _W060R),
+    ('wifi060: primeira ligação travada sem lista: o aviso fica até o fim', MAIN + "dash/DashWifiManager.kt",
+     '            absence.lost(MonotonicClock.nowMs())\n        }\n', '        }\n', _W060M),
 ]
 
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.

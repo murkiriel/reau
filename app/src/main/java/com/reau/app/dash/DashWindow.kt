@@ -336,6 +336,9 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
     // Since when, on the clock of [AskFacts.nowUs], there has been no address to name and no list to tell one.
     private var namelessSinceUs: Long? = null
 
+    // A first connection was left for the rider's unlocking with no list to say where the dash is: what is known of its address may be old.
+    private var unseen = false
+
     // Since when, on the same clock, the dash has been away under the window of the request out ([deserted]).
     private var desertedSinceUs: Long? = null
 
@@ -365,27 +368,35 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
         val blind = facts.present == null && if (nameless == null) looks else nameless < scansMs
         // A first connection is looked at only at the projection's own retries, which space out by themselves: each of them asks for a scan.
         val awayMs = if (reconnection) gate.awayMs() else 0L
-        val everyMs = if (held == null && nameless != null) DashWindow.SCAN_WAIT_MS else DashWindow.scanEveryMs(awayMs)
+        val everyMs = when {
+            held != null || nameless == null -> DashWindow.scanEveryMs(awayMs)
+            unseen && nameless == 0L -> 0L // one that Android refused behind the lock says nothing of now
+            else -> DashWindow.SCAN_WAIT_MS
+        }
         val coming = (held != null || blind) && askForScan(everyMs)
         return held ?: WindowHold.SCANNING.takeIf { blind && coming }
     }
 
     /**
      * The same for a request that needs the tap with the screen off or locked: none goes out. The rider may take the whole ride, so the scans that keep an
-     * eye on the dash are then at their slowest. A first connection with no sign of the dash waits for one scan and ends, to come back at the
-     * projection's pace as with the dash away.
+     * eye on the dash are then at their slowest. A first connection with a list that says nothing waits for one scan first; when none comes, as with the
+     * location off or for a process that the system started anew, the rider's unlocking is all there is to wait for.
      */
     private fun behindTheLock(present: Boolean?, reconnection: Boolean): WindowHold {
         namelessSinceUs = null // the scans that may tell the address are waited for once the rider is there
         val why = gate.holds(present, tappable = false) ?: WindowHold.LOCKED.takeIf { reconnection || present == true }
-        val awayMs = if (why == WindowHold.LOCKED) Long.MAX_VALUE else if (reconnection) gate.awayMs() else 0L
+        val awayMs = if (why != WindowHold.DASH_AWAY) Long.MAX_VALUE else if (reconnection) gate.awayMs() else 0L
         val coming = askForScan(DashWindow.scanEveryMs(awayMs))
-        return why ?: if (coming) WindowHold.SCANNING else WindowHold.DASH_AWAY
+        unseen = why == null
+        return why ?: if (coming) WindowHold.SCANNING else WindowHold.LOCKED
     }
 
-    /** For how long, in ms, there has been no address to name and no list to tell one; null when there is one, when the list speaks, and by the name on purpose. */
+    /**
+     * For how long, in ms, there has been no address to name and no list to tell one; null when there is one, when the list speaks, and by the name on purpose. What there is to
+     * name does not count as the rider unlocks the phone for a dash that nothing has told of ([unseen]): Android may take a scan now, and no window is to open for a dash that is off.
+     */
     private fun nameless(byName: Boolean, facts: AskFacts): Long? {
-        val none = !byName && facts.present == null && pin.lastKnown(facts) == null
+        val none = facts.present == null && (unseen || (!byName && pin.lastKnown(facts) == null))
         namelessSinceUs = if (none) namelessSinceUs ?: facts.nowUs else null
         return namelessSinceUs?.let { (facts.nowUs - it) / MICROS_PER_MILLI }
     }
@@ -467,6 +478,7 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
         desertedSinceUs = null
         clearLooks = 0
         namelessSinceUs = null
+        unseen = false
     }
 
     private companion object {

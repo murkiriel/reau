@@ -411,17 +411,40 @@ class DashWindowTest {
     }
 
     @Test
-    fun `behind the lock a first connection stays for a dash that is there, and with no sign of it ends after a scan`() {
+    fun `behind the lock a first connection stays for a dash that is there and, when a scan brings no list, for the rider`() {
         val turn = turn()
         assertEquals(WindowHold.LOCKED, turn.hold(facts(true, tappable = false), reconnection = false))
         scanning = true
         assertEquals(WindowHold.SCANNING, turn.hold(facts(null, tappable = false), reconnection = false))
         scanning = false
-        assertEquals(WindowHold.DASH_AWAY, turn.hold(facts(null, tappable = false), reconnection = false))
+        assertEquals("nothing says that the dash is away", WindowHold.LOCKED, turn.hold(facts(null, tappable = false), reconnection = false))
         clock += 4 * 60_000L
-        assertEquals(WindowHold.DASH_AWAY, turn.hold(facts(false, tappable = false), reconnection = false))
-        assertEquals(listOf(45_000L, 30_000L, 30_000L, 30_000L), asks)
+        assertEquals("a list without it does", WindowHold.DASH_AWAY, turn.hold(facts(false, tappable = false), reconnection = false))
+        assertEquals(listOf(45_000L, 45_000L, 45_000L, 30_000L), asks)
         assertNull("unlocked, with the dash there: at once", turn.hold(facts(true), reconnection = false))
+    }
+
+    @Test
+    fun `a first connection left for the unlock with no list looks for the dash before its window opens, by the name too`() {
+        for (byName in listOf(false, true)) {
+            val turn = turn()
+            fun hold(ms: Long, present: Boolean? = null, tappable: Boolean = true) =
+                turn.hold(facts(present, tappable = tappable).copy(nowUs = nowUs + ms * 1_000), byName, reconnection = false, joining = false)
+            asks.clear()
+            scanning = false
+            assertEquals(WindowHold.LOCKED, hold(0, tappable = false))
+            assertNull("Android takes no scan, as with the location off: at once", hold(500))
+            assertEquals(WindowHold.LOCKED, hold(1_000, tappable = false))
+            scanning = true
+            for (ms in listOf(1_500L, 11_499L)) assertEquals("$ms", WindowHold.SCANNING, hold(ms))
+            assertNull("it brought no list", hold(11_500))
+            assertEquals("one is asked for as he unlocks the phone, however soon after the last", listOf(45_000L, 0L, 45_000L, 0L, 10_000L), asks)
+            hold(20_000, tappable = false)
+            assertEquals("the dash is off, and no window opens for it", WindowHold.DASH_AWAY, hold(20_500, present = false))
+            hold(30_000, tappable = false)
+            turn.over()
+            assertNull("the request went out: the next look is as any other", turn.hold(facts(null), byName = true, reconnection = false, joining = false))
+        }
     }
 
     /** The phone on another Wi-Fi, [ms] after the first look, with a list too old to say where the dash is. */

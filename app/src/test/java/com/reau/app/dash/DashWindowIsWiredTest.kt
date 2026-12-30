@@ -119,7 +119,9 @@ class DashWindowIsWiredTest {
     fun `a first connection held for the unlock is told once to whoever waits for it, and is under way from there on`() {
         wifi.has("private fun lockedAtFirst(): Boolean = heldFor == WindowHold.LOCKED && !everConnected && !heldAtFirst")
         wifi.between("private fun waitForTheDash() {", "reconnectJob = scope.launch {").inOrder(
-            "val untilUnlocked = lockedAtFirst()", "if (untilUnlocked) heldAtFirst = true", "_state.value = WifiState(", "untilUnlocked = untilUnlocked,",
+            "val untilUnlocked = lockedAtFirst()", "if (untilUnlocked) {", "heldAtFirst = true",
+            // The notice has its first minutes here too, counted from this moment.
+            "absence.lost(MonotonicClock.nowMs())", "_state.value = WifiState(", "untilUnlocked = untilUnlocked,",
         )
         wifi.has("wantConnected, everConnected || heldAtFirst, _state.value.status, nowMs - reconnectActedMs, currentPauseMs(nowMs),")
         // Asked anew, or stopped by the radio, it is no more: the projection is then told of its end as of any first connection's.

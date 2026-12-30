@@ -491,7 +491,10 @@ class DashWifiManager(
      */
     private fun waitForTheDash() {
         val untilUnlocked = lockedAtFirst()
-        if (untilUnlocked) heldAtFirst = true
+        if (untilUnlocked) {
+            heldAtFirst = true
+            absence.lost(MonotonicClock.nowMs())
+        }
         _state.value = WifiState(
             status = WifiConnStatus.REQUESTING,
             ssid   = pendingSsid,
