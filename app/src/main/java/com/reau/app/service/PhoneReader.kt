@@ -58,9 +58,13 @@ internal object PhoneReader {
             Build.VERSION.SDK_INT >= SATELLITE_SDK && carrying.hasTransport(NetworkCapabilities.TRANSPORT_SATELLITE) -> LinkReading(LinkKind.SATELLITE)
             carrying.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> wifi(context)
             carrying.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> cellular(context)
-            else -> LinkReading(LinkKind.OFFLINE)
+            else -> LinkReading(sharedKind(carrying::hasTransport))
         }
     }.getOrDefault(LinkReading(LinkKind.OFFLINE))
+
+    /** What carries an internet that is neither Wi-Fi nor the mobile network: another phone's, shared over Bluetooth or by cable. */
+    internal fun sharedKind(hasTransport: (Int) -> Boolean): LinkKind =
+        if (hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) LinkKind.BLUETOOTH else LinkKind.CABLE
 
     @Suppress("DEPRECATION") // connectionInfo: its replacement (a network callback) does not answer a one-off question
     private fun wifi(context: Context): LinkReading {

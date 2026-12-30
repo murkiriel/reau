@@ -116,7 +116,7 @@ data class BatteryDetail(val percent: Int, val charging: Boolean, val saver: Boo
 enum class BatteryWarning { NONE, LOW, CRITICAL }
 
 /** How the phone reaches the world: what it uses to carry data. */
-enum class LinkKind { AIRPLANE, OFFLINE, WIFI, STARLINK, SATELLITE, CELLULAR }
+enum class LinkKind { AIRPLANE, OFFLINE, WIFI, STARLINK, SATELLITE, CELLULAR, BLUETOOTH, CABLE }
 
 /** The phone's link: its [kind], the signal [bars] (0 to 4; 0 when none or unknown) and, on the mobile network, its [generation] ("5G"). */
 data class LinkDetail(val kind: LinkKind, val bars: Int, val generation: String?) : RingDetail
@@ -526,6 +526,8 @@ object InfoRing {
             LinkKind.WIFI -> listOf(RingText("Wi-Fi", false))
             LinkKind.STARLINK -> listOf(RingText("Starlink", false))
             LinkKind.SATELLITE -> listOf(RingText(words.satellite, false))
+            LinkKind.BLUETOOTH -> listOf(RingText("Bluetooth", false))
+            LinkKind.CABLE -> listOf(RingText("USB", false))
             LinkKind.CELLULAR -> listOfNotNull(
                 l.generation?.let { RingText(it, true) },
                 (l.operator?.takeIf { it.isNotBlank() }?.take(OPERATOR_MAX) ?: words.mobile.takeIf { l.generation == null })?.let { RingText(it, false) },

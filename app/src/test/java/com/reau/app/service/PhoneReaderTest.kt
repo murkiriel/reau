@@ -1,6 +1,8 @@
 package com.reau.app.service
 
+import android.net.NetworkCapabilities
 import android.telephony.TelephonyManager
+import com.reau.app.weather.LinkKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -47,5 +49,11 @@ class PhoneReaderTest {
         assertEquals("3G", PhoneReader.generationOf(TelephonyManager.NETWORK_TYPE_UMTS))
         assertEquals("2G", PhoneReader.generationOf(TelephonyManager.NETWORK_TYPE_EDGE))
         assertNull(PhoneReader.generationOf(TelephonyManager.NETWORK_TYPE_UNKNOWN))
+    }
+
+    @Test
+    fun `another phone's internet over Bluetooth or by cable is a network, not a missing one`() {
+        assertEquals(LinkKind.BLUETOOTH, PhoneReader.sharedKind { it == NetworkCapabilities.TRANSPORT_BLUETOOTH })
+        assertEquals(LinkKind.CABLE, PhoneReader.sharedKind { it == NetworkCapabilities.TRANSPORT_ETHERNET })
     }
 }

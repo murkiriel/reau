@@ -113,6 +113,8 @@ internal object InfoRingDetailInk {
             LinkKind.OFFLINE -> arcs(canvas, 0, look, slashed = true)
             LinkKind.STARLINK, LinkKind.SATELLITE -> satellite(canvas, look)
             LinkKind.AIRPLANE -> plane(canvas, look)
+            LinkKind.BLUETOOTH -> rune(canvas)
+            LinkKind.CABLE -> bars(canvas, ALL_BARS, look, LINK_BARS)
         }
     }
 
@@ -154,6 +156,14 @@ internal object InfoRingDetailInk {
             InfoRingInk.solid(canvas, rect(52f, 25f, 68f, 41f, 4f), grey, look.edges)
             canvas.drawLine(60f, 41f, 60f, 47f, InfoRingInk.stroke(grey, 3f))
         }
+    }
+
+    /** The Bluetooth rune, for the internet another phone shares over Bluetooth (the Wi-Fi is busy with the dash). */
+    private fun rune(canvas: Canvas) {
+        val path = Path().apply {
+            moveTo(50f, 21f); lineTo(70f, 40f); lineTo(60f, 49f); lineTo(60f, 13f); lineTo(70f, 22f); lineTo(50f, 41f)
+        }
+        canvas.drawPath(path, InfoRingInk.stroke(InfoRingGlyphs.color(RingLayer.RAIN).toInt(), 4f))
     }
 
     /** An airplane seen from above, in the amber of a warning. */
@@ -198,6 +208,7 @@ internal object InfoRingDetailInk {
     private const val BARS_BASE = 42f
     private const val COMPASS_R = 14f
     private const val PLANE_SCALE = 2.5f
+    private const val ALL_BARS = 4
     private const val LEAF = 0xFF1B5E20.toInt()
     private const val AMBER = 0xFFFFB300.toInt()
     private val LINK_BARS = BarsShape(36f, BARS_BASE, listOf(8f, 12f, 17f, 23f), 9f, 4f)

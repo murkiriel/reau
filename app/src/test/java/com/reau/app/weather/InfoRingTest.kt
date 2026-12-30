@@ -912,6 +912,8 @@ class InfoRingTest {
         assertEquals("Wi-Fi", line(link(LinkReading(LinkKind.WIFI, bars = 3))))
         assertEquals("Starlink", line(link(LinkReading(LinkKind.STARLINK, bars = 4))))
         assertEquals("satélite", line(link(LinkReading(LinkKind.SATELLITE))))
+        assertEquals("Bluetooth", line(link(LinkReading(LinkKind.BLUETOOTH))))
+        assertEquals("USB", line(link(LinkReading(LinkKind.CABLE))))
         assertEquals("5G Vivo", line(link(LinkReading(LinkKind.CELLULAR, 3, "5G", "Vivo"))))
         assertEquals(listOf(true, false), link(LinkReading(LinkKind.CELLULAR, 3, "5G", "Vivo")).line.map { it.big })
         assertEquals("4G", line(link(LinkReading(LinkKind.CELLULAR, 2, "4G", null))))
@@ -924,7 +926,7 @@ class InfoRingTest {
         for (kind in listOf(LinkKind.AIRPLANE, LinkKind.OFFLINE)) {
             assertEquals(listOf(2, RingTone.ATTENTION), link(LinkReading(kind)).let { listOf(it.level, it.tone) })
         }
-        for (kind in listOf(LinkKind.WIFI, LinkKind.STARLINK, LinkKind.SATELLITE, LinkKind.CELLULAR)) {
+        for (kind in LinkKind.entries - setOf(LinkKind.AIRPLANE, LinkKind.OFFLINE)) {
             assertEquals(listOf(4, RingTone.NONE), link(LinkReading(kind, 2)).let { listOf(it.level, it.tone) })
         }
         assertEquals(LinkDetail(LinkKind.CELLULAR, 4, "5G"), link(LinkReading(LinkKind.CELLULAR, 9, "5G")).detail)
