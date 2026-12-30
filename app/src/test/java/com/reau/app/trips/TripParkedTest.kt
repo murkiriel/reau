@@ -116,6 +116,62 @@ class TripParkedTest {
     }
 
     @Test
+    fun `a ride with no good reading after another offers nothing, and not where the one before ended`() {
+        trip()
+        rig.turnOn(TripRig.DASH).ride(120, errorM = 60f).now(TripRig.DASH_LOST)
+        assertNull(kept())
+        rig.turnOff()
+        assertNull(shown())
+    }
+
+    @Test
+    fun `REau turned on or opened again with the panel there is a new connection`() {
+        rideAndStop()
+        rig.killed()
+        assertNotNull(kept())
+        rig.turnOn(TripRig.DASH)
+        assertNull(kept())
+        rig.stand(5).now(TripRig.DASH_LOST)
+        assertNotNull("the first good reading makes it again", kept())
+    }
+
+    @Test
+    fun `a panel that goes and comes back is a new connection, and before it comes the place is kept`() {
+        val bike = rideAndStop()
+        rig.now(TripRig.DASH_LOST).now(TripRig.SEARCHING)
+        assertEquals(bike, shown()!!.place)
+        rig.now(TripRig.DASH)
+        assertNull(kept())
+        rig.stand(30).now(TripRig.DASH_LOST)
+        assertEquals(bike, shown()!!.place)
+    }
+
+    @Test
+    fun `a Pod that comes already on its clock is a new connection`() {
+        trip()
+        rig.turnOn(TripRig.POD_SEARCHING)
+        assertNotNull(kept())
+        rig.now(TripRig.POD_ON_CLOCK)
+        assertNull(kept())
+    }
+
+    @Test
+    fun `a Pod that leaves its clock for the link is a new connection`() {
+        rig.turnOn(TripRig.POD).ride(120).stand(20).now(TripRig.POD_ON_CLOCK)
+        assertNotNull("to its clock it is none", kept())
+        rig.now(TripRig.POD)
+        assertNull(kept())
+    }
+
+    @Test
+    fun `what was erased is kept again from the next connection on`() {
+        rideAndStop()
+        assertTrue(rig.recorder.erase(store.ids().single()))
+        rig.now(TripRig.DASH_LOST).now(TripRig.DASH).stand(5).now(TripRig.DASH_LOST)
+        assertNotNull(kept())
+    }
+
+    @Test
     fun `the time of day set wrong does not bring an older place`() {
         trip()
         rig.clock.set(-30L * 86_400_000)

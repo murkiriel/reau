@@ -1035,6 +1035,7 @@
     <string name="trips_switch_sub_off">Desligado: nada novo é gravado. Os já guardados continuam aqui</string>
     <string name="trips_switch_info">Quando o painel ou o Pod conecta, o REau guarda o caminho desde a saída, com horários, velocidade e altitude, pelo GPS do celular, o que pode gastar mais bateria. Se a conexão cair, ele grava até uma parada de mais de 5 minutos; com o Pod no relógio (sem rota), enquanto o REau estiver ligado, mesmo que você saia em outro veículo. Tudo fica neste celular até você apagar os trajetos, desinstalar o REau ou trocar de celular, e só sai daqui se você compartilhar ou salvar: nada vai à internet, ao registro nem ao backup do Android.</string>
     <string name="trips_parked">Onde estacionei</string>
+    <string name="trips_parked_sub">Último ponto com o painel ou o Pod: %1$s</string>
     <string name="trips_parked_info">Abre, no app de mapas do celular, o último ponto que o REau gravou com o painel ou o Pod conectado. Esse app passa a ver o lugar. Com sinal de GPS fraco, pode ficar um pouco longe.</string>
     <string name="trips_parked_no_app">Nenhum app de mapas neste celular</string>
     <string name="trips_state_off">Começa quando você ligar o REau e a moto andar</string>

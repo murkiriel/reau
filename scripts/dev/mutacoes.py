@@ -23705,5 +23705,17 @@ MUTATIONS += [
     ('estacionei: o lugar vai com um texto ao lado', MAIN + "ui/TripMaps.kt", '.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)', '.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(Intent.EXTRA_TEXT, parked.place)', ['TripLeakTest']),
 ]
 
+# 30/12/2026 (0.6.0), revisão: a conexão nova apaga o ponto de antes, e a segunda linha diz o que ele é.
+MUTATIONS += [
+    ('estacionei conexão: conexão nova não apaga o ponto de antes', MAIN + 'trips/TripRecorder.kt', '            spotErased = false\n            dropSpot()\n', '            spotErased = false\n', ['TripParkedTest']),
+    ('estacionei conexão: com o painel conectado cada olhar apaga', MAIN + 'trips/TripRecorder.kt', 'if (!linked && came) {', 'if (came) {', ['TripParkedTest']),
+    ('estacionei conexão: o Pod que conecta no relógio não é conexão nova', MAIN + 'trips/TripRecorder.kt', 'val came = facts.linked || facts.podOnClock && !podOnClock\n', 'val came = facts.linked\n', ['TripParkedTest']),
+    ('estacionei conexão: o Pod no relógio apaga a cada olhar', MAIN + 'trips/TripRecorder.kt', 'facts.podOnClock && !podOnClock\n', 'facts.podOnClock\n', ['TripParkedTest']),
+    ('estacionei conexão: o Pod que sai do relógio não é conexão nova', MAIN + 'trips/TripRecorder.kt', '        linked = facts.linked\n', '        linked = facts.linked || facts.podOnClock\n', ['TripParkedTest']),
+    ('estacionei conexão: REau reaberto com o painel não é conexão nova', MAIN + 'trips/TripRecorder.kt', 'private var linked = false\n', 'private var linked = true\n', ['TripParkedTest']),
+    ('estacionei conexão: o apagado não volta nem na conexão seguinte', MAIN + 'trips/TripRecorder.kt', '            spotErased = false\n            dropSpot()\n', '            dropSpot()\n', ['TripParkedTest']),
+    ('estacionei conexão: a segunda linha não diz o que o ponto é', MAIN + 'ui/TripParkedRow.kt', 'val sub = stringResource(R.string.trips_parked_sub, tripDayAndHour(parked.atMs, parked.offsetMin, today))', 'val sub = tripDayAndHour(parked.atMs, parked.offsetMin, today)', ['TripsScreenIsWiredTest']),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

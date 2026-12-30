@@ -73,6 +73,9 @@ internal class TripRecorder(
     private var panelSeen = false
     private var panel = TripPanel.SILENT
     private var podOnClock = false
+
+    /** The dash or the Pod was linked at the last look. */
+    private var linked = false
     private var hindrance: TripHindrance? = null
     private var restUntilMs: Long? = null
     private var ended = false
@@ -109,6 +112,7 @@ internal class TripRecorder(
         }
         panel = TripPanel.of(facts, panelSeen)
         if (panel != TripPanel.HERE) keepSpot()
+        heedConnection(facts)
         podOnClock = facts.podOnClock
         heed(now)
         phone.riderSignMs()?.let { signMs = maxOf(signMs, it) }
@@ -183,6 +187,19 @@ internal class TripRecorder(
         val gone = store.eraseAsked(id)
         tell(filesChanged = true)
         return gone
+    }
+
+    /**
+     * With a new connection the bike may be taken anywhere, also with no good reading to say where to: what was kept is of before it, and the first good reading makes it again. A Pod that comes already on its clock
+     * is one too; the Pod that was linked and goes to its clock is not. REau turned on, or opened again, with the panel there is one as well.
+     */
+    private fun heedConnection(facts: TripFacts) {
+        val came = facts.linked || facts.podOnClock && !podOnClock
+        if (!linked && came) {
+            spotErased = false
+            dropSpot()
+        }
+        linked = facts.linked
     }
 
     /** A good reading: it is where the bike is, with the panel there. At once to its file when the bike [stopped], so that it is there when the phone ends REau afterwards. */

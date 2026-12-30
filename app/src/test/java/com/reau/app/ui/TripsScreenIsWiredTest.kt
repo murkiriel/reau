@@ -408,7 +408,7 @@ class TripsScreenIsWiredTest {
         assertTrue("onBack = onBack, onParked = maps," in screen)
         assertEquals(listOf("ui.parked?.let { item(\"parked\") { TripParkedRow(it, ui.today, actions.onParked) } }"), lines("ui/TripsPage.kt", "TripParkedRow("))
         assertTrue("if (!showOnMap(context, parked)) scope.launch { snackbar.showSnackbar(none) }" in source("ui/TripMaps.kt"))
-        assertTrue("val sub = tripDayAndHour(parked.atMs, parked.offsetMin, today)" in source("ui/TripParkedRow.kt"))
+        assertTrue("val sub = stringResource(R.string.trips_parked_sub, tripDayAndHour(parked.atMs, parked.offsetMin, today))" in source("ui/TripParkedRow.kt"))
         assertEquals("the switch turned off, with nothing being recorded", listOf("if (was && !now.tripHistory) scope.launch { change(app) { it.parked.forget() } }"), lines("trips/TripWatch.kt", "parked"))
         assertTrue("val gone = store.eraseAsked(id)" in source("trips/TripWatch.kt"))
     }
