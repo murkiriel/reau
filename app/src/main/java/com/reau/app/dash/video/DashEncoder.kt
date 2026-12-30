@@ -183,6 +183,8 @@ class DashEncoder(
     var inputSurface: Surface? = null
         private set
     @Volatile private var lastPtsMs = 0L
+    // Set by [frameHeld] while the output thread is inside [onFrame]: a frame that did not go out is not told to the regulators of what did.
+    @Volatile private var held = false
     private val pending = PendingFrames()
     private var outputPump: EncoderOutputPump? = null
     private var codecName: String? = null
@@ -469,13 +471,20 @@ class DashEncoder(
                 } else if ((info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
                     parameterSetBytes = data.size
                 }
+                held = false
                 onFrame(data, isKeyFrame(info.flags), lastPtsMs)
-                if (regulates(isFrame, info.flags, data)) regulateKeyframe(data) else if (isFrame) regulateBigFrame(data.size)
+                tellRegulators(isFrame, info, data)
             }
         } finally {
             codec.releaseOutputBuffer(idx, false)
         }
         return isFrame
+    }
+
+    /** What went out is told to the regulator that reads it; a frame the output held back ([frameHeld]) did not go. */
+    private fun tellRegulators(isFrame: Boolean, info: MediaCodec.BufferInfo, data: ByteArray) {
+        if (held) return
+        if (regulates(isFrame, info.flags, data)) regulateKeyframe(data) else if (isFrame) regulateBigFrame(data.size)
     }
 
     /**
@@ -487,6 +496,18 @@ class DashEncoder(
     fun requestBitrate(bps: Int) {
         baseBps = bps
         applyBitrate()
+    }
+
+    /**
+     * The output held back the frame of [bytes] bytes it was handed, over [limit] ([FrameCeiling]): the bitrate asked of the codec goes down to the floor at once, before the new
+     * keyframe is asked for, and climbs back with the ramp. Called from inside [onFrame].
+     */
+    fun frameHeld(bytes: Int, limit: Int) {
+        held = true
+        keyframeCap.onOversizeFrame(bytes, limit, held = true)?.let { change ->
+            val bps = applyBitrate()
+            com.reau.app.data.RideDiagnostics.log("stream", KeyframeCap.changeLine(change, bps))
+        }
     }
 
     /**

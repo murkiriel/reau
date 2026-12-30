@@ -1,6 +1,8 @@
 package com.reau.app.stream
 
 import com.reau.app.dash.video.BigFrames
+import com.reau.app.dash.video.FrameCeiling
+import com.reau.app.dash.video.KeyframeCap
 import com.reau.app.dash.video.FrameNumWatch
 import com.reau.app.dash.video.NalProcessor
 import com.reau.app.dash.video.RtpContinuity
@@ -50,6 +52,10 @@ internal class RtpOutput(
     private val rtp: RtpContinuity.Start = RtpContinuity.Start(RtpNumbers(), continued = false),
     /** Whether each picture is followed by a small packet of its own ([RtpPacketizer.closePicture]); not counted among the picture's packets, nor spaced. */
     private val closePictures: Boolean = false,
+    /** The ceiling on the biggest frame sent ([FrameCeiling]); none (the default), every frame goes. */
+    private val ceiling: FrameCeiling? = null,
+    /** Told that a frame of that encoder was held back by [ceiling], with its bytes, before the new keyframe is asked for: the bitrate goes down first. */
+    private val onHeld: ((from: Any, bytes: Int) -> Unit)? = null,
     // Told the time of each picture once its last packet was handed on (the debug build's test card times them).
     private val onPictureSent: ((ptsMs: Long) -> Unit)? = null,
     private val sendRtp: (ByteArray) -> Unit,
@@ -154,6 +160,7 @@ internal class RtpOutput(
     @Synchronized
     fun switchTo(encoder: Any) {
         this.encoder = encoder
+        ceiling?.reset()
         keyframeWanted.set(false)
         gate.close()
     }
@@ -161,10 +168,14 @@ internal class RtpOutput(
     /** Whether a keyframe was withheld since the previous call, which asks for a new one; the answer starts again. An atomic: the poll never waits for the sender's monitor. */
     fun takeKeyframeWanted(): Boolean = keyframeWanted.getAndSet(false)
 
+    /** The same for a keyframe wanted because a frame over the ceiling was dropped ([FrameCeiling.takeAsk], which also says when to ask again): no monitor either. */
+    fun takeSmallerKeyframeWanted(): Boolean = ceiling?.takeAsk(clockMs) == true
+
     /** The dash is at the start of a stream again: nothing more goes out until a keyframe. */
     @Synchronized
     fun holdUntilKeyframe() {
         gate.close()
+        ceiling?.reset()
     }
 
     // Set while the dash is quiet ([suspend]): not even a keyframe the encoder makes by itself opens the gate. Whole buffers are dropped, never a part of one.
@@ -182,6 +193,7 @@ internal class RtpOutput(
     fun suspend() {
         suspended = true
         droppedWhileSuspended = 0
+        ceiling?.reset()
     }
 
     /**
@@ -192,6 +204,7 @@ internal class RtpOutput(
     fun resume(): Int {
         suspended = false
         gate.close()
+        ceiling?.reset()
         return droppedWhileSuspended
     }
 
@@ -211,7 +224,7 @@ internal class RtpOutput(
             droppedWhileSuspended++
             return
         }
-        if (!gate.admit(annexB, key)) return
+        if (!passes(annexB, key)) return
         framePtsMs = ptsMs
         val withheldBefore = nalProcessor.withheldIdr
         val packetsBefore = packetsMade
@@ -256,6 +269,27 @@ internal class RtpOutput(
             shapeText = shape.line()
             shape.periodicLine(now)?.let { log?.invoke(withGaps(it)) }
         }
+    }
+
+    /** Whether this buffer goes on: the gate first, then the ceiling on the biggest frame. */
+    private fun passes(annexB: ByteArray, key: Boolean): Boolean =
+        gate.admit(annexB, key) && (KeyframeGate.isParameterSetsOnly(annexB, key) || !heldByCeiling(annexB, key))
+
+    /**
+     * Whether [ceiling] drops this frame: then nothing of it reaches the processor, the gate closes until the next keyframe and the bitrate is lowered ([onHeld]) before the keyframe is
+     * wanted.
+     */
+    private fun heldByCeiling(annexB: ByteArray, key: Boolean): Boolean {
+        val guard = ceiling ?: return false
+        val bytes = if (key) KeyframeCap.sentBytes(annexB, nalProcessor.parameterSetBytes) else annexB.size
+        val now = clockMs()
+        val verdict = guard.frame(bytes, now)
+        guard.line(verdict, bytes, key, now)?.let { log?.invoke(it) }
+        if (verdict != FrameCeiling.Verdict.HOLD) return false
+        gate.close()
+        encoder?.let { onHeld?.invoke(it, bytes) }
+        guard.wantKeyframe()
+        return true
     }
 
     /** The packet after a picture ([closePictures]), when something of it went out since there were [packetsBefore] packets. */

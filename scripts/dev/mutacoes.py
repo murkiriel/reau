@@ -7676,7 +7676,7 @@ MUTATIONS += [
     ('Teto do quadro-chave: a histerese vira dez pontos', MAIN + "dash/video/KeyframeCap.kt",
      'const val MIN_CHANGE = 0.03', 'const val MIN_CHANGE = 0.1', ['KeyframeCapTest']),
     ('Teto do quadro-chave: o codificador não conta o quadro-chave que saiu', MAIN + "dash/video/DashEncoder.kt",
-     '                if (regulates(isFrame, info.flags, data)) regulateKeyframe(data) else if (isFrame) regulateBigFrame(data.size)\n', '', ['KeyframeCapIsWiredTest']),
+     '        if (regulates(isFrame, info.flags, data)) regulateKeyframe(data) else if (isFrame) regulateBigFrame(data.size)\n', '', ['KeyframeCapIsWiredTest']),
     ('Teto do quadro-chave: o tamanho do SPS/PPS não é guardado', MAIN + "dash/video/DashEncoder.kt",
      'parameterSetBytes = data.size', 'parameterSetBytes = 0', ['KeyframeCapIsWiredTest']),
     ('Teto do quadro-chave: um pedido de bitrate dos outros não vira a base', MAIN + "dash/video/DashEncoder.kt",
@@ -23783,6 +23783,48 @@ MUTATIONS += [
     ('estacionei piscada: depois da primeira, cada leitura é gravada', MAIN + 'trips/TripRecorder.kt', '        atOnce = false\n', '', ['TripParkedTest']),
     ('estacionei piscada: no descanso a conexão não é vista', MAIN + 'trips/TripRecorder.kt', '        heedConnection()\n        guarded { now ->\n', '        guarded { now ->\n            heedConnection()\n', ['TripParkedTest']),
 ]
+
+# 30/12/2026: the ceiling on the biggest frame that is sent (FrameCeiling).
+_T60C = MAIN + 'dash/video/FrameCeiling.kt'
+_T60O = MAIN + 'stream/RtpOutput.kt'
+_T60E = MAIN + 'dash/video/DashEncoder.kt'
+_T60L = MAIN + 'stream/VideoLoop.kt'
+_T60T = ['FrameCeilingTest', 'RtpOutputFrameCeilingTest']
+MUTATIONS += [
+    ('teto60: o teto sobe para 66 mil', _T60C, 'const val LIMIT_BYTES = 60_000', 'const val LIMIT_BYTES = 66_000', _T60T),
+    ('teto60: o quadro no limite é segurado', _T60C, 'val fits = bytes <= limitBytes', 'val fits = bytes < limitBytes', _T60T),
+    ('teto60: três descartados em vez de dois', _T60C, 'held >= MAX_HELD ||', 'held > MAX_HELD ||', _T60T),
+    ('teto60: o tempo sem imagem não conta', _T60C, ' || (held > 0 && nowMs - sinceMs >= MAX_WAIT_MS) ->', ' ->', _T60T),
+    ('teto60: não há descanso depois da desistência', _T60C, 'end(restUntil = nowMs + REST_AFTER_GIVE_UP_MS)', 'end(restUntil = Long.MIN_VALUE)', _T60T),
+    ('teto60: a desistência desliga para sempre', _T60C, 'end(restUntil = nowMs + REST_AFTER_GIVE_UP_MS)', 'end(restUntil = Long.MAX_VALUE)', _T60T),
+    ('teto60: não há descanso depois da retenção que deu certo', _T60C, 'if (held > 0) end(restUntil = nowMs + REST_AFTER_HOLD_MS)', 'if (held > 0) end(restUntil = Long.MIN_VALUE)', _T60T),
+    ('teto60: todo quadro que cabe começa o descanso', _T60C, 'if (held > 0) end(restUntil = nowMs + REST_AFTER_HOLD_MS)', 'end(restUntil = nowMs + REST_AFTER_HOLD_MS)', _T60T),
+    ('teto60: a retenção que deu certo não acaba', _T60C, 'if (held > 0) end(restUntil = nowMs + REST_AFTER_HOLD_MS)', 'Unit', _T60T),
+    ('teto60: o descanso não solta o quadro grande', _T60C, '            held == 0 && nowMs < restUntilMs -> Verdict.SEND\n', '', _T60T),
+    ('teto60: o quadro segurado não é pedido', _T60C, '        askDueMs.set(0L)\n', '', _T60T),
+    ('teto60: o laço de saída não pede a chave do segurado', _T60O, '        guard.wantKeyframe()\n', '', _T60T),
+    ('teto60: a chave é pedida antes de a taxa baixar', _T60O, '        encoder?.let { onHeld?.invoke(it, bytes) }\n        guard.wantKeyframe()\n', '        guard.wantKeyframe()\n        encoder?.let { onHeld?.invoke(it, bytes) }\n', _T60T),
+    ('teto60: o pedido não se repete', _T60C, 'askDueMs.compareAndSet(due, now + ASK_AGAIN_MS)', 'askDueMs.compareAndSet(due, NOT_HOLDING)', _T60T),
+    ('teto60: o pedido sai a cada poll', _T60C, 'askDueMs.compareAndSet(due, now + ASK_AGAIN_MS)', 'askDueMs.compareAndSet(due, 0L)', _T60T),
+    ('teto60: o pedido continua depois do fim', _T60C, '        askDueMs.set(NOT_HOLDING)\n', '', _T60T),
+    ('teto60: o reset não esquece nada', _T60C, '        end(restUntil = Long.MIN_VALUE)\n', '', _T60T),
+    ('teto60: a linha da desistência promete o descanso sem ressalva', _T60C, ' unless the video is suspended or restarted or the encoder changes")', '")', _T60T),
+    ('teto60: o quadro segurado vai ao painel', _T60O, '(KeyframeGate.isParameterSetsOnly(annexB, key) || !heldByCeiling(annexB, key))', '(KeyframeGate.isParameterSetsOnly(annexB, key) || heldByCeiling(annexB, key) || true)', _T60T),
+    ('teto60: a porta fica aberta depois de segurar', _T60O, '        gate.close()\n        encoder?.let { onHeld', '        encoder?.let { onHeld', _T60T),
+    ('teto60: SPS e PPS não entram na conta', _T60O, 'KeyframeCap.sentBytes(annexB, nalProcessor.parameterSetBytes) else', 'annexB.size else', _T60T),
+    ('teto60: o laço não sabe que há chave a pedir', _T60O, 'ceiling?.takeAsk(clockMs) == true', 'false', _T60T),
+    ('teto60: a troca de codificador não zera o teto', _T60O, '        this.encoder = encoder\n        ceiling?.reset()\n', '        this.encoder = encoder\n', _T60T),
+    ('teto60: o reinício não zera o teto', _T60O, '        gate.close()\n        ceiling?.reset()\n    }\n\n    // Set while', '        gate.close()\n    }\n\n    // Set while', _T60T),
+    ('teto60: a suspensão não zera o teto', _T60O, '        droppedWhileSuspended = 0\n        ceiling?.reset()\n', '        droppedWhileSuspended = 0\n', _T60T),
+    ('teto60: a retomada não zera o teto', _T60O, '        ceiling?.reset()\n        return droppedWhileSuspended', '        return droppedWhileSuspended', _T60T),
+    ('teto60: o laço não liga o teto', _T60L, '            ceiling = FrameCeiling(),\n', '', _T60T),
+    ('teto60: o laço não pede a chave menor', _T60L, '        askForSmallerKeyframe(out, g, nowMs)\n', '', _T60T),
+    ('teto60: a atualização gradual fica ligada', _T60L, '        if (running.gradualOn) running.beginTransition(TransitionKind.RECONNECTION, ramp = false)\n', '', _T60T),
+    ('teto60: a taxa não desce até o piso', MAIN + 'dash/video/KeyframeCap.kt', '            wanted = FLOOR\n            scene = null', '            wanted = SUSTAINED_FLOOR\n            scene = null', _T60T),
+    ('teto60: o quadro segurado conta como enviado no regulador', _T60E, '        if (held) return\n', '', _T60T),
+    ('teto60: segurar não baixa a taxa', _T60E, 'keyframeCap.onOversizeFrame(bytes, limit, held = true)', 'keyframeCap.onOversizeFrame(bytes, limit)', _T60T),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
