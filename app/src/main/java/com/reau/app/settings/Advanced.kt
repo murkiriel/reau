@@ -6,12 +6,12 @@ import com.reau.app.dash.DashTrial
  * The group "Avançado" of the settings (the owner's decision of 18/12/2026; it replaces the debug build's section "Experimental"): which of its keys a build shows and how they start.
  *
  * The Dev build (`debugBuild`) shows these four and, after them, the trials of the dash ([DashTrial] and the arrival with no time): they start OFF in every build, the Dev one
- * too, unlike the other experiments, and a release has neither their rows nor any of them on ([REauSettings.sanitized]); the [DashTrial.standard] ones start ON and are in every build. The four are: the Google head unit identity, the kind of vehicle announced ("Moto" or "Carro", 25/12/2026),
+ * too, and a release has neither their rows nor any of them on ([REauSettings.sanitized]); the [DashTrial.standard] ones start ON and are in every build. The four are: the Google head unit identity, the kind of vehicle announced ("Moto" or "Carro", 25/12/2026),
  * "Retomar sozinho" and "Reação ao painel mudo". A release shows only two of them,
  * and the standard trials ([RELEASE_SHOWN]). The identity and "Retomar sozinho" start ON in the Dev build and OFF in a
  * release ([onByDefault]); "Reação ao painel mudo" starts OFF in both. The last two are hidden in a release and always off ([REauSettings.resumeAfterKillInUse], [REauSettings.quietReactionInUse]),
  * whatever a file stored. Someone who already has a key stored keeps his choice: the default is only what a missing
- * key reads.
+ * key reads (the reaction's key is a new one since 30/12/2026, so everyone started off once).
  */
 object Advanced {
     /** The tag (and the name) of each key's row, in the order the group draws them. */

@@ -154,8 +154,8 @@ class ProjectionEndToEndTest {
     }
 
     /**
-     * How long a dash that went away may take to be connected again and to get video. With the reaction to a quiet dash in force (a debug build's switch, on by default, the one this
-     * test runs under) the app stays out of the dash's way until [QuietGrace.GRACE_MS] after its last datagram, and only then tries it again: the wait is that long and not the
+     * How long a dash that went away may take to be connected again and to get video. With the reaction to a quiet dash in force (a debug build's switch, off by default
+     * since 30/12/2026) the app stays out of the dash's way until [QuietGrace.GRACE_MS] after its last datagram, and only then tries it again: the wait is that long and not the
      * [RETRY_WAIT_MS] a build without the reaction needs (a release, or the switch off), with [RETRY_SLACK_MS] over it for the look every [QuietGrace.POLL_MS], the join and the first
      * keyframe.
      */
