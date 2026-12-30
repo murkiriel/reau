@@ -128,11 +128,15 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
      */
     @Synchronized
     fun erase(id: Long): Boolean {
-        if (!fileOf(id).vanish()) return false
         val hidden = cuts.of(id)
-        val gone = listOf(notes.erase(id), cuts.erase(id)).all { it }
         val way = { left: Long -> read(left)?.takeIf { !it.damaged }?.points }
-        return cuts.letGo(hidden, ids(), { endsIn(fileOf(it)) }, way) && gone
+        fun handOn() = cuts.letGo(hidden, ids() - id, { endsIn(fileOf(it)) }, way)
+        // Before the file goes: REau ended in the middle leaves the trip whole, to be erased again, and not the others with what was its alone.
+        val handed = handOn()
+        if (!fileOf(id).vanish()) return false
+        val gone = listOf(notes.erase(id), cuts.erase(id)).all { it }
+        // What a full disk did not let be written may be, now that the trip has left its room.
+        return (handed || handOn()) && gone
     }
 
     /** Erases every trip, the ones that cannot be read too, and every name and note; true when none is left. */
