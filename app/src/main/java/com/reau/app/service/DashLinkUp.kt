@@ -505,6 +505,11 @@ internal class WifiDashLinkUp(
             val outcome = wifiState.drop(1).first { it.status == WifiConnStatus.CONNECTED || it.status == WifiConnStatus.ERROR || it.untilUnlocked }
             leftToTheRider = outcome.untilUnlocked
             if (approved && outcome.status == WifiConnStatus.ERROR) watchPause(wanted, isPrefix)
+            // The window of a first approval is still to come: what waits for it goes on waiting ([windowLater]).
+            if (outcome.untilUnlocked) {
+                windowLater = true
+                firstJoinListener?.invoke(false)
+            }
             report(outcome, onReady, onFailed)
         }
         if (known != null) connect(known, pairing.password, false) else connect(pairing.ssidPrefix, pairing.password, true)

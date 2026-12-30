@@ -30,7 +30,7 @@ class DashWindowIsWiredTest {
     fun `on Android 13 and newer every entry to these rules turns back at its first line`() {
         wifi.has("private val windowRules = DashWindow.applies(Build.VERSION.SDK_INT)")
         for (entry in listOf(
-            "private fun heldForTheWindow(): Boolean {" to "if (!windowRules || firstApprovalDue()) return false",
+            "private fun heldForTheWindow(): Boolean {" to "if (!windowRules || asksFreely()) return false",
             "private fun watchTheWindow(request: Int) {" to "if (!windowRules) return",
             "private fun noteWindowEnd(tookMs: Long): Boolean {" to "if (!windowRules) return false",
             "private fun lookInThePause() {" to "if (!windowRules) return",
@@ -51,7 +51,7 @@ class DashWindowIsWiredTest {
     }
 
     @Test
-    fun `every request passes the hold, and a network the phone has joined or a first approval is not held`() {
+    fun `every request passes the hold, and a network the phone has joined is not held`() {
         wifi.between("private fun requestNetwork()", "private fun heldForTheWindow").has("!heldForQuietDash() && !heldForTheWindow()")
         wifi.between("private fun heldForTheWindow(): Boolean {", "private fun isHeld(").inOrder(
             "if (callbackRegistered && !requestAnswered) {", "noteTap()", "windowOver()", "if (windowOpened()) gate.leftUp()",
@@ -71,7 +71,7 @@ class DashWindowIsWiredTest {
     fun `the hold is told the scan, the screen, the other Wi-Fi and the phone's own join of this moment, and there is none with the radio off`() {
         wifi.between("private fun windowHold()", "private fun forgetRefusals").has(
             "if (!wifi.isWifiEnabled) return null", "facts.present == false && joinedOnce",
-            "turn.hold(facts, byName = pendingPrefix, reconnection = everConnected, joining = joiningByItself())",
+            "turn.hold(facts, byName = pendingPrefix || firstApprovalDue(), reconnection = everConnected, joining = joiningByItself())",
             // Not with a list that says nothing: the dash may well be back, refusing, and each look would wipe the count of its refusals.
             "if (facts.present == false && gate.awayMs() >= DashStuck.GONE_AFTER_MS) forgetRefusals()",
         )
@@ -99,6 +99,14 @@ class DashWindowIsWiredTest {
         )
         // Said by the hold alone, which is looked at every half second: a word more after it would take the notice away.
         assertFalse(wifi.between("private fun heldForTheWindow(): Boolean {", "\n    }").contains("windowUp"))
+    }
+
+    @Test
+    fun `a first approval is asked for at once, but not with the dash in sight and nobody to see its window`() {
+        wifi.has(
+            "private fun asksFreely(): Boolean = firstApprovalDue() && heldFor == null &&\n" +
+                "        (screenUsable() || gate.unanswered() || scan.presence(pendingSsid, pendingPrefix, lostAtUs) != true)",
+        )
     }
 
     @Test

@@ -600,6 +600,21 @@ class WifiDashLinkUpFirstJoinTest {
     }
 
     @Test
+    fun `a first approval that waits for the phone to be unlocked holds Android Auto until its window has been answered`() {
+        val ride = Ride(Pairing(joinedSsid = ""))
+        assertEquals(true, ride.state.dashFirstJoin)
+        wifi.value = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_AB12_345678", untilUnlocked = true)
+        assertEquals("the try is over, the window is still to come", 0, ride.androidAutoStarts)
+        assertEquals(true, ride.state.aaHeld)
+        assertEquals("nobody is told to look for it yet", false, ride.state.dashFirstJoin)
+
+        ride.retry()
+        ride.refuse()
+        assertEquals(1, ride.androidAutoStarts)
+        assertEquals(1, ride.limits.size)
+    }
+
+    @Test
     fun `no name and no list holds Android Auto until the typed name is asked for`() {
         val pairing = Pairing(joinedSsid = "", ssid = "", dashInScan = false, scanReadable = false)
         heldUntilTheWindow(Ride(pairing)) {

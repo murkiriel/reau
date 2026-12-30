@@ -361,12 +361,13 @@ class DashWifiManager(
 
     /**
      * Android 10 to 12: no request while it would only open Android's window over the rider's screen, or cut the phone's own join of the dash
-     * ([windowHold]). A network the phone has already joined is taken whatever the scan says, and a first approval is asked for as it always was.
+     * ([windowHold]). A network the phone has already joined is taken whatever the scan says, and a first approval is asked for as it always was but behind the
+     * lock ([asksFreely]).
      * A reconnection waits here; a first connection only for the scan or the rider ([waitsHere]), or it ends and the projection's own retries come back to
      * it. True when nothing is to be asked now.
      */
     private fun heldForTheWindow(): Boolean {
-        if (!windowRules || firstApprovalDue()) return false
+        if (!windowRules || asksFreely()) return false
         if (callbackRegistered && !requestAnswered) {
             noteTap()
             windowOver()
@@ -383,6 +384,13 @@ class DashWifiManager(
         if (waitsHere()) waitForTheDash() else endNotAsked(why)
         return true
     }
+
+    /**
+     * A first approval asks at once, but not with the dash in sight and the phone locked: its window would open where nobody sees it. With one left there already it does:
+     * the unlock then finds that window with the dash in it, in place of Android's word that REau gave up. One already held is looked at as any other request.
+     */
+    private fun asksFreely(): Boolean = firstApprovalDue() && heldFor == null &&
+        (screenUsable() || gate.unanswered() || scan.presence(pendingSsid, pendingPrefix, lostAtUs) != true)
 
     /**
      * The last look before a request goes out, whatever led to it: a network that was refused ([bindResult]) and one that went since [heldForTheWindow] saw it
@@ -420,7 +428,7 @@ class DashWifiManager(
         if (gate.unanswered() && backInFront()) gate.gone()
         val facts = askFacts()
         dashAway.tell(maskSsid(pendingSsid).takeIf { facts.present == false && joinedOnce })
-        val why = turn.hold(facts, byName = pendingPrefix, reconnection = everConnected, joining = joiningByItself())
+        val why = turn.hold(facts, byName = pendingPrefix || firstApprovalDue(), reconnection = everConnected, joining = joiningByItself())
         if (heldFor == WindowHold.LOCKED && facts.tappable) riderUnlocked()
         if (facts.present == false && gate.awayMs() >= DashStuck.GONE_AFTER_MS) forgetRefusals()
         return why

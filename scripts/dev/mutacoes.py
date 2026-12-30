@@ -20362,7 +20362,10 @@ MUTATIONS += [
     ("Wi-Fi recusado na hora: quem esperou um pedido segue ouvindo os seguintes", MAIN + "service/DashLinkUp.kt",
      "            val outcome = wifiState.drop(1).first { it.status == WifiConnStatus.CONNECTED || it.status == WifiConnStatus.ERROR || it.untilUnlocked }\n"
      "            leftToTheRider = outcome.untilUnlocked\n"
-     "            if (approved && outcome.status == WifiConnStatus.ERROR) watchPause(wanted, isPrefix)\n            report(outcome, onReady, onFailed)\n",
+     "            if (approved && outcome.status == WifiConnStatus.ERROR) watchPause(wanted, isPrefix)\n"
+     "            // The window of a first approval is still to come: what waits for it goes on waiting ([windowLater]).\n"
+     "            if (outcome.untilUnlocked) {\n                windowLater = true\n                firstJoinListener?.invoke(false)\n            }\n"
+     "            report(outcome, onReady, onFailed)\n",
      "            wifiState.drop(1).collect { if (it.status == WifiConnStatus.CONNECTED || it.status == WifiConnStatus.ERROR) report(it, onReady, onFailed) }\n",
      ["WifiDashLinkUpFastWifiTest"]),
     # ---- As miudezas que fecham a 0.5.0
@@ -20450,7 +20453,7 @@ MUTATIONS += [
     ("Janela do Android: com a rede já no ar ainda diz que a janela vem", MAIN + "service/DashLinkUp.kt",
      "        windowLater = false\n        firstJoinListener?.invoke(false)\n", "        firstJoinListener?.invoke(false)\n", ["WifiDashLinkUpFirstJoinTest"]),
     ("Janela do Android: o Wi-Fi desligado não diz que a janela vem depois", MAIN + "service/DashLinkUp.kt",
-     "            windowLater = true\n", "", ["WifiDashLinkUpFirstJoinTest"]),
+     "            waitingForSighting = false\n            windowLater = true\n", "            waitingForSighting = false\n", ["WifiDashLinkUpFirstJoinTest"]),
     ("Janela do Android: o serviço não diz que a janela vem depois", MAIN + "service/LiveSides.kt",
      ", later = up.windowLater)", ")", ["AndroidAutoHoldTest"]),
     ("Janela do Android: o servidor de rede ligado não solta", MAIN + "service/AndroidAutoHold.kt",
@@ -22873,7 +22876,7 @@ MUTATIONS += [
      'val untouched = byAddress && beganAfterMs', 'val untouched = beganAfterMs', _W060R),
     # Android 13 ou mais novo como na 0.5.0
     ('wifi060: o Android 13 é segurado', MAIN + "dash/DashWifiManager.kt",
-     'if (!windowRules || firstApprovalDue()) return false', 'if (firstApprovalDue()) return false', _W060M),
+     'if (!windowRules || asksFreely()) return false', 'if (asksFreely()) return false', _W060M),
     ('wifi060: o Android 13 leva endereço', MAIN + "dash/DashWifiManager.kt",
      'if (windowRules) chooseAddress() else null', 'chooseAddress()', _W060M),
     ('wifi060: o Android 13 tem o prazo da janela', MAIN + "dash/DashWifiManager.kt",
@@ -22888,7 +22891,7 @@ MUTATIONS += [
      '        if (!windowRules) return\n        val since = pausedAt', '        val since = pausedAt', _W060M),
     # o gerente: segurar, pedir e julgar
     ('wifi060: a primeira aprovação é segurada', MAIN + "dash/DashWifiManager.kt",
-     'if (!windowRules || firstApprovalDue()) return false', 'if (!windowRules) return false', _W060M),
+     'if (!windowRules || asksFreely()) return false', 'if (!windowRules) return false', _W060M),
     ('wifi060: a rede que o celular já tem é segurada', MAIN + "dash/DashWifiManager.kt",
      'val why = if (findAlreadyConnectedDashNetwork() == null) windowHold() else null', 'val why = windowHold()', _W060M),
     ('wifi060: o pedido fica segurado com o Wi-Fi do celular desligado', MAIN + "dash/DashWifiManager.kt",
@@ -23500,6 +23503,22 @@ MUTATIONS += [
      'worthWaiting = { wifi.worthWaiting() }, ', '', _W060M),
     ('wifi060: quem destravou: um pedido qualquer prende a projeção para sempre', MAIN + "dash/DashWifiManager.kt",
      '(heldAtFirst && !everConnected && networkCallback != null)', '(!everConnected && networkCallback != null)', _W060M),
+]
+
+# 30/12/2026: a first approval, asked for whatever the screen, opened its window behind the lock and found Android's word that REau gave up at the unlock.
+MUTATIONS += [
+    ('wifi060: primeira aprovação travada: a janela abre onde ninguém a vê', MAIN + "dash/DashWifiManager.kt",
+     ' && heldFor == null &&\n        (screenUsable() || gate.unanswered() || scan.presence(pendingSsid, pendingPrefix, lostAtUs) != true)', ' && heldFor == null', _W060M),
+    ('wifi060: primeira aprovação travada: sem o painel na lista também espera', MAIN + "dash/DashWifiManager.kt",
+     '(screenUsable() || gate.unanswered() || scan.presence(pendingSsid, pendingPrefix, lostAtUs) != true)', '(screenUsable() || gate.unanswered())', _W060M),
+    ('wifi060: primeira aprovação travada: a janela que já está lá vira a palavra do Android', MAIN + "dash/DashWifiManager.kt",
+     '(screenUsable() || gate.unanswered() || scan.presence(', '(screenUsable() || scan.presence(', _W060M),
+    ('wifi060: primeira aprovação travada: a que já espera sai na olhada seguinte', MAIN + "dash/DashWifiManager.kt",
+     'asksFreely(): Boolean = firstApprovalDue() && heldFor == null &&', 'asksFreely(): Boolean = firstApprovalDue() &&', _W060M),
+    ('wifi060: primeira aprovação travada: espera pelo endereço que o pedido não nomeia', MAIN + "dash/DashWifiManager.kt",
+     'turn.hold(facts, byName = pendingPrefix || firstApprovalDue(), ', 'turn.hold(facts, byName = pendingPrefix, ', _W060M),
+    ('wifi060: primeira aprovação travada: o Android Auto abre por cima da janela que vem', MAIN + "service/DashLinkUp.kt",
+     '                windowLater = true\n                firstJoinListener?.invoke(false)\n            }\n            report(', '            }\n            report(', ['WifiDashLinkUpFirstJoinTest']),
 ]
 
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.
