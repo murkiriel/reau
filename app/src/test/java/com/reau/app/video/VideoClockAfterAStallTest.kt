@@ -104,6 +104,22 @@ class VideoClockAfterAStallTest {
     }
 
     @Test
+    fun `frames the output refuses do not run the clock ahead`() {
+        // 6 frames a second, every one refused for up to 10 s: the time since the last taken grows, and so does the stamp of the last refused.
+        var lastStamp = last
+        var pts = last.toDouble()
+        for (frame in 1..60) {
+            val real = frame * 167L
+            val clock = StallClock.pastTheRepeats(CompositorRules.advance(lastStamp, pts, 167, 0), last, 167, real)
+            assertTrue("refused $frame: ${clock.stampMs - last} for $real", clock.stampMs - last in real..real + 100)
+            assertTrue("refused $frame: past the one before", clock.stampMs > lastStamp)
+            assertTrue("refused $frame: past what the encoder repeated", clock.stampMs > sent(real))
+            lastStamp = clock.stampMs
+            pts = clock.ptsMs
+        }
+    }
+
+    @Test
     fun `the rule is told of the repeat the encoder is set to`() {
         assertEquals(REPEAT, DashEncoder.REPEAT_AFTER_US / 1_000)
     }
@@ -113,9 +129,12 @@ class VideoClockAfterAStallTest {
         val source = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
         assertTrue(
             "the rule is asked, but not of an output that has taken nothing",
-            "val gapMs = SystemClock.uptimeMillis() - handedAtMs\n        val clock = if (handedAtMs == 0L) counted else StallClock.pastTheRepeats(counted, lastStampMs, sinceLastFrameMs, gapMs)\n" in source,
+            "val gapMs = SystemClock.uptimeMillis() - handedAtMs\n        val clock = if (handedAtMs == 0L) counted else StallClock.pastTheRepeats(counted, handedStampMs, sinceLastFrameMs, gapMs)\n" in source,
         )
-        assertTrue("only a frame the output took counts", "val posted = gl.post(stampMs)\n        if (posted) handedAtMs = SystemClock.uptimeMillis()\n" in source)
+        assertTrue(
+            "only a frame the output took counts, its hour and its stamp",
+            "val posted = gl.post(stampMs)\n        if (posted) {\n            handedAtMs = SystemClock.uptimeMillis()\n            handedStampMs = stampMs\n        }\n" in source,
+        )
         val drop = source.substringAfter("private fun dropOutput() {").substringBefore("\n    }")
         assertTrue("a new output starts from none", "handedAtMs = 0L" in drop)
     }

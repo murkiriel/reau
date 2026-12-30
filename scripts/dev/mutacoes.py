@@ -23702,7 +23702,9 @@ MUTATIONS += [
     ("primeira relógio: o relógio não acompanha o novo carimbo", _VCR, "VideoClock(stamp.toDouble(), stamp)", "VideoClock(counted.ptsMs, stamp)", _VCT),
     ("primeira relógio: a repetição é contada a cada segundo", _VCR, "DashEncoder.REPEAT_AFTER_US / 1_000L", "1_000L", _VCT),
     ("primeira relógio: a saída nova herda a hora da anterior", _VCA, "        handedAtMs = 0L\n    }", "    }", _VCT),
-    ("primeira relógio: o quadro recusado conta como entregue", _VCA, "if (posted) handedAtMs", "handedAtMs", _VCT),
+    ("primeira relógio: o quadro recusado conta como entregue", _VCA, "        if (posted) {\n            handedAtMs", "        run {\n            handedAtMs", _VCT),
+    ("primeira relógio: o carimbo do quadro recusado vira a base", _VCA, "StallClock.pastTheRepeats(counted, handedStampMs,", "StallClock.pastTheRepeats(counted, lastStampMs,", _VCT),
+    ("primeira relógio: o carimbo do quadro entregue não é guardado", _VCA, "            handedStampMs = stampMs\n", "", _VCT),
 ]
 
 if __name__ == "__main__":

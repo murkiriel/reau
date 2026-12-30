@@ -161,6 +161,9 @@ class DashCompositor(private val log: (String) -> Unit) {
 
     // When the output took its last frame, for [StallClock.pastTheRepeats]; 0 while it has taken none (a new output has nothing to repeat).
     private var handedAtMs = 0L
+
+    // The stamp of that frame: one the output refused moves [lastStampMs] on, but the encoder repeats the one it took.
+    private var handedStampMs = 0L
     private var onFrameSubmitted: (Long) -> Unit = {}
     private var postFailing = false
 
@@ -941,13 +944,16 @@ class DashCompositor(private val log: (String) -> Unit) {
 
         val counted = CompositorRules.advance(lastStampMs, ptsMs, sinceLastFrameMs, pace.clockSlowPercent)
         val gapMs = SystemClock.uptimeMillis() - handedAtMs
-        val clock = if (handedAtMs == 0L) counted else StallClock.pastTheRepeats(counted, lastStampMs, sinceLastFrameMs, gapMs)
+        val clock = if (handedAtMs == 0L) counted else StallClock.pastTheRepeats(counted, handedStampMs, sinceLastFrameMs, gapMs)
         ptsMs = clock.ptsMs
         val stampMs = clock.stampMs
         onFrameSubmitted(stampMs)
         if (testRate > 0) cardTimes.handing(testFrame, stampMs)
         val posted = gl.post(stampMs)
-        if (posted) handedAtMs = SystemClock.uptimeMillis()
+        if (posted) {
+            handedAtMs = SystemClock.uptimeMillis()
+            handedStampMs = stampMs
+        }
         noteOutputRefusal(posted)
         if (testRate > 0 && posted) {
             mirror.publish(testFrame, testRate)
