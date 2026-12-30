@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -174,10 +175,13 @@ private fun ConvertingNote(percent: Int) {
     )
 }
 
-/** The problem with the picture, if there is one. The live region is there with or without it, so that TalkBack says the problem as it comes. */
+/**
+ * The problem with the picture, if there is one. The live region is there with or without it, and is never of no size (such a node may be left out of what TalkBack reads), so that the
+ * problem is said as it comes.
+ */
 @Composable
 private fun ProblemNote(found: WallpaperProblem?) {
-    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+    Column(Modifier.fillMaxWidth().heightIn(min = 1.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
         if (found == null) return@Column
         HorizontalDivider(thickness = 1.dp, color = hairline(0.14f, 0.6f))
         ActionsRow(

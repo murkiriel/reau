@@ -40,7 +40,9 @@ class WallpaperProblemTextTest {
         assertTrue("notes = { percent, found ->" in screen && "ProblemNote(found)" in screen)
         assertEquals("said once", 1, Regex("\"card_problem\"").findAll(screen).count())
         val note = screen.substringAfter("private fun ProblemNote(").substringBefore("\n}")
-        assertTrue(note, "Modifier.semantics { liveRegion = LiveRegionMode.Polite }" in note)
+        assertTrue(note, "Modifier.fillMaxWidth().heightIn(min = 1.dp).semantics { liveRegion = LiveRegionMode.Polite }" in note)
+        val below = screen.substringAfter("below = listOf(").substringBefore("SettingsGroup(")
+        for (word in listOf("ConvertingNote", "ProblemNote", "converting", "problem")) assertTrue("$word is no row below the buttons", word !in below)
     }
 
     @Test

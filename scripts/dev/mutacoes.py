@@ -23683,8 +23683,10 @@ MUTATIONS += [
      '        notes(converting, problem)\n    },\n', '        notes(converting, null)\n    },\n    problem?.let<WallpaperProblem, @Composable () -> Unit> { found -> { notes(null, found) } },\n', ['WallpaperCardRowsTest']),
     ('achados060 wallpaper: a conversão volta a ser uma linha do cartão', MAIN + 'ui/WallpaperScreen.kt',
      '        notes(converting, problem)\n    },\n', '        notes(null, problem)\n    },\n    converting?.let<Int, @Composable () -> Unit> { percent -> { notes(percent, null) } },\n', ['WallpaperCardRowsTest']),
+    ('achados060 wallpaper: o problema vira uma linha abaixo dos botões', MAIN + 'ui/WallpaperScreen.kt',
+     '            { CardPreview(s.cardImage) },\n', '            problem?.let { found -> { ProblemNote(found) } },\n            { CardPreview(s.cardImage) },\n', ['WallpaperProblemTextTest']),
     ('achados060 wallpaper: o TalkBack não anuncia o problema', MAIN + 'ui/WallpaperScreen.kt',
-     'Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {', 'Column {', ['WallpaperProblemTextTest']),
+     'Column(Modifier.fillMaxWidth().heightIn(min = 1.dp).semantics { liveRegion = LiveRegionMode.Polite }) {', 'Column {', ['WallpaperProblemTextTest']),
 ]
 
 # 30/12/2026 (0.6.0): with the Android font at 1.5x or more the badge "animação" broke in two lines.
