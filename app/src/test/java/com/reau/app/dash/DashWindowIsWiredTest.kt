@@ -154,6 +154,14 @@ class DashWindowIsWiredTest {
     }
 
     @Test
+    fun `whether a tap is waited for goes from the manager to the projection, which does not stop by itself meanwhile`() {
+        File("${main}service/LiveSides.kt").readText().has(
+            "tapPending = { wifi.tapPending() },", "override val dashTapPending: Boolean get() = linkUp.tapPending",
+        )
+        File("${main}service/ProjectionService.kt").readText().has("override fun dashTapPending(): Boolean = sides?.dashTapPending ?: false")
+    }
+
+    @Test
     fun `REau is back in front when it got there after the last request was made, with the screen on and unlocked`() {
         wifi.has(
             "frontAtRequest = FrontNow.resumes",

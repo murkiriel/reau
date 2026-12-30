@@ -184,6 +184,27 @@ class ProjectionControllerTest {
         assertEquals(listOf("noDashStopped 5", "stopAndroidAuto", "stopDash", "release"), calls.filterNot { it.startsWith("cancel") || it.startsWith("schedule") })
     }
 
+    @Test
+    fun `there is no limit while only the rider's tap is missing, and a link that cannot tell keeps it`() {
+        var now = 0L
+        var tap: () -> Boolean = { true }
+        val ports = object : Recording() {
+            override fun dashTapPending() = tap()
+        }
+        val c = ProjectionController(ports, { log += it }, { changes += it }, clock = { now })
+        c.submit(Start)
+        c.submit(DashChanged(DashLink.DROPPED))
+        now = 2 * ProjectionMachine.NO_DASH_STOP_MS
+        scheduled.last().second()
+        assertEquals(Phase.RUNNING, c.state.phase)
+        assertEquals("tried again as at any other time", DashLink.CONNECTING, c.state.dash)
+
+        c.submit(DashChanged(DashLink.DROPPED))
+        tap = { error("no answer") }
+        scheduled.last().second()
+        assertEquals(Phase.STOPPED, c.state.phase)
+    }
+
     /**
      * A ride log: `the dash is tried again in 60s` at 22:05:05, `bike network available` at 22:05:12, and the
      * dash only tried at 22:06:05, when the minute ended.

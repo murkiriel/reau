@@ -323,6 +323,13 @@ class DashWifiManager(
     /** Whether whoever joined what this manager does by itself is to wait on: the first connection that was held has its request out, or the rider has just come ([riderJustUnlocked]). */
     fun worthWaiting(): Boolean = (heldAtFirst && !everConnected && networkCallback != null) || riderJustUnlocked()
 
+    /**
+     * On Android 10 to 12: a request that may need the rider's tap is out for a dash that is in the list, with the phone in his hand. That dash is back, however long it
+     * was away, and the projection does not stop by itself under its window.
+     */
+    fun tapPending(): Boolean = windowRules && callbackRegistered && !requestAnswered && !pin.outSilent && screenUsable() &&
+        scan.presence(pendingSsid, pendingPrefix, lostAtUs) == true
+
     /** The pause between requests now: the short one, or the long one once the dash has been away for 3 minutes ([ReconnectPace]). */
     private fun currentPauseMs(nowMs: Long): Long = maxOf(absence.pauseMs(nowMs), holdOffMs, ladder.pauseMs(), QuietGrace.shared.remainingMs())
 

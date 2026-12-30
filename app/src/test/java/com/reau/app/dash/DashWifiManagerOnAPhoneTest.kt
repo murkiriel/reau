@@ -1,6 +1,8 @@
 package com.reau.app.dash
 
 import com.reau.app.OnAPhone
+import com.reau.app.service.DashLink
+import com.reau.app.service.Phase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -301,6 +303,69 @@ class DashWifiManagerOnAPhoneTest {
         phone.start()
         phone.pass(30 * SECOND)
         assertTrue("the window waits for him again", phone.toldToTap)
+    }
+
+    // ── The projection's stopping by itself ──
+
+    /** The dash that the phone had joined by itself is back only after nineteen minutes away, with twenty the most that the projection waits for it. */
+    private fun TestPhone.projectsWithTheDashLongAway(): TestProjection {
+        beginsToJoin()
+        isJoined()
+        val projection = TestProjection(this)
+        pass(MINUTE)
+        assertEquals(DashLink.READY, projection.dash)
+        projection.losesTheDash()
+        pass(19 * MINUTE)
+        assertEquals(Phase.RUNNING, projection.phase)
+        dash = TestPhone.HERE
+        pass(30 * SECOND)
+        assertNotNull(asked)
+        return projection
+    }
+
+    @Test
+    fun `the projection does not stop by itself under the window of a dash that is back`() {
+        val phone = TestPhone(memory = unapproved())
+        val projection = phone.projectsWithTheDashLongAway()
+        phone.pass(3 * MINUTE)
+        assertEquals(Phase.RUNNING, projection.phase)
+        phone.connects()
+        phone.pass(SECOND)
+        assertEquals(DashLink.READY, projection.dash)
+    }
+
+    @Test
+    fun `the projection stops by itself as ever with that window left behind the lock, or for a dash that went again`() {
+        for (leaves in listOf<TestPhone.() -> Unit>({ locked = true }, { dash = null })) {
+            val phone = TestPhone(memory = unapproved())
+            val projection = phone.projectsWithTheDashLongAway()
+            phone.leaves()
+            phone.pass(3 * MINUTE)
+            assertEquals(Phase.STOPPED, projection.phase)
+        }
+    }
+
+    /** The dash was lost and is in the list, and REau asks for it. */
+    private fun TestPhone.askedForAtOnce() = apply {
+        while (asked == null) pass(SECOND)
+        scan()
+    }
+
+    @Test
+    fun `a tap is waited for under a window in the rider's hand, for a dash in the list, and on Android 10 to 12 alone`() {
+        val phone = TestPhone(memory = unapproved()).apply { hadJoinedByItself() }.askedForAtOnce()
+        assertTrue(phone.manager.tapPending())
+        phone.locked = true
+        assertFalse("nobody sees it", phone.manager.tapPending())
+        phone.locked = false
+        phone.dash = null
+        phone.scan()
+        assertNotNull(phone.asked)
+        assertFalse("the dash went", phone.manager.tapPending())
+
+        assertFalse("no window", TestPhone().apply { hadConnected() }.askedForAtOnce().manager.tapPending())
+        val newer = TestPhone(sdk = 33, memory = unapproved()).apply { hadJoinedByItself() }.askedForAtOnce()
+        assertFalse(newer.manager.tapPending())
     }
 
     // ── What the rider is told ──
