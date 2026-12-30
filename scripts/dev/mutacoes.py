@@ -1698,7 +1698,7 @@ MUTATIONS = [
     ("LookGate: a porta nasce fechada", MAIN + "video/LookGate.kt",
      "    private var waiting = false\n", "    private var waiting = true\n", ["AaScreenReconnectTest"]),
     ("DashCompositor: a olhada ignora a porta das olhadas", MAIN + "video/DashCompositor.kt",
-     "if (!hasImage || !lookGate.open) return", "if (!hasImage) return", ["LookGateWiredTest"]),
+     "if (!hasImage || !lookGate.open || ", "if (!hasImage || ", ["LookGateWiredTest"]),
     ("DashCompositor: a imagem nova não abre a porta das olhadas", MAIN + "video/DashCompositor.kt",
      "                        lookGate.pictureArrived()\n", "", ["LookGateWiredTest"]),
     ("DashCompositor: a porta das olhadas se fecha sem esperar o fio do GL", MAIN + "video/DashCompositor.kt",
@@ -23666,6 +23666,26 @@ MUTATIONS += [
      'if (facts.present == false && gate.awayMs()', 'if (gate.awayMs()', _W060M),
     ('wifi060: a notícia velha pode chegar depois da nova', MAIN + "dash/DashWindow.kt",
      '    @Synchronized\n    fun tell(next: T) {', '    fun tell(next: T) {', _W060R),
+]
+
+
+# 30/12/2026: the shader of the picture's look is compiled apart, so the first look after an install does not hold the dash's thread. Names start with "primeira".
+_LWU = MAIN + "video/LookWarmUp.kt"
+_LWC = MAIN + "video/DashCompositor.kt"
+_LWT = ["LookWarmUpTest"]
+_LWW = ["LookWarmUpIsWiredTest"]
+MUTATIONS += [
+    ("primeira: a olhada não espera o shader", _LWC, " || !lookWarmUp.ready()) return", ") return", _LWW),
+    ("primeira: o compositor não começa a compilação", _LWC, "                lookWarmUp.begin(log)\n", "", _LWW),
+    ("primeira: o programa da sobreposição fica para depois", _LWC, "                gl.prepareOverlay()\n", "", _LWW),
+    ("primeira: o contexto à parte não é liberado", _LWU, "                gl.release()\n", "", _LWW),
+    ("primeira: a thread à parte não larga o EGL", _LWU, "                EGL14.eglReleaseThread()\n", "", _LWW),
+    ("primeira: pronta antes de compilar", _LWU, "if (done || startedAt == NOT_STARTED) return true", "if (true) return true", _LWT),
+    ("primeira: sem compilação começada não há olhada", _LWU, "if (done || startedAt == NOT_STARTED) return true", "if (done) return true", _LWT),
+    ("primeira: espera para sempre", _LWU, "if (now() - startedAt < LIMIT_MS) return false", "if (now() >= 0) return false", _LWT),
+    ("primeira: compila de novo a cada compositor", _LWU, "if (startedAt != NOT_STARTED) return\n", "if (done && !done) return\n", _LWT),
+    ("primeira: a falha da compilação não libera a olhada", _LWU, "        done = true\n        val ms", "        done = failure == null\n        val ms", _LWT),
+    ("primeira: thread que não sobe deixa sem olhada", _LWU, ".onFailure { finish(it) }", ".onFailure { }", _LWT),
 ]
 
 

@@ -249,7 +249,7 @@ internal class CompositorGl {
             overlayH = 0
             return
         }
-        if (overlayProgram == 0) initOverlay()
+        prepareOverlay()
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, overlayTexture)
         GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
         overlayW = bitmap.width
@@ -387,6 +387,11 @@ internal class CompositorGl {
 
     /** Lays the millisecond clock with its box's top-left corner at ([x], [y]), as [drawOverlay] does. Nothing without a picture from [setClock]. */
     fun drawClock(x: Int, y: Int) = drawQuad(clockTexture, clockW, clockH, x, y)
+
+    /** Builds the overlays' program and textures, once; each setter does it, and [DashCompositor] does it before the look's shader starts compiling apart. */
+    fun prepareOverlay() {
+        if (overlayProgram == 0) initOverlay()
+    }
 
     private fun initOverlay() {
         val vs = """

@@ -103,6 +103,7 @@ class DashCompositor(private val log: (String) -> Unit) {
 
     // Shut from the start of a projection until its first picture ([awaitNewPicture]): the compositor outlives Android Auto's sessions and would otherwise look at the old picture.
     private val lookGate = LookGate()
+    private val lookWarmUp = LookWarmUp.shared
 
     /** Whether the net's class and confidence go to the ride log (the debug build only; a test may set it). */
     @Volatile var auditLooks: Boolean = com.reau.app.BuildConfig.DEBUG
@@ -252,6 +253,9 @@ class DashCompositor(private val log: (String) -> Unit) {
                 }
                 ok = true
                 handler.postDelayed(lookTick, CompositorMath.LOOK_POLL_MS)
+                // The overlay's program first: the look's shader may take seconds to compile apart, and a driver may make every other compile wait for it.
+                gl.prepareOverlay()
+                lookWarmUp.begin(log)
                 log("compositor ready: source ${sourceW}x$sourceH, no output yet")
             }.onFailure { log("${RideDiagnostics.ERROR}compositor init failed: $it") }
         }
@@ -819,7 +823,8 @@ class DashCompositor(private val log: (String) -> Unit) {
     /** The picture just latched, shrunk and read, once every [com.reau.app.stream.InputBurst.lookEveryMs] while somebody listens ([onLook]). */
     private fun takeLook() {
         val listener = onLook ?: return
-        if (!hasImage || !lookGate.open) return
+        // Until the look's shader is compiled apart there is no look, as with no picture yet: compiled here it would hold this thread, and the dash, for seconds.
+        if (!hasImage || !lookGate.open || !lookWarmUp.ready()) return
         val now = SystemClock.uptimeMillis()
         if (!CompositorRules.lookDue(now, lastLookAtMs, com.reau.app.stream.InputBurst.lookEveryMs(com.reau.app.stream.InputBurst.lookQuick(now)))) return
         lastLookAtMs = now
