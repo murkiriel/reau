@@ -34,6 +34,9 @@ class NalProcessor(
     /** The SPS as it goes to the dash (after [spsForDash]); null before the first. */
     val sentSps: ByteArray? get() = sps
 
+    /** What the cached SPS and PPS add to the keyframe that goes out, start codes included; 0 before them. */
+    val parameterSetBytes: Int get() = (sps?.let { it.size + START_CODE_4.size } ?: 0) + (pps?.let { it.size + START_CODE_4.size } ?: 0)
+
     /** How many slice NAL units (types 1 to 5) the last [process] call had: one per frame is what the dash is known to take; counted for the ride log (26/11/2026). */
     var lastSlices = 0
         private set

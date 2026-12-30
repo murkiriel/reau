@@ -173,13 +173,19 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
      * (a tenth under what would have fitted, never under [FLOOR] in a passing cut and [SUSTAINED_FLOOR] otherwise) and then climbs back by [RAMP_STEP] with each keyframe that is not over the cap, to the factor that was in force before: the dip is short, and
      * the factor the cap's own regulation had reached is never lost by it. A ramp already climbing keeps its goal. Returns the change to ask of the codec, or null when nothing changes (off, not over the
      * ceiling, already at the floor, or no deeper than the cut its change of scene already has). In a scene the frame is sized against the factor the scene began with, and in one a keyframe opened it also
-     * arms the quick climb back to what was before. Called on the encoder's output thread, like [onKeyframe].
+     * arms the quick climb back to what was before. With [held] the frame was kept back and not sent: the cut goes straight to [FLOOR]. Called on the encoder's output thread, like [onKeyframe].
      */
     @Synchronized
-    fun onOversizeFrame(bytes: Int, ceilingBytes: Int): Change? {
+    fun onOversizeFrame(bytes: Int, ceilingBytes: Int, held: Boolean = false): Change? {
         if (!enabled || bytes <= ceilingBytes) return null
         val open = scene
-        if (open == null) {
+        if (held) {
+            // The frame did not go out ([FrameCeiling]): a passing cut straight to the floor, whatever the scene, climbing back to what was in force before.
+            rampGoal = open?.before ?: goalNow()
+            wanted = FLOOR
+            scene = null
+            underCap = 0
+        } else if (open == null) {
             val passing = mayCutDeep
             if (underCap >= CALM_KEYFRAMES) scene = Scene(byKeyframe = false, before = goalNow(), start = min(wanted, factor), passing = passing)
             rampGoal = goalNow()
@@ -206,8 +212,8 @@ class KeyframeCap(val enabled: Boolean = true, val capBytes: Int = CAP_BYTES, pr
 
     companion object {
         /**
-         * The cap, in bytes of a keyframe that goes to the dash (16 kB: the owner's decision of 25/12/2026, in every build and with no switch; it was 50 kB from 28/11/2026). A keyframe is never held back or cut
-         * and none is asked for again, so one the codec cannot bring under it only leaves the factor at [SUSTAINED_FLOOR].
+         * The cap, in bytes of a keyframe that goes to the dash (16 kB: the owner's decision of 25/12/2026, in every build and with no switch; it was 50 kB from 28/11/2026). This cap holds no keyframe
+         * back and asks for none again (only [FrameCeiling], far over it, does), so one the codec cannot bring under it only leaves the factor at [SUSTAINED_FLOOR].
          */
         const val CAP_BYTES = 16_000
 

@@ -10,6 +10,7 @@ import com.reau.app.dash.video.RtpNumbers
 import com.reau.app.dash.RtpSendTime
 import com.reau.app.dash.video.BigFrames
 import com.reau.app.dash.video.DashEncoder
+import com.reau.app.dash.video.FrameCeiling
 import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.dash.video.KeyframeCap
 import com.reau.app.dash.video.TransitionGuard
@@ -304,6 +305,8 @@ internal class VideoLoop(
             sendSpaced = spacedSender(g),
             rtp = rtp,
             closePictures = trials.pictureSooner,
+            ceiling = FrameCeiling(),
+            onHeld = { from, bytes -> (from as? DashEncoder)?.frameHeld(bytes, FrameCeiling.LIMIT_BYTES) },
             onPictureSent = { stampMs -> FpsCardTimes.shared.sent(stampMs)?.let(log) },
             sendRtp = { packet ->
                 dash.sendRtp(packet)
@@ -657,11 +660,22 @@ internal class VideoLoop(
      */
     private fun askAgainForWithheldKeyframe(out: RtpOutput, g: StreamGovernor, nowMs: Long) {
         askForSecondKeyframe(g, nowMs)
+        askForSmallerKeyframe(out, g, nowMs)
         if (!out.takeKeyframeWanted() || !DashLogic.withheldAskDue(nowMs, lastWithheldAskMs)) return
         lastWithheldAskMs = nowMs
         encoder?.requestSyncFrame()
         g.syncRequested("withheld", nowMs)
         log("keyframe withheld for lack of SPS/PPS: a new one asked for")
+    }
+
+    /** A frame over the ceiling was dropped ([FrameCeiling]): a smaller keyframe is asked for at once, and again while none comes, as nothing goes out until it does. */
+    private fun askForSmallerKeyframe(out: RtpOutput, g: StreamGovernor, nowMs: Long) {
+        if (!out.takeSmallerKeyframeWanted()) return
+        val running = encoder ?: return
+        // A whole picture is needed, as for a restart: a gradual refresh that is on is turned off before the keyframe is asked for.
+        if (running.gradualOn) running.beginTransition(TransitionKind.RECONNECTION, ramp = false)
+        running.requestSyncFrame()
+        g.syncRequested("ceiling", nowMs)
     }
 
     /** The one extra keyframe of a stream's start ([SecondKeyframe]); not while the gradual refresh is bringing the picture in, where a keyframe would be the big one it avoids. */
