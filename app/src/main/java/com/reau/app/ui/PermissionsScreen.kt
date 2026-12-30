@@ -118,7 +118,8 @@ private fun Group(
                 if (i > 0) HorizontalDivider(thickness = 1.dp, color = hairline(0.14f, 0.6f))
                 // The words of "optional" are a switch's: a row only set aside says it is not allowed, in the optional colour.
                 val switchedOff = AppPermissions.optional(row.copy(setAside = false), functions, locationAllowed)
-                Permission(row, AppPermissions.ask(row, sdk, locationAllowed), AppPermissions.optional(row, functions, locationAllowed), switchedOff, actions.onAsk)
+                val optional = AppPermissions.optional(row, functions, locationAllowed)
+                Permission(row, AppPermissions.ask(row, sdk, locationAllowed), optional, switchedOff, actions.onAsk)
             }
             when (kind) {
                 Kind.ASKED -> Way(R.string.permissions_open_app_settings, "permissions_open_app_settings", actions.onOpenAppSettings)

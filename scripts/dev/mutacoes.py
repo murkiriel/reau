@@ -23700,7 +23700,7 @@ MUTATIONS += [
     ('achados060 fone: a linha não sabe da dispensa', MAIN + 'settings/HeadsetPermission.kt',
      'setAside = dismissed))', 'setAside = false))', ['AppPermissionsPodTest']),
     ('achados060 fone: as linhas não são lidas de novo ao dispensar', MAIN + 'MainActivity.kt',
-     '            // Read again at once: the row is now optional, and "Falta N" no longer counts it.\n            permissionRows = PermissionRows.read(this@MainActivity)\n', '', ['AppPermissionsPodTest']),
+     'return read(context)', 'return emptyList<com.reau.app.settings.AppPermissions.Row>()', ['AppPermissionsPodTest']),
     ('achados060 fone: a linha dispensada diz que a chave está desligada', MAIN + 'ui/PermissionsScreen.kt',
      'switchedOff -> R.string.permission_optional', 'optional -> R.string.permission_optional', ['AppPermissionsPodTest']),
 ]

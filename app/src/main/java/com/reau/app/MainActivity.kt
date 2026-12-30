@@ -511,12 +511,7 @@ class MainActivity : ComponentActivity() {
             if (systemClosedAt != null) com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)
             open()
         },
-        onDismissWallpaper = com.reau.app.card.WallpaperNotice::clear,
-        onDismissHeadset = {
-            PermissionRows.dismissHeadset(this@MainActivity)
-            // Read again at once: the row is now optional, and "Falta N" no longer counts it.
-            permissionRows = PermissionRows.read(this@MainActivity)
-        },
+        onDismissWallpaper = com.reau.app.card.WallpaperNotice::clear, onDismissHeadset = { permissionRows = PermissionRows.dismissHeadset(this@MainActivity) },
         onDismissSystemClosed = {
             com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)
             com.reau.app.data.KeepAliveNotice.answered(this@MainActivity, keepAliveEligible, "understood, after the system closed REau")
@@ -1090,10 +1085,12 @@ private object PermissionRows {
     fun headsetNotice(rows: List<com.reau.app.settings.AppPermissions.Row>, voiceOn: Boolean) =
         com.reau.app.settings.HeadsetPermission.noticeDue(rows, voiceOn, headsetDismissed)
 
-    fun dismissHeadset(context: android.content.Context) {
+    fun dismissHeadset(context: android.content.Context): List<com.reau.app.settings.AppPermissions.Row> {
         RideDiagnostics.log("ui", "the rider dismissed the notice of the headset's permission")
         headsetBook(context).dismiss()
         headsetDismissed = true
+        // Read again at once: the row is now optional, and "Falta N" no longer counts it.
+        return read(context)
     }
 
     private fun headsetBook(context: android.content.Context) =

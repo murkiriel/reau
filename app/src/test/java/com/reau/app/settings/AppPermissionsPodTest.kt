@@ -174,9 +174,9 @@ class AppPermissionsPodTest {
         assertTrue("headsetNotice = PermissionRows.headsetNotice(permissionRows, settings.gemini)," in page)
         assertTrue("com.reau.app.settings.HeadsetPermission.noticeDue(rows, voiceOn, headsetDismissed)" in page)
         assertTrue("val headset = book.seen(connected) headsetDismissed = book.dismissed" in page)
-        assertTrue("onDismissHeadset = { PermissionRows.dismissHeadset(this@MainActivity)" in page)
-        assertTrue("permissionRows = PermissionRows.read(this@MainActivity)" in page.substringAfter("onDismissHeadset = {").substringBefore("}"))
+        assertTrue("onDismissHeadset = { permissionRows = PermissionRows.dismissHeadset(this@MainActivity) }" in page)
         assertTrue("headsetBook(context).dismiss() headsetDismissed = true" in page)
+        assertTrue("the rows are read again", "return read(context)" in page.substringAfter("fun dismissHeadset(").substringBefore("private fun headsetBook"))
     }
 
     @Test
