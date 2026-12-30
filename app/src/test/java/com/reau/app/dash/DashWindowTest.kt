@@ -69,8 +69,8 @@ class DashWindowTest {
     }
 
     @Suppress("LongParameterList")
-    private fun end(tookMs: Long = 5_000, heard: Boolean = true, begun: Long = 0, tappable: Boolean = true, shown: Boolean = true) =
-        DashWindow.end(tookMs, 30_000, heard, begun, tappable, shown)
+    private fun end(tookMs: Long = 5_000, heard: Boolean = true, begun: Long = 0, tappable: Boolean = true, shown: Boolean = true, noneCame: Boolean = false) =
+        DashWindow.end(tookMs, 30_000, heard, begun, tappable, shown, noneCame)
 
     @Test
     fun `an early end with no join before the rider is the window closed, a whole wait is the window unanswered`() {
@@ -88,6 +88,13 @@ class DashWindowTest {
         assertNull(end(heard = false))
         assertNull("an approved address, and the dash off", end(tookMs = 30_000, shown = false))
         assertEquals("a tap on Cancel says by itself that the window was there", WindowEnd.DISMISSED, end(shown = false))
+    }
+
+    @Test
+    fun `Android 12 giving up an approved address that is off the air is no tap on Cancel`() {
+        assertNull(end(tookMs = 10_000, shown = false, noneCame = true))
+        assertNull(end(tookMs = 28_999, shown = false, noneCame = true))
+        assertEquals("the window's first scan may still be coming", WindowEnd.DISMISSED, end(tookMs = 9_999, shown = false, noneCame = true))
     }
 
     private var clock = 0L

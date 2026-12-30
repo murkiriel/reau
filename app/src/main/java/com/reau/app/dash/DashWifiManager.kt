@@ -888,10 +888,14 @@ class DashWifiManager(
         return waited || end != null
     }
 
-    private fun windowEnd(tookMs: Long): WindowEnd? = DashWindow.end(
-        tookMs, requestWaitMs, joinsHeard = joinsHeard(),
-        joinsBegun = JoinTries.shared.totalStarted() - joinsAtRequest, tappable = requestTappable && screenUsable(), surelyShown = windowShown(),
-    )
+    private fun windowEnd(tookMs: Long): WindowEnd? {
+        val shown = windowShown()
+        return DashWindow.end(
+            tookMs, requestWaitMs, joinsHeard = joinsHeard(),
+            joinsBegun = JoinTries.shared.totalStarted() - joinsAtRequest, tappable = requestTappable && screenUsable(), surelyShown = shown,
+            noneCame = !shown && !scan.read().isNullOrEmpty(),
+        )
+    }
 
     /** A request made now is the first for a network the rider has not approved: the system's dialog is expected, and the rider is there for it. */
     private fun firstApprovalDue(): Boolean = !everConnected && needsApproval()

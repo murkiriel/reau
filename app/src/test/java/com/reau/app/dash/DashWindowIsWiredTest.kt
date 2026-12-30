@@ -133,7 +133,8 @@ class DashWindowIsWiredTest {
             "!pin.outSilent && !requestFirstApproval && wifi.isWifiEnabled", "gate.ended(end, dashInIt)", "return waited || end != null",
         )
         wifi.between("private fun windowEnd(", "private fun firstApprovalDue").has(
-            "tookMs, requestWaitMs,", "tappable = requestTappable && screenUsable()", "surelyShown = windowShown()",
+            "tookMs, requestWaitMs,", "tappable = requestTappable && screenUsable()", "val shown = windowShown()", "surelyShown = shown",
+            "noneCame = !shown && !scan.read().isNullOrEmpty()",
         )
     }
 

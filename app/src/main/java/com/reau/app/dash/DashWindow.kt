@@ -101,11 +101,22 @@ internal object DashWindow {
      * What a request that ended "unavailable" after [tookMs] of [timeoutMs] says of Android's window; null when it says nothing of it. Only on a
      * phone whose joins are heard with none begun under the request, and with the screen [tappable] (on and unlocked) from beginning to end. A
      * whole wait counts only when the window was [surelyShown]: a named address that Android had approved opens none, and a dash that is off ends the same way.
+     * Android 12 ends such a request before its time, a few tries into a dash that is off: no tap on Cancel either, when [noneCame] (the list can be read
+     * and has no scan since the request, which is the first thing a window does).
      */
     @Suppress("LongParameterList") // one decision with its facts
-    fun end(tookMs: Long, timeoutMs: Int, joinsHeard: Boolean, joinsBegun: Long, tappable: Boolean, surelyShown: Boolean): WindowEnd? = when {
+    fun end(
+        tookMs: Long,
+        timeoutMs: Int,
+        joinsHeard: Boolean,
+        joinsBegun: Long,
+        tappable: Boolean,
+        surelyShown: Boolean,
+        noneCame: Boolean = false,
+    ): WindowEnd? = when {
         !tappable || !joinsHeard || joinsBegun != 0L -> null
         tookMs >= timeoutMs - EXPIRY_SLACK_MS -> WindowEnd.UNANSWERED.takeIf { surelyShown }
+        noneCame && tookMs >= SCAN_WAIT_MS -> null
         tookMs >= TAP_MIN_MS -> WindowEnd.DISMISSED
         else -> null
     }
