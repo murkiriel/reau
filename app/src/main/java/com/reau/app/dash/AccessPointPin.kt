@@ -123,6 +123,16 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
         return DashWindow.address(facts.seen.filter { it.timestampUs > lostAtUs }, facts.nowUs, DashWindow.PIN_FRESH_MS)
     }
 
+    /**
+     * The dash is in the list. On Android 10, whose window opens at every request, it is asked for no more where it was before it went once it was seen at another address:
+     * with the list gone, as after the phone's Wi-Fi went off and on, that would open a window for nothing and leave Android's word in the place of the next.
+     */
+    @Synchronized
+    fun seenAt(facts: AskFacts) {
+        val now = DashWindow.address(facts.seen, facts.nowUs)
+        if (sdk == DashWindow.ALWAYS_SHOWN_SDK && now != null) left = left?.takeIf { it.address == now }
+    }
+
     /** Whether [address] is another than the one the last request named. */
     fun moved(address: String?): Boolean = out.let { it != null && address != null && it != address }
 

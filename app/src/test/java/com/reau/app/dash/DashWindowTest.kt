@@ -489,6 +489,20 @@ class DashWindowTest {
     }
 
     @Test
+    fun `on Android 10 only a list that has the dash says that it left the address of before`() {
+        val pin = AccessPointPin(29, approvals)
+        val turn = turn(29, pin)
+        turn.goes(facts(true), byName = false)
+        pin.connected(asked = true, us(90_000)) { error("the request named the address") }
+        pin.lost(us(30_000))
+        val nothing = facts(null, address = null)
+        turn.hold(facts(null, address = OTHER))
+        assertEquals("a list from before the loss", DASH, pin.next(byName = false, nothing))
+        turn.hold(facts(true, address = OTHER))
+        assertNull("by the name, until a scan has it again", pin.next(byName = false, nothing))
+    }
+
+    @Test
     fun `the request out is let go when a scan since then has the dash at another address`() {
         val turn = turn()
         turn.goes(facts(true), byName = false)

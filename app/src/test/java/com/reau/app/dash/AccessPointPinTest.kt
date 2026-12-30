@@ -64,6 +64,20 @@ class AccessPointPinTest {
     }
 
     @Test
+    fun `on Android 10 the address the phone was on is asked for no more once the dash was seen at another, though the list has gone since`() {
+        val nothing = facts(seen = emptyArray(), present = null)
+        for ((sdk, afterwards) in listOf(29 to null, 30 to DASH, 32 to DASH)) {
+            pin = AccessPointPin(sdk, approvals)
+            connectedAndLost()
+            pin.seenAt(facts(seen = emptyArray()))
+            pin.seenAt(facts(ap(ageMs = 5_000)))
+            assertEquals("seen at the same one, on API $sdk", DASH, pin.next(byName = false, nothing))
+            pin.seenAt(facts(ap(OTHER, ageMs = 5_000)))
+            assertEquals("only where a request for it always opens the window, on API $sdk", afterwards, pin.next(byName = false, nothing))
+        }
+    }
+
+    @Test
     fun `an address whose window needs the tap is not kept, since with the dash off it would be empty, nor is any once the dash was joined`() {
         val away = facts(seen = emptyArray(), present = false)
         assertEquals(DASH, choose())

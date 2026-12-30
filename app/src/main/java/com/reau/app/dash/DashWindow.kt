@@ -339,6 +339,7 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
     @Synchronized
     fun hold(facts: AskFacts, byName: Boolean, reconnection: Boolean, joining: Boolean): WindowHold? {
         if (facts.present == false) pin.dashAway()
+        if (facts.present == true) pin.seenAt(facts)
         val nameless = nameless(byName, facts)
         val address = pin.next(byName, facts)
         if (!joining && pin.silent(address, facts)) return WindowHold.SCANNING.takeIf { facts.scanAwaited }

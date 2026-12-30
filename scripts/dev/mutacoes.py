@@ -23448,6 +23448,18 @@ MUTATIONS += [
      'const val SCANS_STOP_MS = 25_000L', 'const val SCANS_STOP_MS = 120_000L', _W060R),
 ]
 
+# 30/12/2026: Android 10, the phone's Wi-Fi off and on with the dash already seen at another address: the window opened for the one it had left.
+MUTATIONS += [
+    ('wifi060: endereço deixado: o painel visto em outro não o tira dos pedidos', MAIN + "dash/DashWindow.kt",
+     '        if (facts.present == true) pin.seenAt(facts)\n', '', _W060R),
+    ('wifi060: endereço deixado: a lista de antes da queda serve de prova', MAIN + "dash/DashWindow.kt",
+     'if (facts.present == true) pin.seenAt(facts)', 'pin.seenAt(facts)', _W060R),
+    ('wifi060: endereço deixado: some também onde o pedido não abre janela', MAIN + "dash/AccessPointPin.kt",
+     'if (sdk == DashWindow.ALWAYS_SHOWN_SDK && now != null) left = ', 'if (now != null) left = ', _W060P),
+    ('wifi060: endereço deixado: some com o painel no mesmo lugar', MAIN + "dash/AccessPointPin.kt",
+     'left = left?.takeIf { it.address == now }', 'left = null', _W060P),
+]
+
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.
 MUTATIONS += [
     ("Wallpaper 6 fps 28/12: a imagem parada fica no ritmo do piloto", MAIN + "stream/VideoLoop.kt",
