@@ -70,7 +70,7 @@ class SiteGroupNameTest {
             val text = File(root, "docs/pt/$page.html").readText()
             assertFalse("$page still says Dispositivos próximos", "Dispositivos próximos" in text)
         }
-        assertEquals(3, Regex("Dispositivos por perto").findAll(File(root, "docs/pt/faq.html").readText()).count())
+        assertEquals(5, Regex("Dispositivos por perto").findAll(File(root, "docs/pt/faq.html").readText()).count())
         assertEquals(1, Regex("Dispositivos por perto").findAll(File(root, "docs/pt/privacy.html").readText()).count())
     }
 }

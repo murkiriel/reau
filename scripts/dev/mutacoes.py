@@ -18660,7 +18660,7 @@ MUTATIONS += [
     (SITE + "a privacidade em hindi volta ao nome antigo", "docs/hi/privacy.html", "सेटिंग्स में, Dash पर, “ड्राइविंग", "सेटिंग्स में, डैश पर, “ड्राइविंग", SITEG),
     (SITE + "a privacidade em tailandês volta ao nome antigo", "docs/th/privacy.html", "ในการตั้งค่า บน Dash “ฝั่งการขับขี่”", "ในการตั้งค่า บนหน้าปัด “ฝั่งการขับขี่”", SITEG),
     (SITE + "o nome do grupo em alemão perde o Dashboard no FAQ", "docs/de/faq.html", "In den Einstellungen, Auf dem Dashboard, „", "In den Einstellungen, Auf dem Dash, „", SITEG),
-    (SITE + "o FAQ em português volta a Dispositivos próximos", "docs/pt/faq.html", "A permissão Dispositivos por perto serve só para encontrar o Pod", "A permissão Dispositivos próximos serve só para encontrar o Pod", SITEG),
+    (SITE + "o FAQ em português volta a Dispositivos próximos", "docs/pt/faq.html", "A permissão Dispositivos por perto serve para encontrar o Pod", "A permissão Dispositivos próximos serve para encontrar o Pod", SITEG),
     (SITE + "a privacidade em português volta a Dispositivos próximos", "docs/pt/privacy.html", "A permissão Dispositivos por perto", "A permissão Dispositivos próximos", SITEG),
 ]
 # Instalação direta (17/12/2026): a página de instalação do site, nos nove idiomas: linha curta e botão, o vídeo de instalação logo abaixo, "Qual APK baixar" em duas linhas,
@@ -23110,6 +23110,8 @@ MUTATIONS += [
     ('mic060 aviso: a dispensa não é guardada', MAIN + 'settings/HeadsetPermission.kt', 'fun dismiss() = prefs.edit { putBoolean(DISMISSED, true) }', 'fun dismiss() = Unit', ['AppPermissionsPodTest']),
     ('mic060 aviso: a voz não conta que há um fone', MAIN + 'phone/PhoneVoice.kt', '            if (headsetType == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) runCatching { headsetSeen() }\n', '', ['HeadsetRouteTest']),
     ('mic060 aviso: o título em português não diz o nome da permissão', 'app/src/main/res/values-pt/strings.xml', 'Libere “Dispositivos por perto” para o fone', 'Libere os dispositivos por perto para o fone', ['AppPermissionsPodTest']),
+    ('mic060 aviso: o FAQ em alemão cala a permissão do fone', 'docs/de/faq.html', ' Unter Android 17 oder neuer braucht das Headset auch die Berechtigung <strong>Geräte in der Nähe</strong> (Bildschirm Berechtigungen).', '', ['SiteIntegrityTest']),
+    ('mic060 aviso: a privacidade em português volta a dizer que a permissão é só do Pod', 'docs/pt/privacy.html', ' Com o Tripper Dash, a tela Permissões só a oferece no Android 17 ou mais novo e com um fone Bluetooth, e ela serve só para o Android Auto ouvir você pelo fone.', '', ['SiteIntegrityTest']),
     ('mic060 aviso: o aviso não é desenhado', MAIN + 'ui/MainScreen.kt', ' + headsetWarnings(state.headsetNotice)', '', ['AppPermissionsPodTest']),
     ('mic060 aviso: o toque não leva às permissões', MAIN + 'ui/KeepAliveCard.kt', '"headset_open_permissions", extras.onOpenPermissions', '"headset_open_permissions", extras.onDismissHeadset', ['AppPermissionsPodTest']),
     ('mic060 aviso: dispensar não some na hora', MAIN + 'MainActivity.kt', '        headsetDismissed = true\n', '', ['AppPermissionsPodTest']),
