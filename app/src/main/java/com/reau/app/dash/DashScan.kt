@@ -30,9 +30,9 @@ private data class DashFound(val name: String?, val fresh: Boolean)
  * for and the network in use are given at each call, read by the manager at that moment. One per manager (its [ScanLookLog] is the
  * manager's own), while [dashSearches] is one for the whole process.
  *
- * The list is read from the system in five places on purpose: [search] and [read] note the reading in [ScanHistory.trail], [verdict],
- * [newestSightingUs], [dashBssids] and [accessPoints] do not. A scan is asked for in one case only ([askForScan]): Android 10 to 12 with no request
- * out for the dash ([DashWindow]), since [android.net.wifi.WifiManager.startScan] is limited by Android and costs battery.
+ * The list is read from the system in six places on purpose: [search] and [read] note the reading in [ScanHistory.trail], [verdict],
+ * [newestSightingUs], [dashBssids] and [accessPoints] do not. A scan is asked for in one case only ([askForScan]): Android 10 to 12 between two
+ * requests for a dash that is not there ([DashWindow]), since [android.net.wifi.WifiManager.startScan] is limited by Android and costs battery.
  */
 @Suppress("TooManyFunctions") // one reading of Android's Wi-Fi list for each question asked of it
 internal class DashScan(
@@ -79,9 +79,9 @@ internal class DashScan(
     }
 
     /** Whether the last scan has [ssid] (or, with [prefix], a network starting with it) seen recently ([DashWifiManager.seenInLastScan]). */
-    @SuppressLint("MissingPermission")
-    fun seenRecently(ssid: String, prefix: Boolean): Boolean {
-        val seen = read()
+    fun seenRecently(ssid: String, prefix: Boolean): Boolean = seenRecently(read(), ssid, prefix)
+
+    private fun seenRecently(seen: List<ScanSeen>?, ssid: String, prefix: Boolean): Boolean {
         val nowUs = SystemClock.elapsedRealtime() * MICROS_PER_MILLI
         // Every look of every watch passes here: the log says when the list moved, so the dash's age at REau's look is on record (ScanLookLog).
         scanLooks.line(seen, ssid, prefix, nowUs)?.let { com.reau.app.data.RideDiagnostics.log("wifi", it) }
@@ -146,21 +146,32 @@ internal class DashScan(
         }.maxOfOrNull { it.timestamp }
     }.getOrNull()
 
+    // When the last scan was asked for, and whether Android took it.
     private var scanAskedMs: Long? = null
+    private var scanTaken = false
 
-    /** Asks Android to scan, at most once in [DashWindow.SCAN_ASK_EVERY_MS]; a refusal costs nothing. */
+    /** Asks Android to scan, unless it was asked in the last [everyMs]; a refusal costs nothing. Whether a scan asked for is on its way. */
+    @Synchronized
     @Suppress("DEPRECATION") // startScan: the only way to refresh the list with no request out
-    fun askForScan(nowMs: Long = SystemClock.elapsedRealtime()) {
-        if (scanAskedMs?.let { nowMs - it < DashWindow.SCAN_ASK_EVERY_MS } == true) return
-        scanAskedMs = nowMs
-        runCatching { wifi.startScan() }
+    fun askForScan(everyMs: Long, nowMs: Long = SystemClock.elapsedRealtime()): Boolean {
+        if (scanAskedMs?.let { nowMs - it < everyMs } != true) {
+            scanAskedMs = nowMs
+            scanTaken = runCatching { wifi.startScan() }.getOrDefault(false)
+        }
+        return scanOnItsWay(nowMs)
     }
 
+    /** A scan that Android took was asked for a moment ago: its list may be about to come. */
+    @Synchronized
+    fun scanOnItsWay(nowMs: Long = SystemClock.elapsedRealtime()): Boolean =
+        scanTaken && scanAskedMs?.let { nowMs - it < DashWindow.SCAN_WAIT_MS } == true
+
     /** [DashWindow.presence] of the dash in the last scan. */
-    fun presence(ssid: String, prefix: Boolean): Boolean? {
+    fun presence(ssid: String, prefix: Boolean, lostAtUs: Long): Boolean? {
+        val seen = read()
         // The look of every watch, with its log line and its note to the stuck dash's memory, then the list judged as a whole.
-        seenRecently(ssid, prefix)
-        return DashWindow.presence(read(), ssid, prefix, SystemClock.elapsedRealtime() * MICROS_PER_MILLI)
+        seenRecently(seen, ssid, prefix)
+        return DashWindow.presence(seen, ssid, prefix, SystemClock.elapsedRealtime() * MICROS_PER_MILLI, lostAtUs)
     }
 
     /** The dash's access points in the last scan, for the request that names one ([AccessPointPin]); empty when none or unreadable. */

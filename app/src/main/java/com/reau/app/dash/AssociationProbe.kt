@@ -22,6 +22,14 @@ internal class AssociationProbe(private val wifi: WifiManager, private val scan:
         flight.look(state, ofTheDash, nowMs)
     }
 
+    /** The phone is joined to a Wi-Fi that is not the dash's; one whose name Android hides counts as another. */
+    @Suppress("DEPRECATION") // as in [look]
+    fun onAnotherWifi(pendingSsid: String, pendingPrefix: Boolean): Boolean {
+        val info = runCatching { wifi.connectionInfo }.getOrNull() ?: return false
+        return info.supplicantState?.name == "COMPLETED" &&
+            !AssociationInFlight.ofTheDash(info.ssid, info.bssid, pendingSsid, pendingPrefix) { scan.dashBssids(pendingSsid, pendingPrefix) }
+    }
+
     /** See [AssociationInFlight.inFlight]: the phone is joining the dash's Wi-Fi, which is not up yet ([joined]: it is, and the other guard has it). */
     fun joining(joined: Boolean, nowMs: Long): Boolean = flight.inFlight(nowMs, networkUp = joined)
 

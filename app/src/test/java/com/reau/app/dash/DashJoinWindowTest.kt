@@ -41,12 +41,14 @@ class DashJoinWindowTest {
     }
 
     @Test
-    fun `the watch over a request leaves it alone for good under a possible window, only on the slow path`() {
+    fun `the watch over a request leaves it alone for good under a possible window`() {
         val watch = wifi.between("private fun watchForTheDash(", "private fun stillRequesting(")
-        val left = watch.indexOf("if (slow && windowMayBeUp()) return@launch leaveForTheRider(waited, request)")
+        val left = watch.indexOf("if (leftForTheWindow()) return@launch leaveForTheRider(waited, request)")
         assertTrue(watch.indexOf("if (hold.holds(request)) continue") in 0 until left)
         assertTrue("before the refiling is counted or made", left in 0 until watch.indexOf("if (slow) sightedRefiles++"))
         assertTrue(left < watch.indexOf("requestNetwork()"))
+        val rule = wifi.between("private fun leftForTheWindow(): Boolean {", "// ──")
+        assertTrue("not on Android 13, which asks once for a name", rule.indexOf("if (!windowRules) return false") in 0 until rule.indexOf("windowMayBeUp()"))
     }
 
     @Test

@@ -14,150 +14,282 @@ import org.junit.Test
 import java.net.InetAddress
 
 /**
- * Android 10 to 12 skip the "Connect to device" window only for a request that names the access point's address too, and each request made
- * with no dash about leaves a window over whatever the rider is doing. The rules of [DashWindow], with a fake clock and a fake scan; every
- * name and address is made up.
+ * When Android 10 to 12 are asked for the dash's network and for how long: each request made with no dash about leaves a window over whatever the
+ * rider is doing. The rules of [DashWindow], [WindowGate] and [WindowTurn], with a fake clock and a fake scan; every name and address is made up.
  */
 class DashWindowTest {
-    private val nowUs = 1_000_000_000L
+    private val nowUs = 10_000_000_000L
 
     private fun us(ageMs: Long) = nowUs - ageMs * 1_000
 
-    private fun ap(address: String = "02:00:00:00:00:01", level: Int = -50, ageMs: Long = 1_000) = ApSeen(address, level, us(ageMs))
+    private fun ap(address: String = DASH, level: Int = -50, ageMs: Long = 1_000) = ApSeen(address, level, us(ageMs))
 
     private fun seen(name: String, ageMs: Long) = ScanSeen(name, -50, 2437, us(ageMs))
 
     @Test
     fun `Android 10 to 12 only`() {
         for (sdk in 29..32) assertTrue("$sdk", DashWindow.applies(sdk))
-        for (sdk in 33..36) assertFalse("$sdk", DashWindow.applies(sdk))
+        for (sdk in 33..37) assertFalse("$sdk", DashWindow.applies(sdk))
     }
 
     @Test
-    fun `the address asked for is the strongest of a fresh scan`() {
-        val list = listOf(ap("02:00:00:00:00:01", -70), ap("02:00:00:00:00:02", -40), ap("02:00:00:00:00:03", -30, ageMs = 61_000))
-        assertEquals("02:00:00:00:00:02", DashWindow.address(list, nowUs))
-        assertEquals("02:00:00:00:00:01", DashWindow.address(listOf(ap(ageMs = 60_000)), nowUs))
-        assertNull(DashWindow.address(listOf(ap(ageMs = 60_001)), nowUs))
-        assertNull(DashWindow.address(listOf(ApSeen("02:00:00:00:00:01", -40, 0L), ApSeen("02:00:00:00:00:01", -40, nowUs + 1)), nowUs))
-        assertNull(DashWindow.address(listOf(ap("")), nowUs))
+    fun `the address is the strongest of the newest scan, not of an older one`() {
+        val list = listOf(ap(DASH, -70), ap(OTHER, -40, ageMs = 11_000), ap("02:00:00:00:00:03", -30, ageMs = 11_001))
+        assertEquals("one scan's entries are 10 s apart at most", OTHER, DashWindow.address(list, nowUs))
+        assertEquals("before a restart", DASH, DashWindow.address(listOf(ap(DASH, -70), ap(OTHER, -40, ageMs = 20_000)), nowUs))
+        assertEquals(DASH, DashWindow.address(listOf(ap(ageMs = 20 * 60_000)), nowUs))
+        assertEquals(DASH, DashWindow.address(listOf(ap(ageMs = 60_000)), nowUs, maxAgeMs = 60_000))
+        assertNull(DashWindow.address(listOf(ap(ageMs = 60_001)), nowUs, maxAgeMs = 60_000))
+        assertNull(DashWindow.address(listOf(ApSeen(DASH, -40, 0L), ApSeen(DASH, -40, nowUs + 1), ap("")), nowUs))
         assertNull(DashWindow.address(emptyList(), nowUs))
     }
 
     @Test
     fun `the scan says there, not there, or nothing`() {
-        fun presence(list: List<ScanSeen>?) = DashWindow.presence(list, "RE_TEST", false, nowUs)
-        assertEquals(true, presence(listOf(seen("RE_TEST", 5_000))))
-        assertEquals(false, presence(listOf(seen("Other", 5_000))))
-        assertEquals("the dash's entry is old", false, presence(listOf(seen("RE_TEST", 61_000), seen("Other", 5_000))))
-        assertEquals("a list 3 minutes old is still recent", false, presence(listOf(seen("Other", 180_000))))
-        assertNull("the phone has not scanned", presence(listOf(seen("Other", 181_000))))
-        assertNull(presence(emptyList()))
-        assertNull(presence(null))
+        fun presence(vararg list: ScanSeen, lostMs: Long? = null) =
+            DashWindow.presence(list.toList(), "RE_TEST", false, nowUs, lostMs?.let(::us) ?: 0L)
+        assertEquals(true, presence(seen("RE_TEST", 5_000)))
+        assertEquals(false, presence(seen("Other", 5_000)))
+        assertEquals("the dash's entry is old", false, presence(seen("RE_TEST", 61_000), seen("Other", 5_000)))
+        assertEquals("a list 100 s old still speaks", false, presence(seen("Other", 100_000)))
+        assertNull("the phone has not scanned", presence(seen("Other", 100_001)))
+        assertNull("a list that has the dash and has grown old does not say that it is away", presence(seen("RE_TEST", 70_000), seen("Other", 70_000)))
+        assertNull(presence())
+        assertNull(DashWindow.presence(null, "RE_TEST", false, nowUs))
+    }
+
+    @Test
+    fun `a sighting from before the loss is the dash that went`() {
+        fun presence(vararg list: ScanSeen) = DashWindow.presence(list.toList(), "RE_TEST", false, nowUs, us(20_000))
+        assertNull("nothing was scanned since", presence(seen("RE_TEST", 21_000), seen("Other", 21_000)))
+        assertNull("and a list from before it, without the dash, says nothing of now", presence(seen("Other", 21_000)))
+        assertEquals("the scan after it does not have the dash", false, presence(seen("RE_TEST", 31_000), seen("Other", 5_000)))
+        assertEquals(true, presence(seen("RE_TEST", 19_000)))
+        assertEquals("a stamp that cannot be tells no age, and counts", true, presence(ScanSeen("RE_TEST", -50, 2437, 0L)))
     }
 
     @Suppress("LongParameterList")
-    private fun end(
-        tookMs: Long = 5_000, timeoutMs: Int = 30_000, heard: Boolean = true, first: Boolean = false, begun: Long = 0,
-        screenOn: Boolean = true, locked: Boolean = false,
-    ) = DashWindow.end(tookMs, timeoutMs, heard, first, begun, screenOn, locked)
+    private fun end(tookMs: Long = 5_000, heard: Boolean = true, begun: Long = 0, tappable: Boolean = true, shown: Boolean = true) =
+        DashWindow.end(tookMs, 30_000, heard, begun, tappable, shown)
 
     @Test
-    fun `an early end with no join on an unlocked screen is the window closed, a whole wait is the window unanswered`() {
+    fun `an early end with no join before the rider is the window closed, a whole wait is the window unanswered`() {
         assertEquals(WindowEnd.DISMISSED, end())
         assertEquals(WindowEnd.DISMISSED, end(tookMs = 1_500))
         assertEquals(WindowEnd.DISMISSED, end(tookMs = 28_999))
         assertEquals(WindowEnd.UNANSWERED, end(tookMs = 29_000))
-        assertEquals("a first approval needs no memory of joins", WindowEnd.DISMISSED, end(heard = false, first = true))
     }
 
     @Test
-    fun `a refusal of the dash's, a screen nobody sees and a phone that hears no join say nothing of the window`() {
-        assertNull(end(tookMs = 1_499))
+    fun `a join, a screen nobody sees, a phone that hears no join and a window that may not have come say nothing`() {
+        assertNull("Android refused the request", end(tookMs = 1_499))
         assertNull(end(begun = 1))
-        assertNull(end(screenOn = false))
-        assertNull(end(locked = true))
+        assertNull(end(tappable = false))
         assertNull(end(heard = false))
+        assertNull("an approved address, and the dash off", end(tookMs = 30_000, shown = false))
+        assertEquals("a tap on Cancel says by itself that the window was there", WindowEnd.DISMISSED, end(shown = false))
     }
 
     private var clock = 0L
     private val gate = WindowGate { clock }
 
     @Test
-    fun `no request while the dash is not in the scan, and one as soon as it is`() {
-        assertEquals(WindowHold.DASH_AWAY, gate.holds(false))
-        assertNull(gate.holds(true))
-        assertNull("a scan that says nothing holds nothing", gate.holds(null))
+    fun `no window for a dash that is not in the scan, and one as soon as it is`() {
+        assertEquals(WindowHold.DASH_AWAY, gate.holds(false, tappable = true))
+        assertEquals("nor in the dark: the rider finds it at the unlock", WindowHold.DASH_AWAY, gate.holds(false, tappable = false))
+        assertNull(gate.holds(true, tappable = true))
+        assertNull("a scan that says nothing holds nothing", gate.holds(null, tappable = true))
     }
 
     @Test
-    fun `a closed window is respected, longer each time`() {
-        for (wait in listOf(60_000L, 120_000L, 300_000L, 300_000L)) {
-            assertEquals(wait, gate.ended(WindowEnd.DISMISSED))
-            clock += wait - 1
-            assertEquals(WindowHold.CANCELLED, gate.holds(true))
-            assertEquals(WindowHold.CANCELLED, gate.holds(null))
+    fun `a closed window is respected for a minute, however many times, while the screen could show it again`() {
+        repeat(4) {
+            assertEquals(60_000L, gate.ended(WindowEnd.DISMISSED))
+            clock += 59_999
+            assertEquals(WindowHold.CANCELLED, gate.holds(true, tappable = true))
+            assertEquals(WindowHold.CANCELLED, gate.holds(null, tappable = true))
+            assertNull("the phone went to the pocket", gate.holds(true, tappable = false))
+            assertTrue(gate.waiting())
             clock += 1
-            assertNull(gate.holds(true))
+            assertNull(gate.holds(true, tappable = true))
+            assertFalse(gate.waiting())
         }
+        assertFalse(gate.unanswered())
     }
 
     @Test
-    fun `an unanswered window is spaced, longer each time`() {
-        for (wait in listOf(30_000L, 60_000L, 120_000L, 120_000L)) {
+    fun `an unanswered window is spaced, half a minute and then one`() {
+        for (wait in listOf(30_000L, 60_000L, 60_000L)) {
             assertEquals(wait, gate.ended(WindowEnd.UNANSWERED))
-            assertEquals(WindowHold.UNANSWERED, gate.holds(true))
+            assertTrue(gate.unanswered())
+            assertEquals(WindowHold.UNANSWERED, gate.holds(true, tappable = true))
             clock += wait
+            assertNull(gate.holds(true, tappable = true))
         }
     }
 
     @Test
     fun `the dash leaving the scan ends the wait and starts the count over`() {
+        gate.ended(WindowEnd.UNANSWERED)
+        gate.ended(WindowEnd.UNANSWERED)
+        assertEquals(WindowHold.DASH_AWAY, gate.holds(false, tappable = true))
+        assertNull(gate.holds(true, tappable = true))
+        assertFalse(gate.unanswered())
+        assertEquals(30_000L, gate.ended(WindowEnd.UNANSWERED))
+        gate.reset()
+        assertNull(gate.holds(true, tappable = true))
+    }
+
+    @Test
+    fun `how long the dash has been waited for is counted from the first scan without it to the one that has it`() {
+        clock = 5_000
+        assertEquals(0L, gate.awayMs())
+        gate.holds(false, tappable = true)
+        clock += 7_000
+        gate.holds(false, tappable = true)
+        assertEquals(7_000L, gate.awayMs())
+        gate.holds(null, tappable = true)
+        assertEquals("a list that says nothing does not bring it back", 7_000L, gate.awayMs())
+        gate.holds(true, tappable = true)
+        assertEquals(0L, gate.awayMs())
+        gate.holds(false, tappable = true)
+        clock += 1
+        gate.reset()
+        assertEquals(0L, gate.awayMs())
+    }
+
+    private val approvals = ApprovedAddresses()
+    private val asks = mutableListOf<Long>()
+    private var scanning = false
+
+    private fun turn(sdk: Int = 30, pin: AccessPointPin = AccessPointPin(sdk, approvals)) = WindowTurn(pin, gate) {
+        asks += it
+        scanning
+    }
+
+    private fun facts(present: Boolean?, tappable: Boolean = true, address: String? = DASH, joinBegun: Boolean = false) =
+        AskFacts(listOfNotNull(address?.let(::ap)), present, tappable, windowOk = tappable, elsewhere = false, joinBegun, nowUs)
+
+    private fun WindowTurn.hold(facts: AskFacts, reconnection: Boolean = true, joining: Boolean = false) =
+        hold(facts, byName = false, reconnection, joining)
+
+    @Test
+    fun `a request that opens no window goes out at its own pace, dash in sight or not, and asks for no scan`() {
+        approvals.add(DASH, named = true)
+        val turn = turn()
+        for (present in listOf(true, false, null)) assertNull(turn.hold(facts(present)))
+        assertEquals("but not under the phone's own join", WindowHold.JOINING, turn.hold(facts(null), joining = true))
+        assertEquals(emptyList<Long>(), asks)
+    }
+
+    @Test
+    fun `one that may open it waits for the dash, with a scan every 30 s and every 45 s after three minutes`() {
+        val turn = turn()
+        assertEquals(WindowHold.DASH_AWAY, turn.hold(facts(false)))
+        clock += 3 * 60_000L - 1
+        turn.hold(facts(false))
+        clock += 1
+        turn.hold(facts(false))
+        assertEquals(listOf(30_000L, 30_000L, 45_000L), asks)
+        assertEquals("one more look for the phone's own join", WindowHold.LOOKING, turn.hold(facts(true)))
+        assertNull(turn.hold(facts(true)))
+        assertEquals(3, asks.size)
+    }
+
+    @Test
+    fun `the looks are in a row, and start over after a request`() {
+        val turn = turn()
+        assertEquals(WindowHold.LOOKING, turn.hold(facts(true)))
+        assertEquals(WindowHold.JOINING, turn.hold(facts(true), joining = true))
+        assertEquals(WindowHold.LOOKING, turn.hold(facts(true)))
+        assertNull(turn.hold(facts(true)))
+        turn.goes(facts(true), byName = false)
+        assertEquals(WindowHold.LOOKING, turn.hold(facts(true)))
+    }
+
+    @Test
+    fun `a reconnection waits for the scan when the list says nothing, only while one is coming`() {
+        val turn = turn()
+        scanning = true
+        assertEquals(WindowHold.SCANNING, turn.hold(facts(null)))
+        scanning = false
+        assertEquals("Android took no scan, or it brought no list", WindowHold.LOOKING, turn.hold(facts(null)))
+        assertNull(turn.hold(facts(null)))
+        assertEquals(listOf(30_000L, 30_000L, 30_000L), asks)
+    }
+
+    @Test
+    fun `a first connection waits for no look and no scan, but does wait for the dash and after a Cancel`() {
+        val turn = turn()
+        assertNull(turn.hold(facts(true), reconnection = false))
+        scanning = true
+        assertNull(turn.hold(facts(null), reconnection = false))
+        assertEquals(WindowHold.DASH_AWAY, turn.hold(facts(false), reconnection = false))
         gate.ended(WindowEnd.DISMISSED)
-        gate.ended(WindowEnd.DISMISSED)
-        assertEquals(WindowHold.DASH_AWAY, gate.holds(false))
-        assertNull(gate.holds(true))
-        assertEquals(60_000L, gate.ended(WindowEnd.DISMISSED))
-    }
-
-    private val pin = AccessPointPin()
-
-    private fun choose(begun: Boolean = false, prefix: Boolean = false, list: List<ApSeen> = listOf(ap())) =
-        pin.choose(prefix, { list }, nowUs, begun)
-
-    @Test
-    fun `a request that named the address and got nothing is followed by one by the name`() {
-        assertEquals("02:00:00:00:00:01", choose())
-        assertNull(choose())
-        assertEquals("and the address again after it", "02:00:00:00:00:01", choose())
+        assertEquals(WindowHold.CANCELLED, turn.hold(facts(true), reconnection = false))
     }
 
     @Test
-    fun `the address is kept while the phone does try to join, three requests at most`() {
-        assertEquals("02:00:00:00:00:01", choose())
-        assertEquals("02:00:00:00:00:01", choose(begun = true))
-        assertEquals("02:00:00:00:00:01", choose(begun = true))
-        assertNull(choose(begun = true))
+    fun `a dash that is away says nothing against the address asked for before`() {
+        val pin = AccessPointPin(30, approvals)
+        val turn = turn(pin = pin)
+        repeat(AccessPointPin.MAX_MISSES) { turn.goes(facts(true), byName = false) }
+        assertNull("it would go by the name", pin.next(byName = false, facts(true)))
+        turn.hold(facts(false))
+        assertEquals(DASH, pin.next(byName = false, facts(true)))
     }
 
     @Test
-    fun `an answered request starts over, a prefix never names an address and a new address is taken at once`() {
-        choose()
-        pin.answered()
-        assertEquals("02:00:00:00:00:09", choose(list = listOf(ap("02:00:00:00:00:09"))))
-        assertNull(AccessPointPin().choose(true, { error("not read") }, nowUs, false))
-        assertNull(AccessPointPin().choose(false, { listOf(ap(ageMs = 90_000)) }, nowUs, false))
+    fun `the request out is let go when the dash is at another address`() {
+        val turn = turn()
+        turn.goes(facts(true), byName = false)
+        assertFalse(turn.outdated(facts(true), byName = false))
+        assertFalse("no scan has the dash", turn.outdated(facts(null, address = null), byName = false))
+        assertTrue(turn.outdated(facts(true, address = OTHER), byName = false))
+        val both = facts(true).copy(seen = listOf(ap(), ap(OTHER, level = -20)))
+        assertFalse("both are there", turn.outdated(both, byName = false))
     }
 
     @Test
-    fun `the address of the request out is outdated only when a fresh scan shows another and not it`() {
-        assertFalse("nothing named", pin.outdated(listOf(ap()), nowUs))
-        choose()
-        assertFalse(pin.outdated(listOf(ap()), nowUs))
-        assertFalse("an empty scan says nothing", pin.outdated(emptyList(), nowUs))
-        assertFalse("both are there", pin.outdated(listOf(ap(), ap("02:00:00:00:00:02", -20)), nowUs))
-        assertTrue(pin.outdated(listOf(ap("02:00:00:00:00:02")), nowUs))
-        assertTrue(pin.outdated(listOf(ap(ageMs = 61_000), ap("02:00:00:00:00:02")), nowUs))
+    fun `a request by the name alone gives way to an address that nobody has to tap, or that nobody is there to tap`() {
+        val turn = turn()
+        turn.goes(facts(null, address = null), byName = false)
+        assertFalse("the rider's tap is as good on this window", turn.outdated(facts(true), byName = false))
+        assertTrue(turn.outdated(facts(true, tappable = false), byName = false))
+        approvals.add(DASH, named = true)
+        assertTrue(turn.outdated(facts(true), byName = false))
+        assertFalse("asked for by the name on purpose", turn.outdated(facts(true), byName = true))
+    }
+
+    @Test
+    fun `two minutes when only the rider's tap is missing, 30 s for a window that may be empty, the usual when none comes`() {
+        fun wait(sdk: Int, facts: AskFacts, usualMs: Int = 10_000) = turn(sdk).run {
+            goes(facts, byName = false)
+            waitMs(usualMs)
+        }
+        assertEquals(120_000, wait(30, facts(true)))
+        assertEquals(120_000, wait(29, facts(true), usualMs = 30_000))
+        assertEquals("the dash is not known to be there", 30_000, wait(30, facts(null)))
+        assertEquals("nobody sees the window", 10_000, wait(30, facts(true, tappable = false)))
+        assertEquals("Android 10 has to scan before it joins", 30_000, wait(29, facts(true, tappable = false)))
+        approvals.add(DASH, named = true)
+        assertEquals(10_000, wait(30, facts(true)))
+        assertEquals(30_000, wait(32, facts(null), usualMs = 30_000))
+    }
+
+    @Test
+    fun `an address that needs the tap waits longer in the pocket too, and a window left unanswered makes the next ones short`() {
+        val pin = AccessPointPin(30, approvals)
+        val turn = turn(pin = pin)
+        pin.needsTap = DASH
+        turn.goes(facts(true, tappable = false), byName = false)
+        assertEquals("the rider finds it at the unlock", 120_000, turn.waitMs(10_000))
+        gate.ended(WindowEnd.UNANSWERED)
+        assertEquals(10_000, turn.waitMs(10_000))
+        turn.goes(facts(true), byName = false)
+        assertEquals(30_000, turn.waitMs(10_000))
+        gate.reset()
+        assertEquals(120_000, turn.waitMs(10_000))
     }
 
     @Test
@@ -185,15 +317,20 @@ class DashWindowTest {
 
     @Test
     fun `the lines say how the request went and whether the window was skipped, with no name nor address`() {
-        assertEquals("request #3 goes by name and access point address, waiting 10000 ms", DashWindowLines.request(3, true, 10_000))
-        assertEquals("request #3 goes by name alone, waiting 10000 ms", DashWindowLines.request(3, false, 10_000))
-        assertTrue(DashWindowLines.joined(1, true, 4_000, 900).endsWith("began 900 ms into it: Android's window was skipped"))
+        assertEquals("request #3 goes by name and access point address, waiting 30000 ms", DashWindowLines.request(3, true, false, 30_000))
+        assertEquals(
+            "request #3 goes by name and access point address, one that REau joined before: no window expected, waiting 10000 ms",
+            DashWindowLines.request(3, true, true, 10_000),
+        )
+        assertEquals("request #3 goes by name alone, waiting 10000 ms", DashWindowLines.request(3, false, false, 10_000))
+        assertTrue(DashWindowLines.joined(1, true, 4_000, 900).endsWith("began 900 ms into it: nobody had to tap Android's window"))
         assertTrue(DashWindowLines.joined(1, true, 9_000, 3_000).endsWith("Android's window was likely shown"))
         assertTrue(DashWindowLines.joined(1, false, 9_000, 900).endsWith("Android's window was likely shown"))
         assertTrue(DashWindowLines.joined(1, true, 4_000, null).endsWith("nothing says whether Android's window was shown"))
-        assertTrue(DashWindowLines.ended(2, WindowEnd.DISMISSED, 5_000, 60_000).contains("taken as closed; no new request for 60 s"))
+        assertTrue(DashWindowLines.ended(2, WindowEnd.DISMISSED, 5_000, 60_000).contains("taken as closed; no new window for 60 s unless"))
         assertTrue(DashWindowLines.ended(2, WindowEnd.UNANSWERED, 30_000, 30_000).contains("taken as left unanswered"))
         assertEquals("not asking Android for the dash's network: the dash is not in the Wi-Fi scan", DashWindowLines.held(WindowHold.DASH_AWAY))
+        assertTrue(DashWindowLines.joinedByItself(7).contains("joined the dash's Wi-Fi by itself and request #7"))
     }
 
     @Test
@@ -237,5 +374,10 @@ class DashWindowTest {
         assertEquals("RE_**", away.dashAwayName)
         assertNull(step(away, ProjectionEvent.DashAway(null)).dashAwayName)
         assertNull(step(Projection(), ProjectionEvent.DashAway("RE_**")).dashAwayName)
+    }
+
+    private companion object {
+        const val DASH = "02:00:00:00:00:01"
+        const val OTHER = "02:00:00:00:00:02"
     }
 }

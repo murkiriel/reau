@@ -1,11 +1,12 @@
 package com.reau.app.dash
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** The lines that wire [DashWindow] into the manager, which needs Android to run: read from the source. */
+/** The lines that wire [DashWindow], [WindowTurn] and [AccessPointPin] into the manager, which needs Android to run: read from the source. */
 class DashWindowIsWiredTest {
     private val main = "src/main/java/com/reau/app/"
     private val wifi = File("${main}dash/DashWifiManager.kt").readText()
@@ -26,80 +27,173 @@ class DashWindowIsWiredTest {
     }
 
     @Test
-    fun `the rules are for this phone's Android, and the request goes through the hold`() {
+    fun `on Android 13 and newer every entry to these rules turns back at its first line`() {
         wifi.has("private val windowRules = DashWindow.applies(Build.VERSION.SDK_INT)")
+        wifi.between("private fun heldForTheWindow(): Boolean {", "val why").has("if (!windowRules || firstApprovalDue()) return false")
+        for (entry in listOf(
+            "private fun watchTheWindow(request: Int) {" to "if (!windowRules) return",
+            "private fun noteWindowEnd(tookMs: Long): Boolean {" to "if (!windowRules) return false",
+            "private fun lookInThePause() {" to "if (!windowRules || screenOn()) return",
+        )) assertTrue(entry.first, wifi.between(entry.first, "\n    }").trimStart().startsWith(entry.second))
+        wifi.between("private fun leftForTheWindow(): Boolean {", "\n    }").inOrder("if (heldFor != null) return true", "if (!windowRules) return false", "windowWaits()")
+        wifi.has(
+            "val address = if (windowRules) chooseAddress() else null",
+            "if (requestFirstApproval || !windowRules) return timeoutForAttempt(everConnected, requestFirstApproval)",
+            "if (windowRules) maxOf(requestWaitMs, RECONNECT_TIMEOUT) else RECONNECT_TIMEOUT",
+            "if (windowRules) pin.connected(",
+        )
+        assertEquals("a hold is said in one place, for these versions alone", 1, Regex("""heldFor = why""").findAll(wifi).count())
+    }
+
+    @Test
+    fun `every request passes the hold, and a network the phone has joined or a first approval is not held`() {
         wifi.between("private fun requestNetwork()", "private fun heldForTheWindow").has("!heldForQuietDash() && !heldForTheWindow()")
-        wifi.between("private fun heldForTheWindow(): Boolean {", "private fun windowHold()").inOrder(
-            "if (!windowRules || !wifi.isWifiEnabled || findAlreadyConnectedDashNetwork() != null) return false",
-            "val why = windowHold()",
+        wifi.between("private fun heldForTheWindow(): Boolean {", "private fun isHeld(").inOrder(
+            "val why = if (findAlreadyConnectedDashNetwork() == null) windowHold() else null",
+            "heldFor = null",
             "release()",
             "if (everConnected) waitForTheDash() else endNotAsked(why)",
         )
     }
 
     @Test
-    fun `a dash not there is scanned for, and a held first connection ends while a reconnection waits under way`() {
-        wifi.between("private fun windowHold()", "private fun waitForTheDash").has(
-            "if (present == false) scan.askForScan()", "why == WindowHold.DASH_AWAY && joinedOnce",
+    fun `the hold is told the scan, the screen, the other Wi-Fi and the phone's own join of this moment, and there is none with the radio off`() {
+        wifi.between("private fun windowHold()", "private fun forgetRefusals").has(
+            "if (!wifi.isWifiEnabled) return null", "facts.present == false && joinedOnce",
+            "turn.hold(facts, byName = pendingPrefix, reconnection = everConnected, joining = joiningByItself())",
+            "if (gate.awayMs() >= DashStuck.GONE_AFTER_MS) forgetRefusals()",
         )
-        wifi.between("private fun waitForTheDash", "private fun endNotAsked").has(
-            "reconnectActedMs = MonotonicClock.nowMs()", "windowHold() != null", "findAlreadyConnectedDashNetwork() == null",
-            "if (reconnectDue(wantConnected, scheduledAt, requests)) requestNetwork()",
+        wifi.between("private fun forgetRefusals() {", "private fun askFacts").has("DashStuck.Sighting.GONE)", "ladder.reset()")
+        wifi.between("private fun askFacts(): AskFacts {", "private fun joiningByItself").has(
+            "scan.presence(pendingSsid, pendingPrefix, lostAtUs)", "val tappable = screenUsable()",
+            "windowOk = tappable && !gate.waiting() && !scan.scanOnItsWay()", "elsewhere = joins.probe.onAnotherWifi(pendingSsid, pendingPrefix)",
+            "joinBegun = JoinTries.shared.totalStarted() > joinsAtRequest",
         )
-        wifi.between("private fun endNotAsked", "private fun heldForQuietDash").has(
-            "requests++", "if (joinedOnce) Refusal.GONE_AFTER_JOIN else Refusal.NOT_FOUND", "request = requests", "wantConnected = false",
+        wifi.between("private fun joiningByItself(): Boolean {", "private fun waitForTheDash").has("if (!everConnected || (callbackRegistered && !requestAnswered)) return false")
+        wifi.has("private fun screenUsable(): Boolean = screenOn() && !locked()")
+        File("${main}dash/AssociationProbe.kt").readText().between("fun onAnotherWifi(", "\n    }").has(
+            "?: return false", "info.supplicantState?.name == \"COMPLETED\" &&", "!AssociationInFlight.ofTheDash(",
         )
     }
 
     @Test
-    fun `the request names the address only on Android 10 to 12, told of the join under the last one`() {
-        val ask = wifi.between("private fun askForTheNetwork() {", "private fun tellWhenTheWindowMayBeUp")
-        ask.inOrder(
-            "val joinBegun = JoinTries.shared.totalStarted() > joinsAtRequest",
-            "joinsAtRequest = JoinTries.shared.totalStarted()",
-            "val address = if (windowRules) {",
-            "pin.choose(pendingPrefix, { scan.accessPoints(pendingSsid) }, nowUs, joinBegun)",
-            "dashNetworkRequest(address)",
-            "tellWhenTheWindowMayBeUp(requests)",
+    fun `a held first connection ends, and a held reconnection stays under way and asks as soon as nothing holds it`() {
+        wifi.between("private fun waitForTheDash", "private fun endNotAsked").has(
+            "reconnectActedMs = MonotonicClock.nowMs()", "findAlreadyConnectedDashNetwork() == null && isHeld(windowHold())",
+            "if (reconnectDue(wantConnected, scheduledAt, requests)) requestNetwork()",
         )
+        wifi.between("private fun endNotAsked", "private fun heldForQuietDash").has(
+            "requests++", "val there = why != WindowHold.DASH_AWAY", "there -> Refusal.SEEN_NOT_JOINED", "joinedOnce -> Refusal.GONE_AFTER_JOIN",
+            "dashVisible = there", "request = requests", "wantConnected = false",
+        )
+    }
+
+    @Test
+    fun `the address is chosen before the request out is let go, and named in the next`() {
+        wifi.between("private fun askForTheNetwork() {", "private fun chooseAddress").inOrder(
+            "chooseAddress()", "release()", "joinsAtRequest = JoinTries.shared.totalStarted()", "val timeout = chooseTimeout()", "requestWaitMs = timeout",
+            "if (useAlreadyConnectedNetwork()) return", "dashNetworkRequest(address)", "watchTheWindow(requests)",
+        )
+        wifi.between("private fun chooseAddress(): String? {", "private fun watchTheWindow").has(
+            "requestTappable = facts.tappable", "turn.goes(facts, byName = pendingPrefix || firstApprovalDue())",
+        )
+        wifi.has("return turn.waitMs(requestTimeoutMs).also { requestTimeoutMs = minOf(it, CONNECT_TIMEOUT) }")
         wifi.between("private fun dashNetworkRequest(", "private fun passphraseRefusedLine").has("?.let(specBuilder::setBssid)")
     }
 
     @Test
-    fun `an unavailable request is judged for the window, and a join clears the waits`() {
-        wifi.between("override fun onUnavailable() {", "val early = ").has("noteWindowEnd(tookMs)")
-        wifi.between("private fun noteWindowEnd(", "private fun needsApproval").has("if (!windowRules) return", "tookMs, requestWaitMs,", "gate.ended(end)")
-        wifi.between("val timeout = chooseTimeout()", "logRequestContext(timeout)").has("requestWaitMs = timeout")
-        wifi.between("override fun onAvailable(network: Network) {", "clearStuck()").inOrder("DashWindowLines.joined", "tellTheDashIsUp()")
-        wifi.between("private fun useAlreadyConnectedNetwork()", "clearStuck()").has("tellTheDashIsUp()")
-        wifi.between("private fun tellTheDashIsUp() {", "private fun verifyJoinedLater").has(
-            "pin.answered()", "gate.reset()", "heldFor = null", "windowUp.tell(false)", "dashAway.tell(null)",
+    fun `the window is up on Android 10 and by the name, or once Android scans for the address`() {
+        wifi.between("private fun windowShown(): Boolean =", "\n\n").has(
+            "Build.VERSION.SDK_INT == DashWindow.ALWAYS_SHOWN_SDK || pin.out == null ||", "> requestBegunAt * MICROS_PER_MILLI",
         )
-        wifi.between("fun disconnect()", "private fun requestNetwork").has("pin.forget()", "gate.reset()", "windowUp.tell(false)")
+        wifi.between("private fun windowWaits(): Boolean {", "\n    }").has(
+            "joinsHeard() && JoinTries.shared.totalStarted() == joinsAtRequest", "return untapped && !pin.outSilent && windowShown()",
+        )
+        wifi.between("private fun watchTheWindow(request: Int) {", "private fun joinedByItself").has(
+            "if (pin.outSilent) return windowUp.tell(false)", "while (stillRequesting(request)) {", "windowUp.tell(windowWaits())",
+        )
     }
 
     @Test
-    fun `a longer wait with the screen unlocked, and the loss watch leaves a held or waiting request alone`() {
-        wifi.has("if (windowRules && everConnected && screenUsable()) requestTimeoutMs = CONNECT_TIMEOUT")
-        wifi.has("if (windowRules) maxOf(requestTimeoutMs, RECONNECT_TIMEOUT) else RECONNECT_TIMEOUT")
+    fun `a request that ended under its window is no refusal of the dash's`() {
+        wifi.between("override fun onUnavailable() {", "val early = ").has("val byTheWindow = noteWindowEnd(tookMs)")
+        wifi.between("private fun retryAfterUnavailable(", "private fun lookInThePause").inOrder(
+            "if (!byTheWindow) noteFailedTry()", "lookInThePause()", "scheduleReconnect()",
+        )
+        wifi.between("private fun noteWindowEnd(", "private fun windowEnd(").inOrder(
+            "val waited = windowWaits()", "if (waited && (scan.newestSightingUs(pendingSsid, pendingPrefix) ?: 0L) > requestBegunAt * MICROS_PER_MILLI) pin.needsTap = pin.out",
+            "!pin.outSilent && !requestFirstApproval && wifi.isWifiEnabled", "gate.ended(end)", "return waited || end != null",
+        )
+        wifi.between("private fun windowEnd(", "private fun firstApprovalDue").has(
+            "tookMs, requestWaitMs,", "tappable = requestTappable && screenUsable()", "surelyShown = windowShown()",
+        )
+    }
+
+    @Test
+    fun `the pause after a request that brought no list has a scan of REau's, the screen off and the pauses short`() {
+        wifi.between("private fun lookInThePause() {", "\n    }").has(
+            "absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY", "if (short && !windowShown()) scan.askForScan(DashWindow.scanEveryMs(awayMs = 0L))",
+        )
+    }
+
+    @Test
+    fun `the dash's network ends every wait and notice, its loss keeps the address, and the switch-off forgets it`() {
+        wifi.between("override fun onAvailable(network: Network) {", "clearStuck()").inOrder("DashWindowLines.joined", "tellTheDashIsUp(asked = true)")
+        wifi.between("private fun useAlreadyConnectedNetwork()", "clearStuck()").has("tellTheDashIsUp(asked = false)")
+        wifi.between("private fun tellTheDashIsUp(asked: Boolean) {", "private fun verifyJoinedLater").has(
+            "pin.connected(asked,", "gate.reset()", "heldFor = null", "windowUp.tell(false)", "dashAway.tell(null)",
+        )
+        wifi.between("private fun release() {", "// ── Android <12").inOrder("if (network != null) pin.lost(", "network = null")
+        wifi.between("private fun linkLost(lost: Network) {", "watchAfterLoss()").inOrder("pin.lost(", "requestWaitMs = RECONNECT_TIMEOUT", "network = null")
+        wifi.between("fun disconnect()", "private fun requestNetwork").has("pin.forget()", "gate.reset()", "turn.over()", "windowUp.tell(false)", "dashAway.tell(null)")
+    }
+
+    @Test
+    fun `the loss watch leaves a held request, one under its window and one that scans by itself, unless it asks for the wrong address`() {
         wifi.has("if (stillLost() && !leftForTheWindow() && refileForSighting(hold)) requestNetwork()")
-        wifi.between("private fun leftForTheWindow", "// ──").has("if (heldFor != null) return true", "!windowMayBeUp()) return false", "!pin.outdated(")
+        wifi.between("private fun leftForTheWindow(): Boolean {", "\n    }").has(
+            "reconnectJob?.isActive != true && callbackRegistered && !requestAnswered",
+            "requestOut && (pin.outScans || windowWaits() || (!pin.outSilent && windowMayBeUp()))",
+            "return byTheWindow && !turn.outdated(askFacts(), byName = pendingPrefix)",
+        )
+    }
+
+    @Test
+    fun `a dash the phone joined by itself under Android's window is taken, however long the request may wait`() {
+        wifi.between("private fun watchTheWindow(request: Int) {", "private fun joinedByItself").inOrder(
+            "if (joinedByItself(joined)) {", "return@launch requestNetwork()", "windowUp.tell(windowWaits())",
+        )
+        wifi.between("private fun joinedByItself(", "\n    }").has("hasLocalAddress(joined)", "return !hold.holds(up, SystemClock.elapsedRealtime()).holds && up")
+        wifi.between("private suspend fun takeWhatNobodyAnswered(", "\n    }").inOrder(
+            "delay(DashJoin.HOLD_WHILE_JOINING_MS)", "if (wantConnected && requests == request && answeredRequest != request) requestNetwork()",
+        )
+        wifi.between("override fun onAvailable(network: Network) {", "tellTheDashIsUp").has("answeredRequest = requests")
     }
 
     @Test
     fun `the old Android path waits for the address and looks again before it says connected`() {
-        val polling = wifi.between("private fun startAndroid11SsidPolling()", "private suspend fun waitForLocalAddress")
+        val polling = wifi.between("private fun startAndroid11SsidPolling()", "private suspend fun takeWhatNobodyAnswered")
         polling.substring(polling.indexOf("waitForLocalAddress(activeNetwork)").coerceAtLeast(0)).inOrder(
             "waitForLocalAddress(activeNetwork)",
             "if (!wantConnected || requests != request) return@launch",
             "network = activeNetwork",
-            "tellTheDashIsUp()",
+            "tellTheDashIsUp(asked = false)",
             "WifiState(status = WifiConnStatus.CONNECTED",
+            "return@launch takeWhatNobodyAnswered(request)",
         )
         wifi.between("private suspend fun waitForLocalAddress", "private fun findAlreadyConnectedDashNetwork").has(
             "while (!hasLocalAddress(joined) && waited < LOCAL_ADDRESS_WAIT_MS)", "DashWindow.hasLocalAddress(",
         )
         wifi.has("private const val LOCAL_ADDRESS_WAIT_MS = 3_000L")
+    }
+
+    @Test
+    fun `a scan is asked for at most once in the time given, and one that Android refused is not waited for`() {
+        val scan = File("${main}dash/DashScan.kt").readText()
+        scan.between("fun askForScan(everyMs: Long, nowMs: Long = SystemClock.elapsedRealtime()): Boolean {", "\n    }").has(
+            "if (scanAskedMs?.let { nowMs - it < everyMs } != true) {", "scanAskedMs = nowMs", "scanTaken = runCatching { wifi.startScan() }.getOrDefault(false)",
+        )
+        scan.has("scanTaken && scanAskedMs?.let { nowMs - it < DashWindow.SCAN_WAIT_MS } == true")
     }
 
     @Test
@@ -111,7 +205,7 @@ class DashWindowIsWiredTest {
         File("${main}ui/MainScreen.kt").readText().has(
             "if (p.headline == Headline.DASH_LOST && away != null) {", "resources.getString(R.string.dash_err_dash_gone, away)",
         )
-        val logged = wifi.lines().filter { "RideDiagnostics" in it || "Log." in it }
-        assertFalse(logged.any { "\$address" in it || "bssid" in it.lowercase() || "pin.out}" in it })
+        val logged = wifi.lines().filter { "RideDiagnostics" in it || "Log." in it || "DashWindowLines." in it }
+        assertFalse(logged.any { "\$address" in it || "bssid" in it.lowercase() || "needsTap" in it || Regex("""pin\.out\b(?! != null)""") in it })
     }
 }

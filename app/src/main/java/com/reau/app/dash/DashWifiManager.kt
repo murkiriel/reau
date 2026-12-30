@@ -167,13 +167,19 @@ class DashWifiManager(
 
     // Android 10 to 12 ([DashWindow]): the address the request names, the waits that keep Android's window off the screen, and what the screen is told.
     private val windowRules = DashWindow.applies(Build.VERSION.SDK_INT)
-    private val pin = AccessPointPin()
+    private val pin = AccessPointPin(Build.VERSION.SDK_INT)
     private val gate = WindowGate(SystemClock::elapsedRealtime)
+    private val turn = WindowTurn(pin, gate) { scan.askForScan(it) }
     private val windowUp = Told(false)
     private val dashAway = Told<String?>(null)
-    // The hold said last (for one line per hold), and when the request out was made, on the clock of the joins.
+    // The hold said last (for one line per hold), and the phone's own join of the dash that a request is held for.
     @Volatile private var heldFor: WindowHold? = null
+    private val ownJoin = HoldWhileJoining()
+    // The request out: when it was made, on the clock of the joins, and whether the screen was on and unlocked then.
     @Volatile private var requestBegunAt = 0L
+    @Volatile private var requestTappable = false
+    // The last request that the system itself answered with a network ([startAndroid11SsidPolling] may take one that it did not bring).
+    @Volatile private var answeredRequest = 0
 
     /** Told `true` when Android's window may be waiting for the rider's tap (Android 10 to 12), `false` when that is over. */
     var onWindowMayBeUp: ((Boolean) -> Unit)? by windowUp::listener
@@ -265,7 +271,7 @@ class DashWifiManager(
         reconnectUnderWay(
             wantConnected, everConnected, _state.value.status, nowMs - reconnectActedMs, currentPauseMs(nowMs),
             // On Android 10 to 12 a request may be left longer for the rider's tap ([chooseTimeout]): it is not to be taken as stale and cancelled.
-            if (windowRules) maxOf(requestTimeoutMs, RECONNECT_TIMEOUT) else RECONNECT_TIMEOUT,
+            if (windowRules) maxOf(requestWaitMs, RECONNECT_TIMEOUT) else RECONNECT_TIMEOUT,
         )
 
     /** The pause between requests now: the short one, or the long one once the dash has been away for 3 minutes ([ReconnectPace]). */
@@ -287,6 +293,7 @@ class DashWifiManager(
             release()
             pin.forget()
             gate.reset()
+            turn.over()
             heldFor = null
             refusedNetworks.clear()
             _state.value = WifiState()
@@ -308,32 +315,72 @@ class DashWifiManager(
     }
 
     /**
-     * Android 10 to 12: no request while it would only open Android's window over the rider's screen ([WindowGate]). A network the phone has
-     * already joined is taken whatever the scan says. A reconnection waits here for the dash; a first connection ends at once and the
-     * projection's own retries come back to it. True when nothing is to be asked now.
+     * Android 10 to 12: no request while it would only open Android's window over the rider's screen, or cut the phone's own join of the dash
+     * ([windowHold]). A network the phone has already joined is taken whatever the scan says, and a first approval is asked for as it always was.
+     * A reconnection waits here; a first connection ends at once and the projection's own retries come back to it. True when nothing is to be asked now.
      */
     private fun heldForTheWindow(): Boolean {
-        if (!windowRules || !wifi.isWifiEnabled || findAlreadyConnectedDashNetwork() != null) return false
-        val why = windowHold()
+        if (!windowRules || firstApprovalDue()) return false
+        val why = if (findAlreadyConnectedDashNetwork() == null) windowHold() else null
         if (why == null) {
             heldFor = null
             return false
         }
         release()
-        if (why != heldFor) com.reau.app.data.RideDiagnostics.log("wifi", DashWindowLines.held(why))
-        heldFor = why
+        isHeld(why)
         windowUp.tell(false)
         if (everConnected) waitForTheDash() else endNotAsked(why)
         return true
     }
 
-    /** [WindowGate.holds] now; a dash that is not there is scanned for, since with no request out Android looks for it only at its own pace. */
+    /** Whether there is a hold ([why]), kept as the one in force and told to the ride log when it is another. */
+    private fun isHeld(why: WindowHold?): Boolean {
+        if (why == null) return false
+        if (why != heldFor) com.reau.app.data.RideDiagnostics.log("wifi", DashWindowLines.held(why))
+        heldFor = why
+        return true
+    }
+
+    /** What a request made now would run into ([WindowTurn]); null when it may go out, and with the radio off, which is for [radioOffNoRequest] to say. */
     private fun windowHold(): WindowHold? {
-        val present = scan.presence(pendingSsid, pendingPrefix)
-        if (present == false) scan.askForScan()
-        val why = gate.holds(present)
-        dashAway.tell(maskSsid(pendingSsid).takeIf { why == WindowHold.DASH_AWAY && joinedOnce })
+        if (!wifi.isWifiEnabled) return null
+        val facts = askFacts()
+        dashAway.tell(maskSsid(pendingSsid).takeIf { facts.present == false && joinedOnce })
+        val why = turn.hold(facts, byName = pendingPrefix, reconnection = everConnected, joining = joiningByItself())
+        if (gate.awayMs() >= DashStuck.GONE_AFTER_MS) forgetRefusals()
         return why
+    }
+
+    /** A dash waited for as away this long was switched off: what it refused before says nothing of it when it is back, as after a request that ended with it gone. */
+    private fun forgetRefusals() {
+        stuck.failedTry(MonotonicClock.nowMs(), DashStuck.Sighting.GONE)
+        ladder.reset()
+    }
+
+    /** What the phone shows now, for the request about to be decided on Android 10 to 12. */
+    private fun askFacts(): AskFacts {
+        val present = scan.presence(pendingSsid, pendingPrefix, lostAtUs)
+        val tappable = screenUsable()
+        return AskFacts(
+            seen = if (present == false) emptyList() else scan.accessPoints(pendingSsid),
+            present = present,
+            tappable = tappable,
+            windowOk = tappable && !gate.waiting() && !scan.scanOnItsWay(),
+            elsewhere = joins.probe.onAnotherWifi(pendingSsid, pendingPrefix),
+            joinBegun = JoinTries.shared.totalStarted() > joinsAtRequest,
+            nowUs = SystemClock.elapsedRealtime() * MICROS_PER_MILLI,
+        )
+    }
+
+    /**
+     * A reconnection with no request out, and the phone in the middle of joining the dash's Wi-Fi by itself: left alone for as long as under a request
+     * ([HoldWhileJoining]), whose own guards are the watches'.
+     */
+    private fun joiningByItself(): Boolean {
+        if (!everConnected || (callbackRegistered && !requestAnswered)) return false
+        val now = SystemClock.elapsedRealtime()
+        joins.probe.look(pendingSsid, pendingPrefix, now)
+        return ownJoin.holds(joins.probe.joining(joined = false, now), now, PhoneLeftNetwork.shared.sinceMs()).holds
     }
 
     /** The reconnection held: it stays "under way" ([reconnectUnderWay]) and asks as soon as nothing holds it. */
@@ -351,20 +398,29 @@ class DashWifiManager(
             do {
                 delay(DashJoin.WATCH_PERIOD_MS)
                 reconnectActedMs = MonotonicClock.nowMs()
-            } while (reconnectDue(wantConnected, scheduledAt, requests) && windowHold() != null && findAlreadyConnectedDashNetwork() == null)
+            } while (reconnectDue(wantConnected, scheduledAt, requests) && findAlreadyConnectedDashNetwork() == null && isHeld(windowHold()))
             holdOffMs = 0L
             if (reconnectDue(wantConnected, scheduledAt, requests)) requestNetwork()
         }
     }
 
-    /** A first connection held: it ends in an ERROR, counted as a request of its own ([endUnasked]), with the words of a dash not there. */
+    /**
+     * A first connection held: it ends in an ERROR, counted as a request of its own ([endUnasked]). With the dash there and only the window waited
+     * for ([WindowGate]) it says so, and the projection comes back in seconds rather than at the pace of a dash that is away.
+     */
     private fun endNotAsked(why: WindowHold) {
         requests++
-        val refusal = if (joinedOnce) Refusal.GONE_AFTER_JOIN else Refusal.NOT_FOUND
+        val there = why != WindowHold.DASH_AWAY
+        val refusal = when {
+            there -> Refusal.SEEN_NOT_JOINED
+            joinedOnce -> Refusal.GONE_AFTER_JOIN
+            else -> Refusal.NOT_FOUND
+        }
         _state.value = WifiState(
             status = WifiConnStatus.ERROR,
             ssid   = pendingSsid,
             error  = refusal.message(pendingSsid).let { (text, name) -> context.getString(text, name) },
+            dashVisible = there,
             cause  = "no request for the dash's network for now: ${why.words}",
             request = requests,
         )
@@ -478,7 +534,7 @@ class DashWifiManager(
         requestAnswered = true
         TimeToPicture.marks.networkUp(MonotonicClock.nowMs())
         joinedByPhone = true
-        tellTheDashIsUp()
+        tellTheDashIsUp(asked = false)
         lostAtUs = 0L
         absence.back()
         holdOffMs = 0L
@@ -505,9 +561,9 @@ class DashWifiManager(
         return true
     }
 
-    /** The dash's network is here: nothing of Android 10 to 12's waits or notices is left. */
-    private fun tellTheDashIsUp() {
-        pin.answered()
+    /** The dash's network is here, by REau's request ([asked]) or the phone's own join: nothing of Android 10 to 12's waits or notices is left. */
+    private fun tellTheDashIsUp(asked: Boolean) {
+        if (windowRules) pin.connected(asked, SystemClock.elapsedRealtime() * MICROS_PER_MILLI) { scan.accessPoints(pendingSsid) }
         gate.reset()
         heldFor = null
         windowUp.tell(false)
@@ -563,10 +619,11 @@ class DashWifiManager(
 
     @Suppress("TooGenericExceptionCaught") // a failed request is logged and shown as the ERROR state
     private fun askForTheNetwork() {
+        // Read before the request out is let go: right after that the system's Wi-Fi is slow to answer ([logRequestContext]).
+        val address = if (windowRules) chooseAddress() else null
         release()
         requestAnswered = false
         requests++
-        val joinBegun = JoinTries.shared.totalStarted() > joinsAtRequest
         joinsAtRequest = JoinTries.shared.totalStarted()
         requestBegunAt = SystemClock.elapsedRealtime()
         requestStartMs = MonotonicClock.nowMs()
@@ -582,15 +639,9 @@ class DashWifiManager(
 
         if (useAlreadyConnectedNetwork()) return
 
-        val address = if (windowRules) {
-            val nowUs = SystemClock.elapsedRealtime() * MICROS_PER_MILLI
-            pin.choose(pendingPrefix, { scan.accessPoints(pendingSsid) }, nowUs, joinBegun)
-        } else {
-            null
-        }
         val request = dashNetworkRequest(address) ?: return
         if (windowRules) {
-            com.reau.app.data.RideDiagnostics.log("wifi", DashWindowLines.request(requests, address != null, timeout))
+            com.reau.app.data.RideDiagnostics.log("wifi", DashWindowLines.request(requests, address != null, pin.outSilent, timeout))
         }
 
         // Android 12+: FLAG_INCLUDE_LOCATION_INFO, so the joined network's name is not redacted.
@@ -603,7 +654,7 @@ class DashWifiManager(
             cm.requestNetwork(request, cb, timeout)
             startAndroid11SsidPolling()
             watchForTheDash(requests)
-            tellWhenTheWindowMayBeUp(requests)
+            watchTheWindow(requests)
         } catch (e: Exception) {
             callbackRegistered = false
             Log.e(TAG, "requestNetwork threw: ${e.message}", e)
@@ -617,15 +668,55 @@ class DashWifiManager(
         }
     }
 
-    /** [DashWindow.NOTICE_AFTER_MS] into request [request] with no join begun, on a phone that hears them: the rider is told to look for the window. */
-    private fun tellWhenTheWindowMayBeUp(request: Int) {
+    /** The address the request about to go out names on Android 10 to 12; null for the name alone. */
+    private fun chooseAddress(): String? {
+        val facts = askFacts()
+        requestTappable = facts.tappable
+        heldFor = null
+        return turn.goes(facts, byName = pendingPrefix || firstApprovalDue())
+    }
+
+    /**
+     * While request [request] is out on Android 10 to 12, and from [DashWindow.NOTICE_AFTER_MS] on: the rider is told when to tap Connect
+     * ([windowWaits]), and a dash that the phone has joined by itself meanwhile is taken, however long the request may still wait for the tap.
+     */
+    private fun watchTheWindow(request: Int) {
         if (!windowRules) return
+        if (pin.outSilent) return windowUp.tell(false)
+        val joined = HoldWhileJoining()
         scope.launch {
-            delay(DashWindow.NOTICE_AFTER_MS)
-            val silent = runCatching { joinMemory?.joinsHeard == true }.getOrDefault(false) && JoinTries.shared.totalStarted() == joinsAtRequest
-            if (stillRequesting(request)) windowUp.tell(silent)
+            delay(if (pin.outScans) DashWindow.NOTICE_AFTER_SCAN_MS else DashWindow.NOTICE_AFTER_MS)
+            while (stillRequesting(request)) {
+                if (joinedByItself(joined)) {
+                    com.reau.app.data.RideDiagnostics.log("wifi", DashWindowLines.joinedByItself(request))
+                    return@launch requestNetwork()
+                }
+                windowUp.tell(windowWaits())
+                delay(DashWindow.NOTICE_AFTER_MS)
+            }
         }
     }
+
+    /** The dash's Wi-Fi has been up, with an address of its own, for longer than a request that it answers takes to say so ([hold]): the phone joined it by itself. */
+    private fun joinedByItself(hold: HoldWhileJoining): Boolean {
+        val up = findAlreadyConnectedDashNetwork()?.let { (joined, _) -> hasLocalAddress(joined) } == true
+        return !hold.holds(up, SystemClock.elapsedRealtime()).holds && up
+    }
+
+    /** On Android 10 to 12: the window of the request out is up and nobody has tapped it, on a phone whose joins are heard. */
+    private fun windowWaits(): Boolean {
+        val untapped = joinsHeard() && JoinTries.shared.totalStarted() == joinsAtRequest
+        return untapped && !pin.outSilent && windowShown()
+    }
+
+    private fun joinsHeard(): Boolean = runCatching { joinMemory?.joinsHeard == true }.getOrDefault(false)
+
+    /**
+     * Android's window is up for the request out: always on Android 10 and by the name alone; by an address on 11 and 12, once Android scans for it
+     * (one it had approved is joined with no scan and no window).
+     */
+    private fun windowShown(): Boolean = Build.VERSION.SDK_INT == DashWindow.ALWAYS_SHOWN_SDK || pin.out == null ||
+        newestStamp(scan.read().orEmpty()) > requestBegunAt * MICROS_PER_MILLI
 
     /**
      * While request [request] goes unanswered with the dash not in the scan, looks at the scan every [DashJoin.WATCH_PERIOD_MS] and puts
@@ -650,7 +741,7 @@ class DashWifiManager(
                 if (sighted || slow) {
                     if (hold.holds(request)) continue
                     // The watch ends here for good: a join that begins after this is the rider's tap, and must not be cut short.
-                    if (slow && windowMayBeUp()) return@launch leaveForTheRider(waited, request)
+                    if (leftForTheWindow()) return@launch leaveForTheRider(waited, request)
                     if (slow) sightedRefiles++
                     com.reau.app.data.RideDiagnostics.log("wifi", "the dash ${refileWhy(slow)} $waited ms into request #$request: asking again")
                     requestNetwork()
@@ -673,7 +764,7 @@ class DashWifiManager(
     }
 
     private fun leaveForTheRider(waitedMs: Long, request: Int) = com.reau.app.data.RideDiagnostics.log(
-        "wifi", "no join begun $waitedMs ms into request #$request and the screen is unlocked: Android's window may be up, leaving it to be answered",
+        "wifi", "no join begun $waitedMs ms into request #$request: Android's window may be up, leaving it to be answered",
     )
 
     /** The request numbered [request] is the one out, the rider still wants the dash and the system has not answered it. */
@@ -757,15 +848,12 @@ class DashWifiManager(
     /** Log only: what the last Wi-Fi scan says of the dash, and how old that sighting is. */
     private fun lastScanEvidence(): String = scan.evidence(pendingSsid, pendingPrefix, network).also { DashHeard.box?.event(it) }
 
-    /**
-     * How long the request about to go out waits: more for a network the rider has not approved yet (DashJoin). On Android 10 to 12 a
-     * reconnection with the screen on and unlocked gets the first connection's wait: its window may be up, and 10 s cancel it under the finger.
-     */
+    /** How long the request about to go out waits: more for a network the rider has not approved yet (DashJoin) and, on Android 10 to 12, for a window ([WindowTurn.waitMs]). */
     private fun chooseTimeout(): Int {
-        requestFirstApproval = !everConnected && needsApproval()
+        requestFirstApproval = firstApprovalDue()
         requestTimeoutMs = timeoutForAttempt(everConnected)
-        if (windowRules && everConnected && screenUsable()) requestTimeoutMs = CONNECT_TIMEOUT
-        return if (requestFirstApproval) timeoutForAttempt(everConnected, true) else requestTimeoutMs
+        if (requestFirstApproval || !windowRules) return timeoutForAttempt(everConnected, requestFirstApproval)
+        return turn.waitMs(requestTimeoutMs).also { requestTimeoutMs = minOf(it, CONNECT_TIMEOUT) }
     }
 
     private fun screenOn(): Boolean = (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive == true
@@ -775,18 +863,32 @@ class DashWifiManager(
 
     private fun screenUsable(): Boolean = screenOn() && !locked()
 
-    /** Android 10 to 12: a request that ended with its window closed or unanswered starts a wait ([WindowGate]). */
-    private fun noteWindowEnd(tookMs: Long) {
+    /**
+     * Android 10 to 12: a request that ended with its window closed or unanswered before the rider starts a wait ([WindowGate]); not one that opens no
+     * window, one that the radio going off ended, nor a first approval, which is asked for as it always was. Whether the request ended under its
+     * window, seen or not: the dash was not even tried, so it is no refusal of the dash's.
+     */
+    private fun noteWindowEnd(tookMs: Long): Boolean {
+        if (!windowRules) return false
+        val waited = windowWaits()
+        // In the scans of its own window and not joined: Android does not let REau in at that address, and the next request waits longer for the rider.
+        if (waited && (scan.newestSightingUs(pendingSsid, pendingPrefix) ?: 0L) > requestBegunAt * MICROS_PER_MILLI) pin.needsTap = pin.out
         windowUp.tell(false)
-        if (!windowRules) return
-        val end = DashWindow.end(
-            tookMs, requestWaitMs, runCatching { joinMemory?.joinsHeard == true }.getOrDefault(false), requestFirstApproval,
-            JoinTries.shared.totalStarted() - joinsAtRequest, screenOn(), locked(),
-        ) ?: return
-        com.reau.app.data.RideDiagnostics.log("wifi", DashWindowLines.ended(requests, end, tookMs, gate.ended(end)))
+        val mayTell = !pin.outSilent && !requestFirstApproval && wifi.isWifiEnabled
+        val end = if (mayTell) windowEnd(tookMs) else null
+        if (end != null) com.reau.app.data.RideDiagnostics.log("wifi", DashWindowLines.ended(requests, end, tookMs, gate.ended(end)))
+        return waited || end != null
     }
 
-    /** The request about to go out is the first for a network the rider has not approved (the system's dialog is expected). */
+    private fun windowEnd(tookMs: Long): WindowEnd? = DashWindow.end(
+        tookMs, requestWaitMs, joinsHeard = joinsHeard(),
+        joinsBegun = JoinTries.shared.totalStarted() - joinsAtRequest, tappable = requestTappable && screenUsable(), surelyShown = windowShown(),
+    )
+
+    /** A request made now is the first for a network the rider has not approved: the system's dialog is expected, and the rider is there for it. */
+    private fun firstApprovalDue(): Boolean = !everConnected && needsApproval()
+
+    /** The network asked for is not one the rider let REau join before. */
     private fun needsApproval(): Boolean = runCatching {
         DashJoin.needsApproval(joinMemory?.joinedSsid, pendingSsid, pendingPrefix)
     }.getOrDefault(false)
@@ -840,6 +942,7 @@ class DashWifiManager(
         networkCallback = null
         pendingKeeper?.let { runCatching { cm.unregisterNetworkCallback(it) } }
         pendingKeeper = null
+        if (network != null) pin.lost(SystemClock.elapsedRealtime() * MICROS_PER_MILLI)
         network = null
     }
 
@@ -872,13 +975,22 @@ class DashWifiManager(
                     Log.i(TAG, "Android 11 SSID fallback resolved '${maskSsid(activeSsid)}'")
                     com.reau.app.data.RideDiagnostics.log("wifi", "Android 11 SSID fallback resolved '${maskSsid(activeSsid)}'")
                     onSsidResolved?.invoke(activeSsid)
-                    tellTheDashIsUp()
+                    tellTheDashIsUp(asked = false)
                     _state.value = WifiState(status = WifiConnStatus.CONNECTED, ssid = activeSsid)
-                    return@launch
+                    return@launch takeWhatNobodyAnswered(request)
                 }
                 delay(2_000)
             }
         }
+    }
+
+    /**
+     * The network just taken either answers request [request], which then says so within moments, or was joined by the phone itself while Android's window waits for the
+     * rider. That one is taken anew as any the phone joined ([useAlreadyConnectedNetwork]): the request let go, the network's loss watched for, the projection told.
+     */
+    private suspend fun takeWhatNobodyAnswered(request: Int) {
+        delay(DashJoin.HOLD_WHILE_JOINING_MS)
+        if (wantConnected && requests == request && answeredRequest != request) requestNetwork()
     }
 
     /**
@@ -916,6 +1028,7 @@ class DashWifiManager(
             if (!wantConnected) return
             this@DashWifiManager.network = network
             requestAnswered = true
+            answeredRequest = requests
             TimeToPicture.marks.networkUp(MonotonicClock.nowMs())
             joinedByPhone = false
             if (windowRules) {
@@ -924,7 +1037,7 @@ class DashWifiManager(
                     "wifi", DashWindowLines.joined(requests, pin.out != null, MonotonicClock.nowMs() - requestStartMs, after),
                 )
             }
-            tellTheDashIsUp()
+            tellTheDashIsUp(asked = true)
             lostAtUs = 0L
             absence.back()
             holdOffMs = 0L
@@ -971,7 +1084,7 @@ class DashWifiManager(
             if (!wantConnected) return
             this@DashWifiManager.network = null
             val tookMs = MonotonicClock.nowMs() - requestStartMs
-            noteWindowEnd(tookMs)
+            val byTheWindow = noteWindowEnd(tookMs)
             var seenNow: Boolean? = null
             val early = earlyInARow(quickRefusals, tookMs, requestTimeoutMs, awaitsRider())
             val outcome = JoinRules.onUnavailable(
@@ -981,7 +1094,7 @@ class DashWifiManager(
                 JoinRules.Attempt(tookMs, requestTimeoutMs, joinedOnce && !awaitsRider(), early, everJoined = joinedOnce),
             )
             when {
-                outcome == JoinRules.Unavailable.RetryMidSession -> retryAfterUnavailable(tookMs)
+                outcome == JoinRules.Unavailable.RetryMidSession -> retryAfterUnavailable(tookMs, byTheWindow)
                 // The phone already has the dash's network up (it joined by itself): that is the answer to the request, not a refusal.
                 outcome == JoinRules.Unavailable.AdoptExisting &&
                     adoptTheNetworkThePhoneJoined(this, tookMs, early) != JoinRules.Adoption.GONE -> Unit
@@ -998,9 +1111,10 @@ class DashWifiManager(
 
     /**
      * Mid-ride drop where the dash AP went missing (we HAD connected): keep retrying so a dash that's hung — and revived by a bike power-cycle — auto-rejoins with no manual
-     * step. The ViewModel's reconnect-giveup timer still bounds this if it never returns.
+     * step. The ViewModel's reconnect-giveup timer still bounds this if it never returns. [byTheWindow]: what ended the request was Android's window
+     * ([noteWindowEnd]), so it is no try of the dash's.
      */
-    private fun retryAfterUnavailable(tookMs: Long) {
+    private fun retryAfterUnavailable(tookMs: Long, byTheWindow: Boolean) {
         Log.w(TAG, "WiFi unavailable mid-session (${tookMs}ms) — dash AP missing, retrying in ${RECONNECT_DELAY}ms")
         // The first of an absence, then every fifth with the count: a long absence wrote a trio of lines at each try.
         if (unavailableLogDue(++unavailableInARow)) {
@@ -1017,8 +1131,20 @@ class DashWifiManager(
             cause  = "dash network unavailable mid-session: the dash's AP is missing, retrying",
         )
         reconnectActedMs = MonotonicClock.nowMs()
-        noteFailedTry()
+        if (!byTheWindow) noteFailedTry()
+        lookInThePause()
         scheduleReconnect()
+    }
+
+    /**
+     * Android 11 and 12, the screen off, the first minutes of a loss: under a request for an address it approved, Android looks for that address alone,
+     * and the few seconds between two of them are too short for its own search. A dash that came back at another address would not be found before the
+     * pauses grow, so REau asks for a scan as this one begins: the phone joins by itself from it, if it is to, and the next request names the new address.
+     */
+    private fun lookInThePause() {
+        if (!windowRules || screenOn()) return
+        val short = absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY
+        if (short && !windowShown()) scan.askForScan(DashWindow.scanEveryMs(awayMs = 0L))
     }
 
     /** The first connection's request ended without the network: the refusal that [outcome] gives (or the one from the scan, after an adoption that did not hold), and the end of the attempt. */
@@ -1215,6 +1341,8 @@ class DashWifiManager(
         // The next connection of this projection is compared with the channel this one had (kept if it is not known now).
         notes.lost()
         com.reau.app.service.SystemEvents.log(com.reau.app.service.SystemEvents.bikeNetwork(false))
+        pin.lost(SystemClock.elapsedRealtime() * MICROS_PER_MILLI)
+        requestWaitMs = RECONNECT_TIMEOUT // no request is out: what [reconnectUnderWay] trusts is the next one's
         network = null
         _state.value = WifiState(
             status = WifiConnStatus.REQUESTING,
@@ -1299,12 +1427,16 @@ class DashWifiManager(
         return decision == DashJoin.LossRefile.REFILE
     }
 
-    /** Android 10 to 12: a held reconnection asks by itself, and a request whose window may be up is not let go under the rider's finger. */
+    /**
+     * Android 10 to 12: a held reconnection asks by itself, and a request whose window may be up is not let go under the rider's finger, nor one whose own
+     * scans show the dash to REau and to the request alike ([AccessPointPin.outScans]). Unless it asks for the wrong address ([WindowTurn.outdated]).
+     */
     private fun leftForTheWindow(): Boolean {
         if (heldFor != null) return true
+        if (!windowRules) return false
         val requestOut = reconnectJob?.isActive != true && callbackRegistered && !requestAnswered
-        if (!windowRules || !requestOut || !windowMayBeUp()) return false
-        return !pin.outdated(scan.accessPoints(pendingSsid), SystemClock.elapsedRealtime() * MICROS_PER_MILLI)
+        val byTheWindow = requestOut && (pin.outScans || windowWaits() || (!pin.outSilent && windowMayBeUp()))
+        return byTheWindow && !turn.outdated(askFacts(), byName = pendingPrefix)
     }
 
     // ── The request that the system keeps open after the phone joined by itself ─────────────────────────────
