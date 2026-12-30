@@ -184,6 +184,11 @@ class DashWindowIsWiredTest {
     @Test
     fun `what was approved before this process is known before the first request, and what is approved now is kept once the projection was told`() {
         wifi.between("fun connect(ssid: String", "private fun recallApprovals").inOrder("recallApprovals()", "requestNetwork()")
+        // With a list that has no dash the air is looked at before the address of the last try goes out again.
+        wifi.between("fun connect(ssid: String", "private fun recallApprovals").inOrder(
+            "pausedAt         = SystemClock.elapsedRealtime()",
+            "if (windowRules && scan.presence(ssid, prefixMatch, lostAtUs) == false) scan.askForScan(DashWindow.scanEveryMs(awayMs = 0L))", "requestNetwork()",
+        )
         wifi.between("private fun recallApprovals() {", "\n    }").has("joinMemory?.let { ApprovedAddresses.shared.recall(it.joinedPoints) }")
         wifi.between("private fun recallApprovals() {", "\n    }").has("if (windowRules) runCatching { joinMemory?.let { LeftWindow.shared.recall(it.windowLeft) } }")
         wifi.between("private fun keepApprovals() {", "\n    }").inOrder(

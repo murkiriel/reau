@@ -22745,7 +22745,7 @@ MUTATIONS += [
     ('wifi060: uma entrada começada conta contra o endereço', MAIN + "dash/AccessPointPin.kt",
      'if (facts.joinBegun) 0 else if (uncounted) misses + 1 else misses', 'if (uncounted) misses + 1 else misses', _W060P),
     ('wifi060: a lista vazia deixa sem o endereço da rede perdida', MAIN + "dash/AccessPointPin.kt",
-     'facts.seen + listOfNotNull(left)', 'facts.seen', _W060P),
+     'facts.seen + listOfNotNull(left, lastNamed)', 'facts.seen + listOfNotNull(lastNamed)', _W060P),
     ('wifi060: em outro Wi-Fi vale o que se viu antes da perda', MAIN + "dash/AccessPointPin.kt",
      'facts.seen.filter { it.timestampUs > lostAtUs }', 'facts.seen.filter { it.timestampUs > 0L }', _W060P),
     ('wifi060: em outro Wi-Fi vale uma varredura velha', MAIN + "dash/AccessPointPin.kt",
@@ -23202,7 +23202,7 @@ MUTATIONS += [
     ('wifi060: aprovação guardada: a lista cresce sem limite', MAIN + "dash/AccessPointPin.kt",
      'known.addAll(points.takeLast(KEPT))', 'known.addAll(points)', _W060P),
     ('wifi060: aprovação guardada: o processo novo não sabe o que foi aprovado', MAIN + "dash/DashWifiManager.kt",
-     '        recallApprovals()\n        requestNetwork()', '        requestNetwork()', _W060M),
+     '        recallApprovals()\n        // The address', '        // The address', _W060M),
     ('wifi060: aprovação guardada: o que foi aprovado não é guardado', MAIN + "dash/DashWifiManager.kt",
      '            keepApprovals() // last', '            // last', _W060M),
     ('wifi060: aprovação guardada: a imagem espera o cofre', MAIN + "dash/DashWifiManager.kt",
@@ -23265,7 +23265,7 @@ MUTATIONS += [
     ('wifi060: toque: a entrada feita pelo celular vale como toque', MAIN + "dash/AccessPointPin.kt",
      '        tapped = null\n        dashAway()\n        left = null\n', '        dashAway()\n        left = null\n', _W060P),
     ('wifi060: toque: o Desligar não o esquece', MAIN + "dash/AccessPointPin.kt",
-     '        dashAway()\n        tapped = null\n        out = null\n', '        dashAway()\n        out = null\n', _W060P),
+     '        dashAway()\n        tapped = null\n        lastNamed = null\n', '        dashAway()\n        lastNamed = null\n', _W060P),
     ('wifi060: toque: o pedido que acaba na entrada não o anota', MAIN + "dash/DashWifiManager.kt",
      '            noteTap()\n            this@DashWifiManager.network = null\n', '            this@DashWifiManager.network = null\n', _W060M),
     ('wifi060: toque: o pedido largado na entrada não o anota', MAIN + "dash/DashWifiManager.kt",
@@ -23300,6 +23300,26 @@ MUTATIONS += [
      'scanAwaited = present != true && !elsewhere', 'scanAwaited = !elsewhere', _W060M),
     ('wifi060: lista a caminho: esperada com o celular em outra rede', MAIN + "dash/DashWifiManager.kt",
      'scanAwaited = present != true && !elsewhere', 'scanAwaited = present != true', _W060M),
+]
+
+# 30/12/2026: in a first connection a newer list with no dash in it made REau forget the approved address it was asking for, and stop asking.
+MUTATIONS += [
+    ('wifi060: último endereço: não é guardado', MAIN + "dash/AccessPointPin.kt",
+     'listOfNotNull(left, lastNamed)', 'listOfNotNull(left)', _W060P),
+    ('wifi060: último endereço: o que abre janela também é guardado', MAIN + "dash/AccessPointPin.kt",
+     'if (outSilent) facts.seen.filter { it.address == address }', 'facts.seen.filter { it.address == address }', _W060P),
+    ('wifi060: último endereço: a lista sem o painel o apaga', MAIN + "dash/AccessPointPin.kt",
+     '.maxByOrNull { it.timestampUs }?.let { lastNamed = it }', '.maxByOrNull { it.timestampUs }.let { lastNamed = it }', _W060P),
+    ('wifi060: último endereço: sobra depois de entrar em outro', MAIN + "dash/AccessPointPin.kt",
+     '        left = null\n        lastNamed = null\n', '        left = null\n', _W060P),
+    ('wifi060: último endereço: sobra depois do Desligar', MAIN + "dash/AccessPointPin.kt",
+     '        tapped = null\n        lastNamed = null\n', '        tapped = null\n', _W060P),
+    ('wifi060: último endereço: a ligação não olha o ar antes', MAIN + "dash/DashWifiManager.kt",
+     'if (windowRules && scan.presence(ssid, prefixMatch, lostAtUs) == false) scan', 'if (windowRules && requests < 0) scan', _W060M),
+    ('wifi060: último endereço: a ligação olha o ar também com o painel à vista', MAIN + "dash/DashWifiManager.kt",
+     'if (windowRules && scan.presence(ssid, prefixMatch, lostAtUs) == false) scan', 'if (windowRules) scan', _W060M),
+    ('wifi060: último endereço: o Android 13 também olha o ar antes', MAIN + "dash/DashWifiManager.kt",
+     'if (windowRules && scan.presence(ssid', 'if (scan.presence(ssid', _W060M),
 ]
 
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.

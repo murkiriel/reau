@@ -254,6 +254,8 @@ class DashWifiManager(
         resolvedSsid     = null
         pausedAt         = SystemClock.elapsedRealtime()
         recallApprovals()
+        // The address asked for last goes out again at once, and its join would cut a scan: with a list that has no dash one is taken first, as the dash may have moved.
+        if (windowRules && scan.presence(ssid, prefixMatch, lostAtUs) == false) scan.askForScan(DashWindow.scanEveryMs(awayMs = 0L))
         requestNetwork()
     }
 

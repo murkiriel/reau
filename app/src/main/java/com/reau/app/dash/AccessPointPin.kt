@@ -85,6 +85,10 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
     private var link: String? = null
     private var left: ApSeen? = null
 
+    // The address that the last request to take no tap named, as it had been seen. In a first connection nothing else keeps it once a newer scan does not have
+    // the dash, and with the ignition still off the request would wait for a scan that has it, in place of being out when the dash comes.
+    private var lastNamed: ApSeen? = null
+
     // The address whose window was tapped with the join that followed still to bring the network ([noteTap]).
     @Volatile private var tapped: String? = null
 
@@ -112,7 +116,7 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
     /** The last address the dash was known at, for a request made now; null when none is good for it. */
     @Synchronized
     fun lastKnown(facts: AskFacts): String? {
-        if (!facts.elsewhere) return DashWindow.address(facts.seen + listOfNotNull(left), facts.nowUs)
+        if (!facts.elsewhere) return DashWindow.address(facts.seen + listOfNotNull(left, lastNamed), facts.nowUs)
         val lostAtUs = left?.timestampUs ?: 0L
         return DashWindow.address(facts.seen.filter { it.timestampUs > lostAtUs }, facts.nowUs, DashWindow.PIN_FRESH_MS)
     }
@@ -151,6 +155,7 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
         misses = if (address == null && (byName || facts.present != true)) 0 else missesNow(facts)
         uncounted = address != null
         out = address
+        if (outSilent) facts.seen.filter { it.address == address }.maxByOrNull { it.timestampUs }?.let { lastNamed = it }
         return address
     }
 
@@ -173,6 +178,7 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
         tapped = null
         dashAway()
         left = null
+        lastNamed = null
     }
 
     /** The network in use went, or is let go, at [nowUs]: the phone was on that address until now. */
@@ -186,6 +192,7 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
     fun forget() {
         dashAway()
         tapped = null
+        lastNamed = null
         out = null
         outSilent = false
         link = null

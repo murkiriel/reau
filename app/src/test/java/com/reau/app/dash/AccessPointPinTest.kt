@@ -51,6 +51,31 @@ class AccessPointPinTest {
     }
 
     @Test
+    fun `in a first connection a newer list with no dash in it does not take away the approved address being asked for`() {
+        approvals.add(DASH, named = true)
+        assertEquals("the list is old", DASH, choose(facts(ap(ageMs = 20 * 60_000), present = null)))
+        val away = facts(seen = emptyArray(), present = false)
+        assertEquals("the dash is off, and the request is to be out when it comes", DASH, choose(away))
+        assertEquals("and the one after it too", DASH, pin.next(byName = false, away))
+        assertEquals("a newer list has it elsewhere", OTHER, pin.next(byName = false, facts(ap(OTHER, ageMs = 5_000))))
+        assertNull("the phone is on another Wi-Fi", pin.next(byName = false, away.copy(elsewhere = true)))
+        pin.forget()
+        assertNull("the rider switched off", pin.next(byName = false, away))
+    }
+
+    @Test
+    fun `an address whose window needs the tap is not kept, since with the dash off it would be empty, nor is any once the dash was joined`() {
+        val away = facts(seen = emptyArray(), present = false)
+        assertEquals(DASH, choose())
+        assertNull(pin.next(byName = false, away))
+        approvals.add(DASH, named = true)
+        choose(facts(ap(ageMs = 5_000), present = null))
+        pin.connected(asked = false, nowUs) { listOf(ap(OTHER)) }
+        pin.lost(nowUs)
+        assertEquals("the phone was on another of the dash's since", OTHER, pin.next(byName = false, away))
+    }
+
+    @Test
     fun `on another Wi-Fi only a dash seen a moment ago, and after the loss, is asked for by address`() {
         connectedAndLost()
         assertNull(choose(facts(seen = emptyArray(), present = null, elsewhere = true)))

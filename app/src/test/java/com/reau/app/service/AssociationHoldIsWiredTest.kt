@@ -77,6 +77,9 @@ class AssociationHoldIsWiredTest {
             val asks = Regex("""\.startScan\s*\(""").findAll(text).count()
             assertEquals("$name asks for a scan", if (name == "DashScan") 1 else 0, asks)
         }
-        assertEquals("for a request held back, and in the pause after one that looked for one address", 2, Regex("""scan\.askForScan\(""").findAll(wifi).count())
+        assertEquals(
+            "for a request held back, in the pause after one that looked for one address, and before a first connection with no dash in the list",
+            3, Regex("""scan\.askForScan\(""").findAll(wifi).count(),
+        )
     }
 }
