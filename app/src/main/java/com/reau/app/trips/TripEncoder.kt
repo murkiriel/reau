@@ -18,7 +18,7 @@ import java.io.File
  * Only proved on a phone: the tests on the computer have no encoder.
  */
 internal class TripEncoder private constructor(private val pick: TripPick, private val draw: (Canvas, Int) -> Unit) : TripCamera {
-    override val hardware: Boolean get() = pick.hardware
+    override val wide: Int get() = pick.size.upright
 
     override fun open(file: File): TripTake {
         val codec = MediaCodec.createByCodecName(pick.name)
@@ -43,8 +43,10 @@ internal class TripEncoder private constructor(private val pick: TripPick, priva
         private var posted = 0
         private var written = 0
         private var ended = false
+        private val backlog = TripBacklog({ posted - written }, { drain(WAIT_US) })
 
-        override fun shoot(frame: Int) {
+        override fun shoot(frame: Int, wanted: () -> Unit) {
+            backlog.catchUp(wanted)
             val canvas = surface.lockHardwareCanvas()
             try {
                 stand(canvas)
@@ -60,7 +62,7 @@ internal class TripEncoder private constructor(private val pick: TripPick, priva
         /** Has [draw] paint the standing picture of [WIDE] by [HIGH], whatever the size and the side of what the encoder takes. */
         private fun stand(canvas: Canvas) {
             val stand = pick.size.stand(WIDE)
-            canvas.translate(0f, stand.down)
+            canvas.translate(stand.across, stand.down)
             canvas.rotate(stand.turn)
             canvas.scale(stand.scale, stand.scale)
         }
@@ -119,6 +121,7 @@ internal class TripEncoder private constructor(private val pick: TripPick, priva
     companion object {
         const val WIDE = 720
         const val HIGH = 1_280
+        const val FULL_WIDE = 1_080
         private const val MIME = MediaFormat.MIMETYPE_VIDEO_AVC
         private const val KEY_INTERVAL_S = 1
         private const val US_PER_S = 1_000_000L
@@ -149,10 +152,13 @@ internal class TripEncoder private constructor(private val pick: TripPick, priva
             return { Process.setThreadPriority(tid, was) }
         }
 
-        /** The phone's encoders, each with the sizes that it takes, in the order that they are to be tried ([tripPicks]); [only] leaves sizes out, for the test on a phone. */
-        fun cameras(draw: (Canvas, Int) -> Unit, only: (TripSize) -> Boolean = { true }): List<TripCamera> = runCatching {
+        /**
+         * The phone's encoders, each with the sizes that it takes, in the order that they are to be tried ([tripPicks], with Full HD first when [fullHd]); [only] leaves sizes out, for the test on a phone. [draw]
+         * paints a standing picture [WIDE] by [HIGH], scaled to each size.
+         */
+        fun cameras(draw: (Canvas, Int) -> Unit, fullHd: Boolean = false, only: (TripSize) -> Boolean = { true }): List<TripCamera> = runCatching {
             val codecs = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { it.isEncoder }.mapNotNull(::codecOf)
-            tripPicks(codecs).filter { only(it.size) }.map { TripEncoder(it, draw) }
+            tripPicks(codecs, fullHd).filter { only(it.size) }.map { TripEncoder(it, draw) }
         }.getOrDefault(emptyList())
 
         /** Null when [info] is no H.264 encoder, or says nothing of its pictures. */

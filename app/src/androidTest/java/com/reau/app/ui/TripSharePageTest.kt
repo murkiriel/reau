@@ -56,7 +56,7 @@ class TripSharePageTest {
     }
 
     private fun show() = compose.setContent {
-        TripSharePage(ui, TripShareActions({ done += "back" }, { done += "hide $it" }, { done += "speeds $it" }, { done += "send $it" }, { done += "save $it" }))
+        TripSharePage(ui, TripShareActions({ done += "back" }, { done += "hide $it" }, { done += "speeds $it" }, { done += "send $it" }, { done += "save $it" }, onMoving = { done += "moving $it" }, onFullHd = { done += "full $it" }))
     }
 
     @Test
@@ -84,6 +84,20 @@ class TripSharePageTest {
         ui = ui.copy(busy = false, nothing = true, picture = null)
         compose.onNodeWithTag("trip_hide_nothing").performScrollTo().assertIsDisplayed()
         for (tag in listOf("trip_picture_send", "trip_gpx_send")) compose.onNodeWithTag(tag).performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun theVideoHasItsTwoSwitchesAndSaysWhenItCameOutSmaller() {
+        show()
+        compose.onNodeWithTag("trip_video_moving").assertDoesNotExist()
+        compose.onNodeWithTag("trip_video_smaller").assertDoesNotExist()
+        compose.onNodeWithTag("trip_video_full").performScrollTo().performClick()
+        ui = ui.copy(moving = true, fullHd = true, smaller = "720×1280")
+        compose.onNodeWithTag("trip_video_moving").performScrollTo().performClick()
+        compose.onNodeWithTag("trip_video_smaller").performScrollTo().assertTextEquals("Este celular não conseguiu fazer nesse tamanho: o vídeo saiu em 720×1280")
+        assertEquals(listOf("full true", "moving false"), done)
+        ui = ui.copy(making = 40)
+        compose.onNodeWithTag("trip_video_full").assertDoesNotExist()
     }
 
     @Test

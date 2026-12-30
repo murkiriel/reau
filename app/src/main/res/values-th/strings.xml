@@ -1080,6 +1080,9 @@
     <string name="trip_video_sub">วิดีโอสั้นของการขี่ตามเส้นทาง ไม่มีเสียง แบบแบนหรือ 3D ตามที่เลือกในหน้าการเดินทาง</string>
     <string name="trip_video_making">กำลังสร้างวิดีโอ: %1$d%%</string>
     <string name="trip_video_failed">โทรศัพท์เครื่องนี้สร้างวิดีโอไม่ได้ รูปภาพและไฟล์ GPX ยังใช้ได้ตามปกติ</string>
+    <string name="trip_video_moving">กล้องเคลื่อนไหว</string>
+    <string name="trip_video_full_sub">1080×1920 ใช้เวลาสร้างนานขึ้นและไฟล์ใหญ่ขึ้น</string>
+    <string name="trip_video_smaller">โทรศัพท์นี้สร้างขนาดนั้นไม่ได้ วิดีโอจึงเป็น %1$s</string>
     <string name="trip_gpx">ไฟล์ GPX</string>
     <string name="trip_gpx_sub">เส้นทางพร้อมเวลาของแต่ละจุด ซึ่งบอกความเร็วได้ด้วย ใช้กับแผนที่และแอปอื่น</string>
     <string name="trip_saved">บันทึกแล้ว</string>

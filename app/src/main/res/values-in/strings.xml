@@ -1096,6 +1096,9 @@
     <string name="trip_video_sub">Video singkat jalur yang ditempuh, tanpa suara, datar atau 3D seperti di halaman perjalanan</string>
     <string name="trip_video_making">Membuat video: %1$d%%</string>
     <string name="trip_video_failed">Ponsel ini tidak dapat membuat video. Gambar dan file GPX tetap berfungsi</string>
+    <string name="trip_video_moving">Kamera bergerak</string>
+    <string name="trip_video_full_sub">1080×1920. Pembuatannya lebih lama dan filenya lebih besar</string>
+    <string name="trip_video_smaller">Ponsel ini tidak bisa membuatnya sebesar itu: videonya %1$s</string>
     <string name="trip_gpx">File GPX</string>
     <string name="trip_gpx_sub">Jalur dengan waktu setiap titik, yang juga mengungkap kecepatan. Untuk peta dan aplikasi lain</string>
     <string name="trip_saved">Tersimpan</string>

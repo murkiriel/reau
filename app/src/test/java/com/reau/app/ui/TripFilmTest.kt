@@ -385,6 +385,21 @@ class TripFilmTest {
     }
 
     @Test
+    fun `the camera goes around the path, and stopped it is where the page was left all along`() {
+        fun yaws(moving: Boolean, view: TripView): List<TripView> {
+            val sent = sentOf(trip)!!
+            val words = TripCardWords("Saturday", "today", numbers.zip(names), marks, null, TAGS.take(4))
+            val story = TripFilmStory(sent, TripShape.ofParts(sent.seen.parts)!!, words, TripNumbers(false, brazil), brazil, "trip_altitude")
+            val frames = TripFilmFrames.of(story, TripFilmWish(true, view, moving), { "$it" }, { "taller $it" })!!
+            return some.map { paint(frames, it); frames.solid!!.view }
+        }
+        val left = TripView(yaw = 40f, pitch = 20f)
+        assertTrue(yaws(true, left).map { it.yaw }.toSet().size > 10)
+        assertEquals(setOf(TripView(40f, 20f)), yaws(false, left).toSet())
+        assertEquals("not moved on the page, it is still from the south and higher", setOf(TripView(0f, 46f)), yaws(false, TripView()).toSet())
+    }
+
+    @Test
     fun `with the view not moved it is looked down on more than on the page, to use the height`() {
         fun tall(view: TripView) = drawn(frames(solid = true, view = view).first).first.let { spots -> spots.maxOf { it.y } - spots.minOf { it.y } }
         assertTrue(tall(TripView()) > tall(TripView(pitch = TripView.HOME_PITCH + 0.1f)) * 1.1f)

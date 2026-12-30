@@ -1105,6 +1105,9 @@
     <string name="trip_video_sub">Ein kurzes Video der gefahrenen Strecke, ohne Ton, flach oder in 3D wie auf der Seite der Fahrt</string>
     <string name="trip_video_making">Video wird erstellt: %1$d%%</string>
     <string name="trip_video_failed">Dieses Handy konnte das Video nicht erstellen. Bild und GPX-Datei funktionieren weiterhin</string>
+    <string name="trip_video_moving">Bewegte Kamera</string>
+    <string name="trip_video_full_sub">1080×1920. Dauert länger, und die Datei wird größer</string>
+    <string name="trip_video_smaller">In dieser Größe hat es dieses Handy nicht geschafft: Das Video ist %1$s groß</string>
     <string name="trip_gpx">GPX-Datei</string>
     <string name="trip_gpx_sub">Die Strecke mit der Uhrzeit jedes Punkts, die auch das Tempo verrät. Für Karten und andere Apps</string>
     <string name="trip_saved">Gespeichert</string>

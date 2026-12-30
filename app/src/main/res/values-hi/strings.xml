@@ -1090,6 +1090,9 @@
     <string name="trip_video_sub">रास्ते पर आगे बढ़ते सफ़र का छोटा वीडियो, बिना आवाज़, सफ़र के पेज की तरह सपाट या 3D में</string>
     <string name="trip_video_making">वीडियो बन रहा है: %1$d%%</string>
     <string name="trip_video_failed">यह फ़ोन वीडियो नहीं बना सका। तस्वीर और GPX फ़ाइल अब भी काम करते हैं</string>
+    <string name="trip_video_moving">घूमता कैमरा</string>
+    <string name="trip_video_full_sub">1080×1920. बनाने में ज़्यादा समय लगता है और फ़ाइल बड़ी होती है</string>
+    <string name="trip_video_smaller">यह फ़ोन उतने बड़े आकार में नहीं बना पाया: वीडियो %1$s में है</string>
     <string name="trip_gpx">GPX फ़ाइल</string>
     <string name="trip_gpx_sub">हर बिंदु के समय के साथ रास्ता, जिससे गति भी पता चलती है। नक्शों और दूसरे ऐप के लिए</string>
     <string name="trip_saved">सहेजा गया</string>

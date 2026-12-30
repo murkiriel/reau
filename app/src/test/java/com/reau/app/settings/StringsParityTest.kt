@@ -461,7 +461,7 @@ class StringsParityTest {
                 assertFalse("${language.name} $name has a letter it does not use: ${text.value.take(80)}", language.foreignLetters.containsMatchIn(outside))
                 assertFalse("${language.name} $name looks like another language: ${text.value.take(80)}", language.foreignWords.containsMatchIn(outside))
             }
-            val equal = english.filter { (name, en) -> en.translatable && language.texts[name]?.value == en.value && en.value.any { c -> c.isLetter() } }
+            val equal = english.filter { (name, en) -> name !in waiting && en.translatable && language.texts[name]?.value == en.value && en.value.any { c -> c.isLetter() } }
             assertTrue("${language.name}: same as English, check they are not untranslated: ${equal.keys}", equal.size < 70)
         }
     }

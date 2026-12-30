@@ -45,20 +45,46 @@ class TripSizesTest {
     }
 
     @Test
+    fun `Full HD comes before every other size, standing or lying, and only when asked for`() {
+        val any = codec("chip", true, 2_048, 2_048)
+        assertEquals("chip 720x1280", said(tripPicks(listOf(any))).first())
+        assertEquals(listOf("chip 1080x1920", "chip 1920x1080", "chip 1088x1920", "chip 1920x1088", "chip 720x1280"), said(tripPicks(listOf(any), fullHd = true)).take(5))
+        // A chip that only takes pictures that lie, up to 1920 by 1088.
+        assertEquals("chip 1920x1080", said(tripPicks(listOf(small, chip), fullHd = true)).first())
+    }
+
+    @Test
+    fun `a chip of whole blocks takes Full HD in 1088, the picture 1080 in the middle of it`() {
+        fun aligned(wide: Int, high: Int) = TripCodec("chip", true, { w, h -> w % 16 == 0 && h % 16 == 0 && w <= wide && h <= high }, 1..50_000_000)
+        val lying = tripPicks(listOf(aligned(1_920, 1_088)), fullHd = true).first().size
+        assertEquals(TripSize(1_920, 1_088, turned = true, most = 9_000_000, margin = 4), lying)
+        assertEquals(1_080, lying.upright)
+        val standing = tripPicks(listOf(aligned(2_048, 2_048)), fullHd = true).first().size
+        assertEquals(TripSize(1_088, 1_920, turned = false, most = 9_000_000, margin = 4), standing)
+        assertEquals(1_080, standing.upright)
+    }
+
+    @Test
+    fun `a phone with no Full HD makes it as it would without asking`() {
+        val weak = codec("chip", true, 1_280, 720)
+        assertEquals(tripPicks(listOf(weak)), tripPicks(listOf(weak), fullHd = true))
+    }
+
+    @Test
     fun `the standing picture is drawn whole in every size, and the file's turn stands it up again`() {
-        for (size in TRIP_SIZES) {
+        for (size in TRIP_SIZES + TRIP_SIZES_FULL) {
             val stand = size.stand(TripEncoder.WIDE)
             for ((x, y) in listOf(0f to 0f, 720f to 0f, 0f to 1_280f, 720f to 1_280f)) {
                 // As a canvas does it: the last asked for is done first to the point.
                 val turn = Math.toRadians(stand.turn.toDouble())
                 val across = x * stand.scale
                 val down = y * stand.scale
-                val u = (across * cos(turn) - down * sin(turn)).roundToInt()
+                val u = (across * cos(turn) - down * sin(turn) + stand.across).roundToInt()
                 val v = (across * sin(turn) + down * cos(turn) + stand.down).roundToInt()
                 assertTrue("$size: $u, $v is on the picture", u in 0..size.wide && v in 0..size.high)
                 // As a player does it, a quarter the way of the clock.
                 val seen = if (size.hint == 90) size.high - v to u else u to v
-                assertEquals("$size: $x, $y", (x * stand.scale).roundToInt() to (y * stand.scale).roundToInt(), seen)
+                assertEquals("$size: $x, $y", (x * stand.scale).roundToInt() + size.margin to (y * stand.scale).roundToInt(), seen)
             }
         }
     }
@@ -66,8 +92,9 @@ class TripSizesTest {
     @Test
     fun `the encoder draws so and tells the file so, and what fails in the file is said to be the file's`() {
         val encoder = File("src/main/java/com/reau/app/trips/TripEncoder.kt").readText()
+        assertTrue("Full HD is picked only when asked for", "tripPicks(codecs, fullHd).filter" in encoder)
         assertTrue("val stand = pick.size.stand(WIDE)\n" in encoder)
-        assertTrue("canvas.translate(0f, stand.down)\n            canvas.rotate(stand.turn)\n            canvas.scale(stand.scale, stand.scale)\n" in encoder)
+        assertTrue("canvas.translate(stand.across, stand.down)\n            canvas.rotate(stand.turn)\n            canvas.scale(stand.scale, stand.scale)\n" in encoder)
         assertTrue("stand(canvas)\n                draw(canvas, frame)\n" in encoder)
         assertTrue("muxer.setOrientationHint(pick.size.hint)\n" in encoder)
         assertTrue("writing { MediaMuxer(file.path, " in encoder)
@@ -76,6 +103,8 @@ class TripSizesTest {
 
     @Test
     fun `the bitrate is that of the size, within what the encoder takes`() {
+        assertEquals(listOf(9_000_000, 9_000_000, 4_000_000), tripPicks(listOf(chip), fullHd = true).map { it.bitrate }.take(3))
+        assertEquals(6_000_000, tripPicks(listOf(codec("capped", true, 1_920, 1_088, rates = 1..6_000_000)), fullHd = true).first().bitrate)
         assertEquals(listOf(4_000_000, 2_000_000, 2_000_000), tripPicks(listOf(chip)).map { it.bitrate })
         assertEquals(listOf(2_000_000, 2_000_000), tripPicks(listOf(small)).map { it.bitrate })
         assertEquals(listOf(4_000_000, 3_000_000, 3_000_000), tripPicks(listOf(codec("odd", true, 1_920, 1_088, rates = 3_000_000..9_000_000))).map { it.bitrate })
@@ -83,11 +112,11 @@ class TripSizesTest {
     }
 
     @Test
-    fun `every size is one of whole blocks, standing 9 by 16`() {
-        for (size in TRIP_SIZES) {
-            assertEquals("$size", 0, size.wide % 16 + size.high % 16)
-            val (wide, high) = if (size.turned) size.high to size.wide else size.wide to size.high
-            assertEquals("$size", wide * 16, high * 9)
+    fun `every size is one of whole blocks but Full HD's own, and its picture stands 9 by 16`() {
+        for (size in TRIP_SIZES + TRIP_SIZES_FULL.filter { it.margin > 0 }) assertEquals("$size", 0, size.wide % 16 + size.high % 16)
+        for (size in TRIP_SIZES + TRIP_SIZES_FULL) {
+            val high = if (size.turned) size.wide else size.high
+            assertEquals("$size", size.upright * 16, high * 9)
         }
     }
 }

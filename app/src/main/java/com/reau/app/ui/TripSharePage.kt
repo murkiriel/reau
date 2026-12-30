@@ -81,9 +81,15 @@ internal data class TripShareUi(
     val checking: Boolean = false,
     /** Some place of what is to go had the bike a long while ([com.reau.app.trips.TripSeen.hasLongStop]). */
     val longStop: Boolean = false,
+    /** Whether the video in three dimensions goes around the path; null when the video is not in three dimensions. */
+    val moving: Boolean? = null,
+    val fullHd: Boolean = false,
+    /** The size of the video that was just made, when it is smaller than wished; null when it is not. */
+    val smaller: String? = null,
 )
 
 /** What a tap on the page asks for. */
+@Suppress("LongParameterList") // one for each thing that can be tapped
 internal class TripShareActions(
     val onBack: () -> Unit = {},
     val onHide: (Int) -> Unit = {},
@@ -92,6 +98,8 @@ internal class TripShareActions(
     val onSave: (TripFile) -> Unit = {},
     /** The video being made is not wanted. */
     val onCancel: () -> Unit = {},
+    val onMoving: (Boolean) -> Unit = {},
+    val onFullHd: (Boolean) -> Unit = {},
 )
 
 /** The page itself, drawn from [ui] alone: what the path may give away with the distance to hide, the picture as others will get it, and the GPX file; the picture beside the rest when there is room for the two. */
@@ -160,19 +168,35 @@ private fun PictureGroup(ui: TripShareUi, actions: TripShareActions, highest: Dp
     ), modifier)
 }
 
-/** The video has what the picture has, by the same two choices above; while it is being made, how far it is and the way to give it up take the place of its buttons. */
+/**
+ * The video has what the picture has, by the same two choices above, and two of its own; while it is being made, how far it is and the way to give it up take the place of them all.
+ */
 @Composable
 private fun VideoGroup(ui: TripShareUi, actions: TripShareActions) {
     val making = ui.making
-    SettingsGroup(null, stringResource(R.string.trip_video), listOf {
+    SettingsGroup(null, stringResource(R.string.trip_video), buildList<@Composable () -> Unit> {
         if (making == null) {
-            OutRow(TripFile.VIDEO, ready = ui.picture != null && !ui.busy && !ui.nothing && !ui.checking, actions, stringResource(R.string.trip_video_sub))
+            ui.moving?.let { moving ->
+                add { SwitchRow(stringResource(R.string.trip_video_moving), moving, actions.onMoving, "trip_video_moving", enabled = !ui.busy) }
+            }
+            add {
+                val sub = stringResource(R.string.trip_video_full_sub)
+                SwitchRow(stringResource(R.string.trip_video_full), ui.fullHd, actions.onFullHd, "trip_video_full", sub, enabled = !ui.busy)
+            }
+            add {
+                OutRow(TripFile.VIDEO, ready = ui.picture != null && !ui.busy && !ui.nothing && !ui.checking, actions, stringResource(R.string.trip_video_sub))
+            }
+            ui.smaller?.let { size ->
+                add { Said(stringResource(R.string.trip_video_smaller, size), "trip_video_smaller", StatusKind.CONNECTING.textColor()) }
+            }
         } else {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.trip_video_making, making), Modifier.testTag("trip_video_making"), style = MaterialTheme.typography.bodyMedium)
-                LinearProgressIndicator({ making / WHOLE }, Modifier.fillMaxWidth())
-                TextButton(actions.onCancel, Modifier.heightIn(min = REauSpace.touch).testTag("trip_video_cancel")) {
-                    Text(stringResource(R.string.action_cancel))
+            add {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.trip_video_making, making), Modifier.testTag("trip_video_making"), style = MaterialTheme.typography.bodyMedium)
+                    LinearProgressIndicator({ making / WHOLE }, Modifier.fillMaxWidth())
+                    TextButton(actions.onCancel, Modifier.heightIn(min = REauSpace.touch).testTag("trip_video_cancel")) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
                 }
             }
         }

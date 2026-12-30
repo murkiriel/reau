@@ -26,8 +26,13 @@ internal class TripFilmStory(
     val altitude: String,
 )
 
-/** How the rider looks at the paths: in three dimensions when [solid] was chosen, turned and tilted as [view] is. */
-internal class TripFilmWish(val solid: Boolean, val view: TripView)
+/**
+ * How the rider looks at the paths: in three dimensions when [solid] was chosen, turned and tilted as [view] is, the eye going around them when [moving]; and whether the video is wanted in Full HD.
+ */
+internal class TripFilmWish(val solid: Boolean, val view: TripView, val moving: Boolean = true, val fullHd: Boolean = false)
+
+/** A video that was made: the name it is to have, and how wide it came out when that is less than what was wished, null when it is as wished. */
+internal class TripFilmMade(val name: String, val smaller: Int?)
 
 /**
  * The frames of a video, each a [TripCard]. On the way, every number is what it was where the bike is, added up as the page does ([TripSoFar]), so that they end in those of the whole ride. [time] writes a time, and [taller] how many times
@@ -79,16 +84,17 @@ internal class TripFilmFrames private constructor(
             val soFar = TripSoFar.of(story.sent.seen.parts)
             if (reel == null || soFar == null) return null
             val heights = TripHeights.ofParts(story.sent.seen.parts)
-            val solid = heights?.takeIf { wish.solid }?.let { solidOf(story, it, wish.view, taller) }
+            val solid = heights?.takeIf { wish.solid }?.let { solidOf(story, it, wish, taller) }
             return TripFilmFrames(story, reel, soFar, heights, solid, time)
         }
 
-        private fun solidOf(story: TripFilmStory, heights: TripHeights, view: TripView, taller: (Int) -> String): TripFilmSolid? {
+        private fun solidOf(story: TripFilmStory, heights: TripHeights, wish: TripFilmWish, taller: (Int) -> String): TripFilmSolid? {
+            val view = wish.view
             val parts = story.sent.seen.parts
-            // Tilted as the rider left it, and going around from one side to the other of how it was turned. How near and to which side it was does not matter: the video frames what there is to see.
+            // Tilted as the rider left it, and going around from one side to the other of how it was turned, or still at that. How near and to which side it was does not matter: the video frames what there is to see.
             val still = if (view.isHome) view.copy(pitch = PITCH) else view
             return TripSolid.of(parts.flatten(), story.shape, heights, parts.drop(1).map { it.first().tMs }.toSet())?.let { solid ->
-                TripFilmSolid(solid, heights, still, solid.taller.takeIf { it > 1 }?.let(taller))
+                TripFilmSolid(solid, heights, still, solid.taller.takeIf { it > 1 }?.let(taller), wish.moving)
             }
         }
     }
@@ -96,8 +102,8 @@ internal class TripFilmFrames private constructor(
 
 /** Makes the video of a trip with the phone's encoders; [projecting] says whether REau is on. Not for the main thread. */
 internal class TripFilm(private val context: Context, private val story: TripFilmStory, private val projecting: () -> Boolean) {
-    /** Writes it in [file] and gives the name it is to have, or null when this phone could not make it; [goOn] and [progress] as in [TripVideoMaker]. */
-    fun make(file: File, wish: TripFilmWish, goOn: () -> Unit, progress: (Int) -> Unit): String? {
+    /** Writes it in [file] and says what was made, or null when this phone could not make it; [goOn] and [progress] as in [TripVideoMaker]. */
+    fun make(file: File, wish: TripFilmWish, goOn: () -> Unit, progress: (Int) -> Unit): TripFilmMade? {
         val words = context.resources
         val frames = TripFilmFrames.of(story, wish, { tripTimeOf(words, it) }) { words.getString(R.string.trip_solid_taller, it) } ?: return null
         var painter: TripPainter? = null
@@ -108,9 +114,10 @@ internal class TripFilm(private val context: Context, private val story: TripFil
                 frames.card(frame).paint(brush)
             }
         }
-        val maker = TripVideoMaker(TripEncoder.cameras(::draw), projecting)
-        val made = onOwnThread(TripEncoder::behind) { maker.make(file, goOn, progress) }
-        return TripSent.fileName(listOf(story.sent.day), "mp4").takeIf { made }
+        val maker = TripVideoMaker(TripEncoder.cameras(::draw, wish.fullHd), projecting)
+        val wished = if (wish.fullHd) TripEncoder.FULL_WIDE else TripEncoder.WIDE
+        return onOwnThread(TripEncoder::behind) { maker.make(file, goOn, progress) }
+            ?.let { camera -> TripFilmMade(TripSent.fileName(listOf(story.sent.day), "mp4"), camera.wide.takeIf { it < wished }) }
     }
 }
 
