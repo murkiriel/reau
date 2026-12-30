@@ -76,6 +76,13 @@ internal class TripRecorder(
 
     /** The dash or the Pod was linked at the last look. */
     private var linked = false
+
+    /** When the link, and the Pod's clock, were last seen to go ([TripClock.sinceStartMs]); null while they never did. */
+    private var linkLostMs: Long? = null
+    private var clockLostMs: Long? = null
+
+    /** A new connection dropped the place: the next good reading goes to its file at once. */
+    private var atOnce = false
     private var hindrance: TripHindrance? = null
     private var restUntilMs: Long? = null
     private var ended = false
@@ -104,27 +111,29 @@ internal class TripRecorder(
     }
 
     /** The projection, the settings or the phone may have changed. */
-    fun look() = guarded { now ->
-        val facts = phone.facts().copy(room = room.look())
-        if (facts.linked) {
-            panelSeen = true
-            signMs = now
+    fun look() {
+        // Also while the recording rests from a failure: a connection that came and went in that time is one all the same.
+        heedConnection()
+        guarded { now ->
+            val facts = phone.facts().copy(room = room.look())
+            if (facts.linked) {
+                panelSeen = true
+                signMs = now
+            }
+            panel = TripPanel.of(facts, panelSeen)
+            if (panel != TripPanel.HERE) keepSpot()
+            heed(now)
+            phone.riderSignMs()?.let { signMs = maxOf(signMs, it) }
+            val before = hindrance
+            hindrance = TripGpsRule.hindrance(facts)
+            if (hindrance != null && hindrance != before) log("not recording: $hindrance")
+            // With the panel and nothing to follow the bike by, what was kept of where it is says nothing any more.
+            if (hindrance != null && panel == TripPanel.HERE) dropSpot()
+            val wanted = TripGpsRule.wantsGps(facts, quietMs = now - signMs)
+            if (wanted && !listening) listen()
+            if (!wanted && listening) letGo()
+            tell()
         }
-        panel = TripPanel.of(facts, panelSeen)
-        if (panel != TripPanel.HERE) keepSpot()
-        heedConnection(facts)
-        podOnClock = facts.podOnClock
-        heed(now)
-        phone.riderSignMs()?.let { signMs = maxOf(signMs, it) }
-        val before = hindrance
-        hindrance = TripGpsRule.hindrance(facts)
-        if (hindrance != null && hindrance != before) log("not recording: $hindrance")
-        // With the panel and nothing to follow the bike by, what was kept of where it is says nothing any more.
-        if (hindrance != null && panel == TripPanel.HERE) dropSpot()
-        val wanted = TripGpsRule.wantsGps(facts, quietMs = now - signMs)
-        if (wanted && !listening) listen()
-        if (!wanted && listening) letGo()
-        tell()
     }
 
     /** Every [TICK_MS]: the phone is looked at again, the points go from the memory to the file, and a trip whose pause is over is closed. */
@@ -191,22 +200,40 @@ internal class TripRecorder(
 
     /**
      * With a new connection the bike may be taken anywhere, also with no good reading to say where to: what was kept is of before it, and the first good reading makes it again. A Pod that comes already on its clock
-     * is one too; the Pod that was linked and goes to its clock is not. REau turned on, or opened again, with the panel there is one as well.
+     * is one too; the Pod that was linked and goes to its clock is not. REau turned on, or opened again, with the panel there is one as well. A connection gone for no longer than [BLINK_MS] is the same one: the link
+     * flickered, or the rider switched the bike off and on, and what was kept stays. Nothing that goes wrong leaves it.
      */
-    private fun heedConnection(facts: TripFacts) {
-        val came = facts.linked || facts.podOnClock && !podOnClock
-        if (!linked && came) {
-            spotErased = false
-            dropSpot()
+    private fun heedConnection() {
+        if (ended) return
+        runCatching {
+            val facts = phone.facts()
+            val now = phone.sinceStartMs()
+            if (linked && !facts.linked) linkLostMs = now
+            if (podOnClock && !facts.podOnClock) clockLostMs = now
+            val came = facts.linked || facts.podOnClock && !podOnClock
+            if (!linked && came) {
+                spotErased = false
+                if (wasAway(facts, now)) {
+                    dropSpot()
+                    atOnce = true
+                }
+            }
+            linked = facts.linked
+            podOnClock = facts.podOnClock
         }
-        linked = facts.linked
     }
 
-    /** A good reading: it is where the bike is, with the panel there. At once to its file when the bike [stopped], so that it is there when the phone ends REau afterwards. */
+    /** Whether what now connects is the first since the recorder began, or was gone for long. Time on the Pod's clock counts as gone for the link, and not for the clock. */
+    private fun wasAway(facts: TripFacts, now: Long): Boolean {
+        val lost = if (facts.linked) linkLostMs else listOfNotNull(linkLostMs, clockLostMs).maxOrNull()
+        return lost == null || now - lost > BLINK_MS
+    }
+
+    /** A good reading: it is where the bike is, with the panel there. At once to its file when it is the first after a new connection, or the bike [stopped], so that it is there when the phone ends REau afterwards. */
     private fun markSpot(fix: TripFix, stopped: Boolean) {
         if (writer.current != null) spotErased = false
         if (panel == TripPanel.HERE && !spotErased) spot = fix
-        if (stopped) keepSpot()
+        if (stopped || atOnce) keepSpot()
     }
 
     /** Writes where the bike is, if there is news of it. The page hears of it only with the panel gone: with it there, the place is not on show. */
@@ -215,6 +242,7 @@ internal class TripRecorder(
         val atMs = fix.atMs + (writer.zeroMs ?: (phone.wallMs() - phone.sinceStartMs()))
         if (!store.parked.keep(TripParked.of(fix, atMs, phone.offsetMin(atMs)))) return
         spot = null
+        atOnce = false
         if (panel != TripPanel.HERE) status.update { it.copy(changes = it.changes + 1) }
     }
 
@@ -289,6 +317,9 @@ internal class TripRecorder(
         /** One tick in this many has the phone put on its disk what was written: the most that a phone switched off at once loses. */
         private const val TICKS_PER_DISK = 6
         const val REST_MS = 5 * 60_000L
+
+        /** A dash or a Pod gone for no longer than this and back is not a new connection, for where the bike is. */
+        private const val BLINK_MS = 2 * 60_000L
 
         private val UNDER_WAY = setOf(TripMoment.SEARCHING, TripMoment.MOVING, TripMoment.STANDING)
     }
