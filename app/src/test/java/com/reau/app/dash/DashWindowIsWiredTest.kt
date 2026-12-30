@@ -52,7 +52,12 @@ class DashWindowIsWiredTest {
             "val why = if (findAlreadyConnectedDashNetwork() == null) windowHold() else null",
             "heldFor = null",
             "release()",
-            "if (everConnected) waitForTheDash() else endNotAsked(why)",
+            "isHeld(why)",
+            "if (waitsHere()) waitForTheDash() else endNotAsked(why)",
+        )
+        wifi.has(
+            "private fun waitsHere(): Boolean = everConnected || heldFor == WindowHold.SCANNING",
+            "private fun stillHeld(): Boolean = findAlreadyConnectedDashNetwork() == null && isHeld(windowHold()) && waitsHere()",
         )
     }
 
@@ -79,12 +84,13 @@ class DashWindowIsWiredTest {
     @Test
     fun `a held first connection ends, and a held reconnection stays under way and asks as soon as nothing holds it`() {
         wifi.between("private fun waitForTheDash", "private fun endNotAsked").has(
-            "reconnectActedMs = MonotonicClock.nowMs()", "findAlreadyConnectedDashNetwork() == null && isHeld(windowHold())",
+            "error  = if (everConnected) context.getString(com.reau.app.R.string.dash_err_wifi_lost) else null",
+            "reconnectActedMs = MonotonicClock.nowMs()", "while (reconnectDue(wantConnected, scheduledAt, requests) && stillHeld())",
             "if (reconnectDue(wantConnected, scheduledAt, requests)) requestNetwork()",
         )
         wifi.between("private fun endNotAsked", "private fun heldForQuietDash").has(
             "requests++", "val there = why != WindowHold.DASH_AWAY", "there -> Refusal.SEEN_NOT_JOINED", "joinedOnce -> Refusal.GONE_AFTER_JOIN",
-            "dashVisible = there", "request = requests", "wantConnected = false",
+            "dashVisible = there", "request = requests", "wantConnected = false", "request #\$requests is not made, only counted: \${why.words}",
         )
     }
 

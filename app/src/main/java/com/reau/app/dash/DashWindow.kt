@@ -195,30 +195,45 @@ internal class WindowGate(private val nowMs: () -> Long) {
  * Whether a request may go out now on Android 10 to 12 ([hold]). One that opens no window ([AccessPointPin.needsNoWindow]) is held only for the phone's
  * own join of the dash: it goes on at its pace, dash in sight or not, as on Android 13. One that may open it waits for its turn ([WindowGate]) and, in a
  * reconnection, for a scan when the list says nothing and for [DashWindow.CLEAR_LOOKS]: the scan that shows the dash may also set the phone joining it
- * by itself. With no request out Android looks for the dash only at its own pace, so the scan is REau's to ask for ([askForScan], given the least
- * between two of them; it answers whether one is on its way).
+ * by itself. One with no address to name waits for a scan in a first connection too ([nameless]): it would open the window, dash there or not, and ask for a
+ * tap that the address may not need. With no request out Android looks for the dash only at its own pace, so the scan is REau's to ask for ([askForScan],
+ * given the least between two of them; it answers whether one is on its way).
  */
 internal class WindowTurn(private val pin: AccessPointPin, private val gate: WindowGate, private val askForScan: (everyMs: Long) -> Boolean) {
     private var clearLooks = 0
     private var asked: AskFacts? = null
 
+    // Since when, on the clock of [AskFacts.nowUs], there has been no address to name and no list to tell one.
+    private var namelessSinceUs: Long? = null
+
     /** Why no request goes out now, or null. [byName]: it would go by the name alone. [reconnection]: the dash had connected. [joining]: the phone is joining the dash by itself. */
     @Synchronized
     fun hold(facts: AskFacts, byName: Boolean, reconnection: Boolean, joining: Boolean): WindowHold? {
         if (facts.present == false) pin.dashAway()
+        val nameless = nameless(byName, facts)
         if (!joining && pin.needsNoWindow(pin.next(byName, facts), facts)) return null
-        val why = if (joining) WindowHold.JOINING else waiting(facts, reconnection)
+        val why = if (joining) WindowHold.JOINING else waiting(facts, reconnection, nameless)
         clearLooks = if (why == null) clearLooks + 1 else 0
         return why ?: WindowHold.LOOKING.takeIf { reconnection && clearLooks < DashWindow.CLEAR_LOOKS }
     }
 
-    private fun waiting(facts: AskFacts, reconnection: Boolean): WindowHold? {
+    private fun waiting(facts: AskFacts, reconnection: Boolean, nameless: Long?): WindowHold? {
         val held = gate.holds(facts.present, facts.tappable)
-        val blind = reconnection && facts.present == null
+        // With no address to name, one scan is waited for and, in a reconnection, a second: a phone that is just joining another Wi-Fi drops the first.
+        val scansMs = (if (reconnection) 2 else 1) * DashWindow.SCAN_WAIT_MS
+        val blind = facts.present == null && if (nameless == null) reconnection else nameless < scansMs
         // A first connection is looked at only at the projection's own retries, which space out by themselves: each of them asks for a scan.
         val awayMs = if (reconnection) gate.awayMs() else 0L
-        val coming = (held != null || blind) && askForScan(DashWindow.scanEveryMs(awayMs))
+        val everyMs = if (held == null && nameless != null) DashWindow.SCAN_WAIT_MS else DashWindow.scanEveryMs(awayMs)
+        val coming = (held != null || blind) && askForScan(everyMs)
         return held ?: WindowHold.SCANNING.takeIf { blind && coming }
+    }
+
+    /** For how long, in ms, there has been no address to name and no list to tell one; null when there is one, when the list speaks, and by the name on purpose. */
+    private fun nameless(byName: Boolean, facts: AskFacts): Long? {
+        val none = !byName && facts.present == null && pin.lastKnown(facts) == null
+        namelessSinceUs = if (none) namelessSinceUs ?: facts.nowUs else null
+        return namelessSinceUs?.let { (facts.nowUs - it) / MICROS_PER_MILLI }
     }
 
     /**
@@ -268,6 +283,11 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
     @Synchronized
     fun over() {
         clearLooks = 0
+        namelessSinceUs = null
+    }
+
+    private companion object {
+        const val MICROS_PER_MILLI = 1_000L
     }
 }
 

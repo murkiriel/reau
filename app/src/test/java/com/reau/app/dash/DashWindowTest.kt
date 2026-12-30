@@ -228,6 +228,42 @@ class DashWindowTest {
         assertEquals(WindowHold.CANCELLED, turn.hold(facts(true), reconnection = false))
     }
 
+    /** The phone on another Wi-Fi, [ms] after the first look, with a list too old to say where the dash is. */
+    private fun noAddress(ms: Long = 0) = facts(null).copy(elsewhere = true, seen = listOf(ap(ageMs = 343_000)), nowUs = nowUs + ms * 1_000)
+
+    @Test
+    fun `with no address to name a first connection waits for a scan, which may show one that takes no tap`() {
+        val turn = turn()
+        scanning = true
+        assertEquals(WindowHold.SCANNING, turn.hold(noAddress(), reconnection = false))
+        assertEquals(WindowHold.SCANNING, turn.hold(noAddress(9_999), reconnection = false))
+        assertNull("the list has the dash", turn.hold(facts(true), reconnection = false))
+        assertEquals("nothing for the time the scan before took", WindowHold.SCANNING, turn.hold(noAddress(60_000), reconnection = false))
+        assertNull("it brought no list: by the name", turn.hold(noAddress(70_000), reconnection = false))
+        assertEquals(listOf(10_000L, 10_000L, 10_000L), asks)
+        scanning = false
+        turn.over()
+        assertNull("Android took no scan, as with the location off", turn.hold(noAddress(), reconnection = false))
+    }
+
+    @Test
+    fun `with no address to name a reconnection asks for a second scan before it goes by the name`() {
+        val turn = turn()
+        scanning = true
+        for (ms in listOf(0L, 10_000L, 19_999L)) assertEquals("$ms", WindowHold.SCANNING, turn.hold(noAddress(ms)))
+        assertEquals(WindowHold.LOOKING, turn.hold(noAddress(20_000)))
+        assertNull(turn.hold(noAddress(20_500)))
+        assertEquals("the second comes 10 s after the first", listOf(10_000L, 10_000L, 10_000L), asks)
+        turn.goes(noAddress(20_500), byName = false)
+        assertEquals("the next request looks anew", WindowHold.SCANNING, turn.hold(noAddress(34_000)))
+    }
+
+    @Test
+    fun `by the name on purpose no scan is waited for`() {
+        scanning = true
+        assertNull(turn().hold(noAddress(), byName = true, reconnection = false, joining = false))
+    }
+
     @Test
     fun `a first connection asks for a scan at each retry of the projection, however long the dash is away`() {
         val turn = turn()

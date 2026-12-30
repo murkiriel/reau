@@ -317,7 +317,8 @@ class DashWifiManager(
     /**
      * Android 10 to 12: no request while it would only open Android's window over the rider's screen, or cut the phone's own join of the dash
      * ([windowHold]). A network the phone has already joined is taken whatever the scan says, and a first approval is asked for as it always was.
-     * A reconnection waits here; a first connection ends at once and the projection's own retries come back to it. True when nothing is to be asked now.
+     * A reconnection waits here; a first connection only for the scan ([waitsHere]), or it ends and the projection's own retries come back to it. True
+     * when nothing is to be asked now.
      */
     private fun heldForTheWindow(): Boolean {
         if (!windowRules || firstApprovalDue()) return false
@@ -329,9 +330,15 @@ class DashWifiManager(
         release()
         isHeld(why)
         windowUp.tell(false)
-        if (everConnected) waitForTheDash() else endNotAsked(why)
+        if (waitsHere()) waitForTheDash() else endNotAsked(why)
         return true
     }
+
+    /** Whether the hold in force is waited out by the manager: any of a reconnection's, and of a first connection's the few seconds of the scan just asked for. */
+    private fun waitsHere(): Boolean = everConnected || heldFor == WindowHold.SCANNING
+
+    /** The wait of [waitForTheDash] goes on: the phone is not on the dash's Wi-Fi already and there is still a hold to wait out here. */
+    private fun stillHeld(): Boolean = findAlreadyConnectedDashNetwork() == null && isHeld(windowHold()) && waitsHere()
 
     /** Whether there is a hold ([why]), kept as the one in force and told to the ride log when it is another. */
     private fun isHeld(why: WindowHold?): Boolean {
@@ -383,12 +390,12 @@ class DashWifiManager(
         return ownJoin.holds(joins.probe.joining(joined = false, now), now, PhoneLeftNetwork.shared.sinceMs()).holds
     }
 
-    /** The reconnection held: it stays "under way" ([reconnectUnderWay]) and asks as soon as nothing holds it. */
+    /** The request held: a reconnection stays "under way" ([reconnectUnderWay]) and asks as soon as nothing holds it, a first connection as soon as the scan is in. */
     private fun waitForTheDash() {
         _state.value = WifiState(
             status = WifiConnStatus.REQUESTING,
             ssid   = pendingSsid,
-            error  = context.getString(com.reau.app.R.string.dash_err_wifi_lost),
+            error  = if (everConnected) context.getString(com.reau.app.R.string.dash_err_wifi_lost) else null,
             cause  = "no request for the dash's network for now: ${heldFor?.words}",
         )
         reconnectJob?.cancel()
@@ -398,7 +405,7 @@ class DashWifiManager(
             do {
                 delay(DashJoin.WATCH_PERIOD_MS)
                 reconnectActedMs = MonotonicClock.nowMs()
-            } while (reconnectDue(wantConnected, scheduledAt, requests) && findAlreadyConnectedDashNetwork() == null && isHeld(windowHold()))
+            } while (reconnectDue(wantConnected, scheduledAt, requests) && stillHeld())
             holdOffMs = 0L
             if (reconnectDue(wantConnected, scheduledAt, requests)) requestNetwork()
         }
@@ -421,7 +428,7 @@ class DashWifiManager(
             ssid   = pendingSsid,
             error  = refusal.message(pendingSsid).let { (text, name) -> context.getString(text, name) },
             dashVisible = there,
-            cause  = "no request for the dash's network for now: ${why.words}",
+            cause  = "request #$requests is not made, only counted: ${why.words}",
             request = requests,
         )
         wantConnected = false

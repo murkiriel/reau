@@ -96,7 +96,9 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
 
     private fun missesNow(facts: AskFacts): Int = if (!uncounted) misses else if (facts.joinBegun) 0 else misses + 1
 
-    private fun lastKnown(facts: AskFacts): String? {
+    /** The last address the dash was known at, for a request made now; null when none is good for it. */
+    @Synchronized
+    fun lastKnown(facts: AskFacts): String? {
         if (!facts.elsewhere) return DashWindow.address(facts.seen + listOfNotNull(left), facts.nowUs)
         val lostAtUs = left?.timestampUs ?: 0L
         return DashWindow.address(facts.seen.filter { it.timestampUs > lostAtUs }, facts.nowUs, DashWindow.PIN_FRESH_MS)

@@ -31,6 +31,8 @@ class IgnitionCycleTest {
         private val joinsByItself: Boolean = false,
         /** The rider taps Connect this long after the window shows the dash, which it does only at the address asked for, if one was; null: never. */
         private val tapMs: Long? = null,
+        /** So many of REau's first scans bring no list, as when the phone is joining another Wi-Fi. */
+        private var lostScans: Int = 0,
     ) {
         private var now = 0L
         private val pin = AccessPointPin(sdk, ApprovedAddresses().also { if (known) it.add(DASH, named = true) })
@@ -157,7 +159,7 @@ class IgnitionCycleTest {
         }
 
         private fun step() {
-            if (now == ownScanAt || (location && now - askedAt == SCAN_MS)) scanned()
+            if (now == ownScanAt || (location && now - askedAt == SCAN_MS && lostScans-- <= 0)) scanned()
             looksByItself()
             if (out) answer()
             if (out && now - since >= timeout && joinAt?.let { now >= it } != true) end()
@@ -235,6 +237,14 @@ class IgnitionCycleTest {
         for (sdk in listOf(29, 30)) for (known in listOf(true, false)) for (unlockS in 0..600) {
             val ride = tenMinutes { Ride(sdk, it, { at -> at >= unlockS * 1_000L }, known = known) }
             assertEquals("Android API $sdk, known $known, unlocked $unlockS s after the loss", 0L, ride.emptyMs)
+        }
+    }
+
+    @Test
+    fun `nor with the phone on another Wi-Fi, also when the first scan there brings no list`() {
+        for (sdk in listOf(29, 30)) for (lost in 0..1) for (unlockS in 0..120) {
+            val ride = tenMinutes { Ride(sdk, it, { at -> at >= unlockS * 1_000L }, elsewhere = true, lostScans = lost) }
+            assertEquals("Android API $sdk, $lost scans lost, unlocked $unlockS s after the loss", 0 to 0L, ride.kicks to ride.emptyMs)
         }
     }
 
