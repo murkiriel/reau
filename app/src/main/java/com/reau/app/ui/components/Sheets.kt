@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -85,7 +87,7 @@ fun PickSheet(title: String, options: List<Pair<String, String>>, selected: Int,
     }
 }
 
-/** The sheets' frame: Carvão (Marfim with a border in the light theme), radius 26 on top, a 36×4 handle. */
+/** The sheets' frame: Carvão (Marfim with a border in the light theme), radius 26 on top, a 36×4 handle, which closes it at a tap and says so to a screen reader. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun REauSheet(onDismiss: () -> Unit, tag: String, content: @Composable () -> Unit) {
@@ -95,7 +97,11 @@ internal fun REauSheet(onDismiss: () -> Unit, tag: String, content: @Composable 
         shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         dragHandle = {
-            Box(Modifier.padding(top = 12.dp, bottom = 14.dp).size(36.dp, 4.dp).background(hairline(0.5f), RoundedCornerShape(2.dp)))
+            val closes = stringResource(R.string.first_steps_dismiss)
+            Box(
+                Modifier.padding(top = 12.dp, bottom = 14.dp).size(36.dp, 4.dp).background(hairline(0.5f), RoundedCornerShape(2.dp))
+                    .semantics { contentDescription = closes },
+            )
         },
         modifier = Modifier.countsAsTouch().testTag(tag),
     ) { content() }

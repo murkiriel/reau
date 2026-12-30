@@ -192,7 +192,7 @@ fun NavRow(title: String, onClick: () -> Unit, tag: String, sub: String? = null,
 fun FieldRow(
     title: String, value: String, onChange: (String) -> Unit, tag: String, password: Boolean = false, sub: String? = null, onDone: (() -> Unit)? = null,
 ) {
-    SettingRow(title, sub, false, null, null, tag, Modifier, null, below = { Field(value, onChange, tag, password, onDone) })
+    SettingRow(title, sub, false, null, null, tag, Modifier, null, below = { Field(title, value, onChange, tag, password, onDone) })
 }
 
 /** Buttons under a title (Compartilhar, Apagar...), wrapping when they do not fit. */

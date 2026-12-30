@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
@@ -127,9 +128,12 @@ internal fun Segment(label: String, chosen: Boolean, tag: String, modifier: Modi
     }
 }
 
-/** The field itself: Grafite, Ouro suave border (Ouro when focused), mono text; the eye shows a password. */
+/**
+ * The field itself: Grafite, Ouro suave border (Ouro when focused), mono text; the eye shows a password. A screen reader says its [name] while it is empty:
+ * with a text in it, the name would be read in the place of what the rider typed.
+ */
 @Composable
-internal fun Field(value: String, onChange: (String) -> Unit, tag: String, password: Boolean, onDone: (() -> Unit)? = null) {
+internal fun Field(name: String, value: String, onChange: (String) -> Unit, tag: String, password: Boolean, onDone: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val focus = remember { MutableInteractionSource() }
     val focused by focus.collectIsFocusedAsState()
@@ -151,7 +155,8 @@ internal fun Field(value: String, onChange: (String) -> Unit, tag: String, passw
                 else -> KeyboardOptions.Default
             },
             keyboardActions = if (onDone == null) KeyboardActions.Default else KeyboardActions(onDone = { onDone(); defaultKeyboardAction(ImeAction.Done) }),
-            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = if (password) 48.dp else 14.dp).testTag(tag),
+            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = if (password) 48.dp else 14.dp).testTag(tag)
+                .semantics { if (value.isEmpty()) contentDescription = name },
         )
         if (password) {
             IconButton(onClick = { shown = !shown }, modifier = Modifier.align(Alignment.CenterEnd).size(REauSpace.touch).testTag("${tag}_eye")) {

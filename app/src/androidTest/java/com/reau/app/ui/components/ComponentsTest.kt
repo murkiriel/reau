@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
@@ -84,7 +87,7 @@ class ComponentsTest {
         var on by mutableStateOf(false)
         val text = "Só serve para ler a lista de redes Wi-Fi no Android 12 ou mais velho. O REau não lê a sua posição."
         show { SwitchRow("Usar a localização", on, { on = it }, "use_location", sub = "Desligada", info = Info("Usar a localização", text)) }
-        compose.onNodeWithTag("use_location").assertIsOff().performClick()
+        compose.onNodeWithTag("use_location").assertIsOff().performTouchInput { click(topLeft + Offset(width / 10f, height / 2f)) } // its middle may be the info, on a narrow phone
         compose.onNodeWithTag("use_location").assertIsOn()
         compose.onNodeWithTag("use_location_info").performClick()
         compose.onNodeWithText(text).assertIsDisplayed()
@@ -224,6 +227,24 @@ class ComponentsTest {
         assertEquals("segredo", typed)
         compose.onNodeWithContentDescription("Mostrar a senha").performClick()
         compose.onNodeWithContentDescription("Esconder a senha").assertIsDisplayed()
+    }
+
+    @Test
+    fun theScreenReaderSaysTheNameOfAnEmptyFieldAndTheTextOfOneWithAText() {
+        var typed by mutableStateOf("")
+        show { FieldRow("Procurar por nome", typed, { typed = it }, "field") }
+        compose.onNodeWithTag("field").assertContentDescriptionEquals("Procurar por nome").performTextInput("Serra")
+        compose.onNodeWithTag("field").assertContentDescriptionEquals().assertTextEquals("Serra")
+        compose.onNodeWithTag("field").performTextClearance()
+        compose.onNodeWithTag("field").assertContentDescriptionEquals("Procurar por nome")
+    }
+
+    @Test
+    fun theHandleOfASheetHasANameForTheScreenReaderAndClosesItAtATap() {
+        var closed = 0
+        show { PickSheet("Ação", listOf("Zoom" to "zoom"), 0, {}, { closed++ }) }
+        compose.onNodeWithContentDescription("Dispensar").assertHasClickAction().performClick()
+        compose.waitUntil { closed > 0 }
     }
 
     @Test

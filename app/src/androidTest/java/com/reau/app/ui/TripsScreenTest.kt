@@ -3,12 +3,14 @@ package com.reau.app.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripHindrance
@@ -102,6 +105,7 @@ class TripsScreenTest {
         show(ui(status = TripStatus(TripMoment.MOVING, current = now.id), trips = listOf(now, trip(TODAY, 8, 53, 41_720), trip(TODAY - 1, 8, 60, 100_400), TripEntry(START, 0, 0, TripTotals(), readable = false))))
         scrollTo("trips_total")
         compose.onNodeWithTag("trips_total").assertTextEquals("4 trajetos · 154 km · 1 h 58 min", "Espaço ocupado: 1,3 MB")
+        scrollTo("trip")
         compose.onAllNodesWithTag("trip")[0].assertTextEquals("14:00 – agora", "12,3 km · 5 min")
         compose.onAllNodesWithTag("trip")[1].assertTextEquals("08:00 – 08:53", "41,7 km · 53 min")
         compose.onAllNodesWithTag("trips_day")[0].assertTextEquals("HOJE", "54,0 km")
@@ -197,7 +201,8 @@ class TripsScreenTest {
         show(ui(trips = listOf(trip(TODAY, 8, 53, 41_720))))
         compose.onNodeWithTag("trips_parked").assertDoesNotExist()
         ui = ui.copy(parked = parked)
-        compose.onNodeWithTag("trips_parked").assertTextContains("Hoje, 14:00", substring = true).performClick()
+        compose.onNodeWithTag("trips_parked").assertTextContains("Hoje, 14:00", substring = true)
+            .performTouchInput { click(topLeft + Offset(width / 10f, height / 2f)) } // its middle may be the info, on a narrow phone
         compose.onNodeWithTag("trips_parked_info").performClick()
         assertEquals(listOf("parked"), done)
     }
