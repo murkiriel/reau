@@ -84,4 +84,12 @@ class ProjectionLogLinesAreWiredTest {
         assertTrue("the alert channel's page", "Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS" in debug && "ProjectionNotification.ALERT_CHANNEL_ID" in debug)
         assertTrue("the hot notice is above the threshold", com.reau.app.devtools.DebugTriggers.HOT_TEMP_C >= BatteryHeatWatch.HOT_C)
     }
+
+    @Test
+    fun `the alert channel is refreshed before the foreground notification, not only on a change of language`() {
+        val start = source("service/ProjectionService.kt")
+            .substringAfter("private fun goForeground(restart: Boolean = false): Boolean {")
+            .substringBefore("startForeground(ProjectionNotification.ID")
+        assertTrue(start, "ProjectionNotification.refreshAlertChannel(this)" in start)
+    }
 }

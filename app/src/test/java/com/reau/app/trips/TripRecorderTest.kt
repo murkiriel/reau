@@ -524,4 +524,10 @@ class TripRecorderTest {
         rig.turnOn().now(TripRig.DASH).ride(60).stand(60).now(TripRig.DASH_LOST).stand(500).now(TripRig.DASH).stand(100).turnOff()
         assertEquals(listOf("the GPS is on", "the GPS is off", "the GPS is on", "the GPS is off"), rig.log)
     }
+
+    @Test
+    fun `before any panel a moving bike holds the GPS past the quiet time`() {
+        rig.turnOn().ride(600)
+        assertTrue(rig.phone.gps)
+    }
 }
