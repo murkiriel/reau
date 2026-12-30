@@ -71,7 +71,10 @@ internal object DashWindow {
      */
     const val FLUSH_WAIT_MS = 10_000
 
-    /** How long REau is back in front before the window of the request out is taken as gone: a tap on Cancel ends the request, and one on Connect begins a join. */
+    /**
+     * How long REau is back in front before the window of the request out is taken as gone. By then a tap on Cancel has ended the request, and one on Connect may have
+     * begun its join. On Android 10 the Cancel of "no device found" ends nothing: it only closes the window, which is then asked for anew.
+     */
     const val BACK_FOR_MS = 1_000L
 
     /** How long into a request with no join begun the rider is told to look for Android's window. */
