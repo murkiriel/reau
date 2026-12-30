@@ -532,6 +532,20 @@ class TripCutsTest {
     }
 
     @Test
+    fun `what a trip leaves to the others is written before its file goes`() {
+        val first = file(line)
+        send(first, 500)
+        val squares = store.cuts.of(first).map { it.latE7 to it.lonE7 }
+        val other = file(line)
+        // A file that does not go stands for a REau that is ended just before it does.
+        store.fileOf(first).delete()
+        File(store.fileOf(first), "in").mkdirs()
+        assertFalse(store.erase(first))
+        assertEquals(squares, store.cuts.of(other).map { it.latE7 to it.lonE7 })
+        assertTrue("what was the erased one's stays with it", store.cuts.of(first).isNotEmpty())
+    }
+
+    @Test
     fun `erasing one takes what was half written of it, and erasing all leaves nothing at all`() {
         val id = file(line)
         send(id, 500)

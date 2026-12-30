@@ -13231,7 +13231,9 @@ MUTATIONS += [
     ("trajetos apagar área: o meio escrito do apagado fica", MAIN + "trips/TripCuts.kt",
      'listOf(fileOf(id), File(dir, "$id$EXTENSION.new"))', 'listOf(fileOf(id))', ["TripCutsTest"]),
     ("trajetos apagar área: sem nada para passar, o apagar não olha os outros", MAIN + "trips/TripStore.kt",
-     'return cuts.letGo(hidden, ids(), { endsIn(fileOf(it)) }, way) && gone', 'return gone', ["TripCutsTest"]),
+     'fun handOn() = cuts.letGo(hidden, ids() - id, { endsIn(fileOf(it)) }, way)', 'fun handOn() = true', ["TripCutsTest"]),
+    ("trajetos apagar área: o trajeto some antes de a área passar aos outros", MAIN + "trips/TripStore.kt",
+     'val handed = handOn()\n        if (!fileOf(id).vanish()) return false', 'if (!fileOf(id).vanish()) return false\n        val handed = handOn()', ["TripCutsTest"]),
     ("trajetos apagar área: o fim do trajeto não é olhado", MAIN + "trips/TripStore.kt",
      ', (records - 1 downTo 0).asSequence().mapNotNull(::point).firstOrNull())', ')', ["TripCutsTest"]),
 ]
