@@ -111,7 +111,7 @@ class AppPermissionsPodTest {
         assertFalse(HelmetMic.needsLink(emptyList(), null))
         val page = java.io.File("src/main/java/com/reau/app/MainActivity.kt").readText()
         assertTrue("val connected = com.reau.app.phone.HelmetMic.readTypes(context).let { (inputs, calls) -> com.reau.app.phone.HelmetMic.needsLink(inputs, calls) }" in page)
-        assertTrue("return com.reau.app.settings.HeadsetPermission.addTo(rows, granted, Build.VERSION.SDK_INT, headset)" in page)
+        assertTrue("return com.reau.app.settings.HeadsetPermission.addTo(rows, granted, Build.VERSION.SDK_INT, headset, headsetDismissed)" in page)
     }
 
     @Test
@@ -124,6 +124,29 @@ class AppPermissionsPodTest {
         for (quiet in listOf(rows(headset = false), rows(granted = true), rows(sdk = 36), rows(pod = true))) {
             assertFalse(HeadsetPermission.noticeDue(quiet, voiceOn = true, dismissed = false))
         }
+    }
+
+    @Test
+    fun `after the notice is dismissed the headset's row stays and can be allowed, and is counted as missing no more`() {
+        val before = headsetRows()
+        val after = HeadsetPermission.addTo(AppPermissions.rows(asked, { false }, true, sdk = 37), { false }, 37, headset = true, dismissed = true)
+            .filter { it.explained.permission == connect }
+        assertEquals(1, AppPermissions.missing(before, 37, locationAllowed = false))
+        assertEquals(listOf(connect), AppPermissions.askAll(before, 37, locationAllowed = false))
+        assertFalse(AppPermissions.optional(before.single(), AppPermissions.Functions(), locationAllowed = false))
+        assertEquals(AppPermissions.HEADSET, after.single().explained)
+        assertTrue(AppPermissions.optional(after.single(), AppPermissions.Functions(), locationAllowed = false))
+        assertEquals(0, AppPermissions.missing(after, 37, locationAllowed = false))
+        assertEquals(0, AppPermissions.askCount(after, 37, locationAllowed = false))
+        assertTrue(AppPermissions.askAll(after, 37, locationAllowed = false).isEmpty())
+        assertEquals(AppPermissions.Ask.Runtime(listOf(connect)), AppPermissions.ask(after.single(), 37, locationAllowed = false))
+    }
+
+    @Test
+    fun `a row only set aside does not say that a switch is off`() {
+        val screen = java.io.File("src/main/java/com/reau/app/ui/PermissionsScreen.kt").readText()
+        assertTrue("val switchedOff = AppPermissions.optional(row.copy(setAside = false), functions, locationAllowed)" in screen)
+        assertTrue("switchedOff -> R.string.permission_optional" in screen)
     }
 
     @Test
@@ -151,7 +174,8 @@ class AppPermissionsPodTest {
         assertTrue("headsetNotice = PermissionRows.headsetNotice(permissionRows, settings.gemini)," in page)
         assertTrue("com.reau.app.settings.HeadsetPermission.noticeDue(rows, voiceOn, headsetDismissed)" in page)
         assertTrue("val headset = book.seen(connected) headsetDismissed = book.dismissed" in page)
-        assertTrue("onDismissHeadset = { PermissionRows.dismissHeadset(this@MainActivity) }" in page)
+        assertTrue("onDismissHeadset = { PermissionRows.dismissHeadset(this@MainActivity)" in page)
+        assertTrue("permissionRows = PermissionRows.read(this@MainActivity)" in page.substringAfter("onDismissHeadset = {").substringBefore("}"))
         assertTrue("headsetBook(context).dismiss() headsetDismissed = true" in page)
     }
 

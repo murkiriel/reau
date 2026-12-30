@@ -511,7 +511,12 @@ class MainActivity : ComponentActivity() {
             if (systemClosedAt != null) com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)
             open()
         },
-        onDismissWallpaper = com.reau.app.card.WallpaperNotice::clear, onDismissHeadset = { PermissionRows.dismissHeadset(this@MainActivity) },
+        onDismissWallpaper = com.reau.app.card.WallpaperNotice::clear,
+        onDismissHeadset = {
+            PermissionRows.dismissHeadset(this@MainActivity)
+            // Read again at once: the row is now optional, and "Falta N" no longer counts it.
+            permissionRows = PermissionRows.read(this@MainActivity)
+        },
         onDismissSystemClosed = {
             com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)
             com.reau.app.data.KeepAliveNotice.answered(this@MainActivity, keepAliveEligible, "understood, after the system closed REau")
@@ -1075,7 +1080,7 @@ private object PermissionRows {
         val book = headsetBook(context)
         val headset = book.seen(connected)
         headsetDismissed = book.dismissed
-        return com.reau.app.settings.HeadsetPermission.addTo(rows, granted, Build.VERSION.SDK_INT, headset)
+        return com.reau.app.settings.HeadsetPermission.addTo(rows, granted, Build.VERSION.SDK_INT, headset, headsetDismissed)
     }
 
     /** The rider dismissed the notice of the headset's permission ([com.reau.app.settings.HeadsetPermission]). */
