@@ -20,7 +20,7 @@ class StringsParityTest {
         val texts = mutableMapOf<String, Text>()
         for (file in files) {
             val xml = file.readText()
-            Regex("""<string name="([^"]+)"( translatable="false")?>(.*?)</string>""").findAll(xml).forEach {
+            Regex("""<string name="([^"]+)"( translatable="false")?(?: formatted="false")?>(.*?)</string>""").findAll(xml).forEach {
                 texts[it.groupValues[1]] = Text(it.groupValues[1], it.groupValues[2].isEmpty(), it.groupValues[3])
             }
             Regex("""<plurals name="([^"]+)">(.*?)</plurals>""", RegexOption.DOT_MATCHES_ALL).findAll(xml).forEach {
