@@ -223,6 +223,7 @@
     <string name="permission_granted">अनुमति है</string>
     <string name="permission_denied">अनुमति नहीं है</string>
     <string name="permission_optional">वैकल्पिक: इसका स्विच बंद है</string>
+    <string name="permission_optional_set_aside">वैकल्पिक</string>
     <string name="permission_special_on">चालू</string>
     <string name="permission_special_off">बंद</string>
     <string name="perm_battery_title">बैटरी ऑप्टिमाइज़ेशन से छूट</string>

@@ -225,6 +225,7 @@
     <string name="permission_granted">Diizinkan</string>
     <string name="permission_denied">Tidak diizinkan</string>
     <string name="permission_optional">Opsional: sakelarnya mati</string>
+    <string name="permission_optional_set_aside">Opsional</string>
     <string name="permission_special_on">Aktif</string>
     <string name="permission_special_off">Mati</string>
     <string name="perm_battery_title">Dikecualikan dari optimalisasi baterai</string>

@@ -233,6 +233,7 @@
     <string name="permission_granted">Liberada</string>
     <string name="permission_denied">Não liberada</string>
     <string name="permission_optional">Opcional: a chave está desligada</string>
+    <string name="permission_optional_set_aside">Opcional</string>
     <string name="permission_special_on">Ligado</string>
     <string name="permission_special_off">Desligado</string>
     <string name="perm_battery_title">Fora da otimização de bateria</string>

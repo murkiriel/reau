@@ -34,14 +34,13 @@ class WallpaperProblemTextTest {
     }
 
     @Test
-    fun `the card says the problem once, right under the buttons and before the picture and the gallery`() {
+    fun `the screen's card is made by cardRows, says the problem once and lets TalkBack announce it`() {
         val screen = File("src/main/java/com/reau/app/ui/WallpaperScreen.kt").readText()
-        val rows = screen.substringAfter("val rows = listOfNotNull").substringBefore("SettingsGroup(")
+        assertTrue("val rows = cardRows(" in screen)
+        assertTrue("notes = { percent, found ->" in screen && "ProblemNote(found)" in screen)
         assertEquals("said once", 1, Regex("\"card_problem\"").findAll(screen).count())
-        val order = listOf("tag = \"card_now\"", "tag = \"card_converting\"", "tag = \"card_problem\"", "CardPreview(s.cardImage)", "WallpaperGalleryRow(")
-        val at = order.map { rows.indexOf(it) }
-        assertTrue("all there: $at", at.all { it >= 0 })
-        assertEquals("in this order", at.sorted(), at)
+        val note = screen.substringAfter("private fun ProblemNote(").substringBefore("\n}")
+        assertTrue(note, "Modifier.semantics { liveRegion = LiveRegionMode.Polite }" in note)
     }
 
     @Test

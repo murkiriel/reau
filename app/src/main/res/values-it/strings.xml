@@ -229,6 +229,7 @@
     <string name="permission_granted">Consentita</string>
     <string name="permission_denied">Non consentita</string>
     <string name="permission_optional">Facoltativa: il suo interruttore è spento</string>
+    <string name="permission_optional_set_aside">Facoltativo</string>
     <string name="permission_special_on">Attivo</string>
     <string name="permission_special_off">Spento</string>
     <string name="perm_battery_title">Escluso dall\'ottimizzazione della batteria</string>

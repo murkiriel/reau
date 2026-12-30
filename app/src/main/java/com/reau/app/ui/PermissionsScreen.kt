@@ -116,7 +116,7 @@ private fun Group(
         Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainer).border(1.dp, hairline(0.18f), shape)) {
             rows.forEachIndexed { i, row ->
                 if (i > 0) HorizontalDivider(thickness = 1.dp, color = hairline(0.14f, 0.6f))
-                // The words of "optional" are a switch's: a row only set aside says it is not allowed, in the optional colour.
+                // A row only set aside says "Optional" alone: its switch is not off.
                 val switchedOff = AppPermissions.optional(row.copy(setAside = false), functions, locationAllowed)
                 val optional = AppPermissions.optional(row, functions, locationAllowed)
                 Permission(row, AppPermissions.ask(row, sdk, locationAllowed), optional, switchedOff, actions.onAsk)
@@ -140,6 +140,8 @@ private fun Permission(row: AppPermissions.Row, ask: AppPermissions.Ask?, option
         row.granted -> R.string.permission_granted
         // Not granted, and its function is off: nothing is missing, it only waits for the switch.
         switchedOff -> R.string.permission_optional
+        // Optional with the switch on: set aside by the rider ([AppPermissions.Row.setAside]).
+        optional -> R.string.permission_optional_set_aside
         else -> R.string.permission_denied
     }
     val why = stringResource(e.why)

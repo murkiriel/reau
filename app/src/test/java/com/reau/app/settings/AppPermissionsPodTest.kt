@@ -146,7 +146,8 @@ class AppPermissionsPodTest {
     fun `a row only set aside does not say that a switch is off`() {
         val screen = java.io.File("src/main/java/com/reau/app/ui/PermissionsScreen.kt").readText()
         assertTrue("val switchedOff = AppPermissions.optional(row.copy(setAside = false), functions, locationAllowed)" in screen)
-        assertTrue("switchedOff -> R.string.permission_optional" in screen)
+        val words = screen.substringAfter("val state = when {").substringBefore("val why")
+        assertTrue(words, words.indexOf("switchedOff -> R.string.permission_optional\n") in 0 until words.indexOf("optional -> R.string.permission_optional_set_aside"))
     }
 
     @Test

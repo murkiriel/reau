@@ -221,6 +221,7 @@
     <string name="permission_granted">อนุญาตแล้ว</string>
     <string name="permission_denied">ไม่อนุญาต</string>
     <string name="permission_optional">ไม่บังคับ: สวิตช์ปิดอยู่</string>
+    <string name="permission_optional_set_aside">ไม่บังคับ</string>
     <string name="permission_special_on">เปิด</string>
     <string name="permission_special_off">ปิด</string>
     <string name="perm_battery_title">ยกเว้นจากการเพิ่มประสิทธิภาพแบตเตอรี่</string>

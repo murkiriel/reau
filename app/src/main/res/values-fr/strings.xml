@@ -229,6 +229,7 @@
     <string name="permission_granted">Autorisée</string>
     <string name="permission_denied">Non autorisée</string>
     <string name="permission_optional">Facultative : son réglage est désactivé</string>
+    <string name="permission_optional_set_aside">Facultatif</string>
     <string name="permission_special_on">Activé</string>
     <string name="permission_special_off">Désactivé</string>
     <string name="perm_battery_title">Exclu de l\'optimisation de la batterie</string>

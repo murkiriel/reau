@@ -23679,8 +23679,12 @@ MUTATIONS += [
 
 # 30/12/2026 (0.6.0): on a small phone the wallpaper's problem, at the foot of the page, was off the screen after the tap.
 MUTATIONS += [
-    ('achados060 wallpaper: a explicação volta para baixo da imagem', MAIN + 'ui/WallpaperScreen.kt',
-     '        problem?.let { found ->\n', '        { CardPreview(s.cardImage) },\n        problem?.let { found ->\n', ['WallpaperProblemTextTest']),
+    ('achados060 wallpaper: o problema volta a ser uma linha do cartão', MAIN + 'ui/WallpaperScreen.kt',
+     '        notes(converting, problem)\n    },\n', '        notes(converting, null)\n    },\n    problem?.let<WallpaperProblem, @Composable () -> Unit> { found -> { notes(null, found) } },\n', ['WallpaperCardRowsTest']),
+    ('achados060 wallpaper: a conversão volta a ser uma linha do cartão', MAIN + 'ui/WallpaperScreen.kt',
+     '        notes(converting, problem)\n    },\n', '        notes(null, problem)\n    },\n    converting?.let<Int, @Composable () -> Unit> { percent -> { notes(percent, null) } },\n', ['WallpaperCardRowsTest']),
+    ('achados060 wallpaper: o TalkBack não anuncia o problema', MAIN + 'ui/WallpaperScreen.kt',
+     'Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {', 'Column {', ['WallpaperProblemTextTest']),
 ]
 
 # 30/12/2026 (0.6.0): with the Android font at 1.5x or more the badge "animação" broke in two lines.
@@ -23701,6 +23705,8 @@ MUTATIONS += [
      'setAside = dismissed))', 'setAside = false))', ['AppPermissionsPodTest']),
     ('achados060 fone: as linhas não são lidas de novo ao dispensar', MAIN + 'MainActivity.kt',
      'return read(context)', 'return emptyList<com.reau.app.settings.AppPermissions.Row>()', ['AppPermissionsPodTest']),
+    ('achados060 fone: a linha dispensada volta a dizer "Não liberada"', MAIN + 'ui/PermissionsScreen.kt',
+     'optional -> R.string.permission_optional_set_aside', 'optional -> R.string.permission_denied', ['AppPermissionsPodTest']),
     ('achados060 fone: a linha dispensada diz que a chave está desligada', MAIN + 'ui/PermissionsScreen.kt',
      'switchedOff -> R.string.permission_optional', 'optional -> R.string.permission_optional', ['AppPermissionsPodTest']),
 ]
