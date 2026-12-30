@@ -321,7 +321,7 @@ internal class VideoLoop(
         logStart(g, ceiling, rtp)
         FpsCardMirror.shared.videoStarted(this, trials.pictureSooner)
         stats?.panelStarted(turn)
-        stats?.stream(settings.bitrateMode, g.keyframeSec, fixed = true)
+        stats?.stream(settings.bitrateMode, g.keyframeSec, fixed = true, turn = turn)
         apply(g.start(SystemClock.elapsedRealtime()))
         com.reau.app.data.ProjectionSummary.current.streaming(on = true, SystemClock.elapsedRealtime(), owner = this)
         compositor.setFpsTest(testRate ?: 0)

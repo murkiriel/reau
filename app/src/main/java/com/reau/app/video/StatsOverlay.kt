@@ -116,8 +116,9 @@ class StatsFeed(private val words: () -> StatsWords, private val publish: (Stats
         show()
     }
 
-    /** The stream to the dash's bitrate mode (null: the codec's own) and keyframe interval ([fixed]: the rider chose it), written as [StatsOverlay.mode] and [StatsOverlay.keyframe] say. */
-    @Synchronized fun stream(mode: BitrateMode?, keyframeSec: Int, fixed: Boolean) {
+    /** The stream to the dash's bitrate mode (null: the codec's own) and keyframe interval ([fixed]: the rider chose it), of the loop [turn], written as [StatsOverlay.mode] and [StatsOverlay.keyframe] say. */
+    @Synchronized fun stream(mode: BitrateMode?, keyframeSec: Int, fixed: Boolean, turn: Long = 0L) {
+        if (!turns.takes(turn)) return
         stream = Stream(mode, keyframeSec, fixed)
         show()
     }

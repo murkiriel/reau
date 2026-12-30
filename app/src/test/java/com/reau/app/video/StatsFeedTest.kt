@@ -88,11 +88,13 @@ class StatsFeedTest {
     fun `a loop that stops after a later one started takes nothing away`() {
         feed.panelStarted(1)
         feed.panelStarted(2)
-        feed.stream(com.reau.app.dash.BitrateMode.VBR, 1, fixed = true)
+        feed.stream(com.reau.app.dash.BitrateMode.VBR, 1, fixed = true, turn = 2)
         assertFalse(feed.panelStopped(1))
         assertEquals("painel" to "VBR  QC 1s", shown.last().label to shown.last().extra)
         feed.panel(Reading(4.0, 200.0))
         feed.panelStarted(1) // the older one, finishing its start late
+        feed.stream(com.reau.app.dash.BitrateMode.CBR, 2, fixed = true, turn = 1) // and saying its own mode after that
+        assertEquals("the later one's mode stays", "VBR  QC 1s", shown.last().extra)
         feed.speed(80.0)
         assertEquals("the later one's numbers stay", "4.0 fps  200 kbps", shown.last().numbers)
         assertTrue(feed.panelStopped(2))
