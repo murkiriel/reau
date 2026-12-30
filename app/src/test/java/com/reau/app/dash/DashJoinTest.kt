@@ -235,4 +235,23 @@ class DashJoinTest {
 
         assertTrue(pairing().joinsHeard)
     }
+
+    @Test
+    fun `the addresses REau connected to are kept across starts, encrypted, and forgotten with the dash`() {
+        assertEquals(emptyList<Int>(), pairing().joinedPoints)
+
+        pairing().joinedPoints = listOf(-5, 0, 77)
+
+        assertEquals(listOf(-5, 0, 77), pairing().joinedPoints)
+        assertTrue("nothing of them is readable in the file", backing.all.values.none { "77" == it || "-5\n0\n77" in it.toString() })
+        pairing().forget()
+        assertEquals(emptyList<Int>(), pairing().joinedPoints)
+    }
+
+    @Test
+    fun `what is no fingerprint in the file is left out`() {
+        KeystoreBackedPrefs(backing, SoftCipher()).edit().putString("joined_points", "12\n\nx\n99999999999\n-3").commit()
+
+        assertEquals(listOf(12, -3), pairing().joinedPoints)
+    }
 }

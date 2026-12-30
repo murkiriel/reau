@@ -34,6 +34,7 @@ class DashWindowIsWiredTest {
             "private fun watchTheWindow(request: Int) {" to "if (!windowRules) return",
             "private fun noteWindowEnd(tookMs: Long): Boolean {" to "if (!windowRules) return false",
             "private fun lookInThePause() {" to "if (!windowRules || screenOn()) return",
+            "private fun recallApprovals() {" to "if (windowRules) runCatching {",
         )) assertTrue(entry.first, wifi.between(entry.first, "\n    }").trimStart().startsWith(entry.second))
         wifi.between("private fun leftForTheWindow(): Boolean {", "\n    }").inOrder("if (heldFor != null) return true", "if (!windowRules) return false", "windowWaits()")
         assertEquals("the door before the request is this hold too", 1, Regex("""heldBehindTheLock\(address\)""").findAll(wifi).count())
@@ -175,6 +176,19 @@ class DashWindowIsWiredTest {
     }
 
     @Test
+    fun `what was approved before this process is known before the first request, and what is approved now is kept once the projection was told`() {
+        wifi.between("fun connect(ssid: String", "private fun recallApprovals").inOrder("recallApprovals()", "requestNetwork()")
+        wifi.between("private fun recallApprovals() {", "\n    }").has("joinMemory?.let { ApprovedAddresses.shared.recall(it.joinedPoints) }")
+        wifi.between("private fun keepApprovals() {", "\n    }").inOrder(
+            "if (!windowRules || memory == null) return", "ApprovedAddresses.shared.points()",
+            "runCatching { if (memory.joinedPoints != points) memory.joinedPoints = points }",
+        )
+        wifi.between("override fun onAvailable(network: Network) {", "override fun onCapabilitiesChanged").inOrder(
+            "tellTheDashIsUp(asked = true)", "WifiState(status = WifiConnStatus.CONNECTED", "onNetworkAvailable?.invoke()", "keepApprovals()",
+        )
+    }
+
+    @Test
     fun `a request that ended under its window is no refusal of the dash's`() {
         wifi.between("override fun onUnavailable() {", "val early = ").has("val byTheWindow = noteWindowEnd(tookMs)")
         wifi.between("private fun retryAfterUnavailable(", "private fun lookInThePause").inOrder(
@@ -269,6 +283,6 @@ class DashWindowIsWiredTest {
             "if (p.headline == Headline.DASH_LOST && away != null) {", "resources.getString(R.string.dash_err_dash_gone, away)",
         )
         val logged = wifi.lines().filter { "RideDiagnostics" in it || "Log." in it || "DashWindowLines." in it }
-        assertFalse(logged.any { "\$address" in it || "bssid" in it.lowercase() || Regex("""pin\.out\b(?! != null)""") in it })
+        assertFalse(logged.any { "\$address" in it || "bssid" in it.lowercase() || "oints" in it || Regex("""pin\.out\b(?! != null)""") in it })
     }
 }

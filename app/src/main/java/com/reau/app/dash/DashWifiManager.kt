@@ -248,7 +248,21 @@ class DashWifiManager(
         pendingPassword  = password
         pendingPrefix    = prefixMatch
         resolvedSsid     = null
+        recallApprovals()
         requestNetwork()
+    }
+
+    /** Android 10 to 12: which addresses the rider let REau join, also before this process ([ApprovedAddresses]). */
+    private fun recallApprovals() {
+        if (windowRules) runCatching { joinMemory?.let { ApprovedAddresses.shared.recall(it.joinedPoints) } }
+    }
+
+    /** The dash connected, so Android lets REau join it at that address from now on: kept for the next process (a keystore failure costs an unlock then). */
+    private fun keepApprovals() {
+        val memory = joinMemory
+        if (!windowRules || memory == null) return
+        val points = ApprovedAddresses.shared.points()
+        runCatching { if (memory.joinedPoints != points) memory.joinedPoints = points }
     }
 
     /**
@@ -1140,6 +1154,7 @@ class DashWifiManager(
             if (resolved.isNotBlank() && resolved != pendingSsid) onSsidResolved?.invoke(resolved)
             _state.value = WifiState(status = WifiConnStatus.CONNECTED, ssid = resolved)
             onNetworkAvailable?.invoke()
+            keepApprovals() // last: the image waits for no keystore
         }
 
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {

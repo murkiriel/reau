@@ -13,6 +13,12 @@ interface JoinMemory {
      * under another request say the phone never tried the dash ([DashStuck.neverBeganToJoin]). No network's name is in it.
      */
     var joinsHeard: Boolean
+
+    /**
+     * The dash's access points that a request of REau's connected to, as fingerprints ([NetNotes.apFingerprint]), the latest last: Android keeps the
+     * rider's approval by address, and a process that starts in the rider's pocket asks there only for what it knows to be approved ([ApprovedAddresses]).
+     */
+    var joinedPoints: List<Int>
 }
 
 /**

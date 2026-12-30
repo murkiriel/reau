@@ -4,11 +4,12 @@ package com.reau.app.dash
 internal data class ApSeen(val address: String, val level: Int, val timestampUs: Long)
 
 /**
- * The addresses of dashes that a request of REau's connected to while this process lives. Android keeps the rider's approval by address, so on 11 and
- * 12 naming one of these opens no window; Android 10 opens it and closes it by itself. In memory only: an address tells one bike from another.
+ * The addresses of dashes that a request of REau's connected to. Android keeps the rider's approval by address, so on 11 and 12 naming one of these
+ * opens no window; Android 10 opens it and closes it by itself. Only their fingerprints are kept, and the next process has them from the pairing
+ * ([JoinMemory.joinedPoints]): with the phone in the rider's pocket nothing else is asked for.
  */
 internal class ApprovedAddresses {
-    private val known = LinkedHashSet<String>()
+    private val known = LinkedHashSet<Int>()
 
     /** A request that named an address connected once: this phone takes such requests, and the name alone has little to add. */
     @Volatile var namingWorks = false
@@ -17,13 +18,25 @@ internal class ApprovedAddresses {
     @Synchronized
     fun add(address: String, named: Boolean) {
         if (named) namingWorks = true
-        known.remove(address)
-        known.add(address)
+        val point = NetNotes.apFingerprint(address) ?: return
+        known.remove(point)
+        known.add(point)
         if (known.size > KEPT) known.remove(known.first())
     }
 
     @Synchronized
-    fun has(address: String): Boolean = address in known
+    fun has(address: String): Boolean = NetNotes.apFingerprint(address) in known
+
+    /** What is known, the latest last, to be kept for [recall]. */
+    @Synchronized
+    fun points(): List<Int> = known.toList()
+
+    /** Takes what was kept in the place of what is known: that is nothing once the rider has had the dash forgotten. */
+    @Synchronized
+    fun recall(points: List<Int>) {
+        known.clear()
+        known.addAll(points.takeLast(KEPT))
+    }
 
     companion object {
         const val KEPT = 16

@@ -54,6 +54,11 @@ class DashPairing(private val prefs: SharedPreferences) : JoinMemory {
         get() = prefs.getBoolean(KEY_JOINS_HEARD, false)
         set(v) = prefs.edit { putBoolean(KEY_JOINS_HEARD, v) }
 
+    /** Forgotten with the dash: a fingerprint is enough to tell one bike from another. */
+    override var joinedPoints: List<Int>
+        get() = prefs.getString(KEY_JOINED_POINTS, null).orEmpty().split('\n').mapNotNull { it.toIntOrNull() }
+        set(v) = prefs.edit { putString(KEY_JOINED_POINTS, v.joinToString("\n")) }
+
     /**
      * Runs [onChange] each time a value of the pairing is written, by whoever writes it: the settings screen, the search that learns the name, or the projection's service
      * when the dash joins (`DashLinkUp.report` remembers the name and the join there, with the screen open on the main screen: 01/12/2026, "Nenhum painel conhecido" with the
@@ -79,6 +84,7 @@ class DashPairing(private val prefs: SharedPreferences) : JoinMemory {
         remove(KEY_SSID)
         remove(KEY_JOINED)
         remove(KEY_JOINED_ALL)
+        remove(KEY_JOINED_POINTS)
     }
 
     private fun String?.orDefault(default: String): String = if (isNullOrBlank()) default else this
@@ -93,6 +99,7 @@ class DashPairing(private val prefs: SharedPreferences) : JoinMemory {
         private const val KEY_JOINED = "joined_ssid"
         private const val KEY_JOINED_ALL = "joined_ssids"
         private const val KEY_JOINS_HEARD = "joins_heard"
+        private const val KEY_JOINED_POINTS = "joined_points"
 
         /** The names [joinedSsids] keeps. */
         const val MAX_JOINED = 4

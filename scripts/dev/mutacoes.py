@@ -23067,6 +23067,31 @@ MUTATIONS += [
      'resumed && resumes != since', 'resumes != since', _W060F),
 ]
 
+# 30/12/2026: the addresses the rider let REau join are known to the next process too, by their fingerprints, with the pairing.
+_W060J = ['DashJoinTest']
+MUTATIONS += [
+    ('wifi060: aprovação guardada: esquecer o painel não a apaga', MAIN + "dash/DashPairing.kt",
+     '        remove(KEY_JOINED_POINTS)\n', '', _W060J),
+    ('wifi060: aprovação guardada: um valor estragado derruba a leitura', MAIN + "dash/DashPairing.kt",
+     "split('\\n').mapNotNull { it.toIntOrNull() }", "split('\\n').map { it.toInt() }", _W060J),
+    ('wifi060: aprovação guardada: o painel esquecido segue aprovado no processo', MAIN + "dash/AccessPointPin.kt",
+     '        known.clear()\n', '', _W060P),
+    ('wifi060: aprovação guardada: a lista cresce sem limite', MAIN + "dash/AccessPointPin.kt",
+     'known.addAll(points.takeLast(KEPT))', 'known.addAll(points)', _W060P),
+    ('wifi060: aprovação guardada: o processo novo não sabe o que foi aprovado', MAIN + "dash/DashWifiManager.kt",
+     '        recallApprovals()\n        requestNetwork()', '        requestNetwork()', _W060M),
+    ('wifi060: aprovação guardada: o que foi aprovado não é guardado', MAIN + "dash/DashWifiManager.kt",
+     '            keepApprovals() // last', '            // last', _W060M),
+    ('wifi060: aprovação guardada: a imagem espera o cofre', MAIN + "dash/DashWifiManager.kt",
+     '            onNetworkAvailable?.invoke()\n            keepApprovals()', '            keepApprovals()\n            onNetworkAvailable?.invoke()', _W060M),
+    ('wifi060: aprovação guardada: o Android 13 guarda endereços', MAIN + "dash/DashWifiManager.kt",
+     'if (!windowRules || memory == null) return', 'if (memory == null) return', _W060M),
+    ('wifi060: aprovação guardada: o Android 13 lê o que foi guardado', MAIN + "dash/DashWifiManager.kt",
+     'if (windowRules) runCatching { joinMemory?.let', 'runCatching { joinMemory?.let', _W060M),
+    ('wifi060: aprovação guardada: o cofre que falha derruba a conexão', MAIN + "dash/DashWifiManager.kt",
+     'runCatching { if (memory.joinedPoints != points) memory.joinedPoints = points }', 'if (memory.joinedPoints != points) memory.joinedPoints = points', _W060M),
+]
+
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.
 MUTATIONS += [
     ("Wallpaper 6 fps 28/12: a imagem parada fica no ritmo do piloto", MAIN + "stream/VideoLoop.kt",

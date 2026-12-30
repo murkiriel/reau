@@ -80,8 +80,8 @@ internal class NetNotes {
 
     companion object {
         /**
-         * A fingerprint of the access point's [address] to compare two connections in memory: null when Android gave none or the redacted one.
-         * The address itself is never kept, logged or written; the fingerprint is not written either.
+         * A fingerprint of the access point's [address] to compare two connections: null when Android gave none or the redacted one. The address itself is
+         * never kept, logged or written. Its fingerprint is not logged either, and is written only with the pairing, encrypted ([JoinMemory.joinedPoints]).
          */
         fun apFingerprint(address: String?): Int? =
             address?.trim()?.takeIf { it.isNotEmpty() && it != REDACTED_ADDRESS }?.lowercase(java.util.Locale.ROOT)?.hashCode()

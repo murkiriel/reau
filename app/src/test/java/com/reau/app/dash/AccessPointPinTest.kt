@@ -135,6 +135,22 @@ class AccessPointPinTest {
     }
 
     @Test
+    fun `another process has the addresses from what was kept, and none once the dash was forgotten`() {
+        for (address in listOf(DASH, OTHER, DASH)) approvals.add(address, named = true)
+        val kept = approvals.points()
+        assertEquals("the latest last", listOf(OTHER, DASH).map { NetNotes.apFingerprint(it) }, kept)
+
+        val next = ApprovedAddresses().also { it.recall(kept) }
+        assertTrue(AccessPointPin(30, next).silent(DASH, facts()))
+        assertTrue("in capitals or not", next.has(OTHER.uppercase()))
+        assertFalse("whether this phone takes an address is seen anew", next.namingWorks)
+        next.recall(emptyList())
+        assertFalse(next.has(DASH))
+        next.recall((0..ApprovedAddresses.KEPT).toList())
+        assertEquals("no more than are kept", (1..ApprovedAddresses.KEPT).toList(), next.points())
+    }
+
+    @Test
     fun `only a request that connects approves an address, by its own or by the scan of that moment`() {
         pin.connected(asked = false, nowUs) { listOf(ap()) }
         assertFalse("the phone joined by itself", approvals.has(DASH))
