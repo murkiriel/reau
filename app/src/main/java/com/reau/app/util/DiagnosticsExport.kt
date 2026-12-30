@@ -102,6 +102,7 @@ object DiagnosticsExport {
         extras: ExportExtras = ExportExtras(),
     ): File? {
         val header = extras.header
+        com.reau.app.data.RideDiagnostics.flush() // the lines still in the writer's queue go into the files before they are read
         val files = filesOf(sources)
         if (files.isEmpty()) return null
         val needed = files.sumOf { it.length() } + (header?.length ?: 0) + SPACE_MARGIN

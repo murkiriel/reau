@@ -3081,13 +3081,13 @@ MUTATIONS = [
      'val opened = if (d != null) runCatching { newLogFile(d) }.getOrNull() else null', 'val opened = synchronized(lock) { if (d != null) runCatching { newLogFile(d) }.getOrNull() else null }',
      ['RideDiagnosticsLockTest']),
     ('Leva 3 11/11 Trava do registro: as linhas seguradas na limpeza se perdem', 'app/src/main/java/com/reau/app/data/RideDiagnostics.kt',
-     '            held.forEach { raw(it.line, it.stamp) }', '            held.forEach { }',
+     '            held.forEach { line("${it.rel}  [${it.tag}] ", it.msg, it.later, it.stamp) }', '            held.forEach { }',
      ['RideDiagnosticsLockTest', 'RideDiagnosticsSequenceTest']),
     ('Leva 3 11/11 Trava do registro: a limpeza não segura as linhas, que viram pré-conexão', 'app/src/main/java/com/reau/app/data/RideDiagnostics.kt',
      '                if (wasOpen) transition = true\n', '',
      ['RideDiagnosticsLockTest', 'RideDiagnosticsSequenceTest']),
     ('Leva 3 11/11 Trava do registro: as linhas seguradas saem com a hora do fim da limpeza', 'app/src/main/java/com/reau/app/data/RideDiagnostics.kt',
-     'held.add(Held(clockNow(), offsetText(), tag, msg))', 'held.add(Held("00:00:00.000", offsetText(), tag, msg))',
+     'held.add(Held(clockNow(), offsetText(), tag, msg, later))', 'held.add(Held("00:00:00.000", offsetText(), tag, msg, later))',
      ['RideDiagnosticsLockTest', 'RideDiagnosticsSequenceTest']),
     ('Leva 3 11/11 Trava do registro: o arquivo novo ganha o nome do que já existe', 'app/src/main/java/com/reau/app/data/RideDiagnostics.kt',
      'while (runCatching { f.createNewFile() }.getOrNull() == false)', 'while (false)',
@@ -23195,6 +23195,31 @@ MUTATIONS += [
     ("trajetos juntar: a pergunta sai sem o aviso", MAIN + "ui/TripEditing.kt", "\\n\\n${stringResource(R.string.trip_join_home)}", "", _TJW),
     ("trajetos juntar: o ponto do meio some do que se compartilha", MAIN + "trips/TripHiding.kt",
      "return points.filter(sum::add).let { listOfNotNull(it.firstOrNull(), it.lastOrNull()) }", "return points.filter(sum::add).let { listOfNotNull(it.firstOrNull(), it.lastOrNull(), it.getOrNull(it.size / 2)) }", _TJW),
+]
+
+# Itens 13 e 15 (29/12/2026): a linha do registro detalhado montada pelo escritor, fora das travas do envio; o recorte fala em animação.
+_ESP = ["DetailedLogQueueTest"]
+MUTATIONS += [
+    ("espera060: a linha detalhada volta a ser montada por quem registra", MAIN + "data/DetailedLog.kt",
+     'write(TAG) { "$about ${message()}" }', 'message().let { line -> write(TAG) { "$about $line" } }', _ESP),
+    ("espera060: a linha detalhada entra na fila já montada", MAIN + "data/RideDiagnostics.kt",
+     "if (later) rawLater(prefix, msg, stamp) else raw(prefix + msg(), stamp)", "raw(prefix + msg(), stamp)", _ESP),
+    ("espera060: a linha montada depois leva a hora de quando é escrita", MAIN + "data/RideDiagnostics.kt",
+     'val stamped = "$head${oneLine(prefix + built(msg))}\\n"', 'val stamped = "${clockNow()}  ${oneLine(prefix + built(msg))}\\n"', _ESP),
+    ("espera060: a fila das linhas montadas depois não tem teto", MAIN + "data/RideDiagnostics.kt",
+     "if (queued.get() >= MAX_QUEUED) {", "if (queued.get() >= MAX_QUEUED * 2) {", _ESP),
+    ("espera060: a linha que falha ao ser montada some sem dizer", MAIN + "data/RideDiagnostics.kt",
+     'runCatching(msg).getOrElse { "${WARN}line not built: ${it.javaClass.simpleName}" }', 'runCatching(msg).getOrDefault("")', _ESP),
+    ("espera060: a linha montada depois não conta no tamanho do arquivo", MAIN + "data/RideDiagnostics.kt",
+     "if (f === file) fileBytes.addAndGet(stamped.length.toLong())", "", _ESP),
+    ("espera060: o zip dos registros não espera a fila", MAIN + "util/DiagnosticsExport.kt",
+     "com.reau.app.data.RideDiagnostics.flush() // the lines", "// the lines", _ESP),
+    ("espera060: o registro detalhado do app volta a montar na hora", MAIN + "data/DetailedLog.kt",
+     "RideDiagnostics.logLater(tag, line) }", "RideDiagnostics.log(tag, line()) }", _ESP),
+    ("espera060: o título do recorte em português volta a dizer GIF", "app/src/main/res/values-pt/strings.xml",
+     "Recortar a animação", "Recortar o GIF", ["AnimationWordsTest"]),
+    ("espera060: o selo em tailandês volta a dizer GIF", "app/src/main/res/values-th/strings.xml",
+     '<string name="wallpaper_badge_gif">แอนิเมชัน</string>', '<string name="wallpaper_badge_gif">GIF</string>', ["AnimationWordsTest"]),
 ]
 
 if __name__ == "__main__":

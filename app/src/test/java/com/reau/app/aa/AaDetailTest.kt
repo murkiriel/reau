@@ -14,7 +14,7 @@ class AaDetailTest {
 
     @Before
     fun setUp() {
-        DetailedLog.logger = DetailedLogger(maxPerSecond = 100, nowMs = { 0L }) { _, line -> written += line }
+        DetailedLog.logger = DetailedLogger(maxPerSecond = 100, nowMs = { 0L }) { _, line -> written += line() }
     }
 
     @After

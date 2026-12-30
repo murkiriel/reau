@@ -11,7 +11,7 @@ import org.junit.Test
 class DetailedLogTest {
     private var nowMs = 10_000L
     private val written = mutableListOf<Pair<String, String>>()
-    private val log = DetailedLogger(maxPerSecond = 3, nowMs = { nowMs }) { tag, line -> written += tag to line }
+    private val log = DetailedLogger(maxPerSecond = 3, nowMs = { nowMs }) { tag, line -> written += tag to line() }
 
     @Test
     fun `switched off, nothing is written and the message is not even built`() {
