@@ -258,6 +258,11 @@ class SwapMapMusicTest {
         front.reads(700, AaScreen.NAV)
         front.reads(5_000, AaScreen.MENU)
         assertEquals(toMap, front.tap(100))
+        val brief = Remembering()
+        brief.tap(0)
+        brief.reads(700, AaScreen.NAV)
+        brief.reads(500, AaScreen.MENU)
+        assertEquals("the map was there for a moment, and the menu came sooner than the tap's own wait", toMap, brief.tap(3_000))
     }
 
     @Test
@@ -268,6 +273,10 @@ class SwapMapMusicTest {
         assertEquals(toMusic, front.tap(500))
         front.screen = AaScreen.MENU
         assertEquals(toMap, front.tap(3_000))
+        val quick = Remembering(AaScreen.NAV)
+        assertEquals(toMusic, quick.tap(0))
+        quick.screen = AaScreen.MENU
+        assertEquals("a quick tap does not repeat the one that found the map", toMap, quick.tap(500))
     }
 
     @Test
