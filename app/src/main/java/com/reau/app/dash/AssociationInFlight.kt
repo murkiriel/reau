@@ -10,18 +10,21 @@ package com.reau.app.dash
  * A look ([look]) is the supplicant's state and whether it is the dash it is joining; the watch looks at each of its ticks, and the join is "in
  * flight" for [WINDOW_MS] after the last look that saw it, since the states pass in tens of milliseconds and the tick may fall between two of them.
  * Another network (the phone's own saved Wi-Fi, which Android also tries when the dash goes away), a disconnected or scanning supplicant, and a
- * network that is already up (the old guard's) are not this. Time is given, not read, so a test sets the clock. No SSID or BSSID is kept.
+ * network that is already up (the old guard's) are not this. Time is given, not read, so a test sets the clock. No SSID is kept, and the address only in
+ * memory, to be compared with the one a request names ([address]).
  */
 internal class AssociationInFlight(private val windowMs: Long = WINDOW_MS) {
     private var lastMs: Long? = null
+    @Volatile private var lastAddress: String? = null
 
     /** The state of the last look that saw the join (for the ride log), null before any. */
     var state: String? = null
         private set
 
-    /** One look: the supplicant is in [state] and [ofTheDash] says whether the network it is joining is the dash's. */
-    fun look(state: String?, ofTheDash: Boolean, nowMs: Long) {
+    /** One look: the supplicant is in [state] and [ofTheDash] says whether the network it is joining, at [address], is the dash's. */
+    fun look(state: String?, ofTheDash: Boolean, nowMs: Long, address: String? = null) {
         if (ofTheDash && counts(state)) {
+            lastAddress = address
             lastMs = nowMs
             this.state = state
         }
@@ -32,6 +35,9 @@ internal class AssociationInFlight(private val windowMs: Long = WINDOW_MS) {
         val at = lastMs ?: return false
         return !networkUp && nowMs - at <= windowMs
     }
+
+    /** The access point of the dash that the phone is in the middle of joining ([inFlight]); null for none, for another network, and when Android does not say. */
+    fun address(nowMs: Long): String? = lastAddress.takeIf { inFlight(nowMs, networkUp = false) }
 
     companion object {
         /** How long a look that saw the join keeps counting: the watch's own tick (0.5 s) three times over. */

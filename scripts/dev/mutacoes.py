@@ -22761,7 +22761,7 @@ MUTATIONS += [
     ('wifi060: Android 10 tomado por versão que não abre a janela', MAIN + "dash/AccessPointPin.kt",
      'return sdk != DashWindow.ALWAYS_SHOWN_SDK && approved(address)', 'return approved(address)', _W060P),
     ('wifi060: endereço não aprovado tomado por aprovado', MAIN + "dash/AccessPointPin.kt",
-     'address != null && approvals.has(address)', 'address != null', _W060P),
+     'address != null && (address == tapped || approvals.has(address))', 'address != null', _W060P),
     ('wifi060: a aprovação que não traz nada nunca é posta em dúvida', MAIN + "dash/AccessPointPin.kt",
      ' && !doubted', '', _W060P),
     ('wifi060: a aprovação é posta em dúvida com o painel fora da varredura', MAIN + "dash/AccessPointPin.kt",
@@ -23025,9 +23025,9 @@ MUTATIONS += [
      'val inSight = tappable && present == true', 'val inSight = present == true', _W060R),
     # o gerente
     ('wifi060: janela velha: o gerente larga o pedido sob a janela sem lembrar', MAIN + "dash/DashWifiManager.kt",
-     '        if (callbackRegistered && !requestAnswered && windowOpened()) gate.leftUp()\n', '', _W060M),
+     '            if (windowOpened()) gate.leftUp()\n', '', _W060M),
     ('wifi060: janela velha: o pedido largado depois do toque não é lembrado', MAIN + "dash/DashWifiManager.kt",
-     '!requestAnswered && windowOpened()) gate.leftUp()', '!requestAnswered && windowWaits()) gate.leftUp()', _W060M),
+     'if (windowOpened()) gate.leftUp()', 'if (windowWaits()) gate.leftUp()', _W060M),
     ('wifi060: janela velha: a janela que acaba no bolso não é lembrada', MAIN + "dash/DashWifiManager.kt",
      '        } else if (windowOpened()) {\n            gate.leftUp()\n        }', '        }', _W060M),
     ('wifi060: janela velha: a janela já tocada, com a entrada que falhou ou veio tarde, não é lembrada', MAIN + "dash/DashWifiManager.kt",
@@ -23116,6 +23116,39 @@ MUTATIONS += [
      'if (windowRules) runCatching { joinMemory?.let', 'runCatching { joinMemory?.let', _W060M),
     ('wifi060: aprovação guardada: o cofre que falha derruba a conexão', MAIN + "dash/DashWifiManager.kt",
      'runCatching { if (memory.joinedPoints != points) memory.joinedPoints = points }', 'if (memory.joinedPoints != points) memory.joinedPoints = points', _W060M),
+]
+
+# 30/12/2026: the tap on Connect, where joins are not heard and where the join that followed fails; and the end of a request that Android tells late.
+_W060I = ['AssociationInFlightTest']
+MUTATIONS += [
+    ('wifi060: toque: sem ouvir as entradas, o pedido é refeito debaixo do dedo', MAIN + "dash/DashWifiManager.kt",
+     ' || (!joinsHeard() && windowOpened())', '', _W060M),
+    ('wifi060: toque: a entrada noutra rede vale como toque', MAIN + "dash/AssociationInFlight.kt",
+     '        if (ofTheDash && counts(state)) {\n            lastAddress = address\n', '        lastAddress = address\n        if (ofTheDash && counts(state)) {\n', _W060I),
+    ('wifi060: toque: a entrada que já acabou vale como toque', MAIN + "dash/AssociationInFlight.kt",
+     'lastAddress.takeIf { inFlight(nowMs, networkUp = false) }', 'lastAddress', _W060I),
+    ('wifi060: toque: o endereço da entrada se perde', MAIN + "dash/AssociationProbe.kt",
+     'flight.look(state, ofTheDash, nowMs, info.bssid)', 'flight.look(state, ofTheDash, nowMs)', _W060M),
+    ('wifi060: toque: a entrada noutro endereço do painel aprova o do pedido', MAIN + "dash/AccessPointPin.kt",
+     'if (joining != null && joining.equals(out, ignoreCase = true)) tapped = out', 'if (joining != null) tapped = out', _W060P),
+    ('wifi060: toque: o endereço em maiúsculas é outro', MAIN + "dash/AccessPointPin.kt",
+     'joining.equals(out, ignoreCase = true)', 'joining == out', _W060P),
+    ('wifi060: toque: a entrada feita pelo celular vale como toque', MAIN + "dash/AccessPointPin.kt",
+     '        tapped = null\n        dashAway()\n        left = null\n', '        dashAway()\n        left = null\n', _W060P),
+    ('wifi060: toque: o Desligar não o esquece', MAIN + "dash/AccessPointPin.kt",
+     '        dashAway()\n        tapped = null\n        out = null\n', '        dashAway()\n        out = null\n', _W060P),
+    ('wifi060: toque: o pedido que acaba na entrada não o anota', MAIN + "dash/DashWifiManager.kt",
+     '            if (!wantConnected) return\n            noteTap()\n', '            if (!wantConnected) return\n', _W060M),
+    ('wifi060: toque: o pedido largado na entrada não o anota', MAIN + "dash/DashWifiManager.kt",
+     '            noteTap()\n            // The request', '            // The request', _W060M),
+    ('wifi060: toque: a entrada de antes do pedido vale como toque', MAIN + "dash/DashWifiManager.kt",
+     'if (windowRules && JoinTries.shared.totalStarted() != joinsAtRequest) pin.noteTap(', 'if (windowRules) pin.noteTap(', _W060M),
+    ('wifi060: toque: o Android 13 o anota', MAIN + "dash/DashWifiManager.kt",
+     'if (windowRules && JoinTries.shared.totalStarted() != joinsAtRequest) pin.noteTap(', 'if (JoinTries.shared.totalStarted() != joinsAtRequest) pin.noteTap(', _W060M),
+    ('wifi060: fim atrasado: o pedido seguinte fica sem dono', MAIN + "dash/DashWifiManager.kt",
+     '                if (networkCallback !== this) return\n                callbackRegistered = false\n', '                callbackRegistered = false\n', _W060M),
+    ('wifi060: fim atrasado: olha qual é o pedido fora da trava', MAIN + "dash/DashWifiManager.kt",
+     '            synchronized(requestLock) {\n                if (networkCallback !== this) return\n', '            run {\n                if (networkCallback !== this) return\n', _W060M),
 ]
 
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.

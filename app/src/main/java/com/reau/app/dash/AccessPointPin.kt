@@ -73,6 +73,7 @@ internal data class AskFacts(
  * that takes none, with the rider able to tap: after [MAX_MISSES] requests in a row that named one and ended with no join begun or, where naming has
  * worked, after [patience] of them and only if the scan says nothing. A dash known to be away explains such an end, which then counts for nothing.
  */
+@Suppress("TooManyFunctions") // one small question or note each, all of the one address; splitting them would scatter one state
 internal class AccessPointPin(private val sdk: Int, private val approvals: ApprovedAddresses = ApprovedAddresses.shared) {
     // The requests in a row that named an address and ended with no join begun, and whether the last one is still to be counted.
     private var misses = 0
@@ -81,6 +82,9 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
     // The address of the network in use, and the one of the network that went, with the moment it did.
     private var link: String? = null
     private var left: ApSeen? = null
+
+    // The address whose window was tapped with the join that followed still to bring the network ([noteTap]).
+    @Volatile private var tapped: String? = null
 
     /** The address the last request named; null for the name alone. */
     @Volatile var out: String? = null
@@ -111,8 +115,18 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
         return DashWindow.address(facts.seen.filter { it.timestampUs > lostAtUs }, facts.nowUs, DashWindow.PIN_FRESH_MS)
     }
 
-    /** Whether a request naming [address] gets in with no tap: REau connected to it before. For the name alone (null), never. */
-    fun approved(address: String?): Boolean = address != null && approvals.has(address)
+    /** Whether a request naming [address] gets in with no tap: REau connected to it before, or it was [tapped]. For the name alone (null), never. */
+    fun approved(address: String?): Boolean = address != null && (address == tapped || approvals.has(address))
+
+    /**
+     * The last request is over, by Android's doing or by REau's, with the phone in the middle of joining the dash at [joining] (null: it is not), a join
+     * begun under it. At the address it named that was the rider's tap on Connect, which Android keeps even if the join fails. Android ends such a request with
+     * its last try, so a join that was over before the request was the phone's own; and so was one that brings the network with no request answered ([connected]).
+     */
+    @Synchronized
+    fun noteTap(joining: String?) {
+        if (joining != null && joining.equals(out, ignoreCase = true)) tapped = out
+    }
 
     /**
      * Whether a request naming [address] is answered with no window: it is [approved], on Android 11 or 12. Not after [MAX_MISSES] with the dash in
@@ -154,6 +168,7 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
         val named = out.takeIf { asked }
         link = named ?: link ?: DashWindow.address(seen(), nowUs, DashWindow.PIN_FRESH_MS)
         if (asked) link?.let { approvals.add(it, named = named != null) }
+        tapped = null
         dashAway()
         left = null
     }
@@ -168,6 +183,7 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
     @Synchronized
     fun forget() {
         dashAway()
+        tapped = null
         out = null
         outSilent = false
         link = null

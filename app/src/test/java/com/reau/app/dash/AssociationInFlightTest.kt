@@ -2,6 +2,7 @@ package com.reau.app.dash
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -87,6 +88,19 @@ class AssociationInFlightTest {
         flight.look("ASSOCIATING", ofTheDash = false, nowMs = 1_500L) // or joining it
         assertFalse(flight.inFlight(1_500L, networkUp = false))
         assertEquals(DashJoin.LossRefile.REFILE, atTheSighting(flight, HoldWhileJoining(), nowMs = 1_500L))
+    }
+
+    @Test
+    fun `the address of the join is the dash's alone, and only while the phone is in the middle of it`() {
+        val flight = AssociationInFlight()
+        flight.look("ASSOCIATING", ofTheDash = false, nowMs = 1_000L, address = "another network")
+        assertNull("the phone goes back to its own Wi-Fi", flight.address(1_000L))
+        flight.look("ASSOCIATING", ofTheDash = true, nowMs = 2_000L, address = "the dash")
+        flight.look("COMPLETED", ofTheDash = false, nowMs = 2_500L, address = "another network")
+        assertEquals("the dash", flight.address(2_000L + AssociationInFlight.WINDOW_MS))
+        assertNull("over", flight.address(2_001L + AssociationInFlight.WINDOW_MS))
+        flight.look("ASSOCIATED", ofTheDash = true, nowMs = 9_000L)
+        assertNull("Android does not say it", flight.address(9_000L))
     }
 
     @Test

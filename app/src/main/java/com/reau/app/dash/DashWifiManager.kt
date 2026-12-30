@@ -339,8 +339,11 @@ class DashWifiManager(
      */
     private fun heldForTheWindow(): Boolean {
         if (!windowRules || firstApprovalDue()) return false
-        // The request that is about to be let go leaves Android's word in the place of its window.
-        if (callbackRegistered && !requestAnswered && windowOpened()) gate.leftUp()
+        if (callbackRegistered && !requestAnswered) {
+            noteTap()
+            // The request that is about to be let go leaves Android's word in the place of its window.
+            if (windowOpened()) gate.leftUp()
+        }
         val why = if (findAlreadyConnectedDashNetwork() == null) windowHold() else null
         if (why == null) {
             heldFor = null
@@ -975,6 +978,11 @@ class DashWifiManager(
         return waited || end != null
     }
 
+    /** The request out is over with no answer, and a join began under it: what that says of a tap on Connect ([AccessPointPin.noteTap]). */
+    private fun noteTap() {
+        if (windowRules && JoinTries.shared.totalStarted() != joinsAtRequest) pin.noteTap(joins.probe.joiningAt(SystemClock.elapsedRealtime()))
+    }
+
     private fun windowEnd(tookMs: Long): WindowEnd? {
         val shown = windowShown()
         return DashWindow.end(
@@ -1186,9 +1194,13 @@ class DashWifiManager(
         }
 
         override fun onUnavailable() {
-            // Android has dropped the callback itself, wanted or not.
-            callbackRegistered = false
+            // Android has dropped the callback itself, wanted or not. Told late, with another request out or none, it says nothing of what is there now.
+            synchronized(requestLock) {
+                if (networkCallback !== this) return
+                callbackRegistered = false
+            }
             if (!wantConnected) return
+            noteTap()
             this@DashWifiManager.network = null
             val tookMs = MonotonicClock.nowMs() - requestStartMs
             val byTheWindow = noteWindowEnd(tookMs)
@@ -1537,12 +1549,13 @@ class DashWifiManager(
     /**
      * Android 10 to 12: a held reconnection asks by itself, and a request whose window may be up is not let go under the rider's finger, nor one whose own
      * scans show the dash to REau and to the request alike ([AccessPointPin.outScans]). Unless it asks for the wrong address ([WindowTurn.outdated]).
+     * On a phone whose joins are not heard nothing tells a tap, so an open window always counts as waiting for one.
      */
     private fun leftForTheWindow(): Boolean {
         if (heldFor != null) return true
         if (!windowRules) return false
         val requestOut = reconnectJob?.isActive != true && callbackRegistered && !requestAnswered
-        val byTheWindow = requestOut && (pin.outScans || windowWaits() || (!pin.outSilent && windowMayBeUp()))
+        val byTheWindow = requestOut && (pin.outScans || windowWaits() || (!joinsHeard() && windowOpened()) || (!pin.outSilent && windowMayBeUp()))
         return byTheWindow && !turn.outdated(askFacts(), byName = pendingPrefix)
     }
 

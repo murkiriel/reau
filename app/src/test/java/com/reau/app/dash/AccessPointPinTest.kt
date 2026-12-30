@@ -144,6 +144,40 @@ class AccessPointPinTest {
     }
 
     @Test
+    fun `a tap on Connect whose join then fails leaves the address approved, as Android has it`() {
+        choose()
+        assertFalse(pin.approved(DASH))
+        pin.noteTap(DASH.uppercase())
+        assertTrue("in capitals or not", pin.approved(DASH))
+        assertTrue("so it opens no window", pin.silent(DASH, facts()))
+        assertTrue("nothing connected yet, so nothing is kept for another process", approvals.points().isEmpty())
+        pin.connected(asked = true, nowUs) { error("the request named the address") }
+        assertTrue(approvals.has(DASH))
+    }
+
+    @Test
+    fun `a join of another network, at another address, or none, is no tap`() {
+        choose()
+        pin.noteTap(null)
+        pin.noteTap(OTHER)
+        assertFalse(pin.approved(DASH) || pin.approved(OTHER))
+        pin.choose(byName = true, facts())
+        pin.noteTap(DASH)
+        assertFalse("the request named no address, so its window was for whichever the rider picked", pin.approved(DASH))
+    }
+
+    @Test
+    fun `a join that brings the network with no request answered was the phone's own, and no tap`() {
+        choose()
+        pin.noteTap(DASH)
+        pin.connected(asked = false, nowUs) { listOf(ap()) }
+        assertFalse(pin.approved(DASH))
+        pin.noteTap(DASH)
+        pin.forget()
+        assertFalse("and the rider's switch-off starts anew", pin.approved(DASH))
+    }
+
+    @Test
     fun `another process has the addresses from what was kept, and none once the dash was forgotten`() {
         for (address in listOf(DASH, OTHER, DASH)) approvals.add(address, named = true)
         val kept = approvals.points()

@@ -35,6 +35,7 @@ class DashWindowIsWiredTest {
             "private fun noteWindowEnd(tookMs: Long): Boolean {" to "if (!windowRules) return false",
             "private fun lookInThePause() {" to "if (!windowRules || screenOn()) return",
             "private fun recallApprovals() {" to "if (windowRules) runCatching {",
+            "private fun noteTap() {" to "if (windowRules && ",
         )) assertTrue(entry.first, wifi.between(entry.first, "\n    }").trimStart().startsWith(entry.second))
         wifi.between("private fun leftForTheWindow(): Boolean {", "\n    }").inOrder("if (heldFor != null) return true", "if (!windowRules) return false", "windowWaits()")
         assertEquals("the door before the request is this hold too", 1, Regex("""heldBehindTheLock\(address\)""").findAll(wifi).count())
@@ -52,7 +53,7 @@ class DashWindowIsWiredTest {
     fun `every request passes the hold, and a network the phone has joined or a first approval is not held`() {
         wifi.between("private fun requestNetwork()", "private fun heldForTheWindow").has("!heldForQuietDash() && !heldForTheWindow()")
         wifi.between("private fun heldForTheWindow(): Boolean {", "private fun isHeld(").inOrder(
-            "if (callbackRegistered && !requestAnswered && windowOpened()) gate.leftUp()",
+            "if (callbackRegistered && !requestAnswered) {", "noteTap()", "if (windowOpened()) gate.leftUp()",
             "val why = if (findAlreadyConnectedDashNetwork() == null) windowHold() else null",
             "heldFor = null",
             "release()",
@@ -230,8 +231,25 @@ class DashWindowIsWiredTest {
         wifi.has("if (stillLost() && !leftForTheWindow() && refileForSighting(hold)) requestNetwork()")
         wifi.between("private fun leftForTheWindow(): Boolean {", "\n    }").has(
             "reconnectJob?.isActive != true && callbackRegistered && !requestAnswered",
-            "requestOut && (pin.outScans || windowWaits() || (!pin.outSilent && windowMayBeUp()))",
+            // On a phone whose joins are not heard an open window is never known to be tapped, so it always waits for the rider.
+            "requestOut && (pin.outScans || windowWaits() || (!joinsHeard() && windowOpened()) || (!pin.outSilent && windowMayBeUp()))",
             "return byTheWindow && !turn.outdated(askFacts(), byName = pendingPrefix)",
+        )
+    }
+
+    @Test
+    fun `a request that ends, or is let go, with the phone joining the dash under it notes the tap, before anything else is made of it`() {
+        wifi.between("private fun noteTap() {", "\n    }").has(
+            "JoinTries.shared.totalStarted() != joinsAtRequest", "pin.noteTap(joins.probe.joiningAt(SystemClock.elapsedRealtime()))",
+        )
+        wifi.between("override fun onUnavailable() {", "override fun onLosing(").inOrder("if (!wantConnected) return", "noteTap()", "noteWindowEnd(tookMs)")
+        File("${main}dash/AssociationProbe.kt").readText().has("flight.look(state, ofTheDash, nowMs, info.bssid)")
+    }
+
+    @Test
+    fun `an end that Android tells late says nothing of the request made since`() {
+        wifi.between("override fun onUnavailable() {", "if (!wantConnected) return").inOrder(
+            "synchronized(requestLock) {", "if (networkCallback !== this) return", "callbackRegistered = false",
         )
     }
 
