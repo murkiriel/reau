@@ -166,6 +166,46 @@ class DashWifiManagerOnAPhoneTest {
     }
 
     @Test
+    fun `with no Wi-Fi list only the first unlocking of an absence gives the rider time to tap`() {
+        val phone = heldWithNoList()
+        phone.unlocks()
+        assertTrue(phone.manager.riderJustUnlocked())
+        phone.locks().pass(MINUTE)
+        phone.unlocks()
+        assertEquals("asked for at each of them all the same", 2, phone.asks.size)
+        phone.pass(MINUTE + 1)
+        assertFalse(phone.manager.riderJustUnlocked())
+        assertEquals("the projection is told to look now at the first alone", 1, phone.sightings)
+    }
+
+    @Test
+    fun `with no Wi-Fi list the first unlocking of another absence counts again`() {
+        val phone = heldWithNoList()
+        phone.unlocks()
+        phone.beginsToJoin()
+        phone.isJoined()
+        phone.pass(MINUTE)
+        assertEquals(WifiConnStatus.CONNECTED, phone.state.status)
+        assertFalse("he has nothing to tap", phone.manager.riderJustUnlocked())
+        phone.locks()
+        phone.loses()
+        phone.pass(MINUTE)
+        phone.unlocks()
+        assertTrue(phone.manager.riderJustUnlocked())
+    }
+
+    @Test
+    fun `with the dash in the list each unlocking gives the rider time to tap`() {
+        val phone = TestPhone(memory = unapproved())
+        phone.hadJoinedByItself()
+        repeat(2) {
+            phone.locks().pass(15 * MINUTE)
+            phone.unlocks()
+        }
+        assertEquals(2, phone.sightings)
+    }
+
+    @Test
     fun `the phone's Wi-Fi switched off just after the unlocking ends the wait at once, and the dash is asked for as it is on again`() {
         val phone = heldWithNoList()
         phone.start()

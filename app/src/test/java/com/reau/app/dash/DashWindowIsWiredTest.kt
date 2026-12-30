@@ -134,9 +134,11 @@ class DashWindowIsWiredTest {
     @Test
     fun `the rider who unlocks the phone to a window held for that is given the time to tap, and the projection's pause ends`() {
         wifi.between("private fun windowHold()", "private fun forgetRefusals").inOrder(
-            "turn.hold(facts,", "if (heldFor == WindowHold.LOCKED && facts.tappable) riderUnlocked()",
+            "turn.hold(facts,", "if (heldFor == WindowHold.LOCKED && facts.tappable) riderUnlocked(seen = facts.present == true)",
         )
-        wifi.between("private fun riderUnlocked() {", "\n    }").has("heldFor = null", "unlockedAt = SystemClock.elapsedRealtime()", "DashSighting.sighted()")
+        wifi.between("private fun riderUnlocked(seen: Boolean) {", "\n    }").inOrder(
+            "heldFor = null", "if (!seen && unlockedAt != 0L) return", "unlockedAt = SystemClock.elapsedRealtime()", "DashSighting.sighted()",
+        )
         wifi.has(
             "fun riderJustUnlocked(): Boolean = unlockedAt != 0L && SystemClock.elapsedRealtime() - unlockedAt < DashJoin.FIRST_APPROVAL_TIMEOUT_MS",
             "fun worthWaiting(): Boolean = (heldAtFirst && !everConnected && networkCallback != null) || riderJustUnlocked()",
@@ -302,7 +304,7 @@ class DashWindowIsWiredTest {
         wifi.between("override fun onAvailable(network: Network) {", "clearStuck()").inOrder("DashWindowLines.joined", "tellTheDashIsUp(asked = true)")
         wifi.between("private fun useAlreadyConnectedNetwork()", "clearStuck()").has("tellTheDashIsUp(asked = false)")
         wifi.between("private fun tellTheDashIsUp(asked: Boolean) {", "private fun verifyJoinedLater").has(
-            "pin.connected(asked,", "gate.up()", "heldFor = null", "windowUp.tell(false)", "dashAway.tell(null)",
+            "pin.connected(asked,", "gate.up()", "heldFor = null", "unlockedAt = 0L", "windowUp.tell(false)", "dashAway.tell(null)",
         )
         wifi.between("private fun release() {", "// ── Android <12").inOrder("if (network != null) pin.lost(", "network = null")
         wifi.between("private fun linkLost(lost: Network) {", "watchAfterLoss()").inOrder("pin.lost(", "requestWaitMs = RECONNECT_TIMEOUT", "network = null")

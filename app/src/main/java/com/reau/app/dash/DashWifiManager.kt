@@ -183,7 +183,7 @@ class DashWifiManager(
     @Volatile private var requestTappable = false
     // A first connection waited for the rider to unlock the phone: from there on it is one that the projection joins, as a reconnection ([reconnectUnderWay]).
     @Volatile private var heldAtFirst = false
-    // When the rider last unlocked the phone with a window held for that; 0: he has not ([riderJustUnlocked]).
+    // When the rider unlocked the phone with a window held for that; 0: he has not in this absence of the dash ([riderUnlocked]).
     @Volatile private var unlockedAt = 0L
     // When the last pause between two requests began; before the first of them, the loss or the rider's start ([lookInThePause]).
     @Volatile private var pausedAt = 0L
@@ -438,14 +438,18 @@ class DashWifiManager(
         val facts = askFacts()
         dashAway.tell(maskSsid(pendingSsid).takeIf { facts.present == false && joinedOnce })
         val why = turn.hold(facts, byName = pendingPrefix || firstApprovalDue(), reconnection = everConnected, joining = joiningByItself())
-        if (heldFor == WindowHold.LOCKED && facts.tappable) riderUnlocked()
+        if (heldFor == WindowHold.LOCKED && facts.tappable) riderUnlocked(seen = facts.present == true)
         if (facts.present == false && gate.awayMs() >= DashStuck.GONE_AFTER_MS) forgetRefusals()
         return why
     }
 
-    /** The rider is there at last, and his window is on its way: the projection, if it is in the pause before its next look, takes that look now. */
-    private fun riderUnlocked() {
+    /**
+     * The rider is there at last, and his window is on its way: the projection, if it is in the pause before its next look, takes that look now. With the dash not [seen]
+     * only the first unlocking of its absence counts: he may be far from the bike by the next ones, and each would put off the projection's stopping by itself.
+     */
+    private fun riderUnlocked(seen: Boolean) {
         heldFor = null
+        if (!seen && unlockedAt != 0L) return
         unlockedAt = SystemClock.elapsedRealtime()
         DashSighting.sighted()
     }
@@ -679,6 +683,7 @@ class DashWifiManager(
         if (windowRules) pin.connected(asked, SystemClock.elapsedRealtime() * MICROS_PER_MILLI) { scan.accessPoints(pendingSsid) }
         gate.up()
         heldFor = null
+        unlockedAt = 0L
         windowUp.tell(false)
         dashAway.tell(null)
     }

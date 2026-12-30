@@ -23497,9 +23497,9 @@ MUTATIONS += [
     ('wifi060: primeira ligação travada: com o Wi-Fi desligado segue em curso', MAIN + "dash/DashWifiManager.kt",
      '        everConnected = false\n        heldAtFirst = false\n', '        everConnected = false\n', _W060B),
     ('wifi060: quem destravou: a projeção segue na pausa', MAIN + "dash/DashWifiManager.kt",
-     '        if (heldFor == WindowHold.LOCKED && facts.tappable) riderUnlocked()\n', '', _W060B),
+     '        if (heldFor == WindowHold.LOCKED && facts.tappable) riderUnlocked(seen = facts.present == true)\n', '', _W060B),
     ('wifi060: quem destravou: cada olhada recomeça o tempo do toque', MAIN + "dash/DashWifiManager.kt",
-     '        heldFor = null\n        unlockedAt', '        unlockedAt', _W060B),
+     '        heldFor = null\n        if (!seen', '        if (!seen', _W060B),
     ('wifi060: quem destravou: a projeção para com o dedo na janela', MAIN + "service/LiveSides.kt",
      'worthWaiting = { wifi.worthWaiting() }, ', '', _W060M),
     ('wifi060: quem destravou: um pedido qualquer prende a projeção para sempre', MAIN + "dash/DashWifiManager.kt",
@@ -24241,6 +24241,12 @@ MUTATIONS += [
 MUTATIONS += [
     ('wifi060: quem destravou: o Wi-Fi desligado logo depois deixa a projeção esperando', MAIN + "dash/DashWifiManager.kt",
      'if (!everConnected || riderJustUnlocked()) endUnasked()', 'if (!everConnected) endUnasked()', _W060B),
+    ('wifi060: quem destravou sem lista: cada desbloqueio adia a parada', MAIN + "dash/DashWifiManager.kt",
+     '        if (!seen && unlockedAt != 0L) return\n', '', _W060B),
+    ('wifi060: quem destravou sem lista: a ausência seguinte não conta', MAIN + "dash/DashWifiManager.kt",
+     '        unlockedAt = 0L\n', '', _W060B),
+    ('wifi060: quem destravou: com o painel na lista só o primeiro conta', MAIN + "dash/DashWifiManager.kt",
+     'if (!seen && unlockedAt != 0L) return', 'if (unlockedAt != 0L) return', _W060B),
 ]
 
 
