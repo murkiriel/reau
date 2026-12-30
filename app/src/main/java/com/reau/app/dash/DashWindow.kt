@@ -59,9 +59,6 @@ internal object DashWindow {
     /** How long a request waits in hand with the dash there and only the rider's tap missing, on a phone whose joins are heard. */
     const val TAP_WAIT_MS = 600_000
 
-    /** How long the dash may be away under a window that waits for the tap before its request is let go: while that is out, Android looks for the dash every 10 s. */
-    const val DESERTED_AFTER_MS = 60_000L
-
     /** The same once a window was left behind ([WindowGate.unanswered]): this one may be hidden by Android's word, which goes at a moment nobody tells. */
     const val SWALLOWED_WAIT_MS = 60_000
 
@@ -70,6 +67,9 @@ internal object DashWindow {
      * up, which has one, and the next request opens a new window. A join that needs no tap fits in it.
      */
     const val FLUSH_WAIT_MS = 10_000
+
+    /** How long the dash may be away under a window that waits for the tap before its request is let go: while that is out, Android looks for the dash every 10 s. */
+    const val DESERTED_AFTER_MS = 60_000L
 
     /**
      * How long REau is back in front before the window of the request out is taken as gone. By then a tap on Cancel has ended the request, and one on Connect may have
