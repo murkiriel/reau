@@ -23692,7 +23692,6 @@ MUTATIONS += [
     ('estacionei: a chave desligada no meio da viagem deixa o ponto', MAIN + "trips/TripRecorder.kt", 'if (phone.facts().wanted) keepSpot() else dropSpot()', 'keepSpot()', ['TripParkedTest']),
     ('estacionei: sem GPS com o painel o ponto velho fica', MAIN + "trips/TripRecorder.kt", 'if (hindrance != null && panel == TripPanel.HERE) dropSpot()', 'if (false) dropSpot()', ['TripParkedTest']),
     ('estacionei: o apagado volta a ser gravado', MAIN + "trips/TripRecorder.kt", 'if (panel == TripPanel.HERE && !spotErased) spot = fix', 'if (panel == TripPanel.HERE) spot = fix', ['TripParkedTest']),
-    ('estacionei: o apagado nunca mais deixa gravar', MAIN + "trips/TripRecorder.kt", 'if (panel == TripPanel.HERE && was != TripPanel.HERE) spotErased = false\n', '\n', ['TripParkedTest']),
     ('estacionei: a hora segue o relógio do celular', MAIN + "trips/TripRecorder.kt", 'val atMs = fix.atMs + (writer.zeroMs ?: (phone.wallMs() - phone.sinceStartMs()))', 'val atMs = fix.atMs + phone.wallMs() - phone.sinceStartMs()', ['TripParkedTest']),
     ('estacionei: a página não ouve que o ponto foi gravado', MAIN + "trips/TripRecorder.kt", 'if (panel != TripPanel.HERE) status.update', 'if (false) status.update', ['TripParkedTest']),
     ('estacionei: a tela oferece sem olhar a regra', MAIN + "ui/TripsScreen.kt", '.copy(parked = TripParked.toShow(parked, settings.tripHistory, withPanel, kept?.first))', '.copy(parked = parked)', ['TripsScreenIsWiredTest']),

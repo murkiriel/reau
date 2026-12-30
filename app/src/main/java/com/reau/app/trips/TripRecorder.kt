@@ -81,7 +81,7 @@ internal class TripRecorder(
     /** The last good reading with the dash or the Pod connected that is still to be written ([TripParked]). */
     private var spot: TripFix? = null
 
-    /** The rider erased the trip under way: nothing of where the bike is is kept until another begins, or the panel connects again. */
+    /** The rider erased the trip under way: nothing of where the bike is is kept until another begins. */
     private var spotErased = false
 
     /**
@@ -107,9 +107,7 @@ internal class TripRecorder(
             panelSeen = true
             signMs = now
         }
-        val was = panel
         panel = TripPanel.of(facts, panelSeen)
-        if (panel == TripPanel.HERE && was != TripPanel.HERE) spotErased = false
         if (panel != TripPanel.HERE) keepSpot()
         podOnClock = facts.podOnClock
         heed(now)

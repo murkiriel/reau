@@ -93,8 +93,9 @@ class TripParkedTest {
         assertEquals("not at each reading", before, kept()!!.place)
         rig.stand(10)
         assertEquals("at once when it stops", place(rig.reading()), kept()!!.place)
-        rig.ride(20)
+        rig.ride(15)
         val going = place(rig.reading())
+        assertNotEquals(going, kept()!!.place)
         rig.turnOff()
         assertEquals("at Desligar, with the panel still there", going, kept()!!.place)
     }
