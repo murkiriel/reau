@@ -770,10 +770,24 @@ class DashWifiManager(
                 windowUp.tell(waits)
                 // Android may have ended it meanwhile, on its own thread, after that end said there is no window.
                 if (waits && !out()) windowUp.tell(false)
+                lookUnderTheWindow()
                 delay(DashWindow.NOTICE_AFTER_MS)
             }
         }
     }
+
+    /**
+     * The window of the request out was tapped for a dash that had just gone: the rider is there, no join has begun and Android looks for it no more. It tries that address
+     * for two minutes; REau looks meanwhile, to ask for the dash where it is by then ([WindowTurn.outdated]).
+     */
+    private fun lookUnderTheWindow() {
+        if (!windowIsUp() || !screenUsable()) return
+        val old = SystemClock.elapsedRealtime() - requestBegunAt > DashWindow.SCANS_STOP_MS
+        if (old && !androidLooks()) scan.askForScan(DashWindow.scanEveryMs(awayMs = 0L))
+    }
+
+    /** Android has looked for the dash by itself of late, as it does under a window that waits for the tap ([DashWindow.SCANS_STOP_MS]). */
+    private fun androidLooks(): Boolean = scan.cameByItself(SystemClock.elapsedRealtime() - DashWindow.SCANS_STOP_MS)
 
     /** A request is out under Android's window, with nobody's answer yet ([windowWaits]). */
     private fun windowIsUp(): Boolean = callbackRegistered && !requestAnswered && windowWaits()
@@ -1035,13 +1049,14 @@ class DashWifiManager(
     }
 
     /**
-     * Whether the rider tapped Connect in the window of the request that is over; null when nothing says, on a phone whose joins are not heard. A join under it was
-     * that tap, and so was one that Android [gaveUp]: with the phone locked nobody was there to close the window, and nothing else ends such a request early.
+     * Whether the rider tapped Connect in the window of the request that is over; null when nothing says: on a phone whose joins are not heard, or with Android looking for
+     * the dash no more, as after a tap for one that has gone, which begins no join. A join under it was that tap, and so was one that Android [gaveUp]: with the phone
+     * locked nobody was there to close the window, and nothing else ends such a request early.
      */
     private fun tapped(gaveUp: Boolean): Boolean? = when {
         pin.outScans && pin.approved(pin.out) -> false // Android 10 closes that one with nobody's help
         gaveUp || (JoinTries.shared.totalStarted() != joinsAtRequest && !joins.probe.onAnotherWifi(pendingSsid, pendingPrefix)) -> true
-        else -> if (joinsHeard()) false else null
+        else -> if (joinsHeard() && androidLooks()) false else null
     }
 
     /** Android ended the request out before its time, with the radio on, and its address is not one that is joined with no window. */

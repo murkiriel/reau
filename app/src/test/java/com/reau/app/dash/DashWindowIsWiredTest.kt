@@ -138,6 +138,16 @@ class DashWindowIsWiredTest {
     }
 
     @Test
+    fun `under a window where Android looks for the dash no more REau does, with the rider there and not while a request is young`() {
+        wifi.has("private fun androidLooks(): Boolean = scan.cameByItself(SystemClock.elapsedRealtime() - DashWindow.SCANS_STOP_MS)")
+        wifi.between("private fun lookUnderTheWindow() {", "\n    }").inOrder(
+            "if (!windowIsUp() || !screenUsable()) return",
+            "val old = SystemClock.elapsedRealtime() - requestBegunAt > DashWindow.SCANS_STOP_MS",
+            "if (old && !androidLooks()) scan.askForScan(DashWindow.scanEveryMs(awayMs = 0L))",
+        )
+    }
+
+    @Test
     fun `a held first connection ends, and a held reconnection stays under way and asks as soon as nothing holds it`() {
         wifi.between("private fun waitForTheDash", "private fun endNotAsked").has(
             "error  = if (everConnected) context.getString(com.reau.app.R.string.dash_err_wifi_lost) else null",
@@ -185,7 +195,7 @@ class DashWindowIsWiredTest {
             "val out = { callbackRegistered && !requestAnswered }",
             "val waits = out() && windowWaits()",
             "windowUp.tell(waits)",
-            "if (waits && !out()) windowUp.tell(false)",
+            "if (waits && !out()) windowUp.tell(false)", "lookUnderTheWindow()", "delay(DashWindow.NOTICE_AFTER_MS)",
         )
         wifi.between("override fun onUnavailable() {", "noteWindowEnd(tookMs)").has("callbackRegistered = false")
     }
@@ -266,7 +276,8 @@ class DashWindowIsWiredTest {
         wifi.between("private fun tapped(gaveUp: Boolean): Boolean? = when {", "\n    }").inOrder(
             "pin.outScans && pin.approved(pin.out) -> false",
             "gaveUp || (JoinTries.shared.totalStarted() != joinsAtRequest && !joins.probe.onAnotherWifi(pendingSsid, pendingPrefix)) -> true",
-            "else -> if (joinsHeard()) false else null",
+            // Android looks for the dash every 10 s until the tap, and one for a dash that has gone begins no join.
+            "else -> if (joinsHeard() && androidLooks()) false else null",
         )
         wifi.between("private fun endedEarly(): Boolean =", "private fun windowEnd(").has(
             "DashWindow.cutShort(MonotonicClock.nowMs() - requestStartMs, requestWaitMs) && wifi.isWifiEnabled && !pin.approved(pin.out)",

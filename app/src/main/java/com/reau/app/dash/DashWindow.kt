@@ -80,6 +80,12 @@ internal object DashWindow {
     /** The same for a request that scans before it joins by itself ([AccessPointPin.outScans]): its window closes with nobody's help, if it is to. */
     const val NOTICE_AFTER_SCAN_MS = 9_000L
 
+    /**
+     * Under a window that waits for the tap Android looks for the dash every 10 s, for the few seconds of a scan, and stops at the tap or with the screen off. With no
+     * scan of its own for this long nothing says any longer that nobody tapped it.
+     */
+    const val SCANS_STOP_MS = 25_000L
+
     /** A join begun this soon into a request that named the address was nobody's tap: the window was skipped. */
     const val SKIPPED_WITHIN_MS = 3_000L
 

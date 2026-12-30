@@ -73,13 +73,14 @@ class AssociationHoldIsWiredTest {
         assertEquals("a request, a window left for the rider, a loss", 3, Regex("""joins\.tick\(\)""").findAll(wifi).count())
         assertTrue(linkUp.contains("const val SIGHTING_POLL_MS = com.reau.app.dash.DashJoin.WATCH_PERIOD_MS"))
         for ((name, text) in mapOf("DashWifiManager" to wifi, "DashScan" to scan, "AssociationProbe" to probe, "DashLinkUp" to linkUp)) {
-            // Android 10 to 12 between two requests (DashWindow): DashScan.askForScan, spaced, is the one place.
+            // Android 10 to 12 between two requests, or under a window that was tapped in vain (DashWindow): DashScan.askForScan, spaced, is the one place.
             val asks = Regex("""\.startScan\s*\(""").findAll(text).count()
             assertEquals("$name asks for a scan", if (name == "DashScan") 1 else 0, asks)
         }
         assertEquals(
-            "for a request held back, in the pause after one that looked for one address, and before a first connection with no dash in the list",
-            3, Regex("""scan\.askForScan\(""").findAll(wifi).count(),
+            "for a request held back, in the pause after one that looked for one address, before a first connection with no dash in the list, " +
+                "and under a window where Android looks no more",
+            4, Regex("""scan\.askForScan\(""").findAll(wifi).count(),
         )
     }
 }

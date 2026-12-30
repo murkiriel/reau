@@ -31,8 +31,8 @@ private data class DashFound(val name: String?, val fresh: Boolean)
  * manager's own), while [dashSearches] is one for the whole process.
  *
  * The list is read from the system in six places on purpose: [search] and [read] note the reading in [ScanHistory.trail], [verdict],
- * [newestSightingUs], [dashBssids] and [accessPoints] do not. A scan is asked for in one case only ([askForScan]): Android 10 to 12 between two
- * requests for a dash that is not there ([DashWindow]), since [android.net.wifi.WifiManager.startScan] is limited by Android and costs battery.
+ * [newestSightingUs], [dashBssids] and [accessPoints] do not. A scan is asked for in one place only ([askForScan]), on Android 10 to 12: between two
+ * requests for a dash that is not there, or under a window where Android looks for it no more ([DashWindow]), since [android.net.wifi.WifiManager.startScan] is limited by Android and costs battery.
  */
 @Suppress("TooManyFunctions") // one reading of Android's Wi-Fi list for each question asked of it
 internal class DashScan(

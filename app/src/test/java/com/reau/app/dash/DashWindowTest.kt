@@ -675,6 +675,12 @@ class DashWindowTest {
     }
 
     @Test
+    fun `Android's scans count as stopped after more than the 10 s between two of them and the longest one, and not much more`() {
+        assertTrue(DashWindow.SCANS_STOP_MS > 10_000 + DashWindow.SCAN_WAIT_MS)
+        assertTrue("two minutes are what Android tries an address for", DashWindow.SCANS_STOP_MS < 30_000)
+    }
+
+    @Test
     fun `an address of its own is an IPv4 that the phone did not make up`() {
         fun has(vararg a: String) = DashWindow.hasLocalAddress(a.map { InetAddress.getByName(it) })
         assertTrue(has("fe80::1", "192.168.1.20"))

@@ -23171,7 +23171,7 @@ MUTATIONS += [
     ('wifi060: janela sem botão: a volta do celular a outra rede vale como toque', MAIN + "dash/DashWifiManager.kt",
      'joinsAtRequest && !joins.probe.onAnotherWifi(pendingSsid, pendingPrefix)) -> true', 'joinsAtRequest) -> true', _W060M),
     ('wifi060: janela sem botão: sem ouvir as entradas ninguém tocou', MAIN + "dash/DashWifiManager.kt",
-     '        else -> if (joinsHeard()) false else null\n', '        else -> false\n', _W060M),
+     '        else -> if (joinsHeard() && androidLooks()) false else null\n', '        else -> false\n', _W060M),
     ('wifi060: janela sem botão: a do pedido que trouxe a rede não é julgada', MAIN + "dash/DashWifiManager.kt",
      '            windowOver()\n            tellTheDashIsUp(asked = true)\n', '            tellTheDashIsUp(asked = true)\n', _W060M),
     ('wifi060: janela sem botão: a do pedido que acabou não é julgada', MAIN + "dash/DashWifiManager.kt",
@@ -23416,6 +23416,26 @@ MUTATIONS += [
      'it != null && address != null && it != address }', 'it != null && address != null }', _W060R),
     ('wifi060: janela de outro endereço: o pedido só pelo nome conta como outro endereço', MAIN + "dash/AccessPointPin.kt",
      'out.let { it != null && address != null && it != address }', 'out.let { address != null && it != address }', _W060R),
+]
+
+# 30/12/2026: a tap on Connect for a dash that had just gone: Android tries that address for two minutes and looks no more, and nobody saw the dash at another.
+MUTATIONS += [
+    ('wifi060: toque em quem sumiu: ninguém olha o ar', MAIN + "dash/DashWifiManager.kt",
+     '                lookUnderTheWindow()\n', '', _W060M),
+    ('wifi060: toque em quem sumiu: olha com o celular travado', MAIN + "dash/DashWifiManager.kt",
+     'if (!windowIsUp() || !screenUsable()) return', 'if (!windowIsUp()) return', _W060M),
+    ('wifi060: toque em quem sumiu: olha com a entrada do piloto em curso', MAIN + "dash/DashWifiManager.kt",
+     'if (!windowIsUp() || !screenUsable()) return', 'if (!screenUsable()) return', _W060M),
+    ('wifi060: toque em quem sumiu: olha com o pedido novo, por cima da varredura do Android', MAIN + "dash/DashWifiManager.kt",
+     'if (old && !androidLooks()) scan', 'if (!androidLooks()) scan', _W060M),
+    ('wifi060: toque em quem sumiu: olha junto com o Android', MAIN + "dash/DashWifiManager.kt",
+     'if (old && !androidLooks()) scan', 'if (old) scan', _W060M),
+    ('wifi060: toque em quem sumiu: conta como não dado', MAIN + "dash/DashWifiManager.kt",
+     'if (joinsHeard() && androidLooks()) false else null', 'if (joinsHeard()) false else null', _W060M),
+    ('wifi060: toque em quem sumiu: a pausa entre as varreduras do Android conta como toque', MAIN + "dash/DashWindow.kt",
+     'const val SCANS_STOP_MS = 25_000L', 'const val SCANS_STOP_MS = 15_000L', _W060R),
+    ('wifi060: toque em quem sumiu: o REau só olha quando o Android já desistiu', MAIN + "dash/DashWindow.kt",
+     'const val SCANS_STOP_MS = 25_000L', 'const val SCANS_STOP_MS = 120_000L', _W060R),
 ]
 
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.
