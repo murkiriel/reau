@@ -1045,6 +1045,7 @@
     <string name="trips_copy">Kopie speichern oder wiederherstellen</string>
     <string name="trips_copy_sub">Alle Fahrten in einer Datei, für ein neues Handy oder wenn du REau neu installierst</string>
     <string name="trips_copy_text">Die Datei enthält alle Fahrten vollständig, mit Start, Ende, Zeiten, Namen und Notizen. Wer sie öffnet, sieht, wo du wohnst und wo du fährst: Bewahre sie nur an einem Ort auf, dem du vertraust.</string>
+    <string name="trips_copy_left">Die Kopie der Fahrten wurde nicht gespeichert: Die Seite wurde verlassen, bevor sie fertig war.</string>
     <string name="trips_back_text">Zum Wiederherstellen wähle eine Datei, die du hier gespeichert hast. Ihre Fahrten kommen dazu, und die auf diesem Handy bleiben, wie sie sind.</string>
     <string name="trips_back">Wiederherstellen</string>
     <plurals name="trips_back_done">

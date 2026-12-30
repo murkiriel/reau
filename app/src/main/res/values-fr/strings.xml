@@ -1051,6 +1051,7 @@
     <string name="trips_copy">Enregistrer une copie ou restaurer</string>
     <string name="trips_copy_sub">Tous les trajets dans un fichier, pour changer de téléphone ou réinstaller REau</string>
     <string name="trips_copy_text">Le fichier contient tous les trajets en entier, avec le départ, l\'arrivée, les horaires, les noms et les notes. Qui l\'ouvre peut voir où vous habitez et où vous allez : gardez-le seulement dans un endroit de confiance.</string>
+    <string name="trips_copy_left">La copie des trajets n\'a pas été enregistrée : la page a été quittée avant qu\'elle soit prête.</string>
     <string name="trips_back_text">Pour restaurer, choisissez un fichier déjà enregistré ici. Ses trajets sont ajoutés, et ceux qui sont déjà sur ce téléphone restent tels quels.</string>
     <string name="trips_back">Restaurer</string>
     <plurals name="trips_back_done">

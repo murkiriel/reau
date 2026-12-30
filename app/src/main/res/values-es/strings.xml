@@ -1069,6 +1069,7 @@
     <string name="trips_copy">Guardar una copia o restaurar</string>
     <string name="trips_copy_sub">Todos los trayectos en un archivo, para cuando cambies de teléfono o reinstales REau</string>
     <string name="trips_copy_text">El archivo tiene todos los trayectos completos, con el inicio, el final, las horas, los nombres y las notas. Quien lo abra puede ver dónde vives y por dónde vas: guárdalo solo donde confíes.</string>
+    <string name="trips_copy_left">La copia de los trayectos no se guardó: se salió de la página antes de que estuviera lista.</string>
     <string name="trips_back_text">Para restaurar, elige un archivo guardado aquí antes. Sus trayectos se añaden, y los que ya están en este teléfono se quedan como están.</string>
     <string name="trips_back">Restaurar</string>
     <plurals name="trips_back_done">

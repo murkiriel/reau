@@ -1039,6 +1039,7 @@
     <string name="trips_copy">Simpan salinan atau pulihkan</string>
     <string name="trips_copy_sub">Semua perjalanan dalam satu file, untuk saat Anda ganti ponsel atau memasang ulang REau</string>
     <string name="trips_copy_text">File ini berisi semua perjalanan secara utuh, dengan awal, akhir, waktu, nama, dan catatannya. Siapa pun yang membukanya bisa melihat di mana Anda tinggal dan ke mana Anda pergi: simpan hanya di tempat yang Anda percayai.</string>
+    <string name="trips_copy_left">Salinan perjalanan tidak tersimpan: halaman ditutup sebelum salinannya siap.</string>
     <string name="trips_back_text">Untuk memulihkan, pilih file yang pernah disimpan dari sini. Perjalanannya ditambahkan, dan yang sudah ada di ponsel ini tetap seperti semula.</string>
     <string name="trips_back">Pulihkan</string>
     <plurals name="trips_back_done">

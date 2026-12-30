@@ -1039,6 +1039,7 @@
     <string name="trips_copy">사본 저장 또는 복원</string>
     <string name="trips_copy_sub">모든 주행을 파일 하나에 담아 휴대전화를 바꾸거나 REau를 다시 설치할 때 사용합니다</string>
     <string name="trips_copy_text">파일에는 모든 주행이 시작과 끝, 시간, 이름, 메모까지 그대로 들어 있습니다. 파일을 여는 사람은 사는 곳과 다니는 곳을 알 수 있으니, 믿을 수 있는 곳에만 보관하세요.</string>
+    <string name="trips_copy_left">주행 사본이 저장되지 않았습니다. 사본이 준비되기 전에 페이지를 벗어났습니다.</string>
     <string name="trips_back_text">복원하려면 전에 여기서 저장한 파일을 고르세요. 파일의 주행이 추가되고, 이 휴대전화에 이미 있는 주행은 그대로 유지됩니다.</string>
     <string name="trips_back">복원</string>
     <plurals name="trips_back_done">

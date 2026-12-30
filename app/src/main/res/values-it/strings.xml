@@ -1051,6 +1051,7 @@
     <string name="trips_copy">Salva una copia o ripristina</string>
     <string name="trips_copy_sub">Tutti i tragitti in un file, per quando cambi telefono o reinstalli REau</string>
     <string name="trips_copy_text">Il file contiene tutti i tragitti per intero, con l\'inizio, la fine, gli orari, i nomi e le note. Chi lo apre può vedere dove abiti e dove vai: conservalo solo dove ti fidi.</string>
+    <string name="trips_copy_left">La copia dei tragitti non è stata salvata: la pagina è stata chiusa prima che fosse pronta.</string>
     <string name="trips_back_text">Per ripristinare, scegli un file salvato qui in precedenza. I suoi tragitti si aggiungono, e quelli già su questo telefono restano come sono.</string>
     <string name="trips_back">Ripristina</string>
     <plurals name="trips_back_done">
