@@ -720,7 +720,7 @@ internal class VideoLoop(
         encoder = fresh
         // The old encoder goes on the GL thread, after the new surface is attached and the old one let go (see clearOutput).
         compositor.swapOutputThen(checkNotNull(fresh.inputSurface), settings.frame, onFrameSubmitted = fresh::frameSubmitted, turn = turn) { old?.release() }
-        stats?.stream(settings.bitrateMode, wanted.keyframeSec, fixed = true)
+        stats?.stream(settings.bitrateMode, wanted.keyframeSec, fixed = true, turn = turn)
         log(
             "encoder rebuilt: ${wanted.fps} fps, keyframe ${wanted.keyframeSec}s (encoder asked " +
                 "${DashEncoder.iFrameIntervalText(wanted.encoderKeyframeSec, wanted.fps)}), ${wanted.bitrateBps / 1000} kbps",

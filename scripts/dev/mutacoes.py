@@ -13243,6 +13243,8 @@ MUTATIONS += [
      'context.getString(words)', 'words', ['TripsScreenIsWiredTest']),
     ('leva10: o laço velho que termina de ligar escreve o modo dele sobre o do novo', MAIN + "video/StatsOverlay.kt",
      '        if (!turns.takes(turn)) return\n        stream = Stream', '        stream = Stream', ['StatsFeedTest']),
+    ('leva10: o encoder refeito não diz de que laço é o modo que escreve', MAIN + "stream/VideoLoop.kt",
+     'wanted.keyframeSec, fixed = true, turn = turn)', 'wanted.keyframeSec, fixed = true)', ['VideoLoopReadsOfTheGovernorTest']),
     ('leva10: o painel falso não joga pacote fora', "scripts/painel_falso/rtp.py",
      'if self.percent and self._rng.random() * 100 < self.percent:', 'if False:', ["painel_falso/test_rtp.py"]),
     ('leva10: o painel falso conta a perda e entrega o pacote', "scripts/painel_falso/painel.py",
