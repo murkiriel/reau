@@ -27,11 +27,14 @@ class SoftwareH264Decoder(private val inEveryTest: Boolean = true) : ExternalRes
     override fun after() = CodecNames.testOnlyForget()
 
     companion object {
-        /** The name of the first software-only H.264 decoder; the test fails where there is none (every Android 10+ device has one). */
+        /**
+         * The name of the first H.264 decoder that is not the chip's, as the app looks for it; the test fails where there is none (every Android 10+ device
+         * has one). Not `isSoftwareOnly`: an old phone's list leaves it out for Android's own `OMX.google` decoder.
+         */
         fun softwareDecoderName(): String =
             checkNotNull(
                 MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos
-                    .firstOrNull { !it.isEncoder && it.isSoftwareOnly && it.supportedTypes.any { t -> t.equals("video/avc", ignoreCase = true) } }?.name,
+                    .firstOrNull { !it.isEncoder && !it.isHardwareAccelerated && it.supportedTypes.any { t -> t.equals("video/avc", ignoreCase = true) } }?.name,
             ) { "no software H.264 decoder on this device" }
     }
 }
