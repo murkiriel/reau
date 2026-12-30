@@ -135,7 +135,7 @@ class FakeDashPeer(
      *  real dash sends 09 06 55 as a pair 5 to 10 s into the stream and 09 04 only as the echo of the navigation latch (06 05). */
     @Volatile var autoAck = false
 
-    /** SystemClock.elapsedRealtime() of each access unit's last packet (RTP marker bit). */
+    /** SystemClock.elapsedRealtime() of each access unit's last packet (RTP marker bit); the small packet that closes a picture is not one. */
     val frameArrivals = CopyOnWriteArrayList<Long>()
 
     /** SystemClock.elapsedRealtime() of each keyframe (a unit with SPS or IDR): a new stream starts with one. */
@@ -154,6 +154,7 @@ class FakeDashPeer(
         video.onPacket(packet)
         if (packet.size < 14) return
         val payloadType = packet[12].toInt() and 0x1F
+        if (payloadType == NAL_DELIMITER && unit.isEmpty()) return // closes the picture before it (DashTrial.PICTURE_SOONER): no picture of its own
         if (payloadType == FU_A) {
             val start = packet[13].toInt() and 0x80 != 0
             if (start) {
@@ -180,6 +181,7 @@ class FakeDashPeer(
         const val FU_A = 28
         const val NAL_IDR = 5
         const val NAL_SPS = 7
+        const val NAL_DELIMITER = 9
         const val FIRST_UNITS_KEPT = 30
         const val OFFERS_AFTER_LOST_KEY = 3
         val START_CODE = byteArrayOf(0, 0, 0, 1)
