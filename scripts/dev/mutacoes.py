@@ -2598,11 +2598,15 @@ MUTATIONS = [
      'fun quietReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && quietReaction', 'fun quietReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = quietReaction', ['QuietReactionSettingTest']),
     ('REauSettings 04/12: a release guarda a reação nova ligada', MAIN + 'settings/REauSettings.kt',
      '            quietReaction = quietReactionInUse(debugBuild),\n', '', ['QuietReactionSettingTest']),
-    ('REauSettings 04/12: a reação nova nasce desligada no Dev', 'app/src/main/java/com/reau/app/settings/REauSettings.kt', '    val quietReaction: Boolean = Advanced.onByDefault(),', '    val quietReaction: Boolean = false,', ['QuietReactionSettingTest', 'AdvancedDefaultsTest']),
+    ('REauSettings 04/12: a reação nova nasce ligada no Dev', 'app/src/main/java/com/reau/app/settings/REauSettings.kt', '    val quietReaction: Boolean = false,', '    val quietReaction: Boolean = Advanced.onByDefault(),', ['QuietReactionSettingTest', 'SettingsInUseTest']),
     ('SettingsStore 04/12: a reação nova não é lida do arquivo', MAIN + 'settings/SettingsStore.kt',
      '            quietReaction = prefs.getBoolean(KEY_QUIET_REACTION, defaults.quietReaction),\n', '', ['QuietReactionSettingTest']),
     ('SettingsStore 04/12: a reação nova não é guardada', MAIN + 'settings/SettingsStore.kt',
      '            putBoolean(KEY_QUIET_REACTION, s.quietReaction)\n', '', ['QuietReactionSettingTest']),
+    ('SettingsStore 30/12: a reação volta a ler a chave antiga', MAIN + 'settings/SettingsStore.kt',
+     'KEY_QUIET_REACTION = "quiet_reaction_chosen"', 'KEY_QUIET_REACTION = "quiet_reaction"', ['QuietReactionSettingTest']),
+    ('SettingsStore 30/12: a chave antiga da reação fica no arquivo', MAIN + 'settings/SettingsStore.kt',
+     '            remove(OLD_KEY_QUIET_REACTION)\n', '', ['QuietReactionSettingTest']),
     ('SettingsInUse 04/12: a linha de ajustes do registro não diz a reação nova', MAIN + 'settings/SettingsInUse.kt',
      '"resumeAfterKill", "quietReaction", "tripperPod", "videoEncoder",', '"resumeAfterKill", "tripperPod", "videoEncoder",',
      ['QuietReactionSettingTest', 'SettingsInUseTest']),
@@ -4930,6 +4934,12 @@ MUTATIONS = [
      '"%02d.%02d.%02d"', '"%d.%d.%d"', ["FirmwareChangeTest"]),
     ("P31 Joy: a versão guardada da corrida anterior é ignorada", MAIN + "dash/DashReadings.kt",
      "FirmwareChange.line(before?.hex, hex)", "FirmwareChange.line(null, hex)", ["FirmwareChangeTest"]),
+    ("30/12: a versão do painel só vai ao registro na primeira vez", MAIN + "dash/DashReadings.kt",
+     " ?: if (firmwareSaid) null else FirmwareChange.line(null, hex)", "", ["FirmwareChangeTest"]),
+    ("30/12: a versão do painel é escrita a cada resposta", MAIN + "dash/DashReadings.kt",
+     "if (firmware != null) firmwareSaid = true", "if (firmware != null) firmwareSaid = false", ["FirmwareChangeTest"]),
+    ("30/12: a sessão seguinte não escreve a versão do painel", MAIN + "dash/DashReadings.kt",
+     "            firmwareSaid = false\n", "", ["FirmwareChangeTest"]),
     ("P31 Joy: o firmware é procurado no código errado", MAIN + "dash/DashReadings.kt",
      'private const val FIRMWARE_KEY = "0B02"', 'private const val FIRMWARE_KEY = "0B03"', ["FirmwareChangeTest"]),
     ("P31 Joy: a linha do firmware não vai para o registro", MAIN + "dash/DashReadings.kt",
@@ -19025,8 +19035,8 @@ MUTATIONS += [
     (_AV + "padrão: a loja lê os padrões do build do app e não o escolhido", _STORE,
      "        val defaults = REauSettings.defaultsOf(debugBuild)\n        return REauSettings(", "        val defaults = REauSettings.defaultsOf(true)\n        return REauSettings(", _STORE_SIM),
     (_AV + "padrão: defaultsOf liga só a identidade", _REAU,
-     "REauSettings(\n                resumeAfterKill = on, quietReaction = on, googleHeadUnit = on,",
-     "REauSettings(\n                resumeAfterKill = false, quietReaction = false, googleHeadUnit = on,", _STORE_SIM),
+     "REauSettings(\n                resumeAfterKill = on, googleHeadUnit = on,",
+     "REauSettings(\n                resumeAfterKill = false, googleHeadUnit = on,", _STORE_SIM),
     (_AV + "escolha: quem já escolheu perde a escolha (a chave sempre lê o padrão)", _STORE,
      'googleHeadUnit = prefs.getBoolean(KEY_GOOGLE_HEAD_UNIT, defaults.googleHeadUnit),', 'googleHeadUnit = defaults.googleHeadUnit,',
      ['AdvancedDefaultsTest']),
@@ -19104,7 +19114,7 @@ MUTATIONS += [
 # Avançado, segunda leva (18/12/2026): o ajudante do golden, as constantes da identidade do REau, cada padrão de defaultsOf, o vídeo mais forte e o conter quadros grandes sem trava de build, e a identidade
 # congelada no fallback de vídeo do Pod. (A saída parada que a release não guarda ligada já tem a mutação "oculta: a release guarda a saída parada ligada" acima, e as outras duas ocultas também.)
 _PODSIDES = MAIN + "service/PodSides.kt"
-_DEFAULTS_LINE = "resumeAfterKill = on, quietReaction = on, googleHeadUnit = on,"
+_DEFAULTS_LINE = "resumeAfterKill = on, googleHeadUnit = on,"
 MUTATIONS += [
     (_AV + "golden: o ajudante ignora o parâmetro da identidade", "app/src/test/java/com/reau/app/aa/PanelModeGolden.kt",
      "aaNewProtocol = newer, googleHeadUnit = googleHeadUnit,", "aaNewProtocol = newer, googleHeadUnit = true,", ["REauIdentityTest", "PanelModeGoldenTest"]),
@@ -19120,8 +19130,6 @@ MUTATIONS += [
      "            displayName = maker\n", "            displayName = DHU_MAKE\n", ["REauIdentityTest"]),
     (_AV + "padrão: defaultsOf deixa de ligar o Retomar sozinho", _REAU,
      _DEFAULTS_LINE, _DEFAULTS_LINE.replace("resumeAfterKill = on", "resumeAfterKill = false"), _STORE_SIM),
-    (_AV + "padrão: defaultsOf deixa de ligar a reação ao painel mudo", _REAU,
-     _DEFAULTS_LINE, _DEFAULTS_LINE.replace("quietReaction = on", "quietReaction = false"), _STORE_SIM),
     (_AV + "padrão: defaultsOf deixa de ligar a identidade do Google", _REAU,
      _DEFAULTS_LINE, _DEFAULTS_LINE.replace("googleHeadUnit = on", "googleHeadUnit = false"), _STORE_SIM),
     (_AV + "Pod: o fallback de vídeo anuncia a identidade viva e não a da partida", _PODSIDES,

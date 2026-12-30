@@ -485,6 +485,7 @@ class SettingsStore(
             putInt(KEY_NO_DASH_STOP_MINUTES, s.noDashStopMinutes)
             putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
             putBoolean(KEY_QUIET_REACTION, s.quietReaction)
+            remove(OLD_KEY_QUIET_REACTION)
             DashTrial.entries.forEach { putBoolean(it.stored, it in s.dashTrials.on) }
             putString(Advanced.NO_TIME, s.noTimeTrial.key)
             putBoolean(KEY_TRIP_HISTORY, s.tripHistory)
@@ -698,7 +699,9 @@ class SettingsStore(
         private const val KEY_UPDATE_NOTICE = "update_notice"
         private const val KEY_TRIP_HISTORY = "trip_history"
         private const val KEY_RESUME_AFTER_KILL = "resume_after_kill"
-        private const val KEY_QUIET_REACTION = "quiet_reaction"
+        /** A new key since the reaction starts off (30/12/2026): the old one, "quiet_reaction", was written on with every save, so it does not tell a choice from the default. */
+        private const val KEY_QUIET_REACTION = "quiet_reaction_chosen"
+        private const val OLD_KEY_QUIET_REACTION = "quiet_reaction"
         /** "Vídeo mais forte", native since 26/12/2026 (512 and 256 kbps, with no switch): the switch from 25/12/2026, on by default; never read, and the next save removes it. */
         private const val OLD_KEY_STRONGER_VIDEO_ON = "stronger_video_default_on"
         /** The key of that switch before 25/12/2026; the same. */

@@ -149,10 +149,10 @@ data class REauSettings(
     /**
      * The reaction to a dash that goes quiet with its Wi-Fi joined (ride of 04/12/2026): the video is held from 2 s of silence (whole frames, the heartbeat and the state going on),
      * sent again with a small keyframe when the dash speaks, and the session redone only after 10 s of silence ([com.reau.app.dash.SilenceHold]). Read at each beat of the
-     * session, so a change counts at once. In the group "Avançado" ([Advanced]): on by default in the Dev build, hidden in a release (the owner's decisions of 04/12 and 18/12/2026), where what is used is
+     * session, so a change counts at once. In the group "Avançado" ([Advanced]): off by default (since 30/12/2026: a dash that comes back by itself within a minute waited longer with it), hidden in a release, where what is used is
      * [quietReactionInUse], off whatever is stored here, so a release keeps the old reaction (the session redone after 4 s, the video going on).
      */
-    val quietReaction: Boolean = Advanced.onByDefault(),
+    val quietReaction: Boolean = false,
     /**
      * "Apresentar-se como Desktop Head Unit do Google" (the owner's decision of 18/12/2026): what REau tells Android Auto it is. Off (the default of a release), REau announces itself as REau, as the 0.4.1 release did; on (the default of the
      * Dev build), as the head unit emulator that Google ships, "Google" "Desktop Head Unit" ([AaConfig.googleHeadUnit]), under a vehicle id of its own. In the group "Avançado" ([Advanced]), in every build, the rider's choice whatever
@@ -619,12 +619,12 @@ data class REauSettings(
 
     companion object {
         /**
-         * The settings a build starts with, as a missing key reads them: the three keys of the group "Avançado" that depend on the build ([Advanced.onByDefault])
-         * are all on in the Dev build and all off in a release; the rest is the same in both. `REauSettings()` is this for the build the code runs in.
+         * The settings a build starts with, as a missing key reads them: the two keys of the group "Avançado" that depend on the build ([Advanced.onByDefault])
+         * are both on in the Dev build and both off in a release; the rest is the same in both. `REauSettings()` is this for the build the code runs in.
          */
         fun defaultsOf(debugBuild: Boolean): REauSettings = Advanced.onByDefault(debugBuild).let { on ->
             REauSettings(
-                resumeAfterKill = on, quietReaction = on, googleHeadUnit = on,
+                resumeAfterKill = on, googleHeadUnit = on,
             )
         }
 

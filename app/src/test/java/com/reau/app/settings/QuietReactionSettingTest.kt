@@ -10,29 +10,31 @@ import org.junit.Test
 
 /**
  * The switch of the reaction to a dash that goes quiet with its Wi-Fi joined (the owner's decision of 04/12/2026): an experiment of the test build only, in the section "Experimental" in
- * red, on by default there to compare it with the old reaction on the rides; a release never has the row and never has the reaction (the session redone after 4 s, the video going on),
+ * red, off by default there since 30/12/2026, to compare it with the old reaction on the rides; a release never has the row and never has the reaction (the session redone after 4 s, the video going on),
  * whatever a phone has stored. What the reaction does is [com.reau.app.dash.SilenceHoldTest]'s.
  */
 class QuietReactionSettingTest {
     private val off = REauSettings(quietReaction = false)
+    private val on = REauSettings(quietReaction = true)
 
     @Test
-    fun `it is on by default in the test build, with nothing stored, and the rider's off is kept`() {
-        assertTrue(REauSettings().quietReaction)
-        assertTrue(SettingsStore(KeystoreBackedPrefsTest.FakePrefs()).load().quietReaction)
-        assertTrue(REauSettings().sanitized(debugBuild = true).quietReaction)
+    fun `it is off by default in the test build, with nothing stored, and the rider's on is kept`() {
+        assertFalse(REauSettings().quietReaction)
+        assertFalse(REauSettings.defaultsOf(debugBuild = true).quietReaction)
+        assertFalse(SettingsStore(KeystoreBackedPrefsTest.FakePrefs(), debugBuild = true).load().quietReaction)
+        assertTrue(on.sanitized(debugBuild = true).quietReaction)
         assertFalse(off.sanitized(debugBuild = true).quietReaction)
-        assertTrue(REauSettings().quietReactionInUse(debugBuild = true))
+        assertTrue(on.quietReactionInUse(debugBuild = true))
         assertFalse(off.quietReactionInUse(debugBuild = true))
     }
 
     @Test
     fun `a release never has the reaction, whatever is stored, and reads, logs and stores it off`() {
-        assertFalse("on by default, in use on a release: never", REauSettings().quietReactionInUse(debugBuild = false))
-        assertFalse(REauSettings(quietReaction = true).quietReactionInUse(debugBuild = false))
-        assertFalse(REauSettings().sanitized(debugBuild = false).quietReaction)
+        assertFalse(REauSettings().quietReactionInUse(debugBuild = false))
+        assertFalse(on.quietReactionInUse(debugBuild = false))
+        assertFalse(on.sanitized(debugBuild = false).quietReaction)
         assertFalse(off.sanitized(debugBuild = false).quietReactionInUse(debugBuild = false))
-        val stored = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putBoolean("quiet_reaction", true).apply() }
+        val stored = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putBoolean("quiet_reaction_chosen", true).apply() }
         assertTrue("a file a test build wrote says on", SettingsStore(stored).load().quietReaction)
         assertFalse("and a release does not use it", SettingsStore(stored).load().quietReactionInUse(debugBuild = false))
         assertTrue("the only source of the in-use answer is the build and the switch", File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
@@ -40,22 +42,25 @@ class QuietReactionSettingTest {
     }
 
     @Test
-    fun `the choice is stored under its own key, read back, and a file with the other settings only reads it on`() {
+    fun `the choice is stored under its own key, read back, and what the old key said counts no more`() {
         val prefs = KeystoreBackedPrefsTest.FakePrefs()
+        SettingsStore(prefs).save(on)
+        assertEquals(true, prefs.map["quiet_reaction_chosen"])
+        assertTrue(SettingsStore(prefs).load().quietReaction)
         SettingsStore(prefs).save(off)
-        assertEquals(false, prefs.map["quiet_reaction"])
+        assertEquals(false, prefs.map["quiet_reaction_chosen"])
         assertFalse(SettingsStore(prefs).load().quietReaction)
-        SettingsStore(prefs).save(REauSettings())
-        assertEquals(true, prefs.map["quiet_reaction"])
-        val older = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putInt("density", 200).putBoolean("resume_after_kill", false).apply() }
-        assertTrue(SettingsStore(older).load().quietReaction)
+        val older = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putInt("density", 200).putBoolean("quiet_reaction", true).apply() }
+        assertFalse("the old key was written on with every save", SettingsStore(older).load().quietReaction)
+        SettingsStore(older).save(SettingsStore(older).load())
+        assertFalse(older.map.containsKey("quiet_reaction"))
     }
 
     @Test
     fun `the ride log's settings line says it, and a change of it is told`() {
-        assertTrue("quietReaction=true" in SettingsInUse.line(REauSettings()))
+        assertTrue("quietReaction=true" in SettingsInUse.line(on))
         assertTrue("quietReaction=false" in SettingsInUse.line(off))
-        assertEquals(listOf("quietReaction: true -> false"), REauSettings().changesTo(off))
+        assertEquals(listOf("quietReaction: false -> true"), REauSettings().changesTo(on))
         assertTrue("quietReaction" in SettingsInUse.LOGGED)
     }
 

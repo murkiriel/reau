@@ -65,7 +65,7 @@ internal fun GoogleHeadUnit(s: REauSettings, change: (REauSettings) -> Unit) {
 }
 
 /**
- * The reaction to a dash that goes quiet with its Wi-Fi joined, on by default: the video held from 2 s and the session redone only after 10 s (see [REauSettings.quietReaction]).
+ * The reaction to a dash that goes quiet with its Wi-Fi joined, off by default: the video held from 2 s and the session redone only after 10 s (see [REauSettings.quietReaction]).
  * An experiment of the debug build only (04/12/2026), to compare on the rides: in the group "Avançado" ([AdvancedGroup]), in red; a release has neither the row nor the reaction
  * ([REauSettings.quietReactionInUse]).
  */

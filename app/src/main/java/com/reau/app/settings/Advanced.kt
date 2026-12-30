@@ -8,8 +8,8 @@ import com.reau.app.dash.DashTrial
  * The Dev build (`debugBuild`) shows these four and, after them, the trials of the dash ([DashTrial] and the arrival with no time): they start OFF in every build, the Dev one
  * too, unlike the other experiments, and a release has neither their rows nor any of them on ([REauSettings.sanitized]); the [DashTrial.standard] ones start ON and are in every build. The four are: the Google head unit identity, the kind of vehicle announced ("Moto" or "Carro", 25/12/2026),
  * "Retomar sozinho" and "Reação ao painel mudo". A release shows only two of them,
- * and the standard trials ([RELEASE_SHOWN]). The other three start ON in the Dev build and OFF in a
- * release ([onByDefault]). The last two are hidden in a release and always off ([REauSettings.resumeAfterKillInUse], [REauSettings.quietReactionInUse]),
+ * and the standard trials ([RELEASE_SHOWN]). The identity and "Retomar sozinho" start ON in the Dev build and OFF in a
+ * release ([onByDefault]); "Reação ao painel mudo" starts OFF in both. The last two are hidden in a release and always off ([REauSettings.resumeAfterKillInUse], [REauSettings.quietReactionInUse]),
  * whatever a file stored. Someone who already has a key stored keeps his choice: the default is only what a missing
  * key reads.
  */
@@ -40,7 +40,7 @@ object Advanced {
     fun shown(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): List<String> =
         if (debugBuild) ALL else RELEASE_SHOWN
 
-    /** Whether the three keys that depend on the build start on (all but [VEHICLE], a motorcycle in every build): in the Dev build; never in a release. */
+    /** Whether the two keys that depend on the build start on ([GOOGLE_HEAD_UNIT] and [RESUME_AFTER_KILL]): in the Dev build; never in a release. */
     fun onByDefault(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild
 }
 
