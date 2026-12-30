@@ -103,7 +103,9 @@ class DashWindowIsWiredTest {
 
     @Test
     fun `with no Wi-Fi list the rider is told to tap Connect in the first minutes of an absence alone`() {
-        wifi.has("private fun tapWaited(): Boolean = windowWaits() && worthTelling()")
+        wifi.has(
+            "private fun tapWaited(): Boolean = (windowWaits() || (heldAtFirst && !everConnected && joinsBegun() == 0L && windowOpened())) && worthTelling()",
+        )
         wifi.has("private fun worthTelling(): Boolean = !scan.read().isNullOrEmpty() || absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY")
     }
 

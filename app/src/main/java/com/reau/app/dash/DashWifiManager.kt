@@ -422,8 +422,11 @@ class DashWifiManager(
         return true
     }
 
-    /** The window waits for the rider's tap, and he is to be told. */
-    private fun tapWaited(): Boolean = windowWaits() && worthTelling()
+    /**
+     * The window waits for the rider's tap, and he is to be told. One who was told on the lock screen ([isHeld]) goes on being told until a join begins or the request is over,
+     * also on a phone whose joins have not been heard yet.
+     */
+    private fun tapWaited(): Boolean = (windowWaits() || (heldAtFirst && !everConnected && joinsBegun() == 0L && windowOpened())) && worthTelling()
 
     /**
      * Whether the rider is to be told to tap Connect. With no Wi-Fi list (the phone's location is off) nothing tells a dash that waits for him from one that was switched

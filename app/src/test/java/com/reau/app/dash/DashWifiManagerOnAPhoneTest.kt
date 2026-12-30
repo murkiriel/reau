@@ -293,6 +293,20 @@ class DashWifiManagerOnAPhoneTest {
     }
 
     @Test
+    fun `the rider told to tap Connect on the lock screen goes on being told under the window, on a phone that never joined a dash too`() {
+        val phone = TestPhone(memory = TestMemory.empty()).locks()
+        phone.connect()
+        phone.pass(MINUTE)
+        assertTrue(phone.toldToTap)
+        phone.unlocks()
+        phone.pass(MINUTE)
+        assertTrue("the window is still up", phone.toldToTap)
+        phone.beginsToJoin()
+        phone.pass(5 * SECOND)
+        assertFalse("he has tapped it", phone.toldToTap)
+    }
+
+    @Test
     fun `with no Wi-Fi list the rider is told of the window too in the first minutes alone`() {
         val phone = TestPhone(sdk = 29, memory = unapproved())
         phone.hadJoinedByItself()

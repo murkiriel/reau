@@ -23527,7 +23527,7 @@ MUTATIONS += [
     ('wifi060: aviso sem lista: fica enquanto o celular estiver travado', MAIN + "dash/DashWifiManager.kt",
      'windowUp.tell(why == WindowHold.LOCKED && worthTelling())', 'windowUp.tell(why == WindowHold.LOCKED)', _W060B),
     ('wifi060: aviso sem lista: fica enquanto a janela procura', MAIN + "dash/DashWifiManager.kt",
-     'private fun tapWaited(): Boolean = windowWaits() && worthTelling()', 'private fun tapWaited(): Boolean = windowWaits()', _W060B),
+     '&& windowOpened())) && worthTelling()', '&& windowOpened()))', _W060B),
     ('wifi060: aviso sem lista: some também nos primeiros minutos', MAIN + "dash/DashWifiManager.kt",
      '!scan.read().isNullOrEmpty() || absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY', '!scan.read().isNullOrEmpty()', _W060B),
     ('wifi060: aviso sem lista: com a lista também acaba nos primeiros minutos', MAIN + "dash/DashWifiManager.kt",
@@ -24247,6 +24247,10 @@ MUTATIONS += [
      '        unlockedAt = 0L\n', '', _W060B),
     ('wifi060: quem destravou: com o painel na lista só o primeiro conta', MAIN + "dash/DashWifiManager.kt",
      'if (!seen && unlockedAt != 0L) return', 'if (unlockedAt != 0L) return', _W060B),
+    ('wifi060: primeira aprovação travada: o aviso apaga com a janela aberta', MAIN + "dash/DashWifiManager.kt",
+     '(windowWaits() || (heldAtFirst && !everConnected && joinsBegun() == 0L && windowOpened()))', 'windowWaits()', _W060B),
+    ('wifi060: primeira aprovação travada: o aviso fica depois do toque', MAIN + "dash/DashWifiManager.kt",
+     '!everConnected && joinsBegun() == 0L && windowOpened()', '!everConnected && windowOpened()', _W060B),
 ]
 
 
