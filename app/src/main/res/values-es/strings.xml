@@ -233,6 +233,7 @@
     <string name="permission_granted">Permitido</string>
     <string name="permission_denied">No permitido</string>
     <string name="permission_optional">Opcional: su interruptor está apagado</string>
+    <string name="permission_optional_set_aside">Opcional</string>
     <string name="permission_special_on">Activado</string>
     <string name="permission_special_off">Desactivado</string>
     <string name="perm_battery_title">Exento de la optimización de batería</string>

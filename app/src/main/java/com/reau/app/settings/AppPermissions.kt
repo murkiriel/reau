@@ -16,7 +16,8 @@ object AppPermissions {
 
     data class Explained(val permission: String, val kind: Kind, @param:StringRes val title: Int, @param:StringRes val why: Int)
 
-    data class Row(val explained: Explained, val granted: Boolean)
+    /** [setAside]: the rider answered "Entendi" to the notice about it (the headset's, [HeadsetPermission]): still there to be allowed, as optional. */
+    data class Row(val explained: Explained, val granted: Boolean, val setAside: Boolean = false)
 
     const val BATTERY = "special:battery"
 
@@ -122,12 +123,12 @@ object AppPermissions {
 
     /**
      * Whether [row] belongs to a function that is off: the phone ones to "Atender ligação pelo joystick", the microphone
-     * and the headset's to "Gemini pelo joystick", the location ones to the rider's allowance of location ([locationAllowed]).
+     * and the headset's to "Gemini pelo joystick", the location ones to the rider's allowance of location ([locationAllowed]). A row set aside ([Row.setAside]) is optional too.
      */
     fun optional(row: Row, functions: Functions, locationAllowed: Boolean): Boolean = when (row.explained.permission) {
         in PHONE -> !functions.answerCalls
         MICROPHONE -> !functions.gemini
-        NEARBY_CONNECT -> row.explained == HEADSET && !functions.gemini
+        NEARBY_CONNECT -> row.explained == HEADSET && (row.setAside || !functions.gemini)
         in LOCATION -> !locationAllowed
         else -> false
     }

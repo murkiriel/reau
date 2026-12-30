@@ -9021,8 +9021,8 @@ MUTATIONS += [
      "private fun byTheRider(description: String?): Boolean = BY_THE_RIDER.any { description?.contains(it, ignoreCase = true) == true }",
      "private fun byTheRider(description: String?): Boolean = BY_THE_RIDER.any { description?.contains(it) == true }", ["SystemClosedRideTest"]),
     ("0.4.1/LC4 Limpeza de apps: avisa também quando a descrição não é do piloto", MAIN + "data/SystemClosedRide.kt",
-     "endedWhileProjecting(reason, importance, timestampMs, nowMs) && byTheRider(description)",
-     "endedWhileProjecting(reason, importance, timestampMs, nowMs)", ["SystemClosedRideTest"]),
+     "endedWhileProjecting(reason, importance, description, timestampMs, nowMs) && byTheRider(description)",
+     "endedWhileProjecting(reason, importance, description, timestampMs, nowMs)", ["SystemClosedRideTest"]),
     ("0.4.1/LC7 Limpeza de apps: o aviso do ligar sozinho fica atrás dele", MAIN + "data/LockModeNotice.kt",
      "        f.autoOnPending -> Kind.AUTO_ON\n        f.cleanedPending -> Kind.CLEANED\n", "        f.cleanedPending -> Kind.CLEANED\n        f.autoOnPending -> Kind.AUTO_ON\n", ["LockModeNoticeTest"]),
     ("0.4.1/LC8 Limpeza de apps: o como-funciona passa na frente do aviso da limpeza", MAIN + "data/LockModeNotice.kt",
@@ -23637,11 +23637,11 @@ MUTATIONS += [
     ('mic060 permissão: pedida sem fone', MAIN + 'settings/HeadsetPermission.kt', 'val wanted = headset && ', 'val wanted = ', ['AppPermissionsPodTest']),
     ('mic060 permissão: quem já deu vê a linha', MAIN + 'settings/HeadsetPermission.kt', ' && !granted(PodPermissions.CONNECT)', '', ['AppPermissionsPodTest']),
     ('mic060 permissão: o fone pede a procura também', MAIN + 'settings/AppPermissions.kt', '            row.explained == HEADSET -> Ask.Runtime(listOf(name))\n', '', ['AppPermissionsPodTest']),
-    ('mic060 permissão: cobrada com o Gemini desligado', MAIN + 'settings/AppPermissions.kt', 'NEARBY_CONNECT -> row.explained == HEADSET && !functions.gemini', 'NEARBY_CONNECT -> false', ['AppPermissionsPodTest']),
+    ('mic060 permissão: cobrada com o Gemini desligado', MAIN + 'settings/AppPermissions.kt', 'NEARBY_CONNECT -> row.explained == HEADSET && (row.setAside || !functions.gemini)', 'NEARBY_CONNECT -> false', ['AppPermissionsPodTest']),
     ('mic060 permissão: duas linhas com o Pod', MAIN + 'settings/HeadsetPermission.kt', 'if (!wanted || rows.any { it.explained.permission == PodPermissions.SCAN || it.explained.permission == PodPermissions.CONNECT }) return rows', 'if (!wanted) return rows', ['AppPermissionsPodTest']),
-    ('mic060 permissão: a linha vai para o fim da página', MAIN + 'settings/HeadsetPermission.kt', 'add(asked, AppPermissions.Row(AppPermissions.HEADSET, false))', 'add(AppPermissions.Row(AppPermissions.HEADSET, false))', ['AppPermissionsPodTest']),
+    ('mic060 permissão: a linha vai para o fim da página', MAIN + 'settings/HeadsetPermission.kt', 'add(asked, AppPermissions.Row(AppPermissions.HEADSET, false, setAside = dismissed))', 'add(AppPermissions.Row(AppPermissions.HEADSET, false, setAside = dismissed))', ['AppPermissionsPodTest']),
     ('mic060 permissão: o fone BLE pede à toa', MAIN + 'phone/HelmetMic.kt', 'TYPE_BLUETOOTH_SCO in inputs || calls?.contains(TYPE_BLUETOOTH_SCO) == true', 'present(inputs) || (calls != null && present(calls))', ['AppPermissionsPodTest']),
-    ('mic060 permissão: a tela não acrescenta a linha', MAIN + 'MainActivity.kt', 'return com.reau.app.settings.HeadsetPermission.addTo(rows, granted, Build.VERSION.SDK_INT, headset)', 'return rows', ['AppPermissionsPodTest']),
+    ('mic060 permissão: a tela não acrescenta a linha', MAIN + 'MainActivity.kt', 'return com.reau.app.settings.HeadsetPermission.addTo(rows, granted, Build.VERSION.SDK_INT, headset, headsetDismissed)', 'return rows', ['AppPermissionsPodTest']),
 ]
 
 MUTATIONS += [
@@ -23672,6 +23672,50 @@ MUTATIONS += [
      '    @Synchronized\n    fun tell(next: T) {', '    fun tell(next: T) {', _W060R),
 ]
 
+
+# 30/12/2026 (0.6.0): an update installed over a projection is no longer told as the phone closing REau.
+MUTATIONS += [
+    ('achados060 atualização: instalar por cima volta a ser o celular fechando o REau', MAIN + 'data/SystemClosedRide.kt',
+     'description?.contains(BY_AN_UPDATE, ignoreCase = true) != true &&', 'true &&', ['SystemClosedRideTest']),
+    ('achados060 atualização: qualquer parada com "stop" passa por atualização', MAIN + 'data/SystemClosedRide.kt',
+     'private const val BY_AN_UPDATE = "due to installPackage"', 'private const val BY_AN_UPDATE = "stop "', ['SystemClosedRideTest']),
+]
+
+# 30/12/2026 (0.6.0): on a small phone the wallpaper's problem, at the foot of the page, was off the screen after the tap.
+MUTATIONS += [
+    ('achados060 wallpaper: o problema volta a ser uma linha do cartão', MAIN + 'ui/WallpaperScreen.kt',
+     '        notes(converting, problem)\n    },\n', '        notes(converting, null)\n    },\n    problem?.let<WallpaperProblem, @Composable () -> Unit> { found -> { notes(null, found) } },\n', ['WallpaperCardRowsTest']),
+    ('achados060 wallpaper: a conversão volta a ser uma linha do cartão', MAIN + 'ui/WallpaperScreen.kt',
+     '        notes(converting, problem)\n    },\n', '        notes(null, problem)\n    },\n    converting?.let<Int, @Composable () -> Unit> { percent -> { notes(percent, null) } },\n', ['WallpaperCardRowsTest']),
+    ('achados060 wallpaper: o problema vira uma linha abaixo dos botões', MAIN + 'ui/WallpaperScreen.kt',
+     '            { CardPreview(s.cardImage) },\n', '            problem?.let { found -> { ProblemNote(found) } },\n            { CardPreview(s.cardImage) },\n', ['WallpaperProblemTextTest']),
+    ('achados060 wallpaper: o TalkBack não anuncia o problema', MAIN + 'ui/WallpaperScreen.kt',
+     'Column(Modifier.fillMaxWidth().heightIn(min = 1.dp).semantics { liveRegion = LiveRegionMode.Polite }) {', 'Column {', ['WallpaperProblemTextTest']),
+]
+
+# 30/12/2026 (0.6.0): with the Android font at 1.5x or more the badge "animação" broke in two lines.
+MUTATIONS += [
+    ('achados060 selo: a palavra volta a quebrar em duas linhas', MAIN + 'ui/WallpaperGalleryRow.kt',
+     'maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize', 'maxLines = 2, overflow = TextOverflow.Ellipsis, autoSize', ['WallpaperBadgeTest']),
+    ('achados060 selo: não encolhe com a letra grande', MAIN + 'ui/WallpaperGalleryRow.kt',
+     'if (it.value < drawn.value) it else drawn', 'drawn', ['WallpaperBadgeTest']),
+    ('achados060 selo: encolhe sem contar a letra do celular', MAIN + 'ui/WallpaperGalleryRow.kt',
+     'BADGE_SMALLEST.toSp().let', '(drawn * (8f / 12f)).let', ['WallpaperBadgeTest']),
+]
+
+# 30/12/2026 (0.6.0): after "Entendi" on the headset's notice its permission is optional, not one of the "N missing".
+MUTATIONS += [
+    ('achados060 fone: dispensado continua contando como faltando', MAIN + 'settings/AppPermissions.kt',
+     '(row.setAside || !functions.gemini)', '!functions.gemini', ['AppPermissionsPodTest']),
+    ('achados060 fone: a linha não sabe da dispensa', MAIN + 'settings/HeadsetPermission.kt',
+     'setAside = dismissed))', 'setAside = false))', ['AppPermissionsPodTest']),
+    ('achados060 fone: as linhas não são lidas de novo ao dispensar', MAIN + 'MainActivity.kt',
+     'return read(context)', 'return emptyList<com.reau.app.settings.AppPermissions.Row>()', ['AppPermissionsPodTest']),
+    ('achados060 fone: a linha dispensada volta a dizer "Não liberada"', MAIN + 'ui/PermissionsScreen.kt',
+     'optional -> R.string.permission_optional_set_aside', 'optional -> R.string.permission_denied', ['AppPermissionsPodTest']),
+    ('achados060 fone: a linha dispensada diz que a chave está desligada', MAIN + 'ui/PermissionsScreen.kt',
+     'switchedOff -> R.string.permission_optional', 'optional -> R.string.permission_optional', ['AppPermissionsPodTest']),
+]
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

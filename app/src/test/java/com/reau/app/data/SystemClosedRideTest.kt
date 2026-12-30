@@ -166,6 +166,24 @@ class SystemClosedRideTest {
         assertEquals(3 * 24 * 60 * minute, SystemClosedRide.MAX_AGE_MS)
     }
 
+    @Test
+    fun `an update installed over a projection is neither the system's doing nor a clearing of the recent apps`() {
+        // 30/12/2026, Android 11: updating REau with the projection on ends it as reason 10 (user requested), not as "package updated".
+        val update = "stop com.reau.app.dev due to installPackageLI"
+        for (words in listOf(update, "[FORCE STOP] $update", "stop com.reau.app due to installPackage")) {
+            assertFalse(words, decide(userRequested, foregroundService, words))
+            assertFalse(words, SystemClosedRide.clearedByRider(userRequested, foregroundService, words, now - minute, now))
+        }
+        assertNull(SystemClosedRide.pick(listOf(exit(now - minute, userRequested, foregroundService, update)), 0L, now))
+    }
+
+    @Test
+    fun `a maker's force stop is still told, whatever package it names`() {
+        assertTrue(decide(userRequested, foregroundService, "stop com.reau.app due to from pid 1234"))
+        assertTrue(decide(userRequested, foregroundService, "[FORCE STOP] stop com.reau.app due to PowerKeeper"))
+        assertTrue("an installer named in passing is not an update", decide(userRequested, foregroundService, "stop com.reau.app due to com.android.packageinstaller"))
+    }
+
     // -- which exit ----------------------------------------------------------------------------------------------------------------
 
     @Test

@@ -116,7 +116,10 @@ private fun Group(
         Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainer).border(1.dp, hairline(0.18f), shape)) {
             rows.forEachIndexed { i, row ->
                 if (i > 0) HorizontalDivider(thickness = 1.dp, color = hairline(0.14f, 0.6f))
-                Permission(row, AppPermissions.ask(row, sdk, locationAllowed), AppPermissions.optional(row, functions, locationAllowed), actions.onAsk)
+                // A row only set aside says "Optional" alone: its switch is not off.
+                val switchedOff = AppPermissions.optional(row.copy(setAside = false), functions, locationAllowed)
+                val optional = AppPermissions.optional(row, functions, locationAllowed)
+                Permission(row, AppPermissions.ask(row, sdk, locationAllowed), optional, switchedOff, actions.onAsk)
             }
             when (kind) {
                 Kind.ASKED -> Way(R.string.permissions_open_app_settings, "permissions_open_app_settings", actions.onOpenAppSettings)
@@ -129,14 +132,16 @@ private fun Group(
 
 /** A row of a permission, with what it is for. */
 @Composable
-private fun Permission(row: AppPermissions.Row, ask: AppPermissions.Ask?, optional: Boolean, onAsk: (AppPermissions.Ask) -> Unit) {
+private fun Permission(row: AppPermissions.Row, ask: AppPermissions.Ask?, optional: Boolean, switchedOff: Boolean, onAsk: (AppPermissions.Ask) -> Unit) {
     val e = row.explained
     val state = when {
         e.kind == Kind.SPECIAL && row.granted -> R.string.permission_special_on
         e.kind == Kind.SPECIAL -> R.string.permission_special_off
         row.granted -> R.string.permission_granted
         // Not granted, and its function is off: nothing is missing, it only waits for the switch.
-        optional -> R.string.permission_optional
+        switchedOff -> R.string.permission_optional
+        // Optional with the switch on: set aside by the rider ([AppPermissions.Row.setAside]).
+        optional -> R.string.permission_optional_set_aside
         else -> R.string.permission_denied
     }
     val why = stringResource(e.why)

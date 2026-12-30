@@ -234,6 +234,7 @@
     <string name="permission_granted">Allowed</string>
     <string name="permission_denied">Not allowed</string>
     <string name="permission_optional">Optional: its switch is off</string>
+    <string name="permission_optional_set_aside">Optional</string>
     <string name="permission_special_on">On</string>
     <string name="permission_special_off">Off</string>
     <string name="perm_battery_title">Exempt from battery optimization</string>

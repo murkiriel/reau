@@ -225,6 +225,7 @@
     <string name="permission_granted">허용됨</string>
     <string name="permission_denied">허용 안 됨</string>
     <string name="permission_optional">선택 사항: 해당 스위치가 꺼져 있습니다</string>
+    <string name="permission_optional_set_aside">선택 사항</string>
     <string name="permission_special_on">켜짐</string>
     <string name="permission_special_off">꺼짐</string>
     <string name="perm_battery_title">배터리 최적화에서 제외</string>

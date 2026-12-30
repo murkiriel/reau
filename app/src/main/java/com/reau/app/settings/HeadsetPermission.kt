@@ -6,7 +6,7 @@ import com.reau.app.pod.PodPermissions
 
 /**
  * What is kept of the headset: once one of the call link was [seen] on this phone (REau's screen came to the front with it there, or the voice listened through it), its row and
- * notice stay with it switched off too; [dismiss] ends the notice alone.
+ * notice stay with it switched off too; [dismiss] ends the notice and leaves the row as optional.
  */
 class HeadsetBook(private val prefs: SharedPreferences) {
     /** Whether a headset is there now ([connected]) or was before. */
@@ -29,6 +29,7 @@ class HeadsetBook(private val prefs: SharedPreferences) {
 /**
  * The connection permission for a Dash's rider with a Bluetooth headset. From Android 17 an assistant shuts the headset's link, and only the headset's voice recognition, which
  * needs BLUETOOTH_CONNECT, opens it: the permissions page lists it, alone, for Android Auto's microphone, and the main screen says so until it is given or dismissed.
+ * Dismissed, the row stays and can still be allowed, but is not counted as missing.
  */
 object HeadsetPermission {
     private const val ANDROID_17 = 37
@@ -42,12 +43,12 @@ object HeadsetPermission {
 
     /**
      * [rows] with [AppPermissions.HEADSET] among the asked ones, when a Bluetooth [headset] is there on Android 17 or later, the permission is not granted and the Pod's row, which asks for it,
-     * is not listed.
+     * is not listed. With the notice [dismissed] the row is set aside ([AppPermissions.Row.setAside]).
      */
-    fun addTo(rows: List<AppPermissions.Row>, granted: (String) -> Boolean, sdk: Int, headset: Boolean): List<AppPermissions.Row> {
+    fun addTo(rows: List<AppPermissions.Row>, granted: (String) -> Boolean, sdk: Int, headset: Boolean, dismissed: Boolean = false): List<AppPermissions.Row> {
         val wanted = headset && sdk >= ANDROID_17 && !granted(PodPermissions.CONNECT)
         if (!wanted || rows.any { it.explained.permission == PodPermissions.SCAN || it.explained.permission == PodPermissions.CONNECT }) return rows
         val asked = rows.takeWhile { it.explained.kind == AppPermissions.Kind.SPECIAL || it.explained.kind == AppPermissions.Kind.ASKED }.size
-        return rows.toMutableList().apply { add(asked, AppPermissions.Row(AppPermissions.HEADSET, false)) }
+        return rows.toMutableList().apply { add(asked, AppPermissions.Row(AppPermissions.HEADSET, false, setAside = dismissed)) }
     }
 }

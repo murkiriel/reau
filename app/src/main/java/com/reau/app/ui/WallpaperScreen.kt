@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +29,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -44,6 +49,7 @@ import com.reau.app.card.WallpaperKind
 import com.reau.app.card.WallpaperMotionPreview
 import com.reau.app.card.WallpaperNotice
 import com.reau.app.card.WallpaperPreview
+import com.reau.app.card.WallpaperProblem
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.ActionsRow
@@ -51,6 +57,7 @@ import com.reau.app.ui.components.Info
 import com.reau.app.ui.components.REauTopBar
 import com.reau.app.ui.components.RowAction
 import com.reau.app.ui.components.SettingsGroup
+import com.reau.app.ui.components.hairline
 import com.reau.app.video.DashGlass
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -117,37 +124,72 @@ private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, settingsA
     )
     val problem = WallpaperNotice.problem.collectAsStateWithLifecycle().value
     val converting = WallpaperConversion.percent.collectAsStateWithLifecycle().value
-    val rows = listOfNotNull<@Composable () -> Unit>(
-        {
+    val rows = cardRows(
+        converting, problem,
+        buttons = {
             ActionsRow(
                 title, actions, tag = "card_now",
                 info = Info(title, stringResource(R.string.card_info)),
             )
         },
-        converting?.let { percent ->
-            {
-                ActionsRow(
-                    null,
-                    listOf(RowAction(stringResource(R.string.action_cancel), "card_convert_cancel", null) { WallpaperConversion.cancel() }),
-                    sub = stringResource(R.string.wallpaper_converting, percent), tag = "card_converting",
-                )
-            }
+        notes = { percent, found ->
+            percent?.let { ConvertingNote(it) }
+            ProblemNote(found)
         },
-        { CardPreview(s.cardImage) },
-        state?.let { shown -> { WallpaperGalleryRow(shown, gallery, settingsActions.onGalleryLook, settingsActions.onGalleryMark) } },
-        state?.takeIf { it.marked.size >= 2 }?.let { shown -> { SlideIntervalRow(shown.interval, settingsActions.onSlideInterval) } },
-        problem?.let { found ->
-            {
-                ActionsRow(
-                    stringResource(R.string.warn_wallpaper_title),
-                    listOf(RowAction(stringResource(R.string.action_understood), "card_problem_dismiss", null) { WallpaperNotice.clear() }),
-                    sub = stringResource(WallpaperProblemText.of(found)), tag = "card_problem",
-                )
-            }
-        },
+        below = listOf(
+            { CardPreview(s.cardImage) },
+            state?.let { shown -> { WallpaperGalleryRow(shown, gallery, settingsActions.onGalleryLook, settingsActions.onGalleryMark) } },
+            state?.takeIf { it.marked.size >= 2 }?.let { shown -> { SlideIntervalRow(shown.interval, settingsActions.onSlideInterval) } },
+        ),
     )
     // No label over the card: the screen's bar already says "Wallpaper".
     SettingsGroup(null, null, rows, tag = "group_card")
+}
+
+/**
+ * The card's rows: the [buttons], then what is [below] them. The conversion under way and the problem are [notes] drawn inside the buttons' row, right under them (a tap that could not be done,
+ * "Ajustar o vídeo" with the original gone, is answered where the rider is looking), and never rows of their own: the group knows a row by its place, so one coming or going above the preview
+ * and the gallery composed them again from nothing (the gallery went back to its start and the miniatures blinked).
+ */
+internal fun cardRows(
+    converting: Int?,
+    problem: WallpaperProblem?,
+    buttons: @Composable () -> Unit,
+    notes: @Composable (Int?, WallpaperProblem?) -> Unit,
+    below: List<(@Composable () -> Unit)?>,
+): List<@Composable () -> Unit> = listOfNotNull<@Composable () -> Unit>(
+    {
+        buttons()
+        notes(converting, problem)
+    },
+) + below.filterNotNull()
+
+/** A video or a GIF being converted, with the way to give it up. */
+@Composable
+private fun ConvertingNote(percent: Int) {
+    HorizontalDivider(thickness = 1.dp, color = hairline(0.14f, 0.6f))
+    ActionsRow(
+        null,
+        listOf(RowAction(stringResource(R.string.action_cancel), "card_convert_cancel", null) { WallpaperConversion.cancel() }),
+        sub = stringResource(R.string.wallpaper_converting, percent), tag = "card_converting",
+    )
+}
+
+/**
+ * The problem with the picture, if there is one. The live region is there with or without it, and is never of no size (such a node may be left out of what TalkBack reads), so that the
+ * problem is said as it comes.
+ */
+@Composable
+private fun ProblemNote(found: WallpaperProblem?) {
+    Column(Modifier.fillMaxWidth().heightIn(min = 1.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+        if (found == null) return@Column
+        HorizontalDivider(thickness = 1.dp, color = hairline(0.14f, 0.6f))
+        ActionsRow(
+            stringResource(R.string.warn_wallpaper_title),
+            listOf(RowAction(stringResource(R.string.action_understood), "card_problem_dismiss", null) { WallpaperNotice.clear() }),
+            sub = stringResource(WallpaperProblemText.of(found)), tag = "card_problem",
+        )
+    }
 }
 
 /** What the picture [looked] at is; read off the main thread, a still one until it is known. */

@@ -34,6 +34,18 @@ class WallpaperProblemTextTest {
     }
 
     @Test
+    fun `the screen's card is made by cardRows, says the problem once and lets TalkBack announce it`() {
+        val screen = File("src/main/java/com/reau/app/ui/WallpaperScreen.kt").readText()
+        assertTrue("val rows = cardRows(" in screen)
+        assertTrue("notes = { percent, found ->" in screen && "ProblemNote(found)" in screen)
+        assertEquals("said once", 1, Regex("\"card_problem\"").findAll(screen).count())
+        val note = screen.substringAfter("private fun ProblemNote(").substringBefore("\n}")
+        assertTrue(note, "Modifier.fillMaxWidth().heightIn(min = 1.dp).semantics { liveRegion = LiveRegionMode.Polite }" in note)
+        val below = screen.substringAfter("below = listOf(").substringBefore("SettingsGroup(")
+        for (word in listOf("ConvertingNote", "ProblemNote", "converting", "problem")) assertTrue("$word is no row below the buttons", word !in below)
+    }
+
+    @Test
     fun `the state carries the problem to the screen`() {
         val state = MainUiState().withWallpaperProblem(WallpaperProblem.MISSING)
         assertEquals(WallpaperProblem.MISSING, state.wallpaperProblem)

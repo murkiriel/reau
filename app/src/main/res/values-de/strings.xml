@@ -227,6 +227,7 @@
     <string name="permission_granted">Erlaubt</string>
     <string name="permission_denied">Nicht erlaubt</string>
     <string name="permission_optional">Optional: Der Schalter ist aus</string>
+    <string name="permission_optional_set_aside">Optional</string>
     <string name="permission_special_on">An</string>
     <string name="permission_special_off">Aus</string>
     <string name="perm_battery_title">Von der Akku-Optimierung ausgenommen</string>
