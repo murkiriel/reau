@@ -23098,5 +23098,16 @@ MUTATIONS += [
     ('mic060 permissão: a tela não acrescenta a linha', MAIN + 'MainActivity.kt', 'return com.reau.app.settings.HeadsetPermission.addTo(rows, granted, Build.VERSION.SDK_INT, headset)', 'return rows', ['AppPermissionsPodTest']),
 ]
 
+MUTATIONS += [
+    ('mic060 aviso: com a voz desligada', MAIN + 'settings/HeadsetPermission.kt', 'voiceOn && !dismissed', '!dismissed', ['AppPermissionsPodTest']),
+    ('mic060 aviso: dispensado volta', MAIN + 'settings/HeadsetPermission.kt', 'voiceOn && !dismissed', 'voiceOn', ['AppPermissionsPodTest']),
+    ('mic060 aviso: o fone desligado esquece', MAIN + 'settings/HeadsetPermission.kt', 'return connected || prefs.getBoolean(SEEN, false)', 'return connected', ['AppPermissionsPodTest']),
+    ('mic060 aviso: o fone visto não é guardado', MAIN + 'settings/HeadsetPermission.kt', 'prefs.edit { putBoolean(SEEN, true) }', 'Unit', ['AppPermissionsPodTest']),
+    ('mic060 aviso: a dispensa não é guardada', MAIN + 'settings/HeadsetPermission.kt', 'fun dismiss() = prefs.edit { putBoolean(DISMISSED, true) }', 'fun dismiss() = Unit', ['AppPermissionsPodTest']),
+    ('mic060 aviso: o aviso não é desenhado', MAIN + 'ui/MainScreen.kt', ' + headsetWarnings(state.headsetNotice)', '', ['AppPermissionsPodTest']),
+    ('mic060 aviso: o toque não leva às permissões', MAIN + 'ui/KeepAliveCard.kt', '"headset_open_permissions", extras.onOpenPermissions', '"headset_open_permissions", extras.onDismissHeadset', ['AppPermissionsPodTest']),
+    ('mic060 aviso: dispensar não some na hora', MAIN + 'MainActivity.kt', '        headsetDismissed = true\n', '', ['AppPermissionsPodTest']),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

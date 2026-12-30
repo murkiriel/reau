@@ -1,6 +1,9 @@
 package com.reau.app.settings
 
 import com.reau.app.R
+import com.reau.app.data.KeystoreBackedPrefsTest
+import com.reau.app.ui.MainLook
+import com.reau.app.ui.headsetWarnings
 import com.reau.app.phone.HelmetMic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -107,8 +110,49 @@ class AppPermissionsPodTest {
         assertFalse("a BLE headset has no voice recognition link", HelmetMic.needsLink(listOf(15, 26), listOf(26)))
         assertFalse(HelmetMic.needsLink(emptyList(), null))
         val page = java.io.File("src/main/java/com/reau/app/MainActivity.kt").readText()
-        assertTrue("val headset = com.reau.app.phone.HelmetMic.readTypes(context).let { (inputs, calls) -> com.reau.app.phone.HelmetMic.needsLink(inputs, calls) }" in page)
+        assertTrue("val connected = com.reau.app.phone.HelmetMic.readTypes(context).let { (inputs, calls) -> com.reau.app.phone.HelmetMic.needsLink(inputs, calls) }" in page)
         assertTrue("return com.reau.app.settings.HeadsetPermission.addTo(rows, granted, Build.VERSION.SDK_INT, headset)" in page)
+    }
+
+    @Test
+    fun `the main screen says it while the page lists it, with the voice on, until dismissed`() {
+        fun rows(headset: Boolean = true, granted: Boolean = false, sdk: Int = 37, pod: Boolean = false) =
+            HeadsetPermission.addTo(AppPermissions.rows(asked, { granted }, true, podOn = pod, sdk = sdk), { granted }, sdk, headset)
+        assertTrue(HeadsetPermission.noticeDue(rows(), voiceOn = true, dismissed = false))
+        assertFalse(HeadsetPermission.noticeDue(rows(), voiceOn = false, dismissed = false))
+        assertFalse(HeadsetPermission.noticeDue(rows(), voiceOn = true, dismissed = true))
+        for (quiet in listOf(rows(headset = false), rows(granted = true), rows(sdk = 36), rows(pod = true))) {
+            assertFalse(HeadsetPermission.noticeDue(quiet, voiceOn = true, dismissed = false))
+        }
+    }
+
+    @Test
+    fun `a headset seen once stays known, and the dismissal is kept`() {
+        val prefs = KeystoreBackedPrefsTest.FakePrefs()
+        assertFalse(HeadsetBook(prefs).seen(connected = false))
+        assertTrue(HeadsetBook(prefs).seen(connected = true))
+        assertTrue("switched off at home", HeadsetBook(prefs).seen(connected = false))
+        assertFalse(HeadsetBook(prefs).dismissed)
+        HeadsetBook(prefs).dismiss()
+        assertTrue(HeadsetBook(prefs).dismissed)
+    }
+
+    @Test
+    fun `the card is drawn with the two ways out and is wired`() {
+        fun flat(path: String) = java.io.File("src/main/java/com/reau/app/$path").readText().replace(Regex("\\s+"), " ")
+        assertEquals(listOf(MainLook.Warning.HEADSET_PERMISSION), headsetWarnings(true))
+        assertTrue(headsetWarnings(false).isEmpty())
+        assertTrue("+ headsetWarnings(state.headsetNotice)" in flat("ui/MainScreen.kt"))
+        assertTrue("Warning.HEADSET_PERMISSION -> HeadsetPermissionWarning(extras)" in flat("ui/MainParts.kt"))
+        val card = flat("ui/KeepAliveCard.kt").substringAfter("fun HeadsetPermissionWarning")
+        assertTrue("\"headset_open_permissions\", extras.onOpenPermissions)" in card)
+        assertTrue("\"dismiss_headset\", extras.onDismissHeadset)" in card)
+        val page = flat("MainActivity.kt")
+        assertTrue("headsetNotice = PermissionRows.headsetNotice(permissionRows, settings.gemini)," in page)
+        assertTrue("com.reau.app.settings.HeadsetPermission.noticeDue(rows, voiceOn, headsetDismissed)" in page)
+        assertTrue("val headset = book.seen(connected) headsetDismissed = book.dismissed" in page)
+        assertTrue("onDismissHeadset = { PermissionRows.dismissHeadset(this@MainActivity) }" in page)
+        assertTrue("headsetBook(context).dismiss() headsetDismissed = true" in page)
     }
 
     @Test

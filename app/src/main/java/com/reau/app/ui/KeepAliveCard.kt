@@ -8,7 +8,7 @@ import com.reau.app.ui.components.CardAction
 import com.reau.app.ui.components.StatusKind
 import com.reau.app.ui.components.WarningCard
 
-// The two cards of the main screen about the system closing REau, apart from the others in MainParts.kt (26/11/2026: that file had reached the most functions detekt allows).
+// The two cards of the main screen about the system closing REau, and the headset's permission, apart from the others in MainParts.kt (26/11/2026: that file had reached the most functions detekt allows).
 
 /**
  * The card for the system having closed REau during the last ride ([com.reau.app.data.SystemClosedRide]): when, that it is the phone's doing and not the dash's,
@@ -40,3 +40,17 @@ internal fun KeepAliveAdviceWarning(extras: MainExtras) {
         tag = "keepalive_advice_warning",
     )
 }
+
+/** A Bluetooth headset needs the nearby devices permission ([com.reau.app.settings.HeadsetPermission]): the way to the permissions page; "Entendi" ends the notice for good. */
+@Composable
+internal fun HeadsetPermissionWarning(extras: MainExtras) {
+    WarningCard(
+        StatusKind.CONNECTING, R.drawable.ic_ms_error, stringResource(R.string.warn_headset_title), stringResource(R.string.warn_headset),
+        CardAction(stringResource(R.string.tile_permissions), "headset_open_permissions", extras.onOpenPermissions),
+        CardAction(stringResource(R.string.action_understood), "dismiss_headset", extras.onDismissHeadset),
+        tag = "headset_permission_warning",
+    )
+}
+
+/** The card that a Bluetooth headset needs the nearby devices permission ([com.reau.app.settings.HeadsetPermission]). */
+internal fun headsetWarnings(due: Boolean): List<MainLook.Warning> = listOfNotNull(MainLook.Warning.HEADSET_PERMISSION.takeIf { due })

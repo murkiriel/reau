@@ -511,7 +511,7 @@ class MainActivity : ComponentActivity() {
             if (systemClosedAt != null) com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)
             open()
         },
-        onDismissWallpaper = com.reau.app.card.WallpaperNotice::clear,
+        onDismissWallpaper = com.reau.app.card.WallpaperNotice::clear, onDismissHeadset = { PermissionRows.dismissHeadset(this@MainActivity) },
         onDismissSystemClosed = {
             com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)
             com.reau.app.data.KeepAliveNotice.answered(this@MainActivity, keepAliveEligible, "understood, after the system closed REau")
@@ -529,7 +529,7 @@ class MainActivity : ComponentActivity() {
             locationOff = locationOff,
             wifiRadioOff = wifiRadioOff,
             alertLevel = alertLevel,
-            alertRoute = alertRoute,
+            alertRoute = alertRoute, headsetNotice = PermissionRows.headsetNotice(permissionRows, settings.gemini),
             weatherOn = settings.dashWeather, tripsOn = com.reau.app.ui.TripLook.switch(settings), podDistanceUnit = settings.podDistanceUnit,
             aaUpdatedServerOff = aaUpdatedServerOff,
             lockModeOn = settings.lockMode,
@@ -1071,9 +1071,28 @@ private object PermissionRows {
             sdk = Build.VERSION.SDK_INT,
         )
         // Android Auto's microphone through a headset: from Android 17 it needs one of them, with the Dash too.
-        val headset = com.reau.app.phone.HelmetMic.readTypes(context).let { (inputs, calls) -> com.reau.app.phone.HelmetMic.needsLink(inputs, calls) }
+        val connected = com.reau.app.phone.HelmetMic.readTypes(context).let { (inputs, calls) -> com.reau.app.phone.HelmetMic.needsLink(inputs, calls) }
+        val book = headsetBook(context)
+        val headset = book.seen(connected)
+        headsetDismissed = book.dismissed
         return com.reau.app.settings.HeadsetPermission.addTo(rows, granted, Build.VERSION.SDK_INT, headset)
     }
+
+    /** The rider dismissed the notice of the headset's permission ([com.reau.app.settings.HeadsetPermission]). */
+    var headsetDismissed by mutableStateOf(false)
+        private set
+
+    fun headsetNotice(rows: List<com.reau.app.settings.AppPermissions.Row>, voiceOn: Boolean) =
+        com.reau.app.settings.HeadsetPermission.noticeDue(rows, voiceOn, headsetDismissed)
+
+    fun dismissHeadset(context: android.content.Context) {
+        RideDiagnostics.log("ui", "the rider dismissed the notice of the headset's permission")
+        headsetBook(context).dismiss()
+        headsetDismissed = true
+    }
+
+    private fun headsetBook(context: android.content.Context) =
+        com.reau.app.settings.HeadsetBook(context.getSharedPreferences(com.reau.app.settings.HeadsetBook.PREFS, android.content.Context.MODE_PRIVATE))
 
     fun openAppSettings(context: android.content.Context) {
         val uri = android.net.Uri.fromParts("package", context.packageName, null)

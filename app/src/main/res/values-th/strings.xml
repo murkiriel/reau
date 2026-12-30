@@ -1571,7 +1571,9 @@
     <string name="perm_nearby_title">อุปกรณ์ที่อยู่ใกล้เคียง (Tripper Pod)</string>
     <string name="perm_nearby_why">ให้ REau ค้นหา Tripper Pod และเชื่อมต่อผ่าน Bluetooth รายการนี้แสดงเฉพาะเมื่อเลือก Tripper Pod และสิ่งที่พบจะอยู่ในโทรศัพท์เท่านั้น</string>
     <string name="perm_headset_title">อุปกรณ์ที่อยู่ใกล้เคียง (ชุดหูฟัง)</string>
-    <string name="perm_headset_why">ให้ Android Auto ได้ยินคุณผ่านชุดหูฟัง Bluetooth</string>
+    <string name="perm_headset_why">เพื่อให้ Android Auto ได้ยินคุณผ่านชุดหูฟัง Bluetooth</string>
+    <string name="warn_headset_title">อนุญาต “อุปกรณ์ที่อยู่ใกล้เคียง” สำหรับชุดหูฟัง</string>
+    <string name="warn_headset">หากไม่อนุญาต Android Auto จะไม่ได้ยินคุณผ่านชุดหูฟัง Bluetooth</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>
     <string name="perm_bluetooth_why">สิทธิ์ Bluetooth ของ Android 10 และ 11 สำหรับ Tripper Pod ส่วน Android รุ่นใหม่กว่าจะใช้ “อุปกรณ์ที่อยู่ใกล้เคียง”</string>
     <string name="link_pod_gave_up">หยุดลอง</string>
