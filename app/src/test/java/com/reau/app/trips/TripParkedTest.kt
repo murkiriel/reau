@@ -84,10 +84,13 @@ class TripParkedTest {
 
     @Test
     fun `it is written when the bike stops, when the panel goes, at Desligar and now and then, not at each reading`() {
-        rig.turnOn(TripRig.DASH).ride(30)
-        assertNull("nothing yet in the first half minute", kept())
+        rig.turnOn(TripRig.DASH).ride(1)
+        val first = place(rig.reading())
+        assertEquals("the first good reading after a connection, at once", first, kept()!!.place)
+        rig.ride(29)
+        assertEquals("nothing new in the first half minute", first, kept()!!.place)
         rig.ride(40)
-        assertNotNull("after a minute, for an app that the phone ends", kept())
+        assertNotEquals("after a minute, for an app that the phone ends", first, kept()!!.place)
         val before = kept()!!.place
         rig.ride(20)
         assertEquals("not at each reading", before, kept()!!.place)
@@ -140,6 +143,7 @@ class TripParkedTest {
         val bike = rideAndStop()
         rig.now(TripRig.DASH_LOST).now(TripRig.SEARCHING)
         assertEquals(bike, shown()!!.place)
+        rig.clock.pass(121_000)
         rig.now(TripRig.DASH)
         assertNull(kept())
         rig.stand(30).now(TripRig.DASH_LOST)
@@ -159,6 +163,7 @@ class TripParkedTest {
     fun `a Pod that leaves its clock for the link is a new connection`() {
         rig.turnOn(TripRig.POD).ride(120).stand(20).now(TripRig.POD_ON_CLOCK)
         assertNotNull("to its clock it is none", kept())
+        rig.clock.pass(121_000)
         rig.now(TripRig.POD)
         assertNull(kept())
     }
@@ -169,6 +174,65 @@ class TripParkedTest {
         assertTrue(rig.recorder.erase(store.ids().single()))
         rig.now(TripRig.DASH_LOST).now(TripRig.DASH).stand(5).now(TripRig.DASH_LOST)
         assertNotNull(kept())
+    }
+
+    @Test
+    fun `a link that flickers, or a bike switched off and on within two minutes, keeps the place, also with no good reading after it`() {
+        val bike = rideAndStop()
+        repeat(2) {
+            rig.now(TripRig.DASH_LOST)
+            rig.clock.pass(120_000)
+            rig.now(TripRig.DASH).ride(30, errorM = 60f)
+        }
+        rig.now(TripRig.DASH_LOST)
+        assertEquals(bike, shown()!!.place)
+        rig.clock.pass(121_000)
+        rig.now(TripRig.DASH)
+        assertNull("for longer than that, it is another", kept())
+    }
+
+    @Test
+    fun `the Pod's clock that flickers keeps the place, and one gone for long does not`() {
+        rig.turnOn(TripRig.POD).ride(120).stand(20).now(TripRig.POD_ON_CLOCK)
+        rig.clock.pass(300_000)
+        rig.now(TripRig.POD_SEARCHING)
+        rig.clock.pass(10_000)
+        rig.now(TripRig.POD_ON_CLOCK)
+        assertNotNull(kept())
+        rig.now(TripRig.POD_SEARCHING)
+        rig.clock.pass(121_000)
+        rig.now(TripRig.POD_ON_CLOCK)
+        assertNull(kept())
+    }
+
+    @Test
+    fun `a Pod that comes on its clock a moment after its link went keeps the place`() {
+        rig.turnOn(TripRig.POD).ride(120).stand(20).now(TripRig.POD_SEARCHING).now(TripRig.POD_ON_CLOCK)
+        assertNotNull(kept())
+    }
+
+    @Test
+    fun `an app that the phone ends just after a connection leaves where the bike is`() {
+        trip()
+        rig.turnOn(TripRig.DASH).ride(30).killed()
+        assertNotNull(kept())
+        rig.turnOn(TripRig.DASH).ride(30).now(TripRig.DASH_LOST)
+        rig.clock.pass(121_000)
+        rig.now(TripRig.DASH).ride(1)
+        assertEquals("also after one that comes later", place(rig.reading()), kept()!!.place)
+    }
+
+    @Test
+    fun `a connection while the recording rests from a failure is seen all the same`() {
+        rig.phone.refuses = true
+        rig.turnOn(TripRig.DASH)
+        assertEquals(TripMoment.FAILED, rig.moment)
+        assertTrue(store.parked.keep(TripParked(1, 0, 1, 1)))
+        rig.now(TripRig.DASH_LOST)
+        rig.clock.pass(121_000)
+        rig.now(TripRig.DASH)
+        assertEquals(TripMoment.FAILED, rig.moment)
+        assertNull(kept())
     }
 
     @Test

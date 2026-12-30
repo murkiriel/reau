@@ -22456,7 +22456,7 @@ MUTATIONS += [
     ("trajetos painel: antes da primeira conexão já está perdido", _TR + "TripGpsRule.kt", "seen && !facts.podOnClock -> GONE", "!facts.podOnClock -> GONE", _TRG),
     ("trajetos painel: outro veículo segura o GPS", _TR + "TripRecorder.kt", "if (motion.moving && (boundary.open || !panelSeen)) signMs", "if (motion.moving) signMs", _TRC),
     ("trajetos painel: antes dele a moto andando não segura o GPS", _TR + "TripRecorder.kt", "(boundary.open || !panelSeen)", "boundary.open", _TRC),
-    ("trajetos painel: a perda dele só é vista de dez em dez segundos", _TR + "TripRecorder.kt", "            heed(now)\n", "", _TRC),
+    ("trajetos painel: a perda dele só é vista de dez em dez segundos", _TR + "TripRecorder.kt", "            heed(now)\n            phone.riderSignMs", "            phone.riderSignMs", _TRC),
     ("trajetos painel: a página diz que grava outro veículo", _TR + "TripRecorder.kt", "!boundary.open || !listening -> TripMoment.WAITING", "!panelSeen || !listening -> TripMoment.WAITING", _TRC),
 ]
 
@@ -23742,7 +23742,7 @@ MUTATIONS += [
     ('estacionei: apagar todos deixa o ponto', MAIN + "trips/TripStore.kt", 'val forgotten = parked.forget()', 'val forgotten = true', ['TripParkedTest']),
     ('estacionei: o painel que cai não grava', MAIN + "trips/TripRecorder.kt", 'if (panel != TripPanel.HERE) keepSpot()', 'if (false) keepSpot()', ['TripParkedTest']),
     ('estacionei: o que se move sem painel conta', MAIN + "trips/TripRecorder.kt", 'if (panel == TripPanel.HERE && !spotErased) spot = fix', 'if (!spotErased) spot = fix', ['TripParkedTest']),
-    ('estacionei: parar não grava', MAIN + "trips/TripRecorder.kt", 'if (stopped) keepSpot()', 'if (false) keepSpot()', ['TripParkedTest']),
+    ('estacionei: parar não grava', MAIN + "trips/TripRecorder.kt", 'if (stopped || atOnce) keepSpot()', 'if (atOnce) keepSpot()', ['TripParkedTest']),
     ('estacionei: nada é gravado durante a viagem', MAIN + "trips/TripRecorder.kt", 'if (ticks % TICKS_PER_DISK == 0) keepSpot()', 'if (false) keepSpot()', ['TripParkedTest']),
     ('estacionei: grava a cada volta do relógio', MAIN + "trips/TripRecorder.kt", 'if (ticks % TICKS_PER_DISK == 0) keepSpot()', 'keepSpot()', ['TripParkedTest']),
     ('estacionei: desligar não grava', MAIN + "trips/TripRecorder.kt", 'if (phone.facts().wanted) keepSpot() else dropSpot()', 'if (!phone.facts().wanted) dropSpot()', ['TripParkedTest']),
@@ -23764,14 +23764,24 @@ MUTATIONS += [
 
 # 30/12/2026 (0.6.0), revisão: a conexão nova apaga o ponto de antes, e a segunda linha diz o que ele é.
 MUTATIONS += [
-    ('estacionei conexão: conexão nova não apaga o ponto de antes', MAIN + 'trips/TripRecorder.kt', '            spotErased = false\n            dropSpot()\n', '            spotErased = false\n', ['TripParkedTest']),
+    ('estacionei conexão: conexão nova não apaga o ponto de antes', MAIN + 'trips/TripRecorder.kt', '                    dropSpot()\n                    atOnce = true\n', '                    atOnce = true\n', ['TripParkedTest']),
     ('estacionei conexão: com o painel conectado cada olhar apaga', MAIN + 'trips/TripRecorder.kt', 'if (!linked && came) {', 'if (came) {', ['TripParkedTest']),
     ('estacionei conexão: o Pod que conecta no relógio não é conexão nova', MAIN + 'trips/TripRecorder.kt', 'val came = facts.linked || facts.podOnClock && !podOnClock\n', 'val came = facts.linked\n', ['TripParkedTest']),
     ('estacionei conexão: o Pod no relógio apaga a cada olhar', MAIN + 'trips/TripRecorder.kt', 'facts.podOnClock && !podOnClock\n', 'facts.podOnClock\n', ['TripParkedTest']),
     ('estacionei conexão: o Pod que sai do relógio não é conexão nova', MAIN + 'trips/TripRecorder.kt', '        linked = facts.linked\n', '        linked = facts.linked || facts.podOnClock\n', ['TripParkedTest']),
     ('estacionei conexão: REau reaberto com o painel não é conexão nova', MAIN + 'trips/TripRecorder.kt', 'private var linked = false\n', 'private var linked = true\n', ['TripParkedTest']),
-    ('estacionei conexão: o apagado não volta nem na conexão seguinte', MAIN + 'trips/TripRecorder.kt', '            spotErased = false\n            dropSpot()\n', '            dropSpot()\n', ['TripParkedTest']),
+    ('estacionei conexão: o apagado não volta nem na conexão seguinte', MAIN + 'trips/TripRecorder.kt', '                spotErased = false\n                if (', '                if (', ['TripParkedTest']),
     ('estacionei conexão: a segunda linha não diz o que o ponto é', MAIN + 'ui/TripParkedRow.kt', 'val sub = stringResource(R.string.trips_parked_sub, tripDayAndHour(parked.atMs, parked.offsetMin, today))', 'val sub = tripDayAndHour(parked.atMs, parked.offsetMin, today)', ['TripsScreenIsWiredTest']),
+    ('estacionei piscada: a piscada do link apaga o ponto', MAIN + 'trips/TripRecorder.kt', 'return lost == null || now - lost > BLINK_MS', 'return true', ['TripParkedTest']),
+    ('estacionei piscada: depois da primeira conexão nenhuma apaga', MAIN + 'trips/TripRecorder.kt', 'return lost == null || now - lost > BLINK_MS', 'return lost == null', ['TripParkedTest']),
+    ('estacionei piscada: a primeira conexão não apaga', MAIN + 'trips/TripRecorder.kt', 'return lost == null || now - lost > BLINK_MS', 'return lost != null && now - lost > BLINK_MS', ['TripParkedTest']),
+    ('estacionei piscada: a piscada dura vinte minutos', MAIN + 'trips/TripRecorder.kt', 'private const val BLINK_MS = 2 * 60_000L', 'private const val BLINK_MS = 20 * 60_000L', ['TripParkedTest']),
+    ('estacionei piscada: a queda do link não é anotada', MAIN + 'trips/TripRecorder.kt', 'if (linked && !facts.linked) linkLostMs = now', 'if (false) linkLostMs = now', ['TripParkedTest']),
+    ('estacionei piscada: a queda do relógio do Pod não é anotada', MAIN + 'trips/TripRecorder.kt', 'if (podOnClock && !facts.podOnClock) clockLostMs = now', 'if (false) clockLostMs = now', ['TripParkedTest']),
+    ('estacionei piscada: o relógio do Pod não olha a queda do link', MAIN + 'trips/TripRecorder.kt', 'listOfNotNull(linkLostMs, clockLostMs).maxOrNull()', 'clockLostMs', ['TripParkedTest']),
+    ('estacionei piscada: a primeira leitura espera o minuto', MAIN + 'trips/TripRecorder.kt', 'if (stopped || atOnce) keepSpot()', 'if (stopped) keepSpot()', ['TripParkedTest']),
+    ('estacionei piscada: depois da primeira, cada leitura é gravada', MAIN + 'trips/TripRecorder.kt', '        atOnce = false\n', '', ['TripParkedTest']),
+    ('estacionei piscada: no descanso a conexão não é vista', MAIN + 'trips/TripRecorder.kt', '        heedConnection()\n        guarded { now ->\n', '        guarded { now ->\n            heedConnection()\n', ['TripParkedTest']),
 ]
 
 if __name__ == "__main__":
