@@ -23317,7 +23317,7 @@ MUTATIONS += [
     ('wifi060: outra rede: a volta a ela solta o pedido em espera', MAIN + "dash/DashWifiManager.kt",
      'joinBegun = joinsBegun() != 0L', 'joinBegun = JoinTries.shared.totalStarted() > joinsAtRequest', _W060M),
     ('wifi060: outra rede: a volta a ela tira a janela da espera do toque', MAIN + "dash/DashWifiManager.kt",
-     'joinsHeard() && joinsBegun() == 0L', 'joinsHeard() && JoinTries.shared.totalStarted() == joinsAtRequest', _W060M),
+     'untapped = joinsHeard() && joinsBegun() == 0L', 'untapped = joinsHeard() && JoinTries.shared.totalStarted() == joinsAtRequest', _W060M),
     ('wifi060: outra rede: a volta a ela esconde como a janela acabou', MAIN + "dash/DashWifiManager.kt",
      'joinsBegun = joinsBegun(), tappable', 'joinsBegun = JoinTries.shared.totalStarted() - joinsAtRequest, tappable', _W060M),
 ]
@@ -23362,6 +23362,22 @@ MUTATIONS += [
      'if (windowRules && scan.presence(ssid, prefixMatch, lostAtUs) == false) scan', 'if (windowRules) scan', _W060M),
     ('wifi060: último endereço: o Android 13 também olha o ar antes', MAIN + "dash/DashWifiManager.kt",
      'if (windowRules && scan.presence(ssid', 'if (scan.presence(ssid', _W060M),
+]
+
+# 30/12/2026: an approval that Android has lost, with the phone locked: a window nobody saw at each request, every 14 s, and Android's word at the unlock.
+MUTATIONS += [
+    ('wifi060: aprovação perdida no bolso: uma janela a cada pedido curto', MAIN + "dash/DashWindow.kt",
+     '            asked?.windowCame == true && usualMs < JoinRules.CONNECT_TIMEOUT -> DashWindow.SWALLOWED_WAIT_MS\n', '', _W060Y),
+    ('wifi060: aprovação perdida no bolso: a primeira conexão também fica um minuto', MAIN + "dash/DashWindow.kt",
+     'asked?.windowCame == true && usualMs < JoinRules.CONNECT_TIMEOUT ->', 'asked?.windowCame == true ->', _W060R),
+    ('wifi060: aprovação perdida no bolso: um minuto sem prova de janela', MAIN + "dash/DashWindow.kt",
+     'asked?.windowCame == true && usualMs', 'asked != null && usualMs', _W060R),
+    ('wifi060: aprovação perdida no bolso: a entrada que começou não desmente a janela', MAIN + "dash/DashWifiManager.kt",
+     'windowCame = joinsHeard() && joinsBegun() == 0L && scan', 'windowCame = joinsHeard() && scan', _W060M),
+    ('wifi060: aprovação perdida no bolso: o celular que não ouve entradas também tem a prova', MAIN + "dash/DashWifiManager.kt",
+     'windowCame = joinsHeard() && joinsBegun() == 0L && scan', 'windowCame = joinsBegun() == 0L && scan', _W060M),
+    ('wifi060: aprovação perdida no bolso: a lista de antes do pedido serve de prova', MAIN + "dash/DashWifiManager.kt",
+     'joinsBegun() == 0L && scan.cameByItself(requestBegunAt)', 'joinsBegun() == 0L && scan.cameByItself(0L)', _W060M),
 ]
 
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.

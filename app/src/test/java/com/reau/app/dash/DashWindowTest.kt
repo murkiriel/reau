@@ -526,6 +526,21 @@ class DashWindowTest {
     }
 
     @Test
+    fun `behind the lock an approved address that keeps meeting Android's window is asked for once a minute`() {
+        approvals.add(DASH, named = true)
+        val turn = turn()
+        val locked = facts(true, tappable = false)
+        fun waitMs(windowCame: Boolean, usualMs: Int = 10_000): Int {
+            turn.goes(locked.copy(windowCame = windowCame), byName = false)
+            return turn.waitMs(usualMs, heard = true)
+        }
+        repeat(AccessPointPin.MAX_MISSES) { assertEquals("not while it is taken for one that needs no window", 10_000, waitMs(windowCame = true)) }
+        assertEquals(60_000, waitMs(windowCame = true))
+        assertEquals("nothing says that a window came", 10_000, waitMs(windowCame = false))
+        assertEquals("a first connection has half a minute of its own", 30_000, waitMs(windowCame = true, usualMs = 30_000))
+    }
+
+    @Test
     fun `a new address after one that takes no tap has no window before it`() {
         approvals.add(DASH, named = true)
         val turn = turn()

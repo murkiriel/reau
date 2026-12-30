@@ -431,6 +431,7 @@ class DashWifiManager(
             joinBegun = joinsBegun() != 0L,
             nowUs = SystemClock.elapsedRealtime() * MICROS_PER_MILLI,
             scanAwaited = present != true && !elsewhere && scan.scanAwaited(),
+            windowCame = joinsHeard() && joinsBegun() == 0L && scan.cameByItself(requestBegunAt),
         )
     }
 

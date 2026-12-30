@@ -128,7 +128,9 @@ class IgnitionCycleTest {
             val seen = listOfNotNull(listed?.takeIf { location && present != false }?.let { ApSeen(it, -50, us(listAt)) })
             val tappable = inUse(now)
             val scanAwaited = present != true && !elsewhere && scanOnItsWay() && listAt < askedAt
-            return AskFacts(seen, present, tappable, tappable && !gate.waiting() && !scanOnItsWay(), elsewhere, joinBegun = false, us(now), scanAwaited)
+            val windowCame = DashWindow.looksByItself(us(listAt), BOOT_MS + since, (BOOT_MS + askedAt).takeIf { location })
+            val windowOk = tappable && !gate.waiting() && !scanOnItsWay()
+            return AskFacts(seen, present, tappable, windowOk, elsewhere, joinBegun = false, us(now), scanAwaited, windowCame)
         }
 
         /** Android was told to let REau in at the dash's first address, once. */
@@ -430,6 +432,18 @@ class IgnitionCycleTest {
         // A rider who takes 20 s to tap Connect and 5 s to tap Ok, with REau under the window and with another app.
         for ((overReau, limitS) in listOf(true to 53.5, false to 136.5)) {
             assertEquals(limitS, worst(5..150) { Ride(30, it, lost = true, tapMs = 20_000L, okMs = 5_000L, overReau = overReau) })
+        }
+    }
+
+    @Test
+    fun `in the pocket an approval that Android has lost opens few windows, and the unlock finds one with the dash in it`() {
+        for (sdk in listOf(30, 32)) {
+            val unlocks = 300..600
+            val rides = unlocks.map { unlockS -> Ride(sdk, 60_000L, { it >= unlockS * 1_000L }, lost = true, tapMs = 5_000L, okMs = 5_000L) }
+            for ((ride, unlockS) in rides.zip(unlocks)) assertTrue(ride.wait(20 * 60_000L)!! < unlockS * 1_000L)
+            assertTrue("Android API $sdk: ${rides.maxOf { it.unseen }} windows", rides.maxOf { it.unseen } <= 15)
+            val words = rides.count { it.words > 0 }
+            assertTrue("Android API $sdk: Android's word met the rider in $words of ${rides.size}", words * 4 < rides.size)
         }
     }
 

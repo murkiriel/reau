@@ -63,6 +63,8 @@ internal data class AskFacts(
     val nowUs: Long,
     /** A scan that REau asked for is on its way, with no list since and no sign of the dash: a request made now would cut it (Android ends a scan to begin a join). */
     val scanAwaited: Boolean = false,
+    /** Android has scanned by itself since the last request went out, with no join begun: its window does that, and the join of an approved address does not. */
+    val windowCame: Boolean = false,
 )
 
 /**

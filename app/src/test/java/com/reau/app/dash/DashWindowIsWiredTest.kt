@@ -83,6 +83,7 @@ class DashWindowIsWiredTest {
         )
         wifi.between("private fun askFacts(): AskFacts {", "private fun joiningByItself").has(
             "elsewhere = elsewhere,", "scanAwaited = present != true && !elsewhere && scan.scanAwaited(),",
+            "windowCame = joinsHeard() && joinsBegun() == 0L && scan.cameByItself(requestBegunAt),",
         )
         wifi.between("private fun joiningByItself(): Boolean {", "private fun waitForTheDash").has("if (!everConnected || (callbackRegistered && !requestAnswered)) return false")
         wifi.has("private fun screenUsable(): Boolean = screenOn() && !locked()")

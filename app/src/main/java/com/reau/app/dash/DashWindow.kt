@@ -396,7 +396,9 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
      * (joins are not [heard], or the address had been approved) and on Android 10, whose scans stop while the screen is off: a request made there scans.
      * Once a window was left behind they are shorter, since the next ones may be hidden ([DashWindow.SWALLOWED_WAIT_MS]) or have no button
      * ([DashWindow.FLUSH_WAIT_MS]; one that Android 10 closes by itself needs none). An address asked for with no
-     * scan to say whether the dash is there gets [DashWindow.BLIND_WAIT_MS].
+     * scan to say whether the dash is there gets [DashWindow.BLIND_WAIT_MS]. Behind the lock an approved address goes out too, and one that Android no longer
+     * lets in opens its window there, unseen, at each request: once that shows ([AskFacts.windowCame]) a request stays out for a minute, so that the windows are few and the
+     * unlock finds one with the dash in it, in place of Android's word.
      */
     @Synchronized
     fun waitMs(usualMs: Int, heard: Boolean): Int {
@@ -412,6 +414,7 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
             inSight -> DashJoin.FIRST_APPROVAL_TIMEOUT_MS
             tappable && present == null && pin.out != null -> maxOf(usualMs, DashWindow.BLIND_WAIT_MS)
             tappable || pin.outScans -> maxOf(usualMs, JoinRules.CONNECT_TIMEOUT)
+            asked?.windowCame == true && usualMs < JoinRules.CONNECT_TIMEOUT -> DashWindow.SWALLOWED_WAIT_MS
             else -> usualMs
         }
     }
