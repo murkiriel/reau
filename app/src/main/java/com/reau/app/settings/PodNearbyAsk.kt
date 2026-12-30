@@ -9,7 +9,7 @@ import com.reau.app.pod.PodPermissions
  *  - Ligar asks for it with its other questions ([StartAsks.permissions]), as it does for the phone's permissions in the dash mode ([PhoneAsk]) and for the microphone in this one ([MicrophoneAsk]); the projection starts
  *    whatever the answer.
  *  - A refusal is not hidden: it is told in the ride log, and the main screen says what is missing, with a button that asks again, or opens the app's page in Android once Android will not ask any more ([afterAnswer]).
- *  - The dash mode and the card mode ask nothing of it: these permissions are the Pod's alone, and a rider with the Dash is never asked for Bluetooth.
+ *  - The dash mode and the card mode ask nothing of it: these questions are the Pod's alone (the permissions page asks a Dash's rider with a headset for BLUETOOTH_CONNECT, [HeadsetPermission]).
  * Pure, so the JVM tests cover it; the activity asks Android.
  */
 object PodNearbyAsk {

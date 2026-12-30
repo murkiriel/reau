@@ -1061,14 +1061,18 @@ private object PermissionRows {
             context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty().toList()
         }.getOrDefault(emptyList())
         val power = context.getSystemService(android.os.PowerManager::class.java)
-        return com.reau.app.settings.AppPermissions.rows(
+        val granted = { name: String -> context.checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED }
+        val rows = com.reau.app.settings.AppPermissions.rows(
             requested = requested,
-            granted = { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED },
+            granted = granted,
             batteryExempt = runCatching { power?.isIgnoringBatteryOptimizations(context.packageName) == true }.getOrDefault(false),
             // The Tripper Pod's Bluetooth rows only with the Pod chosen as the panel (every build has them in its manifest); the Dash's rider never sees them.
             podOn = runCatching { SettingsStore.open(context).load().tripperPodInUse() }.getOrDefault(false),
             sdk = Build.VERSION.SDK_INT,
         )
+        // Android Auto's microphone through a headset: from Android 17 it needs one of them, with the Dash too.
+        val headset = com.reau.app.phone.HelmetMic.readTypes(context).let { (inputs, calls) -> com.reau.app.phone.HelmetMic.needsLink(inputs, calls) }
+        return com.reau.app.settings.HeadsetPermission.addTo(rows, granted, Build.VERSION.SDK_INT, headset)
     }
 
     fun openAppSettings(context: android.content.Context) {

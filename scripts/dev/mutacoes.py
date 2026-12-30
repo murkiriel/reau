@@ -23085,5 +23085,18 @@ MUTATIONS += [
     ('mic060: o perfil atrasado encerra o que este processo começou', MAIN + 'phone/AndroidVoiceLink.kt', 'if (!startedHere) {', 'if (true) {', ['HeadsetRouteTest']),
 ]
 
+# 29/12/2026 (0.6.0): the Dash's rider with a headset on Android 17 is asked for BLUETOOTH_CONNECT on the permissions page.
+MUTATIONS += [
+    ('mic060 permissão: pedida antes do Android 17', MAIN + 'settings/HeadsetPermission.kt', ' && sdk >= ANDROID_17', '', ['AppPermissionsPodTest']),
+    ('mic060 permissão: pedida sem fone', MAIN + 'settings/HeadsetPermission.kt', 'val wanted = headset && ', 'val wanted = ', ['AppPermissionsPodTest']),
+    ('mic060 permissão: quem já deu vê a linha', MAIN + 'settings/HeadsetPermission.kt', ' && !granted(PodPermissions.CONNECT)', '', ['AppPermissionsPodTest']),
+    ('mic060 permissão: o fone pede a procura também', MAIN + 'settings/AppPermissions.kt', '            row.explained == HEADSET -> Ask.Runtime(listOf(name))\n', '', ['AppPermissionsPodTest']),
+    ('mic060 permissão: cobrada com o Gemini desligado', MAIN + 'settings/AppPermissions.kt', 'NEARBY_CONNECT -> row.explained == HEADSET && !functions.gemini', 'NEARBY_CONNECT -> false', ['AppPermissionsPodTest']),
+    ('mic060 permissão: duas linhas com o Pod', MAIN + 'settings/HeadsetPermission.kt', 'if (!wanted || rows.any { it.explained.permission == PodPermissions.SCAN || it.explained.permission == PodPermissions.CONNECT }) return rows', 'if (!wanted) return rows', ['AppPermissionsPodTest']),
+    ('mic060 permissão: a linha vai para o fim da página', MAIN + 'settings/HeadsetPermission.kt', 'add(asked, AppPermissions.Row(AppPermissions.HEADSET, false))', 'add(AppPermissions.Row(AppPermissions.HEADSET, false))', ['AppPermissionsPodTest']),
+    ('mic060 permissão: o fone BLE pede à toa', MAIN + 'phone/HelmetMic.kt', 'TYPE_BLUETOOTH_SCO in inputs || calls?.contains(TYPE_BLUETOOTH_SCO) == true', 'present(inputs) || (calls != null && present(calls))', ['AppPermissionsPodTest']),
+    ('mic060 permissão: a tela não acrescenta a linha', MAIN + 'MainActivity.kt', 'return com.reau.app.settings.HeadsetPermission.addTo(rows, granted, Build.VERSION.SDK_INT, headset)', 'return rows', ['AppPermissionsPodTest']),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

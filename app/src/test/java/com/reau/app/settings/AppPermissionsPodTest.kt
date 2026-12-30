@@ -1,6 +1,7 @@
 package com.reau.app.settings
 
 import com.reau.app.R
+import com.reau.app.phone.HelmetMic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -61,6 +62,53 @@ class AppPermissionsPodTest {
         assertEquals(listOf(scan, connect), AppPermissions.askAll(withSwitch, 34, locationAllowed = false).filter { it.contains("BLUETOOTH") })
         assertTrue(AppPermissions.askAll(without, 34, locationAllowed = false).none { it.contains("BLUETOOTH") })
         assertEquals(1, AppPermissions.missing(withSwitch, 34, locationAllowed = false) - AppPermissions.missing(without, 34, locationAllowed = false))
+    }
+
+    private fun headsetRows(sdk: Int = 37, headset: Boolean = true, granted: Boolean = false, pod: Boolean = false) =
+        HeadsetPermission.addTo(AppPermissions.rows(asked, { granted }, batteryExempt = true, podOn = pod, sdk = sdk), { granted }, sdk, headset)
+            .filter { it.explained.permission in listOf(scan, connect) }
+
+    @Test
+    fun `with the Dash, a headset on Android 17 lists one row that asks for the connection alone`() {
+        val row = headsetRows().single()
+        assertEquals(connect, row.explained.permission)
+        assertEquals(R.string.perm_headset_title, row.explained.title)
+        assertEquals(R.string.perm_headset_why, row.explained.why)
+        assertEquals(AppPermissions.Ask.Runtime(listOf(connect)), AppPermissions.ask(row, sdk = 37, locationAllowed = false))
+        assertFalse(AppPermissions.optional(row, AppPermissions.Functions(), locationAllowed = false))
+        assertTrue("with Gemini off it is not counted", AppPermissions.optional(row, AppPermissions.Functions(gemini = false), locationAllowed = false))
+    }
+
+    @Test
+    fun `no headset, an older Android or the permission given, and the Dash's page is as it was`() {
+        assertTrue(headsetRows(headset = false).isEmpty())
+        assertTrue(headsetRows(sdk = 36).isEmpty())
+        assertTrue(headsetRows(granted = true).isEmpty())
+    }
+
+    @Test
+    fun `with the Pod the row is the Pod's, headset or not`() {
+        val rows = headsetRows(pod = true)
+        assertEquals(listOf(R.string.perm_nearby_title), rows.map { it.explained.title })
+        assertEquals(AppPermissions.Ask.Runtime(listOf(scan, connect)), AppPermissions.ask(rows.single(), sdk = 37, locationAllowed = false))
+        assertFalse("the Pod needs it with Gemini off too", AppPermissions.optional(rows.single(), AppPermissions.Functions(gemini = false), locationAllowed = false))
+    }
+
+    @Test
+    fun `the headset's row sits with the asked ones, before what Android grants at install`() {
+        val rows = HeadsetPermission.addTo(AppPermissions.rows(asked + (p + "INTERNET"), { false }, true, sdk = 37), { false }, 37, headset = true)
+        assertEquals(listOf(AppPermissions.BATTERY, p + "ACCESS_FINE_LOCATION", connect, p + "INTERNET"), rows.map { it.explained.permission })
+    }
+
+    @Test
+    fun `only a headset of the call link needs it, and the page is told`() {
+        assertTrue(HelmetMic.needsLink(listOf(15, 7), null))
+        assertTrue(HelmetMic.needsLink(listOf(15), listOf(7)))
+        assertFalse("a BLE headset has no voice recognition link", HelmetMic.needsLink(listOf(15, 26), listOf(26)))
+        assertFalse(HelmetMic.needsLink(emptyList(), null))
+        val page = java.io.File("src/main/java/com/reau/app/MainActivity.kt").readText()
+        assertTrue("val headset = com.reau.app.phone.HelmetMic.readTypes(context).let { (inputs, calls) -> com.reau.app.phone.HelmetMic.needsLink(inputs, calls) }" in page)
+        assertTrue("return com.reau.app.settings.HeadsetPermission.addTo(rows, granted, Build.VERSION.SDK_INT, headset)" in page)
     }
 
     @Test

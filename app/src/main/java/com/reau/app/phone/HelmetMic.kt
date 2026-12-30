@@ -24,6 +24,9 @@ object HelmetMic {
     /** Whether one of the audio input kinds [types] is a Bluetooth headset's. */
     fun present(types: Collection<Int>): Boolean = types.any { it == TYPE_BLUETOOTH_SCO || it == TYPE_BLE_HEADSET }
 
+    /** Whether there is a headset of the call link (SCO) among the two lists: the kind that voice recognition opens, a BLE headset needs none. */
+    fun needsLink(inputs: Collection<Int>, calls: Collection<Int>?): Boolean = TYPE_BLUETOOTH_SCO in inputs || calls?.contains(TYPE_BLUETOOTH_SCO) == true
+
     /**
      * What the lists say: a headset in the inputs ([inputs]) or in the devices a call can use ([calls], null where Android does not give that list: before Android 12) is [Presence.HERE]. With
      * none, the answer is [Presence.NONE] only when both lists could be read: a headset that is connected but absent from the inputs alone (what Android 10 and 11 may do) must not be told as
