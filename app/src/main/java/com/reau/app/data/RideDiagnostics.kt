@@ -68,9 +68,7 @@ object RideDiagnostics {
     private var rolling = false
 
     /** A line of log() that came while the file was being swapped: its time of day and offset are those of when it was logged. */
-    private class Held(val stamp: String, val rel: String, val tag: String, val msg: String) {
-        val line: String get() = "$rel  [$tag] $msg"
-    }
+    private class Held(val stamp: String, val rel: String, val tag: String, val msg: () -> String, val later: Boolean)
 
     /** An operation of the small kind (no disk work) that must not run in the middle of a swap of the file: both locks, [maintenance] first. */
     private inline fun <T> exclusive(block: () -> T): T = synchronized(maintenance) { synchronized(lock) { block() } }
@@ -94,7 +92,8 @@ object RideDiagnostics {
     private val defaultToday: () -> String = { dayFormat.now() }
     private var today: () -> String = defaultToday
     private var fileDay = ""
-    private var fileBytes = 0L
+    // Atomic because the writer's thread adds the length of a line it builds itself ([logLater]); everything else moves it holding [lock].
+    private val fileBytes = java.util.concurrent.atomic.AtomicLong()
     // log()/raw() are called from every dispatcher in the app -- Main (state collectors), the
     // Default streaming loop (tick(), every ~15s), and even the MediaCodec callback thread. The
     // actual disk write is offloaded to this single-thread executor so none of those callers ever
@@ -243,7 +242,7 @@ object RideDiagnostics {
     private fun adopt(f: File) {
         file = f
         fileDay = today()
-        fileBytes = 0L
+        fileBytes.set(0L)
     }
 
     /**
@@ -262,10 +261,10 @@ object RideDiagnostics {
     private fun endTransition() {
         transition = false
         if (file != null) {
-            held.forEach { raw(it.line, it.stamp) }
+            held.forEach { line("${it.rel}  [${it.tag}] ", it.msg, it.later, it.stamp) }
         } else {
             held.forEach {
-                pending.add("(pre-connect)  [${it.tag}] ${it.msg}")
+                pending.add("(pre-connect)  [${it.tag}] ${built(it.msg)}")
                 if (pending.size > MAX_PENDING) pending.removeAt(0)
             }
         }
@@ -310,7 +309,7 @@ object RideDiagnostics {
     private fun rollDue(): Boolean {
         val closed = dir == null || !processOpen || file == null
         if (closed || transition || rolling) return false
-        return fileBytes >= maxFileBytes || today() != fileDay
+        return fileBytes.get() >= maxFileBytes || today() != fileDay
     }
 
     /** The file being written is still [from], the one a roll began from, and nothing closed or swapped it meanwhile. Holding [lock]. */
@@ -347,7 +346,15 @@ object RideDiagnostics {
      * has started, this buffers the line (bounded, oldest dropped first) instead of discarding it —
      * see class doc.
      */
-    fun log(tag: String, msg: String) {
+    fun log(tag: String, msg: String) = record(tag, later = false) { msg }
+
+    /**
+     * [log] with a line that the writer's thread builds: the caller pays for the time stamp and the queue, not for the text. The line keeps the
+     * time of this call and its place among all the others (one queue, taken in order), and what [msg] reads must not change after this returns.
+     */
+    fun logLater(tag: String, msg: () -> String) = record(tag, later = true, msg)
+
+    private fun record(tag: String, later: Boolean, msg: () -> String) {
         if (!enabled) return
         var rollFrom: File? = null
         val roll = synchronized(lock) {
@@ -356,29 +363,29 @@ object RideDiagnostics {
                 rollFrom = file
                 true
             } else {
-                put(tag, msg)
+                put(tag, msg, later)
                 false
             }
         }
         if (roll) {
             rollFile(rollFrom)
-            synchronized(lock) { put(tag, msg) }
+            synchronized(lock) { put(tag, msg, later) }
         }
     }
 
     /** One line of log(): held while the file is being swapped, buffered when no file is open, written otherwise. Holding [lock]. */
-    private fun put(tag: String, msg: String) {
+    private fun put(tag: String, msg: () -> String, later: Boolean) {
         if (transition) {
-            if (held.size >= MAX_QUEUED) dropped++ else held.add(Held(clockNow(), offsetText(), tag, msg))
+            if (held.size >= MAX_QUEUED) dropped++ else held.add(Held(clockNow(), offsetText(), tag, msg, later))
             return
         }
         if (file == null) {
-            val line = "(pre-connect)  [$tag] $msg"
+            val line = "(pre-connect)  [$tag] ${built(msg)}"
             pending.add(line)
             if (pending.size > MAX_PENDING) pending.removeAt(0)
             return
         }
-        raw(offsetText() + "  [$tag] $msg")
+        line(offsetText() + "  [$tag] ", msg, later, null)
     }
 
     // The offset is the projection's, so none outside one (not from the process start).
@@ -403,6 +410,11 @@ object RideDiagnostics {
      */
     fun logAndWait(tag: String, msg: String, timeoutMs: Long = 1_000) {
         log(tag, msg)
+        flush(timeoutMs)
+    }
+
+    /** Waits (at most [timeoutMs]) until every line logged before this call is in the file: what reads the files (the logs' zip) asks first. */
+    fun flush(timeoutMs: Long = 1_000) {
         // The writer is one thread taking its work in order: once an empty task has run, every earlier line is written.
         runCatching { ioExecutor.submit {}.get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS) }
     }
@@ -430,21 +442,49 @@ object RideDiagnostics {
     /** Always called holding [lock] (the clock and [dropped] need it). */
     private fun raw(line: String, stamp: String? = null) {
         val f = file ?: return
+        val head = head(stamp) ?: return
+        val stamped = "$head${oneLine(line)}\n"
+        fileBytes.addAndGet(stamped.length.toLong())
+        enqueue { write(f, stamped) }
+    }
+
+    /** A line of log() or of [logLater], whole or still to be built. Holding [lock]. */
+    private fun line(prefix: String, msg: () -> String, later: Boolean, stamp: String?) =
+        if (later) rawLater(prefix, msg, stamp) else raw(prefix + msg(), stamp)
+
+    /** [raw] with the text built on the writer's thread; [prefix] (offset and tag) is of the moment of the call. Holding [lock]. */
+    private fun rawLater(prefix: String, msg: () -> String, stamp: String?) {
+        val f = file ?: return
+        val head = head(stamp) ?: return
+        enqueue {
+            val stamped = "$head${oneLine(prefix + built(msg))}\n"
+            if (f === file) fileBytes.addAndGet(stamped.length.toLong())
+            write(f, stamped)
+        }
+    }
+
+    /** What goes in front of a line now being queued (the note of the lines dropped, the time of day), or null when the queue is full. Holding [lock]. */
+    private fun head(stamp: String?): String? {
         if (queued.get() >= MAX_QUEUED) {
             dropped++
-            return
+            return null
         }
         val now = stamp ?: clockNow()
         val note = if (dropped > 0) "$now  log: $dropped lines dropped, the writer fell behind\n" else ""
         dropped = 0
-        val stamped = "$note$now  ${oneLine(line)}\n"
-        fileBytes += stamped.length
+        return "$note$now  "
+    }
+
+    private fun enqueue(task: () -> Unit) {
         queued.incrementAndGet()
         ioExecutor.execute {
             queued.decrementAndGet()
-            write(f, stamped)
+            task()
         }
     }
+
+    /** The text of a line; a message that fails to build says so instead of taking the writer's thread down. */
+    private fun built(msg: () -> String): String = runCatching(msg).getOrElse { "${WARN}line not built: ${it.javaClass.simpleName}" }
 
     /**
      * One event, one line. A message that came in several lines (Android Auto's "Config response")
