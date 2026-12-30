@@ -6334,7 +6334,7 @@ MUTATIONS += [
     ("P32T ritmo: o compositor não é avisado do ritmo em vigor", MAIN + "stream/VideoLoop.kt",
      "compositor.setFpsTest(if (g.testFps != null) g.fps else 0)", "compositor.setFpsTest(if (g.testFps != null) 6 else 0)", ["FpsTestCardTest"]),
     ("P32T ritmo: o quadro de teste não sai com o fim do fluxo", MAIN + "stream/VideoLoop.kt",
-     "        compositor.setFpsTest(0)\n", "", ["FpsTestCardTest"]),
+     "        if (latest) compositor.setFpsTest(0)\n", "", ["FpsTestCardTest"]),
     ("P32T independente: o ritmo volta a depender do Android Auto (sem quadro novo, espera ou repete)", MAIN + "video/DashCompositor.kt",
      "CompositorMath.decide(newImage || testCard, sinceLastFrameMs, pace.activeMs, pace.idleMs)", "CompositorMath.decide(newImage, sinceLastFrameMs, pace.activeMs, pace.idleMs)", ["FpsTestCardTest"]),
     ("P32T independente: o relógio não diz ao teste que está ligado", MAIN + "video/DashCompositor.kt",
@@ -13227,6 +13227,18 @@ MUTATIONS += [
      'override fun before() = PhonePorts.take()', 'override fun before() = Unit', ['PhonePortsRuleTest']),
     ('leva10: um teste que abre as portas sai da trava', "app/src/test/java/com/reau/app/dash/DashSocketTest.kt",
      '    @get:Rule val phonePorts = PhonePortsRule()\n', '', ['PhonePortsRuleTest']),
+    ('leva10: o laço que para atrasado apaga os números do novo', MAIN + "video/StatsOverlay.kt",
+     'if (!turns.leaves(turn)) return false', 'if (turn < 0) return false', ['StatsFeedTest']),
+    ('leva10: o laço velho que termina de ligar toma a vez', MAIN + "video/StatsOverlay.kt",
+     'if (!turns.takes(turn)) return', 'turns.takes(turn)', ['StatsFeedTest']),
+    ('leva10: o laço que para atrasado desliga o cartão do novo', MAIN + "stream/VideoLoop.kt",
+     'if (latest) compositor.setFpsTest(0)', 'compositor.setFpsTest(0)', ['FpsTestCardTest']),
+    ('leva10: a pergunta da imagem sai no idioma do aplicativo de partida', MAIN + "service/LiveSides.kt",
+     'ProjectionNotification.showPictureQuestion(textContext)', 'ProjectionNotification.showPictureQuestion(appContext)', ['PanelRecoveryUiTest']),
+    ('leva10: as cópias das marcas passam do teto da pasta', MAIN + "aa/MarkFreezer.kt",
+     'const val MAX_BYTES = com.reau.app.data.RecordingsSpace.CAP_BYTES', 'const val MAX_BYTES = 250L * 1024 * 1024', ['MarkFreezerTest']),
+    ('leva10: as palavras dos números não são as de agora', MAIN + "video/StatsOverlay.kt",
+     '        val words = words()\n', '        val words = StatsWords("painel", "padrão", "KB/quadro", "QC")\n', ['StatsFeedTest']),
 ]
 
 

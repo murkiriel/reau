@@ -320,7 +320,7 @@ internal class VideoLoop(
         governor = g
         logStart(g, ceiling, rtp)
         FpsCardMirror.shared.videoStarted(this, trials.pictureSooner)
-        stats?.panelStarted()
+        stats?.panelStarted(turn)
         stats?.stream(settings.bitrateMode, g.keyframeSec, fixed = true)
         apply(g.start(SystemClock.elapsedRealtime()))
         com.reau.app.data.ProjectionSummary.current.streaming(on = true, SystemClock.elapsedRealtime(), owner = this)
@@ -558,13 +558,14 @@ internal class VideoLoop(
         com.reau.app.data.ProjectionSummary.current.streaming(on = false, SystemClock.elapsedRealtime(), owner = this)
         poller?.shutdownNow()
         poller = null
-        stats?.panelStopped()
+        // A loop that stops late takes away neither the numbers nor the card of a later one.
+        val latest = stats?.panelStopped(turn) != false
         // The encoder is released on the GL thread, after the output is let go: never while a frame can still be drawn on its surface.
         val stopping = encoder
         encoder = null
         compositor.clearOutput(turn) { stopping?.release() }
         FpsCardMirror.shared.videoStopped(this)
-        compositor.setFpsTest(0)
+        if (latest) compositor.setFpsTest(0)
         recorder?.close()
         recorder = null
         val gaps = output?.frameNumGaps()?.let { ", $it" } ?: "" // the debug build's count of gaps in the frame numbering

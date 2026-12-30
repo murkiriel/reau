@@ -57,10 +57,6 @@ object WeatherKeeper {
         /** The current reading, for a place that says the weather of now with no date beside it; null when it is too old ([USABLE_MS]) or there is none. */
         internal fun currentNow(wallNowMs: Long, monoNowMs: Long = MonotonicClock.nowMs()): CurrentWeather? =
             forecast.current?.takeIf { ageMs(wallNowMs, monoNowMs) <= USABLE_MS }
-
-        /** What the sky is by this weather, for the default wallpaper; null when [currentNow] is. */
-        internal fun condition(wallNowMs: Long, monoNowMs: Long = MonotonicClock.nowMs()): WeatherCondition? =
-            currentNow(wallNowMs, monoNowMs)?.let { WeatherCondition.forCode(it.weatherCode) }
     }
 
     /** Why there is no fresh weather, for the screen. */

@@ -37,12 +37,12 @@ class PodLandscapeSizeUiTest {
             "values-th" to "มีผลเฉพาะในแนวนอน", "values-ko" to "가로에서만 적용",
         )
         for ((dir, text) in old) {
-            val info = File("src/main/res/$dir/strings.xml").readText().substringAfter("name=\"pod_landscape_size_info\">").substringBefore("</string>")
+            val info = words("$dir").substringAfter("name=\"pod_landscape_size_info\">").substringBefore("</string>")
             assertFalse("$dir still says it is only for the phone on its side", info.contains(text, ignoreCase = true))
         }
-        val en = File("src/main/res/values/strings.xml").readText().substringAfter("name=\"pod_landscape_size_info\">").substringBefore("</string>")
+        val en = words("values").substringAfter("name=\"pod_landscape_size_info\">").substringBefore("</string>")
         assertTrue(en, "upright it only counts with a 1080p picture" in en && "Large keeps the whole app bar" in en)
-        val pt = File("src/main/res/values-pt/strings.xml").readText().substringAfter("name=\"pod_landscape_size_info\">").substringBefore("</string>")
+        val pt = words("values-pt").substringAfter("name=\"pod_landscape_size_info\">").substringBefore("</string>")
         assertTrue(pt, "em pé só vale com a imagem em 1080p" in pt && "o Grande mantém a barra de apps inteira" in pt)
     }
 
@@ -61,7 +61,7 @@ class PodLandscapeSizeUiTest {
     @Test
     fun `the upright words and the explanation say it is only with the 1080p picture, in every language`() {
         for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
-            val xml = File("src/main/res/$dir/strings.xml").readText()
+            val xml = words("$dir")
             for (name in listOf("pod_landscape_size_info", "pod_landscape_size_sub_large_upright", "pod_landscape_size_sub_larger_upright")) {
                 val text = xml.substringAfter("name=\"$name\">").substringBefore("</string>")
                 assertTrue("$dir $name: no mention of 1080p: $text", "1080p" in text)
@@ -73,8 +73,11 @@ class PodLandscapeSizeUiTest {
     fun `every string is in the nine languages`() {
         val names = listOf("title", "normal", "large", "larger", "sub_normal", "sub_large", "sub_larger", "sub_large_upright", "sub_larger_upright", "info").map { "pod_landscape_size_$it" }
         for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
-            val xml = File("src/main/res/$dir/strings.xml").readText()
+            val xml = words("$dir")
             for (n in names) assertEquals("$dir $n", 1, Regex("<string name=\"$n\">[^<]+</string>").findAll(xml).count())
         }
     }
+
+    /** The texts of [dir], with no `formatted="false"`, which a text with a percent sign has. */
+    private fun words(dir: String) = File("src/main/res/$dir/strings.xml").readText().replace(" formatted=\"false\">", ">")
 }

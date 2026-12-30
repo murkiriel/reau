@@ -90,15 +90,18 @@ data class StatsText(val numbers: String, val label: String, val extra: String =
 /**
  * Decides which numbers the text shows: Android Auto's own on the phone ("app") while
  * the dash is not connected, and the stream to the dash's (labelled [StatsWords.panel]) while it is. [publish] gets the
- * text whenever it changes.
+ * text whenever it changes. [words] is asked at each writing, so that a change of language is taken at once.
  */
-class StatsFeed(private val words: StatsWords, private val publish: (StatsText) -> Unit) {
+class StatsFeed(private val words: () -> StatsWords, private val publish: (StatsText) -> Unit) {
     private var app: Reading? = null
     private var panel: Reading? = null
     private var panelOn = false
     private var last: StatsText? = null
-    private var mode = ""
-    private var keyframe = ""
+    private var stream: Stream? = null
+    // Two video loops may overlap: the stream is the one of the last that started.
+    private val turns = OutputTurn()
+
+    private class Stream(val mode: BitrateMode?, val keyframeSec: Int, val fixed: Boolean)
     private var speed: String? = null
 
     /** Android Auto's rate and bitrate over the last second, null when it is not measured. */
@@ -115,8 +118,7 @@ class StatsFeed(private val words: StatsWords, private val publish: (StatsText) 
 
     /** The stream to the dash's bitrate mode (null: the codec's own) and keyframe interval ([fixed]: the rider chose it), written as [StatsOverlay.mode] and [StatsOverlay.keyframe] say. */
     @Synchronized fun stream(mode: BitrateMode?, keyframeSec: Int, fixed: Boolean) {
-        this.mode = StatsOverlay.mode(mode, words)
-        this.keyframe = StatsOverlay.keyframe(keyframeSec, fixed, words)
+        stream = Stream(mode, keyframeSec, fixed)
         show()
     }
 
@@ -126,26 +128,31 @@ class StatsFeed(private val words: StatsWords, private val publish: (StatsText) 
         show()
     }
 
-    /** The stream to the dash begins: its numbers, not the app's, from now on (dashes until the first second is measured). */
-    @Synchronized fun panelStarted() {
+    /** The stream to the dash of the loop [turn] begins: its numbers, not the app's, from now on (dashes until the first second is measured). */
+    @Synchronized fun panelStarted(turn: Long = 0L) {
+        if (!turns.takes(turn)) return
         panelOn = true
         panel = null
         show()
     }
 
-    @Synchronized fun panelStopped() {
+    /** The stream of the loop [turn] ends. False, with nothing changed, when a later loop's is the one shown. */
+    @Synchronized fun panelStopped(turn: Long = 0L): Boolean {
+        if (!turns.leaves(turn)) return false
         panelOn = false
         panel = null
-        mode = ""
-        keyframe = ""
+        stream = null
         show()
+        return true
     }
 
     private fun show() {
+        val words = words()
         val reading = if (panelOn) panel else app
         val detail = listOfNotNull(StatsOverlay.frameSize(reading, words), speed).joinToString("  ")
         val text = if (panelOn) {
-            StatsText(StatsOverlay.numbers(panel), words.panel, listOf(mode, keyframe).filter { it.isNotEmpty() }.joinToString("  "), detail)
+            val extra = stream?.let { listOf(StatsOverlay.mode(it.mode, words), StatsOverlay.keyframe(it.keyframeSec, it.fixed, words)) }.orEmpty()
+            StatsText(StatsOverlay.numbers(panel), words.panel, extra.filter { it.isNotEmpty() }.joinToString("  "), detail)
         } else {
             StatsText(StatsOverlay.numbers(app), StatsOverlay.APP, "", detail)
         }

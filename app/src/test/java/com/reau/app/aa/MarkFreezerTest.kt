@@ -275,10 +275,11 @@ class MarkFreezerTest {
     }
 
     @Test
-    fun `the copies' ceiling is 3 copies and 250 MB in a release, and up to the whole 1024 MB of recordings in a debug build`() {
+    fun `the copies' ceiling is 3 copies and the recordings' 200 MB in a release, and up to the whole 1024 MB of recordings in a debug build`() {
         val release = MarkFreezer.Limits.forBuild(debugBuild = false)
         assertEquals(MarkFreezer.Limits(), release)
-        assertEquals(250L * 1024 * 1024, release.maxBytes)
+        assertEquals(200L * 1024 * 1024, release.maxBytes)
+        assertEquals("never more than the folder holds", com.reau.app.data.RecordingsSpace.capBytes(debugBuild = false), release.maxBytes)
         val debug = MarkFreezer.Limits.forBuild(debugBuild = true)
         assertEquals(1024L * 1024 * 1024, debug.maxBytes)
         assertEquals("the same count and the same free space to leave", release.maxMarks, debug.maxMarks)

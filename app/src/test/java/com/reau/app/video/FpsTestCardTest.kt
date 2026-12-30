@@ -168,7 +168,7 @@ class FpsTestCardTest {
         assertTrue(loop.contains("compositor.burstGapMs = if (testRate != null) 0L else burstGap(status, g.encoderFps)"))
         assertTrue(loop.contains("compositor.setFpsTest(if (g.testFps != null) g.fps else 0)"))
         assertTrue(loop.contains("ThermalCeiling.capFor(thermalStatus, asked)"))
-        assertTrue("the card goes off with the stream", loop.substringAfter("fun stop()").substringBefore("private fun poll").contains("compositor.setFpsTest(0)"))
+        assertTrue("the card goes off with the stream", loop.substringAfter("fun stop()").substringBefore("private fun poll").contains("if (latest) compositor.setFpsTest(0)"))
         val sides = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
         assertTrue(sides.contains("fpsTest = { tuned?.fpsTestRate }"))
     }

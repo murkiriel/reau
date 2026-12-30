@@ -159,7 +159,7 @@ internal class MarkFreezer(
 
         /** The most copies kept at once, and their bytes together (each is at most the ring: 100 MB; see [Limits.forBuild] for a debug build). */
         const val MAX_MARKS = 3
-        const val MAX_BYTES = 250L * 1024 * 1024
+        const val MAX_BYTES = com.reau.app.data.RecordingsSpace.CAP_BYTES
 
         /** Free space left after the copy. */
         const val RESERVE_BYTES = 100L * 1024 * 1024

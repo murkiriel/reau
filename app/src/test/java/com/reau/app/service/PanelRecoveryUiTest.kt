@@ -60,6 +60,7 @@ class PanelRecoveryUiTest {
         val sides = text("service/LiveSides.kt")
         assertTrue(sides.contains("PanelRecovery.forBuild(RecoveryIo()"))
         assertFalse("never built by hand in the sides", sides.contains("PanelRecovery("))
+        assertTrue("asked in the language of now, which the service's own resources have", sides.contains("ProjectionNotification.showPictureQuestion(textContext)"))
         assertTrue(text("service/ProjectionNotification.kt").substringAfter("fun showPictureQuestion(").lines().take(2).joinToString("\n").contains("if (!com.reau.app.BuildConfig.DEBUG) return"))
     }
 

@@ -352,12 +352,12 @@ internal class LiveSides(
     // The stats text of the dash's video and of the preview: Android Auto's own numbers ("app") until the
     // dash is connected, then the stream's to it (labelled "dash"); it reaches the compositor and the preview screen.
     // Its few words come from the service's resources: the language the rider chose.
-    private val statsFeed = com.reau.app.video.StatsFeed(
+    private val statsFeed = com.reau.app.video.StatsFeed({
         com.reau.app.video.StatsWords(
-            panel = context.getString(R.string.stats_dash), defaultMode = context.getString(R.string.stats_default_mode),
-            frameUnit = context.getString(R.string.stats_frame_unit), keyframe = context.getString(R.string.stats_keyframe),
-        ),
-    ) {
+            panel = textContext.getString(R.string.stats_dash), defaultMode = textContext.getString(R.string.stats_default_mode),
+            frameUnit = textContext.getString(R.string.stats_frame_unit), keyframe = textContext.getString(R.string.stats_keyframe),
+        )
+    }) {
         com.reau.app.video.StatsOverlay.latest = it
         compositor.setOverlayText(it)
     }
@@ -1197,7 +1197,7 @@ internal class LiveSides(
             if (videoRestarts(session.projectionPaused, started, session.state.value, analogHold.holding)) loops.start { live.newLoop(it) }
         }
         override fun release() = session.recoveryEnd()
-        override fun ask() = ProjectionNotification.showPictureQuestion(appContext)
+        override fun ask() = ProjectionNotification.showPictureQuestion(textContext)
         override fun dismissQuestion() = ProjectionNotification.cancelPictureQuestion(appContext)
     }
 
