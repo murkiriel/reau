@@ -2,6 +2,7 @@ package com.reau.app.data
 
 import com.reau.app.dash.DashSocket
 import com.reau.app.dash.FakeDashPeer
+import com.reau.app.dash.PhonePortsRule
 import com.reau.app.dash.RouteHold
 import com.reau.app.dash.protocol.DashCommands
 import com.reau.app.util.DiagnosticsExport
@@ -28,6 +29,8 @@ import kotlin.concurrent.thread
  * writes its packet out in hex there, under the detailed log's own lock. The lines keep their order and their time, and the queue keeps its ceiling.
  */
 class DetailedLogQueueTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     @get:Rule val tmp = TemporaryFolder()
     private lateinit var dir: File
     private val original = DetailedLog.logger
