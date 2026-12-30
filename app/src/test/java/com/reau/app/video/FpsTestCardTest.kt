@@ -129,7 +129,7 @@ class FpsTestCardTest {
     @Test
     fun `the compositor draws the card in place of Android Auto's picture, the two texts over it, and nothing outside the ticks`() {
         val whole = compositor.substringAfter("private fun drawAndPost(")
-        val frame = whole.substringBefore("val clock = CompositorRules.advance")
+        val frame = whole.substringBefore("val counted = CompositorRules.advance")
         val card = frame.substringAfter("if (testRate > 0) {").substringBefore("} else {")
         assertTrue(card, card.contains("gl.draw(null, viewport)"))
         assertFalse("Android Auto's picture is not drawn on the card", card.contains("window"))

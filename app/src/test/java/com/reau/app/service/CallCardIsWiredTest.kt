@@ -95,7 +95,7 @@ class CallCardIsWiredTest {
         assertTrue(draw, draw.indexOf("if (notices.legend) gl.drawLegend()") < draw.indexOf("if (notices.volume) gl.drawVolumeCard()"))
         assertTrue(draw, draw.indexOf("if (notices.volume) gl.drawVolumeCard()") < draw.indexOf("if (notices.call) gl.drawCallCard()"))
         assertTrue(draw, draw.indexOf("if (notices.call) gl.drawCallCard()") < draw.indexOf("if (staleBadge != null) gl.drawBadge()"))
-        val frame = compositor.between("private fun drawAndPost(", "val clock = CompositorRules.advance(")
+        val frame = compositor.between("private fun drawAndPost(", "val counted = CompositorRules.advance(")
         assertTrue("the notices go on the picture, not on the fps test card", frame.substringAfter("} else {").contains("drawNotices()"))
         val set = compositor.between("fun setCallCard(notice: com.reau.app.dash.CallNotice?)", "/** Lays the info ring in the place")
         assertTrue(set, "CallCardInk.render(notice)" in set && "redrawSoon()" in set && "if (notice == callCard) return@onGlThread" in set)
