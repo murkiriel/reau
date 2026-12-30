@@ -407,6 +407,8 @@
     <string name="video_encoder_phone">Del teléfono</string>
     <string name="video_encoder_software">Software de Android</string>
     <string name="video_encoder_info">Quién hace el video para el tablero: el propio teléfono (predeterminado) o el software de Android (predeterminado en los teléfonos MediaTek). Si la imagen se congela mucho, prueba el otro. Vale la próxima vez que se abra el video.</string>
+    <string name="video_encoder_info_mediatek">Quién hace el video para el tablero: el propio teléfono o el software de Android. Este teléfono tiene procesador MediaTek, así que usa “Software de Android” (el predeterminado): con el codificador del teléfono, la imagen del tablero puede congelarse. Vale la próxima vez que se abra el video.</string>
+    <string name="video_encoder_mediatek_warning">En este teléfono la imagen del tablero puede congelarse</string>
     <string name="action_view_logs">Ver el registro</string>
     <string name="log_viewer_title">Registro</string>
     <string name="log_viewer_none">Aún no hay registros.</string>

@@ -396,6 +396,8 @@
     <string name="video_encoder_phone">휴대전화</string>
     <string name="video_encoder_software">Android 소프트웨어</string>
     <string name="video_encoder_info">계기판용 영상을 누가 만드는지 정합니다: 휴대전화 자체(기본값) 또는 Android의 소프트웨어(MediaTek 휴대전화의 기본값)입니다. 화면이 자주 멈추면 다른 쪽을 써 보세요. 다음에 영상이 열릴 때 적용됩니다.</string>
+    <string name="video_encoder_info_mediatek">계기판용 영상을 누가 만드는지 정합니다: 휴대전화 자체 또는 Android의 소프트웨어입니다. 이 휴대전화는 MediaTek 프로세서를 쓰므로 기본값인 “Android 소프트웨어”를 쓰세요. 휴대전화의 인코더를 쓰면 계기판 화면이 멈출 수 있습니다. 다음에 영상이 열릴 때 적용됩니다.</string>
+    <string name="video_encoder_mediatek_warning">이 휴대전화에서는 계기판 화면이 멈출 수 있습니다</string>
     <string name="action_view_logs">로그 보기</string>
     <string name="log_viewer_title">로그</string>
     <string name="log_viewer_none">아직 로그가 없습니다.</string>

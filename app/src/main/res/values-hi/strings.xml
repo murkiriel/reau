@@ -395,6 +395,8 @@
     <string name="video_encoder_phone">फ़ोन का</string>
     <string name="video_encoder_software">Android सॉफ़्टवेयर</string>
     <string name="video_encoder_info">डैश का वीडियो कौन बनाए: फ़ोन खुद (डिफ़ॉल्ट) या Android का सॉफ़्टवेयर (MediaTek फ़ोन में डिफ़ॉल्ट)। तस्वीर बार-बार अटके तो दूसरा आज़माएँ। यह वीडियो के अगली बार खुलने से लागू होता है।</string>
+    <string name="video_encoder_info_mediatek">डैश का वीडियो कौन बनाए: फ़ोन खुद या Android का सॉफ़्टवेयर। इस फ़ोन में MediaTek प्रोसेसर है, इसलिए “Android सॉफ़्टवेयर” (डिफ़ॉल्ट) चुनें: फ़ोन के अपने एनकोडर से डैश की तस्वीर अटक सकती है। यह वीडियो के अगली बार खुलने से लागू होता है।</string>
+    <string name="video_encoder_mediatek_warning">इस फ़ोन पर डैश की तस्वीर अटक सकती है</string>
     <string name="action_view_logs">लॉग देखें</string>
     <string name="log_viewer_title">लॉग</string>
     <string name="log_viewer_none">अभी कोई लॉग नहीं।</string>

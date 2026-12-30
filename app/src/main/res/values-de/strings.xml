@@ -399,6 +399,8 @@
     <string name="video_encoder_phone">Vom Handy</string>
     <string name="video_encoder_software">Android-Software</string>
     <string name="video_encoder_info">Wer das Video für das Dashboard erzeugt: das Handy selbst (Standard) oder die Software von Android (Standard bei MediaTek-Handys). Wenn das Bild oft hängt, probiere die andere Option. Gilt ab dem nächsten Öffnen des Videos.</string>
+    <string name="video_encoder_info_mediatek">Wer das Video für das Dashboard erzeugt: das Handy selbst oder die Software von Android. Dieses Handy hat einen MediaTek-Prozessor, nimm also „Android-Software“ (Standard): Mit dem Encoder des Handys kann das Bild auf dem Dashboard einfrieren. Gilt ab dem nächsten Öffnen des Videos.</string>
+    <string name="video_encoder_mediatek_warning">Auf diesem Handy kann das Bild auf dem Dashboard einfrieren</string>
     <string name="action_view_logs">Protokoll ansehen</string>
     <string name="log_viewer_title">Protokoll</string>
     <string name="log_viewer_none">Noch keine Protokolle.</string>

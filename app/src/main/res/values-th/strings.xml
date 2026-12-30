@@ -392,6 +392,8 @@
     <string name="video_encoder_phone">ของโทรศัพท์</string>
     <string name="video_encoder_software">ซอฟต์แวร์ของ Android</string>
     <string name="video_encoder_info">ใครสร้างวิดีโอให้หน้าปัด: ตัวโทรศัพท์เอง (ค่าเริ่มต้น) หรือซอฟต์แวร์ของ Android (ค่าเริ่มต้นในโทรศัพท์ MediaTek) ถ้าภาพค้างบ่อย ให้ลองอีกแบบ มีผลตั้งแต่การเปิดวิดีโอครั้งถัดไป</string>
+    <string name="video_encoder_info_mediatek">ใครสร้างวิดีโอให้หน้าปัด: ตัวโทรศัพท์เองหรือซอฟต์แวร์ของ Android โทรศัพท์นี้ใช้ชิป MediaTek จึงควรใช้ “ซอฟต์แวร์ของ Android” (ค่าเริ่มต้น) เพราะถ้าใช้ตัวเข้ารหัสของโทรศัพท์ ภาพบนหน้าปัดอาจค้าง มีผลตั้งแต่การเปิดวิดีโอครั้งถัดไป</string>
+    <string name="video_encoder_mediatek_warning">ในโทรศัพท์นี้ ภาพบนหน้าปัดอาจค้าง</string>
     <string name="action_view_logs">ดูบันทึกการทำงาน</string>
     <string name="log_viewer_title">บันทึกการทำงาน</string>
     <string name="log_viewer_none">ยังไม่มีบันทึก</string>

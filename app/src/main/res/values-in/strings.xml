@@ -396,6 +396,8 @@
     <string name="video_encoder_phone">Milik ponsel</string>
     <string name="video_encoder_software">Perangkat lunak Android</string>
     <string name="video_encoder_info">Siapa yang membuat video untuk dasbor: ponsel itu sendiri (default) atau perangkat lunak Android (default di ponsel MediaTek). Jika gambar sering macet, coba yang lain. Berlaku saat video dibuka berikutnya.</string>
+    <string name="video_encoder_info_mediatek">Siapa yang membuat video untuk dasbor: ponsel itu sendiri atau perangkat lunak Android. Ponsel ini memakai prosesor MediaTek, jadi pakai “Perangkat lunak Android” (default): dengan encoder milik ponsel, gambar di dasbor bisa macet. Berlaku saat video dibuka berikutnya.</string>
+    <string name="video_encoder_mediatek_warning">Di ponsel ini gambar di dasbor bisa macet</string>
     <string name="action_view_logs">Lihat log</string>
     <string name="log_viewer_title">Log</string>
     <string name="log_viewer_none">Belum ada log.</string>

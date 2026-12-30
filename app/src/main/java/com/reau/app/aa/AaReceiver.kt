@@ -534,7 +534,7 @@ internal class AaReceiver(
         dials++
         dialAcceptedAtMs = acceptedAt
         AaLog.i(DialLog.accepted(dials, usb.sinceLastChangeMs(), waitedForUsbMs, lastSocketClosedAtMs?.let { acceptedAt - it }))
-        val result = runSession(mine, socket)
+        val result = runSession(mine, socket, waking)
         val closedAt = SystemClock.elapsedRealtime()
         lastSocketClosedAtMs = closedAt
         // A negotiation Android Auto never answered: the next dial is preceded by one wake, once in a projection (it may be frozen by Android).
@@ -731,7 +731,7 @@ internal class AaReceiver(
 
     /** Runs one session on [socket] and returns when it has ended: how its handshake went. */
     @Suppress("LongMethod") // one straight run of setup/serialization; cutting it adds indirection and no clarity
-    private fun runSession(mine: Int, socket: Socket): Handshake {
+    private fun runSession(mine: Int, socket: Socket, waking: AaWake): Handshake {
         // Negotiating from here, before the configuration is read: a change made after this waits for the first picture, one made before is read just below.
         negotiation.begin()
         val config = this.config
@@ -770,7 +770,11 @@ internal class AaReceiver(
         var answered = false
         try {
             AaLog.i("AaReceiver: connected to the head unit server on :$port, starting the handshake")
-            if (!transport.startHandshake(link)) {
+            // Past the window, a first negotiation still silent after a moment is woken without waiting for it to give up ([AaWake.negotiating]).
+            val shook = waking.negotiating(
+                SystemClock.elapsedRealtime(), AaRestartGap.lastEndedAtMs, silent = { isCurrent(mine) && !transport.versionAnswered }, later = ::runLater,
+            ) { transport.startHandshake(link) }
+            if (!shook) {
                 AaLog.w("AaReceiver: the handshake failed")
                 return Handshake.failed(transport.versionAnswered)
             }

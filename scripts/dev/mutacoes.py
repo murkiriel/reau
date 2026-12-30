@@ -4051,7 +4051,7 @@ MUTATIONS = [
     ('aa-conserto/R1 acordar: o discar vem antes do acordar', MAIN + 'aa/AaWake.kt', '        beforeDial(nowMs(), endedAtMs())\n        return dial()\n', '        val socket = dial()\n        beforeDial(nowMs(), endedAtMs())\n        return socket\n', ['AaWakeTest']),
     ('aa-conserto/R1 acordar: o discar não espera os 700 ms', MAIN + 'aa/AaWake.kt', '        pause(waitMs)\n', '', ['AaWakeTest']),
     ('aa-conserto/R1 acordar: o acordar antes do primeiro discar se repete', MAIN + 'aa/AaWake.kt', '        firstDial = false\n', '', ['AaWakeTest']),
-    ('aa-conserto/R1 acordar: o acordar depois da negociação muda se repete', MAIN + 'aa/AaWake.kt', '            muteLeft = false\n', '', ['AaWakeTest']),
+    ('aa-conserto/R1 acordar: o acordar depois da negociação muda se repete', MAIN + 'aa/AaWake.kt', '            muteLeft = false\n            muteSeen = false\n', '            muteSeen = false\n', ['AaWakeTest']),
     ('aa-conserto/R1 acordar: a negociação muda não pede o acordar', MAIN + 'aa/AaWake.kt', '        if (muteLeft) muteSeen = true\n', '', ['AaWakeTest']),
     ('aa-conserto/R1 acordar: a chave desligada acorda do mesmo jeito', MAIN + 'aa/AaWake.kt', '        if (!enabled()) return\n', '', ['AaWakeTest']),
     ('aa-conserto/R1 acordar: um acordar que falha derruba o discar', MAIN + 'aa/AaWake.kt', '        runCatching { wake() }.onFailure {', '        wake().let { woke -> runCatching { woke } }.onFailure {', ['AaWakeTest']),
@@ -5200,7 +5200,7 @@ MUTATIONS = [
     ("P32A Alterna: o destino do toque não é guardado para o eco", MAIN + "aa/SwapMapMusic.kt",
      "        lastTarget = target\n", "", ["SwapMapMusicTest"]),
     ("P32A Alterna: o toque não deixa linha no registro", MAIN + "aa/SwapMapMusic.kt",
-     "        log(logLine(front, target))\n", "", ["SwapMapMusicTest"]),
+     "        log(logLine(front, target) + if (target != targetFor(front)) REMEMBERED else \"\")\n", "", ["SwapMapMusicTest"]),
     ("P32A Alterna: a linha do registro diz o nome da tela em minúsculas", MAIN + "aa/SwapMapMusic.kt",
      'screen ${seen.name} -> ', 'screen ${seen.name.lowercase()} -> ', ["SwapMapMusicTest"]),
     ("P32A Alterna: a linha do registro diz o destino em maiúsculas", MAIN + "aa/SwapMapMusic.kt",
@@ -12868,7 +12868,7 @@ MUTATIONS += [
     ('Ajuda revisada: o anel de informações no lugar do de manobras deixa de dizer que os dois se revezam', _AJUDA_PT,
      'e os dois se revezam; deixe-a desligada', 'e os dois somem juntos; deixe-a desligada', ['HelpRevisedTest']),
     ('Ajuda revisada: o codificador de vídeo volta a falar do chip', _AJUDA_PT,
-     'Quem faz o vídeo para o painel: o próprio celular', 'Por padrão, o chip do próprio celular faz o vídeo para o painel: o próprio celular', ['HelpRevisedTest']),
+     '<string name="video_encoder_info">Quem faz o vídeo para o painel: o próprio celular', '<string name="video_encoder_info">Por padrão, o chip do próprio celular faz o vídeo para o painel: o próprio celular', ['HelpRevisedTest']),
     ('Ajuda revisada: a introdução da Ajuda volta a dizer que toda tela tem o ponto de interrogação', _AJUDA_PT,
      'que fica no alto de várias telas.', 'que fica no alto de cada tela.', ['HelpRevisedTest', 'HelpTest']),
     ('Ajuda revisada: o título da estatística de vídeo volta a falar de bitrate', _AJUDA_PT,
@@ -23825,6 +23825,52 @@ MUTATIONS += [
     ('teto60: segurar não baixa a taxa', _T60E, 'keyframeCap.onOversizeFrame(bytes, limit, held = true)', 'keyframeCap.onOversizeFrame(bytes, limit)', _T60T),
 ]
 
+# 30/12/2026: o aviso do codificador do celular em MediaTek.
+_PE, _PET = MAIN + 'ui/SettingsNoDashStop.kt', ['VideoEncoderSettingTest']
+MUTATIONS += [
+    ('piloto codificador: fora de MediaTek também avisa', _PE, 'val warns = mediaTek && chosen == VideoEncoder.PHONE', 'val warns = chosen == VideoEncoder.PHONE', _PET),
+    ('piloto codificador: o software também avisa', _PE, 'val warns = mediaTek && chosen == VideoEncoder.PHONE', 'val warns = mediaTek', _PET),
+    ('piloto codificador: a ajuda em MediaTek é a de sempre', _PE, 'info = if (mediaTek) R.string.video_encoder_info_mediatek else', 'info = if (false) R.string.video_encoder_info_mediatek else', _PET),
+    ('piloto codificador: o aviso não vira a linha', _PE, 'sub = if (warns) R.string.video_encoder_mediatek_warning else', 'sub = if (false) R.string.video_encoder_mediatek_warning else', _PET),
+    ('piloto codificador: o aviso sai sem cor', _PE, 'subColor = if (texts.warns) MaterialTheme.colorScheme.error else null,', 'subColor = null,', _PET),
+]
+
+# 30/12/2026: o Android Auto mudo depois da janela é acordado aos 2 s, não aos 10.
+_PW, _PWT = MAIN + 'aa/AaWake.kt', ['AaWakeTest']
+MUTATIONS += [
+    ('piloto acordar: a primeira negociação muda não é olhada', _PW, 'val drop = if (watched) later(', 'val drop = if (false) later(', _PWT),
+    ('piloto acordar: a janela é olhada do mesmo jeito', _PW, 'endedAtMs == null || nowMs - endedAtMs >= WINDOW_MS', 'true', _PWT),
+    ('piloto acordar: os 45 min exatos não passaram', _PW, 'nowMs - endedAtMs >= WINDOW_MS', 'nowMs - endedAtMs > WINDOW_MS', _PWT),
+    ('piloto acordar: sem fim conhecido não olha', _PW, 'endedAtMs == null || nowMs', 'endedAtMs != null && nowMs', _PWT),
+    ('piloto acordar: toda negociação é olhada', _PW, '        firstNegotiation = false\n', '', _PWT),
+    ('piloto acordar: olha com o acordar por tela desligado', _PW, 'firstNegotiation && byScreen && enabled()', 'firstNegotiation && enabled()', _PWT),
+    ('piloto acordar: olha mesmo sem estar habilitado', _PW, 'byScreen && enabled() && pastWindow', 'byScreen && pastWindow', _PWT),
+    ('piloto acordar: acorda quem já respondeu', _PW, 'if (!silent() || usbExplains(endedAtMs)) return', 'if (usbExplains(endedAtMs)) return', _PWT),
+    ('piloto acordar: o USB não segura o acordar', _PW, 'if (!silent() || usbExplains(endedAtMs)) return', 'if (!silent()) return', _PWT),
+    ('piloto acordar: a muda que segue acorda outra vez', _PW, '            muteLeft = false\n        }\n        wakeFor(', '        }\n        wakeFor(', _PWT),
+    ('piloto acordar: a olhada não é solta', _PW, '            drop?.invoke()\n', '', _PWT),
+    ('piloto acordar: 10 s em vez de 2', _PW, 'const val EARLY_WAKE_MS = 2_000L', 'const val EARLY_WAKE_MS = 10_000L', _PWT),
+    ('piloto acordar: o receptor não diz se ainda está mudo', MAIN + 'aa/AaReceiver.kt', 'silent = { isCurrent(mine) && !transport.versionAnswered }', 'silent = { true }', _PWT),
+]
+
+# 30/12/2026: o joystick com o mapa lido como menu chega à música.
+_PS, _PST = MAIN + 'aa/SwapMapMusic.kt', ['SwapMapMusicTest']
+MUTATIONS += [
+    ('piloto troca: a memória não leva à música', _PS, 'last.target == Target.MAP -> Target.MUSIC', 'last.target == Target.MAP -> Target.MAP', _PST),
+    ('piloto troca: depois da música segue na música', _PS, '            else -> Target.MAP\n', '            else -> Target.MUSIC\n', _PST),
+    ('piloto troca: o toque duplo já vai para a música', _PS, '            soon -> last.target\n', '', _PST),
+    ('piloto troca: o assentar acaba 1 ms depois', _PS, 'now - last.atMs < SETTLE_MS', 'now - last.atMs <= SETTLE_MS', _PST),
+    ('piloto troca: a memória não vence', _PS, 'takeIf { now - it.atMs in 0..MEMORY_MS }', 'takeIf { true }', _PST),
+    ('piloto troca: o último milissegundo não vale', _PS, 'in 0..MEMORY_MS }', 'in 0 until MEMORY_MS }', _PST),
+    ('piloto troca: o toque no mapa fica na memória', _PS, 'if (front == ScreenNet.Screen.NAV) null else Asked(target, now)', 'Asked(target, now)', _PST),
+    ('piloto troca: ler o mapa não apaga', _PS, 'front == ScreenNet.Screen.NAV || clock()', 'clock()', _PST),
+    ('piloto troca: a tela do próprio toque apaga', _PS, 'front == ScreenNet.Screen.NAV || clock() - last.atMs >= SETTLE_MS', 'true', _PST),
+    ('piloto troca: a troca de tela depois não apaga', _PS, ' || clock() - last.atMs >= SETTLE_MS) asked = null', ') asked = null', _PST),
+    ('piloto troca: esquecer não esquece', _PS, '    fun forgetTap() {\n        asked = null\n', '    fun forgetTap() {\n', _PST),
+    ('piloto troca: outro botão não apaga', MAIN + 'service/LiveSides.kt', 'if (command != AaCommand.SwapMapMusic) swapMapMusic.forgetTap()', 'Unit', _PST),
+    ('piloto troca: a sessão nova não apaga', MAIN + 'service/LiveSides.kt', '                    swapMapMusic.forgetTap()\n                    if (state == AaLinkState.ACTIVE) {', '                    if (state == AaLinkState.ACTIVE) {', _PST),
+    ('piloto troca: a tela que muda não é contada', MAIN + 'service/LiveSides.kt', '.collect { swapMapMusic.screenChanged(it) }', '.collect { }', _PST),
+]
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

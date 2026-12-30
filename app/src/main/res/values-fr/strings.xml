@@ -402,6 +402,8 @@
     <string name="video_encoder_phone">Celui du téléphone</string>
     <string name="video_encoder_software">Logiciel Android</string>
     <string name="video_encoder_info">Qui fabrique la vidéo pour le tableau de bord : le téléphone lui-même (par défaut) ou le logiciel d\'Android (par défaut sur les téléphones MediaTek). Si l\'image se fige souvent, essayez l\'autre. S\'applique dès la prochaine ouverture de la vidéo.</string>
+    <string name="video_encoder_info_mediatek">Qui fabrique la vidéo pour le tableau de bord : le téléphone lui-même ou le logiciel d’Android. Ce téléphone a un processeur MediaTek, utilisez donc « Logiciel Android » (par défaut) : avec l’encodeur du téléphone, l’image du tableau de bord peut se figer. S’applique dès la prochaine ouverture de la vidéo.</string>
+    <string name="video_encoder_mediatek_warning">Sur ce téléphone, l’image du tableau de bord peut se figer</string>
     <string name="action_view_logs">Voir le journal</string>
     <string name="log_viewer_title">Journal</string>
     <string name="log_viewer_none">Aucun journal pour le moment.</string>

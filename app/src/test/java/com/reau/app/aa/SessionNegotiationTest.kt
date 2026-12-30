@@ -261,7 +261,7 @@ class SessionNegotiationTest {
 
     @Test
     fun `a session begins negotiating before it reads its configuration, and the first picture and the end close it`() {
-        val run = receiver.between("private fun runSession(mine: Int, socket: Socket): Handshake {", "val link = SocketAccessoryConnection(socket)")
+        val run = receiver.between("private fun runSession(mine: Int, socket: Socket, waking: AaWake): Handshake {", "val link = SocketAccessoryConnection(socket)")
         assertTrue(run, run.indexOf("negotiation.begin()") in 0 until run.indexOf("val config = this.config"))
         assertTrue(receiver, "negotiation.settled(\"the first picture\")" in receiver)
         assertTrue(receiver, "AapMessageHandlerType(transport, told, endingNegotiation(transport, sink), " in receiver)

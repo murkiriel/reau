@@ -22,7 +22,7 @@ class AaUpdatedServerOffIsWiredTest {
 
     @Test
     fun `an accepted connection keeps the update time of Android Auto`() {
-        val serve = File(main, "aa/AaReceiver.kt").readText().between("private fun serve(", "runSession(mine, socket)")
+        val serve = File(main, "aa/AaReceiver.kt").readText().between("private fun serve(", "runSession(mine, socket, waking)")
         assertTrue(serve, "AaUpdatedServerOff.markSeenOn(context)" in serve)
     }
 

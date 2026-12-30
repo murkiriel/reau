@@ -406,6 +406,8 @@
     <string name="video_encoder_phone">Do celular</string>
     <string name="video_encoder_software">Software do Android</string>
     <string name="video_encoder_info">Quem faz o vídeo para o painel: o próprio celular (padrão) ou o software do Android (padrão nos celulares MediaTek). Se a imagem travar muito, tente o outro. Vale na próxima vez que o vídeo abrir.</string>
+    <string name="video_encoder_info_mediatek">Quem faz o vídeo para o painel: o próprio celular ou o software do Android. Este celular tem processador MediaTek, então use “Software do Android” (o padrão): com o codificador do celular a imagem do painel pode congelar. Vale na próxima vez que o vídeo abrir.</string>
+    <string name="video_encoder_mediatek_warning">Neste celular a imagem do painel pode congelar</string>
     <string name="action_view_logs">Ver o registro</string>
     <string name="log_viewer_title">Registro</string>
     <string name="log_viewer_none">Ainda não há registros.</string>

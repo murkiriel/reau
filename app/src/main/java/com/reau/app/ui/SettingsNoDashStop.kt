@@ -1,11 +1,14 @@
 package com.reau.app.ui
 
+import androidx.annotation.StringRes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.reau.app.R
 import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.settings.Advanced
+import com.reau.app.settings.MediaTekPhone
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.Info
 import com.reau.app.ui.components.RowAction
@@ -76,21 +79,43 @@ internal fun QuietReaction(s: REauSettings, change: (REauSettings) -> Unit, mode
     }
 }
 
+/** The words of the encoder's row: its line, its long text, and whether the line is a warning. */
+internal data class EncoderTexts(@param:StringRes val sub: Int, @param:StringRes val info: Int, val warns: Boolean)
+
+/**
+ * The words of the row for this phone and this choice. On a MediaTek phone ([MediaTekPhone]) the long text recommends Android's software encoder (the phone's own froze the dash's
+ * picture there) and, with the phone's own chosen, the line under the title is a warning. On any other phone the words are the same for both choices.
+ */
+internal fun encoderTexts(mediaTek: Boolean, chosen: VideoEncoder): EncoderTexts {
+    val warns = mediaTek && chosen == VideoEncoder.PHONE
+    return EncoderTexts(
+        sub = if (warns) R.string.video_encoder_mediatek_warning else R.string.video_encoder_sub,
+        info = if (mediaTek) R.string.video_encoder_info_mediatek else R.string.video_encoder_info,
+        warns = warns,
+    )
+}
+
 /**
  * The choice of the video's encoder: the phone's own or Android's software one, as two segments (tags `video_encoder`, `video_encoder_PHONE`, `video_encoder_SOFTWARE`). Read when
  * the video opens, so it counts from the next stream (no "now" chip). The second row of [ScreenKeepGroup] in every build (the owner's decision of 03/12/2026: it was a test of the
- * debug build until then).
+ * debug build until then). On a MediaTek phone the words warn about the phone's own encoder ([encoderTexts]); nothing blocks the choice and nothing changes it.
  */
 @Composable
-internal fun VideoEncoderChoice(s: REauSettings, change: (REauSettings) -> Unit) {
+internal fun VideoEncoderChoice(
+    s: REauSettings,
+    change: (REauSettings) -> Unit,
+    mediaTek: Boolean = MediaTekPhone.currentKept(LocalContext.current),
+) {
+    val texts = encoderTexts(mediaTek, s.videoEncoder)
     val names = mapOf(VideoEncoder.PHONE to R.string.video_encoder_phone, VideoEncoder.SOFTWARE to R.string.video_encoder_software)
     SegmentedRow(
         stringResource(R.string.video_encoder_title),
         VideoEncoder.entries.map { stringResource(names.getValue(it)) to "video_encoder_${it.name}" },
         VideoEncoder.entries.indexOf(s.videoEncoder),
         { change(s.copy(videoEncoder = VideoEncoder.entries[it], videoEncoderMediaTekDefault = false)) },
-        sub = stringResource(R.string.video_encoder_sub),
-        info = Info(stringResource(R.string.video_encoder_title), stringResource(R.string.video_encoder_info)),
+        sub = stringResource(texts.sub),
+        subColor = if (texts.warns) MaterialTheme.colorScheme.error else null,
+        info = Info(stringResource(R.string.video_encoder_title), stringResource(texts.info)),
         tag = "video_encoder",
     )
 }

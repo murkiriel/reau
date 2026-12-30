@@ -19,10 +19,14 @@ internal interface WakeAround {
  * the one that finds Android Auto frozen, and REau was the trigger of the fall in 2 of 23 starts that had a log. Opening Android Auto's own
  * settings (what the app already does when the server is off) brings its process out of the freeze; the dial then waits [WAIT_MS] for it.
  *
+ * Past the window the freezes seen were over, and a wake made before every dial would open a screen for nothing: so the first negotiation is dialled as it is, and only if Android Auto has
+ * still answered nothing [EARLY_WAKE_MS] into it is the wake made, with the connection left open ([negotiating]). It is the one wake of the mute negotiation below, made sooner: it used to
+ * come only after the 10 s of the handshake's budget. An answer that comes at all comes in under 1 s. No end known (a new process with none kept) counts as past the window here.
+ *
  * [due] is the window: a session that ended more than [SETTLE_MS] ago (before that Android has not frozen it, and REau's own second before a
  * dial, [AaRestartGap.GAP_MS], is the only wait) and less than [WINDOW_MS] ago (past that, the freezes seen were over). The wake is made at most
- * twice in a projection: once before the first dial, if [due], and once, whatever the clock says, after a negotiation that got no answer at all
- * ([muteNegotiation]); both come right before a dial ([dialing]), which then follows at once.
+ * twice in a projection: once before the first dial, if [due], and once, whatever the clock says, for a negotiation that got no answer at all
+ * ([muteNegotiation], or [negotiating] while it is still open); the first two come right before a dial ([dialing]), which then follows at once.
  *
  * Not for a USB end (0.4.1): when [usbExplains] says a change of the phone's USB is behind the end or the mute, no wake is made. Android Auto closes its
  * session at each USB change and, with the version of 28/11/2026, its server can then stay mute; the settings opened by the wake cured none of the two
@@ -48,12 +52,47 @@ internal class AaWake(
     private val around: WakeAround = WakeAround.None,
 ) {
     private var firstDial = true
-    private var muteLeft = true
+    private var firstNegotiation = true
+
+    // Taken on the dialling thread or on the timer's ([negotiating]), always under this object's lock.
+    @Volatile private var muteLeft = true
     private var muteSeen = false
 
     /** A negotiation just ended with no answer from Android Auto: the next dial is preceded by one wake, the first time in a projection. */
     fun muteNegotiation() {
         if (muteLeft) muteSeen = true
+    }
+
+    /**
+     * [negotiate] (the handshake of the connection just accepted) with, in the first negotiation of a projection past the window, a look [EARLY_WAKE_MS] into it: if Android Auto
+     * is still [silent] then, the wake of a mute negotiation is made now, on the thread of [later], and not after the negotiation gives up. [later] runs a step after a time and
+     * gives back what drops it; the step is dropped as soon as [negotiate] returns. Not where no wake would be made: not enabled, not by screen, or a change of the USB explains
+     * the silence (that is asked when the time comes).
+     */
+    fun <T> negotiating(
+        nowMs: Long,
+        endedAtMs: Long?,
+        silent: () -> Boolean,
+        later: (Long, () -> Unit) -> () -> Unit,
+        negotiate: () -> T,
+    ): T {
+        val watched = firstNegotiation && byScreen && enabled() && pastWindow(nowMs, endedAtMs)
+        firstNegotiation = false
+        val drop = if (watched) later(EARLY_WAKE_MS) { wakeIfSilent(silent, endedAtMs) } else null
+        return try {
+            negotiate()
+        } finally {
+            drop?.invoke()
+        }
+    }
+
+    private fun wakeIfSilent(silent: () -> Boolean, endedAtMs: Long?) {
+        if (!silent() || usbExplains(endedAtMs)) return
+        synchronized(this) {
+            if (!muteLeft) return
+            muteLeft = false
+        }
+        wakeFor("while the first negotiation is still unanswered after $EARLY_WAKE_MS ms (it may be frozen by Android); the connection stays open")
     }
 
     /**
@@ -69,7 +108,7 @@ internal class AaWake(
         val first = firstDial
         firstDial = false
         if (!enabled()) return
-        when (val why = reasonToWake(first, nowMs, endedAtMs)) {
+        when (val why = synchronized(this) { reasonToWake(first, nowMs, endedAtMs) }) {
             null -> Unit
             USB_EXPLAINS -> say(NOT_WAKING_FOR_USB)
             else -> if (byScreen) wakeFor(why) else say("$NOT_WAKING_FOR_POD ($why)")
@@ -120,10 +159,6 @@ internal class AaWake(
         if (opened) runCatching { around.after() }.onFailure { say("what follows the wake failed (${it.javaClass.simpleName}); the dial goes on") }
     }
 
-    private fun ago(nowMs: Long, endedAtMs: Long?) = "${((nowMs - (endedAtMs ?: nowMs)) / MS_PER_SECOND)} s"
-
-    private fun endedAgo(nowMs: Long, endedAtMs: Long?) = if (endedAtMs == null) "not known" else "${ago(nowMs, endedAtMs)} ago"
-
     companion object {
         /**
          * Whether opening Android Auto's settings left one of its screens in front of the app: not when it is not installed ([installed] false, [open] is not called) and not when [open] found nothing
@@ -150,6 +185,16 @@ internal class AaWake(
 
         /** A session that ended no longer ago than this has not been frozen yet (Android freezes it about 10 s after). */
         const val SETTLE_MS = 8_000L
+
+        private fun ago(nowMs: Long, endedAtMs: Long?) = "${((nowMs - (endedAtMs ?: nowMs)) / MS_PER_SECOND)} s"
+
+        private fun endedAgo(nowMs: Long, endedAtMs: Long?) = if (endedAtMs == null) "not known" else "${ago(nowMs, endedAtMs)} ago"
+
+        /** Twice the slowest answer seen (under 1 s): a first negotiation still silent here is a mute one. */
+        const val EARLY_WAKE_MS = 2_000L
+
+        /** Whether a dial at [nowMs] is past the window after the end at [endedAtMs]: [WINDOW_MS] or more since it, or no end known. */
+        fun pastWindow(nowMs: Long, endedAtMs: Long?): Boolean = endedAtMs == null || nowMs - endedAtMs >= WINDOW_MS
 
         /** The longest freeze seen was 44 minutes: past this the window is over. */
         const val WINDOW_MS = 45L * 60L * 1_000L

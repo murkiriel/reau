@@ -7,6 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * The joystick's "switch map and music" ([SwapMapMusic]): the decision from what the net sees (the map goes to the music; Spotify, the menu, another app and a
@@ -156,5 +157,121 @@ class SwapMapMusicTest {
         }
         assertEquals("with no target the legend's name stays", EchoLabel.SWAP_MAP_MUSIC, SwapMapMusic.echoFor(EchoLabel.SWAP_MAP_MUSIC, null))
         assertFalse(EchoLabel.SWAP_TO_MUSIC.changesSong || EchoLabel.SWAP_TO_MAP.changesSong)
+    }
+
+    // ── the map read as the menu: the tap before is remembered ─────────────────────────────────────────────
+
+    private class Remembering(var screen: AaScreen = AaScreen.MENU, var app: AaApp = AaApp.NONE) {
+        var now = 100_000L
+        val lines = mutableListOf<String>()
+        val swap = SwapMapMusic({ screen }, { app }, { lines += it }, { now })
+
+        /** A tap [afterMs] after what came before: where it went. */
+        fun tap(afterMs: Long): SwapMapMusic.Target? {
+            now += afterMs
+            swap.resolve()
+            return swap.lastTarget
+        }
+
+        /** The watch says another thing [afterMs] after what came before. */
+        fun reads(afterMs: Long, to: AaScreen, app: AaApp = AaApp.NONE) {
+            now += afterMs
+            screen = to
+            this.app = app
+            swap.screenChanged(SwapMapMusic.seen(to, app))
+        }
+    }
+
+    private val toMap = SwapMapMusic.Target.MAP
+    private val toMusic = SwapMapMusic.Target.MUSIC
+
+    @Test
+    fun `the tap after one that asked for the map goes to the music while the screen still reads as the menu`() {
+        val front = Remembering()
+        assertEquals(toMap, front.tap(0))
+        assertEquals(toMusic, front.tap(4_000))
+        assertEquals("joystick swap: screen MENU -> music (the map was already asked for)", front.lines.last())
+        assertEquals(EchoLabel.SWAP_TO_MUSIC, SwapMapMusic.echoFor(EchoLabel.SWAP_MAP_MUSIC, front.swap.lastTarget))
+        assertEquals("and the one after goes back", toMap, front.tap(4_000))
+        assertEquals("joystick swap: screen MENU -> map", front.lines.last())
+        assertEquals(toMusic, front.tap(4_000))
+    }
+
+    @Test
+    fun `a tap while the picture may still be on its way repeats the one before, and counts from the last one`() {
+        val front = Remembering()
+        assertEquals(toMap, front.tap(0))
+        assertEquals("a double tap", toMap, front.tap(300))
+        assertEquals("1 ms short of the settle", toMap, front.tap(2_499))
+        assertEquals("the settle counts from the last tap", toMap, front.tap(2_499))
+        assertEquals("exactly the settle", toMusic, front.tap(2_500))
+        assertEquals("a double tap on the music stays on the music", toMusic, front.tap(300))
+    }
+
+    @Test
+    fun `the memory lasts 30 seconds`() {
+        val front = Remembering()
+        front.tap(0)
+        assertEquals("the last millisecond", toMusic, front.tap(30_000))
+        front.swap.forgetTap()
+        front.tap(0)
+        assertEquals("a millisecond late", toMap, front.tap(30_001))
+    }
+
+    @Test
+    fun `on the menu or on Spotify one tap goes to the map`() {
+        assertEquals(toMap, Remembering(AaScreen.MENU).tap(0))
+        assertEquals(toMap, Remembering(AaScreen.APPS, AaApp.SPOTIFY).tap(0))
+    }
+
+    @Test
+    fun `a reading of the map ends the memory, even a moment after the tap`() {
+        val front = Remembering()
+        front.tap(0)
+        front.reads(700, AaScreen.NAV)
+        front.reads(5_000, AaScreen.MENU)
+        assertEquals(toMap, front.tap(100))
+    }
+
+    @Test
+    fun `a tap that finds the map goes to the music and remembers nothing`() {
+        val front = Remembering()
+        front.tap(0)
+        front.screen = AaScreen.NAV
+        assertEquals(toMusic, front.tap(500))
+        front.screen = AaScreen.MENU
+        assertEquals(toMap, front.tap(3_000))
+    }
+
+    @Test
+    fun `the tap's own screen coming in keeps the memory, a later change ends it`() {
+        val own = Remembering(AaScreen.APPS, AaApp.SPOTIFY)
+        own.tap(0)
+        own.reads(1_800, AaScreen.MENU)
+        assertEquals("the map opened and was read as the menu", toMusic, own.tap(8_000))
+        val other = Remembering()
+        other.tap(0)
+        other.reads(2_500, AaScreen.APPS, AaApp.OTHER)
+        assertEquals(toMap, other.tap(3_000))
+        val edge = Remembering()
+        edge.tap(0)
+        edge.reads(2_499, AaScreen.APPS, AaApp.OTHER)
+        assertEquals(toMusic, edge.tap(3_000))
+    }
+
+    @Test
+    fun `forgetting, for another button or a new session, leaves the next tap to the screen`() {
+        val front = Remembering()
+        front.tap(0)
+        front.swap.forgetTap()
+        assertEquals(toMap, front.tap(3_000))
+    }
+
+    @Test
+    fun `the projection forgets on any other button, on a change of the link and on the screen's changes`() {
+        val live = File("src/main/java/com/reau/app/service/LiveSides.kt").readText()
+        assertTrue(live.contains("if (command != AaCommand.SwapMapMusic) swapMapMusic.forgetTap()"))
+        assertTrue(Regex("\\{ state ->\\s+// [^\n]*\\s+swapMapMusic\\.forgetTap\\(\\)").containsMatchIn(live))
+        assertTrue(live.contains(".collect { swapMapMusic.screenChanged(it) }"))
     }
 }
