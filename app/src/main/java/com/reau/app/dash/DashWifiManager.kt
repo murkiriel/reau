@@ -595,10 +595,11 @@ class DashWifiManager(
      * is asked, and the loop ends here; the projection asks anew (a fresh [connect]) when the radio is on, which is why [everConnected] goes back to false: the
      * reconnection is not "under way" any more for [reconnectUnderWay].
      *
-     * With nothing got yet, whoever asked waits for an answer to this request, and none would ever come ([endUnasked]).
+     * With nothing got yet, or with the rider just there ([riderJustUnlocked]), whoever waits here waits for an answer to this request, and none would ever come
+     * ([endUnasked]).
      */
     private fun radioOffNoRequest() {
-        if (!everConnected) endUnasked()
+        if (!everConnected || riderJustUnlocked()) endUnasked()
         everConnected = false
         heldAtFirst = false
         com.reau.app.data.RideDiagnostics.log("wifi", "the phone's Wi-Fi is off: no request for the dash's network, it is asked for again when the radio is on")

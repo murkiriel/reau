@@ -126,7 +126,9 @@ class DashWindowIsWiredTest {
         wifi.has("wantConnected, everConnected || heldAtFirst, _state.value.status, nowMs - reconnectActedMs, currentPauseMs(nowMs),")
         // Asked anew, or stopped by the radio, it is no more: the projection is then told of its end as of any first connection's.
         wifi.between("fun connect(ssid: String", "requestNetwork()").inOrder("everConnected    = false", "heldAtFirst      = false")
-        wifi.between("private fun radioOffNoRequest(", "\n    }").inOrder("everConnected = false", "heldAtFirst = false")
+        wifi.between("private fun radioOffNoRequest(", "\n    }").inOrder(
+            "if (!everConnected || riderJustUnlocked()) endUnasked()", "everConnected = false", "heldAtFirst = false",
+        )
     }
 
     @Test

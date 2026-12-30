@@ -144,6 +144,16 @@ class DashWifiManagerOnAPhoneTest {
 
     // ── The rider unlocks the phone ──
 
+    /** A reconnection for which Android's window opens, with the phone's location off, held behind the lock. */
+    private fun heldWithNoList(): TestPhone {
+        val phone = TestPhone(memory = unapproved())
+        phone.hadJoinedByItself()
+        phone.location = false
+        phone.locks().pass(MINUTE)
+        assertEquals(0, phone.asks.size)
+        return phone
+    }
+
     @Test
     fun `the projection is told once that the rider is there`() {
         val phone = TestPhone(memory = unapproved()).locks()
@@ -153,6 +163,20 @@ class DashWifiManagerOnAPhoneTest {
         phone.unlocks()
         phone.pass(MINUTE)
         assertEquals(1, phone.sightings)
+    }
+
+    @Test
+    fun `the phone's Wi-Fi switched off just after the unlocking ends the wait at once, and the dash is asked for as it is on again`() {
+        val phone = heldWithNoList()
+        phone.start()
+        phone.unlocks()
+        phone.radio = false
+        phone.refuses()
+        phone.pass(6 * SECOND)
+        assertEquals(1, phone.failures.size)
+        phone.radio = true
+        phone.start()
+        assertEquals(2, phone.asks.size)
     }
 
     @Test

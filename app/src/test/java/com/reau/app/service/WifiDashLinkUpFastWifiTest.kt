@@ -166,10 +166,10 @@ class WifiDashLinkUpFastWifiTest {
     }
 
     @Test
-    fun `the manager ends an attempt it cannot ask for only while nothing was got`() {
+    fun `the manager ends an attempt it cannot ask for only while nothing was got, or with the rider waiting for the window`() {
         val manager = java.io.File("src/main/java/com/reau/app/dash/DashWifiManager.kt").readText()
         val off = manager.substringAfter("private fun radioOffNoRequest()").substringBefore("private fun useAlreadyConnectedNetwork()")
-        assertTrue("told apart from the mid-session skip before it is forgotten", "if (!everConnected) endUnasked()\n        everConnected = false\n" in off)
+        assertTrue("told apart from the mid-session skip before it is forgotten", "if (!everConnected || riderJustUnlocked()) endUnasked()\n        everConnected = false\n" in off)
         val end = manager.substringAfter("private fun endUnasked()").substringBefore("private fun useAlreadyConnectedNetwork()")
         assertTrue(end, "requests++\n" in end)
         assertTrue(end, "status = WifiConnStatus.ERROR" in end)

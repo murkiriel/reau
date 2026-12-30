@@ -4208,7 +4208,8 @@ MUTATIONS = [
     ("Wi-Fi desligado: o gerente pede a rede por conta própria com o rádio desligado", MAIN + "dash/DashWifiManager.kt",
      "if (wifi.isWifiEnabled) askForTheNetwork() else radioOffNoRequest()", "askForTheNetwork()", ["WifiOffAndVoiceAreWiredTest"]),
     ("Wi-Fi desligado: o gerente continua achando que reconecta sozinho", MAIN + "dash/DashWifiManager.kt",
-     "        if (!everConnected) endUnasked()\n        everConnected = false\n", "        if (!everConnected) endUnasked()\n", ["WifiOffAndVoiceAreWiredTest"]),
+     "        if (!everConnected || riderJustUnlocked()) endUnasked()\n        everConnected = false\n",
+     "        if (!everConnected || riderJustUnlocked()) endUnasked()\n", ["WifiOffAndVoiceAreWiredTest"]),
     ("Wi-Fi desligado: o rádio ligado não chega ao projeto", MAIN + "service/SystemEvents.kt",
      "                        WifiRadio.heard(WifiRadio.of(radio))\n", "", ["WifiOffAndVoiceAreWiredTest"]),
     ("WifiRadio: o rádio desligando não conta como desligado", MAIN + "service/WifiRadio.kt",
@@ -21383,8 +21384,8 @@ MUTATIONS += [
 # Fila 0.5.1: o rádio desligado entre as duas conferências não deixa "Conectando" para sempre.
 _RO = ["WifiDashLinkUpFastWifiTest"]
 MUTATIONS += [
-    ("Rádio entre conferências: a tentativa não termina", _WM, "        if (!everConnected) endUnasked()\n", "", _RO),
-    ("Rádio entre conferências: a queda no meio também vira erro", _WM, "if (!everConnected) endUnasked()", "endUnasked()", _RO),
+    ("Rádio entre conferências: a tentativa não termina", _WM, "        if (!everConnected || riderJustUnlocked()) endUnasked()\n", "", _RO),
+    ("Rádio entre conferências: a queda no meio também vira erro", _WM, "if (!everConnected || riderJustUnlocked()) endUnasked()", "endUnasked()", _RO),
     ("Rádio entre conferências: o segundo erro igual não é ouvido", _WM, "        requests++\n        _state.value = WifiState(\n", "        _state.value = WifiState(\n", _RO),
 ]
 
@@ -24234,6 +24235,12 @@ MUTATIONS += [
      'if (facts.present == false && gate.awayMs()', 'if (gate.awayMs()', _W060M),
     ('wifi060: a notícia velha pode chegar depois da nova', MAIN + "dash/DashWindow.kt",
      '    @Synchronized\n    fun tell(next: T) {', '    fun tell(next: T) {', _W060R),
+]
+
+# A quarta revisão da reconexão (30/12/2026): o que a espera pelo piloto, no Android 10 a 12, ainda deixava parado ou sem fim, e a rede que chega no fim da espera.
+MUTATIONS += [
+    ('wifi060: quem destravou: o Wi-Fi desligado logo depois deixa a projeção esperando', MAIN + "dash/DashWifiManager.kt",
+     'if (!everConnected || riderJustUnlocked()) endUnasked()', 'if (!everConnected) endUnasked()', _W060B),
 ]
 
 
