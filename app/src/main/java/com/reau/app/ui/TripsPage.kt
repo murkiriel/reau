@@ -32,6 +32,7 @@ import com.reau.app.R
 import com.reau.app.trips.TripDay
 import com.reau.app.trips.TripDays
 import com.reau.app.trips.TripEntry
+import com.reau.app.trips.TripParked
 import com.reau.app.trips.TripPicked
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripWish
@@ -66,6 +67,8 @@ internal data class TripsUi(
     val picked: TripPicked = TripPicked.of(trips.orEmpty(), wish, DayOfWeek.MONDAY),
     /** A copy of them all is being made or read ([TripsCopier]). */
     val copying: Boolean = false,
+    /** Where the bike was left; null when there is none to offer. */
+    val parked: TripParked? = null,
 ) {
     /** The trips on show that can go out of REau: not one that is not over yet, nor one that cannot be read. */
     val toShare: List<TripEntry> get() = picked.trips.filter { it.readable && !status.mayChange(it.id) }
@@ -78,6 +81,8 @@ internal class TripsActions(
     val onUseLocation: () -> Unit = {},
     val kept: TripsKeptActions = TripsKeptActions(),
     val onBack: () -> Unit = {},
+    /** The place where the bike was left is to be shown on a map. */
+    val onParked: (TripParked) -> Unit = {},
 )
 
 /** The same for the trips that are there. */
@@ -128,6 +133,7 @@ private fun TripsList(ui: TripsUi, actions: TripsActions, state: LazyListState) 
     ) {
         item("switch") { RecordingGroup(ui, actions) }
         if (ui.trips == null) return@LazyColumn
+        ui.parked?.let { item("parked") { TripParkedRow(it, ui.today, actions.onParked) } }
         if (ui.trips.isEmpty()) {
             item("none") { NoTrips(ui.on) }
             item("copy") { SettingsGroup(null, null, listOf({ TripsCopyRow(ui, actions.kept) })) }

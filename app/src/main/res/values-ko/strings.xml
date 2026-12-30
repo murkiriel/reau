@@ -1006,6 +1006,10 @@
     <string name="trips_switch_sub">경로, 시간, 속도를 이 휴대전화에만 저장합니다</string>
     <string name="trips_switch_sub_off">꺼짐: 새로 기록되지 않습니다. 이미 저장된 기록은 여기에 남아 있습니다</string>
     <string name="trips_switch_info">계기판이나 Pod이 연결되면 REau가 휴대전화의 GPS로 출발한 곳부터의 경로를 시간, 속도, 고도와 함께 저장하며, 배터리를 더 쓸 수 있습니다. 연결이 끊기면 5분 넘게 멈출 때까지 기록하고, Pod이 시계를 표시 중이면(경로 없음) REau가 켜져 있는 동안 다른 차량으로 이동해도 계속 기록합니다. 인터넷, 로그, Android 백업에는 아무것도 들어가지 않고 모두 이 휴대전화에만 남으며, 주행을 공유하거나 저장할 때, 또는 “주차한 곳”을 누를 때만 밖으로 나가고, 기록을 삭제하거나 REau를 제거하거나 휴대전화를 바꾸면 사라집니다.</string>
+    <string name="trips_parked">주차한 곳</string>
+    <string name="trips_parked_sub">계기판이나 Pod과 연결된 마지막 지점: %1$s</string>
+    <string name="trips_parked_info">계기판이나 Pod이 연결된 상태에서 REau가 마지막으로 기록한 지점을 휴대전화의 지도 앱에서 엽니다. 그 앱은 이 위치를 알게 됩니다. GPS 신호가 약하면 위치가 조금 다를 수 있습니다.</string>
+    <string name="trips_parked_no_app">이 휴대전화에 지도 앱이 없습니다</string>
     <string name="trips_state_off">REau를 켜고 오토바이가 움직이면 시작됩니다</string>
     <string name="trips_state_waiting">계기판 연결을 기다리는 중</string>
     <string name="trips_state_waiting_pod">Pod 연결을 기다리는 중</string>

@@ -103,6 +103,7 @@ class TripLeakTest {
         /** Above 60, or three decimals of it would be the seconds of some line of the log. */
         const val LAT = 67.421
         const val OUT = "ui/TripOut.kt"
+        const val MAPS = "ui/TripMaps.kt"
         const val NAME = "Fjordtur bestemor"
         const val NOTE = "Hytta nøkkelen"
     }
@@ -134,7 +135,7 @@ class TripLeakTest {
         val zip = checkNotNull(DiagnosticsExport.export(sources, tmp.newFolder("out"), freeBytes = { Long.MAX_VALUE }))
         val texts = ZipFile(zip).use { all -> all.entries().asSequence().flatMap { sequenceOf(it.name, all.getInputStream(it).readBytes().toString(Charsets.ISO_8859_1)) }.toList() }
         assertTrue(texts.any { "[trips] the GPS is on" in it })
-        assertHoldsNone("the zip", texts.joinToString("\n"), secrets(hours = false) + ".trip" + "RTRP")
+        assertHoldsNone("the zip", texts.joinToString("\n"), secrets(hours = false) + ".trip" + "RTRP" + "parked.spot" + rig.store.parked.read()!!.place.substringAfter("?q=").split(','))
         // The folders are the ones above: the export takes the log's and these two, and the trips are in none of them.
         val export = File("src/main/java/com/reau/app/util/DiagnosticsExport.kt").readText()
         assertTrue("the zips wait in another folder than the trips' files do", DiagnosticsExport.SHARED_DIR != TripPost.FOLDER && "File(context.cacheDir, SHARED_DIR)" in export)
@@ -163,10 +164,21 @@ class TripLeakTest {
             TripShareUi(numbers, 2), TripWish(TripSpan.WEEK, TripDays.dayOf(trip.id, 0), NAME), TripPicked.of(rig.trips, TripWish(words = NAME), java.time.DayOfWeek.MONDAY), trip.note, rig.store.notes, rig.store, rig.store.cuts, TripCut.at(point), rig.store.cuts.plan(mapOf(trip.id to listOf(point)), 500), replay, replay.at(5_000), replay.legs.first(), TripPace.of(replay, 10), hiding, hiding.of(reading.points)!!, TripRide.of(reading, shape)!!, TripPlayer(),
             trip, point, rig.reading(), TripMark(TripKind.MOVE, rig.reading()), TripStatus(TripMoment.MOVING, current = trip.id), TripFormat.header(file.readBytes()), rig.trips,
             TripReading(trip.id, 0, true), TripFormat.record(file.readBytes(), 64 + 20), reading.points, shape, shape.start, shape.lines, shape.lines.map { it.places }, TripDays.of(rig.trips),
+            rig.store.parked, rig.store.parked.read(), TripsUi(true, TripStatus(), rig.trips, 0, 0, numbers, parked = rig.store.parked.read()),
             log, log.spots, log.signs, log.signs.first().spot, TripUi(trip, TripPath.of(reading), 0, numbers, log = log), TripsUi(true, TripStatus(current = trip.id), rig.trips, 0, 0, numbers), tripFigures(trip.totals, numbers),
         ).map { it.toString() }
         // Files with all that a phone can do to them: each is read, listed, written on and erased, and nothing comes out.
         val whole = file.readBytes()
+        val spot = File(rig.dir, "parked.spot")
+        for (bytes in listOf(ByteArray(0), ByteArray(50), spot.readBytes().copyOf(9), ByteArray(500) { -1 })) {
+            spot.writeBytes(bytes)
+            assertEquals(null, rig.store.parked.read())
+        }
+        spot.delete()
+        spot.mkdirs()
+        assertFalse(rig.store.parked.keep(TripParked(1, 0, 1, 1)))
+        assertEquals(null, rig.store.parked.read())
+        spot.deleteRecursively()
         val dirt = listOf(ByteArray(0), ByteArray(3), whole.copyOf(70), whole.copyOf(whole.size - 7), ByteArray(500) { -1 }, whole.also { it[100] = 99 })
         val thrown = dirt.mapNotNull { bytes ->
             file.writeBytes(bytes)
@@ -183,7 +195,8 @@ class TripLeakTest {
         assertEquals("a folder in the file's place is no trip", null, folder)
         // What would come out if some of it did: the report of a crash has the error's whole text.
         val report = CrashRecorder(tmp.newFolder("crash")).record(Thread.currentThread(), IllegalStateException(texts.joinToString()), 1)!!.readText()
-        assertTrue(report, "TripPoint MOVE" in report && "TripStatus MOVING" in report)
+        assertTrue(report, "TripPoint MOVE" in report && "TripStatus MOVING" in report && "TripParked" in report)
+        assertFalse("geo:" in report)
         assertHoldsNone("the crash report", report, secrets(hours = false) + point.latE7.toString() + trip.id.toString())
     }
 
@@ -214,7 +227,7 @@ class TripLeakTest {
         val apps = Regex("""android\.content\.Intent|[cC]ontentResolver|ClipData|FileProvider|startActivity|ActivityResult|Clipboard|DocumentsContract""")
         for ((name, code) in sources().filterKeys(::isOfTrips)) {
             assertFalse("$name: ${ways.find(code)?.value}", ways.containsMatchIn(code))
-            if (name != OUT) assertFalse("$name: ${apps.find(code)?.value}", apps.containsMatchIn(code))
+            if (name != OUT && name != MAPS) assertFalse("$name: ${apps.find(code)?.value}", apps.containsMatchIn(code))
             assertFalse("$name throws a text of its own", Regex("""\b(require|check|error|Exception)\w*\([^\n]*"""").containsMatchIn(code))
             if (name != "trips/TripWatch.kt") assertFalse(name, "RideDiagnostics.log" in code)
         }
@@ -251,6 +264,19 @@ class TripLeakTest {
         assertTrue("File(context.cacheDir, FOLDER)" in sources().getValue("trips/TripPost.kt"))
         val provider = File("src/main/AndroidManifest.xml").readText().substringAfter("androidx.core.content.FileProvider").substringBefore("</provider>")
         assertTrue(provider, "android:exported=\"false\"" in provider && "android:grantUriPermissions=\"true\"" in provider)
+    }
+
+    @Test
+    fun `where the bike was left goes to a map app at a tap, as a place and nothing else, and a failure says nothing`() {
+        val maps = sources().getValue(MAPS)
+        assertEquals("the place has one reader", setOf(MAPS), sources().filterValues { Regex("""\.place\b""").containsMatchIn(it) && "TripParked" in it }.keys)
+        assertEquals("and the map one caller, the page", setOf(MAPS, "ui/TripsScreen.kt"), sources().filterValues { "rememberTripMaps" in it }.keys)
+        assertEquals(1, Regex("startActivity\\(").findAll(maps).count())
+        assertEquals("to be shown", listOf("Intent.ACTION_VIEW"), Regex("Intent\\.ACTION_\\w+").findAll(maps).map { it.value }.toList())
+        assertEquals("on its own, with nothing granted", listOf("Intent.FLAG_ACTIVITY_NEW_TASK"), Regex("Intent\\.FLAG_\\w+").findAll(maps).map { it.value }.toList())
+        assertFalse(Regex("putExtra|EXTRA_|setPackage|setClass|createChooser|saveable").containsMatchIn(maps))
+        assertTrue("the error, with the place in its message, is dropped", "}.isSuccess" in maps && !Regex("catch|onFailure|getOrThrow|Exception").containsMatchIn(maps))
+        assertTrue("not kept for Android to save", "val parked by produceState<TripParked?>(null, status.changes, withPanel)" in sources().getValue("ui/TripsScreen.kt"))
     }
 
     @Test

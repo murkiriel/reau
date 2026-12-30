@@ -112,11 +112,14 @@ internal object TripWatch {
 
     /** The settings are now [now]: at the app's start and at each change of them. On the main thread. */
     fun follow(context: Context, now: REauSettings) {
+        val was = settings.tripHistory
         settings = now
         val app = context.applicationContext
         val all = runs ?: TripRuns(ProjectionService.projection, ProjectionService.startedAt, scope) { open(app) }
         runs = all
         all.follow(now)
+        // With the switch off REau no longer knows where the bike is, also when nothing was being recorded.
+        if (was && !now.tripHistory) scope.launch { change(app) { it.parked.forget() } }
     }
 
     /**
@@ -157,7 +160,7 @@ internal object TripWatch {
     }
 
     private fun eraseOff(store: TripStore, id: Long?): Boolean {
-        val gone = if (id == null) store.eraseAll() else store.erase(id)
+        val gone = store.eraseAsked(id)
         told.update { it.copy(changes = it.changes + 1) }
         return gone
     }

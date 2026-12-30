@@ -73,10 +73,19 @@ internal class TripRecorder(
     private var panelSeen = false
     private var panel = TripPanel.SILENT
     private var podOnClock = false
+
+    /** The dash or the Pod was linked at the last look. */
+    private var linked = false
     private var hindrance: TripHindrance? = null
     private var restUntilMs: Long? = null
     private var ended = false
     private var ticks = 0
+
+    /** The last good reading with the dash or the Pod connected that is still to be written ([TripParked]). */
+    private var spot: TripFix? = null
+
+    /** The rider erased the trip under way: nothing of where the bike is is kept until another begins. */
+    private var spotErased = false
 
     /**
      * When the bike was last seen covering ground ([TripGround]), on the phone's clock ([TripClock.sinceStartMs]); null while it was not, since Ligar. What moves is the bike for as long as its way is written ([TripBoundary]),
@@ -102,12 +111,16 @@ internal class TripRecorder(
             signMs = now
         }
         panel = TripPanel.of(facts, panelSeen)
+        if (panel != TripPanel.HERE) keepSpot()
+        heedConnection(facts)
         podOnClock = facts.podOnClock
         heed(now)
         phone.riderSignMs()?.let { signMs = maxOf(signMs, it) }
         val before = hindrance
         hindrance = TripGpsRule.hindrance(facts)
         if (hindrance != null && hindrance != before) log("not recording: $hindrance")
+        // With the panel and nothing to follow the bike by, what was kept of where it is says nothing any more.
+        if (hindrance != null && panel == TripPanel.HERE) dropSpot()
         val wanted = TripGpsRule.wantsGps(facts, quietMs = now - signMs)
         if (wanted && !listening) listen()
         if (!wanted && listening) letGo()
@@ -119,6 +132,7 @@ internal class TripRecorder(
         look()
         guarded { now ->
             val wrote = writer.flush(toDisk = ++ticks % TICKS_PER_DISK == 0)
+            if (ticks % TICKS_PER_DISK == 0) keepSpot()
             val over = writer.current != null && boundary.isOver(now)
             if (over) writer.finish()
             tell(filesChanged = wrote || over)
@@ -132,9 +146,11 @@ internal class TripRecorder(
         if (!listening) return phone.stopGps()
         guarded { now ->
             heed(now)
+            val moved = motion.moving
             boundary.take(motion.take(fix, now, panel))
             if (motion.last === fix) {
                 heardMs = now
+                markSpot(fix, stopped = moved && !motion.moving)
                 if (motion.moving && (boundary.open || !panelSeen)) signMs = now
                 if (ground.covers(fix, motion.moving) && (boundary.open || podOnClock)) movedMs = now
             }
@@ -148,6 +164,8 @@ internal class TripRecorder(
         ended = true
         runCatching {
             if (listening) letGo()
+            // Before the trip is closed, and with the switch off none of it stays.
+            if (phone.facts().wanted) keepSpot() else dropSpot()
             writer.finish()
         }.onFailure {
             writer.abandon()
@@ -158,13 +176,53 @@ internal class TripRecorder(
 
     /** The rider erases the trip [id], or all of them (null), also the one being recorded: the next movement begins another. True when all that was to go is gone. */
     fun erase(id: Long?): Boolean {
+        if (id == null || id == writer.latest) {
+            spot = null
+            spotErased = true
+        }
         if (id == null || id == writer.current) {
             writer.forget()
             boundary.forget()
         }
-        val gone = if (id == null) store.eraseAll() else store.erase(id)
+        val gone = store.eraseAsked(id)
         tell(filesChanged = true)
         return gone
+    }
+
+    /**
+     * With a new connection the bike may be taken anywhere, also with no good reading to say where to: what was kept is of before it, and the first good reading makes it again. A Pod that comes already on its clock
+     * is one too; the Pod that was linked and goes to its clock is not. REau turned on, or opened again, with the panel there is one as well.
+     */
+    private fun heedConnection(facts: TripFacts) {
+        val came = facts.linked || facts.podOnClock && !podOnClock
+        if (!linked && came) {
+            spotErased = false
+            dropSpot()
+        }
+        linked = facts.linked
+    }
+
+    /** A good reading: it is where the bike is, with the panel there. At once to its file when the bike [stopped], so that it is there when the phone ends REau afterwards. */
+    private fun markSpot(fix: TripFix, stopped: Boolean) {
+        if (writer.current != null) spotErased = false
+        if (panel == TripPanel.HERE && !spotErased) spot = fix
+        if (stopped) keepSpot()
+    }
+
+    /** Writes where the bike is, if there is news of it. The page hears of it only with the panel gone: with it there, the place is not on show. */
+    private fun keepSpot() {
+        val fix = spot ?: return
+        val atMs = fix.atMs + (writer.zeroMs ?: (phone.wallMs() - phone.sinceStartMs()))
+        if (!store.parked.keep(TripParked.of(fix, atMs, phone.offsetMin(atMs)))) return
+        spot = null
+        if (panel != TripPanel.HERE) status.update { it.copy(changes = it.changes + 1) }
+    }
+
+    private fun dropSpot() {
+        spot = null
+        if (store.parked.read() == null) return
+        store.parked.forget()
+        status.update { it.copy(changes = it.changes + 1) }
     }
 
     /** The trip's limits hear what the panel says, once it has connected. */
@@ -197,6 +255,7 @@ internal class TripRecorder(
 
     private fun rest(why: String) {
         restUntilMs = phone.sinceStartMs() + REST_MS
+        if (panel == TripPanel.HERE) dropSpot()
         listening = false
         phone.stopGps()
         motion.end()

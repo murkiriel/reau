@@ -22427,8 +22427,8 @@ MUTATIONS += [
     ("trajetos apagar: a página mexe no arquivo do gravador", _TR + "TripWatch.kt", "runs?.run?.erase(id) ?: eraseOff(store(context), id)", "eraseOff(store(context), id)", _TCO),
     ("trajetos apagar: sair da tela na hora desiste de apagar", _TR + "TripWatch.kt", "withContext(Dispatchers.IO + NonCancellable) {\n        val gone", "withContext(Dispatchers.IO) {\n        val gone", _TCO),
     ("trajetos apagar: a lista não sabe que mudou", _TR + "TripWatch.kt",
-     "        val gone = if (id == null) store.eraseAll() else store.erase(id)\n        told.update { it.copy(changes = it.changes + 1) }\n",
-     "        val gone = if (id == null) store.eraseAll() else store.erase(id)\n", _TCO),
+     "        val gone = store.eraseAsked(id)\n        told.update { it.copy(changes = it.changes + 1) }\n",
+     "        val gone = store.eraseAsked(id)\n", _TCO),
     ("trajetos apagar: o botão apaga sem perguntar", _TRI + "TripErasing.kt", "danger = true, enabled = enabled) { asking = true }", "danger = true, enabled = enabled, onClick = onErase)", _TRJ),
     ("trajetos apagar: tocar fora da pergunta apaga", _TRI + "TripErasing.kt", "onDismissRequest = onCancel,", "onDismissRequest = onErase,", _TRJ),
     ("trajetos apagar: a tela diz apagado e o trajeto continua lá", _TRI + "TripsScreen.kt", "if (gone) one else oneLeft", "one", _TRJ),
@@ -23736,6 +23736,53 @@ MUTATIONS += [
     ("primeira: a cópia lê a textura externa", _LSS, '.replace("samplerExternalOES", "sampler2D")', "", ["ScaledPictureTest"]),
 ]
 
+# 30/12/2026 (0.6.0): "Onde estacionei", o último ponto com o painel ou o Pod conectado, aberto no app de mapas.
+MUTATIONS += [
+    ('estacionei: os números seguem o idioma do celular', MAIN + "trips/TripParked.kt", 'String.format(Locale.ROOT, ', 'String.format(Locale.getDefault(), ', ['TripParkedTest']),
+    ('estacionei: o mapa não marca o lugar', MAIN + "trips/TripParked.kt", '"geo:$it?q=$it"', '"geo:$it"', ['TripParkedTest']),
+    ('estacionei: o texto do lugar diz onde', MAIN + "trips/TripParked.kt", 'override fun toString(): String = "TripParked"', 'override fun toString(): String = place', ['TripParkedTest', 'TripLeakTest']),
+    ('estacionei: um arquivo cortado vale', MAIN + "trips/TripParked.kt", '(-?\\\\d{1,4})\\n")', '(-?\\\\d{1,4})\\n?")', ['TripParkedTest']),
+    ('estacionei: uma latitude que não existe vale', MAIN + "trips/TripParked.kt", 'takeIf { abs(it.toLong()) <= TripCut.MOST_LAT }', 'takeIf { true }', ['TripParkedTest']),
+    ('estacionei: oferecido com a gravação desligada', MAIN + "trips/TripParked.kt", 'recording && !withPanel', '!withPanel', ['TripParkedTest']),
+    ('estacionei: oferecido com o painel conectado', MAIN + "trips/TripParked.kt", 'recording && !withPanel && ', 'recording && ', ['TripParkedTest']),
+    ('estacionei: oferecido sem nenhum trajeto', MAIN + "trips/TripParked.kt", ' && !trips.isNullOrEmpty()', '', ['TripParkedTest']),
+    ('estacionei: apagar o trajeto deixa o ponto', MAIN + "trips/TripParked.kt", 'parked.read()?.let { tripAt(it.atMs) } != id || parked.forget()', 'true', ['TripParkedTest']),
+    ('estacionei: apagar outro trajeto leva o ponto', MAIN + "trips/TripParked.kt", 'parked.read()?.let { tripAt(it.atMs) } != id || parked.forget()', 'parked.forget()', ['TripParkedTest']),
+    ('estacionei: o ponto fica sem nenhum trajeto', MAIN + "trips/TripParked.kt", '(ids().isNotEmpty() || parked.forget()) && gone', 'gone', ['TripParkedTest']),
+    ('estacionei: apagar todos deixa o ponto', MAIN + "trips/TripStore.kt", 'val forgotten = parked.forget()', 'val forgotten = true', ['TripParkedTest']),
+    ('estacionei: o painel que cai não grava', MAIN + "trips/TripRecorder.kt", 'if (panel != TripPanel.HERE) keepSpot()', 'if (false) keepSpot()', ['TripParkedTest']),
+    ('estacionei: o que se move sem painel conta', MAIN + "trips/TripRecorder.kt", 'if (panel == TripPanel.HERE && !spotErased) spot = fix', 'if (!spotErased) spot = fix', ['TripParkedTest']),
+    ('estacionei: parar não grava', MAIN + "trips/TripRecorder.kt", 'if (stopped) keepSpot()', 'if (false) keepSpot()', ['TripParkedTest']),
+    ('estacionei: nada é gravado durante a viagem', MAIN + "trips/TripRecorder.kt", 'if (ticks % TICKS_PER_DISK == 0) keepSpot()', 'if (false) keepSpot()', ['TripParkedTest']),
+    ('estacionei: grava a cada volta do relógio', MAIN + "trips/TripRecorder.kt", 'if (ticks % TICKS_PER_DISK == 0) keepSpot()', 'keepSpot()', ['TripParkedTest']),
+    ('estacionei: desligar não grava', MAIN + "trips/TripRecorder.kt", 'if (phone.facts().wanted) keepSpot() else dropSpot()', 'if (!phone.facts().wanted) dropSpot()', ['TripParkedTest']),
+    ('estacionei: a chave desligada no meio da viagem deixa o ponto', MAIN + "trips/TripRecorder.kt", 'if (phone.facts().wanted) keepSpot() else dropSpot()', 'keepSpot()', ['TripParkedTest']),
+    ('estacionei: sem GPS com o painel o ponto velho fica', MAIN + "trips/TripRecorder.kt", 'if (hindrance != null && panel == TripPanel.HERE) dropSpot()', 'if (false) dropSpot()', ['TripParkedTest']),
+    ('estacionei: o apagado volta a ser gravado', MAIN + "trips/TripRecorder.kt", 'if (panel == TripPanel.HERE && !spotErased) spot = fix', 'if (panel == TripPanel.HERE) spot = fix', ['TripParkedTest']),
+    ('estacionei: a hora segue o relógio do celular', MAIN + "trips/TripRecorder.kt", 'val atMs = fix.atMs + (writer.zeroMs ?: (phone.wallMs() - phone.sinceStartMs()))', 'val atMs = fix.atMs + phone.wallMs() - phone.sinceStartMs()', ['TripParkedTest']),
+    ('estacionei: a página não ouve que o ponto foi gravado', MAIN + "trips/TripRecorder.kt", 'if (panel != TripPanel.HERE) status.update', 'if (false) status.update', ['TripParkedTest']),
+    ('estacionei: a tela oferece sem olhar a regra', MAIN + "ui/TripsScreen.kt", '.copy(parked = TripParked.toShow(parked, settings.tripHistory, withPanel, kept?.first))', '.copy(parked = parked)', ['TripsScreenIsWiredTest']),
+    ('estacionei: o ponto é lido na thread principal', MAIN + "ui/TripsScreen.kt", 'value = withContext(Dispatchers.IO) { store.parked.read() }', 'value = store.parked.read()', ['TripsScreenIsWiredTest']),
+    ('estacionei: a chave desligada deixa o ponto', MAIN + "trips/TripWatch.kt", 'if (was && !now.tripHistory) scope.launch { change(app) { it.parked.forget() } }', '', ['TripsScreenIsWiredTest']),
+    ('estacionei: apagar com o REau desligado deixa o ponto', MAIN + "trips/TripWatch.kt", 'val gone = store.eraseAsked(id)', 'val gone = if (id == null) store.eraseAll() else store.erase(id)', ['TripsScreenIsWiredTest']),
+    ('estacionei: a linha não é desenhada', MAIN + "ui/TripsPage.kt", '        ui.parked?.let { item("parked") { TripParkedRow(it, ui.today, actions.onParked) } }\n', '', ['TripsScreenIsWiredTest']),
+    ('estacionei: o toque não abre o mapa', MAIN + "ui/TripsScreen.kt", 'onBack = onBack, onParked = maps,', 'onBack = onBack,', ['TripsScreenIsWiredTest']),
+    ('estacionei: sem app de mapas nada é dito', MAIN + "ui/TripMaps.kt", 'if (!showOnMap(context, parked)) scope.launch', 'if (false) scope.launch', ['TripsScreenIsWiredTest']),
+    ('estacionei: sem app de mapas o app fecha', MAIN + "ui/TripMaps.kt", 'runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, parked.place.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess', 'true.also { context.startActivity(Intent(Intent.ACTION_VIEW, parked.place.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }', ['TripLeakTest']),
+    ('estacionei: o lugar vai com um texto ao lado', MAIN + "ui/TripMaps.kt", '.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)', '.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(Intent.EXTRA_TEXT, parked.place)', ['TripLeakTest']),
+]
+
+# 30/12/2026 (0.6.0), revisão: a conexão nova apaga o ponto de antes, e a segunda linha diz o que ele é.
+MUTATIONS += [
+    ('estacionei conexão: conexão nova não apaga o ponto de antes', MAIN + 'trips/TripRecorder.kt', '            spotErased = false\n            dropSpot()\n', '            spotErased = false\n', ['TripParkedTest']),
+    ('estacionei conexão: com o painel conectado cada olhar apaga', MAIN + 'trips/TripRecorder.kt', 'if (!linked && came) {', 'if (came) {', ['TripParkedTest']),
+    ('estacionei conexão: o Pod que conecta no relógio não é conexão nova', MAIN + 'trips/TripRecorder.kt', 'val came = facts.linked || facts.podOnClock && !podOnClock\n', 'val came = facts.linked\n', ['TripParkedTest']),
+    ('estacionei conexão: o Pod no relógio apaga a cada olhar', MAIN + 'trips/TripRecorder.kt', 'facts.podOnClock && !podOnClock\n', 'facts.podOnClock\n', ['TripParkedTest']),
+    ('estacionei conexão: o Pod que sai do relógio não é conexão nova', MAIN + 'trips/TripRecorder.kt', '        linked = facts.linked\n', '        linked = facts.linked || facts.podOnClock\n', ['TripParkedTest']),
+    ('estacionei conexão: REau reaberto com o painel não é conexão nova', MAIN + 'trips/TripRecorder.kt', 'private var linked = false\n', 'private var linked = true\n', ['TripParkedTest']),
+    ('estacionei conexão: o apagado não volta nem na conexão seguinte', MAIN + 'trips/TripRecorder.kt', '            spotErased = false\n            dropSpot()\n', '            dropSpot()\n', ['TripParkedTest']),
+    ('estacionei conexão: a segunda linha não diz o que o ponto é', MAIN + 'ui/TripParkedRow.kt', 'val sub = stringResource(R.string.trips_parked_sub, tripDayAndHour(parked.atMs, parked.offsetMin, today))', 'val sub = tripDayAndHour(parked.atMs, parked.offsetMin, today)', ['TripsScreenIsWiredTest']),
+]
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

@@ -1075,6 +1075,10 @@
     <string name="trips_switch_sub">Path, time and speed, on this phone only</string>
     <string name="trips_switch_sub_off">Off: nothing new is recorded. The ones already saved stay here</string>
     <string name="trips_switch_info">When the dash or the Pod connects, REau keeps your path from where you set off, with times, speed and altitude, by the phone’s GPS, which may use more battery. If the connection drops, it records until a stop of more than 5 minutes; with the Pod on its clock (no route), while REau is on, even if you leave in another vehicle. It stays on this phone until you delete it, uninstall REau or change phones, and only leaves if you share, save or tap “Where I parked”: nothing goes to the internet, the log or Android’s backup.</string>
+    <string name="trips_parked">Where I parked</string>
+    <string name="trips_parked_sub">Last point with the dash or the Pod: %1$s</string>
+    <string name="trips_parked_info">Opens, in the map app of your phone, the last point REau recorded with the dash or the Pod connected. That app then sees the place. With a weak GPS signal it can be some way off.</string>
+    <string name="trips_parked_no_app">No map app on this phone</string>
     <string name="trips_state_off">Starts when you turn REau on and the bike moves</string>
     <string name="trips_state_waiting">Waiting for the dash to connect</string>
     <string name="trips_state_waiting_pod">Waiting for the Pod to connect</string>

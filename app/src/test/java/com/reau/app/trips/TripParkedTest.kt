@@ -1,0 +1,337 @@
+package com.reau.app.trips
+
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.Locale
+import java.util.zip.ZipInputStream
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** "Onde estacionei": which point is kept as where the bike was left, when it goes, and when the page offers it. */
+class TripParkedTest {
+    @get:Rule val folder = TemporaryFolder()
+    private lateinit var rig: TripRig
+    private val store get() = rig.store
+
+    @Before
+    fun setUp() {
+        rig = TripRig(File(folder.root, "trips"))
+    }
+
+    private fun kept() = store.parked.read()
+
+    private fun place(fix: TripFix) = "%.7f,%.7f".format(Locale.ROOT, fix.lat, fix.lon).let { "geo:$it?q=$it" }
+
+    /** Rides with the dash, stops, and says where; the dash is still connected. */
+    private fun rideAndStop(seconds: Int = 120): String {
+        rig.turnOn(TripRig.DASH).ride(seconds).stand(20)
+        return place(rig.reading())
+    }
+
+    /** One whole ride, over, and time enough after it for the next to be another; where it ended. */
+    private fun trip(seconds: Int = 120): String = rideAndStop(seconds).also {
+        rig.turnOff()
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+    }
+
+    private fun withPanel() = TripFacts().with(rig.phone.projection).linked
+
+    private fun shown() = TripParked.toShow(kept(), rig.phone.settings.wanted, withPanel(), rig.trips)
+
+    @Test
+    fun `with nothing ever recorded there is nothing`() {
+        assertNull(kept())
+        rig.turnOn().ride(60).turnOff()
+        assertNull("no panel ever connected", kept())
+    }
+
+    @Test
+    fun `it is the last reading with the panel, offered as soon as the panel is gone and not while it is there`() {
+        val bike = rideAndStop()
+        assertNull("still with the bike", shown())
+        rig.now(TripRig.DASH_LOST)
+        assertEquals(bike, shown()!!.place)
+        rig.stand(240)
+        assertEquals("the trip is not over, and the place is offered all the same", bike, shown()!!.place)
+        rig.now(TripRig.DASH)
+        assertNull(shown())
+    }
+
+    @Test
+    fun `the page hears of the place when it is written with the panel gone`() {
+        rideAndStop()
+        val before = rig.status.value.changes
+        rig.now(TripRig.DASH_LOST)
+        assertEquals(before + 1, rig.status.value.changes)
+    }
+
+    @Test
+    fun `a bus taken right after the bike is switched off does not move it`() {
+        val bike = rideAndStop()
+        rig.now(TripRig.DASH_LOST).ride(180, mps = 1.3).ride(900, mps = 10.0).stand(600).turnOff()
+        assertEquals(bike, shown()!!.place)
+    }
+
+    @Test
+    fun `it is written when the bike stops, when the panel goes, at Desligar and now and then, not at each reading`() {
+        rig.turnOn(TripRig.DASH).ride(30)
+        assertNull("nothing yet in the first half minute", kept())
+        rig.ride(40)
+        assertNotNull("after a minute, for an app that the phone ends", kept())
+        val before = kept()!!.place
+        rig.ride(20)
+        assertEquals("not at each reading", before, kept()!!.place)
+        rig.stand(10)
+        assertEquals("at once when it stops", place(rig.reading()), kept()!!.place)
+        rig.ride(15)
+        val going = place(rig.reading())
+        assertNotEquals(going, kept()!!.place)
+        rig.turnOff()
+        assertEquals("at Desligar, with the panel still there", going, kept()!!.place)
+    }
+
+    @Test
+    fun `an app that the phone ends after a stop leaves the place`() {
+        val bike = rideAndStop()
+        rig.killed()
+        assertEquals(bike, shown()!!.place)
+    }
+
+    @Test
+    fun `with the Pod on its clock the place stays where the link was`() {
+        rig.turnOn(TripRig.POD).ride(120).stand(20)
+        val bike = place(rig.reading())
+        rig.now(TripRig.POD_ON_CLOCK).ride(300)
+        assertEquals(bike, shown()!!.place)
+    }
+
+    @Test
+    fun `a ride with no good reading after another offers nothing, and not where the one before ended`() {
+        trip()
+        rig.turnOn(TripRig.DASH).ride(120, errorM = 60f).now(TripRig.DASH_LOST)
+        assertNull(kept())
+        rig.turnOff()
+        assertNull(shown())
+    }
+
+    @Test
+    fun `REau turned on or opened again with the panel there is a new connection`() {
+        rideAndStop()
+        rig.killed()
+        assertNotNull(kept())
+        rig.turnOn(TripRig.DASH)
+        assertNull(kept())
+        rig.stand(5).now(TripRig.DASH_LOST)
+        assertNotNull("the first good reading makes it again", kept())
+    }
+
+    @Test
+    fun `a panel that goes and comes back is a new connection, and before it comes the place is kept`() {
+        val bike = rideAndStop()
+        rig.now(TripRig.DASH_LOST).now(TripRig.SEARCHING)
+        assertEquals(bike, shown()!!.place)
+        rig.now(TripRig.DASH)
+        assertNull(kept())
+        rig.stand(30).now(TripRig.DASH_LOST)
+        assertEquals(bike, shown()!!.place)
+    }
+
+    @Test
+    fun `a Pod that comes already on its clock is a new connection`() {
+        trip()
+        rig.turnOn(TripRig.POD_SEARCHING)
+        assertNotNull(kept())
+        rig.now(TripRig.POD_ON_CLOCK)
+        assertNull(kept())
+    }
+
+    @Test
+    fun `a Pod that leaves its clock for the link is a new connection`() {
+        rig.turnOn(TripRig.POD).ride(120).stand(20).now(TripRig.POD_ON_CLOCK)
+        assertNotNull("to its clock it is none", kept())
+        rig.now(TripRig.POD)
+        assertNull(kept())
+    }
+
+    @Test
+    fun `what was erased is kept again from the next connection on`() {
+        rideAndStop()
+        assertTrue(rig.recorder.erase(store.ids().single()))
+        rig.now(TripRig.DASH_LOST).now(TripRig.DASH).stand(5).now(TripRig.DASH_LOST)
+        assertNotNull(kept())
+    }
+
+    @Test
+    fun `the time of day set wrong does not bring an older place`() {
+        trip()
+        rig.clock.set(-30L * 86_400_000)
+        val bike = trip()
+        rig.clock.set(30L * 86_400_000)
+        assertEquals(bike, shown()!!.place)
+    }
+
+    @Test
+    fun `it does not depend on what became of the trips' files`() {
+        val bike = trip()
+        val file = store.fileOf(store.ids().first())
+        file.writeBytes(ByteArray(file.length().toInt()))
+        assertEquals(bike, kept()!!.place)
+    }
+
+    @Test
+    fun `with the phone's Location off in the middle of a ride, no place is offered afterwards`() {
+        trip()
+        rig.turnOn(TripRig.DASH).ride(90)
+        rig.phone.settings = TripFacts(wanted = true, phoneLocation = false)
+        rig.recorder.look()
+        rig.ride(30)
+        assertNull(kept())
+        rig.now(TripRig.DASH_LOST)
+        assertNull(shown())
+    }
+
+    @Test
+    fun `the GPS lost under a roof leaves the last good reading`() {
+        rig.turnOn(TripRig.DASH).ride(120)
+        val good = place(rig.reading())
+        rig.ride(120, errorM = 60f).now(TripRig.DASH_LOST)
+        assertEquals(good, shown()!!.place)
+    }
+
+    @Test
+    fun `it is offered only with the trips recorded, and some of them there`() {
+        val here = TripParked(1, 0, 1, 1)
+        val some = listOf(TripEntry(1, 0, 0, TripTotals()))
+        assertSame(here, TripParked.toShow(here, recording = true, withPanel = false, trips = some))
+        assertNull(TripParked.toShow(here, recording = false, withPanel = false, trips = some))
+        assertNull(TripParked.toShow(here, recording = true, withPanel = true, trips = some))
+        assertNull(TripParked.toShow(here, recording = true, withPanel = false, trips = emptyList()))
+        assertNull(TripParked.toShow(here, recording = true, withPanel = false, trips = null))
+    }
+
+    @Test
+    fun `the switch turned off takes the place with it`() {
+        rideAndStop()
+        rig.now(TripRig.DASH_LOST)
+        assertNotNull(kept())
+        rig.phone.settings = TripFacts(wanted = false)
+        rig.recorder.end()
+        assertNull(kept())
+    }
+
+    @Test
+    fun `erasing the trip it is of takes it, and no older one stands in`() {
+        trip()
+        val older = store.ids().single()
+        trip()
+        val last = store.ids().first()
+        val bike = kept()!!.place
+        assertTrue(store.eraseAsked(older))
+        assertEquals("not of that one", bike, kept()!!.place)
+        trip()
+        assertTrue(store.eraseAsked(store.ids().first()))
+        assertNull(kept())
+        assertTrue(last in store.ids())
+    }
+
+    @Test
+    fun `erasing all of them, or the last there is, takes it`() {
+        trip()
+        assertTrue(store.eraseAsked(null))
+        assertNull(kept())
+        trip()
+        // Of a time that is of no trip, as after one too short to be kept.
+        assertTrue(store.parked.keep(TripParked(rig.clock.wallMs(), 0, 1, 1)))
+        assertTrue(store.eraseAsked(store.ids().single()))
+        assertNull(kept())
+    }
+
+    @Test
+    fun `what was erased while the panel was there is not written again, until the bike makes another trip`() {
+        rideAndStop()
+        assertTrue(rig.recorder.erase(store.ids().single()))
+        rig.stand(70).now(TripRig.DASH_LOST)
+        assertNull(kept())
+        rig.now(TripRig.DASH).ride(120).stand(20)
+        assertNotNull(kept())
+        assertTrue(rig.recorder.erase(null))
+        rig.turnOff()
+        assertNull(kept())
+    }
+
+    @Test
+    fun `cutting and joining do not move it, and it goes with the part that has its time`() {
+        val bike = trip(300)
+        val whole = store.ids().single()
+        assertTrue(TripEditor(store, held = null).edit(TripEdit.Cut(whole, 150_000)))
+        val (second, first) = store.ids()
+        assertEquals(bike, kept()!!.place)
+        assertTrue(TripEditor(store, held = null).edit(TripEdit.Join(first, second)))
+        assertEquals(bike, kept()!!.place)
+        assertTrue(TripEditor(store, held = null).edit(TripEdit.Cut(whole, 150_000)))
+        assertTrue(store.eraseAsked(first))
+        assertEquals(bike, kept()!!.place)
+        assertTrue(store.eraseAsked(second))
+        assertNull(kept())
+    }
+
+    @Test
+    fun `the copy to keep the trips does not take it`() {
+        trip()
+        val copy = ByteArrayOutputStream().also { TripCopy(store).write(it) }.toByteArray()
+        val names = ZipInputStream(ByteArrayInputStream(copy)).use { zip -> generateSequence { zip.nextEntry }.map { it.name }.toList() }
+        assertTrue(names.toString(), names.isNotEmpty() && names.none { "parked" in it })
+        assertTrue(store.eraseAll())
+        assertEquals(1, TripCopy(store).read(ByteArrayInputStream(copy)).added)
+        assertNull(kept())
+    }
+
+    @Test
+    fun `a damaged file, or one of a later version, offers nothing`() {
+        val whole = "1 100000000 -200000000 1774105200000 -180\n"
+        assertNotNull(TripParked.read(whole))
+        for (text in listOf("", whole.dropLast(1), whole.dropLast(3), "2" + whole.drop(1), "\u0000".repeat(40), "1 910000000 0 1 0\n", "1 0 1810000000 1 0\n", whole + "x")) {
+            assertNull(text, TripParked.read(text))
+        }
+        trip()
+        val file = File(rig.dir, "parked.spot")
+        assertEquals(kept()!!.line(), file.readText())
+        file.writeText(whole.dropLast(5))
+        assertNull(kept())
+    }
+
+    @Test
+    fun `the place is written the same way in every language, and says nothing as a text`() {
+        val had = Locale.getDefault()
+        val parked = TripParked(1, 0, 100_000_000, -200_000_000)
+        try {
+            Locale.setDefault(Locale.forLanguageTag("ar-EG-u-nu-arab"))
+            // Put together here, or PrivacyGuardTest would take it for a place of somebody's.
+            val zeros = "0".repeat(7)
+            assertEquals("geo:10.$zeros,-20.$zeros?q=10.$zeros,-20.$zeros", parked.place)
+        } finally {
+            Locale.setDefault(had)
+        }
+        assertEquals("TripParked", parked.toString())
+    }
+
+    @Test
+    fun `its time is on the timeline of the trip, whatever the time of day is set to on the way`() {
+        rig.turnOn(TripRig.DASH).ride(60)
+        rig.clock.set(-86_400_000)
+        rig.ride(60).stand(20).turnOff()
+        val trip = rig.trips.single()
+        assertNotEquals(0, trip.totals.totalMs)
+        assertTrue(kept()!!.atMs >= trip.endMs && kept()!!.atMs - trip.endMs < 60_000)
+    }
+}
