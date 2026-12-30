@@ -21496,9 +21496,21 @@ _DS_KA = MAIN + "dash/DashSession.kt"
 MUTATIONS += [
     ("Chave de novo: a nova oferta não é lembrada", _DASHAUTH, "(tlv.sub == 0x00 || tlv.sub == 0x03)) offeredAgain = true", "(tlv.sub == 0x00 || tlv.sub == 0x03)) offeredAgain = false", _KA),
     ("Chave de novo: a espera não envia", _DS_KA, "            sendKeyAgain(sock, now)\n", "", _KA),
-    ("Chave de novo: sai na hora, sem esperar a confirmação", _DS_KA, " || now - keySentAtMs < KEY_ANSWER_WAIT_MS", "", _KA),
+    ("Chave de novo: sai na hora, sem esperar a confirmação", _DS_KA, " || waited < KEY_ANSWER_WAIT_MS", "", _KA),
     ("Chave de novo: sem limite de vezes", _DS_KA, " || keyAgain >= MAX_KEY_AGAIN", "", _KA),
     ("Chave de novo: a mesma oferta vale para sempre", _DASHAUTH, "        offeredAgain = false\n        return keyPacket\n", "        return keyPacket\n", _KA),
+]
+
+# Chave sem resposta (22/12/2026): o painel cala depois da chave e o mesmo pacote vai de novo.
+_KU = ["DashSessionKeyUnansweredTest"]
+MUTATIONS += [
+    ("Chave sem resposta: o silêncio não reenvia", _DS_KA, " ?: exchange.sentKeyPacket()?.takeIf { waited >= KEY_SILENT_WAIT_MS }", "", _KU),
+    ("Chave sem resposta: não espera o silêncio", _DS_KA, "?.takeIf { waited >= KEY_SILENT_WAIT_MS }", "", _KU),
+    ("Chave sem resposta: espera curta demais", _DS_KA, "KEY_SILENT_WAIT_MS = 3_000L", "KEY_SILENT_WAIT_MS = 1_600L", _KU),
+    ("Chave sem resposta: o envio não reinicia a espera", _DS_KA, "        keyAgain++\n        keySentAtMs = now\n", "        keyAgain++\n", _KU),
+    ("Chave sem resposta: a chave recusada fica guardada", _DASHAUTH, "        keyPacket = null\n        offeredAgain = false\n", "        offeredAgain = false\n", _KU + ["DashAuthTest"]),
+    ("Chave sem resposta: sem linha no registro", _DS_KA,
+     '        com.reau.app.data.RideDiagnostics.log("auth", "$why: session key sent again ($keyAgain/$MAX_KEY_AGAIN)")\n', "", _KU),
 ]
 
 # Item 26: enquanto o Android Auto espera a janela do painel, o cartão dele não diz "Conectando".

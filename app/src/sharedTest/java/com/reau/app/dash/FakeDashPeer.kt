@@ -87,6 +87,18 @@ class FakeDashPeer(
     /** The first this many session keys are lost, and the dash offers its public key [OFFERS_AFTER_LOST_KEY] more times and then says nothing (seen in a ride log). */
     @Volatile var loseSessionKeys = 0
 
+    /** The first this many session keys are swallowed: no confirmation and no new offer, a dash that says nothing about them. */
+    @Volatile var swallowSessionKeys = 0
+
+    /** When true, the rejection of [rejectFirstKey] is the last thing the dash says to the phone. */
+    @Volatile var silentAfterRejection = false
+
+    /** The sequence number of every control packet received, in arrival order. */
+    val sequenceNumbers = CopyOnWriteArrayList<Int>()
+
+    /** How long after a session key the dash confirms it (0: at once). The keys that come meanwhile are each confirmed after the same wait. */
+    @Volatile var confirmAfterMs = 0L
+
     /** Offers of the public key sent right before the confirmation of the key: copies that arrive late, from a dash that did get it. */
     @Volatile var offersBeforeConfirm = 0
 
@@ -98,6 +110,7 @@ class FakeDashPeer(
     @Volatile private var running = true
     private var seq = 0
 
+    @Synchronized
     private fun send(vararg tlvs: Tlv) {
         val pkt = K1GPacket.patchSeq(K1GPacket.build(*tlvs), seq++)
         tlvsSent.addAndGet(tlvs.size)
@@ -112,6 +125,7 @@ class FakeDashPeer(
             val tlvs = parseFromApp(p.data.copyOf(p.length))
             packetsReceived.incrementAndGet()
             val at = System.nanoTime() / 1_000_000L
+            if (p.length > SEQ_AT) sequenceNumbers += p.data[SEQ_AT].toInt() and 0xFF
             for (tlv in tlvs) arrivals.getOrPut(tlv.type shl 8 or tlv.sub) { CopyOnWriteArrayList() } += at
             received.addAll(tlvs)
             if (!silent) for (tlv in tlvs) handle(tlv)
@@ -184,6 +198,7 @@ class FakeDashPeer(
         const val NAL_DELIMITER = 9
         const val FIRST_UNITS_KEPT = 30
         const val OFFERS_AFTER_LOST_KEY = 3
+        const val SEQ_AT = 16
         val START_CODE = byteArrayOf(0, 0, 0, 1)
     }
 
@@ -242,13 +257,14 @@ class FakeDashPeer(
 
     private fun onSessionKey(ciphertext: ByteArray) {
         keyAttempts++
-        if (ignoreSessionKeys) return
+        if (ignoreSessionKeys || keyAttempts <= swallowSessionKeys) return
         if (keyAttempts <= loseSessionKeys) {
             repeat(OFFERS_AFTER_LOST_KEY) { sendPubkey() }
             return
         }
         if (rejectFirstKey && keyAttempts == 1) {
             send(K1GPacket.tlv(0x07, 0x01, 0x00))   // rejected — DashAuth.reset() + resend authRequest
+            if (silentAfterRejection) silent = true
             return
         }
         val cipher = Cipher.getInstance("RSA/ECB/PKCS1Padding")
@@ -257,8 +273,16 @@ class FakeDashPeer(
         sessionKey = payload.copyOfRange(payload.size - 32, payload.size)
         lastSsid = String(payload.copyOfRange(0, payload.size - 32), Charsets.UTF_8)
         repeat(offersBeforeConfirm) { sendPubkey() }
-        send(K1GPacket.tlv(0x07, 0x01, 0x01))       // confirmed
+        val wait = confirmAfterMs
+        if (wait == 0L) return confirm()
+        thread(name = "FakeDashPeer-confirm", isDaemon = true) {
+            Thread.sleep(wait)
+            if (running) confirm()
+        }
     }
+
+    /** The confirmation of the key (07 01 01), also on the test's say: a second one, for a key that went twice. */
+    fun confirm() = send(K1GPacket.tlv(0x07, 0x01, 0x01))
 
     /** A joystick/button event, as the dash sends it (09 00 .. code) — see DashButtonEvent for the code table. */
     /** A rejection of the key (07 01 00), as somebody else on the dash's Wi-Fi could send it at any time. */
