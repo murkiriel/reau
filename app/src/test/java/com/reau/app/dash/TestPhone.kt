@@ -6,6 +6,7 @@ import android.net.wifi.ScanResult
 import android.net.wifi.SupplicantState
 import com.fake.app.service.FrontNow
 import com.reau.app.service.WifiDashLinkUp
+import com.reau.app.service.WifiRadio
 import java.util.PriorityQueue
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellableContinuation
@@ -202,6 +203,13 @@ internal class TestPhone(sdk: Int = 30, val memory: TestMemory = TestMemory(), v
 
     /** Android ends the request out with no network: the rider closed its window, or the dash refused the phone. */
     fun refuses() = end(asked!!)
+
+    /** The phone's Wi-Fi goes off, which ends the request that is out, or comes on again: Android tells the app of it. */
+    fun switchesWifi(on: Boolean) {
+        radio = on
+        asked?.takeIf { !on }?.let(::end)
+        WifiRadio.heard(on)
+    }
 
     /** The phone begins to join the Wi-Fi [name] at [address], as it does by itself and as the rider's tap on Connect makes it. */
     fun beginsToJoin(name: String = DASH, address: String = dash!!) {

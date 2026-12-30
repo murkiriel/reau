@@ -257,6 +257,37 @@ class DashWifiManagerOnAPhoneTest {
         assertFalse(phone.manager.reconnectUnderWay())
     }
 
+    // ── The phone's Wi-Fi off and on again ──
+
+    @Test
+    fun `the phone's Wi-Fi on again ends the pause between two requests, also the long one of a dash that has been away`() {
+        for (away in listOf(MINUTE, 5 * MINUTE)) {
+            val phone = TestPhone(sdk = 33).apply { hadConnected() }
+            phone.dash = null
+            phone.scan()
+            phone.pass(away)
+            while (phone.asked == null) phone.pass(SECOND)
+            val before = phone.asks.size
+            phone.switchesWifi(on = false)
+            phone.pass(2 * SECOND)
+            phone.switchesWifi(on = true)
+            phone.pass(0)
+            assertEquals(before + 1, phone.asks.size)
+        }
+    }
+
+    @Test
+    fun `whoever waits for a reconnection hears at once that the phone's Wi-Fi is off`() {
+        val phone = TestPhone(sdk = 33).apply { hadConnected() }
+        phone.start()
+        phone.switchesWifi(on = false)
+        phone.pass(5 * SECOND)
+        assertEquals(1, phone.failures.size)
+        phone.switchesWifi(on = true)
+        phone.start()
+        assertNotNull(phone.asked)
+    }
+
     // ── What the rider is told ──
 
     @Test

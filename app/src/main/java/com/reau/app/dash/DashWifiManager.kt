@@ -29,6 +29,7 @@ import com.reau.app.dash.JoinRules.reconnectDue
 import com.reau.app.dash.JoinRules.refusal
 import com.reau.app.dash.JoinRules.timeoutForAttempt
 import com.reau.app.service.FrontNow
+import com.reau.app.service.WifiRadio
 import com.reau.app.util.MonotonicClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -607,13 +608,11 @@ class DashWifiManager(
      * is asked, and the loop ends here; the projection asks anew (a fresh [connect]) when the radio is on, which is why [everConnected] goes back to false: the
      * reconnection is not "under way" any more for [reconnectUnderWay].
      *
-     * With nothing got yet, or with the rider just there ([riderJustUnlocked]), whoever waits here waits for an answer to this request, and none would ever come
-     * ([endUnasked]).
+     * Whoever waits here, for a first connection or for the dash to come back, waits for an answer to this request, and none would ever come ([endUnasked]).
      */
     private fun radioOffNoRequest() {
-        if (!everConnected || riderJustUnlocked()) endUnasked()
+        endUnasked()
         everConnected = false
-        heldAtFirst = false
         com.reau.app.data.RideDiagnostics.log("wifi", "the phone's Wi-Fi is off: no request for the dash's network, it is asked for again when the radio is on")
     }
 
@@ -1010,7 +1009,8 @@ class DashWifiManager(
             )
         }
         reconnectJob = scope.launch {
-            delay(pause)
+            // Cut short by the phone's Wi-Fi coming on again: the radio, not the dash, ended the last request, and there is nothing to wait for.
+            WifiRadio.pause(pause)
             // The back off of a refused network is one pause (BindRefusals): the next one, if the request ends unanswered, is the usual one.
             holdOffMs = 0L
             if (reconnectDue(wantConnected, scheduledAt, requests)) requestNetwork()

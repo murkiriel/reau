@@ -4208,8 +4208,7 @@ MUTATIONS = [
     ("Wi-Fi desligado: o gerente pede a rede por conta própria com o rádio desligado", MAIN + "dash/DashWifiManager.kt",
      "if (wifi.isWifiEnabled) askForTheNetwork() else radioOffNoRequest()", "askForTheNetwork()", ["WifiOffAndVoiceAreWiredTest"]),
     ("Wi-Fi desligado: o gerente continua achando que reconecta sozinho", MAIN + "dash/DashWifiManager.kt",
-     "        if (!everConnected || riderJustUnlocked()) endUnasked()\n        everConnected = false\n",
-     "        if (!everConnected || riderJustUnlocked()) endUnasked()\n", ["WifiOffAndVoiceAreWiredTest"]),
+     "        endUnasked()\n        everConnected = false\n", "        endUnasked()\n", ["WifiOffAndVoiceAreWiredTest"]),
     ("Wi-Fi desligado: o rádio ligado não chega ao projeto", MAIN + "service/SystemEvents.kt",
      "                        WifiRadio.heard(WifiRadio.of(radio))\n", "", ["WifiOffAndVoiceAreWiredTest"]),
     ("WifiRadio: o rádio desligando não conta como desligado", MAIN + "service/WifiRadio.kt",
@@ -4219,7 +4218,7 @@ MUTATIONS = [
     ("WifiRadio: a soltura tardia da instância velha apaga a escuta da nova", MAIN + "service/WifiRadio.kt",
      "        synchronized(lock) { if (current === mine) current = null }", "        synchronized(lock) { current = null }", ["WifiRadioTest"]),
     ("WifiRadio: o estado que não diz nada vira desligado", MAIN + "service/WifiRadio.kt",
-     "        if (on == null) return\n        radio.value = on\n        listener?.invoke(on)", "        listener?.invoke(on ?: false)", ["WifiRadioTest"]),
+     "        if (on == null) return\n", "        if (on == null) return listener?.invoke(false) ?: Unit\n", ["WifiRadioTest"]),
     ("Avisos: o aviso do Wi-Fi sai de novo a cada mudança enquanto durar", MAIN + "service/StateAlerts.kt",
      "Alert.WIFI_OFF_SHOW.takeIf { !before.wifiOffAlarm && after.wifiOffAlarm }", "Alert.WIFI_OFF_SHOW.takeIf { after.wifiOffAlarm }", ["ProjectionMachineWifiOffTest"]),
     ("Avisos: o aviso do Wi-Fi não sai quando o Wi-Fi volta", MAIN + "service/StateAlerts.kt",
@@ -21384,8 +21383,7 @@ MUTATIONS += [
 # Fila 0.5.1: o rádio desligado entre as duas conferências não deixa "Conectando" para sempre.
 _RO = ["WifiDashLinkUpFastWifiTest"]
 MUTATIONS += [
-    ("Rádio entre conferências: a tentativa não termina", _WM, "        if (!everConnected || riderJustUnlocked()) endUnasked()\n", "", _RO),
-    ("Rádio entre conferências: a queda no meio também vira erro", _WM, "if (!everConnected || riderJustUnlocked()) endUnasked()", "endUnasked()", _RO),
+    ("Rádio entre conferências: a tentativa não termina", _WM, "        endUnasked()\n", "", _RO),
     ("Rádio entre conferências: o segundo erro igual não é ouvido", _WM, "        requests++\n        _state.value = WifiState(\n", "        _state.value = WifiState(\n", _RO),
 ]
 
@@ -23494,8 +23492,6 @@ MUTATIONS += [
      'isHeld(windowHold()) && waitsHere() && !lockedAtFirst()', 'isHeld(windowHold()) && waitsHere()', _W060B),
     ('wifi060: primeira ligação travada: a tentativa nova herda a espera da outra', MAIN + "dash/DashWifiManager.kt",
      '        heldAtFirst      = false\n', '', _W060B),
-    ('wifi060: primeira ligação travada: com o Wi-Fi desligado segue em curso', MAIN + "dash/DashWifiManager.kt",
-     '        everConnected = false\n        heldAtFirst = false\n', '        everConnected = false\n', _W060B),
     ('wifi060: quem destravou: a projeção segue na pausa', MAIN + "dash/DashWifiManager.kt",
      '        if (heldFor == WindowHold.LOCKED && facts.tappable) riderUnlocked(seen = facts.present == true)\n', '', _W060B),
     ('wifi060: quem destravou: cada olhada recomeça o tempo do toque', MAIN + "dash/DashWifiManager.kt",
@@ -24239,8 +24235,18 @@ MUTATIONS += [
 
 # A quarta revisão da reconexão (30/12/2026): o que a espera pelo piloto, no Android 10 a 12, ainda deixava parado ou sem fim, e a rede que chega no fim da espera.
 MUTATIONS += [
-    ('wifi060: quem destravou: o Wi-Fi desligado logo depois deixa a projeção esperando', MAIN + "dash/DashWifiManager.kt",
-     'if (!everConnected || riderJustUnlocked()) endUnasked()', 'if (!everConnected) endUnasked()', _W060B),
+    ('wifi060: Wi-Fi desligado: quem espera a volta do painel fica sem resposta', MAIN + "dash/DashWifiManager.kt",
+     '        endUnasked()\n        everConnected = false\n', '        if (!everConnected) endUnasked()\n        everConnected = false\n', _W060B),
+    ('wifi060: Wi-Fi desligado: quem acabou de destravar fica sem resposta', MAIN + "dash/DashWifiManager.kt",
+     '        endUnasked()\n        everConnected = false\n', '        if (!everConnected || !riderJustUnlocked()) endUnasked()\n        everConnected = false\n', _W060B),
+    ('wifi060: Wi-Fi religado: a pausa entre dois pedidos vai até o fim', MAIN + "dash/DashWifiManager.kt",
+     'WifiRadio.pause(pause)', 'delay(pause)', _W060B),
+    ('wifi060: Wi-Fi religado: o que já estava ligado encurta a pausa', MAIN + "service/WifiRadio.kt",
+     'if (on && off) returns.value++', 'if (on) returns.value++', ['WifiRadioTest']),
+    ('wifi060: Wi-Fi religado: desligar já encurta a pausa', MAIN + "service/WifiRadio.kt",
+     'if (on && off) returns.value++', 'returns.value++', ['WifiRadioTest']),
+    ('wifi060: Wi-Fi religado: uma volta antiga acaba com todas as pausas', MAIN + "service/WifiRadio.kt",
+     'val before = returns.value', 'val before = 0', ['WifiRadioTest']),
     ('wifi060: quem destravou sem lista: cada desbloqueio adia a parada', MAIN + "dash/DashWifiManager.kt",
      '        if (!seen && unlockedAt != 0L) return\n', '', _W060B),
     ('wifi060: quem destravou sem lista: a ausência seguinte não conta', MAIN + "dash/DashWifiManager.kt",

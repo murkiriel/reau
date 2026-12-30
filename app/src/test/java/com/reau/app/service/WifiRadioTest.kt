@@ -1,10 +1,16 @@
 package com.reau.app.service
 
 import android.net.wifi.WifiManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The phone's Wi-Fi radio as Android's broadcast tells it, on its way to the projection that runs. */
@@ -79,6 +85,40 @@ class WifiRadioTest {
     fun `with no projection listening, nothing happens`() {
         WifiRadio.heard(true)
         assertEquals(emptyList<Boolean>(), heard)
+    }
+
+    private fun pauses() = CoroutineScope(Dispatchers.Unconfined).launch { WifiRadio.pause(60_000) }
+
+    @Test
+    fun `a pause ends as the radio comes on again, and by nothing else that is heard or read of it`() {
+        WifiRadio.heard(true)
+        val pause = pauses()
+        WifiRadio.heard(true)
+        assertTrue("it was on already", pause.isActive)
+        WifiRadio.heard(false)
+        WifiRadio.heard(null)
+        WifiRadio.read(true)
+        assertTrue("what the screens read also says on while it is coming up", pause.isActive)
+        WifiRadio.heard(true)
+        assertFalse(pause.isActive)
+    }
+
+    @Test
+    fun `a pause that begins with the radio off ends too as it comes on, and the next one lasts its time`() {
+        WifiRadio.heard(false)
+        val pause = pauses()
+        WifiRadio.heard(true)
+        assertFalse(pause.isActive)
+        val next = pauses()
+        WifiRadio.heard(true)
+        assertTrue(next.isActive)
+        next.cancel()
+    }
+
+    @Test
+    fun `a pause that nothing cuts short ends by itself`() {
+        WifiRadio.heard(true)
+        runBlocking { WifiRadio.pause(1) }
     }
 
     @Test
