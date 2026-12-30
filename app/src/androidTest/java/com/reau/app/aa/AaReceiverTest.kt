@@ -729,8 +729,7 @@ class AaReceiverTest {
     @Test
     fun startLogsWhichAndroidAutoIsInstalled() {
         val line = AndroidAuto.describe(AndroidAuto.installedVersion(context))
-        val ending = if (com.reau.app.TestDevice.isEmulator) "-stub is installed" else " is installed"
-        assertTrue("got '$line'", line.startsWith("Android Auto ") && line.endsWith(ending))
+        assertTrue("got '$line'", line.startsWith("Android Auto ") && line.endsWith(" is installed"))
         receiverOn(freePort()).start()
         await("the version line '$line'") { log.any { line in it } }
     }

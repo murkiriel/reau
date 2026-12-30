@@ -99,10 +99,11 @@ class H264TestDecoder(private val width: Int = DashGlass.FRAME_W, private val he
         private fun plane(plane: Image.Plane, left: Int, top: Int, w: Int, h: Int): ByteArray {
             val out = ByteArray(w * h)
             val buffer = plane.buffer
+            val line = ByteArray((w - 1) * plane.pixelStride + 1) // a line at a time: byte by byte from the buffer takes an old phone longer than a test waits
             for (row in 0 until h) {
-                for (col in 0 until w) {
-                    out[row * w + col] = buffer.get((top + row) * plane.rowStride + (left + col) * plane.pixelStride)
-                }
+                buffer.position((top + row) * plane.rowStride + left * plane.pixelStride)
+                buffer.get(line)
+                for (col in 0 until w) out[row * w + col] = line[col * plane.pixelStride]
             }
             return out
         }

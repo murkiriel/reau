@@ -56,8 +56,9 @@ class VideoDecoderTest {
     @After
     fun tearDown() {
         decoder.stop("test over")
-        reader.close()
         readerThread.quitSafely()
+        readerThread.join(READER_MS) // a picture still being copied is not taken from under it
+        reader.close()
         AaLog.sink = null
     }
 
@@ -124,7 +125,8 @@ class VideoDecoderTest {
             }
         }
 
-        feed(TestH264Source.encode(frames = 10), gapMs = 20)
+        // More than the 12 pictures a decoder may hold back at this size and level: an old one has no low-latency mode to say there is nothing to wait for.
+        feed(TestH264Source.encode(frames = 20), gapMs = 20)
 
         await("pictures must reach the surface") { pictures.get() >= 5 }
         assertShowsThePattern(checkNotNull(lastPicture.get()))
@@ -340,6 +342,7 @@ class VideoDecoderTest {
     }
 
     private companion object {
+        const val READER_MS = 5_000L
         const val FILLER_BUDGET_MS = 12_000L
     }
 }
