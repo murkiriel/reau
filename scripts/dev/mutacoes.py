@@ -23683,5 +23683,15 @@ MUTATIONS += [
      '        problem?.let { found ->\n', '        { CardPreview(s.cardImage) },\n        problem?.let { found ->\n', ['WallpaperProblemTextTest']),
 ]
 
+# 30/12/2026 (0.6.0): with the Android font at 1.5x or more the badge "animação" broke in two lines.
+MUTATIONS += [
+    ('achados060 selo: a palavra volta a quebrar em duas linhas', MAIN + 'ui/WallpaperGalleryRow.kt',
+     'maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize', 'maxLines = 2, overflow = TextOverflow.Ellipsis, autoSize', ['WallpaperBadgeTest']),
+    ('achados060 selo: não encolhe com a letra grande', MAIN + 'ui/WallpaperGalleryRow.kt',
+     'if (it.value < drawn.value) it else drawn', 'drawn', ['WallpaperBadgeTest']),
+    ('achados060 selo: encolhe sem contar a letra do celular', MAIN + 'ui/WallpaperGalleryRow.kt',
+     'BADGE_SMALLEST.toSp().let', '8.sp.let', ['WallpaperBadgeTest']),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

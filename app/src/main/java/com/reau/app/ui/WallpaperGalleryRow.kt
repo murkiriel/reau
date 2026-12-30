@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,6 +43,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
@@ -65,6 +69,9 @@ private val UnmarkedSize = 26.dp
 private val RingWidth = 2.dp
 private const val SCRIM_ALPHA = 0.5f
 private const val BADGE_ALPHA = 0.75f
+
+/** The smallest a moving picture's badge gets: what the theme's 12 sp measure with the phone's font as it comes, whatever the rider's font size. */
+private val BADGE_SMALLEST = 12.dp
 
 /** The gallery as it is now, read off the main thread each time something of the wallpaper changes ([WallpaperChanges]); null until the first reading. */
 @Composable
@@ -166,13 +173,20 @@ private fun GalleryThumb(
 /** The small "video" or "GIF" on a moving picture: white on a dark patch, which reads over any picture. A screen reader hears it in the picture's own name. */
 @Composable
 private fun MovingBadge(@StringRes label: Int, modifier: Modifier) {
+    val style = MaterialTheme.typography.labelSmall
+    val smallest = with(LocalDensity.current) { badgeSmallest(style.fontSize) }
     Text(
         stringResource(label),
         modifier.padding(4.dp).clip(MaterialTheme.shapes.extraSmall).background(Color.Black.copy(alpha = BADGE_ALPHA))
             .padding(horizontal = 4.dp).clearAndSetSemantics {}.testTag("wallpaper_video_badge"),
-        color = Color.White, style = MaterialTheme.typography.labelSmall,
+        color = Color.White, style = style,
+        // One line: at a big system font the word shrinks to the miniature's width ("animaç/ão"), and is cut with "…" if even that does not hold it.
+        maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = smallest, maxFontSize = style.fontSize),
     )
 }
+
+/** [BADGE_SMALLEST] in the rider's own font scale, never over [drawn], the size the badge has when there is room. */
+internal fun Density.badgeSmallest(drawn: TextUnit): TextUnit = BADGE_SMALLEST.toSp().let { if (it.value < drawn.value) it else drawn }
 
 /**
  * The seal of the mark: marked, a full disc in the primary colour with a bold check, or [slide] (its place among two or more slides) in bold when it has one; not marked, a dark translucent disc
