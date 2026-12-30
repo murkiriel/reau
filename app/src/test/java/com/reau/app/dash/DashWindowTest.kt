@@ -222,6 +222,25 @@ class DashWindowTest {
     }
 
     @Test
+    fun `what the process before left of the window is taken in once, and only the end of a window clears it`() {
+        val left = LeftWindow()
+        val gate = WindowGate(left) { clock }
+        left.recall(before = true)
+        assertTrue(left.word)
+        gate.gone()
+        gate.up()
+        assertTrue("it may be at \"connecting\" as well", gate.unanswered())
+        assertFalse(left.stuck)
+        left.over(tapped = false, seen = true, covered = false)
+        left.recall(before = true)
+        assertFalse("another Ligar of this process", gate.unanswered())
+        val none = LeftWindow()
+        none.recall(before = false)
+        none.recall(before = true)
+        assertFalse("only the first request of the process is told", WindowGate(none) { clock }.unanswered())
+    }
+
+    @Test
     fun `how long the dash has been waited for is counted from the first scan without it to the one that has it`() {
         clock = 5_000
         assertEquals(0L, gate.awayMs())

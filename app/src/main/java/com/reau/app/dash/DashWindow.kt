@@ -275,6 +275,18 @@ internal class LeftWindow {
         }
     }
 
+    private var recalled = false
+
+    /** Once for a process, at its first request: whether the one before it left a window ([before]). Its requests went with it, so that is Android's word by now, or has no button. */
+    @Synchronized
+    fun recall(before: Boolean) {
+        if (before && !recalled) {
+            word = true
+            noButton = maxOf(noButton, 1)
+        }
+        recalled = true
+    }
+
     companion object {
         private const val STUCK = 2
         val shared = LeftWindow()

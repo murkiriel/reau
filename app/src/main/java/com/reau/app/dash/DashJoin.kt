@@ -19,6 +19,9 @@ interface JoinMemory {
      * rider's approval by address, and a process that starts in the rider's pocket asks there only for what it knows to be approved ([ApprovedAddresses]).
      */
     var joinedPoints: List<Int>
+
+    /** Android's window may still be there from a request of REau's ([LeftWindow]), for the next process to know, should this one end. Nothing of the dash is in it. */
+    var windowLeft: Boolean
 }
 
 /**

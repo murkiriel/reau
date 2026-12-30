@@ -182,6 +182,7 @@ class DashWindowIsWiredTest {
     fun `what was approved before this process is known before the first request, and what is approved now is kept once the projection was told`() {
         wifi.between("fun connect(ssid: String", "private fun recallApprovals").inOrder("recallApprovals()", "requestNetwork()")
         wifi.between("private fun recallApprovals() {", "\n    }").has("joinMemory?.let { ApprovedAddresses.shared.recall(it.joinedPoints) }")
+        wifi.between("private fun recallApprovals() {", "\n    }").has("if (windowRules) runCatching { joinMemory?.let { LeftWindow.shared.recall(it.windowLeft) } }")
         wifi.between("private fun keepApprovals() {", "\n    }").inOrder(
             "if (!windowRules || memory == null) return", "ApprovedAddresses.shared.points()",
             "runCatching { if (memory.joinedPoints != points) memory.joinedPoints = points }",
@@ -260,6 +261,19 @@ class DashWindowIsWiredTest {
             "noteTap()",
         )
         wifi.between("private fun release() {", "// ── Android <12").inOrder("if (callbackRegistered && !requestAnswered) windowOver()", "callbackRegistered = false")
+    }
+
+    @Test
+    fun `a window that may be left is kept for the next process, after the request that needs the tap is out and once the image waits for nothing`() {
+        wifi.between("private fun keepWindowLeft(left: Boolean) {", "\n    }").inOrder(
+            "if (!windowRules || memory == null) return", "runCatching { if (memory.windowLeft != left) memory.windowLeft = left }",
+        )
+        wifi.between("private fun askForTheNetwork() {", "} catch (e: Exception) {").inOrder(
+            "cm.requestNetwork(request, cb, timeout)", "watchTheWindow(requests)", "if (!pin.approved(pin.out)) keepWindowLeft(true)",
+        )
+        wifi.between("override fun onAvailable(network: Network) {", "override fun onCapabilitiesChanged(").inOrder(
+            "tellTheDashIsUp(asked = true)", "onNetworkAvailable?.invoke()", "keepApprovals()", "keepWindowLeft(gate.unanswered())",
+        )
     }
 
     @Test

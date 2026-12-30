@@ -257,9 +257,10 @@ class DashWifiManager(
         requestNetwork()
     }
 
-    /** Android 10 to 12: which addresses the rider let REau join, also before this process ([ApprovedAddresses]). */
+    /** Android 10 to 12: which addresses the rider let REau join, and whether a window was left, also before this process ([ApprovedAddresses], [LeftWindow]). */
     private fun recallApprovals() {
         if (windowRules) runCatching { joinMemory?.let { ApprovedAddresses.shared.recall(it.joinedPoints) } }
+        if (windowRules) runCatching { joinMemory?.let { LeftWindow.shared.recall(it.windowLeft) } }
     }
 
     /** The dash connected, so Android lets REau join it at that address from now on: kept for the next process (a keystore failure costs an unlock then). */
@@ -268,6 +269,13 @@ class DashWifiManager(
         if (!windowRules || memory == null) return
         val points = ApprovedAddresses.shared.points()
         runCatching { if (memory.joinedPoints != points) memory.joinedPoints = points }
+    }
+
+    /** Whether a window may be left, should this process end now, kept for the next one: written only when it changes, and never before a request goes out. */
+    private fun keepWindowLeft(left: Boolean) {
+        val memory = joinMemory
+        if (!windowRules || memory == null) return
+        runCatching { if (memory.windowLeft != left) memory.windowLeft = left }
     }
 
     /**
@@ -704,6 +712,7 @@ class DashWifiManager(
             startAndroid11SsidPolling()
             watchForTheDash(requests)
             watchTheWindow(requests)
+            if (!pin.approved(pin.out)) keepWindowLeft(true)
         } catch (e: Exception) {
             callbackRegistered = false
             Log.e(TAG, "requestNetwork threw: ${e.message}", e)
@@ -1220,6 +1229,7 @@ class DashWifiManager(
             _state.value = WifiState(status = WifiConnStatus.CONNECTED, ssid = resolved)
             onNetworkAvailable?.invoke()
             keepApprovals() // last: the image waits for no keystore
+            keepWindowLeft(gate.unanswered())
         }
 
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {

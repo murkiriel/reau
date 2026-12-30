@@ -249,6 +249,16 @@ class DashJoinTest {
     }
 
     @Test
+    fun `that a window may be left is false until said, and kept across starts and after the dash is forgotten`() {
+        assertFalse(pairing().windowLeft)
+
+        pairing().windowLeft = true
+        pairing().forget()
+
+        assertTrue(pairing().windowLeft)
+    }
+
+    @Test
     fun `what is no fingerprint in the file is left out`() {
         KeystoreBackedPrefs(backing, SoftCipher()).edit().putString("joined_points", "12\n\nx\n99999999999\n-3").commit()
 
