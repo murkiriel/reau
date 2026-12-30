@@ -23690,7 +23690,7 @@ MUTATIONS += [
     ('achados060 selo: não encolhe com a letra grande', MAIN + 'ui/WallpaperGalleryRow.kt',
      'if (it.value < drawn.value) it else drawn', 'drawn', ['WallpaperBadgeTest']),
     ('achados060 selo: encolhe sem contar a letra do celular', MAIN + 'ui/WallpaperGalleryRow.kt',
-     'BADGE_SMALLEST.toSp().let', '8.sp.let', ['WallpaperBadgeTest']),
+     'BADGE_SMALLEST.toSp().let', '(drawn * (8f / 12f)).let', ['WallpaperBadgeTest']),
 ]
 
 # 30/12/2026 (0.6.0): after "Entendi" on the headset's notice its permission is optional, not one of the "N missing".
