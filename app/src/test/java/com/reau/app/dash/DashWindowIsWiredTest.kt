@@ -342,6 +342,10 @@ class DashWindowIsWiredTest {
         wifi.between("override fun onUnavailable() {", "if (!wantConnected) return").inOrder(
             "synchronized(requestLock) {", "if (networkCallback !== this) return", "callbackRegistered = false",
         )
+        // Its window and the tap are judged before anybody can make another request, whose window and address are not theirs.
+        wifi.between("override fun onUnavailable() {", "\n            }\n").inOrder(
+            "synchronized(requestLock) {", "callbackRegistered = false", "if (!wantConnected) return", "windowOver(byAndroid = true)", "noteTap()",
+        )
     }
 
     @Test

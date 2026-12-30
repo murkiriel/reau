@@ -1281,10 +1281,11 @@ class DashWifiManager(
             synchronized(requestLock) {
                 if (networkCallback !== this) return
                 callbackRegistered = false
+                if (!wantConnected) return
+                // In this step: a request made in between would have its own window and address judged by the end of this one.
+                windowOver(byAndroid = true)
+                noteTap()
             }
-            if (!wantConnected) return
-            windowOver(byAndroid = true)
-            noteTap()
             this@DashWifiManager.network = null
             val tookMs = MonotonicClock.nowMs() - requestStartMs
             val byTheWindow = noteWindowEnd(tookMs)
