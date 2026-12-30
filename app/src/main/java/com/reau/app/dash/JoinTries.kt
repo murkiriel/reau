@@ -19,18 +19,26 @@ internal class JoinTries(private val clock: () -> Long) {
     /** How many joins have begun since the process started, whatever cleared the list: the difference between two readings is what began between them ([QuietGrace]). */
     private var began = 0L
 
+    /** When the last join began, on [clock]; kept when the list is cleared (for [DashWindowLines.joined]). */
+    private var lastBeganAt = 0L
+
     /** The supplicant went to [state] (its name; null when the broadcast does not say). */
     @Synchronized
     fun state(state: String?) {
         if (state == ASSOCIATING && last != ASSOCIATING) {
             starts.addLast(clock())
             began++
+            lastBeganAt = clock()
             if (starts.size > KEPT) starts.removeFirst()
         } else if (state in HANDSHAKE) {
             starts.clear()
         }
         last = state
     }
+
+    /** How long after [sinceMs] the last join began; null when none began since. */
+    @Synchronized
+    fun beganAfter(sinceMs: Long): Long? = lastBeganAt.takeIf { began > 0L && it >= sinceMs }?.let { it - sinceMs }
 
     /** The joins that have begun since the process started ([began]). */
     @Synchronized

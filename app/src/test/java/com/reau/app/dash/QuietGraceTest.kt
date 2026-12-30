@@ -412,7 +412,7 @@ class QuietGraceTest {
         val manager = File(dir + "dash/DashWifiManager.kt").readText()
         assertTrue("ladder.pauseMs(), QuietGrace.shared.remainingMs())" in manager)
         val request = manager.substringAfter("private fun requestNetwork()").substringBefore("private fun heldForQuietDash")
-        assertTrue(request, "if (wantConnected && !heldForQuietDash()) {" in request)
+        assertTrue(request, "if (wantConnected && !heldForQuietDash() && !heldForTheWindow()) {" in request)
         val job = manager.substringAfter("private fun holdUntilTheWaitEnds() {").substringBefore("\n    }\n")
         assertTrue("it begins under way", "val scheduledAt = requests\n        reconnectActedMs = MonotonicClock.nowMs()\n        reconnectJob = scope.launch {" in job)
         assertTrue("it looks at the wait every few seconds and stays under way at each look", "while (QuietGrace.shared.remainingMs() > 0L) {\n                delay(minOf(QuietGrace.shared.remainingMs(), QuietGrace.POLL_MS))\n                reconnectActedMs = MonotonicClock.nowMs()\n            }" in job)

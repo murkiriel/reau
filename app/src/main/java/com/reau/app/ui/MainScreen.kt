@@ -223,7 +223,10 @@ private fun rememberSub(p: Projection, state: MainUiState): () -> String {
     val resources = remember(context, configuration) { context.createConfigurationContext(configuration).resources }
     val now = rememberNowWhile(p.headline == Headline.DASH_LOST)
     return {
-        if (p.headline == Headline.DASH_LOST) {
+        val away = p.dashAwayName
+        if (p.headline == Headline.DASH_LOST && away != null) {
+            resources.getString(R.string.dash_err_dash_gone, away)
+        } else if (p.headline == Headline.DASH_LOST) {
             val (res, secs) = DashLostText.text(p.dashGoneAtMs, now.longValue)
             if (secs == null) resources.getString(res) else resources.getString(res, secs)
         } else {

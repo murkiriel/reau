@@ -1,0 +1,346 @@
+package com.reau.app.dash
+
+import com.reau.app.dash.DashSsid.matchesPendingSsid
+
+/** How a request that had Android's "Connect to device" window up ended without the dash: the rider closed it, or nobody answered. */
+internal enum class WindowEnd { DISMISSED, UNANSWERED }
+
+/** Why no request is made for now, in the log's words. */
+internal enum class WindowHold(val words: String) {
+    DASH_AWAY("the dash is not in the Wi-Fi scan"),
+    CANCELLED("Android's window was closed"),
+    UNANSWERED("Android's window was not answered"),
+    SCANNING("the Wi-Fi scan just asked for has not come"),
+    JOINING("the phone is joining the dash's Wi-Fi by itself"),
+    LOOKING("one more look, in case the phone joins the dash by itself"),
+}
+
+/**
+ * Android 10 to 12 open the "Connect to device" window at each request that does not name an access point the rider let REau join before, and
+ * Android 10 at every one; Android 13 asks only once for a name, so nothing here applies there. On 10 to 12 the request names the address
+ * ([AccessPointPin]), and none is made while it would only open the window for a dash that is not there ([WindowTurn]): a request that ends under its
+ * window leaves in its place, also for the rider who unlocks the phone later, Android's word that the app gave up, to be tapped away.
+ */
+internal object DashWindow {
+    const val LAST_SDK = 32
+
+    /** Android 10 shows its window at every request; it closes by itself when the address was approved before. */
+    const val ALWAYS_SHOWN_SDK = 29
+
+    fun applies(sdk: Int): Boolean = sdk <= LAST_SDK
+
+    /** How old a sighting may be for its address to be asked for with the phone on another Wi-Fi: the age at which the dash still counts as there. */
+    const val PIN_FRESH_MS = DashJoin.SIGHTING_FRESH_MS
+
+    /** The entries of one scan are at most this far apart. */
+    const val SAME_SCAN_MS = DashStuck.MISSED_BY_MS
+
+    /**
+     * A list whose newest entry of any network is older than this says nothing: the phone has not scanned. One scan of REau's that brings no list
+     * ([scanEveryMs]) fits in it; at the second the dash is asked for without waiting for scans.
+     */
+    const val STALE_LIST_MS = 100_000L
+
+    /** How long a scan asked for may take to bring its list. */
+    const val SCAN_WAIT_MS = 10_000L
+
+    /**
+     * How long a request that names an address waits in hand with a list that says nothing (the location is off): time for one scan of Android's and the
+     * join. The window may well be empty, and the next request, which may need no tap, is only [WindowGate.AFTER_SILENCE_MS] away.
+     */
+    const val BLIND_WAIT_MS = 20_000
+
+    /** How long into a request with no join begun the rider is told to look for Android's window. */
+    const val NOTICE_AFTER_MS = 3_000L
+
+    /** The same for a request that scans before it joins by itself ([AccessPointPin.outScans]): its window closes with nobody's help, if it is to. */
+    const val NOTICE_AFTER_SCAN_MS = 9_000L
+
+    /** A join begun this soon into a request that named the address was nobody's tap: the window was skipped. */
+    const val SKIPPED_WITHIN_MS = 3_000L
+
+    /** Below this an end is Android refusing the request, not a tap on Cancel. */
+    const val TAP_MIN_MS = 1_500L
+
+    /**
+     * The looks in a row, one each [DashJoin.WATCH_PERIOD_MS], with nothing against a reconnection that may open the window before it goes out. A
+     * phone that joins the dash by itself starts within half a second of the scan that shows it.
+     */
+    const val CLEAR_LOOKS = 2
+
+    private const val EXPIRY_SLACK_MS = 1_000L
+    private const val MICROS_PER_MILLI = 1_000L
+
+    /** Those of [seen] that are of the newest scan with the dash in it; none when it is over [maxAgeMs] old. */
+    fun newestScan(seen: List<ApSeen>, nowUs: Long, maxAgeMs: Long = Long.MAX_VALUE): List<ApSeen> {
+        val known = seen.filter { it.address.isNotBlank() && it.timestampUs in 1..nowUs }
+        val newest = known.maxOfOrNull { it.timestampUs } ?: return emptyList()
+        val tooOld = (nowUs - newest) / MICROS_PER_MILLI > maxAgeMs
+        return if (tooOld) emptyList() else known.filter { newest - it.timestampUs <= SAME_SCAN_MS * MICROS_PER_MILLI }
+    }
+
+    /** The dash's address in the newest scan that has it, so that one it had before a restart is not asked for; the strongest, if there are several. */
+    fun address(seen: List<ApSeen>, nowUs: Long, maxAgeMs: Long = Long.MAX_VALUE): String? =
+        newestScan(seen, nowUs, maxAgeMs).maxByOrNull { it.level }?.address
+
+    /**
+     * Whether the scan says the dash is there, or null when the list says nothing: unreadable or empty (as with the location off), or older than
+     * [STALE_LIST_MS] or than the loss of the dash's Wi-Fi at [lostAtUs] (0: none). Seen within [DashJoin.SIGHTING_FRESH_MS] it is there, but not
+     * by a sighting from before the loss, which is the dash that went. It is away when the newest scan does not have it; one that has it and has
+     * grown old says nothing.
+     */
+    fun presence(seen: List<ScanSeen>?, wantedSsid: String, wantedIsPrefix: Boolean, nowUs: Long, lostAtUs: Long = 0L): Boolean? {
+        if (seen.isNullOrEmpty()) return null
+        val since = seen.filterNot { it.timestampUs in 1..lostAtUs && matchesPendingSsid(it.ssid, wantedSsid, wantedIsPrefix) }
+        if (DashJoin.seenRecently(since, wantedSsid, wantedIsPrefix, nowUs)) return true
+        val notBeforeUs = maxOf(lostAtUs + 1, nowUs - STALE_LIST_MS * MICROS_PER_MILLI)
+        return if (DashStuck.vanishedFromList(seen, wantedSsid, wantedIsPrefix, nowUs, notBeforeUs)) false else null
+    }
+
+    /**
+     * What a request that ended "unavailable" after [tookMs] of [timeoutMs] says of Android's window; null when it says nothing of it. Only on a
+     * phone whose joins are heard with none begun under the request, and with the screen [tappable] (on and unlocked) from beginning to end. A
+     * whole wait counts only when the window was [surelyShown]: a named address that Android had approved opens none, and a dash that is off ends the same way.
+     * Android 12 ends such a request before its time, a few tries into a dash that is off: no tap on Cancel either, when [noneCame] (the list can be read
+     * and has no scan since the request, which is the first thing a window does).
+     */
+    @Suppress("LongParameterList") // one decision with its facts
+    fun end(
+        tookMs: Long,
+        timeoutMs: Int,
+        joinsHeard: Boolean,
+        joinsBegun: Long,
+        tappable: Boolean,
+        surelyShown: Boolean,
+        noneCame: Boolean = false,
+    ): WindowEnd? = when {
+        !tappable || !joinsHeard || joinsBegun != 0L -> null
+        tookMs >= timeoutMs - EXPIRY_SLACK_MS -> WindowEnd.UNANSWERED.takeIf { surelyShown }
+        noneCame && tookMs >= SCAN_WAIT_MS -> null
+        tookMs >= TAP_MIN_MS -> WindowEnd.DISMISSED
+        else -> null
+    }
+
+    /**
+     * The least between two scans asked for with the dash away for [awayMs]. Android allows 4 in 2 minutes to a foreground service; from 3 minutes
+     * on it is the pace the requests themselves have ([ReconnectPace]).
+     */
+    fun scanEveryMs(awayMs: Long): Long = if (awayMs < ReconnectPace.BACKOFF_AFTER_MS) 30_000L else 45_000L
+
+    /** Whether a network has an address of its own to send from: any IPv4 that is not loopback nor made up by the phone (169.254). */
+    fun hasLocalAddress(addresses: List<java.net.InetAddress>): Boolean =
+        addresses.any { it is java.net.Inet4Address && !it.isLoopbackAddress && !it.isLinkLocalAddress && !it.isAnyLocalAddress }
+}
+
+/**
+ * Whether a request that may open Android's window is made now on Android 10 to 12. No: while the scan says the dash is not there, and for up to a
+ * minute after the window was closed or left unanswered, while the screen could show it again. The dash leaving the scan ends that wait, so that one
+ * that comes back is asked for at once; so do a join and the rider switching off. The clock is given.
+ */
+internal class WindowGate(private val nowMs: () -> Long) {
+    private var ignored = 0
+    private var until = 0L
+    private var why = WindowHold.CANCELLED
+    private var awaySince: Long? = null
+
+    /**
+     * The wait that a request ending in [end] starts, in ms. Windows left unanswered are spaced further only with the dash in them ([dashInIt]): with no
+     * sign of the dash the next request may yet join it with no tap.
+     */
+    @Synchronized
+    fun ended(end: WindowEnd, dashInIt: Boolean): Long {
+        val wait = when {
+            end == WindowEnd.DISMISSED -> AFTER_CANCEL_MS
+            dashInIt && ignored > 0 -> AFTER_MORE_SILENCE_MS
+            else -> AFTER_SILENCE_MS
+        }
+        if (end == WindowEnd.UNANSWERED) ignored++
+        why = if (end == WindowEnd.DISMISSED) WindowHold.CANCELLED else WindowHold.UNANSWERED
+        until = nowMs() + wait
+        return wait
+    }
+
+    /** Why no such request is to be made now, or null. [present] is [DashWindow.presence]; [tappable]: the screen is on and unlocked, so the window would be seen. */
+    @Synchronized
+    fun holds(present: Boolean?, tappable: Boolean): WindowHold? {
+        if (present == false) {
+            forgetTheWindow()
+            if (awaySince == null) awaySince = nowMs()
+            return WindowHold.DASH_AWAY
+        }
+        if (present == true) awaySince = null
+        return why.takeIf { tappable && waiting() }
+    }
+
+    /** The wait after a window closed or unanswered is running. */
+    @Synchronized
+    fun waiting(): Boolean = nowMs() < until
+
+    /** A window was left unanswered and nothing has come of the dash since. */
+    @Synchronized
+    fun unanswered(): Boolean = ignored > 0
+
+    /** How long requests have been held for a dash that is away; 0 when it is not. */
+    @Synchronized
+    fun awayMs(): Long = awaySince?.let { nowMs() - it } ?: 0L
+
+    @Synchronized
+    fun reset() {
+        forgetTheWindow()
+        awaySince = null
+    }
+
+    private fun forgetTheWindow() {
+        ignored = 0
+        until = 0L
+    }
+
+    companion object {
+        const val AFTER_CANCEL_MS = 60_000L
+        const val AFTER_SILENCE_MS = 30_000L
+        const val AFTER_MORE_SILENCE_MS = 60_000L
+    }
+}
+
+/**
+ * Whether a request may go out now on Android 10 to 12 ([hold]). One that opens no window ([AccessPointPin.needsNoWindow]) is held only for the phone's
+ * own join of the dash: it goes on at its pace, dash in sight or not, as on Android 13. One that may open it waits for its turn ([WindowGate]) and, in a
+ * reconnection, for a scan when the list says nothing and for [DashWindow.CLEAR_LOOKS]: the scan that shows the dash may also set the phone joining it
+ * by itself. One with no address to name waits for a scan in a first connection too ([nameless]): it would open the window, dash there or not, and ask for a
+ * tap that the address may not need. With no request out Android looks for the dash only at its own pace, so the scan is REau's to ask for ([askForScan],
+ * given the least between two of them; it answers whether one is on its way).
+ */
+internal class WindowTurn(private val pin: AccessPointPin, private val gate: WindowGate, private val askForScan: (everyMs: Long) -> Boolean) {
+    private var clearLooks = 0
+    private var asked: AskFacts? = null
+
+    // Since when, on the clock of [AskFacts.nowUs], there has been no address to name and no list to tell one.
+    private var namelessSinceUs: Long? = null
+
+    /** Why no request goes out now, or null. [byName]: it would go by the name alone. [reconnection]: the dash had connected. [joining]: the phone is joining the dash by itself. */
+    @Synchronized
+    fun hold(facts: AskFacts, byName: Boolean, reconnection: Boolean, joining: Boolean): WindowHold? {
+        if (facts.present == false) pin.dashAway()
+        val nameless = nameless(byName, facts)
+        if (!joining && pin.needsNoWindow(pin.next(byName, facts), facts)) return null
+        val why = if (joining) WindowHold.JOINING else waiting(facts, reconnection, nameless)
+        clearLooks = if (why == null) clearLooks + 1 else 0
+        return why ?: WindowHold.LOOKING.takeIf { reconnection && clearLooks < DashWindow.CLEAR_LOOKS }
+    }
+
+    private fun waiting(facts: AskFacts, reconnection: Boolean, nameless: Long?): WindowHold? {
+        val held = gate.holds(facts.present, facts.tappable)
+        // With no address to name, one scan is waited for and, in a reconnection, a second: a phone that is just joining another Wi-Fi drops the first.
+        val scansMs = (if (reconnection) 2 else 1) * DashWindow.SCAN_WAIT_MS
+        val blind = facts.present == null && if (nameless == null) reconnection else nameless < scansMs
+        // A first connection is looked at only at the projection's own retries, which space out by themselves: each of them asks for a scan.
+        val awayMs = if (reconnection) gate.awayMs() else 0L
+        val everyMs = if (held == null && nameless != null) DashWindow.SCAN_WAIT_MS else DashWindow.scanEveryMs(awayMs)
+        val coming = (held != null || blind) && askForScan(everyMs)
+        return held ?: WindowHold.SCANNING.takeIf { blind && coming }
+    }
+
+    /** For how long, in ms, there has been no address to name and no list to tell one; null when there is one, when the list speaks, and by the name on purpose. */
+    private fun nameless(byName: Boolean, facts: AskFacts): Long? {
+        val none = !byName && facts.present == null && pin.lastKnown(facts) == null
+        namelessSinceUs = if (none) namelessSinceUs ?: facts.nowUs else null
+        return namelessSinceUs?.let { (facts.nowUs - it) / MICROS_PER_MILLI }
+    }
+
+    /**
+     * Whether the request out is worth letting go under its window: the newest scan that has the dash does not have it at the address the request names,
+     * or it went by the name alone, an address is known by now, and nobody is there to tap or nobody has to ([AccessPointPin.silent]).
+     */
+    fun outdated(facts: AskFacts, byName: Boolean): Boolean {
+        val address = pin.next(byName, facts)
+        val scan = DashWindow.newestScan(facts.seen, facts.nowUs)
+        return when {
+            address == null || scan.isEmpty() -> false
+            pin.out == null -> !facts.tappable || pin.silent(address, facts)
+            else -> scan.none { it.address == pin.out }
+        }
+    }
+
+    /** A request goes out now: the address it names, null for the name alone ([AccessPointPin.choose]). */
+    @Synchronized
+    fun goes(facts: AskFacts, byName: Boolean): String? {
+        over()
+        asked = facts
+        return pin.choose(byName, facts)
+    }
+
+    /**
+     * How long that request is given, [usualMs] when no window comes of it. One whose window the rider may see, or that has to scan before it joins
+     * (Android 10), gets at least a first connection's wait: 10 s close it under the finger. With the dash there and only the tap missing it gets a first
+     * approval's, since a window that ends before the rider came leaves Android's word that the app gave up, and that hides every other until it is
+     * tapped away. Which is why, once one was left unanswered, the next are short: the one after that tap then comes soon. An address asked for with no
+     * scan to say whether the dash is there gets [DashWindow.BLIND_WAIT_MS].
+     */
+    @Synchronized
+    fun waitMs(usualMs: Int): Int {
+        val tappable = asked?.tappable == true
+        val present = asked?.present
+        val onlyTheTap = pin.outNeedsTap || (tappable && present == true)
+        return when {
+            pin.outSilent -> usualMs
+            onlyTheTap && !gate.unanswered() -> DashJoin.FIRST_APPROVAL_TIMEOUT_MS
+            tappable && present == null && pin.out != null -> maxOf(usualMs, DashWindow.BLIND_WAIT_MS)
+            tappable || pin.outScans -> maxOf(usualMs, JoinRules.CONNECT_TIMEOUT)
+            else -> usualMs
+        }
+    }
+
+    /** A request went out, or none is wanted any more: the next one is looked at anew. */
+    @Synchronized
+    fun over() {
+        clearLooks = 0
+        namelessSinceUs = null
+    }
+
+    private companion object {
+        const val MICROS_PER_MILLI = 1_000L
+    }
+}
+
+/** A flag or value told to whoever listens only when it changes. */
+internal class Told<T>(private var value: T) {
+    @Volatile var listener: ((T) -> Unit)? = null
+
+    // The listener is told inside the lock: two threads cannot leave it with the older value last. Its part only posts the news.
+    @Synchronized
+    fun tell(next: T) {
+        if (next == value) return
+        value = next
+        listener?.invoke(next)
+    }
+}
+
+/** The log's lines of the requests on Android 10 to 12: no name and no address is in any of them. */
+internal object DashWindowLines {
+    fun request(request: Int, byAddress: Boolean, silent: Boolean, timeoutMs: Int): String =
+        "request #$request goes ${by(byAddress)}${if (silent) ", one that REau joined before: no window expected" else ""}, waiting $timeoutMs ms"
+
+    fun joined(request: Int, byAddress: Boolean, tookMs: Long, beganAfterMs: Long?): String {
+        val began = beganAfterMs?.let { "the phone's join began $it ms into it" } ?: "no join of the phone's Wi-Fi was heard"
+        val untouched = byAddress && beganAfterMs != null && beganAfterMs < DashWindow.SKIPPED_WITHIN_MS
+        val window = when {
+            untouched -> "nobody had to tap Android's window"
+            beganAfterMs == null -> "nothing says whether Android's window was shown"
+            else -> "Android's window was likely shown"
+        }
+        return "request #$request, ${by(byAddress)}, connected in $tookMs ms; $began: $window"
+    }
+
+    fun ended(request: Int, end: WindowEnd, tookMs: Long, waitMs: Long): String {
+        val how = if (end == WindowEnd.DISMISSED) "closed" else "left unanswered"
+        return "request #$request ended after $tookMs ms with no join and the screen unlocked: Android's window taken as $how; " +
+            "no new window for ${waitMs / 1_000} s unless the dash leaves the scan and comes back"
+    }
+
+    fun held(why: WindowHold): String = "not asking Android for the dash's network: ${why.words}"
+
+    fun joinedByItself(request: Int): String =
+        "the phone joined the dash's Wi-Fi by itself and request #$request, still under Android's window, does not say so: taking that network"
+
+    private fun by(byAddress: Boolean) = if (byAddress) "by name and access point address" else "by name alone"
+}
