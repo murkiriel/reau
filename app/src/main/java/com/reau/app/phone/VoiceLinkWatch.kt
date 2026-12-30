@@ -30,32 +30,25 @@ internal interface VoiceLink {
 
 /**
  * Watches the link of one listening. Android obeys a request for the headset only from the app that owns the audio mode: an assistant that takes mode [MODE_ASSISTANT] a
- * moment after the microphone opens leaves the request accepted and the link shut. Then, and only then (request accepted, not on the headset, that mode), two other ways are
- * tried, one at a time, each undone before the next:
+ * moment after the microphone opens leaves the request accepted and the link shut. Then, and only then (request accepted, not on the headset, that mode), the headset's voice
+ * recognition is started, which does not go through the owner of the mode. It needs the nearby devices permission (without it the log says so), may make the headset beep, and
+ * a phone may open its link by the same kind of request as the first one, which is ignored the same way.
  *
- * 1. REau takes the audio mode for the listening (communication mode, a silent track of that use, the request made again, and once more after [REPEAT_MS]). First because it is
- *    the documented way to be obeyed, needs no further permission, and Android undoes it if the app dies. From Android 17 ([HeadsetAudio.assistantShutsLink]) it goes at once,
- *    for a speech lasts some seconds and that mode shuts even a link under way; before it only after [AFTER_MS], for there the link may still open by itself. An owner the
- *    system favours still wins, seen at [MODE_SETTLE_MS], and it is given back.
- * 2. The headset's voice recognition, never before [AFTER_MS], nor sooner than that after the mode was given back. Second because it needs the nearby devices permission, may
- *    make the headset beep, and from Android 17 a phone may open its link by the same kind of request, which is ignored the same way.
+ * From Android 17 ([HeadsetAudio.assistantShutsLink]) it is started as soon as the assistant has the mode, for a speech lasts some seconds and that mode shuts even a link
+ * under way; before it only after [AFTER_MS], for there the link may still open by itself. A profile not up yet is asked at every read ([waitingForProfile]); a refused or busy one
+ * (the link of the listening before may still be coming down) is asked again after [RETRY_MS], [MAX_TRIES] times in all. It has [WAIT_MS] to take, and [memory] skips it when it keeps failing. Never in
+ * mode NORMAL, where the request is obeyed and a second opener would cut a slow link. A ring or a call ends it at once, and so do a link lost after it had opened and every way
+ * out of the listening. Each look goes by what is so now, not by what changed.
  *
- * Each has [MODE_WAIT_MS] or [WAIT_MS] to take, and [memory] skips the one that keeps failing. Never in mode NORMAL, where the request is obeyed and a second opener would cut
- * a slow link. A ring or a call ends both at once, and so does every way out of the listening.
- *
- * An internet call of another app that begins with the mode in REau's hands is not seen (the mode reads the same) and is not in its way: the headset goes to whoever took the
- * mode last, and what REau gives back at the end is only its own request.
+ * REau never touches the audio mode: taking it closed Gemini's listening each time it was tried (29/12/2026, Android 17).
  */
 internal class VoiceLinkWatch(
     private val audio: HeadsetAudio,
     private val link: VoiceLink,
     private val memory: LinkMemory,
-    /** Asks for the headset again ([HeadsetRoute], which lets go what is accepted after the close); false if Android refuses. */
-    private val ask: (Headset) -> Boolean,
     private val log: (String) -> Unit,
 ) {
     // Guarded by this object's lock; no call to Android is made under it.
-    private var mode = false
     private var recognition = false
     private var ended = false
 
@@ -64,15 +57,18 @@ internal class VoiceLinkWatch(
     @Volatile private var took = false
     @Volatile private var startedAtMs = 0L
     private var tookBy: String? = null
-    private var modeTried = false
-    private var askedMore = false
+    @Volatile private var recognitionWorked = false
     private var nextTryMs = if (audio.assistantShutsLink) 0L else AFTER_MS
     private var tries = 0
     private var over = false
     private var said: LinkStart? = null
+    private var lookedSince = 0L
 
-    /** Something of the two other ways is held: the looks go on to the end of the listening. */
-    val pending: Boolean get() = synchronized(this) { mode || recognition }
+    /** Voice recognition is on: the looks go on to the end of the listening. */
+    val pending: Boolean get() = synchronized(this) { recognition }
+
+    /** The profile was not up yet: the next look is not to wait its turn, for the first [HURRY_MS]. */
+    val waitingForProfile: Boolean get() = !over && said == LinkStart.NOT_READY && lookedSince < HURRY_MS
 
     /** How the link ended up, for the listening's last line. */
     val summary: String
@@ -85,90 +81,51 @@ internal class VoiceLinkWatch(
     fun look(headset: Headset, accepted: Boolean, since: Long, now: Int, onHeadset: Boolean): Boolean? {
         // Where the profile cannot be asked, Android having the call's audio on the headset says that the link is open; its not being there says nothing.
         val connected = runCatching { link.connected(headset) }.getOrNull() ?: true.takeIf { runCatching { audio.callOnHeadset() }.getOrDefault(false) }
-        if (open == true && connected != true) {
-            log("microphone: the headset link ${if (connected == false) "closed" else "is no longer seen open"} after $since ms")
-        }
-        open = connected
+        lookedSince = since
+        note(connected, since)
         // The link is the proof; where it cannot be known, the recording being on the headset is taken for it.
         took = connected ?: onHeadset
-        val (byMode, byRecognition) = synchronized(this) { mode to recognition }
-        if (took && tookBy == null) sayTook(since, byMode, byRecognition)
+        val byRecognition = pending
+        if (took && tookBy == null) sayTook(since, byRecognition)
+        if (took && byRecognition) recognitionWorked = true
         if (now in RING_OR_CALL) {
             over = true
             giveBack(since, "a ring or a call")
-        } else if (byMode) {
-            followMode(headset, since, now)
         } else if (byRecognition) {
             followRecognition(since, now)
         } else if (accepted && !took && now == MODE_ASSISTANT) {
-            another(headset, since)
+            startRecognition(headset, since)
         }
         return connected
     }
 
-    private fun sayTook(since: Long, byMode: Boolean, byRecognition: Boolean) {
-        tookBy = if (byMode) "taking the audio mode" else if (byRecognition) "voice recognition" else "the call request"
+    private fun note(connected: Boolean?, since: Long) {
+        if (open == true && connected != true) {
+            log("microphone: the headset link ${if (connected == false) "closed" else "is no longer seen open"} after $since ms")
+        }
+        open = connected
+    }
+
+    private fun sayTook(since: Long, byRecognition: Boolean) {
+        tookBy = if (byRecognition) "voice recognition" else "the call request"
         log("microphone: the headset took after $since ms, by $tookBy")
     }
 
     private fun followRecognition(since: Long, now: Int) {
-        // Communication mode that is not REau's: another app's conversation.
+        // Communication mode is another app's conversation.
         val theirs = now == MODE_COMMUNICATION
-        if (!theirs && (took || since - startedAtMs < WAIT_MS)) return
+        // One that had opened the link and lost it is over at once; one that has not has its time.
+        val awaited = !recognitionWorked && since - startedAtMs < WAIT_MS
+        if (!theirs && (took || awaited)) return
         over = true
-        if (!theirs) memory.recognitionEnded(worked = false)
-        giveBack(since, if (theirs) "another app's conversation" else "no link")
-    }
-
-    private fun followMode(headset: Headset, since: Long, now: Int) {
-        val elapsed = since - startedAtMs
-        val why = when {
-            now == MODE_ASSISTANT && elapsed >= MODE_SETTLE_MS -> "another still owns it"
-            !took && elapsed >= MODE_WAIT_MS -> "no link"
-            else -> null
-        }
-        if (why != null) {
-            // One that had taken the headset and lost it is not fought for.
-            if (tookBy == "taking the audio mode") over = true
-            memory.modeEnded(elapsed, worked = false)
-            giveBack(since, why)
-            nextTryMs = since + AFTER_MS
-        } else if (!took && !askedMore && elapsed >= REPEAT_MS) {
-            askedMore = true
-            val answer = if (ask(headset)) "accepted" else "not accepted"
-            log("microphone: no link $elapsed ms after the audio mode was taken, asked for the headset once more, the request was $answer")
-        }
-    }
-
-    private fun another(headset: Headset, since: Long) {
-        val outOfTime = since < nextTryMs || since > HeadsetRoute.WATCH_MS
-        if (over || outOfTime || synchronized(this) { ended }) return
-        if (modeTried) {
-            startRecognition(headset, since)
-        } else {
-            modeTried = true
-            // Whatever comes of the mode, voice recognition waits for its own time.
-            nextTryMs = AFTER_MS
-            val skipped = memory.noMode
-            if (skipped == null) takeMode(headset, since) else log("microphone: the audio mode is not taken this time, $skipped")
-        }
-    }
-
-    private fun takeMode(headset: Headset, since: Long) {
-        log("microphone: mode ASSISTANT_CONVERSATION and the headset not taken after $since ms, taking the audio mode for this listening")
-        startedAtMs = since
-        val taken = runCatching { audio.takeMode() }
-        taken.onFailure { log("microphone: the audio mode could not be taken (${it.javaClass.simpleName})") }
-        if (taken.isSuccess && !synchronized(this) { ended.also { if (!it) mode = true } }) {
-            ask(headset)
-        } else {
-            // Half taken, or taken after the close: given back here, and nothing is asked for.
-            runCatching { audio.leaveMode() }
-            memory.modeEnded(0, worked = if (taken.isSuccess) null else false)
-        }
+        // A link lost (the headset went, or its button) is no failure.
+        if (!theirs) memory.recognitionEnded(since - startedAtMs, recognitionWorked)
+        giveBack(since, if (theirs) "another app's conversation" else if (recognitionWorked) "the link closed" else "no link")
     }
 
     private fun startRecognition(headset: Headset, since: Long) {
+        val outOfTime = since < nextTryMs || since > HeadsetRoute.WATCH_MS
+        if (over || outOfTime || synchronized(this) { ended }) return
         val skipped = memory.noRecognition
         if (skipped != null) {
             over = true
@@ -183,37 +140,33 @@ internal class VoiceLinkWatch(
         when (answer) {
             LinkStart.STARTED -> {
                 startedAtMs = since
+                recognitionWorked = false
                 // Started after the close: nothing else will stop it.
-                if (synchronized(this) { ended.also { if (!it) recognition = true } }) runCatching { link.stop() }
+                if (synchronized(this) { ended.also { if (!it) recognition = true } }) {
+                    runCatching { link.stop() }
+                    memory.recognitionEnded(0, worked = null)
+                }
             }
             LinkStart.NOT_READY -> Unit
             LinkStart.IN_USE, LinkStart.REFUSED -> {
                 over = ++tries >= MAX_TRIES
-                nextTryMs = since + AFTER_MS
+                nextTryMs = since + RETRY_MS
             }
             else -> over = true
         }
     }
 
     private fun giveBack(since: Long, why: String) {
-        val (byMode, byRecognition) = synchronized(this) { (mode to recognition).also { mode = false; recognition = false } }
-        if (byMode) {
-            runCatching { audio.leaveMode() }
-            log("microphone: the audio mode given back after $since ms: $why")
-        }
-        if (byRecognition) {
-            runCatching { link.stop() }
-            log("microphone: voice recognition stopped after $since ms: $why")
-        }
+        if (!synchronized(this) { recognition.also { recognition = false } }) return
+        runCatching { link.stop() }
+        log("microphone: voice recognition stopped after $since ms: $why")
     }
 
-    /** The listening ends: what is held is given back now, even with a look under way. */
+    /** The listening ends: voice recognition is stopped now, even with a look under way. */
     fun end(since: Long) {
-        val (byMode, byRecognition) = synchronized(this) { ended = true; mode to recognition }
-        // Without the headset, the listening closed before the way had its time: that tells nothing of it.
-        val worked = true.takeIf { took }
-        if (byMode) memory.modeEnded(since - startedAtMs, worked)
-        if (byRecognition) memory.recognitionEnded(worked)
+        val byRecognition = synchronized(this) { ended = true; recognition }
+        // Never on the headset, the listening closed before the link had its time: that tells nothing of it.
+        if (byRecognition) memory.recognitionEnded(since - startedAtMs, true.takeIf { recognitionWorked })
         giveBack(since, "the listening ended")
     }
 
@@ -224,11 +177,10 @@ internal class VoiceLinkWatch(
 
     companion object {
         const val AFTER_MS = 800L
-        const val MODE_SETTLE_MS = 500L
-        const val REPEAT_MS = 1_000L
-        const val MODE_WAIT_MS = 2_500L
         const val WAIT_MS = 3_000L
-        const val MAX_TRIES = 2
+        const val RETRY_MS = 250L
+        const val MAX_TRIES = 6
+        const val HURRY_MS = 1_500L
 
         /** AudioManager.MODE_IN_COMMUNICATION. */
         const val MODE_COMMUNICATION = 3

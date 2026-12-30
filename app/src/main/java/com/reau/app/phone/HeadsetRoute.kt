@@ -35,12 +35,6 @@ internal interface HeadsetAudio {
     /** Whether Android has the call's audio on the hands-free headset now, which it says only of one whose link is open. */
     fun callOnHeadset(): Boolean
 
-    /** REau as the owner of the audio mode, in communication mode with a silent track of that use, until [leaveMode]. */
-    fun takeMode()
-
-    /** Gives back what [takeMode] took, once for each: with the last, the mode is the others' again. */
-    fun leaveMode()
-
     /** A new hands-free profile for one listening. */
     fun voiceLink(): VoiceLink
 }
@@ -70,7 +64,7 @@ internal interface VoiceRecording {
  * [close] may come from another thread than the reads. Its lock only guards flags: no call to Android is made under it, and it never waits for a look; a look that is under
  * way releases the recorder and the profile itself when it ends, and a request accepted after the close is let go. [holds] counts the listenings that hold the headset.
  *
- * The audio mode is touched only by [VoiceLinkWatch], when an assistant's mode keeps the request from being obeyed, and given back on every way out.
+ * The audio mode is only read, never set.
  *
  * With no headset nothing is watched and the lines are the ones the voice always wrote. Only kinds and numbers reach the log.
  */
@@ -112,7 +106,7 @@ internal class HeadsetRoute(
                 accepted = request(found)
                 // Only the hands-free link has a profile to watch it by.
                 if (found.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) {
-                    link = runCatching { VoiceLinkWatch(audio, audio.voiceLink(), memory, ::asked, log) }.getOrNull()
+                    link = runCatching { VoiceLinkWatch(audio, audio.voiceLink(), memory, log) }.getOrNull()
                 }
             }
             found?.type?.takeIf { accepted }
@@ -153,7 +147,7 @@ internal class HeadsetRoute(
         synchronized(this) {
             val last = lookedAtMs
             if (closed || (now - askedAtMs > WATCH_MS && !after)) return
-            if (last != null && now - last < EVERY_MS) return
+            if (last != null && now - last < EVERY_MS && link?.waitingForProfile != true) return
             lookedAtMs = now
             looking = true
         }
@@ -236,7 +230,7 @@ internal class HeadsetRoute(
         return answer
     }
 
-    /** The same from a look, which no exception may leave: the second request, and the ones of the link's watch. */
+    /** The same from a look, which no exception may leave: the second request. */
     private fun asked(wanted: Headset): Boolean = runCatching { request(wanted) }.getOrDefault(false)
 
     /** Where it records now, said when it takes the headset, when it moves and, once, when Android does not say. */
@@ -278,7 +272,7 @@ internal class HeadsetRoute(
     /** An accepted headset of the other kind there is: BLE. */
     private val ble: Boolean get() = accepted && headset?.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO
 
-    /** Communication mode may be REau's own, taken for a listening; the lines of the watch say when. */
+    /** The audio mode now, for the lines. */
     private val mode: String get() = runCatching {
         val now = audio.mode()
         "audio mode ${CallAudioRoute.modeName(now)}" + if (now == 0) "" else ", not NORMAL"

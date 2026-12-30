@@ -120,7 +120,7 @@ class PhoneVoice(
         const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
 
         /**
-         * A second of voice. The looks ([HeadsetRoute.look]) are done on the thread that reads it, and one that takes the audio mode or opens a link may take some tenths: the
+         * A second of voice. The looks ([HeadsetRoute.look]) are done on the thread that reads it, and one that opens a link may take some tenths: the
          * voice waits here meanwhile. It delays nothing, for a read comes back as soon as its samples are there.
          */
         const val MIN_CHUNKS = 50
