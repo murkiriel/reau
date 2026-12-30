@@ -101,7 +101,7 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
         return if (byName || (facts.windowOk && wrongOne)) null else lastKnown(facts)
     }
 
-    private fun missesNow(facts: AskFacts): Int = if (!uncounted) misses else if (facts.joinBegun) 0 else misses + 1
+    private fun missesNow(facts: AskFacts): Int = if (facts.joinBegun) 0 else if (uncounted) misses + 1 else misses
 
     /** The last address the dash was known at, for a request made now; null when none is good for it. */
     @Synchronized
@@ -124,12 +124,15 @@ internal class AccessPointPin(private val sdk: Int, private val approvals: Appro
         return sdk != DashWindow.ALWAYS_SHOWN_SDK && approved(address) && !doubted
     }
 
-    /** [next], for the request that goes out now. */
+    /**
+     * [next], for the request that goes out now. An address given up for the name alone with the dash in sight stays given up until a join begins or the dash
+     * goes away: named again at once, it would take the window from under the rider's finger ([WindowTurn.outdated]).
+     */
     @Synchronized
     fun choose(byName: Boolean, facts: AskFacts): String? {
         val address = next(byName, facts)
         outSilent = silent(address, facts)
-        misses = if (address == null) 0 else missesNow(facts)
+        misses = if (address == null && (byName || facts.present != true)) 0 else missesNow(facts)
         uncounted = address != null
         out = address
         return address

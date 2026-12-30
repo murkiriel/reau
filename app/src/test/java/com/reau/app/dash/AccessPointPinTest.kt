@@ -73,8 +73,17 @@ class AccessPointPinTest {
         repeat(AccessPointPin.MAX_MISSES) { assertEquals(DASH, choose()) }
         assertEquals("nobody to tap a window", DASH, pin.next(byName = false, facts(tappable = false)))
         assertEquals("a wait is running or a scan is coming", DASH, pin.next(byName = false, facts(windowOk = false)))
-        assertNull(choose())
-        assertEquals("and the address again after it", DASH, choose())
+        repeat(3) { assertNull("and by the name again while the dash is in sight", choose()) }
+        assertEquals("the tap that began a join approved it", DASH, pin.next(byName = false, facts(joinBegun = true)))
+        assertEquals("behind the lock too", DASH, pin.next(byName = false, facts(tappable = false)))
+        pin.dashAway()
+        assertEquals("the dash went and came back", DASH, choose())
+    }
+
+    @Test
+    fun `where no address has worked and the list says nothing, every third request goes by the name`() {
+        val blind = facts(present = null)
+        assertEquals(listOf(DASH, DASH, null, DASH, DASH, null), (1..6).map { choose(blind) })
     }
 
     @Test

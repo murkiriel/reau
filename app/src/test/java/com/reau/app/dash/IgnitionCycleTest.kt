@@ -41,9 +41,11 @@ class IgnitionCycleTest {
         private val overReau: Boolean = true,
         /** The first tap on Connect of all, if it takes longer than [tapMs]. */
         private val firstTapMs: Long? = tapMs,
+        /** Android no longer has the approval that REau kept from another process: it opens its window for that address too. */
+        private val lost: Boolean = false,
     ) {
         private var now = 0L
-        private val pin = AccessPointPin(sdk, ApprovedAddresses().also { if (known) it.add(DASH, named = true) })
+        private val pin = AccessPointPin(sdk, ApprovedAddresses().also { if (known) it.add(DASH, named = !lost) })
         private val gate = WindowGate { now }
         private val turn = WindowTurn(pin, gate, ::askForScan)
 
@@ -114,7 +116,7 @@ class IgnitionCycleTest {
         }
 
         /** Android was told to let REau in at the dash's first address, once. */
-        private fun opensAWindow() = sdk == DashWindow.ALWAYS_SHOWN_SDK || pin.out != DASH
+        private fun opensAWindow() = sdk == DashWindow.ALWAYS_SHOWN_SDK || pin.out != DASH || lost
 
         /** The request out is over, or let go: Android's word takes the place of its window if the rider has it before the eyes. */
         private fun letGo() {
@@ -161,7 +163,7 @@ class IgnitionCycleTest {
             if (now == windowScanAt) {
                 windowScanAt = now + 10_000 + SCAN_MS
                 scanned()
-                if (listed == DASH && pin.out == DASH) joinAt = now + JOIN_MS
+                if (listed == DASH && pin.out == DASH && !lost) joinAt = now + JOIN_MS
             }
             val seen = visible() && listAt > since && listAt >= unlockedAt && listed != null && (pin.out == null || pin.out == listed)
             dashSeenAt = if (seen) dashSeenAt ?: now else null
@@ -396,6 +398,14 @@ class IgnitionCycleTest {
                 ride.sinceOkMs() / 1_000.0 - 12
             }
             assertTrue("Android API $sdk, tapped $lateMs ms before the end: ${sinceOk.max()}", sinceOk.max() <= 90.0)
+        }
+    }
+
+    @Test
+    fun `an approval that Android has lost costs one tap, in a window that waits for it`() {
+        // A rider who takes 20 s to tap Connect and 5 s to tap Ok, with REau under the window and with another app.
+        for ((overReau, limitS) in listOf(true to 53.5, false to 136.5)) {
+            assertEquals(limitS, worst(5..150) { Ride(30, it, lost = true, tapMs = 20_000L, okMs = 5_000L, overReau = overReau) })
         }
     }
 

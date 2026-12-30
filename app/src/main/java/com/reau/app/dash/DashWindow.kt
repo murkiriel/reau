@@ -299,12 +299,18 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
         }
     }
 
-    /** A request goes out now: the address it names, null for the name alone ([AccessPointPin.choose]). */
+    /**
+     * A request goes out now: the address it names, null for the name alone ([AccessPointPin.choose]). When it is the first to expect a window for an approved
+     * address, those before it brought nothing with the dash in sight: Android had its window up for them after all, and its word is likely there.
+     */
     @Synchronized
     fun goes(facts: AskFacts, byName: Boolean): String? {
         over()
         asked = facts
-        return pin.choose(byName, facts)
+        val expectedNone = pin.outSilent
+        val address = pin.choose(byName, facts)
+        if (expectedNone && !pin.outSilent && pin.approved(pin.lastKnown(facts))) gate.leftUp()
+        return address
     }
 
     /**

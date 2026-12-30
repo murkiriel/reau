@@ -423,11 +423,36 @@ class DashWindowTest {
     }
 
     @Test
-    fun `an address approved before that brings nothing is not left out for ten minutes`() {
+    fun `an approved address that brought nothing twice had Android's window up, whose word may hide the next one`() {
         approvals.add(DASH, named = true)
         val turn = turn()
+        repeat(AccessPointPin.MAX_MISSES) { turn.goes(facts(true), byName = false) }
+        assertFalse(gate.unanswered())
+        turn.goes(facts(true), byName = false)
+        assertEquals(60_000, turn.waitMs(10_000, heard = true))
+        gate.gone()
+        turn.goes(facts(true), byName = false)
+        assertEquals("not ten minutes: the tap may not be all that is missing", 120_000, turn.waitMs(10_000, heard = true))
+    }
+
+    @Test
+    fun `a new address after one that takes no tap has no window before it`() {
+        approvals.add(DASH, named = true)
+        val turn = turn()
+        turn.goes(facts(true), byName = false)
+        turn.goes(facts(true, address = OTHER), byName = false)
+        assertEquals(600_000, turn.waitMs(10_000, heard = true))
+    }
+
+    @Test
+    fun `a request by the name alone, made because an approved address brings nothing, keeps its window while the rider is there`() {
+        approvals.add(DASH, named = false)
+        val pin = AccessPointPin(30, approvals)
+        val turn = turn(pin = pin)
         repeat(AccessPointPin.MAX_MISSES + 1) { turn.goes(facts(true), byName = false) }
-        assertEquals(120_000, turn.waitMs(10_000, heard = true))
+        assertNull("by the name alone", pin.out)
+        assertFalse(turn.outdated(facts(true), byName = false))
+        assertTrue("in the pocket the address may get in yet", turn.outdated(facts(true, tappable = false), byName = false))
     }
 
     @Test
