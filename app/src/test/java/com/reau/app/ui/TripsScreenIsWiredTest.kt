@@ -265,6 +265,8 @@ class TripsScreenIsWiredTest {
         assertTrue("whatever file it is", "        making = scope.launch {\n            var made: File? = null\n" in out && "    fun cancel() {\n        making?.cancel()\n    }\n" in out)
         assertTrue("one given up because the page was left is told of", "                made?.let(TripPost::drop)\n                if (!scope.isActive) onLeft()\n" in out && "onEnd = { latest(it) }, onLeft = onLeft)" in out)
         assertTrue("by a message that outlives the page, for the copy of them all", "rememberTripOut(teller(snackbar), onLeft = { sayAfterLeaving(context, R.string.trips_copy_left) })" in source("ui/TripsCopying.kt"))
+        // Android 10 to 12: the application's context keeps the phone's language, the screen's has the rider's.
+        assertTrue("in the language chosen in REau", "Toast.makeText(context.applicationContext, context.getString(words), " in source("ui/AfterLeaving.kt"))
         assertTrue("its words are those of the screen", "TripFilm(context, story)" in source("ui/TripShareScreen.kt"))
     }
 
