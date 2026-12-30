@@ -4051,7 +4051,7 @@ MUTATIONS = [
     ('aa-conserto/R1 acordar: o discar vem antes do acordar', MAIN + 'aa/AaWake.kt', '        beforeDial(nowMs(), endedAtMs())\n        return dial()\n', '        val socket = dial()\n        beforeDial(nowMs(), endedAtMs())\n        return socket\n', ['AaWakeTest']),
     ('aa-conserto/R1 acordar: o discar não espera os 700 ms', MAIN + 'aa/AaWake.kt', '        pause(waitMs)\n', '', ['AaWakeTest']),
     ('aa-conserto/R1 acordar: o acordar antes do primeiro discar se repete', MAIN + 'aa/AaWake.kt', '        firstDial = false\n', '', ['AaWakeTest']),
-    ('aa-conserto/R1 acordar: o acordar depois da negociação muda se repete', MAIN + 'aa/AaWake.kt', '            muteLeft = false\n', '', ['AaWakeTest']),
+    ('aa-conserto/R1 acordar: o acordar depois da negociação muda se repete', MAIN + 'aa/AaWake.kt', '            muteLeft = false\n            muteSeen = false\n', '            muteSeen = false\n', ['AaWakeTest']),
     ('aa-conserto/R1 acordar: a negociação muda não pede o acordar', MAIN + 'aa/AaWake.kt', '        if (muteLeft) muteSeen = true\n', '', ['AaWakeTest']),
     ('aa-conserto/R1 acordar: a chave desligada acorda do mesmo jeito', MAIN + 'aa/AaWake.kt', '        if (!enabled()) return\n', '', ['AaWakeTest']),
     ('aa-conserto/R1 acordar: um acordar que falha derruba o discar', MAIN + 'aa/AaWake.kt', '        runCatching { wake() }.onFailure {', '        wake().let { woke -> runCatching { woke } }.onFailure {', ['AaWakeTest']),
@@ -23792,6 +23792,24 @@ MUTATIONS += [
     ('piloto codificador: a ajuda em MediaTek é a de sempre', _PE, 'info = if (mediaTek) R.string.video_encoder_info_mediatek else', 'info = if (false) R.string.video_encoder_info_mediatek else', _PET),
     ('piloto codificador: o aviso não vira a linha', _PE, 'sub = if (warns) R.string.video_encoder_mediatek_warning else', 'sub = if (false) R.string.video_encoder_mediatek_warning else', _PET),
     ('piloto codificador: o aviso sai sem cor', _PE, 'subColor = if (texts.warns) MaterialTheme.colorScheme.error else null,', 'subColor = null,', _PET),
+]
+
+# 30/12/2026: o Android Auto mudo depois da janela é acordado aos 2 s, não aos 10.
+_PW, _PWT = MAIN + 'aa/AaWake.kt', ['AaWakeTest']
+MUTATIONS += [
+    ('piloto acordar: a primeira negociação muda não é olhada', _PW, 'val drop = if (watched) later(', 'val drop = if (false) later(', _PWT),
+    ('piloto acordar: a janela é olhada do mesmo jeito', _PW, 'endedAtMs == null || nowMs - endedAtMs >= WINDOW_MS', 'true', _PWT),
+    ('piloto acordar: os 45 min exatos não passaram', _PW, 'nowMs - endedAtMs >= WINDOW_MS', 'nowMs - endedAtMs > WINDOW_MS', _PWT),
+    ('piloto acordar: sem fim conhecido não olha', _PW, 'endedAtMs == null || nowMs', 'endedAtMs != null && nowMs', _PWT),
+    ('piloto acordar: toda negociação é olhada', _PW, '        firstNegotiation = false\n', '', _PWT),
+    ('piloto acordar: olha com o acordar por tela desligado', _PW, 'firstNegotiation && byScreen && enabled()', 'firstNegotiation && enabled()', _PWT),
+    ('piloto acordar: olha mesmo sem estar habilitado', _PW, 'byScreen && enabled() && pastWindow', 'byScreen && pastWindow', _PWT),
+    ('piloto acordar: acorda quem já respondeu', _PW, 'if (!silent() || usbExplains(endedAtMs)) return', 'if (usbExplains(endedAtMs)) return', _PWT),
+    ('piloto acordar: o USB não segura o acordar', _PW, 'if (!silent() || usbExplains(endedAtMs)) return', 'if (!silent()) return', _PWT),
+    ('piloto acordar: a muda que segue acorda outra vez', _PW, '            muteLeft = false\n        }\n        wakeFor(', '        }\n        wakeFor(', _PWT),
+    ('piloto acordar: a olhada não é solta', _PW, '            drop?.invoke()\n', '', _PWT),
+    ('piloto acordar: 10 s em vez de 2', _PW, 'const val EARLY_WAKE_MS = 2_000L', 'const val EARLY_WAKE_MS = 10_000L', _PWT),
+    ('piloto acordar: o receptor não diz se ainda está mudo', MAIN + 'aa/AaReceiver.kt', 'silent = { isCurrent(mine) && !transport.versionAnswered }', 'silent = { true }', _PWT),
 ]
 
 if __name__ == "__main__":

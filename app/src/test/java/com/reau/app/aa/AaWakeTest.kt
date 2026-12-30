@@ -182,6 +182,104 @@ class AaWakeTest {
         assertEquals(listOf("wake", "pause 700", "dial", "wake", "pause 700", "dial", "dial"), steps())
     }
 
+    // ── the first negotiation still silent, past the window ──────────────────────────────────────────────────
+
+    private val hour = 60 * 60_000L
+
+    /** What [AaWake.negotiating] asked to be run later, and whether it was dropped. */
+    private class Later {
+        var delayMs: Long? = null
+        var step: (() -> Unit)? = null
+        var dropped = false
+
+        val schedule: (Long, () -> Unit) -> () -> Unit = { after, run ->
+            delayMs = after
+            step = run
+            val drop: () -> Unit = { dropped = true }
+            drop
+        }
+    }
+
+    /** One negotiation that lasts past the look (when one was asked for): the look comes while it is open. */
+    private fun negotiate(waking: AaWake, now: Long, endedAtMs: Long?, silent: Boolean = true, later: Later = Later()): Later {
+        waking.negotiating(now, endedAtMs, { silent }, later.schedule) {
+            later.step?.invoke()
+            events += "negotiated"
+        }
+        return later
+    }
+
+    @Test
+    fun `past the window a first negotiation still silent at 2 s is woken while it is open, and the mute that follows wakes no more`() {
+        val now = 10_000_000L
+        val waking = gate()
+        dial(waking, now, endedAtMs = now - hour)
+        val later = negotiate(waking, now, endedAtMs = now - hour)
+        assertEquals(2_000L, later.delayMs)
+        assertTrue("dropped once the negotiation is over", later.dropped)
+        waking.muteNegotiation()
+        dial(waking, now + 11_000, endedAtMs = now - hour)
+        assertEquals(listOf("dial", "wake", "pause 700", "negotiated", "dial"), steps())
+        val said = events.first { it.startsWith("say: ") }
+        assertTrue(said, "still unanswered after 2000 ms" in said && "connection stays open" in said)
+    }
+
+    @Test
+    fun `an answer by then wakes nothing, and a later mute still has its wake`() {
+        val now = 10_000_000L
+        val waking = gate()
+        negotiate(waking, now, endedAtMs = now - hour, silent = false)
+        assertEquals(listOf("negotiated"), steps())
+        events.clear()
+        waking.muteNegotiation()
+        dial(waking, now + 9_000, endedAtMs = now - hour)
+        assertEquals(listOf("wake", "pause 700", "dial"), steps())
+    }
+
+    @Test
+    fun `it is looked at from 45 minutes on and with no end known, never inside the window nor just after an end`() {
+        val now = 10_000_000L
+        for ((name, ended) in listOf("unknown" to null, "45 min" to now - 45 * 60_000L, "an hour" to now - hour)) {
+            assertEquals(name, 2_000L, negotiate(gate(), now, ended).delayMs)
+        }
+        for ((name, ended) in listOf("1 ms short" to now - (45 * 60_000L - 1), "93 s" to now - 93_000, "just ended" to now - 5_000, "in the future" to now + 1_000)) {
+            assertNull(name, negotiate(gate(), now, ended).delayMs)
+        }
+        assertEquals(2_000L, AaWake.EARLY_WAKE_MS)
+    }
+
+    @Test
+    fun `only the first negotiation of a projection is looked at`() {
+        val now = 10_000_000L
+        val waking = gate()
+        negotiate(waking, now, endedAtMs = null, silent = false)
+        assertNull(negotiate(waking, now + 3_000, endedAtMs = null).delayMs)
+    }
+
+    @Test
+    fun `not enabled, not by screen, or with the USB explaining it, the silence wakes nothing`() {
+        val now = 10_000_000L
+        enabled = false
+        assertNull(negotiate(gate(), now, endedAtMs = null).delayMs)
+        enabled = true
+        fun wakeOf(byScreen: Boolean, usb: Boolean) = AaWake(
+            enabled = { true }, wake = { events += "wake"; true }, pause = {}, say = {}, byScreen = byScreen, usbExplains = { usb },
+        )
+        assertNull(negotiate(wakeOf(byScreen = false, usb = false), now, endedAtMs = null).delayMs)
+        events.clear()
+        negotiate(wakeOf(byScreen = true, usb = true), now, endedAtMs = null)
+        assertEquals(listOf("negotiated"), steps())
+    }
+
+    @Test
+    fun `a negotiation that fails at once drops the look, and one that throws does too`() {
+        val later = Later()
+        val result = runCatching { gate().negotiating<Unit>(10_000_000L, null, { true }, later.schedule) { error("socket closed") } }
+        assertTrue(result.isFailure)
+        assertTrue(later.dropped)
+        assertTrue("nothing was woken", steps().isEmpty())
+    }
+
     // ── the line in the ride log ───────────────────────────────────────────────────────────────────────────
 
     @Test
@@ -312,6 +410,13 @@ class AaWakeTest {
         assertTrue("a negotiation that got no answer is told to the gate", receiver.contains("if (result == Handshake.MUTE) waking.muteNegotiation()"))
         assertTrue("an answered session leaves its end", receiver.contains("if (answered) AaRestartGap.sessionEnded(context, SystemClock.elapsedRealtime(), System.currentTimeMillis())"))
         assertTrue(receiver.contains("return Handshake.failed(transport.versionAnswered)"))
+        assertTrue(
+            "the handshake is made inside the look at a silent first negotiation",
+            receiver.contains(
+                "SystemClock.elapsedRealtime(), AaRestartGap.lastEndedAtMs, silent = { isCurrent(mine) && !transport.versionAnswered }, later = ::runLater,\n" +
+                    "            ) { transport.startHandshake(link) }",
+            ),
+        )
         assertTrue("an answered session leaves its end, whichever way it ends", receiver.contains("            keepEnd(answered)\n"))
         assertTrue("the gate is built from the options and the default wake", receiver.contains("AaWake.forReceiver(\n            wakeOptions, openSettings = ::openAndroidAutoSettings,"))
     }

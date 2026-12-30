@@ -184,6 +184,6 @@ class AaProcessStateTest {
         assertTrue(body, "AaProcessState.Mute(inARow, now - acceptedAt, sinceGoodEnd, port, context.packageName)" in body)
         assertTrue(body, "AaProcessState.read(context)" in body)
         val stamp = receiver.indexOf("val acceptedAt = SystemClock.elapsedRealtime()")
-        assertTrue("the connection is stamped before the session runs", stamp in 0 until receiver.indexOf("val result = runSession(mine, socket)"))
+        assertTrue("the connection is stamped before the session runs", stamp in 0 until receiver.indexOf("val result = runSession(mine, socket, waking)"))
     }
 }
