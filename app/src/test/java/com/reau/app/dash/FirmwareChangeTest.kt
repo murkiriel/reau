@@ -117,11 +117,28 @@ class FirmwareChangeTest {
     }
 
     @Test
-    fun `an earlier run that kept the same version leaves the log quiet`() {
+    fun `an earlier run that kept the same version still leaves it once in this session's log`() {
         DashReadingsStore(prefs).save(mapOf("0B02" to DashReading(v1, 1_000L, 5)))
         DashReadings.attach(DashReadingsStore(prefs))
         heard(v1, 10_000)
+        heard(v1, 11_000)
+        assertEquals(listOf("dash firmware: 00.02.07 01.08.05 02.01.01"), lines)
+    }
+
+    @Test
+    fun `each session says the version once, and an unreadable answer does not use up the turn`() {
+        val said = "dash firmware: 00.02.07 01.08.05 02.01.01"
+        heard(v1, 10_000)
+        DashReadings.flush()
+        heard(v1, 20_000)
+        heard(v1, 21_000)
+        assertEquals("once in each session", listOf(said, said), lines)
+        DashReadings.flush()
+        lines.clear()
+        heard("AA00", 30_000)
         assertEquals(emptyList<String>(), lines)
+        heard(v1, 31_000)
+        assertEquals(listOf(said), lines)
     }
 
     @Test

@@ -30,7 +30,7 @@ interface DashReadingSink {
  * phone's storage at most every [SAVE_EVERY_MS], or when the session ends ([flush]).
  * Only the codes [DashReport.isShown] accepts are kept (no VIN, no serial), and the storage is
  * [com.reau.app.data.KeystoreBackedPrefs] (encrypted); nothing here ever reaches the ride log or the diagnostics zip, but one line: the
- * firmware's version when it is not the one kept from the last session ([FirmwareChange]).
+ * firmware's version, once in each session with the dash and again if it changes ([FirmwareChange]).
  */
 object DashReadings : DashReadingSink {
     private val lock = Any()
@@ -47,6 +47,9 @@ object DashReadings : DashReadingSink {
     // The codes whose value changed since the last save: only those are written (each write is an encryption by the Keystore).
     private val dirty = HashSet<String>()
     private var unpublished = false
+
+    /** Whether this session's log already has the firmware's version: said once in each session, so any ride's log tells it ([flush] ends the session). */
+    private var firmwareSaid = false
 
     /**
      * Where the storage work runs: one thread of its own, in order. Saving re-encrypts each value through the Android Keystore
@@ -110,7 +113,10 @@ object DashReadings : DashReadingSink {
         synchronized(lock) {
             val before = map[key]
             // The answer kept from the last session (or the last answer of this one) is the version seen before.
-            if (key == FIRMWARE_KEY) firmware = FirmwareChange.line(before?.hex, hex)
+            if (key == FIRMWARE_KEY) {
+                firmware = FirmwareChange.line(before?.hex, hex) ?: if (firmwareSaid) null else FirmwareChange.line(null, hex)
+                if (firmware != null) firmwareSaid = true
+            }
             map[key] = DashReading(hex, nowMs, (before?.count ?: 0) + 1)
             unpublished = true
             if (before == null || before.hex != hex) dirty += key
@@ -126,6 +132,7 @@ object DashReadings : DashReadingSink {
             val now = System.currentTimeMillis()
             if (unpublished) publish(now)
             if (dirty.isNotEmpty()) save(now)
+            firmwareSaid = false
         }
     }
 
