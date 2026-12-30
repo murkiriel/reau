@@ -408,6 +408,7 @@
     <string name="cd_info">इसके बारे में और जानें</string>
     <string name="cd_show_password">पासवर्ड दिखाएँ</string>
     <string name="cd_hide_password">पासवर्ड छिपाएँ</string>
+    <string name="cd_close_sheet">बंद करें</string>
     <string name="cd_copy">पता कॉपी करें</string>
     <string name="cd_external">REau से बाहर जाता है</string>
     <string name="cd_locked">लॉक है</string>

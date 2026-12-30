@@ -462,6 +462,7 @@
     <string name="cd_info">More about this</string>
     <string name="cd_show_password">Show password</string>
     <string name="cd_hide_password">Hide password</string>
+    <string name="cd_close_sheet">Close</string>
     <string name="cd_copy">Copy address</string>
     <string name="cd_external">Leaves REau</string>
     <string name="cd_locked">Locked</string>

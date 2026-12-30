@@ -405,6 +405,7 @@
     <string name="cd_info">ข้อมูลเพิ่มเติม</string>
     <string name="cd_show_password">แสดงรหัสผ่าน</string>
     <string name="cd_hide_password">ซ่อนรหัสผ่าน</string>
+    <string name="cd_close_sheet">ปิด</string>
     <string name="cd_copy">คัดลอกที่อยู่</string>
     <string name="cd_external">ออกจาก REau</string>
     <string name="cd_locked">ล็อกอยู่</string>

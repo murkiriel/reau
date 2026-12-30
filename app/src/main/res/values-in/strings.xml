@@ -410,6 +410,7 @@
     <string name="cd_info">Selengkapnya</string>
     <string name="cd_show_password">Tampilkan kata sandi</string>
     <string name="cd_hide_password">Sembunyikan kata sandi</string>
+    <string name="cd_close_sheet">Tutup</string>
     <string name="cd_copy">Salin alamat</string>
     <string name="cd_external">Keluar dari REau</string>
     <string name="cd_locked">Terkunci</string>

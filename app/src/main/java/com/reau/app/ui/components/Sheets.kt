@@ -97,7 +97,7 @@ internal fun REauSheet(onDismiss: () -> Unit, tag: String, content: @Composable 
         shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         dragHandle = {
-            val closes = stringResource(R.string.first_steps_dismiss)
+            val closes = stringResource(R.string.cd_close_sheet)
             Box(
                 Modifier.padding(top = 12.dp, bottom = 14.dp).size(36.dp, 4.dp).background(hairline(0.5f), RoundedCornerShape(2.dp))
                     .semantics { contentDescription = closes },

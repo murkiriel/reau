@@ -416,6 +416,7 @@
     <string name="cd_info">Altre informazioni</string>
     <string name="cd_show_password">Mostra la password</string>
     <string name="cd_hide_password">Nascondi la password</string>
+    <string name="cd_close_sheet">Chiudi</string>
     <string name="cd_copy">Copia l\'indirizzo</string>
     <string name="cd_external">Esce da REau</string>
     <string name="cd_locked">Bloccato</string>

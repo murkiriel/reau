@@ -416,6 +416,7 @@
     <string name="cd_info">En savoir plus</string>
     <string name="cd_show_password">Afficher le mot de passe</string>
     <string name="cd_hide_password">Masquer le mot de passe</string>
+    <string name="cd_close_sheet">Fermer</string>
     <string name="cd_copy">Copier l\'adresse</string>
     <string name="cd_external">Quitte REau</string>
     <string name="cd_locked">Verrouillé</string>

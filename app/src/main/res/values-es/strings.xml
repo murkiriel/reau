@@ -422,6 +422,7 @@
     <string name="cd_info">Más sobre esto</string>
     <string name="cd_show_password">Mostrar la contraseña</string>
     <string name="cd_hide_password">Ocultar la contraseña</string>
+    <string name="cd_close_sheet">Cerrar</string>
     <string name="cd_copy">Copiar la dirección</string>
     <string name="cd_external">Sale de REau</string>
     <string name="cd_locked">Bloqueado</string>

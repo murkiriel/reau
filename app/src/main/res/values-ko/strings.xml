@@ -410,6 +410,7 @@
     <string name="cd_info">자세히 알아보기</string>
     <string name="cd_show_password">비밀번호 표시</string>
     <string name="cd_hide_password">비밀번호 숨기기</string>
+    <string name="cd_close_sheet">닫기</string>
     <string name="cd_copy">주소 복사</string>
     <string name="cd_external">REau 밖으로 이동</string>
     <string name="cd_locked">잠김</string>

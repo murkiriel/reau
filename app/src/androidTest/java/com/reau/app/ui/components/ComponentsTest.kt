@@ -243,7 +243,7 @@ class ComponentsTest {
     fun theHandleOfASheetHasANameForTheScreenReaderAndClosesItAtATap() {
         var closed = 0
         show { PickSheet("Ação", listOf("Zoom" to "zoom"), 0, {}, { closed++ }) }
-        compose.onNodeWithContentDescription("Dispensar").assertHasClickAction().performClick()
+        compose.onNodeWithContentDescription("Fechar").assertHasClickAction().performClick()
         compose.waitUntil { closed > 0 }
     }
 

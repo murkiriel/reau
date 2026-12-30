@@ -355,7 +355,7 @@ class VideoDecoder {
                 open(bestCodec, width, height, lowLatency)
             } catch (e: Exception) {
                 // An old decoder refuses to configure with a key it does not know: without it at once, and the picture in hand is not lost.
-                if (!lowLatency || mSurface?.isValid != true) throw e
+                if (!lowLatency || codec == null || mSurface?.isValid != true) throw e // no codec at all: not the key's doing
                 AaLog.w("The decoder did not start with low latency, once more without it: ${CodecErrors.describe(e, bestCodec)}")
                 runCatching { codec?.release() }
                 open(bestCodec, width, height, lowLatency = false)
