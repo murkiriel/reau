@@ -132,7 +132,7 @@ internal class WifiDashLinkUp(
      * How a reconnection of the Wi-Fi manager's own is joined, set before the first [start]; the default
      * never joins (a test's). [Joining.underWay] says whether the manager is getting a lost bike network back by
      * itself right now; [Joining.waitMs] is how long a start waits on a reconnection it joined before reporting a
-     * failure; [Joining.log] gets a line when one is joined.
+     * failure, or for as long as [Joining.worthWaiting] says so; [Joining.log] gets a line when one is joined.
      */
     @Volatile var joining: Joining = Joining()
 
@@ -144,6 +144,7 @@ internal class WifiDashLinkUp(
     class Joining(
         val underWay: () -> Boolean = { false },
         val waitMs: Long = JOIN_WAIT_MS,
+        val worthWaiting: () -> Boolean = { false },
         val log: (String) -> Unit = {},
     )
 
@@ -196,6 +197,9 @@ internal class WifiDashLinkUp(
     // The same look at the scan in the pause after a failed request for a network already approved ([watchPause]), and when the pause was last cut.
     private var pauseWatch: Job? = null
     @Volatile private var lastPauseCutNs: Long? = null
+
+    // The last [ask] was answered that the rider has to unlock the phone first ([WifiState.untilUnlocked]): how it ends is told to a start that joins it.
+    @Volatile private var leftToTheRider = false
 
     /** How often the scan is looked at while waiting for a sighting; a test makes it short. */
     @Volatile var sightingPollMs: Long = SIGHTING_POLL_MS
@@ -360,12 +364,7 @@ internal class WifiDashLinkUp(
         // A reconnection of the manager's own, for this dash, is waited for, not replaced.
         if (joinsReconnection(now, wanted, joining.underWay())) {
             joining.log("the bike's Wi-Fi is being got back already: waiting for it instead of asking anew")
-            watch = scope.launch {
-                val outcome = withTimeoutOrNull(joining.waitMs) {
-                    wifiState.first { it.status == WifiConnStatus.CONNECTED || it.status == WifiConnStatus.ERROR }
-                }
-                if (outcome == null) onFailed(RECONNECT_NOT_BACK_YET) else report(outcome, onReady, onFailed)
-            }
+            watch = scope.launch { join(wanted, known == null, onReady, onFailed) }
             return
         }
         // A network the rider never approved AND that the scan sees: Android stops to ask them, and the screen says so while
@@ -388,6 +387,21 @@ internal class WifiDashLinkUp(
             waitingForSighting = false
             ask(known, wanted, known == null, approved = !firstApproval, onReady, onFailed)
         }
+    }
+
+    /**
+     * Waits for what the Wi-Fi manager does by itself, at most [Joining.waitMs] at a time and for as long as it is [Joining.worthWaiting]. The pause after the
+     * failure of a first connection that was left to the rider is watched as that of [ask]'s own request.
+     */
+    private suspend fun join(wanted: String, isPrefix: Boolean, onReady: (String, Network?) -> Unit, onFailed: (String) -> Unit) {
+        var outcome: WifiState?
+        do {
+            outcome = withTimeoutOrNull(joining.waitMs) {
+                wifiState.first { it.status == WifiConnStatus.CONNECTED || it.status == WifiConnStatus.ERROR }
+            }
+        } while (outcome == null && joining.worthWaiting())
+        if (leftToTheRider && outcome?.status == WifiConnStatus.ERROR) watchPause(wanted, isPrefix)
+        if (outcome == null) onFailed(RECONNECT_NOT_BACK_YET) else report(outcome, onReady, onFailed)
     }
 
     override fun askAgain(): Boolean {
@@ -487,7 +501,9 @@ internal class WifiDashLinkUp(
         // Started on the spot (not dispatched): it takes the state as it stands, which `drop(1)` leaves out, before connect() changes
         // it. Dispatched, a Wi-Fi manager that reached its final state first had it dropped and the link waited for ever.
         watch = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            val outcome = wifiState.drop(1).first { it.status == WifiConnStatus.CONNECTED || it.status == WifiConnStatus.ERROR }
+            // One held until the rider unlocks the phone is no answer either, but it is waited for as a reconnection is, at the projection's own pace ([Joining]).
+            val outcome = wifiState.drop(1).first { it.status == WifiConnStatus.CONNECTED || it.status == WifiConnStatus.ERROR || it.untilUnlocked }
+            leftToTheRider = outcome.untilUnlocked
             if (approved && outcome.status == WifiConnStatus.ERROR) watchPause(wanted, isPrefix)
             report(outcome, onReady, onFailed)
         }
@@ -517,7 +533,7 @@ internal class WifiDashLinkUp(
     }
 
     private fun report(state: WifiState, onReady: (String, Network?) -> Unit, onFailed: (String) -> Unit) {
-        if (state.status == WifiConnStatus.ERROR) {
+        if (state.status != WifiConnStatus.CONNECTED) {
             // The reason goes to the ride log (and nowhere else: the screen reads the Wi-Fi state itself): the words of a stuck dash say the default password. The
             // log's own words when the manager gave them ([WifiState.cause]), else its error text, which in the manager's refusals is the screen's, in the rider's
             // language: one log then wrote English and Portuguese in turns (25/11/2026).

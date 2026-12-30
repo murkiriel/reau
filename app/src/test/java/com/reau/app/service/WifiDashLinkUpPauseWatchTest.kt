@@ -59,6 +59,38 @@ class WifiDashLinkUpPauseWatchTest {
     }
 
     @Test
+    fun `the failure of a first connection that was left to the rider starts the watch too`() {
+        val pairing = Pairing(joinedSsid = "RE_AB12_345678", dashInScan = false)
+        val up = linkUp(pairing)
+        up.joining = WifiDashLinkUp.Joining(underWay = { true }, log = { line -> logged += line })
+        val news = listen()
+        up.go()
+        wifi.value = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_AB12_345678", untilUnlocked = true)
+        up.go()
+        assertTrue(logged.any { "being got back already" in it })
+        fail()
+        assertEquals("nothing while the dash is away", false, news.await(150, TimeUnit.MILLISECONDS))
+        pairing.dashInScan = true
+        assertTrue("the news came", news.await(2, TimeUnit.SECONDS))
+        up.stop()
+    }
+
+    @Test
+    fun `the failure of a reconnection that was joined starts no watch, as ever`() {
+        val pairing = Pairing(joinedSsid = "RE_AB12_345678", dashInScan = false)
+        val up = linkUp(pairing)
+        up.joining = WifiDashLinkUp.Joining(underWay = { true }, log = { line -> logged += line })
+        val news = listen()
+        wifi.value = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_AB12_345678")
+        up.go()
+        fail()
+        Thread.sleep(100)
+        pairing.dashInScan = true
+        assertEquals(false, news.await(300, TimeUnit.MILLISECONDS))
+        up.stop()
+    }
+
+    @Test
     fun `an approved dash out of the scan when its request failed cuts the pause when it shows up`() {
         val pairing = Pairing(joinedSsid = "RE_AB12_345678", dashInScan = false)
         val up = linkUp(pairing)

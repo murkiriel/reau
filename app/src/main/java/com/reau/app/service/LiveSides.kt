@@ -331,7 +331,9 @@ internal class LiveSides(
                         if (refused) ProjectionNotification.showBindRefused(context) else ProjectionNotification.clearBindRefused(context)
                     }
                     // A reconnection the manager has under way is joined, not replaced.
-                    joining = WifiDashLinkUp.Joining({ wifi.reconnectUnderWay() }, log = { RideDiagnostics.log("wifi", it) })
+                    joining = WifiDashLinkUp.Joining(
+                        { wifi.reconnectUnderWay() }, worthWaiting = { wifi.worthWaiting() }, log = { RideDiagnostics.log("wifi", it) },
+                    )
                     // A quiet dash is given time to restart itself: the request for its network is let go for the wait and made again at its end.
                     stepAsideFor = wifi::stepAsideForQuietDash
                 }

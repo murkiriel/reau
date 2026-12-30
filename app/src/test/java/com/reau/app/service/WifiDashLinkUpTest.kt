@@ -310,6 +310,39 @@ class WifiDashLinkUpTest {
     }
 
     @Test
+    fun `a first connection held until the rider unlocks the phone ends its start at once, and the next ones join it`() {
+        val held = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_TEST_1234", cause = "the phone is locked", untilUnlocked = true)
+        val up = linkUpJoining(Remembered(ssid = "RE_TEST_1234"), underWay = true)
+        up.go()
+        assertEquals(1, connects.size)
+        wifi.value = held
+        assertEquals("the projection's own clock goes on", listOf("the phone is locked"), failed)
+        assertEquals(DashLink.DROPPED, WifiDashLinkUp.linkAfterFailure(failed.single()))
+
+        up.go()
+        assertEquals("the same hold is no news to the start that joins it", 1, failed.size)
+        assertEquals("nothing is asked anew", 1, connects.size)
+        wifi.value = WifiState(WifiConnStatus.CONNECTED, ssid = "RE_TEST_1234")
+        assertEquals(listOf("RE_TEST_1234"), ready)
+    }
+
+    @Test
+    fun `a joined request is waited for past the usual time for as long as it is worth it`() {
+        var worth = true
+        wifi.value = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_TEST_1234")
+        val up = linkUp(Remembered(ssid = "RE_TEST_1234"))
+        up.joining = WifiDashLinkUp.Joining(underWay = { true }, waitMs = 20, worthWaiting = { worth })
+        up.go()
+        Thread.sleep(200)
+        assertTrue("the rider is about to tap: $failed", failed.isEmpty())
+        worth = false
+        val deadline = System.currentTimeMillis() + 2_000
+        while (failed.isEmpty() && System.currentTimeMillis() < deadline) Thread.sleep(10)
+        assertEquals(listOf(WifiDashLinkUp.RECONNECT_NOT_BACK_YET), failed)
+        assertTrue(connects.isEmpty())
+    }
+
+    @Test
     fun `the rule of joining, on its own`() {
         val requesting = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_TEST_1234")
         assertTrue(WifiDashLinkUp.joinsReconnection(requesting, wanted = "RE_TEST_1234", underWay = true))

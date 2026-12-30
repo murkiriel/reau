@@ -20343,8 +20343,8 @@ MUTATIONS += [
     ("Site no navegador: o 404 fica fraco no tema claro", "docs/assets/site.css", "Georgia,serif;color:var(--goldt);margin:0}", "Georgia,serif;color:var(--gold);margin:0}", ["SiteBrowserTest"]),
     # ---- O Wi-Fi recusado na hora, com as mesmas palavras da vez anterior
     ("Wi-Fi recusado na hora: dois pedidos recusados com as mesmas palavras contam como um", MAIN + "dash/WifiState.kt",
-     "    val request: Int = 0,\n)\n",
-     "    val request: Int = 0,\n) {\n    override fun equals(other: Any?): Boolean = other is WifiState && status == other.status && error == other.error\n"
+     "    val untilUnlocked: Boolean = false,\n)\n",
+     "    val untilUnlocked: Boolean = false,\n) {\n    override fun equals(other: Any?): Boolean = other is WifiState && status == other.status && error == other.error\n"
      "    override fun hashCode(): Int = status.hashCode()\n}\n", ["WifiDashLinkUpFastWifiTest"]),
     ("Wi-Fi recusado na hora: o pedido que o Android encerra não diz qual foi", MAIN + "dash/DashWifiManager.kt",
      "            cause  = \"initial connect refused: $refusal\",\n            request = requests,\n", "            cause  = \"initial connect refused: $refusal\",\n",
@@ -20360,7 +20360,8 @@ MUTATIONS += [
     ("Wi-Fi recusado na hora: a recusa do pedido anterior é dada ao novo", MAIN + "service/DashLinkUp.kt",
      "val outcome = wifiState.drop(1).first {", "val outcome = wifiState.first {", ["WifiDashLinkUpFastWifiTest"]),
     ("Wi-Fi recusado na hora: quem esperou um pedido segue ouvindo os seguintes", MAIN + "service/DashLinkUp.kt",
-     "            val outcome = wifiState.drop(1).first { it.status == WifiConnStatus.CONNECTED || it.status == WifiConnStatus.ERROR }\n"
+     "            val outcome = wifiState.drop(1).first { it.status == WifiConnStatus.CONNECTED || it.status == WifiConnStatus.ERROR || it.untilUnlocked }\n"
+     "            leftToTheRider = outcome.untilUnlocked\n"
      "            if (approved && outcome.status == WifiConnStatus.ERROR) watchPause(wanted, isPrefix)\n            report(outcome, onReady, onFailed)\n",
      "            wifiState.drop(1).collect { if (it.status == WifiConnStatus.CONNECTED || it.status == WifiConnStatus.ERROR) report(it, onReady, onFailed) }\n",
      ["WifiDashLinkUpFastWifiTest"]),
@@ -23466,6 +23467,39 @@ MUTATIONS += [
      'val noButton = if (pin.outScans) gate.left.hopeless else gate.left.stuck', 'val noButton = !pin.outScans && gate.left.stuck', _W060R),
     ('wifi060: janela sem botão: no Android 10 a primeira volta depois da dúvida já encurta o pedido', MAIN + "dash/DashWindow.kt",
      'private const val HOPELESS = 4', 'private const val HOPELESS = 3', _W060R),
+]
+
+# 30/12/2026: a first connection held behind the lock kept the projection from its own stop for a dash that does not come, for as long as the phone stayed locked.
+_W060L = ['WifiDashLinkUpTest']
+MUTATIONS += [
+    ('wifi060: primeira ligação travada: a projeção espera a resposta o passeio inteiro', MAIN + "service/DashLinkUp.kt",
+     ' || it.status == WifiConnStatus.ERROR || it.untilUnlocked }', ' || it.status == WifiConnStatus.ERROR }', _W060L),
+    ('wifi060: primeira ligação travada: a espera conta como painel ligado', MAIN + "service/DashLinkUp.kt",
+     'if (state.status != WifiConnStatus.CONNECTED) {', 'if (state.status == WifiConnStatus.ERROR) {', _W060L),
+    ('wifi060: primeira ligação travada: desiste com o piloto diante da janela', MAIN + "service/DashLinkUp.kt",
+     'while (outcome == null && joining.worthWaiting())', 'while (false)', _W060L),
+    ('wifi060: primeira ligação travada: o pedido que falha não vigia a pausa', MAIN + "service/DashLinkUp.kt",
+     '        if (leftToTheRider && outcome?.status == WifiConnStatus.ERROR) watchPause(wanted, isPrefix)\n', '', ['WifiDashLinkUpPauseWatchTest']),
+    ('wifi060: primeira ligação travada: a religação que falha também vigia a pausa', MAIN + "service/DashLinkUp.kt",
+     'if (leftToTheRider && outcome?.status == WifiConnStatus.ERROR)', 'if (outcome?.status == WifiConnStatus.ERROR)', ['WifiDashLinkUpPauseWatchTest']),
+    ('wifi060: primeira ligação travada: cada volta da projeção pede do zero', MAIN + "dash/DashWifiManager.kt",
+     'wantConnected, everConnected || heldAtFirst, _state', 'wantConnected, everConnected, _state', _W060M),
+    ('wifi060: primeira ligação travada: ninguém é avisado de que a espera é longa', MAIN + "dash/DashWifiManager.kt",
+     '            untilUnlocked = untilUnlocked,\n', '', _W060M),
+    ('wifi060: primeira ligação travada: a trava que vem depois da varredura não é dita', MAIN + "dash/DashWifiManager.kt",
+     'isHeld(windowHold()) && waitsHere() && !lockedAtFirst()', 'isHeld(windowHold()) && waitsHere()', _W060M),
+    ('wifi060: primeira ligação travada: a tentativa nova herda a espera da outra', MAIN + "dash/DashWifiManager.kt",
+     '        heldAtFirst      = false\n', '', _W060M),
+    ('wifi060: primeira ligação travada: com o Wi-Fi desligado segue em curso', MAIN + "dash/DashWifiManager.kt",
+     '        everConnected = false\n        heldAtFirst = false\n', '        everConnected = false\n', _W060M),
+    ('wifi060: quem destravou: a projeção segue na pausa', MAIN + "dash/DashWifiManager.kt",
+     '        if (heldFor == WindowHold.LOCKED && facts.tappable) riderUnlocked()\n', '', _W060M),
+    ('wifi060: quem destravou: cada olhada recomeça o tempo do toque', MAIN + "dash/DashWifiManager.kt",
+     '        heldFor = null\n        unlockedAt', '        unlockedAt', _W060M),
+    ('wifi060: quem destravou: a projeção para com o dedo na janela', MAIN + "service/LiveSides.kt",
+     'worthWaiting = { wifi.worthWaiting() }, ', '', _W060M),
+    ('wifi060: quem destravou: um pedido qualquer prende a projeção para sempre', MAIN + "dash/DashWifiManager.kt",
+     '(heldAtFirst && !everConnected && networkCallback != null)', '(!everConnected && networkCallback != null)', _W060M),
 ]
 
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.

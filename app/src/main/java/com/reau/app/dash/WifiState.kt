@@ -27,6 +27,8 @@ data class WifiState(
      * (a password Android does not take, for one) was no news to whoever waited for it on a busy phone, and the projection stayed in "connecting" for good (23/12/2026).
      */
     val request: Int = 0,
+    /** A first connection held until the rider unlocks the phone (Android 10 to 12, [WindowHold.LOCKED]), which may take the whole ride: no answer is to be waited for. */
+    val untilUnlocked: Boolean = false,
 )
 
 /**
