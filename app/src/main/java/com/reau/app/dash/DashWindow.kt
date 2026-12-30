@@ -306,11 +306,11 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
 internal class Told<T>(private var value: T) {
     @Volatile var listener: ((T) -> Unit)? = null
 
+    // The listener is told inside the lock: two threads cannot leave it with the older value last. Its part only posts the news.
+    @Synchronized
     fun tell(next: T) {
-        synchronized(this) {
-            if (next == value) return
-            value = next
-        }
+        if (next == value) return
+        value = next
         listener?.invoke(next)
     }
 }

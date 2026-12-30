@@ -348,6 +348,26 @@ class DashWindowTest {
     }
 
     @Test
+    fun `two threads cannot leave the listener with the value that is no longer the one`() {
+        val heard = java.util.Collections.synchronizedList(mutableListOf<Boolean>())
+        val inside = java.util.concurrent.CountDownLatch(1)
+        val told = Told(false)
+        told.listener = { on ->
+            // The first news is slow to get there, as a busy thread is: the second must wait for it.
+            if (on) {
+                inside.countDown()
+                Thread.sleep(300)
+            }
+            heard.add(on)
+        }
+        val first = kotlin.concurrent.thread(name = "told-first") { told.tell(true) }
+        assertTrue(inside.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        told.tell(false)
+        first.join()
+        assertEquals(listOf(true, false), heard)
+    }
+
+    @Test
     fun `a notice is told only when it changes`() {
         val heard = mutableListOf<Boolean>()
         val told = Told(false)

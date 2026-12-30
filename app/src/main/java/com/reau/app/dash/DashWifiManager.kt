@@ -354,7 +354,7 @@ class DashWifiManager(
         val facts = askFacts()
         dashAway.tell(maskSsid(pendingSsid).takeIf { facts.present == false && joinedOnce })
         val why = turn.hold(facts, byName = pendingPrefix, reconnection = everConnected, joining = joiningByItself())
-        if (gate.awayMs() >= DashStuck.GONE_AFTER_MS) forgetRefusals()
+        if (facts.present == false && gate.awayMs() >= DashStuck.GONE_AFTER_MS) forgetRefusals()
         return why
     }
 
@@ -691,6 +691,8 @@ class DashWifiManager(
         if (!windowRules) return
         if (pin.outSilent) return windowUp.tell(false)
         val joined = HoldWhileJoining()
+        // The watch goes on through the pause and the hold that may follow the request: the state stays "requesting" and its number does not change.
+        val out = { callbackRegistered && !requestAnswered }
         scope.launch {
             delay(if (pin.outScans) DashWindow.NOTICE_AFTER_SCAN_MS else DashWindow.NOTICE_AFTER_MS)
             while (stillRequesting(request)) {
@@ -698,7 +700,10 @@ class DashWifiManager(
                     com.reau.app.data.RideDiagnostics.log("wifi", DashWindowLines.joinedByItself(request))
                     return@launch requestNetwork()
                 }
-                windowUp.tell(windowWaits())
+                val waits = out() && windowWaits()
+                windowUp.tell(waits)
+                // Android may have ended it meanwhile, on its own thread, after that end said there is no window.
+                if (waits && !out()) windowUp.tell(false)
                 delay(DashWindow.NOTICE_AFTER_MS)
             }
         }

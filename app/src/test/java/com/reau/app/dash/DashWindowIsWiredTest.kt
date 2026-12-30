@@ -66,7 +66,8 @@ class DashWindowIsWiredTest {
         wifi.between("private fun windowHold()", "private fun forgetRefusals").has(
             "if (!wifi.isWifiEnabled) return null", "facts.present == false && joinedOnce",
             "turn.hold(facts, byName = pendingPrefix, reconnection = everConnected, joining = joiningByItself())",
-            "if (gate.awayMs() >= DashStuck.GONE_AFTER_MS) forgetRefusals()",
+            // Not with a list that says nothing: the dash may well be back, refusing, and each look would wipe the count of its refusals.
+            "if (facts.present == false && gate.awayMs() >= DashStuck.GONE_AFTER_MS) forgetRefusals()",
         )
         wifi.between("private fun forgetRefusals() {", "private fun askFacts").has("DashStuck.Sighting.GONE)", "ladder.reset()")
         wifi.between("private fun askFacts(): AskFacts {", "private fun joiningByItself").has(
@@ -116,8 +117,20 @@ class DashWindowIsWiredTest {
             "joinsHeard() && JoinTries.shared.totalStarted() == joinsAtRequest", "return untapped && !pin.outSilent && windowShown()",
         )
         wifi.between("private fun watchTheWindow(request: Int) {", "private fun joinedByItself").has(
-            "if (pin.outSilent) return windowUp.tell(false)", "while (stillRequesting(request)) {", "windowUp.tell(windowWaits())",
+            "if (pin.outSilent) return windowUp.tell(false)", "while (stillRequesting(request)) {", "windowUp.tell(waits)",
         )
+    }
+
+    @Test
+    fun `no window is told of in the pause or the hold after a request, when none is out`() {
+        // The state stays REQUESTING there and the request's number does not change, so the watch of its window goes on looking.
+        wifi.between("private fun watchTheWindow(request: Int) {", "private fun joinedByItself").inOrder(
+            "val out = { callbackRegistered && !requestAnswered }",
+            "val waits = out() && windowWaits()",
+            "windowUp.tell(waits)",
+            "if (waits && !out()) windowUp.tell(false)",
+        )
+        wifi.between("override fun onUnavailable() {", "noteWindowEnd(tookMs)").has("callbackRegistered = false")
     }
 
     @Test
@@ -170,7 +183,7 @@ class DashWindowIsWiredTest {
     @Test
     fun `a dash the phone joined by itself under Android's window is taken, however long the request may wait`() {
         wifi.between("private fun watchTheWindow(request: Int) {", "private fun joinedByItself").inOrder(
-            "if (joinedByItself(joined)) {", "return@launch requestNetwork()", "windowUp.tell(windowWaits())",
+            "if (joinedByItself(joined)) {", "return@launch requestNetwork()", "windowUp.tell(waits)",
         )
         wifi.between("private fun joinedByItself(", "\n    }").has("hasLocalAddress(joined)", "return !hold.holds(up, SystemClock.elapsedRealtime()).holds && up")
         wifi.between("private suspend fun takeWhatNobodyAnswered(", "\n    }").inOrder(

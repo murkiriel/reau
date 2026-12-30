@@ -22813,7 +22813,7 @@ MUTATIONS += [
     ('wifi060: o pedido fica segurado com o Wi-Fi do celular desligado', MAIN + "dash/DashWifiManager.kt",
      '        if (!wifi.isWifiEnabled) return null\n        val facts', '        val facts', _W060M),
     ('wifi060: as recusas de antes da ausência seguem contando', MAIN + "dash/DashWifiManager.kt",
-     'if (gate.awayMs() >= DashStuck.GONE_AFTER_MS) forgetRefusals()', 'Unit', _W060M),
+     'if (facts.present == false && gate.awayMs() >= DashStuck.GONE_AFTER_MS) forgetRefusals()', 'Unit', _W060M),
     ('wifi060: o endereço é escolhido depois de largar o pedido', MAIN + "dash/DashWifiManager.kt",
      '        val address = if (windowRules) chooseAddress() else null\n        release()\n', '        release()\n        val address = if (windowRules) chooseAddress() else null\n', _W060M),
     ('wifi060: o pedido não leva o endereço', MAIN + "dash/DashWifiManager.kt",
@@ -23441,6 +23441,20 @@ MUTATIONS += [
     ("trajetos juntar: o ponto do meio some do que se compartilha", MAIN + "trips/TripHiding.kt",
      "return points.filter(sum::add).let { listOfNotNull(it.firstOrNull(), it.lastOrNull()) }", "return points.filter(sum::add).let { listOfNotNull(it.firstOrNull(), it.lastOrNull(), it.getOrNull(it.size / 2)) }", _TJW),
 ]
+
+# A segunda revisão da reconexão no Android 10 a 12 (30/12/2026): o aviso da janela sem pedido, a contagem de recusas apagada por uma lista que
+# não diz nada e a ordem das duas notícias.
+MUTATIONS += [
+    ('wifi060: a tela manda tocar na pausa, sem pedido nenhum', MAIN + "dash/DashWifiManager.kt",
+     'val waits = out() && windowWaits()', 'val waits = windowWaits()', _W060M),
+    ('wifi060: o fim do pedido no meio do olhar deixa o aviso preso', MAIN + "dash/DashWifiManager.kt",
+     '                if (waits && !out()) windowUp.tell(false)\n', '', _W060M),
+    ('wifi060: a lista que não diz nada apaga as recusas do painel', MAIN + "dash/DashWifiManager.kt",
+     'if (facts.present == false && gate.awayMs()', 'if (gate.awayMs()', _W060M),
+    ('wifi060: a notícia velha pode chegar depois da nova', MAIN + "dash/DashWindow.kt",
+     '    @Synchronized\n    fun tell(next: T) {', '    fun tell(next: T) {', _W060R),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
