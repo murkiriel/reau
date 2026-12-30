@@ -288,6 +288,25 @@ class PodComeBackTest {
     }
 
     @Test
+    fun `how long REau has been in front is counted from its first resume in a row`() {
+        var now = 1_000L
+        val timed = FrontWatch({ now }) { it === reau || it is Another }
+        assertEquals(0L, timed.frontMs)
+        timed.resumed(reau)
+        now += 700
+        assertEquals(700L, timed.frontMs)
+        timed.resumed(Another())
+        now += 300
+        assertEquals("a second instance over the first", 1_000L, timed.frontMs)
+        val last = Another().also(timed::resumed)
+        timed.paused(last)
+        assertEquals(0L, timed.frontMs)
+        now += 5_000
+        timed.resumed(reau)
+        assertEquals(0L, timed.frontMs)
+    }
+
+    @Test
     fun `the application's callbacks hand each activity's resume, pause and destruction to the watch`() {
         val mine = Activity()
         val callbacks = FrontCallbacks(FrontWatch { it === mine }.also { copy -> this.callbackWatch = copy })

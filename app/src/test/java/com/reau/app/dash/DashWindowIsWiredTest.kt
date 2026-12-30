@@ -36,6 +36,7 @@ class DashWindowIsWiredTest {
             "private fun lookInThePause() {" to "if (!windowRules) return",
             "private fun recallApprovals() {" to "if (windowRules) runCatching {",
             "private fun noteTap() {" to "if (windowRules && ",
+            "private fun windowOver(byAndroid: Boolean = false) {" to "if (!windowRules ||",
         )) assertTrue(entry.first, wifi.between(entry.first, "\n    }").trimStart().startsWith(entry.second))
         wifi.between("private fun leftForTheWindow(): Boolean {", "\n    }").inOrder("if (heldFor != null) return true", "if (!windowRules) return false", "windowWaits()")
         assertEquals("the door before the request is this hold too", 1, Regex("""heldBehindTheLock\(address\)""").findAll(wifi).count())
@@ -53,7 +54,7 @@ class DashWindowIsWiredTest {
     fun `every request passes the hold, and a network the phone has joined or a first approval is not held`() {
         wifi.between("private fun requestNetwork()", "private fun heldForTheWindow").has("!heldForQuietDash() && !heldForTheWindow()")
         wifi.between("private fun heldForTheWindow(): Boolean {", "private fun isHeld(").inOrder(
-            "if (callbackRegistered && !requestAnswered) {", "noteTap()", "if (windowOpened()) gate.leftUp()",
+            "if (callbackRegistered && !requestAnswered) {", "noteTap()", "windowOver()", "if (windowOpened()) gate.leftUp()",
             "val why = if (findAlreadyConnectedDashNetwork() == null) windowHold() else null",
             "heldFor = null",
             "release()",
@@ -228,11 +229,37 @@ class DashWindowIsWiredTest {
         wifi.between("override fun onAvailable(network: Network) {", "clearStuck()").inOrder("DashWindowLines.joined", "tellTheDashIsUp(asked = true)")
         wifi.between("private fun useAlreadyConnectedNetwork()", "clearStuck()").has("tellTheDashIsUp(asked = false)")
         wifi.between("private fun tellTheDashIsUp(asked: Boolean) {", "private fun verifyJoinedLater").has(
-            "pin.connected(asked,", "gate.reset()", "heldFor = null", "windowUp.tell(false)", "dashAway.tell(null)",
+            "pin.connected(asked,", "gate.up()", "heldFor = null", "windowUp.tell(false)", "dashAway.tell(null)",
         )
         wifi.between("private fun release() {", "// ── Android <12").inOrder("if (network != null) pin.lost(", "network = null")
         wifi.between("private fun linkLost(lost: Network) {", "watchAfterLoss()").inOrder("pin.lost(", "requestWaitMs = RECONNECT_TIMEOUT", "network = null")
         wifi.between("fun disconnect()", "private fun requestNetwork").has("pin.forget()", "gate.reset()", "turn.over()", "windowUp.tell(false)", "dashAway.tell(null)")
+    }
+
+    @Test
+    fun `the window of a request is judged once, when it is over and before the next address is chosen, and what is known of it is the app's`() {
+        wifi.has("private val gate = WindowGate(LeftWindow.shared, SystemClock::elapsedRealtime)")
+        wifi.between("private fun windowOver(byAndroid: Boolean = false) {", "\n    }").inOrder(
+            "if (!windowRules || windowJudged == requests) return", "\n        windowJudged = requests", "if (!windowOpened()) return",
+            "val covered = usable && FrontNow.frontMs >= DashWindow.BACK_FOR_MS",
+            // Ended early with the phone locked, and not at an address Android may join with no window: a tap that led to no join.
+            "gate.left.over(tapped(gaveUp = byAndroid && !usable && endedEarly()), seen = usable && !covered, covered = covered)",
+        )
+        wifi.between("private fun tapped(gaveUp: Boolean): Boolean? = when {", "\n    }").inOrder(
+            "pin.outScans && pin.approved(pin.out) -> false",
+            "gaveUp || (JoinTries.shared.totalStarted() != joinsAtRequest && !joins.probe.onAnotherWifi(pendingSsid, pendingPrefix)) -> true",
+            "else -> if (joinsHeard()) false else null",
+        )
+        wifi.between("private fun endedEarly(): Boolean =", "private fun windowEnd(").has(
+            "DashWindow.cutShort(MonotonicClock.nowMs() - requestStartMs, requestWaitMs) && wifi.isWifiEnabled && !pin.approved(pin.out)",
+        )
+        wifi.between("override fun onAvailable(network: Network) {", "clearStuck()").inOrder("windowOver()", "tellTheDashIsUp(asked = true)")
+        wifi.between("override fun onUnavailable() {", "override fun onLosing(").inOrder(
+            "if (!wantConnected) return",
+            "windowOver(byAndroid = true)",
+            "noteTap()",
+        )
+        wifi.between("private fun release() {", "// ── Android <12").inOrder("if (callbackRegistered && !requestAnswered) windowOver()", "callbackRegistered = false")
     }
 
     @Test

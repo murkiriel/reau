@@ -147,7 +147,11 @@ class DashWindowTest {
         gate.ended(WindowEnd.UNANSWERED)
         gate.reset()
         assertNull(gate.holds(true, tappable = true))
-        assertFalse("the dash connected, or the rider switched off", gate.unanswered())
+        assertTrue("the rider switched off, and the window is Android's", gate.unanswered())
+        gate.ended(WindowEnd.UNANSWERED)
+        gate.up()
+        assertNull(gate.holds(true, tappable = true))
+        assertFalse("the dash connected", gate.unanswered())
     }
 
     @Test
@@ -168,6 +172,53 @@ class DashWindowTest {
         gate.ended(WindowEnd.DISMISSED)
         gate.gone()
         assertEquals(WindowHold.CANCELLED, gate.holds(true, tappable = true))
+    }
+
+    @Test
+    fun `a window that was tapped and not in front when its request ended has no button, until one is seen to its end`() {
+        gate.left.over(tapped = true, seen = false, covered = false)
+        assertTrue(gate.left.stuck)
+        assertTrue(gate.unanswered())
+        gate.up()
+        gate.gone()
+        gate.reset()
+        assertTrue("the network, REau in front and the switch-off do not close it", gate.left.stuck)
+        gate.left.over(tapped = false, seen = false, covered = false)
+        assertTrue("nor does another request that ends behind the lock", gate.left.stuck)
+        gate.left.over(tapped = true, seen = true, covered = false)
+        assertFalse("told of the end, it closed or became Android's word", gate.left.stuck)
+        assertFalse(gate.unanswered())
+    }
+
+    @Test
+    fun `the rider who comes back to REau twice from a window with nothing tapped in it may have found no button there`() {
+        gate.left.over(tapped = false, seen = false, covered = true)
+        assertFalse("he may not have wanted it", gate.left.stuck)
+        assertTrue(gate.unanswered())
+        gate.gone()
+        gate.leftUp()
+        gate.left.over(tapped = false, seen = false, covered = true)
+        assertFalse("he came back from Android's word", gate.left.stuck)
+        gate.gone()
+        gate.left.over(tapped = false, seen = false, covered = true)
+        assertTrue(gate.left.stuck)
+    }
+
+    @Test
+    fun `an untapped window that nobody saw end is as it was, and one that may have been tapped is in doubt`() {
+        gate.left.over(tapped = false, seen = false, covered = false)
+        assertFalse(gate.unanswered())
+        repeat(3) { gate.left.over(tapped = null, seen = false, covered = false) }
+        assertTrue(gate.unanswered())
+        assertFalse(gate.left.stuck)
+    }
+
+    @Test
+    fun `what is known of the window outlives the manager that asked for it`() {
+        val left = LeftWindow()
+        WindowGate(left) { clock }.leftUp()
+        assertTrue("Desligar and Ligar", WindowGate(left) { clock }.unanswered())
+        assertFalse(gate.unanswered())
     }
 
     @Test
@@ -474,6 +525,22 @@ class DashWindowTest {
         }
         gate.gone()
         assertEquals(600_000, wait(30, facts(true)))
+    }
+
+    @Test
+    fun `a window that has likely no button gets the time of a join, and its request ends with it in front`() {
+        gate.left.over(tapped = true, seen = false, covered = false)
+        assertEquals(10_000, wait(30, facts(true)))
+        assertEquals("by the name alone too", 10_000, wait(29, facts(true, address = null), usualMs = 30_000))
+        assertEquals("Android 10 closes that of an approved address by itself", 60_000, wait(29, facts(true)))
+        assertEquals("nobody would see it", 10_000, wait(30, facts(true, tappable = false)))
+        assertEquals("the dash is not known to be there", 20_000, wait(30, facts(null)))
+    }
+
+    @Test
+    fun `a request that Android ended before its time was cut short`() {
+        assertTrue(DashWindow.cutShort(tookMs = 28_999, timeoutMs = 30_000))
+        assertFalse(DashWindow.cutShort(tookMs = 29_000, timeoutMs = 30_000))
     }
 
     @Test

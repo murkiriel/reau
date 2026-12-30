@@ -3,6 +3,7 @@ package com.reau.app.service
 import android.content.Intent
 import com.reau.app.aa.AaReceiver
 import com.reau.app.aa.WakeAround
+import com.reau.app.util.MonotonicClock
 
 /**
  * REau asking to be back in front after the wake of Android Auto, in the Tripper Pod's mode. The wake opens Android Auto's settings screen ([com.reau.app.aa.AaWake]); in the pod's mode they
@@ -99,8 +100,9 @@ internal class PodComeBack(
  * Which activity of REau is RESUMED, from what the application's lifecycle callbacks say ([FrontCallbacks]): [resumed] is true between an activity's resume and its pause or destruction. [isReau] says which
  * activities count (REau's main one). The one that is resumed is kept, so a second instance resuming before the first pauses, and the first pausing after, does not read as REau gone.
  */
-internal class FrontWatch(private val isReau: (Any) -> Boolean) {
+internal class FrontWatch(private val nowMs: () -> Long = MonotonicClock::nowMs, private val isReau: (Any) -> Boolean) {
     @Volatile private var current: Any? = null
+    @Volatile private var sinceMs = 0L
 
     /** How many times one of them came to the front since the process began. */
     @Volatile var resumes = 0
@@ -108,12 +110,16 @@ internal class FrontWatch(private val isReau: (Any) -> Boolean) {
 
     val resumed: Boolean get() = current != null
 
+    /** For how long one of them has been in front; 0 with none. */
+    val frontMs: Long get() = if (resumed) nowMs() - sinceMs else 0L
+
     /** REau is in front and got there after [since], a count of [resumes]: what was over it then has been closed or left. */
     fun cameBack(since: Int): Boolean = resumed && resumes != since
 
     fun resumed(activity: Any) {
         if (!isReau(activity)) return
         resumes++
+        if (current == null) sinceMs = nowMs()
         current = activity
     }
 
@@ -149,6 +155,9 @@ internal object FrontNow {
 
     /** [FrontWatch.resumes], kept by who wants to know later whether REau [cameBack]. */
     val resumes: Int get() = watch.resumes
+
+    /** [FrontWatch.frontMs]. */
+    val frontMs: Long get() = watch.frontMs
 
     fun cameBack(since: Int): Boolean = watch.cameBack(since)
 

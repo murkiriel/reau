@@ -169,7 +169,7 @@ class DashWifiManager(
     // Android 10 to 12 ([DashWindow]): the address the request names, the waits that keep Android's window off the screen, and what the screen is told.
     private val windowRules = DashWindow.applies(Build.VERSION.SDK_INT)
     private val pin = AccessPointPin(Build.VERSION.SDK_INT)
-    private val gate = WindowGate(SystemClock::elapsedRealtime)
+    private val gate = WindowGate(LeftWindow.shared, SystemClock::elapsedRealtime)
     private val turn = WindowTurn(pin, gate) { scan.askForScan(it) }
     private val windowUp = Told(false)
     private val dashAway = Told<String?>(null)
@@ -183,6 +183,8 @@ class DashWifiManager(
     @Volatile private var pausedAt = 0L
     // How many times REau had got to the front by then ([FrontNow]): once more, and Android's window is not over it any longer.
     @Volatile private var frontAtRequest = 0
+    // The last request whose window was judged once it was over ([windowOver]).
+    @Volatile private var windowJudged = 0
     // The last request that the system itself answered with a network ([startAndroid11SsidPolling] may take one that it did not bring).
     @Volatile private var answeredRequest = 0
 
@@ -344,6 +346,7 @@ class DashWifiManager(
         if (!windowRules || firstApprovalDue()) return false
         if (callbackRegistered && !requestAnswered) {
             noteTap()
+            windowOver()
             // The request that is about to be let go leaves Android's word in the place of its window.
             if (windowOpened()) gate.leftUp()
         }
@@ -609,7 +612,7 @@ class DashWifiManager(
     /** The dash's network is here, by REau's request ([asked]) or the phone's own join: nothing of Android 10 to 12's waits or notices is left. */
     private fun tellTheDashIsUp(asked: Boolean) {
         if (windowRules) pin.connected(asked, SystemClock.elapsedRealtime() * MICROS_PER_MILLI) { scan.accessPoints(pendingSsid) }
-        gate.reset()
+        gate.up()
         heldFor = null
         windowUp.tell(false)
         dashAway.tell(null)
@@ -986,6 +989,34 @@ class DashWifiManager(
         if (windowRules && JoinTries.shared.totalStarted() != joinsAtRequest) pin.noteTap(joins.probe.joiningAt(SystemClock.elapsedRealtime()))
     }
 
+    /**
+     * The request out is over: what that leaves of its window ([LeftWindow.over]). The window is in front with the phone in use and REau's screen not over it;
+     * REau's may be there only from this very moment, with the window closed by that end. [byAndroid]: it was not REau that let it go. Once for a request, before
+     * the address of the next one is chosen.
+     */
+    private fun windowOver(byAndroid: Boolean = false) {
+        if (!windowRules || windowJudged == requests) return
+        windowJudged = requests // also with no window: let go once the next address is chosen, it would be taken for a request of that one
+        if (!windowOpened()) return
+        val usable = screenUsable()
+        val covered = usable && FrontNow.frontMs >= DashWindow.BACK_FOR_MS
+        gate.left.over(tapped(gaveUp = byAndroid && !usable && endedEarly()), seen = usable && !covered, covered = covered)
+    }
+
+    /**
+     * Whether the rider tapped Connect in the window of the request that is over; null when nothing says, on a phone whose joins are not heard. A join under it was
+     * that tap, and so was one that Android [gaveUp]: with the phone locked nobody was there to close the window, and nothing else ends such a request early.
+     */
+    private fun tapped(gaveUp: Boolean): Boolean? = when {
+        pin.outScans && pin.approved(pin.out) -> false // Android 10 closes that one with nobody's help
+        gaveUp || (JoinTries.shared.totalStarted() != joinsAtRequest && !joins.probe.onAnotherWifi(pendingSsid, pendingPrefix)) -> true
+        else -> if (joinsHeard()) false else null
+    }
+
+    /** Android ended the request out before its time, with the radio on, and its address is not one that is joined with no window. */
+    private fun endedEarly(): Boolean =
+        DashWindow.cutShort(MonotonicClock.nowMs() - requestStartMs, requestWaitMs) && wifi.isWifiEnabled && !pin.approved(pin.out)
+
     private fun windowEnd(tookMs: Long): WindowEnd? {
         val shown = windowShown()
         return DashWindow.end(
@@ -1039,6 +1070,7 @@ class DashWifiManager(
     }
 
     private fun release() {
+        if (callbackRegistered && !requestAnswered) windowOver()
         if (networkCallback != null) {
             val status = _state.value.status
             com.reau.app.data.RideDiagnostics.log(
@@ -1154,6 +1186,7 @@ class DashWifiManager(
                     "wifi", DashWindowLines.joined(requests, pin.out != null, MonotonicClock.nowMs() - requestStartMs, after),
                 )
             }
+            windowOver()
             tellTheDashIsUp(asked = true)
             lostAtUs = 0L
             absence.back()
@@ -1203,6 +1236,7 @@ class DashWifiManager(
                 callbackRegistered = false
             }
             if (!wantConnected) return
+            windowOver(byAndroid = true)
             noteTap()
             this@DashWifiManager.network = null
             val tookMs = MonotonicClock.nowMs() - requestStartMs

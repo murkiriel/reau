@@ -24,7 +24,8 @@ internal enum class WindowHold(val words: String) {
  * A request that ends, or is let go, under its window leaves Android's word that the app gave up, and so does one that ended behind the lock when the
  * phone is unlocked. Until that is tapped away no other request shows its window, and REau is not told that it was: at most that REau itself is back in
  * front ([com.reau.app.service.FrontNow]). So a request is left out for as long as the rider may need ([TAP_WAIT_MS]) and, with one of those words
- * likely on the screen, asked again soon ([SWALLOWED_WAIT_MS]).
+ * likely on the screen, asked again soon ([SWALLOWED_WAIT_MS]). A window that was tapped and is behind the lock or another screen when its request ends hears
+ * of nothing: it stays at "connecting", with no button, and Android brings it back like that at the next request that needs one ([FLUSH_WAIT_MS]).
  */
 internal object DashWindow {
     const val LAST_SDK = 32
@@ -60,6 +61,12 @@ internal object DashWindow {
 
     /** The same once a window was left behind ([WindowGate.unanswered]): this one may be hidden by Android's word, which goes at a moment nobody tells. */
     const val SWALLOWED_WAIT_MS = 60_000
+
+    /**
+     * The same when that window has likely no button left ([LeftWindow.stuck]): its request ends with it in front, so it turns into Android's word that REau gave
+     * up, which has one, and the next request opens a new window. A join that needs no tap fits in it.
+     */
+    const val FLUSH_WAIT_MS = 10_000
 
     /** How long REau is back in front before the window of the request out is taken as gone: a tap on Cancel ends the request, and one on Connect begins a join. */
     const val BACK_FOR_MS = 1_000L
@@ -129,11 +136,14 @@ internal object DashWindow {
         noneCame: Boolean = false,
     ): WindowEnd? = when {
         !tappable || !joinsHeard || joinsBegun != 0L -> null
-        tookMs >= timeoutMs - EXPIRY_SLACK_MS -> WindowEnd.UNANSWERED.takeIf { surelyShown }
+        !cutShort(tookMs, timeoutMs) -> WindowEnd.UNANSWERED.takeIf { surelyShown }
         noneCame && tookMs >= SCAN_WAIT_MS -> null
         tookMs >= TAP_MIN_MS -> WindowEnd.DISMISSED
         else -> null
     }
+
+    /** Android ended, after [tookMs], a request it had been given [timeoutMs] for. */
+    fun cutShort(tookMs: Long, timeoutMs: Int): Boolean = tookMs < timeoutMs - EXPIRY_SLACK_MS
 
     /**
      * The least between two scans asked for with the dash away for [awayMs]. Android allows 4 in 2 minutes to a foreground service; from 3 minutes
@@ -157,11 +167,10 @@ internal object DashWindow {
 /**
  * Whether a request that may open Android's window is made now on Android 10 to 12. No: while the scan says the dash is not there, and for up to a
  * minute after the window was closed or left unanswered, while the screen could show it again. The dash leaving the scan ends that wait, so that one
- * that comes back is asked for at once; so do a join and the rider switching off. It also keeps whether Android's word that REau gave up is likely
- * still there ([unanswered]). The clock is given.
+ * that comes back is asked for at once; so do a join and the rider switching off. It also says whether a window of an earlier request, or Android's word that
+ * REau gave up, is likely still there ([left]). The clock is given.
  */
-internal class WindowGate(private val nowMs: () -> Long) {
-    private var leftBehind = false
+internal class WindowGate(val left: LeftWindow = LeftWindow(), private val nowMs: () -> Long) {
     private var until = 0L
     private var why = WindowHold.CANCELLED
     private var awaySince: Long? = null
@@ -171,7 +180,7 @@ internal class WindowGate(private val nowMs: () -> Long) {
     fun ended(end: WindowEnd): Long {
         val closed = end == WindowEnd.DISMISSED
         val wait = if (closed) AFTER_CANCEL_MS else AFTER_SILENCE_MS
-        leftBehind = !closed
+        left.word = !closed
         why = if (closed) WindowHold.CANCELLED else WindowHold.UNANSWERED
         until = nowMs() + wait
         return wait
@@ -180,13 +189,13 @@ internal class WindowGate(private val nowMs: () -> Long) {
     /** A request was let go, or ended with the phone locked, under a window nobody had answered: that starts no wait. */
     @Synchronized
     fun leftUp() {
-        leftBehind = true
+        left.word = true
     }
 
     /** REau is back in front, so no window is over it: nothing is left to wait for, unless the rider closed the window on purpose. */
     @Synchronized
     fun gone() {
-        leftBehind = false
+        left.word = false
         if (why == WindowHold.UNANSWERED) until = 0L
     }
 
@@ -206,9 +215,9 @@ internal class WindowGate(private val nowMs: () -> Long) {
     @Synchronized
     fun waiting(): Boolean = nowMs() < until
 
-    /** A window was left unanswered, and nothing has said since that it is gone: Android's word that REau gave up may be hiding the next one. */
+    /** A window was left unanswered or may have no button, and nothing has said since that it is gone: it, or Android's word, may be in the next one's place. */
     @Synchronized
-    fun unanswered(): Boolean = leftBehind
+    fun unanswered(): Boolean = left.word || left.doubtful
 
     /** How long requests have been held for a dash that is away; 0 when it is not. */
     @Synchronized
@@ -216,14 +225,59 @@ internal class WindowGate(private val nowMs: () -> Long) {
 
     @Synchronized
     fun reset() {
-        leftBehind = false
         until = 0L
         awaySince = null
+    }
+
+    /** The dash's network is up: nothing is waited for, and Android's word goes with it. A window that was not told stays. */
+    @Synchronized
+    fun up() {
+        left.word = false
+        reset()
     }
 
     companion object {
         const val AFTER_CANCEL_MS = 60_000L
         const val AFTER_SILENCE_MS = 30_000L
+    }
+}
+
+/**
+ * What is known of Android's window once its request is over. There is one, which Android brings back as it was left at the next request that needs it, whoever makes
+ * that: it outlives a Desligar and Ligar, which make a new manager, so what is known of it is the app's ([shared]) and not a manager's.
+ */
+internal class LeftWindow {
+    /** Nobody answered it: Android's word that REau gave up is likely there, until something says that it is gone. */
+    @Volatile var word = false
+
+    // How likely it is at "connecting", with no button: 0 not at all, [STUCK] or more as good as sure.
+    @Volatile private var noButton = 0
+
+    /** It may have no button. */
+    val doubtful: Boolean get() = noButton > 0
+
+    /** It has likely no button: it was tapped and not told how that ended, or the rider came back to REau twice in a row with nothing tapped in it. */
+    val stuck: Boolean get() = noButton >= STUCK
+
+    /**
+     * A request is over, answered or not, and its window had been opened. In front ([seen]) the window is told, and closes or turns into Android's word. Behind the
+     * lock or another screen it is not, and one that was [tapped] (null: nothing tells) stays at "connecting", with no button. The rider who is back in REau
+     * ([covered]) with nothing tapped may have found it like that, unless it was Android's word that he was to find.
+     */
+    @Synchronized
+    fun over(tapped: Boolean?, seen: Boolean, covered: Boolean) {
+        noButton = when {
+            seen -> 0
+            tapped == true -> STUCK
+            covered -> if (word) noButton else noButton + 1
+            tapped == null -> maxOf(noButton, 1)
+            else -> noButton
+        }
+    }
+
+    companion object {
+        private const val STUCK = 2
+        val shared = LeftWindow()
     }
 }
 
@@ -327,7 +381,8 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
      * (Android 10), gets at least a first connection's wait: 10 s close it under the finger. With the dash there and only the tap missing it is given all
      * the time the rider may take, also to unlock the phone again ([DashWindow.TAP_WAIT_MS]). It is a first approval's wait where the tap is less sure
      * (joins are not [heard], or the address had been approved) and on Android 10, whose scans stop while the screen is off: a request made there scans.
-     * Once a window was left behind they are shorter, since the next ones may be hidden ([DashWindow.SWALLOWED_WAIT_MS]). An address asked for with no
+     * Once a window was left behind they are shorter, since the next ones may be hidden ([DashWindow.SWALLOWED_WAIT_MS]) or have no button
+     * ([DashWindow.FLUSH_WAIT_MS]; one that Android 10 closes by itself needs none). An address asked for with no
      * scan to say whether the dash is there gets [DashWindow.BLIND_WAIT_MS].
      */
     @Synchronized
@@ -338,6 +393,7 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
         val onlyTheTap = heard && !pin.outScans && !pin.approved(pin.out)
         return when {
             pin.outSilent -> usualMs
+            inSight && gate.left.stuck && !pin.outScans -> DashWindow.FLUSH_WAIT_MS
             inSight && gate.unanswered() -> DashWindow.SWALLOWED_WAIT_MS
             inSight && onlyTheTap -> DashWindow.TAP_WAIT_MS
             inSight -> DashJoin.FIRST_APPROVAL_TIMEOUT_MS
