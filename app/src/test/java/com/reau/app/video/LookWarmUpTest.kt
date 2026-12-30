@@ -2,8 +2,12 @@ package com.reau.app.video
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 class LookWarmUpTest {
     private var clock = 1_000L
@@ -71,5 +75,48 @@ class LookWarmUpTest {
         assertTrue(warm.ready())
         assertTrue(warm.ready())
         assertEquals("told once", 1, said.size)
+    }
+
+    @Test
+    fun `the app's compile runs on a thread of its own, not on the one that starts it`() {
+        // The launcher of [LookWarmUp.shared] itself, handed a task of the test's: its own compile needs Android.
+        @Suppress("UNCHECKED_CAST")
+        val launch = LookWarmUp::class.java.getDeclaredField("launch").apply { isAccessible = true }.get(LookWarmUp.shared) as (Runnable) -> Unit
+        val ran = CountDownLatch(1)
+        var on: Thread? = null
+        launch(Runnable { on = Thread.currentThread(); ran.countDown() })
+        assertTrue(ran.await(WAIT_S, TimeUnit.SECONDS))
+        assertNotSame("compiled on the caller's thread, the compositor's", Thread.currentThread(), on)
+        assertEquals("look-shader", on?.name)
+        assertTrue("nothing waits for it", on?.isDaemon == true)
+    }
+
+    @Test
+    fun `ready answers at once while the compile is running`() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val compile = {
+            entered.countDown()
+            release.await(WAIT_S, TimeUnit.SECONDS)
+            Unit
+        }
+        val warm = LookWarmUp(compile, { clock }, { thread(isDaemon = true) { it.run() } })
+        warm.begin(said::add)
+        assertTrue(entered.await(WAIT_S, TimeUnit.SECONDS))
+        val answered = CountDownLatch(1)
+        var ready = true
+        thread(isDaemon = true) {
+            ready = warm.ready()
+            answered.countDown()
+        }
+        val atOnce = answered.await(AT_ONCE_S, TimeUnit.SECONDS)
+        release.countDown()
+        assertTrue("ready() waited for the compile: the compositor would stand still", atOnce)
+        assertFalse(ready)
+    }
+
+    private companion object {
+        const val WAIT_S = 10L
+        const val AT_ONCE_S = 2L
     }
 }

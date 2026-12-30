@@ -23686,6 +23686,8 @@ MUTATIONS += [
     ("primeira: compila de novo a cada compositor", _LWU, "if (startedAt != NOT_STARTED) return\n", "if (done && !done) return\n", _LWT),
     ("primeira: a falha da compilação não libera a olhada", _LWU, "        done = true\n        val ms", "        done = failure == null\n        val ms", _LWT),
     ("primeira: thread que não sobe deixa sem olhada", _LWU, ".onFailure { finish(it) }", ".onFailure { }", _LWT),
+    ("primeira: a compilação roda na thread de quem começa", _LWU, ".apply { isDaemon = true }.start()", ".apply { isDaemon = true }.run()", _LWT),
+    ("primeira: quem pergunta se está pronta espera a compilação", _LWU, "    private fun run() = finish", "    @Synchronized\n    private fun run() = finish", _LWT),
 ]
 
 
