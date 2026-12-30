@@ -35,7 +35,7 @@ class DashWindowIsWiredTest {
             "private fun noteWindowEnd(tookMs: Long): Boolean {" to "if (!windowRules) return false",
             "private fun lookInThePause() {" to "if (!windowRules) return",
             "private fun recallApprovals() {" to "if (windowRules) runCatching {",
-            "private fun noteTap() {" to "if (windowRules && ",
+            "private fun noteTap() {" to "if (!windowRules || ",
             "private fun windowOver(byAndroid: Boolean = false) {" to "if (!windowRules ||",
         )) assertTrue(entry.first, wifi.between(entry.first, "\n    }").trimStart().startsWith(entry.second))
         wifi.between("private fun leftForTheWindow(): Boolean {", "\n    }").inOrder("if (heldFor != null) return true", "if (!windowRules) return false", "windowWaits()")
@@ -79,7 +79,7 @@ class DashWindowIsWiredTest {
         wifi.between("private fun askFacts(): AskFacts {", "private fun joiningByItself").has(
             "scan.presence(pendingSsid, pendingPrefix, lostAtUs)", "val tappable = screenUsable()",
             "windowOk = tappable && !gate.waiting() && !scan.scanOnItsWay()", "elsewhere = joins.probe.onAnotherWifi(pendingSsid, pendingPrefix)",
-            "joinBegun = JoinTries.shared.totalStarted() > joinsAtRequest",
+            "joinBegun = joinsBegun() != 0L",
         )
         wifi.between("private fun askFacts(): AskFacts {", "private fun joiningByItself").has(
             "elsewhere = elsewhere,", "scanAwaited = present != true && !elsewhere && scan.scanAwaited(),",
@@ -161,7 +161,7 @@ class DashWindowIsWiredTest {
             "Build.VERSION.SDK_INT == DashWindow.ALWAYS_SHOWN_SDK || pin.out == null ||", "> requestBegunAt * MICROS_PER_MILLI",
         )
         wifi.between("private fun windowWaits(): Boolean {", "\n    }").has(
-            "joinsHeard() && JoinTries.shared.totalStarted() == joinsAtRequest", "return untapped && windowOpened()",
+            "joinsHeard() && joinsBegun() == 0L", "return untapped && windowOpened()",
         )
         wifi.has("private fun windowOpened(): Boolean = !pin.outSilent && windowShown()")
         wifi.between("private fun watchTheWindow(request: Int) {", "private fun joinedByItself").has(
@@ -298,12 +298,23 @@ class DashWindowIsWiredTest {
     @Test
     fun `a request that ends, or is let go, with the phone joining the dash under it notes the tap, before anything else is made of it`() {
         wifi.between("private fun noteTap() {", "\n    }").has(
-            "JoinTries.shared.totalStarted() != joinsAtRequest", "pin.noteTap(joins.probe.joiningAt(SystemClock.elapsedRealtime()))",
+            "if (!windowRules || joinsBegun() == 0L) return", "requestJoins.over()", "pin.noteTap(joins.probe.joiningAt(SystemClock.elapsedRealtime()))",
         )
         wifi.between("override fun onUnavailable() {", "override fun onLosing(").inOrder("if (!wantConnected) return", "noteTap()", "noteWindowEnd(tookMs)")
         File("${main}dash/AssociationProbe.kt").readText().has("flight.look(state, ofTheDash, nowMs, info.bssid)")
         // The looks that remember it go on for as long as the window waits, in a first connection as in the watch after the loss.
         wifi.between("suspend fun tick() {", "\n        }").inOrder("delay(DashJoin.WATCH_PERIOD_MS)", "probe.look(pendingSsid, pendingPrefix, SystemClock.elapsedRealtime())")
+    }
+
+    @Test
+    fun `the phone going back to another of its networks under a request is not taken for the rider's tap`() {
+        wifi.has("private fun joinsBegun(): Long = requestJoins.begun { joins.probe.whose(pendingSsid, pendingPrefix) }")
+        wifi.between("private fun askForTheNetwork() {", "cm.requestNetwork(").inOrder("release()", "requestJoins = RequestJoins(JoinTries.shared::totalStarted)")
+        wifi.between("private fun windowEnd(tookMs: Long): WindowEnd? {", "\n    }").has("joinsBegun = joinsBegun(), tappable")
+        File("${main}dash/AssociationProbe.kt").readText().between("fun whose(", "\n    }").inOrder(
+            "if (!AssociationInFlight.counts(info?.supplicantState?.name)) return null", "val dash = AssociationInFlight.ofTheDash(info?.ssid, info?.bssid,",
+            "return if (dash) true else false.takeIf { AssociationInFlight.ofAnother(info?.ssid, pendingSsid, pendingPrefix) }",
+        )
     }
 
     @Test

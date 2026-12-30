@@ -58,7 +58,7 @@ internal class AssociationInFlight(private val windowMs: Long = WINDOW_MS) {
          * addresses the scan has for the dash ([dashBssids], asked only then). Neither readable: not the dash, as nothing is known.
          */
         fun ofTheDash(ssid: String?, bssid: String?, pendingSsid: String, pendingPrefix: Boolean, dashBssids: () -> Set<String>): Boolean {
-            val name = ssid?.trim('"')?.takeIf { it.isNotBlank() && it != UNKNOWN_SSID }
+            val name = readable(ssid)
             val address = bssid?.takeIf { it.isNotBlank() && it != HIDDEN_BSSID }?.lowercase()
             return when {
                 pendingSsid.isBlank() -> false
@@ -66,5 +66,11 @@ internal class AssociationInFlight(private val windowMs: Long = WINDOW_MS) {
                 else -> address != null && address in dashBssids()
             }
         }
+
+        /** Whether that network has a readable name, and it is not the dash's. */
+        fun ofAnother(ssid: String?, pendingSsid: String, pendingPrefix: Boolean): Boolean =
+            readable(ssid)?.let { !DashSsid.matchesPendingSsid(it, pendingSsid, pendingPrefix) } == true
+
+        private fun readable(ssid: String?): String? = ssid?.trim('"')?.takeIf { it.isNotBlank() && it != UNKNOWN_SSID }
     }
 }

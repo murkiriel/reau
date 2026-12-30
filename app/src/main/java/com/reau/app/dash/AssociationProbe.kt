@@ -30,6 +30,15 @@ internal class AssociationProbe(private val wifi: WifiManager, private val scan:
             !AssociationInFlight.ofTheDash(info.ssid, info.bssid, pendingSsid, pendingPrefix) { scan.dashBssids(pendingSsid, pendingPrefix) }
     }
 
+    /** Whether the network the phone is on, or is joining, is the dash's; null when it is on none, or nothing says which it is. */
+    @Suppress("DEPRECATION") // as in [look]
+    fun whose(pendingSsid: String, pendingPrefix: Boolean): Boolean? {
+        val info = runCatching { wifi.connectionInfo }.getOrNull()
+        if (!AssociationInFlight.counts(info?.supplicantState?.name)) return null
+        val dash = AssociationInFlight.ofTheDash(info?.ssid, info?.bssid, pendingSsid, pendingPrefix) { scan.dashBssids(pendingSsid, pendingPrefix) }
+        return if (dash) true else false.takeIf { AssociationInFlight.ofAnother(info?.ssid, pendingSsid, pendingPrefix) }
+    }
+
     /** See [AssociationInFlight.inFlight]: the phone is joining the dash's Wi-Fi, which is not up yet ([joined]: it is, and the other guard has it). */
     fun joining(joined: Boolean, nowMs: Long): Boolean = flight.inFlight(nowMs, networkUp = joined)
 

@@ -166,6 +166,14 @@ class AssociationInFlightTest {
     }
 
     @Test
+    fun `only a readable name that is not the dash's says that the network is another`() {
+        assertTrue(AssociationInFlight.ofAnother("\"HomeNet\"", dash, false))
+        assertFalse(AssociationInFlight.ofAnother("\"$dash\"", dash, false))
+        assertFalse(AssociationInFlight.ofAnother(dash, "RE_DASH", true))
+        for (hidden in listOf(null, "", "<unknown ssid>")) assertFalse(AssociationInFlight.ofAnother(hidden, dash, false))
+    }
+
+    @Test
     fun `without a name to look for nothing is the dash`() {
         assertFalse(theDash("", pending = ""))
         assertFalse(AssociationInFlight.ofTheDash("HomeNet", null, "", true) { emptySet() })

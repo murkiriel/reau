@@ -133,6 +133,8 @@ class DashWifiManager(
     private var requests = 0
     // The joins of the phone's Wi-Fi that had begun when the request out was made ([JoinTries.totalStarted]).
     private var joinsAtRequest = 0L
+    // The same on Android 10 to 12, but for those of another network.
+    @Volatile private var requestJoins = RequestJoins(JoinTries.shared::totalStarted)
     // The dash's network worked at least once since this manager was made (one projection), and the quick refusals
     // in a row since it last worked (refusal, earlyInARow).
     private var joinedOnce = false
@@ -426,7 +428,7 @@ class DashWifiManager(
             tappable = tappable,
             windowOk = tappable && !gate.waiting() && !scan.scanOnItsWay(),
             elsewhere = elsewhere,
-            joinBegun = JoinTries.shared.totalStarted() > joinsAtRequest,
+            joinBegun = joinsBegun() != 0L,
             nowUs = SystemClock.elapsedRealtime() * MICROS_PER_MILLI,
             scanAwaited = present != true && !elsewhere && scan.scanAwaited(),
         )
@@ -685,6 +687,7 @@ class DashWifiManager(
         requestAnswered = false
         requests++
         joinsAtRequest = JoinTries.shared.totalStarted()
+        requestJoins = RequestJoins(JoinTries.shared::totalStarted)
         frontAtRequest = FrontNow.resumes
         requestBegunAt = SystemClock.elapsedRealtime()
         requestStartMs = MonotonicClock.nowMs()
@@ -799,12 +802,15 @@ class DashWifiManager(
 
     /** On Android 10 to 12: the window of the request out is up and nobody has tapped it, on a phone whose joins are heard. */
     private fun windowWaits(): Boolean {
-        val untapped = joinsHeard() && JoinTries.shared.totalStarted() == joinsAtRequest
+        val untapped = joinsHeard() && joinsBegun() == 0L
         return untapped && windowOpened()
     }
 
     /** The request out has had Android's window up, tapped or not: once it is over, or let go, Android's word may be in the window's place. */
     private fun windowOpened(): Boolean = !pin.outSilent && windowShown()
+
+    /** The joins that began under the request out, as the rider's tap makes one begin ([RequestJoins]). */
+    private fun joinsBegun(): Long = requestJoins.begun { joins.probe.whose(pendingSsid, pendingPrefix) }
 
     private fun joinsHeard(): Boolean = runCatching { joinMemory?.joinsHeard == true }.getOrDefault(false)
 
@@ -854,7 +860,7 @@ class DashWifiManager(
         val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
         return DashStuck.windowMayBeUp(
             joinsHeard = runCatching { joinMemory?.joinsHeard == true }.getOrDefault(false),
-            joinsBegun = JoinTries.shared.totalStarted() - joinsAtRequest,
+            joinsBegun = joinsBegun(),
             screenOn = power?.isInteractive == true,
             locked = keyguard?.isKeyguardLocked != false,
         )
@@ -1000,7 +1006,9 @@ class DashWifiManager(
 
     /** The request out is over with no answer, and a join began under it: what that says of a tap on Connect ([AccessPointPin.noteTap]). */
     private fun noteTap() {
-        if (windowRules && JoinTries.shared.totalStarted() != joinsAtRequest) pin.noteTap(joins.probe.joiningAt(SystemClock.elapsedRealtime()))
+        if (!windowRules || joinsBegun() == 0L) return
+        requestJoins.over()
+        pin.noteTap(joins.probe.joiningAt(SystemClock.elapsedRealtime()))
     }
 
     /**
@@ -1035,7 +1043,7 @@ class DashWifiManager(
         val shown = windowShown()
         return DashWindow.end(
             tookMs, requestWaitMs, joinsHeard = joinsHeard(),
-            joinsBegun = JoinTries.shared.totalStarted() - joinsAtRequest, tappable = requestTappable && screenUsable(), surelyShown = shown,
+            joinsBegun = joinsBegun(), tappable = requestTappable && screenUsable(), surelyShown = shown,
             noneCame = !shown && !scan.read().isNullOrEmpty(),
         )
     }

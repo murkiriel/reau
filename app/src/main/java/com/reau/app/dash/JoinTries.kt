@@ -70,3 +70,30 @@ internal class JoinTries(private val clock: () -> Long) {
         val shared = JoinTries { SystemClock.elapsedRealtime() }
     }
 }
+
+/**
+ * The joins that began under one request, as the rider's tap on Connect makes one begin. The broadcast names no network, and when the dash goes the phone returns to another
+ * saved Wi-Fi in range, as the one that gives it the internet: seen on that network, or joining it, by its name, what has begun by then is not counted.
+ */
+internal class RequestJoins(private val started: () -> Long) {
+    private var before = started()
+    private var ofTheDash = false
+
+    /** How many have begun. [whose] is asked only when one did: whether the network the phone is on, or is joining, is the dash's; null when nothing says. */
+    @Synchronized
+    fun begun(whose: () -> Boolean?): Long {
+        val now = started() // before the look: one that begins in between is for the next
+        if (now != before && !ofTheDash) {
+            val dash = whose()
+            if (dash == false) before = now
+            ofTheDash = dash == true
+        }
+        return now - before
+    }
+
+    /** The request is over: what is counted by now stays so, whatever network the phone goes to next. */
+    @Synchronized
+    fun over() {
+        ofTheDash = ofTheDash || started() != before
+    }
+}

@@ -78,6 +78,50 @@ class JoinTriesTest {
     }
 
     @Test
+    fun `under a request, the phone going back to another network is no join, and the dash's after it is one`() {
+        var began = 7L
+        val joins = RequestJoins { began }
+        assertEquals("none yet, and nobody is asked", 0L, joins.begun { error("asked") })
+        began++
+        assertEquals(0L, joins.begun { false })
+        assertEquals("settled", 0L, joins.begun { error("asked again") })
+        began++
+        assertEquals(1L, joins.begun { true })
+        began++
+        assertEquals("the phone may be back on the other one: the tap was made", 2L, joins.begun { false })
+    }
+
+    @Test
+    fun `a join that nothing tells whose it is counts as the dash's, until something does`() {
+        var began = 0L
+        val joins = RequestJoins { began }
+        began = 2
+        assertEquals(2L, joins.begun { null })
+        assertEquals(0L, joins.begun { false })
+    }
+
+    @Test
+    fun `a join that begins while the phone is being looked at is for the next look`() {
+        var began = 0L
+        val joins = RequestJoins { began }
+        began = 1
+        assertEquals(0L, joins.begun { began = 2; false })
+        assertEquals(1L, joins.begun { true })
+    }
+
+    @Test
+    fun `a join that failed under a request is not taken back when the phone goes to another network once the request is over`() {
+        var began = 0L
+        val joins = RequestJoins { began }
+        joins.over()
+        began = 1
+        assertEquals("nothing had begun", 0L, joins.begun { false })
+        began = 2
+        joins.over()
+        assertEquals(1L, joins.begun { false })
+    }
+
+    @Test
     fun `the supplicant's broadcast feeds the count, and the manager reads it for each failed try`() {
         val events = File("src/main/java/com/reau/app/service/SystemEvents.kt").readText()
         assertTrue(events.substringAfter("private fun supplicantLine(").substringBefore("return supplicant.line").contains("JoinTries.shared.state(state?.name)"))
