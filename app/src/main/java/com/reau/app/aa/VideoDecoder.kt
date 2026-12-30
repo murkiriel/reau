@@ -389,7 +389,7 @@ class VideoDecoder {
         if (sps != null) format.setByteBuffer("csd-0", ByteBuffer.wrap(sps!!))
         if (pps != null) format.setByteBuffer("csd-1", ByteBuffer.wrap(pps!!))
         format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 2 * 1024 * 1024)
-        if (lowLatency) format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+        if (lowLatency && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
 
         check(mSurface!!.isValid) { "Surface not valid" }
 
