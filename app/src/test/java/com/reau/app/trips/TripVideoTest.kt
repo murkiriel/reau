@@ -19,14 +19,15 @@ class TripVideoTest {
     private var projecting = false
 
     private inner class Camera(
-        val name: String, override val hardware: Boolean = false, val opens: Boolean = true, val failsAt: Int = -1, val atEnd: Exception? = null, val fileFails: Boolean = false,
+        val name: String, override val wide: Int = 720, val opens: Boolean = true, val failsAt: Int = -1, val atEnd: Exception? = null, val fileFails: Boolean = false,
     ) : TripCamera {
         override fun open(file: File): TripTake {
             opened += name
             check(opens)
             file.writeText("")
             return object : TripTake {
-                override fun shoot(frame: Int) {
+                override fun shoot(frame: Int, wanted: () -> Unit) {
+                    wanted()
                     check(frame != failsAt)
                     if (fileFails && frame == 1) throw TripFileFailed(IllegalStateException())
                     file.appendText("x")
@@ -55,7 +56,7 @@ class TripVideoTest {
     }
 
     private fun make(vararg cameras: TripCamera, alive: () -> Unit = {}, progress: (Int) -> Unit = {}) =
-        TripVideoMaker(cameras.toList(), { projecting }, frames = 4, tempo).make(file, alive, progress)
+        TripVideoMaker(cameras.toList(), { projecting }, frames = 4, tempo).make(file, alive, progress) != null
 
     @Test
     fun `every frame is shot once in its order, and it says how far it is`() {
@@ -149,21 +150,133 @@ class TripVideoTest {
     }
 
     @Test
-    fun `while REau is on, the projection's encoders are not touched`() {
+    fun `REau on changes nothing of which encoder makes it, nor of the size`() {
         projecting = true
-        assertTrue(make(Camera("hard", hardware = true), Camera("soft")))
-        assertEquals(listOf("soft"), opened)
-        opened.clear()
-        assertFalse(make(Camera("hard", hardware = true)))
-        assertEquals(emptyList<String>(), opened)
+        val best = Camera("large", wide = 1_080)
+        assertTrue(TripVideoMaker(listOf(best, Camera("less")), { projecting }, 4, tempo).make(file, {}, {}) === best)
+        assertEquals(listOf("large"), opened)
     }
 
     @Test
-    fun `REau turned on in the middle gets its encoder back, and the video is begun again with another`() {
-        assertTrue(make(Camera("hard", hardware = true), Camera("soft"), progress = { if (shot.size == 2) projecting = true }))
-        assertEquals(listOf("hard0", "hard1", "soft0", "soft1", "soft2", "soft3"), shot)
+    fun `REau turned on or off in the middle does not begin the video again`() {
+        assertTrue(make(Camera("a"), Camera("b"), progress = { projecting = shot.size == 2 }))
+        assertEquals(listOf("a0", "a1", "a2", "a3"), shot)
+        assertEquals(listOf("a"), opened)
         assertEquals("xxxx", file.readText())
-        assertEquals(2, closed)
+    }
+
+    @Test
+    fun `it says which camera made it, and none when none did`() {
+        val second = Camera("b", wide = 432)
+        assertTrue(TripVideoMaker(listOf(Camera("a", opens = false), second), { false }, 4, tempo).make(file, {}, {}) === second)
+        assertEquals(null, TripVideoMaker(listOf(Camera("c", opens = false)), { false }, 4, tempo).make(file, {}, {}))
+    }
+
+    @Test
+    fun `Full HD that fails late twice is left, and the smaller sizes still have their three tries`() {
+        fun large(name: String) = Camera(name, wide = 1_080, failsAt = 1)
+        fun small(name: String) = Camera(name, failsAt = 1)
+        assertTrue(make(large("a"), large("b"), large("c"), small("d"), small("e"), Camera("f")))
+        assertEquals(listOf("a", "b", "d", "e", "f"), opened)
+        opened.clear()
+        assertFalse(make(large("g"), small("h"), small("i"), small("j"), Camera("k")))
+        assertEquals(listOf("g", "h", "i", "j"), opened)
+        opened.clear()
+        // One that wrote no picture does not count, in Full HD either.
+        assertTrue(make(Camera("l", wide = 1_080, opens = false), Camera("m", wide = 1_080, failsAt = 0), large("n"), Camera("o", wide = 1_080)))
+        assertEquals(listOf("l", "m", "n", "o"), opened)
+    }
+
+    /** An encoder with [behind] pictures in it, which gives one out at each drain when [gives] says so; each drain takes 20 ms. */
+    private fun caught(behind: Int, gives: (Int) -> Boolean = { true }, wanted: () -> Unit = {}): Pair<Int, Int> {
+        var left = behind
+        var drains = 0
+        now = 0
+        TripBacklog({ left }, {
+            now += 20_000_000
+            if (gives(drains++)) left--
+        }, { now }).catchUp(wanted)
+        return left to drains
+    }
+
+    /**
+     * An encoder as [TripEncoder] sees it over a whole video: it keeps [keeps] pictures until it is given more, loses those that [loses] says, gives out none after [deadAfter] of them, and has each one ready one
+     * drain after it may. Gives how many were drawn before it was given up, and how many came out.
+     */
+    private fun filmed(keeps: Int = 0, loses: (Int) -> Boolean = { false }, deadAfter: Int = Int.MAX_VALUE, frames: Int = 720): Pair<Int, Int> {
+        var posted = 0
+        var written = 0
+        var lost = 0
+        now = 0
+        val drain = {
+            now += 20_000_000
+            if (written < deadAfter && posted - written - lost > keeps) written++
+        }
+        val backlog = TripBacklog({ posted - written }, drain, { now })
+        runCatching {
+            repeat(frames) { frame ->
+                backlog.catchUp {}
+                posted++
+                if (loses(frame)) lost++
+                drain()
+            }
+        }
+        return posted to written
+    }
+
+    @Test
+    fun `before another picture is drawn, a full encoder is emptied to where there is room`() {
+        assertEquals(6 to 0, caught(6))
+        assertEquals(0 to 0, caught(0))
+        assertEquals(6 to 3, caught(9))
+    }
+
+    @Test
+    fun `one that keeps more than six, or loses some, still makes the whole video`() {
+        assertEquals(720 to 712, filmed(keeps = 8))
+        assertEquals(720 to 710, filmed(keeps = 10))
+        // One in every 50 never comes out: 14 of them.
+        assertEquals(720 to 706, filmed(loses = { it % 50 == 49 }))
+        // Each wait that brought nothing is followed by pictures that came out: they do not add up.
+        assertTrue(now / 1_000_000 < 60_000)
+    }
+
+    @Test
+    fun `one that stops giving is left after ten seconds, with few more pictures handed to it`() {
+        val (drawn, out) = filmed(deadAfter = 100)
+        assertEquals(100, out)
+        assertEquals(111, drawn)
+        // Two seconds of the hundred that came out, and ten waiting.
+        assertTrue(now / 1_000_000 in 12_000..13_000)
+        assertThrows(IllegalStateException::class.java) {
+            var held = 20
+            val stuck = TripBacklog({ held }, { now += 20_000_000 }, { now })
+            repeat(5) {
+                stuck.catchUp {}
+                held++
+            }
+        }
+    }
+
+    @Test
+    fun `one that goes on giving, however slowly, is not stuck`() {
+        // One in every 1.98 s, three times: six seconds in all, and no wait with nothing out in it.
+        assertEquals(6, caught(9, gives = { it % 99 == 98 }).first)
+        assertTrue(now / 1_000_000 > 5_000)
+    }
+
+    @Test
+    fun `given up while the encoder is waited for, it waits no more`() {
+        var asked = 0
+        assertThrows(CancellationException::class.java) { caught(20, gives = { false }, wanted = { if (++asked == 3) throw CancellationException() }) }
+        assertEquals(40L, now / 1_000_000)
+    }
+
+    @Test
+    fun `the encoder is emptied before the picture is drawn`() {
+        val encoder = File("src/main/java/com/reau/app/trips/TripEncoder.kt").readText()
+        assertTrue("TripBacklog({ posted - written }, { drain(WAIT_US) })" in encoder)
+        assertTrue("            backlog.catchUp(wanted)\n            val canvas = surface.lockHardwareCanvas()\n" in encoder)
     }
 
     /** When each frame was begun, in milliseconds, with [workMs] taken by each. */
@@ -189,6 +302,20 @@ class TripVideoTest {
         val at = apart(beginnings { if (it == 1) projecting = true })
         assertTrue("$at", at[0] in 33..35 && at[1] in 66..69 && at[2] in 66..69)
         projecting = false
+    }
+
+    @Test
+    fun `while REau is on, Full HD is made at 7 frames a second, and at 30 with it off`() {
+        fun beginnings(): List<Long> {
+            val at = ArrayList<Long>()
+            now = 0
+            assertTrue(make(Camera("a", wide = 1_080), progress = { at += now / 1_000_000 }))
+            return at
+        }
+        projecting = true
+        assertTrue(apart(beginnings()).all { it in 142..145 })
+        projecting = false
+        assertTrue(apart(beginnings()).all { it in 33..35 })
     }
 
     @Test

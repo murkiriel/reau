@@ -291,7 +291,7 @@
     <string name="about_data_sensors_title">I sensori del telefono</string>
     <string name="about_data_sensors">La modalità blocco legge prossimità e luce solo sul telefono; nulla ne esce, e il registro conserva nome, produttore, tipo e letture di ogni sensore (vicino/lontano, luce), mai una posizione né ciò che ti identifica.</string>
     <string name="about_data_kept_title">Cosa ricorda REau del cruscotto</string>
-    <string name="about_data_kept">Il nome e la password del Wi-Fi del cruscotto e ciò che ha comunicato, cifrati con una chiave custodita da Android, e la posizione arrotondata e l\'ultimo meteo, se esistono, nella cartella dell\'app.</string>
+    <string name="about_data_kept">Il nome e la password del Wi-Fi del cruscotto e ciò che ha comunicato, cifrati; la posizione arrotondata, l\'ultimo meteo e i tragitti, se registrati, non cifrati; tutto nella cartella dell\'app.</string>
     <string name="about_data_control_title">Cosa controlli tu</string>
     <string name="about_data_control">Spegni il registro ed elimina registri e registrazioni in Impostazioni → Debug, e spegni le schede di musica e chiamante in Impostazioni → Sul cruscotto.</string>
     <string name="about_data_reach_title">Cosa è fuori dalla portata di REau</string>
@@ -305,7 +305,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Librerie e caratteri</string>
     <string name="permissions_ask_all_note">Chiede in una volta le autorizzazioni che Android richiede; la batteria ha un pulsante suo nella sua riga. Se Android non mostra la richiesta (l\'hai rifiutata prima), usa \"Apri le autorizzazioni di REau in Android\".</string>
-    <string name="use_location">Attiva di default, ma funziona solo dopo aver concesso l\'autorizzazione alla posizione di Android. REau legge l\'ultima posizione che Android ha quando lo apri e, con il meteo attivo, ne chiede una attuale prima di aggiornarlo (circa ogni 10 minuti durante la proiezione), per il tema col sole, lo sfondo predefinito e il meteo; arrotondata a circa 11 km, lascia il telefono solo verso il servizio meteo, non va mai nel registro e viene dimenticata quando questa opzione è spenta. Quell\'autorizzazione permette inoltre a REau di vedere le reti Wi-Fi per trovare il cruscotto, senza leggere la tua posizione; Android può mostrare l\'icona della posizione.</string>
+    <string name="use_location">Attiva di default, per il tema col sole, lo sfondo e il meteo, ma funziona solo con l\'autorizzazione alla posizione di Android. La posizione viene arrotondata a circa 11 km, lascia il telefono solo verso il servizio meteo, non va mai nel registro e viene dimenticata quando questa opzione è spenta. Con \"Registra i tragitti\" attivo (di default è spento), REau salva anche il percorso esatto, solo su questo telefono.</string>
     <string name="log_keep_days">Elimina automaticamente il registro e le registrazioni più vecchi del tempo scelto (vale subito quando scegli, e di nuovo quando apri l\'app e a ogni nuovo file). Oltre %1$d MB, i registri più vecchi vanno via per primi qualunque sia la scelta; le registrazioni hanno un limite loro, %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d giorno</item>
@@ -1016,7 +1016,7 @@
     <string name="trips_switch">Registra i tragitti</string>
     <string name="trips_switch_sub">Percorso, tempo e velocità, solo su questo telefono</string>
     <string name="trips_switch_sub_off">Spento: non si registra nulla di nuovo. Quelli già salvati restano qui</string>
-    <string name="trips_switch_info">Da quando il cruscotto o il Pod si collega, REau salva dove vai, gli orari e la velocità, con il GPS del telefono, e può consumare più batteria. Se la connessione cade, registra fino a una sosta di più di 5 minuti; con il Pod sull\'orologio (nessun percorso), finché REau è attivo, anche se te ne vai con un altro veicolo. Tutto resta su questo telefono finché non elimini i tragitti, disinstalli REau o cambi telefono, ed esce solo se condividi o salvi un tragitto: nulla va su internet, nel registro o nel backup di Android.</string>
+    <string name="trips_switch_info">Quando il cruscotto o il Pod si collega, REau salva il percorso dalla partenza, con gli orari, la velocità e l\'altitudine, con il GPS del telefono, e può consumare più batteria. Se la connessione cade, registra fino a una sosta di più di 5 minuti; con il Pod sull\'orologio (nessun percorso), finché REau è attivo, anche se te ne vai con un altro veicolo. Tutto resta su questo telefono finché non elimini i tragitti, disinstalli REau o cambi telefono, ed esce solo se condividi o salvi un tragitto: nulla va su internet, nel registro o nel backup di Android.</string>
     <string name="trips_state_off">Inizia quando attivi REau e la moto si muove</string>
     <string name="trips_state_waiting">In attesa che il cruscotto si colleghi</string>
     <string name="trips_state_waiting_pod">In attesa che il Pod si colleghi</string>
@@ -1096,10 +1096,10 @@
     <string name="trip_share_later">Disponibile quando questo tragitto sarà finito o con REau disattivato</string>
     <string name="trip_share_warning">Il percorso può mostrare dove abiti o lavori, e le soste lungo la strada restano. Controlla prima di inviare</string>
     <string name="trip_hide">Nascondi la partenza e l\'arrivo</string>
-    <string name="trip_share_long_stop">There is a stop of 10 min or more in what you are sending, and anyone can see where it was. Check before you send it</string>
-    <string name="trip_hide_kept">%1$s of %2$s go: everything that passes near the start or the end stays out, in the middle too</string>
+    <string name="trip_share_long_stop">C\'è una sosta di 10 min o più in ciò che stai per inviare, e si vede dov\'era. Controlla prima di inviare</string>
+    <string name="trip_hide_kept">Vanno %1$s su %2$s: resta fuori tutto ciò che passa vicino alla partenza o all\'arrivo, anche a metà strada</string>
     <string name="trip_hide_none">Non nascondere</string>
-    <string name="trip_hide_info">Tutto ciò che si trova entro questa distanza dalla partenza e dall\'arrivo del tragitto resta fuori dall\'immagine, dal video e dal file: il percorso, gli orari e la loro parte nei numeri. Vale anche quando ci ripassi a metà tragitto. Il taglio è un po\' più grande e non è centrato sul luogo esatto, per non rivelarlo.</string>
+    <string name="trip_hide_info">Ciò che si trova entro questa distanza dalla partenza o dall\'arrivo resta fuori dall\'immagine, dal video e dal file, ogni volta che ci passi. REau nasconde di più, a volte oltre il doppio, perché il taglio non mostri il luogo esatto. Dove ci sono poche case, scegli una distanza maggiore; se lo invii di nuovo con una minore, si vede di più del percorso.</string>
     <string name="trip_hide_nothing">Con questa distanza non resta nulla da condividere. Scegline una più corta</string>
     <string name="trips_hide_all">Ciò che è vicino alla partenza o all\'arrivo di uno resta fuori da tutti</string>
     <plurals name="trips_left_out">
@@ -1115,6 +1115,9 @@
     <string name="trip_video_sub">Un breve video del percorso, senza audio, piatto o in 3D come nella pagina del tragitto</string>
     <string name="trip_video_making">Creazione del video: %1$d%%</string>
     <string name="trip_video_failed">Questo telefono non è riuscito a creare il video. L\'immagine e il file GPX funzionano ancora</string>
+    <string name="trip_video_moving">Camera in movimento</string>
+    <string name="trip_video_full_sub">1080×1920. Richiede più tempo e il file è più grande</string>
+    <string name="trip_video_smaller">Questo telefono non è riuscito a farlo in quella dimensione: il video è in %1$s</string>
     <string name="trip_gpx">File GPX</string>
     <string name="trip_gpx_sub">Il percorso con l\'ora di ogni punto, che rivela anche la velocità. Per mappe e altre app</string>
     <string name="trip_saved">Salvato</string>

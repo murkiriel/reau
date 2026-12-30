@@ -11,6 +11,12 @@ import kotlin.math.sqrt
  * square, and the circle is [NEAR_M] wider for it, around the same middle. [order]: which one it is of all the squares that were given, the first being 1. It never says where it is in a text.
  */
 internal data class TripCut(val latE7: Int, val lonE7: Int, val side: Int = 0, val wide: Boolean = false, val order: Int = 0) {
+    /** Whether any of [points] is where this one would hide it: in its square, or as near its middle as the corners and a little more. A point not yet in a square counts as the smallest one it is in. */
+    fun isOn(points: List<TripPoint>): Boolean {
+        val square = TripHiding.smallestSquare(this).copy(side = max(side, SMALLEST_SIDE), wide = true)
+        return points.any { square.covers(at(it)) }
+    }
+
     /** How far from the middle of its square the places are that this one hides, in metres: all of the square, and what is as near the middle as its corners are. */
     val reach: Double get() = side * sqrt(0.5) + if (wide) NEAR_M else 0.0
 
@@ -92,14 +98,15 @@ internal class TripHidingPlan(val hiding: TripHiding, private val cuts: TripCuts
  * or end near it, so that a hundred files say of a home what the first one said: in which square it is.
  *
  * What it does not keep from anybody: a shorter distance picked later shows the way up to that distance from the place, and a smaller square with it, and "Não esconder" shows all; a trip that only goes by the place, or
- * stops there on its way, has nothing hidden there when it is shared by itself; a trip that is erased takes its squares with it, and the files already sent stay where they went; a picture of the screen is no file, and
- * fixes nothing.
+ * stops there on its way, has nothing hidden there when it is shared by itself; the files already sent stay where they went; a picture of the screen is no file, and fixes nothing.
+ *
+ * What is kept of a place goes with the trips that need it ([letGo]), so that nothing on the phone says where somebody lives or stopped once the last of them is erased.
  */
 internal class TripCuts(private val dir: File, private val isTrip: (Long) -> Boolean) {
     private var tidied = false
 
     @Synchronized
-    fun of(id: Long): List<TripCut> = read(fileOf(id))
+    fun of(id: Long): List<TripCut> = cutsIn(fileOf(id))
 
     /** Adds [cuts] to what is kept of the trip [id]; true also when there is no such trip, and nothing to keep. [ahead]: the trip is not here yet, and comes right after. */
     @Synchronized
@@ -108,8 +115,32 @@ internal class TripCuts(private val dir: File, private val isTrip: (Long) -> Boo
         val had = of(id)
         val all = (had + cuts).distinct()
         if (all == had || !ahead && !isTrip(id)) return true
-        dir.mkdirs()
-        return fileOf(id).writeWhole { out -> out.write(all.joinToString("\n") { it.line() }.toByteArray()) }
+        return fileOf(id).keepCuts(all)
+    }
+
+    /**
+     * Sees to what was kept of a trip that is erased ([gone]), with the trips that are [left], the one being recorded too. A trip needs a place when the square of it covers where the trip starts or ends ([ends]), or, for one
+     * that it already keeps, any point of its [way]: a half of a cut trip hides the home that it goes by. Who does not need it keeps it no more. When none that keeps it needs it, the ones that start or end there are given
+     * its square, the smallest, which hides no more than what they would have taken from the erased one. A trip whose way cannot be read (null) keeps what it has. False when some of this could not be written.
+     */
+    @Synchronized
+    fun letGo(gone: List<TripCut>, left: List<Long>, ends: (Long) -> List<TripPoint>, way: (Long) -> List<TripPoint>?): Boolean {
+        if (gone.isEmpty()) return true
+        val had = left.associateWith(::of)
+        val now = HashMap(had)
+        val endsOf = HashMap<Long, List<TripPoint>>()
+        fun endsRead(id: Long) = endsOf.getOrPut(id) { ends(id) }
+        for (place in gone.map { it.latE7 to it.lonE7 }.distinct()) {
+            fun isThere(cut: TripCut) = cut.latE7 to cut.lonE7 == place
+            val area = (gone + had.values.flatten()).filter(::isThere).maxBy { it.side }
+            val holders = had.filterValues { of -> of.any(::isThere) }.keys
+            val staying = holders.filter { id -> area.isOn(endsRead(id)) || way(id)?.let(area::isOn) != false }
+            for (id in holders - staying.toSet()) now[id] = now.getValue(id).filterNot(::isThere)
+            if (staying.isNotEmpty() || area.side == 0) continue
+            val square = area.copy(side = TripCut.SMALLEST_SIDE, wide = false)
+            for (id in left) if (area.isOn(endsRead(id))) now[id] = now.getValue(id) + square
+        }
+        return now.filter { it.value != had[it.key] }.map { (id, of) -> fileOf(id).keepCuts(of) }.all { it }
     }
 
     /** How the trips whose [ends] these are, the oldest first, are hidden together with a distance of [meters]. */
@@ -117,13 +148,18 @@ internal class TripCuts(private val dir: File, private val isTrip: (Long) -> Boo
     fun plan(ends: Map<Long, List<TripPoint>>, meters: Int): TripHidingPlan {
         if (meters <= 0) return TripHidingPlan(TripHiding(emptyList(), 0), this, emptyMap())
         tidy()
-        val known = files().sortedBy { it.name }.flatMapTo(LinkedHashSet(), ::read)
+        val known = files().sortedBy { it.name }.flatMapTo(LinkedHashSet(), ::cutsIn)
         val fixed = ends.mapValues { (id, points) -> TripCut.fix(points.map(TripCut::at), of(id), known, meters).also { known += it } }
         return TripHidingPlan(TripHiding(emptyList(), meters, fixed.values.flatten().distinct()), this, fixed)
     }
 
+    /** Erases what is kept of the trip [id], also what was half written of it. When it cannot be, the next use of these files tries again ([tidy]). */
     @Synchronized
-    fun erase(id: Long): Boolean = fileOf(id).vanish()
+    fun erase(id: Long): Boolean {
+        val gone = listOf(fileOf(id), File(dir, "$id$EXTENSION.new")).map { it.vanish() }.all { it }
+        if (!gone) tidied = false
+        return gone
+    }
 
     @Synchronized
     fun eraseAll(): Boolean = files(whole = false).map { it.vanish() }.all { it }
@@ -150,9 +186,16 @@ internal class TripCuts(private val dir: File, private val isTrip: (Long) -> Boo
     private fun files(whole: Boolean = true): List<File> =
         dir.listFiles { file -> if (whole) file.name.endsWith(EXTENSION) else EXTENSION in file.name }.orEmpty().toList()
 
-    private fun read(file: File): List<TripCut> = runCatching { TripCut.read(file.readText()) }.getOrDefault(emptyList())
-
     companion object {
         const val EXTENSION = ".cut"
     }
+}
+
+private fun cutsIn(file: File): List<TripCut> = runCatching { TripCut.read(file.readText()) }.getOrDefault(emptyList())
+
+/** Writes [cuts] as all that this file has, and takes it away when they are none; false when it could not be done. */
+private fun File.keepCuts(cuts: List<TripCut>): Boolean {
+    if (cuts.isEmpty()) return vanish()
+    parentFile?.mkdirs()
+    return writeWhole { out -> out.write(cuts.joinToString("\n") { it.line() }.toByteArray()) }
 }

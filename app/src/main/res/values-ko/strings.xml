@@ -287,7 +287,7 @@
     <string name="about_data_sensors_title">휴대전화의 센서</string>
     <string name="about_data_sensors">잠금 모드는 근접과 조도를 휴대전화에서만 읽습니다. 아무것도 밖으로 나가지 않으며, 로그에는 각 센서의 이름, 제조사, 유형, 측정값(가까움/멂, 조도)만 남고 위치나 사용자를 식별하는 정보는 남지 않습니다.</string>
     <string name="about_data_kept_title">REau가 계기판에 대해 기억하는 것</string>
-    <string name="about_data_kept">계기판의 Wi-Fi 이름과 비밀번호, 계기판이 알려 준 정보를 Android가 보관하는 키로 암호화해 저장하고, 반올림한 위치와 마지막 날씨가 있으면 앱 폴더에 저장합니다.</string>
+    <string name="about_data_kept">계기판의 Wi-Fi 이름과 비밀번호, 계기판이 알려 준 정보는 암호화해서, 반올림한 위치와 마지막 날씨, 기록한 주행이 있으면 암호화하지 않고, 모두 앱 폴더에 저장합니다.</string>
     <string name="about_data_control_title">내가 제어하는 것</string>
     <string name="about_data_control">설정 → 디버그에서 로그를 끄고 로그와 녹화본을 삭제하며, 설정 → 계기판 표시에서 음악 카드와 발신자 카드를 끕니다.</string>
     <string name="about_data_reach_title">REau의 손이 닿지 않는 것</string>
@@ -301,7 +301,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">라이브러리 및 글꼴</string>
     <string name="permissions_ask_all_note">Android가 묻는 권한을 한 번에 요청합니다. 배터리는 해당 줄에 자체 버튼이 있습니다. Android가 요청을 보여 주지 않으면(전에 거부한 경우) \"Android에서 REau 권한 열기\"를 사용하세요.</string>
-    <string name="use_location">기본으로 켜져 있지만 Android의 위치 권한을 허용해야 작동합니다. REau는 앱을 열 때 Android가 가진 마지막 위치를 읽고, 날씨가 켜져 있으면 갱신하기 전에(프로젝션 중 약 10분마다) 현재 위치를 요청해 태양 테마, 기본 배경화면, 날씨에 사용하며, 약 11 km 단위로 반올림한 위치는 날씨 서비스로만 나가고 로그에는 절대 남지 않으며 이 설정을 끄면 지워집니다. 이 권한은 REau가 위치를 읽지 않고도 Wi-Fi 네트워크를 보고 계기판을 찾게 해 주며, Android가 위치 아이콘을 표시할 수 있습니다.</string>
+    <string name="use_location">태양 테마, 배경화면, 날씨를 위해 기본으로 켜져 있지만 Android의 위치 권한이 있어야 작동합니다. 위치는 약 11 km 단위로 반올림해 날씨 서비스로만 나가고, 로그에는 절대 남지 않으며, 이 설정을 끄면 지워집니다. \"주행 기록하기\"를 켜면(기본은 꺼짐) REau가 정확한 경로도 이 휴대전화에만 저장합니다.</string>
     <string name="log_keep_days">선택한 기간보다 오래된 로그와 녹화본을 자동으로 삭제합니다(선택하는 즉시, 그리고 앱을 열 때와 새 파일마다 적용). %1$d MB를 넘으면 선택과 관계없이 가장 오래된 로그부터 지워집니다. 녹화본의 한도는 별도로 %2$d MB입니다.</string>
     <plurals name="log_keep_days_n">
         <item quantity="other">%1$d일</item>
@@ -1004,7 +1004,7 @@
     <string name="trips_switch">주행 기록하기</string>
     <string name="trips_switch_sub">경로, 시간, 속도를 이 휴대전화에만 저장합니다</string>
     <string name="trips_switch_sub_off">꺼짐: 새로 기록되지 않습니다. 이미 저장된 기록은 여기에 남아 있습니다</string>
-    <string name="trips_switch_info">계기판이나 Pod이 연결되면 그때부터 REau가 휴대전화의 GPS로 달린 길과 시간, 속도를 저장하며, 배터리를 더 쓸 수 있습니다. 연결이 끊기면 5분 넘게 멈출 때까지 기록하고, Pod이 시계를 표시 중이면(경로 없음) REau가 켜져 있는 동안 다른 차량으로 이동해도 계속 기록합니다. 인터넷, 로그, Android 백업에는 아무것도 들어가지 않고 모두 이 휴대전화에만 남으며, 주행을 공유하거나 저장할 때만 밖으로 나가고, 기록을 삭제하거나 REau를 제거하거나 휴대전화를 바꾸면 사라집니다.</string>
+    <string name="trips_switch_info">계기판이나 Pod이 연결되면 REau가 휴대전화의 GPS로 출발한 곳부터의 경로를 시간, 속도, 고도와 함께 저장하며, 배터리를 더 쓸 수 있습니다. 연결이 끊기면 5분 넘게 멈출 때까지 기록하고, Pod이 시계를 표시 중이면(경로 없음) REau가 켜져 있는 동안 다른 차량으로 이동해도 계속 기록합니다. 인터넷, 로그, Android 백업에는 아무것도 들어가지 않고 모두 이 휴대전화에만 남으며, 주행을 공유하거나 저장할 때만 밖으로 나가고, 기록을 삭제하거나 REau를 제거하거나 휴대전화를 바꾸면 사라집니다.</string>
     <string name="trips_state_off">REau를 켜고 오토바이가 움직이면 시작됩니다</string>
     <string name="trips_state_waiting">계기판 연결을 기다리는 중</string>
     <string name="trips_state_waiting_pod">Pod 연결을 기다리는 중</string>
@@ -1080,10 +1080,10 @@
     <string name="trip_share_later">이 주행이 끝나거나 REau를 끄면 사용할 수 있습니다</string>
     <string name="trip_share_warning">경로를 보면 집이나 직장의 위치가 드러날 수 있고, 중간에 멈춘 곳도 그대로 남습니다. 보내기 전에 확인하세요</string>
     <string name="trip_hide">출발지와 도착지 숨기기</string>
-    <string name="trip_share_long_stop">There is a stop of 10 min or more in what you are sending, and anyone can see where it was. Check before you send it</string>
-    <string name="trip_hide_kept">%1$s of %2$s go: everything that passes near the start or the end stays out, in the middle too</string>
+    <string name="trip_share_long_stop">보내려는 내용에 10분 이상 멈춘 곳이 있고, 그 위치가 보입니다. 보내기 전에 확인하세요</string>
+    <string name="trip_hide_kept">%2$s 중 %1$s가 들어갑니다. 출발지나 도착지 근처를 지나는 부분은 주행 중간이라도 모두 빠집니다</string>
     <string name="trip_hide_none">숨기지 않음</string>
-    <string name="trip_hide_info">주행이 시작되고 끝난 곳에서 이 거리 안에 있는 것은 경로와 시간, 수치에 들어간 몫까지 모두 이미지와 동영상, 파일에서 빠집니다. 주행 중간에 그곳을 지날 때도 마찬가지입니다. 잘라 내는 범위는 조금 더 넓고 정확한 장소를 중심으로 하지 않아 그 위치가 드러나지 않습니다.</string>
+    <string name="trip_hide_info">출발지나 도착지에서 이 거리 안에 있는 것은 그곳을 지날 때마다 이미지와 동영상, 파일에서 빠집니다. REau는 그보다 더 넓게, 때로는 두 배 넘게 숨겨서 잘린 자리로 정확한 장소가 드러나지 않게 합니다. 집이 드문 곳에서는 더 긴 거리를 고르는 것이 좋고, 나중에 더 짧은 거리로 다시 보내면 경로가 더 많이 보입니다.</string>
     <string name="trip_hide_nothing">이 거리로는 공유할 것이 남지 않습니다. 더 짧은 거리를 고르세요</string>
     <string name="trips_hide_all">어느 한 주행의 출발지나 도착지 근처는 모든 주행에서 빠집니다</string>
     <plurals name="trips_left_out">
@@ -1097,6 +1097,9 @@
     <string name="trip_video_sub">경로를 따라 달리는 짧은 동영상입니다. 소리는 없으며 주행 페이지에서 고른 평면 또는 3D로 만듭니다</string>
     <string name="trip_video_making">동영상 만드는 중: %1$d%%</string>
     <string name="trip_video_failed">이 휴대전화에서 동영상을 만들지 못했습니다. 이미지와 GPX 파일은 그대로 사용할 수 있습니다</string>
+    <string name="trip_video_moving">움직이는 카메라</string>
+    <string name="trip_video_full_sub">1080×1920. 만드는 데 더 오래 걸리고 파일이 더 큽니다</string>
+    <string name="trip_video_smaller">이 휴대전화에서는 그 크기로 만들지 못해 동영상이 %1$s로 나왔습니다</string>
     <string name="trip_gpx">GPX 파일</string>
     <string name="trip_gpx_sub">각 지점의 시간이 담긴 경로로, 속도도 알 수 있습니다. 지도와 다른 앱에서 쓸 수 있습니다</string>
     <string name="trip_saved">저장했습니다</string>

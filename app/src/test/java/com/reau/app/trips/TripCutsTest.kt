@@ -440,6 +440,111 @@ class TripCutsTest {
         for (cut in kept) for (point in line + points(other)) assertTrue(point.latE7 != cut.latE7 && point.lonE7 != cut.lonE7)
     }
 
+    /** All that any file in the folder keeps of places. */
+    private fun keptPlaces() = store.fileOf(1).parentFile!!.list()!!.filter { ".cut" in it }
+
+    private fun isKeptNear(id: Long, place: TripPoint) = store.cuts.of(id).any { TripHiding.awayFromSquare(it.copy(side = 250), TripCut.at(place)) < 600 }
+
+    @Test
+    fun `an erased trip leaves its square to one that starts there, and it goes with the last of them`() {
+        val first = file(line)
+        send(first, 500)
+        val square = store.cuts.of(first).first()
+        val second = file(ride(30 to 40, 9_000 to 40))
+        val third = file(ride(-9_000 to -30, -20 to -30))
+        assertTrue(store.erase(first))
+        for (id in listOf(second, third)) assertEquals(listOf(square.latE7 to square.lonE7), store.cuts.of(id).map { it.latE7 to it.lonE7 })
+        assertTrue(store.erase(second))
+        assertEquals(listOf(square.latE7 to square.lonE7), store.cuts.of(third).map { it.latE7 to it.lonE7 })
+        assertTrue(store.erase(third))
+        assertEquals(emptyList<String>(), keptPlaces())
+    }
+
+    @Test
+    fun `what is left to another trip hides no more than what that one would have taken from the erased one`() {
+        val first = file(line)
+        send(first, 1_000)
+        val second = file(ride(30 to 40, 9_000 to 40))
+        assertTrue(store.erase(first))
+        send(second, 200)
+        assertTrue(sides(second).toString(), sides(second).all { it == 250 })
+    }
+
+    @Test
+    fun `no square is left to a trip that only goes by the place, or is nowhere near it`() {
+        val first = file(line)
+        send(first, 500)
+        file(ride(-6_000 to 0, 6_000 to 0))
+        file(ride(8_000 to 8_000, 12_000 to 8_000))
+        assertTrue(store.erase(first))
+        assertEquals(emptyList<String>(), keptPlaces())
+    }
+
+    @Test
+    fun `of a trip cut in two, the half that is left keeps nothing of where only the other was`() {
+        val id = file(line)
+        assertTrue(TripEditor(store, null).edit(TripEdit.Cut(id, 400_000)))
+        val (second, first) = store.ids()
+        assertTrue(isKeptNear(second, line.first()))
+        assertTrue(store.erase(first))
+        assertFalse(isKeptNear(second, line.first()))
+        assertTrue("its own end stays", isKeptNear(second, line.last()))
+        assertTrue(store.erase(second))
+        assertEquals(emptyList<String>(), keptPlaces())
+    }
+
+    @Test
+    fun `what the way of a trip that is left goes through stays hidden in it`() {
+        // From home to the north, back past home, and away to the south, cut before home is passed again.
+        val whole = ride(0 to 0, 0 to 4_000, 2_000 to 4_000, 2_000 to 0, 0 to 0, 0 to -6_000)
+        for (sentBefore in listOf(true, false)) {
+            val id = file(whole)
+            if (sentBefore) send(id, 500)
+            assertTrue(TripEditor(store, null).edit(TripEdit.Cut(id, 300_000)))
+            val (second, first) = store.ids().filter { it >= id }.take(2)
+            assertTrue(store.erase(first))
+            assertTrue("$sentBefore", near(send(second, 500), whole.first()) >= 500)
+            assertTrue(store.eraseAll())
+        }
+    }
+
+    @Test
+    fun `a trip that cannot be read keeps what it has`() {
+        val first = file(line)
+        send(first, 500)
+        val other = file(line)
+        send(other, 500)
+        val kept = store.cuts.of(other)
+        store.fileOf(other).appendBytes(ByteArray(TripFormat.RECORD_BYTES))
+        store.fileOf(other).writeBytes(store.fileOf(other).readBytes().also { it.fill(1, TripFormat.HEADER_BYTES) })
+        assertTrue(store.erase(first))
+        assertEquals(kept, store.cuts.of(other))
+    }
+
+    @Test
+    fun `an erasing that cannot leave the square to who needs it says so, and keeps none of the erased one`() {
+        val first = file(line)
+        send(first, 500)
+        val other = file(line)
+        File(store.fileOf(other).parentFile, "$other.cut.new/in").mkdirs()
+        assertFalse(store.erase(first))
+        assertFalse(store.fileOf(first).exists() || File(store.fileOf(first).parentFile, "$first.cut").exists())
+    }
+
+    @Test
+    fun `erasing one takes what was half written of it, and erasing all leaves nothing at all`() {
+        val id = file(line)
+        send(id, 500)
+        val other = file(line)
+        val dir = store.fileOf(id).parentFile!!
+        File(dir, "$id.cut.new").writeText(store.cuts.of(id).first().line())
+        assertTrue(store.erase(id))
+        assertEquals(listOf("$other.cut"), keptPlaces())
+        listOf("$other.cut.new", "$other.trip.new", "$other.note.new", "7.cut").forEach { File(dir, it).writeText("left") }
+        assertTrue(store.eraseAll())
+        assertEquals(emptyList<String>(), dir.list()!!.filter { name -> listOf(".cut", ".trip", ".note").any { it in name } })
+    }
+
     @Test
     fun `the small square that is kept of a place hides all that the place itself would, with every distance and anywhere on Earth`() {
         for ((lat, lon) in listOf(0.0 to 0.0, 10.0 to 20.0, -33.4 to -70.6, 60.2 to 24.9, -16.5 to 179.99999, 52.0 to -179.99999, 78.2 to 15.6)) for (i in 0 until 50) {

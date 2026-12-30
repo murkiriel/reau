@@ -287,7 +287,7 @@
     <string name="about_data_sensors_title">Sensor ponsel</string>
     <string name="about_data_sensors">Mode kunci membaca jarak dekat dan cahaya hanya di ponsel; tidak ada yang keluar, dan log menyimpan nama, produsen, jenis, dan pembacaan tiap sensor (dekat/jauh, cahaya), tidak pernah posisi atau hal yang mengidentifikasi Anda.</string>
     <string name="about_data_kept_title">Yang diingat REau tentang dasbor</string>
-    <string name="about_data_kept">Nama dan kata sandi Wi-Fi dasbor serta yang dilaporkannya, dienkripsi dengan kunci yang disimpan Android, ditambah posisi yang dibulatkan dan cuaca terakhir, jika ada, di folder aplikasi.</string>
+    <string name="about_data_kept">Nama dan kata sandi Wi-Fi dasbor serta yang dilaporkannya, terenkripsi; posisi yang dibulatkan, cuaca terakhir, dan perjalanan Anda, jika direkam, tidak terenkripsi; semuanya di folder aplikasi.</string>
     <string name="about_data_control_title">Yang Anda kendalikan</string>
     <string name="about_data_control">Matikan log serta hapus log dan rekaman di Setelan → Debug, dan matikan kartu musik dan penelepon di Setelan → Di dasbor.</string>
     <string name="about_data_reach_title">Yang di luar jangkauan REau</string>
@@ -301,7 +301,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Pustaka dan font</string>
     <string name="permissions_ask_all_note">Meminta sekaligus izin yang diminta Android; baterai punya tombol sendiri di barisnya. Jika Android tidak menampilkan permintaan (Anda pernah menolak), gunakan \"Buka izin REau di Android\".</string>
-    <string name="use_location">Aktif secara default, tetapi baru berfungsi setelah izin lokasi Android diberikan. REau membaca posisi terakhir yang dimiliki Android saat Anda membukanya dan, dengan cuaca aktif, meminta posisi terkini sebelum memperbaruinya (sekitar setiap 10 menit saat memproyeksikan), untuk tema matahari, wallpaper bawaan, dan cuaca; dibulatkan ke sekitar 11 km, posisi hanya keluar dari ponsel untuk layanan cuaca, tidak pernah masuk ke log, dan dilupakan saat ini dimatikan. Izin itu juga memungkinkan REau melihat jaringan Wi-Fi untuk menemukan dasbor, tanpa membaca posisi Anda; Android mungkin menampilkan ikon lokasi.</string>
+    <string name="use_location">Aktif secara default, untuk tema matahari, wallpaper, dan cuaca, tetapi hanya berfungsi dengan izin lokasi Android. Posisi Anda dibulatkan ke sekitar 11 km, hanya keluar dari ponsel untuk layanan cuaca, tidak pernah masuk ke log, dan dilupakan saat ini dimatikan. Jika \"Rekam perjalanan\" aktif (secara default mati), REau juga menyimpan jalur persis Anda, hanya di ponsel ini.</string>
     <string name="log_keep_days">Menghapus otomatis log dan rekaman yang lebih lama dari waktu yang dipilih (berlaku langsung saat Anda memilih, dan lagi saat membuka aplikasi dan setiap file baru). Di atas %1$d MB, log tertua dihapus lebih dulu apa pun pilihan Anda; rekaman punya batas sendiri, %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="other">%1$d hari</item>
@@ -1004,7 +1004,7 @@
     <string name="trips_switch">Rekam perjalanan</string>
     <string name="trips_switch_sub">Jalur, waktu, dan kecepatan, hanya di ponsel ini</string>
     <string name="trips_switch_sub_off">Mati: tidak ada yang baru direkam. Yang sudah tersimpan tetap di sini</string>
-    <string name="trips_switch_info">Setelah dasbor atau Pod terhubung, REau menyimpan jalur yang Anda lalui, waktunya, dan kecepatannya lewat GPS ponsel, yang bisa memakai lebih banyak baterai. Jika koneksi terputus, REau merekam sampai motor berhenti lebih dari 5 menit; saat Pod menampilkan jam (tanpa rute), selama REau aktif, walaupun Anda pergi dengan kendaraan lain. Semuanya tetap di ponsel ini sampai Anda menghapus perjalanan, mencopot REau, atau mengganti ponsel, dan hanya keluar jika Anda membagikan atau menyimpan perjalanan: tidak ada yang masuk ke internet, ke log, atau ke cadangan Android.</string>
+    <string name="trips_switch_info">Saat dasbor atau Pod terhubung, REau menyimpan jalur Anda sejak berangkat, dengan waktu, kecepatan, dan ketinggian, lewat GPS ponsel, yang bisa memakai lebih banyak baterai. Jika koneksi terputus, REau merekam sampai motor berhenti lebih dari 5 menit; saat Pod menampilkan jam (tanpa rute), selama REau aktif, walaupun Anda pergi dengan kendaraan lain. Semuanya tetap di ponsel ini sampai Anda menghapus perjalanan, mencopot REau, atau mengganti ponsel, dan hanya keluar jika Anda membagikan atau menyimpan perjalanan: tidak ada yang masuk ke internet, ke log, atau ke cadangan Android.</string>
     <string name="trips_state_off">Mulai saat Anda mengaktifkan REau dan motor bergerak</string>
     <string name="trips_state_waiting">Menunggu dasbor terhubung</string>
     <string name="trips_state_waiting_pod">Menunggu Pod terhubung</string>
@@ -1080,10 +1080,10 @@
     <string name="trip_share_later">Tersedia setelah perjalanan ini selesai atau REau dinonaktifkan</string>
     <string name="trip_share_warning">Jalur bisa menunjukkan tempat tinggal atau tempat kerja Anda, dan perhentian di tengah jalan tetap ada di dalamnya. Periksa sebelum mengirim</string>
     <string name="trip_hide">Sembunyikan awal dan akhir</string>
-    <string name="trip_share_long_stop">There is a stop of 10 min or more in what you are sending, and anyone can see where it was. Check before you send it</string>
-    <string name="trip_hide_kept">%1$s of %2$s go: everything that passes near the start or the end stays out, in the middle too</string>
+    <string name="trip_share_long_stop">Ada perhentian 10 menit atau lebih di dalam yang akan Anda kirim, dan tempatnya bisa terlihat. Periksa sebelum mengirim</string>
+    <string name="trip_hide_kept">%1$s dari %2$s ikut terkirim: semua yang lewat di dekat awal atau akhir tidak ikut, juga di tengah jalan</string>
     <string name="trip_hide_none">Jangan sembunyikan</string>
-    <string name="trip_hide_info">Semua yang berada dalam jarak ini dari awal dan akhir perjalanan tidak masuk ke gambar, video, dan file: jalur, waktu, dan bagiannya dalam angka. Ini juga berlaku saat Anda melewati tempat itu di tengah perjalanan. Potongannya sedikit lebih besar dan tidak berpusat di tempat persisnya, supaya tempat itu tidak ketahuan.</string>
+    <string name="trip_hide_info">Semua yang berada dalam jarak ini dari awal atau akhir tidak masuk ke gambar, video, dan file, setiap kali Anda lewat di sana. REau menyembunyikan lebih dari itu, kadang lebih dari dua kali lipat, supaya potongannya tidak menunjukkan tempat persisnya. Di tempat yang rumahnya sedikit, pilih jarak yang lebih jauh; mengirim lagi dengan jarak yang lebih pendek memperlihatkan lebih banyak jalur.</string>
     <string name="trip_hide_nothing">Dengan jarak ini tidak ada yang tersisa untuk dibagikan. Pilih jarak yang lebih pendek</string>
     <string name="trips_hide_all">Yang dekat dengan awal atau akhir salah satunya tidak masuk ke semuanya</string>
     <plurals name="trips_left_out">
@@ -1097,6 +1097,9 @@
     <string name="trip_video_sub">Video singkat jalur yang ditempuh, tanpa suara, datar atau 3D seperti di halaman perjalanan</string>
     <string name="trip_video_making">Membuat video: %1$d%%</string>
     <string name="trip_video_failed">Ponsel ini tidak dapat membuat video. Gambar dan file GPX tetap berfungsi</string>
+    <string name="trip_video_moving">Kamera bergerak</string>
+    <string name="trip_video_full_sub">1080×1920. Pembuatannya lebih lama dan filenya lebih besar</string>
+    <string name="trip_video_smaller">Ponsel ini tidak bisa membuatnya sebesar itu: videonya %1$s</string>
     <string name="trip_gpx">File GPX</string>
     <string name="trip_gpx_sub">Jalur dengan waktu setiap titik, yang juga mengungkap kecepatan. Untuk peta dan aplikasi lain</string>
     <string name="trip_saved">Tersimpan</string>

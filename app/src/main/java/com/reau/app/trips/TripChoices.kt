@@ -26,11 +26,23 @@ internal class TripChoices(private val dir: File) {
     /** Whether the paths are seen in three dimensions: they are flat until it is chosen. */
     var solid: Boolean
         get() = File(dir, SOLID).isFile
-        set(value) {
-            val file = File(dir, SOLID)
-            // With no room for it, or no folder, the next page opens as the first one did.
-            if (value) runCatching { file.createNewFile() } else file.vanish()
-        }
+        set(value) = keep(SOLID, value)
+
+    /** Whether the video in three dimensions goes around the path, as it does until it is turned off; still, it is seen as the page was left. */
+    var moving: Boolean
+        get() = !File(dir, STILL).isFile
+        set(value) = keep(STILL, !value)
+
+    /** Whether the video is made in Full HD: it is not until it is chosen. */
+    var fullHd: Boolean
+        get() = File(dir, FULL).isFile
+        set(value) = keep(FULL, value)
+
+    /** A choice is a file that is there or not: with no room for it, or no folder, the next page opens as the first one did. */
+    private fun keep(name: String, on: Boolean) {
+        val file = File(dir, name)
+        if (on) runCatching { file.createNewFile() } else file.vanish()
+    }
 
     /**
      * The trip that the rider chose to see on the main screen, one alone; null when none is. Its number is all that is kept: the name and the numbers are read from the trip itself.
@@ -59,5 +71,7 @@ internal class TripChoices(private val dir: File) {
     private companion object {
         const val SOLID = "solid.view"
         const val HOME = "home.pick"
+        const val STILL = "still.view"
+        const val FULL = "full.video"
     }
 }

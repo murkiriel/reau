@@ -10,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,11 +26,11 @@ class TripVideoOnDeviceTest {
             canvas.drawRect(0f, 0f, MARK, MARK, mark)
         }
         try {
-            // Standing in the file and on its side; while REau is on, by the encoders that the projection does not need, and then by any.
+            // Standing in the file and on its side; with REau on, more slowly by the same encoders, and with it off.
             for ((turned, projecting) in listOf(false, true).flatMap { turned -> listOf(true, false).map { turned to it } }) {
                 val cameras = TripEncoder.cameras(draw) { it.turned == turned }
                 assertTrue("an encoder takes a size, turned $turned", cameras.isNotEmpty())
-                assertTrue(TripVideoMaker(cameras, { projecting }, FRAMES).make(file, {}, {}))
+                assertNotNull(TripVideoMaker(cameras, { projecting }, FRAMES).make(file, {}, {}))
                 seenStanding(file, turned)
                 val extractor = MediaExtractor()
                 try {
@@ -54,6 +55,34 @@ class TripVideoOnDeviceTest {
                 } finally {
                     extractor.release()
                 }
+            }
+        } finally {
+            file.delete()
+        }
+    }
+
+    /** Full HD where the phone takes it, its picture standing as the others'; a phone that does not makes a smaller one, and the test only says which. */
+    @Test
+    fun aShortVideoIsWrittenInFullHd() {
+        val file = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "trip_video_test_full.mp4")
+        val mark = Paint().apply { color = Color.YELLOW }
+        val draw = { canvas: Canvas, _: Int ->
+            canvas.drawColor(Color.BLACK)
+            canvas.drawRect(0f, 0f, MARK, MARK, mark)
+        }
+        try {
+            val by = TripVideoMaker(TripEncoder.cameras(draw, fullHd = true), { false }, FRAMES).make(file, {}, {})
+            assertNotNull(by)
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(file.path)
+                val frame = checkNotNull(retriever.getFrameAtTime(0))
+                // 1088 where the chip takes only whole blocks.
+                val wide = checkNotNull(by).wide
+                assertTrue("${frame.width} by ${frame.height} of $wide", (frame.width == wide || frame.width == wide + 8) && frame.height == wide * 16 / 9)
+                assertEquals("this phone made it smaller", TripEncoder.FULL_WIDE, wide)
+            } finally {
+                retriever.release()
             }
         } finally {
             file.delete()

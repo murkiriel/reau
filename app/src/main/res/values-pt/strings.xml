@@ -1132,6 +1132,9 @@
     <string name="trip_video_sub">Um vídeo curto do caminho sendo percorrido, sem som, plano ou em 3D como na página do trajeto</string>
     <string name="trip_video_making">Fazendo o vídeo: %1$d%%</string>
     <string name="trip_video_failed">Este celular não conseguiu fazer o vídeo. A imagem e o arquivo GPX continuam funcionando</string>
+    <string name="trip_video_moving">Câmera em movimento</string>
+    <string name="trip_video_full_sub">1080×1920. Demora mais para fazer e o arquivo fica maior</string>
+    <string name="trip_video_smaller">Este celular não conseguiu fazer nesse tamanho: o vídeo saiu em %1$s</string>
     <string name="trip_gpx">Arquivo GPX</string>
     <string name="trip_gpx_sub">O caminho com o horário de cada ponto, que também revela a velocidade. Para mapas e outros apps</string>
     <string name="trip_saved">Salvo</string>

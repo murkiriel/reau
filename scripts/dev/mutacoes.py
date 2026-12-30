@@ -13165,7 +13165,7 @@ MUTATIONS += [
     ('leva060: a metade escrita fica ao apagar tudo', MAIN + "trips/TripCuts.kt",
      'files(whole = false).map', 'files().map', ['TripCutsTest']),
     ('leva060: apagar o trajeto deixa o corte', MAIN + "trips/TripCuts.kt",
-     'fun erase(id: Long): Boolean = fileOf(id).vanish()', 'fun erase(id: Long): Boolean = true', ['TripCutsTest']),
+     'val gone = listOf(fileOf(id), File(dir, "$id$EXTENSION.new")).map { it.vanish() }.all { it }', 'val gone = true', ['TripCutsTest']),
     ('leva060: os trajetos de um mesmo arquivo não dividem o quadrado', MAIN + "trips/TripCuts.kt",
      '.also { known += it }', '', ['TripCutsTest']),
     ('leva060: nada é guardado antes de o arquivo sair', MAIN + "trips/TripCuts.kt",
@@ -13210,6 +13210,30 @@ MUTATIONS += [
      'TripExport(store, meters, it).hasLongStop(trips)', 'TripExport(store, meters).hasLongStop(trips)', ['TripsScreenIsWiredTest']),
     ('leva060: a espera dos vários não é dita', MAIN + "ui/TripSharePage.kt",
      'ui.several != null && (ui.busy || ui.checking)', 'ui.several != null && ui.busy', ['TripsScreenIsWiredTest']),
+]
+
+# ---- the hidden areas of an erased trip
+MUTATIONS += [
+    ("trajetos apagar área: a área de quem foi apagado não passa a quem precisa", MAIN + "trips/TripCuts.kt",
+     'for (id in left) if (area.isOn(endsRead(id)))', 'for (id in left) if (area.isOn(emptyList()))', ["TripCutsTest"]),
+    ("trajetos apagar área: fica mesmo sem ninguém precisar", MAIN + "trips/TripCuts.kt",
+     'for (id in holders - staying.toSet())', 'for (id in emptyList<Long>())', ["TripCutsTest"]),
+    ("trajetos apagar área: quem passa por ela no meio do caminho a perde", MAIN + "trips/TripCuts.kt",
+     ' || way(id)?.let(area::isOn) != false', '', ["TripCutsTest"]),
+    ("trajetos apagar área: um trajeto que não se lê a perde", MAIN + "trips/TripCuts.kt",
+     'way(id)?.let(area::isOn) != false', 'way(id)?.let(area::isOn) == true', ["TripCutsTest"]),
+    ("trajetos apagar área: passa a quem não começa nem termina ali", MAIN + "trips/TripCuts.kt",
+     'if (area.isOn(endsRead(id))) now[id]', 'if (area.isOn(endsRead(id)) || true) now[id]', ["TripCutsTest"]),
+    ("trajetos apagar área: a passada esconde mais do que a emprestada", MAIN + "trips/TripCuts.kt",
+     'area.copy(side = TripCut.SMALLEST_SIDE, wide = false)', 'area.copy(wide = false)', ["TripCutsTest"]),
+    ("trajetos apagar área: o que não foi escrito passa por apagado", MAIN + "trips/TripCuts.kt",
+     '.map { (id, of) -> fileOf(id).keepCuts(of) }.all { it }', '.map { (id, of) -> fileOf(id).keepCuts(of) }.all { true }', ["TripCutsTest"]),
+    ("trajetos apagar área: o meio escrito do apagado fica", MAIN + "trips/TripCuts.kt",
+     'listOf(fileOf(id), File(dir, "$id$EXTENSION.new"))', 'listOf(fileOf(id))', ["TripCutsTest"]),
+    ("trajetos apagar área: sem nada para passar, o apagar não olha os outros", MAIN + "trips/TripStore.kt",
+     'return cuts.letGo(hidden, ids(), { endsIn(fileOf(it)) }, way) && gone', 'return gone', ["TripCutsTest"]),
+    ("trajetos apagar área: o fim do trajeto não é olhado", MAIN + "trips/TripStore.kt",
+     ', (records - 1 downTo 0).asSequence().mapNotNull(::point).firstOrNull())', ')', ["TripCutsTest"]),
 ]
 
 
@@ -22409,7 +22433,7 @@ MUTATIONS += [
     ("trajetos detalhe: o voltar sai dos trajetos", _TRI + "TripScreen.kt", "    BackHandler(onBack = onBack)\n", "", _TRJ),
     ("trajetos detalhe: a lista volta ao começo", _TRI + "TripsScreen.kt", "val list = rememberLazyListState()", "val list = androidx.compose.runtime.key(open) { rememberLazyListState() }", _TRJ),
     ('trajetos apagar: um que não sai segura os outros', _TR + "TripStore.kt",
-     '(ids().map(::erase) + notes.eraseAll() + cuts.eraseAll()).all { it }', 'ids().all(::erase) && notes.eraseAll() && cuts.eraseAll()', _TRT),
+     '(ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll()).all { it }', 'ids().all { fileOf(it).vanish() } && notes.eraseAll() && cuts.eraseAll()', _TRT),
     ("trajetos apagar: diz que apagou sem ter apagado", _TR + "TripRecorder.kt", "        return gone\n", "        return gone || true\n", _TRC),
     ("trajetos apagar: a página não espera o gravador", _TR + "TripThread.kt",
      "return runCatching { done.get(END_MS, TimeUnit.MILLISECONDS) }.getOrDefault(false)", "return true", _TCL),
@@ -22809,9 +22833,9 @@ MUTATIONS += [
 # Trajetos: o nome e a observação, que são palavras do piloto: ficam ao lado do trajeto, somem com ele e não saem em texto nenhum.
 _TRO = ["TripNotesTest"]
 MUTATIONS += [
-    ("trajetos nome: apagar o trajeto deixa o nome no celular", _TR + "TripStore.kt", "fileOf(id).vanish() && notes.erase(id)", "fileOf(id).vanish()", _TRO),
+    ("trajetos nome: apagar o trajeto deixa o nome no celular", _TR + "TripStore.kt", "listOf(notes.erase(id), cuts.erase(id))", "listOf(cuts.erase(id))", _TRO),
     ('trajetos nome: apagar tudo deixa o nome de um trajeto que já não existe', _TR + "TripStore.kt",
-     '(ids().map(::erase) + notes.eraseAll() + cuts.eraseAll())', '(ids().map(::erase) + cuts.eraseAll())', _TRO),
+     '(ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll())', '(ids().map { fileOf(it).vanish() } + cuts.eraseAll())', _TRO),
     ("trajetos nome: o nome que ficou sem trajeto não é retirado", _TR + "TripNotes.kt", "if (id == null || !isTrip(id)) file.delete()", "if (id == null) file.delete()", _TRO),
     ("trajetos nome: o trajeto apagado ganha nome", _TR + "TripNotes.kt", "if (!(ahead || isTrip(id)) || !note.fits) return false", "if (!note.fits) return false", _TRO),
     ("trajetos nome: a escrita que falha leva o nome de antes", _TR + "TripNotes.kt", "val new = File(parentFile, name + NEW)", "val new = this", _TRO),
@@ -23064,7 +23088,7 @@ MUTATIONS += [
     ("trajetos 3D: abre em 3D sem ninguém pedir", _TVU, "solid: Boolean = false, view", "solid: Boolean = true, view", _TRVR),
     ("trajetos 3D: a escolha não é guardada", _TVU, "        solid = three\n        keep(three)\n", "        solid = three\n", _TRVR),
     ("trajetos 3D: o que foi guardado desfaz o toque", _TVU, "if (!chosen) solid = three", "solid = three", _TRVR),
-    ("trajetos 3D: a escolha não vai para o arquivo", _TR + "TripChoices.kt", "if (value) runCatching { file.createNewFile() } else file.vanish()", "if (!value) file.vanish()", _TRVR),
+    ("trajetos 3D: a escolha não vai para o arquivo", _TR + "TripChoices.kt", "if (on) runCatching { file.createNewFile() } else file.vanish()", "if (!on) file.vanish()", _TRVR),
     ("trajetos 3D: o replay calcula a cena toda a cada quadro", _TSD, "if (now == null || seen != viewer.view) {", "if (now == null || seen != viewer.view || true) {", _TRJ),
     ("trajetos 3D: no tema claro a linha vira um colar de contas", _TSD, "if (ahead) end() else StrokeCap.Butt", "end()", _TRJ),
     ("trajetos 3D: o dedo refaz a cena toda", _TSD, "var seen: TripView? = null", "var seen: TripView? = viewer.view", _TRJ),
@@ -23129,8 +23153,8 @@ MUTATIONS += [
     ("trajetos vídeo: o chip que só deita fica sem vídeo", _TR + "TripSizes.kt", "TripSize(1_280, 720, turned = true, most = 4_000_000),", "", ["TripSizesTest"]),
     ("trajetos vídeo: o codificador de software fica sem vídeo", _TR + "TripSizes.kt", "TripSize(432, 768, turned = false, most = 2_000_000), TripSize(768, 432, turned = true, most = 2_000_000),", "", ["TripSizesTest"]),
     ("trajetos vídeo: software antes do chip", _TR + "TripSizes.kt", "sortedByDescending { it.hardware }", "sortedBy { it.hardware }", ["TripSizesTest"]),
-    ("trajetos vídeo: todos os tamanhos do chip antes do software de pé", _TR + "TripSizes.kt", "return TRIP_SIZES.flatMap { size ->\n        chipFirst.filter", "return TRIP_SIZES.asReversed().flatMap { size ->\n        chipFirst.filter", ["TripSizesTest"]),
-    ("trajetos vídeo: o quadro deitado é desenhado de pé", _TR + "TripSizes.kt", "if (turned) high.toFloat() else 0f, -hint.toFloat()", "0f, 0f", ["TripSizesTest"]),
+    ("trajetos vídeo: todos os tamanhos do chip antes do software de pé", _TR + "TripSizes.kt", "else TRIP_SIZES).flatMap { size ->\n        chipFirst.filter", "else TRIP_SIZES).asReversed().flatMap { size ->\n        chipFirst.filter", ["TripSizesTest"]),
+    ("trajetos vídeo: o quadro deitado é desenhado de pé", _TR + "TripSizes.kt", "TripStand(if (turned) 0f else margin.toFloat(), if (turned) (high - margin).toFloat() else 0f, -hint.toFloat(),", "TripStand(0f, 0f, 0f,", ["TripSizesTest"]),
     ("trajetos vídeo: o deitado sai de cabeça para baixo", _TR + "TripSizes.kt", "val hint: Int get() = if (turned) QUARTER else 0", "val hint: Int get() = if (turned) QUARTER * 3 else 0", ["TripSizesTest"]),
     ("trajetos vídeo: o arquivo não diz para girar", _TR + "TripEncoder.kt", "muxer.setOrientationHint(pick.size.hint)\n", "\n", ["TripSizesTest"]),
     ("trajetos vídeo: o quadro não é posto em pé", _TR + "TripEncoder.kt", "stand(canvas)\n                draw(canvas, frame)", "draw(canvas, frame)", ["TripSizesTest"]),
@@ -23144,9 +23168,7 @@ MUTATIONS += [
     ("trajetos vídeo: o que não abriu conta como tentativa", _TVM, "TripTry.LATE else TripTry.NEXT", "TripTry.LATE else TripTry.LATE", _TVT),
     ("trajetos vídeo: a taxa passa do que o codificador aceita", _TR + "TripSizes.kt", "size.most.coerceIn(it.bitrates)", "size.most", ["TripSizesTest"]),
     ("trajetos vídeo: o tamanho que ele não aceita é pedido", _TR + "TripSizes.kt", "chipFirst.filter { it.takes(size.wide, size.high) }", "chipFirst", ["TripSizesTest"]),
-    ("trajetos vídeo: o deitado diz a largura errada", _TR + "TripSizes.kt", "val upright: Int get() = if (turned) high else wide", "val upright: Int get() = wide", ["TripSizesTest"]),
-    ("trajetos vídeo: o codificador da projeção é aberto com o REau ligado", _TVM, "            if (camera.hardware && projecting()) continue\n", "", _TVT),
-    ("trajetos vídeo: o REau ligado no meio não toma o codificador de volta", _TVM, "            if (hardware && projecting()) return false\n", "", _TVT),
+    ("trajetos vídeo: o deitado diz a largura errada", _TR + "TripSizes.kt", "(if (turned) high else wide) - 2 * margin", "wide - 2 * margin", ["TripSizesTest"]),
     ("trajetos vídeo: cancelar tenta o próximo codificador", _TVM, "if (e === stopped) throw e", "if (e !== stopped) Unit", _TVT),
     ("trajetos vídeo: o codificador que falha deixa a metade", _TVM, "            file.delete()\n            if (e", "            if (e", _TVT),
     ("trajetos vídeo: a metade deixada por um REau fechado fica uma hora", _TR + "TripPost.kt", "..<KEEP_MS || isLeft(it) }", "..<KEEP_MS }", _TVT),
@@ -23198,7 +23220,7 @@ MUTATIONS += [
     ("trajetos vídeo: a câmera do 3D sai e para de repente", _TFS, "val soft = gone * gone * (3 - 2 * gone)", "val soft = gone", _TVF),
     ("trajetos vídeo: girando, o caminho sai do quadro", _TFS, "orbit.places().minOf {", "orbit.places().take(1).minOf {", _TVF),
     ("trajetos vídeo: a hora que passa enquanto pergunta vira falha", _TVM, ".coerceIn(1, SLICE_MS)", ".coerceAtMost(SLICE_MS)", _TVT),
-    ("trajetos vídeo: faz os quadros o mais depressa que pode", _TVM, "            tempo.await(projecting(), wanted)\n", "", _TVT),
+    ("trajetos vídeo: faz os quadros o mais depressa que pode", _TVM, "            tempo.await(projecting(), large, wanted)\n", "", _TVT),
     ("trajetos vídeo: com o REau ligado vai no mesmo passo", _TVM, "const val FPS_PROJECTING = 15", "const val FPS_PROJECTING = 30", _TVT),
     ("trajetos vídeo: a espera não se deixa cancelar", _TVM, "            wanted()\n            sleep(", "            sleep(", _TVT),
     ("trajetos vídeo: a thread não volta à prioridade", _TVM, "                restore()\n", "                Unit\n", _TVT),
@@ -23234,6 +23256,49 @@ MUTATIONS += [
     ("trajetos juntar: a pergunta sai sem o aviso", MAIN + "ui/TripEditing.kt", "\\n\\n${stringResource(R.string.trip_join_home)}", "", _TJW),
     ("trajetos juntar: o ponto do meio some do que se compartilha", MAIN + "trips/TripHiding.kt",
      "return points.filter(sum::add).let { listOfNotNull(it.firstOrNull(), it.lastOrNull()) }", "return points.filter(sum::add).let { listOfNotNull(it.firstOrNull(), it.lastOrNull(), it.getOrNull(it.size / 2)) }", _TJW),
+]
+
+# Vídeo dos trajetos (29/12/2026): REau ligado só faz mais devagar, Full HD, câmera parada e o codificador preso.
+_TSZ = ["TripSizesTest"]
+_TCH = ["TripChoicesTest"]
+_TFT = ["TripFilmTest"]
+_V6V = _TR + "TripVideo.kt"
+_V6S = _TR + "TripSizes.kt"
+_V6E = _TR + "TripEncoder.kt"
+_V6C = _TR + "TripChoices.kt"
+_V6P = _TRI + "TripShareScreen.kt"
+MUTATIONS += [
+    ("video060: REau ligado diminui o vídeo", _V6V, "if (large && lateLarge == MOST_LATE_LARGE) continue", "if (large && (projecting() || lateLarge == MOST_LATE_LARGE)) continue", _TVT),
+    ("video060: Full HD projetando no ritmo do 720", _V6V, "large -> FPS_PROJECTING_LARGE", "large -> FPS_PROJECTING", _TVT),
+    ("video060: Full HD devagar também sem o REau", _V6V, "!projecting -> FPS_ALONE", "!projecting && !large -> FPS_ALONE", _TVT),
+    ("video060: as falhas do Full HD gastam as tentativas do 720", _V6V, "if (large) lateLarge++ else late++", "late++\n                if (large) lateLarge++", _TVT),
+    ("video060: Full HD tenta três vezes", _V6V, "const val MOST_LATE_LARGE = 2", "const val MOST_LATE_LARGE = 3", _TVT),
+    ("video060: diz que fez sem ter feito", _V6V, "return by.takeIf { end == TripTry.MADE }", "return by", _TVT),
+    ("video060: a espera do codificador não recomeça quando ele entrega", _V6V, "                since = nanos()\n                dry = 0\n", "                dry = 0\n", _TVT),
+    ("video060: o codificador que guarda mais de seis falha", _V6V, "                room = left\n", "                check(false)\n", _TVT),
+    ("video060: as esperas vazias se somam pelo vídeo todo", _V6V, "        if (left <= room) dry = 0\n", "", _TVT),
+    ("video060: o codificador preso espera um minuto", _V6V, "const val MOST_DRY = 5", "const val MOST_DRY = 30", _TVT),
+    ("video060: o codificador preso nunca é largado", _V6V, "check(++dry < MOST_DRY)", "++dry", _TVT),
+    ("video060: codificador preso não deixa cancelar", _V6V, "            wanted()\n            drain()\n", "            drain()\n", _TVT),
+    ("video060: o quadro é travado sem esvaziar antes", _V6E, "            backlog.catchUp(wanted)\n", "", _TVT),
+    ("video060: Full HD escolhido não chega ao codificador", _V6E, "tripPicks(codecs, fullHd).filter", "tripPicks(codecs).filter", _TSZ),
+    ("video060: Full HD não entra na lista", _V6S, "(if (fullHd) TRIP_SIZES_FULL + TRIP_SIZES else TRIP_SIZES)", "TRIP_SIZES", _TSZ),
+    ("video060: o desenho ocupa as margens do 1088", _V6S, "(if (turned) high else wide) - 2 * margin", "(if (turned) high else wide)", _TSZ),
+    ("video060: a margem de pé não é deixada", _V6S, "if (turned) 0f else margin.toFloat()", "0f", _TSZ),
+    ("video060: a margem deitada não é deixada", _V6S, "(high - margin).toFloat()", "high.toFloat()", _TSZ),
+    ("video060: o codificador ignora a margem", _V6E, "canvas.translate(stand.across, stand.down)", "canvas.translate(0f, stand.down)", _TSZ),
+    ("video060: Full HD com a taxa do 720", _V6S, "TripSize(1_920, 1_080, turned = true, most = 9_000_000)", "TripSize(1_920, 1_080, turned = true, most = 4_000_000)", _TSZ),
+    ("video060: a câmera vem parada", _V6C, "get() = !File(dir, STILL).isFile", "get() = File(dir, STILL).isFile", _TCH),
+    ("video060: a câmera parada não é lembrada", _V6C, "set(value) = keep(STILL, !value)", "set(value) = keep(STILL, value)", _TCH),
+    ("video060: Full HD vem ligado", _V6C, "get() = File(dir, FULL).isFile", "get() = !File(dir, FULL).isFile", _TCH),
+    ("video060: a câmera parada gira", _TRI + "TripFilmSolid.kt", "private val sweep = if (moving) SWEEP else 0f", "private val sweep = SWEEP", _TFT),
+    ("video060: a escolha da câmera não chega ao desenho", _TRI + "TripFilm.kt", "solid.taller.takeIf { it > 1 }?.let(taller), wish.moving)", "solid.taller.takeIf { it > 1 }?.let(taller))", _TFT),
+    ("video060: o vídeo menor não é dito pelo desenho", _TRI + "TripFilm.kt", "camera.wide.takeIf { it < wished }", "null", _TRJ),
+    ("video060: o aviso do vídeo menor não aparece", _TRI + "TripSharePage.kt", "ui.smaller?.let { size ->", "ui.smaller?.takeIf { false }?.let { size ->", _TRJ),
+    ("video060: a chave da câmera aparece no vídeo 2D", _V6P, "moving.takeIf { solid && seen?.rises == true }", "moving", _TRJ),
+    ("video060: a chave Full HD não é guardada", _V6P, "        store.choices.fullHd = on\n", "", _TRJ),
+    ("video060: o vídeo sai sem as duas escolhas", _V6P, "TripFilmWish(store.choices.solid, view(), moving, fullHd)", "TripFilmWish(store.choices.solid, view())", _TRJ),
+    ("video060: mudar a câmera não larga o vídeo pronto", _V6P, "giveUp()\n        store.choices.moving = on", "store.choices.moving = on", _TRJ),
 ]
 
 if __name__ == "__main__":
