@@ -23483,7 +23483,7 @@ MUTATIONS += [
     ('wifi060: primeira ligação travada: desiste com o piloto diante da janela', MAIN + "service/DashLinkUp.kt",
      'while (outcome == null && joining.worthWaiting())', 'while (false)', _W060L),
     ('wifi060: primeira ligação travada: o pedido que falha não vigia a pausa', MAIN + "service/DashLinkUp.kt",
-     '        if (leftToTheRider && outcome?.status == WifiConnStatus.ERROR) watchPause(wanted, isPrefix)\n', '', ['WifiDashLinkUpPauseWatchTest']),
+     '            firstJoinListener?.invoke(false)\n            watchPause(wanted, isPrefix)\n', '            firstJoinListener?.invoke(false)\n', ['WifiDashLinkUpPauseWatchTest']),
     ('wifi060: primeira ligação travada: a religação que falha também vigia a pausa', MAIN + "service/DashLinkUp.kt",
      'if (leftToTheRider && outcome?.status == WifiConnStatus.ERROR)', 'if (outcome?.status == WifiConnStatus.ERROR)', ['WifiDashLinkUpPauseWatchTest']),
     ('wifi060: primeira ligação travada: cada volta da projeção pede do zero', MAIN + "dash/DashWifiManager.kt",
@@ -24251,6 +24251,10 @@ MUTATIONS += [
      '(windowWaits() || (heldAtFirst && !everConnected && joinsBegun() == 0L && windowOpened()))', 'windowWaits()', _W060B),
     ('wifi060: primeira aprovação travada: o aviso fica depois do toque', MAIN + "dash/DashWifiManager.kt",
      '!everConnected && joinsBegun() == 0L && windowOpened()', '!everConnected && windowOpened()', _W060B),
+    ('wifi060: primeira aprovação travada: quem cancela espera o Android Auto até o limite', MAIN + "service/DashLinkUp.kt",
+     '            firstJoinListener?.invoke(false)\n            watchPause(', '            watchPause(', ['WifiDashLinkUpFirstJoinTest']),
+    ('wifi060: primeira aprovação travada: com o painel desligado o Android Auto não espera a janela', MAIN + "service/DashLinkUp.kt",
+     'windowLater = !outcome.dashVisible', 'windowLater = false', ['WifiDashLinkUpFirstJoinTest']),
 ]
 
 

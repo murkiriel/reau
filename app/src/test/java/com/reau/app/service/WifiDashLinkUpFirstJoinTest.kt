@@ -532,13 +532,14 @@ class WifiDashLinkUpFirstJoinTest {
 
     // ── the link and the machine together: Android Auto waits for a window that only comes later ([AndroidAutoHold]) ─
 
-    /** The projection switched on with this link, fed the way [LiveSides] feeds the machine. */
-    private inner class Ride(private val pairing: Pairing, var radio: Boolean = true) {
+    /** The projection switched on with this link, fed the way [LiveSides] feeds the machine. [underWay]: the Wi-Fi manager goes on by itself with what it was asked for, so the next tries join that. */
+    private inner class Ride(private val pairing: Pairing, var radio: Boolean = true, underWay: Boolean = false) {
         var state = Projection()
         val effects = mutableListOf<ProjectionEffect>()
         private val up = WifiDashLinkUp(scope, wifi, { null }, { ssid, _, prefix -> connects += ssid to prefix }, {}, pairing, { radio })
 
         init {
+            up.joining = WifiDashLinkUp.Joining(underWay = { underWay })
             up.onWifiRadio { say(ProjectionEvent.WifiRadio(it)) }
             up.onFirstJoin { say(ProjectionEvent.DashFirstJoin(it, later = up.windowLater)) }
             say(ProjectionEvent.Start)
@@ -555,14 +556,15 @@ class WifiDashLinkUpFirstJoinTest {
 
         private fun start() = up.start({ _, _ -> }, { say(ProjectionEvent.DashChanged(WifiDashLinkUp.linkAfterFailure(it))) })
 
-        fun retry() {
-            wifi.value = WifiState()
+        /** The next try, with the Wi-Fi manager as it is by [then]: with nothing asked for, if nothing is said. */
+        fun retry(then: WifiState = WifiState()) {
+            wifi.value = then
             say(ProjectionEvent.DashRetryDue)
             start()
         }
 
-        fun refuse() {
-            wifi.value = WifiState(WifiConnStatus.ERROR, ssid = pairing.ssid, error = "cancelled")
+        fun refuse(dashVisible: Boolean = false) {
+            wifi.value = WifiState(WifiConnStatus.ERROR, ssid = pairing.ssid, error = "cancelled", dashVisible = dashVisible)
         }
 
         val androidAutoStarts get() = effects.count { it == ProjectionEffect.StartAndroidAuto }
@@ -599,19 +601,37 @@ class WifiDashLinkUpFirstJoinTest {
         heldUntilTheWindow(ride) { ride.radio = true }
     }
 
-    @Test
-    fun `a first approval that waits for the phone to be unlocked holds Android Auto until its window has been answered`() {
-        val ride = Ride(Pairing(joinedSsid = ""))
+    /** A first approval that was left behind the lock and then asked for, with the projection's next try waiting for its answer. */
+    private fun askedAsThePhoneWasUnlocked(): Ride {
+        val ride = Ride(Pairing(joinedSsid = ""), underWay = true)
         assertEquals(true, ride.state.dashFirstJoin)
-        wifi.value = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_AB12_345678", untilUnlocked = true)
+        val held = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_AB12_345678", untilUnlocked = true)
+        wifi.value = held
         assertEquals("the try is over, the window is still to come", 0, ride.androidAutoStarts)
         assertEquals(true, ride.state.aaHeld)
         assertEquals("nobody is told to look for it yet", false, ride.state.dashFirstJoin)
 
-        ride.retry()
-        ride.refuse()
+        ride.retry(then = held)
+        wifi.value = held.copy(untilUnlocked = false)
+        assertEquals("the same request, not another", 1, connects.size)
+        assertEquals("its window is up", 0, ride.androidAutoStarts)
+        return ride
+    }
+
+    @Test
+    fun `a first approval that waits for the phone to be unlocked holds Android Auto until its window has been answered`() {
+        val ride = askedAsThePhoneWasUnlocked()
+        ride.refuse(dashVisible = true)
         assertEquals(1, ride.androidAutoStarts)
         assertEquals(1, ride.limits.size)
+    }
+
+    @Test
+    fun `a first approval that waited for the phone to be unlocked goes on holding Android Auto if the dash is gone by then`() {
+        val ride = askedAsThePhoneWasUnlocked()
+        ride.refuse(dashVisible = false)
+        assertEquals("the window comes with the dash", 0, ride.androidAutoStarts)
+        assertEquals(true, ride.state.aaHeld)
     }
 
     @Test

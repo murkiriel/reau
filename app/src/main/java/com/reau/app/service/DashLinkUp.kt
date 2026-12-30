@@ -390,8 +390,9 @@ internal class WifiDashLinkUp(
     }
 
     /**
-     * Waits for what the Wi-Fi manager does by itself, at most [Joining.waitMs] at a time and for as long as it is [Joining.worthWaiting]. The pause after the
-     * failure of a first connection that was left to the rider is watched as that of [ask]'s own request.
+     * Waits for what the Wi-Fi manager does by itself, at most [Joining.waitMs] at a time and for as long as it is [Joining.worthWaiting]. A first connection that
+     * was left to the rider fails as one of [ask]'s own: with the dash there its window has been answered, so nothing waits for it any more ([windowLater]), and the
+     * pause that follows is watched.
      */
     private suspend fun join(wanted: String, isPrefix: Boolean, onReady: (String, Network?) -> Unit, onFailed: (String) -> Unit) {
         var outcome: WifiState?
@@ -400,7 +401,11 @@ internal class WifiDashLinkUp(
                 wifiState.first { it.status == WifiConnStatus.CONNECTED || it.status == WifiConnStatus.ERROR }
             }
         } while (outcome == null && joining.worthWaiting())
-        if (leftToTheRider && outcome?.status == WifiConnStatus.ERROR) watchPause(wanted, isPrefix)
+        if (leftToTheRider && outcome?.status == WifiConnStatus.ERROR) {
+            windowLater = !outcome.dashVisible
+            firstJoinListener?.invoke(false)
+            watchPause(wanted, isPrefix)
+        }
         if (outcome == null) onFailed(RECONNECT_NOT_BACK_YET) else report(outcome, onReady, onFailed)
     }
 
