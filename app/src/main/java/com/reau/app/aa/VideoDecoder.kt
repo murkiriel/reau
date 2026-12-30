@@ -349,23 +349,17 @@ class VideoDecoder {
                 ) ?: error("No decoder available for $mimeType")
             this.currentCodecName = bestCodec
 
-            codec = MediaCodec.createByCodecName(bestCodec)
-            codecBufferInfo = MediaCodec.BufferInfo()
-
-            val format = MediaFormat.createVideoFormat(mimeType, width, height)
-            if (sps != null) format.setByteBuffer("csd-0", ByteBuffer.wrap(sps!!))
-            if (pps != null) format.setByteBuffer("csd-1", ByteBuffer.wrap(pps!!))
-            format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 2 * 1024 * 1024)
-            // Hands each picture out without holding frames back for reordering (the stream has none): the joystick's answer comes sooner.
+            // Low latency hands each picture out without holding frames back for reordering (the stream has none): the joystick's answer comes sooner.
             val lowLatency = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && startGuard.lowLatency
-            if (lowLatency) format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
-
-            check(mSurface!!.isValid) { "Surface not valid" }
-
-            AaLog.i("Configuring decoder: $bestCodec for ${width}x${height} (low latency: $lowLatency)")
-            codec?.configure(format, mSurface, null, 0)
-            try { codec?.setVideoScalingMode(MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT) } catch (_: Exception) {}
-            codec?.start()
+            try {
+                open(bestCodec, width, height, lowLatency)
+            } catch (e: Exception) {
+                // An old decoder refuses to configure with a key it does not know: without it at once, and the picture in hand is not lost.
+                if (!lowLatency || mSurface?.isValid != true) throw e
+                AaLog.w("The decoder did not start with low latency, once more without it: ${CodecErrors.describe(e, bestCodec)}")
+                runCatching { codec?.release() }
+                open(bestCodec, width, height, lowLatency = false)
+            }
             stallWatch.reset()
 
             running = true
@@ -384,6 +378,25 @@ class VideoDecoder {
             try { codec?.release() } catch (_: Exception) {}
             codec = null; running = false
         }
+    }
+
+    /** Creates [name], configures it on the surface with the stream's own SPS and PPS and starts it; what the codec throws goes to the caller. */
+    private fun open(name: String, width: Int, height: Int, lowLatency: Boolean) {
+        codec = MediaCodec.createByCodecName(name)
+        codecBufferInfo = MediaCodec.BufferInfo()
+
+        val format = MediaFormat.createVideoFormat("video/avc", width, height)
+        if (sps != null) format.setByteBuffer("csd-0", ByteBuffer.wrap(sps!!))
+        if (pps != null) format.setByteBuffer("csd-1", ByteBuffer.wrap(pps!!))
+        format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 2 * 1024 * 1024)
+        if (lowLatency) format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+
+        check(mSurface!!.isValid) { "Surface not valid" }
+
+        AaLog.i("Configuring decoder: $name for ${width}x$height (low latency: $lowLatency)")
+        codec?.configure(format, mSurface, null, 0)
+        try { codec?.setVideoScalingMode(MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT) } catch (_: Exception) {}
+        codec?.start()
     }
 
     private fun shouldAlwaysFlagConfig(): Boolean = alwaysFlagsConfig(currentCodecName)
