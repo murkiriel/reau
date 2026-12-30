@@ -236,6 +236,17 @@ class DashWindowIsWiredTest {
     }
 
     @Test
+    fun `a first connection's request that is left to the rider is asked anew for a dash at another address, but not over a tap`() {
+        wifi.between("private suspend fun leaveForTheRider(", "private fun askElsewhere").inOrder(
+            "while (stillRequesting(request)) {", "delay(DashWindow.NOTICE_AFTER_MS)",
+            "if (windowIsUp() && turn.outdated(askFacts(), byName = pendingPrefix)) return askElsewhere(request)",
+        )
+        wifi.between("private fun askElsewhere(request: Int): Unit = synchronized(requestLock) {", "\n    }").inOrder(
+            "if (stillRequesting(request) && windowIsUp()) {", "DashWindowLines.elsewhere(request)", "requestNetwork()",
+        )
+    }
+
+    @Test
     fun `a dash the phone joined by itself under Android's window is taken, however long the request may wait`() {
         wifi.between("private fun watchTheWindow(request: Int) {", "private fun joinedByItself").inOrder(
             "if (joinedByItself(joined)) {", "return@launch requestNetwork()", "windowUp.tell(waits)",

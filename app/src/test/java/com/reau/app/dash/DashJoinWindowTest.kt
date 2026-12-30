@@ -53,7 +53,7 @@ class DashJoinWindowTest {
 
     @Test
     fun `the manager reads the joins of this request, the phone's memory and the screen, and in doubt says no window`() {
-        val read = wifi.between("private fun windowMayBeUp(): Boolean {", "private fun leaveForTheRider(")
+        val read = wifi.between("private fun windowMayBeUp(): Boolean {", "private suspend fun leaveForTheRider(")
         assertTrue(read.contains("joinsHeard = runCatching { joinMemory?.joinsHeard == true }.getOrDefault(false)"))
         assertTrue(read.contains("joinsBegun = JoinTries.shared.totalStarted() - joinsAtRequest"))
         assertTrue(read.contains("screenOn = power?.isInteractive == true"))

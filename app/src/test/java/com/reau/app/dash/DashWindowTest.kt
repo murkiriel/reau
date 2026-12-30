@@ -369,14 +369,19 @@ class DashWindowTest {
     }
 
     @Test
-    fun `the request out is let go when the dash is at another address`() {
+    fun `the request out is let go when a scan since then has the dash at another address`() {
         val turn = turn()
         turn.goes(facts(true), byName = false)
-        assertFalse(turn.outdated(facts(true), byName = false))
-        assertFalse("no scan has the dash", turn.outdated(facts(null, address = null), byName = false))
-        assertTrue(turn.outdated(facts(true, address = OTHER), byName = false))
-        val both = facts(true).copy(seen = listOf(ap(), ap(OTHER, level = -20)))
-        assertFalse("both are there", turn.outdated(both, byName = false))
+        /** What a scan that comes a minute into the request shows. */
+        fun later(vararg addresses: String) =
+            facts(true).copy(seen = addresses.map { ApSeen(it, -50, nowUs + 59_000_000) }, nowUs = nowUs + 60_000_000)
+        assertFalse(turn.outdated(later(DASH), byName = false))
+        assertFalse("no scan has the dash", turn.outdated(later(), byName = false))
+        assertTrue(turn.outdated(later(OTHER), byName = false))
+        assertFalse("both are there", turn.outdated(later(DASH, OTHER), byName = false))
+        assertFalse("an old entry, and no scan since the request", turn.outdated(facts(true, address = OTHER), byName = false))
+        repeat(AccessPointPin.MAX_MISSES - 1) { turn.goes(facts(true), byName = false) }
+        assertTrue("also when the next would go by the name alone", turn.outdated(later(OTHER), byName = false))
     }
 
     @Test
@@ -500,6 +505,7 @@ class DashWindowTest {
         assertTrue(DashWindowLines.held(WindowHold.LOCKED).endsWith("the screen is off or locked, and Android's window needs the rider"))
         assertTrue(DashWindowLines.joinedByItself(7).contains("joined the dash's Wi-Fi by itself and request #7"))
         assertTrue(DashWindowLines.askedAgain(7).startsWith("REau is back in front with request #7 not answered"))
+        assertTrue(DashWindowLines.elsewhere(7).startsWith("the dash is at another address than request #7 names"))
     }
 
     @Test

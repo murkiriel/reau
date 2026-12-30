@@ -838,9 +838,26 @@ class DashWifiManager(
         )
     }
 
-    private fun leaveForTheRider(waitedMs: Long, request: Int) = com.reau.app.data.RideDiagnostics.log(
-        "wifi", "no join begun $waitedMs ms into request #$request: Android's window may be up, leaving it to be answered",
-    )
+    /**
+     * From here on the request is the rider's to answer, for as long as [DashWindow.TAP_WAIT_MS]. It is put out again only for a dash that is at another
+     * address by now, which its window does not show, and only while nobody has tapped Connect. After a loss that is for the watch over it ([watchAfterLoss]).
+     */
+    private suspend fun leaveForTheRider(waitedMs: Long, request: Int) {
+        com.reau.app.data.RideDiagnostics.log(
+            "wifi", "no join begun $waitedMs ms into request #$request: Android's window may be up, leaving it to be answered",
+        )
+        while (stillRequesting(request)) {
+            delay(DashWindow.NOTICE_AFTER_MS)
+            if (windowIsUp() && turn.outdated(askFacts(), byName = pendingPrefix)) return askElsewhere(request)
+        }
+    }
+
+    private fun askElsewhere(request: Int): Unit = synchronized(requestLock) {
+        if (stillRequesting(request) && windowIsUp()) {
+            com.reau.app.data.RideDiagnostics.log("wifi", DashWindowLines.elsewhere(request))
+            requestNetwork()
+        }
+    }
 
     /** The request numbered [request] is the one out, the rider still wants the dash and the system has not answered it. */
     private fun stillRequesting(request: Int) = requests == request && wantConnected && _state.value.status == WifiConnStatus.REQUESTING

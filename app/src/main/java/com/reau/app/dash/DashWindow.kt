@@ -284,16 +284,18 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
     }
 
     /**
-     * Whether the request out is worth letting go under its window: the newest scan that has the dash does not have it at the address the request names,
-     * or it went by the name alone and an address is known by now that gets in with no tap ([AccessPointPin.silent]; behind the lock, any approved one).
+     * Whether the request out is worth letting go under its window: the newest scan that has the dash is from after the request and does not have it at the
+     * address the request names, or the request went by the name alone and an address is known by now that gets in with no tap ([AccessPointPin.silent];
+     * behind the lock, any approved one).
      */
+    @Synchronized
     fun outdated(facts: AskFacts, byName: Boolean): Boolean {
         val address = pin.next(byName, facts)
         val scan = DashWindow.newestScan(facts.seen, facts.nowUs)
         return when {
-            address == null || scan.isEmpty() -> false
+            scan.isEmpty() -> false
             pin.out == null -> pin.silent(address, facts) || (!facts.tappable && pin.approved(address))
-            else -> scan.none { it.address == pin.out }
+            else -> scan.none { it.address == pin.out || it.timestampUs <= (asked?.nowUs ?: 0L) }
         }
     }
 
@@ -383,6 +385,9 @@ internal object DashWindowLines {
 
     fun askedAgain(request: Int): String =
         "REau is back in front with request #$request not answered: Android's window was closed or left, asking anew to have it shown"
+
+    fun elsewhere(request: Int): String =
+        "the dash is at another address than request #$request names, and nobody has tapped Android's window: asking anew"
 
     fun joinedByItself(request: Int): String =
         "the phone joined the dash's Wi-Fi by itself and request #$request, still under Android's window, does not say so: taking that network"
