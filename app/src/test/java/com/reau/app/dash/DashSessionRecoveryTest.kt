@@ -12,6 +12,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -20,6 +21,8 @@ import org.junit.Test
  * Android Auto goes on with its guidance. A real [DashSession] streaming to [FakeDashPeer] over the loopback, as [DashSessionExitNavigationTest] does.
  */
 class DashSessionRecoveryTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var session: DashSession? = null
     private var fakeDash: FakeDashPeer? = null

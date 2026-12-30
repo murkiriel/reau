@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.net.DatagramSocket
 import java.net.InetSocketAddress
@@ -16,6 +17,8 @@ import java.net.InetSocketAddress
  * check.
  */
 class DashPortsTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
 
     private fun freePort(): Int = DatagramSocket(0).use { it.localPort }
 

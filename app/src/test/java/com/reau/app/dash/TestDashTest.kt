@@ -22,6 +22,8 @@ import org.junit.rules.TemporaryFolder
 
 /** The trial of a test phone in the dash's place: where the commands and the video go, and above all when they stay where they always went. */
 class TestDashTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     @get:Rule val tmp = TemporaryFolder()
     private lateinit var log: File
     private val sockets = mutableListOf<DashSocket>()

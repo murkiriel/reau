@@ -8,6 +8,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
@@ -18,6 +19,8 @@ import java.util.concurrent.CopyOnWriteArrayList
  * number here: a JVM test has no Android `Network`, and the session only compares the two.
  */
 class DashSessionStaleLinkTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var session: DashSession? = null
     private var fakeDash: FakeDashPeer? = null

@@ -12,6 +12,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -19,6 +20,8 @@ import org.junit.Test
  * ([DashSocket.sendRtp]) alike, so the 2 ms are between any two of them; always, in every build.
  */
 class DashSocketPacingTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private var socket: DashSocket? = null
     private var fakeDash: DatagramSocket? = null
     private val loopback = InetSocketAddress(InetAddress.getLoopbackAddress(), 9)

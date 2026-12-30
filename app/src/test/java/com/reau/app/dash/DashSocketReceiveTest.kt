@@ -6,6 +6,7 @@ import java.net.InetSocketAddress
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertSame
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -14,6 +15,8 @@ import org.junit.Test
  * Packets go to the real receive port on loopback, from a plain socket standing in for the dash.
  */
 class DashSocketReceiveTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private var socket: DashSocket? = null
     private var dash: DatagramSocket? = null
 

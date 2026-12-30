@@ -14,6 +14,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -21,6 +22,8 @@ import org.junit.Test
  * address, the proof of the route, and the refusal standing as always when the try proves nothing (25/11/2026). The facts of the network are given by the test.
  */
 class DashSessionLocalAddressTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var session: DashSession? = null
     private var fakeDash: FakeDashPeer? = null

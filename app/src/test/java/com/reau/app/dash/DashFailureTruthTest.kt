@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -21,6 +22,8 @@ import org.junit.Test
  * "video accepted" and marked the first frame confirmed, which the video loop's watchdog trusts.
  */
 class DashFailureTruthTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val session = DashSession(scope)
     private val sock = DashSocket()

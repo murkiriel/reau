@@ -9,6 +9,7 @@ import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicLong
 
@@ -18,6 +19,8 @@ import java.util.concurrent.atomic.AtomicLong
  * is the test's to move, and what is checked is the maneuver of every card and nav packet (05 02) that reaches the dash after the guidance's first state.
  */
 class DashSessionFirstStepTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var session: DashSession? = null
     private var fakeDash: FakeDashPeer? = null

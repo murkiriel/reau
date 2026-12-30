@@ -8,6 +8,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicLong
 
@@ -17,6 +18,8 @@ import java.util.concurrent.atomic.AtomicLong
  * through [DashSession.navEntryDelay] (no clock) and the time of the session's own clock is moved by [skew], so no test waits.
  */
 class DashSessionNavEntryPlanBTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var fakeDash: FakeDashPeer? = null
     private val skew = AtomicLong(0)

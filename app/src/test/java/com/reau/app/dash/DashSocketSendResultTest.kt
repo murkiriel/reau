@@ -5,10 +5,13 @@ import java.net.InetSocketAddress
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /** `DashSocket.send` says whether the packet reached the wire (the exit sequence's log tells it for each command); it never throws, as before. */
 class DashSocketSendResultTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private var socket: DashSocket? = null
 
     @After

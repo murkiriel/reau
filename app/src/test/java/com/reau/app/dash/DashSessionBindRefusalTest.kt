@@ -7,6 +7,7 @@ import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -18,6 +19,8 @@ import java.util.concurrent.CopyOnWriteArrayList
  * refused them was handed back each time. The session now tells whoever holds the network, before it reports the failure.
  */
 class DashSessionBindRefusalTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var session: DashSession? = null
     private val events = CopyOnWriteArrayList<String>()

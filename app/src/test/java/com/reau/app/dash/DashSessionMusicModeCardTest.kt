@@ -12,6 +12,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -20,6 +21,8 @@ import org.junit.Test
  * as it always did; and the card follows the change from playing to paused and back. What the dash draws of it is not proved here.
  */
 class DashSessionMusicModeCardTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var session: DashSession? = null
     private var fakeDash: FakeDashPeer? = null

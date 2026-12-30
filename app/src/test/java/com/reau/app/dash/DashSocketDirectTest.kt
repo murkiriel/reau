@@ -7,6 +7,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -16,6 +17,8 @@ import java.net.SocketTimeoutException
 
 /** The trial [DashTrial.DIRECT_COMMANDS]: off, every command goes where it always went; on, to the dash's own address once the dash answered. Two loopback listeners stand for the two places. */
 class DashSocketDirectTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val loopback = InetAddress.getLoopbackAddress()
     private val everyone = DatagramSocket(0, loopback).apply { soTimeout = 500 }
     private val dash = DatagramSocket(0, loopback).apply { soTimeout = 500 }

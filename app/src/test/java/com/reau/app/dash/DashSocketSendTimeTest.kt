@@ -2,12 +2,15 @@ package com.reau.app.dash
 
 import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.net.InetAddress
 import java.net.InetSocketAddress
 
 /** The longest `rtpSocket.send` of the window ([RtpSendTime]) counts the sends that end in an exception too: a send that hangs and then fails is exactly the one to see. */
 class DashSocketSendTimeTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private var socket: DashSocket? = null
     private val loopback = InetSocketAddress(InetAddress.getLoopbackAddress(), 9)
 

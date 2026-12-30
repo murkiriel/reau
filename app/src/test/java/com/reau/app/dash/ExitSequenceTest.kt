@@ -24,6 +24,8 @@ import org.junit.rules.TemporaryFolder
  * commands, their order and their number are what they were: the first test holds that on the wire; the log is the addition.
  */
 class ExitSequenceTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     @get:Rule val tmp = TemporaryFolder()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var fakeDash: DatagramSocket? = null

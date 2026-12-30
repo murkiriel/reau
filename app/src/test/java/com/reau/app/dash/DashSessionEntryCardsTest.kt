@@ -9,6 +9,7 @@ import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -18,6 +19,8 @@ import org.junit.Test
  * own); what is checked is what goes on the wire: the glyph, the distances, and that the order, the number and the title of the entry did not change.
  */
 class DashSessionEntryCardsTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var session: DashSession? = null
     private var fakeDash: FakeDashPeer? = null

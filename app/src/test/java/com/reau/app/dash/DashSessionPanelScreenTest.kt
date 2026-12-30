@@ -24,6 +24,8 @@ import org.junit.rules.TemporaryFolder
  * known of the new one.
  */
 class DashSessionPanelScreenTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     @get:Rule val tmp = TemporaryFolder()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var sock: DashSocket? = null

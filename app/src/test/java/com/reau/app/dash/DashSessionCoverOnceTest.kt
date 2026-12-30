@@ -10,10 +10,13 @@ import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /** The album's picture on a real session streaming to [FakeDashPeer]: it goes once, not again with the card's rounds, the same song or another one of the same picture. */
 class DashSessionCoverOnceTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var session: DashSession? = null
     private var fake: FakeDashPeer? = null

@@ -23,6 +23,8 @@ import org.junit.rules.TemporaryFolder
  * A dash that never says its screen behaves as it always did.
  */
 class DashSessionAnalogRingTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     @get:Rule val tmp = TemporaryFolder()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var session: DashSession? = null

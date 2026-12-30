@@ -14,6 +14,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -22,6 +23,8 @@ import org.junit.Test
  * A real loopback "dash" hears the datagrams; the pacing is off, so nothing but the socket's own lock keeps two senders apart.
  */
 class DashSocketSeqOrderTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private var socket: DashSocket? = null
     private var fakeDash: DatagramSocket? = null
     private val command = DashCommands.projectionFrame()

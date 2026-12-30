@@ -5,6 +5,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -16,6 +17,8 @@ import org.junit.Test
  * timeout handling, close()/rebind lifecycle, and the "never throws" contract on send.
  */
 class DashSocketTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private var socket: DashSocket? = null
 
     @After

@@ -23,6 +23,8 @@ import org.junit.rules.TemporaryFolder
  * does, and a failure making it never ends the receive loop.
  */
 class DashSessionGearGuessTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     @get:Rule val tmp = TemporaryFolder()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var sock: DashSocket? = null

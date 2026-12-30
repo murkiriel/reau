@@ -8,6 +8,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -27,6 +28,8 @@ import java.util.concurrent.CountDownLatch
  * DashSessionTest), so the test decides when a leftover session wakes up and what it finds.
  */
 class DashSessionReplacedSessionTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val gates = CopyOnWriteArrayList<CountDownLatch>()
     private var session: DashSession? = null

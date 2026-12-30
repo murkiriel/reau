@@ -8,6 +8,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -15,6 +16,8 @@ import org.junit.Test
  * not a decoded frame. It still says the dash is alive then: a stream that starts after it runs at the pace of one that is.
  */
 class DashSessionClockNoticeTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val session = DashSession(scope)
     private val sock = DashSocket()

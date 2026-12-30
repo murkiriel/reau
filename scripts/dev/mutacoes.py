@@ -13223,6 +13223,10 @@ MUTATIONS += [
      'if (by < 1) brush.smaller', 'if (by < 0) brush.smaller', ['TripCardTest']),
     ('leva10: todo número sai com letra menor', MAIN + "ui/TripCard.kt",
      'if (by < 1) brush.smaller', 'if (by < 100) brush.smaller', ['TripCardTest']),
+    ('leva10: a regra das portas não pega a trava', SHARED + "dash/PhonePorts.kt",
+     'override fun before() = PhonePorts.take()', 'override fun before() = Unit', ['PhonePortsRuleTest']),
+    ('leva10: um teste que abre as portas sai da trava', "app/src/test/java/com/reau/app/dash/DashSocketTest.kt",
+     '    @get:Rule val phonePorts = PhonePortsRule()\n', '', ['PhonePortsRuleTest']),
 ]
 
 

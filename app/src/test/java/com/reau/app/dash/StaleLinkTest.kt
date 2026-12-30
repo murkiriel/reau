@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 import java.net.InetAddress
@@ -15,6 +16,8 @@ import java.net.InetSocketAddress
  * as another Android network and 6 min 36 s of video sends failing while the dash went on talking.
  */
 class StaleLinkTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     @Test
     fun `another network than the session's is a switch, and the same one is not`() {
         assertTrue(NetworkSwitch.changed(opened = 299, now = 300))
@@ -129,6 +132,8 @@ class StaleLinkTest {
 
 /** The socket feeds [RtpStall] from its own video sends: the failures, the suppression and the send that works. */
 class DashSocketRtpStallTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private var socket: DashSocket? = null
     private val down = IOException("sendto failed: ENETUNREACH (Network is unreachable)")
 

@@ -4,10 +4,13 @@ import com.reau.app.dash.LocalAddressRetry.Proof
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /** When REau tries the local address after Android refused to bind a socket to the dash's network (25/11/2026): once, only on a live Wi-Fi network with an IPv4 address. */
 class LocalAddressRetryTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     @Test
     fun `a refused bind on a live network with an address is tried once through the local address`() {
         assertTrue(LocalAddressRetry.shouldTry(bindRefused = true, alive = true, hasIpv4 = true, alreadyTried = false))

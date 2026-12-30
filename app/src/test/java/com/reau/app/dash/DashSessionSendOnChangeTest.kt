@@ -13,6 +13,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -21,6 +22,8 @@ import org.junit.Test
  * What is checked is what goes on the wire, and the ride log's line.
  */
 class DashSessionSendOnChangeTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var session: DashSession? = null
     private val fakes = mutableListOf<FakeDashPeer>()

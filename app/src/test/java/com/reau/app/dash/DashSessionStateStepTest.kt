@@ -9,6 +9,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import kotlin.concurrent.thread
 
@@ -19,6 +20,8 @@ import kotlin.concurrent.thread
  * No timing here: [DashSession.testOnlyBeforeAdvance] runs the other thread's work in the gap itself, and the state is looked at when every coroutine of the session is over.
  */
 class DashSessionStateStepTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var fakeDash: FakeDashPeer? = null
     private val session = DashSession(

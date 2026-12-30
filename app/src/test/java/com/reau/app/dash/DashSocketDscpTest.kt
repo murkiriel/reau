@@ -2,11 +2,14 @@ package com.reau.app.dash
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.net.DatagramSocket
 
 /** The Wi-Fi priority marks of the dash's sockets. */
 class DashSocketDscpTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
 
     /** The WMM queue of an 802.11 user priority: 1-2 background, 0 and 3 best effort, 4-5 video, 6-7 voice. */
     private fun queue(userPriority: Int) = when (userPriority) {

@@ -5,10 +5,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /** The line of what REau was sending before the dash went quiet (01/11/2026: no sign in the log of what came just before the Wi-Fi hung). */
 class SendTailTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val s = 1_000_000_000L
     private val ms = 1_000_000L
 

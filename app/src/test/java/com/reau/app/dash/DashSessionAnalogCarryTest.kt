@@ -9,6 +9,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -17,6 +18,8 @@ import org.junit.Test
  * screen, begins over and streams. Every doubt forgets the screen and the video goes, as before.
  */
 class DashSessionAnalogCarryTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val socket = DashSocket()
     private val session = DashSession(scope)

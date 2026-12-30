@@ -8,6 +8,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -17,6 +18,8 @@ import java.util.concurrent.CopyOnWriteArrayList
  * [FakeDashPeer] over the loopback; each wait that runs out takes the real 15 s.
  */
 class DashSessionAcceptedNameTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L })
     private val session = DashSession(scope, socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest) })

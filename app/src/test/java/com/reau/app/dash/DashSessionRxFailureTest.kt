@@ -7,6 +7,7 @@ import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -14,6 +15,8 @@ import org.junit.Test
  * packet is now dropped; only when every packet is bad does the session fail.
  */
 class DashSessionRxFailureTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var session: DashSession? = null
     private var sock: DashSocket? = null

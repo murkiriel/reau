@@ -7,6 +7,7 @@ import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -17,6 +18,8 @@ import kotlin.concurrent.thread
 
 /** A session tells its socket the dash answered: with the trial on, what follows the key goes to the dash's own address, and with it off nothing does. */
 class DashSessionDirectCommandsTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var session: DashSession? = null
     private var fake: FakeDashPeer? = null

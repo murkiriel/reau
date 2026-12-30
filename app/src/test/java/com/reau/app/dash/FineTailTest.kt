@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.net.DatagramSocket
 import java.net.InetAddress
@@ -17,6 +18,8 @@ import java.net.InetSocketAddress
 
 /** The fine detail of the last 15 s kept for the ride log: the lines, the window, the size cap and, above all, that no content gets in. */
 class FineTailTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val s = 1_000_000_000L
     private val now = 100 * s
 

@@ -12,6 +12,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -21,6 +22,8 @@ import org.junit.Test
  * (the low battery's notice, the hint of the destination) or does in the service (the resume) never goes through the filter: [SendOnChangeJoinIsWiredTest].
  */
 class DashSessionSendOnChangeJoinTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var session: DashSession? = null
     private val fakes = mutableListOf<FakeDashPeer>()

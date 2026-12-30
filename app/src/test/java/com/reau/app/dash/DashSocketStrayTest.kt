@@ -18,6 +18,8 @@ import org.junit.rules.TemporaryFolder
  * log tells it once, with the count at the close. Nothing is rejected: the owner decided not to filter by address.
  */
 class DashSocketStrayTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     @get:Rule val tmp = TemporaryFolder()
     private var socket: DashSocket? = null
     private var other: DatagramSocket? = null

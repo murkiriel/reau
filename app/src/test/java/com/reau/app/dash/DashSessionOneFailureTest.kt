@@ -8,6 +8,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -22,6 +23,8 @@ import kotlin.concurrent.thread
  * this test makes the second cause arrive right there, from another thread, and waits for it to be done with.
  */
 class DashSessionOneFailureTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val reported = CopyOnWriteArrayList<String>()
     private val gate = CountDownLatch(1)

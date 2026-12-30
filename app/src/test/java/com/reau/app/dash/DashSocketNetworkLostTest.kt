@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Rule
 import org.junit.Test
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -18,6 +19,8 @@ import java.net.InetSocketAddress
  * to the same receiver, must be the next one to arrive, so nothing sent by the dash's socket came before it.
  */
 class DashSocketNetworkLostTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val receiver = DatagramSocket(0, InetAddress.getLoopbackAddress()).also { it.soTimeout = 5_000 }
     private val sender = DatagramSocket()
     private var socket: DashSocket? = null

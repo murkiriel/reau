@@ -9,6 +9,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -16,6 +17,8 @@ import org.junit.Test
  * joystick in the map mode (which brings the ring back with the switch off), nor a call, nor the dash's analog screen puts it on the glass; the route card goes with the bubble hidden.
  */
 class DashSessionWallpaperModeTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val session = DashSession(scope).also { it.wallpaperMode = true }
     private val socket = DashSocket()

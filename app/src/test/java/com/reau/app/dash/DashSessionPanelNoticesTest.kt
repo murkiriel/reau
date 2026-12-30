@@ -26,6 +26,8 @@ import org.junit.rules.TemporaryFolder
  * not in `acks=` of the stats, not in the `dash=` of the stream's line, and not as the first frame of the stream.
  */
 class DashSessionPanelNoticesTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     @get:Rule val tmp = TemporaryFolder()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val loopback = InetSocketAddress(InetAddress.getLoopbackAddress(), 9)

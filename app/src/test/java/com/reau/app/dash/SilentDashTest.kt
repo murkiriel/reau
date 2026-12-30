@@ -8,6 +8,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.io.File
 
@@ -18,6 +19,8 @@ import java.io.File
  * and a dash still starting up are not it. And the notice that another app holds the dash's port comes once for an episode, not at every try.
  */
 class SilentDashTest {
+    @get:Rule val phonePorts = PhonePortsRule()
+
     private val told = mutableListOf<Boolean>()
     private var now = 0L
     private val silent = SilentDash(clock = { now }).also { it.notice = { tell -> told += tell } }
