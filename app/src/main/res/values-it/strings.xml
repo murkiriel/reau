@@ -1615,6 +1615,10 @@
     <string name="action_pod_permission">Consenti</string>
     <string name="perm_nearby_title">Dispositivi nelle vicinanze (Tripper Pod)</string>
     <string name="perm_nearby_why">Permette a REau di trovare il Tripper Pod e connettersi via Bluetooth; compare nell\'elenco solo con il Tripper Pod scelto, e ciò che trova resta solo sul telefono.</string>
+    <string name="perm_headset_title">Dispositivi nelle vicinanze (auricolare)</string>
+    <string name="perm_headset_why">Per farti sentire da Android Auto tramite l\'auricolare Bluetooth.</string>
+    <string name="warn_headset_title">Consenti “Dispositivi nelle vicinanze” per l\'auricolare</string>
+    <string name="warn_headset">Senza, Android Auto non ti sente tramite l\'auricolare Bluetooth.</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>
     <string name="perm_bluetooth_why">Le autorizzazioni Bluetooth di Android 10 e 11 per il Tripper Pod; gli Android più recenti usano “Dispositivi nelle vicinanze”.</string>
     <string name="link_pod_gave_up">Rinunciato</string>

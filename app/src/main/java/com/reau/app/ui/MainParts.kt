@@ -61,11 +61,11 @@ internal fun Warning(warning: Warning, state: MainUiState, onOpenAndroidAutoSett
             null, null, tag = "dash_taken_warning",
         )
         Warning.VPN -> WarningCard(
-            warn, R.drawable.ic_ms_error, stringResource(R.string.warn_vpn_title), stringResource(R.string.warn_vpn),
-            null, null, tag = "vpn_warning",
+            warn, R.drawable.ic_ms_error, stringResource(R.string.warn_vpn_title), stringResource(R.string.warn_vpn), null, null, tag = "vpn_warning",
         )
         Warning.LOCATION_OFF -> LocationWarning(pod)
         Warning.ALERTS_MUTED, Warning.ALERTS_BLOCKED -> AlertWarning(warning, state.alertRoute, pod, extras.onOpenAlertSettings)
+        Warning.HEADSET_PERMISSION -> HeadsetPermissionWarning(extras)
         Warning.SYSTEM_CLOSED -> SystemClosedWarning(state.systemClosedAtMs, pod, extras)
         Warning.KEEP_ALIVE_ADVICE -> KeepAliveAdviceWarning(extras)
         Warning.WALLPAPER -> state.wallpaperProblem?.let { WallpaperWarning(it, extras) }

@@ -1595,6 +1595,10 @@
     <string name="action_pod_permission">허용</string>
     <string name="perm_nearby_title">근처 기기(Tripper Pod)</string>
     <string name="perm_nearby_why">REau가 Bluetooth로 Tripper Pod을 찾아 연결하게 해 줍니다. Tripper Pod을 선택했을 때만 목록에 나오며, 찾은 내용은 휴대전화에만 남습니다.</string>
+    <string name="perm_headset_title">근처 기기(헤드셋)</string>
+    <string name="perm_headset_why">Android Auto가 Bluetooth 헤드셋으로 내 음성을 들을 수 있게 해 줍니다.</string>
+    <string name="warn_headset_title">헤드셋을 위해 “근처 기기” 허용</string>
+    <string name="warn_headset">허용하지 않으면 Android Auto가 Bluetooth 헤드셋으로 내 음성을 들을 수 없습니다.</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>
     <string name="perm_bluetooth_why">Tripper Pod을 위한 Android 10과 11의 Bluetooth 권한입니다. 그보다 새로운 Android는 “근처 기기”를 사용합니다.</string>
     <string name="link_pod_gave_up">포기함</string>

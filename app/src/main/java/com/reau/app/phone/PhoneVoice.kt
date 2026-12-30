@@ -20,6 +20,7 @@ import android.media.MediaRecorder
 import android.os.SystemClock
 import com.reau.app.aa.AaMicrophone
 import com.reau.app.aa.VoiceSource
+import com.reau.app.settings.HeadsetBook
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -70,11 +71,15 @@ class PhoneVoice(
             route.opened(headsetType)
             // The measuring line comes after what was always said, and can never keep the voice from opening.
             runCatching { log(CallAudioRoute.microphoneUpLine(clockMs() - beganMs)) }
+            if (headsetType == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) runCatching { headsetSeen() }
             // The wind's notice (a phone's own microphone, no helmet): also only a line, never in the way of the voice.
             runCatching { HelmetMic.afterOpen(windNotice, headsetType) { HelmetMic.read(context) }?.let(log) }
         }
         return started != null
     }
+
+    /** For the row and the notice of the headset's permission: REau's screen may never have been open with the headset there. */
+    private fun headsetSeen() = HeadsetBook(context.getSharedPreferences(HeadsetBook.PREFS, Context.MODE_PRIVATE)).seen(connected = true)
 
     /** A recorder ready to start, or null (released) if Android would not make one. */
     @SuppressLint("MissingPermission") // open() checked it
@@ -120,7 +125,7 @@ class PhoneVoice(
         const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
 
         /**
-         * A second of voice. The looks ([HeadsetRoute.look]) are done on the thread that reads it, and one that takes the audio mode or opens a link may take some tenths: the
+         * A second of voice. The looks ([HeadsetRoute.look]) are done on the thread that reads it, and one that opens a link may take some tenths: the
          * voice waits here meanwhile. It delays nothing, for a read comes back as soon as its samples are there.
          */
         const val MIN_CHUNKS = 50

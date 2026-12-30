@@ -1643,6 +1643,10 @@
     <string name="action_pod_permission">Permitir</string>
     <string name="perm_nearby_title">Dispositivos cercanos (Tripper Pod)</string>
     <string name="perm_nearby_why">Deja que REau encuentre el Tripper Pod y se conecte por Bluetooth; solo aparece con el Tripper Pod elegido, y lo que encuentra queda solo en el teléfono.</string>
+    <string name="perm_headset_title">Dispositivos cercanos (auricular)</string>
+    <string name="perm_headset_why">Para que Android Auto te escuche por el auricular Bluetooth.</string>
+    <string name="warn_headset_title">Permite “Dispositivos cercanos” para el auricular</string>
+    <string name="warn_headset">Sin eso, Android Auto no te escucha por el auricular Bluetooth.</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>
     <string name="perm_bluetooth_why">Los permisos de Bluetooth de Android 10 y 11 para el Tripper Pod; los Android más nuevos usan “Dispositivos cercanos”.</string>
     <string name="link_pod_gave_up">Se rindió</string>

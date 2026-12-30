@@ -533,6 +533,24 @@ class SiteIntegrityTest {
         }
     }
 
+    /**
+     * The nearby devices permission is no longer only the Pod's: with the Dash, from Android 17 on, it is what lets the headset be heard ([com.reau.app.settings.HeadsetPermission]). The table of the
+     * permissions, the question about Gemini, the one about what goes to the Pod and the privacy page say so, by the name the app shows.
+     */
+    @Test
+    fun `the site says that the headset needs the nearby devices permission from Android 17 on, in the ten languages`() {
+        for (language in languages) {
+            val name = uiString(language, "perm_headset_title").substringBefore('(').trim()
+            for (id in listOf("s3-q3", "s8-q4", "s17-q8")) {
+                val q = said(question(language, id))
+                assertTrue("$language: $id names the permission", name in q)
+                assertTrue("$language: $id says from which Android", "Android 17" in q)
+            }
+            val privacy = said(File(docs, "$language/privacy.html").readText()).substringAfter(name)
+            assertTrue("$language: the privacy page says it of the Dash, right after the Pod", "Tripper Dash" in privacy.take(500) && "Android 17" in privacy.take(500))
+        }
+    }
+
     /** The script that swaps the language of the page without a reload knows the ten, and a language with no subtitle of its own in the player keeps the English one. */
     @Test
     fun `the script of the site knows the ten languages and keeps the English subtitles for a language with none`() {

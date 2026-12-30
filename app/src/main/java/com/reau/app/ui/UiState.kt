@@ -35,6 +35,8 @@ data class MainUiState(
     val alertLevel: com.reau.app.service.AlertChannelState.Level = com.reau.app.service.AlertChannelState.Level.LOUD,
     /** What the alert card's button does ([AlertRoute]): asking for the notification permission changes its words. */
     val alertRoute: AlertRoute.Route = AlertRoute.Route.NONE,
+    /** A Bluetooth headset needs the nearby devices permission to be heard, and the rider has not dismissed the notice ([com.reau.app.settings.HeadsetPermission.noticeDue]). */
+    val headsetNotice: Boolean = false,
     /** REau's own version, under Android Auto's at the foot. */
     val reauVersion: String = com.reau.app.BuildConfig.VERSION_NAME,
     /** The switch "Clima no painel", which the weather section of the main screen shows. */
@@ -155,6 +157,7 @@ data class MainExtras(
     val onDismissKeepAliveAdvice: () -> Unit = {},
     /** "Entendi" on the warning about the wallpaper's picture. */
     val onDismissWallpaper: () -> Unit = {},
+    val onDismissHeadset: () -> Unit = {},
     /** "Bloquear a tela" (0.3.93 test build): REau's own dark screen in front, the screen kept lit by the window at the minimum; only shown with the projection on. */
     val onLockScreen: () -> Unit = {},
     /** "Recuperar imagem do painel" (a debug build's tool, [com.reau.app.dash.PanelRecovery]): the button is only shown in a debug build, with the projection streaming. */

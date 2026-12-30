@@ -54,6 +54,9 @@ object AppPermissions {
     )
     private val byName = catalog.associateBy { it.permission }
 
+    /** The connection permission as a Dash's rider with a headset is told of it ([HeadsetPermission]). */
+    val HEADSET = Explained(PodPermissions.CONNECT, Kind.ASKED, R.string.perm_headset_title, R.string.perm_headset_why)
+
     /** How a row's permission is asked for: Android's dialog or the battery request. */
     sealed interface Ask {
         data class Runtime(val permissions: List<String>) : Ask
@@ -98,6 +101,7 @@ object AppPermissions {
             name == BATTERY -> Ask.Battery
             row.explained.kind != Kind.ASKED -> null
             sdk < (SINCE[name] ?: 0) -> null
+            row.explained == HEADSET -> Ask.Runtime(listOf(name))
             // Before Android 12 the scan needs the precise location instead (the Tripper Pod test's row asks for it, whatever the rider's allowance of location).
             name in NEARBY -> Ask.Runtime(if (sdk >= ANDROID_12) NEARBY else listOf(FINE_LOCATION))
             name in PHONE -> Ask.Runtime(PHONE)
@@ -118,11 +122,12 @@ object AppPermissions {
 
     /**
      * Whether [row] belongs to a function that is off: the phone ones to "Atender ligação pelo joystick", the microphone
-     * to "Gemini pelo joystick", the location ones to the rider's allowance of location ([locationAllowed]).
+     * and the headset's to "Gemini pelo joystick", the location ones to the rider's allowance of location ([locationAllowed]).
      */
     fun optional(row: Row, functions: Functions, locationAllowed: Boolean): Boolean = when (row.explained.permission) {
         in PHONE -> !functions.answerCalls
         MICROPHONE -> !functions.gemini
+        NEARBY_CONNECT -> row.explained == HEADSET && !functions.gemini
         in LOCATION -> !locationAllowed
         else -> false
     }
@@ -160,7 +165,7 @@ object AppPermissions {
     fun rows(requested: List<String>, granted: (String) -> Boolean, batteryExempt: Boolean, podOn: Boolean = false, sdk: Int = ANDROID_14): List<Row> {
         val special = listOf(Row(explain(BATTERY), batteryExempt))
         val order = catalog.withIndex().associate { (i, e) -> e.permission to i }
-        // The Bluetooth permissions are the Tripper Pod's: with the Dash chosen the page does not list them.
+        // The Bluetooth permissions are the Tripper Pod's: with the Dash chosen the page does not list them ([HeadsetPermission] may add one).
         val names = requested.distinct().filter { podOn || it !in BLUETOOTH }.filter { sdk >= (SINCE[it] ?: 0) }
         val merged = if (FINE_LOCATION in names && COARSE_LOCATION in names) names - COARSE_LOCATION else names
         val bluetooth = if (NEARBY_SCAN in merged && NEARBY_CONNECT in merged) merged - NEARBY_CONNECT else merged
