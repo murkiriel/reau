@@ -158,6 +158,9 @@ class DashCompositor(private val log: (String) -> Unit) {
     private var burstPending = false
     private var ptsMs = 0.0
     private var lastStampMs = -1L
+
+    // When the output took its last frame, for [StallClock.pastTheRepeats]; 0 while it has taken none (a new output has nothing to repeat).
+    private var handedAtMs = 0L
     private var onFrameSubmitted: (Long) -> Unit = {}
     private var postFailing = false
 
@@ -709,6 +712,7 @@ class DashCompositor(private val log: (String) -> Unit) {
         cancelOffTick()
         gl.detachOutput()
         onFrameSubmitted = {}
+        handedAtMs = 0L
     }
 
     private val tick = object : Runnable {
@@ -935,12 +939,15 @@ class DashCompositor(private val log: (String) -> Unit) {
         // Over everything, on the dash's output only, stamped as late as possible before the frame is posted.
         msClock.draw()
 
-        val clock = CompositorRules.advance(lastStampMs, ptsMs, sinceLastFrameMs, pace.clockSlowPercent)
+        val counted = CompositorRules.advance(lastStampMs, ptsMs, sinceLastFrameMs, pace.clockSlowPercent)
+        val gapMs = SystemClock.uptimeMillis() - handedAtMs
+        val clock = if (handedAtMs == 0L) counted else StallClock.pastTheRepeats(counted, lastStampMs, sinceLastFrameMs, gapMs)
         ptsMs = clock.ptsMs
         val stampMs = clock.stampMs
         onFrameSubmitted(stampMs)
         if (testRate > 0) cardTimes.handing(testFrame, stampMs)
         val posted = gl.post(stampMs)
+        if (posted) handedAtMs = SystemClock.uptimeMillis()
         noteOutputRefusal(posted)
         if (testRate > 0 && posted) {
             mirror.publish(testFrame, testRate)
