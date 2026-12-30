@@ -287,6 +287,20 @@ class SwapMapMusicTest {
     }
 
     @Test
+    fun `the screen that comes in after a run of quick taps is the last one's, and keeps the memory`() {
+        val front = Remembering(AaScreen.UNKNOWN)
+        front.tap(0)
+        assertEquals(toMap, front.tap(2_000))
+        front.reads(1_000, AaScreen.MENU)
+        assertEquals("the map opened and was read as the menu", toMusic, front.tap(4_000))
+        val late = Remembering(AaScreen.UNKNOWN)
+        late.tap(0)
+        late.tap(2_000)
+        late.reads(2_500, AaScreen.MENU)
+        assertEquals(toMap, late.tap(1_000))
+    }
+
+    @Test
     fun `forgetting, for another button or a new session, leaves the next tap to the screen`() {
         val front = Remembering()
         front.tap(0)

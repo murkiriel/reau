@@ -41,7 +41,8 @@ class SwapMapMusic(
     // The last tap that did not find the map in front: where it went and when. Null: nothing to remember.
     private var asked: Asked? = null
 
-    private class Asked(val target: Target, val atMs: Long)
+    /** [atMs] is the first of a run of quick taps to the same place, [lastAtMs] the last of them: the picture may still be answering that one. */
+    private class Asked(val target: Target, val atMs: Long, val lastAtMs: Long)
 
     /** One tap: the key to send for what is in front now, and a line in the log (the screen the net named and where it goes; never an app's or a song's name). */
     @Synchronized
@@ -56,7 +57,7 @@ class SwapMapMusic(
             last.target == Target.MAP -> Target.MUSIC
             else -> Target.MAP
         }
-        asked = if (front == ScreenNet.Screen.NAV) null else Asked(target, if (last != null && soon && target == last.target) last.atMs else now)
+        asked = if (front == ScreenNet.Screen.NAV) null else Asked(target, if (last != null && soon && target == last.target) last.atMs else now, now)
         lastTarget = target
         log(logLine(front, target) + if (target != targetFor(front)) REMEMBERED else "")
         return AaCommand.Key(target.keycode)
@@ -69,7 +70,7 @@ class SwapMapMusic(
     @Synchronized
     fun screenChanged(front: ScreenNet.Screen) {
         val last = asked ?: return
-        if (front == ScreenNet.Screen.NAV || clock() - last.atMs >= SETTLE_MS) asked = null
+        if (front == ScreenNet.Screen.NAV || clock() - last.lastAtMs >= SETTLE_MS) asked = null
     }
 
     /** Another button, or a new Android Auto session: the next tap goes by the screen alone. */
