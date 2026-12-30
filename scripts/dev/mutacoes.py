@@ -22834,6 +22834,8 @@ MUTATIONS += [
     ('wifi060: a espera pelo endereço não tem prazo', MAIN + "dash/DashWifiManager.kt",
      'while (!hasLocalAddress(joined) && waited < LOCAL_ADDRESS_WAIT_MS)', 'while (!hasLocalAddress(joined))', _W060M),
     # a varredura pedida
+    ('wifi060: a primeira ligação varre no passo da volta', MAIN + "dash/DashWindow.kt",
+     'val awayMs = if (reconnection) gate.awayMs() else 0L', 'val awayMs = gate.awayMs()', ['DashWindowTest']),
     ('wifi060: a varredura é pedida a cada olhar', MAIN + "dash/DashScan.kt",
      'if (scanAskedMs?.let { nowMs - it < everyMs } != true) {', 'if (scanAskedMs == null || everyMs > 0) {', _W060C),
     ('wifi060: a varredura recusada é esperada', MAIN + "dash/DashScan.kt",

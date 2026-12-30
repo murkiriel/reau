@@ -229,6 +229,15 @@ class DashWindowTest {
     }
 
     @Test
+    fun `a first connection asks for a scan at each retry of the projection, however long the dash is away`() {
+        val turn = turn()
+        turn.hold(facts(false), reconnection = false)
+        clock += 4 * 60_000L // the retries are 30 s apart until 5 minutes, and a scan every 45 s would come at every third of them
+        assertEquals(WindowHold.DASH_AWAY, turn.hold(facts(false), reconnection = false))
+        assertEquals(listOf(30_000L, 30_000L), asks)
+    }
+
+    @Test
     fun `a dash that is away says nothing against the address asked for before`() {
         val pin = AccessPointPin(30, approvals)
         val turn = turn(pin = pin)

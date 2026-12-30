@@ -207,14 +207,17 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
     fun hold(facts: AskFacts, byName: Boolean, reconnection: Boolean, joining: Boolean): WindowHold? {
         if (facts.present == false) pin.dashAway()
         if (!joining && pin.needsNoWindow(pin.next(byName, facts), facts)) return null
-        val why = if (joining) WindowHold.JOINING else waiting(facts, blind = reconnection && facts.present == null)
+        val why = if (joining) WindowHold.JOINING else waiting(facts, reconnection)
         clearLooks = if (why == null) clearLooks + 1 else 0
         return why ?: WindowHold.LOOKING.takeIf { reconnection && clearLooks < DashWindow.CLEAR_LOOKS }
     }
 
-    private fun waiting(facts: AskFacts, blind: Boolean): WindowHold? {
+    private fun waiting(facts: AskFacts, reconnection: Boolean): WindowHold? {
         val held = gate.holds(facts.present, facts.tappable)
-        val coming = (held != null || blind) && askForScan(DashWindow.scanEveryMs(gate.awayMs()))
+        val blind = reconnection && facts.present == null
+        // A first connection is looked at only at the projection's own retries, which space out by themselves: each of them asks for a scan.
+        val awayMs = if (reconnection) gate.awayMs() else 0L
+        val coming = (held != null || blind) && askForScan(DashWindow.scanEveryMs(awayMs))
         return held ?: WindowHold.SCANNING.takeIf { blind && coming }
     }
 

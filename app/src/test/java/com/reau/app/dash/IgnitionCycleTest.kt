@@ -1,5 +1,6 @@
 package com.reau.app.dash
 
+import com.reau.app.service.ProjectionMachine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -297,6 +298,45 @@ class IgnitionCycleTest {
             }
             assertEquals(30.0, afterTheUnlock / 1_000.0, 0.0)
         }
+    }
+
+    /**
+     * Ligar tapped with the ignition off, for a dash the rider let REau join before: a start that finds it away ends at once, the projection starts again at
+     * its own pace, and the dash showing up in the scan cuts the pause. How long, in seconds, from the dash on the air ([backMs]) to its Wi-Fi.
+     */
+    private fun firstJoin(sdk: Int, backMs: Long): Double {
+        var now = 0L
+        var askedAt = -LONG_AGO
+        var listAt = 0L
+        var failedAt = 0L
+        var due = 0L
+        var tries = 0
+        val pin = AccessPointPin(sdk, ApprovedAddresses())
+        val turn = WindowTurn(pin, WindowGate { now }) { everyMs ->
+            if (now - askedAt >= everyMs) askedAt = now
+            now - askedAt < DashWindow.SCAN_WAIT_MS
+        }
+        while (true) {
+            if (now - askedAt == SCAN_MS) listAt = now
+            val seen = listAt - 1_000 >= backMs
+            val cut = tries > 0 && DashJoin.cutsPauseOnSighting(false, false, seen, now - failedAt, null)
+            if (now >= due || cut) {
+                val dash = listOf(ApSeen(DASH, -50, (BOOT_MS + listAt) * 1_000)).filter { seen }
+                val facts = AskFacts(dash, seen, tappable = true, windowOk = true, elsewhere = false, joinBegun = false, (BOOT_MS + now) * 1_000)
+                val asks = turn.hold(facts, byName = false, reconnection = false, joining = false) == null
+                if (asks) return (now + JOIN_MS + (if (sdk == DashWindow.ALWAYS_SHOWN_SDK) SCAN_MS else 0L) - backMs) / 1_000.0
+                failedAt = now
+                due = now + ProjectionMachine.dashRetryDelayMs(++tries, now)
+            }
+            now += DashJoin.WATCH_PERIOD_MS
+        }
+    }
+
+    @Test
+    fun `Ligar before the ignition finds the dash within a scan every 30 s, and every minute after five`() {
+        fun worst(sdk: Int, offS: IntRange) = (offS.first * 2..offS.last * 2).maxOf { firstJoin(sdk, it * 500L) }
+        assertEquals(listOf(33.5, 33.5, 63.5), listOf(5..150, 185..290, 330..900).map { worst(30, it) })
+        assertEquals(listOf(37.5, 37.5, 67.5), listOf(5..150, 185..290, 330..900).map { worst(29, it) })
     }
 
     private val inHand = { _: Long -> true }
