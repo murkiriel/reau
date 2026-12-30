@@ -1636,7 +1636,7 @@
     <string name="action_wallpaper_remove_gif">Hapus animasi ini</string>
     <string name="action_wallpaper_adjust_video">Sesuaikan video</string>
     <string name="action_wallpaper_adjust_gif">Sesuaikan animasi</string>
-    <string name="wallpaper_badge_gif">Animasi</string>
+    <string name="wallpaper_badge_gif">animasi</string>
     <string name="wallpaper_cut_title_gif">Potong animasi</string>
     <string name="wallpaper_cut_play">Tonton potongan ini</string>
     <string name="wallpaper_cut_pause">Jeda</string>

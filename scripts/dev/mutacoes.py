@@ -23220,6 +23220,8 @@ MUTATIONS += [
      "Recortar a animação", "Recortar o GIF", ["AnimationWordsTest"]),
     ("espera060: o selo em tailandês volta a dizer GIF", "app/src/main/res/values-th/strings.xml",
      '<string name="wallpaper_badge_gif">แอนิเมชัน</string>', '<string name="wallpaper_badge_gif">GIF</string>', ["AnimationWordsTest"]),
+    ("espera060: o selo da animação em inglês volta a ter maiúscula ao lado do selo de vídeo", "app/src/main/res/values/strings.xml",
+     '"wallpaper_badge_gif">animation<', '"wallpaper_badge_gif">Animation<', ["AnimationWordsTest"]),
     ("espera060: a linha à espera segura a mensagem do Android Auto inteira", MAIN + "aa/AaStats.kt",
      'type=$type flags=0x%02X size=$size".format(flags)', 'type=$type flags=0x%02X size=${message.size}".format(flags)', ["AaDetailTest"]),
     ("espera060: a linha do pacote recebido lê o buffer do socket, que o pacote seguinte reescreve", MAIN + "dash/DashSocket.kt",

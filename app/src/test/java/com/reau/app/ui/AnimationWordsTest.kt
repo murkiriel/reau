@@ -31,4 +31,16 @@ class AnimationWordsTest {
             }
         }
     }
+
+    /** The two seals stand side by side in the gallery: "video" and "Animation" would be one in small letters and one with a capital. */
+    @Test
+    fun `the animation seal begins as the video seal does`() {
+        for (folder in word.keys) {
+            val xml = File(res, "$folder/strings.xml").readText()
+            val (video, animation) = listOf("wallpaper_badge_video", "wallpaper_badge_gif").map { key ->
+                checkNotNull(Regex("""<string name="$key">([^<]*)</string>""").find(xml)) { "$folder: $key" }.groupValues[1]
+            }
+            assertEquals("$folder: $video, $animation", video.first().isUpperCase(), animation.first().isUpperCase())
+        }
+    }
 }

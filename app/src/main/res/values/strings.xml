@@ -1726,7 +1726,7 @@
     <string name="action_wallpaper_remove_gif">Remove this animation</string>
     <string name="action_wallpaper_adjust_video">Adjust the video</string>
     <string name="action_wallpaper_adjust_gif">Adjust the animation</string>
-    <string name="wallpaper_badge_gif">Animation</string>
+    <string name="wallpaper_badge_gif">animation</string>
     <string name="wallpaper_cut_title_gif">Cut the animation</string>
     <string name="wallpaper_cut_play">Watch the piece</string>
     <string name="wallpaper_cut_pause">Pause</string>
