@@ -67,6 +67,7 @@ import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
@@ -822,6 +823,8 @@ internal class LiveSides(
             })
             receiver = surface?.let {
                 AaReceiver(context, setup.aaConfig, it, { state ->
+                    // A change of the link is a session ending or beginning: the swap's memory is the old session's.
+                    swapMapMusic.forgetTap()
                     if (state == AaLinkState.ACTIVE) {
                         live.applyPendingFit()
                         barSession()
@@ -985,9 +988,17 @@ internal class LiveSides(
                 }
             }
         }
+        // A screen that changes by itself, or the map read again, ends what the swap remembers.
+        scope.launch {
+            combine(com.reau.app.aa.AaScreens.watch.screen, com.reau.app.aa.AaScreens.watch.app, com.reau.app.aa.SwapMapMusic::seen)
+                .distinctUntilChanged()
+                .collect { swapMapMusic.screenChanged(it) }
+        }
         // What the joystick asked for: the call to the phone, the rest to Android Auto.
         val send: (List<AaCommand>) -> Unit = { commands ->
             commands.forEach { command ->
+                // Any other button ends what the swap remembers of its last tap.
+                if (command != AaCommand.SwapMapMusic) swapMapMusic.forgetTap()
                 when (command) {
                     AaCommand.AnswerCall, AaCommand.EndCall -> {
                         // The tap that ends a ringing call declines it: that is no missed call for the card.

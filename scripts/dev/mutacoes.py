@@ -5200,7 +5200,7 @@ MUTATIONS = [
     ("P32A Alterna: o destino do toque não é guardado para o eco", MAIN + "aa/SwapMapMusic.kt",
      "        lastTarget = target\n", "", ["SwapMapMusicTest"]),
     ("P32A Alterna: o toque não deixa linha no registro", MAIN + "aa/SwapMapMusic.kt",
-     "        log(logLine(front, target))\n", "", ["SwapMapMusicTest"]),
+     "        log(logLine(front, target) + if (target != targetFor(front)) REMEMBERED else \"\")\n", "", ["SwapMapMusicTest"]),
     ("P32A Alterna: a linha do registro diz o nome da tela em minúsculas", MAIN + "aa/SwapMapMusic.kt",
      'screen ${seen.name} -> ', 'screen ${seen.name.lowercase()} -> ', ["SwapMapMusicTest"]),
     ("P32A Alterna: a linha do registro diz o destino em maiúsculas", MAIN + "aa/SwapMapMusic.kt",
@@ -23810,6 +23810,25 @@ MUTATIONS += [
     ('piloto acordar: a olhada não é solta', _PW, '            drop?.invoke()\n', '', _PWT),
     ('piloto acordar: 10 s em vez de 2', _PW, 'const val EARLY_WAKE_MS = 2_000L', 'const val EARLY_WAKE_MS = 10_000L', _PWT),
     ('piloto acordar: o receptor não diz se ainda está mudo', MAIN + 'aa/AaReceiver.kt', 'silent = { isCurrent(mine) && !transport.versionAnswered }', 'silent = { true }', _PWT),
+]
+
+# 30/12/2026: o joystick com o mapa lido como menu chega à música.
+_PS, _PST = MAIN + 'aa/SwapMapMusic.kt', ['SwapMapMusicTest']
+MUTATIONS += [
+    ('piloto troca: a memória não leva à música', _PS, 'last.target == Target.MAP -> Target.MUSIC', 'last.target == Target.MAP -> Target.MAP', _PST),
+    ('piloto troca: depois da música segue na música', _PS, '            else -> Target.MAP\n', '            else -> Target.MUSIC\n', _PST),
+    ('piloto troca: o toque duplo já vai para a música', _PS, '            soon -> last.target\n', '', _PST),
+    ('piloto troca: o assentar acaba 1 ms depois', _PS, 'now - last.atMs < SETTLE_MS', 'now - last.atMs <= SETTLE_MS', _PST),
+    ('piloto troca: a memória não vence', _PS, 'takeIf { now - it.atMs in 0..MEMORY_MS }', 'takeIf { true }', _PST),
+    ('piloto troca: o último milissegundo não vale', _PS, 'in 0..MEMORY_MS }', 'in 0 until MEMORY_MS }', _PST),
+    ('piloto troca: o toque no mapa fica na memória', _PS, 'if (front == ScreenNet.Screen.NAV) null else Asked(target, now)', 'Asked(target, now)', _PST),
+    ('piloto troca: ler o mapa não apaga', _PS, 'front == ScreenNet.Screen.NAV || clock()', 'clock()', _PST),
+    ('piloto troca: a tela do próprio toque apaga', _PS, 'front == ScreenNet.Screen.NAV || clock() - last.atMs >= SETTLE_MS', 'true', _PST),
+    ('piloto troca: a troca de tela depois não apaga', _PS, ' || clock() - last.atMs >= SETTLE_MS) asked = null', ') asked = null', _PST),
+    ('piloto troca: esquecer não esquece', _PS, '    fun forgetTap() {\n        asked = null\n', '    fun forgetTap() {\n', _PST),
+    ('piloto troca: outro botão não apaga', MAIN + 'service/LiveSides.kt', 'if (command != AaCommand.SwapMapMusic) swapMapMusic.forgetTap()', 'Unit', _PST),
+    ('piloto troca: a sessão nova não apaga', MAIN + 'service/LiveSides.kt', '                    swapMapMusic.forgetTap()\n                    if (state == AaLinkState.ACTIVE) {', '                    if (state == AaLinkState.ACTIVE) {', _PST),
+    ('piloto troca: a tela que muda não é contada', MAIN + 'service/LiveSides.kt', '.collect { swapMapMusic.screenChanged(it) }', '.collect { }', _PST),
 ]
 
 if __name__ == "__main__":
