@@ -9017,8 +9017,8 @@ MUTATIONS += [
      "private fun byTheRider(description: String?): Boolean = BY_THE_RIDER.any { description?.contains(it, ignoreCase = true) == true }",
      "private fun byTheRider(description: String?): Boolean = BY_THE_RIDER.any { description?.contains(it) == true }", ["SystemClosedRideTest"]),
     ("0.4.1/LC4 Limpeza de apps: avisa também quando a descrição não é do piloto", MAIN + "data/SystemClosedRide.kt",
-     "endedWhileProjecting(reason, importance, timestampMs, nowMs) && byTheRider(description)",
-     "endedWhileProjecting(reason, importance, timestampMs, nowMs)", ["SystemClosedRideTest"]),
+     "endedWhileProjecting(reason, importance, description, timestampMs, nowMs) && byTheRider(description)",
+     "endedWhileProjecting(reason, importance, description, timestampMs, nowMs)", ["SystemClosedRideTest"]),
     ("0.4.1/LC7 Limpeza de apps: o aviso do ligar sozinho fica atrás dele", MAIN + "data/LockModeNotice.kt",
      "        f.autoOnPending -> Kind.AUTO_ON\n        f.cleanedPending -> Kind.CLEANED\n", "        f.cleanedPending -> Kind.CLEANED\n        f.autoOnPending -> Kind.AUTO_ON\n", ["LockModeNoticeTest"]),
     ("0.4.1/LC8 Limpeza de apps: o como-funciona passa na frente do aviso da limpeza", MAIN + "data/LockModeNotice.kt",
@@ -23668,6 +23668,14 @@ MUTATIONS += [
      '    @Synchronized\n    fun tell(next: T) {', '    fun tell(next: T) {', _W060R),
 ]
 
+
+# 30/12/2026 (0.6.0): an update installed over a projection is no longer told as the phone closing REau.
+MUTATIONS += [
+    ('achados060 atualização: instalar por cima volta a ser o celular fechando o REau', MAIN + 'data/SystemClosedRide.kt',
+     'description?.contains(BY_AN_UPDATE, ignoreCase = true) != true &&', 'true &&', ['SystemClosedRideTest']),
+    ('achados060 atualização: qualquer parada com "stop" passa por atualização', MAIN + 'data/SystemClosedRide.kt',
+     'private const val BY_AN_UPDATE = "due to installPackage"', 'private const val BY_AN_UPDATE = "stop "', ['SystemClosedRideTest']),
+]
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

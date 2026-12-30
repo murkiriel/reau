@@ -40,17 +40,23 @@ object SystemClosedRide {
      */
     private val BY_THE_RIDER = listOf("remove task", "swipeupclean", "onekeyclean")
 
+    /**
+     * What Android writes when it ends the process to install the package over itself, which is someone updating the app: Android 11 gives it as reason 10, "stop <package> due to
+     * installPackageLI" (30/12/2026). Neither the system's work nor a clearing of the recent apps. Only the installer's words: a maker's force stop keeps its own and is still told.
+     */
+    private const val BY_AN_UPDATE = "due to installPackage"
+
     /** How old an exit may be to be told: an exit of days ago says nothing useful about this ride. */
     const val MAX_AGE_MS = 3 * 24 * 60 * 60_000L
 
     /**
      * Whether an exit ([reason], [importance] and [description] as Android kept them, at [timestampMs]) is the system closing REau during a projection, seen at
      * [nowMs]: a reason of [BY_THE_SYSTEM], an importance of a foreground service or better, a description that does not say the rider removed the app from the
-     * recent apps, and not older than [MAX_AGE_MS]. The Desligar button does not come here: it stops the service first, so the process leaves as cached (400)
+     * recent apps nor that the app was being updated ([BY_AN_UPDATE]), and not older than [MAX_AGE_MS]. The Desligar button does not come here: it stops the service first, so the process leaves as cached (400)
      * or by itself (reason 1), and neither is told.
      */
     fun decide(reason: Int, importance: Int, description: String?, timestampMs: Long, nowMs: Long): Boolean =
-        endedWhileProjecting(reason, importance, timestampMs, nowMs) && !byTheRider(description)
+        endedWhileProjecting(reason, importance, description, timestampMs, nowMs) && !byTheRider(description)
 
     /**
      * Whether an exit is the rider's own clearing of the recent apps ([BY_THE_RIDER]) that ended REau during a projection: the same exit as [decide] takes, except that
@@ -58,11 +64,12 @@ object SystemClosedRide {
      * padlock in the recent apps ([com.reau.app.data.LockModeNotice.Kind.CLEANED]).
      */
     fun clearedByRider(reason: Int, importance: Int, description: String?, timestampMs: Long, nowMs: Long): Boolean =
-        endedWhileProjecting(reason, importance, timestampMs, nowMs) && byTheRider(description)
+        endedWhileProjecting(reason, importance, description, timestampMs, nowMs) && byTheRider(description)
 
-    /** What [decide] and [clearedByRider] share: an exit of a kind the system ends a process with, with the projection on, and not older than [MAX_AGE_MS]. */
-    private fun endedWhileProjecting(reason: Int, importance: Int, timestampMs: Long, nowMs: Long): Boolean =
-        reason in BY_THE_SYSTEM && importance in 1..PROJECTING_IMPORTANCE && nowMs - timestampMs in 0..MAX_AGE_MS
+    /** What [decide] and [clearedByRider] share: an exit of a kind the system ends a process with, not an update, with the projection on, and not older than [MAX_AGE_MS]. */
+    private fun endedWhileProjecting(reason: Int, importance: Int, description: String?, timestampMs: Long, nowMs: Long): Boolean =
+        reason in BY_THE_SYSTEM && description?.contains(BY_AN_UPDATE, ignoreCase = true) != true &&
+            importance in 1..PROJECTING_IMPORTANCE && nowMs - timestampMs in 0..MAX_AGE_MS
 
     private fun byTheRider(description: String?): Boolean = BY_THE_RIDER.any { description?.contains(it, ignoreCase = true) == true }
 
