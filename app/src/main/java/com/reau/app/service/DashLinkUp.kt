@@ -406,7 +406,10 @@ internal class WifiDashLinkUp(
             firstJoinListener?.invoke(false)
             watchPause(wanted, isPrefix)
         }
-        if (outcome == null) onFailed(RECONNECT_NOT_BACK_YET) else report(outcome, onReady, onFailed)
+        if (outcome != null) return report(outcome, onReady, onFailed)
+        onFailed(RECONNECT_NOT_BACK_YET)
+        // A network that came as this start gave up was told too early: the projection still took the dash for one that is connecting, and passed it over.
+        if (wifiState.value.status == WifiConnStatus.CONNECTED) bikeNetworkAvailable()
     }
 
     override fun askAgain(): Boolean {

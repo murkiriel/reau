@@ -13,6 +13,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Getting onto the bike's Wi-Fi before the dash session connects: by the exact name once the dash is known, by its
@@ -300,12 +303,14 @@ class WifiDashLinkUpTest {
     @Test
     fun `a joined reconnection that does not come back in time is a failure, so the projection keeps its own pace`() {
         wifi.value = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_TEST_1234")
-        linkUpJoining(Remembered(ssid = "RE_TEST_1234"), underWay = true, joinWaitMs = 50).go()
+        val networks = AtomicInteger()
+        linkUpJoining(Remembered(ssid = "RE_TEST_1234"), underWay = true, joinWaitMs = 50).apply { onBikeNetwork { networks.incrementAndGet() } }.go()
         val deadline = System.currentTimeMillis() + 2_000
         while (failed.isEmpty() && System.currentTimeMillis() < deadline) Thread.sleep(10)
         assertEquals(listOf(WifiDashLinkUp.RECONNECT_NOT_BACK_YET), failed)
         assertEquals(DashLink.DROPPED, WifiDashLinkUp.linkAfterFailure(WifiDashLinkUp.RECONNECT_NOT_BACK_YET))
         assertTrue("still no fresh request of this start's: $connects", connects.isEmpty())
+        assertEquals("no network came: its pause is not cut", 0, networks.get())
         assertTrue(ready.isEmpty())
     }
 
@@ -340,6 +345,27 @@ class WifiDashLinkUpTest {
         while (failed.isEmpty() && System.currentTimeMillis() < deadline) Thread.sleep(10)
         assertEquals(listOf(WifiDashLinkUp.RECONNECT_NOT_BACK_YET), failed)
         assertTrue(connects.isEmpty())
+    }
+
+    @Test
+    fun `a network that comes just as a joined start gives up is taken at once, not after the projection's pause`() {
+        wifi.value = WifiState(WifiConnStatus.REQUESTING, ssid = "RE_TEST_1234")
+        val up = linkUp(Remembered(ssid = "RE_TEST_1234"))
+        up.joining = WifiDashLinkUp.Joining(underWay = { true }, waitMs = 20)
+        val projection = AtomicReference(Projection(phase = Phase.RUNNING, dash = DashLink.CONNECTING))
+        val links = CopyOnWriteArrayList<DashLink>()
+        fun said(event: ProjectionEvent) {
+            links += projection.updateAndGet { ProjectionMachine.step(it, event).state }.dash
+        }
+        up.onBikeNetwork { said(ProjectionEvent.BikeNetworkAvailable) }
+        up.start({ _, _ -> }, { why ->
+            wifi.value = WifiState(WifiConnStatus.CONNECTED, ssid = "RE_TEST_1234")
+            up.bikeNetworkAvailable()
+            said(ProjectionEvent.DashChanged(WifiDashLinkUp.linkAfterFailure(why)))
+        })
+        val deadline = System.currentTimeMillis() + 2_000
+        while (links.size < 3 && System.currentTimeMillis() < deadline) Thread.sleep(10)
+        assertEquals("told too early, then again", listOf(DashLink.CONNECTING, DashLink.DROPPED, DashLink.CONNECTING), links)
     }
 
     @Test

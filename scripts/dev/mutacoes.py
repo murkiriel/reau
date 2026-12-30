@@ -24259,6 +24259,10 @@ MUTATIONS += [
      'private fun waitsHere(): Boolean = asReconnection() ||', 'private fun waitsHere(): Boolean = everConnected ||', _W060B),
     ('wifi060: primeira ligação travada: a varredura não espaça com o painel longe', MAIN + "dash/DashWifiManager.kt",
      'joining = joiningByItself(), watched = asReconnection(),', 'joining = joiningByItself(),', _W060B),
+    ('wifi060: rede no fim da espera: ninguém a diz de novo', MAIN + "service/DashLinkUp.kt",
+     '        if (wifiState.value.status == WifiConnStatus.CONNECTED) bikeNetworkAvailable()\n', '', _W060L),
+    ('wifi060: rede no fim da espera: a que não veio também é dita', MAIN + "service/DashLinkUp.kt",
+     'if (wifiState.value.status == WifiConnStatus.CONNECTED) bikeNetworkAvailable()', 'bikeNetworkAvailable()', _W060L),
 ]
 
 
