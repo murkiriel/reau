@@ -221,10 +221,10 @@ internal class WindowGate(private val nowMs: () -> Long) {
 
 /**
  * Whether a request may go out now on Android 10 to 12 ([hold]). One that opens no window ([AccessPointPin.silent]) is held only for the phone's own join
- * of the dash: it goes on at its pace, dash in sight or not, as on Android 13. One that may open it waits for its turn ([WindowGate]) and, in a
- * reconnection, for a scan when the list says nothing and for [DashWindow.CLEAR_LOOKS]: the scan that shows the dash may also set the phone joining it
- * by itself. One with no address to name waits for a scan in a first connection too ([nameless]): it would open the window, dash there or not, and ask for a
- * tap that the address may not need. With the screen off or locked, one that needs the tap waits for the rider: made there it would end there, and
+ * of the dash: it goes on at its pace, dash in sight or not, as on Android 13. One that may open it waits for its turn ([WindowGate]) and, when the list
+ * says nothing, for a scan: a window for a dash that was not seen may be empty, and is given little time ([waitMs]). In a reconnection it waits also for
+ * [DashWindow.CLEAR_LOOKS], since the scan that shows the dash may set the phone joining it by itself. With no address to name ([nameless]) the scan may
+ * bring one that takes no tap. With the screen off or locked, one that needs the tap waits for the rider: made there it would end there, and
  * Android's word that REau gave up would meet the rider in place of the window. With no request out Android looks for the dash only at its own pace, so
  * the scan is REau's to ask for ([askForScan], given the least between two of them; it answers whether one is on its way).
  */
@@ -244,18 +244,19 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
         if (!joining && pin.silent(address, facts)) return null
         val why = when {
             joining -> WindowHold.JOINING
-            facts.tappable || pin.approved(address) -> waiting(facts, reconnection, nameless)
+            facts.tappable || pin.approved(address) -> waiting(facts, reconnection, nameless, looks = reconnection || !(byName || pin.approved(address)))
             else -> behindTheLock(facts.present, reconnection)
         }
         clearLooks = if (why == null) clearLooks + 1 else 0
         return why ?: WindowHold.LOOKING.takeIf { reconnection && clearLooks < DashWindow.CLEAR_LOOKS }
     }
 
-    private fun waiting(facts: AskFacts, reconnection: Boolean, nameless: Long?): WindowHold? {
+    /** [looks]: a list that says nothing is worth a scan. Not in a first connection by an address that takes no tap, nor by the name on purpose: they go at once. */
+    private fun waiting(facts: AskFacts, reconnection: Boolean, nameless: Long?, looks: Boolean): WindowHold? {
         val held = gate.holds(facts.present, facts.tappable)
         // With no address to name, one scan is waited for and, in a reconnection, a second: a phone that is just joining another Wi-Fi drops the first.
         val scansMs = (if (reconnection) 2 else 1) * DashWindow.SCAN_WAIT_MS
-        val blind = facts.present == null && if (nameless == null) reconnection else nameless < scansMs
+        val blind = facts.present == null && if (nameless == null) looks else nameless < scansMs
         // A first connection is looked at only at the projection's own retries, which space out by themselves: each of them asks for a scan.
         val awayMs = if (reconnection) gate.awayMs() else 0L
         val everyMs = if (held == null && nameless != null) DashWindow.SCAN_WAIT_MS else DashWindow.scanEveryMs(awayMs)

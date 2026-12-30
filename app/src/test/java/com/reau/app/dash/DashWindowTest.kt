@@ -249,14 +249,24 @@ class DashWindowTest {
     }
 
     @Test
-    fun `a first connection waits for no look and no scan, but does wait for the dash and after a Cancel`() {
+    fun `a first connection waits for no look, but does wait for the dash, after a Cancel, and for a scan when the list says nothing`() {
         val turn = turn()
         assertNull(turn.hold(facts(true), reconnection = false))
         scanning = true
-        assertNull(turn.hold(facts(null), reconnection = false))
+        assertEquals(WindowHold.SCANNING, turn.hold(facts(null), reconnection = false))
+        scanning = false
+        assertNull("Android took no scan, or it brought no list", turn.hold(facts(null), reconnection = false))
         assertEquals(WindowHold.DASH_AWAY, turn.hold(facts(false), reconnection = false))
         gate.ended(WindowEnd.DISMISSED)
         assertEquals(WindowHold.CANCELLED, turn.hold(facts(true), reconnection = false))
+    }
+
+    @Test
+    fun `an approved address is asked for at once in a first connection of Android 10, whose request scans by itself`() {
+        approvals.add(DASH, named = true)
+        scanning = true
+        assertNull(turn(29).hold(facts(null), reconnection = false))
+        assertEquals(WindowHold.SCANNING, turn(29).hold(facts(null)))
     }
 
     @Test
