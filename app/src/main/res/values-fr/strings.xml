@@ -1018,8 +1018,7 @@
     <string name="trips_switch_sub_off">Désactivé : rien de nouveau n\'est enregistré. Ceux déjà gardés restent ici</string>
     <string name="trips_switch_info">Quand le tableau de bord ou le Pod se connecte, REau garde votre parcours depuis le départ, avec les horaires, la vitesse et l\'altitude, par le GPS du téléphone, et peut consommer plus de batterie. Si la connexion se perd, il enregistre jusqu\'à un arrêt de plus de 5 minutes ; avec le Pod sur son horloge (sans itinéraire), tant que REau est activé, même dans un autre véhicule. Tout reste sur ce téléphone jusqu\'à ce que vous supprimiez les trajets, désinstalliez REau ou changiez d\'appareil, et n\'en sort que par partage ou export : rien sur internet, dans le journal ni dans la sauvegarde d\'Android.</string>
     <string name="trips_parked">Où je me suis garé</string>
-    <string name="trips_parked_sub">Fin du dernier trajet : %1$s</string>
-    <string name="trips_parked_info">Ouvre dans l\'appli de cartes du téléphone le dernier point enregistré par REau, et cette appli voit alors le lieu. Avec un signal GPS faible, il peut être un peu décalé.</string>
+    <string name="trips_parked_info">Ouvre, dans l\'appli de cartes du téléphone, le dernier point enregistré par REau avec le tableau de bord ou le Pod connecté. Cette appli voit alors le lieu. Avec un signal GPS faible, il peut être un peu décalé.</string>
     <string name="trips_parked_no_app">Aucune appli de cartes sur ce téléphone</string>
     <string name="trips_state_off">Démarre quand vous activez REau et que la moto roule</string>
     <string name="trips_state_waiting">En attente de la connexion du tableau de bord</string>

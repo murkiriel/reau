@@ -135,7 +135,7 @@ class TripLeakTest {
         val zip = checkNotNull(DiagnosticsExport.export(sources, tmp.newFolder("out"), freeBytes = { Long.MAX_VALUE }))
         val texts = ZipFile(zip).use { all -> all.entries().asSequence().flatMap { sequenceOf(it.name, all.getInputStream(it).readBytes().toString(Charsets.ISO_8859_1)) }.toList() }
         assertTrue(texts.any { "[trips] the GPS is on" in it })
-        assertHoldsNone("the zip", texts.joinToString("\n"), secrets(hours = false) + ".trip" + "RTRP")
+        assertHoldsNone("the zip", texts.joinToString("\n"), secrets(hours = false) + ".trip" + "RTRP" + "parked.spot" + rig.store.parked.read()!!.place.substringAfter("?q=").split(','))
         // The folders are the ones above: the export takes the log's and these two, and the trips are in none of them.
         val export = File("src/main/java/com/reau/app/util/DiagnosticsExport.kt").readText()
         assertTrue("the zips wait in another folder than the trips' files do", DiagnosticsExport.SHARED_DIR != TripPost.FOLDER && "File(context.cacheDir, SHARED_DIR)" in export)
@@ -164,11 +164,21 @@ class TripLeakTest {
             TripShareUi(numbers, 2), TripWish(TripSpan.WEEK, TripDays.dayOf(trip.id, 0), NAME), TripPicked.of(rig.trips, TripWish(words = NAME), java.time.DayOfWeek.MONDAY), trip.note, rig.store.notes, rig.store, rig.store.cuts, TripCut.at(point), rig.store.cuts.plan(mapOf(trip.id to listOf(point)), 500), replay, replay.at(5_000), replay.legs.first(), TripPace.of(replay, 10), hiding, hiding.of(reading.points)!!, TripRide.of(reading, shape)!!, TripPlayer(),
             trip, point, rig.reading(), TripMark(TripKind.MOVE, rig.reading()), TripStatus(TripMoment.MOVING, current = trip.id), TripFormat.header(file.readBytes()), rig.trips,
             TripReading(trip.id, 0, true), TripFormat.record(file.readBytes(), 64 + 20), reading.points, shape, shape.start, shape.lines, shape.lines.map { it.places }, TripDays.of(rig.trips),
-            TripParked.of(rig.trips, rig.store, rig.clock.wallMs()), TripsUi(true, TripStatus(), rig.trips, 0, 0, numbers, parked = TripParked.of(rig.trips, rig.store, rig.clock.wallMs())),
+            rig.store.parked, rig.store.parked.read(), TripsUi(true, TripStatus(), rig.trips, 0, 0, numbers, parked = rig.store.parked.read()),
             log, log.spots, log.signs, log.signs.first().spot, TripUi(trip, TripPath.of(reading), 0, numbers, log = log), TripsUi(true, TripStatus(current = trip.id), rig.trips, 0, 0, numbers), tripFigures(trip.totals, numbers),
         ).map { it.toString() }
         // Files with all that a phone can do to them: each is read, listed, written on and erased, and nothing comes out.
         val whole = file.readBytes()
+        val spot = File(rig.dir, "parked.spot")
+        for (bytes in listOf(ByteArray(0), ByteArray(50), spot.readBytes().copyOf(9), ByteArray(500) { -1 })) {
+            spot.writeBytes(bytes)
+            assertEquals(null, rig.store.parked.read())
+        }
+        spot.delete()
+        spot.mkdirs()
+        assertFalse(rig.store.parked.keep(TripParked(1, 0, 1, 1)))
+        assertEquals(null, rig.store.parked.read())
+        spot.deleteRecursively()
         val dirt = listOf(ByteArray(0), ByteArray(3), whole.copyOf(70), whole.copyOf(whole.size - 7), ByteArray(500) { -1 }, whole.also { it[100] = 99 })
         val thrown = dirt.mapNotNull { bytes ->
             file.writeBytes(bytes)
@@ -266,7 +276,7 @@ class TripLeakTest {
         assertEquals("on its own, with nothing granted", listOf("Intent.FLAG_ACTIVITY_NEW_TASK"), Regex("Intent\\.FLAG_\\w+").findAll(maps).map { it.value }.toList())
         assertFalse(Regex("putExtra|EXTRA_|setPackage|setClass|createChooser|saveable").containsMatchIn(maps))
         assertTrue("the error, with the place in its message, is dropped", "}.isSuccess" in maps && !Regex("catch|onFailure|getOrThrow|Exception").containsMatchIn(maps))
-        assertTrue("not kept for Android to save", "val parked by produceState<TripParked?>(null, kept)" in sources().getValue("ui/TripsScreen.kt"))
+        assertTrue("not kept for Android to save", "val parked by produceState<TripParked?>(null, status.changes, withPanel)" in sources().getValue("ui/TripsScreen.kt"))
     }
 
     @Test

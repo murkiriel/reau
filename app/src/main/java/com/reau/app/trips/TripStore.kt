@@ -73,6 +73,9 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
     /** What was hidden of the trips in the files that left. */
     val cuts = TripCuts(dir) { fileOf(it).isFile }
 
+    /** Where the bike was left. */
+    val parked = TripParkedFile(dir)
+
     /** The trips, the newest first; the ones too short to be kept are left out. With years of them only the new and the changed files are opened again. */
     @Synchronized
     fun entries(): List<TripEntry> {
@@ -144,7 +147,8 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
     fun eraseAll(): Boolean {
         emptied++
         choices.home = null
-        return (ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll()).all { it }
+        val forgotten = parked.forget()
+        return (ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll()).all { it } && forgotten
     }
 
     /** What the trips take on the phone, with their notes. */
@@ -166,9 +170,6 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
             if (!file.isFile) null else runCatching { file.inputStream().use { it.block(TripFormat.HEADER_BYTES) } }.getOrNull() ?: ByteArray(0)
     }
 }
-
-/** The last point that the file of the trip [id] has, or null; only the ends of the file are read. */
-internal fun TripStore.lastPoint(id: Long): TripPoint? = endsIn(fileOf(id)).lastOrNull()
 
 private const val EXTENSION = ".trip"
 

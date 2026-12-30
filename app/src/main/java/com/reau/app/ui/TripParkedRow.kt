@@ -15,11 +15,11 @@ import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.SettingRow
 import com.reau.app.ui.components.SettingsGroup
 
-/** "Onde estacionei": when the last trip ended, and at a tap its last point on a map. The (i) says what the map app gets to see. */
+/** "Onde estacionei": when the bike was left, and at a tap the place on a map. The (i) says what the map app gets to see. */
 @Composable
 internal fun TripParkedRow(parked: TripParked, today: Long, onOpen: (TripParked) -> Unit) {
     val title = stringResource(R.string.trips_parked)
-    val sub = stringResource(R.string.trips_parked_sub, tripDayAndHour(parked.endMs, parked.offsetMin, today))
+    val sub = tripDayAndHour(parked.atMs, parked.offsetMin, today)
     val info = Info(title, stringResource(R.string.trips_parked_info))
     SettingsGroup(null, null, listOf({
         SettingRow(

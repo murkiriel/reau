@@ -1012,8 +1012,7 @@
     <string name="trips_switch_sub_off">Aus: Nichts Neues wird aufgezeichnet. Die gespeicherten bleiben hier</string>
     <string name="trips_switch_info">Sobald das Dashboard oder der Pod verbunden ist, speichert REau mit dem GPS des Handys deine Strecke ab der Abfahrt, mit Zeiten, Tempo und Höhe, was mehr Akku verbrauchen kann. Bricht die Verbindung ab, zeichnet er bis zu einem Halt von mehr als 5 Minuten auf; zeigt der Pod seine Uhr (keine Route), solange REau an ist, auch wenn du mit einem anderen Fahrzeug weiterfährst. Alles bleibt auf diesem Handy, bis du die Fahrten löschst, REau deinstallierst oder das Handy wechselst, und verlässt es nur beim Teilen oder Speichern: Nichts geht ins Internet, ins Protokoll oder ins Backup von Android.</string>
     <string name="trips_parked">Wo ich geparkt habe</string>
-    <string name="trips_parked_sub">Ende der letzten Fahrt: %1$s</string>
-    <string name="trips_parked_info">Öffnet den letzten von REau aufgezeichneten Punkt in der Karten-App des Telefons, die den Ort dann sieht. Bei schwachem GPS-Signal kann er etwas danebenliegen.</string>
+    <string name="trips_parked_info">Öffnet in der Karten-App des Handys den letzten Punkt, den REau mit verbundenem Dashboard oder Pod aufgezeichnet hat. Diese App sieht dann den Ort. Bei schwachem GPS-Signal kann er etwas danebenliegen.</string>
     <string name="trips_parked_no_app">Keine Karten-App auf diesem Telefon</string>
     <string name="trips_state_off">Beginnt, wenn du REau einschaltest und das Motorrad fährt</string>
     <string name="trips_state_waiting">Warten auf die Verbindung zum Dashboard</string>

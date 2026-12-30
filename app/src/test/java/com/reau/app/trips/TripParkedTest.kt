@@ -3,195 +3,278 @@ package com.reau.app.trips
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.RandomAccessFile
 import java.util.Locale
+import java.util.zip.ZipInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** "Onde estacionei": which trip's end is offered, which of its points, and when none is. */
+/** "Onde estacionei": which point is kept as where the bike was left, when it goes, and when the page offers it. */
 class TripParkedTest {
     @get:Rule val folder = TemporaryFolder()
-    private lateinit var files: TripFiles
-    private val store get() = files.store
+    private lateinit var rig: TripRig
+    private val store get() = rig.store
 
     @Before
     fun setUp() {
-        files = TripFiles(File(folder.root, "trips"))
+        rig = TripRig(File(folder.root, "trips"))
     }
 
-    private fun parked() = TripParked.of(store.entries(), store, files.clock.wallMs())
+    private fun kept() = store.parked.read()
 
-    /** One trip of [seconds], and time enough after it for the next to be another. */
-    private fun trip(seconds: Int = 60): TripEntry {
-        files.turnOn().ride(seconds).turnOff()
-        files.clock.pass(2 * TripRules.PAUSE_MS)
-        return store.entries().first()
+    private fun place(fix: TripFix) = "%.7f,%.7f".format(Locale.ROOT, fix.lat, fix.lon).let { "geo:$it?q=$it" }
+
+    /** Rides with the dash, stops, and says where; the dash is still connected. */
+    private fun rideAndStop(seconds: Int = 120): String {
+        rig.turnOn(TripRig.DASH).ride(seconds).stand(20)
+        return place(rig.reading())
     }
 
-    /** What the file of the trip [id] has as its last point, read whole, as a map app is to get it. */
-    private fun lastOf(id: Long) = store.read(id)!!.points.last().let { "%.7f,%.7f".format(Locale.ROOT, it.lat, it.lon) }.let { "geo:$it?q=$it" }
+    /** One whole ride, over, and time enough after it for the next to be another; where it ended. */
+    private fun trip(seconds: Int = 120): String = rideAndStop(seconds).also {
+        rig.turnOff()
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+    }
+
+    private fun withPanel() = TripFacts().with(rig.phone.projection).linked
+
+    private fun shown() = TripParked.toShow(kept(), rig.phone.settings.wanted, withPanel(), rig.trips)
 
     @Test
-    fun `with no trip ever recorded there is nothing to offer`() {
-        assertNull(parked())
+    fun `with nothing ever recorded there is nothing`() {
+        assertNull(kept())
+        rig.turnOn().ride(60).turnOff()
+        assertNull("no panel ever connected", kept())
     }
 
     @Test
-    fun `it is the end of the last trip, whatever the language of the phone`() {
+    fun `it is the last reading with the panel, offered as soon as the panel is gone and not while it is there`() {
+        val bike = rideAndStop()
+        assertNull("still with the bike", shown())
+        rig.now(TripRig.DASH_LOST)
+        assertEquals(bike, shown()!!.place)
+        rig.stand(240)
+        assertEquals("the trip is not over, and the place is offered all the same", bike, shown()!!.place)
+        rig.now(TripRig.DASH)
+        assertNull(shown())
+    }
+
+    @Test
+    fun `the page hears of the place when it is written with the panel gone`() {
+        rideAndStop()
+        val before = rig.status.value.changes
+        rig.now(TripRig.DASH_LOST)
+        assertEquals(before + 1, rig.status.value.changes)
+    }
+
+    @Test
+    fun `a bus taken right after the bike is switched off does not move it`() {
+        val bike = rideAndStop()
+        rig.now(TripRig.DASH_LOST).ride(180, mps = 1.3).ride(900, mps = 10.0).stand(600).turnOff()
+        assertEquals(bike, shown()!!.place)
+    }
+
+    @Test
+    fun `it is written when the bike stops, when the panel goes, at Desligar and now and then, not at each reading`() {
+        rig.turnOn(TripRig.DASH).ride(30)
+        assertNull("nothing yet in the first half minute", kept())
+        rig.ride(40)
+        assertNotNull("after a minute, for an app that the phone ends", kept())
+        val before = kept()!!.place
+        rig.ride(20)
+        assertEquals("not at each reading", before, kept()!!.place)
+        rig.stand(10)
+        assertEquals("at once when it stops", place(rig.reading()), kept()!!.place)
+        rig.ride(20)
+        val going = place(rig.reading())
+        rig.turnOff()
+        assertEquals("at Desligar, with the panel still there", going, kept()!!.place)
+    }
+
+    @Test
+    fun `an app that the phone ends after a stop leaves the place`() {
+        val bike = rideAndStop()
+        rig.killed()
+        assertEquals(bike, shown()!!.place)
+    }
+
+    @Test
+    fun `with the Pod on its clock the place stays where the link was`() {
+        rig.turnOn(TripRig.POD).ride(120).stand(20)
+        val bike = place(rig.reading())
+        rig.now(TripRig.POD_ON_CLOCK).ride(300)
+        assertEquals(bike, shown()!!.place)
+    }
+
+    @Test
+    fun `the time of day set wrong does not bring an older place`() {
         trip()
-        val last = trip(90)
+        rig.clock.set(-30L * 86_400_000)
+        val bike = trip()
+        rig.clock.set(30L * 86_400_000)
+        assertEquals(bike, shown()!!.place)
+    }
+
+    @Test
+    fun `it does not depend on what became of the trips' files`() {
+        val bike = trip()
+        val file = store.fileOf(store.ids().first())
+        file.writeBytes(ByteArray(file.length().toInt()))
+        assertEquals(bike, kept()!!.place)
+    }
+
+    @Test
+    fun `with the phone's Location off in the middle of a ride, no place is offered afterwards`() {
+        trip()
+        rig.turnOn(TripRig.DASH).ride(90)
+        rig.phone.settings = TripFacts(wanted = true, phoneLocation = false)
+        rig.recorder.look()
+        rig.ride(30)
+        assertNull(kept())
+        rig.now(TripRig.DASH_LOST)
+        assertNull(shown())
+    }
+
+    @Test
+    fun `the GPS lost under a roof leaves the last good reading`() {
+        rig.turnOn(TripRig.DASH).ride(120)
+        val good = place(rig.reading())
+        rig.ride(120, errorM = 60f).now(TripRig.DASH_LOST)
+        assertEquals(good, shown()!!.place)
+    }
+
+    @Test
+    fun `it is offered only with the trips recorded, and some of them there`() {
+        val here = TripParked(1, 0, 1, 1)
+        val some = listOf(TripEntry(1, 0, 0, TripTotals()))
+        assertSame(here, TripParked.toShow(here, recording = true, withPanel = false, trips = some))
+        assertNull(TripParked.toShow(here, recording = false, withPanel = false, trips = some))
+        assertNull(TripParked.toShow(here, recording = true, withPanel = true, trips = some))
+        assertNull(TripParked.toShow(here, recording = true, withPanel = false, trips = emptyList()))
+        assertNull(TripParked.toShow(here, recording = true, withPanel = false, trips = null))
+    }
+
+    @Test
+    fun `the switch turned off takes the place with it`() {
+        rideAndStop()
+        rig.now(TripRig.DASH_LOST)
+        assertNotNull(kept())
+        rig.phone.settings = TripFacts(wanted = false)
+        rig.recorder.end()
+        assertNull(kept())
+    }
+
+    @Test
+    fun `erasing the trip it is of takes it, and no older one stands in`() {
+        trip()
+        val older = store.ids().single()
+        trip()
+        val last = store.ids().first()
+        val bike = kept()!!.place
+        assertTrue(store.eraseAsked(older))
+        assertEquals("not of that one", bike, kept()!!.place)
+        trip()
+        assertTrue(store.eraseAsked(store.ids().first()))
+        assertNull(kept())
+        assertTrue(last in store.ids())
+    }
+
+    @Test
+    fun `erasing all of them, or the last there is, takes it`() {
+        trip()
+        assertTrue(store.eraseAsked(null))
+        assertNull(kept())
+        trip()
+        // Of a time that is of no trip, as after one too short to be kept.
+        assertTrue(store.parked.keep(TripParked(rig.clock.wallMs(), 0, 1, 1)))
+        assertTrue(store.eraseAsked(store.ids().single()))
+        assertNull(kept())
+    }
+
+    @Test
+    fun `what was erased while the panel was there is not written again, until the bike makes another trip`() {
+        rideAndStop()
+        assertTrue(rig.recorder.erase(store.ids().single()))
+        rig.stand(70).now(TripRig.DASH_LOST)
+        assertNull(kept())
+        rig.now(TripRig.DASH).ride(120).stand(20)
+        assertNotNull(kept())
+        assertTrue(rig.recorder.erase(null))
+        rig.turnOff()
+        assertNull(kept())
+    }
+
+    @Test
+    fun `cutting and joining do not move it, and it goes with the part that has its time`() {
+        val bike = trip(300)
+        val whole = store.ids().single()
+        assertTrue(TripEditor(store, held = null).edit(TripEdit.Cut(whole, 150_000)))
+        val (second, first) = store.ids()
+        assertEquals(bike, kept()!!.place)
+        assertTrue(TripEditor(store, held = null).edit(TripEdit.Join(first, second)))
+        assertEquals(bike, kept()!!.place)
+        assertTrue(TripEditor(store, held = null).edit(TripEdit.Cut(whole, 150_000)))
+        assertTrue(store.eraseAsked(first))
+        assertEquals(bike, kept()!!.place)
+        assertTrue(store.eraseAsked(second))
+        assertNull(kept())
+    }
+
+    @Test
+    fun `the copy to keep the trips does not take it`() {
+        trip()
+        val copy = ByteArrayOutputStream().also { TripCopy(store).write(it) }.toByteArray()
+        val names = ZipInputStream(ByteArrayInputStream(copy)).use { zip -> generateSequence { zip.nextEntry }.map { it.name }.toList() }
+        assertTrue(names.toString(), names.isNotEmpty() && names.none { "parked" in it })
+        assertTrue(store.eraseAll())
+        assertEquals(1, TripCopy(store).read(ByteArrayInputStream(copy)).added)
+        assertNull(kept())
+    }
+
+    @Test
+    fun `a damaged file, or one of a later version, offers nothing`() {
+        val whole = "1 100000000 -200000000 1774105200000 -180\n"
+        assertNotNull(TripParked.read(whole))
+        for (text in listOf("", whole.dropLast(1), whole.dropLast(3), "2" + whole.drop(1), "\u0000".repeat(40), "1 910000000 0 1 0\n", "1 0 1810000000 1 0\n", whole + "x")) {
+            assertNull(text, TripParked.read(text))
+        }
+        trip()
+        val file = File(rig.dir, "parked.spot")
+        assertEquals(kept()!!.line(), file.readText())
+        file.writeText(whole.dropLast(5))
+        assertNull(kept())
+    }
+
+    @Test
+    fun `the place is written the same way in every language, and says nothing as a text`() {
         val had = Locale.getDefault()
+        val parked = TripParked(1, 0, 100_000_000, -200_000_000)
         try {
-            // Commas for the point of the decimals, and digits of its own.
             Locale.setDefault(Locale.forLanguageTag("ar-EG-u-nu-arab"))
-            val place = parked()!!.place
-            assertTrue(place, Regex("""geo:-?\d+\.\d{7},-?\d+\.\d{7}\?q=-?\d+\.\d{7},-?\d+\.\d{7}""").matches(place))
+            // Put together here, or PrivacyGuardTest would take it for a place of somebody's.
+            val zeros = "0".repeat(7)
+            assertEquals("geo:10.$zeros,-20.$zeros?q=10.$zeros,-20.$zeros", parked.place)
         } finally {
             Locale.setDefault(had)
         }
-        assertEquals(lastOf(last.id), parked()!!.place)
-        assertEquals(last.endMs, parked()!!.endMs)
-        assertEquals(last.endOffsetMin, parked()!!.offsetMin)
-        assertEquals("TripParked", parked().toString())
+        assertEquals("TripParked", parked.toString())
     }
 
     @Test
-    fun `the last is the one that ended last, in whatever order they come and whatever they are called`() {
-        val first = trip()
-        val last = trip(90)
-        assertTrue(store.notes.write(first.id, TripNote("Zulu")))
-        assertTrue(store.notes.write(last.id, TripNote("Alfa")))
-        for (order in listOf(store.entries(), store.entries().reversed())) {
-            assertEquals(last.endMs, TripParked.of(order, store, files.clock.wallMs())!!.endMs)
-        }
-        // One that began before and ended after, as two phones' clocks make of a trip brought back.
-        val long = first.copy(totals = first.totals.copy(movingMs = (last.endMs - first.id).toInt() + 1_000))
-        assertEquals(long.endMs, TripParked.of(listOf(last, long), store, files.clock.wallMs())!!.endMs)
-    }
-
-    @Test
-    fun `a trip dated ahead of now was written with the time wrong, and is not the last one`() {
-        val last = trip()
-        val ahead = last.copy(id = files.clock.wallMs() + 3_600_000)
-        assertEquals(last.endMs, TripParked.of(listOf(ahead, last), store, files.clock.wallMs())!!.endMs)
-        assertNull(TripParked.of(listOf(ahead), store, files.clock.wallMs()))
-        // Some seconds are the network setting the clock.
-        assertTrue(TripParked.of(listOf(last), store, last.id - 30_000) != null)
-    }
-
-    @Test
-    fun `an erased trip takes its point with it`() {
-        val first = trip()
-        val last = trip(90)
-        assertNotEquals(lastOf(first.id), lastOf(last.id))
-        assertTrue(store.erase(last.id))
-        assertEquals(lastOf(first.id), parked()!!.place)
-        assertTrue(store.erase(first.id))
-        assertNull(parked())
-    }
-
-    @Test
-    fun `a last trip of a later version offers nothing, and no older one stands in`() {
-        trip()
-        val last = trip()
-        val file = store.fileOf(last.id)
-        val bytes = file.readBytes()
-        bytes[4] = (TripFormat.VERSION + 1).toByte()
-        val sum = java.util.zip.CRC32().apply { update(bytes, 0, TripFormat.HEADER_BYTES - 4) }.value.toInt()
-        java.nio.ByteBuffer.wrap(bytes).putInt(TripFormat.HEADER_BYTES - 4, sum)
-        val written = file.lastModified()
-        file.writeBytes(bytes)
-        // The list keeps what a file of the same length and time said.
-        assertTrue(file.setLastModified(written + 2_000))
-        assertFalse(store.entries().first().readable)
-        assertNull(parked())
-    }
-
-    @Test
-    fun `a last trip with no point left offers nothing, and no older one stands in`() {
-        trip()
-        val last = trip()
-        val file = store.fileOf(last.id)
-        // The top still has its numbers, and none of what came after it is whole.
-        RandomAccessFile(file, "rw").use {
-            it.seek(TripFormat.HEADER_BYTES.toLong())
-            it.write(ByteArray(file.length().toInt() - TripFormat.HEADER_BYTES) { 7 })
-        }
-        assertEquals("still in the list", last.id, store.entries().first().id)
-        assertNull(parked())
-    }
-
-    @Test
-    fun `a record cut short or damaged at the end is passed over for the one before it`() {
-        val last = trip()
-        val place = lastOf(last.id)
-        store.fileOf(last.id).appendBytes(ByteArray(TripFormat.RECORD_BYTES) { 7 } + ByteArray(5))
-        assertEquals(place, parked()!!.place)
-    }
-
-    @Test
-    fun `a trip cut in two ends where it ended, and two made one end where the second did`() {
-        val whole = trip(120)
-        val end = lastOf(whole.id)
-        assertTrue(TripEditor(store, held = null).edit(TripEdit.Cut(whole.id, 60_000)))
-        val (second, first) = store.entries()
-        assertEquals(end, parked()!!.place)
-        assertEquals(second.endMs, parked()!!.endMs)
-        assertTrue(TripEditor(store, held = null).edit(TripEdit.Join(first.id, second.id)))
-        assertEquals(end, parked()!!.place)
-        assertEquals(whole.endMs, parked()!!.endMs)
-    }
-
-    @Test
-    fun `a trip brought back from a copy has its end too`() {
-        val last = trip()
-        val place = lastOf(last.id)
-        val copy = ByteArrayOutputStream().also { TripCopy(store).write(it) }.toByteArray()
-        assertTrue(store.eraseAll())
-        assertNull(parked())
-        assertEquals(1, TripCopy(store).read(ByteArrayInputStream(copy)).added)
-        assertEquals(place, parked()!!.place)
-    }
-
-    @Test
-    fun `a reading that is not sure of the place is not where the bike was left`() {
-        val rig = TripRig(File(folder.root, "rig"))
-        rig.turnOn(TripRig.DASH).ride(120).turnOff()
-        val good = rig.store.read(rig.store.ids().single())!!.points.last()
-        rig.turnOn(TripRig.DASH).ride(60, errorM = 60f).turnOff()
-        val after = TripParked.of(rig.trips, rig.store, rig.clock.wallMs())!!
-        assertEquals("%.7f,%.7f".format(Locale.ROOT, good.lat, good.lon), after.place.substringAfter("?q="))
-    }
-
-    @Test
-    fun `while a trip is under way there is no end to offer, and one that only waits out its pause has one`() {
-        val rig = TripRig(File(folder.root, "rig"))
+    fun `its time is on the timeline of the trip, whatever the time of day is set to on the way`() {
         rig.turnOn(TripRig.DASH).ride(60)
-        assertEquals(TripMoment.MOVING, rig.moment)
-        assertTrue(rig.status.value.onTheWay)
-        rig.stand(60)
-        assertEquals(TripMoment.STANDING, rig.moment)
-        assertTrue("a red light is no end", rig.status.value.onTheWay)
-        rig.now(TripRig.SEARCHING).stand((TripRules.ALONE_MS / 1_000).toInt() + 30)
-        assertEquals("the bike was switched off", TripMoment.WAITING, rig.moment)
-        assertTrue("the trip may still go on", rig.status.value.held != null)
-        assertFalse(rig.status.value.onTheWay)
-        rig.turnOff()
-        assertFalse(rig.status.value.onTheWay)
-    }
-
-    @Test
-    fun `after a failure to write, the bike may be on its way`() {
-        assertTrue(TripStatus(TripMoment.FAILED, held = 5).onTheWay)
-        assertFalse(TripStatus(TripMoment.FAILED).onTheWay)
-        assertFalse(TripStatus(TripMoment.WAITING, held = 5).onTheWay)
-        assertTrue(TripStatus(TripMoment.SEARCHING, current = 5).onTheWay)
+        rig.clock.set(-86_400_000)
+        rig.ride(60).stand(20).turnOff()
+        val trip = rig.trips.single()
+        assertNotEquals(0, trip.totals.totalMs)
+        assertTrue(kept()!!.atMs >= trip.endMs && kept()!!.atMs - trip.endMs < 60_000)
     }
 }

@@ -401,12 +401,15 @@ class TripsScreenIsWiredTest {
 
 
     @Test
-    fun `where the bike was left is read off the main thread, and is not offered with a trip under way`() {
-        assertTrue("value = kept?.let { withContext(Dispatchers.IO) { TripParked.of(it.first, store, System.currentTimeMillis()) } }" in screen)
-        assertTrue(".copy(parked = parked.takeUnless { status.onTheWay })" in screen)
+    fun `where the bike was left is read off the main thread, and is offered by its rule`() {
+        assertTrue("val parked by produceState<TripParked?>(null, status.changes, withPanel) { value = withContext(Dispatchers.IO) { store.parked.read() } }" in screen)
+        assertTrue("val withPanel = TripFacts().with(projection).linked" in screen)
+        assertTrue(".copy(parked = TripParked.toShow(parked, settings.tripHistory, withPanel, kept?.first))" in screen)
         assertTrue("onBack = onBack, onParked = maps," in screen)
         assertEquals(listOf("ui.parked?.let { item(\"parked\") { TripParkedRow(it, ui.today, actions.onParked) } }"), lines("ui/TripsPage.kt", "TripParkedRow("))
         assertTrue("if (!showOnMap(context, parked)) scope.launch { snackbar.showSnackbar(none) }" in source("ui/TripMaps.kt"))
-        assertTrue("tripDayAndHour(parked.endMs, parked.offsetMin, today)" in source("ui/TripParkedRow.kt"))
+        assertTrue("val sub = tripDayAndHour(parked.atMs, parked.offsetMin, today)" in source("ui/TripParkedRow.kt"))
+        assertEquals("the switch turned off, with nothing being recorded", listOf("if (was && !now.tripHistory) scope.launch { change(app) { it.parked.forget() } }"), lines("trips/TripWatch.kt", "parked"))
+        assertTrue("val gone = store.eraseAsked(id)" in source("trips/TripWatch.kt"))
     }
 }

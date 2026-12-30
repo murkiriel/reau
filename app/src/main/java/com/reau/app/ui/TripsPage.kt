@@ -67,7 +67,7 @@ internal data class TripsUi(
     val picked: TripPicked = TripPicked.of(trips.orEmpty(), wish, DayOfWeek.MONDAY),
     /** A copy of them all is being made or read ([TripsCopier]). */
     val copying: Boolean = false,
-    /** Where the last trip ended; null when there is none to offer. */
+    /** Where the bike was left; null when there is none to offer. */
     val parked: TripParked? = null,
 ) {
     /** The trips on show that can go out of REau: not one that is not over yet, nor one that cannot be read. */
@@ -81,7 +81,7 @@ internal class TripsActions(
     val onUseLocation: () -> Unit = {},
     val kept: TripsKeptActions = TripsKeptActions(),
     val onBack: () -> Unit = {},
-    /** The place where the last trip ended is to be shown on a map. */
+    /** The place where the bike was left is to be shown on a map. */
     val onParked: (TripParked) -> Unit = {},
 )
 

@@ -20,11 +20,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripHindrance
 import com.reau.app.trips.TripMoment
-import com.reau.app.trips.TripKind
 import com.reau.app.trips.TripNote
 import com.reau.app.trips.TripParked
 import com.reau.app.trips.TripPicked
-import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripSpan
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripTotals
@@ -195,11 +193,11 @@ class TripsScreenTest {
 
     @Test
     fun whereTheBikeWasLeftSaysWhenAndOpensAtATap() {
-        val parked = TripParked(TODAY * DAY_MS + 14 * HOUR_MS, 0, TripPoint(TripKind.STOP, 0, 100_000_000, 200_000_000))
+        val parked = TripParked(TODAY * DAY_MS + 14 * HOUR_MS, 0, 100_000_000, 200_000_000)
         show(ui(trips = listOf(trip(TODAY, 8, 53, 41_720))))
         compose.onNodeWithTag("trips_parked").assertDoesNotExist()
         ui = ui.copy(parked = parked)
-        compose.onNodeWithTag("trips_parked").assertTextContains("Fim do último trajeto: Hoje, 14:00", substring = true).performClick()
+        compose.onNodeWithTag("trips_parked").assertTextContains("Hoje, 14:00", substring = true).performClick()
         compose.onNodeWithTag("trips_parked_info").performClick()
         assertEquals(listOf("parked"), done)
     }

@@ -12,7 +12,7 @@ import com.reau.app.R
 import com.reau.app.trips.TripParked
 import kotlinx.coroutines.launch
 
-/** Shows where the last trip ended on the map app of the phone, and says in the [snackbar] that there is none. Only at the rider's tap. */
+/** Shows where the bike was left on the map app of the phone, and says in the [snackbar] that there is none. Only at the rider's tap. */
 @Composable
 internal fun rememberTripMaps(snackbar: SnackbarHostState): (TripParked) -> Unit {
     val context = LocalContext.current
