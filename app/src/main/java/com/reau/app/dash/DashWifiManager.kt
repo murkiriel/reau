@@ -986,12 +986,19 @@ class DashWifiManager(
     }
 
     /**
-     * The network just taken either answers request [request], which then says so within moments, or was joined by the phone itself while Android's window waits for the
-     * rider. That one is taken anew as any the phone joined ([useAlreadyConnectedNetwork]): the request let go, the network's loss watched for, the projection told.
+     * The network just taken either answers request [request], which then says so moments after it has its address, or was joined by the phone itself while Android's
+     * window waits for the rider ([joinedByItself]). That one is taken anew as any the phone joined ([useAlreadyConnectedNetwork]): the request let go, the network's
+     * loss watched for, the projection told. One still being given its address is left alone: letting the request go would take it down.
      */
     private suspend fun takeWhatNobodyAnswered(request: Int) {
-        delay(DashJoin.HOLD_WHILE_JOINING_MS)
-        if (wantConnected && requests == request && answeredRequest != request) requestNetwork()
+        val out = networkCallback
+        val joined = HoldWhileJoining()
+        while (wantConnected && requests == request && answeredRequest != request) {
+            // The request ended first, and its end took the network the phone joined ([adoptTheNetworkThePhoneJoined]).
+            if (networkCallback !== out) return
+            if (joinedByItself(joined)) return requestNetwork()
+            delay(DashJoin.WATCH_PERIOD_MS)
+        }
     }
 
     /**

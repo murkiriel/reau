@@ -167,7 +167,8 @@ class DashWindowIsWiredTest {
         )
         wifi.between("private fun joinedByItself(", "\n    }").has("hasLocalAddress(joined)", "return !hold.holds(up, SystemClock.elapsedRealtime()).holds && up")
         wifi.between("private suspend fun takeWhatNobodyAnswered(", "\n    }").inOrder(
-            "delay(DashJoin.HOLD_WHILE_JOINING_MS)", "if (wantConnected && requests == request && answeredRequest != request) requestNetwork()",
+            "val out = networkCallback", "while (wantConnected && requests == request && answeredRequest != request) {",
+            "if (networkCallback !== out) return", "if (joinedByItself(joined)) return requestNetwork()",
         )
         wifi.between("override fun onAvailable(network: Network) {", "tellTheDashIsUp").has("answeredRequest = requests")
     }
