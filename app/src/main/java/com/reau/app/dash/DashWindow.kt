@@ -59,6 +59,9 @@ internal object DashWindow {
     /** How long a request waits in hand with the dash there and only the rider's tap missing, on a phone whose joins are heard. */
     const val TAP_WAIT_MS = 600_000
 
+    /** How long the dash may be away under a window that waits for the tap before its request is let go: while that is out, Android looks for the dash every 10 s. */
+    const val DESERTED_AFTER_MS = 60_000L
+
     /** The same once a window was left behind ([WindowGate.unanswered]): this one may be hidden by Android's word, which goes at a moment nobody tells. */
     const val SWALLOWED_WAIT_MS = 60_000
 
@@ -310,6 +313,9 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
     // Since when, on the clock of [AskFacts.nowUs], there has been no address to name and no list to tell one.
     private var namelessSinceUs: Long? = null
 
+    // Since when, on the same clock, the dash has been away under the window of the request out ([deserted]).
+    private var desertedSinceUs: Long? = null
+
     /** Why no request goes out now, or null. [byName]: it would go by the name alone. [reconnection]: the dash had connected. [joining]: the phone is joining the dash by itself. */
     @Synchronized
     fun hold(facts: AskFacts, byName: Boolean, reconnection: Boolean, joining: Boolean): WindowHold? {
@@ -376,6 +382,16 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
     }
 
     /**
+     * Whether the dash has been away for [DashWindow.DESERTED_AFTER_MS] under the window of the request out: it was switched off, and there is nothing to connect to
+     * there. A list that says nothing neither begins that time nor ends it. Not for an address on Android 10, whose requests are short.
+     */
+    @Synchronized
+    fun deserted(facts: AskFacts): Boolean {
+        desertedSinceUs = if (facts.present == true) null else desertedSinceUs ?: facts.nowUs.takeIf { facts.present == false }
+        return !pin.outScans && desertedSinceUs?.let { facts.nowUs - it >= DashWindow.DESERTED_AFTER_MS * MICROS_PER_MILLI } == true
+    }
+
+    /**
      * A request goes out now: the address it names, null for the name alone ([AccessPointPin.choose]). When it is the first to expect a window for an approved
      * address, those before it brought nothing with the dash in sight: Android had its window up for them after all, and its word is likely there.
      */
@@ -422,6 +438,7 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
     /** A request went out, or none is wanted any more: the next one is looked at anew. */
     @Synchronized
     fun over() {
+        desertedSinceUs = null
         clearLooks = 0
         namelessSinceUs = null
     }
@@ -475,6 +492,9 @@ internal object DashWindowLines {
 
     fun elsewhere(request: Int): String =
         "the dash is at another address than request #$request names, and nobody has tapped Android's window: asking anew"
+
+    fun deserted(request: Int): String =
+        "the dash has been away for a minute and nobody has tapped the window of request #$request: letting it go"
 
     fun joinedByItself(request: Int): String =
         "the phone joined the dash's Wi-Fi by itself and request #$request, still under Android's window, does not say so: taking that network"

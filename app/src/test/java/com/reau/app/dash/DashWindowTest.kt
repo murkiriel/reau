@@ -475,6 +475,28 @@ class DashWindowTest {
     }
 
     @Test
+    fun `a window that waits for the tap is let go once the dash has been away from it for a minute`() {
+        fun WindowTurn.deserted(present: Boolean?, atMs: Long) = deserted(facts(present).copy(nowUs = nowUs + atMs * 1_000))
+        val turn = turn()
+        turn.goes(facts(true), byName = false)
+        assertFalse(turn.deserted(false, 3_000))
+        assertFalse(turn.deserted(false, 62_999))
+        assertTrue(turn.deserted(false, 63_000))
+        assertFalse("the dash is back", turn.deserted(true, 66_000))
+        assertFalse("and the time starts over", turn.deserted(false, 69_000))
+        assertTrue("a list that says nothing is not the dash back", turn.deserted(null, 129_000))
+        turn.goes(facts(true), byName = false)
+        assertFalse("another request, another window", turn.deserted(false, 132_000))
+        turn.goes(facts(true), byName = false)
+        assertFalse(turn.deserted(null, 135_000))
+        assertFalse("nor is it the dash away", turn.deserted(null, 200_000))
+        val onTen = turn(sdk = 29)
+        onTen.goes(facts(true), byName = false)
+        assertFalse(onTen.deserted(false, 3_000))
+        assertFalse("Android 10 is asked again soon enough", onTen.deserted(false, 63_000))
+    }
+
+    @Test
     fun `a request by the name alone gives way to an address that gets in with no tap, and to no other`() {
         for (sdk in listOf(29, 30)) {
             val approved = ApprovedAddresses()

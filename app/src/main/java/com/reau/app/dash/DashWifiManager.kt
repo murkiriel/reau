@@ -744,8 +744,8 @@ class DashWifiManager(
 
     /**
      * While request [request] is out on Android 10 to 12, and from [DashWindow.NOTICE_AFTER_MS] on: the rider is told when to tap Connect
-     * ([windowWaits]), a dash that the phone has joined by itself meanwhile is taken, however long the request may still wait for the tap, and a window that
-     * is gone with nobody's answer ([windowGone]) is asked for anew.
+     * ([windowWaits]), a dash that the phone has joined by itself meanwhile is taken, however long the request may still wait for the tap, a window that
+     * is gone with nobody's answer ([windowGone]) is asked for anew, and one whose dash was switched off is let go.
      */
     private fun watchTheWindow(request: Int) {
         if (!windowRules) return
@@ -761,8 +761,9 @@ class DashWifiManager(
                     delay(DashWindow.BACK_FOR_MS)
                     if (askForTheWindowAgain(request)) return@launch
                 }
-                if (joinedByItself(joined)) {
-                    com.reau.app.data.RideDiagnostics.log("wifi", DashWindowLines.joinedByItself(request))
+                val inVain = windowInVain(request, joined)
+                if (inVain != null) {
+                    com.reau.app.data.RideDiagnostics.log("wifi", inVain)
                     return@launch requestNetwork()
                 }
                 val waits = out() && windowWaits()
@@ -779,6 +780,13 @@ class DashWifiManager(
 
     /** The same, but REau is in front: the window was left, or closed as Android's word that REau gave up is, and Android shows it again only to a new request. */
     private fun windowGone(): Boolean = windowIsUp() && backInFront()
+
+    /** Why there is nothing more to wait for under the window of request [request], in the log's words; null when there is. A first approval is waited for as it always was. */
+    private fun windowInVain(request: Int, joined: HoldWhileJoining): String? = when {
+        joinedByItself(joined) -> DashWindowLines.joinedByItself(request)
+        !requestFirstApproval && windowIsUp() && turn.deserted(askFacts()) -> DashWindowLines.deserted(request)
+        else -> null
+    }
 
     /** REau has got to the front since the last request was made, and the rider is there. */
     private fun backInFront(): Boolean = FrontNow.cameBack(frontAtRequest) && screenUsable()

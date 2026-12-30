@@ -121,11 +121,19 @@ class DashWindowIsWiredTest {
             "while (stillRequesting(request)) {",
             "if (heldFor != null && !out()) return@launch",
             "if (windowGone()) {", "delay(DashWindow.BACK_FOR_MS)", "if (askForTheWindowAgain(request)) return@launch",
-            "if (joinedByItself(joined)) {", "windowUp.tell(waits)",
+            "val inVain = windowInVain(request, joined)", "windowUp.tell(waits)",
         )
         // Let go before the gate is told that nothing is left: the new request is then looked at as any other.
         wifi.between("private fun askForTheWindowAgain(request: Int): Boolean = synchronized(requestLock) {", "\n    }").inOrder(
             "val due = stillRequesting(request) && windowGone()", "if (due) {", "DashWindowLines.askedAgain(request)", "release()", "gate.gone()", "requestNetwork()",
+        )
+    }
+
+    @Test
+    fun `a window that waits for the tap with the dash switched off is let go, but not that of a first approval`() {
+        wifi.between("private fun windowInVain(", "\n    }").inOrder(
+            "joinedByItself(joined) -> DashWindowLines.joinedByItself(request)",
+            "!requestFirstApproval && windowIsUp() && turn.deserted(askFacts()) -> DashWindowLines.deserted(request)", "else -> null",
         )
     }
 
@@ -339,7 +347,7 @@ class DashWindowIsWiredTest {
     @Test
     fun `a dash the phone joined by itself under Android's window is taken, however long the request may wait`() {
         wifi.between("private fun watchTheWindow(request: Int) {", "private fun joinedByItself").inOrder(
-            "if (joinedByItself(joined)) {", "return@launch requestNetwork()", "windowUp.tell(waits)",
+            "val inVain = windowInVain(request, joined)", "if (inVain != null) {", "return@launch requestNetwork()", "windowUp.tell(waits)",
         )
         wifi.between("private fun joinedByItself(", "\n    }").has("hasLocalAddress(joined)", "return !hold.holds(up, SystemClock.elapsedRealtime()).holds && up")
         wifi.between("private suspend fun takeWhatNobodyAnswered(", "\n    }").inOrder(

@@ -22957,7 +22957,7 @@ MUTATIONS += [
     ('wifi060: varredura parada: a que o Android recusou conta como pedida', MAIN + "dash/DashScan.kt",
      'sinceMs, scanAskedMs.takeIf { scanTaken })', 'sinceMs, scanAskedMs)', _W060M),
     ('wifi060: a rede que o celular abriu sob a janela não é tomada', MAIN + "dash/DashWifiManager.kt",
-     'if (joinedByItself(joined)) {', 'if (requests < 0 && joinedByItself(joined)) {', _W060M),
+     '        joinedByItself(joined) -> DashWindowLines', '        requests < 0 && joinedByItself(joined) -> DashWindowLines', _W060M),
     ('wifi060: a rede que o celular abriu fica sem vigia no Android 10 e 11', MAIN + "dash/DashWifiManager.kt",
      'return@launch takeWhatNobodyAnswered(request)', 'return@launch', _W060M),
     ('wifi060: a rede que respondeu ao pedido é tomada de novo', MAIN + "dash/DashWifiManager.kt",
@@ -23378,6 +23378,30 @@ MUTATIONS += [
      'windowCame = joinsHeard() && joinsBegun() == 0L && scan', 'windowCame = joinsBegun() == 0L && scan', _W060M),
     ('wifi060: aprovação perdida no bolso: a lista de antes do pedido serve de prova', MAIN + "dash/DashWifiManager.kt",
      'joinsBegun() == 0L && scan.cameByItself(requestBegunAt)', 'joinsBegun() == 0L && scan.cameByItself(0L)', _W060M),
+]
+
+# 30/12/2026: the dash switched off under a window nobody tapped, whose request stayed out for the 10 minutes that a tap may take.
+MUTATIONS += [
+    ('wifi060: janela sem a moto: a janela fica os 10 minutos', MAIN + "dash/DashWifiManager.kt",
+     '        !requestFirstApproval && windowIsUp() && turn.deserted(askFacts()) -> DashWindowLines.deserted(request)\n', '', _W060M),
+    ('wifi060: janela sem a moto: o motivo é achado e a janela fica', MAIN + "dash/DashWifiManager.kt",
+     'if (inVain != null) {', 'if (inVain != null && requests < 0) {', _W060M),
+    ('wifi060: janela sem a moto: a primeira aprovação também é largada', MAIN + "dash/DashWifiManager.kt",
+     '        !requestFirstApproval && windowIsUp() && turn', '        windowIsUp() && turn', _W060M),
+    ('wifi060: janela sem a moto: larga a janela que foi tocada', MAIN + "dash/DashWifiManager.kt",
+     '!requestFirstApproval && windowIsUp() && turn.deserted', '!requestFirstApproval && turn.deserted', _W060M),
+    ('wifi060: janela sem a moto: o painel de volta não zera o minuto', MAIN + "dash/DashWindow.kt",
+     'desertedSinceUs = if (facts.present == true) null else desertedSinceUs ?:', 'desertedSinceUs = desertedSinceUs ?:', _W060R),
+    ('wifi060: janela sem a moto: a lista que não diz nada zera o minuto', MAIN + "dash/DashWindow.kt",
+     'desertedSinceUs = if (facts.present == true) null', 'desertedSinceUs = if (facts.present != false) null', _W060R),
+    ('wifi060: janela sem a moto: a lista que não diz nada começa o minuto', MAIN + "dash/DashWindow.kt",
+     'desertedSinceUs ?: facts.nowUs.takeIf { facts.present == false }', 'desertedSinceUs ?: facts.nowUs', _W060R),
+    ('wifi060: janela sem a moto: o minuto é o do pedido de antes', MAIN + "dash/DashWindow.kt",
+     '    fun over() {\n        desertedSinceUs = null\n', '    fun over() {\n', _W060R),
+    ('wifi060: janela sem a moto: vale também no Android 10', MAIN + "dash/DashWindow.kt",
+     'return !pin.outScans && desertedSinceUs?.let', 'return desertedSinceUs?.let', _W060R),
+    ('wifi060: janela sem a moto: larga em meio minuto', MAIN + "dash/DashWindow.kt",
+     'const val DESERTED_AFTER_MS = 60_000L', 'const val DESERTED_AFTER_MS = 30_000L', _W060R),
 ]
 
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.
