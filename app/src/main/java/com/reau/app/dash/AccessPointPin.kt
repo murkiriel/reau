@@ -61,6 +61,8 @@ internal data class AskFacts(
     /** A join of the phone's Wi-Fi began since the last request went out. */
     val joinBegun: Boolean,
     val nowUs: Long,
+    /** A scan that REau asked for is on its way, with no list since and no sign of the dash: a request made now would cut it (Android ends a scan to begin a join). */
+    val scanAwaited: Boolean = false,
 )
 
 /**

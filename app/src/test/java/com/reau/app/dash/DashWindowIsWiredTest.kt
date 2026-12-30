@@ -81,6 +81,9 @@ class DashWindowIsWiredTest {
             "windowOk = tappable && !gate.waiting() && !scan.scanOnItsWay()", "elsewhere = joins.probe.onAnotherWifi(pendingSsid, pendingPrefix)",
             "joinBegun = JoinTries.shared.totalStarted() > joinsAtRequest",
         )
+        wifi.between("private fun askFacts(): AskFacts {", "private fun joiningByItself").has(
+            "elsewhere = elsewhere,", "scanAwaited = present != true && !elsewhere && scan.scanAwaited(),",
+        )
         wifi.between("private fun joiningByItself(): Boolean {", "private fun waitForTheDash").has("if (!everConnected || (callbackRegistered && !requestAnswered)) return false")
         wifi.has("private fun screenUsable(): Boolean = screenOn() && !locked()")
         File("${main}dash/AssociationProbe.kt").readText().between("fun onAnotherWifi(", "\n    }").has(
@@ -351,6 +354,18 @@ class DashWindowIsWiredTest {
             "if (scanAskedMs?.let { nowMs - it < everyMs } != true) {", "scanAskedMs = nowMs", "scanTaken = runCatching { wifi.startScan() }.getOrDefault(false)",
         )
         scan.has("scanTaken && scanAskedMs?.let { nowMs - it < DashWindow.SCAN_WAIT_MS } == true")
+    }
+
+    @Test
+    fun `the list of a scan that REau asked for is waited for until it comes, for 10 s at most, and not once a join has cut it`() {
+        val scan = File("${main}dash/DashScan.kt").readText()
+        scan.between("fun askForScan(everyMs: Long, nowMs: Long = SystemClock.elapsedRealtime()): Boolean {", "\n    }").inOrder(
+            "joinsWhenAsked = JoinTries.shared.totalStarted()", "wifi.startScan()",
+        )
+        scan.between("fun scanAwaited(nowMs: Long = SystemClock.elapsedRealtime()): Boolean = ", "\n\n").inOrder(
+            "scanOnItsWay(nowMs) &&", "JoinTries.shared.totalStarted() == joinsWhenAsked &&",
+            "newestStamp(read().orEmpty()) <= (scanAskedMs ?: 0L) * MICROS_PER_MILLI",
+        )
     }
 
     @Test

@@ -283,6 +283,16 @@ class DashWindowTest {
     }
 
     @Test
+    fun `a request that opens no window waits for the list of a scan that its join would cut, and asks for none itself`() {
+        approvals.add(DASH, named = true)
+        val turn = turn()
+        assertEquals(WindowHold.SCANNING, turn.hold(facts(null).copy(scanAwaited = true)))
+        assertEquals("the phone's own join comes first", WindowHold.JOINING, turn.hold(facts(null).copy(scanAwaited = true), joining = true))
+        assertNull("the list came, or is not to come", turn.hold(facts(null)))
+        assertEquals(emptyList<Long>(), asks)
+    }
+
+    @Test
     fun `one that may open it waits for the dash, with a scan every 30 s and every 45 s after three minutes`() {
         val turn = turn()
         assertEquals(WindowHold.DASH_AWAY, turn.hold(facts(false)))

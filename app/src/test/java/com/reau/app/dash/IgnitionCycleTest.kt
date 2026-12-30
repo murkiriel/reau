@@ -9,7 +9,7 @@ import org.junit.Test
 /**
  * Ignition cycles on Android 10 to 12: how long after the dash is back on the air its Wi-Fi is joined, and what of Android's window the rider sees:
  * with the dash off, and its word that REau gave up. The rules are the app's own ([AccessPointPin], [WindowTurn], [WindowGate], [DashWindow],
- * [ReconnectPace], [DashJoin]); the phone and the manager's pace around them are a model (a scan takes 4 s, a join 3 s, and a phone that joins the dash
+ * [ReconnectPace], [DashJoin]); the phone and the manager's pace around them are a model (a scan takes 4 s if not said, a join 3 s, and a phone that joins the dash
  * by itself does it from any scan or, with the screen off on Android 11 and 12, from its own look every 20 s), so the times are what the rules allow at
  * worst, not a measurement. Every name and address is made up.
  */
@@ -45,6 +45,10 @@ class IgnitionCycleTest {
         private val lost: Boolean = false,
         /** The phone's internet comes through Bluetooth or a cable, so Android makes no scan of its own: only its window's, and REau's. */
         private val frozen: Boolean = false,
+        /** How long a scan takes, REau's or the phone's own: some 3 s on a phone with 2.4 GHz alone, more on one that has other bands to go through. */
+        private val scanMs: Long = SCAN_MS,
+        /** The phone ends the scan under way to begin a join, as Android 11 and 12 ask of it every time; some refuse, and the scan goes on. */
+        private val cutsScans: Boolean = false,
     ) {
         private var now = 0L
         private val pin = AccessPointPin(sdk, ApprovedAddresses().also { if (known) it.add(DASH, named = !lost) })
@@ -56,6 +60,9 @@ class IgnitionCycleTest {
         private var listed: String? = DASH
         private var askedAt = -LONG_AGO
         private var ownScanAt: Long? = null
+
+        // When the list of the scan that REau asked for is due; null when none is.
+        private var scanAt: Long? = null
 
         // When the last pause began, or the loss.
         private var pausedAt = 0L
@@ -99,7 +106,10 @@ class IgnitionCycleTest {
         private fun onAir(at: Long): String? = if (at >= movesMs) THIRD else backAt.takeIf { at >= backMs }
 
         private fun askForScan(everyMs: Long): Boolean {
-            if (now - askedAt >= everyMs) askedAt = now
+            if (now - askedAt >= everyMs) {
+                askedAt = now
+                scanAt = now + scanMs
+            }
             return scanOnItsWay()
         }
 
@@ -117,7 +127,8 @@ class IgnitionCycleTest {
             val present = DashWindow.presence(list, NAME, false, us(now), us(0))
             val seen = listOfNotNull(listed?.takeIf { location && present != false }?.let { ApSeen(it, -50, us(listAt)) })
             val tappable = inUse(now)
-            return AskFacts(seen, present, tappable, tappable && !gate.waiting() && !scanOnItsWay(), elsewhere, joinBegun = false, us(now))
+            val scanAwaited = present != true && !elsewhere && scanOnItsWay() && listAt < askedAt
+            return AskFacts(seen, present, tappable, tappable && !gate.waiting() && !scanOnItsWay(), elsewhere, joinBegun = false, us(now), scanAwaited)
         }
 
         /** Android was told to let REau in at the dash's first address, once. */
@@ -154,6 +165,10 @@ class IgnitionCycleTest {
             } else {
                 selfAt = null
                 if (elsewhere && onAir(now) == null) kicks++
+                if (cutsScans) { // the join is tried at once, with the dash there or not
+                    scanAt = null
+                    ownScanAt = null
+                }
             }
             answer()
         }
@@ -196,7 +211,7 @@ class IgnitionCycleTest {
             endedAt = now
             if (opensAWindow()) return
             // With the screen on, Android scans at once when a request that had it joining ends (WifiConnectivityManager); if not, REau asks for it.
-            if (inUse(now) && !frozen) ownScanAt = now + SCAN_MS
+            if (inUse(now) && !frozen) ownScanAt = now + scanMs
             val tooShort = !inUse(now) && due - now == RECONNECT_DELAY
             val byItself = DashWindow.looksByItself(us(listAt), BOOT_MS + pausedAt, (BOOT_MS + askedAt).takeIf { location })
             pausedAt = now
@@ -224,7 +239,7 @@ class IgnitionCycleTest {
             if (unlocked) {
                 unlockedAt = now
                 windowScanAt = now + SCAN_MS
-                if (!elsewhere && !frozen) ownScanAt = now + SCAN_MS
+                if (!elsewhere && !frozen) ownScanAt = now + scanMs
                 if (window && !(out && opensAWindow())) word()
                 if (visible() && since < now) windows++
             }
@@ -267,7 +282,7 @@ class IgnitionCycleTest {
         }
 
         private fun step() {
-            if (now == ownScanAt || (location && now - askedAt == SCAN_MS && lostScans-- <= 0)) scanned()
+            if (now == ownScanAt || (location && now == scanAt && lostScans-- <= 0)) scanned()
             looksByItself()
             rider()
             if (out) answer()
@@ -453,6 +468,15 @@ class IgnitionCycleTest {
             assertEquals("at the same address, as with Android's own", 11.5 to 34.5, worst { Ride(sdk, it, frozen = true) })
             val ride = tenMinutes { Ride(sdk, it, backAt = OTHER, tapMs = 5_000L, frozen = true) }
             assertEquals(1 to 0L, ride.windows to ride.emptyMs)
+        }
+    }
+
+    @Test
+    fun `a dash at another address is found also when a scan takes longer than the pause and the next request would cut it`() {
+        for (scanMs in listOf(4_000L, 4_500L, 6_000L, 7_000L)) for (frozen in listOf(true, false)) {
+            val worst = worst { Ride(30, it, backAt = OTHER, tapMs = 5_000L, frozen = frozen, scanMs = scanMs, cutsScans = true) }
+            val what = "a scan of $scanMs ms, Android's own ${if (frozen) "stopped" else "running"}: $worst"
+            assertTrue(what, listOf(worst.first, worst.second).all { it != null && it < 90.0 })
         }
     }
 

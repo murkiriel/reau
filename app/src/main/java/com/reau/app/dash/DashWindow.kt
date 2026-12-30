@@ -295,8 +295,9 @@ internal class LeftWindow {
 
 /**
  * Whether a request may go out now on Android 10 to 12 ([hold]). One that opens no window ([AccessPointPin.silent]) is held only for the phone's own join
- * of the dash: it goes on at its pace, dash in sight or not, as on Android 13. One that may open it waits for its turn ([WindowGate]) and, when the list
- * says nothing, for a scan: a window for a dash that was not seen may be empty, and is given little time ([waitMs]). In a reconnection it waits also for
+ * of the dash and for the list of a scan that REau asked for and its join would cut ([AskFacts.scanAwaited]): with the dash at another address by then, no
+ * list would ever come to say so. For the rest it goes on at its pace, dash in sight or not, as on Android 13. One that may open the window waits for its
+ * turn ([WindowGate]) and, when the list says nothing, for a scan: a window for a dash that was not seen may be empty, and is given little time ([waitMs]). In a reconnection it waits also for
  * [DashWindow.CLEAR_LOOKS], since the scan that shows the dash may set the phone joining it by itself. With no address to name ([nameless]) the scan may
  * bring one that takes no tap. With the screen off or locked, one that needs the tap waits for the rider: made there it would end there, and
  * Android's word that REau gave up would meet the rider in place of the window. With no request out Android looks for the dash only at its own pace, so
@@ -315,7 +316,7 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
         if (facts.present == false) pin.dashAway()
         val nameless = nameless(byName, facts)
         val address = pin.next(byName, facts)
-        if (!joining && pin.silent(address, facts)) return null
+        if (!joining && pin.silent(address, facts)) return WindowHold.SCANNING.takeIf { facts.scanAwaited }
         val why = when {
             joining -> WindowHold.JOINING
             facts.tappable || pin.approved(address) -> waiting(facts, reconnection, nameless, looks = reconnection || !(byName || pin.approved(address)))

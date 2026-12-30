@@ -417,14 +417,16 @@ class DashWifiManager(
     private fun askFacts(): AskFacts {
         val present = scan.presence(pendingSsid, pendingPrefix, lostAtUs)
         val tappable = screenUsable()
+        val elsewhere = joins.probe.onAnotherWifi(pendingSsid, pendingPrefix)
         return AskFacts(
             seen = if (present == false) emptyList() else scan.accessPoints(pendingSsid),
             present = present,
             tappable = tappable,
             windowOk = tappable && !gate.waiting() && !scan.scanOnItsWay(),
-            elsewhere = joins.probe.onAnotherWifi(pendingSsid, pendingPrefix),
+            elsewhere = elsewhere,
             joinBegun = JoinTries.shared.totalStarted() > joinsAtRequest,
             nowUs = SystemClock.elapsedRealtime() * MICROS_PER_MILLI,
+            scanAwaited = present != true && !elsewhere && scan.scanAwaited(),
         )
     }
 

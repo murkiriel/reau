@@ -150,12 +150,16 @@ internal class DashScan(
     private var scanAskedMs: Long? = null
     private var scanTaken = false
 
+    // The joins of the phone's Wi-Fi that had begun by then.
+    private var joinsWhenAsked = 0L
+
     /** Asks Android to scan, unless it was asked in the last [everyMs]; a refusal costs nothing. Whether a scan asked for is on its way. */
     @Synchronized
     @Suppress("DEPRECATION") // startScan: the only way to refresh the list with no request out
     fun askForScan(everyMs: Long, nowMs: Long = SystemClock.elapsedRealtime()): Boolean {
         if (scanAskedMs?.let { nowMs - it < everyMs } != true) {
             scanAskedMs = nowMs
+            joinsWhenAsked = JoinTries.shared.totalStarted()
             scanTaken = runCatching { wifi.startScan() }.getOrDefault(false)
         }
         return scanOnItsWay(nowMs)
@@ -165,6 +169,11 @@ internal class DashScan(
     @Synchronized
     fun scanOnItsWay(nowMs: Long = SystemClock.elapsedRealtime()): Boolean =
         scanTaken && scanAskedMs?.let { nowMs - it < DashWindow.SCAN_WAIT_MS } == true
+
+    /** [scanOnItsWay], with no list since it was asked for and no join of the phone's Wi-Fi, which would have cut it. */
+    @Synchronized
+    fun scanAwaited(nowMs: Long = SystemClock.elapsedRealtime()): Boolean = scanOnItsWay(nowMs) &&
+        JoinTries.shared.totalStarted() == joinsWhenAsked && newestStamp(read().orEmpty()) <= (scanAskedMs ?: 0L) * MICROS_PER_MILLI
 
     /** [DashWindow.looksByItself], by the last scan. */
     @Synchronized

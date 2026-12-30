@@ -22812,7 +22812,7 @@ MUTATIONS += [
     ('wifi060: painel ausente conta contra o endereço', MAIN + "dash/DashWindow.kt",
      'if (facts.present == false) pin.dashAway()', 'Unit', _W060R),
     ('wifi060: o pedido corta a entrada do próprio celular', MAIN + "dash/DashWindow.kt",
-     'if (!joining && pin.silent(address, facts)) return null', 'if (pin.silent(address, facts)) return null', _W060R),
+     'if (!joining && pin.silent(address, facts)) return WindowHold', 'if (pin.silent(address, facts)) return WindowHold', _W060R),
     ('wifi060: o pedido que abre a janela sai no primeiro olhar', MAIN + "dash/DashWindow.kt",
      'return why ?: WindowHold.LOOKING.takeIf { reconnection && clearLooks < DashWindow.CLEAR_LOOKS }', 'return why', _W060R),
     ('wifi060: os olhares não precisam ser seguidos', MAIN + "dash/DashWindow.kt",
@@ -23278,6 +23278,28 @@ MUTATIONS += [
      '                if (networkCallback !== this) return\n                callbackRegistered = false\n', '                callbackRegistered = false\n', _W060M),
     ('wifi060: fim atrasado: olha qual é o pedido fora da trava', MAIN + "dash/DashWifiManager.kt",
      '            synchronized(requestLock) {\n                if (networkCallback !== this) return\n', '            run {\n                if (networkCallback !== this) return\n', _W060M),
+]
+
+# 30/12/2026: Android cuts the scan under way to begin the join of the next request, so with a scan longer than the pause no list ever came to say that the dash moved.
+_W060Y = ['IgnitionCycleTest', 'DashWindowTest']
+MUTATIONS += [
+    ('wifi060: lista a caminho: o pedido que não abre janela não a espera', MAIN + "dash/DashWindow.kt",
+     'return WindowHold.SCANNING.takeIf { facts.scanAwaited }', 'return null', _W060Y),
+    ('wifi060: lista a caminho: a entrada do próprio celular fica para depois', MAIN + "dash/DashWindow.kt",
+     'if (!joining && pin.silent(address, facts)) return WindowHold.SCANNING', 'if (pin.silent(address, facts) && (!joining || facts.scanAwaited)) return WindowHold.SCANNING', _W060R),
+    ('wifi060: lista a caminho: esperada sem prazo', MAIN + "dash/DashScan.kt",
+     'Boolean = scanOnItsWay(nowMs) &&', 'Boolean = scanTaken && nowMs > 0L &&', _W060M),
+    ('wifi060: lista a caminho: a que uma entrada cortou segue esperada', MAIN + "dash/DashScan.kt",
+     'JoinTries.shared.totalStarted() == joinsWhenAsked && ', '', _W060M),
+    ('wifi060: lista a caminho: a entrada de antes do pedido da varredura conta como corte', MAIN + "dash/DashScan.kt",
+     '            joinsWhenAsked = JoinTries.shared.totalStarted()\n', '', _W060M),
+    ('wifi060: lista a caminho: a que já chegou segue esperada', MAIN + "dash/DashScan.kt",
+     'JoinTries.shared.totalStarted() == joinsWhenAsked && newestStamp(read().orEmpty()) <= (scanAskedMs ?: 0L) * MICROS_PER_MILLI',
+     'JoinTries.shared.totalStarted() == joinsWhenAsked', _W060M),
+    ('wifi060: lista a caminho: esperada com o painel à vista', MAIN + "dash/DashWifiManager.kt",
+     'scanAwaited = present != true && !elsewhere', 'scanAwaited = !elsewhere', _W060M),
+    ('wifi060: lista a caminho: esperada com o celular em outra rede', MAIN + "dash/DashWifiManager.kt",
+     'scanAwaited = present != true && !elsewhere', 'scanAwaited = present != true', _W060M),
 ]
 
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.
