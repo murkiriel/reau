@@ -39,6 +39,8 @@ class IgnitionCycleTest {
         private val okMs: Long? = null,
         /** Under Android's window is REau; if not, another app, and nothing tells that the window is gone. */
         private val overReau: Boolean = true,
+        /** The first tap on Connect of all, if it takes longer than [tapMs]. */
+        private val firstTapMs: Long? = tapMs,
     ) {
         private var now = 0L
         private val pin = AccessPointPin(sdk, ApprovedAddresses().also { if (known) it.add(DASH, named = true) })
@@ -70,6 +72,7 @@ class IgnitionCycleTest {
         private var windowScanAt = 0L
         private var dashSeenAt: Long? = null
         private var wordAt: Long? = null
+        private var tapped = false
 
         // How many times REau got to the front, now and when the last request went out, and when the manager's watch saw the window gone.
         private var fronts = 0
@@ -125,7 +128,7 @@ class IgnitionCycleTest {
         }
 
         private fun request() {
-            if (out && windowWaits()) gate.leftUp()
+            if (out && windowOpened()) gate.leftUp()
             letGo()
             if (gate.unanswered() && cameBack()) gate.gone()
             held = turn.hold(facts(), byName = false, reconnection = true, joining = selfAt != null) != null
@@ -162,19 +165,24 @@ class IgnitionCycleTest {
             }
             val seen = visible() && listAt > since && listAt >= unlockedAt && listed != null && (pin.out == null || pin.out == listed)
             dashSeenAt = if (seen) dashSeenAt ?: now else null
-            if (joinAt == null && tapMs != null && dashSeenAt?.let { now - it >= tapMs } == true) joinAt = now + JOIN_MS
+            val after = if (tapped) tapMs else firstTapMs
+            if (joinAt == null && after != null && dashSeenAt?.let { now - it >= after } == true) {
+                tapped = true
+                joinAt = now + JOIN_MS
+            }
         }
 
         private fun visible() = window && wordAt == null && inUse(now)
 
         private fun shown() = sdk == DashWindow.ALWAYS_SHOWN_SDK || pin.out == null || listAt > since
 
-        private fun windowWaits() = !pin.outSilent && joinAt == null && shown()
+        private fun windowOpened() = !pin.outSilent && shown()
+
+        private fun windowWaits() = joinAt == null && windowOpened()
 
         private fun end() {
-            val waited = windowWaits()
             val end = DashWindow.end(now - since, timeout, true, if (joinAt == null) 0L else 1L, inUse(since) && inUse(now), shown()).takeIf { !pin.outSilent }
-            if (end != null) gate.ended(end) else if (waited) gate.leftUp()
+            if (end != null) gate.ended(end) else if (windowOpened()) gate.leftUp()
             letGo()
             due = now + ReconnectPace.pauseMs(now)
             joinAt = null // a join, or a tap, that comes too late goes with its request
@@ -374,6 +382,21 @@ class IgnitionCycleTest {
         }
         assertEquals(listOf(10.0, 7.0), listOf(29, 30).map { worst(it, overReau = true) })
         assertEquals(listOf(90.0, 90.0), listOf(29, 30).map { worst(it, overReau = false) })
+    }
+
+    @Test
+    fun `a tap so late that its request ends in the middle of the join leaves the next window hidden for no longer than that`() {
+        for ((sdk, limitS) in listOf(29 to 120, 30 to 600)) for (lateMs in listOf(500L, 1_500L, 2_500L)) {
+            val sinceOk = (1..60).map { okS ->
+                val late = limitS * 1_000L - SCAN_MS - lateMs
+                val ride = Ride(sdk, 60_000L, backAt = OTHER, tapMs = 5_000L, okMs = okS * 1_000L, overReau = false, firstTapMs = late)
+                val what = "Android API $sdk, tapped $lateMs ms before the end, Ok after $okS s"
+                assertTrue(what, ride.wait(20 * 60_000L) != null)
+                assertEquals(what, 1, ride.words)
+                ride.sinceOkMs() / 1_000.0 - 12
+            }
+            assertTrue("Android API $sdk, tapped $lateMs ms before the end: ${sinceOk.max()}", sinceOk.max() <= 90.0)
+        }
     }
 
     @Test

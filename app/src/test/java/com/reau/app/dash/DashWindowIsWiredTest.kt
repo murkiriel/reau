@@ -52,7 +52,7 @@ class DashWindowIsWiredTest {
     fun `every request passes the hold, and a network the phone has joined or a first approval is not held`() {
         wifi.between("private fun requestNetwork()", "private fun heldForTheWindow").has("!heldForQuietDash() && !heldForTheWindow()")
         wifi.between("private fun heldForTheWindow(): Boolean {", "private fun isHeld(").inOrder(
-            "if (windowIsUp()) gate.leftUp()",
+            "if (callbackRegistered && !requestAnswered && windowOpened()) gate.leftUp()",
             "val why = if (findAlreadyConnectedDashNetwork() == null) windowHold() else null",
             "heldFor = null",
             "release()",
@@ -156,8 +156,9 @@ class DashWindowIsWiredTest {
             "Build.VERSION.SDK_INT == DashWindow.ALWAYS_SHOWN_SDK || pin.out == null ||", "> requestBegunAt * MICROS_PER_MILLI",
         )
         wifi.between("private fun windowWaits(): Boolean {", "\n    }").has(
-            "joinsHeard() && JoinTries.shared.totalStarted() == joinsAtRequest", "return untapped && !pin.outSilent && windowShown()",
+            "joinsHeard() && JoinTries.shared.totalStarted() == joinsAtRequest", "return untapped && windowOpened()",
         )
+        wifi.has("private fun windowOpened(): Boolean = !pin.outSilent && windowShown()")
         wifi.between("private fun watchTheWindow(request: Int) {", "private fun joinedByItself").has(
             "if (pin.outSilent) return windowUp.tell(false)", "while (stillRequesting(request)) {", "windowUp.tell(waits)",
         )
@@ -196,7 +197,7 @@ class DashWindowIsWiredTest {
         )
         wifi.between("private fun noteWindowEnd(", "private fun windowEnd(").inOrder(
             "val waited = windowWaits()",
-            "!pin.outSilent && !requestFirstApproval && wifi.isWifiEnabled", "if (end != null) {", "gate.ended(end)", "} else if (waited) {", "gate.leftUp()",
+            "!pin.outSilent && !requestFirstApproval && wifi.isWifiEnabled", "if (end != null) {", "gate.ended(end)", "} else if (windowOpened()) {", "gate.leftUp()",
             "return waited || end != null",
         )
         wifi.between("private fun windowEnd(", "private fun firstApprovalDue").has(

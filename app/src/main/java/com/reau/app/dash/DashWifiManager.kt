@@ -340,7 +340,7 @@ class DashWifiManager(
     private fun heldForTheWindow(): Boolean {
         if (!windowRules || firstApprovalDue()) return false
         // The request that is about to be let go leaves Android's word in the place of its window.
-        if (windowIsUp()) gate.leftUp()
+        if (callbackRegistered && !requestAnswered && windowOpened()) gate.leftUp()
         val why = if (findAlreadyConnectedDashNetwork() == null) windowHold() else null
         if (why == null) {
             heldFor = null
@@ -778,8 +778,11 @@ class DashWifiManager(
     /** On Android 10 to 12: the window of the request out is up and nobody has tapped it, on a phone whose joins are heard. */
     private fun windowWaits(): Boolean {
         val untapped = joinsHeard() && JoinTries.shared.totalStarted() == joinsAtRequest
-        return untapped && !pin.outSilent && windowShown()
+        return untapped && windowOpened()
     }
+
+    /** The request out has had Android's window up, tapped or not: once it is over, or let go, Android's word may be in the window's place. */
+    private fun windowOpened(): Boolean = !pin.outSilent && windowShown()
 
     private fun joinsHeard(): Boolean = runCatching { joinMemory?.joinsHeard == true }.getOrDefault(false)
 
@@ -937,8 +940,9 @@ class DashWifiManager(
 
     /**
      * Android 10 to 12: a request that ended with its window closed or unanswered before the rider starts a wait ([WindowGate]); not one that opens no
-     * window, one that the radio going off ended, nor a first approval, which is asked for as it always was. One that ended with nobody there is only
-     * kept as a window left behind. Whether the request ended under its window, seen or not: the dash was not even tried, so it is no refusal of the dash's.
+     * window, one that the radio going off ended, nor a first approval, which is asked for as it always was. One that ended with nobody there, or in
+     * the middle of the join that a late tap began, is only kept as a window left behind. Whether the request ended under its window with no tap, seen or
+     * not: the dash was not even tried, so it is no refusal of the dash's.
      */
     private fun noteWindowEnd(tookMs: Long): Boolean {
         if (!windowRules) return false
@@ -948,7 +952,7 @@ class DashWifiManager(
         val end = if (mayTell) windowEnd(tookMs) else null
         if (end != null) {
             com.reau.app.data.RideDiagnostics.log("wifi", DashWindowLines.ended(requests, end, tookMs, gate.ended(end)))
-        } else if (waited) {
+        } else if (windowOpened()) {
             gate.leftUp()
         }
         return waited || end != null
