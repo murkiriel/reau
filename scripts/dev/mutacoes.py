@@ -23175,7 +23175,7 @@ MUTATIONS += [
     ('wifi060: janela sem botão: a que o Android 10 fecha sozinho vale como tocada', MAIN + "dash/DashWifiManager.kt",
      '        pin.outScans && pin.approved(pin.out) -> false // Android 10 closes that one with nobody\'s help\n', '', _W060M),
     ('wifi060: janela sem botão: a volta do celular a outra rede vale como toque', MAIN + "dash/DashWifiManager.kt",
-     'joinsAtRequest && !joins.probe.onAnotherWifi(pendingSsid, pendingPrefix)) -> true', 'joinsAtRequest) -> true', _W060M),
+     'gaveUp || joinsBegun() > 0L -> true', 'gaveUp || JoinTries.shared.totalStarted() != joinsAtRequest -> true', _W060M),
     ('wifi060: janela sem botão: sem ouvir as entradas ninguém tocou', MAIN + "dash/DashWifiManager.kt",
      '        else -> if (joinsHeard() && androidLooks()) false else null\n', '        else -> false\n', _W060M),
     ('wifi060: janela sem botão: a do pedido que trouxe a rede não é julgada', MAIN + "dash/DashWifiManager.kt",

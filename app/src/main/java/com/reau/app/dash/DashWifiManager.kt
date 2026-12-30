@@ -1055,7 +1055,7 @@ class DashWifiManager(
      */
     private fun tapped(gaveUp: Boolean): Boolean? = when {
         pin.outScans && pin.approved(pin.out) -> false // Android 10 closes that one with nobody's help
-        gaveUp || (JoinTries.shared.totalStarted() != joinsAtRequest && !joins.probe.onAnotherWifi(pendingSsid, pendingPrefix)) -> true
+        gaveUp || joinsBegun() > 0L -> true
         else -> if (joinsHeard() && androidLooks()) false else null
     }
 

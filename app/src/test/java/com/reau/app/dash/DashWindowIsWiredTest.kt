@@ -275,7 +275,7 @@ class DashWindowIsWiredTest {
         )
         wifi.between("private fun tapped(gaveUp: Boolean): Boolean? = when {", "\n    }").inOrder(
             "pin.outScans && pin.approved(pin.out) -> false",
-            "gaveUp || (JoinTries.shared.totalStarted() != joinsAtRequest && !joins.probe.onAnotherWifi(pendingSsid, pendingPrefix)) -> true",
+            "gaveUp || joinsBegun() > 0L -> true",
             // Android looks for the dash every 10 s until the tap, and one for a dash that has gone begins no join.
             "else -> if (joinsHeard() && androidLooks()) false else null",
         )
