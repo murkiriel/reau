@@ -198,14 +198,41 @@ class SwapMapMusicTest {
     }
 
     @Test
-    fun `a tap while the picture may still be on its way repeats the one before, and counts from the last one`() {
+    fun `a tap while the picture may still be on its way repeats the one before, and counts from the first one`() {
         val front = Remembering()
         assertEquals(toMap, front.tap(0))
         assertEquals("a double tap", toMap, front.tap(300))
-        assertEquals("1 ms short of the settle", toMap, front.tap(2_499))
-        assertEquals("the settle counts from the last tap", toMap, front.tap(2_499))
-        assertEquals("exactly the settle", toMusic, front.tap(2_500))
+        assertEquals("1 ms short of the settle", toMap, front.tap(2_199))
+        assertEquals("exactly the settle, from the first tap", toMusic, front.tap(1))
         assertEquals("a double tap on the music stays on the music", toMusic, front.tap(300))
+        assertEquals("and counts from its own first tap", toMusic, front.tap(2_199))
+        assertEquals(toMap, front.tap(1))
+    }
+
+    @Test
+    fun `tapping every 2 s still reaches the music`() {
+        val front = Remembering()
+        assertEquals(listOf(toMap, toMap, toMusic, toMusic, toMap), List(5) { front.tap(2_000) })
+    }
+
+    @Test
+    fun `an app read for sure goes to the map whatever was asked before, and a screen not sure is as the menu`() {
+        for (app in listOf(AaApp.SPOTIFY, AaApp.OTHER)) {
+            val front = Remembering()
+            front.tap(0)
+            front.reads(1_000, AaScreen.APPS, app)
+            assertEquals("$app", toMap, front.tap(3_000))
+            assertEquals("$app, again", toMap, front.tap(4_000))
+            assertFalse(SwapMapMusic.REMEMBERED in front.lines.last())
+        }
+        val quick = Remembering()
+        quick.tap(0)
+        assertEquals(toMusic, quick.tap(3_000))
+        quick.reads(1_000, AaScreen.APPS, AaApp.SPOTIFY)
+        assertEquals("the music is there already: the map, at once", toMap, quick.tap(500))
+        val unsure = Remembering(AaScreen.UNKNOWN)
+        unsure.tap(0)
+        assertEquals(toMusic, unsure.tap(3_000))
     }
 
     @Test
@@ -251,11 +278,11 @@ class SwapMapMusicTest {
         assertEquals("the map opened and was read as the menu", toMusic, own.tap(8_000))
         val other = Remembering()
         other.tap(0)
-        other.reads(2_500, AaScreen.APPS, AaApp.OTHER)
+        other.reads(2_500, AaScreen.UNKNOWN)
         assertEquals(toMap, other.tap(3_000))
         val edge = Remembering()
         edge.tap(0)
-        edge.reads(2_499, AaScreen.APPS, AaApp.OTHER)
+        edge.reads(2_499, AaScreen.UNKNOWN)
         assertEquals(toMusic, edge.tap(3_000))
     }
 

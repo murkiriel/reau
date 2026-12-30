@@ -16,7 +16,8 @@ import com.reau.app.video.ScreenNet
  * ([SETTLE_MS]), sends the same key again, which opens what is already opening and does no harm.
  *
  * The net can take the map for the menu, and then every tap asked for the map and none reached the music. So a tap remembers where it went: when the one before asked for
- * the map, between [SETTLE_MS] and [MEMORY_MS] ago, and what is in front still does not read as the map, this one goes to the music. The memory is dropped by a reading of the map
+ * the map, between [SETTLE_MS] and [MEMORY_MS] ago, and what is in front still reads as the menu or is not sure, this one goes to the music; an app read for sure (Spotify or another)
+ * goes to the map, as always. Quick taps count from the first of them, so tapping on does not hold the music off. The memory is dropped by a reading of the map
  * and by a change of screen that the tap did not cause (one that comes [SETTLE_MS] or more after it) ([screenChanged]), and by another button or a new session ([forgetTap]).
  *
  * Pure: what is in front is given ([screen], [app]), and so are the clock and the log, so the JVM tests run it with no phone.
@@ -50,12 +51,12 @@ class SwapMapMusic(
         val last = asked?.takeIf { now - it.atMs in 0..MEMORY_MS }
         val soon = last != null && now - last.atMs < SETTLE_MS
         val target = when {
-            front == ScreenNet.Screen.NAV || last == null -> targetFor(front)
+            !doubtful(front) || last == null -> targetFor(front)
             soon -> last.target
             last.target == Target.MAP -> Target.MUSIC
             else -> Target.MAP
         }
-        asked = if (front == ScreenNet.Screen.NAV) null else Asked(target, now)
+        asked = if (front == ScreenNet.Screen.NAV) null else Asked(target, if (last != null && soon && target == last.target) last.atMs else now)
         lastTarget = target
         log(logLine(front, target) + if (target != targetFor(front)) REMEMBERED else "")
         return AaCommand.Key(target.keycode)
@@ -97,6 +98,9 @@ class SwapMapMusic(
 
         /** The decision: the map goes to the music, and everything else (Spotify, the menu, another app, not sure) goes to the map. */
         fun targetFor(seen: ScreenNet.Screen): Target = if (seen == ScreenNet.Screen.NAV) Target.MUSIC else Target.MAP
+
+        /** Whether [seen] may be the map misread, so the tap before has a say: the menu, or not sure. */
+        fun doubtful(seen: ScreenNet.Screen): Boolean = seen == ScreenNet.Screen.MENU || seen == ScreenNet.Screen.UNSURE
 
         /** The echo label to show for a press whose label is [label], once the tap went to [target]: the swap says its destination, the others say themselves. */
         fun echoFor(label: EchoLabel, target: Target?): EchoLabel = if (label == EchoLabel.SWAP_MAP_MUSIC && target != null) target.echo else label

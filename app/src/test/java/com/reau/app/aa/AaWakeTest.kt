@@ -272,6 +272,23 @@ class AaWakeTest {
     }
 
     @Test
+    fun `on Android 10 to 12, where the dash's Wi-Fi may be being asked for, it is not looked at early and the mute still has its wake`() {
+        assertEquals(listOf(false, false, false, true, true), listOf(29, 31, 32, 33, 37).map { AaWake.earlyOn(it) })
+        val now = 10_000_000L
+        for ((sdk, delay) in listOf(32 to null, 33 to 2_000L)) {
+            val waking = AaWake.forReceiver(
+                AaReceiver.Options(), openSettings = { events += "wake"; true }, enabled = { true }, pause = {}, say = {}, usbExplains = { false }, sdk = sdk,
+            )
+            assertEquals("$sdk", delay, negotiate(waking, now, endedAtMs = null, silent = false).delayMs)
+            events.clear()
+            waking.muteNegotiation()
+            dial(waking, now + 11_000, endedAtMs = null)
+            assertEquals("$sdk", listOf("wake", "dial"), steps())
+            events.clear()
+        }
+    }
+
+    @Test
     fun `a negotiation that fails at once drops the look, and one that throws does too`() {
         val later = Later()
         val result = runCatching { gate().negotiating<Unit>(10_000_000L, null, { true }, later.schedule) { error("socket closed") } }

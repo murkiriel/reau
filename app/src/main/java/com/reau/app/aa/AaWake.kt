@@ -21,7 +21,8 @@ internal interface WakeAround {
  *
  * Past the window the freezes seen were over, and a wake made before every dial would open a screen for nothing: so the first negotiation is dialled as it is, and only if Android Auto has
  * still answered nothing [EARLY_WAKE_MS] into it is the wake made, with the connection left open ([negotiating]). It is the one wake of the mute negotiation below, made sooner: it used to
- * come only after the 10 s of the handshake's budget. An answer that comes at all comes in under 1 s. No end known (a new process with none kept) counts as past the window here.
+ * come only after the 10 s of the handshake's budget. An answer nearly always comes in under 1 s (19 of 1,518 took over 1.4 s, 10 over 2 s); one that is only slow costs a settings screen opened for nothing.
+ * Not on Android 10 to 12 ([earlyOn]): there the phone may be asking the rider to let REau join the dash's Wi-Fi just then, and the settings would cover the question. No end known (a new process with none kept) counts as past the window here.
  *
  * [due] is the window: a session that ended more than [SETTLE_MS] ago (before that Android has not frozen it, and REau's own second before a
  * dial, [AaRestartGap.GAP_MS], is the only wait) and less than [WINDOW_MS] ago (past that, the freezes seen were over). The wake is made at most
@@ -50,6 +51,7 @@ internal class AaWake(
     private val usbExplains: (endedAtMs: Long?) -> Boolean = { false },
     private val byScreen: Boolean = true,
     private val around: WakeAround = WakeAround.None,
+    private val early: Boolean = true,
 ) {
     private var firstDial = true
     private var firstNegotiation = true
@@ -66,7 +68,7 @@ internal class AaWake(
     /**
      * [negotiate] (the handshake of the connection just accepted) with, in the first negotiation of a projection past the window, a look [EARLY_WAKE_MS] into it: if Android Auto
      * is still [silent] then, the wake of a mute negotiation is made now, on the thread of [later], and not after the negotiation gives up. [later] runs a step after a time and
-     * gives back what drops it; the step is dropped as soon as [negotiate] returns. Not where no wake would be made: not enabled, not by screen, or a change of the USB explains
+     * gives back what drops it; the step is dropped as soon as [negotiate] returns. Not where [early] is off, nor where no wake would be made: not enabled, not by screen, or a change of the USB explains
      * the silence (that is asked when the time comes).
      */
     fun <T> negotiating(
@@ -76,7 +78,7 @@ internal class AaWake(
         later: (Long, () -> Unit) -> () -> Unit,
         negotiate: () -> T,
     ): T {
-        val watched = firstNegotiation && byScreen && enabled() && pastWindow(nowMs, endedAtMs)
+        val watched = early && firstNegotiation && byScreen && enabled() && pastWindow(nowMs, endedAtMs)
         firstNegotiation = false
         val drop = if (watched) later(EARLY_WAKE_MS) { wakeIfSilent(silent, endedAtMs) } else null
         return try {
@@ -178,9 +180,11 @@ internal class AaWake(
             pause: (Long) -> Unit,
             say: (String) -> Unit,
             usbExplains: (endedAtMs: Long?) -> Boolean,
+            sdk: Int = android.os.Build.VERSION.SDK_INT,
         ): AaWake = AaWake(
             enabled = enabled, wake = options.wake?.let { custom -> { custom(); true } } ?: openSettings, pause = pause, say = say,
             waitMs = options.timing.wakeWaitMs, usbExplains = usbExplains, byScreen = options.wakeByScreen, around = options.wakeAround ?: WakeAround.None,
+            early = earlyOn(sdk),
         )
 
         /** A session that ended no longer ago than this has not been frozen yet (Android freezes it about 10 s after). */
@@ -190,7 +194,10 @@ internal class AaWake(
 
         private fun endedAgo(nowMs: Long, endedAtMs: Long?) = if (endedAtMs == null) "not known" else "${ago(nowMs, endedAtMs)} ago"
 
-        /** Twice the slowest answer seen (under 1 s): a first negotiation still silent here is a mute one. */
+        /** Whether a first negotiation is looked at early on this Android: from 13 on, where the dash's Wi-Fi is not asked of the rider at each start. */
+        fun earlyOn(sdk: Int): Boolean = sdk >= android.os.Build.VERSION_CODES.TIRAMISU
+
+        /** Well over the usual answer (under 1 s): a first negotiation still silent here is nearly always a mute one. */
         const val EARLY_WAKE_MS = 2_000L
 
         /** Whether a dial at [nowMs] is past the window after the end at [endedAtMs]: [WINDOW_MS] or more since it, or no end known. */
