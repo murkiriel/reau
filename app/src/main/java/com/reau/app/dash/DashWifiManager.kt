@@ -869,7 +869,8 @@ class DashWifiManager(
             "wifi", "no join begun $waitedMs ms into request #$request: Android's window may be up, leaving it to be answered",
         )
         while (stillRequesting(request)) {
-            delay(DashWindow.NOTICE_AFTER_MS)
+            // Looked at like any other join, or a tap whose join fails with nobody looking is not known for one by the end of the request ([noteTap]).
+            repeat((DashWindow.NOTICE_AFTER_MS / DashJoin.WATCH_PERIOD_MS).toInt()) { joins.tick() }
             if (windowIsUp() && turn.outdated(askFacts(), byName = pendingPrefix)) return askElsewhere(request)
         }
     }

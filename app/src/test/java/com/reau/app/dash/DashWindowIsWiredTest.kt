@@ -302,6 +302,8 @@ class DashWindowIsWiredTest {
         )
         wifi.between("override fun onUnavailable() {", "override fun onLosing(").inOrder("if (!wantConnected) return", "noteTap()", "noteWindowEnd(tookMs)")
         File("${main}dash/AssociationProbe.kt").readText().has("flight.look(state, ofTheDash, nowMs, info.bssid)")
+        // The looks that remember it go on for as long as the window waits, in a first connection as in the watch after the loss.
+        wifi.between("suspend fun tick() {", "\n        }").inOrder("delay(DashJoin.WATCH_PERIOD_MS)", "probe.look(pendingSsid, pendingPrefix, SystemClock.elapsedRealtime())")
     }
 
     @Test
@@ -314,7 +316,7 @@ class DashWindowIsWiredTest {
     @Test
     fun `a first connection's request that is left to the rider is asked anew for a dash at another address, but not over a tap`() {
         wifi.between("private suspend fun leaveForTheRider(", "private fun askElsewhere").inOrder(
-            "while (stillRequesting(request)) {", "delay(DashWindow.NOTICE_AFTER_MS)",
+            "while (stillRequesting(request)) {", "repeat((DashWindow.NOTICE_AFTER_MS / DashJoin.WATCH_PERIOD_MS).toInt()) { joins.tick() }",
             "if (windowIsUp() && turn.outdated(askFacts(), byName = pendingPrefix)) return askElsewhere(request)",
         )
         wifi.between("private fun askElsewhere(request: Int): Unit = synchronized(requestLock) {", "\n    }").inOrder(

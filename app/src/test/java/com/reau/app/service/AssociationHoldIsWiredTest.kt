@@ -70,7 +70,7 @@ class AssociationHoldIsWiredTest {
     fun `the looks are every half second and read the list only, a scan is asked for in one place alone`() {
         val waits = Regex("""delay\(DashJoin\.WATCH_PERIOD_MS\)""").findAll(wifi).count()
         assertEquals("one for the watches over a request and over a loss, one for a held reconnection, one for a network nobody answered (Android 10 and 11)", 3, waits)
-        assertEquals(2, Regex("""joins\.tick\(\)""").findAll(wifi).count())
+        assertEquals("a request, a window left for the rider, a loss", 3, Regex("""joins\.tick\(\)""").findAll(wifi).count())
         assertTrue(linkUp.contains("const val SIGHTING_POLL_MS = com.reau.app.dash.DashJoin.WATCH_PERIOD_MS"))
         for ((name, text) in mapOf("DashWifiManager" to wifi, "DashScan" to scan, "AssociationProbe" to probe, "DashLinkUp" to linkUp)) {
             // Android 10 to 12 between two requests (DashWindow): DashScan.askForScan, spaced, is the one place.

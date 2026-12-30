@@ -23278,6 +23278,11 @@ MUTATIONS += [
      '                if (networkCallback !== this) return\n                callbackRegistered = false\n', '                callbackRegistered = false\n', _W060M),
     ('wifi060: fim atrasado: olha qual é o pedido fora da trava', MAIN + "dash/DashWifiManager.kt",
      '            synchronized(requestLock) {\n                if (networkCallback !== this) return\n', '            run {\n                if (networkCallback !== this) return\n', _W060M),
+    ('wifi060: o toque que falha na primeira ligação não é visto', MAIN + "dash/DashWifiManager.kt",
+     'repeat((DashWindow.NOTICE_AFTER_MS / DashJoin.WATCH_PERIOD_MS).toInt()) { joins.tick() }', 'delay(DashWindow.NOTICE_AFTER_MS)', _W060M),
+    ('wifi060: a espera de uma tentativa passa sem olhar a entrada', MAIN + "dash/DashWifiManager.kt",
+     '            delay(DashJoin.WATCH_PERIOD_MS)\n            probe.look(pendingSsid, pendingPrefix, SystemClock.elapsedRealtime())\n',
+     '            delay(DashJoin.WATCH_PERIOD_MS)\n', _W060M),
 ]
 
 # 30/12/2026: Android cuts the scan under way to begin the join of the next request, so with a scan longer than the pause no list ever came to say that the dash moved.
