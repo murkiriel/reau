@@ -23088,9 +23088,9 @@ MUTATIONS += [
     ('wifi060: janela velha: a primeira conexão acaba com o painel ali e a tela travada', MAIN + "dash/DashWifiManager.kt",
      ' || heldFor == WindowHold.LOCKED', '', _W060M),
     ('wifi060: janela velha: a tela travada não manda tocar em Conectar', MAIN + "dash/DashWifiManager.kt",
-     'windowUp.tell(why == WindowHold.LOCKED)', 'windowUp.tell(false)', _W060M),
+     'windowUp.tell(why == WindowHold.LOCKED && worthTelling())', 'windowUp.tell(false)', _W060M),
     ('wifi060: janela velha: qualquer espera manda tocar em Conectar', MAIN + "dash/DashWifiManager.kt",
-     'windowUp.tell(why == WindowHold.LOCKED)', 'windowUp.tell(true)', _W060M),
+     'windowUp.tell(why == WindowHold.LOCKED && worthTelling())', 'windowUp.tell(worthTelling())', _W060M),
     ('wifi060: janela velha: a espera não vê o REau voltar à frente', MAIN + "dash/DashWifiManager.kt",
      '        if (gate.unanswered() && backInFront()) gate.gone()\n', '', _W060M),
     ('wifi060: janela velha: a volta do REau é contada do início do processo', MAIN + "dash/DashWifiManager.kt",
@@ -23519,6 +23519,19 @@ MUTATIONS += [
      'turn.hold(facts, byName = pendingPrefix || firstApprovalDue(), ', 'turn.hold(facts, byName = pendingPrefix, ', _W060M),
     ('wifi060: primeira aprovação travada: o Android Auto abre por cima da janela que vem', MAIN + "service/DashLinkUp.kt",
      '                windowLater = true\n                firstJoinListener?.invoke(false)\n            }\n            report(', '            }\n            report(', ['WifiDashLinkUpFirstJoinTest']),
+]
+
+# 30/12/2026: with the phone's location off nothing tells a bike that was switched off, and the notice to tap Connect stayed until the projection stopped.
+MUTATIONS += [
+    ('wifi060: aviso sem lista: fica enquanto o celular estiver travado', MAIN + "dash/DashWifiManager.kt",
+     'windowUp.tell(why == WindowHold.LOCKED && worthTelling())', 'windowUp.tell(why == WindowHold.LOCKED)', _W060M),
+    ('wifi060: aviso sem lista: fica enquanto a janela procura', MAIN + "dash/DashWifiManager.kt",
+     'private fun tapWaited(): Boolean = windowWaits() && worthTelling()', 'private fun tapWaited(): Boolean = windowWaits()', _W060M),
+    ('wifi060: aviso sem lista: some também nos primeiros minutos', MAIN + "dash/DashWifiManager.kt",
+     '!scan.read().isNullOrEmpty() || absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY', '!scan.read().isNullOrEmpty()', _W060M),
+    ('wifi060: aviso sem lista: com a lista também acaba nos primeiros minutos', MAIN + "dash/DashWifiManager.kt",
+     '!scan.read().isNullOrEmpty() || absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY',
+     'absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY', _W060M),
 ]
 
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.
@@ -24195,7 +24208,7 @@ MUTATIONS += [
 # não diz nada e a ordem das duas notícias.
 MUTATIONS += [
     ('wifi060: a tela manda tocar na pausa, sem pedido nenhum', MAIN + "dash/DashWifiManager.kt",
-     'val waits = out() && windowWaits()', 'val waits = windowWaits()', _W060M),
+     'val waits = out() && tapWaited()', 'val waits = tapWaited()', _W060M),
     ('wifi060: o fim do pedido no meio do olhar deixa o aviso preso', MAIN + "dash/DashWifiManager.kt",
      '                if (waits && !out()) windowUp.tell(false)\n', '', _W060M),
     ('wifi060: a lista que não diz nada apaga as recusas do painel', MAIN + "dash/DashWifiManager.kt",

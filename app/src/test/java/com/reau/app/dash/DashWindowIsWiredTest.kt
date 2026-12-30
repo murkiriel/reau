@@ -95,10 +95,16 @@ class DashWindowIsWiredTest {
     @Test
     fun `behind the lock the rider is told of the window that opens at the unlock, and of none under any other hold`() {
         wifi.between("private fun isHeld(why: WindowHold?): Boolean {", "\n    }").inOrder(
-            "if (why == null) return false", "if (why != heldFor)", "heldFor = why", "windowUp.tell(why == WindowHold.LOCKED)",
+            "if (why == null) return false", "if (why != heldFor)", "heldFor = why", "windowUp.tell(why == WindowHold.LOCKED && worthTelling())",
         )
         // Said by the hold alone, which is looked at every half second: a word more after it would take the notice away.
         assertFalse(wifi.between("private fun heldForTheWindow(): Boolean {", "\n    }").contains("windowUp"))
+    }
+
+    @Test
+    fun `with no Wi-Fi list the rider is told to tap Connect in the first minutes of an absence alone`() {
+        wifi.has("private fun tapWaited(): Boolean = windowWaits() && worthTelling()")
+        wifi.has("private fun worthTelling(): Boolean = !scan.read().isNullOrEmpty() || absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY")
     }
 
     @Test
@@ -228,7 +234,7 @@ class DashWindowIsWiredTest {
         // The state stays REQUESTING there and the request's number does not change, so the watch of its window goes on looking.
         wifi.between("private fun watchTheWindow(request: Int) {", "private fun joinedByItself").inOrder(
             "val out = { callbackRegistered && !requestAnswered }",
-            "val waits = out() && windowWaits()",
+            "val waits = out() && tapWaited()",
             "windowUp.tell(waits)",
             "if (waits && !out()) windowUp.tell(false)", "lookUnderTheWindow()", "delay(DashWindow.NOTICE_AFTER_MS)",
         )

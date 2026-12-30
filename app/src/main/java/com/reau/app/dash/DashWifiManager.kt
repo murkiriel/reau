@@ -412,15 +412,24 @@ class DashWifiManager(
 
     /**
      * Whether there is a hold ([why]), kept as the one in force and told to the ride log when it is another. Under [WindowHold.LOCKED] the rider is told to
-     * tap Connect already, on the lock screen: the window opens as soon as the phone is unlocked.
+     * tap Connect already, on the lock screen: the window opens as soon as the phone is unlocked ([worthTelling]).
      */
     private fun isHeld(why: WindowHold?): Boolean {
         if (why == null) return false
         if (why != heldFor) com.reau.app.data.RideDiagnostics.log("wifi", DashWindowLines.held(why))
         heldFor = why
-        windowUp.tell(why == WindowHold.LOCKED)
+        windowUp.tell(why == WindowHold.LOCKED && worthTelling())
         return true
     }
+
+    /** The window waits for the rider's tap, and he is to be told. */
+    private fun tapWaited(): Boolean = windowWaits() && worthTelling()
+
+    /**
+     * Whether the rider is to be told to tap Connect. With no Wi-Fi list (the phone's location is off) nothing tells a dash that waits for him from one that was switched
+     * off: he is told in the first minutes of its absence alone. The window opens all the same as he unlocks the phone.
+     */
+    private fun worthTelling(): Boolean = !scan.read().isNullOrEmpty() || absence.pauseMs(MonotonicClock.nowMs()) == RECONNECT_DELAY
 
     /** What a request made now would run into ([WindowTurn]); null when it may go out, and with the radio off, which is for [radioOffNoRequest] to say. */
     private fun windowHold(): WindowHold? {
@@ -803,7 +812,7 @@ class DashWifiManager(
                     com.reau.app.data.RideDiagnostics.log("wifi", inVain)
                     return@launch requestNetwork()
                 }
-                val waits = out() && windowWaits()
+                val waits = out() && tapWaited()
                 windowUp.tell(waits)
                 // Android may have ended it meanwhile, on its own thread, after that end said there is no window.
                 if (waits && !out()) windowUp.tell(false)
