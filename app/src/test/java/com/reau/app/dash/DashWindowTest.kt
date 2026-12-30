@@ -502,6 +502,20 @@ class DashWindowTest {
     }
 
     @Test
+    fun `a first connection that is looked at all the time spaces its scans out as the dash stays away, behind the lock or not`() {
+        for (tappable in listOf(true, false)) {
+            asks.clear()
+            gate.reset()
+            val turn = turn()
+            fun look() = turn.hold(facts(false, tappable), byName = false, reconnection = false, joining = false, watched = true)
+            look()
+            clock += 4 * 60_000L
+            assertEquals(WindowHold.DASH_AWAY, look())
+            assertEquals(listOf(30_000L, 45_000L), asks)
+        }
+    }
+
+    @Test
     fun `a dash that is away says nothing against the address asked for before`() {
         val pin = AccessPointPin(30, approvals)
         val turn = turn(pin = pin)

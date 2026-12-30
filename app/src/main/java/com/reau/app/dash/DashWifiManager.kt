@@ -308,10 +308,13 @@ class DashWifiManager(
      */
     fun reconnectUnderWay(nowMs: Long = MonotonicClock.nowMs()): Boolean =
         reconnectUnderWay(
-            wantConnected, everConnected || heldAtFirst, _state.value.status, nowMs - reconnectActedMs, currentPauseMs(nowMs),
+            wantConnected, asReconnection(), _state.value.status, nowMs - reconnectActedMs, currentPauseMs(nowMs),
             // On Android 10 to 12 a request may be left longer for the rider's tap ([chooseTimeout]): it is not to be taken as stale and cancelled.
             if (windowRules) maxOf(requestWaitMs, RECONNECT_TIMEOUT) else RECONNECT_TIMEOUT,
         )
+
+    /** The dash had connected, or a first connection has waited for the rider to unlock the phone: from there on the manager goes on by itself, whatever holds the request. */
+    private fun asReconnection(): Boolean = everConnected || heldAtFirst
 
     /** The rider has just unlocked the phone to a window that was held for that: he is given the time to tap before the projection says that the dash is not back. */
     fun riderJustUnlocked(): Boolean = unlockedAt != 0L && SystemClock.elapsedRealtime() - unlockedAt < DashJoin.FIRST_APPROVAL_TIMEOUT_MS
@@ -399,16 +402,16 @@ class DashWifiManager(
     private fun heldBehindTheLock(address: String?): Boolean = !requestTappable && !pin.approved(address) && heldForTheWindow()
 
     /**
-     * Whether the hold in force is waited out by the manager: any of a reconnection's, and of a first connection's the few seconds of the scan just asked
-     * for, and the rider's unlocking the phone with the dash there.
+     * Whether the hold in force is waited out by the manager: any at all where it goes on by itself ([asReconnection]), and of a first connection's the few seconds
+     * of the scan just asked for, and the rider's unlocking the phone with the dash there.
      */
-    private fun waitsHere(): Boolean = everConnected || heldFor == WindowHold.SCANNING || heldFor == WindowHold.LOCKED
+    private fun waitsHere(): Boolean = asReconnection() || heldFor == WindowHold.SCANNING || heldFor == WindowHold.LOCKED
 
     /** The wait of [waitForTheDash] goes on: the phone is not on the dash's Wi-Fi already and there is still a hold to wait out here. */
     private fun stillHeld(): Boolean = findAlreadyConnectedDashNetwork() == null && isHeld(windowHold()) && waitsHere() && !lockedAtFirst()
 
     /** A first connection has just come to wait for the rider to unlock the phone, and whoever waits for its answer has not been told ([WifiState.untilUnlocked]). */
-    private fun lockedAtFirst(): Boolean = heldFor == WindowHold.LOCKED && !everConnected && !heldAtFirst
+    private fun lockedAtFirst(): Boolean = heldFor == WindowHold.LOCKED && !asReconnection()
 
     /**
      * Whether there is a hold ([why]), kept as the one in force and told to the ride log when it is another. Under [WindowHold.LOCKED] the rider is told to
@@ -440,7 +443,9 @@ class DashWifiManager(
         if (gate.unanswered() && backInFront()) gate.gone()
         val facts = askFacts()
         dashAway.tell(maskSsid(pendingSsid).takeIf { facts.present == false && joinedOnce })
-        val why = turn.hold(facts, byName = pendingPrefix || firstApprovalDue(), reconnection = everConnected, joining = joiningByItself())
+        val why = turn.hold(
+            facts, byName = pendingPrefix || firstApprovalDue(), reconnection = everConnected, joining = joiningByItself(), watched = asReconnection(),
+        )
         if (heldFor == WindowHold.LOCKED && facts.tappable) riderUnlocked(seen = facts.present == true)
         if (facts.present == false && gate.awayMs() >= DashStuck.GONE_AFTER_MS) forgetRefusals()
         return why

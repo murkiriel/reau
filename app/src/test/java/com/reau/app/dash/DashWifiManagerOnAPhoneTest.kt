@@ -142,6 +142,31 @@ class DashWifiManagerOnAPhoneTest {
         assertFalse(phone.manager.worthWaiting())
     }
 
+    @Test
+    fun `a first connection that waits for the rider goes on through an ignition cycle, and asks as he comes`() {
+        val phone = TestPhone(memory = unapproved()).locks()
+        phone.start()
+        phone.pass(6 * MINUTE)
+        phone.dash = null
+        phone.pass(5 * MINUTE)
+        assertTrue("nobody has to begin it again", phone.manager.reconnectUnderWay())
+        phone.dash = TestPhone.THERE
+        phone.pass(MINUTE)
+        phone.unlocks()
+        assertEquals(TestPhone.THERE, phone.asked?.address)
+    }
+
+    @Test
+    fun `the scans for a first connection that waits for the rider space out as those of a reconnection`() {
+        val phone = TestPhone(memory = unapproved()).locks()
+        phone.connect()
+        phone.dash = null
+        phone.pass(10 * MINUTE)
+        phone.scansAsked.clear()
+        phone.pass(15 * MINUTE)
+        assertEquals(20, phone.scansAsked.size)
+    }
+
     // ── The rider unlocks the phone ──
 
     /** A reconnection for which Android's window opens, with the phone's location off, held behind the lock. */

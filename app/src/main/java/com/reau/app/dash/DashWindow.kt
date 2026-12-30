@@ -345,9 +345,12 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
     // Since when, on the same clock, the dash has been away under the window of the request out ([deserted]).
     private var desertedSinceUs: Long? = null
 
-    /** Why no request goes out now, or null. [byName]: it would go by the name alone. [reconnection]: the dash had connected. [joining]: the phone is joining the dash by itself. */
+    /**
+     * Why no request goes out now, or null. [byName]: it would go by the name alone. [reconnection]: the dash had connected. [joining]: the phone is joining the dash by itself.
+     * [watched]: it is looked at all the time, so its scans space out as the dash stays away.
+     */
     @Synchronized
-    fun hold(facts: AskFacts, byName: Boolean, reconnection: Boolean, joining: Boolean): WindowHold? {
+    fun hold(facts: AskFacts, byName: Boolean, reconnection: Boolean, joining: Boolean, watched: Boolean = reconnection): WindowHold? {
         if (facts.present == false) pin.dashAway()
         if (facts.present == true) pin.seenAt(facts)
         val nameless = nameless(byName, facts)
@@ -356,21 +359,22 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
         if (facts.present == true && pin.moved(address)) gate.moved()
         val why = when {
             joining -> WindowHold.JOINING
-            facts.tappable || pin.approved(address) -> waiting(facts, reconnection, nameless, looks = reconnection || !(byName || pin.approved(address)))
-            else -> behindTheLock(facts.present, reconnection)
+            facts.tappable || pin.approved(address) ->
+                waiting(facts, reconnection, nameless, looks = reconnection || !(byName || pin.approved(address)), watched = watched)
+            else -> behindTheLock(facts.present, reconnection, watched)
         }
         clearLooks = if (why == null) clearLooks + 1 else 0
         return why ?: WindowHold.LOOKING.takeIf { reconnection && clearLooks < DashWindow.CLEAR_LOOKS }
     }
 
     /** [looks]: a list that says nothing is worth a scan. Not in a first connection by an address that takes no tap, nor by the name on purpose: they go at once. */
-    private fun waiting(facts: AskFacts, reconnection: Boolean, nameless: Long?, looks: Boolean): WindowHold? {
+    private fun waiting(facts: AskFacts, reconnection: Boolean, nameless: Long?, looks: Boolean, watched: Boolean): WindowHold? {
         val held = gate.holds(facts.present, facts.tappable)
         // With no address to name, one scan is waited for and, in a reconnection, a second: a phone that is just joining another Wi-Fi drops the first.
         val scansMs = (if (reconnection) 2 else 1) * DashWindow.SCAN_WAIT_MS
         val blind = facts.present == null && if (nameless == null) looks else nameless < scansMs
-        // A first connection is looked at only at the projection's own retries, which space out by themselves: each of them asks for a scan.
-        val awayMs = if (reconnection) gate.awayMs() else 0L
+        // One that is not [watched] is looked at only at the projection's own retries, which space out by themselves: each of them asks for a scan.
+        val awayMs = if (watched) gate.awayMs() else 0L
         val everyMs = when {
             held != null || nameless == null -> DashWindow.scanEveryMs(awayMs)
             unseen && nameless == 0L -> 0L // one that Android refused behind the lock says nothing of now
@@ -385,10 +389,10 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
      * eye on the dash are then at their slowest. A first connection with a list that says nothing waits for one scan first; when none comes, as with the
      * location off or for a process that the system started anew, the rider's unlocking is all there is to wait for.
      */
-    private fun behindTheLock(present: Boolean?, reconnection: Boolean): WindowHold {
+    private fun behindTheLock(present: Boolean?, reconnection: Boolean, watched: Boolean): WindowHold {
         namelessSinceUs = null // the scans that may tell the address are waited for once the rider is there
         val why = gate.holds(present, tappable = false) ?: WindowHold.LOCKED.takeIf { reconnection || present == true }
-        val awayMs = if (why != WindowHold.DASH_AWAY) Long.MAX_VALUE else if (reconnection) gate.awayMs() else 0L
+        val awayMs = if (why != WindowHold.DASH_AWAY) Long.MAX_VALUE else if (watched) gate.awayMs() else 0L
         val coming = askForScan(DashWindow.scanEveryMs(awayMs))
         unseen = why == null
         return why ?: if (coming) WindowHold.SCANNING else WindowHold.LOCKED

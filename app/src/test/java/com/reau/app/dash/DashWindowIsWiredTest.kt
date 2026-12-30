@@ -62,7 +62,7 @@ class DashWindowIsWiredTest {
             "if (waitsHere()) waitForTheDash() else endNotAsked(why)",
         )
         wifi.has(
-            "private fun waitsHere(): Boolean = everConnected || heldFor == WindowHold.SCANNING || heldFor == WindowHold.LOCKED",
+            "private fun waitsHere(): Boolean = asReconnection() || heldFor == WindowHold.SCANNING || heldFor == WindowHold.LOCKED",
             "private fun stillHeld(): Boolean = findAlreadyConnectedDashNetwork() == null && isHeld(windowHold()) && waitsHere() && !lockedAtFirst()",
         )
     }
@@ -71,7 +71,7 @@ class DashWindowIsWiredTest {
     fun `the hold is told the scan, the screen, the other Wi-Fi and the phone's own join of this moment, and there is none with the radio off`() {
         wifi.between("private fun windowHold()", "private fun forgetRefusals").has(
             "if (!wifi.isWifiEnabled) return null", "facts.present == false && joinedOnce",
-            "turn.hold(facts, byName = pendingPrefix || firstApprovalDue(), reconnection = everConnected, joining = joiningByItself())",
+            "facts, byName = pendingPrefix || firstApprovalDue(), reconnection = everConnected, joining = joiningByItself(), watched = asReconnection(),",
             // Not with a list that says nothing: the dash may well be back, refusing, and each look would wipe the count of its refusals.
             "if (facts.present == false && gate.awayMs() >= DashStuck.GONE_AFTER_MS) forgetRefusals()",
         )
@@ -119,13 +119,16 @@ class DashWindowIsWiredTest {
 
     @Test
     fun `a first connection held for the unlock is told once to whoever waits for it, and is under way from there on`() {
-        wifi.has("private fun lockedAtFirst(): Boolean = heldFor == WindowHold.LOCKED && !everConnected && !heldAtFirst")
+        wifi.has(
+            "private fun lockedAtFirst(): Boolean = heldFor == WindowHold.LOCKED && !asReconnection()",
+            "private fun asReconnection(): Boolean = everConnected || heldAtFirst",
+        )
         wifi.between("private fun waitForTheDash() {", "reconnectJob = scope.launch {").inOrder(
             "val untilUnlocked = lockedAtFirst()", "if (untilUnlocked) {", "heldAtFirst = true",
             // The notice has its first minutes here too, counted from this moment.
             "absence.lost(MonotonicClock.nowMs())", "_state.value = WifiState(", "untilUnlocked = untilUnlocked,",
         )
-        wifi.has("wantConnected, everConnected || heldAtFirst, _state.value.status, nowMs - reconnectActedMs, currentPauseMs(nowMs),")
+        wifi.has("wantConnected, asReconnection(), _state.value.status, nowMs - reconnectActedMs, currentPauseMs(nowMs),")
         // Asked anew, or stopped by the radio, it is no more: the projection is then told of its end as of any first connection's.
         wifi.between("fun connect(ssid: String", "requestNetwork()").inOrder("everConnected    = false", "heldAtFirst      = false")
         wifi.between("private fun radioOffNoRequest(", "\n    }").inOrder(
@@ -136,7 +139,7 @@ class DashWindowIsWiredTest {
     @Test
     fun `the rider who unlocks the phone to a window held for that is given the time to tap, and the projection's pause ends`() {
         wifi.between("private fun windowHold()", "private fun forgetRefusals").inOrder(
-            "turn.hold(facts,", "if (heldFor == WindowHold.LOCKED && facts.tappable) riderUnlocked(seen = facts.present == true)",
+            "turn.hold(", "if (heldFor == WindowHold.LOCKED && facts.tappable) riderUnlocked(seen = facts.present == true)",
         )
         wifi.between("private fun riderUnlocked(seen: Boolean) {", "\n    }").inOrder(
             "heldFor = null", "if (!seen && unlockedAt != 0L) return", "unlockedAt = SystemClock.elapsedRealtime()", "DashSighting.sighted()",

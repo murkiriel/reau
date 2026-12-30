@@ -22914,7 +22914,7 @@ MUTATIONS += [
     ('wifi060: a lista que não se lê vale como prova de que não houve janela', MAIN + "dash/DashWifiManager.kt",
      'noneCame = !shown && !scan.read().isNullOrEmpty(),', 'noneCame = !shown,', _W060M),
     ('wifi060: a primeira conexão acaba em vez de esperar a varredura', MAIN + "dash/DashWifiManager.kt",
-     'private fun waitsHere(): Boolean = everConnected || heldFor == WindowHold.SCANNING', 'private fun waitsHere(): Boolean = everConnected', _W060M),
+     'private fun waitsHere(): Boolean = asReconnection() || heldFor == WindowHold.SCANNING', 'private fun waitsHere(): Boolean = asReconnection()', _W060M),
     ('wifi060: a primeira conexão espera aqui pelo painel ausente', MAIN + "dash/DashWifiManager.kt",
      'isHeld(windowHold()) && waitsHere()', 'isHeld(windowHold())', _W060M),
     ('wifi060: a primeira conexão diz que perdeu o painel', MAIN + "dash/DashWifiManager.kt",
@@ -22977,7 +22977,7 @@ MUTATIONS += [
      'while (!hasLocalAddress(joined) && waited < LOCAL_ADDRESS_WAIT_MS)', 'while (!hasLocalAddress(joined))', _W060M),
     # a varredura pedida
     ('wifi060: a primeira ligação varre no passo da volta', MAIN + "dash/DashWindow.kt",
-     'val awayMs = if (reconnection) gate.awayMs() else 0L', 'val awayMs = gate.awayMs()', ['DashWindowTest']),
+     'val awayMs = if (watched) gate.awayMs() else 0L', 'val awayMs = gate.awayMs()', ['DashWindowTest']),
     ('wifi060: a varredura é pedida a cada olhar', MAIN + "dash/DashScan.kt",
      'if (scanAskedMs?.let { nowMs - it < everyMs } != true) {', 'if (scanAskedMs == null || everyMs > 0) {', _W060C),
     ('wifi060: a varredura recusada é esperada', MAIN + "dash/DashScan.kt",
@@ -23002,15 +23002,15 @@ _W060F = ['PodComeBackTest']
 MUTATIONS += [
     # com a tela apagada ou travada
     ('wifi060: janela velha: no bolso sai o pedido que precisa do toque', MAIN + "dash/DashWindow.kt",
-     'facts.tappable || pin.approved(address) -> waiting(', 'facts.tappable || !joining -> waiting(', _W060R),
+     'facts.tappable || pin.approved(address) ->\n', 'facts.tappable || !joining ->\n', _W060R),
     ('wifi060: janela velha: o endereço aprovado também espera o desbloqueio', MAIN + "dash/DashWindow.kt",
-     'facts.tappable || pin.approved(address) -> waiting(', 'facts.tappable -> waiting(', _W060R),
+     'facts.tappable || pin.approved(address) ->\n', 'facts.tappable ->\n', _W060R),
     ('wifi060: janela velha: a primeira conexão espera o desbloqueio sem sinal do painel', MAIN + "dash/DashWindow.kt",
      'takeIf { reconnection || present == true }', 'takeIf { reconnection || present != false }', _W060R),
     ('wifi060: janela velha: a reconexão no bolso dá o painel por ausente', MAIN + "dash/DashWindow.kt",
      'takeIf { reconnection || present == true }', 'takeIf { present == true }', _W060R),
     ('wifi060: janela velha: à espera do desbloqueio a varredura segue a cada 30 s', MAIN + "dash/DashWindow.kt",
-     'if (why != WindowHold.DASH_AWAY) Long.MAX_VALUE else if (reconnection)', 'if (reconnection)', _W060R),
+     'if (why != WindowHold.DASH_AWAY) Long.MAX_VALUE else if (watched)', 'if (watched)', _W060R),
     ('wifi060: janela velha: no bolso a varredura da primeira conexão não é esperada', MAIN + "dash/DashWindow.kt",
      'return why ?: if (coming) WindowHold.SCANNING', 'return why ?: if (coming && reconnection) WindowHold.SCANNING', _W060R),
     ('wifi060: janela velha: o tempo sem endereço corre com a tela travada', MAIN + "dash/DashWindow.kt",
@@ -23487,7 +23487,7 @@ MUTATIONS += [
     ('wifi060: primeira ligação travada: a religação que falha também vigia a pausa', MAIN + "service/DashLinkUp.kt",
      'if (leftToTheRider && outcome?.status == WifiConnStatus.ERROR)', 'if (outcome?.status == WifiConnStatus.ERROR)', ['WifiDashLinkUpPauseWatchTest']),
     ('wifi060: primeira ligação travada: cada volta da projeção pede do zero', MAIN + "dash/DashWifiManager.kt",
-     'wantConnected, everConnected || heldAtFirst, _state', 'wantConnected, everConnected, _state', _W060B),
+     'asReconnection(): Boolean = everConnected || heldAtFirst\n', 'asReconnection(): Boolean = everConnected\n', _W060B),
     ('wifi060: primeira ligação travada: ninguém é avisado de que a espera é longa', MAIN + "dash/DashWifiManager.kt",
      '            untilUnlocked = untilUnlocked,\n', '', _W060B),
     ('wifi060: primeira ligação travada: a trava que vem depois da varredura não é dita', MAIN + "dash/DashWifiManager.kt",
@@ -23517,7 +23517,7 @@ MUTATIONS += [
     ('wifi060: primeira aprovação travada: a que já espera sai na olhada seguinte', MAIN + "dash/DashWifiManager.kt",
      'asksFreely(): Boolean = firstApprovalDue() && heldFor == null &&', 'asksFreely(): Boolean = firstApprovalDue() &&', _W060B),
     ('wifi060: primeira aprovação travada: espera pelo endereço que o pedido não nomeia', MAIN + "dash/DashWifiManager.kt",
-     'turn.hold(facts, byName = pendingPrefix || firstApprovalDue(), ', 'turn.hold(facts, byName = pendingPrefix, ', _W060B),
+     'facts, byName = pendingPrefix || firstApprovalDue(), reconnection', 'facts, byName = pendingPrefix, reconnection', _W060B),
     ('wifi060: primeira aprovação travada: o Android Auto abre por cima da janela que vem', MAIN + "service/DashLinkUp.kt",
      '                windowLater = true\n                firstJoinListener?.invoke(false)\n            }\n            report(', '            }\n            report(', ['WifiDashLinkUpFirstJoinTest']),
 ]
@@ -24255,6 +24255,10 @@ MUTATIONS += [
      '            firstJoinListener?.invoke(false)\n            watchPause(', '            watchPause(', ['WifiDashLinkUpFirstJoinTest']),
     ('wifi060: primeira aprovação travada: com o painel desligado o Android Auto não espera a janela', MAIN + "service/DashLinkUp.kt",
      'windowLater = !outcome.dashVisible', 'windowLater = false', ['WifiDashLinkUpFirstJoinTest']),
+    ('wifi060: primeira ligação travada: a ignição desligada acaba com a espera', MAIN + "dash/DashWifiManager.kt",
+     'private fun waitsHere(): Boolean = asReconnection() ||', 'private fun waitsHere(): Boolean = everConnected ||', _W060B),
+    ('wifi060: primeira ligação travada: a varredura não espaça com o painel longe', MAIN + "dash/DashWifiManager.kt",
+     'joining = joiningByItself(), watched = asReconnection(),', 'joining = joiningByItself(),', _W060B),
 ]
 
 
