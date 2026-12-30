@@ -23746,9 +23746,8 @@ _T60T = ['FrameCeilingTest', 'RtpOutputFrameCeilingTest']
 MUTATIONS += [
     ('teto60: o teto sobe para 66 mil', _T60C, 'const val LIMIT_BYTES = 60_000', 'const val LIMIT_BYTES = 66_000', _T60T),
     ('teto60: o quadro no limite é segurado', _T60C, 'val fits = bytes <= limitBytes', 'val fits = bytes < limitBytes', _T60T),
-    ('teto60: quatro segurados em vez de três', _T60C, 'held >= MAX_HELD ||', 'held > MAX_HELD ||', _T60T),
+    ('teto60: três descartados em vez de dois', _T60C, 'held >= MAX_HELD ||', 'held > MAX_HELD ||', _T60T),
     ('teto60: o tempo sem imagem não conta', _T60C, ' || (held > 0 && nowMs - sinceMs >= MAX_WAIT_MS) ->', ' ->', _T60T),
-    ('teto60: o tempo conta do último segurado', _T60C, 'if (held == 0) sinceMs = nowMs', 'sinceMs = nowMs', _T60T),
     ('teto60: não há descanso depois da desistência', _T60C, 'end(restUntil = nowMs + REST_AFTER_GIVE_UP_MS)', 'end(restUntil = Long.MIN_VALUE)', _T60T),
     ('teto60: a desistência desliga para sempre', _T60C, 'end(restUntil = nowMs + REST_AFTER_GIVE_UP_MS)', 'end(restUntil = Long.MAX_VALUE)', _T60T),
     ('teto60: não há descanso depois da retenção que deu certo', _T60C, 'if (held > 0) end(restUntil = nowMs + REST_AFTER_HOLD_MS)', 'if (held > 0) end(restUntil = Long.MIN_VALUE)', _T60T),
@@ -23762,6 +23761,7 @@ MUTATIONS += [
     ('teto60: o pedido sai a cada poll', _T60C, 'askDueMs.compareAndSet(due, now + ASK_AGAIN_MS)', 'askDueMs.compareAndSet(due, 0L)', _T60T),
     ('teto60: o pedido continua depois do fim', _T60C, '        askDueMs.set(NOT_HOLDING)\n', '', _T60T),
     ('teto60: o reset não esquece nada', _T60C, '        end(restUntil = Long.MIN_VALUE)\n', '', _T60T),
+    ('teto60: a linha da desistência promete o descanso sem ressalva', _T60C, ' unless the video is suspended or restarted or the encoder changes")', '")', _T60T),
     ('teto60: o quadro segurado vai ao painel', _T60O, '(KeyframeGate.isParameterSetsOnly(annexB, key) || !heldByCeiling(annexB, key))', '(KeyframeGate.isParameterSetsOnly(annexB, key) || heldByCeiling(annexB, key) || true)', _T60T),
     ('teto60: a porta fica aberta depois de segurar', _T60O, '        gate.close()\n        encoder?.let { onHeld', '        encoder?.let { onHeld', _T60T),
     ('teto60: SPS e PPS não entram na conta', _T60O, 'KeyframeCap.sentBytes(annexB, nalProcessor.parameterSetBytes) else', 'annexB.size else', _T60T),

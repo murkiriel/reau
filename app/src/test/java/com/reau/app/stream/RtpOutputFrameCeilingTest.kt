@@ -96,11 +96,11 @@ class RtpOutputFrameCeilingTest {
     }
 
     @Test
-    fun `three big ones in a row are held, the fourth goes as it is, and a minute later it holds again`() {
+    fun `two big ones in a row are dropped, the third goes as it is, and a minute later it holds again`() {
         config()
         idr(3_000)
         packets.clear()
-        repeat(3) {
+        repeat(2) {
             now += 200
             idr(70_000)
             assertEquals(0, packets.size)
@@ -113,11 +113,11 @@ class RtpOutputFrameCeilingTest {
         now += 200
         idr(70_000)
         assertEquals("no holding in the rest", listOf(7, 7), units())
-        assertEquals(3, cuts.size)
+        assertEquals(2, cuts.size)
         assertEquals(1, lines.count { "given up" in it })
         now += 60_000
         idr(70_000)
-        assertEquals(4, cuts.size)
+        assertEquals(3, cuts.size)
     }
 
     @Test

@@ -35,20 +35,25 @@ class FrameCeilingTest {
     }
 
     @Test
-    fun `three are held in a row, the fourth goes, and the ceiling rests a minute before it holds again`() {
-        for (i in 1..3) assertEquals("held $i", Verdict.HOLD, ceiling.frame(over, i * 100L))
-        assertEquals(Verdict.GIVE_UP, ceiling.frame(over, 400))
+    fun `two are dropped in a row, the third goes, and the ceiling rests a minute before it holds again`() {
+        for (i in 1..2) assertEquals("dropped $i", Verdict.HOLD, ceiling.frame(over, i * 100L))
+        assertEquals(Verdict.GIVE_UP, ceiling.frame(over, 300))
         assertEquals(Verdict.SEND, ceiling.frame(over, 500))
         assertEquals("a frame that fits does not end the rest", Verdict.SEND, ceiling.frame(fits, 600))
-        assertEquals(Verdict.SEND, ceiling.frame(over, 60_399))
-        assertEquals(Verdict.HOLD, ceiling.frame(over, 60_400))
+        assertEquals(Verdict.SEND, ceiling.frame(over, 60_299))
+        assertEquals(Verdict.HOLD, ceiling.frame(over, 60_300))
     }
 
     @Test
-    fun `a second and a half after the first held one the next goes, whatever the count`() {
+    fun `a second and a half after the first dropped one the second big one goes, however much later it comes`() {
         assertEquals(Verdict.HOLD, ceiling.frame(over, 10_000))
-        assertEquals(Verdict.HOLD, ceiling.frame(over, 11_499))
-        assertEquals(Verdict.GIVE_UP, ceiling.frame(over, 11_500))
+        assertEquals("one millisecond early: dropped", Verdict.HOLD, ceiling.frame(over, 11_499))
+        ceiling.reset()
+        assertEquals(Verdict.HOLD, ceiling.frame(over, 20_000))
+        assertEquals(Verdict.GIVE_UP, ceiling.frame(over, 21_500))
+        ceiling.reset()
+        assertEquals(Verdict.HOLD, ceiling.frame(over, 30_000))
+        assertEquals(Verdict.GIVE_UP, ceiling.frame(over, 39_000))
     }
 
     @Test
@@ -65,7 +70,7 @@ class FrameCeilingTest {
         repeat(20) {
             holdAndEndWell(now)
             now += 20_000
-            repeat(3) { assertEquals(Verdict.HOLD, ceiling.frame(over, now)) }
+            repeat(2) { assertEquals(Verdict.HOLD, ceiling.frame(over, now)) }
             assertEquals(Verdict.GIVE_UP, ceiling.frame(over, now))
             now += 60_000
         }
@@ -99,7 +104,7 @@ class FrameCeilingTest {
         drop(100)
         ceiling.reset()
         assertFalse(asked(1_000))
-        repeat(3) { assertEquals(Verdict.HOLD, ceiling.frame(over, 9_000)) }
+        repeat(2) { assertEquals(Verdict.HOLD, ceiling.frame(over, 9_000)) }
         assertEquals(Verdict.GIVE_UP, ceiling.frame(over, 9_000))
         ceiling.reset()
         holdAndEndWell(9_100)
@@ -114,7 +119,7 @@ class FrameCeilingTest {
         assertNull(ceiling.line(Verdict.HOLD, over, false, 100))
         assertEquals(
             "the give up is not silenced by the holds",
-            "frame ceiling: given up, P frame of 60001 B (ceiling 60000 B) goes as it is, no holding for 60 s",
+            "frame ceiling: given up, P frame of 60001 B (ceiling 60000 B) goes as it is, no holding for 60 s unless the video is suspended or restarted or the encoder changes",
             ceiling.line(Verdict.GIVE_UP, over, false, 300),
         )
     }

@@ -6,9 +6,10 @@ import java.util.concurrent.atomic.AtomicLong
  * A prudent ceiling on the biggest frame that is sent: a frame over [LIMIT_BYTES] (what goes out: for a keyframe the SPS, PPS and picture) is dropped whole, the bitrate asked of the codec goes down
  * ([KeyframeCap.onOversizeFrame]) and a new, smaller keyframe is asked for; nothing goes out until it comes (the output's gate is closed), so no frame refers to one that was not sent. This class only
  * decides; [com.reau.app.stream.RtpOutput] does the holding. It must not leave the stream much worse than sending the frame:
- * - the next keyframe goes out whatever its size ([Verdict.GIVE_UP]) once [MAX_HELD] big frames were dropped in a row, or [MAX_WAIT_MS] after the first; the ceiling then rests [REST_AFTER_GIVE_UP_MS];
+ * - the third big frame in a row goes as it is ([Verdict.GIVE_UP]): no more than [MAX_HELD] are dropped. So does the next keyframe [MAX_WAIT_MS] after the first one dropped, or later: that time is not a
+ *   deadline, it is only looked at when a keyframe arrives, so the real wait lasts until the first keyframe after it. The ceiling then rests [REST_AFTER_GIVE_UP_MS];
  * - after a hold that ended with a keyframe that fitted, another big frame within [REST_AFTER_HOLD_MS] goes as it is, so the picture does not keep stopping;
- * - nothing turns it off for good: each rest ends by itself, and [reset] (suspension, restart, another encoder) forgets everything.
+ * - nothing turns it off for good: each rest ends by itself, and [reset] (suspension, restart, another encoder) forgets everything, a rest too.
  *
  * With no keyframe at all there is no recovery of its own: the codec's own keyframe interval and the request made again are relied on; a codec that ignores both stops the picture at any restart too.
  *
@@ -93,7 +94,8 @@ class FrameCeiling(val limitBytes: Int = LIMIT_BYTES) {
         return when (verdict) {
             Verdict.SEND -> null
             Verdict.HOLD -> holdLines.say(nowMs, "frame ceiling: $frame dropped, a smaller keyframe asked for")
-            Verdict.GIVE_UP -> giveUpLines.say(nowMs, "frame ceiling: given up, $frame goes as it is, no holding for ${REST_AFTER_GIVE_UP_MS / MS_PER_S} s")
+            Verdict.GIVE_UP -> giveUpLines.say(nowMs, "frame ceiling: given up, $frame goes as it is, " +
+                "no holding for ${REST_AFTER_GIVE_UP_MS / MS_PER_S} s unless the video is suspended or restarted or the encoder changes")
         }
     }
 
@@ -102,9 +104,9 @@ class FrameCeiling(val limitBytes: Int = LIMIT_BYTES) {
         const val LIMIT_BYTES = 60_000
 
         /** Big frames dropped in a row at the most. */
-        const val MAX_HELD = 3
+        const val MAX_HELD = 2
 
-        /** This long after the first frame dropped, the next keyframe goes out whatever its size. */
+        /** A keyframe that arrives this long or more after the first frame dropped goes out whatever its size. */
         const val MAX_WAIT_MS = 1_500L
 
         /** How long big frames go as they are after the holding gave up. */
