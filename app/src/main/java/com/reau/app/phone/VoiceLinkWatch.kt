@@ -86,7 +86,9 @@ internal class VoiceLinkWatch(
         // The link is the proof; where it cannot be known, the recording being on the headset is taken for it.
         took = connected ?: onHeadset
         val byRecognition = pending
-        if (took && tookBy == null) sayTook(since, byRecognition)
+        // Said again when voice recognition opens a link that the call request had opened and the assistant shut: the closing line goes by the last.
+        val opensIt = byRecognition && !recognitionWorked
+        if (took && (tookBy == null || opensIt)) sayTook(since, byRecognition)
         if (took && byRecognition) recognitionWorked = true
         if (now in RING_OR_CALL) {
             over = true
@@ -118,8 +120,9 @@ internal class VoiceLinkWatch(
         val awaited = !recognitionWorked && since - startedAtMs < WAIT_MS
         if (!theirs && (took || awaited)) return
         over = true
-        // A link lost (the headset went, or its button) is no failure.
-        if (!theirs) memory.recognitionEnded(since - startedAtMs, recognitionWorked)
+        // A link lost (the headset went, or its button) is no failure, but for one that did not stay.
+        val heldMs = since - startedAtMs
+        if (!theirs) memory.recognitionEnded(heldMs, worked = recognitionWorked && heldMs >= LinkMemory.AT_ONCE_MS)
         giveBack(since, if (theirs) "another app's conversation" else if (recognitionWorked) "the link closed" else "no link")
     }
 

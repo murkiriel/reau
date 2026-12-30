@@ -20,6 +20,7 @@ import android.media.MediaRecorder
 import android.os.SystemClock
 import com.reau.app.aa.AaMicrophone
 import com.reau.app.aa.VoiceSource
+import com.reau.app.settings.HeadsetBook
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -70,11 +71,15 @@ class PhoneVoice(
             route.opened(headsetType)
             // The measuring line comes after what was always said, and can never keep the voice from opening.
             runCatching { log(CallAudioRoute.microphoneUpLine(clockMs() - beganMs)) }
+            if (headsetType == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) runCatching { headsetSeen() }
             // The wind's notice (a phone's own microphone, no helmet): also only a line, never in the way of the voice.
             runCatching { HelmetMic.afterOpen(windNotice, headsetType) { HelmetMic.read(context) }?.let(log) }
         }
         return started != null
     }
+
+    /** For the row and the notice of the headset's permission: REau's screen may never have been open with the headset there. */
+    private fun headsetSeen() = HeadsetBook(context.getSharedPreferences(HeadsetBook.PREFS, Context.MODE_PRIVATE)).seen(connected = true)
 
     /** A recorder ready to start, or null (released) if Android would not make one. */
     @SuppressLint("MissingPermission") // open() checked it

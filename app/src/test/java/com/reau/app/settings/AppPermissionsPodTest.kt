@@ -156,6 +156,18 @@ class AppPermissionsPodTest {
     }
 
     @Test
+    fun `the notice names the permission between quotes, as the page and Android do, in the ten languages`() {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
+            val xml = java.io.File("src/main/res/$folder/strings.xml").readText()
+            fun text(key: String) = xml.substringAfter("name=\"$key\">").substringBefore("</string>")
+            val name = text("perm_headset_title").substringBefore('(').trim()
+            val title = text("warn_headset_title")
+            assertTrue("$folder: $title", listOf("“$name”", "„$name“", "«\u00a0$name\u00a0»").any { it in title })
+            assertEquals("$folder: the same name as the Pod's row", text("perm_nearby_title").substringBefore('(').trim(), name)
+        }
+    }
+
+    @Test
     fun `a list that declares no Bluetooth is the same with the Pod on or off`() {
         val release = listOf(p + "ACCESS_FINE_LOCATION", p + "INTERNET")
         assertEquals(AppPermissions.rows(release, { true }, true), AppPermissions.rows(release, { true }, true, podOn = true))

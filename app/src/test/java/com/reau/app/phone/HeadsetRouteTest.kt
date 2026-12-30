@@ -504,7 +504,7 @@ class HeadsetRouteTest {
         assertEquals(2, said("voice recognition stopped after 3920 ms: no link"))
         listen(7_600L)
         assertEquals(2, audio.link.starts)
-        assertEquals("once in the listening", 1, said("voice recognition is not started this time, it opened no link the last 2 times"))
+        assertEquals("once in the listening", 1, said("voice recognition is not started this time, it brought no link that stayed the last 2 times"))
         now += LinkMemory.FORGET_MS
         listen(2_000L)
         assertEquals("it may have been the headset's doing: tried again later", 3, audio.link.starts)
@@ -543,15 +543,17 @@ class HeadsetRouteTest {
     }
 
     @Test
-    fun `listenings that close as soon as voice recognition starts, three in a row, leave it alone for good`() {
+    fun `listenings that close as soon as voice recognition starts, three in a row, leave it alone for some minutes`() {
         repeat(2) { listen(1_500L) }
         listen(2_500L)
         repeat(3) { listen(1_500L) }
         assertEquals("two, one that went on, and three", 6, audio.link.starts)
-        now += 10 * LinkMemory.FORGET_MS
         listen(2_500L)
         assertEquals("an assistant that stops listening when the microphone changes is worse than no headset", 6, audio.link.starts)
         assertEquals(1, said("voice recognition is not started this time, the last 3 listenings closed as soon as it was started"))
+        now += LinkMemory.CLOSED_FORGET_MS
+        listen(2_500L)
+        assertEquals("but it may only have been the rider, cancelling", 7, audio.link.starts)
     }
 
     @Test
@@ -789,6 +791,36 @@ class HeadsetRouteTest {
         assertEquals(3, audio.link.stops)
         assertEquals("at the next look", 3, said("voice recognition stopped after 1060 ms: the link closed"))
         assertNull(memory.noRecognition)
+    }
+
+    @Test
+    fun `a link that voice recognition opens and does not keep is a failure, and no listening that closed`() {
+        audio.assistantShutsLink = true
+        repeat(2) {
+            val r = assistant()
+            audio.link.onStart = { audio.link.on = { true } }
+            r.until(now + 300L)
+            audio.link.on = { false }
+            r.until(now + 3_000L)
+            r.end()
+        }
+        assertEquals(2, said("voice recognition stopped after 540 ms: the link closed"))
+        assertEquals("it brought no link that stayed the last 2 times", memory.noRecognition)
+    }
+
+    @Test
+    fun `a link the call request opened, the assistant shut and voice recognition opened again is said to be the last one's`() {
+        audio.assistantShutsLink = true
+        val r = opened()
+        r.until(1_300L)
+        assertEquals(1, said("the headset took after 20 ms, by the call request"))
+        audio.audioMode = 7
+        audio.link.on = { false }
+        audio.link.onStart = { audio.link.on = { true } }
+        r.until(3_000L)
+        r.end()
+        assertEquals("once", 1, said("ms, by voice recognition"))
+        assertEquals(1, said("; the headset took by voice recognition"))
     }
 
     @Test
@@ -1049,6 +1081,8 @@ class HeadsetRouteTest {
         assertTrue("new.route.pointAtStart(new) runCatching { new.record.startRecording() }" in voice)
         assertTrue("of the process, not of one connection", "private companion object {" in voice.substringBefore("val memory = LinkMemory(SystemClock::elapsedRealtime)"))
         assertTrue("HeadsetRoute(headsets, holds, memory, clockMs, log)" in voice)
+        assertTrue("the permission's notice learns of the headset here too", "if (headsetType == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) runCatching { headsetSeen() }" in voice)
+        assertTrue("HeadsetBook(context.getSharedPreferences(HeadsetBook.PREFS, Context.MODE_PRIVATE)).seen(connected = true)" in voice)
         val android = flat("AndroidHeadsetAudio")
         assertTrue("override val assistantShutsLink: Boolean get() = Build.VERSION.SDK_INT >= 37 " in android)
         assertTrue("SDK_INT >= Build.VERSION_CODES.S && audio.communicationDevice?.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO" in android)

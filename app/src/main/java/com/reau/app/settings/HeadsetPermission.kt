@@ -5,7 +5,8 @@ import androidx.core.content.edit
 import com.reau.app.pod.PodPermissions
 
 /**
- * What is kept of the headset: once one of the call link was [seen] on this phone, its row and notice stay with it switched off too; [dismiss] ends the notice alone.
+ * What is kept of the headset: once one of the call link was [seen] on this phone (REau's screen came to the front with it there, or the voice listened through it), its row and
+ * notice stay with it switched off too; [dismiss] ends the notice alone.
  */
 class HeadsetBook(private val prefs: SharedPreferences) {
     /** Whether a headset is there now ([connected]) or was before. */

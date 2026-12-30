@@ -20,7 +20,7 @@ class LinkMemoryTest {
         assertNull(memory.noRecognition)
         now += LinkMemory.FORGET_MS - 1
         memory.recognitionEnded(long, worked = false)
-        assertEquals("it opened no link the last 2 times", memory.noRecognition)
+        assertEquals("it brought no link that stayed the last 2 times", memory.noRecognition)
         now += LinkMemory.FORGET_MS - 1
         assertNotNull(memory.noRecognition)
         now += 1
@@ -47,14 +47,31 @@ class LinkMemoryTest {
     }
 
     @Test
-    fun `three in a row that closed at once are the assistant's doing, with the headset or without it, and are not forgotten`() {
+    fun `three in a row that closed at once skip voice recognition for five minutes, with the headset or without it`() {
         memory.recognitionEnded(short, worked = true)
         memory.recognitionEnded(short, worked = null)
         assertNull(memory.noRecognition)
         memory.recognitionEnded(short, worked = null)
         assertEquals("the last 3 listenings closed as soon as it was started", memory.noRecognition)
-        now += 100 * LinkMemory.FORGET_MS
+        now += LinkMemory.CLOSED_FORGET_MS - 1
         assertNotNull(memory.noRecognition)
+        now += 1
+        assertNull("the rider may only have cancelled three times", memory.noRecognition)
+    }
+
+    @Test
+    fun `after the wait one more that closes at once is enough, and one that goes on forgets them all`() {
+        repeat(3) { memory.recognitionEnded(short, worked = true) }
+        repeat(2) {
+            now += 100 * LinkMemory.CLOSED_FORGET_MS
+            assertNull(memory.noRecognition)
+            memory.recognitionEnded(short, worked = true)
+            assertNotNull("an assistant that closes costs one listening, not three", memory.noRecognition)
+        }
+        now += LinkMemory.CLOSED_FORGET_MS
+        memory.recognitionEnded(long, worked = true)
+        repeat(2) { memory.recognitionEnded(short, worked = true) }
+        assertNull(memory.noRecognition)
     }
 
     @Test
