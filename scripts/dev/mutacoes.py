@@ -23677,5 +23677,11 @@ MUTATIONS += [
      'private const val BY_AN_UPDATE = "due to installPackage"', 'private const val BY_AN_UPDATE = "stop "', ['SystemClosedRideTest']),
 ]
 
+# 30/12/2026 (0.6.0): on a small phone the wallpaper's problem, at the foot of the page, was off the screen after the tap.
+MUTATIONS += [
+    ('achados060 wallpaper: a explicação volta para baixo da imagem', MAIN + 'ui/WallpaperScreen.kt',
+     '        problem?.let { found ->\n', '        { CardPreview(s.cardImage) },\n        problem?.let { found ->\n', ['WallpaperProblemTextTest']),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

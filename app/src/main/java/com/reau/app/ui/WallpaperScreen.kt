@@ -133,9 +133,7 @@ private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, settingsA
                 )
             }
         },
-        { CardPreview(s.cardImage) },
-        state?.let { shown -> { WallpaperGalleryRow(shown, gallery, settingsActions.onGalleryLook, settingsActions.onGalleryMark) } },
-        state?.takeIf { it.marked.size >= 2 }?.let { shown -> { SlideIntervalRow(shown.interval, settingsActions.onSlideInterval) } },
+        // Right under the buttons, not at the foot of the card: a tap that could not be done ("Ajustar o vídeo" with the original gone) is answered where the rider is looking.
         problem?.let { found ->
             {
                 ActionsRow(
@@ -145,6 +143,9 @@ private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, settingsA
                 )
             }
         },
+        { CardPreview(s.cardImage) },
+        state?.let { shown -> { WallpaperGalleryRow(shown, gallery, settingsActions.onGalleryLook, settingsActions.onGalleryMark) } },
+        state?.takeIf { it.marked.size >= 2 }?.let { shown -> { SlideIntervalRow(shown.interval, settingsActions.onSlideInterval) } },
     )
     // No label over the card: the screen's bar already says "Wallpaper".
     SettingsGroup(null, null, rows, tag = "group_card")

@@ -34,6 +34,17 @@ class WallpaperProblemTextTest {
     }
 
     @Test
+    fun `the card says the problem once, right under the buttons and before the picture and the gallery`() {
+        val screen = File("src/main/java/com/reau/app/ui/WallpaperScreen.kt").readText()
+        val rows = screen.substringAfter("val rows = listOfNotNull").substringBefore("SettingsGroup(")
+        assertEquals("said once", 1, Regex("\"card_problem\"").findAll(screen).count())
+        val order = listOf("tag = \"card_now\"", "tag = \"card_converting\"", "tag = \"card_problem\"", "CardPreview(s.cardImage)", "WallpaperGalleryRow(")
+        val at = order.map { rows.indexOf(it) }
+        assertTrue("all there: $at", at.all { it >= 0 })
+        assertEquals("in this order", at.sorted(), at)
+    }
+
+    @Test
     fun `the state carries the problem to the screen`() {
         val state = MainUiState().withWallpaperProblem(WallpaperProblem.MISSING)
         assertEquals(WallpaperProblem.MISSING, state.wallpaperProblem)
