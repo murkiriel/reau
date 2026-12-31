@@ -1,60 +1,117 @@
 package com.reau.app.ui
 
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.reau.app.R
 import com.reau.app.trips.TripCopy
+import com.reau.app.trips.TripEntry
+import com.reau.app.trips.TripExport
+import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripsBack
-import com.reau.app.ui.components.NavRow
-import com.reau.app.ui.theme.REauSpace
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
-/** The copy of all the trips ([TripCopy]): [onCopy] has it saved where the rider picks, and [onBring] has one picked and read; [busy] while either is at work. */
-internal class TripsCopier(val busy: Boolean, val onCopy: () -> Unit, val onBring: () -> Unit)
+/** The trips that may be shared now: not one that is not over, nor one that cannot be read. */
+internal fun tripsToShare(trips: List<TripEntry>, status: TripStatus): List<TripEntry> = trips.filter { it.readable && !status.mayChange(it.id) }
 
-/** The copy for the page of the trips, on the day [today]; the [snackbar] says how it went. */
+/** What is being done with all the trips. */
+internal enum class TripsWork { SAVING, SHARING, RESTORING }
+
+/**
+ * The copy of all the trips: [onSave] has it saved where the rider picks ([TripCopy]), [onShare] hands the GPX files of the trips, with their ends hidden, to another app ([TripExport]), and [onRestore] has a file picked
+ * and read. [work] while any of them is at it, and [done] how many trips it has gone through.
+ */
+internal class TripsCopier(
+    private val state: TripsCopyState, val onSave: () -> Unit, val onShare: () -> Unit, val onRestore: () -> Unit, private val busy: () -> Boolean,
+) {
+    val work: TripsWork? get() = state.work.takeIf { busy() }
+    val done: Int get() = state.done
+}
+
+/** What the copy is doing, written also from the thread that reads and writes the files. */
+internal class TripsCopyState {
+    var work by mutableStateOf<TripsWork?>(null)
+    var done by mutableIntStateOf(0)
+
+    /** How many trips the last share left out, having nothing to be seen. */
+    var left = 0
+
+    fun begin(of: TripsWork) {
+        work = of
+        done = 0
+        left = 0
+    }
+}
+
+/**
+ * The copy for the pages of the trips, on the day [today]; [shared] is what may be shared now, and [meters] what is hidden at each end of it. The [snackbar] says how it went. It is kept by the page of the trips, so that
+ * leaving the page of the copy does not give up what it is doing.
+ */
 @Composable
-internal fun rememberTripsCopier(store: TripStore, today: Long, snackbar: SnackbarHostState): TripsCopier {
+internal fun rememberTripsCopier(store: TripStore, today: Long, shared: List<TripEntry>, meters: Int, snackbar: SnackbarHostState): TripsCopier {
     val scope = rememberCoroutineScope()
     val words = backWords()
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val state = remember { TripsCopyState() }
+    val trips by rememberUpdatedState(shared)
+    val hidden by rememberUpdatedState(meters)
+    val saved = stringResource(R.string.trip_saved)
+    val failed = stringResource(R.string.trip_out_failed)
+    val nothing = stringResource(R.string.trips_share_nothing)
+    fun say(text: String) {
+        scope.launch { snackbar.showSnackbar(text) }
+    }
     // A copy that was still being made when the page was left is given up: a message of Android's, which outlives the page, says so.
-    val out = rememberTripOut(teller(snackbar), onLeft = { sayAfterLeaving(context, R.string.trips_copy_left) })
-    val back = rememberTripIn { scope.launch { snackbar.showSnackbar(words.of(it)) } }
-    val onCopy = {
+    val out = rememberTripOut(
+        { outcome -> say(if (outcome == TripOutcome.SAVED) saved else if (outcome == TripOutcome.NOTHING) nothing else failed) },
+        onLeft = { sayAfterLeaving(context, R.string.trips_copy_left) },
+    )
+    val back = rememberTripIn(done = { state.done = it }) { say(words.of(it)) }
+    val onSave = {
+        state.begin(TripsWork.SAVING)
         out.save { bytes, alive ->
-            check(TripCopy(store, alive).write(bytes) > 0)
+            var seen = 0
+            check(TripCopy(store) { alive(); state.done = seen++ }.write(bytes) > 0)
             TripCopy.fileName(LocalDate.ofEpochDay(today).toString())
         }
     }
-    return TripsCopier(out.busy || back.busy, onCopy, back.pick)
+    val onShare = {
+        state.begin(TripsWork.SHARING)
+        out.send { bytes, alive ->
+            val written = TripExport(store, hidden, alive).writeZip(trips, bytes) { state.done = it }
+            state.left = written.left
+            if (written.fileName != null && written.left > 0) say(resources.getQuantityString(R.plurals.trips_left_out, written.left, written.left))
+            written.fileName
+        }
+    }
+    val onRestore = {
+        state.begin(TripsWork.RESTORING)
+        back.pick()
+    }
+    return TripsCopier(state, onSave, onShare, onRestore) { out.busy || back.busy }
 }
 
-/** What is said of a copy that was read. */
+/** What is said of a file of trips that was read. */
 internal class TripsBackWords(
     private val done: (Int) -> String, private val part: (String) -> String, private val had: String, private val none: String, private val failed: String,
+    private val untimed: String,
 ) {
     fun of(back: TripsBack?): String = when {
         back == null -> failed
-        back.added + back.had == 0 -> none
-        back.lacking -> part(done(back.added))
+        back.added + back.had == 0 -> if (back.untimed) untimed else none
+        back.lacking || back.untimed -> part(done(back.added))
         back.added == 0 -> had
         else -> done(back.added)
     }
@@ -66,25 +123,6 @@ private fun backWords(): TripsBackWords {
     return TripsBackWords(
         done = { resources.getQuantityString(R.plurals.trips_back_done, it, it) }, part = { resources.getString(R.string.trips_back_part, it) },
         stringResource(R.string.trips_back_had), stringResource(R.string.trips_back_none), stringResource(R.string.trip_out_failed),
+        stringResource(R.string.trips_back_untimed),
     )
-}
-
-/** All the trips to a file, and back from one, also with none here. It asks which of the two, and says first what such a file tells: it is the only one that leaves REau with nothing hidden and with the notes. */
-@Composable
-internal fun TripsCopyRow(ui: TripsUi, actions: TripsKeptActions) {
-    var asking by rememberSaveable { mutableStateOf(false) }
-    val sub = stringResource(if (ui.copying) R.string.headline_preparing else R.string.trips_copy_sub)
-    NavRow(stringResource(R.string.trips_copy), { asking = !ui.copying }, "trips_copy", sub)
-    if (!asking) return
-    val some = !ui.trips.isNullOrEmpty()
-    val text = stringResource(R.string.trips_back_text)
-    TripAsking(R.string.trips_copy, if (some) "${stringResource(R.string.trips_copy_text)}\n\n$text" else text, { asking = false }) {
-        val button = Modifier.heightIn(min = REauSpace.touch)
-        OutlinedButton({ asking = false; actions.onBring() }, button.testTag("trips_back"), shape = MaterialTheme.shapes.small) {
-            Text(stringResource(R.string.trips_back))
-        }
-        if (some) Button({ asking = false; actions.onCopy() }, button.testTag("trips_copy_save"), shape = MaterialTheme.shapes.small) {
-            Text(stringResource(R.string.wallpaper_save))
-        }
-    }
 }

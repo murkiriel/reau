@@ -204,15 +204,16 @@ internal class TripIn(val busy: Boolean, val pick: () -> Unit)
 
 /** The way in for a page; [onEnd] is told what came of the copy, or null when it could not even be opened. */
 @Composable
-internal fun rememberTripIn(onEnd: (TripsBack?) -> Unit): TripIn {
+internal fun rememberTripIn(done: (Int) -> Unit, onEnd: (TripsBack?) -> Unit): TripIn {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(onEnd)
+    val went by rememberUpdatedState(done)
     var busy by remember { mutableStateOf(false) }
     val copies = rememberLauncherForActivityResult(TripCopies) { place ->
         if (place != null) scope.launch {
             busy = true
-            latest(brought(context, place))
+            latest(brought(context, place) { went(it) })
             busy = false
         }
     }
@@ -226,10 +227,13 @@ private object TripCopies : ActivityResultContracts.OpenDocument() {
 }
 
 /** Keeps the trips of the copy at [place], also when the page is left meanwhile. */
-private suspend fun brought(context: Context, place: Uri): TripsBack? {
+private suspend fun brought(context: Context, place: Uri, done: (Int) -> Unit): TripsBack? {
     var back: TripsBack? = null
     TripWatch.change(context) { store ->
-        checkNotNull(context.contentResolver.openInputStream(place)).use { back = TripCopy(store) { seeRoom(context) }.read(it) }
+        val open = { checkNotNull(context.contentResolver.openInputStream(place)) }
+        // What cannot even be opened is said as such, and not as a file with no trips.
+        open().close()
+        back = TripCopy(store) { seeRoom(context) }.read(open, done = done)
         true
     }
     return back

@@ -58,7 +58,7 @@ class TripWatchTest {
     @Before
     fun setUp() {
         android = TestAndroid(tmp.root)
-        android.ofWatch("settings", REauSettings(tripHistory = true, useLocation = true))
+        android.ofWatch("settings", REauSettings(tripHistory = true, tripHistoryAnswered = true, useLocation = true))
         for (file in files) file.apply { parentFile!!.mkdirs() }.writeBytes(ByteArray(9))
     }
 
@@ -68,7 +68,7 @@ class TripWatchTest {
     private fun record(): Run {
         val run = Run()
         val runs = TripRuns(MutableStateFlow(Projection(Phase.RUNNING)), MutableStateFlow(1L), CoroutineScope(Dispatchers.Unconfined)) { run }
-        runs.follow(REauSettings(tripHistory = true))
+        runs.follow(REauSettings(tripHistory = true, tripHistoryAnswered = true))
         android.ofWatch("runs", runs)
         return run
     }
@@ -201,7 +201,7 @@ class TripWatchTest {
             var back: TripsBack? = null
             val coming = launch(Dispatchers.IO) {
                 TripWatch.change(android.context) { store ->
-                    back = TripCopy(store) { if (entry++ == 2) runBlocking { assertTrue(TripWatch.erase(android.context, null)) } }.read(copy.inputStream())
+                    back = TripCopy(store) { if (entry++ == 4) runBlocking { assertTrue(TripWatch.erase(android.context, null)) } }.read({ copy.inputStream() })
                     true
                 }
             }

@@ -16,6 +16,7 @@ import com.reau.app.ui.TripPlayer
 import com.reau.app.ui.TripRide
 import com.reau.app.ui.TripShareUi
 import com.reau.app.ui.TripUi
+import com.reau.app.ui.TripsCopyUi
 import com.reau.app.ui.TripsUi
 import com.reau.app.ui.tripFigures
 import com.reau.app.util.DiagnosticsExport
@@ -76,8 +77,9 @@ class TripLeakTest {
         broken.turnOn(TripRig.DASH).ride(30).turnOff()
         rig.log += broken.log
         for (trip in rig.trips) assertTrue(rig.store.notes.write(trip.id, TripNote(NAME, NOTE)))
-        val sent = checkNotNull(post.put { TripExport(rig.store, meters = 0).write(rig.trips, it).fileName })
-        assertTrue("what the rider sends has the name, and not the note", sent.readText().let { NAME in it && NOTE !in it })
+        val sent = checkNotNull(post.put { TripExport(rig.store, meters = 0).writeZip(rig.trips, it).fileName })
+        val said = ZipFile(sent).use { zip -> zip.entries().asSequence().joinToString("") { zip.getInputStream(it).readBytes().decodeToString() } }
+        assertTrue("what the rider sends has the name, and not the note", NAME in said && NOTE !in said)
         assertTrue(post.put { TripCopy(rig.store).write(it); TripCopy.fileName("2026-03-21") } != null)
         rig.log.forEach { RideDiagnostics.log("trips", it) }
         RideDiagnostics.logAndWait("trips", "the end of the day", timeoutMs = 20_000)
@@ -164,12 +166,12 @@ class TripLeakTest {
         val sent = TripSent.of(trip, reading, TripHiding(emptyList(), 0))!!
         val words = TripCardWords(sent.name, sent.day, listOf(sent.startMs.toString() to ""), TripCardWords.Marks("", "", "", ""), null)
         val texts = arrayListOf(
-            sent, sent.seen, post, TripCopy(rig.store), TripCopy(rig.store).read(java.io.ByteArrayInputStream(file.readBytes())), TripExport(rig.store, 500), TripExport(rig.store, 0).write(rig.trips, java.io.ByteArrayOutputStream()), words, words.marks, TripCard(shape, words, numbers, Locale.ROOT),
+            sent, sent.seen, post, TripCopy(rig.store), TripCopy(rig.store).read({ java.io.ByteArrayInputStream(file.readBytes()) }), TripExport(rig.store, 500), TripExport(rig.store, 0).writeZip(rig.trips, java.io.ByteArrayOutputStream()), TripFileNames(), TripGpxTrack(trip.id, NAME, ByteArray(0)), TripGpxReader({ 0 }) {}, TripsBack(1, 0, false), words, words.marks, TripCard(shape, words, numbers, Locale.ROOT),
             TripShareUi(numbers, 2), TripWish(TripSpan.WEEK, TripDays.dayOf(trip.id, 0), NAME), TripPicked.of(rig.trips, TripWish(words = NAME), java.time.DayOfWeek.MONDAY), trip.note, rig.store.notes, rig.store, rig.store.cuts, TripCut.at(point), rig.store.cuts.plan(mapOf(trip.id to listOf(point)), 500), replay, replay.at(5_000), replay.legs.first(), TripPace.of(replay, 10), hiding, hiding.of(reading.points)!!, TripRide.of(reading, shape)!!, TripPlayer(),
             trip, point, rig.reading(), TripMark(TripKind.MOVE, rig.reading()), TripStatus(TripMoment.MOVING, current = trip.id), TripFormat.header(file.readBytes()), rig.trips,
             TripReading(trip.id, 0, true), TripFormat.record(file.readBytes(), 64 + 20), reading.points, shape, shape.start, shape.lines, shape.lines.map { it.places }, TripDays.of(rig.trips),
-            rig.store.parked, rig.store.parked.read(), ParkedRead(rig.store.parked.read()), ParkedCard(ParkedSays.POINT, rig.store.parked.read(), 320, 90f), ParkedSight(rig.reading(), 90f, 1), TripsUi(true, TripStatus(), rig.trips, 0, 0, numbers, parked = rig.store.parked.read()),
-            log, log.spots, log.signs, log.signs.first().spot, TripUi(trip, TripPath.of(reading), 0, numbers, log = log), TripsUi(true, TripStatus(current = trip.id), rig.trips, 0, 0, numbers), tripFigures(trip.totals, numbers),
+            rig.store.parked, rig.store.parked.read(), ParkedRead(rig.store.parked.read()), ParkedCard(ParkedSays.POINT, rig.store.parked.read(), 320, 90f), ParkedSight(rig.reading(), 90f, 1), TripsUi(true, TripStatus(), rig.trips, 0, numbers), TripsCopyUi(1, 1, rig.store.parked.read() != null, "500 m", null),
+            log, log.spots, log.signs, log.signs.first().spot, TripUi(trip, TripPath.of(reading), 0, numbers, log = log), TripsUi(true, TripStatus(current = trip.id), rig.trips, 0, numbers), tripFigures(trip.totals, numbers),
         ).map { it.toString() }
         // Files with all that a phone can do to them: each is read, listed, written on and erased, and nothing comes out.
         val whole = file.readBytes()
@@ -217,10 +219,12 @@ class TripLeakTest {
     fun `only the app's start, the activity and the screens know of the trips`() {
         val names = Regex("""\bapp\.trips\b|\bTrips?[A-Z]\w+|\btrips?(?!History)[A-Z]\w+\(""")
         val know = sources().filter { (name, code) -> !isOfTrips(name) && names.containsMatchIn(code) }.keys
-        val allowed = setOf("REauApp.kt", "MainActivity.kt", "MainScreens.kt", "ui/MainParts.kt", "ui/MainShortcutRows.kt", "service/ProjectionService.kt")
+        val allowed = setOf("REauApp.kt", "MainActivity.kt", "MainScreens.kt", "ui/MainParts.kt", "ui/MainShortcutRows.kt", "service/ProjectionService.kt", "settings/SettingsStore.kt")
         assertEquals("the web server, the dash, the Pod, the video, the recordings and the log do not", allowed, know)
         val service = Regex("""\bapp\.trips\.\w+(\.\w+)?|\bTrip[A-Z]\w+(\.\w+)?""").findAll(sources().getValue("service/ProjectionService.kt")).map { it.value }.toList()
         assertEquals("the service asks when the bike last moved, and nothing else", listOf("app.trips.TripWatch.movedMs"), service)
+        val settings = Regex("""\bapp\.trips\.\w+(\.\w+)?|\bTrip[A-Z]\w+(\.\w+)?""").findAll(sources().getValue("settings/SettingsStore.kt")).map { it.value }.toSet()
+        assertEquals("the settings ask whether there is any trip, once, and nothing else", setOf("app.trips.tripsKeptOn"), settings)
         val folder = sources().filterValues { "noBackupFilesDir" in it }.keys
         assertEquals("nobody else reads where they are", setOf("trips/TripPhone.kt", "trips/TripWatch.kt"), folder)
     }
@@ -259,7 +263,7 @@ class TripLeakTest {
         assertEquals(1, Regex("startActivity\\(").findAll(out).count())
         assertEquals("the file, its name and its kind, with no words beside it", listOf("Intent.EXTRA_STREAM"), Regex("Intent\\.EXTRA_\\w+").findAll(out).map { it.value }.toList())
         assertEquals("to be read", listOf("Intent.FLAG_GRANT_READ_URI_PERMISSION"), Regex("Intent\\.FLAG_\\w+").findAll(out).map { it.value }.toList())
-        assertEquals("the copy of them all goes only where the rider picks", listOf("out.save"), Regex("""\bout\.(send|save)\b""").findAll(sources().getValue("ui/TripsCopying.kt")).map { it.value }.toList())
+        assertEquals("the copy of them all is saved where the rider picks, and only the zip of GPX files goes to another app", listOf("out.save", "out.send"), Regex("""\bout\.(send|save)\b""").findAll(sources().getValue("ui/TripsCopying.kt")).map { it.value }.toList())
         assertEquals("only what the rider picked is written on, and read", listOf("openOutputStream(place, ANEW)", "openInputStream(place)", "deleteDocument(resolver, place)", "openInputStream(place)"), Regex("""(open|delete|create|query|insert|update|call)\w*\((resolver, )?place[^)]*\)""").findAll(out).map { it.value }.toList())
         assertFalse(Regex("takePersistable|getContentResolver").containsMatchIn(out))
         val provided = Regex("""<[\w-]+-path .*/>""").findAll(File("src/main/res/xml/file_paths.xml").readText()).map { it.value }.toList()
@@ -274,13 +278,12 @@ class TripLeakTest {
     fun `where the bike was left goes to a map app at a tap, as a place and nothing else, and a failure says nothing`() {
         val maps = sources().getValue(MAPS)
         assertEquals("the place has one reader", setOf(MAPS), sources().filterValues { Regex("""\.place\b""").containsMatchIn(it) && "TripParked" in it }.keys)
-        assertEquals("and the map two callers, the page and the card of the main screen", setOf(MAPS, "ui/TripsScreen.kt", "ui/TripHomeCard.kt"), sources().filterValues { "rememberTripMaps" in it }.keys)
+        assertEquals("and the map one caller, the card of the main screen", setOf(MAPS, "ui/TripHomeCard.kt"), sources().filterValues { "rememberTripMaps" in it }.keys)
         assertEquals(1, Regex("startActivity\\(").findAll(maps).count())
         assertEquals("to be shown", listOf("Intent.ACTION_VIEW"), Regex("Intent\\.ACTION_\\w+").findAll(maps).map { it.value }.toList())
         assertEquals("on its own, with nothing granted", listOf("Intent.FLAG_ACTIVITY_NEW_TASK"), Regex("Intent\\.FLAG_\\w+").findAll(maps).map { it.value }.toList())
         assertFalse(Regex("putExtra|EXTRA_|setPackage|setClass|createChooser|saveable").containsMatchIn(maps))
         assertTrue("the error, with the place in its message, is dropped", "}.isSuccess" in maps && !Regex("catch|onFailure|getOrThrow|Exception").containsMatchIn(maps))
-        assertTrue("not kept for Android to save", "val parked by produceState<TripParked?>(null, status.changes, withPanel)" in sources().getValue("ui/TripsScreen.kt"))
     }
 
     @Test

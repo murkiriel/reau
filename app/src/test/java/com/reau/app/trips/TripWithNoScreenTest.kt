@@ -72,7 +72,7 @@ class TripWithNoScreenTest {
             recorder = TripRecorder(rig.store, rig.phone, rig.status) { rig.log += it }
             TripThread(turns, recorder, periodMs = 5)
         }
-        runs.follow(REauSettings(tripHistory = true))
+        runs.follow(REauSettings(tripHistory = true, tripHistoryAnswered = true))
         fun say(state: Projection) {
             rig.phone.projection = state
             projection.value = state

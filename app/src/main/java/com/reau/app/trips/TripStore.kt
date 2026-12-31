@@ -156,6 +156,9 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
     fun fileOf(id: Long): File = File(dir, "$id$EXTENSION")
 
     companion object {
+        /** What the name of the file of a trip ends with. */
+        const val EXTENSION_OF_TRIP = ".trip"
+
         private const val BUFFER = 16 * 1024
 
         /** The bytes of the whole records in [file]. */
@@ -170,7 +173,7 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
     }
 }
 
-private const val EXTENSION = ".trip"
+private const val EXTENSION = TripStore.EXTENSION_OF_TRIP
 
 private fun idOf(name: String): Long? = name.takeIf { it.endsWith(EXTENSION) }?.removeSuffix(EXTENSION)?.toLongOrNull()?.takeIf { it > 0 }
 

@@ -60,7 +60,7 @@ internal class TripRuns(
 
     /** The settings are now [settings]. On the main thread. */
     fun follow(settings: REauSettings) {
-        val want = settings.tripHistory
+        val want = settings.recordsTrips
         if (want == wanted) {
             run?.look()
             return
@@ -93,13 +93,17 @@ internal class TripRuns(
     }
 }
 
+/** Whether there is a trip kept on this phone, by the names of the files alone: no file is read, and none of the trips is made ready. */
+internal fun tripsKeptOn(context: Context): Boolean =
+    File(context.noBackupFilesDir, TripWatch.FOLDER).list().orEmpty().any { it.endsWith(TripStore.EXTENSION_OF_TRIP) }
+
 /**
  * The trip history beside the projection. It reads what REau publishes for its own screens ([ProjectionService.projection]) and asks nothing of the service, the dash's link or the video; what it does is on a
  * thread of its own, of low priority, that lives as long as a recording. The trips are in a folder of the app's own that Android takes to no backup and to no other phone.
  */
 internal object TripWatch {
     private const val TAG = "trips"
-    private const val FOLDER = "trips"
+    const val FOLDER = "trips"
     private val told = MutableStateFlow(TripStatus())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     @Volatile private var runs: TripRuns? = null
@@ -112,7 +116,7 @@ internal object TripWatch {
 
     /** The settings are now [now]: at the app's start and at each change of them. On the main thread. */
     fun follow(context: Context, now: REauSettings) {
-        val was = settings.tripHistory
+        val was = settings.recordsTrips
         settings = now
         val app = context.applicationContext
         // Once, at the first news of the settings: the choice of an earlier version goes, whether the trips are on or not.
@@ -121,7 +125,7 @@ internal object TripWatch {
         runs = all
         all.follow(now)
         // With the switch off REau no longer knows where the bike is, also when nothing was being recorded.
-        if (was && !now.tripHistory) scope.launch { change(app) { it.parked.forget() } }
+        if (was && !now.recordsTrips) scope.launch { change(app) { it.parked.forget() } }
     }
 
     /**

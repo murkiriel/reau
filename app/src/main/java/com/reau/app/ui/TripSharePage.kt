@@ -32,14 +32,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
-import com.reau.app.trips.TripsSum
 import com.reau.app.ui.components.ActionsRow
-import com.reau.app.ui.components.ButtonRow
 import com.reau.app.ui.components.Info
 import com.reau.app.ui.components.PickSheet
 import com.reau.app.ui.components.PickerRow
@@ -57,7 +54,7 @@ internal enum class TripFile(val tag: String) { PICTURE("trip_picture"), VIDEO("
 /** The picture of a trip as others will get it, all that is written on it ([said]), and the name of its file. */
 internal class TripPicture(val image: Bitmap, val said: String, val fileName: String)
 
-/** What the page "Compartilhar ou salvar" shows, of one trip or of several. */
+/** What the page "Compartilhar ou salvar" shows. */
 internal data class TripShareUi(
     val numbers: TripNumbers,
     /** The distance hidden at the two ends: which one of [TripNumbers.nearby], counted from 1, or 0 for none. */
@@ -65,16 +62,12 @@ internal data class TripShareUi(
     val speeds: Boolean = true,
     /** What was made with the two above; null while it is being made. */
     val picture: TripPicture? = null,
-    /** How far the trip goes in what is shared and how far it went, with a distance to hide and one trip alone; null otherwise. */
+    /** How far the trip goes in what is shared and how far it went, with a distance to hide; null otherwise. */
     val kept: Pair<String, String>? = null,
     /** With this distance nothing is left to be seen. */
     val nothing: Boolean = false,
     /** A file is being written. */
     val busy: Boolean = false,
-    /** What several trips come to; null for one alone. They go in a GPX file, and have no picture. */
-    val several: TripsSum? = null,
-    /** How many of them are not in the last file, for having nothing left to be seen. */
-    val left: Int = 0,
     /** How much of the video is made, in hundredths; null while none is being made. */
     val making: Int? = null,
     /** What is to go is still being looked at: nothing may leave yet. */
@@ -109,7 +102,7 @@ internal fun TripSharePage(ui: TripShareUi, actions: TripShareActions = TripShar
         Column(Modifier.fillMaxSize()) {
             REauTopBar(stringResource(R.string.trip_share), actions.onBack, titleTag = "trip_share_title")
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-                val beside = maxWidth >= TWO_COLUMNS && ui.several == null
+                val beside = maxWidth >= TWO_COLUMNS
                 val highest = maxHeight * if (beside) PICTURE_BESIDE else PICTURE_PART
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()
@@ -127,8 +120,8 @@ internal fun TripSharePage(ui: TripShareUi, actions: TripShareActions = TripShar
                         }
                     } else {
                         HidingGroup(ui, actions.onHide)
-                        if (ui.several == null) PictureGroup(ui, actions, highest)
-                        if (ui.several == null) VideoGroup(ui, actions)
+                        PictureGroup(ui, actions, highest)
+                        VideoGroup(ui, actions)
                         GpxGroup(ui, actions)
                     }
                 }
@@ -144,10 +137,7 @@ private fun HidingGroup(ui: TripShareUi, onHide: (Int) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val title = stringResource(R.string.trip_hide)
     val distances = listOf(stringResource(R.string.trip_hide_none)) + ui.numbers.nearby.map { it.second }
-    val sub = when {
-        ui.several != null -> stringResource(R.string.trips_hide_all)
-        else -> ui.kept?.let { (shown, whole) -> stringResource(R.string.trip_hide_kept, shown, whole) }
-    }
+    val sub = ui.kept?.let { (shown, whole) -> stringResource(R.string.trip_hide_kept, shown, whole) }
     SettingsGroup(null, null, buildList<@Composable () -> Unit> {
         add { Said(R.string.trip_share_warning, "trip_share_warning", StatusKind.CONNECTING.textColor()) }
         add { PickerRow(title, distances[ui.hiding], { picking = true }, "trip_hide", sub, info = Info(title, stringResource(R.string.trip_hide_info))) }
@@ -206,11 +196,7 @@ private fun VideoGroup(ui: TripShareUi, actions: TripShareActions) {
 @Composable
 private fun GpxGroup(ui: TripShareUi, actions: TripShareActions) {
     SettingsGroup(null, stringResource(R.string.trip_gpx), buildList<@Composable () -> Unit> {
-        ui.several?.let { sum -> add { ButtonRow(tripsSum(sum, ui.numbers), null, "trips_share_sum", null) } }
         add { OutRow(TripFile.GPX, ready = !ui.nothing && !ui.busy && !ui.checking, actions, stringResource(R.string.trip_gpx_sub)) }
-        // One alone is there at once; years of them take a while.
-        if (ui.several != null && (ui.busy || ui.checking)) add { Said(R.string.headline_preparing, "trips_share_busy") }
-        if (ui.left > 0) add { Said(pluralStringResource(R.plurals.trips_left_out, ui.left, ui.left), "trips_left_out") }
     })
 }
 

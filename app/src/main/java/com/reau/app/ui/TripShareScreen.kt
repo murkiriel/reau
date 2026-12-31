@@ -18,7 +18,6 @@ import androidx.compose.ui.res.stringResource
 import com.reau.app.R
 import com.reau.app.service.Phase
 import com.reau.app.service.ProjectionService
-import com.reau.app.trips.TripDays
 import com.reau.app.trips.TripEncoder
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripExport
@@ -34,35 +33,29 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * "Compartilhar ou salvar" of a trip, over its page, or of the several on show, over their list: one has a picture, and all of them go in one GPX file. Each time it is opened the two ends are hidden, whatever was picked the time before. Nothing leaves but at a tap on one of the buttons, and what leaves is what the
+ * "Compartilhar ou salvar" of a trip, over its page: a picture, a video or a GPX file. Each time it is opened the two ends are hidden, whatever was picked the time before. Nothing leaves but at a tap on one of the buttons, and what leaves is what the
  * page shows: a picture made with another distance is there no more once a new one is picked, and the GPX file is made at the tap.
  */
 @Composable
-internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store: TripStore, view: TripView = TripView(), onBack: () -> Unit) {
+internal fun TripShareScreen(trip: TripEntry, numbers: TripNumbers, store: TripStore, view: TripView = TripView(), onBack: () -> Unit) {
     var hiding by rememberSaveable { mutableIntStateOf(HIDING) }
     var speeds by rememberSaveable { mutableStateOf(true) }
     val meters = if (hiding == 0) 0 else numbers.nearby[hiding - 1].first
     val snackbar = remember { SnackbarHostState() }
     val out = rememberTripOut(teller(snackbar))
-    var left by remember(trips, meters) { mutableIntStateOf(0) }
-    val seen = trips.singleOrNull()?.let { trip ->
-        rememberMade(trip, meters) {
-            val reading = store.read(trip.id)
-            val plan = store.cuts.plan(reading?.let { mapOf(trip.id to TripHiding.endsOf(it.points)) }.orEmpty(), meters)
-            TripMade(reading?.let { TripSent.of(trip, it, plan.hiding) }, plan::keep)
-        }
+    val seen = rememberMade(trip, meters) {
+        val reading = store.read(trip.id)
+        val plan = store.cuts.plan(reading?.let { mapOf(trip.id to TripHiding.endsOf(it.points)) }.orEmpty(), meters)
+        TripMade(reading?.let { TripSent.of(trip, it, plan.hiding) }, plan::keep)
     }
     // Looked for before anything may leave: the buttons wait for it.
-    val longStop = rememberLongStop(trips, seen, store, meters)
+    val longStop = seen?.longStop
     val sheet = rememberSheet(seen, numbers, speeds, hidden = meters > 0)
     val picture = sheet?.picture
     val video = rememberVideo(sheet, store, view, out)
     fun writing(file: TripFile): TripWriting = { bytes, alive ->
         when (file) {
-            TripFile.GPX -> TripExport(store, meters, alive).write(trips, bytes).run {
-                left = if (fileName == null) 0 else this.left
-                fileName
-            }
+            TripFile.GPX -> TripExport(store, meters, alive).write(trip, bytes).fileName
             TripFile.VIDEO -> null
             TripFile.PICTURE -> picture?.let {
                 // What it hides is written down before it leaves, or it does not leave.
@@ -72,12 +65,12 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
             }
         }
     }
-    val kept = seen?.sent?.takeIf { meters > 0 }?.let { keptOf(it, trips.single(), numbers) }
+    val kept = seen?.sent?.takeIf { meters > 0 }?.let { keptOf(it, trip, numbers) }
     BackHandler(onBack = onBack)
     TripSharePage(
         TripShareUi(
             numbers, hiding, speeds, picture, kept, nothing = seen != null && seen.shape == null, out.busy,
-            several = trips.takeIf { it.size > 1 }?.let(TripDays::sumOf), left, video.percent, checking = longStop == null, longStop = longStop == true,
+            video.percent, checking = longStop == null, longStop = longStop == true,
             moving = video.camera(seen), fullHd = video.fullHd, smaller = video.smaller,
         ),
         TripShareActions(
@@ -89,11 +82,6 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
         snackbar,
     )
 }
-
-/** Whether what would leave has a long stop in it; null while that is being looked for. */
-@Composable
-private fun rememberLongStop(trips: List<TripEntry>, seen: TripMade?, store: TripStore, meters: Int): Boolean? =
-    if (trips.size == 1) seen?.longStop else rememberMade(trips, meters) { TripExport(store, meters, it).hasLongStop(trips) }
 
 /** How far goes of the one [trip], as [sent], and how far the whole of it is. */
 private fun keptOf(sent: TripSent, trip: TripEntry, numbers: TripNumbers): Pair<String, String> =

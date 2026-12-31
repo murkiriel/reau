@@ -1,0 +1,111 @@
+package com.reau.app.trips
+
+import java.io.ByteArrayInputStream
+import java.time.Instant
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** A GPX file of anybody, read into trips: what is in it that cannot be one is refused or passed over, and said. */
+class TripGpxReaderTest {
+    private val tracks = ArrayList<TripGpxTrack>()
+
+    private fun read(text: String, mostChars: Long = 1L shl 20): TripGpxRead = read(text.toByteArray(), mostChars)
+
+    private fun read(bytes: ByteArray, mostChars: Long = 1L shl 20): TripGpxRead =
+        TripGpxReader({ -180 }, mostChars = mostChars) { tracks += it }.read(ByteArrayInputStream(bytes))
+
+    private fun gpx(body: String) = """<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">$body</gpx>"""
+
+    /** A point every [stepS] seconds, about 15 m further north each second. */
+    private fun points(count: Int, fromS: Int = 0, stepS: Int = 1) = (0 until count).joinToString("") { i ->
+        val s = fromS + i * stepS
+        """<trkpt lat="${10 + s * 0.000135}" lon="20"><ele>100</ele><time>${Instant.ofEpochMilli(START + s * 1_000L)}</time></trkpt>"""
+    }
+
+    private fun track(body: String, name: String = "") = "<trk>${if (name.isEmpty()) "" else "<name>$name</name>"}<trkseg>$body</trkseg></trk>"
+
+    private fun records(track: TripGpxTrack) = (0 until track.records.size / TripFormat.RECORD_BYTES).mapNotNull { TripFormat.record(track.records, it * TripFormat.RECORD_BYTES) }
+
+    private fun pointsOf(track: TripGpxTrack) = records(track).filterIsInstance<TripPoint>()
+
+    @Test
+    fun `each track is a trip, with its name, the phone's clock and its points`() {
+        val read = read(gpx("<metadata><name>x</name></metadata>" + track(points(50), "Serra &amp; mar") + track(points(50, fromS = 1_000))))
+        assertEquals(false to false, read.untimed to read.lacking)
+        assertEquals(listOf("Serra & mar", ""), tracks.map { it.name })
+        assertEquals(listOf(START, START + 1_000_000L), tracks.map { it.startMs })
+        assertEquals(TripOffset(0, -180), records(tracks[0]).first())
+        assertEquals(50, pointsOf(tracks[0]).size)
+        val over = TripGeoid.phone.undulation(10.0, 20.0)
+        assertEquals("kept as trips keep it, over the ellipsoid", Math.round((100 + over) * 2).toInt(), pointsOf(tracks[0]).first().altitudeHalfM)
+    }
+
+    @Test
+    fun `a byte order mark is passed over, and the name that REau gives one with no name is no name`() {
+        read("\uFEFF" + gpx(track(points(5), "2026-12-29 07:10")))
+        read(gpx(track(points(5), "2026-12-29 07h10 (2)")))
+        assertEquals(listOf("", ""), tracks.map { it.name })
+    }
+
+    @Test
+    fun `a segment after the first is a way that nobody saw`() {
+        read(gpx("<trk><trkseg>${points(5)}</trkseg><trkseg>${points(5, fromS = 100)}</trkseg></trk>"))
+        assertEquals(listOf(5), pointsOf(tracks.single()).withIndex().filter { it.value.kind == TripKind.JUMP }.map { it.index })
+    }
+
+    @Test
+    fun `places far apart in time, on the way, are joined by a straight line`() {
+        read(gpx(track(points(3, stepS = 40))))
+        val points = pointsOf(tracks.single())
+        assertEquals(80_000, points.last().tMs)
+        assertTrue(points.zipWithNext().all { (a, b) -> b.tMs - a.tMs <= TripRules.LOST_MS })
+    }
+
+    @Test
+    fun `points with no time, or going back in it, are passed over and the first are said`() {
+        val bare = """<trkpt lat="1" lon="2"/>"""
+        assertTrue(read(gpx(track(bare + bare))).untimed)
+        assertEquals(0, tracks.size)
+        read(gpx(track(points(5, fromS = 100) + points(1) + bare)))
+        assertEquals(5, pointsOf(tracks.single()).size)
+    }
+
+    @Test
+    fun `a place that is nowhere is passed over`() {
+        val time = "<time>${Instant.ofEpochMilli(START)}</time>"
+        read(gpx(track("""<trkpt lat="91" lon="0">$time</trkpt><trkpt lat="0" lon="181">$time</trkpt><trkpt lat="x" lon="0">$time</trkpt><trkpt lat="NaN" lon="0">$time</trkpt>""")))
+        assertEquals(0, tracks.size)
+    }
+
+    @Test
+    fun `a document type or an entity is refused, wherever it is and however it is written`() {
+        val bomb = """<!DOCTYPE gpx [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;">]><gpx><trk><name>&b;</name></trk></gpx>"""
+        val outside = """<!doctype gpx SYSTEM "file:///etc/passwd"><gpx/>"""
+        val late = gpx("<!--" + "x".repeat(20_000) + "--><!ENTITY a 'b'>")
+        for (text in listOf(bomb, outside, late)) assertThrows(Exception::class.java) { read(text) }
+        assertThrows("nor in another alphabet", Exception::class.java) { read(bomb.toByteArray(Charsets.UTF_16)) }
+        assertEquals(0, tracks.size)
+    }
+
+    @Test
+    fun `what is no GPX file, is cut short, is too deep or too long is refused`() {
+        for (text in listOf("", "hello", "<kml/>", gpx(track(points(5))).dropLast(30), gpx("<a>".repeat(100) + "</a>".repeat(100)))) {
+            assertThrows(text.take(20), Exception::class.java) { read(text) }
+        }
+        assertThrows(Exception::class.java) { read(gpx(track(points(500))), mostChars = 1_000) }
+    }
+
+    @Test
+    fun `a point weeks after the first is no part of its trip`() {
+        val late = """<trkpt lat="10" lon="20"><time>${Instant.ofEpochMilli(START + 30 * 86_400_000L)}</time></trkpt>"""
+        val read = read(gpx(track(points(5) + late)))
+        assertTrue(read.lacking)
+        assertEquals(5, pointsOf(tracks.single()).size)
+    }
+
+    private companion object {
+        const val START = 1_774_105_200_000L
+    }
+}

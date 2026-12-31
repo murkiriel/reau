@@ -6,7 +6,7 @@ import org.junit.Test
 
 /** What is said of a copy that was read: never that trips came back when none did, nor that all did when some did not. */
 class TripsCopyingTest {
-    private val words = TripsBackWords(done = { "$it back" }, part = { "$it. Some not read" }, "all here", "no trips", "failed")
+    private val words = TripsBackWords(done = { "$it back" }, part = { "$it. Some not read" }, "all here", "no trips", "failed", "no times")
 
     private fun said(added: Int, had: Int, lacking: Boolean) = words.of(TripsBack(added, had, lacking))
 
@@ -24,6 +24,12 @@ class TripsCopyingTest {
         assertEquals("no trips", said(0, 0, lacking = false))
         assertEquals("no trips", said(0, 0, lacking = true))
         assertEquals("failed", words.of(null))
+    }
+
+    @Test
+    fun `points with no time are told of, with nothing back and with some`() {
+        assertEquals("no times", words.of(TripsBack(0, 0, lacking = false, untimed = true)))
+        assertEquals("1 back. Some not read", words.of(TripsBack(1, 0, lacking = false, untimed = true)))
     }
 
     @Test

@@ -47,8 +47,14 @@ class TripLongStopTest {
         val records = listOf<TripRecord>(TripOffset(0, 0)) + stopped(15 * minute, before = 3, after = 200)
         store.fileOf(FakeClock.NOON).writeBytes(TripFormat.header(TripHeader(0)) + records.fold(ByteArray(0)) { all, record -> all + TripFormat.record(record) })
         val trips = listOf(store.entry(FakeClock.NOON)!!)
-        assertTrue(TripExport(store, 0).hasLongStop(trips))
-        assertFalse(TripExport(store, 500).hasLongStop(trips))
+        assertTrue(told(store, trips.single(), 0))
+        assertFalse(told(store, trips.single(), 500))
+    }
+
+    /** What the page of sharing [trip] alone is told, with [meters] hidden at each end. */
+    private fun told(store: TripStore, trip: TripEntry, meters: Int): Boolean {
+        val reading = store.read(trip.id)!!
+        return TripSent.of(trip, reading, store.cuts.plan(mapOf(trip.id to TripHiding.endsOf(reading.points)), meters).hiding)?.seen?.hasLongStop() == true
     }
 
     @Test
@@ -88,12 +94,12 @@ class TripLongStopTest {
         file(first, way(0))
         file(second, way(100))
         val both = store.ids().map { store.entry(it)!! }
-        assertFalse("two trips are two drawings, with nothing between", TripExport(store, 0).hasLongStop(both))
+        assertFalse("two trips are two drawings, with nothing between", both.any { told(store, it, 0) })
         assertFalse(File(folder.root, "trips/$first.cut").exists())
         assertTrue(TripEditor(store, null).edit(TripEdit.Join(first, second)))
         val one = listOf(store.entry(first)!!)
-        assertTrue(TripExport(store, 0).hasLongStop(one))
-        assertTrue(TripExport(store, 500).hasLongStop(one))
+        assertTrue(told(store, one.single(), 0))
+        assertTrue(told(store, one.single(), 500))
         assertFalse("looking writes nothing", File(folder.root, "trips/$first.cut").exists())
     }
 }

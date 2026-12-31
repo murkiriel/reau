@@ -98,7 +98,7 @@ class TripLookTest {
     @Test
     fun `what can go out of REau is over, and can be read`() {
         val trips = listOf(4L, 3L, 2L, 1L).map { TripEntry(it, 0, 0, TripTotals(meters = 900), readable = it != 2L) }
-        fun shared(status: TripStatus) = TripsUi(true, status, trips, 0, 0, TripNumbers(miles = false, Locale.ROOT)).toShare.map { it.id }
+        fun shared(status: TripStatus) = tripsToShare(trips, status).map { it.id }
         assertEquals(listOf(4L, 3L, 1L), shared(TripStatus()))
         assertEquals("not the one being recorded", listOf(3L, 1L), shared(TripStatus(TripMoment.MOVING, current = 4, held = 4)))
         for (moment in listOf(TripMoment.WAITING, TripMoment.FAILED)) assertEquals("nor one that may still go on", listOf(3L, 1L), shared(TripStatus(moment, held = 4)))

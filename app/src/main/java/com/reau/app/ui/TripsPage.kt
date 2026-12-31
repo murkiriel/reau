@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -32,7 +35,6 @@ import com.reau.app.R
 import com.reau.app.trips.TripDay
 import com.reau.app.trips.TripDays
 import com.reau.app.trips.TripEntry
-import com.reau.app.trips.TripParked
 import com.reau.app.trips.TripPicked
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripWish
@@ -41,6 +43,7 @@ import com.reau.app.ui.components.BesideOrBelow
 import com.reau.app.ui.components.BesideOrBelowRule
 import com.reau.app.ui.components.ButtonRow
 import com.reau.app.ui.components.Info
+import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.NavRow
 import com.reau.app.ui.components.REauTopBar
 import com.reau.app.ui.components.RowAction
@@ -56,7 +59,6 @@ internal data class TripsUi(
     val on: Boolean,
     val status: TripStatus,
     val trips: List<TripEntry>?,
-    val bytes: Long,
     val today: Long,
     val numbers: TripNumbers,
     val pod: Boolean = false,
@@ -65,14 +67,7 @@ internal data class TripsUi(
     /** What the rider wants to see of the trips, and the ones that are so. */
     val wish: TripWish = TripWish(),
     val picked: TripPicked = TripPicked.of(trips.orEmpty(), wish, DayOfWeek.MONDAY),
-    /** A copy of them all is being made or read ([TripsCopier]). */
-    val copying: Boolean = false,
-    /** Where the bike was left; null when there is none to offer. */
-    val parked: TripParked? = null,
-) {
-    /** The trips on show that can go out of REau: not one that is not over yet, nor one that cannot be read. */
-    val toShare: List<TripEntry> get() = picked.trips.filter { it.readable && !status.mayChange(it.id) }
-}
+)
 
 /** What a tap on the page asks for. */
 internal class TripsActions(
@@ -81,8 +76,8 @@ internal class TripsActions(
     val onUseLocation: () -> Unit = {},
     val kept: TripsKeptActions = TripsKeptActions(),
     val onBack: () -> Unit = {},
-    /** The place where the bike was left is to be shown on a map. */
-    val onParked: (TripParked) -> Unit = {},
+    /** The page of the copy of them all. */
+    val onCopyPage: () -> Unit = {},
 )
 
 /** The same for the trips that are there. */
@@ -90,14 +85,6 @@ internal class TripsKeptActions(
     /** The trip with this [TripEntry.id] was tapped. */
     val onOpen: (Long) -> Unit = {},
     val onWish: (TripWish) -> Unit = {},
-    /** The ones on show go out ([TripsUi.toShare]). */
-    val onShare: () -> Unit = {},
-    /** Every trip goes; the page has asked already. */
-    val onEraseAll: () -> Unit = {},
-    /** All of them go in a file for the rider to keep; the page has said what is in it. */
-    val onCopy: () -> Unit = {},
-    /** The ones of such a file come back, also with none here. */
-    val onBring: () -> Unit = {},
 )
 
 /** The page itself, drawn from [ui] alone. Where the [list] stands and what the [snackbar] says are kept by who opens a trip over it. */
@@ -107,7 +94,13 @@ internal fun TripsPage(
 ) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
-            REauTopBar(stringResource(R.string.trips_title), actions.onBack, titleTag = "trips_title")
+            REauTopBar(stringResource(R.string.trips_title), actions.onBack, titleTag = "trips_title") {
+                if (ui.trips != null) {
+                    IconButton(actions.onCopyPage, Modifier.size(48.dp).testTag("trips_copy_open")) {
+                        MsIcon(R.drawable.ic_ms_folder_managed, 24.dp, LocalContentColor.current, description = stringResource(R.string.trips_copy))
+                    }
+                }
+            }
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 TripsList(ui, actions, list)
                 TripSnackbar(snackbar)
@@ -133,10 +126,9 @@ private fun TripsList(ui: TripsUi, actions: TripsActions, state: LazyListState) 
     ) {
         item("switch") { RecordingGroup(ui, actions) }
         if (ui.trips == null) return@LazyColumn
-        ui.parked?.let { item("parked") { TripParkedRow(it, ui.today, actions.onParked) } }
         if (ui.trips.isEmpty()) {
             item("none") { NoTrips(ui.on) }
-            item("copy") { SettingsGroup(null, null, listOf({ TripsCopyRow(ui, actions.kept) })) }
+            item("copy") { SettingsGroup(null, null, listOf({ NavRow(stringResource(R.string.trips_copy), actions.onCopyPage, "trips_copy") })) }
         } else {
             item("summary") { TripsSummary(ui, actions.kept) }
         }

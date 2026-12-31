@@ -61,7 +61,7 @@ internal fun TripScreen(
     if (spot != null) {
         LogViewerScreen(null, { part = null }, spot, onShareLogs)
     } else if (sharing && !held) {
-        TripShareScreen(listOf(trip), numbers, store, viewer.view) { sharing = false }
+        TripShareScreen(trip, numbers, store, viewer.view) { sharing = false }
     } else {
         BackHandler(onBack = onBack)
         TripPage(

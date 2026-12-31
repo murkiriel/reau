@@ -92,7 +92,8 @@ class ScreensBothThemesTest {
         "terms" to { TermsScreen(gate = true, onAccept = {}, onDecline = {}, onBack = {}) },
         "credits" to { CreditsScreen({}, {}) },
         "log" to { LogViewerScreen(logs, {}) },
-        "trips" to { TripsPage(TripsUi(true, TripStatus(TripMoment.READY), trips, 1_363_149, today = 1, TripNumbers(miles = false, Locale.ROOT)), TripsActions()) },
+        "trips" to { TripsPage(TripsUi(true, TripStatus(TripMoment.READY), trips, today = 1, TripNumbers(miles = false, Locale.ROOT)), TripsActions()) },
+        "trips_copy" to { TripsCopyPage(TripsCopyUi(3, 3, hasSpot = true, "500 m", "1,3 MB"), TripsCopyActions()) },
         "trip" to { TripPage(TripUi(trips.first(), ridden, today = 1, TripNumbers(miles = false, Locale.ROOT))) },
     )
 

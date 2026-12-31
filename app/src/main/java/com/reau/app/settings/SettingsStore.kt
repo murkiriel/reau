@@ -30,6 +30,8 @@ class SettingsStore(
     private val mediaTek: () -> Boolean = { MediaTekPhone.current },
     /** The build whose defaults a missing key reads and whose rules [REauSettings.sanitized] applies: the app's own ([com.reau.app.BuildConfig.DEBUG]); a test passes the other one (a release's keys of the group Avançado start off, the Dev build's on). */
     private val debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
+    /** Whether there are trips on this phone: then the rider had turned their recording on before the notice of the trips was made ([tripHistoryOnce]); a test passes its own. */
+    private val tripsKept: () -> Boolean = { false },
 ) {
 
     fun load(): REauSettings {
@@ -37,6 +39,7 @@ class SettingsStore(
         ringCardsOnce()
         lockModeOnce()
         videoEncoderOnce()
+        tripHistoryOnce()
         val loaded = loadAllButThePlaces()
         val content = loaded.content
         // The default place only while that fit was never saved; a crop saved centred has no place stored.
@@ -105,6 +108,20 @@ class SettingsStore(
         prefs.edit {
             if (prefs.getString(KEY_VIDEO_ENCODER, null) == VideoEncoder.SOFTWARE.name) putBoolean(KEY_VIDEO_ENCODER_CHOSEN, true)
             putBoolean(KEY_VIDEO_ENCODER_0_4_1, true)
+        }
+    }
+
+    /**
+     * The trips are on from the factory and nothing is recorded before the rider answers the notice of the trips ([KEY_TRIP_HISTORY_ANSWERED]). A phone with settings stored and no such mark is one of a build before the notice:
+     * there every save wrote `trip_history`, so a `false` alone does not say that the rider turned it off. `true` is the rider's own turning on, and with trips on the phone a `false` is a turning off: both count as answered,
+     * and stay as they are. Anything else is asked: the `false` that was never chosen goes, and the default is read. The public 0.5.0 never wrote the key.
+     */
+    private fun tripHistoryOnce() {
+        if (prefs.contains(KEY_TRIP_HISTORY_ANSWERED) || newInstall()) return
+        val answered = prefs.getBoolean(KEY_TRIP_HISTORY, false) || tripsKept()
+        prefs.edit {
+            putBoolean(KEY_TRIP_HISTORY_ANSWERED, answered)
+            if (!answered) remove(KEY_TRIP_HISTORY)
         }
     }
 
@@ -385,6 +402,7 @@ class SettingsStore(
             dashTrials = TrialSet(DashTrial.entries.filter { prefs.getBoolean(it.key, false) }.toSet()),
             noTimeTrial = prefs.getString(Advanced.NO_TIME, null).let { stored -> NoTimeTrial.entries.find { it.key == stored } ?: NoTimeTrial.AS_NOW },
             tripHistory = prefs.getBoolean(KEY_TRIP_HISTORY, defaults.tripHistory),
+            tripHistoryAnswered = prefs.getBoolean(KEY_TRIP_HISTORY_ANSWERED, defaults.tripHistoryAnswered),
         ).sanitized(debugBuild)
     }
 
@@ -493,6 +511,7 @@ class SettingsStore(
             remove(OLD_KEY_PICTURE_SOONER_CHOICE)
             putString(Advanced.NO_TIME, s.noTimeTrial.key)
             putBoolean(KEY_TRIP_HISTORY, s.tripHistory)
+            putBoolean(KEY_TRIP_HISTORY_ANSWERED, s.tripHistoryAnswered)
             putBoolean(KEY_GOOGLE_HEAD_UNIT, s.googleHeadUnit)
             putString(KEY_AA_VEHICLE, s.aaVehicle.name)
             putBoolean(KEY_TRIPPER_POD, s.tripperPod)
@@ -705,6 +724,7 @@ class SettingsStore(
         private const val KEY_LOCK_MODE_0_3_100 = "lock_mode_on_0_3_100"
         private const val KEY_UPDATE_NOTICE = "update_notice"
         private const val KEY_TRIP_HISTORY = "trip_history"
+        private const val KEY_TRIP_HISTORY_ANSWERED = "trip_history_answered"
         private const val KEY_RESUME_AFTER_KILL = "resume_after_kill"
         /** A new key since the reaction starts off (30/12/2026): the old one, "quiet_reaction", was written on with every save, so it does not tell a choice from the default. */
         private const val KEY_QUIET_REACTION = "quiet_reaction_chosen"
@@ -758,7 +778,8 @@ class SettingsStore(
 
         fun open(context: Context): SettingsStore {
             val app = context.applicationContext
-            return SettingsStore(app.getSharedPreferences(FILE, Context.MODE_PRIVATE), mediaTek = { MediaTekPhone.currentKept(app) })
+            val trips = { com.reau.app.trips.tripsKeptOn(app) }
+            return SettingsStore(app.getSharedPreferences(FILE, Context.MODE_PRIVATE), mediaTek = { MediaTekPhone.currentKept(app) }, tripsKept = trips)
         }
     }
 }

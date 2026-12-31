@@ -220,7 +220,8 @@ class TripEditorTest {
         assertTrue(store.notes.write(ids[0], more))
         assertEquals("what is written later cuts nothing off either", more, trips().single().note)
         val there = TripStore(File(folder.root, "another phone")) { 0 }
-        TripCopy(there).read(ByteArrayOutputStream().also { TripCopy(store).write(it) }.toByteArray().inputStream())
+        val made = ByteArrayOutputStream().also { TripCopy(store).write(it) }.toByteArray()
+        TripCopy(there).read({ made.inputStream() })
         assertEquals("nor does a copy", more, there.entries().single().note)
     }
 

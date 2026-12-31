@@ -2,6 +2,7 @@ package com.reau.app.ui
 
 import android.content.Context
 import android.os.PowerManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -22,12 +23,9 @@ import com.reau.app.R
 import com.reau.app.dash.DashReadings
 import com.reau.app.settings.PodDistanceUnit
 import com.reau.app.dash.nav.NavUnits
-import com.reau.app.service.ProjectionService
 import com.reau.app.settings.REauSettings
 import com.reau.app.trips.TripEntry
-import com.reau.app.trips.TripFacts
 import com.reau.app.trips.TripMoment
-import com.reau.app.trips.TripParked
 import com.reau.app.trips.TripPicked
 import com.reau.app.trips.TripSpan
 import com.reau.app.trips.TripWatch
@@ -39,7 +37,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * The trips, on a screen of their own, from a shortcut of the main screen: the switch "Gravar os trajetos" with how the recording stands, the trips kept, day by day, and over them the one tapped ([TripScreen]) or
- * the way out of the ones on show ([TripShareScreen]).
+ * the page of the copy of them all ([TripsCopyPage]).
  * It says what is in the way of the recording and offers what REau can do about it; nowhere else does REau speak of it. [onAskPrecise] asks Android for the precise location, and [onShareLogs] shares the ride log
  * as the settings do.
  */
@@ -52,46 +50,53 @@ internal fun TripsScreen(
     val status by TripWatch.status.collectAsStateWithLifecycle()
     // The permission, the phone's Location and its room change outside: they are looked at again whenever this window has the focus back, at each change made here and at Desligar.
     val focused = LocalWindowInfo.current.isWindowFocused
-    LaunchedEffect(focused, settings.tripHistory, settings.useLocation, status.moment == TripMoment.OFF) { if (settings.tripHistory) TripWatch.look(context) }
+    LaunchedEffect(focused, settings.recordsTrips, settings.useLocation, status.moment == TripMoment.OFF) { if (settings.recordsTrips) TripWatch.look(context) }
     val store = remember { TripWatch.store(context) }
     val kept by produceState<Pair<List<TripEntry>, Long>?>(null, status.changes) { value = withContext(Dispatchers.IO) { store.entries() to store.bytes() } }
-    val projection by ProjectionService.projection.collectAsStateWithLifecycle()
-    val withPanel = TripFacts().with(projection).linked
-    val parked by produceState<TripParked?>(null, status.changes, withPanel) { value = withContext(Dispatchers.IO) { store.parked.read() } }
+    // With no trips left the place where the bike was left may still be there, and goes only with "Apagar todos".
+    val hasSpot by produceState(false, status.changes) { value = withContext(Dispatchers.IO) { store.parked.read() != null } }
     val today = rememberToday().toEpochDay()
     val numbers = rememberTripNumbers(settings.podDistanceUnit, pod)
     var open by rememberSaveable { mutableStateOf<Long?>(null) }
-    var sharing by rememberSaveable { mutableStateOf(false) }
+    var copying by rememberSaveable { mutableStateOf(false) }
     var wish by rememberSaveable(stateSaver = Wishes) { mutableStateOf(TripWish()) }
     val weekStart = remember { TripLook.weekStart(NavUnits.phoneRegion(context)) }
     val picked = remember(kept, wish) { TripPicked.of(kept?.first.orEmpty(), wish, weekStart) }
     val list = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
-    val maps = rememberTripMaps(snackbar)
     val erase = eraser(snackbar)
-    val copier = rememberTripsCopier(store, today, snackbar)
+    val toShare = remember(kept, status) { tripsToShare(kept?.first.orEmpty(), status) }
+    val copier = rememberTripsCopier(store, today, toShare, numbers.nearby[HIDING - 1].first, snackbar)
     // An erased trip is in the list no more, and its page goes with it.
     val opened = open?.let { id -> kept?.first?.find { it.id == id } }
     val saver = remember(focused) { TripLook.saverStopsGps(saverMode(context)) }
-    val ui = TripsUi(settings.tripHistory, status, kept?.first, kept?.second ?: 0, today, numbers, pod, saver, wish, picked, copier.busy)
-        .copy(parked = TripParked.toShow(parked, settings.tripHistory, withPanel, kept?.first))
+    val ui = TripsUi(settings.recordsTrips, status, kept?.first, today, numbers, pod, saver, wish, picked)
     if (opened != null) {
         TripScreen(
             opened, kept?.first.orEmpty(), status, today, numbers, store,
             onErase = { erase(opened.id) }, onShareLogs, onOpen = { open = it }, onBack = { open = null },
         )
-    } else if (sharing && ui.toShare.isNotEmpty()) {
-        TripShareScreen(ui.toShare, numbers, store) { sharing = false }
+    } else if (copying) {
+        BackHandler { copying = false }
+        TripsCopyPage(
+            TripsCopyUi(
+                kept?.first?.size ?: 0, toShare.size, hasSpot, numbers.nearby[HIDING - 1].second,
+                kept?.takeIf { it.first.isNotEmpty() }?.let { numbers.size(it.second) }, copier.work, copier.done,
+            ),
+            TripsCopyActions(
+                onBack = { copying = false }, onSave = copier.onSave, onShare = copier.onShare, onRestore = copier.onRestore, onEraseAll = { erase(null) },
+            ),
+            snackbar,
+        )
     } else {
         TripsPage(
             ui,
             TripsActions(
-                onSwitch = { save(settings.copy(tripHistory = it)) }, onAskPrecise = onAskPrecise, onUseLocation = { save(settings.copy(useLocation = true)) },
-                kept = TripsKeptActions(
-                    onOpen = { open = it }, onWish = { wish = it }, onShare = { sharing = true }, onEraseAll = { erase(null) },
-                    onCopy = copier.onCopy, onBring = copier.onBring,
-                ),
-                onBack = onBack, onParked = maps,
+                // A turn of the switch is an answer to the notice of the trips too.
+                onSwitch = { save(settings.copy(tripHistory = it, tripHistoryAnswered = true)) }, onAskPrecise = onAskPrecise,
+                onUseLocation = { save(settings.copy(useLocation = true)) },
+                kept = TripsKeptActions(onOpen = { open = it }, onWish = { wish = it }),
+                onBack = onBack, onCopyPage = { copying = true },
             ),
             list, snackbar,
         )
@@ -133,3 +138,6 @@ internal fun rememberTripNumbers(podUnit: PodDistanceUnit, pod: Boolean): TripNu
         TripNumbers(if (pod) NavUnits.podImperial(podUnit, region) else NavUnits.imperial(dash.distance, region), locale)
     }
 }
+
+/** The second of the distances that there are to hide at each end of what is shared: 500 m, or 0.3 mi. */
+private const val HIDING = 2

@@ -22,7 +22,7 @@ import org.junit.Test
 class AndroidTripPhoneTest {
     private val android = TestAndroid(File("unused"))
     private val asks get() = android.gps!!.asks
-    private var settings = REauSettings(tripHistory = true, useLocation = true)
+    private var settings = REauSettings(tripHistory = true, tripHistoryAnswered = true, useLocation = true)
     private val heard = ArrayList<TripFix>()
 
     private fun phone() = AndroidTripPhone(android.context, android.looper, { settings }) { heard += it }
