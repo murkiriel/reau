@@ -88,6 +88,8 @@ internal class TripParkedFile(private val dir: File) {
  */
 internal fun TripStore.eraseAsked(id: Long?): Boolean {
     if (id == null) return eraseAll()
+    // One that is not erased now keeps its place ([TripJournal.holdsBack]).
+    if (synchronized(this) { journal.holdsBack(id) }) return false
     // The place goes first: REau ended in the middle leaves the trip, to be erased again, and not a place with no trip.
     val forgotten = parked.read()?.takeIf { !it.byHand }?.let { tripAt(it.atMs) } != id || parked.forget()
     val gone = erase(id)

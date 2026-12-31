@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.reau.app.R
 import com.reau.app.service.Phase
@@ -192,6 +193,7 @@ private fun rememberSheet(seen: TripMade?, numbers: TripNumbers, wanted: TripWan
     val shape = seen?.shape
     if (sent == null || shape == null) return null
     val context = LocalContext.current
+    val resources = LocalResources.current
     val locale = displayLocale()
     val filmed = tripCardWords(sent, numbers, wanted.choice.numbers(TripFile.VIDEO), hidden)
     val film = TripFilm(context, TripFilmStory(sent, shape, filmed, numbers, locale)) { ProjectionService.projection.value.phase != Phase.STOPPED }
@@ -207,7 +209,7 @@ private fun rememberSheet(seen: TripMade?, numbers: TripNumbers, wanted: TripWan
                 val heights = TripHeights.ofParts(sent.seen.parts)?.takeIf { solid }
                 val wish = TripFilmWish(solid = true, view, moving = false)
                 alive()
-                val standing = heights?.let { tripFilmSolid(sent, shape, it, wish) { times -> context.getString(R.string.trip_solid_taller, times) } }
+                val standing = heights?.let { tripFilmSolid(sent, shape, it, wish) { times -> resources.getString(R.string.trip_solid_taller, times) } }
                 alive()
                 val card = TripCard(shape, words, numbers, locale, TripCardLook(standing))
                 TripPicture(TripPainter.picture(context, card, TripPaper.of(light)), words.said, TripSent.fileName(listOf(sent.day), "png"))

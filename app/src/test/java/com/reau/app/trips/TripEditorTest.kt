@@ -510,10 +510,14 @@ class TripEditorTest {
         val brought = store.fileOf(second).readBytes()
         assertTrue(join(first, second))
         store.fileOf(second).writeBytes(brought)
+        // What the one brought back was made of, as a copy brings it.
+        val made = TripSeam(TripNote(), listOf(TripPiece(second, brought, TripNote()), TripPiece(second + 90_000, brought, TripNote()))).bytes()
+        assertTrue(store.seams.write(second, made))
         val hidden = TripCut(100_000_000, 200_000_000, side = 250, order = 1)
         assertTrue(store.notes.write(second, TripNote("Da cópia")))
         assertTrue(store.cuts.add(second, listOf(hidden)))
         assertTrue(separate(first))
+        assertArrayEquals("what it was made of stays", made, store.seams.fileOf(second).readBytes())
         assertEquals("or a hidden place would show", listOf(hidden), store.cuts.of(second))
         assertEquals("what is there stays, and what the seam had is with it", TripNote("Da cópia", "como era"), opened().entries().first().note)
     }
@@ -555,13 +559,86 @@ class TripEditorTest {
         return opened() to no
     }
 
+    /**
+     * A store on which nothing more fits from the second trip on: neither that one is written, nor the way back into the journal, nor the [first] as it was. [no] is what is in the way, to be taken away.
+     */
+    private fun full(first: Long, second: Long, no: MutableList<File>, room: () -> Boolean = { false }): TripStore {
+        var written = 0
+        return TripStore(files.dir, put = { file, bytes ->
+            when {
+                !room() && file.name == "$second.trip" -> {
+                    no += block("${TripJournal.NAME}.new")
+                    false
+                }
+                !room() && file.name == "$first.trip" && written++ > 0 -> false
+                else -> file.writeWhole { it.write(bytes) }
+            }
+        }) { -180 }
+    }
+
     @Test
-    fun `a trip erased while something is left to be done does not come back`() {
+    fun `a separation that stops with no room for the way back either waits, and is finished when there is room`() {
+        val first = keep(1_000_000, way(60))
+        val second = keep(1_100_000, way(60, north = 900))
+        store.notes.write(second, TripNote("Volta"))
+        val apart = all()
+        assertTrue(join(first, second))
+        val third = keep(90_000_000, way(60))
+        val no = ArrayList<File>()
+        val later = full(first, second, no)
+        assertFalse(TripEditor(later, null).edit(TripEdit.Separate(first, fromStart = true)))
+        assertTrue("what is left to be done is kept", File(files.dir, TripJournal.NAME).isFile)
+        assertFalse("the first is itself again already, and the second is nowhere yet", store.fileOf(second).exists())
+        val reduced = store.fileOf(first).readBytes()
+        assertFalse("erased now, the first would take the second with it", later.erase(first))
+        assertArrayEquals(reduced, store.fileOf(first).readBytes())
+        assertTrue("another goes, and may make the room", later.erase(third))
+        assertTrue(File(files.dir, TripJournal.NAME).isFile)
+        no.forEach { it.deleteRecursively() }
+        assertEquals(listOf(first, second), opened().ids().reversed())
+        assertEquals("to the last byte", apart, all())
+    }
+
+    @Test
+    fun `while a join waits with the second still in the list neither of the two is erased`() {
+        val first = keep(1_000_000, way(60))
+        val second = keep(1_100_000, way(60, north = 900))
+        val third = keep(90_000_000, way(60))
+        val (later, no) = stuck(first, second)
+        assertTrue(second in later.ids())
+        assertFalse(later.erase(second))
+        assertFalse(later.erase(first))
+        assertFalse("the place where the bike was left stays with its trip", later.eraseAsked(second))
+        assertTrue(later.erase(third))
+        no.deleteRecursively()
+        assertEquals("as they were", listOf(first, second), opened().ids().reversed())
+        assertTrue("and then it goes", opened().erase(second))
+    }
+
+    @Test
+    fun `erasing another trip finishes what was waiting, once that makes the room`() {
+        val first = keep(1_000_000, way(60))
+        val second = keep(1_100_000, way(60, north = 900))
+        assertTrue(join(first, second))
+        val third = keep(90_000_000, way(60))
+        val no = ArrayList<File>()
+        val later = full(first, second, no) { !store.fileOf(third).exists() }
+        assertFalse(TripEditor(later, null).edit(TripEdit.Separate(first, fromStart = true)))
+        no.forEach { it.deleteRecursively() }
+        assertTrue(later.erase(third))
+        assertTrue(store.fileOf(second).exists())
+        assertFalse(File(files.dir, TripJournal.NAME).exists())
+    }
+
+    @Test
+    fun `all erased while something is left to be done, the journal goes too`() {
         val first = keep(1_000_000, way(60))
         val (later, no) = stuck(first, keep(1_100_000, way(60, north = 900)))
-        assertTrue(later.erase(first))
         no.deleteRecursively()
-        assertFalse(first in opened().ids())
+        // Room or not, all of it goes, and nothing is finished after.
+        assertTrue(later.eraseAll())
+        assertEquals(emptySet<String>(), all().keys)
+        assertFalse(File(files.dir, TripJournal.NAME).exists())
     }
 
     @Test

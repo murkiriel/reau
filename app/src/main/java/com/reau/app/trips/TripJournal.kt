@@ -7,21 +7,27 @@ import java.io.File
 
 /**
  * Changes several files of the trips at once, in [dir]: what each one is to have, or that it goes, is first written down whole, and only then done. REau ended in the middle finishes it the next time it looks at the
- * trips ([finish]), so that no way is lost or left twice; a change that cannot be done is undone. [changed] is told when the files may be others; [wipe] is another in the tests. Whoever uses it holds the store.
+ * trips ([finish]), so that no way is lost or left twice; a change that cannot be done is undone. [changed] is told when the files may be others;
+ * [wipe] and [put], which writes a file whole, are others in the tests. Whoever uses it holds the store.
  */
-internal class TripJournal(private val dir: File, private val wipe: (File) -> Boolean = File::vanish, private val changed: () -> Unit) {
+internal class TripJournal(
+    private val dir: File, private val wipe: (File) -> Boolean = File::vanish, private val put: (File, ByteArray) -> Boolean = ::putWhole,
+    private val changed: () -> Unit,
+) {
     private val log get() = File(dir, NAME)
 
-    /** Makes the files be as [change] has them, by their names, null for one that goes. False when it could not be done, and then they are as they were. */
+    /**
+     * Makes the files be as [change] has them, by their names, null for one that goes. False when it could not be done, and then they are as they were, or, with no room even for that, what is left to be done, one way
+     * or the other, waits in the journal ([finish]).
+     */
     fun apply(change: Map<String, ByteArray?>): Boolean {
         val was = change.keys.associateWith { name -> File(dir, name).takeIf { it.isFile }?.readBytes() }
         if (!write(change)) return false
         val done = run(change)
         if (!done) {
-            // The way back is written down too. With no room for that, the way there stays until the files are back: REau ended in the middle does all of it, and not half.
-            val noted = write(was)
+            // The way back is written down too. With no room for that, the way there stays; only all the files back, or all of the change done, takes the journal away.
+            write(was)
             run(was)
-            if (!noted) log.vanish()
         }
         return done
     }
@@ -37,12 +43,10 @@ internal class TripJournal(private val dir: File, private val wipe: (File) -> Bo
         return if (change == null) log.vanish() else run(hiding(change))
     }
 
-    /** What was left to be done is not, when any of it is of the trip [id], which goes; false when it could not be dropped. */
-    fun drop(id: Long): Boolean {
-        if (!log.isFile) return true
-        val change = runCatching { read(log.readBytes()) }.getOrNull()
-        return change != null && change.keys.none { it.startsWith("$id.") } || log.vanish()
-    }
+    /**
+     * True when something left to be done is of the trip [id] and cannot be done yet: erased now, the trip would take with it what only it has (what a separation did not write of the others yet), or would come back.
+     */
+    fun holdsBack(id: Long): Boolean = !finish() && runCatching { read(log.readBytes()) }.getOrNull()?.keys?.any { it.startsWith("$id.") } == true
 
     /** Forgets what was to be done, since all of it goes. */
     fun erase(): Boolean = listOf(log, File(dir, "$NAME$NEW")).map { it.vanish() }.all { it }
@@ -63,7 +67,7 @@ internal class TripJournal(private val dir: File, private val wipe: (File) -> Bo
     private fun run(change: Map<String, ByteArray?>): Boolean {
         val written = change.entries.all { (name, bytes) ->
             val file = File(dir, name)
-            bytes == null || file.isFile && file.readBytes().contentEquals(bytes) || file.writeWhole { it.write(bytes) }
+            bytes == null || file.isFile && file.readBytes().contentEquals(bytes) || put(file, bytes)
         }
         val gone = written && change.filterValues { it == null }.keys.map { wipe(File(dir, it)) || !it.endsWith(TRIP) }.all { it }
         changed()
@@ -101,3 +105,5 @@ internal class TripJournal(private val dir: File, private val wipe: (File) -> Bo
         private val FILE = Regex("""\d+\.(trip|note|cut|seam|from)""")
     }
 }
+
+private fun putWhole(file: File, bytes: ByteArray): Boolean = file.writeWhole { it.write(bytes) }

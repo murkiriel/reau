@@ -58,9 +58,11 @@ internal class TripReading(private val id: Long, private var startOffsetMin: Int
 /**
  * The trips' files, in [dir]: one for each trip, named by its start, and beside it another when the rider gave it a name or a note ([TripNotes]), one for what was hidden of it ([TripCuts]) and, of one made of others, what they were ([TripSeams]). A folder of the app's own that nothing else reads (the log, the zip
  * the rider shares, the web server, the backup), and nothing here goes to the log. Of the trips it only reads and erases; [TripWriter] writes, on the recorder's thread, and [TripEditor] joins and separates the ones that are over. Nothing is erased but at the rider's word, save
- * what never was a trip ([TripRules.LEAST_TRIP_M]). [wipe] is how the journal deletes, another in the tests. A file that cannot be read stops nothing: what is whole in it counts. [offsetMin] is the phone's offset from UTC at a time.
+ * what never was a trip ([TripRules.LEAST_TRIP_M]). [wipe] is how the journal deletes and [put] how it writes, others in the tests. A file that cannot be read stops nothing: what is whole in it counts. [offsetMin] is the phone's offset from UTC at a time.
  */
-internal class TripStore(private val dir: File, wipe: (File) -> Boolean = File::vanish, val offsetMin: (Long) -> Int) {
+internal class TripStore(
+    private val dir: File, wipe: (File) -> Boolean = File::vanish, put: ((File, ByteArray) -> Boolean)? = null, val offsetMin: (Long) -> Int,
+) {
     /** What each file said, by its length and the time it was written then: one with the same two says the same. */
     private var seen = emptyMap<Long, Pair<Pair<Long, Long>, TripEntry?>>()
 
@@ -80,7 +82,7 @@ internal class TripStore(private val dir: File, wipe: (File) -> Boolean = File::
     val seams = TripSeams(dir)
 
     /** Changes to several of the files at once, as the joining and separating of trips. */
-    val journal: TripJournal = TripJournal(dir, wipe) { notes.forget() }
+    val journal: TripJournal = if (put == null) TripJournal(dir, wipe) { notes.forget() } else TripJournal(dir, wipe, put) { notes.forget() }
 
     /** A change that the end of the app left half done is finished before anything is read. */
     @Volatile private var resumed = false
@@ -152,8 +154,8 @@ internal class TripStore(private val dir: File, wipe: (File) -> Boolean = File::
      */
     @Synchronized
     fun erase(id: Long): Boolean {
-        // Or what was left to be done would bring it back: what cannot be done yet, and is of this trip, is done no more.
-        if (!journal.finish() && !journal.drop(id)) return false
+        // With a change to it left to be done that does not fit yet, it stays; another, which is of no such change, goes, and may make the room.
+        if (journal.holdsBack(id)) return false
         val hidden = cuts.of(id)
         val way = { left: Long -> read(left)?.takeIf { !it.damaged }?.points }
         // Where the trips of a joined one met is an end of each again once they are separated.
@@ -165,7 +167,9 @@ internal class TripStore(private val dir: File, wipe: (File) -> Boolean = File::
         if (!fileOf(id).vanish()) return false
         val gone = listOf(apart, notes.erase(id), cuts.erase(id), partials.erase(id)).all { it }
         // What a full disk did not let be written may be, now that the trip has left its room.
-        return (handed || handOn()) && gone
+        val whole = (handed || handOn()) && gone
+        journal.finish()
+        return whole
     }
 
     /** Erases every trip, the ones that cannot be read too, and every name and note; true when none is left. */
