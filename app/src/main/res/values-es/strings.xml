@@ -340,9 +340,6 @@
     <string name="key_insist">Cuando el tablero no responde al encender, REau vuelve a intentarlo a los pocos segundos. Apagado, solo espera. Esto es una prueba y puede salir en una próxima versión.</string>
     <string name="trial_video_numbers_title">Numeración continua del video (experimental)</string>
     <string name="trial_video_numbers_sub">Cuando el video vuelve a empezar, la cuenta sigue desde donde estaba, para no perder la primera imagen</string>
-    <string name="trial_picture_sooner_title">Mostrar antes cada imagen</string>
-    <string name="trial_picture_sooner_sub">Un paquete pequeño después de cada imagen, para reducir el retraso en el panel</string>
-    <string name="trial_picture_sooner_info">Viene encendido: después de cada imagen va un paquete pequeño que le dice al panel que está completa. El cambio vale a partir de la próxima vez que empiece el video. Apágalo si la imagen o el panel se comportan mal.</string>
     <string name="trial_closing_picture_title">Última imagen antes (experimental)</string>
     <string name="trial_closing_picture_sub">Cuando la pantalla se detiene, la última imagen se envía otra vez un poco antes</string>
     <string name="trial_closing_picture_info">Viene apagado; el cambio vale a partir de la próxima vez que empiece el video. Cuando la pantalla de Android Auto deja de cambiar, REau envía la última imagen otra vez más pronto, para que el tablero pueda mostrarla antes, sin superar su límite de imágenes por segundo. Apágalo si la imagen o el tablero se comportan mal.</string>

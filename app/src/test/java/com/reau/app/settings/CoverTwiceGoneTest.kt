@@ -29,7 +29,7 @@ class CoverTwiceGoneTest {
             val store = SettingsStore(prefs, debugBuild = debug)
             val loaded = store.load()
             assertEquals("what was stored for it says nothing", SettingsStore(KeystoreBackedPrefsTest.FakePrefs(), debugBuild = debug).load(), loaded)
-            assertEquals(TrialSet.AS_IT_COMES, loaded.dashTrials)
+            assertEquals(TrialSet(), loaded.dashTrials)
             store.save(loaded)
             assertFalse(prefs.map.containsKey(key))
             store.save(REauSettings())

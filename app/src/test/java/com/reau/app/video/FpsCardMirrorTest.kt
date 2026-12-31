@@ -50,33 +50,17 @@ class FpsCardMirrorTest {
     }
 
     @Test
-    fun `a release publishes nothing, says no trial and times nothing`() {
+    fun `a release publishes nothing and times nothing`() {
         val release = FpsCardMirror(debugBuild = false)
         val releaseTimes = FpsCardTimes(debugBuild = false, wallMs = { wall })
         release.open()
         release.publish(1, 6)
-        release.videoStarted(this, sooner = true)
         repeat(FpsCardTimes.TIMES_BATCH) {
             releaseTimes.handing(it.toLong(), it.toLong())
             assertNull(releaseTimes.sent(it.toLong()))
         }
         assertEquals(FpsCardMirror.NONE, release.shown)
-        assertNull(release.pictureSooner)
         assertNull(releaseTimes.restartTimes())
-    }
-
-    @Test
-    fun `the trial is the running video's, and an older video stopping late does not take it away`() {
-        val old = Any()
-        val new = Any()
-        assertNull(mirror.pictureSooner)
-        mirror.videoStarted(old, sooner = true)
-        assertEquals(true, mirror.pictureSooner)
-        mirror.videoStarted(new, sooner = false)
-        mirror.videoStopped(old)
-        assertEquals(false, mirror.pictureSooner)
-        mirror.videoStopped(new)
-        assertNull(mirror.pictureSooner)
     }
 
     @Test
@@ -133,7 +117,7 @@ class FpsCardMirrorTest {
         var packets = 0
         val told = mutableListOf<Pair<Long, Int>>()
         val encoder = Any()
-        val output = com.reau.app.stream.RtpOutput(closePictures = true, onPictureSent = { told += it to packets }, sendRtp = { packets++ })
+        val output = com.reau.app.stream.RtpOutput(closePictures = { true }, onPictureSent = { told += it to packets }, sendRtp = { packets++ })
         output.switchTo(encoder)
         val config = byteArrayOf(0, 0, 0, 1, 0x67, 0x42, 0x00, 0x29, 0x11, 0, 0, 0, 1, 0x68, 0x22)
         val idr = byteArrayOf(0, 0, 0, 1, 0x65) + ByteArray(3_000) { 0x33 }
@@ -165,12 +149,8 @@ class FpsCardMirrorTest {
     }
 
     @Test
-    fun `the loop says the trial as its video took it, and tells the pictures that went`() {
-        val loop = source("stream/VideoLoop.kt")
-        assertTrue(loop.contains("closePictures = trials.pictureSooner,"))
-        assertTrue(loop.contains("FpsCardMirror.shared.videoStarted(this, trials.pictureSooner)"))
-        assertTrue(loop.substringAfter("fun stop()").substringBefore("private fun poll").contains("FpsCardMirror.shared.videoStopped(this)"))
-        assertTrue(loop.contains("onPictureSent = { stampMs -> FpsCardTimes.shared.sent(stampMs)?.let(log) },"))
+    fun `the loop tells the pictures that went`() {
+        assertTrue(source("stream/VideoLoop.kt").contains("onPictureSent = { stampMs -> FpsCardTimes.shared.sent(stampMs)?.let(log) },"))
     }
 
     @Test

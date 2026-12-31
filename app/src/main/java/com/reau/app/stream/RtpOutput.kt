@@ -50,8 +50,8 @@ internal class RtpOutput(
     private val sendSpaced: ((ByteArray, Long) -> Unit)? = null,
     /** What the stream's packets are numbered from. */
     private val rtp: RtpContinuity.Start = RtpContinuity.Start(RtpNumbers(), continued = false),
-    /** Whether each picture is followed by a small packet of its own ([RtpPacketizer.closePicture]); not counted among the picture's packets, nor spaced. */
-    private val closePictures: Boolean = false,
+    /** Asked for each picture that went out whether a small packet of its own follows it ([RtpPacketizer.closePicture]); not counted among the picture's packets, nor spaced. */
+    private val closePictures: () -> Boolean = { false },
     /** The ceiling on the biggest frame sent ([FrameCeiling]); none (the default), every frame goes. */
     private val ceiling: FrameCeiling? = null,
     /** Told that a frame of that encoder was held back by [ceiling], with its bytes, before the new keyframe is asked for: the bitrate goes down first. */
@@ -294,7 +294,7 @@ internal class RtpOutput(
 
     /** The packet after a picture ([closePictures]), when something of it went out since there were [packetsBefore] packets. */
     private fun closePicture(packetsBefore: Int) {
-        if (!closePictures || packetsMade <= packetsBefore) return
+        if (packetsMade <= packetsBefore || !closePictures()) return
         closing = true
         try {
             packetizer.closePicture()

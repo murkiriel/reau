@@ -377,10 +377,9 @@ data class REauSettings(
     val tripHistory: Boolean = false,
     /**
      * The trials of the dash, one switch each, marked experimental, in the group "Avançado" of the debug build only ([com.reau.app.dash.DashTrial]): all off until the rider turns one on, in the Dev build too (unlike its other
-     * experiments, which start on there). A release reads, logs and stores them off. The standard ones ([com.reau.app.dash.DashTrial.standard]) are on as they come in every build, a release
-     * has their rows and keeps the rider's choice. What is in force is [com.reau.app.dash.DashTrials], told at the start of the process and at each save.
+     * experiments, which start on there). A release reads, logs and stores them off. What is in force is [com.reau.app.dash.DashTrials], told at the start of the process and at each save.
      */
-    val dashTrials: TrialSet = TrialSet.AS_IT_COMES,
+    val dashTrials: TrialSet = TrialSet(),
     /** The trial of the arrival with no time ([com.reau.app.dash.NoTimeTrial]), as [dashTrials]: "as now" until the rider picks another, and always in a release. */
     val noTimeTrial: NoTimeTrial = NoTimeTrial.AS_NOW,
 ) {
@@ -569,8 +568,8 @@ data class REauSettings(
             // The Google head unit identity follows the rider's choice in every build.
             // The panel's type follows the rider's choice in every build (PanelChoice).
             tripperPod = tripperPodInUse(debugBuild),
-            // The dash's trials are a debug build's, but for the standard ones: a release reads, logs and stores no other.
-            dashTrials = if (debugBuild) dashTrials else dashTrials.standardOnly(),
+            // The dash's trials are a debug build's: a release reads, logs and stores none.
+            dashTrials = if (debugBuild) dashTrials else TrialSet(),
             noTimeTrial = if (debugBuild) noTimeTrial else NoTimeTrial.AS_NOW,
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,

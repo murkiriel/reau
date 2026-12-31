@@ -335,9 +335,6 @@
     <string name="key_insist">Quando il cruscotto non risponde all\'accensione, REau riprova dopo alcuni secondi. Disattivato, aspetta e basta. Questa è una prova e può essere tolta in una versione successiva.</string>
     <string name="trial_video_numbers_title">Numerazione continua del video (sperimentale)</string>
     <string name="trial_video_numbers_sub">Quando il video riparte, il conteggio prosegue da dove era, per non perdere la prima immagine</string>
-    <string name="trial_picture_sooner_title">Mostra prima ogni immagine</string>
-    <string name="trial_picture_sooner_sub">Un piccolo pacchetto dopo ogni immagine, per ridurre il ritardo sul cruscotto</string>
-    <string name="trial_picture_sooner_info">Acceso di default: dopo ogni immagine parte un piccolo pacchetto che dice al cruscotto che è completa. Una modifica vale dal prossimo avvio del video. Spegnilo se l\'immagine o il cruscotto si comportano male.</string>
     <string name="trial_closing_picture_title">Ultima immagine prima (sperimentale)</string>
     <string name="trial_closing_picture_sub">Quando lo schermo si ferma, l\'ultima immagine parte di nuovo un po\' prima</string>
     <string name="trial_closing_picture_info">Spento di default; una modifica vale dal prossimo avvio del video. Quando lo schermo di Android Auto smette di cambiare, REau invia di nuovo l\'ultima immagine in anticipo, così il cruscotto può mostrarla prima, senza superare il limite di immagini al secondo. Spegnilo se l\'immagine o il cruscotto si comportano male.</string>

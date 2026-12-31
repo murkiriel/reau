@@ -34,7 +34,7 @@ class DebugTriggersTextsTest {
         "debug_brand_title", "debug_brand_sub", "debug_brand_real", "debug_brand_xiaomi", "debug_brand_realme", "debug_brand_vivo", "debug_brand_huawei",
         "debug_brand_again_title", "debug_brand_again_sub", "debug_brand_again",
         // The phone's counter of the test card's frames (28/12/2026).
-        "fps_counter_open", "fps_counter_help", "fps_counter_waiting", "fps_counter_sooner_on", "fps_counter_sooner_off", "fps_counter_sooner_none", "fps_counter_close",
+        "fps_counter_open", "fps_counter_help", "fps_counter_waiting", "fps_counter_close",
     )
 
     @Test

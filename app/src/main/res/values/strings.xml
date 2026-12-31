@@ -380,9 +380,6 @@
     <string name="key_insist">When the dash does not answer as you turn it on, REau tries again after a few seconds. Off, it only waits. This is a test and may be removed in a later version.</string>
     <string name="trial_video_numbers_title">Continuous video numbering (experimental)</string>
     <string name="trial_video_numbers_sub">When the video starts again, it goes on counting from where it was, so the first picture is not lost</string>
-    <string name="trial_picture_sooner_title">Show each picture sooner</string>
-    <string name="trial_picture_sooner_sub">A small packet after each picture, to cut the delay on the dash</string>
-    <string name="trial_picture_sooner_info">On by default: after each picture goes a small packet that tells the dash it is complete. A change counts from the next time the video starts. Turn it off if the picture or the dash misbehaves.</string>
     <string name="trial_closing_picture_title">Last picture sooner (experimental)</string>
     <string name="trial_closing_picture_sub">When the screen stops, the last picture goes again a little earlier</string>
     <string name="trial_closing_picture_info">Off by default; a change counts from the next time the video starts. When the Android Auto screen stops changing, REau sends the last picture again sooner, so the dash can show it earlier, without going over its limit of pictures per second. Turn it off if the picture or the dash misbehaves.</string>

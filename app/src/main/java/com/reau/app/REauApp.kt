@@ -51,6 +51,8 @@ class REauApp : Application() {
             room?.lines()?.forEach { RideDiagnostics.log("diag", it) }
         }
         RideDiagnostics.init(this)
+        // What the packet after each picture was left as (switched off for good, or under watch).
+        com.reau.app.dash.PictureCloser.shared.attach(getSharedPreferences(com.reau.app.dash.PictureCloser.FILE, MODE_PRIVATE))
         var settings = SettingsStore.open(this).load()
         // The log as the rider left it (on by default; off, nothing is written).
         RideDiagnostics.enabled = settings.rideLog

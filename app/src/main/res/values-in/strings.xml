@@ -329,9 +329,6 @@
     <string name="key_insist">Saat dasbor tidak menjawab ketika dinyalakan, REau mencoba lagi setelah beberapa detik. Saat mati, REau hanya menunggu. Ini uji coba dan dapat dihapus di versi berikutnya.</string>
     <string name="trial_video_numbers_title">Penomoran video berkelanjutan (eksperimental)</string>
     <string name="trial_video_numbers_sub">Saat video dimulai lagi, hitungannya melanjutkan dari yang terakhir, agar gambar pertama tidak hilang</string>
-    <string name="trial_picture_sooner_title">Tampilkan setiap gambar lebih cepat</string>
-    <string name="trial_picture_sooner_sub">Paket kecil setelah setiap gambar, untuk mengurangi keterlambatan di dasbor</string>
-    <string name="trial_picture_sooner_info">Aktif secara default: setelah setiap gambar, sebuah paket kecil dikirim untuk memberi tahu dasbor bahwa gambar itu sudah lengkap. Perubahan berlaku saat video dimulai berikutnya. Matikan jika gambar atau dasbor bermasalah.</string>
     <string name="trial_closing_picture_title">Gambar terakhir lebih cepat (eksperimental)</string>
     <string name="trial_closing_picture_sub">Saat layar berhenti, gambar terakhir dikirim lagi sedikit lebih awal</string>
     <string name="trial_closing_picture_info">Nonaktif secara default; perubahan berlaku saat video dimulai berikutnya. Saat layar Android Auto berhenti berubah, REau mengirim ulang gambar terakhir lebih cepat, supaya dasbor bisa menampilkannya lebih awal, tanpa melewati batas gambar per detik. Matikan jika gambar atau dasbor bermasalah.</string>

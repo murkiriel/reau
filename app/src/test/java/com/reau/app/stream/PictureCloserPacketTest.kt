@@ -1,24 +1,20 @@
 package com.reau.app.stream
 
-import com.reau.app.dash.DashTrial
-import com.reau.app.dash.DashTrials
-import com.reau.app.dash.NoTimeTrial
+import com.reau.app.dash.PictureCloser
 import com.reau.app.dash.video.RtpContinuity
 import com.reau.app.dash.video.RtpNumbers
+import com.reau.app.settings.REauSettings
+import com.reau.app.settings.VideoPace
 import java.io.File
 import java.util.Random
-import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [DashTrial.PICTURE_SOONER]: a small packet after each picture. Off, the packets and the calls to the socket are those of always. */
-class PictureSoonerTrialTest {
-    @After
-    fun off() = DashTrials.apply(emptySet(), NoTimeTrial.AS_NOW, debugBuild = true)
-
+/** The small packet after each picture, on the output: without it, the packets and the calls to the socket are those of always. */
+class PictureCloserPacketTest {
     private val config = byteArrayOf(0, 0, 0, 1, 0x67, 0x42, 0x00, 0x29, 0x11, 0, 0, 0, 1, 0x68, 0x22)
     private val idr = byteArrayOf(0, 0, 0, 1, 0x65) + ByteArray(3_000) { 0x33 }
     private val pFrame = byteArrayOf(0, 0, 0, 1, 0x41, 7)
@@ -37,7 +33,7 @@ class PictureSoonerTrialTest {
             onKeyframe = { bytes, packets -> keys += bytes to packets },
             nanoTime = { 0L },
             rtp = RtpContinuity.Start(RtpNumbers(Random(SEED)), continued = false),
-            closePictures = close,
+            closePictures = { close },
             sendSpaced = { packet, _ -> sent += Sent(packet, spaced = true) },
         ) { sent += Sent(it, spaced = false) }.also { it.switchTo(encoder) }
         val bigIdr = byteArrayOf(0, 0, 0, 1, 0x65) + ByteArray(40_000) { 0x33 }
@@ -62,7 +58,6 @@ class PictureSoonerTrialTest {
         val off = run(close = false)
         assertFalse(off.sent.any { isCloser(it.packet) })
         assertEquals(0, off.closed)
-        assertFalse(VideoTrials.now().pictureSooner)
     }
 
     @Test
@@ -107,10 +102,40 @@ class PictureSoonerTrialTest {
     }
 
     @Test
-    fun `the loop reads the switch and hands it to the output`() {
-        DashTrials.apply(setOf(DashTrial.PICTURE_SOONER), NoTimeTrial.AS_NOW, debugBuild = true)
-        assertTrue(VideoTrials.now().pictureSooner)
-        assertTrue("closePictures = trials.pictureSooner," in File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText())
+    fun `asked at each picture, so a change of the pace in force counts from the next one`() {
+        val closer = PictureCloser(log = {})
+        var pace = VideoPace.ORIGINAL
+        var fps = 4
+        var packets = 0
+        val encoder = Any()
+        val output = RtpOutput(closePictures = { closer.wantsPacket(pace, fps) }) { packets++ }.also { it.switchTo(encoder) }
+        output.onEncoded(encoder, config, isKey = false, ptsMs = 0)
+        output.onEncoded(encoder, idr, isKey = true, ptsMs = 1)
+        fun picture(ms: Long): Int {
+            val before = output.picturesClosed
+            output.onEncoded(encoder, pFrame, isKey = false, ptsMs = ms)
+            return output.picturesClosed - before
+        }
+        assertEquals(1, picture(250))
+        fps = 6
+        assertEquals("a light screen or the test card", 0, picture(500))
+        fps = 4
+        assertEquals(1, picture(750))
+        pace = VideoPace.REAU
+        assertEquals(0, picture(1_000))
+        pace = VideoPace.ORIGINAL
+        fps = 2
+        assertEquals(1, picture(1_500))
+    }
+
+    @Test
+    fun `the loop takes the rider's pace with each stream and asks with the pace the governor has in force`() {
+        for (pace in VideoPace.entries) assertEquals(pace, VideoLoop.Settings().withRider(REauSettings(videoPace = pace)).videoPace)
+        assertEquals("a loop built with no rider's settings adds nothing", VideoPace.REAU, VideoLoop.Settings().videoPace)
+        val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
+        assertTrue("closePictures = { closer.wantsPacket(settings.videoPace, g.fps) }," in loop)
+        assertTrue("log(\"picture closer: \${CloserState.of(settings.videoPace, g.fps, closer.switchedOff).words}\")" in loop)
+        assertTrue("private val closer: PictureCloser = PictureCloser.shared," in loop)
     }
 
     private companion object {

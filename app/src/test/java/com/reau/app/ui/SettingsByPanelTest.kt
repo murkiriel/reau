@@ -117,8 +117,8 @@ class SettingsByPanelTest {
             mapOf("present_as_google_head_unit" to Serves.BOTH, "android_auto_vehicle" to Serves.BOTH, "resume_after_kill" to Serves.BOTH, "quiet_reaction" to Serves.DASH, "key_insist" to Serves.DASH) + Advanced.TRIALS.associateWith { Serves.DASH },
             advancedRows(s, {}, debugBuild = true, pod = true).associate { it.tag to it.serves },
         )
-        val release = listOf("present_as_google_head_unit", "android_auto_vehicle", "trial_picture_sooner")
-        assertEquals("a release has the identity, the vehicle and the standard trial", release,
+        val release = listOf("present_as_google_head_unit", "android_auto_vehicle")
+        assertEquals("a release has the identity and the vehicle", release,
             advancedRows(s, {}, debugBuild = false, pod = true).map { it.tag })
     }
 

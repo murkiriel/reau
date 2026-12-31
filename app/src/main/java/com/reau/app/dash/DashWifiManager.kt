@@ -476,6 +476,7 @@ class DashWifiManager(
     /** A dash waited for as away this long was switched off: what it refused before says nothing of it when it is back, as after a request that ended with it gone. */
     private fun forgetRefusals() {
         stuck.failedTry(MonotonicClock.nowMs(), DashStuck.Sighting.GONE)
+        PictureCloser.shared.failedTry(DashStuck.Sighting.GONE)
         ladder.reset()
     }
 
@@ -1859,6 +1860,8 @@ class DashWifiManager(
         val look = scan.stuckLook(pendingSsid, pendingPrefix)
         judgeStuck(look.seen, look.sighting)
         noteRefusal(look.sighting)
+        // A request the phone never tried to join under (Android's window) is no try of the dash's.
+        if (!neverBeganToJoin()) PictureCloser.shared.failedTry(look.sighting)
     }
 
     /** A request ended with the dash in sight: one more refusal for [ladder]; the ride log says it once, when the pause starts to grow. */
@@ -1880,6 +1883,7 @@ class DashWifiManager(
         val unfinishedJoins = JoinTries.shared.unfinished(DashStuck.JOINS_WINDOW_MS)
         val verdict = stuck.failedTry(nowMs, sighting, remembered = since != null, unfinishedJoins = unfinishedJoins) ?: return null
         val rssi = seen.orEmpty().filter { matchesPendingSsid(it.ssid, pendingSsid, pendingPrefix) }.maxOfOrNull { it.level }
+        PictureCloser.shared.judgedHung()
         com.reau.app.data.RideDiagnostics.warn(
             "wifi",
             if (verdict.remembered) DashStuck.rememberedLine(since ?: 0L, rssi)
@@ -1899,10 +1903,12 @@ class DashWifiManager(
     private fun stuckAtFirstTry(ruled: Refusal): Refusal {
         val (seen, sighting) = scan.stuckLook(pendingSsid, pendingPrefix)
         val verdict = judgeStuck(seen, sighting)
+        PictureCloser.shared.failedTry(sighting)
         // The later tries of the same start (the rider already told) keep the words of a hung dash on the screen while the memory holds.
         val held = verdict?.remembered == true ||
             StuckMemory.sinceVerdictMs(pendingSsid, pendingPrefix, sighting, MonotonicClock.nowMs()) != null
-        if (held && ruled != Refusal.NOT_FOUND && ruled != Refusal.GONE_AFTER_JOIN) return Refusal.DASH_STUCK
+        if (held && ruled != Refusal.NOT_FOUND && ruled != Refusal.GONE_AFTER_JOIN) return Refusal.DASH_STUCK.also { PictureCloser.shared.judgedHung() }
+        if (ruled == Refusal.DASH_STUCK) PictureCloser.shared.judgedHung()
         if (ruled == Refusal.DASH_STUCK) StuckMemory.remember(pendingSsid, pendingPrefix, MonotonicClock.nowMs())
         return ruled
     }

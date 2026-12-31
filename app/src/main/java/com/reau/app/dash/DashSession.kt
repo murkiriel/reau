@@ -79,6 +79,8 @@ class DashSession(
     private val networkUp: (android.net.Network?) -> Boolean = { false },
     /** The run of silent sessions; the process-wide one in the app, a test's own in a test. */
     private val silentDash: SilentDash = SilentDash.shared,
+    /** Told of the dash's silences and of its datagrams; it only watches. */
+    private val closer: PictureCloser = PictureCloser.shared,
     /** The speed the navigation gives now (km/h), null with none: written beside the changes of the dash's `09 08`, in the ride log only. */
     private val speedProvider: () -> Double? = { null },
     /** What the phone knows of the network that refused a bind (EPERM), for the one try through the local address ([LocalAddressRetry]); the default knows nothing, so it never tries. */
@@ -2124,6 +2126,7 @@ class DashSession(
         rxPackets++
         DashHeard.heard(lastRxMs)
         silentDash.heard()
+        closer.heard()
         try {
             dispatchIncoming(pkt, sock)
             rxFailures.ok()
@@ -2608,6 +2611,7 @@ class DashSession(
         silentEndOf = generation
         val joined = networkUp(linkNetwork)
         silentDash.silentEnd(joined, dashSpoke)
+        if (joined && dashSpoke) closer.silentOnJoinedWifi(silentS * MS_PER_SECOND_SILENT)
         if (joined) com.reau.app.data.RideDiagnostics.warn("session", SilentDash.line(silentS, silentDash.silentRun()))
     }
 

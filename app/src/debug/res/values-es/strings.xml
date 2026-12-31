@@ -44,8 +44,5 @@
     <string name="fps_counter_open">Mostrar el contador en el teléfono</string>
     <string name="fps_counter_help">Muestra el mismo cuadro que se está enviando al tablero. Filma el tablero y el teléfono juntos para ver el retraso. La pantalla queda encendida mientras el contador está abierto.</string>
     <string name="fps_counter_waiting">Sin cuadro nuevo: ningún vídeo está llegando al tablero.</string>
-    <string name="fps_counter_sooner_on">Mostrar antes cada imagen, en este vídeo: activado</string>
-    <string name="fps_counter_sooner_off">Mostrar antes cada imagen, en este vídeo: desactivado</string>
-    <string name="fps_counter_sooner_none">Mostrar antes cada imagen: sin vídeo en curso</string>
     <string name="fps_counter_close">Cerrar el contador</string>
 </resources>

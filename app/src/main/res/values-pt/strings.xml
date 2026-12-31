@@ -339,9 +339,6 @@
     <string name="key_insist">Quando o painel não responde ao ligar, o REau tenta de novo depois de alguns segundos. Desligado, ele só espera. Isto é um teste e pode sair numa próxima versão.</string>
     <string name="trial_video_numbers_title">Numeração contínua do vídeo (experimental)</string>
     <string name="trial_video_numbers_sub">Quando o vídeo recomeça, a contagem segue de onde estava, para não perder a primeira imagem</string>
-    <string name="trial_picture_sooner_title">Mostrar cada imagem antes</string>
-    <string name="trial_picture_sooner_sub">Um pacotinho depois de cada imagem, para cortar o atraso no painel</string>
-    <string name="trial_picture_sooner_info">Vem ligado: depois de cada imagem vai um pacotinho que diz ao painel que ela está completa. A mudança vale a partir da próxima vez que o vídeo começar. Desligue se a imagem ou o painel se comportarem mal.</string>
     <string name="trial_closing_picture_title">Última imagem mais cedo (experimental)</string>
     <string name="trial_closing_picture_sub">Quando a tela para, a última imagem vai de novo um pouco antes</string>
     <string name="trial_closing_picture_info">Vem desligado; a mudança vale a partir da próxima vez que o vídeo começar. Quando a tela do Android Auto para de mudar, o REau manda a última imagem de novo mais cedo, para o painel poder mostrá-la antes, sem passar do limite de imagens por segundo. Desligue se a imagem ou o painel se comportarem mal.</string>

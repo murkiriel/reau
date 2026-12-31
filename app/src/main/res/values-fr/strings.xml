@@ -335,9 +335,6 @@
     <string name="key_insist">Quand le tableau de bord ne répond pas à l\'allumage, REau réessaie au bout de quelques secondes. Désactivé, il attend simplement. C\'est un test qui peut être retiré dans une version ultérieure.</string>
     <string name="trial_video_numbers_title">Numérotation continue de la vidéo (expérimental)</string>
     <string name="trial_video_numbers_sub">Quand la vidéo redémarre, le compte reprend là où il en était, pour ne pas perdre la première image</string>
-    <string name="trial_picture_sooner_title">Afficher chaque image plus tôt</string>
-    <string name="trial_picture_sooner_sub">Un petit paquet après chaque image, pour réduire le retard sur le tableau de bord</string>
-    <string name="trial_picture_sooner_info">Activé par défaut : après chaque image part un petit paquet qui indique au tableau de bord qu\'elle est complète. Un changement compte à partir du prochain démarrage de la vidéo. Désactivez-le si l\'image ou le tableau de bord se comporte mal.</string>
     <string name="trial_closing_picture_title">Dernière image plus tôt (expérimental)</string>
     <string name="trial_closing_picture_sub">Quand l\'écran s\'arrête, la dernière image repart un peu plus tôt</string>
     <string name="trial_closing_picture_info">Désactivé par défaut ; un changement compte à partir du prochain démarrage de la vidéo. Quand l\'écran d\'Android Auto cesse de changer, REau renvoie la dernière image plus tôt, pour que le tableau de bord puisse l\'afficher avant, sans dépasser sa limite d\'images par seconde. Désactivez-le si l\'image ou le tableau de bord se comporte mal.</string>

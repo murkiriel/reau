@@ -45,8 +45,5 @@
     <string name="fps_counter_open">Mostra il contatore sul telefono</string>
     <string name="fps_counter_help">Mostra lo stesso fotogramma che sta andando al cruscotto. Filma insieme cruscotto e telefono per vedere il ritardo. Lo schermo resta acceso finché il contatore è aperto.</string>
     <string name="fps_counter_waiting">Nessun nuovo fotogramma: nessun video sta andando al cruscotto.</string>
-    <string name="fps_counter_sooner_on">Mostra prima ogni immagine, in questo video: attivo</string>
-    <string name="fps_counter_sooner_off">Mostra prima ogni immagine, in questo video: disattivato</string>
-    <string name="fps_counter_sooner_none">Mostra prima ogni immagine: nessun video in corso</string>
     <string name="fps_counter_close">Chiudi il contatore</string>
 </resources>

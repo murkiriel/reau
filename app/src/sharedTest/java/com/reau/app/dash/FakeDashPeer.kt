@@ -168,7 +168,7 @@ class FakeDashPeer(
         video.onPacket(packet)
         if (packet.size < 14) return
         val payloadType = packet[12].toInt() and 0x1F
-        if (payloadType == NAL_DELIMITER && unit.isEmpty()) return // closes the picture before it (DashTrial.PICTURE_SOONER): no picture of its own
+        if (payloadType == NAL_DELIMITER && unit.isEmpty()) return // closes the picture before it (PictureCloser): no picture of its own
         if (payloadType == FU_A) {
             val start = packet[13].toInt() and 0x80 != 0
             if (start) {

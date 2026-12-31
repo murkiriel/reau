@@ -45,8 +45,5 @@
     <string name="fps_counter_open">Tampilkan penghitung di ponsel</string>
     <string name="fps_counter_help">Menampilkan frame yang sama dengan yang sedang dikirim ke dasbor. Rekam dasbor dan ponsel bersamaan untuk melihat keterlambatan. Layar tetap menyala selama penghitung terbuka.</string>
     <string name="fps_counter_waiting">Tidak ada frame baru: tidak ada video yang menuju dasbor.</string>
-    <string name="fps_counter_sooner_on">Tampilkan setiap gambar lebih cepat, di video ini: aktif</string>
-    <string name="fps_counter_sooner_off">Tampilkan setiap gambar lebih cepat, di video ini: nonaktif</string>
-    <string name="fps_counter_sooner_none">Tampilkan setiap gambar lebih cepat: tidak ada video berjalan</string>
     <string name="fps_counter_close">Tutup penghitung</string>
 </resources>

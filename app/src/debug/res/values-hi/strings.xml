@@ -45,8 +45,5 @@
     <string name="fps_counter_open">फ़ोन पर काउंटर दिखाएँ</string>
     <string name="fps_counter_help">वही फ़्रेम दिखाता है जो डैश को भेजा जा रहा है। देरी देखने के लिए डैश और फ़ोन का साथ में वीडियो बनाएँ। काउंटर खुला रहने तक स्क्रीन चालू रहती है।</string>
     <string name="fps_counter_waiting">कोई नया फ़्रेम नहीं: डैश पर कोई वीडियो नहीं जा रहा है।</string>
-    <string name="fps_counter_sooner_on">हर तस्वीर जल्दी दिखाएँ, इस वीडियो में: चालू</string>
-    <string name="fps_counter_sooner_off">हर तस्वीर जल्दी दिखाएँ, इस वीडियो में: बंद</string>
-    <string name="fps_counter_sooner_none">हर तस्वीर जल्दी दिखाएँ: कोई वीडियो नहीं चल रहा</string>
     <string name="fps_counter_close">काउंटर बंद करें</string>
 </resources>

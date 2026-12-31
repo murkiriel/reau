@@ -18,12 +18,6 @@ internal class FpsCardMirror(private val debugBuild: Boolean = BuildConfig.DEBUG
     @Volatile var shown: Long = NONE
         private set
 
-    /** "Mostrar cada imagem antes" as the video now running took it when it started; null with no video. */
-    @Volatile var pictureSooner: Boolean? = null
-        private set
-
-    private var videoOwner: Any? = null
-
     @Synchronized
     fun open() {
         if (!debugBuild) return
@@ -46,21 +40,6 @@ internal class FpsCardMirror(private val debugBuild: Boolean = BuildConfig.DEBUG
     /** No frame of the card is going out (the card or the video went off). */
     fun clear() {
         shown = NONE
-    }
-
-    /** A video started, with the trial as it took it; [owner] is the loop that says so, so an older one stopping late does not take the word of a newer one. */
-    @Synchronized
-    fun videoStarted(owner: Any, sooner: Boolean) {
-        if (!debugBuild) return
-        videoOwner = owner
-        pictureSooner = sooner
-    }
-
-    @Synchronized
-    fun videoStopped(owner: Any) {
-        if (videoOwner !== owner) return
-        videoOwner = null
-        pictureSooner = null
     }
 
     /**

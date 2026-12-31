@@ -55,7 +55,6 @@ fun FpsCounterRow(onOpen: () -> Unit) {
 @Composable
 fun FpsCounterDialog(onClose: () -> Unit) {
     var live by remember { mutableStateOf(false) }
-    var sooner by remember { mutableStateOf<Boolean?>(null) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // Filming takes no touches, so the counter says the rider is there every few seconds ([FpsCounterView]): the idle lock does not come over it.
         val touch by rememberUpdatedState(LocalUserTouch.current)
@@ -65,24 +64,11 @@ fun FpsCounterDialog(onClose: () -> Unit) {
         ) {
             AndroidView(
                 factory = { context ->
-                    FpsCounterView(context, onBeat = { touch() }) { running, trial ->
-                        live = running
-                        sooner = trial
-                    }
+                    FpsCounterView(context, onBeat = { touch() }) { running -> live = running }
                 },
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
             if (!live) CounterLine(stringResource(R.string.fps_counter_waiting), "fps_counter_waiting")
-            CounterLine(
-                stringResource(
-                    when (sooner) {
-                        true -> R.string.fps_counter_sooner_on
-                        false -> R.string.fps_counter_sooner_off
-                        null -> R.string.fps_counter_sooner_none
-                    },
-                ),
-                "fps_counter_sooner",
-            )
             GhostButton(R.drawable.ic_ms_tune, stringResource(R.string.fps_counter_close), "fps_counter_close", onClose)
         }
     }
@@ -95,32 +81,29 @@ private fun CounterLine(text: String, tag: String) {
 
 /**
  * The card on the phone. It looks at the mirror once a screen frame and draws only when the number changed; with no number of a running video it is black. While it is on a window the
- * screen stays on and the video publishes; taken off, both end. [onState] is told whether a number is shown and the trial of the video running.
+ * screen stays on and the video publishes; taken off, both end. [onState] is told whether a number is shown.
  */
 @SuppressLint("ViewConstructor")
 internal class FpsCounterView(
     context: Context,
     private val onBeat: () -> Unit,
-    private val onState: (live: Boolean, sooner: Boolean?) -> Unit,
+    private val onState: (live: Boolean) -> Unit,
 ) : View(context) {
     private val mirror = FpsCardMirror.shared
     private val ink = FpsTestCardInk()
     private val watch = FpsCardMirror.Watch()
     private val card = Rect()
     private var value = FpsCardMirror.NONE
-    private var sooner: Boolean? = null
     private var beatAtMs = 0L
 
     private val look = object : Runnable {
         override fun run() {
             val now = SystemClock.uptimeMillis()
             val seen = watch.look(mirror.shown, now)
-            val trial = mirror.pictureSooner
-            if (seen != value || trial != sooner) {
+            if (seen != value) {
                 value = seen
-                sooner = trial
                 invalidate()
-                onState(seen != FpsCardMirror.NONE, trial)
+                onState(seen != FpsCardMirror.NONE)
             }
             if (now - beatAtMs >= BEAT_MS) {
                 beatAtMs = now

@@ -12,7 +12,7 @@ import com.reau.app.ui.components.SegmentedRow
 
 /**
  * The rows of the dash's trials, the last of the group "Avançado" of the debug build: a switch for each [DashTrial] (tagged by its key) and the choice of the arrival with no time. All for the dash alone, in red
- * ("experimental"), with one text behind every (i) (the test phone's has its own). A [DashTrial.standard] one is in a release too, not in red, with a text of its own. No "NA HORA" chip: what each trial changes is read when the video, the connection or the next message comes.
+ * ("experimental"), with one text behind every (i) (the test phone's has its own). No "NA HORA" chip: what each trial changes is read when the video, the connection or the next message comes.
  */
 internal fun dashTrialRows(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode): List<ModeRow> =
     DashTrial.entries.map { trial -> ModeRow(trial.key, Serves.DASH) { DashTrialSwitch(trial, s, change, mode) } } +
@@ -22,7 +22,6 @@ internal fun dashTrialRows(s: REauSettings, change: (REauSettings) -> Unit, mode
 private fun DashTrialSwitch(trial: DashTrial, s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode) {
     val (title, sub) = when (trial) {
         DashTrial.VIDEO_NUMBERS -> R.string.trial_video_numbers_title to R.string.trial_video_numbers_sub
-        DashTrial.PICTURE_SOONER -> R.string.trial_picture_sooner_title to R.string.trial_picture_sooner_sub
         DashTrial.CLOSING_PICTURE -> R.string.trial_closing_picture_title to R.string.trial_closing_picture_sub
         DashTrial.DIRECT_COMMANDS -> R.string.trial_direct_commands_title to R.string.trial_direct_commands_sub
         DashTrial.SECOND_KEYFRAME -> R.string.trial_second_keyframe_title to R.string.trial_second_keyframe_sub
@@ -32,7 +31,6 @@ private fun DashTrialSwitch(trial: DashTrial, s: REauSettings, change: (REauSett
         DashTrial.TEST_DASH -> R.string.trial_test_dash_title to R.string.trial_test_dash_sub
     }
     val info = when (trial) {
-        DashTrial.PICTURE_SOONER -> R.string.trial_picture_sooner_info
         DashTrial.CLOSING_PICTURE -> R.string.trial_closing_picture_info
         DashTrial.TEST_DASH -> R.string.trial_test_dash_info
         else -> R.string.trial_info

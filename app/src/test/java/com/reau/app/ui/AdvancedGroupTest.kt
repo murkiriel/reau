@@ -23,13 +23,13 @@ class AdvancedGroupTest {
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
     private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
     private val trials = listOf(
-        "trial_video_numbers", "trial_picture_sooner", "trial_closing_picture", "trial_direct_commands", "trial_second_keyframe", "trial_signal_steps", "trial_route_place", "trial_aa_high_res",
+        "trial_video_numbers", "trial_closing_picture", "trial_direct_commands", "trial_second_keyframe", "trial_signal_steps", "trial_route_place", "trial_aa_high_res",
         "trial_test_dash", "trial_no_time",
     )
-    private val hidden = listOf("resume_after_kill", "quiet_reaction", "key_insist") + trials - "trial_picture_sooner"
+    private val hidden = listOf("resume_after_kill", "quiet_reaction", "key_insist") + trials
 
     @Test
-    fun `the Dev build shows the five keys in the owner's order and then the trials of the dash, and a release shows only two and the standard trial`() {
+    fun `the Dev build shows the five keys in the owner's order and then the trials of the dash, and a release shows only two`() {
         val s = REauSettings()
         assertEquals(
             listOf(
@@ -38,7 +38,7 @@ class AdvancedGroupTest {
             ) + trials,
             advancedRows(s, {}, debugBuild = true).map { it.tag },
         )
-        val release = listOf("present_as_google_head_unit", "android_auto_vehicle", "trial_picture_sooner")
+        val release = listOf("present_as_google_head_unit", "android_auto_vehicle")
         assertEquals(release, advancedRows(s, {}, debugBuild = false).map { it.tag })
         assertEquals(Advanced.ALL, advancedRows(s, {}, debugBuild = true).map { it.tag })
         assertEquals(Advanced.RELEASE_SHOWN, advancedRows(s, {}, debugBuild = false).map { it.tag })
@@ -81,7 +81,7 @@ class AdvancedGroupTest {
         for (folder in folders) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             val red = Regex("""<string name="([a-z_0-9]+)_title">(.*?)</string>""").findAll(xml).filter { ExperimentalMark.marks(it.groupValues[2]) }.map { it.groupValues[1] }.toSet()
-            assertEquals(folder, setOf("resume_after_kill", "quiet_reaction", "key_insist") + trials - "trial_picture_sooner", red)
+            assertEquals(folder, setOf("resume_after_kill", "quiet_reaction", "key_insist") + trials, red)
             assertFalse(folder, "google_head_unit" in red)
             assertFalse(folder, ExperimentalMark.marks(string(folder, "google_head_unit_title"), string(folder, "google_head_unit_sub")))
         }
@@ -143,9 +143,9 @@ class AdvancedGroupTest {
     }
 
     @Test
-    fun `the standard trial is the only row of a release that is the dash's alone, dimmed in the pod mode, and the Dev build has more`() {
+    fun `a release has no row that is the dash's alone, and the Dev build's are dimmed in the pod mode`() {
         fun dimmed(debugBuild: Boolean) = advancedRows(REauSettings(), {}, debugBuild, pod = true).filter { it.serves == Serves.DASH }.map { it.tag }
-        assertEquals(listOf("trial_picture_sooner"), dimmed(debugBuild = false))
+        assertEquals(emptyList<String>(), dimmed(debugBuild = false))
         assertTrue("quiet_reaction" in dimmed(debugBuild = true))
     }
 }

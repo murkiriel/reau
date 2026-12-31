@@ -3,6 +3,8 @@ package com.reau.app.stream
 import android.os.SystemClock
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.dash.BitrateMode
+import com.reau.app.dash.CloserState
+import com.reau.app.dash.PictureCloser
 import com.reau.app.dash.DashConfig
 import com.reau.app.dash.DashHeard
 import com.reau.app.dash.DashTrial
@@ -17,6 +19,7 @@ import com.reau.app.dash.video.KeyframeCap
 import com.reau.app.dash.video.TransitionGuard
 import com.reau.app.dash.video.TransitionKind
 import com.reau.app.settings.REauSettings
+import com.reau.app.settings.VideoPace
 import com.reau.app.util.CodecErrors
 import com.reau.app.util.MonotonicClock
 import com.reau.app.util.StageStats
@@ -78,6 +81,8 @@ internal class VideoLoop(
     private val onKeyframeOut: () -> Unit = {},
     /** This loop's number among the projection's, the later the higher: the compositor's output is the latest one's ([com.reau.app.video.OutputTurn]). */
     private val turn: Long = 0L,
+    /** The packet after each picture: asked for each one, with the rider's pace and the one in force. */
+    private val closer: PictureCloser = PictureCloser.shared,
 ) {
     /** What the loop needs of the dash session. */
     interface Dash {
@@ -159,6 +164,8 @@ internal class VideoLoop(
         val profileBFps: Int? = null,
         /** A wallpaper with a moving picture marked: one profile for the whole stream ([forMovingWallpaper]). */
         val movingWallpaper: Boolean = false,
+        /** The rider's pace: only the Original one has a packet after each picture ([PictureCloser]). */
+        val videoPace: VideoPace = VideoPace.REAU,
         /** The picture is Android Auto's, not the wallpaper's ([withoutAndroidAuto]). */
         val androidAuto: Boolean = true,
     ) {
@@ -205,6 +212,7 @@ internal class VideoLoop(
             videoEncoderMediaTekDefault = rider.videoEncoderMediaTekDefault,
             keyframeSec = rider.keyframeSec,
             lightScreenFps = REauSettings.lightScreenFps(rider.videoPace),
+            videoPace = rider.videoPace,
             frame = rider.frameSize,
             // Fixed since 01/12/2026 (the owner validated both on the rides of 28 to 30/11): the keyframe's cap and profile B's own bitrate, with no switch.
             keyframeCap = true,
@@ -306,7 +314,7 @@ internal class VideoLoop(
             log = log,
             sendSpaced = spacedSender(g),
             rtp = rtp,
-            closePictures = trials.pictureSooner,
+            closePictures = { closer.wantsPacket(settings.videoPace, g.fps) },
             ceiling = FrameCeiling(),
             onHeld = { from, bytes -> (from as? DashEncoder)?.frameHeld(bytes, FrameCeiling.LIMIT_BYTES) },
             onPictureSent = { stampMs -> FpsCardTimes.shared.sent(stampMs)?.let(log) },
@@ -324,7 +332,6 @@ internal class VideoLoop(
         encoder = fresh
         governor = g
         logStart(g, ceiling, rtp)
-        FpsCardMirror.shared.videoStarted(this, trials.pictureSooner)
         stats?.panelStarted(turn)
         stats?.stream(settings.bitrateMode, g.keyframeSec, fixed = true, turn = turn)
         apply(g.start(SystemClock.elapsedRealtime()))
@@ -406,6 +413,7 @@ internal class VideoLoop(
         log(startLine(g, ceiling))
         log(containLine())
         log(trials.startLine(rtp))
+        log("picture closer: ${CloserState.of(settings.videoPace, g.fps, closer.switchedOff).words}")
     }
 
     /** The ride log's line of the stream's start: the pace, the profiles, the picture, the bitrate, the keyframe, and (R01) the kind of the opening. */
@@ -576,7 +584,6 @@ internal class VideoLoop(
         val stopping = encoder
         encoder = null
         compositor.clearOutput(turn) { stopping?.release() }
-        FpsCardMirror.shared.videoStopped(this)
         if (latest) compositor.setFpsTest(0)
         recorder?.close()
         recorder = null

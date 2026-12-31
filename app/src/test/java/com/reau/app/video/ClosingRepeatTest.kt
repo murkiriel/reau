@@ -299,7 +299,6 @@ class ClosingRepeatTest {
 
     @Test
     fun `off as it comes, in the Dev build alone`() {
-        assertFalse(DashTrial.CLOSING_PICTURE.standard)
         assertFalse(VideoTrials.now().closingPicture)
         DashTrials.apply(setOf(DashTrial.CLOSING_PICTURE), NoTimeTrial.AS_NOW, debugBuild = false)
         assertFalse(VideoTrials.now().closingPicture)

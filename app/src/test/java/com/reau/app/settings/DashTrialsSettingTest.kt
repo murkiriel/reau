@@ -12,7 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The dash's trials in the settings: stored one by one, off as they come in every build and none in a release but for the standard one, and what is in force follows each save. */
+/** The dash's trials in the settings: stored one by one, off as they come in every build and none in a release, and what is in force follows each save. */
 class DashTrialsSettingTest {
     // The trials in force are the process's: none is left on for the next test.
     @After
@@ -23,10 +23,10 @@ class DashTrialsSettingTest {
     private fun inForce() = DashTrial.entries.filter { DashTrials.on(it) }
 
     @Test
-    fun `every trial starts off but the standard one, in every build, and a file with no key reads the same`() {
+    fun `every trial starts off, in every build, and a file with no key reads the same`() {
         for (debug in listOf(true, false)) {
             for (s in listOf(REauSettings.defaultsOf(debug), SettingsStore(prefs(), debugBuild = debug).load())) {
-                assertEquals(TrialSet(setOf(DashTrial.PICTURE_SOONER)), s.dashTrials)
+                assertEquals(TrialSet(), s.dashTrials)
                 assertEquals(NoTimeTrial.AS_NOW, s.noTimeTrial)
             }
         }
@@ -38,7 +38,7 @@ class DashTrialsSettingTest {
         val store = SettingsStore(stored, debugBuild = true)
         for (trial in DashTrial.entries) {
             store.save(REauSettings(dashTrials = TrialSet().with(trial, true)))
-            for (other in DashTrial.entries) assertEquals("${trial.key}/${other.key}", other == trial, stored.map[other.stored])
+            for (other in DashTrial.entries) assertEquals("${trial.key}/${other.key}", other == trial, stored.map[other.key])
             assertEquals(TrialSet(setOf(trial)), store.load().dashTrials)
             assertEquals(listOf(trial), inForce())
         }
@@ -49,31 +49,22 @@ class DashTrialsSettingTest {
             assertEquals(choice, DashTrials.noTime)
             assertEquals(emptyList<DashTrial>(), inForce())
         }
-        assertEquals(TrialSet(), TrialSet().with(DashTrial.PICTURE_SOONER, true).with(DashTrial.PICTURE_SOONER, false))
+        assertEquals(TrialSet(), TrialSet().with(DashTrial.VIDEO_NUMBERS, true).with(DashTrial.VIDEO_NUMBERS, false))
     }
 
     @Test
-    fun `the off that every save of before wrote for the standard one says nothing of a choice`() {
+    fun `what the taken-out switch of the packet after each picture left is not read, and the next save removes it`() {
         for (debug in listOf(true, false)) {
-            val stored = prefs().also { it.edit().putBoolean("trial_picture_sooner", false).apply() }
-            assertEquals(TrialSet(setOf(DashTrial.PICTURE_SOONER)), SettingsStore(stored, debugBuild = debug).load().dashTrials)
-        }
-    }
-
-    @Test
-    fun `whoever turns the standard one off keeps it off after a restart and an update, in every build`() {
-        for (debug in listOf(true, false)) {
-            val stored = prefs()
-            val store = SettingsStore(stored, debugBuild = debug)
-            store.save(store.load().let { it.copy(dashTrials = it.dashTrials.with(DashTrial.PICTURE_SOONER, false)) })
-            assertEquals(false, stored.map["trial_picture_sooner_choice"])
-            assertEquals(emptyList<DashTrial>(), inForce())
-            val again = SettingsStore(stored, debugBuild = debug)
-            assertEquals(TrialSet(), again.load().dashTrials)
-            again.save(again.load())
-            assertEquals(TrialSet(), again.load().dashTrials)
-            again.save(again.load().let { it.copy(dashTrials = it.dashTrials.with(DashTrial.PICTURE_SOONER, true)) })
-            assertEquals(listOf(DashTrial.PICTURE_SOONER), inForce())
+            for (chosen in listOf(false, true)) {
+                val stored = prefs().also {
+                    it.edit().putBoolean("trial_picture_sooner", chosen).putBoolean("trial_picture_sooner_choice", chosen).apply()
+                }
+                val store = SettingsStore(stored, debugBuild = debug)
+                assertEquals(TrialSet(), store.load().dashTrials)
+                store.save(store.load())
+                assertFalse("trial_picture_sooner" in stored.map)
+                assertFalse("trial_picture_sooner_choice" in stored.map)
+            }
         }
     }
 
@@ -84,30 +75,29 @@ class DashTrialsSettingTest {
     }
 
     @Test
-    fun `a release reads, stores and puts in force only the standard one, whatever a file stored`() {
+    fun `a release reads, stores and puts in force none of them, whatever a file stored`() {
         val stored = prefs()
-        for (trial in DashTrial.entries) stored.edit().putBoolean(trial.stored, true).apply()
+        for (trial in DashTrial.entries) stored.edit().putBoolean(trial.key, true).apply()
         stored.edit().putString("trial_no_time", "dashes").apply()
         val dev = SettingsStore(stored, debugBuild = true).load()
         assertEquals(TrialSet(DashTrial.entries.toSet()), dev.dashTrials)
         DashTrials.apply(dev.dashTrials.on, dev.noTimeTrial, debugBuild = true)
         val release = SettingsStore(stored, debugBuild = false)
         val loaded = release.load()
-        val standard = TrialSet(setOf(DashTrial.PICTURE_SOONER))
-        assertEquals(standard, loaded.dashTrials)
+        assertEquals(TrialSet(), loaded.dashTrials)
         assertEquals(NoTimeTrial.AS_NOW, loaded.noTimeTrial)
         release.save(dev)
-        assertEquals(listOf(DashTrial.PICTURE_SOONER), inForce())
+        assertEquals(emptyList<DashTrial>(), inForce())
         assertEquals(NoTimeTrial.AS_NOW, DashTrials.noTime)
-        for (trial in DashTrial.entries) assertEquals(trial.key, trial == DashTrial.PICTURE_SOONER, stored.map[trial.stored])
+        for (trial in DashTrial.entries) assertEquals(trial.key, false, stored.map[trial.key])
         assertEquals("now", stored.map["trial_no_time"])
     }
 
     @Test
     fun `the ride log says which are on, in one plain word each, and a change says from what to what`() {
-        val on = REauSettings(dashTrials = TrialSet(setOf(DashTrial.PICTURE_SOONER, DashTrial.VIDEO_NUMBERS)), noTimeTrial = NoTimeTrial.SPACES)
-        assertTrue(SettingsInUse.line(on), SettingsInUse.line(on).endsWith(" dashTrials=VIDEO_NUMBERS.PICTURE_SOONER noTimeTrial=SPACES"))
-        assertEquals(listOf("dashTrials: none -> VIDEO_NUMBERS.PICTURE_SOONER", "noTimeTrial: AS_NOW -> SPACES"), REauSettings(dashTrials = TrialSet()).changesTo(on))
+        val on = REauSettings(dashTrials = TrialSet(setOf(DashTrial.SECOND_KEYFRAME, DashTrial.VIDEO_NUMBERS)), noTimeTrial = NoTimeTrial.SPACES)
+        assertTrue(SettingsInUse.line(on), SettingsInUse.line(on).endsWith(" dashTrials=VIDEO_NUMBERS.SECOND_KEYFRAME noTimeTrial=SPACES"))
+        assertEquals(listOf("dashTrials: none -> VIDEO_NUMBERS.SECOND_KEYFRAME", "noTimeTrial: AS_NOW -> SPACES"), REauSettings(dashTrials = TrialSet()).changesTo(on))
     }
 
     @Test
@@ -118,8 +108,8 @@ class DashTrialsSettingTest {
     }
 
     @Test
-    fun `their rows are the Dev build's, but for the standard one, write their own choice and have no chip`() {
-        assertEquals(listOf("trial_picture_sooner"), advancedRows(REauSettings(), {}, debugBuild = false).map { it.tag }.filter { it.startsWith("trial_") })
+    fun `their rows are the Dev build's, write their own choice and have no chip`() {
+        assertEquals(emptyList<String>(), advancedRows(REauSettings(), {}, debugBuild = false).map { it.tag }.filter { it.startsWith("trial_") })
         val rows = File("src/main/java/com/reau/app/ui/DashTrialRows.kt").readText()
         assertTrue(rows, "change(s.copy(dashTrials = s.dashTrials.with(trial, it)))" in rows)
         assertTrue(rows, "change(s.copy(noTimeTrial = NoTimeTrial.entries[it]))" in rows)

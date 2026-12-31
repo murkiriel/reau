@@ -98,7 +98,7 @@ class RtpPacketizer(
     }
 
     /**
-     * A packet of its own right after a picture's last one ([com.reau.app.dash.DashTrial.PICTURE_SOONER]): the next number of the sequence, the marker, and a time one tick (1/90 ms)
+     * A packet of its own right after a picture's last one ([com.reau.app.dash.PictureCloser]): the next number of the sequence, the marker, and a time one tick (1/90 ms)
      * after the picture's, so it is neither the picture's time nor the next picture's, which is at least a millisecond later. It carries only [DELIMITER]. Nothing before the first picture.
      */
     fun closePicture() {
