@@ -1299,6 +1299,7 @@
     <string name="trip_open_no_name">Sem nome</string>
     <plurals name="trip_open_many">
         <item quantity="one">%1$d trajeto no arquivo</item>
+        <item quantity="many">%1$d trajetos no arquivo</item>
         <item quantity="other">%1$d trajetos no arquivo</item>
     </plurals>
     <string name="trip_open_many_sub">Toque em um para ver. Marque os que quer importar.</string>
