@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -98,8 +99,8 @@ fun DonateAction(beating: Boolean = true) {
  * The sheet that rises over the main screen: "Apoie o REau" with the heart, a few words, and two ways, in this order: Bitcoin (tag `donate_bitcoin`) and Ko-fi
  * (`donate_kofi`). Ko-fi opens [Donation.KOFI_URL] in the browser. Bitcoin shows, in the sheet itself, the QR code (`donate_qr`), the address in groups of four (`donate_address`),
  * "Copiar" (`donate_copy`), "Carteira" (`donate_wallet`, the wallet link) and, to go back, `donate_back`; `donate_hint` is the line about checking the address. No way
- * is marked as the preferred one. Under them, a row that is not a way to give, "Tell a friend" (`donate_share`): Android's share window with a sentence about REau and the site's
- * address; it counts nothing for the sheet's opening by itself ([DonatePrompt]). The system's Back leaves the Bitcoin way for the two ways (`BackHandler`), and closes the sheet from the two ways. [wallet], [copy], [notify] and [share] are what the buttons do (what a test puts in their place): [wallet] says whether a wallet opened,
+ * is marked as the preferred one. Under them, a row that is not a way to give, "Tell a friend" (`donate_share`): Android's share window with a picture, a message about REau and the
+ * site's and Instagram's addresses ([FriendShare]), the picture in the colours of the app's theme; it counts nothing for the sheet's opening by itself ([DonatePrompt]). The system's Back leaves the Bitcoin way for the two ways (`BackHandler`), and closes the sheet from the two ways. [wallet], [copy], [notify] and [share] are what the buttons do (what a test puts in their place): [wallet] says whether a wallet opened,
  * [copy] returns the notice to show ([Donation.noticeAfterCopy]).
  */
 @Composable
@@ -108,10 +109,11 @@ fun DonateSheet(
     wallet: (Context) -> Boolean = Donation::openWallet,
     copy: (Context) -> Int? = Donation::copyAddress,
     notify: (Context, Int) -> Unit = Donation::say,
-    share: (Context) -> Unit = Donation::share,
+    share: (Context, Boolean, FriendTap) -> Unit = Donation::share,
 ) {
     val context = LocalContext.current
     val uri = LocalUriHandler.current
+    val friend = rememberFriend(share)
     var bitcoin by rememberSaveable { mutableStateOf(false) }
     REauSheet(onDismiss, "donate_sheet") {
         Column(
@@ -145,8 +147,8 @@ fun DonateSheet(
                 }
                 WayRow(
                     "donate_share", R.drawable.ic_ms_share, stringResource(R.string.donate_share), stringResource(R.string.donate_share_sub),
-                    R.drawable.ic_ms_chevron_right, false, disc = true,
-                ) { share(context) }
+                    R.drawable.ic_ms_chevron_right, false, disc = true, busy = friend.waiting, onClick = friend.tell,
+                )
             }
         }
     }
@@ -181,17 +183,19 @@ private fun Title() {
 /**
  * One way to give: the [badge], its [name] and the line under it, and an arrow at the end ([trailing]: forward, or out to the browser). [gold] gives it the
  * golden border (the Bitcoin's); it says nothing else, no word, no chip. With [disc] the badge is an icon in the theme's round outline ([RoundIcon]) and not a mark drawn in its own colours.
+ * [busy]: what was asked of it is on its way; it takes no tap and a small wheel stands where the arrow was (a screen reader hears it as disabled and in progress).
  */
 @Composable
 private fun WayRow(
-    tag: String, @DrawableRes badge: Int, name: String, sub: String, @DrawableRes trailing: Int, gold: Boolean, disc: Boolean = false, onClick: () -> Unit,
+    tag: String, @DrawableRes badge: Int, name: String, sub: String, @DrawableRes trailing: Int, gold: Boolean,
+    disc: Boolean = false, busy: Boolean = false, onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.medium
     val border = if (gold) (if (LocalREauDark.current) colors.primary else colors.secondary) else hairline(0.22f)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(colors.surface).border(if (gold) 1.5.dp else 1.dp, border, shape)
-            .clickable(role = Role.Button, onClick = onClick).padding(14.dp).testTag(tag),
+            .clickable(enabled = !busy, role = Role.Button, onClick = onClick).padding(14.dp).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -204,7 +208,11 @@ private fun WayRow(
             Text(name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             Text(sub, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
-        MsIcon(trailing, 22.dp, accentTint())
+        if (busy) {
+            CircularProgressIndicator(Modifier.size(22.dp).testTag("donate_share_wait"), color = accentTint(), strokeWidth = 2.dp)
+        } else {
+            MsIcon(trailing, 22.dp, accentTint())
+        }
     }
 }
 
