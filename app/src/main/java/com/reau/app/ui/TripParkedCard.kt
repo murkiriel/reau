@@ -34,7 +34,7 @@ import com.reau.app.ui.components.hairline
 @Composable
 internal fun ParkedCardView(
     card: ParkedCard, numbers: TripNumbers, today: Long, onUpdate: () -> Unit, onMap: () -> Unit,
-    heading: () -> Float? = { null }, modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier, heading: () -> Float? = { null },
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.large
