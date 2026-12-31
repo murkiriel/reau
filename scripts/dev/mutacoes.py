@@ -24433,7 +24433,7 @@ MUTATIONS += [
     ("página compartilhar: o botão apagado não apaga", _PG_U + "TripPage.kt", "color.copy(alpha = DIM) else color", "color else color", _PG_W),
     # A GPX file's trip that was joined or separated is no part of a ride any more.
     ("junta: o que foi juntado ou separado continua pedaço de um GPX", _PG_M + "TripEditor.kt", '        "$id${TripPartials.EXTENSION}" to null,\n', "", ["TripCopyTest"]),
-    ("junta: o diário não aceita a marca do GPX", _PG_M + "TripJournal.kt", "(trip|note|cut|seam|from)", "(trip|note|cut|seam)", ["TripCopyTest"]),
+    ("junta: o diário não aceita a marca do GPX", _PG_M + "TripJournal.kt", "(trip|note|cut|seam|from)", "(trip|note|cut|seam)", _PG_E),
     ("junta: o total do vídeo é o relógio da reprodução", MAIN + "ui/TripFilm.kt",
      "            tag == TripKpi.DISTANCE.tag -> story.numbers.distance(at.meters.toLong())\n",
      "            tag == TripKpi.DISTANCE.tag -> story.numbers.distance(at.meters.toLong())\n            tag == TripKpi.TOTAL_TIME.tag -> clock.time(at.elapsedMs.toLong())\n", ["TripFilmTest"]),

@@ -447,6 +447,8 @@ class TripEditorTest {
         val first = keep(1_000_000, way(60))
         val second = keep(1_100_000, way(60, north = 900))
         store.notes.write(second, TripNote("Volta"))
+        // They came as files: what marks them as such is in the journal too.
+        for (id in listOf(first, second)) store.partials.mark(id, TripNote())
         val apart = all()
         val one = after { join(first, second) }
         for ((from, to) in listOf(apart to one, one to apart)) {
@@ -604,11 +606,13 @@ class TripEditorTest {
         val first = keep(1_000_000, way(60))
         val second = keep(1_100_000, way(60, north = 900))
         val third = keep(90_000_000, way(60))
+        store.parked.keep(TripParked(second + 60_000, -180, 1, 2))
         val (later, no) = stuck(first, second)
         assertTrue(second in later.ids())
         assertFalse(later.erase(second))
         assertFalse(later.erase(first))
-        assertFalse("the place where the bike was left stays with its trip", later.eraseAsked(second))
+        assertFalse(later.eraseAsked(second))
+        assertTrue("the place where the bike was left stays with its trip", later.parked.read() != null)
         assertTrue(later.erase(third))
         no.deleteRecursively()
         assertEquals("as they were", listOf(first, second), opened().ids().reversed())
