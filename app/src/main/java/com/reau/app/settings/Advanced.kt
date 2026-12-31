@@ -5,11 +5,11 @@ import com.reau.app.dash.DashTrial
 /**
  * The group "Avançado" of the settings (the owner's decision of 18/12/2026; it replaces the debug build's section "Experimental"): which of its keys a build shows and how they start.
  *
- * The Dev build (`debugBuild`) shows these four and, after them, the trials of the dash ([DashTrial] and the arrival with no time): they start OFF in every build, the Dev one
- * too, and a release has neither their rows nor any of them on ([REauSettings.sanitized]); the [DashTrial.standard] ones start ON and are in every build. The four are: the Google head unit identity, the kind of vehicle announced ("Moto" or "Carro", 25/12/2026),
- * "Retomar sozinho" and "Reação ao painel mudo". A release shows only two of them,
+ * The Dev build (`debugBuild`) shows these five and, after them, the trials of the dash ([DashTrial] and the arrival with no time): they start OFF in every build, the Dev one
+ * too, and a release has neither their rows nor any of them on ([REauSettings.sanitized]); the [DashTrial.standard] ones start ON and are in every build. The five are: the Google head unit identity, the kind of vehicle announced ("Moto" or "Carro", 25/12/2026),
+ * "Retomar sozinho", "Reação ao painel mudo" and "Insistir quando o painel não responde ao ligar" ([KEY_INSIST]). A release shows only two of them,
  * and the standard trials ([RELEASE_SHOWN]). The identity and "Retomar sozinho" start ON in the Dev build and OFF in a
- * release ([onByDefault]); "Reação ao painel mudo" starts OFF in both. The last two are hidden in a release and always off ([REauSettings.resumeAfterKillInUse], [REauSettings.quietReactionInUse]),
+ * release ([onByDefault]); "Reação ao painel mudo" starts OFF in both; the insisting starts ON and a release, with no row, always insists ([REauSettings.keyInsistInUse]). Resume and reaction are hidden in a release and always off ([REauSettings.resumeAfterKillInUse], [REauSettings.quietReactionInUse]),
  * whatever a file stored. Someone who already has a key stored keeps his choice: the default is only what a missing
  * key reads (the reaction's key is a new one since 30/12/2026, so everyone started off once).
  */
@@ -20,6 +20,8 @@ object Advanced {
     const val VEHICLE = "android_auto_vehicle"
     const val RESUME_AFTER_KILL = "resume_after_kill"
     const val QUIET_REACTION = "quiet_reaction"
+    /** "Insistir quando o painel não responde ao ligar" ([REauSettings.keyInsist]): the Dev build's, on as it comes; a release has no row and always does it. */
+    const val KEY_INSIST = "key_insist"
 
     /** The arrival with no time ([com.reau.app.dash.NoTimeTrial]): the row's tag and the name its choice is stored under. The other trials' are their [DashTrial.key]. */
     const val NO_TIME = "trial_no_time"
@@ -30,7 +32,7 @@ object Advanced {
     /** Every key of the group, as the Dev build shows them. */
     val ALL = listOf(
         GOOGLE_HEAD_UNIT, VEHICLE,
-        RESUME_AFTER_KILL, QUIET_REACTION,
+        RESUME_AFTER_KILL, QUIET_REACTION, KEY_INSIST,
     ) + TRIALS
 
     /** The keys a release shows; the others are the Dev build's. */

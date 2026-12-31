@@ -92,7 +92,7 @@ class DashSessionKeyOfferedAgainTest {
     }
 
     @Test
-    fun `a dash that only says nothing about the key is sent it once`() {
+    fun `a dash that only says nothing about the key is not sent it again before its own, longer wait`() {
         fake.ignoreSessionKeys = true
         connect()
         await("the key") { keys().isNotEmpty() }

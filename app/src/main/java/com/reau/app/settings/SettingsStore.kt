@@ -323,6 +323,7 @@ class SettingsStore(
             noDashStopMinutes = prefs.getInt(KEY_NO_DASH_STOP_MINUTES, defaults.noDashStopMinutes),
             resumeAfterKill = prefs.getBoolean(KEY_RESUME_AFTER_KILL, defaults.resumeAfterKill),
             quietReaction = prefs.getBoolean(KEY_QUIET_REACTION, defaults.quietReaction),
+            keyInsist = prefs.getBoolean(Advanced.KEY_INSIST, defaults.keyInsist),
             googleHeadUnit = prefs.getBoolean(KEY_GOOGLE_HEAD_UNIT, defaults.googleHeadUnit),
             aaVehicle = enumOr(prefs.getString(KEY_AA_VEHICLE, null), defaults.aaVehicle),
             tripperPod = prefs.getBoolean(KEY_TRIPPER_POD, defaults.tripperPod),
@@ -485,6 +486,7 @@ class SettingsStore(
             putInt(KEY_NO_DASH_STOP_MINUTES, s.noDashStopMinutes)
             putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
             putBoolean(KEY_QUIET_REACTION, s.quietReaction)
+            putBoolean(Advanced.KEY_INSIST, s.keyInsist)
             remove(OLD_KEY_QUIET_REACTION)
             DashTrial.entries.forEach { putBoolean(it.stored, it in s.dashTrials.on) }
             putString(Advanced.NO_TIME, s.noTimeTrial.key)

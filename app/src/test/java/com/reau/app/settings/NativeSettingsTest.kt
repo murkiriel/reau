@@ -71,7 +71,7 @@ class NativeSettingsTest {
         val tags = advancedRows(REauSettings(), {}, debugBuild = true).map { it.tag }
         val seven = listOf(
             "present_as_google_head_unit", "android_auto_vehicle",
-            "resume_after_kill", "quiet_reaction",
+            "resume_after_kill", "quiet_reaction", "key_insist",
         )
         assertEquals(seven + Advanced.TRIALS, tags)
         assertTrue("the new switch has a name of its own, not the old ones", tags.none { it in listOf("dhu_identity", "dhu_identity_on_0_5_0", "announce_motorcycle", "fast_nav_entry") })

@@ -25,7 +25,7 @@ sealed class AuthEvent {
  * The dash sends modulus (07 00) and exponent (07 03) — possibly in SEPARATE
  * packets — so state accumulates across calls. The session-key packet is
  * made exactly once per attempt; [reset] re-arms it after a rejection. A public key offered again after it went is
- * remembered ([takeKeyAskedAgain]): the dash may not have got it.
+ * remembered ([takeKeyAskedAgain]), and the packet is kept ([sentKeyPacket]): the dash may not have got it.
  */
 class DashAuth(private val ssid: String) {
     private var modulus: BigInteger? = null
@@ -94,6 +94,12 @@ class DashAuth(private val ssid: String) {
         offeredAgain = false
         return keyPacket
     }
+
+    /**
+     * The key packet that went in this attempt, for a dash that says nothing about it; null before it went and after a rejection ([reset]). The same bytes: the same
+     * ciphertext, not the same key encrypted again.
+     */
+    fun sentKeyPacket(): ByteArray? = keyPacket
 
     /** Re-arm after a 07 01 != 01 rejection so the dash can re-offer its pubkey. */
     fun reset() {

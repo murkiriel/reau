@@ -148,8 +148,9 @@ class DashSession(
     // The dash's own 10 s mark (09 06 55) seen while authenticating: when, counted from the first burst (-1 = not yet), and whether it
     // has made the burst go out again (once a session) and is waiting to be sent by the authentication loop.
     @Volatile private var burstStartMs = 0L
-    // When the session key last went, for the dash that offers its public key again instead of confirming ([sendKeyAgain]).
-    @Volatile private var keySentAtMs = 0L
+    // When the session key last went, for the dash that does not confirm it ([sendKeyAgain]). [KEY_NOT_SENT] until it has: the packet is kept before this is written
+    // (another thread), so the wait must not be counted from the time of a key before.
+    @Volatile private var keySentAtMs = KEY_NOT_SENT
     private var keyAgain = 0
     @Volatile private var clockNoticeAfterMs = -1L
     @Volatile private var resendOnNotice = false
@@ -1908,17 +1909,27 @@ class DashSession(
     }
 
     /**
-     * The dash offered its public key again and has not confirmed the key [KEY_ANSWER_WAIT_MS] after it went: it goes again, the same packet, at most [MAX_KEY_AGAIN] times a
-     * session (ride log: three offers a second after the key, left unanswered until the wait ran out). Only while authenticating; after the dash confirmed, an offer is ignored.
+     * The key went and the dash has not confirmed it: the same packet goes again, at most [MAX_KEY_AGAIN] times a session, for either of two reasons. The dash offered its
+     * public key again, [KEY_ANSWER_WAIT_MS] after the last send (ride log: three offers a second after the key, left unanswered until the wait ran out); or it said nothing
+     * for [KEY_SILENT_WAIT_MS] (ride log of 22/12/2026: about 30 s without a picture). Both count the wait from the last send, so one never follows the other at once.
+     * Only while authenticating; after the dash confirmed, an offer is ignored. A rejection is not silence: it drops the packet ([DashAuth.reset]). The resend for silence is
+     * behind [keyInsist]; off, only an offer sends the key again.
      */
     private fun sendKeyAgain(sock: DashSocket, now: Long) {
-        if (authConfirmed || keyAgain >= MAX_KEY_AGAIN || now - keySentAtMs < KEY_ANSWER_WAIT_MS) return
-        val packet = auth?.takeKeyAskedAgain() ?: return
+        val waited = now - keySentAtMs
+        val exchange = auth?.takeUnless { authConfirmed }
+        if (exchange == null || keyAgain >= MAX_KEY_AGAIN || waited < KEY_ANSWER_WAIT_MS) return
+        val offered = exchange.takeKeyAskedAgain()
+        val packet = offered ?: exchange.sentKeyPacket()?.takeIf { waited >= KEY_SILENT_WAIT_MS && keyInsist() } ?: return
         keyAgain++
         keySentAtMs = now
-        com.reau.app.data.RideDiagnostics.log("auth", "public key offered again with no confirmation: session key sent again ($keyAgain/$MAX_KEY_AGAIN)")
+        val why = if (offered != null) "public key offered again with no confirmation" else "no answer ${KEY_SILENT_WAIT_MS}ms after the session key"
+        com.reau.app.data.RideDiagnostics.log("auth", "$why: session key sent again ($keyAgain/$MAX_KEY_AGAIN)")
         sock.send(packet)
     }
+
+    /** Whether a dash that says nothing about the key is sent it again: always in a release; in the test build, the rider's switch in the group "Avançado". */
+    @Volatile var keyInsist: () -> Boolean = { true }
 
     /**
      * The state of a session's authentication, reset as it opens on [network]. The dash's 10 s mark belongs to the Wi-Fi link, not to the
@@ -1927,6 +1938,7 @@ class DashSession(
      */
     internal fun beginAuthState(network: Any?) {
         clockNoticeAfterMs = -1L
+        keySentAtMs = KEY_NOT_SENT
         firstHeartbeat = -1
         engine.reset()
         gearGuess.reset()
@@ -2175,9 +2187,11 @@ class DashSession(
                     AuthEvent.Confirmed -> { authConfirmed = true }
                     AuthEvent.Rejected -> {
                         authRetries++
+                        keySentAtMs = KEY_NOT_SENT
+                        // Before the log lines: a copy that falls due at this very moment must find no packet to send.
+                        auth?.reset()
                         Log.w(TAG, "Auth rejected — retry #$authRetries")
                         com.reau.app.data.RideDiagnostics.log("auth", "REJECTED — retry #$authRetries")
-                        auth?.reset()
                         if (authRetries <= 5) sock.send(DashCommands.authRequest())
                     }
                     else -> {}
@@ -3089,7 +3103,13 @@ class DashSession(
         private const val MICROS_PER_MILLI = 1_000L
         /** How long the key may stay unconfirmed before an offer of the public key made after it sends it again (a confirmation takes under half a second), and how many times. */
         internal const val KEY_ANSWER_WAIT_MS = 1_500L
+        /**
+         * How long a dash that says nothing about the key is waited for before the same packet goes again. In the ride logs the answer takes 74 ms in the median and under
+         * 1 s in 222 of 224; the slowest dashes take 2.5 to 5.5 s, and one of those gets a copy it did not need, then confirms as before.
+         */
+        internal const val KEY_SILENT_WAIT_MS = 3_000L
         internal const val MAX_KEY_AGAIN = 2
+        private const val KEY_NOT_SENT = Long.MAX_VALUE
         internal const val MAX_BURST_RESENDS = (AUTH_TIMEOUT / KEY_PATIENCE_MS).toInt() - 1
         private const val BURST_PAUSE   = 20L
         // Projection control keep-alive (a TLV, NOT the video). Now that the video cadence is

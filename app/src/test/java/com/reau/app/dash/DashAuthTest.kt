@@ -102,6 +102,19 @@ class DashAuthTest {
     }
 
     @Test
+    fun `the packet that went is kept for a silent dash, and a rejection drops it`() {
+        val (pub, _) = rsaKeyPair()
+        val auth = DashAuth("RE_TEST")
+        assertNull("nothing went yet", auth.sentKeyPacket())
+        auth.ingest(modulusTlv(pub))
+        val sent = (auth.ingest(exponentTlv(pub)) as AuthEvent.SendKey).packet
+        assertArrayEquals(sent, auth.sentKeyPacket())
+        auth.ingest(confirmTlv(false))
+        auth.reset()
+        assertNull("the key the dash refused is not kept to be sent again", auth.sentKeyPacket())
+    }
+
+    @Test
     fun `07 01 with byte 01 confirms, anything else rejects`() {
         val auth = DashAuth("RE_TEST")
         assertEquals(AuthEvent.Confirmed, auth.ingest(confirmTlv(true)))
