@@ -324,11 +324,13 @@ class DashWifiManager(
     fun worthWaiting(): Boolean = (heldAtFirst && !everConnected && networkCallback != null) || riderJustUnlocked()
 
     /**
-     * On Android 10 to 12: a request that may need the rider's tap is out for a dash that is in the list, with the phone in his hand. That dash is back, however long it
-     * was away, and the projection does not stop by itself under its window.
+     * On Android 10 to 12: a request that may need the rider's tap is out for a dash that is in the list, or is to be in a moment ([WindowHold.WORD]), with the phone in
+     * his hand. That dash is back, however long it was away, and the projection does not stop by itself under its window.
      */
-    fun tapPending(): Boolean = windowRules && callbackRegistered && !requestAnswered && !pin.outSilent && screenUsable() &&
-        scan.presence(pendingSsid, pendingPrefix, lostAtUs) == true
+    fun tapPending(): Boolean {
+        val out = callbackRegistered && !requestAnswered && !pin.outSilent
+        return windowRules && (out || heldFor == WindowHold.WORD) && screenUsable() && scan.presence(pendingSsid, pendingPrefix, lostAtUs) == true
+    }
 
     /** The pause between requests now: the short one, or the long one once the dash has been away for 3 minutes ([ReconnectPace]). */
     private fun currentPauseMs(nowMs: Long): Long = maxOf(absence.pauseMs(nowMs), holdOffMs, ladder.pauseMs(), QuietGrace.shared.remainingMs())
@@ -383,7 +385,7 @@ class DashWifiManager(
             noteTap()
             windowOver()
             // The request that is about to be let go leaves Android's word in the place of its window.
-            if (windowOpened()) gate.leftUp()
+            if (windowOpened()) gate.leftUp(seen = screenUsable())
         }
         val why = if (findAlreadyConnectedDashNetwork() == null) windowHold() else null
         if (why == null) {
@@ -411,9 +413,10 @@ class DashWifiManager(
 
     /**
      * Whether the hold in force is waited out by the manager: any at all where it goes on by itself ([asReconnection]), and of a first connection's the few seconds
-     * of the scan just asked for, and the rider's unlocking the phone with the dash there.
+     * of the scan just asked for or of Android's word, and the rider's unlocking the phone with the dash there.
      */
-    private fun waitsHere(): Boolean = asReconnection() || heldFor == WindowHold.SCANNING || heldFor == WindowHold.LOCKED
+    private fun waitsHere(): Boolean =
+        asReconnection() || heldFor == WindowHold.SCANNING || heldFor == WindowHold.WORD || heldFor == WindowHold.LOCKED
 
     /** The wait of [waitForTheDash] goes on: the phone is not on the dash's Wi-Fi already and there is still a hold to wait out here. */
     private fun stillHeld(): Boolean = findAlreadyConnectedDashNetwork() == null && isHeld(windowHold()) && waitsHere() && !lockedAtFirst()

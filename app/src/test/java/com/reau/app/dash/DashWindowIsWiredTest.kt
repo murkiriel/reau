@@ -54,7 +54,7 @@ class DashWindowIsWiredTest {
     fun `every request passes the hold, and a network the phone has joined is not held`() {
         wifi.between("private fun requestNetwork()", "private fun heldForTheWindow").has("!heldForQuietDash() && !heldForTheWindow()")
         wifi.between("private fun heldForTheWindow(): Boolean {", "private fun isHeld(").inOrder(
-            "if (callbackRegistered && !requestAnswered) {", "noteTap()", "windowOver()", "if (windowOpened()) gate.leftUp()",
+            "if (callbackRegistered && !requestAnswered) {", "noteTap()", "windowOver()", "if (windowOpened()) gate.leftUp(seen = screenUsable())",
             "val why = if (findAlreadyConnectedDashNetwork() == null) windowHold() else null",
             "heldFor = null",
             "release()",
@@ -62,7 +62,7 @@ class DashWindowIsWiredTest {
             "if (waitsHere()) waitForTheDash() else endNotAsked(why)",
         )
         wifi.has(
-            "private fun waitsHere(): Boolean = asReconnection() || heldFor == WindowHold.SCANNING || heldFor == WindowHold.LOCKED",
+            "asReconnection() || heldFor == WindowHold.SCANNING || heldFor == WindowHold.WORD || heldFor == WindowHold.LOCKED",
             "private fun stillHeld(): Boolean = findAlreadyConnectedDashNetwork() == null && isHeld(windowHold()) && waitsHere() && !lockedAtFirst()",
         )
     }

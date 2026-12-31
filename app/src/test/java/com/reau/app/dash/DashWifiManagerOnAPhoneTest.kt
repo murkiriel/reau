@@ -515,6 +515,54 @@ class DashWifiManagerOnAPhoneTest {
         assertTrue(phone.asks.single().out)
     }
 
+    // ── Android's word that REau gave up, in the place of the next window ──
+
+    /** A window that nobody answers, until REau lets go of its request: the dash has started again at another address. */
+    private fun TestPhone.losesItsWindow(behindTheLock: Boolean = false) = apply {
+        connect()
+        pass(20 * SECOND)
+        val ask = asked!!
+        dash = TestPhone.THERE
+        scan()
+        locked = behindTheLock
+        while (ask.out) pass(LOOK)
+    }
+
+    @Test
+    fun `the next window is not asked for before the rider has had the time to tap Android's word away`() {
+        for (sdk in listOf(29, 30, 32)) {
+            val phone = TestPhone(sdk, unapproved()).losesItsWindow()
+            phone.pass(8 * SECOND)
+            assertNull(phone.asked)
+            assertFalse("there is no window", phone.toldToTap)
+            assertTrue("but his tap is still what is missing", phone.manager.tapPending())
+            phone.pass(3 * SECOND)
+            assertEquals(TestPhone.THERE, phone.asked?.address)
+        }
+    }
+
+    @Test
+    fun `a window that went behind the lock delays no other`() {
+        val phone = TestPhone(memory = unapproved()).losesItsWindow(behindTheLock = true)
+        assertNull(phone.asked)
+        phone.unlocks()
+        assertNotNull(phone.asked)
+    }
+
+    @Test
+    fun `with REau back in front Android's word is gone, and the next window is asked for`() {
+        val phone = TestPhone(memory = unapproved()).losesItsWindow()
+        phone.reauInFront(true)
+        phone.pass(LOOK)
+        assertNotNull(phone.asked)
+    }
+
+    @Test
+    fun `Android's word is in the way of no address that was approved, on Android 10 too`() {
+        val approvedThere = TestMemory(joinedPoints = listOfNotNull(NetNotes.apFingerprint(TestPhone.THERE)))
+        for (sdk in listOf(29, 30)) assertEquals(TestPhone.THERE, TestPhone(sdk, approvedThere).losesItsWindow().asked?.address)
+    }
+
     // ── REau's own scans under the window ──
 
     @Test
