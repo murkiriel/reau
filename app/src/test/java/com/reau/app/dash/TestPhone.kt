@@ -289,6 +289,12 @@ internal class TestPhone(sdk: Int = 30, val memory: TestMemory = TestMemory(), v
 
     fun pass(ms: Long) = time.pass(ms)
 
+    /** The time passes until [due], or for five minutes: what never comes is for the test to find. */
+    fun passUntil(due: () -> Boolean) {
+        val late = time.nowMs + 5 * 60_000
+        while (!due() && time.nowMs < late) pass(1_000)
+    }
+
     fun connect() = manager.connect(DASH, "password")
 
     /** REau's screen is in front, or no longer. */
@@ -339,8 +345,8 @@ internal class TestPhone(sdk: Int = 30, val memory: TestMemory = TestMemory(), v
     }
 }
 
-/** The projection on [phone], with nothing but its dash: there is no Android Auto nor any picture. */
-internal class TestProjection(private val phone: TestPhone) : ProjectionController.Ports {
+/** The projection on [phone], with nothing but its dash: there is no Android Auto nor any picture. What it is told reaches it [lateMs] later, as it has a thread of its own. */
+internal class TestProjection(private val phone: TestPhone, private val lateMs: Long = 0L) : ProjectionController.Ports {
     private val controller = ProjectionController(this, clock = phone.time::nowMs)
     val phase get() = controller.state.phase
     val dash get() = controller.state.dash
@@ -349,11 +355,14 @@ internal class TestProjection(private val phone: TestPhone) : ProjectionControll
         DashSighting.listener = { tell(ProjectionEvent.DashSighted) }
         phone.manager.onNetworkAvailable = phone.link::bikeNetworkAvailable
         phone.link.onBikeNetwork { tell(ProjectionEvent.BikeNetworkAvailable) }
+        val radio: (Boolean) -> Unit = { tell(ProjectionEvent.WifiRadio(it)) }
+        WifiRadio.listener = radio
+        phone.link.onWifiRadio(radio)
         controller.submit(ProjectionEvent.Start)
     }
 
     private fun tell(event: ProjectionEvent) {
-        phone.time.after(0) { controller.submit(event) }
+        phone.time.after(lateMs) { controller.submit(event) }
     }
 
     /** The ignition is switched off: the session is lost with the dash's network. */

@@ -168,8 +168,9 @@ class DashWindowTest {
         gate.leftUp(seen = true)
         assertTrue(gate.unanswered())
         clock += 9_999
+        assertEquals(WindowHold.DASH_AWAY, gate.holds(false, tappable = true))
         gate.moved()
-        assertEquals("another address does not take it away", WindowHold.WORD, gate.holds(true, tappable = true))
+        assertEquals("neither the dash going nor another address takes it away", WindowHold.WORD, gate.holds(true, tappable = true))
         assertNull("one that needs no tap", gate.holds(true, tappable = true, approved = true))
         assertNull("the phone went to the pocket", gate.holds(true, tappable = false))
         clock += 1

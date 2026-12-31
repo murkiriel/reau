@@ -268,13 +268,38 @@ class DashWifiManagerOnAPhoneTest {
             phone.dash = null
             phone.scan()
             phone.pass(away)
-            while (phone.asked == null) phone.pass(SECOND)
+            phone.passUntil { phone.asked != null }
             val before = phone.asks.size
             phone.switchesWifi(on = false)
             phone.pass(2 * SECOND)
             phone.switchesWifi(on = true)
             phone.pass(0)
             assertEquals(before + 1, phone.asks.size)
+        }
+    }
+
+    @Test
+    fun `the projection and the manager both hear that the phone's Wi-Fi is on again, whichever first, and one request goes out`() {
+        // Within the manager's own pause it is the manager's, and the projection waits for it; with that pause over nobody but the projection asks.
+        val cases = listOf(2 * SECOND to RECONNECT_TIMEOUT, MINUTE to JoinRules.CONNECT_TIMEOUT)
+        for (sdk in listOf(30, 33)) for (lateMs in listOf(0L, 100L)) for ((offMs, givenMs) in cases) {
+            val phone = TestPhone(sdk)
+            val projection = TestProjection(phone, lateMs)
+            phone.pass(SECOND)
+            phone.connects()
+            phone.pass(10 * SECOND)
+            assertEquals(DashLink.READY, projection.dash)
+            projection.losesTheDash()
+            phone.pass(5 * MINUTE)
+            phone.passUntil { phone.asked != null }
+            phone.switchesWifi(on = false)
+            phone.pass(offMs)
+            val before = phone.asks.size
+            phone.switchesWifi(on = true)
+            phone.pass(9 * SECOND)
+            val case = "Android $sdk, off for $offMs ms, the projection told $lateMs ms late"
+            assertEquals(case, before + 1, phone.asks.size)
+            assertEquals(case, givenMs, phone.asked?.timeoutMs)
         }
     }
 
@@ -347,7 +372,7 @@ class DashWifiManagerOnAPhoneTest {
 
     /** The dash was lost and is in the list, and REau asks for it. */
     private fun TestPhone.askedForAtOnce() = apply {
-        while (asked == null) pass(SECOND)
+        passUntil { asked != null }
         scan()
     }
 
@@ -525,7 +550,7 @@ class DashWifiManagerOnAPhoneTest {
         dash = TestPhone.THERE
         scan()
         locked = behindTheLock
-        while (ask.out) pass(LOOK)
+        passUntil { !ask.out }
     }
 
     @Test
@@ -536,6 +561,22 @@ class DashWifiManagerOnAPhoneTest {
             assertNull(phone.asked)
             assertFalse("there is no window", phone.toldToTap)
             assertTrue("but his tap is still what is missing", phone.manager.tapPending())
+            phone.pass(3 * SECOND)
+            assertEquals(TestPhone.THERE, phone.asked?.address)
+        }
+    }
+
+    @Test
+    fun `Android's word is waited out as well for a dash that was switched off, and is back at another address within seconds`() {
+        for (sdk in listOf(30, 32)) {
+            val phone = TestPhone(sdk, unapproved()).apply { hadJoinedByItself() }
+            phone.passUntil { phone.asked != null }
+            phone.dash = null
+            phone.passUntil { phone.asked == null }
+            phone.dash = TestPhone.THERE
+            phone.scan()
+            phone.pass(8 * SECOND)
+            assertNull(phone.asked)
             phone.pass(3 * SECOND)
             assertEquals(TestPhone.THERE, phone.asked?.address)
         }

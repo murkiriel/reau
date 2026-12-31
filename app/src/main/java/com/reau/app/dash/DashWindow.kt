@@ -181,7 +181,8 @@ internal object DashWindow {
 /**
  * Whether a request that may open Android's window is made now on Android 10 to 12. No: while the scan says the dash is not there, and for up to a
  * minute after the window was closed, left unanswered or taken from before the rider, while the screen could show it again. The dash leaving the scan ends that wait, so that one
- * that comes back is asked for at once, at another address with no scan in between too ([moved]); so do a join and the rider switching off. It also says whether a window of an earlier request, or Android's word that
+ * that comes back is asked for at once, at another address with no scan in between too ([moved]); so do a join and the rider switching off. The ten seconds for Android's word go on
+ * with the dash away too: it is on the screen all the same. It also says whether a window of an earlier request, or Android's word that
  * REau gave up, is likely still there ([left]). The clock is given.
  */
 internal class WindowGate(val left: LeftWindow = LeftWindow(), private val nowMs: () -> Long) {
@@ -232,7 +233,8 @@ internal class WindowGate(val left: LeftWindow = LeftWindow(), private val nowMs
     @Synchronized
     fun holds(present: Boolean?, tappable: Boolean, approved: Boolean = false): WindowHold? {
         if (present == false) {
-            until = 0L
+            // Android's word does not go with the dash.
+            if (why != WindowHold.WORD) until = 0L
             if (awaySince == null) awaySince = nowMs()
             return WindowHold.DASH_AWAY
         }
