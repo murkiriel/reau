@@ -1195,7 +1195,6 @@
     <string name="trip_share_warning">The path can show where you live or work, and the stops along the way stay in it. Check before you send it</string>
     <string name="trip_hide">Hide the start and the end</string>
     <string name="trip_share_long_stop">There is a stop of 10 min or more in what you are sending, and anyone can see where it was. Check before you send it</string>
-    <string name="trip_hide_kept">%1$s of %2$s go: everything that passes near the start or the end stays out, in the middle too</string>
     <string name="trip_hide_none">Don’t hide</string>
     <string name="trip_hide_info">What is within this distance of the start or the end stays out of the picture, the video and the file, every time you pass there. REau hides more than that, sometimes over twice as much, so that the cut does not show the exact place. Where there are few houses, choose a longer distance; sending it again with a shorter one shows more of the way.</string>
     <string name="trip_hide_nothing">Nothing is left to share with this distance. Choose a shorter one</string>
@@ -1207,9 +1206,7 @@
     <string name="trip_hidden">The start and the end are hidden</string>
     <string name="trip_picture">Picture</string>
     <string name="trip_picture_said">Picture that will be shared: %1$s</string>
-    <string name="trip_picture_speeds">Show the speeds</string>
     <string name="trip_video">Video</string>
-    <string name="trip_video_sub">A short video of the path being ridden, with no sound, flat or in 3D as on the page of the trip</string>
     <string name="trip_video_making">Making the video: %1$d%%</string>
     <string name="trip_video_failed">This phone could not make the video. The picture and the GPX file still work</string>
     <string name="trip_video_full" translatable="false">Full HD</string>
@@ -1218,6 +1215,25 @@
     <string name="trip_video_smaller">This phone could not make it that large: the video is %1$s</string>
     <string name="trip_gpx">GPX file</string>
     <string name="trip_gpx_sub">The path with the time of each point, which also tells the speed. For maps and other apps</string>
+    <string name="trip_drawing_kind">Drawing</string>
+    <string name="trip_colors">Colors</string>
+    <string name="trip_picture_numbers">Numbers in the picture</string>
+    <string name="trip_video_numbers">Numbers in the video</string>
+    <string name="trip_numbers_in_picture">In the picture</string>
+    <string name="trip_numbers_in_video">In the video</string>
+    <string name="trip_numbers_other">Other numbers</string>
+    <string name="trip_numbers_full">Take one out to add another</string>
+    <string name="trip_numbers_least">At least one number stays</string>
+    <string name="trip_numbers_default">Back to default</string>
+    <string name="trip_number_up">Move %1$s up</string>
+    <string name="trip_number_down">Move %1$s down</string>
+    <string name="trip_number_remove">Take out %1$s</string>
+    <string name="trip_number_add">Add %1$s</string>
+    <string name="trip_speed_now">Speed now</string>
+    <string name="trip_clock">Time</string>
+    <string name="trip_altitude_now">Altitude now</string>
+    <string name="trip_video_said">Still of the video that will be shared: %1$s</string>
+    <string name="trip_hide_goes">%1$s of %2$s go. The stops along the way stay: check before you send it</string>
     <string name="trip_saved">Saved</string>
     <string name="trip_out_failed">That did not work. Check the phone’s free space and try again</string>
     <string name="trip_drawing">Drawing of the path: %1$s, %2$s</string>

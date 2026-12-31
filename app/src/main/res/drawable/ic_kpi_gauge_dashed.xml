@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn for REau. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M4.60,18.40A9,9 0 0,1 3.28,15.51M3.17,11.54A9,9 0 0,1 4.32,8.58M7.09,5.74A9,9 0 0,1 10.02,4.50M13.98,4.50A9,9 0 0,1 16.91,5.74M19.68,8.58A9,9 0 0,1 20.83,11.54M20.72,15.51A9,9 0 0,1 19.40,18.40"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M12,14V7.6"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2.3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M10.5,14a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0"
+        android:fillColor="#FF000000" />
+</vector>

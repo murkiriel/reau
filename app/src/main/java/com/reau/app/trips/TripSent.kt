@@ -9,9 +9,15 @@ import java.util.Locale
 /**
  * A trip as it goes out of REau: what is [seen] of it, what the rider calls it ([called]), and the clock of where it was at the first and at the last moment seen. Its note does not go, nor when the rest of it was.
  */
-internal class TripSent private constructor(private val id: Long, val called: String, val seen: TripSeen, val startOffsetMin: Int, val endOffsetMin: Int) {
+internal class TripSent private constructor(private val id: Long, val called: String, val seen: TripSeen, private val clocks: List<TripOffset>) {
+    val startOffsetMin: Int get() = clocks.first().minutes
+    val endOffsetMin: Int get() = clocks.last().minutes
+
     val startMs: Long get() = id + seen.first.tMs
     val endMs: Long get() = id + seen.last.tMs
+
+    /** How far ahead of UTC the clock was at the last moment seen up to [tMs]: it may change on the way, at a border or with the summer time. */
+    fun offsetAt(tMs: Int): Int = (clocks.lastOrNull { it.tMs <= tMs } ?: clocks.first()).minutes
 
     /** What it is called in a file: as the rider does, or else by the day and the hour of the first moment seen. */
     val name: String get() = called.ifEmpty { NAME.format(began) }
@@ -28,8 +34,15 @@ internal class TripSent private constructor(private val id: Long, val called: St
         /** What [hiding] leaves to be seen of [trip], whose file said [reading]; null when that is nothing. */
         fun of(trip: TripEntry, reading: TripReading, hiding: TripHiding): TripSent? {
             val seen = hiding.of(reading.points) ?: return null
-            fun offsetAt(point: TripPoint) = reading.offsetAt(point.tMs.toLong()) ?: trip.startOffsetMin
-            return TripSent(trip.id, trip.note.name, seen, offsetAt(seen.first), offsetAt(seen.last))
+            // The clock's changes as the points seen have it, so that nothing of when or where the hidden ones were goes with them.
+            val clocks = ArrayList<TripOffset>()
+            for (part in seen.parts) {
+                for (point in part) {
+                    val minutes = reading.offsetAt(point.tMs.toLong()) ?: trip.startOffsetMin
+                    if (clocks.lastOrNull()?.minutes != minutes) clocks += TripOffset(point.tMs, minutes)
+                }
+            }
+            return TripSent(trip.id, trip.note.name, seen, clocks)
         }
 
         /** "REau_2026-12-28.gpx", or from the first day to the last when [days] has more than one: no file is called by where it was, nor by its hour. */

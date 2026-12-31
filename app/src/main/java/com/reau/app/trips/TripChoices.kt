@@ -22,6 +22,28 @@ internal class TripChoices(private val dir: File) {
         get() = File(dir, FULL).isFile
         set(value) = keep(FULL, value)
 
+    /** Whether the picture and the video are light: they are dark until it is chosen, whatever the phone's theme. */
+    var light: Boolean
+        get() = File(dir, LIGHT).isFile
+        set(value) = keep(LIGHT, value)
+
+    /** The numbers that the picture has, in their order, by their tags; none when the rider never picked, or went back to what they are until then. What is read may be anything: who reads it sorts that out. */
+    var pictureNumbers: List<String>
+        get() = listed(PICTURE_NUMBERS)
+        set(value) = list(PICTURE_NUMBERS, value)
+
+    /** The same of the video, which are picked on their own. */
+    var videoNumbers: List<String>
+        get() = listed(VIDEO_NUMBERS)
+        set(value) = list(VIDEO_NUMBERS, value)
+
+    private fun listed(name: String): List<String> = runCatching { File(dir, name).readText().lines() }.getOrDefault(emptyList())
+
+    private fun list(name: String, tags: List<String>) {
+        val file = File(dir, name)
+        if (tags.isEmpty()) file.vanish() else runCatching { file.writeText(tags.joinToString("\n")) }
+    }
+
     /** A choice is a file that is there or not: with no room for it, or no folder, the next page opens as the first one did. */
     private fun keep(name: String, on: Boolean) {
         val file = File(dir, name)
@@ -38,5 +60,8 @@ internal class TripChoices(private val dir: File) {
         const val RETIRED_HOME = "home.pick"
         const val STILL = "still.view"
         const val FULL = "full.video"
+        const val LIGHT = "light.share"
+        const val PICTURE_NUMBERS = "picture.numbers"
+        const val VIDEO_NUMBERS = "video.numbers"
     }
 }

@@ -4,22 +4,29 @@ import com.reau.app.trips.TripFrame
 import com.reau.app.trips.TripLine
 import com.reau.app.trips.TripPlace
 import com.reau.app.trips.TripShape
-import java.text.BreakIterator
 import java.util.Locale
 
-/** The letters of a [TripCard]: how large they are, in its pixels, and in which colour (0xAARRGGBB). */
-internal enum class TripType(val size: Float, val color: Int) {
-    NAME(60f, TripCard.MARFIM),
-    DAY(34f, TripCard.OURO_SUAVE),
-    NUMBER(48f, TripCard.MARFIM),
-    LABEL(26f, TripCard.SOFT),
-    BRAND(44f, TripCard.MARFIM),
-    BRAND_END(44f, TripCard.OURO),
+/** The letters of a [TripCard]: how large they are, in its pixels, and what they are, which says their colour ([TripPaper]). The ones ending in ON are those of the tile that is filled. */
+internal enum class TripType(val size: Float, val role: TripRole) {
+    NAME(60f, TripRole.INK),
+    DAY(34f, TripRole.DAY),
+    NUMBER(46f, TripRole.INK),
+    UNIT(24f, TripRole.INK),
+    TILE(24f, TripRole.SOFT),
+    NUMBER_ON(46f, TripRole.ON_GOLD),
+    UNIT_ON(24f, TripRole.ON_GOLD),
+    TILE_ON(24f, TripRole.ON_GOLD),
+    LABEL(26f, TripRole.SOFT),
+    BRAND(44f, TripRole.INK),
+    BRAND_END(44f, TripRole.ACCENT),
 }
 
 /** The lines of a [TripCard]. */
 internal enum class TripStroke {
     PATH, GAP, SCALE,
+
+    /** Around the way and around the way ahead, where the colours have it ([TripBrush.outlined]): painted before what it goes around. */
+    EDGE, EDGE_AHEAD,
 
     /** In the video, the way that the bike has not come to yet, ridden or not seen; in three dimensions, the shadow of the path, and what holds the bike over the ground. */
     AHEAD, GAP_AHEAD, SHADOW, STEM,
@@ -30,17 +37,23 @@ internal data class TripSpot(val x: Float, val y: Float)
 
 /** What a [TripCard] is painted with: a canvas of Android in the app, and in the tests a list of what was asked for. */
 internal interface TripBrush {
+    /** The way has something around it: the light colours, where gold alone is not seen. */
+    val outlined: Boolean get() = true
+
     /** How wide [text] is. */
     fun width(text: String, type: TripType): Float
 
-    /** [text] from [x] on, standing on [y]. */
-    fun text(text: String, x: Float, y: Float, type: TripType)
-
-    /** The same with the letters at [by] of their size, under 1: a number too wide for its column. */
-    fun smaller(text: String, x: Float, y: Float, type: TripType, by: Float) = text(text, x, y, type)
+    /** [text] from [x] on, standing on [y], with the letters at [by] of their size: under 1 for what is too wide for its place. */
+    fun text(text: String, x: Float, y: Float, type: TripType, by: Float = 1f)
 
     /** The ground of the drawing, from the corner [from] to the corner [to]. */
     fun panel(from: TripSpot, to: TripSpot)
+
+    /** The ground of one number, from [from] to [to]; [filled] is the one that stands out. */
+    fun tile(from: TripSpot, to: TripSpot, filled: Boolean)
+
+    /** The icon of a number, a drawable, in its square [side] wide from [from] on. */
+    fun icon(icon: Int, from: TripSpot, side: Float, filled: Boolean)
 
     fun line(through: List<TripSpot>, stroke: TripStroke)
 
@@ -61,9 +74,16 @@ internal interface TripBrush {
  * One frame of the video: the bike at [here] [tMs] after the start of the trip, [known] or only last seen there. [done]: the ride is over, and the whole of it is shown. [gone] is how much of the video there was before it,
  * from 0 to 1.
  */
-internal class TripCardRide(
-    val tMs: Int, val here: TripPlace, val known: Boolean = true, val done: Boolean = false, val solid: TripFilmSolid? = null, val gone: Float = 0f,
-)
+internal class TripCardRide(val tMs: Int, val here: TripPlace, val known: Boolean = true, val done: Boolean = false, val gone: Float = 0f)
+
+/**
+ * How a [TripCard] is laid out beyond its words: the path in three dimensions when [solid] is there; a frame of a video when there is a [ride], and then as high as a standing screen; and where the texts broken into lines are
+ * [kept], which the frames of a video share.
+ */
+internal class TripCardLook(val solid: TripFilmSolid? = null, val ride: TripCardRide? = null, val kept: HashMap<String, TripLines> = HashMap())
+
+/** A text as it was broken into [lines], and how much smaller than its size it is written ([by], 1 or less). */
+internal class TripLines(val lines: List<String>, val by: Float = 1f)
 
 /** What is written on a [TripCard], in the language and the units of the screen. [figures] are numbers with their names under them; [hidden] says that the two ends are not there, and is null when they are. */
 internal class TripCardWords(
@@ -71,26 +91,34 @@ internal class TripCardWords(
     /** Which number each of the [figures] is, by [TripFigure.tag]: the video says each as it was on the way. */
     val tags: List<String> = emptyList(),
 ) {
-    /** All of it in one text, for who does not see the picture. */
-    val said: String get() = (listOf(name, day) + figures.map { (number, name) -> "$name $number" } + listOfNotNull(hidden)).joinToString()
+    /** All of it in one text, for who does not see the picture; a number that is only of a moment has no value here, and is not said. */
+    val said: String get() {
+        val numbers = figures.filter { it.first.isNotEmpty() }.map { (number, name) -> "$name $number" }
+        return (listOf(name, day) + numbers + listOfNotNull(hidden)).joinToString()
+    }
 
     /** The names of the marks of the drawing. */
     class Marks(val start: String, val end: String, val gap: String, val north: String)
 }
 
 /**
- * The picture of a trip that goes to other people: what it is called, when it was, its path with no map under it, its numbers, and REau's name. Always dark and always of the same size, whatever the phone's theme and
- * the size of its letters are. This says what goes where; a [TripBrush] paints it. With its ends hidden the path has no marks there: it is cut, and where it is cut is no start and no end.
+ * The picture of a trip that goes to other people: what it is called, when it was, its path with no map under it, its numbers each in a tile with its icon, and REau's name. Always of the same size, whatever the phone's theme
+ * and the size of its letters are. This says what goes where; a [TripBrush] paints it, in the colours that it has ([TripPaper]). With its ends hidden the path has no marks there: it is cut, and where it is cut is no start and
+ * no end.
  *
- * A frame of the video is the same card, [high] as the video asks, with the path as far as the [ride] has come.
+ * A frame of the video is the same card, as high as the video asks, with the path as far as its ride has come ([TripCardLook.ride]).
  */
 internal class TripCard(
     private val shape: TripShape, private val words: TripCardWords, private val numbers: TripNumbers, private val locale: Locale,
-    private val high: Float = HIGH, private val ride: TripCardRide? = null,
+    private val look: TripCardLook = TripCardLook(),
 ) {
+    private val ride = look.ride
+    private val high = if (ride == null) HIGH else TripFilmFrames.HIGH
+    private val text = TripBreaks(locale, look.kept)
+
     fun paint(brush: TripBrush) {
         val top = head(brush)
-        val bottom = figures(brush, foot(brush))
+        val bottom = TripTiles(brush, words, text).paint(foot(brush))
         brush.panel(TripSpot(MARGIN, top), TripSpot(WIDE - MARGIN, bottom))
         drawing(brush, top, bottom)
     }
@@ -98,12 +126,12 @@ internal class TripCard(
     /** Its name and its day; gives where they end. */
     private fun head(brush: TripBrush): Float {
         var y = MARGIN + TripType.NAME.size * RISE
-        for ((i, line) in lines(brush, words.name, TripType.NAME, INSIDE).withIndex()) {
+        for ((i, line) in text.lines(brush, words.name, TripType.NAME, INSIDE).withIndex()) {
             if (i > 0) y += TripType.NAME.size * LINE
             brush.text(line, MARGIN, y, TripType.NAME)
         }
         y += TripType.DAY.size * LINE + GAP / 2
-        brush.text(lines(brush, words.day, TripType.DAY, INSIDE, most = 1).first(), MARGIN, y, TripType.DAY)
+        brush.text(text.lines(brush, words.day, TripType.DAY, INSIDE, most = 1).first(), MARGIN, y, TripType.DAY)
         return y + GAP
     }
 
@@ -114,53 +142,17 @@ internal class TripCard(
         brush.text(BRAND, MARGIN, y, TripType.BRAND)
         brush.text(BRAND_END, end, y, TripType.BRAND_END)
         val room = WIDE - MARGIN - (end + brush.width(BRAND_END, TripType.BRAND_END) + GAP)
-        val said = words.hidden?.let { lines(brush, it, TripType.LABEL, room) }.orEmpty()
+        val said = words.hidden?.let { text.lines(brush, it, TripType.LABEL, room) }.orEmpty()
         for ((i, line) in said.withIndex()) {
             brush.text(line, WIDE - MARGIN - brush.width(line, TripType.LABEL), y - (said.lastIndex - i) * TripType.LABEL.size * LINE, TripType.LABEL)
         }
         return y - maxOf(TripType.BRAND.size, said.size * TripType.LABEL.size * LINE) - GAP
     }
 
-    /** The numbers, in rows that end at [bottom]; gives where the drawing over them ends. */
-    private fun figures(brush: TripBrush, bottom: Float): Float {
-        var y = bottom
-        for ((row, columns) in rows().asReversed()) {
-            val room = INSIDE / columns
-            val names = row.map { (_, name) -> lines(brush, name, TripType.LABEL, room - GAP / 2) }
-            val high = names.maxOf { it.size } * TripType.LABEL.size * LINE
-            for ((column, figure) in row.withIndex()) {
-                val x = MARGIN + column * room
-                number(brush, figure.first, x, y - high - GAP / 4, room - GAP / 2)
-                for ((i, line) in names[column].withIndex()) brush.text(line, x, y - high + (i + 1) * TripType.LABEL.size * LINE - GAP / 4, TripType.LABEL)
-            }
-            y -= high + TripType.NUMBER.size * LINE + GAP
-        }
-        return y + GAP / 4
-    }
-
-    /** A number is never cut: one wider than [wide] (a time of 10 h or more, in the longest words) has smaller letters. */
-    private fun number(brush: TripBrush, text: String, x: Float, y: Float, wide: Float) {
-        val by = wide / brush.width(text, TripType.NUMBER)
-        if (by < 1) brush.smaller(text, x, y, TripType.NUMBER, by) else brush.text(text, x, y, TripType.NUMBER)
-    }
-
-    /**
-     * The numbers in rows, each with how many columns it has. The picture's are three to a row. A video's leave none alone in one: four are two and two, and seven three and then four, since of these the last four are
-     * short (speeds and heights) and a row less is more room for the drawing.
-     */
-    private fun rows(): List<Pair<List<Pair<String, String>>, Int>> {
-        val all = words.figures
-        return when {
-            ride != null && all.size == COLUMNS + 1 -> all.chunked(2).map { it to 2 }
-            ride != null && all.size == COLUMNS * 2 + 1 -> listOf(all.take(COLUMNS) to COLUMNS, all.drop(COLUMNS) to COLUMNS + 1)
-            else -> all.chunked(COLUMNS).map { it to COLUMNS }
-        }
-    }
-
     /** The path, and under it its scale and what each mark is, between [top] and [bottom]. */
     private fun drawing(brush: TripBrush, top: Float, bottom: Float) {
         val legend = Legend(brush)
-        val solid = ride?.solid
+        val solid = look.solid
         var rows = 1
         fun room() = bottom - top - INSET * 2 - rows * ROW - GAP / 2
         fun framed() = TripFrame(shape, LEGEND, room()).takeIf { solid == null }
@@ -171,14 +163,14 @@ internal class TripCard(
             frame = framed()
         }
         val corner = TripSpot(MARGIN + INSET, top + INSET)
-        frame?.let { flatPath(brush, it, corner) } ?: solid?.paint(brush, corner, TripSpot(LEGEND, room()), checkNotNull(ride), marked = words.hidden == null)
+        frame?.let { flatPath(brush, it, corner) } ?: solid?.paint(brush, corner, TripSpot(LEGEND, room()), ride, marked = words.hidden == null)
         legend.paint(frame, bottom - INSET - rows * ROW)
     }
 
     private fun flatPath(brush: TripBrush, frame: TripFrame, corner: TripSpot) {
         fun spot(place: TripPlace) = TripSpot(corner.x + frame.x(place), corner.y + frame.y(place))
         val lines = shape.lines.sortedBy { it.known }
-        fun draw(line: TripLine, known: TripStroke, unknown: TripStroke) = brush.line(line.places.map(::spot), if (line.known) known else unknown)
+        fun draw(line: TripLine, known: TripStroke, unknown: TripStroke) = way(brush, line.places.map(::spot), if (line.known) known else unknown)
         val moving = ride?.takeUnless { it.done }
         if (moving == null) {
             for (line in lines) draw(line, TripStroke.PATH, TripStroke.GAP)
@@ -192,6 +184,17 @@ internal class TripCard(
         moving?.let { brush.bike(spot(it.here), it.known) }
     }
 
+    /** A line of the way, with what goes around it painted first where the colours have it. */
+    private fun way(brush: TripBrush, through: List<TripSpot>, stroke: TripStroke) {
+        val around = when (stroke) {
+            TripStroke.PATH -> TripStroke.EDGE
+            TripStroke.AHEAD -> TripStroke.EDGE_AHEAD
+            else -> null
+        }
+        if (brush.outlined) around?.let { brush.line(through, it) }
+        brush.line(through, stroke)
+    }
+
     /** The scale of the drawing and what each of its marks is, from left to right, in as many rows as they need. */
     private inner class Legend(private val brush: TripBrush) {
         /** A mark, so many pixels wide, that [draw] draws from its left end and its middle; and its [name] after it. */
@@ -203,7 +206,7 @@ internal class TripCard(
         /** What says how far and where north is: with no [frame] the drawing is in three dimensions, which has no scale, and whose north turns with it. */
         private fun ground(frame: TripFrame?): List<Item> {
             if (frame == null) {
-                val solid = checkNotNull(ride?.solid)
+                val solid = checkNotNull(look.solid)
                 val north = Item(words.marks.north, SAMPLE) { x, y -> northArrow(brush, TripSpot(x + SAMPLE / 2, y), solid.view) }
                 return listOfNotNull(solid.taller?.let { Item(it, 0f) { _, _ -> } }, north)
             }
@@ -251,55 +254,27 @@ internal class TripCard(
         }
     }
 
-    /** [text] in up to [most] lines of [wide] pixels, broken between words; what does not fit ends in "…". */
-    private fun lines(brush: TripBrush, text: String, type: TripType, wide: Float, most: Int = 2): List<String> {
-        val lines = ArrayList<String>()
-        var rest = text
-        while (lines.size < most - 1 && brush.width(rest, type) > wide) {
-            val at = breakOf(rest, BreakIterator.getLineInstance(locale)) { brush.width(it.trimEnd(), type) <= wide } ?: break
-            lines += rest.take(at).trimEnd()
-            rest = rest.drop(at)
-        }
-        if (brush.width(rest, type) > wide) {
-            val at = breakOf(rest, BreakIterator.getCharacterInstance(locale)) { brush.width("${it.trimEnd()}…", type) <= wide } ?: 0
-            rest = "${rest.take(at).trimEnd()}…"
-        }
-        return lines + rest
-    }
-
-    /** The last place where [text] may be broken with what is before it still fitting; null when there is none. */
-    private fun breakOf(text: String, breaks: BreakIterator, fits: (String) -> Boolean): Int? {
-        breaks.setText(text)
-        return generateSequence(breaks.first()) { breaks.next().takeIf { it != BreakIterator.DONE } }.drop(1).takeWhile { fits(text.take(it)) }.lastOrNull()
-    }
-
     companion object {
         const val WIDE = 1_080f
         const val HIGH = 1_350f
 
+        /** What is around the whole, and between the margins. */
+        const val MARGIN = 72f
+        const val INSIDE = WIDE - MARGIN * 2
+
         /** The radius of the marks of where a trip started and ended ([marks]). */
         const val DOT = 18f
 
-        /** The colours of REau's dark theme, which a picture has whatever the theme in force. */
-        const val MARFIM = 0xFFECE7DD.toInt()
-        const val OURO = 0xFFE1AD01.toInt()
-        const val OURO_SUAVE = 0xFFC5A059.toInt()
-        const val SOFT = 0xFFB9B2A3.toInt()
-        const val GROUND = 0xFF121212.toInt()
-        const val PANEL = 0xFF211D16.toInt()
-
-        private const val MARGIN = 72f
-        private const val INSIDE = WIDE - MARGIN * 2
 
         /** Around the path inside its panel, so that the marks at its ends are whole. */
         private const val INSET = 44f
         private const val LEGEND = INSIDE - INSET * 2
         private const val GAP = 40f
-        private const val COLUMNS = 3
+
 
         /** From the line that letters stand on to their top, and from one line to the next, as parts of their size. */
-        private const val RISE = 0.75f
-        private const val LINE = 1.25f
+        const val RISE = 0.75f
+        const val LINE = 1.25f
         private const val ROW = 46f
         private const val SAMPLE = 36f
         private const val TICK = 9f
