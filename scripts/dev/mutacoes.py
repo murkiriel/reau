@@ -25085,7 +25085,7 @@ MUTATIONS += [
     ("Imagem de fecho: o relógio perde a espera", _CRL, "tickSpanMs = left\n", "tickSpanMs = 0L\n", _CRT),
     ("Imagem de fecho: o relógio perde o desenho depois dela", _CRL, "tickSpanMs = nextTickAtMs - now", "tickSpanMs = pace.activeMs", _CRT),
     ("Imagem de fecho: a saída nova herda a imagem", _CRL, "        closing.frameOut(newPicture = false)\n", "", _CRT),
-    ("Imagem de fecho: a chave é lida de outra", MAIN + "stream/VideoTrials.kt", "closingPicture = DashTrials.on(DashTrial.CLOSING_PICTURE)", "closingPicture = DashTrials.on(DashTrial.PICTURE_SOONER)", _CRT),
+    ("Imagem de fecho: a chave é lida de outra", MAIN + "stream/VideoTrials.kt", "closingPicture = DashTrials.on(DashTrial.CLOSING_PICTURE)", "closingPicture = DashTrials.on(DashTrial.SECOND_KEYFRAME)", _CRT),
     ("Imagem de fecho: vale no wallpaper", MAIN + "stream/VideoLoop.kt", "trials.closingPicture && settings.androidAuto &&", "trials.closingPicture &&", _CRT),
     ("Imagem de fecho: o calor do início não conta", MAIN + "stream/VideoLoop.kt", "listOf(startStatus, now)", "listOf(now)", _CRT),
     ("Imagem de fecho: o calor de agora não conta", MAIN + "stream/VideoLoop.kt", "listOf(startStatus, now)", "listOf(startStatus)", _CRT),
