@@ -19,12 +19,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
@@ -38,14 +39,12 @@ import com.reau.app.trips.TripReading
 import com.reau.app.trips.TripShape
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripsBeside
-import com.reau.app.ui.components.ButtonRow
+import kotlinx.coroutines.launch
 import com.reau.app.ui.components.GroupLabel
 import com.reau.app.ui.components.MsIcon
-import com.reau.app.ui.components.NavRow
 import com.reau.app.ui.components.REauTopBar
 import com.reau.app.ui.components.SettingsGroup
 import com.reau.app.ui.components.StatusKind
-import com.reau.app.ui.components.ValueRow
 import com.reau.app.ui.components.textColor
 
 /** What the file of a trip said, for its page: the path, null when there are too few points for one, whether some of it could not be read, and what its replay needs, null when there is nothing to see again. */
@@ -64,6 +63,10 @@ internal data class TripUi(
     /** The recorder may still write to it ([TripStatus.mayChange]). */
     val held: Boolean = false,
     val beside: TripsBeside = TripsBeside(),
+    /** The trips that this one can be separated into ([com.reau.app.trips.TripEditor.pieces]); none when it was not made of others. */
+    val parts: List<TripEntry> = emptyList(),
+    /** Whether the page says what the ride log has of the trip, and marks it on the drawing: in the Dev build alone. */
+    val logShown: Boolean = com.reau.app.BuildConfig.DEBUG,
 )
 
 /** How the trip is being looked at: where its replay is, and the drawing. */
@@ -77,12 +80,12 @@ internal class TripActions(
     val onOpenLog: (LogFiles.Spot) -> Unit = {},
     val onNote: (TripNote) -> Unit = {},
     val onShare: () -> Unit = {},
-    /** The trip is cut or joined; the page has asked already. */
+    /** The trip is joined or separated; the page has asked already. */
     val onEdit: (TripEdit) -> Unit = {},
 )
 
 /**
- * The page of one trip, drawn from [ui] alone: its day, its name if it has one, its hours, its path with the replay and its numbers, side by side when there is room for the two, its note and its log. Where the page
+ * The page of one trip, drawn from [ui] alone: its day, its name and note, its hours, its path with the replay and its numbers, side by side when there is room for the two, its log and what can be done with it. Where the page
  * stands ([scroll]) and where the replay does ([player]) are kept by who opens another screen over it.
  */
 @Composable
@@ -93,8 +96,10 @@ internal fun TripPage(
     AppTheme {
         Column(Modifier.fillMaxSize()) {
             val seen = ui.path?.shape != null
+            val scope = rememberCoroutineScope()
+            val later = stringResource(R.string.trip_share_later)
             REauTopBar(tripDay(TripDays.dayOf(ui.trip.id, ui.trip.startOffsetMin), ui.today), actions.onBack, titleTag = "trip_title") {
-                if (seen && !ui.held) ShareButton(actions.onShare)
+                if (seen) ShareButton(ui.held, actions.onShare) { scope.launch { snackbar.showSnackbar(later) } }
             }
             val path = ui.path ?: return@Column
             val seeing = TripSeeing(player, viewer)
@@ -108,8 +113,9 @@ internal fun TripPage(
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     val hours = tripHours(ui.trip, ui.current)
+                    SettingsGroup(null, null, listOf { TripNamingRow(ui.trip.note, actions.onNote) })
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TripHead(ui.trip.note.name, hours)
+                        GroupLabel(null, hours, Modifier.testTag("trip_hours"))
                         if (beside) {
                             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                                 PathGroup(ui, path, hours, highest, seeing, Modifier.weight(1f))
@@ -120,12 +126,8 @@ internal fun TripPage(
                         }
                     }
                     if (!beside && ui.trip.readable) FiguresGroup(ui)
-                    SettingsGroup(null, null, buildList<@Composable () -> Unit> {
-                        add { TripNamingRow(ui.trip.note, actions.onNote) }
-                        if (seen) add { ShareRow(ui.held, actions.onShare) }
-                    })
-                    if (ui.trip.readable) TripLogGroup(ui.log, actions.onOpenLog)
-                    path.ride?.let { if (!path.damaged) TripEditGroup(ui, it, player, actions.onEdit) }
+                    if (ui.logShown && ui.trip.readable) TripLogGroup(ui.log, actions.onOpenLog)
+                    if (!path.damaged) TripEditGroup(ui, actions.onEdit)
                     SettingsGroup(null, null, listOf { TripEraseRow(TripErasing.ONE, onErase = actions.onErase) })
                 }
                 TripSnackbar(snackbar)
@@ -134,35 +136,17 @@ internal fun TripPage(
     }
 }
 
-/** Always in sight, at the top of the page. */
+/**
+ * Always in sight, at the top of the page. A trip that the recorder may still write to ([held]) has to be over first, or it would go in part, with where the rider is now at its end: the button is dim, and a tap says so
+ * ([onLater]).
+ */
 @Composable
-private fun ShareButton(onShare: () -> Unit) {
-    IconButton(onShare, Modifier.size(48.dp).testTag("trip_share_top")) {
-        MsIcon(R.drawable.ic_ms_share, 24.dp, LocalContentColor.current, description = stringResource(R.string.trip_share))
+private fun ShareButton(held: Boolean, onShare: () -> Unit, onLater: () -> Unit) {
+    val later = stringResource(R.string.trip_share_later)
+    val color = LocalContentColor.current
+    IconButton(if (held) onLater else onShare, Modifier.size(48.dp).semantics { if (held) stateDescription = later }.testTag("trip_share_top")) {
+        MsIcon(R.drawable.ic_ms_share, 24.dp, if (held) color.copy(alpha = DIM) else color, description = stringResource(R.string.trip_share))
     }
-}
-
-/** The same with what it does; one that the recorder may still write to ([held]) has to be over first, or it would go in part, with where the rider is now at its end. */
-@Composable
-private fun ShareRow(held: Boolean, onShare: () -> Unit) {
-    val title = stringResource(R.string.trip_share)
-    if (held) {
-        ButtonRow(title, stringResource(R.string.trip_share_later), "trip_share_later", null)
-    } else {
-        NavRow(title, onShare, "trip_share", stringResource(R.string.trip_share_sub))
-    }
-}
-
-/** What the rider calls the trip, if anything, over its hours. */
-@Composable
-private fun TripHead(name: String, hours: String) {
-    if (name.isNotEmpty()) {
-        Text(
-            name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() }.testTag("trip_page_name"),
-        )
-    }
-    GroupLabel(null, hours, Modifier.testTag("trip_hours"))
 }
 
 /** The path and its replay, or why there is none. */
@@ -175,7 +159,8 @@ private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, se
         if (shape != null) add {
             val distance = ui.numbers.distance(ui.trip.totals.meters.toLong())
             val said = stringResource(R.string.trip_drawing, distance, hours)
-            val points = remember(ui.log) { ui.log?.signs.orEmpty().mapNotNull { it.point } }
+            val log = ui.log.takeIf { ui.logShown }
+            val points = remember(log) { log?.signs.orEmpty().mapNotNull { it.point } }
             val signs = remember(shape, points) { points.map(shape::placeOf) }
             // Being recorded, its end is only where the bike is: no arrival is marked.
             val arrived = !ui.current
@@ -191,13 +176,8 @@ private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, se
 
 @Composable
 private fun FiguresGroup(ui: TripUi, modifier: Modifier = Modifier) {
-    val rows = tripFigures(ui.trip.totals, ui.numbers).map { figure ->
-        @Composable {
-            ValueRow(stringResource(figure.label), figure.text ?: tripTime((figure.ms ?: 0).toLong()), figure.tag, sub = figure.sub?.let { stringResource(it) })
-        }
-    }
     Column(modifier, Arrangement.spacedBy(8.dp)) {
-        SettingsGroup(null, null, rows, tag = "trip_numbers")
+        TripKpis(tripFigures(ui.trip.totals, ui.numbers))
         Text(
             stringResource(R.string.trip_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp).testTag("trip_note"),
@@ -222,4 +202,6 @@ private val TWO_COLUMNS = 600.dp
 
 /** The drawing takes no more than this part of the window's height, so that it is seen whole, nor more than this. */
 private const val DRAWING_PART = 0.6f
+/** How much of the share button's color is left while it cannot be used. */
+private const val DIM = 0.38f
 private val HIGHEST = 360.dp

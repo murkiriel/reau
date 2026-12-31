@@ -25,51 +25,46 @@ import com.reau.app.trips.TripDays
 import com.reau.app.trips.TripEdit
 import com.reau.app.trips.TripEditor
 import com.reau.app.trips.TripEntry
-import com.reau.app.ui.components.ButtonRow
 import com.reau.app.ui.components.NavRow
 import com.reau.app.ui.components.SettingsGroup
 import com.reau.app.ui.theme.REauSpace
 
 /**
- * The trip cut in two at the moment where its replay ([ride], [player]) stands, and made one with the one right before it or right after it; [onEdit] comes only from a question's own button. When any of it has to wait for
- * the trip that the recorder may still write to, be it this one or the one beside it, that is said.
+ * The trip made one with the one right before it or right after it, and one that was made of others separated again; [onEdit] comes only from a question's own button. When any of it has to wait for the trip that the
+ * recorder may still write to, be it this one or the one beside it, that is said.
  */
 @Composable
-internal fun TripEditGroup(ui: TripUi, ride: TripRide, player: TripPlayer, onEdit: (TripEdit) -> Unit) {
-    val canCut = remember(ride) { TripEditor.canCut(ride.points) }
+internal fun TripEditGroup(ui: TripUi, onEdit: (TripEdit) -> Unit) {
     val rows = buildList<@Composable () -> Unit> {
         val id = ui.trip.id
-        if (canCut && !ui.held) add { CutRow(ui, ride, player) { onEdit(TripEdit.Cut(id, it)) } }
+        val parts = ui.parts
+        if (parts.size > 1 && !ui.held) {
+            if (parts.size == 2) {
+                add { SplitRow(R.string.trip_split_all, "trip_split_all", parts, ui) { onEdit(TripEdit.Separate(id, fromStart = true)) } }
+            } else {
+                val rest = TripEdit.Separate(id, fromStart = true, stays = parts[1].id)
+                add { SplitRow(R.string.trip_split_first, "trip_split_first", parts.take(1), ui) { onEdit(rest) } }
+                add { SplitRow(R.string.trip_split_last, "trip_split_last", parts.takeLast(1), ui) { onEdit(TripEdit.Separate(id, fromStart = false)) } }
+            }
+        }
         ui.beside.before?.let { add { JoinRow(R.string.trip_join_before, "trip_join_before", it, ui) { onEdit(TripEdit.Join(it.id, id)) } } }
         ui.beside.after?.let { add { JoinRow(R.string.trip_join_after, "trip_join_after", it, ui) { onEdit(TripEdit.Join(id, it.id)) } } }
-        if (canCut && ui.held || ui.beside.waits) add { Said(R.string.trip_edit_later, "trip_edit_later") }
+        if (parts.size > 1 && ui.held || ui.beside.waits) add { Said(R.string.trip_edit_later, "trip_edit_later") }
     }
     if (rows.isNotEmpty()) SettingsGroup(null, null, rows, tag = "trip_edit")
 }
 
-/** Where the replay stands it is cut, if that leaves a trip on each side; if not, the row says what to do first. */
+/** Separates the trip: under its name, the day, the hours and the distance of each of the [shown] ones, those that come out of it. */
 @Composable
-private fun CutRow(ui: TripUi, ride: TripRide, player: TripPlayer, onCut: (Int) -> Unit) {
-    var asking by rememberSaveable { mutableStateOf<Int?>(null) }
-    val title = stringResource(R.string.trip_cut)
-    fun ask() {
-        player.pause()
-        asking = player.saidMs.takeIf { TripEditor.canCut(ride.points, it) }
+private fun SplitRow(@StringRes title: Int, tag: String, shown: List<TripEntry>, ui: TripUi, onSplit: () -> Unit) {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val said = shown.map { part ->
+        val day = tripDay(TripDays.dayOf(part.id, part.startOffsetMin), ui.today)
+        "$day · ${tripHours(part, current = false)} · ${ui.numbers.distance(part.totals.meters.toLong())}"
     }
-    if (TripEditor.canCut(ride.points, player.saidMs)) {
-        NavRow(title, ::ask, "trip_cut", stringResource(R.string.trip_cut_at, placeOf(ui, ride, player.saidMs)))
-    } else {
-        ButtonRow(title, stringResource(R.string.trip_cut_where), "trip_cut_where", null)
-    }
-    val at = asking ?: return
-    val text = "${placeOf(ui, ride, at)}\n\n${stringResource(R.string.trip_cut_text)}"
-    Asking(R.string.trip_cut_ask, text, R.string.trip_cut_do, { asking = null }) { onCut(at) }
+    NavRow(stringResource(title), { asking = true }, tag, said.joinToString("\n"))
+    if (asking) Asking(R.string.trip_split_ask, stringResource(R.string.trip_split_text), R.string.trip_split_do, { asking = false }, onSplit)
 }
-
-/** The hour and the distance of the trip [atMs] after its start: "16:32:10 · 12,3 km". */
-@Composable
-private fun placeOf(ui: TripUi, ride: TripRide, atMs: Int): String =
-    "${tripSecond(ui.trip.id + atMs, ride.offsetAt(atMs) ?: ui.trip.startOffsetMin)} · ${ui.numbers.distance(ride.replay.at(atMs).meters.toLong())}"
 
 /**
  * The [other] trip is told by its name, by its day when it is not the same, and by its hours. Joined, where one ended and the other started is no longer an end of a trip, which is what sharing hides
@@ -88,7 +83,7 @@ private fun JoinRow(@StringRes title: Int, tag: String, other: TripEntry, ui: Tr
     Asking(R.string.trip_join_ask, text, R.string.trip_join_do, { asking = false }, onJoin)
 }
 
-/** The question before a cut or a join. Whatever the answer, it goes. */
+/** The question before a join or a separation. Whatever the answer, it goes. */
 @Composable
 private fun Asking(@StringRes question: Int, text: String, @StringRes yes: Int, onClose: () -> Unit, onYes: () -> Unit) {
     TripAsking(question, text, onClose) {

@@ -39,6 +39,12 @@ internal class TripNotes(private val dir: File, private val isTrip: (Long) -> Bo
         return fileOf(id).vanish()
     }
 
+    /** The files may be others now ([TripJournal]): they are read again when next asked for. */
+    @Synchronized
+    fun forget() {
+        kept = null
+    }
+
     /** All of them, those of trips that are gone too; true when none is left. */
     @Synchronized
     fun eraseAll(): Boolean {
@@ -51,7 +57,7 @@ internal class TripNotes(private val dir: File, private val isTrip: (Long) -> Bo
     private fun fileOf(id: Long) = File(dir, "$id$EXTENSION")
 
     private fun files(): List<File> =
-        dir.listFiles { file -> file.name.endsWith(EXTENSION) || file.name.endsWith(NEW) && TripCuts.EXTENSION !in file.name }.orEmpty().toList()
+        dir.listFiles { file -> file.name.endsWith(EXTENSION) || file.name.endsWith(NEW) && OTHERS.none { it in file.name } }.orEmpty().toList()
 
     /** The first time, what an end of the app in the middle of something left behind goes: a note whose trip was erased, and a file that was not written whole. */
     private fun read(): HashMap<Long, TripNote> = kept ?: HashMap<Long, TripNote>().also { all ->
@@ -63,8 +69,11 @@ internal class TripNotes(private val dir: File, private val isTrip: (Long) -> Bo
         kept = all
     }
 
-    private companion object {
+    companion object {
         const val EXTENSION = ".note"
+
+        /** What is half written of these is not this class's to take away. */
+        private val OTHERS = listOf(TripCuts.EXTENSION, TripSeams.EXTENSION, TripJournal.NAME)
     }
 }
 

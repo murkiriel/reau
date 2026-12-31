@@ -1,119 +1,111 @@
 package com.reau.app.trips
 
-import java.io.ByteArrayOutputStream
-
 /** What the rider may have done to trips that are over, besides erasing them. */
 internal sealed interface TripEdit {
-    /** The trip [id] becomes two: what it had until [tMs] after its start, and what came after that. */
-    class Cut(val id: Long, val tMs: Int) : TripEdit
-
     /** The trips [first] and [second], the one after the other, become one, from the start of the first. */
     class Join(val first: Long, val second: Long) : TripEdit
+
+    /**
+     * The trip [id], which was made of others, gives them back: the two of them, or, of more, the first one ([fromStart]) or the last, and the rest stays one. [stays] is the trip that the page shows next.
+     */
+    class Separate(val id: Long, val fromStart: Boolean, val stays: Long = id) : TripEdit
 }
 
 /**
- * Cuts a trip in two, and makes two of them one. Each point keeps its time, its place and its speed, and the numbers are worked out from the points by the rules they are recorded with ([TripSum]): two trips made one are what
- * they would have been had the stop between them been a short one, and one that was cut is, joined again, the very same file. A new file is whole on the disk before anything is taken away, so REau ended in the middle
- * leaves, at the worst, some of the way in two trips. [held] is the one that the recorder may still write to ([TripStatus.held]): it is not touched. [erase] is another in the tests.
+ * Makes two trips one, and separates them again. Each point keeps its time, its place and its speed, and the numbers are worked out from the points by the rules they are recorded with ([TripSum]): two trips made one are what
+ * they would have been had the stop between them been a short one. What each one had is kept beside the one they become ([TripSeam]), so that separated they are the very same files. The files change all at once
+ * ([TripJournal]): REau ended in the middle, or a full disk, loses nothing and leaves no way twice. [held] is the one that the recorder may still write to ([TripStatus.held]): it is not touched.
  */
-internal class TripEditor(private val store: TripStore, private val held: Long?, private val erase: (Long) -> Boolean = store::erase) {
+internal class TripEditor(private val store: TripStore, private val held: Long?) {
     /** True when it was done; if not, the trips are as they were. Nothing else is done to them meanwhile. */
     fun edit(what: TripEdit): Boolean = synchronized(store) {
+        store.journal.finish()
         store.edits += 1
         when (what) {
-            is TripEdit.Cut -> cut(what.id, what.tMs)
             is TripEdit.Join -> join(what.first, what.second)
+            is TripEdit.Separate -> separate(what.id, what.fromStart)
         }
     }
 
-    private fun cut(id: Long, tMs: Int): Boolean {
-        val trip = whole(id) ?: return false
-        val at = secondAt(trip.points, tMs)
-        return at > 0 && cut(id, trip, at)
-    }
-
-    private fun cut(id: Long, trip: TripReading, at: Int): Boolean {
-        val sinceMs = trip.points[at].tMs
-        val first = content(TripPart(trip, trip.points.subList(0, at)))
-        val second = content(TripPart(trip, trip.points.subList(at, trip.points.size), laterMs = -sinceMs))
-        if (first == null || second == null || store.fileOf(id + sinceMs).exists()) return false
-        val called = store.notes.of(id)
-        // Where the whole trip started and ended stays hidden in what either part gives, also where one of the two is now on the way of a part.
-        val hidden = store.cuts.of(id) + TripHiding.endsOf(trip.points).map(TripCut::at)
-        val done = store.cuts.add(id + sinceMs, hidden, ahead = true) && store.cuts.add(id, hidden) && put(id + sinceMs, second) &&
-            (called == null || store.notes.write(id + sinceMs, called)) && put(id, first)
-        if (!done) store.erase(id + sinceMs)
-        return done
+    /** The trips that the trip [id] can be separated into, as they would come back, the oldest first; none when it was not made of others, or cannot be read whole. */
+    fun pieces(id: Long): List<TripEntry> = synchronized(store) {
+        val pieces = originals(id).pieces.takeIf { it.size > 1 }.orEmpty()
+        pieces.mapNotNull { piece -> readingOf(piece.id, piece.file)?.entry(store.offsetMin)?.copy(note = piece.note) }
     }
 
     private fun join(first: Long, second: Long): Boolean {
         val a = whole(first)
         val b = whole(second)
         val near = canJoin(store.entry(first), store.entry(second))
-        val joined = if (a == null || b == null || !near) null else content(TripPart(a, a.points), TripPart(b, b.points, laterMs = (second - first).toInt()))
-        if (joined == null) return false
-        val called = store.notes.of(first) ?: TripNote()
-        val was = store.fileOf(first).readBytes()
+        val joined = if (a == null || b == null || !near) null else tripContent(listOf(TripPart(a, a.points), TripPart(b, b.points, (second - first).toInt())))
+        val note = TripNote.both(store.notes.of(first), store.notes.of(second))
+        if (joined == null || !note.fits) return false
         // What was hidden of either stays hidden in the one they become, also where they meet.
-        val written = store.cuts.add(first, store.cuts.of(second)) && store.notes.write(first, TripNote.both(called, store.notes.of(second))) &&
-            put(first, joined)
-        if (written) erase(second)
-        // Its name may stay behind, and goes the next time REau opens; its way may not, or it would be in two trips.
-        val done = written && !store.fileOf(second).exists()
-        if (!done) {
-            put(first, was)
-            store.notes.write(first, called)
-        }
-        return done
+        val cuts = (store.cuts.of(first) + store.cuts.of(second)).distinct()
+        val seam = TripSeam(note, originals(first).pieces + originals(second).pieces)
+        return store.journal.apply(files(first, joined, note, cuts, seam) + files(second, null, TripNote(), emptyList(), null))
     }
+
+    private fun separate(id: Long, fromStart: Boolean): Boolean {
+        val change = if (id == held) null else separated(id, originals(id), fromStart)
+        return change != null && store.journal.apply(change)
+    }
+
+    /** What the files are to have once the trip [id] is separated; null when it cannot be. */
+    private fun separated(id: Long, originals: Originals, fromStart: Boolean): Map<String, ByteArray?>? {
+        if (originals.pieces.size < 2) return null
+        val pieces = originals.pieces
+        val cut = if (fromStart) 1 else pieces.size - 1
+        val groups = listOf(pieces.subList(0, cut), pieces.subList(cut, pieces.size))
+        val contents = groups.map { if (it.size == 1) it.single().file else joinedContent(it) }
+        // Another trip that began at that very moment, as one brought back from a copy, is not written over.
+        if (groups.map { it.first() }.any { it.id != id && isAnother(it) } || null in contents) return null
+        val hidden = store.cuts.of(id)
+        val change = LinkedHashMap<String, ByteArray?>()
+        for ((i, group) in groups.withIndex()) {
+            // What was written of the one they were stays as it was written, with the group of the first; any other is called as its own trips were.
+            val written = originals.written?.takeIf { i == 0 }
+            val note = written ?: group.map { it.note }.reduce { all, next -> TripNote.both(all, next) }
+            val seam = if (group.size == 1) null else TripSeam(note, group)
+            // Where in doubt, hidden stays hidden: in each of them.
+            change += files(group.first().id, contents[i], note, hidden, seam)
+        }
+        return change
+    }
+
+    private fun isAnother(piece: TripPiece): Boolean = store.fileOf(piece.id).let { it.exists() && !(it.isFile && it.readBytes().contentEquals(piece.file)) }
+
+    /** The [pieces] that a trip comes apart into, and what the rider has [written] of it since they were joined, when that is not what it was given then. */
+    private class Originals(val pieces: List<TripPiece>, val written: TripNote? = null)
+
+    /** The trips that the trip [id] is made of, or itself alone; none when it cannot be read whole. What the rider wrote of it since they were joined is not lost: it stays with the first. */
+    private fun originals(id: Long): Originals {
+        val file = store.fileOf(id)
+        val now = file.takeIf { it.isFile && store.read(id, keepPoints = false)?.damaged == false }?.readBytes() ?: return Originals(emptyList())
+        val note = store.notes.of(id) ?: TripNote()
+        val seam = store.seams.read(id)
+        val pieces = seam?.let { piecesOf(id, it.pieces, now) }
+        return when {
+            pieces == null -> Originals(listOf(TripPiece(id, now, note)))
+            note == seam.note -> Originals(pieces)
+            else -> Originals(listOf(TripPiece(id, pieces.first().file, note)) + pieces.drop(1), note)
+        }
+    }
+
+    /** What the files of the trip [id] are to have. */
+    private fun files(id: Long, content: ByteArray?, note: TripNote, cuts: List<TripCut>, seam: TripSeam?): Map<String, ByteArray?> = linkedMapOf(
+        store.fileOf(id).name to content,
+        "$id${TripNotes.EXTENSION}" to note.takeUnless { it.isEmpty }?.content()?.toByteArray(),
+        "$id${TripCuts.EXTENSION}" to cuts.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.line() }?.toByteArray(),
+        store.seams.fileOf(id).name to seam?.bytes(),
+    )
 
     /** The trip [id], if all that its file has was read, and nobody else writes to it. */
     private fun whole(id: Long): TripReading? = if (id == held) null else store.read(id)?.takeIf { !it.damaged && it.offsetAt(0) != null }
 
-    private fun put(id: Long, bytes: ByteArray): Boolean = store.fileOf(id).writeWhole { it.write(bytes) }
-
-    /** The file of a trip that has all of the [parts], one after the other, as the recorder would have written it; null when it is too short for a trip. */
-    private fun content(vararg parts: TripPart): ByteArray? {
-        val sum = TripSum()
-        val records = ByteArrayOutputStream()
-        fun put(record: TripRecord) = records.write(TripFormat.record(record), 0, TripFormat.RECORD_BYTES)
-        val start = parts.first().offsetMin(0)
-        var offset = start
-        put(TripOffset(0, start))
-        for (part in parts) for (i in part.points.indices) {
-            val point = part.later(i)
-            val now = part.offsetMin(i)
-            if (now != offset) put(TripOffset(point.tMs, now))
-            offset = now
-            sum.add(point)
-            put(point)
-        }
-        val totals = sum.totals
-        if (totals.meters < TripRules.LEAST_TRIP_M) return null
-        return TripFormat.header(TripHeader(start, offset, totals, covered = records.size())) + records.toByteArray()
-    }
-
     companion object {
         /** The longest time between two trips that can be made one. With a night between them they are two days of a journey, and go out together as they are ([TripExport]). */
         const val MOST_BETWEEN_MS = 12 * 3_600_000L
-
-        /** Whether the trip with these [points] can be cut [tMs] after its start: each of the two has to have enough of a way for a trip, as any two that were made one have where they were joined. */
-        fun canCut(points: List<TripPoint>, tMs: Int): Boolean {
-            val at = secondAt(points, tMs)
-            return at > 0 && enoughBy(points.subList(0, at)) != null && enoughBy(points.subList(at, points.size)) != null
-        }
-
-        /** Whether it can be cut anywhere at all: if what comes after the first place with enough before it is too short, so it is further on. */
-        fun canCut(points: List<TripPoint>): Boolean = enoughBy(points)?.let { canCut(points, it.tMs) } ?: false
-
-        /** Which of the [points] is the first of the second trip, cut [tMs] after the start; not over 0 when there would be none on one side. A stop goes with the way to it, since a trip begins with a movement. */
-        private fun secondAt(points: List<TripPoint>, tMs: Int): Int = points.indexOfFirst { it.tMs > tMs && it.kind != TripKind.STOP }
-
-        /** The first of the [points] by which there is enough of a way for a trip, null when there never is. */
-        private fun enoughBy(points: List<TripPoint>): TripPoint? {
-            val sum = TripSum()
-            return points.find { sum.add(it) && sum.totals.meters >= TripRules.LEAST_TRIP_M }
-        }
 
         /** Whether [second] can go on in the [first], which ended before it. */
         fun canJoin(first: TripEntry?, second: TripEntry?): Boolean = when {
@@ -133,11 +125,3 @@ internal class TripEditor(private val store: TripStore, private val held: Long?,
 
 /** The trips that one can be made one with, the one right [before] it and the one right [after] it, each null when it cannot. [waits]: it could be with one more, were the recorder done with the two. */
 internal class TripsBeside(val before: TripEntry? = null, val after: TripEntry? = null, val waits: Boolean = false)
-
-/** Some [points] in a row of a [trip], to be written [laterMs] later than its file has them. */
-private class TripPart(private val trip: TripReading, val points: List<TripPoint>, private val laterMs: Int = 0) {
-    fun later(i: Int): TripPoint = points[i].copy(tMs = points[i].tMs + laterMs)
-
-    /** How far ahead of UTC the phone's clock was at the point [i]. */
-    fun offsetMin(i: Int): Int = trip.offsetAt(points[i].tMs.toLong()) ?: 0
-}

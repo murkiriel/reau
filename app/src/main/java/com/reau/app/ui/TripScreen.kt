@@ -31,13 +31,13 @@ import kotlinx.coroutines.withContext
 
 /**
  * One trip, over the list it was opened from, and over it the part of the ride log that was tapped, or how it can go out ([TripShareScreen]). Its file is read off the main thread, and again only when its line in the list says something else: every ten
- * seconds for the one being recorded while the bike moves, never for the others. The log is read once each time the trip is opened, and again when it is over, or cut or joined. [trips] are all of them, the newest
+ * seconds for the one being recorded while the bike moves, never for the others. The log is read once each time the trip is opened, and again when it is over, or joined or separated; with [logShown] false, the public app's, it is not read at all. [trips] are all of them, the newest
  * first, [onOpen] opens another in its place.
  */
 @Composable
 internal fun TripScreen(
     trip: TripEntry, trips: List<TripEntry>, status: TripStatus, today: Long, numbers: TripNumbers, store: TripStore,
-    onErase: () -> Unit, onShareLogs: () -> Unit, onOpen: (Long) -> Unit, onBack: () -> Unit,
+    onErase: () -> Unit, onShareLogs: () -> Unit, onOpen: (Long) -> Unit, onBack: () -> Unit, logShown: Boolean = com.reau.app.BuildConfig.DEBUG,
 ) {
     val context = LocalContext.current
     val current = trip.id == status.current
@@ -47,7 +47,8 @@ internal fun TripScreen(
         viewer.opened(withContext(Dispatchers.IO) { store.choices.solid })
         value = withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) }
     }
-    val log by produceState<TripLog?>(null, trip.id, trip.endMs.takeIf { !current }) { value = TripWatch.logOf(context, trip) }
+    val log by produceState<TripLog?>(null, trip.id, trip.endMs.takeIf { !current }) { value = tripLogIfShown(logShown) { TripWatch.logOf(context, trip) } }
+    val parts by produceState(emptyList<TripEntry>(), trip) { value = withContext(Dispatchers.IO) { TripEditor(store, null).pieces(trip.id) } }
     val scroll = rememberScrollState()
     val player = rememberSaveable(trip.id, saver = TripPlayer.Saver) { TripPlayer() }
     val snackbar = remember { SnackbarHostState() }
@@ -65,7 +66,7 @@ internal fun TripScreen(
     } else {
         BackHandler(onBack = onBack)
         TripPage(
-            TripUi(trip, path, today, numbers, current, log, held, beside),
+            TripUi(trip, path, today, numbers, current, log, held, beside, parts, logShown),
             TripActions(
                 onBack, onErase, onOpenLog = { part = it }, onNote = { note -> changer.change(unnamed) { it.notes.write(trip.id, note) } },
                 onShare = { sharing = true }, onEdit = edit,
@@ -83,16 +84,16 @@ private fun rememberTripViewer(id: Long, store: TripStore): TripViewer {
     return rememberSaveable(id, saver = TripViewer.saver(keep)) { TripViewer(keep = keep) }
 }
 
-/** Cuts a trip or joins two; the one that has what was on the page stays open. */
+/** Joins two trips or separates one; the one that has what was on the page stays open. */
 @Composable
 private fun editor(changer: TripChanger, held: Long?, onOpen: (Long) -> Unit): (TripEdit) -> Unit {
-    val cut = stringResource(R.string.trip_cut_done)
+    val separated = stringResource(R.string.trip_split_done)
     val joined = stringResource(R.string.trip_join_done)
     val failed = stringResource(R.string.trip_out_failed)
     return { edit ->
         val step = { store: TripStore -> TripEditor(store, held).edit(edit) }
         when (edit) {
-            is TripEdit.Cut -> changer.change(failed, cut, step = step)
+            is TripEdit.Separate -> changer.change(failed, separated, then = { onOpen(edit.stays) }, step)
             is TripEdit.Join -> changer.change(failed, joined, then = { onOpen(edit.first) }, step)
         }
     }

@@ -13192,12 +13192,6 @@ MUTATIONS += [
      '                check(sheet.keep())\n', '', ['TripsScreenIsWiredTest']),
     ('leva060: o vídeo sai sem guardar o corte', MAIN + "ui/TripShareScreen.kt",
      '                check(of.keep())\n', '', ['TripsScreenIsWiredTest']),
-    ('leva060: o corte em dois esquece as pontas do inteiro', MAIN + "trips/TripEditor.kt",
-     'val hidden = store.cuts.of(id) + TripHiding.endsOf(trip.points).map(TripCut::at)', 'val hidden = store.cuts.of(id)', ['TripCutsTest', 'TripEditorTest']),
-    ('leva060: a segunda metade nasce sem o corte', MAIN + "trips/TripEditor.kt",
-     'store.cuts.add(id + sinceMs, hidden, ahead = true) && ', '', ['TripCutsTest', 'TripEditorTest']),
-    ('leva060: juntar esquece o corte do segundo', MAIN + "trips/TripEditor.kt",
-     'store.cuts.add(first, store.cuts.of(second)) && ', '', ['TripCutsTest', 'TripEditorTest']),
     ('leva060: a cópia não leva o corte', MAIN + "trips/TripCopy.kt",
      'if (hidden.isNotEmpty()) {', 'if (hidden.isEmpty()) {', ['TripCutsTest', 'TripCopyTest']),
     ('leva060: a cópia volta sem o corte', MAIN + "trips/TripCopy.kt",
@@ -13248,8 +13242,6 @@ MUTATIONS += [
      'listOf(fileOf(id), File(dir, "$id$EXTENSION.new"))', 'listOf(fileOf(id))', ["TripCutsTest"]),
     ("trajetos apagar área: sem nada para passar, o apagar não olha os outros", MAIN + "trips/TripStore.kt",
      'fun handOn() = cuts.letGo(hidden, ids() - id, { endsIn(fileOf(it)) }, way)', 'fun handOn() = true', ["TripCutsTest"]),
-    ("trajetos apagar área: o trajeto some antes de a área passar aos outros", MAIN + "trips/TripStore.kt",
-     'val handed = handOn()\n        if (!fileOf(id).vanish()) return false', 'if (!fileOf(id).vanish()) return false\n        val handed = handOn()', ["TripCutsTest"]),
     ("trajetos apagar área: o fim do trajeto não é olhado", MAIN + "trips/TripStore.kt",
      ', (records - 1 downTo 0).asSequence().mapNotNull(::point).firstOrNull())', ')', ["TripCutsTest"]),
 ]
@@ -22444,10 +22436,8 @@ MUTATIONS += [
     ("trajetos escala: a barra só tem potências de dez", _TRI + "TripNumbers.kt", "ROUND = listOf(1, 2, 5)", "ROUND = listOf(1)", _TRN),
     ("trajetos escala: a milha da barra tem um quilômetro", _TRI + "TripNumbers.kt", "val large = if (miles) METRES_PER_MILE else METRES_PER_KM", "val large = METRES_PER_KM", _TRN),
     ("trajetos escala: os pés da barra têm um metro", _TRI + "TripNumbers.kt", "miles -> 1 / FEET_PER_METRE to \" ft\"", "miles -> 1.0 to \" ft\"", _TRN),
-    ("trajetos detalhe: parada nenhuma ocupa uma linha", _TRI + "TripFigure.kt", "totals.standingMs.takeIf { it > 0 }?.let {", "totals.standingMs.let {", _TRE),
-    ("trajetos detalhe: o tempo sem GPS não é dito", _TRI + "TripFigure.kt", "totals.lostMs.takeIf { it > 0 }?.let {", "totals.lostMs.takeIf { it < 0 }?.let {", _TRE),
     ("trajetos detalhe: as duas médias são a mesma", _TRI + "TripFigure.kt", "totals.movingAverageCms?.let {", "totals.averageCms?.let {", _TRE),
-    ("trajetos detalhe: a média geral não explica o que deixou de fora", _TRI + "TripFigure.kt", ".takeIf { totals.lostMs > 0 }", ".takeIf { totals.lostMs < 0 }", _TRE),
+    ("trajetos detalhe: a média geral não explica o que deixou de fora", _TRI + "TripFigure.kt", "R.string.trip_average_sub.takeIf { totals.lostMs > 0 }", "R.string.trip_average_sub.takeIf { totals.lostMs < 0 }", _TRE),
     ("trajetos detalhe: a subida que ninguém mediu aparece como zero", _TRI + "TripFigure.kt", "totals.climbM?.let {", "(totals.climbM ?: 0).let {", _TRE),
     ("trajetos detalhe: a parte que se perdeu não é dita", _TRI + "TripPage.kt", "reading?.damaged ?: false", "false", _TRH),
     ("trajetos detalhe: o arquivo é lido na hora de desenhar", _TRI + "TripScreen.kt", "value = withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) }", "value = TripPath.of(store.read(trip.id))", _TRJ),
@@ -23696,7 +23686,6 @@ MUTATIONS += [
 # Trajetos: o nome e a observação, que são palavras do piloto: ficam ao lado do trajeto, somem com ele e não saem em texto nenhum.
 _TRO = ["TripNotesTest"]
 MUTATIONS += [
-    ("trajetos nome: apagar o trajeto deixa o nome no celular", _TR + "TripStore.kt", "listOf(notes.erase(id), cuts.erase(id))", "listOf(cuts.erase(id))", _TRO),
     ('trajetos nome: apagar tudo deixa o nome de um trajeto que já não existe', _TR + "TripStore.kt",
      '(ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll())', '(ids().map { fileOf(it).vanish() } + cuts.eraseAll())', _TRO),
     ("trajetos nome: o nome que ficou sem trajeto não é retirado", _TR + "TripNotes.kt", "if (id == null || !isTrip(id)) file.delete()", "if (id == null) file.delete()", _TRO),
@@ -23771,7 +23760,6 @@ MUTATIONS += [
     ("trajetos enviar: o botão da imagem vale antes de ela existir", _TRI + "TripSharePage.kt", "ready = ui.picture != null && !ui.nothing && !ui.busy", "ready = !ui.nothing && !ui.busy", _TRJ),
     ("trajetos enviar: o que está sendo gravado vai com o lugar de agora no fim", _TRI + "TripScreen.kt", "} else if (sharing && !held) {", "} else if (sharing) {", _TRJ),
     ("trajetos enviar: o que o gravador ainda pode continuar vai pela metade", _TR + "TripRecorder.kt", "id == current || id == held", "id == current", ["TripRecorderTest", "TripLookTest"]),
-    ("trajetos enviar: o botão do topo não espera o trajeto acabar", _TRI + "TripPage.kt", "if (seen && !ui.held) ShareButton", "if (seen) ShareButton", ["TripsScreenIsWiredTest"]),
     ("trajetos enviar: salvar por cima deixa o fim do arquivo de antes", _TRI + "TripOut.kt", "private const val ANEW = \"wt\"", "private const val ANEW = \"w\"", _TRJ),
     ("trajetos enviar: o outro app pode escrever no arquivo", _TRI + "TripOut.kt", ".addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)", ".addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)", _TRL),
     ('trajetos enviar: a versão publicada fica sem a pasta', "app/src/main/res/xml/file_paths.xml",
@@ -23809,37 +23797,19 @@ MUTATIONS += [
 _TRD = ["TripEditorTest"]
 _TED = _TR + "TripEditor.kt"
 MUTATIONS += [
-    ("trajetos cortar: o segundo começa por uma parada", _TED, "it.tMs > tMs && it.kind != TripKind.STOP", "it.tMs > tMs", _TRD),
-    ("trajetos cortar: o segundo guarda o tempo do primeiro", _TED, "laterMs = -sinceMs", "laterMs = 0", _TRD),
-    ("trajetos cortar: um lado curto demais some da lista", _TED, "        if (totals.meters < TripRules.LEAST_TRIP_M) return null\n", "", _TRD),
-    ("trajetos cortar: escreve por cima de outro trajeto", _TED, " || store.fileOf(id + sinceMs).exists()) return false", ") return false", _TRD),
-    ("trajetos cortar: a falha deixa o caminho em dois", _TED, "        if (!done) store.erase(id + sinceMs)\n", "", _TRD),
-    ("trajetos cortar: o segundo perde o nome", _TED, "(called == null || store.notes.write(id + sinceMs, called)) && ", "", _TRD),
     ("trajetos cortar: mexe no que o gravador ainda escreve", _TED, "if (id == held) null else store.read(id)", "store.read(id)", _TRD),
     ("trajetos cortar: um arquivo danificado é reescrito", _TED, "!it.damaged && it.offsetAt(0) != null", "it.offsetAt(0) != null", _TRD),
-    ("trajetos cortar: a página oferece onde não dá", _TED, " && enoughBy(points.subList(at, points.size)) != null", "", _TRD),
-    ("trajetos cortar: dois curtos que viraram um não se separam mais", _TED, "sum.totals.meters >= TripRules.LEAST_TRIP_M }", "sum.totals.meters >= TripRules.LEAST_TRIP_M + 3 * TripRules.STEP_M }", _TRD),
-    ("trajetos cortar: a linha aparece sem lugar nenhum que sirva", _TED, "enoughBy(points)?.let { canCut(points, it.tMs) } ?: false", "enoughBy(points) != null", _TRD),
-    ("trajetos cortar: o que ainda pode continuar tem a linha que corta", _TRI + "TripEditing.kt", "if (canCut && !ui.held) add", "if (canCut) add", _TRJ),
     ("trajetos cortar: a lista mostra o arquivo de antes", _TR + "TripStore.kt", "file.length() to file.lastModified()", "file.length() to 0L", _TRT + _TRD),
-    ("trajetos cortar: a hora do outro fuso se perde", _TED, "            if (now != offset) put(TripOffset(point.tMs, now))\n", "", _TRD),
-    ("trajetos juntar: a chegada fica com a hora do primeiro fuso", _TED, "TripHeader(start, offset, totals", "TripHeader(start, start, totals", _TRD),
     ("trajetos juntar: dois de dias diferentes viram um", _TED, "second.id - first.endMs in 0..MOST_BETWEEN_MS", "second.id - first.endMs >= 0", _TRD),
     ("trajetos juntar: um por cima do outro", _TED, "in 0..MOST_BETWEEN_MS", "in -MOST_BETWEEN_MS..MOST_BETWEEN_MS", _TRD),
     ("trajetos juntar: passa por cima do que não dá para ler", _TED, "!first.readable || !second.readable", "!first.readable", _TRD),
-    ("trajetos juntar: o segundo que não saiu fica duas vezes", _TED, "val done = written && !store.fileOf(second).exists()", "val done = written", _TRD),
-    ("trajetos juntar: o segundo some sem o primeiro ter crescido", _TED, "if (written) erase(second)", "erase(second)", _TRD),
-    ("trajetos juntar: a falha não devolve o primeiro", _TED, "            put(first, was)\n", "", _TRD),
     ("trajetos juntar: o nome igual aparece duas vezes", _TR + "TripNote.kt", ".filter { it.isNotEmpty() }.distinct().joinToString(by)", ".filter { it.isNotEmpty() }.joinToString(by)", _TRO + _TRD),
     ("trajetos juntar: a soma dos nomes é cortada", _TR + "TripNote.kt", "return of(all(\" + \") { it.name }, ", "return of(cut(all(\" + \") { it.name }, NAME_MOST), ", _TRO + _TRD),
     ("trajetos juntar: a soma das observações é cortada", _TR + "TripNote.kt", "all(\"\\n\") { it.text })\n", "cut(all(\"\\n\") { it.text }, TEXT_MOST))\n", _TRO + _TRD),
-    ('trajetos juntar: o que está escrito demais para um só se perde', _TED,
-     'val written = store.cuts.add(first, store.cuts.of(second)) && store.notes.write(first, TripNote.both(called, store.notes.of(second))) &&\n            put(first, joined)', 'store.notes.write(first, TripNote.both(called, store.notes.of(second)))\n        val written = store.cuts.add(first, store.cuts.of(second)) && put(first, joined)', _TRD),
     ("trajetos juntar: oferece o que está sendo gravado", _TED, "held != other.id && held != trip.id", "held != trip.id", _TRD),
     ("trajetos juntar: o que está sendo gravado oferece os outros", _TED, "held != other.id && held != trip.id", "held != other.id", _TRD),
     ("trajetos juntar: some sem dizer que é preciso esperar", _TED, "waits = listOfNotNull(before, after).any { !isFree(it) }", "waits = false", _TRD),
     ("trajetos juntar: manda esperar por quem nada impede", _TED, "any { !isFree(it) }", "any { held != null }", _TRD),
-    ("trajetos juntar: a página não diz que é preciso esperar", _TRI + "TripEditing.kt", "if (canCut && ui.held || ui.beside.waits) add", "if (canCut && ui.held) add", _TRJ),
     ("trajetos juntar: o que espera o painel na memória não conta", _TR + "TripBoundary.kt", "minOf(nowMs - TripRules.CREPT_MS, early.firstOrNull()?.fix?.atMs ?: nowMs)", "nowMs - TripRules.CREPT_MS", ["TripBoundaryTest"]),
     ("trajetos juntar: a fila que o gravador ainda vai contar não conta", _TR + "TripBoundary.kt", "minOf(nowMs - TripRules.CREPT_MS, ", "minOf(nowMs, ", ["TripBoundaryTest"]),
     ("trajetos juntar: o trajeto terminado nunca é liberado", _TR + "TripRecorder.kt", "writer.latest?.takeIf { writer.current != null || boundary.mayGoOn(now) }", "writer.latest", ["TripRecorderTest"]),
@@ -24156,6 +24126,63 @@ MUTATIONS += [
     ("Pacotinho: as recusas no começo não contam", _PCW, "        PictureCloser.shared.failedTry(sighting)\n", "", _PCT),
     ("Pacotinho: a vigia não é guardada no começo do processo", MAIN + "REauApp.kt", "        com.reau.app.dash.PictureCloser.shared.attach(getSharedPreferences(com.reau.app.dash.PictureCloser.FILE, MODE_PRIVATE))\n", "", _PCT),
     ("Pacotinho: a chave antiga fica no arquivo", MAIN + "settings/SettingsStore.kt", "            remove(OLD_KEY_PICTURE_SOONER_CHOICE)\n", "", ["DashTrialsSettingTest"]),
+]
+
+# ---- leva-060: the page of a trip: joining and separating, the tiles, the times that add up, the share button, the log in Dev alone
+_PG_M = MAIN + "trips/"
+_PG_U = MAIN + "ui/"
+_PG_E = ["TripEditorTest"]
+_PG_C = ["TripEditorTest", "TripCutsTest"]
+_PG_F = ["TripFigureTest"]
+_PG_W = ["TripsScreenIsWiredTest"]
+MUTATIONS += [
+    ("página juntar: o que era escondido do segundo se perde", _PG_M + "TripEditor.kt", "(store.cuts.of(first) + store.cuts.of(second)).distinct()", "store.cuts.of(first)", _PG_C),
+    ("página juntar: a emenda esquece o que o primeiro já era", _PG_M + "TripEditor.kt",
+     "originals(first).pieces + originals(second).pieces", "listOf(TripPiece(first, store.fileOf(first).readBytes(), store.notes.of(first) ?: TripNote())) + originals(second).pieces", _PG_E),
+    ("página juntar: o que está escrito demais para um só se perde", _PG_M + "TripEditor.kt", "joined == null || !note.fits", "joined == null", _PG_E),
+    ("página juntar: não deixa emenda", _PG_M + "TripEditor.kt", "files(first, joined, note, cuts, seam)", "files(first, joined, note, cuts, null)", _PG_E),
+    ("página separar: o segundo sai sem o que estava escondido", _PG_M + "TripEditor.kt", "files(group.first().id, contents[i], note, hidden, seam)", "files(group.first().id, contents[i], note, if (i == 0) hidden else emptyList(), seam)", _PG_C),
+    ("página separar: o resto perde a emenda", _PG_M + "TripEditor.kt", "if (group.size == 1) null else TripSeam(note, group)", "null", _PG_E),
+    ("página separar: o que foi escrito depois de juntar se perde", _PG_M + "TripEditor.kt", "note == seam.note -> Originals(pieces)", "true -> Originals(pieces)", _PG_E),
+    ("página separar: o resto do primeiro perde o que foi escrito", _PG_M + "TripEditor.kt", "val written = originals.written?.takeIf { i == 0 }", "val written: TripNote? = null", _PG_E),
+    ("página separar: outro trajeto do mesmo momento é escrito por cima", _PG_M + "TripEditor.kt", "it.id != id && isAnother(it)", "false", _PG_E),
+    ("página separar: o que o gravador ainda escreve é separado", _PG_M + "TripEditor.kt", "if (id == held) null else separated", "if (false) null else separated", _PG_E),
+    ("página separar: tirar o primeiro tira o último", _PG_M + "TripEditor.kt", "val cut = if (fromStart) 1 else pieces.size - 1", "val cut = pieces.size - 1", _PG_E),
+    ("página emenda: o que o gravador somou depois se perde", _PG_M + "TripSeam.kt", "if (more.size < TripFormat.RECORD_BYTES) return pieces", "return pieces", _PG_E),
+    ("página emenda: o somado fica com a hora do trajeto juntado", _PG_M + "TripSeam.kt", "extended(last, more, (last.id - id).toInt())", "extended(last, more, 0)", _PG_E),
+    ("página emenda: a de outro caminho é acreditada", _PG_M + "TripSeam.kt", "?.takeIf { it.copyOfRange(header, it.size).contentEquals(now.copyOfRange(header, it.size)) }", "", _PG_E),
+    ("página emenda: a de outro trajeto é acreditada", _PG_M + "TripSeam.kt", "pieces.first().id == id && ", "", _PG_E),
+    ("página emenda: apagar leva o trajeto antes de a área passar aos outros", _PG_M + "TripStore.kt",
+     "val handed = handOn()\n        // What it was made of goes first: it has its way.\n        val apart = seams.erase(id)\n        if (!fileOf(id).vanish()) return false",
+     "val apart = seams.erase(id)\n        if (!fileOf(id).vanish()) return false\n        val handed = handOn()", ["TripCutsTest"]),
+    ("página emenda: apagar o trajeto deixa o nome no celular", _PG_M + "TripStore.kt", "listOf(apart, notes.erase(id), cuts.erase(id))", "listOf(apart, cuts.erase(id))", ["TripNotesTest"]),
+    ("página emenda: apagar o trajeto deixa o caminho na emenda", _PG_M + "TripStore.kt", "val apart = seams.erase(id)", "val apart = true", _PG_E),
+    ("página emenda: apagar tudo deixa as emendas", _PG_M + "TripStore.kt", "journal.erase() && seams.eraseAll()", "journal.erase()", _PG_E),
+    ("página diário: o que ficou pela metade não é terminado", _PG_M + "TripStore.kt", "private val resumed by lazy { journal.finish() }", "private val resumed by lazy { }", _PG_E),
+    ("página diário: a falha não é desfeita", _PG_M + "TripJournal.kt", "            run(was)\n", "", _PG_E),
+    ("página diário: um trajeto que não sai passa por feito", _PG_M + "TripJournal.kt", "|| !it.endsWith(TRIP)", "|| true", _PG_E),
+    ("página diário: escreve fora da pasta", _PG_M + "TripJournal.kt", ".also { check(FILE.matches(it)) }", "", _PG_E),
+    ("página diário: apagar tudo deixa o que estava por fazer", _PG_M + "TripStore.kt", "journal.erase() && seams.eraseAll()", "seams.eraseAll()", _PG_E),
+    ("página cópia: vai sem a emenda", _PG_M + "TripCopy.kt", "                zip.putSeam(trip.id)\n", "", ["TripCopyTest"]),
+    ("página cópia: a emenda não volta", _PG_M + "TripCopy.kt", "            keepSeam(id)\n", "", ["TripCopyTest"]),
+    ("página cópia: a emenda passa por cima do trajeto que já estava", _PG_M + "TripCopy.kt", "bytes != null && id in added && ", "bytes != null && ", ["TripCopyTest"]),
+    ("página tempos: parado e sem GPS arredondados cada um por si", _PG_U + "TripFigure.kt", "return TripShownTimes(standing * MINUTE_MS, lost * MINUTE_MS)", "return TripShownTimes(totals.standingMs, totals.lostMs)", _PG_F),
+    ("página tempos: a sobra vai para o menor resto", _PG_U + "TripFigure.kt", "totals.standingMs % MINUTE_MS >= totals.lostMs % MINUTE_MS", "totals.standingMs % MINUTE_MS < totals.lostMs % MINUTE_MS", _PG_F),
+    ("página quadros: parada nenhuma ocupa um quadro", _PG_U + "TripFigure.kt", "takeIf { totals.standingMs > 0 }", "takeIf { true }", _PG_F),
+    ("página quadros: sem GPS aparece sempre", _PG_U + "TripFigure.kt", "takeIf { totals.lostMs > 0 }?.let { TripFigure", "takeIf { true }?.let { TripFigure", _PG_F),
+    ("página quadros: letra grande continua em duas colunas", _PG_U + "TripKpis.kt", "widthDp >= TWO_TILES_DP * fontScale", "widthDp >= TWO_TILES_DP", _PG_F),
+    ("página quadros: a unidade sai do tamanho do número", MAIN + "ui/components/KpiTile.kt", "[\\d.,\\u00A0\\u202F']*\\d", "[\\d]*\\d", _PG_F),
+    ("página compartilhar: o botão apagado compartilha", _PG_U + "TripPage.kt", "if (held) onLater else onShare", "onShare", _PG_W),
+    ("página registro: o app público lê o registro", _PG_U + "TripLogGroup.kt", "if (debugBuild) read() else null", "read()", ["TripLogShownTest"]),
+    ("página registro: o app público mostra o registro", _PG_U + "TripPage.kt", "if (ui.logShown && ui.trip.readable)", "if (ui.trip.readable)", _PG_W),
+    ("página registro: o app público marca o desenho", _PG_U + "TripPage.kt", "val log = ui.log.takeIf { ui.logShown }", "val log = ui.log", _PG_W),
+]
+
+MUTATIONS += [
+    ("página juntar: a página não diz que é preciso esperar", _PG_U + "TripEditing.kt", "if (parts.size > 1 && ui.held || ui.beside.waits) add", "if (parts.size > 1 && ui.held) add", _PG_W),
+    ("página separar: o que ainda pode continuar tem a linha que separa", _PG_U + "TripEditing.kt", "if (parts.size > 1 && !ui.held) {", "if (parts.size > 1) {", _PG_W),
+    ("página separar: a página fica no trajeto que saiu", _PG_U + "TripScreen.kt", "then = { onOpen(edit.stays) }", "then = { }", _PG_W),
+    ("página compartilhar: o botão apagado não apaga", _PG_U + "TripPage.kt", "color.copy(alpha = DIM) else color", "color else color", _PG_W),
 ]
 
 if __name__ == "__main__":

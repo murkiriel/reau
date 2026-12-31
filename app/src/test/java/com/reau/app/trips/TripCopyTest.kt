@@ -66,12 +66,38 @@ class TripCopyTest {
     }
 
     @Test
+    fun `a joined trip goes with what it was made of, and is separated there as it would be here`() {
+        val original = trips
+        val (_, middle, first) = store.ids()
+        assertTrue(TripEditor(store, null).edit(TripEdit.Join(first, middle)))
+        assertEquals(Triple(2, 0, false), bring(copy()))
+        assertEquals(trips, brought)
+        assertTrue(TripEditor(new, null).edit(TripEdit.Separate(first, fromStart = true)))
+        assertEquals("to the last byte, names and notes too", original, brought)
+    }
+
+    @Test
+    fun `what a copy says a trip was made of is kept only for a trip that it brings, and only when it is that`() {
+        val (_, middle, first) = store.ids()
+        assertTrue(TripEditor(store, null).edit(TripEdit.Join(first, middle)))
+        val seam = store.seams.fileOf(first).readBytes()
+        val joined = bytesOf(first)
+        assertEquals("no seam, and it says so", Triple(1, 0, true), bring(zip("$first.seam" to ByteArray(40) { 7 }, "$first.trip" to joined)))
+        assertFalse(new.seams.fileOf(first).exists())
+        assertEquals("one that was here keeps its own", Triple(0, 1, false), bring(zip("$first.seam" to seam, "$first.trip" to joined)))
+        assertFalse(new.seams.fileOf(first).exists())
+        assertTrue(new.erase(first))
+        assertEquals("and one of another trip is nobody's", Triple(1, 0, false), bring(zip("${first + 1}.seam" to seam, "$first.trip" to joined)))
+        assertEquals(listOf("$first.trip"), File(folder.root, "another phone/trips").list()!!.toList())
+    }
+
+    @Test
     fun `brought twice, it changes nothing, and what is here stays as it is`() {
         val copy = copy()
         bring(copy)
         val (last, middle, first) = new.ids()
         new.notes.write(first, TripNote("Outro nome"))
-        TripEditor(new, null).edit(TripEdit.Cut(middle, 40_000))
+        new.notes.write(middle, TripNote("Mudado aqui"))
         new.erase(last)
         val was = brought
         assertEquals("the one that was erased comes back, and no other is touched", Triple(1, 2, false), bring(copy))
@@ -226,7 +252,7 @@ class TripCopyTest {
     }
 
     @Test
-    fun `once a trip is cut or two are joined while the copy is made, no copy is made`() {
+    fun `once two trips are joined or one separated while the copy is made, no copy is made`() {
         val (last, middle, first) = store.ids()
         fun during(at: Int, what: TripEdit) {
             var entry = 0
@@ -237,9 +263,9 @@ class TripCopyTest {
         }
         // The second is in the copy already, and would be in it again with the first.
         during(2, TripEdit.Join(first, middle))
-        during(0, TripEdit.Cut(last, 40_000))
-        during(1, TripEdit.Cut(last, 20_000))
-        during(2, TripEdit.Cut(first, 40_000))
+        during(0, TripEdit.Separate(first, fromStart = true))
+        during(1, TripEdit.Join(middle, last))
+        during(1, TripEdit.Separate(middle, fromStart = true))
         assertEquals("the next one has them all", Triple(store.ids().size, 0, false), bring(copy()))
         assertEquals(trips, brought)
     }

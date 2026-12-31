@@ -17,7 +17,7 @@ class TripJoinWarningTest {
         Regex("""<string name="trip_join_home">(.*?)</string>""").find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
 
     @Test
-    fun `the question of the join has the warning under what it always said, and the cut's has none`() {
+    fun `the question of the join has the warning under what it always said, and the separation's has none`() {
         val join = source.substringAfter("private fun JoinRow(").substringBefore("\n}\n")
         assertTrue(join, "val text = \"\${stringResource(R.string.trip_join_text, tripTime(betweenMs))}\\n\\n\${stringResource(R.string.trip_join_home)}\"" in join)
         assertTrue(join, "Asking(R.string.trip_join_ask, text, R.string.trip_join_do, { asking = false }, onJoin)" in join)

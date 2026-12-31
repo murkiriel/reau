@@ -14,6 +14,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -163,11 +164,14 @@ private fun MomentBar(ride: TripRide, moment: Moment, player: TripPlayer, side: 
                 customActions = steps.map { (words, ms) -> CustomAccessibilityAction(words) { player.step(ride.replay, ms); true } }
             },
             onValueChangeFinished = player::release,
+            // The part not played yet is Material's lilac unless said: the theme has no color of its own for it.
+            colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = TO_COME)),
         )
     }
 }
 
 private const val NOT_KNOWN = "–"
 private const val BAR_STEPS = 1_000f
+private const val TO_COME = 0.24f
 private val BUTTON = 48.dp
 private val GAP = 8.dp

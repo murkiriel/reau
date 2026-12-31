@@ -169,7 +169,7 @@ internal object TripWatch {
 
     /** The trips kept on this phone. One for the whole app, also when two threads ask at once: it remembers what it has read, and whoever changes the trips holds it. The first time it is asked for, what was left of those handed to other apps ([TripPost]) is taken away. */
     @Synchronized
-    fun store(context: Context): TripStore = kept ?: TripStore(File(context.noBackupFilesDir, FOLDER), AndroidTripPhone::offsetOf).also {
+    fun store(context: Context): TripStore = kept ?: TripStore(File(context.noBackupFilesDir, FOLDER), offsetMin = AndroidTripPhone::offsetOf).also {
         kept = it
         TripPost.tidyLater(context, afterMs = 0)
     }

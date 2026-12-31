@@ -17,7 +17,7 @@ internal class TripsBack(val added: Int, val had: Int, val lacking: Boolean)
  */
 internal class TripCopy(private val store: TripStore, private val goOn: () -> Unit = {}) {
     /**
-     * Writes all the trips to [out], and is done with it; how many they are. It may take minutes, and once the rider cuts or joins any of them it fails: a part would be in it twice, or not at all.
+     * Writes all the trips to [out], and is done with it; how many they are. It may take minutes, and once the rider joins or separates any of them it fails: a part would be in it twice, or not at all.
      */
     fun write(out: OutputStream): Int {
         val (edits, trips) = synchronized(store) { store.edits to store.entries() }
@@ -34,12 +34,20 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                     zip.putNextEntry(ZipEntry("${trip.id}${TripCuts.EXTENSION}"))
                     zip.write(hidden.joinToString("\n") { it.line() }.toByteArray())
                 }
+                zip.putSeam(trip.id)
                 zip.putNextEntry(ZipEntry("${trip.id}$TRIP"))
                 store.fileOf(trip.id).inputStream().use { it.copyTo(zip) }
             }
         }
         check(store.edits == edits)
         return trips.size
+    }
+
+    /** What the trip [id] was made of, when it was, so that it can still be separated where the copy goes. */
+    private fun ZipOutputStream.putSeam(id: Long) {
+        val seam = store.seams.fileOf(id).takeIf { it.isFile } ?: return
+        putNextEntry(ZipEntry("$id${TripSeams.EXTENSION}"))
+        seam.inputStream().use { it.copyTo(this) }
     }
 
     /**
@@ -64,6 +72,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                     id == null -> Unit
                     name == "$id$NOTE" -> got.take(id, TripNote.read(zip.all(TripNote.BYTES_KEPT).decodeToString()))
                     name == "$id${TripCuts.EXTENSION}" -> got.hide(id, TripCut.read(zip.all(TripNote.BYTES_KEPT).decodeToString()))
+                    name == "$id${TripSeams.EXTENSION}" -> got.seam(id, zip.all(MOST_SEAM))
                     name == "$id$TRIP" -> got.take(id) { zip.all(MOST_TRIP) }
                 }
             }
@@ -103,6 +112,21 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         /** What was hidden of the trips that have not come yet. */
         private val hidden = HashMap<Long, List<TripCut>>()
 
+        /** What the trip that comes next was made of. Only one waits, so it takes no more room however many the copy has. */
+        private var seam: Pair<Long, ByteArray>? = null
+
+        fun seam(id: Long, bytes: ByteArray) {
+            seam = id to bytes
+        }
+
+        /** Only for a trip that the copy brought: one that was here is this phone's own. */
+        private fun keepSeam(id: Long) = synchronized(store) {
+            val bytes = seam?.takeIf { it.first == id }?.second
+            seam = null
+            // One that was erased as soon as it came is given nothing.
+            if (bytes != null && id in added && store.fileOf(id).isFile) lacking = !store.seams.write(id, bytes) || lacking
+        }
+
         /** Only for a trip that the copy brings: what is hidden of one that was here is this phone's own. */
         fun hide(id: Long, cuts: List<TripCut>) {
             if (id in added) {
@@ -133,6 +157,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                 in here -> had++
                 else -> put(id, bytes(), note, cuts)
             }
+            keepSeam(id)
         }
 
         /** Holding the store for this one trip alone, and not while the copy is read: an erasing never has to wait for long. */
@@ -185,6 +210,9 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
 
         /** The longest trip there may be ([TripRules.LONGEST_MS]) is of twelve megabytes. */
         private const val MOST_TRIP = 16 * 1024 * 1024
+
+        /** What a trip was made of is as long as it, and a little more. */
+        private const val MOST_SEAM = MOST_TRIP + 1024 * 1024
 
         /** What a note takes in memory besides its characters, in characters. */
         private const val EACH = 100

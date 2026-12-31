@@ -15,7 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** A trip cut in two and two made one, with the real files: no point is lost, moved or made up, and whatever goes wrong leaves the trips as they were. */
+/** Two trips made one and separated again, with the real files: no point is lost, moved or made up, what was two comes back to the last byte, and whatever goes wrong leaves the trips as they were. */
 class TripEditorTest {
     @get:Rule val folder = TemporaryFolder()
     private lateinit var files: TripFiles
@@ -27,15 +27,16 @@ class TripEditorTest {
         files = TripFiles(File(folder.root, "trips"))
     }
 
-    private fun cut(id: Long, tMs: Int, held: Long? = null) = TripEditor(store, held).edit(TripEdit.Cut(id, tMs))
-
     private fun join(first: Long, second: Long, held: Long? = null) = TripEditor(store, held).edit(TripEdit.Join(first, second))
 
-    /** What REau reads when it has just been opened, the oldest first. */
-    private fun trips() = TripStore(files.dir) { files.clock.offset }.entries().reversed()
+    private fun separate(id: Long, fromStart: Boolean = true, held: Long? = null) = TripEditor(store, held).edit(TripEdit.Separate(id, fromStart))
 
-    /** Every file there is, by its name, with all that it has. */
-    /** The trips and their notes; what is kept of the hiding ([TripCutsTest]) is not of them. */
+    /** What REau reads when it has just been opened, the oldest first. */
+    private fun opened() = TripStore(files.dir) { files.clock.offset }
+
+    private fun trips() = opened().entries().reversed()
+
+    /** The trips, their notes and what they were made of, by name, with all that each file has; what is kept of the hiding ([TripCutsTest]) is not of them. */
     private fun all(): Map<String, List<Byte>> = files.dir.listFiles().orEmpty().filter { it.isFile && !it.name.endsWith(".cut") }.associate { it.name to it.readBytes().toList() }
 
     /** The points of the trip [id] by the time of day, and all that each says. */
@@ -64,125 +65,12 @@ class TripEditorTest {
 
     private fun assertClose(expected: Int, actual: Int, off: Int = 2) = assertTrue("$actual and not $expected", actual in expected - off..expected + off)
 
-    @Test
-    fun `a trip is cut in two, each point where and when it was`() {
-        val id = ride(120)
-        val before = seen(id)
-        assertTrue(cut(id, 60_000))
-        val (first, second) = trips()
-        assertEquals("the second begins at the first reading after the cut", listOf(id, id + 61_000), listOf(first.id, second.id))
-        assertEquals(before, seen(first.id) + seen(second.id))
-        assertEquals(0, store.read(second.id)!!.points.first().tMs)
-        assertEquals(60_000 to 58_000, first.totals.totalMs to second.totals.totalMs)
-        assertClose(60 * 15, first.totals.meters)
-        assertClose(58 * 15, second.totals.meters)
-        assertEquals("the hour it was", FakeClock.NOON + 1_000 + 61_000, second.id)
-        for (trip in listOf(first, second)) {
-            assertTrue("with its numbers at the top of its file", store.isSettled(trip.id))
-            assertEquals("which are those of its points", trip, store.read(trip.id)!!.entry { 0 })
-            assertFalse(store.read(trip.id)!!.damaged)
-        }
-    }
-
-    @Test
-    fun `joined again it is the very same file, wherever it was cut`() {
-        val random = Seeded.random(7)
-        var cuts = 0
-        for (seed in 1L..12L) {
-            val made = MadeUpRide(seed).ride(120, 14.0).stand(40).ride(60, 12.0).ride(30, 15.0, heard = false).ride(100, 9.0).ride(4, 9.0, offM = 900.0).stand(700).ride(90, 20.0)
-            val trip = ListBook.of(made.fixes).trips.maxBy { it.points.size }
-            val id = keep(FakeClock.NOON + seed, trip.points)
-            val was = all()
-            assertTrue(TripEditor.canCut(trip.points))
-            repeat(40) {
-                val at = random.nextInt(trip.points.last().tMs + 4_000) - 2_000
-                val done = cut(id, at)
-                assertEquals("the page offers it where it can be done, and only there", done, TripEditor.canCut(trip.points, at))
-                if (done) {
-                    cuts++
-                    val (first, second) = trips()
-                    assertEquals(trip.points.map { (id + it.tMs) to it.copy(tMs = 0) }, seen(first.id) + seen(second.id))
-                    assertTrue(minOf(first.totals.meters, second.totals.meters) >= TripRules.LEAST_TRIP_M)
-                    assertTrue("it is offered back", TripEditor.beside(first, trips().reversed(), held = null).after == second)
-                    assertTrue(join(first.id, second.id))
-                }
-                assertEquals("seed $seed, cut at $at", was, all())
-            }
-            store.eraseAll()
-        }
-        assertTrue("$cuts of 480", cuts > 200)
-    }
-
-    @Test
-    fun `a file that the recorder wrote over a change of the clocks comes back the same too`() {
-        files.turnOn().ride(60)
-        files.clock.offset = -120
-        files.ride(60).turnOff()
-        val id = store.ids().single()
-        store.notes.write(id, note)
-        val was = all()
-        for (at in listOf(30_000, 58_999, 59_000, 60_000, 90_000)) {
-            assertTrue(cut(id, at))
-            val (first, second) = trips()
-            assertEquals("each with the hours of where it was", if (at < 60_000) -180 to -180 else -180 to -120, first.startOffsetMin to first.endOffsetMin)
-            assertEquals("$at", if (at < 59_000) -180 to -120 else -120 to -120, second.startOffsetMin to second.endOffsetMin)
-            assertEquals("both have the name", listOf(note, note), listOf(first.note, second.note))
-            assertTrue(join(first.id, second.id))
-            assertEquals("$at", was, all())
-        }
-    }
-
-    @Test
-    fun `a stop goes with the way to it, and its time with neither`() {
-        val points = way(60, stops = true) + way(60, north = 900).map { it.copy(tMs = it.tMs + 660_000) }
-        val id = keep(1_000_000, points)
-        for (at in listOf(59_000, 59_999, 60_000, 400_000, 659_999)) {
-            assertTrue(cut(id, at))
-            val (first, second) = trips()
-            assertEquals("$at", TripKind.STOP, store.read(first.id)!!.points.last().kind)
-            assertEquals("it begins when the bike leaves", id + 660_000 to TripKind.MOVE, second.id to store.read(second.id)!!.points.first().kind)
-            assertEquals(60_000 to 60_000, first.totals.totalMs to second.totals.totalMs)
-            assertEquals(0 to 0, first.totals.standingMs to second.totals.standingMs)
-            assertTrue(join(first.id, second.id))
-            assertEquals(600_000, trips().single().totals.standingMs)
-        }
-    }
-
-    @Test
-    fun `a trip is not cut where one of the two would be too short for one`() {
-        val id = ride(60)
-        val was = all()
-        for (at in listOf(-1_000, 0, 5_000, 9_000, 50_000, 58_000, 59_000, 60_000, Int.MAX_VALUE)) assertFalse("$at", cut(id, at))
-        assertEquals("and nothing was touched", was, all())
-        assertTrue(cut(id, 30_000))
-    }
-
-    @Test
-    fun `what the page offers to cut leaves a trip on each side`() {
-        val offered = (-1_000..101_000 step 1_000).filter { TripEditor.canCut(way(100), it) }
-        assertEquals("150 m on each side", (10_000..89_000 step 1_000).toList(), offered)
-        assertEquals("and the way from one reading to the next is in neither", listOf(false, true), listOf(20, 21).map { TripEditor.canCut(way(it)) })
-        val tunnel = way(9) + way(9, north = 4_000).map { it.copy(tMs = it.tMs + 100_000) }
-        assertClose(4_135, TripSum().apply { tunnel.forEach(::add) }.totals.meters)
-        assertFalse("however long, with too little of it before or after a tunnel", TripEditor.canCut(tunnel))
-        for (few in listOf(emptyList(), way(0), way(1))) assertFalse(TripEditor.canCut(few) || TripEditor.canCut(few, 0))
-    }
-
-    @Test
-    fun `the two shortest trips there are, made one, are offered to be cut apart where they were joined`() {
-        for ((what, stops, north) in listOf(Triple("a stop", true, 150), Triple("REau off as it moved", false, 150), Triple("elsewhere", true, 9_000), Triple("elsewhere, off", false, 9_000))) {
-            val first = keep(1_000_000, way(10, stops = stops))
-            val second = keep(4_000_000, way(10, north = north, stops = stops))
-            assertEquals(what, listOf(150, 150), trips().map { it.totals.meters })
-            val was = all()
-            assertTrue(what, join(first, second))
-            val points = store.read(first)!!.points
-            for (at in listOf(10_000, 1_500_000, 2_999_999)) assertTrue("$what, $at", TripEditor.canCut(points, at))
-            assertTrue("$what, and the page has the row that cuts", TripEditor.canCut(points))
-            assertTrue(what, cut(first, 1_500_000))
-            assertEquals(what, was, all())
-            store.eraseAll()
-        }
+    /** Three rides an hour apart, the second with a note alone and the third with none. */
+    private fun three(): List<Long> {
+        val ids = List(3) { ride(60 + it).also { files.clock.pass(3_600_000) } }
+        store.notes.write(ids[0], note)
+        store.notes.write(ids[1], TripNote("", "só a observação"))
+        return ids
     }
 
     @Test
@@ -201,8 +89,158 @@ class TripEditorTest {
         assertEquals(points, seen(first))
         assertEquals(TripNote("Ida + Volta", "sol\nchuva"), one.note)
         assertTrue(store.isSettled(first))
-        assertEquals("nothing of the second is left", setOf("$first.trip", "$first.note"), all().keys)
+        assertEquals("nothing of the second is left but in the seam", setOf("$first.trip", "$first.note", "$first.seam"), all().keys)
         assertEquals("the offset is said once", 64L + (1 + 120) * 20, store.fileOf(first).length())
+    }
+
+    @Test
+    fun `separated they are the very same files, with their names, notes, days and hours`() {
+        val random = Seeded.random(7)
+        for (seed in 1L..8L) {
+            val made = MadeUpRide(seed).ride(120, 14.0).stand(40).ride(60, 12.0).ride(30, 15.0, heard = false).ride(100, 9.0).ride(4, 9.0, offM = 900.0).stand(700).ride(90, 20.0)
+            val trip = ListBook.of(made.fixes).trips.maxBy { it.points.size }
+            val first = keep(FakeClock.NOON, trip.points)
+            val second = keep(first + trip.points.last().tMs + 1_000 + random.nextInt(3_600_000), way(20 + random.nextInt(40), north = 900), offsetMin = -120)
+            if (seed % 2 == 0L) store.notes.write(first, TripNote("Ida $seed", "um\ndois"))
+            if (seed % 3 == 0L) store.notes.write(second, TripNote("", "volta"))
+            val was = all()
+            val entries = trips()
+            assertTrue(join(first, second))
+            assertEquals("the page is told what comes back", entries, TripEditor(store, null).pieces(first))
+            assertTrue(separate(first))
+            assertEquals("seed $seed", was, all())
+            assertEquals(entries, trips())
+            store.eraseAll()
+        }
+    }
+
+    @Test
+    fun `a file that was still being written, or whose last record was cut short, comes back as it was`() {
+        val first = keep(1_000_000, way(60))
+        store.fileOf(first).writeBytes(TripFormat.header(TripHeader(-180)) + store.fileOf(first).readBytes().drop(64).toByteArray() + ByteArray(7))
+        val second = keep(1_100_000, way(60, north = 900))
+        val was = all()
+        assertTrue(join(first, second))
+        assertTrue(separate(first))
+        assertEquals(was, all())
+    }
+
+    @Test
+    fun `of three joined in any order, the first or the last one comes out, and the rest stays one that separates again`() {
+        for (firstTwo in listOf(true, false)) {
+            val ids = three()
+            val (a, b, c) = ids
+            val was = all()
+            val joinedAb = run {
+                assertTrue(join(a, b))
+                all().filterKeys { it.startsWith("$a") || it.startsWith("$c") }.also { assertTrue(separate(a)) }
+            }
+            assertEquals(was, all())
+            assertTrue(if (firstTwo) join(a, b) && join(a, c) else join(b, c) && join(a, b))
+            assertEquals(ids, TripEditor(store, null).pieces(a).map { it.id })
+            val whole = all()
+            assertTrue(separate(a, fromStart = false))
+            assertEquals("$firstTwo: the last as it was, and the first two one", joinedAb, all())
+            assertTrue(separate(a))
+            assertEquals(was, all())
+            assertTrue(join(a, b) && join(a, c))
+            assertEquals(whole, all())
+            assertTrue(separate(a, fromStart = true))
+            assertEquals("the first as it was", was.filterKeys { it.startsWith("$a") }, all().filterKeys { it.startsWith("$a") })
+            assertEquals(listOf(b, c), TripEditor(store, null).pieces(b).map { it.id })
+            assertTrue(separate(b))
+            assertEquals(was, all())
+            store.eraseAll()
+        }
+    }
+
+    @Test
+    fun `what was written of the joined one stays with the first, and the others get back their own`() {
+        for (fromStart in listOf(true, false)) {
+            val (a, b, c) = three()
+            assertTrue(join(a, b) && join(a, c))
+            val written = TripNote("A serra toda", "escrito depois")
+            assertTrue(store.notes.write(a, written))
+            assertTrue(separate(a, fromStart))
+            assertEquals("$fromStart", written, trips().first().note)
+            val rest = if (fromStart) b else a
+            assertTrue(separate(rest))
+            assertEquals("$fromStart", listOf(written, TripNote("", "só a observação"), TripNote()), trips().map { it.note })
+            store.eraseAll()
+        }
+    }
+
+    @Test
+    fun `what was written after a join is not lost when more is joined to it`() {
+        val (a, b, c) = three()
+        assertTrue(join(a, b))
+        val written = TripNote("Escrito entre as duas")
+        assertTrue(store.notes.write(a, written) && join(a, c))
+        assertEquals(written, trips().single().note)
+        assertTrue(separate(a, fromStart = false) && separate(a))
+        assertEquals(listOf(written, TripNote("", "só a observação"), TripNote()), trips().map { it.note })
+    }
+
+    @Test
+    fun `what the recorder added after the join goes to the last one`() {
+        val first = ride(60)
+        files.clock.pass(3_600_000)
+        val second = ride(60)
+        val was = all()
+        assertTrue(join(first, second))
+        files.clock.pass(300_000)
+        files.clock.offset = -120
+        ride(60)
+        val before = seen(first)
+        assertEquals("it went on in the joined one", 180, before.size)
+        assertTrue(separate(first))
+        assertEquals(was.getValue("$first.trip"), all().getValue("$first.trip"))
+        assertEquals(before, seen(first) + seen(second))
+        val last = trips().last()
+        assertEquals(-180 to -120, last.startOffsetMin to last.endOffsetMin)
+        assertTrue(store.isSettled(second))
+        assertEquals(last.totals, store.read(second)!!.sum.totals)
+    }
+
+    @Test
+    fun `a trip that was not joined here, or whose seam is not of it, has nothing to separate`() {
+        val first = keep(1_000_000, way(60))
+        val second = keep(1_100_000, way(60, north = 900))
+        assertEquals(emptyList<TripEntry>(), TripEditor(store, null).pieces(first))
+        assertFalse(separate(first))
+        assertTrue(join(first, second))
+        val seam = store.seams.fileOf(first).readBytes()
+        for (bytes in listOf(ByteArray(0), seam.copyOf(seam.size - 1), seam.copyOf().also { it[0] = 9 })) {
+            store.seams.fileOf(first).writeBytes(bytes)
+            assertEquals(emptyList<TripEntry>(), TripEditor(store, null).pieces(first))
+            assertFalse(separate(first))
+        }
+        val joined = store.fileOf(first).readBytes()
+        // Longer than what the two make, so that its length alone does not tell.
+        keep(first, way(200, north = 40))
+        store.seams.fileOf(first).writeBytes(seam)
+        assertEquals("another way under the same name", emptyList<TripEntry>(), TripEditor(store, null).pieces(first))
+        assertFalse(separate(first))
+        // The very records that the seam makes, under the name of another trip.
+        store.fileOf(second).writeBytes(joined)
+        store.seams.fileOf(second).writeBytes(seam)
+        assertEquals("nor the seam of another trip", emptyList<TripEntry>(), TripEditor(store, null).pieces(second))
+        assertFalse(separate(second))
+    }
+
+    @Test
+    fun `another trip that began at that very moment is not written over`() {
+        val first = keep(1_000_000, way(60))
+        val second = keep(1_100_000, way(60, north = 900))
+        val brought = store.fileOf(second).readBytes()
+        assertTrue(join(first, second))
+        keep(second, way(20))
+        val both = all()
+        assertFalse(separate(first))
+        assertEquals(both, all())
+        store.fileOf(second).writeBytes(brought)
+        assertTrue("the very same one, brought back from a copy, is not another", separate(first))
+        assertEquals(listOf(first, second), store.ids().reversed())
     }
 
     @Test
@@ -314,69 +352,166 @@ class TripEditorTest {
         val broken = keep(1_200_000, way(60, north = 1_800))
         store.fileOf(broken).writeBytes(store.fileOf(broken).readBytes().also { it[64 + 30 * 20 + 5] = 99 })
         val was = all()
-        assertFalse(cut(first, 30_000, held = first))
         assertFalse(join(first, second, held = first))
         assertFalse(join(first, second, held = second))
-        assertFalse(cut(broken, 30_000))
         assertFalse(join(second, broken))
         assertFalse(join(broken, first))
-        assertFalse("one that is not there", cut(5, 30_000))
         assertFalse(join(first, 5))
         assertFalse(join(5, first))
         assertFalse("nor with itself", join(first, first))
         assertFalse("nor the wrong way around", join(second, first))
+        assertFalse("one that is not there", separate(5))
         assertEquals(was, all())
         val newer = store.fileOf(second).readBytes()
         newer[4] = 2
         java.nio.ByteBuffer.wrap(newer).putInt(60, java.util.zip.CRC32().apply { update(newer, 0, 60) }.value.toInt())
         store.fileOf(second).writeBytes(newer)
-        assertFalse(cut(second, 30_000))
         assertFalse(join(first, second))
         assertArrayEquals(newer, store.fileOf(second).readBytes())
+    }
+
+    @Test
+    fun `a joined one that the recorder may still write to, or that is damaged, is not separated`() {
+        val first = keep(1_000_000, way(60))
+        assertTrue(join(first, keep(1_100_000, way(60, north = 900))))
+        val was = all()
+        assertFalse(separate(first, held = first))
+        assertEquals(was, all())
+        assertEquals("the page still knows, to say that it has to wait", 2, TripEditor(store, first).pieces(first).size)
+        store.fileOf(first).appendBytes(ByteArray(TripFormat.RECORD_BYTES))
+        assertFalse(separate(first))
     }
 
     /** A folder with something in it, where a file is to be written: neither can be done to it. */
     private fun block(name: String) = File(files.dir, name).apply { mkdirs() }.also { File(it, "inside").writeText("x") }
 
-    @Test
-    fun `a cut that fails leaves the one trip there was`() {
-        val id = keep(1_000_000, way(60))
-        store.notes.write(id, note)
-        val was = all()
-        for (name in listOf("1031000.trip.new", "1031000.note.new", "$id.trip.new")) {
-            val stuck = block(name)
-            assertFalse(name, cut(id, 30_000))
-            assertEquals(name, was, all())
-            assertEquals(listOf(note), trips().map { it.note })
-            stuck.deleteRecursively()
-        }
-        val other = keep(1_031_000, way(20))
-        val both = all()
-        assertFalse("another began at that very moment", cut(id, 30_000))
-        assertEquals("and it is not written over, nor erased", both, all())
-        store.erase(other)
-        assertTrue(cut(id, 30_000))
-    }
+    /** Every name that is written whole in a join or a separation of [first] and [second], by way of which it can be made to fail. */
+    private fun written(vararg ids: Long) = ids.flatMap { id -> listOf("trip", "note", "seam").map { "$id.$it.new" } } + "edit.journal.new"
 
     @Test
-    fun `a join that fails leaves the two there were`() {
+    fun `a join or a separation that fails in the middle leaves the trips as they were`() {
         val first = keep(1_000_000, way(60))
         val second = keep(1_100_000, way(60, north = 900))
         store.notes.write(first, TripNote("Ida"))
         store.notes.write(second, TripNote("Volta"))
         val was = all()
-        for (name in listOf("$first.trip.new", "$first.note.new")) {
+        for (name in written(first)) {
             val stuck = block(name)
             assertFalse(name, join(first, second))
-            assertEquals(name, was, all())
             stuck.deleteRecursively()
+            assertEquals(name, was, all())
         }
-        assertFalse("the second one would not go", TripEditor(store, null) { false }.edit(TripEdit.Join(first, second)))
-        assertEquals("or its way would be there twice", was, all())
-        assertEquals(listOf("Ida", "Volta"), store.entries().reversed().map { it.note.name })
-        assertTrue("its name alone stayed behind", TripEditor(store, null) { !store.fileOf(it).delete() }.edit(TripEdit.Join(first, second)))
+        assertEquals(listOf("Ida", "Volta"), trips().map { it.note.name })
+        assertTrue(join(first, second))
+        val one = all()
+        for (name in written(first, second) - "$first.seam.new" - "$second.seam.new") {
+            val stuck = block(name)
+            assertFalse(name, separate(first))
+            stuck.deleteRecursively()
+            assertEquals(name, one, all())
+        }
         assertEquals(listOf("Ida + Volta"), trips().map { it.note.name })
-        assertClose(120 * 15, trips().single().totals.meters, off = 20)
+        assertTrue(separate(first))
+        assertEquals(was, all())
+    }
+
+    @Test
+    fun `a second one that would not go leaves the two there were, and a name that stays behind does not matter`() {
+        val first = keep(1_000_000, way(60))
+        val second = keep(1_100_000, way(60, north = 900))
+        store.notes.write(second, TripNote("Volta"))
+        val was = all()
+        fun joinWith(wipe: (File) -> Boolean) = TripEditor(TripStore(files.dir, wipe) { files.clock.offset }, null).edit(TripEdit.Join(first, second))
+        assertFalse(joinWith { it.name != "$second.trip" && it.vanish() })
+        assertEquals("or its way would be there twice", was, all())
+        assertTrue(joinWith { it.name != "$second.note" && it.vanish() })
+        assertEquals(listOf(first), trips().map { it.id })
+    }
+
+    /** What the files are after [change] is done, whatever it was before. */
+    private fun after(change: () -> Boolean): Map<String, List<Byte>> {
+        assertTrue(change())
+        return all()
+    }
+
+    private fun restore(files: Map<String, List<Byte>>) {
+        this.files.dir.listFiles()!!.forEach { it.delete() }
+        for ((name, bytes) in files) File(this.files.dir, name).writeBytes(bytes.toByteArray())
+    }
+
+    /** REau is ended when the journal is written and only [done] of the files are as it says: opened again, the rest is done, and no way is lost or there twice. */
+    @Test
+    fun `ended in the middle of a join or a separation, REau finishes it when it looks at the trips again`() {
+        val first = keep(1_000_000, way(60))
+        val second = keep(1_100_000, way(60, north = 900))
+        store.notes.write(second, TripNote("Volta"))
+        val apart = all()
+        val one = after { join(first, second) }
+        for ((from, to) in listOf(apart to one, one to apart)) {
+            val change = (from.keys + to.keys).associateWith { to[it]?.toByteArray() }
+            val order = change.entries.sortedBy { it.value == null }
+            for (done in 0..order.size) {
+                restore(from)
+                for ((name, bytes) in order.take(done)) if (bytes == null) File(files.dir, name).delete() else File(files.dir, name).writeBytes(bytes)
+                File(files.dir, TripJournal.NAME).writeBytes(journal(change))
+                assertEquals("$done of ${order.size}", to.keys.count { it.endsWith(".trip") }, opened().ids().size)
+                assertEquals("$done of ${order.size}", to, all())
+            }
+        }
+    }
+
+    private fun journal(change: Map<String, ByteArray?>): ByteArray = ByteArrayOutputStream().also { out ->
+        java.io.DataOutputStream(out).run {
+            writeInt(change.size)
+            for ((name, bytes) in change) {
+                writeUTF(name)
+                writeInt(bytes?.size ?: -1)
+                bytes?.let(::write)
+            }
+        }
+    }.toByteArray()
+
+    @Test
+    fun `the journal that the editor writes is the one that is finished`() {
+        val first = keep(1_000_000, way(60))
+        val second = keep(1_100_000, way(60, north = 900))
+        var written: ByteArray? = null
+        val log = File(files.dir, TripJournal.NAME)
+        val spied = TripStore(files.dir, { file -> written = log.readBytes(); file.vanish() }) { -180 }
+        assertTrue(TripEditor(spied, null).edit(TripEdit.Join(first, second)))
+        assertFalse("and it goes when all is done", log.exists())
+        val one = all()
+        store.fileOf(first).delete()
+        log.writeBytes(written!!)
+        assertEquals(listOf(first), opened().ids())
+        assertEquals(one, all())
+    }
+
+    @Test
+    fun `what is no journal is thrown away, and one that names another file does nothing`() {
+        val first = keep(1_000_000, way(60))
+        val was = all()
+        val outside = File(folder.root, "outside").apply { writeText("x") }
+        for (bytes in listOf(ByteArray(3), journal(mapOf("$first.trip" to null, "../outside" to null)))) {
+            File(files.dir, TripJournal.NAME).writeBytes(bytes)
+            opened().ids()
+            assertEquals(was, all())
+            assertTrue(outside.exists())
+        }
+    }
+
+    @Test
+    fun `erased, a joined trip leaves nothing of what it was made of, and all erased nothing is left to be done`() {
+        val first = keep(1_000_000, way(60))
+        assertTrue(join(first, keep(1_100_000, way(60, north = 900))))
+        assertTrue("what it was made of takes room too", store.bytes() > store.fileOf(first).length() * 2)
+        File(files.dir, "$first.seam.new").writeText("half")
+        assertTrue(store.erase(first))
+        assertEquals(emptyList<String>(), files.dir.list()!!.toList())
+        assertTrue(join(keep(1_000_000, way(60)), keep(1_100_000, way(60, north = 900))))
+        File(files.dir, TripJournal.NAME).writeBytes(journal(mapOf("$first.trip" to store.fileOf(first).readBytes())))
+        assertTrue(store.eraseAll())
+        assertEquals(emptyList<String>(), files.dir.list()!!.toList())
     }
 
     @Test
@@ -384,64 +519,65 @@ class TripEditorTest {
         val first = keep(1_000_000, way(60))
         val second = keep(1_100_000, way(60, north = 900))
         lateinit var all: CompletableFuture<Boolean>
-        val editor = TripEditor(store, null) { id ->
-            all = CompletableFuture.supplyAsync { store.eraseAll() }
-            Thread.sleep(200)
-            assertFalse("not in the middle of it", all.isDone)
-            // What is put by then goes with the others.
-            keep(1_200_000, way(60, north = 1_800))
-            store.erase(id)
-        }
-        assertTrue(editor.edit(TripEdit.Join(first, second)))
+        lateinit var slow: TripStore
+        slow = TripStore(files.dir, { file ->
+            if (file.name == "$second.trip") {
+                all = CompletableFuture.supplyAsync { slow.eraseAll() }
+                Thread.sleep(200)
+                assertFalse("not in the middle of it", all.isDone)
+            }
+            file.vanish()
+        }) { -180 }
+        assertTrue(TripEditor(slow, null).edit(TripEdit.Join(first, second)))
         assertTrue(all.get(20, TimeUnit.SECONDS))
         assertEquals(emptySet<String>(), all().keys)
     }
 
     @Test
     fun `turned on again in time, the ride goes on in the last trip there is`() {
-        val id = ride(120)
-        assertTrue(cut(id, 60_000))
-        val (first, second) = trips()
+        val first = ride(60)
+        files.clock.pass(3_600_000)
+        val second = ride(60)
+        assertTrue(join(first, second) && separate(first))
         files.clock.pass(300_000)
         ride(60)
-        assertEquals("after a cut, in the second", listOf(first, second.id), listOf(trips()[0], trips()[1].id))
-        assertEquals(58_000 + 301_000 + 59_000, trips()[1].totals.totalMs)
-        assertTrue(join(first.id, second.id))
+        assertEquals("after a separation, in the second", listOf(first, second), trips().map { it.id })
+        assertEquals(59_000 + 301_000 + 59_000, trips()[1].totals.totalMs)
+        assertTrue(join(first, second))
         files.clock.pass(300_000)
         ride(60)
-        val one = trips().single()
-        assertEquals("after a join, in the one", id to 119_000 + 2 * (301_000 + 59_000), one.id to one.totals.totalMs)
-        assertEquals(240, store.read(id)!!.points.size)
+        assertEquals("after a join, in the one", listOf(first), trips().map { it.id })
+        assertEquals(240, store.read(first)!!.points.size)
     }
 
     @Test
     fun `the list says at once what was done`() {
         val id = keep(1_000_000, way(100))
         store.fileOf(id).setLastModified(FakeClock.NOON)
-        assertEquals(100_000, store.entries().single().totals.totalMs)
-        val length = store.fileOf(id).length()
-        assertTrue(cut(id, 60_000))
-        store.erase(1_061_000)
-        assertTrue(join(id, keep(1_062_000, way(39, north = 5_000))))
-        assertEquals(length, store.fileOf(id).length())
-        assertEquals("of the same length as it was the last time it was looked at, and another", 101_000, store.entries().single().totals.totalMs)
-        assertTrue(cut(id, 60_000))
-        assertEquals(listOf(60_000, 39_000), store.entries().reversed().map { it.totals.totalMs })
+        assertEquals(listOf(100_000), store.entries().map { it.totals.totalMs })
+        assertTrue(join(id, keep(1_200_000, way(39, north = 5_000))))
+        assertEquals(listOf(239_000), store.entries().map { it.totals.totalMs })
+        assertTrue(separate(id))
+        assertEquals(listOf(100_000, 39_000), store.entries().reversed().map { it.totals.totalMs })
     }
 
     @Test(timeout = 30_000)
-    fun `a whole day is cut and joined`() {
-        val id = keep(1_000_000, way(86_400))
+    fun `a whole day is joined and separated`() {
+        val id = keep(1_000_000, way(80_000))
         val was = store.fileOf(id).readBytes()
-        assertTrue(cut(id, 40_000_000))
-        val (first, second) = trips()
-        assertTrue(join(first.id, second.id))
+        val next = keep(1_000_000 + 81_000_000, way(3_000, north = 1_200_000))
+        assertTrue(join(id, next))
+        assertTrue(separate(id))
         assertArrayEquals(was, store.fileOf(id).readBytes())
     }
 
     @Test
     fun `no text of it says which trip it is`() {
-        for (said in listOf(TripEdit.Cut(FakeClock.NOON, 5), TripEdit.Join(FakeClock.NOON, FakeClock.NOON), TripEditor(store, FakeClock.NOON))) assertFalse("${FakeClock.NOON}" in said.toString())
-        assertNull(TripStatus(held = FakeClock.NOON).toString().find { it.isDigit() })
+        val id = FakeClock.NOON
+        val piece = TripPiece(id, ByteArray(0), note)
+        for (said in listOf(TripEdit.Join(id, id), TripEdit.Separate(id, true), TripEditor(store, id), piece, TripSeam(note, listOf(piece)), TripSeams(files.dir), TripJournal(files.dir) {})) {
+            assertFalse(said.toString(), "$id" in said.toString() || "serra" in said.toString())
+        }
+        assertNull(TripStatus(held = id).toString().find { it.isDigit() })
     }
 }

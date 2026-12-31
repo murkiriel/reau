@@ -23,7 +23,7 @@ class TripChoicesTest {
         val old = files.dir.resolve("home.pick").apply { writeText("$id") }
         files.store.choices.dropRetired()
         assertFalse(old.exists())
-        assertEquals("Serra", TripStore(files.dir, files.store.offsetMin).entries().single().note.name)
+        assertEquals("Serra", TripStore(files.dir, offsetMin = files.store.offsetMin).entries().single().note.name)
         files.store.choices.dropRetired()
         assertFalse("with none there, nothing is made", old.exists())
     }
