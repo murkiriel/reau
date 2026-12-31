@@ -102,6 +102,7 @@ def xmltree(components: list[tuple], debuggable: bool = False, package: str = "c
 # The components of the real release manifest (the one app, 0.3.0): no accessibility service since 03/11/2026.
 RELEASE_COMPONENTS = [
     ("activity", "com.reau.app.MainActivity", True, True),
+    ("activity", "com.reau.app.OpenGpxActivity", True, True),
     ("service", "com.reau.app.service.QuickStartTile", True, True),
     ("service", "com.reau.app.service.ProjectionService", False, False),
     ("service", "com.reau.app.update.UpdateCheckJob", False, False),
@@ -455,7 +456,8 @@ class ReleaseShapeTest(unittest.TestCase):
         self.assertEqual(["falta o perfil de base (assets/dexopt/baseline.prof)"], problems)
 
     def test_the_exported_list_is_the_owners(self):
-        self.assertEqual({"com.reau.app.MainActivity", "com.reau.app.service.QuickStartTile",
+        # OpenGpxActivity: the owner's choice of 31/12/2026, REau offered in "Open with" and "Share" for a GPX file.
+        self.assertEqual({"com.reau.app.MainActivity", "com.reau.app.OpenGpxActivity", "com.reau.app.service.QuickStartTile",
                           "androidx.profileinstaller.ProfileInstallReceiver"}, set(apk_audit.EXPORTED_COMPONENTS))
 
 

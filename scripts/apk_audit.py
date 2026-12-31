@@ -132,10 +132,12 @@ def scan_zip(apk: str) -> tuple[list[str], list[str], list[str]]:
 # --- A forma de release (28/10/2026) -----------------------------------------------------------------------------------
 # Os componentes que o manifesto do APK de produção declara, lidos do manifesto real do app único (0.3.0; até 0.2.0 eram duas
 # edições com os mesmos nomes de classe). Desde 03/11/2026 o app não tem serviço de acessibilidade: um APK que ainda o declare falha aqui
-# ("componente fora da lista"). Exportados: a tela inicial (ícone), o bloco das Configurações rápidas e o
+# ("componente fora da lista"). Exportados: a tela inicial (ícone), a porta de um GPX, o bloco das Configurações rápidas e o
 # receptor do perfil de base (protegido pela permissão DUMP, só o shell chega nele). Os outros nunca são exportados.
 EXPORTED_COMPONENTS = frozenset({
     "com.reau.app.MainActivity",
+    # Onde "Abrir com" e "Compartilhar" de um GPX chegam (escolha do dono, 31/12/2026): sem tela, só passa o arquivo à MainActivity.
+    "com.reau.app.OpenGpxActivity",
     "com.reau.app.service.QuickStartTile",
     "androidx.profileinstaller.ProfileInstallReceiver",
 })
