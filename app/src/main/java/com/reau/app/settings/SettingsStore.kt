@@ -32,6 +32,8 @@ class SettingsStore(
     private val debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
     /** Whether there are trips on this phone: then the rider had turned their recording on before the notice of the trips was made ([tripHistoryOnce]); a test passes its own. */
     private val tripsKept: () -> Boolean = { false },
+    /** Whether this is a new install with the terms accepted ([InstallStore.answeredByBirth]), which needs no answer to record its trips; asked only while none is stored. */
+    private val answeredByBirth: () -> Boolean = { false },
 ) {
 
     fun load(): REauSettings {
@@ -51,6 +53,7 @@ class SettingsStore(
             .copy(
                 menuFit = kept.takeIf { loaded.menuFit != null }, menuFitKept = kept,
                 navFit = loaded.navFit.placedOwn(content, NAV_KEYS, defaults.navFit),
+                tripHistoryAnswered = loaded.tripHistoryAnswered || answeredByBirth(),
             )
             .sanitized(debugBuild)
     }
@@ -779,7 +782,9 @@ class SettingsStore(
         fun open(context: Context): SettingsStore {
             val app = context.applicationContext
             val trips = { com.reau.app.trips.tripsKeptOn(app) }
-            return SettingsStore(app.getSharedPreferences(FILE, Context.MODE_PRIVATE), mediaTek = { MediaTekPhone.currentKept(app) }, tripsKept = trips)
+            val born = { InstallStore.answeredByBirth(app) }
+            val prefs = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            return SettingsStore(prefs, mediaTek = { MediaTekPhone.currentKept(app) }, tripsKept = trips, answeredByBirth = born)
         }
     }
 }

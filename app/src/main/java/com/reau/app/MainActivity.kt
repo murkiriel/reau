@@ -331,7 +331,7 @@ class MainActivity : ComponentActivity() {
                     onAccept = {
                         // The terms are kept and the question of the opening, when due, goes up in this very frame (the main screen is not drawn in between, see below): see [PanelDirect.accept].
                         com.reau.app.ui.PanelDirect.accept(termsStore)
-                        termsAccepted = true
+                        termsAccepted = true; settingsVersion++; com.reau.app.ui.tripsFromTerms(this)
                         // The Wi-Fi search waits for the question of the opening when there is one ([PanelAsk.searchWaits]); it goes on when it is answered or closed.
                         dashSearch.onResume(this)
                         RideDiagnostics.log("ui", "the rider accepted the terms of use, version ${com.reau.app.settings.Terms.VERSION}")

@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import android.app.Activity
+import android.content.Context
 import android.content.pm.PackageManager
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -46,13 +47,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.reau.app.BuildConfig
 import com.reau.app.Live
 import com.reau.app.R
 import com.reau.app.data.LockModeNotice
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
+import com.reau.app.settings.InstallStore
 import com.reau.app.settings.REauSettings
+import com.reau.app.settings.SettingsStore
 import com.reau.app.settings.StartAsks
+import com.reau.app.settings.WhatsNew
+import com.reau.app.trips.TripWatch
 import com.reau.app.ui.components.KpiIcon
 import com.reau.app.ui.components.REauSheet
 import com.reau.app.ui.theme.LocalREauStatus
@@ -61,6 +67,20 @@ import kotlinx.coroutines.delay
 
 /** When the notice of the trips may go up: never before the rider answered it, over anything else of REau's or of Android's, or with the panel projecting. */
 internal object TripNoticeLook {
+    /** The last version whose update offers the notice. */
+    private const val LAST_VERSION = "0.6.0"
+
+    /** The notice is for whoever updates to a version up to [LAST_VERSION]: not for a new install, nor after it, where whoever was not asked records nothing until turning it on. */
+    fun offered(bornNew: Boolean, versionName: String): Boolean = !bornNew && notAfter(versionName, LAST_VERSION)
+
+    /** Whether the version of [versionName] is [last] or one before it, each part compared as a number: 0.10.0 is after 0.6.0. */
+    private fun notAfter(versionName: String, last: String): Boolean {
+        val of = WhatsNew.baseVersion(versionName).split('.').map { it.toIntOrNull() ?: 0 }
+        val most = last.split('.').map { it.toIntOrNull() ?: 0 }
+        val differs = (0 until maxOf(of.size, most.size)).firstOrNull { of.getOrElse(it) { 0 } != most.getOrElse(it) { 0 } } ?: return true
+        return of.getOrElse(differs) { 0 } < most.getOrElse(differs) { 0 }
+    }
+
     /** What is on the screen and what REau is at. */
     data class Screen(
         val resumed: Boolean,
@@ -88,7 +108,7 @@ internal object TripNoticeLook {
 }
 
 /** Whether the rider left the notice with no answer, and it waits to come back. */
-internal class TripNoticeState(private val later: MutableState<Boolean>, val idle: Boolean) {
+internal class TripNoticeState(private val later: MutableState<Boolean>, val idle: Boolean, val offered: Boolean) {
     val putOff: Boolean get() = later.value
 
     fun putOff() {
@@ -96,12 +116,17 @@ internal class TripNoticeState(private val later: MutableState<Boolean>, val idl
     }
 }
 
+/** The accepting of the terms is what has a new install record its trips: the recorder is told, as of a change of the settings ([InstallStore.answeredByBirth]). */
+internal fun tripsFromTerms(context: Context) = TripWatch.follow(context, SettingsStore.open(context).load())
+
 /** A notice that was left with no answer comes back once the rider has left the app, or a projection is over, seen from here whatever screen is on show. */
 @Composable
 internal fun rememberTripNotice(projection: Projection): TripNoticeState {
     val later = rememberSaveable { mutableStateOf(false) }
-    val state = TripNoticeState(later, TripNoticeLook.idle(projection))
-    val activity = LocalContext.current as? Activity
+    val context = LocalContext.current
+    val offered = remember { TripNoticeLook.offered(InstallStore.open(context).bornNew(), BuildConfig.VERSION_NAME) }
+    val state = TripNoticeState(later, TripNoticeLook.idle(projection), offered)
+    val activity = context as? Activity
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val watch = LifecycleEventObserver { _, event -> if (TripNoticeLook.leftApp(event, activity?.isChangingConfigurations == true)) later.value = false }
@@ -122,7 +147,7 @@ internal fun TripNoticeOnMain(state: TripNoticeState, live: Live) {
     val settings = live.settings
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var up by remember { mutableStateOf(false) }
-    val wanted = !settings.tripHistoryAnswered && !state.putOff && state.idle
+    val wanted = state.offered && !settings.tripHistoryAnswered && !state.putOff && state.idle
     LaunchedEffect(wanted) {
         if (!wanted) up = false
         while (wanted && !up) {

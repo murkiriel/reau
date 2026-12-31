@@ -24235,6 +24235,14 @@ MUTATIONS += [
     ('lista060: o limite é do arquivo e não da trilha', 'app/src/main/java/com/reau/app/trips/TripGpxReader.kt', '            left = most.chars\n        }', '        }', ['TripGpxReaderTest']),
     ('lista060: sem limite no total', 'app/src/main/java/com/reau/app/trips/TripGpxReader.kt', 'left < 0 || total < 0', 'left < 0', ['TripGpxReaderTest']),
     ('lista060: trilhas sem fim', 'app/src/main/java/com/reau/app/trips/TripGpxReader.kt', 'if (++tracks > most.tracks) throw TripsTooMuch()', '++tracks', ['TripGpxReaderTest']),
+    ('lista060: instalação nova vê o aviso', 'app/src/main/java/com/reau/app/ui/TripNotice.kt', '!bornNew && notAfter', 'notAfter', ['TripNoticeTest']),
+    ('lista060: o aviso passa da 0.6.0', 'app/src/main/java/com/reau/app/ui/TripNotice.kt', '&& notAfter(versionName, LAST_VERSION)', '&& versionName.isNotEmpty()', ['TripNoticeTest']),
+    ('lista060: o aviso não olha se é oferecido', 'app/src/main/java/com/reau/app/ui/TripNotice.kt', 'state.offered && !settings', '!settings', ['TripNoticeTest']),
+    ('lista060: a versão é comparada como texto', 'app/src/main/java/com/reau/app/ui/TripNotice.kt', '        val of = WhatsNew.baseVersion(versionName).split', '        if (last.isNotEmpty()) return WhatsNew.baseVersion(versionName) <= last\n        val of = WhatsNew.baseVersion(versionName).split', ['TripNoticeTest']),
+    ('lista060: a primeira olhada é refeita', 'app/src/main/java/com/reau/app/settings/InstallStore.kt', 'if (!prefs.contains(KEY)) prefs.edit', 'prefs.edit', ['InstallStoreTest']),
+    ('lista060: grava antes dos termos', 'app/src/main/java/com/reau/app/settings/InstallStore.kt', 'open(context).bornNew() && !Terms.needsAcceptance(TermsStore.open(context).accepted())', 'open(context).bornNew()', ['InstallStoreTest']),
+    ('lista060: instalação nova não grava', 'app/src/main/java/com/reau/app/settings/SettingsStore.kt', 'loaded.tripHistoryAnswered || answeredByBirth(),', 'loaded.tripHistoryAnswered,', ['InstallStoreTest']),
+    ('lista060: o gravador não ouve o aceite', 'app/src/main/java/com/reau/app/MainActivity.kt', '; com.reau.app.ui.tripsFromTerms(this)', '', ['TripNoticeTest']),
 ]
 
 if __name__ == "__main__":

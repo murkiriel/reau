@@ -52,15 +52,27 @@ class TripNoticeTest {
         val main = File("src/main/java/com/reau/app/MainScreens.kt").readText()
         assertTrue("seen whatever screen is on show", "val tripNotice = com.reau.app.ui.rememberTripNotice(live.projection)\n    if (nav.inAndroidAuto)" in main.replace("\r", ""))
         assertTrue("nav.kept.SaveableStateProvider(MAIN_SCREEN) { main() }\n        com.reau.app.ui.TripNoticeOnMain(tripNotice, live)\n" in main)
-        assertFalse("the accepting of the terms puts nothing off", "TripNoticeLook" in File("src/main/java/com/reau/app/MainActivity.kt").readText())
+        assertFalse("the accepting of the terms puts nothing off", "afterTerms" in File("src/main/java/com/reau/app/MainActivity.kt").readText())
         val notice = File("src/main/java/com/reau/app/ui/TripNotice.kt").readText()
         assertTrue("it begins not put off", "val later = rememberSaveable { mutableStateOf(false) }\n" in notice)
         assertTrue("a projection lets it come back", "SideEffect { if (!state.idle) later.value = false }\n" in notice)
         assertTrue("so does leaving the app", "if (TripNoticeLook.leftApp(event, activity?.isChangingConfigurations == true)) later.value = false" in notice)
-        assertTrue("val wanted = !settings.tripHistoryAnswered && !state.putOff && state.idle\n" in notice)
+        assertTrue("val wanted = state.offered && !settings.tripHistoryAnswered && !state.putOff && state.idle\n" in notice)
         assertTrue("live.saveSettings(TripNoticeLook.answered(settings, yes))\n" in notice)
         assertTrue("if (TripNoticeLook.asksLocation(yes, granted)) activity.askRuntime(StartAsks.LOCATION)\n" in notice)
         assertEquals("from the two buttons alone", listOf("onAnswer(true)", "onAnswer(false)"), Regex("""onAnswer\((true|false)\)""").findAll(notice).map { it.value }.toList())
         assertTrue("leaving it answers nothing", "TripNotice(onDismiss = { state.putOff() }, onAnswer = { yes ->\n" in notice)
+    }
+
+    @Test
+    fun `it is for an update up to 0_6_0 alone, by the numbers of the version`() {
+        for (version in listOf("0.5.0", "0.5.9-dev+26.12.31-10.00", "0.6.0", "0.6.0-dev+27.01.02-09.00", "0.6")) assertTrue(version, TripNoticeLook.offered(bornNew = false, version))
+        for (version in listOf("0.6.1", "0.7.0", "0.10.0", "1.0.0", "0.6.1-dev+27.01.02-09.00")) assertFalse(version, TripNoticeLook.offered(bornNew = false, version))
+        assertFalse("never for a new install", TripNoticeLook.offered(bornNew = true, "0.6.0"))
+        val notice = File("src/main/java/com/reau/app/ui/TripNotice.kt").readText()
+        assertTrue("TripNoticeLook.offered(InstallStore.open(context).bornNew(), BuildConfig.VERSION_NAME)" in notice)
+        val activity = File("src/main/java/com/reau/app/MainActivity.kt").readText()
+        assertTrue("the recorder is told at the accept", "termsAccepted = true; settingsVersion++; com.reau.app.ui.tripsFromTerms(this)\n" in activity)
+        assertTrue("TripWatch.follow(context, SettingsStore.open(context).load())" in notice)
     }
 }
