@@ -63,6 +63,7 @@ internal fun TripsScreen(
     var wish by rememberSaveable(stateSaver = Wishes) { mutableStateOf(TripWish()) }
     val weekStart = remember { TripLook.weekStart(NavUnits.phoneRegion(context)) }
     val picked = remember(kept, wish) { TripPicked.of(kept?.first.orEmpty(), wish, weekStart) }
+    val pickFile = rememberGpxPicker()
     val list = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
     val erase = eraser(snackbar)
@@ -98,7 +99,7 @@ internal fun TripsScreen(
                 // A turn of the switch is an answer to the notice of the trips too.
                 onSwitch = { save(settings.copy(tripHistory = it, tripHistoryAnswered = true)) }, onAskPrecise = onAskPrecise,
                 onUseLocation = { save(settings.copy(useLocation = true)) },
-                kept = TripsKeptActions(onOpen = { open = it }, onWish = { wish = it }),
+                kept = TripsKeptActions(onOpen = { open = it }, onWish = { wish = it }, onOpenFile = pickFile),
                 onBack = onBack, onCopyPage = { copying = true },
             ),
             list, snackbar,

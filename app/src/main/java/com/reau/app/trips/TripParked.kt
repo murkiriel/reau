@@ -97,7 +97,7 @@ internal fun TripStore.eraseAsked(id: Long?): Boolean {
 }
 
 private fun TripStore.tripAt(atMs: Long): Long? {
-    val id = ids().firstOrNull { it <= atMs } ?: return null
+    val id = ownIds().firstOrNull { it <= atMs } ?: return null
     // Of a file that does not say how long it took, the place is taken to be.
     val took = entry(id)?.totals?.totalMs ?: 0
     return id.takeIf { took == 0 || atMs <= id + took + TripRules.PAUSE_MS }

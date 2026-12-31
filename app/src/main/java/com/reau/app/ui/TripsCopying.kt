@@ -23,8 +23,11 @@ import com.reau.app.trips.TripsLack
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
-/** The trips that may be shared now: not one that is not over, nor one that cannot be read. */
-internal fun tripsToShare(trips: List<TripEntry>, status: TripStatus): List<TripEntry> = trips.filter { it.readable && !status.mayChange(it.id) }
+/**
+ * The trips that may be shared now: not one that is not over, nor one that cannot be read, nor one received from others, which is not the rider's to hand on with his own (the whole copy keeps it).
+ */
+internal fun tripsToShare(trips: List<TripEntry>, status: TripStatus): List<TripEntry> =
+    trips.filter { it.readable && !it.received && !status.mayChange(it.id) }
 
 /** What is being done with all the trips. */
 internal enum class TripsWork { SAVING, SHARING, RESTORING }

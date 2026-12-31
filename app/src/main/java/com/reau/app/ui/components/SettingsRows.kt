@@ -172,7 +172,7 @@ fun PickerRow(title: String, value: String, onClick: () -> Unit, tag: String, su
 
 /** A row that opens another page: an optional leading [icon], the title and a chevron. */
 @Composable
-fun NavRow(title: String, onClick: () -> Unit, tag: String, sub: String? = null, @DrawableRes icon: Int? = null) {
+fun NavRow(title: String, onClick: () -> Unit, tag: String, sub: String? = null, @DrawableRes icon: Int? = null, badge: String? = null) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
@@ -182,6 +182,13 @@ fun NavRow(title: String, onClick: () -> Unit, tag: String, sub: String? = null,
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
             sub?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            badge?.let {
+                Text(
+                    it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.background(MaterialTheme.colorScheme.primary, CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 3.dp).testTag("${tag}_badge"),
+                )
+            }
         }
         MsIcon(R.drawable.ic_ms_chevron_right, 24.dp, MaterialTheme.colorScheme.onSurfaceVariant)
     }

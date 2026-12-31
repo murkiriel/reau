@@ -9,7 +9,13 @@ import java.util.Locale
 /**
  * A trip as it goes out of REau: what is [seen] of it, what the rider calls it ([called]), and the clock of where it was at the first and at the last moment seen. Its note does not go, nor when the rest of it was.
  */
-internal class TripSent private constructor(private val id: Long, val called: String, val seen: TripSeen, private val clocks: List<TripOffset>) {
+internal class TripSent private constructor(
+    private val id: Long,
+    val called: String,
+    val seen: TripSeen,
+    private val clocks: List<TripOffset>,
+    val untimed: Boolean,
+) {
     val startOffsetMin: Int get() = clocks.first().minutes
     val endOffsetMin: Int get() = clocks.last().minutes
 
@@ -20,7 +26,7 @@ internal class TripSent private constructor(private val id: Long, val called: St
     fun offsetAt(tMs: Int): Int = (clocks.lastOrNull { it.tMs <= tMs } ?: clocks.first()).minutes
 
     /** What it is called in a file: as the rider does, or else by the day and the hour of the first moment seen. */
-    val name: String get() = called.ifEmpty { NAME.format(began) }
+    val name: String get() = called.ifEmpty { if (untimed) day else NAME.format(began) }
 
     /** The day of the first moment seen, for the name of a file. */
     val day: String get() = DateTimeFormatter.ISO_LOCAL_DATE.format(began)
@@ -42,7 +48,7 @@ internal class TripSent private constructor(private val id: Long, val called: St
                     if (clocks.lastOrNull()?.minutes != minutes) clocks += TripOffset(point.tMs, minutes)
                 }
             }
-            return TripSent(trip.id, trip.note.name, seen, clocks)
+            return TripSent(trip.id, trip.note.name, seen, clocks, trip.untimed)
         }
 
         /** "REau_2026-12-28.gpx", or from the first day to the last when [days] has more than one: no file is called by where it was, nor by its hour. */

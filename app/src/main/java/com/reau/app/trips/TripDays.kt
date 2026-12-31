@@ -17,5 +17,9 @@ internal object TripDays {
 
     fun dayOf(wallMs: Long, offsetMin: Int): Long = Math.floorDiv(wallMs + offsetMin * MINUTE_MS, DAY_MS)
 
-    fun sumOf(trips: List<TripEntry>): TripsSum = TripsSum(trips.size, trips.sumOf { it.totals.meters.toLong() }, trips.sumOf { it.totals.totalMs.toLong() })
+    /** The rider's own: what was received from others is in none of the numbers. */
+    fun sumOf(trips: List<TripEntry>): TripsSum {
+        val own = trips.filterNot { it.received }
+        return TripsSum(own.size, own.sumOf { it.totals.meters.toLong() }, own.sumOf { it.totals.totalMs.toLong() })
+    }
 }

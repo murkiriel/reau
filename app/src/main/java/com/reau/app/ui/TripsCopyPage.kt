@@ -68,7 +68,11 @@ internal data class TripsCopyUi(
     constructor(trips: List<TripEntry>, toShare: Int, hasSpot: Boolean, hidden: String, room: String?, busy: TripsBusy?) :
         this(trips.size, toShare, hasSpot, hidden, room, busy) {
         readable = trips.isEmpty() || trips.any { it.readable }
+        onlyReceived = trips.isNotEmpty() && trips.all { it.received }
     }
+
+    /** All there are came from others: none of them goes with "Share all". */
+    private var onlyReceived = false
 
     /** Also with no trips and only the place where the bike was left; never while they are being read or written. */
     val canErase: Boolean get() = (trips > 0 || hasSpot) && busy == null
@@ -78,6 +82,7 @@ internal data class TripsCopyUi(
         get() = when {
             trips == 0 -> R.string.trips_copy_none
             toShare > 0 -> R.string.trips_share_sub
+            onlyReceived -> R.string.trips_share_received
             readable -> R.string.trip_share_later
             else -> R.string.trips_share_unreadable
         }

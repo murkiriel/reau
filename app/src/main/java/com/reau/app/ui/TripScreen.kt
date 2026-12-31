@@ -49,7 +49,7 @@ internal fun TripScreen(
         value = TripRead(trip.id, withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) })
     }
     val logRead by produceState<TripRead<TripLog?>?>(null, trip.id, trip.endMs.takeIf { !current }) {
-        value = TripRead(trip.id, tripLogIfShown(logShown) { TripWatch.logOf(context, trip) })
+        value = TripRead(trip.id, tripLogIfShown(logShown && !trip.received) { TripWatch.logOf(context, trip) })
     }
     val partsRead by produceState<TripRead<List<TripEntry>>?>(null, trip) {
         value = TripRead(trip.id, withContext(Dispatchers.IO) { TripEditor(store, null).pieces(trip.id) })
@@ -74,7 +74,7 @@ internal fun TripScreen(
     } else {
         BackHandler(onBack = onBack)
         TripPage(
-            TripUi(trip, path, today, numbers, current, log, held, beside, parts, logShown),
+            TripUi(trip, path, today, numbers, current, log, held, beside, parts, logShown && !trip.received),
             TripActions(
                 onBack, onErase, onOpenLog = { part = it }, onNote = { note -> changer.change(unnamed) { it.notes.write(trip.id, note) } },
                 onShare = { sharing = true }, onEdit = edit,

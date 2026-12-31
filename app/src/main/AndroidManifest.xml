@@ -114,6 +114,31 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- Where a GPX file is opened or shared to REau: no screen, it passes the file on to MainActivity and ends (OpenGpxActivity). Its label and icon are the app's. -->
+        <activity
+            android:name=".OpenGpxActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <!-- A GPX file opened ("Open with") or handed over ("Share"), one at a time (TripOpenIntent). The second type is what Android and most apps give a .gpx they do not know (the owner's choice of
+                 31/12/2026), so REau is offered for any file of no known type: what is in it says whether it is a GPX (TripOpening). No wider type here. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/gpx+xml" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/gpx+xml" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+        </activity>
+
         <!-- The Quick Settings tile that opens REau and switches the projection on (QuickStart). -->
         <service
             android:name=".service.QuickStartTile"

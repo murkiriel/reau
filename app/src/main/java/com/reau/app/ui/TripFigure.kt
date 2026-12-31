@@ -3,6 +3,7 @@ package com.reau.app.ui
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.reau.app.R
+import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripTotals
 
 /** One of a trip's numbers, with its [icon]: a time ([ms]), or a [text] ready to show, under its name. */
@@ -34,6 +35,12 @@ internal fun tripFigures(totals: TripTotals, numbers: TripNumbers): List<TripFig
         totals.climbM?.let { TripFigure(R.string.trip_climb, "trip_climb", R.drawable.ic_kpi_climb, text = numbers.height(it)) },
     )
 }
+
+/** Of one with no times, only what comes of the places: how far, and how much climbed. */
+internal fun tripFiguresOf(trip: TripEntry, numbers: TripNumbers): List<TripFigure> =
+    tripFigures(trip.totals, numbers).filter { !trip.untimed || it.tag in UNTIMED_FIGURES }
+
+private val UNTIMED_FIGURES = setOf("trip_distance", "trip_climb")
 
 /** The time standing and with no GPS as they are shown, in whole minutes. */
 internal class TripShownTimes(val standingMs: Int, val lostMs: Int)

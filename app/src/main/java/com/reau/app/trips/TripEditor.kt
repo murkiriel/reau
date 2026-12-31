@@ -19,6 +19,12 @@ internal sealed interface TripEdit {
 internal class TripEditor(private val store: TripStore, private val held: Long?) {
     /** True when it was done; if not, the trips are as they were. Nothing else is done to them meanwhile. */
     fun edit(what: TripEdit): Boolean = synchronized(store) {
+        // A trip received from someone else is made one with none: its way would count as the rider's.
+        val ids = when (what) {
+            is TripEdit.Join -> listOf(what.first, what.second)
+            is TripEdit.Separate -> listOf(what.id)
+        }
+        if (ids.any(store.origins::isReceived)) return@synchronized false
         store.edits += 1
         // With something left to be done, what is done now would be undone by it.
         store.journal.finish() && when (what) {
@@ -122,12 +128,14 @@ internal class TripEditor(private val store: TripStore, private val held: Long?)
 
         /** Whether [second] can go on in the [first], which ended before it. */
         fun canJoin(first: TripEntry?, second: TripEntry?): Boolean = when {
-            first == null || second == null || !first.readable || !second.readable -> false
+            first == null || second == null || !first.readable || !second.readable || first.received || second.received -> false
             else -> second.id - first.endMs in 0..MOST_BETWEEN_MS && second.endMs - first.id <= TripRules.LONGEST_MS
         }
 
         /** The ones that [trip] can be made one with among [trips], the newest first: not when it is the one [held], nor with that one. */
-        fun beside(trip: TripEntry, trips: List<TripEntry>, held: Long?): TripsBeside {
+        fun beside(trip: TripEntry, all: List<TripEntry>, held: Long?): TripsBeside {
+            // One received in between stands in nobody's way.
+            val trips = all.filterNot { it.received }
             val before = trips.firstOrNull { it.id < trip.id }?.takeIf { canJoin(it, trip) }
             val after = trips.lastOrNull { it.id > trip.id }?.takeIf { canJoin(trip, it) }
             fun isFree(other: TripEntry) = held != other.id && held != trip.id

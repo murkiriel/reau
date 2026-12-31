@@ -80,11 +80,13 @@ internal class TripsActions(
     val onCopyPage: () -> Unit = {},
 )
 
-/** The same for the trips that are there. */
+/** The same for the trips that are there, and for one of another that comes in. */
 internal class TripsKeptActions(
     /** The trip with this [TripEntry.id] was tapped. */
     val onOpen: (Long) -> Unit = {},
     val onWish: (TripWish) -> Unit = {},
+    /** A GPX file of someone else is to be picked. */
+    val onOpenFile: () -> Unit = {},
 )
 
 /** The page itself, drawn from [ui] alone. Where the [list] stands and what the [snackbar] says are kept by who opens a trip over it. */
@@ -96,6 +98,9 @@ internal fun TripsPage(
         Column(Modifier.fillMaxSize()) {
             REauTopBar(stringResource(R.string.trips_title), actions.onBack, titleTag = "trips_title") {
                 if (ui.trips != null) {
+                    IconButton(actions.kept.onOpenFile, Modifier.size(48.dp).testTag("trips_open_file")) {
+                        MsIcon(R.drawable.ic_ms_file_open, 24.dp, LocalContentColor.current, description = stringResource(R.string.trip_open_gpx))
+                    }
                     IconButton(actions.onCopyPage, Modifier.size(48.dp).testTag("trips_copy_open")) {
                         MsIcon(R.drawable.ic_ms_folder_managed, 24.dp, LocalContentColor.current, description = stringResource(R.string.trips_copy))
                     }
@@ -133,6 +138,9 @@ private fun TripsList(ui: TripsUi, actions: TripsActions, state: LazyListState) 
             item("summary") { TripsSummary(ui, actions.kept) }
         }
         items(days, key = { it.epochDay }) { DayGroup(it, ui, actions.kept.onOpen) }
+        if (ui.picked.trips.any { it.received }) {
+            item("received") { TripNotePanel(R.drawable.ic_ms_download, R.string.trip_received_title, R.string.trip_received_text, "trips_received") }
+        }
     }
 }
 
@@ -196,7 +204,8 @@ private fun DayGroup(day: TripDay, ui: TripsUi, onOpen: (Long) -> Unit) {
             BesideOrBelowRule.Split.END_NATURAL, 8.dp,
             Modifier.fillMaxWidth().padding(horizontal = 4.dp).semantics(mergeDescendants = true) { heading() }.testTag("trips_day"), stackGap = 2.dp,
             start = { Text(tripDay(day.epochDay, ui.today).uppercase(), style = MaterialTheme.typography.labelMedium, color = ink) },
-            end = { Text(ui.numbers.distance(TripDays.sumOf(day.trips).meters), style = REauMono, color = ink) },
+            // A day of trips received from others alone has no distance of the rider's.
+            end = { TripDays.sumOf(day.trips).takeIf { it.count > 0 }?.let { Text(ui.numbers.distance(it.meters), style = REauMono, color = ink) } },
         )
         SettingsGroup(null, null, day.trips.map { trip -> { TripRow(trip, ui) { onOpen(trip.id) } } })
     }
@@ -206,8 +215,15 @@ private fun DayGroup(day: TripDay, ui: TripsUi, onOpen: (Long) -> Unit) {
 private fun TripRow(trip: TripEntry, ui: TripsUi, onOpen: () -> Unit) {
     val totals = trip.totals
     val name = trip.note.name
+    val badge = if (trip.received) stringResource(R.string.trip_received) else null
+    val far = ui.numbers.distance(totals.meters.toLong())
+    if (trip.untimed) {
+        // No hour and no time taken: it has none.
+        NavRow(name.ifEmpty { stringResource(R.string.trip_untimed) }, onOpen, "trip", sub = far, badge = badge)
+        return
+    }
     val hours = tripHours(trip, current = trip.id == ui.status.current)
-    val lengths = "${ui.numbers.distance(totals.meters.toLong())} · ${tripTime(totals.totalMs.toLong())}"
+    val lengths = "$far · ${tripTime(totals.totalMs.toLong())}"
     val said = if (trip.readable) lengths else stringResource(R.string.trip_newer)
-    if (name.isEmpty()) NavRow(hours, onOpen, "trip", sub = said) else NavRow(name, onOpen, "trip", sub = "$hours · $said")
+    if (name.isEmpty()) NavRow(hours, onOpen, "trip", sub = said, badge = badge) else NavRow(name, onOpen, "trip", sub = "$hours · $said", badge = badge)
 }

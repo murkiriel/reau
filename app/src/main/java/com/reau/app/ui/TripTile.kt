@@ -33,7 +33,9 @@ internal fun tripsSub(on: Boolean): String {
     LaunchedEffect(focused, on, status.moment == TripMoment.OFF) { if (on) TripWatch.look(context) }
     val store = remember { TripWatch.store(context) }
     val words = TripLook.tile(on, status)
-    val count by produceState<Int?>(null, status.changes, words == null) { if (words == null) value = withContext(Dispatchers.IO) { store.entries().size } }
+    val count by produceState<Int?>(null, status.changes, words == null) {
+        if (words == null) value = withContext(Dispatchers.IO) { store.entries().count { !it.received } }
+    }
     if (words != null) return stringResource(words)
     return when (val trips = count) {
         // Not counted yet: an empty line for a moment.

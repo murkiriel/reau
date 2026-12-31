@@ -155,14 +155,14 @@ private fun MomentBar(trip: TripEntry, ride: TripRide, numbers: TripNumbers, pla
 }
 
 @Composable
-private fun MomentThumb() {
+internal fun MomentThumb() {
     val colors = MaterialTheme.colorScheme
     Box(Modifier.size(22.dp).background(colors.primary, CircleShape).border(3.dp, colors.onSurface, CircleShape))
 }
 
 /** The bar in Ouro up to [share] of it, and faint Ouro after: Material's own color for that part is a lilac that the theme has nothing of. */
 @Composable
-private fun MomentTrack(share: Float) {
+internal fun MomentTrack(share: Float) {
     val gold = MaterialTheme.colorScheme.primary
     Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(gold.copy(alpha = TO_COME))) {
         Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(gold))
@@ -171,6 +171,6 @@ private fun MomentTrack(share: Float) {
 
 private const val NAME_LINES = 2
 private const val NOT_KNOWN = "–"
-private const val BAR_STEPS = 1_000f
+internal const val BAR_STEPS = 1_000f
 private const val TO_COME = 0.24f
 private val BUTTON = 56.dp

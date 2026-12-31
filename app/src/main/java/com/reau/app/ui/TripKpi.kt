@@ -1,9 +1,10 @@
 package com.reau.app.ui
 
+import android.content.res.Resources
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
 import com.reau.app.R
 import com.reau.app.trips.TripSent
 
@@ -29,6 +30,9 @@ internal enum class TripKpi(val tag: String, @param:DrawableRes val icon: Int, @
         /** A picture or a video has at least one number and at most these. */
         const val MOST = 6
 
+        /** What a trip with no times has to say, and nothing else is picked for it. */
+        val UNTIMED = listOf(DISTANCE, CLIMB)
+
         /** What both have until the rider picks otherwise, in this order. */
         val DEFAULT = listOf(DISTANCE, TOTAL_TIME, MOVING, AVERAGE_MOVING, TOP, CLIMB)
 
@@ -43,28 +47,64 @@ internal enum class TripKpi(val tag: String, @param:DrawableRes val icon: Int, @
     }
 }
 
+/** The words of the screen's language, and how a day, an hour and a time taken are written in it: what a picture or a video is written with. */
+internal class TripSay(val text: (Int) -> String, val date: (Long, Int) -> String, val hour: (Long, Int) -> String, val time: (Long) -> String)
+
+private const val MINUTES_PER_HOUR = 60
+
+/** [ms] as "1 h 5 min", to the nearest minute ([tripTime]). */
+internal fun Resources.tripTime(ms: Long): String {
+    val minutes = TripNumbers.minutesOf(ms)
+    return when {
+        minutes == 0 -> getString(R.string.trip_time_none)
+        minutes < MINUTES_PER_HOUR -> getString(R.string.trip_time_min, minutes)
+        else -> getString(R.string.trip_time_h_min, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR)
+    }
+}
+
+/** The words of a picture or a video as the screen says them ([TripSay]). */
+@Composable
+internal fun tripSay(): TripSay {
+    val resources = LocalResources.current
+    val locale = displayLocale()
+    return TripSay(
+        text = { resources.getString(it) },
+        date = { ms, offsetMin -> written(ms, offsetMin, "dMMMMy", locale) },
+        hour = { ms, offsetMin -> written(ms, offsetMin, "HHmm", locale) },
+        time = { resources.tripTime(it) },
+    )
+}
+
 /** What is written on the picture or the video of [sent] with the numbers [listed]: its days, hours and numbers are those of what is seen of it. */
 @Composable
-internal fun tripCardWords(sent: TripSent, numbers: TripNumbers, listed: List<TripKpi>, hidden: Boolean): TripCardWords {
-    val day = tripDate(sent.startMs, sent.startOffsetMin)
-    val hours = "${tripHour(sent.startMs, sent.startOffsetMin)} – ${tripHour(sent.endMs, sent.endOffsetMin)}"
+internal fun tripCardWords(sent: TripSent, numbers: TripNumbers, listed: List<TripKpi>, hidden: Boolean): TripCardWords =
+    tripCardWordsOf(sent, numbers, listed, hidden, tripSay())
+
+internal fun tripCardWordsOf(sent: TripSent, numbers: TripNumbers, listed: List<TripKpi>, hidden: Boolean, say: TripSay): TripCardWords {
+    // Of one with no times, neither the day nor the hours are of a ride: none is written.
+    val day = if (sent.untimed) say.text(R.string.trip_untimed) else say.date(sent.startMs, sent.startOffsetMin)
+    val hours = if (sent.untimed) "" else "${say.hour(sent.startMs, sent.startOffsetMin)} – ${say.hour(sent.endMs, sent.endOffsetMin)}"
     val whole = tripFigures(sent.seen.totals, numbers).associateBy { it.tag }
     val figures = listed.map { kpi ->
         val figure = whole[kpi.tag]
         val value = when {
             // How it was at one moment: each frame of the video has its own.
             kpi.moment -> ""
-            figure != null -> figure.text ?: tripTime((figure.ms ?: 0).toLong())
+            figure != null -> figure.text ?: say.time((figure.ms ?: 0).toLong())
             // With no stop the page has no line for it, and it is still a number: none of the time.
-            kpi == TripKpi.STANDING -> tripTime(0)
+            kpi == TripKpi.STANDING -> say.time(0)
             else -> "–"
         }
-        value to stringResource(kpi.label)
+        value to say.text(kpi.label)
     }
     val marks = TripCardWords.Marks(
-        stringResource(R.string.trip_start), stringResource(R.string.trip_end), stringResource(R.string.trip_no_signal), stringResource(R.string.trip_north),
+        say.text(R.string.trip_start), say.text(R.string.trip_end), say.text(R.string.trip_no_signal), say.text(R.string.trip_north),
     )
-    val said = if (hidden) stringResource(R.string.trip_hidden) else null
-    val (name, under) = if (sent.called.isEmpty()) day to hours else sent.called to "$day · $hours"
+    val said = if (hidden) say.text(R.string.trip_hidden) else null
+    val (name, under) = when {
+        sent.called.isEmpty() -> day to hours
+        sent.untimed -> sent.called to ""
+        else -> sent.called to "$day · $hours"
+    }
     return TripCardWords(name, under, figures, marks, said, listed.map { it.tag })
 }

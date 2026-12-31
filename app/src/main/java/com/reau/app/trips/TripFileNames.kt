@@ -12,10 +12,10 @@ import java.util.Locale
 internal class TripFileNames {
     private val taken = HashSet<String>()
 
-    /** The name for the file of the trip called [name] (which may be empty) that began at [startMs], by a clock [offsetMin] ahead of UTC. */
-    fun of(name: String, startMs: Long, offsetMin: Int): String {
+    /** The name for the file of the trip called [name] (which may be empty) that began at [startMs], by a clock [offsetMin] ahead of UTC; of one that is not [timed], with the day alone. */
+    fun of(name: String, startMs: Long, offsetMin: Int, timed: Boolean = true): String {
         val clock = ZoneOffset.ofTotalSeconds(offsetMin.coerceIn(-MOST_OFFSET, MOST_OFFSET) * SECONDS)
-        val began = DAY_AND_HOUR.format(Instant.ofEpochMilli(startMs).atOffset(clock))
+        val began = (if (timed) DAY_AND_HOUR else DateTimeFormatter.ISO_LOCAL_DATE).format(Instant.ofEpochMilli(startMs).atOffset(clock))
         val base = listOf(clean(name), began).filter { it.isNotEmpty() }.joinToString(" ")
         var file = "$base$EXTENSION"
         var other = 2

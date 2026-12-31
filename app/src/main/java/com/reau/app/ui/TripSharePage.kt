@@ -105,6 +105,8 @@ internal data class TripShareUi(
     /** Null while the trip is being read, and when nothing of it is left to be seen. */
     val file: TripFileCard? = null,
     val look: TripShareLook = TripShareLook(),
+    /** The trip has no times ([com.reau.app.trips.TripEntry.untimed]): its numbers are not to be picked, and its file has no times. */
+    val untimed: Boolean = false,
 ) {
     /** The button of [kind] may be tapped. */
     val ready: Boolean get() = !nothing && !busy && !checking && when (kind) {
@@ -216,7 +218,7 @@ private fun Options(ui: TripShareUi, actions: TripShareActions, onPickNumbers: (
                 Segment(stringResource(R.string.theme_day), ui.look.light, "trip_colors_light", Modifier) { actions.onLight(true) }
             }
         }
-        add {
+        if (!ui.untimed) add {
             val listed = ui.look.numbers.map { stringResource(it.label) }.joinToString(" · ")
             NavRow(title, onPickNumbers, "trip_numbers", listed)
         }

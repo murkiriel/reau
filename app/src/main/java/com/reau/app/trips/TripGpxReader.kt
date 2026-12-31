@@ -20,13 +20,19 @@ import org.xml.sax.InputSource
 import org.xml.sax.SAXException
 import org.xml.sax.ext.DefaultHandler2
 
-/** A track of a GPX file as a trip: when it began, what it is called there (empty when it says nothing, or only its day and hour) and its records, as a trip's file has them after its header. */
-internal class TripGpxTrack(val startMs: Long, val name: String, val records: ByteArray) {
+/**
+ * A track of a GPX file as a trip: when it began, what it is called there (empty when it says nothing, or only its day and hour) and its records, as a trip's file has them after its header. An [untimed] one had no
+ * times: its records have none of the phone's clock and their times are made of the distance ([untimedRecords]), [startMs] is 0.
+ */
+internal class TripGpxTrack(val startMs: Long, val name: String, val records: ByteArray, val untimed: Boolean = false) {
     override fun toString(): String = "TripGpxTrack"
 }
 
-/** What a file had besides the tracks given: points with no time, which a trip cannot do without, or a part too long or too big to be a trip; [passed]: nothing of it was read, as asked. */
-internal class TripGpxRead(val untimed: Boolean, val lacking: Boolean, val passed: Boolean = false)
+/**
+ * What a file had besides the tracks given: points with no time, which a trip cannot do without, or a part too long or too big to be a trip; [passed]: nothing of it was read, as asked; [loose]: it had points that are
+ * of no way (`wpt`).
+ */
+internal class TripGpxRead(val untimed: Boolean, val lacking: Boolean, val passed: Boolean = false, val loose: Boolean = false)
 
 /**
  * Reads a GPX file, which may be anybody's: each of its tracks that has places with their times is given to [onTrack], one at a time, and no more than one is in memory. A segment after the first begins where nobody saw
@@ -34,21 +40,33 @@ internal class TripGpxRead(val untimed: Boolean, val lacking: Boolean, val passe
  * it names none), has a track larger than [Most.chars], is larger than [Most.all] in all, or has more than [Most.run] characters of one element, comment or text, which the parser would hold at once.
  * One track is in memory at a time.
  * [offsetMin] is the phone's offset from UTC at a time, since a GPX file says only UTC. Nothing of it is ever written in a message.
+ * With [takeUntimed] a track or a route (`rte`, with Garmin's `rpt` line) whose points mostly have no time is given too, as an untimed one; without it, as for a copy, only tracks with times are.
  */
 internal class TripGpxReader(
     private val offsetMin: (Long) -> Int,
     private val geoid: TripGeoid = TripGeoid.phone,
     private val most: Most = Most(),
+    private val takeUntimed: Boolean = false,
     private val onTrack: (TripGpxTrack) -> Unit,
 ) {
     /**
      * The most that is read: of one track (and of what is between two) so many [chars], of the file [all] of them, so many [tracks], and of one element, comment or text [run]. Years of trips are in one file of all of
      * them, some 16 GB.
      */
-    class Most(val chars: Long = 64L shl 20, val all: Long = 64L shl 30, val tracks: Int = 500_000, val run: Int = 256 * 1024)
+    class Most(
+        val chars: Long = 64L shl 20, val all: Long = 64L shl 30, val tracks: Int = 500_000, val run: Int = 256 * 1024,
+        /** The records of all the trips of the file together, for who holds them all: each place that becomes one counts as it is written. */
+        val records: Int = Int.MAX_VALUE,
+    )
 
+    private var written = 0
     private var untimed = false
     private var lacking = false
+    private var loose = false
+
+    /** The first element was `gpx`: what fails before that is no GPX file at all. */
+    var sawGpx = false
+        private set
 
     /** The mark of the file of all the trips was found, with the asking to pass it over. */
     private class Passed : RuntimeException()
@@ -71,8 +89,8 @@ internal class TripGpxReader(
         } catch (_: Passed) {
             return TripGpxRead(untimed = false, lacking = false, passed = true)
         }
-        check(handler.isGpx)
-        return TripGpxRead(untimed, lacking)
+        check(sawGpx)
+        return TripGpxRead(untimed, lacking, loose = loose)
     }
 
     /** The text of the file, in one of the encodings that are read ([READ]); a byte that is none of its characters ends the reading, and no name comes in spoilt. */
@@ -82,6 +100,10 @@ internal class TripGpxReader(
         var had = 0
         while (had < head.size) had += from.read(head, had, head.size - had).takeIf { it > 0 } ?: break
         from.reset()
+        // UTF-16 says which it is by its first two bytes, which the decoder takes away.
+        if (had >= 2 && (head[0].toInt() and 0xFF) + (head[1].toInt() and 0xFF) == UTF16_MARKS && (head[0].toInt() and 0xFE) == 0xFE) {
+            return InputStreamReader(from, Charsets.UTF_16.newDecoder())
+        }
         val named = DECLARED.find(String(head, 0, had, Charsets.ISO_8859_1))?.groupValues?.get(1)
         val charset = if (named == null) Charsets.UTF_8 else READ.firstOrNull { it.name().equals(named, ignoreCase = true) } ?: throw SAXException()
         return InputStreamReader(from, charset.newDecoder())
@@ -147,8 +169,6 @@ internal class TripGpxReader(
     }
 
     private inner class Handler(private val guarded: Guarded, private val passTogether: Boolean) : DefaultHandler2() {
-        var isGpx = false
-            private set
         private val path = ArrayList<String>()
         private var track: Track? = null
         private var tracks = 0
@@ -166,23 +186,39 @@ internal class TripGpxReader(
 
         override fun startElement(uri: String?, localName: String, qName: String?, attributes: Attributes) {
             check(path.size < MOST_DEPTH)
-            if (path.isEmpty()) isGpx = localName == "gpx"
+            if (path.isEmpty()) {
+                // Refused at the first element: what else it has is of no matter, and a large one is not read through.
+                if (localName != "gpx") throw SAXException()
+                sawGpx = true
+            }
             path += localName
             words.setLength(0)
             when (localName) {
-                "trk" -> {
-                    if (++tracks > most.tracks) throw TripsTooMuch()
-                    if (path.size == TRACK_DEPTH) guarded.renew()
-                    track = Track()
+                "trk" -> begin()
+                "trkseg" -> track?.broke()
+                "trkpt" -> place(attributes)
+                "rte" -> if (takeUntimed) begin()
+                "rtept" -> if (takeUntimed) place(attributes)
+                // Garmin keeps the line that a route follows from its point to the next in these: the point they are under comes first.
+                "rpt" -> if (takeUntimed && "rte" in path) {
+                    point()
+                    place(attributes)
                 }
-                "trkseg" -> track?.broken = true
-                "trkpt" -> {
-                    lat = attributes.getValue("lat")?.toDoubleOrNull()?.takeIf { abs(it) <= MOST_LAT }
-                    lon = attributes.getValue("lon")?.toDoubleOrNull()?.takeIf { abs(it) <= MOST_LON }
-                    height = null
-                    time = null
-                }
+                "wpt" -> loose = true
             }
+        }
+
+        private fun begin() {
+            if (++tracks > most.tracks) throw TripsTooMuch()
+            if (path.size == TRACK_DEPTH) guarded.renew()
+            track = Track()
+        }
+
+        private fun place(attributes: Attributes) {
+            lat = number(attributes.getValue("lat"))?.takeIf { abs(it) <= MOST_LAT }
+            lon = number(attributes.getValue("lon"))?.takeIf { abs(it) <= MOST_LON }
+            height = null
+            time = null
         }
 
         override fun characters(text: CharArray, start: Int, length: Int) {
@@ -196,11 +232,10 @@ internal class TripGpxReader(
             words.setLength(0)
             when {
                 localName == "keywords" && under == "metadata" -> if (passTogether && text == TripGpx.TOGETHER) throw Passed()
-                localName == "name" && under == "trk" -> track?.name = text
-                localName == "ele" && under == "trkpt" -> height = text.toDoubleOrNull()
-                localName == "time" && under == "trkpt" -> time = timeOf(text)
-                localName == "trkpt" -> point()
-                localName == "trk" -> {
+                localName == "name" && (under == "trk" || under == "rte") -> track?.name = text
+                under == "trkpt" || under == "rtept" -> told(localName, text)
+                localName == "trkpt" || localName == "rtept" || localName == "rpt" -> point()
+                localName == "trk" || localName == "rte" -> {
                     track?.end()
                     track = null
                     if (path.size == TRACK_DEPTH - 1) guarded.renew()
@@ -208,25 +243,53 @@ internal class TripGpxReader(
             }
         }
 
+        /** What a point says of itself. */
+        private fun told(name: String, text: String) {
+            if (name == "ele") height = number(text)
+            // A clock that was never set, or a year with five figures: no copy would bring such a trip back, so its place is one with no time.
+            if (name == "time") time = timeOf(text)?.takeIf { !takeUntimed || it in TripCopy.STARTS }
+        }
+
         private fun point() {
             val of = track ?: return
             val north = lat ?: return
             val east = lon ?: return
-            val at = time
-            if (at == null) of.untimed++ else of.add(at, north, east, height)
+            // Given once: a route's point is given before the line under it, and not again at its end.
+            lat = null
+            of.take(time, north, east, height)
         }
     }
 
     private inner class Track {
         var name = ""
-        var broken = false
-        var untimed = 0
+        private var broken = false
+        private var untimed = 0
+        private var timed = 0
+
+        /** All the places as they come, kept only where a track with no times may be given. */
+        private val bare = if (takeUntimed) TripBarePath(minOf(MOST_RECORDS, most.records), ::spend) else null
         private var startMs = 0L
         private var last: TripPoint? = null
         private val records = ByteArrayOutputStream()
         private var count = 0
 
-        fun add(atMs: Long, lat: Double, lon: Double, height: Double?) {
+        /** A new segment: nobody saw the way to its first place. */
+        fun broke() {
+            broken = true
+            bare?.broke()
+        }
+
+        fun take(atMs: Long?, lat: Double, lon: Double, height: Double?) {
+            if (bare?.add(lat, lon, height?.let { it + geoid.undulation(lat, lon) }?.takeIf { it in ALTITUDES }) == false) lacking = true
+            if (atMs == null) {
+                untimed++
+            } else {
+                timed++
+                add(atMs, lat, lon, height)
+            }
+        }
+
+        private fun add(atMs: Long, lat: Double, lon: Double, height: Double?) {
             val before = last
             if (before == null) {
                 startMs = atMs
@@ -264,17 +327,30 @@ internal class TripGpxReader(
                 lacking = true
                 return
             }
+            spend()
             count++
             records.write(TripFormat.record(record))
         }
 
         fun end() {
+            // A file with some of its times is taken for one with them when most of its places have one.
+            if (bare != null && untimed > timed) {
+                val made = bare.records()
+                if (made.lacking) lacking = true
+                made.records?.let { onTrack(TripGpxTrack(0, if (DATE_OR_HOUR.matches(name)) "" else name, it, untimed = true)) }
+                return
+            }
             if (last == null) {
                 if (untimed > 0) this@TripGpxReader.untimed = true
                 return
             }
             onTrack(TripGpxTrack(startMs, if (DATE_ALONE.matches(name)) "" else name, records.toByteArray()))
         }
+    }
+
+    /** One record more that is held; it is refused as soon as they are too many, and not once they are all made. */
+    private fun spend() {
+        if (++written > most.records) throw TripsTooMuch()
     }
 
     private companion object {
@@ -294,6 +370,13 @@ internal class TripGpxReader(
 
         /** What REau itself calls a trip with no name: it is not to become its name. */
         val DATE_ALONE = Regex("""\d{4}-\d\d-\d\d \d\d[:h]\d\d( \(\d+\))?""")
+
+        /** And one with no times, which has no hour in its name. */
+        val DATE_OR_HOUR = Regex("""\d{4}-\d\d-\d\d( \d\d[:h]\d\d)?( \(\d+\))?""")
+        const val UTF16_MARKS = 0xFF + 0xFE
+
+        /** Some programs write a comma where GPX has a point. */
+        fun number(text: String?): Double? = text?.trim()?.replace(',', '.')?.toDoubleOrNull()
 
         fun timeOf(text: String): Long? = runCatching { OffsetDateTime.parse(text).toInstant().toEpochMilli() }
             .recoverCatching { LocalDateTime.parse(text).toInstant(ZoneOffset.UTC).toEpochMilli() }.getOrNull()
