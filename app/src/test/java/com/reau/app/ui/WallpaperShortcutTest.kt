@@ -18,35 +18,6 @@ class WallpaperShortcutTest {
     private val screens = source("MainScreens.kt")
     private val activity = source("MainActivity.kt")
 
-    /** The tags of the shortcuts in the order the rows place them, for the mode where the pod side is [pod]. */
-    private fun order(pod: Boolean): List<String> {
-        val body = rows.substringAfter("internal fun ShortcutRows(").substringBefore("\n@Composable")
-        val tiles = mapOf("WeatherTile(" to "tile_weather", "DataTile(" to "open_about_data", "WallpaperTile(" to "open_wallpaper")
-        val text = body.lines().filterNot { it.trim().startsWith("//") }.joinToString("\n")
-            .replace("if (pod) WeatherTile(weather, extras, it) else WallpaperTile(extras, it)", if (pod) "WeatherTile(" else "WallpaperTile(")
-            .replace("if (pod) DataTile(extras, it) else WeatherTile(weather, extras, it)", if (pod) "DataTile(" else "WeatherTile(")
-            .replace("if (pod) null else { m -> DataTile(extras, m) }", if (pod) "" else "DataTile(")
-        // The Wi-Fi's tile is written once for each mode: the first of the two counts.
-        return Regex("""WeatherTile\(|DataTile\(|WallpaperTile\(|tag = "([a-z_]+)"""").findAll(text)
-            .map { tiles[it.value] ?: it.groupValues[1] }.toList().distinct()
-    }
-
-    @Test
-    fun `in the dash mode the eight shortcuts have the wallpaper before the weather and Seus dados last`() {
-        assertEquals(
-            listOf("show_aa_screen", "tile_wifi", "aa_settings_shortcut", "open_settings", "open_permissions", "open_wallpaper", "tile_weather", "open_about_data"),
-            order(pod = false),
-        )
-    }
-
-    @Test
-    fun `in the pod mode there is no wallpaper and Seus dados is still last`() {
-        assertEquals(
-            listOf("show_aa_screen", "tile_wifi", "aa_settings_shortcut", "open_settings", "open_permissions", "tile_weather", "open_about_data"),
-            order(pod = true),
-        )
-    }
-
     @Test
     fun `the shortcut has the wallpaper's own word, a fixed line and the picture's icon, and reads nothing`() {
         val tile = rows.substringAfter("private fun WallpaperTile(").substringBefore("@Composable")

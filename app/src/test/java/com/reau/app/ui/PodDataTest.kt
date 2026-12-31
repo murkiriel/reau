@@ -53,11 +53,11 @@ class PodDataTest {
         assertTrue("val podData = if (PodLook.podSide(state.projection, state.podInUse)) podDataTile(state.podFacts) else null" in parts)
         // The dash's tile is the same call, in the branch with no pod data.
         assertTrue(
-            """        if (podData == null) {
-            ShortcutTile(
-                R.drawable.ic_ms_two_wheeler, stringResource(R.string.tile_wifi), wifi,
-                extras.onOpenWifi, it, tag = "tile_wifi",
-            )""" in rows,
+            """    if (podData == null) {
+        ShortcutTile(
+            R.drawable.ic_ms_two_wheeler, stringResource(R.string.tile_wifi), wifi,
+            extras.onOpenWifi, modifier, tag = "tile_wifi",
+        )""" in rows,
         )
         // The dash's screen: the same two groups, in the branch with no pod.
         assertTrue(

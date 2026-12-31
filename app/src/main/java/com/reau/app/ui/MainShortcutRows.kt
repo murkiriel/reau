@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.ui.components.ShortcutTile
 
-/** The shortcuts' rows: nine in the dash mode, eight in the pod mode, "Seus dados" the last one and the trips' ([trips], what it says) just before it. */
+/** The shortcuts' rows: [shortcuts] two by two, the last one with no pair on the whole line. */
 @Composable
 @Suppress("LongParameterList")
 internal fun ShortcutRows(
@@ -23,51 +23,55 @@ internal fun ShortcutRows(
 ) {
     // In the pod mode ([podData] is only there then) the words of the panel (its fit, its settings) are the pod's.
     val pod = podData != null
-    TileRow(single, {
-        ShortcutTile(
-            R.drawable.ic_ms_fit_screen, screenTitle, stringResource(if (pod) R.string.tile_aa_screen_sub_pod else R.string.tile_aa_screen_sub),
-            extras.onShowAndroidAuto, it,
-            enabled = unavailable == null, reason = unavailable, onUnavailable = { why -> say("$screenTitle: ${why.lowercase()}.") },
-            tag = "show_aa_screen",
-        )
-    }, {
-        if (podData == null) {
-            ShortcutTile(
-                R.drawable.ic_ms_two_wheeler, stringResource(R.string.tile_wifi), wifi,
-                extras.onOpenWifi, it, tag = "tile_wifi",
+    val tile: @Composable (Shortcut, Modifier) -> Unit = { which, modifier ->
+        when (which) {
+            Shortcut.AA_SCREEN -> ShortcutTile(
+                R.drawable.ic_ms_fit_screen, screenTitle, stringResource(if (pod) R.string.tile_aa_screen_sub_pod else R.string.tile_aa_screen_sub),
+                extras.onShowAndroidAuto, modifier,
+                enabled = unavailable == null, reason = unavailable, onUnavailable = { why -> say("$screenTitle: ${why.lowercase()}.") },
+                tag = "show_aa_screen",
             )
-        } else {
-            // The Tripper Pod mode: dimmed until the pod has answered (or one is kept), and a tap says why.
-            val title = stringResource(R.string.tile_wifi)
-            ShortcutTile(
-                R.drawable.ic_ms_two_wheeler, title, podData.sub, extras.onOpenWifi, it,
-                enabled = podData.on, reason = podData.sub, onUnavailable = { why -> say("$title: ${why.lowercase()}.") }, tag = "tile_wifi",
+            Shortcut.TRIPS -> TripsTile(trips.orEmpty(), extras, modifier)
+            Shortcut.WALLPAPER -> WallpaperTile(extras, modifier)
+            Shortcut.WEATHER -> WeatherTile(weather, extras, modifier)
+            Shortcut.BIKE_DATA -> BikeTile(podData, wifi, extras, say, modifier)
+            Shortcut.SETTINGS -> ShortcutTile(
+                R.drawable.ic_ms_tune, stringResource(R.string.action_settings),
+                stringResource(if (pod) R.string.tile_settings_sub_pod else R.string.tile_settings_sub), onOpenSettings, modifier,
+                tag = "open_settings",
             )
+            Shortcut.ANDROID_AUTO -> ShortcutTile(
+                R.drawable.ic_ms_directions_car, stringResource(R.string.tile_aa), aaSub, onOpenAndroidAutoSettings, modifier,
+                external = true, tag = "aa_settings_shortcut",
+            )
+            Shortcut.PERMISSIONS -> ShortcutTile(
+                R.drawable.ic_ms_shield, stringResource(R.string.tile_permissions), permissions, extras.onOpenPermissions, modifier, tag = "open_permissions",
+            )
+            Shortcut.YOUR_DATA -> DataTile(extras, modifier)
         }
-    })
-    TileRow(single, {
+    }
+    shortcuts(pod, trips != null).chunked(2).forEach { pair ->
+        val second = pair.getOrNull(1)
+        val right: (@Composable (Modifier) -> Unit)? = if (second == null) null else { m -> tile(second, m) }
+        TileRow(single, { tile(pair[0], it) }, right)
+    }
+}
+
+/** "Dados da moto": the dash's, or in the Tripper Pod mode ([podData]) the pod's. */
+@Composable
+private fun BikeTile(podData: PodDataTile?, wifi: String, extras: MainExtras, say: (String) -> Unit, modifier: Modifier) {
+    if (podData == null) {
         ShortcutTile(
-            R.drawable.ic_ms_directions_car, stringResource(R.string.tile_aa), aaSub, onOpenAndroidAutoSettings, it,
-            external = true, tag = "aa_settings_shortcut",
+            R.drawable.ic_ms_two_wheeler, stringResource(R.string.tile_wifi), wifi,
+            extras.onOpenWifi, modifier, tag = "tile_wifi",
         )
-    }, {
-        ShortcutTile(
-            R.drawable.ic_ms_tune, stringResource(R.string.action_settings),
-            stringResource(if (pod) R.string.tile_settings_sub_pod else R.string.tile_settings_sub), onOpenSettings, it,
-            tag = "open_settings",
-        )
-    })
-    // The wallpaper is the dash's only (the pod gets no picture): in the pod mode the weather takes its place and "Seus dados" is alone on the last line.
-    TileRow(single, {
-        ShortcutTile(R.drawable.ic_ms_shield, stringResource(R.string.tile_permissions), permissions, extras.onOpenPermissions, it, tag = "open_permissions")
-    }, { if (pod) WeatherTile(weather, extras, it) else WallpaperTile(extras, it) })
-    if (trips == null) {
-        TileRow(single, { if (pod) DataTile(extras, it) else WeatherTile(weather, extras, it) }, if (pod) null else { m -> DataTile(extras, m) })
-    } else if (pod) {
-        TileRow(single, { TripsTile(trips, extras, it) }, { DataTile(extras, it) })
     } else {
-        TileRow(single, { WeatherTile(weather, extras, it) }, { TripsTile(trips, extras, it) })
-        TileRow(single, { DataTile(extras, it) }, null)
+        // The Tripper Pod mode: dimmed until the pod has answered (or one is kept), and a tap says why.
+        val title = stringResource(R.string.tile_wifi)
+        ShortcutTile(
+            R.drawable.ic_ms_two_wheeler, title, podData.sub, extras.onOpenWifi, modifier,
+            enabled = podData.on, reason = podData.sub, onUnavailable = { why -> say("$title: ${why.lowercase()}.") }, tag = "tile_wifi",
+        )
     }
 }
 

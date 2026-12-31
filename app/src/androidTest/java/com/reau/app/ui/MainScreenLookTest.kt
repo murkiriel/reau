@@ -128,14 +128,14 @@ class MainScreenLookTest {
 
     /**
      * Stopped and with nothing wrong, the first six shortcuts fit without scrolling. The
-     * weather and the data, the last line, are a scroll away.
+     * permissions and the data, the last line, are a scroll away.
      */
     private fun shortcutsFitAndTheLastLineIsBelow(night: Boolean) {
         show(MainUiState(Projection(), androidAutoVersion = "17.9.664004-release", dashName = "RE_AB12_345678"), night = night)
-        for (tag in listOf("show_aa_screen", "tile_wifi", "aa_settings_shortcut", "open_settings", "open_permissions", "open_wallpaper")) {
+        for (tag in listOf("show_aa_screen", "open_wallpaper", "tile_weather", "tile_wifi", "open_settings", "aa_settings_shortcut")) {
             compose.onNodeWithTag(tag).assertIsDisplayed()
         }
-        compose.onNodeWithTag("tile_weather").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("open_permissions").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("open_about_data").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("reau_version").performScrollTo().assertIsDisplayed()
     }
@@ -162,7 +162,7 @@ class MainScreenLookTest {
         assertEquals(listOf("wallpaper"), opened)
     }
 
-    /** The trips' shortcut, a debug build's: beside the weather, and "Seus dados" goes to a line of its own; without it (a release) there is none. */
+    /** The trips' shortcut: beside the Android Auto screen's, and "Seus dados" goes to a line of its own; without it there is none. */
     @Test
     fun theTripsShortcutIsThereOnlyWhenGivenAndOpensItsScreen() {
         var state by mutableStateOf(MainUiState(Projection()))
@@ -178,17 +178,17 @@ class MainScreenLookTest {
         assertTrue("$trips / $data", (data.right - data.left) > (trips.right - trips.left) * 1.8f)
     }
 
-    /** The wallpaper comes before the weather, and "Seus dados" is the last shortcut, side by side with the weather. */
+    /** The wallpaper comes before the weather, and "Seus dados" is the last shortcut, side by side with the permissions. */
     @Test
     fun theWallpaperComesBeforeTheWeatherAndTheDataAreLast() {
         show(MainUiState(Projection()))
         fun bounds(tag: String) = compose.onNodeWithTag(tag).performScrollTo().let { compose.onNodeWithTag(tag).getUnclippedBoundsInRoot() }
+        val screen = bounds("show_aa_screen")
         val wallpaper = bounds("open_wallpaper")
-        val permissions = bounds("open_permissions")
-        assertTrue("$permissions / $wallpaper", wallpaper.left > permissions.left)
+        assertTrue("$screen / $wallpaper", wallpaper.left > screen.left)
         val data = bounds("open_about_data")
-        val weather = bounds("tile_weather")
-        assertTrue("$weather / $data", data.left > weather.left)
+        val permissions = bounds("open_permissions")
+        assertTrue("$permissions / $data", data.left > permissions.left)
     }
 
     /** In the pod mode there is no wallpaper, and the data, with no pair, take the whole line. */

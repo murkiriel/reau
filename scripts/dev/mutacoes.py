@@ -19454,14 +19454,9 @@ WHROWS = MAIN + "ui/MainShortcutRows.kt"
 WHSCREEN = MAIN + "ui/WallpaperScreen.kt"
 _WH = "Wallpaper na tela inicial: "
 MUTATIONS += [
-    (_WH + "o atalho vem depois do Clima", WHROWS,
-     "{ if (pod) WeatherTile(weather, extras, it) else WallpaperTile(extras, it) })\n    if (trips == null) {\n        TileRow(single, { if (pod) DataTile(extras, it) else WeatherTile(weather, extras, it) }, if (pod) null",
-     "{ if (pod) WeatherTile(weather, extras, it) else WeatherTile(weather, extras, it) })\n    if (trips == null) {\n        TileRow(single, { if (pod) DataTile(extras, it) else WallpaperTile(extras, it) }, if (pod) null", WH),
-    (_WH + "Seus dados deixa de ser o último", WHROWS,
-     "TileRow(single, { if (pod) DataTile(extras, it) else WeatherTile(weather, extras, it) }, if (pod) null else { m -> DataTile(extras, m) })",
-     "TileRow(single, { DataTile(extras, it) }, if (pod) null else { m -> WeatherTile(weather, extras, m) })", WH),
-    (_WH + "o atalho aparece no modo Pod", WHROWS,
-     "if (pod) WeatherTile(weather, extras, it) else WallpaperTile(extras, it)", "WallpaperTile(extras, it)", WH),
+    (_WH + "o atalho vem depois do Clima", MAIN + "ui/Shortcut.kt", "TRIPS, WALLPAPER, WEATHER,", "TRIPS, WEATHER, WALLPAPER,", ["ShortcutOrderTest"]),
+    (_WH + "Seus dados deixa de ser o último", MAIN + "ui/Shortcut.kt", "PERMISSIONS, YOUR_DATA }", "YOUR_DATA, PERMISSIONS }", ["ShortcutOrderTest"]),
+    (_WH + "o atalho aparece no modo Pod", MAIN + "ui/Shortcut.kt", "(it != Shortcut.WALLPAPER || !pod) && ", "", ["ShortcutOrderTest"]),
     (_WH + "o toque no atalho abre o Clima", WHROWS,
      "stringResource(R.string.tile_card_sub), extras.onOpenWallpaper, modifier,", "stringResource(R.string.tile_card_sub), extras.onOpenWeather, modifier,", WH),
     (_WH + "o atalho não abre a tela", MAIN + "MainActivity.kt",
@@ -22413,7 +22408,10 @@ MUTATIONS += [
     ("trajetos tela: a permissão dada só aparece ao reabrir", _TRI + "TripsScreen.kt", "LaunchedEffect(focused, ", "LaunchedEffect(", _TRJ),
     ("trajetos tela: a chave pede a localização sozinha", _TRI + "TripsScreen.kt", "onSwitch = { save(settings.copy(tripHistory = it)) }", "onSwitch = { save(settings.copy(tripHistory = it)); onAskPrecise() }", _TRJ),
     ("trajetos atalho: conta os arquivos enquanto grava", _TRI + "TripTile.kt", "if (words == null) value = ", "value = ", _TRJ),
-    ("trajetos atalho: Seus dados deixa de ser o último", _TRI + "MainShortcutRows.kt", "TileRow(single, { TripsTile(trips, extras, it) }, { DataTile(extras, it) })", "TileRow(single, { DataTile(extras, it) }, { TripsTile(trips, extras, it) })", _TRJ),
+    ("trajetos atalho: fica junto de Seus dados, no fim", _TRI + "Shortcut.kt", "AA_SCREEN, TRIPS, WALLPAPER, WEATHER, BIKE_DATA, SETTINGS, ANDROID_AUTO, PERMISSIONS, YOUR_DATA", "AA_SCREEN, WALLPAPER, WEATHER, BIKE_DATA, SETTINGS, ANDROID_AUTO, PERMISSIONS, TRIPS, YOUR_DATA", ["ShortcutOrderTest"]),
+    ("atalhos: a ordem antiga, com os dados da moto em segundo", _TRI + "Shortcut.kt", "AA_SCREEN, TRIPS, WALLPAPER, WEATHER, BIKE_DATA,", "AA_SCREEN, BIKE_DATA, TRIPS, WALLPAPER, WEATHER,", ["ShortcutOrderTest"]),
+    ("atalhos: sem o de Trajetos fica o buraco", _TRI + "Shortcut.kt", " && (it != Shortcut.TRIPS || trips)", "", ["ShortcutOrderTest"]),
+    ("atalhos: o sem par some", _TRI + "MainShortcutRows.kt", "shortcuts(pod, trips != null).chunked(2)", "shortcuts(pod, trips != null).windowed(2, 2)", ["MainLookTest"]),
     ('trajetos atalho: a chave não chega à tela inicial', MAIN + "MainActivity.kt",
      'tripsOn = settings.tripHistory', 'tripsOn = null', _TRJ),
 ]

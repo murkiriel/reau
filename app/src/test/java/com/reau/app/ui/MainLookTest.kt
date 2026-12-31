@@ -205,9 +205,9 @@ class MainLookTest {
         assertTrue("with the tiles' text styles", words.contains("MaterialTheme.typography.titleMedium") && words.contains("MaterialTheme.typography.bodySmall"))
         assertTrue("unwrapped, the real width of the word", words.contains("measurer.measure(it, titleStyle, softWrap = false, maxLines = 1).size.width"))
         assertTrue("the subtitles too", words.contains("measurer.measure(it, subtitleStyle, softWrap = false, maxLines = 1).size.width"))
-        val all = Regex("""\n +TileRow\(""").findAll(rows).count()
-        assertTrue("$all rows", all >= 4)
-        assertEquals("every row asks it", all, Regex("""TileRow\(single, \{""").findAll(rows).count())
+        assertEquals("one place makes the rows", 1, Regex("""\n +TileRow\(""").findAll(rows).count())
+        assertTrue("and it asks it", "TileRow(single, { tile(pair[0], it) }, right)" in rows)
+        assertTrue("two by two, the odd one too", "shortcuts(pod, trips != null).chunked(2).forEach { pair ->" in rows)
         assertTrue("one to a line, each at the full width", rows.contains("left(Modifier.fillMaxWidth())") && rows.contains("right?.invoke(Modifier.fillMaxWidth())"))
     }
 

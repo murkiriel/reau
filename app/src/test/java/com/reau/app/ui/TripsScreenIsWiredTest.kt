@@ -30,24 +30,6 @@ class TripsScreenIsWiredTest {
     }
 
     @Test
-    fun `the shortcut comes before Seus dados, which is still the last one, and with none the rows are the ones they were`() {
-        val rows = source("ui/MainShortcutRows.kt").substringAfter("WallpaperTile(extras, it) })\n").substringBefore("\n}\n")
-        assertEquals(
-            """
-            if (trips == null) {
-                TileRow(single, { if (pod) DataTile(extras, it) else WeatherTile(weather, extras, it) }, if (pod) null else { m -> DataTile(extras, m) })
-            } else if (pod) {
-                TileRow(single, { TripsTile(trips, extras, it) }, { DataTile(extras, it) })
-            } else {
-                TileRow(single, { WeatherTile(weather, extras, it) }, { TripsTile(trips, extras, it) })
-                TileRow(single, { DataTile(extras, it) }, null)
-            }
-            """.trimIndent(),
-            rows.trimIndent(),
-        )
-    }
-
-    @Test
     fun `the page is given the settings, the panel in use and the question for the precise location, asked only at a tap`() {
         val opened = source("MainScreens.kt").substringAfter("} else if (page == SettingsPage.TRIPS) {").substringBefore("} else if").lines().map { it.trim() }.filter { it.isNotEmpty() }
         assertEquals(
