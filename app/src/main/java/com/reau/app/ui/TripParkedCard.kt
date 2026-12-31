@@ -33,7 +33,7 @@ import com.reau.app.ui.components.hairline
 /**
  * The card "Onde estacionei", drawn from [card] alone: a drawing ([parkedFace]: a compass that points at the bike when that can be trusted, the bike itself close by), a line of what is known, and the buttons to mark
  * the place of now ([onUpdate]) and, with a point, to see it on a map ([onMap]). While the recorder keeps the point by itself there is no map: the bike is not parked. The card is as tall with one line under the
- * name as with two, so that nothing under it moves.
+ * name as with two, so that nothing under it moves, and the words are in the middle of it.
  */
 @Composable
 internal fun ParkedCardView(
@@ -48,17 +48,17 @@ internal fun ParkedCardView(
     ) {
         if (TripParkedLook.stacked(maxWidth.value, LocalDensity.current.fontScale)) {
             Column(Modifier.padding(vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ParkedCompass(card, heading)
                     ParkedWords(card, numbers, today, Modifier.weight(1f))
                 }
-                Row(Modifier.align(Alignment.End), Arrangement.spacedBy(2.dp)) { ParkedButtons(card, onUpdate, onMap) }
+                Row(Modifier.align(Alignment.End)) { ParkedButtons(card, onUpdate, onMap) }
             }
         } else {
             Row(Modifier.heightIn(min = HEIGHT).padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
                 ParkedCompass(card, heading)
-                ParkedWords(card, numbers, today, Modifier.weight(1f).padding(horizontal = 10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { ParkedButtons(card, onUpdate, onMap) }
+                ParkedWords(card, numbers, today, Modifier.weight(1f).padding(horizontal = 8.dp))
+                Row { ParkedButtons(card, onUpdate, onMap) }
             }
         }
     }
@@ -88,11 +88,11 @@ private fun ParkedWords(card: ParkedCard, numbers: TripNumbers, today: Long, mod
             card.point?.let { tripDayAndHour(it.atMs, it.offsetMin, today) },
         ).joinToString(" · ")
     }
-    // With the compass off, how to set it takes the line of the date, the distance kept.
-    Column(modifier) {
-        Text(stringResource(R.string.trips_parked), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-        Box {
-            ParkedRoom(card.point, numbers, today)
+    // With the compass off, how to set it takes the line of the date, the distance kept. The words that show are in the middle of the room held for the longest.
+    Box(modifier, Alignment.CenterStart) {
+        ParkedRoom(card.point, numbers, today)
+        Column {
+            Text(stringResource(R.string.trips_parked), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             Text(
                 if (card.poor) parkedWarning(card.meters, numbers) else line, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag(if (card.poor) "parked_compass_poor" else "parked_line"),
@@ -102,9 +102,8 @@ private fun ParkedWords(card: ParkedCard, numbers: TripNumbers, today: Long, mod
 }
 
 /**
- * The room of the line under the name: every line it may say, unseen and unread, one over the other, so that the card is as tall as the longest of them and does not move when the line changes. The line of a point
- * is held with a long distance, and with the bike close by,
- * each with the date of [point], or of today with none; and how to set the compass, with a long distance.
+ * The room of the words: the name over every line it may have under it, one on the other, unseen and unread, so that the card is as tall as the longest and does not move when the line changes. The line of a point
+ * is held with a long distance, and with the bike close by, each with the date of [point], or of today with none; and how to set the compass, with a long distance.
  */
 @Composable
 private fun ParkedRoom(point: TripParked?, numbers: TripNumbers, today: Long) {
@@ -113,7 +112,10 @@ private fun ParkedRoom(point: TripParked?, numbers: TripNumbers, today: Long) {
         stringResource(R.string.parked_looking), stringResource(R.string.parked_auto), stringResource(R.string.parked_none),
         "${TripParkedLook.distance(numbers, FAR_METERS)} · $date", "${stringResource(R.string.parked_nearby)} · $date", parkedWarning(FAR_METERS, numbers),
     )
-    for (other in lines) Text(other, Modifier.alpha(0f).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium)
+    Column(Modifier.alpha(0f).clearAndSetSemantics {}) {
+        Text(stringResource(R.string.trips_parked), style = MaterialTheme.typography.titleMedium)
+        Box { for (other in lines) Text(other, style = MaterialTheme.typography.bodyMedium) }
+    }
 }
 
 @Composable

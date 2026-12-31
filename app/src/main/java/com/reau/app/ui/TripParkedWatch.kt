@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import com.reau.app.trips.TripFix
+import com.reau.app.trips.TripRules
 
 /** How often the GPS is read for the card, and how often the card looks at how old the last reading is. */
 internal const val PARKED_WATCH_MS = 2_000L
@@ -31,8 +32,8 @@ internal interface ParkedPhone {
 internal enum class CompassSays { GOOD, DOUBTED, WRONG }
 
 /**
- * Whether the compass is to be trusted. An error of its own saying decides alone: over [MOST_DEGREES] there is no arrow. With none, Android's accuracy low or worse takes the arrow, but not for good: some phones
- * never say more, so after [DOUBT_MS] the arrow is back with the warning. Once off, it is trusted again after it was clearly good (under [BACK_DEGREES]) for [BACK_MS] on end, or no worse than the limit for
+ * Whether the compass is to be trusted. An error of its own saying decides alone: over [MOST_DEGREES] there is no arrow. With none, Android's accuracy low or worse takes the arrow; low, not for good: some phones
+ * never say more, so after [DOUBT_MS] the arrow is back with the warning. Unreliable, or less, never is. Once off, it is trusted again after it was clearly good (under [BACK_DEGREES]) for [BACK_MS] on end, or no worse than the limit for
  * [FAIR_MS], so that one at the edge does not make the arrow blink.
  */
 internal class CompassTrust {
@@ -48,7 +49,7 @@ internal class CompassTrust {
             fairSinceMs = null
             goodSinceMs = null
             // Known to be wrong, it stays so; only said to be unsure, it is waited for so long and no more.
-            val low = if (degrees == null) lowSinceMs ?: nowMs else null
+            val low = if (degrees == null && reading.accuracy == ACCURACY_LOW) lowSinceMs ?: nowMs else null
             lowSinceMs = low
             says = if (low != null && nowMs - low >= DOUBT_MS) CompassSays.DOUBTED else CompassSays.WRONG
         } else if (says != CompassSays.GOOD) {
@@ -92,9 +93,6 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
 
     private var given by mutableStateOf(false)
 
-    /** The compass is off: the rider is told how to set it. */
-    val poor: Boolean get() = compass != CompassSays.GOOD
-
     /** How far the compass is to be trusted; null while the phone gives none. */
     val says: CompassSays? get() = compass.takeIf { given }
     private var magnetic by mutableStateOf<Float?>(null)
@@ -104,11 +102,7 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
 
     fun start() {
         stop()
-        val gps = phone.listen(PARKED_WATCH_MS) {
-            fix = it
-            nowMs = phone.nowMs()
-            declination = phone.declination(it)
-        } ?: return
+        val gps = phone.listen(PARKED_WATCH_MS, ::heard) ?: return
         // With no reading of the place there is no way to point at, so no compass without the GPS.
         val sensor = phone.compass(::turned)
         given = sensor != null
@@ -131,6 +125,14 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
 
     /** Where the top of the screen points from true north; null with no compass, one that points nowhere or one not to be trusted. */
     fun heading(): Float? = if (compass == CompassSays.WRONG) null else magnetic?.let { TripParkedLook.turn(it + declination) }
+
+    /** A reading that is not good does not take the place of a good one while that one is of now: one on the edge of the error would change the card at each reading. */
+    private fun heard(reading: TripFix) {
+        nowMs = phone.nowMs()
+        if (!TripRules.isGood(reading, nowMs) && fix?.let { TripRules.isGood(it, nowMs) } == true) return
+        fix = reading
+        declination = phone.declination(reading)
+    }
 
     private fun turned(reading: CompassReading) {
         compass = trust.judge(reading, phone.nowMs())

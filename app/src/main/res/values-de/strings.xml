@@ -1051,7 +1051,7 @@
     <string name="parked_location_off">Der Standort ist auf diesem Handy ausgeschaltet. Nichts wurde geändert.</string>
     <string name="parked_no_fix">Kein gutes GPS-Signal. Nichts wurde geändert.</string>
     <string name="parked_not_saved">Der Ort konnte nicht gespeichert werden</string>
-    <string name="parked_compass_poor">Bewege das Handy in einer 8</string>
+    <string name="parked_compass_poor">Handy in einer 8 bewegen</string>
     <string name="parked_stopped">Die Aktualisierung wurde beendet, als der Bildschirm ausging. Nichts wurde geändert.</string>
     <string name="trips_state_off">Beginnt, wenn du REau einschaltest und das Motorrad fährt</string>
     <string name="trips_state_waiting">Warten auf die Verbindung zum Dashboard</string>

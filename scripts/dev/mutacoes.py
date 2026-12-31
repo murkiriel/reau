@@ -23964,7 +23964,7 @@ MUTATIONS += [
     ("estacionei à mão: o rumo até a moto sai espelhado", _TR + "TripGeo.kt", "atan2(east, north)", "atan2(-east, north)", _TPK),
     ("estacionei cartão: o GPS e a bússola ficam ligados depois da tela", _TPC, "                watch.stop()\n", "", _TRJ),
     ("estacionei cartão: a bússola não é solta", _TPWK, "stops = listOfNotNull(gps, sensor)", "stops = listOfNotNull(gps)", _TPW),
-    ("estacionei cartão: a bússola liga sem GPS", _TPWK, "        } ?: return\n", "        }\n", _TPW),
+    ("estacionei cartão: a bússola liga sem GPS", _TPWK, "phone.listen(PARKED_WATCH_MS, ::heard) ?: return\n", "phone.listen(PARKED_WATCH_MS, ::heard)\n", _TPW),
     ("estacionei cartão: a tela apaga durante a espera", _TPC, "modifier = if (update.looking) Modifier.keepScreenOn() else Modifier,", "modifier = Modifier,", _TRJ),
     ("estacionei cartão: a tela sair não cancela a espera", _TPC, "if (wait.screenGone()) job?.cancel()", "wait.screenGone()", _TRJ),
     ("estacionei cartão: a espera cancelada não é dita", _TPC, "if (wait.take()) say(ParkedUpdate.STOPPED)", "wait.take()", _TRJ),
@@ -23974,7 +23974,7 @@ MUTATIONS += [
     ("estacionei cartão: bússola com erro grande aponta", _TPWK, "else degrees > MOST_DEGREES", "else false", _TPW),
     ("estacionei cartão: a precisão do Android vale mais que o erro dito", _TPWK, "if (degrees == null) reading.accuracy <= ACCURACY_LOW else degrees > MOST_DEGREES", "reading.accuracy <= ACCURACY_LOW || degrees != null && degrees > MOST_DEGREES", _TPW),
     ("estacionei cartão: sem erro dito a seta nunca volta", _TPWK, "low != null && nowMs - low >= DOUBT_MS", "false", _TPW),
-    ("estacionei cartão: a seta errada volta com o tempo", _TPWK, "val low = if (degrees == null) lowSinceMs ?: nowMs else null", "val low = lowSinceMs ?: nowMs", _TPW),
+    ("estacionei cartão: a seta errada volta com o tempo", _TPWK, "val low = if (degrees == null && reading.accuracy == ACCURACY_LOW) lowSinceMs ?: nowMs else null", "val low = lowSinceMs ?: nowMs", _TPW),
     ("estacionei cartão: um instante bom recomeça a espera", _TPWK, "        } else if (says != CompassSays.GOOD) {\n", "        } else if (says != CompassSays.GOOD) {\n            lowSinceMs = null\n", _TPW),
     ("estacionei cartão: depois de boa, a baixa não é esperada de novo", _TPWK, "                lowSinceMs = null\n", "", _TPW),
     ("estacionei cartão: a bússola pisca na fronteira", _TPWK, "nowMs - good >= BACK_MS", "nowMs - good >= 0", _TPW),
@@ -24543,9 +24543,9 @@ MUTATIONS += [
      'Canvas(Modifier.size(size).testTag("parked_dial").semantics { contentDescription = "" })', _PSC),
     ("parado menor: a bússola volta ao tamanho antigo", _PSCC, "private val DIAL = 41.dp", "private val DIAL = 60.dp", _PSC),
     ("parado menor: o toque do botão encolhe", _PSCC, 'Modifier.size(48.dp).testTag("parked_update")', 'Modifier.size(40.dp).testTag("parked_update")', _PSC),
-    ("parado menor: o lugar das linhas não é guardado", _PSCC, "            ParkedRoom(card.point, numbers, today)\n", "", _PSC),
+    ("parado menor: o lugar das linhas não é guardado", _PSCC, "        ParkedRoom(card.point, numbers, today)\n", "", _PSC),
     ("parado menor: a linha do ponto fica fora do lugar guardado", _PSCC, '"${TripParkedLook.distance(numbers, FAR_METERS)} · $date", ', "", _PSC),
-    ("parado menor: a tela lê as linhas escondidas", _PSCC, "Text(other, Modifier.alpha(0f).clearAndSetSemantics {},", "Text(other, Modifier.alpha(0f),", _PSC),
+    ("parado menor: a tela lê as linhas escondidas", _PSCC, "Column(Modifier.alpha(0f).clearAndSetSemantics {}) {", "Column(Modifier.alpha(0f)) {", _PSC),
 ]
 
 # 31/12/2026: "Mandar o wallpaper" vira botão de contorno dentro do cartão do estado.
@@ -24571,10 +24571,10 @@ MUTATIONS += [
     ("por perto: a folga vale também para quem chega", _PPL, "meters > if (sight.wasNear) limit + NEAR_SLACK_M else limit", "meters > limit + NEAR_SLACK_M", _PPT),
     ("por perto: nunca é por perto", _PPL, "near = !far)", "near = false)", _PPT),
     ("por perto: sem leitura fica o que era", _PPL, "?: return ParkedCard(ParkedSays.POINT, point)", "?: return ParkedCard(ParkedSays.POINT, point, near = sight.wasNear)", _PPT),
-    ("por perto: a leitura que nada diz apaga a folga", _PPL, "if (card.meters != null) was = card.near", "was = card.near", _PPT),
-    ("por perto: a folga não é guardada", _PPL, "if (card.meters != null) was = card.near", "if (card.meters != null) was = false", _PPT),
-    ("por perto: o cartão não passa o que era", _PPH, "watch.says, nearness.was)", "watch.says)", _PPT),
-    ("por perto: o cartão não guarda", _PPH, "nearness.keep(TripParkedLook.card(read, update.looking, linked, status, sight))", "TripParkedLook.card(read, update.looking, linked, status, sight)", _PPT),
+    ("por perto: a leitura que nada diz apaga a folga", _PPL, "if (it.meters != null) was = it.near", "was = it.near", _PPT),
+    ("por perto: a folga não é guardada", _PPL, "if (it.meters != null) was = it.near", "if (it.meters != null) was = false", _PPT),
+    ("por perto: o cartão não passa o que era", _PPH, "watch.says, wasNear)", "watch.says)", _PPT),
+    ("por perto: o cartão não guarda", _PPH, "val card = nearness.next { wasNear ->", "val card = ParkedNear().next { wasNear ->", _PPT),
     ("por perto: a linha diz os metros", _PPC, "if (card.near) nearby else card.meters", "card.meters", _PPT),
     ("por perto: o lugar da linha não conta com ele", _PPC, ', "${stringResource(R.string.parked_nearby)} · $date",', ",", _PPT),
     ("por perto: a moto não é desenhada", _PPC, "ParkedFace.NEAR -> ParkedNearMark(DIAL)", "ParkedFace.NEAR -> ParkedStillDial(DIAL)", _PPT),
@@ -24598,7 +24598,7 @@ MUTATIONS += [
     ("seta no cartão: a bússola que o celular não tem conta", _SGW, "compass.takeIf { given }", "compass", _SGT),
     ("seta no cartão: a bússola que o celular tem não conta", _SGW, "given = sensor != null", "given = false", _SGT),
     ("seta no cartão: parada ela continua dita presente", _SGW, "        given = false\n", "", _SGT),
-    ("seta no cartão: o cartão não sabe da confiança", _TRI + "TripHomeCard.kt", "watch.nowMs, watch.says, nearness.was)", "watch.nowMs, wasNear = nearness.was)", _SGT),
+    ("seta no cartão: o cartão não sabe da confiança", _TRI + "TripHomeCard.kt", "watch.nowMs, watch.says, wasNear)", "watch.nowMs, wasNear = wasNear)", _SGT),
     ("seta no cartão: sem confiança o desenho fica parado", _SGC, "ParkedFace.UNSURE -> ParkedUnsureDial(DIAL)", "ParkedFace.UNSURE -> ParkedStillDial(DIAL)", _SGT),
     ("seta no cartão: a tela lê o ponto de interrogação", _SGD, 'Text("?", Modifier.clearAndSetSemantics {},', 'Text("?", Modifier,', _SGT),
     ("seta no cartão: o cartão perde a altura mínima", _SGC, "Modifier.heightIn(min = HEIGHT).padding(vertical = 1.dp)", "Modifier.padding(vertical = 8.dp)", _SGT),
@@ -25187,6 +25187,25 @@ MUTATIONS += [
     ("amigo figura: a frase com a cor de sempre", _FC, "color = paper.ink.toInt()\n", "color = Marfim.toArgb()\n", _FT),
     ("amigo figura: a seta clara no céu do dia", "app/src/main/res/drawable/ic_friend_crown_day.xml", "#FF211D16", "#FFECE7DD", _FT),
     ("amigo figura: a mensagem em português sem o endereço", "app/src/main/res/values-pt/strings.xml", "Baixe: %1$s", "Baixe.", _FT),
+]
+
+# 31/12/2026: os consertos da revisão do cartão menor.
+_RV = ["TripParkedLookTest", "TripParkedStillCardTest", "TripParkedWatchTest"]
+_RVC = _TRI + "TripParkedCard.kt"
+_RVD = _TRI + "TripParkedDial.kt"
+_RVW = _TRI + "TripParkedWatch.kt"
+MUTATIONS += [
+    ("revisão do cartão: o texto cola no topo", _RVC, "Box(modifier, Alignment.CenterStart) {", "Box(modifier) {", _RV),
+    ("revisão do cartão: o nome fica fora do lugar guardado", _RVC,
+     "        Text(stringResource(R.string.trips_parked), style = MaterialTheme.typography.titleMedium)\n        Box {", "        Box {", _RV),
+    ("revisão do cartão: a folga das palavras volta", _RVC, "padding(horizontal = 8.dp))", "padding(horizontal = 10.dp))", _RV),
+    ("revisão do cartão: a folga entre os botões volta", _RVC, "Row { ParkedButtons(", "Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { ParkedButtons(", _RV),
+    ("revisão do cartão: a leitura ruim apaga a boa", _RVW, "        if (!TripRules.isGood(reading, nowMs) && fix?.let { TripRules.isGood(it, nowMs) } == true) return\n", "", _RV),
+    ("revisão do cartão: a boa vale para sempre", _RVW, "fix?.let { TripRules.isGood(it, nowMs) } == true) return", "fix != null) return", _RV),
+    ("revisão do cartão: não confiável vira dúvida e mostra a seta", _RVW, "degrees == null && reading.accuracy == ACCURACY_LOW", "degrees == null", _RV),
+    ("revisão do cartão: a agulha parada é dourada", _RVD, "val ink = dialInk(pointing = false)", "val ink = dialInk()", _RV),
+    ("revisão do cartão: parada ou não, a mesma cor", _RVD, "if (pointing) gold to edge else", "if (true) gold to edge else", _RV),
+    ("revisão do cartão: a agulha parada some no fundo", _RVD, "private const val DULL = 0.6f", "private const val DULL = 0f", _RV),
 ]
 
 if __name__ == "__main__":

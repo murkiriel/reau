@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import androidx.compose.ui.graphics.Color
 import com.reau.app.trips.TripFix
 import com.reau.app.trips.TripHindrance
 import com.reau.app.trips.TripMoment
@@ -76,6 +77,14 @@ class TripParkedLookTest {
     )
 
     @Test
+    fun `only a needle that points is gold, one that stands still is a dull neutral`() {
+        val still = parkedNeedle(pointing = false, face = Color.White, gold = Color.Yellow, edge = Color.Black, neutral = Color.Gray)
+        assertEquals("fill and edge alike", still.first, still.second)
+        assertFalse(still.first in listOf(Color.Yellow, Color.White, Color.Gray))
+        assertEquals(Color.Yellow to Color.Black, parkedNeedle(pointing = true, face = Color.White, gold = Color.Yellow, edge = Color.Black, neutral = Color.Gray))
+    }
+
+    @Test
     fun `the bike is close by up to 15 metres, or the error of the reading when that is more`() {
         assertTrue(from(0.0).near)
         assertTrue(from(14.0).near)
@@ -96,19 +105,21 @@ class TripParkedLookTest {
     @Test
     fun `readings about the limit do not change the drawing each time`() {
         val nearness = ParkedNear()
-        val said = listOf(18.0, 14.0, 16.0, 14.0, 19.0, 15.5, 22.0, 18.0, 16.0, 14.0).map { nearness.keep(from(it, wasNear = nearness.was)).near }
+        val said = listOf(18.0, 14.0, 16.0, 14.0, 19.0, 15.5, 22.0, 18.0, 16.0, 14.0).map { north -> nearness.next { from(north, wasNear = it) }.near }
         assertEquals(listOf(false, true, true, true, true, true, false, false, false, true), said)
     }
 
     @Test
     fun `a card that says nothing of how far leaves what was close by as it was`() {
         val nearness = ParkedNear()
-        nearness.keep(from(10.0))
-        nearness.keep(card(looking = true))
-        nearness.keep(card(sight = sight(fix = null)))
-        assertTrue(nearness.was)
-        nearness.keep(from(40.0, wasNear = true))
-        assertFalse(nearness.was)
+        val told = mutableListOf<Boolean>()
+        fun next(card: ParkedCard) = nearness.next { told += it; card }
+        next(from(10.0))
+        next(card(looking = true))
+        next(card(sight = sight(fix = null)))
+        next(from(40.0))
+        next(card(looking = true))
+        assertEquals(listOf(false, true, true, true, false), told)
     }
 
     @Test
