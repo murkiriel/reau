@@ -48,7 +48,7 @@ internal fun TripEraseRow(erasing: TripErasing, enabled: Boolean = true, onErase
 }
 
 @Composable
-private fun EraseDialog(erasing: TripErasing, onCancel: () -> Unit, onErase: () -> Unit) {
+internal fun EraseDialog(erasing: TripErasing, onCancel: () -> Unit, onErase: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onCancel,

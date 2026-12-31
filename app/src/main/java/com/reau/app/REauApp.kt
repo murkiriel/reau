@@ -41,6 +41,8 @@ class REauApp : Application() {
     private fun create() {
         // Before anything of this process writes a file: what the install holds says whether it is a clean one, where the first Ligar asks which panel the motorcycle has (Dev build only).
         runCatching { com.reau.app.settings.PanelQuestionStore.lookAtStart(this) }
+        // Likewise: whether it is a clean install decides whether the trips are recorded with no question.
+        runCatching { com.reau.app.settings.InstallStore.lookAtStart(this) }
         // Privacy: the logs and recordings in internal storage; an older version's are moved there,
         // off the main thread (recordings may be large). Before init, so the folder the log opens is the new one.
         kotlin.concurrent.thread(name = "folders") {
@@ -110,7 +112,7 @@ class REauApp : Application() {
         // the sync of always. The rider's own changes (the switch, forgetting the dash) still sync.
         if (!com.reau.app.service.SidesChoice.podMode(card = false) { settings }) DashWifiSuggestions.syncSoon(this)
         // The trip history, for whoever turned it on (off by default): it waits for the projection, and with the switch off nothing of it exists.
-        if (settings.tripHistory) com.reau.app.trips.TripWatch.follow(this, settings)
+        if (settings.recordsTrips) com.reau.app.trips.TripWatch.follow(this, settings)
         // The daily check for a newer version, in step with its switch (scheduled once, cancelled when off); the job is not kept across a reboot, so every start puts it back.
         kotlin.concurrent.thread(name = "update-job") {
             runCatching { com.reau.app.update.UpdateNoticeAndroid.sync(this, settings.updateNotice) }

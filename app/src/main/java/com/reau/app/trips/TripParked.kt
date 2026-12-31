@@ -49,12 +49,6 @@ internal class TripParked(val atMs: Long, val offsetMin: Int, private val latE7:
             val lonE7 = said[3].toIntOrNull()?.takeIf { abs(it.toLong()) <= TripCut.MOST_LON }
             return if (latE7 == null || lonE7 == null) null else TripParked(said[4].toLong(), said[5].toInt(), latE7, lonE7, said[1] == "$HAND")
         }
-
-        /**
-         * What the page offers of [kept]: only with the trips being recorded, with some of them there, and with the dash and the Pod not connected ([withPanel]), since with them the bike is not parked for REau.
-         */
-        fun toShow(kept: TripParked?, recording: Boolean, withPanel: Boolean, trips: List<TripEntry>?): TripParked? =
-            kept?.takeIf { recording && !withPanel && !trips.isNullOrEmpty() }
     }
 }
 

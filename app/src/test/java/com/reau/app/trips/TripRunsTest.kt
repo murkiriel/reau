@@ -41,7 +41,7 @@ class TripRunsTest {
         check(!fails) { "no thread to be had" }
         Run().also { opened += it }
     }
-    private val on = REauSettings(tripHistory = true)
+    private val on = REauSettings(tripHistory = true, tripHistoryAnswered = true)
 
     /** As the service does it: the time first, the phase after. */
     private fun turnOn(atMs: Long) {

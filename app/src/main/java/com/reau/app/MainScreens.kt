@@ -92,6 +92,8 @@ internal fun rememberNav() = Nav(
 /** The screen that is open ([nav]), the main one ([main], which the activity draws) when none is: the terms of use come before it, in the activity. */
 @androidx.compose.runtime.Composable
 internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Composable () -> Unit) {
+    // Here, and not with the main screen alone: what brings the notice of the trips back after the rider left it (a projection, another opening) is seen from any screen.
+    val tripNotice = com.reau.app.ui.rememberTripNotice(live.projection)
     if (nav.inAndroidAuto) {
         AndroidAutoFromSettings(
             live.settings, live.saveSettings, live.store, com.reau.app.ui.PodLook.podSide(live.projection, live.settings.tripperPodInUse()),
@@ -114,6 +116,7 @@ internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Compo
         // The donation sheet opens by itself only over the main screen (DonateAutoOpen).
         live.activity.donateAuto.OnMainScreen()
         nav.kept.SaveableStateProvider(MAIN_SCREEN) { main() }
+        com.reau.app.ui.TripNoticeOnMain(tripNotice, live)
     }
 }
 

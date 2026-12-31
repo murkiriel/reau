@@ -3,13 +3,11 @@ package com.reau.app.ui
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.reau.app.R
 import com.reau.app.trips.TripDays
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripSpan
-import com.reau.app.trips.TripsSum
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.util.Date
@@ -42,11 +40,6 @@ internal fun tripPeriod(days: LongRange, span: TripSpan): String {
         TripSpan.YEAR, TripSpan.ALL -> name(days.first, "y")
     }
 }
-
-/** How many trips, how far and for how long: "12 trajetos · 523 km · 14 h 20 min". */
-@Composable
-internal fun tripsSum(sum: TripsSum, numbers: TripNumbers): String =
-    "${pluralStringResource(R.plurals.trips_count, sum.count, sum.count)} · ${numbers.distance(sum.meters)} · ${tripTime(sum.ms)}"
 
 /** From when to when [trip] was, by the clock of where it was; the one being recorded ([current]) goes to now. */
 @Composable

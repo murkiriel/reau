@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -55,7 +54,7 @@ internal fun TripPreview(ui: TripShareUi, highest: Dp) {
     }
 }
 
-/** What there is to say of the GPX file, which has no picture of itself: of one trip its name, its file, how far and how long; of several what they come to. */
+/** What there is to say of the GPX file, which has no picture of itself: the trip's name, its file, how far and how long. */
 @Composable
 internal fun TripFileShown(ui: TripShareUi) {
     SettingsGroup(null, null, buildList<@Composable () -> Unit> {
@@ -67,9 +66,6 @@ internal fun TripFileShown(ui: TripShareUi) {
                     Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(3.dp)) {
                         val ink = MaterialTheme.colorScheme.onSurface
                         val soft = MaterialTheme.colorScheme.onSurfaceVariant
-                        ui.several?.let {
-                            Text(tripsSum(it, ui.numbers), Modifier.testTag("trips_share_sum"), style = MaterialTheme.typography.titleSmall, color = ink)
-                        }
                         ui.file?.let { card ->
                             if (card.called.isNotEmpty()) Text(card.called, style = MaterialTheme.typography.titleSmall, color = ink)
                             Text(card.fileName, Modifier.testTag("trip_gpx_name"), style = MaterialTheme.typography.titleSmall, color = ink)
@@ -80,6 +76,5 @@ internal fun TripFileShown(ui: TripShareUi) {
                 Text(stringResource(R.string.trip_gpx_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (ui.left > 0) add { Said(pluralStringResource(R.plurals.trips_left_out, ui.left, ui.left), "trips_left_out") }
     })
 }

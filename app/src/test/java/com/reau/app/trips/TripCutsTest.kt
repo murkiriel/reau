@@ -3,6 +3,7 @@ package com.reau.app.trips
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.zip.ZipInputStream
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
@@ -71,8 +72,9 @@ class TripCutsTest {
 
     private fun gpx(meters: Int, vararg ids: Long): List<Pair<Double, Double>> {
         val out = ByteArrayOutputStream()
-        TripExport(store, meters).write(ids.map { store.entry(it)!! }, out)
-        return Regex("""lat="(.*?)" lon="(.*?)"""").findAll(out.toString("UTF-8")).map { it.groupValues[1].toDouble() to it.groupValues[2].toDouble() }.toList()
+        TripExport(store, meters).writeZip(ids.map { store.entry(it)!! }, out)
+        val text = ZipInputStream(ByteArrayInputStream(out.toByteArray())).use { zip -> generateSequence { zip.nextEntry }.joinToString("") { zip.readBytes().decodeToString() } }
+        return Regex("""lat="(.*?)" lon="(.*?)"""").findAll(text).map { it.groupValues[1].toDouble() to it.groupValues[2].toDouble() }.toList()
     }
 
     /** The squares that an observer may learn: each has its own side, and two around one place narrow it down. */
@@ -579,7 +581,7 @@ class TripCutsTest {
         val copy = ByteArrayOutputStream().also { TripCopy(store).write(it) }.toByteArray()
         val old = send(id, 500)
         store = TripStore(folder.newFolder("another")) { 0 }
-        assertEquals(1, TripCopy(store).read(ByteArrayInputStream(copy)).added)
+        assertEquals(1, TripCopy(store).read({ ByteArrayInputStream(copy) }).added)
         assertEquals(old, send(id, 500))
         assertEquals(listOf(2_000, 2_000), sides(id))
     }

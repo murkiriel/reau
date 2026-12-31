@@ -14,6 +14,11 @@ internal class TripGpx(private val out: Appendable, private val geoid: TripGeoid
         out.append(" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"$SCHEMA $SCHEMA/gpx.xsd\">\n")
     }
 
+    /** Says at the top of the file that it has all the trips together, which have a file of their own each beside it ([TripGpxReader]). Before the first track. */
+    fun together() {
+        out.append(" <metadata>\n  <keywords>$TOGETHER</keywords>\n </metadata>\n")
+    }
+
     /** One trip more, that started at [startMs] and is called [name]; only what is [seen] of it. */
     fun track(name: String, startMs: Long, seen: TripSeen) {
         out.append(" <trk>\n  <name>").append(plain(name)).append("</name>\n  <src>${if (geoid.known) SOURCE else SOURCE_ELLIPSOID}</src>\n")
@@ -42,6 +47,9 @@ internal class TripGpx(private val out: Appendable, private val geoid: TripGeoid
 
     companion object {
         const val MIME = "application/gpx+xml"
+
+        /** The mark of the file of all the trips together: it is by this, and not by its name, which is in the language of the app, that it is known. */
+        const val TOGETHER = "REau all trips"
         private const val SCHEMA = "http://www.topografix.com/GPX/1/1"
 
         private const val SOURCE = "Phone GPS; heights over mean sea level (EGM96)"

@@ -49,7 +49,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
-import com.reau.app.trips.TripsSum
 import com.reau.app.ui.components.Info
 import com.reau.app.ui.components.InfoButton
 import com.reau.app.ui.components.KpiIcon
@@ -88,23 +87,19 @@ internal data class TripShareLook(
 /** What is said of the GPX file of one trip: its name when it has one, the name of the file, how far and how long. */
 internal data class TripFileCard(val called: String, val fileName: String, val distance: String, val time: String)
 
-/** What the page "Compartilhar ou salvar" shows, of one trip or of several. */
+/** What the page "Compartilhar ou salvar" shows. */
 internal data class TripShareUi(
     val numbers: TripNumbers,
     /** The distance hidden at the two ends: which one of [TripNumbers.nearby], counted from 1, or 0 for none. */
     val hiding: Int,
     /** The picture, or a still of the video, as [kind] is; null while it is being made. */
     val picture: TripPicture? = null,
-    /** How far the trip goes in what is shared and how far it went, with a distance to hide and one trip alone; null otherwise. */
+    /** How far the trip goes in what is shared and how far it went, with a distance to hide; null otherwise. */
     val kept: Pair<String, String>? = null,
     /** With this distance nothing is left to be seen. */
     val nothing: Boolean = false,
     /** A file is being written. */
     val busy: Boolean = false,
-    /** What several trips come to; null for one alone. They go in a GPX file, and have no picture. */
-    val several: TripsSum? = null,
-    /** How many of them are not in the last file, for having nothing left to be seen. */
-    val left: Int = 0,
     /** How much of the video is made, in hundredths; null while none is being made. */
     val making: Int? = null,
     /** What is to go is still being looked at: nothing may leave yet. */
@@ -113,9 +108,9 @@ internal data class TripShareUi(
     val longStop: Boolean = false,
     /** The size of the video that was just made, when it is smaller than wished; null when it is not. */
     val smaller: String? = null,
-    /** What is on show; with [several] it is the GPX file alone. */
-    val kind: TripFile = if (several == null) TripFile.PICTURE else TripFile.GPX,
-    /** Null while one trip is being read, and when nothing of it is left to be seen. */
+    /** What is on show. */
+    val kind: TripFile = TripFile.PICTURE,
+    /** Null while the trip is being read, and when nothing of it is left to be seen. */
     val file: TripFileCard? = null,
     val look: TripShareLook = TripShareLook(),
 ) {
@@ -164,7 +159,7 @@ internal fun TripSharePage(ui: TripShareUi, actions: TripShareActions = TripShar
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    if (ui.several == null) KindSelector(ui.kind, actions.onKind)
+                    KindSelector(ui.kind, actions.onKind)
                     if (beside) {
                         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                             Box(Modifier.weight(1f)) { TripPreview(ui, highest) }
@@ -289,7 +284,7 @@ private fun HidingGroup(ui: TripShareUi, onPick: () -> Unit) {
 }
 
 /**
- * The lock, what is hidden and how much. Under it, always, what stays in sight: with one trip cut, how far of it goes and that its stops stay; with nothing cut, or several trips, that the path may show where the rider lives.
+ * The lock, what is hidden and how much. Under it, always, what stays in sight: with the trip cut, how far of it goes and that its stops stay; with nothing cut, that the path may show where the rider lives.
  */
 @Composable
 private fun HidingRow(ui: TripShareUi, distance: String, onClick: () -> Unit) {
@@ -306,8 +301,7 @@ private fun HidingRow(ui: TripShareUi, distance: String, onClick: () -> Unit) {
                 InfoButton(Info(title, stringResource(R.string.trip_hide_info)), "trip_hide_info")
             }
             val small = MaterialTheme.typography.bodySmall
-            val cut = ui.kept?.takeIf { ui.several == null }
-            if (ui.several != null) Text(stringResource(R.string.trips_hide_all), style = small, color = colors.onSurfaceVariant)
+            val cut = ui.kept
             val warning = cut?.let { (shown, whole) -> stringResource(R.string.trip_hide_goes, shown, whole) } ?: stringResource(R.string.trip_share_warning)
             val tone = if (cut == null) StatusKind.CONNECTING.textColor() else colors.onSurfaceVariant
             Text(warning, Modifier.testTag("trip_share_warning"), style = small, color = tone)

@@ -17,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import com.reau.app.R
 import com.reau.app.service.Phase
 import com.reau.app.service.ProjectionService
-import com.reau.app.trips.TripDays
 import com.reau.app.trips.TripEncoder
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripExport
@@ -30,35 +29,31 @@ import com.reau.app.trips.TripView
 import kotlinx.coroutines.launch
 
 /**
- * "Compartilhar ou salvar" of a trip, over its page, or of the several on show, over their list: one has a picture and a video, and all of them go in one GPX file. Each time it is opened the two ends are hidden, whatever was
- * picked the time before. Nothing leaves but at a tap on one of the buttons, and what leaves is what the page shows: a picture made with another choice is there no more once a new one is picked, and the GPX file is made at
- * the tap. The drawing starts flat or not as on the page of the trip ([view] is the angle left there), and changing it here changes nothing there.
+ * "Compartilhar ou salvar" of a trip, over its page: a picture, a video or a GPX file. Each time it is opened the two ends are hidden, whatever was picked the time before. Nothing leaves but at a tap on one of the buttons, and what
+ * leaves is what the page shows: a picture made with another choice is there no more once a new one is picked, and the GPX file is made at the tap. The drawing starts flat or not as on the page of the trip ([view] is the angle left
+ * there), and changing it here changes nothing there.
  */
 @Composable
-internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store: TripStore, view: TripView = TripView(), onBack: () -> Unit) {
+internal fun TripShareScreen(trip: TripEntry, numbers: TripNumbers, store: TripStore, view: TripView = TripView(), onBack: () -> Unit) {
     var hiding by rememberSaveable { mutableIntStateOf(HIDING) }
-    var picked by rememberSaveable { mutableStateOf(TripFile.PICTURE) }
-    val kind = if (trips.size == 1) picked else TripFile.GPX
+    var kind by rememberSaveable { mutableStateOf(TripFile.PICTURE) }
     val meters = if (hiding == 0) 0 else numbers.nearby[hiding - 1].first
     val snackbar = remember { SnackbarHostState() }
     val out = rememberTripOut(teller(snackbar))
-    var left by remember(trips, meters) { mutableIntStateOf(0) }
-    val seen = trips.singleOrNull()?.let { trip ->
-        rememberMade(trip, meters) {
-            val reading = store.read(trip.id)
-            val plan = store.cuts.plan(reading?.let { mapOf(trip.id to TripHiding.endsOf(it.points)) }.orEmpty(), meters)
-            TripMade(reading?.let { TripSent.of(trip, it, plan.hiding) }, plan::keep)
-        }
+    val seen = rememberMade(trip, meters) {
+        val reading = store.read(trip.id)
+        val plan = store.cuts.plan(reading?.let { mapOf(trip.id to TripHiding.endsOf(it.points)) }.orEmpty(), meters)
+        TripMade(reading?.let { TripSent.of(trip, it, plan.hiding) }, plan::keep)
     }
     // Looked for before anything may leave: the buttons wait for it.
-    val longStop = rememberLongStop(trips, seen, store, meters)
+    val longStop = seen?.longStop
     val choice = rememberChoice(store)
     val video = rememberVideo(store, view, choice, out)
     val sheet = rememberSheet(seen, numbers, TripWanted(kind, choice, video.moving, view), hidden = meters > 0)
     video.sheet = sheet
-    val writing = writingOf(store, trips, meters, sheet) { left = it }
+    val writing = writingOf(store, trip, meters, sheet)
     val sent = seen?.sent?.takeIf { seen.shape != null }
-    val kept = sent?.takeIf { meters > 0 }?.let { keptOf(it, trips.single(), numbers) }
+    val kept = sent?.takeIf { meters > 0 }?.let { keptOf(it, trip, numbers) }
     val card = sent?.let { fileCardOf(it, numbers) }
     // A tap on what is already picked gives nothing up.
     fun changed(did: Boolean) {
@@ -68,7 +63,7 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
     TripSharePage(
         TripShareUi(
             numbers, hiding, sheet?.preview, kept, nothing = seen != null && seen.shape == null, out.busy,
-            several = trips.takeIf { it.size > 1 }?.let(TripDays::sumOf), left, video.percent, checking = longStop == null, longStop = longStop == true,
+            video.percent, checking = longStop == null, longStop = longStop == true,
             smaller = video.smaller, kind = kind, file = card,
             look = TripShareLook(choice.solid, seen?.let { it.rises }, choice.light, video.moving, video.fullHd, choice.numbers(kind)),
         ),
@@ -77,21 +72,18 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
             onSend = { if (it == TripFile.VIDEO) out.sendVideo(video.filming) else out.send(writing(it)) },
             onSave = { if (it == TripFile.VIDEO) out.saveVideo(video.filming) else out.save(writing(it)) },
             onCancel = out::cancel, onMoving = video::move, onFullHd = video::inFullHd,
-            onKind = { picked = it }, onSolid = { changed(choice.threeD(it, seen?.rises == true)) }, onLight = { changed(choice.inLight(it)) },
+            onKind = { kind = it }, onSolid = { changed(choice.threeD(it, seen?.rises == true)) }, onLight = { changed(choice.inLight(it)) },
             onNumbers = { changed(choice.pick(kind, it)) },
         ),
         snackbar,
     )
 }
 
-/** What is written when a file that is no video goes: the GPX of [trips], telling [onLeft] how many are not in it, or the picture on the page. */
-private fun writingOf(store: TripStore, trips: List<TripEntry>, meters: Int, sheet: TripSheet?, onLeft: (Int) -> Unit): (TripFile) -> TripWriting = { file ->
+/** What is written when a file that is no video goes: the GPX of [trip], or the picture on the page. */
+private fun writingOf(store: TripStore, trip: TripEntry, meters: Int, sheet: TripSheet?): (TripFile) -> TripWriting = { file ->
     { bytes, alive ->
         when (file) {
-            TripFile.GPX -> TripExport(store, meters, alive).write(trips, bytes).run {
-                onLeft(if (fileName == null) 0 else left)
-                fileName
-            }
+            TripFile.GPX -> TripExport(store, meters, alive).write(trip, bytes).fileName
             TripFile.VIDEO -> null
             TripFile.PICTURE -> sheet?.preview?.let {
                 // What it hides is written down before it leaves, or it does not leave.
@@ -109,11 +101,6 @@ private fun fileCardOf(sent: TripSent, numbers: TripNumbers): TripFileCard {
     val far = numbers.distance(totals.meters.toLong())
     return TripFileCard(sent.called, TripSent.fileName(listOf(sent.day), "gpx"), far, tripTime(totals.totalMs.toLong()))
 }
-
-/** Whether what would leave has a long stop in it; null while that is being looked for. */
-@Composable
-private fun rememberLongStop(trips: List<TripEntry>, seen: TripMade?, store: TripStore, meters: Int): Boolean? =
-    if (trips.size == 1) seen?.longStop else rememberMade(trips, meters) { TripExport(store, meters, it).hasLongStop(trips) }
 
 /** How far goes of the one [trip], as [sent], and how far the whole of it is. */
 private fun keptOf(sent: TripSent, trip: TripEntry, numbers: TripNumbers): Pair<String, String> =

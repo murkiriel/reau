@@ -1,8 +1,10 @@
 package com.reau.app.trips
 
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.Instant
+import java.util.zip.ZipInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -41,10 +43,16 @@ class TripExportTest {
         return store.entries().single { it.id == startMs }
     }
 
-    private fun export(vararg trips: TripEntry, meters: Int = 0): Pair<TripExport.Written, String> {
+    /** The files of the zip of [trips], by their names, in their order. */
+    private fun files(vararg trips: TripEntry, meters: Int = 0): Pair<TripExport.Written, Map<String, String>> {
         val out = ByteArrayOutputStream()
-        return TripExport(store, meters).write(trips.toList(), out) to out.toString("UTF-8")
+        val written = TripExport(store, meters).writeZip(trips.toList(), out)
+        val files = ZipInputStream(ByteArrayInputStream(out.toByteArray())).use { zip -> generateSequence { zip.nextEntry }.associate { it.name to zip.readBytes().decodeToString() } }
+        return written to files
     }
+
+    /** The text of all of them, one after the other. */
+    private fun export(vararg trips: TripEntry, meters: Int = 0): Pair<TripExport.Written, String> = files(*trips, meters = meters).let { it.first to it.second.filterKeys { name -> name != "$ALL_TRIPS.gpx" }.values.joinToString("") }
 
     private fun times(gpx: String) = Regex("<time>(.*?)</time>").findAll(gpx).map { Instant.parse(it.groupValues[1]).toEpochMilli() }.toList()
     private fun names(gpx: String) = Regex("<name>(.*?)</name>").findAll(gpx).map { it.groupValues[1] }.toList()
@@ -79,7 +87,7 @@ class TripExportTest {
         val trip = file(midnight - 30_000, ride(0, 6_000))
         assertEquals("2026-03-21", sent(trip, 0)!!.day)
         assertEquals("2026-03-22", sent(trip, 1_000)!!.day)
-        assertEquals("REau_2026-03-22.gpx", export(trip, meters = 1_000).first.fileName)
+        assertEquals("REau_2026-03-22.zip", export(trip, meters = 1_000).first.fileName)
         assertTrue(sent(trip, 1_000)!!.name.startsWith("2026-03-22 00:0"))
     }
 
@@ -99,7 +107,7 @@ class TripExportTest {
     }
 
     @Test
-    fun `several go in one file, the oldest first, and what one hides the others hide too`() {
+    fun `several go in one zip, a file each, the oldest first, and what one hides the others hide too`() {
         val fromHome = file(NOON, ride(0, 9_000))
         val byHome = file(NOON - DAY_MS, ride(-9_000, 9_000, east = 100), note = TripNote("Passa perto"))
         val far = file(NOON + DAY_MS, ride(40_000, 49_000))
@@ -111,7 +119,7 @@ class TripExportTest {
         assertTrue(places(gpx).all { (lat, lon) -> TripGeo.meters(lat, lon, home.lat, home.lon) >= 500 })
         val alone = export(byHome, meters = 500).second
         assertTrue("alone it hides its own ends and no other", places(alone).any { (lat, lon) -> TripGeo.meters(lat, lon, home.lat, home.lon) < 200 })
-        assertEquals("REau_2026-03-20_2026-03-22.gpx", written.fileName)
+        assertEquals("REau_2026-03-20_2026-03-22.zip", written.fileName)
     }
 
     @Test
@@ -126,7 +134,7 @@ class TripExportTest {
         val (none, empty) = export(short, meters = 1_000)
         assertEquals(0 to 1, none.days.size to none.left)
         assertNull("with nothing in it there is no file to send", none.fileName)
-        assertEquals("a file with no track is still whole", 1, Regex("</gpx>").findAll(empty).count())
+        assertEquals("and no file at all is in the zip", "", empty)
         assertNull(sent(short, 1_000))
     }
 
@@ -145,17 +153,35 @@ class TripExportTest {
     }
 
     @Test
+    fun `each file of the zip is called by the name of its trip and when it began, and no two the same`() {
+        val named = file(NOON, ride(0, 6_000), note = TripNote("Trabalho"))
+        val bare = file(NOON + DAY_MS, ride(0, 6_000))
+        val twin = file(NOON + 5_000, ride(0, 6_000), note = TripNote("trabalho"))
+        val names = files(bare, twin, named).second.keys.toList()
+        assertEquals(listOf("All trips.gpx", "Trabalho 2026-03-21 12h00.gpx", "trabalho 2026-03-21 12h00 (2).gpx", "2026-03-22 12h00.gpx"), names)
+    }
+
+    @Test
+    fun `one trip alone goes as one GPX file`() {
+        val trip = file(NOON, ride(0, 6_000))
+        val out = ByteArrayOutputStream()
+        val written = TripExport(store, meters = 0).write(trip, out)
+        assertEquals("REau_2026-03-21.gpx", written.fileName)
+        assertEquals(1, Regex("<trk>").findAll(out.toString("UTF-8")).count())
+    }
+
+    @Test
     fun `it stops before the next trip when nobody waits for it any more`() {
         val trips = (0..4).map { file(NOON + it * DAY_MS, ride(0, 3_000)) }
         for (reads in 0..9) {
             var left = reads
             val export = TripExport(store, meters = 200) { if (left-- == 0) throw InterruptedException() }
-            assertThrows(InterruptedException::class.java) { export.write(trips, ByteArrayOutputStream()) }
+            assertThrows(InterruptedException::class.java) { export.writeZip(trips, ByteArrayOutputStream()) }
             assertEquals("asked before each read, and never after it said no", -1, left)
         }
         var asked = 0
-        TripExport(store, meters = 0) { asked++ }.write(trips, ByteArrayOutputStream())
-        assertEquals("with nothing to hide each is read once", 5, asked)
+        TripExport(store, meters = 0) { asked++ }.writeZip(trips, ByteArrayOutputStream())
+        assertEquals("with nothing to hide: two to know that there are two, each for the file of all, and each for its own", 12, asked)
     }
 
     @Test

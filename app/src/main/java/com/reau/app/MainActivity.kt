@@ -185,7 +185,7 @@ class MainActivity : ComponentActivity() {
     ).also { it.searchOff = { SidesChoice.podModeOf(this) || com.reau.app.ui.PanelAsk.searchWaits(this) } }
 
     /** The phone is in use and unlocked (no lock screen showing); when `KeyguardManager` cannot be had it counts as locked. */
-    private fun phoneUnlocked(): Boolean = (getSystemService(KEYGUARD_SERVICE) as? android.app.KeyguardManager)?.isKeyguardLocked == false
+    internal fun phoneUnlocked(): Boolean = (getSystemService(KEYGUARD_SERVICE) as? android.app.KeyguardManager)?.isKeyguardLocked == false
 
     // The terms of use come before every question of Android's (the location, for the Wi-Fi list, is one).
     private fun termsAcceptedNow() = !com.reau.app.settings.Terms.needsAcceptance(com.reau.app.settings.TermsStore.open(this).accepted())
@@ -232,7 +232,7 @@ class MainActivity : ComponentActivity() {
 
     // "Bloquear a tela" (0.3.93 test build): REau's own dark screen in front, the screen kept lit by the window itself (ScreenLockMode).
     private val keepOn = com.reau.app.ui.KeepScreenOn(this)
-    private val lockMode = com.reau.app.ui.ScreenLockMode(this, keepOn, lockOver)
+    internal val lockMode = com.reau.app.ui.ScreenLockMode(this, keepOn, lockOver)
 
     // The idle count of the 0.3.97 test build: REau in front, the dash ready and the switch on, the screen does not go off by itself, it goes into the lock (IdleLockWatch).
     private val idleWatch = com.reau.app.ui.IdleLockWatch(this, lockMode, keepOn)
@@ -331,7 +331,7 @@ class MainActivity : ComponentActivity() {
                     onAccept = {
                         // The terms are kept and the question of the opening, when due, goes up in this very frame (the main screen is not drawn in between, see below): see [PanelDirect.accept].
                         com.reau.app.ui.PanelDirect.accept(termsStore)
-                        termsAccepted = true
+                        termsAccepted = true; settingsVersion++; com.reau.app.ui.tripsFromTerms(this)
                         // The Wi-Fi search waits for the question of the opening when there is one ([PanelAsk.searchWaits]); it goes on when it is answered or closed.
                         dashSearch.onResume(this)
                         RideDiagnostics.log("ui", "the rider accepted the terms of use, version ${com.reau.app.settings.Terms.VERSION}")
@@ -530,7 +530,7 @@ class MainActivity : ComponentActivity() {
             wifiRadioOff = wifiRadioOff,
             alertLevel = alertLevel,
             alertRoute = alertRoute, headsetNotice = PermissionRows.headsetNotice(permissionRows, settings.gemini),
-            weatherOn = settings.dashWeather, tripsOn = settings.tripHistory, podDistanceUnit = settings.podDistanceUnit,
+            weatherOn = settings.dashWeather, tripsOn = settings.recordsTrips, podDistanceUnit = settings.podDistanceUnit,
             aaUpdatedServerOff = aaUpdatedServerOff,
             lockModeOn = settings.lockMode, useLocation = settings.useLocation,
             podBluetoothOff = podBackHost.bluetooth.off, podPermissionMissing = podBackHost.bluetooth.permissionMissing,
@@ -744,7 +744,7 @@ class MainActivity : ComponentActivity() {
     }
 
     // The shortcut's or the tile's request taken (the start is being prepared off the main thread) and not yet carried out; saved with this process's token, so a recreation of the same process asks again (QuickStart.actionAtCreate).
-    private var quickStartPending = false
+    internal var quickStartPending = false
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)

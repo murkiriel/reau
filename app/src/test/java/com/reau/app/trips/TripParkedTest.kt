@@ -10,7 +10,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -46,7 +45,7 @@ class TripParkedTest {
 
     private fun withPanel() = TripFacts().with(rig.phone.projection).linked
 
-    private fun shown() = TripParked.toShow(kept(), rig.phone.settings.wanted, withPanel(), rig.trips)
+    private fun shown() = kept()?.takeIf { !withPanel() }
 
     @Test
     fun `with nothing ever recorded there is nothing`() {
@@ -273,17 +272,6 @@ class TripParkedTest {
     }
 
     @Test
-    fun `it is offered only with the trips recorded, and some of them there`() {
-        val here = TripParked(1, 0, 1, 1)
-        val some = listOf(TripEntry(1, 0, 0, TripTotals()))
-        assertSame(here, TripParked.toShow(here, recording = true, withPanel = false, trips = some))
-        assertNull(TripParked.toShow(here, recording = false, withPanel = false, trips = some))
-        assertNull(TripParked.toShow(here, recording = true, withPanel = true, trips = some))
-        assertNull(TripParked.toShow(here, recording = true, withPanel = false, trips = emptyList()))
-        assertNull(TripParked.toShow(here, recording = true, withPanel = false, trips = null))
-    }
-
-    @Test
     fun `the switch turned off takes the place with it`() {
         rideAndStop()
         rig.now(TripRig.DASH_LOST)
@@ -356,7 +344,7 @@ class TripParkedTest {
         val names = ZipInputStream(ByteArrayInputStream(copy)).use { zip -> generateSequence { zip.nextEntry }.map { it.name }.toList() }
         assertTrue(names.toString(), names.isNotEmpty() && names.none { "parked" in it })
         assertTrue(store.eraseAll())
-        assertEquals(1, TripCopy(store).read(ByteArrayInputStream(copy)).added)
+        assertEquals(1, TripCopy(store).read({ ByteArrayInputStream(copy) }).added)
         assertNull(kept())
     }
 
@@ -454,11 +442,10 @@ class TripParkedTest {
     }
 
     @Test
-    fun `it can be marked with no trip at all, and the trips' page offers it only with trips`() {
+    fun `it can be marked with no trip at all`() {
         val here = mark()
         assertTrue(store.ids().isEmpty())
         assertEquals(here.line(), kept()!!.line())
-        assertNull(shown())
     }
 
     @Test

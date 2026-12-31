@@ -371,10 +371,12 @@ data class REauSettings(
      */
     val updateNotice: Boolean = true,
     /**
-     * "Gravar os trajetos" ([com.reau.app.trips.TripWatch]): with REau projecting and the dash or the Pod connected, the way, the hours and the speed of each ride are kept on this phone alone until the rider erases them.
-     * Off until the rider turns it on, in every build. Turned off, nothing new is recorded and what is kept stays.
+     * "Gravar os trajetos": the trips are recorded while REau projects ([com.reau.app.trips.TripWatch]). On from the factory, in every build, but nothing is recorded before the rider answers the notice
+     * that says so ([tripHistoryAnswered], [recordsTrips]). Turned off, nothing new is recorded and what is kept stays.
      */
-    val tripHistory: Boolean = false,
+    val tripHistory: Boolean = true,
+    /** The rider answered the notice of the trips, or turned their switch: until then nothing is recorded. */
+    val tripHistoryAnswered: Boolean = false,
     /**
      * The trials of the dash, one switch each, marked experimental, in the group "Avançado" of the debug build only ([com.reau.app.dash.DashTrial]): all off until the rider turns one on, in the Dev build too (unlike its other
      * experiments, which start on there). A release reads, logs and stores them off. What is in force is [com.reau.app.dash.DashTrials], told at the start of the process and at each save.
@@ -398,6 +400,9 @@ data class REauSettings(
 
     /** Whether the key goes again to a silent dash: the rider's choice ([keyInsist]) in a debug build, where the row is; always in a release. */
     fun keyInsistInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = !debugBuild || keyInsist
+
+    /** Whether the trips are recorded: wanted, and the rider was asked. */
+    val recordsTrips: Boolean get() = tripHistory && tripHistoryAnswered
 
     /** Whether the Tripper Pod is the panel in force: the rider's choice ([tripperPod]) in a build that has the choice of the panel ([PanelChoice.enabled]: every build since 18/12/2026; the Dash until the rider chooses the Pod). */
     fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod
