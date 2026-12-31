@@ -99,7 +99,7 @@ fun DonateAction(beating: Boolean = true) {
  * (`donate_kofi`). Ko-fi opens [Donation.KOFI_URL] in the browser. Bitcoin shows, in the sheet itself, the QR code (`donate_qr`), the address in groups of four (`donate_address`),
  * "Copiar" (`donate_copy`), "Carteira" (`donate_wallet`, the wallet link) and, to go back, `donate_back`; `donate_hint` is the line about checking the address. No way
  * is marked as the preferred one. Under them, a row that is not a way to give, "Tell a friend" (`donate_share`): Android's share window with a picture, a message about REau and the
- * site's and Instagram's addresses ([FriendShare]); it counts nothing for the sheet's opening by itself ([DonatePrompt]). The system's Back leaves the Bitcoin way for the two ways (`BackHandler`), and closes the sheet from the two ways. [wallet], [copy], [notify] and [share] are what the buttons do (what a test puts in their place): [wallet] says whether a wallet opened,
+ * site's and Instagram's addresses ([FriendShare]), the picture in the colours of the app's theme; it counts nothing for the sheet's opening by itself ([DonatePrompt]). The system's Back leaves the Bitcoin way for the two ways (`BackHandler`), and closes the sheet from the two ways. [wallet], [copy], [notify] and [share] are what the buttons do (what a test puts in their place): [wallet] says whether a wallet opened,
  * [copy] returns the notice to show ([Donation.noticeAfterCopy]).
  */
 @Composable
@@ -108,10 +108,11 @@ fun DonateSheet(
     wallet: (Context) -> Boolean = Donation::openWallet,
     copy: (Context) -> Int? = Donation::copyAddress,
     notify: (Context, Int) -> Unit = Donation::say,
-    share: (Context) -> Unit = Donation::share,
+    share: (Context, Boolean) -> Unit = Donation::share,
 ) {
     val context = LocalContext.current
     val uri = LocalUriHandler.current
+    val dark = LocalREauDark.current
     var bitcoin by rememberSaveable { mutableStateOf(false) }
     REauSheet(onDismiss, "donate_sheet") {
         Column(
@@ -146,7 +147,7 @@ fun DonateSheet(
                 WayRow(
                     "donate_share", R.drawable.ic_ms_share, stringResource(R.string.donate_share), stringResource(R.string.donate_share_sub),
                     R.drawable.ic_ms_chevron_right, false, disc = true,
-                ) { share(context) }
+                ) { share(context, dark) }
             }
         }
     }

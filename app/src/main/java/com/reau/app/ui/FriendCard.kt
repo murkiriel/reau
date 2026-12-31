@@ -26,9 +26,35 @@ import com.reau.app.ui.theme.Ouro
 import kotlin.math.roundToInt
 
 /**
+ * What changes in the picture with the app's theme: the night ([DARK]) and the day ([LIGHT]). The sky's colours from the top down, each at its place of [skyAt]
+ * (0 to 1), the land, the letters ([ink]; [au] is the second half of the name) and the crown, whose arrow is light or dark. Everything else is the same in both.
+ */
+internal enum class FriendPaper(
+    val sky: List<Long>, val skyAt: List<Float>, val land: FriendLand, val ink: Long, val au: Long, val crown: Int,
+) {
+    DARK(
+        listOf(0xFF0D0B08, 0xFF2A1A08, 0xFF8A4D08, 0xFFE1A020), listOf(0f, 0.3f, 0.5f, 0.6f),
+        FriendLand(hills = 0xFF3A240A, ground = 0xFF15110B, asphalt = 0xFF1F1B15), ink = 0xFFECE7DD, au = 0xFFE1AD01, crown = R.drawable.ic_friend_crown,
+    ),
+    LIGHT(
+        listOf(0xFF8FC1DD, 0xFFC9DFE6, 0xFFF3E3BB), listOf(0f, 0.34f, 0.6f),
+        FriendLand(hills = 0xFF8B9A66, ground = 0xFF6F7A4A, asphalt = 0xFF4A4740), ink = 0xFF121212, au = 0xFF7A5C00, crown = R.drawable.ic_friend_crown_day,
+    ),
+    ;
+
+    companion object {
+        /** [dark] is the theme in force in the app (the rider's "Tema"), not the phone's dark mode. */
+        fun of(dark: Boolean): FriendPaper = if (dark) DARK else LIGHT
+    }
+}
+
+/** The hills, the ground beside the road and the road. */
+internal class FriendLand(val hills: Long, val ground: Long, val asphalt: Long)
+
+/**
  * The picture that goes with "Tell a friend", made for a story (1080 x 1920): the crown, "REau", a sentence, the sun going down behind the hills, the road and the
- * Instagram handle. It is drawn here, so that there is no file for each language, and it is always the dark one, whatever the app's theme. The sentence is in the
- * language of [Context]; what REau's letters have no shape for (Hindi, Thai, Korean) comes from the phone's. Nothing that matters is in the [SAFE_TOP] pixels at the
+ * Instagram handle. It is drawn here, so that there is no file for each language, in the colours of the app's theme ([FriendPaper]). The sentence is in the language of
+ * [Context]; what REau's letters have no shape for (Hindi, Thai, Korean) comes from the phone's. Nothing that matters is in the [SAFE_TOP] pixels at the
  * top nor in the [SAFE_BOTTOM] at the bottom, which the story's own buttons cover.
  */
 internal object FriendCard {
@@ -38,7 +64,7 @@ internal object FriendCard {
     const val SAFE_TOP = 200
     const val SAFE_BOTTOM = 280
 
-    /** The crown (ic_friend_crown, the launcher's drawing) is 108 units a side; this places it so that the crown's top dot is at [CROWN_SEEN_TOP]. */
+    /** The crown ([FriendPaper.crown], the launcher's drawing) is 108 units a side; this places it so that the crown's top dot is at [CROWN_SEEN_TOP]. */
     private const val CROWN_UNIT = 190f / 72f
     private const val CROWN_VIEW = 108f
     private const val CROWN_DOT_TOP = 21.7f
@@ -74,14 +100,7 @@ internal object FriendCard {
     val DASHES = listOf(Triple(1185f, 24f, 8f), Triple(1235f, 42f, 12f), Triple(1312f, 64f, 19f), Triple(1420f, 80f, 29f))
     private const val DASH_SPREAD = 0.12f
 
-    private const val SKY_NIGHT = 0xFF0D0B08.toInt()
-    private const val SKY_HIGH = 0xFF2A1A08.toInt()
-    private const val SKY_LOW = 0xFF8A4D08.toInt()
-    private const val SKY_HORIZON = 0xFFE1A020.toInt()
     private const val SUN = 0xFFF6C84C.toInt()
-    private const val HILLS = 0xFF3A240A.toInt()
-    private const val GROUND = 0xFF15110B.toInt()
-    private const val ASPHALT = 0xFF1F1B15.toInt()
 
     /** The handle as Instagram writes it, out of the profile's address. */
     fun handle(): String = "@" + BrandLinks.INSTAGRAM_URL.trimEnd('/').substringAfterLast('/')
@@ -91,22 +110,22 @@ internal object FriendCard {
         generateSequence(PHRASE_SIZE) { it - PHRASE_STEP }.takeWhile { it >= PHRASE_SMALLEST }.firstOrNull(fits) ?: PHRASE_SMALLEST
 
     /** The picture in [context]'s language. It takes a good part of a second with what writes it: not for the main thread. */
-    fun picture(context: Context): Bitmap {
+    fun picture(context: Context, paper: FriendPaper): Bitmap {
         val picture = createBitmap(WIDE, HIGH)
         val canvas = Canvas(picture)
-        landscape(canvas)
-        crownAndName(context, canvas)
-        val phrase = phrase(context)
+        landscape(canvas, paper)
+        crownAndName(context, canvas, paper)
+        val phrase = phrase(context, paper)
         canvas.withTranslation((WIDE - PHRASE_WIDE) / 2f, PHRASE_TOP) { phrase.draw(this) }
         pill(context, canvas)
         return picture
     }
 
     /** The sentence laid out: balanced lines, with "Android Auto" kept in one of them, at the biggest size that stays in its place. */
-    fun phrase(context: Context): StaticLayout {
+    fun phrase(context: Context, paper: FriendPaper): StaticLayout {
         val words = context.getString(R.string.donate_share_picture).replace("Android Auto", "Android\u00A0Auto")
         val pen = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            color = Marfim.toArgb()
+            color = paper.ink.toInt()
             typeface = font(context, R.font.fraunces_600)
             textLocale = context.resources.configuration.locales[0]
         }
@@ -127,10 +146,10 @@ internal object FriendCard {
 
     private fun ink(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.DITHER_FLAG).apply { this.color = color }
 
-    private fun landscape(canvas: Canvas) {
-        val sky = ink(SKY_NIGHT).apply {
-            val colours = intArrayOf(SKY_NIGHT, SKY_HIGH, SKY_LOW, SKY_HORIZON)
-            shader = LinearGradient(0f, 0f, 0f, HIGH.toFloat(), colours, floatArrayOf(0f, 0.3f, 0.5f, 0.6f), Shader.TileMode.CLAMP)
+    private fun landscape(canvas: Canvas, paper: FriendPaper) {
+        val colours = paper.sky.map { it.toInt() }.toIntArray()
+        val sky = ink(colours.first()).apply {
+            shader = LinearGradient(0f, 0f, 0f, HIGH.toFloat(), colours, paper.skyAt.toFloatArray(), Shader.TileMode.CLAMP)
         }
         canvas.drawPaint(sky)
         canvas.drawCircle(WIDE / 2f, SUN_Y, SUN_RADIUS, ink(SUN))
@@ -144,8 +163,8 @@ internal object FriendCard {
             lineTo(0f, 1200f)
             close()
         }
-        canvas.drawPath(hills, ink(HILLS))
-        canvas.drawRect(0f, GROUND_Y, WIDE.toFloat(), HIGH.toFloat(), ink(GROUND))
+        canvas.drawPath(hills, ink(paper.land.hills.toInt()))
+        canvas.drawRect(0f, GROUND_Y, WIDE.toFloat(), HIGH.toFloat(), ink(paper.land.ground.toInt()))
         val asphalt = Path().apply {
             moveTo(505f, GROUND_Y)
             lineTo(575f, GROUND_Y)
@@ -153,7 +172,7 @@ internal object FriendCard {
             lineTo(-50f, HIGH.toFloat())
             close()
         }
-        canvas.drawPath(asphalt, ink(ASPHALT))
+        canvas.drawPath(asphalt, ink(paper.land.asphalt.toInt()))
         val edge = ink(Marfim.toArgb()).apply { strokeWidth = 9f }
         canvas.drawLine(505f, GROUND_Y, -50f, HIGH.toFloat(), edge)
         canvas.drawLine(575f, GROUND_Y, 1130f, HIGH.toFloat(), edge)
@@ -171,22 +190,22 @@ internal object FriendCard {
         }
     }
 
-    private fun crownAndName(context: Context, canvas: Canvas) {
+    private fun crownAndName(context: Context, canvas: Canvas, paper: FriendPaper) {
         val left = WIDE / 2f - CROWN_CENTRE * CROWN_UNIT
         val top = CROWN_SEEN_TOP - CROWN_DOT_TOP * CROWN_UNIT
         val side = CROWN_VIEW * CROWN_UNIT
-        checkNotNull(ContextCompat.getDrawable(context, R.drawable.ic_friend_crown)).mutate().apply {
+        checkNotNull(ContextCompat.getDrawable(context, paper.crown)).mutate().apply {
             setBounds(left.roundToInt(), top.roundToInt(), (left + side).roundToInt(), (top + side).roundToInt())
             draw(canvas)
         }
-        val name = ink(Marfim.toArgb()).apply {
+        val name = ink(paper.ink.toInt()).apply {
             typeface = font(context, R.font.fraunces_600)
             textSize = BRAND_SIZE
         }
         val start = (WIDE - name.measureText("REau")) / 2
         canvas.drawText("RE", start, BRAND_BASE, name)
         val re = name.measureText("RE")
-        name.color = Ouro.toArgb()
+        name.color = paper.au.toInt()
         canvas.drawText("au", start + re, BRAND_BASE, name)
     }
 

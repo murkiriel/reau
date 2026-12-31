@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import com.reau.app.R
 import java.io.File
 import java.io.IOException
 import org.junit.Assert.assertEquals
@@ -123,7 +124,7 @@ class FriendShareTest {
         assertTrue(share.contains("work = { job -> thread(name = \"friend-card\") { job() } },"))
         assertTrue(share.contains("later = { job -> main.post(job) },"))
         assertTrue(share.contains("settle = { job -> main.postDelayed(job, REOPEN_MS) },"))
-        assertTrue(share.contains("send.once({ picture(context) }) { open(context, words, it) }"))
+        assertTrue(share.contains("send.once({ picture(context, dark) }) { open(context, words, it) }"))
     }
 
     @Test
@@ -158,10 +159,32 @@ class FriendShareTest {
     }
 
     @Test
-    fun `the picture is the dark one in any theme, with the app's letters and the crown`() {
-        assertFalse(Regex("""LocalREauDark|MaterialTheme|isSystemInDarkTheme|uiMode|REauLight|colorResource""").containsMatchIn(card))
-        for (part in listOf("R.font.fraunces_600", "R.font.hanken_grotesk_600", "R.drawable.ic_friend_crown", "R.string.donate_share_picture")) assertTrue(part, card.contains(part))
-        assertTrue("au in gold", Regex("""name\.color = Ouro\.toArgb\(\)\s*canvas\.drawText\("au"""").containsMatchIn(card))
+    fun `the picture follows the app's theme, never the phone's dark mode`() {
+        assertEquals(FriendPaper.DARK, FriendPaper.of(true))
+        assertEquals(FriendPaper.LIGHT, FriendPaper.of(false))
+        val sheet = source("DonateSheet.kt")
+        assertTrue("the theme in force, which is the rider's Tema", sheet.contains("val dark = LocalREauDark.current") && sheet.contains(") { share(context, dark) }"))
+        assertTrue(share.contains("FriendCard.picture(context, FriendPaper.of(dark))"))
+        assertFalse(Regex("""isSystemInDarkTheme|uiMode|UI_MODE_NIGHT""").containsMatchIn(card + share + source("Donation.kt")))
+    }
+
+    @Test
+    fun `the night's colours are the ones it had, and the day's are the prototype's`() {
+        fun colours(paper: FriendPaper) = (paper.sky + listOf(paper.land.hills, paper.land.ground, paper.land.asphalt, paper.ink, paper.au))
+            .joinToString(" ") { "%06x".format(it and 0xFFFFFF) }
+        assertEquals("0d0b08 2a1a08 8a4d08 e1a020 3a240a 15110b 1f1b15 ece7dd e1ad01", colours(FriendPaper.DARK))
+        assertEquals("8fc1dd c9dfe6 f3e3bb 8b9a66 6f7a4a 4a4740 121212 7a5c00", colours(FriendPaper.LIGHT))
+        assertEquals(listOf(0f, 0.3f, 0.5f, 0.6f), FriendPaper.DARK.skyAt)
+        assertEquals(listOf(0f, 0.34f, 0.6f), FriendPaper.LIGHT.skyAt)
+        for (paper in FriendPaper.entries) assertTrue("solid", (paper.sky + paper.ink + paper.au).all { it ushr 24 == 0xFFL })
+    }
+
+    @Test
+    fun `both themes are drawn with the app's letters, each with its crown, sentence and second half of the name`() {
+        for (part in listOf("R.font.fraunces_600", "R.font.hanken_grotesk_600", "R.string.donate_share_picture", "paper.crown", "color = paper.ink.toInt()")) assertTrue(part, card.contains(part))
+        assertTrue("au in its own colour", Regex("""name\.color = paper\.au\.toInt\(\)\s*canvas\.drawText\("au"""").containsMatchIn(card))
+        assertEquals(R.drawable.ic_friend_crown, FriendPaper.DARK.crown)
+        assertEquals(R.drawable.ic_friend_crown_day, FriendPaper.LIGHT.crown)
     }
 
     @Test
@@ -171,7 +194,9 @@ class FriendShareTest {
         val crown = drawing(File(src, "main/res/drawable/ic_friend_crown.xml"))
         assertEquals(drawing(File(src, "main/res/drawable/ic_launcher_foreground.xml")), crown)
         assertEquals(4, crown.size)
-        val others = src.listFiles()!!.filter { it.name != "main" }.flatMap { set -> set.walkTopDown().filter { it.name == "ic_friend_crown.xml" }.toList() }
+        assertEquals("the day's: the same, with a dark arrow", crown.map { it.replace("#FFECE7DD", "#FF211D16") }, drawing(File(src, "main/res/drawable/ic_friend_crown_day.xml")))
+        assertEquals(1, crown.count { "#FFECE7DD" in it })
+        val others = src.listFiles()!!.filter { it.name != "main" }.flatMap { set -> set.walkTopDown().filter { it.name.startsWith("ic_friend_crown") }.toList() }
         assertEquals("no build type puts its own in its place", emptyList<File>(), others)
         assertFalse("not the launcher's, which src/debug changes", card.contains("ic_launcher"))
     }

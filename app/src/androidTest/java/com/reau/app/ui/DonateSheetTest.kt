@@ -155,7 +155,7 @@ class DonateSheetTest {
     @Test
     fun tellAFriendIsUnderTheTwoWaysAndOnlyAsksToShare() {
         var shared = 0
-        compose.setContent { AppTheme { DonateSheet(onDismiss = {}, share = { shared++ }) } }
+        compose.setContent { AppTheme { DonateSheet(onDismiss = {}, share = { _, _ -> shared++ }) } }
         val kofi = compose.onNodeWithTag("donate_kofi").getUnclippedBoundsInRoot()
         val friend = compose.onNodeWithTag("donate_share").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue("Tell a friend ($friend) is under Ko-fi ($kofi)", friend.top > kofi.top)

@@ -57,15 +57,16 @@ internal object FriendShare {
 
     fun message(context: Context): String = context.getString(R.string.donate_share_message, HelpLinks.SITE, BrandLinks.INSTAGRAM_URL)
 
-    fun send(context: Context) {
+    /** [dark]: the theme in force in the app, whose colours the picture takes. */
+    fun send(context: Context, dark: Boolean) {
         val words = message(context)
-        send.once({ picture(context) }) { open(context, words, it) }
+        send.once({ picture(context, dark) }) { open(context, words, it) }
     }
 
     /** Draws the picture and writes it; the link to it is what another app can be given. */
-    fun picture(context: Context): Uri {
+    fun picture(context: Context, dark: Boolean): Uri {
         val file = write(File(context.cacheDir, DiagnosticsExport.SHARED_DIR)) { out ->
-            val drawn = FriendCard.picture(context)
+            val drawn = FriendCard.picture(context, FriendPaper.of(dark))
             drawn.compress(Bitmap.CompressFormat.PNG, 100, out).also { drawn.recycle() }
         }
         return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
