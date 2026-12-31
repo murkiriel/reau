@@ -19,6 +19,9 @@ internal fun eachEntry(from: InputStream, most: TripCopy.Most, take: (ZipInputSt
     return source.hasEnd()
 }
 
+/** Whether what [open] opens begins as a zip does. */
+internal fun isZip(open: () -> InputStream): Boolean = open().use { from -> from.read() == 'P'.code && from.read() == 'K'.code }
+
 /** The zip as it is in the file: how much of it was read, and its last bytes. */
 private class Source(from: InputStream) : FilterInputStream(from) {
     var taken = 0L

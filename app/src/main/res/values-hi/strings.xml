@@ -1056,7 +1056,7 @@
     <string name="trips_after">अगली अवधि</string>
     <string name="trips_search">नाम या टिप्पणी से खोजें</string>
     <string name="trips_search_none">किसी सफ़र में ये शब्द नहीं हैं</string>
-    <string name="trips_share_sub">A zip file with one GPX per trip</string>
+    <string name="trips_share_sub">A zip file with one GPX per trip and one with all of them</string>
     <string name="trips_copy">Copy of the trips</string>
     <string name="trips_copy_text">फ़ाइल में हर सफ़र पूरा रहता है, उसकी शुरुआत, अंत, समय, नाम और टिप्पणियों के साथ। जो इसे खोलेगा, वह देख सकेगा कि आप कहाँ रहते हैं और कहाँ जाते हैं: इसे सिर्फ़ भरोसे की जगह पर रखें।</string>
     <string name="trips_copy_left">सफ़र की कॉपी सहेजी नहीं गई: उसके तैयार होने से पहले पेज बंद हो गया।</string>
@@ -1074,8 +1074,9 @@
     <string name="trips_back_short">The trips in this file are too short to be kept</string>
     <string name="trips_back_broken">This file is incomplete or damaged, or it is not a file of trips, so no trip was restored</string>
     <string name="trips_share_unreadable">This version of REau cannot read these trips</string>
+    <string name="trips_all_file">All trips</string>
     <string name="trips_save">Save a copy</string>
-    <string name="trips_save_sub">A zip file with one GPX per trip</string>
+    <string name="trips_save_sub">A zip file with one GPX per trip and one with all of them</string>
     <string name="trips_share_text">The start and the end of each trip (%1$s) stay hidden. The names go along, the notes do not.</string>
     <string name="trips_restore_sub">From a zip with several GPX files, or from a single GPX</string>
     <string name="trips_copy_none">No trip recorded yet</string>

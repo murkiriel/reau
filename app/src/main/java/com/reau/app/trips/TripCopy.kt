@@ -33,9 +33,12 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
     /**
      * Writes all the trips to [out], and is done with it; how many they are. It may take minutes, and once the rider cuts or joins any of them it fails: a part would be in it twice, or not at all.
      */
-    fun write(out: OutputStream, done: (Int) -> Unit = {}): Int {
+    fun write(out: OutputStream, together: String = ALL_TRIPS, done: (Int) -> Unit = {}): Int {
         val (edits, trips) = synchronized(store) { store.edits to store.entries() }
         val names = TripFileNames()
+        fun whole(trip: TripEntry) = store.read(trip.id)?.let { TripSent.of(trip, it, TripHiding(emptyList(), 0)) }
+        val several = trips.asSequence().mapNotNull(::whole).take(2).count() > 1
+        fun gone(times: Int) = done(if (several) times / 2 else times)
         ZipOutputStream(out).use { zip ->
             for ((at, trip) in trips.withIndex()) {
                 goOn()
@@ -46,12 +49,20 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                 }
                 zip.putNextEntry(ZipEntry("$OWN${trip.id}$TRIP"))
                 store.fileOf(trip.id).inputStream().use { it.copyTo(zip) }
-                val sent = store.read(trip.id)?.let { TripSent.of(trip, it, TripHiding(emptyList(), 0)) }
+                val sent = whole(trip)
                 if (sent != null) {
                     zip.putNextEntry(ZipEntry(names.of(sent.called, sent.startMs, sent.startOffsetMin)))
                     zip.writeGpx(sent, trip.id)
                 }
-                done(at + 1)
+                gone(at + 1)
+            }
+            // Last, after what brings the trips back: a copy that ends in the middle of it lacks no trip.
+            if (several) {
+                val oldest = trips.asReversed().asSequence().mapIndexedNotNull { at, trip ->
+                    goOn()
+                    whole(trip)?.let { it to trip.id }.also { gone(trips.size + at + 1) }
+                }
+                zip.writeTogether(together, oldest)
             }
         }
         check(store.edits == edits)
@@ -68,10 +79,10 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
 
     /**
      * The most that is read of a copy, or a small file could keep REau at it for hours, or take all its memory: so many [files], so many [bytes] once out of the zip, of which past the first [free] no more than
-     * [ratio] for each byte of the zip, and no more names and notes [waiting] for their trips than these characters. Ten years of riding twelve hours a day are about 160,000 files and 20 GB, most of it the GPX
-     * text, which unpacks to some eight times what it takes in the zip; no more than one name and note is waiting.
+     * [ratio] for each byte of the zip, and no more names and notes [waiting] for their trips than these characters. Ten years of riding twelve hours a day are about 160,000 files and 36 GB, most of it the GPX
+     * text, twice over (a file of each trip and one of all), which unpacks to some eight times what it takes in the zip; no more than one name and note is waiting.
      */
-    class Most(val files: Int = 500_000, val bytes: Long = 64L shl 30, val waiting: Int = 16 shl 20, val free: Long = 1L shl 30, val ratio: Int = 64)
+    class Most(val files: Int = 500_000, val bytes: Long = 96L shl 30, val waiting: Int = 16 shl 20, val free: Long = 1L shl 30, val ratio: Int = 64)
 
     /**
      * Keeps the trips of the file that [open] opens that are not here yet, with their names and notes. It may take minutes, and what the rider does to the trips meanwhile stands: one that is erased, or joined to
@@ -88,8 +99,6 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         }.onFailure { got.lack(lackOf(it)) }
         return TripsBack(got.added.size, got.had, got.why != null, got.untimed, got.why ?: TripsLack.BROKEN)
     }
-
-    private fun isZip(open: () -> InputStream): Boolean = open().use { from -> from.read() == 'P'.code && from.read() == 'K'.code }
 
     /** Takes in REau's own part of the zip; false when it has none of a trip. */
     private fun ownPart(open: () -> InputStream, most: Most, got: Bringing): Boolean {
@@ -117,15 +126,24 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         }
     }
 
-    /** Takes in the GPX files of a zip; one that cannot be read does not stop the others. What a Mac puts in a zip beside each file is no file of trips. */
+    /**
+     * Takes in the GPX files of a zip; one that cannot be read does not stop the others. The file of all the trips together is passed over where the others brought theirs, and read when it is all there is. What a Mac
+     * puts in a zip beside each file is no file of trips.
+     */
     private fun gpxParts(open: () -> InputStream, most: Most, got: Bringing) {
+        if (gpxPass(open, most, got, passTogether = true) && got.added.size + got.had == 0) gpxPass(open, most, got, passTogether = false)
+    }
+
+    /** One reading of the GPX files of the zip; true when a file of all the trips was passed over. */
+    private fun gpxPass(open: () -> InputStream, most: Most, got: Bringing, passTogether: Boolean): Boolean {
+        var passed = false
         val whole = open().use { from ->
             eachEntry(from, most) { zip, entry ->
                 got.next()
                 val name = entry.name
                 val aside = name.startsWith("__MACOSX/") || name.substringAfterLast('/').startsWith("._")
                 if (entry.isDirectory || aside || !name.endsWith(".gpx", ignoreCase = true)) return@eachEntry
-                runCatching { got.gpx(zip) }.onFailure {
+                runCatching { if (got.gpx(zip, passTogether)) passed = true }.onFailure {
                     // With all the trips erased, or no room, nothing more is taken; nor past the most that is read, which [eachEntry] looks at.
                     got.next()
                     got.lack(lackOf(it))
@@ -133,6 +151,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             }
         }
         if (!whole) got.lack(TripsLack.BROKEN)
+        return passed
     }
 
     /** What came of the copy until now. */
@@ -165,15 +184,16 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             }
         }
 
-        /** Takes in the tracks of the GPX file [from]; it throws when it is not one. */
-        fun gpx(from: InputStream) {
+        /** Takes in the tracks of the GPX file [from]; it throws when it is not one. True when it was passed over, being of all the trips and [passTogether]. */
+        fun gpx(from: InputStream, passTogether: Boolean = false): Boolean {
             // The parser closes what it reads, and the zip goes on after this file.
             val kept = object : FilterInputStream(from) {
                 override fun close() = Unit
             }
-            val read = TripGpxReader(store.offsetMin) { track(it) }.read(kept)
+            val read = TripGpxReader(store.offsetMin) { track(it) }.read(kept, passTogether)
             untimed = untimed || read.untimed
             if (read.lacking) lack(TripsLack.LIMIT)
+            return read.passed
         }
 
         /** A track is a trip that is here when it began with one, or when more than half of it is in the time of one: a shared file has no more of a trip than what may be seen of it. */

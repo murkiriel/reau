@@ -71,6 +71,7 @@ internal fun rememberTripsCopier(store: TripStore, today: Long, shared: List<Tri
     val saved = stringResource(R.string.trip_saved)
     val failed = stringResource(R.string.trip_out_failed)
     val nothing = stringResource(R.string.trips_share_nothing)
+    val together = stringResource(R.string.trips_all_file)
     fun say(text: String) {
         scope.launch { snackbar.showSnackbar(text) }
     }
@@ -83,14 +84,14 @@ internal fun rememberTripsCopier(store: TripStore, today: Long, shared: List<Tri
     val onSave = {
         state.begin(TripsWork.SAVING)
         out.save { bytes, alive ->
-            check(TripCopy(store, alive).write(bytes) { state.done = it } > 0)
+            check(TripCopy(store, alive).write(bytes, together) { state.done = it } > 0)
             TripCopy.fileName(LocalDate.ofEpochDay(today).toString())
         }
     }
     val onShare = {
         state.begin(TripsWork.SHARING)
         out.send { bytes, alive ->
-            val written = TripExport(store, hidden, alive).writeZip(trips, bytes) { state.done = it }
+            val written = TripExport(store, hidden, alive).writeZip(trips, bytes, together) { state.done = it }
             state.left = written.left
             if (written.fileName != null && written.left > 0) say(resources.getQuantityString(R.plurals.trips_left_out, written.left, written.left))
             written.fileName

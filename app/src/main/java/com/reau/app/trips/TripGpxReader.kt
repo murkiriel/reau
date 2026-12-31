@@ -25,38 +25,52 @@ internal class TripGpxTrack(val startMs: Long, val name: String, val records: By
     override fun toString(): String = "TripGpxTrack"
 }
 
-/** What a file had besides the tracks given: points with no time, which a trip cannot do without, or a part too long or too big to be a trip. */
-internal class TripGpxRead(val untimed: Boolean, val lacking: Boolean)
+/** What a file had besides the tracks given: points with no time, which a trip cannot do without, or a part too long or too big to be a trip; [passed]: nothing of it was read, as asked. */
+internal class TripGpxRead(val untimed: Boolean, val lacking: Boolean, val passed: Boolean = false)
 
 /**
  * Reads a GPX file, which may be anybody's: each of its tracks that has places with their times is given to [onTrack], one at a time, and no more than one is in memory. A segment after the first begins where nobody saw
  * the way to. A file that declares a document type or an entity is refused whole (what one says may take all the memory, or read other files), as is one that is not text in the encoding that it names (UTF-8 when
- * it names none), is larger than [mostChars], or has more than [mostRun] characters of one element, comment or text, which the parser would hold at once.
+ * it names none), has a track larger than [Most.chars], is larger than [Most.all] in all, or has more than [Most.run] characters of one element, comment or text, which the parser would hold at once.
+ * One track is in memory at a time.
  * [offsetMin] is the phone's offset from UTC at a time, since a GPX file says only UTC. Nothing of it is ever written in a message.
  */
 internal class TripGpxReader(
     private val offsetMin: (Long) -> Int,
     private val geoid: TripGeoid = TripGeoid.phone,
-    private val mostChars: Long = MOST_CHARS,
-    private val mostRun: Int = MOST_RUN,
+    private val most: Most = Most(),
     private val onTrack: (TripGpxTrack) -> Unit,
 ) {
+    /**
+     * The most that is read: of one track (and of what is between two) so many [chars], of the file [all] of them, so many [tracks], and of one element, comment or text [run]. Years of trips are in one file of all of
+     * them, some 16 GB.
+     */
+    class Most(val chars: Long = 64L shl 20, val all: Long = 64L shl 30, val tracks: Int = 500_000, val run: Int = 256 * 1024)
+
     private var untimed = false
     private var lacking = false
 
-    /** Throws when [from] is not a file that can be read. */
-    fun read(from: InputStream): TripGpxRead {
-        val text = PushbackReader(Guarded(decoded(from.buffered()), mostChars, mostRun))
+    /** The mark of the file of all the trips was found, with the asking to pass it over. */
+    private class Passed : RuntimeException()
+
+    /** Throws when [from] is not a file that can be read. [passTogether]: a file of all the trips together ([TripGpx.TOGETHER]) is left at its mark. */
+    fun read(from: InputStream, passTogether: Boolean = false): TripGpxRead {
+        val guarded = Guarded(decoded(from.buffered()), most)
+        val text = PushbackReader(guarded)
         val first = text.read()
         if (first >= 0 && first != BYTE_ORDER_MARK) text.unread(first)
         val factory = SAXParserFactory.newInstance().apply { isNamespaceAware = true }
         val reader = factory.newSAXParser().xmlReader
-        val handler = Handler()
+        val handler = Handler(guarded, passTogether)
         reader.contentHandler = handler
         reader.entityResolver = handler
         // Not every parser has it: the text is watched for a declaration in any case ([Guarded]).
         runCatching { reader.setProperty("http://xml.org/sax/properties/lexical-handler", handler) }
-        reader.parse(InputSource(text))
+        try {
+            reader.parse(InputSource(text))
+        } catch (_: Passed) {
+            return TripGpxRead(untimed = false, lacking = false, passed = true)
+        }
         check(handler.isGpx)
         return TripGpxRead(untimed, lacking)
     }
@@ -74,7 +88,9 @@ internal class TripGpxReader(
     }
 
     /** The text of a file as long as it may be a GPX file. */
-    private class Guarded(from: Reader, private var left: Long, private val mostRun: Int) : FilterReader(from) {
+    private class Guarded(from: Reader, private val most: Most) : FilterReader(from) {
+        private var left = most.chars
+        private var total = most.all
         private var tail = ""
         private var run = 0
 
@@ -83,10 +99,12 @@ internal class TripGpxReader(
         private var last = ""
 
         override fun read(into: CharArray, at: Int, size: Int): Int {
-            val had = super.read(into, at, size)
+            // A little at a time: the parser sees the end of a track before the next one is counted.
+            val had = super.read(into, at, minOf(size, CHUNK))
             if (had <= 0) return had
             left -= had
-            if (left < 0) throw TripsTooMuch()
+            total -= had
+            if (left < 0 || total < 0) throw TripsTooMuch()
             for (i in at until at + had) count(into[i])
             val seen = tail + String(into, at, had)
             check(seen.indexOf('\u0000') < 0 && REFUSED.none { seen.contains(it, ignoreCase = true) })
@@ -94,9 +112,14 @@ internal class TripGpxReader(
             return had
         }
 
+        /** A track began, or ended: what comes is counted from nothing. */
+        fun renew() {
+            left = most.chars
+        }
+
         /** How long the piece of text is since the last thing that the parser may let go of. */
         private fun count(one: Char) {
-            if (++run > mostRun) throw TripsTooMuch()
+            if (++run > most.run) throw TripsTooMuch()
             last = if (last.length < OPENS) last + one else last.substring(1) + one
             val end = until
             when {
@@ -119,14 +142,16 @@ internal class TripGpxReader(
             val REFUSED = listOf("<!DOCTYPE", "<!ENTITY")
             const val LONGEST_REFUSED = 8
             const val OPENS = 4
+            const val CHUNK = 1024
         }
     }
 
-    private inner class Handler : DefaultHandler2() {
+    private inner class Handler(private val guarded: Guarded, private val passTogether: Boolean) : DefaultHandler2() {
         var isGpx = false
             private set
         private val path = ArrayList<String>()
         private var track: Track? = null
+        private var tracks = 0
         private val words = StringBuilder()
         private var lat: Double? = null
         private var lon: Double? = null
@@ -145,7 +170,11 @@ internal class TripGpxReader(
             path += localName
             words.setLength(0)
             when (localName) {
-                "trk" -> track = Track()
+                "trk" -> {
+                    if (++tracks > most.tracks) throw TripsTooMuch()
+                    if (path.size == TRACK_DEPTH) guarded.renew()
+                    track = Track()
+                }
                 "trkseg" -> track?.broken = true
                 "trkpt" -> {
                     lat = attributes.getValue("lat")?.toDoubleOrNull()?.takeIf { abs(it) <= MOST_LAT }
@@ -166,6 +195,7 @@ internal class TripGpxReader(
             val text = words.toString().trim()
             words.setLength(0)
             when {
+                localName == "keywords" && under == "metadata" -> if (passTogether && text == TripGpx.TOGETHER) throw Passed()
                 localName == "name" && under == "trk" -> track?.name = text
                 localName == "ele" && under == "trkpt" -> height = text.toDoubleOrNull()
                 localName == "time" && under == "trkpt" -> time = timeOf(text)
@@ -173,6 +203,7 @@ internal class TripGpxReader(
                 localName == "trk" -> {
                     track?.end()
                     track = null
+                    if (path.size == TRACK_DEPTH - 1) guarded.renew()
                 }
             }
         }
@@ -247,10 +278,8 @@ internal class TripGpxReader(
     }
 
     private companion object {
-        /** A day of a ride a second is under 20 million characters. */
-        const val MOST_CHARS = 64L shl 20
         const val MOST_RECORDS = 700_000
-        const val MOST_RUN = 256 * 1024
+        const val TRACK_DEPTH = 2
         const val HEAD_BYTES = 256
         val DECLARED = Regex("""^<\?xml[^>]*?\sencoding\s*=\s*["']([^"']*)["']""")
         val READ = listOf(Charsets.UTF_8, Charsets.US_ASCII, Charsets.ISO_8859_1, Charset.forName("windows-1252"))

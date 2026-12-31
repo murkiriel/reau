@@ -1077,7 +1077,7 @@
     <string name="trips_after">Periodo successivo</string>
     <string name="trips_search">Cerca per nome o nota</string>
     <string name="trips_search_none">Nessun tragitto contiene queste parole</string>
-    <string name="trips_share_sub">A zip file with one GPX per trip</string>
+    <string name="trips_share_sub">A zip file with one GPX per trip and one with all of them</string>
     <string name="trips_copy">Copy of the trips</string>
     <string name="trips_copy_text">Il file contiene tutti i tragitti per intero, con l\'inizio, la fine, gli orari, i nomi e le note. Chi lo apre può vedere dove abiti e dove vai: conservalo solo dove ti fidi.</string>
     <string name="trips_copy_left">La copia dei tragitti non è stata salvata: la pagina è stata chiusa prima che fosse pronta.</string>
@@ -1096,8 +1096,9 @@
     <string name="trips_back_short">The trips in this file are too short to be kept</string>
     <string name="trips_back_broken">This file is incomplete or damaged, or it is not a file of trips, so no trip was restored</string>
     <string name="trips_share_unreadable">This version of REau cannot read these trips</string>
+    <string name="trips_all_file">All trips</string>
     <string name="trips_save">Save a copy</string>
-    <string name="trips_save_sub">A zip file with one GPX per trip</string>
+    <string name="trips_save_sub">A zip file with one GPX per trip and one with all of them</string>
     <string name="trips_share_text">The start and the end of each trip (%1$s) stay hidden. The names go along, the notes do not.</string>
     <string name="trips_restore_sub">From a zip with several GPX files, or from a single GPX</string>
     <string name="trips_copy_none">No trip recorded yet</string>

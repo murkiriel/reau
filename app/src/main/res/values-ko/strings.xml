@@ -1065,7 +1065,7 @@
     <string name="trips_after">다음 기간</string>
     <string name="trips_search">이름이나 메모로 검색</string>
     <string name="trips_search_none">이 단어가 들어간 주행이 없습니다</string>
-    <string name="trips_share_sub">A zip file with one GPX per trip</string>
+    <string name="trips_share_sub">A zip file with one GPX per trip and one with all of them</string>
     <string name="trips_copy">Copy of the trips</string>
     <string name="trips_copy_text">파일에는 모든 주행이 시작과 끝, 시간, 이름, 메모까지 그대로 들어 있습니다. 파일을 여는 사람은 사는 곳과 다니는 곳을 알 수 있으니, 믿을 수 있는 곳에만 보관하세요.</string>
     <string name="trips_copy_left">주행 사본이 저장되지 않았습니다. 사본이 준비되기 전에 페이지를 벗어났습니다.</string>
@@ -1082,8 +1082,9 @@
     <string name="trips_back_short">The trips in this file are too short to be kept</string>
     <string name="trips_back_broken">This file is incomplete or damaged, or it is not a file of trips, so no trip was restored</string>
     <string name="trips_share_unreadable">This version of REau cannot read these trips</string>
+    <string name="trips_all_file">All trips</string>
     <string name="trips_save">Save a copy</string>
-    <string name="trips_save_sub">A zip file with one GPX per trip</string>
+    <string name="trips_save_sub">A zip file with one GPX per trip and one with all of them</string>
     <string name="trips_share_text">The start and the end of each trip (%1$s) stay hidden. The names go along, the notes do not.</string>
     <string name="trips_restore_sub">From a zip with several GPX files, or from a single GPX</string>
     <string name="trips_copy_none">No trip recorded yet</string>

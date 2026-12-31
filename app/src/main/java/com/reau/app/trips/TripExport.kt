@@ -29,13 +29,23 @@ internal class TripExport(private val store: TripStore, private val meters: Int,
         return kept(plan, listOfNotNull(sent?.day), 1, "gpx")
     }
 
-    /** Writes what may be seen of [trips] into a zip, a GPX file for each, the oldest first, and is done with [out]; [done] is told how many trips were gone through. */
-    fun writeZip(trips: List<TripEntry>, out: OutputStream, done: (Int) -> Unit = {}): Written {
+    /**
+     * Writes what may be seen of [trips] into a zip, a GPX file for each, the oldest first, and is done with [out]; [done] is told how many trips were gone through. With two or more, one file more comes first, called
+     * [together], with all of them: hidden by the same plan as the others.
+     */
+    fun writeZip(trips: List<TripEntry>, out: OutputStream, together: String = ALL_TRIPS, done: (Int) -> Unit = {}): Written {
         val oldest = trips.sortedBy { it.id }
         val plan = planFor(oldest)
         val days = ArrayList<String>()
         val names = TripFileNames()
+        val several = oldest.asSequence().mapNotNull { sentOf(it, plan) }.take(2).count() > 1
+        // Each trip is gone through twice with two files of it: the count is of trips all the same.
+        fun gone(times: Int) = done(if (several) times / 2 else times)
         ZipOutputStream(out).use { zip ->
+            if (several) {
+                val all = oldest.asSequence().mapIndexedNotNull { at, trip -> sentOf(trip, plan)?.let { it to trip.id }.also { gone(at + 1) } }
+                zip.writeTogether(together, all)
+            }
             for ((at, trip) in oldest.withIndex()) {
                 val sent = sentOf(trip, plan)
                 if (sent != null) {
@@ -43,7 +53,7 @@ internal class TripExport(private val store: TripStore, private val meters: Int,
                     zip.writeGpx(sent, trip.id)
                     days += sent.day
                 }
-                done(at + 1)
+                gone(if (several) oldest.size + at + 1 else at + 1)
             }
         }
         return kept(plan, days, oldest.size, "zip")
@@ -76,5 +86,26 @@ internal fun ZipOutputStream.writeGpx(sent: TripSent, startMs: Long) {
         track(sent.name, startMs, sent.seen)
         end()
     }
+    text.flush()
+}
+
+/** What the file of all the trips is called where no language says. */
+internal const val ALL_TRIPS = "All trips"
+
+/**
+ * The GPX file of all the [trips], each with when it began, as a track each in the order they come, as the next entry of this zip, which stays open. One trip at a time is read and written: years of them are not held
+ * at once.
+ */
+internal fun ZipOutputStream.writeTogether(name: String, trips: Sequence<Pair<TripSent, Long>>) {
+    putNextEntry(ZipEntry("$name.gpx"))
+    val text = writer()
+    val gpx = TripGpx(text)
+    gpx.begin()
+    gpx.together()
+    for ((sent, startMs) in trips) {
+        gpx.track(sent.name, startMs, sent.seen)
+        text.flush()
+    }
+    gpx.end()
     text.flush()
 }

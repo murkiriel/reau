@@ -14,7 +14,7 @@ class TripGpxReaderTest {
     private fun read(text: String, mostChars: Long = 1L shl 20): TripGpxRead = read(text.toByteArray(), mostChars)
 
     private fun read(bytes: ByteArray, mostChars: Long = 1L shl 20, mostRun: Int = 1 shl 18): TripGpxRead =
-        TripGpxReader({ -180 }, mostChars = mostChars, mostRun = mostRun) { tracks += it }.read(ByteArrayInputStream(bytes))
+        TripGpxReader({ -180 }, most = TripGpxReader.Most(chars = mostChars, run = mostRun)) { tracks += it }.read(ByteArrayInputStream(bytes))
 
     private fun gpx(body: String) = """<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">$body</gpx>"""
 
@@ -139,5 +139,27 @@ class TripGpxReaderTest {
 
     private companion object {
         const val START = 1_774_105_200_000L
+    }
+
+    @Test
+    fun `the most is of each track, and of the file in all, so that a file of years of trips is read`() {
+        val many = gpx((0 until 8).joinToString("") { track(points(40, fromS = it * 1_000)) })
+        val one = track(points(40)).length.toLong()
+        fun read(most: TripGpxReader.Most) = TripGpxReader({ 0 }, most = most) { tracks += it }.read(ByteArrayInputStream(many.toByteArray()))
+        read(TripGpxReader.Most(chars = one + 1_500))
+        assertEquals(8, tracks.size)
+        for ((what, most) in listOf(
+            "a track" to TripGpxReader.Most(chars = one - 1_500), "in all" to TripGpxReader.Most(all = many.length - 1L), "tracks" to TripGpxReader.Most(tracks = 7),
+        )) assertThrows(what, TripsTooMuch::class.java) { read(most) }
+    }
+
+    @Test
+    fun `a file of all the trips is left at its mark when asked, and read when not`() {
+        val text = gpx("<metadata><keywords>${TripGpx.TOGETHER}</keywords></metadata>" + track(points(5)))
+        fun read(pass: Boolean) = TripGpxReader({ 0 }) { tracks += it }.read(ByteArrayInputStream(text.toByteArray()), pass)
+        assertTrue(read(pass = true).passed)
+        assertEquals(0, tracks.size)
+        assertTrue(!read(pass = false).passed)
+        assertEquals(1, tracks.size)
     }
 }

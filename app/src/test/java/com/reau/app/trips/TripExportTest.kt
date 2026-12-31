@@ -52,7 +52,7 @@ class TripExportTest {
     }
 
     /** The text of all of them, one after the other. */
-    private fun export(vararg trips: TripEntry, meters: Int = 0): Pair<TripExport.Written, String> = files(*trips, meters = meters).let { it.first to it.second.values.joinToString("") }
+    private fun export(vararg trips: TripEntry, meters: Int = 0): Pair<TripExport.Written, String> = files(*trips, meters = meters).let { it.first to it.second.filterKeys { name -> name != "$ALL_TRIPS.gpx" }.values.joinToString("") }
 
     private fun times(gpx: String) = Regex("<time>(.*?)</time>").findAll(gpx).map { Instant.parse(it.groupValues[1]).toEpochMilli() }.toList()
     private fun names(gpx: String) = Regex("<name>(.*?)</name>").findAll(gpx).map { it.groupValues[1] }.toList()
@@ -158,7 +158,7 @@ class TripExportTest {
         val bare = file(NOON + DAY_MS, ride(0, 6_000))
         val twin = file(NOON + 5_000, ride(0, 6_000), note = TripNote("trabalho"))
         val names = files(bare, twin, named).second.keys.toList()
-        assertEquals(listOf("Trabalho 2026-03-21 12h00.gpx", "trabalho 2026-03-21 12h00 (2).gpx", "2026-03-22 12h00.gpx"), names)
+        assertEquals(listOf("All trips.gpx", "Trabalho 2026-03-21 12h00.gpx", "trabalho 2026-03-21 12h00 (2).gpx", "2026-03-22 12h00.gpx"), names)
     }
 
     @Test
@@ -181,7 +181,7 @@ class TripExportTest {
         }
         var asked = 0
         TripExport(store, meters = 0) { asked++ }.writeZip(trips, ByteArrayOutputStream())
-        assertEquals("with nothing to hide each is read once", 5, asked)
+        assertEquals("with nothing to hide: two to know that there are two, each for the file of all, and each for its own", 12, asked)
     }
 
     @Test

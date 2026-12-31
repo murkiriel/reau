@@ -1094,7 +1094,7 @@
     <string name="trips_after">Próximo período</string>
     <string name="trips_search">Procurar por nome ou observação</string>
     <string name="trips_search_none">Nenhum trajeto tem estas palavras</string>
-    <string name="trips_share_sub">Um arquivo zip com um GPX por trajeto</string>
+    <string name="trips_share_sub">Um arquivo zip com um GPX por trajeto e um com todos</string>
     <string name="trips_copy">Cópia dos trajetos</string>
     <string name="trips_copy_text">O arquivo tem todos os trajetos por inteiro, com o começo, o fim, os horários, os nomes e as observações. Quem abrir o arquivo vê onde você mora e por onde anda: guarde-o só onde você confia.</string>
     <string name="trips_copy_left">A cópia dos trajetos não foi salva: a página foi fechada antes de ela ficar pronta.</string>
@@ -1113,8 +1113,9 @@
     <string name="trips_back_short">Os trajetos deste arquivo são curtos demais para serem guardados</string>
     <string name="trips_back_broken">Este arquivo está incompleto ou danificado, ou não é um arquivo de trajetos, então nenhum trajeto foi restaurado</string>
     <string name="trips_share_unreadable">Esta versão do REau não consegue ler estes trajetos</string>
+    <string name="trips_all_file">Todos os trajetos</string>
     <string name="trips_save">Salvar uma cópia</string>
-    <string name="trips_save_sub">Um arquivo zip com um GPX por trajeto</string>
+    <string name="trips_save_sub">Um arquivo zip com um GPX por trajeto e um com todos</string>
     <string name="trips_share_text">O começo e o fim de cada trajeto (%1$s) ficam escondidos. Os nomes vão junto, as observações não.</string>
     <string name="trips_restore_sub">De um zip com vários GPX ou de um GPX só</string>
     <string name="trips_copy_none">Ainda não há trajeto gravado</string>
