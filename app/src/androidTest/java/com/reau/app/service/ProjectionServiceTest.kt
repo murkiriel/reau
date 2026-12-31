@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.reau.app.grantNotifications
 import com.reau.app.aa.AaLinkState
 import com.reau.app.settings.SettingsStore
 import com.reau.app.video.FrameFit
@@ -367,7 +368,7 @@ class ProjectionServiceTest {
 
     @Test
     fun theNotificationSaysWhereTheProjectionStands() {
-        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        grantNotifications()
         val notifications = context.getSystemService(android.app.NotificationManager::class.java)
         fun title(): String? = notifications.activeNotifications.firstOrNull { it.id == ProjectionNotification.ID }
             ?.notification?.extras?.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString()
@@ -390,7 +391,7 @@ class ProjectionServiceTest {
     /** The redesign: REau's silhouette, the state's colour, the time since the start. */
     @Test
     fun theNotificationCarriesTheSilhouetteTheColourAndTheTime() {
-        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        grantNotifications()
         val notifications = context.getSystemService(android.app.NotificationManager::class.java)
         fun posted(): android.app.Notification? = notifications.activeNotifications.firstOrNull { it.id == ProjectionNotification.ID }?.notification
         val before = System.currentTimeMillis()

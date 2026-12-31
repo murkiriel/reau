@@ -138,7 +138,8 @@ class VideoLoopTest {
             largest = maxOf(largest, packet.size)
             if (packet[1].toInt() and 0x80 != 0) { // marker: last packet of the access unit
                 val ts = (0..3).fold(0L) { acc, i -> (acc shl 8) or (packet[4 + i].toLong() and 0xFF) }
-                units += Unit(ts, nal, index, largest, arrivals[index])
+                // The delimiter sent after a picture carries no image: it is not a frame.
+                if (nal[0].toInt() and 0x1F != NAL_DELIMITER) units += Unit(ts, nal, index, largest, arrivals[index])
                 nal = ByteArray(0)
                 largest = 0
             }
@@ -517,5 +518,6 @@ class VideoLoopTest {
         const val NAL_IDR = 5
         const val NAL_SPS = 7
         const val NAL_PPS = 8
+        const val NAL_DELIMITER = 9
     }
 }

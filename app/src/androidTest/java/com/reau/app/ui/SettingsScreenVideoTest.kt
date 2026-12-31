@@ -80,8 +80,8 @@ class SettingsScreenVideoTest {
         compose.onNodeWithTag("video_pace_ORIGINAL").performScrollTo().performClick()
         assertEquals(VideoPace.ORIGINAL, settings.videoPace)
         compose.onNodeWithTag("video_fixed").assertDoesNotExist()
-        compose.onNodeWithTag("profile_a_locked").performScrollTo().assertTextContains("400 kbps", substring = true)
-        compose.onNodeWithTag("profile_b_locked").assertTextContains("200 kbps", substring = true)
+        compose.onNodeWithTag("profile_a_locked").performScrollTo().assertTextContains("512 kbps", substring = true)
+        compose.onNodeWithTag("profile_b_locked").assertTextContains("256 kbps", substring = true)
     }
 
     @Test

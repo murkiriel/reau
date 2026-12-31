@@ -7,6 +7,13 @@ import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
 
+/** The permission to post notifications is asked from Android 13; before that it does not exist, and granting it throws. */
+fun grantNotifications() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, Manifest.permission.POST_NOTIFICATIONS)
+}
+
 /**
  * The notifications and the location granted before the screen opens (put it before the compose rule, `@get:Rule(order = 0)`):
  * a @Before runs after the rule has launched MainActivity, and with the dash's name unknown the screen asks for the location at once,

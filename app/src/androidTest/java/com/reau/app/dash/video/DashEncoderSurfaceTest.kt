@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.media.MediaCodec
 import android.media.MediaCodecList
 import android.media.MediaFormat
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.dash.DashConfig
@@ -17,6 +18,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -459,6 +461,15 @@ class DashEncoderSurfaceTest {
         return frames().filter { it.isKey }.map { it.ptsMs }
     }
 
+    /**
+     * Android 10's own software encoder gives one keyframe at the start and none after, whatever interval or format it is given
+     * (tried on the emulator): there is no interval of the codec to test. What the loop does about it is in VideoLoopTest.
+     */
+    private fun assumeTheEncoderKeepsAnInterval() {
+        val first = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.first { it.isEncoder && "video/avc" in it.supportedTypes }.name
+        assumeFalse("Android 10's software encoder keeps no keyframe interval", Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && first == "OMX.google.h264.encoder")
+    }
+
     /** One keyframe per window of [intervalSec] s: about [seconds] / [intervalSec] of them, each about that long after the one before. */
     private fun assertAKeyframeEvery(intervalSec: Int, seconds: Int, keys: List<Long>) {
         val windowMs = intervalSec * 1000L
@@ -472,13 +483,15 @@ class DashEncoderSurfaceTest {
     fun theEncoderKeepsAKeyframeEverySecondAtFourFramesASecond() {
         probe.begin()
         val keys = keyframeTimesMs(fps = 4, intervalSec = 1, seconds = 6)
-        assertAKeyframeEvery(1, 6, keys)
         val started = probe.text()
         assertTrue("the log says how many frames a second is: $started", "iFrameIntervalSec=1 (every 4 frames at the hint)" in started)
+        assumeTheEncoderKeepsAnInterval()
+        assertAKeyframeEvery(1, 6, keys)
     }
 
     @Test
     fun theEncoderKeepsAKeyframeEverySecondAtSixFramesASecond() {
+        assumeTheEncoderKeepsAnInterval()
         assertAKeyframeEvery(1, 6, keyframeTimesMs(fps = 6, intervalSec = 1, seconds = 6))
     }
 
