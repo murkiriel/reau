@@ -40,7 +40,7 @@ class PodNoticesWiredTest {
             "val black = rememberPodBlack(projection)",
             "PodNoticeShown(if (it.named) \"\${stringResource(R.string.side_label_android_auto)}: \$said\" else said, \"pod_screen_black\", null)",
             "LaunchedEffect(away) {\n        gone = false\n        if (away) {\n            delay(AA_GONE_AFTER_MS)\n            gone = true\n        }\n    }",
-            "notice.close?.let { close -> TextButton(close,",
+            "notice.close?.let { close ->\n            TextButton(close,",
             "return if (plan.orientation.landscape) said else said + \" \" + stringResource(R.string.pod_fallback_turn)",
             "val shown = plan?.takeIf { it.fallback } ?: return",
             "BasicText(\n            notice.text, Modifier.weight(1f, fill = false),", "autoSize = TextAutoSize.StepBased(",
