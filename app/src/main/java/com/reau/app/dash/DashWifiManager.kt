@@ -703,6 +703,7 @@ class DashWifiManager(
         if (windowRules) pin.connected(asked, SystemClock.elapsedRealtime() * MICROS_PER_MILLI) { scan.accessPoints(pendingSsid) }
         gate.up()
         heldFor = null
+        PictureCloser.shared.joined()
         unlockedAt = 0L
         windowUp.tell(false)
         dashAway.tell(null)
@@ -1411,7 +1412,7 @@ class DashWifiManager(
             cause  = "dash network unavailable mid-session: the dash's AP is missing, retrying",
         )
         reconnectActedMs = MonotonicClock.nowMs()
-        if (!byTheWindow) noteFailedTry()
+        if (!byTheWindow) noteFailedTry() else noteDashGone()
         lookInThePause()
         scheduleReconnect()
     }
@@ -1448,6 +1449,7 @@ class DashWifiManager(
             ?: refusal(seenInScan, tookMs, requestTimeoutMs, joinedFor(seenInScan, joinedOnce && !awaitsRider(), joinedOnce), quickRefusals)
         // Android's window may be up: a Cancel there is no try of the dash's, so the memory and the watch of a hung dash are not asked (nor renewed).
         val refusal = if (awaitsRider()) ruled else stuckAtFirstTry(ruled)
+        if (awaitsRider()) noteDashGone()
         val message = refusal.message(pendingSsid).let { (text, name) -> context.getString(text, name) }
         Log.w(TAG, "WiFi unavailable (${tookMs}ms) — seenInScan=$seenInScan refusal=$refusal")
         com.reau.app.data.RideDiagnostics.warn(
@@ -1861,7 +1863,14 @@ class DashWifiManager(
         judgeStuck(look.seen, look.sighting)
         noteRefusal(look.sighting)
         // A request the phone never tried to join under (Android's window) is no try of the dash's.
-        if (!neverBeganToJoin()) PictureCloser.shared.failedTry(look.sighting)
+        sightingForCloser(look.sighting, riderSide = neverBeganToJoin())?.let(PictureCloser.shared::failedTry)
+    }
+
+    /** A request that was no try of the dash's: the watch of the packet after each picture is still told of a dash gone from the scan. Only a look at the list. */
+    private fun noteDashGone() {
+        if (!wifi.isWifiEnabled) return
+        val nowUs = SystemClock.elapsedRealtime() * MICROS_PER_MILLI
+        sightingForCloser(DashStuck.sighting(scan.read(), pendingSsid, pendingPrefix, nowUs), riderSide = true)?.let(PictureCloser.shared::failedTry)
     }
 
     /** A request ended with the dash in sight: one more refusal for [ladder]; the ride log says it once, when the pause starts to grow. */
@@ -1883,7 +1892,7 @@ class DashWifiManager(
         val unfinishedJoins = JoinTries.shared.unfinished(DashStuck.JOINS_WINDOW_MS)
         val verdict = stuck.failedTry(nowMs, sighting, remembered = since != null, unfinishedJoins = unfinishedJoins) ?: return null
         val rssi = seen.orEmpty().filter { matchesPendingSsid(it.ssid, pendingSsid, pendingPrefix) }.maxOfOrNull { it.level }
-        PictureCloser.shared.judgedHung()
+        if (!verdict.remembered) PictureCloser.shared.judgedHung()
         com.reau.app.data.RideDiagnostics.warn(
             "wifi",
             if (verdict.remembered) DashStuck.rememberedLine(since ?: 0L, rssi)
@@ -1907,8 +1916,7 @@ class DashWifiManager(
         // The later tries of the same start (the rider already told) keep the words of a hung dash on the screen while the memory holds.
         val held = verdict?.remembered == true ||
             StuckMemory.sinceVerdictMs(pendingSsid, pendingPrefix, sighting, MonotonicClock.nowMs()) != null
-        if (held && ruled != Refusal.NOT_FOUND && ruled != Refusal.GONE_AFTER_JOIN) return Refusal.DASH_STUCK.also { PictureCloser.shared.judgedHung() }
-        if (ruled == Refusal.DASH_STUCK) PictureCloser.shared.judgedHung()
+        if (held && ruled != Refusal.NOT_FOUND && ruled != Refusal.GONE_AFTER_JOIN) return Refusal.DASH_STUCK
         if (ruled == Refusal.DASH_STUCK) StuckMemory.remember(pendingSsid, pendingPrefix, MonotonicClock.nowMs())
         return ruled
     }
