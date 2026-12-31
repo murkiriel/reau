@@ -89,21 +89,41 @@ class PictureCloserTest {
     }
 
     @Test
-    fun `three tries in less than two minutes are not enough, nor two over more`() {
-        val quick = closer()
-        quick.goQuiet()
-        quick.refused(1)
-        quick.refused(1, everyMs = 1)
-        quick.refused(1, everyMs = PictureCloser.REFUSED_OVER_MS - 2)
-        assertFalse(quick.switchedOff)
-        quick.refused(1, everyMs = 1)
-        assertTrue(quick.switchedOff)
+    fun `refused for less than two minutes is not enough, however many times`() {
+        val closer = closer()
+        closer.goQuiet()
+        closer.refused(1)
+        closer.refused(8, everyMs = 1_000)
+        closer.refused(1, everyMs = 60_000)
+        closer.refused(1, everyMs = PictureCloser.REFUSED_OVER_MS - 68_001)
+        assertFalse(closer.switchedOff)
+        closer.refused(1, everyMs = 1)
+        assertTrue(closer.switchedOff)
+    }
+
+    @Test
+    fun `a try refused more than a minute after the last one starts the count over`() {
+        val near = closer()
+        near.goQuiet()
+        near.refused(3, everyMs = PictureWatch.GAP_MS)
+        assertTrue(near.switchedOff)
 
         prefs.map.clear()
-        val two = closer()
-        two.goQuiet()
-        two.refused(2, everyMs = 200_000)
-        assertFalse(two.switchedOff)
+        val apart = closer()
+        apart.goQuiet()
+        apart.refused(5, everyMs = PictureWatch.GAP_MS + 1)
+        assertFalse(apart.switchedOff)
+    }
+
+    @Test
+    fun `the bike off and nobody asking - refused at 8 s, the projection off, back after three minutes`() {
+        val closer = closer()
+        closer.goQuiet()
+        val start = wall
+        closer.triesAt(start, DashStuck.Sighting.GOOD, 8)
+        val again = closer()
+        again.triesAt(start, DashStuck.Sighting.GOOD, 185, 191, 230)
+        assertFalse(again.switchedOff)
     }
 
     @Test
@@ -192,7 +212,7 @@ class PictureCloserTest {
         closer.refused(2)
         closer.refused(1, DashStuck.Sighting.GONE, everyMs = DashStuck.GONE_AFTER_MS - 1)
         closer.failedTry(DashStuck.Sighting.UNKNOWN)
-        closer.refused(1)
+        closer.refused(1, everyMs = PictureCloser.REFUSED_OVER_MS - 60_000 - DashStuck.GONE_AFTER_MS + 1)
         assertTrue(closer.switchedOff)
     }
 
@@ -322,15 +342,15 @@ class PictureCloserTest {
     fun `the suspicion lasts ten minutes`() {
         val inTime = closer()
         inTime.goQuiet()
-        inTime.refused(2)
-        inTime.refused(1, everyMs = PictureCloser.SUSPICION_MS - 120_000)
+        pass(PictureCloser.SUSPICION_MS - 180_000)
+        inTime.refused(3)
         assertTrue(inTime.switchedOff)
 
         prefs.map.clear()
         val late = closer()
         late.goQuiet()
-        late.refused(2)
-        late.refused(1, everyMs = PictureCloser.SUSPICION_MS - 120_000 + 1)
+        pass(PictureCloser.SUSPICION_MS - 180_000 + 1)
+        late.refused(3)
         late.judgedHung()
         assertFalse(late.switchedOff)
     }
@@ -364,8 +384,8 @@ class PictureCloserTest {
         val first = wifi.substringAfter("private fun stuckAtFirstTry(").substringBefore("\n    }\n")
         assertTrue(first, "PictureCloser.shared.failedTry(sighting)" in first)
         val verdict = wifi.substringAfter("private fun judgeStuck(").substringBefore("\n    }\n")
-        assertTrue(verdict, "if (!verdict.remembered) PictureCloser.shared.judgedHung()" in verdict)
-        assertEquals("a verdict of now is the one thing that confirms by itself", 1, Regex("""PictureCloser\.shared\.judgedHung\(\)""").findAll(wifi).count())
+        assertTrue(verdict, "if (!verdict.remembered && verdict.joins > 0) PictureCloser.shared.judgedHung()" in verdict)
+        assertEquals("a verdict of now, on the joins, is the one thing that confirms by itself", 1, Regex("""PictureCloser\.shared\.judgedHung\(\)""").findAll(wifi).count())
         assertTrue("if (!byTheWindow) noteFailedTry() else noteDashGone()" in wifi)
         assertTrue("if (awaitsRider()) noteDashGone()\n" in wifi)
         val gone = wifi.substringAfter("private fun noteDashGone()").substringBefore("\n    }\n")

@@ -1892,7 +1892,7 @@ class DashWifiManager(
         val unfinishedJoins = JoinTries.shared.unfinished(DashStuck.JOINS_WINDOW_MS)
         val verdict = stuck.failedTry(nowMs, sighting, remembered = since != null, unfinishedJoins = unfinishedJoins) ?: return null
         val rssi = seen.orEmpty().filter { matchesPendingSsid(it.ssid, pendingSsid, pendingPrefix) }.maxOfOrNull { it.level }
-        if (!verdict.remembered) PictureCloser.shared.judgedHung()
+        if (!verdict.remembered && verdict.joins > 0) PictureCloser.shared.judgedHung()
         com.reau.app.data.RideDiagnostics.warn(
             "wifi",
             if (verdict.remembered) DashStuck.rememberedLine(since ?: 0L, rssi)
