@@ -42,6 +42,18 @@ import com.reau.app.ui.theme.REauSpace
 /** What the page of an opened file shows: what was [opened], null while it is being read, and whether the chosen trips are being written ([keeping]). */
 internal class TripOpenUi(val opened: TripOpened?, val numbers: TripNumbers, val today: Long, val keeping: Boolean = false)
 
+/** Which of the [offers] of a file are taken: all of them, until the rider unmarks some. */
+internal class TripPicking(private val offers: List<TripOffer>) {
+    var left by mutableStateOf(emptySet<TripOffer>())
+        private set
+
+    val chosen: List<TripOffer> get() = offers.filterNot { it in left }
+
+    fun toggle(offer: TripOffer) {
+        left = if (offer in left) left - offer else left + offer
+    }
+}
+
 /**
  * The page of a file that was opened or handed over: one trip to look at, or, of a file with several, their list with which to take, and each of them a tap away. At its foot "Don't import" and "Import": nothing of
  * the file is kept but by the second. [onClose] also answers the back gesture.
@@ -51,7 +63,7 @@ internal fun TripOpenPage(ui: TripOpenUi, onClose: () -> Unit, onImport: (List<T
     AppTheme {
         val offers = ui.opened?.offers.orEmpty()
         var looked by remember(ui.opened) { mutableStateOf<TripOffer?>(null) }
-        var left by remember(ui.opened) { mutableStateOf(emptySet<TripOffer>()) }
+        val picking = remember(ui.opened) { TripPicking(offers) }
         val several = offers.size > 1
         val back = { if (looked != null) looked = null else onClose() }
         BackHandler(onBack = back)
@@ -67,12 +79,12 @@ internal fun TripOpenPage(ui: TripOpenUi, onClose: () -> Unit, onImport: (List<T
                     when {
                         ui.opened == null -> Said(R.string.trip_open_reading, "trip_open_reading")
                         one != null -> TripOpenOne(one, ui)
-                        else -> TripOpenList(ui, left, { offer -> left = if (offer in left) left - offer else left + offer }) { looked = it }
+                        else -> TripOpenList(ui, picking.left, picking::toggle) { looked = it }
                     }
                     if (ui.opened?.incomplete == true && looked == null) Said(R.string.trip_open_incomplete, "trip_open_incomplete")
                 }
             }
-            val chosen = offers.filterNot { it in left }
+            val chosen = picking.chosen
             if (ui.opened != null && looked == null) OpenFoot(several, chosen.size, ui.keeping, onClose) { onImport(chosen) }
             if (ui.opened == null || looked != null) Box(Modifier.navigationBarsPadding())
         }
