@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -8,6 +9,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -25,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.reau.app.R
+import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.theme.LocalREauDark
 
 /** The colours of the compass in one theme. */
@@ -62,6 +65,28 @@ internal fun ParkedStillDial(size: Dp) {
     val ink = dialInk()
     Canvas(Modifier.size(size).testTag("parked_dial")) {
         scale(this.size.width / GRID, Offset.Zero) { dial(ink, STILL_ARROW) }
+    }
+}
+
+/**
+ * The bike close by, of [size]: there is no way to point at, so its drawing in a disc of Ouro with two waves round it, standing still. It is a drawing alone, as the still compass: the line says it. In the light
+ * theme the waves are Ouro suave: a thin line of gold is not drawn on Marfim.
+ */
+@Composable
+internal fun ParkedNearMark(size: Dp) {
+    val colors = MaterialTheme.colorScheme
+    val wave = if (LocalREauDark.current) colors.primary else colors.secondary
+    val disc = colors.primary
+    Box(Modifier.size(size).testTag("parked_near"), Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            scale(this.size.width / GRID, Offset.Zero) {
+                val centre = Offset(GRID / 2, GRID / 2)
+                drawCircle(wave.copy(alpha = OUTER_WAVE), RADIUS, centre, style = Stroke(RING))
+                drawCircle(wave.copy(alpha = INNER_WAVE), INNER_RADIUS, centre, style = Stroke(RING))
+                drawCircle(disc, DISC_RADIUS, centre)
+            }
+        }
+        MsIcon(R.drawable.ic_ms_two_wheeler, size * BIKE, colors.onPrimary)
     }
 }
 
@@ -104,6 +129,13 @@ private fun DrawScope.dial(ink: DialInk, arrow: Float?) {
 
 /** Where the needle of the still compass stands, in degrees clockwise from the top. */
 private const val STILL_ARROW = 35f
+private const val OUTER_WAVE = 0.45f
+private const val INNER_WAVE = 0.75f
+private const val INNER_RADIUS = 84f
+private const val DISC_RADIUS = 60f
+
+/** The side of the bike's icon, as a share of the drawing's. */
+private const val BIKE = 0.39f
 private const val LIGHTER = 0.6f
 private const val TICKS = 0.75f
 private const val FULL_TURN = 360f

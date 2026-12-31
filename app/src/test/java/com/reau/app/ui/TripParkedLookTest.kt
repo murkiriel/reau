@@ -70,6 +70,75 @@ class TripParkedLookTest {
         assertTrue(at(26.0, 24f).bearing != null)
     }
 
+    /** The card for a phone [north] metres from the bike, with the error [errorM], after one that said [wasNear]. */
+    private fun from(north: Double, errorM: Float = 5f, wasNear: Boolean = false, poor: Boolean = false, linked: Boolean = false) = card(
+        linked = linked, sight = ParkedSight(TripFix(100_000, 10.001 - north / 111_195.0, 20.0, errorM), 101_000, poor, wasNear),
+    )
+
+    @Test
+    fun `the bike is close by up to 15 metres, or the error of the reading when that is more`() {
+        assertTrue(from(0.0).near)
+        assertTrue(from(14.0).near)
+        assertFalse(from(17.0).near)
+        assertTrue(from(20.0, 24f).near)
+        assertFalse(from(26.0, 24f).near)
+    }
+
+    @Test
+    fun `once close by it stays so a little past the limit, and no more than that`() {
+        assertTrue(from(19.0, wasNear = true).near)
+        assertNull("and no arrow meanwhile", from(19.0, wasNear = true).bearing)
+        assertFalse(from(21.0, wasNear = true).near)
+        assertTrue(from(28.0, 24f, wasNear = true).near)
+        assertFalse(from(30.0, 24f, wasNear = true).near)
+    }
+
+    @Test
+    fun `readings about the limit do not change the drawing each time`() {
+        val nearness = ParkedNear()
+        val said = listOf(18.0, 14.0, 16.0, 14.0, 19.0, 15.5, 22.0, 18.0, 16.0, 14.0).map { nearness.keep(from(it, wasNear = nearness.was)).near }
+        assertEquals(listOf(false, true, true, true, true, true, false, false, false, true), said)
+    }
+
+    @Test
+    fun `a card that says nothing of how far leaves what was close by as it was`() {
+        val nearness = ParkedNear()
+        nearness.keep(from(10.0))
+        nearness.keep(card(looking = true))
+        nearness.keep(card(sight = sight(fix = null)))
+        assertTrue(nearness.was)
+        nearness.keep(from(40.0, wasNear = true))
+        assertFalse(nearness.was)
+    }
+
+    @Test
+    fun `never close by with no point, no good reading or a panel or pod connected, whatever was said before`() {
+        val bad = listOf(
+            sight(fix = null), sight(nowMs = 111_000), sight(fix = TripFix(100_000, 10.001, 20.0, 26f)), sight(fix = TripFix(100_000, 10.001, 20.0, null)),
+        )
+        for (sight in bad) assertFalse(card(sight = ParkedSight(sight.fix, sight.nowMs, wasNear = true)).near)
+        assertFalse(card(read = ParkedRead(null)).near)
+        assertFalse(card(looking = true).near)
+        assertFalse(from(0.0, linked = true, wasNear = true).near)
+        for (moment in listOf(TripMoment.READY, TripMoment.SEARCHING)) assertFalse(card(linked = true, status = TripStatus(moment)).near)
+    }
+
+    @Test
+    fun `a compass not to be trusted does not make the bike close by, nor take that away`() {
+        assertFalse(from(100.0, poor = true).near)
+        assertTrue(from(100.0, poor = true).poor)
+        assertTrue(from(10.0, poor = true).near)
+        assertFalse(from(19.0, wasNear = true, poor = true).poor)
+    }
+
+    @Test
+    fun `close by the drawing is the bike, else the compass, which turns only when told to`() {
+        assertEquals(ParkedFace.NEAR, parkedFace(near = true, turns = false))
+        assertEquals(ParkedFace.NEAR, parkedFace(near = true, turns = true))
+        assertEquals(ParkedFace.STILL, parkedFace(near = false, turns = false))
+        assertEquals(ParkedFace.TURNING, parkedFace(near = false, turns = true))
+    }
+
     @Test
     fun `connected and recording, the point is kept by itself and neither how far nor which way is told`() {
         for (moment in listOf(TripMoment.READY, TripMoment.MOVING, TripMoment.STANDING)) {

@@ -1055,6 +1055,7 @@
     <string name="parked_auto">Atualizando sozinha</string>
     <string name="parked_looking">Procurando o GPS…</string>
     <string name="parked_none">Ainda não há ponto</string>
+    <string name="parked_nearby">Por perto</string>
     <string name="parked_update">Atualizar o lugar da moto</string>
     <string name="parked_map">Abrir no mapa</string>
     <string name="parked_compass_none">Bússola sem direção</string>

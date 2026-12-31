@@ -23950,7 +23950,7 @@ MUTATIONS += [
     ("estacionei cartão: sem ponto lido diz que não há", _TPLK, "if (read == null) ParkedSays.LOADING else ParkedSays.NOTHING", "ParkedSays.NOTHING", _TPL),
     ("estacionei cartão: conectado ainda diz a distância", _TPLK, "!linked && TripRules.isGood(it, sight.nowMs)", "TripRules.isGood(it, sight.nowMs)", _TPL),
     ("estacionei cartão: leitura velha ou imprecisa vale", _TPLK, "!linked && TripRules.isGood(it, sight.nowMs)", "!linked", _TPL),
-    ("estacionei cartão: o erro da leitura não conta para a seta", _TPLK, "meters > maxOf(NEAR_M, fix.errorM ?: NEAR_M)", "meters > NEAR_M", _TPL),
+    ("estacionei cartão: o erro da leitura não conta para a seta", _TPLK, "val limit = maxOf(NEAR_M, fix.errorM ?: NEAR_M)", "val limit = NEAR_M", _TPL),
     ("estacionei cartão: o celular em pé não tem rumo", _TPLK, "val north = x * matrix[3] + y * matrix[4] - matrix[5]", "val north = x * matrix[3] + y * matrix[4]", _TPL),
     ("estacionei cartão: a tela virada não conta", _TPLK, "            1 -> 1 to 0\n", "", _TPL),
     ("estacionei cartão: a bússola dá a volta pelo lado comprido", _TPLK, "val step = turn(now - before + FULL_TURN / 2) - FULL_TURN / 2", "val step = now - before", _TPL),
@@ -24452,7 +24452,7 @@ _PSCC = _TRI + "TripParkedCard.kt"
 _PSCD = _TRI + "TripParkedDial.kt"
 MUTATIONS += [
     ("parado menor: a agulha volta a girar", _PSCC, "const val PARKED_ARROW_TURNS = false", "const val PARKED_ARROW_TURNS = true", _PSC),
-    ("parado menor: o cartão desenha a bússola que gira", _PSCC, "if (PARKED_ARROW_TURNS) ParkedDial(", "if (!PARKED_ARROW_TURNS) ParkedDial(", _PSC),
+    ("parado menor: o cartão desenha a bússola que gira", _PSCC, "parkedFace(card.near, PARKED_ARROW_TURNS)", "parkedFace(card.near, true)", _PSC),
     ("parado menor: a bússola do celular é ouvida à toa", _TRI + "TripHomeCard.kt", "turns = PARKED_ARROW_TURNS)", "turns = true)", _PSC),
     ("parado menor: desligada, a bússola ainda é pedida", _TRI + "TripParkedWatch.kt", "if (turns) phone.compass(::turned) else null", "phone.compass(::turned)", _PSC),
     ("parado menor: a agulha parada muda de ângulo", _PSCD, "private const val STILL_ARROW = 35f", "private const val STILL_ARROW = 0f", _PSC),
@@ -24465,7 +24465,7 @@ MUTATIONS += [
     ("parado menor: o lugar do aviso continua guardado", _PSCC, "if (PARKED_ARROW_TURNS && card.point != null) {", "if (card.point != null) {", _PSC),
     ("parado menor: o aviso aparece com a bússola parada", _PSCC, "val poor = PARKED_ARROW_TURNS && card.poor", "val poor = card.poor", _PSC),
     ("parado menor: o lugar das linhas não é guardado", _PSCC, "                ParkedRoom(card.point, numbers, today)\n", "", _PSC),
-    ("parado menor: a linha do ponto fica fora do lugar guardado", _PSCC, '        "${TripParkedLook.distance(numbers, FAR_METERS)} · $date",\n', "", _PSC),
+    ("parado menor: a linha do ponto fica fora do lugar guardado", _PSCC, '"${TripParkedLook.distance(numbers, FAR_METERS)} · $date", ', "", _PSC),
     ("parado menor: a tela lê as linhas escondidas", _PSCC, "Text(other, Modifier.alpha(0f).clearAndSetSemantics {},", "Text(other, Modifier.alpha(0f),", _PSC),
 ]
 
@@ -24480,6 +24480,28 @@ MUTATIONS += [
     ("wallpaper no cartão: não ocupa a largura", _WBM, "onCard, Modifier.fillMaxWidth().heightIn(min = REauSpace.touch)", "onCard, Modifier.heightIn(min = REauSpace.touch)", _WBC),
     ("wallpaper no cartão: baixo demais para o toque", _WBM, ".heightIn(min = REauSpace.touch)", "", _WBC),
     ("wallpaper no cartão: sem contorno", _WBM, "border = BorderStroke(1.dp, hairline(0.22f))", "border = null", _WBC),
+]
+
+# 31/12/2026: com a moto por perto o cartão a desenha no lugar da bússola e diz "Por perto".
+_PPT = ["TripParkedLookTest", "TripParkedStillCardTest"]
+_PPL = _TRI + "TripParkedLook.kt"
+_PPC = _TRI + "TripParkedCard.kt"
+_PPH = _TRI + "TripHomeCard.kt"
+MUTATIONS += [
+    ("por perto: sem folga, pisca na beira", _PPL, "private const val NEAR_SLACK_M = 5f", "private const val NEAR_SLACK_M = 0f", _PPT),
+    ("por perto: a folga vale também para quem chega", _PPL, "meters > if (sight.wasNear) limit + NEAR_SLACK_M else limit", "meters > limit + NEAR_SLACK_M", _PPT),
+    ("por perto: nunca é por perto", _PPL, "near = !far)", "near = false)", _PPT),
+    ("por perto: bússola sem confiança vira por perto", _PPL, "near = !far)", "near = !far || sight.poor)", _PPT),
+    ("por perto: sem leitura fica o que era", _PPL, "?: return ParkedCard(ParkedSays.POINT, point)", "?: return ParkedCard(ParkedSays.POINT, point, near = sight.wasNear)", _PPT),
+    ("por perto: a leitura que nada diz apaga a folga", _PPL, "if (card.meters != null) was = card.near", "was = card.near", _PPT),
+    ("por perto: a folga não é guardada", _PPL, "if (card.meters != null) was = card.near", "if (card.meters != null) was = false", _PPT),
+    ("por perto: a bússola que gira toma o lugar da moto", _PPL, "    near -> ParkedFace.NEAR\n    turns -> ParkedFace.TURNING\n", "    turns -> ParkedFace.TURNING\n    near -> ParkedFace.NEAR\n", _PPT),
+    ("por perto: o cartão não passa o que era", _PPH, "watch.poor, nearness.was)", "watch.poor)", _PPT),
+    ("por perto: o cartão não guarda", _PPH, "nearness.keep(TripParkedLook.card(read, update.looking, linked, status, sight))", "TripParkedLook.card(read, update.looking, linked, status, sight)", _PPT),
+    ("por perto: a linha diz os metros", _PPC, "if (card.near) nearby else card.meters", "card.meters", _PPT),
+    ("por perto: o lugar da linha não conta com ele", _PPC, ', "${stringResource(R.string.parked_nearby)} · $date",', ",", _PPT),
+    ("por perto: a moto não é desenhada", _PPC, "ParkedFace.NEAR -> ParkedNearMark(DIAL)", "ParkedFace.NEAR -> ParkedStillDial(DIAL)", _PPT),
+    ("por perto: ondas de ouro fino no claro", _TRI + "TripParkedDial.kt", "if (LocalREauDark.current) colors.primary else colors.secondary", "colors.primary", _PPT),
 ]
 
 if __name__ == "__main__":

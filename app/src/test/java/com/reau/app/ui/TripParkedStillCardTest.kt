@@ -16,7 +16,9 @@ class TripParkedStillCardTest {
     @Test
     fun `the needle does not turn, and one constant alone brings the turning one back`() {
         assertFalse(PARKED_ARROW_TURNS)
-        assertTrue("if (PARKED_ARROW_TURNS) ParkedDial({ parkedArrow(card.bearing, heading()) }, DIAL) else ParkedStillDial(DIAL)\n" in card)
+        assertTrue("when (parkedFace(card.near, PARKED_ARROW_TURNS)) {\n        ParkedFace.NEAR -> ParkedNearMark(DIAL)\n" in card)
+        assertTrue("ParkedFace.TURNING -> ParkedDial({ parkedArrow(card.bearing, heading()) }, DIAL)\n" in card)
+        assertTrue("ParkedFace.STILL -> ParkedStillDial(DIAL)\n" in card)
         assertEquals("in both layouts", 2, Regex("""ParkedCompass\(card, heading\)\n""").findAll(card).count())
         assertTrue("ParkedWatch(TripParkedSense.phone(context) { view.display?.rotation ?: 0 }, turns = PARKED_ARROW_TURNS)" in source("ui/TripHomeCard.kt"))
     }
@@ -27,6 +29,24 @@ class TripParkedStillCardTest {
         assertTrue(still, "dial(ink, STILL_ARROW)" in still && "Canvas(Modifier.size(size).testTag(\"parked_dial\"))" in still)
         assertFalse(still, "contentDescription" in still || "stringResource" in still || "semantics" in still)
         assertTrue("private const val STILL_ARROW = 35f\n" in dial)
+    }
+
+    @Test
+    fun `close by the line says it in place of the metres, and the drawing stands still with no words`() {
+        assertTrue("if (card.near) nearby else card.meters?.let { TripParkedLook.distance(numbers, it) }," in card)
+        assertTrue("val nearby = stringResource(R.string.parked_nearby)\n" in card)
+        val mark = dial.substringAfter("internal fun ParkedNearMark(size: Dp) {").substringBefore("\n}\n")
+        assertTrue(mark, "Box(Modifier.size(size).testTag(\"parked_near\"), Alignment.Center)" in mark && "MsIcon(R.drawable.ic_ms_two_wheeler, size * BIKE, colors.onPrimary)" in mark)
+        assertTrue("if (LocalREauDark.current) colors.primary else colors.secondary" in mark)
+        assertFalse(mark, "contentDescription" in mark || "description =" in mark || "stringResource" in mark || "Transition" in mark || "animate" in mark)
+    }
+
+    @Test
+    fun `what was close by is kept from one reading to the next, for one point`() {
+        val home = source("ui/TripHomeCard.kt")
+        assertTrue("val nearness = remember(read?.point?.atMs) { ParkedNear() }\n" in home)
+        assertTrue("ParkedSight(watch.fix, watch.nowMs, watch.poor, nearness.was)" in home)
+        assertTrue("val card = nearness.keep(TripParkedLook.card(read, update.looking, linked, status, sight))\n" in home)
     }
 
     @Test
@@ -46,7 +66,7 @@ class TripParkedStillCardTest {
     @Test
     fun `the room of every line is held, unseen and unread, so that the card does not move with what it says`() {
         val room = card.substringAfter("private fun ParkedRoom(").substringBefore("\n}\n")
-        for (line in listOf("R.string.parked_looking", "R.string.parked_auto", "R.string.parked_none", "TripParkedLook.distance(numbers, FAR_METERS)} · \$date")) {
+        for (line in listOf("R.string.parked_looking", "R.string.parked_auto", "R.string.parked_none", "TripParkedLook.distance(numbers, FAR_METERS)} · \$date", "R.string.parked_nearby)} · \$date")) {
             assertTrue(line, line in room)
         }
         assertTrue(room, "for (other in lines) Text(other, Modifier.alpha(0f).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium)" in room)

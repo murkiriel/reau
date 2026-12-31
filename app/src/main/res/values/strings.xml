@@ -1095,6 +1095,7 @@
     <string name="parked_auto">Updating by itself</string>
     <string name="parked_looking">Looking for the GPS…</string>
     <string name="parked_none">No point yet</string>
+    <string name="parked_nearby">Nearby</string>
     <string name="parked_update">Update where the bike is</string>
     <string name="parked_map">Open in the map</string>
     <string name="parked_compass_none">Compass with no direction</string>

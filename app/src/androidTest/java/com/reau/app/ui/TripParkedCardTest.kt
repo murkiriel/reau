@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -51,6 +52,14 @@ class TripParkedCardTest {
     }
 
     @Test
+    fun closeByItDrawsTheBikeAndSaysSoInPlaceOfTheMetres() {
+        show(ParkedCard(ParkedSays.POINT, bike, 9, near = true))
+        compose.onNodeWithTag("parked_near", useUnmergedTree = true).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+        compose.onNodeWithTag("parked_dial", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("parked_line", useUnmergedTree = true).assertTextContains(context.getString(R.string.parked_nearby), substring = true)
+    }
+
+    @Test
     fun withNoPointThereIsOnlyTheUpdateAndTheDial() {
         show(ParkedCard(ParkedSays.NOTHING))
         compose.onNodeWithTag("parked_line", useUnmergedTree = true).assertTextEquals(context.getString(R.string.parked_none))
@@ -75,7 +84,7 @@ class TripParkedCardTest {
         fun height() = compose.onNodeWithTag("parked_card").getUnclippedBoundsInRoot().let { it.bottom - it.top }
         val first = height()
         for (next in listOf(
-            ParkedCard(ParkedSays.POINT, bike, 320, 90f), ParkedCard(ParkedSays.LOOKING, bike), ParkedCard(ParkedSays.SEARCHING, bike),
+            ParkedCard(ParkedSays.POINT, bike, 320, 90f), ParkedCard(ParkedSays.POINT, bike, 9, near = true), ParkedCard(ParkedSays.LOOKING, bike), ParkedCard(ParkedSays.SEARCHING, bike),
             ParkedCard(ParkedSays.AUTO, bike), ParkedCard(ParkedSays.NOTHING),
         )) {
             card = next

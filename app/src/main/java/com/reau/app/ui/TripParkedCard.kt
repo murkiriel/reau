@@ -37,7 +37,8 @@ internal const val PARKED_ARROW_TURNS = false
 
 /**
  * The card "Onde estacionei", drawn from [card] alone: a compass, a line of what is known, and the buttons to mark the place of now ([onUpdate]) and, with a point, to see it on a map ([onMap]). While the recorder
- * keeps the point by itself there is no map: the bike is not parked. The compass points at the bike only with [PARKED_ARROW_TURNS].
+ * keeps the point by itself there is no map: the bike is not parked. The compass points at the bike only with [PARKED_ARROW_TURNS]; close
+ * by, the bike is drawn in its place.
  */
 @Composable
 internal fun ParkedCardView(
@@ -70,19 +71,24 @@ internal fun ParkedCardView(
 
 @Composable
 private fun ParkedCompass(card: ParkedCard, heading: () -> Float?) {
-    if (PARKED_ARROW_TURNS) ParkedDial({ parkedArrow(card.bearing, heading()) }, DIAL) else ParkedStillDial(DIAL)
+    when (parkedFace(card.near, PARKED_ARROW_TURNS)) {
+        ParkedFace.NEAR -> ParkedNearMark(DIAL)
+        ParkedFace.TURNING -> ParkedDial({ parkedArrow(card.bearing, heading()) }, DIAL)
+        ParkedFace.STILL -> ParkedStillDial(DIAL)
+    }
 }
 
 @Composable
 private fun ParkedWords(card: ParkedCard, numbers: TripNumbers, today: Long, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
+    val nearby = stringResource(R.string.parked_nearby)
     val line = when (card.says) {
         ParkedSays.LOADING -> ""
         ParkedSays.LOOKING, ParkedSays.SEARCHING -> stringResource(R.string.parked_looking)
         ParkedSays.AUTO -> stringResource(R.string.parked_auto)
         ParkedSays.NOTHING -> stringResource(R.string.parked_none)
         ParkedSays.POINT -> listOfNotNull(
-            card.meters?.let { TripParkedLook.distance(numbers, it) },
+            if (card.near) nearby else card.meters?.let { TripParkedLook.distance(numbers, it) },
             card.point?.let { tripDayAndHour(it.atMs, it.offsetMin, today) },
         ).joinToString(" · ")
     }
@@ -111,14 +117,15 @@ private fun ParkedWords(card: ParkedCard, numbers: TripNumbers, today: Long, mod
 
 /**
  * The room of the line under the name: every line it may say, unseen and unread, one over the other, so that the card is as tall as the longest of them and does not move when the line changes. The line of a point
- * is held with a long distance and the date of [point], or of today with none.
+ * is held with a long distance, and with the bike close by,
+ * each with the date of [point], or of today with none.
  */
 @Composable
 private fun ParkedRoom(point: TripParked?, numbers: TripNumbers, today: Long) {
     val date = tripDayAndHour(point?.atMs ?: (today * TripDays.DAY_MS), point?.offsetMin ?: 0, today)
     val lines = listOf(
         stringResource(R.string.parked_looking), stringResource(R.string.parked_auto), stringResource(R.string.parked_none),
-        "${TripParkedLook.distance(numbers, FAR_METERS)} · $date",
+        "${TripParkedLook.distance(numbers, FAR_METERS)} · $date", "${stringResource(R.string.parked_nearby)} · $date",
     )
     for (other in lines) Text(other, Modifier.alpha(0f).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium)
 }
