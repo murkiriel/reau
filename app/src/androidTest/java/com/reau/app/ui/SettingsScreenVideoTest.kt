@@ -67,7 +67,7 @@ class SettingsScreenVideoTest {
     fun theVideoPaceIsTheOnlyChoiceAndStartsOnOriginal() {
         compose.onNodeWithTag("video_pace").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("video_pace_REAU").performScrollTo().assertIsDisplayed().assertTextContains("REau")
-        compose.onNodeWithTag("video_pace_ORIGINAL").assertIsDisplayed().assertTextContains("Original")
+        compose.onNodeWithTag("video_pace_ORIGINAL").assertIsDisplayed().assertTextContains("Original+")
         compose.onNodeWithTag("video_pace").assertTextContains("Ritmo do vídeo", substring = true)
         assertEquals(VideoPace.ORIGINAL, settings.videoPace)
     }

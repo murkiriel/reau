@@ -570,10 +570,10 @@
     <string name="driving_side_left">Mão inglesa</string>
     <string name="driving_side_info">O Automático usa o país da rede de celular (ou, na falta dela, o do chip) e não lê nada quando você escolhe o lado. O lado só muda as setas que o Android Auto não define, como a rotatória sem saída ou o retorno; na mão inglesa, na primeira vez, o REau também põe o recorte do mapa na borda esquerda. A escolha manual serve para experimentar ou para quando não há rede nem chip.</string>
     <string name="video_pace_title">Ritmo do vídeo</string>
-    <string name="video_pace_sub">Original (de fábrica): 4 fps no A e 2 no B, mais leve. REau: 6 e 4, mais fluido.</string>
+    <string name="video_pace_sub">Original+ (de fábrica): 4 fps no A e 2 no B, mais leve. REau: 6 e 4, mais fluido.</string>
     <string name="video_pace_reau">REau</string>
-    <string name="video_pace_original">Original</string>
-    <string name="video_pace_info">O perfil A é a imagem mais fluida; o B tem um ritmo menor, é mais leve e entra longe da manobra ou em velocidade alta. O Original é o ritmo de fábrica (4 fps no A, 2 no B), mais leve para o painel e para o Wi-Fi; o REau é o mais fluido (6 fps no A, 4 no B); nos dois, o A roda a %1$d kbps e o B a %2$d kbps. No menu de apps e nos outros apps, como os de música, são sempre 6 fps, e a troca vale na hora.</string>
+    <string name="video_pace_original">Original+</string>
+    <string name="video_pace_info">O perfil A é a imagem mais fluida; o B tem um ritmo menor, é mais leve e entra longe da manobra ou em velocidade alta. O Original+ é o ritmo de fábrica (4 fps no A, 2 no B), mais leve para o painel e para o Wi-Fi; o REau é o mais fluido (6 fps no A, 4 no B); nos dois, o A roda a %1$d kbps e o B a %2$d kbps. No menu de apps e nos outros apps, como os de música, são sempre 6 fps, e a troca vale na hora.</string>
     <string name="profile_fixed">Fixo</string>
     <string name="maneuver_fps_title">Perfil por manobra</string>
     <string name="maneuver_profile_info">Escolhe o perfil de vídeo pela distância até a próxima manobra da rota: a menos de 1 km dela vale o A; mais longe, o B, depois que a distância muda uns 200 m (para não ficar trocando). Só decide com uma rota ativa. Se o perfil por velocidade pedir o B, o B vale.</string>
@@ -1405,7 +1405,7 @@
     <string name="help_profile_title">Perfil A ou B</string>
     <string name="help_profile_text">O perfil A é a imagem mais fluida; o B é mais leve para o Wi-Fi. Troca sozinho, pela manobra e pela velocidade, com rota ativa.</string>
     <string name="help_fps_title">Por que só 6 fps?</string>
-    <string name="help_fps_text">Acima de 6 o painel pisca a reserva e, a 12, ignora botões. Em “Ritmo do vídeo”, “Original” (padrão) é mais leve; “REau”, mais fluido.</string>
+    <string name="help_fps_text">Acima de 6 o painel pisca a reserva e, a 12, ignora botões. Em “Ritmo do vídeo”, “Original+” (padrão) é mais leve; “REau”, mais fluido.</string>
     <string name="help_no_dash_stop_title">Desligar sozinho sem o painel</string>
     <string name="help_no_dash_stop_text">Com a moto desligada, o REau desliga a projeção sozinho após 5, 10 ou 20 min. “Sem limite” a mantém.</string>
     <string name="help_lock_mode_title">Modo de bloqueio do REau</string>

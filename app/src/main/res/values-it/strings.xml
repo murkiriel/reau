@@ -563,10 +563,10 @@
     <string name="driving_side_left">Guida a sinistra</string>
     <string name="driving_side_info">Automatico usa il Paese della rete mobile (o, in mancanza, della SIM), e non legge nulla quando scegli tu il lato. Il lato cambia solo le frecce che Android Auto non definisce, come una rotatoria senza direzione o un\'inversione a U; con la guida a sinistra, la prima volta REau mette anche il ritaglio della mappa sul bordo sinistro. Sceglierlo a mano serve per le prove o quando non c\'è rete né SIM.</string>
     <string name="video_pace_title">Ritmo del video</string>
-    <string name="video_pace_sub">Originale (di fabbrica): 4 fps su A e 2 su B, più leggero. REau: 6 e 4, più fluido.</string>
+    <string name="video_pace_sub">Originale+ (di fabbrica): 4 fps su A e 2 su B, più leggero. REau: 6 e 4, più fluido.</string>
     <string name="video_pace_reau">REau</string>
-    <string name="video_pace_original">Originale</string>
-    <string name="video_pace_info">Il profilo A è l\'immagine più fluida; B va a un ritmo inferiore, è più leggero e subentra lontano dalla manovra o ad alta velocità. Originale è il ritmo di fabbrica (A a 4 fps, B a 2 fps), più leggero per il cruscotto e per il Wi-Fi; REau è il più fluido (A a 6 fps, B a 4 fps); in entrambi, A va a %1$d kbps e B a %2$d kbps. Nel menu delle app e nelle altre app, come quelle di musica, sono sempre 6 fps, e la modifica vale subito.</string>
+    <string name="video_pace_original">Originale+</string>
+    <string name="video_pace_info">Il profilo A è l\'immagine più fluida; B va a un ritmo inferiore, è più leggero e subentra lontano dalla manovra o ad alta velocità. Originale+ è il ritmo di fabbrica (A a 4 fps, B a 2 fps), più leggero per il cruscotto e per il Wi-Fi; REau è il più fluido (A a 6 fps, B a 4 fps); in entrambi, A va a %1$d kbps e B a %2$d kbps. Nel menu delle app e nelle altre app, come quelle di musica, sono sempre 6 fps, e la modifica vale subito.</string>
     <string name="profile_fixed">Fisso</string>
     <string name="maneuver_fps_title">Profilo per manovra</string>
     <string name="maneuver_profile_info">Sceglie il profilo video dalla distanza alla prossima manovra del percorso: entro 1 km, A; più lontano, B, quando la distanza è cambiata di circa 200 m (così non continua a cambiare). Decide solo con un percorso attivo. Se il profilo per velocità chiede B, vince B.</string>
@@ -1382,7 +1382,7 @@
     <string name="help_profile_title">Profilo A o B</string>
     <string name="help_profile_text">Il profilo A è l\'immagine più fluida; il B è più leggero per il Wi-Fi. Cambia da solo, per manovra e velocità, con un percorso attivo.</string>
     <string name="help_fps_title">Perché solo 6 fps?</string>
-    <string name="help_fps_text">Sopra 6 il cruscotto fa lampeggiare la riserva e, a 12, ignora i pulsanti. In “Ritmo del video”, “Originale” (predefinito) è più leggero; “REau”, più fluido.</string>
+    <string name="help_fps_text">Sopra 6 il cruscotto fa lampeggiare la riserva e, a 12, ignora i pulsanti. In “Ritmo del video”, “Originale+” (predefinito) è più leggero; “REau”, più fluido.</string>
     <string name="help_no_dash_stop_title">Disattiva da solo senza il cruscotto</string>
     <string name="help_no_dash_stop_text">Con la moto spenta, REau disattiva la proiezione da solo dopo 5, 10 o 20 min. “Nessun limite” la tiene attiva.</string>
     <string name="help_lock_mode_title">Modalità blocco di REau</string>

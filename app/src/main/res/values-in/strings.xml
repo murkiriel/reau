@@ -555,10 +555,10 @@
     <string name="driving_side_left">Kiri</string>
     <string name="driving_side_info">Otomatis memakai negara jaringan seluler (atau, jika tidak ada, SIM), dan tidak membaca apa pun saat Anda memilih sisi sendiri. Sisi ini hanya mengubah panah yang tidak ditentukan Android Auto, seperti bundaran tanpa arah atau putar balik; pada lalu lintas sisi kiri, saat pertama kali REau juga menaruh potongan peta di tepi kiri. Memilihnya manual untuk pengujian atau saat tidak ada jaringan atau SIM.</string>
     <string name="video_pace_title">Laju video</string>
-    <string name="video_pace_sub">Asli (pabrik): 4 fps di A dan 2 di B, lebih ringan. REau: 6 dan 4, lebih mulus.</string>
+    <string name="video_pace_sub">Asli+ (pabrik): 4 fps di A dan 2 di B, lebih ringan. REau: 6 dan 4, lebih mulus.</string>
     <string name="video_pace_reau">REau</string>
-    <string name="video_pace_original">Asli</string>
-    <string name="video_pace_info">Profil A adalah gambar yang lebih mulus; B berjalan dengan laju lebih rendah, lebih ringan, dan mengambil alih jauh dari manuver atau pada kecepatan tinggi. Asli adalah laju pabrik (A 4 fps, B 2 fps), lebih ringan untuk dasbor dan Wi-Fi; REau yang paling mulus (A 6 fps, B 4 fps); pada keduanya, A berjalan pada %1$d kbps dan B pada %2$d kbps. Di menu aplikasi dan aplikasi lain, seperti musik, selalu 6 fps, dan perubahan langsung berlaku.</string>
+    <string name="video_pace_original">Asli+</string>
+    <string name="video_pace_info">Profil A adalah gambar yang lebih mulus; B berjalan dengan laju lebih rendah, lebih ringan, dan mengambil alih jauh dari manuver atau pada kecepatan tinggi. Asli+ adalah laju pabrik (A 4 fps, B 2 fps), lebih ringan untuk dasbor dan Wi-Fi; REau yang paling mulus (A 6 fps, B 4 fps); pada keduanya, A berjalan pada %1$d kbps dan B pada %2$d kbps. Di menu aplikasi dan aplikasi lain, seperti musik, selalu 6 fps, dan perubahan langsung berlaku.</string>
     <string name="profile_fixed">Tetap</string>
     <string name="maneuver_fps_title">Profil menurut manuver</string>
     <string name="maneuver_profile_info">Memilih profil video menurut jarak ke manuver rute berikutnya: dalam 1 km darinya, A; lebih jauh, B, setelah jarak berubah sekitar 200 m (agar tidak terus berganti). Hanya menentukan saat rute aktif. Jika profil kecepatan meminta B, B yang menang.</string>
@@ -1362,7 +1362,7 @@
     <string name="help_profile_title">Profil A atau B</string>
     <string name="help_profile_text">Profil A adalah gambar paling mulus; B lebih ringan untuk Wi-Fi. Berpindah sendiri, menurut manuver dan kecepatan, saat ada rute aktif.</string>
     <string name="help_fps_title">Mengapa hanya 6 fps?</string>
-    <string name="help_fps_text">Di atas 6, dasbor mengedipkan ikon cadangan dan, pada 12, mengabaikan tombol. Di “Laju video”, “Asli” (default) lebih ringan; “REau”, lebih mulus.</string>
+    <string name="help_fps_text">Di atas 6, dasbor mengedipkan ikon cadangan dan, pada 12, mengabaikan tombol. Di “Laju video”, “Asli+” (default) lebih ringan; “REau”, lebih mulus.</string>
     <string name="help_no_dash_stop_title">Nonaktif sendiri tanpa dasbor</string>
     <string name="help_no_dash_stop_text">Dengan motor mati, REau menonaktifkan proyeksi sendiri setelah 5, 10, atau 20 mnt. “Tanpa batas” membiarkannya aktif.</string>
     <string name="help_lock_mode_title">Mode kunci REau</string>

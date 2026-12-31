@@ -85,7 +85,7 @@ class HelpTest {
             "unlock" to ("Como sair do bloqueio" to "Pare a moto e arraste o círculo até o fim, em “Arraste para desbloquear”."),
             "power_button" to ("Botão de bloqueio do celular" to "Ele tranca o celular e o Android pode fechar o REau. O bloqueio do REau evita isso."),
             "profile" to ("Perfil A ou B" to "O perfil A é a imagem mais fluida; o B é mais leve para o Wi-Fi. Troca sozinho, pela manobra e pela velocidade, com rota ativa."),
-            "fps" to ("Por que só 6 fps?" to "Acima de 6 o painel pisca a reserva e, a 12, ignora botões. Em “Ritmo do vídeo”, “Original” (padrão) é mais leve; “REau”, mais fluido."),
+            "fps" to ("Por que só 6 fps?" to "Acima de 6 o painel pisca a reserva e, a 12, ignora botões. Em “Ritmo do vídeo”, “Original+” (padrão) é mais leve; “REau”, mais fluido."),
             "no_dash_stop" to ("Desligar sozinho sem o painel" to "Com a moto desligada, o REau desliga a projeção sozinho após 5, 10 ou 20 min. “Sem limite” a mantém."),
             // The one the owner asked to adjust: on 0.5.0 the screen stops being lit again after 5 or 10 minutes without the dash, by "Desligar sozinho sem o painel".
             "lock_mode" to ("Modo de bloqueio do REau" to "Evita que o celular feche o REau. Sem o painel, a tela apaga após 5 min (10, se o desligamento for 20 min ou sem limite)."),

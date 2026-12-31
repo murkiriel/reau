@@ -559,10 +559,10 @@
     <string name="driving_side_left">Linksverkehr</string>
     <string name="driving_side_info">Automatisch nutzt das Land des Mobilfunknetzes (oder, falls nicht vorhanden, der SIM) und liest nichts, wenn du selbst eine Seite wählst. Die Seite ändert nur die Pfeile, die Android Auto nicht festlegt, etwa einen Kreisverkehr ohne Richtung oder eine Wende; bei Linksverkehr setzt REau beim ersten Mal auch den Kartenausschnitt an den linken Rand. Von Hand zu wählen ist zum Testen oder für den Fall ohne Netz oder SIM.</string>
     <string name="video_pace_title">Videotempo</string>
-    <string name="video_pace_sub">Original (Werk): 4 fps bei A und 2 bei B, schonender. REau: 6 und 4, flüssiger.</string>
+    <string name="video_pace_sub">Original+ (Werk): 4 fps bei A und 2 bei B, schonender. REau: 6 und 4, flüssiger.</string>
     <string name="video_pace_reau">REau</string>
-    <string name="video_pace_original">Original</string>
-    <string name="video_pace_info">Profil A ist das flüssigere Bild; B läuft mit niedrigerem Tempo, ist schonender und übernimmt weit vom Manöver entfernt oder bei hoher Geschwindigkeit. Original ist das Werktempo (A mit 4 fps, B mit 2 fps), schonender für Dashboard und WLAN; REau ist das flüssigste (A mit 6 fps, B mit 4 fps); in beiden läuft A mit %1$d kbps und B mit %2$d kbps. Im App-Menü und in den anderen Apps, etwa für Musik, sind es immer 6 fps, und die Änderung wirkt sofort.</string>
+    <string name="video_pace_original">Original+</string>
+    <string name="video_pace_info">Profil A ist das flüssigere Bild; B läuft mit niedrigerem Tempo, ist schonender und übernimmt weit vom Manöver entfernt oder bei hoher Geschwindigkeit. Original+ ist das Werktempo (A mit 4 fps, B mit 2 fps), schonender für Dashboard und WLAN; REau ist das flüssigste (A mit 6 fps, B mit 4 fps); in beiden läuft A mit %1$d kbps und B mit %2$d kbps. Im App-Menü und in den anderen Apps, etwa für Musik, sind es immer 6 fps, und die Änderung wirkt sofort.</string>
     <string name="profile_fixed">Fest</string>
     <string name="maneuver_fps_title">Profil nach Manöver</string>
     <string name="maneuver_profile_info">Wählt das Videoprofil nach der Entfernung zum nächsten Manöver der Route: innerhalb von 1 km davon A; weiter weg B, sobald sich die Entfernung um etwa 200 m geändert hat (damit es nicht ständig wechselt). Es entscheidet nur, solange eine Route aktiv ist. Verlangt das Geschwindigkeitsprofil B, gewinnt B.</string>
@@ -1372,7 +1372,7 @@
     <string name="help_profile_title">Profil A oder B</string>
     <string name="help_profile_text">Profil A ist das flüssigste Bild; B schont das WLAN mehr. Es wechselt bei aktiver Route von selbst, nach Manöver und Geschwindigkeit.</string>
     <string name="help_fps_title">Warum nur 6 fps?</string>
-    <string name="help_fps_text">Über 6 lässt das Dashboard die Reserve blinken und ignoriert bei 12 die Buttons. Unter „Videotempo“ ist „Original“ (Standard) schonender, „REau“ flüssiger.</string>
+    <string name="help_fps_text">Über 6 lässt das Dashboard die Reserve blinken und ignoriert bei 12 die Buttons. Unter „Videotempo“ ist „Original+“ (Standard) schonender, „REau“ flüssiger.</string>
     <string name="help_no_dash_stop_title">Ohne Dashboard von selbst ausschalten</string>
     <string name="help_no_dash_stop_text">Bei ausgeschaltetem Motorrad schaltet REau die Projektion nach 5, 10 oder 20 Min von selbst aus. „Keine Grenze“ lässt sie an.</string>
     <string name="help_lock_mode_title">REau-Sperrmodus</string>

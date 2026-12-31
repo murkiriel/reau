@@ -555,10 +555,10 @@
     <string name="driving_side_left">좌측통행</string>
     <string name="driving_side_info">자동은 모바일 네트워크의 국가(없으면 SIM의 국가)를 따르며, 방향을 직접 고르면 아무것도 읽지 않습니다. 통행 방향은 방향 없는 회전교차로나 유턴처럼 Android Auto가 정해 주지 않는 화살표만 바꾸며, 좌측통행에서는 REau가 처음에 지도 자르기 영역도 왼쪽 가장자리에 둡니다. 직접 고르는 것은 테스트용이거나 네트워크나 SIM이 없을 때를 위한 것입니다.</string>
     <string name="video_pace_title">영상 속도</string>
-    <string name="video_pace_sub">원본(공장 설정): A는 4 fps, B는 2 fps로 더 가볍습니다. REau: 6과 4로 더 부드럽습니다.</string>
+    <string name="video_pace_sub">원본+(공장 설정): A는 4 fps, B는 2 fps로 더 가볍습니다. REau: 6과 4로 더 부드럽습니다.</string>
     <string name="video_pace_reau">REau</string>
-    <string name="video_pace_original">원본</string>
-    <string name="video_pace_info">프로필 A는 더 부드러운 화면이고, B는 더 낮은 속도로 돌아 더 가벼우며 회전 지점에서 멀거나 고속일 때 사용됩니다. 원본은 공장 설정 속도(A 4 fps, B 2 fps)로 계기판과 Wi-Fi에 부담이 적고, REau는 가장 부드러우며(A 6 fps, B 4 fps), 둘 다 A는 %1$d kbps, B는 %2$d kbps입니다. 앱 메뉴와 음악 같은 다른 앱에서는 항상 6 fps이며, 변경 사항은 바로 적용됩니다.</string>
+    <string name="video_pace_original">원본+</string>
+    <string name="video_pace_info">프로필 A는 더 부드러운 화면이고, B는 더 낮은 속도로 돌아 더 가벼우며 회전 지점에서 멀거나 고속일 때 사용됩니다. 원본+은 공장 설정 속도(A 4 fps, B 2 fps)로 계기판과 Wi-Fi에 부담이 적고, REau는 가장 부드러우며(A 6 fps, B 4 fps), 둘 다 A는 %1$d kbps, B는 %2$d kbps입니다. 앱 메뉴와 음악 같은 다른 앱에서는 항상 6 fps이며, 변경 사항은 바로 적용됩니다.</string>
     <string name="profile_fixed">고정</string>
     <string name="maneuver_fps_title">회전 지점에 따른 프로필</string>
     <string name="maneuver_profile_info">경로의 다음 회전 지점까지의 거리에 따라 영상 프로필을 고릅니다: 1 km 이내면 A, 더 멀면 B이며, 거리가 약 200 m 바뀐 뒤에 전환합니다(계속 오가지 않도록). 경로가 활성화되어 있을 때만 결정합니다. 속도 프로필이 B를 요청하면 B가 우선합니다.</string>
@@ -1362,7 +1362,7 @@
     <string name="help_profile_title">프로필 A 또는 B</string>
     <string name="help_profile_text">프로필 A는 가장 부드러운 화면이고, B는 Wi-Fi에 부담이 적습니다. 경로가 활성화되어 있으면 회전 지점과 속도에 따라 스스로 전환됩니다.</string>
     <string name="help_fps_title">왜 6 fps뿐인가요?</string>
-    <string name="help_fps_text">6을 넘으면 계기판의 예비 연료 아이콘이 깜박이고, 12에서는 버튼을 무시합니다. “영상 속도”에서 “원본”(기본값)은 더 가볍고 “REau”는 더 부드럽습니다.</string>
+    <string name="help_fps_text">6을 넘으면 계기판의 예비 연료 아이콘이 깜박이고, 12에서는 버튼을 무시합니다. “영상 속도”에서 “원본+”(기본값)은 더 가볍고 “REau”는 더 부드럽습니다.</string>
     <string name="help_no_dash_stop_title">계기판이 없으면 자동으로 끄기</string>
     <string name="help_no_dash_stop_text">오토바이가 꺼지면 REau가 5, 10 또는 20분 뒤 프로젝션을 스스로 끕니다. “제한 없음”은 계속 켜 둡니다.</string>
     <string name="help_lock_mode_title">REau 잠금 모드</string>

@@ -563,10 +563,10 @@
     <string name="driving_side_left">Conduite à gauche</string>
     <string name="driving_side_info">Automatique utilise le pays du réseau mobile (ou, à défaut, de la SIM), et ne lit rien quand vous choisissez un côté vous-même. Le côté ne change que les flèches qu\'Android Auto ne définit pas, comme un rond-point sans direction ou un demi-tour ; en conduite à gauche, la première fois, REau place aussi le recadrage de la carte sur le bord gauche. Le choisir à la main sert pour les essais ou quand il n\'y a ni réseau ni SIM.</string>
     <string name="video_pace_title">Rythme vidéo</string>
-    <string name="video_pace_sub">Original (usine) : 4 i/s sur A et 2 sur B, plus léger. REau : 6 et 4, plus fluide.</string>
+    <string name="video_pace_sub">Original+ (usine) : 4 i/s sur A et 2 sur B, plus léger. REau : 6 et 4, plus fluide.</string>
     <string name="video_pace_reau">REau</string>
-    <string name="video_pace_original">Original</string>
-    <string name="video_pace_info">Le profil A est l\'image la plus fluide ; B tourne à un rythme plus bas, est plus léger, et prend le relais loin de la manœuvre ou à grande vitesse. Original est le rythme d\'usine (A à 4 i/s, B à 2 i/s), plus léger pour le tableau de bord et le Wi-Fi ; REau est le plus fluide (A à 6 i/s, B à 4 i/s) ; dans les deux, A tourne à %1$d kbps et B à %2$d kbps. Dans le menu des applis et les autres applis, c\'est toujours 6 i/s, et le changement est immédiat.</string>
+    <string name="video_pace_original">Original+</string>
+    <string name="video_pace_info">Le profil A est l\'image la plus fluide ; B tourne à un rythme plus bas, est plus léger, et prend le relais loin de la manœuvre ou à grande vitesse. Original+ est le rythme d\'usine (A à 4 i/s, B à 2 i/s), plus léger pour le tableau de bord et le Wi-Fi ; REau est le plus fluide (A à 6 i/s, B à 4 i/s) ; dans les deux, A tourne à %1$d kbps et B à %2$d kbps. Dans le menu des applis et les autres applis, c\'est toujours 6 i/s, et le changement est immédiat.</string>
     <string name="profile_fixed">Fixe</string>
     <string name="maneuver_fps_title">Profil selon la manœuvre</string>
     <string name="maneuver_profile_info">Choisit le profil vidéo selon la distance à la prochaine manœuvre de l\'itinéraire : à moins de 1 km, A ; plus loin, B, une fois que la distance a changé d\'environ 200 m (pour ne pas basculer sans cesse). Ne décide que lorsqu\'un itinéraire est actif. Si le profil selon la vitesse demande B, B l\'emporte.</string>
@@ -1382,7 +1382,7 @@
     <string name="help_profile_title">Profil A ou B</string>
     <string name="help_profile_text">Le profil A est l\'image la plus fluide ; le B est plus léger pour le Wi-Fi. Il bascule tout seul, selon la manœuvre et la vitesse, avec un itinéraire actif.</string>
     <string name="help_fps_title">Pourquoi seulement 6 i/s ?</string>
-    <string name="help_fps_text">Au-delà de 6, le tableau de bord fait clignoter la réserve et, à 12, ignore les boutons. Dans « Rythme vidéo », « Original » (par défaut) est plus léger ; « REau », plus fluide.</string>
+    <string name="help_fps_text">Au-delà de 6, le tableau de bord fait clignoter la réserve et, à 12, ignore les boutons. Dans « Rythme vidéo », « Original+ » (par défaut) est plus léger ; « REau », plus fluide.</string>
     <string name="help_no_dash_stop_title">Se désactiver seul sans le tableau de bord</string>
     <string name="help_no_dash_stop_text">Moto éteinte, REau désactive la projection tout seul après 5, 10 ou 20 min. « Aucune limite » la garde active.</string>
     <string name="help_lock_mode_title">Mode verrouillage de REau</string>
