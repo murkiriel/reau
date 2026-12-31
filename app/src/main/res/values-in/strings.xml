@@ -1026,7 +1026,7 @@
     <string name="parked_auto">Diperbarui otomatis</string>
     <string name="parked_looking">Mencari GPS…</string>
     <string name="parked_none">Belum ada titik</string>
-    <string name="parked_nearby">Di dekat sini</string>
+    <string name="parked_nearby">Dekat sini</string>
     <string name="parked_update">Perbarui lokasi motor</string>
     <string name="parked_map">Buka di peta</string>
     <string name="parked_compass_none">Kompas tanpa arah</string>

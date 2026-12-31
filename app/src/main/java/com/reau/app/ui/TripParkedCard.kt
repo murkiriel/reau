@@ -55,7 +55,7 @@ internal fun ParkedCardView(
                 Row(Modifier.align(Alignment.End)) { ParkedButtons(card, onUpdate, onMap) }
             }
         } else {
-            Row(Modifier.heightIn(min = HEIGHT).padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.heightIn(min = HEIGHT).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 ParkedCompass(card, heading)
                 ParkedWords(card, numbers, today, Modifier.weight(1f).padding(horizontal = 8.dp))
                 Row { ParkedButtons(card, onUpdate, onMap) }
@@ -144,7 +144,7 @@ private fun ParkedButtons(card: ParkedCard, onUpdate: () -> Unit, onMap: () -> U
 
 private val DIAL = 41.dp
 
-/** The least height of the card: the name and two lines under it fit in it at the usual size of letters. */
+/** The least height of the card, which the name and one line under it have at the usual size of letters; with two lines, on a narrow screen, it grows by a little. */
 private val HEIGHT = 64.dp
 
 /** A distance as wide as they get, to hold the room of the lines with. */

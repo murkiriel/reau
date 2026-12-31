@@ -1026,7 +1026,7 @@
     <string name="parked_auto">자동으로 업데이트 중</string>
     <string name="parked_looking">GPS를 찾는 중…</string>
     <string name="parked_none">아직 지점이 없습니다</string>
-    <string name="parked_nearby">근처에 있음</string>
+    <string name="parked_nearby">근처</string>
     <string name="parked_update">오토바이 위치 업데이트</string>
     <string name="parked_map">지도에서 열기</string>
     <string name="parked_compass_none">방향이 없는 나침반</string>

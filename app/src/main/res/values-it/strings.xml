@@ -1038,7 +1038,7 @@
     <string name="parked_auto">Si aggiorna da sola</string>
     <string name="parked_looking">Ricerca del GPS…</string>
     <string name="parked_none">Ancora nessun punto</string>
-    <string name="parked_nearby">Nelle vicinanze</string>
+    <string name="parked_nearby">Qui vicino</string>
     <string name="parked_update">Aggiorna il posto della moto</string>
     <string name="parked_map">Apri nella mappa</string>
     <string name="parked_compass_none">Bussola senza direzione</string>

@@ -24601,7 +24601,7 @@ MUTATIONS += [
     ("seta no cartão: o cartão não sabe da confiança", _TRI + "TripHomeCard.kt", "watch.nowMs, watch.says, wasNear)", "watch.nowMs, wasNear = wasNear)", _SGT),
     ("seta no cartão: sem confiança o desenho fica parado", _SGC, "ParkedFace.UNSURE -> ParkedUnsureDial(DIAL)", "ParkedFace.UNSURE -> ParkedStillDial(DIAL)", _SGT),
     ("seta no cartão: a tela lê o ponto de interrogação", _SGD, 'Text("?", Modifier.clearAndSetSemantics {},', 'Text("?", Modifier,', _SGT),
-    ("seta no cartão: o cartão perde a altura mínima", _SGC, "Modifier.heightIn(min = HEIGHT).padding(vertical = 1.dp)", "Modifier.padding(vertical = 8.dp)", _SGT),
+    ("seta no cartão: o cartão perde a altura mínima", _SGC, "Modifier.heightIn(min = HEIGHT).padding(vertical = 6.dp)", "Modifier.padding(vertical = 8.dp)", _SGT),
     ("seta no cartão: o aviso não tem lugar guardado", _SGC, " parkedWarning(FAR_METERS, numbers),\n", "\n", _SGT),
     ("seta no cartão: o aviso volta a ser longo", "app/src/main/res/values-pt/strings.xml", ">Gire o celular em 8<", ">Gire o celular em forma de 8 para acertar a bússola<", _SGT),
 ]

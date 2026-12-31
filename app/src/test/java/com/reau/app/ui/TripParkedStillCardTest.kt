@@ -59,7 +59,7 @@ class TripParkedStillCardTest {
     fun `the card is small, holds the name and two lines, and the touch of its buttons is not small`() {
         assertTrue("private val DIAL = 41.dp\n" in card && "private val HEIGHT = 64.dp\n" in card)
         assertTrue(".padding(horizontal = 12.dp).testTag(\"parked_card\")" in card)
-        assertTrue("Row(Modifier.heightIn(min = HEIGHT).padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {" in card)
+        assertTrue("Row(Modifier.heightIn(min = HEIGHT).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {" in card)
         assertEquals(2, Regex("""Modifier\.size\(48\.dp\)\.testTag\("parked_(update|map)"\)""").findAll(card).count())
         val words = card.substringAfter("private fun ParkedWords(").substringBefore("\n}\n")
         assertFalse("nothing between the name and the line, so that two lines fit", "spacedBy" in words)
