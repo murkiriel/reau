@@ -31,9 +31,9 @@ import kotlin.math.sin
 
 /** What is painted on the frames of a video, asked for frame by frame as the picture's is ([TripCardTest]). */
 class TripFilmTest {
-    private class Placed(val text: String, val x: Float, val y: Float, val type: TripType)
+    internal class Placed(val text: String, val x: Float, val y: Float, val type: TripType)
 
-    private class Frame(override val outlinedAhead: Boolean = true) : TripBrush {
+    internal class Frame(override val outlinedAhead: Boolean = true) : TripBrush {
         val texts = ArrayList<Pair<String, TripType>>()
         val lines = ArrayList<Pair<TripStroke, List<TripSpot>>>()
         val marks = ArrayList<Pair<TripSpot, Boolean>>()
