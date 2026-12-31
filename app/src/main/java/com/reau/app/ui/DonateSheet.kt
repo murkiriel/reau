@@ -98,8 +98,8 @@ fun DonateAction(beating: Boolean = true) {
  * The sheet that rises over the main screen: "Apoie o REau" with the heart, a few words, and two ways, in this order: Bitcoin (tag `donate_bitcoin`) and Ko-fi
  * (`donate_kofi`). Ko-fi opens [Donation.KOFI_URL] in the browser. Bitcoin shows, in the sheet itself, the QR code (`donate_qr`), the address in groups of four (`donate_address`),
  * "Copiar" (`donate_copy`), "Carteira" (`donate_wallet`, the wallet link) and, to go back, `donate_back`; `donate_hint` is the line about checking the address. No way
- * is marked as the preferred one. Under them, a row that is not a way to give, "Tell a friend" (`donate_share`): Android's share window with a sentence about REau and the site's
- * address; it counts nothing for the sheet's opening by itself ([DonatePrompt]). The system's Back leaves the Bitcoin way for the two ways (`BackHandler`), and closes the sheet from the two ways. [wallet], [copy], [notify] and [share] are what the buttons do (what a test puts in their place): [wallet] says whether a wallet opened,
+ * is marked as the preferred one. Under them, a row that is not a way to give, "Tell a friend" (`donate_share`): Android's share window with a picture, a message about REau and the
+ * site's and Instagram's addresses ([FriendShare]); it counts nothing for the sheet's opening by itself ([DonatePrompt]). The system's Back leaves the Bitcoin way for the two ways (`BackHandler`), and closes the sheet from the two ways. [wallet], [copy], [notify] and [share] are what the buttons do (what a test puts in their place): [wallet] says whether a wallet opened,
  * [copy] returns the notice to show ([Donation.noticeAfterCopy]).
  */
 @Composable

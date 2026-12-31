@@ -1706,7 +1706,6 @@
     <string name="donate_qr_description">REau 후원용 Bitcoin 주소가 담긴 QR 코드</string>
     <string name="donate_share">친구에게 알리기</string>
     <string name="donate_share_sub">이것도 도움이 되며 비용이 들지 않습니다</string>
-    <string name="donate_share_text">REau는 Royal Enfield 오토바이의 Tripper Dash에 Android Auto를 보여 줍니다. 무료이고 광고가 없는 오픈 소스 앱입니다: %1$s</string>
     <string name="brand_instagram">REau의 Instagram (@reau.app)</string>
     <string name="brand_instagram_none">Instagram을 열 수 있는 앱을 찾을 수 없습니다.</string>
     <string name="trial_aa_high_res_title">Android Auto 고해상도 (실험)</string>

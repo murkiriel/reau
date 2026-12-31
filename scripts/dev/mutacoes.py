@@ -21937,10 +21937,6 @@ MUTATIONS += [
     ("Contar a um amigo: a linha não compartilha", _CS, ") { share(context) }", ") { }", _CA),
     ("Contar a um amigo: a borda é a dourada", _CS, "R.drawable.ic_ms_chevron_right, false, disc = true,", "R.drawable.ic_ms_chevron_right, true, disc = true,", _CA),
     ("Contar a um amigo: sem o disco", _CS, "            RoundIcon(badge)\n", "            Image(painterResource(badge), null)\n", _CA),
-    ("Contar a um amigo: o texto vai sem o endereço", _CD, "context.getString(R.string.donate_share_text, HelpLinks.SITE)", "context.getString(R.string.donate_share_text, \"\")", _CA),
-    ("Contar a um amigo: sem app para compartilhar, cai", _CD, "runCatching { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }", "context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))", _CA),
-    ("Contar a um amigo: não é texto puro", _CD, '.setType("text/plain")', '.setType("text/html")', _CA),
-    ("Contar a um amigo: a frase em português perde o endereço", "app/src/main/res/values-pt/strings.xml", "e de código aberto: %1$s", "e de código aberto.", _CA),
 ]
 
 # A5 (26/12/2026): os textos dos perfis dizem o bitrate que vale.
@@ -24444,6 +24440,42 @@ MUTATIONS += [
     ("página revisão: o lugar da moto se perde do trajeto que fica", _PG_M + "TripParked.kt", "    if (synchronized(this) { journal.holdsBack(id) }) return false\n", "", _PG_E),
     ("página revisão: apagar não termina o que já cabe", _PG_M + "TripStore.kt", "        journal.finish()\n        return whole\n", "        return whole\n", _PG_E),
     ("página revisão: a emenda do que já havia se perde", _PG_M + "TripEditor.kt", "else store.seams.read(first).takeIf { there }", "else null", _PG_E),
+]
+
+# "Tell a friend" goes with a story's picture (31/12/2026).
+_FS = MAIN + "ui/FriendShare.kt"
+_FC = MAIN + "ui/FriendCard.kt"
+_FT = ["FriendShareTest"]
+MUTATIONS += [
+    ("amigo figura: o segundo toque prepara outra", _FS, "if (!preparing.compareAndSet(false, true)) return", "preparing.set(true)", _FT),
+    ("amigo figura: o botão fica surdo depois do primeiro", _FS, "settle { preparing.set(false) }", "settle { }", _FT),
+    ("amigo figura: solta antes de a janela cobrir o botão", _FS, "settle { preparing.set(false) }", "preparing.set(false)", _FT),
+    ("amigo figura: a falha ao desenhar derruba", _FS, "val made = runCatching(make).getOrNull()", "val made: T? = make()", _FT),
+    ("amigo figura: é desenhada na linha principal", _FS, 'work = { job -> thread(name = "friend-card") { job() } },', "work = { job -> job() },", _FT),
+    ("amigo figura: a janela abre fora da linha principal", _FS, "later = { job -> main.post(job) },", "later = { job -> job() },", _FT),
+    ("amigo figura: um arquivo novo a cada toque", _FS, "val file = File(dir, FILE)", "val file = File(dir, \"${System.nanoTime()}.png\")", _FT),
+    ("amigo figura: escrito por cima do que está sendo lido", _FS, "val part = File(dir, PART)", "val part = File(dir, FILE)", _FT),
+    ("amigo figura: o pedaço fica no cache", _FS, "            part.delete()\n", "", _FT),
+    ("amigo figura: imagem que não foi gravada passa por boa", _FS, "check(part.outputStream().buffered().use(draw))", "part.outputStream().buffered().use(draw)", _FT),
+    ("amigo figura: fora das pastas do provedor", _FS, "File(context.cacheDir, DiagnosticsExport.SHARED_DIR)", "context.cacheDir", _FT),
+    ("amigo figura: não é PNG", _FS, '.setType("image/png")', '.setType("image/*")', _FT),
+    ("amigo figura: vai sem a mensagem", _FS, "        .putExtra(Intent.EXTRA_TEXT, words)\n", "", _FT),
+    ("amigo figura: vai sem o ClipData", _FS, "        .apply { clipData = ClipData.newRawUri(FILE, picture) }\n", "", _FT),
+    ("amigo figura: o outro app não pode ler", _FS, "        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)\n", "\n", _FT),
+    ("amigo figura: sem imagem não manda nada", _FS, "if (picture == null || !start(withPicture(words, picture))) start(wordsAlone(words))", "if (picture != null) start(withPicture(words, picture))", _FT),
+    ("amigo figura: o texto sozinho não é texto puro", _FS, '.setType("text/plain")', '.setType("text/html")', _FT),
+    ("amigo figura: sem app para compartilhar, cai", _FS, "runCatching { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess",
+     "context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).let { true }", _FT),
+    ("amigo figura: a mensagem sem o Instagram", _FS, "HelpLinks.SITE, BrandLinks.INSTAGRAM_URL", "HelpLinks.SITE, HelpLinks.SITE", _FT),
+    ("amigo figura: o selo com outro nome", _FC, ".substringAfterLast('/')", ".substringBeforeLast('/')", _FT),
+    ("amigo figura: o selo na área dos botões do story", _FC, "const val PILL_TOP = 1524f", "const val PILL_TOP = 1560f", _FT),
+    ("amigo figura: a coroa nos 200 px do alto", _FC, "const val CROWN_SEEN_TOP = 255f", "const val CROWN_SEEN_TOP = 180f", _FT),
+    ("amigo figura: a frase encosta no sol", _FC, "const val PHRASE_ROOM = 312", "const val PHRASE_ROOM = 420", _FT),
+    ("amigo figura: a frase passa de três linhas", _FC, "it.lineCount <= PHRASE_LINES && ", "", _FT),
+    ("amigo figura: a frase encolhe sempre", _FC, ".firstOrNull(fits) ?: PHRASE_SMALLEST", ".lastOrNull(fits) ?: PHRASE_SMALLEST", _FT),
+    ("amigo figura: au sem o dourado", _FC, "        name.color = Ouro.toArgb()\n", "", _FT),
+    ("amigo figura: a frase em português com outra palavra", "app/src/main/res/values-pt/strings.xml", "Rodo com o Android Auto no painel<", "Ando com o Android Auto no painel<", _FT),
+    ("amigo figura: a mensagem em português sem o endereço", "app/src/main/res/values-pt/strings.xml", "Baixe: %1$s", "Baixe.", _FT),
 ]
 
 if __name__ == "__main__":
