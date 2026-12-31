@@ -37,8 +37,9 @@ internal fun sightingForCloser(sighting: DashStuck.Sighting, riderSide: Boolean)
 /**
  * The small packet after each picture ([com.reau.app.dash.video.RtpPacketizer.closePicture]): the app's own behaviour in the Original pace, with no switch, and the watch that turns it
  * off for good if the dash hangs while it is in use. Two steps. A **suspicion**: the silence watchdog ended a session with the dash's Wi-Fi still joined, shortly after a packet went
- * out. A **confirmation**, within [SUSPICION_MS]: [REFUSALS] or more tries that failed with the dash in sight at a good signal, [REFUSED_OVER_MS] or more from the first to the last, or a
- * verdict of a hung dash (a remembered one is not it). The count starts over when the dash was gone from the scan (the bike off) or its network was got; the suspicion falls when the
+ * out. A **confirmation**, within [SUSPICION_MS]: tries that failed with the dash in sight at a good signal, [REFUSED_OVER_MS] or more from the first to the last, or a
+ * verdict of a hung dash that stands on the phone's joins. The count starts over when the dash was gone from the scan (the bike off), its network was got or no try was refused for
+ * [PictureWatch.GAP_MS] (nobody was asking: what the dash did meanwhile is not known); the suspicion falls when the
  * dash speaks again. It only watches: nothing of the reconnection or of the notices asks it anything.
  *
  * The suspicion and the switching off are kept in a file of their own ([FILE]), as they must outlive the projection and the process; nothing turns it on again.
@@ -99,9 +100,7 @@ class PictureCloser(
         when (sighting) {
             DashStuck.Sighting.GOOD -> {
                 val over = watch.refused(bootMs(), wallMs())
-                val refusals = watch.refusals
-                val enough = refusals >= REFUSALS && over >= REFUSED_OVER_MS
-                if (enough) confirm("$refusals tries refused with the dash in sight over ${over / MS_PER_S} s") else keep()
+                if (over >= REFUSED_OVER_MS) confirm("${watch.refusals} tries refused with the dash in sight over ${over / MS_PER_S} s") else keep()
             }
             // Less than that is a scan that missed the dash.
             DashStuck.Sighting.GONE -> if (watch.startOverIfGone(bootMs())) {
@@ -120,7 +119,7 @@ class PictureCloser(
         log("picture closer: the count of refused tries starts over, its network was got")
     }
 
-    /** The app judged the dash hung now ([DashStuck.Verdict], not a remembered one). */
+    /** The app judged the dash hung now, on the phone's joins ([DashStuck.Verdict.joins]). Not a remembered verdict, nor one of the tries and the time: those are counted here, more strictly. */
     @Synchronized
     fun judgedHung() {
         if (watch.expired(wallMs())) letGo("too long ago")
@@ -155,7 +154,6 @@ class PictureCloser(
         private const val TAG = "stream"
 
         const val SUSPICION_MS = 600_000L
-        const val REFUSALS = 3
 
         /** From the first refused try to the last, at the least: a dash that is only coming back refuses for less than that. */
         const val REFUSED_OVER_MS = 120_000L
@@ -216,7 +214,7 @@ internal class PictureWatch {
 
     /** One more try refused; how long from the first to this one. */
     fun refused(boot: Long, wall: Long): Long {
-        if (refusals > 0 && abs((wall - firstWall) - (boot - firstBoot)) > CLOCKS_APART_MS) refusals = 0
+        if (abs((wall - firstWall) - (boot - firstBoot)) > CLOCKS_APART_MS || boot - lastBoot > GAP_MS) refusals = 0
         if (refusals == 0) {
             firstBoot = boot
             firstWall = wall
@@ -239,6 +237,9 @@ internal class PictureWatch {
     companion object {
         /** The two clocks of the count this far apart are not telling the same time. */
         const val CLOCKS_APART_MS = 5_000L
+
+        /** Two refused tries further apart than this are not one stretch: under a hung dash they came 22 s apart at the most, and the app's longest pause and request together are 45 s. */
+        const val GAP_MS = 60_000L
 
         const val KEY_SUSPECTED_AT = "suspected_at"
         private const val KEY_REFUSALS = "refusals"
