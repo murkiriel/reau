@@ -81,18 +81,22 @@ internal class CompassTrust {
 }
 
 /**
- * The GPS and the compass of the card, from [start] to [stop]; with [turns] off the compass is never asked for. Each value is a state of its own, so that who does not read [heading] is not drawn again at each turn
- * of the phone.
+ * The GPS and the compass of the card, from [start] to [stop]. Each value is a state of its own, so that who does not read [heading] is not drawn again at each turn of the phone.
  */
-internal class ParkedWatch(private val phone: ParkedPhone, private val turns: Boolean = true) {
+internal class ParkedWatch(private val phone: ParkedPhone) {
     var fix by mutableStateOf<TripFix?>(null)
         private set
     var nowMs by mutableLongStateOf(0L)
         private set
     private var compass by mutableStateOf(CompassSays.GOOD)
 
+    private var given by mutableStateOf(false)
+
     /** The compass is off: the rider is told how to set it. */
     val poor: Boolean get() = compass != CompassSays.GOOD
+
+    /** How far the compass is to be trusted; null while the phone gives none. */
+    val says: CompassSays? get() = compass.takeIf { given }
     private var magnetic by mutableStateOf<Float?>(null)
     private var declination by mutableFloatStateOf(0f)
     private var trust = CompassTrust()
@@ -106,7 +110,9 @@ internal class ParkedWatch(private val phone: ParkedPhone, private val turns: Bo
             declination = phone.declination(it)
         } ?: return
         // With no reading of the place there is no way to point at, so no compass without the GPS.
-        stops = listOfNotNull(gps, if (turns) phone.compass(::turned) else null)
+        val sensor = phone.compass(::turned)
+        given = sensor != null
+        stops = listOfNotNull(gps, sensor)
     }
 
     fun tick() {
@@ -116,6 +122,7 @@ internal class ParkedWatch(private val phone: ParkedPhone, private val turns: Bo
     fun stop() {
         stops.forEach { it() }
         stops = emptyList()
+        given = false
         fix = null
         magnetic = null
         compass = CompassSays.GOOD

@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The small card "Onde estacionei": a compass that stands still, with nothing of the phone's compass behind it, and a height that does not follow the line. No JVM test draws it, so its text is read. */
+/** The small card "Onde estacionei": its drawings (the compass that turns, stands still or says "?", and the bike close by) and a height that does not follow the line. No JVM test draws it, so its text is read. */
 class TripParkedStillCardTest {
     private fun source(path: String) = File("src/main/java/com/reau/app/$path").readText()
 
@@ -14,13 +14,21 @@ class TripParkedStillCardTest {
     private val dial = source("ui/TripParkedDial.kt")
 
     @Test
-    fun `the needle does not turn, and one constant alone brings the turning one back`() {
-        assertFalse(PARKED_ARROW_TURNS)
-        assertTrue("when (parkedFace(card.near, PARKED_ARROW_TURNS)) {\n        ParkedFace.NEAR -> ParkedNearMark(DIAL)\n" in card)
-        assertTrue("ParkedFace.TURNING -> ParkedDial({ parkedArrow(card.bearing, heading()) }, DIAL)\n" in card)
-        assertTrue("ParkedFace.STILL -> ParkedStillDial(DIAL)\n" in card)
+    fun `each face of the card has its own drawing`() {
+        val faces = card.substringAfter("when (parkedFace(card)) {").substringBefore("\n    }\n")
+        assertTrue(faces, "ParkedFace.NEAR -> ParkedNearMark(DIAL)\n" in faces && "ParkedFace.STILL -> ParkedStillDial(DIAL)" in faces)
+        assertTrue(faces, "ParkedFace.TURNING -> ParkedDial({ parkedArrow(card.bearing, heading()) }, DIAL)\n" in faces)
+        assertTrue(faces, "ParkedFace.UNSURE -> ParkedUnsureDial(DIAL)\n" in faces)
         assertEquals("in both layouts", 2, Regex("""ParkedCompass\(card, heading\)\n""").findAll(card).count())
-        assertTrue("ParkedWatch(TripParkedSense.phone(context) { view.display?.rotation ?: 0 }, turns = PARKED_ARROW_TURNS)" in source("ui/TripHomeCard.kt"))
+        assertTrue("ParkedSight(watch.fix, watch.nowMs, watch.says, nearness.was)" in source("ui/TripHomeCard.kt"))
+    }
+
+    @Test
+    fun `the question mark is a drawing with no needle, which the screen reader does not read and large letters do not grow`() {
+        val unsure = dial.substringAfter("internal fun ParkedUnsureDial(size: Dp) {").substringBefore("\n}\n")
+        assertTrue(unsure, "dial(ink, null)" in unsure && "Text(\"?\", Modifier.clearAndSetSemantics {}," in unsure)
+        assertTrue(unsure, "(size * MARK).toSp()" in unsure)
+        assertFalse(unsure, "contentDescription" in unsure || "stringResource" in unsure)
     }
 
     @Test
@@ -45,22 +53,28 @@ class TripParkedStillCardTest {
     fun `what was close by is kept from one reading to the next, for one point`() {
         val home = source("ui/TripHomeCard.kt")
         assertTrue("val nearness = remember(read?.point?.atMs) { ParkedNear() }\n" in home)
-        assertTrue("ParkedSight(watch.fix, watch.nowMs, watch.poor, nearness.was)" in home)
+        assertTrue("ParkedSight(watch.fix, watch.nowMs, watch.says, nearness.was)" in home)
         assertTrue("val card = nearness.keep(TripParkedLook.card(read, update.looking, linked, status, sight))\n" in home)
     }
 
     @Test
-    fun `the card is small, the touch of its buttons is not`() {
-        assertTrue("private val DIAL = 41.dp\n" in card)
-        assertTrue(".padding(horizontal = 12.dp, vertical = 8.dp).testTag(\"parked_card\")" in card)
+    fun `the card is small, holds the name and two lines, and the touch of its buttons is not small`() {
+        assertTrue("private val DIAL = 41.dp\n" in card && "private val HEIGHT = 64.dp\n" in card)
+        assertTrue(".padding(horizontal = 12.dp).testTag(\"parked_card\")" in card)
+        assertTrue("Row(Modifier.heightIn(min = HEIGHT).padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {" in card)
         assertEquals(2, Regex("""Modifier\.size\(48\.dp\)\.testTag\("parked_(update|map)"\)""").findAll(card).count())
+        val words = card.substringAfter("private fun ParkedWords(").substringBefore("\n}\n")
+        assertFalse("nothing between the name and the line, so that two lines fit", "spacedBy" in words)
     }
 
     @Test
-    fun `nothing is said of a compass that is not listened to, and no room is held for it`() {
-        assertTrue("val poor = PARKED_ARROW_TURNS && card.poor\n" in card)
-        assertTrue("if (PARKED_ARROW_TURNS && card.point != null) {" in card)
-        assertFalse("the card's own flag is read through it alone", Regex("""if \(card\.poor\)""").containsMatchIn(card))
+    fun `how to set the compass is a line like the others, short, with its room held`() {
+        assertTrue("if (card.poor) parkedWarning(card.meters, numbers) else line" in card)
+        assertFalse("bodySmall" in card.substringAfter("private fun ParkedWords(").substringBefore("private fun parkedWarning("))
+        assertTrue("parkedWarning(FAR_METERS, numbers),\n" in card)
+        fun said(dir: String) = Regex("""name="parked_compass_poor">([^<]*)<""").find(File("src/main/res/$dir/strings.xml").readText())!!.groupValues[1]
+        assertEquals("Move the phone in a figure 8", said("values"))
+        assertEquals("Gire o celular em 8", said("values-pt"))
     }
 
     @Test

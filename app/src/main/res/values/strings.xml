@@ -1114,7 +1114,7 @@
     <string name="parked_location_off">Location is off on this phone. Nothing changed.</string>
     <string name="parked_no_fix">No good GPS reading. Nothing changed.</string>
     <string name="parked_not_saved">Could not save the place</string>
-    <string name="parked_compass_poor">Move the phone in a figure 8 to set the compass</string>
+    <string name="parked_compass_poor">Move the phone in a figure 8</string>
     <string name="parked_stopped">The update stopped when the screen went away. Nothing changed.</string>
     <string name="trips_state_off">Starts when you turn REau on and the bike moves</string>
     <string name="trips_state_waiting">Waiting for the dash to connect</string>

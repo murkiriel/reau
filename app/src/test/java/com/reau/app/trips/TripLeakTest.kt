@@ -4,6 +4,7 @@ import com.reau.app.data.AppFolders
 import com.reau.app.data.CrashRecorder
 import com.reau.app.data.LogFiles
 import com.reau.app.data.RideDiagnostics
+import com.reau.app.ui.CompassSays
 import com.reau.app.ui.ParkedCard
 import com.reau.app.ui.ParkedRead
 import com.reau.app.ui.ParkedSays
@@ -170,7 +171,7 @@ class TripLeakTest {
             TripShareUi(numbers, 2), TripWish(TripSpan.WEEK, TripDays.dayOf(trip.id, 0), NAME), TripPicked.of(rig.trips, TripWish(words = NAME), java.time.DayOfWeek.MONDAY), trip.note, rig.store.notes, rig.store, rig.store.cuts, TripCut.at(point), rig.store.cuts.plan(mapOf(trip.id to listOf(point)), 500), replay, replay.at(5_000), replay.legs.first(), TripPace.of(replay, 10), hiding, hiding.of(reading.points)!!, TripRide.of(reading, shape)!!, TripPlayer(),
             trip, point, rig.reading(), TripMark(TripKind.MOVE, rig.reading()), TripStatus(TripMoment.MOVING, current = trip.id), TripFormat.header(file.readBytes()), rig.trips,
             TripReading(trip.id, 0, true), TripFormat.record(file.readBytes(), 64 + 20), reading.points, shape, shape.start, shape.lines, shape.lines.map { it.places }, TripDays.of(rig.trips),
-            rig.store.parked, rig.store.parked.read(), ParkedRead(rig.store.parked.read()), ParkedCard(ParkedSays.POINT, rig.store.parked.read(), 320, 90f), ParkedSight(rig.reading(), 1, true), TripsUi(true, TripStatus(), rig.trips, 0, numbers), TripsCopyUi(1, 1, rig.store.parked.read() != null, "500 m", null),
+            rig.store.parked, rig.store.parked.read(), ParkedRead(rig.store.parked.read()), ParkedCard(ParkedSays.POINT, rig.store.parked.read(), 320, 90f), ParkedSight(rig.reading(), 1, CompassSays.WRONG), TripsUi(true, TripStatus(), rig.trips, 0, numbers), TripsCopyUi(1, 1, rig.store.parked.read() != null, "500 m", null),
             log, log.spots, log.signs, log.signs.first().spot, TripUi(trip, TripPath.of(reading), 0, numbers, log = log), TripsUi(true, TripStatus(current = trip.id), rig.trips, 0, numbers), tripFigures(trip.totals, numbers),
         ).map { it.toString() }
         // Files with all that a phone can do to them: each is read, listed, written on and erased, and nothing comes out.

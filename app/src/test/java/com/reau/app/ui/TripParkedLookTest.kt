@@ -23,7 +23,7 @@ class TripParkedLookTest {
     private val off = TripStatus()
     private val recording = TripStatus(TripMoment.STANDING)
 
-    private fun sight(fix: TripFix? = here, nowMs: Long = 101_000, poor: Boolean = false) = ParkedSight(fix, nowMs, poor)
+    private fun sight(fix: TripFix? = here, nowMs: Long = 101_000, compass: CompassSays? = CompassSays.GOOD) = ParkedSight(fix, nowMs, compass)
 
     private fun card(
         read: ParkedRead? = ParkedRead(bike), looking: Boolean = false, linked: Boolean = false, status: TripStatus = off, sight: ParkedSight = sight(),
@@ -71,8 +71,8 @@ class TripParkedLookTest {
     }
 
     /** The card for a phone [north] metres from the bike, with the error [errorM], after one that said [wasNear]. */
-    private fun from(north: Double, errorM: Float = 5f, wasNear: Boolean = false, poor: Boolean = false, linked: Boolean = false) = card(
-        linked = linked, sight = ParkedSight(TripFix(100_000, 10.001 - north / 111_195.0, 20.0, errorM), 101_000, poor, wasNear),
+    private fun from(north: Double, errorM: Float = 5f, wasNear: Boolean = false, compass: CompassSays = CompassSays.GOOD, linked: Boolean = false) = card(
+        linked = linked, sight = ParkedSight(TripFix(100_000, 10.001 - north / 111_195.0, 20.0, errorM), 101_000, compass, wasNear),
     )
 
     @Test
@@ -125,18 +125,12 @@ class TripParkedLookTest {
 
     @Test
     fun `a compass not to be trusted does not make the bike close by, nor take that away`() {
-        assertFalse(from(100.0, poor = true).near)
-        assertTrue(from(100.0, poor = true).poor)
-        assertTrue(from(10.0, poor = true).near)
-        assertFalse(from(19.0, wasNear = true, poor = true).poor)
-    }
-
-    @Test
-    fun `close by the drawing is the bike, else the compass, which turns only when told to`() {
-        assertEquals(ParkedFace.NEAR, parkedFace(near = true, turns = false))
-        assertEquals(ParkedFace.NEAR, parkedFace(near = true, turns = true))
-        assertEquals(ParkedFace.STILL, parkedFace(near = false, turns = false))
-        assertEquals(ParkedFace.TURNING, parkedFace(near = false, turns = true))
+        assertFalse(from(100.0, compass = CompassSays.WRONG).near)
+        assertTrue(from(100.0, compass = CompassSays.WRONG).poor)
+        assertTrue(from(10.0, compass = CompassSays.WRONG).near)
+        assertEquals(ParkedFace.NEAR, parkedFace(from(10.0, compass = CompassSays.WRONG)))
+        assertEquals(ParkedFace.NEAR, parkedFace(from(10.0)))
+        assertFalse(from(19.0, wasNear = true, compass = CompassSays.WRONG).poor)
     }
 
     @Test
@@ -176,10 +170,30 @@ class TripParkedLookTest {
 
     @Test
     fun `a compass that is off is told only where there would be an arrow`() {
-        assertTrue(card(sight = sight(poor = true)).poor)
+        for (off in listOf(CompassSays.DOUBTED, CompassSays.WRONG)) {
+            assertTrue(card(sight = sight(compass = off)).poor)
+            assertFalse(card(sight = sight(fix = null, compass = off)).poor)
+            assertFalse(card(sight = sight(fix = TripFix(100_000, 10.001, 20.0, 5f), compass = off)).poor)
+        }
         assertFalse(card().poor)
-        assertFalse(card(sight = sight(fix = null, poor = true)).poor)
-        assertFalse(card(sight = sight(fix = TripFix(100_000, 10.001, 20.0, 5f), poor = true)).poor)
+        assertFalse(card(sight = sight(compass = null)).poor)
+    }
+
+    @Test
+    fun `far from the bike the compass turns, with a doubted one too, and one not to be trusted gives way to a question mark`() {
+        assertEquals(ParkedFace.TURNING, parkedFace(card()))
+        assertEquals(ParkedFace.TURNING, parkedFace(card(sight = sight(compass = CompassSays.DOUBTED))))
+        assertEquals(ParkedFace.UNSURE, parkedFace(card(sight = sight(compass = CompassSays.WRONG))))
+    }
+
+    @Test
+    fun `with no way to point at the compass stands still, and points at nothing`() {
+        val still = listOf(
+            card(sight = sight(fix = null)), card(sight = sight(nowMs = 111_000)), card(sight = sight(compass = null)), card(read = ParkedRead(null)),
+            card(read = null), card(looking = true), card(linked = true), card(linked = true, status = TripStatus(TripMoment.STANDING)),
+            card(linked = true, status = TripStatus(TripMoment.SEARCHING)),
+        )
+        for (card in still) assertEquals("${card.says} ${card.compass}", ParkedFace.STILL, parkedFace(card))
     }
 
     @Test

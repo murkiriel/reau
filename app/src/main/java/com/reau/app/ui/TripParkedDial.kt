@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -21,8 +22,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -90,6 +93,23 @@ internal fun ParkedNearMark(size: Dp) {
     }
 }
 
+/**
+ * The compass of [size] that is not to be trusted: the dial with a "?" in place of the needle. It is a drawing alone: the line says what to do about it.
+ */
+@Composable
+internal fun ParkedUnsureDial(size: Dp) {
+    val ink = dialInk()
+    // Of the drawing, not of the letters: it does not grow with the size of the text.
+    val letter = with(LocalDensity.current) { (size * MARK).toSp() }
+    Box(Modifier.size(size).testTag("parked_unsure"), Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            scale(this.size.width / GRID, Offset.Zero) { dial(ink, null) }
+        }
+        val style = MaterialTheme.typography.titleMedium.copy(fontSize = letter, lineHeight = letter)
+        Text("?", Modifier.clearAndSetSemantics {}, MaterialTheme.colorScheme.onSurface, style = style)
+    }
+}
+
 @Composable
 private fun dialInk(): DialInk {
     val colors = MaterialTheme.colorScheme
@@ -129,6 +149,8 @@ private fun DrawScope.dial(ink: DialInk, arrow: Float?) {
 
 /** Where the needle of the still compass stands, in degrees clockwise from the top. */
 private const val STILL_ARROW = 35f
+/** The height of the "?", as a share of the drawing's side. */
+private const val MARK = 0.47f
 private const val OUTER_WAVE = 0.45f
 private const val INNER_WAVE = 0.75f
 private const val INNER_RADIUS = 84f

@@ -37,7 +37,7 @@ internal fun ShortcutsHead(state: MainUiState, extras: MainExtras, snackbar: Sna
 }
 
 /**
- * The card "Onde estacionei" of the main screen. The point is read off the main thread. The GPS (and the compass, with [PARKED_ARROW_TURNS]) is on only while the card shows a point with the screen in front of the
+ * The card "Onde estacionei" of the main screen. The point is read off the main thread. The GPS and the compass are on only while the card shows a point with the screen in front of the
  * rider, and with the dash and the Pod not connected; the card never asks Android for a permission by itself.
  */
 @Composable
@@ -54,7 +54,7 @@ private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: Snack
     val update = rememberParkedUpdate(state.useLocation, extras, snackbar)
     // Of one point: another one starts anew.
     val nearness = remember(read?.point?.atMs) { ParkedNear() }
-    val sight = if (watched) ParkedSight(watch.fix, watch.nowMs, watch.poor, nearness.was) else ParkedSight()
+    val sight = if (watched) ParkedSight(watch.fix, watch.nowMs, watch.says, nearness.was) else ParkedSight()
     val card = nearness.keep(TripParkedLook.card(read, update.looking, linked, status, sight))
     val numbers = rememberTripNumbers(state.podDistanceUnit, PodLook.podSide(state.projection, state.podInUse))
     val today = rememberToday().toEpochDay()
@@ -72,13 +72,13 @@ private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: Snack
     }
 }
 
-/** The GPS, and the compass with [PARKED_ARROW_TURNS], on while [watched] and the screen is resumed. */
+/** The GPS and the compass, on while [watched] and the screen is resumed. */
 @Composable
 private fun rememberParkedWatch(watched: Boolean): ParkedWatch {
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    val watch = remember { ParkedWatch(TripParkedSense.phone(context) { view.display?.rotation ?: 0 }, turns = PARKED_ARROW_TURNS) }
+    val watch = remember { ParkedWatch(TripParkedSense.phone(context) { view.display?.rotation ?: 0 }) }
     if (watched) {
         LifecycleResumeEffect(Unit) {
             watch.start()

@@ -69,16 +69,20 @@ class TripParkedWatchTest {
     }
 
     @Test
-    fun `with the needle that does not turn the GPS is heard and the compass is never asked for`() {
-        val still = ParkedWatch(phone, turns = false)
-        still.start()
-        assertNull(phone.turned)
-        phone.heard!!(fix)
-        assertEquals(fix, still.fix)
-        assertNull(still.heading())
-        assertFalse(still.poor)
-        still.stop()
-        assertNull(phone.heard)
+    fun `the compass is said to be there only while the phone gives one`() {
+        assertNull(watch.says)
+        watch.start()
+        assertEquals(CompassSays.GOOD, watch.says)
+        phone.turn(30f, accuracy = LOW)
+        assertEquals(CompassSays.WRONG, watch.says)
+        watch.stop()
+        assertNull(watch.says)
+        val without = ParkedWatch(object : ParkedPhone by phone {
+            override fun compass(turned: (CompassReading) -> Unit): (() -> Unit)? = null
+        })
+        without.start()
+        assertNull(without.says)
+        assertNull(without.heading())
     }
 
     @Test
