@@ -1026,6 +1026,7 @@
     <string name="parked_auto">자동으로 업데이트 중</string>
     <string name="parked_looking">GPS를 찾는 중…</string>
     <string name="parked_none">아직 지점이 없습니다</string>
+    <string name="parked_nearby">근처에 있음</string>
     <string name="parked_update">오토바이 위치 업데이트</string>
     <string name="parked_map">지도에서 열기</string>
     <string name="parked_compass_none">방향이 없는 나침반</string>
@@ -1044,7 +1045,7 @@
     <string name="parked_location_off">이 휴대전화의 위치가 꺼져 있습니다. 바뀐 것은 없습니다.</string>
     <string name="parked_no_fix">GPS가 정확하지 않습니다. 바뀐 것은 없습니다.</string>
     <string name="parked_not_saved">위치를 저장하지 못했습니다</string>
-    <string name="parked_compass_poor">나침반을 맞추려면 휴대전화를 8자 모양으로 움직이세요</string>
+    <string name="parked_compass_poor">휴대전화를 8자로 움직이세요</string>
     <string name="parked_stopped">화면을 벗어나면서 업데이트가 중지되었습니다. 바뀐 것은 없습니다.</string>
     <string name="trips_state_off">REau를 켜고 오토바이가 움직이면 시작됩니다</string>
     <string name="trips_state_waiting">계기판 연결을 기다리는 중</string>

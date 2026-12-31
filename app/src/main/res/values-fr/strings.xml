@@ -1038,6 +1038,7 @@
     <string name="parked_auto">Se met à jour toute seule</string>
     <string name="parked_looking">Recherche du GPS…</string>
     <string name="parked_none">Pas encore de point</string>
+    <string name="parked_nearby">Tout près</string>
     <string name="parked_update">Mettre à jour la position de la moto</string>
     <string name="parked_map">Ouvrir sur la carte</string>
     <string name="parked_compass_none">Boussole sans direction</string>
@@ -1056,7 +1057,7 @@
     <string name="parked_location_off">La localisation du téléphone est désactivée. Rien n\'a changé.</string>
     <string name="parked_no_fix">Pas de bonne lecture du GPS. Rien n\'a changé.</string>
     <string name="parked_not_saved">Impossible d\'enregistrer le lieu</string>
-    <string name="parked_compass_poor">Faites un 8 avec le téléphone pour régler la boussole</string>
+    <string name="parked_compass_poor">Bougez le téléphone en 8</string>
     <string name="parked_stopped">La mise à jour s\'est arrêtée quand l\'écran a disparu. Rien n\'a changé.</string>
     <string name="trips_state_off">Démarre quand vous activez REau et que la moto roule</string>
     <string name="trips_state_waiting">En attente de la connexion du tableau de bord</string>

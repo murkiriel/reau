@@ -1056,6 +1056,7 @@
     <string name="parked_auto">Se actualiza sola</string>
     <string name="parked_looking">Buscando el GPS…</string>
     <string name="parked_none">Aún no hay punto</string>
+    <string name="parked_nearby">Cerca</string>
     <string name="parked_update">Actualizar el lugar de la moto</string>
     <string name="parked_map">Abrir en el mapa</string>
     <string name="parked_compass_none">Brújula sin dirección</string>
@@ -1074,7 +1075,7 @@
     <string name="parked_location_off">La ubicación del teléfono está desactivada. No cambió nada.</string>
     <string name="parked_no_fix">Sin una buena lectura del GPS. No cambió nada.</string>
     <string name="parked_not_saved">No se pudo guardar el lugar</string>
-    <string name="parked_compass_poor">Mueve el teléfono en forma de 8 para ajustar la brújula</string>
+    <string name="parked_compass_poor">Mueve el teléfono en forma de 8</string>
     <string name="parked_stopped">La actualización se detuvo al salir de la pantalla. No cambió nada.</string>
     <string name="trips_state_off">Empieza cuando enciendas REau y la moto se mueva</string>
     <string name="trips_state_waiting">Esperando a que se conecte el tablero</string>
