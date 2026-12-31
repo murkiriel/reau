@@ -24,12 +24,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
+import com.reau.app.trips.TripDays
+import com.reau.app.trips.TripParked
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.hairline
 
 /**
- * The card "Onde estacionei", drawn from [card] alone: a compass that points at the bike when that is known, a line of what is known, and the buttons to mark the place of now ([onUpdate]) and, with a point, to see
- * it on a map ([onMap]). While the recorder keeps the point by itself there is no map: the bike is not parked.
+ * Whether the needle of the card turns and points at the bike. Off (the owner's choice of 31/12/2026): the dial is a drawing with its needle standing still, the compass of the phone is not listened to and nothing
+ * is said about it. All that turns it is kept, and this alone brings it back.
+ */
+internal const val PARKED_ARROW_TURNS = false
+
+/**
+ * The card "Onde estacionei", drawn from [card] alone: a compass, a line of what is known, and the buttons to mark the place of now ([onUpdate]) and, with a point, to see it on a map ([onMap]). While the recorder
+ * keeps the point by itself there is no map: the bike is not parked. The compass points at the bike only with [PARKED_ARROW_TURNS].
  */
 @Composable
 internal fun ParkedCardView(
@@ -39,24 +47,30 @@ internal fun ParkedCardView(
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.large
     BoxWithConstraints(
-        modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).border(1.dp, hairline(0.22f), shape).padding(12.dp).testTag("parked_card"),
+        modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).border(1.dp, hairline(0.22f), shape)
+            .padding(horizontal = 12.dp, vertical = 8.dp).testTag("parked_card"),
     ) {
         if (TripParkedLook.stacked(maxWidth.value, LocalDensity.current.fontScale)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ParkedDial({ parkedArrow(card.bearing, heading()) }, DIAL)
+                    ParkedCompass(card, heading)
                     ParkedWords(card, numbers, today, Modifier.weight(1f))
                 }
                 Row(Modifier.align(Alignment.End), Arrangement.spacedBy(2.dp)) { ParkedButtons(card, onUpdate, onMap) }
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ParkedDial({ parkedArrow(card.bearing, heading()) }, DIAL)
+                ParkedCompass(card, heading)
                 ParkedWords(card, numbers, today, Modifier.weight(1f).padding(horizontal = 10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { ParkedButtons(card, onUpdate, onMap) }
             }
         }
     }
+}
+
+@Composable
+private fun ParkedCompass(card: ParkedCard, heading: () -> Float?) {
+    if (PARKED_ARROW_TURNS) ParkedDial({ parkedArrow(card.bearing, heading()) }, DIAL) else ParkedStillDial(DIAL)
 }
 
 @Composable
@@ -72,9 +86,10 @@ private fun ParkedWords(card: ParkedCard, numbers: TripNumbers, today: Long, mod
             card.point?.let { tripDayAndHour(it.atMs, it.offsetMin, today) },
         ).joinToString(" · ")
     }
+    val poor = PARKED_ARROW_TURNS && card.poor
     // With the compass off, how to set it takes the line of the date, the distance kept. Its room is held whether it shows or not, with the words in the middle of it: nothing under the card moves.
     Box(modifier, Alignment.CenterStart) {
-        if (card.point != null) {
+        if (PARKED_ARROW_TURNS && card.point != null) {
             Column(Modifier.alpha(0f).clearAndSetSemantics {}, Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.trips_parked), style = MaterialTheme.typography.titleMedium)
                 Text(parkedWarning(FAR_METERS, numbers), style = MaterialTheme.typography.bodySmall)
@@ -82,13 +97,30 @@ private fun ParkedWords(card: ParkedCard, numbers: TripNumbers, today: Long, mod
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.trips_parked), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-            Text(
-                if (card.poor) parkedWarning(card.meters, numbers) else line, color = colors.onSurfaceVariant,
-                style = if (card.poor) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag(if (card.poor) "parked_compass_poor" else "parked_line"),
-            )
+            Box {
+                ParkedRoom(card.point, numbers, today)
+                Text(
+                    if (poor) parkedWarning(card.meters, numbers) else line, color = colors.onSurfaceVariant,
+                    style = if (poor) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag(if (poor) "parked_compass_poor" else "parked_line"),
+                )
+            }
         }
     }
+}
+
+/**
+ * The room of the line under the name: every line it may say, unseen and unread, one over the other, so that the card is as tall as the longest of them and does not move when the line changes. The line of a point
+ * is held with a long distance and the date of [point], or of today with none.
+ */
+@Composable
+private fun ParkedRoom(point: TripParked?, numbers: TripNumbers, today: Long) {
+    val date = tripDayAndHour(point?.atMs ?: (today * TripDays.DAY_MS), point?.offsetMin ?: 0, today)
+    val lines = listOf(
+        stringResource(R.string.parked_looking), stringResource(R.string.parked_auto), stringResource(R.string.parked_none),
+        "${TripParkedLook.distance(numbers, FAR_METERS)} · $date",
+    )
+    for (other in lines) Text(other, Modifier.alpha(0f).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
@@ -115,9 +147,9 @@ private fun ParkedButtons(card: ParkedCard, onUpdate: () -> Unit, onMap: () -> U
     }
 }
 
-private val DIAL = 60.dp
+private val DIAL = 41.dp
 
-/** A distance as wide as they get, to hold the room of the warning with. */
+/** A distance as wide as they get, to hold the room of the lines with. */
 private const val FAR_METERS = 999_000
 
 /** What is seen of a button; what is touched is 48 dp. */

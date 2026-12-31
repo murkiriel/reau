@@ -36,15 +36,7 @@ private class DialInk(val face: Color, val ring: Color, val tick: Color, val nee
  */
 @Composable
 internal fun ParkedDial(arrow: () -> Float?, size: Dp) {
-    val colors = MaterialTheme.colorScheme
-    val dark = LocalREauDark.current
-    val ink = DialInk(
-        face = if (dark) colors.background else lerp(colors.surfaceContainer, Color.White, LIGHTER),
-        ring = colors.secondary,
-        tick = colors.secondary.copy(alpha = TICKS),
-        needle = colors.primary,
-        edge = if (dark) colors.primary else colors.onSurface,
-    )
+    val ink = dialInk()
     val now by rememberUpdatedState(arrow)
     val side by remember { derivedStateOf { now()?.let(TripParkedLook::side) } }
     val said = stringResource(
@@ -60,6 +52,30 @@ internal fun ParkedDial(arrow: () -> Float?, size: Dp) {
         // The drawing is made on a square of GRID, as the prototype was.
         scale(this.size.width / GRID, Offset.Zero) { dial(ink, now()) }
     }
+}
+
+/**
+ * The same compass of [size] as a drawing alone: its needle stands at [STILL_ARROW] and follows nothing. It says no direction, to the eye or to who listens to the screen: it has no words.
+ */
+@Composable
+internal fun ParkedStillDial(size: Dp) {
+    val ink = dialInk()
+    Canvas(Modifier.size(size).testTag("parked_dial")) {
+        scale(this.size.width / GRID, Offset.Zero) { dial(ink, STILL_ARROW) }
+    }
+}
+
+@Composable
+private fun dialInk(): DialInk {
+    val colors = MaterialTheme.colorScheme
+    val dark = LocalREauDark.current
+    return DialInk(
+        face = if (dark) colors.background else lerp(colors.surfaceContainer, Color.White, LIGHTER),
+        ring = colors.secondary,
+        tick = colors.secondary.copy(alpha = TICKS),
+        needle = colors.primary,
+        edge = if (dark) colors.primary else colors.onSurface,
+    )
 }
 
 private fun DrawScope.dial(ink: DialInk, arrow: Float?) {
@@ -86,6 +102,8 @@ private fun DrawScope.dial(ink: DialInk, arrow: Float?) {
     }
 }
 
+/** Where the needle of the still compass stands, in degrees clockwise from the top. */
+private const val STILL_ARROW = 35f
 private const val LIGHTER = 0.6f
 private const val TICKS = 0.75f
 private const val FULL_TURN = 360f

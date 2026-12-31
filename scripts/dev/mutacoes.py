@@ -23967,7 +23967,7 @@ MUTATIONS += [
     ("estacionei à mão: a conexão nova deixa o ponto", _TPRC, "if (there.byHand && !byHandToo) return", "if (there.byHand) return", _TPK),
     ("estacionei à mão: o rumo até a moto sai espelhado", _TR + "TripGeo.kt", "atan2(east, north)", "atan2(-east, north)", _TPK),
     ("estacionei cartão: o GPS e a bússola ficam ligados depois da tela", _TPC, "                watch.stop()\n", "", _TRJ),
-    ("estacionei cartão: a bússola não é solta", _TPWK, "stops = listOfNotNull(gps, phone.compass(::turned))", "stops = listOfNotNull(gps).also { phone.compass(::turned) }", _TPW),
+    ("estacionei cartão: a bússola não é solta", _TPWK, "stops = listOfNotNull(gps, if (turns) phone.compass(::turned) else null)", "stops = listOfNotNull(gps).also { if (turns) phone.compass(::turned) }", _TPW),
     ("estacionei cartão: a bússola liga sem GPS", _TPWK, "        } ?: return\n", "        }\n", _TPW),
     ("estacionei cartão: a tela apaga durante a espera", _TPC, "modifier = if (update.looking) Modifier.keepScreenOn() else Modifier,", "modifier = Modifier,", _TRJ),
     ("estacionei cartão: a tela sair não cancela a espera", _TPC, "if (wait.screenGone()) job?.cancel()", "wait.screenGone()", _TRJ),
@@ -24444,6 +24444,29 @@ MUTATIONS += [
     ("página revisão: o lugar da moto se perde do trajeto que fica", _PG_M + "TripParked.kt", "    if (synchronized(this) { journal.holdsBack(id) }) return false\n", "", _PG_E),
     ("página revisão: apagar não termina o que já cabe", _PG_M + "TripStore.kt", "        journal.finish()\n        return whole\n", "        return whole\n", _PG_E),
     ("página revisão: a emenda do que já havia se perde", _PG_M + "TripEditor.kt", "else store.seams.read(first).takeIf { there }", "else null", _PG_E),
+]
+
+# 31/12/2026, o dono escolheu o cartão "Onde estacionei" menor, com a bússola desenhada e parada.
+_PSC = ["TripParkedStillCardTest", "TripParkedWatchTest"]
+_PSCC = _TRI + "TripParkedCard.kt"
+_PSCD = _TRI + "TripParkedDial.kt"
+MUTATIONS += [
+    ("parado menor: a agulha volta a girar", _PSCC, "const val PARKED_ARROW_TURNS = false", "const val PARKED_ARROW_TURNS = true", _PSC),
+    ("parado menor: o cartão desenha a bússola que gira", _PSCC, "if (PARKED_ARROW_TURNS) ParkedDial(", "if (!PARKED_ARROW_TURNS) ParkedDial(", _PSC),
+    ("parado menor: a bússola do celular é ouvida à toa", _TRI + "TripHomeCard.kt", "turns = PARKED_ARROW_TURNS)", "turns = true)", _PSC),
+    ("parado menor: desligada, a bússola ainda é pedida", _TRI + "TripParkedWatch.kt", "if (turns) phone.compass(::turned) else null", "phone.compass(::turned)", _PSC),
+    ("parado menor: a agulha parada muda de ângulo", _PSCD, "private const val STILL_ARROW = 35f", "private const val STILL_ARROW = 0f", _PSC),
+    ("parado menor: o desenho fica sem agulha", _PSCD, "dial(ink, STILL_ARROW)", "dial(ink, null)", _PSC),
+    ("parado menor: o desenho diz direção a quem ouve a tela", _PSCD, 'Canvas(Modifier.size(size).testTag("parked_dial"))',
+     'Canvas(Modifier.size(size).testTag("parked_dial").semantics { contentDescription = "" })', _PSC),
+    ("parado menor: a bússola volta ao tamanho antigo", _PSCC, "private val DIAL = 41.dp", "private val DIAL = 60.dp", _PSC),
+    ("parado menor: a margem volta a ser a antiga", _PSCC, "padding(horizontal = 12.dp, vertical = 8.dp)", "padding(12.dp)", _PSC),
+    ("parado menor: o toque do botão encolhe", _PSCC, 'Modifier.size(48.dp).testTag("parked_update")', 'Modifier.size(40.dp).testTag("parked_update")', _PSC),
+    ("parado menor: o lugar do aviso continua guardado", _PSCC, "if (PARKED_ARROW_TURNS && card.point != null) {", "if (card.point != null) {", _PSC),
+    ("parado menor: o aviso aparece com a bússola parada", _PSCC, "val poor = PARKED_ARROW_TURNS && card.poor", "val poor = card.poor", _PSC),
+    ("parado menor: o lugar das linhas não é guardado", _PSCC, "                ParkedRoom(card.point, numbers, today)\n", "", _PSC),
+    ("parado menor: a linha do ponto fica fora do lugar guardado", _PSCC, '        "${TripParkedLook.distance(numbers, FAR_METERS)} · $date",\n', "", _PSC),
+    ("parado menor: a tela lê as linhas escondidas", _PSCC, "Text(other, Modifier.alpha(0f).clearAndSetSemantics {},", "Text(other, Modifier.alpha(0f),", _PSC),
 ]
 
 if __name__ == "__main__":

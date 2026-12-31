@@ -69,6 +69,19 @@ class TripParkedWatchTest {
     }
 
     @Test
+    fun `with the needle that does not turn the GPS is heard and the compass is never asked for`() {
+        val still = ParkedWatch(phone, turns = false)
+        still.start()
+        assertNull(phone.turned)
+        phone.heard!!(fix)
+        assertEquals(fix, still.fix)
+        assertNull(still.heading())
+        assertFalse(still.poor)
+        still.stop()
+        assertNull(phone.heard)
+    }
+
+    @Test
     fun `with no GPS there is no compass either`() {
         val none = FakeParkedPhone(gives = false)
         ParkedWatch(none).start()

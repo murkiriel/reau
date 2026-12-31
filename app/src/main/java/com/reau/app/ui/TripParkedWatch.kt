@@ -81,9 +81,10 @@ internal class CompassTrust {
 }
 
 /**
- * The GPS and the compass of the card, from [start] to [stop]. Each value is a state of its own, so that who does not read [heading] is not drawn again at each turn of the phone.
+ * The GPS and the compass of the card, from [start] to [stop]; with [turns] off the compass is never asked for. Each value is a state of its own, so that who does not read [heading] is not drawn again at each turn
+ * of the phone.
  */
-internal class ParkedWatch(private val phone: ParkedPhone) {
+internal class ParkedWatch(private val phone: ParkedPhone, private val turns: Boolean = true) {
     var fix by mutableStateOf<TripFix?>(null)
         private set
     var nowMs by mutableLongStateOf(0L)
@@ -105,7 +106,7 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
             declination = phone.declination(it)
         } ?: return
         // With no reading of the place there is no way to point at, so no compass without the GPS.
-        stops = listOfNotNull(gps, phone.compass(::turned))
+        stops = listOfNotNull(gps, if (turns) phone.compass(::turned) else null)
     }
 
     fun tick() {

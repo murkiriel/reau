@@ -3,7 +3,9 @@ package com.reau.app.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
@@ -34,21 +36,22 @@ class TripParkedCardTest {
     private val numbers = TripNumbers(miles = false, Locale.forLanguageTag("pt-BR"))
     private val bike = TripParked(TODAY * DAY_MS, 0, 100_000_000, 200_000_000)
 
-    private fun show(card: ParkedCard, heading: Float? = 0f) = compose.setContent {
-        AppTheme { ParkedCardView(card, numbers, TODAY, onUpdate = { done += "update" }, onMap = { done += "map" }, heading = { heading }) }
+    private fun show(card: ParkedCard) = compose.setContent {
+        AppTheme { ParkedCardView(card, numbers, TODAY, onUpdate = { done += "update" }, onMap = { done += "map" }) }
     }
 
     @Test
-    fun withAPointAndAWayItHasTheArrowAndTheTwoButtons() {
+    fun withAPointItHasTheStillDialAndTheTwoButtons() {
         show(ParkedCard(ParkedSays.POINT, bike, 320, 90f))
-        compose.onNodeWithTag("parked_arrow", useUnmergedTree = true).assertContentDescriptionEquals(context.getString(R.string.parked_compass_right))
+        compose.onNodeWithTag("parked_dial", useUnmergedTree = true).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+        compose.onNodeWithTag("parked_arrow", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithContentDescription(context.getString(R.string.parked_update)).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).performClick()
         compose.onNodeWithContentDescription(context.getString(R.string.parked_map)).assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(listOf("update", "map"), done)
     }
 
     @Test
-    fun withNoPointThereIsOnlyTheUpdateAndNoArrow() {
+    fun withNoPointThereIsOnlyTheUpdateAndTheDial() {
         show(ParkedCard(ParkedSays.NOTHING))
         compose.onNodeWithTag("parked_line", useUnmergedTree = true).assertTextEquals(context.getString(R.string.parked_none))
         compose.onNodeWithTag("parked_dial", useUnmergedTree = true).assertExists()
@@ -61,27 +64,23 @@ class TripParkedCardTest {
     fun connectedItSaysItUpdatesByItselfAndKeepsTheUpdate() {
         show(ParkedCard(ParkedSays.AUTO, bike))
         compose.onNodeWithTag("parked_line", useUnmergedTree = true).assertTextEquals(context.getString(R.string.parked_auto))
-        compose.onNodeWithTag("parked_arrow", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("parked_map").assertDoesNotExist()
         compose.onNodeWithTag("parked_update").assertExists()
     }
 
     @Test
-    fun withTheCompassOffItSaysHowToSetItInPlaceOfTheArrow() {
-        show(ParkedCard(ParkedSays.POINT, bike, 320, 90f, poor = true), heading = null)
-        val said = "${TripParkedLook.distance(numbers, 320)} · ${context.getString(R.string.parked_compass_poor)}"
-        compose.onNodeWithTag("parked_compass_poor", useUnmergedTree = true).assertTextEquals(said)
-        compose.onNodeWithTag("parked_arrow", useUnmergedTree = true).assertDoesNotExist()
-    }
-
-    @Test
-    fun theWarningComingAndGoingDoesNotChangeTheHeightOfTheCard() {
-        var card by mutableStateOf(ParkedCard(ParkedSays.POINT, bike, 320, 90f))
+    fun theLineChangingDoesNotChangeTheHeightOfTheCard() {
+        var card by mutableStateOf(ParkedCard(ParkedSays.POINT, bike))
         compose.setContent { AppTheme { ParkedCardView(card, numbers, TODAY, {}, {}) } }
         fun height() = compose.onNodeWithTag("parked_card").getUnclippedBoundsInRoot().let { it.bottom - it.top }
-        val without = height()
-        card = ParkedCard(ParkedSays.POINT, bike, 320, 90f, poor = true)
-        assertEquals(without, height())
+        val first = height()
+        for (next in listOf(
+            ParkedCard(ParkedSays.POINT, bike, 320, 90f), ParkedCard(ParkedSays.LOOKING, bike), ParkedCard(ParkedSays.SEARCHING, bike),
+            ParkedCard(ParkedSays.AUTO, bike), ParkedCard(ParkedSays.NOTHING),
+        )) {
+            card = next
+            assertEquals("${next.says}", first, height())
+        }
     }
 
     @Test
