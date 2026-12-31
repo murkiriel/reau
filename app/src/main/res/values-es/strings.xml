@@ -574,7 +574,7 @@
     <string name="video_pace_sub">Original+ (de fábrica): 4 fps en el A y 2 en el B, más liviano. REau: 6 y 4, más fluido.</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">Original+</string>
-    <string name="video_pace_info">El perfil A es la imagen más fluida; el B tiene un ritmo menor, es más liviano y entra lejos de la maniobra o a velocidad alta. Original+ es el ritmo de fábrica (A a 4 fps, B a 2 fps), más liviano para el tablero y para el Wi-Fi; REau es el más fluido (A a 6 fps, B a 4 fps); en los dos, el A va a %1$d kbps y el B a %2$d kbps. En el menú de apps y en otras apps, como música, son siempre 6 fps, y el cambio vale al instante.</string>
+    <string name="video_pace_info">El perfil A es el más fluido; el B, de ritmo menor y más liviano, entra lejos de la maniobra o a velocidad alta. Original+ es el ritmo de fábrica (A a 4 fps, B a 2 fps), más liviano para el tablero y el Wi-Fi, y el mapa aparece un poco antes; REau es el más fluido (A a 6 fps, B a 4 fps); en los dos, el A va a %1$d kbps y el B a %2$d kbps. En el menú y en otras apps, como música, son siempre 6 fps, y el cambio vale al instante.</string>
     <string name="profile_fixed">Fijo</string>
     <string name="maneuver_fps_title">Perfil por maniobra</string>
     <string name="maneuver_profile_info">Elige el perfil de video según la distancia a la próxima maniobra de la ruta: a menos de 1 km, A; más lejos, B, una vez que la distancia haya cambiado unos 200 m (para que no esté cambiando todo el tiempo). Solo decide mientras hay una ruta activa. Si el perfil por velocidad pide el B, gana el B.</string>

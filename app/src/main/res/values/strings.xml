@@ -614,7 +614,7 @@
     <string name="video_pace_sub">Original+ (factory): 4 fps on A and 2 on B, lighter. REau: 6 and 4, smoother.</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">Original+</string>
-    <string name="video_pace_info">Profile A is the smoother picture; B runs at a lower pace, is lighter, and takes over far from the maneuver or at high speed. Original+ is the factory pace (A at 4 fps, B at 2 fps), lighter on the dash and on the Wi-Fi; REau is the smoothest (A at 6 fps, B at 4 fps); in both, A runs at %1$d kbps and B at %2$d kbps. In the app menu and in the other apps, such as music, it is always 6 fps, and the change takes effect right away.</string>
+    <string name="video_pace_info">Profile A is the smoother picture; B runs at a lower pace, is lighter, and takes over far from the maneuver or at high speed. Original+ is the factory pace (A at 4 fps, B at 2 fps), lighter on the dash and Wi-Fi, and the map shows a little sooner; REau is the smoothest (A at 6 fps, B at 4 fps); in both, A runs at %1$d kbps and B at %2$d kbps. In the app menu and other apps, such as music, it is always 6 fps, and the change takes effect right away.</string>
     <string name="profile_fixed">Fixed</string>
     <string name="maneuver_fps_title">Profile by maneuver</string>
     <string name="maneuver_profile_info">Picks the video profile by the distance to the route’s next maneuver: within 1 km of it, A; farther away, B, once the distance has changed by about 200 m (so it doesn’t keep switching). It only decides while a route is active. If the speed profile asks for B, B wins.</string>
