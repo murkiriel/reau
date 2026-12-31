@@ -16,6 +16,14 @@ import run_unit  # noqa: E402
 
 
 class ListaTest(unittest.TestCase):
+    # The list had 12,772 entries on 31/12/2026. A merge of an old copy of mutacoes.py had taken some 300 out in one commit (8bff2eb83) and nothing said so: every
+    # other test here looks at what is in the list, not at what left it. So the list may not fall under this floor. Taking a mutation out with the code it was of is
+    # normal; when that brings the count under the floor, lower it in the same commit, saying why.
+    FEWEST = 12_700
+
+    def test_the_list_did_not_lose_a_whole_block(self):
+        self.assertGreaterEqual(len(mutacoes.MUTATIONS), self.FEWEST, "mutations were lost (a merge over an old copy?): compare by name with the commit before")
+
     def test_every_entry_has_five_parts_and_a_unique_name(self):
         names = [m[0] for m in mutacoes.MUTATIONS]
         for m in mutacoes.MUTATIONS:

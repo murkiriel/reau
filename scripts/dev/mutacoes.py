@@ -24454,5 +24454,520 @@ MUTATIONS += [
      "(video == null && !isKey)", "(video == null && !isKey && part == 1)", ["H264RecorderTest"]),
 ]
 
+# ===== Restored on 31/12/2026: the mutations that the merge of an old copy of this file took out in 8bff2eb83 (they are of 29 and 30/12/2026). =====
+
+# "Mostrar cada imagem antes" ligada de fábrica em todo build (29/12/2026).
+_PSD = ["DashTrialsSettingTest"]
+
+# Trajetos: a pergunta de juntar à mão avisa que o ponto do meio pode aparecer ao compartilhar (29/12/2026).
+_TJW = ["TripJoinWarningTest"]
+MUTATIONS += [
+    ("trajetos juntar: a pergunta sai sem o aviso", MAIN + "ui/TripEditing.kt", "\\n\\n${stringResource(R.string.trip_join_home)}", "", _TJW),
+    ("trajetos juntar: o ponto do meio some do que se compartilha", MAIN + "trips/TripHiding.kt",
+     "return points.filter(sum::add).let { listOfNotNull(it.firstOrNull(), it.lastOrNull()) }", "return points.filter(sum::add).let { listOfNotNull(it.firstOrNull(), it.lastOrNull(), it.getOrNull(it.size / 2)) }", _TJW),
+]
+
+# Vídeo dos trajetos (29/12/2026): REau ligado só faz mais devagar, Full HD, câmera parada e o codificador preso.
+_TSZ = ["TripSizesTest"]
+_TCH = ["TripChoicesTest"]
+_TFT = ["TripFilmTest"]
+_V6V = _TR + "TripVideo.kt"
+_V6S = _TR + "TripSizes.kt"
+_V6E = _TR + "TripEncoder.kt"
+_V6C = _TR + "TripChoices.kt"
+_V6P = _TRI + "TripShareScreen.kt"
+MUTATIONS += [
+    ("video060: REau ligado diminui o vídeo", _V6V, "if (large && lateLarge == MOST_LATE_LARGE) continue", "if (large && (projecting() || lateLarge == MOST_LATE_LARGE)) continue", _TVT),
+    ("video060: Full HD projetando no ritmo do 720", _V6V, "large -> FPS_PROJECTING_LARGE", "large -> FPS_PROJECTING", _TVT),
+    ("video060: Full HD devagar também sem o REau", _V6V, "!projecting -> FPS_ALONE", "!projecting && !large -> FPS_ALONE", _TVT),
+    ("video060: as falhas do Full HD gastam as tentativas do 720", _V6V, "if (large) lateLarge++ else late++", "late++\n                if (large) lateLarge++", _TVT),
+    ("video060: Full HD tenta três vezes", _V6V, "const val MOST_LATE_LARGE = 2", "const val MOST_LATE_LARGE = 3", _TVT),
+    ("video060: diz que fez sem ter feito", _V6V, "return by.takeIf { end == TripTry.MADE }", "return by", _TVT),
+    ("video060: a espera do codificador não recomeça quando ele entrega", _V6V, "                since = nanos()\n                dry = 0\n", "                dry = 0\n", _TVT),
+    ("video060: o codificador que guarda mais de seis falha", _V6V, "                room = left\n", "                check(false)\n", _TVT),
+    ("video060: as esperas vazias se somam pelo vídeo todo", _V6V, "        if (left <= room) dry = 0\n", "", _TVT),
+    ("video060: o codificador preso espera um minuto", _V6V, "const val MOST_DRY = 5", "const val MOST_DRY = 30", _TVT),
+    ("video060: o codificador preso nunca é largado", _V6V, "check(++dry < MOST_DRY)", "++dry", _TVT),
+    ("video060: codificador preso não deixa cancelar", _V6V, "            wanted()\n            drain()\n", "            drain()\n", _TVT),
+    ("video060: o quadro é travado sem esvaziar antes", _V6E, "            backlog.catchUp(wanted)\n", "", _TVT),
+    ("video060: Full HD escolhido não chega ao codificador", _V6E, "tripPicks(codecs, fullHd).filter", "tripPicks(codecs).filter", _TSZ),
+    ("video060: Full HD não entra na lista", _V6S, "(if (fullHd) TRIP_SIZES_FULL + TRIP_SIZES else TRIP_SIZES)", "TRIP_SIZES", _TSZ),
+    ("video060: o desenho ocupa as margens do 1088", _V6S, "(if (turned) high else wide) - 2 * margin", "(if (turned) high else wide)", _TSZ),
+    ("video060: a margem de pé não é deixada", _V6S, "if (turned) 0f else margin.toFloat()", "0f", _TSZ),
+    ("video060: a margem deitada não é deixada", _V6S, "(high - margin).toFloat()", "high.toFloat()", _TSZ),
+    ("video060: o codificador ignora a margem", _V6E, "canvas.translate(stand.across, stand.down)", "canvas.translate(0f, stand.down)", _TSZ),
+    ("video060: Full HD com a taxa do 720", _V6S, "TripSize(1_920, 1_080, turned = true, most = 9_000_000)", "TripSize(1_920, 1_080, turned = true, most = 4_000_000)", _TSZ),
+    ("video060: a câmera vem parada", _V6C, "get() = !File(dir, STILL).isFile", "get() = File(dir, STILL).isFile", _TCH),
+    ("video060: a câmera parada não é lembrada", _V6C, "set(value) = keep(STILL, !value)", "set(value) = keep(STILL, value)", _TCH),
+    ("video060: Full HD vem ligado", _V6C, "get() = File(dir, FULL).isFile", "get() = !File(dir, FULL).isFile", _TCH),
+    ("video060: a câmera parada gira", _TRI + "TripFilmSolid.kt", "private val sweep = if (moving) SWEEP else 0f", "private val sweep = SWEEP", _TFT),
+    ("video060: a escolha da câmera não chega ao desenho", _TRI + "TripFilm.kt", "solid.taller.takeIf { it > 1 }?.let(taller), wish.moving)", "solid.taller.takeIf { it > 1 }?.let(taller))", _TFT),
+    ("video060: o vídeo menor não é dito pelo desenho", _TRI + "TripFilm.kt", "camera.wide.takeIf { it < wished }", "null", _TRJ),
+    ("video060: a chave Full HD não é guardada", _V6P, "        store.choices.fullHd = on\n", "", _TRJ),
+    ("video060: mudar a câmera não larga o vídeo pronto", _V6P, "giveUp()\n        store.choices.moving = on", "store.choices.moving = on", _TRJ),
+]
+
+# Itens 13 e 15 (29/12/2026): a linha do registro detalhado montada pelo escritor, fora das travas do envio; o recorte fala em animação.
+_ESP = ["DetailedLogQueueTest"]
+MUTATIONS += [
+    ("espera060: a linha detalhada volta a ser montada por quem registra", MAIN + "data/DetailedLog.kt",
+     'write(TAG) { "$about ${message()}" }', 'message().let { line -> write(TAG) { "$about $line" } }', _ESP),
+    ("espera060: a linha detalhada entra na fila já montada", MAIN + "data/RideDiagnostics.kt",
+     "if (later) rawLater(prefix, msg, stamp) else raw(prefix + msg(), stamp)", "raw(prefix + msg(), stamp)", _ESP),
+    ("espera060: a linha montada depois leva a hora de quando é escrita", MAIN + "data/RideDiagnostics.kt",
+     'val stamped = "$head${oneLine(prefix + built(msg))}\\n"', 'val stamped = "${clockNow()}  ${oneLine(prefix + built(msg))}\\n"', _ESP),
+    ("espera060: a fila das linhas montadas depois não tem teto", MAIN + "data/RideDiagnostics.kt",
+     "if (queued.get() >= MAX_QUEUED) {", "if (queued.get() >= MAX_QUEUED * 2) {", _ESP),
+    ("espera060: a linha que falha ao ser montada some sem dizer", MAIN + "data/RideDiagnostics.kt",
+     'runCatching(msg).getOrElse { "${WARN}line not built: ${it.javaClass.simpleName}" }', 'runCatching(msg).getOrDefault("")', _ESP),
+    ("espera060: a linha montada depois não conta no tamanho do arquivo", MAIN + "data/RideDiagnostics.kt",
+     "if (f === file) fileBytes.addAndGet(stamped.length.toLong())", "", _ESP),
+    ("espera060: o zip dos registros não espera a fila", MAIN + "util/DiagnosticsExport.kt",
+     "com.reau.app.data.RideDiagnostics.flush() // the lines", "// the lines", _ESP),
+    ("espera060: o registro detalhado do app volta a montar na hora", MAIN + "data/DetailedLog.kt",
+     "RideDiagnostics.logLater(tag, line) }", "RideDiagnostics.log(tag, line()) }", _ESP),
+    ("espera060: o título do recorte em português volta a dizer GIF", "app/src/main/res/values-pt/strings.xml",
+     "Recortar a animação", "Recortar o GIF", ["AnimationWordsTest"]),
+    ("espera060: o selo em tailandês volta a dizer GIF", "app/src/main/res/values-th/strings.xml",
+     '<string name="wallpaper_badge_gif">แอนิเมชัน</string>', '<string name="wallpaper_badge_gif">GIF</string>', ["AnimationWordsTest"]),
+    ("espera060: o selo da animação em inglês volta a ter maiúscula ao lado do selo de vídeo", "app/src/main/res/values/strings.xml",
+     '"wallpaper_badge_gif">animation<', '"wallpaper_badge_gif">Animation<', ["AnimationWordsTest"]),
+    ("espera060: a linha à espera segura a mensagem do Android Auto inteira", MAIN + "aa/AaStats.kt",
+     'type=$type flags=0x%02X size=$size".format(flags)', 'type=$type flags=0x%02X size=${message.size}".format(flags)', ["AaDetailTest"]),
+    ("espera060: a linha do pacote recebido lê o buffer do socket, que o pacote seguinte reescreve", MAIN + "dash/DashSocket.kt",
+     "DashDump.incoming(bytes) }", "DashDump.incoming(rxBuffer) }", _ESP),
+    ("espera060: a conta das linhas descartadas é lida quando a linha é montada", MAIN + "data/DetailedLog.kt",
+     '"$lost lines over', '"$dropped lines over', ["DetailedLogTest"]),
+    ("espera060: a linha detalhada segurada na troca de arquivo é montada por quem troca", MAIN + "data/RideDiagnostics.kt",
+     "it.msg, it.later, it.stamp) }", "it.msg, false, it.stamp) }", _ESP),
+    ("espera060: a linha detalhada segurada na troca de arquivo leva a hora do fim da troca", MAIN + "data/RideDiagnostics.kt",
+     "if (later) rawLater(prefix, msg, stamp)", "if (later) rawLater(prefix, msg, null)", _ESP),
+    ("espera060: a linha montada depois sai em várias linhas", MAIN + "data/RideDiagnostics.kt",
+     "oneLine(prefix + built(msg))", "(prefix + built(msg))", _ESP),
+]
+
+# 29/12/2026 (0.6.0): the audio mode is no longer taken for the headset; voice recognition alone, sooner on Android 17.
+MUTATIONS += [
+    ('mic060: o que fechou logo não conta', MAIN + 'phone/LinkMemory.kt', 'if (heldMs >= AT_ONCE_MS) closedAtOnce.clear() else if (worked != false) closedAtOnce.add()', 'if (heldMs >= AT_ONCE_MS) closedAtOnce.clear()', ['LinkMemoryTest']),
+    ('mic060: o que seguiu não quebra a fila', MAIN + 'phone/LinkMemory.kt', 'if (heldMs >= AT_ONCE_MS) closedAtOnce.clear() else', 'if (heldMs < 0) closedAtOnce.clear() else', ['LinkMemoryTest']),
+    ('mic060: fechadas logo não param o comando', MAIN + 'phone/LinkMemory.kt', 'closedAtOnce.enough() -> ', 'false -> ', ['LinkMemoryTest']),
+    ('mic060: começado depois do fecho não conta', MAIN + 'phone/VoiceLinkWatch.kt', '                    memory.recognitionEnded(0, worked = null)\n', '', ['HeadsetRouteTest']),
+    ('mic060: o perfil que não vem apressa a escuta inteira', MAIN + 'phone/VoiceLinkWatch.kt', ' && lookedSince < HURRY_MS', '', ['HeadsetRouteTest']),
+    ('mic060: o perfil que não subiu espera a vez', MAIN + 'phone/HeadsetRoute.kt', ' && link?.waitingForProfile != true) return', ') return', ['HeadsetRouteTest']),
+    ('mic060: o link perdido espera o prazo', MAIN + 'phone/VoiceLinkWatch.kt', 'val awaited = !recognitionWorked && since - startedAtMs < WAIT_MS', 'val awaited = since - startedAtMs < WAIT_MS', ['HeadsetRouteTest']),
+    ('mic060: o link que abriu não é lembrado', MAIN + 'phone/VoiceLinkWatch.kt', 'if (took && byRecognition) recognitionWorked = true', 'if (took && byRecognition) recognitionWorked = false', ['HeadsetRouteTest']),
+    ('mic060: tentativas recusadas sem limite de seis', MAIN + 'phone/VoiceLinkWatch.kt', 'const val MAX_TRIES = 6', 'const val MAX_TRIES = 60', ['HeadsetRouteTest']),
+    ('mic060: recusado só é tentado de longe em longe', MAIN + 'phone/VoiceLinkWatch.kt', 'const val RETRY_MS = 250L', 'const val RETRY_MS = 2_000L', ['HeadsetRouteTest']),
+    ('mic060: a escuta velha para o comando da nova', MAIN + 'phone/AndroidVoiceLink.kt', 'if (owner !== by) return', 'if (owner == null) return', ['HeadsetRouteTest']),
+    ('mic060: o recusado toma a posse', MAIN + 'phone/AndroidVoiceLink.kt', 'if (it) owner = by else if (owner == null) nothingOn()', 'owner = by', ['HeadsetRouteTest']),
+    ('mic060: o recusado apaga a anotação de quem está ligado', MAIN + 'phone/AndroidVoiceLink.kt', 'else if (owner == null) nothingOn()', 'else nothingOn()', ['HeadsetRouteTest']),
+    ('mic060: o fim não passa pelo dono', MAIN + 'phone/AndroidVoiceLink.kt', '        owner.stop(this) {\n', '        run {\n', ['HeadsetRouteTest']),
+    ('mic060: a anotação é gravada depois do comando', MAIN + 'phone/AndroidVoiceLink.kt', 'note.edit(commit = true) { putBoolean(ON, true) }', 'note.edit { putBoolean(ON, true) }', ['HeadsetRouteTest']),
+    ('mic060: o perfil atrasado encerra o que este processo começou', MAIN + 'phone/AndroidVoiceLink.kt', 'if (!startedHere) {', 'if (true) {', ['HeadsetRouteTest']),
+]
+
+# 29/12/2026 (0.6.0): the Dash's rider with a headset on Android 17 is asked for BLUETOOTH_CONNECT on the permissions page.
+MUTATIONS += [
+    ('mic060 permissão: pedida antes do Android 17', MAIN + 'settings/HeadsetPermission.kt', ' && sdk >= ANDROID_17', '', ['AppPermissionsPodTest']),
+    ('mic060 permissão: pedida sem fone', MAIN + 'settings/HeadsetPermission.kt', 'val wanted = headset && ', 'val wanted = ', ['AppPermissionsPodTest']),
+    ('mic060 permissão: quem já deu vê a linha', MAIN + 'settings/HeadsetPermission.kt', ' && !granted(PodPermissions.CONNECT)', '', ['AppPermissionsPodTest']),
+    ('mic060 permissão: o fone pede a procura também', MAIN + 'settings/AppPermissions.kt', '            row.explained == HEADSET -> Ask.Runtime(listOf(name))\n', '', ['AppPermissionsPodTest']),
+    ('mic060 permissão: cobrada com o Gemini desligado', MAIN + 'settings/AppPermissions.kt', 'NEARBY_CONNECT -> row.explained == HEADSET && (row.setAside || !functions.gemini)', 'NEARBY_CONNECT -> false', ['AppPermissionsPodTest']),
+    ('mic060 permissão: duas linhas com o Pod', MAIN + 'settings/HeadsetPermission.kt', 'if (!wanted || rows.any { it.explained.permission == PodPermissions.SCAN || it.explained.permission == PodPermissions.CONNECT }) return rows', 'if (!wanted) return rows', ['AppPermissionsPodTest']),
+    ('mic060 permissão: a linha vai para o fim da página', MAIN + 'settings/HeadsetPermission.kt', 'add(asked, AppPermissions.Row(AppPermissions.HEADSET, false, setAside = dismissed))', 'add(AppPermissions.Row(AppPermissions.HEADSET, false, setAside = dismissed))', ['AppPermissionsPodTest']),
+    ('mic060 permissão: o fone BLE pede à toa', MAIN + 'phone/HelmetMic.kt', 'TYPE_BLUETOOTH_SCO in inputs || calls?.contains(TYPE_BLUETOOTH_SCO) == true', 'present(inputs) || (calls != null && present(calls))', ['AppPermissionsPodTest']),
+    ('mic060 permissão: a tela não acrescenta a linha', MAIN + 'MainActivity.kt', 'return com.reau.app.settings.HeadsetPermission.addTo(rows, granted, Build.VERSION.SDK_INT, headset, headsetDismissed)', 'return rows', ['AppPermissionsPodTest']),
+]
+
+MUTATIONS += [
+    ('mic060 aviso: com a voz desligada', MAIN + 'settings/HeadsetPermission.kt', 'voiceOn && !dismissed', '!dismissed', ['AppPermissionsPodTest']),
+    ('mic060 aviso: dispensado volta', MAIN + 'settings/HeadsetPermission.kt', 'voiceOn && !dismissed', 'voiceOn', ['AppPermissionsPodTest']),
+    ('mic060 aviso: o fone desligado esquece', MAIN + 'settings/HeadsetPermission.kt', 'return connected || prefs.getBoolean(SEEN, false)', 'return connected', ['AppPermissionsPodTest']),
+    ('mic060 aviso: o fone visto não é guardado', MAIN + 'settings/HeadsetPermission.kt', 'prefs.edit { putBoolean(SEEN, true) }', 'Unit', ['AppPermissionsPodTest']),
+    ('mic060 aviso: a dispensa não é guardada', MAIN + 'settings/HeadsetPermission.kt', 'fun dismiss() = prefs.edit { putBoolean(DISMISSED, true) }', 'fun dismiss() = Unit', ['AppPermissionsPodTest']),
+    ('mic060 aviso: a voz não conta que há um fone', MAIN + 'phone/PhoneVoice.kt', '            if (headsetType == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) runCatching { headsetSeen() }\n', '', ['HeadsetRouteTest']),
+    ('mic060 aviso: o título em português não diz o nome da permissão', 'app/src/main/res/values-pt/strings.xml', 'Libere “Dispositivos por perto” para o fone', 'Libere os dispositivos por perto para o fone', ['AppPermissionsPodTest']),
+    ('mic060 aviso: o FAQ em alemão cala a permissão do fone', 'docs/de/faq.html', ' Unter Android 17 oder neuer braucht das Headset auch die Berechtigung <strong>Geräte in der Nähe</strong> (Bildschirm Berechtigungen).', '', ['SiteIntegrityTest']),
+    ('mic060 aviso: a privacidade em português volta a dizer que a permissão é só do Pod', 'docs/pt/privacy.html', ' Com o Tripper Dash, a tela Permissões só a oferece no Android 17 ou mais novo e com um fone Bluetooth, e ela serve só para o Android Auto ouvir você pelo fone.', '', ['SiteIntegrityTest']),
+    ('mic060 aviso: o aviso não é desenhado', MAIN + 'ui/MainScreen.kt', ' + headsetWarnings(state.headsetNotice)', '', ['AppPermissionsPodTest']),
+    ('mic060 aviso: o toque não leva às permissões', MAIN + 'ui/KeepAliveCard.kt', '"headset_open_permissions", extras.onOpenPermissions', '"headset_open_permissions", extras.onDismissHeadset', ['AppPermissionsPodTest']),
+    ('mic060 aviso: dispensar não some na hora', MAIN + 'MainActivity.kt', '        headsetDismissed = true\n', '', ['AppPermissionsPodTest']),
+]
+
+# A segunda revisão da reconexão no Android 10 a 12 (30/12/2026): o aviso da janela sem pedido, a contagem de recusas apagada por uma lista que
+# não diz nada e a ordem das duas notícias.
+MUTATIONS += [
+    ('wifi060: a tela manda tocar na pausa, sem pedido nenhum', MAIN + "dash/DashWifiManager.kt",
+     'val waits = out() && tapWaited()', 'val waits = tapWaited()', _W060B),
+    ('wifi060: o fim do pedido no meio do olhar deixa o aviso preso', MAIN + "dash/DashWifiManager.kt",
+     '                if (waits && !out()) windowUp.tell(false)\n', '', _W060M),
+    ('wifi060: a lista que não diz nada apaga as recusas do painel', MAIN + "dash/DashWifiManager.kt",
+     'if (facts.present == false && gate.awayMs()', 'if (gate.awayMs()', _W060M),
+    ('wifi060: a notícia velha pode chegar depois da nova', MAIN + "dash/DashWindow.kt",
+     '    @Synchronized\n    fun tell(next: T) {', '    fun tell(next: T) {', _W060R),
+]
+
+# A quarta revisão da reconexão (30/12/2026): o que a espera pelo piloto, no Android 10 a 12, ainda deixava parado ou sem fim, e a rede que chega no fim da espera.
+MUTATIONS += [
+    ('wifi060: Wi-Fi desligado: quem espera a volta do painel fica sem resposta', MAIN + "dash/DashWifiManager.kt",
+     '        endUnasked()\n        everConnected = false\n', '        if (!everConnected) endUnasked()\n        everConnected = false\n', _W060B),
+    ('wifi060: Wi-Fi desligado: quem acabou de destravar fica sem resposta', MAIN + "dash/DashWifiManager.kt",
+     '        endUnasked()\n        everConnected = false\n', '        if (!everConnected || !riderJustUnlocked()) endUnasked()\n        everConnected = false\n', _W060B),
+    ('wifi060: Wi-Fi religado: a pausa entre dois pedidos vai até o fim', MAIN + "dash/DashWifiManager.kt",
+     'WifiRadio.pause(pause)', 'delay(pause)', _W060B),
+    ('wifi060: Wi-Fi religado: o que já estava ligado encurta a pausa', MAIN + "service/WifiRadio.kt",
+     'if (on && off) returns.value++', 'if (on) returns.value++', ['WifiRadioTest']),
+    ('wifi060: Wi-Fi religado: desligar já encurta a pausa', MAIN + "service/WifiRadio.kt",
+     'if (on && off) returns.value++', 'returns.value++', ['WifiRadioTest']),
+    ('wifi060: Wi-Fi religado: uma volta antiga acaba com todas as pausas', MAIN + "service/WifiRadio.kt",
+     'val before = returns.value', 'val before = 0', ['WifiRadioTest']),
+    ('wifi060: Wi-Fi religado: a projeção passa por cima do pedido do gerente', MAIN + "service/DashLinkUp.kt",
+     'if (joinsReconnection(now, wanted, joining.underWay())) {', 'if (false) {', _W060B),
+    ('wifi060: Wi-Fi desligado: o aviso continua a mandar tocar em Conectar', MAIN + "dash/DashWifiManager.kt",
+     '        everConnected = false\n        windowUp.tell(false)\n', '        everConnected = false\n', _W060B),
+    ('wifi060: vinte minutos: a projeção para com a janela na mão do piloto', MAIN + "service/ProjectionController.kt",
+     '        if (event == ProjectionEvent.DashRetryDue && runCatching(ports::dashTapPending).getOrDefault(false)) return 0L\n', '', _W060B + ['ProjectionControllerTest']),
+    ('wifi060: vinte minutos: a ligação que não sabe dizer segura a projeção', MAIN + "service/ProjectionController.kt",
+     'runCatching(ports::dashTapPending).getOrDefault(false)', 'runCatching(ports::dashTapPending).getOrDefault(true)', ['ProjectionControllerTest']),
+    ('wifi060: vinte minutos: a janela atrás da trava segura a projeção', MAIN + "dash/DashWifiManager.kt",
+     'heldFor == WindowHold.WORD) && screenUsable() && scan.presence', 'heldFor == WindowHold.WORD) && scan.presence', _W060B),
+    ('wifi060: vinte minutos: a janela do painel que sumiu segura a projeção', MAIN + "dash/DashWifiManager.kt",
+     'heldFor == WindowHold.WORD) && screenUsable() && scan.presence(pendingSsid, pendingPrefix, lostAtUs) == true', 'heldFor == WindowHold.WORD) && screenUsable()', _W060B),
+    ('wifi060: vinte minutos: o Android 13 não para mais com o painel à vista', MAIN + "dash/DashWifiManager.kt",
+     'return windowRules && (out || heldFor', 'return (out || heldFor', _W060B),
+    ('wifi060: vinte minutos: o pedido que dispensa o toque segura a projeção', MAIN + "dash/DashWifiManager.kt",
+     'val out = callbackRegistered && !requestAnswered && !pin.outSilent\n', 'val out = callbackRegistered && !requestAnswered\n', _W060B),
+    ('wifi060: vinte minutos: a projeção para com a palavra do Android no lugar da janela', MAIN + "dash/DashWifiManager.kt",
+     '(out || heldFor == WindowHold.WORD)', 'out', _W060B),
+    ('wifi060: palavra do Android: a janela seguinte sai na hora, por trás dela', MAIN + "dash/DashWifiManager.kt",
+     'gate.leftUp(seen = screenUsable())', 'gate.leftUp()', _W060B),
+    ('wifi060: palavra do Android: a janela que acabou atrás da trava atrasa a seguinte', MAIN + "dash/DashWifiManager.kt",
+     'gate.leftUp(seen = screenUsable())', 'gate.leftUp(seen = true)', _W060B),
+    ('wifi060: palavra do Android: a primeira conexão acaba em vez de esperar', MAIN + "dash/DashWifiManager.kt",
+     ' || heldFor == WindowHold.WORD || heldFor == WindowHold.LOCKED', ' || heldFor == WindowHold.LOCKED', _W060B),
+    ('wifi060: palavra do Android: o endereço que dispensa o toque também espera', MAIN + "dash/DashWindow.kt",
+     ' && !(approved && why == WindowHold.WORD)', '', _W060B + ['DashWindowTest']),
+    ('wifi060: palavra do Android: o endereço aprovado passa por cima do Cancelar do piloto', MAIN + "dash/DashWindow.kt",
+     '!(approved && why == WindowHold.WORD)', '!approved', _W060R),
+    ('wifi060: palavra do Android: o REau de volta à frente não acaba com a espera', MAIN + "dash/DashWindow.kt",
+     'if (why != WindowHold.CANCELLED) until = 0L', 'if (why == WindowHold.UNANSWERED) until = 0L', _W060B + ['DashWindowTest']),
+    ('wifi060: palavra do Android: o painel que sai da varredura acaba com a espera', MAIN + "dash/DashWindow.kt",
+     'if (why != WindowHold.WORD) until = 0L', 'until = 0L', _W060B + ['DashWindowTest']),
+    ('wifi060: palavra do Android: a espera conta como janela sem resposta', MAIN + "dash/DashWindow.kt",
+     '        why = WindowHold.WORD\n', '        why = WindowHold.UNANSWERED\n', _W060R),
+    ('wifi060: palavra do Android: a espera não começa', MAIN + "dash/DashWindow.kt",
+     '        until = nowMs() + AFTER_WORD_MS\n', '', _W060B + ['DashWindowTest']),
+    ('wifi060: vinte minutos: a janela não chega à projeção', MAIN + "service/LiveSides.kt",
+     '                        tapPending = { wifi.tapPending() },\n', '', _W060M),
+    ('wifi060: vinte minutos: a projeção não pergunta pela janela', MAIN + "service/ProjectionService.kt",
+     '        override fun dashTapPending(): Boolean = sides?.dashTapPending ?: false\n', '', _W060M),
+    ('wifi060: quem destravou sem lista: cada desbloqueio adia a parada', MAIN + "dash/DashWifiManager.kt",
+     '        if (!seen && unlockedAt != 0L) return\n', '', _W060B),
+    ('wifi060: quem destravou sem lista: a ausência seguinte não conta', MAIN + "dash/DashWifiManager.kt",
+     '        unlockedAt = 0L\n', '', _W060B),
+    ('wifi060: quem destravou: com o painel na lista só o primeiro conta', MAIN + "dash/DashWifiManager.kt",
+     'if (!seen && unlockedAt != 0L) return', 'if (unlockedAt != 0L) return', _W060B),
+    ('wifi060: primeira aprovação travada: o aviso apaga com a janela aberta', MAIN + "dash/DashWifiManager.kt",
+     '(windowWaits() || (heldAtFirst && !everConnected && joinsBegun() == 0L && windowOpened()))', 'windowWaits()', _W060B),
+    ('wifi060: primeira aprovação travada: o aviso fica depois do toque', MAIN + "dash/DashWifiManager.kt",
+     '!everConnected && joinsBegun() == 0L && windowOpened()', '!everConnected && windowOpened()', _W060B),
+    ('wifi060: primeira aprovação travada: quem cancela espera o Android Auto até o limite', MAIN + "service/DashLinkUp.kt",
+     '            firstJoinListener?.invoke(false)\n            watchPause(', '            watchPause(', ['WifiDashLinkUpFirstJoinTest']),
+    ('wifi060: primeira aprovação travada: com o painel desligado o Android Auto não espera a janela', MAIN + "service/DashLinkUp.kt",
+     'windowLater = !outcome.dashVisible', 'windowLater = false', ['WifiDashLinkUpFirstJoinTest']),
+    ('wifi060: primeira ligação travada: a ignição desligada acaba com a espera', MAIN + "dash/DashWifiManager.kt",
+     'asReconnection() || heldFor == WindowHold.SCANNING', 'everConnected || heldFor == WindowHold.SCANNING', _W060B),
+    ('wifi060: primeira ligação travada: a varredura não espaça com o painel longe', MAIN + "dash/DashWifiManager.kt",
+     'joining = joiningByItself(), watched = asReconnection(),', 'joining = joiningByItself(),', _W060B),
+    ('wifi060: rede no fim da espera: ninguém a diz de novo', MAIN + "service/DashLinkUp.kt",
+     '        if (wifiState.value.status == WifiConnStatus.CONNECTED) bikeNetworkAvailable()\n', '', _W060L),
+    ('wifi060: rede no fim da espera: a que não veio também é dita', MAIN + "service/DashLinkUp.kt",
+     'if (wifiState.value.status == WifiConnStatus.CONNECTED) bikeNetworkAvailable()', 'bikeNetworkAvailable()', _W060L),
+]
+
+
+# 30/12/2026 (0.6.0): an update installed over a projection is no longer told as the phone closing REau.
+MUTATIONS += [
+    ('achados060 atualização: instalar por cima volta a ser o celular fechando o REau', MAIN + 'data/SystemClosedRide.kt',
+     'description?.contains(BY_AN_UPDATE, ignoreCase = true) != true &&', 'true &&', ['SystemClosedRideTest']),
+    ('achados060 atualização: qualquer parada com "stop" passa por atualização', MAIN + 'data/SystemClosedRide.kt',
+     'private const val BY_AN_UPDATE = "due to installPackage"', 'private const val BY_AN_UPDATE = "stop "', ['SystemClosedRideTest']),
+]
+
+# 30/12/2026 (0.6.0): on a small phone the wallpaper's problem, at the foot of the page, was off the screen after the tap.
+MUTATIONS += [
+    ('achados060 wallpaper: o problema volta a ser uma linha do cartão', MAIN + 'ui/WallpaperScreen.kt',
+     '        notes(converting, problem)\n    },\n', '        notes(converting, null)\n    },\n    problem?.let<WallpaperProblem, @Composable () -> Unit> { found -> { notes(null, found) } },\n', ['WallpaperCardRowsTest']),
+    ('achados060 wallpaper: a conversão volta a ser uma linha do cartão', MAIN + 'ui/WallpaperScreen.kt',
+     '        notes(converting, problem)\n    },\n', '        notes(null, problem)\n    },\n    converting?.let<Int, @Composable () -> Unit> { percent -> { notes(percent, null) } },\n', ['WallpaperCardRowsTest']),
+    ('achados060 wallpaper: o problema vira uma linha abaixo dos botões', MAIN + 'ui/WallpaperScreen.kt',
+     '            { CardPreview(s.cardImage) },\n', '            problem?.let { found -> { ProblemNote(found) } },\n            { CardPreview(s.cardImage) },\n', ['WallpaperProblemTextTest']),
+    ('achados060 wallpaper: o TalkBack não anuncia o problema', MAIN + 'ui/WallpaperScreen.kt',
+     'Column(Modifier.fillMaxWidth().heightIn(min = 1.dp).semantics { liveRegion = LiveRegionMode.Polite }) {', 'Column {', ['WallpaperProblemTextTest']),
+]
+
+# 30/12/2026 (0.6.0): with the Android font at 1.5x or more the badge "animação" broke in two lines.
+MUTATIONS += [
+    ('achados060 selo: a palavra volta a quebrar em duas linhas', MAIN + 'ui/WallpaperGalleryRow.kt',
+     'maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize', 'maxLines = 2, overflow = TextOverflow.Ellipsis, autoSize', ['WallpaperBadgeTest']),
+    ('achados060 selo: não encolhe com a letra grande', MAIN + 'ui/WallpaperGalleryRow.kt',
+     'if (it.value < drawn.value) it else drawn', 'drawn', ['WallpaperBadgeTest']),
+    ('achados060 selo: encolhe sem contar a letra do celular', MAIN + 'ui/WallpaperGalleryRow.kt',
+     'BADGE_SMALLEST.toSp().let', '(drawn * (8f / 12f)).let', ['WallpaperBadgeTest']),
+]
+
+# 30/12/2026 (0.6.0): after "Entendi" on the headset's notice its permission is optional, not one of the "N missing".
+MUTATIONS += [
+    ('achados060 fone: dispensado continua contando como faltando', MAIN + 'settings/AppPermissions.kt',
+     '(row.setAside || !functions.gemini)', '!functions.gemini', ['AppPermissionsPodTest']),
+    ('achados060 fone: a linha não sabe da dispensa', MAIN + 'settings/HeadsetPermission.kt',
+     'setAside = dismissed))', 'setAside = false))', ['AppPermissionsPodTest']),
+    ('achados060 fone: as linhas não são lidas de novo ao dispensar', MAIN + 'MainActivity.kt',
+     'return read(context)', 'return emptyList<com.reau.app.settings.AppPermissions.Row>()', ['AppPermissionsPodTest']),
+    ('achados060 fone: a linha dispensada volta a dizer "Não liberada"', MAIN + 'ui/PermissionsScreen.kt',
+     'optional -> R.string.permission_optional_set_aside', 'optional -> R.string.permission_denied', ['AppPermissionsPodTest']),
+    ('achados060 fone: a linha dispensada diz que a chave está desligada', MAIN + 'ui/PermissionsScreen.kt',
+     'switchedOff -> R.string.permission_optional', 'optional -> R.string.permission_optional', ['AppPermissionsPodTest']),
+]
+
+# 30/12/2026: the look reads with a short shader of its own, so the first look after an install does not hold the dash's thread. Names start with "primeira:".
+_LSG = MAIN + "video/CompositorGl.kt"
+_LSS = MAIN + "video/ScaledPicture.kt"
+_LSF = MAIN + "video/ReductionFilter.kt"
+_LST = ["LookShaderSourceTest"]
+MUTATIONS += [
+    ("primeira: a olhada volta a compilar o shader dos quatro filtros", _LSG, "variant.isAverage -> boxProgram()", "variant.isAverage -> filterProgram()", _LST),
+    ("primeira: o shader curto é montado com o longo", _LSG, "buildProgram(VERTEX_SOURCE, boxSource)", "buildProgram(VERTEX_SOURCE, FILTER_FRAGMENT_SOURCE)", _LST),
+    ("primeira: o shader curto lê em outro lugar", _LSG,
+     "                        sum += texture2D(sTexture, uv + (vec2(float(i), float(j)) * 0.25 - 0.375) * uDestStep);\n                    }\n                }\n                return sum / 16.0;\n            }\n\n            void main",
+     "                        sum += texture2D(sTexture, uv + (vec2(float(i), float(j)) * 0.25 - 0.5) * uDestStep);\n                    }\n                }\n                return sum / 16.0;\n            }\n\n            void main", _LST),
+    ("primeira: o realce entra no shader curto", _LSF, "kernel == Kernel.BOX && sharpen == 0f", "kernel == Kernel.BOX", _LST),
+    ("primeira: a alta resolução desenha com o shader longo", _LSS, "if (boxProgram == 0) boxProgram = build(VERTEX, boxSource)", "if (boxProgram == 0) boxProgram = build(VERTEX, CompositorGl.FILTER_FRAGMENT_SOURCE)", _LST),
+    ("primeira: a cópia da alta resolução usa o shader longo", _LSS, "copyOf(boxSource)", "copyOf(CompositorGl.FILTER_FRAGMENT_SOURCE)", _LST),
+    ("primeira: a cópia lê a textura externa", _LSS, '.replace("samplerExternalOES", "sampler2D")', "", ["ScaledPictureTest"]),
+]
+
+# 30/12/2026 (0.6.0): "Onde estacionei", o último ponto com o painel ou o Pod conectado, aberto no app de mapas.
+MUTATIONS += [
+    ('estacionei: os números seguem o idioma do celular', MAIN + "trips/TripParked.kt", 'String.format(Locale.ROOT, ', 'String.format(Locale.getDefault(), ', ['TripParkedTest']),
+    ('estacionei: o mapa não marca o lugar', MAIN + "trips/TripParked.kt", '"geo:$it?q=$it"', '"geo:$it"', ['TripParkedTest']),
+    ('estacionei: o texto do lugar diz onde', MAIN + "trips/TripParked.kt", 'override fun toString(): String = "TripParked"', 'override fun toString(): String = place', ['TripParkedTest', 'TripLeakTest']),
+    ('estacionei: um arquivo cortado vale', MAIN + "trips/TripParked.kt", '(-?\\\\d{1,4})\\n")', '(-?\\\\d{1,4})\\n?")', ['TripParkedTest']),
+    ('estacionei: uma latitude que não existe vale', MAIN + "trips/TripParked.kt", 'takeIf { abs(it.toLong()) <= TripCut.MOST_LAT }', 'takeIf { true }', ['TripParkedTest']),
+    ('estacionei: apagar todos deixa o ponto', MAIN + "trips/TripStore.kt", 'val forgotten = parked.forget()', 'val forgotten = true', ['TripParkedTest']),
+    ('estacionei: o painel que cai não grava', MAIN + "trips/TripRecorder.kt", 'if (panel != TripPanel.HERE) keepSpot()', 'if (false) keepSpot()', ['TripParkedTest']),
+    ('estacionei: o que se move sem painel conta', MAIN + "trips/TripRecorder.kt", 'if (panel == TripPanel.HERE && !spotErased) spot = fix', 'if (!spotErased) spot = fix', ['TripParkedTest']),
+    ('estacionei: parar não grava', MAIN + "trips/TripRecorder.kt", 'if (stopped || atOnce) keepSpot()', 'if (atOnce) keepSpot()', ['TripParkedTest']),
+    ('estacionei: nada é gravado durante a viagem', MAIN + "trips/TripRecorder.kt", 'if (ticks % TICKS_PER_DISK == 0) keepSpot()', 'if (false) keepSpot()', ['TripParkedTest']),
+    ('estacionei: grava a cada volta do relógio', MAIN + "trips/TripRecorder.kt", 'if (ticks % TICKS_PER_DISK == 0) keepSpot()', 'keepSpot()', ['TripParkedTest']),
+    ('estacionei: desligar não grava', MAIN + "trips/TripRecorder.kt", 'if (phone.facts().wanted) keepSpot() else dropSpot()', 'if (!phone.facts().wanted) dropSpot()', ['TripParkedTest']),
+    ('estacionei: a chave desligada no meio da viagem deixa o ponto', MAIN + "trips/TripRecorder.kt", 'if (phone.facts().wanted) keepSpot() else dropSpot()', 'keepSpot()', ['TripParkedTest']),
+    ('estacionei: o apagado volta a ser gravado', MAIN + "trips/TripRecorder.kt", 'if (panel == TripPanel.HERE && !spotErased) spot = fix', 'if (panel == TripPanel.HERE) spot = fix', ['TripParkedTest']),
+    ('estacionei: a hora segue o relógio do celular', MAIN + "trips/TripRecorder.kt", 'val atMs = fix.atMs + (writer.zeroMs ?: (phone.wallMs() - phone.sinceStartMs()))', 'val atMs = fix.atMs + phone.wallMs() - phone.sinceStartMs()', ['TripParkedTest']),
+    ('estacionei: a página não ouve que o ponto foi gravado', MAIN + "trips/TripRecorder.kt", 'if (panel != TripPanel.HERE) status.update', 'if (false) status.update', ['TripParkedTest']),
+    ('estacionei: apagar com o REau desligado deixa o ponto', MAIN + "trips/TripWatch.kt", 'val gone = store.eraseAsked(id)', 'val gone = if (id == null) store.eraseAll() else store.erase(id)', ['TripsScreenIsWiredTest']),
+    ('estacionei: sem app de mapas nada é dito', MAIN + "ui/TripMaps.kt", 'if (!showOnMap(context, parked)) scope.launch', 'if (false) scope.launch', ['TripsScreenIsWiredTest']),
+    ('estacionei: sem app de mapas o app fecha', MAIN + "ui/TripMaps.kt", 'runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, parked.place.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess', 'true.also { context.startActivity(Intent(Intent.ACTION_VIEW, parked.place.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }', ['TripLeakTest']),
+    ('estacionei: o lugar vai com um texto ao lado', MAIN + "ui/TripMaps.kt", '.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)', '.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(Intent.EXTRA_TEXT, parked.place)', ['TripLeakTest']),
+]
+
+# 30/12/2026 (0.6.0), revisão: a conexão nova apaga o ponto de antes, e a segunda linha diz o que ele é.
+MUTATIONS += [
+    ('estacionei conexão: conexão nova não apaga o ponto de antes', MAIN + 'trips/TripRecorder.kt', '                    dropSpot()\n                    atOnce = true\n', '                    atOnce = true\n', ['TripParkedTest']),
+    ('estacionei conexão: com o painel conectado cada olhar apaga', MAIN + 'trips/TripRecorder.kt', 'if (!linked && came) {', 'if (came) {', ['TripParkedTest']),
+    ('estacionei conexão: o Pod que conecta no relógio não é conexão nova', MAIN + 'trips/TripRecorder.kt', 'val came = facts.linked || facts.podOnClock && !podOnClock\n', 'val came = facts.linked\n', ['TripParkedTest']),
+    ('estacionei conexão: o Pod no relógio apaga a cada olhar', MAIN + 'trips/TripRecorder.kt', 'facts.podOnClock && !podOnClock\n', 'facts.podOnClock\n', ['TripParkedTest']),
+    ('estacionei conexão: o Pod que sai do relógio não é conexão nova', MAIN + 'trips/TripRecorder.kt', '        linked = facts.linked\n', '        linked = facts.linked || facts.podOnClock\n', ['TripParkedTest']),
+    ('estacionei conexão: REau reaberto com o painel não é conexão nova', MAIN + 'trips/TripRecorder.kt', 'private var linked = false\n', 'private var linked = true\n', ['TripParkedTest']),
+    ('estacionei conexão: o apagado não volta nem na conexão seguinte', MAIN + 'trips/TripRecorder.kt', '                spotErased = false\n                if (', '                if (', ['TripParkedTest']),
+    ('estacionei piscada: a piscada do link apaga o ponto', MAIN + 'trips/TripRecorder.kt', 'return lost == null || now - lost > BLINK_MS', 'return true', ['TripParkedTest']),
+    ('estacionei piscada: depois da primeira conexão nenhuma apaga', MAIN + 'trips/TripRecorder.kt', 'return lost == null || now - lost > BLINK_MS', 'return lost == null', ['TripParkedTest']),
+    ('estacionei piscada: a primeira conexão não apaga', MAIN + 'trips/TripRecorder.kt', 'return lost == null || now - lost > BLINK_MS', 'return lost != null && now - lost > BLINK_MS', ['TripParkedTest']),
+    ('estacionei piscada: a piscada dura vinte minutos', MAIN + 'trips/TripRecorder.kt', 'private const val BLINK_MS = 2 * 60_000L', 'private const val BLINK_MS = 20 * 60_000L', ['TripParkedTest']),
+    ('estacionei piscada: a queda do link não é anotada', MAIN + 'trips/TripRecorder.kt', 'if (linked && !facts.linked) linkLostMs = now', 'if (false) linkLostMs = now', ['TripParkedTest']),
+    ('estacionei piscada: a queda do relógio do Pod não é anotada', MAIN + 'trips/TripRecorder.kt', 'if (podOnClock && !facts.podOnClock) clockLostMs = now', 'if (false) clockLostMs = now', ['TripParkedTest']),
+    ('estacionei piscada: o relógio do Pod não olha a queda do link', MAIN + 'trips/TripRecorder.kt', 'listOfNotNull(linkLostMs, clockLostMs).maxOrNull()', 'clockLostMs', ['TripParkedTest']),
+    ('estacionei piscada: a primeira leitura espera o minuto', MAIN + 'trips/TripRecorder.kt', 'if (stopped || atOnce) keepSpot()', 'if (stopped) keepSpot()', ['TripParkedTest']),
+    ('estacionei piscada: depois da primeira, cada leitura é gravada', MAIN + 'trips/TripRecorder.kt', '        atOnce = false\n', '', ['TripParkedTest']),
+    ('estacionei piscada: no descanso a conexão não é vista', MAIN + 'trips/TripRecorder.kt', '        heedConnection()\n        guarded { now ->\n', '        guarded { now ->\n            heedConnection()\n', ['TripParkedTest']),
+]
+
+# 30/12/2026: the ceiling on the biggest frame that is sent (FrameCeiling).
+_T60C = MAIN + 'dash/video/FrameCeiling.kt'
+_T60O = MAIN + 'stream/RtpOutput.kt'
+_T60E = MAIN + 'dash/video/DashEncoder.kt'
+_T60L = MAIN + 'stream/VideoLoop.kt'
+_T60T = ['FrameCeilingTest', 'RtpOutputFrameCeilingTest']
+MUTATIONS += [
+    ('teto60: o teto sobe para 66 mil', _T60C, 'const val LIMIT_BYTES = 60_000', 'const val LIMIT_BYTES = 66_000', _T60T),
+    ('teto60: o quadro no limite é segurado', _T60C, 'val fits = bytes <= limitBytes', 'val fits = bytes < limitBytes', _T60T),
+    ('teto60: três descartados em vez de dois', _T60C, 'held >= MAX_HELD ||', 'held > MAX_HELD ||', _T60T),
+    ('teto60: o tempo sem imagem não conta', _T60C, ' || (held > 0 && nowMs - sinceMs >= MAX_WAIT_MS) ->', ' ->', _T60T),
+    ('teto60: não há descanso depois da desistência', _T60C, 'end(restUntil = nowMs + REST_AFTER_GIVE_UP_MS)', 'end(restUntil = Long.MIN_VALUE)', _T60T),
+    ('teto60: a desistência desliga para sempre', _T60C, 'end(restUntil = nowMs + REST_AFTER_GIVE_UP_MS)', 'end(restUntil = Long.MAX_VALUE)', _T60T),
+    ('teto60: não há descanso depois da retenção que deu certo', _T60C, 'if (held > 0) end(restUntil = nowMs + REST_AFTER_HOLD_MS)', 'if (held > 0) end(restUntil = Long.MIN_VALUE)', _T60T),
+    ('teto60: todo quadro que cabe começa o descanso', _T60C, 'if (held > 0) end(restUntil = nowMs + REST_AFTER_HOLD_MS)', 'end(restUntil = nowMs + REST_AFTER_HOLD_MS)', _T60T),
+    ('teto60: a retenção que deu certo não acaba', _T60C, 'if (held > 0) end(restUntil = nowMs + REST_AFTER_HOLD_MS)', 'Unit', _T60T),
+    ('teto60: o descanso não solta o quadro grande', _T60C, '            held == 0 && nowMs < restUntilMs -> Verdict.SEND\n', '', _T60T),
+    ('teto60: o quadro segurado não é pedido', _T60C, '        askDueMs.set(0L)\n', '', _T60T),
+    ('teto60: o laço de saída não pede a chave do segurado', _T60O, '        guard.wantKeyframe()\n', '', _T60T),
+    ('teto60: a chave é pedida antes de a taxa baixar', _T60O, '        encoder?.let { onHeld?.invoke(it, bytes) }\n        guard.wantKeyframe()\n', '        guard.wantKeyframe()\n        encoder?.let { onHeld?.invoke(it, bytes) }\n', _T60T),
+    ('teto60: o pedido não se repete', _T60C, 'askDueMs.compareAndSet(due, now + ASK_AGAIN_MS)', 'askDueMs.compareAndSet(due, NOT_HOLDING)', _T60T),
+    ('teto60: o pedido sai a cada poll', _T60C, 'askDueMs.compareAndSet(due, now + ASK_AGAIN_MS)', 'askDueMs.compareAndSet(due, 0L)', _T60T),
+    ('teto60: o pedido continua depois do fim', _T60C, '        askDueMs.set(NOT_HOLDING)\n', '', _T60T),
+    ('teto60: o reset não esquece nada', _T60C, '        end(restUntil = Long.MIN_VALUE)\n', '', _T60T),
+    ('teto60: a linha da desistência promete o descanso sem ressalva', _T60C, ' unless the video is suspended or restarted or the encoder changes")', '")', _T60T),
+    ('teto60: o quadro segurado vai ao painel', _T60O, '(KeyframeGate.isParameterSetsOnly(annexB, key) || !heldByCeiling(annexB, key))', '(KeyframeGate.isParameterSetsOnly(annexB, key) || heldByCeiling(annexB, key) || true)', _T60T),
+    ('teto60: a porta fica aberta depois de segurar', _T60O, '        gate.close()\n        encoder?.let { onHeld', '        encoder?.let { onHeld', _T60T),
+    ('teto60: SPS e PPS não entram na conta', _T60O, 'KeyframeCap.sentBytes(annexB, nalProcessor.parameterSetBytes) else', 'annexB.size else', _T60T),
+    ('teto60: o laço não sabe que há chave a pedir', _T60O, 'ceiling?.takeAsk(clockMs) == true', 'false', _T60T),
+    ('teto60: a troca de codificador não zera o teto', _T60O, '        this.encoder = encoder\n        ceiling?.reset()\n', '        this.encoder = encoder\n', _T60T),
+    ('teto60: o reinício não zera o teto', _T60O, '        gate.close()\n        ceiling?.reset()\n    }\n\n    // Set while', '        gate.close()\n    }\n\n    // Set while', _T60T),
+    ('teto60: a suspensão não zera o teto', _T60O, '        droppedWhileSuspended = 0\n        ceiling?.reset()\n', '        droppedWhileSuspended = 0\n', _T60T),
+    ('teto60: a retomada não zera o teto', _T60O, '        ceiling?.reset()\n        return droppedWhileSuspended', '        return droppedWhileSuspended', _T60T),
+    ('teto60: o laço não liga o teto', _T60L, '            ceiling = FrameCeiling(),\n', '', _T60T),
+    ('teto60: o laço não pede a chave menor', _T60L, '        askForSmallerKeyframe(out, g, nowMs)\n', '', _T60T),
+    ('teto60: a atualização gradual fica ligada', _T60L, '        if (running.gradualOn) running.beginTransition(TransitionKind.RECONNECTION, ramp = false)\n', '', _T60T),
+    ('teto60: a taxa não desce até o piso', MAIN + 'dash/video/KeyframeCap.kt', '            wanted = FLOOR\n            scene = null', '            wanted = SUSTAINED_FLOOR\n            scene = null', _T60T),
+    ('teto60: o quadro segurado conta como enviado no regulador', _T60E, '        if (held) return\n', '', _T60T),
+    ('teto60: segurar não baixa a taxa', _T60E, 'keyframeCap.onOversizeFrame(bytes, limit, held = true)', 'keyframeCap.onOversizeFrame(bytes, limit)', _T60T),
+]
+
+# 30/12/2026: o aviso do codificador do celular em MediaTek.
+_PE, _PET = MAIN + 'ui/SettingsNoDashStop.kt', ['VideoEncoderSettingTest']
+MUTATIONS += [
+    ('piloto codificador: fora de MediaTek também avisa', _PE, 'val warns = mediaTek && chosen == VideoEncoder.PHONE', 'val warns = chosen == VideoEncoder.PHONE', _PET),
+    ('piloto codificador: o software também avisa', _PE, 'val warns = mediaTek && chosen == VideoEncoder.PHONE', 'val warns = mediaTek', _PET),
+    ('piloto codificador: a ajuda em MediaTek é a de sempre', _PE, 'info = if (mediaTek) R.string.video_encoder_info_mediatek else', 'info = if (false) R.string.video_encoder_info_mediatek else', _PET),
+    ('piloto codificador: o aviso não vira a linha', _PE, 'sub = if (warns) R.string.video_encoder_mediatek_warning else', 'sub = if (false) R.string.video_encoder_mediatek_warning else', _PET),
+    ('piloto codificador: o aviso sai sem cor', _PE, 'subColor = if (texts.warns) MaterialTheme.colorScheme.error else null,', 'subColor = null,', _PET),
+]
+
+# 30/12/2026: o Android Auto mudo depois da janela é acordado aos 2 s, não aos 10.
+_PW, _PWT = MAIN + 'aa/AaWake.kt', ['AaWakeTest']
+MUTATIONS += [
+    ('piloto acordar: a primeira negociação muda não é olhada', _PW, 'val drop = if (watched) later(', 'val drop = if (false) later(', _PWT),
+    ('piloto acordar: a janela é olhada do mesmo jeito', _PW, 'endedAtMs == null || nowMs - endedAtMs >= WINDOW_MS', 'true', _PWT),
+    ('piloto acordar: os 45 min exatos não passaram', _PW, 'nowMs - endedAtMs >= WINDOW_MS', 'nowMs - endedAtMs > WINDOW_MS', _PWT),
+    ('piloto acordar: sem fim conhecido não olha', _PW, 'endedAtMs == null || nowMs', 'endedAtMs != null && nowMs', _PWT),
+    ('piloto acordar: toda negociação é olhada', _PW, '        firstNegotiation = false\n', '', _PWT),
+    ('piloto acordar: olha com o acordar por tela desligado', _PW, 'firstNegotiation && byScreen && enabled()', 'firstNegotiation && enabled()', _PWT),
+    ('piloto acordar: olha mesmo sem estar habilitado', _PW, 'byScreen && enabled() && pastWindow', 'byScreen && pastWindow', _PWT),
+    ('piloto acordar: acorda quem já respondeu', _PW, 'if (!silent() || usbExplains(endedAtMs)) return', 'if (usbExplains(endedAtMs)) return', _PWT),
+    ('piloto acordar: o USB não segura o acordar', _PW, 'if (!silent() || usbExplains(endedAtMs)) return', 'if (!silent()) return', _PWT),
+    ('piloto acordar: a muda que segue acorda outra vez', _PW, '            muteLeft = false\n        }\n        wakeFor(', '        }\n        wakeFor(', _PWT),
+    ('piloto acordar: cedo também no Android 12', _PW, 'sdk >= android.os.Build.VERSION_CODES.TIRAMISU', 'sdk >= android.os.Build.VERSION_CODES.S', _PWT),
+    ('piloto acordar: a versão do Android não vale', _PW, 'val watched = early && firstNegotiation', 'val watched = firstNegotiation', _PWT),
+    ('piloto acordar: a olhada não é solta', _PW, '            drop?.invoke()\n', '', _PWT),
+    ('piloto acordar: 10 s em vez de 2', _PW, 'const val EARLY_WAKE_MS = 2_000L', 'const val EARLY_WAKE_MS = 10_000L', _PWT),
+    ('piloto acordar: o receptor não diz se ainda está mudo', MAIN + 'aa/AaReceiver.kt', 'silent = { isCurrent(mine) && !transport.versionAnswered }', 'silent = { true }', _PWT),
+]
+
+# 30/12/2026: o joystick com o mapa lido como menu chega à música.
+_SWM, _PST = MAIN + 'aa/SwapMapMusic.kt', ['SwapMapMusicTest']
+MUTATIONS += [
+    ('piloto troca: a memória não leva à música', _SWM, 'last.target == Target.MAP -> Target.MUSIC', 'last.target == Target.MAP -> Target.MAP', _PST),
+    ('piloto troca: depois da música segue na música', _SWM, '            else -> Target.MAP\n', '            else -> Target.MUSIC\n', _PST),
+    ('piloto troca: o toque duplo já vai para a música', _SWM, '            soon -> last.target\n', '', _PST),
+    ('piloto troca: o assentar acaba 1 ms depois', _SWM, 'now - last.atMs < SETTLE_MS', 'now - last.atMs <= SETTLE_MS', _PST),
+    ('piloto troca: a memória não vence', _SWM, 'takeIf { now - it.atMs in 0..MEMORY_MS }', 'takeIf { true }', _PST),
+    ('piloto troca: o último milissegundo não vale', _SWM, 'in 0..MEMORY_MS }', 'in 0 until MEMORY_MS }', _PST),
+    ('piloto troca: o toque no mapa fica na memória', _SWM, 'if (front == ScreenNet.Screen.NAV) null else Asked(', 'Asked(', _PST),
+    ('piloto troca: ler o mapa não apaga', _SWM, 'front == ScreenNet.Screen.NAV || clock()', 'clock()', _PST),
+    ('piloto troca: a tela do próprio toque apaga', _SWM, 'front == ScreenNet.Screen.NAV || clock() - last.lastAtMs >= SETTLE_MS', 'true', _PST),
+    ('piloto troca: a troca de tela depois não apaga', _SWM, ' || clock() - last.lastAtMs >= SETTLE_MS) asked = null', ') asked = null', _PST),
+    ('piloto troca: a memória passa por cima do Spotify', _SWM, '!doubtful(front) || last == null', 'front == ScreenNet.Screen.NAV || last == null', _PST),
+    ('piloto troca: tela incerta não usa a memória', _SWM, 'seen == ScreenNet.Screen.MENU || seen == ScreenNet.Screen.UNSURE', 'seen == ScreenNet.Screen.MENU', _PST),
+    ('piloto troca: toques rápidos renovam a espera', _SWM, 'if (last != null && soon && target == last.target) last.atMs else now', 'now', _PST),
+    ('piloto troca: a espera nunca recomeça', _SWM, 'last != null && soon && target == last.target', 'last != null', _PST),
+    ('piloto troca: a tela é contada do primeiro toque', _SWM, 'clock() - last.lastAtMs', 'clock() - last.atMs', _PST),
+    ('piloto troca: esquecer não esquece', _SWM, '    fun forgetTap() {\n        asked = null\n', '    fun forgetTap() {\n', _PST),
+    ('piloto troca: outro botão não apaga', MAIN + 'service/LiveSides.kt', 'if (command != AaCommand.SwapMapMusic) swapMapMusic.forgetTap()', 'Unit', _PST),
+    ('piloto troca: a sessão nova não apaga', MAIN + 'service/LiveSides.kt', '                    swapMapMusic.forgetTap()\n                    if (state == AaLinkState.ACTIVE) {', '                    if (state == AaLinkState.ACTIVE) {', _PST),
+    ('piloto troca: a tela que muda não é contada', MAIN + 'service/LiveSides.kt', '.collect { swapMapMusic.screenChanged(it) }', '.collect { }', _PST),
+]
+
+# 30/12/2026: the video clock after a stall of the drawing thread (a commit of its own, easy to take out).
+_VCA = MAIN + "video/DashCompositor.kt"
+_VCR = MAIN + "video/StallClock.kt"
+_VCT = ["VideoClockAfterAStallTest"]
+MUTATIONS += [
+    ("primeira relógio: depois de uma travada o carimbo fica no passado", _VCA, "val clock = if (handedAtMs == 0L) counted else", "val clock = if (handedAtMs >= 0L) counted else", _VCT),
+    ("primeira relógio: um quadro fora do tique, sem travada, muda de carimbo", _VCR, "realMs - countedMs <= SLACK_MS || ", "", _VCT),
+    ("primeira relógio: o botão do relógio lento conta como travada", _VCR, "realMs - countedMs <= SLACK_MS", "realMs - (counted.stampMs - lastStampMs) <= SLACK_MS", _VCT),
+    ("primeira relógio: a folga da travada não inclui o limite", _VCR, "realMs - countedMs <= SLACK_MS", "realMs - countedMs < SLACK_MS", _VCT),
+    ("primeira relógio: muda o carimbo que as repetições não alcançaram", _VCR, " || counted.stampMs - lastStampMs > repeatedMs) return counted", ") return counted", _VCT),
+    ("primeira relógio: o carimbo igual ao de uma repetição passa", _VCR, "lastStampMs > repeatedMs", "lastStampMs >= repeatedMs", _VCT),
+    ("primeira relógio: a repetição não conta o tempo da entrega", _VCR, "(realMs + SLACK_MS) / REPEAT_MS", "realMs / REPEAT_MS", _VCT),
+    ("primeira relógio: o novo carimbo cai na última repetição", _VCR, "lastStampMs + realMs + SLACK_MS", "lastStampMs + realMs", _VCT),
+    ("primeira relógio: o relógio não acompanha o novo carimbo", _VCR, "VideoClock(stamp.toDouble(), stamp)", "VideoClock(counted.ptsMs, stamp)", _VCT),
+    ("primeira relógio: a repetição é contada a cada segundo", _VCR, "DashEncoder.REPEAT_AFTER_US / 1_000L", "1_000L", _VCT),
+    ("primeira relógio: a saída nova herda a hora da anterior", _VCA, "        handedAtMs = 0L\n    }", "    }", _VCT),
+    ("primeira relógio: o quadro recusado conta como entregue", _VCA, "        if (posted) {\n            handedAtMs", "        run {\n            handedAtMs", _VCT),
+    ("primeira relógio: o carimbo do quadro recusado vira a base", _VCA, "StallClock.pastTheRepeats(counted, handedStampMs,", "StallClock.pastTheRepeats(counted, lastStampMs,", _VCT),
+    ("primeira relógio: o carimbo do quadro entregue não é guardado", _VCA, "            handedStampMs = stampMs\n", "", _VCT),
+]
+
+# Trial "the last picture sooner" (DashTrial.CLOSING_PICTURE, 30/12/2026).
+_CR, _CRL = MAIN + "video/ClosingRepeat.kt", MAIN + "video/DashCompositor.kt"
+_CRT = ["ClosingRepeatTest"]
+MUTATIONS += [
+    ("Imagem de fecho: vale com a chave desligada", _CR, "on && pictureOut &&", "pictureOut &&", _CRT),
+    ("Imagem de fecho: mais de uma por parada", _CR, "        early = true\n", "        early = true\n        pictureOut = true\n", _CRT),
+    ("Imagem de fecho: vem depois de uma repetição", _CR, "pictureOut = newPicture", "pictureOut = true", _CRT),
+    ("Imagem de fecho: com a repetição a cada tique", _CR, "pace.activeMs < pace.idleMs", "pace.activeMs <= pace.idleMs", _CRT),
+    ("Imagem de fecho: o toque logo depois não espera o tique", _CR, "if (early) pace.activeMs else 0L", "0L", _CRT),
+    ("Imagem de fecho: o piso fica depois de outro quadro", _CR, "        early = false\n    }", "    }", _CRT),
+    ("Imagem de fecho: o compositor não a manda", _CRL, "closing.due(closingPicture, pace)) return closeTick()", "false) return closeTick()", _CRT),
+    ("Imagem de fecho: sai antes do intervalo inteiro", _CRL, "        if (left > 0L) {\n            nextTickAtMs", "        if (left > 1_000L) {\n            nextTickAtMs", _CRT),
+    ("Imagem de fecho: a grade não recomeça nela", _CRL, "nextTickAtMs = lastFrameAtMs + pace.activeMs", "nextTickAtMs = now + pace.activeMs", _CRT),
+    ("Imagem de fecho: o toque e o redesenho furam o piso", _CRL, "maxOf(gapMs, closing.floorMs(pace))", "gapMs", _CRT),
+    ("Imagem de fecho: o relógio perde a espera", _CRL, "tickSpanMs = left\n", "tickSpanMs = 0L\n", _CRT),
+    ("Imagem de fecho: o relógio perde o desenho depois dela", _CRL, "tickSpanMs = nextTickAtMs - now", "tickSpanMs = pace.activeMs", _CRT),
+    ("Imagem de fecho: a saída nova herda a imagem", _CRL, "        closing.frameOut(newPicture = false)\n", "", _CRT),
+    ("Imagem de fecho: a chave é lida de outra", MAIN + "stream/VideoTrials.kt", "closingPicture = DashTrials.on(DashTrial.CLOSING_PICTURE)", "closingPicture = DashTrials.on(DashTrial.PICTURE_SOONER)", _CRT),
+    ("Imagem de fecho: vale no wallpaper", MAIN + "stream/VideoLoop.kt", "trials.closingPicture && settings.androidAuto &&", "trials.closingPicture &&", _CRT),
+    ("Imagem de fecho: o calor do início não conta", MAIN + "stream/VideoLoop.kt", "listOf(startStatus, now)", "listOf(now)", _CRT),
+    ("Imagem de fecho: o calor de agora não conta", MAIN + "stream/VideoLoop.kt", "listOf(startStatus, now)", "listOf(startStatus)", _CRT),
+    ("Imagem de fecho: o ritmo da tela leve não conta", MAIN + "stream/VideoLoop.kt", "maxOf(settings.ceilingFps, settings.lightScreenFps)", "settings.ceilingFps", _CRT),
+    ("Imagem de fecho: o laço só a liga no início", MAIN + "stream/VideoLoop.kt", "            compositor.closingPicture = closingPictureNow(settings, trials, startThermal, status)\n            val polledAtMs", "            val polledAtMs", _CRT),
+    ("Imagem de fecho: a janela não conta", MAIN + "stream/StreamGovernor.kt", "closing += p.compositor.closing", "closing += 0", ["WindowOutputFieldsTest"]),
+]
+
+# Of the ones taken out, those whose text the code no longer has, set on the rule that does today what that one did (31/12/2026).
+_RA = MAIN + "trips/"
+_RU = MAIN + "ui/"
+_RSEAM = ["TripEditorTest"]
+_RPARK = ["TripParkedTest"]
+_RCARD = ["TripsScreenIsWiredTest"]
+MUTATIONS += [
+    ("trajetos juntar: a chegada fica com a hora do primeiro fuso", _RA + "TripSeam.kt", "TripHeader(start, offset, totals", "TripHeader(start, start, totals", _RSEAM),
+    ("trajetos juntar: a hora do outro fuso se perde", _RA + "TripSeam.kt", "        if (now != offset) put(TripOffset(point.tMs, now))\n", "", _RSEAM),
+    ("leva060: a parada escondida ainda é avisada", _RA + "TripSent.kt", "hiding.of(reading.points)", "TripHiding(emptyList(), 0).of(reading.points)", ["TripLongStopTest"]),
+    ("trajetos apagar área: o trajeto some antes de a área passar aos outros", _RA + "TripStore.kt",
+     "        val handed = handOn()\n        // What it was made of goes first: it has its way.\n        val apart = seams.erase(id)\n        if (!fileOf(id).vanish()) return false\n",
+     "        val apart = seams.erase(id)\n        if (!fileOf(id).vanish()) return false\n        val handed = handOn()\n", ["TripCutsTest"]),
+    ("trajetos nome: apagar o trajeto deixa o nome no celular", _RA + "TripStore.kt",
+     "listOf(apart, notes.erase(id), cuts.erase(id), partials.erase(id))", "listOf(apart, cuts.erase(id), partials.erase(id))", ["TripNotesTest"]),
+    ("trajetos atalho: Seus dados deixa de ser o último", _RU + "Shortcut.kt", "PERMISSIONS, YOUR_DATA }", "YOUR_DATA, PERMISSIONS }", ["ShortcutOrderTest"]),
+    ("trajetos detalhe: o tempo sem GPS não é dito", _RU + "TripFigure.kt", "takeIf { totals.lostMs > 0 }?.let { TripFigure", "takeIf { totals.lostMs < 0 }?.let { TripFigure", ["TripFigureTest"]),
+    ("video060: o aviso do vídeo menor não aparece", _RU + "TripShareOut.kt", "ui.smaller?.takeIf { ui.kind == TripFile.VIDEO }", "ui.smaller?.takeIf { false }", _RCARD),
+    ("video060: a chave da câmera aparece no vídeo 2D", _RU + "TripSharePage.kt", "if (video && ui.look.solid && ui.look.rises == true) {", "if (video) {", _RCARD),
+    ("video060: o vídeo sai sem as duas escolhas", _RU + "TripShareScreen.kt",
+     "TripFilmWish(choice.solid, seen, moving, fullHd, choice.light)", "TripFilmWish(choice.solid, seen, light = choice.light)", _RCARD),
+    ("lista060: um pedaço toma o lugar do que há", _RA + "TripCopy.kt", "} else if (isThere(id..endMs)) {", "} else if (false) {", ["TripCopyTest"]),
+    ("estacionei: apagar o trajeto deixa o ponto", _RA + "TripParked.kt",
+     "parked.read()?.takeIf { !it.byHand }?.let { tripAt(it.atMs) } != id || parked.forget()", "true", _RPARK),
+    ("estacionei: apagar outro trajeto leva o ponto", _RA + "TripParked.kt",
+     "parked.read()?.takeIf { !it.byHand }?.let { tripAt(it.atMs) } != id || parked.forget()", "parked.forget()", _RPARK),
+    ("estacionei: o ponto fica sem nenhum trajeto", _RA + "TripParked.kt", "(ids().isNotEmpty() || parked.read()?.byHand == true || parked.forget()) && gone", "gone", _RPARK),
+    ("estacionei: sem GPS com o painel o ponto velho fica", _RA + "TripRecorder.kt",
+     "if (hindrance != null && panel == TripPanel.HERE) dropSpot(byHandToo = false)", "if (false) dropSpot()", _RPARK),
+    ("estacionei: a chave desligada deixa o ponto", _RA + "TripWatch.kt", "if (was && !now.recordsTrips) scope.launch { change(app) { it.parked.forget() } }", "", _RCARD),
+    ("estacionei: a linha não é desenhada", _RU + "TripHomeCard.kt", "    if (state.tripsOn == true) TripHomeCard(state, extras, snackbar)\n", "", _RCARD),
+    ("estacionei: o toque não abre o mapa", _RU + "TripHomeCard.kt", "onMap = { read?.point?.let(maps) }", "onMap = { }", _RCARD),
+    ("Motor: guardado mesmo sem mudar", MAIN + "dash/DashReadings.kt", "if (before == null || before.hex != hex) dirty += key", "dirty += key", ["DashReadingsStoreTest", "DashReadingsAsyncSaveTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
