@@ -1,5 +1,6 @@
 package com.reau.app.dash
 
+import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.SystemChanges
@@ -257,7 +258,11 @@ class DashWifiManagerTest {
     @Test
     fun aRequestLetGoWithTheDashNetworkAlreadyUpAdoptsItAndALaterEpermAsksAgain() {
         withTheEmulatorWifiAsTheDash { ssid ->
-            val dash = DashWifiManager(context, scope).also { manager = it }
+            // A phone that never joined a dash: the first approval is asked at once. Without this memory Android 10 to 12 make no
+            // request for a name that is not in the Wi-Fi list, as it would only open the system's window for a dash that is not there.
+            val prefs = context.getSharedPreferences("reau_test_join", Context.MODE_PRIVATE)
+            prefs.edit().clear().commit()
+            val dash = DashWifiManager(context, scope, joinMemory = DashPairing(prefs)).also { manager = it }
             dash.connect("RE_NONEXISTENT_TEST_SSID", "12345678")
             await("a request out", 5_000) { dash.state.value.status == WifiConnStatus.REQUESTING }
             // From here the name asked for is the emulator's, as the dash's is once it is learned.

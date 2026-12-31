@@ -1,6 +1,5 @@
 package com.reau.app
 
-import android.Manifest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -52,10 +51,6 @@ class MainActivityTest {
     @Before
     fun setUp() {
         ProjectionService.sidesFactory = { _, _ -> ProjectionSides.None }
-        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
-        // Ligar asks for the location (the Wi-Fi list) while the dash's name is unknown: granted, no dialog.
-        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.ACCESS_FINE_LOCATION)
-        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.ACCESS_COARSE_LOCATION)
         SettingsStore.open(context).save(PlanSettings.PLAN)
         DashPairing.open(context).forget()
         // The question of the first Ligar (a clean install of the Dev build) is not what these tests are about: it is answered, as it is on any phone that was used.
@@ -258,10 +253,11 @@ class MainActivityTest {
 
     @Test
     fun theInstalledAndroidAutoIsOnTheScreen() {
-        // The emulator's image carries a stub of Android Auto; a phone has the real one.
+        // Which one is there depends on the device (a stub, an old full one, the current one): the system's own answer is the reference.
+        val installed = context.packageManager.getPackageInfo("com.google.android.projection.gearhead", 0).versionName
         val version = com.reau.app.aa.AndroidAuto.installedVersion(context)
         assertNotNull("Android Auto must be visible to the app", version)
-        if (TestDevice.isEmulator) assertEquals("1.2.551000-stub", version)
+        assertEquals(installed, version)
         compose.onNodeWithTag("aa_version").performScrollTo().assertTextEquals("Android Auto instalado · $version")
     }
 }

@@ -1,6 +1,5 @@
 package com.reau.app
 
-import android.Manifest
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -39,7 +38,6 @@ class MainActivityCardTest {
     fun setUp() {
         ProjectionService.sidesFactory = { _, _ -> ProjectionSides.None }
         ProjectionService.cardSidesFactory = { _, _ -> ProjectionSides.None }
-        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
         SettingsStore.open(context).save(REauSettings())
     }
 

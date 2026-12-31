@@ -47,7 +47,8 @@ class PanelDirectTest {
     @Before
     fun setUp() {
         val automation = instrumentation.uiAutomation
-        listOf(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        grantNotifications()
+        listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
             .forEach { automation.grantRuntimePermission(context.packageName, it) }
         SettingsStore.open(context).save(PlanSettings.PLAN)
         DashPairing.open(context).forget()
