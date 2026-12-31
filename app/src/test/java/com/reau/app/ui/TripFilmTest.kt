@@ -5,6 +5,7 @@ import com.reau.app.trips.TripKind
 import com.reau.app.trips.TripPlace
 import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripReel
+import com.reau.app.trips.TripRules
 import com.reau.app.trips.TripSent
 import com.reau.app.trips.TripShape
 import com.reau.app.trips.TripView
@@ -215,9 +216,9 @@ class TripFilmTest {
 
     @Test
     fun `the two sides of a short cut are not smoothed into each other`() {
-        // A road that goes by the start so far from it that only some seconds of it are hidden: less than the altitudes are smoothed over.
+        // A road that goes by the start so far from it that only some seconds of it are hidden: so few that, in one, the two sides would be joined, and smoothed over.
         fun past(north: Int) = route(0 to 0, 0 to 2_000, 2_000 to 2_000, 2_000 to north, -2_000 to north, -2_000 to -2_000, height = { 100.0 })
-        fun cuts(points: List<TripPoint>) = sentOf(points, 100)!!.seen.parts.zipWithNext { a, b -> a.last().tMs to b.first().tMs }.filter { (from, to) -> to - from < TripHeights.HALF_MS }
+        fun cuts(points: List<TripPoint>) = sentOf(points, 100)!!.seen.parts.zipWithNext { a, b -> a.last().tMs to b.first().tMs }.filter { (from, to) -> to - from <= TripRules.LOST_MS }
         val road = (-300..300 step 5).asSequence().map(::past).first { cuts(it).isNotEmpty() }
         val (from, to) = cuts(road).single()
         val climbed = road.map { if (it.tMs > (from + to) / 2) it.copy(altitudeHalfM = 1_000) else it }

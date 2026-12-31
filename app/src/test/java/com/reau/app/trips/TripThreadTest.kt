@@ -90,7 +90,7 @@ class TripThreadTest {
     @Test
     fun `it begins at once, looks around by itself again and again, and all of it is on one thread`() {
         val run = open()
-        assertTrue("it looked $FEW times", looks.await(WAIT_MS, TimeUnit.MILLISECONDS))
+        assertTrue("it read the phone $FEW times", looks.await(WAIT_MS, TimeUnit.MILLISECONDS))
         ride(60)
         assertNotNull(run.movedMs)
         run.look()
@@ -153,7 +153,8 @@ class TripThreadTest {
     }
 
     private companion object {
-        const val FEW = 4
+        /** Readings of the phone: a look takes two, so the beginning and one tick are four, and only ticks that go on make these. */
+        const val FEW = 10
         const val WAIT_MS = 20_000L
         const val A_WHILE_MS = 300L
     }
