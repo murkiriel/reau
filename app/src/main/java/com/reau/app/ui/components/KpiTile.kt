@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 internal fun KpiTile(
     @DrawableRes icon: Int, value: String, label: String, tag: String, modifier: Modifier = Modifier, filled: Boolean = false, small: Boolean = false,
+    lines: Int? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(16.dp)
@@ -45,7 +47,11 @@ internal fun KpiTile(
         Column {
             val large = MaterialTheme.typography.titleLarge
             Text(kpiText(value), style = if (small) large.copy(fontSize = SMALL, lineHeight = SMALL_LINE) else large, color = ink)
-            Text(label, style = MaterialTheme.typography.bodySmall, color = if (filled) colors.onPrimary else colors.onSurfaceVariant)
+            // With [lines], the tile is as high whatever the label says.
+            Text(
+                label, style = MaterialTheme.typography.bodySmall, color = if (filled) colors.onPrimary else colors.onSurfaceVariant,
+                minLines = lines ?: 1, maxLines = lines ?: Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

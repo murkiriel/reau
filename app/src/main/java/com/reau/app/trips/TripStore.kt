@@ -68,7 +68,7 @@ internal class TripStore(private val dir: File, wipe: (File) -> Boolean = File::
     val choices = TripChoices(dir)
 
     /** What the rider calls the trips and wrote of them. */
-    val notes = TripNotes(dir) { fileOf(it).isFile }
+    val notes: TripNotes = TripNotes(dir, { write -> synchronized(this) { journal.finish() && write() } }) { fileOf(it).isFile }
 
     /** What was hidden of the trips in the files that left. */
     val cuts = TripCuts(dir) { fileOf(it).isFile }
@@ -77,10 +77,10 @@ internal class TripStore(private val dir: File, wipe: (File) -> Boolean = File::
     val seams = TripSeams(dir)
 
     /** Changes to several of the files at once, as the joining and separating of trips. */
-    val journal = TripJournal(dir, wipe) { notes.forget() }
+    val journal: TripJournal = TripJournal(dir, wipe) { notes.forget() }
 
     /** A change that the end of the app left half done is finished before anything is read. */
-    private val resumed by lazy { journal.finish() }
+    @Volatile private var resumed = false
 
     /** Where the bike was left. */
     val parked = TripParkedFile(dir)
@@ -100,7 +100,13 @@ internal class TripStore(private val dir: File, wipe: (File) -> Boolean = File::
 
     /** The starts of all the files there are, the newest first. */
     fun ids(): List<Long> {
-        resumed
+        // Holding the store: a change that is being made is written down in the same place.
+        if (!resumed) {
+            synchronized(this) {
+                if (!resumed) journal.finish()
+                resumed = true
+            }
+        }
         return dir.list().orEmpty().mapNotNull(::idOf).sortedDescending()
     }
 
@@ -143,11 +149,12 @@ internal class TripStore(private val dir: File, wipe: (File) -> Boolean = File::
      */
     @Synchronized
     fun erase(id: Long): Boolean {
-        // Or what was left to be done would bring it back.
-        journal.finish()
+        // Or what was left to be done would bring it back: what cannot be done yet, and is of this trip, is done no more.
+        if (!journal.finish() && !journal.drop(id)) return false
         val hidden = cuts.of(id)
         val way = { left: Long -> read(left)?.takeIf { !it.damaged }?.points }
-        fun handOn() = cuts.letGo(hidden, ids() - id, { endsIn(fileOf(it)) }, way)
+        // Where the trips of a joined one met is an end of each again once they are separated.
+        fun handOn() = cuts.letGo(hidden, ids() - id, { endsIn(fileOf(it)) + seams.ends(it) }, way)
         // Before the file goes: REau ended in the middle leaves the trip whole, to be erased again, and not the others with what was its alone.
         val handed = handOn()
         // What it was made of goes first: it has its way.
@@ -201,10 +208,13 @@ private fun endsIn(file: File): List<TripPoint> = runCatching {
             from.readFully(bytes)
             return TripFormat.record(bytes, 0) as? TripPoint
         }
-        val records = if (TripFormat.isNewer(head)) 0 else TripStore.recordBytes(file) / TripFormat.RECORD_BYTES
-        listOfNotNull((0 until records).asSequence().mapNotNull(::point).firstOrNull(), (records - 1 downTo 0).asSequence().mapNotNull(::point).firstOrNull())
+        endsOf(if (TripFormat.isNewer(head)) 0 else TripStore.recordBytes(file) / TripFormat.RECORD_BYTES, ::point)
     }
 }.getOrDefault(emptyList())
+
+/** The first and the last point among [records] records, each as [point] reads it. */
+internal fun endsOf(records: Int, point: (Int) -> TripPoint?): List<TripPoint> =
+    listOfNotNull((0 until records).asSequence().mapNotNull(point).firstOrNull(), (records - 1 downTo 0).asSequence().mapNotNull(point).firstOrNull())
 
 /** Takes in the records of a whole file. A last one cut short was being written when the app ended: it is not damage. */
 private fun TripReading.addAll(file: InputStream) {

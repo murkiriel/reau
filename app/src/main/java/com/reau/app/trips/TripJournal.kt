@@ -18,22 +18,46 @@ internal class TripJournal(private val dir: File, private val wipe: (File) -> Bo
         if (!write(change)) return false
         val done = run(change)
         if (!done) {
-            // The way back is written down too; with no room for that, the way there goes first, or it would be done again.
-            if (!write(was)) log.vanish()
+            // The way back is written down too. With no room for that, the way there stays until the files are back: REau ended in the middle does all of it, and not half.
+            val noted = write(was)
             run(was)
+            if (!noted) log.vanish()
         }
         return done
     }
 
-    /** Does what was left to be done. */
-    fun finish() {
-        if (!log.isFile) return
+    /**
+     * Does what was left to be done; true when nothing is left. Until then nothing else is to be written of the trips: it would be undone. What was hidden since it was written down stays hidden.
+     */
+    fun finish(): Boolean {
+        // Half written, it was never begun; and it has ways.
+        File(dir, "$NAME$NEW").vanish()
+        if (!log.isFile) return true
         val change = runCatching { read(log.readBytes()) }.getOrNull()
-        if (change == null) log.vanish() else run(change)
+        return if (change == null) log.vanish() else run(hiding(change))
+    }
+
+    /** What was left to be done is not, when any of it is of the trip [id], which goes; false when it could not be dropped. */
+    fun drop(id: Long): Boolean {
+        if (!log.isFile) return true
+        val change = runCatching { read(log.readBytes()) }.getOrNull()
+        return change != null && change.keys.none { it.startsWith("$id.") } || log.vanish()
     }
 
     /** Forgets what was to be done, since all of it goes. */
-    fun erase(): Boolean = listOf(log, File(dir, "$NAME.new")).map { it.vanish() }.all { it }
+    fun erase(): Boolean = listOf(log, File(dir, "$NAME$NEW")).map { it.vanish() }.all { it }
+
+    /** [change], with all that is hidden now of the trips that it names, or was to be, in each of them that stays: in between, any of them may have been given more. */
+    private fun hiding(change: Map<String, ByteArray?>): Map<String, ByteArray?> {
+        val names = change.keys.filter { it.endsWith(TripCuts.EXTENSION) }
+        val hidden = names.flatMap { name ->
+            val now = File(dir, name).takeIf { it.isFile }?.readText().orEmpty()
+            TripCut.read(now) + TripCut.read(change[name]?.decodeToString().orEmpty())
+        }.distinct()
+        if (hidden.isEmpty()) return change
+        val all = hidden.joinToString("\n") { it.line() }.toByteArray()
+        return change.mapValues { (name, had) -> if (name in names && change[name.removeSuffix(TripCuts.EXTENSION) + TRIP] != null) all else had }
+    }
 
     /** True when all of it is done: what has to be there is, and no trip that was to go stays. What else is to go may stay behind, and goes another time. */
     private fun run(change: Map<String, ByteArray?>): Boolean {
@@ -73,6 +97,7 @@ internal class TripJournal(private val dir: File, private val wipe: (File) -> Bo
         const val NAME = "edit.journal"
         private const val TRIP = ".trip"
         private const val GOES = -1
+        private const val NEW = ".new"
         private val FILE = Regex("""\d+\.(trip|note|cut|seam)""")
     }
 }

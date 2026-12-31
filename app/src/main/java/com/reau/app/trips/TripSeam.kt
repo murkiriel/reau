@@ -76,6 +76,13 @@ internal class TripSeams(private val dir: File) {
     /** Keeps the seam in [bytes] for the trip [id]; false when they are none, or could not be written. */
     fun write(id: Long, bytes: ByteArray): Boolean = TripSeam.of(bytes) != null && fileOf(id).writeWhole { it.write(bytes) }
 
+    /** The first and the last point of each of the trips that the trip [id] was made of. */
+    fun ends(id: Long): List<TripPoint> = read(id)?.pieces.orEmpty().flatMap { piece ->
+        val bytes = piece.file
+        val records = if (TripFormat.isNewer(bytes)) 0 else (bytes.size - TripFormat.HEADER_BYTES).coerceAtLeast(0) / TripFormat.RECORD_BYTES
+        endsOf(records) { TripFormat.record(bytes, TripFormat.HEADER_BYTES + it * TripFormat.RECORD_BYTES) as? TripPoint }
+    }
+
     /** True when the trip [id] has none any more, nor what was half written of one. */
     fun erase(id: Long): Boolean = listOf(fileOf(id), File(dir, "$id$EXTENSION.new")).map { it.vanish() }.all { it }
 

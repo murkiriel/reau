@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,7 +55,8 @@ internal fun TripNamingRow(note: TripNote, onNote: (TripNote) -> Unit) {
             if (note.name.isEmpty()) {
                 Text(stringResource(R.string.trip_naming), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
             } else {
-                Text(note.name, Modifier.testTag("trip_page_name"), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+                val top = Modifier.semantics { heading() }.testTag("trip_page_name")
+                Text(note.name, top, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
             }
             val said = note.text.ifEmpty { if (note.name.isEmpty()) stringResource(R.string.trip_naming_sub) else "" }
             if (said.isNotEmpty()) {

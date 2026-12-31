@@ -178,7 +178,8 @@ class TripEditorTest {
         assertTrue(store.notes.write(a, written) && join(a, c))
         assertEquals(written, trips().single().note)
         assertTrue(separate(a, fromStart = false) && separate(a))
-        assertEquals(listOf(written, TripNote("", "só a observação"), TripNote()), trips().map { it.note })
+        // The note that was left empty comes back as each had it.
+        assertEquals(listOf(written.copy(text = note.text), TripNote("", "só a observação"), TripNote()), trips().map { it.note })
     }
 
     @Test
@@ -501,6 +502,129 @@ class TripEditorTest {
     }
 
     @Test
+    fun `a trip that a copy has brought back keeps its hidden places and its name when the joined one is separated`() {
+        val first = keep(1_000_000, way(60))
+        val second = keep(1_100_000, way(60, north = 900))
+        store.notes.write(second, TripNote("", "como era"))
+        val brought = store.fileOf(second).readBytes()
+        assertTrue(join(first, second))
+        store.fileOf(second).writeBytes(brought)
+        val hidden = TripCut(100_000_000, 200_000_000, side = 250, order = 1)
+        assertTrue(store.notes.write(second, TripNote("Da cópia")))
+        assertTrue(store.cuts.add(second, listOf(hidden)))
+        assertTrue(separate(first))
+        assertEquals("or a hidden place would show", listOf(hidden), store.cuts.of(second))
+        assertEquals("what is there stays, and what the seam had is with it", TripNote("Da cópia", "como era"), opened().entries().first().note)
+    }
+
+    @Test
+    fun `of the name and the note each goes back as it was, unless something new was written there`() {
+        val written = listOf(
+            TripNote("Serra", "sol\nchuva") to TripNote("Serra", "sol"),
+            TripNote("Ida + Volta", "outra coisa") to TripNote("Ida", "outra coisa"),
+            TripNote("", "sol\nchuva") to TripNote("Ida", "sol"),
+            TripNote("Serra", "") to TripNote("Serra", "sol"),
+        )
+        for ((typed, expected) in written) {
+            val first = keep(1_000_000, way(60))
+            val second = keep(1_100_000, way(60, north = 900))
+            store.notes.write(first, TripNote("Ida", "sol"))
+            store.notes.write(second, TripNote("Volta", "chuva"))
+            assertTrue(join(first, second))
+            assertTrue(store.notes.write(first, typed))
+            assertTrue(separate(first))
+            assertEquals("$typed", listOf(expected, TripNote("Volta", "chuva")), trips().map { it.note })
+            store.eraseAll()
+        }
+    }
+
+    /**
+     * Joins [first] and [second] with the second one refusing to go, and then nothing can be written over the first: neither the join nor the way back is done, and what is left to be done waits in the journal.
+     * The store is one that has been opened while there is still no room.
+     */
+    private fun stuck(first: Long, second: Long): Pair<TripStore, File> {
+        lateinit var no: File
+        val full = TripStore(files.dir, { file ->
+            if (file.name != "$second.trip") return@TripStore file.vanish()
+            no = block("$first.trip.new")
+            false
+        }) { -180 }
+        assertFalse(TripEditor(full, null).edit(TripEdit.Join(first, second)))
+        assertTrue(File(files.dir, TripJournal.NAME).isFile)
+        return opened() to no
+    }
+
+    @Test
+    fun `a trip erased while something is left to be done does not come back`() {
+        val first = keep(1_000_000, way(60))
+        val (later, no) = stuck(first, keep(1_100_000, way(60, north = 900)))
+        assertTrue(later.erase(first))
+        no.deleteRecursively()
+        assertFalse(first in opened().ids())
+    }
+
+    @Test
+    fun `while something is left to be done no name is taken and nothing else is joined, or it would be undone`() {
+        val first = keep(1_000_000, way(60))
+        val second = keep(1_100_000, way(60, north = 900))
+        val third = keep(90_000_000, way(60))
+        val fourth = keep(90_100_000, way(60, north = 900))
+        val (later, no) = stuck(first, second)
+        assertFalse(later.notes.write(second, TripNote("Novo")))
+        assertFalse(TripEditor(later, null).edit(TripEdit.Join(third, fourth)))
+        no.deleteRecursively()
+        assertTrue("with room again it is finished first", later.notes.write(second, TripNote("Novo")))
+        assertEquals(listOf("", "", "Novo", ""), opened().entries().map { it.note.name })
+    }
+
+    @Test
+    fun `what is hidden while something is left to be done is still hidden when it is done`() {
+        val first = keep(1_000_000, way(60))
+        val (later, no) = stuck(first, keep(1_100_000, way(60, north = 900)))
+        val hidden = TripCut(100_000_000, 200_000_000, side = 250, order = 1)
+        assertTrue(later.cuts.add(first, listOf(hidden)))
+        no.deleteRecursively()
+        assertEquals(listOf(hidden), opened().apply { ids() }.cuts.of(first))
+    }
+
+    @Test
+    fun `what was half written of the journal, which has the ways, goes the next time`() {
+        keep(1_000_000, way(60))
+        val half = File(files.dir, "${TripJournal.NAME}.new").apply { writeText("half") }
+        opened().ids()
+        assertFalse(half.exists())
+    }
+
+    @Test
+    fun `with no room to write the way back, the way there is kept until the files are as they were`() {
+        val first = keep(1_000_000, way(60))
+        val second = keep(1_100_000, way(60, north = 900))
+        val was = all()
+        val log = File(files.dir, TripJournal.NAME)
+        var refused = false
+        val during = ArrayList<Boolean>()
+        val full = TripStore(files.dir, { file ->
+            when {
+                file.name == "$second.trip" -> {
+                    block("${TripJournal.NAME}.new")
+                    refused = true
+                    false
+                }
+                else -> {
+                    // A deletion on the way back: REau ended here has to find the journal.
+                    if (refused) during += log.isFile
+                    file.vanish()
+                }
+            }
+        }) { -180 }
+        assertFalse(TripEditor(full, null).edit(TripEdit.Join(first, second)))
+        assertTrue(during.isNotEmpty() && during.all { it })
+        assertFalse("done, it goes", log.exists())
+        File(files.dir, "${TripJournal.NAME}.new").deleteRecursively()
+        assertEquals(was, all())
+    }
+
+    @Test
     fun `erased, a joined trip leaves nothing of what it was made of, and all erased nothing is left to be done`() {
         val first = keep(1_000_000, way(60))
         assertTrue(join(first, keep(1_100_000, way(60, north = 900))))
@@ -528,6 +652,8 @@ class TripEditorTest {
             }
             file.vanish()
         }) { -180 }
+        // Listed already, as one in use is: the erasing has to wait for itself, and not for the first look at the trips.
+        slow.ids()
         assertTrue(TripEditor(slow, null).edit(TripEdit.Join(first, second)))
         assertTrue(all.get(20, TimeUnit.SECONDS))
         assertEquals(emptySet<String>(), all().keys)

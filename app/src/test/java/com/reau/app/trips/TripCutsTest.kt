@@ -502,6 +502,21 @@ class TripCutsTest {
         assertEquals(emptyList<String>(), keptPlaces())
     }
 
+    /** The place where two joined trips met is an end of each again when they are separated: it takes the square that an erased trip leaves, as their ends do. */
+    @Test
+    fun `an erased trip leaves its square to a joined one that met there`() {
+        val home = point(0, 0.0, 0.0)
+        val alone = file(ride(-3_000 to 0, 0 to 0))
+        send(alone, 500)
+        val going = ride(2_000 to 2_000, 0 to 0)
+        val first = file(going)
+        val second = file(ride(0 to 0, 2_000 to -2_000), first + going.last().tMs + 60_000)
+        assertTrue(TripEditor(store, null).edit(TripEdit.Join(first, second)))
+        assertFalse(isKeptNear(first, home))
+        assertTrue(store.erase(alone))
+        assertTrue("or separated they would show the home", isKeptNear(first, home))
+    }
+
     @Test
     fun `of a trip split in two, the half that is left keeps nothing of where only the other was`() {
         val id = file(line)

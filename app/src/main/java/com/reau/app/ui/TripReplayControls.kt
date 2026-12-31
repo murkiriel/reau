@@ -79,7 +79,8 @@ private fun MomentTiles(trip: TripEntry, ride: TripRide, numbers: TripNumbers, p
         moment.height?.let { MomentTile(R.drawable.ic_kpi_climb, it, stringResource(R.string.trip_altitude), "trip_replay_altitude") },
     )
     // As wide as their half of the row whatever they say, so that nothing moves aside at each digit.
-    TileRows(tiles) { tile, modifier -> KpiTile(tile.icon, tile.value, tile.name, tile.tag, modifier, small = true) }
+    // Two lines for the name, which in a stop or with no GPS is long: a tile that grew while it plays would push the chart and the button down.
+    TileRows(tiles) { tile, modifier -> KpiTile(tile.icon, tile.value, tile.name, tile.tag, modifier, small = true, lines = NAME_LINES) }
 }
 
 /** The chart of the speeds and of the altitudes, each when it has something to say, with what each is over it. */
@@ -168,6 +169,7 @@ private fun MomentTrack(share: Float) {
     }
 }
 
+private const val NAME_LINES = 2
 private const val NOT_KNOWN = "–"
 private const val BAR_STEPS = 1_000f
 private const val TO_COME = 0.24f

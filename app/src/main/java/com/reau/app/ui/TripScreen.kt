@@ -43,12 +43,20 @@ internal fun TripScreen(
     val current = trip.id == status.current
     val held = status.mayChange(trip.id)
     val viewer = rememberTripViewer(trip.id, store)
-    val path by produceState<TripPath?>(null, trip) {
+    // Each with the trip it is of: what was read for the one before is not shown as this one's.
+    val pathRead by produceState<TripRead<TripPath?>?>(null, trip) {
         viewer.opened(withContext(Dispatchers.IO) { store.choices.solid })
-        value = withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) }
+        value = TripRead(trip.id, withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) })
     }
-    val log by produceState<TripLog?>(null, trip.id, trip.endMs.takeIf { !current }) { value = tripLogIfShown(logShown) { TripWatch.logOf(context, trip) } }
-    val parts by produceState(emptyList<TripEntry>(), trip) { value = withContext(Dispatchers.IO) { TripEditor(store, null).pieces(trip.id) } }
+    val logRead by produceState<TripRead<TripLog?>?>(null, trip.id, trip.endMs.takeIf { !current }) {
+        value = TripRead(trip.id, tripLogIfShown(logShown) { TripWatch.logOf(context, trip) })
+    }
+    val partsRead by produceState<TripRead<List<TripEntry>>?>(null, trip) {
+        value = TripRead(trip.id, withContext(Dispatchers.IO) { TripEditor(store, null).pieces(trip.id) })
+    }
+    val path = pathRead.of(trip.id)
+    val log = logRead.of(trip.id)
+    val parts = partsRead.of(trip.id).orEmpty()
     val scroll = rememberScrollState()
     val player = rememberSaveable(trip.id, saver = TripPlayer.Saver) { TripPlayer() }
     val snackbar = remember { SnackbarHostState() }
@@ -75,6 +83,12 @@ internal fun TripScreen(
         )
     }
 }
+
+/** What was read of the trip [id]. */
+internal class TripRead<T>(val id: Long, val value: T)
+
+/** What was read, when it was of the trip [id]; null when nothing was, or it was of another. */
+internal fun <T> TripRead<T>?.of(id: Long): T? = this?.takeIf { it.id == id }?.value
 
 /** How the path of the trip [id] is looked at; a choice made there is kept off the main thread, also when the page is left at once. */
 @Composable

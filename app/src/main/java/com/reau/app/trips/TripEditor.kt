@@ -19,9 +19,9 @@ internal sealed interface TripEdit {
 internal class TripEditor(private val store: TripStore, private val held: Long?) {
     /** True when it was done; if not, the trips are as they were. Nothing else is done to them meanwhile. */
     fun edit(what: TripEdit): Boolean = synchronized(store) {
-        store.journal.finish()
         store.edits += 1
-        when (what) {
+        // With something left to be done, what is done now would be undone by it.
+        store.journal.finish() && when (what) {
             is TripEdit.Join -> join(what.first, what.second)
             is TripEdit.Separate -> separate(what.id, what.fromStart)
         }
@@ -63,33 +63,44 @@ internal class TripEditor(private val store: TripStore, private val held: Long?)
         val hidden = store.cuts.of(id)
         val change = LinkedHashMap<String, ByteArray?>()
         for ((i, group) in groups.withIndex()) {
-            // What was written of the one they were stays as it was written, with the group of the first; any other is called as its own trips were.
-            val written = originals.written?.takeIf { i == 0 }
-            val note = written ?: group.map { it.note }.reduce { all, next -> TripNote.both(all, next) }
-            val seam = if (group.size == 1) null else TripSeam(note, group)
+            val first = group.first().id
+            // What was written anew of the one they were stays with the group of the first; the rest of it, and all of any other, is as its own trips had it.
+            val named = group.map { it.note }.reduce { all, next -> TripNote.both(all, next) }
+            val own = if (i == 0) originals.written.over(named) else named
+            // One that is there already, as brought back from a copy, keeps what it has: its name, with what this one would get, and all that it hides.
+            val there = first != id && store.fileOf(first).isFile
+            val had = store.notes.of(first).takeIf { there }
+            val note = if (had == null) own else TripNote.both(had, own).takeIf { it.fits } ?: had
+            val seam = if (group.size > 1) TripSeam(note, group) else store.seams.read(first).takeIf { there }
             // Where in doubt, hidden stays hidden: in each of them.
-            change += files(group.first().id, contents[i], note, hidden, seam)
+            change += files(first, contents[i], note, (store.cuts.of(first) + hidden).distinct(), seam)
         }
         return change
     }
 
     private fun isAnother(piece: TripPiece): Boolean = store.fileOf(piece.id).let { it.exists() && !(it.isFile && it.readBytes().contentEquals(piece.file)) }
 
-    /** The [pieces] that a trip comes apart into, and what the rider has [written] of it since they were joined, when that is not what it was given then. */
-    private class Originals(val pieces: List<TripPiece>, val written: TripNote? = null)
+    /** The [pieces] that a trip comes apart into, and what the rider has [written] of it anew since they were joined: each of the name and the note, empty when it was not. */
+    private class Originals(val pieces: List<TripPiece>, val written: TripNote = TripNote())
 
-    /** The trips that the trip [id] is made of, or itself alone; none when it cannot be read whole. What the rider wrote of it since they were joined is not lost: it stays with the first. */
+    /**
+     * The trips that the trip [id] is made of, or itself alone; none when it cannot be read whole. Of its name and of its note, each that the rider wrote anew since they were joined stays with the first; one that was
+     * not touched, or was emptied, is again what that one had.
+     */
     private fun originals(id: Long): Originals {
         val file = store.fileOf(id)
         val now = file.takeIf { it.isFile && store.read(id, keepPoints = false)?.damaged == false }?.readBytes() ?: return Originals(emptyList())
         val note = store.notes.of(id) ?: TripNote()
         val seam = store.seams.read(id)
         val pieces = seam?.let { piecesOf(id, it.pieces, now) }
-        return when {
-            pieces == null -> Originals(listOf(TripPiece(id, now, note)))
-            note == seam.note -> Originals(pieces)
-            else -> Originals(listOf(TripPiece(id, pieces.first().file, note)) + pieces.drop(1), note)
-        }
+        return if (seam == null || pieces == null) Originals(listOf(TripPiece(id, now, note))) else since(id, note, seam.note, pieces)
+    }
+
+    /** The [pieces] of the trip [id], which was given the name and the note [joined] and has those of [note] now. */
+    private fun since(id: Long, note: TripNote, joined: TripNote, pieces: List<TripPiece>): Originals {
+        val written = TripNote(note.name.takeIf { it != joined.name }.orEmpty(), note.text.takeIf { it != joined.text }.orEmpty())
+        val first = pieces.first()
+        return Originals(listOf(TripPiece(id, first.file, written.over(first.note))) + pieces.drop(1), written)
     }
 
     /** What the files of the trip [id] are to have. */
