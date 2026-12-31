@@ -1,0 +1,179 @@
+package com.reau.app.ui
+
+import com.reau.app.trips.TripFix
+import com.reau.app.trips.TripHindrance
+import com.reau.app.trips.TripMoment
+import com.reau.app.trips.TripParked
+import com.reau.app.trips.TripStatus
+import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The rules of the card "Onde estacionei": what it says, when it points, how far it says the bike is and how the tap on "update" ends. */
+class TripParkedLookTest {
+    private val bike = TripParked.of(TripFix(0, 10.001, 20.0, 5f), 1_000, 0)
+    private val here = TripFix(100_000, 10.0, 20.0, 5f)
+    private val off = TripStatus()
+
+    private fun sight(fix: TripFix? = here, heading: Float? = 0f, nowMs: Long = 101_000) = ParkedSight(fix, heading, nowMs)
+
+    private fun card(
+        read: ParkedRead? = ParkedRead(bike), looking: Boolean = false, linked: Boolean = false, status: TripStatus = off, sight: ParkedSight = sight(),
+    ) = TripParkedLook.card(read, looking, linked, status, sight)
+
+    @Test
+    fun `before the point is read the card holds its place, and with none it says so`() {
+        assertEquals(ParkedSays.LOADING, card(read = null).says)
+        assertEquals(ParkedSays.NOTHING, card(read = ParkedRead(null)).says)
+        assertNull(card(read = ParkedRead(null)).arrow)
+        assertNull(card(read = ParkedRead(null)).meters)
+    }
+
+    @Test
+    fun `with a point and a good reading it says how far and points at it, by where the screen points`() {
+        val card = card()
+        assertEquals(ParkedSays.POINT, card.says)
+        assertSame(bike, card.point)
+        assertEquals(111, card.meters)
+        assertEquals(0f, card.arrow!!, 0.1f)
+        assertEquals(270f, card(sight = sight(heading = 90f)).arrow!!, 0.1f)
+        assertEquals(90f, card(sight = sight(heading = 270f)).arrow!!, 0.1f)
+    }
+
+    @Test
+    fun `with no compass, no reading, an old one or an unsure one, there is no arrow and only what is known is said`() {
+        val blind = card(sight = sight(heading = null))
+        assertEquals(111, blind.meters)
+        assertNull(blind.arrow)
+        for (bad in listOf(sight(fix = null), sight(nowMs = 111_000), sight(fix = TripFix(100_000, 10.0, 20.0, 26f)), sight(fix = TripFix(100_000, 10.0, 20.0, null)))) {
+            val card = card(sight = bad)
+            assertEquals(ParkedSays.POINT, card.says)
+            assertNull(card.meters)
+            assertNull(card.arrow)
+        }
+    }
+
+    @Test
+    fun `a few metres from the bike, or less than the error of the reading, there is no arrow`() {
+        fun at(north: Double, errorM: Float = 5f) = card(sight = sight(fix = TripFix(100_000, 10.001 - north / 111_195.0, 20.0, errorM)))
+        assertNull(at(14.0).arrow)
+        assertEquals(14, at(14.0).meters)
+        assertTrue(at(17.0).arrow != null)
+        assertNull(at(20.0, 24f).arrow)
+        assertTrue(at(26.0, 24f).arrow != null)
+    }
+
+    @Test
+    fun `connected, the point is kept by itself and neither how far nor which way is told`() {
+        val card = card(linked = true)
+        assertEquals(ParkedSays.AUTO, card.says)
+        assertNull(card.meters)
+        assertNull(card.arrow)
+        assertEquals("also with none yet", ParkedSays.AUTO, card(read = ParkedRead(null), linked = true).says)
+    }
+
+    @Test
+    fun `connected with something in the way of the recording, the card does not say that the point is kept by itself`() {
+        for (status in listOf(TripStatus(hindrance = TripHindrance.TURN_ON_AGAIN), TripStatus(TripMoment.FAILED))) {
+            val card = card(linked = true, status = status)
+            assertEquals(ParkedSays.POINT, card.says)
+            assertNull(card.meters)
+            assertNull(card.arrow)
+            assertEquals(ParkedSays.NOTHING, card(read = ParkedRead(null), linked = true, status = status).says)
+        }
+        assertFalse(TripParkedLook.auto(linked = false, off))
+    }
+
+    @Test
+    fun `while the place of now is asked, the card says so and keeps the old point`() {
+        val card = card(looking = true)
+        assertEquals(ParkedSays.LOOKING, card.says)
+        assertSame(bike, card.point)
+        assertNull(card.arrow)
+    }
+
+    @Test
+    fun `the heading is of the top of the screen lying flat, of the back of the phone held upright, and they agree in between`() {
+        // The phone turned `yaw` east of north and tipped up by `tip`, both in degrees; the matrix is from the phone to east, north and up.
+        fun phone(yaw: Double, tip: Double): FloatArray {
+            val y = Math.toRadians(yaw)
+            val t = Math.toRadians(tip)
+            val right = doubleArrayOf(cos(y), -sin(y), 0.0)
+            val top = doubleArrayOf(sin(y) * cos(t), cos(y) * cos(t), sin(t))
+            val out = doubleArrayOf(-sin(y) * sin(t), -cos(y) * sin(t), cos(t))
+            return FloatArray(9) { listOf(right, top, out)[it % 3][it / 3].toFloat() }
+        }
+        for (yaw in listOf(0.0, 90.0, 200.0)) {
+            for (tip in listOf(0.0, 45.0, 90.0)) assertEquals("$yaw $tip", yaw.toFloat(), TripParkedLook.heading(phone(yaw, tip), 0)!!, 0.1f)
+        }
+        // Turned on its side, the top of the screen is another edge of the phone.
+        assertEquals(90f, TripParkedLook.heading(phone(0.0, 0.0), 1)!!, 0.1f)
+        assertEquals(180f, TripParkedLook.heading(phone(0.0, 0.0), 2)!!, 0.1f)
+        assertEquals(270f, TripParkedLook.heading(phone(0.0, 0.0), 3)!!, 0.1f)
+        assertNull("tipped the other way by half a right angle, top and back cancel out and point nowhere", TripParkedLook.heading(phone(0.0, -45.0), 0))
+    }
+
+    @Test
+    fun `the compass is eased the short way round, and left alone while it wavers`() {
+        assertEquals(10f, TripParkedLook.eased(null, 10f))
+        assertEquals(10f, TripParkedLook.eased(10f, 12.9f))
+        assertEquals(20f, TripParkedLook.eased(10f, 30f), 0.01f)
+        assertEquals(0f, TripParkedLook.eased(350f, 10f), 0.01f)
+        assertEquals(350f, TripParkedLook.eased(10f, 330f), 0.01f)
+    }
+
+    @Test
+    fun `the four ways of the arrow`() {
+        val sides = listOf(0f, 44f, 46f, 134f, 136f, 224f, 226f, 314f, 316f).map(TripParkedLook::side)
+        assertEquals(
+            listOf(ParkedSide.AHEAD, ParkedSide.AHEAD, ParkedSide.RIGHT, ParkedSide.RIGHT, ParkedSide.BEHIND, ParkedSide.BEHIND, ParkedSide.LEFT, ParkedSide.LEFT, ParkedSide.AHEAD),
+            sides,
+        )
+    }
+
+    @Test
+    fun `the distance is in metres or feet while near, then in kilometres or miles`() {
+        val km = TripNumbers(miles = false, Locale.US)
+        assertEquals("320 m", TripParkedLook.distance(km, 320))
+        assertEquals("999 m", TripParkedLook.distance(km, 999))
+        assertEquals("1.0 km", TripParkedLook.distance(km, 1_000))
+        val miles = TripNumbers(miles = true, Locale.US)
+        assertEquals("328 ft", TripParkedLook.distance(miles, 100))
+        assertEquals("997 ft", TripParkedLook.distance(miles, 304))
+        assertEquals("0.2 mi", TripParkedLook.distance(miles, 305))
+    }
+
+    @Test
+    fun `the buttons go under the words only when these would have too little room`() {
+        assertFalse(TripParkedLook.stacked(348f, 1f))
+        assertTrue(TripParkedLook.stacked(348f, 2f))
+        assertTrue(TripParkedLook.stacked(256f, 1f))
+        assertFalse(TripParkedLook.stacked(280f, 1f))
+    }
+
+    @Test
+    fun `what keeps the place from being asked`() {
+        assertNull(parkedBlocker(useLocation = true, fine = true, locationOn = true))
+        assertEquals(ParkedUpdate.NOT_USED, parkedBlocker(useLocation = false, fine = false, locationOn = false))
+        assertEquals(ParkedUpdate.NO_PERMISSION, parkedBlocker(useLocation = true, fine = false, locationOn = false))
+        assertEquals(ParkedUpdate.LOCATION_OFF, parkedBlocker(useLocation = true, fine = true, locationOn = false))
+    }
+
+    @Test
+    fun `with no good reading nothing is written, and a file that cannot be written is told`() = runBlocking {
+        val kept = ArrayList<TripFix>()
+        fun keeps(ok: Boolean): suspend (TripFix) -> Boolean = { kept += it; ok }
+        assertEquals(ParkedUpdate.NO_FIX, parkedUpdate({ null }, keeps(true)))
+        assertTrue(kept.isEmpty())
+        assertEquals(ParkedUpdate.SAVED, parkedUpdate({ here }, keeps(true)))
+        assertEquals(ParkedUpdate.NOT_SAVED, parkedUpdate({ here }, keeps(false)))
+        assertEquals(listOf(here, here), kept)
+    }
+}

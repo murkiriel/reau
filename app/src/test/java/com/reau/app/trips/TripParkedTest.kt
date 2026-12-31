@@ -364,7 +364,7 @@ class TripParkedTest {
     fun `a damaged file, or one of a later version, offers nothing`() {
         val whole = "1 100000000 -200000000 1774105200000 -180\n"
         assertNotNull(TripParked.read(whole))
-        for (text in listOf("", whole.dropLast(1), whole.dropLast(3), "2" + whole.drop(1), "\u0000".repeat(40), "1 910000000 0 1 0\n", "1 0 1810000000 1 0\n", whole + "x")) {
+        for (text in listOf("", whole.dropLast(1), whole.dropLast(3), "3" + whole.drop(1), "\u0000".repeat(40), "1 910000000 0 1 0\n", "1 0 1810000000 1 0\n", whole + "x")) {
             assertNull(text, TripParked.read(text))
         }
         trip()
@@ -397,5 +397,123 @@ class TripParkedTest {
         val trip = rig.trips.single()
         assertNotEquals(0, trip.totals.totalMs)
         assertTrue(kept()!!.atMs >= trip.endMs && kept()!!.atMs - trip.endMs < 60_000)
+    }
+
+    /** What the rider marks on the main screen: the place of a reading, by the phone's clock. */
+    private fun mark(): TripParked = TripParked.of(rig.reading(), rig.clock.wallMs(), 0, byHand = true).also { assertTrue(store.parked.keep(it)) }
+
+    @Test
+    fun `a file of version 1, as the phones have it, is read, and one marked by hand is told apart`() {
+        val seen = TripParked.read("1 100000000 200000000 5 -180\n")!!
+        assertFalse(seen.byHand)
+        assertEquals("1 100000000 200000000 5 -180\n", seen.line())
+        val hand = TripParked.read("2 100000000 200000000 5 -180\n")!!
+        assertTrue(hand.byHand)
+        assertEquals("2 100000000 200000000 5 -180\n", hand.line())
+        assertEquals(seen.place, hand.place)
+        assertNull(TripParked.read("3 100000000 200000000 5 -180\n"))
+    }
+
+    @Test
+    fun `how far and which way it is from a reading`() {
+        val here = TripFix(0, 10.0, 20.0, 5f)
+        val north = TripParked.of(TripFix(0, 10.001, 20.0, 5f), 1, 0)
+        assertEquals(111.2, north.metersFrom(here), 0.5)
+        assertEquals(0.0, north.bearingFrom(here), 0.01)
+        assertEquals(90.0, TripParked.of(TripFix(0, 10.0, 20.001, 5f), 1, 0).bearingFrom(here), 0.1)
+        assertEquals(180.0, TripParked.of(TripFix(0, 9.999, 20.0, 5f), 1, 0).bearingFrom(here), 0.01)
+        assertEquals(270.0, TripParked.of(TripFix(0, 10.0, 19.999, 5f), 1, 0).bearingFrom(here), 0.1)
+    }
+
+    @Test
+    fun `marked by hand, it is of no trip, and erasing the trips one by one leaves it, also the last one`() {
+        trip()
+        trip()
+        rig.clock.pass(3_600_000)
+        mark()
+        for (id in store.ids()) assertTrue(store.eraseAsked(id))
+        assertTrue(store.ids().isEmpty())
+        assertTrue(kept()!!.byHand)
+    }
+
+    @Test
+    fun `marked by hand while its trip could be taken to be the one, erasing that trip leaves it`() {
+        trip()
+        val id = store.ids().single()
+        assertTrue(store.parked.keep(TripParked.of(rig.reading(), id + 1_000, 0, byHand = true)))
+        assertTrue(store.eraseAsked(id))
+        assertNotNull(kept())
+    }
+
+    @Test
+    fun `erasing all of them takes what was marked by hand too`() {
+        trip()
+        mark()
+        assertTrue(store.eraseAsked(null))
+        assertNull(kept())
+    }
+
+    @Test
+    fun `it can be marked with no trip at all, and the trips' page offers it only with trips`() {
+        val here = mark()
+        assertTrue(store.ids().isEmpty())
+        assertEquals(here.line(), kept()!!.line())
+        assertNull(shown())
+    }
+
+    @Test
+    fun `marked with the dash connected, the next reading that stops the bike takes its place`() {
+        rideAndStop()
+        rig.clock.pass(1_000)
+        mark()
+        rig.ride(60)
+        rig.stand(20)
+        assertFalse(kept()!!.byHand)
+        assertEquals(place(rig.reading()), kept()!!.place)
+    }
+
+    @Test
+    fun `a reading that still waited to be written does not take the place of what was marked after it`() {
+        rig.turnOn(TripRig.DASH).ride(65)
+        rig.clock.pass(2_000)
+        val here = TripParked(rig.clock.wallMs(), 0, 1, 1, byHand = true)
+        assertTrue(store.parked.keep(here))
+        rig.now(TripRig.DASH_LOST)
+        assertEquals(here.line(), kept()!!.line())
+    }
+
+    @Test
+    fun `it holds off only what is older than it by a moment`() {
+        val hand = TripParked(1_000_000, 0, 1, 1, byHand = true)
+        assertTrue(hand.holdsOff(1_000_000))
+        assertTrue(hand.holdsOff(880_000))
+        assertFalse(hand.holdsOff(879_999))
+        assertFalse(hand.holdsOff(1_000_001))
+        assertFalse(TripParked(1_000_000, 0, 1, 1).holdsOff(999_000))
+    }
+
+    @Test
+    fun `with something in the way of the recording and the panel there, what was marked by hand stays, and what was seen does not`() {
+        rideAndStop()
+        val blocked = rig.phone.settings.copy(serviceLocates = false)
+        rig.phone.settings = blocked
+        rig.recorder.look()
+        assertNull("seen by the recorder", kept())
+        mark()
+        rig.recorder.look()
+        rig.recorder.tick()
+        assertNotNull("marked by the rider", kept())
+    }
+
+    @Test
+    fun `a new connection, and the switch off, take what was marked by hand as they take the rest`() {
+        trip()
+        mark()
+        rig.turnOn(TripRig.DASH)
+        assertNull("the bike may be taken anywhere", kept())
+        rig.phone.settings = rig.phone.settings.copy(wanted = false)
+        mark()
+        rig.turnOff()
+        assertNull(kept())
     }
 }

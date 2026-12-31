@@ -19,7 +19,8 @@ import com.reau.app.ui.components.SettingsGroup
 @Composable
 internal fun TripParkedRow(parked: TripParked, today: Long, onOpen: (TripParked) -> Unit) {
     val title = stringResource(R.string.trips_parked)
-    val sub = stringResource(R.string.trips_parked_sub, tripDayAndHour(parked.atMs, parked.offsetMin, today))
+    val said = if (parked.byHand) R.string.trips_parked_sub_hand else R.string.trips_parked_sub
+    val sub = stringResource(said, tripDayAndHour(parked.atMs, parked.offsetMin, today))
     val info = Info(title, stringResource(R.string.trips_parked_info))
     SettingsGroup(null, null, listOf({
         SettingRow(

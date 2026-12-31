@@ -23970,26 +23970,46 @@ MUTATIONS += [
     ("trajetos 3D: a lista ligeira passa do teto", _TSO, "const val MOVING_NODES = 160", "const val MOVING_NODES = 700", ["TripSolidTest"]),
 ]
 
-# Trajetos: o trajeto que o piloto pôs na tela inicial.
-_TCH = ["TripChoicesTest"]
-_TCF = _TR + "TripChoices.kt"
-_THC = _TRI + "TripHomeCard.kt"
+# Trajetos: o cartão "Onde estacionei" da tela inicial e o ponto marcado à mão.
+_TPL = ["TripParkedLookTest"]
+_TPK = ["TripParkedTest"]
+_TPF = _TR + "TripParked.kt"
+_TPLK = _TRI + "TripParkedLook.kt"
+_TPC = _TRI + "TripHomeCard.kt"
+_TPRC = _TR + "TripRecorder.kt"
 MUTATIONS += [
-    ("trajetos tela inicial: um sem nome é escolhido", _TCF, "notes.peek(id)?.name.isNullOrEmpty() || ", "", _TCH),
-    ("trajetos tela inicial: o nome tirado deixa o cartão", _TR + "TripNotes.kt", "        if (done && note.name.isEmpty()) unnamed(id)\n", "", _TCH),
-    ("trajetos tela inicial: o apagado continua escolhido", _TR + "TripNotes.kt", "        read().remove(id)\n        unnamed(id)\n", "        read().remove(id)\n", _TCH),
-    ("trajetos tela inicial: apagar tudo deixa a escolha", _TR + "TripStore.kt", "        choices.home = null\n", "", _TCH),
-    ("trajetos tela inicial: o trajeto que sumiu fica escolhido", _TCF, "    if (trip == null) choices.drop(id)\n", "", _TCH),
-    ("trajetos tela inicial: esquecer um esquece o outro", _TCF, "if (home == id) home = null", "home = null", _TCH),
-    ("trajetos tela inicial: a escolha estragada guarda um lugar vazio", _TCF, "?: null.also { file.vanish() }", "", _TCH),
-    ("trajetos tela inicial: a junção perde a escolha", _TR + "TripEditor.kt", "if (chosen == first || chosen == second) store.choices.home = if (done) first else chosen", "Unit", _TCH),
-    ("trajetos tela inicial: a junção que não foi muda a escolha", _TR + "TripEditor.kt", "if (done) first else chosen", "first", _TCH),
-    ("trajetos tela inicial: a versão publicada mostra o cartão", _THC, "    if (state.tripsOn == null) return\n", "", _TRJ),
-    ("trajetos tela inicial: o arquivo é lido na hora de desenhar", _THC, "value = withContext(Dispatchers.IO) { HomeRead(store.homeTrip()) }", "value = HomeRead(store.homeTrip())", _TRJ),
-    ("trajetos tela inicial: o cartão empurra o que está embaixo ao chegar", _THC, "if (if (there == null) !waiting else trip == null) return", "if (trip == null) return", _TRJ),
-    ("trajetos tela inicial: voltar cai na lista", _TRI + "TripsScreen.kt", "onBack = { if (only != null) onBack() else open = null }", "onBack = { open = null }", _TRJ),
-    ("trajetos tela inicial: a chave liga um sem nome sem perguntar", _TRI + "TripNaming.kt", "if (on && note.name.isEmpty()) naming = true else onChoose(on)", "onChoose(on)", _TRJ),
-    ("trajetos tela inicial: o diálogo não liga a chave", _TRI + "TripScreen.kt", " && (note.name.isEmpty() || it.chooseHome(trip.id))", "", _TRJ),
+    ("estacionei cartão: a escolha antiga da tela inicial fica no celular", _TR + "TripChoices.kt", "        File(dir, RETIRED_HOME).vanish()\n", "", ["TripChoicesTest"]),
+    ("estacionei cartão: com a gravação desligada o cartão aparece", _TPC, "if (state.tripsOn == true) TripHomeCard", "if (state.tripsOn != null) TripHomeCard", _TRJ),
+    ("estacionei cartão: o ponto é lido na hora de desenhar", _TPC, "value = withContext(Dispatchers.IO) { ParkedRead(store.parked.read()) }", "value = ParkedRead(store.parked.read())", _TRJ),
+    ("estacionei cartão: o GPS liga com o painel conectado", _TPC, "!extras.screenCovered && !linked && state.useLocation", "!extras.screenCovered && state.useLocation", _TRJ),
+    ("estacionei cartão: o GPS fica ligado debaixo do modo de tela", _TPC, "val watched = !extras.screenCovered && ", "val watched = ", _TRJ),
+    ("estacionei cartão: a bússola não é solta", _TPC, "                compass?.invoke()\n", "", _TRJ),
+    ("estacionei cartão: sair da tela não cancela a espera", _TPC, "                wait.cancel()\n", "", _TRJ),
+    ("estacionei cartão: a permissão é pedida com outro impedimento", _TPC, "if (blocker == ParkedUpdate.NO_PERMISSION) extras.onAskLocation()", "extras.onAskLocation()", _TRJ),
+    ("estacionei cartão: o ponto do toque não é marcado como à mão", _TPC, "byHand = true", "byHand = false", _TRJ),
+    ("estacionei cartão: sem ponto lido diz que não há", _TPLK, "if (read == null) ParkedSays.LOADING else ParkedSays.NOTHING", "ParkedSays.NOTHING", _TPL),
+    ("estacionei cartão: com impedimento diz que atualiza sozinha", _TPLK, "linked && status.hindrance == null && status.moment != TripMoment.FAILED", "linked", _TPL),
+    ("estacionei cartão: conectado ainda diz a distância", _TPLK, "!linked && TripRules.isGood(it, sight.nowMs)", "TripRules.isGood(it, sight.nowMs)", _TPL),
+    ("estacionei cartão: leitura velha ou imprecisa vale", _TPLK, "!linked && TripRules.isGood(it, sight.nowMs)", "!linked", _TPL),
+    ("estacionei cartão: a poucos metros a seta aponta", _TPLK, "sight.heading?.takeIf { far }", "sight.heading", _TPL),
+    ("estacionei cartão: o erro da leitura não conta para a seta", _TPLK, "meters > maxOf(NEAR_M, fix.errorM ?: NEAR_M)", "meters > NEAR_M", _TPL),
+    ("estacionei cartão: a seta não desconta o rumo do celular", _TPLK, "point.bearingFrom(fix).toFloat() - it", "point.bearingFrom(fix).toFloat()", _TPL),
+    ("estacionei cartão: o celular em pé não tem rumo", _TPLK, "val north = x * matrix[3] + y * matrix[4] - matrix[5]", "val north = x * matrix[3] + y * matrix[4]", _TPL),
+    ("estacionei cartão: a tela virada não conta", _TPLK, "            1 -> 1 to 0\n", "", _TPL),
+    ("estacionei cartão: a bússola dá a volta pelo lado comprido", _TPLK, "val step = turn(now - before + FULL_TURN / 2) - FULL_TURN / 2", "val step = now - before", _TPL),
+    ("estacionei cartão: milhas ficam em pés longe", _TPLK, "meters * FEET_PER_METRE < MOST_FEET", "meters < METRES_PER_KM", _TPL),
+    ("estacionei cartão: letras grandes não descem os botões", _TPLK, "LEAST_WORDS_DP * fontScale", "LEAST_WORDS_DP", _TPL),
+    ("estacionei cartão: localização desligada no REau é ignorada", _TPLK, "    !useLocation -> ParkedUpdate.NOT_USED\n", "", _TPL),
+    ("estacionei cartão: sem leitura diz que guardou", _TPLK, "?: return ParkedUpdate.NO_FIX", "?: return ParkedUpdate.SAVED", _TPL),
+    ("estacionei à mão: a marca se perde no arquivo", _TPF, "${if (byHand) HAND else SEEN}", "$SEEN", _TPK),
+    ("estacionei à mão: a marca se perde na leitura", _TPF, 'said[1] == "$HAND")', "false)", _TPK),
+    ("estacionei à mão: apagar o trajeto da hora leva o ponto", _TPF, "parked.read()?.takeIf { !it.byHand }?.let", "parked.read()?.let", _TPK),
+    ("estacionei à mão: apagar o último trajeto leva o ponto", _TPF, "parked.read()?.byHand == true || ", "", _TPK),
+    ("estacionei à mão: a leitura que esperava toma o lugar", _TPRC, "        if (store.parked.read()?.holdsOff(atMs) == true) {", "        if (false) {", _TPK),
+    ("estacionei à mão: segura também o que veio depois", _TPF, "atMs - seenAtMs in 0..HAND_HOLDS_MS", "atMs - seenAtMs <= HAND_HOLDS_MS", _TPK),
+    ("estacionei à mão: um impedimento com o painel leva o ponto", _TPRC, "panel == TripPanel.HERE) dropSpot(byHandToo = false)\n            val wanted", "panel == TripPanel.HERE) dropSpot()\n            val wanted", _TPK),
+    ("estacionei à mão: a conexão nova deixa o ponto", _TPRC, "if (there.byHand && !byHandToo) return", "if (there.byHand) return", _TPK),
+    ("estacionei à mão: o rumo até a moto sai espelhado", _TR + "TripGeo.kt", "atan2(east, north)", "atan2(-east, north)", _TPK),
 ]
 
 # Trajetos: o vídeo do trajeto. O que está escondido não passa em quadro nenhum, o codificador da projeção é da projeção, e nada fica pela metade.

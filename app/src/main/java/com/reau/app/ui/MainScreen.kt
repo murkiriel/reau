@@ -128,7 +128,7 @@ fun MainScreen(
                         stopping = p.stopping, action = tryAgain(p, extras),
                     )
                     ModeButtons(p, state.lockModeOn, extras, PodLook.podSide(p, state.podInUse))
-                    ShortcutsHead(state, extras)
+                    ShortcutsHead(state, extras, snackbar)
                     Shortcuts(state, onOpenAndroidAutoSettings, onOpenSettings, extras, say)
                     FootLines(state)
                 }

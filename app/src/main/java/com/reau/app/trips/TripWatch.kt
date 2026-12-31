@@ -115,6 +115,8 @@ internal object TripWatch {
         val was = settings.tripHistory
         settings = now
         val app = context.applicationContext
+        // Once, at the first news of the settings: the choice of an earlier version goes, whether the trips are on or not.
+        if (runs == null) scope.launch(Dispatchers.IO) { runCatching { TripChoices(File(app.noBackupFilesDir, FOLDER)).dropRetired() } }
         val all = runs ?: TripRuns(ProjectionService.projection, ProjectionService.startedAt, scope) { open(app) }
         runs = all
         all.follow(now)

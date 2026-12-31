@@ -115,7 +115,7 @@ internal class AndroidTripPhone(
         }
 
         /** The time is the reading's own, on the clock since the phone started: never [Location.getTime], which is a time of day. */
-        private fun fixOf(location: Location) = TripFix(
+        fun fixOf(location: Location) = TripFix(
             atMs = location.elapsedRealtimeNanos / NS_PER_MS,
             lat = location.latitude,
             lon = location.longitude,

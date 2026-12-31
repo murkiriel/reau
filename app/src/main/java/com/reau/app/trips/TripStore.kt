@@ -68,7 +68,7 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
     val choices = TripChoices(dir)
 
     /** What the rider calls the trips and wrote of them. */
-    val notes = TripNotes(dir, { fileOf(it).isFile }, choices::drop)
+    val notes = TripNotes(dir) { fileOf(it).isFile }
 
     /** What was hidden of the trips in the files that left. */
     val cuts = TripCuts(dir) { fileOf(it).isFile }
@@ -146,7 +146,6 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
     @Synchronized
     fun eraseAll(): Boolean {
         emptied++
-        choices.home = null
         val forgotten = parked.forget()
         return (ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll()).all { it } && forgotten
     }

@@ -46,7 +46,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun TripsScreen(
     settings: REauSettings, save: (REauSettings) -> Unit, pod: Boolean, onAskPrecise: () -> Unit, onShareLogs: () -> Unit,
-    only: Long? = null, onBack: () -> Unit,
+    onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val status by TripWatch.status.collectAsStateWithLifecycle()
@@ -60,7 +60,7 @@ internal fun TripsScreen(
     val parked by produceState<TripParked?>(null, status.changes, withPanel) { value = withContext(Dispatchers.IO) { store.parked.read() } }
     val today = rememberToday().toEpochDay()
     val numbers = rememberTripNumbers(settings.podDistanceUnit, pod)
-    var open by rememberSaveable(only) { mutableStateOf(only) }
+    var open by rememberSaveable { mutableStateOf<Long?>(null) }
     var sharing by rememberSaveable { mutableStateOf(false) }
     var wish by rememberSaveable(stateSaver = Wishes) { mutableStateOf(TripWish()) }
     val weekStart = remember { TripLook.weekStart(NavUnits.phoneRegion(context)) }
@@ -75,14 +75,11 @@ internal fun TripsScreen(
     val saver = remember(focused) { TripLook.saverStopsGps(saverMode(context)) }
     val ui = TripsUi(settings.tripHistory, status, kept?.first, kept?.second ?: 0, today, numbers, pod, saver, wish, picked, copier.busy)
         .copy(parked = TripParked.toShow(parked, settings.tripHistory, withPanel, kept?.first))
-    // Opened from the main screen for one trip, a back goes there, and so does the page when that trip is gone; the list is not on the way.
     if (opened != null) {
         TripScreen(
             opened, kept?.first.orEmpty(), status, today, numbers, store,
-            onErase = { erase(opened.id) }, onShareLogs, onOpen = { open = it }, onBack = { if (only != null) onBack() else open = null },
+            onErase = { erase(opened.id) }, onShareLogs, onOpen = { open = it }, onBack = { open = null },
         )
-    } else if (only != null) {
-        if (kept != null) LaunchedEffect(Unit) { onBack() }
     } else if (sharing && ui.toShare.isNotEmpty()) {
         TripShareScreen(ui.toShare, numbers, store) { sharing = false }
     } else {

@@ -29,7 +29,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.reau.app.R
 import com.reau.app.trips.TripNote
 import com.reau.app.ui.components.NavRow
-import com.reau.app.ui.components.SwitchRow
 import com.reau.app.ui.theme.REauSpace
 
 /** The row with the [note] of a trip, which opens it and the name to be written; [onNote] is given what was typed, as it is kept. */
@@ -42,25 +41,6 @@ internal fun TripNamingRow(note: TripNote, onNote: (TripNote) -> Unit) {
         NamingDialog(note, onCancel = { writing = false }) {
             writing = false
             onNote(it)
-        }
-    }
-}
-
-/**
- * The switch that puts the trip on the main screen ([chosen]: it is there), one trip at a time. A trip with no name is asked for one first, in the dialog of its name and note: cancelled, or left empty, it is not
- * put there. [onNamed] is given what was typed then.
- */
-@Composable
-internal fun TripHomeRow(note: TripNote, chosen: Boolean, onChoose: (Boolean) -> Unit, onNamed: (TripNote) -> Unit) {
-    var naming by rememberSaveable { mutableStateOf(false) }
-    SwitchRow(
-        stringResource(R.string.trip_home), chosen, { on -> if (on && note.name.isEmpty()) naming = true else onChoose(on) }, "trip_home",
-        sub = stringResource(R.string.trip_home_sub),
-    )
-    if (naming) {
-        NamingDialog(note, onCancel = { naming = false }) {
-            naming = false
-            onNamed(it)
         }
     }
 }

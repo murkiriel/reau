@@ -438,8 +438,8 @@ class MainActivity : ComponentActivity() {
             }.copy(
                 onOpenPermissions = { nav.page = SettingsPage.PERMISSIONS }, onOpenAboutData = { nav.page = SettingsPage.ABOUT_DATA },
                 onOpenWifi = { live.reload(); nav.page = SettingsPage.WIFI },
-                onOpenWeather = { nav.page = SettingsPage.WEATHER }, onOpenTrips = { nav.openTrips(null) }, onOpenHomeTrip = nav::openTrips,
-                onOpenWallpaper = { live.reload(); nav.page = SettingsPage.WALLPAPER },
+                onOpenWeather = { nav.page = SettingsPage.WEATHER }, onOpenTrips = { nav.page = SettingsPage.TRIPS },
+                onOpenWallpaper = { live.reload(); nav.page = SettingsPage.WALLPAPER }, onAskLocation = { askRuntime(StartAsks.LOCATION) },
                 onOpenServer = { nav.page = SettingsPage.SERVER },
                 // The lock mode's screen goes over this one in another view while this one stays composed: the heart's beat waits for it to leave.
                 onOpenHelp = { nav.page = SettingsPage.HELP }, screenCovered = lockMode.active,
@@ -532,7 +532,7 @@ class MainActivity : ComponentActivity() {
             alertRoute = alertRoute, headsetNotice = PermissionRows.headsetNotice(permissionRows, settings.gemini),
             weatherOn = settings.dashWeather, tripsOn = settings.tripHistory, podDistanceUnit = settings.podDistanceUnit,
             aaUpdatedServerOff = aaUpdatedServerOff,
-            lockModeOn = settings.lockMode,
+            lockModeOn = settings.lockMode, useLocation = settings.useLocation,
             podBluetoothOff = podBackHost.bluetooth.off, podPermissionMissing = podBackHost.bluetooth.permissionMissing,
         )
 

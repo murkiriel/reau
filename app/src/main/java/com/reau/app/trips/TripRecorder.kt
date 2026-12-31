@@ -128,7 +128,7 @@ internal class TripRecorder(
             hindrance = TripGpsRule.hindrance(facts)
             if (hindrance != null && hindrance != before) log("not recording: $hindrance")
             // With the panel and nothing to follow the bike by, what was kept of where it is says nothing any more.
-            if (hindrance != null && panel == TripPanel.HERE) dropSpot()
+            if (hindrance != null && panel == TripPanel.HERE) dropSpot(byHandToo = false)
             val wanted = TripGpsRule.wantsGps(facts, quietMs = now - signMs)
             if (wanted && !listening) listen()
             if (!wanted && listening) letGo()
@@ -240,15 +240,22 @@ internal class TripRecorder(
     private fun keepSpot() {
         val fix = spot ?: return
         val atMs = fix.atMs + (writer.zeroMs ?: (phone.wallMs() - phone.sinceStartMs()))
+        // What the rider marked by hand since this reading stays: the next good reading with the panel is newer than both.
+        if (store.parked.read()?.holdsOff(atMs) == true) {
+            spot = null
+            return
+        }
         if (!store.parked.keep(TripParked.of(fix, atMs, phone.offsetMin(atMs)))) return
         spot = null
         atOnce = false
         if (panel != TripPanel.HERE) status.update { it.copy(changes = it.changes + 1) }
     }
 
-    private fun dropSpot() {
+    /** Takes away where the bike is; what the rider marked by hand stays unless [byHandToo], since it is not the recorder's to say that it is stale. */
+    private fun dropSpot(byHandToo: Boolean = true) {
         spot = null
-        if (store.parked.read() == null) return
+        val there = store.parked.read() ?: return
+        if (there.byHand && !byHandToo) return
         store.parked.forget()
         status.update { it.copy(changes = it.changes + 1) }
     }
@@ -283,7 +290,7 @@ internal class TripRecorder(
 
     private fun rest(why: String) {
         restUntilMs = phone.sinceStartMs() + REST_MS
-        if (panel == TripPanel.HERE) dropSpot()
+        if (panel == TripPanel.HERE) dropSpot(byHandToo = false)
         listening = false
         phone.stopGps()
         motion.end()

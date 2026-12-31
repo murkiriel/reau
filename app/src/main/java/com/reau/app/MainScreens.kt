@@ -59,7 +59,6 @@ internal class Nav(
     androidAutoState: androidx.compose.runtime.MutableState<Boolean>,
     joystickState: androidx.compose.runtime.MutableState<Boolean>,
     pageState: androidx.compose.runtime.MutableState<SettingsPage>,
-    tripState: androidx.compose.runtime.MutableState<Long?>,
     /** Each screen under another keeps its place (its scroll) until it is left. */
     val kept: androidx.compose.runtime.saveable.SaveableStateHolder,
 ) {
@@ -67,15 +66,6 @@ internal class Nav(
     var inAndroidAuto by androidAutoState
     var inJoystick by joystickState
     var page by pageState
-
-    /** The trip that the main screen's card asked for, when the trips' page was opened from it. */
-    var trip by tripState
-
-    /** Opens the trips' page: on the list, or, from the main screen's card, on the trip [only]. */
-    fun openTrips(only: Long?) {
-        trip = only
-        page = SettingsPage.TRIPS
-    }
 
     /** Leaves the settings and forgets where they were scrolled to. */
     fun leaveSettings() {
@@ -96,7 +86,6 @@ internal fun rememberNav() = Nav(
     rememberSaveable { mutableStateOf(false) },
     rememberSaveable { mutableStateOf(false) },
     rememberSaveable { mutableStateOf(SettingsPage.NONE) },
-    rememberSaveable { mutableStateOf<Long?>(null) },
     rememberSaveableStateHolder(),
 )
 
@@ -165,7 +154,6 @@ private fun PageScreen(nav: Nav, live: Live) {
             settings, live.saveSettings, com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),
             onAskPrecise = { live.activity.askRuntime(com.reau.app.settings.StartAsks.LOCATION) },
             onShareLogs = { com.reau.app.util.DiagnosticsExport.shareFrom(live.activity, withRecordings = false) },
-            only = nav.trip,
         ) { nav.page = SettingsPage.NONE }
     } else if (page == SettingsPage.WALLPAPER) {
         BackHandler(onBack = nav::leaveWallpaper)

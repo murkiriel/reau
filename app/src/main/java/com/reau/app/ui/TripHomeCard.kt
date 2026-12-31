@@ -1,91 +1,155 @@
 package com.reau.app.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import android.os.SystemClock
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
-import com.reau.app.trips.TripDays
-import com.reau.app.trips.TripEntry
+import com.reau.app.trips.AndroidTripPhone
+import com.reau.app.trips.TripFacts
+import com.reau.app.trips.TripFix
+import com.reau.app.trips.TripParked
 import com.reau.app.trips.TripWatch
-import com.reau.app.trips.homeTrip
 import com.reau.app.ui.components.GroupLabel
-import com.reau.app.ui.components.MsIcon
-import com.reau.app.ui.components.hairline
 import com.reau.app.ui.season.rememberToday
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** What was read for the card: the trip chosen, or that there is none after all. */
-private class HomeRead(val trip: TripEntry?)
+/** How often the GPS is read for the card, and how often the card looks at how old the last reading is. */
+private const val WATCH_MS = 2_000L
 
-/** Over the shortcuts: the one trip that the rider put on this screen, when there is one, and their name. */
+/** Over the shortcuts: where the bike was left, with the trips being recorded, and their name. */
 @Composable
-internal fun ShortcutsHead(state: MainUiState, extras: MainExtras) {
-    TripHomeCard(state, extras.onOpenHomeTrip)
+internal fun ShortcutsHead(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState) {
+    if (state.tripsOn == true) TripHomeCard(state, extras, snackbar)
     GroupLabel(null, stringResource(R.string.shortcuts_label))
 }
 
-/** The card of the main screen, in the units of the panel in use; there is none where the trips' shortcut is not drawn. */
-@Composable
-private fun TripHomeCard(state: MainUiState, onOpen: (Long) -> Unit) {
-    if (state.tripsOn == null) return
-    HomeCard(rememberTripNumbers(state.podDistanceUnit, PodLook.podSide(state.projection, state.podInUse)), onOpen)
-}
-
 /**
- * The trip that the rider put on the main screen: its name, and under it its day, how far and how long; a tap opens its page. It is read off the main thread. While it is, a card as high as it will be holds its
- * place, so that nothing under it moves when it arrives: only whether there is one to wait for is asked beforehand.
+ * The card "Onde estacionei" of the main screen. The point is read off the main thread. The GPS and the compass are on only while the card shows a point with the screen in front of the rider, and with the dash and
+ * the Pod not connected; the card never asks Android for a permission by itself.
  */
 @Composable
-private fun HomeCard(numbers: TripNumbers, onOpen: (Long) -> Unit) {
+private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState) {
     val context = LocalContext.current
     val status by TripWatch.status.collectAsStateWithLifecycle()
     val store = remember { TripWatch.store(context) }
-    val waiting = remember(status.changes) { store.choices.hasHome }
-    val read by produceState<HomeRead?>(null, status.changes) { value = withContext(Dispatchers.IO) { HomeRead(store.homeTrip()) } }
-    val there = read
-    val trip = there?.trip
-    if (if (there == null) !waiting else trip == null) return
+    val linked = TripFacts().with(state.projection).linked
+    var asking by rememberSaveable { mutableStateOf(false) }
+    // Also at the question: with the panel there the recorder writes without telling the screens.
+    val read by produceState<ParkedRead?>(null, status.changes, linked, asking) { value = withContext(Dispatchers.IO) { ParkedRead(store.parked.read()) } }
+    val watched = !extras.screenCovered && !linked && state.useLocation && read?.point != null
+    val sight = rememberParkedSight(watched)
+    val update = rememberParkedUpdate(state.useLocation, extras, snackbar)
+    val card = TripParkedLook.card(read, update.looking, linked, status, sight)
+    val numbers = rememberTripNumbers(state.podDistanceUnit, PodLook.podSide(state.projection, state.podInUse))
     val today = rememberToday().toEpochDay()
-    // Each of the three is one line, whatever it says: the card is as high with nothing in it yet.
-    val name = trip?.note?.name.orEmpty()
-    val day = trip?.let { tripDay(TripDays.dayOf(it.id, it.startOffsetMin), today) }.orEmpty()
-    val numbered = trip?.let { "${numbers.distance(it.totals.meters.toLong())} · ${tripTime(it.totals.totalMs.toLong())}" }.orEmpty()
-    val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.medium
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(colors.surfaceContainer).border(1.dp, hairline(0.22f), shape)
-            .clickable(enabled = trip != null, role = Role.Button) { trip?.let { onOpen(it.id) } }.padding(12.dp).testTag("home_trip"),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        MsIcon(R.drawable.ic_ms_map, 28.dp, colors.onSurfaceVariant)
-        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-            Text(name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            for (line in listOf(day, numbered)) {
-                Text(line, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val maps = rememberTripMaps(snackbar)
+    ParkedCardView(card, numbers, today, onUpdate = { asking = true }, onMap = { read?.point?.let(maps) })
+    if (asking) {
+        ParkedAskDialog(card, numbers, today, onCancel = { asking = false }) {
+            asking = false
+            update.ask()
+        }
+    }
+}
+
+/** The last reading and where the top of the screen points, while [watched] and the screen is resumed; with nothing of either otherwise. */
+@Composable
+private fun rememberParkedSight(watched: Boolean): ParkedSight {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    var fix by remember { mutableStateOf<TripFix?>(null) }
+    var declination by remember { mutableFloatStateOf(0f) }
+    var magnetic by remember { mutableStateOf<Float?>(null) }
+    var now by remember { mutableLongStateOf(0L) }
+    if (watched) {
+        LifecycleResumeEffect(Unit) {
+            val gps = TripParkedSense.listen(context, WATCH_MS) {
+                fix = it
+                now = SystemClock.elapsedRealtime()
+                declination = TripParkedSense.declination(it, System.currentTimeMillis())
+            }
+            // With no reading of the place there is no way to point at.
+            val compass = gps?.let {
+                TripParkedSense.compass(context, { view.display?.rotation ?: 0 }) { degrees -> magnetic = TripParkedLook.eased(magnetic, degrees) }
+            }
+            val clock = scope.launch {
+                while (true) {
+                    delay(WATCH_MS)
+                    now = SystemClock.elapsedRealtime()
+                }
+            }
+            onPauseOrDispose {
+                clock.cancel()
+                gps?.invoke()
+                compass?.invoke()
+                fix = null
+                magnetic = null
             }
         }
     }
+    return if (watched) ParkedSight(fix, magnetic?.let { TripParkedLook.turn(it + declination) }, now) else ParkedSight()
+}
+
+/** The rider's tap on "update", once confirmed: [looking] while the place of now is being asked. */
+private class ParkedUpdating(val looking: Boolean, val ask: () -> Unit)
+
+/** Keeps the place of now as where the bike is, and says in the [snackbar] how it went. Leaving the screen ends the wait, and nothing is written. */
+@Composable
+private fun rememberParkedUpdate(useLocation: Boolean, extras: MainExtras, snackbar: SnackbarHostState): ParkedUpdating {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var looking by remember { mutableStateOf(false) }
+    val words = ParkedUpdate.entries.associateWith { stringResource(parkedSaid(it)) }
+    fun say(how: ParkedUpdate) {
+        scope.launch { snackbar.showSnackbar(words.getValue(how)) }
+    }
+    if (looking && !extras.screenCovered) {
+        LifecycleResumeEffect(Unit) {
+            val wait = scope.launch {
+                val how = parkedUpdate({ TripParkedSense.freshFix(context) }) { fix ->
+                    val atMs = System.currentTimeMillis()
+                    TripWatch.change(context) { it.parked.keep(TripParked.of(fix, atMs, AndroidTripPhone.offsetOf(atMs), byHand = true)) }
+                }
+                say(how)
+                looking = false
+            }
+            onPauseOrDispose {
+                wait.cancel()
+                looking = false
+            }
+        }
+    }
+    return ParkedUpdating(looking) {
+        val blocker = parkedBlocker(useLocation, TripParkedSense.fine(context), TripParkedSense.locationOn(context))
+        if (blocker == null) looking = true else say(blocker)
+        if (blocker == ParkedUpdate.NO_PERMISSION) extras.onAskLocation()
+    }
+}
+
+private fun parkedSaid(how: ParkedUpdate): Int = when (how) {
+    ParkedUpdate.SAVED -> R.string.parked_saved
+    ParkedUpdate.NOT_USED -> R.string.parked_not_used
+    ParkedUpdate.NO_PERMISSION -> R.string.parked_no_permission
+    ParkedUpdate.LOCATION_OFF -> R.string.parked_location_off
+    ParkedUpdate.NO_FIX -> R.string.parked_no_fix
+    ParkedUpdate.NOT_SAVED -> R.string.parked_not_saved
 }

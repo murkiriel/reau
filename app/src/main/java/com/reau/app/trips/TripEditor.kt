@@ -54,7 +54,6 @@ internal class TripEditor(private val store: TripStore, private val held: Long?,
         if (joined == null) return false
         val called = store.notes.of(first) ?: TripNote()
         val was = store.fileOf(first).readBytes()
-        val chosen = store.choices.home
         // What was hidden of either stays hidden in the one they become, also where they meet.
         val written = store.cuts.add(first, store.cuts.of(second)) && store.notes.write(first, TripNote.both(called, store.notes.of(second))) &&
             put(first, joined)
@@ -65,8 +64,6 @@ internal class TripEditor(private val store: TripStore, private val held: Long?,
             put(first, was)
             store.notes.write(first, called)
         }
-        // The main screen goes on with what either of the two has become.
-        if (chosen == first || chosen == second) store.choices.home = if (done) first else chosen
         return done
     }
 

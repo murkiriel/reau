@@ -43,6 +43,8 @@ data class MainUiState(
     val weatherOn: Boolean = false,
     /** The switch "Gravar os trajetos", for the trips' shortcut; null draws none, as in a preview. */
     val tripsOn: Boolean? = null,
+    /** The switch "Usar a localização": with it off, the card "Onde estacionei" reads no place. */
+    val useLocation: Boolean = true,
     /** The unit of distance chosen for the Pod, which what the main screen says of a trip goes by in the pod mode. */
     val podDistanceUnit: com.reau.app.settings.PodDistanceUnit = com.reau.app.settings.PodDistanceUnit.AUTO,
     /** The head unit server is off because Android Auto was updated since it last worked ([com.reau.app.aa.AaUpdatedServerOff]): the card of the server says so. */
@@ -128,8 +130,8 @@ data class MainExtras(
     val onOpenWeather: () -> Unit = {},
     /** The trips' own screen, from its shortcut. */
     val onOpenTrips: () -> Unit = {},
-    /** The page of the one trip that the main screen shows, from its card. */
-    val onOpenHomeTrip: (Long) -> Unit = {},
+    /** Android's question for the location, asked from the card "Onde estacionei" and only at a tap on it. */
+    val onAskLocation: () -> Unit = {},
     /** The wallpaper's own screen, from its shortcut (the dash mode's only). */
     val onOpenWallpaper: () -> Unit = {},
     /** The network server's screen, from its icon. */

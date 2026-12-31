@@ -64,8 +64,6 @@ internal data class TripUi(
     /** The recorder may still write to it ([TripStatus.mayChange]). */
     val held: Boolean = false,
     val beside: TripsBeside = TripsBeside(),
-    /** It is the one on the main screen. */
-    val onHome: Boolean = false,
 )
 
 /** How the trip is being looked at: where its replay is, and the drawing. */
@@ -83,14 +81,6 @@ internal class TripActions(
     val onEdit: (TripEdit) -> Unit = {},
 )
 
-/** What the switch of the main screen asks for. */
-internal class TripHomeActions(
-    /** The trip is to be on the main screen, or not. */
-    val onChoose: (Boolean) -> Unit = {},
-    /** It is to be there after it is given the name and note typed, when it had no name. */
-    val onNamed: (TripNote) -> Unit = {},
-)
-
 /**
  * The page of one trip, drawn from [ui] alone: its day, its name if it has one, its hours, its path with the replay and its numbers, side by side when there is room for the two, its note and its log. Where the page
  * stands ([scroll]) and where the replay does ([player]) are kept by who opens another screen over it.
@@ -99,7 +89,6 @@ internal class TripHomeActions(
 internal fun TripPage(
     ui: TripUi, actions: TripActions = TripActions(), scroll: ScrollState = rememberScrollState(), player: TripPlayer = remember { TripPlayer() },
     snackbar: SnackbarHostState = remember { SnackbarHostState() }, viewer: TripViewer = remember { TripViewer() },
-    home: TripHomeActions = TripHomeActions(),
 ) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
@@ -133,7 +122,6 @@ internal fun TripPage(
                     if (!beside && ui.trip.readable) FiguresGroup(ui)
                     SettingsGroup(null, null, buildList<@Composable () -> Unit> {
                         add { TripNamingRow(ui.trip.note, actions.onNote) }
-                        if (ui.trip.readable) add { TripHomeRow(ui.trip.note, ui.onHome, home.onChoose, home.onNamed) }
                         if (seen) add { ShareRow(ui.held, actions.onShare) }
                     })
                     if (ui.trip.readable) TripLogGroup(ui.log, actions.onOpenLog)
