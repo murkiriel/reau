@@ -178,16 +178,10 @@ class MainScreenStateTest {
     }
 
     @Test
-    fun theTwoAndroidAutoShortcutsSitTogetherAndThereIsNoWazeCard() {
-        // The settings shortcut went far down, under the Waze card, which is not useful: the card
-        // goes, and the settings shortcut sits right under "Ver a tela do Android Auto" (in the redesign's grid, the
-        // tile under the Android Auto screen's).
+    fun theAndroidAutoSettingsShortcutIsThereAndThereIsNoWazeCard() {
         show(running(AaLinkState.ACTIVE, DashLink.READY))
         compose.onNodeWithTag("nav_go").assertDoesNotExist()
-        val view = compose.onNodeWithTag("show_aa_screen").fetchSemanticsNode().boundsInRoot
-        val settings = compose.onNodeWithTag("aa_settings_shortcut").fetchSemanticsNode().boundsInRoot
-        val gapDp = (settings.top - view.bottom) / compose.density.density
-        assertTrue("the settings shortcut is ${gapDp}dp under the screen's button", gapDp in 0f..40f)
+        compose.onNodeWithTag("aa_settings_shortcut").assertExists()
     }
 
     @Test

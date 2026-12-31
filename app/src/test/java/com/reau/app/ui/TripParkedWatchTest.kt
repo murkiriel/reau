@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import androidx.compose.runtime.saveable.SaverScope
 import com.reau.app.trips.TripFix
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -85,32 +86,115 @@ class TripParkedWatchTest {
     }
 
     @Test
-    fun `unreliable, low or with a wide error of its own saying, there is no heading`() {
+    fun `an error of its own over the limit, or unreliable and low with none, takes the heading`() {
         for ((accuracy, error) in listOf(0 to null, LOW to null, HIGH to 46.0)) {
             watch.start()
             phone.turn(30f, accuracy, error)
             assertTrue("$accuracy $error", watch.poor)
             assertNull(watch.heading())
         }
-        watch.start()
-        phone.turn(30f, MEDIUM, 44.9)
-        assertFalse(watch.poor)
     }
 
     @Test
-    fun `once off it comes back only after being clearly good for a while, so that it does not blink`() {
-        val trust = CompassTrust()
-        fun poor(accuracy: Int, errorDegrees: Double?, nowMs: Long) =
-            trust.poor(CompassReading(0f, accuracy, errorDegrees?.let { Math.toRadians(it).toFloat() }), nowMs)
-        assertTrue(poor(LOW, null, 0))
-        assertTrue(poor(MEDIUM, null, 100))
-        assertTrue(poor(MEDIUM, null, 2_099))
-        assertTrue("low again starts the count over", poor(LOW, null, 2_100))
-        assertTrue(poor(MEDIUM, 40.0, 2_200))
-        assertTrue("not clearly good", poor(MEDIUM, 40.0, 10_000))
-        assertTrue(poor(MEDIUM, 34.0, 10_100))
-        assertFalse(poor(MEDIUM, 34.0, 12_100))
-        assertFalse("good, it may waver under the limit", poor(MEDIUM, 40.0, 12_200))
+    fun `the error it says decides alone, whatever Android's accuracy`() {
+        watch.start()
+        phone.turn(30f, LOW, 44.9)
+        assertFalse(watch.poor)
+        assertEquals(30f, watch.heading()!!, 0.01f)
+    }
+
+    private val trust = CompassTrust()
+
+    private fun judge(accuracy: Int, errorDegrees: Double?, nowMs: Long) =
+        trust.judge(CompassReading(0f, accuracy, errorDegrees?.let { Math.toRadians(it).toFloat() }), nowMs)
+
+    @Test
+    fun `always low with no error said, the arrow is back after a while, with the warning`() {
+        assertEquals(CompassSays.WRONG, judge(LOW, null, 0))
+        assertEquals(CompassSays.WRONG, judge(LOW, null, 14_999))
+        assertEquals(CompassSays.DOUBTED, judge(LOW, null, 15_000))
+        assertEquals("and stays", CompassSays.DOUBTED, judge(LOW, null, 60_000))
+    }
+
+    @Test
+    fun `a short good spell does not start the wait over, and a wrong error never ends it`() {
+        judge(LOW, null, 0)
+        judge(MEDIUM, null, 14_000)
+        assertEquals(CompassSays.DOUBTED, judge(LOW, null, 15_000))
+        assertEquals(CompassSays.WRONG, judge(HIGH, 46.0, 16_000))
+        assertEquals(CompassSays.WRONG, judge(HIGH, 90.0, 60_000))
+        assertEquals("the wait is for the unsure alone", CompassSays.WRONG, judge(LOW, null, 61_000))
+    }
+
+    @Test
+    fun `the arrow of the doubted compass is drawn`() {
+        watch.start()
+        phone.turn(30f, LOW)
+        phone.now += 15_000
+        phone.turn(30f, LOW)
+        assertTrue(watch.poor)
+        assertEquals(30f, watch.heading()!!, 0.01f)
+    }
+
+    @Test
+    fun `clearly good for two seconds it is trusted again, and not before, so that it does not blink`() {
+        judge(HIGH, 50.0, 0)
+        assertEquals(CompassSays.WRONG, judge(HIGH, 34.0, 100))
+        assertEquals(CompassSays.WRONG, judge(HIGH, 34.0, 2_099))
+        assertEquals(CompassSays.GOOD, judge(HIGH, 34.0, 2_100))
+        assertEquals("good, it may waver under the limit", CompassSays.GOOD, judge(HIGH, 44.9, 2_200))
+    }
+
+    @Test
+    fun `between the two limits after one stumble, it is trusted again after longer`() {
+        judge(HIGH, 50.0, 0)
+        assertEquals(CompassSays.WRONG, judge(HIGH, 40.0, 100))
+        assertEquals(CompassSays.WRONG, judge(HIGH, 40.0, 6_099))
+        assertEquals(CompassSays.GOOD, judge(HIGH, 40.0, 6_100))
+    }
+
+    @Test
+    fun `with no error said, two seconds of good accuracy bring it back`() {
+        judge(LOW, null, 0)
+        judge(MEDIUM, null, 100)
+        judge(LOW, null, 1_000)
+        assertEquals("low again starts the count over", CompassSays.WRONG, judge(MEDIUM, null, 2_500))
+        assertEquals(CompassSays.GOOD, judge(MEDIUM, null, 4_500))
+        assertEquals("and a new low is waited for anew", CompassSays.WRONG, judge(LOW, null, 20_000))
+    }
+
+    /** What the page's saved state keeps of a wait, and the wait made of it. */
+    private fun savedAndRestored(wait: ParkedWait): ParkedWait =
+        ParkedWaitSaver.restore(with(ParkedWaitSaver) { SaverScope { true }.save(wait) }!!)!!
+
+    @Test
+    fun `a change of page during the wait is told of at the return, though the state is saved before the wait is ended`() {
+        val wait = ParkedWait()
+        wait.start()
+        val back = savedAndRestored(wait)
+        assertFalse(back.looking)
+        assertTrue(back.take())
+    }
+
+    @Test
+    fun `with nothing under way, or the writing begun, the saved state tells of nothing`() = runBlocking {
+        assertFalse(savedAndRestored(ParkedWait()).take())
+        val wait = ParkedWait()
+        val written = CompletableDeferred<Boolean>()
+        wait.start()
+        val how = async(start = CoroutineStart.UNDISPATCHED) { wait.run({ fix }) { written.await() } }
+        assertFalse(savedAndRestored(wait).take())
+        written.complete(true)
+        how.await()
+        assertFalse(savedAndRestored(wait).take())
+    }
+
+    @Test
+    fun `an ended wait not yet told of is kept`() {
+        val wait = ParkedWait()
+        wait.start()
+        wait.screenGone()
+        assertTrue(savedAndRestored(wait).take())
     }
 
     @Test

@@ -32,11 +32,10 @@ private class DialInk(val face: Color, val ring: Color, val tick: Color, val nee
 
 /**
  * A compass of [size]: with an [arrow], in degrees clockwise from the top, it points at the bike; with none it is the dial alone. [arrow] is read where the needle is drawn, and the rest hears only of the quarter it
- * points into, so that a turning phone draws the needle again and nothing else. With the compass off ([poor]) its words say how to set it. The needle is Ouro, with a dark edge in the light theme: gold is never
- * drawn on Marfim by itself.
+ * points into, so that a turning phone draws the needle again and nothing else. The needle is Ouro, with a dark edge in the light theme: gold is never drawn on Marfim by itself.
  */
 @Composable
-internal fun ParkedDial(arrow: () -> Float?, poor: Boolean, size: Dp) {
+internal fun ParkedDial(arrow: () -> Float?, size: Dp) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalREauDark.current
     val ink = DialInk(
@@ -54,7 +53,7 @@ internal fun ParkedDial(arrow: () -> Float?, poor: Boolean, size: Dp) {
             ParkedSide.RIGHT -> R.string.parked_compass_right
             ParkedSide.BEHIND -> R.string.parked_compass_behind
             ParkedSide.LEFT -> R.string.parked_compass_left
-            null -> if (poor) R.string.parked_compass_poor else R.string.parked_compass_none
+            null -> R.string.parked_compass_none
         },
     )
     Canvas(Modifier.size(size).testTag(if (side == null) "parked_dial" else "parked_arrow").semantics { contentDescription = said }) {

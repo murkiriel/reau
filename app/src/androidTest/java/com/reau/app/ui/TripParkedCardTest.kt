@@ -1,10 +1,14 @@
 package com.reau.app.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -65,8 +69,19 @@ class TripParkedCardTest {
     @Test
     fun withTheCompassOffItSaysHowToSetItInPlaceOfTheArrow() {
         show(ParkedCard(ParkedSays.POINT, bike, 320, 90f, poor = true), heading = null)
-        compose.onNodeWithTag("parked_compass_poor", useUnmergedTree = true).assertTextEquals(context.getString(R.string.parked_compass_poor))
+        val said = "${TripParkedLook.distance(numbers, 320)} · ${context.getString(R.string.parked_compass_poor)}"
+        compose.onNodeWithTag("parked_compass_poor", useUnmergedTree = true).assertTextEquals(said)
         compose.onNodeWithTag("parked_arrow", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun theWarningComingAndGoingDoesNotChangeTheHeightOfTheCard() {
+        var card by mutableStateOf(ParkedCard(ParkedSays.POINT, bike, 320, 90f))
+        compose.setContent { AppTheme { ParkedCardView(card, numbers, TODAY, {}, {}) } }
+        fun height() = compose.onNodeWithTag("parked_card").getUnclippedBoundsInRoot().let { it.bottom - it.top }
+        val without = height()
+        card = ParkedCard(ParkedSays.POINT, bike, 320, 90f, poor = true)
+        assertEquals(without, height())
     }
 
     @Test

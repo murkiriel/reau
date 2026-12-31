@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -139,9 +138,6 @@ private fun rememberParkedUpdate(useLocation: Boolean, extras: MainExtras, snack
         if (blocker == ParkedUpdate.NO_PERMISSION) extras.onAskLocation()
     }
 }
-
-/** A wait ended by Android taking the screen away, as at a turn of the phone, is still told of. */
-private val ParkedWaitSaver = Saver<ParkedWait, Boolean>(save = { it.interrupted }, restore = { ParkedWait(it) })
 
 private fun parkedSaid(how: ParkedUpdate): Int = when (how) {
     ParkedUpdate.SAVED -> R.string.parked_saved

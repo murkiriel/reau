@@ -168,27 +168,40 @@ class MainScreenLookTest {
         var state by mutableStateOf(MainUiState(Projection()))
         val extras = MainExtras(onOpenTrips = { opened += "trips" })
         compose.setContent { CompositionLocalProvider(LocalREauNight provides true) { MainScreen(state, {}, {}, {}, extras) } }
+        // Read with no scrolling between them, so that the places compare.
+        fun bounds(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
         compose.onNodeWithTag("open_trips").assertDoesNotExist()
+        assertEquals("with no trips the data have a pair", bounds("open_permissions").top, bounds("open_about_data").top)
         state = state.copy(tripsOn = false)
         tileSub("open_trips", "Gravação desligada")
+        val screen = bounds("show_aa_screen")
+        val trips = bounds("open_trips")
+        assertEquals("$screen / $trips", screen.top, trips.top)
+        assertTrue("$screen / $trips", trips.left > screen.left)
+        val data = bounds("open_about_data")
+        assertTrue("$data", data.top > bounds("open_permissions").top)
+        assertTrue("$trips / $data", (data.right - data.left) > (trips.right - trips.left) * 1.8f)
         tile("open_trips").performClick()
         assertEquals(listOf("trips"), opened)
-        val trips = compose.onNodeWithTag("open_trips").getUnclippedBoundsInRoot()
-        val data = compose.onNodeWithTag("open_about_data").performScrollTo().getUnclippedBoundsInRoot()
-        assertTrue("$trips / $data", (data.right - data.left) > (trips.right - trips.left) * 1.8f)
     }
 
     /** The wallpaper comes before the weather, and "Seus dados" is the last shortcut, side by side with the permissions. */
     @Test
     fun theWallpaperComesBeforeTheWeatherAndTheDataAreLast() {
         show(MainUiState(Projection()))
-        fun bounds(tag: String) = compose.onNodeWithTag(tag).performScrollTo().let { compose.onNodeWithTag(tag).getUnclippedBoundsInRoot() }
-        val screen = bounds("show_aa_screen")
-        val wallpaper = bounds("open_wallpaper")
-        assertTrue("$screen / $wallpaper", wallpaper.left > screen.left)
-        val data = bounds("open_about_data")
-        val permissions = bounds("open_permissions")
-        assertTrue("$permissions / $data", data.left > permissions.left)
+        // Read with no scrolling between them, so that the places compare.
+        fun bounds(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+        // Before: on a line above, or to the left on the same one.
+        fun before(first: String, then: String): Boolean {
+            val a = bounds(first)
+            val b = bounds(then)
+            return a.top < b.top || a.top == b.top && a.left < b.left
+        }
+        assertTrue(before("open_wallpaper", "tile_weather"))
+        for (tag in listOf("show_aa_screen", "open_wallpaper", "tile_weather", "tile_wifi", "open_settings", "aa_settings_shortcut", "open_permissions")) {
+            assertTrue(tag, before(tag, "open_about_data"))
+        }
+        assertEquals(bounds("open_permissions").top, bounds("open_about_data").top)
     }
 
     /** In the pod mode there is no wallpaper, and the data, with no pair, take the whole line. */
