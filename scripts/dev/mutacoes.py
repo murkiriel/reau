@@ -24475,6 +24475,8 @@ MUTATIONS += [
     ("amigo figura: a frase encolhe sempre", _FC, ".firstOrNull(fits) ?: PHRASE_SMALLEST", ".lastOrNull(fits) ?: PHRASE_SMALLEST", _FT),
     ("amigo figura: au sem o dourado", _FC, "        name.color = Ouro.toArgb()\n", "", _FT),
     ("amigo figura: a frase em português com outra palavra", "app/src/main/res/values-pt/strings.xml", "Rodo com o Android Auto no painel<", "Ando com o Android Auto no painel<", _FT),
+    ("amigo figura: a coroa com o selo DEV no REau Dev", _FC, "R.drawable.ic_friend_crown", "R.drawable.ic_launcher_foreground", _FT),
+    ("amigo figura: a coroa deixa de ser a do ícone", "app/src/main/res/drawable/ic_friend_crown.xml", "L54,25.5", "L54,27.5", _FT),
     ("amigo figura: a mensagem em português sem o endereço", "app/src/main/res/values-pt/strings.xml", "Baixe: %1$s", "Baixe.", _FT),
 ]
 

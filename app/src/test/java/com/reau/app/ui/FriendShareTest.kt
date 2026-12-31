@@ -158,10 +158,22 @@ class FriendShareTest {
     }
 
     @Test
-    fun `the picture is the dark one in any theme, with the app's letters and the launcher's crown`() {
+    fun `the picture is the dark one in any theme, with the app's letters and the crown`() {
         assertFalse(Regex("""LocalREauDark|MaterialTheme|isSystemInDarkTheme|uiMode|REauLight|colorResource""").containsMatchIn(card))
-        for (part in listOf("R.font.fraunces_600", "R.font.hanken_grotesk_600", "R.drawable.ic_launcher_foreground", "R.string.donate_share_picture")) assertTrue(part, card.contains(part))
+        for (part in listOf("R.font.fraunces_600", "R.font.hanken_grotesk_600", "R.drawable.ic_friend_crown", "R.string.donate_share_picture")) assertTrue(part, card.contains(part))
         assertTrue("au in gold", Regex("""name\.color = Ouro\.toArgb\(\)\s*canvas\.drawText\("au"""").containsMatchIn(card))
+    }
+
+    @Test
+    fun `the crown is the published icon's in both builds, with no DEV seal`() {
+        val paths = Regex("""<path\b[^>]*/>""")
+        fun drawing(file: File) = paths.findAll(file.readText()).map { it.value.replace(Regex("""\s+"""), " ") }.toList()
+        val crown = drawing(File(src, "main/res/drawable/ic_friend_crown.xml"))
+        assertEquals(drawing(File(src, "main/res/drawable/ic_launcher_foreground.xml")), crown)
+        assertEquals(4, crown.size)
+        val others = src.listFiles()!!.filter { it.name != "main" }.flatMap { set -> set.walkTopDown().filter { it.name == "ic_friend_crown.xml" }.toList() }
+        assertEquals("no build type puts its own in its place", emptyList<File>(), others)
+        assertFalse("not the launcher's, which src/debug changes", card.contains("ic_launcher"))
     }
 
     private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")

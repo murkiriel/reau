@@ -38,7 +38,7 @@ internal object FriendCard {
     const val SAFE_TOP = 200
     const val SAFE_BOTTOM = 280
 
-    /** The launcher's drawing is 108 units a side; this places it so that the crown's top dot is at [CROWN_SEEN_TOP]. */
+    /** The crown (ic_friend_crown, the launcher's drawing) is 108 units a side; this places it so that the crown's top dot is at [CROWN_SEEN_TOP]. */
     private const val CROWN_UNIT = 190f / 72f
     private const val CROWN_VIEW = 108f
     private const val CROWN_DOT_TOP = 21.7f
@@ -175,7 +175,7 @@ internal object FriendCard {
         val left = WIDE / 2f - CROWN_CENTRE * CROWN_UNIT
         val top = CROWN_SEEN_TOP - CROWN_DOT_TOP * CROWN_UNIT
         val side = CROWN_VIEW * CROWN_UNIT
-        checkNotNull(ContextCompat.getDrawable(context, R.drawable.ic_launcher_foreground)).mutate().apply {
+        checkNotNull(ContextCompat.getDrawable(context, R.drawable.ic_friend_crown)).mutate().apply {
             setBounds(left.roundToInt(), top.roundToInt(), (left + side).roundToInt(), (top + side).roundToInt())
             draw(canvas)
         }
