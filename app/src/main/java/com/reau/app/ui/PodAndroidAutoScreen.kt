@@ -214,8 +214,12 @@ private fun BackQuestion(back: PodScreenBack) {
         onDismissRequest = back::stay,
         title = { Text(stringResource(R.string.pod_screen_back_title)) },
         text = { Text(stringResource(R.string.pod_screen_back_text)) },
-        confirmButton = { TextButton(back::confirm, Modifier.testTag("pod_screen_back_yes")) { Text(stringResource(R.string.pod_screen_back_yes), color = goldWord()) } },
-        dismissButton = { TextButton(back::stay, Modifier.testTag("pod_screen_back_no")) { Text(stringResource(R.string.pod_screen_back_no), color = goldWord()) } },
+        confirmButton = {
+            TextButton(back::confirm, Modifier.testTag("pod_screen_back_yes")) { Text(stringResource(R.string.pod_screen_back_yes), color = goldWord()) }
+        },
+        dismissButton = {
+            TextButton(back::stay, Modifier.testTag("pod_screen_back_no")) { Text(stringResource(R.string.pod_screen_back_no), color = goldWord()) }
+        },
         modifier = Modifier.countsAsTouch().testTag("pod_screen_back_question"),
     )
 }

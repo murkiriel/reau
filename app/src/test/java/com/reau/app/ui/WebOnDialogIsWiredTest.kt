@@ -48,7 +48,8 @@ class WebOnDialogIsWiredTest {
     fun `the dialog has Ligar and Cancelar and says it with its texts`() {
         val dialog = File(main, "ui/WebOnDialog.kt").readText()
         assertTrue(dialog, "onDismissRequest = onCancel," in dialog)
-        assertTrue(dialog, "TextButton(onTurnOn, Modifier.heightIn(min = REauSpace.touch).testTag(\"web_on_confirm\")) { Text(stringResource(R.string.action_start)) }" in dialog)
+        assertTrue(dialog, "TextButton(onTurnOn, Modifier.heightIn(min = REauSpace.touch).testTag(\"web_on_confirm\"))" in dialog)
+        assertTrue(dialog, "Text(stringResource(R.string.action_start), color = goldWord())" in dialog)
         assertTrue(dialog, "TextButton(onCancel, Modifier.heightIn(min = REauSpace.touch).testTag(\"web_on_cancel\"))" in dialog)
         assertTrue(dialog, "stringResource(R.string.action_cancel)" in dialog)
         assertTrue(dialog, "R.string.web_on_dialog_title" in dialog && "R.string.web_on_dialog_text" in dialog)

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onChildAt
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -75,7 +76,7 @@ class TripPageTest {
     fun thePageHasTheHoursTheDrawingAndTheNumbers() {
         show(ui)
         compose.onNodeWithTag("trip_title").assertTextEquals("Hoje")
-        compose.onNodeWithTag("trip_hours").assertTextEquals("08:12 – 09:05")
+        compose.onNodeWithTag("trip_hours").onChildAt(0).assertTextEquals("08:12 – 09:05")
         compose.onNodeWithTag("trip_drawing").assertIsDisplayed().assertContentDescriptionEquals("Desenho do caminho: 41,7 km, 08:12 – 09:05. Início, Fim")
         compose.onNodeWithTag("trip_distance").performScrollTo().assertTextEquals("41,7 km", "Distância")
         compose.onNodeWithTag("trip_total_time").assertTextEquals("53 min", "Tempo total")
@@ -145,7 +146,7 @@ class TripPageTest {
         compose.onNodeWithTag("trip_numbers").assertDoesNotExist()
         compose.onNodeWithTag("trip_erase").assertDoesNotExist()
         ui = ui(trip, TripPath(TripShape.of(path())), current = true)
-        compose.onNodeWithTag("trip_hours").assertTextEquals("08:12 – AGORA")
+        compose.onNodeWithTag("trip_hours").onChildAt(0).assertTextEquals("08:12 – AGORA")
         compose.onNodeWithTag("trip_drawing").assertIsDisplayed()
     }
 
@@ -203,7 +204,7 @@ class TripPageTest {
         assertEquals(listOf("name Volta da serra, note Chuva na descida"), done)
         ui = ui.copy(trip = trip.copy(note = TripNote("Volta da serra", "Chuva na descida")))
         compose.onNodeWithTag("trip_naming").performScrollTo().assertTextEquals("Volta da serra", "Chuva na descida")
-        compose.onNodeWithTag("trip_hours").assertTextEquals("08:12 – 09:05")
+        compose.onNodeWithTag("trip_hours").onChildAt(0).assertTextEquals("08:12 – 09:05")
         ui = ui.copy(trip = trip.copy(note = TripNote("Volta da serra")))
         compose.onNodeWithTag("trip_naming").assertTextEquals("Volta da serra")
     }

@@ -73,7 +73,7 @@ class TripThreadOnDeviceTest {
 
     @Test
     fun thePhoneAnswersWithItsPermissionItsRoomItsClocksAndItsGps() {
-        val phone = AndroidTripPhone(context, turns.looper, { REauSettings(tripHistory = true, useLocation = true) }) {}
+        val phone = AndroidTripPhone(context, turns.looper, { REauSettings(tripHistory = true, tripHistoryAnswered = true, useLocation = true) }) {}
         val facts = phone.facts()
         assertEquals("the permission was given before this test", PlaceAccess.PRECISE, facts.place)
         assertTrue(facts.wanted && facts.useLocation)

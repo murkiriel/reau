@@ -178,7 +178,7 @@ class TripShareRulesTest {
         assertEquals("both previews one at a time", 2, Regex("""rememberDrawn\(""").findAll(screen).count())
         assertTrue("film.still(TripFilmWish(solid, view, wanted.moving, light = light), alive)" in screen)
         assertEquals("between the steps of the picture", 2, screen.substringAfter("TripFile.PICTURE -> {").substringBefore("TripFile.VIDEO ->").split("alive()\n").size - 1)
-        val page = source("TripSharePage.kt")
+        val page = source("TripSharePage.kt") + source("TripShareOut.kt")
         assertEquals("what is open is kept by the page", 2, page.substringAfter("internal fun TripSharePage(").substringBefore("AppTheme {").split("rememberSaveable {").size - 1)
         assertEquals(2, Regex("""rememberSaveable""").findAll(page.substringAfter("internal fun TripSharePage(")).count())
         val sheet = source("TripNumbersSheet.kt")

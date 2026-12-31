@@ -167,7 +167,9 @@ internal fun BoxScope.PodScreenNotices(edge: PodOrientation.BarEdge, thickness: 
             style = style.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, lineHeight = 1.3.em),
             overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = SMALLEST, maxFontSize = style.fontSize),
         )
-        notice.close?.let { close -> TextButton(close, Modifier.testTag("${notice.tag}_close")) { Text(stringResource(R.string.action_understood), color = goldWord()) } }
+        notice.close?.let { close ->
+            TextButton(close, Modifier.testTag("${notice.tag}_close")) { Text(stringResource(R.string.action_understood), color = goldWord()) }
+        }
     }
 }
 

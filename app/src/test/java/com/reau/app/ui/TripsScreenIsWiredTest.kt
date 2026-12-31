@@ -176,7 +176,8 @@ class TripsScreenIsWiredTest {
         assertTrue("val opened = tripShown(trips, open, next)\n    LaunchedEffect(opened?.id, next) {\n        if (opened != null && opened.id == next) onCame(opened.id)\n" in list)
         val one = source("ui/TripScreen.kt")
         for (read in listOf("val path = pathRead.of(trip.id)", "val log = logRead.of(trip.id)", "val parts = partsRead.of(trip.id).orEmpty()")) assertTrue(read in one)
-        assertTrue("minLines = lines ?: 1, maxLines = lines ?: Int.MAX_VALUE" in source("ui/components/KpiTile.kt"))
+        val tile = source("ui/components/KpiTile.kt")
+        assertTrue("Text(\"\", style = name, minLines = lines)" in tile && "maxLines = lines ?: Int.MAX_VALUE" in tile)
         assertTrue("private const val NAME_LINES = 2\n" in source("ui/TripReplayControls.kt"))
         assertTrue("val top = Modifier.semantics { heading() }.testTag(\"trip_page_name\")\n" in source("ui/TripNaming.kt"))
     }
@@ -257,7 +258,7 @@ class TripsScreenIsWiredTest {
         assertTrue("rememberMade(trip, meters) {" in screen && "rememberDrawn(sent, numbers, listed, locale, solid, view, light) { alive ->" in screen)
         assertTrue("and so is the still of the video", "rememberDrawn(sent, numbers, filmed.tags, locale, solid, view, light, wanted.moving) { alive ->" in screen)
         assertTrue("and the picture says that the ends are hidden", "rememberSheet(seen, numbers, TripWanted(kind, choice, video.moving, view), hidden = meters > 0)" in screen)
-        val page = source("ui/TripSharePage.kt")
+        val page = source("ui/TripSharePage.kt") + source("ui/TripShareOut.kt")
         assertTrue("it is said each time what the path may give away, cut or not", "val warning = cut?.let { (shown, whole) -> stringResource(R.string.trip_hide_goes, shown, whole) } ?: stringResource(R.string.trip_share_warning)\n" in page && "Text(warning, Modifier.testTag(\"trip_share_warning\")" in page)
         assertTrue("with no picture there is nothing to send", "TripFile.PICTURE -> picture != null\n        TripFile.VIDEO -> file != null\n        TripFile.GPX -> true\n" in page)
         assertTrue("nor with nothing left, a file being written, or a stop still looked for", "val ready: Boolean get() = !nothing && !busy && !checking && when (kind) {" in page)

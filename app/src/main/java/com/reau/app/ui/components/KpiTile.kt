@@ -15,7 +15,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -44,14 +46,24 @@ internal fun KpiTile(
         horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         KpiIcon(icon, filled)
-        Column {
-            val large = MaterialTheme.typography.titleLarge
-            Text(kpiText(value), style = if (small) large.copy(fontSize = SMALL, lineHeight = SMALL_LINE) else large, color = ink)
-            // With [lines], the tile is as high whatever the label says.
-            Text(
-                label, style = MaterialTheme.typography.bodySmall, color = if (filled) colors.onPrimary else colors.onSurfaceVariant,
-                minLines = lines ?: 1, maxLines = lines ?: Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
-            )
+        val large = MaterialTheme.typography.titleLarge
+        val figures = if (small) large.copy(fontSize = SMALL, lineHeight = SMALL_LINE) else large
+        val name = MaterialTheme.typography.bodySmall
+        Box(contentAlignment = Alignment.CenterStart) {
+            // With [lines], the tile is as high whatever the label says: the room of all of them is held, with the words in the middle of it.
+            if (lines != null) {
+                Column(Modifier.alpha(0f).clearAndSetSemantics {}) {
+                    Text("", style = figures)
+                    Text("", style = name, minLines = lines)
+                }
+            }
+            Column {
+                Text(kpiText(value), style = figures, color = ink)
+                Text(
+                    label, style = name, color = if (filled) colors.onPrimary else colors.onSurfaceVariant,
+                    maxLines = lines ?: Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
