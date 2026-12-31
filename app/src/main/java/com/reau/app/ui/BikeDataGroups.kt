@@ -215,18 +215,30 @@ private fun SettingsReadGroup(all: Map<String, DashReading>) {
     ), tag = "group_bike_settings")
 }
 
-/** What the bike says by group 0C when something changes: the ABS, on or off (the low-fuel reminder is the pump beside the range). */
+/**
+ * What the bike says by group 0C: the engine, the ride mode and the ABS, on or off (the low-fuel reminder is the pump beside the range). An engine
+ * state that is not of the connection on now says when it was read: an "On" of yesterday must not pass for the engine now.
+ */
 @Composable
 private fun StateGroup(all: Map<String, DashReading>) {
+    val engineLive by DashReadings.engineLive.collectAsStateWithLifecycle()
+    val engine = DashReport.engine(all[DashReport.ENGINE_KEY], engineLive)
     val abs = DashReport.abs(all["0C14"]?.hex)
     val said = stringResource(R.string.bike_not_said)
+    val on = stringResource(R.string.bike_fuel_on)
+    val off = stringResource(R.string.bike_fuel_off)
+    val engineText = engine?.let {
+        val state = stringResource(if (it.running) R.string.bike_engine_on else R.string.bike_engine_off) // its own: the engine's gender
+        it.saidAtMs?.let { at -> stringResource(R.string.bike_state_read_at, state, dayAndTime(at, displayLocale(), seconds = true)) } ?: state
+    }
+    val modeText = when (abs?.mode) {
+        "Preferred" -> stringResource(R.string.bike_mode_performance)
+        "Eco" -> stringResource(R.string.bike_mode_eco)
+        else -> said
+    }
     SettingsGroup(null, stringResource(R.string.bike_group_state), listOf(
-        {
-            ValueRow(
-                stringResource(R.string.bike_abs),
-                abs?.let { stringResource(if (it.on) R.string.bike_fuel_on else R.string.bike_fuel_off) } ?: said,
-                "bike_abs", mono = false,
-            )
-        },
+        { ValueRow(stringResource(R.string.bike_engine), engineText ?: said, "bike_engine", mono = false) },
+        { ValueRow(stringResource(R.string.bike_mode), modeText, "bike_mode", mono = false) },
+        { ValueRow(stringResource(R.string.bike_abs), abs?.let { if (it.on) on else off } ?: said, "bike_abs", mono = false) },
     ), tag = "group_bike_state")
 }

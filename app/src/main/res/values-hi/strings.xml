@@ -901,6 +901,13 @@
     <string name="bike_range_info">बाइक अपने ईंधन में अभी कितनी दूर और जा सकती है, जैसा डैश गिनता है: REau सिर्फ़ वही संख्या दिखाता है जो डैश भेजता है (लगभग हर 5 सेकंड में), डैश मील में हो तो बदलकर, और डैश में कभी कुछ नहीं बदलता। बाइक चलाने पर यह घटती है और ईंधन भरने पर बढ़ती है; बाइक बंद हो या डैश पहुँच से बाहर हो, तो आखिरी मान दिखता है और नीचे की लाइन बताती है कि वह कब का है। संख्या से पहले का ईंधन पंप डैश की कम ईंधन की चेतावनी है: चालू होने पर वह पीला होकर टिमटिमाता है।</string>
     <string name="bike_range_at">पढ़ने का समय</string>
     <string name="bike_group_state">बाइक की स्थिति</string>
+    <string name="bike_engine">Engine</string>
+    <string name="bike_engine_on">On</string>
+    <string name="bike_engine_off">Off</string>
+    <string name="bike_mode">Mode</string>
+    <string name="bike_mode_performance">Performance</string>
+    <string name="bike_mode_eco">Eco</string>
+    <string name="bike_state_read_at">%1$s\nread at %2$s</string>
     <string name="bike_abs">ABS</string>
     <string name="bike_fuel">कम ईंधन की चेतावनी</string>
     <string name="bike_fuel_on">चालू</string>

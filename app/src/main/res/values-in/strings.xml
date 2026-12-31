@@ -910,6 +910,13 @@
     <string name="bike_range_info">Seberapa jauh motor masih bisa melaju dengan bahan bakarnya, seperti yang dihitung dasbor: REau hanya menampilkan angka yang dikirim dasbor (sekitar setiap 5 detik), dikonversi jika dasbor memakai mil, dan tidak pernah mengubah apa pun padanya. Angka turun saat berkendara dan naik saat mengisi bahan bakar; dengan motor mati atau dasbor di luar jangkauan, yang tampil adalah nilai terakhir dan baris di bawahnya menyebut kapan. Pompa bensin sebelum angka adalah peringatan bahan bakar menipis dari dasbor: berkedip kuning selama aktif.</string>
     <string name="bike_range_at">Dibaca pukul</string>
     <string name="bike_group_state">Status motor</string>
+    <string name="bike_engine">Engine</string>
+    <string name="bike_engine_on">On</string>
+    <string name="bike_engine_off">Off</string>
+    <string name="bike_mode">Mode</string>
+    <string name="bike_mode_performance">Performance</string>
+    <string name="bike_mode_eco">Eco</string>
+    <string name="bike_state_read_at">%1$s\nread at %2$s</string>
     <string name="bike_abs">ABS</string>
     <string name="bike_fuel">Peringatan bahan bakar menipis</string>
     <string name="bike_fuel_on">Aktif</string>

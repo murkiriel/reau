@@ -67,6 +67,29 @@ class DashSessionTelemetryTest {
         }
 
     @Test
+    fun `the engine is handed over as a state, unknown again at each new connection`() {
+        val told = mutableListOf<Boolean?>()
+        val sink = object : DashReadingSink {
+            override fun onValue(type: Int, sub: Int, value: ByteArray) = Unit
+            override fun onEngine(running: Boolean?) { told += running }
+            override fun flush() = Unit
+        }
+        val s = DashSession(scope, readings = sink).also { session = it }
+        val sockLocal = DashSocket().also { sock = it }
+        fun said(value: Int) = s.dispatchIncoming(rawPacket(0x0C, 0x26, byteArrayOf(value.toByte())), sockLocal)
+
+        said(0xE8)
+        said(0x40) // one low reading does not stop it
+        said(0x40)
+        assertEquals(listOf<Boolean?>(true, true, false), told)
+
+        told.clear()
+        s.beginAuthState(null)
+        said(0xA0) // neither way: the new connection does not know yet
+        assertEquals(listOf<Boolean?>(null, null), told)
+    }
+
+    @Test
     fun `a 0C telemetry TLV is emitted with no decoded payload`() = runBlocking {
         val s = DashSession(scope).also { session = it }
         val events = mutableListOf<TelemetryEvent>()

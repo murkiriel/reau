@@ -976,6 +976,13 @@
     <string name="bike_range_info">How far the bike can still go on its fuel, as the dash counts it: REau only shows the number the dash sends (about every 5 seconds), converted if the dash is in miles, and never changes anything on it. It falls as you ride and rises when you refuel; with the bike off or the dash out of reach, it shows the last value and the line below tells when. The fuel pump before the number is the dash’s low-fuel warning: it blinks yellow while on.</string>
     <string name="bike_range_at">Read at</string>
     <string name="bike_group_state">Bike status</string>
+    <string name="bike_engine">Engine</string>
+    <string name="bike_engine_on">On</string>
+    <string name="bike_engine_off">Off</string>
+    <string name="bike_mode">Mode</string>
+    <string name="bike_mode_performance">Performance</string>
+    <string name="bike_mode_eco">Eco</string>
+    <string name="bike_state_read_at">%1$s\nread at %2$s</string>
     <string name="bike_abs">ABS</string>
     <string name="bike_fuel">Low fuel warning</string>
     <string name="bike_fuel_on">On</string>

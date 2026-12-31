@@ -1,8 +1,8 @@
 package com.reau.app.dash
 
 /**
- * The engine, told from the dash's telemetry field `0C26` (one byte, sent about every 5 s), for the ride log only: it changes nothing
- * REau does. The meaning is deduced from the logs (strong for "engine running"); the physical quantity itself is not known. Pure, so the
+ * The engine, told from the dash's telemetry field `0C26` (one byte, sent about every 5 s), for the ride log and the screen "Dados da moto": it
+ * changes nothing REau does. The meaning is deduced from the logs (strong for "engine running"); the physical quantity itself is not known. Pure, so the
  * JVM tests cover it; one instance per connection ([reset] at the start of each).
  *
  * The state starts unknown and the first reading of a connection sets it ([RUNNING_FROM] or more is running, below [STOPPED_BELOW]
@@ -20,6 +20,9 @@ internal class EngineWatch {
     private val lows = IntArray(STOP_READINGS)
     private var lowCount = 0
     private var highCount = 0
+
+    /** Running (true) or stopped (false) as of the last reading; null while this connection does not know. */
+    val running: Boolean? get() = if (state == State.UNKNOWN) null else state == State.RUNNING
 
     /** A new connection: the state is unknown again and the first reading is the first of the connection. */
     fun reset() {

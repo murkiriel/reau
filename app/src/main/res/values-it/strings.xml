@@ -920,6 +920,13 @@
     <string name="bike_range_info">Quanta strada può ancora fare la moto con il suo carburante, come la conta il cruscotto: REau mostra solo il numero che il cruscotto invia (circa ogni 5 secondi), convertito se il cruscotto è in miglia, e non cambia mai nulla su di esso. Scende mentre guidi e sale quando fai rifornimento; con la moto spenta o il cruscotto fuori portata, mostra l\'ultimo valore e la riga sotto dice quando. La pompa di carburante prima del numero è la spia di riserva del cruscotto: lampeggia in giallo quando è accesa.</string>
     <string name="bike_range_at">Letto alle</string>
     <string name="bike_group_state">Stato della moto</string>
+    <string name="bike_engine">Engine</string>
+    <string name="bike_engine_on">On</string>
+    <string name="bike_engine_off">Off</string>
+    <string name="bike_mode">Mode</string>
+    <string name="bike_mode_performance">Performance</string>
+    <string name="bike_mode_eco">Eco</string>
+    <string name="bike_state_read_at">%1$s\nread at %2$s</string>
     <string name="bike_abs">ABS</string>
     <string name="bike_fuel">Spia della riserva</string>
     <string name="bike_fuel_on">Accesa</string>
