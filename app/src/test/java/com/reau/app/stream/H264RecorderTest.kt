@@ -131,6 +131,32 @@ class H264RecorderTest {
         assertEquals("the fifth part waits for the next keyframe: nothing of it is on disk yet", 5, r.part)
     }
 
+    /**
+     * The encoder says SPS and PPS once, at its start; the recording of a long ride rolls long after. Each part must still open by itself, so the whole way is driven here: the encoder's
+     * buffers go into [RtpOutput] and the recorder listens at its tap, as in the video loop.
+     */
+    @Test
+    fun `each part of a long recording opens by itself, though the encoder said SPS and PPS only once`() {
+        val r = H264Recorder(File(tmp.root, "video"), 3, "reau_20261002_150000", rolling = true) { log += it }
+        val encoder = Any()
+        val output = RtpOutput(tap = { nal, key, ptsMs -> r.write(nal, key, ptsMs) }) {}.also { it.switchTo(encoder) }
+        val idr = bytes(0, 0, 0, 1, 0x65, 0x33)
+        var at = 0L
+        fun encoded(buffer: ByteArray, isKey: Boolean = false) = output.onEncoded(encoder, buffer, isKey, at.also { at += 1 })
+        encoded(bytes(0, 0, 0, 1, 0x67, 0x42, 0, 0x29, 0, 0, 0, 1, 0x68, 0x22))
+        repeat(3) {
+            encoded(idr, isKey = true)
+            repeat(3) { n -> encoded(bytes(0, 0, 0, 1, 0x41, n + 1)) }
+        }
+        r.close()
+
+        val parts = File(tmp.root, "video").listFiles { f -> f.extension == "h264" }!!.sortedBy { it.name }
+        assertEquals(3, parts.size)
+        // Start code, SPS, start code, PPS, start code, IDR: all a decoder needs, at the first byte of the file.
+        val opening = startCode + bytes(0x67, 0x42, 0, 0x29) + startCode + bytes(0x68, 0x22) + startCode + bytes(0x65, 0x33)
+        for (part in parts) assertArrayEquals(part.name, opening, part.readBytes().take(opening.size).toByteArray())
+    }
+
     @Test
     fun `a recording opens with a keyframe, whatever comes first`() {
         val r = recorder(maxFrames = 10)

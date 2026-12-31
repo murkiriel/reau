@@ -24446,5 +24446,13 @@ MUTATIONS += [
     ("página revisão: a emenda do que já havia se perde", _PG_M + "TripEditor.kt", "else store.seams.read(first).takeIf { there }", "else null", _PG_E),
 ]
 
+# 31/12/2026 (0.6.0): a part of a long recording of the dash's video opens by itself; the encoder says SPS and PPS only once.
+MUTATIONS += [
+    ("gravação longa: só o primeiro quadro-chave leva SPS e PPS", MAIN + "dash/video/NalProcessor.kt",
+     "val nal = s + START_CODE_4 + p + START_CODE_4 + idr", "val nal = if (idrCount > 0) idr else s + START_CODE_4 + p + START_CODE_4 + idr", ["H264RecorderTest"]),
+    ("gravação longa: a parte nova não espera o quadro-chave", MAIN + "stream/H264Recorder.kt",
+     "(video == null && !isKey)", "(video == null && !isKey && part == 1)", ["H264RecorderTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
