@@ -24162,6 +24162,7 @@ MUTATIONS += [
     ('trajetos números: a lista da imagem é a do vídeo', MAIN + "trips/TripChoices.kt", 'set(value) = list(PICTURE_NUMBERS, value)', 'set(value) = list(VIDEO_NUMBERS, value)', ["TripShareRulesTest"]),
     ('trajetos números: voltar ao padrão não apaga a escolha', MAIN + "trips/TripChoices.kt", 'if (tags.isEmpty()) file.vanish() else', 'if (tags.isEmpty()) Unit else', ["TripShareRulesTest"]),
     ('trajetos cores: a escolha não fica guardada', MAIN + "trips/TripChoices.kt", 'set(value) = keep(LIGHT, value)', 'set(value) = Unit', ["TripShareRulesTest"]),
+    ('trajetos tela: o título da escolha 2D/3D mostra os marcadores de um texto com campos', MAIN + "ui/TripSharePage.kt", 'stringResource(R.string.trip_drawing_kind)', 'stringResource(R.string.trip_drawing)', ["FilledTextsTest"]),
     ('trajetos cores: claro sai escuro', MAIN + "ui/TripPaper.kt", 'if (light) LIGHT else DARK', 'DARK', ["TripShareRulesTest"]),
     ('trajetos cores: o dia some no claro', MAIN + "ui/TripPaper.kt", 'day = 0xFF6E5512.toInt()', 'day = 0xFFC5A059.toInt()', ["TripShareRulesTest"]),
     ('trajetos cores: o caminho claro sem contorno', MAIN + 'ui/TripPaper.kt', 'TripWay(casing = 0xFF211D16.toInt()', 'TripWay(casing = 0', ['TripShareRulesTest']),

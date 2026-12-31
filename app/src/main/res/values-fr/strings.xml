@@ -1150,6 +1150,7 @@
     <string name="trip_video_smaller">Ce téléphone n\'a pas pu la créer dans cette taille : la vidéo est en %1$s</string>
     <string name="trip_gpx">Fichier GPX</string>
     <string name="trip_gpx_sub">Le parcours avec l\'heure de chaque point, qui révèle aussi la vitesse. Pour les cartes et d\'autres applis</string>
+    <string name="trip_drawing_kind">Drawing</string>
     <string name="trip_colors">Colors</string>
     <string name="trip_picture_numbers">Numbers in the picture</string>
     <string name="trip_video_numbers">Numbers in the video</string>

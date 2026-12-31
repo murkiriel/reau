@@ -253,7 +253,7 @@ private fun DrawingChoice(look: TripShareLook, onSolid: (Boolean) -> Unit) {
     val three = look.solid && rises
     val flatSaid = stringResource(R.string.trip_view_flat_said)
     val solidSaid = stringResource(R.string.trip_view_solid_said)
-    Choice(stringResource(R.string.trip_drawing), stringResource(R.string.trip_view_no_height).takeIf { look.rises == false }) {
+    Choice(stringResource(R.string.trip_drawing_kind), stringResource(R.string.trip_view_no_height).takeIf { look.rises == false }) {
         Segment(stringResource(R.string.trip_view_flat), !three, "trip_share_flat", Modifier.semantics { contentDescription = flatSaid }) { onSolid(false) }
         val named = Modifier.semantics { contentDescription = solidSaid }
         Segment(stringResource(R.string.trip_view_solid), three, "trip_share_solid", named, rises) { onSolid(true) }

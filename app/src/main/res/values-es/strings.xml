@@ -1168,6 +1168,7 @@
     <string name="trip_video_smaller">Este teléfono no pudo hacerlo en ese tamaño: el vídeo salió en %1$s</string>
     <string name="trip_gpx">Archivo GPX</string>
     <string name="trip_gpx_sub">El recorrido con la hora de cada punto, que también revela la velocidad. Para mapas y otras apps</string>
+    <string name="trip_drawing_kind">Drawing</string>
     <string name="trip_colors">Colors</string>
     <string name="trip_picture_numbers">Numbers in the picture</string>
     <string name="trip_video_numbers">Numbers in the video</string>

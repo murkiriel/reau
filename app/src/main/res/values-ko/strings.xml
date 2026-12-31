@@ -1132,6 +1132,7 @@
     <string name="trip_video_smaller">이 휴대전화에서는 그 크기로 만들지 못해 동영상이 %1$s로 나왔습니다</string>
     <string name="trip_gpx">GPX 파일</string>
     <string name="trip_gpx_sub">각 지점의 시간이 담긴 경로로, 속도도 알 수 있습니다. 지도와 다른 앱에서 쓸 수 있습니다</string>
+    <string name="trip_drawing_kind">Drawing</string>
     <string name="trip_colors">Colors</string>
     <string name="trip_picture_numbers">Numbers in the picture</string>
     <string name="trip_video_numbers">Numbers in the video</string>

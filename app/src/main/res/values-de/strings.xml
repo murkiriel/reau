@@ -1141,6 +1141,7 @@
     <string name="trip_video_smaller">In dieser Größe hat es dieses Handy nicht geschafft: Das Video ist %1$s groß</string>
     <string name="trip_gpx">GPX-Datei</string>
     <string name="trip_gpx_sub">Die Strecke mit der Uhrzeit jedes Punkts, die auch das Tempo verrät. Für Karten und andere Apps</string>
+    <string name="trip_drawing_kind">Drawing</string>
     <string name="trip_colors">Colors</string>
     <string name="trip_picture_numbers">Numbers in the picture</string>
     <string name="trip_video_numbers">Numbers in the video</string>

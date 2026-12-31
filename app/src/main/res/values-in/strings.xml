@@ -1132,6 +1132,7 @@
     <string name="trip_video_smaller">Ponsel ini tidak bisa membuatnya sebesar itu: videonya %1$s</string>
     <string name="trip_gpx">File GPX</string>
     <string name="trip_gpx_sub">Jalur dengan waktu setiap titik, yang juga mengungkap kecepatan. Untuk peta dan aplikasi lain</string>
+    <string name="trip_drawing_kind">Drawing</string>
     <string name="trip_colors">Colors</string>
     <string name="trip_picture_numbers">Numbers in the picture</string>
     <string name="trip_video_numbers">Numbers in the video</string>

@@ -1126,6 +1126,7 @@
     <string name="trip_video_smaller">यह फ़ोन उतने बड़े आकार में नहीं बना पाया: वीडियो %1$s में है</string>
     <string name="trip_gpx">GPX फ़ाइल</string>
     <string name="trip_gpx_sub">हर बिंदु के समय के साथ रास्ता, जिससे गति भी पता चलती है। नक्शों और दूसरे ऐप के लिए</string>
+    <string name="trip_drawing_kind">Drawing</string>
     <string name="trip_colors">Colors</string>
     <string name="trip_picture_numbers">Numbers in the picture</string>
     <string name="trip_video_numbers">Numbers in the video</string>
