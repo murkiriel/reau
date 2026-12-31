@@ -112,6 +112,18 @@ class DashSessionKeyUnansweredTest {
     }
 
     @Test
+    fun `a slow dash that refuses after the copy went is not sent the refused key again`() {
+        fake.ignoreSessionKeys = true
+        connect()
+        await("the copy") { keys().size == 2 }
+        val refused = keys()[0]
+        fake.rejectNow()
+        await("a new key") { keys().size == 3 }
+        Thread.sleep(WAIT_MS + 700)
+        assertEquals("the refused one went twice and no more", 2, keys().count { it.contentEquals(refused) })
+    }
+
+    @Test
     fun `a second confirmation, with the video on, starts nothing again`() {
         fake.swallowSessionKeys = 1
         connect()

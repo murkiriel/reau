@@ -2188,9 +2188,10 @@ class DashSession(
                     AuthEvent.Rejected -> {
                         authRetries++
                         keySentAtMs = KEY_NOT_SENT
+                        // Before the log lines: a copy that falls due at this very moment must find no packet to send.
+                        auth?.reset()
                         Log.w(TAG, "Auth rejected — retry #$authRetries")
                         com.reau.app.data.RideDiagnostics.log("auth", "REJECTED — retry #$authRetries")
-                        auth?.reset()
                         if (authRetries <= 5) sock.send(DashCommands.authRequest())
                     }
                     else -> {}
