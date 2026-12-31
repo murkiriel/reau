@@ -15,14 +15,16 @@ import org.junit.Test
 class PictureCloserTest {
     private var wall = 1_000_000L
     private var clock = 50_000L
+    private var boot = 900_000L
     private val lines = mutableListOf<String>()
     private val prefs = KeystoreBackedPrefsTest.FakePrefs()
 
-    private fun closer() = PictureCloser(wallMs = { wall }, clockMs = { clock }, log = { lines += it }).also { it.attach(prefs) }
+    private fun closer() = PictureCloser(wallMs = { wall }, clockMs = { clock }, bootMs = { boot }, log = { lines += it }).also { it.attach(prefs) }
 
     private fun pass(ms: Long) {
         wall += ms
         clock += ms
+        boot += ms
     }
 
     /** A packet goes out, and the dash says nothing for 10 s with its Wi-Fi joined. */
@@ -32,8 +34,14 @@ class PictureCloserTest {
         silentOnJoinedWifi(10_000)
     }
 
-    private fun PictureCloser.refused(times: Int, sighting: DashStuck.Sighting = DashStuck.Sighting.GOOD) = repeat(times) {
-        pass(10_000)
+    private fun PictureCloser.refused(times: Int, sighting: DashStuck.Sighting = DashStuck.Sighting.GOOD, everyMs: Long = 60_000) = repeat(times) {
+        pass(everyMs)
+        failedTry(sighting)
+    }
+
+    /** A try at each of [seconds] after the silence, which was at [start] on the wall clock. */
+    private fun PictureCloser.triesAt(start: Long, sighting: DashStuck.Sighting, vararg seconds: Int) = seconds.forEach {
+        pass(start + it * 1_000L - wall)
         failedTry(sighting)
     }
 
@@ -68,7 +76,7 @@ class PictureCloserTest {
     }
 
     @Test
-    fun `the third try refused with the dash in sight switches it off for good, and the log says why`() {
+    fun `three tries refused with the dash in sight over two minutes switch it off for good, and the log says why`() {
         val closer = closer()
         closer.goQuiet()
         closer.refused(2)
@@ -77,17 +85,162 @@ class PictureCloserTest {
         assertTrue(closer.switchedOff)
         assertFalse(inUse(closer))
         val last = lines.last()
-        assertTrue(last, last.startsWith("picture closer: switched off for good: ") && "3 tries refused with the dash in sight" in last)
+        assertTrue(last, last.startsWith("picture closer: switched off for good: ") && "3 tries refused with the dash in sight over 120 s" in last)
     }
 
     @Test
-    fun `the ride of the hang - a silence, a wait, tries, the projection switched off and on, more tries`() {
+    fun `three tries in less than two minutes are not enough, nor two over more`() {
+        val quick = closer()
+        quick.goQuiet()
+        quick.refused(1)
+        quick.refused(1, everyMs = 1)
+        quick.refused(1, everyMs = PictureCloser.REFUSED_OVER_MS - 2)
+        assertFalse(quick.switchedOff)
+        quick.refused(1, everyMs = 1)
+        assertTrue(quick.switchedOff)
+
+        prefs.map.clear()
+        val two = closer()
+        two.goQuiet()
+        two.refused(2, everyMs = 200_000)
+        assertFalse(two.switchedOff)
+    }
+
+    @Test
+    fun `30-12, the hang - refused from 76 s on, the projection switched off and on at 158 s, off for good at 198 s`() {
         val first = closer()
         first.goQuiet()
-        pass(80_000)
-        first.refused(2)
-        assertFalse(first.switchedOff)
-        // The projection off and on, or a new process: the suspicion and the count are on disk.
+        val start = wall
+        first.triesAt(start, DashStuck.Sighting.GOOD, 76, 86, 96, 106, 116, 130, 152)
+        val again = closer()
+        again.triesAt(start, DashStuck.Sighting.GOOD, 166)
+        again.triesAt(start, DashStuck.Sighting.UNKNOWN, 174)
+        again.triesAt(start, DashStuck.Sighting.GOOD, 184)
+        assertFalse(again.switchedOff)
+        again.triesAt(start, DashStuck.Sighting.GOOD, 198)
+        assertTrue(again.switchedOff)
+    }
+
+    @Test
+    fun `29-11, nine minutes away, back, refused for 96 s and then joined`() {
+        val closer = closer()
+        closer.goQuiet()
+        val start = wall
+        closer.triesAt(start, DashStuck.Sighting.GONE, 14, 32, 46, 60, 70, 88, 102, 116, 130, 140, 159, 173, 218, 263, 273, 353, 398, 443, 488, 498)
+        closer.triesAt(start, DashStuck.Sighting.GOOD, 543, 555, 565, 581, 596, 611, 639)
+        closer.joined()
+        assertFalse(closer.switchedOff)
+    }
+
+    @Test
+    fun `28-12, three requests refused at once and the dash joined at 43 s`() {
+        val closer = closer()
+        closer.goQuiet()
+        val start = wall
+        closer.triesAt(start, DashStuck.Sighting.GOOD, 10, 14, 18)
+        pass(start + 43_000 - wall)
+        closer.joined()
+        closer.triesAt(start, DashStuck.Sighting.GOOD, 140, 150)
+        assertFalse(closer.switchedOff)
+    }
+
+    @Test
+    fun `filling up - the bike off for minutes, then three tries refused in 40 s`() {
+        val closer = closer()
+        closer.goQuiet()
+        val start = wall
+        closer.triesAt(start, DashStuck.Sighting.GOOD, 8)
+        closer.triesAt(start, DashStuck.Sighting.GONE, 20, 35, 50, 90, 150, 240, 300)
+        closer.triesAt(start, DashStuck.Sighting.GOOD, 310, 325, 350)
+        assertFalse(closer.switchedOff)
+    }
+
+    @Test
+    fun `04-12, the list loses the dash for short spells - the count does not reach two minutes, the verdict by the joins confirms`() {
+        val closer = closer()
+        closer.goQuiet()
+        val start = wall
+        val good = DashStuck.Sighting.GOOD
+        val gone = DashStuck.Sighting.GONE
+        closer.triesAt(start, good, 45)
+        closer.triesAt(start, gone, 54, 73, 83)
+        closer.triesAt(start, good, 89, 99, 116, 130)
+        closer.triesAt(start, gone, 144, 158)
+        closer.triesAt(start, good, 166, 182, 192, 227, 251, 266, 273)
+        assertFalse(closer.switchedOff)
+        closer.judgedHung()
+        assertTrue(closer.switchedOff)
+    }
+
+    @Test
+    fun `a dash gone for 20 s starts the count and its clock over, and keeps the suspicion`() {
+        val closer = closer()
+        closer.goQuiet()
+        closer.refused(2)
+        closer.refused(1, DashStuck.Sighting.GONE, everyMs = DashStuck.GONE_AFTER_MS)
+        closer.refused(1)
+        closer.refused(1)
+        assertFalse("the count and its clock are new", closer.switchedOff)
+        closer.refused(1)
+        assertTrue(closer.switchedOff)
+    }
+
+    @Test
+    fun `a scan that misses the dash for less than that, or says nothing, keeps the count`() {
+        val closer = closer()
+        closer.goQuiet()
+        closer.refused(2)
+        closer.refused(1, DashStuck.Sighting.GONE, everyMs = DashStuck.GONE_AFTER_MS - 1)
+        closer.failedTry(DashStuck.Sighting.UNKNOWN)
+        closer.refused(1)
+        assertTrue(closer.switchedOff)
+    }
+
+    @Test
+    fun `the dash's network got starts the count over`() {
+        val closer = closer()
+        closer.goQuiet()
+        closer.refused(2)
+        closer.joined()
+        closer.refused(2)
+        assertFalse(closer.switchedOff)
+        closer.refused(1)
+        assertTrue(closer.switchedOff)
+    }
+
+    @Test
+    fun `a phone that started again or a clock that was set starts the count over`() {
+        fun after(change: () -> Unit): PictureCloser {
+            prefs.map.clear()
+            val before = closer()
+            before.goQuiet()
+            before.refused(2)
+            change()
+            return closer().also { it.refused(1) }
+        }
+        assertTrue("nothing changed", after { }.switchedOff)
+        assertFalse("the phone started again", after { boot = 30_000 }.switchedOff)
+        assertFalse("started again, its clock past the old one", after { boot += 500_000 }.switchedOff)
+        assertFalse("the clock set ahead", after { wall += 60_000 }.switchedOff)
+        assertFalse("the clock set back", after { wall -= 60_000 }.switchedOff)
+        assertTrue("a small correction of the clock", after { wall += PictureWatch.CLOCKS_APART_MS }.switchedOff)
+    }
+
+    @Test
+    fun `a try the rider's side ended counts only as the dash gone`() {
+        val good = DashStuck.Sighting.GOOD
+        val gone = DashStuck.Sighting.GONE
+        val unknown = DashStuck.Sighting.UNKNOWN
+        assertEquals(listOf(good, gone, unknown), listOf(good, gone, unknown).map { sightingForCloser(it, riderSide = false) })
+        assertEquals(listOf(null, gone, null), listOf(good, gone, unknown).map { sightingForCloser(it, riderSide = true) })
+    }
+
+    @Test
+    fun `the projection switched off and on, or a new process - the suspicion and the count are on disk`() {
+        closer().apply {
+            goQuiet()
+            refused(2)
+        }
         val again = closer()
         again.refused(1)
         assertTrue(again.switchedOff)
@@ -157,30 +310,6 @@ class PictureCloserTest {
     }
 
     @Test
-    fun `the bike switched off drops it - gone from the scan as long as that takes`() {
-        val closer = closer()
-        closer.goQuiet()
-        closer.refused(1, DashStuck.Sighting.GONE)
-        pass(10_000)
-        closer.failedTry(DashStuck.Sighting.GONE)
-        closer.refused(3)
-        assertFalse(closer.switchedOff)
-    }
-
-    @Test
-    fun `a scan that misses the dash for less than that, or says nothing, keeps the count`() {
-        val closer = closer()
-        closer.goQuiet()
-        closer.refused(2)
-        pass(DashStuck.GONE_AFTER_MS - 1)
-        closer.failedTry(DashStuck.Sighting.GONE)
-        closer.failedTry(DashStuck.Sighting.UNKNOWN)
-        assertFalse(closer.switchedOff)
-        closer.refused(1)
-        assertTrue(closer.switchedOff)
-    }
-
-    @Test
     fun `a try with the dash not seen at a good signal is not one of the three`() {
         val closer = closer()
         closer.goQuiet()
@@ -194,16 +323,14 @@ class PictureCloserTest {
         val inTime = closer()
         inTime.goQuiet()
         inTime.refused(2)
-        pass(PictureCloser.SUSPICION_MS - 30_000)
-        inTime.refused(1)
+        inTime.refused(1, everyMs = PictureCloser.SUSPICION_MS - 120_000)
         assertTrue(inTime.switchedOff)
 
         prefs.map.clear()
         val late = closer()
         late.goQuiet()
         late.refused(2)
-        pass(PictureCloser.SUSPICION_MS)
-        late.refused(1)
+        late.refused(1, everyMs = PictureCloser.SUSPICION_MS - 120_000 + 1)
         late.judgedHung()
         assertFalse(late.switchedOff)
     }
@@ -232,15 +359,23 @@ class PictureCloserTest {
         assertTrue("silentDash.heard()\n        closer.heard()\n" in source("dash/DashSession.kt"))
         val wifi = source("dash/DashWifiManager.kt")
         val tries = wifi.substringAfter("private fun noteFailedTry(").substringBefore("\n    }\n")
-        assertTrue(tries, tries.indexOf("DashStuck.refusalCounts(") in 0 until tries.indexOf("PictureCloser.shared.failedTry(look.sighting)"))
-        assertTrue(tries, "if (!neverBeganToJoin()) PictureCloser.shared.failedTry(look.sighting)" in tries)
+        val told = "sightingForCloser(look.sighting, riderSide = neverBeganToJoin())?.let(PictureCloser.shared::failedTry)"
+        assertTrue(tries, tries.indexOf("DashStuck.refusalCounts(") in 0 until tries.indexOf(told))
         val first = wifi.substringAfter("private fun stuckAtFirstTry(").substringBefore("\n    }\n")
         assertTrue(first, "PictureCloser.shared.failedTry(sighting)" in first)
-        assertEquals(first, 2, Regex("""PictureCloser\.shared\.judgedHung\(\)""").findAll(first).count())
         val verdict = wifi.substringAfter("private fun judgeStuck(").substringBefore("\n    }\n")
-        assertTrue(verdict, "PictureCloser.shared.judgedHung()" in verdict)
+        assertTrue(verdict, "if (!verdict.remembered) PictureCloser.shared.judgedHung()" in verdict)
+        assertEquals("a verdict of now is the one thing that confirms by itself", 1, Regex("""PictureCloser\.shared\.judgedHung\(\)""").findAll(wifi).count())
+        assertTrue("if (!byTheWindow) noteFailedTry() else noteDashGone()" in wifi)
+        assertTrue("if (awaitsRider()) noteDashGone()\n" in wifi)
+        val gone = wifi.substringAfter("private fun noteDashGone()").substringBefore("\n    }\n")
+        assertTrue(gone, "riderSide = true)?.let(PictureCloser.shared::failedTry)" in gone)
+        val up = wifi.substringAfter("private fun tellTheDashIsUp(").substringBefore("\n    }\n")
+        assertTrue(up, "PictureCloser.shared.joined()" in up)
         val away = wifi.substringAfter("private fun forgetRefusals()").substringBefore("\n    }\n")
         assertTrue(away, "PictureCloser.shared.failedTry(DashStuck.Sighting.GONE)" in away)
         assertTrue("PictureCloser.shared.attach(getSharedPreferences(com.reau.app.dash.PictureCloser.FILE, MODE_PRIVATE))" in source("REauApp.kt"))
+        // Switched off for good is written at once: the process may not last.
+        assertTrue("prefs?.edit(commit = true) {" in source("dash/PictureCloser.kt"))
     }
 }
