@@ -21934,7 +21934,7 @@ _CA = ["DonationTest"]
 _CS = MAIN + "ui/DonateSheet.kt"
 _CD = MAIN + "ui/Donation.kt"
 MUTATIONS += [
-    ("Contar a um amigo: a linha não compartilha", _CS, ") { share(context) }", ") { }", _CA),
+    ("Contar a um amigo: a linha não compartilha", _CS, "onClick = friend.tell,", "onClick = {},", _CA),
     ("Contar a um amigo: a borda é a dourada", _CS, "R.drawable.ic_ms_chevron_right, false, disc = true,", "R.drawable.ic_ms_chevron_right, true, disc = true,", _CA),
     ("Contar a um amigo: sem o disco", _CS, "            RoundIcon(badge)\n", "            Image(painterResource(badge), null)\n", _CA),
 ]
@@ -24445,22 +24445,36 @@ MUTATIONS += [
 # "Tell a friend" goes with a story's picture (31/12/2026).
 _FS = MAIN + "ui/FriendShare.kt"
 _FC = MAIN + "ui/FriendCard.kt"
+_FT_TAP = MAIN + "ui/FriendTap.kt"
 _FT = ["FriendShareTest"]
 MUTATIONS += [
-    ("amigo figura: o segundo toque prepara outra", _FS, "if (!preparing.compareAndSet(false, true)) return", "preparing.set(true)", _FT),
-    ("amigo figura: o botão fica surdo depois do primeiro", _FS, "settle { preparing.set(false) }", "settle { }", _FT),
-    ("amigo figura: solta antes de a janela cobrir o botão", _FS, "settle { preparing.set(false) }", "preparing.set(false)", _FT),
-    ("amigo figura: a falha ao desenhar derruba", _FS, "val made = runCatching(make).getOrNull()", "val made: T? = make()", _FT),
+    ("amigo figura: o segundo toque prepara outra", _FT_TAP, "before == null -> start(tap, make, hand)", "true -> start(tap, make, hand)", _FT),
+    ("amigo figura: o botão fica surdo depois do primeiro", _FT_TAP, "current = null\n", "\n", _FT),
+    ("amigo figura: solta antes de a janela cobrir o botão", _FT_TAP, "if (wanted) settle(::free) else free()", "free()", _FT),
+    ("amigo figura: a roda não termina", _FT_TAP, "                tap.end()\n", "", _FT),
+    ("amigo figura: o toque recusado fica esperando", _FT_TAP, "            else -> tap.end()\n", "            else -> Unit\n", _FT),
+    ("amigo figura: toque largado ainda abre a janela", _FT_TAP, "if (wanted) hand(made)", "hand(made)", _FT),
+    ("amigo figura: o toque depois de um largado se perde", _FT_TAP, "!before.wanted -> next = { once(tap, make, hand) }", "!before.wanted -> tap.end()", _FT),
+    ("amigo figura: sem thread a roda gira para sempre", _FT_TAP, "}.onFailure { answer(null) }", "}", _FT),
+    ("amigo figura: sair do REau não larga o toque", _FT_TAP, "if (event == Lifecycle.Event.ON_PAUSE) drop()", "Unit", _FT),
+    ("amigo figura: fechar a folha não larga o toque", _FT_TAP, "            lifecycle.removeObserver(left)\n            drop()\n", "            lifecycle.removeObserver(left)\n", _FT),
+    ("amigo figura: a resposta velha apaga a espera nova", _FT_TAP, "if (asked === it) asked = null", "asked = null", _FT),
+    ("amigo figura: a linha em espera aceita toque", MAIN + "ui/DonateSheet.kt", "clickable(enabled = !busy, ", "clickable(", _FT),
+    ("amigo figura: sem a roda na espera", MAIN + "ui/DonateSheet.kt", "if (busy) {\n            CircularProgressIndicator", "if (false) {\n            CircularProgressIndicator", _FT),
+    ("amigo figura: a falha ao desenhar derruba", _FT_TAP, "val made = runCatching(make).getOrNull()", "val made: T? = make()", _FT),
     ("amigo figura: é desenhada na linha principal", _FS, 'work = { job -> thread(name = "friend-card") { job() } },', "work = { job -> job() },", _FT),
     ("amigo figura: a janela abre fora da linha principal", _FS, "later = { job -> main.post(job) },", "later = { job -> job() },", _FT),
-    ("amigo figura: um arquivo novo a cada toque", _FS, "val file = File(dir, FILE)", "val file = File(dir, \"${System.nanoTime()}.png\")", _FT),
-    ("amigo figura: escrito por cima do que está sendo lido", _FS, "val part = File(dir, PART)", "val part = File(dir, FILE)", _FT),
+    ("amigo figura: um arquivo novo a cada toque", _FS, "val file = File(dir, name)", "val file = File(dir, \"${System.nanoTime()}.png\")", _FT),
+    ("amigo figura: o mesmo arquivo nos dois temas", _FS, "${if (dark) \"dark\" else \"light\"}", "any", _FT),
+    ("amigo figura: o mesmo arquivo em todas as línguas", _FS, "-${spoken.tag.substringBefore('-')}.png", ".png", _FT),
+    ("amigo figura: um arquivo para cada língua do celular", _FS, "val spoken = AppLanguages.fromTag(language).takeUnless { it == AppLanguage.AUTO } ?: AppLanguage.EN\n        return \"reau-stories-${if (dark) \"dark\" else \"light\"}-${spoken.tag.substringBefore('-')}.png\"", "return \"reau-stories-${if (dark) \"dark\" else \"light\"}-$language.png\"", _FT),
+    ("amigo figura: escrito por cima do que está sendo lido", _FS, "val part = File(dir, \"$name.part\")", "val part = File(dir, name)", _FT),
     ("amigo figura: o pedaço fica no cache", _FS, "            part.delete()\n", "", _FT),
     ("amigo figura: imagem que não foi gravada passa por boa", _FS, "check(part.outputStream().buffered().use(draw))", "part.outputStream().buffered().use(draw)", _FT),
     ("amigo figura: fora das pastas do provedor", _FS, "File(context.cacheDir, DiagnosticsExport.SHARED_DIR)", "context.cacheDir", _FT),
     ("amigo figura: não é PNG", _FS, '.setType("image/png")', '.setType("image/*")', _FT),
     ("amigo figura: vai sem a mensagem", _FS, "        .putExtra(Intent.EXTRA_TEXT, words)\n", "", _FT),
-    ("amigo figura: vai sem o ClipData", _FS, "        .apply { clipData = ClipData.newRawUri(FILE, picture) }\n", "", _FT),
+    ("amigo figura: vai sem o ClipData", _FS, "        .apply { clipData = ClipData.newRawUri(CLIP, picture) }\n", "", _FT),
     ("amigo figura: o outro app não pode ler", _FS, "        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)\n", "\n", _FT),
     ("amigo figura: sem imagem não manda nada", _FS, "if (picture == null || !start(withPicture(words, picture))) start(wordsAlone(words))", "if (picture != null) start(withPicture(words, picture))", _FT),
     ("amigo figura: o texto sozinho não é texto puro", _FS, '.setType("text/plain")', '.setType("text/html")', _FT),
@@ -24479,7 +24493,7 @@ MUTATIONS += [
     ("amigo figura: a coroa deixa de ser a do ícone", "app/src/main/res/drawable/ic_friend_crown.xml", "L54,25.5", "L54,27.5", _FT),
     ("amigo figura: o tema claro sai com a figura escura", _FC, "if (dark) DARK else LIGHT", "DARK", _FT),
     ("amigo figura: os temas trocados", _FC, "if (dark) DARK else LIGHT", "if (dark) LIGHT else DARK", _FT),
-    ("amigo figura: a folha não passa o tema do app", MAIN + "ui/DonateSheet.kt", "val dark = LocalREauDark.current\n    var bitcoin", "val dark = true\n    var bitcoin", _FT),
+    ("amigo figura: a folha não passa o tema do app", _FT_TAP, "val dark = LocalREauDark.current\n", "val dark = true\n", _FT),
     ("amigo figura: o tema não chega ao desenho", _FS, "FriendPaper.of(dark)", "FriendPaper.DARK", _FT),
     ("amigo figura: o céu do dia muda", _FC, "0xFF8FC1DD", "0xFF0D0B08", _FT),
     ("amigo figura: au do dia sem contraste", _FC, "au = 0xFF7A5C00", "au = 0xFFE1AD01", _FT),

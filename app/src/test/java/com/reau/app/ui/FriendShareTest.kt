@@ -34,18 +34,23 @@ class FriendShareTest {
     private val settle = Queue()
     private val send = FriendSend({ work.jobs.add(it) }, { later.jobs.add(it) }, { settle.jobs.add(it) })
 
+    private val ended = ArrayList<FriendTap>()
+    private val handed = ArrayList<String?>()
+    private var made = 0
+
+    private fun tap(): FriendTap = FriendTap { ended += it }.also { tap -> send.once(tap, { "picture ${++made}" }) { handed += it } }
+
     @Test
-    fun `a second tap while one is prepared does nothing, and the next one after it is served`() {
-        val handed = ArrayList<String?>()
-        var made = 0
-        fun tap() = send.once({ "picture ${++made}" }) { handed += it }
-        tap()
-        tap()
+    fun `a second tap while one is prepared is answered with nothing, and the next one after it is served`() {
+        val first = tap()
+        val second = tap()
         assertEquals("only one is being made", 1, work.jobs.size)
+        assertEquals("the refused one does not wait", listOf(second), ended)
         work.next()
         tap()
         assertEquals("nor while it waits for the main thread", 0, work.jobs.size)
         later.next()
+        assertTrue("answered as soon as it is handed over", first in ended)
         tap()
         assertEquals("nor before the other window has covered the button", 0, work.jobs.size)
         settle.next()
@@ -53,44 +58,121 @@ class FriendShareTest {
         work.next()
         later.next()
         assertEquals(listOf("picture 1", "picture 2"), handed)
+        assertEquals("every tap is answered", 5, ended.size)
     }
 
     @Test
-    fun `nothing is made on the caller's thread, and a failure of any kind is handed over as no picture`() {
+    fun `nothing is made on the caller's thread, and a failure of any kind is answered and handed over as no picture`() {
         for (failure in listOf(IOException("full"), OutOfMemoryError(), SecurityException())) {
-            var handed: String? = "not told"
-            var made = false
-            send.once<String>({ made = true; throw failure }) { handed = it }
-            assertFalse("not on the caller's thread", made)
+            var told: String? = "not told"
+            var drawn = false
+            var over = false
+            send.once<String>(FriendTap { over = true }, { drawn = true; throw failure }) { told = it }
+            assertFalse("not on the caller's thread", drawn)
             work.next()
             later.next()
             settle.next()
-            assertNull(failure.javaClass.simpleName, handed)
+            assertNull(failure.javaClass.simpleName, told)
+            assertTrue(failure.javaClass.simpleName, over)
         }
     }
 
     @Test
-    fun `a window that fails to open does not leave the button deaf`() {
-        send.once({ 1 }) { error("no window") }
+    fun `a window that fails to open, or a thread that cannot start, neither leaves the wheel turning nor the button deaf`() {
+        var over = false
+        send.once(FriendTap { over = true }, { 1 }) { error("no window") }
         work.next()
         runCatching { later.next() }
+        assertTrue(over)
         settle.next()
-        send.once({ 2 }) {}
+        send.once(FriendTap { }, { 2 }) {}
+        assertEquals(1, work.jobs.size)
+
+        var told: Int? = -1
+        var answered = false
+        val stuck = FriendSend({ throw OutOfMemoryError("no thread") }, { it() }, { it() })
+        stuck.once(FriendTap { answered = true }, { 3 }) { told = it }
+        assertNull("the message goes alone", told)
+        assertTrue(answered)
+    }
+
+    @Test
+    fun `a tap dropped before the picture is ready opens nothing, and is still answered`() {
+        val first = tap()
+        first.drop()
+        work.next()
+        later.next()
+        assertEquals(emptyList<String?>(), handed)
+        assertEquals(listOf(first), ended)
+        assertTrue("nothing to cover the button, so nothing to wait for", settle.jobs.isEmpty())
+        tap()
         assertEquals(1, work.jobs.size)
     }
 
     @Test
-    fun `the picture is always the same file, written over, and a failed one leaves the earlier whole and no half`() {
+    fun `a tap that comes while a dropped one is still being made waits for it and is then served`() {
+        val first = tap()
+        first.drop()
+        val second = tap()
+        assertEquals("its wheel turns", emptyList<FriendTap>(), ended)
+        assertEquals("one at a time still", 1, work.jobs.size)
+        work.next()
+        later.next()
+        work.next()
+        later.next()
+        assertEquals(listOf("picture 2"), handed)
+        assertEquals(listOf(first, second), ended)
+    }
+
+    @Test
+    fun `a waiting tap that is dropped too makes nothing`() {
+        tap().drop()
+        val second = tap()
+        second.drop()
+        work.next()
+        later.next()
+        assertTrue(work.jobs.isEmpty())
+        assertEquals(2, ended.size)
+    }
+
+    @Test
+    fun `the row drops its tap when the sheet goes and when REau is left, and takes no other while one is on its way`() {
+        val row = source("FriendTap.kt")
+        assertTrue(row.contains("if (event == Lifecycle.Event.ON_PAUSE) drop()"))
+        assertTrue("the sheet closed", Regex("""onDispose \{\s*lifecycle\.removeObserver\(left\)\s*drop\(\)""").containsMatchIn(row))
+        assertTrue(Regex("""asked\?\.drop\(\)\s*asked = null""").containsMatchIn(row))
+        assertTrue("an old tap's answer does not end a newer one's wait", row.contains("FriendTap { if (asked === it) asked = null }"))
+        val sheet = source("DonateSheet.kt")
+        assertTrue(sheet.contains("val friend = rememberFriend(share)") && sheet.contains("busy = friend.waiting, onClick = friend.tell,"))
+        assertTrue(sheet.contains(".clickable(enabled = !busy, role = Role.Button, onClick = onClick)"))
+        assertTrue(Regex("""if \(busy\) \{\s*CircularProgressIndicator""").containsMatchIn(sheet))
+    }
+
+    @Test
+    fun `each theme and language has its own file, and there are no others`() {
+        assertEquals("reau-stories-dark-pt.png", FriendShare.fileName(true, "pt"))
+        assertEquals("reau-stories-light-pt.png", FriendShare.fileName(false, "pt"))
+        assertEquals("Indonesian, as Android still names it", "reau-stories-dark-id.png", FriendShare.fileName(true, "in"))
+        assertEquals("a language the app has not reads English", "reau-stories-dark-en.png", FriendShare.fileName(true, "ar"))
+        val all = listOf(true, false).flatMap { dark -> listOf("en", "pt", "es", "hi", "it", "th", "de", "fr", "in", "ko", "ar", "ja", null).map { FriendShare.fileName(dark, it) } }
+        assertEquals(20, all.toSet().size)
+        assertTrue(share.contains("val name = fileName(dark, context.resources.configuration.locales[0].language)"))
+    }
+
+    @Test
+    fun `the picture of one theme and language is written over, and a failed one leaves the earlier whole and no half`() {
         val dir = File(folder.root, "shared")
-        val first = FriendShare.write(dir) { it.write("first".toByteArray()); true }
-        assertEquals(File(dir, "reau-stories.png"), first)
-        val second = FriendShare.write(dir) { it.write("second".toByteArray()); true }
-        assertEquals(first, second)
-        assertEquals("second", second.readText())
-        assertTrue(runCatching { FriendShare.write(dir) { it.write("ha".toByteArray()); false } }.isFailure)
-        assertTrue(runCatching { FriendShare.write(dir) { throw IOException("full") } }.isFailure)
-        assertEquals("second", second.readText())
-        assertEquals(listOf("reau-stories.png"), dir.list()!!.toList())
+        fun put(name: String, words: String) = FriendShare.write(dir, name) { it.write(words.toByteArray()); true }
+        val first = put("a.png", "first")
+        assertEquals(File(dir, "a.png"), first)
+        assertEquals(first, put("a.png", "second"))
+        assertEquals("second", first.readText())
+        put("b.png", "other")
+        assertEquals("another name's is not touched", "second", first.readText())
+        assertTrue(runCatching { FriendShare.write(dir, "a.png") { it.write("ha".toByteArray()); false } }.isFailure)
+        assertTrue(runCatching { FriendShare.write(dir, "a.png") { throw IOException("full") } }.isFailure)
+        assertEquals("second", first.readText())
+        assertEquals(listOf("a.png", "b.png"), dir.list()!!.sorted())
     }
 
     @Test
@@ -105,7 +187,7 @@ class FriendShareTest {
         val picture = share.substringAfter("fun withPicture(").substringBefore("fun wordsAlone(")
         for (part in listOf(
             "Intent(Intent.ACTION_SEND)", ".setType(\"image/png\")", ".putExtra(Intent.EXTRA_STREAM, picture)", ".putExtra(Intent.EXTRA_TEXT, words)",
-            "clipData = ClipData.newRawUri(FILE, picture)", ".addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)",
+            "clipData = ClipData.newRawUri(CLIP, picture)", ".addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)",
         )) assertTrue(part, picture.contains(part))
         assertEquals(listOf("Intent.FLAG_GRANT_READ_URI_PERMISSION", "Intent.FLAG_ACTIVITY_NEW_TASK"), Regex("""Intent\.FLAG_\w+""").findAll(share).map { it.value }.toList())
         assertTrue(share.contains("fun wordsAlone(words: String): Intent = Intent(Intent.ACTION_SEND).setType(\"text/plain\").putExtra(Intent.EXTRA_TEXT, words)"))
@@ -124,7 +206,7 @@ class FriendShareTest {
         assertTrue(share.contains("work = { job -> thread(name = \"friend-card\") { job() } },"))
         assertTrue(share.contains("later = { job -> main.post(job) },"))
         assertTrue(share.contains("settle = { job -> main.postDelayed(job, REOPEN_MS) },"))
-        assertTrue(share.contains("send.once({ picture(context, dark) }) { open(context, words, it) }"))
+        assertTrue(share.contains("send.once(tap, { picture(context, dark) }) { open(context, words, it) }"))
     }
 
     @Test
@@ -162,8 +244,8 @@ class FriendShareTest {
     fun `the picture follows the app's theme, never the phone's dark mode`() {
         assertEquals(FriendPaper.DARK, FriendPaper.of(true))
         assertEquals(FriendPaper.LIGHT, FriendPaper.of(false))
-        val sheet = source("DonateSheet.kt")
-        assertTrue("the theme in force, which is the rider's Tema", sheet.contains("val dark = LocalREauDark.current") && sheet.contains(") { share(context, dark) }"))
+        val row = source("FriendTap.kt")
+        assertTrue("the theme in force, which is the rider's Tema", row.contains("val dark = LocalREauDark.current") && row.contains("share(context, dark, tap)"))
         assertTrue(share.contains("FriendCard.picture(context, FriendPaper.of(dark))"))
         assertFalse(Regex("""isSystemInDarkTheme|uiMode|UI_MODE_NIGHT""").containsMatchIn(card + share + source("Donation.kt")))
     }

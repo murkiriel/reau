@@ -182,11 +182,11 @@ class DonationTest {
         val sheet = source("DonateSheet.kt")
         val row = sheet.indexOf("\"donate_share\", R.drawable.ic_ms_share")
         assertTrue("after the ways", row > sheet.indexOf("Donation.Way.KOFI ->"))
-        assertTrue("an ordinary row: no golden border, the common arrow, the theme's disc", sheet.contains("R.drawable.ic_ms_chevron_right, false, disc = true,\n                ) { share(context, dark) }"))
-        assertTrue(sheet.contains("share: (Context, Boolean) -> Unit = Donation::share,"))
+        assertTrue("an ordinary row: no golden border, the common arrow, the theme's disc", sheet.contains("R.drawable.ic_ms_chevron_right, false, disc = true, busy = friend.waiting, onClick = friend.tell,"))
+        assertTrue(sheet.contains("share: (Context, Boolean, FriendTap) -> Unit = Donation::share,"))
         assertTrue("the disc is the theme's round one", Regex("""if \(disc\) \{\s*RoundIcon\(badge\)""").containsMatchIn(sheet))
         assertEquals(listOf(Donation.Way.BITCOIN, Donation.Way.KOFI), Donation.ORDER)
-        assertTrue("what it shares is in FriendShare (FriendShareTest)", source("Donation.kt").contains("fun share(context: Context, dark: Boolean) = FriendShare.send(context, dark)"))
+        assertTrue("what it shares is in FriendShare (FriendShareTest)", source("Donation.kt").contains("fun share(context: Context, dark: Boolean, tap: FriendTap) = FriendShare.send(context, dark, tap)"))
         assertEquals("https://murkiriel.github.io/reau/", HelpLinks.SITE)
     }
 

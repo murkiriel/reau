@@ -1,5 +1,10 @@
 package com.reau.app.ui
 
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
@@ -155,7 +160,7 @@ class DonateSheetTest {
     @Test
     fun tellAFriendIsUnderTheTwoWaysAndOnlyAsksToShare() {
         var shared = 0
-        compose.setContent { AppTheme { DonateSheet(onDismiss = {}, share = { _, _ -> shared++ }) } }
+        compose.setContent { AppTheme { DonateSheet(onDismiss = {}, share = { _, _, tap -> shared++; tap.end() }) } }
         val kofi = compose.onNodeWithTag("donate_kofi").getUnclippedBoundsInRoot()
         val friend = compose.onNodeWithTag("donate_share").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue("Tell a friend ($friend) is under Ko-fi ($kofi)", friend.top > kofi.top)
@@ -163,6 +168,22 @@ class DonateSheetTest {
         assertEquals("nothing is shared by itself", 0, shared)
         compose.onNodeWithTag("donate_share").performClick()
         assertEquals(1, shared)
+    }
+
+    @Test
+    fun tellAFriendWaitsDisabledUntilAnsweredAndIsDroppedWithTheSheet() {
+        val taps = ArrayList<FriendTap>()
+        var open by mutableStateOf(true)
+        compose.setContent { AppTheme { if (open) DonateSheet(onDismiss = {}, share = { _, _, tap -> taps += tap }) } }
+        compose.onNodeWithTag("donate_share").performClick()
+        compose.onNodeWithTag("donate_share").assertIsNotEnabled()
+        compose.onNodeWithTag("donate_share_wait", useUnmergedTree = true).assertExists()
+        compose.runOnUiThread { taps[0].end() }
+        compose.onNodeWithTag("donate_share").assertIsEnabled().performClick()
+        assertTrue(taps[1].wanted)
+        compose.runOnUiThread { open = false }
+        compose.waitForIdle()
+        assertFalse("the sheet closed: nothing is to be opened", taps[1].wanted)
     }
 
     @Test

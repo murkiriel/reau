@@ -5,11 +5,13 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.util.Locale
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,10 +37,21 @@ class FriendCardTest {
                 val picture = FriendCard.picture(there, paper)
                 assertEquals(FriendCard.WIDE, picture.width)
                 assertEquals(FriendCard.HIGH, picture.height)
-                assertEquals("$tag $paper: the sky's top", paper.sky.first().toInt(), picture.getPixel(0, 0))
+                assertNear("$tag $paper: the sky's top", paper.sky.first().toInt(), picture.getPixel(0, 0))
                 File(out, "$tag-${paper.name.lowercase()}.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }
         }
+    }
+
+    /** The sky is a dithered gradient: a shade or so away is the same colour. */
+    private fun assertNear(what: String, expected: Int, seen: Int) {
+        for (part in listOf<(Int) -> Int>(Color::red, Color::green, Color::blue)) {
+            assertTrue("$what: ${Integer.toHexString(expected)} against ${Integer.toHexString(seen)}", abs(part(expected) - part(seen)) <= SHADES)
+        }
+    }
+
+    private companion object {
+        const val SHADES = 3
     }
 
     @Test
