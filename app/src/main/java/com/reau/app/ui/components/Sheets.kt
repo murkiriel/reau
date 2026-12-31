@@ -107,6 +107,10 @@ internal fun REauSheet(onDismiss: () -> Unit, tag: String, content: @Composable 
     ) { content() }
 }
 
+/** The colour of a button that is a word alone: Ouro in the dark theme and the text's in the light one, where Ouro is only a fill and can hardly be read. */
+@Composable
+internal fun goldWord(): Color = if (LocalREauDark.current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+
 /** The sheet's closing button: outlined, 48 dp, Ouro in the dark theme. */
 @Composable
 internal fun SheetButton(label: String, tag: String, onClick: () -> Unit) {

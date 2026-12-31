@@ -84,6 +84,7 @@ import com.reau.app.ui.components.RowAction
 import com.reau.app.ui.components.Segment
 import com.reau.app.ui.components.SegmentRow
 import com.reau.app.ui.components.WallpaperMask
+import com.reau.app.ui.components.goldWord
 import com.reau.app.ui.theme.Marfim
 import com.reau.app.ui.theme.OuroSuave
 import com.reau.app.video.DashGlass
@@ -220,7 +221,7 @@ private fun EditorBody(
 @Composable
 internal fun ResetButton(onReset: () -> Unit) {
     androidx.compose.material3.TextButton(onReset, Modifier.heightIn(min = 48.dp).testTag("wallpaper_reset")) {
-        Text(stringResource(R.string.wallpaper_reset))
+        Text(stringResource(R.string.wallpaper_reset), color = goldWord())
     }
 }
 
@@ -404,6 +405,6 @@ internal fun ZoomRow(params: WallpaperParams, pw: Int, ph: Int, onParams: (Wallp
         androidx.compose.material3.TextButton(
             { onParams(params.copy(cx = WallpaperParams.CENTRE, cy = WallpaperParams.CENTRE).let { WallpaperTransform.clamp(it, pw, ph) }) },
             Modifier.heightIn(min = 48.dp).testTag("wallpaper_center"),
-        ) { Text(stringResource(R.string.wallpaper_center)) }
+        ) { Text(stringResource(R.string.wallpaper_center), color = goldWord()) }
     }
 }

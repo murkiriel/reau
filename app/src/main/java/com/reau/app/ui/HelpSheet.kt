@@ -29,6 +29,7 @@ import com.reau.app.ui.components.REauSheet
 import com.reau.app.ui.components.SheetButton
 import com.reau.app.ui.components.SupportButton
 import com.reau.app.ui.components.CardAction
+import com.reau.app.ui.components.goldWord
 
 /**
  * The "?" in the bar of a screen: a button that opens the sheet with that screen's questions ([HelpSheet]), for the mode where the pod side is [pod] ([PodLook.podSide]). Tag `help_<screen>` (`help_home`, `help_aa`, `help_joystick`, `help_lock`,
@@ -100,7 +101,7 @@ internal fun HelpAnswer(question: HelpQuestion, pod: Boolean = false) {
         )
         question.faq?.let { anchor ->
             TextButton({ runCatching { uri.openUri(HelpLinks.faqUrl(language, anchor)) } }, Modifier.testTag("help_q_${question.tag}_more")) {
-                Text(stringResource(R.string.help_learn_more), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.help_learn_more), style = MaterialTheme.typography.labelLarge, color = goldWord())
             }
         }
     }

@@ -46,6 +46,7 @@ val REauDark = darkColorScheme(
     primary = Ouro, onPrimary = Grafite,
     primaryContainer = OuroSobreGrafite12, onPrimaryContainer = Ouro,
     secondary = OuroSuave, onSecondary = Grafite,
+    secondaryContainer = OuroSuaveSobreGrafite22, onSecondaryContainer = Marfim, // the track of a progress bar: Android's own is lilac
     background = Grafite, onBackground = Marfim,
     surface = Grafite, onSurface = Marfim,
     surfaceVariant = Carvao, onSurfaceVariant = OuroSuave,
@@ -60,6 +61,7 @@ val REauLight = lightColorScheme(
     primary = Ouro, onPrimary = Grafite,            // in the light theme Ouro is only a fill: never text
     primaryContainer = OuroSobreMarfim12, onPrimaryContainer = Grafite,
     secondary = OuroSuave, onSecondary = Grafite,
+    secondaryContainer = OuroSobreMarfim12, onSecondaryContainer = Grafite,
     background = Marfim, onBackground = Grafite,
     surface = Marfim, onSurface = Grafite,
     surfaceVariant = Marfim, onSurfaceVariant = Grafite62SobreMarfim,

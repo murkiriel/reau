@@ -33,8 +33,8 @@ internal class FakeClock(private var bootMs: Long = MadeUpRide.START_MS, private
 }
 
 /** A recording with files, as the recorder does it: a reading a second, and what it writes. */
-internal class TripFiles(val dir: File, val clock: FakeClock = FakeClock()) {
-    val store = TripStore(dir) { clock.offset }
+internal class TripFiles(val dir: File, val clock: FakeClock = FakeClock(), put: ((File, ByteArray) -> Boolean)? = null) {
+    val store = TripStore(dir, put = put) { clock.offset }
     var writer = TripWriter(store, clock)
     var boundary = TripBoundary(writer).apply { connected(clock.sinceStartMs()) }
     private var motion = TripMotion()

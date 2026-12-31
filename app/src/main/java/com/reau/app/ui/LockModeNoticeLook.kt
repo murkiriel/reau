@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.data.LockModeNotice.Kind
 import com.reau.app.ui.components.MsIcon
+import com.reau.app.ui.components.goldWord
 import com.reau.app.ui.theme.LocalREauNight
 import com.reau.app.ui.theme.REauSpace
 import com.reau.app.ui.theme.REauTheme
@@ -80,7 +81,7 @@ internal fun LockModeNoticeDialog(kind: Kind, listed: Boolean, onAction: (LockMo
         confirmButton = {
             val first = buttons.first()
             TextButton({ onAction(first) }, Modifier.heightIn(min = REauSpace.touch).testTag("lock_notice_${first.name.lowercase()}")) {
-                Text(stringResource(LockModeNoticeLook.label(first)))
+                Text(stringResource(LockModeNoticeLook.label(first)), color = goldWord())
             }
         },
         dismissButton = buttons.getOrNull(1)?.let { second ->

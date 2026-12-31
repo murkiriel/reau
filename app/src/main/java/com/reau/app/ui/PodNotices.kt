@@ -44,6 +44,7 @@ import com.reau.app.service.Projection
 import com.reau.app.service.ProjectionService
 import com.reau.app.ui.components.StatusKind
 import com.reau.app.ui.components.WarningCard
+import com.reau.app.ui.components.goldWord
 import com.reau.app.video.PodOrientation
 import com.reau.app.video.PodVideo
 import com.reau.app.video.PodVideoNow
@@ -166,7 +167,7 @@ internal fun BoxScope.PodScreenNotices(edge: PodOrientation.BarEdge, thickness: 
             style = style.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, lineHeight = 1.3.em),
             overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = SMALLEST, maxFontSize = style.fontSize),
         )
-        notice.close?.let { close -> TextButton(close, Modifier.testTag("${notice.tag}_close")) { Text(stringResource(R.string.action_understood)) } }
+        notice.close?.let { close -> TextButton(close, Modifier.testTag("${notice.tag}_close")) { Text(stringResource(R.string.action_understood), color = goldWord()) } }
     }
 }
 

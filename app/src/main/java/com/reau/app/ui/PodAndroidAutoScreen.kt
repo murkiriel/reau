@@ -53,6 +53,7 @@ import com.reau.app.service.PodScreenProbe
 import com.reau.app.service.ProjectionService
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.MsIcon
+import com.reau.app.ui.components.goldWord
 import com.reau.app.ui.theme.Grafite
 import com.reau.app.util.MonotonicClock
 import com.reau.app.video.PhonePreview
@@ -213,8 +214,8 @@ private fun BackQuestion(back: PodScreenBack) {
         onDismissRequest = back::stay,
         title = { Text(stringResource(R.string.pod_screen_back_title)) },
         text = { Text(stringResource(R.string.pod_screen_back_text)) },
-        confirmButton = { TextButton(back::confirm, Modifier.testTag("pod_screen_back_yes")) { Text(stringResource(R.string.pod_screen_back_yes)) } },
-        dismissButton = { TextButton(back::stay, Modifier.testTag("pod_screen_back_no")) { Text(stringResource(R.string.pod_screen_back_no)) } },
+        confirmButton = { TextButton(back::confirm, Modifier.testTag("pod_screen_back_yes")) { Text(stringResource(R.string.pod_screen_back_yes), color = goldWord()) } },
+        dismissButton = { TextButton(back::stay, Modifier.testTag("pod_screen_back_no")) { Text(stringResource(R.string.pod_screen_back_no), color = goldWord()) } },
         modifier = Modifier.countsAsTouch().testTag("pod_screen_back_question"),
     )
 }

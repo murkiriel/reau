@@ -42,6 +42,42 @@ class TripWriterTest {
         assertEquals(only(), store.read(only().id)!!.entry { 0 })
     }
 
+    /** A trip of a minute, reduced to nothing by a change that stopped in the middle, with its way back in the journal until there is [room]. Returns the trip as it was. */
+    private fun leftHalfDone(room: () -> Boolean): Pair<Long, ByteArray> {
+        var writes = 0
+        files = TripFiles(File(folder.root, "full"), put = { file, bytes -> (room() || writes++ == 0) && file.writeWhole { it.write(bytes) } })
+        files.turnOn().ride(60).turnOff()
+        val id = store.ids().single()
+        val was = store.fileOf(id).readBytes()
+        assertFalse(store.journal.apply(linkedMapOf("$id.trip" to was.copyOf(TripFormat.HEADER_BYTES), "7.note" to byteArrayOf(1))))
+        assertTrue(File(files.dir, TripJournal.NAME).isFile)
+        return id to was
+    }
+
+    @Test
+    fun `a trip that a change left half done waits for is not gone on with, and nothing ridden meanwhile is lost`() {
+        var room = false
+        val (id, was) = leftHalfDone { room }
+        clock.pass(60_000)
+        files.turnOn().ride(60).turnOff()
+        assertEquals("a trip of its own", 2, store.ids().size)
+        room = true
+        assertTrue(store.journal.finish())
+        assertArrayEquals("as it was", was, store.fileOf(id).readBytes())
+        assertEquals(60, store.read(store.ids().first { it != id })!!.points.size)
+    }
+
+    @Test
+    fun `with room again the change is done first, and the trip goes on`() {
+        var room = false
+        val (id, _) = leftHalfDone { room }
+        room = true
+        clock.pass(60_000)
+        files.turnOn().ride(60).turnOff()
+        assertEquals(listOf(id), store.ids())
+        assertEquals("the minute of before and the one of after", 120, store.read(id)!!.points.size)
+    }
+
     @Test
     fun `a longer pause, or none with the bike moving, makes the trips there are`() {
         files.turnOn().ride(60).turnOff()

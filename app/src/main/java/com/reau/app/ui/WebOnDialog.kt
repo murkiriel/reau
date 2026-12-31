@@ -15,6 +15,7 @@ import com.reau.app.R
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.StatusKind
 import com.reau.app.ui.components.color
+import com.reau.app.ui.components.goldWord
 import com.reau.app.ui.theme.REauSpace
 
 /**
@@ -35,7 +36,7 @@ internal fun WebOnDialog(onCancel: () -> Unit, onTurnOn: () -> Unit) {
         },
         text = { Text(stringResource(R.string.web_on_dialog_text), modifier = Modifier.testTag("web_on_text")) },
         confirmButton = {
-            TextButton(onTurnOn, Modifier.heightIn(min = REauSpace.touch).testTag("web_on_confirm")) { Text(stringResource(R.string.action_start)) }
+            TextButton(onTurnOn, Modifier.heightIn(min = REauSpace.touch).testTag("web_on_confirm")) { Text(stringResource(R.string.action_start), color = goldWord()) }
         },
         dismissButton = {
             TextButton(onCancel, Modifier.heightIn(min = REauSpace.touch).testTag("web_on_cancel")) {

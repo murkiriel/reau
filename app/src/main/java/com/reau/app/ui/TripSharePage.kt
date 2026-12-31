@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -61,6 +62,7 @@ import com.reau.app.ui.components.SegmentRow
 import com.reau.app.ui.components.SettingsGroup
 import com.reau.app.ui.components.StatusKind
 import com.reau.app.ui.components.SwitchRow
+import com.reau.app.ui.components.goldWord
 import com.reau.app.ui.components.textColor
 import com.reau.app.ui.theme.REauSpace
 
@@ -324,7 +326,7 @@ private fun OutBar(ui: TripShareUi, actions: TripShareActions) {
                 Text(stringResource(R.string.trip_video_making, making), Modifier.testTag("trip_video_making"), style = MaterialTheme.typography.bodyMedium)
                 LinearProgressIndicator({ making / WHOLE }, Modifier.fillMaxWidth())
                 val tap = Modifier.heightIn(min = REauSpace.touch).testTag("trip_video_cancel")
-                TextButton(actions.onCancel, tap) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(actions.onCancel, tap) { Text(stringResource(R.string.action_cancel), color = goldWord()) }
                 return@Column
             }
             ui.smaller?.takeIf { ui.kind == TripFile.VIDEO }?.let {
@@ -338,22 +340,43 @@ private fun OutBar(ui: TripShareUi, actions: TripShareActions) {
     }
 }
 
-/** The two ways out of [file]. */
+/** The two ways out of [file], one over the other where the letters are too large for the longer word beside the other button. */
 @Composable
 private fun OutButtons(file: TripFile, ready: Boolean, actions: TripShareActions) {
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
-        val tall = Modifier.fillMaxHeight().heightIn(min = BUTTON)
-        OutlinedButton(
-            { actions.onSave(file) }, tall.weight(1f).testTag("${file.tag}_save"), enabled = ready, shape = MaterialTheme.shapes.medium,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-        ) { Text(stringResource(R.string.wallpaper_save), textAlign = TextAlign.Center) }
-        Button({ actions.onSend(file) }, tall.weight(SHARE_WIDER).testTag("${file.tag}_send"), enabled = ready, shape = MaterialTheme.shapes.medium) {
-            MsIcon(R.drawable.ic_ms_share, 20.dp, LocalContentColor.current)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.share_title), textAlign = TextAlign.Center)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (outStacked(maxWidth.value, LocalDensity.current.fontScale)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SendButton(file, ready, actions, Modifier.fillMaxWidth())
+                SaveButton(file, ready, actions, Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
+                SaveButton(file, ready, actions, Modifier.fillMaxHeight().weight(1f))
+                SendButton(file, ready, actions, Modifier.fillMaxHeight().weight(SHARE_WIDER))
+            }
         }
     }
 }
+
+/** Whether the buttons of a bar [widthDp] wide go one over the other, with letters [fontScale] times theirs. */
+internal fun outStacked(widthDp: Float, fontScale: Float): Boolean = widthDp < OUT_BESIDE * fontScale
+
+@Composable
+private fun SaveButton(file: TripFile, ready: Boolean, actions: TripShareActions, modifier: Modifier) = OutlinedButton(
+    { actions.onSave(file) }, modifier.heightIn(min = BUTTON).testTag("${file.tag}_save"), enabled = ready, shape = MaterialTheme.shapes.medium,
+    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+) { Text(stringResource(R.string.wallpaper_save), textAlign = TextAlign.Center) }
+
+@Composable
+private fun SendButton(file: TripFile, ready: Boolean, actions: TripShareActions, modifier: Modifier) =
+    Button({ actions.onSend(file) }, modifier.heightIn(min = BUTTON).testTag("${file.tag}_send"), enabled = ready, shape = MaterialTheme.shapes.medium) {
+        MsIcon(R.drawable.ic_ms_share, 20.dp, LocalContentColor.current)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.share_title), textAlign = TextAlign.Center)
+    }
+
+/** The narrowest bar, in dp, that has the two buttons side by side with the letters at their own size. */
+private const val OUT_BESIDE = 250f
 
 /** From this width on, what is shown and the rest go side by side. */
 private val TWO_COLUMNS = 600.dp

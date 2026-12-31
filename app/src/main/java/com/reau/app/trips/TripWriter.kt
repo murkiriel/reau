@@ -46,6 +46,8 @@ internal class TripWriter(private val store: TripStore, private val clock: TripC
      * day, since the other clock starts again with the phone.
      */
     fun resume(boundary: TripBoundary) {
+        // With a join or a separation left to be done no trip goes on: done later, it would be written over what was added to the trip.
+        if (!synchronized(store) { store.journal.finish() }) return
         // One from ahead of now was written while the time of day was wrong: it is not the last one, and would keep every one after it from going on.
         val id = store.ids().firstOrNull { it <= clock.wallMs() + CLOCK_SET_MS }
         val last = id?.let(store::entry)?.takeIf { it.readable } ?: return

@@ -31,6 +31,7 @@ import com.reau.app.ui.components.GroupLabel
 import com.reau.app.ui.components.KpiIcon
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.REauSheet
+import com.reau.app.ui.components.goldWord
 import com.reau.app.ui.theme.REauSpace
 
 /** [list] with the one at [from] one place further, [by] -1 or 1; as it was when there is no such place. */
@@ -69,7 +70,7 @@ internal fun TripNumbersSheet(title: String, video: Boolean, chosen: List<TripKp
                 }
             }
             TextButton({ onPick(TripKpi.DEFAULT) }, Modifier.heightIn(min = REauSpace.touch).testTag("trip_numbers_default")) {
-                Text(stringResource(R.string.trip_numbers_default))
+                Text(stringResource(R.string.trip_numbers_default), color = goldWord())
             }
         }
     }
