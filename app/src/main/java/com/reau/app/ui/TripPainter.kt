@@ -85,6 +85,7 @@ internal class TripPainter private constructor(private val context: Context, var
 
     /** The colours that have no outline say so with none for it ([TripWay.casing]). */
     override val outlined = paper.way.casing != 0
+    override val outlinedAhead = paper.ahead.casing != 0
 
     override fun line(through: List<TripSpot>, stroke: TripStroke) {
         // Ahead may have no outline where the way behind has: nothing is painted with no colour.

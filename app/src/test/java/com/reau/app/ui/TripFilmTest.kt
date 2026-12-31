@@ -33,7 +33,7 @@ import kotlin.math.sin
 class TripFilmTest {
     private class Placed(val text: String, val x: Float, val y: Float, val type: TripType)
 
-    private class Frame : TripBrush {
+    private class Frame(override val outlinedAhead: Boolean = true) : TripBrush {
         val texts = ArrayList<Pair<String, TripType>>()
         val lines = ArrayList<Pair<TripStroke, List<TripSpot>>>()
         val marks = ArrayList<Pair<TripSpot, Boolean>>()
@@ -263,6 +263,20 @@ class TripFilmTest {
                 }
                 if (solid) assertTrue("all of it under all of the way", edges.max() < strokes.indices.first { strokes[it] == TripStroke.PATH || strokes[it] == TripStroke.AHEAD })
             }
+        }
+    }
+
+    @Test
+    fun `with no outline ahead in the colours, not a line of it is made, and all else is drawn the same`() {
+        for (solid in listOf(true, false)) {
+            val frames = frames(solid = solid).first
+            val card = frames.card(TripFilmFrames.STILL)
+            val with = Frame().also(card::paint).lines
+            val without = Frame(outlinedAhead = false).also(card::paint).lines
+            assertTrue(with.any { it.first == TripStroke.EDGE_AHEAD })
+            // Flat, it is the one line already at hand, and the painter leaves it out; in three dimensions there would be one for each piece.
+            val expected = if (solid) with.filter { it.first != TripStroke.EDGE_AHEAD } else with
+            assertEquals("solid $solid", expected, without)
         }
     }
 

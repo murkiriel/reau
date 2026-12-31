@@ -16,8 +16,8 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -139,11 +139,11 @@ class TripShareRulesTest {
                 }
             }
             assertTrue(inside.await(WAIT_S, TimeUnit.SECONDS))
-            val second = launch(Dispatchers.IO) { drawnAlone { order += "second" } }
-            val third = launch(Dispatchers.IO) { drawnAlone { order += "third" } }
+            // Started here and now: each comes back only once it waits for its turn, or has had it, with no time to guess.
+            val second = launch(Dispatchers.IO, CoroutineStart.UNDISPATCHED) { drawnAlone { order += "second" } }
+            val third = launch(Dispatchers.IO, CoroutineStart.UNDISPATCHED) { drawnAlone { order += "third" } }
             // Whatever fails here, the first one is let go: a failure is said, and the test does not hang.
             try {
-                delay(100)
                 assertEquals("the others wait for it", listOf("first"), order.toList())
                 second.cancel()
                 first.cancel()
@@ -164,6 +164,7 @@ class TripShareRulesTest {
         assertEquals("and ahead none", 0, paper.ahead.casing)
         assertEquals("the dark colours have none at all", 0, TripPaper.DARK.way.casing)
         assertTrue("override val outlined = paper.way.casing != 0" in source("TripPainter.kt"))
+        assertTrue("override val outlinedAhead = paper.ahead.casing != 0" in source("TripPainter.kt"))
     }
 
     @Test

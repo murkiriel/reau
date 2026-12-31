@@ -24233,6 +24233,7 @@ MUTATIONS += [
     ('trajetos cores: em 3D o que falta fica sem contorno próprio', MAIN + 'ui/TripFilmSolid.kt', 'edge(i, TripStroke.EDGE_AHEAD)', 'edge(i, TripStroke.EDGE)', ['TripFilmTest']),
     ('trajetos cores: a prévia clara sem moldura', MAIN + 'ui/TripShareShown.kt', 'if (ui.look.light) sized.border', 'if (false) sized.border', ['TripShareRulesTest']),
     ('trajetos cores: o trecho à frente some no claro', MAIN + 'ui/TripPaper.kt', 'way = 0xFFA89F86.toInt()', 'way = 0xFFEFDA98.toInt()', ['TripShareRulesTest']),
+    ('trajetos cores: em 3D monta o contorno à frente que não é pintado', MAIN + "ui/TripFilmSolid.kt", 'if (brush.outlinedAhead) for', 'for', ["TripFilmTest"]),
     ('trajetos cores: claro sai escuro', MAIN + "ui/TripPaper.kt", 'if (light) LIGHT else DARK', 'DARK', ["TripShareRulesTest"]),
     ('trajetos cores: o dia some no claro', MAIN + "ui/TripPaper.kt", 'day = 0xFF6E5512.toInt()', 'day = 0xFFC5A059.toInt()', ["TripShareRulesTest"]),
     ('trajetos cores: o caminho claro sem contorno', MAIN + 'ui/TripPaper.kt', 'TripWay(casing = 0xFF211D16.toInt()', 'TripWay(casing = 0', ['TripShareRulesTest']),

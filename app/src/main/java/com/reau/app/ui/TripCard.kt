@@ -40,6 +40,9 @@ internal interface TripBrush {
     /** The way has something around it: the light colours, where gold alone is not seen. */
     val outlined: Boolean get() = true
 
+    /** And so has the way ahead of the bike, in a video. */
+    val outlinedAhead: Boolean get() = outlined
+
     /** How wide [text] is. */
     fun width(text: String, type: TripType): Float
 

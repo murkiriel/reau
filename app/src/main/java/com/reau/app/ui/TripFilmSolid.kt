@@ -111,7 +111,8 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
             for (i in plot.order) edge(i, TripStroke.EDGE)
             return
         }
-        for (i in plot.order) if (times[i + 1] > bike.ride.tMs) edge(i, TripStroke.EDGE_AHEAD)
+        // Not even the places of one that the colours do not paint: some hundreds of lines at each frame, on an old phone.
+        if (brush.outlinedAhead) for (i in plot.order) if (times[i + 1] > bike.ride.tMs) edge(i, TripStroke.EDGE_AHEAD)
         for (i in plot.order) {
             if (times[i + 1] <= bike.ride.tMs) edge(i, TripStroke.EDGE) else if (times[i] < bike.ride.tMs) edge(i, TripStroke.EDGE, bike)
         }
