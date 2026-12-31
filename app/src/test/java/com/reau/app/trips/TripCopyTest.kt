@@ -536,6 +536,14 @@ class TripCopyTest {
         assertTrue("one of this phone, in the time of the copy's", new.fileOf(id + 10_000).readBytes().contentEquals(inside))
         assertEquals(Triple(0, 1, false), bring(zip("${id + 10_000}.trip" to bytes)))
         assertTrue(new.fileOf(id + 10_000).readBytes().contentEquals(inside))
+        // Also one that went the very way of the copy's, at the very times, as a second phone on the same bike.
+        new.eraseAll()
+        val beside = from.read(id)!!.points.filter { it.tMs >= 10_000 }.map { TripFormat.record(it.copy(tMs = it.tMs - 10_000)) }
+        put(new, id + 10_000, beside.fold(bytes.copyOf(TripFormat.HEADER_BYTES)) { all, one -> all + one })
+        val same = new.fileOf(id + 10_000).readBytes()
+        assertEquals(Triple(1, 0, false), bring(zip("$id.trip" to bytes)))
+        assertEquals(listOf(id + 10_000, id), new.ids())
+        assertTrue(same.contentEquals(new.fileOf(id + 10_000).readBytes()))
     }
 
     /** A trip in [to] at [id] with the records that the file [of] a trip has, up to [upTo] bytes of it, [north] ten-millionths of a degree to the north. */
