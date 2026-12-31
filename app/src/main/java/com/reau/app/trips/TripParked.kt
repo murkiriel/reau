@@ -72,6 +72,12 @@ internal class TripParkedFile(private val dir: File) {
         file.writeWhole { it.write(parked.line().toByteArray()) }
     }.getOrDefault(false)
 
+    /**
+     * Keeps a point that the recorder saw, unless what was marked by hand holds it off ([TripParked.holdsOff]): null then. It asks and writes under the one lock that a mark by hand takes, so none can come between.
+     */
+    @Synchronized
+    fun keepSeen(parked: TripParked): Boolean? = if (read()?.holdsOff(parked.atMs) == true) null else keep(parked)
+
     /** True when there is none any more, nor anything half written of one. */
     @Synchronized
     fun forget(): Boolean = listOf(file, File(dir, "$NAME.new")).map { it.vanish() }.all { it }

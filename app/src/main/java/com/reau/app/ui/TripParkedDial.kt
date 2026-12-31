@@ -4,6 +4,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -27,11 +31,12 @@ import com.reau.app.ui.theme.LocalREauDark
 private class DialInk(val face: Color, val ring: Color, val tick: Color, val needle: Color, val edge: Color)
 
 /**
- * A compass of [size]: with an [arrow], in degrees clockwise from the top, it points at the bike; with none it is the dial alone. The needle is Ouro, with a dark edge in the light theme: gold is never drawn on
- * Marfim by itself.
+ * A compass of [size]: with an [arrow], in degrees clockwise from the top, it points at the bike; with none it is the dial alone. [arrow] is read where the needle is drawn, and the rest hears only of the quarter it
+ * points into, so that a turning phone draws the needle again and nothing else. With the compass off ([poor]) its words say how to set it. The needle is Ouro, with a dark edge in the light theme: gold is never
+ * drawn on Marfim by itself.
  */
 @Composable
-internal fun ParkedDial(arrow: Float?, size: Dp) {
+internal fun ParkedDial(arrow: () -> Float?, poor: Boolean, size: Dp) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalREauDark.current
     val ink = DialInk(
@@ -41,18 +46,20 @@ internal fun ParkedDial(arrow: Float?, size: Dp) {
         needle = colors.primary,
         edge = if (dark) colors.primary else colors.onSurface,
     )
+    val now by rememberUpdatedState(arrow)
+    val side by remember { derivedStateOf { now()?.let(TripParkedLook::side) } }
     val said = stringResource(
-        when (arrow?.let(TripParkedLook::side)) {
+        when (side) {
             ParkedSide.AHEAD -> R.string.parked_compass_ahead
             ParkedSide.RIGHT -> R.string.parked_compass_right
             ParkedSide.BEHIND -> R.string.parked_compass_behind
             ParkedSide.LEFT -> R.string.parked_compass_left
-            null -> R.string.parked_compass_none
+            null -> if (poor) R.string.parked_compass_poor else R.string.parked_compass_none
         },
     )
-    Canvas(Modifier.size(size).testTag(if (arrow == null) "parked_dial" else "parked_arrow").semantics { contentDescription = said }) {
+    Canvas(Modifier.size(size).testTag(if (side == null) "parked_dial" else "parked_arrow").semantics { contentDescription = said }) {
         // The drawing is made on a square of GRID, as the prototype was.
-        scale(this.size.width / GRID, Offset.Zero) { dial(ink, arrow) }
+        scale(this.size.width / GRID, Offset.Zero) { dial(ink, now()) }
     }
 }
 

@@ -35,6 +35,8 @@ internal enum class TripMoment {
  */
 internal data class TripStatus(
     val moment: TripMoment = TripMoment.OFF, val hindrance: TripHindrance? = null, val current: Long? = null, val changes: Int = 0, val held: Long? = null,
+    /** The rider erased the trip under way: where the bike is is not kept until another begins. */
+    val placeDropped: Boolean = false,
 ) {
     override fun toString(): String = "TripStatus $moment"
 
@@ -241,11 +243,12 @@ internal class TripRecorder(
         val fix = spot ?: return
         val atMs = fix.atMs + (writer.zeroMs ?: (phone.wallMs() - phone.sinceStartMs()))
         // What the rider marked by hand since this reading stays: the next good reading with the panel is newer than both.
-        if (store.parked.read()?.holdsOff(atMs) == true) {
-            spot = null
+        val kept = store.parked.keepSeen(TripParked.of(fix, atMs, phone.offsetMin(atMs)))
+        if (kept != true) {
+            // Held off, it is not tried again; not written, it is.
+            if (kept == null) spot = null
             return
         }
-        if (!store.parked.keep(TripParked.of(fix, atMs, phone.offsetMin(atMs)))) return
         spot = null
         atOnce = false
         if (panel != TripPanel.HERE) status.update { it.copy(changes = it.changes + 1) }
@@ -304,7 +307,7 @@ internal class TripRecorder(
         val moment = momentAt(now)
         val current = writer.current.takeIf { moment in UNDER_WAY }
         val held = writer.latest?.takeIf { writer.current != null || boundary.mayGoOn(now) }
-        status.update { TripStatus(moment, hindrance, current, if (filesChanged) it.changes + 1 else it.changes, held) }
+        status.update { TripStatus(moment, hindrance, current, if (filesChanged) it.changes + 1 else it.changes, held, spotErased) }
     }
 
     private fun momentAt(now: Long): TripMoment = when {

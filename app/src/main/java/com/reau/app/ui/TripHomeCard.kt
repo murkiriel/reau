@@ -1,18 +1,18 @@
 package com.reau.app.ui
 
-import android.os.SystemClock
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -21,7 +21,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
 import com.reau.app.trips.AndroidTripPhone
 import com.reau.app.trips.TripFacts
-import com.reau.app.trips.TripFix
 import com.reau.app.trips.TripParked
 import com.reau.app.trips.TripWatch
 import com.reau.app.ui.components.GroupLabel
@@ -30,9 +29,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** How often the GPS is read for the card, and how often the card looks at how old the last reading is. */
-private const val WATCH_MS = 2_000L
 
 /** Over the shortcuts: where the bike was left, with the trips being recorded, and their name. */
 @Composable
@@ -55,13 +51,18 @@ private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: Snack
     // Also at the question: with the panel there the recorder writes without telling the screens.
     val read by produceState<ParkedRead?>(null, status.changes, linked, asking) { value = withContext(Dispatchers.IO) { ParkedRead(store.parked.read()) } }
     val watched = !extras.screenCovered && !linked && state.useLocation && read?.point != null
-    val sight = rememberParkedSight(watched)
+    val watch = rememberParkedWatch(watched)
     val update = rememberParkedUpdate(state.useLocation, extras, snackbar)
+    val sight = if (watched) ParkedSight(watch.fix, watch.nowMs, watch.poor) else ParkedSight()
     val card = TripParkedLook.card(read, update.looking, linked, status, sight)
     val numbers = rememberTripNumbers(state.podDistanceUnit, PodLook.podSide(state.projection, state.podInUse))
     val today = rememberToday().toEpochDay()
     val maps = rememberTripMaps(snackbar)
-    ParkedCardView(card, numbers, today, onUpdate = { asking = true }, onMap = { read?.point?.let(maps) })
+    // The screen stays on for the wait, which is half a minute at most, so that the phone's own timeout does not end it.
+    ParkedCardView(
+        card, numbers, today, onUpdate = { asking = true }, onMap = { read?.point?.let(maps) }, heading = watch::heading,
+        modifier = if (update.looking) Modifier.keepScreenOn() else Modifier,
+    )
     if (asking) {
         ParkedAskDialog(card, numbers, today, onCancel = { asking = false }) {
             asking = false
@@ -70,80 +71,77 @@ private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: Snack
     }
 }
 
-/** The last reading and where the top of the screen points, while [watched] and the screen is resumed; with nothing of either otherwise. */
+/** The GPS and the compass, on while [watched] and the screen is resumed. */
 @Composable
-private fun rememberParkedSight(watched: Boolean): ParkedSight {
+private fun rememberParkedWatch(watched: Boolean): ParkedWatch {
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    var fix by remember { mutableStateOf<TripFix?>(null) }
-    var declination by remember { mutableFloatStateOf(0f) }
-    var magnetic by remember { mutableStateOf<Float?>(null) }
-    var now by remember { mutableLongStateOf(0L) }
+    val watch = remember { ParkedWatch(TripParkedSense.phone(context) { view.display?.rotation ?: 0 }) }
     if (watched) {
         LifecycleResumeEffect(Unit) {
-            val gps = TripParkedSense.listen(context, WATCH_MS) {
-                fix = it
-                now = SystemClock.elapsedRealtime()
-                declination = TripParkedSense.declination(it, System.currentTimeMillis())
-            }
-            // With no reading of the place there is no way to point at.
-            val compass = gps?.let {
-                TripParkedSense.compass(context, { view.display?.rotation ?: 0 }) { degrees -> magnetic = TripParkedLook.eased(magnetic, degrees) }
-            }
+            watch.start()
             val clock = scope.launch {
                 while (true) {
-                    delay(WATCH_MS)
-                    now = SystemClock.elapsedRealtime()
+                    delay(PARKED_WATCH_MS)
+                    watch.tick()
                 }
             }
             onPauseOrDispose {
                 clock.cancel()
-                gps?.invoke()
-                compass?.invoke()
-                fix = null
-                magnetic = null
+                watch.stop()
             }
         }
     }
-    return if (watched) ParkedSight(fix, magnetic?.let { TripParkedLook.turn(it + declination) }, now) else ParkedSight()
+    return watch
 }
 
 /** The rider's tap on "update", once confirmed: [looking] while the place of now is being asked. */
 private class ParkedUpdating(val looking: Boolean, val ask: () -> Unit)
 
-/** Keeps the place of now as where the bike is, and says in the [snackbar] how it went. Leaving the screen ends the wait, and nothing is written. */
+/** Keeps the place of now as where the bike is, and says in the [snackbar] how it went. The screen going away ends the wait with nothing written, which is said at the return. */
 @Composable
 private fun rememberParkedUpdate(useLocation: Boolean, extras: MainExtras, snackbar: SnackbarHostState): ParkedUpdating {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var looking by remember { mutableStateOf(false) }
+    val wait = rememberSaveable(saver = ParkedWaitSaver) { ParkedWait() }
     val words = ParkedUpdate.entries.associateWith { stringResource(parkedSaid(it)) }
     fun say(how: ParkedUpdate) {
         scope.launch { snackbar.showSnackbar(words.getValue(how)) }
     }
-    if (looking && !extras.screenCovered) {
+    if (wait.looking && !extras.screenCovered) {
         LifecycleResumeEffect(Unit) {
-            val wait = scope.launch {
-                val how = parkedUpdate({ TripParkedSense.freshFix(context) }) { fix ->
-                    val atMs = System.currentTimeMillis()
-                    TripWatch.change(context) { it.parked.keep(TripParked.of(fix, atMs, AndroidTripPhone.offsetOf(atMs), byHand = true)) }
+            val job = if (wait.writing) {
+                null
+            } else {
+                scope.launch {
+                    val how = wait.run({ TripParkedSense.freshFix(context) }) { fix ->
+                        val atMs = System.currentTimeMillis()
+                        TripWatch.change(context) { it.parked.keep(TripParked.of(fix, atMs, AndroidTripPhone.offsetOf(atMs), byHand = true)) }
+                    }
+                    say(how)
                 }
-                say(how)
-                looking = false
             }
             onPauseOrDispose {
-                wait.cancel()
-                looking = false
+                if (wait.screenGone()) job?.cancel()
             }
         }
     }
-    return ParkedUpdating(looking) {
+    if (wait.interrupted && !extras.screenCovered) {
+        LifecycleResumeEffect(Unit) {
+            if (wait.take()) say(ParkedUpdate.STOPPED)
+            onPauseOrDispose {}
+        }
+    }
+    return ParkedUpdating(wait.looking) {
         val blocker = parkedBlocker(useLocation, TripParkedSense.fine(context), TripParkedSense.locationOn(context))
-        if (blocker == null) looking = true else say(blocker)
+        if (blocker == null) wait.start() else say(blocker)
         if (blocker == ParkedUpdate.NO_PERMISSION) extras.onAskLocation()
     }
 }
+
+/** A wait ended by Android taking the screen away, as at a turn of the phone, is still told of. */
+private val ParkedWaitSaver = Saver<ParkedWait, Boolean>(save = { it.interrupted }, restore = { ParkedWait(it) })
 
 private fun parkedSaid(how: ParkedUpdate): Int = when (how) {
     ParkedUpdate.SAVED -> R.string.parked_saved
@@ -152,4 +150,5 @@ private fun parkedSaid(how: ParkedUpdate): Int = when (how) {
     ParkedUpdate.LOCATION_OFF -> R.string.parked_location_off
     ParkedUpdate.NO_FIX -> R.string.parked_no_fix
     ParkedUpdate.NOT_SAVED -> R.string.parked_not_saved
+    ParkedUpdate.STOPPED -> R.string.parked_stopped
 }

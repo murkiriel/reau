@@ -26,22 +26,31 @@ internal enum class ParkedSays {
 
     /** The point that is kept, with how far it is when that is known. */
     POINT,
+
+    /** The dash or the Pod is connected, and the GPS says nothing that the recorder can use. */
+    SEARCHING,
 }
 
-/** The card "Onde estacionei": [point], how far it is ([meters]) and which way, clockwise from the top of the screen ([arrow]); each null when not known. It is in no text. */
-internal class ParkedCard(val says: ParkedSays, val point: TripParked? = null, val meters: Int? = null, val arrow: Float? = null)
+/**
+ * The card "Onde estacionei": [point], how far it is ([meters]) and which way it is from true north ([bearing]), each null when not known, and with the compass not to be trusted ([poor]). Where the screen points
+ * is not in it: that changes many times a second, and only the drawing reads it ([parkedArrow]). It is in no text.
+ */
+internal class ParkedCard(val says: ParkedSays, val point: TripParked? = null, val meters: Int? = null, val bearing: Float? = null, val poor: Boolean = false)
 
 /** The point as it was read from its file: there is none when [point] is null, which is not the same as not read yet. */
 internal class ParkedRead(val point: TripParked?)
 
-/** What the phone says while the card is on show: the last reading of the GPS, where the top of the screen points from true north, and the time of now on the clock of the readings. */
-internal class ParkedSight(val fix: TripFix? = null, val heading: Float? = null, val nowMs: Long = 0)
+/** What the phone says while the card is on show: the last reading of the GPS, the time of now on the clock of the readings, and whether the compass says that it is off ([poor]). */
+internal class ParkedSight(val fix: TripFix? = null, val nowMs: Long = 0, val poor: Boolean = false)
+
+/** Which way the arrow points, clockwise from the top of the screen, for a bike at [bearing] with that top pointing at [heading], both from true north; null with either not known. */
+internal fun parkedArrow(bearing: Float?, heading: Float?): Float? = if (bearing == null || heading == null) null else TripParkedLook.turn(bearing - heading)
 
 /** Which way the bike is, for who does not see the arrow. */
 internal enum class ParkedSide { AHEAD, RIGHT, BEHIND, LEFT }
 
 /** How the tap on "update" ends. */
-internal enum class ParkedUpdate { SAVED, NOT_USED, NO_PERMISSION, LOCATION_OFF, NO_FIX, NOT_SAVED }
+internal enum class ParkedUpdate { SAVED, NOT_USED, NO_PERMISSION, LOCATION_OFF, NO_FIX, NOT_SAVED, STOPPED }
 
 /** The rules of the card "Onde estacionei", apart from the screen. */
 internal object TripParkedLook {
@@ -68,8 +77,18 @@ internal object TripParkedLook {
     private const val LEAST_WORDS_DP = 110f
     private const val BESIDE_DP = 170f
 
-    /** Whether the recorder is keeping the point by itself: the dash or the Pod is [linked] and nothing is in the way of the recording. */
-    fun auto(linked: Boolean, status: TripStatus): Boolean = linked && status.hindrance == null && status.moment != TripMoment.FAILED
+    /**
+     * What the card says of a connected bike while the recorder is at it: that it keeps the point by itself, only while it is putting points there, or that it looks for the GPS. Null when nothing can be promised:
+     * not [linked], something in the way, the recording not under way, or the trip under way erased.
+     */
+    fun kept(linked: Boolean, status: TripStatus): ParkedSays? {
+        if (!linked || status.hindrance != null || status.placeDropped) return null
+        return when (status.moment) {
+            TripMoment.READY, TripMoment.MOVING, TripMoment.STANDING -> ParkedSays.AUTO
+            TripMoment.SEARCHING -> ParkedSays.SEARCHING
+            TripMoment.OFF, TripMoment.WAITING, TripMoment.FAILED -> null
+        }
+    }
 
     /**
      * The card for the point as [read], with the rider's tap under way ([looking]) or not, and what the phone says ([sight]). A reading that is old or unsure of itself ([TripRules.isGood]) says nothing, and with the bike
@@ -77,9 +96,10 @@ internal object TripParkedLook {
      */
     fun card(read: ParkedRead?, looking: Boolean, linked: Boolean, status: TripStatus, sight: ParkedSight): ParkedCard {
         val point = read?.point
+        val kept = kept(linked, status)
         return when {
             looking -> ParkedCard(ParkedSays.LOOKING, point)
-            auto(linked, status) -> ParkedCard(ParkedSays.AUTO, point)
+            kept != null -> ParkedCard(kept, point)
             point == null -> ParkedCard(if (read == null) ParkedSays.LOADING else ParkedSays.NOTHING)
             else -> seen(point, linked, sight)
         }
@@ -90,8 +110,8 @@ internal object TripParkedLook {
         val fix = sight.fix?.takeIf { !linked && TripRules.isGood(it, sight.nowMs) } ?: return ParkedCard(ParkedSays.POINT, point)
         val meters = point.metersFrom(fix)
         val far = meters > maxOf(NEAR_M, fix.errorM ?: NEAR_M)
-        val arrow = sight.heading?.takeIf { far }?.let { turn(point.bearingFrom(fix).toFloat() - it) }
-        return ParkedCard(ParkedSays.POINT, point, meters.roundToInt(), arrow)
+        val bearing = if (far) point.bearingFrom(fix).toFloat() else null
+        return ParkedCard(ParkedSays.POINT, point, meters.roundToInt(), bearing, sight.poor && far)
     }
 
     /** [degrees] from 0 to under 360. */

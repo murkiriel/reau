@@ -2,6 +2,7 @@ package com.reau.app.ui
 
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.reau.app.R
@@ -21,9 +22,12 @@ internal fun tripDay(epochDay: Long, today: Long): String = when (epochDay) {
     today -> stringResource(R.string.trips_today)
     today - 1 -> stringResource(R.string.trips_yesterday)
     else -> {
-        val thisYear = LocalDate.ofEpochDay(epochDay).year == LocalDate.ofEpochDay(today).year
         val locale = displayLocale()
-        written(epochDay * TripDays.DAY_MS, 0, if (thisYear) "EEEEdMMMM" else "EEEEdMMMMy", locale).replaceFirstChar { it.titlecase(locale) }
+        // Kept: what is drawn again and again, as the card of the main screen, does not build a formatter each time.
+        remember(epochDay, today, locale) {
+            val thisYear = LocalDate.ofEpochDay(epochDay).year == LocalDate.ofEpochDay(today).year
+            written(epochDay * TripDays.DAY_MS, 0, if (thisYear) "EEEEdMMMM" else "EEEEdMMMMy", locale).replaceFirstChar { it.titlecase(locale) }
+        }
     }
 }
 
@@ -62,7 +66,10 @@ internal fun tripDayAndHour(ms: Long, offsetMin: Int, today: Long): String = "${
 
 /** The hour and minute of [ms], by a clock [offsetMin] ahead of UTC. */
 @Composable
-internal fun tripHour(ms: Long, offsetMin: Int): String = written(ms, offsetMin, "HHmm", displayLocale())
+internal fun tripHour(ms: Long, offsetMin: Int): String {
+    val locale = displayLocale()
+    return remember(ms, offsetMin, locale) { written(ms, offsetMin, "HHmm", locale) }
+}
 
 /** The same with its seconds, for a replay, where many of them go by in one of the rider's. */
 @Composable

@@ -516,4 +516,26 @@ class TripParkedTest {
         rig.turnOff()
         assertNull(kept())
     }
+
+    @Test
+    fun `the recorder's writing asks and writes at once, and tells what was held off apart from what was written`() {
+        val file = store.parked
+        val hand = TripParked(1_000_000, 0, 1, 1, byHand = true)
+        assertTrue(file.keep(hand))
+        assertNull(file.keepSeen(TripParked(999_000, 0, 2, 2)))
+        assertEquals(hand.line(), kept()!!.line())
+        val later = TripParked(1_000_001, 0, 2, 2)
+        assertEquals(true, file.keepSeen(later))
+        assertEquals(later.line(), kept()!!.line())
+    }
+
+    @Test
+    fun `with the trip under way erased, the page is told that the place is not being kept`() {
+        rig.turnOn(TripRig.DASH).ride(65)
+        assertFalse(rig.status.value.placeDropped)
+        rig.recorder.erase(null)
+        assertTrue(rig.status.value.placeDropped)
+        rig.ride(65)
+        assertFalse("another trip began", rig.status.value.placeDropped)
+    }
 }

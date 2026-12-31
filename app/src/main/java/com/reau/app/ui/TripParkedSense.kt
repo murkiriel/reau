@@ -58,19 +58,33 @@ internal object TripParkedSense {
         }
     }
 
-    /**
-     * Where the top of the screen points from magnetic north, to [turned] on the main thread, with the screen turned as [quarters] says. What it gives back stops it; null on a phone with no sensor for it.
-     */
-    fun compass(context: Context, quarters: () -> Int, turned: (Float) -> Unit): (() -> Unit)? {
+    /** [listen] under another name, for [phone], whose own [ParkedPhone.listen] hides it. */
+    private fun gps(context: Context, periodMs: Long, heard: (TripFix) -> Unit) = listen(context, periodMs, heard)
+
+    /** The phone as the card on show asks it, with the screen turned as [quarters] says. */
+    fun phone(context: Context, quarters: () -> Int): ParkedPhone = object : ParkedPhone {
+        override fun listen(periodMs: Long, heard: (TripFix) -> Unit) = gps(context, periodMs, heard)
+
+        override fun compass(turned: (CompassReading) -> Unit) = compass(context, quarters, turned)
+
+        override fun declination(fix: TripFix): Float = GeomagneticField(
+            fix.lat.toFloat(), fix.lon.toFloat(), (fix.altitudeM ?: 0.0).toFloat(), System.currentTimeMillis(),
+        ).declination
+
+        override fun nowMs(): Long = SystemClock.elapsedRealtime()
+    }
+
+    /** The compass from now on, to [turned] on the main thread. What it gives back stops it; null on a phone with no sensor for it. */
+    private fun compass(context: Context, quarters: () -> Int, turned: (CompassReading) -> Unit): (() -> Unit)? {
         val sensors = context.getSystemService(SensorManager::class.java) ?: return null
         val sensor = sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: sensors.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR) ?: return null
         val listener = object : SensorEventListener {
             private val matrix = FloatArray(MATRIX_SIZE)
 
             override fun onSensorChanged(event: SensorEvent) {
-                // Some phones hand more numbers than the matrix takes.
+                // Some phones hand more numbers than the matrix takes; the fifth is the error it says of itself, -1 when it does not.
                 SensorManager.getRotationMatrixFromVector(matrix, event.values.copyOf(minOf(event.values.size, VECTOR_SIZE)))
-                TripParkedLook.heading(matrix, quarters())?.let(turned)
+                turned(CompassReading(TripParkedLook.heading(matrix, quarters()), event.accuracy, event.values.getOrNull(VECTOR_SIZE)))
             }
 
             override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
@@ -78,8 +92,4 @@ internal object TripParkedSense {
         if (!sensors.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)) return null
         return { sensors.unregisterListener(listener) }
     }
-
-    /** How many degrees true north is from magnetic north at [fix], at [wallMs]. */
-    fun declination(fix: TripFix, wallMs: Long): Float =
-        GeomagneticField(fix.lat.toFloat(), fix.lon.toFloat(), (fix.altitudeM ?: 0.0).toFloat(), wallMs).declination
 }

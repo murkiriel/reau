@@ -387,25 +387,34 @@ class TripsScreenIsWiredTest {
     }
 
     @Test
-    fun `the card hears the GPS and the compass only on a screen in front, with a point and no panel, and lets go of both`() {
+    fun `the card hears the GPS and the compass only on a screen in front, with a point and no panel`() {
         val card = source("ui/TripHomeCard.kt")
         assertTrue("val watched = !extras.screenCovered && !linked && state.useLocation && read?.point != null\n" in card)
-        assertTrue("if (watched) {\n        LifecycleResumeEffect(Unit) {" in card)
-        assertTrue("                gps?.invoke()\n                compass?.invoke()\n" in card)
+        assertTrue("if (watched) {\n        LifecycleResumeEffect(Unit) {\n            watch.start()\n" in card)
+        assertTrue("                clock.cancel()\n                watch.stop()\n" in card)
         assertEquals("who listens", setOf("ui/TripHomeCard.kt"), all.filterValues { "TripParkedSense." in it }.keys)
         assertTrue("manager.removeUpdates(listener)" in source("ui/TripParkedSense.kt"))
         assertTrue("sensors.unregisterListener(listener)" in source("ui/TripParkedSense.kt"))
+        assertTrue("where the screen points is read by the drawing alone", "heading = watch::heading," in card && "watch.heading()" !in card)
     }
 
     @Test
-    fun `the permission is asked only from the confirmed tap, and leaving the screen ends the wait with nothing written`() {
+    fun `the permission is asked only from the confirmed tap, and the screen stays on for the wait, which its going ends`() {
         val card = source("ui/TripHomeCard.kt")
         assertEquals(listOf("if (blocker == ParkedUpdate.NO_PERMISSION) extras.onAskLocation()"), lines("ui/TripHomeCard.kt", "onAskLocation"))
         assertTrue("onAskLocation = { askRuntime(StartAsks.LOCATION) }," in source("MainActivity.kt"))
         assertTrue("onUpdate = { asking = true }" in card)
-        assertTrue("if (looking && !extras.screenCovered) {\n        LifecycleResumeEffect(Unit) {" in card)
-        assertTrue("                wait.cancel()\n                looking = false\n" in card)
+        assertTrue("modifier = if (update.looking) Modifier.keepScreenOn() else Modifier," in card)
+        assertTrue("if (wait.looking && !extras.screenCovered) {\n        LifecycleResumeEffect(Unit) {" in card)
+        assertTrue("                if (wait.screenGone()) job?.cancel()\n" in card)
+        assertTrue("if (wait.take()) say(ParkedUpdate.STOPPED)\n" in card)
         assertTrue("TripWatch.change(context) { it.parked.keep(TripParked.of(fix, atMs, AndroidTripPhone.offsetOf(atMs), byHand = true)) }" in card)
+    }
+
+    @Test
+    fun `what the recorder sees is written under the lock that a mark by hand takes`() {
+        assertTrue("    @Synchronized\n    fun keepSeen(parked: TripParked): Boolean? =" in source("trips/TripParked.kt"))
+        assertEquals("the recorder writes no other way", emptyList<String>(), lines("trips/TripRecorder.kt", "parked.keep("))
     }
 
     @Test

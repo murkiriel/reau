@@ -31,23 +31,26 @@ import com.reau.app.ui.components.hairline
  * it on a map ([onMap]). While the recorder keeps the point by itself there is no map: the bike is not parked.
  */
 @Composable
-internal fun ParkedCardView(card: ParkedCard, numbers: TripNumbers, today: Long, onUpdate: () -> Unit, onMap: () -> Unit) {
+internal fun ParkedCardView(
+    card: ParkedCard, numbers: TripNumbers, today: Long, onUpdate: () -> Unit, onMap: () -> Unit,
+    heading: () -> Float? = { null }, modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.large
     BoxWithConstraints(
-        Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).border(1.dp, hairline(0.22f), shape).padding(12.dp).testTag("parked_card"),
+        modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).border(1.dp, hairline(0.22f), shape).padding(12.dp).testTag("parked_card"),
     ) {
         if (TripParkedLook.stacked(maxWidth.value, LocalDensity.current.fontScale)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ParkedDial(card.arrow, DIAL)
+                    ParkedDial({ parkedArrow(card.bearing, heading()) }, card.poor, DIAL)
                     ParkedWords(card, numbers, today, Modifier.weight(1f))
                 }
                 Row(Modifier.align(Alignment.End), Arrangement.spacedBy(2.dp)) { ParkedButtons(card, onUpdate, onMap) }
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ParkedDial(card.arrow, DIAL)
+                ParkedDial({ parkedArrow(card.bearing, heading()) }, card.poor, DIAL)
                 ParkedWords(card, numbers, today, Modifier.weight(1f).padding(horizontal = 10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { ParkedButtons(card, onUpdate, onMap) }
             }
@@ -60,7 +63,7 @@ private fun ParkedWords(card: ParkedCard, numbers: TripNumbers, today: Long, mod
     val colors = MaterialTheme.colorScheme
     val line = when (card.says) {
         ParkedSays.LOADING -> ""
-        ParkedSays.LOOKING -> stringResource(R.string.parked_looking)
+        ParkedSays.LOOKING, ParkedSays.SEARCHING -> stringResource(R.string.parked_looking)
         ParkedSays.AUTO -> stringResource(R.string.parked_auto)
         ParkedSays.NOTHING -> stringResource(R.string.parked_none)
         ParkedSays.POINT -> listOfNotNull(
@@ -71,6 +74,13 @@ private fun ParkedWords(card: ParkedCard, numbers: TripNumbers, today: Long, mod
     Column(modifier, Arrangement.spacedBy(2.dp)) {
         Text(stringResource(R.string.trips_parked), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
         Text(line, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.testTag("parked_line"))
+        // In place of the direction, what brings it back.
+        if (card.poor) {
+            Text(
+                stringResource(R.string.parked_compass_poor), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                modifier = Modifier.testTag("parked_compass_poor"),
+            )
+        }
     }
 }
 
@@ -84,7 +94,7 @@ private fun ParkedButtons(card: ParkedCard, onUpdate: () -> Unit, onMap: () -> U
             MsIcon(R.drawable.ic_ms_sync, 22.dp, colors.onSurface, description = stringResource(R.string.parked_update))
         }
     }
-    if (card.point != null && card.says != ParkedSays.AUTO) {
+    if (card.point != null && card.says != ParkedSays.AUTO && card.says != ParkedSays.SEARCHING) {
         IconButton(onMap, Modifier.size(48.dp).testTag("parked_map")) {
             // Ouro is a fill here, and what is on it is dark in both themes.
             Box(Modifier.size(FACE).background(colors.primary, shape), Alignment.Center) {

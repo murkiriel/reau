@@ -1022,6 +1022,8 @@
     <string name="parked_location_off">ตำแหน่งของโทรศัพท์เครื่องนี้ปิดอยู่ ไม่มีอะไรเปลี่ยน</string>
     <string name="parked_no_fix">อ่านค่า GPS ได้ไม่ดี ไม่มีอะไรเปลี่ยน</string>
     <string name="parked_not_saved">บันทึกตำแหน่งไม่ได้</string>
+    <string name="parked_compass_poor">ขยับโทรศัพท์เป็นรูปเลข 8 เพื่อปรับเข็มทิศ</string>
+    <string name="parked_stopped">การอัปเดตหยุดเมื่อออกจากหน้าจอ ไม่มีอะไรเปลี่ยน</string>
     <string name="trips_state_off">เริ่มเมื่อคุณเปิด REau และมอเตอร์ไซค์เคลื่อนที่</string>
     <string name="trips_state_waiting">รอหน้าปัดเชื่อมต่อ</string>
     <string name="trips_state_waiting_pod">รอ Pod เชื่อมต่อ</string>

@@ -1050,6 +1050,8 @@
     <string name="parked_location_off">La localisation du téléphone est désactivée. Rien n\'a changé.</string>
     <string name="parked_no_fix">Pas de bonne lecture du GPS. Rien n\'a changé.</string>
     <string name="parked_not_saved">Impossible d\'enregistrer le lieu</string>
+    <string name="parked_compass_poor">Faites un 8 avec le téléphone pour régler la boussole</string>
+    <string name="parked_stopped">La mise à jour s\'est arrêtée quand l\'écran a disparu. Rien n\'a changé.</string>
     <string name="trips_state_off">Démarre quand vous activez REau et que la moto roule</string>
     <string name="trips_state_waiting">En attente de la connexion du tableau de bord</string>
     <string name="trips_state_waiting_pod">En attente de la connexion du Pod</string>

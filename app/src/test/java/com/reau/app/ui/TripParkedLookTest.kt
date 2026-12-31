@@ -21,8 +21,9 @@ class TripParkedLookTest {
     private val bike = TripParked.of(TripFix(0, 10.001, 20.0, 5f), 1_000, 0)
     private val here = TripFix(100_000, 10.0, 20.0, 5f)
     private val off = TripStatus()
+    private val recording = TripStatus(TripMoment.STANDING)
 
-    private fun sight(fix: TripFix? = here, heading: Float? = 0f, nowMs: Long = 101_000) = ParkedSight(fix, heading, nowMs)
+    private fun sight(fix: TripFix? = here, nowMs: Long = 101_000, poor: Boolean = false) = ParkedSight(fix, nowMs, poor)
 
     private fun card(
         read: ParkedRead? = ParkedRead(bike), looking: Boolean = false, linked: Boolean = false, status: TripStatus = off, sight: ParkedSight = sight(),
@@ -32,7 +33,7 @@ class TripParkedLookTest {
     fun `before the point is read the card holds its place, and with none it says so`() {
         assertEquals(ParkedSays.LOADING, card(read = null).says)
         assertEquals(ParkedSays.NOTHING, card(read = ParkedRead(null)).says)
-        assertNull(card(read = ParkedRead(null)).arrow)
+        assertNull(card(read = ParkedRead(null)).bearing)
         assertNull(card(read = ParkedRead(null)).meters)
     }
 
@@ -42,53 +43,74 @@ class TripParkedLookTest {
         assertEquals(ParkedSays.POINT, card.says)
         assertSame(bike, card.point)
         assertEquals(111, card.meters)
-        assertEquals(0f, card.arrow!!, 0.1f)
-        assertEquals(270f, card(sight = sight(heading = 90f)).arrow!!, 0.1f)
-        assertEquals(90f, card(sight = sight(heading = 270f)).arrow!!, 0.1f)
+        assertEquals(0f, card.bearing!!, 0.1f)
+        assertEquals(270f, parkedArrow(card.bearing, 90f)!!, 0.1f)
+        assertEquals(90f, parkedArrow(card.bearing, 270f)!!, 0.1f)
     }
 
     @Test
     fun `with no compass, no reading, an old one or an unsure one, there is no arrow and only what is known is said`() {
-        val blind = card(sight = sight(heading = null))
-        assertEquals(111, blind.meters)
-        assertNull(blind.arrow)
+        assertNull(parkedArrow(card().bearing, null))
+        assertNull(parkedArrow(null, 10f))
         for (bad in listOf(sight(fix = null), sight(nowMs = 111_000), sight(fix = TripFix(100_000, 10.0, 20.0, 26f)), sight(fix = TripFix(100_000, 10.0, 20.0, null)))) {
             val card = card(sight = bad)
             assertEquals(ParkedSays.POINT, card.says)
             assertNull(card.meters)
-            assertNull(card.arrow)
+            assertNull(card.bearing)
         }
     }
 
     @Test
     fun `a few metres from the bike, or less than the error of the reading, there is no arrow`() {
         fun at(north: Double, errorM: Float = 5f) = card(sight = sight(fix = TripFix(100_000, 10.001 - north / 111_195.0, 20.0, errorM)))
-        assertNull(at(14.0).arrow)
+        assertNull(at(14.0).bearing)
         assertEquals(14, at(14.0).meters)
-        assertTrue(at(17.0).arrow != null)
-        assertNull(at(20.0, 24f).arrow)
-        assertTrue(at(26.0, 24f).arrow != null)
+        assertTrue(at(17.0).bearing != null)
+        assertNull(at(20.0, 24f).bearing)
+        assertTrue(at(26.0, 24f).bearing != null)
     }
 
     @Test
-    fun `connected, the point is kept by itself and neither how far nor which way is told`() {
-        val card = card(linked = true)
-        assertEquals(ParkedSays.AUTO, card.says)
-        assertNull(card.meters)
-        assertNull(card.arrow)
-        assertEquals("also with none yet", ParkedSays.AUTO, card(read = ParkedRead(null), linked = true).says)
-    }
-
-    @Test
-    fun `connected with something in the way of the recording, the card does not say that the point is kept by itself`() {
-        for (status in listOf(TripStatus(hindrance = TripHindrance.TURN_ON_AGAIN), TripStatus(TripMoment.FAILED))) {
-            val card = card(linked = true, status = status)
-            assertEquals(ParkedSays.POINT, card.says)
+    fun `connected and recording, the point is kept by itself and neither how far nor which way is told`() {
+        for (moment in listOf(TripMoment.READY, TripMoment.MOVING, TripMoment.STANDING)) {
+            val card = card(linked = true, status = TripStatus(moment))
+            assertEquals(ParkedSays.AUTO, card.says)
             assertNull(card.meters)
-            assertNull(card.arrow)
+            assertNull(card.bearing)
+            assertEquals("also with none yet", ParkedSays.AUTO, card(read = ParkedRead(null), linked = true, status = TripStatus(moment)).says)
+        }
+        assertNull(TripParkedLook.kept(linked = false, recording))
+    }
+
+    @Test
+    fun `connected with no GPS, the card says that it looks for it`() {
+        val card = card(linked = true, status = TripStatus(TripMoment.SEARCHING))
+        assertEquals(ParkedSays.SEARCHING, card.says)
+        assertNull(card.meters)
+        assertNull(card.bearing)
+    }
+
+    @Test
+    fun `connected with nothing being put there, the card does not say that the point is kept by itself`() {
+        val nothing = listOf(
+            TripStatus(TripMoment.STANDING, hindrance = TripHindrance.TURN_ON_AGAIN), TripStatus(TripMoment.FAILED), TripStatus(TripMoment.WAITING), off,
+            TripStatus(TripMoment.MOVING, placeDropped = true), TripStatus(TripMoment.SEARCHING, placeDropped = true),
+        )
+        for (status in nothing) {
+            val card = card(linked = true, status = status)
+            assertEquals("$status", ParkedSays.POINT, card.says)
+            assertNull(card.meters)
+            assertNull(card.bearing)
             assertEquals(ParkedSays.NOTHING, card(read = ParkedRead(null), linked = true, status = status).says)
         }
-        assertFalse(TripParkedLook.auto(linked = false, off))
+    }
+
+    @Test
+    fun `a compass that is off is told only where there would be an arrow`() {
+        assertTrue(card(sight = sight(poor = true)).poor)
+        assertFalse(card().poor)
+        assertFalse(card(sight = sight(fix = null, poor = true)).poor)
+        assertFalse(card(sight = sight(fix = TripFix(100_000, 10.001, 20.0, 5f), poor = true)).poor)
     }
 
     @Test
@@ -96,7 +118,7 @@ class TripParkedLookTest {
         val card = card(looking = true)
         assertEquals(ParkedSays.LOOKING, card.says)
         assertSame(bike, card.point)
-        assertNull(card.arrow)
+        assertNull(card.bearing)
     }
 
     @Test

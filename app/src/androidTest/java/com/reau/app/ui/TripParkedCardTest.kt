@@ -30,8 +30,8 @@ class TripParkedCardTest {
     private val numbers = TripNumbers(miles = false, Locale.forLanguageTag("pt-BR"))
     private val bike = TripParked(TODAY * DAY_MS, 0, 100_000_000, 200_000_000)
 
-    private fun show(card: ParkedCard) = compose.setContent {
-        AppTheme { ParkedCardView(card, numbers, TODAY, onUpdate = { done += "update" }, onMap = { done += "map" }) }
+    private fun show(card: ParkedCard, heading: Float? = 0f) = compose.setContent {
+        AppTheme { ParkedCardView(card, numbers, TODAY, onUpdate = { done += "update" }, onMap = { done += "map" }, heading = { heading }) }
     }
 
     @Test
@@ -60,6 +60,13 @@ class TripParkedCardTest {
         compose.onNodeWithTag("parked_arrow", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("parked_map").assertDoesNotExist()
         compose.onNodeWithTag("parked_update").assertExists()
+    }
+
+    @Test
+    fun withTheCompassOffItSaysHowToSetItInPlaceOfTheArrow() {
+        show(ParkedCard(ParkedSays.POINT, bike, 320, 90f, poor = true), heading = null)
+        compose.onNodeWithTag("parked_compass_poor", useUnmergedTree = true).assertTextEquals(context.getString(R.string.parked_compass_poor))
+        compose.onNodeWithTag("parked_arrow", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

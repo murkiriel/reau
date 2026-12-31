@@ -1029,6 +1029,8 @@
     <string name="parked_location_off">इस फ़ोन की लोकेशन बंद है। कुछ नहीं बदला।</string>
     <string name="parked_no_fix">GPS की अच्छी रीडिंग नहीं मिली। कुछ नहीं बदला।</string>
     <string name="parked_not_saved">जगह सेव नहीं हो सकी</string>
+    <string name="parked_compass_poor">कंपास ठीक करने के लिए फ़ोन को 8 के आकार में घुमाएँ</string>
+    <string name="parked_stopped">स्क्रीन हटते ही अपडेट रुक गया। कुछ नहीं बदला।</string>
     <string name="trips_state_off">REau चालू करने और बाइक चलने पर शुरू होगा</string>
     <string name="trips_state_waiting">डैश के जुड़ने का इंतज़ार है</string>
     <string name="trips_state_waiting_pod">Pod के जुड़ने का इंतज़ार है</string>
