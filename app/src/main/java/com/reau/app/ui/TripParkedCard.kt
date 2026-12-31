@@ -72,21 +72,21 @@ private fun ParkedWords(card: ParkedCard, numbers: TripNumbers, today: Long, mod
             card.point?.let { tripDayAndHour(it.atMs, it.offsetMin, today) },
         ).joinToString(" · ")
     }
-    Column(modifier, Arrangement.spacedBy(2.dp)) {
-        Text(stringResource(R.string.trips_parked), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-        // With the compass off, how to set it takes the line of the date, the distance kept. Its room is held whether it shows or not: nothing under the card moves when it comes or goes.
-        Box {
-            if (card.poor) {
-                Text(
-                    parkedWarning(card.meters, numbers), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-                    modifier = Modifier.testTag("parked_compass_poor"),
-                )
-            } else {
-                Text(line, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.testTag("parked_line"))
+    // With the compass off, how to set it takes the line of the date, the distance kept. Its room is held whether it shows or not, with the words in the middle of it: nothing under the card moves.
+    Box(modifier, Alignment.CenterStart) {
+        if (card.point != null) {
+            Column(Modifier.alpha(0f).clearAndSetSemantics {}, Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.trips_parked), style = MaterialTheme.typography.titleMedium)
+                Text(parkedWarning(FAR_METERS, numbers), style = MaterialTheme.typography.bodySmall)
             }
-            if (card.point != null) {
-                Text(parkedWarning(FAR_METERS, numbers), style = MaterialTheme.typography.bodySmall, modifier = Modifier.alpha(0f).clearAndSetSemantics {})
-            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.trips_parked), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            Text(
+                if (card.poor) parkedWarning(card.meters, numbers) else line, color = colors.onSurfaceVariant,
+                style = if (card.poor) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag(if (card.poor) "parked_compass_poor" else "parked_line"),
+            )
         }
     }
 }
