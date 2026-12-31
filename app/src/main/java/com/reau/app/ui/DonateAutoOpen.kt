@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import com.reau.app.data.LockModeNotice
 import com.reau.app.service.Phase
 import com.reau.app.service.ProjectionService
+import com.reau.app.trips.TripOpen
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -144,7 +145,9 @@ internal fun donateAutoOf(activity: ComponentActivity, starting: () -> Boolean, 
         DonatePrompt.free(
             DonatePrompt.Screen(
                 resumed = activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED), mainScreen = mainScreen,
-                panelAsking = PanelAsk.asking.value, lockNotice = LockModeNotice.pending.value != null, overlayOpen = OpenWindows.any,
+                panelAsking = PanelAsk.asking.value, lockNotice = LockModeNotice.pending.value != null,
+                // The page of a file that was opened (TripOpenOver) is drawn over the main screen, and the sheet would be over it.
+                overlayOpen = OpenWindows.any || TripOpen.state.value != null,
                 projectionStopped = projection.phase == Phase.STOPPED && !projection.stopping, starting = starting(), locked = locked(),
             ),
         )
