@@ -24,6 +24,9 @@ class ListaTest(unittest.TestCase):
     def test_the_list_did_not_lose_a_whole_block(self):
         self.assertGreaterEqual(len(mutacoes.MUTATIONS), self.FEWEST, "mutations were lost (a merge over an old copy?): compare by name with the commit before")
 
+    def test_the_floor_follows_the_list(self):
+        self.assertLess(len(mutacoes.MUTATIONS) - self.FEWEST, 300, "the list grew: raise FEWEST, or a block as big as the lost one could go unseen")
+
     def test_every_entry_has_five_parts_and_a_unique_name(self):
         names = [m[0] for m in mutacoes.MUTATIONS]
         for m in mutacoes.MUTATIONS:

@@ -679,6 +679,16 @@ class TripCopyTest {
     }
 
     @Test
+    fun `a part that a copy brings as a part stays out of a phone that has the whole trip`() {
+        val from = longRide()
+        bring(shared(from, 500))
+        assertTrue("it is another one by its start", new.ids().single() != from.ids().single())
+        val was = from.ids()
+        assertEquals(Triple(0, 1, false), bring(whole(new), to = from))
+        assertEquals(was, from.ids())
+    }
+
+    @Test
     fun `a part goes on to the next phone as a part, and there too the whole one takes its place`() {
         val from = longRide()
         val part = shared(from, 500)
