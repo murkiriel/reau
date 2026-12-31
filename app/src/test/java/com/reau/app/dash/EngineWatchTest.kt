@@ -9,6 +9,22 @@ class EngineWatchTest {
     private fun feed(w: EngineWatch, vararg values: Int): List<String> = values.flatMap { w.onReading(it) }
 
     @Test
+    fun `running is unknown until the readings tell it, and follows the same rules as the log`() {
+        val w = EngineWatch()
+        assertEquals(null, w.running)
+        w.onReading(0xA0)
+        assertEquals(null, w.running)
+        feed(w, 0xE8, 0xE8)
+        assertEquals(true, w.running)
+        w.onReading(0x40)
+        assertEquals("one low reading changes nothing", true, w.running)
+        w.onReading(0x40)
+        assertEquals(false, w.running)
+        w.reset()
+        assertEquals(null, w.running)
+    }
+
+    @Test
     fun `the first reading at 0xB0 or more says running at connect and no start`() {
         assertEquals(listOf("engine at connect: running (0C26 0xE8)"), feed(EngineWatch(), 0xE8))
         assertEquals(listOf("engine at connect: running (0C26 0xB0)"), feed(EngineWatch(), 0xB0))

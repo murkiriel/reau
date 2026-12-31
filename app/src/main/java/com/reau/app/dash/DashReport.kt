@@ -113,7 +113,7 @@ object DashReport {
 
     // ── the bike's state (group 0C, said when it changes) ───────────────────────────────────────────────────────────
 
-    /** `0C14`: `00`/`01` Preferred-ABS on/off, `02`/`03` Eco-ABS on/off; null for anything else. */
+    /** `0C14`: `00`/`01` Preferred-ABS on/off, `02`/`03` Eco-ABS on/off; null for anything else. Of these only `00` has been seen on a real dash. */
     data class Abs(val mode: String, val on: Boolean)
 
     fun abs(hex: String?): Abs? = when (hex) {
@@ -139,6 +139,11 @@ object DashReport {
     fun isShown(key: String): Boolean = key in SHOWN
 
     private val SHOWN = setOf("0303", "0304", "0305", "0306", "0308", "0309", "030A", "030B", "0B02", "0F04", "0F0B", "0C05", "0C07", "0C14")
+
+    // ── the engine (told by [EngineWatch], never by the raw 0C26) ───────────────────────────────────────────────────
+
+    /** The engine as the screen says it, live only: [OFFLINE] with no connection, [UNKNOWN] in a connection that does not know yet. Never kept. */
+    enum class Engine { OFFLINE, UNKNOWN, RUNNING, STOPPED }
 
     // ── the range (group 0C, said every ~5 s) ───────────────────────────────────────────────────────────────────────
 

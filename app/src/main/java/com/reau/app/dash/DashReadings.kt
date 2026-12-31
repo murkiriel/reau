@@ -17,6 +17,12 @@ interface DashReadingSink {
     /** The value [value] of TLV ([type], [sub]); for the 0F group already decrypted (except `0F04`, which never is). */
     fun onValue(type: Int, sub: Int, value: ByteArray)
 
+    /** A connection begins: from here until [flush] the engine can be told. */
+    fun onConnectionStart() = Unit
+
+    /** The engine as [EngineWatch] tells it in this connection (null: it does not know); ignored once the connection has ended. */
+    fun onEngine(running: Boolean?) = Unit
+
     /** The session ended: whatever was held back goes to the screen and the storage. */
     fun flush()
 }
@@ -48,6 +54,9 @@ object DashReadings : DashReadingSink {
     private val dirty = HashSet<String>()
     private var unpublished = false
 
+    /** The engine of the connection that is on, in memory only ([engine]). */
+    private val engineState = MutableStateFlow(DashReport.Engine.OFFLINE)
+
     /** Whether this session's log already has the firmware's version: said once in each session, so any ride's log tells it ([flush] ends the session). */
     private var firmwareSaid = false
 
@@ -63,6 +72,9 @@ object DashReadings : DashReadingSink {
     /** Everything heard so far, from this run and from the last ones. */
     val all: StateFlow<Map<String, DashReading>> get() = state
 
+    /** The engine now: never kept, and [DashReport.Engine.OFFLINE] whenever there is no connection. */
+    val engine: StateFlow<DashReport.Engine> get() = engineState
+
     /**
      * The dash's own settings alone: it changes only when a setting does, so a screen that follows it (the theme) is not
      * redrawn at every second the dash speaks, as one that follows [all] would be.
@@ -74,7 +86,8 @@ object DashReadings : DashReadingSink {
         synchronized(lock) {
             this.store = store
             // What the dash already said in this run (the store may load a moment after it connects) is newer than the file.
-            store.load().forEach { (key, reading) -> if (key !in map) map[key] = reading }
+            // A key that is not shown (an engine state some test build kept) is left aside.
+            store.load().forEach { (key, reading) -> if (DashReport.isShown(key) && key !in map) map[key] = reading }
             publish(System.currentTimeMillis())
         }
     }
@@ -95,6 +108,7 @@ object DashReadings : DashReadingSink {
             if (target != null) saver.execute { target.clear() }
             dirty.clear()
             unpublished = false
+            if (engineState.value != DashReport.Engine.OFFLINE) engineState.value = DashReport.Engine.UNKNOWN
             // A new bike starts the pace of publishing and saving over.
             publishedAtMs = 0L
             savedAtMs = 0L
@@ -126,10 +140,27 @@ object DashReadings : DashReadingSink {
         firmware?.let(say)
     }
 
+    override fun onConnectionStart() {
+        synchronized(lock) { engineState.value = DashReport.Engine.UNKNOWN }
+    }
+
+    override fun onEngine(running: Boolean?) {
+        synchronized(lock) {
+            // The receive thread may still hold a reading when the session ends: it must not bring the engine back.
+            if (engineState.value == DashReport.Engine.OFFLINE) return
+            engineState.value = when (running) {
+                true -> DashReport.Engine.RUNNING
+                false -> DashReport.Engine.STOPPED
+                null -> DashReport.Engine.UNKNOWN
+            }
+        }
+    }
+
     /** The session ended: the screen and the storage get the latest. */
     override fun flush() {
         synchronized(lock) {
             val now = System.currentTimeMillis()
+            engineState.value = DashReport.Engine.OFFLINE
             if (unpublished) publish(now)
             if (dirty.isNotEmpty()) save(now)
             firmwareSaid = false

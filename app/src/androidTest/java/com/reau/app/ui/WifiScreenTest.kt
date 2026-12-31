@@ -291,4 +291,25 @@ class WifiScreenTest {
         compose.onNodeWithText("47 mi", substring = true).assertDoesNotExist()
         compose.runOnIdle { DashReadings.clear() }
     }
+
+    @Test
+    fun theStateOfTheBikeSaysModeAndAbsAndTheEngineOnlyWithTheDashConnected() {
+        compose.runOnIdle { DashReadings.flush(); DashReadings.clear() }
+        compose.onNodeWithTag("bike_engine").performScrollTo().assertTextContains("Só com o painel conectado", substring = true)
+        for (tag in listOf("bike_mode", "bike_abs")) {
+            compose.onNodeWithTag(tag).performScrollTo().assertTextContains("Ainda não disse", substring = true)
+        }
+        compose.runOnIdle { DashReadings.onConnectionStart() }
+        compose.onNodeWithTag("bike_engine").performScrollTo().assertTextContains("Ainda não disse", substring = true)
+        compose.runOnIdle {
+            DashReadings.onValue(0x0C, 0x14, byteArrayOf(0x00))
+            DashReadings.onEngine(true)
+        }
+        compose.onNodeWithTag("bike_engine").performScrollTo().assertTextContains("Ligado", substring = true)
+        compose.runOnIdle { DashReadings.flush() } // the connection ends
+        compose.onNodeWithTag("bike_engine").performScrollTo().assertTextContains("Só com o painel conectado", substring = true)
+        compose.onNodeWithTag("bike_mode").performScrollTo().assertTextContains("Performance", substring = true)
+        compose.onNodeWithTag("bike_abs").performScrollTo().assertTextContains("Ligado", substring = true)
+        compose.runOnIdle { DashReadings.clear() }
+    }
 }

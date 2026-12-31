@@ -920,6 +920,13 @@
     <string name="bike_range_info">La distance que la moto peut encore parcourir avec son carburant, telle que le tableau de bord la compte : REau n\'affiche que le nombre envoyé par le tableau de bord (environ toutes les 5 secondes), converti si le tableau de bord est en miles, et ne change jamais rien dessus. Elle baisse en roulant et monte au plein ; moto éteinte ou tableau de bord hors de portée, elle affiche la dernière valeur et la ligne en dessous dit quand. La pompe avant le nombre est l\'alerte de carburant bas du tableau de bord : elle clignote en jaune tant qu\'elle est active.</string>
     <string name="bike_range_at">Lue à</string>
     <string name="bike_group_state">État de la moto</string>
+    <string name="bike_engine">Moteur</string>
+    <string name="bike_engine_on">Allumé</string>
+    <string name="bike_engine_off">Éteint</string>
+    <string name="bike_engine_offline">Seulement avec le tableau de bord connecté</string>
+    <string name="bike_mode">Mode</string>
+    <string name="bike_mode_performance">Performance</string>
+    <string name="bike_mode_eco">Eco</string>
     <string name="bike_abs">ABS</string>
     <string name="bike_fuel">Alerte de carburant bas</string>
     <string name="bike_fuel_on">Activée</string>

@@ -937,6 +937,13 @@
     <string name="bike_range_info">Cuánto puede avanzar aún la moto con el combustible que tiene, como lo cuenta el tablero: REau solo muestra el número que envía el tablero (más o menos cada 5 segundos), convertido si el tablero está en millas, y nunca cambia nada en él. Baja mientras ruedas y sube cuando cargas combustible; con la moto apagada o el tablero fuera de alcance, aparece el último valor y la línea de abajo dice cuándo fue. La bomba de combustible antes del número es el aviso de poco combustible del tablero: parpadea en amarillo mientras está activo.</string>
     <string name="bike_range_at">Leído a las</string>
     <string name="bike_group_state">Estado de la moto</string>
+    <string name="bike_engine">Motor</string>
+    <string name="bike_engine_on">Encendido</string>
+    <string name="bike_engine_off">Apagado</string>
+    <string name="bike_engine_offline">Solo con el tablero conectado</string>
+    <string name="bike_mode">Modo</string>
+    <string name="bike_mode_performance">Performance</string>
+    <string name="bike_mode_eco">Eco</string>
     <string name="bike_abs">ABS</string>
     <string name="bike_fuel">Aviso de poco combustible</string>
     <string name="bike_fuel_on">Activado</string>

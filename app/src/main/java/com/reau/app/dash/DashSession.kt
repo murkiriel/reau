@@ -162,7 +162,7 @@ class DashSession(
     // The 10 s mark came before the stream (AUTHENTICATING or READY): the dash was alive then; startStreaming() counts it.
     @Volatile private var clockNoticeBeforeStream = false
     private val linkNotice = LinkNotice()
-    // The engine, as the dash's 0C26 says it (log only); one state per connection ([beginAuthState] resets it).
+    // The engine, as the dash's 0C26 says it (ride log and "Dados da moto"); one state per connection ([beginAuthState] resets it).
     private val engine = EngineWatch()
 
     // The dash's 09 07, which screen it shows (analog or digital, measured in its behaviour): the ride log says when it changes, in every build; per connection.
@@ -1943,6 +1943,7 @@ class DashSession(
         keySentAtMs = KEY_NOT_SENT
         firstHeartbeat = -1
         engine.reset()
+        readings?.onConnectionStart()
         gearGuess.reset()
         analogLink = network
         if (panelScreen.current == PanelScreen.ANALOG && analogCarry.mayCarry(network, MonotonicClock.nowMs())) keepAnalogScreen() else resetPanelScreen()
@@ -2282,9 +2283,10 @@ class DashSession(
             }
             // ── 0C xx: dash → app telemetry (trip/odo/fuel/temp) ──
             if (tlv.type == 0x0C) {
-                // 0C26 (about every 5 s): the engine, for the ride log only.
+                // 0C26 (about every 5 s): the engine, for the ride log and "Dados da moto" (the state, never the byte).
                 if (tlv.sub == 0x26 && tlv.value.size == 1) {
                     engine.onReading(tlv.value[0].toInt() and 0xFF).forEach { com.reau.app.data.RideDiagnostics.log("dash", it) }
+                    readings?.onEngine(engine.running)
                 }
                 _telemetry.tryEmit(com.reau.app.dash.protocol.TelemetryEvent(System.currentTimeMillis(), tlv.type, tlv.sub, tlv.value))
                 continue

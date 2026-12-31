@@ -936,6 +936,13 @@
     <string name="bike_range_info">Quanto a moto ainda anda com o combustível que tem, do jeito que o painel conta: o REau só mostra o número que o painel manda (a cada uns 5 segundos), convertido se o painel estiver em milhas, e nunca muda nada nele. Ela cai conforme você anda e sobe quando abastece; com a moto desligada ou o painel fora de alcance, aparece o último valor e a linha de baixo diz quando foi. A bomba de combustível antes do número é o aviso de combustível baixo do painel: pisca em amarelo enquanto está ligado.</string>
     <string name="bike_range_at">Lida em</string>
     <string name="bike_group_state">Estado da moto</string>
+    <string name="bike_engine">Motor</string>
+    <string name="bike_engine_on">Ligado</string>
+    <string name="bike_engine_off">Desligado</string>
+    <string name="bike_engine_offline">Só com o painel conectado</string>
+    <string name="bike_mode">Modo</string>
+    <string name="bike_mode_performance">Performance</string>
+    <string name="bike_mode_eco">Eco</string>
     <string name="bike_abs">ABS</string>
     <string name="bike_fuel">Aviso de combustível baixo</string>
     <string name="bike_fuel_on">Ligado</string>

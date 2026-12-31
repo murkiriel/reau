@@ -915,6 +915,13 @@
     <string name="bike_range_info">Wie weit das Motorrad mit seinem Kraftstoff noch kommt, wie das Dashboard es zählt: REau zeigt nur die Zahl, die das Dashboard sendet (etwa alle 5 Sekunden), umgerechnet, wenn das Dashboard in Meilen steht, und ändert nie etwas daran. Sie sinkt beim Fahren und steigt beim Tanken; bei ausgeschaltetem Motorrad oder Dashboard außer Reichweite zeigt sie den letzten Wert, und die Zeile darunter sagt, wann. Die Zapfsäule vor der Zahl ist die Warnung des Dashboards bei niedrigem Tankstand: Sie blinkt gelb, solange sie an ist.</string>
     <string name="bike_range_at">Gelesen um</string>
     <string name="bike_group_state">Zustand des Motorrads</string>
+    <string name="bike_engine">Motor</string>
+    <string name="bike_engine_on">An</string>
+    <string name="bike_engine_off">Aus</string>
+    <string name="bike_engine_offline">Nur bei verbundenem Dashboard</string>
+    <string name="bike_mode">Modus</string>
+    <string name="bike_mode_performance">Performance</string>
+    <string name="bike_mode_eco">Eco</string>
     <string name="bike_abs">ABS</string>
     <string name="bike_fuel">Warnung bei niedrigem Tankstand</string>
     <string name="bike_fuel_on">An</string>
