@@ -53,8 +53,13 @@ internal class TripGpxReader(
      * The most that is read: of one track (and of what is between two) so many [chars], of the file [all] of them, so many [tracks], and of one element, comment or text [run]. Years of trips are in one file of all of
      * them, some 16 GB.
      */
-    class Most(val chars: Long = 64L shl 20, val all: Long = 64L shl 30, val tracks: Int = 500_000, val run: Int = 256 * 1024)
+    class Most(
+        val chars: Long = 64L shl 20, val all: Long = 64L shl 30, val tracks: Int = 500_000, val run: Int = 256 * 1024,
+        /** The records of all the trips of the file together, for who holds them all: each place that becomes one counts as it is written. */
+        val records: Int = Int.MAX_VALUE,
+    )
 
+    private var written = 0
     private var untimed = false
     private var lacking = false
     private var loose = false
@@ -240,7 +245,9 @@ internal class TripGpxReader(
 
         /** What a point says of itself. */
         private fun told(name: String, text: String) {
-            if (name == "ele") height = number(text) else if (name == "time") time = timeOf(text)
+            if (name == "ele") height = number(text)
+            // A clock that was never set, or a year with five figures: no copy would bring such a trip back, so its place is one with no time.
+            if (name == "time") time = timeOf(text)?.takeIf { !takeUntimed || it in TripCopy.STARTS }
         }
 
         private fun point() {
@@ -260,7 +267,7 @@ internal class TripGpxReader(
         private var timed = 0
 
         /** All the places as they come, kept only where a track with no times may be given. */
-        private val bare = if (takeUntimed) TripBarePath(MOST_RECORDS) else null
+        private val bare = if (takeUntimed) TripBarePath(minOf(MOST_RECORDS, most.records), ::spend) else null
         private var startMs = 0L
         private var last: TripPoint? = null
         private val records = ByteArrayOutputStream()
@@ -320,6 +327,7 @@ internal class TripGpxReader(
                 lacking = true
                 return
             }
+            spend()
             count++
             records.write(TripFormat.record(record))
         }
@@ -338,6 +346,11 @@ internal class TripGpxReader(
             }
             onTrack(TripGpxTrack(startMs, if (DATE_ALONE.matches(name)) "" else name, records.toByteArray()))
         }
+    }
+
+    /** One record more that is held; it is refused as soon as they are too many, and not once they are all made. */
+    private fun spend() {
+        if (++written > most.records) throw TripsTooMuch()
     }
 
     private companion object {

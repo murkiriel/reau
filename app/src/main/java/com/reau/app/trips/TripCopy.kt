@@ -399,7 +399,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         private const val BARE = ".notimes"
 
         /** From 1970 to the year 9999, in milliseconds: what can be shown as the start of a trip. */
-        private val STARTS = 1..253_402_300_799_999
+        val STARTS = 1..253_402_300_799_999
 
         /** The longest trip there may be ([TripRules.LONGEST_MS]) is of twelve megabytes. */
         private const val MOST_TRIP = 16 * 1024 * 1024

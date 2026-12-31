@@ -8,9 +8,9 @@ import kotlin.math.roundToInt
 
 /**
  * The places of a track or a route with no times, as they come, and the records of a trip made of them: the time of each is the distance to it at [PACE_MPS], so that the replay goes along the path at a steady pace
- * and the rules that ask how long it was between two points take them for a way ridden. That time is of nothing and is never shown. No more than [most] places are kept.
+ * and the rules that ask how long it was between two points take them for a way ridden. That time is of nothing and is never shown. No more than [most] places are kept, and [spend] is told of each record as it is made.
  */
-internal class TripBarePath(private val most: Int) {
+internal class TripBarePath(private val most: Int, private val spend: () -> Unit) {
     /** [records] are null when there is no way among the places; [lacking] when some of them did not fit. */
     class Made(val records: ByteArray?, val lacking: Boolean)
 
@@ -33,7 +33,7 @@ internal class TripBarePath(private val most: Int) {
 
     fun records(): Made {
         if (places.size < 2) return Made(null, lacking = false)
-        val out = Out(most)
+        val out = Out(most, spend)
         var before = places.first()
         out.write(TripKind.MOVE, before)
         for (at in places.drop(1)) {
@@ -70,7 +70,7 @@ internal class TripBarePath(private val most: Int) {
         return Bare(a.lat + (b.lat - a.lat) * part, lon, height, jump = false)
     }
 
-    private class Out(private val most: Int) {
+    private class Out(private val most: Int, private val spend: () -> Unit) {
         val bytes = ByteArrayOutputStream()
         var lacking = false
         private var count = 0
@@ -85,6 +85,7 @@ internal class TripBarePath(private val most: Int) {
                 lacking = true
                 return
             }
+            spend()
             count++
             val half = at.height?.let { (it * 2).roundToInt() }
             bytes.write(TripFormat.record(TripPoint(kind, tMs.toInt(), (at.lat * E7).roundToInt(), (at.lon * E7).roundToInt(), altitudeHalfM = half)))

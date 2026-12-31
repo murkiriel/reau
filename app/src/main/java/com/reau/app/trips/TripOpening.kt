@@ -27,6 +27,9 @@ internal class TripOpened(val offers: List<TripOffer>, val incomplete: Boolean =
 internal const val MOST_OPENED_CHARS = 64L shl 20
 internal const val MOST_OPENED_TRACKS = 200
 
+/** And how many records all of them may have together, held while the rider looks: 8 MB of them, more than a hundred hours at a point a second. A route of far places makes many of a small file. */
+internal const val MOST_OPENED_RECORDS = 400_000
+
 /**
  * Reads a file that the rider opened or handed over, which may be anything, and keeps nothing. The reader is [TripGpxReader]'s: it refuses what is no GPX at its first element, and counts as it reads. [open] gives
  * its text; [offsetMin] is the phone's offset from UTC at a time, [nowMs] the time now, and [alive] throws once nobody waits for it.
@@ -37,7 +40,7 @@ internal fun openGpx(
     val from = runCatching { open() }.getOrNull() ?: return TripOpened(emptyList(), refused = TripRefusal.UNREADABLE)
     val offers = ArrayList<TripOffer>()
     var tracks = 0
-    val most = TripGpxReader.Most(chars = MOST_OPENED_CHARS, all = MOST_OPENED_CHARS, tracks = MOST_OPENED_TRACKS)
+    val most = TripGpxReader.Most(chars = MOST_OPENED_CHARS, all = MOST_OPENED_CHARS, tracks = MOST_OPENED_TRACKS, records = MOST_OPENED_RECORDS)
     val reader = TripGpxReader(offsetMin, geoid, most, takeUntimed = true) { track ->
         alive()
         tracks++
