@@ -1008,6 +1008,8 @@
     </plurals>
     <string name="trips_tile_not">Saat ini tidak bisa merekam</string>
     <string name="trips_tile_no_room">Ponsel hampir penuh</string>
+    <string name="trips_tile_precise">Precise location missing</string>
+    <string name="trips_tile_location_off">\"Use location\" is off</string>
     <string name="trips_switch">Rekam perjalanan</string>
     <string name="trips_switch_sub">Jalur, waktu, dan kecepatan, hanya di ponsel ini</string>
     <string name="trips_switch_sub_off">Mati: tidak ada yang baru direkam. Yang sudah tersimpan tetap di sini</string>

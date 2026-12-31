@@ -66,7 +66,11 @@ class TripLookTest {
     fun `the shortcut says that it is off, that something is in the way, that a trip is under way, or else how many there are`() {
         for (status in moments + hindrances) assertEquals("$status", R.string.trips_tile_off, TripLook.tile(on = false, status))
         assertEquals(R.string.trips_tile_no_room, TripLook.tile(on = true, TripStatus(TripMoment.WAITING, TripHindrance.NO_ROOM)))
-        for (status in hindrances.filter { it.hindrance != TripHindrance.NO_ROOM }) assertEquals("$status", R.string.trips_tile_not, TripLook.tile(on = true, status))
+        val own = mapOf(
+            TripHindrance.NO_ROOM to R.string.trips_tile_no_room, TripHindrance.NO_PERMISSION to R.string.trips_tile_precise,
+            TripHindrance.ONLY_APPROXIMATE to R.string.trips_tile_precise, TripHindrance.LOCATION_NOT_USED to R.string.trips_tile_location_off,
+        )
+        for (status in hindrances) assertEquals("$status", own[status.hindrance] ?: R.string.trips_tile_not, TripLook.tile(on = true, status))
         assertEquals(R.string.trips_tile_not, TripLook.tile(on = true, TripStatus(TripMoment.FAILED)))
         for (moment in listOf(TripMoment.SEARCHING, TripMoment.MOVING, TripMoment.STANDING)) {
             assertEquals("$moment", R.string.trips_state_moving, TripLook.tile(on = true, TripStatus(moment, current = 5)))

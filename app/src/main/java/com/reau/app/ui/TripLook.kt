@@ -51,6 +51,8 @@ internal object TripLook {
     fun tile(on: Boolean, status: TripStatus): Int? = when {
         !on -> R.string.trips_tile_off
         status.hindrance == TripHindrance.NO_ROOM -> R.string.trips_tile_no_room
+        status.hindrance == TripHindrance.NO_PERMISSION || status.hindrance == TripHindrance.ONLY_APPROXIMATE -> R.string.trips_tile_precise
+        status.hindrance == TripHindrance.LOCATION_NOT_USED -> R.string.trips_tile_location_off
         status.hindrance != null || status.moment == TripMoment.FAILED -> R.string.trips_tile_not
         status.current != null -> R.string.trips_state_moving
         else -> null

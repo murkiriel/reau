@@ -1020,6 +1020,8 @@
     </plurals>
     <string name="trips_tile_not">Ora non si può registrare</string>
     <string name="trips_tile_no_room">Telefono quasi senza spazio</string>
+    <string name="trips_tile_precise">Precise location missing</string>
+    <string name="trips_tile_location_off">\"Use location\" is off</string>
     <string name="trips_switch">Registra i tragitti</string>
     <string name="trips_switch_sub">Percorso, tempo e velocità, solo su questo telefono</string>
     <string name="trips_switch_sub_off">Spento: non si registra nulla di nuovo. Quelli già salvati restano qui</string>

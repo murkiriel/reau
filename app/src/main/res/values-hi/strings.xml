@@ -999,6 +999,8 @@
     </plurals>
     <string name="trips_tile_not">अभी रिकॉर्ड नहीं हो सकता</string>
     <string name="trips_tile_no_room">फ़ोन में जगह लगभग खत्म</string>
+    <string name="trips_tile_precise">Precise location missing</string>
+    <string name="trips_tile_location_off">\"Use location\" is off</string>
     <string name="trips_switch">सफ़र रिकॉर्ड करें</string>
     <string name="trips_switch_sub">रास्ता, समय और गति, सिर्फ़ इसी फ़ोन में</string>
     <string name="trips_switch_sub_off">बंद: कुछ नया रिकॉर्ड नहीं होता। पहले से सहेजे सफ़र यहीं रहते हैं</string>

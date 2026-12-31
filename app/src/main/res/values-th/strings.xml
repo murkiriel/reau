@@ -992,6 +992,8 @@
     </plurals>
     <string name="trips_tile_not">ตอนนี้บันทึกไม่ได้</string>
     <string name="trips_tile_no_room">พื้นที่ในโทรศัพท์เกือบเต็ม</string>
+    <string name="trips_tile_precise">Precise location missing</string>
+    <string name="trips_tile_location_off">\"Use location\" is off</string>
     <string name="trips_switch">บันทึกการเดินทาง</string>
     <string name="trips_switch_sub">เส้นทาง เวลา และความเร็ว เก็บในโทรศัพท์นี้เท่านั้น</string>
     <string name="trips_switch_sub_off">ปิด: ไม่บันทึกอะไรใหม่ ที่เก็บไว้แล้วยังอยู่ที่นี่</string>

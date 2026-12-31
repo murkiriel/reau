@@ -1037,6 +1037,8 @@
     </plurals>
     <string name="trips_tile_not">Não dá para gravar agora</string>
     <string name="trips_tile_no_room">Celular quase sem espaço</string>
+    <string name="trips_tile_precise">Falta a localização precisa</string>
+    <string name="trips_tile_location_off">\"Usar a localização\" desligado</string>
     <string name="trips_switch">Gravar os trajetos</string>
     <string name="trips_switch_sub">Caminho, tempo e velocidade, só neste celular</string>
     <string name="trips_switch_sub_off">Desligado: nada novo é gravado. Os já guardados continuam aqui</string>

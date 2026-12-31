@@ -271,9 +271,10 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                 id in here && store.partials.of(id) == null -> had++
                 else -> {
                     val whole = bytes()
-                    val endMs = readingIn(id, whole).entry(store.offsetMin).endMs
+                    val reading = readingIn(id, whole, keepPoints = true)
+                    val endMs = reading.entry(store.offsetMin).endMs
                     if (came == null) {
-                        put(arrived, whole, partsOf(id, endMs, marked))
+                        put(arrived, whole, partsOf(id, reading, endMs, marked) { store.read(it) })
                     } else if (isThere(id..endMs)) {
                         had++
                     } else {
@@ -306,7 +307,9 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             if (why == null) {
                 added += id
                 if (parts.isNotEmpty()) marked.removeAll { it.id in parts }
-                for (part in parts) if (part == id) store.partials.erase(part) else store.erase(part)
+                // A whole trip has no mark: neither that of a part that it replaces, nor one left with no trip by REau ended before it wrote it.
+                if (came == null) store.partials.erase(id)
+                for (part in parts) if (part != id) store.erase(part)
             } else {
                 if (!there) {
                     store.cuts.erase(id)

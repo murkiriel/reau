@@ -38,11 +38,17 @@ internal class TripEditor(private val store: TripStore, private val held: Long?,
         val second = content(TripPart(trip, trip.points.subList(at, trip.points.size), laterMs = -sinceMs))
         if (first == null || second == null || store.fileOf(id + sinceMs).exists()) return false
         val called = store.notes.of(id)
+        // What is made here is no longer the part of a ride that came as a file, and a copy must not take its place. The mark goes before the files change.
+        val came = store.partials.of(id)
         // Where the whole trip started and ended stays hidden in what either part gives, also where one of the two is now on the way of a part.
         val hidden = store.cuts.of(id) + TripHiding.endsOf(trip.points).map(TripCut::at)
-        val done = store.cuts.add(id + sinceMs, hidden, ahead = true) && store.cuts.add(id, hidden) && put(id + sinceMs, second) &&
+        val done = store.partials.erase(id) && store.partials.erase(id + sinceMs) &&
+            store.cuts.add(id + sinceMs, hidden, ahead = true) && store.cuts.add(id, hidden) && put(id + sinceMs, second) &&
             (called == null || store.notes.write(id + sinceMs, called)) && put(id, first)
-        if (!done) store.erase(id + sinceMs)
+        if (!done) {
+            store.erase(id + sinceMs)
+            came?.let { store.partials.mark(id, it) }
+        }
         return done
     }
 
@@ -54,14 +60,17 @@ internal class TripEditor(private val store: TripStore, private val held: Long?,
         if (joined == null) return false
         val called = store.notes.of(first) ?: TripNote()
         val was = store.fileOf(first).readBytes()
+        // As in a cut: what is made of two is no part of a ride that came.
+        val came = store.partials.of(first)
         // What was hidden of either stays hidden in the one they become, also where they meet.
-        val written = store.cuts.add(first, store.cuts.of(second)) && store.notes.write(first, TripNote.both(called, store.notes.of(second))) &&
-            put(first, joined)
+        val written = store.partials.erase(first) && store.cuts.add(first, store.cuts.of(second)) &&
+            store.notes.write(first, TripNote.both(called, store.notes.of(second))) && put(first, joined)
         if (written) erase(second)
         // Its name may stay behind, and goes the next time REau opens; its way may not, or it would be in two trips.
         val done = written && !store.fileOf(second).exists()
         if (!done) {
-            put(first, was)
+            // Marked again only with its own file back: the mark on the joined one would let a copy take both away.
+            if (put(first, was)) came?.let { store.partials.mark(first, it) }
             store.notes.write(first, called)
         }
         return done

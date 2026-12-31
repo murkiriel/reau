@@ -1077,6 +1077,8 @@
     </plurals>
     <string name="trips_tile_not">Can’t record right now</string>
     <string name="trips_tile_no_room">Phone almost out of space</string>
+    <string name="trips_tile_precise">Precise location missing</string>
+    <string name="trips_tile_location_off">\"Use location\" is off</string>
     <string name="trips_switch">Record trips</string>
     <string name="trips_switch_sub">Path, time and speed, on this phone only</string>
     <string name="trips_switch_sub_off">Off: nothing new is recorded. The ones already saved stay here</string>

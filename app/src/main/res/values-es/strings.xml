@@ -1038,6 +1038,8 @@
     </plurals>
     <string name="trips_tile_not">Ahora no se puede grabar</string>
     <string name="trips_tile_no_room">Teléfono casi sin espacio</string>
+    <string name="trips_tile_precise">Precise location missing</string>
+    <string name="trips_tile_location_off">\"Use location\" is off</string>
     <string name="trips_switch">Grabar los trayectos</string>
     <string name="trips_switch_sub">Recorrido, tiempo y velocidad, solo en este teléfono</string>
     <string name="trips_switch_sub_off">Apagado: no se graba nada nuevo. Los ya guardados siguen aquí</string>

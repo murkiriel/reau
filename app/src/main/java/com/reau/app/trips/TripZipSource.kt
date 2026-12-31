@@ -26,7 +26,10 @@ internal fun isZip(open: () -> InputStream): Boolean = open().use { from -> from
 private class Source(from: InputStream) : FilterInputStream(from) {
     var taken = 0L
         private set
-    private var tail = ByteArray(0)
+    /** The last [TAIL] bytes read, round and round: the next goes [next], and [held] are there. */
+    private val tail = ByteArray(TAIL)
+    private var next = 0
+    private var held = 0
 
     override fun read(): Int {
         val one = ByteArray(1)
@@ -37,20 +40,27 @@ private class Source(from: InputStream) : FilterInputStream(from) {
         val had = super.read(some, at, size)
         if (had > 0) {
             taken += had
-            val kept = minOf(tail.size, maxOf(0, TAIL - had))
-            val next = ByteArray(kept + minOf(had, TAIL))
-            tail.copyInto(next, 0, tail.size - kept)
-            some.copyInto(next, kept, at + had - (next.size - kept), at + had)
-            tail = next
+            keep(some, at + maxOf(0, had - TAIL), minOf(had, TAIL))
         }
         return had
     }
+
+    private fun keep(some: ByteArray, from: Int, size: Int) {
+        val first = minOf(size, TAIL - next)
+        some.copyInto(tail, next, from, from + first)
+        some.copyInto(tail, 0, from + first, from + size)
+        next = (next + size) % TAIL
+        held = minOf(TAIL, held + size)
+    }
+
+    /** The byte [at] bytes after the first of those kept. */
+    private fun kept(at: Int): Byte = tail[(next - held + at + TAIL) % TAIL]
 
     /** Reads what is left, and says whether the record that ends a zip is there. */
     fun hasEnd(): Boolean {
         val some = ByteArray(BUFFER)
         while (read(some, 0, some.size) >= 0) Unit
-        return (tail.size - END_BYTES downTo 0).any { at -> END.indices.all { tail[at + it] == END[it] } }
+        return (held - END_BYTES downTo 0).any { at -> END.indices.all { kept(at + it) == END[it] } }
     }
 
     private companion object {
