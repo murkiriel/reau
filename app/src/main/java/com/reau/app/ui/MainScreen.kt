@@ -68,8 +68,8 @@ fun AppTheme(content: @Composable () -> Unit) {
 }
 
 /**
- * The main screen: the warnings while something is wrong, the bridge card with both sides and Ligar/Desligar, the
- * card mode's link while stopped ([MainExtras.onCard]), the shortcuts, the installed Android Auto and REau's version.
+ * The main screen: the warnings while something is wrong, the bridge card with both sides (and, while stopped, the card
+ * mode's button under them, [MainExtras.onCard]), Ligar/Desligar, the shortcuts, the installed Android Auto and REau's version.
  * Only the content under the fixed top bar scrolls, and Ligar/Desligar stays pinned under it, in sight however many warnings there are. [clock] is
  * SystemClock.elapsedRealtime, for the time on Desligar.
  */
@@ -125,7 +125,7 @@ fun MainScreen(
                                 ServerBadge(state.server.networkOn, extras.onOpenServer, Modifier.align(Alignment.TopEnd))
                             }
                         },
-                        stopping = p.stopping, action = tryAgain(p, extras),
+                        stopping = p.stopping, action = tryAgain(p, extras), below = { WallpaperButton(p, PodLook.podSide(p, state.podInUse), extras.onCard) },
                     )
                     ModeButtons(p, state.lockModeOn, extras, PodLook.podSide(p, state.podInUse))
                     ShortcutsHead(state, extras, snackbar)

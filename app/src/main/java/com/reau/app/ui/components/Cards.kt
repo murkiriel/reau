@@ -172,7 +172,7 @@ fun SupportButton(action: CardAction, modifier: Modifier = Modifier) {
 }
 
 /**
- * A quiet button with an [icon] ("Voltar ao padrão", "Mandar o wallpaper"): Ouro suave text in the dark
+ * A quiet button with an [icon] ("Voltar ao padrão"): Ouro suave text in the dark
  * theme, Grafite underlined in Ouro in the light one. With [experimental] the label and the icon are in red, as every experimental text of the app
  * ([com.reau.app.ui.ExperimentalMark]).
  */

@@ -24469,5 +24469,18 @@ MUTATIONS += [
     ("parado menor: a tela lê as linhas escondidas", _PSCC, "Text(other, Modifier.alpha(0f).clearAndSetSemantics {},", "Text(other, Modifier.alpha(0f),", _PSC),
 ]
 
+# 31/12/2026: "Mandar o wallpaper" vira botão de contorno dentro do cartão do estado.
+_WBC = ["WallpaperButtonInCardTest"]
+_WBM = MAIN + "ui/MainModeButtons.kt"
+MUTATIONS += [
+    ("wallpaper no cartão: o botão não é desenhado", MAIN + "ui/MainScreen.kt",
+     " below = { WallpaperButton(p, PodLook.podSide(p, state.podInUse), extras.onCard) },", "", _WBC),
+    ("wallpaper no cartão: o cartão não desenha o que vai embaixo", MAIN + "ui/components/Bridge.kt", "        }\n        below()\n", "        }\n", _WBC),
+    ("wallpaper no cartão: aparece sempre", _WBM, "if (ModeButtonsLook.cardShown(p, pod)) {", "if (true) {", _WBC),
+    ("wallpaper no cartão: não ocupa a largura", _WBM, "onCard, Modifier.fillMaxWidth().heightIn(min = REauSpace.touch)", "onCard, Modifier.heightIn(min = REauSpace.touch)", _WBC),
+    ("wallpaper no cartão: baixo demais para o toque", _WBM, ".heightIn(min = REauSpace.touch)", "", _WBC),
+    ("wallpaper no cartão: sem contorno", _WBM, "border = BorderStroke(1.dp, hairline(0.22f))", "border = null", _WBC),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
