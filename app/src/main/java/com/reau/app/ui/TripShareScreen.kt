@@ -66,7 +66,8 @@ internal fun TripShareScreen(trip: TripEntry, numbers: TripNumbers, store: TripS
             numbers, hiding, sheet?.preview, kept, nothing = seen != null && seen.shape == null, out.busy,
             video.percent, checking = longStop == null, longStop = longStop == true,
             smaller = video.smaller, kind = kind, file = card,
-            look = TripShareLook(choice.solid, seen?.let { it.rises }, choice.light, video.moving, video.fullHd, choice.numbers(kind)),
+            look = TripShareLook(choice.solid, seen?.let { it.rises }, choice.light, video.moving, video.fullHd, listedOf(trip.untimed, choice, kind)),
+            untimed = trip.untimed,
         ),
         TripShareActions(
             onBack, { changed(it != hiding); hiding = it },
@@ -100,8 +101,11 @@ private fun writingOf(store: TripStore, trip: TripEntry, meters: Int, sheet: Tri
 private fun fileCardOf(sent: TripSent, numbers: TripNumbers): TripFileCard {
     val totals = sent.seen.totals
     val far = numbers.distance(totals.meters.toLong())
-    return TripFileCard(sent.called, TripSent.fileName(listOf(sent.day), "gpx"), far, tripTime(totals.totalMs.toLong()))
+    return TripFileCard(sent.called, TripSent.fileName(listOf(sent.day), "gpx"), far, if (sent.untimed) "" else tripTime(totals.totalMs.toLong()))
 }
+
+/** The numbers of a picture or a video: those the rider picked, or, of a trip with no times, the ones it has. */
+private fun listedOf(untimed: Boolean, choice: TripChoiceOfPage, kind: TripFile): List<TripKpi> = if (untimed) TripKpi.UNTIMED else choice.numbers(kind)
 
 /** How far goes of the one [trip], as [sent], and how far the whole of it is. */
 private fun keptOf(sent: TripSent, trip: TripEntry, numbers: TripNumbers): Pair<String, String> =
@@ -195,14 +199,14 @@ private fun rememberSheet(seen: TripMade?, numbers: TripNumbers, wanted: TripWan
     val context = LocalContext.current
     val resources = LocalResources.current
     val locale = displayLocale()
-    val filmed = tripCardWords(sent, numbers, wanted.choice.numbers(TripFile.VIDEO), hidden)
+    val filmed = tripCardWords(sent, numbers, listedOf(sent.untimed, wanted.choice, TripFile.VIDEO), hidden)
     val film = TripFilm(context, TripFilmStory(sent, shape, filmed, numbers, locale)) { ProjectionService.projection.value.phase != Phase.STOPPED }
     val solid = wanted.choice.solid
     val light = wanted.choice.light
     val view = wanted.view
     val preview = when (wanted.kind) {
         TripFile.PICTURE -> {
-            val listed = wanted.choice.numbers(TripFile.PICTURE)
+            val listed = listedOf(sent.untimed, wanted.choice, TripFile.PICTURE)
             val words = tripCardWords(sent, numbers, listed, hidden)
             rememberDrawn(sent, numbers, listed, locale, solid, view, light) { alive ->
                 // Seen from the angle left on the page of the trip.

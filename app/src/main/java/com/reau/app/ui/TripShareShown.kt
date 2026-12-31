@@ -69,11 +69,13 @@ internal fun TripFileShown(ui: TripShareUi) {
                         ui.file?.let { card ->
                             if (card.called.isNotEmpty()) Text(card.called, style = MaterialTheme.typography.titleSmall, color = ink)
                             Text(card.fileName, Modifier.testTag("trip_gpx_name"), style = MaterialTheme.typography.titleSmall, color = ink)
-                            Text("${card.distance} · ${card.time}", style = MaterialTheme.typography.bodySmall, color = soft)
+                            val figures = listOf(card.distance, card.time).filter { it.isNotEmpty() }.joinToString(" · ")
+                            Text(figures, style = MaterialTheme.typography.bodySmall, color = soft)
                         }
                     }
                 }
-                Text(stringResource(R.string.trip_gpx_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val sub = if (ui.untimed) R.string.trip_gpx_sub_untimed else R.string.trip_gpx_sub
+                Text(stringResource(sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     })

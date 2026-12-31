@@ -98,7 +98,10 @@ internal fun TripPage(
             val seen = ui.path?.shape != null
             val scope = rememberCoroutineScope()
             val later = stringResource(R.string.trip_share_later)
-            REauTopBar(tripDay(TripDays.dayOf(ui.trip.id, ui.trip.startOffsetMin), ui.today), actions.onBack, titleTag = "trip_title") {
+            // One with no times has no day of a ride: its name in the list is when it was imported.
+            val day = tripDay(TripDays.dayOf(ui.trip.id, ui.trip.startOffsetMin), ui.today)
+            val title = if (ui.trip.untimed) stringResource(R.string.trip_untimed) else day
+            REauTopBar(title, actions.onBack, titleTag = "trip_title") {
                 if (seen) ShareButton(ui.held, actions.onShare) { scope.launch { snackbar.showSnackbar(later) } }
             }
             val path = ui.path ?: return@Column
@@ -112,7 +115,11 @@ internal fun TripPage(
                         .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    val hours = tripHours(ui.trip, ui.current)
+                    val hours = if (ui.trip.untimed) {
+                        stringResource(R.string.trip_imported_on, tripDate(ui.trip.id, ui.trip.startOffsetMin))
+                    } else {
+                        tripHours(ui.trip, ui.current)
+                    }
                     SettingsGroup(null, null, listOf { TripNamingRow(ui.trip.note, actions.onNote) })
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         GroupLabel(null, hours, Modifier.testTag("trip_hours"))
@@ -127,7 +134,7 @@ internal fun TripPage(
                     }
                     if (!beside && ui.trip.readable) FiguresGroup(ui)
                     if (ui.logShown && ui.trip.readable) TripLogGroup(ui.log, actions.onOpenLog)
-                    if (!path.damaged) TripEditGroup(ui, actions.onEdit)
+                    if (!path.damaged && !ui.trip.received) TripEditGroup(ui, actions.onEdit)
                     SettingsGroup(null, null, listOf { TripEraseRow(TripErasing.ONE, onErase = actions.onErase) })
                 }
                 TripSnackbar(snackbar)
@@ -169,7 +176,9 @@ private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, se
             val flat: @Composable () -> Unit = { TripDrawing(shape, arrived, said, ui.numbers, highest, signs) { ride?.let { player.scene(it.replay) } } }
             if (ride == null) flat() else TripStage(ride, TripSketch(end, arrived, distance, hours, highest, points), seeing.viewer, player, flat)
         }
-        if (ride != null) add { TripReplayControls(ui.trip, ride, ui.numbers, player) }
+        if (ride != null) add {
+            if (ui.trip.untimed) TripPreviewBar(ride, ui.numbers, player, timed = false) else TripReplayControls(ui.trip, ride, ui.numbers, player)
+        }
         if (!ui.trip.readable) add { Said(R.string.trip_newer, "trip_newer") } else if (shape == null) add { Said(R.string.trip_few_points, "trip_few_points") }
         if (path.damaged) add { Said(R.string.trip_damaged, "trip_damaged", StatusKind.CONNECTING.textColor()) }
     }, modifier, tag = "trip_path")
@@ -178,8 +187,10 @@ private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, se
 @Composable
 private fun FiguresGroup(ui: TripUi, modifier: Modifier = Modifier) {
     Column(modifier, Arrangement.spacedBy(8.dp)) {
-        TripKpis(tripFigures(ui.trip.totals, ui.numbers))
-        Text(
+        TripKpis(tripFiguresOf(ui.trip, ui.numbers))
+        if (ui.trip.untimed) TripNotePanel(R.drawable.ic_kpi_stopwatch, R.string.trip_untimed_title, R.string.trip_untimed_text, "trip_untimed")
+        // The numbers of a received one are of another's phone.
+        if (!ui.trip.received) Text(
             stringResource(R.string.trip_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp).testTag("trip_note"),
         )

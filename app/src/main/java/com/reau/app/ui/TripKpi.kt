@@ -29,6 +29,9 @@ internal enum class TripKpi(val tag: String, @param:DrawableRes val icon: Int, @
         /** A picture or a video has at least one number and at most these. */
         const val MOST = 6
 
+        /** What a trip with no times has to say, and nothing else is picked for it. */
+        val UNTIMED = listOf(DISTANCE, CLIMB)
+
         /** What both have until the rider picks otherwise, in this order. */
         val DEFAULT = listOf(DISTANCE, TOTAL_TIME, MOVING, AVERAGE_MOVING, TOP, CLIMB)
 
@@ -46,8 +49,9 @@ internal enum class TripKpi(val tag: String, @param:DrawableRes val icon: Int, @
 /** What is written on the picture or the video of [sent] with the numbers [listed]: its days, hours and numbers are those of what is seen of it. */
 @Composable
 internal fun tripCardWords(sent: TripSent, numbers: TripNumbers, listed: List<TripKpi>, hidden: Boolean): TripCardWords {
-    val day = tripDate(sent.startMs, sent.startOffsetMin)
-    val hours = "${tripHour(sent.startMs, sent.startOffsetMin)} – ${tripHour(sent.endMs, sent.endOffsetMin)}"
+    // Of one with no times, neither the day nor the hours are of a ride: none is written.
+    val day = if (sent.untimed) stringResource(R.string.trip_untimed) else tripDate(sent.startMs, sent.startOffsetMin)
+    val hours = if (sent.untimed) "" else "${tripHour(sent.startMs, sent.startOffsetMin)} – ${tripHour(sent.endMs, sent.endOffsetMin)}"
     val whole = tripFigures(sent.seen.totals, numbers).associateBy { it.tag }
     val figures = listed.map { kpi ->
         val figure = whole[kpi.tag]
@@ -65,6 +69,10 @@ internal fun tripCardWords(sent: TripSent, numbers: TripNumbers, listed: List<Tr
         stringResource(R.string.trip_start), stringResource(R.string.trip_end), stringResource(R.string.trip_no_signal), stringResource(R.string.trip_north),
     )
     val said = if (hidden) stringResource(R.string.trip_hidden) else null
-    val (name, under) = if (sent.called.isEmpty()) day to hours else sent.called to "$day · $hours"
+    val (name, under) = when {
+        sent.called.isEmpty() -> day to hours
+        sent.untimed -> sent.called to ""
+        else -> sent.called to "$day · $hours"
+    }
     return TripCardWords(name, under, figures, marks, said, listed.map { it.tag })
 }

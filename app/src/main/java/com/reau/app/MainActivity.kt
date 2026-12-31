@@ -257,6 +257,8 @@ class MainActivity : ComponentActivity() {
         val action = QuickStart.actionAtCreate(savedInstanceState == null, intent?.action, savedInstanceState?.getString(QuickStart.PENDING_KEY), fromHistory)
         quickStart(intent, action)
         openSettingsFromNotice(intent, recreated = savedInstanceState != null, fromHistory)
+        // A GPX file that was opened or shared, now or while REau is up. No sheet of the donation over it.
+        com.reau.app.ui.watchForGpx(this, savedInstanceState == null, donateAuto::shortcut)
         // What the last opening found about the system closing REau during a ride, still not dismissed (the opening's thread may add to it: SystemClosedRide.note).
         // Off the main thread: the first read of the kept preference is the disk (review of the plan 34, B3, 26/11/2026; the notice shows a moment later, as the Android Auto one does).
         // The one notice before the first ride on a Xiaomi or realme phone (KeepAliveNotice): due or not, as of now; read again at each return to the screen. It reads the SAME
@@ -344,8 +346,8 @@ class MainActivity : ComponentActivity() {
                 )
             } else if (!com.reau.app.ui.PanelDirect.coversScreen(termsAccepted)) {
                 // Not while the question that came right after the terms is the screen's content (PanelAskHost, below): the rider goes from the terms to the question, and the main screen shows after it.
-                Screens(nav, live) { MainRoute(nav, live, homeUi) }
-                PodAutoOpenFor(projection, nav)
+                // A GPX file that was opened takes the screen, once read, with the terms accepted and REau off.
+                com.reau.app.ui.TripOpenOver(termsAccepted, projection, settings, nav, ::finish) { Screens(nav, live) { MainRoute(nav, live, homeUi) } }
             }
             // The question of the panel's type (Dev build only), after the terms of a clean install or at the first Ligar; the Wi-Fi search, held back meanwhile, goes on when it is answered or closed.
             com.reau.app.ui.PanelAskHost(termsAccepted) { startLigar -> settingsVersion++; if (startLigar) start(card = false) else dashSearch.onResume(this) }

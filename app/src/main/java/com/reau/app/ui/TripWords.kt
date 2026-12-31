@@ -86,6 +86,10 @@ internal fun tripTime(ms: Long): String {
 private const val MINUTES_PER_HOUR = 60
 private const val MS_PER_MINUTE = 60_000
 
+/** The day and the month of [ms] in figures, for a list of the trips of a file. */
+@Composable
+internal fun tripShortDate(ms: Long, offsetMin: Int): String = written(ms, offsetMin, "dMM", displayLocale())
+
 /** [ms] with the parts of [skeleton] in the order [locale] writes them, by a clock [offsetMin] ahead of UTC. */
 private fun written(ms: Long, offsetMin: Int, skeleton: String, locale: Locale): String {
     val format = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
