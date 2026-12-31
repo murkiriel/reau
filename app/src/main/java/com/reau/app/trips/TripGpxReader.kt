@@ -1,11 +1,14 @@
 package com.reau.app.trips
 
+import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.FilterReader
 import java.io.InputStream
+import java.io.InputStreamReader
 import java.io.PushbackReader
 import java.io.Reader
 import java.io.StringReader
+import java.nio.charset.Charset
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -27,13 +30,15 @@ internal class TripGpxRead(val untimed: Boolean, val lacking: Boolean)
 
 /**
  * Reads a GPX file, which may be anybody's: each of its tracks that has places with their times is given to [onTrack], one at a time, and no more than one is in memory. A segment after the first begins where nobody saw
- * the way to. A file that declares a document type or an entity is refused whole (what one says may take all the memory, or read other files), as is one that is not UTF-8 text or is larger than [mostChars].
+ * the way to. A file that declares a document type or an entity is refused whole (what one says may take all the memory, or read other files), as is one that is not text in the encoding that it names (UTF-8 when
+ * it names none), is larger than [mostChars], or has more than [mostRun] characters of one element, comment or text, which the parser would hold at once.
  * [offsetMin] is the phone's offset from UTC at a time, since a GPX file says only UTC. Nothing of it is ever written in a message.
  */
 internal class TripGpxReader(
     private val offsetMin: (Long) -> Int,
     private val geoid: TripGeoid = TripGeoid.phone,
     private val mostChars: Long = MOST_CHARS,
+    private val mostRun: Int = MOST_RUN,
     private val onTrack: (TripGpxTrack) -> Unit,
 ) {
     private var untimed = false
@@ -41,7 +46,7 @@ internal class TripGpxReader(
 
     /** Throws when [from] is not a file that can be read. */
     fun read(from: InputStream): TripGpxRead {
-        val text = PushbackReader(Guarded(from.reader(Charsets.UTF_8), mostChars))
+        val text = PushbackReader(Guarded(decoded(from.buffered()), mostChars, mostRun))
         val first = text.read()
         if (first >= 0 && first != BYTE_ORDER_MARK) text.unread(first)
         val factory = SAXParserFactory.newInstance().apply { isNamespaceAware = true }
@@ -56,19 +61,53 @@ internal class TripGpxReader(
         return TripGpxRead(untimed, lacking)
     }
 
+    /** The text of the file, in one of the encodings that are read ([READ]); a byte that is none of its characters ends the reading, and no name comes in spoilt. */
+    private fun decoded(from: BufferedInputStream): Reader {
+        from.mark(HEAD_BYTES)
+        val head = ByteArray(HEAD_BYTES)
+        var had = 0
+        while (had < head.size) had += from.read(head, had, head.size - had).takeIf { it > 0 } ?: break
+        from.reset()
+        val named = DECLARED.find(String(head, 0, had, Charsets.ISO_8859_1))?.groupValues?.get(1)
+        val charset = if (named == null) Charsets.UTF_8 else READ.firstOrNull { it.name().equals(named, ignoreCase = true) } ?: throw SAXException()
+        return InputStreamReader(from, charset.newDecoder())
+    }
+
     /** The text of a file as long as it may be a GPX file. */
-    private class Guarded(from: Reader, private var left: Long) : FilterReader(from) {
+    private class Guarded(from: Reader, private var left: Long, private val mostRun: Int) : FilterReader(from) {
         private var tail = ""
+        private var run = 0
+
+        /** What ends the comment or the instruction that the text is in, where a "<" opens nothing; null outside them. */
+        private var until: String? = null
+        private var last = ""
 
         override fun read(into: CharArray, at: Int, size: Int): Int {
             val had = super.read(into, at, size)
             if (had <= 0) return had
             left -= had
-            check(left >= 0)
+            if (left < 0) throw TripsTooMuch()
+            for (i in at until at + had) count(into[i])
             val seen = tail + String(into, at, had)
             check(seen.indexOf('\u0000') < 0 && REFUSED.none { seen.contains(it, ignoreCase = true) })
             tail = seen.takeLast(LONGEST_REFUSED)
             return had
+        }
+
+        /** How long the piece of text is since the last thing that the parser may let go of. */
+        private fun count(one: Char) {
+            if (++run > mostRun) throw TripsTooMuch()
+            last = if (last.length < OPENS) last + one else last.substring(1) + one
+            val end = until
+            when {
+                end != null -> if (last.endsWith(end)) {
+                    until = null
+                    run = 0
+                }
+                last.endsWith("<!--") -> until = "-->"
+                last.endsWith("<?") -> until = "?>"
+                one == '<' -> run = 0
+            }
         }
 
         override fun read(): Int {
@@ -79,6 +118,7 @@ internal class TripGpxReader(
         private companion object {
             val REFUSED = listOf("<!DOCTYPE", "<!ENTITY")
             const val LONGEST_REFUSED = 8
+            const val OPENS = 4
         }
     }
 
@@ -210,6 +250,10 @@ internal class TripGpxReader(
         /** A day of a ride a second is under 20 million characters. */
         const val MOST_CHARS = 64L shl 20
         const val MOST_RECORDS = 700_000
+        const val MOST_RUN = 256 * 1024
+        const val HEAD_BYTES = 256
+        val DECLARED = Regex("""^<\?xml[^>]*?\sencoding\s*=\s*["']([^"']*)["']""")
+        val READ = listOf(Charsets.UTF_8, Charsets.US_ASCII, Charsets.ISO_8859_1, Charset.forName("windows-1252"))
         const val MOST_DEPTH = 32
         const val MOST_WORDS = 2_000
         const val MOST_BETWEEN_MS = 60_000

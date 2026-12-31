@@ -1,7 +1,9 @@
 package com.reau.app.ui
 
+import androidx.lifecycle.Lifecycle
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
+import com.reau.app.settings.REauSettings
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,14 +29,37 @@ class TripNoticeTest {
     }
 
     @Test
-    fun `it is on the main screen, put off after a projection and after the terms, and an answer alone is kept`() {
+    fun `each button keeps its own answer, and a yes alone asks for the location, when it is missing`() {
+        for (yes in listOf(true, false)) {
+            val kept = TripNoticeLook.answered(REauSettings(), yes)
+            assertEquals(yes to true, kept.tripHistory to kept.tripHistoryAnswered)
+            assertEquals(yes, kept.recordsTrips)
+        }
+        assertTrue(TripNoticeLook.asksLocation(yes = true, granted = false))
+        assertFalse(TripNoticeLook.asksLocation(yes = true, granted = true))
+        assertFalse(TripNoticeLook.asksLocation(yes = false, granted = false))
+    }
+
+    @Test
+    fun `left with no answer it comes back after the app is left, and a turn of the screen is no leaving`() {
+        assertTrue(TripNoticeLook.leftApp(Lifecycle.Event.ON_STOP, turning = false))
+        assertFalse(TripNoticeLook.leftApp(Lifecycle.Event.ON_STOP, turning = true))
+        for (event in Lifecycle.Event.entries.filter { it != Lifecycle.Event.ON_STOP }) assertFalse(event.name, TripNoticeLook.leftApp(event, turning = false))
+    }
+
+    @Test
+    fun `it is on the main screen, at the first opening too, and an answer alone is kept`() {
         val main = File("src/main/java/com/reau/app/MainScreens.kt").readText()
         assertTrue("seen whatever screen is on show", "val tripNotice = com.reau.app.ui.rememberTripNotice(live.projection)\n    if (nav.inAndroidAuto)" in main.replace("\r", ""))
         assertTrue("nav.kept.SaveableStateProvider(MAIN_SCREEN) { main() }\n        com.reau.app.ui.TripNoticeOnMain(tripNotice, live)\n" in main)
-        val activity = File("src/main/java/com/reau/app/MainActivity.kt").readText()
-        assertTrue("termsAccepted = true; com.reau.app.ui.TripNoticeLook.afterTerms = true\n" in activity)
+        assertFalse("the accepting of the terms puts nothing off", "TripNoticeLook" in File("src/main/java/com/reau/app/MainActivity.kt").readText())
         val notice = File("src/main/java/com/reau/app/ui/TripNotice.kt").readText()
+        assertTrue("it begins not put off", "val later = rememberSaveable { mutableStateOf(false) }\n" in notice)
+        assertTrue("a projection lets it come back", "SideEffect { if (!state.idle) later.value = false }\n" in notice)
+        assertTrue("so does leaving the app", "if (TripNoticeLook.leftApp(event, activity?.isChangingConfigurations == true)) later.value = false" in notice)
         assertTrue("val wanted = !settings.tripHistoryAnswered && !state.putOff && state.idle\n" in notice)
+        assertTrue("live.saveSettings(TripNoticeLook.answered(settings, yes))\n" in notice)
+        assertTrue("if (TripNoticeLook.asksLocation(yes, granted)) activity.askRuntime(StartAsks.LOCATION)\n" in notice)
         assertEquals("from the two buttons alone", listOf("onAnswer(true)", "onAnswer(false)"), Regex("""onAnswer\((true|false)\)""").findAll(notice).map { it.value }.toList())
         assertTrue("leaving it answers nothing", "TripNotice(onDismiss = { state.putOff() }, onAnswer = { yes ->\n" in notice)
     }

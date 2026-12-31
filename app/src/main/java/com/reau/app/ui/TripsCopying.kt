@@ -19,6 +19,7 @@ import com.reau.app.trips.TripExport
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripsBack
+import com.reau.app.trips.TripsLack
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
@@ -82,8 +83,7 @@ internal fun rememberTripsCopier(store: TripStore, today: Long, shared: List<Tri
     val onSave = {
         state.begin(TripsWork.SAVING)
         out.save { bytes, alive ->
-            var seen = 0
-            check(TripCopy(store) { alive(); state.done = seen++ }.write(bytes) > 0)
+            check(TripCopy(store, alive).write(bytes) { state.done = it } > 0)
             TripCopy.fileName(LocalDate.ofEpochDay(today).toString())
         }
     }
@@ -105,12 +105,13 @@ internal fun rememberTripsCopier(store: TripStore, today: Long, shared: List<Tri
 
 /** What is said of a file of trips that was read. */
 internal class TripsBackWords(
-    private val done: (Int) -> String, private val part: (String) -> String, private val had: String, private val none: String, private val failed: String,
-    private val untimed: String,
+    private val done: (Int) -> String, private val part: (String) -> String, private val had: String, private val none: (TripsLack?) -> String,
+    private val failed: String, private val untimed: String,
 ) {
     fun of(back: TripsBack?): String = when {
         back == null -> failed
-        back.added + back.had == 0 -> if (back.untimed) untimed else none
+        // With none back, the true reason: what stopped the reading, or what the file has.
+        back.added + back.had == 0 -> if (back.untimed && (!back.lacking || back.why == TripsLack.BROKEN)) untimed else none(back.why.takeIf { back.lacking })
         back.lacking || back.untimed -> part(done(back.added))
         back.added == 0 -> had
         else -> done(back.added)
@@ -122,7 +123,17 @@ private fun backWords(): TripsBackWords {
     val resources = LocalResources.current
     return TripsBackWords(
         done = { resources.getQuantityString(R.plurals.trips_back_done, it, it) }, part = { resources.getString(R.string.trips_back_part, it) },
-        stringResource(R.string.trips_back_had), stringResource(R.string.trips_back_none), stringResource(R.string.trip_out_failed),
+        stringResource(R.string.trips_back_had), { resources.getString(whyNone(it)) }, stringResource(R.string.trip_out_failed),
         stringResource(R.string.trips_back_untimed),
     )
+}
+
+/** What is said of a file of which no trip came: [lack] when something stopped it, else it has none. */
+internal fun whyNone(lack: TripsLack?): Int = when (lack) {
+    TripsLack.ROOM -> R.string.trips_back_room
+    TripsLack.LIMIT -> R.string.trips_back_limit
+    TripsLack.NEWER -> R.string.trips_back_newer
+    TripsLack.SHORT -> R.string.trips_back_short
+    TripsLack.BROKEN -> R.string.trips_back_broken
+    null -> R.string.trips_back_none
 }

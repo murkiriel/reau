@@ -92,7 +92,7 @@ internal fun rememberNav() = Nav(
 /** The screen that is open ([nav]), the main one ([main], which the activity draws) when none is: the terms of use come before it, in the activity. */
 @androidx.compose.runtime.Composable
 internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Composable () -> Unit) {
-    // Here, and not with the main screen alone: a projection while another screen is open puts the notice of the trips off too.
+    // Here, and not with the main screen alone: what brings the notice of the trips back after the rider left it (a projection, another opening) is seen from any screen.
     val tripNotice = com.reau.app.ui.rememberTripNotice(live.projection)
     if (nav.inAndroidAuto) {
         AndroidAutoFromSettings(

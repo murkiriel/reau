@@ -1107,6 +1107,12 @@
     <string name="trips_back_part">%1$s. Parte da cópia não pôde ser lida</string>
     <string name="trips_back_had">Os trajetos dessa cópia já estão aqui</string>
     <string name="trips_back_none">Esse arquivo não tem trajetos que o REau consiga ler</string>
+    <string name="trips_back_room">Falta espaço livre no celular, então nenhum trajeto foi restaurado</string>
+    <string name="trips_back_limit">Este arquivo é maior do que o REau lê, então nenhum trajeto foi restaurado</string>
+    <string name="trips_back_newer">Estes trajetos foram salvos por uma versão mais nova do REau. Atualize o REau para restaurá-los</string>
+    <string name="trips_back_short">Os trajetos deste arquivo são curtos demais para serem guardados</string>
+    <string name="trips_back_broken">Este arquivo está incompleto ou danificado, ou não é um arquivo de trajetos, então nenhum trajeto foi restaurado</string>
+    <string name="trips_share_unreadable">Esta versão do REau não consegue ler estes trajetos</string>
     <string name="trips_save">Salvar uma cópia</string>
     <string name="trips_save_sub">Um arquivo zip com um GPX por trajeto</string>
     <string name="trips_share_text">O começo e o fim de cada trajeto (%1$s) ficam escondidos. Os nomes vão junto, as observações não.</string>

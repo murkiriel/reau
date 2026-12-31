@@ -80,8 +80,8 @@ internal fun TripsScreen(
         BackHandler { copying = false }
         TripsCopyPage(
             TripsCopyUi(
-                kept?.first?.size ?: 0, toShare.size, hasSpot, numbers.nearby[HIDING - 1].second,
-                kept?.takeIf { it.first.isNotEmpty() }?.let { numbers.size(it.second) }, copier.work, copier.done,
+                kept?.first.orEmpty(), toShare.size, hasSpot, numbers.nearby[HIDING - 1].second,
+                roomSaid(kept, numbers::size), copier.work?.let { TripsBusy(it, copier.done) },
             ),
             TripsCopyActions(
                 onBack = { copying = false }, onSave = copier.onSave, onShare = copier.onShare, onRestore = copier.onRestore, onEraseAll = { erase(null) },

@@ -73,6 +73,9 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
     /** What was hidden of the trips in the files that left. */
     val cuts = TripCuts(dir) { fileOf(it).isFile }
 
+    /** Which trips came from a GPX file. */
+    val partials = TripPartials(dir)
+
     /** Where the bike was left. */
     val parked = TripParkedFile(dir)
 
@@ -137,7 +140,7 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
         // Before the file goes: REau ended in the middle leaves the trip whole, to be erased again, and not the others with what was its alone.
         val handed = handOn()
         if (!fileOf(id).vanish()) return false
-        val gone = listOf(notes.erase(id), cuts.erase(id)).all { it }
+        val gone = listOf(notes.erase(id), cuts.erase(id), partials.erase(id)).all { it }
         // What a full disk did not let be written may be, now that the trip has left its room.
         return (handed || handOn()) && gone
     }
@@ -147,11 +150,11 @@ internal class TripStore(private val dir: File, val offsetMin: (Long) -> Int) {
     fun eraseAll(): Boolean {
         emptied++
         val forgotten = parked.forget()
-        return (ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll()).all { it } && forgotten
+        return (ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll() + partials.eraseAll()).all { it } && forgotten
     }
 
     /** What the trips take on the phone, with their notes. */
-    fun bytes(): Long = ids().sumOf { fileOf(it).length() } + notes.bytes() + cuts.bytes()
+    fun bytes(): Long = ids().sumOf { fileOf(it).length() } + notes.bytes() + cuts.bytes() + partials.bytes()
 
     fun fileOf(id: Long): File = File(dir, "$id$EXTENSION")
 

@@ -438,7 +438,8 @@ class TripCopyTest {
         val (name, file) = gpx.entries.first().toPair()
         assertEquals(name, Triple(1, 0, false), bring(file))
         assertEquals(Triple(0, 1, false), bring(file))
-        assertEquals("the whole copy has one more of the same time, and it is not brought twice", Triple(2, 1, false), bring(copy()))
+        assertEquals("the whole one of the copy takes the place of the one from a GPX file", Triple(3, 0, false), bring(copy()))
+        assertEquals(trips, brought)
     }
 
     @Test
@@ -456,5 +457,164 @@ class TripCopyTest {
         val gpx = unzip(copy()).filterKeys { it.endsWith(".gpx") }.map { it.key to it.value }
         val bad = "bad.gpx" to "<!DOCTYPE gpx [<!ENTITY a \"b\">]><gpx/>".toByteArray()
         assertEquals(Triple(3, 0, true), bring(zip(gpx[0], bad, gpx[1], gpx[2])))
+    }
+
+    private fun back(bytes: ByteArray, to: TripStore = new, most: TripCopy.Most = TripCopy.Most()) = TripCopy(to).read({ ByteArrayInputStream(bytes) }, most)
+
+    /** A phone with one ride of 3 km, and what it shares of it with [meters] hidden at each end. */
+    private fun longRide(): TripStore = TripFiles(File(folder.root, "long/trips")).also { it.turnOn().ride(200).turnOff() }.store
+
+    private fun shared(from: TripStore, meters: Int) = ByteArrayOutputStream().also { TripExport(from, meters).writeZip(from.entries(), it) }.toByteArray()
+
+    private fun whole(from: TripStore) = ByteArrayOutputStream().also { TripCopy(from).write(it) }.toByteArray()
+
+    private fun thirdPhone() = TripStore(File(folder.root, "third/trips")) { 0 }
+
+    @Test
+    fun `the whole trip of a copy takes the place of the shared part of it, and a part never takes the place of the whole`() {
+        val from = longRide()
+        val id = from.ids().single()
+        val part = shared(from, 500)
+        val copy = whole(from)
+        assertEquals(Triple(1, 0, false), bring(part))
+        val first = new.ids().single()
+        assertTrue("it is a part", first > id && new.entries().single().totals.meters < from.entries().single().totals.meters)
+        assertEquals(Triple(1, 0, false), bring(copy))
+        assertEquals(listOf(id), new.ids())
+        assertTrue(from.fileOf(id).readBytes().contentEquals(new.fileOf(id).readBytes()))
+        assertTrue("what the copy hides is hidden here", new.cuts.of(id).isNotEmpty())
+        assertEquals(from.cuts.of(id), new.cuts.of(id))
+        assertEquals(null, new.partials.of(id))
+        assertEquals(null, new.partials.of(first))
+        assertEquals(Triple(0, 1, false), bring(copy))
+        assertEquals(Triple(0, 1, false), bring(part))
+    }
+
+    @Test
+    fun `what the rider wrote on the part since stays, with what the copy has written`() {
+        val from = longRide()
+        val id = from.ids().single()
+        from.notes.write(id, TripNote("Da cópia", "texto da cópia"))
+        val part = shared(from, 500)
+        val copy = whole(from)
+        bring(part)
+        bring(copy)
+        assertEquals("with nothing written here, the copy's", TripNote("Da cópia", "texto da cópia"), new.entries().single().note)
+        new.eraseAll()
+        bring(part)
+        new.notes.write(new.ids().single(), TripNote("Meu nome", "minha observação"))
+        bring(copy)
+        assertEquals(TripNote("Meu nome", "minha observação\ntexto da cópia"), new.entries().single().note)
+        assertEquals(listOf(id), new.ids())
+    }
+
+    @Test
+    fun `after the whole GPX, the copy gives the speeds and what is hidden, and a later share hides no less`() {
+        val from = longRide()
+        val id = from.ids().single()
+        val gpx = shared(from, 0)
+        shared(from, 500)
+        val copy = whole(from)
+        assertEquals(Triple(1, 0, false), bring(gpx))
+        assertTrue(new.read(new.ids().single())!!.points.all { it.speedCms == null })
+        assertEquals(Triple(1, 0, false), bring(copy))
+        assertEquals(listOf(id), new.ids())
+        assertTrue(new.read(id)!!.points.all { it.speedCms != null })
+        assertEquals(from.cuts.of(id), new.cuts.of(id))
+    }
+
+    @Test
+    fun `a trip recorded here is never replaced`() {
+        val from = longRide()
+        val id = from.ids().single()
+        val bytes = from.fileOf(id).readBytes()
+        val inside = bytes.copyOf(bytes.size - 100 * TripFormat.RECORD_BYTES)
+        new.fileOf(id + 10_000).also { it.parentFile!!.mkdirs() }.writeBytes(inside)
+        assertEquals(Triple(1, 0, false), bring(zip("$id.trip" to bytes)))
+        assertTrue("one of this phone, in the time of the copy's", new.fileOf(id + 10_000).readBytes().contentEquals(inside))
+        assertEquals(Triple(0, 1, false), bring(zip("${id + 10_000}.trip" to bytes)))
+        assertTrue(new.fileOf(id + 10_000).readBytes().contentEquals(inside))
+    }
+
+    @Test
+    fun `a part goes on to the next phone as a part, and there too the whole one takes its place`() {
+        val from = longRide()
+        val part = shared(from, 500)
+        val copy = whole(from)
+        bring(part)
+        val there = thirdPhone()
+        assertEquals(Triple(1, 0, false), bring(whole(new), to = there))
+        assertTrue(there.partials.of(there.ids().single()) != null)
+        assertEquals(Triple(1, 0, false), bring(copy, to = there))
+        assertEquals(from.ids(), there.ids())
+    }
+
+    @Test
+    fun `erasing a part, or all, leaves no mark of it, and the mark takes room`() {
+        bring(shared(longRide(), 500))
+        val id = new.ids().single()
+        assertTrue(new.bytes() > new.fileOf(id).length() + new.notes.bytes() + new.cuts.bytes())
+        assertTrue(new.erase(id))
+        assertEquals(emptyMap<String, Any>(), brought)
+        bring(shared(longRide(), 500))
+        assertTrue(new.eraseAll())
+        assertEquals(emptyMap<String, Any>(), brought)
+    }
+
+    @Test
+    fun `a copy cut short, even between two entries, is said to be damaged and not to have no trips`() {
+        val copy = copy()
+        val text = copy.toString(Charsets.ISO_8859_1)
+        val second = text.indexOf("PK\u0003\u0004", 4)
+        for (size in listOf(10, second)) {
+            val back = back(copy.copyOf(size))
+            assertEquals("$size", Triple(0, true, TripsLack.BROKEN), Triple(back.added, back.lacking, back.why))
+            new.eraseAll()
+        }
+        assertEquals(TripsLack.BROKEN, back(ByteArray(900) { 3 }).why)
+    }
+
+    @Test
+    fun `why nothing came is told apart`() {
+        val good = bytesOf(store.ids().first())
+        val newer = good.copyOf().also {
+            it[4] = 2
+            java.nio.ByteBuffer.wrap(it).putInt(60, java.util.zip.CRC32().apply { update(it, 0, 60) }.value.toInt())
+        }
+        assertEquals(TripsLack.NEWER, back(zip("5.trip" to newer)).why)
+        assertEquals(TripsLack.SHORT, back(zip("5.trip" to good.copyOf(64 + 6 * 20))).why)
+        assertEquals(TripsLack.BROKEN, back(zip("5.trip" to ByteArray(0))).why)
+        assertEquals(TripsLack.LIMIT, back(copy(), most = TripCopy.Most(files = 0)).why)
+        assertEquals(TripsLack.LIMIT, back(copy(), most = TripCopy.Most(waiting = 1)).why)
+        assertEquals(TripsLack.ROOM, TripCopy(new) { throw IOException() }.read({ ByteArrayInputStream(copy()) }).why)
+        File(folder.root, "another phone/trips/5.trip.new").apply { mkdirs() }.also { File(it, "inside").writeText("x") }
+        assertEquals("the disk took no file", TripsLack.ROOM, back(zip("5.trip" to good)).why)
+        assertEquals("the reason to say first", TripsLack.NEWER, back(zip("6.trip" to good.copyOf(64), "7.trip" to newer)).why)
+    }
+
+    @Test
+    fun `what a Mac puts beside each file of a zip is passed over`() {
+        val gpx = ZipInputStream(ByteArrayInputStream(shared(longRide(), 0))).use { it.nextEntry; it.readBytes() }
+        val junk = ByteArray(200) { 7 }
+        val back = back(zip("__MACOSX/a.gpx" to junk, "__MACOSX/x/b.gpx" to junk, "trips/._a.gpx" to junk, "trips/a.gpx" to gpx))
+        assertEquals(Triple(1, 0, false), Triple(back.added, back.had, back.lacking))
+    }
+
+    @Test(timeout = 20_000)
+    fun `a zip that unpacks to far more than it has is left, and a copy is not`() {
+        val good = bytesOf(store.ids().first())
+        val tight = TripCopy.Most(free = 64 * 1024)
+        val bomb = zip("5.trip" to good, "film.mp4" to ByteArray(30 * 1024 * 1024), "6.trip" to good)
+        assertEquals(TripsLack.LIMIT, back(bomb, most = tight).why)
+        assertEquals(setOf("5.trip"), brought.keys)
+        new.eraseAll()
+        assertEquals(Triple(3, 0, false), bring(copy(), most = tight))
+    }
+
+    @Test
+    fun `the copy counts each trip up to the last`() {
+        val counted = ArrayList<Int>()
+        TripCopy(store).write(ByteArrayOutputStream()) { counted += it }
+        assertEquals(listOf(1, 2, 3), counted)
     }
 }

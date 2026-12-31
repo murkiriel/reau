@@ -1060,6 +1060,12 @@
     <string name="trips_back_part">%1$s แต่อ่านสำเนาบางส่วนไม่ได้</string>
     <string name="trips_back_had">การเดินทางในสำเนานี้มีอยู่ที่นี่แล้ว</string>
     <string name="trips_back_none">ไฟล์นี้ไม่มีการเดินทางที่ REau อ่านได้</string>
+    <string name="trips_back_room">Not enough free space on the phone, so no trip was restored</string>
+    <string name="trips_back_limit">This file is larger than what REau reads, so no trip was restored</string>
+    <string name="trips_back_newer">These trips were saved by a newer version of REau. Update REau to restore them</string>
+    <string name="trips_back_short">The trips in this file are too short to be kept</string>
+    <string name="trips_back_broken">This file is incomplete or damaged, or it is not a file of trips, so no trip was restored</string>
+    <string name="trips_share_unreadable">This version of REau cannot read these trips</string>
     <string name="trips_save">Save a copy</string>
     <string name="trips_save_sub">A zip file with one GPX per trip</string>
     <string name="trips_share_text">The start and the end of each trip (%1$s) stay hidden. The names go along, the notes do not.</string>

@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import android.app.Activity
 import android.content.pm.PackageManager
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -20,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
@@ -35,18 +37,21 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.reau.app.Live
 import com.reau.app.R
 import com.reau.app.data.LockModeNotice
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
+import com.reau.app.settings.REauSettings
 import com.reau.app.settings.StartAsks
 import com.reau.app.ui.components.KpiIcon
 import com.reau.app.ui.components.REauSheet
@@ -56,9 +61,6 @@ import kotlinx.coroutines.delay
 
 /** When the notice of the trips may go up: never before the rider answered it, over anything else of REau's or of Android's, or with the panel projecting. */
 internal object TripNoticeLook {
-    /** The rider has just accepted the terms: that opening has its own questions, so the next screen that may show the notice puts it off. */
-    var afterTerms = false
-
     /** What is on the screen and what REau is at. */
     data class Screen(
         val resumed: Boolean,
@@ -74,9 +76,18 @@ internal object TripNoticeLook {
         screen.resumed && !screen.taken && !screen.overlayOpen && !screen.panelAsking && !screen.lockNotice
 
     fun idle(projection: Projection): Boolean = projection.phase == Phase.STOPPED && !projection.stopping
+
+    /** The settings with the rider's answer to the notice. */
+    fun answered(settings: REauSettings, yes: Boolean): REauSettings = settings.copy(tripHistory = yes, tripHistoryAnswered = true)
+
+    /** Whether a [yes] has Android asked for the precise location. */
+    fun asksLocation(yes: Boolean, granted: Boolean): Boolean = yes && !granted
+
+    /** Whether leaving the app lets a notice that was left with no answer come back: a turn of the screen is no leaving. */
+    fun leftApp(event: Lifecycle.Event, turning: Boolean): Boolean = event == Lifecycle.Event.ON_STOP && !turning
 }
 
-/** Whether the notice waits for another run of the screen, kept while Android keeps the screen. */
+/** Whether the rider left the notice with no answer, and it waits to come back. */
 internal class TripNoticeState(private val later: MutableState<Boolean>, val idle: Boolean) {
     val putOff: Boolean get() = later.value
 
@@ -85,14 +96,19 @@ internal class TripNoticeState(private val later: MutableState<Boolean>, val idl
     }
 }
 
-/**
- * The notice is put off after a projection, seen from here whatever screen is on show, after the terms were just accepted ([TripNoticeLook.afterTerms]), and after the rider left it with no answer.
- */
+/** A notice that was left with no answer comes back once the rider has left the app, or a projection is over, seen from here whatever screen is on show. */
 @Composable
 internal fun rememberTripNotice(projection: Projection): TripNoticeState {
-    val later = rememberSaveable { mutableStateOf(TripNoticeLook.afterTerms.also { TripNoticeLook.afterTerms = false }) }
+    val later = rememberSaveable { mutableStateOf(false) }
     val state = TripNoticeState(later, TripNoticeLook.idle(projection))
-    SideEffect { if (!state.idle) state.putOff() }
+    val activity = LocalContext.current as? Activity
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val watch = LifecycleEventObserver { _, event -> if (TripNoticeLook.leftApp(event, activity?.isChangingConfigurations == true)) later.value = false }
+        lifecycle.addObserver(watch)
+        onDispose { lifecycle.removeObserver(watch) }
+    }
+    SideEffect { if (!state.idle) later.value = false }
     return state
 }
 
@@ -122,8 +138,9 @@ internal fun TripNoticeOnMain(state: TripNoticeState, live: Live) {
     }
     if (wanted && up) {
         TripNotice(onDismiss = { state.putOff() }, onAnswer = { yes ->
-            live.saveSettings(settings.copy(tripHistory = yes, tripHistoryAnswered = true))
-            if (yes && activity.checkSelfPermission(StartAsks.FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) activity.askRuntime(StartAsks.LOCATION)
+            live.saveSettings(TripNoticeLook.answered(settings, yes))
+            val granted = activity.checkSelfPermission(StartAsks.FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            if (TripNoticeLook.asksLocation(yes, granted)) activity.askRuntime(StartAsks.LOCATION)
         })
     }
 }

@@ -113,12 +113,12 @@ class SettingsStore(
 
     /**
      * The trips are on from the factory and nothing is recorded before the rider answers the notice of the trips ([KEY_TRIP_HISTORY_ANSWERED]). A phone with settings stored and no such mark is one of a build before the notice:
-     * there every save wrote `trip_history`, so a `false` alone does not say that the rider turned it off. `true` is the rider's own turning on, and with trips on the phone a `false` is a turning off: both count as answered,
+     * there every save wrote `trip_history`, so a `false` alone does not say that the rider turned it off; with no `trip_history` at all, trips on the phone were brought back from a file, which answers nothing. `true` is the rider's own turning on, and with trips on the phone a `false` is a turning off: both count as answered,
      * and stay as they are. Anything else is asked: the `false` that was never chosen goes, and the default is read. The public 0.5.0 never wrote the key.
      */
     private fun tripHistoryOnce() {
         if (prefs.contains(KEY_TRIP_HISTORY_ANSWERED) || newInstall()) return
-        val answered = prefs.getBoolean(KEY_TRIP_HISTORY, false) || tripsKept()
+        val answered = prefs.getBoolean(KEY_TRIP_HISTORY, false) || prefs.contains(KEY_TRIP_HISTORY) && tripsKept()
         prefs.edit {
             putBoolean(KEY_TRIP_HISTORY_ANSWERED, answered)
             if (!answered) remove(KEY_TRIP_HISTORY)

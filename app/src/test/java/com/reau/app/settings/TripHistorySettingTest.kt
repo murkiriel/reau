@@ -68,6 +68,13 @@ class TripHistorySettingTest {
     }
 
     @Test
+    fun `trips brought back from a file before the answer are no answer`() {
+        val loaded = SettingsStore(used(), tripsKept = { true }).load()
+        assertEquals(true to false, loaded.tripHistory to loaded.tripHistoryAnswered)
+        assertFalse(loaded.recordsTrips)
+    }
+
+    @Test
     fun `whoever never touched it is asked, with it on and nothing recorded`() {
         // The public 0.5.0 never wrote it; a later build wrote false with every save, which with no trip says nothing.
         for (stored in listOf(used(), used("trip_history" to false))) {

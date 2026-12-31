@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
+import com.reau.app.trips.TripEntry
 import com.reau.app.ui.components.KpiIcon
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.REauTopBar
@@ -58,10 +59,42 @@ internal data class TripsCopyUi(
     val hidden: String,
     /** What they take on the phone, as said; null while there are none. */
     val room: String? = null,
-    val work: TripsWork? = null,
-    /** How many trips [work] has gone through. */
-    val done: Int = 0,
-)
+    val busy: TripsBusy? = null,
+) {
+    /** Some of the trips can be read, so what keeps them from being shared passes. */
+    var readable = true
+        private set
+
+    constructor(trips: List<TripEntry>, toShare: Int, hasSpot: Boolean, hidden: String, room: String?, busy: TripsBusy?) :
+        this(trips.size, toShare, hasSpot, hidden, room, busy) {
+        readable = trips.isEmpty() || trips.any { it.readable }
+    }
+
+    /** Also with no trips and only the place where the bike was left; never while they are being read or written. */
+    val canErase: Boolean get() = (trips > 0 || hasSpot) && busy == null
+
+    /** What is said of sharing them: why not, when they cannot be. */
+    val shareSays: Int
+        get() = when {
+            trips == 0 -> R.string.trips_copy_none
+            toShare > 0 -> R.string.trips_share_sub
+            readable -> R.string.trip_share_later
+            else -> R.string.trips_share_unreadable
+        }
+}
+
+/** What is being done, and how many trips it has gone through. */
+internal data class TripsBusy(val work: TripsWork, val done: Int = 0) {
+    /** Of how many, when that is known: what a file has is not. */
+    fun of(ui: TripsCopyUi): Int? = when (work) {
+        TripsWork.SAVING -> ui.trips
+        TripsWork.SHARING -> ui.toShare
+        TripsWork.RESTORING -> null
+    }
+}
+
+/** What the trips take on the phone, as [said] by the size; null while there are none. */
+internal fun roomSaid(kept: Pair<List<TripEntry>, Long>?, said: (Long) -> String): String? = kept?.takeIf { it.first.isNotEmpty() }?.let { said(it.second) }
 
 /** What a tap on it asks for. */
 internal class TripsCopyActions(
@@ -85,7 +118,7 @@ internal fun TripsCopyPage(ui: TripsCopyUi, actions: TripsCopyActions, snackbar:
                         .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp).testTag("trips_copy_list"),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    ui.work?.let { Working(it, ui) }
+                    ui.busy?.let { Working(it, ui) }
                     Ways(ui, actions)
                     Erasing(ui, actions.onEraseAll)
                     ui.room?.let {
@@ -102,13 +135,12 @@ internal fun TripsCopyPage(ui: TripsCopyUi, actions: TripsCopyActions, snackbar:
 }
 
 @Composable
-private fun Working(work: TripsWork, ui: TripsCopyUi) {
+private fun Working(busy: TripsBusy, ui: TripsCopyUi) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp)) {
-        val said = when {
-            work == TripsWork.RESTORING -> stringResource(R.string.trips_working_restore, ui.done)
-            else -> stringResource(R.string.trips_working, ui.done, if (work == TripsWork.SHARING) ui.toShare else ui.trips)
-        }
-        Text(said, Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("trips_working"), style = MaterialTheme.typography.bodyMedium)
+        val said = busy.of(ui)?.let { stringResource(R.string.trips_working, busy.done, it) } ?: stringResource(R.string.trips_working_restore, busy.done)
+        // A screen reader is told that it began, and not of each trip.
+        val told = Modifier.semantics { if (busy.done == 0) liveRegion = LiveRegionMode.Polite }
+        Text(said, told.testTag("trips_working"), style = MaterialTheme.typography.bodyMedium)
         LinearProgressIndicator(Modifier.fillMaxWidth())
     }
 }
@@ -117,19 +149,14 @@ private fun Working(work: TripsWork, ui: TripsCopyUi) {
 @Composable
 private fun Ways(ui: TripsCopyUi, actions: TripsCopyActions) {
     var asking by rememberSaveable { mutableStateOf<TripsWork?>(null) }
-    val idle = ui.work == null
+    val idle = ui.busy == null
     SettingsGroup(null, null, listOf<@Composable () -> Unit>(
         {
             val sub = if (ui.trips == 0) R.string.trips_copy_none else R.string.trips_save_sub
             Way(R.drawable.ic_ms_folder_managed, R.string.trips_save, sub, idle && ui.trips > 0, "trips_save") { asking = TripsWork.SAVING }
         },
         {
-            val sub = when {
-                ui.trips == 0 -> R.string.trips_copy_none
-                ui.toShare == 0 -> R.string.trip_share_later
-                else -> R.string.trips_share_sub
-            }
-            Way(R.drawable.ic_ms_share, R.string.share_title, sub, idle && ui.toShare > 0, "trips_share") { asking = TripsWork.SHARING }
+            Way(R.drawable.ic_ms_share, R.string.share_title, ui.shareSays, idle && ui.toShare > 0, "trips_share") { asking = TripsWork.SHARING }
         },
         { Way(R.drawable.ic_ms_restart_alt, R.string.trips_back, R.string.trips_restore_sub, idle, "trips_restore", actions.onRestore) },
     ))
@@ -182,7 +209,7 @@ private fun Erasing(ui: TripsCopyUi, onErase: () -> Unit) {
     val error = MaterialTheme.colorScheme.error
     val sub = stringResource(if (some) R.string.trips_erase_sub else R.string.trips_erase_none)
     SettingsGroup(null, null, listOf({
-        Line(stringResource(TripErasing.ALL.label), sub, some && ui.work == null, TripErasing.ALL.tag, { asking = true }) {
+        Line(stringResource(TripErasing.ALL.label), sub, ui.canErase, TripErasing.ALL.tag, { asking = true }) {
             Box(
                 Modifier.size(40.dp).border(BorderStroke(1.dp, error), RoundedCornerShape(12.dp)), Alignment.Center,
             ) { MsIcon(R.drawable.ic_ms_delete, 24.dp, error) }

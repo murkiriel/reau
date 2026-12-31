@@ -13,8 +13,8 @@ class TripGpxReaderTest {
 
     private fun read(text: String, mostChars: Long = 1L shl 20): TripGpxRead = read(text.toByteArray(), mostChars)
 
-    private fun read(bytes: ByteArray, mostChars: Long = 1L shl 20): TripGpxRead =
-        TripGpxReader({ -180 }, mostChars = mostChars) { tracks += it }.read(ByteArrayInputStream(bytes))
+    private fun read(bytes: ByteArray, mostChars: Long = 1L shl 20, mostRun: Int = 1 shl 18): TripGpxRead =
+        TripGpxReader({ -180 }, mostChars = mostChars, mostRun = mostRun) { tracks += it }.read(ByteArrayInputStream(bytes))
 
     private fun gpx(body: String) = """<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">$body</gpx>"""
 
@@ -40,6 +40,38 @@ class TripGpxReaderTest {
         assertEquals(50, pointsOf(tracks[0]).size)
         val over = TripGeoid.phone.undulation(10.0, 20.0)
         assertEquals("kept as trips keep it, over the ellipsoid", Math.round((100 + over) * 2).toInt(), pointsOf(tracks[0]).first().altitudeHalfM)
+    }
+
+    @Test
+    fun `a point that goes back in time is left out`() {
+        read(gpx(track(points(5) + points(1, fromS = 2) + points(2, fromS = 5))))
+        assertEquals(listOf(0, 1_000, 2_000, 3_000, 4_000, 5_000, 6_000), pointsOf(tracks.single()).map { it.tMs })
+    }
+
+    private fun named(encoding: String, name: String) = gpx(track(points(5), name)).replace("encoding=\"UTF-8\"", "encoding=\"$encoding\"")
+
+    @Test
+    fun `a file is read in the encoding that it names, and no name comes in spoilt`() {
+        for (encoding in listOf("ISO-8859-1", "windows-1252", "iso-8859-1")) read(named(encoding, "São João").toByteArray(Charsets.ISO_8859_1))
+        read(named("UTF-8", "São João").toByteArray())
+        assertEquals(List(4) { "São João" }, tracks.map { it.name })
+        for (bytes in listOf(
+            named("UTF-8", "São João").toByteArray(Charsets.ISO_8859_1),
+            gpx(track(points(5), "São")).substringAfter("?>").toByteArray(Charsets.ISO_8859_1),
+            named("US-ASCII", "São").toByteArray(Charsets.ISO_8859_1),
+            named("EBCDIC-CP-US", "x").toByteArray(),
+        )) assertThrows(Exception::class.java) { read(bytes) }
+        assertEquals(4, tracks.size)
+    }
+
+    @Test
+    fun `no element, comment or text that would be held at once may be huge`() {
+        val long = "x".repeat(2_000)
+        for (body in listOf("<a b=\"$long\"/>", "<!--$long-->", "<!--${"<a>".repeat(700)}-->", "<?p ${"<".repeat(2_000)}?>", "<desc>$long</desc>")) {
+            assertThrows(body.take(9), TripsTooMuch::class.java) { read(gpx(body).toByteArray(), mostRun = 1_000) }
+        }
+        read(gpx("<!-- a comment -->".repeat(500) + track(points(200))).toByteArray(), mostRun = 1_000)
+        assertEquals(200, pointsOf(tracks.single()).size)
     }
 
     @Test
