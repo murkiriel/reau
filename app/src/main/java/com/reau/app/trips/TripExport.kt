@@ -22,7 +22,7 @@ internal class TripExport(private val store: TripStore, private val meters: Int,
         val text = out.writer()
         TripGpx(text).apply {
             begin()
-            sent?.let { track(it.name, trip.id, it.seen) }
+            sent?.let { track(it.name, trip.id, it.seen, !it.untimed) }
             end()
         }
         text.flush()
@@ -49,7 +49,7 @@ internal class TripExport(private val store: TripStore, private val meters: Int,
             for ((at, trip) in oldest.withIndex()) {
                 val sent = sentOf(trip, plan)
                 if (sent != null) {
-                    zip.putNextEntry(ZipEntry(names.of(sent.called, sent.startMs, sent.startOffsetMin)))
+                    zip.putNextEntry(ZipEntry(names.of(sent.called, sent.startMs, sent.startOffsetMin, !sent.untimed)))
                     zip.writeGpx(sent, trip.id)
                     days += sent.day
                 }
@@ -83,7 +83,7 @@ internal fun ZipOutputStream.writeGpx(sent: TripSent, startMs: Long) {
     val text = writer()
     TripGpx(text).apply {
         begin()
-        track(sent.name, startMs, sent.seen)
+        track(sent.name, startMs, sent.seen, !sent.untimed)
         end()
     }
     text.flush()
@@ -103,7 +103,7 @@ internal fun ZipOutputStream.writeTogether(name: String, trips: Sequence<Pair<Tr
     gpx.begin()
     gpx.together()
     for ((sent, startMs) in trips) {
-        gpx.track(sent.name, startMs, sent.seen)
+        gpx.track(sent.name, startMs, sent.seen, !sent.untimed)
         text.flush()
     }
     gpx.end()

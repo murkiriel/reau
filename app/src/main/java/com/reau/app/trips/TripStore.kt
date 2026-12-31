@@ -14,6 +14,10 @@ internal data class TripEntry(
     val readable: Boolean = true,
     /** What the rider calls it and wrote of it; empty when nothing was. */
     val note: TripNote = TripNote(),
+    /** It came from a GPX file of someone else ([TripOrigins]). */
+    val received: Boolean = false,
+    /** And that file had no times: [id] is when it was imported, and nothing of hours, how long or how fast may be said of it. */
+    val untimed: Boolean = false,
 ) {
     val endMs: Long get() = id + totals.totalMs
 
@@ -78,6 +82,9 @@ internal class TripStore(
     /** Which trips came from a GPX file. */
     val partials = TripPartials(dir)
 
+    /** Which were opened from a file of someone else, and which of those had no times. */
+    val origins = TripOrigins(dir)
+
     /** What the trips that were made of others are made of. */
     val seams = TripSeams(dir)
 
@@ -118,11 +125,12 @@ internal class TripStore(
     fun entry(id: Long): TripEntry? {
         val head = headOf(fileOf(id)) ?: return null
         val header = settled(id, head)
-        return when {
+        val entry = when {
             TripFormat.isNewer(head) -> TripEntry(id, offsetMin(id), offsetMin(id), TripTotals(), readable = false)
             header != null -> TripEntry(id, header.startOffsetMin, header.endOffsetMin, header.totals)
             else -> read(id, keepPoints = false)?.entry(offsetMin)
         }
+        return entry?.copy(received = origins.isReceived(id), untimed = origins.isUntimed(id))
     }
 
     /** Whether the top of the file has the totals of all that is in it, by the rules of now; a file not readable needs nothing. */
@@ -165,7 +173,7 @@ internal class TripStore(
         // What it was made of goes first: it has its way.
         val apart = seams.erase(id)
         if (!fileOf(id).vanish()) return false
-        val gone = listOf(apart, notes.erase(id), cuts.erase(id), partials.erase(id)).all { it }
+        val gone = listOf(apart, notes.erase(id), cuts.erase(id), partials.erase(id), origins.erase(id)).all { it }
         // What a full disk did not let be written may be, now that the trip has left its room.
         val whole = (handed || handOn()) && gone
         journal.finish()
@@ -178,11 +186,12 @@ internal class TripStore(
         emptied++
         val forgotten = parked.forget()
         val apart = journal.erase() && seams.eraseAll()
-        return apart && (ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll() + partials.eraseAll()).all { it } && forgotten
+        return apart &&
+            (ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll() + partials.eraseAll() + origins.eraseAll()).all { it } && forgotten
     }
 
     /** What the trips take on the phone, with their notes and what they were made of. */
-    fun bytes(): Long = ids().sumOf { fileOf(it).length() } + notes.bytes() + cuts.bytes() + partials.bytes() + seams.bytes()
+    fun bytes(): Long = ids().sumOf { fileOf(it).length() } + notes.bytes() + cuts.bytes() + partials.bytes() + origins.bytes() + seams.bytes()
 
     fun fileOf(id: Long): File = File(dir, "$id$EXTENSION")
 

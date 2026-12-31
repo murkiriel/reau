@@ -19,12 +19,13 @@ internal class TripGpx(private val out: Appendable, private val geoid: TripGeoid
         out.append(" <metadata>\n  <keywords>$TOGETHER</keywords>\n </metadata>\n")
     }
 
-    /** One trip more, that started at [startMs] and is called [name]; only what is [seen] of it. */
-    fun track(name: String, startMs: Long, seen: TripSeen) {
-        out.append(" <trk>\n  <name>").append(plain(name)).append("</name>\n  <src>${if (geoid.known) SOURCE else SOURCE_ELLIPSOID}</src>\n")
+    /** One trip more, that started at [startMs] and is called [name]; only what is [seen] of it. Of one that is not [timed] no time is written, nor that the phone's GPS saw it. */
+    fun track(name: String, startMs: Long, seen: TripSeen, timed: Boolean = true) {
+        out.append(" <trk>\n  <name>").append(plain(name)).append("</name>\n")
+        if (timed) out.append("  <src>${if (geoid.known) SOURCE else SOURCE_ELLIPSOID}</src>\n")
         for (run in seen.runs()) {
             out.append("  <trkseg>\n")
-            for (point in run) point(point, startMs)
+            for (point in run) point(point, startMs.takeIf { timed })
             out.append("  </trkseg>\n")
         }
         out.append(" </trk>\n")
@@ -34,13 +35,14 @@ internal class TripGpx(private val out: Appendable, private val geoid: TripGeoid
         out.append("</gpx>\n")
     }
 
-    private fun point(point: TripPoint, startMs: Long) {
+    private fun point(point: TripPoint, startMs: Long?) {
         // The meridian of 180 degrees has two names, and GPX takes only the one with the minus.
         val lon = if (point.lonE7 == HALF_TURN_E7) -HALF_TURN_E7 else point.lonE7
         out.append("   <trkpt lat=\"${degrees(point.latE7)}\" lon=\"${degrees(lon)}\">")
         // To the tenth of a metre, which is finer than the phone knows it.
         geoid.seaLevel(point)?.let { out.append("<ele>${(it * TENTHS).roundToInt() / TENTHS}</ele>") }
-        out.append("<time>${Instant.ofEpochMilli(startMs + point.tMs)}</time></trkpt>\n")
+        startMs?.let { out.append("<time>${Instant.ofEpochMilli(it + point.tMs)}</time>") }
+        out.append("</trkpt>\n")
     }
 
     private fun degrees(e7: Int): String = BigDecimal.valueOf(e7.toLong(), 7).toPlainString()
