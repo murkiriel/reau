@@ -23600,6 +23600,22 @@ MUTATIONS += [
      "gradualOn && reason == OVERDUE", "false", _OK),
     ("Quadro-chave vencido 28/12: a renovação gradual segura todo pedido", MAIN + "stream/DashLogic.kt",
      "gradualOn && reason == OVERDUE", "gradualOn", _OK),
+    ("Quadro-chave Android 10 31/12: vale em toda versão", MAIN + "stream/DashLogic.kt",
+     "= sdk == Build.VERSION_CODES.Q", "= sdk >= Build.VERSION_CODES.Q", _OK),
+    ("Quadro-chave Android 10 31/12: o laço não avisa o regulador", MAIN + "stream/VideoLoop.kt",
+     "it.asksMissedKeyframes = DashLogic.asksMissedKeyframes(sdk)", "it.asksMissedKeyframes = false", _OK),
+    ("Quadro-chave Android 10 31/12: o regulador ignora a versão", MAIN + "stream/StreamGovernor.kt",
+     "ownKeyframesMissed = asksMissedKeyframes", "ownKeyframesMissed = true", _OK),
+    ("Quadro-chave Android 10 31/12: a falta nunca é lembrada", MAIN + "stream/StreamGovernor.kt",
+     "ownKeyframesMissed = asksMissedKeyframes", "ownKeyframesMissed = false", _OK),
+    ("Quadro-chave Android 10 31/12: a falta passa para o vídeo seguinte", MAIN + "stream/StreamGovernor.kt",
+     "        framesSinceKey = -1\n        ownKeyframesMissed = false\n", "        framesSinceKey = -1\n", _OK),
+    ("Quadro-chave Android 10 31/12: pede sem a folga da resposta", MAIN + "stream/DashLogic.kt",
+     "const val MISSED_ASK_LEAD_MS = 250L", "const val MISSED_ASK_LEAD_MS = 0L", _OK),
+    ("Quadro-chave Android 10 31/12: quem volta a fazer os seus segue sendo pedido", MAIN + "stream/StreamGovernor.kt",
+     "        if (lastKeyOwn) ownKeyframesMissed = false\n", "", _OK),
+    ("Quadro-chave Android 10 31/12: o pedido não espera a renovação gradual", MAIN + "stream/StreamGovernor.kt",
+     'if (needed) "pace" else DashLogic.OVERDUE', '"pace"', _OK),
 ]
 
 # Trajetos: o replay na página dele, com o gráfico da velocidade. O que o GPS não viu não tem lugar, velocidade nem distância; o que está escrito e o que se desenha acabam no que a página diz.

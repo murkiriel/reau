@@ -462,12 +462,12 @@ class DashEncoderSurfaceTest {
     }
 
     /**
-     * Android 10's own software encoder gives one keyframe at the start and none after, whatever interval or format it is given
+     * Android 10's own software encoder marks one keyframe at the start and none after, whatever interval or format it is given
      * (tried on the emulator): there is no interval of the codec to test. What the loop does about it is in VideoLoopTest.
      */
     private fun assumeTheEncoderKeepsAnInterval() {
         val first = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.first { it.isEncoder && "video/avc" in it.supportedTypes }.name
-        assumeFalse("Android 10's software encoder keeps no keyframe interval", Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && first == "OMX.google.h264.encoder")
+        assumeFalse("Android 10's software encoder marks no keyframe at its interval", Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && first == "OMX.google.h264.encoder")
     }
 
     /** One keyframe per window of [intervalSec] s: about [seconds] / [intervalSec] of them, each about that long after the one before. */

@@ -1,6 +1,7 @@
 package com.reau.app.stream
 
 import android.graphics.Color
+import android.os.Build
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -452,19 +453,26 @@ class VideoLoopTest {
     /**
      * A moving source at 4 frames a second with an interval of one second asked for: a keyframe about every second on the video clock
      * (never every frame, never every two seconds), and the 5 s window line counts about five of them in its `idr=`.
+     * Android 10's software encoder marks no keyframe at its interval: the loop finds out after two of them and asks by the clock from then on, so there the
+     * first gap is the finding out, and the line read is the second window's.
      */
     private fun assertAKeyframeEverySecond(settings: VideoLoop.Settings) {
         val l = newLoop(settings)
         startSource()
         assertTrue("the loop did not start: $log", l.start())
         val all = awaitUnits("7 keyframes", timeoutMs = 40_000) { sent -> sent.count { it.isKeyframeBundle } >= 7 }
+        val every = stepsMs(all.filter { it.isKeyframeBundle })
+        val learnt = Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && every.first() > 1500L
+        if (learnt) assertTrue("the missing keyframe is asked for after two intervals, got $every ms", every.first() <= 2750L)
+        val gaps = if (learnt) every.drop(1) else every
+        val window = if (learnt) 1 else 0
+        fun lines() = log.filter { it.startsWith("video fps target=4") }
+        awaitThat("the line of window ${window + 1}") { lines().size > window }
         stopSource()
 
-        val gaps = stepsMs(all.filter { it.isKeyframeBundle })
         assertTrue("keyframes about a second apart, got gaps $gaps ms", gaps.all { it in 500L..1500L })
         assertTrue("the usual gap between keyframes is a second, got $gaps ms", gaps.sorted()[gaps.size / 2] in 875L..1125L)
-        awaitThat("the line of the first window") { log.any { it.startsWith("video fps target=4") } }
-        val line = log.first { it.startsWith("video fps target=4") }
+        val line = lines()[window]
         val idr = Regex("""idr=(\d+)\(""").find(line)?.groupValues?.get(1)?.toInt()
         assertTrue("idr= must be 4 to 7 in a window of 5 s with a keyframe a second, got: $line", idr != null && idr in 4..7)
         assertTrue(line, " kf=1s " in line)
