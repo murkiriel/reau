@@ -1,8 +1,10 @@
 package com.reau.app.ui
 
+import android.content.res.Resources
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.reau.app.R
 import com.reau.app.trips.TripDays
@@ -74,16 +76,8 @@ internal fun tripDate(ms: Long, offsetMin: Int): String = written(ms, offsetMin,
 
 /** [ms] as "1 h 5 min", to the nearest minute. */
 @Composable
-internal fun tripTime(ms: Long): String {
-    val minutes = TripNumbers.minutesOf(ms)
-    return when {
-        minutes == 0 -> stringResource(R.string.trip_time_none)
-        minutes < MINUTES_PER_HOUR -> stringResource(R.string.trip_time_min, minutes)
-        else -> stringResource(R.string.trip_time_h_min, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR)
-    }
-}
+internal fun tripTime(ms: Long): String = LocalResources.current.tripTime(ms)
 
-private const val MINUTES_PER_HOUR = 60
 private const val MS_PER_MINUTE = 60_000
 
 /** The day and the month of [ms] in figures, for a list of the trips of a file. */
@@ -91,7 +85,7 @@ private const val MS_PER_MINUTE = 60_000
 internal fun tripShortDate(ms: Long, offsetMin: Int): String = written(ms, offsetMin, "dMM", displayLocale())
 
 /** [ms] with the parts of [skeleton] in the order [locale] writes them, by a clock [offsetMin] ahead of UTC. */
-private fun written(ms: Long, offsetMin: Int, skeleton: String, locale: Locale): String {
+internal fun written(ms: Long, offsetMin: Int, skeleton: String, locale: Locale): String {
     val format = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
     format.timeZone = SimpleTimeZone(offsetMin * MS_PER_MINUTE, "")
     return format.format(Date(ms))

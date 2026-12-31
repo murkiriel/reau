@@ -55,7 +55,8 @@ internal fun TripShareScreen(trip: TripEntry, numbers: TripNumbers, store: TripS
     val writing = writingOf(store, trip, meters, sheet)
     val sent = seen?.sent?.takeIf { seen.shape != null }
     val kept = sent?.takeIf { meters > 0 }?.let { keptOf(it, trip, numbers) }
-    val card = sent?.let { fileCardOf(it, numbers) }
+    val say = tripSay()
+    val card = sent?.let { fileCardOf(it, numbers, say.time) }
     // A tap on what is already picked gives nothing up.
     fun changed(did: Boolean) {
         if (did) video.giveUp()
@@ -97,15 +98,14 @@ private fun writingOf(store: TripStore, trip: TripEntry, meters: Int, sheet: Tri
     }
 }
 
-@Composable
-private fun fileCardOf(sent: TripSent, numbers: TripNumbers): TripFileCard {
+internal fun fileCardOf(sent: TripSent, numbers: TripNumbers, time: (Long) -> String): TripFileCard {
     val totals = sent.seen.totals
     val far = numbers.distance(totals.meters.toLong())
-    return TripFileCard(sent.called, TripSent.fileName(listOf(sent.day), "gpx"), far, if (sent.untimed) "" else tripTime(totals.totalMs.toLong()))
+    return TripFileCard(sent.called, TripSent.fileName(listOf(sent.day), "gpx"), far, if (sent.untimed) "" else time(totals.totalMs.toLong()))
 }
 
 /** The numbers of a picture or a video: those the rider picked, or, of a trip with no times, the ones it has. */
-private fun listedOf(untimed: Boolean, choice: TripChoiceOfPage, kind: TripFile): List<TripKpi> = if (untimed) TripKpi.UNTIMED else choice.numbers(kind)
+internal fun listedOf(untimed: Boolean, choice: TripChoiceOfPage, kind: TripFile): List<TripKpi> = if (untimed) TripKpi.UNTIMED else choice.numbers(kind)
 
 /** How far goes of the one [trip], as [sent], and how far the whole of it is. */
 private fun keptOf(sent: TripSent, trip: TripEntry, numbers: TripNumbers): Pair<String, String> =
