@@ -27,8 +27,8 @@ internal class TripOpened(val offers: List<TripOffer>, val incomplete: Boolean =
 internal const val MOST_OPENED_CHARS = 64L shl 20
 internal const val MOST_OPENED_TRACKS = 200
 
-/** And how many records all of them may have together, held while the rider looks: 8 MB of them, more than a hundred hours at a point a second. A route of far places makes many of a small file. */
-internal const val MOST_OPENED_RECORDS = 400_000
+/** And how many records all of them may have together, held while the rider looks: 14 MB of them, near two hundred hours at a point a second, which is what a file within [MOST_OPENED_CHARS] has. A route of far places makes many of a small file. */
+internal const val MOST_OPENED_RECORDS = 700_000
 
 /**
  * Reads a file that the rider opened or handed over, which may be anything, and keeps nothing. The reader is [TripGpxReader]'s: it refuses what is no GPX at its first element, and counts as it reads. [open] gives

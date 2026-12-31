@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.BuildConfig
 import com.reau.app.Live
 import com.reau.app.R
@@ -58,6 +59,7 @@ import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
 import com.reau.app.settings.StartAsks
 import com.reau.app.settings.WhatsNew
+import com.reau.app.trips.TripOpen
 import com.reau.app.trips.TripWatch
 import com.reau.app.ui.components.KpiIcon
 import com.reau.app.ui.components.REauSheet
@@ -147,7 +149,9 @@ internal fun TripNoticeOnMain(state: TripNoticeState, live: Live) {
     val settings = live.settings
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var up by remember { mutableStateOf(false) }
-    val wanted = state.offered && !settings.tripHistoryAnswered && !state.putOff && state.idle
+    // The page of a file that was opened is over the main screen, and the notice would be over it: it waits until that is closed.
+    val file by TripOpen.state.collectAsStateWithLifecycle()
+    val wanted = state.offered && !settings.tripHistoryAnswered && !state.putOff && state.idle && file == null
     LaunchedEffect(wanted) {
         if (!wanted) up = false
         while (wanted && !up) {

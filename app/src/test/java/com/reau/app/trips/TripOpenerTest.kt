@@ -139,9 +139,9 @@ class TripOpenerTest {
         val text = "<gpx>${far.repeat(200)}</gpx>"
         assertTrue(text.length < 20_000)
         assertEquals(TripRefusal.TOO_LARGE, open(text).refused)
-        assertEquals("all of them together, not each", TripRefusal.TOO_LARGE, open("<gpx>${far.repeat(14)}</gpx>").refused)
-        val fits = open("<gpx>${far.repeat(10)}</gpx>")
-        assertEquals(10, fits.offers.size)
+        assertEquals("all of them together, not each", TripRefusal.TOO_LARGE, open("<gpx>${far.repeat(25)}</gpx>").refused)
+        val fits = open("<gpx>${far.repeat(20)}</gpx>")
+        assertEquals("a month of long days fits", 20, fits.offers.size)
         assertTrue(fits.offers.sumOf { it.records.size / TripFormat.RECORD_BYTES } <= MOST_OPENED_RECORDS + fits.offers.size)
     }
 

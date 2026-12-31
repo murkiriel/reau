@@ -24510,6 +24510,7 @@ MUTATIONS += [
     ("sem horários: o nome sai com hora", _PG_M + "TripSent.kt", "if (untimed) day else NAME.format(began)", "NAME.format(began)", _GA_R),
     ("sem horários: o nome do arquivo no zip leva a hora", _PG_M + "TripExport.kt", "sent.startOffsetMin, !sent.untimed)", "sent.startOffsetMin)", _GA_R),
     ("sem horários: mostra duração e velocidade", _PG_U + "TripFigure.kt", "!trip.untimed || it.tag in UNTIMED_FIGURES", "true", _GA_U),
+    ("abrir gpx: o aviso dos trajetos sobe por cima da página", _PG_U + "TripNotice.kt", "state.idle && file == null", "state.idle", ["TripNoticeTest"]),
     ('abrir gpx: sem teto de registros', 'app/src/main/java/com/reau/app/trips/TripOpening.kt', ', records = MOST_OPENED_RECORDS', '', ['TripOpenerTest']),
     ('abrir gpx: os registros com horário não contam', 'app/src/main/java/com/reau/app/trips/TripGpxReader.kt', '            spend()\n            count++', '            count++', ['TripOpenerTest']),
     ('abrir gpx: os registros de rota não contam', 'app/src/main/java/com/reau/app/trips/TripGpxUntimed.kt', '            spend()\n            count++', '            count++', ['TripOpenerTest']),
