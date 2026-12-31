@@ -170,9 +170,12 @@ internal fun TripNoticeOnMain(state: TripNoticeState, live: Live) {
     }
 }
 
-/** The sheet itself: what the recording is for, one line each, and the two answers. It scrolls where the screen is low or the letters large. */
+/**
+ * The sheet itself: what the recording is for, one line each, and the two answers. It scrolls where the screen is low or the letters large. It is put over the main screen and not inside it, so it brings
+ * REau's theme, as the lock mode's notice does: Android's own colours and type would be on it.
+ */
 @Composable
-internal fun TripNotice(onAnswer: (Boolean) -> Unit, onDismiss: () -> Unit) {
+internal fun TripNotice(onAnswer: (Boolean) -> Unit, onDismiss: () -> Unit) = LockModeNoticeTheme {
     REauSheet(onDismiss, "trip_notice") {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp), Arrangement.spacedBy(12.dp)) {
             Way()

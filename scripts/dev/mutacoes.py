@@ -24265,6 +24265,7 @@ MUTATIONS += [
     ('lista060: grava antes da resposta', 'app/src/main/java/com/reau/app/settings/REauSettings.kt', 'get() = tripHistory && tripHistoryAnswered', 'get() = tripHistory', ['TripHistorySettingTest']),
     ('lista060: o gravador não espera a resposta', 'app/src/main/java/com/reau/app/trips/TripWatch.kt', 'val want = settings.recordsTrips', 'val want = settings.tripHistory', ['TripRunsTest', 'TripWithNoScreenTest', 'TripWatchTest']),
     ('lista060: o GPS não espera a resposta', 'app/src/main/java/com/reau/app/trips/TripPhone.kt', 'wanted = settings.recordsTrips', 'wanted = settings.tripHistory', ['AndroidTripPhoneTest']),
+    ('lista060: o aviso sai com as cores do Android', 'app/src/main/java/com/reau/app/ui/TripNotice.kt', '-> Unit) = LockModeNoticeTheme {', '-> Unit) {', ['TripNoticeTest']),
     ('lista060: o aviso sobe sobre uma folha aberta', 'app/src/main/java/com/reau/app/ui/TripNotice.kt', ' && !screen.overlayOpen', '', ['TripNoticeTest']),
     ('lista060: o aviso sobe com a tela bloqueada ou ligando', 'app/src/main/java/com/reau/app/ui/TripNotice.kt', ' && !screen.taken', '', ['TripNoticeTest']),
     ('lista060: o aviso sobe sobre a pergunta do painel', 'app/src/main/java/com/reau/app/ui/TripNotice.kt', ' && !screen.panelAsking', '', ['TripNoticeTest']),

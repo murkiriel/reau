@@ -61,6 +61,7 @@ class TripNoticeTest {
         assertTrue("live.saveSettings(TripNoticeLook.answered(settings, yes))\n" in notice)
         assertTrue("if (TripNoticeLook.asksLocation(yes, granted)) activity.askRuntime(StartAsks.LOCATION)\n" in notice)
         assertEquals("from the two buttons alone", listOf("onAnswer(true)", "onAnswer(false)"), Regex("""onAnswer\((true|false)\)""").findAll(notice).map { it.value }.toList())
+        assertTrue("REau's theme, which no screen gives it", "internal fun TripNotice(onAnswer: (Boolean) -> Unit, onDismiss: () -> Unit) = LockModeNoticeTheme {\n" in notice)
         assertTrue("leaving it answers nothing", "TripNotice(onDismiss = { state.putOff() }, onAnswer = { yes ->\n" in notice)
     }
 
