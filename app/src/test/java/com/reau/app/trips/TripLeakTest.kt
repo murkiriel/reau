@@ -227,12 +227,14 @@ class TripLeakTest {
     fun `only the app's start, the activity and the screens know of the trips`() {
         val names = Regex("""\bapp\.trips\b|\bTrips?[A-Z]\w+|\btrips?(?!History)[A-Z]\w+\(""")
         val know = sources().filter { (name, code) -> !isOfTrips(name) && names.containsMatchIn(code) }.keys
-        val allowed = setOf("REauApp.kt", "MainActivity.kt", "OpenGpxActivity.kt", "MainScreens.kt", "ui/MainParts.kt", "ui/MainShortcutRows.kt", "service/ProjectionService.kt", "settings/SettingsStore.kt")
+        val allowed = setOf("REauApp.kt", "MainActivity.kt", "OpenGpxActivity.kt", "MainScreens.kt", "ui/MainParts.kt", "ui/MainShortcutRows.kt", "service/ProjectionService.kt", "settings/SettingsStore.kt", "ui/DonateAutoOpen.kt")
         assertEquals("the web server, the dash, the Pod, the video, the recordings and the log do not", allowed, know)
         val service = Regex("""\bapp\.trips\.\w+(\.\w+)?|\bTrip[A-Z]\w+(\.\w+)?""").findAll(sources().getValue("service/ProjectionService.kt")).map { it.value }.toList()
         assertEquals("the service asks when the bike last moved, and nothing else", listOf("app.trips.TripWatch.movedMs"), service)
         val settings = Regex("""\bapp\.trips\.\w+(\.\w+)?|\bTrip[A-Z]\w+(\.\w+)?""").findAll(sources().getValue("settings/SettingsStore.kt")).map { it.value }.toSet()
         assertEquals("the settings ask whether there is any trip, once, and nothing else", setOf("app.trips.tripsKeptOn"), settings)
+        val donation = Regex("""\bapp\.trips\.\w+(\.\w+)?|\bTrip[A-Z]\w+(\.\w+)*( != null)?""").findAll(sources().getValue("ui/DonateAutoOpen.kt")).map { it.value }.toSet()
+        assertEquals("the donation asks whether a file is open, and nothing of it", setOf("app.trips.TripOpen", "TripOpen.state.value != null"), donation)
         val folder = sources().filterValues { "noBackupFilesDir" in it }.keys
         assertEquals("nobody else reads where they are", setOf("trips/TripPhone.kt", "trips/TripWatch.kt"), folder)
     }
