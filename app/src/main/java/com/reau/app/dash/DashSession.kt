@@ -1943,7 +1943,7 @@ class DashSession(
         keySentAtMs = KEY_NOT_SENT
         firstHeartbeat = -1
         engine.reset()
-        readings?.onEngine(null)
+        readings?.onConnectionStart()
         gearGuess.reset()
         analogLink = network
         if (panelScreen.current == PanelScreen.ANALOG && analogCarry.mayCarry(network, MonotonicClock.nowMs())) keepAnalogScreen() else resetPanelScreen()

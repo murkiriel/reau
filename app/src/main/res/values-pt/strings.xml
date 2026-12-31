@@ -939,10 +939,10 @@
     <string name="bike_engine">Motor</string>
     <string name="bike_engine_on">Ligado</string>
     <string name="bike_engine_off">Desligado</string>
+    <string name="bike_engine_offline">Só com o painel conectado</string>
     <string name="bike_mode">Modo</string>
     <string name="bike_mode_performance">Performance</string>
     <string name="bike_mode_eco">Eco</string>
-    <string name="bike_state_read_at">%1$s\nlido em %2$s</string>
     <string name="bike_abs">ABS</string>
     <string name="bike_fuel">Aviso de combustível baixo</string>
     <string name="bike_fuel_on">Ligado</string>

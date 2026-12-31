@@ -24141,18 +24141,21 @@ MUTATIONS += [
 # "Dados da moto": motor e modo em "Estado da moto" (31/12/2026).
 _DRE = MAIN + "dash/DashReadings.kt"
 _DRET = ["DashReadingsEngineTest"]
+_DRS = MAIN + "dash/DashSession.kt"
+_DRST = ["DashSessionTelemetryTest"]
 MUTATIONS += [
     ("Motor: o byte cru do 0C26 é guardado", MAIN + "dash/DashReport.kt", '"0C07", "0C14")', '"0C07", "0C14", "0C26")', _DRET),
-    ("Motor: guardado mesmo sem mudar", _DRE, "val changed = before == null || before.hex != hex\n", "val changed = true\n", _DRET),
-    ("Motor: o fim da conexão deixa o estado como atual", _DRE, "                engineNow = false\n                dirty += key", "                dirty += key", _DRET),
-    ("Motor: a hora da última leitura não é guardada no fim", _DRE, "                dirty += key // once", "                // once", _DRET),
-    ("Motor: o fim da sessão não encerra o motor", _DRE, "            onEngine(null, now)\n", "", _DRET),
-    ("Motor: a primeira palavra da conexão fica presa", _DRE, "val urgent = changed || !engineNow", "val urgent = changed", _DRET),
-    ("Motor: a mudança fica presa por um segundo", _DRE, "val urgent = changed || !engineNow", "val urgent = !engineNow", _DRET),
-    ("Motor: esquecer deixa o motor como atual", _DRE, "            engineNow = false\n            engineLiveState.value = false\n", "", _DRET),
-    ("Motor: estado antigo sem a hora", MAIN + "dash/DashReport.kt", "if (live) null else reading.atMs", "null", _DRET),
-    ("Motor: a sessão não entrega o estado", MAIN + "dash/DashSession.kt", "                    readings?.onEngine(engine.running)\n", "", ["DashSessionTelemetryTest"]),
-    ("Motor: a conexão nova não encerra o estado antigo", MAIN + "dash/DashSession.kt", "        readings?.onEngine(null)\n", "", ["DashSessionTelemetryTest"]),
+    ("Motor: a chave de um build de teste volta à tela", _DRE, "if (DashReport.isShown(key) && key !in map)", "if (key !in map)", _DRET),
+    ("Motor: a leitura atrasada reabre o motor", _DRE, "            if (engineState.value == DashReport.Engine.OFFLINE) return\n", "", _DRET),
+    ("Motor: o fim da sessão não fecha", _DRE, "            engineState.value = DashReport.Engine.OFFLINE\n", "", _DRET),
+    ("Motor: a conexão nova não abre", _DRE, "synchronized(lock) { engineState.value = DashReport.Engine.UNKNOWN }", "Unit", _DRET),
+    ("Motor: parado é mostrado como ligado", _DRE, "false -> DashReport.Engine.STOPPED", "false -> DashReport.Engine.RUNNING", _DRET),
+    ("Motor: esquecer deixa o motor", _DRE, "            if (engineState.value != DashReport.Engine.OFFLINE) engineState.value = DashReport.Engine.UNKNOWN\n", "", _DRET),
+    ("Motor: esquecer desliga a conexão", _DRE, "OFFLINE) engineState.value = DashReport.Engine.UNKNOWN", "OFFLINE) engineState.value = DashReport.Engine.OFFLINE", _DRET),
+    ("Motor: a sessão não entrega o estado", _DRS, "                    readings?.onEngine(engine.running)\n", "", _DRST),
+    ("Motor: a sessão não abre a conexão", _DRS, "        readings?.onConnectionStart()\n", "", _DRST),
+    ("Motor: a falha da sessão não fecha", _DRS, "        readings?.flush()\n        // The switch-off wins", "        // The switch-off wins", _DRST),
+    ("Motor: o desligar não fecha", _DRS, "        readings?.flush()\n        _state.value = DashState.IDLE", "        _state.value = DashState.IDLE", _DRST),
     ("Motor: parado é dito como ligado", MAIN + "dash/EngineWatch.kt", "else state == State.RUNNING", "else state != State.UNKNOWN", ["EngineWatchTest"]),
 ]
 

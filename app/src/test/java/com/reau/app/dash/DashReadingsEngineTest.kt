@@ -4,15 +4,13 @@ import com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs
 import java.util.concurrent.Executor
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
 /**
- * The engine on "Dados da moto" (31/12/2026): only the state [EngineWatch] tells is kept, never the raw 0C26 (it changes at almost every
- * reading), and a state kept from before is never taken for the engine now.
+ * The engine on "Dados da moto" (31/12/2026): live only, never kept, neither the state [EngineWatch] tells nor the raw 0C26. Turning the key
+ * off turns the dash off before the stop is told, so a kept state would nearly always say "On".
  */
 class DashReadingsEngineTest {
     private val queue = ArrayDeque<Runnable>()
@@ -23,26 +21,31 @@ class DashReadingsEngineTest {
         while (true) (queue.removeFirstOrNull() ?: return).run()
     }
 
-    private fun shown() = DashReport.engine(DashReadings.all.value[DashReport.ENGINE_KEY], DashReadings.engineLive.value)
+    private fun shown() = DashReadings.engine.value
 
     @Before
     fun setUp() {
         DashReadings.saver = Executor { queue.addLast(it) }
         DashReadings.attach(DashReadingsStore(prefs))
+        DashReadings.flush()
         DashReadings.clear()
         runQueue()
     }
 
     @After
     fun tearDown() {
+        DashReadings.flush()
         DashReadings.clear()
         DashReadings.testOnlyDetach()
         DashReadings.saver = savedSaver
     }
 
     @Test
-    fun `the raw 0C26 is neither shown nor stored`() {
+    fun `nothing of the engine reaches the storage or the kept readings`() {
+        DashReadings.onConnectionStart()
         DashReadings.onValue(0x0C, 0x26, byteArrayOf(0xE8.toByte()), 10_000L)
+        DashReadings.onEngine(true)
+        DashReadings.onEngine(false)
         DashReadings.flush()
         runQueue()
         assertTrue(DashReadings.all.value.isEmpty())
@@ -50,75 +53,53 @@ class DashReadingsEngineTest {
     }
 
     @Test
-    fun `the state is stored when it changes, not at each reading, and once more when the connection ends`() {
-        DashReadings.onEngine(true, 10_000L)
-        runQueue()
-        assertEquals("01|10000|1", prefs.getString(DashReport.ENGINE_KEY, null))
-        DashReadings.onEngine(true, 20_000L)
-        DashReadings.onEngine(true, 30_000L)
-        assertTrue("the same state was written again", queue.isEmpty())
-        DashReadings.onEngine(false, 40_000L)
-        runQueue()
-        assertEquals("00|40000|4", prefs.getString(DashReport.ENGINE_KEY, null))
-        DashReadings.onEngine(false, 50_000L)
-        assertTrue("the same state was written again", queue.isEmpty())
-        DashReadings.flush()
-        runQueue()
-        assertEquals("when it was last read", "00|50000|5", prefs.getString(DashReport.ENGINE_KEY, null))
-        DashReadings.flush()
-        assertTrue("a second end writes again", queue.isEmpty())
+    fun `in a connection it is unknown until told, then running or stopped at once`() {
+        assertEquals(DashReport.Engine.OFFLINE, shown())
+        DashReadings.onConnectionStart()
+        assertEquals(DashReport.Engine.UNKNOWN, shown())
+        DashReadings.onEngine(true)
+        assertEquals(DashReport.Engine.RUNNING, shown())
+        DashReadings.onEngine(false)
+        assertEquals(DashReport.Engine.STOPPED, shown())
+        DashReadings.onEngine(null)
+        assertEquals(DashReport.Engine.UNKNOWN, shown())
     }
 
     @Test
-    fun `a change and the first word of a connection reach the screen at once`() {
-        DashReadings.onEngine(true, 10_000L)
-        assertEquals(DashReport.Engine(true, null), shown())
-        DashReadings.onEngine(false, 10_100L) // within the second the screen is otherwise held for
-        assertEquals(DashReport.Engine(false, null), shown())
+    fun `a new connection forgets what the one before knew`() {
+        DashReadings.onConnectionStart()
+        DashReadings.onEngine(true)
+        DashReadings.onConnectionStart()
+        assertEquals(DashReport.Engine.UNKNOWN, shown())
+    }
+
+    @Test
+    fun `a reading that arrives after the connection ended does not bring the engine back`() {
+        DashReadings.onConnectionStart()
+        DashReadings.onEngine(true)
         DashReadings.flush()
-        DashReadings.onEngine(false, 10_200L) // the same state, but the first word of this connection
-        assertEquals(DashReport.Engine(false, null), shown())
+        DashReadings.onEngine(true)
+        assertEquals(DashReport.Engine.OFFLINE, shown())
+        DashReadings.onEngine(null)
+        DashReadings.onEngine(false)
+        assertEquals(DashReport.Engine.OFFLINE, shown())
     }
 
     @Test
-    fun `after the connection ends the state is an old one, with its time`() {
-        DashReadings.onEngine(true, 10_000L)
-        DashReadings.onEngine(true, 10_100L) // held back from the screen until the end
-        DashReadings.flush()
-        assertFalse(DashReadings.engineLive.value)
-        assertEquals(DashReport.Engine(true, 10_100L), shown())
-    }
-
-    @Test
-    fun `a new connection that has not told it yet shows the old state as old`() {
-        DashReadings.onEngine(true, 10_000L)
-        DashReadings.onEngine(null, 20_000L)
-        assertEquals(DashReport.Engine(true, 10_000L), shown())
-    }
-
-    @Test
-    fun `a state kept from an earlier run comes back as an old one`() {
-        DashReadingsStore(prefs).save(mapOf(DashReport.ENGINE_KEY to DashReading("00", 5_000L, 1)))
+    fun `an engine state kept by a test build is ignored`() {
+        DashReadingsStore(prefs).save(mapOf("ENGINE" to DashReading("01", 5_000L, 1)))
         DashReadings.attach(DashReadingsStore(prefs))
-        assertEquals(DashReport.Engine(false, 5_000L), shown())
+        assertTrue(DashReadings.all.value.isEmpty())
+        assertEquals(DashReport.Engine.OFFLINE, shown())
     }
 
     @Test
-    fun `forgetting the bike forgets the engine too`() {
-        DashReadings.onEngine(true, 10_000L)
+    fun `forgetting the bike forgets the engine, and does not call a live connection gone`() {
         DashReadings.clear()
-        runQueue()
-        assertNull(shown())
-        assertFalse(DashReadings.engineLive.value)
-        assertTrue("still stored: ${prefs.all}", prefs.all.isEmpty())
-    }
-
-    @Test
-    fun `a connection that never knew the engine leaves nothing`() {
-        DashReadings.onEngine(null, 10_000L)
-        DashReadings.flush()
-        runQueue()
-        assertNull(shown())
-        assertTrue(prefs.all.isEmpty())
+        assertEquals(DashReport.Engine.OFFLINE, shown())
+        DashReadings.onConnectionStart()
+        DashReadings.onEngine(true)
+        DashReadings.clear()
+        assertEquals(DashReport.Engine.UNKNOWN, shown())
     }
 }

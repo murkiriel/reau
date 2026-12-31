@@ -979,10 +979,10 @@
     <string name="bike_engine">Engine</string>
     <string name="bike_engine_on">On</string>
     <string name="bike_engine_off">Off</string>
+    <string name="bike_engine_offline">Only with the dash connected</string>
     <string name="bike_mode">Mode</string>
     <string name="bike_mode_performance">Performance</string>
     <string name="bike_mode_eco">Eco</string>
-    <string name="bike_state_read_at">%1$s\nread at %2$s</string>
     <string name="bike_abs">ABS</string>
     <string name="bike_fuel">Low fuel warning</string>
     <string name="bike_fuel_on">On</string>
