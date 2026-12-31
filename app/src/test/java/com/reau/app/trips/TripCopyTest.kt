@@ -281,6 +281,12 @@ class TripCopyTest {
         assertEquals(store.entries().take(2), new.entries())
         left = 1
         assertTrue("nor is a copy made that nobody waits for", runCatching { TripCopy(store) { if (left-- == 0) throw IOException() }.write(ByteArrayOutputStream()) }.exceptionOrNull() is IOException)
+        // It stops at the next trip, and not only at the file of all of them, when every trip has been written.
+        left = 1
+        val out = ByteArrayOutputStream()
+        runCatching { TripCopy(store) { if (left-- == 0) throw IOException() }.write(out) }
+        val names = ZipInputStream(ByteArrayInputStream(out.toByteArray())).use { zip -> generateSequence { zip.nextEntry }.map { it.name }.toList() }
+        assertEquals("$names", 1, names.count { it.endsWith(".trip") })
     }
 
     /** The ids of the trips that have a name or a note here, and are on the other phone without it. */
