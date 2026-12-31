@@ -4,8 +4,6 @@ import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import com.reau.app.R
 import com.reau.app.service.Phase
 import com.reau.app.service.ProjectionService
-import com.reau.app.trips.TripChoices
 import com.reau.app.trips.TripDays
 import com.reau.app.trips.TripEncoder
 import com.reau.app.trips.TripEntry
@@ -30,10 +27,7 @@ import com.reau.app.trips.TripSent
 import com.reau.app.trips.TripShape
 import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripView
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * "Compartilhar ou salvar" of a trip, over its page, or of the several on show, over their list: one has a picture and a video, and all of them go in one GPX file. Each time it is opened the two ends are hidden, whatever was
@@ -58,7 +52,7 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
     }
     // Looked for before anything may leave: the buttons wait for it.
     val longStop = rememberLongStop(trips, seen, store, meters)
-    val choice = rememberChoice(store, out)
+    val choice = rememberChoice(store)
     val video = rememberVideo(store, view, choice, out)
     val sheet = rememberSheet(seen, numbers, TripWanted(kind, choice, video.moving, view), hidden = meters > 0)
     video.sheet = sheet
@@ -66,6 +60,10 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
     val sent = seen?.sent?.takeIf { seen.shape != null }
     val kept = sent?.takeIf { meters > 0 }?.let { keptOf(it, trips.single(), numbers) }
     val card = sent?.let { fileCardOf(it, numbers) }
+    // A tap on what is already picked gives nothing up.
+    fun changed(did: Boolean) {
+        if (did) video.giveUp()
+    }
     BackHandler(onBack = onBack)
     TripSharePage(
         TripShareUi(
@@ -75,11 +73,12 @@ internal fun TripShareScreen(trips: List<TripEntry>, numbers: TripNumbers, store
             look = TripShareLook(choice.solid, seen?.let { it.rises }, choice.light, video.moving, video.fullHd, choice.numbers(kind)),
         ),
         TripShareActions(
-            onBack, { video.giveUp(); hiding = it },
+            onBack, { changed(it != hiding); hiding = it },
             onSend = { if (it == TripFile.VIDEO) out.sendVideo(video.filming) else out.send(writing(it)) },
             onSave = { if (it == TripFile.VIDEO) out.saveVideo(video.filming) else out.save(writing(it)) },
             onCancel = out::cancel, onMoving = video::move, onFullHd = video::inFullHd,
-            onKind = { picked = it }, onSolid = choice::threeD, onLight = choice::inLight, onNumbers = { choice.pick(kind, it) },
+            onKind = { picked = it }, onSolid = { changed(choice.threeD(it, seen?.rises == true)) }, onLight = { changed(choice.inLight(it)) },
+            onNumbers = { changed(choice.pick(kind, it)) },
         ),
         snackbar,
     )
@@ -120,50 +119,10 @@ private fun rememberLongStop(trips: List<TripEntry>, seen: TripMade?, store: Tri
 private fun keptOf(sent: TripSent, trip: TripEntry, numbers: TripNumbers): Pair<String, String> =
     numbers.distance(sent.seen.totals.meters.toLong()) to numbers.distance(trip.totals.meters.toLong())
 
-/**
- * How the rider wants the picture and the video: the drawing flat or in three dimensions ([solid], which is as the page of the trip is until one is tapped here), dark or [light], and the numbers of each. All but the first are
- * remembered. Each new choice gives up what was made as it was before.
- */
-private class TripChoiceOfPage(private val choices: TripChoices, private val drawn: MutableState<Boolean>, private val out: TripOut) {
-    val solid: Boolean get() = drawn.value
-
-    var light by mutableStateOf(choices.light)
-        private set
-
-    private var ofPicture by mutableStateOf(TripKpi.chosen(choices.pictureNumbers, video = false))
-    private var ofVideo by mutableStateOf(TripKpi.chosen(choices.videoNumbers, video = true))
-
-    fun numbers(kind: TripFile): List<TripKpi> = if (kind == TripFile.VIDEO) ofVideo else ofPicture
-
-    fun threeD(on: Boolean) {
-        out.cancel()
-        drawn.value = on
-    }
-
-    fun inLight(on: Boolean) {
-        out.cancel()
-        choices.light = on
-        light = on
-    }
-
-    /** With the default picked, nothing is kept: it is what there is until the rider picks otherwise. */
-    fun pick(kind: TripFile, numbers: List<TripKpi>) {
-        out.cancel()
-        val kept = numbers.takeIf { it != TripKpi.DEFAULT }.orEmpty().map { it.tag }
-        if (kind == TripFile.VIDEO) {
-            choices.videoNumbers = kept
-            ofVideo = numbers
-        } else {
-            choices.pictureNumbers = kept
-            ofPicture = numbers
-        }
-    }
-}
-
 @Composable
-private fun rememberChoice(store: TripStore, out: TripOut): TripChoiceOfPage {
+private fun rememberChoice(store: TripStore): TripChoiceOfPage {
     val drawn = rememberSaveable { mutableStateOf(store.choices.solid) }
-    return remember(store, out) { TripChoiceOfPage(store.choices, drawn, out) }
+    return remember(store) { TripChoiceOfPage(store.choices, drawn) }
 }
 
 /** The video of the page: [filming] makes it with the film of [sheet] as [wished] is then, and says on the way how far it is ([percent], null while none is being made). */
@@ -231,17 +190,6 @@ private class TripMade(val sent: TripSent?, val keep: () -> Boolean) {
     val rises = shape != null && sent?.let { TripHeights.ofParts(it.seen.parts) } != null
 }
 
-/**
- * What [make] makes out of [keys], off the main thread: null until it is there, and again as soon as one of them is another. What was made out of the ones before is never taken for it, and what [make] is given throws
- * when nobody waits for it any more.
- */
-@Composable
-private fun <T : Any> rememberMade(vararg keys: Any?, make: (alive: () -> Unit) -> T): T? {
-    var made by remember(*keys) { mutableStateOf<T?>(null) }
-    LaunchedEffect(*keys) { made = withContext(Dispatchers.IO) { make { ensureActive() } } }
-    return made
-}
-
 /** What the page is to show and have ready: the [kind] on show, the rider's [choice], whether the video's camera moves, and the angle of the page of the trip. */
 private class TripWanted(val kind: TripFile, val choice: TripChoiceOfPage, val moving: Boolean, val view: TripView)
 
@@ -267,17 +215,19 @@ private fun rememberSheet(seen: TripMade?, numbers: TripNumbers, wanted: TripWan
         TripFile.PICTURE -> {
             val listed = wanted.choice.numbers(TripFile.PICTURE)
             val words = tripCardWords(sent, numbers, listed, hidden)
-            rememberMade(sent, numbers, listed, locale, solid, view, light) {
+            rememberDrawn(sent, numbers, listed, locale, solid, view, light) { alive ->
                 // Seen from the angle left on the page of the trip.
                 val heights = TripHeights.ofParts(sent.seen.parts)?.takeIf { solid }
                 val wish = TripFilmWish(solid = true, view, moving = false)
+                alive()
                 val standing = heights?.let { tripFilmSolid(sent, shape, it, wish) { times -> context.getString(R.string.trip_solid_taller, times) } }
+                alive()
                 val card = TripCard(shape, words, numbers, locale, TripCardLook(standing))
                 TripPicture(TripPainter.picture(context, card, TripPaper.of(light)), words.said, TripSent.fileName(listOf(sent.day), "png"))
             }
         }
-        TripFile.VIDEO -> rememberMade(sent, numbers, filmed.tags, locale, solid, view, light, wanted.moving) {
-            Optional(film.still(TripFilmWish(solid, view, wanted.moving, light = light))?.let { TripPicture(it, filmed.said, "") })
+        TripFile.VIDEO -> rememberDrawn(sent, numbers, filmed.tags, locale, solid, view, light, wanted.moving) { alive ->
+            Optional(film.still(TripFilmWish(solid, view, wanted.moving, light = light), alive)?.let { TripPicture(it, filmed.said, "") })
         }?.value
         TripFile.GPX -> null
     }

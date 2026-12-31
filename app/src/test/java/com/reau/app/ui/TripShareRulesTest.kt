@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import androidx.compose.runtime.mutableStateOf
 import com.reau.app.trips.TripChoices
 import com.reau.app.trips.TripHeights
 import com.reau.app.trips.TripKind
@@ -9,9 +10,18 @@ import com.reau.app.trips.TripView
 import com.reau.app.trips.route
 import com.reau.app.trips.sentOf
 import java.io.File
+import java.util.Collections
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -91,6 +101,92 @@ class TripShareRulesTest {
         choices().pictureNumbers = listOf("trip_top")
         assertFalse("the drawing picked here is not the page's", choices().solid)
     }
+
+    @Test
+    fun `a tap on what is already so changes nothing`() {
+        val drawn = mutableStateOf(false)
+        val choice = TripChoiceOfPage(TripChoices(tmp.root), drawn)
+        assertFalse("dark is what it is", choice.inLight(false))
+        assertTrue(choice.inLight(true))
+        assertFalse(choice.inLight(true))
+        assertFalse("flat is what is shown", choice.threeD(false, rises = true))
+        assertTrue(choice.threeD(true, rises = true))
+        assertFalse(choice.threeD(true, rises = true))
+        assertFalse("without altitudes the page shows it flat", choice.threeD(false, rises = false))
+        assertTrue("and what was chosen is left as it was", drawn.value)
+        for (kind in listOf(TripFile.PICTURE, TripFile.VIDEO)) {
+            assertFalse("back to the default, being at it", choice.pick(kind, TripKpi.DEFAULT))
+            assertTrue(choice.pick(kind, moved(TripKpi.DEFAULT, 0, 1)))
+            assertFalse(choice.pick(kind, choice.numbers(kind)))
+            assertTrue(choice.pick(kind, TripKpi.DEFAULT))
+        }
+    }
+
+    @Test
+    fun `previews are drawn one at a time, and one that nobody waits for is not drawn, or stops between steps`() = runBlocking<Unit> {
+        // Every wait has an end: what is broken here fails the test in seconds, and never hangs it.
+        withTimeout(WAIT_MS) {
+            val order = Collections.synchronizedList(ArrayList<String>())
+            val inside = CountDownLatch(1)
+            val goOn = CountDownLatch(1)
+            val first = launch(Dispatchers.IO) {
+                drawnAlone { alive ->
+                    order += "first"
+                    inside.countDown()
+                    goOn.await(WAIT_S, TimeUnit.SECONDS)
+                    alive()
+                    order += "first, next step"
+                }
+            }
+            assertTrue(inside.await(WAIT_S, TimeUnit.SECONDS))
+            val second = launch(Dispatchers.IO) { drawnAlone { order += "second" } }
+            val third = launch(Dispatchers.IO) { drawnAlone { order += "third" } }
+            // Whatever fails here, the first one is let go: a failure is said, and the test does not hang.
+            try {
+                delay(100)
+                assertEquals("the others wait for it", listOf("first"), order.toList())
+                second.cancel()
+                first.cancel()
+            } finally {
+                goOn.countDown()
+            }
+            joinAll(first, second, third)
+            assertEquals(listOf("first", "third"), order.toList())
+        }
+    }
+
+    @Test
+    fun `the way ahead is seen in the light colours, and is not taken for the way behind`() {
+        val paper = TripPaper.LIGHT
+        assertTrue("${contrast(paper.ahead.way, paper.grounds.panel)}", contrast(paper.ahead.way, paper.grounds.panel) >= 2)
+        assertTrue(contrast(paper.ahead.gap, paper.grounds.panel) >= 2)
+        assertTrue("behind has a dark outline", contrast(paper.way.casing, paper.ahead.way) >= 3)
+        assertEquals("and ahead none", 0, paper.ahead.casing)
+        assertEquals("the dark colours have none at all", 0, TripPaper.DARK.way.casing)
+        assertTrue("override val outlined = paper.way.casing != 0" in source("TripPainter.kt"))
+    }
+
+    @Test
+    fun `the page gives up what was made only when something changed, and keeps what is open when it is laid out again`() {
+        val screen = source("TripShareScreen.kt")
+        assertTrue("fun changed(did: Boolean) {\n        if (did) video.giveUp()\n    }" in screen)
+        assertTrue("onBack, { changed(it != hiding); hiding = it }," in screen)
+        assertTrue("onSolid = { changed(choice.threeD(it, seen?.rises == true)) }, onLight = { changed(choice.inLight(it)) }," in screen)
+        assertTrue("onNumbers = { changed(choice.pick(kind, it)) }," in screen)
+        assertTrue("which takes the notice of a smaller video with it", "fun giveUp() = out.cancel().also { smaller = null }" in screen)
+        assertEquals("both previews one at a time", 2, Regex("""rememberDrawn\(""").findAll(screen).count())
+        assertTrue("film.still(TripFilmWish(solid, view, wanted.moving, light = light), alive)" in screen)
+        assertEquals("between the steps of the picture", 2, screen.substringAfter("TripFile.PICTURE -> {").substringBefore("TripFile.VIDEO ->").split("alive()\n").size - 1)
+        val page = source("TripSharePage.kt")
+        assertEquals("what is open is kept by the page", 2, page.substringAfter("internal fun TripSharePage(").substringBefore("AppTheme {").split("rememberSaveable {").size - 1)
+        assertEquals(2, Regex("""rememberSaveable""").findAll(page.substringAfter("internal fun TripSharePage(")).count())
+        val sheet = source("TripNumbersSheet.kt")
+        assertTrue("a row is its number's", "key(kpi) { ChosenNumber(" in sheet && "key(kpi) {\n                    NumberRow(kpi)" in sheet)
+        assertTrue("an arrow at an end stays, off", "\"\${kpi.tag}_up\", i > 0)" in sheet && "\"\${kpi.tag}_down\", i < chosen.lastIndex)" in sheet)
+        assertTrue("the frame of a light preview", "if (ui.look.light) sized.border(1.dp, " in source("TripShareShown.kt"))
+    }
+
+    private fun source(name: String) = File("src/main/java/com/reau/app/ui/$name").readText()
 
     private fun light(argb: Int): Double {
         fun part(shift: Int): Double {
@@ -218,5 +314,10 @@ class TripShareRulesTest {
         assertNotNull(speeds.last())
         assertTrue(speeds.filterNotNull().toSet().size > 10)
         assertTrue(speeds.filterNotNull().all { it <= 1_299 })
+    }
+
+    private companion object {
+        const val WAIT_S = 5L
+        const val WAIT_MS = 15_000L
     }
 }

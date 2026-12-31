@@ -150,6 +150,10 @@ internal class TripShareActions(
  */
 @Composable
 internal fun TripSharePage(ui: TripShareUi, actions: TripShareActions = TripShareActions(), snackbar: SnackbarHostState = remember { SnackbarHostState() }) {
+    // Kept up here: the options change place when the phone turns, and what they opened stays open.
+    var pickingNumbers by rememberSaveable { mutableStateOf(false) }
+    var pickingHiding by rememberSaveable { mutableStateOf(false) }
+    val opens = TripSheetsOpen({ pickingNumbers = true }, { pickingHiding = true })
     AppTheme {
         Column(Modifier.fillMaxSize()) {
             REauTopBar(stringResource(R.string.trip_share), actions.onBack, titleTag = "trip_share_title")
@@ -165,19 +169,27 @@ internal fun TripSharePage(ui: TripShareUi, actions: TripShareActions = TripShar
                         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                             Box(Modifier.weight(1f)) { TripPreview(ui, highest) }
                             Column(Modifier.weight(1f), Arrangement.spacedBy(14.dp)) {
-                                Options(ui, actions)
-                                HidingGroup(ui, actions.onHide)
+                                Options(ui, actions, opens.numbers)
+                                HidingGroup(ui, opens.hiding)
                             }
                         }
                     } else {
                         if (ui.kind == TripFile.GPX) TripFileShown(ui) else TripPreview(ui, highest)
-                        Options(ui, actions)
-                        HidingGroup(ui, actions.onHide)
+                        Options(ui, actions, opens.numbers)
+                        HidingGroup(ui, opens.hiding)
                     }
                 }
                 TripSnackbar(snackbar)
             }
             OutBar(ui, actions)
+        }
+        if (pickingNumbers && ui.kind != TripFile.GPX) {
+            TripNumbersSheet(stringResource(ui.kind.numbersTitle), ui.kind == TripFile.VIDEO, ui.look.numbers, actions.onNumbers) { pickingNumbers = false }
+        }
+        if (pickingHiding) {
+            val options = hidingDistances(ui).mapIndexed { i, distance -> distance to "trip_hide_$i" }
+            val pick: (Int) -> Unit = { pickingHiding = false; actions.onHide(it) }
+            PickSheet(stringResource(R.string.trip_hide), options, ui.hiding, onPick = pick, onDismiss = { pickingHiding = false })
         }
     }
 }
@@ -204,12 +216,11 @@ private fun KindSelector(kind: TripFile, onKind: (TripFile) -> Unit) {
 
 /** The choices of the picture or of the video; the GPX file has none. */
 @Composable
-private fun Options(ui: TripShareUi, actions: TripShareActions) {
+private fun Options(ui: TripShareUi, actions: TripShareActions, onPickNumbers: () -> Unit) {
     if (ui.kind == TripFile.GPX) return
     val video = ui.kind == TripFile.VIDEO
     val free = ui.making == null
-    var picking by rememberSaveable { mutableStateOf(false) }
-    val title = stringResource(if (video) R.string.trip_video_numbers else R.string.trip_picture_numbers)
+    val title = stringResource(ui.kind.numbersTitle)
     SettingsGroup(null, null, buildList<@Composable () -> Unit> {
         add { DrawingChoice(ui.look, actions.onSolid) }
         add {
@@ -220,7 +231,7 @@ private fun Options(ui: TripShareUi, actions: TripShareActions) {
         }
         add {
             val listed = ui.look.numbers.map { stringResource(it.label) }.joinToString(" · ")
-            NavRow(title, { picking = true }, "trip_numbers", listed)
+            NavRow(title, onPickNumbers, "trip_numbers", listed)
         }
         if (video && ui.look.solid && ui.look.rises == true) {
             add { SwitchRow(stringResource(R.string.trip_video_moving), ui.look.moving, actions.onMoving, "trip_video_moving", enabled = free) }
@@ -232,8 +243,15 @@ private fun Options(ui: TripShareUi, actions: TripShareActions) {
             }
         }
     })
-    if (picking) TripNumbersSheet(title, video, ui.look.numbers, actions.onNumbers) { picking = false }
 }
+
+private val TripFile.numbersTitle: Int get() = if (this == TripFile.VIDEO) R.string.trip_video_numbers else R.string.trip_picture_numbers
+
+@Composable
+private fun hidingDistances(ui: TripShareUi): List<String> = listOf(stringResource(R.string.trip_hide_none)) + ui.numbers.nearby.map { it.second }
+
+/** What opens what the page picks from. */
+private class TripSheetsOpen(val numbers: () -> Unit, val hiding: () -> Unit)
 
 /** A title over the two or three things to pick from. */
 @Composable
@@ -262,18 +280,12 @@ private fun DrawingChoice(look: TripShareLook, onSolid: (Boolean) -> Unit) {
 
 /** What the path may give away, and how much of its two ends to keep to oneself. */
 @Composable
-private fun HidingGroup(ui: TripShareUi, onHide: (Int) -> Unit) {
-    var picking by rememberSaveable { mutableStateOf(false) }
-    val title = stringResource(R.string.trip_hide)
-    val distances = listOf(stringResource(R.string.trip_hide_none)) + ui.numbers.nearby.map { it.second }
+private fun HidingGroup(ui: TripShareUi, onPick: () -> Unit) {
+    val distance = hidingDistances(ui)[ui.hiding]
     SettingsGroup(null, null, buildList<@Composable () -> Unit> {
-        add { HidingRow(ui, distances[ui.hiding]) { picking = true } }
+        add { HidingRow(ui, distance, onPick) }
         if (ui.longStop) add { Said(R.string.trip_share_long_stop, "trip_share_long_stop", StatusKind.CONNECTING.textColor()) }
     })
-    if (picking) {
-        val options = distances.mapIndexed { i, distance -> distance to "trip_hide_$i" }
-        PickSheet(title, options, ui.hiding, onPick = { picking = false; onHide(it) }, onDismiss = { picking = false })
-    }
 }
 
 /**

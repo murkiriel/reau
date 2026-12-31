@@ -2,6 +2,7 @@ package com.reau.app.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +40,10 @@ internal fun TripPreview(ui: TripShareUi, highest: Dp) {
     val video = ui.kind == TripFile.VIDEO
     Box(Modifier.fillMaxWidth(), Alignment.Center) {
         val shape = if (video) TripEncoder.WIDE.toFloat() / TripEncoder.HIGH else TripCard.WIDE / TripCard.HIGH
-        val place = Modifier.heightIn(max = highest).aspectRatio(shape).clip(MaterialTheme.shapes.medium)
+        val corners = MaterialTheme.shapes.medium
+        val sized = Modifier.heightIn(max = highest).aspectRatio(shape).clip(corners)
+        // A light picture on a light page would have no end. The frame is the page's: the file has none.
+        val place = if (ui.look.light) sized.border(1.dp, MaterialTheme.colorScheme.outlineVariant, corners) else sized
         val picture = ui.picture
         if (picture == null) {
             Box(place.background(MaterialTheme.colorScheme.surfaceContainer))

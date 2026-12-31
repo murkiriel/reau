@@ -25,6 +25,9 @@ internal enum class TripType(val size: Float, val role: TripRole) {
 internal enum class TripStroke {
     PATH, GAP, SCALE,
 
+    /** Around the way and around the way ahead, where the colours have it ([TripBrush.outlined]): painted before what it goes around. */
+    EDGE, EDGE_AHEAD,
+
     /** In the video, the way that the bike has not come to yet, ridden or not seen; in three dimensions, the shadow of the path, and what holds the bike over the ground. */
     AHEAD, GAP_AHEAD, SHADOW, STEM,
 }
@@ -34,6 +37,9 @@ internal data class TripSpot(val x: Float, val y: Float)
 
 /** What a [TripCard] is painted with: a canvas of Android in the app, and in the tests a list of what was asked for. */
 internal interface TripBrush {
+    /** The way has something around it: the light colours, where gold alone is not seen. */
+    val outlined: Boolean get() = true
+
     /** How wide [text] is. */
     fun width(text: String, type: TripType): Float
 
@@ -164,7 +170,7 @@ internal class TripCard(
     private fun flatPath(brush: TripBrush, frame: TripFrame, corner: TripSpot) {
         fun spot(place: TripPlace) = TripSpot(corner.x + frame.x(place), corner.y + frame.y(place))
         val lines = shape.lines.sortedBy { it.known }
-        fun draw(line: TripLine, known: TripStroke, unknown: TripStroke) = brush.line(line.places.map(::spot), if (line.known) known else unknown)
+        fun draw(line: TripLine, known: TripStroke, unknown: TripStroke) = way(brush, line.places.map(::spot), if (line.known) known else unknown)
         val moving = ride?.takeUnless { it.done }
         if (moving == null) {
             for (line in lines) draw(line, TripStroke.PATH, TripStroke.GAP)
@@ -176,6 +182,17 @@ internal class TripCard(
             brush.marks(spot(shape.start), if (moving == null) spot(shape.end) else null)
         }
         moving?.let { brush.bike(spot(it.here), it.known) }
+    }
+
+    /** A line of the way, with what goes around it painted first where the colours have it. */
+    private fun way(brush: TripBrush, through: List<TripSpot>, stroke: TripStroke) {
+        val around = when (stroke) {
+            TripStroke.PATH -> TripStroke.EDGE
+            TripStroke.AHEAD -> TripStroke.EDGE_AHEAD
+            else -> null
+        }
+        if (brush.outlined) around?.let { brush.line(through, it) }
+        brush.line(through, stroke)
     }
 
     /** The scale of the drawing and what each of its marks is, from left to right, in as many rows as they need. */

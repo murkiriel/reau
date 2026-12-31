@@ -2,9 +2,12 @@ package com.reau.app.ui
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,6 +19,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -74,7 +78,7 @@ class TripSharePageTest {
     fun itSaysWhatThePathGivesAwayAndHidesTheEnds() {
         show()
         compose.onNodeWithTag("trip_share_title").assertTextEquals("Compartilhar ou salvar")
-        compose.onNodeWithTag("trip_share_warning", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("trip_share_warning", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("trip_hide_value", useUnmergedTree = true).assertTextEquals("500 m")
         compose.onNodeWithTag("trip_hide").performScrollTo().performClick()
         compose.onNodeWithTag("trip_hide_0").assertTextEquals("Não esconder")
@@ -120,8 +124,8 @@ class TripSharePageTest {
         ui = ui.copy(picture = picture(), file = card)
         show()
         compose.onNodeWithTag("trip_numbers").performScrollTo().performClick()
-        compose.onNodeWithTag("trip_distance_up").assertDoesNotExist()
-        compose.onNodeWithTag("trip_climb_down").assertDoesNotExist()
+        compose.onNodeWithTag("trip_distance_up").assertIsNotEnabled()
+        compose.onNodeWithTag("trip_climb_down").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithTag("trip_standing_add").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithTag("trip_clock_add").assertDoesNotExist()
         compose.onNodeWithTag("trip_total_time_up").performScrollTo().performClick()
@@ -135,6 +139,17 @@ class TripSharePageTest {
             ),
             done,
         )
+    }
+
+    @Test
+    fun theSheetStaysOpenWhenThePhoneTurns() {
+        var wide by mutableStateOf(400.dp)
+        ui = ui.copy(picture = picture(), file = card)
+        compose.setContent { Box(Modifier.requiredWidth(wide)) { TripSharePage(ui) } }
+        compose.onNodeWithTag("trip_numbers").performScrollTo().performClick()
+        compose.onNodeWithTag("trip_numbers_sheet").assertExists()
+        wide = 700.dp
+        compose.onNodeWithTag("trip_numbers_sheet").assertExists()
     }
 
     @Test

@@ -80,8 +80,7 @@ internal class TripFilmFrames private constructor(
 
     private fun hourAt(tMs: Int): String {
         val sent = story.sent
-        val offset = if (tMs >= sent.seen.last.tMs) sent.endOffsetMin else sent.startOffsetMin
-        return clock.hour(sent.startMs - sent.seen.first.tMs + tMs, offset)
+        return clock.hour(sent.startMs - sent.seen.first.tMs + tMs, sent.offsetAt(tMs))
     }
 
     companion object {
@@ -98,11 +97,13 @@ internal class TripFilmFrames private constructor(
         const val STILL = TripReel.RIDE_FRAMES * 2 / 3
 
         /** The frames of [story] as [wish] has them; flat when the trip has not the altitudes for more. Null when there is no ride to see. */
-        fun of(story: TripFilmStory, wish: TripFilmWish, clock: TripFilmClock, taller: (Int) -> String): TripFilmFrames? {
+        fun of(story: TripFilmStory, wish: TripFilmWish, clock: TripFilmClock, alive: () -> Unit = {}, taller: (Int) -> String): TripFilmFrames? {
             val reel = TripReel.of(story.sent.seen, story.shape)
             val soFar = TripSoFar.of(story.sent.seen.parts)
             if (reel == null || soFar == null) return null
+            alive()
             val heights = TripHeights.ofParts(story.sent.seen.parts)
+            alive()
             // Tilted as the rider left it, and going around from one side to the other of how it was turned, or still at that. How near and to which side it was does not matter: the video frames what there is to see.
             val view = if (wish.view.isHome) wish.view.copy(pitch = PITCH) else wish.view
             val seen = TripFilmWish(wish.solid, view, wish.moving)
@@ -141,22 +142,25 @@ internal class TripFilm(private val context: Context, private val story: TripFil
     }
 
     /** One frame of the video as [wish] has it ([TripFilmFrames.STILL]), for the page to show; null when there is no ride to see. */
-    fun still(wish: TripFilmWish): Bitmap? {
-        val frames = framesOf(wish) ?: return null
+    fun still(wish: TripFilmWish, alive: () -> Unit = {}): Bitmap? {
+        val frames = framesOf(wish, alive) ?: return null
+        alive()
         val paper = TripPaper.of(wish.light)
         val still = createBitmap(TripEncoder.WIDE, TripEncoder.HIGH)
         val canvas = Canvas(still)
         canvas.drawColor(paper.grounds.ground)
         canvas.withScale(TripEncoder.WIDE / TripCard.WIDE, TripEncoder.WIDE / TripCard.WIDE) {
-            frames.card(TripFilmFrames.STILL).paint(TripPainter.brush(context, this, paper))
+            val card = frames.card(TripFilmFrames.STILL)
+            alive()
+            card.paint(TripPainter.brush(context, this, paper))
         }
         return still
     }
 
-    private fun framesOf(wish: TripFilmWish): TripFilmFrames? {
+    private fun framesOf(wish: TripFilmWish, alive: () -> Unit = {}): TripFilmFrames? {
         val words = context.resources
         val clock = TripFilmClock({ tripTimeOf(words, it) }, tripHours(story.locale))
-        return TripFilmFrames.of(story, wish, clock) { words.getString(R.string.trip_solid_taller, it) }
+        return TripFilmFrames.of(story, wish, clock, alive) { words.getString(R.string.trip_solid_taller, it) }
     }
 }
 

@@ -1,27 +1,33 @@
 package com.reau.app.ui
 
+import com.reau.app.trips.FakeClock
+import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripHeights
+import com.reau.app.trips.TripHiding
 import com.reau.app.trips.TripKind
+import com.reau.app.trips.TripOffset
 import com.reau.app.trips.TripPlace
 import com.reau.app.trips.TripPoint
+import com.reau.app.trips.TripReading
 import com.reau.app.trips.TripReel
 import com.reau.app.trips.TripRules
 import com.reau.app.trips.TripSent
 import com.reau.app.trips.TripShape
+import com.reau.app.trips.TripSum
 import com.reau.app.trips.TripView
 import com.reau.app.trips.route
 import com.reau.app.trips.sentOf
-import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
 
 /** What is painted on the frames of a video, asked for frame by frame as the picture's is ([TripCardTest]). */
 class TripFilmTest {
@@ -112,8 +118,9 @@ class TripFilmTest {
     }
 
     /** The frames with the numbers [tags] of the trip, as the screen writes them. */
-    private fun told(points: List<TripPoint> = trip, meters: Int = 0, tags: List<String> = TAGS, solid: Boolean = false): TripFilmFrames {
-        val sent = sentOf(points, meters)!!
+    private fun told(
+        points: List<TripPoint> = trip, meters: Int = 0, tags: List<String> = TAGS, solid: Boolean = false, sent: TripSent = sentOf(points, meters)!!,
+    ): TripFilmFrames {
         val numbers = TripNumbers(false, brazil)
         val shown = tripFigures(sent.seen.totals, numbers).associateBy { it.tag }
         val figures = tags.map { tag ->
@@ -200,6 +207,63 @@ class TripFilmTest {
         val lost = trip.take(500) + trip.drop(900).mapIndexed { i, point -> if (i == 0) point.copy(kind = TripKind.JUMP) else point }
         val tunnel = told(lost, 0, moments)
         assertTrue("with no GPS it is a dash", (0 until TripReel.FRAMES).any { read(paint(tunnel, it)).getValue("trip_speed_now") == "–" })
+    }
+
+    @Test
+    fun `the hour is by the clock of where the bike was at each moment, across a border and a change of the summer time`() {
+        // Half an hour on, the clocks go an hour forward; later, a border a quarter of an hour further.
+        val half = trip.last().tMs / 2
+        val later = trip.last().tMs * 3 / 4
+        val sent = sentWithClocks(trip, 0, TripOffset(half, 60), TripOffset(later, 75))
+        assertEquals(listOf(0, 0, 60, 60, 75, 75), listOf(0, half - 1, half, later - 1, later, trip.last().tMs).map(sent::offsetAt))
+        assertEquals(0 to 75, sent.startOffsetMin to sent.endOffsetMin)
+        val frames = told(tags = listOf("trip_clock", "trip_distance"), sent = sent)
+        val reel = TripReel.of(sent.seen, TripShape.ofParts(sent.seen.parts)!!)!!
+        val offsets = some.map { frame ->
+            val written = read(paint(frames, frame)).getValue("trip_clock").substringAfter('+').trim().toInt()
+            assertEquals("frame $frame", sent.offsetAt(reel.at(frame).tMs), written)
+            written
+        }
+        assertEquals(listOf(0, 60, 75), offsets.distinct())
+    }
+
+    @Test
+    fun `nothing of the clocks of what is hidden goes with the trip`() {
+        // Set only while the bike was in what is hidden at the start.
+        val sent = sentWithClocks(trip, 2_000, TripOffset(0, -600), TripOffset(20_000, 0))
+        assertTrue(sent.seen.first.tMs > 20_000)
+        assertEquals(0 to 0, sent.startOffsetMin to sent.endOffsetMin)
+        assertEquals(0, sent.offsetAt(0))
+    }
+
+    private fun sentWithClocks(points: List<TripPoint>, meters: Int, vararg clocks: TripOffset): TripSent {
+        val reading = TripReading(FakeClock.NOON, 0, true).apply {
+            this.points.addAll(points)
+            clocks.forEach(::add)
+        }
+        val entry = TripEntry(FakeClock.NOON, 0, 0, points.fold(TripSum()) { sum, point -> sum.apply { add(point) } }.totals)
+        return TripSent.of(entry, reading, TripHiding(TripHiding.endsOf(points), meters))!!
+    }
+
+    @Test
+    fun `what goes around the way is all painted before its gold, so that no piece is toothed by the next`() {
+        for (solid in listOf(true, false)) {
+            val frames = frames(solid = solid).first
+            for (frame in listOf(TripFilmFrames.STILL, TripReel.FRAMES - 1)) {
+                val lines = paint(frames, frame).lines
+                val strokes = lines.map { it.first }
+                val edges = strokes.indices.filter { strokes[it] == TripStroke.EDGE || strokes[it] == TripStroke.EDGE_AHEAD }
+                assertTrue("solid $solid: there is an outline", edges.isNotEmpty())
+                assertTrue("and behind the bike", TripStroke.EDGE in strokes)
+                assertEquals("ahead of it while it rides", frame == TripFilmFrames.STILL, TripStroke.EDGE_AHEAD in strokes)
+                // Flat, each line's outline is right under it, along the same places.
+                if (!solid) for (i in edges) {
+                    assertEquals(if (strokes[i] == TripStroke.EDGE) TripStroke.PATH else TripStroke.AHEAD, strokes[i + 1])
+                    assertEquals(lines[i].second, lines[i + 1].second)
+                }
+                if (solid) assertTrue("all of it under all of the way", edges.max() < strokes.indices.first { strokes[it] == TripStroke.PATH || strokes[it] == TripStroke.AHEAD })
+            }
+        }
     }
 
     @Test

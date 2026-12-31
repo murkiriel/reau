@@ -27,6 +27,8 @@ internal class TripPainter private constructor(private val context: Context, var
     }
     private val strokes = TripStroke.entries.associateWith { stroke ->
         when (stroke) {
+            TripStroke.EDGE -> pen(paper.way.casing, PATH + CASING * 2, Paint.Cap.ROUND)
+            TripStroke.EDGE_AHEAD -> pen(paper.ahead.casing, PATH + CASING * 2, Paint.Cap.ROUND)
             TripStroke.PATH -> pen(TripPaper.GOLD, PATH, Paint.Cap.ROUND)
             TripStroke.GAP -> pen(paper.way.gap, GAP, Paint.Cap.BUTT).apply { pathEffect = DashPathEffect(floatArrayOf(DASH, DASH), 0f) }
             TripStroke.SCALE -> pen(paper.letters.ink, SCALE, Paint.Cap.SQUARE)
@@ -37,9 +39,6 @@ internal class TripPainter private constructor(private val context: Context, var
         }
     }
 
-    /** Their ends are square: a round one would lie over the gold of the piece before, and show as beads along a road in three dimensions. */
-    private val casing = paper.way.casing.takeIf { it != 0 }?.let { pen(it, PATH + CASING * 2, Paint.Cap.BUTT) }
-    private val casingAhead = paper.ahead.casing.takeIf { it != 0 }?.let { pen(it, PATH + CASING * 2, Paint.Cap.BUTT) }
     private val panel = paint(paper.grounds.panel)
     private val edge = paper.grounds.edge.takeIf { it != 0 }?.let { pen(it, EDGE, Paint.Cap.BUTT) }
     private val gold = paint(TripPaper.GOLD)
@@ -84,15 +83,13 @@ internal class TripPainter private constructor(private val context: Context, var
         drawn.draw(canvas)
     }
 
+    /** The colours that have no outline say so with none for it ([TripWay.casing]). */
+    override val outlined = paper.way.casing != 0
+
     override fun line(through: List<TripSpot>, stroke: TripStroke) {
-        val path = trace.along(through)
-        val around = when (stroke) {
-            TripStroke.PATH -> casing
-            TripStroke.AHEAD -> casingAhead
-            else -> null
-        }
-        around?.let { canvas.drawPath(path, it) }
-        canvas.drawPath(path, strokes.getValue(stroke))
+        // Ahead may have no outline where the way behind has: nothing is painted with no colour.
+        val pen = strokes.getValue(stroke).takeIf { it.alpha != 0 } ?: return
+        canvas.drawPath(trace.along(through), pen)
     }
 
     override fun mark(at: TripSpot, start: Boolean) {

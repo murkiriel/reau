@@ -49,7 +49,7 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
         }
         path(brush, bike)
         if (marked) {
-            brush.marks(top(0), if (bike == null) top(solid.nodes.size - 1) else null)
+            brush.marks(at(0, up = true), if (bike == null) at(solid.nodes.size - 1, up = true) else null)
         }
         bike?.let {
             brush.line(listOf(it.foot, it.top), TripStroke.STEM)
@@ -74,15 +74,15 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
     /** Where the place on the ground is in the frame painted last. */
     fun ground(place: TripPlace): TripSpot = spot(checkNotNull(lens), solid.east(place), solid.north(place), 0f)
 
-    private fun top(i: Int) = fit.spot(corner, plot.topX[i], plot.topY[i])
-
-    private fun foot(i: Int) = fit.spot(corner, plot.footX[i], plot.footY[i])
+    /** The end [i] of a piece in the frame painted last: on the road ([up]) or on the ground under it. */
+    private fun at(i: Int, up: Boolean) = if (up) fit.spot(corner, plot.topX[i], plot.topY[i]) else fit.spot(corner, plot.footX[i], plot.footY[i])
 
     private fun path(brush: TripBrush, bike: TripBikeAt?) {
         val nodes = solid.nodes
         for (i in plot.order) {
-            if (nodes.ribs[i] != TripRib.GAP && nodes.ribs[i] != TripRib.CUT) brush.line(listOf(foot(i), foot(i + 1)), TripStroke.SHADOW)
+            if (nodes.ribs[i] != TripRib.GAP && nodes.ribs[i] != TripRib.CUT) brush.line(listOf(at(i, up = false), at(i + 1, up = false)), TripStroke.SHADOW)
         }
+        if (brush.outlined) outline(brush, bike)
         for (i in plot.order) {
             val from = nodes.times[i]
             val to = nodes.times[i + 1]
@@ -97,11 +97,31 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
         }
     }
 
+    /** All that goes around the road, before any of its gold: a round end over the piece before would tooth it at the sharp turns. */
+    private fun outline(brush: TripBrush, bike: TripBikeAt?) {
+        fun edge(i: Int, stroke: TripStroke, to: TripBikeAt? = null) {
+            when (solid.nodes.ribs[i]) {
+                TripRib.RAISED -> brush.line(listOf(at(i, up = true), to?.top ?: at(i + 1, up = true)), stroke)
+                TripRib.FLAT -> brush.line(listOf(at(i, up = false), to?.foot ?: at(i + 1, up = false)), stroke)
+                else -> Unit
+            }
+        }
+        val times = solid.nodes.times
+        if (bike == null) {
+            for (i in plot.order) edge(i, TripStroke.EDGE)
+            return
+        }
+        for (i in plot.order) if (times[i + 1] > bike.ride.tMs) edge(i, TripStroke.EDGE_AHEAD)
+        for (i in plot.order) {
+            if (times[i + 1] <= bike.ride.tMs) edge(i, TripStroke.EDGE) else if (times[i] < bike.ride.tMs) edge(i, TripStroke.EDGE, bike)
+        }
+    }
+
     private fun rib(brush: TripBrush, i: Int, ahead: Boolean) {
         when (solid.nodes.ribs[i]) {
-            TripRib.RAISED -> raised(brush, listOf(foot(i), top(i), top(i + 1), foot(i + 1)), ahead)
-            TripRib.FLAT -> brush.line(listOf(foot(i), foot(i + 1)), if (ahead) TripStroke.AHEAD else TripStroke.PATH)
-            TripRib.GAP -> brush.line(listOf(foot(i), foot(i + 1)), if (ahead) TripStroke.GAP_AHEAD else TripStroke.GAP)
+            TripRib.RAISED -> raised(brush, listOf(at(i, up = false), at(i, up = true), at(i + 1, up = true), at(i + 1, up = false)), ahead)
+            TripRib.FLAT -> brush.line(listOf(at(i, up = false), at(i + 1, up = false)), if (ahead) TripStroke.AHEAD else TripStroke.PATH)
+            TripRib.GAP -> brush.line(listOf(at(i, up = false), at(i + 1, up = false)), if (ahead) TripStroke.GAP_AHEAD else TripStroke.GAP)
             TripRib.CUT -> Unit
         }
     }
@@ -109,8 +129,8 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
     /** What of the piece [i] is behind the bike, which is in it. */
     private fun upTo(brush: TripBrush, i: Int, bike: TripBikeAt) {
         when (solid.nodes.ribs[i]) {
-            TripRib.RAISED -> raised(brush, listOf(foot(i), top(i), bike.top, bike.foot), ahead = false)
-            TripRib.FLAT -> brush.line(listOf(foot(i), bike.foot), TripStroke.PATH)
+            TripRib.RAISED -> raised(brush, listOf(at(i, up = false), at(i, up = true), bike.top, bike.foot), ahead = false)
+            TripRib.FLAT -> brush.line(listOf(at(i, up = false), bike.foot), TripStroke.PATH)
             else -> Unit
         }
     }

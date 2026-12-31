@@ -24,6 +24,9 @@ class TripCardTest {
 
     /** What the card asked for, in its order. */
     private class Paper(private val letter: Float = 0.52f) : TripBrush {
+        // The dark colours, with nothing around the way; the outline has its own test (TripFilmTest).
+        override val outlined = false
+
         val texts = ArrayList<Written>()
         val lines = ArrayList<Pair<TripStroke, List<TripSpot>>>()
         val marks = ArrayList<Pair<TripSpot, Boolean>>()

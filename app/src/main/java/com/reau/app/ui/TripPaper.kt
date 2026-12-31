@@ -27,7 +27,7 @@ internal enum class TripPaper(val grounds: TripGrounds, val letters: TripLetters
         TripGrounds(ground = 0xFFECE7DD.toInt(), panel = 0xFFF7F3EA.toInt(), edge = 0xFFC5A059.toInt()),
         TripLetters(ink = 0xFF121212.toInt(), day = 0xFF6E5512.toInt(), soft = 0xFF55524A.toInt(), accent = 0xFF735700.toInt()),
         TripWay(casing = 0xFF211D16.toInt(), gap = 0xFF6B675F.toInt(), shade = 0xFFD8D1C0.toInt(), curtain = 0x66E1AD01),
-        TripAhead(casing = 0xFFB7B3AA.toInt(), way = 0xFFEFDA98.toInt(), gap = 0xFFC4C0B6.toInt(), curtain = 0x24E1AD01),
+        TripAhead(casing = 0, way = 0xFFA89F86.toInt(), gap = 0xFF9C978C.toInt(), curtain = 0x24E1AD01),
     ),
     ;
 
