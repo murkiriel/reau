@@ -1027,6 +1027,8 @@
     </plurals>
     <string name="trips_tile_not">Enregistrement impossible pour l\'instant</string>
     <string name="trips_tile_no_room">Téléphone presque plein</string>
+    <string name="trips_tile_precise">Precise location missing</string>
+    <string name="trips_tile_location_off">\"Use location\" is off</string>
     <string name="trips_switch">Enregistrer les trajets</string>
     <string name="trips_switch_sub">Parcours, temps et vitesse, sur ce téléphone seulement</string>
     <string name="trips_switch_sub_off">Désactivé : rien de nouveau n\'est enregistré. Ceux déjà gardés restent ici</string>

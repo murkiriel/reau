@@ -1015,6 +1015,8 @@
     </plurals>
     <string name="trips_tile_not">지금은 기록할 수 없음</string>
     <string name="trips_tile_no_room">휴대전화 공간 거의 없음</string>
+    <string name="trips_tile_precise">Precise location missing</string>
+    <string name="trips_tile_location_off">\"Use location\" is off</string>
     <string name="trips_switch">주행 기록하기</string>
     <string name="trips_switch_sub">경로, 시간, 속도를 이 휴대전화에만 저장합니다</string>
     <string name="trips_switch_sub_off">꺼짐: 새로 기록되지 않습니다. 이미 저장된 기록은 여기에 남아 있습니다</string>

@@ -538,6 +538,109 @@ class TripCopyTest {
         assertTrue(new.fileOf(id + 10_000).readBytes().contentEquals(inside))
     }
 
+    /** A trip in [to] at [id] with the records that the file [of] a trip has, up to [upTo] bytes of it, [north] ten-millionths of a degree to the north. */
+    private fun put(to: TripStore, id: Long, of: ByteArray, upTo: Int = of.size, north: Int = 0) {
+        val points = (TripFormat.HEADER_BYTES until upTo step TripFormat.RECORD_BYTES).map { TripFormat.record(of, it)!! }
+            .map { if (it is TripPoint) it.copy(latE7 = it.latE7 + north) else it }
+        val records = ByteArrayOutputStream().apply { points.forEach { write(TripFormat.record(it)) } }.toByteArray()
+        val sum = TripSum().apply { points.filterIsInstance<TripPoint>().forEach(::add) }
+        to.fileOf(id).also { it.parentFile!!.mkdirs() }.writeBytes(TripFormat.header(TripHeader(-180, -180, sum.totals, records.size)) + records)
+    }
+
+    @Test
+    fun `a trip recorded here and joined to one that came as a file is not taken away by the copy of that one`() {
+        val from = longRide()
+        val id = from.ids().single()
+        val copy = whole(from)
+        assertEquals(Triple(1, 0, false), bring(shared(from, 0)))
+        val recorded = new.entries().single().endMs + 60_000
+        put(new, recorded, from.fileOf(id).readBytes(), north = 1_000_000)
+        assertTrue(TripEditor(new, null).edit(TripEdit.Join(id, recorded)))
+        val joined = new.fileOf(id).readBytes()
+        assertEquals("what is made of two is no part of a ride", null, new.partials.of(id))
+        assertEquals(Triple(0, 1, false), bring(copy))
+        assertTrue(joined.contentEquals(new.fileOf(id).readBytes()))
+    }
+
+    @Test
+    fun `a trip that came as a file and was cut is no longer a part, and a join that fails leaves it one`() {
+        val from = longRide()
+        val id = from.ids().single()
+        val copy = whole(from)
+        bring(shared(from, 0))
+        val later = new.entries().single().endMs + 60_000
+        put(new, later, from.fileOf(id).readBytes())
+        assertFalse(TripEditor(new, null, erase = { false }).edit(TripEdit.Join(id, later)))
+        assertTrue("as they were", new.partials.of(id) != null)
+        assertTrue(new.erase(later))
+        // The disk takes no file for the second of the two that a cut makes.
+        val second = id + new.read(id)!!.points.first { it.tMs > 100_000 }.tMs
+        val inTheWay = File(new.fileOf(second).path + ".new").apply { mkdirs() }
+        File(inTheWay, "inside").writeText("x")
+        assertFalse(TripEditor(new, null).edit(TripEdit.Cut(id, 100_000)))
+        assertTrue("as it was", new.partials.of(id) != null)
+        assertTrue(inTheWay.deleteRecursively())
+        assertTrue(TripEditor(new, null).edit(TripEdit.Cut(id, 100_000)))
+        assertEquals(listOf(null, null), new.ids().map { new.partials.of(it) })
+        val cut = brought
+        assertEquals(Triple(0, 1, false), bring(copy))
+        assertEquals(cut, brought)
+    }
+
+    @Test
+    fun `a part that goes on past the end of the trip of the copy keeps its place, also when both began at one moment`() {
+        val from = longRide()
+        val id = from.ids().single()
+        val bytes = from.fileOf(id).readBytes()
+        // It goes on where the other ends, standing: on the way of it all along, and longer in time.
+        val last = from.read(id)!!.points.last()
+        val stood = (1..30).map { TripFormat.record(last.copy(tMs = last.tMs + it * 1_000)) }.fold(bytes) { all, one -> all + one }
+        put(new, id, stood)
+        new.partials.mark(id, TripNote())
+        val longer = new.fileOf(id).readBytes()
+        assertEquals(Triple(0, 1, false), bring(whole(from)))
+        assertTrue(longer.contentEquals(new.fileOf(id).readBytes()))
+    }
+
+    @Test
+    fun `a trip of another way in the time of one of the copy stays beside it`() {
+        val from = longRide()
+        val id = from.ids().single()
+        val bytes = from.fileOf(id).readBytes()
+        val other = id + 20_000
+        put(new, other, bytes, upTo = TripFormat.HEADER_BYTES + 100 * TripFormat.RECORD_BYTES, north = 10_000)
+        new.partials.mark(other, TripNote())
+        val was = new.fileOf(other).readBytes()
+        assertEquals(Triple(1, 0, false), bring(whole(from)))
+        assertEquals(listOf(other, id), new.ids())
+        assertTrue(was.contentEquals(new.fileOf(other).readBytes()))
+        assertTrue(new.partials.of(other) != null)
+    }
+
+    @Test
+    fun `a part has its place taken also where the trip of the copy has a point every few seconds only`() {
+        val from = longRide()
+        val id = from.ids().single()
+        val bytes = from.fileOf(id).readBytes()
+        // The same points as the trip of the copy has, two seconds after its start: each at the time that it says.
+        val part = from.read(id)!!.points.filter { it.tMs in 2_000..90_000 }.map { TripFormat.record(it.copy(tMs = it.tMs - 2_000)) }
+        put(new, id + 2_000, part.fold(bytes.copyOf(TripFormat.HEADER_BYTES)) { all, one -> all + one })
+        new.partials.mark(id + 2_000, TripNote())
+        val every = from.read(id)!!.points.filterIndexed { i, _ -> i % 5 == 0 }.map { TripFormat.record(it) }
+        from.fileOf(id).writeBytes(every.fold(bytes.copyOf(TripFormat.HEADER_BYTES)) { all, one -> all + one })
+        assertEquals(Triple(1, 0, false), bring(whole(from)))
+        assertEquals(listOf(id), new.ids())
+    }
+
+    @Test
+    fun `a mark left with no trip, by REau ended before the trip was written, goes when the trip comes whole`() {
+        val from = longRide()
+        val id = from.ids().single()
+        new.partials.mark(id, TripNote("", "de antes"))
+        assertEquals(Triple(1, 0, false), bring(whole(from)))
+        assertEquals(null, new.partials.of(id))
+    }
+
     @Test
     fun `a part goes on to the next phone as a part, and there too the whole one takes its place`() {
         val from = longRide()

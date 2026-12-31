@@ -1021,6 +1021,8 @@
     </plurals>
     <string name="trips_tile_not">Aufzeichnung gerade nicht möglich</string>
     <string name="trips_tile_no_room">Handy fast voll</string>
+    <string name="trips_tile_precise">Precise location missing</string>
+    <string name="trips_tile_location_off">\"Use location\" is off</string>
     <string name="trips_switch">Fahrten aufzeichnen</string>
     <string name="trips_switch_sub">Strecke, Zeit und Tempo, nur auf diesem Handy</string>
     <string name="trips_switch_sub_off">Aus: Nichts Neues wird aufgezeichnet. Die gespeicherten bleiben hier</string>
