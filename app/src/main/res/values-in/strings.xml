@@ -1026,6 +1026,7 @@
     <string name="parked_auto">Diperbarui otomatis</string>
     <string name="parked_looking">Mencari GPS…</string>
     <string name="parked_none">Belum ada titik</string>
+    <string name="parked_nearby">Di dekat sini</string>
     <string name="parked_update">Perbarui lokasi motor</string>
     <string name="parked_map">Buka di peta</string>
     <string name="parked_compass_none">Kompas tanpa arah</string>
@@ -1044,7 +1045,7 @@
     <string name="parked_location_off">Lokasi di ponsel ini mati. Tidak ada yang berubah.</string>
     <string name="parked_no_fix">Tidak ada pembacaan GPS yang bagus. Tidak ada yang berubah.</string>
     <string name="parked_not_saved">Lokasi tidak bisa disimpan</string>
-    <string name="parked_compass_poor">Gerakkan ponsel membentuk angka 8 untuk menyetel kompas</string>
+    <string name="parked_compass_poor">Gerakkan ponsel membentuk angka 8</string>
     <string name="parked_stopped">Pembaruan berhenti saat layar ditinggalkan. Tidak ada yang berubah.</string>
     <string name="trips_state_off">Mulai saat Anda mengaktifkan REau dan motor bergerak</string>
     <string name="trips_state_waiting">Menunggu dasbor terhubung</string>

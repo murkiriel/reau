@@ -1095,6 +1095,7 @@
     <string name="parked_auto">Updating by itself</string>
     <string name="parked_looking">Looking for the GPS…</string>
     <string name="parked_none">No point yet</string>
+    <string name="parked_nearby">Nearby</string>
     <string name="parked_update">Update where the bike is</string>
     <string name="parked_map">Open in the map</string>
     <string name="parked_compass_none">Compass with no direction</string>
@@ -1113,7 +1114,7 @@
     <string name="parked_location_off">Location is off on this phone. Nothing changed.</string>
     <string name="parked_no_fix">No good GPS reading. Nothing changed.</string>
     <string name="parked_not_saved">Could not save the place</string>
-    <string name="parked_compass_poor">Move the phone in a figure 8 to set the compass</string>
+    <string name="parked_compass_poor">Move the phone in a figure 8</string>
     <string name="parked_stopped">The update stopped when the screen went away. Nothing changed.</string>
     <string name="trips_state_off">Starts when you turn REau on and the bike moves</string>
     <string name="trips_state_waiting">Waiting for the dash to connect</string>

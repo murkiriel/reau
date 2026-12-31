@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -91,6 +92,8 @@ fun BridgeCard(
     withButton: Boolean = true,
     /** A way out that the line under the headline names, under it ("Try again"); none by default. */
     action: CardAction? = null,
+    /** What the card holds under the two sides (the main screen's "Mandar o wallpaper"); nothing takes no room. */
+    below: @Composable ColumnScope.() -> Unit = {},
 ) {
     val shape = MaterialTheme.shapes.extraLarge
     Column(
@@ -115,6 +118,7 @@ fun BridgeCard(
             BridgeLine(ComponentLogic.bridgeKind(aa.kind, panel.kind), Modifier.width(26.dp).padding(horizontal = 2.dp))
             StatusSide(panel.label, panel.value, panel.kind, R.drawable.ic_ms_two_wheeler, Modifier.weight(1f).fillMaxHeight(), panel.tag, panel.art)
         }
+        below()
         if (withButton) PrimaryPowerButton(on, elapsed, onToggle, stopping = stopping)
     }
 }

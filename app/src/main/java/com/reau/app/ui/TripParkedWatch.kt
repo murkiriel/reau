@@ -90,8 +90,13 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
         private set
     private var compass by mutableStateOf(CompassSays.GOOD)
 
+    private var given by mutableStateOf(false)
+
     /** The compass is off: the rider is told how to set it. */
     val poor: Boolean get() = compass != CompassSays.GOOD
+
+    /** How far the compass is to be trusted; null while the phone gives none. */
+    val says: CompassSays? get() = compass.takeIf { given }
     private var magnetic by mutableStateOf<Float?>(null)
     private var declination by mutableFloatStateOf(0f)
     private var trust = CompassTrust()
@@ -105,7 +110,9 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
             declination = phone.declination(it)
         } ?: return
         // With no reading of the place there is no way to point at, so no compass without the GPS.
-        stops = listOfNotNull(gps, phone.compass(::turned))
+        val sensor = phone.compass(::turned)
+        given = sensor != null
+        stops = listOfNotNull(gps, sensor)
     }
 
     fun tick() {
@@ -115,6 +122,7 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
     fun stop() {
         stops.forEach { it() }
         stops = emptyList()
+        given = false
         fix = null
         magnetic = null
         compass = CompassSays.GOOD

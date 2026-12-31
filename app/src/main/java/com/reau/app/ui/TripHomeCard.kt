@@ -37,8 +37,8 @@ internal fun ShortcutsHead(state: MainUiState, extras: MainExtras, snackbar: Sna
 }
 
 /**
- * The card "Onde estacionei" of the main screen. The point is read off the main thread. The GPS and the compass are on only while the card shows a point with the screen in front of the rider, and with the dash and
- * the Pod not connected; the card never asks Android for a permission by itself.
+ * The card "Onde estacionei" of the main screen. The point is read off the main thread. The GPS and the compass are on only while the card shows a point with the screen in front of the
+ * rider, and with the dash and the Pod not connected; the card never asks Android for a permission by itself.
  */
 @Composable
 private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState) {
@@ -52,8 +52,10 @@ private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: Snack
     val watched = !extras.screenCovered && !linked && state.useLocation && read?.point != null
     val watch = rememberParkedWatch(watched)
     val update = rememberParkedUpdate(state.useLocation, extras, snackbar)
-    val sight = if (watched) ParkedSight(watch.fix, watch.nowMs, watch.poor) else ParkedSight()
-    val card = TripParkedLook.card(read, update.looking, linked, status, sight)
+    // Of one point: another one starts anew.
+    val nearness = remember(read?.point?.atMs) { ParkedNear() }
+    val sight = if (watched) ParkedSight(watch.fix, watch.nowMs, watch.says, nearness.was) else ParkedSight()
+    val card = nearness.keep(TripParkedLook.card(read, update.looking, linked, status, sight))
     val numbers = rememberTripNumbers(state.podDistanceUnit, PodLook.podSide(state.projection, state.podInUse))
     val today = rememberToday().toEpochDay()
     val maps = rememberTripMaps(snackbar)

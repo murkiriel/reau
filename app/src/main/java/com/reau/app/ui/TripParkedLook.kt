@@ -32,16 +32,49 @@ internal enum class ParkedSays {
 }
 
 /**
- * The card "Onde estacionei": [point], how far it is ([meters]) and which way it is from true north ([bearing]), each null when not known, and with the compass not to be trusted ([poor]). Where the screen points
- * is not in it: that changes many times a second, and only the drawing reads it ([parkedArrow]). It is in no text.
+ * The card "Onde estacionei": [point], how far it is ([meters]) and which way it is from true north ([bearing]), each null when not known, and how far the [compass] of the phone is to be trusted, null on a phone
+ * that gives none. Where the screen points is not in it: that changes many times a second, and only the drawing reads it ([parkedArrow]). It is in no text. [near] is the bike close by, by a good reading alone.
  */
-internal class ParkedCard(val says: ParkedSays, val point: TripParked? = null, val meters: Int? = null, val bearing: Float? = null, val poor: Boolean = false)
+internal class ParkedCard(
+    val says: ParkedSays, val point: TripParked? = null, val meters: Int? = null, val bearing: Float? = null, val compass: CompassSays? = CompassSays.GOOD,
+    val near: Boolean = false,
+) {
+    /** The compass is off where there would be an arrow: the rider is told how to set it. */
+    val poor: Boolean get() = bearing != null && compass != null && compass != CompassSays.GOOD
+}
 
 /** The point as it was read from its file: there is none when [point] is null, which is not the same as not read yet. */
 internal class ParkedRead(val point: TripParked?)
 
-/** What the phone says while the card is on show: the last reading of the GPS, the time of now on the clock of the readings, and whether the compass says that it is off ([poor]). */
-internal class ParkedSight(val fix: TripFix? = null, val nowMs: Long = 0, val poor: Boolean = false)
+/**
+ * What the phone says while the card is on show: the last reading of the GPS, the time of now on the clock of the readings, and how far the [compass] is to be trusted, null on a phone that gives none; and whether
+ * the card said the last time that the bike is close by ([wasNear]).
+ */
+internal class ParkedSight(val fix: TripFix? = null, val nowMs: Long = 0, val compass: CompassSays? = CompassSays.GOOD, val wasNear: Boolean = false)
+
+/** What keeps [was] the bike close by from one reading to the next: a card that says nothing of how far it is changes nothing. */
+internal class ParkedNear {
+    var was = false
+        private set
+
+    fun keep(card: ParkedCard): ParkedCard {
+        if (card.meters != null) was = card.near
+        return card
+    }
+}
+
+/**
+ * The drawing of the card: the bike itself close by; far, the compass that turns, or its "?" when it is not to be trusted at all; and the compass standing still with no way to point at (no good reading, a phone
+ * with no compass, no point, connected).
+ */
+internal enum class ParkedFace { STILL, NEAR, TURNING, UNSURE }
+
+internal fun parkedFace(card: ParkedCard): ParkedFace = when {
+    card.near -> ParkedFace.NEAR
+    card.bearing == null || card.compass == null -> ParkedFace.STILL
+    card.compass == CompassSays.WRONG -> ParkedFace.UNSURE
+    else -> ParkedFace.TURNING
+}
 
 /** Which way the arrow points, clockwise from the top of the screen, for a bike at [bearing] with that top pointing at [heading], both from true north; null with either not known. */
 internal fun parkedArrow(bearing: Float?, heading: Float?): Float? = if (bearing == null || heading == null) null else TripParkedLook.turn(bearing - heading)
@@ -56,6 +89,9 @@ internal enum class ParkedUpdate { SAVED, NOT_USED, NO_PERMISSION, LOCATION_OFF,
 internal object TripParkedLook {
     /** Closer than this to the bike, or than the error of the reading when that is more, a direction says nothing. */
     private const val NEAR_M = 15f
+
+    /** How much farther than it came a bike that is close by has to be to be so no more, so that readings about the limit do not change the drawing each time. */
+    private const val NEAR_SLACK_M = 5f
 
     /** A compass that wavers by less than this is left where it is. */
     private const val STILL_DEGREES = 3f
@@ -109,9 +145,10 @@ internal object TripParkedLook {
     private fun seen(point: TripParked, linked: Boolean, sight: ParkedSight): ParkedCard {
         val fix = sight.fix?.takeIf { !linked && TripRules.isGood(it, sight.nowMs) } ?: return ParkedCard(ParkedSays.POINT, point)
         val meters = point.metersFrom(fix)
-        val far = meters > maxOf(NEAR_M, fix.errorM ?: NEAR_M)
+        val limit = maxOf(NEAR_M, fix.errorM ?: NEAR_M)
+        val far = meters > if (sight.wasNear) limit + NEAR_SLACK_M else limit
         val bearing = if (far) point.bearingFrom(fix).toFloat() else null
-        return ParkedCard(ParkedSays.POINT, point, meters.roundToInt(), bearing, sight.poor && far)
+        return ParkedCard(ParkedSays.POINT, point, meters.roundToInt(), bearing, sight.compass, near = !far)
     }
 
     /** [degrees] from 0 to under 360. */

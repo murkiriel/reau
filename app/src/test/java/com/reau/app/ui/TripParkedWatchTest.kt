@@ -69,6 +69,23 @@ class TripParkedWatchTest {
     }
 
     @Test
+    fun `the compass is said to be there only while the phone gives one`() {
+        assertNull(watch.says)
+        watch.start()
+        assertEquals(CompassSays.GOOD, watch.says)
+        phone.turn(30f, accuracy = LOW)
+        assertEquals(CompassSays.WRONG, watch.says)
+        watch.stop()
+        assertNull(watch.says)
+        val without = ParkedWatch(object : ParkedPhone by phone {
+            override fun compass(turned: (CompassReading) -> Unit): (() -> Unit)? = null
+        })
+        without.start()
+        assertNull(without.says)
+        assertNull(without.heading())
+    }
+
+    @Test
     fun `with no GPS there is no compass either`() {
         val none = FakeParkedPhone(gives = false)
         ParkedWatch(none).start()

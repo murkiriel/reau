@@ -1,13 +1,16 @@
 package com.reau.app.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -19,12 +22,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.reau.app.R
+import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.theme.LocalREauDark
 
 /** The colours of the compass in one theme. */
@@ -36,15 +42,7 @@ private class DialInk(val face: Color, val ring: Color, val tick: Color, val nee
  */
 @Composable
 internal fun ParkedDial(arrow: () -> Float?, size: Dp) {
-    val colors = MaterialTheme.colorScheme
-    val dark = LocalREauDark.current
-    val ink = DialInk(
-        face = if (dark) colors.background else lerp(colors.surfaceContainer, Color.White, LIGHTER),
-        ring = colors.secondary,
-        tick = colors.secondary.copy(alpha = TICKS),
-        needle = colors.primary,
-        edge = if (dark) colors.primary else colors.onSurface,
-    )
+    val ink = dialInk()
     val now by rememberUpdatedState(arrow)
     val side by remember { derivedStateOf { now()?.let(TripParkedLook::side) } }
     val said = stringResource(
@@ -60,6 +58,69 @@ internal fun ParkedDial(arrow: () -> Float?, size: Dp) {
         // The drawing is made on a square of GRID, as the prototype was.
         scale(this.size.width / GRID, Offset.Zero) { dial(ink, now()) }
     }
+}
+
+/**
+ * The same compass of [size] as a drawing alone: its needle stands at [STILL_ARROW] and follows nothing. It says no direction, to the eye or to who listens to the screen: it has no words.
+ */
+@Composable
+internal fun ParkedStillDial(size: Dp) {
+    val ink = dialInk()
+    Canvas(Modifier.size(size).testTag("parked_dial")) {
+        scale(this.size.width / GRID, Offset.Zero) { dial(ink, STILL_ARROW) }
+    }
+}
+
+/**
+ * The bike close by, of [size]: there is no way to point at, so its drawing in a disc of Ouro with two waves round it, standing still. It is a drawing alone, as the still compass: the line says it. In the light
+ * theme the waves are Ouro suave: a thin line of gold is not drawn on Marfim.
+ */
+@Composable
+internal fun ParkedNearMark(size: Dp) {
+    val colors = MaterialTheme.colorScheme
+    val wave = if (LocalREauDark.current) colors.primary else colors.secondary
+    val disc = colors.primary
+    Box(Modifier.size(size).testTag("parked_near"), Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            scale(this.size.width / GRID, Offset.Zero) {
+                val centre = Offset(GRID / 2, GRID / 2)
+                drawCircle(wave.copy(alpha = OUTER_WAVE), RADIUS, centre, style = Stroke(RING))
+                drawCircle(wave.copy(alpha = INNER_WAVE), INNER_RADIUS, centre, style = Stroke(RING))
+                drawCircle(disc, DISC_RADIUS, centre)
+            }
+        }
+        MsIcon(R.drawable.ic_ms_two_wheeler, size * BIKE, colors.onPrimary)
+    }
+}
+
+/**
+ * The compass of [size] that is not to be trusted: the dial with a "?" in place of the needle. It is a drawing alone: the line says what to do about it.
+ */
+@Composable
+internal fun ParkedUnsureDial(size: Dp) {
+    val ink = dialInk()
+    // Of the drawing, not of the letters: it does not grow with the size of the text.
+    val letter = with(LocalDensity.current) { (size * MARK).toSp() }
+    Box(Modifier.size(size).testTag("parked_unsure"), Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            scale(this.size.width / GRID, Offset.Zero) { dial(ink, null) }
+        }
+        val style = MaterialTheme.typography.titleMedium.copy(fontSize = letter, lineHeight = letter)
+        Text("?", Modifier.clearAndSetSemantics {}, MaterialTheme.colorScheme.onSurface, style = style)
+    }
+}
+
+@Composable
+private fun dialInk(): DialInk {
+    val colors = MaterialTheme.colorScheme
+    val dark = LocalREauDark.current
+    return DialInk(
+        face = if (dark) colors.background else lerp(colors.surfaceContainer, Color.White, LIGHTER),
+        ring = colors.secondary,
+        tick = colors.secondary.copy(alpha = TICKS),
+        needle = colors.primary,
+        edge = if (dark) colors.primary else colors.onSurface,
+    )
 }
 
 private fun DrawScope.dial(ink: DialInk, arrow: Float?) {
@@ -86,6 +147,17 @@ private fun DrawScope.dial(ink: DialInk, arrow: Float?) {
     }
 }
 
+/** Where the needle of the still compass stands, in degrees clockwise from the top. */
+private const val STILL_ARROW = 35f
+/** The height of the "?", as a share of the drawing's side. */
+private const val MARK = 0.47f
+private const val OUTER_WAVE = 0.45f
+private const val INNER_WAVE = 0.75f
+private const val INNER_RADIUS = 84f
+private const val DISC_RADIUS = 60f
+
+/** The side of the bike's icon, as a share of the drawing's. */
+private const val BIKE = 0.39f
 private const val LIGHTER = 0.6f
 private const val TICKS = 0.75f
 private const val FULL_TURN = 360f

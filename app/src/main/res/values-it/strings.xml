@@ -1038,6 +1038,7 @@
     <string name="parked_auto">Si aggiorna da sola</string>
     <string name="parked_looking">Ricerca del GPS…</string>
     <string name="parked_none">Ancora nessun punto</string>
+    <string name="parked_nearby">Nelle vicinanze</string>
     <string name="parked_update">Aggiorna il posto della moto</string>
     <string name="parked_map">Apri nella mappa</string>
     <string name="parked_compass_none">Bussola senza direzione</string>
@@ -1056,7 +1057,7 @@
     <string name="parked_location_off">La posizione del telefono è disattivata. Non è cambiato nulla.</string>
     <string name="parked_no_fix">Nessuna buona lettura del GPS. Non è cambiato nulla.</string>
     <string name="parked_not_saved">Non è stato possibile salvare il posto</string>
-    <string name="parked_compass_poor">Muovi il telefono a forma di 8 per regolare la bussola</string>
+    <string name="parked_compass_poor">Muovi il telefono a forma di 8</string>
     <string name="parked_stopped">L\'aggiornamento si è fermato quando lo schermo è uscito. Non è cambiato nulla.</string>
     <string name="trips_state_off">Inizia quando attivi REau e la moto si muove</string>
     <string name="trips_state_waiting">In attesa che il cruscotto si colleghi</string>

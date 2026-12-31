@@ -3,15 +3,20 @@ package com.reau.app.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -48,7 +53,40 @@ class TripParkedCardTest {
     }
 
     @Test
-    fun withNoPointThereIsOnlyTheUpdateAndNoArrow() {
+    fun withNoWayToPointAtTheDialStandsStillAndSaysNothing() {
+        show(ParkedCard(ParkedSays.POINT, bike))
+        compose.onNodeWithTag("parked_dial", useUnmergedTree = true).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+        compose.onNodeWithTag("parked_arrow", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun withTheCompassOffItShowsAQuestionMarkAndSaysHowToSetIt() {
+        show(ParkedCard(ParkedSays.POINT, bike, 320, 90f, CompassSays.WRONG), heading = null)
+        compose.onNodeWithTag("parked_unsure", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("?").assertDoesNotExist()
+        compose.onNodeWithTag("parked_compass_poor", useUnmergedTree = true).assertTextEquals(warning())
+        compose.onNodeWithTag("parked_arrow", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun withTheCompassDoubtedItHasTheArrowAndSaysHowToSetIt() {
+        show(ParkedCard(ParkedSays.POINT, bike, 320, 90f, CompassSays.DOUBTED))
+        compose.onNodeWithTag("parked_arrow", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("parked_compass_poor", useUnmergedTree = true).assertTextEquals(warning())
+    }
+
+    private fun warning() = "${TripParkedLook.distance(numbers, 320)} · ${context.getString(R.string.parked_compass_poor)}"
+
+    @Test
+    fun closeByItDrawsTheBikeAndSaysSoInPlaceOfTheMetres() {
+        show(ParkedCard(ParkedSays.POINT, bike, 9, near = true))
+        compose.onNodeWithTag("parked_near", useUnmergedTree = true).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+        compose.onNodeWithTag("parked_dial", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("parked_line", useUnmergedTree = true).assertTextContains(context.getString(R.string.parked_nearby), substring = true)
+    }
+
+    @Test
+    fun withNoPointThereIsOnlyTheUpdateAndTheDial() {
         show(ParkedCard(ParkedSays.NOTHING))
         compose.onNodeWithTag("parked_line", useUnmergedTree = true).assertTextEquals(context.getString(R.string.parked_none))
         compose.onNodeWithTag("parked_dial", useUnmergedTree = true).assertExists()
@@ -61,27 +99,24 @@ class TripParkedCardTest {
     fun connectedItSaysItUpdatesByItselfAndKeepsTheUpdate() {
         show(ParkedCard(ParkedSays.AUTO, bike))
         compose.onNodeWithTag("parked_line", useUnmergedTree = true).assertTextEquals(context.getString(R.string.parked_auto))
-        compose.onNodeWithTag("parked_arrow", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("parked_map").assertDoesNotExist()
         compose.onNodeWithTag("parked_update").assertExists()
     }
 
     @Test
-    fun withTheCompassOffItSaysHowToSetItInPlaceOfTheArrow() {
-        show(ParkedCard(ParkedSays.POINT, bike, 320, 90f, poor = true), heading = null)
-        val said = "${TripParkedLook.distance(numbers, 320)} · ${context.getString(R.string.parked_compass_poor)}"
-        compose.onNodeWithTag("parked_compass_poor", useUnmergedTree = true).assertTextEquals(said)
-        compose.onNodeWithTag("parked_arrow", useUnmergedTree = true).assertDoesNotExist()
-    }
-
-    @Test
-    fun theWarningComingAndGoingDoesNotChangeTheHeightOfTheCard() {
-        var card by mutableStateOf(ParkedCard(ParkedSays.POINT, bike, 320, 90f))
+    fun theLineChangingDoesNotChangeTheHeightOfTheCard() {
+        var card by mutableStateOf(ParkedCard(ParkedSays.POINT, bike))
         compose.setContent { AppTheme { ParkedCardView(card, numbers, TODAY, {}, {}) } }
         fun height() = compose.onNodeWithTag("parked_card").getUnclippedBoundsInRoot().let { it.bottom - it.top }
-        val without = height()
-        card = ParkedCard(ParkedSays.POINT, bike, 320, 90f, poor = true)
-        assertEquals(without, height())
+        val first = height()
+        for (next in listOf(
+            ParkedCard(ParkedSays.POINT, bike, 320, 90f), ParkedCard(ParkedSays.POINT, bike, 320, 90f, CompassSays.WRONG),
+            ParkedCard(ParkedSays.POINT, bike, 320, 90f, CompassSays.DOUBTED), ParkedCard(ParkedSays.POINT, bike, 9, near = true), ParkedCard(ParkedSays.LOOKING, bike), ParkedCard(ParkedSays.SEARCHING, bike),
+            ParkedCard(ParkedSays.AUTO, bike), ParkedCard(ParkedSays.NOTHING),
+        )) {
+            card = next
+            assertEquals("${next.says}", first, height())
+        }
     }
 
     @Test
