@@ -286,6 +286,8 @@ class TripEditorTest {
         assertEquals(3_600_000 - 60_000, one.totals.standingMs + one.totals.lostMs)
         assertClose(120 * 15, one.totals.meters)
         assertEquals(-180 to -120, one.startOffsetMin to one.endOffsetMin)
+        val read = store.read(first)!!
+        assertEquals("each part keeps the hours of where it was ridden", -180 to -120, read.offsetAt(read.points[60].tMs.toLong()) to read.offsetAt(read.points[61].tMs.toLong()))
         assertFalse("and no path is drawn there as ridden", store.read(first)!!.points.let { TripStretch.isKnown(it[60], it[61]) })
     }
 

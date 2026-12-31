@@ -427,6 +427,7 @@ class TripsScreenIsWiredTest {
         assertTrue("val watched = !extras.screenCovered && !linked && state.useLocation && read?.point != null\n" in card)
         assertTrue("if (watched) {\n        LifecycleResumeEffect(Unit) {\n            watch.start()\n" in card)
         assertTrue("                clock.cancel()\n                watch.stop()\n" in card)
+        assertTrue("a tap opens the map at the kept place", "onMap = { read?.point?.let(maps) }," in card)
         assertEquals("who listens", setOf("ui/TripHomeCard.kt"), all.filterValues { "TripParkedSense." in it }.keys)
         assertTrue("manager.removeUpdates(listener)" in source("ui/TripParkedSense.kt"))
         assertTrue("sensors.unregisterListener(listener)" in source("ui/TripParkedSense.kt"))
