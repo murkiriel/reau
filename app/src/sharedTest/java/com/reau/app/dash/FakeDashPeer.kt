@@ -282,12 +282,12 @@ class FakeDashPeer(
     }
 
     /** The confirmation of the key (07 01 01), also on the test's say: a second one, for a key that went twice. */
-    fun confirm() = send(K1GPacket.tlv(0x07, 0x01, 0x01))
+    fun confirm() = send(K1GPacket.tlv(0x07, 0x01, 0x01))       // confirmed
 
-    /** A joystick/button event, as the dash sends it (09 00 .. code) — see DashButtonEvent for the code table. */
     /** A rejection of the key (07 01 00), as somebody else on the dash's Wi-Fi could send it at any time. */
     fun rejectNow() = send(K1GPacket.tlv(0x07, 0x01, 0x00))
 
+    /** A joystick/button event, as the dash sends it (09 00 .. code) — see DashButtonEvent for the code table. */
     fun pressButton(code: Int) = send(K1GPacket.tlv(0x09, 0x00, 0x00, code))
 
     /** The dash's own 09 07: the screen it shows now, 0x55 analog (no video) or 0xAA digital. */
