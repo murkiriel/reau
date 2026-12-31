@@ -24448,7 +24448,7 @@ _FC = MAIN + "ui/FriendCard.kt"
 _FT_TAP = MAIN + "ui/FriendTap.kt"
 _FT = ["FriendShareTest"]
 MUTATIONS += [
-    ("amigo figura: o segundo toque prepara outra", _FT_TAP, "before == null -> start(tap, make, hand)", "true -> start(tap, make, hand)", _FT),
+    ("amigo figura: o segundo toque prepara outra", _FT_TAP, "before == null -> start(tap, make, hand)", "before == null || before.wanted -> start(tap, make, hand)", _FT),
     ("amigo figura: o botão fica surdo depois do primeiro", _FT_TAP, "current = null\n", "\n", _FT),
     ("amigo figura: solta antes de a janela cobrir o botão", _FT_TAP, "if (wanted) settle(::free) else free()", "free()", _FT),
     ("amigo figura: a roda não termina", _FT_TAP, "                tap.end()\n", "", _FT),
@@ -24456,11 +24456,11 @@ MUTATIONS += [
     ("amigo figura: toque largado ainda abre a janela", _FT_TAP, "if (wanted) hand(made)", "hand(made)", _FT),
     ("amigo figura: o toque depois de um largado se perde", _FT_TAP, "!before.wanted -> next = { once(tap, make, hand) }", "!before.wanted -> tap.end()", _FT),
     ("amigo figura: sem thread a roda gira para sempre", _FT_TAP, "}.onFailure { answer(null) }", "}", _FT),
-    ("amigo figura: sair do REau não larga o toque", _FT_TAP, "if (event == Lifecycle.Event.ON_PAUSE) drop()", "Unit", _FT),
+    ("amigo figura: sair do REau não larga o toque", _FT_TAP, "if (event == Lifecycle.Event.ON_PAUSE) drop()", "if (event == Lifecycle.Event.ON_DESTROY) drop()", _FT),
     ("amigo figura: fechar a folha não larga o toque", _FT_TAP, "            lifecycle.removeObserver(left)\n            drop()\n", "            lifecycle.removeObserver(left)\n", _FT),
     ("amigo figura: a resposta velha apaga a espera nova", _FT_TAP, "if (asked === it) asked = null", "asked = null", _FT),
     ("amigo figura: a linha em espera aceita toque", MAIN + "ui/DonateSheet.kt", "clickable(enabled = !busy, ", "clickable(", _FT),
-    ("amigo figura: sem a roda na espera", MAIN + "ui/DonateSheet.kt", "if (busy) {\n            CircularProgressIndicator", "if (false) {\n            CircularProgressIndicator", _FT),
+    ("amigo figura: sem a roda na espera", MAIN + "ui/DonateSheet.kt", "if (busy) {\n            CircularProgressIndicator", "if (busy && gold) {\n            CircularProgressIndicator", _FT),
     ("amigo figura: a falha ao desenhar derruba", _FT_TAP, "val made = runCatching(make).getOrNull()", "val made: T? = make()", _FT),
     ("amigo figura: é desenhada na linha principal", _FS, 'work = { job -> thread(name = "friend-card") { job() } },', "work = { job -> job() },", _FT),
     ("amigo figura: a janela abre fora da linha principal", _FS, "later = { job -> main.post(job) },", "later = { job -> job() },", _FT),
