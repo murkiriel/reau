@@ -332,6 +332,9 @@
     <string name="trial_picture_sooner_title">Tampilkan setiap gambar lebih cepat</string>
     <string name="trial_picture_sooner_sub">Paket kecil setelah setiap gambar, untuk mengurangi keterlambatan di dasbor</string>
     <string name="trial_picture_sooner_info">Aktif secara default: setelah setiap gambar, sebuah paket kecil dikirim untuk memberi tahu dasbor bahwa gambar itu sudah lengkap. Perubahan berlaku saat video dimulai berikutnya. Matikan jika gambar atau dasbor bermasalah.</string>
+    <string name="trial_closing_picture_title">Gambar terakhir lebih cepat (eksperimental)</string>
+    <string name="trial_closing_picture_sub">Saat layar berhenti, gambar terakhir dikirim lagi sedikit lebih awal</string>
+    <string name="trial_closing_picture_info">Nonaktif secara default; perubahan berlaku saat video dimulai berikutnya. Saat layar Android Auto berhenti berubah, REau mengirim ulang gambar terakhir lebih cepat, supaya dasbor bisa menampilkannya lebih awal, tanpa melewati batas gambar per detik. Matikan jika gambar atau dasbor bermasalah.</string>
     <string name="trial_direct_commands_title">Perintah langsung ke dasbor (eksperimental)</string>
     <string name="trial_direct_commands_sub">Hanya dikirim ke dasbor, bukan ke seluruh jaringannya</string>
     <string name="trial_second_keyframe_title">Gambar penuh kedua di awal (eksperimental)</string>

@@ -338,6 +338,9 @@
     <string name="trial_picture_sooner_title">Afficher chaque image plus tôt</string>
     <string name="trial_picture_sooner_sub">Un petit paquet après chaque image, pour réduire le retard sur le tableau de bord</string>
     <string name="trial_picture_sooner_info">Activé par défaut : après chaque image part un petit paquet qui indique au tableau de bord qu\'elle est complète. Un changement compte à partir du prochain démarrage de la vidéo. Désactivez-le si l\'image ou le tableau de bord se comporte mal.</string>
+    <string name="trial_closing_picture_title">Dernière image plus tôt (expérimental)</string>
+    <string name="trial_closing_picture_sub">Quand l\'écran s\'arrête, la dernière image repart un peu plus tôt</string>
+    <string name="trial_closing_picture_info">Désactivé par défaut ; un changement compte à partir du prochain démarrage de la vidéo. Quand l\'écran d\'Android Auto cesse de changer, REau renvoie la dernière image plus tôt, pour que le tableau de bord puisse l\'afficher avant, sans dépasser sa limite d\'images par seconde. Désactivez-le si l\'image ou le tableau de bord se comporte mal.</string>
     <string name="trial_direct_commands_title">Commandes directes au tableau de bord (expérimental)</string>
     <string name="trial_direct_commands_sub">Elles vont au tableau de bord seul, pas à tout son réseau</string>
     <string name="trial_second_keyframe_title">Deuxième image complète au début (expérimental)</string>

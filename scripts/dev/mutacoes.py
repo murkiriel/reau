@@ -23578,9 +23578,9 @@ MUTATIONS += [
 # 28/12/2026: the wallpaper is 6 fps in either video pace, and no screen of Android Auto slows it.
 MUTATIONS += [
     ("Wallpaper 6 fps 28/12: a imagem parada fica no ritmo do piloto", MAIN + "stream/VideoLoop.kt",
-     "copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = DashConfig.PROFILE_FULL_FPS)", "copy(lightScreenFps = DashConfig.PROFILE_FULL_FPS)", ["MovingWallpaperIsWiredTest"]),
+     "copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = DashConfig.PROFILE_FULL_FPS, androidAuto = false)", "copy(lightScreenFps = DashConfig.PROFILE_FULL_FPS, androidAuto = false)", ["MovingWallpaperIsWiredTest"]),
     ("Wallpaper 6 fps 28/12: a tela leve volta a pedir o ritmo do piloto", MAIN + "stream/VideoLoop.kt",
-     "copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = DashConfig.PROFILE_FULL_FPS)", "copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = ceilingFps)",
+     "copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = DashConfig.PROFILE_FULL_FPS, androidAuto = false)", "copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = ceilingFps, androidAuto = false)",
      ["MovingWallpaperIsWiredTest", "AaScreenLastKnownTest"]),
     ("Wallpaper 6 fps 28/12: o laço do wallpaper ouve a tela do Android Auto", MAIN + "service/LiveSides.kt",
      "lightScreen = { !wallpaper && com.reau.app.stream.LightScreen.wanted(", "lightScreen = { com.reau.app.stream.LightScreen.wanted(", ["MovingWallpaperIsWiredTest"]),
@@ -24570,6 +24570,32 @@ MUTATIONS += [
     ("primeira relógio: o quadro recusado conta como entregue", _VCA, "        if (posted) {\n            handedAtMs", "        run {\n            handedAtMs", _VCT),
     ("primeira relógio: o carimbo do quadro recusado vira a base", _VCA, "StallClock.pastTheRepeats(counted, handedStampMs,", "StallClock.pastTheRepeats(counted, lastStampMs,", _VCT),
     ("primeira relógio: o carimbo do quadro entregue não é guardado", _VCA, "            handedStampMs = stampMs\n", "", _VCT),
+]
+
+# Trial "the last picture sooner" (DashTrial.CLOSING_PICTURE, 30/12/2026).
+_CR, _CRL = MAIN + "video/ClosingRepeat.kt", MAIN + "video/DashCompositor.kt"
+_CRT = ["ClosingRepeatTest"]
+MUTATIONS += [
+    ("Imagem de fecho: vale com a chave desligada", _CR, "on && pictureOut &&", "pictureOut &&", _CRT),
+    ("Imagem de fecho: mais de uma por parada", _CR, "        early = true\n", "        early = true\n        pictureOut = true\n", _CRT),
+    ("Imagem de fecho: vem depois de uma repetição", _CR, "pictureOut = newPicture", "pictureOut = true", _CRT),
+    ("Imagem de fecho: com a repetição a cada tique", _CR, "pace.activeMs < pace.idleMs", "pace.activeMs <= pace.idleMs", _CRT),
+    ("Imagem de fecho: o toque logo depois não espera o tique", _CR, "if (early) pace.activeMs else 0L", "0L", _CRT),
+    ("Imagem de fecho: o piso fica depois de outro quadro", _CR, "        early = false\n    }", "    }", _CRT),
+    ("Imagem de fecho: o compositor não a manda", _CRL, "closing.due(closingPicture, pace)) return closeTick()", "false) return closeTick()", _CRT),
+    ("Imagem de fecho: sai antes do intervalo inteiro", _CRL, "        if (left > 0L) {\n            nextTickAtMs", "        if (left > 1_000L) {\n            nextTickAtMs", _CRT),
+    ("Imagem de fecho: a grade não recomeça nela", _CRL, "nextTickAtMs = lastFrameAtMs + pace.activeMs", "nextTickAtMs = now + pace.activeMs", _CRT),
+    ("Imagem de fecho: o toque e o redesenho furam o piso", _CRL, "maxOf(gapMs, closing.floorMs(pace))", "gapMs", _CRT),
+    ("Imagem de fecho: o relógio perde a espera", _CRL, "tickSpanMs = left\n", "tickSpanMs = 0L\n", _CRT),
+    ("Imagem de fecho: o relógio perde o desenho depois dela", _CRL, "tickSpanMs = nextTickAtMs - now", "tickSpanMs = pace.activeMs", _CRT),
+    ("Imagem de fecho: a saída nova herda a imagem", _CRL, "        closing.frameOut(newPicture = false)\n", "", _CRT),
+    ("Imagem de fecho: a chave é lida de outra", MAIN + "stream/VideoTrials.kt", "closingPicture = DashTrials.on(DashTrial.CLOSING_PICTURE)", "closingPicture = DashTrials.on(DashTrial.PICTURE_SOONER)", _CRT),
+    ("Imagem de fecho: vale no wallpaper", MAIN + "stream/VideoLoop.kt", "trials.closingPicture && settings.androidAuto &&", "trials.closingPicture &&", _CRT),
+    ("Imagem de fecho: o calor do início não conta", MAIN + "stream/VideoLoop.kt", "listOf(startStatus, now)", "listOf(now)", _CRT),
+    ("Imagem de fecho: o calor de agora não conta", MAIN + "stream/VideoLoop.kt", "listOf(startStatus, now)", "listOf(startStatus)", _CRT),
+    ("Imagem de fecho: o ritmo da tela leve não conta", MAIN + "stream/VideoLoop.kt", "maxOf(settings.ceilingFps, settings.lightScreenFps)", "settings.ceilingFps", _CRT),
+    ("Imagem de fecho: o laço só a liga no início", MAIN + "stream/VideoLoop.kt", "            compositor.closingPicture = closingPictureNow(settings, trials, startThermal, status)\n            val polledAtMs", "            val polledAtMs", _CRT),
+    ("Imagem de fecho: a janela não conta", MAIN + "stream/StreamGovernor.kt", "closing += p.compositor.closing", "closing += 0", ["WindowOutputFieldsTest"]),
 ]
 
 if __name__ == "__main__":

@@ -338,6 +338,9 @@
     <string name="trial_picture_sooner_title">Mostra prima ogni immagine</string>
     <string name="trial_picture_sooner_sub">Un piccolo pacchetto dopo ogni immagine, per ridurre il ritardo sul cruscotto</string>
     <string name="trial_picture_sooner_info">Acceso di default: dopo ogni immagine parte un piccolo pacchetto che dice al cruscotto che è completa. Una modifica vale dal prossimo avvio del video. Spegnilo se l\'immagine o il cruscotto si comportano male.</string>
+    <string name="trial_closing_picture_title">Ultima immagine prima (sperimentale)</string>
+    <string name="trial_closing_picture_sub">Quando lo schermo si ferma, l\'ultima immagine parte di nuovo un po\' prima</string>
+    <string name="trial_closing_picture_info">Spento di default; una modifica vale dal prossimo avvio del video. Quando lo schermo di Android Auto smette di cambiare, REau invia di nuovo l\'ultima immagine in anticipo, così il cruscotto può mostrarla prima, senza superare il limite di immagini al secondo. Spegnilo se l\'immagine o il cruscotto si comportano male.</string>
     <string name="trial_direct_commands_title">Comandi diretti al cruscotto (sperimentale)</string>
     <string name="trial_direct_commands_sub">Vanno solo al cruscotto, non a tutta la sua rete</string>
     <string name="trial_second_keyframe_title">Seconda immagine completa all\'inizio (sperimentale)</string>

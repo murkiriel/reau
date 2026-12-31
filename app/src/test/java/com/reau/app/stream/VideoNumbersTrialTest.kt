@@ -136,7 +136,7 @@ class VideoNumbersTrialTest {
         DashTrials.apply(setOf(DashTrial.VIDEO_NUMBERS), NoTimeTrial.AS_NOW, debugBuild = true)
         assertTrue(VideoTrials.now().videoNumbers)
         val rtp = RtpContinuity.Start(RtpNumbers(Fixed(seq = 41, rest = 0)), continued = true)
-        assertEquals("video trials: video_numbers=on picture_sooner=off second_keyframe=off; rtp numbers continued, first sequence 41", VideoTrials(videoNumbers = true).startLine(rtp))
+        assertEquals("video trials: video_numbers=on picture_sooner=off second_keyframe=off closing_picture=off; rtp numbers continued, first sequence 41", VideoTrials(videoNumbers = true).startLine(rtp))
     }
 
     @Test

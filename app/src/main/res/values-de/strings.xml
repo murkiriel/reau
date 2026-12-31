@@ -335,6 +335,9 @@
     <string name="trial_picture_sooner_title">Jedes Bild früher zeigen</string>
     <string name="trial_picture_sooner_sub">Ein kleines Paket nach jedem Bild, um die Verzögerung auf dem Dashboard zu verringern</string>
     <string name="trial_picture_sooner_info">Standardmäßig an: Nach jedem Bild geht ein kleines Paket raus, das dem Dashboard sagt, dass es vollständig ist. Eine Änderung gilt ab dem nächsten Start des Videos. Schalte es aus, wenn das Bild oder das Dashboard spinnt.</string>
+    <string name="trial_closing_picture_title">Letztes Bild früher (experimentell)</string>
+    <string name="trial_closing_picture_sub">Wenn der Bildschirm stillsteht, geht das letzte Bild etwas früher noch einmal raus</string>
+    <string name="trial_closing_picture_info">Standardmäßig aus; eine Änderung gilt ab dem nächsten Start des Videos. Wenn sich der Android-Auto-Bildschirm nicht mehr ändert, sendet REau das letzte Bild früher noch einmal, damit das Dashboard es eher zeigen kann, ohne seine Höchstzahl an Bildern pro Sekunde zu überschreiten. Schalte es aus, wenn das Bild oder das Dashboard spinnt.</string>
     <string name="trial_direct_commands_title">Befehle direkt ans Dashboard (experimentell)</string>
     <string name="trial_direct_commands_sub">Sie gehen nur ans Dashboard, nicht an sein ganzes Netzwerk</string>
     <string name="trial_second_keyframe_title">Zweites Vollbild am Anfang (experimentell)</string>

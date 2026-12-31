@@ -17,11 +17,13 @@ internal data class VideoTrials(
     val pictureSooner: Boolean = false,
     /** [DashTrial.SECOND_KEYFRAME]: a second keyframe soon after a stream's first one. */
     val secondKeyframe: Boolean = false,
+    /** [DashTrial.CLOSING_PICTURE]: the first repeat of a still screen at the next tick. */
+    val closingPicture: Boolean = false,
 ) {
     /** The ride log's line at the start of each video: what is being tried in it and the numbers it starts from. */
     fun startLine(rtp: RtpContinuity.Start): String =
         "video trials: video_numbers=${onOff(videoNumbers)} " +
-            "picture_sooner=${onOff(pictureSooner)} second_keyframe=${onOff(secondKeyframe)}; " +
+            "picture_sooner=${onOff(pictureSooner)} second_keyframe=${onOff(secondKeyframe)} closing_picture=${onOff(closingPicture)}; " +
             "rtp numbers ${if (rtp.continued) "continued" else "new"}, first sequence ${rtp.numbers.nextSeq}"
 
     private fun onOff(on: Boolean) = if (on) "on" else "off"
@@ -31,6 +33,7 @@ internal data class VideoTrials(
             videoNumbers = DashTrials.on(DashTrial.VIDEO_NUMBERS),
             pictureSooner = DashTrials.on(DashTrial.PICTURE_SOONER),
             secondKeyframe = DashTrials.on(DashTrial.SECOND_KEYFRAME),
+            closingPicture = DashTrials.on(DashTrial.CLOSING_PICTURE),
         )
     }
 }

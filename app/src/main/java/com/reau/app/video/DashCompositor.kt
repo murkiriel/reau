@@ -65,6 +65,8 @@ class DashCompositor(private val log: (String) -> Unit) {
         val latch: StageStats = StageStats.EMPTY,
         /** The pictures from Android Auto that woke the compositor (`onFrameAvailable`), drawn or not. */
         val wakeups: Int = 0,
+        /** The repeats brought to the next tick ([ClosingRepeat]); they count in [repeated] too. */
+        val closing: Int = 0,
     )
 
     private val thread = HandlerThread("dash-compositor").apply { start() }
@@ -83,6 +85,9 @@ class DashCompositor(private val log: (String) -> Unit) {
      * ([com.reau.app.stream.InputBurst.gapMs]), so the ring cannot take the video above it. 0 (the default): only [CompositorMath.RING_REDRAW_GAP_MS]. Set by the video loop.
      */
     @Volatile var frameGapFloorMs = 0L
+
+    /** Whether the first repeat of a still screen goes at the next tick ([ClosingRepeat]). Set by the video loop; false, the clock is the pace's alone. */
+    @Volatile var closingPicture = false
 
     /** The last pace asked for the FPS test card by [setFpsTest], so a poll that asks for the same thing again posts nothing. */
     @Volatile private var askedTestRate = 0
@@ -212,6 +217,8 @@ class DashCompositor(private val log: (String) -> Unit) {
     private val composeNs = AtomicLong()
     private val wakeups = AtomicInteger()
     private val previewShown = AtomicInteger()
+    private val closing = ClosingRepeat() // the compositor's own thread only
+    private val closings = AtomicInteger()
     private val composeClock = StageClock()
     private val lookClock = StageClock()
     private val latchClock = StageClock()
@@ -655,7 +662,7 @@ class DashCompositor(private val log: (String) -> Unit) {
     fun takeStats(): Stats =
         Stats(
             sourceFrames.getAndSet(0), drawn.getAndSet(0), repeated.getAndSet(0), composeNs.getAndSet(0), tickWaits.take(),
-            composeClock.take(), lookClock.take(), latchClock.take(), wakeups.getAndSet(0),
+            composeClock.take(), lookClock.take(), latchClock.take(), wakeups.getAndSet(0), closings.getAndSet(0),
         )
 
     fun release() {
@@ -714,6 +721,7 @@ class DashCompositor(private val log: (String) -> Unit) {
         handler.removeCallbacks(tick)
         cancelOffTick()
         gl.detachOutput()
+        closing.frameOut(newPicture = false)
         onFrameSubmitted = {}
         handedAtMs = 0L
     }
@@ -722,6 +730,7 @@ class DashCompositor(private val log: (String) -> Unit) {
         override fun run() {
             if (!gl.hasOutput) return
             sinceLastFrameMs += tickSpanMs
+            if (!newImage && fpsTestRate == 0 && closing.due(closingPicture, pace)) return closeTick()
             when (CompositorRules.tickAction(newImage, fpsTestRate > 0, sinceLastFrameMs, pace)) {
                 TickAction.DRAW -> emitFrame(repeat = false)
                 TickAction.REPEAT -> emitFrame(repeat = true)
@@ -734,6 +743,27 @@ class DashCompositor(private val log: (String) -> Unit) {
             nextTickAtMs = CompositorRules.nextTickAt(nextTickAtMs, tickSpanMs, now)
             handler.postAtTime(this, nextTickAtMs)
         }
+    }
+
+    /**
+     * The last picture again, a tick after it ([ClosingRepeat]). A whole interval after the frame before it, waiting for what is left of it (the tick's own time counts from
+     * before that frame was drawn), and the grid starts again from this one, so the next frame is a whole interval away too. [tickSpanMs] is what the video clock counts at
+     * the next tick: the real time from here to it, the wait and the draw included.
+     */
+    private fun closeTick() {
+        val now = SystemClock.uptimeMillis()
+        val left = CompositorMath.redrawWaitMs(lastFrameAtMs, now, pace.activeMs)
+        if (left > 0L) {
+            nextTickAtMs = now + left
+            tickSpanMs = left
+        } else {
+            emitFrame(repeat = true)
+            closing.sentEarly()
+            closings.incrementAndGet()
+            nextTickAtMs = lastFrameAtMs + pace.activeMs
+            tickSpanMs = nextTickAtMs - now
+        }
+        handler.postAtTime(tick, nextTickAtMs)
     }
 
     /**
@@ -790,10 +820,10 @@ class DashCompositor(private val log: (String) -> Unit) {
 
     /**
      * Whatever came between the ask and now, a frame off the tick is never closer to the last frame than the pace allows: if it would be, [draw]
-     * is posted again for what is left of the [gapMs] and true is returned (nothing is drawn now).
+     * is posted again for what is left of the [gapMs] and true is returned (nothing is drawn now). Right after the repeat of [ClosingRepeat] the gap is a whole tick.
      */
     private fun waitedForGap(draw: Runnable, gapMs: Long): Boolean {
-        val wait = CompositorMath.redrawWaitMs(lastFrameAtMs, SystemClock.uptimeMillis(), gapMs)
+        val wait = CompositorMath.redrawWaitMs(lastFrameAtMs, SystemClock.uptimeMillis(), maxOf(gapMs, closing.floorMs(pace)))
         if (wait <= 0L) return false
         burstPending = true
         handler.postDelayed(draw, wait)
@@ -965,6 +995,7 @@ class DashCompositor(private val log: (String) -> Unit) {
         lastFrameAtMs = SystemClock.uptimeMillis()
         sinceLastFrameMs = 0L
         newImage = false
+        closing.frameOut(newPicture = !repeat && testRate == 0)
         countFrame(repeat)
         // This frame drew everything as it is: a draw off the tick still waiting would only be a frame over the pace.
         cancelOffTick()
