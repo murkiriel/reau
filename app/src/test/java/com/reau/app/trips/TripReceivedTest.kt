@@ -24,8 +24,8 @@ class TripReceivedTest {
         files = TripFiles(File(folder.root, "trips"))
     }
 
-    private fun gpx(fromS: Int, timed: Boolean, name: String) = (
-        "<gpx><trk><name>$name</name><trkseg>" + (0 until 60).joinToString("") { i ->
+    private fun gpx(fromS: Int, timed: Boolean, name: String, count: Int = 60) = (
+        "<gpx><trk><name>$name</name><trkseg>" + (0 until count).joinToString("") { i ->
             val time = if (timed) "<time>${Instant.ofEpochMilli(FakeClock.NOON + (fromS + i) * 1_000L)}</time>" else ""
             """<trkpt lat="${10 + (fromS + i) * 0.000135}" lon="20"><ele>100</ele>$time</trkpt>"""
         } + "</trkseg></trk></gpx>"
@@ -248,7 +248,8 @@ class TripReceivedTest {
         val part = store.ids().single()
         val bytes = store.fileOf(part).readBytes()
         val other = TripStore(File(folder.root, "another")) { -180 }
-        other.takeIn(offers(fromS = 1_000))
+        // The whole of the ride that the part is of: from the rider's own copy it would take its place.
+        other.takeIn(openGpx({ ByteArrayInputStream(gpx(0, true, "y", count = 180)) }, { -180 }, FakeClock.NOON + 86_400_000L).offers)
         val zip = ByteArrayOutputStream().also { out ->
             java.util.zip.ZipOutputStream(out).use { zip ->
                 zip.putNextEntry(java.util.zip.ZipEntry("reau/$part.received"))
