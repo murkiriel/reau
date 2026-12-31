@@ -21716,7 +21716,7 @@ MUTATIONS += [
     ("Segunda imagem completa: o pedido não se gasta", MAIN + "stream/VideoTrials.kt", "fun take(): Boolean = wanted.getAndSet(false)", "fun take(): Boolean = wanted.get()", _SK),
     ("Segunda imagem completa: o laço não vê a imagem sair", MAIN + "stream/VideoLoop.kt", "        secondKeyframe.keyframeOut()\n", "", _SK),
     ("Segunda imagem completa: o laço não pede", MAIN + "stream/VideoLoop.kt", "        askForSecondKeyframe(g, nowMs)\n", "", _SK),
-    ("Segunda imagem completa: a chave é lida de outra", MAIN + "stream/VideoTrials.kt", "secondKeyframe = DashTrials.on(DashTrial.SECOND_KEYFRAME)", "secondKeyframe = DashTrials.on(DashTrial.PICTURE_SOONER)", _SK),
+    ("Segunda imagem completa: a chave é lida de outra", MAIN + "stream/VideoTrials.kt", "secondKeyframe = DashTrials.on(DashTrial.SECOND_KEYFRAME)", "secondKeyframe = DashTrials.on(DashTrial.CLOSING_PICTURE)", _SK),
 ]
 
 # Fila 0.5.1: a leitura do papel de parede que se move (GIF, WebP animado, vídeo).
@@ -23008,7 +23008,7 @@ MUTATIONS += [
     ('wifi060: o pedido não é segurado', MAIN + "dash/DashWifiManager.kt",
      '!heldForQuietDash() && !heldForTheWindow()) {', '!heldForQuietDash()) {', ['DashWindowIsWiredTest', 'QuietGraceTest']),
     ('wifi060: a janela sem resposta conta como recusa do painel', MAIN + "dash/DashWifiManager.kt",
-     'if (!byTheWindow) noteFailedTry()', 'noteFailedTry()', ['DashWindowIsWiredTest', 'DashRecoveryIsWiredTest']),
+     'if (!byTheWindow) noteFailedTry() else noteDashGone()', 'noteFailedTry()', ['DashWindowIsWiredTest', 'DashRecoveryIsWiredTest']),
     ('wifi060: o Wi-Fi do painel é tomado por outro', MAIN + "dash/AssociationProbe.kt",
      'return info.supplicantState?.name == "COMPLETED" &&', 'return info.supplicantState?.name == "COMPLETED" ||', _W060M),
     ('wifi060: o prazo do pedido não entra na conta do que está em curso', MAIN + "dash/ReconnectPace.kt",
