@@ -1,23 +1,34 @@
 package com.reau.app.ui
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,21 +41,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.trips.TripsSum
-import com.reau.app.ui.components.ActionsRow
-import com.reau.app.ui.components.ButtonRow
 import com.reau.app.ui.components.Info
+import com.reau.app.ui.components.InfoButton
+import com.reau.app.ui.components.KpiIcon
+import com.reau.app.ui.components.MsIcon
+import com.reau.app.ui.components.NavRow
 import com.reau.app.ui.components.PickSheet
-import com.reau.app.ui.components.PickerRow
 import com.reau.app.ui.components.REauTopBar
-import com.reau.app.ui.components.RowAction
+import com.reau.app.ui.components.Segment
+import com.reau.app.ui.components.SegmentRow
 import com.reau.app.ui.components.SettingsGroup
 import com.reau.app.ui.components.StatusKind
 import com.reau.app.ui.components.SwitchRow
@@ -57,13 +71,29 @@ internal enum class TripFile(val tag: String) { PICTURE("trip_picture"), VIDEO("
 /** The picture of a trip as others will get it, all that is written on it ([said]), and the name of its file. */
 internal class TripPicture(val image: Bitmap, val said: String, val fileName: String)
 
+/** How the picture and the video are wanted, as the page shows it. */
+internal data class TripShareLook(
+    /** The drawing was chosen in three dimensions. */
+    val solid: Boolean = false,
+    /** There are altitudes enough for that; null while the trip is being read. */
+    val rises: Boolean? = null,
+    val light: Boolean = false,
+    /** Whether the video in three dimensions goes around the path. */
+    val moving: Boolean = true,
+    val fullHd: Boolean = false,
+    /** The numbers of the kind on show, in their order. */
+    val numbers: List<TripKpi> = TripKpi.DEFAULT,
+)
+
+/** What is said of the GPX file of one trip: its name when it has one, the name of the file, how far and how long. */
+internal data class TripFileCard(val called: String, val fileName: String, val distance: String, val time: String)
+
 /** What the page "Compartilhar ou salvar" shows, of one trip or of several. */
 internal data class TripShareUi(
     val numbers: TripNumbers,
     /** The distance hidden at the two ends: which one of [TripNumbers.nearby], counted from 1, or 0 for none. */
     val hiding: Int,
-    val speeds: Boolean = true,
-    /** What was made with the two above; null while it is being made. */
+    /** The picture, or a still of the video, as [kind] is; null while it is being made. */
     val picture: TripPicture? = null,
     /** How far the trip goes in what is shared and how far it went, with a distance to hide and one trip alone; null otherwise. */
     val kept: Pair<String, String>? = null,
@@ -81,60 +111,152 @@ internal data class TripShareUi(
     val checking: Boolean = false,
     /** Some place of what is to go had the bike a long while ([com.reau.app.trips.TripSeen.hasLongStop]). */
     val longStop: Boolean = false,
-    /** Whether the video in three dimensions goes around the path; null when the video is not in three dimensions. */
-    val moving: Boolean? = null,
-    val fullHd: Boolean = false,
     /** The size of the video that was just made, when it is smaller than wished; null when it is not. */
     val smaller: String? = null,
-)
+    /** What is on show; with [several] it is the GPX file alone. */
+    val kind: TripFile = if (several == null) TripFile.PICTURE else TripFile.GPX,
+    /** Null while one trip is being read, and when nothing of it is left to be seen. */
+    val file: TripFileCard? = null,
+    val look: TripShareLook = TripShareLook(),
+) {
+    /** The button of [kind] may be tapped. */
+    val ready: Boolean get() = !nothing && !busy && !checking && when (kind) {
+        TripFile.PICTURE -> picture != null
+        TripFile.VIDEO -> file != null
+        TripFile.GPX -> true
+    }
+}
 
 /** What a tap on the page asks for. */
 @Suppress("LongParameterList") // one for each thing that can be tapped
 internal class TripShareActions(
     val onBack: () -> Unit = {},
     val onHide: (Int) -> Unit = {},
-    val onSpeeds: (Boolean) -> Unit = {},
     val onSend: (TripFile) -> Unit = {},
     val onSave: (TripFile) -> Unit = {},
     /** The video being made is not wanted. */
     val onCancel: () -> Unit = {},
     val onMoving: (Boolean) -> Unit = {},
     val onFullHd: (Boolean) -> Unit = {},
+    val onKind: (TripFile) -> Unit = {},
+    val onSolid: (Boolean) -> Unit = {},
+    val onLight: (Boolean) -> Unit = {},
+    val onNumbers: (List<TripKpi>) -> Unit = {},
 )
 
-/** The page itself, drawn from [ui] alone: what the path may give away with the distance to hide, the picture as others will get it, and the GPX file; the picture beside the rest when there is room for the two. */
+/**
+ * The page itself, drawn from [ui] alone: which of the three files is wanted, what it looks like as others will get it, its own choices, what the path may give away with the distance to hide, and the two ways out, which stay
+ * at the bottom whatever is scrolled. What is shown goes beside the rest when there is room for the two.
+ */
 @Composable
 internal fun TripSharePage(ui: TripShareUi, actions: TripShareActions = TripShareActions(), snackbar: SnackbarHostState = remember { SnackbarHostState() }) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
             REauTopBar(stringResource(R.string.trip_share), actions.onBack, titleTag = "trip_share_title")
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-                val beside = maxWidth >= TWO_COLUMNS && ui.several == null
+                val beside = maxWidth >= TWO_COLUMNS && ui.kind != TripFile.GPX
                 val highest = maxHeight * if (beside) PICTURE_BESIDE else PICTURE_PART
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
+                    if (ui.several == null) KindSelector(ui.kind, actions.onKind)
                     if (beside) {
                         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                            PictureGroup(ui, actions, highest, Modifier.weight(1f))
-                            Column(Modifier.weight(1f), Arrangement.spacedBy(18.dp)) {
+                            Box(Modifier.weight(1f)) { TripPreview(ui, highest) }
+                            Column(Modifier.weight(1f), Arrangement.spacedBy(14.dp)) {
+                                Options(ui, actions)
                                 HidingGroup(ui, actions.onHide)
-                                VideoGroup(ui, actions)
-                                GpxGroup(ui, actions)
                             }
                         }
                     } else {
+                        if (ui.kind == TripFile.GPX) TripFileShown(ui) else TripPreview(ui, highest)
+                        Options(ui, actions)
                         HidingGroup(ui, actions.onHide)
-                        if (ui.several == null) PictureGroup(ui, actions, highest)
-                        if (ui.several == null) VideoGroup(ui, actions)
-                        GpxGroup(ui, actions)
                     }
                 }
                 TripSnackbar(snackbar)
             }
+            OutBar(ui, actions)
         }
+    }
+}
+
+/** Picture, video or GPX file: one at a time, and only what is of it is under this. */
+@Composable
+private fun KindSelector(kind: TripFile, onKind: (TripFile) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.medium
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(shape).border(1.dp, colors.outlineVariant, shape)) {
+        for ((file, label) in listOf(TripFile.PICTURE to R.string.trip_picture, TripFile.VIDEO to R.string.trip_video, TripFile.GPX to R.string.trip_gpx)) {
+            val chosen = file == kind
+            Box(
+                Modifier.weight(1f).fillMaxHeight().heightIn(min = REauSpace.touch).background(if (chosen) colors.primary else colors.background)
+                    .selectable(chosen, role = Role.Tab) { onKind(file) }.padding(horizontal = 6.dp, vertical = 8.dp).testTag("trip_kind_${file.tag}"),
+                Alignment.Center,
+            ) {
+                val ink = if (chosen) colors.onPrimary else colors.onBackground
+                Text(stringResource(label), style = MaterialTheme.typography.titleSmall, color = ink, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+/** The choices of the picture or of the video; the GPX file has none. */
+@Composable
+private fun Options(ui: TripShareUi, actions: TripShareActions) {
+    if (ui.kind == TripFile.GPX) return
+    val video = ui.kind == TripFile.VIDEO
+    val free = ui.making == null
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val title = stringResource(if (video) R.string.trip_video_numbers else R.string.trip_picture_numbers)
+    SettingsGroup(null, null, buildList<@Composable () -> Unit> {
+        add { DrawingChoice(ui.look, actions.onSolid) }
+        add {
+            Choice(stringResource(R.string.trip_colors)) {
+                Segment(stringResource(R.string.theme_night), !ui.look.light, "trip_colors_dark", Modifier) { actions.onLight(false) }
+                Segment(stringResource(R.string.theme_day), ui.look.light, "trip_colors_light", Modifier) { actions.onLight(true) }
+            }
+        }
+        add {
+            val listed = ui.look.numbers.map { stringResource(it.label) }.joinToString(" · ")
+            NavRow(title, { picking = true }, "trip_numbers", listed)
+        }
+        if (video && ui.look.solid && ui.look.rises == true) {
+            add { SwitchRow(stringResource(R.string.trip_video_moving), ui.look.moving, actions.onMoving, "trip_video_moving", enabled = free) }
+        }
+        if (video) {
+            add {
+                val sub = stringResource(R.string.trip_video_full_sub)
+                SwitchRow(stringResource(R.string.trip_video_full), ui.look.fullHd, actions.onFullHd, "trip_video_full", sub, enabled = free)
+            }
+        }
+    })
+    if (picking) TripNumbersSheet(title, video, ui.look.numbers, actions.onNumbers) { picking = false }
+}
+
+/** A title over the two or three things to pick from. */
+@Composable
+private fun Choice(title: String, under: String? = null, segments: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(10.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        SegmentRow { segments() }
+        val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+        under?.let { Text(it, Modifier.testTag("trip_view_no_height"), style = MaterialTheme.typography.bodySmall, color = quiet) }
+    }
+}
+
+/** Flat or in three dimensions; without the altitudes for the second it cannot be chosen, and why is written. */
+@Composable
+private fun DrawingChoice(look: TripShareLook, onSolid: (Boolean) -> Unit) {
+    val rises = look.rises == true
+    val three = look.solid && rises
+    val flatSaid = stringResource(R.string.trip_view_flat_said)
+    val solidSaid = stringResource(R.string.trip_view_solid_said)
+    Choice(stringResource(R.string.trip_drawing), stringResource(R.string.trip_view_no_height).takeIf { look.rises == false }) {
+        Segment(stringResource(R.string.trip_view_flat), !three, "trip_share_flat", Modifier.semantics { contentDescription = flatSaid }) { onSolid(false) }
+        val named = Modifier.semantics { contentDescription = solidSaid }
+        Segment(stringResource(R.string.trip_view_solid), three, "trip_share_solid", named, rises) { onSolid(true) }
     }
 }
 
@@ -144,13 +266,8 @@ private fun HidingGroup(ui: TripShareUi, onHide: (Int) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val title = stringResource(R.string.trip_hide)
     val distances = listOf(stringResource(R.string.trip_hide_none)) + ui.numbers.nearby.map { it.second }
-    val sub = when {
-        ui.several != null -> stringResource(R.string.trips_hide_all)
-        else -> ui.kept?.let { (shown, whole) -> stringResource(R.string.trip_hide_kept, shown, whole) }
-    }
     SettingsGroup(null, null, buildList<@Composable () -> Unit> {
-        add { Said(R.string.trip_share_warning, "trip_share_warning", StatusKind.CONNECTING.textColor()) }
-        add { PickerRow(title, distances[ui.hiding], { picking = true }, "trip_hide", sub, info = Info(title, stringResource(R.string.trip_hide_info))) }
+        add { HidingRow(ui, distances[ui.hiding]) { picking = true } }
         if (ui.longStop) add { Said(R.string.trip_share_long_stop, "trip_share_long_stop", StatusKind.CONNECTING.textColor()) }
     })
     if (picking) {
@@ -159,87 +276,85 @@ private fun HidingGroup(ui: TripShareUi, onHide: (Int) -> Unit) {
     }
 }
 
-@Composable
-private fun PictureGroup(ui: TripShareUi, actions: TripShareActions, highest: Dp, modifier: Modifier = Modifier) {
-    SettingsGroup(null, stringResource(R.string.trip_picture), listOf(
-        { if (ui.nothing) Said(R.string.trip_hide_nothing, "trip_hide_nothing") else Preview(ui.picture, highest) },
-        { SwitchRow(stringResource(R.string.trip_picture_speeds), ui.speeds, actions.onSpeeds, "trip_picture_speeds") },
-        { OutRow(TripFile.PICTURE, ready = ui.picture != null && !ui.nothing && !ui.busy && !ui.checking, actions) },
-    ), modifier)
-}
-
 /**
- * The video has what the picture has, by the same two choices above, and two of its own; while it is being made, how far it is and the way to give it up take the place of them all.
+ * The lock, what is hidden and how much. Under it, always, what stays in sight: with one trip cut, how far of it goes and that its stops stay; with nothing cut, or several trips, that the path may show where the rider lives.
  */
 @Composable
-private fun VideoGroup(ui: TripShareUi, actions: TripShareActions) {
-    val making = ui.making
-    SettingsGroup(null, stringResource(R.string.trip_video), buildList<@Composable () -> Unit> {
-        if (making == null) {
-            ui.moving?.let { moving ->
-                add { SwitchRow(stringResource(R.string.trip_video_moving), moving, actions.onMoving, "trip_video_moving", enabled = !ui.busy) }
+private fun HidingRow(ui: TripShareUi, distance: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp).testTag("trip_hide"),
+        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    ) {
+        KpiIcon(R.drawable.ic_ms_lock, filled = false)
+        Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+            val title = stringResource(R.string.trip_hide)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+                InfoButton(Info(title, stringResource(R.string.trip_hide_info)), "trip_hide_info")
             }
-            add {
-                val sub = stringResource(R.string.trip_video_full_sub)
-                SwitchRow(stringResource(R.string.trip_video_full), ui.fullHd, actions.onFullHd, "trip_video_full", sub, enabled = !ui.busy)
-            }
-            add {
-                OutRow(TripFile.VIDEO, ready = ui.picture != null && !ui.busy && !ui.nothing && !ui.checking, actions, stringResource(R.string.trip_video_sub))
-            }
-            ui.smaller?.let { size ->
-                add { Said(stringResource(R.string.trip_video_smaller, size), "trip_video_smaller", StatusKind.CONNECTING.textColor()) }
-            }
-        } else {
-            add {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.trip_video_making, making), Modifier.testTag("trip_video_making"), style = MaterialTheme.typography.bodyMedium)
-                    LinearProgressIndicator({ making / WHOLE }, Modifier.fillMaxWidth())
-                    TextButton(actions.onCancel, Modifier.heightIn(min = REauSpace.touch).testTag("trip_video_cancel")) {
-                        Text(stringResource(R.string.action_cancel))
-                    }
-                }
-            }
+            val small = MaterialTheme.typography.bodySmall
+            val cut = ui.kept?.takeIf { ui.several == null }
+            if (ui.several != null) Text(stringResource(R.string.trips_hide_all), style = small, color = colors.onSurfaceVariant)
+            val warning = cut?.let { (shown, whole) -> stringResource(R.string.trip_hide_goes, shown, whole) } ?: stringResource(R.string.trip_share_warning)
+            val tone = if (cut == null) StatusKind.CONNECTING.textColor() else colors.onSurfaceVariant
+            Text(warning, Modifier.testTag("trip_share_warning"), style = small, color = tone)
         }
-    })
+        Text(distance, Modifier.testTag("trip_hide_value"), style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+        MsIcon(R.drawable.ic_ms_expand_more, 24.dp, colors.onSurfaceVariant)
+    }
 }
 
+/** "Salvar" and "Compartilhar", always in sight; while a video is being made, how far it is and the way to give it up take their place. */
 @Composable
-private fun GpxGroup(ui: TripShareUi, actions: TripShareActions) {
-    SettingsGroup(null, stringResource(R.string.trip_gpx), buildList<@Composable () -> Unit> {
-        ui.several?.let { sum -> add { ButtonRow(tripsSum(sum, ui.numbers), null, "trips_share_sum", null) } }
-        add { OutRow(TripFile.GPX, ready = !ui.nothing && !ui.busy && !ui.checking, actions, stringResource(R.string.trip_gpx_sub)) }
-        // One alone is there at once; years of them take a while.
-        if (ui.several != null && (ui.busy || ui.checking)) add { Said(R.string.headline_preparing, "trips_share_busy") }
-        if (ui.left > 0) add { Said(pluralStringResource(R.plurals.trips_left_out, ui.left, ui.left), "trips_left_out") }
-    })
-}
-
-/** The two ways out of [file]. */
-@Composable
-private fun OutRow(file: TripFile, ready: Boolean, actions: TripShareActions, sub: String? = null) {
-    val send = RowAction(stringResource(R.string.share_title), "${file.tag}_send", R.drawable.ic_ms_share, enabled = ready) { actions.onSend(file) }
-    val save = RowAction(stringResource(R.string.wallpaper_save), "${file.tag}_save", enabled = ready) { actions.onSave(file) }
-    ActionsRow(null, listOf(send, save), sub, file.tag)
-}
-
-/** The picture as it will go; while it is being made its place is kept, or the page would jump. */
-@Composable
-private fun Preview(picture: TripPicture?, highest: Dp) {
-    Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) {
-        val place = Modifier.heightIn(max = highest).aspectRatio(TripCard.WIDE / TripCard.HIGH).clip(MaterialTheme.shapes.small)
-        if (picture == null) {
-            Box(place.background(MaterialTheme.colorScheme.background))
-        } else {
-            val image = remember(picture) { picture.image.asImageBitmap() }
-            Image(image, stringResource(R.string.trip_picture_said, picture.said), place.testTag("trip_picture_preview"))
+private fun OutBar(ui: TripShareUi, actions: TripShareActions) {
+    Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp)) {
+            val small = MaterialTheme.typography.bodySmall
+            val soft = MaterialTheme.colorScheme.onSurfaceVariant
+            val making = ui.making
+            if (making != null) {
+                Text(stringResource(R.string.trip_video_making, making), Modifier.testTag("trip_video_making"), style = MaterialTheme.typography.bodyMedium)
+                LinearProgressIndicator({ making / WHOLE }, Modifier.fillMaxWidth())
+                val tap = Modifier.heightIn(min = REauSpace.touch).testTag("trip_video_cancel")
+                TextButton(actions.onCancel, tap) { Text(stringResource(R.string.action_cancel)) }
+                return@Column
+            }
+            ui.smaller?.takeIf { ui.kind == TripFile.VIDEO }?.let {
+                val said = stringResource(R.string.trip_video_smaller, it)
+                Text(said, Modifier.testTag("trip_video_smaller"), style = small, color = StatusKind.CONNECTING.textColor())
+            }
+            // What the buttons wait for is said; with nothing left to be seen, the page says so above.
+            if (!ui.ready && !ui.nothing) Text(stringResource(R.string.headline_preparing), Modifier.testTag("trip_share_busy"), style = small, color = soft)
+            OutButtons(ui.kind, ui.ready, actions)
         }
     }
 }
 
-/** From this width on, the picture and the rest go side by side. */
-private val TWO_COLUMNS = 600.dp
+/** The two ways out of [file]. */
+@Composable
+private fun OutButtons(file: TripFile, ready: Boolean, actions: TripShareActions) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
+        val tall = Modifier.fillMaxHeight().heightIn(min = BUTTON)
+        OutlinedButton(
+            { actions.onSave(file) }, tall.weight(1f).testTag("${file.tag}_save"), enabled = ready, shape = MaterialTheme.shapes.medium,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+        ) { Text(stringResource(R.string.wallpaper_save), textAlign = TextAlign.Center) }
+        Button({ actions.onSend(file) }, tall.weight(SHARE_WIDER).testTag("${file.tag}_send"), enabled = ready, shape = MaterialTheme.shapes.medium) {
+            MsIcon(R.drawable.ic_ms_share, 20.dp, LocalContentColor.current)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.share_title), textAlign = TextAlign.Center)
+        }
+    }
+}
 
-/** The picture takes no more than this part of the window's height, so that it is seen whole, and with it what comes after it. */
-private const val PICTURE_PART = 0.6f
+/** From this width on, what is shown and the rest go side by side. */
+private val TWO_COLUMNS = 600.dp
+private val BUTTON = 52.dp
+
+/** What is shown takes no more than this part of the height that is scrolled, so that it is seen whole, and with it what comes after it. */
+private const val PICTURE_PART = 0.62f
 private const val PICTURE_BESIDE = 0.85f
+private const val SHARE_WIDER = 1.5f
 private const val WHOLE = 100f

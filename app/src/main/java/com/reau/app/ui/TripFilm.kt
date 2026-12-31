@@ -2,7 +2,10 @@ package com.reau.app.ui
 
 import android.content.Context
 import android.content.res.Resources
+import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.text.format.DateFormat
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withScale
 import com.reau.app.R
 import com.reau.app.trips.TripEncoder
@@ -17,60 +20,73 @@ import com.reau.app.trips.TripVideoMaker
 import com.reau.app.trips.TripView
 import com.reau.app.trips.onOwnThread
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.SimpleTimeZone
 
-/** What a video is made of: the same as the picture of what is seen of a trip ([sent]), drawn and written the same way. */
-internal class TripFilmStory(
-    val sent: TripSent, val shape: TripShape, val words: TripCardWords, val numbers: TripNumbers, val locale: Locale,
-    /** The name of the altitude, which the video alone has: it is of a moment, and the picture is of the whole ride. */
-    val altitude: String,
-)
+/** What a video is made of: what is seen of a trip ([sent]), and the words of it, whose numbers are those that the rider picked ([TripCardWords.tags]). */
+internal class TripFilmStory(val sent: TripSent, val shape: TripShape, val words: TripCardWords, val numbers: TripNumbers, val locale: Locale)
 
 /**
- * How the rider looks at the paths: in three dimensions when [solid] was chosen, turned and tilted as [view] is, the eye going around them when [moving]; and whether the video is wanted in Full HD.
+ * How the video is wanted: the paths in three dimensions when [solid] was chosen, turned and tilted as [view] is, the eye going around them when [moving]; in Full HD when [fullHd]; in the light colours when [light].
  */
-internal class TripFilmWish(val solid: Boolean, val view: TripView, val moving: Boolean = true, val fullHd: Boolean = false)
+internal class TripFilmWish(val solid: Boolean, val view: TripView, val moving: Boolean = true, val fullHd: Boolean = false, val light: Boolean = false)
+
+/** How a video writes a time, and the [hour] of a moment by a clock so many minutes ahead of UTC. */
+internal class TripFilmClock(val time: (Long) -> String, val hour: (Long, Int) -> String)
 
 /** A video that was made: the name it is to have, and how wide it came out when that is less than what was wished, null when it is as wished. */
 internal class TripFilmMade(val name: String, val smaller: Int?)
 
 /**
- * The frames of a video, each a [TripCard]. On the way, every number is what it was where the bike is, added up as the page does ([TripSoFar]), so that they end in those of the whole ride. [time] writes a time, and [taller] how many times
- * as high the road is drawn. After those of the picture comes how high the bike is, when the phone gave the altitude for most of what is seen; each part of it is
- * smoothed on its own ([TripHeights.ofParts]).
+ * The frames of a video, each a [TripCard]. On the way, every number is what it was where the bike is, added up as the page does ([TripSoFar]), so that they end in those of the whole ride; the speed, the hour and the altitude
+ * are those of the moment, written as [clock] does. The altitude is there when the phone gave it for most of what is seen; each part of it is smoothed on its
+ * own ([TripHeights.ofParts]).
  */
 internal class TripFilmFrames private constructor(
     private val story: TripFilmStory, private val reel: TripReel, private val soFar: TripSoFar, private val heights: TripHeights?, val solid: TripFilmSolid?,
-    private val time: (Long) -> String,
+    private val clock: TripFilmClock,
 ) {
+    /** The same for every frame, so that no text is broken into lines again. */
+    private val kept = HashMap<String, TripLines>()
+
     fun card(frame: Int): TripCard {
         val at = reel.at(frame)
         val words = story.words
-        val now = onTheWay(at)
-        // At the end, the whole ride's, but for the times, written all along in the same words: those of the picture for less than a minute would come in at the last moment, and do not fit.
-        val ridden = if (at.done) words.figures.mapIndexed { i, whole -> if (words.tags[i] in TIMES) now[i] else whole } else now
-        val figures = if (heights == null) ridden else ridden + (story.numbers.heightAt(heights, at.tMs) to story.altitude)
-        val ride = TripCardRide(at.tMs, at.place, at.known, at.done, solid, gone = frame / (TripReel.FRAMES - 1f))
-        return TripCard(story.shape, TripCardWords(words.name, words.day, figures, words.marks, words.hidden), story.numbers, story.locale, HIGH, ride)
+        val now = tripFigures(soFar.at(at.tMs), story.numbers).associateBy { it.tag }
+        val figures = words.figures.mapIndexed { i, whole -> numberOf(words.tags[i], at, now, whole.first) to whole.second }
+        val ride = TripCardRide(at.tMs, at.place, at.known, at.done, gone = frame / (TripReel.FRAMES - 1f))
+        val said = TripCardWords(words.name, words.day, figures, words.marks, words.hidden, words.tags)
+        return TripCard(story.shape, said, story.numbers, story.locale, TripCardLook(solid, ride, kept))
     }
 
-    /** The numbers as they were at this moment, each under its name; one that there is nothing of yet (no speed seen) is a dash. */
-    private fun onTheWay(at: TripReelMoment): List<Pair<String, String>> {
-        val now = tripFigures(soFar.at(at.tMs), story.numbers).associateBy { it.tag }
-        return story.words.tags.zip(story.words.figures) { tag, (_, name) ->
-            val number = when (tag) {
-                // Where the bike is between two points, as the drawing has it.
-                "trip_distance" -> story.numbers.distance(at.meters.toLong())
-                "trip_total_time" -> time(at.elapsedMs.toLong())
-                else -> now[tag]?.let { it.text ?: time((it.ms ?: 0).toLong()) }
-            }
-            (number ?: NOT_YET) to name
+    /** The number [tag] at this moment; one that there is nothing of (no speed seen, no altitude) is a dash. [whole] is what it is of all that is seen. */
+    private fun numberOf(tag: String, at: TripReelMoment, now: Map<String, TripFigure>, whole: String): String {
+        val number = when {
+            tag == TripKpi.SPEED_NOW.tag -> at.speedCms?.let(story.numbers::speed)
+            tag == TripKpi.CLOCK.tag -> hourAt(at.tMs)
+            tag == TripKpi.ALTITUDE_NOW.tag -> heights?.let { story.numbers.heightAt(it, at.tMs) }
+            // At the end, the whole ride's, but for the times, written all along in the same words: those of the picture for less than a minute would come in at the last moment, and do not fit.
+            at.done && tag !in TIMES -> whole
+            // Where the bike is between two points, as the drawing has it.
+            tag == TripKpi.DISTANCE.tag -> story.numbers.distance(at.meters.toLong())
+            tag == TripKpi.TOTAL_TIME.tag -> clock.time(at.elapsedMs.toLong())
+            tag in TIMES -> clock.time((now[tag]?.ms ?: 0).toLong())
+            else -> now[tag]?.text
         }
+        return number ?: NOT_YET
+    }
+
+    private fun hourAt(tMs: Int): String {
+        val sent = story.sent
+        val offset = if (tMs >= sent.seen.last.tMs) sent.endOffsetMin else sent.startOffsetMin
+        return clock.hour(sent.startMs - sent.seen.first.tMs + tMs, offset)
     }
 
     companion object {
         private const val NOT_YET = "–"
-        private val TIMES = setOf("trip_total_time", "trip_moving")
+        private val TIMES = setOf(TripKpi.TOTAL_TIME.tag, TripKpi.MOVING.tag, TripKpi.STANDING.tag)
 
         /** The card of a video is as wide as the picture's, and as high as a standing screen's. */
         const val HIGH = TripCard.WIDE * TripEncoder.HIGH / TripEncoder.WIDE
@@ -78,25 +94,29 @@ internal class TripFilmFrames private constructor(
         /** How much the road is looked down on when the rider has not moved the view: more than on the page, whose drawing lies, since the video stands, and not so much that the climbs are lost. */
         private const val PITCH = 46f
 
+        /** The frame that the page shows before the video is made: two thirds of the ride, with some of the way gone and some ahead. */
+        const val STILL = TripReel.RIDE_FRAMES * 2 / 3
+
         /** The frames of [story] as [wish] has them; flat when the trip has not the altitudes for more. Null when there is no ride to see. */
-        fun of(story: TripFilmStory, wish: TripFilmWish, time: (Long) -> String, taller: (Int) -> String): TripFilmFrames? {
+        fun of(story: TripFilmStory, wish: TripFilmWish, clock: TripFilmClock, taller: (Int) -> String): TripFilmFrames? {
             val reel = TripReel.of(story.sent.seen, story.shape)
             val soFar = TripSoFar.of(story.sent.seen.parts)
             if (reel == null || soFar == null) return null
             val heights = TripHeights.ofParts(story.sent.seen.parts)
-            val solid = heights?.takeIf { wish.solid }?.let { solidOf(story, it, wish, taller) }
-            return TripFilmFrames(story, reel, soFar, heights, solid, time)
-        }
-
-        private fun solidOf(story: TripFilmStory, heights: TripHeights, wish: TripFilmWish, taller: (Int) -> String): TripFilmSolid? {
-            val view = wish.view
-            val parts = story.sent.seen.parts
             // Tilted as the rider left it, and going around from one side to the other of how it was turned, or still at that. How near and to which side it was does not matter: the video frames what there is to see.
-            val still = if (view.isHome) view.copy(pitch = PITCH) else view
-            return TripSolid.of(parts.flatten(), story.shape, heights, parts.drop(1).map { it.first().tMs }.toSet())?.let { solid ->
-                TripFilmSolid(solid, heights, still, solid.taller.takeIf { it > 1 }?.let(taller), wish.moving)
-            }
+            val view = if (wish.view.isHome) wish.view.copy(pitch = PITCH) else wish.view
+            val seen = TripFilmWish(wish.solid, view, wish.moving)
+            val solid = heights?.takeIf { wish.solid }?.let { tripFilmSolid(story.sent, story.shape, it, seen, taller) }
+            return TripFilmFrames(story, reel, soFar, heights, solid, clock)
         }
+    }
+}
+
+/** What is seen of [sent] in three dimensions, seen from the view of [wish], the eye going around it when it says so; [taller] writes how many times as high the road is drawn. Null when there is no way to draw. */
+internal fun tripFilmSolid(sent: TripSent, shape: TripShape, heights: TripHeights, wish: TripFilmWish, taller: (Int) -> String): TripFilmSolid? {
+    val parts = sent.seen.parts
+    return TripSolid.of(parts.flatten(), shape, heights, parts.drop(1).map { it.first().tMs }.toSet())?.let { solid ->
+        TripFilmSolid(solid, heights, wish.view, solid.taller.takeIf { it > 1 }?.let(taller), wish.moving)
     }
 }
 
@@ -104,13 +124,13 @@ internal class TripFilmFrames private constructor(
 internal class TripFilm(private val context: Context, private val story: TripFilmStory, private val projecting: () -> Boolean) {
     /** Writes it in [file] and says what was made, or null when this phone could not make it; [goOn] and [progress] as in [TripVideoMaker]. */
     fun make(file: File, wish: TripFilmWish, goOn: () -> Unit, progress: (Int) -> Unit): TripFilmMade? {
-        val words = context.resources
-        val frames = TripFilmFrames.of(story, wish, { tripTimeOf(words, it) }) { words.getString(R.string.trip_solid_taller, it) } ?: return null
+        val frames = framesOf(wish) ?: return null
+        val paper = TripPaper.of(wish.light)
         var painter: TripPainter? = null
         fun draw(canvas: Canvas, frame: Int) {
-            canvas.drawColor(TripCard.GROUND)
+            canvas.drawColor(paper.grounds.ground)
             canvas.withScale(TripEncoder.WIDE / TripCard.WIDE, TripEncoder.WIDE / TripCard.WIDE) {
-                val brush = painter?.on(this) ?: TripPainter.brush(context, this).also { painter = it }
+                val brush = painter?.also { it.canvas = this } ?: TripPainter.brush(context, this, paper).also { painter = it }
                 frames.card(frame).paint(brush)
             }
         }
@@ -118,6 +138,40 @@ internal class TripFilm(private val context: Context, private val story: TripFil
         val wished = if (wish.fullHd) TripEncoder.FULL_WIDE else TripEncoder.WIDE
         return onOwnThread(TripEncoder::behind) { maker.make(file, goOn, progress) }
             ?.let { camera -> TripFilmMade(TripSent.fileName(listOf(story.sent.day), "mp4"), camera.wide.takeIf { it < wished }) }
+    }
+
+    /** One frame of the video as [wish] has it ([TripFilmFrames.STILL]), for the page to show; null when there is no ride to see. */
+    fun still(wish: TripFilmWish): Bitmap? {
+        val frames = framesOf(wish) ?: return null
+        val paper = TripPaper.of(wish.light)
+        val still = createBitmap(TripEncoder.WIDE, TripEncoder.HIGH)
+        val canvas = Canvas(still)
+        canvas.drawColor(paper.grounds.ground)
+        canvas.withScale(TripEncoder.WIDE / TripCard.WIDE, TripEncoder.WIDE / TripCard.WIDE) {
+            frames.card(TripFilmFrames.STILL).paint(TripPainter.brush(context, this, paper))
+        }
+        return still
+    }
+
+    private fun framesOf(wish: TripFilmWish): TripFilmFrames? {
+        val words = context.resources
+        val clock = TripFilmClock({ tripTimeOf(words, it) }, tripHours(story.locale))
+        return TripFilmFrames.of(story, wish, clock) { words.getString(R.string.trip_solid_taller, it) }
+    }
+}
+
+/** The hour of each moment as the page writes it, with one format for them all: it is asked for at each frame. */
+private fun tripHours(locale: Locale): (Long, Int) -> String {
+    val format = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "HHmm"), locale)
+    val moment = Date()
+    var zone: Int? = null
+    return { ms, offsetMin ->
+        if (zone != offsetMin) {
+            format.timeZone = SimpleTimeZone(offsetMin * MS_PER_MINUTE, "")
+            zone = offsetMin
+        }
+        moment.time = ms
+        format.format(moment)
     }
 }
 
@@ -132,3 +186,4 @@ internal fun tripTimeOf(words: Resources, ms: Long): String =
     tripFilmTime(ms, { words.getString(R.string.trip_time_min, it) }) { h, min -> words.getString(R.string.trip_time_h_min, h, min) }
 
 private const val MINUTES_PER_HOUR = 60
+private const val MS_PER_MINUTE = 60_000

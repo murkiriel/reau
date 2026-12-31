@@ -15,7 +15,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * The path in three dimensions on a frame of the video, as the page of the trip draws it ([TripSolidDrawing]): the shadow, then each piece from the farthest to the nearest, what the bike has not come to yet faint.
+ * The path in three dimensions on the picture or a frame of the video, as the page of the trip draws it ([TripSolidDrawing]): the shadow, then each piece from the farthest to the nearest, what the bike has not come to yet faint.
  * The eye goes slowly around it, from one side of [middle] to the other, as near all the way ([TripOrbit]); not [moving], it stays at [middle]. [taller] says how many times as high the road is drawn, null when it
  * is as it is.
  */
@@ -32,17 +32,17 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
         private set
     private var near = 1f
 
-    /** The drawing in the area that begins at [from] and is [size] large, as the [ride] is; [marked] with where it started and where it ended. */
-    fun paint(brush: TripBrush, from: TripSpot, size: TripSpot, ride: TripCardRide, marked: Boolean) {
+    /** The drawing in the area that begins at [from] and is [size] large, as the [ride] is, or the whole of it with no bike when there is none: a picture. [marked] with where it started and where it ended. */
+    fun paint(brush: TripBrush, from: TripSpot, size: TripSpot, ride: TripCardRide?, marked: Boolean) {
         corner = from
         if (sized != size) {
             near = orbit.places().minOf { TripFit.largest(plot, size, look(it, size)) }
             sized = size
         }
-        val now = look(orbit.at(ride.gone), size)
+        val now = look(orbit.at(ride?.gone ?: 0f), size)
         // The scale of a lens wavers a little as it turns: what is kept the same all along is how many pixels a metre takes.
         fit = TripFit.of(plot, size, near / now.scale)
-        val bike = ride.takeUnless { it.done }?.let {
+        val bike = ride?.takeUnless { it.done }?.let {
             val east = solid.east(it.here)
             val north = solid.north(it.here)
             TripBikeAt(it, spot(now, east, north, solid.up(heights.at(it.tMs))), spot(now, east, north, 0f))
