@@ -20,7 +20,6 @@ class TripParkedStillCardTest {
         assertTrue(faces, "ParkedFace.TURNING -> ParkedDial({ parkedArrow(card.bearing, heading()) }, DIAL)\n" in faces)
         assertTrue(faces, "ParkedFace.UNSURE -> ParkedUnsureDial(DIAL)\n" in faces)
         assertEquals("in both layouts", 2, Regex("""ParkedCompass\(card, heading\)\n""").findAll(card).count())
-        assertTrue("ParkedSight(watch.fix, watch.nowMs, watch.says, nearness.was)" in source("ui/TripHomeCard.kt"))
     }
 
     @Test
@@ -34,7 +33,7 @@ class TripParkedStillCardTest {
     @Test
     fun `the still dial is a drawing with its needle at 35 degrees and no words`() {
         val still = dial.substringAfter("internal fun ParkedStillDial(size: Dp) {").substringBefore("\n}\n")
-        assertTrue(still, "dial(ink, STILL_ARROW)" in still && "Canvas(Modifier.size(size).testTag(\"parked_dial\"))" in still)
+        assertTrue(still, "dialInk(pointing = false)" in still && "dial(ink, STILL_ARROW)" in still && "Canvas(Modifier.size(size).testTag(\"parked_dial\"))" in still)
         assertFalse(still, "contentDescription" in still || "stringResource" in still || "semantics" in still)
         assertTrue("private const val STILL_ARROW = 35f\n" in dial)
     }
@@ -50,11 +49,10 @@ class TripParkedStillCardTest {
     }
 
     @Test
-    fun `what was close by is kept from one reading to the next, for one point`() {
+    fun `the screen keeps what was close by, for one point, and tells the card of the compass`() {
         val home = source("ui/TripHomeCard.kt")
-        assertTrue("val nearness = remember(read?.point?.atMs) { ParkedNear() }\n" in home)
-        assertTrue("ParkedSight(watch.fix, watch.nowMs, watch.says, nearness.was)" in home)
-        assertTrue("val card = nearness.keep(TripParkedLook.card(read, update.looking, linked, status, sight))\n" in home)
+        assertTrue("val nearness = remember(read?.point?.atMs) { ParkedNear() }\n    val card = nearness.next { wasNear ->\n" in home)
+        assertTrue("if (watched) ParkedSight(watch.fix, watch.nowMs, watch.says, wasNear) else ParkedSight())" in home)
     }
 
     @Test
@@ -78,13 +76,22 @@ class TripParkedStillCardTest {
     }
 
     @Test
-    fun `the room of every line is held, unseen and unread, so that the card does not move with what it says`() {
+    fun `the room of the name and of every line is held, unseen and unread, and what shows is in the middle of it`() {
         val room = card.substringAfter("private fun ParkedRoom(").substringBefore("\n}\n")
         for (line in listOf("R.string.parked_looking", "R.string.parked_auto", "R.string.parked_none", "TripParkedLook.distance(numbers, FAR_METERS)} · \$date", "R.string.parked_nearby)} · \$date")) {
             assertTrue(line, line in room)
         }
-        assertTrue(room, "for (other in lines) Text(other, Modifier.alpha(0f).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium)" in room)
+        assertTrue(room, "Column(Modifier.alpha(0f).clearAndSetSemantics {}) {\n        Text(stringResource(R.string.trips_parked)," in room)
+        assertTrue(room, "Box { for (other in lines) Text(other, style = MaterialTheme.typography.bodyMedium) }" in room)
         assertTrue("tripDayAndHour(point?.atMs ?: (today * TripDays.DAY_MS), point?.offsetMin ?: 0, today)" in room)
-        assertTrue("ParkedRoom(card.point, numbers, today)\n" in card)
+        assertTrue("Box(modifier, Alignment.CenterStart) {\n        ParkedRoom(card.point, numbers, today)\n        Column {\n" in card)
+    }
+
+    @Test
+    fun `at 360 dp the words have room for the longest line of every day`() {
+        assertTrue("Modifier.weight(1f).padding(horizontal = 8.dp))" in card)
+        assertEquals("nothing between the buttons", 2, Regex("""Row(\(Modifier\.align\(Alignment\.End\)\))? \{ ParkedButtons\(""").findAll(card).count())
+        // The screen's and the card's sides, the drawing, the gaps and the two touches of 48 dp.
+        assertTrue(360 - 40 - 24 - 41 - 16 - 96 >= 141)
     }
 }

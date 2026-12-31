@@ -54,8 +54,9 @@ private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: Snack
     val update = rememberParkedUpdate(state.useLocation, extras, snackbar)
     // Of one point: another one starts anew.
     val nearness = remember(read?.point?.atMs) { ParkedNear() }
-    val sight = if (watched) ParkedSight(watch.fix, watch.nowMs, watch.says, nearness.was) else ParkedSight()
-    val card = nearness.keep(TripParkedLook.card(read, update.looking, linked, status, sight))
+    val card = nearness.next { wasNear ->
+        TripParkedLook.card(read, update.looking, linked, status, if (watched) ParkedSight(watch.fix, watch.nowMs, watch.says, wasNear) else ParkedSight())
+    }
     val numbers = rememberTripNumbers(state.podDistanceUnit, PodLook.podSide(state.projection, state.podInUse))
     val today = rememberToday().toEpochDay()
     val maps = rememberTripMaps(snackbar)

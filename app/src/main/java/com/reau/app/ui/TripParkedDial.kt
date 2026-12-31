@@ -61,11 +61,12 @@ internal fun ParkedDial(arrow: () -> Float?, size: Dp) {
 }
 
 /**
- * The same compass of [size] as a drawing alone: its needle stands at [STILL_ARROW] and follows nothing. It says no direction, to the eye or to who listens to the screen: it has no words.
+ * The same compass of [size] as a drawing alone: its needle stands at [STILL_ARROW], in a dull neutral colour, and follows nothing. It says no direction, to the eye or to who listens to the screen: it has no
+ * words.
  */
 @Composable
 internal fun ParkedStillDial(size: Dp) {
-    val ink = dialInk()
+    val ink = dialInk(pointing = false)
     Canvas(Modifier.size(size).testTag("parked_dial")) {
         scale(this.size.width / GRID, Offset.Zero) { dial(ink, STILL_ARROW) }
     }
@@ -110,17 +111,17 @@ internal fun ParkedUnsureDial(size: Dp) {
     }
 }
 
+/** The fill and the edge of the needle: Ouro ([gold], with its [edge]) only for one that is [pointing]; one that stands still is a dull [neutral] on the [face], so that it is not read as a way. */
+internal fun parkedNeedle(pointing: Boolean, face: Color, gold: Color, edge: Color, neutral: Color): Pair<Color, Color> =
+    if (pointing) gold to edge else lerp(face, neutral, DULL).let { it to it }
+
 @Composable
-private fun dialInk(): DialInk {
+private fun dialInk(pointing: Boolean = true): DialInk {
     val colors = MaterialTheme.colorScheme
     val dark = LocalREauDark.current
-    return DialInk(
-        face = if (dark) colors.background else lerp(colors.surfaceContainer, Color.White, LIGHTER),
-        ring = colors.secondary,
-        tick = colors.secondary.copy(alpha = TICKS),
-        needle = colors.primary,
-        edge = if (dark) colors.primary else colors.onSurface,
-    )
+    val face = if (dark) colors.background else lerp(colors.surfaceContainer, Color.White, LIGHTER)
+    val (needle, edge) = parkedNeedle(pointing, face, colors.primary, if (dark) colors.primary else colors.onSurface, colors.onSurfaceVariant)
+    return DialInk(face = face, ring = colors.secondary, tick = colors.secondary.copy(alpha = TICKS), needle = needle, edge = edge)
 }
 
 private fun DrawScope.dial(ink: DialInk, arrow: Float?) {
@@ -151,6 +152,9 @@ private fun DrawScope.dial(ink: DialInk, arrow: Float?) {
 private const val STILL_ARROW = 35f
 /** The height of the "?", as a share of the drawing's side. */
 private const val MARK = 0.47f
+
+/** How much of the neutral colour is in a needle that stands still. */
+private const val DULL = 0.6f
 private const val OUTER_WAVE = 0.45f
 private const val INNER_WAVE = 0.75f
 private const val INNER_RADIUS = 84f

@@ -52,15 +52,12 @@ internal class ParkedRead(val point: TripParked?)
  */
 internal class ParkedSight(val fix: TripFix? = null, val nowMs: Long = 0, val compass: CompassSays? = CompassSays.GOOD, val wasNear: Boolean = false)
 
-/** What keeps [was] the bike close by from one reading to the next: a card that says nothing of how far it is changes nothing. */
+/** Keeps whether the bike was close by from one reading to the next: a card that says nothing of how far it is changes nothing. */
 internal class ParkedNear {
-    var was = false
-        private set
+    private var was = false
 
-    fun keep(card: ParkedCard): ParkedCard {
-        if (card.meters != null) was = card.near
-        return card
-    }
+    /** The next card, which [card] makes by being told whether the last one that said how far had the bike close by. */
+    fun next(card: (wasNear: Boolean) -> ParkedCard): ParkedCard = card(was).also { if (it.meters != null) was = it.near }
 }
 
 /**

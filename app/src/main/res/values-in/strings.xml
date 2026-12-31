@@ -1045,7 +1045,7 @@
     <string name="parked_location_off">Lokasi di ponsel ini mati. Tidak ada yang berubah.</string>
     <string name="parked_no_fix">Tidak ada pembacaan GPS yang bagus. Tidak ada yang berubah.</string>
     <string name="parked_not_saved">Lokasi tidak bisa disimpan</string>
-    <string name="parked_compass_poor">Gerakkan ponsel membentuk angka 8</string>
+    <string name="parked_compass_poor">Gerakkan ponsel seperti angka 8</string>
     <string name="parked_stopped">Pembaruan berhenti saat layar ditinggalkan. Tidak ada yang berubah.</string>
     <string name="trips_state_off">Mulai saat Anda mengaktifkan REau dan motor bergerak</string>
     <string name="trips_state_waiting">Menunggu dasbor terhubung</string>

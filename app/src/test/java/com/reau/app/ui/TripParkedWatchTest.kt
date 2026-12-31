@@ -2,6 +2,8 @@ package com.reau.app.ui
 
 import androidx.compose.runtime.saveable.SaverScope
 import com.reau.app.trips.TripFix
+import com.reau.app.trips.TripStatus
+import com.reau.app.trips.TripParked
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -65,7 +67,8 @@ class TripParkedWatchTest {
         assertNull(phone.turned)
         assertNull(watch.fix)
         assertNull(watch.heading())
-        assertFalse(watch.poor)
+        watch.start()
+        assertEquals("and the doubt of the compass is forgotten", CompassSays.GOOD, watch.says)
     }
 
     @Test
@@ -107,7 +110,7 @@ class TripParkedWatchTest {
         for ((accuracy, error) in listOf(0 to null, LOW to null, HIGH to 46.0)) {
             watch.start()
             phone.turn(30f, accuracy, error)
-            assertTrue("$accuracy $error", watch.poor)
+            assertEquals("$accuracy $error", CompassSays.WRONG, watch.says)
             assertNull(watch.heading())
         }
     }
@@ -116,8 +119,46 @@ class TripParkedWatchTest {
     fun `the error it says decides alone, whatever Android's accuracy`() {
         watch.start()
         phone.turn(30f, LOW, 44.9)
-        assertFalse(watch.poor)
+        assertEquals(CompassSays.GOOD, watch.says)
         assertEquals(30f, watch.heading()!!, 0.01f)
+    }
+
+    @Test
+    fun `readings on the edge of the error do not change the drawing, the good one holding while it is of now`() {
+        watch.start()
+        val bike = TripParked.of(TripFix(0, 10.001, 20.0, 5f), 1_000, 0)
+        val faces = (0 until 8).map {
+            phone.now = 2_000L * it + 1_000
+            phone.heard!!(TripFix(phone.now, 10.0, 20.0, if (it % 2 == 0) 20f else 30f))
+            val sight = ParkedSight(watch.fix, watch.nowMs, watch.says)
+            parkedFace(TripParkedLook.card(ParkedRead(bike), looking = false, linked = false, status = TripStatus(), sight = sight))
+        }
+        assertEquals(List(8) { ParkedFace.TURNING }, faces)
+    }
+
+    @Test
+    fun `a good reading that is old gives way to one that is not good`() {
+        watch.start()
+        val good = TripFix(1_000, 10.0, 20.0, 5f)
+        val bad = TripFix(11_001, 10.0, 20.0, 30f)
+        phone.heard!!(good)
+        phone.now = 11_000
+        phone.heard!!(TripFix(11_000, 10.0, 20.0, 30f))
+        assertEquals(good, watch.fix)
+        phone.now = 11_001
+        phone.heard!!(bad)
+        assertEquals(bad, watch.fix)
+    }
+
+    @Test
+    fun `unreliable, or less, is never only doubted, and a low one after it is waited for from then`() {
+        for (accuracy in listOf(0, -1)) {
+            val trust = CompassTrust()
+            for (ms in listOf(0L, 15_000, 60_000)) assertEquals("$accuracy $ms", CompassSays.WRONG, trust.judge(CompassReading(0f, accuracy, -1f), ms))
+            assertEquals(CompassSays.WRONG, trust.judge(CompassReading(0f, LOW, -1f), 61_000))
+            assertEquals(CompassSays.WRONG, trust.judge(CompassReading(0f, LOW, -1f), 75_999))
+            assertEquals(CompassSays.DOUBTED, trust.judge(CompassReading(0f, LOW, -1f), 76_000))
+        }
     }
 
     private val trust = CompassTrust()
@@ -149,7 +190,7 @@ class TripParkedWatchTest {
         phone.turn(30f, LOW)
         phone.now += 15_000
         phone.turn(30f, LOW)
-        assertTrue(watch.poor)
+        assertEquals(CompassSays.DOUBTED, watch.says)
         assertEquals(30f, watch.heading()!!, 0.01f)
     }
 
