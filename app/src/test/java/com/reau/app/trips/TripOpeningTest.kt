@@ -149,6 +149,14 @@ class TripOpeningTest {
     }
 
     @Test
+    fun `the limit is of the whole file, not of each of its tracks`() {
+        // Each track is far under it, and there are fewer of them than are taken.
+        val from = Endless("<gpx>", "<trk>" + "<a></a>".repeat(100_000) + "</trk>")
+        assertEquals(TripRefusal.TOO_LARGE, openGpx({ from }, { 0 }, NOW).refused)
+        assertTrue("${from.read}", from.read <= MOST_OPENED_CHARS + 1_000_000)
+    }
+
+    @Test
     fun `an enormous GPX is larger than what is opened, and so is one with too many tracks`() {
         val from = Endless("<gpx><trk><trkseg>", "<trkpt lat=\"1\" lon=\"2\"/>")
         assertEquals(TripRefusal.TOO_LARGE, openGpx({ from }, { 0 }, NOW).refused)
