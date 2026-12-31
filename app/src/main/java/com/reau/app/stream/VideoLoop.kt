@@ -1,5 +1,6 @@
 package com.reau.app.stream
 
+import android.os.Build
 import android.os.SystemClock
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.dash.BitrateMode
@@ -850,14 +851,14 @@ internal class VideoLoop(
          * The governor of a stream made with [settings] that starts at the thermal [status]: the heat lowers the ceiling and the light screens' pace here, once, so a screen that is not the navigation's is
          * never under profile A. A light screens' pace of 0 (off) stays 0: [ThermalCeiling.capFor] would raise it to the least pace.
          */
-        internal fun governorFor(settings: Settings, status: Int): StreamGovernor {
+        internal fun governorFor(settings: Settings, status: Int, sdk: Int = Build.VERSION.SDK_INT): StreamGovernor {
             return StreamGovernor(
                 ThermalCeiling.capFor(status, settings.ceilingFps),
                 settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec,
                 lightScreenFps = if (settings.lightScreenFps > 0) ThermalCeiling.capFor(status, settings.lightScreenFps) else 0,
                 profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,
                 navProfiles = !settings.movingWallpaper,
-            )
+            ).also { it.asksMissedKeyframes = DashLogic.asksMissedKeyframes(sdk) }
         }
 
         /**

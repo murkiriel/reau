@@ -18,26 +18,30 @@ class OverdueKeyframeTest {
      * [seconds] of a still picture, as a still wallpaper's (one new picture, then repeats at half the pace): the encoder gives the stream's first keyframe, then one every [ownEvery] frames (and
      * starts its count again at any keyframe), and answers a request at its next frame when [answers].
      */
-    private fun still(fps: Int, ownEvery: Int, answers: Boolean = true, seconds: Int = 60, keyframeSec: Int = 1, lightFps: Int = fps): Run {
-        val g = StreamGovernor(fps, keyframeSec = keyframeSec, lightScreenFps = lightFps)
+    private fun still(
+        fps: Int, ownEvery: Int, answers: Boolean = true, seconds: Int = 60, keyframeSec: Int = 1, lightFps: Int = fps,
+        moving: Boolean = false, android10: Boolean = true, pollMs: Long = 250L, own: (frame: Int, sinceKey: Int) -> Boolean = { _, sinceKey -> sinceKey >= ownEvery },
+        g: StreamGovernor = StreamGovernor(fps, keyframeSec = keyframeSec, lightScreenFps = lightFps).also { it.asksMissedKeyframes = android10 },
+    ): Run {
         g.start(0)
-        val (_, idleMs) = DashLogic.frameIntervalsMsForFps(fps)
+        val (activeMs, stillMs) = DashLogic.frameIntervalsMsForFps(fps)
+        val frameMs = if (moving) activeMs else stillMs
         var nextFrameMs = 0L
         var frames = 0
         var sinceKey = 0
         var wanted = true
         val asked = mutableListOf<Pair<Long, String>>()
         val keys = mutableListOf<Long>()
-        for (poll in 1..seconds * 4) {
-            val now = poll * 250L
+        for (poll in 1..(seconds * 1_000L / pollMs).toInt()) {
+            val now = poll * pollMs
             var out = 0
             var key = 0
             while (nextFrameMs < now) {
-                nextFrameMs += idleMs
+                nextFrameMs += frameMs
                 out++
                 frames++
                 sinceKey++
-                if (wanted || sinceKey >= ownEvery) {
+                if (wanted || own(frames, sinceKey)) {
                     wanted = false
                     sinceKey = 0
                     key = 1
@@ -46,7 +50,7 @@ class OverdueKeyframeTest {
             }
             val said = g.onPoll(
                 StreamGovernor.Poll(
-                    now, DashCompositor.Stats(if (poll == 1) 1 else 0, if (poll == 1) 1 else 0, out, 0L), framesOut = out, bytesOut = out * 1_000L, keyframes = key,
+                    now, DashCompositor.Stats(if (moving || poll == 1) 1 else 0, if (moving || poll == 1) 1 else 0, out, 0L), framesOut = out, bytesOut = out * 1_000L, keyframes = key,
                     lateFrames = 0, encodeNs = 0, dashAcks = 0, firstFrameConfirmed = true,
                 ),
             )
@@ -73,6 +77,53 @@ class OverdueKeyframeTest {
     }
 
     @Test
+    fun `while the picture moves, one that keeps none is asked every second once it has missed two`() {
+        val run = still(4, ownEvery = 1_000, moving = true)
+        val gaps = run.keys.zipWithNext { a, b -> b - a }
+        assertTrue("the first miss takes two intervals: $gaps", gaps.first() <= 2_500)
+        assertTrue("then about a second: $gaps", gaps.drop(1).all { it in 750L..1_000L })
+        assertTrue("${run.asked}", run.asked.drop(1).all { it.second == "overdue" })
+    }
+
+    @Test
+    fun `at 6 fps, with the polls a little late, it is asked about every second too`() {
+        val gaps = still(6, ownEvery = 1_000, moving = true, pollMs = 257L).keys.zipWithNext { a, b -> b - a }
+        assertTrue("$gaps", gaps.size > 40 && gaps.drop(1).all { it in 750L..1_300L })
+    }
+
+    @Test
+    fun `one that missed its keyframes once and then keeps them again is left alone`() {
+        // It counts its own frames whatever is asked of it: a request on top of its own would make two.
+        val run = still(6, ownEvery = 6, moving = true, seconds = 120, own = { frame, _ -> frame % 6 == 0 && frame !in 30..48 })
+        assertTrue("it was asked while it missed them: ${run.asked}", run.overdue().isNotEmpty())
+        assertEquals(emptyList<Pair<Long, String>>(), run.overdue().filter { it.first > 12_000 })
+    }
+
+    @Test
+    fun `off Android 10 every request still waits for two intervals`() {
+        val run = still(4, ownEvery = 1_000, moving = true, android10 = false)
+        val gaps = run.keys.zipWithNext { a, b -> b - a }
+        assertTrue("$gaps", gaps.size > 20 && gaps.all { it in 2_000L..2_500L })
+    }
+
+    @Test
+    fun `only Android 10 asks by the clock, and the loop's governor is told so`() {
+        for (sdk in 29..37) {
+            assertEquals("$sdk", sdk == 29, DashLogic.asksMissedKeyframes(sdk))
+            assertEquals("$sdk", sdk == 29, VideoLoop.governorFor(VideoLoop.Settings(), 0, sdk).asksMissedKeyframes)
+        }
+    }
+
+    @Test
+    fun `a new stream waits for the miss again`() {
+        val g = StreamGovernor(4, keyframeSec = 1, lightScreenFps = 4).also { it.asksMissedKeyframes = true }
+        still(4, ownEvery = 1_000, moving = true, g = g)
+        assertEquals(emptyList<Pair<Long, String>>(), still(4, ownEvery = 4, moving = true, g = g).overdue())
+        val again = still(4, ownEvery = 1_000, moving = true, g = g)
+        assertTrue("${again.asked}", again.overdue().first().first >= 2_000)
+    }
+
+    @Test
     fun `one that keeps its interval is never asked`() {
         for (fps in listOf(2, 4, 6)) {
             for (keyframeSec in listOf(1, 2)) {
@@ -80,6 +131,7 @@ class OverdueKeyframeTest {
                 assertEquals("$fps fps, $keyframeSec s", emptyList<Pair<Long, String>>(), run.overdue())
             }
         }
+        for (fps in listOf(4, 6)) assertEquals("$fps fps, moving", emptyList<Pair<Long, String>>(), still(fps, ownEvery = fps, moving = true, seconds = 600).overdue())
         // Nor one that is a little late with it.
         assertEquals(emptyList<Pair<Long, String>>(), still(6, ownEvery = 11, seconds = 600).overdue())
     }

@@ -1,5 +1,6 @@
 package com.reau.app.stream
 
+import android.os.Build
 import com.reau.app.dash.DashConfig
 
 /**
@@ -80,6 +81,12 @@ internal object DashLogic {
     /** The intervals with no keyframe before one is asked for: the slack over the encoder's own, and the limit of the requests to one that does not answer. */
     internal const val OVERDUE_INTERVALS = 2
     internal const val OVERDUE = "overdue"
+
+    /** How much before the interval an encoder that missed its own keyframes is asked: one poll of the loop, about what the answer takes. */
+    internal const val MISSED_ASK_LEAD_MS = 250L
+
+    /** Whether an encoder that missed its own keyframes is asked by the clock: on Android 10 ([sdk] 29) only, where the software one marks no keyframe at its interval; elsewhere only [keyframeOverdue] asks. */
+    internal fun asksMissedKeyframes(sdk: Int): Boolean = sdk == Build.VERSION_CODES.Q
 
     /** An [OVERDUE] keyframe is not asked while the picture comes in a part at a time: it would be the big one that this avoids, and the refresh ends with a sync frame of its own. */
     internal fun syncWaits(reason: String, gradualOn: Boolean): Boolean = gradualOn && reason == OVERDUE

@@ -333,6 +333,12 @@ internal class StreamGovernor(
 
     // The frames sent since the last keyframe or request, for an encoder that does not keep its interval ([DashLogic.keyframeOverdue]); -1 until the stream's first keyframe has come.
     private var framesSinceKey = -1
+
+    /** Whether an encoder that missed its own keyframes is asked by the clock from then on ([DashLogic.asksMissedKeyframes]); set as the loop makes the governor, before [start]. */
+    var asksMissedKeyframes = false
+
+    // An encoder that let two of its intervals go by, in this stream; only with [asksMissedKeyframes].
+    private var ownKeyframesMissed = false
     private var window: Window? = null
 
     // The stats text's own second: updated every second, not every 5 s window.
@@ -355,6 +361,7 @@ internal class StreamGovernor(
         bitrateBps = 0
         builtKeyframeSec = encoderKeyframeSec
         framesSinceKey = -1
+        ownKeyframesMissed = false
         paceLog.start(nowMs)
         lastPictureAtMs = null
         window = null
@@ -547,14 +554,19 @@ internal class StreamGovernor(
      * At the encoder's own rate the encoder's own keyframes do; below it, or with its interval lengthened for a faster pace
      * ([gopFps], see [DashLogic.paceSyncNeeded]), one at the rider's interval, by the clock whatever the pace (6 fps on a light screen
      * came to a keyframe every 0.67 s, 1.49 a second, when only the encoder's count of 4 frames made them). The request counts from the last keyframe of
-     * either kind ([DashLogic.paceAskDue]): a codec that makes its own at the pace is not asked for a second one (R59).
+     * either kind ([DashLogic.paceAskDue]): a codec that makes its own at the pace is not asked for a second one (R59). One that missed its own ([ownKeyframesMissed])
+     * is asked also where the encoder's own would do, there [DashLogic.MISSED_ASK_LEAD_MS] early, so the answer comes at about the interval.
      */
     private fun paceSync(nowMs: Long): List<Action> {
-        if (!DashLogic.paceSyncNeeded(fps, encoderFps, gopFps)) {
+        val needed = DashLogic.paceSyncNeeded(fps, encoderFps, gopFps)
+        if (!needed && !ownKeyframesMissed) {
             lastSyncAtMs = nowMs
             return emptyList()
         }
-        return if (DashLogic.paceAskDue(nowMs, lastSyncAtMs, lastKeyMs, lastKeyOwn, keyframeSec * 1000L)) sync("pace", nowMs) else emptyList()
+        val interval = keyframeSec * 1000L - if (needed) 0L else DashLogic.MISSED_ASK_LEAD_MS
+        // In the encoder's own place the request is an overdue one, which waits out a gradual refresh ([DashLogic.syncWaits]).
+        val reason = if (needed) "pace" else DashLogic.OVERDUE
+        return if (DashLogic.paceAskDue(nowMs, lastSyncAtMs, lastKeyMs, lastKeyOwn, interval)) sync(reason, nowMs) else emptyList()
     }
 
     /** The keyframes of a poll by who made them: [encoder] by itself, [asked] because a request was waited for. */
@@ -572,6 +584,8 @@ internal class StreamGovernor(
         askOutstanding = false
         val own = p.keyframes - asked
         lastKeyOwn = own > 0
+        // One that comes with none asked for is an encoder that does keep its interval after all: asked by the clock, it would make two.
+        if (lastKeyOwn) ownKeyframesMissed = false
         val gap = if (lastKeyMs >= 0) p.nowMs - lastKeyMs else 0L
         lastKeyMs = p.nowMs
         return PollKeyframes(own, asked, gap)
@@ -582,8 +596,11 @@ internal class StreamGovernor(
     }
 
     /** A keyframe asked of an encoder that let two of its intervals go by with none ([DashLogic.keyframeOverdue]). */
-    private fun overdueSync(nowMs: Long): List<Action> =
-        if (DashLogic.keyframeOverdue(framesSinceKey, encoderFps, encoderKeyframeSec)) sync(DashLogic.OVERDUE, nowMs) else emptyList()
+    private fun overdueSync(nowMs: Long): List<Action> {
+        if (!DashLogic.keyframeOverdue(framesSinceKey, encoderFps, encoderKeyframeSec)) return emptyList()
+        ownKeyframesMissed = asksMissedKeyframes
+        return sync(DashLogic.OVERDUE, nowMs)
+    }
 
     private fun sync(reason: String, nowMs: Long): List<Action> {
         lastSyncAtMs = nowMs
