@@ -730,9 +730,8 @@ class DashCompositor(private val log: (String) -> Unit) {
         override fun run() {
             if (!gl.hasOutput) return
             sinceLastFrameMs += tickSpanMs
-            val action = CompositorRules.tickAction(newImage, fpsTestRate > 0, sinceLastFrameMs, pace)
-            if (action == TickAction.WAIT && fpsTestRate == 0 && closing.due(closingPicture, pace)) return closeTick()
-            when (action) {
+            if (!newImage && fpsTestRate == 0 && closing.due(closingPicture, pace)) return closeTick()
+            when (CompositorRules.tickAction(newImage, fpsTestRate > 0, sinceLastFrameMs, pace)) {
                 TickAction.DRAW -> emitFrame(repeat = false)
                 TickAction.REPEAT -> emitFrame(repeat = true)
                 TickAction.WAIT -> Unit
@@ -748,20 +747,21 @@ class DashCompositor(private val log: (String) -> Unit) {
 
     /**
      * The last picture again, a tick after it ([ClosingRepeat]). A whole interval after the frame before it, waiting for what is left of it (the tick's own time counts from
-     * before that frame was drawn), and the grid starts again from this one, so the next frame is a whole interval away too.
+     * before that frame was drawn), and the grid starts again from this one, so the next frame is a whole interval away too. [tickSpanMs] is what the video clock counts at
+     * the next tick: the real time from here to it, the wait and the draw included.
      */
     private fun closeTick() {
         val now = SystemClock.uptimeMillis()
         val left = CompositorMath.redrawWaitMs(lastFrameAtMs, now, pace.activeMs)
         if (left > 0L) {
-            tickSpanMs = 0L
             nextTickAtMs = now + left
+            tickSpanMs = left
         } else {
             emitFrame(repeat = true)
             closing.sentEarly()
             closings.incrementAndGet()
-            tickSpanMs = pace.activeMs
-            nextTickAtMs = lastFrameAtMs + tickSpanMs
+            nextTickAtMs = lastFrameAtMs + pace.activeMs
+            tickSpanMs = nextTickAtMs - now
         }
         handler.postAtTime(tick, nextTickAtMs)
     }

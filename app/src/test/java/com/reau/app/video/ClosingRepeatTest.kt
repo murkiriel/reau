@@ -23,13 +23,13 @@ class ClosingRepeatTest {
     @After
     fun off() = DashTrials.apply(emptySet(), NoTimeTrial.AS_NOW, debugBuild = true)
 
-    private class Frame(val atMs: Long, val repeat: Boolean, val early: Boolean)
+    /** [atMs]: when it was out; [startMs]: when its draw began; [clockMs]: what the video clock moved on by for it; [activeMs]: the tick of the pace in force. */
+    private class Frame(val atMs: Long, val startMs: Long, val clockMs: Long, val repeat: Boolean, val early: Boolean, val activeMs: Long)
 
     private enum class Task { TICK, BURST, RING }
 
     private class Clock(private val on: Boolean, fps: Int, private val burstGapMs: Long, private val floorMs: Long = InputBurst.gapMs(6), private val compose: () -> Long = { 0L }) {
-        private val times = DashLogic.frameIntervalsMsForFps(fps)
-        private val pace = DashCompositor.Pace(times.first, times.second)
+        private var pace = paceOf(fps)
         private val closing = ClosingRepeat()
         private val due = HashMap<Task, Long>()
         val frames = ArrayList<Frame>()
@@ -45,6 +45,14 @@ class ClosingRepeatTest {
         }
 
         private fun redrawGap() = maxOf(CompositorMath.RING_REDRAW_GAP_MS, floorMs)
+
+        private fun paceOf(fps: Int) = DashLogic.frameIntervalsMsForFps(fps).let { DashCompositor.Pace(it.first, it.second) }
+
+        /** The pace changes at [atMs], as the video loop tells the compositor. */
+        fun paceAt(atMs: Long, fps: Int) {
+            runUntil(atMs)
+            pace = paceOf(fps)
+        }
 
         /** A picture of Android Auto arrives at [atMs], the rider's input fresh or not. */
         fun picture(atMs: Long, fresh: Boolean = true) {
@@ -89,8 +97,8 @@ class ClosingRepeatTest {
 
         private fun tick() {
             since += span
+            if (!newImage && closing.due(on, pace)) return closeTick()
             val action = CompositorRules.tickAction(newImage, false, since, pace)
-            if (action == TickAction.WAIT && closing.due(on, pace)) return closeTick()
             if (action != TickAction.WAIT) emit(repeat = action == TickAction.REPEAT)
             span = pace.activeMs
             nextTickAt = CompositorRules.nextTickAt(nextTickAt, span, now)
@@ -100,13 +108,14 @@ class ClosingRepeatTest {
         private fun closeTick() {
             val left = CompositorMath.redrawWaitMs(lastFrameAt, now, pace.activeMs)
             if (left > 0L) {
-                span = 0L
                 nextTickAt = now + left
+                span = left
             } else {
+                val start = now
                 emit(repeat = true, early = true)
                 closing.sentEarly()
-                span = pace.activeMs
-                nextTickAt = lastFrameAt + span
+                nextTickAt = lastFrameAt + pace.activeMs
+                span = nextTickAt - start
             }
             due[Task.TICK] = nextTickAt
         }
@@ -121,8 +130,9 @@ class ClosingRepeatTest {
         }
 
         private fun emit(repeat: Boolean, early: Boolean = false) {
+            val start = now
             now += compose()
-            frames += Frame(now, repeat, early)
+            frames += Frame(now, start, since, repeat, early, pace.activeMs)
             lastFrameAt = now
             since = 0L
             newImage = false
@@ -149,6 +159,15 @@ class ClosingRepeatTest {
         assertEquals(listOf(0L, 250, 750, 1_250), stopped(on = true, fps = 4).afterPicture().take(4))
         // A frame that takes 12 ms to draw: the tick is counted from before it, so the repeat waits a whole interval from when that frame was out.
         assertEquals(listOf(0L, 179), stopped(on = true, fps = 6, composeMs = 12).afterPicture().take(2))
+    }
+
+    @Test
+    fun `the video clock counts the wait and the draw at the early repeat and at the frame after it`() {
+        val frames = stopped(on = true, fps = 6, composeMs = 12).frames
+        val at = frames.indexOfFirst { it.early }
+        for (i in at..at + 1) assertEquals("frame $i", frames[i].startMs - frames[i - 1].startMs, frames[i].clockMs)
+        assertEquals(179L, frames[at].clockMs)
+        assertEquals("a whole tick after it is out", frames[at].atMs + 167, frames[at + 1].startMs - 167)
     }
 
     @Test
@@ -197,47 +216,66 @@ class ClosingRepeatTest {
         }
     }
 
-    /** Pictures, touches and redraws at random times. */
-    private fun ride(seed: Long, fps: Int, gapMs: Long, compose: (Random) -> Long): Clock {
+    /** Pictures, touches and redraws at random times; [paces] takes one after the other through the ride. */
+    private fun ride(seed: Long, fps: Int, compose: (Random) -> Long = { 0L }, paces: List<Int> = emptyList()): Clock {
         val random = Random(seed)
-        val clock = Clock(on = true, fps = fps, burstGapMs = gapMs, floorMs = gapMs) { compose(random) }
+        // The burst's gap and the redraw's floor are the ones of the app's full pace, 167 ms, whatever the profile.
+        val clock = Clock(on = true, fps = fps, burstGapMs = InputBurst.gapMs(6)) { compose(random) }
         var at = START
-        repeat(EVENTS) {
+        repeat(EVENTS) { event ->
             at += 1 + random.nextInt(if (random.nextBoolean()) 200 else 1_200)
+            if (paces.isNotEmpty() && event % (EVENTS / paces.size) == 0) clock.paceAt(at, paces[event / (EVENTS / paces.size)])
             if (random.nextInt(5) == 0) clock.ring(at) else clock.picture(at, fresh = random.nextBoolean())
         }
         clock.runUntil(at + 3_000)
         return clock
     }
 
-    private fun mostInASecond(frames: List<Frame>) = frames.indices.maxOf { i -> frames.drop(i).takeWhile { it.atMs - frames[i].atMs < 1_000 }.size }
+    private fun mostInASecond(frames: List<Frame>, windowMs: Long = 1_000) = frames.indices.maxOf { i -> frames.drop(i).takeWhile { it.atMs - frames[i].atMs < windowMs }.size }
+
+    /** The early repeat is a tick of the pace from the frame before it, and the one after it a tick from the early repeat. */
+    private fun assertATickAround(label: String, frames: List<Frame>) {
+        assertTrue("$label: there are early repeats", frames.any { it.early })
+        for (i in 1 until frames.size) {
+            if (!frames[i].early && !frames[i - 1].early) continue
+            val gap = frames[i].atMs - frames[i - 1].atMs
+            // A tick already set when the pace changes goes at the old one ([DashCompositor.setPace] counts from the next tick), so the frame after the early repeat is held to the shorter of the two.
+            val least = if (frames[i].early) frames[i].activeMs else minOf(frames[i - 1].activeMs, frames[i].activeMs)
+            assertTrue("$label, frame $i: $gap ms", gap >= least)
+        }
+    }
 
     @Test
-    fun `no second holds more pictures than the pace, and no two are closer than a tick`() {
+    fun `no second holds more than 6 pictures, and the early repeat has a whole tick on each side`() {
         for (fps in listOf(4, 6)) {
-            val active = DashLogic.frameIntervalsMsForFps(fps).first
             for (seed in 0L until SEEDS) {
-                val clock = ride(seed, fps, gapMs = InputBurst.gapMs(fps)) { 0L }
-                assertTrue("seed $seed: there are early repeats", clock.frames.any { it.early })
-                assertTrue("seed $seed, $fps fps: ${mostInASecond(clock.frames)}", mostInASecond(clock.frames) <= fps)
-                val least = clock.frames.zipWithNext { a, b -> b.atMs - a.atMs }.min()
-                assertTrue("seed $seed, $fps fps: $least ms", least >= active)
+                val frames = ride(seed, fps).frames
+                assertATickAround("seed $seed, $fps fps", frames)
+                assertTrue("seed $seed, $fps fps: ${mostInASecond(frames)}", mostInASecond(frames) <= 6)
+                val least = frames.zipWithNext { a, b -> b.atMs - a.atMs }.min()
+                assertTrue("seed $seed, $fps fps: $least ms", least >= InputBurst.gapMs(6))
             }
+        }
+    }
+
+    @Test
+    fun `the pace going from 6 to 4 and back keeps every second at 6 pictures at the most`() {
+        for (seed in 0L until SEEDS) {
+            val frames = ride(seed, fps = 6, paces = listOf(6, 4, 6)).frames
+            assertEquals("seed $seed", setOf(167L, 250L), frames.filter { it.early }.map { it.activeMs }.toSet())
+            assertATickAround("seed $seed", frames)
+            assertTrue("seed $seed: ${mostInASecond(frames)}", mostInASecond(frames) <= 6)
         }
     }
 
     @Test
     fun `with frames that take uneven times to draw, the early repeat is still a tick from its neighbours and no second passes 6`() {
         for (fps in listOf(4, 6)) {
-            val active = DashLogic.frameIntervalsMsForFps(fps).first
             for (seed in 0L until SEEDS) {
-                val frames = ride(seed, fps, gapMs = InputBurst.gapMs(6)) { it.nextInt(30).toLong() }.frames
-                for (i in 1 until frames.size) {
-                    if (!frames[i].early && !frames[i - 1].early) continue
-                    assertTrue("seed $seed, $fps fps, frame $i", frames[i].atMs - frames[i - 1].atMs >= active)
-                }
+                val frames = ride(seed, fps, compose = { it.nextInt(30).toLong() }).frames
+                assertATickAround("seed $seed, $fps fps", frames)
                 // The window of 6 in a second, the frames' own draw time (under 30 ms) given back.
-                assertTrue("seed $seed", frames.indices.maxOf { i -> frames.drop(i).takeWhile { it.atMs - frames[i].atMs < 1_000 - 30 }.size } <= 6)
+                assertTrue("seed $seed", mostInASecond(frames, windowMs = 1_000 - 30) <= 6)
             }
         }
     }
@@ -288,11 +326,11 @@ class ClosingRepeatTest {
     fun `the compositor and the loop schedule as the clock of this test does`() {
         val compositor = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
         for (line in listOf(
-            "if (action == TickAction.WAIT && fpsTestRate == 0 && closing.due(closingPicture, pace)) return closeTick()",
+            "if (!newImage && fpsTestRate == 0 && closing.due(closingPicture, pace)) return closeTick()",
             "val left = CompositorMath.redrawWaitMs(lastFrameAtMs, now, pace.activeMs)",
-            "        if (left > 0L) {\n            tickSpanMs = 0L\n            nextTickAtMs = now + left\n",
+            "        if (left > 0L) {\n            nextTickAtMs = now + left\n            tickSpanMs = left\n",
             "            emitFrame(repeat = true)\n            closing.sentEarly()\n            closings.incrementAndGet()\n",
-            "            nextTickAtMs = lastFrameAtMs + tickSpanMs\n",
+            "            nextTickAtMs = lastFrameAtMs + pace.activeMs\n            tickSpanMs = nextTickAtMs - now\n",
             "closing.frameOut(newPicture = !repeat && testRate == 0)",
             "gl.detachOutput()\n        closing.frameOut(newPicture = false)",
             "CompositorMath.redrawWaitMs(lastFrameAtMs, SystemClock.uptimeMillis(), maxOf(gapMs, closing.floorMs(pace)))",
