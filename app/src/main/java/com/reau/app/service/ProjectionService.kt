@@ -121,6 +121,9 @@ interface ProjectionSides {
     /** The last try for the dash found its Wi-Fi in the scan but was refused: it is there, stuck or busy. */
     val dashVisible: Boolean get() = false
 
+    /** Android asks the rider now, on a phone in use, for the Wi-Fi of a dash that is there (Android 10 to 12). */
+    val dashTapPending: Boolean get() = false
+
     /**
      * Whether these sides can make video for the dash at all. False when the compositor
      * (OpenGL) did not start: then the projection is refused at its preparation, with `problem_compositor` as
@@ -1121,6 +1124,7 @@ class ProjectionService : Service() {
         override fun stopPod() = sides?.stopPod() ?: Unit
 
         override fun dashVisible(): Boolean = sides?.dashVisible ?: false
+        override fun dashTapPending(): Boolean = sides?.dashTapPending ?: false
         override fun dashMayAsk(): Boolean = sides?.dashMayAsk() ?: false
 
         override fun schedule(delayMs: Long, action: () -> Unit): () -> Unit {

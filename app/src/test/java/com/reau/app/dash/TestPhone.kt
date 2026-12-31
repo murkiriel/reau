@@ -5,7 +5,11 @@ import android.net.ConnectivityManager.NetworkCallback
 import android.net.wifi.ScanResult
 import android.net.wifi.SupplicantState
 import com.fake.app.service.FrontNow
+import com.reau.app.service.DashLink
+import com.reau.app.service.ProjectionController
+import com.reau.app.service.ProjectionEvent
 import com.reau.app.service.WifiDashLinkUp
+import com.reau.app.service.WifiRadio
 import java.util.PriorityQueue
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellableContinuation
@@ -203,6 +207,13 @@ internal class TestPhone(sdk: Int = 30, val memory: TestMemory = TestMemory(), v
     /** Android ends the request out with no network: the rider closed its window, or the dash refused the phone. */
     fun refuses() = end(asked!!)
 
+    /** The phone's Wi-Fi goes off, which ends the request that is out, or comes on again: Android tells the app of it. */
+    fun switchesWifi(on: Boolean) {
+        radio = on
+        asked?.takeIf { !on }?.let(::end)
+        WifiRadio.heard(on)
+    }
+
     /** The phone begins to join the Wi-Fi [name] at [address], as it does by itself and as the rider's tap on Connect makes it. */
     fun beginsToJoin(name: String = DASH, address: String = dash!!) {
         connection = WifiInfo(SupplicantState.ASSOCIATING, "\"$name\"", address)
@@ -278,6 +289,12 @@ internal class TestPhone(sdk: Int = 30, val memory: TestMemory = TestMemory(), v
 
     fun pass(ms: Long) = time.pass(ms)
 
+    /** The time passes until [due], or for five minutes: what never comes is for the test to find. */
+    fun passUntil(due: () -> Boolean) {
+        val late = time.nowMs + 5 * 60_000
+        while (!due() && time.nowMs < late) pass(1_000)
+    }
+
     fun connect() = manager.connect(DASH, "password")
 
     /** REau's screen is in front, or no longer. */
@@ -315,7 +332,7 @@ internal class TestPhone(sdk: Int = 30, val memory: TestMemory = TestMemory(), v
 
     /** Wired to [manager] as the projection's own is. */
     val link = WifiDashLinkUp(scope, manager.state, { manager.network }, manager::connect, manager::disconnect, pairing, { radio }).apply {
-        joining = WifiDashLinkUp.Joining({ manager.reconnectUnderWay() }, worthWaiting = { manager.worthWaiting() })
+        joining = WifiDashLinkUp.Joining({ manager.reconnectUnderWay() }, worthWaiting = { manager.worthWaiting() }, tapPending = { manager.tapPending() })
     }
 
     /** Why each start of the projection's failed. */
@@ -326,4 +343,54 @@ internal class TestPhone(sdk: Int = 30, val memory: TestMemory = TestMemory(), v
         link.start({ _, _ -> }, { failures += it })
         pass(0)
     }
+}
+
+/** The projection on [phone], with nothing but its dash: there is no Android Auto nor any picture. What it is told reaches it [lateMs] later, as it has a thread of its own. */
+internal class TestProjection(private val phone: TestPhone, private val lateMs: Long = 0L) : ProjectionController.Ports {
+    private val controller = ProjectionController(this, clock = phone.time::nowMs)
+    val phase get() = controller.state.phase
+    val dash get() = controller.state.dash
+
+    init {
+        DashSighting.listener = { tell(ProjectionEvent.DashSighted) }
+        phone.manager.onNetworkAvailable = phone.link::bikeNetworkAvailable
+        phone.link.onBikeNetwork { tell(ProjectionEvent.BikeNetworkAvailable) }
+        val radio: (Boolean) -> Unit = { tell(ProjectionEvent.WifiRadio(it)) }
+        WifiRadio.listener = radio
+        phone.link.onWifiRadio(radio)
+        controller.submit(ProjectionEvent.Start)
+    }
+
+    private fun tell(event: ProjectionEvent) {
+        phone.time.after(lateMs) { controller.submit(event) }
+    }
+
+    /** The ignition is switched off: the session is lost with the dash's network. */
+    fun losesTheDash() {
+        phone.dash = null
+        phone.loses()
+        tell(ProjectionEvent.DashChanged(DashLink.DROPPED))
+    }
+
+    override fun prepare(): String? = null
+
+    override fun startDash() = phone.link.start(
+        { _, _ -> tell(ProjectionEvent.DashChanged(DashLink.READY)) }, { tell(ProjectionEvent.DashChanged(DashLink.DROPPED)) },
+    )
+
+    override fun stopDash() = phone.link.stop()
+
+    override fun dashTapPending() = phone.link.tapPending
+
+    override fun schedule(delayMs: Long, action: () -> Unit): () -> Unit = phone.time.after(delayMs, action)::dispose
+
+    override fun release() = Unit
+
+    override fun startAndroidAuto() = Unit
+
+    override fun stopAndroidAuto() = Unit
+
+    override fun startVideo() = Unit
+
+    override fun stopVideo() = Unit
 }

@@ -53,6 +53,9 @@ class ProjectionController(
         /** The last try found the dash's Wi-Fi in the scan and was refused (stuck or busy): it is there. */
         fun dashVisible(): Boolean = false
 
+        /** Android asks the rider now, on a phone in use, for the Wi-Fi of a dash that is there (Android 10 to 12): that dash is gone no more, and only his tap is missing. */
+        fun dashTapPending(): Boolean = false
+
         /** Whether the start about to be made may have Android ask the rider about the dash's Wi-Fi ([AndroidAutoHold]). */
         fun dashMayAsk(): Boolean = false
     }
@@ -234,9 +237,13 @@ class ProjectionController(
         }
     }
 
-    /** The limit is looked up only for the events that use it (a retry coming due, a look at the Pod), so the settings are not read at every event. */
+    /**
+     * The limit is looked up only for the events that use it (a retry coming due, a look at the Pod), so the settings are not read at every event. There is none for
+     * a dash that waits for the rider's tap alone ([Ports.dashTapPending]).
+     */
     private fun limitFor(event: ProjectionEvent): Long {
         if (event != ProjectionEvent.DashRetryDue && event !is ProjectionEvent.PodAwayDue) return ProjectionMachine.NO_DASH_STOP_MS
+        if (event == ProjectionEvent.DashRetryDue && runCatching(ports::dashTapPending).getOrDefault(false)) return 0L
         return runCatching(noDashStopMs).getOrDefault(ProjectionMachine.NO_DASH_STOP_MS)
     }
 

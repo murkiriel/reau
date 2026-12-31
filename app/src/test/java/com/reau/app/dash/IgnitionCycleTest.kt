@@ -148,7 +148,7 @@ class IgnitionCycleTest {
         }
 
         private fun request() {
-            if (out && windowOpened()) gate.leftUp()
+            if (out && windowOpened()) gate.leftUp(seen = inUse(now))
             letGo()
             if (gate.unanswered() && cameBack()) gate.gone()
             held = turn.hold(facts(), byName = false, reconnection = true, joining = selfAt != null) != null

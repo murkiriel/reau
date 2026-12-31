@@ -29,6 +29,7 @@ import com.reau.app.dash.JoinRules.reconnectDue
 import com.reau.app.dash.JoinRules.refusal
 import com.reau.app.dash.JoinRules.timeoutForAttempt
 import com.reau.app.service.FrontNow
+import com.reau.app.service.WifiRadio
 import com.reau.app.util.MonotonicClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -322,6 +323,15 @@ class DashWifiManager(
     /** Whether whoever joined what this manager does by itself is to wait on: the first connection that was held has its request out, or the rider has just come ([riderJustUnlocked]). */
     fun worthWaiting(): Boolean = (heldAtFirst && !everConnected && networkCallback != null) || riderJustUnlocked()
 
+    /**
+     * On Android 10 to 12: a request that may need the rider's tap is out for a dash that is in the list, or is to be in a moment ([WindowHold.WORD]), with the phone in
+     * his hand. That dash is back, however long it was away, and the projection does not stop by itself under its window.
+     */
+    fun tapPending(): Boolean {
+        val out = callbackRegistered && !requestAnswered && !pin.outSilent
+        return windowRules && (out || heldFor == WindowHold.WORD) && screenUsable() && scan.presence(pendingSsid, pendingPrefix, lostAtUs) == true
+    }
+
     /** The pause between requests now: the short one, or the long one once the dash has been away for 3 minutes ([ReconnectPace]). */
     private fun currentPauseMs(nowMs: Long): Long = maxOf(absence.pauseMs(nowMs), holdOffMs, ladder.pauseMs(), QuietGrace.shared.remainingMs())
 
@@ -375,7 +385,7 @@ class DashWifiManager(
             noteTap()
             windowOver()
             // The request that is about to be let go leaves Android's word in the place of its window.
-            if (windowOpened()) gate.leftUp()
+            if (windowOpened()) gate.leftUp(seen = screenUsable())
         }
         val why = if (findAlreadyConnectedDashNetwork() == null) windowHold() else null
         if (why == null) {
@@ -403,9 +413,10 @@ class DashWifiManager(
 
     /**
      * Whether the hold in force is waited out by the manager: any at all where it goes on by itself ([asReconnection]), and of a first connection's the few seconds
-     * of the scan just asked for, and the rider's unlocking the phone with the dash there.
+     * of the scan just asked for or of Android's word, and the rider's unlocking the phone with the dash there.
      */
-    private fun waitsHere(): Boolean = asReconnection() || heldFor == WindowHold.SCANNING || heldFor == WindowHold.LOCKED
+    private fun waitsHere(): Boolean =
+        asReconnection() || heldFor == WindowHold.SCANNING || heldFor == WindowHold.WORD || heldFor == WindowHold.LOCKED
 
     /** The wait of [waitForTheDash] goes on: the phone is not on the dash's Wi-Fi already and there is still a hold to wait out here. */
     private fun stillHeld(): Boolean = findAlreadyConnectedDashNetwork() == null && isHeld(windowHold()) && waitsHere() && !lockedAtFirst()
@@ -607,13 +618,13 @@ class DashWifiManager(
      * is asked, and the loop ends here; the projection asks anew (a fresh [connect]) when the radio is on, which is why [everConnected] goes back to false: the
      * reconnection is not "under way" any more for [reconnectUnderWay].
      *
-     * With nothing got yet, or with the rider just there ([riderJustUnlocked]), whoever waits here waits for an answer to this request, and none would ever come
-     * ([endUnasked]).
+     * Whoever waits here, for a first connection or for the dash to come back, waits for an answer to this request, and none would ever come ([endUnasked]). Nor is
+     * there a window to unlock the phone for: the rider who was told of one ([heldForTheWindow]) is told no more.
      */
     private fun radioOffNoRequest() {
-        if (!everConnected || riderJustUnlocked()) endUnasked()
+        endUnasked()
         everConnected = false
-        heldAtFirst = false
+        windowUp.tell(false)
         com.reau.app.data.RideDiagnostics.log("wifi", "the phone's Wi-Fi is off: no request for the dash's network, it is asked for again when the radio is on")
     }
 
@@ -1010,7 +1021,8 @@ class DashWifiManager(
             )
         }
         reconnectJob = scope.launch {
-            delay(pause)
+            // Cut short by the phone's Wi-Fi coming on again: the radio, not the dash, ended the last request, and there is nothing to wait for.
+            WifiRadio.pause(pause)
             // The back off of a refused network is one pause (BindRefusals): the next one, if the request ends unanswered, is the usual one.
             holdOffMs = 0L
             if (reconnectDue(wantConnected, scheduledAt, requests)) requestNetwork()

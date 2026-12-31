@@ -1,6 +1,8 @@
 package com.reau.app.dash
 
 import com.reau.app.OnAPhone
+import com.reau.app.service.DashLink
+import com.reau.app.service.Phase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -257,6 +259,140 @@ class DashWifiManagerOnAPhoneTest {
         assertFalse(phone.manager.reconnectUnderWay())
     }
 
+    // ── The phone's Wi-Fi off and on again ──
+
+    @Test
+    fun `the phone's Wi-Fi on again ends the pause between two requests, also the long one of a dash that has been away`() {
+        for (away in listOf(MINUTE, 5 * MINUTE)) {
+            val phone = TestPhone(sdk = 33).apply { hadConnected() }
+            phone.dash = null
+            phone.scan()
+            phone.pass(away)
+            phone.passUntil { phone.asked != null }
+            val before = phone.asks.size
+            phone.switchesWifi(on = false)
+            phone.pass(2 * SECOND)
+            phone.switchesWifi(on = true)
+            phone.pass(0)
+            assertEquals(before + 1, phone.asks.size)
+        }
+    }
+
+    @Test
+    fun `the projection and the manager both hear that the phone's Wi-Fi is on again, whichever first, and one request goes out`() {
+        // Within the manager's own pause it is the manager's, and the projection waits for it; with that pause over nobody but the projection asks.
+        val cases = listOf(2 * SECOND to RECONNECT_TIMEOUT, MINUTE to JoinRules.CONNECT_TIMEOUT)
+        for (sdk in listOf(30, 33)) for (lateMs in listOf(0L, 100L)) for ((offMs, givenMs) in cases) {
+            val phone = TestPhone(sdk)
+            val projection = TestProjection(phone, lateMs)
+            phone.pass(SECOND)
+            phone.connects()
+            phone.pass(10 * SECOND)
+            assertEquals(DashLink.READY, projection.dash)
+            projection.losesTheDash()
+            phone.pass(5 * MINUTE)
+            phone.passUntil { phone.asked != null }
+            phone.switchesWifi(on = false)
+            phone.pass(offMs)
+            val before = phone.asks.size
+            phone.switchesWifi(on = true)
+            phone.pass(9 * SECOND)
+            val case = "Android $sdk, off for $offMs ms, the projection told $lateMs ms late"
+            assertEquals(case, before + 1, phone.asks.size)
+            assertEquals(case, givenMs, phone.asked?.timeoutMs)
+        }
+    }
+
+    @Test
+    fun `whoever waits for a reconnection hears at once that the phone's Wi-Fi is off`() {
+        val phone = TestPhone(sdk = 33).apply { hadConnected() }
+        phone.start()
+        phone.switchesWifi(on = false)
+        phone.pass(5 * SECOND)
+        assertEquals(1, phone.failures.size)
+        phone.switchesWifi(on = true)
+        phone.start()
+        assertNotNull(phone.asked)
+    }
+
+    @Test
+    fun `behind the lock the rider is told no more to tap Connect once the phone's Wi-Fi is off`() {
+        val phone = TestPhone(memory = unapproved())
+        phone.hadJoinedByItself()
+        phone.locks().pass(6 * SECOND)
+        assertTrue(phone.toldToTap)
+        phone.switchesWifi(on = false)
+        phone.pass(LOOK)
+        assertFalse(phone.toldToTap)
+        phone.switchesWifi(on = true)
+        phone.start()
+        phone.pass(30 * SECOND)
+        assertTrue("the window waits for him again", phone.toldToTap)
+    }
+
+    // ── The projection's stopping by itself ──
+
+    /** The dash that the phone had joined by itself is back only after nineteen minutes away, with twenty the most that the projection waits for it. */
+    private fun TestPhone.projectsWithTheDashLongAway(): TestProjection {
+        beginsToJoin()
+        isJoined()
+        val projection = TestProjection(this)
+        pass(MINUTE)
+        assertEquals(DashLink.READY, projection.dash)
+        projection.losesTheDash()
+        pass(19 * MINUTE)
+        assertEquals(Phase.RUNNING, projection.phase)
+        dash = TestPhone.HERE
+        pass(30 * SECOND)
+        assertNotNull(asked)
+        return projection
+    }
+
+    @Test
+    fun `the projection does not stop by itself under the window of a dash that is back`() {
+        val phone = TestPhone(memory = unapproved())
+        val projection = phone.projectsWithTheDashLongAway()
+        phone.pass(3 * MINUTE)
+        assertEquals(Phase.RUNNING, projection.phase)
+        phone.connects()
+        phone.pass(SECOND)
+        assertEquals(DashLink.READY, projection.dash)
+    }
+
+    @Test
+    fun `the projection stops by itself as ever with that window left behind the lock, or for a dash that went again`() {
+        for (leaves in listOf<TestPhone.() -> Unit>({ locked = true }, { dash = null })) {
+            val phone = TestPhone(memory = unapproved())
+            val projection = phone.projectsWithTheDashLongAway()
+            phone.leaves()
+            phone.pass(3 * MINUTE)
+            assertEquals(Phase.STOPPED, projection.phase)
+        }
+    }
+
+    /** The dash was lost and is in the list, and REau asks for it. */
+    private fun TestPhone.askedForAtOnce() = apply {
+        passUntil { asked != null }
+        scan()
+    }
+
+    @Test
+    fun `a tap is waited for under a window in the rider's hand, for a dash in the list, and on Android 10 to 12 alone`() {
+        val phone = TestPhone(memory = unapproved()).apply { hadJoinedByItself() }.askedForAtOnce()
+        assertTrue(phone.manager.tapPending())
+        phone.locked = true
+        assertFalse("nobody sees it", phone.manager.tapPending())
+        phone.locked = false
+        phone.dash = null
+        phone.scan()
+        assertNotNull(phone.asked)
+        assertFalse("the dash went", phone.manager.tapPending())
+
+        assertFalse("no window", TestPhone().apply { hadConnected() }.askedForAtOnce().manager.tapPending())
+        val newer = TestPhone(sdk = 33, memory = unapproved()).apply { hadJoinedByItself() }.askedForAtOnce()
+        assertFalse(newer.manager.tapPending())
+    }
+
     // ── What the rider is told ──
 
     @Test
@@ -402,6 +538,70 @@ class DashWifiManagerOnAPhoneTest {
         phone.dash = null
         phone.pass(2 * MINUTE)
         assertTrue(phone.asks.single().out)
+    }
+
+    // ── Android's word that REau gave up, in the place of the next window ──
+
+    /** A window that nobody answers, until REau lets go of its request: the dash has started again at another address. */
+    private fun TestPhone.losesItsWindow(behindTheLock: Boolean = false) = apply {
+        connect()
+        pass(20 * SECOND)
+        val ask = asked!!
+        dash = TestPhone.THERE
+        scan()
+        locked = behindTheLock
+        passUntil { !ask.out }
+    }
+
+    @Test
+    fun `the next window is not asked for before the rider has had the time to tap Android's word away`() {
+        for (sdk in listOf(29, 30, 32)) {
+            val phone = TestPhone(sdk, unapproved()).losesItsWindow()
+            phone.pass(8 * SECOND)
+            assertNull(phone.asked)
+            assertFalse("there is no window", phone.toldToTap)
+            assertTrue("but his tap is still what is missing", phone.manager.tapPending())
+            phone.pass(3 * SECOND)
+            assertEquals(TestPhone.THERE, phone.asked?.address)
+        }
+    }
+
+    @Test
+    fun `Android's word is waited out as well for a dash that was switched off, and is back at another address within seconds`() {
+        for (sdk in listOf(30, 32)) {
+            val phone = TestPhone(sdk, unapproved()).apply { hadJoinedByItself() }
+            phone.passUntil { phone.asked != null }
+            phone.dash = null
+            phone.passUntil { phone.asked == null }
+            phone.dash = TestPhone.THERE
+            phone.scan()
+            phone.pass(8 * SECOND)
+            assertNull(phone.asked)
+            phone.pass(3 * SECOND)
+            assertEquals(TestPhone.THERE, phone.asked?.address)
+        }
+    }
+
+    @Test
+    fun `a window that went behind the lock delays no other`() {
+        val phone = TestPhone(memory = unapproved()).losesItsWindow(behindTheLock = true)
+        assertNull(phone.asked)
+        phone.unlocks()
+        assertNotNull(phone.asked)
+    }
+
+    @Test
+    fun `with REau back in front Android's word is gone, and the next window is asked for`() {
+        val phone = TestPhone(memory = unapproved()).losesItsWindow()
+        phone.reauInFront(true)
+        phone.pass(LOOK)
+        assertNotNull(phone.asked)
+    }
+
+    @Test
+    fun `Android's word is in the way of no address that was approved, on Android 10 too`() {
+        val approvedThere = TestMemory(joinedPoints = listOfNotNull(NetNotes.apFingerprint(TestPhone.THERE)))
+        for (sdk in listOf(29, 30)) assertEquals(TestPhone.THERE, TestPhone(sdk, approvedThere).losesItsWindow().asked?.address)
     }
 
     // ── REau's own scans under the window ──

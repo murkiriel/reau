@@ -4,6 +4,8 @@ import android.net.wifi.WifiManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The phone's Wi-Fi radio going on or off, from [SystemEvents] (which hears Android's broadcast for as long as the app lives) to the
@@ -31,11 +33,23 @@ internal object WifiRadio {
         synchronized(lock) { if (current === mine) current = null }
     }
 
+    // How many times the radio has come on again after going off, by Android's broadcast alone.
+    private val returns = MutableStateFlow(0)
+    private var off = false
+
     /** The radio is now [on] (null: a state that says nothing yet, such as "enabling"). */
     fun heard(on: Boolean?) {
         if (on == null) return
         radio.value = on
         listener?.invoke(on)
+        if (on && off) returns.value++
+        off = !on
+    }
+
+    /** Waits for [ms], or only until the radio, once off, is on again. */
+    suspend fun pause(ms: Long) {
+        val before = returns.value
+        withTimeoutOrNull(ms) { returns.first { it != before } }
     }
 
     /**

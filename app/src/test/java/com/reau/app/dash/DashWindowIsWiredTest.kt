@@ -54,7 +54,7 @@ class DashWindowIsWiredTest {
     fun `every request passes the hold, and a network the phone has joined is not held`() {
         wifi.between("private fun requestNetwork()", "private fun heldForTheWindow").has("!heldForQuietDash() && !heldForTheWindow()")
         wifi.between("private fun heldForTheWindow(): Boolean {", "private fun isHeld(").inOrder(
-            "if (callbackRegistered && !requestAnswered) {", "noteTap()", "windowOver()", "if (windowOpened()) gate.leftUp()",
+            "if (callbackRegistered && !requestAnswered) {", "noteTap()", "windowOver()", "if (windowOpened()) gate.leftUp(seen = screenUsable())",
             "val why = if (findAlreadyConnectedDashNetwork() == null) windowHold() else null",
             "heldFor = null",
             "release()",
@@ -62,7 +62,7 @@ class DashWindowIsWiredTest {
             "if (waitsHere()) waitForTheDash() else endNotAsked(why)",
         )
         wifi.has(
-            "private fun waitsHere(): Boolean = asReconnection() || heldFor == WindowHold.SCANNING || heldFor == WindowHold.LOCKED",
+            "asReconnection() || heldFor == WindowHold.SCANNING || heldFor == WindowHold.WORD || heldFor == WindowHold.LOCKED",
             "private fun stillHeld(): Boolean = findAlreadyConnectedDashNetwork() == null && isHeld(windowHold()) && waitsHere() && !lockedAtFirst()",
         )
     }
@@ -132,7 +132,7 @@ class DashWindowIsWiredTest {
         // Asked anew, or stopped by the radio, it is no more: the projection is then told of its end as of any first connection's.
         wifi.between("fun connect(ssid: String", "requestNetwork()").inOrder("everConnected    = false", "heldAtFirst      = false")
         wifi.between("private fun radioOffNoRequest(", "\n    }").inOrder(
-            "if (!everConnected || riderJustUnlocked()) endUnasked()", "everConnected = false", "heldAtFirst = false",
+            "endUnasked()", "everConnected = false", "windowUp.tell(false)",
         )
     }
 
@@ -151,6 +151,14 @@ class DashWindowIsWiredTest {
         File("${main}service/LiveSides.kt").readText().has(
             "{ wifi.reconnectUnderWay() }, worthWaiting = { wifi.worthWaiting() }, log = ",
         )
+    }
+
+    @Test
+    fun `whether a tap is waited for goes from the manager to the projection, which does not stop by itself meanwhile`() {
+        File("${main}service/LiveSides.kt").readText().has(
+            "tapPending = { wifi.tapPending() },", "override val dashTapPending: Boolean get() = linkUp.tapPending",
+        )
+        File("${main}service/ProjectionService.kt").readText().has("override fun dashTapPending(): Boolean = sides?.dashTapPending ?: false")
     }
 
     @Test

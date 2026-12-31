@@ -10,6 +10,7 @@ internal enum class WindowHold(val words: String) {
     DASH_AWAY("the dash is not in the Wi-Fi scan"),
     CANCELLED("Android's window was closed"),
     UNANSWERED("Android's window was not answered"),
+    WORD("Android's word that REau gave up is in the window's place"),
     LOCKED("the screen is off or locked, and Android's window needs the rider"),
     SCANNING("the Wi-Fi scan just asked for has not come"),
     JOINING("the phone is joining the dash's Wi-Fi by itself"),
@@ -24,7 +25,8 @@ internal enum class WindowHold(val words: String) {
  * A request that ends, or is let go, under its window leaves Android's word that the app gave up, and so does one that ended behind the lock when the
  * phone is unlocked. Until that is tapped away no other request shows its window, and REau is not told that it was: at most that REau itself is back in
  * front ([com.reau.app.service.FrontNow]). So a request is left out for as long as the rider may need ([TAP_WAIT_MS]) and, with one of those words
- * likely on the screen, asked again soon ([SWALLOWED_WAIT_MS]). A window that was tapped and is behind another screen when its request ends hears of nothing: it
+ * likely on the screen, asked again soon ([SWALLOWED_WAIT_MS]). One that REau lets go under the rider's eyes is not followed by another before he has had the
+ * time to tap that word away ([WindowGate.AFTER_WORD_MS]). A window that was tapped and is behind another screen when its request ends hears of nothing: it
  * stays at "connecting", with no button, and Android brings it back like that at the next request that needs one ([FLUSH_WAIT_MS]).
  */
 internal object DashWindow {
@@ -178,8 +180,9 @@ internal object DashWindow {
 
 /**
  * Whether a request that may open Android's window is made now on Android 10 to 12. No: while the scan says the dash is not there, and for up to a
- * minute after the window was closed or left unanswered, while the screen could show it again. The dash leaving the scan ends that wait, so that one
- * that comes back is asked for at once, at another address with no scan in between too ([moved]); so do a join and the rider switching off. It also says whether a window of an earlier request, or Android's word that
+ * minute after the window was closed, left unanswered or taken from before the rider, while the screen could show it again. The dash leaving the scan ends that wait, so that one
+ * that comes back is asked for at once, at another address with no scan in between too ([moved]); so do a join and the rider switching off. The ten seconds for Android's word go on
+ * with the dash away too: it is on the screen all the same. It also says whether a window of an earlier request, or Android's word that
  * REau gave up, is likely still there ([left]). The clock is given.
  */
 internal class WindowGate(val left: LeftWindow = LeftWindow(), private val nowMs: () -> Long) {
@@ -198,17 +201,23 @@ internal class WindowGate(val left: LeftWindow = LeftWindow(), private val nowMs
         return wait
     }
 
-    /** A request was let go, or ended with the phone locked, under a window nobody had answered: that starts no wait. */
+    /**
+     * A request was let go, or ended with the phone locked, under a window nobody had answered. That starts no wait, unless REau let it go with the phone in use
+     * ([seen]): asked for at once, the next window would be lost behind Android's word, which the rider has yet to tap away.
+     */
     @Synchronized
-    fun leftUp() {
+    fun leftUp(seen: Boolean = false) {
         left.word = true
+        if (!seen) return
+        why = WindowHold.WORD
+        until = nowMs() + AFTER_WORD_MS
     }
 
     /** REau is back in front, so no window is over it: nothing is left to wait for, unless the rider closed the window on purpose. */
     @Synchronized
     fun gone() {
         left.word = false
-        if (why == WindowHold.UNANSWERED) until = 0L
+        if (why != WindowHold.CANCELLED) until = 0L
     }
 
     /** The dash is at another address than the one the last window was for: it has started again since. If the rider closed that window, nothing is in the next one's place. */
@@ -217,19 +226,23 @@ internal class WindowGate(val left: LeftWindow = LeftWindow(), private val nowMs
         if (why == WindowHold.CANCELLED) until = 0L
     }
 
-    /** Why no such request is to be made now, or null. [present] is [DashWindow.presence]; [tappable]: the screen is on and unlocked, so the window would be seen. */
+    /**
+     * Why no such request is to be made now, or null. [present] is [DashWindow.presence]; [tappable]: the screen is on and unlocked, so the window would be seen;
+     * [approved]: it needs no tap, and is answered with Android's word on the screen too.
+     */
     @Synchronized
-    fun holds(present: Boolean?, tappable: Boolean): WindowHold? {
+    fun holds(present: Boolean?, tappable: Boolean, approved: Boolean = false): WindowHold? {
         if (present == false) {
-            until = 0L
+            // Android's word does not go with the dash.
+            if (why != WindowHold.WORD) until = 0L
             if (awaySince == null) awaySince = nowMs()
             return WindowHold.DASH_AWAY
         }
         if (present == true) awaySince = null
-        return why.takeIf { tappable && waiting() }
+        return why.takeIf { tappable && waiting() && !(approved && why == WindowHold.WORD) }
     }
 
-    /** The wait after a window closed or unanswered is running. */
+    /** The wait after a window closed, unanswered or taken away is running. */
     @Synchronized
     fun waiting(): Boolean = nowMs() < until
 
@@ -257,6 +270,7 @@ internal class WindowGate(val left: LeftWindow = LeftWindow(), private val nowMs
     companion object {
         const val AFTER_CANCEL_MS = 60_000L
         const val AFTER_SILENCE_MS = 30_000L
+        const val AFTER_WORD_MS = 10_000L
     }
 }
 
@@ -355,12 +369,13 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
         if (facts.present == true) pin.seenAt(facts)
         val nameless = nameless(byName, facts)
         val address = pin.next(byName, facts)
+        val approved = pin.approved(address)
         if (!joining && pin.silent(address, facts)) return WindowHold.SCANNING.takeIf { facts.scanAwaited }
         if (facts.present == true && pin.moved(address)) gate.moved()
         val why = when {
             joining -> WindowHold.JOINING
-            facts.tappable || pin.approved(address) ->
-                waiting(facts, reconnection, nameless, looks = reconnection || !(byName || pin.approved(address)), watched = watched)
+            facts.tappable || approved ->
+                waiting(facts, reconnection, nameless, looks = reconnection || !(byName || approved), watched = watched, approved = approved)
             else -> behindTheLock(facts.present, reconnection, watched)
         }
         clearLooks = if (why == null) clearLooks + 1 else 0
@@ -368,8 +383,9 @@ internal class WindowTurn(private val pin: AccessPointPin, private val gate: Win
     }
 
     /** [looks]: a list that says nothing is worth a scan. Not in a first connection by an address that takes no tap, nor by the name on purpose: they go at once. */
-    private fun waiting(facts: AskFacts, reconnection: Boolean, nameless: Long?, looks: Boolean, watched: Boolean): WindowHold? {
-        val held = gate.holds(facts.present, facts.tappable)
+    @Suppress("LongParameterList") // one decision with its facts
+    private fun waiting(facts: AskFacts, reconnection: Boolean, nameless: Long?, looks: Boolean, watched: Boolean, approved: Boolean): WindowHold? {
+        val held = gate.holds(facts.present, facts.tappable, approved)
         // With no address to name, one scan is waited for and, in a reconnection, a second: a phone that is just joining another Wi-Fi drops the first.
         val scansMs = (if (reconnection) 2 else 1) * DashWindow.SCAN_WAIT_MS
         val blind = facts.present == null && if (nameless == null) looks else nameless < scansMs

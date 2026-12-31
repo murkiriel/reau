@@ -30,6 +30,9 @@ interface DashLinkUp {
     /** The last try found the dash's network in the scan but was refused: it is there, stuck or busy. */
     val dashVisible: Boolean get() = false
 
+    /** Android asks the rider now, on a phone in use, for the network of a dash that is there (Android 10 to 12). */
+    val tapPending: Boolean get() = false
+
     /** [listener] is told each time the bike's Wi-Fi comes up (again), on any thread; it replaces the one before. */
     fun onBikeNetwork(listener: () -> Unit) = Unit
 
@@ -146,6 +149,7 @@ internal class WifiDashLinkUp(
         val waitMs: Long = JOIN_WAIT_MS,
         val worthWaiting: () -> Boolean = { false },
         val log: (String) -> Unit = {},
+        val tapPending: () -> Boolean = { false },
     )
 
     /** What is remembered of the dash (DashPairing on the phone), and where its full name can be looked up. */
@@ -530,6 +534,8 @@ internal class WifiDashLinkUp(
     override val bikeNetwork: Network? get() = network()
 
     override val dashVisible: Boolean get() = wifiState.value.let { it.status == WifiConnStatus.ERROR && it.dashVisible }
+
+    override val tapPending: Boolean get() = joining.tapPending()
 
     override fun stop() {
         watch?.cancel()

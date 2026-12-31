@@ -164,6 +164,25 @@ class DashWindowTest {
     }
 
     @Test
+    fun `a window taken from before the rider leaves Android's word there, and the next one waits ten seconds for him to tap it away`() {
+        gate.leftUp(seen = true)
+        assertTrue(gate.unanswered())
+        clock += 9_999
+        assertEquals(WindowHold.DASH_AWAY, gate.holds(false, tappable = true))
+        gate.moved()
+        assertEquals("neither the dash going nor another address takes it away", WindowHold.WORD, gate.holds(true, tappable = true))
+        assertNull("one that needs no tap", gate.holds(true, tappable = true, approved = true))
+        assertNull("the phone went to the pocket", gate.holds(true, tappable = false))
+        clock += 1
+        assertNull(gate.holds(true, tappable = true))
+        gate.leftUp(seen = true)
+        gate.gone()
+        assertNull("he did, and is back in REau", gate.holds(true, tappable = true))
+        gate.ended(WindowEnd.DISMISSED)
+        assertEquals("one that he closed himself", WindowHold.CANCELLED, gate.holds(true, tappable = true, approved = true))
+    }
+
+    @Test
     fun `with REau back in front the wait after an unanswered window ends, and the one after a closed window does not`() {
         gate.ended(WindowEnd.UNANSWERED)
         gate.gone()

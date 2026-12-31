@@ -333,6 +333,7 @@ internal class LiveSides(
                     // A reconnection the manager has under way is joined, not replaced.
                     joining = WifiDashLinkUp.Joining(
                         { wifi.reconnectUnderWay() }, worthWaiting = { wifi.worthWaiting() }, log = { RideDiagnostics.log("wifi", it) },
+                        tapPending = { wifi.tapPending() },
                     )
                     // A quiet dash is given time to restart itself: the request for its network is let go for the wait and made again at its end.
                     stepAsideFor = wifi::stepAsideForQuietDash
@@ -1238,6 +1239,7 @@ internal class LiveSides(
     }
 
     override val dashVisible: Boolean get() = linkUp.dashVisible
+    override val dashTapPending: Boolean get() = linkUp.tapPending
 
     // The card mode has no Android Auto to hold.
     override fun dashMayAsk(): Boolean = setup.card == null && linkUp.mayAsk
