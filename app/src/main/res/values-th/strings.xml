@@ -1076,6 +1076,7 @@
     <string name="trips_back_newer">การเดินทางเหล่านี้บันทึกด้วย REau เวอร์ชันใหม่กว่า อัปเดต REau เพื่อกู้คืน</string>
     <string name="trips_back_short">การเดินทางในไฟล์นี้สั้นเกินกว่าจะเก็บไว้</string>
     <string name="trips_back_broken">ไฟล์นี้ไม่ครบถ้วนหรือเสียหาย หรือไม่ใช่ไฟล์การเดินทาง จึงไม่ได้กู้คืนการเดินทางใดเลย</string>
+    <string name="trips_share_received">แชร์ได้เฉพาะการเดินทางของคุณเอง รายการเหล่านี้ได้รับมาทั้งหมด</string>
     <string name="trips_share_unreadable">REau เวอร์ชันนี้อ่านการเดินทางเหล่านี้ไม่ได้</string>
     <string name="trips_all_file">การเดินทางทั้งหมด</string>
     <string name="trips_save">บันทึกสำเนา</string>

@@ -1084,6 +1084,7 @@
     <string name="trips_back_newer">ये सफ़र REau के नए वर्शन से सहेजे गए थे। इन्हें वापस लाने के लिए REau को अपडेट करें</string>
     <string name="trips_back_short">इस फ़ाइल के सफ़र इतने छोटे हैं कि रखे नहीं जा सकते</string>
     <string name="trips_back_broken">यह फ़ाइल अधूरी या ख़राब है, या सफ़र की फ़ाइल नहीं है, इसलिए कोई सफ़र वापस नहीं लाया गया</string>
+    <string name="trips_share_received">सिर्फ़ आपके अपने सफ़र साझा होते हैं: ये सभी मिले हुए हैं</string>
     <string name="trips_share_unreadable">REau का यह वर्शन इन सफ़र को नहीं पढ़ सकता</string>
     <string name="trips_all_file">सभी सफ़र</string>
     <string name="trips_save">कॉपी सहेजें</string>

@@ -1092,6 +1092,7 @@
     <string name="trips_back_newer">이 주행들은 더 새로운 버전의 REau에서 저장되었습니다. 복원하려면 REau를 업데이트하세요</string>
     <string name="trips_back_short">이 파일의 주행은 너무 짧아 보관할 수 없습니다</string>
     <string name="trips_back_broken">이 파일은 불완전하거나 손상되었거나 주행 파일이 아니어서 주행을 복원하지 않았습니다</string>
+    <string name="trips_share_received">직접 달린 주행만 공유됩니다. 여기 있는 주행은 모두 받은 것입니다</string>
     <string name="trips_share_unreadable">이 버전의 REau는 이 주행들을 읽을 수 없습니다</string>
     <string name="trips_all_file">전체 주행</string>
     <string name="trips_save">사본 저장</string>

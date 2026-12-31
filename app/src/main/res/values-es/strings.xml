@@ -1124,6 +1124,7 @@
     <string name="trips_back_newer">Estos trayectos se guardaron con una versión más nueva de REau. Actualiza REau para restaurarlos</string>
     <string name="trips_back_short">Los trayectos de este archivo son demasiado cortos para guardarlos</string>
     <string name="trips_back_broken">Este archivo está incompleto o dañado, o no es un archivo de trayectos, así que no se restauró ningún trayecto</string>
+    <string name="trips_share_received">Solo se comparten tus propios trayectos: todos estos son recibidos</string>
     <string name="trips_share_unreadable">Esta versión de REau no puede leer estos trayectos</string>
     <string name="trips_all_file">Todos los trayectos</string>
     <string name="trips_save">Guardar una copia</string>

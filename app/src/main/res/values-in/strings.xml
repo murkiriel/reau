@@ -1092,6 +1092,7 @@
     <string name="trips_back_newer">Perjalanan ini disimpan oleh versi REau yang lebih baru. Perbarui REau untuk memulihkannya</string>
     <string name="trips_back_short">Perjalanan dalam file ini terlalu pendek untuk disimpan</string>
     <string name="trips_back_broken">File ini tidak lengkap atau rusak, atau bukan file perjalanan, jadi tidak ada perjalanan yang dipulihkan</string>
+    <string name="trips_share_received">Hanya perjalanan Anda sendiri yang dibagikan: semua ini diterima dari orang lain</string>
     <string name="trips_share_unreadable">Versi REau ini tidak bisa membaca perjalanan ini</string>
     <string name="trips_all_file">Semua perjalanan</string>
     <string name="trips_save">Simpan salinan</string>

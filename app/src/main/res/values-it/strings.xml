@@ -1106,6 +1106,7 @@
     <string name="trips_back_newer">Questi tragitti sono stati salvati da una versione più recente di REau. Aggiorna REau per ripristinarli</string>
     <string name="trips_back_short">I tragitti in questo file sono troppo brevi per essere conservati</string>
     <string name="trips_back_broken">Questo file è incompleto o danneggiato, o non è un file di tragitti, quindi nessun tragitto è stato ripristinato</string>
+    <string name="trips_share_received">Si condividono solo i tuoi tragitti: questi sono tutti ricevuti</string>
     <string name="trips_share_unreadable">Questa versione di REau non può leggere questi tragitti</string>
     <string name="trips_all_file">Tutti i tragitti</string>
     <string name="trips_save">Salva una copia</string>

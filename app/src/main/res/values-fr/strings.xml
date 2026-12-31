@@ -1106,6 +1106,7 @@
     <string name="trips_back_newer">Ces trajets ont été enregistrés par une version plus récente de REau. Mettez REau à jour pour les restaurer</string>
     <string name="trips_back_short">Les trajets de ce fichier sont trop courts pour être conservés</string>
     <string name="trips_back_broken">Ce fichier est incomplet ou endommagé, ou ce n\'est pas un fichier de trajets, aucun trajet n\'a été restauré</string>
+    <string name="trips_share_received">Seuls vos propres trajets sont partagés : ceux-ci ont tous été reçus</string>
     <string name="trips_share_unreadable">Cette version de REau ne peut pas lire ces trajets</string>
     <string name="trips_all_file">Tous les trajets</string>
     <string name="trips_save">Enregistrer une copie</string>

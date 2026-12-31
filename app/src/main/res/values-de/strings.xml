@@ -1099,6 +1099,7 @@
     <string name="trips_back_newer">Diese Fahrten wurden mit einer neueren Version von REau gespeichert. Aktualisiere REau, um sie wiederherzustellen</string>
     <string name="trips_back_short">Die Fahrten in dieser Datei sind zu kurz, um behalten zu werden</string>
     <string name="trips_back_broken">Diese Datei ist unvollständig oder beschädigt oder enthält keine Fahrten, daher wurde keine Fahrt wiederhergestellt</string>
+    <string name="trips_share_received">Nur deine eigenen Fahrten werden geteilt: Diese sind alle erhalten</string>
     <string name="trips_share_unreadable">Diese Version von REau kann diese Fahrten nicht lesen</string>
     <string name="trips_all_file">Alle Fahrten</string>
     <string name="trips_save">Kopie speichern</string>
