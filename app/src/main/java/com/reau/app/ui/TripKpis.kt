@@ -23,13 +23,18 @@ import com.reau.app.ui.components.KpiTile
  */
 @Composable
 internal fun TripKpis(figures: List<TripFigure>) {
-    BoxWithConstraints(Modifier.fillMaxWidth().testTag("trip_numbers")) {
+    TileRows(figures.sortedBy { it.tag == "trip_lost" }, Modifier.testTag("trip_numbers")) { figure, modifier -> Tile(figure, modifier) }
+}
+
+/** [items] as tiles, [tripColumns] to a row, those of a row as high as the highest and each as wide as the others, also one that is left alone. */
+@Composable
+internal fun <T> TileRows(items: List<T>, modifier: Modifier = Modifier, tile: @Composable (T, Modifier) -> Unit) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
         val columns = tripColumns(maxWidth.value, LocalDensity.current.fontScale)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (row in figures.sortedBy { it.tag == "trip_lost" }.chunked(columns)) {
+            for (row in items.chunked(columns)) {
                 Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
-                    for (figure in row) Tile(figure, Modifier.weight(1f).fillMaxHeight())
-                    // The one left alone in its row is as wide as the others.
+                    for (item in row) tile(item, Modifier.weight(1f).fillMaxHeight())
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }

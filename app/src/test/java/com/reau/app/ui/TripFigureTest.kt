@@ -88,6 +88,7 @@ class TripFigureTest {
     fun `the figures of a value are told from its units, the separators of a number with them`() {
         assertEquals(listOf("41,7", " km"), kpiParts("41,7 km"))
         assertEquals(listOf("2", " h ", "05", " min"), kpiParts("2 h 05 min"))
+        assertEquals("an hour is one figure, its colons with it", listOf("23:16:56"), kpiParts("23:16:56"))
         assertEquals(listOf("1,050", " ft"), kpiParts("1,050 ft"))
         assertEquals(listOf("1.234,5", " km"), kpiParts("1.234,5 km"))
         assertEquals(listOf("1\u00A0234", " m"), kpiParts("1\u00A0234 m"))

@@ -64,9 +64,9 @@ class TripMarksTest {
     }
 
     @Test
-    fun `a trip being recorded has no arrival, on the flat drawing, in three dimensions and in the legend`() {
+    fun `a trip being recorded has no arrival, on the flat drawing, in three dimensions and for a screen reader`() {
         assertTrue("val arrived = !ui.current" in source("TripPage.kt"))
-        assertTrue("Item(end, SAMPLE) { endMark(center, ink, arrived) }" in source("TripInk.kt"))
-        assertTrue("TripLegend(picture.end, picture.arrived, " in source("TripStage.kt"))
+        assertTrue("a screen reader hears where it started and ended", "trip_start)}, " in source("TripPage.kt"))
+        assertTrue("picture.end" in source("TripStage.kt").substringAfter("val ends = ").substringBefore("\n"))
     }
 }

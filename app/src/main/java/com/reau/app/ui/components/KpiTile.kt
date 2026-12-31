@@ -22,13 +22,16 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * One number of a trip, or of many: its icon, the [value] with the figures large and the units small, and what it is. [filled] is the one that stands out. A screen reader
  * says the tile as one thing.
  */
 @Composable
-internal fun KpiTile(@DrawableRes icon: Int, value: String, label: String, tag: String, modifier: Modifier = Modifier, filled: Boolean = false) {
+internal fun KpiTile(
+    @DrawableRes icon: Int, value: String, label: String, tag: String, modifier: Modifier = Modifier, filled: Boolean = false, small: Boolean = false,
+) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(16.dp)
     val back = if (filled) colors.primary else colors.surfaceContainer
@@ -40,7 +43,8 @@ internal fun KpiTile(@DrawableRes icon: Int, value: String, label: String, tag: 
     ) {
         KpiIcon(icon, filled)
         Column {
-            Text(kpiText(value), style = MaterialTheme.typography.titleLarge, color = ink)
+            val large = MaterialTheme.typography.titleLarge
+            Text(kpiText(value), style = if (small) large.copy(fontSize = SMALL, lineHeight = SMALL_LINE) else large, color = ink)
             Text(label, style = MaterialTheme.typography.bodySmall, color = if (filled) colors.onPrimary else colors.onSurfaceVariant)
         }
     }
@@ -63,8 +67,12 @@ internal fun kpiText(value: String): AnnotatedString {
     }
 }
 
-/** The [value] cut where figures begin and end; the separators inside a number stay in it. */
+/** The [value] cut where figures begin and end; the separators inside a number, or an hour, stay in it. */
 internal fun kpiParts(value: String): List<String> = PARTS.findAll(value).map { it.value }.toList()
 
-private val PARTS = Regex("""\d(?:[\d.,\u00A0\u202F']*\d)?|\D+""")
+private val PARTS = Regex("""\d(?:[\d.,:\u00A0\u202F']*\d)?|\D+""")
 private const val SHADE = 0.13f
+
+/** The figures of a tile that has little room: an hour with its seconds is whole in half a narrow row. */
+private val SMALL = 18.sp
+private val SMALL_LINE = 22.sp

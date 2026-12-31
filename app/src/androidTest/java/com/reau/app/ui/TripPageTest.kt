@@ -76,7 +76,7 @@ class TripPageTest {
         show(ui)
         compose.onNodeWithTag("trip_title").assertTextEquals("Hoje")
         compose.onNodeWithTag("trip_hours").assertTextEquals("08:12 – 09:05")
-        compose.onNodeWithTag("trip_drawing").assertIsDisplayed().assertContentDescriptionEquals("Desenho do caminho: 41,7 km, 08:12 – 09:05")
+        compose.onNodeWithTag("trip_drawing").assertIsDisplayed().assertContentDescriptionEquals("Desenho do caminho: 41,7 km, 08:12 – 09:05. Início, Fim")
         compose.onNodeWithTag("trip_distance").performScrollTo().assertTextEquals("41,7 km", "Distância")
         compose.onNodeWithTag("trip_total_time").assertTextEquals("53 min", "Tempo total")
         compose.onNodeWithTag("trip_average").performScrollTo().assertTextEquals("48 km/h", "Média geral\nSem contar o tempo sem GPS")

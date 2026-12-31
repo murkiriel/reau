@@ -158,14 +158,15 @@ private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, se
         val player = seeing.player
         if (shape != null) add {
             val distance = ui.numbers.distance(ui.trip.totals.meters.toLong())
-            val said = stringResource(R.string.trip_drawing, distance, hours)
             val log = ui.log.takeIf { ui.logShown }
             val points = remember(log) { log?.signs.orEmpty().mapNotNull { it.point } }
             val signs = remember(shape, points) { points.map(shape::placeOf) }
             // Being recorded, its end is only where the bike is: no arrival is marked.
             val arrived = !ui.current
             val end = stringResource(if (arrived) R.string.trip_end else R.string.trip_now)
-            val flat: @Composable () -> Unit = { TripDrawing(shape, end, arrived, said, ui.numbers, highest, signs) { ride?.let { player.scene(it.replay) } } }
+            // Where it started and where it ended have no words on the drawing: a screen reader has them here.
+            val said = "${stringResource(R.string.trip_drawing, distance, hours)}. ${stringResource(R.string.trip_start)}, $end"
+            val flat: @Composable () -> Unit = { TripDrawing(shape, arrived, said, ui.numbers, highest, signs) { ride?.let { player.scene(it.replay) } } }
             if (ride == null) flat() else TripStage(ride, TripSketch(end, arrived, distance, hours, highest, points), seeing.viewer, player, flat)
         }
         if (ride != null) add { TripReplayControls(ui.trip, ride, ui.numbers, player) }

@@ -145,15 +145,16 @@ class TripsScreenIsWiredTest {
         assertEquals("asked for while drawing, and nowhere else", 1, Regex("""\bnow\(\)""").findAll(source("ui/TripDrawing.kt")).count())
         assertTrue("val scene = now()" in drawing)
         val chart = source("ui/TripPaceChart.kt")
+        val drawn = source("ui/TripChartDrawing.kt")
         assertEquals("the same in the chart", 1, Regex("""player\.scene\(""").findAll(chart.substringAfter("onDrawBehind {")).count())
-        assertFalse("where no frame goes through the whole trip", "legs" in chart)
-        assertTrue("for ((from, to) in ride.lost) lost(area.x(from), area.x(to), area.bottom, ink)\n" in chart)
-        assertTrue("a finger on it stays with the trip when that is read again", "val latest by rememberUpdatedState(ride)\n" in chart && ".movedOver({ latest }, side, player)\n" in chart)
-        assertEquals(List(2) { "pointerInput(player, side)" }, Regex("""pointerInput\([^)]*\)""").findAll(chart).map { it.value }.toList())
+        assertFalse("where no frame goes through the whole trip", "legs" in chart || "legs" in drawn)
+        assertTrue("for ((from, to) in ride.lost) lost(area.x(from), area.x(to), area.bottom, ink)\n" in drawn)
+        assertTrue("a finger on it stays with the trip when that is read again", "val latest by rememberUpdatedState(ride)\n" in chart && ".movedOver({ latest }, left, right, player)\n" in chart)
+        assertEquals(List(2) { "pointerInput(player, left, right)" }, Regex("""pointerInput\([^)]*\)""").findAll(chart).map { it.value }.toList())
         assertTrue("and lets it go however the gesture ends", "        player.heldIn {\n            detectHorizontalDragGestures(" in chart)
         val controls = source("ui/TripReplayControls.kt")
-        assertTrue("the altitude of the moment, from the same ones as the chart", "ride.heights?.let { numbers.heightAt(it, tMs) to stringResource(R.string.trip_altitude) }," in controls)
-        assertTrue("moment.height?.let { (value, name) -> MomentNumber(value, name, \"trip_replay_altitude\") }" in controls)
+        assertTrue("the altitude of the moment, from the same ones as the chart", "ride.heights?.let { numbers.heightAt(it, tMs) }," in controls)
+        assertTrue("moment.height?.let { MomentTile(R.drawable.ic_kpi_climb, it, stringResource(R.string.trip_altitude), \"trip_replay_altitude\") }," in controls)
         assertTrue("and it is said to who does not see it", "listOfNotNull(moment.hour, moment.speed, moment.how, moment.distance, height)" in controls)
         assertEquals("the bar follows by whole steps", listOf("val share by remember(ride, player) { derivedStateOf { (ride.shareOf(player.atMs) * BAR_STEPS).roundToInt() / BAR_STEPS } }"), lines("ui/TripReplayControls.kt", "player.atMs"))
         assertTrue("and what is written less often", "momentOf(trip, ride, numbers, player.saidMs)" in controls)
@@ -164,6 +165,25 @@ class TripsScreenIsWiredTest {
         assertTrue("LaunchedEffect(player, player.playing, smooth) { if (player.playing) player.run(smooth) { latest } }" in playing)
         assertTrue("val smooth = rememberAnimationsOn()" in playing && "val latest by rememberUpdatedState(replay)" in playing)
         assertTrue("LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }" in playing && "DisposableEffect(player) { onDispose(player::pause) }" in playing)
+    }
+
+    @Test
+    fun `the card of the replay has tiles of the moment, one chart gold up to it, and reads what changes only where it is shown`() {
+        val controls = source("ui/TripReplayControls.kt")
+        val card = controls.substringAfter("internal fun TripReplayControls(").substringBefore("private fun MomentTiles(")
+        assertFalse("the card itself is not made again four times a second", "saidMs" in card || "atMs" in card)
+        assertTrue(card.indexOf("MomentTiles(") < card.indexOf("Charts(") && card.indexOf("Charts(") < card.indexOf("MomentBar(") && card.indexOf("MomentBar(") < card.indexOf("GoldSelector("))
+        assertTrue("TileRows(tiles) { tile, modifier -> KpiTile(tile.icon, tile.value, tile.name, tile.tag, modifier, small = true) }" in controls)
+        assertTrue("repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }" in source("ui/TripKpis.kt"))
+        val chart = source("ui/TripChartDrawing.kt")
+        assertTrue("clipRect(right = upTo) { for (run in speeds) gone(run, ink) }\n" in chart)
+        assertTrue("clipRect(left = upTo) { for (run in speeds) line(run.line, ink.gap) }\n" in chart)
+        assertTrue("for (run in rises) risen(run, ink)\n" in chart)
+        assertTrue("a scale with nothing to say is not there", "if (rise == null && pace == null) return\n" in controls)
+        assertTrue("listOfNotNull(pacing, heights).joinToString(\". \")" in controls)
+        assertTrue("selectable(selected = option.chosen, enabled = option.enabled, role = Role.RadioButton, onClick = option.onClick)" in source("ui/GoldOption.kt"))
+        assertTrue("under the flat drawing, not over the path", "MapFoot(turn = 0f) { TripScale(" in source("ui/TripDrawing.kt"))
+        assertTrue("MapFoot(turn = -viewer.view.yaw, " in source("ui/TripStage.kt"))
     }
 
     @Test
