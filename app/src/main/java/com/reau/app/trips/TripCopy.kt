@@ -243,7 +243,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
 
         fun origin(id: Long, mark: String) {
             val had = origins[id].orEmpty()
-            if (id in here || id in added || mark in had) return
+            if (id in added || mark in had) return
             waiting += EACH
             if (waiting > mostWaiting) throw TripsTooMuch()
             origins[id] = had + mark

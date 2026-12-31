@@ -122,6 +122,28 @@ class TripReceivedTest {
     }
 
     @Test
+    fun `not even one that was made of others is separated once it is marked as received`() {
+        val first = mine()
+        files.clock.pass(2 * TripRules.PAUSE_MS)
+        val second = mine()
+        assertTrue(TripEditor(store, null).edit(TripEdit.Join(store.ids().last(), second)))
+        val joined = store.ids().single()
+        assertTrue(store.origins.mark(joined, TripOrigins.RECEIVED))
+        assertFalse(TripEditor(store, null).edit(TripEdit.Separate(joined, fromStart = true)))
+        assertEquals(listOf(joined), store.ids())
+    }
+
+    @Test
+    fun `a mark left to be done in the journal is done when it is read back`() {
+        files.dir.mkdirs()
+        // REau ended between writing the change down and doing it.
+        val dies = TripJournal(files.dir, put = { _, _ -> error("ended") }) {}
+        assertTrue(runCatching { dies.apply(mapOf("7.untimed" to ByteArray(0), "7.received" to ByteArray(0))) }.isFailure)
+        assertTrue(TripJournal(files.dir) {}.finish())
+        assertEquals(listOf("7.received", "7.untimed"), all())
+    }
+
+    @Test
     fun `erasing takes the marks, and so does erasing all`() {
         take()
         take(timed = false)
@@ -211,6 +233,32 @@ class TripReceivedTest {
         val copy = ByteArrayOutputStream().also { TripCopy(other.store).write(it) }.toByteArray()
         assertEquals(1, bring(copy, store).added)
         assertEquals(setOf(own, FakeClock.NOON + 1), store.ids().toSet())
+    }
+
+    @Test
+    fun `a GPX of the rider's own ride is not left out for one received at the same hours`() {
+        take()
+        val back = bring(gpx(0, timed = true, name = "x"), store)
+        assertEquals(1, back.added)
+    }
+
+    @Test
+    fun `a received one of a copy does not take the place of a part of the rider's ride`() {
+        assertEquals(1, bring(gpx(0, timed = true, name = "x"), store).added)
+        val part = store.ids().single()
+        val bytes = store.fileOf(part).readBytes()
+        val other = TripStore(File(folder.root, "another")) { -180 }
+        other.takeIn(offers(fromS = 1_000))
+        val zip = ByteArrayOutputStream().also { out ->
+            java.util.zip.ZipOutputStream(out).use { zip ->
+                zip.putNextEntry(java.util.zip.ZipEntry("reau/$part.received"))
+                zip.putNextEntry(java.util.zip.ZipEntry("reau/$part.trip"))
+                zip.write(other.fileOf(other.ids().single()).readBytes())
+            }
+        }.toByteArray()
+        bring(zip, store)
+        assertTrue(bytes.contentEquals(store.fileOf(part).readBytes()))
+        assertFalse(store.entries().single().received)
     }
 
     @Test
