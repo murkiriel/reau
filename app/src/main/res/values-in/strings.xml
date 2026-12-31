@@ -1706,6 +1706,8 @@
     <string name="donate_qr_description">Kode QR berisi alamat Bitcoin untuk mendukung REau</string>
     <string name="donate_share">Beri tahu teman</string>
     <string name="donate_share_sub">Juga membantu, tanpa biaya</string>
+    <string name="donate_share_message">Saya berkendara dengan REau: Android Auto di Tripper Dash Royal Enfield, gratis dan tanpa iklan. Layak dicoba.\n\nUnduh: %1$s\nInstagram: %2$s</string>
+    <string name="donate_share_picture">Berkendara dengan Android Auto di dasbor</string>
     <string name="brand_instagram">Instagram REau (@reau.app)</string>
     <string name="brand_instagram_none">Tidak ada aplikasi untuk membuka Instagram.</string>
     <string name="trial_aa_high_res_title">Android Auto resolusi tinggi (eksperimental)</string>

@@ -1687,6 +1687,8 @@
     <string name="donate_qr_description">คิวอาร์โค้ดของที่อยู่ Bitcoin สำหรับสนับสนุน REau</string>
     <string name="donate_share">บอกต่อเพื่อน</string>
     <string name="donate_share_sub">ช่วยได้เช่นกัน และไม่เสียค่าใช้จ่าย</string>
+    <string name="donate_share_message">ขี่ไปกับ REau: Android Auto บน Tripper Dash ของ Royal Enfield ใช้ฟรี ไม่มีโฆษณา ลองใช้ดูสิ\n\nดาวน์โหลด: %1$s\nInstagram: %2$s</string>
+    <string name="donate_share_picture">ขี่ไปกับ Android Auto บนหน้าปัด</string>
     <string name="brand_instagram">Instagram ของ REau (@reau.app)</string>
     <string name="brand_instagram_none">ไม่พบแอปสำหรับเปิด Instagram</string>
     <string name="trial_aa_high_res_title">Android Auto ความละเอียดสูง (ทดลอง)</string>

@@ -1704,6 +1704,8 @@
     <string name="donate_qr_description">REau को सहयोग देने के लिए Bitcoin पते का QR कोड</string>
     <string name="donate_share">किसी दोस्त को बताएँ</string>
     <string name="donate_share_sub">इससे भी मदद मिलती है, और कोई खर्च नहीं</string>
+    <string name="donate_share_message">मेरी बाइक पर REau है: Royal Enfield के Tripper Dash पर Android Auto, मुफ़्त और बिना विज्ञापन। एक बार आज़माकर देखें।\n\nडाउनलोड: %1$s\nInstagram: %2$s</string>
+    <string name="donate_share_picture">मेरी बाइक के डैश पर Android Auto</string>
     <string name="brand_instagram">REau का Instagram (@reau.app)</string>
     <string name="brand_instagram_none">Instagram खोलने के लिए कोई ऐप नहीं मिला।</string>
     <string name="trial_aa_high_res_title">Android Auto उच्च रिज़ॉल्यूशन में (प्रायोगिक)</string>
