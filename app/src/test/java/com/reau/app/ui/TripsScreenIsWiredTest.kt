@@ -354,6 +354,7 @@ class TripsScreenIsWiredTest {
         assertTrue("onEraseAll = { erase(null) }," in screen)
         val page = source("ui/TripsCopyPage.kt")
         assertTrue("with trips or a place kept, and not while a copy is at work", "get() = (trips > 0 || hasSpot) && busy == null" in page && "ui.canErase, TripErasing.ALL.tag, { asking = true }" in page)
+        assertTrue("with only the place kept the row does not say that there is nothing to erase", "val some = ui.trips > 0 || ui.hasSpot\n" in page)
         assertTrue("and only at the question's button", "EraseDialog(TripErasing.ALL, onCancel = { asking = false }) {\n            asking = false\n            onErase()\n" in page)
         assertTrue("val hasSpot by produceState(false, status.changes) { value = withContext(Dispatchers.IO) { store.parked.read() != null } }" in screen)
         assertTrue("TripEraseRow(TripErasing.ONE, onErase = actions.onErase)" in source("ui/TripPage.kt"))

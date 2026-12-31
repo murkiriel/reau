@@ -167,7 +167,11 @@ class TripExportTest {
         val out = ByteArrayOutputStream()
         val written = TripExport(store, meters = 0).write(trip, out)
         assertEquals("REau_2026-03-21.gpx", written.fileName)
-        assertEquals(1, Regex("<trk>").findAll(out.toString("UTF-8")).count())
+        val gpx = out.toString("UTF-8")
+        assertEquals(1, Regex("<trk>").findAll(gpx).count())
+        // All of it is in the stream when write returns: the end of the file is what a buffer left unflushed would keep.
+        assertTrue(gpx.takeLast(200), gpx.endsWith("</trk>\n</gpx>\n"))
+        assertEquals("every point, the last one too", ride(0, 6_000).size, times(gpx).size)
     }
 
     @Test
