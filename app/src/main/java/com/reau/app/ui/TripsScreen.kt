@@ -59,6 +59,7 @@ internal fun TripsScreen(
     val numbers = rememberTripNumbers(settings.podDistanceUnit, pod)
     var open by rememberSaveable { mutableStateOf<Long?>(null) }
     var copying by rememberSaveable { mutableStateOf(false) }
+    var next by rememberSaveable { mutableStateOf<Long?>(null) }
     var wish by rememberSaveable(stateSaver = Wishes) { mutableStateOf(TripWish()) }
     val weekStart = remember { TripLook.weekStart(NavUnits.phoneRegion(context)) }
     val picked = remember(kept, wish) { TripPicked.of(kept?.first.orEmpty(), wish, weekStart) }
@@ -67,14 +68,16 @@ internal fun TripsScreen(
     val erase = eraser(snackbar)
     val toShare = remember(kept, status) { tripsToShare(kept?.first.orEmpty(), status) }
     val copier = rememberTripsCopier(store, today, toShare, numbers.nearby[HIDING - 1].first, snackbar)
-    // An erased trip is in the list no more, and its page goes with it.
-    val opened = open?.let { id -> kept?.first?.find { it.id == id } }
+    val opened = shownAndKept(kept?.first.orEmpty(), open, next) {
+        open = it
+        next = null
+    }
     val saver = remember(focused) { TripLook.saverStopsGps(saverMode(context)) }
     val ui = TripsUi(settings.recordsTrips, status, kept?.first, today, numbers, pod, saver, wish, picked)
     if (opened != null) {
         TripScreen(
             opened, kept?.first.orEmpty(), status, today, numbers, store,
-            onErase = { erase(opened.id) }, onShareLogs, onOpen = { open = it }, onBack = { open = null },
+            onErase = { erase(opened.id) }, onShareLogs, onOpen = { next = it }, onBack = { open = null.also { next = null } },
         )
     } else if (copying) {
         BackHandler { copying = false }
@@ -102,6 +105,22 @@ internal fun TripsScreen(
         )
     }
 }
+
+/** The trip whose page is up ([tripShown]): an erased one is in the list no more, and its page goes with it. [next] is the one that a separation made, which the list may not have yet: once it has it, it is the one that stays open ([onCame]). */
+@Composable
+private fun shownAndKept(trips: List<TripEntry>, open: Long?, next: Long?, onCame: (Long) -> Unit): TripEntry? {
+    val opened = tripShown(trips, open, next)
+    LaunchedEffect(opened?.id, next) {
+        if (opened != null && opened.id == next) onCame(opened.id)
+    }
+    return opened
+}
+
+/**
+ * The trip whose page is on show among [trips]: the one that is [next], or until the list has it the one that is [open], so that the page stays, with what it says; none when none is open.
+ */
+internal fun tripShown(trips: List<TripEntry>, open: Long?, next: Long?): TripEntry? =
+    open?.let { id -> trips.find { it.id == next } ?: trips.find { it.id == id } }
 
 /** What the rider was looking for is still there when Android gives the page back. */
 private val Wishes = listSaver<TripWish, Any?>(save = { listOf(it.span.name, it.day, it.words) }) { (span, day, words) ->

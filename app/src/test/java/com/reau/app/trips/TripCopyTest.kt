@@ -66,12 +66,38 @@ class TripCopyTest {
     }
 
     @Test
+    fun `a joined trip goes with what it was made of, and is separated there as it would be here`() {
+        val original = trips
+        val (_, middle, first) = store.ids()
+        assertTrue(TripEditor(store, null).edit(TripEdit.Join(first, middle)))
+        assertEquals(Triple(2, 0, false), bring(copy()))
+        assertEquals(trips, brought)
+        assertTrue(TripEditor(new, null).edit(TripEdit.Separate(first, fromStart = true)))
+        assertEquals("to the last byte, names and notes too", original, brought)
+    }
+
+    @Test
+    fun `what a copy says a trip was made of is kept only for a trip that it brings, and only when it is that`() {
+        val (_, middle, first) = store.ids()
+        assertTrue(TripEditor(store, null).edit(TripEdit.Join(first, middle)))
+        val seam = store.seams.fileOf(first).readBytes()
+        val joined = bytesOf(first)
+        assertEquals("no seam, and it says so", Triple(1, 0, true), bring(zip("$first.seam" to ByteArray(40) { 7 }, "$first.trip" to joined)))
+        assertFalse(new.seams.fileOf(first).exists())
+        assertEquals("one that was here keeps its own", Triple(0, 1, false), bring(zip("$first.seam" to seam, "$first.trip" to joined)))
+        assertFalse(new.seams.fileOf(first).exists())
+        assertTrue(new.erase(first))
+        assertEquals("and one of another trip is nobody's", Triple(1, 0, false), bring(zip("${first + 1}.seam" to seam, "$first.trip" to joined)))
+        assertEquals(listOf("$first.trip"), File(folder.root, "another phone/trips").list()!!.toList())
+    }
+
+    @Test
     fun `brought twice, it changes nothing, and what is here stays as it is`() {
         val copy = copy()
         bring(copy)
         val (last, middle, first) = new.ids()
         new.notes.write(first, TripNote("Outro nome"))
-        TripEditor(new, null).edit(TripEdit.Cut(middle, 40_000))
+        new.notes.write(middle, TripNote("Mudado aqui"))
         new.erase(last)
         val was = brought
         assertEquals("the one that was erased comes back, and no other is touched", Triple(1, 2, false), bring(copy))
@@ -229,7 +255,7 @@ class TripCopyTest {
     }
 
     @Test
-    fun `once a trip is cut or two are joined while the copy is made, no copy is made`() {
+    fun `once two trips are joined or one separated while the copy is made, no copy is made`() {
         val (last, middle, first) = store.ids()
         fun during(at: Int, what: TripEdit) {
             var entry = 0
@@ -240,9 +266,9 @@ class TripCopyTest {
         }
         // The second is in the copy already, and would be in it again with the first.
         during(2, TripEdit.Join(first, middle))
-        during(0, TripEdit.Cut(last, 40_000))
-        during(1, TripEdit.Cut(last, 20_000))
-        during(2, TripEdit.Cut(first, 40_000))
+        during(0, TripEdit.Separate(first, fromStart = true))
+        during(1, TripEdit.Join(middle, last))
+        during(1, TripEdit.Separate(middle, fromStart = true))
         assertEquals("the next one has them all", Triple(store.ids().size, 0, false), bring(copy()))
         assertEquals(trips, brought)
     }
@@ -571,28 +597,25 @@ class TripCopyTest {
     }
 
     @Test
-    fun `a trip that came as a file and was cut is no longer a part, and a join that fails leaves it one`() {
+    fun `a trip that came as a file and was joined and separated is no longer a part, and a join that fails leaves it one`() {
         val from = longRide()
         val id = from.ids().single()
         val copy = whole(from)
         bring(shared(from, 0))
         val later = new.entries().single().endMs + 60_000
-        put(new, later, from.fileOf(id).readBytes())
-        assertFalse(TripEditor(new, null, erase = { false }).edit(TripEdit.Join(id, later)))
-        assertTrue("as they were", new.partials.of(id) != null)
-        assertTrue(new.erase(later))
-        // The disk takes no file for the second of the two that a cut makes.
-        val second = id + new.read(id)!!.points.first { it.tMs > 100_000 }.tMs
-        val inTheWay = File(new.fileOf(second).path + ".new").apply { mkdirs() }
+        put(new, later, from.fileOf(id).readBytes(), north = 1_000_000)
+        // The disk takes no file for the one that the two would become.
+        val inTheWay = File(new.fileOf(id).path + ".new").apply { mkdirs() }
         File(inTheWay, "inside").writeText("x")
-        assertFalse(TripEditor(new, null).edit(TripEdit.Cut(id, 100_000)))
+        assertFalse(TripEditor(new, null).edit(TripEdit.Join(id, later)))
         assertTrue("as it was", new.partials.of(id) != null)
         assertTrue(inTheWay.deleteRecursively())
-        assertTrue(TripEditor(new, null).edit(TripEdit.Cut(id, 100_000)))
-        assertEquals(listOf(null, null), new.ids().map { new.partials.of(it) })
-        val cut = brought
+        assertTrue(TripEditor(new, null).edit(TripEdit.Join(id, later)))
+        assertTrue(TripEditor(new, null).edit(TripEdit.Separate(id, fromStart = true)))
+        assertEquals("it does not come back with its mark", listOf(null, null), new.ids().map { new.partials.of(it) })
+        val apart = brought
         assertEquals(Triple(0, 1, false), bring(copy))
-        assertEquals(cut, brought)
+        assertEquals(apart, brought)
     }
 
     @Test

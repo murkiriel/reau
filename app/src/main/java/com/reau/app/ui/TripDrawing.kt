@@ -1,12 +1,10 @@
 package com.reau.app.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -31,13 +29,13 @@ import com.reau.app.trips.TripShape
 import com.reau.app.trips.TripStretch
 
 /**
- * The path of a trip, with no map under it: north up, the way ridden as a line, a green dot where it started, a red one where it ended ([tripMarks]; [end] is its name: "Fim", or "agora" with a square, when it has not [arrived]), a dashed line where the GPS did not see
- * the way and a triangle at each of the [signs] of the log. Under it, the scale and what each mark is. It is as high as the path asks for, up to [highest]. A screen reader hears [said] and nothing else.
+ * The path of a trip, with no map under it: north up, the way ridden as a line, a green dot where it started, a red one where it ended ([tripMarks]; a square, when it has not [arrived]), a dashed line where the GPS did not see
+ * the way and a triangle at each of the [signs] of the log. Under it, the scale, where the north is and what the other marks are. It is as high as the path asks for, up to [highest]. A screen reader hears [said] and nothing else.
  * In a replay, [now] is the bike's moment: the way behind it is drawn over the rest, which goes faint. It is asked for at each drawing.
  */
 @Composable
 internal fun TripDrawing(
-    shape: TripShape, end: String, arrived: Boolean, said: String, numbers: TripNumbers, highest: Dp, signs: List<TripPlace>, now: () -> TripScene? = { null },
+    shape: TripShape, arrived: Boolean, said: String, numbers: TripNumbers, highest: Dp, signs: List<TripPlace>, now: () -> TripScene? = { null },
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth().testTag("trip_drawing").clearAndSetSemantics { contentDescription = said }) {
         val high = (maxWidth * TripFrame.proportion(shape)).coerceIn(LOWEST, maxOf(LOWEST, highest))
@@ -48,10 +46,8 @@ internal fun TripDrawing(
         val bar = remember(frame, numbers) { numbers.bar(widePx / SCALE_PART / frame.pxPerMetre) }
         Column {
             Picture(shape, frame, arrived, signs, now, Modifier.fillMaxWidth().height(high))
-            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
-                TripScale(bar.text, with(density) { (bar.meters * frame.pxPerMetre).toFloat().toDp() })
-                TripLegend(end, arrived, gaps = shape.hasGaps, signs = signs.isNotEmpty())
-            }
+            MapFoot(turn = 0f) { TripScale(bar.text, with(density) { (bar.meters * frame.pxPerMetre).toFloat().toDp() }) }
+            TripLegend(gaps = shape.hasGaps, signs = signs.isNotEmpty())
         }
     }
 }

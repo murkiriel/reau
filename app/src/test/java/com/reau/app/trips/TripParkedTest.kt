@@ -322,15 +322,14 @@ class TripParkedTest {
     }
 
     @Test
-    fun `cutting and joining do not move it, and it goes with the part that has its time`() {
+    fun `joining and separating do not move it, and it goes with the trip that has its time`() {
+        trip(300)
         val bike = trip(300)
-        val whole = store.ids().single()
-        assertTrue(TripEditor(store, held = null).edit(TripEdit.Cut(whole, 150_000)))
         val (second, first) = store.ids()
-        assertEquals(bike, kept()!!.place)
         assertTrue(TripEditor(store, held = null).edit(TripEdit.Join(first, second)))
         assertEquals(bike, kept()!!.place)
-        assertTrue(TripEditor(store, held = null).edit(TripEdit.Cut(whole, 150_000)))
+        assertTrue(TripEditor(store, held = null).edit(TripEdit.Separate(first, fromStart = true)))
+        assertEquals(bike, kept()!!.place)
         assertTrue(store.eraseAsked(first))
         assertEquals(bike, kept()!!.place)
         assertTrue(store.eraseAsked(second))

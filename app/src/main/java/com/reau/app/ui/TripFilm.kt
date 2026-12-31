@@ -71,7 +71,7 @@ internal class TripFilmFrames private constructor(
             at.done && tag !in TIMES -> whole
             // Where the bike is between two points, as the drawing has it.
             tag == TripKpi.DISTANCE.tag -> story.numbers.distance(at.meters.toLong())
-            tag == TripKpi.TOTAL_TIME.tag -> clock.time(at.elapsedMs.toLong())
+            // Added up as on the page ([tripFigures]): the total is the time moving, the time standing and the one with no GPS, at every moment.
             tag in TIMES -> clock.time((now[tag]?.ms ?: 0).toLong())
             else -> now[tag]?.text
         }

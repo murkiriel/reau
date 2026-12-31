@@ -13,6 +13,9 @@ internal data class TripNote(val name: String = "", val text: String = "") {
     /** Whether it can be kept ([TripNotes]) and brought back from a copy ([TripCopy]): it is no longer than those of some twenty trips together. */
     val fits: Boolean get() = name.length <= NAME_KEPT && text.length <= TEXT_KEPT
 
+    /** This one, with what [under] has where it has nothing: the name and the note each on its own. */
+    fun over(under: TripNote): TripNote = TripNote(name.ifEmpty { under.name }, text.ifEmpty { under.text })
+
     /** As it is kept: the name is the first line, and the note all that comes after it. */
     fun content(): String = "$name\n$text"
 

@@ -120,6 +120,7 @@ class TripFilmTest {
     /** The frames with the numbers [tags] of the trip, as the screen writes them. */
     private fun told(
         points: List<TripPoint> = trip, meters: Int = 0, tags: List<String> = TAGS, solid: Boolean = false, sent: TripSent = sentOf(points, meters)!!,
+        time: (Long) -> String = ::seconds,
     ): TripFilmFrames {
         val numbers = TripNumbers(false, brazil)
         val shown = tripFigures(sent.seen.totals, numbers).associateBy { it.tag }
@@ -127,15 +128,15 @@ class TripFilmTest {
             val figure = shown[tag]
             val value = when {
                 TripKpi.of(tag)!!.moment -> ""
-                figure != null -> figure.text ?: seconds((figure.ms ?: 0).toLong())
-                tag == "trip_standing" -> seconds(0)
+                figure != null -> figure.text ?: time((figure.ms ?: 0).toLong())
+                tag == "trip_standing" -> time(0)
                 else -> "–"
             }
             value to tag
         }
         val words = TripCardWords("Saturday", "today", figures, marks, null, tags)
         val story = TripFilmStory(sent, TripShape.ofParts(sent.seen.parts)!!, words, numbers, brazil)
-        return made(story, TripFilmWish(solid, TripView()))
+        return made(story, TripFilmWish(solid, TripView()), time)
     }
 
     /** Each number of a frame by its name, both in its tile. */
@@ -375,6 +376,21 @@ class TripFilmTest {
         val frames = told(climbed, 100, listOf("trip_altitude_now"))
         val said = (0 until TripReel.FRAMES).map { read(paint(frames, it)).getValue("trip_altitude_now") }.toSet()
         assertEquals(setOf("100 m", "500 m"), said - "–")
+    }
+
+    @Test
+    fun `at every frame the total is the time moving, the time standing and the one with no GPS, added up as on the page`() {
+        val tags = listOf("trip_total_time", "trip_moving", "trip_standing")
+        for ((what, made) in trips()) {
+            val sent = sentOf(made.first, made.second)!!
+            val frames = told(made.first, made.second, tags, sent = sent) { "${TripNumbers.minutesOf(it)} min" }
+            for (frame in some) {
+                val said = read(paint(frames, frame)).mapValues { value(it.value).toLong() }
+                val rest = said.getValue("trip_total_time") - said.getValue("trip_moving") - said.getValue("trip_standing")
+                // The picture and the video have no number for the time with no GPS: it is what is left.
+                if (sent.seen.totals.lostMs == 0) assertEquals("$what at $frame", 0L, rest) else assertTrue("$what at $frame", rest >= 0)
+            }
+        }
     }
 
     @Test

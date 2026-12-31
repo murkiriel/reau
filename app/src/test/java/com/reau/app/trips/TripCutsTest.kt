@@ -62,6 +62,19 @@ class TripCutsTest {
 
     private fun points(id: Long) = store.read(id)!!.points
 
+    /** Two trips that were one, split at [atMs], each holding what was hidden of the whole and where it started and ended: as two that are separated after a join hold it. The second one comes first. */
+    private fun halves(id: Long, atMs: Int): Pair<Long, Long> {
+        val all = points(id)
+        val hidden = store.cuts.of(id) + TripHiding.endsOf(all).map(TripCut::at)
+        val at = all.indexOfFirst { it.tMs > atMs }
+        val sinceMs = all[at].tMs
+        assertTrue(store.erase(id))
+        file(all.subList(0, at), id)
+        file(all.subList(at, all.size).map { it.copy(tMs = it.tMs - sinceMs) }, id + sinceMs)
+        assertTrue(store.cuts.add(id, hidden) && store.cuts.add(id + sinceMs, hidden))
+        return id + sinceMs to id
+    }
+
     /** What the share page does, and what a tap on a picture or a video adds: the points that left. */
     private fun send(id: Long, meters: Int): List<TripPoint> {
         val plan = store.cuts.plan(mapOf(id to TripHiding.endsOf(points(id))), meters)
@@ -242,14 +255,13 @@ class TripCutsTest {
     }
 
     @Test
-    fun `both parts of a cut trip hide where the whole one started and ended, shared before the cut or not`() {
+    fun `both halves of a trip hide where the whole one started and ended, shared before or not`() {
         for (sentBefore in listOf(true, false)) {
             // From home to the north, back past home, and away to the south.
             val whole = ride(0 to 0, 0 to 4_000, 2_000 to 4_000, 2_000 to 200, -100 to 200, -100 to -6_000)
             val id = file(whole)
             if (sentBefore) send(id, 500)
-            assertTrue(TripEditor(store, null).edit(TripEdit.Cut(id, 300_000)))
-            val (second, first) = store.ids().filter { it >= id }.take(2)
+            val (second, first) = halves(id, 300_000)
             val seen = send(second, 500)
             assertTrue("$sentBefore", seen.isNotEmpty() && near(seen, whole.first()) >= 500)
             assertTrue(near(send(first, 500), whole.first()) >= 500)
@@ -261,8 +273,7 @@ class TripCutsTest {
     @Test
     fun `the two parts hide the place that both have in one square, or in the larger one that it is in`() {
         val id = file(line)
-        assertTrue(TripEditor(store, null).edit(TripEdit.Cut(id, 400_000)))
-        val (second, first) = store.ids()
+        val (second, first) = halves(id, 400_000)
         send(first, 200)
         send(second, 1_000)
         val home = TripHiding.smallestSquare(TripCut.at(line.first()))
@@ -276,8 +287,7 @@ class TripCutsTest {
         // Out to the north, home again, and away to the east: cut as the bike is at home.
         val whole = ride(0 to 0, 0 to 4_000, 0 to 30, 9_000 to 30)
         val id = file(whole)
-        assertTrue(TripEditor(store, null).edit(TripEdit.Cut(id, whole.indexOfLast { it.lon == whole.first().lon } * 1_000)))
-        val (second, first) = store.ids()
+        val (second, first) = halves(id, whole.indexOfLast { it.lon == whole.first().lon } * 1_000)
         send(first, 200)
         send(second, 1_000)
         val (home, far) = listOf(whole.first(), whole.last()).map { TripHiding.smallestSquare(TripCut.at(it)) }
@@ -310,10 +320,22 @@ class TripCutsTest {
     }
 
     @Test
-    fun `cut, shared and joined again, the cut stays hidden`() {
-        val id = file(line)
-        assertTrue(TripEditor(store, null).edit(TripEdit.Cut(id, 400_000)))
-        val (second, first) = store.ids()
+    fun `what was hidden of a joined trip stays hidden in both that it is separated into`() {
+        val first = file(ride(0 to 0, 0 to 4_000), FakeClock.NOON)
+        val second = file(ride(0 to 4_000, 5_000 to 4_000), FakeClock.NOON + 3_600_000)
+        val home = points(first).first()
+        assertTrue(TripEditor(store, null).edit(TripEdit.Join(first, second)))
+        send(first, 500)
+        val hidden = store.cuts.of(first)
+        assertTrue(hidden.isNotEmpty())
+        assertTrue(TripEditor(store, null).edit(TripEdit.Separate(first, fromStart = true)))
+        assertTrue(store.cuts.of(first).containsAll(hidden) && store.cuts.of(second).containsAll(hidden))
+        assertTrue(near(send(first, 500), home) >= 500)
+    }
+
+    @Test
+    fun `shared apart and joined, where the two met stays hidden`() {
+        val (second, first) = halves(file(line), 400_000)
         val at = points(second).first()
         send(first, 500)
         send(second, 500)
@@ -482,11 +504,25 @@ class TripCutsTest {
         assertEquals(emptyList<String>(), keptPlaces())
     }
 
+    /** The place where two joined trips met is an end of each again when they are separated: it takes the square that an erased trip leaves, as their ends do. */
     @Test
-    fun `of a trip cut in two, the half that is left keeps nothing of where only the other was`() {
+    fun `an erased trip leaves its square to a joined one that met there`() {
+        val home = point(0, 0.0, 0.0)
+        val alone = file(ride(-3_000 to 0, 0 to 0))
+        send(alone, 500)
+        val going = ride(2_000 to 2_000, 0 to 0)
+        val first = file(going)
+        val second = file(ride(0 to 0, 2_000 to -2_000), first + going.last().tMs + 60_000)
+        assertTrue(TripEditor(store, null).edit(TripEdit.Join(first, second)))
+        assertFalse(isKeptNear(first, home))
+        assertTrue(store.erase(alone))
+        assertTrue("or separated they would show the home", isKeptNear(first, home))
+    }
+
+    @Test
+    fun `of a trip split in two, the half that is left keeps nothing of where only the other was`() {
         val id = file(line)
-        assertTrue(TripEditor(store, null).edit(TripEdit.Cut(id, 400_000)))
-        val (second, first) = store.ids()
+        val (second, first) = halves(id, 400_000)
         assertTrue(isKeptNear(second, line.first()))
         assertTrue(store.erase(first))
         assertFalse(isKeptNear(second, line.first()))
@@ -502,8 +538,7 @@ class TripCutsTest {
         for (sentBefore in listOf(true, false)) {
             val id = file(whole)
             if (sentBefore) send(id, 500)
-            assertTrue(TripEditor(store, null).edit(TripEdit.Cut(id, 300_000)))
-            val (second, first) = store.ids().filter { it >= id }.take(2)
+            val (second, first) = halves(id, 300_000)
             assertTrue(store.erase(first))
             assertTrue("$sentBefore", near(send(second, 500), whole.first()) >= 500)
             assertTrue(store.eraseAll())

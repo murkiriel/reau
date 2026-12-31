@@ -22,6 +22,9 @@ private fun lackOf(failure: Throwable): TripsLack = if (failure is TripsTooMuch)
  */
 internal class TripsBack(val added: Int, val had: Int, val lacking: Boolean, val untimed: Boolean = false, val why: TripsLack = TripsLack.BROKEN)
 
+/** Keeps what the trip [id] of [store] was made of; false when it could not. One that was erased as soon as it came is given nothing. */
+private fun keepSeam(store: TripStore, id: Long, bytes: ByteArray): Boolean = synchronized(store) { !store.fileOf(id).isFile || store.seams.write(id, bytes) }
+
 /**
  * All the trips of [store] in one file for the rider to keep, and back from it, since a new phone and an REau installed again have none: a zip with a GPX file of each trip, whole, that maps and other apps read, and in
  * the folder `reau` REau's own part, the file of each trip and beside it those of its name, note and hidden places, as they are here. That part is what brings the trips back, exactly; the zips of before have it
@@ -31,7 +34,7 @@ internal class TripsBack(val added: Int, val had: Int, val lacking: Boolean, val
  */
 internal class TripCopy(private val store: TripStore, private val goOn: () -> Unit = {}) {
     /**
-     * Writes all the trips to [out], and is done with it; how many they are. It may take minutes, and once the rider cuts or joins any of them it fails: a part would be in it twice, or not at all.
+     * Writes all the trips to [out], and is done with it; how many they are. It may take minutes, and once the rider joins or separates any of them it fails: a part would be in it twice, or not at all.
      */
     fun write(out: OutputStream, together: String = ALL_TRIPS, done: (Int) -> Unit = {}): Int {
         val (edits, trips) = synchronized(store) { store.edits to store.entries() }
@@ -75,6 +78,8 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         val hidden = store.cuts.of(trip.id)
         if (hidden.isNotEmpty()) add(TripCuts.EXTENSION to hidden.joinToString("\n") { it.line() }.toByteArray())
         store.partials.of(trip.id)?.let { add(TripPartials.EXTENSION to it.content().toByteArray()) }
+        // What it was made of, so that it can still be separated where the copy goes.
+        store.seams.fileOf(trip.id).takeIf { it.isFile }?.let { add(TripSeams.EXTENSION to it.readBytes()) }
     }
 
     /**
@@ -122,6 +127,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             NOTE -> got.take(id, note())
             TripPartials.EXTENSION -> got.take(id, note(), came = true)
             TripCuts.EXTENSION -> got.hide(id, TripCut.read(zip.all(TripNote.BYTES_KEPT).decodeToString()))
+            TripSeams.EXTENSION -> got.seam = id to zip.all(MOST_SEAM)
             TRIP -> got.take(id) { zip.all(MOST_TRIP) }
         }
     }
@@ -225,6 +231,9 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         /** What was hidden of the trips that have not come yet. */
         private val hidden = HashMap<Long, List<TripCut>>()
 
+        /** What the trip that comes next was made of. Only one waits, so it takes no more room however many the copy has. */
+        var seam: Pair<Long, ByteArray>? = null
+
         /** Of a trip that was here, what is hidden is this phone's own, save when the whole trip of the copy takes its place. */
         fun hide(id: Long, cuts: List<TripCut>) {
             if (id in added) {
@@ -282,6 +291,9 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                     }
                 }
             }
+            val made = seam?.takeIf { it.first == id && id in added }?.second
+            seam = null
+            if (made != null && !keepSeam(store, id, made)) lack(TripsLack.ROOM)
             done(added.size + had)
         }
 
@@ -364,6 +376,9 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
 
         /** The longest trip there may be ([TripRules.LONGEST_MS]) is of twelve megabytes. */
         private const val MOST_TRIP = 16 * 1024 * 1024
+
+        /** What a trip was made of is as long as it, and a little more. */
+        private const val MOST_SEAM = MOST_TRIP + 1024 * 1024
 
         /** What a note takes in memory besides its characters, in characters. */
         private const val EACH = 100

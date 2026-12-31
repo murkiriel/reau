@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -57,29 +58,30 @@ internal fun DrawScope.signMark(at: Offset, ink: TripInk) {
 /** The line of a way that the GPS did not see. */
 internal fun DrawScope.gapStroke() = Stroke(LINE.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH.toPx(), DASH.toPx())))
 
-/** [length] on the drawing is [text] on the road; and north is up. */
-@OptIn(ExperimentalLayoutApi::class)
+/** [length] on the drawing is [text] on the road. */
 @Composable
 internal fun TripScale(text: String, length: Dp) {
     val ink = tripInk()
-    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.spacedBy(6.dp)) {
-        Item(text, length) {
+    MapChip {
+        Canvas(Modifier.width(length).height(SAMPLE)) {
             val line = LINE.toPx()
             drawLine(ink.mark, Offset(0f, center.y), Offset(size.width, center.y), line)
             for (x in listOf(line / 2, size.width - line / 2)) drawLine(ink.mark, Offset(x, center.y - TICK.toPx()), Offset(x, center.y + TICK.toPx()), line)
         }
-        Text("↑ ${stringResource(R.string.trip_north)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
-/** What each mark of the drawing is; the line of the [gaps], the mark of the [signs] and, in three dimensions, the line with no altitude ([flat]) only when there is one. */
+/**
+ * What the marks of the drawing are, of those that are not plain by themselves, under it: the line of the [gaps], the mark of the [signs] and, in three dimensions, the line with no altitude ([flat]), each only
+ * when there is one. Where it started and where it ended a screen reader hears with the drawing.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TripLegend(end: String, arrived: Boolean, gaps: Boolean, signs: Boolean, flat: Boolean = false) {
+internal fun TripLegend(gaps: Boolean, signs: Boolean, flat: Boolean = false) {
+    if (!gaps && !signs && !flat) return
     val ink = tripInk()
-    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), Arrangement.spacedBy(6.dp)) {
-        Item(stringResource(R.string.trip_start), SAMPLE) { startMark(center, ink) }
-        Item(end, SAMPLE) { endMark(center, ink, arrived) }
+    FlowRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), Arrangement.spacedBy(20.dp), Arrangement.spacedBy(6.dp)) {
         if (gaps) Item(stringResource(R.string.trip_no_signal), SAMPLE_LINE) {
             val stroke = gapStroke()
             drawLine(ink.gap, Offset(0f, center.y), Offset(size.width, center.y), stroke.width, pathEffect = stroke.pathEffect)

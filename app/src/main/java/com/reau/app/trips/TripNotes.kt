@@ -5,9 +5,9 @@ import java.io.OutputStream
 
 /**
  * The names and the notes of the trips, in [dir]: each in a small text file beside that of its trip, so that the recorder never waits for them and no failure of one harms the other. Nobody else writes them, so they
- * are read once. [isTrip]: whether there is a trip that began then.
+ * are read once. [isTrip]: whether there is a trip that began then. [hold] does a writing with the trips held, and not at all while a change to their files is left to be done ([TripJournal]).
  */
-internal class TripNotes(private val dir: File, private val isTrip: (Long) -> Boolean) {
+internal class TripNotes(private val dir: File, private val hold: (() -> Boolean) -> Boolean = { it() }, private val isTrip: (Long) -> Boolean) {
     private var kept: HashMap<Long, TripNote>? = null
 
     @Synchronized
@@ -21,15 +21,20 @@ internal class TripNotes(private val dir: File, private val isTrip: (Long) -> Bo
      * Keeps [note] for the trip [id]; an empty one takes away the one it had. False when it could not be done, or is too long to be ([TripNote.fits]), and then the trip has what it had. [ahead]: the trip is not here yet,
      * and comes right after its note.
      */
-    @Synchronized
-    fun write(id: Long, note: TripNote, ahead: Boolean = false): Boolean {
-        if (!(ahead || isTrip(id)) || !note.fits) return false
-        if (note.isEmpty) return erase(id)
-        // Before the file is there: the first reading takes away the notes that have no trip.
-        val all = read()
-        val done = fileOf(id).writeWhole { it.write(note.content().toByteArray()) }
-        if (done) all[id] = note
-        return done
+    fun write(id: Long, note: TripNote, ahead: Boolean = false): Boolean = hold {
+        synchronized(this) {
+            when {
+                !(ahead || isTrip(id)) || !note.fits -> false
+                note.isEmpty -> erase(id)
+                else -> {
+                    // Before the file is there: the first reading takes away the notes that have no trip.
+                    val all = read()
+                    val done = fileOf(id).writeWhole { it.write(note.content().toByteArray()) }
+                    if (done) all[id] = note
+                    done
+                }
+            }
+        }
     }
 
     /** True when the trip [id] has none any more. */
@@ -37,6 +42,12 @@ internal class TripNotes(private val dir: File, private val isTrip: (Long) -> Bo
     fun erase(id: Long): Boolean {
         read().remove(id)
         return fileOf(id).vanish()
+    }
+
+    /** The files may be others now ([TripJournal]): they are read again when next asked for. */
+    @Synchronized
+    fun forget() {
+        kept = null
     }
 
     /** All of them, those of trips that are gone too; true when none is left. */
@@ -51,7 +62,7 @@ internal class TripNotes(private val dir: File, private val isTrip: (Long) -> Bo
     private fun fileOf(id: Long) = File(dir, "$id$EXTENSION")
 
     private fun files(): List<File> =
-        dir.listFiles { file -> file.name.endsWith(EXTENSION) || file.name.endsWith(NEW) && TripCuts.EXTENSION !in file.name }.orEmpty().toList()
+        dir.listFiles { file -> file.name.endsWith(EXTENSION) || file.name.endsWith(NEW) && OTHERS.none { it in file.name } }.orEmpty().toList()
 
     /** The first time, what an end of the app in the middle of something left behind goes: a note whose trip was erased, and a file that was not written whole. */
     private fun read(): HashMap<Long, TripNote> = kept ?: HashMap<Long, TripNote>().also { all ->
@@ -63,8 +74,11 @@ internal class TripNotes(private val dir: File, private val isTrip: (Long) -> Bo
         kept = all
     }
 
-    private companion object {
+    companion object {
         const val EXTENSION = ".note"
+
+        /** What is half written of these is not this class's to take away. */
+        private val OTHERS = listOf(TripCuts.EXTENSION, TripSeams.EXTENSION, TripPartials.EXTENSION, TripJournal.NAME)
     }
 }
 

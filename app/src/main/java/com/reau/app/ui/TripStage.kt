@@ -1,27 +1,18 @@
 package com.reau.app.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
@@ -29,7 +20,6 @@ import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripSolid
 import com.reau.app.trips.TripView
 import com.reau.app.ui.components.GhostButton
-import com.reau.app.ui.components.Segment
 
 /**
  * The drawing of a path with the two buttons that choose it, on it: flat ([flat]), or in three dimensions when the trip has its altitudes; when it has not, that one cannot be chosen, and why is written. The
@@ -47,9 +37,16 @@ internal fun TripStage(ride: TripRide, picture: TripSketch, viewer: TripViewer, 
                     GhostButton(R.drawable.ic_ms_restart_alt, stringResource(R.string.trip_view_reset), "trip_view_reset", { viewer.view = TripView() })
                 }
             }
-            ViewButton(R.string.trip_view_flat, R.string.trip_view_flat_said, !three, "trip_view_flat") { viewer.choose(false) }
-            Spacer(Modifier.width(6.dp))
-            ViewButton(R.string.trip_view_solid, R.string.trip_view_solid_said, three, "trip_view_solid", enabled = solid != null) { viewer.choose(true) }
+            GoldSelector(
+                listOf(
+                    GoldOption(stringResource(R.string.trip_view_flat), !three, "trip_view_flat", said = stringResource(R.string.trip_view_flat_said)) {
+                        viewer.choose(false)
+                    },
+                    GoldOption(
+                        stringResource(R.string.trip_view_solid), three, "trip_view_solid", solid != null, stringResource(R.string.trip_view_solid_said),
+                    ) { viewer.choose(true) },
+                ),
+            )
         }
         if (solid == null) {
             Text(
@@ -62,34 +59,22 @@ internal fun TripStage(ride: TripRide, picture: TripSketch, viewer: TripViewer, 
 }
 
 @Composable
-private fun ViewButton(label: Int, said: Int, chosen: Boolean, tag: String, enabled: Boolean = true, onClick: () -> Unit) {
-    val description = stringResource(said)
-    val wide = Modifier.width(64.dp).semantics { contentDescription = description }
-    Segment(stringResource(label), chosen, tag, wide, enabled, onClick)
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
 private fun Solid(ride: TripRide, solid: TripSolid, picture: TripSketch, viewer: TripViewer, player: TripPlayer) {
     val raised = solid.taller.takeIf { it > 1 }?.let { stringResource(R.string.trip_solid_taller, it) }
-    val said = listOfNotNull(stringResource(R.string.trip_solid_drawing, picture.distance, picture.hours), raised).joinToString(". ")
+    val ends = "${stringResource(R.string.trip_start)}, ${picture.end}"
+    val said = listOfNotNull(stringResource(R.string.trip_solid_drawing, picture.distance, picture.hours), ends, raised).joinToString(". ")
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         TripSolidDrawing(ride, viewer, player, picture.arrived, picture.signs, said, (maxWidth * PROPORTION).coerceIn(LOWEST, maxOf(LOWEST, picture.highest)))
     }
-    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
-        FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.spacedBy(6.dp)) {
-            val small = MaterialTheme.typography.bodySmall
-            val color = MaterialTheme.colorScheme.onSurfaceVariant
-            Text(raised.orEmpty(), Modifier.testTag("trip_solid_taller"), style = small, color = color)
-            val north = stringResource(R.string.trip_north)
-            Row(Modifier.clearAndSetSemantics { contentDescription = north }, Arrangement.spacedBy(4.dp)) {
-                // It turns with the drawing, against the clock as the drawing does.
-                Text("↑", Modifier.rotate(-viewer.view.yaw), style = small, color = color)
-                Text(north, style = small, color = color)
-            }
-        }
-        TripLegend(picture.end, picture.arrived, gaps = ride.land.shape.hasGaps, signs = picture.signs.isNotEmpty(), flat = solid.hasFlat)
-    }
+    // It turns with the drawing, against the clock as the drawing does.
+    MapFoot(turn = -viewer.view.yaw, raised?.let { words -> { TallerChip(words) } })
+    TripLegend(gaps = ride.land.shape.hasGaps, signs = picture.signs.isNotEmpty(), flat = solid.hasFlat)
+}
+
+@Composable
+private fun TallerChip(words: String) {
+    val colors = MaterialTheme.colorScheme
+    MapChip { Text(words, Modifier.testTag("trip_solid_taller"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
 }
 
 /** How high the drawing in three dimensions is for each dp of its width, and at least. */

@@ -13,6 +13,9 @@ import com.reau.app.ui.components.NavRow
 import com.reau.app.ui.components.RowAction
 import com.reau.app.ui.components.SettingsGroup
 
+/** Reads what the ride log has of a trip, with [read], only in the Dev build ([debugBuild]): the public app says nothing of it, so it reads nothing for that. */
+internal suspend fun tripLogIfShown(debugBuild: Boolean, read: suspend () -> TripLog?): TripLog? = if (debugBuild) read() else null
+
 /**
  * What the ride log has of the trip ([log], null while it is being read): each thing that may call attention, how many times and at what hours, and the files themselves. A tap on an hour opens the log at the line that
  * tells of it, and one on a file where the trip begins in it ([onOpen]).

@@ -58,12 +58,15 @@ class TripPageTest {
     }
 
     private fun ui(trip: TripEntry, path: TripPath?, current: Boolean = false, held: Boolean = current) =
-        TripUi(trip, path, today = DAY, numbers = TripNumbers(miles = false, Locale.forLanguageTag("pt-BR")), current = current, held = held)
+        TripUi(trip, path, today = DAY, numbers = TripNumbers(miles = false, Locale.forLanguageTag("pt-BR")), current = current, held = held, logShown = true)
 
     private fun show(first: TripUi) {
         ui = first
         val actions = TripActions({ done += "back" }, { done += "erase" }, { done += "log ${it.at}" }, { done += "name ${it.name}, note ${it.text}" }, { done += "share" }) {
-            done += if (it is TripEdit.Join) "join ${trip.id - it.first}, ${trip.id - it.second}" else "cut ${(it as TripEdit.Cut).tMs}"
+            done += when (it) {
+                is TripEdit.Join -> "join ${trip.id - it.first}, ${trip.id - it.second}"
+                is TripEdit.Separate -> "separate ${if (it.fromStart) "first" else "last"}, stays ${it.stays - trip.id}"
+            }
         }
         compose.setContent { TripPage(ui, actions, player = player) }
     }
@@ -73,11 +76,11 @@ class TripPageTest {
         show(ui)
         compose.onNodeWithTag("trip_title").assertTextEquals("Hoje")
         compose.onNodeWithTag("trip_hours").assertTextEquals("08:12 – 09:05")
-        compose.onNodeWithTag("trip_drawing").assertIsDisplayed().assertContentDescriptionEquals("Desenho do caminho: 41,7 km, 08:12 – 09:05")
-        compose.onNodeWithTag("trip_distance").performScrollTo().assertTextEquals("Distância", "41,7 km")
-        compose.onNodeWithTag("trip_total_time").assertTextEquals("Tempo total", "53 min")
-        compose.onNodeWithTag("trip_average").performScrollTo().assertTextEquals("Média geral", "Sem contar o tempo sem GPS", "48 km/h")
-        compose.onNodeWithTag("trip_climb").performScrollTo().assertTextEquals("Subida (aproximada)", "320 m")
+        compose.onNodeWithTag("trip_drawing").assertIsDisplayed().assertContentDescriptionEquals("Desenho do caminho: 41,7 km, 08:12 – 09:05. Início, Fim")
+        compose.onNodeWithTag("trip_distance").performScrollTo().assertTextEquals("41,7 km", "Distância")
+        compose.onNodeWithTag("trip_total_time").assertTextEquals("53 min", "Tempo total")
+        compose.onNodeWithTag("trip_average").performScrollTo().assertTextEquals("48 km/h", "Média geral\nSem contar o tempo sem GPS")
+        compose.onNodeWithTag("trip_climb").performScrollTo().assertTextEquals("320 m", "Subida (aproximada)")
         compose.onNodeWithTag("trip_note").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("trip_damaged").assertDoesNotExist()
     }
@@ -187,7 +190,7 @@ class TripPageTest {
     @Test
     fun theNameAndTheNoteAreKeptAtSalvarAlone() {
         show(ui)
-        compose.onNodeWithTag("trip_page_name").assertDoesNotExist()
+        compose.onNodeWithTag("trip_page_name", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("trip_naming").performScrollTo().performClick()
         compose.onNodeWithTag("trip_name_field").performTextInput("Volta")
         compose.onNodeWithTag("trip_naming_cancel").performClick()
@@ -199,9 +202,10 @@ class TripPageTest {
         compose.onNodeWithTag("trip_name_field").assertDoesNotExist()
         assertEquals(listOf("name Volta da serra, note Chuva na descida"), done)
         ui = ui.copy(trip = trip.copy(note = TripNote("Volta da serra", "Chuva na descida")))
-        compose.onNodeWithTag("trip_naming").performScrollTo().assertTextEquals("Nome e observação", "Chuva na descida")
-        compose.onNodeWithTag("trip_page_name").performScrollTo().assertTextEquals("Volta da serra")
+        compose.onNodeWithTag("trip_naming").performScrollTo().assertTextEquals("Volta da serra", "Chuva na descida")
         compose.onNodeWithTag("trip_hours").assertTextEquals("08:12 – 09:05")
+        ui = ui.copy(trip = trip.copy(note = TripNote("Volta da serra")))
+        compose.onNodeWithTag("trip_naming").assertTextEquals("Volta da serra")
     }
 
     /** What a trip made of two is called and has written of it may be longer than can be typed. */
@@ -209,7 +213,7 @@ class TripPageTest {
     fun nothingOfALongNameOrNoteGoesWhenMoreIsWritten() {
         val long = TripNote("Ida pela serra ".repeat(8).trim(), "Chuva. ".repeat(300).trim())
         show(ui.copy(trip = trip.copy(note = long)))
-        compose.onNodeWithTag("trip_page_name").assertTextEquals(long.name)
+        compose.onNodeWithTag("trip_page_name", useUnmergedTree = true).assertTextEquals(long.name)
         compose.onNodeWithTag("trip_naming").performScrollTo().performClick()
         compose.onNodeWithTag("trip_text_field").performTextInput("Sol. ")
         compose.onNodeWithTag("trip_naming_save").performClick()
@@ -217,63 +221,71 @@ class TripPageTest {
     }
 
     @Test
-    fun aTripThatIsOverCanBeShared() {
+    fun theButtonAtTheTopSharesATripThatIsOverAndSaysWhyNotBefore() {
         show(ui)
         compose.onNodeWithTag("trip_share_top").assertContentDescriptionEquals("Compartilhar ou salvar").performClick()
-        compose.onNodeWithTag("trip_share").performScrollTo().assertTextEquals("Compartilhar ou salvar", "Como imagem ou como arquivo GPX").performClick()
-        assertEquals(listOf("share", "share"), done)
+        compose.onNodeWithTag("trip_share").assertDoesNotExist()
+        assertEquals(listOf("share"), done)
         for (current in listOf(true, false)) {
             ui = ui(trip, TripPath(TripShape.of(path())), current, held = true)
-            compose.onNodeWithTag("trip_share_top").assertDoesNotExist()
-            compose.onNodeWithTag("trip_share").assertDoesNotExist()
-            compose.onNodeWithTag("trip_share_later").performScrollTo().assertTextEquals("Compartilhar ou salvar", "Disponível quando este trajeto terminar ou com o REau desligado")
+            compose.onNodeWithTag("trip_share_top").performClick()
+            compose.onNodeWithText("Disponível quando este trajeto terminar ou com o REau desligado").assertIsDisplayed()
         }
+        assertEquals("nothing more was shared", listOf("share"), done)
         ui = ui(trip, TripPath(null))
         compose.onNodeWithTag("trip_share_top").assertDoesNotExist()
-        compose.onNodeWithTag("trip_share").assertDoesNotExist()
     }
 
     @Test
-    fun itIsCutWhereTheReplayStandsAndJoinedWithTheOnesBesideIt() {
+    fun itIsJoinedWithTheOnesBesideIt() {
         val before = trip.copy(id = trip.id - 2 * HOUR_MS, note = TripNote("Ida"))
         val after = trip.copy(id = trip.id + DAY_MS / 2)
-        show(ui(trip, TripPath.of(minute())).copy(beside = TripsBeside(before, after)))
-        compose.onNodeWithTag("trip_cut").assertDoesNotExist()
-        compose.onNodeWithTag("trip_cut_where").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("trip_moment").performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
-        compose.onNodeWithTag("trip_cut").performScrollTo().assertTextEquals("Cortar em dois", "No momento escolhido acima: 08:12:29 · 0,4 km").performClick()
-        compose.onNodeWithTag("trip_ask_text").assertTextContains("08:12:29 · 0,4 km", substring = true)
-        compose.onNodeWithTag("trip_ask_cancel").performClick()
-        assertEquals(emptyList<String>(), done)
-        compose.onNodeWithTag("trip_cut").performClick()
-        compose.onNodeWithTag("trip_edit_confirm").performClick()
-        compose.onNodeWithTag("trip_edit_confirm").assertDoesNotExist()
+        show(ui.copy(beside = TripsBeside(before, after)))
+        compose.onNodeWithTag("trip_split_all").assertDoesNotExist()
         compose.onNodeWithTag("trip_join_before").performScrollTo().assertTextEquals("Juntar com o anterior", "Ida · 06:12 – 07:05 · 41,7 km").performClick()
         compose.onNodeWithTag("trip_ask_text").assertTextContains("(1 h 7 min)", substring = true)
+        compose.onNodeWithTag("trip_ask_cancel").performClick()
+        assertEquals(emptyList<String>(), done)
+        compose.onNodeWithTag("trip_join_before").performClick()
         compose.onNodeWithTag("trip_edit_confirm").performClick()
+        compose.onNodeWithTag("trip_edit_confirm").assertDoesNotExist()
         compose.onNodeWithTag("trip_join_after").performScrollTo().assertTextEquals("Juntar com o seguinte", "20:12 – 21:05 · 41,7 km").performClick()
         compose.onNodeWithTag("trip_edit_confirm").performClick()
-        assertEquals(listOf("cut 29500", "join ${2 * HOUR_MS}, 0", "join 0, ${-DAY_MS / 2}"), done)
+        assertEquals(listOf("join ${2 * HOUR_MS}, 0", "join 0, ${-DAY_MS / 2}"), done)
         compose.onNodeWithTag("trip_edit_later").assertDoesNotExist()
         ui = ui.copy(beside = TripsBeside(before, waits = true))
-        compose.onNodeWithTag("trip_cut").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("trip_join_before").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("trip_join_after").assertDoesNotExist()
-        compose.onNodeWithTag("trip_edit_later").performScrollTo().assertTextEquals("Para cortar ou juntar o último trajeto, espere ele terminar ou desligue o REau")
-        ui = ui.copy(held = true, beside = TripsBeside())
-        compose.onNodeWithTag("trip_edit_later").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("trip_cut").assertDoesNotExist()
-        compose.onNodeWithTag("trip_join_before").assertDoesNotExist()
+        compose.onNodeWithTag("trip_edit_later").performScrollTo().assertTextEquals("Para juntar ou separar o último trajeto, espere ele terminar ou desligue o REau")
     }
 
-    /** With too little of a way to be cut, it is only of a join that there is something to say. */
     @Test
-    fun aShortTripThatMayGoOnSaysThatAJoinHasToWait() {
-        val short = TripReading(trip.id, 0, keepPoints = true).apply { minute().points.take(12).forEach(::add) }
-        show(ui(trip, TripPath.of(short), current = true).copy(beside = TripsBeside(waits = true)))
+    fun aTripMadeOfOthersIsSeparatedOnlyAfterTheQuestion() {
+        val parts = List(3) { trip.copy(id = trip.id + it * 2 * HOUR_MS) }
+        show(ui.copy(parts = parts.take(2)))
+        compose.onNodeWithTag("trip_split_all").performScrollTo().assertTextEquals("Separar os trajetos", "Hoje · 08:12 – 09:05 · 41,7 km\nHoje · 10:12 – 11:05 · 41,7 km").performClick()
+        compose.onNodeWithTag("trip_ask_cancel").performClick()
+        assertEquals(emptyList<String>(), done)
+        compose.onNodeWithTag("trip_split_all").performClick()
+        compose.onNodeWithTag("trip_edit_confirm").performClick()
+        ui = ui.copy(parts = parts)
+        compose.onNodeWithTag("trip_split_all").assertDoesNotExist()
+        compose.onNodeWithTag("trip_split_first").performScrollTo().assertTextEquals("Separar o primeiro", "Hoje · 08:12 – 09:05 · 41,7 km").performClick()
+        compose.onNodeWithTag("trip_edit_confirm").performClick()
+        compose.onNodeWithTag("trip_split_last").performScrollTo().assertTextEquals("Separar o último", "Hoje · 12:12 – 13:05 · 41,7 km").performClick()
+        compose.onNodeWithTag("trip_edit_confirm").performClick()
+        assertEquals(listOf("separate first, stays 0", "separate first, stays ${2 * HOUR_MS}", "separate last, stays 0"), done)
+        ui = ui.copy(held = true)
+        compose.onNodeWithTag("trip_split_first").assertDoesNotExist()
         compose.onNodeWithTag("trip_edit_later").performScrollTo().assertIsDisplayed()
-        ui = ui.copy(beside = TripsBeside())
-        compose.onNodeWithTag("trip_edit").assertDoesNotExist()
+    }
+
+    @Test
+    fun thePublicAppSaysNothingOfTheLog() {
+        val file = File("ride-20260321-081000.log")
+        show(ui.copy(logShown = false, log = TripLog(listOf(LogFiles.Spot(file, 7)), whole = true)))
+        compose.onNodeWithTag("trip_log").assertDoesNotExist()
+        compose.onNodeWithTag("trip_log_open").assertDoesNotExist()
+        ui = ui.copy(logShown = true)
+        compose.onNodeWithTag("trip_log_open").performScrollTo().assertIsDisplayed()
     }
 
     @Test

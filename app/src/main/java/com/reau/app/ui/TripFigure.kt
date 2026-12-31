@@ -1,25 +1,58 @@
 package com.reau.app.ui
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.reau.app.R
 import com.reau.app.trips.TripTotals
 
-/** One line of a trip's numbers: a time ([ms]), or a [text] ready to show, under its name. */
+/** One of a trip's numbers, with its [icon]: a time ([ms]), or a [text] ready to show, under its name. */
 internal class TripFigure(
-    @param:StringRes val label: Int, val tag: String, val ms: Int? = null, val text: String? = null, @param:StringRes val sub: Int? = null,
+    @param:StringRes val label: Int, val tag: String, @param:DrawableRes val icon: Int,
+    val ms: Int? = null, val text: String? = null, @param:StringRes val sub: Int? = null,
 )
 
-/** The lines of a trip's page, in their order. What there was none of (a stop, a stretch with no GPS) and what the phone did not say (the speed, the altitude) have no line. */
-internal fun tripFigures(totals: TripTotals, numbers: TripNumbers): List<TripFigure> = listOfNotNull(
-    TripFigure(R.string.trip_distance, "trip_distance", text = numbers.distance(totals.meters.toLong())),
-    TripFigure(R.string.trip_total_time, "trip_total_time", ms = totals.totalMs),
-    TripFigure(R.string.trip_moving, "trip_moving", ms = totals.movingMs),
-    totals.standingMs.takeIf { it > 0 }?.let { TripFigure(R.string.trip_standing, "trip_standing", ms = it) },
-    totals.lostMs.takeIf { it > 0 }?.let { TripFigure(R.string.trip_lost, "trip_lost", ms = it) },
-    totals.movingAverageCms?.let { TripFigure(R.string.trip_average_moving, "trip_average_moving", text = numbers.speed(it)) },
-    totals.averageCms?.let {
-        TripFigure(R.string.trip_average, "trip_average", text = numbers.speed(it), sub = R.string.trip_average_sub.takeIf { totals.lostMs > 0 })
-    },
-    totals.topCms.takeIf { it > 0 }?.let { TripFigure(R.string.trip_top, "trip_top", text = numbers.speed(it)) },
-    totals.climbM?.let { TripFigure(R.string.trip_climb, "trip_climb", text = numbers.height(it)) },
-)
+/**
+ * The numbers of a trip, in their order. What there was none of (a stop, a stretch with no GPS) and what the phone did not say (the speed, the altitude) have none. The times shown add up to the total shown
+ * ([shownTimes]).
+ */
+internal fun tripFigures(totals: TripTotals, numbers: TripNumbers): List<TripFigure> {
+    val times = shownTimes(totals)
+    return listOfNotNull(
+        TripFigure(R.string.trip_distance, "trip_distance", R.drawable.ic_kpi_road, text = numbers.distance(totals.meters.toLong())),
+        TripFigure(R.string.trip_total_time, "trip_total_time", R.drawable.ic_kpi_stopwatch, ms = totals.totalMs),
+        TripFigure(R.string.trip_moving, "trip_moving", R.drawable.ic_kpi_moving, ms = totals.movingMs),
+        times.standingMs.takeIf { totals.standingMs > 0 }?.let { TripFigure(R.string.trip_standing, "trip_standing", R.drawable.ic_kpi_stopped, ms = it) },
+        times.lostMs.takeIf { totals.lostMs > 0 }?.let { TripFigure(R.string.trip_lost, "trip_lost", R.drawable.ic_kpi_no_gps, ms = it) },
+        totals.movingAverageCms?.let {
+            TripFigure(R.string.trip_average_moving, "trip_average_moving", R.drawable.ic_kpi_gauge_whole, text = numbers.speed(it))
+        },
+        totals.averageCms?.let {
+            val sub = R.string.trip_average_sub.takeIf { totals.lostMs > 0 }
+            TripFigure(R.string.trip_average, "trip_average", R.drawable.ic_kpi_gauge_dashed, text = numbers.speed(it), sub = sub)
+        },
+        totals.topCms.takeIf { it > 0 }?.let { TripFigure(R.string.trip_top, "trip_top", R.drawable.ic_kpi_gauge_most, text = numbers.speed(it)) },
+        totals.climbM?.let { TripFigure(R.string.trip_climb, "trip_climb", R.drawable.ic_kpi_climb, text = numbers.height(it)) },
+    )
+}
+
+/** The time standing and with no GPS as they are shown, in whole minutes. */
+internal class TripShownTimes(val standingMs: Int, val lostMs: Int)
+
+/**
+ * Each time rounded on its own, the parts may not add up to the total. The total and the time moving stay as they are everywhere (the picture and the video show them); the time standing and the one with no GPS share
+ * what is left of the total in minutes, each at least its whole ones, the spare one going to the larger remainder.
+ */
+internal fun shownTimes(totals: TripTotals): TripShownTimes {
+    val left = TripNumbers.minutesOf(totals.totalMs.toLong()) - TripNumbers.minutesOf(totals.movingMs.toLong())
+    var standing = totals.standingMs / MINUTE_MS
+    var lost = totals.lostMs / MINUTE_MS
+    var spare = left - standing - lost
+    for (standingFirst in if (totals.standingMs % MINUTE_MS >= totals.lostMs % MINUTE_MS) listOf(true, false) else listOf(false, true)) {
+        if (spare <= 0) break
+        if (standingFirst) standing++ else lost++
+        spare--
+    }
+    return TripShownTimes(standing * MINUTE_MS, lost * MINUTE_MS)
+}
+
+private const val MINUTE_MS = 60_000

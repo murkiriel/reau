@@ -7,9 +7,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.rememberTextMeasurer
 
-/** The words down the side of the chart: the unit over the numbers of its three lines, from the top one to the zero, and the room they take ([wide]). */
+/** The words down the side of the chart: the unit over the numbers of its three lines, from the top one to the zero, and how high they are. */
 internal class TripPaceWords(val unit: TextLayoutResult, val lines: List<TextLayoutResult>) {
-    val wide: Int get() = (lines + unit).maxOf { it.size.width }
+    /** The room that the numbers take: the unit is named over the chart. */
+    val numbersWide: Int get() = lines.maxOf { it.size.width }
     val high: Int get() = unit.size.height
 }
 

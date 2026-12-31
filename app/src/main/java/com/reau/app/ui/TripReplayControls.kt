@@ -1,91 +1,105 @@
 package com.reau.app.ui
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.keepScreenOn
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.reau.app.R
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripStretch
+import com.reau.app.ui.components.KpiTile
 import com.reau.app.ui.components.MsIcon
-import com.reau.app.ui.components.Segment
-import com.reau.app.ui.components.SegmentRow
-import com.reau.app.ui.theme.REauMono
 import kotlin.math.roundToInt
 
 /**
- * What is said of a moment of the replay: its hour, how fast the bike went or why that is not known ([how]), how far it had gone and, when the trip has its altitudes, how high it was ([height], with its name).
+ * What is said of a moment of the replay: its hour, how fast the bike went or why that is not known ([how]), how far it had gone and, when the trip has its altitudes, how high it was ([height]).
  */
-private class Moment(val hour: String, val speed: String, val how: String, val distance: String, val height: Pair<String, String>?)
+private class Moment(val hour: String, val speed: String, val how: String, val distance: String, val height: String?)
 
-/** The replay's part of the path's card: the moment shown, the speeds along the trip with that moment on them, the button, the bar that moves it, and how fast it goes. */
+/** One of the tiles of the moment. */
+private class MomentTile(@param:DrawableRes val icon: Int, val value: String, val name: String, val tag: String)
+
+/**
+ * The replay's part of the path's card: the moment shown in tiles, the speeds and altitudes along the trip with that moment on them, the button, the bar that moves it, and how fast it goes. What changes while
+ * it plays is read by the part that shows it, not here.
+ */
 @Composable
 internal fun TripReplayControls(trip: TripEntry, ride: TripRide, numbers: TripNumbers, player: TripPlayer) {
     val awake = if (player.playing) Modifier.keepScreenOn() else Modifier
-    Column(Modifier.fillMaxWidth().then(awake).padding(horizontal = 16.dp, vertical = 14.dp).testTag("trip_replay"), Arrangement.spacedBy(10.dp)) {
-        val moment = momentOf(trip, ride, numbers, player.saidMs)
-        MomentRow(moment)
-        Charts(ride, numbers, moment, player)
-        Text(stringResource(R.string.trip_replay_times), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SegmentRow { for (times in TripPlayer.TIMES) Segment("$times×", player.times == times, "trip_times_$times", Modifier) { player.times = times } }
+    Column(Modifier.fillMaxWidth().then(awake).padding(12.dp).testTag("trip_replay"), Arrangement.spacedBy(12.dp)) {
+        MomentTiles(trip, ride, numbers, player)
+        Charts(ride, numbers, player)
+        MomentBar(trip, ride, numbers, player)
+        val times = stringResource(R.string.trip_replay_times)
+        GoldSelector(
+            TripPlayer.TIMES.map { GoldOption("$it×", player.times == it, "trip_times_$it") { player.times = it } },
+            Modifier.fillMaxWidth().semantics { contentDescription = times }, fill = true,
+        )
     }
 }
 
-/** The charts of the altitude and of the speed, each when it has something to say, over the button and the bar, which all have the same room at their side. */
 @Composable
-private fun Charts(ride: TripRide, numbers: TripNumbers, moment: Moment, player: TripPlayer) {
-    Column {
-        val rise = ride.heights?.let { heights -> remember(heights, numbers) { numbers.riseAxis(heights.low, heights.high) } }
-        val pace = ride.top?.let { top -> remember(top, numbers) { numbers.axis(top) } }
-        val riseWords = rise?.let { chartWords(numbers.heightUnit, it.words) }
-        val paceWords = pace?.let { tripPaceWords(it, numbers) }
-        val wide = listOfNotNull(riseWords?.wide, paceWords?.wide).maxOrNull()
-        val side = if (wide == null) BUTTON else with(LocalDensity.current) { maxOf(BUTTON, wide.toDp()) } + GAP
-        val heights = ride.heights
-        if (heights != null && rise != null && riseWords != null) {
-            val said = stringResource(R.string.trip_height_range, numbers.aboutHeight(heights.low), numbers.aboutHeight(heights.high))
-            // The chart says it to a screen reader; once is enough.
-            Text(
-                said, Modifier.padding(bottom = 4.dp).clearAndSetSemantics {}.testTag("trip_height_range"),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            TripRiseChart(ride, rise, riseWords, side, said, player)
-        }
-        val top = ride.top
-        if (top != null && pace != null && paceWords != null) {
-            TripPaceChart(ride, pace, paceWords, side, stringResource(R.string.trip_pace, numbers.speed(top)), player)
-        }
-        MomentBar(ride, moment, player, side)
+private fun MomentTiles(trip: TripEntry, ride: TripRide, numbers: TripNumbers, player: TripPlayer) {
+    val moment = momentOf(trip, ride, numbers, player.saidMs)
+    val tiles = listOfNotNull(
+        MomentTile(R.drawable.ic_kpi_gauge_whole, moment.speed, moment.how, "trip_replay_speed"),
+        MomentTile(R.drawable.ic_kpi_clock, moment.hour, stringResource(R.string.trip_replay_hour), "trip_replay_hour"),
+        MomentTile(R.drawable.ic_kpi_road, moment.distance, stringResource(R.string.trip_distance), "trip_replay_distance"),
+        moment.height?.let { MomentTile(R.drawable.ic_kpi_climb, it, stringResource(R.string.trip_altitude), "trip_replay_altitude") },
+    )
+    // As wide as their half of the row whatever they say, so that nothing moves aside at each digit.
+    // Two lines for the name, which in a stop or with no GPS is long: a tile that grew while it plays would push the chart and the button down.
+    TileRows(tiles) { tile, modifier -> KpiTile(tile.icon, tile.value, tile.name, tile.tag, modifier, small = true, lines = NAME_LINES) }
+}
+
+/** The chart of the speeds and of the altitudes, each when it has something to say, with what each is over it. */
+@Composable
+private fun Charts(ride: TripRide, numbers: TripNumbers, player: TripPlayer) {
+    val rise = ride.heights?.let { heights -> remember(heights, numbers) { numbers.riseAxis(heights.low, heights.high) } }
+    val pace = ride.top?.let { top -> remember(top, numbers) { numbers.axis(top) } }
+    if (rise == null && pace == null) return
+    val speeds = pace?.let { TripSpeedScale(it, tripPaceWords(it, numbers)) }
+    val rises = rise?.let { TripRiseScale(it, chartWords(numbers.heightUnit, it.words)) }
+    val pacing = ride.top?.let { stringResource(R.string.trip_pace, numbers.speed(it)) }
+    // The altitudes are said to a screen reader alone: the scale shows them.
+    val heights = ride.heights?.let { stringResource(R.string.trip_height_range, numbers.aboutHeight(it.low), numbers.aboutHeight(it.high)) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        TripChartLegend(
+            speeds?.let { "${stringResource(R.string.trip_replay_speed)} (${numbers.speedUnit})" },
+            rises?.let { "${stringResource(R.string.trip_altitude)} (${numbers.heightUnit})" },
+        )
+        TripPaceChart(ride, speeds, rises, listOfNotNull(pacing, heights).joinToString(". "), player)
     }
 }
 
@@ -103,55 +117,26 @@ private fun momentOf(trip: TripEntry, ride: TripRide, numbers: TripNumbers, said
             TripStretch.LOST -> stringResource(R.string.trip_replay_lost, tripTime(scene.idleMs.toLong()))
         },
         numbers.distance(scene.meters.toLong()),
-        ride.heights?.let { numbers.heightAt(it, tMs) to stringResource(R.string.trip_altitude) },
+        ride.heights?.let { numbers.heightAt(it, tMs) },
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** The button and the bar. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MomentRow(moment: Moment) {
-    // In two pairs, so that where the four do not fit in one row they are two and two, and not one left alone.
-    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), Arrangement.spacedBy(8.dp)) {
-        MomentPair {
-            MomentNumber(moment.hour, stringResource(R.string.trip_replay_hour), "trip_replay_hour")
-            MomentNumber(moment.speed, moment.how, "trip_replay_speed")
-        }
-        MomentPair {
-            MomentNumber(moment.distance, stringResource(R.string.trip_distance), "trip_replay_distance")
-            moment.height?.let { (value, name) -> MomentNumber(value, name, "trip_replay_altitude") }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MomentPair(numbers: @Composable () -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { numbers() }
-}
-
-/** One number of the moment over its name; as wide as the usual ones at least, so that the next does not move at each digit. */
-@Composable
-private fun MomentNumber(value: String, name: String, tag: String) {
-    Column(Modifier.widthIn(min = 84.dp).semantics(mergeDescendants = true) {}.testTag(tag)) {
-        Text(value, style = REauMono.copy(fontSize = 16.sp, lineHeight = 22.sp), color = MaterialTheme.colorScheme.onSurface)
-        Text(name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** The button, which with its gap is as wide as [side], and the bar. */
-@Composable
-private fun MomentBar(ride: TripRide, moment: Moment, player: TripPlayer, side: Dp) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        FilledIconButton({ player.toggle(ride.replay) }, Modifier.padding(end = side - BUTTON).size(BUTTON).testTag("trip_play")) {
+private fun MomentBar(trip: TripEntry, ride: TripRide, numbers: TripNumbers, player: TripPlayer) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FilledIconButton({ player.toggle(ride.replay) }, Modifier.size(BUTTON).testTag("trip_play")) {
             MsIcon(
-                if (player.playing) R.drawable.ic_ms_pause else R.drawable.ic_ms_play_arrow, 28.dp, LocalContentColor.current,
+                if (player.playing) R.drawable.ic_ms_pause else R.drawable.ic_ms_play_arrow, 30.dp, LocalContentColor.current,
                 description = stringResource(if (player.playing) R.string.wallpaper_cut_pause else R.string.trip_replay_play),
             )
         }
         // By a thousandth of itself, about a pixel: at each frame the bar would be made again for nothing.
         val share by remember(ride, player) { derivedStateOf { (ride.shareOf(player.atMs) * BAR_STEPS).roundToInt() / BAR_STEPS } }
         val name = stringResource(R.string.trip_replay_moment)
-        val height = moment.height?.let { (value, name) -> "$name $value" }
+        val moment = momentOf(trip, ride, numbers, player.saidMs)
+        val height = moment.height?.let { "${stringResource(R.string.trip_altitude)} $it" }
         val said = listOfNotNull(moment.hour, moment.speed, moment.how, moment.distance, height).joinToString().takeIf { !player.playing }
         val steps = listOf(stringResource(R.string.trip_replay_ahead) to TripPlayer.STEP_MS, stringResource(R.string.trip_replay_back) to -TripPlayer.STEP_MS)
         Slider(
@@ -163,11 +148,29 @@ private fun MomentBar(ride: TripRide, moment: Moment, player: TripPlayer, side: 
                 customActions = steps.map { (words, ms) -> CustomAccessibilityAction(words) { player.step(ride.replay, ms); true } }
             },
             onValueChangeFinished = player::release,
+            thumb = { MomentThumb() },
+            track = { MomentTrack(it.value) },
         )
     }
 }
 
+@Composable
+private fun MomentThumb() {
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.size(22.dp).background(colors.primary, CircleShape).border(3.dp, colors.onSurface, CircleShape))
+}
+
+/** The bar in Ouro up to [share] of it, and faint Ouro after: Material's own color for that part is a lilac that the theme has nothing of. */
+@Composable
+private fun MomentTrack(share: Float) {
+    val gold = MaterialTheme.colorScheme.primary
+    Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(gold.copy(alpha = TO_COME))) {
+        Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(gold))
+    }
+}
+
+private const val NAME_LINES = 2
 private const val NOT_KNOWN = "–"
 private const val BAR_STEPS = 1_000f
-private val BUTTON = 48.dp
-private val GAP = 8.dp
+private const val TO_COME = 0.24f
+private val BUTTON = 56.dp
