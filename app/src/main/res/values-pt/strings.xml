@@ -339,6 +339,9 @@
     <string name="trial_picture_sooner_title">Mostrar cada imagem antes</string>
     <string name="trial_picture_sooner_sub">Um pacotinho depois de cada imagem, para cortar o atraso no painel</string>
     <string name="trial_picture_sooner_info">Vem ligado: depois de cada imagem vai um pacotinho que diz ao painel que ela está completa. A mudança vale a partir da próxima vez que o vídeo começar. Desligue se a imagem ou o painel se comportarem mal.</string>
+    <string name="trial_closing_picture_title">Última imagem mais cedo (experimental)</string>
+    <string name="trial_closing_picture_sub">Quando a tela para, a última imagem vai de novo um pouco antes</string>
+    <string name="trial_closing_picture_info">Vem desligado; a mudança vale a partir da próxima vez que o vídeo começar. Quando a tela do Android Auto para de mudar, o REau manda a última imagem de novo mais cedo, para o painel poder mostrá-la antes, sem passar do limite de imagens por segundo. Desligue se a imagem ou o painel se comportarem mal.</string>
     <string name="trial_direct_commands_title">Comandos direto ao painel (experimental)</string>
     <string name="trial_direct_commands_sub">Vão só para o painel, e não para toda a rede dele</string>
     <string name="trial_second_keyframe_title">Segunda imagem completa no início (experimental)</string>

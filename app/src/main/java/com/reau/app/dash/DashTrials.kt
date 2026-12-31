@@ -15,6 +15,9 @@ enum class DashTrial(val key: String, val standard: Boolean = false) {
     /** A small packet after each picture, for the dash to take it as whole at once. */
     PICTURE_SOONER("trial_picture_sooner", standard = true),
 
+    /** With the screen stopped, the first repeat of the last picture goes at the next tick ([com.reau.app.video.ClosingRepeat]). */
+    CLOSING_PICTURE("trial_closing_picture"),
+
     /** The commands go to the dash's own address, not to the whole network. */
     DIRECT_COMMANDS("trial_direct_commands"),
 

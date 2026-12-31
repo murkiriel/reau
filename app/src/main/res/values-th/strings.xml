@@ -325,6 +325,9 @@
     <string name="trial_picture_sooner_title">แสดงแต่ละภาพเร็วขึ้น</string>
     <string name="trial_picture_sooner_sub">ส่งแพ็กเก็ตเล็ก ๆ หลังแต่ละภาพ เพื่อลดความล่าช้าบนหน้าปัด</string>
     <string name="trial_picture_sooner_info">เปิดไว้เป็นค่าเริ่มต้น หลังแต่ละภาพจะส่งแพ็กเก็ตเล็ก ๆ เพื่อบอกหน้าปัดว่าภาพครบแล้ว การเปลี่ยนมีผลเมื่อวิดีโอเริ่มครั้งถัดไป ปิดได้หากภาพหรือหน้าปัดผิดปกติ</string>
+    <string name="trial_closing_picture_title">ส่งภาพสุดท้ายเร็วขึ้น (ทดลอง)</string>
+    <string name="trial_closing_picture_sub">เมื่อหน้าจอหยุดนิ่ง ภาพสุดท้ายจะถูกส่งซ้ำเร็วขึ้นเล็กน้อย</string>
+    <string name="trial_closing_picture_info">ปิดไว้เป็นค่าเริ่มต้น การเปลี่ยนมีผลเมื่อวิดีโอเริ่มครั้งถัดไป เมื่อหน้าจอ Android Auto หยุดเปลี่ยน REau จะส่งภาพสุดท้ายซ้ำเร็วขึ้น เพื่อให้หน้าปัดแสดงภาพได้ก่อน โดยไม่เกินจำนวนภาพต่อวินาทีสูงสุด ปิดได้หากภาพหรือหน้าปัดผิดปกติ</string>
     <string name="trial_direct_commands_title">ส่งคำสั่งตรงไปที่หน้าปัด (ทดลอง)</string>
     <string name="trial_direct_commands_sub">ส่งไปที่หน้าปัดเท่านั้น ไม่ใช่ทั้งเครือข่าย</string>
     <string name="trial_second_keyframe_title">ภาพเต็มภาพที่สองตอนเริ่ม (ทดลอง)</string>

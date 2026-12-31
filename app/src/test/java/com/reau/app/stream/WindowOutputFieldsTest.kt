@@ -43,6 +43,13 @@ class WindowOutputFieldsTest {
     }
 
     @Test
+    fun `the repeats brought forward are counted by window, and a window with none has no field`() {
+        val counted = lines { n -> poll(n).let { if (n == 7 || n == 9) it.copy(compositor = it.compositor.copy(closing = 1)) else it } }
+        assertTrue(counted.first(), counted.first().endsWith(" keygap_max=0 closing=2"))
+        assertTrue(counted[1], "closing=" !in counted[1])
+    }
+
+    @Test
     fun `a stall that goes on is in the next window too`() {
         val all = lines { n -> poll(n, outStalledMs = 2_000L + n * 250L) }
         assertEquals(3, all.size)

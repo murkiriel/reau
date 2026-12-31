@@ -5,6 +5,7 @@ import com.reau.app.data.RideDiagnostics
 import com.reau.app.dash.BitrateMode
 import com.reau.app.dash.DashConfig
 import com.reau.app.dash.DashHeard
+import com.reau.app.dash.DashTrial
 import com.reau.app.dash.video.RtpContinuity
 import com.reau.app.dash.video.RtpNumbers
 import com.reau.app.dash.RtpSendTime
@@ -158,6 +159,8 @@ internal class VideoLoop(
         val profileBFps: Int? = null,
         /** A wallpaper with a moving picture marked: one profile for the whole stream ([forMovingWallpaper]). */
         val movingWallpaper: Boolean = false,
+        /** The picture is Android Auto's, not the wallpaper's ([withoutAndroidAuto]). */
+        val androidAuto: Boolean = true,
     ) {
         /**
          * These settings while the wallpaper has a moving picture marked ([moving]): [DashConfig.PROFILE_FULL_FPS] frames a second in either video pace and whatever the movement's own, at profile A's
@@ -177,7 +180,8 @@ internal class VideoLoop(
          * wallpaper is always 6). It has no light screen, so the light screens' pace is the stream's own and asks nothing of the encoder's keyframe interval ([StreamGovernor.gopFps]); the loop is not told of any
          * screen either.
          */
-        fun withoutAndroidAuto(): Settings = copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = DashConfig.PROFILE_FULL_FPS)
+        fun withoutAndroidAuto(): Settings =
+            copy(ceilingFps = DashConfig.PROFILE_FULL_FPS, lightScreenFps = DashConfig.PROFILE_FULL_FPS, androidAuto = false)
 
         /** The kind of the opening of this stream ([TransitionKind]): a reconnection, the return from the analog screen, or a plain opening. */
         val openingKind: TransitionKind
@@ -240,6 +244,8 @@ internal class VideoLoop(
     private var outputFailing = false
     private var failedPolls = 0
     private var lastThermal = 0
+    // The status the stream started at: what the heat took off the pace then stays for the whole stream.
+    private var startThermal = 0
     private var lastWithheldAskMs: Long? = null
 
     // The last seconds of the stream (profile, pace, bitrate, keyframes), for the line of the recovery tool ([videoState]).
@@ -279,8 +285,7 @@ internal class VideoLoop(
         if (settings.rampKeyframes) rampTheKeyframes()
         else if (settings.analogReturn) rampTheKeyframes()
         else rampTheOpening()
-        val status = thermalStatus()
-        lastThermal = status
+        val status = thermalAtStart()
         val ceiling = ThermalCeiling.capFor(status, settings.ceilingFps)
         if (thermalCapped(ceiling, settings.ceilingFps)) logThermal(status)
         val g = governorFor(settings, status)
@@ -326,9 +331,16 @@ internal class VideoLoop(
         com.reau.app.data.ProjectionSummary.current.streaming(on = true, SystemClock.elapsedRealtime(), owner = this)
         compositor.setFpsTest(testRate ?: 0)
         compositor.frameGapFloorMs = InputBurst.gapMs(g.encoderFps)
+        compositor.closingPicture = closingPictureNow(settings, trials, startThermal, status)
         compositor.setOutput(checkNotNull(fresh.inputSurface), settings.frame, onFrameSubmitted = fresh::frameSubmitted, turn = turn)
         startThreads(w)
         return true
+    }
+
+    /** The thermal status a stream starts at, kept as the last one seen and as the start's. */
+    private fun thermalAtStart(): Int = thermalStatus().also {
+        lastThermal = it
+        startThermal = it
     }
 
     /** The watch over the way out of this stream ([OutputWatch]): it writes to the ride log and tells the projection's summary the time the output stood still. */
@@ -614,6 +626,7 @@ internal class VideoLoop(
             val testRate = testRateFor(asked, status)
             compositor.burstGapMs = if (testRate != null) 0L else burstGap(status, g.encoderFps)
             compositor.frameGapFloorMs = InputBurst.gapMs(g.encoderFps)
+            compositor.closingPicture = closingPictureNow(settings, trials, startThermal, status)
             val polledAtMs = SystemClock.elapsedRealtime()
             trail.add(polledAtMs, g.paceLabel, counts.frames, counts.bytes, counts.keyBytesMax)
             apply(
@@ -851,6 +864,16 @@ internal class VideoLoop(
         /** Whether the pace of a light screen applies now: it is set and the screen says light. */
         internal fun lightScreenOn(lightScreenFps: Int, lightScreenNow: () -> Boolean): Boolean =
             lightScreenFps > 0 && runCatching { lightScreenNow() }.getOrDefault(false)
+
+        /**
+         * Whether the compositor brings the first repeat of a still screen forward ([DashTrial.CLOSING_PICTURE]): with the trial on, Android Auto's picture on the dash, and no
+         * pace of the stream lowered by the heat, neither at its start ([startStatus]) nor [now].
+         */
+        internal fun closingPictureNow(settings: Settings, trials: VideoTrials, startStatus: Int, now: Int): Boolean {
+            val wanted = maxOf(settings.ceilingFps, settings.lightScreenFps)
+            return trials.closingPicture && settings.androidAuto &&
+                listOf(startStatus, now).none { thermalCapped(ThermalCeiling.capFor(it, wanted), wanted) }
+        }
 
         /** The test card's pace [asked] brought under the heat's ceiling: the same steps as the stream's own ([ThermalCeiling.capFor]), never above what was asked. */
         internal fun testRateUnderHeat(asked: Int, thermalStatus: Int): Int = ThermalCeiling.capFor(thermalStatus, asked)

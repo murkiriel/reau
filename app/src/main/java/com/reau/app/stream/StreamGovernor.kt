@@ -158,6 +158,7 @@ internal class StreamGovernor(
         var allFull = true
         var thermalOk = true
         var wakeups = 0
+        var closing = 0
         val compose = StageTotals()
         val encode = StageTotals()
         val look = StageTotals()
@@ -186,6 +187,7 @@ internal class StreamGovernor(
             allFull = allFull && full
             thermalOk = thermalOk && p.thermalOk
             wakeups += p.compositor.wakeups
+            closing += p.compositor.closing
             compose.add(p.compositor.compose)
             look.add(p.compositor.look)
             latch.add(p.compositor.latch)
@@ -646,6 +648,7 @@ internal class StreamGovernor(
             (if (w.sendMaxNs > 0L) String.format(Locale.US, " send_max=%.1fms", w.sendMaxNs / NS_PER_MS_D) else "") +
             (w.recordMaxNs?.let { String.format(Locale.US, " rec_max=%.1fms", it / NS_PER_MS_D) } ?: "") +
             (if (w.outStalledMs > 0L) String.format(Locale.US, " out_stall=%.1fs", w.outStalledMs / MS_PER_S_D) else "") +
+            (if (w.closing > 0) " closing=${w.closing}" else "") +
             (p.keyframeCapFactor?.let { String.format(Locale.US, " idrcap=%.2f", it) } ?: "")
         // The line is all a window gives: nothing it measured moves the pace or the keyframe interval, so it asks for no new encoder.
         return listOf(Action.Log(line))

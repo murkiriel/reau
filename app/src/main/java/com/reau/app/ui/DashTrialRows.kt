@@ -23,6 +23,7 @@ private fun DashTrialSwitch(trial: DashTrial, s: REauSettings, change: (REauSett
     val (title, sub) = when (trial) {
         DashTrial.VIDEO_NUMBERS -> R.string.trial_video_numbers_title to R.string.trial_video_numbers_sub
         DashTrial.PICTURE_SOONER -> R.string.trial_picture_sooner_title to R.string.trial_picture_sooner_sub
+        DashTrial.CLOSING_PICTURE -> R.string.trial_closing_picture_title to R.string.trial_closing_picture_sub
         DashTrial.DIRECT_COMMANDS -> R.string.trial_direct_commands_title to R.string.trial_direct_commands_sub
         DashTrial.SECOND_KEYFRAME -> R.string.trial_second_keyframe_title to R.string.trial_second_keyframe_sub
         DashTrial.SIGNAL_STEPS -> R.string.trial_signal_steps_title to R.string.trial_signal_steps_sub
@@ -32,6 +33,7 @@ private fun DashTrialSwitch(trial: DashTrial, s: REauSettings, change: (REauSett
     }
     val info = when (trial) {
         DashTrial.PICTURE_SOONER -> R.string.trial_picture_sooner_info
+        DashTrial.CLOSING_PICTURE -> R.string.trial_closing_picture_info
         DashTrial.TEST_DASH -> R.string.trial_test_dash_info
         else -> R.string.trial_info
     }
