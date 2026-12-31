@@ -45,6 +45,7 @@ internal fun advancedRows(
         ModeRow(Advanced.VEHICLE, Serves.BOTH) { AaVehicleChoice(s, change) },
         ModeRow(Advanced.RESUME_AFTER_KILL, Serves.BOTH) { ResumeAfterKill(s, change, mode(Serves.BOTH)) },
         ModeRow(Advanced.QUIET_REACTION, Serves.DASH) { QuietReaction(s, change, mode(Serves.DASH)) },
+        ModeRow(Advanced.KEY_INSIST, Serves.DASH) { KeyInsist(s, change, mode(Serves.DASH)) },
     ) + dashTrialRows(s, change, mode(Serves.DASH))
     val shown = Advanced.shown(debugBuild)
     return rows.filter { it.tag in shown }

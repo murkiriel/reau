@@ -330,6 +330,9 @@
     <string name="quiet_reaction_title">Reazione al cruscotto muto (sperimentale)</string>
     <string name="quiet_reaction_sub">Quando il cruscotto tace, ferma il video e dagli il tempo di riavviarsi prima di riconnettere</string>
     <string name="quiet_reaction">Quando il cruscotto smette di rispondere con il Wi-Fi ancora collegato, REau smette di inviare video dopo 2 s (il segnale di vita continua) e, se il cruscotto parla di nuovo, lo invia ancora con i primi fotogrammi chiave più piccoli. Se non parla, dopo 10 s REau si fa da parte fino a 80 s dopo il suo ultimo segnale (nessuna connessione, nessuna richiesta Wi-Fi dell\'app), così può riavviarsi da solo. Spenta, riconnette dopo 4 s con il video che continua; è una prova e può essere tolta in una versione successiva, per confrontare le due strade nei giri.</string>
+    <string name="key_insist_title">Insistere quando il cruscotto non risponde (sperimentale)</string>
+    <string name="key_insist_sub">Se il cruscotto tace all\'accensione, riprova invece di limitarsi ad aspettare</string>
+    <string name="key_insist">Quando il cruscotto non risponde all\'accensione, REau riprova dopo alcuni secondi. Disattivato, aspetta e basta. Questa è una prova e può essere tolta in una versione successiva.</string>
     <string name="trial_video_numbers_title">Numerazione continua del video (sperimentale)</string>
     <string name="trial_video_numbers_sub">Quando il video riparte, il conteggio prosegue da dove era, per non perdere la prima immagine</string>
     <string name="trial_picture_sooner_title">Mostra prima ogni immagine</string>
