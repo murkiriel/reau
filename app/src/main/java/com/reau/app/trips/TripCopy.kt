@@ -267,8 +267,8 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             waiting -= sizeOf(arrived.note) + sizeOf(came) + arrived.cuts.size * EACH
             when {
                 id in added -> Unit
-                // One recorded here stays; and a part of a ride never takes the place of what is here.
-                id in here && (came != null || store.partials.of(id) == null) -> had++
+                // One recorded here stays. A part of a ride takes the place of nothing: further down it is found to be here.
+                id in here && store.partials.of(id) == null -> had++
                 else -> {
                     val whole = bytes()
                     val endMs = readingIn(id, whole).entry(store.offsetMin).endMs
