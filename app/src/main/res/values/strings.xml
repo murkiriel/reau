@@ -1162,6 +1162,7 @@
     <string name="trips_back_newer">These trips were saved by a newer version of REau. Update REau to restore them</string>
     <string name="trips_back_short">The trips in this file are too short to be kept</string>
     <string name="trips_back_broken">This file is incomplete or damaged, or it is not a file of trips, so no trip was restored</string>
+    <string name="trips_share_received">Only your own trips are shared: these were all received</string>
     <string name="trips_share_unreadable">This version of REau cannot read these trips</string>
     <string name="trips_all_file">All trips</string>
     <string name="trips_save">Save a copy</string>
