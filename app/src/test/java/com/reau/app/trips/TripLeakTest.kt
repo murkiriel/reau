@@ -110,6 +110,13 @@ class TripLeakTest {
         const val LAT = 67.421
         const val OUT = "ui/TripOut.kt"
         const val MAPS = "ui/TripMaps.kt"
+        /** Where a GPX file is picked, received and opened, and what each may say or use for it. */
+        val IN = mapOf(
+            "trips/TripOpenIntent.kt" to setOf("android.content.Intent"),
+            "trips/TripOpen.kt" to setOf("contentResolver"),
+            "ui/TripOpenPick.kt" to setOf("Toast", "ActivityResult"),
+            "ui/TripOpenHost.kt" to setOf("Toast"),
+        )
         const val NAME = "Fjordtur bestemor"
         const val NOTE = "Hytta nøkkelen"
     }
@@ -234,11 +241,17 @@ class TripLeakTest {
         val ways = Regex("""\bLog\.|println|printStackTrace|java\.net|Socket|HttpURL|SharedPreferences|getExternal|Toast|Notification""")
         val apps = Regex("""android\.content\.Intent|[cC]ontentResolver|ClipData|FileProvider|startActivity|ActivityResult|Clipboard|DocumentsContract""")
         for ((name, code) in sources().filterKeys(::isOfTrips)) {
-            assertFalse("$name: ${ways.find(code)?.value}", ways.containsMatchIn(code))
-            if (name != OUT && name != MAPS) assertFalse("$name: ${apps.find(code)?.value}", apps.containsMatchIn(code))
+            // A file of someone else comes in through these, each with only what it needs.
+            val let = IN.getOrDefault(name, emptySet())
+            assertEquals(name, emptyList<String>(), ways.findAll(code).map { it.value }.filterNot(let::contains).toList())
+            if (name != OUT && name != MAPS) assertEquals(name, emptyList<String>(), apps.findAll(code).map { it.value }.filterNot(let::contains).toList())
             assertFalse("$name throws a text of its own", Regex("""\b(require|check|error|Exception)\w*\([^\n]*"""").containsMatchIn(code))
             if (name != "trips/TripWatch.kt") assertFalse(name, "RideDiagnostics.log" in code)
         }
+        // What is said on the way in is a text of the app, never one of the file.
+        assertTrue("private fun say(context: Context, words: Int) = Toast.makeText(context.applicationContext, words, " in sources().getValue("ui/TripOpenHost.kt"))
+        assertEquals(1, Regex("""Toast\.makeText""").findAll(sources().getValue("ui/TripOpenHost.kt")).count())
+        assertEquals(listOf("Toast.makeText(context, R.string.trip_open_unreadable,"), Regex("""Toast\.makeText\([^,]*, [^,]*,""").findAll(sources().getValue("ui/TripOpenPick.kt")).map { it.value }.toList())
         val told = Regex("""\blog\((.*)\)""").findAll(sources().getValue("trips/TripRecorder.kt")).map { it.groupValues[1] }.toSet()
         assertEquals(
             "each line is decided on: a name of a list, of an error's class, or a fixed text",
