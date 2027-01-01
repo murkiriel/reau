@@ -156,3 +156,9 @@ internal class BikeBook(private val prefs: SharedPreferences) {
         internal fun testOnlyForget() = shared.forget()
     }
 }
+
+/** Nothing of [ids] is waited for any more ([BikeBook.owed]); nothing is written when none was. */
+internal fun BikeBook.settle(ids: Collection<Long>) = locked {
+    val had = owed
+    if (ids.any { it in had }) owed = had - ids.toSet()
+}

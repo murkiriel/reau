@@ -475,6 +475,153 @@ class TripBikesTest {
         assertEquals(phone.bikes.of(first), phone.bikes.of(later))
     }
 
+    private fun copyNow(): () -> ByteArrayInputStream {
+        val bytes = ByteArrayOutputStream().also { TripCopy(store).write(it) }.toByteArray()
+        return { ByteArrayInputStream(bytes) }
+    }
+
+    /**
+     * Two rides of the motorcycle [bike], which [phone] has from a copy of before; then they are joined where they were recorded, a newer ride of none is there too, and the second motorcycle is deleted. The marked copy
+     * of that, and the ids of the two rides, the older first.
+     */
+    private fun joinedSince(bike: Int, phone: () -> TripStore): Triple<TripStore, () -> ByteArrayInputStream, List<Long>> {
+        ride(bike)
+        ride(bike)
+        ride(2)
+        val (deleted, later, first) = store.ids()
+        val older = copyNow()
+        val here = phone()
+        TripCopy(here).read(ofBefore(older, setOf(first, later), gpx = false))
+        assertTrue(TripEditor(store, null).edit(TripEdit.Join(first, later)))
+        store.bikes.renumber(2, null)
+        assertNull(store.bikes.of(deleted))
+        book.remove(2)
+        book.apart = true
+        return Triple(here, copyNow(), listOf(first, later))
+    }
+
+    private fun bikesIn(copy: () -> ByteArrayInputStream): ByteArray = ZipInputStream(copy()).use { from ->
+        generateSequence { from.nextEntry }.first { it.name == "reau/bikes" }.let { from.readBytes() }
+    }
+
+    @Test
+    fun `pieces that the copy has joined and of none are not given to the one alone here`() {
+        val (phone, marked, pieces) = joinedSince(2) { another("RE_ZZ99_000999") }
+        assertEquals(1, TripCopy(phone).read(marked).added)
+        assertEquals(listOf(null, null), pieces.map { phone.bikes.of(it) })
+    }
+
+    @Test
+    fun `a marked copy that does not list the pieces still leaves the ones of none with no motorcycle`() {
+        val (phone, marked, pieces) = joinedSince(2) { another("RE_ZZ99_000999") }
+        val out = ByteArrayOutputStream()
+        ZipInputStream(marked()).use { from ->
+            java.util.zip.ZipOutputStream(out).use { to ->
+                generateSequence { from.nextEntry }.forEach { entry ->
+                    to.putNextEntry(java.util.zip.ZipEntry(entry.name))
+                    val bytes = from.readBytes()
+                    // As a version before wrote that line: the trips alone, and not the piece that is only inside one of them.
+                    val old = { bytes.decodeToString().replace(" ${pieces.last()}", "").toByteArray() }
+                    to.write(if (entry.name == "reau/bikes") old() else bytes)
+                }
+            }
+        }
+        TripCopy(phone).read({ ByteArrayInputStream(out.toByteArray()) })
+        assertEquals(listOf(null, null), pieces.map { phone.bikes.of(it) })
+    }
+
+    @Test
+    fun `REau ended once the trips of none are apart, the next reading still says of which the pieces of a joined one are`() {
+        val (phone, marked, pieces) = joinedSince(1) { another("RE_ZZ99_000999") }
+        val ended = TripCopyBikes(phone) {}
+        ended.book(bikesIn(marked))
+        assertTrue(ended.setApart(null))
+        TripCopy(phone).read(marked)
+        assertEquals(listOf("X", "X"), pieces.map { if (phone.book!!.of(phone.bikes.of(it)!!)!!.key.name == "RE_ZZ99_000999") "W" else "X" })
+        assertEquals(emptySet<Long>(), phone.book?.owed)
+    }
+
+    @Test
+    fun `the line of the trips of a marked copy has the pieces too, as numbers alone`() {
+        val (_, marked, pieces) = joinedSince(1) { another() }
+        val line = bikesIn(marked).decodeToString().lines().single { it.startsWith("trips ") }
+        assertTrue(line, Regex("""trips( \d+)+""").matches(line))
+        assertTrue(com.reau.app.bikes.BikeCopy.trips(bikesIn(marked)).containsAll(pieces))
+    }
+
+    /** A phone with another motorcycle alone, which had the copy of three cut as soon as the trips of none were set apart. */
+    private fun cut(): TripStore {
+        val marked = copyOfThree
+        val phone = another("RE_ZZ99_000999", trips = listOf(null))
+        TripCopy(phone).read(ofBefore(marked, store.ids().drop(1).toSet(), gpx = false))
+        TripCopy(phone, goOn = { check(phone.book?.apart != true) { "cut" } }).read(marked)
+        assertFalse(phone.book!!.owed.isEmpty())
+        return phone
+    }
+
+    @Test
+    fun `what the rider said is not waited for any more once the copy is read`() {
+        val phone = cut()
+        phone.assign(phone.book!!.owed, 1)
+        TripCopy(phone).read(copyOfThree)
+        assertEquals(emptySet<Long>(), phone.book?.owed)
+    }
+
+    @Test
+    fun `a trip erased is not waited for, nor any once all are erased`() {
+        val phone = cut()
+        val waited = phone.book!!.owed
+        assertTrue(phone.erase(waited.first()))
+        assertEquals(waited - waited.first(), phone.book?.owed)
+        phone.book!!.owed = waited
+        assertTrue(phone.eraseAll())
+        assertEquals(emptySet<Long>(), phone.book?.owed)
+    }
+
+    @Test
+    fun `erasing a joined trip forgets what was waited for of its pieces`() {
+        ride(1)
+        ride(1)
+        val (later, first) = store.ids()
+        assertTrue(TripEditor(store, null).edit(TripEdit.Join(first, later)))
+        book.owed = setOf(later, 5L)
+        assertTrue(store.erase(first))
+        assertEquals(setOf(5L), book.owed)
+    }
+
+    @Test
+    fun `a copy with no mark, read between the cut one and the next reading, takes nothing from it`() {
+        val phone = cut()
+        val out = ByteArrayOutputStream()
+        ZipInputStream(copyOfThree()).use { from ->
+            java.util.zip.ZipOutputStream(out).use { to ->
+                generateSequence { from.nextEntry }.filterNot { it.name.endsWith(".bike") }.forEach { entry ->
+                    to.putNextEntry(java.util.zip.ZipEntry(entry.name))
+                    val bytes = from.readBytes()
+                    val plain = { bytes.decodeToString().lines().filterNot { it.startsWith("trips ") || it == "apart" }.joinToString("\n").toByteArray() }
+                    to.write(if (entry.name == "reau/bikes") plain() else bytes)
+                }
+            }
+        }
+        TripCopy(phone).read({ ByteArrayInputStream(out.toByteArray()) })
+        TripCopy(phone).read(copyOfThree)
+        assertEquals(listOf("W", "none", "none", "X"), phone.said())
+    }
+
+    @Test
+    fun `what fails once the copy is read leaves no reading under way`() {
+        var broken = false
+        val kept = FakePrefs()
+        val prefs = object : android.content.SharedPreferences by kept {
+            override fun getString(key: String?, defValue: String?): String? = if (broken && key == "owed") error("broken") else kept.getString(key!!, defValue)
+        }
+        val (phone, marked, _) = joinedSince(1) { another("RE_ZZ99_000999") }
+        phone.book = BikeBook(prefs).also { it.connectedDash("RE_ZZ99_000999", 1) }
+        val back = TripCopy(phone).read(marked, done = { if (it == 2) broken = true })
+        assertEquals(0, phone.restoring.get())
+        assertTrue(back.lacking)
+    }
+
     @Test
     fun `what the rider said of a trip while the copy is read stays`() {
         val marked = copyOfThree

@@ -3,6 +3,7 @@ package com.reau.app.trips
 import com.reau.app.bikes.BikeBook
 import com.reau.app.bikes.BikeCopy
 import com.reau.app.bikes.BikeReturn
+import com.reau.app.bikes.settle
 import java.io.ByteArrayOutputStream
 import java.io.FilterInputStream
 import java.io.InputStream
@@ -47,7 +48,8 @@ internal class TripCopyBikes(private val store: TripStore, private val hold: (In
         val all = book.all()
         // Where they are apart already none is given to the one alone any more, and what a reading that was cut left unsaid is said now.
         alone = all.singleOrNull()?.number?.takeIf { !book.apart }
-        loose += book.owed
+        // Only a marked copy says it: another one read meanwhile takes nothing from what is waited for.
+        if (BikeCopy.isApart(bytes)) loose += book.owed
         single = all.size <= 1
         listed = if (apart) BikeCopy.trips(bytes) else emptySet()
     }
@@ -58,11 +60,15 @@ internal class TripCopyBikes(private val store: TripStore, private val hold: (In
         hold(cost - (waiting.put(id, TripLabel.read(bytes.decodeToString()) to cost)?.second ?: 0))
     }
 
-    /** The label that waited for the trip [id], and what it took. Its numbers are looked up here, while nobody holds the store. */
-    fun take(id: Long): Pair<TripLabel?, Int> {
-        val (label, cost) = waiting.remove(id) ?: return null to 0
-        (listOfNotNull(label.bike) + label.pieces.values.filterNotNull()).forEach { theirs?.ready(it) }
-        joined += label.pieces.filterKeys { it != id && store.fileOf(it).isFile }
+    /**
+     * The label that waited for the trip [id], and what it took. Its numbers are looked up here, while nobody holds the store. [seam]: what the trip was made of, by which the pieces of it that are here are known, also the
+     * ones of none, of which no label says anything.
+     */
+    fun take(id: Long, seam: ByteArray?): Pair<TripLabel?, Int> {
+        val (label, cost) = waiting.remove(id) ?: (null to 0)
+        (listOfNotNull(label?.bike) + label?.pieces?.values.orEmpty().filterNotNull()).forEach { theirs?.ready(it) }
+        val pieces = seam?.let(TripSeam::of)?.pieces.orEmpty().filter { it.id != id && store.fileOf(it.id).isFile }
+        for (piece in pieces) joined[piece.id] = label?.of(piece.id)
         return label to cost
     }
 
@@ -106,10 +112,11 @@ internal class TripCopyBikes(private val store: TripStore, private val hold: (In
             return true
         }
         // Not one that the rider gave to another meanwhile, or erased.
-        val its = loose.remove(id) && store.fileOf(id).isFile && (isLoose(id, book) || store.bikes.of(id) == alone)
-        if (!its) return true
-        val written = store.bikes.write(id, ours(label) ?: TripLabel(null))
-        if (written && theirs != null) book.owed -= id
+        if (!loose.remove(id)) return true
+        val its = store.fileOf(id).isFile && (isLoose(id, book) || store.bikes.of(id) == alone)
+        val written = !its || store.bikes.write(id, ours(label) ?: TripLabel(null))
+        // The copy was heard on it, whether or not that changed anything.
+        if (written && theirs != null) book.settle(listOf(id))
         return written
     }
 
@@ -146,11 +153,14 @@ private fun ZipOutputStream.writePlaces(name: String, places: List<TripPlaceMark
 }
 
 /** The book of the motorcycles, as a copy has it ([BikeCopy]), in an entry [name] of this zip. */
-private fun ZipOutputStream.writeBikes(name: String, book: BikeBook?, trips: List<TripEntry>) {
-    if (book == null) return
+private fun ZipOutputStream.writeBikes(name: String, store: TripStore, trips: List<TripEntry>) {
+    val book = store.book ?: return
     putNextEntry(ZipEntry(name))
     // A received one is of no motorcycle in the copy, which says nothing of the same trip recorded elsewhere.
-    write(BikeCopy.write(book, trips.filterNot { it.received }.map { it.id }))
+    val own = trips.filterNot { it.received }.map { it.id }
+    // And the ones that a joined one was made of, after them all: a phone that has those from a copy of before waits for the copy to say of which they are too.
+    val pieces = if (book.apart) own.flatMap { id -> store.seams.read(id)?.pieces.orEmpty().map { it.id } } else emptyList()
+    write(BikeCopy.write(book, (own + pieces).distinct()))
 }
 
 /** What of [bytes], from a copy, reads as places marked, of no more than [TripMarksFile.MOST_LINES] lines; [over] is told when there are more. */
@@ -187,7 +197,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             // First, so that a copy that ends in the middle has them. An REau of before passes over it: its name is no trip's.
             zip.writePlaces("$OWN${TripMarksFile.NAME}", store.marks.all())
             // And the motorcycles, before the trips that are of them. An REau of before passes over both, by their names.
-            zip.writeBikes("$OWN$BIKES", store.book, trips)
+            zip.writeBikes("$OWN$BIKES", store, trips)
             for ((at, trip) in trips.withIndex()) {
                 goOn()
                 // Before its trip, so that a copy that ends in the middle has no trip whose name is lacking.
@@ -256,7 +266,8 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                 }
             }.onFailure { got.lack(lackOf(it)) }
         } finally {
-            if (!got.bikes.ofJoined()) got.lack(TripsLack.ROOM)
+            // What fails here is said, and does not leave the reading counted as under way.
+            runCatching { check(got.bikes.ofJoined()) }.onFailure { got.lack(TripsLack.ROOM) }
             store.restoring.decrementAndGet()
         }
         return TripsBack(got.added.size, got.had, got.why != null, got.untimed, got.why ?: TripsLack.BROKEN)
@@ -485,7 +496,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         }
 
         fun take(id: Long, bytes: () -> ByteArray) {
-            val (bike, took) = bikes.take(id)
+            val (bike, took) = bikes.take(id, seam?.takeIf { it.first == id }?.second)
             val arrived = Arrived(id, early.remove(id), hidden.remove(id).orEmpty(), cameWith.remove(id), origins.remove(id).orEmpty(), bike)
             waiting -= took
             val came = arrived.came

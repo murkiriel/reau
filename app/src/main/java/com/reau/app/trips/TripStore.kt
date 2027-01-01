@@ -1,5 +1,6 @@
 package com.reau.app.trips
 
+import com.reau.app.bikes.settle
 import java.io.File
 import java.io.InputStream
 import java.io.RandomAccessFile
@@ -193,6 +194,8 @@ internal class TripStore(
     fun erase(id: Long): Boolean {
         // With a change to it left to be done that does not fit yet, it stays; another, which is of no such change, goes, and may make the room.
         if (journal.holdsBack(id)) return false
+        // With one that was joined, nothing is waited for of its pieces either ([com.reau.app.bikes.BikeBook.owed]).
+        val waited = if (book?.owed.isNullOrEmpty()) emptyList() else listOf(id) + seams.read(id)?.pieces.orEmpty().map { it.id }
         val hidden = cuts.of(id)
         val way = { left: Long -> read(left)?.takeIf { !it.damaged }?.points }
         // Where the trips of a joined one met is an end of each again once they are separated.
@@ -202,6 +205,7 @@ internal class TripStore(
         // What it was made of goes first: it has its way.
         val apart = seams.erase(id)
         if (!fileOf(id).vanish()) return false
+        book?.settle(waited)
         val gone = listOf(apart, notes.erase(id), cuts.erase(id), partials.erase(id), origins.erase(id), pins.erase(id), bikes.erase(id)).all { it }
         // What a full disk did not let be written may be, now that the trip has left its room.
         val whole = (handed || handOn()) && gone
@@ -213,6 +217,7 @@ internal class TripStore(
     @Synchronized
     fun eraseAll(): Boolean {
         emptied++
+        book?.let { it.settle(it.owed) }
         // Each is done, whatever the other said.
         val forgotten = listOf(forgetParked(), marks.forget(), pins.eraseAll()).all { it }
         val apart = journal.erase() && seams.eraseAll()

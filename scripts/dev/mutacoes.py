@@ -26285,10 +26285,18 @@ MUTATIONS += [
 
 
 MUTATIONS += [
-    ("Raros cópia: a leitura cortada esquece de quais a cópia ainda diz a moto", MAIN + "trips/TripCopy.kt", "        loose += book.owed\n", "", ["TripBikesTest"]),
+    ("Raros cópia: a leitura cortada esquece de quais a cópia ainda diz a moto", MAIN + "trips/TripCopy.kt", "if (BikeCopy.isApart(bytes)) loose += book.owed", "Unit", ["TripBikesTest"]),
     ("Raros cópia: o que foi dito entre duas leituras é desfeito", MAIN + "trips/TripCopy.kt", "alone = all.singleOrNull()?.number?.takeIf { !book.apart }", "alone = all.singleOrNull()?.number", ["TripBikesTest"]),
-    ("Raros cópia: o que a cópia já disse continua devido", MAIN + "trips/TripCopy.kt", "if (written && theirs != null) book.owed -= id", "", ["TripBikesTest"]),
-    ("Raros cópia: o pedaço unido depois fica com a moto sozinha", MAIN + "trips/TripCopy.kt", "        joined += label.pieces.filterKeys { it != id && store.fileOf(it).isFile }\n", "", ["TripBikesTest"]),
+    ("Raros cópia: o que a cópia já disse continua devido", MAIN + "trips/TripCopy.kt", "if (written && theirs != null) book.settle(listOf(id))", "", ["TripBikesTest"]),
+    ("Raros cópia: o pedaço unido depois fica com a moto sozinha", MAIN + "trips/TripCopy.kt", "        for (piece in pieces) joined[piece.id] = label?.of(piece.id)\n", "", ["TripBikesTest"]),
+    ("Raros cópia: o pedaço de nenhuma não é ouvido", MAIN + "trips/TripCopy.kt", "for (piece in pieces) joined[piece.id] = label?.of(piece.id)", "for (piece in pieces.filter { label != null }) joined[piece.id] = label?.of(piece.id)", ["TripBikesTest"]),
+    ("Raros cópia: a linha dos trajetos vai sem os pedaços", MAIN + "trips/TripCopy.kt", "write(BikeCopy.write(book, (own + pieces).distinct()))", "write(BikeCopy.write(book, own))", ["TripBikesTest"]),
+    ("Raros cópia: o que o piloto já disse continua esperado", MAIN + "trips/TripCopy.kt", "        if (!loose.remove(id)) return true\n", "        if (!loose.remove(id) || !isLoose(id, book) && store.bikes.of(id) != alone) return true\n", ["TripBikesTest"]),
+    ("Raros cópia: o trajeto apagado continua esperado", MAIN + "trips/TripStore.kt", "        book?.settle(waited)\n", "", ["TripBikesTest"]),
+    ("Raros cópia: apagado o unido, os pedaços continuam esperados", MAIN + "trips/TripStore.kt", "listOf(id) + seams.read(id)?.pieces.orEmpty().map { it.id }", "listOf(id)", ["TripBikesTest"]),
+    ("Raros cópia: apagado tudo, os horários ficam", MAIN + "trips/TripStore.kt", "        book?.let { it.settle(it.owed) }\n", "", ["TripBikesTest"]),
+    ("Raros cópia: a falha depois da leitura deixa a leitura presa", MAIN + "trips/TripCopy.kt", "runCatching { check(got.bikes.ofJoined()) }.onFailure { got.lack(TripsLack.ROOM) }", "if (!got.bikes.ofJoined()) got.lack(TripsLack.ROOM)", ["TripBikesTest"]),
+    ("Raros cópia: uma cópia sem marca gasta o que é esperado", MAIN + "trips/TripCopy.kt", "if (BikeCopy.isApart(bytes)) loose += book.owed", "loose += book.owed", ["TripBikesTest"]),
     ("Raros cópia: o inteiro de um GPX não toma o lugar do pedaço", MAIN + "trips/TripCopy.kt", "put(Arrived(id, note, emptyList(), note ?: TripNote(), emptySet(), bike = null), bytes, parts)", "put(Arrived(id, note, emptyList(), note ?: TripNote(), emptySet(), bike = null), bytes)", ["TripCopyTest"]),
     ("Raros cópia: o inteiro que a cópia tem de um GPX fica ao lado do pedaço", MAIN + "trips/TripCopy.kt", "} else if (came != null && isThere(id..endMs)) {\n                        stays()\n                    } else {", "} else if (came != null && isThere(id..endMs)) {\n                        stays()\n                    } else if (came != null) {\n                        put(arrived, whole)\n                    } else {", ["TripCopyTest"]),
     ("Raros tela inicial: o apelido decide quantos atalhos vão por linha", MAIN + "ui/ShortcutWords.kt", "texts.filterNot { it == nickname }", "texts", ["MainLookTest"]),
