@@ -92,6 +92,7 @@ class TripPlacesTest {
     fun `one moment has one mark, and with the last taken away there is no file`() {
         assertTrue(store.marks.add(listOf(mark(5), mark(5, "outro"))))
         assertEquals(1, store.marks.all().size)
+        assertEquals("the file has it once too", 1, file.readLines().size)
         assertEquals(file.length(), store.marks.bytes())
         assertTrue(store.marks.remove(listOf(5)))
         assertFalse(file.exists())
