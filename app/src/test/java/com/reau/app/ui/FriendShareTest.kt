@@ -1,7 +1,6 @@
 package com.reau.app.ui
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import com.reau.app.R
 import com.reau.app.ui.theme.Marfim
@@ -271,7 +270,11 @@ class FriendShareTest {
     private fun skyAt(paper: FriendPaper, y: Float): Color {
         val at = y / FriendCard.HIGH
         val i = paper.skyAt.indexOfLast { it <= at }.coerceAtMost(paper.sky.size - 2)
-        return lerp(Color(paper.sky[i]), Color(paper.sky[i + 1]), ((at - paper.skyAt[i]) / (paper.skyAt[i + 1] - paper.skyAt[i])).coerceIn(0f, 1f))
+        // By the channels as they are written, as Android's gradient goes; Compose's lerp goes by another space.
+        val way = ((at - paper.skyAt[i]) / (paper.skyAt[i + 1] - paper.skyAt[i])).coerceIn(0f, 1f)
+        val (from, to) = Color(paper.sky[i]) to Color(paper.sky[i + 1])
+        fun part(of: (Color) -> Float) = of(from) + (of(to) - of(from)) * way
+        return Color(part(Color::red), part(Color::green), part(Color::blue))
     }
 
     private fun contrast(a: Color, b: Color) = (maxOf(a.luminance(), b.luminance()) + 0.05) / (minOf(a.luminance(), b.luminance()) + 0.05)

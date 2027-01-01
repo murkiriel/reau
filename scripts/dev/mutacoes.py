@@ -23718,7 +23718,7 @@ _TRP = ["TripPostTest"]
 MUTATIONS += [
     ("trajetos imagem: as pontas escondidas ganham marca", _TRI + "TripCard.kt", "        if (words.hidden == null) {\n            brush.marks(", "        if (words.name.isNotEmpty()) {\n            brush.marks(", _TRK),
     ("trajetos imagem: a legenda fala de um início que não aparece", _TRI + "TripCard.kt", ".takeIf { words.hidden == null }.orEmpty()", "", _TRK),
-    ('trajetos imagem: não diz que as pontas estão escondidas', MAIN + 'ui/TripCard.kt', 'words.hidden?.let { text.lines(brush, it, TripType.LABEL, room) }.orEmpty()', 'words.hidden?.let { text.lines(brush, it, TripType.LABEL, room).drop(2) }.orEmpty()', ['TripCardTest']),
+    ('trajetos imagem: não diz que as pontas estão escondidas', MAIN + 'ui/TripCard.kt', 'words.hidden?.let { text.lines(brush, it, TripType.NOTE, room) }.orEmpty()', 'words.hidden?.let { text.lines(brush, it, TripType.NOTE, room).drop(2) }.orEmpty()', ['TripCardTest']),
     ('trajetos imagem: o nome comprido passa da borda', MAIN + 'ui/TripBreaks.kt', '        if (brush.width(rest, type) > wide) {\n', '        if (brush.width(rest, type) > wide * 3) {\n', ['TripCardTest']),
     ('trajetos imagem: o que não coube some sem aviso', MAIN + 'ui/TripBreaks.kt', 'rest = "${rest.take(at).trimEnd()}…"', 'rest = rest.take(at).trimEnd()', ['TripCardTest']),
     ('trajetos imagem: um emoji é cortado ao meio', MAIN + 'ui/TripBreaks.kt', 'BreakIterator.getCharacterInstance(locale)) { brush.width("${it.trimEnd()}…", type) <= wide } ?: 0', 'BreakIterator.getCharacterInstance(locale)) { brush.width("${it.trimEnd()}…", type) <= wide }?.minus(1) ?: 0', ['TripCardTest']),
