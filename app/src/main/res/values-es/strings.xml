@@ -1334,7 +1334,7 @@
     <string name="trip_open_failed">No se pudo guardar. Revisa el espacio libre del teléfono e inténtalo de nuevo</string>
     <string name="trip_open_not_gpx">Este archivo no es un GPX</string>
     <string name="trip_open_broken">Este archivo GPX está incompleto o dañado</string>
-    <string name="trip_open_large">Demasiado grande para abrirlo aquí. Usa “Restaurar” en “Copia de los trayectos”</string>
+    <string name="trip_open_large">Demasiado grande. Usa “Restaurar” en “Copia de los trayectos”</string>
     <string name="trip_open_points">Este archivo solo tiene puntos sueltos, no un trayecto</string>
     <string name="trip_open_no_path">Este archivo no tiene un trayecto que REau pueda dibujar</string>
     <string name="trip_open_short">Los trayectos de este archivo son demasiado cortos</string>

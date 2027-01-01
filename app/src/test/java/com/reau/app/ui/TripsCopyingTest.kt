@@ -65,7 +65,7 @@ class TripsCopyingTest {
         busy = true
         for (other in listOf(TripsWork.SAVING, TripsWork.SHARING)) assertNull(copier.also { state.begin(other) }.restoring)
         val page = File("src/main/java/com/reau/app/ui/TripsScreen.kt").readText()
-        assertTrue("the empty list is given it", "ui.copy(restoring = copier.restoring)," in page)
+        assertTrue("the empty list is given it, and one with trips is not drawn again at each that is read", "if (kept?.first?.isEmpty() == true) ui.copy(restoring = copier.restoring) else ui," in page)
     }
 
     /** A file of years of trips is larger than what is opened to be looked at, and is read whole by the page of the copy. */
@@ -78,7 +78,7 @@ class TripsCopyingTest {
             fun of(name: String) = Regex("""<string name="$name">(.*?)</string>""").find(xml)?.groupValues?.get(1) ?: error("$file: $name")
             val said = of("trip_open_large")
             assertTrue("$file: $said", of("trips_back") in said && of("trips_copy") in said)
-            assertTrue("two lines of a passing notice: $said", said.length <= 90)
+            assertTrue("two lines of a passing notice: $said", said.length <= 65)
         }
     }
 

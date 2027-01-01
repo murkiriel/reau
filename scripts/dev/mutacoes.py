@@ -24470,7 +24470,7 @@ MUTATIONS += [
     ("abrir gpx: sem limite de texto", _PG_M + "TripOpening.kt", "chars = MOST_OPENED_CHARS, all = MOST_OPENED_CHARS,", "", _GA_O),
     ('abrir gpx: trajetos sem limite', _PG_M + "TripOpening.kt", 'tracks = MOST_OPENED_TRACKS, ', '', _GA_O),
     ("mil trajetos: salvar passa por restaurar", MAIN + "ui/TripsCopying.kt", "done.takeIf { work == TripsWork.RESTORING }", "done.takeIf { work != null }", ["TripsCopyingTest"]),
-    ("mil trajetos: a lista vazia não sabe da restauração", MAIN + "ui/TripsScreen.kt", "ui.copy(restoring = copier.restoring),", "ui,", ["TripsCopyingTest"]),
+    ("mil trajetos: a lista vazia não sabe da restauração", MAIN + "ui/TripsScreen.kt", "if (kept?.first?.isEmpty() == true) ui.copy(restoring = copier.restoring) else ui,", "ui,", ["TripsCopyingTest"]),
     ("abrir gpx: o erro de abrir escapa", _PG_M + "TripOpening.kt", "runCatching { open() }.getOrNull()", "open()", _GA_O),
     ("abrir gpx: curto entra", _PG_M + "TripOpening.kt", "entry.totals.meters < TripRules.LEAST_TRIP_M", "entry.totals.meters < 0", _GA_O),
     ("abrir gpx: pontos soltos sem aviso próprio", _PG_M + "TripGpxReader.kt", "loose = true\n", "loose = false\n", _GA_O),
