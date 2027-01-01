@@ -92,17 +92,27 @@ class CrashHandlerTest {
         )
     }
 
+    /** How many projections each ride log has marked off, by the file's name. */
+    private fun marksOff(): Map<String, Int> =
+        diag.listFiles { f -> f.name.startsWith("ride-") }.orEmpty().associate { it.name to it.readText().split("projeção desligada").size - 1 }
+
     @Test
     fun theNextProjectionTellsTheCrashOnce() {
         ProjectionService.sidesFactory = { _, _ -> ProjectionSides.None }
         repeat(2) { round ->
+            val before = marksOff()
             ProjectionService.start(context)
             await("running") { ProjectionService.projection.value.phase == Phase.RUNNING }
-            val file = diag.listFiles { f -> f.name.startsWith("ride-") }!!.maxByOrNull { it.lastModified() }!!
             ProjectionService.stop(context)
             await("stopped") { ProjectionService.projection.value.phase == Phase.STOPPED }
             // The log lives as long as the process; this projection's part is after its last mark.
-            await("the projection marked off", 5_000) { "projeção desligada" in file.readText() || "session end" in file.readText() }
+            // The log's file is opened off the main thread, maybe after the phase says running: it is told from the others by the mark of this stop, not picked before it.
+            var marked: File? = null
+            await("the projection marked off", 5_000) {
+                marked = marksOff().entries.firstOrNull { (name, marks) -> marks > (before[name] ?: 0) }?.let { File(diag, it.key) }
+                marked != null
+            }
+            val file = marked!!
             val part = file.readText().substringAfterLast("---- projeção ligada")
             val told = "the app crashed last time" in part && marker in part
             if (round == 0) assertTrue("told on the first projection: $part", told) else assertFalse("not again", told)
