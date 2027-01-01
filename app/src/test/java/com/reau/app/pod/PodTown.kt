@@ -30,7 +30,11 @@ class TownDevice(val address: String, var name: String?) {
  * Several devices with the pod's service around one phone, for what [PodSession] does before the pod is known: the scan goes through the real [PodGatt.ScanPicker] and the address is kept in the real
  * [PodStore], in the steps [AndroidPodTransport] takes (AndroidPodTransportIsWiredTest holds that one to them). Everything it tells is posted, as a real stack does.
  */
-class PodTown(private val clock: VirtualClock, val store: PodStore, val devices: List<TownDevice>, left: PodGatt.LeftDevices = PodGatt.LeftDevices()) : PodTransport {
+class PodTown(
+    private val clock: VirtualClock, val store: PodStore, val devices: List<TownDevice>, left: PodGatt.LeftDevices = PodGatt.LeftDevices(),
+    /** What the real one asks [PodPassOver]. */
+    private val passedOver: () -> Set<String> = { emptySet() },
+) : PodTransport {
     override var listener: PodTransport.Listener? = null
     private val picker = PodGatt.ScanPicker<TownDevice>(left)
     private var scanning = false
@@ -87,6 +91,7 @@ class PodTown(private val clock: VirtualClock, val store: PodStore, val devices:
         val now = clock.nowMs
         for (device in devices) {
             if (!device.advertising || device === linked || store.address?.let { it != device.address } == true) continue
+            if (device.address in passedOver()) continue
             picker.offer(device.address, device.name, device, now)
         }
         val pick = picker.chosen(now) ?: return
@@ -173,9 +178,10 @@ class TownRig(
     val clock: VirtualClock = VirtualClock(),
     /** The process's memory of the devices the rider left: handed to the rig of the next Ligar. */
     val left: PodGatt.LeftDevices = PodGatt.LeftDevices(),
+    passedOver: () -> Set<String> = { emptySet() },
 ) {
     val store = PodStore(prefs)
-    val town = PodTown(clock, store, devices.toList(), left)
+    val town = PodTown(clock, store, devices.toList(), left, passedOver)
     val recorder = PodRecorder(clock::read)
     val session = PodSession(town, clock::read, { LocalTime.of(14, 5) }, paired = store.paired)
 
