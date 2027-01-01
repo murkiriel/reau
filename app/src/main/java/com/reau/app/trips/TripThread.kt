@@ -58,6 +58,12 @@ internal class TripThread(private val turns: TripTurns, private val recorder: Tr
         return null
     }
 
+    override fun mark(): TripMarking {
+        val done = FutureTask { recorder.mark() }
+        val went = turns.put { done.run() }
+        return (if (went) runCatching { done.get(END_MS, TimeUnit.MILLISECONDS) }.getOrNull() else null) ?: TripMarking(TripMarked.NOT_KEPT)
+    }
+
     override fun end() {
         over = true
         turns.put { recorder.end() }

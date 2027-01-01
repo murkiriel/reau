@@ -30,6 +30,7 @@ import org.junit.rules.TemporaryFolder
 class TripWatchTest {
     /** A recording that says what it was asked. [erased]: what it answers to an erasing. */
     private class Run(var erased: Boolean? = true) : TripRun {
+        override fun mark() = TripMarking(TripMarked.NO_TRIP)
         val asked = ArrayList<String>()
         val threads = ArrayList<Thread>()
 

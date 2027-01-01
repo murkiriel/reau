@@ -122,6 +122,7 @@ internal class TripWriter(private val store: TripStore, private val clock: TripC
         }
         abandon()
         if (!short) return
+        store.dropMarksOf(trip.id)
         store.erase(trip.id)
         earlier = null
     }

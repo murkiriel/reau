@@ -1874,4 +1874,20 @@
     <string name="wallpaper_cut_end_later">End one second later</string>
     <string name="wallpaper_cut_move">Move the whole piece</string>
     <string name="wallpaper_cut_use">Use</string>
+
+    <!-- Marked places (Dev build) -->
+    <string name="trip_places_title">Marked places</string>
+    <string name="trip_places_none">None on this ride</string>
+    <plurals name="trip_places_count">
+        <item quantity="one">%1$d on this ride · %2$s</item>
+        <item quantity="other">%1$d on this ride · %2$s</item>
+    </plurals>
+    <string name="trip_places_mark">Mark</string>
+    <string name="trip_places_marked">Place marked · %1$s</string>
+    <string name="trip_places_undo">Undo</string>
+    <string name="trip_places_no_fix">Still looking for your position. Try again in a moment.</string>
+    <string name="trip_places_no_trip">The ride is not being recorded yet.</string>
+    <string name="trip_places_failed">Could not mark it.</string>
+    <string name="trip_places_undo_failed">Could not undo it.</string>
+    <string name="trip_places_gpx_name">Marked place %1$d</string>
 </resources>

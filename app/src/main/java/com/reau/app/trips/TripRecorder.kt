@@ -93,6 +93,9 @@ internal class TripRecorder(
     /** The last good reading with the dash or the Pod connected that is still to be written ([TripParked]). */
     private var spot: TripFix? = null
 
+    /** The last reading that could be used. */
+    private var good: TripFix? = null
+
     /** The rider erased the trip under way: nothing of where the bike is is kept until another begins. */
     private var spotErased = false
 
@@ -170,6 +173,7 @@ internal class TripRecorder(
             boundary.take(motion.take(fix, now, panel))
             if (motion.last === fix) {
                 heardMs = now
+                good = fix
                 markSpot(fix, stopped = moved && !motion.moving)
                 if (motion.moving && (boundary.open || !panelSeen)) signMs = now
                 if (ground.covers(fix, motion.moving) && (boundary.open || podOnClock)) movedMs = now
@@ -192,6 +196,26 @@ internal class TripRecorder(
             log("${RideDiagnostics.WARN}the end was not written: ${it.javaClass.simpleName}")
         }
         status.update { TripStatus(changes = it.changes + 1) }
+    }
+
+    /** The rider marks where the bike is now: only with a trip under way and a good reading of now, and at the reading's own time, so that it falls within the trip. */
+    fun mark(): TripMarking {
+        val now = phone.sinceStartMs()
+        val fix = good?.takeIf { !ended && listening && TripRules.isGood(it, now) }
+        val trip = writer.current
+        val zero = writer.zeroMs
+        return when {
+            fix == null -> TripMarking(TripMarked.NO_POSITION)
+            trip == null || zero == null -> TripMarking(TripMarked.NO_TRIP)
+            else -> keepMark(trip, fix, fix.atMs + zero)
+        }
+    }
+
+    private fun keepMark(trip: Long, fix: TripFix, atMs: Long): TripMarking {
+        // A file of the marks that fails stops no recording.
+        val marking = runCatching { store.mark(trip, TripPlaceMark.of(fix, atMs, phone.offsetMin(atMs))) }.getOrDefault(TripMarking(TripMarked.NOT_KEPT))
+        if (marking.mark != null) tell(filesChanged = true)
+        return marking
     }
 
     /** The rider erases the trip [id], or all of them (null), also the one being recorded: the next movement begins another. True when all that was to go is gone. */

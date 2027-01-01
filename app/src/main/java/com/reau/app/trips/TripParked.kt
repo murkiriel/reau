@@ -120,9 +120,11 @@ internal fun TripStore.eraseAsked(id: Long?): Boolean {
     // The place goes first: REau ended in the middle leaves the trip, to be erased again, and not a place with no trip.
     val spots = listOf(parked, parkedPod)
     val forgotten = spots.map { spot -> spot.read()?.takeIf { !it.byHand }?.let { tripAt(it.atMs) } != id || spot.forget() }.all { it }
+    val unmarked = dropMarksOf(id)
     val gone = erase(id)
     val none = ids().isEmpty()
-    return spots.map { !none || it.read()?.byHand == true || it.forget() }.all { it } && gone && forgotten
+    val cleared = spots.map { !none || it.read()?.byHand == true || it.forget() }.all { it } && (!none || marks.forget())
+    return cleared && gone && forgotten && unmarked
 }
 
 private fun TripStore.tripAt(atMs: Long): Long? {

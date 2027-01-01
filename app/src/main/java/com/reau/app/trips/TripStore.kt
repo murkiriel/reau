@@ -98,6 +98,9 @@ internal class TripStore(
     val parked = TripParkedFile(dir)
     val parkedPod = TripParkedFile(dir, TripParkedFile.POD)
 
+    /** The places that the rider marked. */
+    val marks = TripMarksFile(dir)
+
     /** The trips, the newest first; the ones too short to be kept are left out. With years of them only the new and the changed files are opened again. */
     @Synchronized
     fun entries(): List<TripEntry> {
@@ -185,14 +188,14 @@ internal class TripStore(
     @Synchronized
     fun eraseAll(): Boolean {
         emptied++
-        val forgotten = forgetParked()
+        val forgotten = forgetParked() && marks.forget()
         val apart = journal.erase() && seams.eraseAll()
         return apart &&
             (ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll() + partials.eraseAll() + origins.eraseAll()).all { it } && forgotten
     }
 
     /** What the trips take on the phone, with their notes and what they were made of. */
-    fun bytes(): Long = ids().sumOf { fileOf(it).length() } + notes.bytes() + cuts.bytes() + partials.bytes() + origins.bytes() + seams.bytes()
+    fun bytes(): Long = ids().sumOf { fileOf(it).length() } + notes.bytes() + cuts.bytes() + partials.bytes() + origins.bytes() + seams.bytes() + marks.bytes()
 
     fun fileOf(id: Long): File = File(dir, "$id$EXTENSION")
 

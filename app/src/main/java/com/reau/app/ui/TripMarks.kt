@@ -3,6 +3,7 @@ package com.reau.app.ui
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,21 @@ internal fun DrawScope.endMark(at: Offset, ink: TripInk, arrived: Boolean) {
     drawRect(ink.mark, Offset(at.x - side / 2, at.y - side / 2), Size(side, side))
 }
 
+/** A place that the rider marked: a small flag, the foot of its pole at the place. */
+internal fun DrawScope.flagMark(at: Offset, ink: TripInk) {
+    val high = FLAG_HIGH.toPx()
+    val wide = FLAG_WIDE.toPx()
+    val cloth = Path().apply {
+        moveTo(at.x, at.y - high)
+        lineTo(at.x + wide, at.y - high * CLOTH_TIP)
+        lineTo(at.x, at.y - high * CLOTH_FOOT)
+        close()
+    }
+    drawPath(cloth, ink.path)
+    drawPath(cloth, ink.mark, style = Stroke(DOT_EDGE.toPx()))
+    drawLine(ink.mark, at, Offset(at.x, at.y - high), DOT_EDGE.toPx())
+}
+
 private fun DrawScope.dot(at: Offset, color: Color, ink: TripInk) {
     drawCircle(color, DOT.toPx(), at)
     edge(at, ink)
@@ -62,6 +78,12 @@ private fun DrawScope.edge(at: Offset, ink: TripInk) = drawCircle(ink.mark, DOT.
 private val DOT = 8.dp
 private val DOT_EDGE = 1.5.dp
 private val SQUARE = 8.dp
+private val FLAG_HIGH = 18.dp
+private val FLAG_WIDE = 11.dp
+
+/** How far up the pole, as parts of it, the tip of the flag and its lower corner are. */
+private const val CLOTH_TIP = 0.75f
+private const val CLOTH_FOOT = 0.5f
 
 /** Degrees, from three o'clock the way of the clock. */
 private const val QUARTER = 90f

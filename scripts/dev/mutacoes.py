@@ -25279,5 +25279,57 @@ MUTATIONS += [
     ("Onde estacionei: a tela não pergunta se o cartão aparece", MAIN + "ui/TripHomeCard.kt", " && TripParkedLook.shown(state.projection)", "", _PS),
 ]
 
+# 31/12/2026: lugares marcados.
+_LG = ["TripPlacesTest", "TripPlacesCardTest"]
+_LGF = MAIN + "trips/TripMarks.kt"
+_LGR = MAIN + "trips/TripRecorder.kt"
+_LGS = MAIN + "trips/TripSent.kt"
+_LGC = MAIN + "ui/TripPlacesCard.kt"
+_LGY = MAIN + "trips/TripCopy.kt"
+MUTATIONS += [
+    ("Lugares: linha de outra versão vale", _LGF, 'Regex("$VERSION (', 'Regex("\\d (', _LG),
+    ("Lugares: latitude fora da Terra passa", _LGF, "said[1].toIntOrNull()?.takeIf { abs(it.toLong()) <= TripCut.MOST_LAT }", "said[1].toIntOrNull()", _LG),
+    ("Lugares: o nome não tem limite", _LGF, "TripNote.cut(name, TripNote.NAME_MOST)", "name", _LG),
+    ("Lugares: escrever apaga a linha que não se lê", _LGF, "val left = had.filterNot { line -> TripPlaceMark.read(line)?.let { it.atMs in atMs } == true }",
+     "val left = had.filter { line -> TripPlaceMark.read(line)?.let { it.atMs !in atMs } == true }", _LG),
+    ("Lugares: o arquivo passa do tamanho", _LGF, "content.size <= mostBytes && ", "", _LG),
+    ("Lugares: um arquivo grande demais é escrito por cima", _LGF, "file.takeIf { it.length() <= mostBytes }?.readText()", "(if (file.length() <= mostBytes) file.readText() else \"\")", _LG),
+    ("Lugares: o mesmo momento entra duas vezes", _LGF, "val new = marks.filter { there.add(it.atMs) }", "val new = marks", _LG),
+    ("Lugares: dois toques são duas marcas", _LGF, "private const val TWICE_MS = 3_000L", "private const val TWICE_MS = 0L", _LG),
+    ("Lugares: sem limite por trajeto", _LGF, "val kept = had.size < MOST_MARKS && marks.add", "val kept = marks.add", _LG),
+    ("Lugares: recebido mostra marca", _LGF, "if (origins.isReceived(id)) return LongRange.EMPTY", "if (id < 0) return LongRange.EMPTY", _LG),
+    ("Lugares: a parada do fim fica sem dono", _LGF, "minOf(next - 1, id + took + TripRules.PAUSE_MS)", "minOf(next - 1, id + took)", _LG),
+    ("Lugares: a marca passa para o trajeto seguinte", _LGF, "minOf(next - 1, id + took + TripRules.PAUSE_MS)", "id + took + TripRules.PAUSE_MS", _LG),
+    ("Lugares: marca com leitura velha", _LGR, "!ended && listening && TripRules.isGood(it, now)", "!ended && listening", _LG),
+    ("Lugares: marca sem trajeto", _LGR, "trip == null || zero == null -> TripMarking(TripMarked.NO_TRIP)", "trip == null || zero == null -> TripMarking(TripMarked.NOT_KEPT)", _LG),
+    ("Lugares: a hora é a do toque", _LGR, "else -> keepMark(trip, fix, fix.atMs + zero)", "else -> keepMark(trip, fix, now + zero)", _LG),
+    ("Lugares: a tela não fica sabendo", _LGR, "if (marking.mark != null) tell(filesChanged = true)", "if (marking.mark != null) tell()", _LG),
+    ("Lugares: apagar o trajeto deixa as marcas", MAIN + "trips/TripParked.kt", "val unmarked = dropMarksOf(id)", "val unmarked = true", _LG),
+    ("Lugares: sem trajetos o arquivo fica", MAIN + "trips/TripParked.kt", " && (!none || marks.forget())", "", _LG),
+    ("Lugares: apagar todos deixa o arquivo", MAIN + "trips/TripStore.kt", "forgetParked() && marks.forget()", "forgetParked()", _LG),
+    ("Lugares: o tamanho não conta o arquivo", MAIN + "trips/TripStore.kt", " + marks.bytes()", "", _LG),
+    ("Lugares: o trajeto curto demais deixa as marcas", MAIN + "trips/TripWriter.kt", "        store.dropMarksOf(trip.id)\n", "", _LG),
+    ("Lugares: a área escondida deixa sair", _LGS, "!hiding.hides(mark.point()) && ", "", _LG),
+    ("Lugares: fora da parte visível sai", _LGS, " && spans.any { mark.atMs - id in it }", "", _LG),
+    ("Lugares: o fim escondido leva a parada", _LGS, "if (part.last() == arrival) TripRules.PAUSE_MS else 0", "TripRules.PAUSE_MS", _LG),
+    ("Lugares: a parada do fim visto não sai", _LGS, "if (part.last() == arrival) TripRules.PAUSE_MS else 0", "0", _LG),
+    ("Lugares: GPX sem wpt no trajeto só", MAIN + "trips/TripExport.kt", "            places(named(sent))\n", "", _LG),
+    ("Lugares: GPX sem wpt no de todos", MAIN + "trips/TripExport.kt", "    gpx.places(places)\n", "", _LG),
+    ("Lugares: GPX sem wpt no de cada um do zip", MAIN + "trips/TripExport.kt", "zip.writeGpx(sent, trip.id, named(sent))", "zip.writeGpx(sent, trip.id)", _LG),
+    ("Lugares: o nome da marca é ignorado", MAIN + "trips/TripExport.kt", "mark.name.ifEmpty { name(i + 1) }", "name(i + 1)", _LG),
+    ("Lugares: a cópia não leva as marcas", _LGY, '            zip.writePlaces("$OWN${TripMarksFile.NAME}", store.marks.all())\n', "", _LG),
+    ("Lugares: a cópia não traz as marcas", _LGY, "store.bringMarks(places)?.let(got::lack)", "places.size.let {}", _LG),
+    ("Lugares: a cópia traz marca repetida", _LGF, "val new = of.filter { it.atMs in moments && it.atMs !in had }", "val new = of.filter { it.atMs in moments }", _LG),
+    ("Lugares: a cópia passa do limite", _LGF, "val fit = new.take((MOST_MARKS - had.size).coerceAtLeast(0))", "val fit = new", _LG),
+    ("Lugares: cartão na versão pública", _LGC, "debugBuild && projection.phase", "projection.phase", _LG),
+    ("Lugares: cartão com a projeção desligada", _LGC, "projection.phase == Phase.RUNNING && ", "", _LG),
+    ("Lugares: cartão sem gravar trajetos", _LGC, " && tripsOn == true", "", _LG),
+    ("Lugares: GPX da versão pública leva marca", _LGC, "if (debugBuild) { number -> context.getString(R.string.trip_places_gpx_name, number) } else null",
+     "{ number -> context.getString(R.string.trip_places_gpx_name, number) }", _LG),
+    ("Lugares: o botão não vai para baixo", _LGC, "widthDp - BESIDE_DP < LEAST_WORDS_DP * fontScale", "false", _LG),
+    ("Lugares: sem Desfazer", _LGC, "it.marks.remove(listOf(mark.atMs))", "true", _LG),
+    ("Lugares: o desenho sem bandeira", MAIN + "ui/TripDrawing.kt", "            for (place in places) flagMark(at(place), ink)\n", "", _LG),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

@@ -41,6 +41,9 @@ internal interface TripRun {
     /** Erases the trip [id], or all of them (null), and comes back when it is done: whether all that was to go is gone, or null when this recording was over already and erased nothing. */
     fun erase(id: Long?): Boolean?
 
+    /** Marks where the bike is now ([TripRecorder.mark]). */
+    fun mark(): TripMarking
+
     /** Closes the trip and lets go of the GPS; when it returns the files are free for the next recording. */
     fun end()
 }
@@ -115,7 +118,8 @@ internal object TripWatch {
     const val FOLDER = "trips"
     private val told = MutableStateFlow(TripStatus())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    @Volatile private var runs: TripRuns? = null
+    @Volatile var runs: TripRuns? = null
+        private set
     @Volatile private var kept: TripStore? = null
 
     /** What the page and its shortcut say. */

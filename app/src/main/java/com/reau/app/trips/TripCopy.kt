@@ -22,6 +22,16 @@ private fun lackOf(failure: Throwable): TripsLack = if (failure is TripsTooMuch)
  */
 internal class TripsBack(val added: Int, val had: Int, val lacking: Boolean, val untimed: Boolean = false, val why: TripsLack = TripsLack.BROKEN)
 
+/** The places marked, as their file has them, in an entry [name] of this zip; no entry with none. */
+private fun ZipOutputStream.writePlaces(name: String, places: List<TripPlaceMark>) {
+    if (places.isEmpty()) return
+    putNextEntry(ZipEntry(name))
+    write(places.joinToString("") { "${it.line()}\n" }.toByteArray())
+}
+
+/** What of [bytes], from a copy, reads as places marked. */
+private fun marksIn(bytes: ByteArray): List<TripPlaceMark> = bytes.decodeToString().split('\n').mapNotNull(TripPlaceMark::read)
+
 /** Keeps what the trip [id] of [store] was made of; false when it could not. One that was erased as soon as it came is given nothing. */
 private fun keepSeam(store: TripStore, id: Long, bytes: ByteArray): Boolean = synchronized(store) { !store.fileOf(id).isFile || store.seams.write(id, bytes) }
 
@@ -43,6 +53,8 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         val several = trips.asSequence().mapNotNull(::whole).take(2).count() > 1
         fun gone(times: Int) = done(if (several) times / 2 else times)
         ZipOutputStream(out).use { zip ->
+            // First, so that a copy that ends in the middle has them. An REau of before passes over it: its name is no trip's.
+            zip.writePlaces("$OWN${TripMarksFile.NAME}", store.marks.all())
             for ((at, trip) in trips.withIndex()) {
                 goOn()
                 // Before its trip, so that a copy that ends in the middle has no trip whose name is lacking.
@@ -110,16 +122,24 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
     /** Takes in REau's own part of the zip; false when it has none of a trip. */
     private fun ownPart(open: () -> InputStream, most: Most, got: Bringing): Boolean {
         var any = false
+        val places = ArrayList<TripPlaceMark>()
+        val emptied = store.emptied
         val whole = open().use { from ->
             eachEntry(from, most) { zip, entry ->
                 got.next()
                 val name = entry.name.substringAfterLast('/')
+                if (name == TripMarksFile.NAME) {
+                    runCatching { places += marksIn(zip.all(TripMarksFile.MOST_BYTES)) }.onFailure { got.lack(TripsLack.LIMIT) }
+                    return@eachEntry
+                }
                 val id = name.substringBefore('.').toLongOrNull()?.takeIf { it in STARTS } ?: return@eachEntry
                 if (name == "$id$TRIP" || name == "$id$BARE") any = true
                 takeOwn(zip, id, name.removePrefix("$id"), got)
             }
         }
         if (!whole) got.lack(TripsLack.BROKEN)
+        // After the trips that they are of; with all of them erased meanwhile, nothing more comes.
+        synchronized(store) { if (places.isNotEmpty() && store.emptied == emptied) store.bringMarks(places)?.let(got::lack) }
         return any
     }
 

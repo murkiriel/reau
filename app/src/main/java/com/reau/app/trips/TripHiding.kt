@@ -69,6 +69,9 @@ internal class TripHiding(
         return TripSeen(seen, totalsOf(seen)).takeIf { it.totals.meters >= TripRules.LEAST_TRIP_M }
     }
 
+    /** Whether [place] is in a hidden area. */
+    fun hides(place: TripPoint): Boolean = isHidden(place, place)
+
     private fun isHidden(from: TripPoint, to: TripPoint): Boolean = circles.any { it.isCrossed(from, to) }
 
     private fun totalsOf(parts: List<List<TripPoint>>): TripTotals = together(parts.map { part -> TripSum(begun = true).apply { part.forEach(::add) }.totals })

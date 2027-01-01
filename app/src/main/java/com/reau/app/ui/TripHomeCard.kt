@@ -31,9 +31,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Over the shortcuts: where the bike was left, with the trips being recorded and its own switch on, while it is of any use ([TripParkedLook.shown]), and their name. */
+/** Over the shortcuts: the places marked ([tripPlacesShown]), where the bike was left, with the trips being recorded and its own switch on, while it is of any use ([TripParkedLook.shown]), and their name. */
 @Composable
-internal fun ShortcutsHead(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState) {
+internal fun ShortcutsHead(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG) {
+    if (tripPlacesShown(debugBuild, state.projection, state.tripsOn)) TripPlacesCard(snackbar)
     // Each panel's motorcycle has its own place: another choice is another card, with nothing of the one before.
     val pod = PodLook.podSide(state.projection, state.podInUse)
     if (state.parkedOn && TripParkedLook.shown(state.projection)) key(pod) { TripHomeCard(state, extras, snackbar, pod) }

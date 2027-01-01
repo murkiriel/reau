@@ -20,9 +20,11 @@ import com.reau.app.trips.TripEdit
 import com.reau.app.trips.TripEditor
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripLog
+import com.reau.app.trips.TripPlaceMark
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripWatch
+import com.reau.app.trips.marksOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -38,6 +40,7 @@ import kotlinx.coroutines.withContext
 internal fun TripScreen(
     trip: TripEntry, trips: List<TripEntry>, status: TripStatus, today: Long, numbers: TripNumbers, store: TripStore,
     onErase: () -> Unit, onShareLogs: () -> Unit, onOpen: (Long) -> Unit, onBack: () -> Unit, logShown: Boolean = com.reau.app.BuildConfig.DEBUG,
+    placesShown: Boolean = com.reau.app.BuildConfig.DEBUG,
 ) {
     val context = LocalContext.current
     val current = trip.id == status.current
@@ -53,6 +56,9 @@ internal fun TripScreen(
     }
     val partsRead by produceState<TripRead<List<TripEntry>>?>(null, trip) {
         value = TripRead(trip.id, withContext(Dispatchers.IO) { TripEditor(store, null).pieces(trip.id) })
+    }
+    val placesRead by produceState<TripRead<List<TripPlaceMark>>?>(null, trip, status.changes) {
+        value = TripRead(trip.id, if (placesShown) withContext(Dispatchers.IO) { store.marksOf(trip.id) } else emptyList())
     }
     val path = pathRead.of(trip.id)
     val log = logRead.of(trip.id)
@@ -74,7 +80,7 @@ internal fun TripScreen(
     } else {
         BackHandler(onBack = onBack)
         TripPage(
-            TripUi(trip, path, today, numbers, current, log, held, beside, parts, logShown && !trip.received),
+            TripUi(trip, path, today, numbers, current, log, held, beside, parts, logShown && !trip.received, placesRead.of(trip.id).orEmpty()),
             TripActions(
                 onBack, onErase, onOpenLog = { part = it }, onNote = { note -> changer.change(unnamed) { it.notes.write(trip.id, note) } },
                 onShare = { sharing = true }, onEdit = edit,
