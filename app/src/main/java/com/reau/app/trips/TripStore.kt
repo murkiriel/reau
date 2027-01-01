@@ -86,7 +86,7 @@ internal class TripStore(
     val origins = TripOrigins(dir)
 
     /** The waypoints that came with the trips of an opened file. */
-    val pins = TripPins(dir)
+    val pins = TripPins(dir) { fileOf(it).isFile }
 
     /** What the trips that were made of others are made of. */
     val seams = TripSeams(dir)
@@ -113,6 +113,8 @@ internal class TripStore(
             val stamp = file.length() to file.lastModified()
             before[id]?.takeIf { it.first == stamp } ?: (stamp to entry(id))
         }
+        // With the notes of trips that are gone, which the first reading of them takes away.
+        pins.tidy()
         val marked by lazy { marks.all() }
         val kept = seen.values.mapNotNull { it.second }.filter { !it.readable || isKept(it.id, it.totals.meters) { marked } }
         return kept.map { it.copy(note = notes.of(it.id) ?: it.note) }

@@ -22,10 +22,11 @@ import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripLog
 import com.reau.app.trips.TripPlaceMark
 import com.reau.app.trips.TripStatus
-import com.reau.app.trips.TripPin
+import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripWatch
 import com.reau.app.trips.marksOf
+import com.reau.app.trips.nearPins
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -61,8 +62,10 @@ internal fun TripScreen(
     val placesRead by produceState<TripRead<List<TripPlaceMark>>?>(null, trip, status.changes) {
         value = TripRead(trip.id, if (placesShown) withContext(Dispatchers.IO) { store.marksOf(trip.id) } else emptyList())
     }
-    val pinsRead by produceState<TripRead<List<TripPin>>?>(null, trip) {
-        value = TripRead(trip.id, withContext(Dispatchers.IO) { store.pins.of(trip.id) })
+    // Each of up to 500 waypoints is looked for along the path: off the screen's thread, and the drawing has no flags until they are found.
+    val pinsRead by produceState<TripRead<List<TripPoint>>?>(null, trip, pathRead) {
+        val points = pathRead.of(trip.id)?.points ?: return@produceState
+        value = TripRead(trip.id, withContext(Dispatchers.IO) { nearPins(points, store.pins.of(trip.id)) })
     }
     val path = pathRead.of(trip.id)
     val log = logRead.of(trip.id)

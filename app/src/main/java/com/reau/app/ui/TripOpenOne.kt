@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.trips.TripOffer
+import com.reau.app.trips.TripPoint
 import com.reau.app.trips.nearPins
 import com.reau.app.ui.components.SettingsGroup
 import kotlinx.coroutines.Dispatchers
@@ -71,7 +72,9 @@ private fun OpenedPath(offer: TripOffer, path: TripPath, hours: String, numbers:
     val distance = numbers.distance(offer.entry.totals.meters.toLong())
     val end = stringResource(R.string.trip_end)
     val said = "${stringResource(R.string.trip_drawing, distance, hours)}. ${stringResource(R.string.trip_start)}, $end"
-    val beside = remember(offer, path) { TripBeside(places = nearPins(path.points, offer.pins)) }
+    // As on the page of a trip: looked for off the screen's thread, and drawn once found.
+    val near by produceState(emptyList<TripPoint>(), offer, path) { value = withContext(Dispatchers.IO) { nearPins(path.points, offer.pins) } }
+    val beside = remember(near) { TripBeside(places = near) }
     val flags = remember(shape, beside) { beside.places.map(shape::placeOf) }
     SettingsGroup(null, null, listOf {
         val flat: @Composable () -> Unit = { TripDrawing(shape, true, said, numbers, HIGHEST, emptyList(), flags) { ride?.let { player.scene(it.replay) } } }

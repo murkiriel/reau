@@ -81,7 +81,9 @@ class TripPinsTest {
         assertTrue(File(folder.root, "trips/7.pins").length() <= TripPins.MOST_BYTES)
         assertTrue(store.pins.write(7, emptyList()))
         assertFalse(File(folder.root, "trips/7.pins").exists())
-        File(folder.root, "trips/8.pins").writeBytes(ByteArray(TripPins.MOST_BYTES + 1))
+        // Lines that read as waypoints, up to past the most.
+        val line = TripPin(1, 2, null, "a".repeat(60)).line() + "\n"
+        File(folder.root, "trips/8.pins").writeText(line.repeat(TripPins.MOST_BYTES / line.length + 1))
         assertEquals("one past the most is not read", emptyList<TripPin>(), store.pins.of(8))
     }
 
@@ -94,6 +96,16 @@ class TripPinsTest {
         assertEquals(listOf(START + 10_000, null), pins.map { it.atMs })
         assertEquals(102_000_000, pins[1].latE7)
         assertEquals("one within a track is no waypoint", 0, open(gpx("<trk><wpt lat=\"1\" lon=\"2\"/>" + track().removePrefix("<trk>"))).offers.single().pins.size)
+    }
+
+    @Test
+    fun `a file cut or broken in the middle keeps the waypoints read before that`() {
+        val whole = gpx(wpt(10.001, name = "Mirante") + track(10.0) + track(11.0, fromS = 3_600))
+        for (text in listOf(whole.dropLast(200), gpx(wpt(10.001, name = "Mirante") + track() + "<trk></wrong>"))) {
+            val opened = open(text)
+            assertTrue(opened.incomplete)
+            assertEquals(listOf("Mirante"), opened.offers.single().pins.map { it.name })
+        }
     }
 
     @Test
@@ -140,6 +152,23 @@ class TripPinsTest {
         assertEquals(emptyList<String>(), File(folder.root, "trips").list().orEmpty().filter { ".pins" in it })
     }
 
+    @Test
+    fun `what the end of the app left with no trip goes at the first tidying, and never what comes ahead of its trip`() {
+        val id = taken(file)
+        val dir = File(folder.root, "trips")
+        File(dir, "5.pins").writeText(TripPin(1, 2).line())
+        File(dir, "6.pins.new").writeText("half")
+        File(dir, "lixo.pins").writeText("")
+        val again = TripStore(dir) { -180 }
+        again.entries()
+        assertEquals(listOf("$id.pins"), dir.list().orEmpty().filter { ".pins" in it })
+        // One that is coming in has them before its file, whether or not the list was read before.
+        val other = TripStore(dir) { -180 }
+        assertTrue(other.pins.write(9, listOf(TripPin(1, 2))))
+        other.entries()
+        assertTrue(File(dir, "9.pins").isFile)
+    }
+
     private fun entries(zip: ByteArray): Map<String, String> = ZipInputStream(ByteArrayInputStream(zip)).use { from ->
         generateSequence { from.nextEntry }.associate { it.name to from.readBytes().decodeToString() }
     }
@@ -170,6 +199,20 @@ class TripPinsTest {
     }
 
     @Test
+    fun `a trip with no times sends its waypoints with none, alone or among others`() {
+        val id = taken(gpx(wpt(10.001, name = "south", time = "2026-12-01T12:00:10Z") + track(10.0, timed = false)))
+        assertTrue(store.entry(id)!!.untimed)
+        assertEquals("kept as it came", START + 10_000, store.pins.of(id).single().atMs)
+        taken(gpx(wpt(11.001, name = "north", time = "2026-12-01T13:00:10Z") + track(11.0, fromS = 3_600)))
+        val one = ByteArrayOutputStream().also { TripExport(store, 0).write(store.entry(id)!!, it) }.toString()
+        assertTrue(one, "<name>south</name>" in one)
+        assertFalse(one, "<time>" in one)
+        val all = entries(ByteArrayOutputStream().also { TripExport(store, 0).writeZip(store.entries(), it) }.toByteArray()).getValue("$ALL_TRIPS.gpx")
+        assertTrue(all, " <wpt lat=\"10.0010000\" lon=\"20.0000000\"><name>south</name></wpt>\n" in all)
+        assertTrue(all, "<time>2026-12-01T13:00:10Z</time><name>north</name>" in all)
+    }
+
+    @Test
     fun `the zip of several trips has them in each file and all in the one of all`() {
         taken(gpx(wpt(10.001, name = "south") + track(10.0)))
         taken(gpx(wpt(11.001, name = "north") + track(11.0, fromS = 3_600)))
@@ -179,16 +222,40 @@ class TripPinsTest {
         assertEquals(2, zip.filterKeys { it != "$ALL_TRIPS.gpx" }.values.count { "<wpt " in it })
     }
 
+    /** A way from 10 N 20 E, a point a second, each [north] and [east] past the one before, in 1e-7 of a degree. */
+    private fun way(north: Int, east: Int = 0) = (0..600).map { TripPoint(TripKind.MOVE, it * 1_000, 100_000_000 + it * north, 200_000_000 + it * east) }
+
+    /** Whether a waypoint [offE7] north of the end of [points] is drawn; 10,000 of it are some 111 m. */
+    private fun drawn(points: List<TripPoint>, offE7: Int) = nearPins(points, listOf(TripPin(points.last().latE7 + offE7, points.last().lonE7))).isNotEmpty()
+
     @Test
-    fun `those within fifty kilometres of the path are drawn, at the moment of it nearest to them`() {
-        val points = (0..600).map { TripPoint(TripKind.MOVE, it * 1_000, 100_000_000 + it * 1_350, 200_000_000) }
+    fun `those within half of the larger side of the path are drawn, at the moment of it nearest to them`() {
+        // About 9 km going north: half of it is 4.5 km.
+        val points = way(1_350)
         val near = TripPin(points[300].latE7, 200_100_000)
         val far = TripPin(110_000_000, 200_000_000)
-        val edge = TripPin(points.last().latE7 + 4_400_000, 200_000_000)
-        val drawn = nearPins(points, listOf(near, far, edge))
-        assertEquals(listOf(near.latE7, edge.latE7), drawn.map { it.latE7 })
-        assertTrue("${drawn[0].tMs}", drawn[0].tMs in 299_000..301_000)
-        assertEquals(600_000, drawn[1].tMs)
+        val edge = TripPin(points.last().latE7 + 396_000, 200_000_000)
+        val past = TripPin(points.last().latE7 + 414_000, 200_000_000)
+        val found = nearPins(points, listOf(near, far, edge, past))
+        assertEquals(listOf(near.latE7, edge.latE7), found.map { it.latE7 })
+        assertTrue("${found[0].tMs}", found[0].tMs in 299_000..301_000)
+        assertEquals(600_000, found[1].tMs)
         assertTrue(nearPins(emptyList(), listOf(near)).isEmpty())
+    }
+
+    @Test
+    fun `the larger side counts, whichever way the path goes, never less than a kilometre nor more than fifty`() {
+        // About 9 km going east.
+        val east = way(0, 1_370)
+        assertTrue(drawn(east, 396_000))
+        assertFalse(drawn(east, 414_000))
+        // About 100 m long: a kilometre all the same.
+        val short = way(15)
+        assertTrue(drawn(short, 81_000))
+        assertFalse(drawn(short, 99_000))
+        // About 300 km long: no more than fifty.
+        val long = way(45_000)
+        assertTrue(drawn(long, 4_400_000))
+        assertFalse(drawn(long, 4_600_000))
     }
 }

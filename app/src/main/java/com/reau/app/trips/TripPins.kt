@@ -60,11 +60,15 @@ internal data class TripPin(val latE7: Int, val lonE7: Int, val atMs: Long? = nu
 }
 
 /** The waypoints of the trips, in [dir]: a small file beside that of each trip that came with some, written whole or not at all. Nothing that goes wrong with them is said, since they have places. */
-internal class TripPins(private val dir: File) {
+internal class TripPins(private val dir: File, private val isTrip: (Long) -> Boolean) {
+    private var tidied = false
+
     fun of(id: Long): List<TripPin> = runCatching { fileOf(id).takeIf { it.length() <= MOST_BYTES }?.readBytes() }.getOrNull()?.let(::read).orEmpty()
 
     /** Keeps [pins], no more than [MOST_OF_TRIP], for the trip [id]; with none there is no file. False when they could not be kept. */
     fun write(id: Long, pins: List<TripPin>): Boolean {
+        // Before the file is there: they may come ahead of their trip, and the tidying would take them away.
+        tidy()
         val content = content(pins) ?: return fileOf(id).vanish()
         return runCatching {
             dir.mkdirs()
@@ -79,6 +83,14 @@ internal class TripPins(private val dir: File) {
     fun eraseAll(): Boolean = files().map { it.vanish() }.all { it }
 
     fun bytes(): Long = files().sumOf { it.length() }
+
+    /** Deletes, the first time, what an end of the app in the middle of something left behind: those whose trip never came or is gone, and a file that was not written whole. */
+    @Synchronized
+    fun tidy() {
+        if (tidied) return
+        tidied = true
+        for (file in files()) if (file.name.removeSuffix(EXTENSION).toLongOrNull()?.let(isTrip) != true) file.delete()
+    }
 
     private fun fileOf(id: Long) = File(dir, "$id$EXTENSION")
 
@@ -101,8 +113,12 @@ internal class TripPins(private val dir: File) {
     }
 }
 
-/** Farther than this from the path, a waypoint is not drawn, nor does it widen the drawing. */
-internal const val PIN_NEAR_M = 50_000.0
+/**
+ * A waypoint is drawn, and widens the drawing, when it is within half of the larger side of the path from it: one farther off would leave the path too small to be seen. Never less than [PIN_NEAR_LEAST_M] of it, nor
+ * more than [PIN_NEAR_MOST_M]. Those past it are kept all the same, go in the copy and in the GPX file.
+ */
+internal const val PIN_NEAR_LEAST_M = 1_000.0
+internal const val PIN_NEAR_MOST_M = 50_000.0
 
 /** No path is looked at in more points than these to find what is near it: of all the paths of a file, and of one. */
 private const val MOST_LOOKED = 10_000
@@ -112,14 +128,19 @@ private const val LOOKED = 2_000
 private fun List<TripPoint>.sampled(most: Int): List<TripPoint> =
     if (size <= most || size < 2) this else List(maxOf(most, 2)) { this[(it.toLong() * lastIndex / (maxOf(most, 2) - 1)).toInt()] }
 
-/** Those of [pins] within [PIN_NEAR_M] of the path [points], each as a point of the trip, at the moment of the path nearest to it: what is drawn. */
+/** How far from the path of [points] a waypoint may be to be drawn. */
+private fun pinReach(points: List<TripPoint>): Double =
+    ((TripShape.of(points)?.let { maxOf(it.wide, it.high) } ?: 0.0) / 2).coerceIn(PIN_NEAR_LEAST_M, PIN_NEAR_MOST_M)
+
+/** Those of [pins] near the path [points] ([PIN_NEAR_MOST_M]), each as a point of the trip, at the moment of the path nearest to it: what is drawn. */
 internal fun nearPins(points: List<TripPoint>, pins: List<TripPin>): List<TripPoint> {
     if (pins.isEmpty() || points.isEmpty()) return emptyList()
     val looked = points.sampled(LOOKED)
+    val reach = pinReach(looked)
     return pins.mapNotNull { pin ->
         val place = pin.point()
         val nearest = looked.minBy { TripGeo.meters(it, place) }
-        pin.point(nearest.tMs).takeIf { TripGeo.meters(nearest, place) <= PIN_NEAR_M }
+        pin.point(nearest.tMs).takeIf { TripGeo.meters(nearest, place) <= reach }
     }
 }
 

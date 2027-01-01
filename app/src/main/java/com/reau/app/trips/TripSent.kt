@@ -66,7 +66,8 @@ internal class TripSent private constructor(
             val spans = spansOf(reading, seen)
             val sees = { point: TripPoint -> !hiding.hides(point) && spans.any { point.tMs in it } }
             val places = if (trip.untimed) emptyList() else marked.filter { mark -> !hiding.hides(mark.point()) && spans.any { mark.atMs - trip.id in it } }
-            val pins = pinned.filterNot { hiding.hides(it.point()) }
+            // An untimed trip takes no time out with it, not even one that a waypoint of its file had.
+            val pins = pinned.filterNot { hiding.hides(it.point()) }.map { if (trip.untimed) it.copy(atMs = null) else it }
             return TripSent(trip.id, trip.note.name, seen, clocks, trip.untimed, TripSentBeside(places, pins, sees))
         }
 
