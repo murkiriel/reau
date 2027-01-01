@@ -25731,6 +25731,24 @@ MUTATIONS += [
 ]
 
 
+MUTATIONS += [
+    ("Caminho: o lugar sai da ordem do caminho", MAIN + "trips/TripStops.kt", "(ofMarks + ofPins).sortedBy { it.first }", "(ofMarks + ofPins)", ["TripStopsTest"]),
+    ("Caminho: a distancia conta o ponto seguinte", MAIN + "trips/TripStops.kt", "asked[next] < point.tMs", "asked[next] < point.tMs - 30_000", ["TripStopsTest"]),
+    ("Caminho: o waypoint longe ganha numero", MAIN + "trips/TripStops.kt", "tMs == null && points.isNotEmpty()", "false", ["TripStopsTest"]),
+    ("Caminho: a hora de outro dia e dita", MAIN + "trips/TripStops.kt", "!trip.untimed && it in trip.id - BEFORE_MS..trip.endMs + TripRules.PAUSE_MS", "!trip.untimed", ["TripStopsTest"]),
+    ("Caminho: o trajeto sem horarios mostra a hora", MAIN + "trips/TripStops.kt", "!trip.untimed && it in", "it in", ["TripStopsTest"]),
+    ("Caminho: o unico lugar de um trajeto curto sai", MAIN + "trips/TripStops.kt", "trip.totals.meters < TripRules.LEAST_TRIP_M && marks.size == 1", "false", ["TripStopsTest"]),
+    ("Caminho: o nome do lugar sem limite", MAIN + "trips/TripStops.kt", "TripNote.cut(TripNote.of(typed, \"\").name, TripNote.NAME_MOST).trim()", "typed", ["TripStopsTest"]),
+    ("Caminho: o nome do waypoint sem limpar", MAIN + "trips/TripStops.kt", "pin.copy(name = TripPin.clean(typed))", "pin.copy(name = typed)", ["TripStopsTest"]),
+    ("Caminho: o desfazer volta em trajeto apagado", MAIN + "trips/TripStops.kt", "!fileOf(id).isFile -> false", "false -> false", ["TripStopsTest"]),
+    ("Caminho: dar nome apaga as linhas de outra versao", MAIN + "trips/TripMarks.kt", "mark?.copy(name = name)?.line() ?: line", "mark?.copy(name = name)?.line().orEmpty()", ["TripStopsTest"]),
+    ("Caminho: dar nome ao waypoint perde as outras versoes", MAIN + "trips/TripPins.kt", "text?.split('\\n')?.filter { it.isNotEmpty() }?.toMutableList()", "text?.split('\\n')?.filter { TripPin.read(it) != null }?.toMutableList()", ["TripStopsTest"]),
+    ("Caminho: o arquivo vazio de waypoints fica", MAIN + "trips/TripPins.kt", "if (lines.isEmpty()) return file.vanish()", "", ["TripStopsTest"]),
+    ("Caminho: a pagina mostra bandeiras", MAIN + "ui/TripPage.kt", "TripBeside(points, flags, numbered = true)", "TripBeside(points, flags)", ["TripsScreenIsWiredTest"]),
+    ("Caminho: o 2D desenha bandeira no lugar do numero", MAIN + "ui/TripDrawing.kt", "if (spots.numbered) spots.places.forEachIndexed", "if (false) spots.places.forEachIndexed", ["TripPlacesCardTest"]),
+    ("Caminho: o app publico le os lugares marcados", MAIN + "ui/TripScreen.kt", "if (placesShown) store.marksOf(trip.id) else emptyList()", "store.marksOf(trip.id)", ["TripPlacesCardTest"]),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
