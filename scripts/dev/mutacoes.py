@@ -25669,7 +25669,15 @@ MUTATIONS += [
     ('Motos telas: a gravacao esquece o lugar ao apagar trajeto de outra moto', MAIN + 'trips/TripRecorder.kt',
      'if (!others) {', 'if (true) {', ['TripBikeScreensTest']),
     ('Motos telas: Esquecer o Pod sob a serie de outra moto', MAIN + 'ui/PodBikeGroup.kt',
-     'return bike.number == paired || paired == null && bike.type != PanelType.POD', 'return true', ['BikeScreensTest']),
+     'return paired == null || bike.number == paired', 'return true', ['BikeScreensTest']),
+    ('Motos telas: sem pareada conhecida nao ha como esquecer o Pod', MAIN + 'ui/PodBikeGroup.kt',
+     'return paired == null || bike.number == paired', 'return bike.number == paired', ['BikeScreensTest']),
+    ('Motos telas: o trajeto muda de moto e o lugar dele fica', MAIN + 'trips/TripsOfBike.kt',
+     '(from == null || !its || bikeSpots.join(from, bike))', 'true', ['TripBikeScreensTest']),
+    ('Motos telas: o lugar marcado a mao muda com o trajeto', MAIN + 'trips/TripsOfBike.kt',
+     '!left.byHand && tripAt', 'tripAt', ['TripBikeScreensTest']),
+    ('Motos telas: o lugar de outro trajeto muda junto', MAIN + 'trips/TripsOfBike.kt',
+     ' && tripAt(left.atMs) == id', '', ['TripBikeScreensTest']),
     ('Motos telas: a nota da pareada vale para a propria', MAIN + 'ui/PodBikeGroup.kt',
      'val paired = bikes.paired[bike.type]?.takeIf { it != bike.number }', 'val paired = bikes.paired[bike.type]', ['BikeScreensTest']),
     ('Motos telas: a troca que esperava nao muda os ajustes', MAIN + 'bikes/PanelWait.kt',
@@ -25693,7 +25701,9 @@ MUTATIONS += [
     ('Motos telas: junta por cima do trajeto de outra moto', MAIN + 'ui/TripScreen.kt',
      'TripEditor.beside(trip, store.entries(), status.held', 'TripEditor.beside(trip, trips, status.held', ['BikeScreensWiredTest']),
     ('Motos telas: a lista vazia nao diz onde estao os sem moto', MAIN + 'ui/TripsPage.kt',
-     'if (loose > 0) {', 'if (loose < 0) {', ['BikeScreensWiredTest']),
+     'if (loose > 0) LooseHint(loose)', '', ['BikeScreensWiredTest']),
+    ('Motos telas: so com recebidos a lista nao diz onde estao os sem moto', MAIN + 'ui/TripsPage.kt',
+     'if (ui.loose > 0 && ui.trips.all { it.received })', 'if (false)', ['BikeScreensWiredTest']),
 ]
 
 

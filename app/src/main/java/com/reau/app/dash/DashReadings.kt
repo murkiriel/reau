@@ -1,5 +1,6 @@
 package com.reau.app.dash
 
+import android.annotation.SuppressLint
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -340,6 +341,7 @@ class DashReadingsStore(private val prefs: SharedPreferences) {
     fun clear(bike: Int? = null) = prefs.edit { prefs.all.keys.filter { codeOf(it, bike) != null }.forEach(::remove) }
 
     /** Hands what the motorcycle [from] said to [into], in one writing, the newest of each code; for two that turn out to be one. False when it could not be written. */
+    @SuppressLint("UseKtx") // the KTX edit does not say whether it was written
     fun join(from: Int, into: Int): Boolean {
         val moved = load(from)
         if (moved.isEmpty()) return true
@@ -356,6 +358,7 @@ class DashReadingsStore(private val prefs: SharedPreferences) {
     fun highest(): Int = prefs.all.keys.maxOfOrNull { it.substringBefore('/', "").toIntOrNull() ?: 0 } ?: 0
 
     /** Hands the set with no number to the motorcycle [bike], in one writing; not over what it has already. False when it could not be written. */
+    @SuppressLint("UseKtx") // the KTX edit does not say whether it was written
     fun adopt(bike: Int): Boolean {
         val loose = load(null)
         if (loose.isEmpty() || load(bike).isNotEmpty()) return true

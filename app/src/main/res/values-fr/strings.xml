@@ -1897,7 +1897,7 @@
         <item quantity="many">Supprime %1$d de trajets, de toutes les motos et reçus, les zones masquées et les points de « Où je me suis garé ». Cette action est irréversible.</item>
         <item quantity="other">Supprime %1$d trajets, de toutes les motos et reçus, les zones masquées et les points de « Où je me suis garé ». Cette action est irréversible.</item>
     </plurals>
-    <string name="moto_still_paired">REau se connecte encore à la moto associée, %1$s. Pour utiliser celle-ci, oubliez l\'afficheur et associez à nouveau.</string>
+    <string name="moto_still_paired">REau se connecte encore à la moto associée, %1$s. Pour utiliser celle-ci, choisissez %1$s, oubliez son afficheur, puis associez celle-ci.</string>
     <string name="moto_trip_change">Changer la moto de ce trajet</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">Il y a %1$d trajet sans moto dans Données de la moto, sous « Changer de moto ».</item>

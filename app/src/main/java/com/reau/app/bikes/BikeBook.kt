@@ -1,5 +1,6 @@
 package com.reau.app.bikes
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import com.reau.app.data.KeystoreBackedPrefs
@@ -14,6 +15,7 @@ internal data class BikePlan(val bike: Int, val upTo: Long) {
  * The book of the rider's motorcycles, with no limit of them. [prefs] is the encrypted store (out of the backup), with one value for each motorcycle, so that one that cannot be read takes no other with it, and its number
  * is not given again. Every writing is at once and whole ([SharedPreferences.Editor.commit]); whoever reads and then writes does both within [locked]. A motorcycle is only taken out of it once what had its number has another's, since the trips have its number.
  */
+@SuppressLint("ApplySharedPref", "UseKtx") // what is written is asked whether it was: the KTX edit does not say
 internal class BikeBook(private val prefs: SharedPreferences) {
     private val lock = Any()
 

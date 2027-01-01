@@ -41,6 +41,17 @@ internal fun TripStore.assign(ids: Collection<Long>, bike: Int): Boolean = synch
     journal.finish() && ids.filter { fileOf(it).isFile }.map { bikes.set(it, bike) }.all { it }
 }
 
+/**
+ * The rider says that the trip [id], until now of another motorcycle, is of [bike]: where that one was left at the end of it is where this one was. Else it would stay after the trip is erased, which looks only at
+ * the place of the trip's own motorcycle ([eraseAsked]).
+ */
+internal fun TripStore.changeBike(id: Long, bike: Int): Boolean = synchronized(this) {
+    val from = bikes.of(id)?.takeIf { it != bike }
+    val left = from?.let { bikeSpots.of(it).read() }
+    val its = left != null && !left.byHand && tripAt(left.atMs) == id
+    assign(listOf(id), bike) && (from == null || !its || bikeSpots.join(from, bike))
+}
+
 /** What the trips [ids] say of their motorcycle, to be put back ([relabel]) if the rider takes the saying back. */
 internal fun TripStore.labelsOf(ids: Collection<Long>): Map<Long, TripLabel> = ids.associateWith(bikes::label)
 

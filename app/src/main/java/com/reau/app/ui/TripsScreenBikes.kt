@@ -1,12 +1,19 @@
 package com.reau.app.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
 import com.reau.app.bikes.BikeShown
@@ -54,4 +61,13 @@ internal fun motoEraser(snackbar: SnackbarHostState): (Int) -> Unit {
     val done = stringResource(R.string.trips_erased)
     val left = stringResource(R.string.trips_erase_failed)
     return { bike -> scope.launch { snackbar.showSnackbar(if (TripWatch.eraseBike(context, bike)) done else left) } }
+}
+
+/** The trips of before two motorcycles are not lost: where they are. */
+@Composable
+internal fun LooseHint(loose: Int) {
+    Text(
+        pluralStringResource(R.plurals.moto_empty_loose, loose, loose), Modifier.fillMaxWidth().testTag("trips_none_loose"),
+        color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+    )
 }

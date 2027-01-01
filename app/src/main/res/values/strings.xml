@@ -1960,7 +1960,7 @@
         <item quantity="one">This removes %1$d trip, of every motorcycle and received, the hidden areas and every “Where I parked” place. There is no way back.</item>
         <item quantity="other">This removes all %1$d trips, of every motorcycle and received, the hidden areas and every “Where I parked” place. There is no way back.</item>
     </plurals>
-    <string name="moto_still_paired">REau still connects to the paired motorcycle, %1$s. To use this one, forget the panel and pair again.</string>
+    <string name="moto_still_paired">REau still connects to the paired motorcycle, %1$s. To use this one, choose %1$s, forget its panel and then pair this one.</string>
     <string name="moto_trip_change">Change this trip\'s motorcycle</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">There is %1$d trip with no motorcycle in Bike data, under “Switch motorcycle”.</item>

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.edit
 import com.reau.app.dash.DashWifiSuggestions
 import com.reau.app.settings.PanelChoice
 import com.reau.app.settings.PanelType
@@ -37,7 +38,7 @@ internal object PanelWait {
 
     @Synchronized
     internal fun keep(prefs: SharedPreferences, bike: Int?, type: PanelType?) {
-        prefs.edit().apply { if (type == null) remove(TYPE) else putString(TYPE, type.name) }.apply()
+        prefs.edit { if (type == null) remove(TYPE) else putString(TYPE, type.name) }
         waiting.value = bike.takeIf { type != null }
     }
 

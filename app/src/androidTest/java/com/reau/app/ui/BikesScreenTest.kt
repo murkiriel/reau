@@ -37,7 +37,7 @@ class BikesScreenTest {
     fun theCardHasTheNameThePencilAndTheChangeOnlyWithTwo() {
         var several by mutableStateOf(false)
         compose.setContent { AppTheme { BikeCard(one, several, null, { done += "rename" }, { done += "change" }) } }
-        compose.onNodeWithTag("moto_name").assertIsDisplayed()
+        compose.onNodeWithTag("moto_name", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag("moto_change").assertDoesNotExist()
         compose.onNodeWithTag("moto_rename").performClick()
         several = true

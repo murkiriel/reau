@@ -439,6 +439,20 @@ class TripPlacesTest {
     }
 
     @Test
+    fun `a mark of a trip that begins soon after another is of that one alone`() {
+        rig.turnOn(TripRig.DASH).ride(120).turnOff()
+        val first = store.ids().single()
+        val end = store.entry(first)!!.endMs
+        val second = end + 60_000
+        store.fileOf(first).copyTo(store.fileOf(second))
+        val mark = mark(second + 5_000)
+        assertTrue("within the pause of the first", mark.atMs < end + TripRules.PAUSE_MS)
+        assertTrue(store.marks.add(listOf(mark)))
+        assertTrue(store.marksOf(first).isEmpty())
+        assertEquals(listOf(mark), store.marksOf(second))
+    }
+
+    @Test
     fun `long after a trip, or before it, is of no trip`() {
         val id = marked()
         val end = rig.trips.single().endMs

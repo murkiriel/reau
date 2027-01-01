@@ -83,12 +83,13 @@ class BikeScreensWiredTest {
 
     @Test
     fun `an empty list says where the trips of no motorcycle are, and a join looks at every trip`() {
-        assertTrue("if (loose > 0) {" in source("ui/TripsPage.kt"))
+        assertTrue("if (loose > 0) LooseHint(loose)" in source("ui/TripsPage.kt"))
+        assertTrue("if (ui.loose > 0 && ui.trips.all { it.received }) item(\"loose\") { LooseHint(ui.loose) }" in source("ui/TripsPage.kt"))
         assertTrue("read?.first?.loose?.size ?: 0)" in source("ui/TripsScreen.kt"))
         assertTrue("TripEditor.beside(trip, store.entries(), status.held" in source("ui/TripScreen.kt"))
         assertTrue("actions.onForgetPod, podBack, actions.onAllowPodBack, forgetPodShown(motos?.bikes))" in source("ui/WifiScreen.kt"))
         assertTrue("paired != null -> stringResource(R.string.moto_still_paired, paired)" in source("ui/BikeDataScreen.kt"))
-        assertTrue("tripMotoAsk(trip, held || current, status.changes)" in source("ui/TripScreen.kt"))
+        assertTrue("motoAsk(trip, held || current, status.changes, changer)" in source("ui/TripScreen.kt"))
     }
 
     @Test

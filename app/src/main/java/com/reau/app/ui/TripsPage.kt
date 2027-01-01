@@ -27,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -145,6 +144,8 @@ private fun TripsList(ui: TripsUi, actions: TripsActions, state: LazyListState) 
             item("none") { NoTrips(ui.on, ui.loose) }
             item("copy") { SettingsGroup(null, null, listOf({ NavRow(stringResource(R.string.trips_copy), actions.onCopyPage, "trips_copy") })) }
         } else {
+            // With only trips of others in the list, the motorcycle has none of its own either.
+            if (ui.loose > 0 && ui.trips.all { it.received }) item("loose") { LooseHint(ui.loose) }
             item("summary") { TripsSummary(ui, actions.kept) }
         }
         items(days, key = { it.epochDay }) { DayGroup(it, ui, actions.kept.onOpen) }
@@ -221,14 +222,7 @@ private fun NoTrips(on: Boolean, loose: Int) {
             stringResource(if (on) R.string.trips_none_on else R.string.trips_none_off), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
-        // The trips of before two motorcycles are not lost: where they are.
-        if (loose > 0) {
-            Text(
-                pluralStringResource(R.plurals.moto_empty_loose, loose, loose), Modifier.testTag("trips_none_loose"),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
-            )
-        }
+        if (loose > 0) LooseHint(loose)
     }
 }
 

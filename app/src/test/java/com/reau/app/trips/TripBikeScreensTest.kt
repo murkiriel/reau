@@ -120,6 +120,35 @@ class TripBikeScreensTest {
     }
 
     @Test
+    fun `a trip that changes motorcycle takes the place where it ended, which goes with it when it is erased`() {
+        ride(1)
+        val id = store.ids().single()
+        val left = store.bikeSpots.of(1).read()!!.line()
+        assertTrue(store.changeBike(id, 2))
+        assertEquals(2, store.entries().single().bike)
+        assertNull(store.bikeSpots.of(1).read())
+        assertEquals(left, store.bikeSpots.of(2).read()!!.line())
+        assertTrue(store.eraseAsked(id))
+        assertNull(store.bikeSpots.of(2).read())
+    }
+
+    @Test
+    fun `a place of a later trip, or marked by hand, stays with its motorcycle when a trip changes`() {
+        ride(1)
+        ride(1)
+        val (later, first) = store.ids()
+        val left = store.bikeSpots.of(1).read()!!.line()
+        assertTrue(store.changeBike(first, 2))
+        assertEquals(left, store.bikeSpots.of(1).read()!!.line())
+        assertNull(store.bikeSpots.of(2).read())
+        val hand = TripParked.of(TripFix(0, 10.0, 20.0, 5f), later + 30_000, 0, byHand = true)
+        store.bikeSpots.of(1).keep(hand)
+        assertTrue(store.changeBike(later, 2))
+        assertEquals(hand.line(), store.bikeSpots.of(1).read()!!.line())
+        assertNull(store.bikeSpots.of(2).read())
+    }
+
+    @Test
     fun `the recorder keeps the place of the motorcycle connected when a trip of another is erased`() {
         rig.phone.bike = 1
         rig.turnOn(TripRig.DASH).ride(60).now(TripRig.DASH_LOST)

@@ -26,7 +26,7 @@ import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripSplits
 import com.reau.app.trips.TripWatch
-import com.reau.app.trips.assign
+import com.reau.app.trips.changeBike
 import com.reau.app.trips.TripsBeside
 import com.reau.app.trips.joinMakesTrip
 import com.reau.app.trips.splitMakesTrip
@@ -99,7 +99,7 @@ internal fun TripScreen(
         TripShareScreen(trip, numbers, store, viewer.view, shownSigns(log, logShown && !trip.received), placesShown) { sharing = false }
     } else {
         BackHandler(onBack = onBack)
-        val onMoto = tripMotoAsk(trip, held || current, status.changes) { bike -> changer.change(unnamed) { it.assign(listOf(trip.id), bike) } }
+        val onMoto = motoAsk(trip, held || current, status.changes, changer)
         TripPage(
             TripUi(trip, path, today, numbers, current, log, held, beside, parts, logShown && !trip.received,
                 placesRead.of(trip.id).orEmpty(), pinsRead.of(trip.id).orEmpty(), splitsRead.of(trip.id) ?: TripSplits(first = false, last = false)),
@@ -110,6 +110,13 @@ internal fun TripScreen(
             scroll, player, snackbar, viewer, onMoto,
         )
     }
+}
+
+/** "Mudar a moto deste trajeto", where it is offered. */
+@Composable
+private fun motoAsk(trip: TripEntry, held: Boolean, changes: Int, changer: TripChanger): (() -> Unit)? {
+    val failed = stringResource(R.string.moto_loose_failed)
+    return tripMotoAsk(trip, held, changes) { bike -> changer.change(failed) { it.changeBike(trip.id, bike) } }
 }
 
 /** What was read of the trip [id]. */

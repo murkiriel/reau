@@ -94,7 +94,7 @@ class BikeScreensTest {
         assertTrue(forgetPodShown(two))
         assertFalse("another Pod", forgetPodShown(two.copy(current = 3)))
         assertFalse("a Dash", forgetPodShown(two.copy(current = 1)))
-        assertFalse("none is known to be paired", forgetPodShown(two.copy(paired = emptyMap())))
+        assertTrue("one may be paired that is not known", forgetPodShown(two.copy(paired = emptyMap())))
         assertTrue(forgetPodShown(two.copy(current = 1, paired = emptyMap())))
         assertTrue("one alone is as before", forgetPodShown(BikesShown(listOf(pod), current = 2)))
         assertTrue(forgetPodShown(null))
