@@ -23840,7 +23840,7 @@ MUTATIONS += [
     ("trajetos cópia: um nome curto não ocupa memória", _TCP, "note.content().length + EACH", "note.content().length", _TRM),
     ("trajetos apagar: tudo apagado, o resto da cópia continua entrando", _TCP, "            check(store.emptied == emptied)\n", "", _TRM + _TCO),
     ('trajetos apagar: o que foi apagado durante a volta da cópia volta com ela', 'app/src/main/java/com/reau/app/trips/TripCopy.kt', '                id in here && store.partials.of(id) == null -> had++\n', '', ['TripCopyTest']),
-    ("trajetos apagar: apagar tudo não espera a junção acabar", _TED, "fun edit(what: TripEdit): Boolean = synchronized(store) {", "fun edit(what: TripEdit): Boolean = run {", ["TripEditorTest"]),
+    ("trajetos apagar: apagar tudo não espera a junção acabar", _TED, "fun edit(what: TripEdit): Boolean = synchronized(store) {", "fun edit(what: TripEdit): Boolean = synchronized(Any()) {", ["TripEditorTest"]),
     ("trajetos apagar: apagar tudo não conta que apagou", _TR + "TripStore.kt", "        emptied++\n", "", _TRM),
     ("trajetos apagar: apagar tudo não espera ninguém", _TR + "TripStore.kt", "    @Synchronized\n    fun eraseAll(): Boolean {", "    fun eraseAll(): Boolean {", ["TripEditorTest"]),
     ('trajetos apagar: dá para apagar tudo com a cópia pela metade', 'app/src/main/java/com/reau/app/ui/TripsCopyPage.kt', 'ui.canErase, TripErasing.ALL.tag', '(ui.trips > 0 || ui.hasSpot), TripErasing.ALL.tag', ['TripsScreenIsWiredTest']),
