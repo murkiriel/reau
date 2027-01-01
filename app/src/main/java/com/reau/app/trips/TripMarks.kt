@@ -8,7 +8,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 /**
- * One place that the rider marked on the way: where, when ([atMs], on the timeline of the trip then recorded) and the phone's offset from UTC there. [name] is empty until there is a way to give one. It never says where
+ * One place that the rider marked on the way: where, when ([atMs], on the timeline of the trip then recorded) and the phone's offset from UTC there. [name] is empty until the rider gives one, on the trip's page. It never says where
  * or when in a text.
  */
 internal data class TripPlaceMark(val atMs: Long, val offsetMin: Int, val latE7: Int, val lonE7: Int, val name: String = "") {
@@ -59,6 +59,19 @@ internal class TripMarksFile(private val dir: File, private val mostBytes: Int =
         val there = had.mapNotNullTo(HashSet()) { TripPlaceMark.read(it)?.atMs }
         val new = marks.filter { there.add(it.atMs) }
         return new.isEmpty() || write(had + new.map { it.line() })
+    }
+
+    /** Calls the mark of the moment [atMs] [name], with the lines that are not of it as they are; false when there is none such, or it could not be written. */
+    @Synchronized
+    fun rename(atMs: Long, name: String): Boolean {
+        val had = lines() ?: return false
+        var found = false
+        val now = had.map { line ->
+            val mark = TripPlaceMark.read(line)?.takeIf { it.atMs == atMs }
+            if (mark != null) found = true
+            mark?.copy(name = name)?.line() ?: line
+        }
+        return found && (now == had || write(now))
     }
 
     /** Takes away the marks of the moments [atMs]; false when that could not be written. */

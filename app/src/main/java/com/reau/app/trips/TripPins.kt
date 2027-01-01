@@ -76,6 +76,33 @@ internal class TripPins(private val dir: File, private val isTrip: (Long) -> Boo
         }.getOrDefault(false)
     }
 
+    /**
+     * Puts [to] in the place of the waypoint [from] of the trip [id]: with no [to] it goes, and with no [from] it is added. The other lines stay as they are, those that this version cannot read too. False when
+     * [from] is not there, or it could not be written.
+     */
+    @Synchronized
+    fun change(id: Long, from: TripPin?, to: TripPin?): Boolean {
+        val file = fileOf(id)
+        val text = if (!file.exists()) "" else runCatching { file.takeIf { it.length() <= MOST_BYTES }?.readText() }.getOrNull()
+        val lines = text?.split('\n')?.filter { it.isNotEmpty() }?.toMutableList()
+        val at = from?.let { lines?.indexOfFirst { line -> TripPin.read(line) == from } }
+        return lines != null && at != -1 && isTrip(id) && rewrite(file, lines, at, to)
+    }
+
+    private fun rewrite(file: File, lines: MutableList<String>, at: Int?, to: TripPin?): Boolean {
+        when {
+            at == null -> to?.let { lines += it.line() }
+            to == null -> lines.removeAt(at)
+            else -> lines[at] = to.line()
+        }
+        if (lines.isEmpty()) return file.vanish()
+        val content = lines.joinToString("") { "$it\n" }.toByteArray()
+        return content.size <= MOST_BYTES && runCatching {
+            dir.mkdirs()
+            file.writeWhole { it.write(content) }
+        }.getOrDefault(false)
+    }
+
     /** True when the trip [id] has none any more. */
     fun erase(id: Long): Boolean = fileOf(id).vanish() && File(dir, "$id$EXTENSION$NEW").vanish()
 
@@ -136,14 +163,18 @@ private fun pinReach(points: List<TripPoint>): Double =
     ((TripShape.of(points)?.let { maxOf(it.wide, it.high) } ?: 0.0) / 2).coerceIn(PIN_NEAR_LEAST_M, PIN_NEAR_MOST_M)
 
 /** Those of [pins] near the path [points] ([PIN_NEAR_MOST_M]), each as a point of the trip, at the moment of the path nearest to it: what is drawn. */
-internal fun nearPins(points: List<TripPoint>, pins: List<TripPin>): List<TripPoint> {
-    if (pins.isEmpty() || points.isEmpty()) return emptyList()
+internal fun nearPins(points: List<TripPoint>, pins: List<TripPin>): List<TripPoint> =
+    pins.zip(pinMoments(points, pins)).mapNotNull { (pin, tMs) -> tMs?.let(pin::point) }
+
+/** For each of [pins], the moment of the path [points] nearest to it; null for one too far from it to be drawn, and for all with no path. */
+internal fun pinMoments(points: List<TripPoint>, pins: List<TripPin>): List<Int?> {
+    if (pins.isEmpty() || points.isEmpty()) return pins.map { null }
     val looked = points.sampled(LOOKED)
     val reach = pinReach(looked)
-    return pins.mapNotNull { pin ->
+    return pins.map { pin ->
         val place = pin.point()
         val nearest = looked.minBy { TripGeo.meters(it, place) }
-        pin.point(nearest.tMs).takeIf { TripGeo.meters(nearest, place) <= reach }
+        nearest.tMs.takeIf { TripGeo.meters(nearest, place) <= reach }
     }
 }
 
