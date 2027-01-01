@@ -5,21 +5,24 @@ import com.reau.app.bikes.shownNow
 import com.reau.app.settings.PanelType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 
 /**
  * The trips as the screens are to show them: [mine], of the motorcycle in use, and [loose], of none that the book knows. There is no sum of all of them anywhere: the totals, the periods and the search are of one list.
  * With fewer than two motorcycles nothing is apart. A trip received from someone else is of no motorcycle, counts in no number and is in the list of each one: it never is out of sight. [every] is all that there is on the phone.
+ * The trips of a motorcycle that the book has and cannot read now are in the list of each one too: they are not of none, so that nobody says by mistake that they are of another.
  */
 internal class TripsOfBike(val mine: List<TripEntry>, val loose: List<TripEntry>, val every: List<TripEntry> = mine) {
     override fun toString(): String = "TripsOfBike"
 
     companion object {
-        /** Of [all], with [shown] in use among the motorcycles [known]. */
-        fun of(all: List<TripEntry>, shown: Int?, known: Set<Int>): TripsOfBike {
+        /** Of [all], with [shown] in use among the motorcycles [known]; [unread] are the ones in the book that cannot be read now. */
+        fun of(all: List<TripEntry>, shown: Int?, known: Set<Int>, unread: Set<Int> = emptySet()): TripsOfBike {
             if (known.size < 2) return TripsOfBike(all, emptyList())
-            fun unknown(trip: TripEntry) = trip.bike == null || trip.bike !in known
-            return TripsOfBike(all.filter { it.bike == shown || it.received && unknown(it) }, all.filter { unknown(it) && !it.received }, all)
+            fun unknown(trip: TripEntry) = trip.bike == null || trip.bike !in known && trip.bike !in unread
+            val mine = all.filter { it.bike == shown || it.bike in unread || it.received && unknown(it) }
+            return TripsOfBike(mine, all.filter { unknown(it) && !it.received }, all)
         }
     }
 }
@@ -27,7 +30,9 @@ internal class TripsOfBike(val mine: List<TripEntry>, val loose: List<TripEntry>
 /** The trips of the motorcycle in use, and those of none ([TripsOfBike]). */
 internal fun TripStore.entriesByBike(): TripsOfBike {
     val known = book?.all().orEmpty().mapTo(HashSet()) { it.number }
-    return TripsOfBike.of(entries(), book?.shownNow()?.number, known)
+    val all = entries()
+    val unread = all.mapNotNullTo(HashSet()) { trip -> trip.bike?.takeIf { it !in known && book?.has(it) == true } }
+    return TripsOfBike.of(all, book?.shownNow()?.number, known, unread)
 }
 
 /** The rider says that the trips [ids] are of the motorcycle [bike]. True when all of them were marked. */
@@ -46,13 +51,26 @@ internal fun TripStore.relabel(before: Map<Long, TripLabel>): Boolean = synchron
 /** The files of the motorcycle [bike] alone, which is what deleting its trips takes: none of another, of none, nor received. */
 internal fun TripStore.idsOf(bike: Int): List<Long> = ids().filter { bikes.of(it) == bike }
 
+/** Whether the trips of a motorcycle are being erased: no other erasing is taken meanwhile. */
+internal val erasingBike = MutableStateFlow(false)
+
 /**
- * The rider erases all that is of the motorcycle [bike], and nothing of another: its trips, the one being recorded too, and the place where it was left. Whole, even when the page is left at once. True when all that
- * was to go is gone.
+ * The rider erases all that is of the motorcycle [bike], and nothing of another: its trips, the one being recorded too, and the place where it was left. In one turn and told as one change, whole even when the page is
+ * left at once. True when all that was to go is gone.
  */
 internal suspend fun TripWatch.eraseBike(context: Context, bike: Int): Boolean = withContext(Dispatchers.IO + NonCancellable) {
-    val gone = store(context).idsOf(bike).map { erase(context, it) }.all { it }
-    change(context) { it.forgetParkedOf(bike) } && gone
+    if (!erasingBike.compareAndSet(expect = false, update = true)) return@withContext false
+    try {
+        val ids = store(context).idsOf(bike)
+        val place = { store: TripStore -> store.forgetParkedOf(bike) }
+        val gone = runs?.run?.erase(ids, place) ?: change(context) { store ->
+            val trips = ids.map(store::eraseAsked).all { it }
+            place(store) && trips
+        }
+        TripPost.of(context).tidy(all = true) && gone
+    } finally {
+        erasingBike.value = false
+    }
 }
 
 /** Forgets where the motorcycle [bike] was left, also the place of no motorcycle when it is the one shown as its ([parkedOf]). */

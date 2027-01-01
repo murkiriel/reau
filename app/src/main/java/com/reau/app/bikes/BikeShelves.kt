@@ -50,3 +50,7 @@ internal fun bikeSources(app: Context, steps: BikeSteps) = BikeSources(
 /** Whether something that says which motorcycles there are is kept and cannot be read now. */
 internal fun bikesUnreadable(app: Context, book: BikeBook): Boolean =
     book.unreadable || DashPairing.open(app).ssidUnreadable || PodStore.open(app).addressUnreadable
+
+/** The motorcycle that each type of panel is paired with on this phone, when the book has it. */
+internal fun pairedBikes(app: Context, book: BikeBook): Map<PanelType, Int> =
+    listOfNotNull(book.dashNamed(DashPairing.open(app).ssid), PodStore.open(app).address?.let(book::podAt)).associate { it.type to it.number }

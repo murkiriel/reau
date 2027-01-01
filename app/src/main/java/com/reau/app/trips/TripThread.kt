@@ -53,9 +53,14 @@ internal class TripThread(
         turns.put { recorder.look() }
     }
 
-    override fun erase(id: Long?): Boolean? {
-        val done = FutureTask { recorder.erase(id) }
-        if (turns.put { done.run() }) return runCatching { done.get(END_MS, TimeUnit.MILLISECONDS) }.getOrDefault(false)
+    override fun erase(id: Long?): Boolean? = erasing(END_MS) { recorder.erase(id) }
+
+    // Many files take longer than the wait for one: it is waited for to its end.
+    override fun erase(ids: List<Long>, after: (TripStore) -> Boolean): Boolean? = erasing(Long.MAX_VALUE) { recorder.erase(ids, after) }
+
+    private fun erasing(waitMs: Long, work: () -> Boolean): Boolean? {
+        val done = FutureTask(work)
+        if (turns.put { done.run() }) return runCatching { done.get(waitMs, TimeUnit.MILLISECONDS) }.getOrDefault(false)
         // It is ending: what it still writes comes before the erasing.
         turns.close(END_MS)
         return null

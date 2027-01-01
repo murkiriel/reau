@@ -235,17 +235,27 @@ internal class TripRecorder(
     }
 
     /** The rider erases the trip [id], or all of them (null), also the one being recorded: the next movement begins another. True when all that was to go is gone. */
-    fun erase(id: Long?): Boolean {
+    fun erase(id: Long?): Boolean = drop(id).also { tell(filesChanged = true) }
+
+    /** The trips [ids], and then [after] them, told as one change. */
+    fun erase(ids: List<Long>, after: (TripStore) -> Boolean): Boolean {
+        val gone = ids.map(::drop).all { it }
+        return (after(store) && gone).also { tell(filesChanged = true) }
+    }
+
+    private fun drop(id: Long?): Boolean {
         // Also one with its file closed that might still go on: nothing more is marked in it, nor written to it.
         if (id == null || id == writer.latest) {
-            spot = null
-            spotErased = true
+            // A trip of another motorcycle than the one connected leaves the place of this one.
+            val others = ride != null && id != null && store.bikes.of(id).let { it != null && it != ride }
+            if (!others) {
+                spot = null
+                spotErased = true
+            }
             writer.forget()
             boundary.forget()
         }
-        val gone = store.eraseAsked(id)
-        tell(filesChanged = true)
-        return gone
+        return store.eraseAsked(id)
     }
 
     /**

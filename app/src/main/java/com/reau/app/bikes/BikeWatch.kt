@@ -4,8 +4,10 @@ import android.content.Context
 import com.reau.app.dash.DashReadings
 import com.reau.app.dash.DashReadingsStore
 import com.reau.app.pod.PodReadings
+import com.reau.app.service.Phase
 import com.reau.app.service.ProjectionService
 import com.reau.app.settings.PanelChoice
+import com.reau.app.settings.PanelType
 import com.reau.app.settings.REauSettings
 import com.reau.app.trips.TripWatch
 import com.reau.app.trips.highestBike
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -44,6 +47,12 @@ internal object BikeWatch {
     /** At the app's start: what an earlier version kept is given to the motorcycles, and from then on the connection is followed. */
     fun start(context: Context, settings: REauSettings) {
         val app = context.applicationContext
+        // A mode of the panel that waited changes as soon as the projection is stopped, with any screen or none.
+        scope.launch {
+            ProjectionService.projection.map { it.phase == Phase.STOPPED }.distinctUntilChanged().collect { stopped ->
+                if (stopped) runCatching { PanelWait.apply(app) }
+            }
+        }
         scope.launch {
             if (rides != null) return@launch
             val book = BikeBook.open(app)
@@ -52,33 +61,42 @@ internal object BikeWatch {
             val steps = BikeSteps(book, bikeShelf(app))
             steps.start { migrateBikes(app, book, settings) }
             val all = BikeRides(book, bikeSources(app, steps)).also { rides = it }
-            publish(book)
+            publish(app, book)
             combine(ProjectionService.projection, PodReadings.shared.state, DashReadings.sessions, ::bikeSight)
                 .distinctUntilChanged().collect { now ->
                     runCatching { if (all.see(now)) tellTrips(app) }
-                    publish(book)
+                    publish(app, book)
                 }
         }
     }
 
-    /** The rider picks the current motorcycle. The connection is not touched; what the screen shows of the panel's mode is the caller's to change. */
-    fun choose(context: Context, number: Int) = change(context) { it.choose(number) }
+    /**
+     * The rider picks the current motorcycle. The connection is not touched. Its panel's mode is the caller's to change now; [wait] is the one that has to wait for the projection to stop ([PanelWait]).
+     */
+    fun choose(context: Context, number: Int, wait: PanelType? = null) {
+        PanelWait.keep(context.applicationContext, null, wait)
+        change(context) {
+            it.choose(number)
+            PanelWait.keep(context.applicationContext, number, wait)
+        }
+    }
 
     /** The settings changed: a panel chosen says which motorcycle the app is about ([BikeSteps.panelChosen]). */
     fun panelChosen(context: Context, before: REauSettings, after: REauSettings) {
         if (after.tripperPod == before.tripperPod) return
-        PanelWait.chosen.value = null
+        PanelWait.keep(context.applicationContext, null, null)
         change(context) { it.panelChosen(PanelChoice.typeOf(after)) }
     }
 
     /** The book may have more than was last told (a copy of the trips brought motorcycles): it is read again. */
     fun refresh(context: Context) {
         val app = context.applicationContext
-        scope.launch { publish(BikeBook.open(app)) }
+        scope.launch { publish(app, BikeBook.open(app)) }
     }
 
-    private fun publish(book: BikeBook) {
-        runCatching { told.value = book.snapshot(rides?.live) }
+    private fun publish(app: Context, book: BikeBook) {
+        runCatching { PanelWait.heed(app, book.current) }
+        runCatching { told.value = book.snapshot(rides?.live, runCatching { pairedBikes(app, book) }.getOrDefault(emptyMap())) }
     }
 
     fun rename(context: Context, number: Int, nickname: String) = change(context) { it.rename(number, nickname) }
@@ -94,7 +112,7 @@ internal object BikeWatch {
         scope.launch {
             val book = BikeBook.open(app)
             runCatching { step(BikeSteps(book, bikeShelf(app))) }
-            publish(book)
+            publish(app, book)
             runCatching { tellTrips(app) }
         }
     }

@@ -680,7 +680,11 @@ class ProjectionService : Service() {
     }
 
     /** Whether this start is in the Tripper Pod mode: the debug build's switch is on and it is not the card mode ([SidesChoice.podMode]); a release never reads the settings for it. */
-    private fun podModeNow(card: Boolean): Boolean = runCatching { SidesChoice.podMode(card) { SettingsStore.open(this).load() } }.getOrDefault(false)
+    private fun podModeNow(card: Boolean): Boolean = runCatching {
+        // A Ligar right after a Desligar takes the panel of the motorcycle chosen meanwhile.
+        if (controller.state.phase == Phase.STOPPED) runCatching { com.reau.app.bikes.PanelWait.apply(this) }
+        SidesChoice.podMode(card) { SettingsStore.open(this).load() }
+    }.getOrDefault(false)
 
     /** Whether the rider's switch for resuming is on (read at each Ligar; a failure reads as off). A release never resumes by itself ([REauSettings.resumeAfterKillInUse]). */
     private fun resumeSwitchOn(): Boolean = runCatching { SettingsStore.open(this).load().resumeAfterKillInUse() }.getOrDefault(false)

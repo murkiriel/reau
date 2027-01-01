@@ -144,7 +144,8 @@ internal class TripEditor(private val store: TripStore, private val held: Long?)
         }
 
         /**
-         * The ones that [trip] can be made one with among [trips], the newest first: not when it is the one [held], nor with that one, nor two that [makes] says would be no trip. One that is held may still grow.
+         * The ones that [trip] can be made one with among [all], the newest first, which has to be all the trips there are, of every motorcycle: one of another in between is in the way. Not when it is the one [held], nor
+         * with that one, nor two that [makes] says would be no trip. One that is held may still grow.
          */
         fun beside(trip: TripEntry, all: List<TripEntry>, held: Long?, makes: (TripEntry, TripEntry) -> Boolean = { _, _ -> true }): TripsBeside {
             // One received in between stands in nobody's way.
