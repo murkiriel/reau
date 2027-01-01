@@ -76,7 +76,7 @@ class InfoRingScreenTest {
 
     @Test
     fun theInfoSaysWhatItIsAndWhereItIs() {
-        compose.infoSays("info_ring", "à direita", "botão para baixo")
+        compose.infoSays("info_ring", "à direita", "“Pra baixo” do painel")
     }
 
     @Test
@@ -116,7 +116,7 @@ class InfoRingScreenTest {
         for (tag in listOf("uv", "air", "sun", "sky", "temps", "battery", "link", "gps")) {
             compose.onNodeWithTag("info_ring_data_$tag").performScrollTo().assertIsOff()
         }
-        compose.onNodeWithTag("info_ring_data_uv").performClick()
+        compose.onNodeWithTag("info_ring_data_uv").performScrollTo().tapCheckbox()
         assertEquals(three or RingData.UV.bit, settings.infoRingData)
         compose.onNodeWithTag("info_ring_data_uv").assertIsOn()
     }
@@ -125,11 +125,11 @@ class InfoRingScreenTest {
     fun aCheckboxTakesItsKindOfDataInAndOut() {
         settings = settings.copy(infoRing = true)
         compose.waitForIdle()
-        compose.onNodeWithTag("info_ring_data_rain").performScrollTo().performClick()
+        compose.onNodeWithTag("info_ring_data_rain").performScrollTo().tapCheckbox()
         assertEquals(three and RingData.RAIN.bit.inv(), settings.infoRingData)
         compose.onNodeWithTag("info_ring_data_rain").assertIsOff()
         compose.onNodeWithTag("info_ring_data_wind").assertIsOn()
-        compose.onNodeWithTag("info_ring_data_rain").performClick()
+        compose.onNodeWithTag("info_ring_data_rain").tapCheckbox()
         assertEquals(three, settings.infoRingData)
     }
 
@@ -150,7 +150,7 @@ class InfoRingScreenTest {
     fun theInfoOfThePlaceTellsTheTurns() {
         settings = settings.copy(infoRing = true)
         compose.waitForIdle()
-        compose.infoSays("info_ring_in_place", "botão para baixo", "sem mexer no anel de manobras")
+        compose.infoSays("info_ring_in_place", "“Pra baixo” do painel", "o anel de manobras segue as regras dele")
     }
 
     @Test
@@ -179,7 +179,7 @@ class InfoRingScreenTest {
         settings = settings.copy(infoRing = true, infoRingData = RingData.ALL)
         compose.waitForIdle()
         // At the checkbox, at the right: the middle of a row with a long title may be its (i).
-        for (data in RingData.entries) compose.onNodeWithTag("info_ring_data_${data.name.lowercase()}").performScrollTo().tapSwitch()
+        for (data in RingData.entries) compose.onNodeWithTag("info_ring_data_${data.name.lowercase()}").performScrollTo().tapCheckbox()
         assertEquals(0, settings.infoRingData)
         compose.onNodeWithTag("info_ring_data_none").performScrollTo().assertIsDisplayed()
     }

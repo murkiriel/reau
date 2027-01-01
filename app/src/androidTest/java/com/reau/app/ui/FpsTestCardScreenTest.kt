@@ -48,7 +48,7 @@ class FpsTestCardScreenTest {
     fun theSwitchIsOffAtFirstWithNoRatesAndTheInfoSaysWhatItDoes() {
         compose.onNodeWithTag("fps_test_card").performScrollTo().assertIsOff()
         compose.onNodeWithTag("fps_test_card_rate").assertDoesNotExist()
-        compose.infoSays("fps_test_card", "quadro de teste", "quadro perdido", "build de debug")
+        compose.infoSays("fps_test_card", "quadro de teste", "quadro perdido", "Só da versão de teste")
     }
 
     @Test

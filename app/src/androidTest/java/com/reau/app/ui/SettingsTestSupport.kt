@@ -45,3 +45,13 @@ internal fun SemanticsNodeInteraction.tapSwitch(): SemanticsNodeInteraction = pe
 }
 
 private const val SWITCH_FROM_RIGHT = 42
+
+/**
+ * A tap on the box of a checkbox row. The box is narrower than a switch: with a long title on a
+ * 360 dp phone the (i)'s 48 dp touch area reaches the point [tapSwitch] taps.
+ */
+internal fun SemanticsNodeInteraction.tapCheckbox(): SemanticsNodeInteraction = performTouchInput {
+    click(Offset(width - CHECKBOX_FROM_RIGHT.dp.toPx(), centerY))
+}
+
+private const val CHECKBOX_FROM_RIGHT = 24
