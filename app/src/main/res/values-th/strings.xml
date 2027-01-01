@@ -1261,6 +1261,11 @@
     <string name="trip_open_no">ไม่นำเข้า</string>
     <string name="trip_open_yes">นำเข้า</string>
     <string name="trip_open_yes_many">นำเข้า %1$d รายการ</string>
+    <string name="trip_share_places">แสดงจุดที่ปักไว้</string>
+    <string name="trip_share_signs">แสดงจุดที่ควรตรวจดู</string>
+    <plurals name="trip_open_waypoints">
+        <item quantity="other">เวย์พอยต์ %1$d จุด</item>
+    </plurals>
     <string name="trip_open_incomplete">อ่านไฟล์นี้ไม่ได้บางส่วน</string>
     <string name="trip_open_done">นำเข้าแล้ว</string>
     <string name="trip_open_had">นำเข้าไว้แล้ว</string>
