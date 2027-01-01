@@ -199,7 +199,7 @@ fun StatusSide(
 @Composable
 fun BridgeLine(kind: StatusKind, modifier: Modifier = Modifier) {
     val color = if (kind == StatusKind.IDLE) MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f) else kind.color()
-    val shift = if (kind == StatusKind.CONNECTING && rememberAnimationsOn()) {
+    val shift = if (kind == StatusKind.CONNECTING) {
         rememberInfiniteTransition(label = "bridge")
             .animateFloat(0f, DASH_PERIOD_DP, infiniteRepeatable(tween(SLIDE_MS, easing = LinearEasing), RepeatMode.Restart), label = "bridge")
     } else {

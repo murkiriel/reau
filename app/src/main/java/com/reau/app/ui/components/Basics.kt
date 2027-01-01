@@ -1,9 +1,5 @@
 package com.reau.app.ui.components
 
-import android.database.ContentObserver
-import android.os.Handler
-import android.os.Looper
-import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -19,20 +15,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.LifecycleStartEffect
 import com.reau.app.R
 import com.reau.app.ui.theme.LocalREauDark
 import com.reau.app.ui.theme.LocalREauStatus
@@ -79,37 +68,13 @@ fun StatusKind.icon(): Int = when (this) {
     StatusKind.ERROR -> R.drawable.ic_ms_error
 }
 
-/** Whether Android lets the screen move: "remove animations" (animator scale 0) stops the spinning and the sliding. */
-@Composable
-fun rememberAnimationsOn(): Boolean {
-    val resolver = LocalContext.current.contentResolver
-    fun read() = ComponentLogic.animationsOn(Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f))
-    var on by remember(resolver) { mutableStateOf(read()) }
-    // It can change with the app open (a quick tile, adb), with no pause: it is watched while the screen is shown.
-    LifecycleStartEffect(resolver) {
-        val watch = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) { on = read() }
-        }
-        resolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, watch)
-        // What changed while nobody watched.
-        watch.onChange(false)
-        onStopOrDispose { resolver.unregisterContentObserver(watch) }
-    }
-    // And read again at each return, as ever.
-    LifecycleResumeEffect(resolver) {
-        on = read()
-        onPauseOrDispose { }
-    }
-    return on
-}
-
 /**
- * A status's icon in its colour; connecting, it turns once every 1.4 s (unless animations are off). The angle is read inside the
+ * A status's icon in its colour; connecting, it turns once every 1.4 s. The angle is read inside the
  * layer's block (the draw step), so the turning redraws the icon and recomposes nothing, not even this function.
  */
 @Composable
 fun StatusIcon(kind: StatusKind, size: Dp, modifier: Modifier = Modifier) {
-    val turn = if (kind == StatusKind.CONNECTING && rememberAnimationsOn()) {
+    val turn = if (kind == StatusKind.CONNECTING) {
         rememberInfiniteTransition(label = "spin")
             .animateFloat(0f, FULL_TURN, infiniteRepeatable(tween(SPIN_MS, easing = LinearEasing), RepeatMode.Restart), label = "spin")
     } else {

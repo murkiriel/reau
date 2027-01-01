@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.reau.app.R
 import com.reau.app.ui.components.MsIcon
-import com.reau.app.ui.components.rememberAnimationsOn
 import com.reau.app.ui.theme.LocalREauDark
 
 /** The colours of the compass in one theme. */
@@ -86,19 +85,14 @@ internal fun ParkedStillDial(size: Dp) {
 }
 
 /**
- * The dial of [size] with no needle while the place of the phone is looked for: a light goes round it, with a tail that fades, as on a radar (the owner's choice of 31/12/2026). With Android's animations off it
- * stands still. The angle is read where it is drawn, so that going round draws and recomposes nothing. It is a drawing alone: it has no words.
+ * The dial of [size] with no needle while the place of the phone is looked for: a light goes round it, with a tail that fades, as on a radar (the owner's choice of 31/12/2026). The angle is read where it is drawn, so that going round draws and recomposes nothing. It is a drawing alone: it has no words.
  */
 @Composable
 internal fun ParkedSeekingDial(size: Dp) {
     val ink = dialInk()
     val light = MaterialTheme.colorScheme.primary
-    val turn = if (rememberAnimationsOn()) {
-        rememberInfiniteTransition(label = "parked")
-            .animateFloat(0f, FULL_TURN, infiniteRepeatable(tween(SWEEP_MS, easing = LinearEasing), RepeatMode.Restart), label = "parked")
-    } else {
-        null
-    }
+    val turn by rememberInfiniteTransition(label = "parked")
+        .animateFloat(0f, FULL_TURN, infiniteRepeatable(tween(SWEEP_MS, easing = LinearEasing), RepeatMode.Restart), label = "parked")
     // A layer of its own: each frame draws this again and not the screen around it. So does the bike close by.
     Canvas(Modifier.size(size).testTag("parked_seeking").graphicsLayer()) {
         scale(this.size.width / GRID, Offset.Zero) {
@@ -106,15 +100,14 @@ internal fun ParkedSeekingDial(size: Dp) {
                 val centre = Offset(GRID / 2, GRID / 2)
                 // The sweep begins at three o'clock: the head of the light is at the end of it, and is turned to where the angle says.
                 val tail = Brush.sweepGradient(1f - TAIL_TURN to light.copy(alpha = 0f), 1f to light.copy(alpha = HEAD), center = centre)
-                rotate(turn?.value ?: STILL_ARROW, centre) { drawCircle(tail, RADIUS - RING / 2, centre) }
+                rotate(turn, centre) { drawCircle(tail, RADIUS - RING / 2, centre) }
             }
         }
     }
 }
 
 /**
- * The bike close by, of [size]: there is no way to point at, so its drawing in a disc of Ouro with two waves that leave it slowly and fade ([nearWave], asked for by the owner on 31/12/2026). With Android's
- * animations off the two stand still. The step is read where they are drawn, so that they recompose nothing. It is a drawing alone, as the still compass: the line says it. In the light theme the waves are Ouro
+ * The bike close by, of [size]: there is no way to point at, so its drawing in a disc of Ouro with two waves that leave it slowly and fade ([nearWave], asked for by the owner on 31/12/2026). The step is read where they are drawn, so that they recompose nothing. It is a drawing alone, as the still compass: the line says it. In the light theme the waves are Ouro
  * suave: a thin line of gold is not drawn on Marfim.
  */
 @Composable
@@ -122,18 +115,14 @@ internal fun ParkedNearMark(size: Dp) {
     val colors = MaterialTheme.colorScheme
     val wave = if (LocalREauDark.current) colors.primary else colors.secondary
     val disc = colors.primary
-    val step = if (rememberAnimationsOn()) {
-        rememberInfiniteTransition(label = "near")
-            .animateFloat(0f, 1f, infiniteRepeatable(tween(WAVE_MS, easing = LinearEasing), RepeatMode.Restart), label = "near")
-    } else {
-        null
-    }
+    val step by rememberInfiniteTransition(label = "near")
+        .animateFloat(0f, 1f, infiniteRepeatable(tween(WAVE_MS, easing = LinearEasing), RepeatMode.Restart), label = "near")
     Box(Modifier.size(size).testTag("parked_near"), Alignment.Center) {
         Canvas(Modifier.matchParentSize().graphicsLayer()) {
             scale(this.size.width / GRID, Offset.Zero) {
                 val centre = Offset(GRID / 2, GRID / 2)
                 for (second in listOf(false, true)) {
-                    val (radius, strength) = nearWave(step?.value, second)
+                    val (radius, strength) = nearWave(step, second)
                     drawCircle(wave.copy(alpha = strength), radius, centre, style = Stroke(RING))
                 }
                 drawCircle(disc, DISC_RADIUS, centre)
@@ -145,10 +134,8 @@ internal fun ParkedNearMark(size: Dp) {
 
 /**
  * The radius and the strength of one of the two waves of the bike close by at [step] of the way (0 to 1): it comes out from under the disc and fades until it is gone at the rim, and the [second] is half a way behind.
- * With no [step] they stand where the drawing was chosen with them.
  */
-internal fun nearWave(step: Float?, second: Boolean): Pair<Float, Float> {
-    if (step == null) return if (second) RADIUS to OUTER_WAVE else INNER_RADIUS to INNER_WAVE
+internal fun nearWave(step: Float, second: Boolean): Pair<Float, Float> {
     val way = (step + if (second) HALF else 0f) % 1f
     return DISC_RADIUS - RING + (RADIUS - DISC_RADIUS + RING) * way to 1f - way
 }
@@ -229,9 +216,6 @@ private const val DULL = 0.6f
 /** How long a wave takes from the disc to the rim, and how far behind the second one is. */
 private const val WAVE_MS = 2_800
 private const val HALF = 0.5f
-private const val OUTER_WAVE = 0.45f
-private const val INNER_WAVE = 0.75f
-private const val INNER_RADIUS = 84f
 private const val DISC_RADIUS = 60f
 
 /** The side of the bike's icon, as a share of the drawing's. */

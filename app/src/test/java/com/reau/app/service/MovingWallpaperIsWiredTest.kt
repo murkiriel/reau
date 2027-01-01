@@ -125,7 +125,7 @@ class MovingWallpaperIsWiredTest {
         }
         val screen = source("ui/WallpaperScreen.kt")
         assertTrue("WallpaperConversion.percent" in screen && "WallpaperConversion.cancel()" in screen && "settingsActions.onPickCardFile" in screen)
-        assertTrue("ValueAnimator.areAnimatorsEnabled()" in screen && "repeatOnLifecycle(Lifecycle.State.STARTED)" in screen)
+        assertTrue("areAnimatorsEnabled" !in screen && "repeatOnLifecycle(Lifecycle.State.STARTED)" in screen)
         assertTrue("WallpaperWords.badge(kind)?.let { MovingBadge(" in source("ui/WallpaperGalleryRow.kt"))
         assertTrue("decoder = MotionReaders" in source("card/WallpaperImaging.kt"))
     }

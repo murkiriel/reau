@@ -37,15 +37,9 @@ class ParkedNearWaveTest {
     }
 
     @Test
-    fun `with the animations off they stand where the drawing has them`() {
-        assertEquals(84f to 0.75f, nearWave(null, second = false))
-        assertEquals(rim to 0.45f, nearWave(null, second = true))
-    }
-
-    @Test
-    fun `the mark moves only with the animations on`() {
+    fun `the mark moves, and is read where it is drawn`() {
         val mark = File("src/main/java/com/reau/app/ui/TripParkedDial.kt").readText().substringAfter("fun ParkedNearMark(").substringBefore("\n}\n")
-        assertTrue(Regex("""val step = if \(rememberAnimationsOn\(\)\) \{\s+rememberInfiniteTransition""").containsMatchIn(mark))
-        assertTrue("read where it is drawn", "nearWave(step?.value, second)" in mark.substringAfter("Canvas("))
+        assertTrue("val step by rememberInfiniteTransition(" in mark)
+        assertTrue("read where it is drawn", "nearWave(step, second)" in mark.substringAfter("Canvas("))
     }
 }

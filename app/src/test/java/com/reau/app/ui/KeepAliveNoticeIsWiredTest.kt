@@ -66,7 +66,7 @@ class KeepAliveNoticeIsWiredTest {
     @Test
     fun `the activity reads whether it is due at the opening and at each return, follows the flow and hands the flag to the state`() {
         val activity = source("MainActivity.kt")
-        assertTrue(activity.between("override fun onCreate(", "setContent {").contains("com.reau.app.data.KeepAliveNotice.refresh(applicationContext, keepAliveEligible)"))
+        assertTrue(activity.between("override fun onCreate(", "setMovingContent {").contains("com.reau.app.data.KeepAliveNotice.refresh(applicationContext, keepAliveEligible)"))
         assertTrue(activity.between("private fun resume() {", "private fun forgetRemovalFromRecents").contains("com.reau.app.data.KeepAliveNotice.refresh(context, keepAliveEligible)"))
         assertTrue(activity.contains("val keepAliveDue = com.reau.app.data.KeepAliveNotice.isDue.collectAsStateWithLifecycle().value"))
         assertTrue(activity.contains(".withKeepAliveDue(home.keepAliveDue),"))

@@ -21,7 +21,6 @@ import com.reau.app.R
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.StatusKind
 import com.reau.app.ui.components.color
-import com.reau.app.ui.components.rememberAnimationsOn
 
 /** The status colour of the network server's icon: green while it is up, quiet otherwise. */
 internal fun serverKind(on: Boolean): StatusKind = if (on) StatusKind.OK else StatusKind.IDLE
@@ -33,7 +32,6 @@ internal fun serverKind(on: Boolean): StatusKind = if (on) StatusKind.OK else St
 @Composable
 private fun rememberServerAlpha(on: Boolean): () -> Float = when {
     !on -> DIM_ALPHA
-    !rememberAnimationsOn() -> FULL_ALPHA
     else -> {
         val pulse = infiniteRepeatable<Float>(tween(BLINK_MS), RepeatMode.Reverse)
         val blink = rememberInfiniteTransition(label = "server").animateFloat(1f, BLINK_LOW, pulse, label = "server")
@@ -71,4 +69,3 @@ private const val BLINK_MS = 700
 private const val BLINK_LOW = 0.25f
 private const val DIM = 0.55f
 private val DIM_ALPHA: () -> Float = { DIM }
-private val FULL_ALPHA: () -> Float = { 1f }

@@ -1,6 +1,5 @@
 package com.reau.app.ui
 
-import android.animation.ValueAnimator
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -235,14 +234,13 @@ private fun CardPreview(image: String?) {
 }
 
 /**
- * The picture of a moving wallpaper to show now, over the still preview; null for a still one. It plays only while the screen is visible, and not at all with the system's animations off.
+ * The picture of a moving wallpaper to show now, over the still preview; null for a still one. It plays only while the screen is visible.
  */
 @Composable
 private fun movingPicture(gallery: WallpaperGallery, image: String?, version: Long): ImageBitmap? {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var picture by remember(image, version) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(image, version, lifecycle) {
-        if (!ValueAnimator.areAnimatorsEnabled()) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             withContext(Dispatchers.IO) { WallpaperMotionPreview.play(gallery, image) { picture = it.asImageBitmap() } }
         }

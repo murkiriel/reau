@@ -43,10 +43,9 @@ class SeasonTest {
 
     @Test
     fun `it moves only with the projection off, nothing over the screen and Android's animations on`() {
-        assertTrue(Season.moves(projecting = false, covered = false, animationsOn = true))
-        assertFalse(Season.moves(projecting = true, covered = false, animationsOn = true))
-        assertFalse(Season.moves(projecting = false, covered = true, animationsOn = true))
-        assertFalse(Season.moves(projecting = false, covered = false, animationsOn = false))
+        assertTrue(Season.moves(projecting = false, covered = false))
+        assertFalse(Season.moves(projecting = true, covered = false))
+        assertFalse(Season.moves(projecting = false, covered = true))
     }
 
     @Test
@@ -161,18 +160,13 @@ class SeasonTest {
         val users = src.walkTopDown().filter { it.extension == "kt" && "seasonMoving = " in it.readText() }.map { it.name }.toList()
         assertEquals(listOf("MainScreen.kt"), users)
         val main = File(src, "MainScreen.kt").readText()
-        assertTrue("Season.moves(projecting = p.phase != Phase.STOPPED, covered = extras.screenCovered, animationsOn = rememberAnimationsOn())" in main)
+        assertTrue("Season.moves(projecting = p.phase != Phase.STOPPED, covered = extras.screenCovered)" in main)
         val bar = File(src, "components/TopBar.kt").readText()
         assertTrue("val season = seasonMoving?.let { Season.of(day) }" in bar)
         assertTrue("if (season == null) kept(Modifier) else SeasonBar(season, day, moving = seasonMoving) { kept(it.name) }" in bar)
         assertTrue("the same bar on both sides of midnight", "val kept = remember { movableContentOf { name: Modifier -> latest(name) } }" in bar)
         val drawings = File("src/main/java/com/reau/app/ui/season/SeasonBar.kt").readText()
         assertTrue("the date at each return", "        day = today()\n        onPauseOrDispose" in drawings)
-        val basics = File("src/main/java/com/reau/app/ui/components/Basics.kt").readText()
-        assertTrue("Android's animations at each return", "LifecycleResumeEffect(resolver) {\n        on = read()\n" in basics)
-        assertTrue("and as it changes with the screen open", "override fun onChange(selfChange: Boolean) { on = read() }" in basics)
-        assertTrue("watched while shown", "resolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, watch)" in basics)
-        assertTrue("and let go with the screen", "onStopOrDispose { resolver.unregisterContentObserver(watch) }" in basics)
         val layer = File(src, "season/SeasonBar.kt").readText()
         assertTrue("still, no frame is asked", "        if (!moving) return@LaunchedEffect\n        var last = nextFrameMs()" in layer)
         assertFalse("the drawings take no touch and say nothing", Regex("clickable|pointerInput|contentDescription").containsMatchIn(layer))

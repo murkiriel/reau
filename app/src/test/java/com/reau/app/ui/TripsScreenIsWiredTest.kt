@@ -194,8 +194,8 @@ class TripsScreenIsWiredTest {
         assertTrue("stringResource(R.string.trip_replay_ahead) to TripPlayer.STEP_MS, stringResource(R.string.trip_replay_back) to -TripPlayer.STEP_MS" in controls)
         assertTrue("the screen stays on for it, and only for it", "if (player.playing) Modifier.keepScreenOn() else Modifier" in controls)
         val playing = source("ui/TripPlayer.kt").substringAfter("internal fun TripPlaying(")
-        assertTrue("LaunchedEffect(player, player.playing, smooth) { if (player.playing) player.run(smooth) { latest } }" in playing)
-        assertTrue("val smooth = rememberAnimationsOn()" in playing && "val latest by rememberUpdatedState(replay)" in playing)
+        assertTrue("LaunchedEffect(player, player.playing) { if (player.playing) player.run { latest } }" in playing)
+        assertTrue("val latest by rememberUpdatedState(replay)" in playing)
         assertTrue("LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }" in playing && "DisposableEffect(player) { onDispose(player::pause) }" in playing)
     }
 

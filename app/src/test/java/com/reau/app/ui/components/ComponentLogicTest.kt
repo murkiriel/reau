@@ -32,13 +32,6 @@ class ComponentLogicTest {
     }
 
     @Test
-    fun `removed animations stop the spinning and the sliding`() {
-        assertFalse(ComponentLogic.animationsOn(0f))
-        assertTrue(ComponentLogic.animationsOn(1f))
-        assertTrue(ComponentLogic.animationsOn(0.5f))
-    }
-
-    @Test
     fun `the time since the start reads minutes and seconds`() {
         assertEquals("00:00", ComponentLogic.elapsed(0))
         assertEquals("00:59", ComponentLogic.elapsed(59_999))

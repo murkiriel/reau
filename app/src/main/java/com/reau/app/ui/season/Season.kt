@@ -25,9 +25,9 @@ enum class Season {
         fun halves(year: Int): Pair<String, String> = "%02d".format(java.util.Locale.ROOT, year / 100) to "%02d".format(java.util.Locale.ROOT, year % 100)
 
         /**
-         * Whether the drawing moves. It stands still while the projection is on (the phone rides for hours, and its battery and heat are the video's), while something covers the
-         * screen, and when Android was told to remove animations.
+         * Whether the drawing moves. It stands still while the projection is on (the phone rides for hours, and its battery and heat are the video's) and while something covers the
+         * screen.
          */
-        fun moves(projecting: Boolean, covered: Boolean, animationsOn: Boolean): Boolean = !projecting && !covered && animationsOn
+        fun moves(projecting: Boolean, covered: Boolean): Boolean = !projecting && !covered
     }
 }

@@ -13,7 +13,6 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -178,22 +177,12 @@ class TripPlayerTest {
     fun `it goes from frame to frame, and one that took long does not make the bike jump`() = runBlocking {
         val clock = BroadcastFrameClock()
         player.toggle(replay)
-        val run = launch(clock, CoroutineStart.UNDISPATCHED) { player.run(smooth = true) { replay } }
+        val run = launch(clock, CoroutineStart.UNDISPATCHED) { player.run { replay } }
         for (ms in listOf(1_000L, 1_016, 1_032, 9_000, 9_016)) {
             clock.sendFrame(ms * 1_000_000)
             yield()
         }
         assertEquals("16, 16, 100 and 16", 148, player.atMs)
-        run.cancelAndJoin()
-    }
-
-    @Test
-    fun `with the animations removed it goes by a jump each second, with no frame asked for`() = runBlocking {
-        player.toggle(replay)
-        // With no clock of frames here, asking for one would throw.
-        val run = launch(start = CoroutineStart.UNDISPATCHED) { player.run(smooth = false) { replay } }
-        withTimeout(10_000) { while (player.atMs == 0) kotlinx.coroutines.delay(5) }
-        assertEquals(1_000, player.atMs)
         run.cancelAndJoin()
     }
 

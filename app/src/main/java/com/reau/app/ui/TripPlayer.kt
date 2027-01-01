@@ -15,9 +15,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.reau.app.trips.TripReplay
 import com.reau.app.trips.TripScene
-import com.reau.app.ui.components.rememberAnimationsOn
 import kotlin.math.min
-import kotlinx.coroutines.delay
 
 /**
  * Where the replay of a trip stands, and how fast it goes. Kept by who opens another screen over the page ([TripScreen]), so that it is where it was at the return. Until the rider moves it, it is at the start of the
@@ -100,12 +98,8 @@ internal class TripPlayer(atMs: Int = 0, times: Int = TIMES[2]) {
         if (atMs >= replay.endMs) pause() else if (unsaidMs >= SAID_MS) moveTo(atMs)
     }
 
-    /** Goes on while it is not cancelled: from frame to frame, or, with the animations removed in Android ([smooth] false), by a jump each second, in which nothing glides. */
-    suspend fun run(smooth: Boolean, replay: () -> TripReplay) {
-        while (!smooth) {
-            delay(JUMP_MS)
-            advance(replay(), JUMP_MS)
-        }
+    /** Goes on while it is not cancelled: from frame to frame. */
+    suspend fun run(replay: () -> TripReplay) {
         var last = withFrameMillis { it }
         while (true) {
             withFrameMillis {
@@ -117,7 +111,6 @@ internal class TripPlayer(atMs: Int = 0, times: Int = TIMES[2]) {
 
     companion object {
         val TIMES = listOf(1, 10, 30, 60)
-        const val JUMP_MS = 1_000L
 
         /** How far a screen reader takes it at a time. The bar by itself goes by a twentieth of the trip there: too far to say where to cut it. */
         const val STEP_MS = 10_000
@@ -135,10 +128,9 @@ internal class TripPlayer(atMs: Int = 0, times: Int = TIMES[2]) {
 /** Keeps [player] going while its page is seen; out of sight it pauses where it is. */
 @Composable
 internal fun TripPlaying(player: TripPlayer, replay: TripReplay) {
-    val smooth = rememberAnimationsOn()
     // The trip being recorded is read again every ten seconds: the replay goes on with the new reading.
     val latest by rememberUpdatedState(replay)
-    LaunchedEffect(player, player.playing, smooth) { if (player.playing) player.run(smooth) { latest } }
+    LaunchedEffect(player, player.playing) { if (player.playing) player.run { latest } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
     DisposableEffect(player) { onDispose(player::pause) }
 }

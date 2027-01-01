@@ -28,9 +28,6 @@ object ComponentLogic {
         return (count + lines - 1) / lines
     }
 
-    /** Android's "remove animations" sets the animator duration scale to 0: then nothing spins or slides. */
-    fun animationsOn(animatorScale: Float): Boolean = animatorScale != 0f
-
     /** The time since the projection started, as the Desligar button and the notification show it: mm:ss. */
     fun elapsed(ms: Long): String {
         val seconds = (ms / MS_PER_SECOND).coerceAtLeast(0)

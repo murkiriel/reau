@@ -91,7 +91,7 @@ class HomeLoadTest {
         assertTrue(main.contains("val home = com.reau.app.ui.rememberHomeLoad(this) ?: return"))
         assertTrue(main.contains("val pairingStore = home.pairingStore") && main.contains("val homeCards = home.homeCards"))
         assertTrue(main.contains("var firstSteps by remember { mutableStateOf(home.firstSteps) }"))
-        val content = main.substring(main.indexOf("setContent {"))
+        val content = main.substring(main.indexOf("setMovingContent {"))
         val until = content.indexOf("FollowFirstSteps(")
         assertTrue("it is before the first use of the stores", content.indexOf("rememberHomeLoad(") in 1 until until)
         assertFalse("no open of the pairing in the composition", content.contains("remember { DashPairing.open(this) }"))

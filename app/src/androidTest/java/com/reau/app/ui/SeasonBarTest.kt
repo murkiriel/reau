@@ -29,7 +29,6 @@ import com.reau.app.service.DashLink
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
 import com.reau.app.ui.components.REauTopBar
-import com.reau.app.ui.components.rememberAnimationsOn
 import com.reau.app.ui.season.LocalToday
 import java.time.LocalDate
 import org.junit.After
@@ -142,8 +141,8 @@ class SeasonBarTest {
     }
 
     @Test
-    fun theDressingMovesWithTheProjectionOff() {
-        animations(on = true)
+    fun theDressingMovesWithTheProjectionOffWhateverThePhonesAnimationsSay() {
+        animations(on = false)
         assertEquals(true, dressedBarMoves(main(Phase.STOPPED)))
     }
 
@@ -157,47 +156,6 @@ class SeasonBarTest {
     fun theDressingStandsStillUnderTheLockMode() {
         animations(on = true)
         assertFalse(dressedBarMoves(main(Phase.STOPPED, covered = true)))
-    }
-
-    @Test
-    fun aReturnToTheAppReadsAndroidsAnimationSettingAgain() {
-        animations(on = true)
-        var on = false
-        show { on = rememberAnimationsOn() }
-        compose.waitForIdle()
-        assertEquals(true, on)
-        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
-        animations(on = false)
-        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        compose.waitForIdle()
-        assertFalse(on)
-    }
-
-    @Test
-    fun androidsAnimationSettingIsSeenWithTheScreenOpen() {
-        animations(on = true)
-        var on = false
-        show { on = rememberAnimationsOn() }
-        compose.waitForIdle()
-        assertEquals(true, on)
-        animations(on = false)
-        compose.waitUntil(5_000) { !on }
-        animations(on = true)
-        compose.waitUntil(5_000) { on }
-    }
-
-    @Test
-    fun theDressingStopsWhenAnimationsAreSwitchedOffWithTheScreenOpen() {
-        animations(on = true)
-        assertEquals(true, dressedBarMoves(main(Phase.STOPPED)))
-        animations(on = false)
-        // The clock is by hand: it comes to stand still once the setting is seen and the still moment is drawn.
-        compose.waitUntil(20_000) {
-            compose.mainClock.advanceTimeBy(500)
-            val first = picture()
-            compose.mainClock.advanceTimeBy(3_000)
-            picture().contentEquals(first)
-        }
     }
 
     @Test
