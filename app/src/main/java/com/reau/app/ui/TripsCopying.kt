@@ -41,6 +41,9 @@ internal class TripsCopier(
 ) {
     val work: TripsWork? get() = state.work.takeIf { busy() }
     val done: Int get() = state.done
+
+    /** How many trips were read so far while a copy is being brought back; null while none is. */
+    val restoring: Int? get() = done.takeIf { work == TripsWork.RESTORING }
 }
 
 /** What the copy is doing, written also from the thread that reads and writes the files. */

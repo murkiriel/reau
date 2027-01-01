@@ -75,6 +75,8 @@ internal data class TripsUi(
     val moto: String? = null,
     /** How many trips are of no motorcycle: an empty list says where they are. */
     val loose: Int = 0,
+    /** How many trips of a copy were read so far, while one is being brought back: the empty list says so, and not that there are none. */
+    val restoring: Int? = null,
 )
 
 /** What a tap on the page asks for. */
@@ -141,7 +143,7 @@ private fun TripsList(ui: TripsUi, actions: TripsActions, state: LazyListState) 
         item("switch") { RecordingGroup(ui, actions) }
         if (ui.trips == null) return@LazyColumn
         if (ui.trips.isEmpty()) {
-            item("none") { NoTrips(ui.on, ui.loose) }
+            item("none") { NoTrips(ui.on, ui.loose, ui.restoring) }
             item("copy") { SettingsGroup(null, null, listOf({ NavRow(stringResource(R.string.trips_copy), actions.onCopyPage, "trips_copy") })) }
         } else {
             // With only trips of others in the list, the motorcycle has none of its own either.
@@ -212,13 +214,14 @@ private fun SaverRow() {
 }
 
 @Composable
-private fun NoTrips(on: Boolean, loose: Int) {
+private fun NoTrips(on: Boolean, loose: Int, restoring: Int?) {
     Column(Modifier.fillMaxWidth().padding(24.dp).testTag("trips_none"), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
         Text(
-            stringResource(R.string.trips_none), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
+            restoring?.let { stringResource(R.string.trips_working_restore, it) } ?: stringResource(R.string.trips_none),
+            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
-        Text(
+        if (restoring == null) Text(
             stringResource(if (on) R.string.trips_none_on else R.string.trips_none_off), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )

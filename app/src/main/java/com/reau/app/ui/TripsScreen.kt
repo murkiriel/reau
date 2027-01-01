@@ -100,7 +100,7 @@ internal fun TripsScreen(
             copier, onEraseAll = { erase(null) }, snackbar, onBack = { copying = false })
     } else {
         TripsPage(
-            ui,
+            ui.copy(restoring = copier.restoring),
             TripsActions(
                 // A turn of the switch is an answer to the notice of the trips too.
                 onSwitch = { save(settings.copy(tripHistory = it, tripHistoryAnswered = true)) }, onAskPrecise = onAskPrecise,
