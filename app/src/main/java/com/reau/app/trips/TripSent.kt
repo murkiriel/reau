@@ -15,9 +15,14 @@ internal class TripSent private constructor(
     val seen: TripSeen,
     private val clocks: List<TripOffset>,
     val untimed: Boolean,
-    /** The places marked that go with it. */
-    val places: List<TripPlaceMark>,
+    private val beside: TripSentBeside,
 ) {
+    /** The places marked that go with it. */
+    val places: List<TripPlaceMark> get() = beside.places
+
+    /** And the waypoints that it came with. */
+    val pins: List<TripPin> get() = beside.pins
+
     val startOffsetMin: Int get() = clocks.first().minutes
     val endOffsetMin: Int get() = clocks.last().minutes
 
@@ -41,9 +46,11 @@ internal class TripSent private constructor(
 
         /**
          * What [hiding] leaves to be seen of [trip], whose file said [reading]; null when that is nothing. Of the [marked] places only those go that are in no hidden area and fall, by their time, within a part that
-         * is seen.
+         * is seen; and of the [pinned] waypoints, which have no part of the way, those that are in no hidden area.
          */
-        fun of(trip: TripEntry, reading: TripReading, hiding: TripHiding, marked: List<TripPlaceMark> = emptyList()): TripSent? {
+        fun of(
+            trip: TripEntry, reading: TripReading, hiding: TripHiding, marked: List<TripPlaceMark> = emptyList(), pinned: List<TripPin> = emptyList(),
+        ): TripSent? {
             val seen = hiding.of(reading.points) ?: return null
             // The clock's changes as the points seen have it, so that nothing of when or where the hidden ones were goes with them.
             val clocks = ArrayList<TripOffset>()
@@ -54,7 +61,8 @@ internal class TripSent private constructor(
                 }
             }
             val places = if (trip.untimed) emptyList() else placesSeen(trip.id, reading, hiding, seen, marked)
-            return TripSent(trip.id, trip.note.name, seen, clocks, trip.untimed, places)
+            val pins = pinned.filterNot { hiding.hides(it.point()) }
+            return TripSent(trip.id, trip.note.name, seen, clocks, trip.untimed, TripSentBeside(places, pins))
         }
 
         private fun placesSeen(id: Long, reading: TripReading, hiding: TripHiding, seen: TripSeen, marked: List<TripPlaceMark>): List<TripPlaceMark> {
@@ -68,3 +76,6 @@ internal class TripSent private constructor(
         fun fileName(days: List<String>, extension: String): String = "REau_${listOf(days.min(), days.max()).distinct().joinToString("_")}.$extension"
     }
 }
+
+/** What goes beside the way of a [TripSent]. */
+private class TripSentBeside(val places: List<TripPlaceMark>, val pins: List<TripPin>)

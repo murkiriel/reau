@@ -85,6 +85,9 @@ internal class TripStore(
     /** Which were opened from a file of someone else, and which of those had no times. */
     val origins = TripOrigins(dir)
 
+    /** The waypoints that came with the trips of an opened file. */
+    val pins = TripPins(dir)
+
     /** What the trips that were made of others are made of. */
     val seams = TripSeams(dir)
 
@@ -177,7 +180,7 @@ internal class TripStore(
         // What it was made of goes first: it has its way.
         val apart = seams.erase(id)
         if (!fileOf(id).vanish()) return false
-        val gone = listOf(apart, notes.erase(id), cuts.erase(id), partials.erase(id), origins.erase(id)).all { it }
+        val gone = listOf(apart, notes.erase(id), cuts.erase(id), partials.erase(id), origins.erase(id), pins.erase(id)).all { it }
         // What a full disk did not let be written may be, now that the trip has left its room.
         val whole = (handed || handOn()) && gone
         journal.finish()
@@ -189,14 +192,15 @@ internal class TripStore(
     fun eraseAll(): Boolean {
         emptied++
         // Each is done, whatever the other said.
-        val forgotten = listOf(forgetParked(), marks.forget()).all { it }
+        val forgotten = listOf(forgetParked(), marks.forget(), pins.eraseAll()).all { it }
         val apart = journal.erase() && seams.eraseAll()
         return apart &&
             (ids().map { fileOf(it).vanish() } + notes.eraseAll() + cuts.eraseAll() + partials.eraseAll() + origins.eraseAll()).all { it } && forgotten
     }
 
     /** What the trips take on the phone, with their notes and what they were made of. */
-    fun bytes(): Long = ids().sumOf { fileOf(it).length() } + notes.bytes() + cuts.bytes() + partials.bytes() + origins.bytes() + seams.bytes() + marks.bytes()
+    fun bytes(): Long =
+        ids().sumOf { fileOf(it).length() } + notes.bytes() + cuts.bytes() + partials.bytes() + origins.bytes() + seams.bytes() + marks.bytes() + pins.bytes()
 
     fun fileOf(id: Long): File = File(dir, "$id$EXTENSION")
 

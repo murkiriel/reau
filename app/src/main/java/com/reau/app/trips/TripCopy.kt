@@ -39,6 +39,9 @@ private fun marksIn(bytes: ByteArray, over: () -> Unit): List<TripPlaceMark> {
 /** Keeps what the trip [id] of [store] was made of; false when it could not. One that was erased as soon as it came is given nothing. */
 private fun keepSeam(store: TripStore, id: Long, bytes: ByteArray): Boolean = synchronized(store) { !store.fileOf(id).isFile || store.seams.write(id, bytes) }
 
+/** Keeps the waypoints of the trip [id]; as [keepSeam]. */
+private fun keepPins(store: TripStore, id: Long, pins: List<TripPin>): Boolean = synchronized(store) { !store.fileOf(id).isFile || store.pins.write(id, pins) }
+
 /**
  * All the trips of [store] in one file for the rider to keep, and back from it, since a new phone and an REau installed again have none: a zip with a GPX file of each trip, whole, that maps and other apps read, and in
  * the folder `reau` REau's own part, the file of each trip and beside it those of its name, note and hidden places, as they are here. That part is what brings the trips back, exactly; the zips of before have it
@@ -94,6 +97,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         if (!trip.note.isEmpty) add(NOTE to trip.note.content().toByteArray())
         val hidden = store.cuts.of(trip.id)
         if (hidden.isNotEmpty()) add(TripCuts.EXTENSION to hidden.joinToString("\n") { it.line() }.toByteArray())
+        TripPins.content(store.pins.of(trip.id))?.let { add(TripPins.EXTENSION to it) }
         store.partials.of(trip.id)?.let { add(TripPartials.EXTENSION to it.content().toByteArray()) }
         for (mark in store.origins.of(trip.id)) add(mark to ByteArray(0))
         // What it was made of, so that it can still be separated where the copy goes.
@@ -164,6 +168,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             TripPartials.EXTENSION -> got.take(id, note(), came = true)
             TripCuts.EXTENSION -> got.hide(id, TripCut.read(zip.all(TripNote.BYTES_KEPT).decodeToString()))
             TripSeams.EXTENSION -> got.seam = id to zip.all(MOST_SEAM)
+            TripPins.EXTENSION -> got.pins = id to TripPins.read(zip.all(TripPins.MOST_BYTES))
             TripOrigins.RECEIVED, TripOrigins.UNTIMED -> got.origin(id, extension)
             BARE -> {
                 got.origin(id, TripOrigins.UNTIMED)
@@ -286,6 +291,9 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         /** What the trip that comes next was made of. Only one waits, so it takes no more room however many the copy has. */
         var seam: Pair<Long, ByteArray>? = null
 
+        /** And the waypoints of it: one waits too. */
+        var pins: Pair<Long, List<TripPin>>? = null
+
         /** Of a trip that was here, what is hidden is this phone's own, save when the whole trip of the copy takes its place. */
         fun hide(id: Long, cuts: List<TripCut>) {
             if (id in added) {
@@ -350,6 +358,9 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             val made = seam?.takeIf { it.first == id && id in added }?.second
             seam = null
             if (made != null && !keepSeam(store, id, made)) lack(TripsLack.ROOM)
+            val pinned = pins?.takeIf { it.first == id && id in added }?.second
+            pins = null
+            if (pinned != null && !keepPins(store, id, pinned)) lack(TripsLack.ROOM)
             done(added.size + had)
         }
 

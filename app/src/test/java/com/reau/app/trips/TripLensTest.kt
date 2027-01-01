@@ -66,6 +66,21 @@ class TripLensTest {
     }
 
     @Test
+    fun `a flag beside the path, far from it, fits with it at any turn, and the path alone is as large as before without it`() {
+        val far = TripPlace(solid.radius * 20.0, 0.0)
+        val reach = solid.reach(listOf(far))
+        assertTrue("$reach", reach > solid.radius * 10)
+        assertEquals(0f, solid.reach(emptyList()), 0f)
+        for (yaw in 0 until 360 step 15) {
+            val lens = TripLens(solid, TripView(yaw.toFloat()), 1_000f, 800f, 20f, reach)
+            val dot = at(lens, solid.east(far), solid.north(far))
+            assertTrue("$yaw ${dot.x} ${dot.y}", dot.x in 0f..1_000f && dot.y in 0f..800f)
+        }
+        assertEquals(lens().scale, TripLens(solid, TripView(), 1_000f, 800f, 20f, 0f).scale, 0f)
+        assertTrue(TripLens(solid, TripView(), 1_000f, 800f, 20f, reach).scale < lens().scale)
+    }
+
+    @Test
     fun `the pieces are drawn from the farthest to the nearest, whatever the turn`() {
         val plot = TripPlot(solid.nodes)
         for (yaw in listOf(0f, 90f, 200f)) {

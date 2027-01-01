@@ -56,6 +56,8 @@ internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPl
                 val light = if (solid.few === solid.nodes) whole else SolidPen(ink, TripPlot(solid.few))
                 val dot = TripDot()
                 var lens: TripLens? = null
+                // The flags beside the path are within the drawing, as in the flat one.
+                val reach = solid.reach(beside.places.map(ride.land.shape::placeOf))
                 // Not read here: what is read out of the drawing makes all of this again at each move of a finger.
                 var seen: TripView? = null
                 onDrawBehind {
@@ -64,7 +66,7 @@ internal fun TripSolidDrawing(ride: TripRide, viewer: TripViewer, player: TripPl
                     if (now == null || seen != viewer.view) {
                         val view = viewer.view
                         seen = view
-                        now = TripLens(solid, view, size.width, size.height, MARGIN.toPx())
+                        now = TripLens(solid, view, size.width, size.height, MARGIN.toPx(), reach)
                         lens = now
                     }
                     val quick = viewer.moving || player.gliding

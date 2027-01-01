@@ -10,12 +10,14 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.trips.TripOffer
+import com.reau.app.trips.nearPins
 import com.reau.app.ui.components.SettingsGroup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -39,6 +41,13 @@ internal fun TripOpenOne(offer: TripOffer, ui: TripOpenUi) {
             if (trip.untimed) hours else "${tripDate(trip.id, trip.startOffsetMin)} · $hours", Modifier.testTag("trip_open_when"),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val waypoints = offer.pins.size
+        if (waypoints > 0) {
+            Text(
+                pluralStringResource(R.plurals.trip_open_waypoints, waypoints, waypoints), Modifier.testTag("trip_open_waypoints"),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     path?.let { OpenedPath(offer, it, hours, ui.numbers) }
     TripKpis(openedFigures(offer, ui.numbers))
@@ -62,9 +71,11 @@ private fun OpenedPath(offer: TripOffer, path: TripPath, hours: String, numbers:
     val distance = numbers.distance(offer.entry.totals.meters.toLong())
     val end = stringResource(R.string.trip_end)
     val said = "${stringResource(R.string.trip_drawing, distance, hours)}. ${stringResource(R.string.trip_start)}, $end"
+    val beside = remember(offer, path) { TripBeside(places = nearPins(path.points, offer.pins)) }
+    val flags = remember(shape, beside) { beside.places.map(shape::placeOf) }
     SettingsGroup(null, null, listOf {
-        val flat: @Composable () -> Unit = { TripDrawing(shape, true, said, numbers, HIGHEST, emptyList()) { ride?.let { player.scene(it.replay) } } }
-        if (ride == null) flat() else TripStage(ride, TripSketch(end, true, distance, hours, HIGHEST, TripBeside()), viewer, player, flat)
+        val flat: @Composable () -> Unit = { TripDrawing(shape, true, said, numbers, HIGHEST, emptyList(), flags) { ride?.let { player.scene(it.replay) } } }
+        if (ride == null) flat() else TripStage(ride, TripSketch(end, true, distance, hours, HIGHEST, beside), viewer, player, flat)
     })
     if (ride != null) SettingsGroup(null, null, listOf { TripPreviewBar(ride, numbers, player, timed = !offer.entry.untimed) })
 }
