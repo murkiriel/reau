@@ -70,7 +70,8 @@ fun CreditsScreen(onBack: () -> Unit, onCopy: (String) -> Unit) {
             REauTopBar(stringResource(R.string.credits_title), onBack, titleTag = "credits_title")
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(bottom = 24.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     Header()

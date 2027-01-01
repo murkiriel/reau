@@ -44,8 +44,11 @@ class BrandContrastTest {
         assertTrue("val ink = if (dark) MaterialTheme.colorScheme.onSurface else status.onChrome" in header)
         assertTrue("else Modifier.background(status.chrome)" in header)
         assertTrue("the icon and the name in it", "tag = \"credits_brand_icon\", ink = ink)" in header && "re = ink, au = brandGold()" in header)
-        assertTrue("the ground goes from side to side", "Modifier.fillMaxWidth().then(ground).padding(horizontal = 16.dp)" in header)
-        assertTrue("and the page has no margin of its own around it", ".navigationBarsPadding().padding(bottom = 24.dp)" in screen)
+        assertTrue("the ground goes from side to side", "Modifier.fillMaxWidth().then(ground).then(besideTheBar()).padding(horizontal = 16.dp)" in header)
+        assertTrue(
+            "and the page keeps clear of Android's bar only below, with no margin at the sides",
+            ".windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(bottom = 24.dp)" in screen,
+        )
     }
 
     @Test

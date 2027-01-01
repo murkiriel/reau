@@ -25252,6 +25252,7 @@ MUTATIONS += [
     ("nome REau: as letras ficam no alto da faixa", MAIN + "ui/TripCard.kt", "if (brush.footed) BAND_DROP else 0f", "0f", _NR),
     ("nome REau: o aviso das pontas some na faixa", MAIN + "ui/TripPaper.kt", "const val NOTE = 0xFFB9B2A3.toInt()", "const val NOTE = 0xFF55524A.toInt()", _NR),
     ("nome REau: os Créditos claros sem o fundo escuro", MAIN + "ui/CreditsScreen.kt", "else Modifier.background(status.chrome)", "else Modifier", ["BrandContrastTest"]),
+    ("nome REau: o fundo escuro dos Créditos para antes da barra do Android deitada", MAIN + "ui/CreditsScreen.kt", ".then(ground).then(besideTheBar())", ".then(besideTheBar()).then(ground)", ["BrandContrastTest"]),
     ("nome REau: o RE dos Créditos some no escuro", MAIN + "ui/CreditsScreen.kt", "onSurface else status.onChrome", "onSurface else MaterialTheme.colorScheme.onSurface", ["BrandContrastTest"]),
 ]
 
