@@ -25481,6 +25481,8 @@ MUTATIONS += [
      "withContext(Dispatchers.IO) { nearPins(points, store.pins.of(trip.id)) }", "nearPins(points, store.pins.of(trip.id))", ["TripsScreenIsWiredTest"]),
     ("Lugares: waypoints perto procurados na thread da tela, na previa", MAIN + "ui/TripOpenOne.kt",
      "value = withContext(Dispatchers.IO) { nearPins(path.points, offer.pins) }", "value = nearPins(path.points, offer.pins)", ["TripsScreenIsWiredTest"]),
+    ("Lugares: arquivo cortado perde os waypoints", MAIN + "trips/TripOpening.kt",
+     "withPins(offers, reader.pinsRead, alive)", "withPins(offers, read.getOrNull()?.pins.orEmpty(), alive)", ["TripPinsTest"]),
 ]
 
 if __name__ == "__main__":

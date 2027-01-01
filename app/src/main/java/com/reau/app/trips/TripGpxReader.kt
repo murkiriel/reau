@@ -67,6 +67,9 @@ internal class TripGpxReader(
     private var loose = false
     private val pins = ArrayList<TripPin>()
 
+    /** The waypoints read so far: when a file fails in the middle, those before that hold, as its tracks do. */
+    val pinsRead: List<TripPin> get() = pins
+
     /** The first element was `gpx`: what fails before that is no GPX file at all. */
     var sawGpx = false
         private set

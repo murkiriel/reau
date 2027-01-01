@@ -97,6 +97,16 @@ class TripPinsTest {
     }
 
     @Test
+    fun `a file cut or broken in the middle keeps the waypoints read before that`() {
+        val whole = gpx(wpt(10.001, name = "Mirante") + track(10.0) + track(11.0, fromS = 3_600))
+        for (text in listOf(whole.dropLast(200), gpx(wpt(10.001, name = "Mirante") + track() + "<trk></wrong>"))) {
+            val opened = open(text)
+            assertTrue(opened.incomplete)
+            assertEquals(listOf("Mirante"), opened.offers.single().pins.map { it.name })
+        }
+    }
+
+    @Test
     fun `a file of waypoints alone imports nothing and says so`() {
         val opened = open(gpx(wpt(1.0) + wpt(1.1)))
         assertEquals(TripRefusal.POINTS_ONLY, opened.refused)

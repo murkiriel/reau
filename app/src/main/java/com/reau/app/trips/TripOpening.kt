@@ -60,7 +60,7 @@ internal fun openGpx(
         else -> TripRefusal.NO_PATH
     }
     if (refused != null) return TripOpened(emptyList(), refused = refused)
-    return TripOpened(withPins(offers, read.getOrNull()?.pins.orEmpty(), alive), incomplete = failure != null || read.getOrNull()?.lacking == true)
+    return TripOpened(withPins(offers, reader.pinsRead, alive), incomplete = failure != null || read.getOrNull()?.lacking == true)
 }
 
 /** Each of [offers] with its waypoints among [pins]. */
