@@ -70,6 +70,33 @@ class BikeBookTest {
     }
 
     @Test
+    fun `the second waits for the first to have written before it takes a number`() {
+        // Each writing waits for another to be at the same point: only with no lock can two be there at once, and then both took the same number.
+        val both = CountDownLatch(2)
+        val real = FakePrefs()
+        val meeting = object : android.content.SharedPreferences by real {
+            override fun edit(): android.content.SharedPreferences.Editor {
+                val editor = real.edit()
+                return object : android.content.SharedPreferences.Editor by editor {
+                    private val self get() = this
+
+                    override fun putString(key: String, value: String?) = self.also { editor.putString(key, value) }
+                    override fun putInt(key: String, value: Int) = self.also { editor.putInt(key, value) }
+
+                    override fun commit(): Boolean {
+                        both.countDown()
+                        both.await(500, java.util.concurrent.TimeUnit.MILLISECONDS)
+                        return synchronized(real) { editor.commit() }
+                    }
+                }
+            }
+        }
+        val slow = BikeBook(meeting)
+        listOf(name, "RE_ZZ99_000222").map { thread { slow.connectedDash(it, 1) } }.forEach { it.join() }
+        assertEquals(listOf(1, 2), slow.all().map { it.number })
+    }
+
+    @Test
     fun `the Pod is known by its address until its serial comes, and another serial is another motorcycle`() {
         val migrated = book.ensurePod(address)!!
         assertNull(book.current)
