@@ -55,7 +55,9 @@ private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: Snack
     // Of one point: another one starts anew.
     val nearness = remember(read?.point?.atMs) { ParkedNear() }
     val card = nearness.next { wasNear ->
-        val sight = if (watched) ParkedSight(watch.fix, watch.nowMs, watch.says, wasNear, watch.seeking) else ParkedSight()
+        // With the phone's Location off nothing can come, and the screen says so above.
+        val seeking = watch.seeking && !state.locationOff
+        val sight = if (watched) ParkedSight(watch.fix, watch.nowMs, watch.says, wasNear, seeking) else ParkedSight()
         TripParkedLook.card(read, update.looking, linked, status, sight)
     }
     val numbers = rememberTripNumbers(state.podDistanceUnit, PodLook.podSide(state.projection, state.podInUse))

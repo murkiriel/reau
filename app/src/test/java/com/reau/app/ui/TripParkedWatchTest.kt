@@ -99,6 +99,8 @@ class TripParkedWatchTest {
         assertFalse(watch.seeking)
         phone.now = 60_000
         watch.tick()
+        assertFalse("a good one grown old does not begin it again: once for each start", watch.seeking)
+        watch.start()
         assertTrue(watch.seeking)
         watch.stop()
         assertFalse(watch.seeking)

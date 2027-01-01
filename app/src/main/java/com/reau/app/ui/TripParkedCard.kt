@@ -72,9 +72,9 @@ internal fun ParkedCardView(
 @Composable
 private fun ParkedCompass(card: ParkedCard, heading: () -> Float?) {
     val face = parkedFace(card)
-    // The needle found after a search grows from the middle; one there from the first moment is simply there.
+    // The needle found by a search grows from the middle; one there from the first moment, or back from another drawing, is simply there.
     var sought by remember { mutableStateOf(false) }
-    if (face == ParkedFace.SEEKING) SideEffect { sought = true }
+    if (face != ParkedFace.TURNING) SideEffect { sought = face == ParkedFace.SEEKING }
     when (face) {
         ParkedFace.SEEKING -> ParkedSeekingDial(DIAL)
         ParkedFace.NEAR -> ParkedNearMark(DIAL)

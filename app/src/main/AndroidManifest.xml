@@ -133,17 +133,22 @@
                 <data android:mimeType="application/gpx+xml" />
                 <data android:mimeType="application/gpx" />
                 <data android:mimeType="application/x-gpx+xml" />
+                <data android:mimeType="application/x-gpx" />
+                <data android:mimeType="text/gpx+xml" />
                 <data android:mimeType="application/octet-stream" />
                 <data android:mimeType="application/xml" />
                 <data android:mimeType="text/xml" />
             </intent-filter>
-            <!-- With no type at all, by the end of its name. A pattern stops at the first dot it finds, so there is one for each dot more in the name. -->
+            <!-- With no type at all, by the end of its name. From Android 12 on the end is asked for as such; before it, a pattern stops at the first dot it finds, so there is one for each dot more in the
+                 whole path. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="content" />
                 <data android:host="*" />
+                <data android:pathSuffix=".gpx" tools:targetApi="31" />
+                <data android:pathSuffix=".GPX" tools:targetApi="31" />
                 <data android:pathPattern=".*\\.gpx" />
                 <data android:pathPattern=".*\\..*\\.gpx" />
                 <data android:pathPattern=".*\\..*\\..*\\.gpx" />
@@ -159,6 +164,8 @@
                 <data android:mimeType="application/gpx+xml" />
                 <data android:mimeType="application/gpx" />
                 <data android:mimeType="application/x-gpx+xml" />
+                <data android:mimeType="application/x-gpx" />
+                <data android:mimeType="text/gpx+xml" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>

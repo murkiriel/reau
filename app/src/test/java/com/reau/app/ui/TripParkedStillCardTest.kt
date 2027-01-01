@@ -19,7 +19,7 @@ class TripParkedStillCardTest {
         assertTrue(faces, "ParkedFace.NEAR -> ParkedNearMark(DIAL)\n" in faces && "ParkedFace.STILL -> ParkedStillDial(DIAL)" in faces)
         assertTrue(faces, "ParkedFace.TURNING -> ParkedDial({ parkedArrow(card.bearing, heading()) }, DIAL, grows = sought)\n" in faces)
         assertTrue(faces, "ParkedFace.SEEKING -> ParkedSeekingDial(DIAL)\n" in faces)
-        assertTrue("if (face == ParkedFace.SEEKING) SideEffect { sought = true }" in card)
+        assertTrue("if (face != ParkedFace.TURNING) SideEffect { sought = face == ParkedFace.SEEKING }" in card)
         assertTrue(faces, "ParkedFace.UNSURE -> ParkedUnsureDial(DIAL)\n" in faces)
         assertEquals("in both layouts", 2, Regex("""ParkedCompass\(card, heading\)\n""").findAll(card).count())
     }
@@ -65,7 +65,8 @@ class TripParkedStillCardTest {
     fun `the screen keeps what was close by, for one point, and tells the card of the compass`() {
         val home = source("ui/TripHomeCard.kt")
         assertTrue("val nearness = remember(read?.point?.atMs) { ParkedNear() }\n    val card = nearness.next { wasNear ->\n" in home)
-        assertTrue("if (watched) ParkedSight(watch.fix, watch.nowMs, watch.says, wasNear, watch.seeking) else ParkedSight()\n" in home)
+        assertTrue("nothing can come with Location off", "val seeking = watch.seeking && !state.locationOff\n" in home)
+        assertTrue("if (watched) ParkedSight(watch.fix, watch.nowMs, watch.says, wasNear, seeking) else ParkedSight()\n" in home)
     }
 
     @Test

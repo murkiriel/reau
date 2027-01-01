@@ -78,6 +78,15 @@ class TripParkedCardTest {
     private fun warning() = "${TripParkedLook.distance(numbers, 320)} · ${context.getString(R.string.parked_compass_poor)}"
 
     @Test
+    fun whileThePlaceIsLookedForTheDialHasALightAndNoArrow() {
+        compose.mainClock.autoAdvance = false
+        show(ParkedCard(ParkedSays.FINDING, bike))
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithTag("parked_seeking", useUnmergedTree = true).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+        compose.onNodeWithTag("parked_arrow", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
     fun closeByItDrawsTheBikeAndSaysSoInPlaceOfTheMetres() {
         show(ParkedCard(ParkedSays.POINT, bike, 9, near = true))
         compose.onNodeWithTag("parked_near", useUnmergedTree = true).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))

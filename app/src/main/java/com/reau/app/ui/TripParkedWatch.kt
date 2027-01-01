@@ -90,10 +90,11 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
     var nowMs by mutableLongStateOf(0L)
         private set
 
-    /** The place of the phone is being looked for: from the start, or from a good reading grown old, until a good one comes, and for [SEEK_MS] at most, so that nothing moves on the screen for ever under a roof. */
+    /** The place of the phone is being looked for: from the start until the first good reading, and for [SEEK_MS] at most. Once for each start: under a roof, where a good one comes now and then, nothing moves for ever. */
     var seeking by mutableStateOf(false)
         private set
-    private var soughtMs: Long? = null
+    private var startedMs = 0L
+    private var found = false
     private var compass by mutableStateOf(CompassSays.GOOD)
 
     private var given by mutableStateOf(false)
@@ -112,6 +113,8 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
         val sensor = phone.compass(::turned)
         given = sensor != null
         stops = listOfNotNull(gps, sensor)
+        startedMs = phone.nowMs()
+        found = false
         tick()
     }
 
@@ -121,10 +124,8 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
     }
 
     private fun seek() {
-        val good = fix?.let { TripRules.isGood(it, nowMs) } == true
-        val since = if (good) null else soughtMs ?: nowMs
-        soughtMs = since
-        seeking = since != null && nowMs - since < SEEK_MS
+        if (fix?.let { TripRules.isGood(it, nowMs) } == true) found = true
+        seeking = !found && nowMs - startedMs < SEEK_MS
     }
 
     fun stop() {
@@ -133,7 +134,6 @@ internal class ParkedWatch(private val phone: ParkedPhone) {
         given = false
         fix = null
         seeking = false
-        soughtMs = null
         magnetic = null
         compass = CompassSays.GOOD
         trust = CompassTrust()
