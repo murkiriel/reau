@@ -867,7 +867,7 @@
     <string name="pod_data_group">Tripper Pod</string>
     <string name="pod_data_version">Version du Pod</string>
     <string name="pod_data_serial">Numéro de série</string>
-    <string name="pod_data_serial_info">Ce que le Pod a dit, conservé chiffré sur ce téléphone pour que REau sache de quelle moto il s\'agit. Cela n\'entre jamais dans le journal, les enregistrements partagés ni la sauvegarde d\'Android. La copie des trajets ne contient qu\'un code calculé à partir de ce numéro.</string>
+    <string name="pod_data_serial_info">Ce que le Pod a dit, conservé chiffré sur ce téléphone pour que REau sache de quelle moto il s\'agit. Cela n\'entre jamais dans le journal, les journaux partagés ni la sauvegarde d\'Android. La copie des trajets ne contient qu\'un code calculé à partir de ce numéro.</string>
     <string name="pod_data_forget_title">Oublier ce Pod</string>
     <string name="pod_data_forget_sub">La prochaine connexion s\'associe de nouveau, avec un nouveau PIN. L\'association du tableau de bord reste. La moto reste dans la liste, avec ses trajets.</string>
     <string name="pod_data_forget_action">Oublier le Pod</string>
