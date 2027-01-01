@@ -4,7 +4,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertHasNoClickAction
-import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -94,13 +94,13 @@ class CreditsScreenTest {
     fun theThanksSectionSitsBetweenTheSourceAndTheFirstGroupWithTheSevenNamesInBoldAndNoCopyButton() {
         val title = compose.onNodeWithTag("credits_group_thanks").performScrollTo().assertIsDisplayed()
         // Between the source code line and the Android Auto group, in the page's order.
-        val source = compose.onNodeWithTag("credit_source").getBoundsInRoot()
-        val thanksTop = title.getBoundsInRoot()
-        val first = compose.onNodeWithTag("credits_group_${Credits.Side.ANDROID_AUTO}").getBoundsInRoot()
+        val source = compose.onNodeWithTag("credit_source").getUnclippedBoundsInRoot()
+        val thanksTop = title.getUnclippedBoundsInRoot()
+        val first = compose.onNodeWithTag("credits_group_${Credits.Side.ANDROID_AUTO}").getUnclippedBoundsInRoot()
         assertTrue("the title is below the source code line", thanksTop.top > source.bottom)
         val road = compose.onNodeWithTag("credits_thanks_road").performScrollTo().assertIsDisplayed()
         val help = compose.onNodeWithTag("credits_thanks_help").performScrollTo().assertIsDisplayed()
-        assertTrue("the paragraphs end above the first group", help.getBoundsInRoot().bottom <= first.top)
+        assertTrue("the paragraphs end above the first group", help.getUnclippedBoundsInRoot().bottom <= first.top)
         // The seven names are bold spans of their paragraphs, and nothing else is.
         val bold = mutableListOf<String>()
         for (node in listOf(road, help)) {

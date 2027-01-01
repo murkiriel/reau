@@ -32,6 +32,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.swipeRight
@@ -70,11 +71,13 @@ class LockScreenComposeTest {
         compose.waitForIdle()
     }
 
+    // On a short phone (360 by 640 dp) the texts do not fit their room and scroll in it (LockTextsArea): the paragraphs under the card are scrolled to before they are looked at.
+
     @Test
     fun theLockScreenGoesIntoThePlanBAndOutOfItAndIsDestroyedWhole() {
         show()
         compose.onNodeWithTag("lock_thumb", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithTag("lock_hint_power", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("lock_hint_power", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("lock_pocket_dark").assertDoesNotExist()
         repeat(3) {
             dark(true)
@@ -94,12 +97,12 @@ class LockScreenComposeTest {
     @Test
     fun theRidersPauseIsOnlyOnTheScreenTheScreenKeepPutsOverThePhonesLockScreen() {
         show()
-        compose.onNodeWithTag("lock_hint_pocket", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("lock_hint_pocket", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("lock_keep_pause", useUnmergedTree = true).assertDoesNotExist()
         compose.runOnUiThread { mode.testOnlyOverTheLock(true) }
         compose.waitForIdle()
-        compose.onNodeWithTag("lock_keep_pause", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText(compose.activity.getString(R.string.screen_keep_lock_pause)).assertIsDisplayed()
+        compose.onNodeWithTag("lock_keep_pause", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.screen_keep_lock_pause)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("lock_thumb", useUnmergedTree = true).assertIsDisplayed()
         compose.runOnUiThread { mode.testOnlyOverTheLock(false) }
         compose.waitForIdle()
@@ -156,7 +159,7 @@ class LockScreenComposeTest {
         assertEquals(ScreenLock.Look.FADED, rule.look(SystemClock.elapsedRealtime(), screenDark = false))
         compose.onNodeWithTag("lock_track", useUnmergedTree = true).performTouchInput { click() }
         compose.waitUntil(timeoutMillis = 5_000L) { compose.onAllNodesWithTag("lock_hint_power", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("lock_hint_power", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("lock_hint_power", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("lock_thumb", useUnmergedTree = true).assertIsDisplayed()
         assertEquals(ScreenLock.Look.NORMAL, rule.look(SystemClock.elapsedRealtime(), screenDark = false))
     }

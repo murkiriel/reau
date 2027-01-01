@@ -55,7 +55,7 @@ class WhatsNewScreenTest {
         assertTrue(lines.size in 5..8)
         compose.onNodeWithTag("whats_new_line_1").assertIsDisplayed()
         compose.onNodeWithTag("whats_new_line_${lines.size}").performScrollTo().assertExists()
-        compose.onNodeWithTag("whats_new_sheet_ok").performClick()
+        compose.onNodeWithTag("whats_new_sheet_ok").performScrollTo().performClick()
         compose.onNodeWithTag("whats_new_sheet").assertDoesNotExist()
     }
 
@@ -79,7 +79,7 @@ class WhatsNewScreenTest {
         compose.setContent { HelpScreen(onBack = {}) }
         compose.onNodeWithTag("help_whats_new").performScrollTo().performClick()
         compose.onNodeWithTag("whats_new_sheet").assertIsDisplayed()
-        compose.onNodeWithTag("whats_new_sheet_ok").performClick()
+        compose.onNodeWithTag("whats_new_sheet_ok").performScrollTo().performClick()
         compose.onNodeWithTag("whats_new_sheet").assertDoesNotExist()
     }
 }
