@@ -62,6 +62,8 @@ class TripStopsTest {
         way.filter { it.tMs <= moment }.forEach(sum::add)
         assertEquals(sum.totals.meters, stops.onWay[1].meters)
         assertEquals(stops.onWay.map { it.onPath }, stops.flags)
+        // Each at its moment, which is what gives it its height on the drawing in three dimensions.
+        assertEquals((stops.onWay[1].atMs!! - id).toInt(), stops.onWay[1].onPath!!.tMs)
         assertTrue(stops.off.isEmpty())
     }
 

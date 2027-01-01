@@ -159,6 +159,7 @@ class TripsScreenIsWiredTest {
     fun `the waypoints of a trip are flags on its page and in the preview of an opened file, in every build, and the preview says how many`() {
         val screen = source("ui/TripScreen.kt")
         assertTrue("tripStops(trip, of.points, marks, store.pins.of(trip.id))" in screen && "stops, splitsRead" in screen)
+        assertTrue("looked for off the screen's thread", "value = TripRead(trip.id, withContext(Dispatchers.IO) {\n            val marks" in screen)
         assertTrue("ui.stops.flags" in source("ui/TripPage.kt") && "nearPins(" !in source("ui/TripPage.kt") && "tripStops(" !in source("ui/TripPage.kt"))
         val open = source("ui/TripOpenOne.kt")
         assertTrue("if (waypoints > 0) {" in open && "R.plurals.trip_open_waypoints, waypoints, waypoints" in open && "HIGHEST, emptyList(), flags)" in open)
