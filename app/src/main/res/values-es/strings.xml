@@ -1935,7 +1935,7 @@
     <string name="moto_adding">Añadiendo otra moto: con su contacto encendido, enciende la proyección. Hasta que se conecte, REau no se conecta a las demás.</string>
     <string name="moto_adding_short">Añadiendo otra moto</string>
     <string name="moto_add_stop">Dejar de añadir</string>
-    <string name="moto_add_stop_sub">REau vuelve a la moto actual</string>
+    <string name="moto_add_stop_sub">Si lo dejas, REau vuelve a la moto actual</string>
     <string name="moto_pair_again">Esta moto no está emparejada en este teléfono: REau se conecta a la otra, %1$s. Para usar esta, añádela de nuevo en Mis motos.</string>
     <string name="moto_trip_change">Cambiar la moto de este trayecto</string>
     <plurals name="moto_empty_loose">

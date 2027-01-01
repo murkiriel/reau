@@ -1876,7 +1876,7 @@
     <string name="moto_adding">दूसरी बाइक जोड़ी जा रही है: उसका इग्निशन चालू करके प्रोजेक्शन चालू करें। जब तक वह नहीं जुड़ती, REau बाकी बाइकों से नहीं जुड़ता।</string>
     <string name="moto_adding_short">दूसरी बाइक जोड़ी जा रही है</string>
     <string name="moto_add_stop">जोड़ना रोकें</string>
-    <string name="moto_add_stop_sub">REau मौजूदा बाइक पर लौटता है</string>
+    <string name="moto_add_stop_sub">रोकने पर REau मौजूदा बाइक पर लौटता है</string>
     <string name="moto_pair_again">यह बाइक इस फ़ोन से पेयर नहीं है: REau दूसरी बाइक %1$s से जुड़ता है। इसे इस्तेमाल करने के लिए मेरी बाइकें में इसे फिर से जोड़ें।</string>
     <string name="moto_trip_change">इस सफ़र की बाइक बदलें</string>
     <plurals name="moto_empty_loose">

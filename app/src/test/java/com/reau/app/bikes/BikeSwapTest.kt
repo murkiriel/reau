@@ -276,6 +276,20 @@ class BikeSwapTest {
     }
 
     @Test
+    fun `given up, a Pod that took the PIN and said no serial is kept and is not chosen for the rider`() {
+        val one = phone.ridePod(testAddress(), "ZQ7K4XW9P")!!
+        phone.swap.add(PanelType.POD)
+        phone.idle = false
+        phone.swap.giveUp()
+        phone.ridePod(testAddress(33))
+        phone.swap.settle(on = true)
+        assertEquals("what was in use comes back", testAddress(), phone.pod.address)
+        assertEquals(one.number, phone.book.current)
+        assertEquals(BikeLink(testAddress(33), proven = true), phone.kept.of(phone.book.podAt(testAddress(33))!!.number))
+        assertFalse(phone.kept.open)
+    }
+
+    @Test
     fun `turned on, the connection goes to the motorcycle chosen while the choice did not reach it`() {
         val one = phone.rideDash(first, "secret one", listOf(7))
         val two = phone.rideDash(second)

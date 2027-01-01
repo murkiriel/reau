@@ -1970,7 +1970,7 @@
     <string name="moto_adding">Adding another motorcycle: with its ignition on, turn the projection on. Until it connects, REau does not connect to the others.</string>
     <string name="moto_adding_short">Adding another motorcycle</string>
     <string name="moto_add_stop">Stop adding</string>
-    <string name="moto_add_stop_sub">REau goes back to the current motorcycle</string>
+    <string name="moto_add_stop_sub">If you stop, REau goes back to the current motorcycle</string>
     <string name="moto_pair_again">This motorcycle is not paired on this phone: REau connects to the other one, %1$s. To use this one, add it again in My motorcycles.</string>
     <string name="moto_trip_change">Change this trip\'s motorcycle</string>
     <plurals name="moto_empty_loose">
