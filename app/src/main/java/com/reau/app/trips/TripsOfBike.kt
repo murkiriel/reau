@@ -49,7 +49,8 @@ internal fun TripStore.changeBike(id: Long, bike: Int): Boolean = synchronized(t
     val from = bikes.of(id)?.takeIf { it != bike }
     val left = from?.let { bikeSpots.of(it).read() }
     val its = left != null && !left.byHand && tripAt(left.atMs) == id
-    assign(listOf(id), bike) && (from == null || !its || bikeSpots.join(from, bike))
+    // The place first: REau ended between the two leaves the trip to be changed again, and not a place that no trip takes with it.
+    (from == null || !its || bikeSpots.join(from, bike)) && assign(listOf(id), bike)
 }
 
 /** What the trips [ids] say of their motorcycle, to be put back ([relabel]) if the rider takes the saying back. */

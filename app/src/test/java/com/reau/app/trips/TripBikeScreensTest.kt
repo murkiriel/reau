@@ -5,6 +5,7 @@ import com.reau.app.bikes.connectedDash
 import com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -130,6 +131,31 @@ class TripBikeScreensTest {
         assertEquals(left, store.bikeSpots.of(2).read()!!.line())
         assertTrue(store.eraseAsked(id))
         assertNull(store.bikeSpots.of(2).read())
+    }
+
+    @Test
+    fun `a place that cannot be moved leaves the trip as it was, to be changed again`() {
+        ride(1)
+        val id = store.ids().single()
+        val blocked = File(rig.dir, "parked-2.spot")
+        assertTrue(File(blocked, "full").mkdirs())
+        assertFalse(store.changeBike(id, 2))
+        assertEquals(1, store.entries().single().bike)
+        assertNotNull(store.bikeSpots.of(1).read())
+        assertTrue(blocked.deleteRecursively())
+        assertTrue(store.changeBike(id, 2))
+        assertEquals(2, store.entries().single().bike)
+        assertNull(store.bikeSpots.of(1).read())
+    }
+
+    @Test
+    fun `the newer place of the motorcycle that gets the trip stays`() {
+        ride(1)
+        val id = store.ids().single()
+        val newer = TripParked.of(TripFix(0, 11.0, 21.0, 5f), store.bikeSpots.of(1).read()!!.atMs + 60_000, 0)
+        store.bikeSpots.of(2).keep(newer)
+        assertTrue(store.changeBike(id, 2))
+        assertEquals(newer.line(), store.bikeSpots.of(2).read()!!.line())
     }
 
     @Test

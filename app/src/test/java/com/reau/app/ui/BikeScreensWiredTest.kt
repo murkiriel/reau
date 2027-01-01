@@ -90,6 +90,7 @@ class BikeScreensWiredTest {
         assertTrue("actions.onForgetPod, podBack, actions.onAllowPodBack, forgetPodShown(motos?.bikes))" in source("ui/WifiScreen.kt"))
         assertTrue("paired != null -> stringResource(R.string.moto_still_paired, paired)" in source("ui/BikeDataScreen.kt"))
         assertTrue("motoAsk(trip, held || current, status.changes, changer)" in source("ui/TripScreen.kt"))
+        assertTrue("{ bike -> changer.change(failed) { it.changeBike(trip.id, bike) } }" in source("ui/TripScreen.kt"))
     }
 
     @Test
