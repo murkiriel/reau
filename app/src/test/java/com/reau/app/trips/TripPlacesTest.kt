@@ -244,6 +244,183 @@ class TripPlacesTest {
         assertTrue("another trip", store.ids().single() > id)
     }
 
+    // A mark taken back.
+
+    private fun unmark(id: Long, status: TripStatus = TripStatus(), afterMs: Long = TripRules.PAUSE_MS + 120_000, at: TripStore = store): Boolean =
+        at.unmark(at.marksOf(id).first().atMs, status, at.entry(id)!!.endMs + afterMs)
+
+    @Test
+    fun `a short trip that is over goes with the last of its marks taken back, and not the place where the bike was left`() {
+        val id = short()
+        val spot = store.parked.read()
+        assertTrue(unmark(id))
+        assertTrue(store.ids().isEmpty())
+        assertTrue(store.marks.all().isEmpty())
+        assertEquals(spot?.atMs, store.parked.read()?.atMs)
+    }
+
+    @Test
+    fun `it stays while the recorder has it or may go on with it`() {
+        val id = short()
+        val mark = store.marksOf(id).single()
+        val statuses = listOf(TripStatus(current = id), TripStatus(held = id), TripStatus(markable = id))
+        for (status in statuses) {
+            assertTrue(unmark(id, status))
+            assertEquals("$id", listOf(id), store.ids())
+            assertTrue(store.marks.add(listOf(mark)))
+        }
+        assertTrue("ended a moment ago, with REau off", unmark(id, afterMs = TripRules.PAUSE_MS))
+        assertEquals(listOf(id), store.ids())
+    }
+
+    @Test
+    fun `it stays with another mark, long enough, received, a part of one, damaged or with a mark that cannot be read`() {
+        val id = short()
+        val first = store.marksOf(id).single()
+        assertTrue(store.marks.add(listOf(mark(first.atMs + 1))))
+        assertTrue(unmark(id))
+        assertEquals("another mark", listOf(id), store.ids())
+        val bytes = store.fileOf(id).readBytes()
+        fun stays(what: String, spoil: () -> Unit, mend: () -> Unit) {
+            spoil()
+            assertFalse(what, store.eraseLeftover(id, Long.MAX_VALUE / 2))
+            assertEquals(what, listOf(id), store.ids())
+            mend()
+        }
+        assertTrue(store.marks.remove(listOf(first.atMs + 1)))
+        stays("received", { store.origins.mark(id, TripOrigins.RECEIVED) }, { store.origins.erase(id) })
+        stays("a part", { store.partials.mark(id, TripNote()) }, { store.partials.erase(id) })
+        stays("damaged", { store.fileOf(id).appendBytes(ByteArray(TripFormat.RECORD_BYTES) { -1 }) }, { store.fileOf(id).writeBytes(bytes) })
+        stays("of a later version", { file.appendText("9 of later\n") }, { file.delete() })
+        assertTrue("with nothing in the way", store.eraseLeftover(id, Long.MAX_VALUE / 2))
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        val long = marked()
+        assertTrue(long != id)
+        assertTrue(unmark(long))
+        assertEquals("150 m or more", listOf(long), store.ids())
+    }
+
+    @Test
+    fun `one left by Desligar and then Desfazer goes at a Ligar after the pause, and not at one within it`() {
+        val id = short()
+        assertTrue(unmark(id, afterMs = 5_000))
+        rig.turnOn(TripRig.DASH).turnOff()
+        assertEquals("within the pause", listOf(id), store.ids())
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        rig.turnOn(TripRig.DASH)
+        assertTrue(store.ids().isEmpty())
+    }
+
+    @Test
+    fun `a Ligar erases nothing with another mark, received, a part, damaged, long, made of others or with a mark that cannot be read`() {
+        val id = short()
+        val first = store.marksOf(id).single()
+        val bytes = store.fileOf(id).readBytes()
+        assertTrue(store.marks.add(listOf(mark(first.atMs + 1))))
+        assertTrue(store.marks.remove(listOf(first.atMs)))
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        fun stays(what: String, spoil: () -> Unit, mend: () -> Unit) {
+            spoil()
+            rig.turnOn(TripRig.DASH).turnOff()
+            assertEquals(what, listOf(id), store.ids())
+            mend()
+        }
+        stays("another mark", {}, {})
+        assertTrue(store.marks.remove(listOf(first.atMs + 1)))
+        stays("received", { store.origins.mark(id, TripOrigins.RECEIVED) }, { store.origins.erase(id) })
+        stays("a part", { store.partials.mark(id, TripNote()) }, { store.partials.erase(id) })
+        stays("damaged", { store.fileOf(id).appendBytes(ByteArray(TripFormat.RECORD_BYTES) { -1 }) }, { store.fileOf(id).writeBytes(bytes) })
+        stays("made of others", { store.seams.fileOf(id).writeText("x") }, { store.seams.erase(id) })
+        stays("of a later version", { file.appendText("9 of later\n") }, { file.delete() })
+        rig.turnOn(TripRig.DASH)
+        assertTrue("with nothing in the way", store.ids().isEmpty())
+    }
+
+    @Test
+    fun `a Ligar erases neither a long one nor one joined with it, its short piece's mark gone`() {
+        val id = short()
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        val long = marked()
+        assertTrue(store.marks.remove(store.marks.all().map { it.atMs }))
+        rig.turnOn(TripRig.DASH).turnOff()
+        assertEquals("the short one alone", listOf(long), store.ids())
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        rig.turnOn(TripRig.DASH).ride(8)
+        rig.recorder.mark()
+        rig.turnOff()
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        assertTrue(long != id)
+        val short = store.ids().first()
+        assertTrue(TripEditor(store, null).edit(TripEdit.Join(long, short)))
+        assertTrue(store.marks.remove(store.marks.all().map { it.atMs }))
+        rig.turnOn(TripRig.DASH).turnOff()
+        assertEquals(listOf(long), store.ids())
+        assertTrue(store.seams.fileOf(long).isFile)
+    }
+
+    @Test
+    fun `one that the rider named or wrote on is never taken for left behind`() {
+        val id = short()
+        assertTrue(store.marks.remove(store.marks.all().map { it.atMs }))
+        for (note in listOf(TripNote("Serra", ""), TripNote("", "choveu"))) {
+            assertTrue(store.notes.write(id, note))
+            assertFalse(store.eraseLeftover(id, Long.MAX_VALUE / 2))
+        }
+        assertTrue(store.notes.erase(id))
+        assertTrue(store.eraseLeftover(id, Long.MAX_VALUE / 2))
+    }
+
+    @Test
+    fun `with a file of marks that cannot be read nothing is erased, and it is read once for the decision`() {
+        val id = short()
+        file.writeBytes(ByteArray(TripMarksFile.MOST_BYTES + 1))
+        assertFalse(store.eraseLeftover(id, Long.MAX_VALUE / 2))
+        assertEquals(listOf(id), store.ids())
+        val source = File("src/main/java/com/reau/app/trips/TripLeftovers.kt").readText()
+        val decision = source.substringAfter("fun TripStore.isLeftover(").substringBefore("fun TripStore.eraseLeftovers(")
+        assertEquals(1, Regex("""marks\.""").findAll(decision).count())
+        assertTrue("isKept(id, entry.totals.meters) { places }" in decision)
+    }
+
+    @Test
+    fun `while a copy comes back nothing is taken for left behind, also with two of them`() {
+        val id = short()
+        val bytes = copy()
+        var seen = 0
+        fun stays() {
+            other.eraseLeftovers(Long.MAX_VALUE / 2)
+            assertEquals("its mark comes last", listOf(id), other.ids())
+            assertTrue(other.marks.all().isEmpty())
+            seen++
+        }
+        TripCopy(other).read({ ByteArrayInputStream(bytes) }) {
+            stays()
+            TripCopy(other).read({ ByteArrayInputStream(byteArrayOf(1, 2, 3)) })
+            stays()
+        }
+        assertEquals(2, seen)
+        assertEquals(0, other.restoring.get())
+        assertTrue(other.marks.remove(other.marks.all().map { it.atMs }))
+        TripCopy(other).read({ throw java.io.IOException() })
+        assertEquals("not left counted by a failure", 0, other.restoring.get())
+        other.eraseLeftovers(Long.MAX_VALUE / 2)
+        assertTrue(other.ids().isEmpty())
+    }
+
+    @Test
+    fun `a copy whose places cannot be kept leaves no short trip out of sight`() {
+        val id = short()
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        val long = marked()
+        assertEquals(listOf(long, id), store.ids())
+        val bytes = copy()
+        File(folder.root, "another/trips/${TripMarksFile.NAME}.new").mkdirs()
+        val back = bring(bytes)
+        assertEquals(TripsLack.ROOM, back.why)
+        assertEquals(1, back.added)
+        assertEquals(listOf(long), other.ids())
+    }
+
     // Whose each is.
 
     @Test

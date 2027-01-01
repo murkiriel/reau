@@ -38,6 +38,7 @@ import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripNote
 import com.reau.app.trips.TripPlaceMark
 import com.reau.app.trips.TripReading
+import com.reau.app.trips.TripSplits
 import com.reau.app.trips.TripShape
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripsBeside
@@ -73,6 +74,8 @@ internal data class TripUi(
     val places: List<TripPlaceMark> = emptyList(),
     /** Those of the waypoints that the trip came with that are near its path, in every build: flags too. Found off the screen's thread. */
     val pins: List<TripPoint> = emptyList(),
+    /** Which of the two separations of one of more than two is offered. */
+    val splits: TripSplits = TripSplits(),
 )
 
 /** How the trip is being looked at: where its replay is, and the drawing. */

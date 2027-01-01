@@ -3,6 +3,7 @@ package com.reau.app.trips
 import java.io.File
 import java.io.InputStream
 import java.io.RandomAccessFile
+import java.util.concurrent.atomic.AtomicInteger
 
 /** One trip of the list. [id] is when it started, by the phone's clock, and its file's name; the offsets from UTC are those of the way, so that a trip keeps its hours wherever it is looked at. */
 internal data class TripEntry(
@@ -118,6 +119,9 @@ internal class TripStore(
 
     /** The places that the rider marked. */
     val marks = TripMarksFile(dir)
+
+    /** How many copies are being brought back now ([TripCopy.read]): their marks come last, and until then nothing is taken for left behind ([eraseLeftover]). */
+    val restoring = AtomicInteger()
 
     /** The trips, the newest first; the ones too short to be kept ([isKept]) are left out. With years of them only the new and the changed files are opened again. */
     @Synchronized

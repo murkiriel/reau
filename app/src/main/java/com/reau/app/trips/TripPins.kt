@@ -128,6 +128,9 @@ private const val LOOKED = 2_000
 private fun List<TripPoint>.sampled(most: Int): List<TripPoint> =
     if (size <= most || size < 2) this else List(maxOf(most, 2)) { this[(it.toLong() * lastIndex / (maxOf(most, 2) - 1)).toInt()] }
 
+/** The points of one of [paths] paths that are looked at to find which of them is nearest to a waypoint. */
+internal fun List<TripPoint>.lookedAmong(paths: Int): List<TripPoint> = sampled(MOST_LOOKED / maxOf(paths, 1))
+
 /** How far from the path of [points] a waypoint may be to be drawn. */
 private fun pinReach(points: List<TripPoint>): Double =
     ((TripShape.of(points)?.let { maxOf(it.wide, it.high) } ?: 0.0) / 2).coerceIn(PIN_NEAR_LEAST_M, PIN_NEAR_MOST_M)
@@ -146,7 +149,7 @@ internal fun nearPins(points: List<TripPoint>, pins: List<TripPin>): List<TripPo
 
 /** Each of [pins] with the path of [paths] nearest to it, the same one once, and no more than [TripPins.MOST_OF_TRIP] to each: the lists, in the order of the paths. */
 internal fun pinsByPath(pins: List<TripPin>, paths: List<List<TripPoint>>): List<List<TripPin>> {
-    val looked = paths.map { it.sampled(MOST_LOOKED / maxOf(paths.size, 1)) }
+    val looked = paths.map { it.lookedAmong(paths.size) }
     val of = paths.map { LinkedHashSet<TripPin>() }
     for (pin in pins) {
         val place = pin.point()

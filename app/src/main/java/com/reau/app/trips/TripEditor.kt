@@ -143,17 +143,46 @@ internal class TripEditor(private val store: TripStore, private val held: Long?)
             else -> second.id - first.endMs in 0..MOST_BETWEEN_MS && second.endMs - first.id <= TripRules.LONGEST_MS
         }
 
-        /** The ones that [trip] can be made one with among [trips], the newest first: not when it is the one [held], nor with that one. */
-        fun beside(trip: TripEntry, all: List<TripEntry>, held: Long?): TripsBeside {
+        /**
+         * The ones that [trip] can be made one with among [trips], the newest first: not when it is the one [held], nor with that one, nor two that [makes] says would be no trip. One that is held may still grow.
+         */
+        fun beside(trip: TripEntry, all: List<TripEntry>, held: Long?, makes: (TripEntry, TripEntry) -> Boolean = { _, _ -> true }): TripsBeside {
             // One received in between stands in nobody's way.
             val trips = all.filterNot { it.received }
-            val before = trips.firstOrNull { it.id < trip.id }?.takeIf { canJoin(it, trip) }
-            val after = trips.lastOrNull { it.id > trip.id }?.takeIf { canJoin(trip, it) }
+            fun joins(first: TripEntry, second: TripEntry) = canJoin(first, second) && (held == first.id || held == second.id || makes(first, second))
+            val before = trips.firstOrNull { it.id < trip.id }?.takeIf { joins(it, trip) }
+            val after = trips.lastOrNull { it.id > trip.id }?.takeIf { joins(trip, it) }
             fun isFree(other: TripEntry) = held != other.id && held != trip.id
             return TripsBeside(before?.takeIf(::isFree), after?.takeIf(::isFree), waits = listOfNotNull(before, after).any { !isFree(it) })
         }
     }
 }
+
+/**
+ * Whether [first] and [second] made one are long enough for a trip ([tripContent]). Two short ones, kept for the places marked on them, may not be, and only those are read: the way between them may count.
+ */
+internal fun TripStore.joinMakesTrip(first: TripEntry, second: TripEntry): Boolean {
+    if (longWithNoneEmpty(listOf(first, second))) return true
+    val both = listOf(first, second).mapNotNull { trip -> read(trip.id)?.takeIf { it.offsetAt(0) != null && !it.damaged } }
+    return both.size == 2 && tripContent(listOf(TripPart(both[0], both[0].points), TripPart(both[1], both[1].points, (second.id - first.id).toInt()))) != null
+}
+
+/**
+ * Whether what stays together, once the first ([fromStart]) or the last of the [parts] of the trip [id] comes out, is long enough for a trip. Only short ones alone are read, and then as the separation does.
+ */
+internal fun TripStore.splitMakesTrip(id: Long, parts: List<TripEntry>, fromStart: Boolean): Boolean {
+    fun <T> rest(of: List<T>) = if (fromStart) of.drop(1) else of.dropLast(1)
+    val stays = rest(parts)
+    if (stays.size < 2 || longWithNoneEmpty(stays)) return true
+    val pieces = seams.read(id)?.let { seam -> runCatching { piecesOf(id, seam.pieces, fileOf(id).readBytes()) }.getOrNull() }
+    return pieces != null && joinedContent(rest(pieces)) != null
+}
+
+/** Whether one of [trips] is long enough by itself, and all have a way, by their totals alone: then what they make is a trip, with nothing to be read. */
+private fun longWithNoneEmpty(trips: List<TripEntry>): Boolean = trips.all { it.totals.meters > 0 } && trips.any { it.totals.meters >= TripRules.LEAST_TRIP_M }
+
+/** Which of the two separations of a trip made of three or more would leave a trip together. */
+internal class TripSplits(val first: Boolean = true, val last: Boolean = true)
 
 /** The trips that one can be made one with, the one right [before] it and the one right [after] it, each null when it cannot. [waits]: it could be with one more, were the recorder done with the two. */
 internal class TripsBeside(val before: TripEntry? = null, val after: TripEntry? = null, val waits: Boolean = false)

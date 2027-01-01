@@ -43,8 +43,9 @@ internal fun TripEditGroup(ui: TripUi, onEdit: (TripEdit) -> Unit) {
                 add { SplitRow(R.string.trip_split_all, "trip_split_all", parts, ui) { onEdit(TripEdit.Separate(id, fromStart = true)) } }
             } else {
                 val rest = TripEdit.Separate(id, fromStart = true, stays = parts[1].id)
-                add { SplitRow(R.string.trip_split_first, "trip_split_first", parts.take(1), ui) { onEdit(rest) } }
-                add { SplitRow(R.string.trip_split_last, "trip_split_last", parts.takeLast(1), ui) { onEdit(TripEdit.Separate(id, fromStart = false)) } }
+                if (ui.splits.first) add { SplitRow(R.string.trip_split_first, "trip_split_first", parts.take(1), ui) { onEdit(rest) } }
+                val allButLast = TripEdit.Separate(id, fromStart = false)
+                if (ui.splits.last) add { SplitRow(R.string.trip_split_last, "trip_split_last", parts.takeLast(1), ui) { onEdit(allButLast) } }
             }
         }
         ui.beside.before?.let { add { JoinRow(R.string.trip_join_before, "trip_join_before", it, ui) { onEdit(TripEdit.Join(it.id, id)) } } }

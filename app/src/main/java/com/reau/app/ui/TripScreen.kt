@@ -24,7 +24,11 @@ import com.reau.app.trips.TripPlaceMark
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripStore
+import com.reau.app.trips.TripSplits
 import com.reau.app.trips.TripWatch
+import com.reau.app.trips.TripsBeside
+import com.reau.app.trips.joinMakesTrip
+import com.reau.app.trips.splitMakesTrip
 import com.reau.app.trips.marksOf
 import com.reau.app.trips.nearPins
 import kotlinx.coroutines.CoroutineScope
@@ -70,13 +74,21 @@ internal fun TripScreen(
     val path = pathRead.of(trip.id)
     val log = logRead.of(trip.id)
     val parts = partsRead.of(trip.id).orEmpty()
+    val splitsRead by produceState<TripRead<TripSplits>?>(null, trip, parts) {
+        fun offered(fromStart: Boolean) = store.splitMakesTrip(trip.id, parts, fromStart)
+        value = TripRead(trip.id, withContext(Dispatchers.IO) { TripSplits(offered(true), offered(false)) })
+    }
     val scroll = rememberScrollState()
     val player = rememberSaveable(trip.id, saver = TripPlayer.Saver) { TripPlayer() }
     val snackbar = remember { SnackbarHostState() }
     val changer = TripChanger(context, rememberCoroutineScope(), snackbar)
     val unnamed = stringResource(R.string.trip_naming_failed)
     val edit = editor(changer, status.held, onOpen)
-    val beside = remember(trip, trips, status.held) { TripEditor.beside(trip, trips, status.held) }
+    // Two short trips are read to know whether they make one: off the screen's thread.
+    val besideRead by produceState<TripRead<TripsBeside>?>(null, trip, trips, status.held) {
+        value = TripRead(trip.id, withContext(Dispatchers.IO) { TripEditor.beside(trip, trips, status.held, store::joinMakesTrip) })
+    }
+    val beside = besideRead.of(trip.id) ?: TripsBeside()
     var part by remember { mutableStateOf<LogFiles.Spot?>(null) }
     var sharing by rememberSaveable(trip.id) { mutableStateOf(false) }
     val spot = part
@@ -88,7 +100,7 @@ internal fun TripScreen(
         BackHandler(onBack = onBack)
         TripPage(
             TripUi(trip, path, today, numbers, current, log, held, beside, parts, logShown && !trip.received,
-                placesRead.of(trip.id).orEmpty(), pinsRead.of(trip.id).orEmpty()),
+                placesRead.of(trip.id).orEmpty(), pinsRead.of(trip.id).orEmpty(), splitsRead.of(trip.id) ?: TripSplits(first = false, last = false)),
             TripActions(
                 onBack, onErase, onOpenLog = { part = it }, onNote = { note -> changer.change(unnamed) { it.notes.write(trip.id, note) } },
                 onShare = { sharing = true }, onEdit = edit,

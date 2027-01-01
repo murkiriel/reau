@@ -69,6 +69,10 @@ internal class TripMarksFile(private val dir: File, private val mostBytes: Int =
         return left.size == had.size || write(left)
     }
 
+    /** As [all], and null unless every line of the file can be read: else some trip may have a place that is not among them. */
+    @Synchronized
+    fun whole(): List<TripPlaceMark>? = lines()?.map(TripPlaceMark::read)?.takeIf { null !in it }?.filterNotNull()
+
     /** True when there is none any more, nor anything half written of one. */
     @Synchronized
     fun forget(): Boolean = listOf(file, File(dir, "$NAME.new")).map { it.vanish() }.all { it }
@@ -149,6 +153,18 @@ internal fun TripStore.isKept(id: Long, meters: Int, among: () -> List<TripPlace
 
 /** Takes away what was marked on the trip [id], before it is erased; true when none is left. */
 internal fun TripStore.dropMarksOf(id: Long): Boolean = marksOf(id).let { of -> of.isEmpty() || marks.remove(of.map { it.atMs }) }
+
+/**
+ * Takes back the mark of the moment [atMs]; false when that could not be written. A trip that is over and was kept for that mark alone would stay on the phone out of the list, with its way: it goes too
+ * ([eraseLeftover]), unless the recorder, by its [status], still has it.
+ */
+internal fun TripStore.unmark(atMs: Long, status: TripStatus, nowMs: Long): Boolean = synchronized(this) {
+    val trip = ownIds().firstOrNull { it <= atMs }?.takeIf { id -> marksOf(id).any { it.atMs == atMs } }
+    val removed = marks.remove(listOf(atMs))
+    val recorders = trip != null && (status.mayChange(trip) || trip == status.markable)
+    if (removed && trip != null && !recorders) eraseLeftover(trip, nowMs)
+    removed
+}
 
 /** Keeps those of [brought], from a copy, that are of a trip that is here and are not kept yet, no more than a trip may have; null when all of them are, else why not. */
 internal fun TripStore.bringMarks(brought: List<TripPlaceMark>): TripsLack? {

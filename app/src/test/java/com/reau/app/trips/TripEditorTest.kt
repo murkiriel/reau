@@ -321,6 +321,79 @@ class TripEditorTest {
     }
 
     @Test
+    fun `two short ones that make no trip are not offered to be joined, and one of them with a long one is`() {
+        val first = keep(1_000_000, way(4))
+        val second = keep(3_000_000, way(4, north = 60))
+        val long = keep(6_000_000, way(30, north = 120))
+        val trips = listOf(long, second, first).map { store.entry(it)!! }
+        fun beside(i: Int, held: Long? = null) = TripEditor.beside(trips[i], trips, held, store::joinMakesTrip)
+        assertNull(beside(2).after)
+        assertNull(beside(1).before)
+        assertFalse(join(first, second))
+        assertEquals("one held may still grow", true, beside(1, held = first).waits)
+        assertEquals(long, beside(1).after?.id)
+        assertTrue(join(second, long))
+        assertTrue(separate(second))
+        assertEquals(listOf(first, second, long), store.ids().reversed())
+    }
+
+    @Test
+    fun `of three, the one whose separation would leave two short ones together is not offered`() {
+        val first = keep(1_000_000, way(4))
+        val second = keep(3_000_000, way(4, north = 60))
+        val long = keep(6_000_000, way(30, north = 120))
+        assertTrue(join(second, long))
+        assertTrue(join(first, second))
+        val parts = TripEditor(store, null).pieces(first)
+        assertEquals(3, parts.size)
+        assertFalse(store.splitMakesTrip(first, parts, fromStart = false))
+        assertTrue(store.splitMakesTrip(first, parts, fromStart = true))
+        assertFalse(separate(first, fromStart = false))
+        assertTrue(separate(first, fromStart = true))
+    }
+
+    @Test
+    fun `of three, two short ones that make a trip together stay so`() {
+        val first = keep(1_000_000, way(6))
+        val second = keep(3_000_000, way(6, north = 90))
+        val long = keep(6_000_000, way(30, north = 180))
+        assertTrue(join(second, long))
+        assertTrue(join(first, second))
+        assertTrue(store.splitMakesTrip(first, TripEditor(store, null).pieces(first), fromStart = false))
+        assertTrue(separate(first, fromStart = false))
+    }
+
+    @Test
+    fun `one with no points, damaged or gone since the list was read is never joined, and nothing is thrown`() {
+        val empty = keep(1_000_000, emptyList())
+        val short = keep(3_000_000, way(4))
+        val long = keep(6_000_000, way(30, north = 60))
+        val trips = listOf(long, short, empty).map { store.entry(it)!! }
+        fun offered(i: Int) = TripEditor.beside(trips[i], trips, null, store::joinMakesTrip)
+        assertNull(offered(1).before)
+        assertNull(offered(2).after)
+        assertFalse(store.joinMakesTrip(trips[2], trips[0]))
+        assertFalse(join(empty, short))
+        assertNull(tripContent(listOf(TripPart(store.read(empty)!!, emptyList()))))
+        store.fileOf(short).appendBytes(ByteArray(TripFormat.RECORD_BYTES) { -1 })
+        assertFalse(store.joinMakesTrip(trips[2], trips[1]))
+        assertTrue(store.fileOf(short).delete())
+        assertFalse(store.joinMakesTrip(trips[2], trips[1]))
+        assertFalse(store.splitMakesTrip(short, listOf(trips[1], trips[1], trips[2]), fromStart = true))
+        assertFalse(store.splitMakesTrip(long, listOf(trips[2], trips[2], trips[0]), fromStart = false))
+    }
+
+    @Test
+    fun `two short ones that make a trip together are offered`() {
+        val first = keep(1_000_000, way(6))
+        val second = keep(3_000_000, way(6, north = 90))
+        val trips = listOf(second, first).map { store.entry(it)!! }
+        assertTrue(trips.all { it.totals.meters < TripRules.LEAST_TRIP_M })
+        assertEquals(first, TripEditor.beside(trips[0], trips, null, store::joinMakesTrip).before?.id)
+        assertTrue(join(first, second))
+    }
+
+    @Test
     fun `the page is given the two beside it, and none across another`() {
         fun trip(id: Long, readable: Boolean = true) = TripEntry(id * 3_600_000, 0, 0, TripTotals(meters = 900, movingMeters = 900, movingMs = 60_000), readable)
         val trips = listOf(trip(40), trip(5), trip(4, readable = false), trip(3), trip(2), trip(1))
