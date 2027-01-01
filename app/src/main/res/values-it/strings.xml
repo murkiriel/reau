@@ -366,6 +366,7 @@
     <string name="panel_dash_line">Pannello tondo con una mappa. Android Auto appare sul pannello.</string>
     <string name="panel_pod_line">Piccolo display con le frecce. Android Auto appare sul telefono, in verticale.</string>
     <string name="panel_ask_title">Che pannello ha la tua moto?</string>
+    <string name="panel_ask_other">Che pannello ha l\'altra moto?</string>
     <string name="panel_ask_sub">Scegli una volta. Puoi cambiarlo dopo nelle Impostazioni.</string>
     <string name="panel_ask_continue_dash">Continua con il Tripper Dash</string>
     <string name="panel_ask_continue_pod">Continua con il Tripper Pod</string>

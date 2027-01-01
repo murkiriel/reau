@@ -34,7 +34,7 @@ internal fun bikeAdd(bikes: BikesShown?, stopped: Boolean, onAdd: (PanelType) ->
             PanelChoiceDialog({
                 asking = false
                 onAdd(it)
-            }) { asking = false }
+            }, other = true) { asking = false }
         }
     }
     return BikeAdd(going, enabled = stopped || going) { if (going) onStop() else asking = true }

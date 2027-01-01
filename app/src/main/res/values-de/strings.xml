@@ -363,6 +363,7 @@
     <string name="panel_dash_line">Runde Anzeige mit Karte. Android Auto erscheint auf der Anzeige.</string>
     <string name="panel_pod_line">Kleines Pfeil-Display. Android Auto erscheint auf dem Handy, hochkant.</string>
     <string name="panel_ask_title">Welche Anzeige hat dein Motorrad?</string>
+    <string name="panel_ask_other">Welche Anzeige hat das andere Motorrad?</string>
     <string name="panel_ask_sub">Einmal wählen. Du kannst es später in den Einstellungen ändern.</string>
     <string name="panel_ask_continue_dash">Weiter mit dem Tripper Dash</string>
     <string name="panel_ask_continue_pod">Weiter mit dem Tripper Pod</string>

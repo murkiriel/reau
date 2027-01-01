@@ -356,6 +356,7 @@
     <string name="panel_dash_line">จอกลมพร้อมแผนที่ Android Auto แสดงบนจอนี้</string>
     <string name="panel_pod_line">จอเล็กแสดงลูกศร Android Auto แสดงบนโทรศัพท์ในแนวตั้ง</string>
     <string name="panel_ask_title">มอเตอร์ไซค์ของคุณใช้จอแบบไหน?</string>
+    <string name="panel_ask_other">รถอีกคันใช้จอแบบไหน?</string>
     <string name="panel_ask_sub">เลือกครั้งเดียว เปลี่ยนภายหลังได้ในการตั้งค่า</string>
     <string name="panel_ask_continue_dash">ดำเนินการต่อด้วย Tripper Dash</string>
     <string name="panel_ask_continue_pod">ดำเนินการต่อด้วย Tripper Pod</string>

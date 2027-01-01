@@ -366,6 +366,7 @@
     <string name="panel_dash_line">Afficheur rond avec carte. Android Auto apparaît sur l\'afficheur.</string>
     <string name="panel_pod_line">Petit écran de flèches. Android Auto apparaît sur le téléphone, à la verticale.</string>
     <string name="panel_ask_title">Quel afficheur a votre moto ?</string>
+    <string name="panel_ask_other">Quel afficheur a l\'autre moto ?</string>
     <string name="panel_ask_sub">À choisir une fois. Vous pourrez le changer plus tard dans les Réglages.</string>
     <string name="panel_ask_continue_dash">Continuer avec le Tripper Dash</string>
     <string name="panel_ask_continue_pod">Continuer avec le Tripper Pod</string>

@@ -108,6 +108,24 @@ class PanelTypeUiTest {
     }
 
     @Test
+    fun `of a motorcycle being added the question is about that one, with no line of a choice made once, and the first opening's stays as it is`() {
+        val said = mapOf(
+            "values" to "Which panel does the other bike have?", "values-pt" to "Qual painel a outra moto tem?", "values-es" to "¿Qué panel tiene la otra moto?",
+            "values-hi" to "दूसरी बाइक में कौन-सा पैनल है?", "values-it" to "Che pannello ha l\\'altra moto?", "values-th" to "รถอีกคันใช้จอแบบไหน?",
+            "values-de" to "Welche Anzeige hat das andere Motorrad?", "values-fr" to "Quel afficheur a l\\'autre moto\u00a0?",
+            "values-in" to "Panel mana yang dimiliki motor lainnya?", "values-ko" to "다른 오토바이에는 어떤 패널이 있나요?",
+        )
+        assertEquals(folders.toSet(), said.keys)
+        for ((folder, title) in said) assertEquals(folder, title, string(folder, "panel_ask_other"))
+        val question = main("ui/PanelTypeUi.kt").substringAfter("internal fun PanelChoiceDialog(").substringBefore("/** One option of the question")
+        assertTrue(question, "stringResource(if (other) R.string.panel_ask_other else R.string.panel_ask_title)," in question)
+        assertTrue("the title says it all", "if (!other) Text(\n                        stringResource(R.string.panel_ask_sub)," in question)
+        assertTrue("not unless it is said", question.startsWith("onChoose: (PanelType) -> Unit, asScreen: Boolean = false, other: Boolean = false, onDismiss: () -> Unit)"))
+        assertTrue("}, other = true) { asking = false }" in main("ui/BikeAdd.kt"))
+        assertFalse("other = " in main("ui/PanelTypeUi.kt").substringAfter("internal fun PanelAskHost("))
+    }
+
+    @Test
     fun `the selector is the first group, above the lock mode, shown only in the Dev build, and the projection locks it`() {
         val screen = main("ui/SettingsScreen.kt")
         val group = main("ui/PanelTypeUi.kt").substringAfter("internal fun PanelTypeGroup(").substringBefore("/** One panel of the selector")

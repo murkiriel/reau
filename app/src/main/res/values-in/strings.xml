@@ -360,6 +360,7 @@
     <string name="panel_dash_line">Panel bulat dengan peta. Android Auto tampil di panel.</string>
     <string name="panel_pod_line">Layar kecil berisi panah. Android Auto tampil di ponsel, tegak.</string>
     <string name="panel_ask_title">Panel mana yang dimiliki motor Anda?</string>
+    <string name="panel_ask_other">Panel mana yang dimiliki motor lainnya?</string>
     <string name="panel_ask_sub">Pilih sekali. Anda dapat mengubahnya nanti di Setelan.</string>
     <string name="panel_ask_continue_dash">Lanjutkan dengan Tripper Dash</string>
     <string name="panel_ask_continue_pod">Lanjutkan dengan Tripper Pod</string>
