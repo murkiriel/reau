@@ -90,9 +90,24 @@ class TripGuessTest {
     }
 
     @Test
+    fun `with most of the time around it in a jump there is none`() {
+        val sparse = ride(200) { 10.0 }.filterIndexed { i, _ -> i % 4 == 0 }
+        val all = all(sparse.mapIndexed { i, point -> if (i == 25) at(point.tMs, 1_000.0, 900.0) else point })
+        assertEquals(listOf(25, 26), all.indices.drop(1).filter { all[it] == null })
+    }
+
+    @Test
+    fun `faster than any bike, as in a plane, says nothing`() {
+        assertTrue(all(ride(60) { 90.0 }).all { it == null })
+        near("as fast as one may go", 6_500, all(ride(60) { 65.0 })[30], 5)
+    }
+
+    @Test
     fun `the same place said again, and points of the same moment, are no stop and no peak`() {
         val late = ride(90) { 15.0 }.let { whole -> whole.mapIndexed { i, point -> whole[i / 3 * 3].copy(tMs = point.tMs) } }
         for (cms in all(late).drop(1)) near("each place three times", 1_500, cms, 60)
+        val slow = ride(90) { 3.0 }.let { whole -> whole.mapIndexed { i, point -> whole[i / 3 * 3].copy(tMs = point.tMs) } }
+        for (cms in all(slow).drop(1)) near("the same in a queue", 300, cms, 30)
         val later = ride(96) { 15.0 }.let { whole -> whole.mapIndexed { i, point -> whole[i / 8 * 8].copy(tMs = point.tMs) } }
         for (cms in all(later).drop(1)) near("each place eight times", 1_500, cms, 60)
         val twice = ride(60) { 15.0 }.flatMap { listOf(it, it) }
@@ -159,6 +174,7 @@ class TripGuessTest {
         val all = all(whole.take(31) + whole.drop(20))
         assertNull(all[31])
         near("before", 1_500, all[30], 3)
+        near("from there on", 1_500, all[33], 3)
         near("after", 1_500, all[40], 3)
     }
 

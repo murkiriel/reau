@@ -29,7 +29,7 @@ internal class TripLeg(val time: IntRange, val stretch: TripStretch, val here: T
     val to: Int get() = time.last
     val ms: Int get() = to - from
 
-    /** About how fast it went, where the [speedCms] is not known ([TripGuess]). */
+    /** About how fast it went, where the [speedCms] is not known ([TripGuess]); none with no GPS, nor in a stop. */
     var aboutCms: Int? = null
 }
 
@@ -86,7 +86,7 @@ internal class TripReplay private constructor(val legs: List<TripLeg>, private v
             private set
 
         /** The one [said], or else about how fast it went on the [leg]. */
-        fun of(said: Int?, leg: TripLeg): Int? = sure(said) ?: leg.aboutCms?.takeIf { leg.stretch == TripStretch.MOVING }?.also { guessed = true }
+        fun of(said: Int?, leg: TripLeg): Int? = sure(said) ?: leg.aboutCms?.also { guessed = true }
 
         /**
          * A speed over the highest of the page's numbers was in one reading alone, and may be an error; with no highest, so may they all. Not those of a file with a point every some seconds, which has no two in a row:
