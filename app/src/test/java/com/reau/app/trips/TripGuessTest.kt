@@ -108,8 +108,10 @@ class TripGuessTest {
         for (cms in all(late).drop(1)) near("each place three times", 1_500, cms, 60)
         val slow = ride(90) { 3.0 }.let { whole -> whole.mapIndexed { i, point -> whole[i / 3 * 3].copy(tMs = point.tMs) } }
         for (cms in all(slow).drop(1)) near("the same in a queue", 300, cms, 30)
-        val later = ride(96) { 15.0 }.let { whole -> whole.mapIndexed { i, point -> whole[i / 8 * 8].copy(tMs = point.tMs) } }
-        for (cms in all(later).drop(1)) near("each place eight times", 1_500, cms, 60)
+        for (pace in listOf(15.0, 3.0)) {
+            val later = ride(96) { pace }.let { whole -> whole.mapIndexed { i, point -> whole[i / 8 * 8].copy(tMs = point.tMs) } }
+            for (cms in all(later).drop(1)) near("each place eight times", (pace * 100).toInt(), cms, 60)
+        }
         val twice = ride(60) { 15.0 }.flatMap { listOf(it, it) }
         val all = all(twice)
         for (i in 1 until twice.size) if (i % 2 == 0) near("twice", 1_500, all[i], 3) else assertNull("no time went by", all[i])

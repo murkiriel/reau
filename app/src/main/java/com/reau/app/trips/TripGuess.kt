@@ -109,7 +109,7 @@ internal class TripGuess private constructor(private val cms: IntArray) {
 
         /** Whether the bike is less than [STANDS_M] from where it was at the start of the piece [here] for [STANDS_MS] before and after the [middle]: what the GPS wavers in a stop is no speed. */
         private fun stands(here: Int, middle: Int): Boolean {
-            // The next one always: in a file with far points it is what says that the bike went.
+            // The next one always, however late the GPS was to say it: it is what tells that the bike went.
             var before = here
             var after = here + 1
             while (before > 0 && timeOf(before - 1) >= middle - STANDS_MS) before--
