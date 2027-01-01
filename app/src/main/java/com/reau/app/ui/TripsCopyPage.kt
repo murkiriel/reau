@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -47,9 +48,16 @@ import com.reau.app.ui.components.REauTopBar
 import com.reau.app.ui.components.SettingsGroup
 import com.reau.app.ui.theme.REauSpace
 
+/**
+ * With two motorcycles or more: the [name] of the one in use, how many trips are [mine] (its own, none received), how many there are in [all], of every motorcycle and received, and whether a place is kept for it.
+ */
+internal data class TripsCopyMoto(val name: String, val mine: Int, val all: Int, val hasSpot: Boolean) {
+    override fun toString(): String = "TripsCopyMoto"
+}
+
 /** What the page "Cópia dos trajetos" shows. */
 internal data class TripsCopyUi(
-    /** All the trips there are, not only the ones on show. */
+    /** All the trips there are, not only the ones on show; with [moto], the ones of the list of that motorcycle. */
     val trips: Int,
     /** How many of them may be shared now: not one that is not over, nor one that cannot be read. */
     val toShare: Int,
@@ -60,13 +68,15 @@ internal data class TripsCopyUi(
     /** What they take on the phone, as said; null while there are none. */
     val room: String? = null,
     val busy: TripsBusy? = null,
+    val moto: TripsCopyMoto? = null,
 ) {
     /** Some of the trips can be read, so what keeps them from being shared passes. */
     var readable = true
         private set
 
-    constructor(trips: List<TripEntry>, toShare: Int, hasSpot: Boolean, hidden: String, room: String?, busy: TripsBusy?) :
-        this(trips.size, toShare, hasSpot, hidden, room, busy) {
+    constructor(
+        trips: List<TripEntry>, toShare: Int, hasSpot: Boolean, hidden: String, room: String?, busy: TripsBusy?, moto: TripsCopyMoto? = null,
+    ) : this(trips.size, toShare, hasSpot, hidden, room, busy, moto) {
         readable = trips.isEmpty() || trips.any { it.readable }
         onlyReceived = trips.isNotEmpty() && trips.all { it.received }
     }
@@ -75,12 +85,18 @@ internal data class TripsCopyUi(
     private var onlyReceived = false
 
     /** Also with no trips and only the place where the bike was left; never while they are being read or written. */
-    val canErase: Boolean get() = (trips > 0 || hasSpot) && busy == null
+    val canErase: Boolean get() = (saved > 0 || hasSpot) && busy == null
+
+    /** The motorcycle's own trips, or its place, may be erased. */
+    val canEraseMoto: Boolean get() = moto != null && (moto.mine > 0 || moto.hasSpot) && busy == null
+
+    /** What a saved copy takes: every trip, of every motorcycle. */
+    val saved: Int get() = moto?.all ?: trips
 
     /** What is said of sharing them: why not, when they cannot be. */
     val shareSays: Int
         get() = when {
-            trips == 0 -> R.string.trips_copy_none
+            trips == 0 -> if (moto == null) R.string.trips_copy_none else R.string.moto_none_mine
             toShare > 0 -> R.string.trips_share_sub
             onlyReceived -> R.string.trips_share_received
             readable -> R.string.trip_share_later
@@ -92,7 +108,7 @@ internal data class TripsCopyUi(
 internal data class TripsBusy(val work: TripsWork, val done: Int = 0) {
     /** Of how many, when that is known: what a file has is not. */
     fun of(ui: TripsCopyUi): Int? = when (work) {
-        TripsWork.SAVING -> ui.trips
+        TripsWork.SAVING -> ui.saved
         TripsWork.SHARING -> ui.toShare
         TripsWork.RESTORING -> null
     }
@@ -109,6 +125,8 @@ internal class TripsCopyActions(
     val onRestore: () -> Unit = {},
     /** Every trip goes; the page has asked already. */
     val onEraseAll: () -> Unit = {},
+    /** Those of the motorcycle in use alone go; the page has asked already. */
+    val onEraseMoto: () -> Unit = {},
 )
 
 /** The page itself, drawn from [ui] alone: all the trips go to a file and come back from one, and here they are erased. */
@@ -125,7 +143,7 @@ internal fun TripsCopyPage(ui: TripsCopyUi, actions: TripsCopyActions, snackbar:
                 ) {
                     ui.busy?.let { Working(it, ui) }
                     Ways(ui, actions)
-                    Erasing(ui, actions.onEraseAll)
+                    Erasing(ui, actions)
                     ui.room?.let {
                         Text(
                             stringResource(R.string.trips_space, it), Modifier.padding(horizontal = 4.dp).testTag("trips_space"),
@@ -157,13 +175,20 @@ private fun Ways(ui: TripsCopyUi, actions: TripsCopyActions) {
     val idle = ui.busy == null
     SettingsGroup(null, null, listOf<@Composable () -> Unit>(
         {
-            val sub = if (ui.trips == 0) R.string.trips_copy_none else R.string.trips_save_sub
-            Way(R.drawable.ic_ms_folder_managed, R.string.trips_save, sub, idle && ui.trips > 0, "trips_save") { asking = TripsWork.SAVING }
+            val sub = when {
+                ui.saved == 0 -> stringResource(R.string.trips_copy_none)
+                ui.moto == null -> stringResource(R.string.trips_save_sub)
+                // The copy takes more than the list shows: it says how many.
+                else -> pluralStringResource(R.plurals.moto_save_all, ui.saved, ui.saved)
+            }
+            Way(R.drawable.ic_ms_folder_managed, R.string.trips_save, sub, idle && ui.saved > 0, "trips_save") { asking = TripsWork.SAVING }
         },
         {
-            Way(R.drawable.ic_ms_share, R.string.share_title, ui.shareSays, idle && ui.toShare > 0, "trips_share") { asking = TripsWork.SHARING }
+            val ofMoto = ui.moto != null && ui.toShare > 0
+            val sub = if (ofMoto) pluralStringResource(R.plurals.moto_share_mine, ui.toShare, ui.toShare) else stringResource(ui.shareSays)
+            Way(R.drawable.ic_ms_share, R.string.share_title, sub, idle && ui.toShare > 0, "trips_share") { asking = TripsWork.SHARING }
         },
-        { Way(R.drawable.ic_ms_restart_alt, R.string.trips_back, R.string.trips_restore_sub, idle, "trips_restore", actions.onRestore) },
+        { Way(R.drawable.ic_ms_restart_alt, R.string.trips_back, stringResource(R.string.trips_restore_sub), idle, "trips_restore", actions.onRestore) },
     ))
     when (asking) {
         TripsWork.SAVING -> {
@@ -186,8 +211,8 @@ private fun Ask(@StringRes title: Int, text: String, @StringRes yes: Int, tag: S
 }
 
 @Composable
-private fun Way(@DrawableRes icon: Int, @StringRes title: Int, @StringRes sub: Int, enabled: Boolean, tag: String, onClick: () -> Unit) {
-    Line(stringResource(title), stringResource(sub), enabled, tag, onClick) { KpiIcon(icon, filled = false) }
+private fun Way(@DrawableRes icon: Int, @StringRes title: Int, sub: String, enabled: Boolean, tag: String, onClick: () -> Unit) {
+    Line(stringResource(title), sub, enabled, tag, onClick) { KpiIcon(icon, filled = false) }
 }
 
 @Composable
@@ -206,22 +231,45 @@ private fun Line(title: String, sub: String, enabled: Boolean, tag: String, onCl
     }
 }
 
-/** Also with no trips and only the place where the bike was left: erasing a trip at a time does not take it. */
+/**
+ * Also with no trips and only the place where the bike was left: erasing a trip at a time does not take it. With two motorcycles or more there are two ways, each saying exactly what goes: the ones of the motorcycle in
+ * use, and the ones of all of them.
+ */
 @Composable
-private fun Erasing(ui: TripsCopyUi, onErase: () -> Unit) {
+private fun Erasing(ui: TripsCopyUi, actions: TripsCopyActions) {
+    val moto = ui.moto
+    if (moto == null) {
+        val some = ui.trips > 0 || ui.hasSpot
+        EraseLine(
+            stringResource(TripErasing.ALL.label), stringResource(if (some) R.string.trips_erase_sub else R.string.trips_erase_none),
+            ui.canErase, TripErasing.ALL.tag, stringResource(TripErasing.ALL.question), stringResource(TripErasing.ALL.text), actions.onEraseAll,
+        )
+        return
+    }
+    EraseLine(
+        stringResource(R.string.moto_erase_mine), pluralStringResource(R.plurals.moto_erase_mine_sub, moto.mine, moto.mine, moto.name), ui.canEraseMoto,
+        "trips_erase_moto", stringResource(R.string.moto_erase_mine_ask), pluralStringResource(R.plurals.moto_erase_mine_text, moto.mine, moto.mine, moto.name),
+        actions.onEraseMoto,
+    )
+    EraseLine(
+        stringResource(R.string.moto_erase_all), pluralStringResource(R.plurals.moto_erase_all_sub, moto.all, moto.all), ui.canErase, TripErasing.ALL.tag,
+        stringResource(R.string.moto_erase_all_ask), pluralStringResource(R.plurals.moto_erase_all_text, moto.all, moto.all), actions.onEraseAll,
+    )
+}
+
+@Composable
+private fun EraseLine(title: String, sub: String, enabled: Boolean, tag: String, question: String, words: String, onErase: () -> Unit) {
     var asking by rememberSaveable { mutableStateOf(false) }
-    val some = ui.trips > 0 || ui.hasSpot
     val error = MaterialTheme.colorScheme.error
-    val sub = stringResource(if (some) R.string.trips_erase_sub else R.string.trips_erase_none)
     SettingsGroup(null, null, listOf({
-        Line(stringResource(TripErasing.ALL.label), sub, ui.canErase, TripErasing.ALL.tag, { asking = true }) {
+        Line(title, sub, enabled, tag, { asking = true }) {
             Box(
                 Modifier.size(40.dp).border(BorderStroke(1.dp, error), RoundedCornerShape(12.dp)), Alignment.Center,
             ) { MsIcon(R.drawable.ic_ms_delete, 24.dp, error) }
         }
     }))
     if (asking) {
-        EraseDialog(TripErasing.ALL, onCancel = { asking = false }) {
+        EraseDialog(question, words, onCancel = { asking = false }) {
             asking = false
             onErase()
         }

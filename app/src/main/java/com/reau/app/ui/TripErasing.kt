@@ -3,7 +3,9 @@ package com.reau.app.ui
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -48,14 +50,19 @@ internal fun TripEraseRow(erasing: TripErasing, enabled: Boolean = true, onErase
 }
 
 @Composable
-internal fun EraseDialog(erasing: TripErasing, onCancel: () -> Unit, onErase: () -> Unit) {
+internal fun EraseDialog(erasing: TripErasing, onCancel: () -> Unit, onErase: () -> Unit) =
+    EraseDialog(stringResource(erasing.question), stringResource(erasing.text), onCancel, onErase)
+
+/** The question before an erasing, said in [question] and [words]. */
+@Composable
+internal fun EraseDialog(question: String, words: String, onCancel: () -> Unit, onErase: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onCancel,
         modifier = Modifier.countsAsTouch(),
         icon = { MsIcon(R.drawable.ic_ms_delete, 28.dp, StatusKind.CONNECTING.color()) },
-        title = { Text(stringResource(erasing.question), style = MaterialTheme.typography.titleLarge) },
-        text = { Text(stringResource(erasing.text)) },
+        title = { Text(question, style = MaterialTheme.typography.titleLarge) },
+        text = { Text(words, Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = {
             OutlinedButton(
                 onErase, Modifier.heightIn(min = REauSpace.touch).testTag("erase_confirm"), shape = MaterialTheme.shapes.small,

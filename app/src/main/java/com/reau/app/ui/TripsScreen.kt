@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
 import com.reau.app.dash.DashReadings
+import com.reau.app.settings.PanelType
 import com.reau.app.settings.PodDistanceUnit
 import com.reau.app.dash.nav.NavUnits
 import com.reau.app.settings.REauSettings
@@ -28,9 +29,12 @@ import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripMoment
 import com.reau.app.trips.TripPicked
 import com.reau.app.trips.TripSpan
+import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripWatch
 import com.reau.app.trips.anyParked
 import com.reau.app.trips.TripWish
+import com.reau.app.trips.TripsOfBike
+import com.reau.app.trips.entriesByBike
 import com.reau.app.ui.season.rememberToday
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -53,9 +57,13 @@ internal fun TripsScreen(
     val focused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(focused, settings.recordsTrips, settings.useLocation, status.moment == TripMoment.OFF) { if (settings.recordsTrips) TripWatch.look(context) }
     val store = remember { TripWatch.store(context) }
-    val kept by produceState<Pair<List<TripEntry>, Long>?>(null, status.changes) { value = withContext(Dispatchers.IO) { store.entries() to store.bytes() } }
-    // With no trips left the place where the bike was left may still be there, and goes only with "Apagar todos".
-    val hasSpot by produceState(false, status.changes) { value = withContext(Dispatchers.IO) { store.anyParked() } }
+    // The list, the totals, the periods, the search and what is shared are of the motorcycle in use alone; the copy and what the files take are of all.
+    val bikes = bikesNow(status.changes)
+    val read by produceState<Pair<TripsOfBike, Long>?>(null, status.changes, bikes?.current) {
+        value = withContext(Dispatchers.IO) { store.entriesByBike() to store.bytes() }
+    }
+    val kept = read?.let { it.first.mine to it.second }
+    val moto = bikes?.takeIf { it.several }?.shown
     val today = rememberToday().toEpochDay()
     val numbers = rememberTripNumbers(settings.podDistanceUnit, pod)
     var open by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -68,14 +76,15 @@ internal fun TripsScreen(
     val list = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
     val erase = eraser(snackbar)
+    val ofMoto = copyMoto(moto, read?.first, store, status.changes)
     val toShare = remember(kept, status) { tripsToShare(kept?.first.orEmpty(), status) }
     val copier = rememberTripsCopier(store, today, toShare, numbers.nearby[HIDING - 1].first, snackbar)
     val opened = shownAndKept(kept?.first.orEmpty(), open, next) {
         open = it
         next = null
     }
-    val saver = remember(focused) { TripLook.saverStopsGps(saverMode(context)) }
-    val ui = TripsUi(settings.recordsTrips, status, kept?.first, today, numbers, pod, saver, wish, picked)
+    val saver = saverStops(context, focused)
+    val ui = TripsUi(settings.recordsTrips, status, kept?.first, today, numbers, pod, saver, wish, picked, ofMoto?.name)
     if (opened != null) {
         TripScreen(
             opened, kept?.first.orEmpty(), status, today, numbers, store,
@@ -83,16 +92,12 @@ internal fun TripsScreen(
         )
     } else if (copying) {
         BackHandler { copying = false }
-        TripsCopyPage(
+        CopyPage(
             TripsCopyUi(
-                kept?.first.orEmpty(), toShare.size, hasSpot, numbers.nearby[HIDING - 1].second,
-                roomSaid(kept, numbers::size), copier.work?.let { TripsBusy(it, copier.done) },
+                kept?.first.orEmpty(), toShare.size, anyPlaceKept(store, status.changes), numbers.nearby[HIDING - 1].second,
+                roomSaid(read?.let { it.first.every to it.second }, numbers::size), copier.work?.let { TripsBusy(it, copier.done) }, ofMoto,
             ),
-            TripsCopyActions(
-                onBack = { copying = false }, onSave = copier.onSave, onShare = copier.onShare, onRestore = copier.onRestore, onEraseAll = { erase(null) },
-            ),
-            snackbar,
-        )
+            copier, moto?.number, onEraseAll = { erase(null) }, snackbar, onBack = { copying = false })
     } else {
         TripsPage(
             ui,
@@ -110,7 +115,7 @@ internal fun TripsScreen(
 
 /** The trip whose page is up ([tripShown]): an erased one is in the list no more, and its page goes with it. [next] is the one that a separation made, which the list may not have yet: once it has it, it is the one that stays open ([onCame]). */
 @Composable
-private fun shownAndKept(trips: List<TripEntry>, open: Long?, next: Long?, onCame: (Long) -> Unit): TripEntry? {
+internal fun shownAndKept(trips: List<TripEntry>, open: Long?, next: Long?, onCame: (Long) -> Unit): TripEntry? {
     val opened = tripShown(trips, open, next)
     LaunchedEffect(opened?.id, next) {
         if (opened != null && opened.id == next) onCame(opened.id)
@@ -145,6 +150,17 @@ private fun eraser(snackbar: SnackbarHostState): (Long?) -> Unit {
         }
     }
 }
+
+/** With no trips left the place where the bike was left may still be there, and goes only with an erasing of them all, or of the motorcycle's. */
+@Composable
+private fun anyPlaceKept(store: TripStore, changes: Int): Boolean {
+    val kept by produceState(false, changes) { value = withContext(Dispatchers.IO) { store.anyParked() } }
+    return kept
+}
+
+/** Whether the battery saver stops the GPS, looked at again when the window is back. */
+@Composable
+private fun saverStops(context: Context, focused: Boolean): Boolean = remember(focused) { TripLook.saverStopsGps(saverMode(context)) }
 
 private fun saverMode(context: Context): Int = context.getSystemService(PowerManager::class.java)?.locationPowerSaveMode ?: PowerManager.LOCATION_MODE_NO_CHANGE
 

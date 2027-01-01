@@ -44,13 +44,13 @@ import kotlinx.coroutines.delay
  * The engine alone is never an old value: it is said only with the dash connected.
  */
 @Composable
-fun BikeDataGroups() {
+fun BikeDataGroups(notConnected: Boolean = false) {
     val all by DashReadings.all.collectAsStateWithLifecycle()
     LastReadGroup(all)
     RangeGroup(all)
     VersionGroup(all)
     SettingsReadGroup(all)
-    StateGroup(all)
+    StateGroup(all, notConnected)
 }
 
 @Composable
@@ -221,8 +221,10 @@ private fun SettingsReadGroup(all: Map<String, DashReading>) {
  * is live only: turning the key off also turns the dash off, before the stop is told, so a kept state would nearly always say "On".
  */
 @Composable
-private fun StateGroup(all: Map<String, DashReading>) {
-    val engine by DashReadings.engine.collectAsStateWithLifecycle()
+private fun StateGroup(all: Map<String, DashReading>, notConnected: Boolean) {
+    val running by DashReadings.engine.collectAsStateWithLifecycle()
+    // The engine is of the bike that is connected, never of another that is looked at.
+    val engine = if (notConnected) DashReport.Engine.OFFLINE else running
     val abs = DashReport.abs(all["0C14"]?.hex)
     val said = stringResource(R.string.bike_not_said)
     val on = stringResource(R.string.bike_fuel_on)

@@ -20,7 +20,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
+import com.reau.app.bikes.BikeWatch
 import com.reau.app.service.Projection
+import com.reau.app.settings.PanelType
 import com.reau.app.trips.AndroidTripPhone
 import com.reau.app.trips.TripFacts
 import com.reau.app.trips.TripParked
@@ -39,15 +41,20 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun ShortcutsHead(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG) {
     if (tripPlacesShown(debugBuild, state.projection, state.tripsOn)) TripPlacesCard(snackbar, state.useLocation)
-    // Each panel's motorcycle has its own place: another choice is another card, with nothing of the one before.
-    val pod = PodLook.podSide(state.projection, state.podInUse)
+    // Each motorcycle has its own place: another choice is another card, with nothing of the one before. With two or more it is the one in use, whatever the panel's mode waits for, and the card says which.
+    val bikes by BikeWatch.shown.collectAsStateWithLifecycle()
+    val moto = bikes?.takeIf { it.several }?.shown
+    val pod = moto?.let { it.type == PanelType.POD } ?: PodLook.podSide(state.projection, state.podInUse)
     // The side of a card that still has an answer to give: it stays, as it is, also when it would go or the other panel's would come.
     var held by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val side = held ?: pod
     // The card's answers are said also when it is gone with them.
     val says = rememberCoroutineScope()
+    val name = moto?.let { bikeTitle(it) }
     val due = parkedDue(state.projection)
-    if (state.parkedOn && (due || held != null)) key(side) { TripHomeCard(state, extras, snackbar, side, says) { held = side.takeIf { _ -> it } } }
+    if (state.parkedOn && (due || held != null)) {
+        key(side, moto?.number) { TripHomeCard(state, extras, snackbar, side, says, name) { held = side.takeIf { _ -> it } } }
+    }
     GroupLabel(null, stringResource(R.string.shortcuts_label))
 }
 
@@ -69,7 +76,9 @@ private fun parkedDue(projection: Projection): Boolean {
  * rider, and with the dash and the Pod not connected; with the card not shown they are off with it. The card never asks Android for a permission by itself.
  */
 @Composable
-private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState, pod: Boolean, says: CoroutineScope, onHold: (Boolean) -> Unit) {
+private fun TripHomeCard(
+    state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState, pod: Boolean, says: CoroutineScope, moto: String?, onHold: (Boolean) -> Unit,
+) {
     val context = LocalContext.current
     val status by TripWatch.status.collectAsStateWithLifecycle()
     val store = remember { TripWatch.store(context) }
@@ -97,7 +106,7 @@ private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: Snack
     // The screen stays on for the wait, which is half a minute at most, so that the phone's own timeout does not end it.
     ParkedCardView(
         card, numbers, today, onUpdate = { asking = true }, onMap = { read?.point?.let(maps) }, heading = watch::heading,
-        modifier = if (update.looking) Modifier.keepScreenOn() else Modifier,
+        modifier = if (update.looking) Modifier.keepScreenOn() else Modifier, moto = moto,
     )
     if (asking) {
         ParkedAskDialog(card, numbers, today, onCancel = { asking = false }) {

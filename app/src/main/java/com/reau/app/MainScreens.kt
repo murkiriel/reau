@@ -93,6 +93,7 @@ internal fun rememberNav() = Nav(
 @androidx.compose.runtime.Composable
 internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Composable () -> Unit) {
     // Here, and not with the main screen alone: what brings the notice of the trips back after the rider left it (a projection, another opening) is seen from any screen.
+    com.reau.app.ui.BikePanelWaits(live.settings, live.projection.phase == com.reau.app.service.Phase.STOPPED, live.saveSettings)
     val tripNotice = com.reau.app.ui.rememberTripNotice(live.projection)
     if (nav.inAndroidAuto) {
         AndroidAutoFromSettings(
@@ -137,14 +138,7 @@ private fun PageScreen(nav: Nav, live: Live) {
     val settings = live.settings
     if (page == SettingsPage.WIFI) {
         BackHandler { nav.page = SettingsPage.NONE }
-        com.reau.app.ui.WifiScreen(
-            settings, live.pairing, live.actions, live.scanAllowed(),
-            projectionRunning = live.projection.phase != com.reau.app.service.Phase.STOPPED,
-            wifiRadioOff = live.wifiRadioOff(), onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(live.activity) },
-            pod = live.state().let { if (com.reau.app.ui.PodLook.podSide(it.projection, it.podInUse)) it.podFacts else null },
-            podBack = live.state().let { podBackOf(live.activity, it) },
-            locationOff = locationOffSeen(live.activity, live.state().locationOff),
-        ) { nav.page = SettingsPage.NONE }
+        BikeData(nav, live)
     } else if (page == SettingsPage.WEATHER) {
         BackHandler { nav.page = SettingsPage.NONE }
         com.reau.app.ui.WeatherScreen(
@@ -169,6 +163,26 @@ private fun PageScreen(nav: Nav, live: Live) {
         SettingsPageFromSettings(
             live.activity, page, live.permissionRows(), settings.useLocation, com.reau.app.settings.AppPermissions.functionsOf(settings),
             com.reau.app.ui.PodLook.podSide(live.projection, live.state().podInUse), { nav.page = it },
+        ) { nav.page = SettingsPage.NONE }
+    }
+}
+
+/** "Dados da moto", from the main screen's shortcut and from Ajustes, with the motorcycles ([com.reau.app.ui.BikeDataScreen]). */
+@androidx.compose.runtime.Composable
+private fun BikeData(nav: Nav, live: Live) {
+    val settings = live.settings
+    com.reau.app.ui.BikeDataScreen(
+        settings, live.saveSettings, stopped = live.projection.phase == com.reau.app.service.Phase.STOPPED,
+        pod = com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),
+        onShareLogs = { com.reau.app.util.DiagnosticsExport.shareFrom(live.activity, withRecordings = false) },
+    ) { motos ->
+        com.reau.app.ui.WifiScreen(
+            settings, live.pairing, live.actions, live.scanAllowed(),
+            projectionRunning = live.projection.phase != com.reau.app.service.Phase.STOPPED,
+            wifiRadioOff = live.wifiRadioOff(), onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(live.activity) },
+            pod = live.state().let { if (com.reau.app.ui.PodLook.podSide(it.projection, it.podInUse)) it.podFacts else null },
+            podBack = live.state().let { podBackOf(live.activity, it) },
+            locationOff = locationOffSeen(live.activity, live.state().locationOff), motos = motos,
         ) { nav.page = SettingsPage.NONE }
     }
 }

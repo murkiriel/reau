@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -29,6 +30,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
@@ -67,6 +71,8 @@ internal data class TripsUi(
     /** What the rider wants to see of the trips, and the ones that are so. */
     val wish: TripWish = TripWish(),
     val picked: TripPicked = TripPicked.of(trips.orEmpty(), wish, DayOfWeek.MONDAY),
+    /** The name of the motorcycle that these are of, with two or more; null otherwise, and nothing is said. */
+    val moto: String? = null,
 )
 
 /** What a tap on the page asks for. */
@@ -129,6 +135,7 @@ private fun TripsList(ui: TripsUi, actions: TripsActions, state: LazyListState) 
         Modifier.fillMaxSize().navigationBarsPadding().testTag("trips_list"), state,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
+        ui.moto?.let { item("moto") { MotoNotice(it) } }
         item("switch") { RecordingGroup(ui, actions) }
         if (ui.trips == null) return@LazyColumn
         if (ui.trips.isEmpty()) {
@@ -141,6 +148,25 @@ private fun TripsList(ui: TripsUi, actions: TripsActions, state: LazyListState) 
         if (ui.picked.trips.any { it.received }) {
             item("received") { TripNotePanel(R.drawable.ic_ms_download, R.string.trip_received_title, R.string.trip_received_text, "trips_received") }
         }
+    }
+}
+
+/** Of which motorcycle the trips are. It only tells: the motorcycle is changed in "Dados da moto". */
+@Composable
+private fun MotoNotice(name: String) {
+    val said = stringResource(R.string.moto_trips_of, name)
+    val strong = MaterialTheme.colorScheme.onSurface
+    val text = buildAnnotatedString {
+        append(said)
+        val at = said.lastIndexOf(name)
+        if (at >= 0) addStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = strong), at, at + name.length)
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 4.dp).semantics(mergeDescendants = true) {}.testTag("trips_moto"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MsIcon(R.drawable.ic_ms_two_wheeler, 20.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

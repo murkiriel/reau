@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
 import com.reau.app.trips.TripMoment
 import com.reau.app.trips.TripWatch
+import com.reau.app.trips.entriesByBike
 import com.reau.app.ui.components.ShortcutTile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,7 +35,7 @@ internal fun tripsSub(on: Boolean): String {
     val store = remember { TripWatch.store(context) }
     val words = TripLook.tile(on, status)
     val count by produceState<Int?>(null, status.changes, words == null) {
-        if (words == null) value = withContext(Dispatchers.IO) { store.entries().count { !it.received } }
+        if (words == null) value = withContext(Dispatchers.IO) { store.entriesByBike().mine.count { !it.received } }
     }
     if (words != null) return stringResource(words)
     return when (val trips = count) {

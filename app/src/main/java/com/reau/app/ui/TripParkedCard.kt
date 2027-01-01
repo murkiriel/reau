@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -43,7 +44,7 @@ import com.reau.app.ui.components.hairline
 @Composable
 internal fun ParkedCardView(
     card: ParkedCard, numbers: TripNumbers, today: Long, onUpdate: () -> Unit, onMap: () -> Unit,
-    modifier: Modifier = Modifier, heading: () -> Float? = { null },
+    modifier: Modifier = Modifier, heading: () -> Float? = { null }, moto: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.large
@@ -55,14 +56,14 @@ internal fun ParkedCardView(
             Column(Modifier.padding(vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ParkedCompass(card, heading)
-                    ParkedWords(card, numbers, today, Modifier.weight(1f))
+                    ParkedWords(card, numbers, today, moto, Modifier.weight(1f))
                 }
                 Row(Modifier.align(Alignment.End)) { ParkedButtons(card, onUpdate, onMap) }
             }
         } else {
             Row(Modifier.heightIn(min = HEIGHT).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 ParkedCompass(card, heading)
-                ParkedWords(card, numbers, today, Modifier.weight(1f).padding(horizontal = 8.dp))
+                ParkedWords(card, numbers, today, moto, Modifier.weight(1f).padding(horizontal = 8.dp))
                 Row { ParkedButtons(card, onUpdate, onMap) }
             }
         }
@@ -85,7 +86,7 @@ private fun ParkedCompass(card: ParkedCard, heading: () -> Float?) {
 }
 
 @Composable
-private fun ParkedWords(card: ParkedCard, numbers: TripNumbers, today: Long, modifier: Modifier) {
+private fun ParkedWords(card: ParkedCard, numbers: TripNumbers, today: Long, moto: String?, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val nearby = stringResource(R.string.parked_nearby)
     val line = when (card.says) {
@@ -100,9 +101,10 @@ private fun ParkedWords(card: ParkedCard, numbers: TripNumbers, today: Long, mod
     }
     // With the compass off, how to set it takes the line of the date, the distance kept. The words that show are in the middle of the room held for the longest.
     Box(modifier, Alignment.CenterStart) {
-        ParkedRoom(card.point, numbers, today)
+        ParkedRoom(card.point, numbers, today, moto)
         Column {
             Text(stringResource(R.string.trips_parked), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            if (moto != null) ParkedMoto(moto, colors.onSurfaceVariant)
             Text(
                 if (card.poor) parkedWarning(card.meters, numbers) else line, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag(if (card.poor) "parked_compass_poor" else "parked_line"),
@@ -116,7 +118,7 @@ private fun ParkedWords(card: ParkedCard, numbers: TripNumbers, today: Long, mod
  * is held with a long distance, and with the bike close by, each with the date of [point], or of today with none; and how to set the compass, with a long distance.
  */
 @Composable
-private fun ParkedRoom(point: TripParked?, numbers: TripNumbers, today: Long) {
+private fun ParkedRoom(point: TripParked?, numbers: TripNumbers, today: Long, moto: String?) {
     val date = tripDayAndHour(point?.atMs ?: (today * TripDays.DAY_MS), point?.offsetMin ?: 0, today)
     val lines = listOf(
         stringResource(R.string.parked_looking), stringResource(R.string.parked_auto), stringResource(R.string.parked_none),
@@ -124,6 +126,7 @@ private fun ParkedRoom(point: TripParked?, numbers: TripNumbers, today: Long) {
     )
     Column(Modifier.alpha(0f).clearAndSetSemantics {}) {
         Text(stringResource(R.string.trips_parked), style = MaterialTheme.typography.titleMedium)
+        if (moto != null) ParkedMoto(moto, Color.Unspecified)
         Box { for (other in lines) Text(other, style = MaterialTheme.typography.bodyMedium) }
     }
 }
@@ -131,6 +134,11 @@ private fun ParkedRoom(point: TripParked?, numbers: TripNumbers, today: Long) {
 @Composable
 private fun parkedWarning(meters: Int?, numbers: TripNumbers): String =
     listOfNotNull(meters?.let { TripParkedLook.distance(numbers, it) }, stringResource(R.string.parked_compass_poor)).joinToString(" · ")
+
+/** Of which motorcycle the place is, with two or more. */
+@Composable
+private fun ParkedMoto(moto: String, ink: Color) =
+    Text(stringResource(R.string.moto_parked_of, moto), style = MaterialTheme.typography.bodySmall, color = ink, modifier = Modifier.testTag("parked_moto"))
 
 @Composable
 private fun ParkedButtons(card: ParkedCard, onUpdate: () -> Unit, onMap: () -> Unit) {
