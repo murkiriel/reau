@@ -29,12 +29,22 @@ class BikeLinksWiredTest {
         val service = code("service/ProjectionService.kt")
         inOrder(
             service.between("private fun handle(", "private fun awaitEarlierRelease"),
-            "awaitEarlierRelease()", "com.reau.app.bikes.BikeLinks.of(this).ligar(builds) {", "buildSides(card, pod)", "controller.submit(event)", "}",
+            "awaitEarlierRelease()", "com.reau.app.bikes.BikeLinks.of(this).ligar(builds, goesOn = !fresh) {", "buildSides(card, pod)", "controller.submit(event)", "}",
         )
         val sides = service.between("private fun sidesOfKind(", "private fun goForeground")
         inOrder(
             sides, "val swaps = com.reau.app.bikes.BikeLinks.changes.value", "if (sides?.takeIf { sidesForSwap == swaps } != null && ", "sides = null", "sides = SidesChoice.factory(", "sidesForSwap = swaps",
         )
+    }
+
+    @Test
+    fun `a projection that the system cut is known by its mark, and by the kind of panel that did not change as the process began`() {
+        inOrder(
+            code("bikes/BikeLinks.kt").substringAfter("private fun comesBack("), "PanelWait.applied.value == 0 &&",
+            "ProjectionResume.mayComeBack(ProjectionResumeBook.open(app).read(), SettingsStore.open(app).load().resumeAfterKillInUse(), System.currentTimeMillis())",
+        )
+        inOrder(code("REauApp.kt"), "com.reau.app.bikes.PanelWait.apply(this)", "com.reau.app.bikes.BikeWatch.start(this, settings)")
+        assertTrue("only a resume is not the rider's own", Regex("""fresh = false""").findAll(code("service/ProjectionService.kt")).count() == 1)
     }
 
     @Test
@@ -62,9 +72,9 @@ class BikeLinksWiredTest {
     @Test
     fun `the app's start keeps the pairings once what an update moves was moved, and follows each stop after what the stop left to the main thread`() {
         val watch = code("bikes/BikeWatch.kt")
-        inOrder(watch.between("fun start(", "fun choose("), "scope.launch { followStops(app) }", "steps.start { migrateBikes(", "step { begin(it) }", "publish(app, book)")
+        inOrder(watch.between("fun start(", "fun choose("), "scope.launch { followStops(app) }", "steps.start { migrateBikes(", "BikeLinks.of(app).begin()", "publish(app, book)")
         val steps = code("bikes/BikeLinkSteps.kt")
-        assertTrue("projection.map { it.phase == Phase.STOPPED && !it.stopping }.distinctUntilChanged()" in steps)
+        assertTrue("the first look is the app's start, and no stop", "projection.map { it.phase == Phase.STOPPED && !it.stopping }.distinctUntilChanged().drop(1).collect" in steps)
         assertTrue("if (idle) Handler(Looper.getMainLooper()).post { settleBikes(app) }" in steps)
         assertTrue("with the switch off a stop does nothing", "due = { BikeLinks.of(app).open }" in steps)
         assertTrue("if (!due()) return@launch" in watch)

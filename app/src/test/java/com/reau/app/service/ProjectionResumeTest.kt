@@ -73,6 +73,19 @@ class ProjectionResumeTest {
     }
 
     @Test
+    fun `whether it may come back is asked before the restart counts itself, and after, and the count does not change it`() {
+        val third = mark(resumed = listOf(now - 3_000, now - 2_000, now - 1_000))
+        assertTrue(decide(third) is Verdict.Drop)
+        assertTrue(ProjectionResume.mayComeBack(third, enabled = true, now))
+        assertTrue(ProjectionResume.mayComeBack(mark(), enabled = true, now))
+        assertFalse("the rider's switch is off", ProjectionResume.mayComeBack(mark(), enabled = false, now))
+        assertFalse("it was not on", ProjectionResume.mayComeBack(null, enabled = true, now))
+        assertFalse(ProjectionResume.mayComeBack(mark(agoMs = ProjectionResume.MAX_IDLE_MS + 1), enabled = true, now))
+        assertFalse("taken off the recent apps", ProjectionResume.mayComeBack(mark(removedAt = now - 1_000), enabled = true, now))
+        assertFalse("the dash was gone", ProjectionResume.mayComeBack(mark(dashGoneMs = ProjectionResume.DASH_GONE_MAX_MS + 1), enabled = true, now))
+    }
+
+    @Test
     fun `a resume of more than 30 minutes ago no longer counts, and is not kept`() {
         val verdict = resumed(decide(mark(resumed = listOf(now - 30 * minute - 1, now - 31 * minute, now - 90 * minute, now - 2 * minute))))
         assertEquals(2, verdict.attempt)

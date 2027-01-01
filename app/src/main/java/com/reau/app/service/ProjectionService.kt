@@ -867,7 +867,7 @@ class ProjectionService : Service() {
         // The rider's Ligar leaves its mark here, on the worker, after any stop still being carried out (whose release erases the mark): a resume keeps the one it has.
         if (marks) sidesFor?.let { card -> runCatching { resumeBook.begin(System.currentTimeMillis(), card = card) } }
         // A motorcycle chosen with the projection on has its turn now, and from here the pairing in use stays as it is until this projection stops.
-        com.reau.app.bikes.BikeLinks.of(this).ligar(builds) {
+        com.reau.app.bikes.BikeLinks.of(this).ligar(builds, goesOn = !fresh) {
             if (builds) sidesFor?.let { card -> buildSides(card, pod) }
             controller.submit(event)
         }

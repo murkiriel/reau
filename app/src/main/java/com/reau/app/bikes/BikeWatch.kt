@@ -62,7 +62,7 @@ internal object BikeWatch {
             runCatching { book.heedStart(bikesUnreadable(app, book)) }
             val steps = BikeSteps(book, bikeShelf(app))
             steps.start { migrateBikes(app, book, settings) }
-            runCatching { BikeLinks.of(app).step { begin(it) } }
+            runCatching { BikeLinks.of(app).begin() }
             val all = BikeRides(book, bikeSources(app, steps)).also { rides = it }
             publish(app, book)
             combine(ProjectionService.projection, PodReadings.shared.state, DashReadings.sessions, ::bikeSight)

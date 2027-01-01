@@ -19,10 +19,10 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, pri
     /** Nothing is on, and the book is whole: what the connection reads may change. */
     private val ready: Boolean get() = world.idle() && !book.waits && book.migrated
 
-    /** The app began: each motorcycle paired here has its pairing kept, and what waited is done. */
-    fun begin(on: Boolean) {
+    /** The app began: each motorcycle paired here has its pairing kept, and what waited is done, unless it [holds] for a projection that goes on. */
+    fun begin(on: Boolean, holds: Boolean = false) {
         if (on && !book.waits && book.migrated) places.keepAll()
-        settle(on)
+        if (!holds) settle(on)
     }
 
     /** The switch was turned on: if what is in use is another motorcycle's than the current one, chosen when the choice did not reach the connection, now it does. */

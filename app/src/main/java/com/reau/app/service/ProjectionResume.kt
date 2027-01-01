@@ -114,6 +114,13 @@ object ProjectionResume {
     }
 
     /**
+     * Whether a restart may still bring back the projection of [mark], or just did: as [decide], with the resumes already made left out of the count. For who has to know it at the process's start, before that restart reaches
+     * the service ([com.reau.app.bikes.BikeTurns.begin]).
+     */
+    fun mayComeBack(mark: Mark?, enabled: Boolean, nowMs: Long): Boolean =
+        decide(mark?.let { Mark(it.lastSeenMs, it.card, removedAtMs = it.removedAtMs, dashUpAtMs = it.dashUpAtMs) }, enabled, nowMs) is Verdict.Resume
+
+    /**
      * Whether the service is sticky after a change of the settings: the switch of now ([switchOn]) while the projection is [running]; never once the rider's Desligar came ([stopAsked]), whose
      * steps may still be under way with the projection counted as running.
      */

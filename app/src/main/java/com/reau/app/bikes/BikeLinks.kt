@@ -6,6 +6,8 @@ import com.reau.app.dash.DashWifiSuggestions
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.pod.PodReadings
 import com.reau.app.pod.PodStore
+import com.reau.app.service.ProjectionResume
+import com.reau.app.service.ProjectionResumeBook
 import com.reau.app.service.ProjectionService
 import com.reau.app.settings.PanelType
 import com.reau.app.settings.SettingsStore
@@ -30,6 +32,7 @@ internal object BikeLinks {
             on = { runCatching { SettingsStore.open(app).load().severalBikesInUse() }.getOrDefault(false) },
             made = { BikeLinkStore.made(app) },
             projection = { ProjectionService.projection.value },
+            comesBack = { comesBack(app) },
             swap = { idle ->
                 val book = BikeBook.open(app)
                 val kept = BikeLinkStore.open(app)
@@ -39,6 +42,10 @@ internal object BikeLinks {
             },
         ),
     )
+
+    /** The projection that was on when the system ended the process may be brought back. Not with the other kind of panel: one that waited ([PanelWait]) changed as the process began, and its motorcycle goes with it. */
+    private fun comesBack(app: Context): Boolean = PanelWait.applied.value == 0 &&
+        ProjectionResume.mayComeBack(ProjectionResumeBook.open(app).read(), SettingsStore.open(app).load().resumeAfterKillInUse(), System.currentTimeMillis())
 
     /** What the phone holds of the panel of [type] that was in use goes, and the screens look again. The log says that it changed, and nothing of which motorcycle it is. */
     private fun swapped(app: Context, type: PanelType, none: Boolean) {

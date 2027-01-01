@@ -17,9 +17,11 @@ class BikeTurnsTest {
     private var made = true
     private var projection = Projection()
     private var opened = 0
+    private var asked = 0
+    private var comesBack = false
 
     private val turns = BikeTurns(
-        BikeTurns.Phone({ switched }, { if (made) phone.kept else null }, { projection }) { idle ->
+        BikeTurns.Phone({ switched }, { if (made) phone.kept else null }, { projection }, { comesBack.also { asked++ } }) { idle ->
             opened++
             BikeSwap(phone.book, phone.kept, phone.places, SwapWorld(idle) { phone.now })
         },
@@ -104,6 +106,54 @@ class BikeTurnsTest {
         turns.ligar(begins = true) { assertEquals(second, phone.dash.ssid) }
     }
 
+    /** The rider chose [bike] with the projection on, and the system ended the process: the next one begins with nothing on. */
+    private fun cutWithChosen(bike: Bike, back: Boolean) {
+        projection = Projection(phase = Phase.RUNNING)
+        choose(bike)
+        projection = Projection()
+        comesBack = back
+        turns.begin()
+    }
+
+    @Test
+    fun `a projection that the system cut and brings back goes on with its motorcycle, and the choice waits for its end`() {
+        val (one, two) = twoDashes()
+        cutWithChosen(one, back = true)
+        assertEquals("it may come back", second, phone.dash.ssid)
+        turns.ligar(begins = true, goesOn = true) { projection = Projection(phase = Phase.RUNNING) }
+        assertEquals(second, phone.dash.ssid)
+        projection = Projection()
+        turns.step { settle(it) }
+        assertEquals(first, phone.dash.ssid)
+        // It was to come back and did not: the rider's own Ligar does what waited.
+        cutWithChosen(two, back = true)
+        assertEquals(first, phone.dash.ssid)
+        turns.ligar(begins = true) { assertEquals(second, phone.dash.ssid) }
+    }
+
+    @Test
+    fun `one that does not come back is over, and so is one that comes back with the other kind of panel`() {
+        val (one, two) = twoDashes()
+        cutWithChosen(one, back = false)
+        assertEquals(first, phone.dash.ssid)
+        cutWithChosen(two, back = true)
+        comesBack = false
+        turns.ligar(begins = true, goesOn = true) { assertEquals(second, phone.dash.ssid) }
+        // With nothing chosen, or the switch off, it is not even asked; an addition left open is undone all the same.
+        asked = 0
+        turns.step { add(PanelType.DASH) }
+        phone.now += BikeAddition.MOST_MS
+        comesBack = true
+        turns.begin()
+        assertEquals(second, phone.dash.ssid)
+        switched = false
+        phone.kept.wanted = one.number
+        turns.begin()
+        assertEquals(second, phone.dash.ssid)
+        assertFalse(phone.kept.open)
+        assertEquals(0, asked)
+    }
+
     @Test
     fun `a Ligar that fails leaves the pairings free`() {
         val (one, _) = twoDashes()
@@ -114,7 +164,7 @@ class BikeTurnsTest {
 
     @Test
     fun `a Ligar whose pairings fail begins all the same`() {
-        val broken = BikeTurns(BikeTurns.Phone({ true }, { null }, { projection }) { error("the file cannot be opened") })
+        val broken = BikeTurns(BikeTurns.Phone({ true }, { null }, { projection }, { false }) { error("the file cannot be opened") })
         var began = false
         broken.ligar(begins = true) { began = true }
         assertTrue(began)

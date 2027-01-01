@@ -10,6 +10,7 @@ import com.reau.app.service.Phase
 import com.reau.app.service.ProjectionService
 import com.reau.app.settings.PanelType
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 
 // When the pairings of the motorcycles ([BikeTurns]) have their steps, in the running app: all of them on the book's thread ([BikeWatch]), but the one of a Ligar.
@@ -21,9 +22,9 @@ internal fun passOverPaired(app: Context) {
     PodPassOver.addresses = { BikeLinks.of(app).passedOver(PanelType.POD) }
 }
 
-/** Each time that nothing is on any more, what waited for it is done. After what the stop left to the main thread: the Pod's link ends there. */
+/** Each time that nothing is on any more, what waited for it is done. After what the stop left to the main thread: the Pod's link ends there. The first look is no stop: the app's start has its own step ([BikeTurns.begin]). */
 internal suspend fun followStops(app: Context) =
-    ProjectionService.projection.map { it.phase == Phase.STOPPED && !it.stopping }.distinctUntilChanged().collect { idle ->
+    ProjectionService.projection.map { it.phase == Phase.STOPPED && !it.stopping }.distinctUntilChanged().drop(1).collect { idle ->
         if (idle) Handler(Looper.getMainLooper()).post { settleBikes(app) }
     }
 

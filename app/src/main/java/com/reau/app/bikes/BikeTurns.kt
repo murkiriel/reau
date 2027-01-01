@@ -17,6 +17,8 @@ internal class BikeTurns(private val phone: Phone) {
         /** What is kept, if it ever was. */
         val made: () -> BikeLinkStore?,
         val projection: () -> Projection,
+        /** The process began with a projection that the system cut, and that may go on by itself, with the same kind of panel. */
+        val comesBack: () -> Boolean,
         /** The pairings; it is given whether nothing is on. */
         val swap: (idle: () -> Boolean) -> BikeSwap,
     )
@@ -44,9 +46,20 @@ internal class BikeTurns(private val phone: Phone) {
         return swap.step(on).also { passed = swap.passedOver }
     }
 
-    /** Carries out [start]. When it [begins] a projection, what waited is done before it reads any pairing, and then nothing changes until that projection stops: once [start] is done, it is the projection that says so. */
-    fun ligar(begins: Boolean, start: () -> Unit) {
-        if (begins) looked()
+    /** The app began: what waited is done, but for what [holds]. */
+    fun begin() {
+        step { on -> begin(on, holds(on)) }
+    }
+
+    /** A choice waits for a projection that the system cut and may bring back: that one goes on with the motorcycle that it was with. */
+    private fun BikeSwap.holds(on: Boolean): Boolean = on && kept.wanted != null && phone.comesBack()
+
+    /**
+     * Carries out [start]. When it [begins] a projection, what waited is done before it reads any pairing, and then nothing changes until that projection stops: once [start] is done, it is the projection that says so. One that
+     * [goesOn] after the system cut it is not the rider's Ligar, and a choice waits for its end too ([holds]).
+     */
+    fun ligar(begins: Boolean, goesOn: Boolean = false, start: () -> Unit) {
+        if (begins) looked(goesOn)
         try {
             start()
         } finally {
@@ -55,8 +68,8 @@ internal class BikeTurns(private val phone: Phone) {
     }
 
     @Synchronized
-    private fun looked() {
-        runCatching { step { settle(it) } }
+    private fun looked(goesOn: Boolean) {
+        runCatching { step { on -> if (!goesOn || !holds(on)) settle(on) } }
         starting = true
     }
 
