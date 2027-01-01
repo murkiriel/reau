@@ -1305,7 +1305,7 @@
     <string name="trip_open_failed">Speichern nicht möglich. Prüfe den freien Speicher des Handys und versuche es erneut</string>
     <string name="trip_open_not_gpx">Diese Datei ist kein GPX</string>
     <string name="trip_open_broken">Diese GPX-Datei ist unvollständig oder beschädigt</string>
-    <string name="trip_open_large">Diese Datei ist größer, als REau öffnen kann</string>
+    <string name="trip_open_large">Zu groß, um hier geöffnet zu werden. Nutze „Wiederherstellen“ unter „Kopie der Fahrten“</string>
     <string name="trip_open_points">Diese Datei hat nur einzelne Punkte, keine Fahrt</string>
     <string name="trip_open_no_path">Diese Datei hat keine Fahrt, die REau zeichnen kann</string>
     <string name="trip_open_short">Die Fahrten in dieser Datei sind zu kurz</string>

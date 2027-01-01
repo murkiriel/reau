@@ -1316,7 +1316,7 @@
     <string name="trip_open_failed">Enregistrement impossible. Vérifiez l\'espace libre du téléphone et réessayez</string>
     <string name="trip_open_not_gpx">Ce fichier n\'est pas un GPX</string>
     <string name="trip_open_broken">Ce fichier GPX est incomplet ou endommagé</string>
-    <string name="trip_open_large">Ce fichier est plus gros que ce que REau peut ouvrir</string>
+    <string name="trip_open_large">Trop gros pour être ouvert ici. Utilisez « Restaurer » dans « Copie des trajets »</string>
     <string name="trip_open_points">Ce fichier n\'a que des points isolés, pas de trajet</string>
     <string name="trip_open_no_path">Ce fichier n\'a pas de trajet que REau puisse dessiner</string>
     <string name="trip_open_short">Les trajets de ce fichier sont trop courts</string>

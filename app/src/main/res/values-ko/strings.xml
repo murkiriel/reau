@@ -1294,7 +1294,7 @@
     <string name="trip_open_failed">저장할 수 없습니다. 휴대전화의 남은 공간을 확인하고 다시 시도하세요</string>
     <string name="trip_open_not_gpx">이 파일은 GPX가 아닙니다</string>
     <string name="trip_open_broken">이 GPX 파일은 불완전하거나 손상되었습니다</string>
-    <string name="trip_open_large">이 파일은 REau가 열 수 있는 크기보다 큽니다</string>
+    <string name="trip_open_large">여기서 열기에는 너무 큽니다. “주행 기록 사본”의 “복원”을 사용하세요</string>
     <string name="trip_open_points">이 파일에는 흩어진 지점만 있고 주행이 없습니다</string>
     <string name="trip_open_no_path">이 파일에는 REau가 그릴 수 있는 주행이 없습니다</string>
     <string name="trip_open_short">이 파일의 주행이 너무 짧습니다</string>

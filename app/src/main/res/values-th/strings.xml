@@ -1278,7 +1278,7 @@
     <string name="trip_open_failed">บันทึกไม่ได้ ตรวจสอบพื้นที่ว่างของโทรศัพท์แล้วลองอีกครั้ง</string>
     <string name="trip_open_not_gpx">ไฟล์นี้ไม่ใช่ GPX</string>
     <string name="trip_open_broken">ไฟล์ GPX นี้ไม่สมบูรณ์หรือเสียหาย</string>
-    <string name="trip_open_large">ไฟล์นี้ใหญ่เกินกว่าที่ REau จะเปิดได้</string>
+    <string name="trip_open_large">ไฟล์ใหญ่เกินกว่าจะเปิดที่นี่ ให้ใช้ “กู้คืน” ใน “สำเนาการเดินทาง”</string>
     <string name="trip_open_points">ไฟล์นี้มีแต่จุดแยกกัน ไม่มีเส้นทาง</string>
     <string name="trip_open_no_path">ไฟล์นี้ไม่มีการเดินทางที่ REau วาดได้</string>
     <string name="trip_open_short">การเดินทางในไฟล์นี้สั้นเกินไป</string>

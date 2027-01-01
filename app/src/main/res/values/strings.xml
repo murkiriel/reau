@@ -1372,7 +1372,7 @@
     <string name="trip_open_failed">It could not be saved. Check the phone’s free space and try again</string>
     <string name="trip_open_not_gpx">This is not a GPX file</string>
     <string name="trip_open_broken">This GPX file is incomplete or damaged</string>
-    <string name="trip_open_large">This file is larger than what REau opens</string>
+    <string name="trip_open_large">Too large to open here. Use “Restore” in “Copy of the trips”</string>
     <string name="trip_open_points">This file has only loose points, no path</string>
     <string name="trip_open_no_path">This file has no trip that REau can draw</string>
     <string name="trip_open_short">The trips in this file are too short</string>

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -82,6 +83,15 @@ class TripsScreenTest {
         compose.onNodeWithTag("trip_history").assertIsOn()
         compose.onNodeWithTag("trips_none").assertDoesNotExist()
         compose.onNodeWithTag("trips_kpi_distance").assertDoesNotExist()
+    }
+
+    @Test
+    fun whileACopyIsBroughtBackTheEmptyListSaysSoAndNotThatThereAreNone() {
+        show(ui().copy(restoring = 12))
+        compose.onNodeWithTag("trips_none").assertIsDisplayed()
+        compose.onNode(hasText("12", substring = true)).assertIsDisplayed()
+        ui = ui.copy(restoring = null)
+        compose.onNode(hasText("12", substring = true)).assertDoesNotExist()
     }
 
     @Test

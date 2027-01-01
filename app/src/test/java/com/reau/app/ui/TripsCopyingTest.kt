@@ -5,8 +5,10 @@ import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripTotals
 import com.reau.app.trips.TripsBack
 import com.reau.app.trips.TripsLack
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -46,6 +48,38 @@ class TripsCopyingTest {
         assertEquals(said.size, said.toSet().size)
         assertEquals(R.string.trips_back_room, whyNone(TripsLack.ROOM))
         assertEquals(R.string.trips_back_none, whyNone(null))
+    }
+
+    @Test
+    fun `how far it is is known only of a copy that is being brought back now`() {
+        val state = TripsCopyState()
+        var busy = true
+        val copier = TripsCopier(state, {}, {}, {}) { busy }
+        assertNull(copier.restoring)
+        state.begin(TripsWork.RESTORING)
+        assertEquals(0, copier.restoring)
+        state.done = 7
+        assertEquals(7, copier.restoring)
+        busy = false
+        assertNull("it ended", copier.restoring)
+        busy = true
+        for (other in listOf(TripsWork.SAVING, TripsWork.SHARING)) assertNull(copier.also { state.begin(other) }.restoring)
+        val page = File("src/main/java/com/reau/app/ui/TripsScreen.kt").readText()
+        assertTrue("the empty list is given it", "ui.copy(restoring = copier.restoring)," in page)
+    }
+
+    /** A file of years of trips is larger than what is opened to be looked at, and is read whole by the page of the copy. */
+    @Test
+    fun `a file too large to be opened is sent, in each language, to the button that reads it, by its name`() {
+        val files = File("src/main/res").listFiles { folder -> folder.name.startsWith("values") }.orEmpty().map { File(it, "strings.xml") }.filter { it.isFile && "trip_open_large" in it.readText() }
+        assertEquals(10, files.size)
+        for (file in files) {
+            val xml = file.readText()
+            fun of(name: String) = Regex("""<string name="$name">(.*?)</string>""").find(xml)?.groupValues?.get(1) ?: error("$file: $name")
+            val said = of("trip_open_large")
+            assertTrue("$file: $said", of("trips_back") in said && of("trips_copy") in said)
+            assertTrue("two lines of a passing notice: $said", said.length <= 90)
+        }
     }
 
     private fun trip(readable: Boolean) = TripEntry(1, 0, 0, TripTotals(), readable = readable)

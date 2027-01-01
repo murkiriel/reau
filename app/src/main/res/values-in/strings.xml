@@ -1294,7 +1294,7 @@
     <string name="trip_open_failed">Tidak dapat disimpan. Periksa ruang kosong ponsel dan coba lagi</string>
     <string name="trip_open_not_gpx">File ini bukan GPX</string>
     <string name="trip_open_broken">File GPX ini tidak lengkap atau rusak</string>
-    <string name="trip_open_large">File ini lebih besar dari yang bisa dibuka REau</string>
+    <string name="trip_open_large">Terlalu besar untuk dibuka di sini. Gunakan “Pulihkan” di “Salinan perjalanan”</string>
     <string name="trip_open_points">File ini hanya berisi titik lepas, bukan perjalanan</string>
     <string name="trip_open_no_path">File ini tidak punya perjalanan yang bisa digambar REau</string>
     <string name="trip_open_short">Perjalanan dalam file ini terlalu pendek</string>
