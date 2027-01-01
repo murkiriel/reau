@@ -26268,6 +26268,12 @@ MUTATIONS += [
      "leaveList.takeIf { direct } ?: ::toData", "::toData", MOTOUNICA),
     ("Moto única: depois de escolher, voltar da lista sai da página", MAIN + "ui/BikeDataScreen.kt",
      "        page = BikePage.DATA\n        direct = false\n", "        page = BikePage.DATA\n", MOTOUNICA),
+    ("Moto única: o cartão da moto sozinha não leva à lista", MAIN + "ui/BikeCard.kt",
+     "} else if (toList) {", "} else if (false) {", MOTOUNICA),
+    ("Moto única: o cartão não sabe que a lista conecta o outro painel", MAIN + "ui/BikeDataScreen.kt",
+     "add, connect != null) },", "add) },", MOTOUNICA),
+    ("Moto única: a página não passa ao cartão o caminho da lista", MAIN + "ui/WifiScreen.kt",
+     "motos.add, alone, motos.toList)", "motos.add, alone)", MOTOUNICA),
     ("Moto única: o texto de tocar some em coreano", "app/src/main/res/values-ko/strings.xml",
      '<string name="moto_tap_to_change">', '<string name="moto_tap_to_change_x">', MOTOUNICA),
 ]

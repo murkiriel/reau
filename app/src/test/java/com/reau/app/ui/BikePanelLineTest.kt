@@ -109,6 +109,18 @@ class BikePanelLineTest {
     }
 
     @Test
+    fun `with one motorcycle alone the card leads to the list when the list connects the other panel, and with two it changes`() {
+        assertTrue(offered(BikesShown(listOf(dash), current = 1)) != null)
+        assertNull("with the switch the card adds, as before", offered(BikesShown(listOf(dash), current = 1, linked = true)))
+        assertTrue("{ page = BikePage.LIST }, add, connect != null) }," in source("ui/BikeDataScreen.kt"))
+        assertTrue("motos.add, alone, motos.toList)" in source("ui/WifiScreen.kt"))
+        val card = source("ui/BikeCard.kt")
+        val change = card.indexOf("if (several) {")
+        val list = card.indexOf("} else if (toList) {\n                CardButton(stringResource(R.string.moto_list), \"moto_change\", onChange)")
+        assertTrue(card, change in 0 until list && list < card.indexOf("} else if (add?.enabled == true) {"))
+    }
+
+    @Test
     fun `the new texts are in the ten languages`() {
         val folders = listOf("", "-pt", "-es", "-it", "-fr", "-de", "-in", "-hi", "-th", "-ko")
         for (folder in folders) {

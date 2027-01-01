@@ -43,7 +43,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** What "Dados da moto" has of the motorcycles: which there are, the [note] under the card, and what its buttons do. With none on the card, since the panel in use has none yet, [onChange] is still the way to them. */
-internal class BikeOnData(val bikes: BikesShown, val note: String?, val onRename: () -> Unit, val onChange: () -> Unit, val add: BikeAdd? = null)
+internal class BikeOnData(
+    val bikes: BikesShown, val note: String?, val onRename: () -> Unit, val onChange: () -> Unit, val add: BikeAdd? = null,
+    /** The list has something for one motorcycle alone, the first of the other panel ([BikeConnect]): the card leads to it. */
+    val toList: Boolean = false,
+)
 
 private enum class BikePage { DATA, LIST, LOOSE }
 
@@ -94,7 +98,7 @@ internal fun BikeDataScreen(
     val all = bikes
     when {
         all == null || all.all.isEmpty() || page == BikePage.DATA -> data(
-            all?.takeIf { it.all.isNotEmpty() }?.let { BikeOnData(it, note, { renaming = shown?.number }, { page = BikePage.LIST }, add) },
+            all?.takeIf { it.all.isNotEmpty() }?.let { BikeOnData(it, note, { renaming = shown?.number }, { page = BikePage.LIST }, add, connect != null) },
         )
         page == BikePage.LIST -> {
             val back = leaveList.takeIf { direct } ?: ::toData

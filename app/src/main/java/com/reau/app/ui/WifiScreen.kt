@@ -71,7 +71,8 @@ internal fun WifiScreen(
             ) {
                 val bike = motos?.bikes?.shown
                 if (bike != null) {
-                    BikeCard(bike, motos.bikes.several, motos.note, motos.onRename, motos.onChange, motos.add, alone = motos.bikes.all.size == 1)
+                    val alone = motos.bikes.all.size == 1
+                    BikeCard(bike, motos.bikes.several, motos.note, motos.onRename, motos.onChange, motos.add, alone, motos.toList)
                 } else if (motos != null) {
                     BikesDoor(motos.note, motos.onChange)
                 }

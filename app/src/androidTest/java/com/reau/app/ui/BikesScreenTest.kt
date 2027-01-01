@@ -127,6 +127,20 @@ class BikesScreenTest {
     }
 
     @Test
+    fun withOneMotorcycleAloneTheCardLeadsToTheListAndWithTwoItChanges() {
+        var several by mutableStateOf(false)
+        var toList by mutableStateOf(false)
+        compose.setContent { AppTheme { BikeCard(one, several, null, {}, { done += "list" }, toList = toList) } }
+        compose.onNodeWithTag("moto_change").assertDoesNotExist()
+        toList = true
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        compose.onNodeWithText(context.getString(com.reau.app.R.string.moto_list)).performClick()
+        several = true
+        compose.onNodeWithText(context.getString(com.reau.app.R.string.moto_change)).performClick()
+        assertEquals(listOf("list", "list"), done)
+    }
+
+    @Test
     fun theListConnectsTheFirstMotorcycleOfTheOtherPanelOnlyWithTheProjectionOff() {
         var stopped by mutableStateOf(false)
         compose.setContent {
