@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
+import com.reau.app.settings.PanelType
 import com.reau.app.ui.MainLook.Warning
 import com.reau.app.ui.components.CardAction
 import com.reau.app.ui.components.StatusKind
@@ -154,9 +155,9 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
     } else {
         pluralStringResource(R.plurals.tile_permissions_missing, state.permissionsMissing, state.permissionsMissing)
     }
-    // In the Tripper Pod mode the shortcut "Dados da moto" is the pod's (its version, or dimmed while the pod has said nothing); in the dash mode it is the dash's name, as it always was.
+    // In the Tripper Pod mode the shortcut "Dados da moto" is the pod's (its version, or dimmed while the pod has said nothing); in the dash mode it is the dash's name. Either gives way to the motorcycle's own name ([bikeTileName]).
     val podData = if (PodLook.podSide(state.projection, state.podInUse)) podDataTile(state.podFacts) else null
-    val wifi = podData?.sub ?: SsidMask.of(state.dashName).ifEmpty { stringResource(R.string.tile_wifi_none) }
+    val wifi = podData?.sub ?: bikeTileName(PanelType.DASH) ?: SsidMask.of(state.dashName).ifEmpty { stringResource(R.string.tile_wifi_none) }
     val aaSub = stringResource(if (state.androidAutoInstalled) R.string.tile_aa_sub else R.string.tile_aa_sub_missing)
     val weather = weatherSub(state.weatherOn)
     // The wallpaper's shortcut is the dash's only, so its words count only there.

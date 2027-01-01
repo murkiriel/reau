@@ -239,4 +239,25 @@ class BikeScreensTest {
         book.rename(1, "Serra")
         assertFalse("the other is the only one now", book.snapshot(null).all.any { it.numbered })
     }
+
+    @Test
+    fun `the shortcut names the motorcycle chosen once it has a nickname or there are two`() {
+        val dash = BikeShown(1, PanelType.DASH, name = "RE_A")
+        val named = BikeShown(2, PanelType.DASH, nickname = "Red", here = false)
+        val pod = BikeShown(3, PanelType.POD)
+        assertNull("alone and with no nickname, the panel's name as ever", BikesShown(listOf(dash), current = 1).onTile(PanelType.DASH))
+        assertEquals(named, BikesShown(listOf(named), current = 2).onTile(PanelType.DASH))
+        assertEquals("the chosen one, not the one that is paired", named, BikesShown(listOf(dash, named), current = 2, paired = mapOf(PanelType.DASH to 1)).onTile(PanelType.DASH))
+        assertEquals(pod, BikesShown(listOf(dash, pod), current = 3).onTile(PanelType.POD))
+        assertNull("of the other panel", BikesShown(listOf(dash, pod), current = 3).onTile(PanelType.DASH))
+        assertNull(BikesShown(listOf(dash, pod)).onTile(PanelType.DASH))
+    }
+
+    @Test
+    fun `both panels' shortcuts ask for that name`() {
+        val ui = java.io.File("src/main/java/com/reau/app/ui")
+        assertTrue("podData?.sub ?: bikeTileName(PanelType.DASH) ?: SsidMask" in java.io.File(ui, "MainParts.kt").readText())
+        assertTrue("}.let { tile -> bikeTileName(PanelType.POD)?.let { tile.copy(sub = it) } ?: tile }" in java.io.File(ui, "PodDataTile.kt").readText())
+        assertTrue("return bikes?.onTile(type)?.let { bikeTitle(it) }" in java.io.File(ui, "BikeAdd.kt").readText())
+    }
 }

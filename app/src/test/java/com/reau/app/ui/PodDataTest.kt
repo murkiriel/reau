@@ -49,7 +49,7 @@ class PodDataTest {
         val wifi = File("src/main/java/com/reau/app/ui/WifiScreen.kt").readText()
         val screens = File("src/main/java/com/reau/app/MainScreens.kt").readText()
         // The dash's subtitle is the masked name or "none known", the pod's only replaces it with the pod side.
-        assertTrue("val wifi = podData?.sub ?: SsidMask.of(state.dashName).ifEmpty { stringResource(R.string.tile_wifi_none) }" in parts)
+        assertTrue("val wifi = podData?.sub ?: bikeTileName(PanelType.DASH) ?: SsidMask.of(state.dashName).ifEmpty { stringResource(R.string.tile_wifi_none) }" in parts)
         assertTrue("val podData = if (PodLook.podSide(state.projection, state.podInUse)) podDataTile(state.podFacts) else null" in parts)
         // The dash's tile is the same call, in the branch with no pod data.
         assertTrue(
