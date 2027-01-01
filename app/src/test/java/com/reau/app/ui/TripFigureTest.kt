@@ -15,6 +15,12 @@ class TripFigureTest {
     private fun shown(totals: TripTotals, numbers: TripNumbers = km) = tripFigures(totals, numbers).map { it.tag to (it.text ?: it.ms) }
 
     @Test
+    fun `no time at all is said as 0 min, and less than a minute as such`() {
+        val words = java.io.File("src/main/java/com/reau/app/ui/TripKpi.kt").readText().substringAfter("fun Resources.tripTime(").substringBefore("\n}\n")
+        assertEquals(1, Regex.fromLiteral("minutes == 0 && ms > 0 -> getString(R.string.trip_time_none)").findAll(words).count())
+    }
+
+    @Test
     fun `a ride with everything in it has them all, in order`() {
         assertEquals(
             listOf(

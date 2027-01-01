@@ -56,7 +56,8 @@ private const val MINUTES_PER_HOUR = 60
 internal fun Resources.tripTime(ms: Long): String {
     val minutes = TripNumbers.minutesOf(ms)
     return when {
-        minutes == 0 -> getString(R.string.trip_time_none)
+        // Nothing at all, as with no trip kept, is "0 min".
+        minutes == 0 && ms > 0 -> getString(R.string.trip_time_none)
         minutes < MINUTES_PER_HOUR -> getString(R.string.trip_time_min, minutes)
         else -> getString(R.string.trip_time_h_min, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR)
     }
