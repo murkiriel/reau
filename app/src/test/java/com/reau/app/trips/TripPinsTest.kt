@@ -81,7 +81,9 @@ class TripPinsTest {
         assertTrue(File(folder.root, "trips/7.pins").length() <= TripPins.MOST_BYTES)
         assertTrue(store.pins.write(7, emptyList()))
         assertFalse(File(folder.root, "trips/7.pins").exists())
-        File(folder.root, "trips/8.pins").writeBytes(ByteArray(TripPins.MOST_BYTES + 1))
+        // Lines that read as waypoints, up to past the most.
+        val line = TripPin(1, 2, null, "a".repeat(60)).line() + "\n"
+        File(folder.root, "trips/8.pins").writeText(line.repeat(TripPins.MOST_BYTES / line.length + 1))
         assertEquals("one past the most is not read", emptyList<TripPin>(), store.pins.of(8))
     }
 

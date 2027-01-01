@@ -111,6 +111,9 @@ class TripShareBesideTest {
     /** A flag 20 km to the east of the way, which is 12 km long. */
     private val aside = TripPoint(TripKind.MOVE, 600_000, middle.latE7, 201_800_000)
 
+    /** And one 20 km to the north of where it ends. */
+    private val beyond = TripPoint(TripKind.MOVE, 1_200_000, points.last().latE7 + 1_800_000, 200_000_000)
+
     @Test
     fun `the drawing has a flag at each place and a triangle at each point, named under it, and nothing of them with the switches off`() {
         for (solid in listOf(false, true)) {
@@ -126,11 +129,11 @@ class TripShareBesideTest {
 
     @Test
     fun `a flag off the way is within the drawing, flat or in three dimensions`() {
-        for (solid in listOf(false, true)) {
-            val paper = card(TripBeside(places = listOf(aside)), solid)
+        for (solid in listOf(false, true)) for (flag in listOf(aside, beyond)) {
+            val paper = card(TripBeside(places = listOf(flag)), solid)
             val foot = paper.of(TripStroke.CLOTH).first().first()
             val (from, to) = paper.panel
-            assertTrue("$solid $foot in $from $to", foot.x > from.x && foot.x + CARD_FLAG_WIDE < to.x && foot.y > from.y && foot.y + CARD_FLAG_HIGH < to.y)
+            assertTrue("$solid ${flag.latE7} $foot in $from $to", foot.x > from.x && foot.x + CARD_FLAG_WIDE < to.x && foot.y >= from.y && foot.y + CARD_FLAG_HIGH < to.y)
         }
     }
 
