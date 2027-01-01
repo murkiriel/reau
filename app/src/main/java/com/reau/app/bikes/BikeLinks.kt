@@ -28,6 +28,11 @@ internal object BikeLinks {
 
     fun of(context: Context): BikeTurns = turns.get { open(context.applicationContext) }
 
+    /** The rider tapped Ligar ([LigarAsked]). Whatever fails here, the Ligar goes on. */
+    fun ligarAsked(context: Context) {
+        runCatching { of(context).asked.begin() }
+    }
+
     private fun open(app: Context) = BikeTurns(
         BikeTurns.Phone(
             // A build without the switch does not even read the settings for it.

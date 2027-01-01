@@ -4,9 +4,11 @@ import com.reau.app.settings.PanelType
 
 /**
  * The book as a copy of the trips has it: of each motorcycle its number, type and nickname and a print of its key ([BikePrints]), one to a line. Never the dash's name, the serial or the address.
+ * One line more says that there are trips of a motorcycle that was deleted ([BikeBook.apart]): an REau of before passes over it, as over any line that is no motorcycle.
  */
 internal object BikeCopy {
     private const val FIELDS = 6
+    private const val APART = "apart"
     private const val RADIX = 16
 
     /** A motorcycle with its key here is printed with this book's salt, always the same, so that two copies say the same of it; one that a copy brought keeps the print it came with. */
@@ -19,11 +21,14 @@ internal object BikeCopy {
                 val nickname = bike.nickname.encodeToByteArray().joinToString("") { byte -> "%02x".format(byte) }
                 "${bike.number} ${bike.type.name} ${it.salt} ${it.hash} ${if (it.ofAddress) 1 else 0} $nickname\n"
             }
-        }.joinToString("").toByteArray()
+        }.joinToString("").plus(if (book.apart) "$APART\n" else "").toByteArray()
     }
 
     /** What reads as a motorcycle in [bytes], which may be anybody's; each with the number it had there. */
     fun read(bytes: ByteArray): List<Bike> = bytes.decodeToString().lineSequence().take(MOST_LINES).mapNotNull(::one).take(MOST_IMPORTED).toList()
+
+    /** Whether the copy [bytes] is of a phone where the trips of no motorcycle are not of the one left alone. */
+    fun isApart(bytes: ByteArray): Boolean = APART in bytes.decodeToString().lineSequence().take(MOST_LINES)
 
     private fun one(line: String): Bike? {
         val fields = line.split(' ').takeIf { it.size == FIELDS } ?: return null

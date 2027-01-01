@@ -31,6 +31,17 @@ class BikeCopyTest {
     }
 
     @Test
+    fun `that a motorcycle with trips was deleted goes in the copy, as a line that is no motorcycle`() {
+        val before = BikeCopy.write(filled())
+        assertFalse(BikeCopy.isApart(before))
+        book.apart = true
+        val bytes = BikeCopy.write(book)
+        assertTrue(BikeCopy.isApart(bytes))
+        assertEquals("all the rest is as it was", before.decodeToString() + "apart\n", bytes.decodeToString())
+        assertEquals(BikeCopy.read(before).map { it.number to it.nickname }, BikeCopy.read(bytes).map { it.number to it.nickname })
+    }
+
+    @Test
     fun `a number that turned out to be another's while the copy was read is looked for again`() {
         val there = BikeBook(FakePrefs()).apply { connectedDash(name, 1) }
         val bytes = BikeCopy.write(there)

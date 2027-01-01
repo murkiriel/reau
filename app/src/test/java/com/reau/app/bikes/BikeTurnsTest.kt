@@ -106,6 +106,33 @@ class BikeTurnsTest {
         turns.ligar(begins = true) { assertEquals(second, phone.dash.ssid) }
     }
 
+    @Test
+    fun `a Ligar is said from the tap until the worker took it up, whatever comes of it, and never for good`() {
+        var now = 1_000L
+        val asked = LigarAsked { now }
+        val (one, _) = twoDashes()
+        val turns = BikeTurns(
+            BikeTurns.Phone({ true }, { phone.kept }, { projection }, { false }) { idle -> BikeSwap(phone.book, phone.kept, phone.places, SwapWorld(idle) { phone.now }) },
+            asked,
+        )
+        assertFalse(asked.on)
+        asked.begin()
+        turns.ligar(begins = false) {}
+        assertTrue("the stop before it does not end it", asked.on)
+        turns.step { choose(one.number) { phone.book.current = one.number } }
+        assertEquals("it holds no pairing: what waits is done before the Ligar reads it", first, phone.dash.ssid)
+        turns.ligar(begins = true) { assertTrue(turns.starting) }
+        assertFalse(asked.on)
+        asked.begin()
+        assertTrue(runCatching { turns.ligar(begins = true) { error("no sides") } }.isFailure)
+        assertFalse("one that failed", asked.on)
+        asked.begin()
+        now += LigarAsked.MOST_MS - 1
+        assertTrue(asked.on)
+        now++
+        assertFalse("one that never got to the worker", asked.on)
+    }
+
     /** The rider chose [bike] with the projection on, and the system ended the process: the next one begins with nothing on. */
     private fun cutWithChosen(bike: Bike, back: Boolean) {
         projection = Projection(phase = Phase.RUNNING)

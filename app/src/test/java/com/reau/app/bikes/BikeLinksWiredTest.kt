@@ -97,6 +97,14 @@ class BikeLinksWiredTest {
     }
 
     @Test
+    fun `a Ligar is said before it reads the panel, and nothing of that can stop it`() {
+        inOrder(
+            code("service/ProjectionService.kt").between("private fun podModeNow(", "private fun resumeSwitchOn("), "runCatching {", "com.reau.app.bikes.BikeLinks.ligarAsked(this)", "PanelWait.apply(this)", "SidesChoice.podMode(card)",
+        )
+        assertTrue("runCatching { of(context).asked.begin() }" in code("bikes/BikeLinks.kt"))
+    }
+
+    @Test
     fun `the switch and the panel of the settings reach the pairings`() {
         assertTrue(
             "a build without the switch does not read it",
@@ -173,7 +181,7 @@ class BikeLinksWiredTest {
         assertTrue("override val free: Boolean get() = idle && trips.restoring.get() == 0 && !erasingBike.value" in text)
         assertTrue("override val idle: Boolean get() = nothingOn(app)" in text)
         assertTrue("also a Ligar that is beginning", "nothingOn(app: Context): Boolean = projectionOff(app) && TripWatch.runs?.run == null" in text)
-        assertTrue("it.phase == Phase.STOPPED && !it.stopping } && !BikeLinks.of(app).starting" in code("bikes/BikeLinkSteps.kt").between("fun projectionOff(", "private fun settleBikes("))
+        assertTrue("it.phase == Phase.STOPPED && !it.stopping } && !BikeLinks.of(app).starting && !BikeLinks.of(app).asked.on" in code("bikes/BikeLinkSteps.kt").between("fun projectionOff(", "private fun settleBikes("))
         inOrder(text.substringAfter("internal fun eraseMotorcycle("), "waitForNothing(app)", "BikeWatch.change(app)", ".erase(number)", "if (book.leaving == number) R.string.moto_delete_later else R.string.moto_delete_failed")
         assertTrue("if (!book.waits && book.leaving != null && !BikeLinks.comesBack(app)) BikeErasing(book, bikeThings(app, book, steps)).finish()" in text)
         inOrder(text.substringAfter("internal fun finishErasingSoon("), "waitForNothing(app)", "BikeWatch.change(app, due = { BikeBook.open(app).leaving != null })", "finishErasing(app, BikeBook.open(app), it)")

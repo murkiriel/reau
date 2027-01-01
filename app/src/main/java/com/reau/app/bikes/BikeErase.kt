@@ -79,7 +79,9 @@ internal class BikeErasing(private val book: BikeBook, private val things: BikeT
         if (trips > 0) book.apart = true
         book.leaving = bike.number
         begun = false
-        val gone = finish()
+        // What could not be written is not there: with nothing said to go, nothing goes, and with the trips not apart they would be of another.
+        val said = book.leaving == bike.number && (trips == 0 || book.apart)
+        val gone = said && finish()
         val whole = !begun && things.trips(bike) == trips
         if (!gone && !again && whole) {
             book.leaving = null

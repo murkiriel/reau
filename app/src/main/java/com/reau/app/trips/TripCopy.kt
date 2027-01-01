@@ -14,11 +14,20 @@ import java.util.zip.ZipOutputStream
 /** The motorcycles of a copy that is read: its book, and of which each trip that has not come yet is. Their numbers are made this phone's ([BikeReturn]) as each trip is kept. */
 private class TripCopyBikes(private val store: TripStore, private val hold: (Int) -> Unit) {
     private var theirs: BikeReturn? = null
+
+    /** Is to be done before the first trip of no motorcycle comes ([setApart]). */
+    private var apart = false
+
+    /** The motorcycle that was alone here before the copy, which has the trips of none too. */
+    private var alone: Int? = null
     private val waiting = HashMap<Long, Pair<TripLabel, Int>>()
 
     fun book(bytes: ByteArray) {
         // Only the first one: a second is not REau's.
-        if (theirs == null) theirs = store.book?.let { BikeReturn(it, BikeCopy.read(bytes)) }
+        val book = store.book?.takeIf { theirs == null } ?: return
+        theirs = BikeReturn(book, BikeCopy.read(bytes))
+        apart = BikeCopy.isApart(bytes) && !book.apart
+        alone = book.all().singleOrNull()?.number
     }
 
     /** Keeps the label of the trip [id] until it comes; [hold] is told how much more that takes than before, [each] beside its [bytes]. */
@@ -39,6 +48,20 @@ private class TripCopyBikes(private val store: TripStore, private val hold: (Int
     /** [label] with this phone's numbers; when the copy says nothing that is known here, what the [parts] that the trip replaces had. */
     fun ofWhole(label: TripLabel?, parts: List<Long>): TripLabel? =
         ours(label) ?: parts.firstNotNullOfOrNull { store.bikes.label(it).takeIf { had -> had.bike != null } }
+
+    /**
+     * A trip with this [label] is about to come: false when it would count as of a motorcycle that it is not of. In the copy the trips of none are of one that was deleted, and are not of the one left alone: so it is here from
+     * then on, and the ones that the motorcycle alone here had as its own until now are said to be its, so that it loses none. Done again it changes nothing.
+     */
+    fun setApart(label: TripLabel?): Boolean {
+        if (!apart || label?.bike != null) return true
+        val book = store.book ?: return true
+        val its = if (book.apart) emptyList() else store.ownIds().filter { id -> store.bikes.of(id).let { it == null || !book.has(it) } }
+        if (alone?.let { store.assign(its, it) } == false) return false
+        book.apart = true
+        apart = !book.apart
+        return !apart
+    }
 
     private fun ours(label: TripLabel?): TripLabel? {
         val book = theirs ?: return null
@@ -456,11 +479,13 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             }
             val hiding = arrived.cuts + parts.flatMap(store.cuts::of)
             // One that the copy says nothing of keeps the motorcycle that the parts it replaces had.
+            val received = TripOrigins.RECEIVED in arrived.marks
+            val told = received || bikes.setApart(bikes.ofWhole(arrived.bike, parts))
             val label = bikes.ofWhole(arrived.bike, parts)
             val written = store.partials.merged(arrived.note, parts, store.notes)
             // What is hidden comes first: a trip is never here without it.
-            val kept = store.keepBeside(id, hiding, came, arrived.marks) && bikes.keep(id, label)
-            val why = if (kept) keep(id, bytes, written, if (TripOrigins.RECEIVED in arrived.marks) emptyList() else places) else TripsLack.ROOM
+            val kept = told && store.keepBeside(id, hiding, came, arrived.marks) && bikes.keep(id, label)
+            val why = if (kept) keep(id, bytes, written, if (received) emptyList() else places) else TripsLack.ROOM
             if (why == null) {
                 added += id
                 if (parts.isNotEmpty()) marked.removeAll { it.id in parts }
