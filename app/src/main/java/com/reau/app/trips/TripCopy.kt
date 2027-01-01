@@ -447,8 +447,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             val label = bikes.ofWhole(arrived.bike, parts)
             val written = store.partials.merged(arrived.note, parts, store.notes)
             // What is hidden comes first: a trip is never here without it.
-            val kept = store.cuts.add(id, hiding, ahead = true) && (came == null || store.partials.mark(id, came)) &&
-                arrived.marks.all { store.origins.mark(id, it) } && bikes.keep(id, label)
+            val kept = store.keepBeside(id, hiding, came, arrived.marks) && bikes.keep(id, label)
             val why = if (kept) keep(id, bytes, written, if (TripOrigins.RECEIVED in arrived.marks) emptyList() else places) else TripsLack.ROOM
             if (why == null) {
                 added += id
@@ -457,17 +456,14 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
                 if (came == null) store.partials.erase(id)
                 for (part in parts) if (part != id) store.erase(part)
             } else {
-                if (!there) dropBeside(id)
+                if (!there) {
+                    store.cuts.erase(id)
+                    store.partials.erase(id)
+                    store.origins.erase(id)
+                    store.bikes.erase(id)
+                }
                 lack(why)
             }
-        }
-
-        /** What was written beside a trip that never came goes. */
-        private fun dropBeside(id: Long) {
-            store.cuts.erase(id)
-            store.partials.erase(id)
-            store.origins.erase(id)
-            store.bikes.erase(id)
         }
     }
 
@@ -546,3 +542,7 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         }
     }
 }
+
+/** What is written beside a trip that comes, before it: what is hidden of it, that it is a part, and where it came from. False when some did not go. */
+private fun TripStore.keepBeside(id: Long, hiding: List<TripCut>, came: TripNote?, marks: Set<String>): Boolean =
+    cuts.add(id, hiding, ahead = true) && (came == null || partials.mark(id, came)) && marks.all { origins.mark(id, it) }

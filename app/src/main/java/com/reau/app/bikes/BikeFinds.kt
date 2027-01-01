@@ -36,6 +36,9 @@ internal fun BikeBook.twinsOf(bike: Bike): List<Bike> {
 internal fun BikeBook.shownOf(type: PanelType): Bike? =
     current?.let(::of)?.takeIf { it.type == type } ?: all().filter { it.type == type && it.here }.maxByOrNull { it.seenAtMs }
 
+/** The motorcycle that the app is about: the current one, or, with none said yet (only a copy brought them), the one seen last; null with none. */
+internal fun BikeBook.shownNow(): Bike? = current?.let(::of) ?: all().maxByOrNull { it.seenAtMs }
+
 /** What no zip of logs may have: the names of the dashes, and the serials and addresses of the Pods. */
 internal fun BikeBook.names(type: PanelType): List<String> =
     all().filter { it.type == type }.flatMap { listOf(it.key.name, it.key.address) }.filter { it.isNotEmpty() }

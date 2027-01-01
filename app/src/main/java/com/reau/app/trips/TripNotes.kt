@@ -79,7 +79,8 @@ internal class TripNotes(private val dir: File, private val hold: (() -> Boolean
 
         /** What is half written of these is not this class's to take away. */
         private val OTHERS =
-            listOf(TripCuts.EXTENSION, TripSeams.EXTENSION, TripPartials.EXTENSION, TripPins.EXTENSION, TripBikes.EXTENSION, TripJournal.NAME) + TripOrigins.MARKS
+            listOf(TripCuts.EXTENSION, TripSeams.EXTENSION, TripPartials.EXTENSION, TripPins.EXTENSION, TripBikes.EXTENSION, TripJournal.NAME) +
+                TripOrigins.MARKS
     }
 }
 

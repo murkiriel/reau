@@ -1,16 +1,25 @@
 package com.reau.app.trips
 
+import android.content.Context
+import com.reau.app.bikes.shownNow
+import com.reau.app.settings.PanelType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+
 /**
  * The trips as the screens are to show them: [mine], of the motorcycle in use, and [loose], of none that the book knows. There is no sum of all of them anywhere: the totals, the periods and the search are of one list.
+ * With fewer than two motorcycles nothing is apart. A trip received from someone else is of no motorcycle, counts in no number and is in the list of each one: it never is out of sight. [every] is all that there is on the phone.
  */
-internal class TripsOfBike(val mine: List<TripEntry>, val loose: List<TripEntry>) {
+internal class TripsOfBike(val mine: List<TripEntry>, val loose: List<TripEntry>, val every: List<TripEntry> = mine) {
     override fun toString(): String = "TripsOfBike"
 
     companion object {
-        /** Of [all], with [shown] in use among the motorcycles [known]. With none in use there is no motorcycle at all, and the trips of none are all there is to show. */
+        /** Of [all], with [shown] in use among the motorcycles [known]. */
         fun of(all: List<TripEntry>, shown: Int?, known: Set<Int>): TripsOfBike {
-            val loose = all.filter { it.bike == null || it.bike !in known }
-            return TripsOfBike(if (shown == null) loose else all.filter { it.bike == shown }, loose)
+            if (known.size < 2) return TripsOfBike(all, emptyList())
+            fun unknown(trip: TripEntry) = trip.bike == null || trip.bike !in known
+            return TripsOfBike(all.filter { it.bike == shown || it.received && unknown(it) }, all.filter { unknown(it) && !it.received }, all)
         }
     }
 }
@@ -18,11 +27,38 @@ internal class TripsOfBike(val mine: List<TripEntry>, val loose: List<TripEntry>
 /** The trips of the motorcycle in use, and those of none ([TripsOfBike]). */
 internal fun TripStore.entriesByBike(): TripsOfBike {
     val known = book?.all().orEmpty().mapTo(HashSet()) { it.number }
-    return TripsOfBike.of(entries(), book?.current?.takeIf { it in known }, known)
+    return TripsOfBike.of(entries(), book?.shownNow()?.number, known)
 }
 
 /** The rider says that the trips [ids] are of the motorcycle [bike]. True when all of them were marked. */
 internal fun TripStore.assign(ids: Collection<Long>, bike: Int): Boolean = synchronized(this) {
     // With a change left to be done, what is written now could be undone by it.
     journal.finish() && ids.filter { fileOf(it).isFile }.map { bikes.set(it, bike) }.all { it }
+}
+
+/** What the trips [ids] say of their motorcycle, to be put back ([relabel]) if the rider takes the saying back. */
+internal fun TripStore.labelsOf(ids: Collection<Long>): Map<Long, TripLabel> = ids.associateWith(bikes::label)
+
+internal fun TripStore.relabel(before: Map<Long, TripLabel>): Boolean = synchronized(this) {
+    journal.finish() && before.filterKeys { fileOf(it).isFile }.map { (id, label) -> bikes.write(id, label) }.all { it }
+}
+
+/** The files of the motorcycle [bike] alone, which is what deleting its trips takes: none of another, of none, nor received. */
+internal fun TripStore.idsOf(bike: Int): List<Long> = ids().filter { bikes.of(it) == bike }
+
+/**
+ * The rider erases all that is of the motorcycle [bike], and nothing of another: its trips, the one being recorded too, and the place where it was left. Whole, even when the page is left at once. True when all that
+ * was to go is gone.
+ */
+internal suspend fun TripWatch.eraseBike(context: Context, bike: Int): Boolean = withContext(Dispatchers.IO + NonCancellable) {
+    val gone = store(context).idsOf(bike).map { erase(context, it) }.all { it }
+    change(context) { it.forgetParkedOf(bike) } && gone
+}
+
+/** Forgets where the motorcycle [bike] was left, also the place of no motorcycle when it is the one shown as its ([parkedOf]). */
+internal fun TripStore.forgetParkedOf(bike: Int): Boolean {
+    val own = bikeSpots.of(bike)
+    val of = book?.of(bike)
+    val alone = of?.here == true && own.read() == null && book?.all()?.count { it.type == of.type && it.here } == 1
+    return (!alone || parkedLoose(of?.type == PanelType.POD).forget()) && own.forget()
 }

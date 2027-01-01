@@ -55,6 +55,11 @@ internal class BikeSteps(private val book: BikeBook, private val shelf: BikeShel
         if (bike.type == PanelType.DASH) shelf.useReadings(number, connected = false)
     }
 
+    /** The rider chose the panel of [type] in the settings: the app is about the motorcycle that it shows ([shownOf]), if there is one of that type. */
+    fun panelChosen(type: PanelType) {
+        book.shownOf(type)?.let { choose(it.number) }
+    }
+
     fun rename(number: Int, nickname: String) {
         book.rename(number, nickname)
     }

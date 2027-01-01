@@ -1,24 +1,22 @@
 package com.reau.app.bikes
 
 import android.content.Context
-import com.reau.app.dash.DashPairing
 import com.reau.app.dash.DashReadings
 import com.reau.app.dash.DashReadingsStore
 import com.reau.app.pod.PodReadings
-import com.reau.app.pod.PodStore
 import com.reau.app.service.ProjectionService
-import com.reau.app.settings.PanelType
+import com.reau.app.settings.PanelChoice
 import com.reau.app.settings.REauSettings
 import com.reau.app.trips.TripWatch
-import com.reau.app.trips.adoptParked
 import com.reau.app.trips.highestBike
-import com.reau.app.trips.joinBikes
-import com.reau.app.trips.shareOutPlace
 import java.util.concurrent.Executors
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -35,6 +33,10 @@ internal object BikeWatch {
         },
     )
     @Volatile private var rides: BikeRides? = null
+    private val told = MutableStateFlow<BikesShown?>(null)
+
+    /** The motorcycles for the screens; null until the book has been read. */
+    val shown: StateFlow<BikesShown?> = told.asStateFlow()
 
     /** The motorcycle connected now, or null when none is, or it is not known which. */
     val live: Int? get() = rides?.liveAt(DashReadings.sessions.value)
@@ -46,49 +48,38 @@ internal object BikeWatch {
             if (rides != null) return@launch
             val book = BikeBook.open(app)
             book.floor = { maxOf(TripWatch.store(app).highestBike, DashReadingsStore.open(app).highest()) }
-            runCatching { book.heedStart(unreadable(app, book)) }
-            val steps = BikeSteps(book, shelf(app))
-            steps.start { migrate(app, book, settings) }
-            val all = BikeRides(book, sources(app, steps)).also { rides = it }
+            runCatching { book.heedStart(bikesUnreadable(app, book)) }
+            val steps = BikeSteps(book, bikeShelf(app))
+            steps.start { migrateBikes(app, book, settings) }
+            val all = BikeRides(book, bikeSources(app, steps)).also { rides = it }
+            publish(book)
             combine(ProjectionService.projection, PodReadings.shared.state, DashReadings.sessions, ::bikeSight)
-                .distinctUntilChanged().collect { now -> runCatching { if (all.see(now)) tellTrips(app) } }
+                .distinctUntilChanged().collect { now ->
+                    runCatching { if (all.see(now)) tellTrips(app) }
+                    publish(book)
+                }
         }
     }
-
-    private fun migrate(app: Context, book: BikeBook, settings: REauSettings) {
-        if (book.migrated) return
-        shareOutPlace(app, settings)
-        val store = TripWatch.store(app)
-        val panel = com.reau.app.settings.PanelChoice.inUse(settings)
-        // Still unreadable here: it was given up on.
-        val known = BikeKnown(DashPairing.open(app).ssid, PodStore.open(app).address, panel, unreadable(app, book))
-        BikeMigration(book, store, shelf(app)::adopt).run(known)
-    }
-
-    private fun shelf(app: Context) = object : BikeShelf {
-        override fun adopt(bike: Bike): Boolean {
-            val pod = bike.type == PanelType.POD
-            val read = pod || DashReadingsStore.open(app).adopt(bike.number)
-            return TripWatch.store(app).adoptParked(bike.number, pod) && read
-        }
-
-        override fun move(from: Int, into: Int): Boolean = TripWatch.store(app).joinBikes(from, into) && DashReadingsStore.open(app).join(from, into)
-
-        override fun useReadings(number: Int?, connected: Boolean) = DashReadings.use(number, connected)
-
-        override fun forgetReadings(number: Int?) = DashReadings.clear(number)
-    }
-
-    private fun sources(app: Context, steps: BikeSteps) = BikeSources(
-        wifiName = { DashPairing.open(app).ssid },
-        podAddress = { PodStore.open(app).address },
-        wallMs = System::currentTimeMillis,
-        dashCame = { DashReadings.use(it, connected = true) },
-        found = steps::found,
-    )
 
     /** The rider picks the current motorcycle. The connection is not touched; what the screen shows of the panel's mode is the caller's to change. */
     fun choose(context: Context, number: Int) = change(context) { it.choose(number) }
+
+    /** The settings changed: a panel chosen says which motorcycle the app is about ([BikeSteps.panelChosen]). */
+    fun panelChosen(context: Context, before: REauSettings, after: REauSettings) {
+        if (after.tripperPod == before.tripperPod) return
+        PanelWait.chosen.value = null
+        change(context) { it.panelChosen(PanelChoice.typeOf(after)) }
+    }
+
+    /** The book may have more than was last told (a copy of the trips brought motorcycles): it is read again. */
+    fun refresh(context: Context) {
+        val app = context.applicationContext
+        scope.launch { publish(BikeBook.open(app)) }
+    }
+
+    private fun publish(book: BikeBook) {
+        runCatching { told.value = book.snapshot(rides?.live) }
+    }
 
     fun rename(context: Context, number: Int, nickname: String) = change(context) { it.rename(number, nickname) }
 
@@ -101,7 +92,9 @@ internal object BikeWatch {
     private fun change(context: Context, step: (BikeSteps) -> Unit) {
         val app = context.applicationContext
         scope.launch {
-            runCatching { step(BikeSteps(BikeBook.open(app), shelf(app))) }
+            val book = BikeBook.open(app)
+            runCatching { step(BikeSteps(book, bikeShelf(app))) }
+            publish(book)
             runCatching { tellTrips(app) }
         }
     }
@@ -112,7 +105,3 @@ internal object BikeWatch {
         TripWatch.change(app) { true }
     }
 }
-
-/** Whether something that says which motorcycles there are is kept and cannot be read now. */
-private fun unreadable(app: Context, book: BikeBook): Boolean =
-    book.unreadable || DashPairing.open(app).ssidUnreadable || PodStore.open(app).addressUnreadable

@@ -687,7 +687,7 @@ class MainActivity : ComponentActivity() {
     private fun saved(store: SettingsStore, before: com.reau.app.settings.REauSettings, after: com.reau.app.settings.REauSettings) =
         store.run {
             save(com.reau.app.ui.keepPodOrientation(before, after, ProjectionService.projection.value.phase != Phase.STOPPED))
-            load()
+            load().also { com.reau.app.bikes.BikeWatch.panelChosen(this@MainActivity, before, it) }
         }.also { settingsChanged(before, it); dashSearch.afterSettings(before, it); com.reau.app.trips.TripWatch.follow(this, it) }
 
     private fun toggle(p: Projection) {
