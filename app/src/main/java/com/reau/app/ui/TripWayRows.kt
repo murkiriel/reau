@@ -2,7 +2,12 @@ package com.reau.app.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -15,26 +20,36 @@ import com.reau.app.trips.TripStop
 /** What a row of the way is marked with on its line. */
 internal enum class WayMark { START, PLACE, END, NOW, OFF }
 
-/** One row of the way: its [mark], with the [number] of a place, its hour and distance, each null when not known, and what it is called; [stop] is the place that the pencil changes. */
-internal class WayRow(
+/**
+ * One row of the way: its [mark], with the [number] of a place, its hour and distance, each null when not known, and what it is called; [stop] is the place that the pencil changes. Compared whole, so that the rows
+ * that did not change are not composed again as more of them are shown.
+ */
+@Immutable
+internal data class WayRow(
     val mark: WayMark, val title: String, val hour: String?, val far: String?, val number: Int = 0, val stop: TripStop? = null,
-)
+) {
+    override fun toString(): String = "WayRow"
+}
 
 /** What a place with no name is called, by its number. */
 @Composable
 internal fun placeLabel(number: Int): String = stringResource(R.string.trip_places_gpx_name, number)
 
-/** The width of the column of the hours; 0 when there are none, and null when they are too wide for one beside the names, and go with the distances. */
+/**
+ * The width of the column of the hours in a card [wide]; 0 when there are none, and null when a column would leave the names too little room beside it, as with large letters, and they go with the distances.
+ */
 @Composable
 internal fun hourColumn(hours: List<String>, wide: Dp): Dp? {
     val measurer = rememberTextMeasurer()
     val style: TextStyle = MaterialTheme.typography.bodySmall
     val density = LocalDensity.current
-    val widest = remember(hours, style, density) { hours.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0 }
+    // The longest of them alone: hundreds are not measured again as more places are shown.
+    val longest = hours.sortedByDescending { it.length }.take(MEASURED)
+    val widest = remember(longest, style, density) { longest.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0 }
     val dp = with(density) { widest.toDp() }
     return when {
         widest == 0 -> 0.dp
-        dp > wide * HOURS_PART -> null
+        wide - maxOf(dp, HOURS_LEAST) - BESIDE_NAME * density.fontScale.coerceAtLeast(1f) < NAME_LEAST * density.fontScale -> null
         else -> maxOf(dp, HOURS_LEAST)
     }
 }
@@ -64,6 +79,22 @@ internal fun endRows(ui: TripUi): Pair<WayRow, WayRow> {
     return start to end
 }
 
-/** The hours go beside the line while the widest of them takes no more than this part of the card. */
-private const val HOURS_PART = 0.2f
+/** The line of the way through a row, behind its mark: from its middle down at the start, to its middle at the end, and none off the way. [column] is that of the hours, before it. */
+internal fun Modifier.wayLine(mark: WayMark?, column: Dp?, spine: Dp, color: Color): Modifier = drawBehind {
+    if (mark == WayMark.OFF) return@drawBehind
+    val before = if (column == null || column == 0.dp) 0.dp else column + WAY_GAP
+    val x = (before + spine / 2).toPx()
+    val top = if (mark == WayMark.START) size.height / 2 else 0f
+    val bottom = if (mark == WayMark.END || mark == WayMark.NOW) size.height / 2 else size.height
+    drawLine(color, Offset(x, top), Offset(x, bottom), LINE.toPx())
+}
+
+/** The room that a name needs beside the column of the hours, and about what the line, the pencil and the gaps take of it, at the usual size of letters. */
+private const val MEASURED = 8
+private val NAME_LEAST = 110.dp
+private val BESIDE_NAME = 100.dp
 private val HOURS_LEAST = 43.dp
+private val LINE = 3.dp
+
+/** Between the hours, the line and the names. */
+internal val WAY_GAP = 8.dp

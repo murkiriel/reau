@@ -149,6 +149,10 @@ class TripStopsTest {
         assertTrue(store.nameStop(id, stops(id).onWay.first(), "Bridge\u200E\tcafe"))
         assertEquals(listOf("Bridge cafe", "Two"), store.pins.of(id).map { it.name })
         assertTrue(later in file.readText())
+        // Longer than a line takes: cut, and not a line that nothing reads.
+        assertTrue(store.nameStop(id, stops(id).onWay.first(), "y".repeat(300)))
+        assertEquals(TripNote.NAME_MOST, store.pins.of(id).first().name.length)
+        assertTrue(store.nameStop(id, stops(id).onWay.first(), "Bridge cafe"))
         val named = stops(id).onWay.first()
         assertTrue(store.dropStop(id, named))
         assertEquals(listOf("Two"), store.pins.of(id).map { it.name })

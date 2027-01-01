@@ -7,11 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -145,8 +143,9 @@ private fun WayLine(row: WayRow, column: Dp?, onEdit: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val place = row.stop != null
     Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = if (place) REauSpace.touch else END_HIGH).testTag("trip_way_row"),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().heightIn(min = if (place) REauSpace.touch else END_HIGH).wayLine(row.mark, column, spineWide(), goldLine())
+            .testTag("trip_way_row"),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WAY_GAP),
     ) {
         if (column != null && column > 0.dp) {
             Text(
@@ -175,27 +174,19 @@ private fun WayLine(row: WayRow, column: Dp?, onEdit: (Int) -> Unit) {
     }
 }
 
-/** The line of the way, with the mark of the row on it. Off the way there is none. */
+/** The mark of a row on the line of the way. */
 @Composable
 private fun Spine(row: WayRow) {
     val colors = MaterialTheme.colorScheme
-    val line = goldLine()
-    Box(Modifier.width(SPINE).fillMaxHeight(), Alignment.Center) {
-        if (row.mark != WayMark.OFF) {
-            Column(Modifier.fillMaxHeight().width(LINE)) {
-                val last = row.mark == WayMark.END || row.mark == WayMark.NOW
-                Box(Modifier.weight(1f).fillMaxWidth().background(if (row.mark == WayMark.START) Color.Transparent else line))
-                Box(Modifier.weight(1f).fillMaxWidth().background(if (last) Color.Transparent else line))
-            }
-        }
+    Box(Modifier.width(spineWide()), Alignment.Center) {
         when (row.mark) {
             WayMark.START -> Box(Modifier.size(DOT).background(StatusSucesso, CircleShape))
             WayMark.END -> Box(Modifier.size(DOT).background(StatusErro, CircleShape))
             WayMark.NOW -> Box(Modifier.size(SQUARE).background(colors.onSurface))
-            WayMark.OFF -> MsIcon(R.drawable.ic_ms_flag, 18.dp, line)
+            WayMark.OFF -> MsIcon(R.drawable.ic_ms_flag, 18.dp, goldLine())
             // Wider than it is high for the numbers that do not fit a circle.
             WayMark.PLACE -> Box(
-                Modifier.heightIn(min = NUMBER).widthIn(min = NUMBER).background(colors.primary, CircleShape), Alignment.Center,
+                Modifier.heightIn(min = NUMBER * letters()).widthIn(min = NUMBER * letters()).background(colors.primary, CircleShape), Alignment.Center,
             ) {
                 Text(row.number.toString(), style = MaterialTheme.typography.labelLarge, color = colors.onPrimary, maxLines = 1, softWrap = false)
             }
@@ -206,12 +197,12 @@ private fun Spine(row: WayRow) {
 @Composable
 private fun AllRow(column: Dp?, onAll: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = REauSpace.touch)
+        Modifier.fillMaxWidth().heightIn(min = REauSpace.touch).wayLine(null, column, spineWide(), goldLine())
             .clickable(role = Role.Button, onClick = onAll).testTag("trip_way_all"),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WAY_GAP),
     ) {
         if (column != null && column > 0.dp) Box(Modifier.width(column))
-        Box(Modifier.width(SPINE).fillMaxHeight(), Alignment.Center) { Box(Modifier.fillMaxHeight().width(LINE).background(goldLine())) }
+        Box(Modifier.width(spineWide()))
         Text(
             stringResource(R.string.trip_way_all), style = MaterialTheme.typography.labelLarge, color = goldLine(),
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
@@ -219,12 +210,19 @@ private fun AllRow(column: Dp?, onAll: () -> Unit) {
     }
 }
 
+/** How much larger than usual the letters are, and what stands around them with it. */
+@Composable
+private fun letters(): Float = LocalDensity.current.fontScale.coerceAtLeast(1f)
+
+/** The column of the line: as wide as the circle of a number of two digits asks for. */
+@Composable
+private fun spineWide(): Dp = SPINE * letters()
+
 /** How many places the card shows before the rider asks for all, and how many more come with each frame then. */
 internal const val FIRST_PLACES = 10
-private const val MORE_EACH_FRAME = 30
+private const val MORE_EACH_FRAME = 20
 
 private val SPINE = 28.dp
-private val LINE = 3.dp
 private val DOT = 14.dp
 private val SQUARE = 10.dp
 private val NUMBER = 24.dp

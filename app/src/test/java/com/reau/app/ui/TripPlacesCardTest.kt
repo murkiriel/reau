@@ -97,7 +97,7 @@ class TripPlacesCardTest {
         assertTrue("val marked = remember(shape, flags) { flags.map(shape::placeOf) }" in page)
         assertTrue("numbers, highest, signs, marked, numbered = true) {" in page)
         val drawing = source("ui/TripDrawing.kt")
-        assertTrue("for (place in spots.places) flagMark(at(place), ink)\n" in drawing && "spots.places.forEachIndexed { i, place -> numberMark(at(place), i + 1, ink) }\n" in drawing)
+        assertTrue("for (place in spots.places) flagMark(at(place), ink)\n" in drawing && "if (spots.numbered) spots.places.forEachIndexed { i, place -> numberMark(at(place), i + 1, ink) }\n" in drawing)
         assertTrue("the area takes them in", "TripFrame.proportion(shape, places))" in drawing && "TripFrame(shape, widePx, highPx, places) }" in drawing)
     }
 }
