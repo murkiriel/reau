@@ -20,8 +20,8 @@ class OverdueKeyframeTest {
      */
     private fun still(
         fps: Int, ownEvery: Int, answers: Boolean = true, seconds: Int = 60, keyframeSec: Int = 1, lightFps: Int = fps,
-        moving: Boolean = false, android10: Boolean = true, pollMs: Long = 250L, own: (frame: Int, sinceKey: Int) -> Boolean = { _, sinceKey -> sinceKey >= ownEvery },
-        g: StreamGovernor = StreamGovernor(fps, keyframeSec = keyframeSec, lightScreenFps = lightFps).also { it.asksMissedKeyframes = android10 },
+        moving: Boolean = false, pollMs: Long = 250L, own: (frame: Int, sinceKey: Int) -> Boolean = { _, sinceKey -> sinceKey >= ownEvery },
+        g: StreamGovernor = StreamGovernor(fps, keyframeSec = keyframeSec, lightScreenFps = lightFps),
     ): Run {
         g.start(0)
         val (activeMs, stillMs) = DashLogic.frameIntervalsMsForFps(fps)
@@ -100,23 +100,15 @@ class OverdueKeyframeTest {
     }
 
     @Test
-    fun `off Android 10 every request still waits for two intervals`() {
-        val run = still(4, ownEvery = 1_000, moving = true, android10 = false)
-        val gaps = run.keys.zipWithNext { a, b -> b - a }
-        assertTrue("$gaps", gaps.size > 20 && gaps.all { it in 2_000L..2_500L })
-    }
-
-    @Test
-    fun `only Android 10 asks by the clock, and the loop's governor is told so`() {
-        for (sdk in 29..37) {
-            assertEquals("$sdk", sdk == 29, DashLogic.asksMissedKeyframes(sdk))
-            assertEquals("$sdk", sdk == 29, VideoLoop.governorFor(VideoLoop.Settings(), 0, sdk).asksMissedKeyframes)
-        }
+    fun `it is so on every Android, in the loop's own governor`() {
+        val gaps = still(6, ownEvery = 1_000, moving = true, g = VideoLoop.governorFor(VideoLoop.Settings(), 0)).keys.zipWithNext { a, b -> b - a }
+        assertTrue("$gaps", gaps.size > 40 && gaps.drop(1).all { it in 500L..1_250L })
+        for (file in listOf("DashLogic", "StreamGovernor")) assertFalse(file, "SDK_INT" in File("src/main/java/com/reau/app/stream/$file.kt").readText())
     }
 
     @Test
     fun `a new stream waits for the miss again`() {
-        val g = StreamGovernor(4, keyframeSec = 1, lightScreenFps = 4).also { it.asksMissedKeyframes = true }
+        val g = StreamGovernor(4, keyframeSec = 1, lightScreenFps = 4)
         still(4, ownEvery = 1_000, moving = true, g = g)
         assertEquals(emptyList<Pair<Long, String>>(), still(4, ownEvery = 4, moving = true, g = g).overdue())
         val again = still(4, ownEvery = 1_000, moving = true, g = g)

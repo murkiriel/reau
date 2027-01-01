@@ -334,10 +334,8 @@ internal class StreamGovernor(
     // The frames sent since the last keyframe or request, for an encoder that does not keep its interval ([DashLogic.keyframeOverdue]); -1 until the stream's first keyframe has come.
     private var framesSinceKey = -1
 
-    /** Whether an encoder that missed its own keyframes is asked by the clock from then on ([DashLogic.asksMissedKeyframes]); set as the loop makes the governor, before [start]. */
-    var asksMissedKeyframes = false
-
-    // An encoder that let two of its intervals go by, in this stream; only with [asksMissedKeyframes].
+    // An encoder that let two of its intervals go by, in this stream: from then on it is asked for a keyframe by the clock, on any Android (the owner's decision of 01/01/2027; seen on 10 and 11), until it
+    // makes one of its own again.
     private var ownKeyframesMissed = false
     private var window: Window? = null
 
@@ -598,7 +596,7 @@ internal class StreamGovernor(
     /** A keyframe asked of an encoder that let two of its intervals go by with none ([DashLogic.keyframeOverdue]). */
     private fun overdueSync(nowMs: Long): List<Action> {
         if (!DashLogic.keyframeOverdue(framesSinceKey, encoderFps, encoderKeyframeSec)) return emptyList()
-        ownKeyframesMissed = asksMissedKeyframes
+        ownKeyframesMissed = true
         return sync(DashLogic.OVERDUE, nowMs)
     }
 
