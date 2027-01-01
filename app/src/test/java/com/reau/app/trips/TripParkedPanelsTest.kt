@@ -167,7 +167,7 @@ class TripParkedPanelsTest {
     fun `the card shows and updates the place of the panel of the bridge, and is another card for the other`() {
         val card = source("ui/TripHomeCard.kt")
         assertTrue("val pod = PodLook.podSide(state.projection, state.podInUse)\n" in card)
-        assertTrue("key(pod) { TripHomeCard(state, extras, snackbar, pod) }" in card)
+        assertTrue(") key(pod) { TripHomeCard(state, extras, snackbar, pod) }" in card)
         assertTrue("ParkedRead(store.parkedOf(pod).read())" in card)
         assertTrue("it.parkedOf(pod).keep(TripParked.of(" in card)
         assertTrue("rememberParkedUpdate(pod, state.useLocation" in card)

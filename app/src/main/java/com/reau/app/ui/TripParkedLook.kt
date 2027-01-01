@@ -1,5 +1,8 @@
 package com.reau.app.ui
 
+import com.reau.app.service.Phase
+import com.reau.app.service.Projection
+import com.reau.app.trips.TripFacts
 import com.reau.app.trips.TripFix
 import com.reau.app.trips.TripMoment
 import com.reau.app.trips.TripParked
@@ -118,6 +121,19 @@ internal object TripParkedLook {
     /** The room that the words need beside the dial and the two buttons at the usual size of letters, and what these and the gaps take. */
     private const val LEAST_WORDS_DP = 110f
     private const val BESIDE_DP = 170f
+
+    /**
+     * Whether the card is on the main screen at all, by what [projection] says: not while it is coming up, nor with the dash or the Pod connected (a Pod on its clock is still there), and again once the panel that had
+     * connected is gone, as with the bike parked and the rider walking away before REau turns itself off. The projection says all of it, so a screen made anew has the same answer.
+     */
+    fun shown(projection: Projection): Boolean = when (projection.phase) {
+        Phase.STOPPED -> true
+        Phase.PREPARING -> false
+        Phase.RUNNING -> {
+            val connected = if (projection.podMode) projection.podWasReady else projection.dashWasReady
+            connected && !TripFacts().with(projection).linked && !projection.podOnClock
+        }
+    }
 
     /**
      * What the card says of a connected bike while the recorder is at it: that it keeps the point by itself, only while it is putting points there, or that it looks for the GPS. Null when nothing can be promised:

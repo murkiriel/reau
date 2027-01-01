@@ -25266,5 +25266,18 @@ MUTATIONS += [
     ("Onde estacionei: trocar o painel não troca o cartão", MAIN + "ui/TripHomeCard.kt", "key(pod) { TripHomeCard(state, extras, snackbar, pod) }", "TripHomeCard(state, extras, snackbar, pod)", _PP),
 ]
 
+# 31/12/2026: o cartão "Onde estacionei" some com a projeção ligando e com o painel ou o Pod conectado.
+_PS = ["TripParkedShownTest", "TripsScreenIsWiredTest"]
+_PSF = MAIN + "ui/TripParkedLook.kt"
+MUTATIONS += [
+    ("Onde estacionei: o cartão fica com a projeção ligando", _PSF, "Phase.PREPARING -> false", "Phase.PREPARING -> true", _PS),
+    ("Onde estacionei: o cartão some com a projeção desligada", _PSF, "Phase.STOPPED -> true", "Phase.STOPPED -> false", _PS),
+    ("Onde estacionei: o cartão aparece antes de o painel conectar", _PSF, "connected && !TripFacts()", "!TripFacts()", _PS),
+    ("Onde estacionei: o cartão fica com o painel conectado", _PSF, " && !TripFacts().with(projection).linked", "", _PS),
+    ("Onde estacionei: o cartão aparece com o Pod no relógio", _PSF, " && !projection.podOnClock", "", _PS),
+    ("Onde estacionei: o Pod olha o que o Dash conectou", _PSF, "if (projection.podMode) projection.podWasReady else projection.dashWasReady", "projection.dashWasReady", _PS),
+    ("Onde estacionei: a tela não pergunta se o cartão aparece", MAIN + "ui/TripHomeCard.kt", " && TripParkedLook.shown(state.projection)", "", _PS),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

@@ -31,18 +31,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Over the shortcuts: where the bike was left, with the trips being recorded and its own switch on, and their name. */
+/** Over the shortcuts: where the bike was left, with the trips being recorded and its own switch on, while it is of any use ([TripParkedLook.shown]), and their name. */
 @Composable
 internal fun ShortcutsHead(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState) {
     // Each panel's motorcycle has its own place: another choice is another card, with nothing of the one before.
     val pod = PodLook.podSide(state.projection, state.podInUse)
-    if (state.parkedOn) key(pod) { TripHomeCard(state, extras, snackbar, pod) }
+    if (state.parkedOn && TripParkedLook.shown(state.projection)) key(pod) { TripHomeCard(state, extras, snackbar, pod) }
     GroupLabel(null, stringResource(R.string.shortcuts_label))
 }
 
 /**
  * The card "Onde estacionei" of the main screen. The point is read off the main thread. The GPS and the compass are on only while the card shows a point with the screen in front of the
- * rider, and with the dash and the Pod not connected; the card never asks Android for a permission by itself.
+ * rider, and with the dash and the Pod not connected; with the card not shown they are off with it. The card never asks Android for a permission by itself.
  */
 @Composable
 private fun TripHomeCard(state: MainUiState, extras: MainExtras, snackbar: SnackbarHostState, pod: Boolean) {

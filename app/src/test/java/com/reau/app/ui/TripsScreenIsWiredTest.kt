@@ -415,7 +415,7 @@ class TripsScreenIsWiredTest {
     fun `the main screen has the card of where the bike was left over the shortcuts' name, with the trips recorded, read off the main thread`() {
         assertTrue("ShortcutsHead(state, extras, snackbar)\n" in source("ui/MainScreen.kt"))
         val card = source("ui/TripHomeCard.kt")
-        assertTrue("only with the trips and its own switch on", "if (state.parkedOn) key(pod) { TripHomeCard(state, extras, snackbar, pod) }\n    GroupLabel(" in card)
+        assertTrue("only with the trips and its own switch on", "if (state.parkedOn && TripParkedLook.shown(state.projection)) key(pod) { TripHomeCard(state, extras, snackbar, pod) }\n    GroupLabel(" in card)
         assertTrue("value = withContext(Dispatchers.IO) { ParkedRead(store.parkedOf(pod).read()) }" in card)
         assertTrue("useLocation = settings.useLocation," in source("MainActivity.kt"))
         assertFalse("nothing of it is written anywhere", "RideDiagnostics" in card)
