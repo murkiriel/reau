@@ -192,6 +192,33 @@ class TripParkedWatchTest {
     fun `the card of the main screen keeps it for the whole app`() {
         val card = java.io.File("src/main/java/com/reau/app/ui/TripHomeCard.kt").readText()
         assertTrue("ParkedKept.shared)" in card)
+        assertTrue("LaunchedEffect(linked, state.useLocation) { if (linked || !state.useLocation) ParkedKept.shared.forget() }\n" in card)
+    }
+
+    @Test
+    fun `what was kept is forgotten when the ride may begin`() {
+        val kept = ParkedKept()
+        kept.keep(fix)
+        kept.forget()
+        assertNull(kept.lent(fix.atMs))
+    }
+
+    @Test
+    fun `the search after a reading grown old has its whole half a minute`() {
+        val kept = ParkedKept()
+        kept.keep(fix)
+        phone.now = 10_900
+        val back = ParkedWatch(phone, kept)
+        back.start()
+        phone.now = 61_000
+        back.tick()
+        assertTrue("fifty seconds after the start", back.seeking)
+        phone.now += 29_999
+        back.tick()
+        assertTrue(back.seeking)
+        phone.now += 1
+        back.tick()
+        assertFalse("and no longer", back.seeking)
     }
 
     @Test

@@ -67,8 +67,10 @@ class TripParkedStillCardTest {
     fun `the screen keeps what was close by, for one point, and tells the card of the compass`() {
         val home = source("ui/TripHomeCard.kt")
         assertTrue("val nearness = remember(read?.point?.atMs) { ParkedNear() }\n    val card = nearness.next { wasNear ->\n" in home)
-        assertTrue("nothing can come with Location off", "val seeking = watch.seeking && !state.locationOff\n" in home)
-        assertTrue("if (watched) ParkedSight(watch.fix, watch.nowMs, watch.says, wasNear, seeking) else ParkedSight()\n" in home)
+        assertTrue(
+            "nothing can come with Location off, nor is the reading of before said",
+            "if (watched && !state.locationOff) ParkedSight(watch.fix, watch.nowMs, watch.says, wasNear, watch.seeking) else ParkedSight()\n" in home,
+        )
     }
 
     @Test

@@ -91,6 +91,11 @@ internal class ParkedKept {
         last = fix
     }
 
+    /** The motorcycle may take the phone elsewhere, or the rider wants no place read: what was read says nothing any more. */
+    fun forget() {
+        last = null
+    }
+
     /** The reading as one of [nowMs]; null with none, or with one too old to say where the phone is. */
     fun lent(nowMs: Long): TripFix? = last?.takeIf { nowMs - it.atMs in 0..KEPT_MS }?.copy(atMs = nowMs)
 
@@ -155,6 +160,8 @@ internal class ParkedWatch(private val phone: ParkedPhone, private val kept: Par
     /** Until the GPS says something good, or the reading kept is too old. */
     private fun lend() {
         val before = kept.lent(nowMs)
+        // It got too old with no good reading yet: from now on the place is looked for, and the card says so.
+        if (before == null && fix != null) startedMs = nowMs
         lent = before != null
         fix = before
         if (before != null) declination = phone.declination(before)
