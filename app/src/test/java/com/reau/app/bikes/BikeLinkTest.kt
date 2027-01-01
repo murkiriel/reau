@@ -58,6 +58,16 @@ class BikeLinkTest {
     }
 
     @Test
+    fun `one forgotten takes with it the choice of it, and no other's`() {
+        store.wanted = 2
+        store.forget(1)
+        assertEquals(2, store.wanted)
+        store.forget(2)
+        assertNull(store.wanted)
+        assertFalse(store.open)
+    }
+
+    @Test
     fun `an addition is open for its time alone, by a clock that goes forward`() {
         val addition = BikeAddition(PanelType.DASH, 0, 1_000)
         assertEquals(

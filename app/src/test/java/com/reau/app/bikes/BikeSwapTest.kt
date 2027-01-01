@@ -126,6 +126,7 @@ class BikeSwapTest {
         phone.idle = true
         phone.swap.settle(on = false)
         assertEquals("a choice that waited is dropped", second, phone.dash.ssid)
+        assertFalse("for good: turned on again, nothing of it is done", phone.kept.open)
     }
 
     @Test
@@ -395,6 +396,22 @@ class BikeSwapTest {
         assertEquals("what the rider typed stays until he chooses", third, phone.dash.ssid)
         phone.choose(one)
         assertEquals(BikeLink(first, "secret one", true, listOf(7, 8)), phone.inUse[0])
+        // Its name alone, as a search finds it once another one was forgotten: chosen, it is its whole pairing that goes in.
+        phone.dash.forget()
+        phone.dash.ssid = first
+        phone.choose(one)
+        assertEquals(BikeLink(first, "secret one", true, listOf(7, 8)), phone.inUse[0])
+    }
+
+    @Test
+    fun `the name of one already paired, typed while another is added, is not the one added`() {
+        val (one, two) = twoDashes()
+        phone.swap.add(PanelType.DASH)
+        phone.dash.ssid = first
+        phone.swap.settle(on = true)
+        assertEquals(PanelType.DASH, phone.swap.adding)
+        assertEquals(two.number, phone.book.current)
+        assertEquals("secret one", phone.kept.of(one.number)?.password)
     }
 
     @Test
@@ -450,6 +467,8 @@ class BikeSwapTest {
         val record = phone.files[3].map.entries.first { "secret one" in "${it.value}" }.key
         val kept = phone.files[3].map[record]
         phone.files[3].map[record] = null
+        phone.places.keepAll()
+        assertNull("nor made again of less", phone.files[3].map[record])
         phone.choose(one)
         assertEquals("the panel's own password, nearly always the right one", BikeLink(first, "12345678"), phone.inUse[0])
         phone.choose(two)
