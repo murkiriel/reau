@@ -2,6 +2,7 @@
 
 package com.reau.app.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -33,6 +35,7 @@ import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.NavRow
 import com.reau.app.ui.components.REauTopBar
 import com.reau.app.ui.components.SettingsGroup
+import com.reau.app.ui.theme.LocalREauDark
 import com.reau.app.ui.theme.REauSpace
 
 /** What a tap on "Minhas motos" asks for. */
@@ -84,7 +87,8 @@ private fun BikeRow(bike: BikeShown, current: Boolean, actions: BikesActions) {
                 .padding(start = 16.dp, top = 12.dp, bottom = 12.dp).testTag("moto_row_${bike.number}"),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            MsIcon(R.drawable.ic_ms_two_wheeler, 24.dp, colors.onSurface)
+            // The drawing of its panel, the same as on the main screen's card; the panel's name is in the words beside it.
+            Image(painterResource(PanelArt.drawable(bike.type, LocalREauDark.current)), contentDescription = null, Modifier.size(48.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
                 Text(bikeSub(bike), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)

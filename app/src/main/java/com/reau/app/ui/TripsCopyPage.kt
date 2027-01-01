@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,7 +52,7 @@ import com.reau.app.ui.theme.REauSpace
 /**
  * With two motorcycles or more: the [name] of the one in use, how many trips are [mine] (its own, none received), how many there are in [all], of every motorcycle and received, and whether a place is kept for it.
  */
-internal data class TripsCopyMoto(val name: String, val mine: Int, val all: Int, val hasSpot: Boolean) {
+internal data class TripsCopyMoto(val name: String, val mine: Int, val all: Int, val hasSpot: Boolean, val number: Int = 0, val erasing: Boolean = false) {
     override fun toString(): String = "TripsCopyMoto"
 }
 
@@ -85,10 +86,13 @@ internal data class TripsCopyUi(
     private var onlyReceived = false
 
     /** Also with no trips and only the place where the bike was left; never while they are being read or written. */
-    val canErase: Boolean get() = (saved > 0 || hasSpot) && busy == null
+    val canErase: Boolean get() = (saved > 0 || hasSpot) && idle
+
+    /** Nothing is being read, written or erased. */
+    val idle: Boolean get() = busy == null && moto?.erasing != true
 
     /** The motorcycle's own trips, or its place, may be erased. */
-    val canEraseMoto: Boolean get() = moto != null && (moto.mine > 0 || moto.hasSpot) && busy == null
+    val canEraseMoto: Boolean get() = moto != null && (moto.mine > 0 || moto.hasSpot) && idle
 
     /** What a saved copy takes: every trip, of every motorcycle. */
     val saved: Int get() = moto?.all ?: trips
@@ -125,8 +129,8 @@ internal class TripsCopyActions(
     val onRestore: () -> Unit = {},
     /** Every trip goes; the page has asked already. */
     val onEraseAll: () -> Unit = {},
-    /** Those of the motorcycle in use alone go; the page has asked already. */
-    val onEraseMoto: () -> Unit = {},
+    /** Those of the motorcycle of this number alone go; the page has asked already. */
+    val onEraseMoto: (Int) -> Unit = {},
 )
 
 /** The page itself, drawn from [ui] alone: all the trips go to a file and come back from one, and here they are erased. */
@@ -172,7 +176,7 @@ private fun Working(busy: TripsBusy, ui: TripsCopyUi) {
 @Composable
 private fun Ways(ui: TripsCopyUi, actions: TripsCopyActions) {
     var asking by rememberSaveable { mutableStateOf<TripsWork?>(null) }
-    val idle = ui.busy == null
+    val idle = ui.idle
     SettingsGroup(null, null, listOf<@Composable () -> Unit>(
         {
             val sub = when {
@@ -249,7 +253,7 @@ private fun Erasing(ui: TripsCopyUi, actions: TripsCopyActions) {
     EraseLine(
         stringResource(R.string.moto_erase_mine), pluralStringResource(R.plurals.moto_erase_mine_sub, moto.mine, moto.mine, moto.name), ui.canEraseMoto,
         "trips_erase_moto", stringResource(R.string.moto_erase_mine_ask), pluralStringResource(R.plurals.moto_erase_mine_text, moto.mine, moto.mine, moto.name),
-        actions.onEraseMoto,
+        { actions.onEraseMoto(moto.number) }, of = moto.number,
     )
     EraseLine(
         stringResource(R.string.moto_erase_all), pluralStringResource(R.plurals.moto_erase_all_sub, moto.all, moto.all), ui.canErase, TripErasing.ALL.tag,
@@ -258,19 +262,21 @@ private fun Erasing(ui: TripsCopyUi, actions: TripsCopyActions) {
 }
 
 @Composable
-private fun EraseLine(title: String, sub: String, enabled: Boolean, tag: String, question: String, words: String, onErase: () -> Unit) {
-    var asking by rememberSaveable { mutableStateOf(false) }
+private fun EraseLine(title: String, sub: String, enabled: Boolean, tag: String, question: String, words: String, onErase: () -> Unit, of: Int = 0) {
+    // The question is about the motorcycle it was asked of: another one in use closes it, and nothing of it is erased.
+    var askedOf by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(of) { if (askedOf != of) askedOf = null }
     val error = MaterialTheme.colorScheme.error
     SettingsGroup(null, null, listOf({
-        Line(title, sub, enabled, tag, { asking = true }) {
+        Line(title, sub, enabled, tag, { askedOf = of }) {
             Box(
                 Modifier.size(40.dp).border(BorderStroke(1.dp, error), RoundedCornerShape(12.dp)), Alignment.Center,
             ) { MsIcon(R.drawable.ic_ms_delete, 24.dp, error) }
         }
     }))
-    if (asking) {
-        EraseDialog(question, words, onCancel = { asking = false }) {
-            asking = false
+    if (askedOf == of) {
+        EraseDialog(question, words, onCancel = { askedOf = null }) {
+            askedOf = null
             onErase()
         }
     }

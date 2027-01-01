@@ -101,6 +101,8 @@ internal class TripActions(
 internal fun TripPage(
     ui: TripUi, actions: TripActions = TripActions(), scroll: ScrollState = rememberScrollState(), player: TripPlayer = remember { TripPlayer() },
     snackbar: SnackbarHostState = remember { SnackbarHostState() }, viewer: TripViewer = remember { TripViewer() },
+    /** The rider wants to say that the trip is of another motorcycle; null when that is not offered. */
+    onMoto: (() -> Unit)? = null,
 ) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
@@ -144,6 +146,7 @@ internal fun TripPage(
                     if (!beside && ui.trip.readable) FiguresGroup(ui)
                     if (ui.logShown && ui.trip.readable) TripLogGroup(ui.log, actions.onOpenLog)
                     if (!path.damaged && !ui.trip.received) TripEditGroup(ui, actions.onEdit)
+                    TripMotoRow(onMoto)
                     SettingsGroup(null, null, listOf { TripEraseRow(TripErasing.ONE, onErase = actions.onErase) })
                 }
                 TripSnackbar(snackbar)

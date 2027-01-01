@@ -76,7 +76,7 @@ internal fun WifiScreen(
                 val other = motos?.bikes?.let { it.several && it.live != it.current } == true
                 if (pod != null) {
                     // The Tripper Pod mode ([PodLook.podSide]): what the pod said, in place of the dash's groups.
-                    PodDataGroups(podOf(pod, motos?.bikes), actions.onForgetPod, podBack, actions.onAllowPodBack)
+                    PodDataGroups(podOf(pod, motos?.bikes), actions.onForgetPod, podBack, actions.onAllowPodBack, forgetPodShown(motos?.bikes))
                     if (bike?.type == PanelType.DASH) BikeDataGroups(other)
                 } else {
                     WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel, locationOff)

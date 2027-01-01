@@ -26,6 +26,7 @@ import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripSplits
 import com.reau.app.trips.TripWatch
+import com.reau.app.trips.assign
 import com.reau.app.trips.TripsBeside
 import com.reau.app.trips.joinMakesTrip
 import com.reau.app.trips.splitMakesTrip
@@ -86,7 +87,7 @@ internal fun TripScreen(
     val edit = editor(changer, status.held, onOpen)
     // Two short trips are read to know whether they make one: off the screen's thread.
     val besideRead by produceState<TripRead<TripsBeside>?>(null, trip, trips, status.held) {
-        value = TripRead(trip.id, withContext(Dispatchers.IO) { TripEditor.beside(trip, trips, status.held, store::joinMakesTrip) })
+        value = TripRead(trip.id, withContext(Dispatchers.IO) { TripEditor.beside(trip, store.entries(), status.held, store::joinMakesTrip) })
     }
     val beside = besideRead.of(trip.id) ?: TripsBeside()
     var part by remember { mutableStateOf<LogFiles.Spot?>(null) }
@@ -98,6 +99,7 @@ internal fun TripScreen(
         TripShareScreen(trip, numbers, store, viewer.view, shownSigns(log, logShown && !trip.received), placesShown) { sharing = false }
     } else {
         BackHandler(onBack = onBack)
+        val onMoto = tripMotoAsk(trip, held || current, status.changes) { bike -> changer.change(unnamed) { it.assign(listOf(trip.id), bike) } }
         TripPage(
             TripUi(trip, path, today, numbers, current, log, held, beside, parts, logShown && !trip.received,
                 placesRead.of(trip.id).orEmpty(), pinsRead.of(trip.id).orEmpty(), splitsRead.of(trip.id) ?: TripSplits(first = false, last = false)),
@@ -105,7 +107,7 @@ internal fun TripScreen(
                 onBack, onErase, onOpenLog = { part = it }, onNote = { note -> changer.change(unnamed) { it.notes.write(trip.id, note) } },
                 onShare = { sharing = true }, onEdit = edit,
             ),
-            scroll, player, snackbar, viewer,
+            scroll, player, snackbar, viewer, onMoto,
         )
     }
 }

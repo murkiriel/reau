@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -73,6 +74,8 @@ internal data class TripsUi(
     val picked: TripPicked = TripPicked.of(trips.orEmpty(), wish, DayOfWeek.MONDAY),
     /** The name of the motorcycle that these are of, with two or more; null otherwise, and nothing is said. */
     val moto: String? = null,
+    /** How many trips are of no motorcycle: an empty list says where they are. */
+    val loose: Int = 0,
 )
 
 /** What a tap on the page asks for. */
@@ -139,7 +142,7 @@ private fun TripsList(ui: TripsUi, actions: TripsActions, state: LazyListState) 
         item("switch") { RecordingGroup(ui, actions) }
         if (ui.trips == null) return@LazyColumn
         if (ui.trips.isEmpty()) {
-            item("none") { NoTrips(ui.on) }
+            item("none") { NoTrips(ui.on, ui.loose) }
             item("copy") { SettingsGroup(null, null, listOf({ NavRow(stringResource(R.string.trips_copy), actions.onCopyPage, "trips_copy") })) }
         } else {
             item("summary") { TripsSummary(ui, actions.kept) }
@@ -208,7 +211,7 @@ private fun SaverRow() {
 }
 
 @Composable
-private fun NoTrips(on: Boolean) {
+private fun NoTrips(on: Boolean, loose: Int) {
     Column(Modifier.fillMaxWidth().padding(24.dp).testTag("trips_none"), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
         Text(
             stringResource(R.string.trips_none), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
@@ -218,6 +221,14 @@ private fun NoTrips(on: Boolean) {
             stringResource(if (on) R.string.trips_none_on else R.string.trips_none_off), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
+        // The trips of before two motorcycles are not lost: where they are.
+        if (loose > 0) {
+            Text(
+                pluralStringResource(R.plurals.moto_empty_loose, loose, loose), Modifier.testTag("trips_none_loose"),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

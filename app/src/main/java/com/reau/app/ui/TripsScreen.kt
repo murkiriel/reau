@@ -84,7 +84,7 @@ internal fun TripsScreen(
         next = null
     }
     val saver = saverStops(context, focused)
-    val ui = TripsUi(settings.recordsTrips, status, kept?.first, today, numbers, pod, saver, wish, picked, ofMoto?.name)
+    val ui = TripsUi(settings.recordsTrips, status, kept?.first, today, numbers, pod, saver, wish, picked, ofMoto?.name, read?.first?.loose?.size ?: 0)
     if (opened != null) {
         TripScreen(
             opened, kept?.first.orEmpty(), status, today, numbers, store,
@@ -97,7 +97,7 @@ internal fun TripsScreen(
                 kept?.first.orEmpty(), toShare.size, anyPlaceKept(store, status.changes), numbers.nearby[HIDING - 1].second,
                 roomSaid(read?.let { it.first.every to it.second }, numbers::size), copier.work?.let { TripsBusy(it, copier.done) }, ofMoto,
             ),
-            copier, moto?.number, onEraseAll = { erase(null) }, snackbar, onBack = { copying = false })
+            copier, onEraseAll = { erase(null) }, snackbar, onBack = { copying = false })
     } else {
         TripsPage(
             ui,
