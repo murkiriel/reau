@@ -189,16 +189,40 @@ class TripPinsTest {
         assertEquals(2, zip.filterKeys { it != "$ALL_TRIPS.gpx" }.values.count { "<wpt " in it })
     }
 
+    /** A way from 10 N 20 E, a point a second, each [north] and [east] past the one before, in 1e-7 of a degree. */
+    private fun way(north: Int, east: Int = 0) = (0..600).map { TripPoint(TripKind.MOVE, it * 1_000, 100_000_000 + it * north, 200_000_000 + it * east) }
+
+    /** Whether a waypoint [offE7] north of the end of [points] is drawn; 10,000 of it are some 111 m. */
+    private fun drawn(points: List<TripPoint>, offE7: Int) = nearPins(points, listOf(TripPin(points.last().latE7 + offE7, points.last().lonE7))).isNotEmpty()
+
     @Test
-    fun `those within fifty kilometres of the path are drawn, at the moment of it nearest to them`() {
-        val points = (0..600).map { TripPoint(TripKind.MOVE, it * 1_000, 100_000_000 + it * 1_350, 200_000_000) }
+    fun `those within half of the larger side of the path are drawn, at the moment of it nearest to them`() {
+        // About 9 km going north: half of it is 4.5 km.
+        val points = way(1_350)
         val near = TripPin(points[300].latE7, 200_100_000)
         val far = TripPin(110_000_000, 200_000_000)
-        val edge = TripPin(points.last().latE7 + 4_400_000, 200_000_000)
-        val drawn = nearPins(points, listOf(near, far, edge))
-        assertEquals(listOf(near.latE7, edge.latE7), drawn.map { it.latE7 })
-        assertTrue("${drawn[0].tMs}", drawn[0].tMs in 299_000..301_000)
-        assertEquals(600_000, drawn[1].tMs)
+        val edge = TripPin(points.last().latE7 + 396_000, 200_000_000)
+        val past = TripPin(points.last().latE7 + 414_000, 200_000_000)
+        val found = nearPins(points, listOf(near, far, edge, past))
+        assertEquals(listOf(near.latE7, edge.latE7), found.map { it.latE7 })
+        assertTrue("${found[0].tMs}", found[0].tMs in 299_000..301_000)
+        assertEquals(600_000, found[1].tMs)
         assertTrue(nearPins(emptyList(), listOf(near)).isEmpty())
+    }
+
+    @Test
+    fun `the larger side counts, whichever way the path goes, never less than a kilometre nor more than fifty`() {
+        // About 9 km going east.
+        val east = way(0, 1_370)
+        assertTrue(drawn(east, 396_000))
+        assertFalse(drawn(east, 414_000))
+        // About 100 m long: a kilometre all the same.
+        val short = way(15)
+        assertTrue(drawn(short, 81_000))
+        assertFalse(drawn(short, 99_000))
+        // About 300 km long: no more than fifty.
+        val long = way(45_000)
+        assertTrue(drawn(long, 4_400_000))
+        assertFalse(drawn(long, 4_600_000))
     }
 }

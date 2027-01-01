@@ -25426,7 +25426,7 @@ MUTATIONS += [
     ("Lugares: o nome do waypoint sai sem escape", MAIN + "trips/TripGpx.kt",
      "append(plain(pin.name))", "append(pin.name)", ["TripPinsTest"]),
     ("Lugares: waypoint a mais de 50 km e desenhado", MAIN + "trips/TripPins.kt",
-     "const val PIN_NEAR_M = 50_000.0", "const val PIN_NEAR_M = 5_000_000.0", ["TripPinsTest"]),
+     "const val PIN_NEAR_MOST_M = 50_000.0", "const val PIN_NEAR_MOST_M = 5_000_000.0", ["TripPinsTest"]),
     ("Lugares: o desenho em 3D nao abre para as bandeiras", MAIN + "trips/TripLens.kt",
      "private val round = max(solid.radius, reach)", "private val round = solid.radius", ["TripLensTest"]),
     ("Lugares: a pagina em 3D nao passa o alcance", MAIN + "ui/TripSolidDrawing.kt",
@@ -25483,6 +25483,14 @@ MUTATIONS += [
      "value = withContext(Dispatchers.IO) { nearPins(path.points, offer.pins) }", "value = nearPins(path.points, offer.pins)", ["TripsScreenIsWiredTest"]),
     ("Lugares: arquivo cortado perde os waypoints", MAIN + "trips/TripOpening.kt",
      "withPins(offers, reader.pinsRead, alive)", "withPins(offers, read.getOrNull()?.pins.orEmpty(), alive)", ["TripPinsTest"]),
+    ("Lugares: caminho curto sem o minimo de 1 km para os waypoints", MAIN + "trips/TripPins.kt",
+     "const val PIN_NEAR_LEAST_M = 1_000.0", "const val PIN_NEAR_LEAST_M = 0.0", ["TripPinsTest"]),
+    ("Lugares: waypoint ate o lado inteiro do percurso", MAIN + "trips/TripPins.kt",
+     "?: 0.0) / 2).coerceIn", "?: 0.0) / 1).coerceIn", ["TripPinsTest"]),
+    ("Lugares: alcance dos waypoints so pela altura do percurso", MAIN + "trips/TripPins.kt",
+     "maxOf(it.wide, it.high)", "it.high", ["TripPinsTest"]),
+    ("Lugares: alcance fixo de 50 km para os waypoints", MAIN + "trips/TripPins.kt",
+     ".coerceIn(PIN_NEAR_LEAST_M, PIN_NEAR_MOST_M)", ".let { PIN_NEAR_MOST_M }", ["TripPinsTest"]),
 ]
 
 if __name__ == "__main__":
