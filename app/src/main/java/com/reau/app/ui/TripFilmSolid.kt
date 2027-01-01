@@ -10,6 +10,7 @@ import com.reau.app.trips.TripRib
 import com.reau.app.trips.TripSolid
 import com.reau.app.trips.TripView
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -19,13 +20,19 @@ import kotlin.math.sin
  * The eye goes slowly around it, from one side of [middle] to the other, as near all the way ([TripOrbit]); not [moving], it stays at [middle]. [taller] says how many times as high the road is drawn, null when it
  * is as it is.
  */
-internal class TripFilmSolid(private val solid: TripSolid, private val heights: TripHeights, middle: TripView, val taller: String?, moving: Boolean = true) {
+internal class TripFilmSolid(
+    private val solid: TripSolid, private val heights: TripHeights, middle: TripView, val taller: String?,
+    private val orbit: TripOrbit = TripOrbit(middle, moving = true), private val beside: List<TripStood> = emptyList(),
+) {
     private val plot = TripPlot(solid.nodes)
     private var corner = TripSpot(0f, 0f)
     private var sized: TripSpot? = null
     private var lens: TripLens? = null
     private var fit = TripFit(1f, 0f, 0f)
-    private val orbit = TripOrbit(middle, moving)
+
+    /** Where the lens of the frame puts each of what is [beside] the way, and how far of the middle the farthest flag is, which the drawing takes in. */
+    private val dots = List(beside.size) { TripDot() }
+    private val reach = beside.filterNot { it.sign }.maxOfOrNull { hypot(it.east, it.north) } ?: 0f
 
     /** From where the frame painted last is seen. */
     var view = middle
@@ -36,12 +43,12 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
     fun paint(brush: TripBrush, from: TripSpot, size: TripSpot, ride: TripCardRide?, marked: Boolean) {
         corner = from
         if (sized != size) {
-            near = orbit.places().minOf { TripFit.largest(plot, size, look(it, size)) }
+            near = orbit.places().minOf { TripFit.largest(plot, dots, size, look(it, size)) }
             sized = size
         }
         val now = look(orbit.at(ride?.gone ?: 0f), size)
         // The scale of a lens wavers a little as it turns: what is kept the same all along is how many pixels a metre takes.
-        fit = TripFit.of(plot, size, near / now.scale)
+        fit = TripFit.of(plot, dots, size, near / now.scale)
         val bike = ride?.takeUnless { it.done }?.let {
             val east = solid.east(it.here)
             val north = solid.north(it.here)
@@ -51,14 +58,19 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
         if (marked) {
             brush.marks(at(0, up = true), if (bike == null) at(solid.nodes.size - 1, up = true) else null)
         }
+        for ((i, stood) in beside.withIndex()) {
+            val spot = fit.spot(corner, dots[i].x, dots[i].y)
+            if (stood.sign) brush.sign(spot) else brush.flag(spot)
+        }
         bike?.let {
             brush.line(listOf(it.foot, it.top), TripStroke.STEM)
             brush.bike(it.top, it.ride.known)
         }
     }
 
-    private fun look(from: TripView, size: TripSpot): TripLens = TripLens(solid, from, size.x, size.y, 0f).also {
+    private fun look(from: TripView, size: TripSpot): TripLens = TripLens(solid, from, size.x, size.y, 0f, reach).also {
         plot.seen(it)
+        for ((i, stood) in beside.withIndex()) it.project(stood.east, stood.north, stood.up, dots[i])
         lens = it
         view = from
     }
@@ -143,8 +155,11 @@ internal class TripFilmSolid(private val solid: TripSolid, private val heights: 
     }
 }
 
+/** Something beside the way in three dimensions: where it stands over the ground of the drawing, and whether it is a point of attention or a flag. */
+internal class TripStood(val east: Float, val north: Float, val up: Float, val sign: Boolean)
+
 /** From where the path is seen all along the video: [moving], it goes [SWEEP] degrees around, with [middle] half way, and sets off and stops softly; else it is [middle] all along. */
-private class TripOrbit(private val middle: TripView, moving: Boolean) {
+internal class TripOrbit(private val middle: TripView, moving: Boolean) {
     private val sweep = if (moving) SWEEP else 0f
 
     /** The view when [gone] of the video, from 0 to 1, has gone by. */
@@ -175,18 +190,39 @@ private class TripFit(private val scale: Float, private val dx: Float, private v
         private const val ROOM = 24f
 
         /** How many pixels a metre may take at most for what is in [plot], as [lens] sees it, to be whole in an area of this [size]. */
-        fun largest(plot: TripPlot, size: TripSpot, lens: TripLens): Float {
-            val wide = max(plot.topX.max(), plot.footX.max()) - min(plot.topX.min(), plot.footX.min())
-            val high = max(plot.topY.max(), plot.footY.max()) - min(plot.topY.min(), plot.footY.min())
+        fun largest(plot: TripPlot, beside: List<TripDot>, size: TripSpot, lens: TripLens): Float {
+            val of = TripExtent.of(plot, beside)
+            val wide = of.right - of.left
+            val high = of.bottom - of.top
             val fits = min((size.x - ROOM * 2) / max(wide, 1f), (size.y - ROOM * 2) / max(high, 1f)) * lens.scale
             return min(fits, min(size.x, size.y) / TripFrame.LEAST_M.toFloat())
         }
 
         /** What is in [plot] made [scale] times as large, in the middle of the area. */
-        fun of(plot: TripPlot, size: TripSpot, scale: Float): TripFit {
-            val across = min(plot.topX.min(), plot.footX.min()) + max(plot.topX.max(), plot.footX.max())
-            val down = min(plot.topY.min(), plot.footY.min()) + max(plot.topY.max(), plot.footY.max())
+        fun of(plot: TripPlot, beside: List<TripDot>, size: TripSpot, scale: Float): TripFit {
+            val of = TripExtent.of(plot, beside)
+            val across = of.left + of.right
+            val down = of.top + of.bottom
             return TripFit(scale, size.x / 2 - across / 2 * scale, size.y / 2 - down / 2 * scale)
+        }
+    }
+}
+
+/** From where to where on the screen what is drawn goes: the road, its shadow and what stands beside it. */
+private class TripExtent(val left: Float, val right: Float, val top: Float, val bottom: Float) {
+    companion object {
+        fun of(plot: TripPlot, beside: List<TripDot>): TripExtent {
+            var left = min(plot.topX.min(), plot.footX.min())
+            var right = max(plot.topX.max(), plot.footX.max())
+            var top = min(plot.topY.min(), plot.footY.min())
+            var bottom = max(plot.topY.max(), plot.footY.max())
+            for (dot in beside) {
+                left = min(left, dot.x)
+                right = max(right, dot.x)
+                top = min(top, dot.y)
+                bottom = max(bottom, dot.y)
+            }
+            return TripExtent(left, right, top, bottom)
         }
     }
 }

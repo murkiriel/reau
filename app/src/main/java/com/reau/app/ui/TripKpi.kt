@@ -100,6 +100,7 @@ internal fun tripCardWordsOf(sent: TripSent, numbers: TripNumbers, listed: List<
     }
     val marks = TripCardWords.Marks(
         say.text(R.string.trip_start), say.text(R.string.trip_end), say.text(R.string.trip_no_signal), say.text(R.string.trip_north),
+        say.text(R.string.trip_places_title), say.text(R.string.trip_sign),
     )
     val said = if (hidden) say.text(R.string.trip_hidden) else null
     val (name, under) = when {

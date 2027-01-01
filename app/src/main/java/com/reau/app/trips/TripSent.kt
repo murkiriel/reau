@@ -23,6 +23,9 @@ internal class TripSent private constructor(
     /** And the waypoints that it came with. */
     val pins: List<TripPin> get() = beside.pins
 
+    /** Those of [points], each of a moment of the trip, that may be seen: in no hidden area and within a part that is. */
+    fun shown(points: List<TripPoint>): List<TripPoint> = points.filter(beside.sees)
+
     val startOffsetMin: Int get() = clocks.first().minutes
     val endOffsetMin: Int get() = clocks.last().minutes
 
@@ -60,16 +63,18 @@ internal class TripSent private constructor(
                     if (clocks.lastOrNull()?.minutes != minutes) clocks += TripOffset(point.tMs, minutes)
                 }
             }
-            val places = if (trip.untimed) emptyList() else placesSeen(trip.id, reading, hiding, seen, marked)
+            val spans = spansOf(reading, seen)
+            val sees = { point: TripPoint -> !hiding.hides(point) && spans.any { point.tMs in it } }
+            val places = if (trip.untimed) emptyList() else marked.filter { mark -> !hiding.hides(mark.point()) && spans.any { mark.atMs - trip.id in it } }
             val pins = pinned.filterNot { hiding.hides(it.point()) }
-            return TripSent(trip.id, trip.note.name, seen, clocks, trip.untimed, TripSentBeside(places, pins))
+            return TripSent(trip.id, trip.note.name, seen, clocks, trip.untimed, TripSentBeside(places, pins, sees))
         }
 
-        private fun placesSeen(id: Long, reading: TripReading, hiding: TripHiding, seen: TripSeen, marked: List<TripPlaceMark>): List<TripPlaceMark> {
+        /** The moments of the trip that are seen, as spans of time after its start. */
+        private fun spansOf(reading: TripReading, seen: TripSeen): List<LongRange> {
             val arrival = TripHiding.endsOf(reading.points).lastOrNull()
             // With the end of the trip seen, the stop there is seen too: what was marked in it comes after the last point.
-            val spans = seen.parts.map { part -> part.first().tMs.toLong()..part.last().tMs + if (part.last() == arrival) TripRules.PAUSE_MS else 0 }
-            return marked.filter { mark -> !hiding.hides(mark.point()) && spans.any { mark.atMs - id in it } }
+            return seen.parts.map { part -> part.first().tMs.toLong()..part.last().tMs + if (part.last() == arrival) TripRules.PAUSE_MS else 0 }
         }
 
         /** "REau_2026-12-28.gpx", or from the first day to the last when [days] has more than one: no file is called by where it was, nor by its hour. */
@@ -78,4 +83,4 @@ internal class TripSent private constructor(
 }
 
 /** What goes beside the way of a [TripSent]. */
-private class TripSentBeside(val places: List<TripPlaceMark>, val pins: List<TripPin>)
+private class TripSentBeside(val places: List<TripPlaceMark>, val pins: List<TripPin>, val sees: (TripPoint) -> Boolean)

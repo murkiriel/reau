@@ -10,6 +10,7 @@ import androidx.core.graphics.withScale
 import com.reau.app.R
 import com.reau.app.trips.TripEncoder
 import com.reau.app.trips.TripHeights
+import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripReel
 import com.reau.app.trips.TripReelMoment
 import com.reau.app.trips.TripSent
@@ -26,12 +27,20 @@ import java.util.Locale
 import java.util.SimpleTimeZone
 
 /** What a video is made of: what is seen of a trip ([sent]), and the words of it, whose numbers are those that the rider picked ([TripCardWords.tags]). */
-internal class TripFilmStory(val sent: TripSent, val shape: TripShape, val words: TripCardWords, val numbers: TripNumbers, val locale: Locale)
+internal class TripFilmStory(
+    val sent: TripSent, val shape: TripShape, val words: TripCardWords, val numbers: TripNumbers, val locale: Locale,
+    /** What is beside the way, as the rider chose to share it. */
+    val beside: TripBeside = TripBeside(),
+)
 
 /**
  * How the video is wanted: the paths in three dimensions when [solid] was chosen, turned and tilted as [view] is, the eye going around them when [moving]; in Full HD when [fullHd]; in the light colours when [light].
  */
-internal class TripFilmWish(val solid: Boolean, val view: TripView, val moving: Boolean = true, val fullHd: Boolean = false, val light: Boolean = false)
+internal class TripFilmWish(
+    val solid: Boolean, val view: TripView, val moving: Boolean = true, val fullHd: Boolean = false, val light: Boolean = false,
+    /** What stands beside the way in three dimensions. */
+    val beside: TripBeside = TripBeside(),
+)
 
 /** How a video writes a time, and the [hour] of a moment by a clock so many minutes ahead of UTC. */
 internal class TripFilmClock(val time: (Long) -> String, val hour: (Long, Int) -> String)
@@ -58,7 +67,7 @@ internal class TripFilmFrames private constructor(
         val figures = words.figures.mapIndexed { i, whole -> numberOf(words.tags[i], at, now, whole.first) to whole.second }
         val ride = TripCardRide(at.tMs, at.place, at.known, at.done, gone = frame / (TripReel.FRAMES - 1f))
         val said = TripCardWords(words.name, words.day, figures, words.marks, words.hidden, words.tags)
-        return TripCard(story.shape, said, story.numbers, story.locale, TripCardLook(solid, ride, kept))
+        return TripCard(story.shape, said, story.numbers, story.locale, TripCardLook(solid, ride, kept, story.beside))
     }
 
     /** The number [tag] at this moment; one that there is nothing of (no speed seen, no altitude) is a dash. [whole] is what it is of all that is seen. */
@@ -106,7 +115,7 @@ internal class TripFilmFrames private constructor(
             alive()
             // Tilted as the rider left it, and going around from one side to the other of how it was turned, or still at that. How near and to which side it was does not matter: the video frames what there is to see.
             val view = if (wish.view.isHome) wish.view.copy(pitch = PITCH) else wish.view
-            val seen = TripFilmWish(wish.solid, view, wish.moving)
+            val seen = TripFilmWish(wish.solid, view, wish.moving, beside = story.beside)
             val solid = heights?.takeIf { wish.solid }?.let { tripFilmSolid(story.sent, story.shape, it, seen, taller) }
             return TripFilmFrames(story, reel, soFar, heights, solid, clock)
         }
@@ -117,7 +126,12 @@ internal class TripFilmFrames private constructor(
 internal fun tripFilmSolid(sent: TripSent, shape: TripShape, heights: TripHeights, wish: TripFilmWish, taller: (Int) -> String): TripFilmSolid? {
     val parts = sent.seen.parts
     return TripSolid.of(parts.flatten(), shape, heights, parts.drop(1).map { it.first().tMs }.toSet())?.let { solid ->
-        TripFilmSolid(solid, heights, wish.view, solid.taller.takeIf { it > 1 }?.let(taller), wish.moving)
+        // A point of the way is at its height; what was marked or brought as a waypoint may be of a moment after the last altitude.
+        fun stood(point: TripPoint, metres: Float, sign: Boolean) =
+            shape.placeOf(point).let { TripStood(solid.east(it), solid.north(it), solid.up(metres), sign) }
+        val beside = wish.beside.signs.map { stood(it, heights.at(it.tMs), sign = true) } +
+            wish.beside.places.map { stood(it, heights.within(it.tMs), sign = false) }
+        TripFilmSolid(solid, heights, wish.view, solid.taller.takeIf { it > 1 }?.let(taller), TripOrbit(wish.view, wish.moving), beside)
     }
 }
 

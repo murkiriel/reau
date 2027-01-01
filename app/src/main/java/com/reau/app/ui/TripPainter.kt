@@ -32,6 +32,9 @@ internal class TripPainter private constructor(private val context: Context, var
             TripStroke.PATH -> pen(TripPaper.GOLD, PATH, Paint.Cap.ROUND)
             TripStroke.GAP -> pen(paper.way.gap, GAP, Paint.Cap.BUTT).apply { pathEffect = DashPathEffect(floatArrayOf(DASH, DASH), 0f) }
             TripStroke.SCALE -> pen(paper.letters.ink, SCALE, Paint.Cap.SQUARE)
+            TripStroke.CLOTH -> pen(TripPaper.GOLD, SCALE, Paint.Cap.ROUND).apply { style = Paint.Style.FILL_AND_STROKE }
+            TripStroke.SIGN -> pen(paper.letters.ink, SCALE, Paint.Cap.ROUND).apply { style = Paint.Style.FILL_AND_STROKE }
+            TripStroke.SIGN_EDGE -> pen(paper.grounds.panel, PATH + CASING, Paint.Cap.ROUND)
             TripStroke.AHEAD -> pen(paper.ahead.way, PATH, Paint.Cap.ROUND)
             TripStroke.GAP_AHEAD -> pen(paper.ahead.gap, GAP, Paint.Cap.BUTT).apply { pathEffect = DashPathEffect(floatArrayOf(DASH, DASH), 0f) }
             TripStroke.SHADOW -> pen(paper.way.shade, PATH, Paint.Cap.ROUND)

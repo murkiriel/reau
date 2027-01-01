@@ -16,6 +16,26 @@ internal class TripChoiceOfPage(private val choices: TripChoices, private val dr
     var light by mutableStateOf(choices.light)
         private set
 
+    var places by mutableStateOf(choices.places)
+        private set
+
+    var signs by mutableStateOf(choices.signs)
+        private set
+
+    fun showPlaces(on: Boolean): Boolean {
+        if (on == places) return false
+        choices.places = on
+        places = on
+        return true
+    }
+
+    fun showSigns(on: Boolean): Boolean {
+        if (on == signs) return false
+        choices.signs = on
+        signs = on
+        return true
+    }
+
     private var ofPicture by mutableStateOf(TripKpi.chosen(choices.pictureNumbers, video = false))
     private var ofVideo by mutableStateOf(TripKpi.chosen(choices.videoNumbers, video = true))
 

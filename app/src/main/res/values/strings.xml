@@ -1354,6 +1354,8 @@
     <string name="trip_open_no">Don’t import</string>
     <string name="trip_open_yes">Import</string>
     <string name="trip_open_yes_many">Import %1$d</string>
+    <string name="trip_share_places">Show marked places</string>
+    <string name="trip_share_signs">Show points of attention</string>
     <plurals name="trip_open_waypoints">
         <item quantity="one">%1$d waypoint</item>
         <item quantity="other">%1$d waypoints</item>

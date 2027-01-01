@@ -279,7 +279,7 @@ class TripsScreenIsWiredTest {
         assertTrue("val later = stringResource(R.string.trip_share_later)\n" in page)
         val one = source("ui/TripScreen.kt")
         assertTrue("onShare = { sharing = true }," in one && "var sharing by rememberSaveable(trip.id) { mutableStateOf(false) }" in one)
-        assertTrue("nor does one that goes on being recorded stay on that page", "} else if (sharing && !held) {\n        TripShareScreen(trip, numbers, store, viewer.view) { sharing = false }\n" in one)
+        assertTrue("nor does one that goes on being recorded stay on that page", "} else if (sharing && !held) {\n        TripShareScreen(trip, numbers, store, viewer.view, shownSigns(log, logShown && !trip.received), placesShown) { sharing = false }\n" in one)
     }
 
     @Test
@@ -301,9 +301,9 @@ class TripsScreenIsWiredTest {
         assertEquals(4, Regex("""\bout\.(send|save)(Video)?\(""").findAll(screen).count())
         assertTrue("a file being made with other choices than the page's is given up", "fun giveUp() = out.cancel()" in screen && "onBack, { changed(it != hiding); hiding = it }," in screen)
         assertTrue("what was made with another distance is there no more", "var made by remember(*keys) { mutableStateOf<T?>(null) }\n    LaunchedEffect(*keys) { made = withContext(Dispatchers.IO) { make() } }" in source("ui/TripDrawn.kt"))
-        assertTrue("rememberMade(trip, meters) {" in screen && "rememberDrawn(sent, numbers, listed, locale, solid, view, light) { alive ->" in screen)
-        assertTrue("and so is the still of the video", "rememberDrawn(sent, numbers, filmed.tags, locale, solid, view, light, wanted.moving) { alive ->" in screen)
-        assertTrue("and the picture says that the ends are hidden", "rememberSheet(seen, numbers, TripWanted(kind, choice, video.moving, view), hidden = meters > 0)" in screen)
+        assertTrue("rememberMade(trip, meters) {" in screen && "rememberDrawn(sent, numbers, listed, locale, solid, view, light, wanted.beside) { alive ->" in screen)
+        assertTrue("and so is the still of the video", "rememberDrawn(sent, numbers, filmed.tags, locale, solid, view, light, wanted.moving, wanted.beside) { alive ->" in screen)
+        assertTrue("and the picture says that the ends are hidden", "rememberSheet(seen, numbers, TripWanted(kind, choice, video.moving, view, toShare.beside), hidden = meters > 0)" in screen)
         val page = source("ui/TripSharePage.kt") + source("ui/TripShareOut.kt")
         assertTrue("it is said each time what the path may give away, cut or not", "val warning = cut?.let { (shown, whole) -> stringResource(R.string.trip_hide_goes, shown, whole) } ?: stringResource(R.string.trip_share_warning)\n" in page && "Text(warning, Modifier.testTag(\"trip_share_warning\")" in page)
         assertTrue("with no picture there is nothing to send", "TripFile.PICTURE -> picture != null\n        TripFile.VIDEO -> file != null\n        TripFile.GPX -> true\n" in page)
@@ -348,7 +348,7 @@ class TripsScreenIsWiredTest {
         assertTrue("by a message that outlives the page, for the copy of them all", "onLeft = { sayAfterLeaving(context, R.string.trips_copy_left) },\n" in source("ui/TripsCopying.kt"))
         // Android 10 to 12: the application's context keeps the phone's language, the screen's has the rider's.
         assertTrue("in the language chosen in REau", "Toast.makeText(context.applicationContext, context.getString(words), " in source("ui/AfterLeaving.kt"))
-        assertTrue("its words are those of the screen", "TripFilm(context, TripFilmStory(sent, shape, filmed, numbers, locale))" in source("ui/TripShareScreen.kt"))
+        assertTrue("its words are those of the screen", "val story = TripFilmStory(sent, shape, filmed, numbers, locale, wanted.beside)" in source("ui/TripShareScreen.kt"))
     }
 
     @Test
