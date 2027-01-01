@@ -171,12 +171,24 @@ internal fun TripStore.unmark(atMs: Long, status: TripStatus, nowMs: Long): Bool
  * ([TripWriter.resume]). Where the bike was left stays: the rider did not ask for an erasing. True when it was erased.
  */
 internal fun TripStore.eraseLeftover(id: Long, nowMs: Long): Boolean {
-    if (origins.isReceived(id) || partials.of(id) != null || !marks.readsWhole()) return false
-    val entry = entry(id)?.takeIf { it.readable && !isKept(id, it.totals.meters) } ?: return false
+    val entry = entry(id)?.takeIf { it.readable && it.totals.meters < TripRules.LEAST_TRIP_M } ?: return false
     if (nowMs - entry.endMs <= TripRules.PAUSE_MS + CLOCK_LEEWAY_MS) return false
+    // Received, a part of a ride or made of others: none of these is what the recorder left behind.
+    if (origins.isReceived(id) || partials.of(id) != null || seams.fileOf(id).exists()) return false
+    if (!marks.readsWhole() || isKept(id, entry.totals.meters)) return false
     val whole = read(id, keepPoints = false)?.takeIf { !it.damaged && it.sum.totals.meters < TripRules.LEAST_TRIP_M }
     return whole != null && erase(entry.id)
 }
+
+/**
+ * [eraseLeftover] for each one that may be one, before a new recording: a short one whose mark was taken back while REau might still go on with it. By the size of its file first: a larger one is not opened.
+ */
+internal fun TripStore.eraseLeftovers(nowMs: Long) {
+    for (id in ownIds().filter { fileOf(it).length() <= MOST_LEFTOVER_BYTES }) synchronized(this) { eraseLeftover(id, nowMs) }
+}
+
+/** Over three thousand points, the better part of an hour of movement: far more than a trip of less than [TripRules.LEAST_TRIP_M] has. */
+private const val MOST_LEFTOVER_BYTES = 64 * 1024L
 
 /** What the time of day may be set by between the end of a trip and now. */
 private const val CLOCK_LEEWAY_MS = 60_000L

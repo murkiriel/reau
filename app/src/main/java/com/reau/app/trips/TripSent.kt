@@ -49,7 +49,7 @@ internal class TripSent private constructor(
 
         /**
          * What [hiding] leaves to be seen of [trip], whose file said [reading]; null when that is nothing. Of the [marked] places only those go that are in no hidden area and fall, by their time, within a part that
-         * is seen; and of the [pinned] waypoints, which have no part of the way, those that are in no hidden area, without their time when it is in no part that is seen.
+         * is seen; and of the [pinned] waypoints, which have no part of the way, those that are in no hidden area, without their time when something of the way is hidden and it is in no part that is seen.
          */
         fun of(
             trip: TripEntry, reading: TripReading, hiding: TripHiding, marked: List<TripPlaceMark> = emptyList(), pinned: List<TripPin> = emptyList(),
@@ -66,8 +66,10 @@ internal class TripSent private constructor(
             val spans = spansOf(reading, seen)
             val sees = { point: TripPoint -> !hiding.hides(point) && spans.any { point.tMs in it } }
             val places = if (trip.untimed) emptyList() else marked.filter { mark -> !hiding.hides(mark.point()) && spans.any { mark.atMs - trip.id in it } }
-            // An untimed trip takes no time out with it, not even one that a waypoint of its file had; nor does a waypoint take one of a moment that is not seen.
-            fun isSeen(atMs: Long) = !trip.untimed && spans.any { atMs - trip.id in it }
+            // With nothing of the way hidden, a waypoint's time says nothing that the way does not, and stays as its file had it.
+            val hidden = seen.parts.sumOf { it.size } < reading.points.count(TripSum()::add)
+            // An untimed trip takes no time out with it, not even one that a waypoint of its file had.
+            fun isSeen(atMs: Long) = !trip.untimed && (!hidden || spans.any { atMs - trip.id in it })
             val pins = pinned.filterNot { hiding.hides(it.point()) }.map { pin -> if (pin.atMs?.let(::isSeen) == false) pin.copy(atMs = null) else pin }
             return TripSent(trip.id, trip.note.name, seen, clocks, trip.untimed, TripSentBeside(places, pins, sees))
         }

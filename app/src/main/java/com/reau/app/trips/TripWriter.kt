@@ -79,6 +79,8 @@ internal class TripWriter(private val store: TripStore, private val clock: TripC
             }
         }
         earlier = kept
+        // And the short ones that stayed for a mark that is gone.
+        store.eraseLeftovers(clock.wallMs())
     }
 
     override fun begin(atMs: Long) {

@@ -338,6 +338,32 @@ class TripEditorTest {
     }
 
     @Test
+    fun `of three, the one whose separation would leave two short ones together is not offered`() {
+        val first = keep(1_000_000, way(4))
+        val second = keep(3_000_000, way(4, north = 60))
+        val long = keep(6_000_000, way(30, north = 120))
+        assertTrue(join(second, long))
+        assertTrue(join(first, second))
+        val parts = TripEditor(store, null).pieces(first)
+        assertEquals(3, parts.size)
+        assertFalse(store.splitMakesTrip(first, parts, fromStart = false))
+        assertTrue(store.splitMakesTrip(first, parts, fromStart = true))
+        assertFalse(separate(first, fromStart = false))
+        assertTrue(separate(first, fromStart = true))
+    }
+
+    @Test
+    fun `of three, two short ones that make a trip together stay so`() {
+        val first = keep(1_000_000, way(6))
+        val second = keep(3_000_000, way(6, north = 90))
+        val long = keep(6_000_000, way(30, north = 180))
+        assertTrue(join(second, long))
+        assertTrue(join(first, second))
+        assertTrue(store.splitMakesTrip(first, TripEditor(store, null).pieces(first), fromStart = false))
+        assertTrue(separate(first, fromStart = false))
+    }
+
+    @Test
     fun `two short ones that make a trip together are offered`() {
         val first = keep(1_000_000, way(6))
         val second = keep(3_000_000, way(6, north = 90))

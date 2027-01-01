@@ -215,11 +215,14 @@ class TripPinsTest {
     }
 
     @Test
-    fun `a waypoint of a moment that is not seen goes with no time`() {
-        val id = taken(gpx(wpt(10.001, name = "in", time = "2026-12-01T12:00:10Z") + wpt(10.2, name = "out", time = "2026-12-01T15:00:00Z") + track()))
-        val one = ByteArrayOutputStream().also { TripExport(store, 0).write(store.entry(id)!!, it) }.toString()
-        assertTrue(one, "<time>2026-12-01T12:00:10Z</time><name>in</name>" in one)
-        assertTrue(one, " <wpt lat=\"10.2000000\" lon=\"20.0000000\"><name>out</name></wpt>\n" in one)
+    fun `a waypoint of a moment that is not seen goes with no time only when something of the way is hidden`() {
+        val id = taken(gpx(wpt(10.004, name = "in", time = "2026-12-01T12:00:30Z") + wpt(10.2, name = "out", time = "2026-12-01T15:00:00Z") + track()))
+        fun sent(meters: Int) = ByteArrayOutputStream().also { TripExport(store, meters).write(store.entry(id)!!, it) }.toString()
+        val all = sent(0)
+        assertTrue("nothing hidden: as the file had it", "<time>2026-12-01T15:00:00Z</time><name>out</name>" in all)
+        val hidden = sent(100)
+        assertTrue(hidden, "<time>2026-12-01T12:00:30Z</time><name>in</name>" in hidden)
+        assertTrue(hidden, " <wpt lat=\"10.2000000\" lon=\"20.0000000\"><name>out</name></wpt>\n" in hidden)
     }
 
     @Test

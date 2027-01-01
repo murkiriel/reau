@@ -25444,7 +25444,7 @@ MUTATIONS += [
     ("Lugares: a pagina do trajeto nao tem as bandeiras dos waypoints", MAIN + "ui/TripPage.kt",
      "spots + ui.pins", "spots", ["TripsScreenIsWiredTest"]),
     ("Lugares: a pagina nao le os waypoints", MAIN + "ui/TripScreen.kt",
-     "pinsRead.of(trip.id).orEmpty()),", "emptyList()),", ["TripsScreenIsWiredTest"]),
+     "pinsRead.of(trip.id).orEmpty(), splitsRead", "emptyList(), splitsRead", ["TripsScreenIsWiredTest"]),
     ("Lugares: a previa nao desenha os waypoints", MAIN + "ui/TripOpenOne.kt",
      "TripBeside(places = near)", "TripBeside()", ["TripsScreenIsWiredTest"]),
     ("Lugares: a previa nao diz quantos waypoints", MAIN + "ui/TripOpenOne.kt",
@@ -25518,7 +25518,13 @@ MUTATIONS += [
     ("Lugares: os GPX da copia saem sem os waypoints", MAIN + "trips/TripCopy.kt",
      "TripHiding(emptyList(), 0), pinned = store.pins.of(trip.id))", "TripHiding(emptyList(), 0))", ["TripPinsTest"]),
     ("Lugares: waypoint de um momento nao visto sai com a hora", MAIN + "trips/TripSent.kt",
-     "!trip.untimed && spans.any { atMs - trip.id in it }", "!trip.untimed", ["TripPinsTest"]),
+     "(!hidden || spans.any { atMs - trip.id in it })", "true", ["TripPinsTest"]),
+    ("Lugares: sem nada escondido o waypoint perde a hora do arquivo", MAIN + "trips/TripSent.kt",
+     "(!hidden || spans.any", "(spans.any", ["TripPinsTest"]),
+    ("Lugares: o Ligar nao apaga o curto que sobrou da marca desfeita", MAIN + "trips/TripWriter.kt",
+     "        store.eraseLeftovers(clock.wallMs())\n", "", ["TripPlacesTest"]),
+    ("Lugares: separar que deixaria juntos dois curtos e oferecido", MAIN + "trips/TripEditor.kt",
+     "return pieces != null && joinedContent(rest(pieces)) != null", "return true", ["TripEditorTest"]),
 ]
 
 if __name__ == "__main__":

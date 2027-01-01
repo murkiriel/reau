@@ -301,6 +301,64 @@ class TripPlacesTest {
     }
 
     @Test
+    fun `one left by Desligar and then Desfazer goes at a Ligar after the pause, and not at one within it`() {
+        val id = short()
+        assertTrue(unmark(id, afterMs = 5_000))
+        rig.turnOn(TripRig.DASH).turnOff()
+        assertEquals("within the pause", listOf(id), store.ids())
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        rig.turnOn(TripRig.DASH)
+        assertTrue(store.ids().isEmpty())
+    }
+
+    @Test
+    fun `a Ligar erases nothing with another mark, received, a part, damaged, long, made of others or with a mark that cannot be read`() {
+        val id = short()
+        val first = store.marksOf(id).single()
+        val bytes = store.fileOf(id).readBytes()
+        assertTrue(store.marks.add(listOf(mark(first.atMs + 1))))
+        assertTrue(store.marks.remove(listOf(first.atMs)))
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        fun stays(what: String, spoil: () -> Unit, mend: () -> Unit) {
+            spoil()
+            rig.turnOn(TripRig.DASH).turnOff()
+            assertEquals(what, listOf(id), store.ids())
+            mend()
+        }
+        stays("another mark", {}, {})
+        assertTrue(store.marks.remove(listOf(first.atMs + 1)))
+        stays("received", { store.origins.mark(id, TripOrigins.RECEIVED) }, { store.origins.erase(id) })
+        stays("a part", { store.partials.mark(id, TripNote()) }, { store.partials.erase(id) })
+        stays("damaged", { store.fileOf(id).appendBytes(ByteArray(TripFormat.RECORD_BYTES) { -1 }) }, { store.fileOf(id).writeBytes(bytes) })
+        stays("made of others", { store.seams.fileOf(id).writeText("x") }, { store.seams.erase(id) })
+        stays("of a later version", { file.appendText("9 of later\n") }, { file.delete() })
+        rig.turnOn(TripRig.DASH)
+        assertTrue("with nothing in the way", store.ids().isEmpty())
+    }
+
+    @Test
+    fun `a Ligar erases neither a long one nor one joined with it, its short piece's mark gone`() {
+        val id = short()
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        val long = marked()
+        assertTrue(store.marks.remove(store.marks.all().map { it.atMs }))
+        rig.turnOn(TripRig.DASH).turnOff()
+        assertEquals("the short one alone", listOf(long), store.ids())
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        rig.turnOn(TripRig.DASH).ride(8)
+        rig.recorder.mark()
+        rig.turnOff()
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
+        assertTrue(long != id)
+        val short = store.ids().first()
+        assertTrue(TripEditor(store, null).edit(TripEdit.Join(long, short)))
+        assertTrue(store.marks.remove(store.marks.all().map { it.atMs }))
+        rig.turnOn(TripRig.DASH).turnOff()
+        assertEquals(listOf(long), store.ids())
+        assertTrue(store.seams.fileOf(long).isFile)
+    }
+
+    @Test
     fun `a copy whose places cannot be kept leaves no short trip out of sight`() {
         val id = short()
         rig.clock.pass(2 * TripRules.PAUSE_MS)

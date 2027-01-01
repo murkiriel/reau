@@ -157,5 +157,19 @@ internal fun TripStore.joinMakesTrip(first: TripEntry, second: TripEntry): Boole
     return tripContent(listOf(TripPart(a, a.points), TripPart(b, b.points, (second.id - first.id).toInt()))) != null
 }
 
+/**
+ * Whether what stays together, once the first ([fromStart]) or the last of the [parts] of the trip [id] comes out, is long enough for a trip. Only short ones alone are read, and then as the separation does.
+ */
+internal fun TripStore.splitMakesTrip(id: Long, parts: List<TripEntry>, fromStart: Boolean): Boolean {
+    fun <T> rest(of: List<T>) = if (fromStart) of.drop(1) else of.dropLast(1)
+    val stays = rest(parts)
+    if (stays.size < 2 || stays.any { it.totals.meters >= TripRules.LEAST_TRIP_M }) return true
+    val pieces = seams.read(id)?.let { seam -> runCatching { piecesOf(id, seam.pieces, fileOf(id).readBytes()) }.getOrNull() }
+    return pieces != null && joinedContent(rest(pieces)) != null
+}
+
+/** Which of the two separations of a trip made of three or more would leave a trip together. */
+internal class TripSplits(val first: Boolean = true, val last: Boolean = true)
+
 /** The trips that one can be made one with, the one right [before] it and the one right [after] it, each null when it cannot. [waits]: it could be with one more, were the recorder done with the two. */
 internal class TripsBeside(val before: TripEntry? = null, val after: TripEntry? = null, val waits: Boolean = false)

@@ -24,9 +24,11 @@ import com.reau.app.trips.TripPlaceMark
 import com.reau.app.trips.TripStatus
 import com.reau.app.trips.TripPoint
 import com.reau.app.trips.TripStore
+import com.reau.app.trips.TripSplits
 import com.reau.app.trips.TripWatch
 import com.reau.app.trips.TripsBeside
 import com.reau.app.trips.joinMakesTrip
+import com.reau.app.trips.splitMakesTrip
 import com.reau.app.trips.marksOf
 import com.reau.app.trips.nearPins
 import kotlinx.coroutines.CoroutineScope
@@ -72,6 +74,10 @@ internal fun TripScreen(
     val path = pathRead.of(trip.id)
     val log = logRead.of(trip.id)
     val parts = partsRead.of(trip.id).orEmpty()
+    val splitsRead by produceState<TripRead<TripSplits>?>(null, trip, parts) {
+        fun offered(fromStart: Boolean) = store.splitMakesTrip(trip.id, parts, fromStart)
+        value = TripRead(trip.id, withContext(Dispatchers.IO) { TripSplits(offered(true), offered(false)) })
+    }
     val scroll = rememberScrollState()
     val player = rememberSaveable(trip.id, saver = TripPlayer.Saver) { TripPlayer() }
     val snackbar = remember { SnackbarHostState() }
@@ -94,7 +100,7 @@ internal fun TripScreen(
         BackHandler(onBack = onBack)
         TripPage(
             TripUi(trip, path, today, numbers, current, log, held, beside, parts, logShown && !trip.received,
-                placesRead.of(trip.id).orEmpty(), pinsRead.of(trip.id).orEmpty()),
+                placesRead.of(trip.id).orEmpty(), pinsRead.of(trip.id).orEmpty(), splitsRead.of(trip.id) ?: TripSplits(first = false, last = false)),
             TripActions(
                 onBack, onErase, onOpenLog = { part = it }, onNote = { note -> changer.change(unnamed) { it.notes.write(trip.id, note) } },
                 onShare = { sharing = true }, onEdit = edit,
