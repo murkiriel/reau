@@ -30,9 +30,13 @@ class FriendCardTest {
         val out = File(context.filesDir, "friend").apply { mkdirs() }
         for (pod in listOf(false, true)) for (tag in listOf("en", "pt", "es", "hi", "it", "th", "de", "fr", "id", "ko")) {
             val there = speaking(tag)
-            val phrase = FriendCard.phrase(there, FriendPaper.DARK, pod)
+            val phrase = FriendCard.phrase(there, pod)
             assertTrue("$tag: ${phrase.lineCount} lines", phrase.lineCount <= FriendCard.PHRASE_LINES)
             assertTrue("$tag: ${phrase.height} px high", phrase.height <= FriendCard.PHRASE_ROOM)
+            val lines = (0 until phrase.lineCount).map { phrase.text.substring(phrase.getLineStart(it), phrase.getLineEnd(it)).replace('\u00A0', ' ') }
+            for (name in listOf("Android Auto", if (pod) "Tripper Pod" else "Tripper Dash")) assertTrue("$tag: $name in one line of $lines", lines.any { name in it })
+            val starts = (1 until phrase.lineCount).map { phrase.text[phrase.getLineStart(it) - 1] }
+            if (tag == "ko") assertTrue("$tag: a word broken in $lines", starts.all { it.isWhitespace() })
             for (paper in FriendPaper.entries) {
                 val picture = FriendCard.picture(there, paper, pod)
                 assertEquals(FriendCard.WIDE, picture.width)

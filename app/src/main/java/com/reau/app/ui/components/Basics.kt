@@ -97,8 +97,8 @@ fun hairline(darkAlpha: Float, lightAlpha: Float = 1f): Color =
 fun accentTint(): Color = if (LocalREauDark.current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
 
 /**
- * The brand mark's gold on a surface (the "au" and the crown): the Ouro of the main button, in both themes (1.7:1 on
- * Marfim, by design).
+ * The brand mark's gold (the "au" and the crown): the Ouro of the main button, in both themes. It goes only on a dark ground, which
+ * the light theme has in its chrome: on Marfim it is 1.7:1.
  */
 @Composable
 fun brandGold(): Color = MaterialTheme.colorScheme.primary

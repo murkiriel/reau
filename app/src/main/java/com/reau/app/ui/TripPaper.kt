@@ -1,10 +1,10 @@
 package com.reau.app.ui
 
-/** The ground of the whole, the one of the drawing and of a number's tile, and their edge (0: none). */
-internal class TripGrounds(val ground: Int, val panel: Int, val edge: Int)
+/** The ground of the whole, the one of the drawing and of a number's tile, their edge (0: none), and the band behind REau's name (0: none, the whole is dark already). */
+internal class TripGrounds(val ground: Int, val panel: Int, val edge: Int, val foot: Int)
 
-/** The large letters, the day, the small letters and the second half of REau's name. */
-internal class TripLetters(val ink: Int, val day: Int, val soft: Int, val accent: Int)
+/** The large letters, the day and the small letters. */
+internal class TripLetters(val ink: Int, val day: Int, val soft: Int)
 
 /** The way: around its gold, which a light ground would swallow (0: none), the way not seen, its shadow in three dimensions and the curtain under it. */
 internal class TripWay(val casing: Int, val gap: Int, val shade: Int, val curtain: Int)
@@ -18,14 +18,14 @@ internal class TripAhead(val casing: Int, val way: Int, val gap: Int, val curtai
  */
 internal enum class TripPaper(val grounds: TripGrounds, val letters: TripLetters, val way: TripWay, val ahead: TripAhead) {
     DARK(
-        TripGrounds(ground = 0xFF121212.toInt(), panel = 0xFF211D16.toInt(), edge = 0),
-        TripLetters(ink = 0xFFECE7DD.toInt(), day = 0xFFC5A059.toInt(), soft = 0xFFB9B2A3.toInt(), accent = 0xFFE1AD01.toInt()),
+        TripGrounds(ground = 0xFF121212.toInt(), panel = 0xFF211D16.toInt(), edge = 0, foot = 0),
+        TripLetters(ink = 0xFFECE7DD.toInt(), day = 0xFFC5A059.toInt(), soft = 0xFFB9B2A3.toInt()),
         TripWay(casing = 0, gap = 0xFFB9B2A3.toInt(), shade = 0xFF464139.toInt(), curtain = 0x52E1AD01),
         TripAhead(casing = 0, way = 0xFF5B4810.toInt(), gap = 0xFF4F4A40.toInt(), curtain = 0x1FE1AD01),
     ),
     LIGHT(
-        TripGrounds(ground = 0xFFECE7DD.toInt(), panel = 0xFFF7F3EA.toInt(), edge = 0xFFC5A059.toInt()),
-        TripLetters(ink = 0xFF121212.toInt(), day = 0xFF6E5512.toInt(), soft = 0xFF55524A.toInt(), accent = 0xFF735700.toInt()),
+        TripGrounds(ground = 0xFFECE7DD.toInt(), panel = 0xFFF7F3EA.toInt(), edge = 0xFFC5A059.toInt(), foot = 0xFF121212.toInt()),
+        TripLetters(ink = 0xFF121212.toInt(), day = 0xFF55524A.toInt(), soft = 0xFF55524A.toInt()),
         TripWay(casing = 0xFF211D16.toInt(), gap = 0xFF6B675F.toInt(), shade = 0xFFD8D1C0.toInt(), curtain = 0x66E1AD01),
         TripAhead(casing = 0, way = 0xFFA89F86.toInt(), gap = 0xFF9C978C.toInt(), curtain = 0x24E1AD01),
     ),
@@ -36,7 +36,9 @@ internal enum class TripPaper(val grounds: TripGrounds, val letters: TripLetters
         TripRole.INK -> letters.ink
         TripRole.DAY -> letters.day
         TripRole.SOFT -> letters.soft
-        TripRole.ACCENT -> letters.accent
+        TripRole.BRAND -> BRAND
+        TripRole.ACCENT -> GOLD
+        TripRole.NOTE -> NOTE
         TripRole.ON_GOLD -> ON_GOLD
     }
 
@@ -46,9 +48,13 @@ internal enum class TripPaper(val grounds: TripGrounds, val letters: TripLetters
         const val ON_GOLD = 0xFF121212.toInt()
         const val GOLD_SHADE = 0xFFC69902.toInt()
 
+        /** At the foot, which is dark in both: the first half of REau's name (the second is [GOLD]) and what is said beside it. */
+        const val BRAND = 0xFFECE7DD.toInt()
+        const val NOTE = 0xFFB9B2A3.toInt()
+
         fun of(light: Boolean): TripPaper = if (light) LIGHT else DARK
     }
 }
 
 /** What some letters on what is shared are, whatever the colours. */
-internal enum class TripRole { INK, DAY, SOFT, ACCENT, ON_GOLD }
+internal enum class TripRole { INK, DAY, SOFT, BRAND, ACCENT, NOTE, ON_GOLD }

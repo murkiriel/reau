@@ -35,6 +35,7 @@ internal class TripPainter private constructor(private val context: Context, var
             TripStroke.CLOTH -> pen(TripPaper.GOLD, SCALE, Paint.Cap.ROUND).apply { style = Paint.Style.FILL_AND_STROKE }
             TripStroke.SIGN -> pen(paper.letters.ink, SCALE, Paint.Cap.ROUND).apply { style = Paint.Style.FILL_AND_STROKE }
             TripStroke.SIGN_EDGE -> pen(paper.grounds.panel, PATH + CASING, Paint.Cap.ROUND)
+            TripStroke.FOOT -> paint(paper.grounds.foot)
             TripStroke.AHEAD -> pen(paper.ahead.way, PATH, Paint.Cap.ROUND)
             TripStroke.GAP_AHEAD -> pen(paper.ahead.gap, GAP, Paint.Cap.BUTT).apply { pathEffect = DashPathEffect(floatArrayOf(DASH, DASH), 0f) }
             TripStroke.SHADOW -> pen(paper.way.shade, PATH, Paint.Cap.ROUND)
@@ -89,6 +90,7 @@ internal class TripPainter private constructor(private val context: Context, var
     /** The colours that have no outline say so with none for it ([TripWay.casing]). */
     override val outlined = paper.way.casing != 0
     override val outlinedAhead = paper.ahead.casing != 0
+    override val footed = paper.grounds.foot != 0
 
     override fun line(through: List<TripSpot>, stroke: TripStroke) {
         // Ahead may have no outline where the way behind has: nothing is painted with no colour.
@@ -163,7 +165,7 @@ private fun fontOf(type: TripType): Int = when (type) {
     TripType.NAME, TripType.BRAND, TripType.BRAND_END, TripType.NUMBER, TripType.NUMBER_ON -> R.font.fraunces_600
     TripType.UNIT, TripType.UNIT_ON -> R.font.hanken_grotesk_600
     TripType.DAY -> R.font.hanken_grotesk_500
-    TripType.LABEL, TripType.TILE, TripType.TILE_ON -> R.font.hanken_grotesk_400
+    TripType.LABEL, TripType.NOTE, TripType.TILE, TripType.TILE_ON -> R.font.hanken_grotesk_400
 }
 
 private fun Canvas.card(from: TripSpot, to: TripSpot, corner: Float, fill: Paint, edge: Paint?) {

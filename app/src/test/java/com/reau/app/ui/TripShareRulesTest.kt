@@ -204,10 +204,13 @@ class TripShareRulesTest {
         for (paper in TripPaper.entries) for (type in TripType.entries) {
             val grounds = when (type.role) {
                 TripRole.ON_GOLD -> listOf(TripPaper.GOLD)
+                TripRole.BRAND, TripRole.ACCENT, TripRole.NOTE -> listOf(paper.grounds.foot.takeIf { it != 0 } ?: paper.grounds.ground)
                 else -> listOf(paper.grounds.ground, paper.grounds.panel)
             }
             for (ground in grounds) assertTrue("$paper $type: ${contrast(paper.colorOf(type), ground)}", contrast(paper.colorOf(type), ground) >= 4.5)
         }
+        assertEquals("the same name in both", 1, TripPaper.entries.map { it.colorOf(TripType.BRAND) to it.colorOf(TripType.BRAND_END) }.toSet().size)
+        assertEquals("the day is written in the small letters' grey, no dark mustard", TripPaper.LIGHT.letters.soft, TripPaper.LIGHT.letters.day)
         assertTrue("the icon on its square", contrast(TripPaper.ON_GOLD, TripPaper.GOLD) >= 4.5 && contrast(TripPaper.ON_GOLD, TripPaper.GOLD_SHADE) >= 4.5)
     }
 

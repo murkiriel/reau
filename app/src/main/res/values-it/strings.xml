@@ -1774,9 +1774,9 @@
     <string name="donate_share">Dillo a un amico</string>
     <string name="donate_share_sub">Aiuta anche questo, e non costa nulla</string>
     <string name="donate_share_message">Viaggio con REau: Android Auto sul Tripper Dash della Royal Enfield, gratis e senza pubblicità. Vale la pena provarlo.\n\nScarica: %1$s\nInstagram: %2$s</string>
-    <string name="donate_share_picture">Viaggio con Android Auto sul cruscotto</string>
+    <string name="donate_share_picture">Viaggio con Android Auto sul Tripper Dash</string>
     <string name="donate_share_message_pod">Viaggio con REau: le frecce di Android Auto sul Tripper Pod della Royal Enfield, gratis e senza pubblicità. Vale la pena provarlo.\n\nScarica: %1$s\nInstagram: %2$s</string>
-    <string name="donate_share_picture_pod">Viaggio con le frecce di Android Auto sul Pod</string>
+    <string name="donate_share_picture_pod">Viaggio con Android Auto sul Tripper Pod</string>
     <string name="brand_instagram">Instagram di REau (@reau.app)</string>
     <string name="brand_instagram_none">Nessuna app trovata per aprire Instagram.</string>
     <string name="trial_aa_high_res_title">Android Auto in alta risoluzione (sperimentale)</string>

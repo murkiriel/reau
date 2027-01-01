@@ -465,7 +465,7 @@ class TripFilmTest {
                 val painted = paint(frames, frame)
                 assertTrue(painted.marks.isEmpty())
                 assertFalse(painted.said(TripType.LABEL).any { it == "Start" || it == "End" })
-                assertTrue("Hidden" in painted.said(TripType.LABEL))
+                assertTrue("Hidden" in painted.said(TripType.NOTE))
                 if (solid) assertNothingOnHidden(frames, painted, sent, 1_000) else assertNothingNear(painted, sent, 1_000)
             }
         }

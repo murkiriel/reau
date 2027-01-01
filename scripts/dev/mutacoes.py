@@ -23708,7 +23708,7 @@ _TRP = ["TripPostTest"]
 MUTATIONS += [
     ("trajetos imagem: as pontas escondidas ganham marca", _TRI + "TripCard.kt", "        if (words.hidden == null) {\n            brush.marks(", "        if (words.name.isNotEmpty()) {\n            brush.marks(", _TRK),
     ("trajetos imagem: a legenda fala de um início que não aparece", _TRI + "TripCard.kt", ".takeIf { words.hidden == null }.orEmpty()", "", _TRK),
-    ('trajetos imagem: não diz que as pontas estão escondidas', MAIN + 'ui/TripCard.kt', 'words.hidden?.let { text.lines(brush, it, TripType.LABEL, room) }.orEmpty()', 'words.hidden?.let { text.lines(brush, it, TripType.LABEL, room).drop(2) }.orEmpty()', ['TripCardTest']),
+    ('trajetos imagem: não diz que as pontas estão escondidas', MAIN + 'ui/TripCard.kt', 'words.hidden?.let { text.lines(brush, it, TripType.NOTE, room) }.orEmpty()', 'words.hidden?.let { text.lines(brush, it, TripType.NOTE, room).drop(2) }.orEmpty()', ['TripCardTest']),
     ('trajetos imagem: o nome comprido passa da borda', MAIN + 'ui/TripBreaks.kt', '        if (brush.width(rest, type) > wide) {\n', '        if (brush.width(rest, type) > wide * 3) {\n', ['TripCardTest']),
     ('trajetos imagem: o que não coube some sem aviso', MAIN + 'ui/TripBreaks.kt', 'rest = "${rest.take(at).trimEnd()}…"', 'rest = rest.take(at).trimEnd()', ['TripCardTest']),
     ('trajetos imagem: um emoji é cortado ao meio', MAIN + 'ui/TripBreaks.kt', 'BreakIterator.getCharacterInstance(locale)) { brush.width("${it.trimEnd()}…", type) <= wide } ?: 0', 'BreakIterator.getCharacterInstance(locale)) { brush.width("${it.trimEnd()}…", type) <= wide }?.minus(1) ?: 0', ['TripCardTest']),
@@ -24197,7 +24197,7 @@ MUTATIONS += [
     ('trajetos cores: o trecho à frente some no claro', MAIN + 'ui/TripPaper.kt', 'way = 0xFFA89F86.toInt()', 'way = 0xFFEFDA98.toInt()', ['TripShareRulesTest']),
     ('trajetos cores: em 3D monta o contorno à frente que não é pintado', MAIN + "ui/TripFilmSolid.kt", 'if (brush.outlinedAhead) for', 'for', ["TripFilmTest"]),
     ('trajetos cores: claro sai escuro', MAIN + "ui/TripPaper.kt", 'if (light) LIGHT else DARK', 'DARK', ["TripShareRulesTest"]),
-    ('trajetos cores: o dia some no claro', MAIN + "ui/TripPaper.kt", 'day = 0xFF6E5512.toInt()', 'day = 0xFFC5A059.toInt()', ["TripShareRulesTest"]),
+    ('trajetos cores: o dia some no claro', MAIN + "ui/TripPaper.kt", 'day = 0xFF55524A.toInt()', 'day = 0xFFC5A059.toInt()', ["TripShareRulesTest"]),
     ('trajetos cores: o caminho claro sem contorno', MAIN + 'ui/TripPaper.kt', 'TripWay(casing = 0xFF211D16.toInt()', 'TripWay(casing = 0', ['TripShareRulesTest']),
     ('trajetos cores: o trecho à frente fica transparente', MAIN + 'ui/TripPaper.kt', 'way = 0xFFA89F86.toInt()', 'way = 0x55E1AD01', ['TripShareRulesTest']),
     ('trajetos cores: o vídeo ignora a escolha', MAIN + "ui/TripFilm.kt", 'val paper = TripPaper.of(wish.light)\n        var painter', 'val paper = TripPaper.DARK\n        var painter', ["TripShareRulesTest"]),
@@ -25227,23 +25227,37 @@ MUTATIONS += [
     ("amigo figura: a frase encosta no sol", _FC, "const val PHRASE_ROOM = 312", "const val PHRASE_ROOM = 420", _FT),
     ("amigo figura: a frase passa de três linhas", _FC, "it.lineCount <= PHRASE_LINES && ", "", _FT),
     ("amigo figura: a frase encolhe sempre", _FC, ".firstOrNull(fits) ?: PHRASE_SMALLEST", ".lastOrNull(fits) ?: PHRASE_SMALLEST", _FT),
-    ("amigo figura: au sem o dourado", _FC, "        name.color = paper.au.toInt()\n", "", _FT),
-    ("amigo figura: a frase em português com outra palavra", "app/src/main/res/values-pt/strings.xml", "Rodo com o Android Auto no painel<", "Ando com o Android Auto no painel<", _FT),
-    ("amigo figura: a coroa com o selo DEV no REau Dev", _FC, "crown = R.drawable.ic_friend_crown,", "crown = R.drawable.ic_launcher_foreground,", _FT),
+    ("amigo figura: a palavra coreana pode partir ao meio", _FC, '.replace(HANGUL, "\\u2060")', "", _FT),
+    ("amigo figura: a frase em português com outra palavra", "app/src/main/res/values-pt/strings.xml", "Rodo com o Android Auto no Tripper Dash<", "Ando com o Android Auto no Tripper Dash<", _FT),
+    ("amigo figura: a coroa com o selo DEV no REau Dev", _FC, "R.drawable.ic_friend_crown)", "R.drawable.ic_launcher_foreground)", _FT),
     ("amigo figura: a coroa deixa de ser a do ícone", "app/src/main/res/drawable/ic_friend_crown.xml", "L54,25.5", "L54,27.5", _FT),
     ("amigo figura: o tema claro sai com a figura escura", _FC, "if (dark) DARK else LIGHT", "DARK", _FT),
     ("amigo figura: os temas trocados", _FC, "if (dark) DARK else LIGHT", "if (dark) LIGHT else DARK", _FT),
     ("amigo figura: a folha não passa o tema do app", _FT_TAP, "val dark = LocalREauDark.current\n", "val dark = true\n", _FT),
     ("amigo figura: o tema não chega ao desenho", _FS, "FriendPaper.of(dark)", "FriendPaper.DARK", _FT),
     ("amigo Pod: a mensagem fala do Dash", _FS, "message(context, pod)", "message(context)", _FT),
-    ("amigo Pod: a figura fala do painel", _FC, "val phrase = phrase(context, paper, pod)", "val phrase = phrase(context, paper)", _FT),
+    ("amigo Pod: a figura fala do painel", _FC, "val phrase = phrase(context, pod)", "val phrase = phrase(context)", _FT),
     ("amigo Pod: a figura escreve por cima da do Dash", _FS, 'if (pod) "pod-" else ""', '""', _FT),
     ("amigo Pod: a folha não sabe do Pod", MAIN + "ui/DonateSheet.kt", "if (pod) Donation::sharePod else Donation::share", "Donation::share", _FT),
-    ("amigo figura: o céu do dia muda", _FC, "0xFF8FC1DD", "0xFF0D0B08", _FT),
-    ("amigo figura: au do dia sem contraste", _FC, "au = 0xFF7A5C00", "au = 0xFFE1AD01", _FT),
-    ("amigo figura: a frase com a cor de sempre", _FC, "color = paper.ink.toInt()\n", "color = Marfim.toArgb()\n", _FT),
-    ("amigo figura: a seta clara no céu do dia", "app/src/main/res/drawable/ic_friend_crown_day.xml", "#FF211D16", "#FFECE7DD", _FT),
+    ("amigo figura: o céu do dia muda", _FC, "0xFF12304A", "0xFF0D0B08", _FT),
+    ("amigo figura: o céu do dia clareia atrás da frase", _FC, "listOf(0f, 0.48f, 0.6f)", "listOf(0f, 0.34f, 0.6f)", _FT),
+    ("amigo figura: a frase volta a ser escura", _FC, "            color = Marfim.toArgb()\n", "            color = Grafite.toArgb()\n", _FT),
+    ("amigo figura: o nome do Pod pode partir ao meio", _FC, '"Tripper Dash", "Tripper Pod")', '"Tripper Dash")', _FT),
+    ("amigo figura: o au volta ao mostarda escuro", _FC, "name.color = Ouro.toArgb()", "name.color = 0xFF7A5C00.toInt()", _FT),
     ("amigo figura: a mensagem em português sem o endereço", "app/src/main/res/values-pt/strings.xml", "Android Auto no Tripper Dash da Royal Enfield, grátis e sem anúncios. Vale a pena testar.\\n\\nBaixe: %1$s", "Android Auto no Tripper Dash da Royal Enfield, grátis e sem anúncios. Vale a pena testar.\\n\\nBaixe.", _FT),
+]
+
+# 01/01/2027: o nome REau no tema claro, sempre em fundo escuro.
+_NR = ["TripCardTest", "TripShareRulesTest"]
+MUTATIONS += [
+    ("nome REau: o trajeto claro sem a faixa", MAIN + "ui/TripPaper.kt", "foot = 0xFF121212.toInt()", "foot = 0", _NR),
+    ("nome REau: o pincel não diz que há faixa", MAIN + "ui/TripPainter.kt", "paper.grounds.foot != 0", "false", _NR),
+    ("nome REau: a faixa não é pintada", MAIN + "ui/TripCard.kt", "if (brush.footed) brush.line(", "if (false) brush.line(", _NR),
+    ("nome REau: as letras ficam no alto da faixa", MAIN + "ui/TripCard.kt", "if (brush.footed) BAND_DROP else 0f", "0f", _NR),
+    ("nome REau: o aviso das pontas some na faixa", MAIN + "ui/TripPaper.kt", "const val NOTE = 0xFFB9B2A3.toInt()", "const val NOTE = 0xFF55524A.toInt()", _NR),
+    ("nome REau: os Créditos claros sem o fundo escuro", MAIN + "ui/CreditsScreen.kt", "else Modifier.background(status.chrome)", "else Modifier", ["BrandContrastTest"]),
+    ("nome REau: o fundo escuro dos Créditos para antes da barra do Android deitada", MAIN + "ui/CreditsScreen.kt", ".then(ground).then(besideTheBar())", ".then(besideTheBar()).then(ground)", ["BrandContrastTest"]),
+    ("nome REau: o RE dos Créditos some no escuro", MAIN + "ui/CreditsScreen.kt", "onSurface else status.onChrome", "onSurface else MaterialTheme.colorScheme.onSurface", ["BrandContrastTest"]),
 ]
 
 # 31/12/2026: os consertos da revisão do cartão menor.

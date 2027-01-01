@@ -23,7 +23,7 @@ class TripCardTest {
     }
 
     /** What the card asked for, in its order. */
-    private class Paper(private val letter: Float = 0.52f) : TripBrush {
+    private class Paper(private val letter: Float = 0.52f, override val footed: Boolean = false) : TripBrush {
         // The dark colours, with nothing around the way; the outline has its own test (TripFilmTest).
         override val outlined = false
 
@@ -67,8 +67,14 @@ class TripCardTest {
 
         fun names() = inOrder().map { tile -> texts.filter { tileOf(it) === tile && it.type in NAMES }.joinToString(" ") { it.text } }
 
+        /** The band behind REau's name. */
+        var foot: List<TripSpot>? = null
+
         override fun line(through: List<TripSpot>, stroke: TripStroke) {
-            lines += stroke to through
+            if (stroke == TripStroke.FOOT) {
+                assertTrue("one, and under what is written on it", foot == null && texts.none { it.type == TripType.BRAND })
+                foot = through
+            } else lines += stroke to through
         }
 
         override fun bothMark(at: TripSpot) = Unit
@@ -238,9 +244,33 @@ class TripCardTest {
         assertEquals("and one of each in the legend", listOf(true, false), whole.marks.drop(2).map { it.second })
         val cut = paint(shape, hidden = "O início e o fim estão escondidos")
         assertEquals(emptyList<Any>(), cut.marks)
-        assertTrue(cut.said(TripType.LABEL).containsAll(listOf("O início e o fim estão escondidos", "↑ Norte")))
+        assertTrue("↑ Norte" in cut.said(TripType.LABEL) && cut.said(TripType.NOTE) == listOf("O início e o fim estão escondidos"))
         assertFalse("Início" in cut.said(TripType.LABEL) || "Fim" in cut.said(TripType.LABEL))
         assertEquals("the path is the same", whole.lines.first().second.size, cut.lines.first().second.size)
+    }
+
+    @Test
+    fun `in the light colours REau's name and what is beside it are on a dark band at the foot, and the rest stays where it was`() {
+        for (hidden in listOf(null, "O início e o fim estão escondidos", "Os primeiros e os últimos quinhentos metros deste trajeto estão escondidos de quem vê")) {
+            val words = TripCardWords("Serra", "hoje", figures, marks, hidden, tags)
+            val (plain, light) = listOf(false, true).map { footed ->
+                Paper(footed = footed).also { TripCard(shapes.getValue("a square"), words, TripNumbers(false, brazil), brazil).paint(it) }
+            }
+            assertEquals("the dark colours have none", null, plain.foot)
+            val band = light.foot!!
+            assertEquals("from side to side and down to the edge", listOf(0f, TripCard.WIDE, TripCard.WIDE, 0f), band.map { it.x })
+            assertEquals(listOf(TripCard.HIGH, TripCard.HIGH), band.drop(2).map { it.y })
+            val top = band[0].y
+            val (on, above) = light.texts.partition { it.type in setOf(TripType.BRAND, TripType.BRAND_END, TripType.NOTE) }
+            assertTrue("$hidden", on.all { it.top >= top + 10 && it.bottom <= TripCard.HIGH - 10 } && above.all { it.bottom < top })
+            val air = on.minOf { it.top } - top to TripCard.HIGH - on.maxOf { it.y }
+            assertTrue("$hidden: in its middle, $air", kotlin.math.abs(air.first - air.second) <= 16)
+            assertTrue("clear of the numbers", light.tiles.maxOf { it.to.y } <= top - 20)
+            assertEquals(plain.panels, light.panels)
+            assertEquals(plain.tiles.map { it.from to it.to }, light.tiles.map { it.from to it.to })
+        }
+        val painter = File("src/main/java/com/reau/app/ui/TripPainter.kt").readText()
+        assertTrue("override val footed = paper.grounds.foot != 0" in painter && "TripStroke.FOOT -> paint(paper.grounds.foot)" in painter)
     }
 
     @Test

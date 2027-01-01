@@ -27,18 +27,18 @@ import kotlin.math.roundToInt
 
 /**
  * What changes in the picture with the app's theme: the night ([DARK]) and the day ([LIGHT]). The sky's colours from the top down, each at its place of [skyAt]
- * (0 to 1), the land, the letters ([ink]; [au] is the second half of the name) and the crown, whose arrow is light or dark. Everything else is the same in both.
+ * (0 to 1), and the land. The sky of both is dark behind REau's name and the sentence, where the gold is read; everything else is the same in both.
  */
 internal enum class FriendPaper(
-    val sky: List<Long>, val skyAt: List<Float>, val land: FriendLand, val ink: Long, val au: Long, val crown: Int,
+    val sky: List<Long>, val skyAt: List<Float>, val land: FriendLand,
 ) {
     DARK(
         listOf(0xFF0D0B08, 0xFF2A1A08, 0xFF8A4D08, 0xFFE1A020), listOf(0f, 0.3f, 0.5f, 0.6f),
-        FriendLand(hills = 0xFF3A240A, ground = 0xFF15110B, asphalt = 0xFF1F1B15), ink = 0xFFECE7DD, au = 0xFFE1AD01, crown = R.drawable.ic_friend_crown,
+        FriendLand(hills = 0xFF3A240A, ground = 0xFF15110B, asphalt = 0xFF1F1B15),
     ),
     LIGHT(
-        listOf(0xFF8FC1DD, 0xFFC9DFE6, 0xFFF3E3BB), listOf(0f, 0.34f, 0.6f),
-        FriendLand(hills = 0xFF8B9A66, ground = 0xFF6F7A4A, asphalt = 0xFF4A4740), ink = 0xFF121212, au = 0xFF7A5C00, crown = R.drawable.ic_friend_crown_day,
+        listOf(0xFF12304A, 0xFF2F6485, 0xFFE9B872), listOf(0f, 0.48f, 0.6f),
+        FriendLand(hills = 0xFF8B9A66, ground = 0xFF6F7A4A, asphalt = 0xFF4A4740),
     ),
     ;
 
@@ -64,7 +64,7 @@ internal object FriendCard {
     const val SAFE_TOP = 200
     const val SAFE_BOTTOM = 280
 
-    /** The crown ([FriendPaper.crown], the launcher's drawing) is 108 units a side; this places it so that the crown's top dot is at [CROWN_SEEN_TOP]. */
+    /** The crown (`ic_friend_crown`, the launcher's drawing) is 108 units a side; this places it so that the crown's top dot is at [CROWN_SEEN_TOP]. */
     private const val CROWN_UNIT = 190f / 72f
     private const val CROWN_VIEW = 108f
     private const val CROWN_DOT_TOP = 21.7f
@@ -82,6 +82,12 @@ internal object FriendCard {
     const val PHRASE_SMALLEST = 44f
     const val PHRASE_LINES = 3
     private const val PHRASE_STEP = 2f
+
+    /** What is never broken between two lines. */
+    private val NAMES = listOf("Android Auto", "Tripper Dash", "Tripper Pod")
+
+    /** Before each letter of Korean that is not the first of its word: Android may end a line between any two of them, in the middle of a word. */
+    private val HANGUL = Regex("(?<=\\S)(?=[\uAC00-\uD7A3])")
     private const val PHRASE_SPACING = 1.16f
 
     const val SUN_Y = 1130f
@@ -114,19 +120,20 @@ internal object FriendCard {
         val picture = createBitmap(WIDE, HIGH)
         val canvas = Canvas(picture)
         landscape(canvas, paper)
-        crownAndName(context, canvas, paper)
-        val phrase = phrase(context, paper, pod)
+        crownAndName(context, canvas)
+        val phrase = phrase(context, pod)
         canvas.withTranslation((WIDE - PHRASE_WIDE) / 2f, PHRASE_TOP) { phrase.draw(this) }
         pill(context, canvas)
         return picture
     }
 
-    /** The sentence laid out: balanced lines, with "Android Auto" kept in one of them, at the biggest size that stays in its place. In the [pod] mode it tells of the Pod. */
-    fun phrase(context: Context, paper: FriendPaper, pod: Boolean = false): StaticLayout {
+    /** The sentence laid out: balanced lines, with each of the [NAMES] kept in one of them, at the biggest size that stays in its place. In the [pod] mode it tells of the Pod. */
+    fun phrase(context: Context, pod: Boolean = false): StaticLayout {
         val sentence = if (pod) R.string.donate_share_picture_pod else R.string.donate_share_picture
-        val words = context.getString(sentence).replace("Android Auto", "Android\u00A0Auto")
+        val words = context.getString(sentence)
+            .let { NAMES.fold(it) { said, name -> said.replace(name, name.replace(' ', '\u00A0')) } }.replace(HANGUL, "\u2060")
         val pen = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            color = paper.ink.toInt()
+            color = Marfim.toArgb()
             typeface = font(context, R.font.fraunces_600)
             textLocale = context.resources.configuration.locales[0]
         }
@@ -191,22 +198,22 @@ internal object FriendCard {
         }
     }
 
-    private fun crownAndName(context: Context, canvas: Canvas, paper: FriendPaper) {
+    private fun crownAndName(context: Context, canvas: Canvas) {
         val left = WIDE / 2f - CROWN_CENTRE * CROWN_UNIT
         val top = CROWN_SEEN_TOP - CROWN_DOT_TOP * CROWN_UNIT
         val side = CROWN_VIEW * CROWN_UNIT
-        checkNotNull(ContextCompat.getDrawable(context, paper.crown)).mutate().apply {
+        checkNotNull(ContextCompat.getDrawable(context, R.drawable.ic_friend_crown)).mutate().apply {
             setBounds(left.roundToInt(), top.roundToInt(), (left + side).roundToInt(), (top + side).roundToInt())
             draw(canvas)
         }
-        val name = ink(paper.ink.toInt()).apply {
+        val name = ink(Marfim.toArgb()).apply {
             typeface = font(context, R.font.fraunces_600)
             textSize = BRAND_SIZE
         }
         val start = (WIDE - name.measureText("REau")) / 2
         canvas.drawText("RE", start, BRAND_BASE, name)
         val re = name.measureText("RE")
-        name.color = paper.au.toInt()
+        name.color = Ouro.toArgb()
         canvas.drawText("au", start + re, BRAND_BASE, name)
     }
 

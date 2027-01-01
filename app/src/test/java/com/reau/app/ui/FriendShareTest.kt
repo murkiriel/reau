@@ -1,6 +1,10 @@
 package com.reau.app.ui
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import com.reau.app.R
+import com.reau.app.ui.theme.Marfim
+import com.reau.app.ui.theme.Ouro
 import java.io.File
 import java.io.IOException
 import org.junit.Assert.assertEquals
@@ -253,21 +257,43 @@ class FriendShareTest {
 
     @Test
     fun `the night's colours are the ones it had, and the day's are the prototype's`() {
-        fun colours(paper: FriendPaper) = (paper.sky + listOf(paper.land.hills, paper.land.ground, paper.land.asphalt, paper.ink, paper.au))
+        fun colours(paper: FriendPaper) = (paper.sky + listOf(paper.land.hills, paper.land.ground, paper.land.asphalt))
             .joinToString(" ") { "%06x".format(it and 0xFFFFFF) }
-        assertEquals("0d0b08 2a1a08 8a4d08 e1a020 3a240a 15110b 1f1b15 ece7dd e1ad01", colours(FriendPaper.DARK))
-        assertEquals("8fc1dd c9dfe6 f3e3bb 8b9a66 6f7a4a 4a4740 121212 7a5c00", colours(FriendPaper.LIGHT))
+        assertEquals("0d0b08 2a1a08 8a4d08 e1a020 3a240a 15110b 1f1b15", colours(FriendPaper.DARK))
+        assertEquals("12304a 2f6485 e9b872 8b9a66 6f7a4a 4a4740", colours(FriendPaper.LIGHT))
         assertEquals(listOf(0f, 0.3f, 0.5f, 0.6f), FriendPaper.DARK.skyAt)
-        assertEquals(listOf(0f, 0.34f, 0.6f), FriendPaper.LIGHT.skyAt)
-        for (paper in FriendPaper.entries) assertTrue("solid", (paper.sky + paper.ink + paper.au).all { it ushr 24 == 0xFFL })
+        assertEquals(listOf(0f, 0.48f, 0.6f), FriendPaper.LIGHT.skyAt)
+        for (paper in FriendPaper.entries) assertTrue("solid", paper.sky.all { it ushr 24 == 0xFFL })
+    }
+
+    /** The sky's colour at [y], as the gradient has it. */
+    private fun skyAt(paper: FriendPaper, y: Float): Color {
+        val at = y / FriendCard.HIGH
+        val i = paper.skyAt.indexOfLast { it <= at }.coerceAtMost(paper.sky.size - 2)
+        // By the channels as they are written, as Android's gradient goes; Compose's lerp goes by another space.
+        val way = ((at - paper.skyAt[i]) / (paper.skyAt[i + 1] - paper.skyAt[i])).coerceIn(0f, 1f)
+        val (from, to) = Color(paper.sky[i]) to Color(paper.sky[i + 1])
+        fun part(of: (Color) -> Float) = of(from) + (of(to) - of(from)) * way
+        return Color(part(Color::red), part(Color::green), part(Color::blue))
+    }
+
+    private fun contrast(a: Color, b: Color) = (maxOf(a.luminance(), b.luminance()) + 0.05) / (minOf(a.luminance(), b.luminance()) + 0.05)
+
+    @Test
+    fun `the name and every line of the sentence read on the sky behind them, by night and by day`() {
+        for (y in FriendCard.CROWN_SEEN_TOP.toInt()..(FriendCard.PHRASE_TOP + FriendCard.PHRASE_ROOM).toInt()) {
+            val day = skyAt(FriendPaper.LIGHT, y.toFloat())
+            assertTrue("the words at $y: ${contrast(Marfim, day)}", contrast(Marfim, day) >= 3.0)
+            if (y <= FriendCard.BRAND_BASE) for (paper in FriendPaper.entries) assertTrue("$paper, au at $y: ${contrast(Ouro, skyAt(paper, y.toFloat()))}", contrast(Ouro, skyAt(paper, y.toFloat())) >= 3.0)
+        }
     }
 
     @Test
     fun `both themes are drawn with the app's letters, each with its crown, sentence and second half of the name`() {
-        for (part in listOf("R.font.fraunces_600", "R.font.hanken_grotesk_600", "R.string.donate_share_picture", "paper.crown", "color = paper.ink.toInt()")) assertTrue(part, card.contains(part))
-        assertTrue("au in its own colour", Regex("""name\.color = paper\.au\.toInt\(\)\s*canvas\.drawText\("au"""").containsMatchIn(card))
-        assertEquals(R.drawable.ic_friend_crown, FriendPaper.DARK.crown)
-        assertEquals(R.drawable.ic_friend_crown_day, FriendPaper.LIGHT.crown)
+        for (part in listOf("R.font.fraunces_600", "R.font.hanken_grotesk_600", "R.string.donate_share_picture", "R.drawable.ic_friend_crown)", "color = Marfim.toArgb()", "val name = ink(Marfim.toArgb())")) assertTrue(part, card.contains(part))
+        assertTrue("no name is broken between two lines", """NAMES = listOf("Android Auto", "Tripper Dash", "Tripper Pod")""" in card && "NAMES.fold(it)" in card)
+        assertTrue("nor is a Korean word", """Regex("(?<=\\S)(?=[\uAC00-\uD7A3])")""" in card && """.replace(HANGUL, "\u2060")""" in card)
+        assertTrue("au in its own colour", Regex("""name\.color = Ouro\.toArgb\(\)\s*canvas\.drawText\("au"""").containsMatchIn(card))
     }
 
     @Test
@@ -277,7 +303,6 @@ class FriendShareTest {
         val crown = drawing(File(src, "main/res/drawable/ic_friend_crown.xml"))
         assertEquals(drawing(File(src, "main/res/drawable/ic_launcher_foreground.xml")), crown)
         assertEquals(4, crown.size)
-        assertEquals("the day's: the same, with a dark arrow", crown.map { it.replace("#FFECE7DD", "#FF211D16") }, drawing(File(src, "main/res/drawable/ic_friend_crown_day.xml")))
         assertEquals(1, crown.count { "#FFECE7DD" in it })
         val others = src.listFiles()!!.filter { it.name != "main" }.flatMap { set -> set.walkTopDown().filter { it.name.startsWith("ic_friend_crown") }.toList() }
         assertEquals("no build type puts its own in its place", emptyList<File>(), others)
@@ -295,12 +320,12 @@ class FriendShareTest {
             "Rodo com o REau: Android Auto no Tripper Dash da Royal Enfield, grátis e sem anúncios. Vale a pena testar.\\n\\nBaixe: %1\$s\\nInstagram: %2\$s",
             text("values-pt", "donate_share_message"),
         )
-        assertEquals("Rodo com o Android Auto no painel", text("values-pt", "donate_share_picture"))
+        assertEquals("Rodo com o Android Auto no Tripper Dash", text("values-pt", "donate_share_picture"))
         assertEquals(
             "I ride with REau: Android Auto on the Royal Enfield Tripper Dash, free and with no ads. Worth a try.\\n\\nDownload: %1\$s\\nInstagram: %2\$s",
             text("values", "donate_share_message"),
         )
-        assertEquals("I ride with Android Auto on my dash", text("values", "donate_share_picture"))
+        assertEquals("I ride with Android Auto on my Tripper Dash", text("values", "donate_share_picture"))
         for (folder in listOf("values", "values-pt")) {
             for (key in listOf("donate_share_message", "donate_share_picture")) assertFalse("$folder/$key", text(folder, key).contains("Pod"))
         }
@@ -312,16 +337,17 @@ class FriendShareTest {
             "Rodo com o REau: as setas do Android Auto no Tripper Pod da Royal Enfield, grátis e sem anúncios. Vale a pena testar.\\n\\nBaixe: %1\$s\\nInstagram: %2\$s",
             text("values-pt", "donate_share_message_pod"),
         )
-        assertEquals("Rodo com as setas do Android Auto no Pod", text("values-pt", "donate_share_picture_pod"))
+        assertEquals("Rodo com o Android Auto no Tripper Pod", text("values-pt", "donate_share_picture_pod"))
         for (folder in folders) {
             val message = text(folder, "donate_share_message_pod")
             for (word in listOf("REau", "Android Auto", "Tripper Pod", "Royal Enfield")) assertTrue("$folder: $word", word in message)
             assertFalse("$folder: $message", "Dash" in message)
             assertEquals("$folder: the same two addresses", text(folder, "donate_share_message").substringAfter("\\n\\n"), message.substringAfter("\\n\\n"))
-            assertTrue(folder, text(folder, "donate_share_picture_pod").let { "Pod" in it && "Android Auto" in it })
+            assertEquals("$folder: the dash's sentence, with the Pod in it", text(folder, "donate_share_picture").replace("Tripper Dash", "Tripper Pod"), text(folder, "donate_share_picture_pod"))
+            assertTrue(folder, text(folder, "donate_share_picture").let { "Tripper Dash" in it && "Android Auto" in it })
         }
         assertEquals("each language its own", folders.size, folders.map { text(it, "donate_share_picture_pod") }.toSet().size)
-        assertTrue("the picture too", "if (pod) R.string.donate_share_picture_pod else R.string.donate_share_picture\n        val words = context.getString(sentence)" in card && "phrase(context, paper, pod)" in card)
+        assertTrue("the picture too", "if (pod) R.string.donate_share_picture_pod else R.string.donate_share_picture\n        val words = context.getString(sentence)" in card && "phrase(context, pod)" in card)
         assertTrue("message(context, pod)" in share)
         assertTrue("FriendShare.send(context, dark, tap, pod = true)" in source("Donation.kt"))
         assertTrue("share = if (pod) Donation::sharePod else Donation::share)" in source("DonateSheet.kt"))

@@ -6,10 +6,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -44,6 +49,8 @@ import com.reau.app.ui.components.REauTopBar
 import com.reau.app.ui.components.boldStringResource
 import com.reau.app.ui.components.brandGold
 import com.reau.app.ui.components.hairline
+import com.reau.app.ui.theme.LocalREauDark
+import com.reau.app.ui.theme.LocalREauStatus
 import kotlinx.coroutines.launch
 
 /**
@@ -63,8 +70,8 @@ fun CreditsScreen(onBack: () -> Unit, onCopy: (String) -> Unit) {
             REauTopBar(stringResource(R.string.credits_title), onBack, titleTag = "credits_title")
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 24.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     Header()
@@ -104,20 +111,31 @@ fun CreditsScreen(onBack: () -> Unit, onCopy: (String) -> Unit) {
     }
 }
 
-/** The page's top: the icon and the name, and the independence line. */
+/** Clear of Android's bar when it stands at a side of the screen, on a phone lying down: the grounds go under it, and what is read does not. */
+@Composable
+private fun besideTheBar(): Modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+
+/** The page's top: the icon and the name, and the independence line. In the light theme it goes on with the bar's dark ground, where the gold is read. */
 @Composable
 private fun Header() {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val dark = LocalREauDark.current
+    val status = LocalREauStatus.current
+    val ink = if (dark) MaterialTheme.colorScheme.onSurface else status.onChrome
+    val ground = if (dark) Modifier.padding(top = 20.dp) else Modifier.background(status.chrome).padding(top = 12.dp, bottom = 20.dp)
+    Column(
+        Modifier.fillMaxWidth().then(ground).then(besideTheBar()).padding(horizontal = 16.dp).testTag("credits_header"),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         // The icon and the name are one button to the project's Instagram.
         BrandLink(enabled = true, tag = "credits_brand_link") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BrandIcon(52.dp, tag = "credits_brand_icon")
-                BrandName(34.sp, re = MaterialTheme.colorScheme.onSurface, au = brandGold(), tag = "credits_brand")
+                BrandIcon(52.dp, tag = "credits_brand_icon", ink = ink)
+                BrandName(34.sp, re = ink, au = brandGold(), tag = "credits_brand")
             }
         }
         Text(
             stringResource(R.string.credits_independent), style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+            color = if (dark) MaterialTheme.colorScheme.onSurfaceVariant else ink.copy(alpha = 0.8f), textAlign = TextAlign.Center,
             modifier = Modifier.testTag("credits_independent"),
         )
     }
@@ -143,7 +161,7 @@ private fun Thanks() {
 @Composable
 private fun Group(title: String, tag: String, content: @Composable () -> Unit) {
     val shape = MaterialTheme.shapes.large
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(besideTheBar().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GroupLabel(null, title, Modifier.testTag(tag))
         Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainer).border(1.dp, hairline(0.18f), shape)) {
             content()

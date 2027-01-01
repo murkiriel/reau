@@ -9,7 +9,7 @@ import org.junit.Test
 /**
  * The brand mark (the crown and the "au") takes the Ouro of the "Ligar" button in both themes, on the icon and on the
  * REau name in the credits; `brandGold()` is the schemes' primary. Ouro on Marfim is only
- * 1.7:1, so what must stay readable stays in the text colour: the "RE" and the arrow.
+ * 1.7:1, so the whole name is on a dark ground in the light theme too: the chrome.
  */
 class BrandContrastTest {
     private fun contrast(a: Color, b: Color): Double {
@@ -31,8 +31,24 @@ class BrandContrastTest {
     }
 
     @Test
-    fun `in the dark theme the gold reads at once too`() {
+    fun `the gold reads at once where the name is written, in the dark theme and on the light one's chrome`() {
         assertTrue(contrast(Ouro, REauDark.surface) >= 7.0)
+        assertTrue(contrast(Ouro, REauStatusLight.chrome) >= 7.0)
+        assertTrue(contrast(REauStatusLight.onChrome, REauStatusLight.chrome) >= 7.0)
+    }
+
+    @Test
+    fun `in the light theme the credits' name is on the bar's dark ground, as wide as the page`() {
+        val screen = java.io.File("src/main/java/com/reau/app/ui/CreditsScreen.kt").readText()
+        val header = screen.substringAfter("private fun Header()").substringBefore("private fun Thanks()")
+        assertTrue("val ink = if (dark) MaterialTheme.colorScheme.onSurface else status.onChrome" in header)
+        assertTrue("else Modifier.background(status.chrome)" in header)
+        assertTrue("the icon and the name in it", "tag = \"credits_brand_icon\", ink = ink)" in header && "re = ink, au = brandGold()" in header)
+        assertTrue("the ground goes from side to side", "Modifier.fillMaxWidth().then(ground).then(besideTheBar()).padding(horizontal = 16.dp)" in header)
+        assertTrue(
+            "and the page keeps clear of Android's bar only below, with no margin at the sides",
+            ".windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(bottom = 24.dp)" in screen,
+        )
     }
 
     @Test
