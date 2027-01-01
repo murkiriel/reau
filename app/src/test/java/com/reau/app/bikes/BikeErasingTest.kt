@@ -4,8 +4,10 @@ import com.reau.app.dash.DashPairing
 import com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs
 import com.reau.app.pod.testAddress
 import com.reau.app.settings.PanelType
+import com.reau.app.trips.TripJournal
 import com.reau.app.trips.TripLabel
 import com.reau.app.trips.TripNote
+import com.reau.app.trips.TripOrigins
 import com.reau.app.trips.TripParked
 import com.reau.app.trips.TripRig
 import com.reau.app.trips.TripRules
@@ -138,6 +140,38 @@ class BikeErasingTest {
         assertEquals(listOf(2), store.entriesByBike().mine.map { it.bike })
         assertEquals("apart from the one left alone", 2, store.entriesByBike().loose.size)
         assertTrue(store.anyLoose())
+    }
+
+    @Test
+    fun `another one that goes changes nothing of the current one, also when that is not the one seen last`() {
+        fill()
+        garage.choose(book.of(1)!!)
+        assertTrue(erasing().erase(2))
+        assertEquals(1, book.current)
+        assertEquals(PanelType.DASH, panel)
+        assertEquals(home, garage.inUse[0]?.id)
+    }
+
+    @Test
+    fun `a change of the trips left in the middle is done first, or it would give the trip back to one that there is not`() {
+        fill()
+        val trip = store.ids().single { store.bikes.label(it).bike == 1 }
+        runCatching { TripJournal(rig.dir, put = { _, _ -> throw Ended() }) {}.apply(mapOf("$trip.bike" to "3".toByteArray())) }
+        assertEquals("it did not get to be done", 1, store.bikes.label(trip).bike)
+        assertTrue(erasing().erase(3))
+        assertTrue(store.journal.finish())
+        assertNull(store.bikes.label(trip).bike)
+    }
+
+    @Test
+    fun `a trip that was received is not one of no motorcycle`() {
+        fill()
+        assertFalse(store.anyLoose())
+        val trip = store.ids().first()
+        store.bikes.write(trip, TripLabel(null))
+        assertTrue(store.anyLoose())
+        store.origins.mark(trip, TripOrigins.RECEIVED)
+        assertFalse(store.anyLoose())
     }
 
     @Test
