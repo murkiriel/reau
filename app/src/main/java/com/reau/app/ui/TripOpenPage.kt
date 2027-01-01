@@ -102,6 +102,12 @@ private fun OpenFoot(several: Boolean, chosen: Int, keeping: Boolean, onNo: () -
                 stringResource(if (several) R.string.trip_open_note_many else R.string.trip_open_note), Modifier.fillMaxWidth().testTag("trip_open_note"),
                 style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
             )
+            // Whoever brings the trips of another phone one by one would have them as received, adding up to nothing.
+            Text(
+                stringResource(R.string.trip_open_own, stringResource(R.string.trips_back), stringResource(R.string.trips_copy)),
+                Modifier.fillMaxWidth().testTag("trip_open_own"),
+                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
+            )
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 val tall = Modifier.heightIn(min = REauSpace.touch)
                 OutlinedButton(onNo, tall.weight(1f).testTag("trip_open_no"), !keeping, MaterialTheme.shapes.small) {

@@ -59,7 +59,7 @@ internal fun TripScreen(
     // Each with the trip it is of: what was read for the one before is not shown as this one's.
     val pathRead by produceState<TripRead<TripPath?>?>(null, trip) {
         viewer.opened(withContext(Dispatchers.IO) { store.choices.solid })
-        value = TripRead(trip.id, withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) })
+        value = TripRead(trip.id, withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id), guess = !trip.untimed) })
     }
     val logRead by produceState<TripRead<TripLog?>?>(null, trip.id, trip.endMs.takeIf { !current }) {
         value = TripRead(trip.id, tripLogIfShown(logShown && !trip.received) { TripWatch.logOf(context, trip) })

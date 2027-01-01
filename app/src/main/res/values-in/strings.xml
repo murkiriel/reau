@@ -1210,6 +1210,7 @@
     <string name="trip_replay_lost">Tanpa GPS: %1$s</string>
     <string name="trip_replay_times">Kecepatan putar ulang</string>
     <string name="trip_pace">Grafik kecepatan, hingga %1$s</string>
+    <string name="trip_speed_about">Perkiraan kecepatan, dihitung dari jarak dan waktu</string>
     <string name="trip_altitude">Ketinggian</string>
     <string name="trip_height_range">Ketinggian: sekitar %1$s sampai %2$s</string>
     <string name="trip_view_flat_said">Gambar datar</string>
@@ -1274,6 +1275,7 @@
     <string name="trip_open_many_sub">Ketuk salah satu untuk melihatnya. Tandai yang ingin diimpor.</string>
     <string name="trip_open_note">Hanya tersimpan di REau jika Anda mengimpornya</string>
     <string name="trip_open_note_many">Hanya yang Anda impor yang tersimpan di REau</string>
+    <string name="trip_open_own">Milik Anda, dari ponsel lain? Gunakan %1$s di %2$s.</string>
     <string name="trip_open_no">Jangan impor</string>
     <string name="trip_open_yes">Impor</string>
     <string name="trip_open_yes_many">Impor %1$d</string>

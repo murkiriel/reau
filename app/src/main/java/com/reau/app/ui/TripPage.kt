@@ -55,9 +55,10 @@ import com.reau.app.ui.components.textColor
 /** What the file of a trip said, for its page: the path, null when there are too few points for one, whether some of it could not be read, and what its replay needs, null when there is nothing to see again. */
 internal class TripPath(val shape: TripShape?, val damaged: Boolean = false, val ride: TripRide? = null, val points: List<TripPoint> = emptyList()) {
     companion object {
-        fun of(reading: TripReading?): TripPath {
+        /** [guess]: as in [TripRide.of]. */
+        fun of(reading: TripReading?, guess: Boolean = false): TripPath {
             val shape = reading?.let { TripShape.of(it.points) }
-            return TripPath(shape, reading?.damaged ?: false, shape?.let { TripRide.of(reading, it) }, reading?.points.orEmpty())
+            return TripPath(shape, reading?.damaged ?: false, shape?.let { TripRide.of(reading, it, guess) }, reading?.points.orEmpty())
         }
     }
 }
@@ -220,7 +221,7 @@ private fun PathGroup(ui: TripUi, path: TripPath, hours: String, highest: Dp, se
 @Composable
 private fun FiguresGroup(ui: TripUi, modifier: Modifier = Modifier) {
     Column(modifier, Arrangement.spacedBy(8.dp)) {
-        TripKpis(tripFiguresOf(ui.trip, ui.numbers))
+        TripKpis(tripFiguresOf(ui.trip, ui.numbers, ui.path?.ride))
         if (ui.trip.untimed) TripNotePanel(R.drawable.ic_kpi_stopwatch, R.string.trip_untimed_title, R.string.trip_untimed_text, "trip_untimed")
         // The numbers of a received one are of another's phone.
         if (!ui.trip.received) Text(

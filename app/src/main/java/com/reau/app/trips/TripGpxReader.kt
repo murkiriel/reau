@@ -183,6 +183,7 @@ internal class TripGpxReader(
         private var lon: Double? = null
         private var height: Double? = null
         private var time: Long? = null
+        private var speed: Float? = null
 
         /** The `wpt` that is being read. */
         private var pin: ReadingPin? = null
@@ -233,6 +234,7 @@ internal class TripGpxReader(
             lon = number(attributes.getValue("lon"))?.takeIf { abs(it) <= MOST_LON }
             height = null
             time = null
+            speed = null
         }
 
         override fun characters(text: CharArray, start: Int, length: Int) {
@@ -247,7 +249,7 @@ internal class TripGpxReader(
             when {
                 localName == "keywords" && under == "metadata" -> if (passTogether && text == TripGpx.TOGETHER) throw Passed()
                 localName == "name" && (under == "trk" || under == "rte") -> track?.name = text
-                under == "trkpt" || under == "rtept" -> told(localName, text)
+                under == "rtept" || "trkpt" in path -> told(localName, text, under)
                 under == "wpt" -> pin?.told(localName, text)
                 localName == "wpt" -> pin = pin?.let { pinned(it.made()) }.let { null }
                 localName == "trkpt" || localName == "rtept" || localName == "rpt" -> point()
@@ -259,8 +261,10 @@ internal class TripGpxReader(
             }
         }
 
-        /** What a point says of itself. */
-        private fun told(name: String, text: String) {
+        /** What a point says of itself, or, when that is not right [under] it, what some program adds to it: GPX 1.0 has the speed in the point, and 1.1 only there. */
+        private fun told(name: String, text: String, under: String?) {
+            if (name == "speed") speed = number(text)?.toFloat()?.takeIf { it in 0f..TripRules.MOST_MPS }
+            if (under != "trkpt" && under != "rtept") return
             if (name == "ele") height = number(text)
             // A clock that was never set, or a year with five figures: no copy would bring such a trip back, so its place is one with no time.
             if (name == "time") time = timeOf(text)?.takeIf { !takeUntimed || it in TripCopy.STARTS }
@@ -272,7 +276,7 @@ internal class TripGpxReader(
             val east = lon ?: return
             // Given once: a route's point is given before the line under it, and not again at its end.
             lat = null
-            of.take(time, north, east, height)
+            of.take(time, north, east, height, speed)
         }
     }
 
@@ -299,6 +303,7 @@ internal class TripGpxReader(
         private val bare = if (takeUntimed) TripBarePath(minOf(MOST_RECORDS, most.records), ::spend) else null
         private var startMs = 0L
         private var last: TripPoint? = null
+        private val speeds = TripSaidSpeed()
         private val records = ByteArrayOutputStream()
         private var count = 0
 
@@ -308,17 +313,17 @@ internal class TripGpxReader(
             bare?.broke()
         }
 
-        fun take(atMs: Long?, lat: Double, lon: Double, height: Double?) {
+        fun take(atMs: Long?, lat: Double, lon: Double, height: Double?, speed: Float?) {
             if (bare?.add(lat, lon, height?.let { it + geoid.undulation(lat, lon) }?.takeIf { it in ALTITUDES }) == false) lacking = true
             if (atMs == null) {
                 untimed++
             } else {
                 timed++
-                add(atMs, lat, lon, height)
+                add(atMs, lat, lon, height, speed)
             }
         }
 
-        private fun add(atMs: Long, lat: Double, lon: Double, height: Double?) {
+        private fun add(atMs: Long, lat: Double, lon: Double, height: Double?, speed: Float?) {
             val before = last
             if (before == null) {
                 startMs = atMs
@@ -331,8 +336,9 @@ internal class TripGpxReader(
             val over = height?.let { it + geoid.undulation(lat, lon) }?.takeIf { it in ALTITUDES }
             val point = TripPoint(
                 if (broken && before != null) TripKind.JUMP else TripKind.MOVE, since.toInt(), (lat * E7).roundToInt(), (lon * E7).roundToInt(),
-                altitudeHalfM = over?.let { (it * 2).roundToInt() },
+                speedCms = speed?.let { (it * CMS_PER_MPS).roundToInt() }, altitudeHalfM = over?.let { (it * 2).roundToInt() },
             )
+            before?.let { speeds.add(it, point) }
             if (before != null && !broken) between(before, point)
             broken = false
             write(point)
@@ -373,7 +379,8 @@ internal class TripGpxReader(
                 if (untimed > 0) this@TripGpxReader.untimed = true
                 return
             }
-            onTrack(TripGpxTrack(startMs, if (DATE_ALONE.matches(name)) "" else name, records.toByteArray()))
+            val whole = records.toByteArray()
+            onTrack(TripGpxTrack(startMs, if (DATE_ALONE.matches(name)) "" else name, if (speeds.holds) whole else TripSaidSpeed.without(whole)))
         }
     }
 
@@ -404,6 +411,7 @@ internal class TripGpxReader(
         const val MOST_LAT = 90.0
         const val MOST_LON = 180.0
         const val E7 = 1e7
+        const val CMS_PER_MPS = 100
         const val BYTE_ORDER_MARK = 0xFEFF
         val ALTITUDES = -1_000.0..10_000.0
 

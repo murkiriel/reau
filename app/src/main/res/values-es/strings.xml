@@ -1244,6 +1244,7 @@
     <string name="trip_replay_lost">Sin GPS: %1$s</string>
     <string name="trip_replay_times">Velocidad de la reproducción</string>
     <string name="trip_pace">Gráfico de la velocidad, hasta %1$s</string>
+    <string name="trip_speed_about">Velocidad aproximada, calculada con la distancia y el tiempo</string>
     <string name="trip_altitude">Altitud</string>
     <string name="trip_height_range">Altitud aproximada: de %1$s a %2$s</string>
     <string name="trip_view_flat_said">Dibujo plano</string>
@@ -1312,6 +1313,7 @@
     <string name="trip_open_many_sub">Toca uno para verlo. Marca los que quieras importar.</string>
     <string name="trip_open_note">Solo se queda en REau si lo importas</string>
     <string name="trip_open_note_many">Solo se quedan en REau los que importes</string>
+    <string name="trip_open_own">¿Es tuyo, de otro teléfono? Usa %1$s en %2$s.</string>
     <string name="trip_open_no">No importar</string>
     <string name="trip_open_yes">Importar</string>
     <string name="trip_open_yes_many">Importar %1$d</string>

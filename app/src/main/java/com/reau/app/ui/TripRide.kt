@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import com.reau.app.trips.TripGuess
 import com.reau.app.trips.TripHeights
 import com.reau.app.trips.TripPace
 import com.reau.app.trips.TripPoint
@@ -44,8 +45,9 @@ internal class TripRide(
         /** The pieces of the trip's time that the chart has. */
         private const val PIECES = 240
 
-        fun of(reading: TripReading, shape: TripShape): TripRide? =
-            TripReplay.of(reading.points, shape)?.let {
+        /** With [guess], where a file with times said no speed the replay and the chart have about how fast it went ([TripGuess]). */
+        fun of(reading: TripReading, shape: TripShape, guess: Boolean = false): TripRide? =
+            TripReplay.of(reading.points, shape, guess = if (guess) TripGuess.of(reading.points) else null)?.let {
                 val heights = TripHeights.of(reading.points)
                 val solid = heights?.let { high -> TripSolid.of(reading.points, shape, high) }
                 TripRide(reading.points, it, TripPace.of(it, PIECES), { tMs -> reading.offsetAt(tMs.toLong()) }, TripLand(shape, heights, solid))

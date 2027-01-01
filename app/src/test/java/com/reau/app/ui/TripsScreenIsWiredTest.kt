@@ -86,7 +86,7 @@ class TripsScreenIsWiredTest {
         val one = source("ui/TripScreen.kt")
         assertTrue("val current = trip.id == status.current\n" in one && "TripUi(trip, path, today, numbers, current, log," in one)
         assertTrue("a back leaves the trip, not the trips", "BackHandler(onBack = onBack)" in one)
-        assertTrue("produceState<TripRead<TripPath?>?>(null, trip) {\n" in one && "value = TripRead(trip.id, withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id)) })\n" in one)
+        assertTrue("produceState<TripRead<TripPath?>?>(null, trip) {\n" in one && "value = TripRead(trip.id, withContext(Dispatchers.IO) { TripPath.of(store.read(trip.id), guess = !trip.untimed) })\n" in one)
     }
 
     @Test

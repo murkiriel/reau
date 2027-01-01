@@ -36,9 +36,14 @@ internal fun tripFigures(totals: TripTotals, numbers: TripNumbers): List<TripFig
     )
 }
 
-/** Of one with no times, only what comes of the places: how far, and how much climbed. */
-internal fun tripFiguresOf(trip: TripEntry, numbers: TripNumbers): List<TripFigure> =
-    tripFigures(trip.totals, numbers).filter { !trip.untimed || it.tag in UNTIMED_FIGURES }
+/**
+ * Of one with no times, only what comes of the places: how far, and how much climbed. On the page of a trip, whose replay is the [ride], the highest speed is that of its chart when some of it is worked out
+ * ([com.reau.app.trips.TripReplay.guessed]).
+ */
+internal fun tripFiguresOf(trip: TripEntry, numbers: TripNumbers, ride: TripRide? = null): List<TripFigure> {
+    val top = ride?.takeIf { it.replay.guessed }?.top ?: trip.totals.topCms
+    return tripFigures(trip.totals.copy(topCms = top), numbers).filter { !trip.untimed || it.tag in UNTIMED_FIGURES }
+}
 
 private val UNTIMED_FIGURES = setOf("trip_distance", "trip_climb")
 
