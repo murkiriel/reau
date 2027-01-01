@@ -131,7 +131,7 @@ internal fun TripPlacesView(places: List<TripPlaceMark>, onMark: () -> Unit) {
 @Composable
 private fun PlacesFlag() {
     val colors = MaterialTheme.colorScheme
-    Box(Modifier.size(40.dp).background(colors.primary, MaterialTheme.shapes.small), Alignment.Center) {
+    Box(Modifier.size(PLATE).background(colors.primary, MaterialTheme.shapes.small), Alignment.Center) {
         MsIcon(R.drawable.ic_ms_flag, 22.dp, colors.onPrimary)
     }
 }
@@ -157,6 +157,9 @@ private fun PlacesButton(onMark: () -> Unit, modifier: Modifier = Modifier) {
         Text(stringResource(R.string.trip_places_mark), style = MaterialTheme.typography.titleMedium)
     }
 }
+
+/** The plate of the flag: it is drawn, and no target. */
+private val PLATE = 40.dp
 
 /** The room that the words need beside the flag and the button at the usual size of letters, and what these and the gaps take. */
 private const val LEAST_WORDS_DP = 110f

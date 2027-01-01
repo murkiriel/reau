@@ -41,8 +41,8 @@ class LegibilityFloorTest {
                 .filterNot { m -> file.name == "DonateSheet.kt" && lineOf(text, m.range.first) in donateDrawn }
                 .map { "${file.name}: ${it.value}" }.toList()
         }
-        // Drawn things that are no target: a bridge-side avatar of 46 dp, a round icon of 40 dp, the plate of the icon of a tile and of the row that erases all the trips (40 dp), the sheet's grip of 36 dp, a shortcut's plate of 36 dp, the plate of the flag of the marked places (40 dp).
-        val allowed = listOf("Bridge.kt: .size(46.dp", "Sheets.kt: .size(40.dp", "KpiTile.kt: .size(40.dp", "TripsCopyPage.kt: .size(40.dp", "Sheets.kt: .size(36.dp", "Cards.kt: .size(36.dp", "TripPlacesCard.kt: .size(40.dp")
+        // Drawn things that are no target: a bridge-side avatar of 46 dp, a round icon of 40 dp, the plate of the icon of a tile and of the row that erases all the trips (40 dp), the sheet's grip of 36 dp, a shortcut's plate of 36 dp.
+        val allowed = listOf("Bridge.kt: .size(46.dp", "Sheets.kt: .size(40.dp", "KpiTile.kt: .size(40.dp", "TripsCopyPage.kt: .size(40.dp", "Sheets.kt: .size(36.dp", "Cards.kt: .size(36.dp")
         val rest = found.filterNot { f -> allowed.any { f.startsWith(it) } }
         assertTrue("touch targets under 48 dp: $rest", rest.isEmpty())
     }
