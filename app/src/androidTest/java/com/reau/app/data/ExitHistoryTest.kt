@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.app.ActivityManager.RunningAppProcessInfo
 import android.content.ComponentName
 import android.content.Intent
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -16,6 +17,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -32,6 +34,12 @@ class ExitHistoryTest {
     private val diag = File(context.filesDir, "diag")
     private val manager = context.getSystemService(ActivityManager::class.java)
     private val originalSides = ProjectionService.sidesFactory
+
+    @Before
+    fun androidKeepsTheExits() {
+        val why = "SKIPPED: Android keeps why a process ended (getHistoricalProcessExitReasons) from Android 11 on"
+        assumeTrue(why, Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+    }
 
     @After
     fun tearDown() {

@@ -21,6 +21,7 @@ import com.reau.app.video.PodOrientation
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,6 +73,8 @@ class PodAndroidAutoScreenTest {
 
     @Test
     fun thePictureReachesTheEdgesOfTheWholeScreenFromTheFirstOpening() {
+        val why = "SKIPPED: the display's own size is read with WindowManager.maximumWindowMetrics, Android 11's"
+        assumeTrue(why, android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R)
         show()
         compose.onNodeWithTag("pod_screen_picture").assertIsDisplayed()
         // Not after a relayout, not after a wait: the system's bars are out of the window and the picture is the whole window less the thin bar.

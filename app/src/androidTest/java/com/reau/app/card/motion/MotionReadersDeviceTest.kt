@@ -3,6 +3,7 @@ package com.reau.app.card.motion
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.os.SystemClock
@@ -46,6 +47,15 @@ class MotionReadersDeviceTest {
     private fun decoderFor(mime: String) {
         val found = MediaCodecList(MediaCodecList.REGULAR_CODECS).findDecoderForFormat(MediaFormat.createVideoFormat(mime, W, H))
         assumeTrue("SKIPPED: this phone has no decoder for $mime", found != null)
+    }
+
+    /** Xvid's pictures are MPEG-4 Advanced Simple Profile: a decoder that only says Simple Profile (the emulator's software one) does not read them. */
+    private fun xvidDecoder() {
+        val found = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { codec ->
+            !codec.isEncoder && codec.supportedTypes.any { it.equals(MPEG4, ignoreCase = true) } &&
+                codec.getCapabilitiesForType(MPEG4).profileLevels.any { it.profile == MediaCodecInfo.CodecProfileLevel.MPEG4ProfileAdvancedSimple }
+        }
+        assumeTrue("SKIPPED: this phone has no decoder for MPEG-4 Advanced Simple Profile (xvid)", found)
     }
 
     private fun decode(asset: String, cut: MotionCut = MotionCut(), place: (Bitmap) -> Bitmap = { it }): MotionInfo? {
@@ -145,7 +155,10 @@ class MotionReadersDeviceTest {
     fun h264InAvi() = check("h264.avi", "video/avc")
 
     @Test
-    fun xvidInAvi() = check("xvid.avi", "video/mp4v-es")
+    fun xvidInAvi() {
+        xvidDecoder()
+        check("xvid.avi", MPEG4)
+    }
 
     @Test
     fun motionJpegInAvi() = check("mjpeg.avi")
@@ -196,8 +209,18 @@ class MotionReadersDeviceTest {
     @Test
     fun picturesOfTheCutScreenFromAviFlvAndPng() {
         decoderFor("video/avc")
-        decoderFor("video/mp4v-es")
-        for (asset in listOf("h264.avi", "xvid.avi", "mjpeg.avi", "h264.flv", "quad.png")) {
+        checkPictures("h264.avi", "mjpeg.avi", "h264.flv", "quad.png")
+    }
+
+    /** Apart from the others: xvid needs a decoder that not every phone has, and they do not go unchecked for it. */
+    @Test
+    fun picturesOfTheCutScreenFromXvid() {
+        xvidDecoder()
+        checkPictures("xvid.avi")
+    }
+
+    private fun checkPictures(vararg assets: String) {
+        for (asset in assets) {
             val file = source(asset)
             val probe = checkNotNull(MotionReaders.probe(file)) { asset }
             assertEquals(asset, W to H, probe.width to probe.height)
@@ -326,6 +349,7 @@ class MotionReadersDeviceTest {
     }
 
     private companion object {
+        const val MPEG4 = "video/mp4v-es"
         const val W = 128
         const val H = 96
     }

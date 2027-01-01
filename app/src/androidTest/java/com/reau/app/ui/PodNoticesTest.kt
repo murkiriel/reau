@@ -2,6 +2,7 @@ package com.reau.app.ui
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -24,6 +25,7 @@ import com.reau.app.video.PodVideoPlan
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -171,6 +173,8 @@ class PodNoticesTest {
 
     @Test
     fun aPositionTheSystemIgnoresIsSaid() {
+        val why = "SKIPPED: the system is made to ignore a position with `cmd window set-ignore-orientation-request`, which is Android 12's"
+        assumeTrue(why, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
         shell("cmd window set-ignore-orientation-request true")
         open(PodOrientation.DEG_90)
         waitFor("the notice of the position is up", 12_000) { shown(ROTATION) }
