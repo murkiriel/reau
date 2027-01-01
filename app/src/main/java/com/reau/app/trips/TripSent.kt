@@ -15,6 +15,8 @@ internal class TripSent private constructor(
     val seen: TripSeen,
     private val clocks: List<TripOffset>,
     val untimed: Boolean,
+    /** The places marked that go with it. */
+    val places: List<TripPlaceMark>,
 ) {
     val startOffsetMin: Int get() = clocks.first().minutes
     val endOffsetMin: Int get() = clocks.last().minutes
@@ -37,8 +39,11 @@ internal class TripSent private constructor(
         private const val MS_PER_MINUTE = 60_000L
         private val NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT)
 
-        /** What [hiding] leaves to be seen of [trip], whose file said [reading]; null when that is nothing. */
-        fun of(trip: TripEntry, reading: TripReading, hiding: TripHiding): TripSent? {
+        /**
+         * What [hiding] leaves to be seen of [trip], whose file said [reading]; null when that is nothing. Of the [marked] places only those go that are in no hidden area and fall, by their time, within a part that
+         * is seen.
+         */
+        fun of(trip: TripEntry, reading: TripReading, hiding: TripHiding, marked: List<TripPlaceMark> = emptyList()): TripSent? {
             val seen = hiding.of(reading.points) ?: return null
             // The clock's changes as the points seen have it, so that nothing of when or where the hidden ones were goes with them.
             val clocks = ArrayList<TripOffset>()
@@ -48,7 +53,15 @@ internal class TripSent private constructor(
                     if (clocks.lastOrNull()?.minutes != minutes) clocks += TripOffset(point.tMs, minutes)
                 }
             }
-            return TripSent(trip.id, trip.note.name, seen, clocks, trip.untimed)
+            val places = if (trip.untimed) emptyList() else placesSeen(trip.id, reading, hiding, seen, marked)
+            return TripSent(trip.id, trip.note.name, seen, clocks, trip.untimed, places)
+        }
+
+        private fun placesSeen(id: Long, reading: TripReading, hiding: TripHiding, seen: TripSeen, marked: List<TripPlaceMark>): List<TripPlaceMark> {
+            val arrival = TripHiding.endsOf(reading.points).lastOrNull()
+            // With the end of the trip seen, the stop there is seen too: what was marked in it comes after the last point.
+            val spans = seen.parts.map { part -> part.first().tMs.toLong()..part.last().tMs + if (part.last() == arrival) TripRules.PAUSE_MS else 0 }
+            return marked.filter { mark -> !hiding.hides(mark.point()) && spans.any { mark.atMs - id in it } }
         }
 
         /** "REau_2026-12-28.gpx", or from the first day to the last when [days] has more than one: no file is called by where it was, nor by its hour. */

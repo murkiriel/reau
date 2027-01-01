@@ -60,7 +60,7 @@ class TripThreadTest {
     @After
     fun tearDown() = turns.close(WAIT_MS)
 
-    private fun open(periodMs: Long = 5): TripThread {
+    private fun open(periodMs: Long = 5, markWaitMs: Long = 5_000): TripThread {
         val phone = object : TripPhone by rig.phone {
             override fun facts(): TripFacts {
                 threads += Thread.currentThread().name
@@ -75,7 +75,7 @@ class TripThreadTest {
             }
         }
         recorder = TripRecorder(rig.store, phone, rig.status) { rig.log += it }
-        return TripThread(turns, recorder, periodMs)
+        return TripThread(turns, recorder, periodMs, markWaitMs)
     }
 
     private lateinit var recorder: TripRecorder
@@ -150,6 +150,20 @@ class TripThreadTest {
         assertNull(erasing.get(WAIT_MS, TimeUnit.MILLISECONDS))
         assertTrue("nothing is written after the erasing", rig.store.isSettled(rig.trips.single().id))
         ending.join(WAIT_MS)
+    }
+
+    @Test
+    fun `a mark that was answered as not kept is not written when its turn comes`() {
+        val run = open(periodMs = 60_000, markWaitMs = A_WHILE_MS)
+        ride(60)
+        val gate = CountDownLatch(1).also { held = it }
+        run.look()
+        assertEquals(TripMarked.NOT_KEPT, run.mark().how)
+        gate.countDown()
+        ride(1)
+        assertTrue(rig.store.marks.all().isEmpty())
+        assertEquals("one that gets its turn is kept", TripMarked.MARKED, run.mark().how)
+        run.end()
     }
 
     private companion object {

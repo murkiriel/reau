@@ -8,6 +8,9 @@ import com.reau.app.data.RideDiagnostics
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
 import com.reau.app.service.ProjectionService
+import com.reau.app.settings.PanelChoice
+import com.reau.app.settings.ParkedShareBook
+import com.reau.app.settings.PanelType
 import com.reau.app.settings.REauSettings
 import com.reau.app.util.MonotonicClock
 import java.io.File
@@ -37,6 +40,9 @@ internal interface TripRun {
 
     /** Erases the trip [id], or all of them (null), and comes back when it is done: whether all that was to go is gone, or null when this recording was over already and erased nothing. */
     fun erase(id: Long?): Boolean?
+
+    /** Marks where the bike is now ([TripRecorder.mark]). */
+    fun mark(): TripMarking
 
     /** Closes the trip and lets go of the GPS; when it returns the files are free for the next recording. */
     fun end()
@@ -97,6 +103,12 @@ internal class TripRuns(
 internal fun tripsKeptOn(context: Context): Boolean =
     File(context.noBackupFilesDir, TripWatch.FOLDER).list().orEmpty().any { it.endsWith(TripStore.EXTENSION_OF_TRIP) }
 
+/** Once in the life of the install ([shareOutParked]); what goes wrong leaves it for the next start. */
+private fun shareOutPlace(app: Context, now: REauSettings) = runCatching {
+    val book = ParkedShareBook.open(app)
+    TripWatch.store(app).shareOutParked(PanelChoice.inUse(now) == PanelType.POD, book.done, book::mark)
+}
+
 /**
  * The trip history beside the projection. It reads what REau publishes for its own screens ([ProjectionService.projection]) and asks nothing of the service, the dash's link or the video; what it does is on a
  * thread of its own, of low priority, that lives as long as a recording. The trips are in a folder of the app's own that Android takes to no backup and to no other phone.
@@ -106,7 +118,8 @@ internal object TripWatch {
     const val FOLDER = "trips"
     private val told = MutableStateFlow(TripStatus())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    @Volatile private var runs: TripRuns? = null
+    @Volatile var runs: TripRuns? = null
+        private set
     @Volatile private var kept: TripStore? = null
 
     /** What the page and its shortcut say. */
@@ -120,13 +133,15 @@ internal object TripWatch {
         val was = settings.keepsParked || runs == null
         settings = now
         val app = context.applicationContext
+        // Before anything writes a place: the one kept by an earlier version goes to the panel that is chosen now.
+        if (runs == null) shareOutPlace(app, now)
         // Once, at the first news of the settings: the choice of an earlier version goes, whether the trips are on or not.
         if (runs == null) scope.launch(Dispatchers.IO) { runCatching { TripChoices(File(app.noBackupFilesDir, FOLDER)).dropRetired() } }
         val all = runs ?: TripRuns(ProjectionService.projection, ProjectionService.startedAt, scope) { open(app) }
         runs = all
         all.follow(now)
         // With the trips off, or "Onde estacionei" off, REau no longer knows where the bike is, also when nothing was being recorded.
-        if (was && !now.keepsParked) scope.launch { change(app) { it.parked.forget() } }
+        if (was && !now.keepsParked) scope.launch { change(app) { it.forgetParked() } }
     }
 
     /**

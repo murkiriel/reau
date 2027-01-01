@@ -91,7 +91,7 @@ class WeatherScreenTest {
 
     @Test
     fun theSwitchSavesAndExplainsItself() {
-        compose.onNodeWithTag("dash_weather").performClick()
+        compose.onNodeWithTag("dash_weather").tapSwitch()
         assertEquals(listOf(true), toggles)
         compose.onNodeWithTag("dash_weather").assertIsOn()
         compose.onNodeWithTag("dash_weather_info").performScrollTo().performClick()
@@ -149,7 +149,7 @@ class WeatherScreenTest {
         on = true
         seedWeather()
         compose.onNodeWithTag("weather_now").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("dash_weather").performScrollTo().performClick()
+        compose.onNodeWithTag("dash_weather").performScrollTo().tapSwitch()
         compose.onNodeWithTag("weather_now").assertDoesNotExist()
         assertEquals(null, WeatherKeeper.snapshot.value)
     }

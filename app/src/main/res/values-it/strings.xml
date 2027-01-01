@@ -1803,4 +1803,20 @@
     <string name="wallpaper_cut_end_later">Finisci un secondo dopo</string>
     <string name="wallpaper_cut_move">Sposta tutto il tratto</string>
     <string name="wallpaper_cut_use">Usa</string>
+
+    <string name="trip_places_title">Luoghi segnati</string>
+    <string name="trip_places_none">Nessuno in questo viaggio</string>
+    <plurals name="trip_places_count">
+        <item quantity="one">%1$d in questo viaggio · %2$s</item>
+        <item quantity="many">%1$d in questo viaggio · %2$s</item>
+        <item quantity="other">%1$d in questo viaggio · %2$s</item>
+    </plurals>
+    <string name="trip_places_mark">Segna</string>
+    <string name="trip_places_marked">Luogo segnato · %1$s</string>
+    <string name="trip_places_undo">Annulla</string>
+    <string name="trip_places_no_fix">Sto ancora cercando la tua posizione. Riprova tra un attimo.</string>
+    <string name="trip_places_no_trip">Il viaggio non è ancora in registrazione.</string>
+    <string name="trip_places_failed">Non è stato possibile segnare il luogo.</string>
+    <string name="trip_places_undo_failed">Non è stato possibile annullare.</string>
+    <string name="trip_places_gpx_name">Luogo segnato %1$d</string>
 </resources>

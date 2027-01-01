@@ -48,6 +48,7 @@ class SettingsScreenNowTest {
     private val withChip = listOf(
         Row("language", "Idioma do app", "App language"),
         Row("map_theme", "Tema", "Theme"),
+        Row("parked_place", "Onde estacionei", "Where I parked"),
         Row("use_location", "Usar a localização", "Use location"),
         Row("answer_calls", "Atender ligação", "Answer calls"),
         Row("actionEcho", "Nome da ação no painel", "Action name on the dash"),

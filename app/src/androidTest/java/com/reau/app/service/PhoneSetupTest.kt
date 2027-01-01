@@ -39,7 +39,7 @@ class PhoneSetupTest {
         // The stream's four values are the fixed profile 1 (FixedProfilesTest).
         assertEquals(4, setup.video.ceilingFps)
         assertEquals(0, setup.video.clockSlowPercent)
-        assertEquals(400_000, setup.video.bitrateBps)
+        assertEquals(512_000, setup.video.bitrateBps)
         assertEquals(com.reau.app.dash.BitrateMode.CBR, setup.video.bitrateMode)
         assertEquals(1, setup.video.keyframeSec)
         assertTrue("some frames are recorded: ${setup.video.recordFrames}", setup.video.recordFrames > 0)

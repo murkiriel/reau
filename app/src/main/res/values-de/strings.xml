@@ -1793,4 +1793,19 @@
     <string name="wallpaper_cut_end_later">Eine Sekunde später enden</string>
     <string name="wallpaper_cut_move">Den ganzen Abschnitt verschieben</string>
     <string name="wallpaper_cut_use">Verwenden</string>
+
+    <string name="trip_places_title">Markierte Orte</string>
+    <string name="trip_places_none">Keine auf dieser Fahrt</string>
+    <plurals name="trip_places_count">
+        <item quantity="one">%1$d auf dieser Fahrt · %2$s</item>
+        <item quantity="other">%1$d auf dieser Fahrt · %2$s</item>
+    </plurals>
+    <string name="trip_places_mark">Markieren</string>
+    <string name="trip_places_marked">Ort markiert · %1$s</string>
+    <string name="trip_places_undo">Rückgängig</string>
+    <string name="trip_places_no_fix">Deine Position wird noch gesucht. Versuche es gleich noch einmal.</string>
+    <string name="trip_places_no_trip">Die Fahrt wird noch nicht aufgezeichnet.</string>
+    <string name="trip_places_failed">Der Ort konnte nicht markiert werden.</string>
+    <string name="trip_places_undo_failed">Das ließ sich nicht rückgängig machen.</string>
+    <string name="trip_places_gpx_name">Markierter Ort %1$d</string>
 </resources>

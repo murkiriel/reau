@@ -22,6 +22,20 @@ private fun lackOf(failure: Throwable): TripsLack = if (failure is TripsTooMuch)
  */
 internal class TripsBack(val added: Int, val had: Int, val lacking: Boolean, val untimed: Boolean = false, val why: TripsLack = TripsLack.BROKEN)
 
+/** The places marked, as their file has them, in an entry [name] of this zip; no entry with none. */
+private fun ZipOutputStream.writePlaces(name: String, places: List<TripPlaceMark>) {
+    if (places.isEmpty()) return
+    putNextEntry(ZipEntry(name))
+    write(places.joinToString("") { "${it.line()}\n" }.toByteArray())
+}
+
+/** What of [bytes], from a copy, reads as places marked, of no more than [TripMarksFile.MOST_LINES] lines; [over] is told when there are more. */
+private fun marksIn(bytes: ByteArray, over: () -> Unit): List<TripPlaceMark> {
+    val lines = bytes.decodeToString().lineSequence().filter { it.isNotEmpty() }.take(TripMarksFile.MOST_LINES + 1).toList()
+    if (lines.size > TripMarksFile.MOST_LINES) over()
+    return lines.take(TripMarksFile.MOST_LINES).mapNotNull(TripPlaceMark::read)
+}
+
 /** Keeps what the trip [id] of [store] was made of; false when it could not. One that was erased as soon as it came is given nothing. */
 private fun keepSeam(store: TripStore, id: Long, bytes: ByteArray): Boolean = synchronized(store) { !store.fileOf(id).isFile || store.seams.write(id, bytes) }
 
@@ -43,6 +57,8 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
         val several = trips.asSequence().mapNotNull(::whole).take(2).count() > 1
         fun gone(times: Int) = done(if (several) times / 2 else times)
         ZipOutputStream(out).use { zip ->
+            // First, so that a copy that ends in the middle has them. An REau of before passes over it: its name is no trip's.
+            zip.writePlaces("$OWN${TripMarksFile.NAME}", store.marks.all())
             for ((at, trip) in trips.withIndex()) {
                 goOn()
                 // Before its trip, so that a copy that ends in the middle has no trip whose name is lacking.
@@ -110,9 +126,19 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
     /** Takes in REau's own part of the zip; false when it has none of a trip. */
     private fun ownPart(open: () -> InputStream, most: Most, got: Bringing): Boolean {
         var any = false
+        var places: List<TripPlaceMark>? = null
+        val emptied = store.emptied
         val whole = open().use { from ->
             eachEntry(from, most) { zip, entry ->
                 got.next()
+                // REau's own file of the marks alone, and once: one of that name elsewhere, or a second one, is not read.
+                if (entry.name == "$OWN${TripMarksFile.NAME}") {
+                    if (places == null) {
+                        places = runCatching { marksIn(zip.all(TripMarksFile.MOST_BYTES)) { got.lack(TripsLack.LIMIT) } }
+                            .onFailure { got.lack(TripsLack.LIMIT) }.getOrDefault(emptyList())
+                    }
+                    return@eachEntry
+                }
                 val name = entry.name.substringAfterLast('/')
                 val id = name.substringBefore('.').toLongOrNull()?.takeIf { it in STARTS } ?: return@eachEntry
                 if (name == "$id$TRIP" || name == "$id$BARE") any = true
@@ -120,6 +146,8 @@ internal class TripCopy(private val store: TripStore, private val goOn: () -> Un
             }
         }
         if (!whole) got.lack(TripsLack.BROKEN)
+        // After the trips that they are of; with all of them erased meanwhile, nothing more comes.
+        synchronized(store) { places?.takeIf { it.isNotEmpty() && store.emptied == emptied }?.let { store.bringMarks(it) }?.let(got::lack) }
         return any
     }
 

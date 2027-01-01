@@ -29,6 +29,7 @@ import com.reau.app.trips.TripMoment
 import com.reau.app.trips.TripPicked
 import com.reau.app.trips.TripSpan
 import com.reau.app.trips.TripWatch
+import com.reau.app.trips.anyParked
 import com.reau.app.trips.TripWish
 import com.reau.app.ui.season.rememberToday
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +55,7 @@ internal fun TripsScreen(
     val store = remember { TripWatch.store(context) }
     val kept by produceState<Pair<List<TripEntry>, Long>?>(null, status.changes) { value = withContext(Dispatchers.IO) { store.entries() to store.bytes() } }
     // With no trips left the place where the bike was left may still be there, and goes only with "Apagar todos".
-    val hasSpot by produceState(false, status.changes) { value = withContext(Dispatchers.IO) { store.parked.read() != null } }
+    val hasSpot by produceState(false, status.changes) { value = withContext(Dispatchers.IO) { store.anyParked() } }
     val today = rememberToday().toEpochDay()
     val numbers = rememberTripNumbers(settings.podDistanceUnit, pod)
     var open by rememberSaveable { mutableStateOf<Long?>(null) }

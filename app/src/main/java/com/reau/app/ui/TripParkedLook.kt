@@ -1,5 +1,7 @@
 package com.reau.app.ui
 
+import com.reau.app.service.Phase
+import com.reau.app.service.Projection
 import com.reau.app.trips.TripFix
 import com.reau.app.trips.TripMoment
 import com.reau.app.trips.TripParked
@@ -120,6 +122,24 @@ internal object TripParkedLook {
     private const val BESIDE_DP = 170f
 
     /**
+     * From when the card is on the main screen, by what [projection] says, on [com.reau.app.util.MonotonicClock]: 0 is at once, null is not as it stands. There with the projection off, and with no panel to connect to (the
+     * server for the browser alone). Else, in the wallpaper mode too, not while it is coming up, nor with the dash or the Pod connected (a Pod on its clock is still there), and again once the panel that had connected has been
+     * gone for [PANEL_GONE_MS], as with the bike parked and the rider walking away before REau turns itself off: a short loss does not make it blink. The projection says all of it, so a screen made anew has the same
+     * answer.
+     */
+    fun shownFromMs(projection: Projection): Long? {
+        val noPanel = !projection.podMode && projection.networkServer
+        val connected = if (projection.podMode) projection.podWasReady else projection.dashWasReady
+        val gone = connected && !projection.podOnClock
+        val goneAtMs = if (projection.podMode) projection.podLostAtMs else projection.dashGoneAtMs
+        return when {
+            projection.phase == Phase.STOPPED || noPanel -> 0
+            !gone -> null
+            else -> goneAtMs?.plus(PANEL_GONE_MS)
+        }
+    }
+
+    /**
      * What the card says of a connected bike while the recorder is at it: that it keeps the point by itself, only while it is putting points there, or that it looks for the GPS. Null when nothing can be promised:
      * not [linked], something in the way, the recording not under way, or the trip under way erased.
      */
@@ -200,6 +220,9 @@ internal object TripParkedLook {
     fun stacked(widthDp: Float, fontScale: Float): Boolean = widthDp - BESIDE_DP < LEAST_WORDS_DP * fontScale
 
     private const val QUARTERS_LEFT = 3
+
+    /** How long the panel has to have been gone for the card to come back. */
+    const val PANEL_GONE_MS = 30_000L
 }
 
 /** What keeps the phone's place from being asked for the card, if anything does. */

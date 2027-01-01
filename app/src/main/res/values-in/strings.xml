@@ -1783,4 +1783,18 @@
     <string name="wallpaper_cut_end_later">Selesai satu detik lebih lambat</string>
     <string name="wallpaper_cut_move">Geser seluruh bagian</string>
     <string name="wallpaper_cut_use">Gunakan</string>
+
+    <string name="trip_places_title">Tempat yang ditandai</string>
+    <string name="trip_places_none">Belum ada di perjalanan ini</string>
+    <plurals name="trip_places_count">
+        <item quantity="other">%1$d di perjalanan ini · %2$s</item>
+    </plurals>
+    <string name="trip_places_mark">Tandai</string>
+    <string name="trip_places_marked">Tempat ditandai · %1$s</string>
+    <string name="trip_places_undo">Urungkan</string>
+    <string name="trip_places_no_fix">Masih mencari posisi Anda. Coba lagi sebentar lagi.</string>
+    <string name="trip_places_no_trip">Perjalanan belum mulai direkam.</string>
+    <string name="trip_places_failed">Tempat tidak bisa ditandai.</string>
+    <string name="trip_places_undo_failed">Tidak bisa diurungkan.</string>
+    <string name="trip_places_gpx_name">Tempat yang ditandai %1$d</string>
 </resources>

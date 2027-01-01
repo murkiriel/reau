@@ -130,12 +130,17 @@ private class TripPlane(points: List<TripPoint>) {
     }
 }
 
-/** Where the metres of [shape] go in an area of [wide] by [high] pixels: the same scale both ways, north up, the path in the middle. One smaller than [LEAST_M] is not blown up to fill it. */
-internal class TripFrame(shape: TripShape, wide: Float, high: Float) {
+/**
+ * Where the metres of [shape] go in an area of [wide] by [high] pixels: the same scale both ways, north up, the path in the middle, with what is drawn beside it ([also], the places marked) within the area too.
+ * One smaller than [LEAST_M] is not blown up to fill it.
+ */
+internal class TripFrame(shape: TripShape, wide: Float, high: Float, also: List<TripPlace> = emptyList()) {
+    private val box = TripBox(shape, also)
+
     /** Never 0, also before the screen has a size. */
-    val pxPerMetre: Double = min(max(wide, 1f) / max(shape.wide, LEAST_M), max(high, 1f) / max(shape.high, LEAST_M))
-    private val left = (wide - shape.wide * pxPerMetre) / 2
-    private val bottom = (high + shape.high * pxPerMetre) / 2
+    val pxPerMetre: Double = min(max(wide, 1f) / max(box.east - box.west, LEAST_M), max(high, 1f) / max(box.north - box.south, LEAST_M))
+    private val left = (wide - (box.east + box.west) * pxPerMetre) / 2
+    private val bottom = (high + (box.north + box.south) * pxPerMetre) / 2
 
     fun x(place: TripPlace): Float = (left + place.east * pxPerMetre).toFloat()
 
@@ -144,7 +149,16 @@ internal class TripFrame(shape: TripShape, wide: Float, high: Float) {
     companion object {
         const val LEAST_M = 100.0
 
-        /** How high the area of [shape] would be, for each pixel of its width, to be filled both ways. */
-        fun proportion(shape: TripShape): Float = (max(shape.high, LEAST_M) / max(shape.wide, LEAST_M)).toFloat()
+        /** How high the area of [shape], with [also], would be, for each pixel of its width, to be filled both ways. */
+        fun proportion(shape: TripShape, also: List<TripPlace> = emptyList()): Float =
+            TripBox(shape, also).let { (max(it.north - it.south, LEAST_M) / max(it.east - it.west, LEAST_M)).toFloat() }
     }
+}
+
+/** What has to be within the drawing, in the metres of [shape], whose path starts at 0 both ways. */
+private class TripBox(shape: TripShape, also: List<TripPlace>) {
+    val west = min(0.0, also.minOfOrNull { it.east } ?: 0.0)
+    val south = min(0.0, also.minOfOrNull { it.north } ?: 0.0)
+    val east = max(shape.wide, also.maxOfOrNull { it.east } ?: 0.0)
+    val north = max(shape.high, also.maxOfOrNull { it.north } ?: 0.0)
 }

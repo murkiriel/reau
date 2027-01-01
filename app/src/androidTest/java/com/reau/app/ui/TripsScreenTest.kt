@@ -68,7 +68,8 @@ class TripsScreenTest {
     @Test
     fun offWithNoTripsThePageHasTheSwitchAndNothingElseToRead() {
         show(ui(on = false))
-        compose.onNodeWithTag("trip_history").assertIsOff().performClick()
+        // On its switch: the middle of the row may be the (i), on a narrow phone.
+        compose.onNodeWithTag("trip_history").assertIsOff().tapSwitch()
         assertEquals(listOf("switch true"), done)
         compose.onNodeWithTag("trips_state").assertDoesNotExist()
         compose.onNodeWithTag("trips_none").assertIsDisplayed()
@@ -136,7 +137,7 @@ class TripsScreenTest {
         compose.onNodeWithTag("trips_search").performTextInput("SERRA")
         sum("41,7 km", "1", "53 min")
         compose.onNodeWithTag("trips_search").performTextInput("s do mar")
-        compose.onNodeWithTag("trips_search_none").assertIsDisplayed()
+        compose.onNodeWithTag("trips_search_none").performScrollTo().assertIsDisplayed()
     }
 
     @Test

@@ -1782,4 +1782,19 @@
     <string name="wallpaper_cut_end_later">एक सेकंड बाद ख़त्म करें</string>
     <string name="wallpaper_cut_move">पूरा हिस्सा खिसकाएँ</string>
     <string name="wallpaper_cut_use">इस्तेमाल करें</string>
+
+    <string name="trip_places_title">निशान लगाई जगहें</string>
+    <string name="trip_places_none">इस सफ़र में कोई नहीं</string>
+    <plurals name="trip_places_count">
+        <item quantity="one">इस सफ़र में %1$d · %2$s</item>
+        <item quantity="other">इस सफ़र में %1$d · %2$s</item>
+    </plurals>
+    <string name="trip_places_mark">निशान लगाएँ</string>
+    <string name="trip_places_marked">जगह पर निशान लग गया · %1$s</string>
+    <string name="trip_places_undo">वापस लें</string>
+    <string name="trip_places_no_fix">आपकी जगह अभी खोजी जा रही है। थोड़ी देर में फिर कोशिश करें।</string>
+    <string name="trip_places_no_trip">सफ़र की रिकॉर्डिंग अभी शुरू नहीं हुई है।</string>
+    <string name="trip_places_failed">निशान नहीं लग सका।</string>
+    <string name="trip_places_undo_failed">वापस नहीं लिया जा सका।</string>
+    <string name="trip_places_gpx_name">निशान लगाई जगह %1$d</string>
 </resources>

@@ -25246,5 +25246,118 @@ MUTATIONS += [
     ("revisão do cartão: a agulha parada some no fundo", _RVD, "private const val DULL = 0.6f", "private const val DULL = 0f", _RV),
 ]
 
+# 31/12/2026: "Onde estacionei" com um lugar para a moto do Dash e outro para a do Pod.
+_PP = ["TripParkedPanelsTest"]
+_PPF = MAIN + "trips/TripParked.kt"
+_PPR = MAIN + "trips/TripRecorder.kt"
+MUTATIONS += [
+    ("Onde estacionei: os dois painéis no mesmo arquivo", _PPF, 'const val POD = "parked-pod.spot"', 'const val POD = "parked.spot"', _PP),
+    ("Onde estacionei: o gravador escreve sempre o do Dash", _PPR, "val kept = store.parkedOf(pod).keepSeen(", "val kept = store.parked.keepSeen(", _PP),
+    ("Onde estacionei: o gravador derruba o do Dash", _PPR, "val file = store.parkedOf(pod)\n", "val file = store.parked\n", _PP),
+    ("Onde estacionei: o painel da sessão se perde ao Desligar", _PPR, "if (facts.running) pod = facts.podMode", "pod = facts.podMode", _PP),
+    ("Onde estacionei: a sessão não diz o painel", MAIN + "trips/TripGpsRule.kt", "        podMode = state.podMode,\n", "", _PP),
+    ("Onde estacionei: apagar tudo deixa um painel", _PPF, "fun TripStore.forgetParked(): Boolean = listOf(parked, parkedPod)", "fun TripStore.forgetParked(): Boolean = listOf(parked)", _PP),
+    ("Onde estacionei: apagar um trajeto só olha o Dash", _PPF, "val spots = listOf(parked, parkedPod)", "val spots = listOf(parked)", _PP),
+    ("Onde estacionei: apagar um trajeto leva o ponto de outro", _PPF, "?.let { tripAt(it.atMs) } != id || spot.forget()", "?.let { tripAt(it.atMs) } == null && spot.forget()", _PP),
+    ("Onde estacionei: o ponto antigo não vai para o Pod", _PPF, "if (done || pod && !parked.moveTo(parkedPod)) return", "if (done) return", _PP),
+    ("Onde estacionei: o ponto antigo vai de novo a cada abertura", _PPF, "if (done || pod && !parked.moveTo(parkedPod)) return", "if (pod && !parked.moveTo(parkedPod)) return", _PP),
+    ("Onde estacionei: a passagem interrompida escreve por cima", _PPF, "!file.exists() || other.file.exists() || file.renameTo(other.file)", "!file.exists() || file.renameTo(other.file)", _PP),
+    ("Onde estacionei: a passagem não fica marcada", _PPF, "    mark()\n}", "}", _PP),
+    ("Onde estacionei: a passagem não é feita ao abrir", MAIN + "trips/TripWatch.kt", "        if (runs == null) shareOutPlace(app, now)\n", "", _PP),
+    ("Onde estacionei: a marca da passagem não fica", MAIN + "settings/ParkedShareBook.kt", "putBoolean(DONE, true)", "putBoolean(DONE, false)", _PP),
+    ("Onde estacionei: o cartão lê sempre o do Dash", MAIN + "ui/TripHomeCard.kt", "ParkedRead(store.parkedOf(pod).read())", "ParkedRead(store.parked.read())", _PP),
+    ("Onde estacionei: o Atualizar grava sempre no Dash", MAIN + "ui/TripHomeCard.kt", "it.parkedOf(pod).keep(", "it.parked.keep(", _PP),
+    ("Onde estacionei: trocar o painel não troca o cartão", MAIN + "ui/TripHomeCard.kt", "key(side) { TripHomeCard(state, extras, snackbar, side, says) { held = side.takeIf { _ -> it } } }", "TripHomeCard(state, extras, snackbar, side, says) { held = side.takeIf { _ -> it } }", _PP),
+]
+
+# 31/12/2026: o cartão "Onde estacionei" some com a projeção ligando e com o painel ou o Pod conectado.
+_PS = ["TripParkedShownTest", "TripsScreenIsWiredTest"]
+_PSF = MAIN + "ui/TripParkedLook.kt"
+MUTATIONS += [
+    ("Onde estacionei: o cartão some com a projeção desligada", _PSF, "projection.phase == Phase.STOPPED || noPanel -> 0", "noPanel -> 0", _PS),
+    ("Onde estacionei: o cartão aparece antes de o painel conectar", _PSF, "val gone = connected && ", "val gone = ", _PS),
+    ("Onde estacionei: o cartão aparece com o Pod no relógio", _PSF, " && !projection.podOnClock", "", _PS),
+    ("Onde estacionei: o Pod olha o que o Dash conectou", _PSF, "if (projection.podMode) projection.podWasReady else projection.dashWasReady", "projection.dashWasReady", _PS),
+    ("Onde estacionei: a tela não pergunta se o cartão aparece", MAIN + "ui/TripHomeCard.kt", "(due || held != null)", "true", _PS),
+]
+
+# 31/12/2026: lugares marcados.
+_LG = ["TripPlacesTest", "TripPlacesCardTest"]
+_LGF = MAIN + "trips/TripMarks.kt"
+_LGR = MAIN + "trips/TripRecorder.kt"
+_LGS = MAIN + "trips/TripSent.kt"
+_LGC = MAIN + "ui/TripPlacesCard.kt"
+_LGY = MAIN + "trips/TripCopy.kt"
+MUTATIONS += [
+    ("Lugares: linha de outra versão vale", _LGF, 'Regex("$VERSION (', 'Regex("\\d (', _LG),
+    ("Lugares: latitude fora da Terra passa", _LGF, "said[1].toIntOrNull()?.takeIf { abs(it.toLong()) <= TripCut.MOST_LAT }", "said[1].toIntOrNull()", _LG),
+    ("Lugares: o nome não tem limite", _LGF, "TripNote.cut(name, TripNote.NAME_MOST)", "name", _LG),
+    ("Lugares: escrever apaga a linha que não se lê", _LGF, "val left = had.filterNot { line -> TripPlaceMark.read(line)?.let { it.atMs in atMs } == true }",
+     "val left = had.filter { line -> TripPlaceMark.read(line)?.let { it.atMs !in atMs } == true }", _LG),
+    ("Lugares: o arquivo passa do tamanho", _LGF, "content.size <= mostBytes && ", "", _LG),
+    ("Lugares: um arquivo grande demais é escrito por cima", _LGF, "file.takeIf { it.length() <= mostBytes }?.readText()", "(if (file.length() <= mostBytes) file.readText() else \"\")", _LG),
+    ("Lugares: o mesmo momento entra duas vezes", _LGF, "val new = marks.filter { there.add(it.atMs) }", "val new = marks", _LG),
+    ("Lugares: dois toques são duas marcas", _LGF, "private const val TWICE_MS = 3_000L", "private const val TWICE_MS = 0L", _LG),
+    ("Lugares: sem limite por trajeto", _LGF, "val kept = had.size < MOST_MARKS && marks.add", "val kept = marks.add", _LG),
+    ("Lugares: recebido mostra marca", _LGF, "if (origins.isReceived(id)) return LongRange.EMPTY", "if (id < 0) return LongRange.EMPTY", _LG),
+    ("Lugares: a parada do fim fica sem dono", _LGF, "minOf(next - 1, id + took + TripRules.PAUSE_MS)", "minOf(next - 1, id + took)", _LG),
+    ("Lugares: a marca passa para o trajeto seguinte", _LGF, "minOf(next - 1, id + took + TripRules.PAUSE_MS)", "id + took + TripRules.PAUSE_MS", _LG),
+    ("Lugares: marca com leitura velha", _LGR, "!ended && listening && TripRules.isGood(it, now)", "!ended && listening", _LG),
+    ("Lugares: marca sem trajeto", _LGR, "trip == null || zero == null -> TripMarking(TripMarked.NO_TRIP)", "trip == null || zero == null -> TripMarking(TripMarked.NOT_KEPT)", _LG),
+    ("Lugares: a hora é a do toque", _LGR, "else -> keepMark(trip, fix, fix.atMs + zero)", "else -> keepMark(trip, fix, now + zero)", _LG),
+    ("Lugares: a tela não fica sabendo", _LGR, "if (marking.mark != null) tell(filesChanged = true)", "if (marking.mark != null) tell()", _LG),
+    ("Lugares: apagar o trajeto deixa as marcas", MAIN + "trips/TripParked.kt", "val unmarked = dropMarksOf(id)", "val unmarked = true", _LG),
+    ("Lugares: sem trajetos o arquivo fica", MAIN + "trips/TripParked.kt", "(!none || marks.forget())", "true", _LG),
+    ("Lugares: apagar todos deixa o arquivo", MAIN + "trips/TripStore.kt", "listOf(forgetParked(), marks.forget())", "listOf(forgetParked())", _LG),
+    ("Lugares: o tamanho não conta o arquivo", MAIN + "trips/TripStore.kt", " + marks.bytes()", "", _LG),
+    ("Lugares: o trajeto curto demais deixa as marcas", MAIN + "trips/TripWriter.kt", "        store.dropMarksOf(trip.id)\n", "", _LG),
+    ("Lugares: a área escondida deixa sair", _LGS, "!hiding.hides(mark.point()) && ", "", _LG),
+    ("Lugares: fora da parte visível sai", _LGS, " && spans.any { mark.atMs - id in it }", "", _LG),
+    ("Lugares: o fim escondido leva a parada", _LGS, "if (part.last() == arrival) TripRules.PAUSE_MS else 0", "TripRules.PAUSE_MS", _LG),
+    ("Lugares: a parada do fim visto não sai", _LGS, "if (part.last() == arrival) TripRules.PAUSE_MS else 0", "0", _LG),
+    ("Lugares: GPX sem wpt no trajeto só", MAIN + "trips/TripExport.kt", "            places(named(sent))\n", "", _LG),
+    ("Lugares: GPX sem wpt no de todos", MAIN + "trips/TripExport.kt", "    gpx.places(places)\n", "", _LG),
+    ("Lugares: GPX sem wpt no de cada um do zip", MAIN + "trips/TripExport.kt", "zip.writeGpx(sent, trip.id, named(sent))", "zip.writeGpx(sent, trip.id)", _LG),
+    ("Lugares: o nome da marca é ignorado", MAIN + "trips/TripExport.kt", "mark.name.ifEmpty { name(i + 1) }", "name(i + 1)", _LG),
+    ("Lugares: a cópia não leva as marcas", _LGY, '            zip.writePlaces("$OWN${TripMarksFile.NAME}", store.marks.all())\n', "", _LG),
+    ("Lugares: a cópia não traz as marcas", _LGY, "places?.takeIf { it.isNotEmpty() && store.emptied == emptied }", "places?.takeIf { false }", _LG),
+    ("Lugares: a cópia traz marca repetida", _LGF, "val new = of.filter { it.atMs in moments && it.atMs !in there }", "val new = of.filter { it.atMs in moments }", _LG),
+    ("Lugares: a cópia passa do limite", _LGF, "val within = new.take((MOST_MARKS - had.count { it.atMs in moments }).coerceAtLeast(0))", "val within = new", _LG),
+    ("Lugares: cartão na versão pública", _LGC, "debugBuild && projection.phase", "projection.phase", _LG),
+    ("Lugares: cartão com a projeção desligada", _LGC, "projection.phase == Phase.RUNNING && ", "", _LG),
+    ("Lugares: cartão sem gravar trajetos", _LGC, " && tripsOn == true", "", _LG),
+    ("Lugares: GPX da versão pública leva marca", _LGC, "if (debugBuild) { number -> context.getString(R.string.trip_places_gpx_name, number) } else null",
+     "{ number -> context.getString(R.string.trip_places_gpx_name, number) }", _LG),
+    ("Lugares: o botão não vai para baixo", _LGC, "widthDp - BESIDE_DP < LEAST_WORDS_DP * fontScale", "false", _LG),
+    ("Lugares: sem Desfazer", _LGC, "it.marks.remove(listOf(mark.atMs))", "true", _LG),
+    ("Lugares: o desenho sem bandeira", MAIN + "ui/TripDrawing.kt", "            for (place in places) flagMark(at(place), ink)\n", "", _LG),
+    ("Lugares: a cópia lê marcas de outra pasta", _LGY, "if (entry.name == \"$OWN${TripMarksFile.NAME}\") {", "if (entry.name.substringAfterLast('/') == TripMarksFile.NAME) {", _LG),
+    ("Lugares: a cópia lê o arquivo das marcas duas vezes", _LGY, "if (places == null) {", "run {", _LG),
+    ("Lugares: a cópia lê linhas sem teto", _LGY, "return lines.take(TripMarksFile.MOST_LINES).mapNotNull", "return lines.mapNotNull", _LG),
+    ("Lugares: linhas demais não são ditas", _LGY, "if (lines.size > TripMarksFile.MOST_LINES) over()", "", _LG),
+    ("Lugares: arquivo enorme não é dito", _LGY, ".onFailure { got.lack(TripsLack.LIMIT) }.getOrDefault(emptyList())", ".getOrDefault(emptyList())", _LG),
+    ("Lugares: o arquivo de todos leva marca escondida", MAIN + "trips/TripExport.kt", "flatMap { named(sentOf(it, plan, marks)) }", "flatMap { t -> store.marksOf(t.id, marks).map { it to \"x\" } }", _LG),
+    ("Lugares: a exportação relê as marcas a cada trajeto", MAIN + "trips/TripExport.kt", "store.marksOf(trip.id, marks)) }", "store.marksOf(trip.id)) }", _LG),
+    ("Lugares: a moldura não pega a marca a oeste", MAIN + "trips/TripShape.kt", "val west = min(0.0, also.minOfOrNull { it.east } ?: 0.0)", "val west = 0.0", ["TripShapeTest"]),
+    ("Lugares: a moldura não pega a marca ao sul", MAIN + "trips/TripShape.kt", "(high + (box.north + box.south) * pxPerMetre) / 2", "(high + box.north * pxPerMetre) / 2", ["TripShapeTest"]),
+    ("Lugares: o desenho não passa as marcas à moldura", MAIN + "ui/TripDrawing.kt", "TripFrame(shape, widePx, highPx, places) }", "TripFrame(shape, widePx, highPx) }", _LG),
+    ("Lugares: o cartão conta o trajeto anterior", MAIN + "ui/TripPlacesRules.kt", "if (trip != null && read.first == trip) read.second else emptyList()", "read.second", _LG),
+    ("Lugares: sem permissão diz que procura", MAIN + "ui/TripPlacesRules.kt", "    blocker == ParkedUpdate.NO_PERMISSION -> R.string.parked_no_permission\n", "", _LG),
+    ("Lugares: localização desligada diz que procura", MAIN + "ui/TripPlacesRules.kt", "    blocker == ParkedUpdate.LOCATION_OFF -> R.string.parked_location_off\n", "", _LG),
+    ("Lugares: pedido vencido grava depois", MAIN + "trips/TripThread.kt", "if (marking == null) done.cancel(false)", "", ["TripThreadTest"]),
+    ("Lugares: falha num lugar pula as marcas ao apagar tudo", MAIN + "trips/TripStore.kt", "listOf(forgetParked(), marks.forget()).all { it }", "forgetParked() && marks.forget()", _LG),
+    ("Lugares: falha num lugar pula as marcas no último trajeto", MAIN + "trips/TripParked.kt", "val cleared = (spots.map { !none || it.read()?.byHand == true || it.forget() } + (!none || marks.forget())).all { it }", "val cleared = spots.map { !none || it.read()?.byHand == true || it.forget() }.all { it } && (!none || marks.forget())", _LG),
+    ("Onde estacionei: some sem painel, só com o servidor", _PSF, "!projection.podMode && projection.networkServer", "false", _PS),
+    ("Onde estacionei: fica no modo wallpaper, conectado", _PSF, "!projection.podMode && projection.networkServer", "!projection.podMode && (projection.networkServer || projection.card)", _PS),
+    ("Onde estacionei: o servidor vale para o Pod", _PSF, "!projection.podMode && (projection.networkServer", "(projection.networkServer", _PS),
+    ("Onde estacionei: o cartão pisca na queda curta", _PSF, "goneAtMs?.plus(PANEL_GONE_MS)", "goneAtMs", _PS),
+    ("Onde estacionei: a espera não é de 30 s", _PSF, "const val PANEL_GONE_MS = 30_000L", "const val PANEL_GONE_MS = 1_000L", _PS),
+    ("Onde estacionei: o cartão some no meio da procura", MAIN + "ui/TripHomeCard.kt", "wait.looking || wait.interrupted) {", "wait.interrupted) {", _PS),
+    ("Onde estacionei: o aviso da procura interrompida se perde", MAIN + "ui/TripHomeCard.kt", "wait.looking || wait.interrupted) {", "wait.looking) {", _PS),
+    ("Onde estacionei: a resposta morre com o cartão", MAIN + "ui/TripHomeCard.kt", "says.launch { snackbar", "scope.launch { snackbar", _PS),
+    ("Trajetos: o aviso de nada achado fica atrás do teclado", MAIN + "ui/TripsSummary.kt", "val noneOfWords = none && ui.wish.words.isNotEmpty()", "val noneOfWords = false", ["TripsScreenIsWiredTest"]),
+    ("Transliteração: a seta que o ICU deixa vira ?", MAIN + "dash/protocol/DashTransliteration.kt", "latinOf(piece)?.let(::withArrows)", "latinOf(piece)", ["DashTransliterationTest"]),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

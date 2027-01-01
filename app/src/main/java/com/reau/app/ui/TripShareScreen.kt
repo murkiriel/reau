@@ -52,7 +52,7 @@ internal fun TripShareScreen(trip: TripEntry, numbers: TripNumbers, store: TripS
     val video = rememberVideo(store, view, choice, out)
     val sheet = rememberSheet(seen, numbers, TripWanted(kind, choice, video.moving, view), hidden = meters > 0)
     video.sheet = sheet
-    val writing = writingOf(store, trip, meters, sheet)
+    val writing = writingOf(store, trip, meters, sheet, tripPlaceNames(LocalContext.current))
     val sent = seen?.sent?.takeIf { seen.shape != null }
     val kept = sent?.takeIf { meters > 0 }?.let { keptOf(it, trip, numbers) }
     val say = tripSay()
@@ -83,10 +83,10 @@ internal fun TripShareScreen(trip: TripEntry, numbers: TripNumbers, store: TripS
 }
 
 /** What is written when a file that is no video goes: the GPX of [trip], or the picture on the page. */
-private fun writingOf(store: TripStore, trip: TripEntry, meters: Int, sheet: TripSheet?): (TripFile) -> TripWriting = { file ->
+private fun writingOf(store: TripStore, trip: TripEntry, meters: Int, sheet: TripSheet?, placeName: ((Int) -> String)?): (TripFile) -> TripWriting = { file ->
     { bytes, alive ->
         when (file) {
-            TripFile.GPX -> TripExport(store, meters, alive).write(trip, bytes).fileName
+            TripFile.GPX -> TripExport(store, meters, placeName, alive).write(trip, bytes).fileName
             TripFile.VIDEO -> null
             TripFile.PICTURE -> sheet?.preview?.let {
                 // What it hides is written down before it leaves, or it does not leave.

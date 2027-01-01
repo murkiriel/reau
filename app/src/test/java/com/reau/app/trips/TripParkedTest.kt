@@ -27,7 +27,8 @@ class TripParkedTest {
         rig = TripRig(File(folder.root, "trips"))
     }
 
-    private fun kept() = store.parked.read()
+    /** The place of the panel of the session. */
+    private fun kept() = store.parkedOf(rig.phone.projection.podMode).read()
 
     private fun place(fix: TripFix) = "%.7f,%.7f".format(Locale.ROOT, fix.lat, fix.lon).let { "geo:$it?q=$it" }
 
@@ -151,7 +152,8 @@ class TripParkedTest {
 
     @Test
     fun `a Pod that comes already on its clock is a new connection`() {
-        trip()
+        rig.turnOn(TripRig.POD).ride(120).stand(20).turnOff()
+        rig.clock.pass(2 * TripRules.PAUSE_MS)
         rig.turnOn(TripRig.POD_SEARCHING)
         assertNotNull(kept())
         rig.now(TripRig.POD_ON_CLOCK)

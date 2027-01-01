@@ -93,11 +93,17 @@ internal class TripRecorder(
     /** The last good reading with the dash or the Pod connected that is still to be written ([TripParked]). */
     private var spot: TripFix? = null
 
+    /** The last reading that could be used. */
+    private var good: TripFix? = null
+
     /** The rider erased the trip under way: nothing of where the bike is is kept until another begins. */
     private var spotErased = false
 
     /** "Onde estacionei" was off at the last look: no place is kept, and the one there was is gone. */
     private var spotOff = false
+
+    /** The session is the Pod's: the place that is written and taken away is that panel's alone. Kept from while it runs, since at Desligar the projection says nothing of it any more. */
+    private var pod = false
 
     /**
      * When the bike was last seen covering ground ([TripGround]), on the phone's clock ([TripClock.sinceStartMs]); null while it was not, since Ligar. What moves is the bike for as long as its way is written ([TripBoundary]),
@@ -167,6 +173,7 @@ internal class TripRecorder(
             boundary.take(motion.take(fix, now, panel))
             if (motion.last === fix) {
                 heardMs = now
+                good = fix
                 markSpot(fix, stopped = moved && !motion.moving)
                 if (motion.moving && (boundary.open || !panelSeen)) signMs = now
                 if (ground.covers(fix, motion.moving) && (boundary.open || podOnClock)) movedMs = now
@@ -189,6 +196,26 @@ internal class TripRecorder(
             log("${RideDiagnostics.WARN}the end was not written: ${it.javaClass.simpleName}")
         }
         status.update { TripStatus(changes = it.changes + 1) }
+    }
+
+    /** The rider marks where the bike is now: only with a trip under way and a good reading of now, and at the reading's own time, so that it falls within the trip. */
+    fun mark(): TripMarking {
+        val now = phone.sinceStartMs()
+        val fix = good?.takeIf { !ended && listening && TripRules.isGood(it, now) }
+        val trip = writer.current
+        val zero = writer.zeroMs
+        return when {
+            fix == null -> TripMarking(TripMarked.NO_POSITION)
+            trip == null || zero == null -> TripMarking(TripMarked.NO_TRIP)
+            else -> keepMark(trip, fix, fix.atMs + zero)
+        }
+    }
+
+    private fun keepMark(trip: Long, fix: TripFix, atMs: Long): TripMarking {
+        // A file of the marks that fails stops no recording.
+        val marking = runCatching { store.mark(trip, TripPlaceMark.of(fix, atMs, phone.offsetMin(atMs))) }.getOrDefault(TripMarking(TripMarked.NOT_KEPT))
+        if (marking.mark != null) tell(filesChanged = true)
+        return marking
     }
 
     /** The rider erases the trip [id], or all of them (null), also the one being recorded: the next movement begins another. True when all that was to go is gone. */
@@ -216,6 +243,7 @@ internal class TripRecorder(
         runCatching {
             val facts = phone.facts()
             val now = phone.sinceStartMs()
+            if (facts.running) pod = facts.podMode
             if (linked && !facts.linked) linkLostMs = now
             if (podOnClock && !facts.podOnClock) clockLostMs = now
             val came = facts.linked || facts.podOnClock && !podOnClock
@@ -249,7 +277,7 @@ internal class TripRecorder(
         val fix = spot ?: return
         val atMs = fix.atMs + (writer.zeroMs ?: (phone.wallMs() - phone.sinceStartMs()))
         // What the rider marked by hand since this reading stays: the next good reading with the panel is newer than both.
-        val kept = store.parked.keepSeen(TripParked.of(fix, atMs, phone.offsetMin(atMs)))
+        val kept = store.parkedOf(pod).keepSeen(TripParked.of(fix, atMs, phone.offsetMin(atMs)))
         if (kept != true) {
             // Held off, it is not tried again; not written, it is.
             if (kept == null) spot = null
@@ -263,9 +291,10 @@ internal class TripRecorder(
     /** Takes away where the bike is; what the rider marked by hand stays unless [byHandToo], since it is not the recorder's to say that it is stale. */
     private fun dropSpot(byHandToo: Boolean = true) {
         spot = null
-        val there = store.parked.read() ?: return
+        val file = store.parkedOf(pod)
+        val there = file.read() ?: return
         if (there.byHand && !byHandToo) return
-        store.parked.forget()
+        file.forget()
         status.update { it.copy(changes = it.changes + 1) }
     }
 

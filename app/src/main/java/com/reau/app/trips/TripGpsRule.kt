@@ -70,6 +70,8 @@ internal data class TripFacts(
     val podOnClock: Boolean = false,
     /** "Onde estacionei" is on: where the bike is left is kept. */
     val keepsSpot: Boolean = true,
+    /** The session is the Pod's, as it was started: which place of the two it keeps. */
+    val podMode: Boolean = false,
 ) {
     /** These facts with what [state] says of the projection. */
     fun with(state: Projection): TripFacts = copy(
@@ -77,6 +79,7 @@ internal data class TripFacts(
         serverOnly = state.networkServer && !state.podMode && !state.card,
         linked = state.phase == Phase.RUNNING && if (state.podMode) state.podLinked else state.dash == DashLink.READY,
         podOnClock = state.podOnClock,
+        podMode = state.podMode,
     )
 }
 

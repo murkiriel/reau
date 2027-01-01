@@ -1830,4 +1830,21 @@
     <string name="wallpaper_cut_end_later">Terminar um segundo depois</string>
     <string name="wallpaper_cut_move">Mover o trecho inteiro</string>
     <string name="wallpaper_cut_use">Usar</string>
+
+    <!-- Lugares marcados (build de desenvolvimento) -->
+    <string name="trip_places_title">Lugares marcados</string>
+    <string name="trip_places_none">Nenhum nesta viagem</string>
+    <plurals name="trip_places_count">
+        <item quantity="one">%1$d nesta viagem · %2$s</item>
+        <item quantity="other">%1$d nesta viagem · %2$s</item>
+        <item quantity="many">%1$d nesta viagem · %2$s</item>
+    </plurals>
+    <string name="trip_places_mark">Marcar</string>
+    <string name="trip_places_marked">Lugar marcado · %1$s</string>
+    <string name="trip_places_undo">Desfazer</string>
+    <string name="trip_places_no_fix">Ainda procurando sua posição. Tente de novo em instantes.</string>
+    <string name="trip_places_no_trip">A viagem ainda não começou a ser gravada.</string>
+    <string name="trip_places_failed">Não deu para marcar.</string>
+    <string name="trip_places_undo_failed">Não deu para desfazer.</string>
+    <string name="trip_places_gpx_name">Lugar marcado %1$d</string>
 </resources>

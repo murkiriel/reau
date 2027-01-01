@@ -1803,4 +1803,20 @@
     <string name="wallpaper_cut_end_later">Terminer une seconde plus tard</string>
     <string name="wallpaper_cut_move">Déplacer tout l\'extrait</string>
     <string name="wallpaper_cut_use">Utiliser</string>
+
+    <string name="trip_places_title">Lieux marqués</string>
+    <string name="trip_places_none">Aucun sur ce trajet</string>
+    <plurals name="trip_places_count">
+        <item quantity="one">%1$d sur ce trajet · %2$s</item>
+        <item quantity="many">%1$d sur ce trajet · %2$s</item>
+        <item quantity="other">%1$d sur ce trajet · %2$s</item>
+    </plurals>
+    <string name="trip_places_mark">Marquer</string>
+    <string name="trip_places_marked">Lieu marqué · %1$s</string>
+    <string name="trip_places_undo">Annuler</string>
+    <string name="trip_places_no_fix">Recherche de votre position en cours. Réessayez dans un instant.</string>
+    <string name="trip_places_no_trip">Le trajet n\'est pas encore enregistré.</string>
+    <string name="trip_places_failed">Impossible de marquer le lieu.</string>
+    <string name="trip_places_undo_failed">Impossible d\'annuler.</string>
+    <string name="trip_places_gpx_name">Lieu marqué %1$d</string>
 </resources>

@@ -6,7 +6,8 @@ import kotlin.math.roundToInt
 
 /**
  * Writes trips as a GPX 1.1 file, the one that maps and other apps read: a track for each trip, and in it a segment for each piece of the way that was seen, so that no program joins two places by a way nobody saw. A
- * point has its place, its height over the sea level ([TripGeoid]), as GPX has it, when the phone said one, and its time in UTC. Nothing else goes: not REau's marks, not the note of the trip, not when the file was made.
+ * point has its place, its height over the sea level ([TripGeoid]), as GPX has it, when the phone said one, and its time in UTC. Besides, only the places that the rider marked, in the Dev build, each a point of no way.
+ * Nothing else goes: not what REau's ride log marks, not the note of the trip, not when the file was made.
  */
 internal class TripGpx(private val out: Appendable, private val geoid: TripGeoid = TripGeoid.phone) {
     fun begin() {
@@ -17,6 +18,14 @@ internal class TripGpx(private val out: Appendable, private val geoid: TripGeoid
     /** Says at the top of the file that it has all the trips together, which have a file of their own each beside it ([TripGpxReader]). Before the first track. */
     fun together() {
         out.append(" <metadata>\n  <keywords>$TOGETHER</keywords>\n </metadata>\n")
+    }
+
+    /** The [places] marked, each with what it is called. Before the first track, as GPX has the order. */
+    fun places(places: List<Pair<TripPlaceMark, String>>) {
+        for ((mark, name) in places) {
+            out.append(" <wpt lat=\"${degrees(mark.latE7)}\" lon=\"${degrees(east(mark.lonE7))}\">")
+            out.append("<time>${Instant.ofEpochMilli(mark.atMs)}</time><name>").append(plain(name)).append("</name></wpt>\n")
+        }
     }
 
     /** One trip more, that started at [startMs] and is called [name]; only what is [seen] of it. Of one that is not [timed] no time is written, nor that the phone's GPS saw it. */
@@ -36,14 +45,15 @@ internal class TripGpx(private val out: Appendable, private val geoid: TripGeoid
     }
 
     private fun point(point: TripPoint, startMs: Long?) {
-        // The meridian of 180 degrees has two names, and GPX takes only the one with the minus.
-        val lon = if (point.lonE7 == HALF_TURN_E7) -HALF_TURN_E7 else point.lonE7
-        out.append("   <trkpt lat=\"${degrees(point.latE7)}\" lon=\"${degrees(lon)}\">")
+        out.append("   <trkpt lat=\"${degrees(point.latE7)}\" lon=\"${degrees(east(point.lonE7))}\">")
         // To the tenth of a metre, which is finer than the phone knows it.
         geoid.seaLevel(point)?.let { out.append("<ele>${(it * TENTHS).roundToInt() / TENTHS}</ele>") }
         startMs?.let { out.append("<time>${Instant.ofEpochMilli(it + point.tMs)}</time>") }
         out.append("</trkpt>\n")
     }
+
+    /** The meridian of 180 degrees has two names, and GPX takes only the one with the minus. */
+    private fun east(lonE7: Int): Int = if (lonE7 == HALF_TURN_E7) -HALF_TURN_E7 else lonE7
 
     private fun degrees(e7: Int): String = BigDecimal.valueOf(e7.toLong(), 7).toPlainString()
 

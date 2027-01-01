@@ -1783,4 +1783,18 @@
     <string name="wallpaper_cut_end_later">1초 늦게 끝내기</string>
     <string name="wallpaper_cut_move">구간 전체 이동</string>
     <string name="wallpaper_cut_use">사용</string>
+
+    <string name="trip_places_title">표시한 곳</string>
+    <string name="trip_places_none">이번 주행에는 없음</string>
+    <plurals name="trip_places_count">
+        <item quantity="other">이번 주행 %1$d곳 · %2$s</item>
+    </plurals>
+    <string name="trip_places_mark">표시</string>
+    <string name="trip_places_marked">위치를 표시했습니다 · %1$s</string>
+    <string name="trip_places_undo">실행 취소</string>
+    <string name="trip_places_no_fix">아직 현재 위치를 찾고 있습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="trip_places_no_trip">주행 기록이 아직 시작되지 않았습니다.</string>
+    <string name="trip_places_failed">위치를 표시하지 못했습니다.</string>
+    <string name="trip_places_undo_failed">실행 취소하지 못했습니다.</string>
+    <string name="trip_places_gpx_name">표시한 곳 %1$d</string>
 </resources>

@@ -16,6 +16,7 @@ import org.junit.Test
 /** One recording for each time REau projects with the trips wanted, and nothing at all otherwise. */
 class TripRunsTest {
     private class Run : TripRun {
+        override fun mark() = TripMarking(TripMarked.NO_TRIP)
         var looks = 0
         var ends = 0
         override val movedMs: Long? = null
