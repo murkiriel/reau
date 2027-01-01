@@ -180,6 +180,20 @@ class TripPinsTest {
     }
 
     @Test
+    fun `a trip with no times sends its waypoints with none, alone or among others`() {
+        val id = taken(gpx(wpt(10.001, name = "south", time = "2026-12-01T12:00:10Z") + track(10.0, timed = false)))
+        assertTrue(store.entry(id)!!.untimed)
+        assertEquals("kept as it came", START + 10_000, store.pins.of(id).single().atMs)
+        taken(gpx(wpt(11.001, name = "north", time = "2026-12-01T13:00:10Z") + track(11.0, fromS = 3_600)))
+        val one = ByteArrayOutputStream().also { TripExport(store, 0).write(store.entry(id)!!, it) }.toString()
+        assertTrue(one, "<name>south</name>" in one)
+        assertFalse(one, "<time>" in one)
+        val all = entries(ByteArrayOutputStream().also { TripExport(store, 0).writeZip(store.entries(), it) }.toByteArray()).getValue("$ALL_TRIPS.gpx")
+        assertTrue(all, " <wpt lat=\"10.0010000\" lon=\"20.0000000\"><name>south</name></wpt>\n" in all)
+        assertTrue(all, "<time>2026-12-01T13:00:10Z</time><name>north</name>" in all)
+    }
+
+    @Test
     fun `the zip of several trips has them in each file and all in the one of all`() {
         taken(gpx(wpt(10.001, name = "south") + track(10.0)))
         taken(gpx(wpt(11.001, name = "north") + track(11.0, fromS = 3_600)))

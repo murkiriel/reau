@@ -25491,6 +25491,8 @@ MUTATIONS += [
      "maxOf(it.wide, it.high)", "it.high", ["TripPinsTest"]),
     ("Lugares: alcance fixo de 50 km para os waypoints", MAIN + "trips/TripPins.kt",
      ".coerceIn(PIN_NEAR_LEAST_M, PIN_NEAR_MOST_M)", ".let { PIN_NEAR_MOST_M }", ["TripPinsTest"]),
+    ("Lugares: trajeto sem horarios manda waypoint com hora", MAIN + "trips/TripSent.kt",
+     ".map { if (trip.untimed) it.copy(atMs = null) else it }", "", ["TripPinsTest"]),
 ]
 
 if __name__ == "__main__":
