@@ -1285,7 +1285,7 @@
     <string name="trip_open_many_sub">Tippe auf eine Fahrt, um sie zu sehen. Markiere, was du importieren willst.</string>
     <string name="trip_open_note">Bleibt nur in REau, wenn du sie importierst</string>
     <string name="trip_open_note_many">Nur importierte Fahrten bleiben in REau</string>
-    <string name="trip_open_own">Deine Fahrt, von einem anderen Handy? Nutze %1$s unter %2$s.</string>
+    <string name="trip_open_own">Deine Fahrt von einem anderen Handy? Nutze %1$s unter %2$s.</string>
     <string name="trip_open_no">Nicht importieren</string>
     <string name="trip_open_yes">Importieren</string>
     <string name="trip_open_yes_many">%1$d importieren</string>
