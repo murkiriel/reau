@@ -31,6 +31,12 @@ data class Bike(
 ) {
     override fun toString(): String = "Bike"
 
+    /** Paired with this phone, and not forgotten since: one that only a copy brought, or that was forgotten, has no key. */
+    val here: Boolean get() = key != BikeKey()
+
+    /** Only a copy brought it. */
+    val imported: Boolean get() = !here && seenAtMs == 0L && print != null
+
     /** As the book keeps it: one field to a line, none with a line break in it. */
     internal fun record(): String {
         val kept = listOf(print?.salt.orEmpty(), print?.hash.orEmpty(), if (print?.ofAddress == true) "1" else "0")
@@ -45,7 +51,7 @@ data class Bike(
             val type = PanelType.entries.firstOrNull { it.name == fields[0] }
             if (type == null || fields.size != FIELDS) return null
             val key = BikeKey(name = fields[1], address = fields[2])
-            val print = if (fields[4].isEmpty()) null else BikePrint(fields[3], fields[4], fields[5] == "1")
+            val print = if (BikePrints.isPrint(fields[3], fields[4])) BikePrint(fields[3], fields[4], fields[5] == "1") else null
             return Bike(number, type, key, print, fields[8], fields[6].toLongOrNull() ?: 0, fields[7])
         }
 

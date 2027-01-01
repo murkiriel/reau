@@ -5,6 +5,7 @@ import com.reau.app.pod.testAddress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BikeCopyTest {
@@ -57,6 +58,45 @@ class BikeCopyTest {
         val other = BikeBook(FakePrefs()).apply { connectedDash("RE_ZZ99_000999", 1); connectedDash(name, 2) }
         assertEquals(2, back(other, bytes).local(1))
         assertEquals("Serra acima", other.of(2)!!.nickname)
+    }
+
+    @Test
+    fun `two copies, and a forgotten panel with an old one, make no motorcycle twice`() {
+        val first = BikeCopy.write(filled())
+        val second = BikeCopy.write(book)
+        val other = BikeBook(FakePrefs())
+        back(other, first).apply { local(1); local(2) }
+        back(other, second).apply { local(1); local(2) }
+        assertEquals(2, other.all().size)
+        assertEquals(first.decodeToString(), second.decodeToString())
+        book.forget(1)
+        assertEquals(1, back(book, first).local(1))
+        assertEquals(2, book.all().size)
+    }
+
+    @Test
+    fun `a line with a salt or a hash that is none is no motorcycle, and a book with one is still read`() {
+        val hex = "0123456789abcdef0123456789abcdef"
+        for ((salt, hash) in listOf("" to hex, hex to "", "xy" to hex, hex to hex.dropLast(1), hex.uppercase() to hex)) {
+            assertTrue(salt, BikeCopy.read("1 DASH $salt $hash 0 \n".toByteArray()).isEmpty())
+        }
+        assertEquals(1, BikeCopy.read("1 DASH $hex $hex 0 \n".toByteArray()).size)
+        val prefs = FakePrefs()
+        prefs.map["bike.1"] = listOf("DASH", "", "", "", hex, "0", "0", "", "").joinToString("\n")
+        val damaged = BikeBook(prefs)
+        assertNull(damaged.of(1)!!.print)
+        assertEquals(2, damaged.connectedDash(name, 1)!!.number)
+    }
+
+    @Test
+    fun `copies bring no more than fifty motorcycles to a book`() {
+        val hex = "0123456789abcdef0123456789abcdef"
+        fun lines(from: Int) = (from until from + 80).joinToString("") { "$it POD $hex %032x 0 \n".format(it) }.toByteArray()
+        assertEquals(MOST_IMPORTED, BikeCopy.read(lines(1)).size)
+        val other = BikeBook(FakePrefs())
+        back(other, lines(1)).also { there -> (1..80).forEach(there::local) }
+        back(other, lines(500)).also { there -> (500..580).forEach(there::local) }
+        assertEquals(MOST_IMPORTED, other.all().size)
     }
 
     @Test

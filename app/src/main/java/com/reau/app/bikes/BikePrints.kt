@@ -12,8 +12,12 @@ internal object BikePrints {
     private const val ROUNDS = 120_000
     private const val BITS = 128
     private const val SALT_BYTES = 16
+    private val HEX = Regex("[0-9a-f]{32}")
 
     fun salt(): String = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes).hex()
+
+    /** Whether [salt] and [hash] are what [salt] and [of] make: what comes from a copy, or from a damaged book, may be anything, and an empty salt would throw at each try. */
+    fun isPrint(salt: String, hash: String): Boolean = HEX.matches(salt) && HEX.matches(hash)
 
     fun of(key: String, salt: String): String {
         val spec = PBEKeySpec(key.toCharArray(), salt.toByteArray(), ROUNDS, BITS)

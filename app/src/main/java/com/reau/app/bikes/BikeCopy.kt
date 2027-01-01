@@ -9,8 +9,9 @@ internal object BikeCopy {
     private const val FIELDS = 6
     private const val RADIX = 16
 
+    /** A motorcycle with its key here is printed with this book's salt, always the same, so that two copies say the same of it; one that a copy brought keeps the print it came with. */
     fun write(book: BikeBook): ByteArray {
-        val salt = BikePrints.salt()
+        val salt = book.salt
         return book.all().mapNotNull { bike ->
             val key = bike.key.name.ifEmpty { bike.key.address }
             val print = if (key.isEmpty()) bike.print else BikePrint(salt, BikePrints.of(key, salt), bike.key.name.isEmpty())
@@ -22,37 +23,54 @@ internal object BikeCopy {
     }
 
     /** What reads as a motorcycle in [bytes], which may be anybody's; each with the number it had there. */
-    fun read(bytes: ByteArray): List<Bike> = bytes.decodeToString().lineSequence().take(MOST).mapNotNull(::one).toList()
+    fun read(bytes: ByteArray): List<Bike> = bytes.decodeToString().lineSequence().take(MOST_LINES).mapNotNull(::one).take(MOST_IMPORTED).toList()
 
     private fun one(line: String): Bike? {
         val fields = line.split(' ').takeIf { it.size == FIELDS } ?: return null
         val number = fields[0].toIntOrNull() ?: return null
         val type = PanelType.entries.firstOrNull { it.name == fields[1] } ?: return null
+        if (!BikePrints.isPrint(fields[2], fields[3])) return null
         val nickname = runCatching { fields[5].chunked(2).map { it.toInt(RADIX).toByte() }.toByteArray().decodeToString() }.getOrDefault("")
         val print = BikePrint(fields[2], fields[3], fields[4] == "1")
         return Bike(number, type, print = print, nickname = nickname.filterNot(Char::isISOControl).take(NICKNAME_MOST))
     }
 
-    private const val MOST = 1_000
+    private const val MOST_LINES = 1_000
 }
+
+/** The most motorcycles that copies may have brought to a book: whoever made the copy does not fill it. */
+internal const val MOST_IMPORTED = 50
 
 /** The numbers of this phone for the ones of the copy's motorcycles [theirs]; [book] gets the ones it has not, when they are first asked for. */
 internal class BikeReturn(private val book: BikeBook, theirs: List<Bike>) {
     private val theirs = theirs.associateBy { it.number }
     private val ours = HashMap<Int, Int?>()
+    private val worked = HashMap<Pair<String, String>, String>()
 
     /** This phone's number for the copy's [number]; null when the copy does not say which motorcycle that is, or it could not be kept. */
     fun local(number: Int): Int? = ours.getOrPut(number) { theirs[number]?.let(::find) }
 
-    private fun find(their: Bike): Int? = book.locked {
-        val print = their.print ?: return@locked null
-        val known = book.all().firstOrNull { it.type == their.type && isIt(it, print) }
-        if (known != null && known.nickname.isEmpty() && their.nickname.isNotEmpty()) book.put(known.copy(nickname = their.nickname))
-        known?.number ?: book.add(their)?.number
+    /**
+     * Works out, ahead of [local], the prints that it will compare for [number]: they are slow on purpose, and whoever holds the trips, or the book, is not to wait for them.
+     */
+    fun ready(number: Int) {
+        val their = theirs[number] ?: return
+        val print = their.print ?: return
+        book.all().forEach { if (it.type == their.type) isIt(it, print) }
+    }
+
+    private fun find(their: Bike): Int? {
+        val print = their.print ?: return null
+        ready(their.number)
+        return book.locked {
+            val known = book.all().firstOrNull { it.type == their.type && isIt(it, print) }
+            if (known != null && known.nickname.isEmpty() && their.nickname.isNotEmpty()) book.put(known.copy(nickname = their.nickname))
+            known?.number ?: their.takeIf { book.all().count { it.imported } < MOST_IMPORTED }?.let(book::add)?.number
+        }
     }
 
     private fun isIt(bike: Bike, print: BikePrint): Boolean {
         val key = if (print.ofAddress) bike.key.address else bike.key.name
-        return if (key.isEmpty()) bike.print == print else BikePrints.of(key, print.salt) == print.hash
+        return if (key.isEmpty()) bike.print == print else worked.getOrPut(key to print.salt) { BikePrints.of(key, print.salt) } == print.hash
     }
 }

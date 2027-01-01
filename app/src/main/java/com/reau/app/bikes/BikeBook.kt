@@ -45,6 +45,14 @@ internal class BikeBook(private val prefs: SharedPreferences) {
     /** Puts [bike] in place of the one of its number. */
     fun put(bike: Bike): Boolean = locked { prefs.edit().putString("$ONE${bike.number}", bike.record()).commit() }
 
+    /** What the prints of this book's motorcycles are made with: one for the whole of it, kept in it, so that two copies, and one forgotten, say the same of a key. */
+    val salt: String
+        get() = locked {
+            prefs.getString(SALT, null)?.takeIf { BikePrints.isPrint(it, it) } ?: BikePrints.salt().also {
+                if (!prefs.contains(SALT)) prefs.edit().putString(SALT, it).commit()
+            }
+        }
+
     /** Whether all that an update has to move was moved. */
     var migrated: Boolean
         get() = prefs.getBoolean(MIGRATED, false)
@@ -65,6 +73,7 @@ internal class BikeBook(private val prefs: SharedPreferences) {
         private const val CURRENT = "current"
         private const val MIGRATED = "migrated"
         private const val PLAN = "plan"
+        private const val SALT = "salt"
         private val shared = Once<BikeBook>()
 
         fun open(context: Context): BikeBook = shared.get { BikeBook(KeystoreBackedPrefs.open(context.applicationContext, FILE)) }

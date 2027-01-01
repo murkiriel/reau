@@ -182,4 +182,13 @@ class TripBikesTest {
         assertEquals(listOf(null, 1, 2), phone.entries().map { it.bike })
         assertEquals(2, other.all().size)
     }
+
+    @Test
+    fun `the motorcycles of the trips that wait count to the most that may wait`() {
+        ride(1)
+        val bytes = ByteArrayOutputStream().also { TripCopy(store).write(it) }.toByteArray()
+        val phone = TripStore(File(folder.root, "other")) { 0 }.apply { this.book = BikeBook(FakePrefs()) }
+        val back = TripCopy(phone).read({ ByteArrayInputStream(bytes) }, TripCopy.Most(waiting = 10))
+        assertEquals(TripsLack.LIMIT, back.why)
+    }
 }

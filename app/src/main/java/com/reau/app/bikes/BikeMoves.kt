@@ -45,7 +45,7 @@ internal fun BikeBook.forget(number: Int): Boolean = locked {
     val print = if (key.isEmpty()) {
         bike.print
     } else {
-        val salt = BikePrints.salt()
+        val salt = this.salt
         BikePrint(salt, BikePrints.of(key, salt), ofAddress = bike.key.name.isEmpty())
     }
     put(bike.copy(key = BikeKey(), print = print, version = ""))
