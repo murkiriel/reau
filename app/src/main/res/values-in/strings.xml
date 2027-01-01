@@ -1274,6 +1274,7 @@
     <string name="trip_open_many_sub">Ketuk salah satu untuk melihatnya. Tandai yang ingin diimpor.</string>
     <string name="trip_open_note">Hanya tersimpan di REau jika Anda mengimpornya</string>
     <string name="trip_open_note_many">Hanya yang Anda impor yang tersimpan di REau</string>
+    <string name="trip_open_own">Milik Anda, dari ponsel lain? Gunakan %1$s di %2$s.</string>
     <string name="trip_open_no">Jangan impor</string>
     <string name="trip_open_yes">Impor</string>
     <string name="trip_open_yes_many">Impor %1$d</string>

@@ -1294,6 +1294,7 @@
     <string name="trip_open_many_sub">Tocca un tragitto per vederlo. Seleziona quelli da importare.</string>
     <string name="trip_open_note">Resta in REau solo se lo importi</string>
     <string name="trip_open_note_many">In REau restano solo quelli che importi</string>
+    <string name="trip_open_own">È tuo, da un altro telefono? Usa %1$s in %2$s.</string>
     <string name="trip_open_no">Non importare</string>
     <string name="trip_open_yes">Importa</string>
     <string name="trip_open_yes_many">Importa %1$d</string>

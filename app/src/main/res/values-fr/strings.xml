@@ -1294,6 +1294,7 @@
     <string name="trip_open_many_sub">Touchez un trajet pour le voir. Cochez ceux que vous voulez importer.</string>
     <string name="trip_open_note">Il ne reste dans REau que si vous l\'importez</string>
     <string name="trip_open_note_many">Seuls ceux que vous importez restent dans REau</string>
+    <string name="trip_open_own">C\'est le vôtre, d\'un autre téléphone ? Utilisez %1$s dans %2$s.</string>
     <string name="trip_open_no">Ne pas importer</string>
     <string name="trip_open_yes">Importer</string>
     <string name="trip_open_yes_many">Importer %1$d</string>

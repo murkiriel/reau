@@ -1269,6 +1269,7 @@
     <string name="trip_open_many_sub">देखने के लिए किसी एक पर टैप करें। जिन्हें इंपोर्ट करना है, उन पर निशान लगाएँ।</string>
     <string name="trip_open_note">इंपोर्ट करने पर ही यह REau में रहेगा</string>
     <string name="trip_open_note_many">सिर्फ़ इंपोर्ट किए गए सफ़र REau में रहेंगे</string>
+    <string name="trip_open_own">आपका है, दूसरे फ़ोन से? %2$s में “%1$s” इस्तेमाल करें।</string>
     <string name="trip_open_no">इंपोर्ट न करें</string>
     <string name="trip_open_yes">इंपोर्ट करें</string>
     <string name="trip_open_yes_many">%1$d इंपोर्ट करें</string>

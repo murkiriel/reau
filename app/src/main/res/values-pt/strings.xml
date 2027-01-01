@@ -1311,6 +1311,7 @@
     <string name="trip_open_many_sub">Toque em um para ver. Marque os que quer importar.</string>
     <string name="trip_open_note">Só fica no REau se você importar</string>
     <string name="trip_open_note_many">Só ficam no REau os que você importar</string>
+    <string name="trip_open_own">É seu, de outro celular? Use %1$s em %2$s.</string>
     <string name="trip_open_no">Não importar</string>
     <string name="trip_open_yes">Importar</string>
     <string name="trip_open_yes_many">Importar %1$d</string>

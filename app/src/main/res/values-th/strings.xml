@@ -1258,6 +1258,7 @@
     <string name="trip_open_many_sub">แตะรายการเพื่อดู แล้วเลือกรายการที่ต้องการนำเข้า</string>
     <string name="trip_open_note">จะอยู่ใน REau เมื่อคุณนำเข้าเท่านั้น</string>
     <string name="trip_open_note_many">เฉพาะรายการที่นำเข้าเท่านั้นที่จะอยู่ใน REau</string>
+    <string name="trip_open_own">เป็นของคุณจากโทรศัพท์เครื่องอื่นใช่ไหม ใช้ “%1$s” ใน “%2$s”</string>
     <string name="trip_open_no">ไม่นำเข้า</string>
     <string name="trip_open_yes">นำเข้า</string>
     <string name="trip_open_yes_many">นำเข้า %1$d รายการ</string>
