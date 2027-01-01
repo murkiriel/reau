@@ -150,6 +150,23 @@ class TripPinsTest {
         assertEquals(emptyList<String>(), File(folder.root, "trips").list().orEmpty().filter { ".pins" in it })
     }
 
+    @Test
+    fun `what the end of the app left with no trip goes at the first tidying, and never what comes ahead of its trip`() {
+        val id = taken(file)
+        val dir = File(folder.root, "trips")
+        File(dir, "5.pins").writeText(TripPin(1, 2).line())
+        File(dir, "6.pins.new").writeText("half")
+        File(dir, "lixo.pins").writeText("")
+        val again = TripStore(dir) { -180 }
+        again.entries()
+        assertEquals(listOf("$id.pins"), dir.list().orEmpty().filter { ".pins" in it })
+        // One that is coming in has them before its file, whether or not the list was read before.
+        val other = TripStore(dir) { -180 }
+        assertTrue(other.pins.write(9, listOf(TripPin(1, 2))))
+        other.entries()
+        assertTrue(File(dir, "9.pins").isFile)
+    }
+
     private fun entries(zip: ByteArray): Map<String, String> = ZipInputStream(ByteArrayInputStream(zip)).use { from ->
         generateSequence { from.nextEntry }.associate { it.name to from.readBytes().decodeToString() }
     }

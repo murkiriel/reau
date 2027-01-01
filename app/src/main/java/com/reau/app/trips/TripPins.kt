@@ -60,11 +60,15 @@ internal data class TripPin(val latE7: Int, val lonE7: Int, val atMs: Long? = nu
 }
 
 /** The waypoints of the trips, in [dir]: a small file beside that of each trip that came with some, written whole or not at all. Nothing that goes wrong with them is said, since they have places. */
-internal class TripPins(private val dir: File) {
+internal class TripPins(private val dir: File, private val isTrip: (Long) -> Boolean) {
+    private var tidied = false
+
     fun of(id: Long): List<TripPin> = runCatching { fileOf(id).takeIf { it.length() <= MOST_BYTES }?.readBytes() }.getOrNull()?.let(::read).orEmpty()
 
     /** Keeps [pins], no more than [MOST_OF_TRIP], for the trip [id]; with none there is no file. False when they could not be kept. */
     fun write(id: Long, pins: List<TripPin>): Boolean {
+        // Before the file is there: they may come ahead of their trip, and the tidying would take them away.
+        tidy()
         val content = content(pins) ?: return fileOf(id).vanish()
         return runCatching {
             dir.mkdirs()
@@ -79,6 +83,14 @@ internal class TripPins(private val dir: File) {
     fun eraseAll(): Boolean = files().map { it.vanish() }.all { it }
 
     fun bytes(): Long = files().sumOf { it.length() }
+
+    /** Deletes, the first time, what an end of the app in the middle of something left behind: those whose trip never came or is gone, and a file that was not written whole. */
+    @Synchronized
+    fun tidy() {
+        if (tidied) return
+        tidied = true
+        for (file in files()) if (file.name.removeSuffix(EXTENSION).toLongOrNull()?.let(isTrip) != true) file.delete()
+    }
 
     private fun fileOf(id: Long) = File(dir, "$id$EXTENSION")
 

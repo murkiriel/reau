@@ -25493,6 +25493,12 @@ MUTATIONS += [
      ".coerceIn(PIN_NEAR_LEAST_M, PIN_NEAR_MOST_M)", ".let { PIN_NEAR_MOST_M }", ["TripPinsTest"]),
     ("Lugares: trajeto sem horarios manda waypoint com hora", MAIN + "trips/TripSent.kt",
      ".map { if (trip.untimed) it.copy(atMs = null) else it }", "", ["TripPinsTest"]),
+    ("Lugares: waypoints sem trajeto ficam no telefone", MAIN + "trips/TripStore.kt",
+     "        pins.tidy()\n", "", ["TripPinsTest"]),
+    ("Lugares: a arrumacao apaga os waypoints de um trajeto que esta entrando", MAIN + "trips/TripPins.kt",
+     "        tidy()\n        val content", "        val content", ["TripPinsTest"]),
+    ("Lugares: a arrumacao apaga os waypoints de todos os trajetos", MAIN + "trips/TripPins.kt",
+     "toLongOrNull()?.let(isTrip) != true) file.delete()", "toLongOrNull() != 0L) file.delete()", ["TripPinsTest"]),
 ]
 
 if __name__ == "__main__":
