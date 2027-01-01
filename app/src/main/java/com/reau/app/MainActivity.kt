@@ -26,6 +26,7 @@ import com.reau.app.card.CardName
 import com.reau.app.dash.DashName
 import com.reau.app.dash.DashPairing
 import com.reau.app.bikes.BikeLinks
+import com.reau.app.bikes.forgets
 import com.reau.app.dash.DashWifiManager
 import com.reau.app.dash.DashWifiSuggestions
 import com.reau.app.data.DetailedLog
@@ -960,7 +961,7 @@ private fun copyAddress(context: android.content.Context, url: String) {
 /** The rider forgot the dash: the pairing goes, and the bike Wi-Fi suggestion with it (off the main thread). */
 private fun forgetDash(context: android.content.Context, pairingStore: DashPairing): DashPairing {
     RideDiagnostics.log("ui", "the rider forgot the dash")
-    BikeLinks.of(context).holdForForget()
+    BikeLinks.of(context).forgets(com.reau.app.settings.PanelType.DASH)
     val name = pairingStore.ssid
     pairingStore.forget()
     // What that dash said (its identity among it) goes too, that motorcycle's alone: it is not the next dash's.

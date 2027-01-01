@@ -51,10 +51,14 @@ class BikeLinksWiredTest {
     fun `who forgets a panel holds the others before the projection stops, and lets them go if it was not forgotten`() {
         val main = code("MainActivity.kt")
         inOrder(main.between("onForgetDash = {", "onBack = onBack"), "} else {", ".holdForForget()", "ProjectionService.stop(this)", "forgetDash(app, pairingStore)")
-        inOrder(main.substringAfter("private fun forgetDash("), ".holdForForget()", "val name = pairingStore.ssid", "pairingStore.forget()", "BikeWatch.forgetDash(context, name)")
+        // What is kept of it goes before the panel does: in the other order an app that ended between the two would put it back.
+        inOrder(
+            main.substringAfter("private fun forgetDash("), ".forgets(com.reau.app.settings.PanelType.DASH)", "val name = pairingStore.ssid", "pairingStore.forget()", "BikeWatch.forgetDash(context, name)",
+        )
         inOrder(
             code("service/PodForgetAction.kt").substringAfter("fun run("),
-            "pairings.holdForForget()", "ProjectionService.stop(context)", "BikeWatch.forgetPod(app, address, serial)", "} else {", "pairings.forgotten(null)",
+            "pairings.holdForForget()", "ProjectionService.stop(context)", "val address = store.address", "pairings.forgets(PanelType.POD)", "PodForget.forget(store", "BikeWatch.forgetPod(app, address, serial)",
+            "} else {", "pairings.forgotten(null)",
         )
     }
 

@@ -54,10 +54,9 @@ internal class BikeSwap(private val book: BikeBook, val kept: BikeLinkStore, val
         if (addition != null && !over(addition) || !on) return
         val bike = (kept.wanted ?: book.current)?.let(book::of)
         when {
+            kept.wanted == null -> places.mend(bike)
             // None, or one that cannot be read now: it is tried again.
             bike == null -> if (kept.wanted?.let(book::has) == false) kept.wanted = null
-            // Nothing was chosen: only an empty place is filled, by the current one. A name typed and erased, or an addition cut as it began.
-            kept.wanted == null -> if (places.missing(bike)) places.put(bike)
             places.put(bike) -> {
                 // It is already, unless the process ended in the middle of [choose] or of a connection ([came]).
                 book.current = bike.number

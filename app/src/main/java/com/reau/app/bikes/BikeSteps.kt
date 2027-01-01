@@ -89,18 +89,26 @@ internal class BikeSteps(private val book: BikeBook, private val shelf: BikeShel
         book.rename(number, nickname)
     }
 
-    /** The rider forgot the dash of this Wi-Fi [name]: what it said goes, that motorcycle's alone. */
+    /** The rider forgot the dash of this Wi-Fi [name]: what it said goes, that motorcycle's alone. Whatever fails, the shelf hears that it is over: the other motorcycles wait for it. */
     fun forgetDash(name: String) {
-        val bike = book.dashNamed(name)
-        shelf.forgetReadings(bike?.number)
-        bike?.let { book.forget(it.number) }
-        shelf.forgot(bike?.number)
+        var number: Int? = null
+        try {
+            number = book.dashNamed(name)?.number
+            shelf.forgetReadings(number)
+            number?.let(book::forget)
+        } finally {
+            shelf.forgot(number)
+        }
     }
 
-    /** The rider forgot the Pod that was kept, at [address], which had said [serial]. */
+    /** The rider forgot the Pod that was kept, at [address], which had said [serial]; the shelf hears that it is over as for a dash. */
     fun forgetPod(address: String?, serial: String?) {
-        val bike = address?.let(book::podAt) ?: book.all().firstOrNull { it.type == PanelType.POD && it.key.name == serial }
-        bike?.let { book.forget(it.number) }
-        shelf.forgot(bike?.number)
+        var number: Int? = null
+        try {
+            number = (address?.let(book::podAt) ?: book.all().firstOrNull { it.type == PanelType.POD && it.key.name == serial })?.number
+            number?.let(book::forget)
+        } finally {
+            shelf.forgot(number)
+        }
     }
 }

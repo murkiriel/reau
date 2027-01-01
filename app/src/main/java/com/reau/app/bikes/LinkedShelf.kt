@@ -51,3 +51,9 @@ internal fun BikeTurns.stopAdding() {
 
 /** [bikes], and what the switch adds to what the screens show. */
 internal fun BikeTurns.shown(bikes: BikesShown): BikesShown = step { on -> bikes.linkedBy(on, adding, kept.wanted) } ?: bikes
+
+/** The rider forgets the panel of [type], and nothing is on: the other motorcycles wait for it ([BikeTurns.holdForForget]), and what is kept of this one goes before the panel does ([BikePlaces.letGo]). */
+internal fun BikeTurns.forgets(type: PanelType) {
+    holdForForget()
+    runCatching { step(evenOff = true) { places.letGo(type) } }
+}

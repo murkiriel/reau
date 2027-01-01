@@ -441,6 +441,12 @@ class BikeSwapTest {
         phone.files[1].map[name] = second
         phone.swap.settle(on = true)
         assertEquals(first, phone.dash.ssid)
+        // With nothing chosen either: no place is emptied of what it may have.
+        phone.files[1].map[name] = null
+        assertFalse(phone.swap.add(PanelType.DASH))
+        assertTrue(name in phone.files[1].map)
+        assertNull(phone.swap.adding)
+        phone.files[1].map[name] = first
         // Nothing of the book is taken for gone while it waits.
         phone.book.heedStart(broken = true)
         phone.choose(two)
@@ -499,6 +505,107 @@ class BikeSwapTest {
     }
 
     @Test
+    fun `the place that did not reach the disk is written again, and the choice waits until it does`() {
+        val (one, _) = twoDashes()
+        phone.files[1].own = 0
+        phone.choose(one)
+        repeat(2) {
+            assertEquals("for the connection of this process", first, phone.dash.ssid)
+            assertEquals("the disk has the other one still", one.number, phone.kept.wanted)
+            phone.swap.settle(on = true)
+        }
+        phone.restart()
+        assertEquals(first, phone.dash.ssid)
+        assertFalse(phone.kept.open)
+    }
+
+    @Test
+    fun `no pairing leaves its place before it is kept, and what is kept is always the last there was`() {
+        val (one, two) = twoDashes()
+        phone.dash.joinedPoints = listOf(9, 10)
+        phone.choose(one)
+        phone.choose(two)
+        assertEquals("another access point of it since it was kept", listOf(9, 10), phone.dash.joinedPoints)
+        // Only what is kept takes no writings, and the app ends right after the next one of the dash's: the choice has one in the book before.
+        phone.kept.drop(two.number)
+        for ((left, step) in listOf(1 to { phone.swap.add(PanelType.DASH) }, 2 to { phone.choose(one) })) {
+            phone.files[3].own = 0
+            phone.writes.left = left
+            step()
+            phone.restart()
+            assertEquals(BikeLink(second, "12345678", true, listOf(9, 10)), phone.inUse[0])
+            assertEquals(BikeLink(first, "secret one", true, listOf(7, 8)), phone.kept.of(one.number))
+            phone.kept.drop(two.number)
+        }
+    }
+
+    @Test
+    fun `what was in use comes back also with another motorcycle on the card`() {
+        twoDashes()
+        phone.ridePod(testAddress(), "ZQ7K4XW9P")
+        phone.swap.add(PanelType.DASH)
+        phone.swap.giveUp()
+        phone.swap.settle(on = true)
+        assertEquals(second, phone.dash.ssid)
+        // One that could not be undone is not begun over: what was in use before it would not be known any more.
+        phone.swap.add(PanelType.DASH)
+        phone.files[1].own = 0
+        assertFalse(phone.swap.add(PanelType.DASH))
+        phone.restart()
+        assertEquals(second, phone.dash.ssid)
+        assertFalse(phone.kept.open)
+        // None can begin now: nothing changes, and no motorcycle is made of a Pod that the book does not have.
+        phone.pod.remember(testAddress(33))
+        phone.pod.markPaired()
+        phone.idle = false
+        assertFalse(phone.swap.add(PanelType.POD))
+        assertNull(phone.book.podAt(testAddress(33)))
+    }
+
+    @Test
+    fun `a name alone takes nothing from the pairing that is kept, and gives way to it before the next Ligar reads it`() {
+        val (one, two) = twoDashes()
+        val whole = BikeLink(first, "secret one", true, listOf(7, 8))
+        // The other one is forgotten, and a search finds this one by its name.
+        phone.dash.forget()
+        phone.kept.forget(two.number)
+        phone.book.forget(two.number)
+        phone.dash.ssid = first
+        phone.idle = false
+        phone.swap.came(phone.book.connectedDash(first, phone.now)!!)
+        assertFalse("the phone joined it by itself: REau asked nothing", phone.inUse[0]!!.proven)
+        assertEquals(whole, phone.kept.of(one.number))
+        phone.idle = true
+        phone.swap.settle(on = false)
+        assertFalse("with the switch off it stays", phone.inUse[0]!!.proven)
+        phone.swap.settle(on = true)
+        assertEquals("Android is not asked again", whole, phone.inUse[0])
+        // The same with another motorcycle on the card. And with nothing better kept, or nothing to be done, nothing is written.
+        phone.ridePod(testAddress(), "ZQ7K4XW9P")
+        phone.dash.forget()
+        phone.dash.ssid = first
+        phone.swap.settle(on = true)
+        assertEquals(whole, phone.inUse[0])
+        val writes = phone.writes.left
+        phone.swap.settle(on = true)
+        phone.dash.joinedSsid = ""
+        phone.kept.keep(one.number, phone.inUse[0]!!)
+        phone.swap.settle(on = true)
+        assertEquals("the two of this test alone", writes - 2, phone.writes.left)
+    }
+
+    @Test
+    fun `one that the phone joined by itself the first time is kept as it is, and whole once REau asks for it`() {
+        twoDashes()
+        phone.swap.add(PanelType.DASH)
+        phone.dash.ssid = third
+        val three = phone.book.connectedDash(third, phone.now)!!.also(phone.swap::came)
+        assertEquals(BikeLink(third, "12345678"), phone.kept.of(three.number))
+        phone.rideDash(third, points = listOf(5))
+        assertEquals(BikeLink(third, "12345678", true, listOf(5)), phone.kept.of(three.number))
+    }
+
+    @Test
     fun `two that are one have one pairing, the newer one's`() {
         val (one, two) = twoDashes()
         assertTrue(phone.kept.join(one.number, two.number))
@@ -508,6 +615,13 @@ class BikeSwapTest {
         phone.kept.drop(two.number)
         assertTrue(phone.kept.join(one.number, two.number))
         assertEquals(first, phone.kept.of(two.number)?.id)
+        // One that is there and cannot be read now is not written over.
+        val record = phone.files[3].map.entries.first { first in "${it.value}" }.key
+        phone.files[3].map[record] = null
+        phone.kept.keep(one.number, BikeLink(second))
+        assertTrue(phone.kept.join(one.number, two.number))
+        assertNull(phone.files[3].map[record])
+        assertTrue(phone.kept.has(two.number))
         phone.writes.left = 0
         phone.kept.keep(one.number, BikeLink(first))
         assertFalse("not gone from the disk", phone.kept.join(one.number, two.number))

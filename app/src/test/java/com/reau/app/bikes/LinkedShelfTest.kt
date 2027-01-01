@@ -1,5 +1,7 @@
 package com.reau.app.bikes
 
+import android.content.SharedPreferences
+import com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs
 import com.reau.app.pod.testAddress
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
@@ -11,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * What the app's own code asks of the pairings, as it asks it: a connection that the book's thread hears of, a choice, a Ligar and a Desligar, the switch and the screens. All over the stores of one phone
+ * What the app's own code asks of the pairings, as it asks it: a connection that the book's thread hears of, a choice, an "Esquecer", a Ligar and a Desligar, the switch and the screens. All over the stores of one phone
  * ([BikeGarage]), with the real [BikeRides], [BikeSteps], [LinkedShelf] and [BikeTurns].
  */
 class LinkedShelfTest {
@@ -50,7 +52,9 @@ class LinkedShelfTest {
     )
 
     private val steps get() = BikeSteps(phone.book, shelf)
-    private val rides = BikeRides(phone.book, BikeSources({ phone.dash.ssid }, { phone.pod.address }, { phone.now }, steps::dashCame, steps::found))
+    private var rides = rides()
+
+    private fun rides() = BikeRides(phone.book, BikeSources({ phone.dash.ssid }, { phone.pod.address }, { phone.now }, steps::dashCame, steps::found))
 
     private fun ligar() = turns.ligar(begins = true) { projection = Projection(phase = Phase.RUNNING) }
 
@@ -87,6 +91,13 @@ class LinkedShelfTest {
         return phone.book.dashNamed(first)!! to phone.book.dashNamed(second)!!
     }
 
+    private fun restarts() {
+        phone.restart(switched)
+        projection = Projection()
+        rides = rides()
+        turns.begin()
+    }
+
     private val whole = BikeLink(first, "12345678", proven = true)
 
     /** The motorcycle on the card is the one that the connection goes to. */
@@ -117,6 +128,7 @@ class LinkedShelfTest {
         turns.switched()
         turns.add(PanelType.DASH)
         turns.stopAdding()
+        turns.forgets(PanelType.DASH)
         desligar()
         assertEquals(bikes, turns.shown(bikes))
         assertEquals(second, phone.dash.ssid)
@@ -200,5 +212,87 @@ class LinkedShelfTest {
         assertFalse(phone.kept.has(two.number))
         desligar()
         together("the choice that waited is dropped", second)
+    }
+
+    /** The rider forgets the dash in use: what the app does, in its order. */
+    private fun forgetsDash() {
+        turns.forgets(PanelType.DASH)
+        val name = phone.dash.ssid
+        phone.dash.forget()
+        steps.forgetDash(name)
+    }
+
+    @Test
+    fun `the process may end at any writing of an Esquecer, and the one forgotten does not come back by itself, nor does another lose anything`() {
+        var ended = 0
+        for (left in 0..MOST_WRITINGS) LinkedShelfTest().run {
+            val (_, two) = twoDashes()
+            phone.writes.left = left
+            forgetsDash()
+            if (phone.writes.left > 0) ended++
+            val gone = phone.files[1].disk("ssid") != second
+            restarts()
+            if (gone) {
+                assertEquals("after $left writings", "", phone.dash.ssid)
+                assertFalse("after $left writings", phone.kept.has(two.number))
+            } else {
+                assertEquals("not begun, after $left writings: it is all there", BikeLink(second, "12345678", proven = true), phone.inUse[0])
+            }
+            steps.choose(phone.book.dashNamed(first)!!.number)
+            assertEquals("after $left writings", whole, phone.inUse[0])
+        }
+        assertTrue("all of it was tried", ended > 0)
+    }
+
+    @Test
+    fun `what is forgotten takes what is kept of it alone, by the panel in use, and the others wait`() {
+        val (one, two) = twoDashes()
+        ligar()
+        links(testAddress())
+        rides.see(BikeSight(pod = true, serial = "ZQ7K4XW9P"))
+        desligar()
+        val pod = phone.book.podAt(testAddress())!!
+        switched = false
+        turns.forgets(PanelType.POD)
+        assertEquals(listOf(true, true, false), listOf(one, two, pod).map { phone.kept.has(it.number) })
+        switched = true
+        steps.choose(one.number)
+        assertEquals("one is being forgotten", second, phone.dash.ssid)
+        phone.pod.forget()
+        steps.forgetPod(testAddress(), "ZQ7K4XW9P")
+        together("and then it goes on", first)
+        // A Pod that the book does not have is not put in it to be forgotten.
+        phone.pod.remember(testAddress(33))
+        phone.pod.markPaired()
+        turns.forgets(PanelType.POD)
+        assertNull(phone.book.podAt(testAddress(33)))
+        // What is kept cannot be looked at: the panel is forgotten all the same.
+        val broken = BikeTurns(BikeTurns.Phone({ true }, { null }, { projection }, { false }) { error("the file cannot be opened") })
+        broken.forgets(PanelType.DASH)
+    }
+
+    @Test
+    fun `whatever fails while one is forgotten, the others do not wait for it for good`() {
+        val (one, two) = twoDashes()
+        val broken = object : BikeShelf by shelf {
+            override fun forgetReadings(number: Int?) = error("the readings cannot be written")
+        }
+        turns.holdForForget()
+        assertTrue(runCatching { BikeSteps(phone.book, broken).forgetDash(second) }.isFailure)
+        assertFalse("its pairing kept goes all the same", phone.kept.has(two.number))
+        steps.choose(one.number)
+        together("after a dash", first)
+        val unread = BikeBook(object : SharedPreferences by FakePrefs() {
+            override fun getAll(): Map<String, *> = error("the book cannot be read")
+        })
+        turns.holdForForget()
+        assertTrue(runCatching { BikeSteps(unread, shelf).forgetPod(testAddress(), null) }.isFailure)
+        phone.dash.ssid = second
+        steps.choose(one.number)
+        assertEquals("after a Pod", first, phone.dash.ssid)
+    }
+
+    private companion object {
+        const val MOST_WRITINGS = 12
     }
 }

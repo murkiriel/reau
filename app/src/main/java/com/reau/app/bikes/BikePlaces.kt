@@ -58,17 +58,40 @@ internal class BikePlaces(
         return kept.of(bike.number)?.takeIf { it.id == id } ?: slot.read()?.takeIf { it.id == id } ?: BikeLink(id, proven = slot.joined(id))
     }
 
-    /** What [bike] is in use with is kept, as it is now. */
+    /** What [bike] is in use with is kept, as it is now; but a name alone, as of a dash that the phone joined by itself, takes the place of no pairing ([park]). */
     fun keep(bike: Bike) {
         val held = slots.getValue(bike.type).read()?.takeIf { it.id == bike.panelId } ?: return
+        if (!held.proven && kept.has(bike.number)) return
         if (kept.of(bike.number) != held) kept.keep(bike.number, held)
     }
 
-    /** Each motorcycle paired here gets its pairing kept, for the ones from before there was where. One that is kept and cannot be read now stays; and with what is in use unreadable, none is made of less. */
+    /**
+     * Each motorcycle paired here gets its pairing kept, for the ones from before there was where. One that is kept and cannot be read now stays; and with what is in use unreadable, none is made of less. With nothing in use
+     * none is made either: the one of a process that ended in the middle of an "Esquecer" ([letGo]) would be again. It is made when it is chosen ([link]).
+     */
     fun keepAll() {
-        for (bike in book.all()) if (!kept.has(bike.number) && !slots.getValue(bike.type).unreadable) link(bike)?.let { kept.keep(bike.number, it) }
+        for (bike in book.all()) if (!kept.has(bike.number) && slots.getValue(bike.type).read() != null) link(bike)?.let { kept.keep(bike.number, it) }
     }
 
-    /** [bike] is paired here, and there is nothing at all in the place of its panel. */
-    fun missing(bike: Bike): Boolean = bike.panelId.isNotEmpty() && slots.getValue(bike.type).let { !it.unreadable && it.read() == null }
+    /**
+     * With nothing chosen: an empty place is filled by what is kept of [bike], the current motorcycle, after a name typed and erased, or an addition cut as it began; and where there is a name alone, typed or found by a search,
+     * of a motorcycle whose pairing is kept, that one goes in, so that Android is not asked again for what it allowed.
+     */
+    fun mend(bike: Bike?) {
+        for ((type, slot) in slots) {
+            val held = slot.read()
+            when {
+                // Also one that cannot be read now, which is not written over ([put]).
+                held == null -> bike?.takeIf { it.type == type && kept.has(it.number) }?.let(::put)
+                !held.proven -> ownerOf(type, held)?.takeIf { kept.of(it.number)?.proven == true }?.let(::put)
+            }
+        }
+    }
+
+    /** The rider forgets what is in use with the panel [type]: nothing of it stays kept, before it goes from its place. In the other order a process that ended between the two would find it kept, and put it back. */
+    fun letGo(type: PanelType) {
+        val id = slots.getValue(type).read()?.id ?: return
+        val bike = if (type == PanelType.DASH) book.dashNamed(id) else book.podAt(id)
+        bike?.let { kept.drop(it.number) }
+    }
 }
