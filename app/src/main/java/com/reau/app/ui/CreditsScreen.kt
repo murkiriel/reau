@@ -113,7 +113,7 @@ fun CreditsScreen(onBack: () -> Unit, onCopy: (String) -> Unit) {
 
 /** Clear of Android's bar when it stands at a side of the screen, on a phone lying down: the grounds go under it, and what is read does not. */
 @Composable
-private fun besideTheBar(): Modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+private fun Modifier.besideTheBar(): Modifier = windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
 
 /** The page's top: the icon and the name, and the independence line. In the light theme it goes on with the bar's dark ground, where the gold is read. */
 @Composable
@@ -123,7 +123,7 @@ private fun Header() {
     val ink = if (dark) MaterialTheme.colorScheme.onSurface else status.onChrome
     val ground = if (dark) Modifier.padding(top = 20.dp) else Modifier.background(status.chrome).padding(top = 12.dp, bottom = 20.dp)
     Column(
-        Modifier.fillMaxWidth().then(ground).then(besideTheBar()).padding(horizontal = 16.dp).testTag("credits_header"),
+        Modifier.fillMaxWidth().then(ground).besideTheBar().padding(horizontal = 16.dp).testTag("credits_header"),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // The icon and the name are one button to the project's Instagram.
@@ -161,7 +161,7 @@ private fun Thanks() {
 @Composable
 private fun Group(title: String, tag: String, content: @Composable () -> Unit) {
     val shape = MaterialTheme.shapes.large
-    Column(besideTheBar().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.besideTheBar().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GroupLabel(null, title, Modifier.testTag(tag))
         Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainer).border(1.dp, hairline(0.18f), shape)) {
             content()
