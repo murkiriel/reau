@@ -6,7 +6,7 @@ import kotlin.math.roundToInt
 
 /**
  * Writes trips as a GPX 1.1 file, the one that maps and other apps read: a track for each trip, and in it a segment for each piece of the way that was seen, so that no program joins two places by a way nobody saw. A
- * point has its place, its height over the sea level ([TripGeoid]), as GPX has it, when the phone said one, and its time in UTC. Besides, only the places that the rider marked, in the Dev build, each a point of no way.
+ * point has its place, its height over the sea level ([TripGeoid]), as GPX has it, when the phone said one, and its time in UTC. Besides, the places that the rider marked, in the Dev build, and the waypoints that a trip came with, each a point of no way.
  * Nothing else goes: not what REau's ride log marks, not the note of the trip, not when the file was made.
  */
 internal class TripGpx(private val out: Appendable, private val geoid: TripGeoid = TripGeoid.phone) {
@@ -25,6 +25,16 @@ internal class TripGpx(private val out: Appendable, private val geoid: TripGeoid
         for ((mark, name) in places) {
             out.append(" <wpt lat=\"${degrees(mark.latE7)}\" lon=\"${degrees(east(mark.lonE7))}\">")
             out.append("<time>${Instant.ofEpochMilli(mark.atMs)}</time><name>").append(plain(name)).append("</name></wpt>\n")
+        }
+    }
+
+    /** The waypoints that the trips came with, each with its time and its name only when it has them. Before the first track, after the [places]. */
+    fun pins(pins: List<TripPin>) {
+        for (pin in pins) {
+            out.append(" <wpt lat=\"${degrees(pin.latE7)}\" lon=\"${degrees(east(pin.lonE7))}\">")
+            pin.atMs?.let { out.append("<time>${Instant.ofEpochMilli(it)}</time>") }
+            if (pin.name.isNotEmpty()) out.append("<name>").append(plain(pin.name)).append("</name>")
+            out.append("</wpt>\n")
         }
     }
 

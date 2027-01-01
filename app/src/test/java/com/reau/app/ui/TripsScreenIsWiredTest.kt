@@ -134,22 +134,33 @@ class TripsScreenIsWiredTest {
         assertTrue("logShown: Boolean = com.reau.app.BuildConfig.DEBUG,\n" in source("ui/TripScreen.kt"))
         // Both drawings are given what that one rule lets through, and the signs of a log come to a drawing by no other way.
         val page = source("ui/TripPage.kt")
-        assertTrue("val signs = remember(shape, points) { points.map(shape::placeOf) }" in page && "val beside = TripBeside(points, spots)" in page)
+        assertTrue("val signs = remember(shape, points) { points.map(shape::placeOf) }" in page && "val beside = TripBeside(points, flags)" in page)
         assertEquals(setOf("ui/TripPage.kt"), all.filterValues { "it.point }" in it }.keys)
-        assertTrue("TripSketch(end, true, distance, hours, HIGHEST, TripBeside())" in source("ui/TripOpenOne.kt"))
+        assertTrue("TripBeside(places = nearPins(path.points, offer.pins))" in source("ui/TripOpenOne.kt"))
         assertEquals(setOf("ui/TripInk.kt", "ui/TripDrawing.kt", "ui/TripSolidDrawing.kt"), all.filterValues { "signMark(" in it }.keys - "ui/TripMarks.kt")
     }
 
     @Test
     fun `the places marked are a flag on both drawings, at the height of the path, and the legend says what it is`() {
         val page = source("ui/TripPage.kt")
-        assertTrue("ui.places.map { it.point((it.atMs - ui.trip.id).toInt()) }" in page && "val marked = remember(shape, spots) { spots.map(shape::placeOf) }" in page)
+        assertTrue("ui.places.map { it.point((it.atMs - ui.trip.id).toInt()) }" in page && "val marked = remember(shape, flags) { flags.map(shape::placeOf) }" in page)
         val solid = source("ui/TripSolidDrawing.kt")
         assertTrue("for (marked in beside.places) flagMark(seen(marked, ride.heights?.within(marked.tMs) ?: Float.NaN), ink)" in solid && "marksBeside(ride, now, dot, beside, ink)" in solid)
         val stage = source("ui/TripStage.kt")
         assertTrue("picture.beside, said, high)" in stage && "places = picture.beside.places.isNotEmpty()," in stage)
         assertTrue("places = places.isNotEmpty())" in source("ui/TripDrawing.kt"))
         assertTrue("if (places) Item(stringResource(R.string.trip_places_title), SAMPLE) { flagMark(" in source("ui/TripInk.kt"))
+    }
+
+    @Test
+    fun `the waypoints of a trip are flags on its page and in the preview of an opened file, in every build, and the preview says how many`() {
+        val screen = source("ui/TripScreen.kt")
+        assertTrue("value = TripRead(trip.id, withContext(Dispatchers.IO) { store.pins.of(trip.id) })" in screen && "pinsRead.of(trip.id).orEmpty())," in screen)
+        assertTrue("spots + nearPins(path.points, ui.pins)" in source("ui/TripPage.kt"))
+        val open = source("ui/TripOpenOne.kt")
+        assertTrue("if (waypoints > 0) {" in open && "R.plurals.trip_open_waypoints, waypoints, waypoints" in open && "HIGHEST, emptyList(), flags)" in open)
+        val solid = source("ui/TripSolidDrawing.kt")
+        assertTrue("solid.reach(beside.places.map(ride.land.shape::placeOf))" in solid && "MARGIN.toPx(), reach)" in solid)
     }
 
     @Test
@@ -251,7 +262,7 @@ class TripsScreenIsWiredTest {
         val one = source("ui/TripScreen.kt")
         assertTrue("remember(trip, trips, status.held) { TripEditor.beside(trip, trips, status.held) }" in one)
         assertTrue("what it was made of is read off the main thread", "value = TripRead(trip.id, withContext(Dispatchers.IO) { TripEditor(store, null).pieces(trip.id) })" in one)
-        assertTrue("val held = status.mayChange(trip.id)\n" in one && "current, log, held, beside, parts, logShown && !trip.received, placesRead.of(trip.id).orEmpty())," in one && "onEdit = edit,\n" in one)
+        assertTrue("val held = status.mayChange(trip.id)\n" in one && "current, log, held, beside, parts, logShown && !trip.received,\n" in one && "placesRead.of(trip.id).orEmpty(), pinsRead.of(trip.id).orEmpty())," in one && "onEdit = edit,\n" in one)
         assertTrue("and it is looked at again when it is done", "val edit = editor(changer, status.held, onOpen)" in one && "TripEditor(store, held).edit(edit)" in one)
         assertTrue("then = { onOpen(edit.first) }" in one && "then = { onOpen(edit.stays) }" in one && "if (went) then()\n" in one)
         assertEquals("nobody else changes a trip", setOf("ui/TripScreen.kt"), all.filterValues { "TripEditor(" in it && "class TripEditor(" !in it }.keys)
@@ -268,7 +279,7 @@ class TripsScreenIsWiredTest {
         assertTrue("val later = stringResource(R.string.trip_share_later)\n" in page)
         val one = source("ui/TripScreen.kt")
         assertTrue("onShare = { sharing = true }," in one && "var sharing by rememberSaveable(trip.id) { mutableStateOf(false) }" in one)
-        assertTrue("nor does one that goes on being recorded stay on that page", "} else if (sharing && !held) {\n        TripShareScreen(trip, numbers, store, viewer.view) { sharing = false }\n" in one)
+        assertTrue("nor does one that goes on being recorded stay on that page", "} else if (sharing && !held) {\n        TripShareScreen(trip, numbers, store, viewer.view, shownSigns(log, logShown && !trip.received), placesShown) { sharing = false }\n" in one)
     }
 
     @Test
@@ -290,9 +301,9 @@ class TripsScreenIsWiredTest {
         assertEquals(4, Regex("""\bout\.(send|save)(Video)?\(""").findAll(screen).count())
         assertTrue("a file being made with other choices than the page's is given up", "fun giveUp() = out.cancel()" in screen && "onBack, { changed(it != hiding); hiding = it }," in screen)
         assertTrue("what was made with another distance is there no more", "var made by remember(*keys) { mutableStateOf<T?>(null) }\n    LaunchedEffect(*keys) { made = withContext(Dispatchers.IO) { make() } }" in source("ui/TripDrawn.kt"))
-        assertTrue("rememberMade(trip, meters) {" in screen && "rememberDrawn(sent, numbers, listed, locale, solid, view, light) { alive ->" in screen)
-        assertTrue("and so is the still of the video", "rememberDrawn(sent, numbers, filmed.tags, locale, solid, view, light, wanted.moving) { alive ->" in screen)
-        assertTrue("and the picture says that the ends are hidden", "rememberSheet(seen, numbers, TripWanted(kind, choice, video.moving, view), hidden = meters > 0)" in screen)
+        assertTrue("rememberMade(trip, meters) {" in screen && "rememberDrawn(sent, numbers, listed, locale, solid, view, light, wanted.beside) { alive ->" in screen)
+        assertTrue("and so is the still of the video", "rememberDrawn(sent, numbers, filmed.tags, locale, solid, view, light, wanted.moving, wanted.beside) { alive ->" in screen)
+        assertTrue("and the picture says that the ends are hidden", "rememberSheet(seen, numbers, TripWanted(kind, choice, video.moving, view, toShare.beside), hidden = meters > 0)" in screen)
         val page = source("ui/TripSharePage.kt") + source("ui/TripShareOut.kt")
         assertTrue("it is said each time what the path may give away, cut or not", "val warning = cut?.let { (shown, whole) -> stringResource(R.string.trip_hide_goes, shown, whole) } ?: stringResource(R.string.trip_share_warning)\n" in page && "Text(warning, Modifier.testTag(\"trip_share_warning\")" in page)
         assertTrue("with no picture there is nothing to send", "TripFile.PICTURE -> picture != null\n        TripFile.VIDEO -> file != null\n        TripFile.GPX -> true\n" in page)
@@ -337,7 +348,7 @@ class TripsScreenIsWiredTest {
         assertTrue("by a message that outlives the page, for the copy of them all", "onLeft = { sayAfterLeaving(context, R.string.trips_copy_left) },\n" in source("ui/TripsCopying.kt"))
         // Android 10 to 12: the application's context keeps the phone's language, the screen's has the rider's.
         assertTrue("in the language chosen in REau", "Toast.makeText(context.applicationContext, context.getString(words), " in source("ui/AfterLeaving.kt"))
-        assertTrue("its words are those of the screen", "TripFilm(context, TripFilmStory(sent, shape, filmed, numbers, locale))" in source("ui/TripShareScreen.kt"))
+        assertTrue("its words are those of the screen", "val story = TripFilmStory(sent, shape, filmed, numbers, locale, wanted.beside)" in source("ui/TripShareScreen.kt"))
     }
 
     @Test

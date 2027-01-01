@@ -44,4 +44,20 @@ class TripChoicesTest {
         assertFalse(choices().fullHd)
         assertEquals("nothing is left of them", emptyList<String>(), tmp.root.list()!!.toList())
     }
+
+    @Test
+    fun `the places go in the picture and the video until it is turned off, and the points of attention not until chosen, both remembered`() {
+        fun choices() = TripChoices(tmp.root)
+        assertTrue(choices().places)
+        assertFalse(choices().signs)
+        choices().places = false
+        choices().signs = true
+        assertFalse(choices().places)
+        assertTrue(choices().signs)
+        choices().places = true
+        choices().signs = false
+        assertTrue(choices().places)
+        assertFalse(choices().signs)
+        assertEquals("nothing is left of them", emptyList<String>(), tmp.root.list()!!.toList())
+    }
 }

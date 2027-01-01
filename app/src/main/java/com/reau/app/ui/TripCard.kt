@@ -25,6 +25,9 @@ internal enum class TripType(val size: Float, val role: TripRole) {
 internal enum class TripStroke {
     PATH, GAP, SCALE,
 
+    /** The cloth of a flag, and the triangle of a point of attention over what holds it apart from the way: these are filled ([flag], [sign]). */
+    CLOTH, SIGN, SIGN_EDGE,
+
     /** Around the way and around the way ahead, where the colours have it ([TripBrush.outlined]): painted before what it goes around. */
     EDGE, EDGE_AHEAD,
 
@@ -83,7 +86,11 @@ internal class TripCardRide(val tMs: Int, val here: TripPlace, val known: Boolea
  * How a [TripCard] is laid out beyond its words: the path in three dimensions when [solid] is there; a frame of a video when there is a [ride], and then as high as a standing screen; and where the texts broken into lines are
  * [kept], which the frames of a video share.
  */
-internal class TripCardLook(val solid: TripFilmSolid? = null, val ride: TripCardRide? = null, val kept: HashMap<String, TripLines> = HashMap())
+internal class TripCardLook(
+    val solid: TripFilmSolid? = null, val ride: TripCardRide? = null, val kept: HashMap<String, TripLines> = HashMap(),
+    /** What is beside the way, as the rider chose to share it; in three dimensions it is in [solid]. */
+    val beside: TripBeside = TripBeside(),
+)
 
 /** A text as it was broken into [lines], and how much smaller than its size it is written ([by], 1 or less). */
 internal class TripLines(val lines: List<String>, val by: Float = 1f)
@@ -101,7 +108,7 @@ internal class TripCardWords(
     }
 
     /** The names of the marks of the drawing. */
-    class Marks(val start: String, val end: String, val gap: String, val north: String)
+    class Marks(val start: String, val end: String, val gap: String, val north: String, val places: String = "", val sign: String = "")
 }
 
 /**
@@ -158,7 +165,7 @@ internal class TripCard(
         val solid = look.solid
         var rows = 1
         fun room() = bottom - top - INSET * 2 - rows * ROW - GAP / 2
-        fun framed() = TripFrame(shape, LEGEND, room()).takeIf { solid == null }
+        fun framed() = TripFrame(shape, LEGEND, room(), look.beside.places.map(shape::placeOf)).takeIf { solid == null }
         var frame = framed()
         // How long the scale is depends on the room of the drawing, and that on how many rows the legend takes.
         while (legend.rows(frame) > rows) {
@@ -184,6 +191,8 @@ internal class TripCard(
         if (words.hidden == null) {
             brush.marks(spot(shape.start), if (moving == null) spot(shape.end) else null)
         }
+        for (point in look.beside.signs) brush.sign(spot(shape.placeOf(point)))
+        for (point in look.beside.places) brush.flag(spot(shape.placeOf(point)))
         moving?.let { brush.bike(spot(it.here), it.known) }
     }
 
@@ -222,8 +231,15 @@ internal class TripCard(
             val ends = listOf(true to words.marks.start, false to words.marks.end).takeIf { words.hidden == null }.orEmpty()
             return ground(frame) +
                 ends.map { (start, name) -> Item(name, SAMPLE) { x, y -> brush.mark(TripSpot(x + SAMPLE / 2, y), start) } } +
+                beside() +
                 listOfNotNull(Item(words.marks.gap, SAMPLE * 2) { x, y -> flat(x, y, SAMPLE * 2, TripStroke.GAP) }.takeIf { shape.hasGaps })
         }
+
+        /** What the flags and the triangles are, each only when the drawing has one. */
+        private fun beside(): List<Item> = listOfNotNull(
+            Item(words.marks.places, CARD_FLAG_WIDE) { x, y -> brush.flag(TripSpot(x, y + CARD_FLAG_HIGH / 2)) }.takeIf { look.beside.places.isNotEmpty() },
+            Item(words.marks.sign, CARD_SIGN_HALF * 2) { x, y -> brush.sign(TripSpot(x + CARD_SIGN_HALF, y)) }.takeIf { look.beside.signs.isNotEmpty() },
+        )
 
         private fun flat(x: Float, y: Float, long: Float, stroke: TripStroke) = brush.line(listOf(TripSpot(x, y), TripSpot(x + long, y)), stroke)
 

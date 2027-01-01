@@ -15,19 +15,24 @@ internal fun TripStore.takeIn(offers: List<TripOffer>): TripTaken = synchronized
     var added = 0
     var had = 0
     for (offer in offers) {
+        val there = takenAs(offer)
         when {
-            isTaken(offer) -> had++
+            there != null -> {
+                had++
+                // Taken in before the waypoints of a file were kept, it gets them now.
+                if (pins.of(there).isEmpty()) pins.write(there, offer.pins)
+            }
             keepOffer(offer) -> added++
         }
     }
     TripTaken(added, had, offers.size - added - had)
 }
 
-/** Whether a received trip has the very same places, the first record aside, which has the phone's clock. */
-private fun TripStore.isTaken(offer: TripOffer): Boolean {
+/** The received trip that has the very same places, the first record aside, which has the phone's clock; null when none has. */
+private fun TripStore.takenAs(offer: TripOffer): Long? {
     val length = (TripFormat.HEADER_BYTES + offer.records.size).toLong()
     fun same(bytes: ByteArray) = (TripFormat.RECORD_BYTES until offer.records.size).all { bytes[TripFormat.HEADER_BYTES + it] == offer.records[it] }
-    return ids().filter(origins::isReceived).any { fileOf(it).length() == length && runCatching { same(fileOf(it).readBytes()) }.getOrDefault(false) }
+    return ids().filter(origins::isReceived).firstOrNull { fileOf(it).length() == length && runCatching { same(fileOf(it).readBytes()) }.getOrDefault(false) }
 }
 
 private fun TripStore.keepOffer(offer: TripOffer): Boolean {
@@ -37,13 +42,15 @@ private fun TripStore.keepOffer(offer: TripOffer): Boolean {
     val marks = if (offer.entry.untimed) TripOrigins.MARKS else listOf(TripOrigins.RECEIVED)
     val header = TripHeader(offer.entry.startOffsetMin, offer.entry.endOffsetMin, offer.entry.totals, offer.records.size)
     fileOf(id).parentFile?.mkdirs()
-    val done = marks.all { origins.mark(id, it) } && (note.isEmpty || notes.write(id, note, ahead = true)) && fileOf(id).writeWhole {
+    val beside = marks.all { origins.mark(id, it) } && (note.isEmpty || notes.write(id, note, ahead = true)) && pins.write(id, offer.pins)
+    val done = beside && fileOf(id).writeWhole {
         it.write(TripFormat.header(header))
         it.write(offer.records)
     }
     if (!done) {
         origins.erase(id)
         notes.erase(id)
+        pins.erase(id)
     }
     return done
 }

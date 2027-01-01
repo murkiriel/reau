@@ -74,6 +74,10 @@ internal data class TripShareLook(
     val fullHd: Boolean = false,
     /** The numbers of the kind on show, in their order. */
     val numbers: List<TripKpi> = TripKpi.DEFAULT,
+    /** Whether the places marked and the waypoints go; null when the trip has none that may be seen, and there is no switch. */
+    val places: Boolean? = null,
+    /** The same of the points of attention, which the Dev build alone has. */
+    val signs: Boolean? = null,
 )
 
 /** What is said of the GPX file of one trip: its name when it has one, the name of the file, how far and how long. */
@@ -131,6 +135,8 @@ internal class TripShareActions(
     val onSolid: (Boolean) -> Unit = {},
     val onLight: (Boolean) -> Unit = {},
     val onNumbers: (List<TripKpi>) -> Unit = {},
+    val onPlaces: (Boolean) -> Unit = {},
+    val onSigns: (Boolean) -> Unit = {},
 )
 
 /**
@@ -222,6 +228,8 @@ private fun Options(ui: TripShareUi, actions: TripShareActions, onPickNumbers: (
             val listed = ui.look.numbers.map { stringResource(it.label) }.joinToString(" · ")
             NavRow(title, onPickNumbers, "trip_numbers", listed)
         }
+        ui.look.places?.let { on -> add { SwitchRow(stringResource(R.string.trip_share_places), on, actions.onPlaces, "trip_share_places", enabled = free) } }
+        ui.look.signs?.let { on -> add { SwitchRow(stringResource(R.string.trip_share_signs), on, actions.onSigns, "trip_share_signs", enabled = free) } }
         if (video && ui.look.solid && ui.look.rises == true) {
             add { SwitchRow(stringResource(R.string.trip_video_moving), ui.look.moving, actions.onMoving, "trip_video_moving", enabled = free) }
         }

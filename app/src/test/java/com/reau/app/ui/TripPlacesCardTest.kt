@@ -94,7 +94,7 @@ class TripPlacesCardTest {
     @Test
     fun `the page puts a flag at each mark on the flat drawing`() {
         val page = source("ui/TripPage.kt")
-        assertTrue("val marked = remember(shape, spots) { spots.map(shape::placeOf) }" in page)
+        assertTrue("val marked = remember(shape, flags) { flags.map(shape::placeOf) }" in page)
         assertTrue("numbers, highest, signs, marked) {" in page)
         val drawing = source("ui/TripDrawing.kt")
         assertTrue("for (place in places) flagMark(at(place), ink)\n" in drawing)

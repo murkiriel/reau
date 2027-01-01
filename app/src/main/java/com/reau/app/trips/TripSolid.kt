@@ -52,6 +52,9 @@ internal class TripSolid private constructor(
 
     fun north(place: TripPlace): Float = (place.north - middle.north).toFloat()
 
+    /** How far from the middle of the drawing, over the ground, the farthest of [places] is; 0 with none. */
+    fun reach(places: List<TripPlace>): Float = places.maxOfOrNull { hypot(east(it), north(it)) } ?: 0f
+
     /** How high over the ground of the drawing the altitude [metres] is drawn; NaN stays NaN. */
     fun up(metres: Float): Float = (metres - ground) * taller
 

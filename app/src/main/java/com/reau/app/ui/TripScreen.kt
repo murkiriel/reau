@@ -22,6 +22,7 @@ import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripLog
 import com.reau.app.trips.TripPlaceMark
 import com.reau.app.trips.TripStatus
+import com.reau.app.trips.TripPin
 import com.reau.app.trips.TripStore
 import com.reau.app.trips.TripWatch
 import com.reau.app.trips.marksOf
@@ -60,6 +61,9 @@ internal fun TripScreen(
     val placesRead by produceState<TripRead<List<TripPlaceMark>>?>(null, trip, status.changes) {
         value = TripRead(trip.id, if (placesShown) withContext(Dispatchers.IO) { store.marksOf(trip.id) } else emptyList())
     }
+    val pinsRead by produceState<TripRead<List<TripPin>>?>(null, trip) {
+        value = TripRead(trip.id, withContext(Dispatchers.IO) { store.pins.of(trip.id) })
+    }
     val path = pathRead.of(trip.id)
     val log = logRead.of(trip.id)
     val parts = partsRead.of(trip.id).orEmpty()
@@ -76,11 +80,12 @@ internal fun TripScreen(
     if (spot != null) {
         LogViewerScreen(null, { part = null }, spot, onShareLogs)
     } else if (sharing && !held) {
-        TripShareScreen(trip, numbers, store, viewer.view) { sharing = false }
+        TripShareScreen(trip, numbers, store, viewer.view, shownSigns(log, logShown && !trip.received), placesShown) { sharing = false }
     } else {
         BackHandler(onBack = onBack)
         TripPage(
-            TripUi(trip, path, today, numbers, current, log, held, beside, parts, logShown && !trip.received, placesRead.of(trip.id).orEmpty()),
+            TripUi(trip, path, today, numbers, current, log, held, beside, parts, logShown && !trip.received,
+                placesRead.of(trip.id).orEmpty(), pinsRead.of(trip.id).orEmpty()),
             TripActions(
                 onBack, onErase, onOpenLog = { part = it }, onNote = { note -> changer.change(unnamed) { it.notes.write(trip.id, note) } },
                 onShare = { sharing = true }, onEdit = edit,
