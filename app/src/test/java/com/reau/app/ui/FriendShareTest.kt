@@ -156,7 +156,8 @@ class FriendShareTest {
         assertEquals("a language the app has not reads English", "reau-stories-dark-en.png", FriendShare.fileName(true, "ar"))
         val all = listOf(true, false).flatMap { dark -> listOf("en", "pt", "es", "hi", "it", "th", "de", "fr", "in", "ko", "ar", "ja", null).map { FriendShare.fileName(dark, it) } }
         assertEquals(20, all.toSet().size)
-        assertTrue(share.contains("val name = fileName(dark, context.resources.configuration.locales[0].language)"))
+        assertEquals("the Pod's has its own", "reau-stories-pod-dark-pt.png", FriendShare.fileName(true, "pt", pod = true))
+        assertTrue(share.contains("val name = fileName(dark, context.resources.configuration.locales[0].language, pod)"))
     }
 
     @Test
@@ -197,7 +198,7 @@ class FriendShareTest {
 
     @Test
     fun `the message has the site's and Instagram's one constants`() {
-        assertTrue(share.contains("context.getString(R.string.donate_share_message, HelpLinks.SITE, BrandLinks.INSTAGRAM_URL)"))
+        assertTrue(share.contains("context.getString(if (pod) R.string.donate_share_message_pod else R.string.donate_share_message, HelpLinks.SITE, BrandLinks.INSTAGRAM_URL)"))
         assertEquals("@reau.app", FriendCard.handle())
     }
 
@@ -206,7 +207,7 @@ class FriendShareTest {
         assertTrue(share.contains("work = { job -> thread(name = \"friend-card\") { job() } },"))
         assertTrue(share.contains("later = { job -> main.post(job) },"))
         assertTrue(share.contains("settle = { job -> main.postDelayed(job, REOPEN_MS) },"))
-        assertTrue(share.contains("send.once(tap, { picture(context, dark) }) { open(context, words, it) }"))
+        assertTrue(share.contains("send.once(tap, { picture(context, dark, pod) }) { open(context, words, it) }"))
     }
 
     @Test
@@ -246,7 +247,7 @@ class FriendShareTest {
         assertEquals(FriendPaper.LIGHT, FriendPaper.of(false))
         val row = source("FriendTap.kt")
         assertTrue("the theme in force, which is the rider's Tema", row.contains("val dark = LocalREauDark.current") && row.contains("share(context, dark, tap)"))
-        assertTrue(share.contains("FriendCard.picture(context, FriendPaper.of(dark))"))
+        assertTrue(share.contains("FriendCard.picture(context, FriendPaper.of(dark), pod)"))
         assertFalse(Regex("""isSystemInDarkTheme|uiMode|UI_MODE_NIGHT""").containsMatchIn(card + share + source("Donation.kt")))
     }
 
@@ -303,6 +304,27 @@ class FriendShareTest {
         for (folder in listOf("values", "values-pt")) {
             for (key in listOf("donate_share_message", "donate_share_picture")) assertFalse("$folder/$key", text(folder, key).contains("Pod"))
         }
+    }
+
+    @Test
+    fun `in the Pod mode the message and the picture tell of the Pod's arrows, never of the dash`() {
+        assertEquals(
+            "Rodo com o REau: as setas do Android Auto no Tripper Pod da Royal Enfield, grátis e sem anúncios. Vale a pena testar.\\n\\nBaixe: %1\$s\\nInstagram: %2\$s",
+            text("values-pt", "donate_share_message_pod"),
+        )
+        assertEquals("Rodo com as setas do Android Auto no Pod", text("values-pt", "donate_share_picture_pod"))
+        for (folder in folders) {
+            val message = text(folder, "donate_share_message_pod")
+            for (word in listOf("REau", "Android Auto", "Tripper Pod", "Royal Enfield")) assertTrue("$folder: $word", word in message)
+            assertFalse("$folder: $message", "Dash" in message)
+            assertEquals("$folder: the same two addresses", text(folder, "donate_share_message").substringAfter("\\n\\n"), message.substringAfter("\\n\\n"))
+            assertTrue(folder, text(folder, "donate_share_picture_pod").let { "Pod" in it && "Android Auto" in it })
+        }
+        assertEquals("each language its own", folders.size, folders.map { text(it, "donate_share_picture_pod") }.toSet().size)
+        assertTrue("the picture too", "if (pod) R.string.donate_share_picture_pod else R.string.donate_share_picture\n        val words = context.getString(sentence)" in card && "phrase(context, paper, pod)" in card)
+        assertTrue("message(context, pod)" in share)
+        assertTrue("FriendShare.send(context, dark, tap, pod = true)" in source("Donation.kt"))
+        assertTrue("share = if (pod) Donation::sharePod else Donation::share)" in source("DonateSheet.kt"))
     }
 
     @Test

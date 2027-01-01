@@ -1838,6 +1838,9 @@
     <string name="donate_share_sub">Helps too, and costs nothing</string>
     <string name="donate_share_message">I ride with REau: Android Auto on the Royal Enfield Tripper Dash, free and with no ads. Worth a try.\n\nDownload: %1$s\nInstagram: %2$s</string>
     <string name="donate_share_picture">I ride with Android Auto on my dash</string>
+    <!-- The same two in the Tripper Pod mode, whose small display shows the turn arrows and no map. -->
+    <string name="donate_share_message_pod">I ride with REau: Android Auto\'s turn arrows on the Royal Enfield Tripper Pod, free and with no ads. Worth a try.\n\nDownload: %1$s\nInstagram: %2$s</string>
+    <string name="donate_share_picture_pod">I ride with Android Auto\'s arrows on my Pod</string>
     <!-- The REau logo and the "REau" written as the brand open the project's Instagram (a button; the notice only when nothing on the phone can open it). "Instagram" is a name. -->
     <string name="brand_instagram">REau on Instagram (@reau.app)</string>
     <string name="brand_instagram_none">No app found to open Instagram.</string>

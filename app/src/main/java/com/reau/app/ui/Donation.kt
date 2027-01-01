@@ -69,6 +69,9 @@ object Donation {
     /** "Tell a friend": Android's share window with the story's picture and a message about REau with the site's and Instagram's addresses ([FriendShare]). Not a way to give. */
     fun share(context: Context, dark: Boolean, tap: FriendTap) = FriendShare.send(context, dark, tap)
 
+    /** The same with the app on the Tripper Pod's side: the message and the picture tell of the Pod. */
+    fun sharePod(context: Context, dark: Boolean, tap: FriendTap) = FriendShare.send(context, dark, tap, pod = true)
+
     /** The notice itself: a Toast, which stays above the sheet's window. */
     fun say(context: Context, @StringRes text: Int) {
         Toast.makeText(context, text, Toast.LENGTH_LONG).show()

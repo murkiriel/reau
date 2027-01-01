@@ -25192,7 +25192,7 @@ MUTATIONS += [
     ("amigo figura: um arquivo novo a cada toque", _FS, "val file = File(dir, name)", "val file = File(dir, \"${System.nanoTime()}.png\")", _FT),
     ("amigo figura: o mesmo arquivo nos dois temas", _FS, "${if (dark) \"dark\" else \"light\"}", "any", _FT),
     ("amigo figura: o mesmo arquivo em todas as línguas", _FS, "-${spoken.tag.substringBefore('-')}.png", ".png", _FT),
-    ("amigo figura: um arquivo para cada língua do celular", _FS, "val spoken = AppLanguages.fromTag(language).takeUnless { it == AppLanguage.AUTO } ?: AppLanguage.EN\n        return \"reau-stories-${if (dark) \"dark\" else \"light\"}-${spoken.tag.substringBefore('-')}.png\"", "return \"reau-stories-${if (dark) \"dark\" else \"light\"}-$language.png\"", _FT),
+    ("amigo figura: um arquivo para cada língua do celular", _FS, "val spoken = AppLanguages.fromTag(language).takeUnless { it == AppLanguage.AUTO } ?: AppLanguage.EN\n        return \"reau-stories-${if (pod) \"pod-\" else \"\"}${if (dark) \"dark\" else \"light\"}-${spoken.tag.substringBefore('-')}.png\"", "return \"reau-stories-${if (pod) \"pod-\" else \"\"}${if (dark) \"dark\" else \"light\"}-$language.png\"", _FT),
     ("amigo figura: escrito por cima do que está sendo lido", _FS, "val part = File(dir, \"$name.part\")", "val part = File(dir, name)", _FT),
     ("amigo figura: o pedaço fica no cache", _FS, "            part.delete()\n", "", _FT),
     ("amigo figura: imagem que não foi gravada passa por boa", _FS, "check(part.outputStream().buffered().use(draw))", "part.outputStream().buffered().use(draw)", _FT),
@@ -25220,11 +25220,15 @@ MUTATIONS += [
     ("amigo figura: os temas trocados", _FC, "if (dark) DARK else LIGHT", "if (dark) LIGHT else DARK", _FT),
     ("amigo figura: a folha não passa o tema do app", _FT_TAP, "val dark = LocalREauDark.current\n", "val dark = true\n", _FT),
     ("amigo figura: o tema não chega ao desenho", _FS, "FriendPaper.of(dark)", "FriendPaper.DARK", _FT),
+    ("amigo Pod: a mensagem fala do Dash", _FS, "message(context, pod)", "message(context)", _FT),
+    ("amigo Pod: a figura fala do painel", _FC, "val phrase = phrase(context, paper, pod)", "val phrase = phrase(context, paper)", _FT),
+    ("amigo Pod: a figura escreve por cima da do Dash", _FS, 'if (pod) "pod-" else ""', '""', _FT),
+    ("amigo Pod: a folha não sabe do Pod", MAIN + "ui/DonateSheet.kt", "if (pod) Donation::sharePod else Donation::share", "Donation::share", _FT),
     ("amigo figura: o céu do dia muda", _FC, "0xFF8FC1DD", "0xFF0D0B08", _FT),
     ("amigo figura: au do dia sem contraste", _FC, "au = 0xFF7A5C00", "au = 0xFFE1AD01", _FT),
     ("amigo figura: a frase com a cor de sempre", _FC, "color = paper.ink.toInt()\n", "color = Marfim.toArgb()\n", _FT),
     ("amigo figura: a seta clara no céu do dia", "app/src/main/res/drawable/ic_friend_crown_day.xml", "#FF211D16", "#FFECE7DD", _FT),
-    ("amigo figura: a mensagem em português sem o endereço", "app/src/main/res/values-pt/strings.xml", "Baixe: %1$s", "Baixe.", _FT),
+    ("amigo figura: a mensagem em português sem o endereço", "app/src/main/res/values-pt/strings.xml", "Android Auto no Tripper Dash da Royal Enfield, grátis e sem anúncios. Vale a pena testar.\\n\\nBaixe: %1$s", "Android Auto no Tripper Dash da Royal Enfield, grátis e sem anúncios. Vale a pena testar.\\n\\nBaixe.", _FT),
 ]
 
 # 31/12/2026: os consertos da revisão do cartão menor.

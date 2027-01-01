@@ -28,17 +28,17 @@ class FriendCardTest {
     @Test
     fun theSentenceFitsInTheTenLanguagesAndEachPictureIsLeftToBeSeen() {
         val out = File(context.filesDir, "friend").apply { mkdirs() }
-        for (tag in listOf("en", "pt", "es", "hi", "it", "th", "de", "fr", "id", "ko")) {
+        for (pod in listOf(false, true)) for (tag in listOf("en", "pt", "es", "hi", "it", "th", "de", "fr", "id", "ko")) {
             val there = speaking(tag)
-            val phrase = FriendCard.phrase(there, FriendPaper.DARK)
+            val phrase = FriendCard.phrase(there, FriendPaper.DARK, pod)
             assertTrue("$tag: ${phrase.lineCount} lines", phrase.lineCount <= FriendCard.PHRASE_LINES)
             assertTrue("$tag: ${phrase.height} px high", phrase.height <= FriendCard.PHRASE_ROOM)
             for (paper in FriendPaper.entries) {
-                val picture = FriendCard.picture(there, paper)
+                val picture = FriendCard.picture(there, paper, pod)
                 assertEquals(FriendCard.WIDE, picture.width)
                 assertEquals(FriendCard.HIGH, picture.height)
                 assertNear("$tag $paper: the sky's top", paper.sky.first().toInt(), picture.getPixel(0, 0))
-                File(out, "$tag-${paper.name.lowercase()}.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                File(out, "$tag-${paper.name.lowercase()}${if (pod) "-pod" else ""}.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }
         }
     }

@@ -110,20 +110,21 @@ internal object FriendCard {
         generateSequence(PHRASE_SIZE) { it - PHRASE_STEP }.takeWhile { it >= PHRASE_SMALLEST }.firstOrNull(fits) ?: PHRASE_SMALLEST
 
     /** The picture in [context]'s language. It takes a good part of a second with what writes it: not for the main thread. */
-    fun picture(context: Context, paper: FriendPaper): Bitmap {
+    fun picture(context: Context, paper: FriendPaper, pod: Boolean = false): Bitmap {
         val picture = createBitmap(WIDE, HIGH)
         val canvas = Canvas(picture)
         landscape(canvas, paper)
         crownAndName(context, canvas, paper)
-        val phrase = phrase(context, paper)
+        val phrase = phrase(context, paper, pod)
         canvas.withTranslation((WIDE - PHRASE_WIDE) / 2f, PHRASE_TOP) { phrase.draw(this) }
         pill(context, canvas)
         return picture
     }
 
-    /** The sentence laid out: balanced lines, with "Android Auto" kept in one of them, at the biggest size that stays in its place. */
-    fun phrase(context: Context, paper: FriendPaper): StaticLayout {
-        val words = context.getString(R.string.donate_share_picture).replace("Android Auto", "Android\u00A0Auto")
+    /** The sentence laid out: balanced lines, with "Android Auto" kept in one of them, at the biggest size that stays in its place. In the [pod] mode it tells of the Pod. */
+    fun phrase(context: Context, paper: FriendPaper, pod: Boolean = false): StaticLayout {
+        val sentence = if (pod) R.string.donate_share_picture_pod else R.string.donate_share_picture
+        val words = context.getString(sentence).replace("Android Auto", "Android\u00A0Auto")
         val pen = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
             color = paper.ink.toInt()
             typeface = font(context, R.font.fraunces_600)

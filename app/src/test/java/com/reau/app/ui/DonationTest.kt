@@ -102,7 +102,7 @@ class DonationTest {
     @Test
     fun `the heart is the first thing of the main bar, at its start, in every build, with a 48 dp touch, and only the heart, no square or ring around it`() {
         val main = source("MainScreen.kt")
-        assertTrue(main.contains("}, seasonMoving = seasonMoving, startAction = { DonateAction(beating = !extras.screenCovered) })"))
+        assertTrue(main.contains("}, seasonMoving = seasonMoving, startAction = { DonateAction(beating = !extras.screenCovered, PodLook.podSide(p, state.podInUse)) })"))
         assertFalse("not behind the debug flag", main.contains("BuildConfig.DEBUG"))
         val bar = source("components/TopBar.kt")
         assertTrue(bar.contains("startAction: @Composable () -> Unit = {},"))
