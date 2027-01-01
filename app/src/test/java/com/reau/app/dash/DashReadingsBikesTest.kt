@@ -105,6 +105,78 @@ class DashReadingsBikesTest {
     }
 
     @Test
+    fun `the first connection of all is held too, and nothing of it stays in the set with no number`() {
+        DashReadings.use(null)
+        DashReadings.onConnectionStart()
+        DashReadings.onValue(0x0B, 0x02, "app:1.0.1".toByteArray())
+        DashReadings.use(1, connected = true)
+        DashReadings.flush()
+        assertTrue(store.load(null).isEmpty())
+        assertTrue("0B02" in store.load(1))
+    }
+
+    @Test
+    fun `a connection that ends before its motorcycle is known goes to the set with no number, and to no other`() {
+        DashReadings.use(1)
+        connect(1, 10)
+        DashReadings.flush()
+        DashReadings.onConnectionStart()
+        DashReadings.onValue(0x0C, 0x07, byteArrayOf(20))
+        DashReadings.flush()
+        DashReadings.onValue(0x0C, 0x07, byteArrayOf(21))
+        assertEquals("14", store.load(null).getValue("0C07").hex)
+        assertEquals("0A", store.load(1).getValue("0C07").hex)
+        assertEquals("0A", shown())
+    }
+
+    @Test
+    fun `the storage is read with the lock let go, and a set read before a change is read again`() {
+        var reads = 0
+        var blocked = false
+        var watching = false
+        val slow = object : android.content.SharedPreferences by prefs {
+            override fun getAll(): MutableMap<String, *> {
+                if (!watching) return prefs.all
+                reads++
+                val other = kotlin.concurrent.thread { DashReadings.onEngine(null) }
+                other.join(2_000)
+                blocked = blocked || other.isAlive
+                if (reads == 1) {
+                    // The test's saver runs at once, under the lock: its own reading is not the one watched.
+                    watching = false
+                    DashReadings.clear(99)
+                    watching = true
+                }
+                return prefs.all
+            }
+        }
+        DashReadings.attach(DashReadingsStore(slow))
+        watching = true
+        DashReadings.use(3)
+        assertTrue("the receive thread never waits for the Keystore", !blocked)
+        assertTrue(reads >= 2)
+    }
+
+    @Test
+    fun `each connection is counted`() {
+        val before = DashReadings.sessions.value
+        DashReadings.onConnectionStart()
+        DashReadings.onConnectionStart()
+        assertEquals(before + 2, DashReadings.sessions.value)
+    }
+
+    @Test
+    fun `two that are one hand their readings over, the newest of each`() {
+        store.save(mapOf("0C07" to DashReading("14", 5, 1), "0303" to DashReading("01", 1, 1)), 2)
+        store.save(mapOf("0303" to DashReading("02", 9, 1)), 1)
+        assertTrue(store.join(2, 1))
+        assertTrue(store.load(2).isEmpty())
+        assertEquals("14", store.load(1).getValue("0C07").hex)
+        assertEquals("02", store.load(1).getValue("0303").hex)
+        assertEquals(1, store.highest())
+    }
+
+    @Test
     fun `a change of firmware is said of the same motorcycle alone`() {
         fun version(bike: Int, last: Char) {
             DashReadings.onConnectionStart()

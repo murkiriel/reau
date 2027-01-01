@@ -39,7 +39,9 @@ interface DashReadingSink {
  * firmware's version, once in each session with the dash and again if it changes ([FirmwareChange]).
  *
  * Each motorcycle has its own set ([use]), by its number in the book of the motorcycles; one that is not known has the set with no number. With the motorcycles in use, what a connection says is held until it is known
- * which one it is, so that nothing of one goes into the set of another.
+ * which one it is, so that nothing of one goes into the set of another; what a connection that ended before that had said goes to the set with no number.
+ *
+ * The storage is never read holding the lock that the receive thread of the dash takes ([use]): the Keystore decrypts each value.
  */
 object DashReadings : DashReadingSink {
     private val lock = Any()
@@ -66,6 +68,14 @@ object DashReadings : DashReadingSink {
 
     // The set of another motorcycle that the rider looks at while a connection is on, shown in place of [map].
     private var peek: Map<String, DashReading>? = null
+
+    // Counts what makes a set read a moment ago be of no use any more: another motorcycle, one forgotten, the storage let go.
+    private var turn = 0
+
+    private val sessionState = MutableStateFlow(0)
+
+    /** How many connections began since REau started ([onConnectionStart]): a drop and a return that nobody saw pass are still told apart by it. */
+    val sessions: StateFlow<Int> get() = sessionState
 
     /** The engine of the connection that is on, in memory only ([engine]). */
     private val engineState = MutableStateFlow(DashReport.Engine.OFFLINE)
@@ -98,6 +108,7 @@ object DashReadings : DashReadingSink {
     fun attach(store: DashReadingsStore?) {
         synchronized(lock) {
             this.store = store
+            turn++
             if (store == null) {
                 bike = null
                 perBike = false
@@ -106,7 +117,7 @@ object DashReadings : DashReadingSink {
                 return
             }
             // What the dash already said in this run (the store may load a moment after it connects) is newer than the file.
-            store.into(map, bike)
+            map.fill(store.load(bike))
             publish(System.currentTimeMillis())
         }
     }
@@ -116,34 +127,50 @@ object DashReadings : DashReadingSink {
      * looked at, and what is heard goes on into the set of the connected one.
      */
     fun use(number: Int?, connected: Boolean = false) {
+        // Before anything is read: a connection that begins meanwhile is held.
+        synchronized(lock) { perBike = true }
         val said = ArrayList<String>()
-        synchronized(lock) {
-            perBike = true
-            val now = System.currentTimeMillis()
-            val live = !connected && held == null && engineState.value != DashReport.Engine.OFFLINE
-            peek = if (live && number != bike) store?.load(number) else null
-            if (!live && number != bike) {
-                if (dirty.isNotEmpty()) save(now)
-                bike = number
-                map.clear()
-                store?.into(map, bike)
+        var done = false
+        while (!done) {
+            var target: DashReadingsStore? = null
+            var seen = 0
+            synchronized(lock) {
+                target = store
+                seen = turn
             }
-            if (connected) {
-                held?.let { takeIn(map, it) }?.let(said::add)
-                dirty += held?.keys.orEmpty()
-                held = null
-                if (said.isNotEmpty()) firmwareSaid = true
-            }
-            publish(now)
-            if (dirty.isNotEmpty()) save(now)
+            val kept = target?.load(number).orEmpty()
+            done = synchronized(lock) { (seen == turn).also { if (it) change(number, connected, kept, said) } }
         }
         said.forEach(say)
+    }
+
+    /** [use] under the lock, with what the storage has of [number] ([kept]). */
+    private fun change(number: Int?, connected: Boolean, kept: Map<String, DashReading>, said: MutableList<String>) {
+        val now = System.currentTimeMillis()
+        val live = !connected && held == null && engineState.value != DashReport.Engine.OFFLINE
+        peek = if (live && number != bike) kept else null
+        if (!live && number != bike) {
+            if (dirty.isNotEmpty()) save(now)
+            bike = number
+            turn++
+            map.clear()
+            map.fill(kept)
+        }
+        if (connected) {
+            held?.let { takeIn(map, it) }?.let(said::add)
+            dirty += held?.keys.orEmpty()
+            held = null
+            if (said.isNotEmpty()) firmwareSaid = true
+        }
+        publish(now)
+        if (dirty.isNotEmpty()) save(now)
     }
 
     /** Forgets all that the motorcycle [only] said, the stored copy too ("Esquecer a moto"); by default, the one in use. */
     fun clear(only: Int? = bike) {
         synchronized(lock) {
             val target = store
+            turn++
             if (only != bike) {
                 peek = null
                 if (target != null) saver.execute { target.clear(only) }
@@ -200,6 +227,7 @@ object DashReadings : DashReadingSink {
         synchronized(lock) {
             engineState.value = DashReport.Engine.UNKNOWN
             if (perBike) held = HashMap()
+            sessionState.value++
         }
     }
 
@@ -215,15 +243,31 @@ object DashReadings : DashReadingSink {
         }
     }
 
-    /** The session ended: the screen and the storage get the latest. */
+    /** The session ended: the screen and the storage get the latest. What is still held, of no motorcycle known, goes to the set with no number. */
     override fun flush() {
+        var firmware: String? = null
         synchronized(lock) {
             val now = System.currentTimeMillis()
             engineState.value = DashReport.Engine.OFFLINE
+            val left = held?.takeIf { it.isNotEmpty() }
+            if (left != null) {
+                // Empty, and not null: a straggler of the receive thread is of that session, not of the motorcycle before it.
+                held = HashMap()
+                firmware = left[FIRMWARE_KEY]?.let { FirmwareChange.line(null, it.hex) }
+                val target = store
+                if (bike == null) {
+                    takeIn(map, left)
+                    dirty += left.keys
+                    unpublished = true
+                } else if (target != null) {
+                    saver.execute { target.addLoose(left) }
+                }
+            }
             if (unpublished) publish(now)
             if (dirty.isNotEmpty()) save(now)
             firmwareSaid = false
         }
+        firmware?.let(say)
     }
 
     private fun publish(nowMs: Long) {
@@ -252,9 +296,16 @@ object DashReadings : DashReadingSink {
 /** [hex] heard at [atMs], once more than [before] was. */
 private fun heard(before: DashReading?, hex: String, atMs: Long) = DashReading(hex, atMs, (before?.count ?: 0) + 1)
 
-/** Puts into [map] what this has of the motorcycle [bike]; what is there already is newer. A key that is not shown (an engine state some test build kept) is left aside. */
-private fun DashReadingsStore.into(map: HashMap<String, DashReading>, bike: Int?) {
-    load(bike).forEach { (key, reading) -> if (DashReport.isShown(key) && key !in map) map[key] = reading }
+/** Puts into this what was [kept]; what is there already is newer. A key that is not shown (an engine state some test build kept) is left aside. */
+private fun HashMap<String, DashReading>.fill(kept: Map<String, DashReading>) {
+    kept.forEach { (key, reading) -> if (DashReport.isShown(key) && key !in this) this[key] = reading }
+}
+
+/** Adds what a connection [said] to the set with no number. */
+private fun DashReadingsStore.addLoose(said: Map<String, DashReading>) {
+    val kept = HashMap(load(null))
+    takeIn(kept, said)
+    save(kept.filterKeys { it in said }, null)
 }
 
 /** Puts what a connection [said] into [into], the set of its motorcycle; the line about the firmware, if it said it. */
@@ -286,6 +337,22 @@ class DashReadingsStore(private val prefs: SharedPreferences) {
 
     /** What the motorcycle [bike] said goes, and no other's. */
     fun clear(bike: Int? = null) = prefs.edit { prefs.all.keys.filter { codeOf(it, bike) != null }.forEach(::remove) }
+
+    /** Hands what the motorcycle [from] said to [into], in one writing, the newest of each code; for two that turn out to be one. False when it could not be written. */
+    fun join(from: Int, into: Int): Boolean {
+        val moved = load(from)
+        if (moved.isEmpty()) return true
+        val kept = load(into)
+        val edit = prefs.edit()
+        moved.forEach { (code, r) ->
+            if (r.atMs > (kept[code]?.atMs ?: Long.MIN_VALUE)) edit.putString(under(into, code), "${r.hex}|${r.atMs}|${r.count}")
+            edit.remove(under(from, code))
+        }
+        return edit.commit()
+    }
+
+    /** The highest number of a motorcycle that has a set here; 0 with none. */
+    fun highest(): Int = prefs.all.keys.maxOfOrNull { it.substringBefore('/', "").toIntOrNull() ?: 0 } ?: 0
 
     /** Hands the set with no number to the motorcycle [bike], in one writing; not over what it has already. False when it could not be written. */
     fun adopt(bike: Int): Boolean {
