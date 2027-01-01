@@ -50,13 +50,15 @@ internal class DashScan(
     private val scanLooks = ScanLookLog()
 
     /** The dash's name in the last scan ([DashWifiManager.findDashSsid]): one search at a time in the process, and a recent sighting is told. */
-    fun find(prefix: String): String? =
-        dashSearches.get(prefix, after = { if (it.fresh) DashSighting.sighted() }) { search(prefix) }.name
+    fun find(prefix: String): String? {
+        val passed = DashPassOver.names(context)
+        return dashSearches.get(DashPassOver.key(prefix, passed), after = { if (it.fresh) DashSighting.sighted() }) { search(prefix, passed) }.name
+    }
 
     @SuppressLint("MissingPermission")
     // ScanResult.SSID is deprecated: the WifiSsid replacing it needs Android 13, and this app starts at Android 10 (minSdk 29)
     @Suppress("TooGenericExceptionCaught", "DEPRECATION") // a failed scan lookup is logged and means no SSID
-    private fun search(prefix: String): DashFound = try {
+    private fun search(prefix: String, passed: Set<String>): DashFound = try {
         val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         val seen = wifi.scanResults.mapNotNull { r ->
             r.SSID?.trim('"')?.takeIf { it.isNotBlank() }?.let { ScanSeen(it, r.level, r.frequency, r.timestamp) }
@@ -64,8 +66,8 @@ internal class DashScan(
         // With several dashes in sight (a meet, a parking lot) the one with the best recent signal is taken, not the first listed.
         val nowUs = SystemClock.elapsedRealtime() * MICROS_PER_MILLI
         ScanHistory.trail.note(seen.size, SystemClock.elapsedRealtime(), newestStamp(seen))
-        val choice = DashPick.strongest(seen, prefix, nowUs)
-        val said = choice?.describe() ?: "not found"
+        val choice = DashPick.strongest(DashPassOver.left(seen, passed), prefix, nowUs)
+        val said = (choice?.describe() ?: "not found") + DashPassOver.note(seen, passed)
         Log.i(TAG, "Scan lookup for '${maskSsid(prefix)}*' → $said")
         // Happens BEFORE any connect attempt is logged -- if the dash is never found here,
         // nothing else explains why connect() never even started.
@@ -81,7 +83,9 @@ internal class DashScan(
     /** Whether the last scan has [ssid] (or, with [prefix], a network starting with it) seen recently ([DashWifiManager.seenInLastScan]). */
     fun seenRecently(ssid: String, prefix: Boolean): Boolean = seenRecently(read(), ssid, prefix)
 
-    private fun seenRecently(seen: List<ScanSeen>?, ssid: String, prefix: Boolean): Boolean {
+    private fun seenRecently(list: List<ScanSeen>?, ssid: String, prefix: Boolean): Boolean {
+        // A dash passed over is not the one asked for by the beginning of its name.
+        val seen = if (prefix) list?.let { DashPassOver.left(it, DashPassOver.names(context)) } else list
         val nowUs = SystemClock.elapsedRealtime() * MICROS_PER_MILLI
         // Every look of every watch passes here: the log says when the list moved, so the dash's age at REau's look is on record (ScanLookLog).
         scanLooks.line(seen, ssid, prefix, nowUs)?.let { com.reau.app.data.RideDiagnostics.log("wifi", it) }

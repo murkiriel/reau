@@ -1901,6 +1901,14 @@
         <item quantity="other">Elimina %1$d tragitti, di tutte le moto e ricevuti, le zone nascoste e i punti di “Dove ho parcheggiato”. L\'operazione non si può annullare.</item>
     </plurals>
     <string name="moto_still_paired">REau si connette ancora alla moto associata, %1$s. Per usare questa, scegli %1$s, dimentica il suo pannello e poi associa questa.</string>
+    <string name="moto_add">Aggiungi un\'altra moto</string>
+    <string name="moto_add_sub">Si associa senza dimenticare quelle che hai già</string>
+    <string name="moto_add_running">Disattiva la proiezione per aggiungerne un\'altra</string>
+    <string name="moto_adding">Aggiunta di un\'altra moto: con il suo quadro acceso, attiva la proiezione. Finché non si connette, REau non si connette alle altre.</string>
+    <string name="moto_adding_short">Aggiunta di un\'altra moto</string>
+    <string name="moto_add_stop">Interrompi l\'aggiunta</string>
+    <string name="moto_add_stop_sub">REau torna alla moto attuale</string>
+    <string name="moto_pair_again">Questa moto non è associata su questo telefono: REau si connette all\'altra, %1$s. Per usare questa, aggiungila di nuovo in Le mie moto.</string>
     <string name="moto_trip_change">Cambia la moto di questo tragitto</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">C\'è %1$d tragitto senza moto in Dati della moto, in “Cambia moto”.</item>

@@ -28,11 +28,11 @@ import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.theme.REauSpace
 
 /**
- * The motorcycle that the app is about, over "Dados da moto": its name in large letters, the pencil of its nickname and, with two or more, the button to change to another. [note] is a short line under it: why the
- * panel's mode stayed as it was.
+ * The motorcycle that the app is about, over "Dados da moto": its name in large letters, the pencil of its nickname and, with two or more, the button to change to another. With one alone, [add] has the button that adds
+ * another, where it can be. [note] is a short line under it: why the panel's mode stayed as it was.
  */
 @Composable
-internal fun BikeCard(bike: BikeShown, several: Boolean, note: String?, onRename: () -> Unit, onChange: () -> Unit) {
+internal fun BikeCard(bike: BikeShown, several: Boolean, note: String?, onRename: () -> Unit, onChange: () -> Unit, add: BikeAdd? = null) {
     val colors = MaterialTheme.colorScheme
     val title = bikeTitle(bike)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -51,15 +51,23 @@ internal fun BikeCard(bike: BikeShown, several: Boolean, note: String?, onRename
                 }
             }
             if (several) {
-                Button(
-                    onChange, Modifier.fillMaxWidth().padding(end = 8.dp).heightIn(min = REauSpace.touch).testTag("moto_change"),
-                    shape = MaterialTheme.shapes.small,
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.onPrimary, contentColor = colors.primary),
-                ) { Text(stringResource(R.string.moto_change)) }
+                CardButton(stringResource(R.string.moto_change), "moto_change", onChange)
+            } else if (add?.enabled == true) {
+                CardButton(stringResource(if (add.going) R.string.moto_add_stop else R.string.moto_add), "moto_card_add", add.onClick)
             }
         }
         if (note != null) {
             Text(note, Modifier.padding(horizontal = 4.dp).testTag("moto_note"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
+}
+
+@Composable
+private fun CardButton(label: String, tag: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Button(
+        onClick, Modifier.fillMaxWidth().padding(end = 8.dp).heightIn(min = REauSpace.touch).testTag(tag),
+        shape = MaterialTheme.shapes.small,
+        colors = ButtonDefaults.buttonColors(containerColor = colors.onPrimary, contentColor = colors.primary),
+    ) { Text(label) }
 }

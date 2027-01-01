@@ -170,17 +170,20 @@ fun PickerRow(title: String, value: String, onClick: () -> Unit, tag: String, su
     )
 }
 
-/** A row that opens another page: an optional leading [icon], the title and a chevron. */
+/** A row that opens another page: an optional leading [icon], the title and a chevron. With [enabled] false it opens nothing and is dimmed, but for [sub], which then says why. */
 @Composable
-fun NavRow(title: String, onClick: () -> Unit, tag: String, sub: String? = null, @DrawableRes icon: Int? = null, badge: String? = null) {
+fun NavRow(
+    title: String, onClick: () -> Unit, tag: String, sub: String? = null, @DrawableRes icon: Int? = null, badge: String? = null, enabled: Boolean = true,
+) {
+    val faint = Modifier.alpha(if (enabled) 1f else DISABLED_ALPHA)
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp).testTag(tag),
+        Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        icon?.let { MsIcon(it, 22.dp, MaterialTheme.colorScheme.onSurfaceVariant) }
+        icon?.let { MsIcon(it, 22.dp, MaterialTheme.colorScheme.onSurfaceVariant, faint) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(title, faint, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
             sub?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             badge?.let {
                 Text(
@@ -190,7 +193,7 @@ fun NavRow(title: String, onClick: () -> Unit, tag: String, sub: String? = null,
                 )
             }
         }
-        MsIcon(R.drawable.ic_ms_chevron_right, 24.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+        MsIcon(R.drawable.ic_ms_chevron_right, 24.dp, MaterialTheme.colorScheme.onSurfaceVariant, faint)
     }
 }
 

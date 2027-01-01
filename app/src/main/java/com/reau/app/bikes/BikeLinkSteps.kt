@@ -3,6 +3,9 @@ package com.reau.app.bikes
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import com.reau.app.BuildConfig
+import com.reau.app.dash.DashPassOver
+import com.reau.app.pod.PodPassOver
 import com.reau.app.service.Phase
 import com.reau.app.service.ProjectionService
 import com.reau.app.settings.PanelType
@@ -10,6 +13,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 // When the pairings of the motorcycles ([BikeTurns]) have their steps, in the running app: all of them on the book's thread ([BikeWatch]), but the one of a Ligar.
+
+/** The searches pass over the motorcycles already paired while one is being added. In a build without the switch they are left as they are. */
+internal fun passOverPaired(app: Context) {
+    if (!BuildConfig.DEBUG) return
+    DashPassOver.names = { BikeLinks.of(it).passedOver(PanelType.DASH) }
+    PodPassOver.addresses = { BikeLinks.of(app).passedOver(PanelType.POD) }
+}
 
 /** Each time that nothing is on any more, what waited for it is done. After what the stop left to the main thread: the Pod's link ends there. */
 internal suspend fun followStops(app: Context) =

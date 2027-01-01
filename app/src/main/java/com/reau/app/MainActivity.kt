@@ -400,7 +400,8 @@ class MainActivity : ComponentActivity() {
             val watch = pairingStore.watch { runOnUiThread { pairingChanged() } }
             onDispose { watch.close() }
         }
-        com.reau.app.ui.BatteryWatch.Follow(this) { battery = it }
+        // Another motorcycle's pairing is in use, or none for the one being added: what is on the screen looks for the dash again, as after it was forgotten.
+        com.reau.app.ui.FollowBikeSwaps { dashSearch.again() }; com.reau.app.ui.BatteryWatch.Follow(this) { battery = it }
         // The server is switched on by hand, so Android Auto's settings open by themselves, once for each projection.
         var aaSettingsOpened by remember(startedAt) { mutableStateOf(false) }
         androidx.compose.runtime.LaunchedEffect(projection.androidAuto, startedAt, onScreen, androidAutoVersion) {

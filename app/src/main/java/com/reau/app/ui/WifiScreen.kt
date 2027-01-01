@@ -72,7 +72,7 @@ internal fun WifiScreen(
             ) {
                 // The pairing is of the panel's mode, and what is said of the motorcycle is of the one on the card.
                 val bike = motos?.bikes?.shown
-                if (bike != null) BikeCard(bike, motos.bikes.several, motos.note, motos.onRename, motos.onChange)
+                if (bike != null) BikeCard(bike, motos.bikes.several, motos.note, motos.onRename, motos.onChange, motos.add)
                 val other = motos?.bikes?.let { it.several && it.live != it.current } == true
                 if (pod != null) {
                     // The Tripper Pod mode ([PodLook.podSide]): what the pod said, in place of the dash's groups.

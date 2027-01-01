@@ -50,7 +50,7 @@ class BikeScreensWiredTest {
 
     @Test
     fun `the screens of the motorcycles never touch the connection, say nothing to a log, and read no file while composing`() {
-        val screens = listOf("ui/BikeDataScreen.kt", "ui/BikesPage.kt", "ui/BikesLoosePage.kt", "ui/BikeCard.kt", "ui/BikeRename.kt", "ui/BikeWords.kt", "bikes/BikesShown.kt")
+        val screens = listOf("ui/BikeDataScreen.kt", "ui/BikesPage.kt", "ui/BikesLoosePage.kt", "ui/BikeCard.kt", "ui/BikeRename.kt", "ui/BikeWords.kt", "ui/BikeAdd.kt", "bikes/BikesShown.kt")
         for (name in screens) {
             val text = source(name)
             for (never in listOf("Log.", "RideDiagnostics", "ProjectionService", "DashPairing", "PodStore", "WifiManager", "Bluetooth")) {
@@ -91,6 +91,40 @@ class BikeScreensWiredTest {
         assertTrue("paired != null -> stringResource(R.string.moto_still_paired, paired)" in source("ui/BikeDataScreen.kt"))
         assertTrue("motoAsk(trip, held || current, status.changes, changer)" in source("ui/TripScreen.kt"))
         assertTrue("{ bike -> changer.change(failed) { it.changeBike(trip.id, bike) } }" in source("ui/TripScreen.kt"))
+    }
+
+    @Test
+    fun `with each motorcycle paired the line under the card says what is open, and never to forget one to use the other`() {
+        val screen = source("ui/BikeDataScreen.kt")
+        val note = screen.substringAfter("private fun bikeNote(").substringBefore("\n}\n")
+        val order = listOf(
+            "val shown = bikes?.shown ?: return null", "bikes.adding != null -> stringResource(R.string.moto_adding)", "waiting == shown.number || bikes.pending -> stringResource(R.string.moto_mode_later)",
+            "shown.imported && shown.type != inUse ->", "paired != null && bikes.linked -> if (shown.here) null else stringResource(R.string.moto_pair_again, paired)",
+            "paired != null -> stringResource(R.string.moto_still_paired, paired)",
+        ).map { note.indexOf(it) }
+        assertTrue("$order", order.all { it >= 0 } && order == order.sorted())
+    }
+
+    @Test
+    fun `a motorcycle is added before its panel's mode is changed, only with the projection off, and given up by choosing the one there was`() {
+        val screen = source("ui/BikeDataScreen.kt")
+        val one = screen.substringAfter("fun addOne(type: PanelType) {").substringBefore("\n    }\n")
+        assertTrue(one, one.indexOf("addBike(context, type)") in 0 until one.indexOf("if (type != inUse) save(PanelChoice.withType(settings, type))"))
+        assertTrue("bikeAdd(bikes, stopped, ::addOne) { shown?.let(::choose) ?: stopAddingBike(context) }" in screen)
+        val add = source("ui/BikeAdd.kt")
+        assertTrue("without the switch there is nothing of it", "if (bikes?.linked != true) return null" in add)
+        assertTrue("if (asking && stopped && !going) {\n        DialogTheme {" in add)
+        assertTrue("BikeAdd(going, enabled = stopped || going) { if (going) onStop() else asking = true }" in add)
+        assertTrue("actions.add?.let { BikeAddRow(it) }" in source("ui/BikesPage.kt"))
+        assertTrue("} else if (add?.enabled == true) {" in source("ui/BikeCard.kt"))
+    }
+
+    @Test
+    fun `while one is being added the main screen's shortcut says so, and the screen looks for the dash again`() {
+        assertTrue("its words count for the one column", "+ listOfNotNull(bikeAddingTile()?.sub)\n" in source("ui/MainParts.kt"))
+        assertTrue("Shortcut.BIKE_DATA -> BikeTile(bikeAddingTile() ?: podData, wifi, extras, say, modifier)" in source("ui/MainShortcutRows.kt"))
+        assertTrue("return bikes?.adding?.let { PodDataTile(true, stringResource(R.string.moto_adding_short)) }" in source("ui/BikeAdd.kt"))
+        assertTrue("com.reau.app.ui.FollowBikeSwaps { dashSearch.again() }" in source("MainActivity.kt"))
     }
 
     @Test

@@ -150,10 +150,11 @@ class AndroidPodTransportIsWiredTest {
         for (text in said) assertFalse("a line that may say the address: $text", Regex("""address|\bmac\b|\bdevice\b|getRemote|\.name\b""", RegexOption.IGNORE_CASE).containsMatchIn(text))
         val uses = source.lines().filter { ".address" in it && !it.trimStart().startsWith("*") }.map { it.trim() }
         assertEquals(
-            "the address is read seven times: to filter the scan for the pod kept, as the key of a scan result (never said), to keep the one that proved to be the pod, to send a candidate to the end of the line and to say which is being tried, to leave aside the one the rider switched off at its PIN, and to reject a device that is not a pod",
+            "the address is read seven times: to filter the scan for the pod kept, as the key of a scan result (never said; one already paired is passed over by it while another is added), to keep the one that proved to be the pod, to send a candidate to the end of the line and to say which is being tried, to leave aside the one the rider switched off at its PIN, and to reject a device that is not a pod",
             listOf(
                 "store.address?.let { filter.setDeviceAddress(it) }",
                 "val key = device.address",
+                "if (key in PodPassOver.addresses()) return",
                 "store.remember(device.address)",
                 "picker.left(device.address, clockMs())",
                 "picker.failed(device.address, atPin)",

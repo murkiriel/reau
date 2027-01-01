@@ -34,7 +34,8 @@ internal fun ShortcutRows(
             Shortcut.TRIPS -> TripsTile(trips.orEmpty(), extras, modifier)
             Shortcut.WALLPAPER -> WallpaperTile(extras, modifier)
             Shortcut.WEATHER -> WeatherTile(weather, extras, modifier)
-            Shortcut.BIKE_DATA -> BikeTile(podData, wifi, extras, say, modifier)
+            // While a motorcycle is being added it says so, in either mode: that is where it is given up.
+            Shortcut.BIKE_DATA -> BikeTile(bikeAddingTile() ?: podData, wifi, extras, say, modifier)
             Shortcut.SETTINGS -> ShortcutTile(
                 R.drawable.ic_ms_tune, stringResource(R.string.action_settings),
                 stringResource(if (pod) R.string.tile_settings_sub_pod else R.string.tile_settings_sub), onOpenSettings, modifier,

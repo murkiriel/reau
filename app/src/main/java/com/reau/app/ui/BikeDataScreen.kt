@@ -25,8 +25,11 @@ import com.reau.app.bikes.BikeWatch
 import com.reau.app.bikes.BikesShown
 import com.reau.app.bikes.PanelAnswer
 import com.reau.app.bikes.PanelWait
+import com.reau.app.bikes.addBike
 import com.reau.app.bikes.panelAnswer
+import com.reau.app.bikes.stopAddingBike
 import com.reau.app.settings.PanelChoice
+import com.reau.app.settings.PanelType
 import com.reau.app.settings.REauSettings
 import com.reau.app.trips.TripEntry
 import com.reau.app.trips.TripWatch
@@ -39,14 +42,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** What "Dados da moto" has of the motorcycles: which there are, the [note] under the card, and what its two buttons do. */
-internal class BikeOnData(val bikes: BikesShown, val note: String?, val onRename: () -> Unit, val onChange: () -> Unit)
+/** What "Dados da moto" has of the motorcycles: which there are, the [note] under the card, and what its buttons do. */
+internal class BikeOnData(val bikes: BikesShown, val note: String?, val onRename: () -> Unit, val onChange: () -> Unit, val add: BikeAdd? = null)
 
 private enum class BikePage { DATA, LIST, LOOSE }
 
 /**
  * "Dados da moto" with the motorcycles around it: [data] draws the page itself, and over it come "Minhas motos", "Trajetos sem moto" and the nickname's question. To choose a motorcycle changes what the whole app shows,
- * and the panel's mode too, now with the projection [stopped] or when it stops ([PanelWait]); the connection is never touched.
+ * and the panel's mode too, now with the projection [stopped] or when it stops ([PanelWait]); the connection is never touched from here. With the switch "Parear mais de uma moto" it follows the choice by itself, and another
+ * motorcycle can be added ([BikeAdd]).
  */
 @Composable
 internal fun BikeDataScreen(
@@ -67,25 +71,27 @@ internal fun BikeDataScreen(
         if (answer == PanelAnswer.SWITCH) save(PanelChoice.withType(settings, bike.type))
         page = BikePage.DATA
     }
-    val shown = bikes?.shown
-    val paired = stillPaired(bikes)?.let { bikeTitle(it) }
-    val note = when {
-        shown == null -> null
-        waiting == shown.number -> stringResource(R.string.moto_mode_later)
-        shown.imported && shown.type != inUse -> stringResource(R.string.moto_view_only)
-        paired != null -> stringResource(R.string.moto_still_paired, paired)
-        else -> null
+    fun addOne(type: PanelType) {
+        addBike(context, type)
+        if (type != inUse) save(PanelChoice.withType(settings, type))
+        page = BikePage.DATA
     }
+    val shown = bikes?.shown
+    // To give up is to choose the one there was, with the mode of its panel.
+    val add = bikeAdd(bikes, stopped, ::addOne) { shown?.let(::choose) ?: stopAddingBike(context) }
+    val note = bikeNote(bikes, waiting, inUse)
     val all = bikes
     when {
-        all == null || page == BikePage.DATA -> data(all?.shown?.let { bike -> BikeOnData(all, note, { renaming = bike.number }) { page = BikePage.LIST } })
+        all == null || page == BikePage.DATA -> data(
+            all?.shown?.let { bike -> BikeOnData(all, note, { renaming = bike.number }, { page = BikePage.LIST }, add) },
+        )
         page == BikePage.LIST -> {
             BackHandler { page = BikePage.DATA }
             BikesPage(
                 all, loose?.size ?: 0,
                 BikesActions(
                     onBack = { page = BikePage.DATA }, onChoose = { number -> all.all.firstOrNull { it.number == number }?.let(::choose) },
-                    onRename = { renaming = it.number }, onLoose = { page = BikePage.LOOSE },
+                    onRename = { renaming = it.number }, onLoose = { page = BikePage.LOOSE }, add = add,
                 ),
             )
         }
@@ -96,6 +102,21 @@ internal fun BikeDataScreen(
             renaming = null
             BikeWatch.rename(context, bike.number, it)
         }
+    }
+}
+
+/** The line under the card: what is open or waits ([waiting]: the motorcycle whose panel's mode does), or which motorcycle the connection goes to when it is not this one; null with nothing to say. */
+@Composable
+private fun bikeNote(bikes: BikesShown?, waiting: Int?, inUse: PanelType): String? {
+    val shown = bikes?.shown ?: return null
+    val paired = stillPaired(bikes)?.let { bikeTitle(it) }
+    return when {
+        bikes.adding != null -> stringResource(R.string.moto_adding)
+        waiting == shown.number || bikes.pending -> stringResource(R.string.moto_mode_later)
+        shown.imported && shown.type != inUse -> stringResource(R.string.moto_view_only)
+        paired != null && bikes.linked -> if (shown.here) null else stringResource(R.string.moto_pair_again, paired)
+        paired != null -> stringResource(R.string.moto_still_paired, paired)
+        else -> null
     }
 }
 

@@ -53,6 +53,7 @@ internal object BikeWatch {
                 if (stopped) runCatching { PanelWait.apply(app) }
             }
         }
+        passOverPaired(app)
         scope.launch { followStops(app) }
         scope.launch {
             if (rides != null) return@launch

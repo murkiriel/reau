@@ -171,7 +171,7 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
         stringResource(if (podData != null) R.string.tile_aa_screen_sub_pod else R.string.tile_aa_screen_sub), unavailable ?: "", wifi, aaSub,
         stringResource(if (podData != null) R.string.tile_settings_sub_pod else R.string.tile_settings_sub), permissions,
         stringResource(R.string.tile_data_sub), weather,
-    ) + wallpaper.map { it.second } + ofTrips.map { it.second }
+    ) + wallpaper.map { it.second } + ofTrips.map { it.second } + listOfNotNull(bikeAddingTile()?.sub)
     // Two to a line while the longest word, measured as the tiles draw it, fits in a tile's room; else one to a line, so no word is broken in the middle.
     BoxWithConstraints {
         val density = LocalDensity.current

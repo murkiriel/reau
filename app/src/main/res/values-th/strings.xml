@@ -1842,6 +1842,14 @@
         <item quantity="other">ลบการเดินทาง %1$d ครั้ง ทั้งของรถทุกคันและที่ได้รับมา พื้นที่ที่ซ่อนไว้ และจุดของ “จอดรถไว้ที่ไหน” ย้อนกลับไม่ได้</item>
     </plurals>
     <string name="moto_still_paired">REau ยังเชื่อมต่อกับรถที่จับคู่ไว้ คือ %1$s หากต้องการใช้คันนี้ ให้เลือก %1$s ลืมจอแสดงผลของคันนั้น แล้วจับคู่คันนี้</string>
+    <string name="moto_add">เพิ่มรถอีกคัน</string>
+    <string name="moto_add_sub">จับคู่โดยไม่ลืมคันที่มีอยู่</string>
+    <string name="moto_add_running">ปิดการฉายภาพก่อนเพื่อเพิ่มอีกคัน</string>
+    <string name="moto_adding">กำลังเพิ่มรถอีกคัน: เปิดสวิตช์กุญแจของรถคันนั้น แล้วเปิดการฉายภาพ REau จะไม่เชื่อมต่อกับคันอื่นจนกว่าคันนี้จะเชื่อมต่อ</string>
+    <string name="moto_adding_short">กำลังเพิ่มรถอีกคัน</string>
+    <string name="moto_add_stop">หยุดเพิ่ม</string>
+    <string name="moto_add_stop_sub">REau กลับไปใช้รถคันปัจจุบัน</string>
+    <string name="moto_pair_again">คันนี้ยังไม่ได้จับคู่กับโทรศัพท์นี้ REau เชื่อมต่อกับอีกคัน คือ %1$s หากต้องการใช้คันนี้ ให้เพิ่มอีกครั้งในรถของฉัน</string>
     <string name="moto_trip_change">เปลี่ยนรถของการเดินทางนี้</string>
     <plurals name="moto_empty_loose">
         <item quantity="other">มีการเดินทางที่ไม่ระบุรถ %1$d ครั้ง ใน ข้อมูลมอเตอร์ไซค์ ที่ “เปลี่ยนรถ”</item>

@@ -46,6 +46,13 @@ class BikeScreensTest {
     }
 
     @Test
+    fun `without the switch nothing is said of an addition or of a pairing that waits`() {
+        book.connectedDash(name, 1)
+        val shown = book.snapshot(live = null)
+        assertEquals(listOf(false, null, false), listOf(shown.linked, shown.adding, shown.pending))
+    }
+
+    @Test
     fun `nothing of a motorcycle is in its text`() {
         book.connectedDash(name, 1)
         book.rename(1, "Serra acima")

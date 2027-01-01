@@ -1929,6 +1929,14 @@
         <item quantity="many">Apaga todos os %1$d trajetos, de todas as motos e os recebidos, as áreas escondidas e os pontos de “Onde estacionei”. Não dá para desfazer.</item>
     </plurals>
     <string name="moto_still_paired">O REau ainda se conecta à moto pareada, %1$s. Para usar esta, escolha %1$s, esqueça o painel dela e depois pareie esta.</string>
+    <string name="moto_add">Adicionar outra moto</string>
+    <string name="moto_add_sub">Pareia sem esquecer as que você já tem</string>
+    <string name="moto_add_running">Desligue a projeção para adicionar outra</string>
+    <string name="moto_adding">Adicionando outra moto: com a ignição dela ligada, ligue a projeção. Até ela se conectar, o REau não se conecta às outras.</string>
+    <string name="moto_adding_short">Adicionando outra moto</string>
+    <string name="moto_add_stop">Parar de adicionar</string>
+    <string name="moto_add_stop_sub">O REau volta para a moto atual</string>
+    <string name="moto_pair_again">Esta moto não está pareada neste celular: o REau se conecta à outra, %1$s. Para usar esta, adicione de novo em Minhas motos.</string>
     <string name="moto_trip_change">Mudar a moto deste trajeto</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">Há %1$d trajeto sem moto em Dados da moto, em “Trocar de moto”.</item>

@@ -1881,6 +1881,14 @@
         <item quantity="other">Löscht %1$d Fahrten, von allen Motorrädern und erhaltene, die ausgeblendeten Bereiche und die Orte von „Wo ich geparkt habe“. Das lässt sich nicht rückgängig machen.</item>
     </plurals>
     <string name="moto_still_paired">REau verbindet sich weiterhin mit dem gekoppelten Motorrad, %1$s. Um dieses zu nutzen, wähle %1$s, vergiss dessen Anzeige und kopple dann dieses.</string>
+    <string name="moto_add">Weiteres Motorrad hinzufügen</string>
+    <string name="moto_add_sub">Koppeln, ohne die vorhandenen zu vergessen</string>
+    <string name="moto_add_running">Schalte die Projektion aus, um ein weiteres hinzuzufügen</string>
+    <string name="moto_adding">Weiteres Motorrad wird hinzugefügt: Zündung einschalten, dann die Projektion einschalten. Bis es verbunden ist, verbindet sich REau nicht mit den anderen.</string>
+    <string name="moto_adding_short">Weiteres Motorrad wird hinzugefügt</string>
+    <string name="moto_add_stop">Hinzufügen beenden</string>
+    <string name="moto_add_stop_sub">REau kehrt zum aktuellen Motorrad zurück</string>
+    <string name="moto_pair_again">Dieses Motorrad ist auf diesem Handy nicht gekoppelt: REau verbindet sich mit dem anderen, %1$s. Um dieses zu nutzen, füge es unter Meine Motorräder erneut hinzu.</string>
     <string name="moto_trip_change">Motorrad dieser Fahrt ändern</string>
     <plurals name="moto_empty_loose">
         <item quantity="one">%1$d Fahrt ohne Motorrad findest du in Motorraddaten unter „Motorrad wechseln“.</item>
