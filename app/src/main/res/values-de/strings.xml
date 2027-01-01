@@ -1816,4 +1816,65 @@
     <string name="trip_places_failed">Der Ort konnte nicht markiert werden.</string>
     <string name="trip_places_undo_failed">Das ließ sich nicht rückgängig machen.</string>
     <string name="trip_places_gpx_name">Markierter Ort %1$d</string>
+
+    <!-- The motorcycles (more than one). -->
+    <string name="moto_change">Switch motorcycle</string>
+    <string name="moto_list">My motorcycles</string>
+    <string name="moto_rename">Edit the nickname of %1$s</string>
+    <string name="moto_rename_title">Motorcycle nickname</string>
+    <string name="moto_nickname">Nickname</string>
+    <string name="moto_no_nickname">no nickname</string>
+    <string name="moto_serial">serial %1$s</string>
+    <string name="moto_numbered">no. %1$d</string>
+    <string name="moto_not_here">not paired on this phone</string>
+    <string name="moto_current">Current motorcycle</string>
+    <string name="moto_new_hint">A new motorcycle shows up here when REau connects to it.</string>
+    <string name="moto_mode_later">The panel mode changes when you turn the projection off.</string>
+    <string name="moto_view_only">This one came from a copy. The panel mode stays the same.</string>
+    <string name="moto_loose">Trips with no motorcycle</string>
+    <string name="moto_loose_none">No trip without a motorcycle</string>
+    <string name="moto_loose_all">Select all</string>
+    <string name="moto_loose_assign">Choose motorcycle (%1$d)</string>
+    <string name="moto_loose_pick">Select %1$s</string>
+    <string name="moto_loose_which">Which motorcycle?</string>
+    <string name="moto_loose_failed">Could not save</string>
+    <string name="moto_trips_of">Trips of motorcycle %1$s</string>
+    <string name="moto_parked_of">Motorcycle %1$s</string>
+    <string name="moto_none_mine">This motorcycle has no trip yet</string>
+    <string name="moto_erase_mine">Delete this motorcycle\'s trips</string>
+    <string name="moto_erase_mine_ask">Delete this motorcycle\'s trips?</string>
+    <string name="moto_erase_all">Delete all motorcycles\' trips</string>
+    <string name="moto_erase_all_ask">Delete all motorcycles\' trips?</string>
+    <plurals name="moto_loose_sub">
+        <item quantity="one">%1$d trip · say which motorcycle it is</item>
+        <item quantity="other">%1$d trips · say which motorcycle they are</item>
+    </plurals>
+    <plurals name="moto_loose_done">
+        <item quantity="one">%1$d trip saved to the motorcycle</item>
+        <item quantity="other">%1$d trips saved to the motorcycle</item>
+    </plurals>
+    <plurals name="moto_save_all">
+        <item quantity="one">%1$d trip, of all motorcycles, in a zip file</item>
+        <item quantity="other">%1$d trips, of all motorcycles, in a zip file</item>
+    </plurals>
+    <plurals name="moto_share_mine">
+        <item quantity="one">Only this motorcycle: %1$d trip</item>
+        <item quantity="other">Only this motorcycle: %1$d trips</item>
+    </plurals>
+    <plurals name="moto_erase_mine_sub">
+        <item quantity="one">%1$d trip of %2$s</item>
+        <item quantity="other">%1$d trips of %2$s</item>
+    </plurals>
+    <plurals name="moto_erase_mine_text">
+        <item quantity="one">This removes %1$d trip of motorcycle %2$s and where it was parked. Other motorcycles\' trips and received ones stay. There is no way back.</item>
+        <item quantity="other">This removes %1$d trips of motorcycle %2$s and where it was parked. Other motorcycles\' trips and received ones stay. There is no way back.</item>
+    </plurals>
+    <plurals name="moto_erase_all_sub">
+        <item quantity="one">%1$d trip in all</item>
+        <item quantity="other">%1$d trips in all</item>
+    </plurals>
+    <plurals name="moto_erase_all_text">
+        <item quantity="one">This removes %1$d trip, of every motorcycle and received, the hidden areas and every “Where I parked” place. There is no way back.</item>
+        <item quantity="other">This removes all %1$d trips, of every motorcycle and received, the hidden areas and every “Where I parked” place. There is no way back.</item>
+    </plurals>
 </resources>

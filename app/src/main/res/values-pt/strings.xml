@@ -1856,4 +1856,73 @@
     <string name="trip_places_failed">Não deu para marcar.</string>
     <string name="trip_places_undo_failed">Não deu para desfazer.</string>
     <string name="trip_places_gpx_name">Lugar marcado %1$d</string>
+
+    <!-- The motorcycles (more than one). -->
+    <string name="moto_change">Trocar de moto</string>
+    <string name="moto_list">Minhas motos</string>
+    <string name="moto_rename">Mudar o apelido de %1$s</string>
+    <string name="moto_rename_title">Apelido da moto</string>
+    <string name="moto_nickname">Apelido</string>
+    <string name="moto_no_nickname">sem apelido</string>
+    <string name="moto_serial">série %1$s</string>
+    <string name="moto_numbered">nº %1$d</string>
+    <string name="moto_not_here">sem pareamento neste celular</string>
+    <string name="moto_current">Moto atual</string>
+    <string name="moto_new_hint">Uma moto nova aparece aqui quando o REau se conecta a ela.</string>
+    <string name="moto_mode_later">O modo do painel muda quando você desligar a projeção.</string>
+    <string name="moto_view_only">Esta veio de uma cópia. O modo do painel não muda.</string>
+    <string name="moto_loose">Trajetos sem moto</string>
+    <string name="moto_loose_none">Nenhum trajeto sem moto</string>
+    <string name="moto_loose_all">Marcar todos</string>
+    <string name="moto_loose_assign">Escolher a moto (%1$d)</string>
+    <string name="moto_loose_pick">Marcar %1$s</string>
+    <string name="moto_loose_which">De qual moto?</string>
+    <string name="moto_loose_failed">Não deu para guardar</string>
+    <string name="moto_trips_of">Trajetos da moto %1$s</string>
+    <string name="moto_parked_of">Moto %1$s</string>
+    <string name="moto_none_mine">Esta moto ainda não tem trajeto</string>
+    <string name="moto_erase_mine">Apagar os trajetos desta moto</string>
+    <string name="moto_erase_mine_ask">Apagar os trajetos desta moto?</string>
+    <string name="moto_erase_all">Apagar os trajetos de todas as motos</string>
+    <string name="moto_erase_all_ask">Apagar os trajetos de todas as motos?</string>
+    <plurals name="moto_loose_sub">
+        <item quantity="one">%1$d trajeto · dizer de qual moto é</item>
+        <item quantity="other">%1$d trajetos · dizer de qual moto são</item>
+        <item quantity="many">%1$d trajetos · dizer de qual moto são</item>
+    </plurals>
+    <plurals name="moto_loose_done">
+        <item quantity="one">%1$d trajeto guardado na moto</item>
+        <item quantity="other">%1$d trajetos guardados na moto</item>
+        <item quantity="many">%1$d trajetos guardados na moto</item>
+    </plurals>
+    <plurals name="moto_save_all">
+        <item quantity="one">%1$d trajeto, de todas as motos, num arquivo zip</item>
+        <item quantity="other">%1$d trajetos, de todas as motos, num arquivo zip</item>
+        <item quantity="many">%1$d trajetos, de todas as motos, num arquivo zip</item>
+    </plurals>
+    <plurals name="moto_share_mine">
+        <item quantity="one">Só desta moto: %1$d trajeto</item>
+        <item quantity="other">Só desta moto: %1$d trajetos</item>
+        <item quantity="many">Só desta moto: %1$d trajetos</item>
+    </plurals>
+    <plurals name="moto_erase_mine_sub">
+        <item quantity="one">%1$d trajeto de %2$s</item>
+        <item quantity="other">%1$d trajetos de %2$s</item>
+        <item quantity="many">%1$d trajetos de %2$s</item>
+    </plurals>
+    <plurals name="moto_erase_mine_text">
+        <item quantity="one">Apaga %1$d trajeto da moto %2$s e o lugar onde ela ficou estacionada. Os trajetos das outras motos e os recebidos ficam. Não dá para desfazer.</item>
+        <item quantity="other">Apaga %1$d trajetos da moto %2$s e o lugar onde ela ficou estacionada. Os trajetos das outras motos e os recebidos ficam. Não dá para desfazer.</item>
+        <item quantity="many">Apaga %1$d trajetos da moto %2$s e o lugar onde ela ficou estacionada. Os trajetos das outras motos e os recebidos ficam. Não dá para desfazer.</item>
+    </plurals>
+    <plurals name="moto_erase_all_sub">
+        <item quantity="one">%1$d trajeto ao todo</item>
+        <item quantity="other">%1$d trajetos ao todo</item>
+        <item quantity="many">%1$d trajetos ao todo</item>
+    </plurals>
+    <plurals name="moto_erase_all_text">
+        <item quantity="one">Apaga %1$d trajeto, de todas as motos e os recebidos, as áreas escondidas e os pontos de “Onde estacionei”. Não dá para desfazer.</item>
+        <item quantity="other">Apaga todos os %1$d trajetos, de todas as motos e os recebidos, as áreas escondidas e os pontos de “Onde estacionei”. Não dá para desfazer.</item>
+        <item quantity="many">Apaga todos os %1$d trajetos, de todas as motos e os recebidos, as áreas escondidas e os pontos de “Onde estacionei”. Não dá para desfazer.</item>
+    </plurals>
 </resources>
