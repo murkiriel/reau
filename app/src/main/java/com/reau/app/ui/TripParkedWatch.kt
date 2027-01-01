@@ -81,11 +81,26 @@ internal class CompassTrust {
     }
 }
 
+/** The compass as it was last heard: where it pointed, from magnetic north, whether it was to be trusted, and what that was judged by, which goes on from there. */
+internal class ParkedWay(val magnetic: Float?, val says: CompassSays, val trust: CompassTrust)
+
 /**
- * The last good reading of the card's GPS, kept in memory alone while the app lives, for a card that comes back after the rider looked at another screen: for [KEPT_MS] it says where the phone is until the GPS does.
+ * The last good reading of the card's GPS, kept in memory alone while the app lives, for a card that comes back after the rider looked at another screen: for [KEPT_MS] it says where the phone is until the GPS does, and
+ * [way] the same of the compass. With the point that was read ([pointOf]) the card is drawn from its first moment as it was, and not as an empty one that fills up.
  */
 internal class ParkedKept {
     private var last: TripFix? = null
+    private var point: Pair<Any, ParkedRead>? = null
+
+    /** What the compass said last; it is worth no more than the place ([lent]). */
+    var way: ParkedWay? = null
+
+    /** The point last read for the card that [card] tells from the others; it is read again at once, so it stands for a moment alone. */
+    fun pointOf(card: Any): ParkedRead? = point?.takeIf { it.first == card }?.second
+
+    fun keepPoint(card: Any, read: ParkedRead) {
+        point = card to read
+    }
 
     fun keep(fix: TripFix) {
         last = fix
@@ -94,6 +109,8 @@ internal class ParkedKept {
     /** The motorcycle may take the phone elsewhere, or the rider wants no place read: what was read says nothing any more. */
     fun forget() {
         last = null
+        way = null
+        point = null
     }
 
     /** The reading as one of [nowMs]; null with none, or with one too old to say where the phone is. */
@@ -138,12 +155,20 @@ internal class ParkedWatch(private val phone: ParkedPhone, private val kept: Par
     private var trust = CompassTrust()
     private var stops = emptyList<() -> Unit>()
 
+    /** The compass was heard since this start: what it says is eased from there, and not from where the phone pointed before it. */
+    private var turnedOnce = false
+
     fun start() {
         stop()
-        val gps = phone.listen(PARKED_WATCH_MS, ::heard) ?: return
+        val gps = phone.listen(PARKED_WATCH_MS, ::heard)
+        if (gps == null) {
+            clear()
+            return
+        }
         // With no reading of the place there is no way to point at, so no compass without the GPS.
         val sensor = phone.compass(::turned)
         given = sensor != null
+        if (sensor == null) magnetic = null
         stops = listOfNotNull(gps, sensor)
         startedMs = phone.nowMs()
         found = false
@@ -164,7 +189,6 @@ internal class ParkedWatch(private val phone: ParkedPhone, private val kept: Par
         if (before == null && fix != null) startedMs = nowMs
         lent = before != null
         fix = before
-        if (before != null) declination = phone.declination(before)
     }
 
     private fun seek() {
@@ -172,10 +196,32 @@ internal class ParkedWatch(private val phone: ParkedPhone, private val kept: Par
         seeking = !found && !lent && nowMs - startedMs < SEEK_MS
     }
 
+    /** Lets go of both. What is drawn stays as it was for who comes back soon ([recall]). */
     fun stop() {
         stops.forEach { it() }
         stops = emptyList()
+        recall()
+    }
+
+    /**
+     * What was last heard, while it still says where the phone is, and nothing once it is too old: so that the card is right from its first drawing, before [start] is called and the GPS and the compass are heard.
+     */
+    fun recall() {
+        clear()
+        nowMs = phone.nowMs()
+        val before = kept.lent(nowMs) ?: return
+        fix = before
+        declination = phone.declination(before)
+        val way = kept.way ?: return
+        given = true
+        magnetic = way.magnetic
+        compass = way.says
+        trust = way.trust
+    }
+
+    private fun clear() {
         given = false
+        turnedOnce = false
         fix = null
         lent = false
         seeking = false
@@ -201,7 +247,9 @@ internal class ParkedWatch(private val phone: ParkedPhone, private val kept: Par
 
     private fun turned(reading: CompassReading) {
         compass = trust.judge(reading, phone.nowMs())
-        magnetic = reading.heading?.let { TripParkedLook.eased(magnetic, it) }
+        magnetic = reading.heading?.let { TripParkedLook.eased(magnetic.takeIf { turnedOnce }, it) }
+        turnedOnce = true
+        kept.way = ParkedWay(magnetic, compass, trust)
     }
 
     private companion object {

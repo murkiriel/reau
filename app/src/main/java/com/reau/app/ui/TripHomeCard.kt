@@ -85,8 +85,9 @@ private fun TripHomeCard(
     val linked = TripFacts().with(state.projection).linked
     var asking by rememberSaveable { mutableStateOf(false) }
     // Also at the question: with the panel there the recorder writes without telling the screens.
-    val read by produceState<ParkedRead?>(null, status.changes, linked, asking) {
-        value = withContext(Dispatchers.IO) { ParkedRead(store.parkedOf(pod).read()) }
+    val which = Triple(pod, moto, status.changes)
+    val read by produceState(if (linked) null else ParkedKept.shared.pointOf(which), status.changes, linked, asking) {
+        value = withContext(Dispatchers.IO) { ParkedRead(store.parkedOf(pod).read()) }.also { if (!linked) ParkedKept.shared.keepPoint(which, it) }
     }
     val watched = !extras.screenCovered && !linked && state.useLocation && read?.point != null
     val watch = rememberParkedWatch(watched)
@@ -123,6 +124,8 @@ private fun rememberParkedWatch(watched: Boolean): ParkedWatch {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val watch = remember { ParkedWatch(TripParkedSense.phone(context) { view.display?.rotation ?: 0 }, ParkedKept.shared) }
+    // Before the first drawing of each return, which is before the effect below starts it: else the card would blink, with no arrow, until the compass is heard.
+    remember(watched) { if (watched) watch.recall() }
     if (watched) {
         LifecycleResumeEffect(Unit) {
             watch.start()
