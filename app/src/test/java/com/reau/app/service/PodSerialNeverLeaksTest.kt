@@ -125,7 +125,11 @@ class PodSerialNeverLeaksTest {
             assertFalse("${file.name}: the serial in a string template", code.any { sayingIt.containsMatchIn(it) })
         }
         assertEquals(
-            setOf("pod/PodProtocol.kt", "pod/PodSession.kt", "pod/PodReadings.kt", "service/PodSideEvents.kt", "ui/PodDataGroups.kt", "util/DiagnosticsExport.kt"),
+            setOf(
+                "pod/PodProtocol.kt", "pod/PodSession.kt", "pod/PodReadings.kt", "service/PodSideEvents.kt", "ui/PodDataGroups.kt", "util/DiagnosticsExport.kt",
+                // The book of the motorcycles, encrypted, which tells one Pod from another.
+                "service/PodForgetAction.kt", "bikes/BikeRides.kt", "bikes/BikeSteps.kt",
+            ),
             files.keys,
         )
         val writers = Regex("""(?i)\b(log|note|logAndWait|println|print|Log\.\w|Timber|writeText|append|putString|edit)\b""")
@@ -168,8 +172,11 @@ class PodSerialNeverLeaksTest {
         val uses = Regex("""\b(PodFacts|podFacts|PodReadings)\b""")
         val outside = mainFiles().filter { (name, lines) -> lines.any { uses.containsMatchIn(it) } && !name.startsWith("ui/") && !name.startsWith("pod/") && name != "MainActivity.kt" }
         assertEquals(
-            "the screens' route, the sides that hand the readings over, the export's second lock and the forgetting",
-            setOf("MainScreens.kt", "service/PodSides.kt", "service/PodSideEvents.kt", "service/PodForgetAction.kt", "util/DiagnosticsExport.kt"),
+            "the screens' route, the sides that hand the readings over, the export's second lock, the forgetting and the book of the motorcycles (encrypted)",
+            setOf(
+                "MainScreens.kt", "service/PodSides.kt", "service/PodSideEvents.kt", "service/PodForgetAction.kt", "util/DiagnosticsExport.kt",
+                "bikes/BikeWatch.kt", "bikes/BikeSteps.kt",
+            ),
             outside.map { it.first }.toSet(),
         )
         val sink = Regex("""(?i)\b(log|note|logAndWait|println|print|Log\.\w|Timber|writeText|append|putString|putExtra|edit)\b""")

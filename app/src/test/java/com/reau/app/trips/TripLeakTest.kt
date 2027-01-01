@@ -230,7 +230,9 @@ class TripLeakTest {
         val allowed = setOf(
             "REauApp.kt", "MainActivity.kt", "OpenGpxActivity.kt", "MainScreens.kt", "ui/MainParts.kt", "ui/MainShortcutRows.kt", "service/ProjectionService.kt", "settings/SettingsStore.kt", "ui/DonateAutoOpen.kt",
             // The book of the motorcycles gives the trips kept theirs.
-            "bikes/BikeMigration.kt", "bikes/BikeWatch.kt",
+            "bikes/BikeMigration.kt", "bikes/BikeWatch.kt", "bikes/BikeShelves.kt",
+            // The screens of the motorcycles: their data, and the trips that are of none.
+            "ui/BikeDataScreen.kt", "ui/BikesLoosePage.kt",
         )
         assertEquals("the web server, the dash, the Pod, the video, the recordings and the log do not", allowed, know)
         val service = Regex("""\bapp\.trips\.\w+(\.\w+)?|\bTrip[A-Z]\w+(\.\w+)?""").findAll(sources().getValue("service/ProjectionService.kt")).map { it.value }.toList()

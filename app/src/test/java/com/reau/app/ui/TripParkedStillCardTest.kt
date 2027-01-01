@@ -100,7 +100,7 @@ class TripParkedStillCardTest {
         assertTrue(room, "Column(Modifier.alpha(0f).clearAndSetSemantics {}) {\n        Text(stringResource(R.string.trips_parked)," in room)
         assertTrue(room, "Box { for (other in lines) Text(other, style = MaterialTheme.typography.bodyMedium) }" in room)
         assertTrue("tripDayAndHour(point?.atMs ?: (today * TripDays.DAY_MS), point?.offsetMin ?: 0, today)" in room)
-        assertTrue("Box(modifier, Alignment.CenterStart) {\n        ParkedRoom(card.point, numbers, today)\n        Column {\n" in card)
+        assertTrue("Box(modifier, Alignment.CenterStart) {\n        ParkedRoom(card.point, numbers, today, moto)\n        Column {\n" in card)
     }
 
     @Test

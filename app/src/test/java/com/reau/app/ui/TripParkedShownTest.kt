@@ -71,7 +71,7 @@ class TripParkedShownTest {
     @Test
     fun `hidden, the card is not in the screen at all, so its GPS and compass stop with it`() {
         val card = source()
-        assertTrue("val due = parkedDue(state.projection)\n    if (state.parkedOn && (due || held != null)) key(side) {" in card)
+        assertTrue("val due = parkedDue(state.projection)\n    if (state.parkedOn && (due || held != null)) {\n        key(side, moto?.number) {" in card)
         assertTrue("            onPauseOrDispose {\n                clock.cancel()\n                watch.stop()\n" in card)
         assertTrue("the screen is drawn again when its time comes", "delay((from - MonotonicClock.nowMs()).coerceAtLeast(0))\n            value = from\n" in card)
     }

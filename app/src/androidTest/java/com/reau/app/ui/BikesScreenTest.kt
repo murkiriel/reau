@@ -1,0 +1,118 @@
+package com.reau.app.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.reau.app.bikes.BikeShown
+import com.reau.app.bikes.BikesShown
+import com.reau.app.settings.PanelType
+import com.reau.app.trips.TripEntry
+import com.reau.app.trips.TripTotals
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The screens of the motorcycles, drawn from made-up ones. */
+@RunWith(AndroidJUnit4::class)
+class BikesScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val done = mutableListOf<String>()
+    private val one = BikeShown(1, PanelType.DASH, "Road", "RE_ZZ99_000130")
+    private val two = BikeShown(2, PanelType.POD, "", "ZQ7K4XW9P")
+
+    @Test
+    fun theCardHasTheNameThePencilAndTheChangeOnlyWithTwo() {
+        var several by mutableStateOf(false)
+        compose.setContent { AppTheme { BikeCard(one, several, null, { done += "rename" }, { done += "change" }) } }
+        compose.onNodeWithTag("moto_name").assertIsDisplayed()
+        compose.onNodeWithTag("moto_change").assertDoesNotExist()
+        compose.onNodeWithTag("moto_rename").performClick()
+        several = true
+        compose.onNodeWithTag("moto_change").performClick()
+        assertEquals(listOf("rename", "change"), done)
+    }
+
+    @Test
+    fun theListMarksTheCurrentOneAndShowsTheTripsOfNoneOnlyWhenThereAreSome() {
+        var loose by mutableStateOf(0)
+        compose.setContent {
+            BikesPage(
+                BikesShown(listOf(one, two), current = 2), loose,
+                BikesActions(onChoose = { done += "choose $it" }, onRename = { done += "rename ${it.number}" }, onLoose = { done += "loose" }),
+            )
+        }
+        compose.onNodeWithTag("moto_row_2").assertIsSelected()
+        compose.onNodeWithTag("moto_loose").assertDoesNotExist()
+        compose.onNodeWithTag("moto_row_1").performClick()
+        compose.onNodeWithTag("moto_rename_2").performClick()
+        loose = 3
+        compose.onNodeWithTag("moto_loose").performScrollTo().performClick()
+        assertEquals(listOf("choose 1", "rename 2", "loose"), done)
+    }
+
+    @Test
+    fun theNicknameIsAskedAndSaved() {
+        compose.setContent { AppTheme { BikeRenameDialog(one, {}) { done += it } } }
+        compose.onNodeWithTag("moto_nickname").performTextReplacement("City")
+        compose.onNodeWithTag("moto_nickname_save").performClick()
+        assertEquals(listOf("City"), done)
+    }
+
+    @Test
+    fun theTripsOfNoneArePickedAndSaidToBeOfOne() {
+        var picked by mutableStateOf(emptySet<Long>())
+        val trip = TripEntry(1_000, 0, 0, TripTotals())
+        compose.setContent {
+            BikesLoosePage(
+                BikesLooseUi(listOf(trip), picked, listOf(one, two), today = 0, TripNumbers(miles = false, Locale.ROOT)),
+                BikesLooseActions(onOpen = { done += "open $it" }, onPick = { picked = it }, onAssign = { done += "assign $it" }),
+            )
+        }
+        compose.onNodeWithTag("moto_loose_assign").assertIsNotEnabled()
+        compose.onNodeWithTag("moto_loose_trip").performClick()
+        compose.onNodeWithTag("moto_pick_1000").performClick()
+        compose.onNodeWithTag("moto_loose_assign").performClick()
+        compose.onNodeWithTag("moto_which_2").performClick()
+        assertEquals(listOf("open 1000", "assign 2"), done)
+    }
+
+    @Test
+    fun thePageOfTheTripsSaysOfWhichMotorcycleTheyAre() {
+        var moto by mutableStateOf<String?>(null)
+        compose.setContent {
+            TripsPage(TripsUi(false, com.reau.app.trips.TripStatus(), emptyList(), 0, TripNumbers(miles = false, Locale.ROOT), moto = moto), TripsActions())
+        }
+        compose.onNodeWithTag("trips_moto").assertDoesNotExist()
+        moto = "Road"
+        compose.onNodeWithTag("trips_moto").assertIsDisplayed()
+    }
+
+    @Test
+    fun theCopyHasTwoErasingsThatSayWhatGoes() {
+        val moto = TripsCopyMoto("Road", mine = 2, all = 5, hasSpot = false)
+        compose.setContent {
+            TripsCopyPage(
+                TripsCopyUi(2, 2, hasSpot = true, "500 m", null, null, moto),
+                TripsCopyActions(onEraseAll = { done += "all" }, onEraseMoto = { done += "moto" }),
+            )
+        }
+        compose.onNodeWithTag("trips_erase_moto").performScrollTo().performClick()
+        compose.onNodeWithTag("erase_confirm").performClick()
+        compose.onNodeWithTag("trips_erase").performScrollTo().performClick()
+        compose.onNodeWithTag("erase_confirm").performClick()
+        assertEquals(listOf("moto", "all"), done)
+    }
+}
