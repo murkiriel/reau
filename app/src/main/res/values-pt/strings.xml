@@ -1318,6 +1318,7 @@
     <string name="trip_share_signs">Mostrar os pontos de atenção</string>
     <plurals name="trip_open_waypoints">
         <item quantity="one">%1$d waypoint</item>
+        <item quantity="many">%1$d de waypoints</item>
         <item quantity="other">%1$d waypoints</item>
     </plurals>
     <string name="trip_open_incomplete">Uma parte deste arquivo não pôde ser lida</string>
