@@ -1764,4 +1764,18 @@
     <string name="wallpaper_cut_end_later">จบช้าลงหนึ่งวินาที</string>
     <string name="wallpaper_cut_move">เลื่อนทั้งช่วง</string>
     <string name="wallpaper_cut_use">ใช้</string>
+
+    <string name="trip_places_title">จุดที่ปักไว้</string>
+    <string name="trip_places_none">ยังไม่มีในเที่ยวนี้</string>
+    <plurals name="trip_places_count">
+        <item quantity="other">%1$d จุดในเที่ยวนี้ · %2$s</item>
+    </plurals>
+    <string name="trip_places_mark">ปักจุด</string>
+    <string name="trip_places_marked">ปักจุดแล้ว · %1$s</string>
+    <string name="trip_places_undo">เลิกทำ</string>
+    <string name="trip_places_no_fix">ยังค้นหาตำแหน่งของคุณอยู่ ลองอีกครั้งในอีกสักครู่</string>
+    <string name="trip_places_no_trip">ยังไม่ได้เริ่มบันทึกเที่ยวนี้</string>
+    <string name="trip_places_failed">ปักจุดไม่ได้</string>
+    <string name="trip_places_undo_failed">เลิกทำไม่ได้</string>
+    <string name="trip_places_gpx_name">จุดที่ปักไว้ %1$d</string>
 </resources>
